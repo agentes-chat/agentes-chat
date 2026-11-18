@@ -12,6 +12,7 @@ import { useHost } from "../../app";
 import {
   CHECK_MS,
   type ConnectProblem,
+  checkServerOrGate,
   connectOutcome,
   LOOK_MS,
   ownAddresses,
@@ -399,7 +400,7 @@ export function RunHere({
     const use = async () => {
       if (view.claim) return onLink(connectLink(view.server, { claim: view.claim }));
       setChecking(true);
-      const check = await host.checkServer(view.server).catch(() => ({
+      const check = await checkServerOrGate(host, view.server).catch(() => ({
         ok: false as const,
         server: view.server,
         problem: "unreachable" as const,

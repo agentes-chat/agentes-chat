@@ -1210,6 +1210,7 @@
   },
   "cover": {
     "offline": "Sin conexión a internet",
+    "loading": "Cargando…",
     "unreachable": "No logramos conectar con {{host}}",
     "trying": "Reintentando…",
     "starting": "Iniciando agentes.chat en esta {{device}}…",

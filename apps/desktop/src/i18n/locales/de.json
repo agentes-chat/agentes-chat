@@ -1205,6 +1205,7 @@
   },
   "cover": {
     "offline": "Keine Internetverbindung",
+    "loading": "Wird geladen…",
     "unreachable": "{{host}} ist nicht erreichbar",
     "trying": "Neuer Versuch läuft…",
     "starting": "agentes.chat startet auf diesem {{device}}…",

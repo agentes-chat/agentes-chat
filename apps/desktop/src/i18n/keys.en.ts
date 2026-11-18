@@ -1379,6 +1379,8 @@ export const desktopEn = {
   },
   cover: {
     offline: "No internet connection",
+    /** A gate's sign-in page (Cloudflare Access) loading: the small badge in the window's corner. */
+    loading: "Loading…",
     unreachable: "Can't reach {{host}}",
     /** Under either: the cover keeps asking by itself. */
     trying: "Trying again…",

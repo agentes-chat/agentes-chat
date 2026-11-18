@@ -1215,6 +1215,7 @@
   },
   "cover": {
     "offline": "Нет подключения к интернету",
+    "loading": "Загрузка…",
     "unreachable": "Не удаётся связаться с {{host}}",
     "trying": "Пробуем снова…",
     "starting": "Запускаем agentes.chat на этом {{device}}…",

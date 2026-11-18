@@ -1210,6 +1210,7 @@
   },
   "cover": {
     "offline": "Pas de connexion Internet",
+    "loading": "Chargement…",
     "unreachable": "Impossible de joindre {{host}}",
     "trying": "Nouvel essai…",
     "starting": "Démarrage d'agentes.chat sur ce {{device}}…",

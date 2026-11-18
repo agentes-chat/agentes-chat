@@ -1200,6 +1200,7 @@
   },
   "cover": {
     "offline": "Tidak ada koneksi internet",
+    "loading": "Memuat…",
     "unreachable": "Tidak bisa menjangkau {{host}}",
     "trying": "Mencoba lagi…",
     "starting": "Memulai agentes.chat di {{device}} ini…",

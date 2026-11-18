@@ -1200,6 +1200,7 @@
   },
   "cover": {
     "offline": "인터넷 연결 없음",
+    "loading": "불러오는 중…",
     "unreachable": "{{host}}에 연결할 수 없음",
     "trying": "다시 시도하는 중…",
     "starting": "이 {{device}}에서 agentes.chat을 시작하는 중…",
