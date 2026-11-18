@@ -7,6 +7,8 @@ import i18n from "i18next";
 import { useSyncExternalStore } from "react";
 import { SCHEME } from "@/config";
 import { createCookieCache } from "./cookie-cache";
+import { gateCookie, gateSession, useGateWanted, watchGate } from "./gate";
+import { joinCookies } from "./gate-cloudflare";
 import { placeKey, prefixOf } from "./server";
 import { cookieTo, serverOf } from "./server-choice";
 import { challengeOf, newVerifier } from "./sign-in-proof";
@@ -18,7 +20,8 @@ const SIGN_OUT = /\/sign-out(?:[?#]|$)/;
  * Better Auth for the app (ADR 0035 §3): the session cookie lives in SecureStore (Expo plugin) and in memory once read
  * (`readCookie`), social sign-in goes through the system browser and comes back on `agenteschat://`. Every request
  * says the app's language in `Accept-Language`, as the web's does: an account made here keeps it, and its first
- * emails come in it.
+ * emails come in it. Behind a gate (ADR 0195 §10), its session goes as `cf-access-token` (the plugin writes `Cookie`
+ * itself), and an answer from the gate shows its sign-in.
  */
 const createClient = (place: string, server: string, storagePrefix: string) =>
   createAuthClient({
@@ -26,10 +29,13 @@ const createClient = (place: string, server: string, storagePrefix: string) =>
     basePath: "/api/auth",
     fetchOptions: {
       headers: { "X-Agentes-Client": "mobile" },
+      customFetchImpl: watchGate(server),
       onRequest: (request) => {
         if (i18n.language) request.headers.set("accept-language", i18n.language);
         // Signing out: the plugin empties its store as the request starts, and nothing sends the old cookie again.
         if (SIGN_OUT.test(String(request.url))) forgetCookie(place);
+        const gate = gateSession(server);
+        if (gate) request.headers.set("cf-access-token", gate);
       },
     },
     plugins: [expoClient({ scheme: SCHEME, storagePrefix, storage: SecureStore })],
@@ -118,6 +124,12 @@ export async function signInWithBrowser(
  */
 const cookies = createCookieCache((place) => authClient(place).getCookie());
 
+/**
+ * The server's gate session beside a place's session cookie (ADR 0195 §10), so every request, picture and socket the
+ * cookie goes with gets through the gate. The memory keeps the session cookie alone: the gate's is read as it is now.
+ */
+const withGate = (place: string, cookie: string): string => joinCookies(cookie, gateCookie(serverOf(place)));
+
 /** Reads a place's cookie from SecureStore again and keeps it (the current place's by default). */
 export const refreshCookie = (place: string = placeKey()): Promise<string> => cookies.refresh(place);
 
@@ -128,13 +140,17 @@ const forgetCookie = (place: string) => cookies.forget(place);
  * A place's session cookie (the current one's by default): from memory once read, else the read from SecureStore on
  * its way (started when the place's auth client was made).
  */
-export const readCookie = (place: string = placeKey()): Promise<string> => cookies.get(place);
+export const readCookie = (place: string = placeKey()): Promise<string> =>
+  cookies.get(place).then((cookie) => withGate(place, cookie));
 
 /** The cookie kept for a place, or undefined before its first read: a caller that has it skips a turn. */
-export const cookieNow = (place: string = placeKey()): string | undefined => cookies.now(place);
+export const cookieNow = (place: string = placeKey()): string | undefined => {
+  const cookie = cookies.now(place);
+  return cookie === undefined ? undefined : withGate(place, cookie);
+};
 
 /** The last cookie read for a server (the WebSocket factory is synchronous). */
-export const lastCookie = (place: string = placeKey()) => cookies.now(place) ?? "";
+export const lastCookie = (place: string = placeKey()) => cookieNow(place) ?? withGate(place, "");
 
 /**
  * A place's cookie for what draws with it (people's photos, our server's pictures, voice clips), or undefined until it
@@ -142,7 +158,9 @@ export const lastCookie = (place: string = placeKey()) => cookies.now(place) ?? 
  * without the session is refused and stays empty. Draws again when the cookie arrives or changes.
  */
 export function useSessionCookie(place: string = placeKey()): string | undefined {
-  return useSyncExternalStore(cookies.subscribe, () => cookies.now(place));
+  // Through the gate's sign-in (ADR 0195 §10) the gate's session changes: what draws with the cookie draws again.
+  useGateWanted(serverOf(place));
+  return useSyncExternalStore(cookies.subscribe, () => cookieNow(place));
 }
 
 /** Headers every app request carries (ADR 0035 §3: no `Origin`, the app header and the cookie). */
@@ -165,5 +183,5 @@ export async function authedFetch(
   const headers = new Headers(init.headers);
   const cookie = cookieTo(input, serverOf(place), await readCookie(place));
   for (const [name, value] of Object.entries(appHeaders(cookie))) headers.set(name, value);
-  return fetch(input, { ...init, headers, credentials: "omit" });
+  return watchGate(serverOf(place))(input, { ...init, headers, credentials: "omit" });
 }
