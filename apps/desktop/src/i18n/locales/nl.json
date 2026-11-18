@@ -1187,6 +1187,7 @@
   },
   "cover": {
     "offline": "Geen internetverbinding · we proberen het opnieuw…",
+    "loading": "Laden…",
     "unreachable": "{{host}} is niet bereikbaar · we proberen het opnieuw…",
     "starting": "agentes.chat starten op deze {{device}}…",
     "migrating": "agentes.chat wordt bijgewerkt op deze {{device}}. Dit kan een minuutje duren.",
