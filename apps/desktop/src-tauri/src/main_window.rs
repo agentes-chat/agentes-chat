@@ -367,8 +367,10 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         .on_page_load(move |page, payload| match payload.event() {
             // The blank page of a window with no server yet loads under the first run: no cover for it.
             PageLoadEvent::Started if payload.url().scheme() == "about" => {}
-            // A page of a gate's sign-in: the page before it stays in sight under a small badge (cover.rs `compact`).
-            PageLoadEvent::Started if crate::gate::on_login_page(payload.url()) => crate::cover::compact(&on_load),
+            // A page of a gate's sign-in: the page before it stays in sight under a small pill (cover.rs `gate_pill`).
+            PageLoadEvent::Started if crate::gate::on_login_page(payload.url()) => {
+                crate::cover::gate_pill(&on_load, true)
+            }
             PageLoadEvent::Started => {
                 crate::cover::show(&on_load);
             }

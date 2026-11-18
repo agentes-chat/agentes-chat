@@ -914,6 +914,7 @@ pub fn run() {
             cover::cover_hold,
             cover::cover_server,
             cover::cover_details,
+            cover::cover_servers_menu,
             prepare::screen_access,
             prepare::screen_request,
             prepare::disk_access,
@@ -1097,6 +1098,7 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
             window_state::remember(window, true);
             // Full screen in or out: the page's title bar keeps or drops the room for the buttons.
             main_window::fit_page(window.app_handle());
+            cover::fit(window.app_handle());
         }
         WindowEvent::ThemeChanged(theme) if window.label() == main_window::LABEL => {
             let color = main_window::backdrop(*theme);

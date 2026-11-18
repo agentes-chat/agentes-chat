@@ -1188,6 +1188,7 @@
   "cover": {
     "offline": "Keine Internetverbindung · neuer Versuch läuft…",
     "loading": "Wird geladen…",
+    "servers": "Server wechseln",
     "unreachable": "{{host}} ist nicht erreichbar · neuer Versuch läuft…",
     "starting": "agentes.chat startet auf diesem {{device}}…",
     "migrating": "agentes.chat wird auf diesem {{device}} aktualisiert. Das kann eine Minute dauern.",

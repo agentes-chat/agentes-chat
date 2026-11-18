@@ -1182,6 +1182,7 @@
   "cover": {
     "offline": "没有网络连接 · 正在重试…",
     "loading": "正在加载…",
+    "servers": "切换服务器",
     "unreachable": "无法连接到 {{host}} · 正在重试…",
     "starting": "正在这台 {{device}} 上启动 agentes.chat…",
     "migrating": "正在更新这台 {{device}} 上的 agentes.chat。可能需要一分钟。",
