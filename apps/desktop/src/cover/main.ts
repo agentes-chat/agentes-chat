@@ -268,9 +268,24 @@ function fade() {
   syncActivity();
 }
 
-const w = window as { __coverShown?: () => void; __coverFade?: () => void };
+/**
+ * A gate's sign-in page loading (cover.rs `compact`): only a small badge in the window's corner says so, and none of
+ * the checks run (the page under it is the gate's, not the server's).
+ */
+let compact = false;
+function setCompact(on: boolean) {
+  if (compact === on) return;
+  compact = on;
+  root?.toggleAttribute("data-compact", on);
+  root?.removeAttribute("data-fading");
+  if (on) buttons([]);
+  say(on ? words.loading : "");
+}
+
+const w = window as { __coverShown?: () => void; __coverFade?: () => void; __coverCompact?: (on: boolean) => void };
 w.__coverShown = shown;
 w.__coverFade = fade;
+w.__coverCompact = setCompact;
 
 /** The server the main window opens (servers.json, through Rust); agentes.chat before one is chosen. */
 const currentServer = () =>
@@ -489,7 +504,7 @@ async function checkVersion() {
 async function check() {
   if (tooOld) return;
   const { signal } = opening;
-  if (document.visibilityState !== "visible" || signal.aborted) return;
+  if (compact || document.visibilityState !== "visible" || signal.aborted) return;
   const waited = performance.now() - shownAt;
   const server = await currentServer();
   if (signal.aborted) return;

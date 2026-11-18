@@ -1126,6 +1126,7 @@
   },
   "cover": {
     "offline": "İnternet bağlantısı yok · yeniden deneniyor…",
+    "loading": "Yükleniyor…",
     "unreachable": "{{host}} sunucusuna ulaşılamıyor · yeniden deneniyor…",
     "starting": "agentes.chat bu {{device}} üzerinde başlatılıyor…",
     "migrating": "agentes.chat bu {{device}} üzerinde güncelleniyor…",
