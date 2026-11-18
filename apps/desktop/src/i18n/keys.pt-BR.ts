@@ -1261,6 +1261,8 @@ export const desktopPtBR = {
     offline: "Sem conexão com a internet",
     /** A gate's sign-in page (Cloudflare Access) loading: the small badge in the window's corner. */
     loading: "Carregando…",
+    /** Over a gate's sign-in page (Cloudflare Access): the pill's button that opens the Servers menu. */
+    servers: "Trocar de servidor",
     unreachable: "Sem acesso a {{host}}",
     trying: "Tentando de novo…",
     starting: "Iniciando o agentes.chat neste {{device}}…",

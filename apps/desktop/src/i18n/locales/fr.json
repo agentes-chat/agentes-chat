@@ -1211,6 +1211,7 @@
   "cover": {
     "offline": "Pas de connexion Internet",
     "loading": "Chargement…",
+    "servers": "Changer de serveur",
     "unreachable": "Impossible de joindre {{host}}",
     "trying": "Nouvel essai…",
     "starting": "Démarrage d'agentes.chat sur ce {{device}}…",

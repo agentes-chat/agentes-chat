@@ -1216,6 +1216,7 @@
   "cover": {
     "offline": "Brak połączenia z internetem",
     "loading": "Wczytywanie…",
+    "servers": "Zmień serwer",
     "unreachable": "Nie można połączyć się z {{host}}",
     "trying": "Próbujemy ponownie…",
     "starting": "Uruchamianie agentes.chat na tym urządzeniu ({{device}})…",
