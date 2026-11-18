@@ -9,7 +9,14 @@
 import { CLOUD_SERVER, type ConnectLink, parseConnectLink } from "@agenteschat/client/lib/server";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useHost } from "../../app";
-import { escapeAction, type FirstScreen, type LinkView, linkView, ownAddresses } from "../../control/first-run";
+import {
+  checkServerOrGate,
+  escapeAction,
+  type FirstScreen,
+  type LinkView,
+  linkView,
+  ownAddresses,
+} from "../../control/first-run";
 import type { LocalServerStatus } from "../../control/local-server";
 import { parsePairLink } from "../../control/pair";
 import { serverName } from "../../control/server";
@@ -136,7 +143,7 @@ export function FirstRun({
       if (from !== "link") setTrail((t) => [...t, from]);
       setScreen("link");
       if (!parsed) return;
-      const check = await host.checkServer(parsed.server);
+      const check = await checkServerOrGate(host, parsed.server);
       if (seq !== linkSeq.current) return;
       const view = linkView(parsed, check, list.current);
       if (view.kind === "front") {

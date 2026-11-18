@@ -72,6 +72,7 @@ const COMMANDS: &[&str] = &[
     "local_server_phone_link",
     "workspaces_get",
     "site_fetch",
+    "server_behind_gate",
     "pair_link_info",
     "pair_ask",
     "screen_access",

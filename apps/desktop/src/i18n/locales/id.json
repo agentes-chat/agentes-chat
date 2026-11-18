@@ -1184,6 +1184,7 @@
   },
   "cover": {
     "offline": "Tidak ada koneksi internet · mencoba lagi…",
+    "loading": "Memuat…",
     "unreachable": "Tidak bisa menjangkau {{host}} · mencoba lagi…",
     "starting": "Memulai agentes.chat di {{device}} ini…",
     "migrating": "Memperbarui agentes.chat di {{device}} ini. Ini bisa memakan waktu semenit.",

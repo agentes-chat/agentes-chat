@@ -1196,6 +1196,7 @@
   },
   "cover": {
     "offline": "Nessuna connessione a internet · riprovo…",
+    "loading": "Caricamento…",
     "unreachable": "Impossibile raggiungere {{host}} · riprovo…",
     "starting": "Avvio di agentes.chat su questo {{device}}…",
     "migrating": "Aggiornamento di agentes.chat su questo {{device}}. Può volerci un minuto.",
