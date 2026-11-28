@@ -71,6 +71,8 @@ const SPECS = { cpus: 4, memoryGb: 8, diskGb: 100 };
 const RUNNING: Partial<DesktopStatus> = { available: true, reason: null, running: true, canControl: true };
 
 interface Options {
+  /** The agent is the built-in right hand: its computer is the workspace's own. */
+  rightHand?: boolean;
   /** The workspace gets its own computer (the Cloud), this far. */
   setup?: Partial<ComputerSetup>;
   /** Ada's computer; null: none. */
@@ -112,9 +114,17 @@ async function backend(o: Options = {}) {
   return { state, api, fake, machines, machine, sockets: socketsFor() };
 }
 
+/**
+ * Ada as the server sends her to me, the way the app hands her to the dialog: with what I may do with her (whether I
+ * manage her, `canManage`, ADR 0085 addendum of 2026-11-17).
+ */
+const adaOf = async (b: Awaited<ReturnType<typeof backend>>) =>
+  (await b.api.agents.list(ORG_ID)).find((a) => a.id === ADA_ID) as Agent;
+
 async function dialog(o: Options = {}) {
   const b = await backend(o);
-  const ada = b.state.agents.find((a) => a.id === ADA_ID) as Agent;
+  const found = await adaOf(b);
+  const ada = o.rightHand ? ({ ...found, builtin: "right_hand" } as Agent) : found;
   let closed = 0;
   const r = await renderPage(<ComputerDialog agent={ada} open onClose={() => closed++} />, {
     api: b.api,
@@ -244,10 +254,8 @@ describe("the computer dialog, Cloud: the workspace's own computer", () => {
     // The cover says it; the head says nothing over it.
     expect(sub()).toBe("");
     expect(box().textContent?.match(/Pronto/g)).toHaveLength(1);
-    // The Pronto leads to the screen: the screen's line stays under it, so the screen opens where it was.
-    expect(box().querySelector(".cmp-body > .cmp-stage + .dsk-line")?.textContent).toBe(
-      "Os programas do computador da Ada veem a tela e tudo o que é digitado ou colado nele.",
-    );
+    // The Pronto leads to the screen: the screen's line keeps its room under it, so the screen opens where it was.
+    expect(box().querySelector(".cmp-body > .cmp-stage + .dsk-line")?.textContent).toBe("");
     await act(async () => new Promise((r) => setTimeout(r, 1600)));
     await settle(8);
     // Opening, then the screen: no step of the person's.
@@ -305,6 +313,41 @@ describe("the computer dialog, Cloud: the workspace's own computer", () => {
     expect(t.sockets.screens).toHaveLength(0);
   });
 
+  test("its computer moving to another server: said so, back in a few minutes, never that it isn't answering", async () => {
+    await dialog({
+      setup: { state: "ready" },
+      machine: { name: "Acme's computer", kind: "managed", os: "other", online: false, moving: true },
+      desktop: { available: false, reason: "offline" },
+      browser: true,
+    });
+    expect(sub()).toBe("Mudando de servidor");
+    const text = box().textContent ?? "";
+    expect(text).toContain("Mudando de servidor… volta em alguns minutos");
+    expect(text).not.toContain("Sem resposta");
+    expect(text).not.toContain("Já estamos cuidando");
+  });
+
+  test("its computer restarted because it stopped answering: said so, why and about when it is back", async () => {
+    const maintenance = {
+      kind: "restarting",
+      since: new Date(Date.now() - 60_000).toISOString(),
+      eta: new Date(Date.now() + 2 * 60_000 + 10_000).toISOString(),
+      detail: "unresponsive",
+      away: true,
+    };
+    await dialog({
+      setup: { state: "ready" },
+      machine: { name: "Acme's computer", kind: "managed", os: "other", online: false, moving: true, maintenance },
+      desktop: { available: false, reason: "offline" },
+      browser: true,
+    });
+    expect(sub()).toBe("Reiniciando");
+    const text = box().textContent ?? "";
+    expect(text).toContain("Reiniciando… volta em cerca de 2 min");
+    expect(text).toContain("Ele parou de responder, então reiniciamos automaticamente.");
+    expect(text).not.toContain("Sem resposta");
+  });
+
   test("back while this tab was away: the reconnect asks for the computers again, and its screen opens", async () => {
     const t = await dialog({
       setup: { state: "ready" },
@@ -357,7 +400,7 @@ describe("the computer dialog, live", () => {
 
   test("opened for an agent's shared place: named for it, and what it reads and shows is that place", async () => {
     const b = await backend();
-    const ada = b.state.agents.find((a) => a.id === ADA_ID) as Agent;
+    const ada = await adaOf(b);
     await renderPage(
       <SeatContext.Provider value={{ agentId: ADA_ID, seat: SHARED_SEAT }}>
         <ComputerDialog agent={ada} open onClose={() => {}} />
@@ -375,7 +418,7 @@ describe("the computer dialog, live", () => {
 
   test("the steps' line comes under the screen while the agent works there, and goes with its run", async () => {
     const b = await backend();
-    const ada = b.state.agents.find((a) => a.id === ADA_ID) as Agent;
+    const ada = await adaOf(b);
     /** The conversation the agent works in, open in this tab: its runs come live. */
     function Listening() {
       useChannelRealtime(ORG_ID, ENG_ID, true);
@@ -480,7 +523,7 @@ describe("the computer dialog, live", () => {
     const browserAsk = screenAsk({ id: "h-sign-in", screen: "browser", instructions: "Entrar no painel da loja" });
     const b = await backend({ handoff: browserAsk, browser: true });
     b.fake.sameWindow.add(ADA_ID);
-    const ada = b.state.agents.find((a) => a.id === ADA_ID) as Agent;
+    const ada = await adaOf(b);
     await renderPage(<ComputerDialog agent={ada} open onClose={() => {}} />, {
       api: b.api,
       org: true,
@@ -654,7 +697,7 @@ describe("the computer dialog, self-host", () => {
       ],
       targets: [],
     });
-    const ada = listed.state.agents.find((a) => a.id === ADA_ID) as Agent;
+    const ada = await adaOf(listed);
     await renderPage(<ComputerDialog agent={ada} open onClose={() => {}} />, {
       api: listed.api,
       org: true,
@@ -664,6 +707,26 @@ describe("the computer dialog, self-host", () => {
     await click(view().getByRole("button", { name: "Trocar computador" }));
     expect(screen().getByRole("dialog", { name: "Trocar o computador" })).toBeTruthy();
     expect(t.closed()).toBe(0);
+  });
+
+  test("offline while her owner's laptop helps: the cover says her new work can think there meanwhile", async () => {
+    setSystemTime(new Date(2026, 9, 21, 12));
+    const seen = new Date(Date.now() - 30 * 60_000).toISOString();
+    const b = await backend({
+      machine: { online: false, lastSeenAt: seen },
+      desktop: { available: false, reason: "offline" },
+    });
+    const ada = await adaOf(b);
+    b.machines.pair({ name: "MacBook do Bruno", online: true, pairedBy: { id: ada.ownerUserId ?? "", name: "Bruno" } });
+    await renderPage(<ComputerDialog agent={ada} open onClose={() => {}} />, {
+      api: b.api,
+      org: true,
+      createSocket: b.sockets.factory,
+    });
+    await settle(8);
+    expect(box().textContent).toContain(
+      "A Ada espera o computador voltar. Enquanto isso, o trabalho novo pode pensar em MacBook do Bruno.",
+    );
   });
 
   test("a Mac with its browser off: that, and who turns it on, never a screen it doesn't have", async () => {
@@ -690,6 +753,11 @@ describe("the computer dialog, self-host", () => {
     expect(sub()).toBe("Sem computador ainda");
     expect(box().textContent).toContain("Escolha um computador para a Ada.");
     expect(view().getByRole("button", { name: "Escolher um computador" })).toBeTruthy();
+  });
+
+  test("no computer yet for the right hand: never one to choose", async () => {
+    await dialog({ machine: null, desktop: { available: false, reason: "no_computer" }, rightHand: true });
+    expect(view().queryByRole("button", { name: "Escolher um computador" })).toBeNull();
   });
 
   test("neither its screen nor its browser: where to allow them is the button", async () => {

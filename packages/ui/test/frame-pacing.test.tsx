@@ -38,7 +38,13 @@ function screen() {
       ran++;
       cb(t);
     });
+  const close = page.close;
   return Object.assign(page, {
+    /** Lets the loops finish what they have pending first: a timer left behind by a closed page never fires. */
+    close() {
+      page.frames(300);
+      close();
+    },
     /** Frame callbacks run since the last call, over `ms` of the screen. */
     callbacks(ms: number) {
       const before = ran;
@@ -101,7 +107,7 @@ describe("frame pacing on a 240 Hz screen", () => {
     expect(page.callbacks(500)).toBeGreaterThan(10);
   });
 
-  test("an avatar at work runs about 25 frame callbacks a second, one at rest about 12", () => {
+  test("an avatar at work runs about 25 frame callbacks a second; one at rest stands still and asks for none", () => {
     const page = screen();
     closers.push(() => page.close());
     const working = agent("thinking");
@@ -111,19 +117,22 @@ describe("frame pacing on a 240 Hz screen", () => {
     expect(busy).toBeLessThanOrEqual(27);
     working.stop();
     page.frames(200);
+    expect(page.pending()).toBe(0);
     expect(page.timers()).toBe(0);
 
     agent("idle");
     page.onScreen(true);
-    const rest = page.callbacks(1000);
-    expect(rest).toBeGreaterThanOrEqual(10);
-    expect(rest).toBeLessThanOrEqual(14);
+    page.frames(200);
+    expect(page.callbacks(1000)).toBe(0);
+    expect(page.pending()).toBe(0);
+    expect(page.timers()).toBe(0);
   });
 
   test("with no avatar in view the loop stops (no callback, none pending) and comes back with one on screen", () => {
     const page = screen();
     closers.push(() => page.close());
     const { box } = agent("thinking");
+    page.frames(200);
     expect(page.callbacks(1000)).toBe(0);
     expect(page.pending()).toBe(0);
     expect(page.timers()).toBe(0);
@@ -168,6 +177,7 @@ describe("frame pacing on a 240 Hz screen", () => {
     page.onScreen(true);
     expect(page.callbacks(500)).toBeGreaterThan(8);
     page.motion(true);
+    page.frames(200);
     expect(page.pending()).toBe(0);
     expect(page.timers()).toBe(0);
     expect(page.callbacks(500)).toBe(0);
@@ -193,13 +203,8 @@ describe("frame pacing on a 240 Hz screen", () => {
   });
 });
 
-describe("an avatar's loop looks again at its pace when something makes it busy", () => {
-  // Right after a frame an idle avatar's next one is 80 ms away: a loop that looks again waits 40 ms instead.
-  function afterFrame(page: ReturnType<typeof screen>) {
-    for (let i = 0; i < 200 && page.callbacks(1000 / HZ) === 0; i++);
-  }
-
-  test("a first gaze point brings the next frame forward, with one timer and no direct frame request", () => {
+describe("an avatar's loop wakes at its pace when something makes it busy", () => {
+  test("a first gaze point wakes it: about 25 frame callbacks a second, then none once it is gone", () => {
     const page = screen();
     closers.push(() => page.close());
     const zone = document.createElement("div");
@@ -209,23 +214,29 @@ describe("an avatar's loop looks again at its pace when something makes it busy"
     const { box } = agent("idle");
     zone.append(box);
     page.onScreen(true);
-    afterFrame(page);
+    page.frames(200);
+    expect(page.callbacks(500)).toBe(0);
     setGaze({ x: 10, y: 10 });
     closers.push(() => setGaze(null));
+    const n = page.callbacks(1000);
+    expect(n).toBeGreaterThanOrEqual(22);
+    expect(n).toBeLessThanOrEqual(27);
+    setGaze(null);
+    page.frames(200);
     expect(page.pending()).toBe(0);
-    expect(page.timers()).toBe(1);
-    expect(page.callbacks(60)).toBeGreaterThanOrEqual(1);
+    expect(page.timers()).toBe(0);
   });
 
-  test("a reaction brings the next frame forward, with one timer and no direct frame request", () => {
+  test("a reaction wakes it, at about 25 frame callbacks a second", () => {
     const page = screen();
     closers.push(() => page.close());
     agent("idle", addLiveAgent, "reaction-pacing");
     page.onScreen(true);
-    afterFrame(page);
+    page.frames(200);
+    expect(page.callbacks(500)).toBe(0);
     playAgentReaction("reaction-pacing", "up");
-    expect(page.pending()).toBe(0);
-    expect(page.timers()).toBe(1);
-    expect(page.callbacks(60)).toBeGreaterThanOrEqual(1);
+    const n = page.callbacks(500);
+    expect(n).toBeGreaterThanOrEqual(10);
+    expect(n).toBeLessThanOrEqual(14);
   });
 });

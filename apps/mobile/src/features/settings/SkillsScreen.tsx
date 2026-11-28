@@ -30,6 +30,7 @@ import {
   SKILL_ZIP_MB,
 } from "@agenteschat/client/lib/files";
 import { formatPercent, relativeTime } from "@agenteschat/client/lib/format";
+import { ownerTabOf } from "@agenteschat/client/lib/owner-split";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   changedByText,
@@ -62,7 +63,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
@@ -73,8 +74,10 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
+  SCREEN_X,
   SearchField,
   Segmented,
+  SkeletonList,
   Text,
   useToast,
 } from "@/ui";
@@ -83,17 +86,27 @@ import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { MessageText } from "../chat/MessageText";
 import { ConnectSheet } from "../connectors/ConnectSheet";
-import { FirstUse } from "../shared/FirstUse";
+import { AgentFace } from "../shared/Face";
+import { FirstUse, LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { TextArea } from "../shared/TextArea";
 import { useStepText } from "./hooks";
 import { isGithubSkillLink, SKILLS_INLINE, searchSkills, skillLine, skillSourceKey } from "./logic";
-import { confirmAction, Gap, SettingsPage } from "./parts";
+import { confirmAction, Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "./parts";
 
 /** Opens a skill of the library (its page). */
 const openSkill = (id: string) => router.push(`/settings/skills/${id}`);
+
+/**
+ * The change to skill `id` an action is saving, if that's what it does: a switch shows it at once. The action stays
+ * pending until the library is read again (`useSkillAction` waits for it), so the saved value takes over unseen.
+ */
+function pendingPatch(action: ReturnType<typeof useSkillAction>, id: string) {
+  const v = action.isPending ? action.variables : undefined;
+  return v?.type === "update" && v.id === id ? v.patch : undefined;
+}
 
 type SkillScope = "team" | "personal";
 
@@ -109,21 +122,26 @@ function useSkillScopes(orgId: string) {
 /**
  * Skills, as the web's, for every member: the team's library (who manages agents changes it) and, where the
  * workspace has more than one person, "Equipe | Pessoal" as the Vault has (ADR 0144). Each skill with what it is for,
- * where it came from, its version and how many agents use it; "Instalar skill" first, a search once the list is long.
- * Who manages agents also sees others' personal skills under the team's, name and person only, to remove.
+ * where it came from, its version and how many agents use it; a list under a large title, "Instalar skill" as the
+ * bar's "+", a search first once the library is long. Who manages agents also sees others' personal skills under the
+ * team's, name and person only, each taken out with its row's ×.
  */
 export function SkillsScreen() {
   const { t } = useTranslation();
-  const c = useColors();
   const { orgId, org } = useOrg();
   const admin = can(org, "manage_agents");
   const { skills, split, team, mine, others } = useSkillScopes(orgId);
   const [picked, setPicked] = useState<SkillScope | null>(null);
-  const scope: SkillScope = !split ? "team" : (picked ?? (admin ? "team" : "personal"));
+  const scope: SkillScope = ownerTabOf(split, picked, admin, { team: team.length, mine: mine.length });
   const list = scope === "team" ? team : mine;
   const usage = useSkillUsage(orgId, admin && list.length > 0);
   const settings = useSkillSettings(orgId, admin);
   const action = useSkillAction(orgId);
+  // What is being saved shows at once: the switch moves as it is tapped (the action stays pending until the library is
+  // read again, so the saved value takes over with no flicker).
+  const pendingSettings =
+    action.isPending && action.variables?.type === "settings" ? action.variables.settings : undefined;
+  const improves = pendingSettings?.agentsImprove ?? settings.data?.agentsImprove ?? true;
   const failed = useErrorToast();
   const toast = useToast();
   const dir = useDirectory();
@@ -145,12 +163,34 @@ export function SkillsScreen() {
           { onSuccess: () => toast({ title: t("skills.removed", { name }), icon: "check" }), onError: failed },
         ),
     });
+  // The search shows by the whole library's size, not the shown scope's, so switching Equipe | Pessoal never moves it.
+  const searchable = team.length + mine.length > SKILLS_INLINE;
   return (
-    <SettingsPage title={t("skills.title")}>
-      <GroupedFooter>{t("settings.sectionText.skills")}</GroupedFooter>
+    <SettingsPage
+      title={t("skills.title")}
+      largeTitle
+      // The search's results make room for the keyboard; a pull reads the library again.
+      keyboard={searchable}
+      onRefresh={() => Promise.allSettled([skills.refetch(), settings.refetch()])}
+      // Installing lives in the bar, as every list's "+".
+      {...(mayInstall && !unavailable && skills.isSuccess
+        ? { actions: [{ icon: "plus", sf: "plus", label: t("skills.install"), onPress: install }] }
+        : {})}
+    >
+      {searchable ? (
+        <View style={styles.search}>
+          <SearchField
+            value={q}
+            onChangeText={setQ}
+            placeholder={t("skills.search")}
+            accessibilityLabel={t("skills.search")}
+          />
+        </View>
+      ) : null}
       {split && skills.isSuccess ? (
         <View style={styles.tabs}>
           <Segmented
+            wide
             items={[
               { key: "team", label: t(modeKey(org, "vault.tab.team")), count: team.length },
               { key: "personal", label: t("vault.tab.personal"), count: mine.length },
@@ -160,29 +200,14 @@ export function SkillsScreen() {
           />
         </View>
       ) : null}
-      {scope === "personal" && list.length > 0 ? (
-        <View style={styles.note}>
-          <Note icon="lock">{t("skills.personal.note")}</Note>
-        </View>
-      ) : null}
+      <GroupedFooter>{t("settings.sectionText.skills")}</GroupedFooter>
+      {/* Why there is nothing to do here, in the footer's column under it (an icon's note started elsewhere). */}
       {!mayInstall && none ? (
-        <View style={styles.note}>
-          <Note icon="lock">{t("settings.readOnly")}</Note>
-        </View>
+        <GroupedFooter>{t("settings.readOnly")}</GroupedFooter>
       ) : unavailable ? (
-        <View style={styles.note}>
-          <Note icon="info">{t("skills.unavailable")}</Note>
-        </View>
+        <GroupedFooter>{t("skills.unavailable")}</GroupedFooter>
       ) : (
         <>
-          {none || !mayInstall ? null : (
-            <>
-              <Gap />
-              <GroupedList>
-                <GroupedRow icon="plus" label={t("skills.install")} chevron onPress={install} />
-              </GroupedList>
-            </>
-          )}
           {scope === "team" && settings.data ? (
             <>
               <Gap />
@@ -194,36 +219,17 @@ export function SkillsScreen() {
                     name: t("common.about", { label: t("skills.agentsImprove") }),
                     text: t("skills.agentsImproveHelp"),
                   }}
-                  toggle={settings.data.agentsImprove}
-                  disabled={action.isPending}
+                  toggle={improves}
                   onPress={() =>
-                    action.mutate(
-                      { type: "settings", settings: { agentsImprove: !settings.data?.agentsImprove } },
-                      { onError: failed },
-                    )
+                    action.mutate({ type: "settings", settings: { agentsImprove: !improves } }, { onError: failed })
                   }
                 />
               </GroupedList>
             </>
           ) : null}
-          {list.length > SKILLS_INLINE ? (
-            <View style={styles.search}>
-              <SearchField
-                value={q}
-                onChangeText={setQ}
-                placeholder={t("skills.search")}
-                accessibilityLabel={t("skills.search")}
-              />
-            </View>
-          ) : (
-            <Gap />
-          )}
-          {skills.isLoading ? <ActivityIndicator color={c.muted} style={styles.loading} /> : null}
-          {skills.isError && !skills.data ? (
-            <View style={styles.note}>
-              <Note icon="x">{t("common.loadFailed")}</Note>
-            </View>
-          ) : null}
+          <Gap />
+          {skills.isLoading ? <SkeletonList rows={4} /> : null}
+          {skills.isError && !skills.data ? <LoadFailed onRetry={() => void skills.refetch()} /> : null}
           {none && scope === "personal" ? (
             <EmptyState
               size="panel"
@@ -262,6 +268,8 @@ export function SkillsScreen() {
               ))}
             </GroupedList>
           ) : null}
+          {/* Personal's rule under its skills, as a group's footer (Connectors says its own the same way). */}
+          {scope === "personal" && shown.length > 0 ? <GroupedFooter>{t("skills.personal.note")}</GroupedFooter> : null}
           {scope === "team" && others.length > 0 ? (
             <>
               <GroupedHeader>{`${t("skills.personal.others")} · ${others.length}`}</GroupedHeader>
@@ -279,9 +287,10 @@ export function SkillsScreen() {
                         {t("skills.usedBy", { count: s.agentsCount ?? 0 })}
                       </Text>
                     }
-                    value={t("skills.remove")}
-                    disabled={action.isPending}
-                    onPress={() => removeOthers(s.id, s.name)}
+                    // The row's ×: who manages agents takes it out (the system's confirmation first).
+                    {...(action.isPending
+                      ? {}
+                      : { remove: { label: t("skills.remove"), onPress: () => removeOthers(s.id, s.name) } })}
                   />
                 ))}
               </GroupedList>
@@ -367,13 +376,8 @@ export function SkillScreen({ id }: { id: string }) {
 
   return (
     <SettingsPage title={s?.name ?? t("skills.title")} subtitle={subtitle}>
-      {skill.isLoading ? <ActivityIndicator color={c.muted} style={styles.loading} /> : null}
-      {skill.isError && !s ? (
-        <View style={[styles.note, styles.retry]}>
-          <Note icon="x">{t("common.loadFailed")}</Note>
-          <Button size="sm" variant="secondary" label={t("common.retry")} onPress={() => void skill.refetch()} />
-        </View>
-      ) : null}
+      {skill.isLoading ? <SkeletonList rows={3} /> : null}
+      {skill.isError && !s ? <LoadFailed onRetry={() => void skill.refetch()} /> : null}
       {s ? (
         <>
           {s.description ? <GroupedFooter>{s.description}</GroupedFooter> : null}
@@ -382,6 +386,7 @@ export function SkillScreen({ id }: { id: string }) {
               <Note icon={<SocialMark provider="github" color={c.muted} size={15} />}>{via}</Note>
             </View>
           ) : null}
+          {manages && admin ? <SkillAgents skill={s} users={users} /> : null}
           {manages ? <SourceUpdate skill={s} /> : null}
           {manages ? <AgentImprove skill={s} /> : null}
           <Gap />
@@ -437,6 +442,49 @@ export function SkillScreen({ id }: { id: string }) {
   );
 }
 
+/** Which agents have the skill on, each switched on or off here as on its agent's page (the web's "Escolher agentes"). */
+function SkillAgents({ skill, users }: { skill: SkillDetail; users: { id: string }[] }) {
+  const { t } = useTranslation();
+  const { orgId } = useOrg();
+  const dir = useDirectory();
+  const action = useSkillAction(orgId);
+  const failed = useErrorToast();
+  const on = new Set(users.map((u) => u.id));
+  const v = action.isPending && action.variables?.type === "assign" ? action.variables : undefined;
+  return (
+    <>
+      <GroupedHeader>{t("skills.agents.title")}</GroupedHeader>
+      {dir.agents.length === 0 ? (
+        <GroupedFooter>{t("skills.agents.none")}</GroupedFooter>
+      ) : (
+        <GroupedList>
+          {dir.agents.map((a) => {
+            // What is being saved shows at once, as the library's switches do.
+            const saving = v?.agentId === a.id ? v.skills[0]?.enabled : undefined;
+            const checked = saving ?? on.has(a.id);
+            return (
+              <GroupedRow
+                key={a.id}
+                label={a.name}
+                leading={<AgentFace agentId={a.id} size={36} live={false} />}
+                toggle={checked}
+                disabled={action.isPending}
+                onPress={() =>
+                  action.mutate(
+                    { type: "assign", agentId: a.id, skills: [{ skillId: skill.id, enabled: !checked }] },
+                    { onError: failed },
+                  )
+                }
+              />
+            );
+          })}
+        </GroupedList>
+      )}
+      <GroupedFooter>{t("skills.agents.dialogText")}</GroupedFooter>
+    </>
+  );
+}
+
 /** A line diff of two texts, as the web's: what it is for (when it changed) over its SKILL.md. */
 function TextDiff({ before, after }: { before: SkillText; after: SkillText }) {
   const { t } = useTranslation();
@@ -464,7 +512,7 @@ function PendingDiff({ skill: s }: { skill: SkillDetail }) {
   return (
     <>
       {views.length > 1 ? (
-        <View style={styles.tabs}>
+        <View style={styles.bleed}>
           <Filters
             items={views.map((v) => ({ key: v.id, label: t(`skills.diff.${v.id}`) }))}
             value={view?.id ?? "link"}
@@ -509,6 +557,8 @@ function SourceUpdate({ skill: s }: { skill: SkillDetail }) {
   const action = useSkillAction(orgId);
   const agents = useAgents(orgId);
   if (s.source !== "url" || !s.sourceUrl) return null;
+  // "Update by itself" shows what is being saved at once (the action stays pending until the skill is read again).
+  const autoUpdate = pendingPatch(action, s.id)?.autoUpdate ?? s.autoUpdate ?? false;
   const words = skillUpdateWords(t, i18n.language, s);
   const waiting = words.waiting;
   const nameOf = (id: string) => agents.data?.find((a) => a.id === id)?.name ?? t("channel.unknownAgent");
@@ -616,10 +666,9 @@ function SourceUpdate({ skill: s }: { skill: SkillDetail }) {
         <GroupedRow
           label={t("skills.autoUpdate")}
           hint={{ name: t("common.about", { label: t("skills.autoUpdate") }), text: t("skills.autoUpdateHelp") }}
-          toggle={s.autoUpdate ?? false}
-          disabled={action.isPending}
+          toggle={autoUpdate}
           onPress={() =>
-            action.mutate({ type: "update", id: s.id, patch: { autoUpdate: !s.autoUpdate } }, { onError: failed })
+            action.mutate({ type: "update", id: s.id, patch: { autoUpdate: !autoUpdate } }, { onError: failed })
           }
         />
         {words.last ? (
@@ -636,27 +685,63 @@ function SourceUpdate({ skill: s }: { skill: SkillDetail }) {
   );
 }
 
-/** One change an agent made, as the web's: who and when; a tap opens its diff in place. */
-function ChangeRow({ change: c, agent }: { change: SkillAgentChange; agent: string }) {
+/**
+ * One change an agent made, as the web's: who and when; a tap pushes its diff on a screen of its own (a diff opened
+ * inside the list grew the card under the finger and pushed everything after it down).
+ */
+function ChangeRow({ skillId, change: c, agent }: { skillId: string; change: SkillAgentChange; agent: string }) {
   const { t, i18n } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const line = t("skills.agentChange", { agent, when: relativeTime(t, i18n.language, c.at) });
   return (
-    <>
-      <GroupedRow
-        icon="eye"
-        label={line}
-        labelLines={2}
-        sub={c.undone ? t("skills.history.undone") : undefined}
-        value={t(open ? "skills.history.hide" : "skills.history.show")}
-        onPress={() => setOpen(!open)}
-      />
-      {open ? (
-        <View style={styles.page}>
-          <DiffView lines={diffLines(c.before.split("\n"), c.after.split("\n"))} />
-        </View>
-      ) : null}
-    </>
+    <GroupedRow
+      icon="eye"
+      label={t("skills.agentChange", { agent, when: relativeTime(t, i18n.language, c.at) })}
+      labelLines={2}
+      {...(c.undone ? { sub: t("skills.history.undone") } : {})}
+      chevron
+      onPress={() => router.push({ pathname: "/settings/skills/change", params: { id: skillId, change: c.id } })}
+    />
+  );
+}
+
+/**
+ * What an agent changed in a skill, pushed from its page's history: who and when under the title, then the diff of
+ * its instructions, as the web's sheet draws it.
+ */
+export function SkillChangeScreen({ id, changeId }: { id: string; changeId: string }) {
+  const { t, i18n } = useTranslation();
+  const { orgId } = useOrg();
+  const skill = useSkill(orgId, id || null);
+  const agents = useAgents(orgId);
+  const change = skill.data?.changes?.find((x) => x.id === changeId);
+  const agent = change ? (agents.data?.find((a) => a.id === change.agentId)?.name ?? t("channel.unknownAgent")) : "";
+  // Who and when under the title, and that it was undone, as its row in the history says it.
+  const line = change
+    ? [
+        t("skills.agentChange", { agent, when: relativeTime(t, i18n.language, change.at) }),
+        change.undone ? t("skills.history.undone") : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : undefined;
+  return (
+    <SettingsPage title={skill.data?.name ?? t("skills.history.title")} subtitle={line}>
+      {change ? (
+        <>
+          <Gap />
+          <GroupedList>
+            <View style={styles.page}>
+              <DiffView lines={diffLines(change.before.split("\n"), change.after.split("\n"))} />
+            </View>
+          </GroupedList>
+        </>
+      ) : skill.isLoading ? (
+        <SkeletonList rows={3} />
+      ) : skill.isError ? (
+        <LoadFailed onRetry={() => void skill.refetch()} />
+      ) : (
+        <EmptyState size="inline" title={t("common.gone")} />
+      )}
+    </SettingsPage>
   );
 }
 
@@ -676,7 +761,9 @@ function AgentImprove({ skill: s }: { skill: SkillDetail }) {
   if (s.origin === "agent") return null;
   const change = s.lastUpdate?.agentId ? s.lastUpdate : null;
   const nameOf = (id: string) => agents.data?.find((a) => a.id === id)?.name ?? t("channel.unknownAgent");
-  const on = s.agentsImprove ?? settings.data?.agentsImprove ?? true;
+  // What is being saved shows at once, as the library's switch does.
+  const saving = pendingPatch(action, s.id)?.agentsImprove;
+  const on = (typeof saving === "boolean" ? saving : s.agentsImprove) ?? settings.data?.agentsImprove ?? true;
   return (
     <>
       <Gap />
@@ -685,7 +772,6 @@ function AgentImprove({ skill: s }: { skill: SkillDetail }) {
           label={t("skills.agentsImproveThis")}
           labelLines={2}
           toggle={on}
-          disabled={action.isPending}
           onPress={() =>
             action.mutate({ type: "update", id: s.id, patch: { agentsImprove: !on } }, { onError: failed })
           }
@@ -722,7 +808,7 @@ function AgentImprove({ skill: s }: { skill: SkillDetail }) {
           ) : (
             <GroupedList>
               {s.changes.map((c) => (
-                <ChangeRow key={c.id} change={c} agent={nameOf(c.agentId)} />
+                <ChangeRow key={c.id} skillId={s.id} change={c} agent={nameOf(c.agentId)} />
               ))}
             </GroupedList>
           )}
@@ -748,16 +834,19 @@ const REPOS_SHOWN = 30;
  */
 export function InstallSkillScreen({
   initialUrl,
+  initialFile,
   forAgentId,
   scope,
 }: {
   initialUrl?: string;
+  /** A .zip sent in a conversation (an agent's card): read on the server from Drive, its skills listed to pick. */
+  initialFile?: { id: string; name: string };
   forAgentId?: string;
   scope?: SkillScope;
 }) {
   return (
     <SheetHostProvider>
-      <InstallSkill initialUrl={initialUrl} forAgentId={forAgentId} startScope={scope} />
+      <InstallSkill initialUrl={initialUrl} initialFile={initialFile} forAgentId={forAgentId} startScope={scope} />
     </SheetHostProvider>
   );
 }
@@ -769,10 +858,12 @@ export function InstallSkillScreen({
  */
 function InstallSkill({
   initialUrl,
+  initialFile,
   forAgentId,
   startScope,
 }: {
   initialUrl?: string;
+  initialFile?: { id: string; name: string };
   forAgentId?: string;
   startScope?: SkillScope;
 }) {
@@ -817,6 +908,11 @@ function InstallSkill({
   /** The agent what installs from `link` goes on for, when the row shows it and is checked. */
   const sendFor = (link: string) =>
     turnOn && cardLink !== undefined && link.trim() === cardLink ? forAgentId : undefined;
+  /** The list is the card's .zip (`initialFile`), read on the server: its picks name it again. */
+  const [fileListed, setFileListed] = useState(false);
+  /** The card's .zip is the one on the zip tab (no other file picked), and the row for its agent shows. */
+  const cardFile = initialFile && !zip ? initialFile : undefined;
+  const forFileCard = Boolean(cardFile && forAgentId && forName);
   const busy = action.isPending || sending !== null;
   const timerStep = useStepText(busy && sending === null, [
     t("skills.installStep.fetching"),
@@ -867,9 +963,33 @@ function InstallSkill({
       },
     );
   };
-  // An agent's card: its link read once, its skills listed to pick.
+  /** Reads the card's .zip on the server and lists its skills to pick (one picked already). */
+  const readFile = (fileId: string) => {
+    setError(null);
+    action.mutate(
+      { type: "import", input: { fileId, list: true, ...mine } },
+      {
+        onSuccess: (result) => {
+          const found = skillPickOf(result);
+          if (!found) return done(result);
+          setChoices(found.choices);
+          setSkipped(found.skipped);
+          setVia(null);
+          setFileListed(true);
+          setPicked(new Set(found.choices.length === 1 ? found.choices.map((c) => c.path) : []));
+        },
+        onError: (e) => setError(errorText(t, e, i18n.language, { maxMb: SKILL_ZIP_MB })),
+      },
+    );
+  };
+  // An agent's card: its link or its .zip read once, its skills listed to pick.
   // biome-ignore lint/correctness/useExhaustiveDependencies: on opening only
   useEffect(() => {
+    if (initialFile) {
+      setTab("zip");
+      readFile(initialFile.id);
+      return;
+    }
     if (!initialUrl || !isGithubSkillLink(initialUrl)) return;
     setUrl(initialUrl);
     read(initialUrl, true);
@@ -896,6 +1016,38 @@ function InstallSkill({
   };
   const found = searchRepos(repos.data, q).flatMap((a) => a.repositories);
   const total = (repos.data?.accounts ?? []).reduce((n, a) => n + a.repositories.length, 0);
+  /** The skills a link or the card's .zip holds, each checked to install, and those that can't be, with why. */
+  const pickRows = choices ? (
+    <GroupedList>
+      <GroupedRow
+        label={t("skills.pickAll")}
+        checked={picked.size === choices.length}
+        onPress={() =>
+          togglePick(
+            choices.map((c) => c.path),
+            picked.size < choices.length,
+          )
+        }
+      />
+      {choices.map((c) => (
+        <GroupedRow
+          key={c.path}
+          label={c.name}
+          sub={
+            c.replaces
+              ? `${t(c.replaces === "removed" ? "skills.pickReplacesRemoved" : "skills.pickReplaces", { name: c.name })}\n${c.description}`
+              : c.description
+          }
+          subLines={c.replaces ? 3 : 2}
+          checked={picked.has(c.path)}
+          onPress={() => togglePick([c.path], !picked.has(c.path))}
+        />
+      ))}
+      {skipped.map((s) => (
+        <GroupedRow key={s.path} label={s.path} sub={skippedSkillText(t, s)} subLines={3} disabled />
+      ))}
+    </GroupedList>
+  ) : null;
   const pickZip = async () => {
     const res = await DocumentPicker.getDocumentAsync({
       type: ["application/zip", "application/x-zip-compressed"],
@@ -906,6 +1058,9 @@ function InstallSkill({
     if (!a) return;
     setZip({ uri: a.uri, name: a.name, size: a.size });
     setError(null);
+    // Another .zip in place of the card's: its list goes.
+    setChoices(null);
+    setFileListed(false);
   };
   const submit = async () => {
     if (busy) return;
@@ -937,6 +1092,37 @@ function InstallSkill({
       );
       return;
     }
+    if (tab === "zip" && cardFile) {
+      if (!choices || !fileListed) {
+        readFile(cardFile.id);
+        return;
+      }
+      if (picked.size === 0) {
+        setError(t("skills.pickMissing"));
+        return;
+      }
+      const paths = choices.map((c) => c.path).filter((p) => picked.has(p));
+      action.mutate(
+        {
+          type: "importPickedFile",
+          fileId: cardFile.id,
+          paths,
+          ...(turnOn && forFileCard ? { forAgentId } : {}),
+          ...mine,
+        },
+        {
+          onSuccess: (installed) => {
+            const list = installed as SkillDetail[];
+            if (list.length === 1) return done(list[0]);
+            successHaptic();
+            toast({ title: t("skills.installedMany", { count: list.length }), icon: "check" });
+            goBack();
+          },
+          onError,
+        },
+      );
+      return;
+    }
     if (tab === "zip") {
       if (!zip) {
         setError(t("skills.zipMissing"));
@@ -961,7 +1147,12 @@ function InstallSkill({
       action.mutate(
         { type: "import", input: { zipBase64, ...mine }, upload: { signal: stopper.signal, onProgress: setSending } },
         {
-          onSuccess: done,
+          // A .zip of several skills answers with them to pick: picked on the web's dialog, for now.
+          onSuccess: (result) => {
+            const found = skillPickOf(result);
+            if (!found) return done(result);
+            setError(t("skills.zipManyHere", { count: found.choices.length }));
+          },
           onError: (e) => {
             if (!stopper.signal.aborted) setError(errorText(t, e, i18n.language, { maxMb: SKILL_ZIP_MB }));
           },
@@ -996,9 +1187,12 @@ function InstallSkill({
             }
       }
       locked={busy}
+      // Writing one is a form of three fields: the system's bar over the keyboard walks them (‹ › and Done).
+      toolbar={tab === "write"}
     >
       <View style={styles.tabs}>
         <Segmented
+          wide
           items={[
             { key: "github", label: t("skills.tab.github") },
             { key: "zip", label: t("skills.tab.zip") },
@@ -1016,6 +1210,7 @@ function InstallSkill({
           <GroupedHeader>{t("skills.personal.forWhom")}</GroupedHeader>
           <View style={styles.tabs}>
             <Segmented
+              wide
               items={[
                 { key: "personal", label: t("vault.tab.personal") },
                 { key: "team", label: t(modeKey(org, "vault.tab.team")) },
@@ -1057,7 +1252,7 @@ function InstallSkill({
             onSubmitEditing={() => void submit()}
             accessibilityLabel={t("skills.githubUrl")}
           />
-          {choices ? (
+          {choices && !fileListed ? (
             <GroupedFooter>{t("skills.pickLead", { count: choices.length + skipped.length })}</GroupedFooter>
           ) : null}
           {said ? (
@@ -1081,36 +1276,8 @@ function InstallSkill({
               <Note icon={<SocialMark provider="github" color={c.muted} size={15} />}>{skillViaText(t, via, url)}</Note>
             </View>
           ) : null}
-          {choices ? (
-            <GroupedList>
-              <GroupedRow
-                label={t("skills.pickAll")}
-                checked={picked.size === choices.length}
-                onPress={() =>
-                  togglePick(
-                    choices.map((c) => c.path),
-                    picked.size < choices.length,
-                  )
-                }
-              />
-              {choices.map((c) => (
-                <GroupedRow
-                  key={c.path}
-                  label={c.name}
-                  sub={
-                    c.replaces
-                      ? `${t(c.replaces === "removed" ? "skills.pickReplacesRemoved" : "skills.pickReplaces", { name: c.name })}\n${c.description}`
-                      : c.description
-                  }
-                  subLines={c.replaces ? 3 : 2}
-                  checked={picked.has(c.path)}
-                  onPress={() => togglePick([c.path], !picked.has(c.path))}
-                />
-              ))}
-              {skipped.map((s) => (
-                <GroupedRow key={s.path} label={s.path} sub={skippedSkillText(t, s)} subLines={3} disabled />
-              ))}
-            </GroupedList>
+          {choices && !fileListed ? (
+            pickRows
           ) : admin && repos.data?.connected ? (
             <>
               <GroupedHeader>{t("skills.connectedRepos")}</GroupedHeader>
@@ -1166,12 +1333,27 @@ function InstallSkill({
                   ? zip.size === undefined
                     ? zip.name
                     : `${zip.name} · ${formatBytes(i18n.language, zip.size)}`
-                  : t("skills.zipNone")
+                  : (cardFile?.name ?? t("skills.zipNone"))
               }
               chevron
               onPress={() => void pickZip()}
             />
           </GroupedList>
+          {choices && fileListed ? (
+            <>
+              <GroupedFooter>{t("skills.pickLeadZip", { count: choices.length + skipped.length })}</GroupedFooter>
+              {pickRows}
+            </>
+          ) : null}
+          {forFileCard && fileListed ? (
+            <GroupedList>
+              <GroupedRow
+                label={t("skills.forAgent", { agent: forName, count: Math.max(picked.size, 1) })}
+                checked={turnOn}
+                onPress={() => setTurnOn((on) => !on)}
+              />
+            </GroupedList>
+          ) : null}
           <GroupedFooter
             hint={{
               name: t("common.about", { label: t("skills.tab.zip") }),
@@ -1207,6 +1389,7 @@ function InstallSkill({
             onChangeText={(name) => setForm((f) => ({ ...f, name }))}
             multiline={false}
             minHeight={50}
+            {...NEXT_FIELD}
             accessibilityLabel={t("skills.name")}
           />
           <GroupedHeader
@@ -1248,7 +1431,6 @@ function InstallSkill({
  */
 export function EditSkillScreen({ id }: { id: string }) {
   const { t } = useTranslation();
-  const c = useColors();
   const toast = useToast();
   const { orgId } = useOrg();
   const skill = useSkill(orgId, id || null);
@@ -1260,6 +1442,15 @@ export function EditSkillScreen({ id }: { id: string }) {
     if (s && !form) setForm({ description: s.description, body: s.body, defaultForNewAgents: s.defaultForNewAgents });
   }, [s, form]);
   const ready = Boolean(form?.description.trim()) && !action.isPending;
+  // Back with what was typed and not saved asks first, as every form does.
+  const dirty = Boolean(
+    s &&
+      form &&
+      (form.description !== s.description ||
+        form.body !== s.body ||
+        form.defaultForNewAgents !== s.defaultForNewAgents),
+  );
+  const leave = useUnsavedGuard(dirty);
   const save = () => {
     if (!s || !form || !ready) return;
     action.mutate(
@@ -1268,6 +1459,7 @@ export function EditSkillScreen({ id }: { id: string }) {
         onSuccess: () => {
           successHaptic();
           toast({ title: t("skills.saved", { name: s.name }), icon: "check" });
+          leave();
           goBack();
         },
         onError: (e) => toast({ title: errorText(t, e), icon: "x" }),
@@ -1280,14 +1472,14 @@ export function EditSkillScreen({ id }: { id: string }) {
       subtitle={s?.name}
       action={{ label: t("skills.save"), disabled: !ready, onPress: save }}
       locked={action.isPending}
+      // Two long fields: the system's bar over the keyboard walks them and puts it away (‹ › and Done).
+      toolbar
     >
       {!form ? (
         skill.isError ? (
-          <View style={styles.note}>
-            <Note icon="x">{t("common.loadFailed")}</Note>
-          </View>
+          <LoadFailed onRetry={() => void skill.refetch()} />
         ) : (
-          <ActivityIndicator color={c.muted} style={styles.loading} />
+          <SkeletonList rows={3} />
         )
       ) : (
         <>
@@ -1326,12 +1518,12 @@ export function EditSkillScreen({ id }: { id: string }) {
 
 const styles = StyleSheet.create({
   note: { paddingHorizontal: 4, paddingTop: 10 },
-  retry: { gap: 10, alignItems: "flex-start" },
-  search: { paddingTop: 14, paddingBottom: 8 },
-  loading: { marginVertical: 16 },
+  search: { paddingTop: 4, paddingBottom: 8 },
   page: { paddingHorizontal: 16, paddingVertical: 14 },
   diff: { gap: 8, paddingTop: 10, paddingHorizontal: 4 },
-  tabs: { paddingTop: 10, paddingHorizontal: 4 },
+  tabs: { paddingTop: 10 },
+  // Under the page's 16 at its sides: the chips' own row runs from edge to edge.
+  bleed: { paddingTop: 10, marginHorizontal: -SCREEN_X },
   error: { paddingTop: 8, paddingHorizontal: 16 },
   hidden: { gap: 12, paddingHorizontal: 4, paddingTop: 10, alignItems: "flex-start" },
 });

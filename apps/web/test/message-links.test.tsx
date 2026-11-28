@@ -4,7 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { messagePath } from "@agenteschat/client/lib/message-links";
-import { act, cleanup, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { messageLink } from "@/components/MessageMore";
 import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
@@ -136,5 +136,140 @@ describe("one permalink for every message", () => {
     await settle(8);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/dm/agent/${ADA_ID}`);
     expect(router.state.location.search).toEqual({ m: IN_DM });
+  });
+});
+
+describe("a link to a message far back", () => {
+  /** #general with `n` messages, one a second, oldest first. */
+  function longChannel(n: number) {
+    const state = seedState();
+    const start = Date.now() - 3_600_000 * 24;
+    for (let i = 0; i < n; i++)
+      state.messages.push({
+        id: `far-${i}`,
+        channelId: GENERAL_ID,
+        threadId: null,
+        author: { type: "person" as const, id: "u-joao" },
+        body: `Mensagem ${i}`,
+        mentionedAgentIds: [],
+        agentRunId: null,
+        createdAt: new Date(start + i * 1000).toISOString(),
+      });
+    return state;
+  }
+  const row = (id: string) => document.querySelector(`[data-message-id="${id}"]`);
+  const toLatest = () =>
+    document.querySelector(".channel__latest-btn[aria-label='Ir para as mensagens mais recentes']") as HTMLElement;
+
+  test("older than every page the list could load: it opens at it, lit, read around it by id", async () => {
+    const state = longChannel(6000);
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}?m=far-2`, { api: createFakeApi(state) });
+    await settle(10);
+    expect(row("far-2")?.classList.contains("ac-msg--focus")).toBe(true);
+    expect(state.calls.find((c) => c.method === "chat.messages")?.args[1]).toMatchObject({
+      around: "far-2",
+      limit: 200,
+    });
+    // Only the page around it: the latest messages wait below the gap.
+    expect(row("far-5999")).toBeNull();
+    expect(document.body.textContent).not.toContain("Essa mensagem não está disponível.");
+    expect(toLatest().closest(".channel__latest")?.hasAttribute("data-shown")).toBe(true);
+  });
+
+  test("scrolling down reads the newer pages until the latest; the round button goes straight back to it", async () => {
+    const state = longChannel(400);
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}?m=far-150`, { api: createFakeApi(state) });
+    await settle(10);
+    expect(row("far-150")?.classList.contains("ac-msg--focus")).toBe(true);
+    expect(row("far-249")).not.toBeNull();
+    expect(row("far-250")).toBeNull();
+    const list = document.querySelector(".channel__messages") as HTMLElement;
+    await act(async () => {
+      fireEvent.wheel(list, { deltaY: 120 });
+      fireEvent.scroll(list);
+    });
+    await settle(6);
+    expect(state.calls.some((c) => c.method === "chat.messages" && (c.args[1] as { after?: string }).after)).toBe(true);
+    expect(row("far-299")).not.toBeNull();
+    // The page after it meets the latest one: one list again.
+    await act(async () => {
+      fireEvent.wheel(list, { deltaY: 120 });
+      fireEvent.scroll(list);
+    });
+    await settle(6);
+    expect(row("far-399")).not.toBeNull();
+    expect(row("far-150")).not.toBeNull();
+  });
+
+  test("the round button leaves the page far back for the latest", async () => {
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}?m=far-2`, { api: createFakeApi(longChannel(1000)) });
+    await settle(10);
+    expect(row("far-999")).toBeNull();
+    await act(async () => fireEvent.click(toLatest()));
+    await settle(6);
+    expect(row("far-999")).not.toBeNull();
+    expect(row("far-2")).toBeNull();
+  });
+
+  test("one that's deleted or not visible says so, without blaming the distance", async () => {
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}?m=00000000-0000-4000-8000-0000000000ff`, {
+      api: createFakeApi(longChannel(300)),
+    });
+    await settle(10);
+    expect(document.body.textContent).toContain(
+      "Essa mensagem não está disponível. Ela pode ter sido apagada ou não estar visível para você.",
+    );
+    expect(document.body.textContent).not.toContain("para trás");
+    expect(row("far-299")).not.toBeNull();
+  });
+});
+
+describe("a message of the conversation asked for inside one of its threads", () => {
+  const OUTSIDE = "00000000-0000-4000-8000-0000000000e5";
+  const GONE = "00000000-0000-4000-8000-0000000000ef";
+  const missing = "Essa mensagem não está disponível. Ela pode ter sido apagada ou não estar visível para você.";
+  /** #eng's thread, and a long work's report at #eng's top level, outside it. */
+  function withReport() {
+    const state = withLinks("oi");
+    state.messages.push({
+      id: OUTSIDE,
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "person" as const, id: "u-joao" },
+      body: "o relatório da migração",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: new Date().toISOString(),
+    });
+    return state;
+  }
+
+  // A thread's link opens its conversation with the thread in the panel beside it (`?tm=` the panel's message).
+  test("it opens in the conversation, at it, never a toast saying it's gone", async () => {
+    const { router } = await renderApp(`/org/${ORG_ID}/threads/${TARGET}?m=${OUTSIDE}`, {
+      api: createFakeApi(withReport()),
+    });
+    await waitFor(() => expect(router.state.location.search).toEqual({ m: OUTSIDE }));
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
+    await waitFor(() =>
+      expect(document.querySelector(`[data-message-id="${OUTSIDE}"]`)?.classList.contains("ac-msg--focus")).toBe(true),
+    );
+    await settle(6);
+    // The root the conversation opened at is lit no more: one plate, on the report.
+    expect([...document.querySelectorAll(".ac-msg--focus")].map((e) => e.getAttribute("data-message-id"))).toEqual([
+      OUTSIDE,
+    ]);
+    expect(screen().queryByRole("complementary", { name: "Thread" })).toBeNull();
+    expect(document.body.textContent).not.toContain(missing);
+  });
+
+  test("one that is nowhere still says so, and the thread stays open", async () => {
+    const { router } = await renderApp(`/org/${ORG_ID}/threads/${TARGET}?m=${GONE}`, {
+      api: createFakeApi(withReport()),
+    });
+    await waitFor(() => expect(document.body.textContent).toContain(missing));
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
+    expect(router.state.location.search).toMatchObject({ thread: TARGET });
+    screen().getByRole("complementary", { name: "Thread" });
   });
 });

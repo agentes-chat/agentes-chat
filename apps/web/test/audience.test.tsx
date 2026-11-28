@@ -84,6 +84,11 @@ describe("Quem pode falar com a Ada", () => {
         .closest("label")?.textContent,
     ).toMatch(/^Suporte\d+ pessoas?$/);
     expect(results.querySelector(".ac-rolemark")).toBeTruthy();
+    // A role's mark is a person's face's size, so both lists' names start on one edge.
+    const mark = results.querySelector<HTMLElement>(".scope-row .ac-rolemark");
+    const face = results.querySelector<HTMLElement>(".scope-row .ac-avatar");
+    expect(mark?.style.width).toBe("24px");
+    expect(face?.classList.contains("ac-avatar--sm")).toBe(true);
     const search = within(section).getByRole("searchbox", { name: "Buscar cargos e pessoas" });
     await act(async () => fireEvent.change(search, { target: { value: "sup" } }));
     expect(results.textContent).toContain("Suporte");
@@ -148,9 +153,9 @@ describe("Quem pode falar com a Ada", () => {
     await go(`c/${ENG_ID}`, withDm);
     const nav = screen().getByRole("navigation", { name: "Navegação do workspace" });
     const sidebarAda = within(nav).getByRole("link", { name: /^Ada/ });
-    // In the sidebar: who she talks to in place of her role, and a lock that says it whole. The chip is in the DM's
+    // In the sidebar: one line, who she talks to in its title and a lock that says it whole. The chip is in the DM's
     // header.
-    expect(sidebarAda.textContent).toContain("só fala com João");
+    expect(sidebarAda.getAttribute("title")).toContain("só fala com João");
     expect(within(sidebarAda).getByRole("img", { name: "Pessoal" }).getAttribute("title")).toBe(
       "A Ada só responde a João.",
     );
@@ -261,16 +266,22 @@ describe("audience rules", () => {
     const admin: OrgSummary = { ...member, permissions: ["read", "post", "manage_agents"] };
     expect(canEditAudience(member, theo({}), "u1")).toBe(true);
     expect(canEditAudience(member, theo({}), "u2")).toBe(false);
-    expect(canEditAudience(admin, theo({}), "u2")).toBe(true);
+    // Who manages it, as the server says (`canManage`, ADR 0085 addendum of 2026-11-17): the key alone isn't enough.
+    expect(canEditAudience(admin, theo({ canManage: true }), "u2")).toBe(true);
+    expect(canEditAudience(admin, theo({}), "u2")).toBe(false);
   });
 
-  test("whose lists show it: anyone's while it answers them, always who manages agents'", () => {
+  test("whose lists show it: anyone's while it answers them, they manage it or they edit it; never the key alone", () => {
     const member: OrgSummary = { id: ORG_ID, name: "Acme", role: "member", permissions: ["read", "talk_to_agents"] };
     const manager: OrgSummary = { ...member, permissions: ["read", "talk_to_agents", "manage_agents"] };
     const locked = theo({ canTalk: false });
     expect(listsAgent(member, theo({}))).toBe(true);
     expect(listsAgent(member, locked)).toBe(false);
-    expect(listsAgent(manager, locked)).toBe(true);
+    // "Edit agents" where it reaches the agent (`canManage`, ADR 0085 addendum of 2026-11-17), not someone's private one.
+    expect(listsAgent(manager, locked)).toBe(false);
+    expect(listsAgent(manager, { ...locked, canManage: true })).toBe(true);
+    // Named in its "Who can edit": listed though it doesn't answer them.
+    expect(listsAgent(member, { ...locked, canEdit: true })).toBe(true);
     // An older server says nothing: it answers everyone.
     expect(listsAgent(member, theo({ canTalk: undefined }))).toBe(true);
   });

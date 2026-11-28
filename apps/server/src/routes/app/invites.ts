@@ -12,6 +12,8 @@ import {
   INVITE_CHOICES_MAX,
   INVITE_LINK_MAX_USES,
   INVITE_LINK_TTL_KEYS,
+  invitationMailProof,
+  invitationToken,
   inviteLink,
   inviteLinkToken,
   JOIN_NAME_MAX,
@@ -44,9 +46,11 @@ import {
   json,
   noContent,
   OrgParams,
+  requestBaseUrl,
   requireSession,
   security,
 } from "./context";
+import { OutsideOf } from "./schemas";
 
 const tags = ["Organizations"];
 /** Asks from one place (ADR 0068). A link's own count is the engine's (`askToJoin`). */
@@ -142,6 +146,7 @@ const JoinRequest = z.object({
   suggestedBy: z.string().nullable().openapi({
     description: "The member who suggested this person (their name, ADR 0090): no link, no proof.",
   }),
+  outsideOf: OutsideOf,
   link: z
     .object({
       id: z.uuid(),
@@ -181,7 +186,7 @@ export function inviteRoutes(deps: AppDeps) {
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
   const events = { db, pubsub: adapters.pubsub };
-  const linkUrl = (token: string) => `${config.PUBLIC_URL.replace(/\/$/, "")}/invite/${token}`;
+  const linkUrl = (base: string, token: string) => `${base}/invite/${token}`;
   /** A link's token when it can be shown again (ADR 0068 §9), else null. */
   const linkToken = (link: { id: string; tokenHash: string }) => {
     const token = inviteLinkToken(config.AGENTES_SECRET, link.id);
@@ -217,11 +222,12 @@ export function inviteRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId } = c.req.valid("param");
       const links = await listInviteLinks(db, config.AGENTES_SECRET, c.get("user").id, orgId);
+      const base = await requestBaseUrl(deps, c.req.raw.headers);
       return c.json(
         {
           links: links.map(({ token, neverExpires, ...l }) => ({
             ...l,
-            url: token ? linkUrl(token) : null,
+            url: token ? linkUrl(base, token) : null,
             expiresAt: l.expiresAt.toISOString(),
             ...(neverExpires ? { neverExpires: true as const } : {}),
             createdAt: l.createdAt.toISOString(),
@@ -260,7 +266,10 @@ export function inviteRoutes(deps: AppDeps) {
         Object.keys(choices).length > 0
           ? await createInviteLink(db, config.AGENTES_SECRET, userId, orgId, choices)
           : await inviteLink(db, config.AGENTES_SECRET, userId, orgId);
-      return c.json({ ...linkOut(link), url: linkUrl(token) }, made ? 201 : 200);
+      return c.json(
+        { ...linkOut(link), url: linkUrl(await requestBaseUrl(deps, c.req.raw.headers), token) },
+        made ? 201 : 200,
+      );
     },
   );
 
@@ -288,7 +297,8 @@ export function inviteRoutes(deps: AppDeps) {
       const { orgId, linkId } = c.req.valid("param");
       const link = await editInviteLink(db, c.get("user").id, orgId, linkId, choicesOf(c.req.valid("json")));
       const token = linkToken(link);
-      return c.json({ ...linkOut(link), url: token ? linkUrl(token) : null }, 200);
+      const base = await requestBaseUrl(deps, c.req.raw.headers);
+      return c.json({ ...linkOut(link), url: token ? linkUrl(base, token) : null }, 200);
     },
   );
 
@@ -542,9 +552,11 @@ export function inviteRoutes(deps: AppDeps) {
       const from = requestLimitIp(c.req.raw.headers, config.TRUSTED_PROXIES);
       const ip = await adapters.rateLimiter.consume(`join-code:ip:${from}`, CODES_PER_IP);
       if (!ip.allowed) return apiError(c, 429, "join.rate_limited", TOO_MANY);
-      // Before the link's count, so refused bots don't spend what everyone asking through it shares.
+      // Before the link's count, so refused bots don't spend what everyone asking through it shares. A registered host
+      // runs no check: there the limit per IP above guards it.
       const refused = await humanCheckRefusal(
         adapters.humanCheck,
+        db,
         c.req.raw.headers,
         "ask-code",
         config.TRUSTED_PROXIES,
@@ -556,7 +568,8 @@ export function inviteRoutes(deps: AppDeps) {
       const { email } = c.req.valid("json");
       const user = await sessionUser(deps.auth, c.req.raw.headers);
       if (!user && !email) return apiError(c, 400, "invalid_request", "Your email is needed");
-      const sent = await sendJoinCode({ ...events, rateLimiter: adapters.rateLimiter }, config.PUBLIC_URL, {
+      const base = await requestBaseUrl(deps, c.req.raw.headers);
+      const sent = await sendJoinCode({ ...events, rateLimiter: adapters.rateLimiter }, base, {
         token,
         user,
         email,
@@ -692,8 +705,10 @@ export function inviteRoutes(deps: AppDeps) {
       description:
         "Public: the `key` the ask answered is the proof. `in` once, with `signIn` for " +
         "`POST /api/auth/sign-in/one-time-token`, when the approval made the account; after that the key is spent " +
-        "and reads `closed`. `closed` also for an approval of an address that already had an account (it signs in " +
-        "as it always did), and for a request run out, turned off or closed by joining another way. 404 for a key " +
+        "and reads `closed`. `invited` once, when the approval invited an address that already had an account: " +
+        "the invitation's `token` and the `mail` proof its email's link carries (`/invite/{token}?mail=`), where that account " +
+        "signs in as it always does and joins. `closed` for a request run out, turned off or closed by joining " +
+        "another way, and for an approval that let in an account already there. 404 for a key " +
         "that matches nothing, and once the daily cleanup forgets a key, a day after the answer.",
       request: { params: Token, body: body(z.object({ key: z.string().min(10).max(200) })) },
       responses: {
@@ -701,6 +716,7 @@ export function inviteRoutes(deps: AppDeps) {
           z.discriminatedUnion("status", [
             z.object({ status: z.literal("pending") }),
             z.object({ status: z.literal("in"), orgId: z.uuid(), signIn: z.string() }),
+            z.object({ status: z.literal("invited"), token: z.string(), mail: z.string() }),
             z.object({ status: z.literal("denied"), reason: z.string().nullable() }),
             z.object({ status: z.literal("closed") }),
           ]),
@@ -714,6 +730,11 @@ export function inviteRoutes(deps: AppDeps) {
       const limit = await adapters.rateLimiter.consume(`join-claim:${ip}`, CLAIMS_PER_IP);
       if (!limit.allowed) return apiError(c, 429, "rate_limited", TOO_MANY);
       const found = await claimJoinRequest(db, c.req.valid("param").token, c.req.valid("json").key);
+      if (found.status === "invited") {
+        const id = found.invitationId;
+        const token = invitationToken(config.AGENTES_SECRET, id);
+        return c.json({ status: "invited" as const, token, mail: invitationMailProof(config.AGENTES_SECRET, id) }, 200);
+      }
       if (found.status !== "in") return c.json(found, 200);
       const { token } = await mintUserSignIn(deps.auth, found.userId);
       return c.json({ status: "in" as const, orgId: found.orgId, signIn: token }, 200);

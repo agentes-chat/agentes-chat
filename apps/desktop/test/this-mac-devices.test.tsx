@@ -111,6 +111,22 @@ describe("Preferences › This Mac", () => {
       writePref(IPHONE_SETUP_PREF, false);
     }));
 
+  test("a simulator on this Mac: Start when it's off, then Shut down while it starts", () =>
+    mount("prefs", <OneWorkspace />, async (el, host) => {
+      await until(() => rowOf(el, "iPhone 17 Pro"));
+      expect(rowOf(el, "iPhone 17 Pro")?.querySelector(".ac-chip")?.textContent).toBe("Offline");
+      await act(async () => button(rowOf(el, "iPhone 17 Pro"), "Start")?.click());
+      await until(() => button(rowOf(el, "iPhone 17 Pro"), "Shut down"));
+      expect(host.site.calls.filter((c) => c.method === "POST")).toEqual([
+        {
+          method: "POST",
+          path: "/api/app/organizations/org_acme/devices/phones/0b6c5a8e-0000-4000-8000-000000000003/power",
+          body: { on: true },
+        },
+      ]);
+      expect(document.body.textContent).toContain("iPhone 17 Pro is starting. It's ready in a moment.");
+    }));
+
   test("an iPhone on this Mac's Wi-Fi: offered, used once picked, and let go again", () =>
     mount("prefs", <OneWorkspace />, async (el, host) => {
       const offer = "Also on this Mac's Wi-Fi: Ana's iPhone 14";
@@ -199,7 +215,23 @@ describe("the iPhone setup window", () => {
 
       phone({ reason: "ui_not_authorized" });
       await at("Turn on UI Automation");
-      expect(step()?.textContent).toContain("The iPhone refused the test helper's taps. Unlock it");
+      // Each thing only the person can do on the iPhone, Check again, and the Mac's own repair.
+      expect(step()?.textContent).toContain("Agents see the iPhone's screen, but iOS refuses their taps.");
+      expect([...(step()?.querySelectorAll(".ac-setpath") ?? [])].map((p) => p.textContent)).toEqual([
+        "SettingsPrivacy & SecurityDeveloper Mode",
+        "SettingsDeveloperEnable UI Automation",
+      ]);
+      expect(step()?.textContent).toContain("Enter its passcode when it asks, and keep it unlocked.");
+      const runners = [...host.runners.values()];
+      const looked = runners.reduce((n, r) => n + r.looks, 0);
+      await act(async () => button(step() ?? undefined, "Check again")?.click());
+      await until(() => runners.reduce((n, r) => n + r.looks, 0) === looked + 1);
+      const repair = () => button(step() ?? undefined, "Repair the test helper");
+      await until(() => repair()?.disabled === false);
+      await act(async () => repair()?.click());
+      await until(() => runners.some((r) => r.repairs.length === 1));
+      const iphone = runners.flatMap((r) => r.phones).find((p) => p.platform === "ios");
+      expect(runners.flatMap((r) => r.repairs)).toEqual([iphone?.serial ?? ""]);
 
       for (const runner of host.runners.values()) runner.iphone = { ...runner.iphone, sdk: "26.2" };
       phone({ reason: "xcode_too_old", osVersion: "27.0" });

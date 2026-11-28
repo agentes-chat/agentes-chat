@@ -1,18 +1,24 @@
 import type { StorageConfig, StorageTestResult } from "@agenteschat/client";
 import {
+  useMachines,
   useSaveStorage,
   useStartMigration,
   useStorage,
   useStorageMigration,
   useTestStorage,
 } from "@agenteschat/client";
+import { mayAsk } from "@agenteschat/client/lib/audience";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { formatBytes } from "@agenteschat/client/lib/files";
+import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { computerStorage } from "@agenteschat/client/lib/machines";
 import { can } from "@agenteschat/client/lib/permissions";
+import { rightHandOf } from "@agenteschat/client/lib/right-hand";
 import { storageUsageLine } from "@agenteschat/client/lib/storage";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
@@ -24,14 +30,18 @@ import {
   GroupedRow,
   type IconName,
   Locked,
+  SkeletonList,
   Text,
+  useTheme,
   useToast,
 } from "@/ui";
 import { Note } from "../ai/parts";
-import { useColors, useEdition } from "../shared/hooks";
+import { useOpenDm } from "../new/useOpenDm";
+import { LoadFailed } from "../shared/FirstUse";
+import { useColors, useDirectory, useEdition } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
 import { platformText, type S3Form, s3FormOf, s3Missing, storageKey, toS3Input } from "./logic";
-import { confirmAction, Gap, Meter, SettingsPage } from "./parts";
+import { confirmAction, Gap, Meter, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "./parts";
 
 type Choice = "agentes" | "s3";
 
@@ -45,7 +55,6 @@ const STEP_ICON: Record<"ok" | "failed" | "skipped", IconName> = { ok: "check", 
  */
 export function StorageScreen() {
   const { t, i18n } = useTranslation();
-  const c = useColors();
   const { orgId, org } = useOrg();
   const admin = can(org, "configure");
   const storage = useStorage(orgId, admin);
@@ -60,22 +69,16 @@ export function StorageScreen() {
   const place = t(cloud ? "storage.place.agentes" : "storage.place.server");
   const usage = config ? storageUsageLine(t, i18n.language, config) : null;
   const inUse = { value: t("storage.current"), belowText: usage ?? undefined };
+  // With the bucket's six fields open, the bar over the keyboard walks them.
   return (
-    <SettingsPage title={t("storage.title")} frozen={settingsFrozen(org, "storage")}>
-      <GroupedFooter>{t("settings.sectionText.storage")}</GroupedFooter>
+    <SettingsPage title={t("storage.title")} frozen={settingsFrozen(org, "storage")} toolbar={choice === "s3"}>
       {!admin ? (
         <View style={styles.note}>
           <Note icon="lock">{t("settings.readOnly")}</Note>
         </View>
       ) : null}
-      {admin && (storage.isLoading || (storage.data && !edition)) ? (
-        <ActivityIndicator color={c.muted} style={styles.loading} />
-      ) : null}
-      {admin && storage.isError && !storage.data ? (
-        <View style={styles.note}>
-          <Note icon="x">{t("common.loadFailed")}</Note>
-        </View>
-      ) : null}
+      {admin && (storage.isLoading || (storage.data && !edition)) ? <SkeletonList rows={2} /> : null}
+      {admin && storage.isError && !storage.data ? <LoadFailed onRetry={() => void storage.refetch()} /> : null}
       {config && edition ? (
         <>
           <GroupedHeader>{t("storage.options")}</GroupedHeader>
@@ -101,7 +104,70 @@ export function StorageScreen() {
           {choice === "s3" ? <BucketForm config={config} /> : null}
         </>
       ) : null}
+      {admin ? <ComputerStorage /> : null}
     </SettingsPage>
+  );
+}
+
+/**
+ * The workspace's own Cloud computer's disk, as the web's: a bar by what takes it, a row per kind with its amount, then
+ * what is free; near full, the way out (the right hand asked to clear caches and temporary files).
+ */
+function ComputerStorage() {
+  const { t, i18n } = useTranslation();
+  const { orgId, org } = useOrg();
+  const { scheme } = useTheme();
+  const { sunken } = useColors();
+  const openDm = useOpenDm();
+  const lodi = rightHandOf(useDirectory().agents);
+  const storage = computerStorage(useMachines(orgId).data?.find((m) => m.kind === "managed")?.disk ?? null);
+  if (!storage) return null;
+  const size = (gb: number) => formatBytes(i18n.language, gb * 2 ** 30);
+  const color = (p: (typeof storage.parts)[number]) => (scheme === "dark" ? p.dark : p.light);
+  return (
+    <>
+      <GroupedHeader>{t("storage.computer.title")}</GroupedHeader>
+      <GroupedList>
+        <View style={styles.progress}>
+          <Meter
+            value={storage.usedGb}
+            max={storage.sizeGb}
+            label={t("storage.computer.bar")}
+            segments={storage.parts.map((p) => ({ key: p.key, value: p.gb, color: color(p) }))}
+          />
+          <Text variant="footnote" tone="muted">
+            {t("storage.computer.used", { used: size(storage.usedGb), size: size(storage.sizeGb) })}
+          </Text>
+        </View>
+        {storage.parts.map((p) => (
+          <GroupedRow
+            key={p.key}
+            leading={<View style={[styles.swatch, { backgroundColor: color(p) }]} />}
+            label={t(`storage.computer.part.${p.key}`)}
+            value={size(p.gb)}
+          />
+        ))}
+        {storage.parts.length > 0 ? (
+          // Free in the track's own color, so its label starts where the kinds' do.
+          <GroupedRow
+            leading={<View style={[styles.swatch, { backgroundColor: sunken }]} />}
+            label={t("storage.computer.part.free")}
+            value={size(storage.freeGb)}
+          />
+        ) : null}
+        {storage.full && lodi && mayAsk(org, lodi) ? (
+          <GroupedRow
+            icon="message"
+            label={t("common.askAgent", agentGrammar(lodi.name))}
+            onPress={() => void openDm({ agentId: lodi.id }, { compose: true, text: t("storage.computer.ask") })}
+          />
+        ) : null}
+      </GroupedList>
+      {storage.parts.length === 0 ? <GroupedFooter>{t("storage.computer.measuring")}</GroupedFooter> : null}
+      {storage.full ? (
+        <GroupedFooter>{t("storage.computer.full", { free: size(storage.freeGb) })}</GroupedFooter>
+      ) : null}
+    </>
   );
 }
 
@@ -209,7 +275,9 @@ function BucketForm({ config }: { config: StorageConfig }) {
   const { orgId } = useOrg();
   const test = useTestStorage(orgId);
   const save = useSaveStorage(orgId);
-  const [form, setForm] = useState<S3Form>(() => s3FormOf(config));
+  // What the form started from, and what it holds: they differ once the person typed something not turned on yet.
+  const [base, setBase] = useState<S3Form>(() => s3FormOf(config));
+  const [form, setForm] = useState<S3Form>(base);
   const [touched, setTouched] = useState(false);
   // The settings the last test ran with, and its result.
   const [tested, setTested] = useState<{ sig: string; result: StorageTestResult } | null>(null);
@@ -221,6 +289,8 @@ function BucketForm({ config }: { config: StorageConfig }) {
   const current = tested?.sig === sig ? tested.result : null;
   const stale = tested !== null && tested.sig !== sig;
   const failed = (err: unknown) => toast({ title: errorText(t, err), icon: "x" });
+  // Back with a bucket typed and not turned on asks first: the keys typed here never come back.
+  useUnsavedGuard(JSON.stringify(form) !== JSON.stringify(base));
   const runTest = () => {
     setTouched(true);
     if (!missing.complete) return;
@@ -232,7 +302,10 @@ function BucketForm({ config }: { config: StorageConfig }) {
       { kind: "s3", s3: input },
       {
         onSuccess: () => {
-          setForm((f) => ({ ...f, accessKeyId: "", secretAccessKey: "" }));
+          // Turned on: what the form holds now (the keys blank again, kept on the server) is where it starts.
+          const kept = { ...form, accessKeyId: "", secretAccessKey: "" };
+          setForm(kept);
+          setBase(kept);
           setTested(null);
           setTouched(false);
           successHaptic();
@@ -253,6 +326,8 @@ function BucketForm({ config }: { config: StorageConfig }) {
     placeholderTextColor: c.faint,
     accessibilityLabel: label,
     style: field,
+    // Return walks the six fields in order; the secret, the last, closes the keyboard.
+    ...(k === "secretAccessKey" ? { returnKeyType: "done" as const } : NEXT_FIELD),
   });
   const locked = test.isPending || save.isPending;
   return (
@@ -367,9 +442,9 @@ function TestSteps({ result }: { result: StorageTestResult }) {
 
 const styles = StyleSheet.create({
   note: { paddingHorizontal: 4, paddingTop: 10 },
-  loading: { marginVertical: 16 },
   input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
   progress: { gap: 8, paddingHorizontal: 14, paddingVertical: 14 },
+  swatch: { width: 10, height: 10, borderRadius: 2 },
   error: { paddingTop: 8, paddingHorizontal: 16 },
   buttons: { gap: 10, paddingTop: 20 },
 });

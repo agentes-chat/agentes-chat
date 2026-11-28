@@ -440,32 +440,6 @@ export function CardSky({ color }: { color: AgentColor }) {
   );
 }
 
-/**
- * The top of a suggested connector in the catalog: a soft pixel sky in the brand's own color (the
- * ink's sky when the brand has none), fading into the card.
- */
-export function ConnectorSky({ brand }: { brand: string | null }) {
-  return (
-    <span className="catalog-feat__sky" aria-hidden="true">
-      <PixelSky
-        options={{
-          pixel: 3,
-          surface: "--raised",
-          palette: (bg) =>
-            brand
-              ? [bg, mix(bg, brand, 0.1), mix(bg, brand, 0.22), mix(bg, brand, 0.36), mix(bg, brand, 0.52)]
-              : softTones("sky", bg),
-          light: 0,
-          base: (u, v, tt) => {
-            const fade = Math.max(0, 1 - v);
-            return fade * (0.35 + 0.35 * u + 0.06 * S(u * 6 + tt * 0.4));
-          },
-        }}
-      />
-    </span>
-  );
-}
-
 /** The whole app loading (the workspace's first load): the sky rises and agents pass through it. */
 export function BootSplash() {
   const { t } = useTranslation();
@@ -517,48 +491,6 @@ export function prepareBurst(from: HTMLElement): () => void {
 }
 
 /* ---------- Sidebar ---------- */
-
-/** Behind a working agent's row: a light sweep in its color, stronger on the right. */
-export function AgentTrail({ color }: { color: AgentColor }) {
-  return (
-    <span className="sidebar__trail" aria-hidden="true">
-      <PixelSky
-        options={{
-          pixel: 3,
-          surface: "--side",
-          palette: (bg) => softTones(color, bg),
-          light: 0,
-          base: (u, _v, tt) => {
-            const p = ((tt * 0.42) % 1.6) - 0.3;
-            const d = u - (1 - p);
-            return Math.min(0.6, 0.3 * u * u * u + 0.26 * Math.exp(-(d * d) / 0.018) * (0.4 + 0.6 * u));
-          },
-        }}
-      />
-    </span>
-  );
-}
-
-/** Behind a working agent's icon in the rail: a soft pulse in its color. */
-export function AgentGlow({ color }: { color: AgentColor }) {
-  return (
-    <span className="sidebar__glow" aria-hidden="true">
-      <PixelSky
-        options={{
-          pixel: 2,
-          surface: "--side",
-          palette: (bg) => softTones(color, bg),
-          light: 0,
-          base: (u, v, tt) => {
-            const dx = (u - 0.5) * 2;
-            const dy = (v - 0.5) * 2;
-            return 0.9 * Math.exp(-(dx * dx + dy * dy) / (0.42 + 0.12 * S(tt * 3)));
-          },
-        }}
-      />
-    </span>
-  );
-}
 
 /** The sky rising from the sidebar's bottom: fuller the more agents are working. No pixel agents (product decision: they drew the eye for nothing). */
 export function SidebarHorizon({ working, total }: { working: number; total: number }) {
@@ -765,7 +697,8 @@ export function OnboardingProgress({ progress }: { progress: number }) {
     },
     base: (u, v, t) => {
       const now = level.current.now;
-      if (u > now) return 0.12;
+      // What is still to go is the bare track: no dotted fill, and no lit first column before a step is done.
+      if (now < 0.01 || u > now) return 0;
       const head = Math.max(0, 1 - (now - u) * 12);
       return Math.min(1, 0.45 + 0.4 * v + 0.08 * S(u * 22 + t * 1.2) + 0.2 * head);
     },
