@@ -8,9 +8,10 @@ import type { Notice } from "../notices";
 import { resolveNotifications } from "../notifications";
 import { deliverNoticeToRun } from "../run-resume";
 import { serverKey } from "./oauth-mcp";
+import { isOwnGitAccount } from "./own-github";
 import { presetForServer } from "./presets";
 
-const { agentRuns, customTools, messages, users } = schema;
+const { agentRuns, agentScopes, customTools, messages, users } = schema;
 
 /** How far back a Connect card still waits for its connection: past this, the agent's task is long over. */
 const CARD_WAITS_MS = 7 * 24 * 3600_000;
@@ -20,7 +21,8 @@ const CARD_WAITS_MS = 7 * 24 * 3600_000;
  * asked): every Connect card (`offer_connect_app`) still open for it turns connected, and the agent that posted each
  * hears it as a notice in that conversation, which wakes it to go on with what the person asked. A server whose tools
  * still wait for a person's review settles nothing yet: its review does. A personal connection settles only its
- * person's cards: other people's agents don't get it. Never throws: connecting already succeeded.
+ * person's cards: other people's agents don't get it. A person's own git account has no tools and settles none. An
+ * agent the connection isn't on hears that, to say who gives it. Never throws: connecting already succeeded.
  */
 export async function settleConnectCards(
   deps: { db: Database; pubsub?: PubSub },
@@ -35,6 +37,7 @@ export async function settleConnectCards(
   },
 ): Promise<number> {
   try {
+    if (isOwnGitAccount(connection)) return 0;
     const custom = connection.connector.startsWith("custom:");
     if (custom) {
       const [pending] = await deps.db
@@ -94,10 +97,24 @@ export async function settleConnectCards(
         .from(agentRuns)
         .where(and(eq(agentRuns.orgId, connection.orgId), eq(agentRuns.id, message.agentRunId)));
       if (!run) continue;
+      const [granted] = await deps.db
+        .select({ id: agentScopes.id })
+        .from(agentScopes)
+        .where(
+          and(
+            eq(agentScopes.orgId, connection.orgId),
+            eq(agentScopes.agentId, run.agentId),
+            eq(agentScopes.connectionId, connection.id),
+          ),
+        )
+        .limit(1);
+      const who = `${person?.name ?? "A person"} connected it${connection.ownerUserId ? " as their own" : " for the team"}.`;
       const notice: Notice = {
         kind: "proposal_result",
         from: `Your card to connect ${connection.label}`,
-        text: `${person?.name ?? "A person"} connected it${connection.ownerUserId ? " as their own" : " for the team"}. Its tools are yours now, at the levels people chose. Go on with what the person asked, using them.`,
+        text: granted
+          ? `${who} Its tools are yours now, at the levels people chose. Go on with what the person asked, using them.`
+          : `${who} It isn't on you, so you can't use its tools yet: whoever manages you gives it to you on your page (Connectors). Tell the person this in one short line.`,
         refs: { messageId: message.id, runId: run.id, connectionId: connection.id },
       };
       const delivered = await deps.db.transaction((tx) => deliverNoticeToRun(tx, run, notice));

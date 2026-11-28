@@ -120,6 +120,9 @@ test("a server by address: the card says how it signs in and what it asks; conne
     .set({ access: "read" })
     .where(eq(schema.customTools.id, tool?.id ?? ""));
 
+  await f.db
+    .insert(schema.agentScopes)
+    .values({ orgId: f.org.id, agentId: f.agent.id, connectionId: c.id, scope: "connector:*" });
   const events = f.listen(f.general.id);
   expect(await settleConnectCards(f, c)).toBe(1);
   const [settled] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, card.id));
@@ -157,7 +160,9 @@ test("a catalog card settles on its connector; a personal connection only settle
     ownerUserId: bia.id,
   });
   expect(await settleConnectCards(f, own)).toBe(1);
-  expect(await noticesFor(f, hers.id)).toHaveLength(1);
+  const [toHer] = await noticesFor(f, hers.id);
+  // Bia's own connection isn't on the team's agent: it hears that, not that it may use it.
+  expect(String((toHer?.meta.notice as { text?: string } | undefined)?.text)).toContain("It isn't on you");
   expect(await noticesFor(f, mine.id)).toHaveLength(0);
 
   // Bia asks the admins from her card; the team's connection answers them and settles the rest.
@@ -167,4 +172,17 @@ test("a catalog card settles on its connector; a personal connection only settle
   const team = await connection(f, { connector: "linear", serverUrl: "https://mcp.linear.app/mcp" });
   expect(await settleConnectCards(f, team)).toBe(1);
   expect(await noticesFor(f, mine.id)).toHaveLength(1);
+});
+
+test("a person's own git account settles no GitHub card: GitHub is the team's", async () => {
+  f = await setup();
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  const card = await offer(f, await runFor(f, bia.id, "connect github"), { app: "GitHub", why: "x" });
+  const own = await connection(f, {
+    connector: "github",
+    serverUrl: "https://mcp.github.example.com/mcp",
+    ownerUserId: bia.id,
+  });
+  expect(await settleConnectCards(f, own)).toBe(0);
+  expect(await noticesFor(f, card.id)).toHaveLength(0);
 });
