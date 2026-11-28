@@ -241,7 +241,7 @@ test("switching the selected endpoint replaces image choices and prevents calls 
           models: [
             { id: "chat" },
             { id: image, imageOnly: true, imageOutput: true },
-            { id: "chat-with-image-input", imageInput: true, imageOutput: false },
+            { id: "chat-with-image-input", imageOutput: false },
           ],
         },
       },
