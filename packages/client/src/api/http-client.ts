@@ -1607,6 +1607,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         ).skills,
       update: (orgId, id, patch) =>
         request<SkillDetail>(`${org(orgId)}/skills/${enc(id)}`, { method: "PATCH", json: patch }),
+      shareWithTeam: (orgId, id, version) =>
+        request<SkillDetail>(`${org(orgId)}/skills/${enc(id)}/share-with-team`, { json: { version } }),
       reimport: (orgId, id) => request<SkillDetail>(`${org(orgId)}/skills/${enc(id)}/reimport`, { json: {} }),
       remove: (orgId, id) => request<void>(`${org(orgId)}/skills/${enc(id)}`, { method: "DELETE" }),
       forAgent: async (orgId, agentId) =>

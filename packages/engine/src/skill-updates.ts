@@ -1,6 +1,6 @@
 import { and, type Database, eq, isNotNull, isNull, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "./audit";
-import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { dailySlot } from "./format";
 import { notifySkillUpdate, resolveSkillWaiting } from "./notification-producers";
 import { requirePermission } from "./organizations";
@@ -18,6 +18,7 @@ import {
   skillFilesOf,
   skillFolderFiles,
   skillFor,
+  skillsOf,
   writeSkillVersion,
 } from "./skills";
 import { closedRefusal, orgStanding } from "./standing";
@@ -127,9 +128,10 @@ export async function updateSkillFromSource(
     const [row] = await deps.db
       .update(skills)
       .set({ checkedAt, updateError: null, sourceByFolder: incoming.sourceByFolder, ...fields })
-      .where(eq(skills.id, s.id))
+      .where(and(eq(skills.id, s.id), skillsOf(s.ownerUserId)))
       .returning();
-    return skillDetail(deps.db, row ?? s);
+    if (!row) throw new ConflictError("The skill changed scope. Reopen it and try again.");
+    return skillDetail(deps.db, row);
   };
   if (hash === s.sourceHash || (!s.sourceHash && (await sameAsInstalled(deps, s, incoming)))) {
     if (s.pendingUpdate && !s.pendingUpdate.dismissed) await resolveSkillWaiting(deps, orgId, s.id);
@@ -157,7 +159,7 @@ export async function updateSkillFromSource(
     return { status: "waiting", skill, scripts, edited, fresh };
   }
   const before = snapshot(s);
-  const saved = await saveSkill(deps, actorId, orgId, { ...incoming, owner: s.ownerUserId });
+  const saved = await saveSkill(deps, actorId, orgId, { ...incoming, owner: s.ownerUserId, expectedSkillId: s.id });
   const waiting = s.pendingUpdate && !s.pendingUpdate.dismissed ? s.pendingUpdate : null;
   if (waiting) await resolveSkillWaiting(deps, orgId, s.id);
   // A person chose the waiting update: Desfazer gives the choice back.

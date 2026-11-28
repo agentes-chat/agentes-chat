@@ -400,6 +400,12 @@ export function createFakeSkills(
       Object.assign(s, patch, { updatedAt: ctx.now().toISOString(), version: s.version + (edits ? 1 : 0) });
       return clone(s);
     },
+    shareWithTeam: async (orgId, id, version) => {
+      log("skills.shareWithTeam", orgId, id, version);
+      const s = await find(orgId, id);
+      s.ownerUserId = null;
+      return clone(s);
+    },
     reimport: async (orgId, id) => {
       log("skills.reimport", orgId, id);
       return readAgain(orgId, id);

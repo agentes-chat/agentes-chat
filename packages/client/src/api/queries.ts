@@ -6555,6 +6555,7 @@ type SkillChange =
   | { type: "importPickedZip"; zipBase64: string; paths: string[]; personal?: boolean; upload?: UploadOptions }
   | { type: "create"; input: SkillInput }
   | { type: "update"; id: string; patch: SkillPatch }
+  | { type: "shareWithTeam"; id: string; version: number }
   | { type: "reimport"; id: string }
   | { type: "remove"; id: string }
   | { type: "revert"; id: string }
@@ -6583,6 +6584,8 @@ export function useSkillAction(orgId: string, { silent = false } = {}) {
           return api.skills.create(orgId, action.input);
         case "update":
           return api.skills.update(orgId, action.id, action.patch);
+        case "shareWithTeam":
+          return api.skills.shareWithTeam(orgId, action.id, action.version);
         case "reimport":
           return api.skills.reimport(orgId, action.id);
         case "remove":

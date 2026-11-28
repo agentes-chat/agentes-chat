@@ -1530,6 +1530,7 @@ export interface ApiClient {
       upload?: UploadOptions,
     ): Promise<SkillDetail[]>;
     update(orgId: string, id: string, patch: SkillPatch): Promise<SkillDetail>;
+    shareWithTeam(orgId: string, id: string, version: number): Promise<SkillDetail>;
     /** Fetch the link again (`url` skills). */
     reimport(orgId: string, id: string): Promise<SkillDetail>;
     remove(orgId: string, id: string): Promise<void>;

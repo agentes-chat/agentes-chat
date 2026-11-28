@@ -361,6 +361,25 @@ export function SkillScreen({ id }: { id: string }) {
           },
         ),
     });
+  const share = (item: SkillDetail) =>
+    confirmAction({
+      title: t("skills.shareWithTeam"),
+      text: t("skills.shareWithTeamConfirm"),
+      action: t("skills.shareWithTeam"),
+      destructive: false,
+      cancel: t("common.cancel"),
+      onConfirm: () =>
+        action.mutate(
+          { type: "shareWithTeam", id: item.id, version: item.version },
+          {
+            onSuccess: () => toast({ title: t("skills.sharedWithTeam"), icon: "check" }),
+            onError: (error) => {
+              failed(error);
+              void skill.refetch();
+            },
+          },
+        ),
+    });
   const fileFacts = (f: SkillFile): { value: string; sub?: string } =>
     f.status === "script"
       ? { value: t("skills.runsOnPc") }
@@ -418,6 +437,9 @@ export function SkillScreen({ id }: { id: string }) {
                   chevron
                   onPress={() => router.push({ pathname: "/settings/skills/edit", params: { id: s.id } })}
                 />
+                {admin && s.ownerUserId && s.ownerUserId === meId ? (
+                  <GroupedRow label={t("skills.shareWithTeam")} disabled={action.isPending} onPress={() => share(s)} />
+                ) : null}
                 {s.source === "url" && s.sourceUrl ? (
                   <GroupedRow
                     icon="down"

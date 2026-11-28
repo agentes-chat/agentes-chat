@@ -115,6 +115,7 @@ export function SkillPage({ id }: { id: string }) {
   const [who, setWho] = useState<string[] | null>(null);
   const [savingWho, setSavingWho] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [shareVersion, setShareVersion] = useState<number | null>(null);
   const [ask, setAsk] = useState("");
   const [askError, setAskError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -147,6 +148,7 @@ export function SkillPage({ id }: { id: string }) {
   const personName = (userId: string) => dir.memberById.get(userId)?.name ?? t("channel.unknownPerson");
   // A personal skill is its person's to change; a team one, who manages agents'. Everyone else reads it.
   const manages = s.ownerUserId ? s.ownerUserId === me.user.id : can(org, "manage_agents");
+  const canShare = s.ownerUserId === me.user.id && can(org, "manage_agents");
   const agentIds = s.agentIds ?? [];
   const weekUses = s.weekUses ?? 0;
   const history = s.history ?? [];
@@ -329,6 +331,7 @@ export function SkillPage({ id }: { id: string }) {
             {(manages || can(org, "manage_agents")) && (
               <Button onClick={() => setWho(agentIds)}>{t("skills.one.teachOther")}</Button>
             )}
+            {canShare && <Button onClick={() => setShareVersion(s.version)}>{t("skills.shareWithTeam")}</Button>}
             <Menu
               align="end"
               label={t("agent.moreActions")}
@@ -685,6 +688,45 @@ export function SkillPage({ id }: { id: string }) {
           </form>
         </Dialog>
       )}
+      <Dialog
+        open={shareVersion !== null}
+        onOpenChange={(open) => {
+          if (!open && !action.isPending) setShareVersion(null);
+        }}
+        title={t("skills.shareWithTeam")}
+        closeLabel={t("common.close")}
+      >
+        <DialogBody>{t("skills.shareWithTeamConfirm")}</DialogBody>
+        <DialogFooter>
+          <Button disabled={action.isPending} onClick={() => setShareVersion(null)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            variant="primary"
+            loading={action.isPending}
+            disabled={shareVersion === null || action.isPending}
+            onClick={() => {
+              if (shareVersion === null) return;
+              action.mutate(
+                { type: "shareWithTeam", id: s.id, version: shareVersion },
+                {
+                  onSuccess: () => {
+                    setShareVersion(null);
+                    toast.show(t("skills.sharedWithTeam"));
+                  },
+                  onError: () => {
+                    setShareVersion(null);
+                    void skill.refetch();
+                  },
+                },
+              );
+            }}
+          >
+            {t("skills.shareWithTeam")}
+          </Button>
+        </DialogFooter>
+      </Dialog>
+
       <Dialog
         open={removing}
         onOpenChange={setRemoving}

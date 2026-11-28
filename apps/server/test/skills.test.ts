@@ -290,3 +290,27 @@ test("Agentes melhoram as skills sozinhos: on by default, who manages agents tur
   const back = await patch(owner, { agentsImprove: null });
   expect(await back.json()).toMatchObject({ agentsImprove: null, version: 1 });
 });
+
+test("sharing a skill publishes the confirmed version to workspace members", async () => {
+  t = await createTestServer();
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId } = await seedOrg(owner);
+  const member = await joinByInvitation(t, owner, orgId, "reader@example.com");
+  const url = `/api/app/organizations/${orgId}/skills`;
+  const created = await owner(url, { json: { markdown: skill("private-review"), personal: true } });
+  expect(created.status).toBe(201);
+  const { id, version } = (await created.json()) as { id: string; version: number };
+  expect((await member(`${url}/${id}`)).status).toBe(404);
+  const action = `${url}/${id}/share-with-team`;
+  expect((await owner(action, { json: {} })).status).toBe(400);
+  expect((await member(action, { json: { version } })).status).toBe(403);
+  const published = await owner(action, { json: { version } });
+  expect(published.status).toBe(200);
+  expect(await published.json()).toMatchObject({ id, version, ownerUserId: null, body: "# private-review" });
+  expect(await (await member(`${url}/${id}`)).json()).toMatchObject({
+    id,
+    ownerUserId: null,
+    body: "# private-review",
+  });
+});

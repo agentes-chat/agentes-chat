@@ -8,7 +8,15 @@ import { recordAudit } from "./audit";
 import { mapInBatches } from "./batches";
 import { activeConnections, type ConnectorDeps } from "./connectors/connections";
 import { teamGitHub } from "./connectors/own-github";
-import { type ErrorParams, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "./errors";
+import {
+  ConflictError,
+  type ErrorParams,
+  ForbiddenError,
+  isUniqueViolation,
+  NotFoundError,
+  TooManyError,
+  ValidationError,
+} from "./errors";
 import { publishAgentsChanged } from "./events";
 import { formatBytes } from "./format";
 import { connectionToken } from "./git/branches";
@@ -624,6 +632,8 @@ export async function saveSkill(
     defaultForNewAgents?: boolean;
     /** A personal skill's person (only that person saves it); null or absent: the team's. */
     owner?: string | null;
+    /** An in-place edit must retain its skill and scope while planning its files. */
+    expectedSkillId?: string;
   },
 ): Promise<SkillDetail> {
   const owner = input.owner ?? null;
@@ -635,6 +645,8 @@ export async function saveSkill(
     .select()
     .from(skills)
     .where(and(eq(skills.orgId, orgId), eq(skills.slug, input.name), skillsOf(owner)));
+  if (input.expectedSkillId && existing?.id !== input.expectedSkillId)
+    throw new ConflictError("The skill changed scope. Reopen it and try again.");
   let row: SkillRow;
   if (existing) {
     // Same name: a new version of that skill. A deleted one comes back with its agents' assignments, except from a link
@@ -661,9 +673,9 @@ export async function saveSkill(
         linkBase: null,
         updatedAt: new Date(),
       })
-      .where(eq(skills.id, existing.id))
+      .where(and(eq(skills.id, existing.id), skillsOf(owner)))
       .returning();
-    if (!updated) throw new Error("skill update returned nothing");
+    if (!updated) throw new ConflictError("The skill changed scope. Reopen it and try again.");
     row = updated;
     if (existing.deletedAt && input.source === "url")
       await deps.db.update(agentSkills).set({ enabled: false }).where(eq(agentSkills.skillId, existing.id));
@@ -1935,6 +1947,40 @@ export async function getSkill(db: Database, actorId: string, orgId: string, id:
   return skillDetail(db, await skillFor(db, actorId, orgId, id, "read"));
 }
 
+/** Publish only the caller's own skill, with the contents the caller agreed to share. */
+export async function shareSkillWithTeam(db: Database, actorId: string, orgId: string, id: string, version: number) {
+  await requirePermission(db, actorId, orgId, "manage_agents");
+  try {
+    await db.transaction(async (tx) => {
+      const [skill] = await tx
+        .select()
+        .from(skills)
+        .where(and(eq(skills.id, id), eq(skills.orgId, orgId), isNull(skills.deletedAt)))
+        .for("update");
+      if (!skill || (skill.ownerUserId && skill.ownerUserId !== actorId)) throw new NotFoundError("Skill not found");
+      if (!skill.ownerUserId) return;
+      if (skill.version !== version)
+        throw new ConflictError(
+          "The skill changed. Review the latest version and try again.",
+          "skill.share_version_changed",
+        );
+      await tx.update(skills).set({ ownerUserId: null, updatedAt: new Date() }).where(eq(skills.id, skill.id));
+      await recordAudit(tx, {
+        orgId,
+        actor: { type: "person", id: actorId },
+        action: "skill.shared_with_team",
+        target: { type: "skill", id: skill.id },
+        details: { name: skill.name, version: skill.version },
+      });
+    });
+  } catch (error) {
+    if (isUniqueViolation(error))
+      throw new ConflictError("A team skill with this name already exists.", "skill.team_name_taken");
+    throw error;
+  }
+  return getSkill(db, actorId, orgId, id);
+}
+
 /** Edits by hand (a new version); renaming isn't allowed (the name is the skill's identity). */
 export async function updateSkill(
   deps: SkillDeps,
@@ -1961,6 +2007,7 @@ export async function updateSkill(
     sourceUrl: s.sourceUrl,
     defaultForNewAgents: input.defaultForNewAgents,
     owner: s.ownerUserId,
+    expectedSkillId: s.id,
   });
 }
 
@@ -1997,9 +2044,9 @@ export async function writeSkillVersion(
   const [row] = await db
     .update(skills)
     .set({ ...text, version: sql`${skills.version} + 1`, updatedAt: new Date() })
-    .where(eq(skills.id, s.id))
+    .where(and(eq(skills.id, s.id), skillsOf(s.ownerUserId)))
     .returning();
-  if (!row) throw new NotFoundError("Skill not found");
+  if (!row) throw new ConflictError("The skill changed scope. Reopen it and try again.");
   await db.execute(sql`insert into skill_files (org_id, skill_id, version, path, size, mime, status, storage_config_id, blob_key)
     select org_id, skill_id, ${row.version}, path, size, mime, status, storage_config_id, blob_key
     from skill_files where skill_id = ${s.id}::uuid and version = ${filesOf}`);
