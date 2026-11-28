@@ -175,6 +175,14 @@ test("from the chat: the card holds no password; saving reads it from the messag
     params: { sourceMessageId: said.id, label: "socks5://proxy.example.com:1080", hasAuth: true, machineId: null },
   });
   expect(JSON.stringify(card)).not.toContain("s3cret");
+  // A second card on the same message, still waiting when the first is saved.
+  const again = await gateway.invoke(ctx, {
+    toolUseId: "tu_0",
+    name: "offer_proxy",
+    input: { host: "proxy.example.com", why: "For the browser." },
+  });
+  if (again.type !== "result") throw new Error(again.type);
+  const secondCardId = (again.output.data as { actionCard: { messageId: string } }).actionCard.messageId;
 
   const saved = await saveProxyFromCard(deps, f.owner.id, f.org.id, cardId);
   expect(saved.test).toEqual({ ok: true, ip: "198.51.100.7", country: "DE" });
@@ -201,6 +209,19 @@ test("from the chat: the card holds no password; saving reads it from the messag
   await expect(saveProxyFromCard(deps, f.owner.id, f.org.id, cardId)).rejects.toMatchObject({
     code: "proxy.card_saved",
   });
+  // The message now shows •••: neither the waiting card nor a new one saves that as the password.
+  await expect(saveProxyFromCard(deps, f.owner.id, f.org.id, secondCardId)).rejects.toMatchObject({
+    code: "proxy.card_source_gone",
+  });
+  expect(await proxyForMachine(deps, { id: crypto.randomUUID(), orgId: f.org.id })).toBe(
+    "socks5://ana:s3cret@proxy.example.com:1080",
+  );
+  const redone = await gateway.invoke(ctx, {
+    toolUseId: "tu_3",
+    name: "offer_proxy",
+    input: { host: "proxy.example.com", why: "x" },
+  });
+  expect(redone.type === "result" && redone.output.isError).toBe(true);
 
   // A host nobody typed: no card.
   const none = await gateway.invoke(ctx, {

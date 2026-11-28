@@ -49,13 +49,19 @@ function untrailed(raw: string) {
   return raw.slice(0, end);
 }
 
-/** Proxy addresses in a text: a SOCKS one, or an HTTP(S) one with a port or a user (a plain link is no proxy). */
+/** What a saved proxy's password reads as in the conversation afterwards. */
+const HIDDEN = "•••";
+
+/**
+ * Proxy addresses in a text: a SOCKS one, or an HTTP(S) one with a port or a user (a plain link is no proxy). One
+ * whose password was hidden after a save is none: saving it again would make `•••` the password.
+ */
 export function proxiesIn(text: string): ProxyAddress[] {
   const out: ProxyAddress[] = [];
   for (const [found] of text.matchAll(/\b(?:socks5h?|https?):\/\/[^\s<>"'`]+/gi)) {
     const raw = untrailed(found);
     const p = parseProxyUrl(raw);
-    if (!p) continue;
+    if (!p || p.password === HIDDEN) continue;
     if (p.scheme === "socks5" || p.username || new URL(raw).port !== "") out.push(p);
   }
   return out;
@@ -203,7 +209,7 @@ export async function saveProxyFromCard(deps: AgentProxyDeps, actorId: string, o
       // The person's message, and any reply that repeated the address, leave the index with it.
       const hidden = await deps.db
         .update(messages)
-        .set({ body: sql`replace(${messages.body}, ${typed}, ':•••@')` })
+        .set({ body: sql`replace(${messages.body}, ${typed}, ${`:${HIDDEN}@`})` })
         .where(
           and(
             eq(messages.orgId, orgId),
@@ -221,7 +227,7 @@ export async function saveProxyFromCard(deps: AgentProxyDeps, actorId: string, o
       const inJson = JSON.stringify(typed).slice(1, -1);
       await deps.db
         .update(agentRuns)
-        .set({ transcript: sql`replace(${agentRuns.transcript}::text, ${inJson}, ':•••@')::jsonb` })
+        .set({ transcript: sql`replace(${agentRuns.transcript}::text, ${inJson}, ${`:${HIDDEN}@`})::jsonb` })
         .where(
           and(
             eq(agentRuns.orgId, orgId),
@@ -232,7 +238,7 @@ export async function saveProxyFromCard(deps: AgentProxyDeps, actorId: string, o
         );
       await deps.db
         .update(notifications)
-        .set({ latest: sql`replace(${notifications.latest}::text, ${inJson}, ':•••@')::jsonb` })
+        .set({ latest: sql`replace(${notifications.latest}::text, ${inJson}, ${`:${HIDDEN}@`})::jsonb` })
         .where(
           and(
             eq(notifications.orgId, orgId),
