@@ -64,7 +64,20 @@ export function withListedModels(draft: EndpointDraft, listed: readonly Endpoint
       ...cacheRates(m),
       ...(draft.style === "openai" ? imageSettings(m) : {}),
     }));
-  return { ...draft, models: [...draft.models, ...fresh] };
+  const listedById = new Map(listed.map((model) => [model.id, model]));
+  const models = draft.models.map((model) => {
+    const current = listedById.get(model.id);
+    if (!current || draft.style !== "openai") return model;
+    return {
+      ...model,
+      ...imageSettings({
+        id: model.id,
+        imageOutput: model.imageOutput ?? current.imageOutput,
+        imageOnly: model.imageOnly ?? current.imageOnly,
+      }),
+    };
+  });
+  return { ...draft, models: [...models, ...fresh] };
 }
 
 /** A model id typed by hand, added on; null when it doesn't look like one. Already there: switched on. */

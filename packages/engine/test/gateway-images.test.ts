@@ -12,6 +12,7 @@ import {
   type ImageCall,
   MissingCredentialError,
   PersonLimitError,
+  revokeCredential,
   setPersonLimits,
   updateAgent,
   ValidationError,
@@ -264,5 +265,16 @@ test("switching the selected endpoint replaces image choices and prevents calls 
   );
   await ask(f, {}, { model: secondImage });
   expect(f.provider.imageCalls.at(-1)?.apiKey).toBe("test-key-for-second");
+
+  await revokeCredential(f.db, f.owner.id, f.org.id, second.id);
+  expect(await f.gateway.availableImageModels(f.org.id, f.agent.id)).toEqual([]);
+  await expect(ask(f, {}, { model: secondImage })).rejects.toThrow("selected account");
+
+  await f.db
+    .update(schema.agents)
+    .set({ brain: "codex", credentialId: null, model: "claude-sonnet-5-5" })
+    .where(eq(schema.agents.id, f.agent.id));
+  expect(await f.gateway.availableImageModels(f.org.id, f.agent.id)).toEqual([]);
+  await expect(ask(f)).rejects.toThrow("selected account");
   expect(f.provider.imageCalls).toHaveLength(2);
 });

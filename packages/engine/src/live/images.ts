@@ -193,7 +193,7 @@ export async function imageModelsFor(
   return ids.flatMap((id) => {
     const info = imageModelInfo(id);
     if (!info) return [];
-    const price = options.prices ? typicalImageCostNanoUsd(id) : null;
+    const price = options.prices && info.provider !== "custom" ? typicalImageCostNanoUsd(id) : null;
     return [
       {
         id,

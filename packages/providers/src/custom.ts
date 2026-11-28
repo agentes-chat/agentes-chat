@@ -59,7 +59,9 @@ export function parseEndpointModels(body: unknown): ListedModel[] {
     const name = r.display_name;
     const output = r.output_modalities ?? obj(r.architecture)?.output_modalities;
     const imageOutput = Array.isArray(output) ? output.includes("image") : r.kind === "image" ? true : undefined;
-    const imageOnly = imageOutput === true && Array.isArray(output) && output.length === 1;
+    const imageOnly =
+      imageOutput === true &&
+      (Array.isArray(output) ? output.every((modality) => modality === "image") : r.kind === "image");
     const prices = listedPrices(r);
     out.push({
       id,

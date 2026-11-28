@@ -163,7 +163,7 @@ test("endpoint image capability is read separately from vision input", () => {
     { id: "new-renderer", imageOutput: true, imageOnly: true },
     { id: "vision-chat", imageOutput: false },
     { id: "mixed", imageOutput: true },
-    { id: "gateway-image", imageOutput: true },
+    { id: "gateway-image", imageOutput: true, imageOnly: true },
   ]);
 });
 
