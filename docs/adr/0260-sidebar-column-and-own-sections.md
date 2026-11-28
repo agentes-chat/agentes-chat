@@ -9,7 +9,11 @@
 - Code: engine `packages/engine/src/sidebar-items.ts` (`SidebarView.favorites`, `.sections`, `.dms`,
   `sidebarViewOf`, `setMySidebarView`); db migration `0366_sidebar_sections`; server `routes/app/management.ts`
   (`SidebarView`); client `lib/sidebar-view.ts` (`favoritesOf`, `toggleFavorite`, `placeInSection`, `addSection`,
-  `renameSection`, `removeSection`, `moveSectionBy`, `moveChannelBy`)
+  `renameSection`, `removeSection`, `moveSectionBy`, `moveChannelBy`), `lib/recent.ts` (`dmList`); web `Sidebar.tsx`
+  (the column, `useChannelSections`, `SidebarChannels`, `SectionNameField`, `InviteRow`), `hooks/useSidebarPins.ts`
+  (`useSidebarFavorites`), `pages/UnreadsPage.tsx`, `routes/org.$orgId.unreads.tsx`, `layout.css`; ui `title-tips.ts`
+  (`data-tip-side="right"`); phone `features/chats/pins.ts`, `logic.ts` (`pinnedRows`, `sectorSections`),
+  `ChatsScreen.tsx`, `PinnedStrip.tsx`, `features/channel-sectors/PickSectorScreen.tsx` (Seção), `menus.tsx`
 
 ## Context
 
@@ -60,9 +64,11 @@ list.
 7. **The usual marks.** An unread channel is bold with no count; a red count only for mentions and DMs. A muted
    channel rests dim. An agent at work shows it in its face alone (it moves, with its orbit): no light behind its row,
    which read as the row chosen.
-8. **The phone.** Conversas' strip of pins becomes Favoritos, reading and changing the same `view.favorites`; its
-   grouped view lists the person's own sections instead of the sectors. The native patterns stay (long press, sheets,
-   a pushed screen to move a channel between sections).
+8. **The phone.** Conversas' strip of pins becomes Favoritos, reading and changing the same `view.favorites` in its
+   order; its grouped view (Seções) lists the person's own sections, then the channels in none, then the DMs, with no
+   sector's mark. A conversation's long press and swipe add it to Favoritos or take it off, and a channel's long press
+   and ⋯ sheet open Seção, a pushed screen: Sem seção and the person's sections, Nova seção (named in a sheet) and its
+   place in its section. The native patterns stay.
 
 ## Consequences
 
@@ -72,3 +78,34 @@ list.
   without `favorites`, `sections` or `dms` keeps the stored ones (`setMySidebarView`).
 - Strings removed with ADR 0240 for channel sections come back, with Não lidas, Favoritos, Nova seção, IA, Convidar
   pessoas and Convite enviado, in the 14 languages.
+
+## Addendum (2026-11-28): the list reads like the phone's home, the inbox heads it, a width of one's own
+
+The list's first rows were Não lidas and Threads, and each agent carried the same "IA" tag, which said nothing about it.
+Now:
+
+1. **The inbox heads the list.** Não lidas and Threads leave the list: the inbox (`/notifications`) is its first row,
+   with the count of what waits for the person, and leaves the column; Threads goes to the column like the other tools
+   (Personalizar places it, never the inbox). The Não lidas page stays, reached by its address.
+2. **Two ways to list people and agents**, the person's choice on every device (`chatPrefs.listStyle`, the chat
+   settings' "Lista de conversas"), in a team's list and a personal one alike:
+   - `detailed`, the default, as the phone's home: a 40px face; on top the name, a tag and the time of the last message
+     (`listTime`: the clock today, Ontem, the weekday this week, then the date); under them the last message ("Você:"
+     before the person's own, from the DM's `lastMessage.mine`), or what an agent is on, why it is out or what it waits
+     for; then the row's marks and the count beside them.
+   - `compact`: one line, a 24px face, the tag at the row's end before the marks and the count.
+3. **An agent's tag is its role** (its own words, "Dev", "Atendimento"), "IA" only for one with none; the right hand
+   keeps its label. A long role gives way to the name and ends in "…".
+4. **A row's marks sit beside the count, never under it:** a lock when only some may talk to the agent, a globe when
+   everyone may, the pin, the right hand's "Novo". On hover the row's buttons stand over its end, hidden meanwhile, so
+   nothing slides.
+5. **A width of one's own:** a handle on the sidebar's right edge (`SidebarGrip`, the docked conversation's way, ADR
+   0199) drags it from 272px to 480px in a team (232px to 440px in a personal workspace), the arrows a step, a double
+   click back to the default; kept per person and workspace in the browser (`--sidebar-w`). Not on the rail, the
+   tablet's floating sidebar or the phone's drawer.
+6. **Shrunk, a team's column keeps the conversations:** under the tools, Favoritos, the channels by their initials and
+   Mensagens diretas as the rail's faces, the counts on them, as a personal workspace's rail already did.
+
+Code: engine `chat-prefs.ts` (`CHAT_LIST_STYLES`), `dms.ts` (`lastMessage.mine`); server `routes/app/schemas.ts`,
+`routes/app/dms.ts`; client `lib/chat-look.ts` (`listStyleOf`), `lib/format.ts` (`listTime`); web `Sidebar.tsx`
+(`ListLines`, `useLastLine`, `railList`), `SidebarGrip.tsx`, `ChatLookSettings.tsx`, `SidebarSetup.tsx`, `layout.css`.

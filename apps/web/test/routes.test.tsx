@@ -160,8 +160,8 @@ describe("route guards", () => {
     expect(nav.textContent).toContain("2 membros · 2 agentes");
     // Where the workspace lives, before its counts.
     expect(nav.querySelector(".sidebar__org-where")?.textContent).toBe("Cloud");
-    // The inbox's row counts what waits on me (ADR 0218). Proposals wait on nobody (ADR 0219): the workspace's two open
-    // ones are the review's, and nothing else waits here, so it shows no count.
+    // The inbox counts what waits on me (ADR 0218). Proposals wait on nobody (ADR 0219): the workspace's two open ones
+    // are the review's, and nothing else waits here, so it shows no count.
     const inbox = nav.querySelector('a.sidebar__item[href$="/notifications"]') as HTMLElement;
     expect(inbox.textContent).toContain("Caixa de entrada");
     expect(inbox.querySelector(".ac-count")).toBeNull();
