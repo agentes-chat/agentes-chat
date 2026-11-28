@@ -766,10 +766,11 @@ const CHECK_RANK = { ok: 0, unchecked: 1, no_tools: 2, failed: 3 } as const;
  */
 export function endpointModelId(
   credentialId: string,
-  models: readonly { id: string; check?: "ok" | "no_tools" | "failed" | null }[],
+  models: readonly { id: string; check?: "ok" | "no_tools" | "failed" | null; imageOnly?: boolean }[],
 ): string | null {
   let best: (typeof models)[number] | undefined;
   for (const m of models) {
+    if (m.imageOnly) continue;
     if (!best || CHECK_RANK[m.check ?? "unchecked"] < CHECK_RANK[best.check ?? "unchecked"]) best = m;
   }
   return best ? customModelId(credentialId, best.id) : null;

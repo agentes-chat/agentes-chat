@@ -281,7 +281,7 @@ export function modelOnKey(key: KeyWithEndpoint, model: string | undefined, mode
   if (keyRuns(key, model, models)) return {};
   if (key.provider !== "custom") return { model: AUTO };
   const own =
-    key.endpoint?.models ??
+    key.endpoint?.models.filter((m) => !m.imageOnly) ??
     models
       .filter((m) => m.endpoint?.credentialId === key.id)
       .flatMap((m) => {

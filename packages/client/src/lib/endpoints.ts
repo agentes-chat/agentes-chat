@@ -14,6 +14,9 @@ export interface EndpointModelDraft {
   on: boolean;
   input: string;
   output: string;
+  imageOutput?: boolean;
+  imageOnly?: boolean;
+  imageOutputPrice?: number;
 }
 
 export interface EndpointDraft {
@@ -39,10 +42,28 @@ export const endpointBaseExample = (style: EndpointStyle) =>
 const MODEL_ID = /^[\w.:/@+-]{1,200}$/;
 export const MAX_ENDPOINT_MODELS = 100;
 
+const imageSettings = ({ imageOutput, imageOnly }: EndpointModel) => ({
+  ...(imageOutput === undefined ? {} : { imageOutput }),
+  ...(imageOnly === undefined ? {} : { imageOnly }),
+});
+
+const cacheRates = ({ prices }: EndpointModel) => ({
+  ...(prices?.imageOutput === undefined ? {} : { imageOutputPrice: prices.imageOutput }),
+});
+
 /** The models an endpoint listed, merged in: the ones already there keep their choice and prices, new ones start off. */
-export function withListedModels(draft: EndpointDraft, listed: readonly { id: string }[]): EndpointDraft {
+export function withListedModels(draft: EndpointDraft, listed: readonly EndpointModel[]): EndpointDraft {
   const have = new Set(draft.models.map((m) => m.id));
-  const fresh = listed.filter((m) => !have.has(m.id)).map((m) => ({ id: m.id, on: false, input: "", output: "" }));
+  const fresh = listed
+    .filter((m) => !have.has(m.id))
+    .map((m) => ({
+      id: m.id,
+      on: false,
+      input: m.prices ? String(m.prices.input) : "",
+      output: m.prices ? String(m.prices.output) : "",
+      ...cacheRates(m),
+      ...(draft.style === "openai" ? imageSettings(m) : {}),
+    }));
   return { ...draft, models: [...draft.models, ...fresh] };
 }
 
@@ -83,7 +104,19 @@ export function endpointModelsOf(draft: Pick<EndpointDraft, "models">): Endpoint
   return on.map((m) => {
     const input = parsePrice(m.input);
     const output = parsePrice(m.output);
-    return { id: m.id, ...(input != null && output != null ? { prices: { input, output } } : {}) };
+    return {
+      id: m.id,
+      ...(input != null && output != null
+        ? {
+            prices: {
+              input,
+              output,
+              ...(m.imageOutputPrice === undefined ? {} : { imageOutput: m.imageOutputPrice }),
+            },
+          }
+        : {}),
+      ...imageSettings(m),
+    };
   });
 }
 
@@ -116,6 +149,7 @@ export function draftOfEndpoint(
       on: true,
       input: m.prices ? String(m.prices.input) : "",
       output: m.prices ? String(m.prices.output) : "",
+      ...imageSettings(m),
     })),
   };
 }

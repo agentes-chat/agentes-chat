@@ -13,6 +13,7 @@ import {
   type ImageResult,
   type ImageUsage,
   imageBlockedError,
+  imageModelInfo,
   imagePixels,
   imageTypeOf,
   MAX_IMAGES_PER_REQUEST,
@@ -192,7 +193,7 @@ export async function openAIImages(
   const usage: ImageUsage = { textInputTokens: 0, imageInputTokens: 0, outputTokens: 0 };
   let reported = false;
   for (let call = 0; call < count && made.length < count; call++) {
-    const n = count - made.length;
+    const n = Math.min(count - made.length, imageModelInfo(request.model)?.perCall ?? count);
     const common = {
       model: request.model,
       prompt: request.prompt,
