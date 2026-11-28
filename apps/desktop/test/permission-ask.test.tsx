@@ -151,6 +151,20 @@ test("reopened by macOS with it on: the sheet says so and that the agent goes on
     },
   ));
 
+test(
+  "reopened with it still off and nothing waiting: the sheet goes, never left empty",
+  () =>
+    welcome(
+      async (_el, host) => {
+        await until(() => host.mac.setup === null, 8000);
+      },
+      (host) => {
+        host.mac.setup = { step: "permission", permission: "screen", agent: "Dev", resumed: true };
+      },
+    ),
+  15_000,
+);
+
 test("How to allow follows the Mac's version: System Preferences before 13, Screen Recording's old name before 15", () => {
   expect(allowSteps("screen", "12.7")).toEqual([
     { step: "prefs", pane: "screen" },

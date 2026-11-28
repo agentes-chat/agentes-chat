@@ -650,13 +650,15 @@ export function PermissionAskSheet({ onClose, resumed }: { onClose: () => void; 
   }, [gone, done]);
   const close = useRef(done);
   close.current = done;
+  // Reopened with it still off and nothing waiting (the person turned nothing on): an empty window would stay.
+  const resumedOff = resumed !== undefined && resumedOn === false;
   useEffect(() => {
-    if (resumed) return;
+    if (resumed && !resumedOff) return;
     const late = setTimeout(() => {
       if (!seen.current) close.current();
     }, ASK_LATE_MS);
     return () => clearTimeout(late);
-  }, [resumed]);
+  }, [resumed, resumedOff]);
   const waiting = ask && !(resumed && resumedOn && ask.need.permission === resumed.permission);
   if (!waiting) {
     if (!resumed || !resumedOn) return null;
