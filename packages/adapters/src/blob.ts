@@ -1,3 +1,5 @@
+import type { Executor } from "@agenteschat/db";
+
 /**
  * Object storage for files (artifact versions, uploads). Objects are private:
  * the app hands out short-lived signed URLs after its own org and visibility
@@ -12,6 +14,8 @@
 export interface BlobStore {
   /** `s3`, `postgres`, `memory`… */
   readonly kind: string;
+  /** Use the caller's transaction for a store backed by the same database. */
+  withExecutor?(executor: Executor): BlobStore;
   put(key: string, body: Uint8Array, options: { contentType: string }): Promise<void>;
   get(key: string): Promise<{ body: Uint8Array; contentType: string } | null>;
   /**

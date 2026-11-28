@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { createMemoryBlobStore, createPostgresBlobStore, singleStoreResolver } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
   agentSkillByName,
@@ -8,6 +9,7 @@ import {
   enabledSkills,
   ForbiddenError,
   getSkill,
+  getSkillFile,
   insertMessage,
   listSkills,
   loadSkill,
@@ -70,6 +72,76 @@ async function memberWithSkill() {
 }
 
 describe("sharing a personal skill with the team", () => {
+  test("a version cannot be shared while its attachment is still being written", async () => {
+    f = await setup();
+    const original = await saveSkill(deps(), f.owner.id, f.org.id, {
+      ...skill("reference-edit"),
+      owner: f.owner.id,
+    });
+    const store = createMemoryBlobStore();
+    const entered = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    const blobs = singleStoreResolver({
+      ...store,
+      async put(key, data, options) {
+        entered.resolve();
+        await finish.promise;
+        await store.put(key, data, options);
+      },
+    });
+    const saving = saveSkill({ db: f.db, blobs }, f.owner.id, f.org.id, {
+      ...skill("reference-edit", "Second version"),
+      owner: f.owner.id,
+      files: [{ path: "examples.md", data: new TextEncoder().encode("A new example.") }],
+    });
+    await entered.promise;
+    const sharing = shareSkillWithTeam(f.db, f.owner.id, f.org.id, original.id, original.version + 1);
+    try {
+      expect(await Promise.race([sharing.then(() => "shared"), Bun.sleep(150).then(() => "waiting")])).toBe("waiting");
+    } finally {
+      finish.resolve();
+      await saving;
+    }
+    expect((await sharing).files.map(({ path }) => path)).toEqual(["examples.md"]);
+  });
+
+  test("a database-backed attachment commits with the version, and a failed upload leaves the old version intact", async () => {
+    f = await setup();
+    const original = await saveSkill(deps(), f.owner.id, f.org.id, { ...skill("atomic-file"), owner: f.owner.id });
+    const blobs = singleStoreResolver(createPostgresBlobStore(f.db));
+    const next = {
+      ...skill("atomic-file", "Second version"),
+      owner: f.owner.id,
+      files: [{ path: "examples.md", data: new TextEncoder().encode("An example.") }],
+    };
+    const store = createMemoryBlobStore();
+    await expect(
+      saveSkill(
+        {
+          db: f.db,
+          blobs: singleStoreResolver({
+            ...store,
+            put: async () => {
+              throw new Error("upload failed");
+            },
+          }),
+        },
+        f.owner.id,
+        f.org.id,
+        next,
+      ),
+    ).rejects.toThrow("upload failed");
+    expect(await getSkill(f.db, f.owner.id, f.org.id, original.id)).toMatchObject({
+      version: original.version,
+      body: original.body,
+      files: [],
+    });
+    const updated = await saveSkill({ db: f.db, blobs }, f.owner.id, f.org.id, next);
+    expect(updated.version).toBe(original.version + 1);
+    const file = await getSkillFile({ db: f.db, blobs }, f.owner.id, f.org.id, updated.id, "examples.md");
+    expect(file.content).toBe("An example.");
+  });
+
   test("keeps the skill ID, files, assignments, and authorship; a retry shares it only once", async () => {
     f = await setup({ skillTools: true });
     const teammate = await addMember(f.db, f.org.id, "member", "reader");

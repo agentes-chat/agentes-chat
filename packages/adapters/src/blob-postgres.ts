@@ -1,4 +1,4 @@
-import { type Database, eq, like, schema } from "@agenteschat/db";
+import { type Executor, eq, like, schema } from "@agenteschat/db";
 import type { BlobStore } from "./blob";
 
 const { blobs } = schema;
@@ -19,7 +19,7 @@ const FEEDBACK_KEY = /^feedback\/[0-9a-f-]{36}$/i;
  * (no org); any other key is refused. Can't sign URLs: downloads are streamed
  * by the server after its checks.
  */
-export function createPostgresBlobStore(db: Database): BlobStore {
+export function createPostgresBlobStore(db: Executor): BlobStore {
   const orgOf = (key: string) => {
     const orgId = ORG_KEY.exec(key)?.[1];
     if (orgId) return orgId;
@@ -30,6 +30,7 @@ export function createPostgresBlobStore(db: Database): BlobStore {
   };
   return {
     kind: "postgres",
+    withExecutor: createPostgresBlobStore,
     async put(key, body, { contentType }) {
       const row = {
         key,
