@@ -6,6 +6,7 @@ import {
   desc,
   type Executor,
   eq,
+  gt,
   inArray,
   isNull,
   lt,
@@ -21,9 +22,11 @@ import { CHANNEL_REF } from "@agenteschat/ui/channel-refs";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type AgentActionView, actionsFor } from "./agent-actions";
 import { currentHandles } from "./agents";
-import { withDeletedArtifacts } from "./artifacts";
+import { fileFacts, withDeletedArtifacts } from "./artifacts";
 import { audienceSql, notifyBlocked } from "./audience";
 import { postRefusal, requireChannelAccess } from "./channels";
+import { admitCodeMembers, codeAgentSql } from "./code-sessions";
+import { CONFIDENTIAL_STUB, confidentialThreadSql, threadIsConfidential, unsealed } from "./confidential";
 import { ConflictError, NotFoundError, ValidationError } from "./errors";
 import {
   type DecidedBy,
@@ -33,24 +36,55 @@ import {
   publishMessageCreated,
   publishUserEvent,
 } from "./events";
-import { cutText } from "./format";
+import { cutText, inertLinks, splitMarkdown } from "./format";
 import { pictureSize } from "./image-size";
+import {
+  appAuthorOf,
+  authorIdOf,
+  INTEGRATION_DELIVERY_ATTEMPTS,
+  INTEGRATION_DELIVERY_JOB,
+} from "./integrations/author";
 import { type EveryoneAnswer, everyoneShape, type Judge, personMentionAddressees } from "./judge";
 import { PLATFORM_CAP } from "./limits";
+import { admitFileAgents, type LiveAskSelection, type LiveRef, liveRefFor, liveRefOf } from "./live/conversation";
 import { isMediaAfterReply, isStickerMood, type MessageMedia, mediaOf, mediaSettings, type StickerMood } from "./media";
 import { type MessageMemory, memoriesFor } from "./message-memories";
 import { readableBody, voiceOf } from "./message-preview";
-import { quietNoticeSql } from "./notices";
+import { agentOnlyNoticeSql, quietNoticeSql } from "./notices";
 import { can } from "./organizations";
 import { maySql } from "./permissions";
 import { afterReplyAnswered } from "./questions";
 import { rightHandReaches } from "./right-hand";
-import { inChannelRun, waitsOnUsage, workKeepsThread, workTakesPersonMessage } from "./run-scope";
-import { computerWaitSql, KEPT_ON_HOLD, NO_AI, outageParkedSql, passedSql, runErrorDetail, usageWaitSql } from "./runs";
+import {
+  type Arrival,
+  askedBy,
+  joinsRun,
+  repliesInThreadSql,
+  waitsOnUsage,
+  workKeepsThread,
+  workTakesPersonMessage,
+} from "./run-scope";
+import {
+  computerWaitSql,
+  KEPT_ON_HOLD,
+  NO_AI,
+  noAiDetail,
+  noAiWhySql,
+  outageParkedSql,
+  passedSql,
+  runErrorDetail,
+  usageWaitSql,
+} from "./runs";
 import { accountInUse, closedRefusal } from "./standing";
 import { afterSteered } from "./steering";
 import type { Talker } from "./talker";
-import { admitTaskAgents, taskAgentSql, taskReaderSql } from "./task-access";
+import {
+  admitTaskAgents,
+  conversationReaderSql,
+  fileConversationReaderSql,
+  taskAgentSql,
+  taskReaderSql,
+} from "./task-access";
 import { WEB_USAGE_PROVIDER } from "./web-tools";
 import { syncWikiLinks, withWikiLinks } from "./wiki-links";
 import { type WorkView, workViews } from "./works";
@@ -61,9 +95,13 @@ const { messages, agents, channelMembers, channels, agentRuns, outbox, agentQues
 
 export type Message = typeof messages.$inferSelect;
 
+/** A message just written: an agent's text longer than one message also wrote `before` ahead of it (`insertLongAgentMessage`). */
+export type PostedMessage = Message & { before?: Message[] };
+
 /**
  * The longest message, in characters. The whole text is indexed for search as one `tsvector`, which Postgres caps at
- * 1 MB: 100,000 characters of short distinct words stay near 0.6 MB. Longer texts go as a file.
+ * 1 MB: 100,000 characters of short distinct words stay near 0.6 MB. A person's longer text goes as a file; an agent's
+ * as several messages (`insertLongAgentMessage`).
  * Mirrored in packages/client/src/lib/message-length.ts.
  */
 export const MAX_MESSAGE_LENGTH = 100_000;
@@ -72,7 +110,8 @@ export interface MessageView {
   id: string;
   channelId: string;
   threadId: string | null;
-  author: { type: "person" | "agent"; id: string | null };
+  /** An app's id is its `meta.app.id` (ADR 0251): its name, color and sender are in `meta.app`. */
+  author: { type: "person" | "agent" | "app"; id: string | null };
   body: string;
   mentionedAgentIds: string[];
   /** People mentioned by handle (`@ana`) who are in the channel. */
@@ -105,6 +144,10 @@ export interface MessageView {
   longWork?: WorkView;
   /** On the last message here of a run that handed work over (`handOverWork`): each work's line, live via `agent.work`. */
   handedWorks?: WorkView[];
+  /** `meta.liveRef` as the chat reads it (ADR 0199): the live file the message is about and what was selected in it. */
+  liveRef?: LiveRef;
+  /** Only as just written: the parts of an agent's text too long for one message, posted ahead of this, its last. */
+  before?: MessageView[];
   createdAt: string;
 }
 
@@ -139,7 +182,7 @@ export interface ReplyRef {
   messageId: string;
   /** The quoted message's thread (null = main timeline). */
   threadId: string | null;
-  author: { type: "person" | "agent"; id: string | null };
+  author: { type: "person" | "agent" | "app"; id: string | null };
   authorName: string;
   excerpt: string;
   /** The quoted message's GIF, sticker (ADR 0091) or voice (ADR 0100): a quote of one with no text still says what it was. */
@@ -175,19 +218,26 @@ export interface MessageUsage {
   outputTokens: number;
 }
 
-export const messageView = (m: Message): MessageView => ({
-  id: m.id,
-  channelId: m.channelId,
-  threadId: m.threadId,
-  author: { type: m.authorType, id: m.authorType === "person" ? m.authorUserId : m.authorAgentId },
-  body: m.body,
-  mentionedAgentIds: m.mentionedAgentIds,
-  mentionedUserIds: m.mentionedUserIds,
-  agentRunId: m.agentRunId,
-  meta: m.meta,
-  clientId: typeof m.meta.clientId === "string" ? m.meta.clientId : null,
-  createdAt: m.createdAt.toISOString(),
-});
+/** A message as the people who read its conversation see it: a sealed one with its words (`unsealed`, ADR 0190). */
+export const messageView = (stored: PostedMessage): MessageView => {
+  const m = unsealed(stored);
+  const liveRef = liveRefOf(m.meta);
+  return {
+    ...(stored.before?.length ? { before: stored.before.map(messageView) } : {}),
+    id: m.id,
+    channelId: m.channelId,
+    threadId: m.threadId,
+    author: { type: m.authorType, id: authorIdOf(m) },
+    body: m.body,
+    mentionedAgentIds: m.mentionedAgentIds,
+    mentionedUserIds: m.mentionedUserIds,
+    agentRunId: m.agentRunId,
+    meta: m.meta,
+    clientId: typeof m.meta.clientId === "string" ? m.meta.clientId : null,
+    ...(liveRef ? { liveRef } : {}),
+    createdAt: m.createdAt.toISOString(),
+  };
+};
 
 export interface Receipts {
   seenBy: string[];
@@ -199,7 +249,10 @@ export interface Receipts {
     status: "queued" | "running" | "waiting_approval" | "waiting_input" | "done" | "failed" | "canceled";
     /** `no_ai`: it failed for want of an AI to think with. */
     reason?: typeof NO_AI;
-    /** `failed` for another reason: why, for the app to word (`runErrorDetail`). */
+    /**
+     * `failed` for another reason: why, for the app to word (`runErrorDetail`). With `no_ai`: why it had nothing to
+     * think with (`noAiDetail`).
+     */
     errorCode?: string;
     errorParams?: Record<string, string>;
     /** `waiting_input` parked on a provider outage: it retries by itself. */
@@ -256,6 +309,7 @@ export async function receiptsFor(db: Database, orgId: string, list: Message[]):
     computer: computerWaitSql,
     usage: usageWaitSql,
     passed: passedSql,
+    noAiWhy: noAiWhySql,
   };
   const [decisions, runs, steeredRuns, answeredRuns] = await Promise.all([
     db
@@ -320,7 +374,7 @@ export async function receiptsFor(db: Database, orgId: string, list: Message[]):
         runId: r.id,
         // Asking its computer from the line it still waits, as `computer` says.
         status: r.computer === "queued" ? ("waiting_input" as const) : r.status,
-        ...(r.error === NO_AI ? { reason: NO_AI } : {}),
+        ...(r.error === NO_AI ? { reason: NO_AI, ...noAiDetail(r.noAiWhy?.code, r.noAiWhy?.model) } : {}),
         ...(r.status === "failed" && r.error !== NO_AI ? runErrorDetail(r.error) : {}),
         ...(r.outage ? { outage: true as const } : {}),
         ...(r.computer ? { computer: r.computer } : {}),
@@ -466,7 +520,8 @@ function channelRefsSql(orgId: string, channelId: string, names: string[]) {
  * The org's agents an agent's text @mentions that aren't members of `channelId`: a mention reaches only members
  * (`insertMessageWithRuns`), so for them it is plain text that wakes nobody. Handles, lower case; never the author,
  * an archived agent or a handle a person holds (the @ is theirs). In a task's conversation (ADR 0145) the ones that see
- * the task join it first, as `insertMessageWithRuns` does, so they are reached.
+ * the task join it first, as `insertMessageWithRuns` does, so they are reached; in a live file's (ADR 0199), the ones
+ * that may work on the file.
  */
 export async function unreachedAgents(
   db: Executor,
@@ -474,9 +529,9 @@ export async function unreachedAgents(
 ): Promise<string[]> {
   const handles = parseMentionHandles(input.body);
   if (handles.length === 0) return [];
-  await admitTaskAgents(db, input.orgId, input.channelId, {
-    handles: await currentHandles(db, input.orgId, handles),
-  });
+  const current = await currentHandles(db, input.orgId, handles);
+  await admitTaskAgents(db, input.orgId, input.channelId, { handles: current });
+  await admitFileAgents(db, input.orgId, input.channelId, { handles: current });
   const rows = await db
     .select({ handle: agents.handle })
     .from(agents)
@@ -502,8 +557,8 @@ export async function unreachedAgents(
 /**
  * The people an agent's text @mentions who hear nothing of it: members it names by handle, or by a full name
  * (`withNamedMentions` drops that @ of someone outside), who don't read `channelId` (a mention notifies only them,
- * `insertMessageWithRuns`: its members, an administrator in a channel, a task's reader in its conversation). Their
- * handles, lower case; never a blocked account or one waiting for its deletion.
+ * `insertMessageWithRuns`: its members, an administrator in a channel, a task's or a live file's reader in its
+ * conversation). Their handles, lower case; never a blocked account or one waiting for its deletion.
  */
 export async function unreachedPeople(
   db: Executor,
@@ -520,7 +575,8 @@ export async function unreachedPeople(
           or (strpos(${schema.users.name}, ' ') > 0 and strpos(lower(${input.body}::text), lower('@' || ${schema.users.name})) > 0))
         and not exists (select 1 from ${channelMembers} cm where cm.channel_id = c.id and cm.user_id = om.user_id)
         and not (c.kind = 'channel' and ${maySql(sql`om.org_id`, sql`om.user_id`, "administrator")})
-        and not (c.kind = 'task' and ${taskReaderSql(sql`c.id`, sql`om.user_id`)})`),
+        and not (c.kind = 'task' and ${taskReaderSql(sql`c.id`, sql`om.user_id`)})
+        and not (c.kind = 'file' and ${fileConversationReaderSql(sql`c.id`, sql`om.user_id`)})`),
   );
   return rows.map((r) => r.handle).sort();
 }
@@ -568,8 +624,21 @@ export const FLOOR_WINDOW_MS = 30 * 60_000;
  */
 export type MessageAuthor =
   | { type: "person"; userId: string }
+  /** An integration app posting as itself (ADR 0251): `meta.app` names it, the caller writes it. */
+  | { type: "app"; appId: string }
   | { type: "agent"; agentId: string; runId: string; hop: number }
-  | { type: "agent"; agentId: string; runId: null; hop: number; stretchId: string | null };
+  | {
+      type: "agent";
+      agentId: string;
+      runId: null;
+      hop: number;
+      stretchId: string | null;
+      /**
+       * The run the server writes this for (a notice it will read, a line it set): when that run's thread is
+       * confidential (ADR 0190) the message is one of that thread's, as if the run had written it.
+       */
+      forRunId?: string;
+    };
 
 export interface NewMessage {
   orgId: string;
@@ -578,6 +647,11 @@ export interface NewMessage {
   author: MessageAuthor;
   body: string;
   meta?: Record<string, unknown>;
+  /**
+   * How it reached the server (`MessageOrigin`, ADR 0250). A person's message defaults to `app` (typed in our own apps):
+   * whatever posts one from anywhere else (a token, an AI app, a bridge, the server itself) says so here.
+   */
+  origin?: schema.MessageOrigin;
   /** Placed at this time instead of now (an agent's text that came before a card already posted). */
   createdAt?: Date;
   /**
@@ -608,7 +682,7 @@ export async function pruneMessageClientIds(db: Executor, olderThanMs = MESSAGE_
  * channel; an agent never mentions itself. No permission checks: callers
  * (`postPersonMessage`, the run executor) do them.
  */
-export async function insertMessage(tx: Executor, input: NewMessage): Promise<Message> {
+export async function insertMessage(tx: Executor, input: NewMessage): Promise<PostedMessage> {
   return (await insertMessageWithRuns(tx, input, { startRuns: false })).message;
 }
 
@@ -628,9 +702,10 @@ interface RawMessage {
   stretch_id: string | null;
   agent_run_id: string | null;
   meta: Record<string, unknown> | string | null;
+  origin: schema.MessageOrigin;
   edited_at: Date | string | null;
   deleted_at: Date | string | null;
-  runs: { id: string; agentId: string }[] | string | null;
+  runs: { id: string; agentId: string; replyInThread: boolean }[] | string | null;
   /** Agents the sender addressed but can't talk to. */
   blocked?: string[] | string | null;
   /** Active runs this message was delivered to (no new run). */
@@ -656,6 +731,59 @@ const parseUuidArray = (v: string[] | string | null) =>
 const parseJson = <T>(v: T | string | null, fallback: T): T =>
   typeof v === "string" ? (JSON.parse(v) as T) : (v ?? fallback);
 
+/** What shows once with a reply (its files, a GIF, its work, its checks, whom it missed): on a long one's last part. */
+const LAST_PART_META = [
+  "artifacts",
+  "media",
+  "work",
+  "teamChecks",
+  "unreachedAgents",
+  "unreachedPeople",
+  "memoryUpdates",
+  "feedbackOffer",
+];
+
+/**
+ * An agent's text longer than one message (a long reply, a cut one that went on, a CLI's, a post tool's): consecutive
+ * messages in the same place, cut between paragraphs and never inside a code block (`splitMarkdown`), each written as
+ * any message is, a quote on the first. Not a file: this needs only the database, the words read in the chat as any
+ * reply, and the agent reads them back in its context the same way. Returns the last, carrying the others (`before`)
+ * for the apps to hear first (`publishMessageCreated`).
+ */
+async function insertLongAgentMessage(
+  tx: Executor,
+  input: NewMessage,
+  body: string,
+  options: Parameters<typeof insertMessageWithRuns>[2],
+): ReturnType<typeof insertMessageWithRuns> {
+  const parts = splitMarkdown(body, MAX_MESSAGE_LENGTH);
+  // Apart by a millisecond each, so no page of the conversation cuts between equal times.
+  const at = (input.createdAt ?? new Date()).getTime();
+  const { replyTo, ...meta } = input.meta ?? {};
+  const ahead = Object.fromEntries(Object.entries(meta).filter(([key]) => !LAST_PART_META.includes(key)));
+  const before: Message[] = [];
+  for (const [i, part] of parts.entries()) {
+    const last = i === parts.length - 1;
+    const out = await insertMessageWithRuns(
+      tx,
+      {
+        ...input,
+        body: part,
+        meta: { ...(last ? meta : ahead), ...(i === 0 && replyTo !== undefined ? { replyTo } : {}) },
+        createdAt: new Date(at + i),
+      },
+      {
+        ...options,
+        part: { first: i === 0 && (options.part?.first ?? true), last: last && (options.part?.last ?? true) },
+      },
+    );
+    before.push(...(out.message.before ?? []));
+    if (last) return { ...out, message: { ...out.message, before } };
+    before.push(out.message);
+  }
+  throw new Error("splitMarkdown returned no part");
+}
+
 /**
  * Writes a message in ONE statement (the database may be far away): thread
  * check, mention resolution (active agents that are members of the
@@ -672,10 +800,15 @@ export async function insertMessageWithRuns(
    * `deliver: false`: a person's message written on their behalf (a routine's trigger) answers no open
    * question and joins no run in progress; only the runs its caller starts read it.
    */
-  options: { startRuns: boolean; deliver?: boolean },
+  /**
+   * `part`: one of an agent's long text's messages (`insertLongAgentMessage`): only the first notifies and only the
+   * last is routed and assessed, so the reply rings and routes once; a part's own mentions still do both.
+   */
+  options: { startRuns: boolean; deliver?: boolean; part?: { first: boolean; last: boolean } },
 ): Promise<{
-  message: Message;
-  runs: { id: string; agentId: string }[];
+  message: PostedMessage;
+  /** `replyInThread`: it answers under the message (ADR 0214). */
+  runs: { id: string; agentId: string; replyInThread: boolean }[];
   blocked: string[];
   /** Runs already active in this conversation that will read the message at their next step. */
   steered: { id: string; agentId: string }[];
@@ -700,6 +833,10 @@ export async function insertMessageWithRuns(
   // The sticker or GIF an agent adds after its own reply is silent (ADR 0091 §4): it notifies nobody, and a thread
   // waits for the reply's own assessment.
   const silent = isMediaAfterReply(input.meta);
+  const notFirst = options.part ? !options.part.first : false;
+  const notLast = options.part ? !options.part.last : false;
+  if (body.length > MAX_MESSAGE_LENGTH && input.author.type === "agent")
+    return insertLongAgentMessage(tx, input, body, options);
   if (body.length > MAX_MESSAGE_LENGTH)
     throw new ValidationError(`Message is longer than ${MAX_MESSAGE_LENGTH} characters`, "message.too_long", {
       length: body.length,
@@ -707,9 +844,17 @@ export async function insertMessageWithRuns(
     });
   const mentions = await currentHandles(tx, input.orgId, parseMentionHandles(body));
   const person = input.author.type === "person";
+  // An integration app's message (ADR 0251) addresses agents as a person's does (mentions, routing, runs), but it is
+  // nobody's: it answers no question, mentions no one for everyone, and joins only the runs answering that same app.
+  const appId = input.author.type === "app" ? input.author.appId : null;
+  const speaker = person || appId !== null;
   // A task's conversation (ADR 0145): an agent another agent mentions there joins it when it sees the task, as with a
-  // person's mention (`postPersonMessage`), so the mention wakes it (hop limits as anywhere). Elsewhere it adds no one.
-  if (!person && mentions.length > 0) await admitTaskAgents(tx, input.orgId, input.channelId, { handles: mentions });
+  // person's mention (`postPersonMessage`), so the mention wakes it (hop limits as anywhere); a live file's (ADR 0199)
+  // when it may work on the file. Elsewhere it adds no one.
+  if (input.author.type === "agent" && mentions.length > 0) {
+    await admitTaskAgents(tx, input.orgId, input.channelId, { handles: mentions });
+    await admitFileAgents(tx, input.orgId, input.channelId, { handles: mentions });
+  }
   // Handles match [a-z0-9_-]: safe as an array literal.
   const handles = `{${mentions.join(",")}}`;
   const id = Bun.randomUUIDv7();
@@ -720,13 +865,16 @@ export async function insertMessageWithRuns(
   const stretchId =
     (input.author.type === "agent" && input.author.runId === null ? input.author.stretchId : null) ?? null;
   const threadId = input.threadId ?? null;
+  const origin: schema.MessageOrigin = person ? (input.origin ?? "app") : appId ? "integration" : "agent";
   const channelNames = parseChannelNames(body);
   // `@todos` (any language's word, `mentionsEveryone`) from a person who may `mention_everyone`: every member of the
   // conversation is mentioned, but in a DM (plain text there). Never an agent's: one mentioning everyone would wake
   // every agent here, and they would answer each other.
   const everyone = person && mentionsEveryone(body);
-  const startRuns = options.startRuns && person && !mediaOnly;
-  const deliver = person && options.deliver !== false && !mediaOnly;
+  const startRuns = options.startRuns && speaker && !mediaOnly;
+  const deliver = speaker && options.deliver !== false && !mediaOnly;
+  // Only a person's reply answers an agent's question.
+  const answers = deliver && person;
   // Agents the person only referenced (`classifyAddressees`): mentioned, but no run and no steering.
   const referenced = `{${(person ? referencedOf(input.meta ?? {}) : []).filter((v) => UUID.test(v)).join(",")}}`;
   // A quote reply to an agent's message is for that agent (`replyRefFor` wrote it, never the client).
@@ -743,7 +891,8 @@ export async function insertMessageWithRuns(
   /**
    * SQL: a reply in a thread joins run `r` only when the person talks to its agent there: not for another agent, and
    * it quotes that agent, the run answers this person, or that agent spoke last in the thread. A run another agent
-   * started by naming it is not who the person talks to while the agent that named it spoke last.
+   * started by naming it is not who the person talks to while the agent that named it spoke last, and a notice only
+   * its agent reads is nobody speaking.
    */
   const talkingTo = (r: SQL) => sql`(not ${forAnother(sql`${r}.agent_id`)} and (
     ${r}.agent_id = ${quotedAgentId}::uuid
@@ -752,9 +901,13 @@ export async function insertMessageWithRuns(
     or ${r}.agent_id = coalesce(
       (select lm.author_agent_id from ${messages} lm where lm.org_id = ${input.orgId}::uuid
         and lm.channel_id = ${input.channelId}::uuid and lm.thread_id = ${threadId}::uuid and lm.author_type = 'agent'
+        and not ${agentOnlyNoticeSql(sql`lm.meta`)}
         order by lm.created_at desc limit 1),
       (select rm.author_agent_id from ${messages} rm where rm.org_id = ${input.orgId}::uuid
         and rm.id = ${threadId}::uuid))))`;
+  // Where it reaches runs from (`joinsRun`) when it is new in the main timeline. It calls several agents: where it
+  // answers in the thread under it, it joins none of their runs (ADR 0214 §5).
+  const main: Arrival = { main: { userId, several: sql`((select count(*) from answering) > 1)` } };
   // Idempotent send: a person's `clientId` is claimed with the message; a resend finds it taken.
   const clientId = person ? normalizeClientId(input.clientId) : null;
   // Where the message may go: no thread, or a top-level message of this channel (`m` checks it too).
@@ -763,11 +916,21 @@ export async function insertMessageWithRuns(
   const threadOk = sql`(${threadId}::uuid is null or exists (
           select 1 from ${messages} r where r.id = ${threadId}::uuid and r.org_id = ${input.orgId}::uuid
             and r.channel_id = ${input.channelId}::uuid and r.thread_id is null))`;
+  // A confidential thread (ADR 0190). What a run writes there holds no address an app would turn into a link: a
+  // click on one could carry the words out.
+  const org = sql`${input.orgId}::uuid`;
+  // The run whose thread decides: the one that writes the message, or the one the server writes it for.
+  const forRunId = input.author.type === "agent" && input.author.runId === null ? input.author.forRunId : undefined;
+  const ofRunId = runId ?? forRunId ?? null;
+  const runThreadSealed = sql`(sr.id = ${ofRunId}::uuid and sr.org_id = ${org}
+    and ${confidentialThreadSql(org, sql`sr.thread_root_id`)})`;
+  const sealedWords = ofRunId ? inertLinks(body) : body;
   const rows = rowsOf<RawMessage>(
     await tx.execute(sql`with archived as (
-        -- An archived thread is read only for people (ADR 0029); an agent's run already going still lands.
+        -- An archived thread is read only for people and integration apps (ADR 0029); an agent's run already going
+        -- still lands.
         select 1 from ${threads} th
-        where ${person}::boolean and ${threadId}::uuid is not null and th.org_id = ${input.orgId}::uuid
+        where ${speaker}::boolean and ${threadId}::uuid is not null and th.org_id = ${input.orgId}::uuid
           and th.root_message_id = ${threadId}::uuid and th.state = 'archived'
       ), claimed as (
         -- Only when the message will be written (same checks as m): a refused send claims nothing.
@@ -781,12 +944,13 @@ export async function insertMessageWithRuns(
         -- The write goes ahead: no client id, or this send claimed it.
         select 1 where ${clientId}::text is null or exists (select 1 from claimed)
       ), task_readers_named as (
-        -- A task's conversation (ADR 0145) has no people in it: who is named there and sees the task is mentioned.
+        -- A task's conversation (ADR 0145) and a live file's (ADR 0199) have no people in them: who is named there and
+        -- sees the task, or reads the file, is mentioned.
         select om.user_id from ${schema.organizationMembers} om
         where om.org_id = ${input.orgId}::uuid and om.user_id is distinct from ${userId}
           and om.handle = any(${handles}::text[])
-          and exists (select 1 from ${channels} tc where tc.id = ${input.channelId}::uuid and tc.kind = 'task')
-          and ${taskReaderSql(sql`${input.channelId}::uuid`, sql`om.user_id`)}
+          and exists (select 1 from ${channels} tc where tc.id = ${input.channelId}::uuid and tc.kind in ('task', 'file'))
+          and ${conversationReaderSql(sql`${input.channelId}::uuid`, sql`om.user_id`)}
       ), muted as (
         -- A mission's thread (ADR 0029): only its owner and those who can decide make its agent act.
         -- Anyone else addressing it starts nothing: the message becomes a suggestion.
@@ -794,7 +958,7 @@ export async function insertMessageWithRuns(
           not exists (select 1 from ${schema.missionParticipants} mo
             where mo.mission_id = mi.id and mo.user_id = ${userId}) as outsider
         from ${schema.missions} mi
-        where ${person}::boolean and not ${mediaOnly}::boolean and ${threadId}::uuid is not null
+        where ${speaker}::boolean and not ${mediaOnly}::boolean and ${threadId}::uuid is not null
           and mi.org_id = ${input.orgId}::uuid
           and mi.thread_root_id = ${threadId}::uuid and mi.status in ('proposed', 'active', 'paused', 'awaiting_close')
           and mi.owner_id is distinct from ${userId}
@@ -836,7 +1000,7 @@ export async function insertMessageWithRuns(
         -- someone else.
         update ${agentQuestions} q set status = 'answered', answer = ${body}, answered_by_user_id = ${userId},
           answered_at = now()
-        where ${deliver}::boolean and q.status = 'open' and not exists (select 1 from archived)
+        where ${answers}::boolean and q.status = 'open' and not exists (select 1 from archived)
           and exists (select 1 from fresh) and q.id = (
             select oq.id from ${agentQuestions} oq
             where oq.org_id = ${input.orgId}::uuid and oq.channel_id = ${input.channelId}::uuid
@@ -879,11 +1043,14 @@ export async function insertMessageWithRuns(
         -- A task's conversation is a DM with the task's agent: what names nobody there is for it, an ok or a status
         -- line too ("feito", "pago"), never the router's to drop. Naming a person or quoting another agent goes to
         -- the router.
-        select t.agent_id from (select ${taskAgentSql(sql`${input.channelId}::uuid`)} as agent_id) t
+        -- A code session's conversation (ADR 0215) is the same with the session's agent, once its worktree is ready
+        -- (codeAgentSql); before that what names nobody waits for it (prepareCodeSession hands it over).
+        select t.agent_id from (select coalesce(${taskAgentSql(sql`${input.channelId}::uuid`)},
+          ${codeAgentSql(sql`${input.channelId}::uuid`)}) as agent_id) t
         where ${startRuns}::boolean and not exists (select 1 from mentioned)
           and not exists (select 1 from mentioned_people) and not exists (select 1 from task_readers_named)
           and (${quotedAgentId}::uuid is null or t.agent_id = ${quotedAgentId}::uuid)
-          and exists (select 1 from ${channels} tc where tc.id = ${input.channelId}::uuid and tc.kind = 'task')
+          and exists (select 1 from ${channels} tc where tc.id = ${input.channelId}::uuid and tc.kind in ('task', 'code'))
       ), addressed as (
         select a.id as agent_id,
           case when exists (select 1 from mentioned) or a.id in (select agent_id from work_thread) then 'mention'
@@ -905,14 +1072,15 @@ export async function insertMessageWithRuns(
         select agent_id, trig from addressed where allowed and agent_id not in (select agent_id from muted)
       ), floor_runs as (
         -- The floor (a follow-up without @ in a channel's main timeline): it goes to the agent still
-        -- answering this same person there, asked within the last minutes. Deterministic, no router. Only
-        -- while one agent is at it: with two answering them (a question to each), the next message may be
-        -- for one of them or both, so the router decides.
+        -- answering this same person there (who asked it: askedBy), asked within the last minutes. Deterministic,
+        -- no router. Only while one agent is at it: with two answering them (a question to each), the next message
+        -- may be for one of them or both, so the router decides.
         select r.id, r.agent_id from ${agentRuns} r
         join ${agents} ra on ra.id = r.agent_id
         where ${startRuns && !threadId}::boolean and ${deliver}::boolean and not exists (select 1 from mentioned)
           and r.org_id = ${input.orgId}::uuid and r.channel_id = ${input.channelId}::uuid
-          and r.status in ('queued', 'running') and not r.background and ${inChannelRun(sql`r`)}
+          and r.status in ('queued', 'running') and not r.background and ${joinsRun(sql`r`, main)}
+          and ${askedBy(sql`r`, userId)}
           and ${workKeepsThread(sql`r`)}
           and r.agent_id not in (select agent_id from answered)
           and r.agent_id not in (select agent_id from muted)
@@ -921,8 +1089,6 @@ export async function insertMessageWithRuns(
           and r.created_at > now() - ${FLOOR_WINDOW_MS / 1000}::int * interval '1 second'
           and ra.archived_at is null
           and exists (select 1 from ${channels} c where c.id = ${input.channelId}::uuid and c.kind = 'channel')
-          and exists (select 1 from ${messages} tm where tm.org_id = ${input.orgId}::uuid
-            and tm.id = r.trigger_message_id and tm.author_user_id = ${userId})
           and ${audienceSql("ra", sql`${userId}::text`, inChannel)}
       ), active as (
         -- One active run per agent and conversation: a new message goes to it instead of a second run.
@@ -942,24 +1108,27 @@ export async function insertMessageWithRuns(
           and not r.background
           -- Background work (ADR 0121) never holds a person's message while it works: a reply turn answers it.
           and ${workTakesPersonMessage(sql`r`, userId)}
+          -- An app's message reaches only a run started by that app's own message (ADR 0251).
+          and (${appId}::uuid is null or exists (select 1 from ${messages} am where am.org_id = ${input.orgId}::uuid
+            and am.id = r.trigger_message_id and am.author_type = 'app' and am.meta -> 'app' ->> 'id' = ${appId}::text))
           and r.agent_id not in (select agent_id from answered)
           and r.agent_id not in (select agent_id from muted)
           and r.agent_id <> all(${referenced}::uuid[])
           and (
             (r.agent_id in (select agent_id from answering)
-              and (r.thread_root_id = coalesce(${threadId}::uuid, ${id}::uuid)
+              and (${joinsRun(sql`r`, { thread: sql`coalesce(${threadId}::uuid, ${id}::uuid)` })}
                 -- In a DM the main timeline is one conversation; each thread (a mission's) is its own, so the
                 -- agent works in both at once instead of one taking the other's messages.
                 or ${
                   threadId
                     ? sql`false`
-                    : sql`(${inChannelRun(sql`r`)} and exists (
+                    : sql`(${joinsRun(sql`r`, main)} and exists (
                 select 1 from ${channels} c where c.id = ${input.channelId}::uuid and c.kind = 'dm'))
-                or (r.status in ('queued', 'running') and ${inChannelRun(sql`r`)})
+                or (r.status in ('queued', 'running') and ${joinsRun(sql`r`, main)})
                 or (r.status = 'waiting_input' and (r.waiting_machine_id is not null or ${waitsOnUsage(sql`r`)})
-                  and ${inChannelRun(sql`r`)})`
+                  and ${joinsRun(sql`r`, main)})`
                 }))
-            or (${threadId}::uuid is not null and r.thread_root_id = ${threadId}::uuid
+            or (${threadId}::uuid is not null and ${joinsRun(sql`r`, { thread: sql`${threadId}::uuid` })}
               and ${talkingTo(sql`r`)}
               and ${audienceSql("ra", sql`${userId}::text`, inChannel)})
             or (r.id in (select id from floor_runs) and (select count(distinct agent_id) from floor_runs) = 1)
@@ -989,15 +1158,26 @@ export async function insertMessageWithRuns(
           and r.status in ('queued', 'running', 'waiting_input')
           and ${threadOk} and not exists (select 1 from archived) and exists (select 1 from fresh)
         returning r.id, r.agent_id
+      ), sealed as (
+        -- A message of a confidential thread, or one a run of such a thread writes anywhere (ADR 0190): its words
+        -- are kept apart from its body. Its thread: where that run's message goes when it names none, under the
+        -- message that asked it, so nothing it found sits in the main timeline.
+        select (${confidentialThreadSql(org, sql`${threadId}::uuid`)}
+            or exists (select 1 from ${agentRuns} sr where ${runThreadSealed})) as yes,
+          (select sr.thread_root_id from ${agentRuns} sr
+            where ${threadId}::uuid is null and ${runThreadSealed} and sr.channel_id = ${input.channelId}::uuid
+              and exists (select 1 from ${messages} r where r.id = sr.thread_root_id and r.org_id = ${org}
+                and r.channel_id = ${input.channelId}::uuid and r.thread_id is null)) as thread
       ), m as (
         insert into ${messages} (id, created_at, org_id, channel_id, thread_id, author_type, author_user_id,
-          author_agent_id, agent_run_id, hop, stretch_id, body, mentioned_agent_ids, mentioned_user_ids, meta)
-        select ${id}::uuid, coalesce(${input.createdAt?.toISOString() ?? null}::timestamptz, now()), ${input.orgId}::uuid, ${input.channelId}::uuid, ${threadId}::uuid,
+          author_agent_id, agent_run_id, hop, stretch_id, body, mentioned_agent_ids, mentioned_user_ids, meta, origin)
+        select ${id}::uuid, coalesce(${input.createdAt?.toISOString() ?? null}::timestamptz, now()), ${input.orgId}::uuid, ${input.channelId}::uuid,
+          coalesce(${threadId}::uuid, (select thread from sealed)),
           ${input.author.type}::author_type, ${userId}, ${agentId}::uuid, ${runId}::uuid,
           coalesce((select sr.hop from ${agentRuns} sr where sr.id = ${runId}::uuid), ${hop}),
           coalesce(${stretchId}::uuid, (select coalesce(sr.stretch_id, sr.trigger_message_id) from ${agentRuns} sr
             where sr.id = ${runId}::uuid)),
-          ${body},
+          case when (select yes from sealed) and ${body}::text <> '' then ${CONFIDENTIAL_STUB} else ${body} end,
           coalesce((select array_agg(id) from mentioned), '{}'::uuid[]),
           coalesce((select array_agg(user_id) from (select user_id from mentioned_people
             union select user_id from task_readers_named) mp), '{}'::text[]),
@@ -1025,12 +1205,27 @@ export async function insertMessageWithRuns(
                 from muted mu where mu.agent_id in (select agent_id from addressed)
                   -- A plain reply there by someone who takes no part: a suggestion too, so the owner sees it.
                   or (mu.outsider and not exists (select 1 from mentioned)) limit 1), '{}'::jsonb)
+            || case when (select yes from sealed) then jsonb_build_object('confidential', true)
+                || case when ${body}::text <> '' then jsonb_build_object('sealedBody', ${sealedWords}::text)
+                  else '{}'::jsonb end
+              else '{}'::jsonb end,
+          ${origin}
         where ${threadOk}
           -- An archived thread is read only for people (ADR 0029); an agent's run already going still lands.
           and not exists (select 1 from archived)
           -- A resend (its client id already claimed) writes nothing.
           and exists (select 1 from fresh)
         returning *
+      ), opened as (
+        -- What a run that answers under its trigger (ADR 0214) first posts there opens that thread, as "Responder"
+        -- does: from then on the channel shows one line for it.
+        insert into ${threads} (id, org_id, channel_id, root_message_id, opened_by_reply_at)
+        select gen_random_uuid(), m.org_id, m.channel_id, m.thread_id, m.created_at from m
+        join ${agentRuns} orun on orun.id = m.agent_run_id and orun.reply_in_thread and orun.thread_root_id = m.thread_id
+        on conflict (org_id, root_message_id) do update set opened_by_reply_at = excluded.opened_by_reply_at,
+          updated_at = now()
+          where ${threads}.opened_by_reply_at is null
+        returning id
       ), reopened as (
         -- A person replying in a closed thread reopens it (one indexed update; no row = nothing to do). A GIF or a
         -- sticker alone doesn't, like a reaction.
@@ -1041,15 +1236,16 @@ export async function insertMessageWithRuns(
         returning t.id
       ), runs as (
         insert into ${agentRuns} (id, org_id, agent_id, channel_id, thread_root_id, trigger_message_id, trigger, hop,
-          stretch_id)
+          stretch_id, reply_in_thread)
         select gen_random_uuid(), ${input.orgId}::uuid, an.agent_id, ${input.channelId}::uuid,
-          coalesce(${threadId}::uuid, ${id}::uuid), ${id}::uuid, an.trig::agent_run_trigger, ${hop} + 1, ${id}::uuid
+          coalesce(${threadId}::uuid, ${id}::uuid), ${id}::uuid, an.trig::agent_run_trigger, ${hop} + 1, ${id}::uuid,
+          ${repliesInThreadSql(input.channelId, threadId)}
         from (select agent_id, trig from answering
           union select agent_id, 'mention' from held where agent_id not in (select agent_id from answering)) an
         where exists (select 1 from m)
           and an.agent_id not in (select agent_id from steered)
         on conflict do nothing
-        returning id, agent_id
+        returning id, agent_id, reply_in_thread
       ), jobs as (
         insert into ${outbox} (id, org_id, kind, payload, dedupe_key, max_attempts)
         select gen_random_uuid(), ${input.orgId}::uuid, 'agent_run.execute', jsonb_build_object('runId', r.id),
@@ -1067,16 +1263,26 @@ export async function insertMessageWithRuns(
           -- An agent's message without a mention goes to the router too: another agent may chime in (ADR 0034).
           -- A GIF or a sticker alone goes to nobody, an agent's silent one after its reply included (ADR 0091).
           where not ${mediaOnly}::boolean and (m.author_type = 'person' or cardinality(m.mentioned_agent_ids) > 0
-            or m.hop < ${AGENT_CHIME_IN_MAX_HOP})
+            or (m.hop < ${AGENT_CHIME_IN_MAX_HOP} and not ${notLast}::boolean))
         union all
         -- In-app notifications: people mentioned, a reply in a thread, a person's DM, an agent's answer to whoever
         -- is behind its run (ADR 0071), a routine's report (it may have no mention and no run).
         select gen_random_uuid(), ${input.orgId}::uuid, 'notifications.message', jsonb_build_object('messageId', m.id),
           'notifications.message:' || m.id, 4 from m
-          where not ${silent}::boolean and (cardinality(m.mentioned_user_ids) > 0 or m.thread_id is not null
+          where not ${silent}::boolean and (cardinality(m.mentioned_user_ids) > 0 or (not ${notFirst}::boolean and (m.thread_id is not null
             or m.agent_run_id is not null or m.meta -> 'routine' is not null
             or (m.author_type = 'person' and exists (
-              select 1 from ${channels} dc where dc.id = ${input.channelId}::uuid and dc.kind = 'dm')))
+              select 1 from ${channels} dc where dc.id = ${input.channelId}::uuid and dc.kind = 'dm')))))
+        union all
+        -- An agent's message where an integration app reads, for the app's webhook (ADR 0251). Notices and a
+        -- confidential thread's words never leave.
+        select gen_random_uuid(), ${input.orgId}::uuid, ${INTEGRATION_DELIVERY_JOB},
+          jsonb_build_object('appId', ia.id, 'messageId', m.id), ${INTEGRATION_DELIVERY_JOB} || ':' || ia.id || ':' || m.id,
+          ${INTEGRATION_DELIVERY_ATTEMPTS}
+        from m join ${schema.integrationAppChannels} iac on iac.channel_id = m.channel_id
+        join ${schema.integrationApps} ia on ia.id = iac.app_id
+        where m.author_type = 'agent' and m.body <> '' and ia.webhook_url is not null and ia.token_hash is not null
+          and m.meta -> 'notice' is null and coalesce(m.meta ->> 'confidential', '') <> 'true'
         on conflict do nothing
         returning id
       ), assess as (
@@ -1087,12 +1293,13 @@ export async function insertMessageWithRuns(
         select gen_random_uuid(), ${input.orgId}::uuid, 'threads.assess',
           jsonb_build_object('threadRootId', m.thread_id, 'messageId', m.id), 'threads.assess:' || m.id, 2,
           now() + ${THREAD_ASSESS_DELAY_MS / 1000}::int * interval '1 second'
-        from m where m.thread_id is not null and not ${silent}::boolean
+        from m where m.thread_id is not null and not ${silent}::boolean and not ${notLast}::boolean
         on conflict do nothing
         returning id
       )
       select m.*,
-        coalesce((select json_agg(json_build_object('id', r.id, 'agentId', r.agent_id)) from runs r), '[]'::json) as runs,
+        coalesce((select json_agg(json_build_object('id', r.id, 'agentId', r.agent_id, 'replyInThread', r.reply_in_thread))
+          from runs r), '[]'::json) as runs,
         coalesce((select json_agg(ad.agent_id) from addressed ad where not ad.allowed), '[]'::json) as blocked,
         coalesce((select json_agg(json_build_object('id', s.id, 'agentId', s.agent_id)) from steered s), '[]'::json)
           as steered,
@@ -1112,7 +1319,7 @@ export async function insertMessageWithRuns(
       }
     }
     // Only on the failure path: tell an archived thread from a wrong thread id.
-    if (threadId && person && (await isThreadArchived(tx, input.orgId, threadId))) {
+    if (threadId && speaker && (await isThreadArchived(tx, input.orgId, threadId))) {
       throw new ConflictError("This thread is archived: unarchive it to reply", "thread.archived");
     }
     throw new ValidationError("threadId must be a top-level message of this channel");
@@ -1133,6 +1340,7 @@ export async function insertMessageWithRuns(
     stretchId: row.stretch_id,
     agentRunId: row.agent_run_id,
     meta: parseJson(row.meta, {}),
+    origin: row.origin,
     editedAt: asDate(row.edited_at),
     deletedAt: asDate(row.deleted_at),
   };
@@ -1152,7 +1360,7 @@ export async function insertMessageWithRuns(
 }
 
 /** The message this person already sent with this `clientId` (a resend's lookup). */
-async function sentWithClientId(db: Executor, orgId: string, userId: string, clientId: string) {
+export async function sentWithClientId(db: Executor, orgId: string, userId: string, clientId: string) {
   const { messageClientIds } = schema;
   const [claim] = await db
     .select({ messageId: messageClientIds.messageId })
@@ -1213,7 +1421,8 @@ async function resendView(deps: { db: Database; pubsub: PubSub }, orgId: string,
 
 export async function postPersonMessage(
   /**
-   * `judge`: tells a plain "stop" from a correction while an agent works (none = never a stop).
+   * `judge`: how an agent at work takes the message (`steerHandling`: a stop, a correction now, a separate request
+   * after the task, a quick reply at once; none = read at the next pause, never a stop).
    * `talker`: the agents' conversation layer, for fast replies while they work (none = no fast replies).
    * `gifs`: the server's GIF provider (ADR 0091; none = no GIFs).
    */
@@ -1243,6 +1452,13 @@ export async function postPersonMessage(
     steer?: "now";
     /** A GIF or an agent's sticker (ADR 0091), looked up here and stored as `meta.media`; `body` may be empty. */
     media?: MessageMediaInput;
+    /**
+     * In a live file's conversation (ADR 0199): what the person had selected in the file, stored as `meta.liveRef`
+     * with the file's kind and title. Only that conversation's own file (`message.live_ref` otherwise).
+     */
+    liveRef?: { artifactId: string; selection?: LiveAskSelection } | null;
+    /** How it reached the server (ADR 0250): `app` by default, for what the person typed in our own apps. */
+    origin?: "app" | "mcp" | "surface";
   },
 ): Promise<MessageView> {
   // One access check (membership + channel) instead of two round trips. It reads a workspace being deleted; posting
@@ -1259,30 +1475,46 @@ export async function postPersonMessage(
       taskAgent: true,
     });
   }
+  // A code session's conversation (ADR 0215): who is named there (an agent, a person of the workspace) joins it.
+  if (channel.kind === "code") {
+    await admitCodeMembers(
+      deps.db,
+      orgId,
+      channelId,
+      await currentHandles(deps.db, orgId, parseMentionHandles(input.body)),
+    );
+  }
+  // A live file's conversation (ADR 0199): an agent mentioned there joins it when it may work on the file.
+  if (channel.kind === "file") {
+    await admitFileAgents(deps.db, orgId, channelId, {
+      handles: await currentHandles(deps.db, orgId, parseMentionHandles(input.body)),
+    });
+  }
+  if (input.liveRef && channel.kind !== "file") {
+    throw new ValidationError("Only a message in a live file's conversation points at the file", "message.live_ref");
+  }
+  const liveRef = input.liveRef ? await liveRefFor(deps.db, orgId, channelId, input.liveRef) : null;
   const clientId = normalizeClientId(input.clientId);
   // A resend found before the judge call (no cost again); a resend racing the first send is caught by the insert.
   const resent = clientId ? await sentWithClientId(deps.db, orgId, userId, clientId) : null;
   if (resent) return resendView(deps, orgId, resent);
-  // Quote, files and media: checked and resolved here, so the run's context reads them from the meta (no query there).
-  const [replyTo, files, media] = await Promise.all([
+  const judged = { orgId, channelId, userId, body: input.body, threadId: input.threadId };
+  const [replyTo, files, media, addressees, everyone] = await Promise.all([
+    // Quote, files and media: checked and resolved here, so the run's context reads them from the meta (no query there).
     input.replyTo ? replyRefFor(deps.db, orgId, channelId, input.replyTo, input.threadId) : null,
     input.attachments?.length ? attachmentRefsFor(deps.db, userId, orgId, channelId, input.attachments) : null,
     input.media ? resolveMedia(deps, orgId, input.media) : null,
+    // Several agents mentioned: who is asked to act now, who is only referenced (no run for those).
+    deps.judge ? classifyAddressees(deps.db, deps.judge, judged) : null,
+    // A mention of everyone: one answer for the room, one each, or none (`classifyEveryone`).
+    deps.judge && channel.kind !== "dm" ? classifyEveryone(deps.db, deps.judge, judged) : null,
   ]);
-  // Several agents mentioned: who is asked to act now, who is only referenced (no run for those).
-  const addressees = deps.judge
-    ? await classifyAddressees(deps.db, deps.judge, { orgId, channelId, userId, body: input.body })
-    : null;
-  // A mention of everyone: one answer for the room, one each, or none (`classifyEveryone`).
-  const everyone =
-    deps.judge && channel.kind !== "dm"
-      ? await classifyEveryone(deps.db, deps.judge, { orgId, channelId, userId, body: input.body })
-      : null;
   const referencedIds = [...new Set([...(addressees?.referenced ?? []), ...(everyone?.referenced ?? [])])];
   const meta =
-    replyTo || files || media || referencedIds.length > 0 || everyone
+    replyTo || files || media || referencedIds.length > 0 || everyone || liveRef
       ? {
           ...(input.meta ?? {}),
+          ...(liveRef ? { liveRef } : {}),
           ...(replyTo ? { replyTo } : {}),
           ...(files ? { artifacts: files } : {}),
           ...(media ? { media } : {}),
@@ -1300,6 +1532,7 @@ export async function postPersonMessage(
       threadId: input.threadId,
       author: { type: "person", userId },
       body: input.body,
+      origin: input.origin ?? "app",
       clientId,
       meta:
         clientId || meta || input.steer === "now"
@@ -1395,19 +1628,29 @@ export async function postPersonMessage(
       ...(referenced.length > 0 ? { referenced } : {}),
       strategy: channel.kind === "dm" && message.mentionedAgentIds.length === 0 ? "dm" : "mention",
     });
+  } else if (channel.kind === "code") {
+    // A code session's conversation is never the router's (ADR 0215), so no decision follows this one: with nobody to
+    // answer (its agent doesn't answer this person, its worktree isn't ready yet, the message is for a person), the
+    // receipt is settled here and no app keeps "Picking who answers".
+    await publishChannelEvent(deps.pubsub, {
+      type: "message.routed",
+      channelId,
+      messageId: message.id,
+      seenBy: [],
+      pickedBy: [],
+      runs: [],
+      strategy: "none",
+    });
   }
-  if (runs.length > 0) {
-    // The runs answer where the message is.
-    const threadId = message.threadId;
-    for (const run of runs) {
-      await publishChannelEvent(deps.pubsub, {
-        type: "agent.thinking",
-        channelId,
-        threadId,
-        agentId: run.agentId,
-        runId: run.id,
-      });
-    }
+  // The runs answer where the message is, or under it when its channel replies in threads (ADR 0214).
+  for (const run of runs) {
+    await publishChannelEvent(deps.pubsub, {
+      type: "agent.thinking",
+      channelId,
+      threadId: run.replyInThread ? message.id : message.threadId,
+      agentId: run.agentId,
+      runId: run.id,
+    });
   }
   return view;
 }
@@ -1447,6 +1690,20 @@ export interface AddresseeDecision {
 }
 
 /**
+ * A message typed into a confidential thread (ADR 0190) is judged by nobody: its words go to no model outside the
+ * thread. Thrown inside the caller's own fail-open path, and read only when a judge is about to be asked.
+ */
+async function refuseSealedThread(
+  db: Executor,
+  input: { orgId: string; threadId?: string | null },
+  what: "addressees" | "everyone",
+) {
+  if (input.threadId && (await threadIsConfidential(db, input.orgId, input.threadId))) {
+    throw new Error(`${what}: not judged in a confidential thread`);
+  }
+}
+
+/**
  * A person's message that mentions two or more agents of the channel: which
  * of them is the person asking to act now, and which are only part of the
  * request ("@atlas, when an error comes in ask @ada to analyze it": Atlas
@@ -1459,7 +1716,7 @@ export interface AddresseeDecision {
 export async function classifyAddressees(
   db: Executor,
   judge: Judge,
-  input: { orgId: string; channelId: string; userId: string; body: string },
+  input: { orgId: string; channelId: string; userId: string; body: string; threadId?: string | null },
   options: { timeoutMs?: number } = {},
 ): Promise<AddresseeDecision | null> {
   const handles = await currentHandles(db, input.orgId, parseMentionHandles(input.body));
@@ -1476,6 +1733,7 @@ export async function classifyAddressees(
   const everyone = targets.map((t) => t.id);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    await refuseSealedThread(db, input, "addressees");
     const [author] = await db
       .select({ name: schema.users.name })
       .from(schema.users)
@@ -1555,7 +1813,7 @@ export const everyoneShapeOf = (meta: Record<string, unknown> | null | undefined
 export async function classifyEveryone(
   db: Executor,
   judge: Judge,
-  input: { orgId: string; channelId: string; userId: string; body: string },
+  input: { orgId: string; channelId: string; userId: string; body: string; threadId?: string | null },
   options: { timeoutMs?: number } = {},
 ): Promise<(AddresseeDecision & { shape: EveryoneShapeMeta }) | null> {
   if (!mentionsEveryone(input.body)) return null;
@@ -1583,8 +1841,14 @@ export async function classifyEveryone(
         limit 1`),
     ).length > 0;
   const ids = targets.map((t) => t.id);
+  // One answer for everyone comes from the channel's responsible agent when it is one of them (ADR 0095).
+  const [here] = await db
+    .select({ leadAgentId: channels.leadAgentId })
+    .from(channels)
+    .where(and(eq(channels.orgId, input.orgId), eq(channels.id, input.channelId)));
+  const lead = here?.leadAgentId && ids.includes(here.leadAgentId) ? here.leadAgentId : null;
   const decide = (answer: EveryoneAnswer, best: string, error?: string) => {
-    const by = answer === "one" && !named ? best : null;
+    const by = answer === "one" && !named ? (lead ?? best) : null;
     const runs = answer === "each" ? ids : by ? [by] : [];
     return {
       strategy: `everyone-${judge.name}`,
@@ -1598,6 +1862,7 @@ export async function classifyEveryone(
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    await refuseSealedThread(db, input, "everyone");
     const [author] = await db
       .select({ name: schema.users.name })
       .from(schema.users)
@@ -1695,8 +1960,8 @@ async function replyRefFor(
   return {
     messageId: row.id,
     threadId: row.threadId,
-    author: { type: row.authorType, id: person ? row.authorUserId : row.authorAgentId },
-    authorName: (person ? row.userName : row.agentName) ?? "",
+    author: { type: row.authorType, id: authorIdOf(row) },
+    authorName: (person ? row.userName : row.authorType === "app" ? appAuthorOf(row.meta)?.name : row.agentName) ?? "",
     // A file with no words is quoted by its name, so people and agents still see what is answered.
     excerpt: replyExcerpt(readableBody(row.body, row.meta) || fileNameOf(row.meta)),
     // A voice message with typed text is quoted by that text (`readableBody`), else named as one.
@@ -1726,7 +1991,17 @@ export async function attachmentRefsFor(db: Database, userId: string, orgId: str
   const a = schema.artifacts;
   const v = schema.artifactVersions;
   const rows = await db
-    .select({ id: a.id, title: a.title, version: a.currentVersion, width: v.width, height: v.height })
+    .select({
+      id: a.id,
+      kind: a.kind,
+      title: a.title,
+      version: a.currentVersion,
+      fileName: v.fileName,
+      contentType: v.contentType,
+      size: v.size,
+      width: v.width,
+      height: v.height,
+    })
     .from(a)
     .leftJoin(v, and(eq(v.artifactId, a.id), eq(v.version, a.currentVersion)))
     .where(
@@ -1743,8 +2018,13 @@ export async function attachmentRefsFor(db: Database, userId: string, orgId: str
   const byId = new Map(rows.map((r) => [r.id, r]));
   return wanted.map((id) => {
     const r = byId.get(id) as (typeof rows)[number];
-    // A picture's size: its card has its box before it loads.
-    return { id: r.id, version: r.version, title: r.title, ...pictureSize(r) };
+    const { contentType, size } = r;
+    // An uploaded file's card draws from its facts; anything else's, a picture's size at most.
+    const facts =
+      r.kind === "file" && contentType !== null && size !== null
+        ? fileFacts({ fileName: r.fileName, contentType, size, width: r.width, height: r.height })
+        : pictureSize(r);
+    return { id: r.id, version: r.version, title: r.title, ...facts };
   });
 }
 
@@ -1774,15 +2054,23 @@ export async function getMessage(db: Executor, orgId: string, messageId: string)
 
 /**
  * Lists messages the user may read. Without `threadId`: top-level channel
- * messages, newest page first (returned oldest → newest). With `threadId`:
- * the thread root and its replies.
+ * messages, newest page first (returned oldest → newest); `after` pages
+ * forward instead, and `around` is the page with that message in its middle,
+ * so a link opens at any distance. With `threadId`: the thread root and its replies.
  */
 export async function listMessages(
   db: Database,
   userId: string,
   orgId: string,
   channelId: string,
-  options: { threadId?: string; before?: Date; limit?: number; includeReplies?: boolean } = {},
+  options: {
+    threadId?: string;
+    before?: Date;
+    after?: Date;
+    around?: string;
+    limit?: number;
+    includeReplies?: boolean;
+  } = {},
 ): Promise<MessageView[]> {
   await requireChannelAccess(db, userId, orgId, channelId);
   const limit = Math.min(options.limit ?? 50, 200);
@@ -1805,13 +2093,47 @@ export async function listMessages(
       .limit(limit);
     return withReceipts(db, orgId, [root, ...replies.reverse()]);
   }
-  const rows = await db
-    .select()
-    .from(messages)
-    .where(and(scope, isNull(messages.threadId), options.before ? lt(messages.createdAt, options.before) : undefined))
-    .orderBy(desc(messages.createdAt), desc(messages.id))
-    .limit(limit);
-  const views = await withReceipts(db, orgId, rows.reverse());
+  const top = and(scope, isNull(messages.threadId));
+  let rows: Message[];
+  if (options.around) {
+    const target = await getMessage(db, orgId, options.around);
+    if (!target || target.channelId !== channelId || target.threadId || target.deletedAt)
+      throw new NotFoundError("Message not found");
+    const at = target.createdAt;
+    const half = Math.floor(limit / 2);
+    const [before, after] = await Promise.all([
+      db
+        .select()
+        .from(messages)
+        .where(and(top, or(lt(messages.createdAt, at), and(eq(messages.createdAt, at), lt(messages.id, target.id)))))
+        .orderBy(desc(messages.createdAt), desc(messages.id))
+        .limit(half),
+      db
+        .select()
+        .from(messages)
+        .where(and(top, or(gt(messages.createdAt, at), and(eq(messages.createdAt, at), gt(messages.id, target.id)))))
+        .orderBy(asc(messages.createdAt), asc(messages.id))
+        .limit(Math.max(0, limit - half - 1)),
+    ]);
+    rows = [...before.reverse(), target, ...after];
+  } else if (options.after) {
+    rows = await db
+      .select()
+      .from(messages)
+      .where(and(top, gt(messages.createdAt, options.after)))
+      .orderBy(asc(messages.createdAt), asc(messages.id))
+      .limit(limit);
+  } else {
+    rows = (
+      await db
+        .select()
+        .from(messages)
+        .where(and(top, options.before ? lt(messages.createdAt, options.before) : undefined))
+        .orderBy(desc(messages.createdAt), desc(messages.id))
+        .limit(limit)
+    ).reverse();
+  }
+  const views = await withReceipts(db, orgId, rows);
   return options.includeReplies ? withReplies(db, orgId, views) : views;
 }
 

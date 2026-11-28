@@ -52,13 +52,13 @@ describe("Dashboards: in the sidebar's More, and the list (ADR 0135 §14)", () =
     const { router } = await open(`/org/${ORG_ID}/home`, (fake) => {
       fake.addBoard({ id: "dash-m", title: "Metas", audience: "workspace" });
     });
-    const tools = [...nav().querySelectorAll(".sidebar__tools > a.sidebar__item .sidebar__item-label")].map(
-      (l) => l.textContent,
+    const tools = [...nav().querySelectorAll(".sidebar__col > a.sidebar__tile")].map((l) =>
+      l.getAttribute("aria-label"),
     );
     expect(tools).not.toContain("Painéis");
     const active = () =>
-      [...nav().querySelectorAll('.sidebar__more-active > [data-status="active"] .sidebar__item-label')].map(
-        (l) => l.textContent,
+      [...nav().querySelectorAll('.sidebar__more-active > [data-status="active"]')].map((l) =>
+        l.getAttribute("aria-label"),
       );
     expect(active()).toEqual([]);
     await click(within(nav()).getByRole("button", { name: "Mais" }));
@@ -420,8 +420,9 @@ describe("Routines: a widget's routine", () => {
     const view = await renderApp(`/org/${ORG_ID}/routines`, { api });
     await settle(8);
     const card = screen().getByRole("article", { name: "PRs esperando revisão" });
-    expect(card.textContent).toContain("Ada · atualiza o widget, sem mensagem");
-    expect(card.textContent).toContain("Widget de painel");
+    // Two lines: its name, then when it runs; no "Widget" chip (the trigger's icon is the widget's grid).
+    expect(card.textContent).toContain("A cada hora");
+    expect(card.querySelector(".ac-chip")).toBeNull();
     expect(card.textContent).not.toContain("Drive");
     const trigger = within(card).getByRole("button", { name: "Mais ações: PRs esperando revisão" });
     trigger.focus();

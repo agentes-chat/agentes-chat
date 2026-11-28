@@ -1,5 +1,6 @@
 import type { Message } from "@agenteschat/client";
 import { VOICE_COUNTDOWN_MS, VOICE_MAX_MS, VOICE_SPEEDS, voiceParts } from "@agenteschat/client/lib/voice";
+import { VOICE_HANDLE } from "@agenteschat/ui/voice/bars";
 import type { VoiceSend } from "./outbox";
 
 /**
@@ -8,6 +9,11 @@ import type { VoiceSend } from "./outbox";
  */
 /** How long a press is held before it records. */
 export const HOLD_MS = 220;
+/**
+ * The take's start sound (`record`) rings for under this long, and the recorder starts after it: the microphone would
+ * take it into the take. Below the time a person takes to start speaking after the haptic.
+ */
+export const START_SOUND_MS = 90;
 /** How far left deletes, and how far up locks. */
 export const CANCEL_X = -110;
 export const LOCK_Y = -70;
@@ -47,24 +53,32 @@ export function columnsIn(width: number): number {
 /**
  * A played wave's columns on `width`: how many, and where the first starts. They leave the handle's width and 2 at
  * both ends, centred on whole points, so at 0:00 the handle stands before the first column and at the end after the
- * last, flush with the wave's ends, as WhatsApp's dot does.
+ * last, flush with the wave's ends: the handle never covers a column at either end.
  */
 export function playedColumns(width: number): { count: number; start: number } {
   const count = columnsIn(width - 2 * (WAVE_HANDLE + 2));
   return { count, start: Math.round((width - (count * WAVE_PITCH - (WAVE_PITCH - WAVE_CELL))) / 2) };
 }
 
-/** Where a played wave's handle starts at `progress`: flush with its left end at 0:00, with its right end at the end. */
-export function handleAt(progress: number, width: number): number {
+/**
+ * Where a played wave's handle (`handle` wide) starts at `progress`: flush with its left end at 0:00, with its right
+ * end at the end.
+ */
+export function handleAt(progress: number, width: number, handle = WAVE_HANDLE): number {
   "worklet";
-  return progress * (width - WAVE_HANDLE);
+  return progress * (width - handle);
 }
 
 /** Where `x` falls on a played wave `width` wide: the handle's middle there, up to 0.999 at the end. */
-export function waveAt(x: number, width: number): number {
+export function waveAt(x: number, width: number, handle = WAVE_HANDLE): number {
   "worklet";
-  return Math.max(0, Math.min(0.999, (x - WAVE_HANDLE / 2) / (width - WAVE_HANDLE)));
+  return Math.max(0, Math.min(0.999, (x - handle / 2) / (width - handle)));
 }
+
+/** A voice message's wave: 30 tall, as the web draws it (`@agenteschat/ui/voice/bars` has its bars and handle). */
+export const BAR_WAVE_H = 30;
+/** Its round handle's width. */
+export const BAR_HANDLE = 2 * VOICE_HANDLE;
 
 /** A finger's position during a hold: what it asks for now. */
 export function slideIntent(dx: number, dy: number): "cancel" | "lock" | null {

@@ -4,8 +4,8 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { NEW_CHANNEL_EVENT } from "@/components/Sidebar";
-import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedDm, seedState } from "./fake-api";
+import { NEW_CHANNEL_EVENT } from "@/components/sidebar-state";
+import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, GENERAL_ID, meWithRole, ORG_ID, seedDm, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => {
@@ -23,7 +23,7 @@ const as = (role: "owner" | "member", state = seedState()) => {
   return state;
 };
 /**
- * Acme where Ada answers only João, her owner, and is Integrations' only agent; #eng sits in Engenharia, and
+ * Acme where Ada answers only João, her owner, and is Integrations' only agent; #eng sits in the sector Engenharia, and
  * Diretoria holds only private channels I'm not in (the server leaves them out of my list). I am Walter, with a DM
  * with each agent (Atlas's the latest).
  */
@@ -31,12 +31,12 @@ function acme(role: "owner" | "member") {
   const state = as(role);
   const ada = state.agents.find((a) => a.id === ADA_ID);
   if (ada) ada.audience = { mode: "owner", userIds: [] };
-  state.agentGroups = [{ id: INTEGRATIONS, name: "Integrations", agentIds: [ADA_ID] }];
-  state.channelCategories = [
-    { id: ENGINEERING, name: "Engenharia", position: 0 },
-    { id: BOARD, name: "Diretoria", position: 1 },
+  state.agentGroups = [
+    { id: INTEGRATIONS, name: "Integrations", agentIds: [ADA_ID] },
+    { id: ENGINEERING, name: "Engenharia", agentIds: [] },
+    { id: BOARD, name: "Diretoria", agentIds: [] },
   ];
-  for (const c of state.channels) if (c.id === ENG_ID) c.categoryId = ENGINEERING;
+  for (const c of state.channels) if (c.id === ENG_ID) c.groupId = ENGINEERING;
   seedDm(state, { type: "agent", id: ADA_ID }, { ago: 2 });
   seedDm(state, { type: "agent", id: ATLAS_ID }, { ago: 1 });
   return state;
@@ -64,9 +64,9 @@ describe("what a member's sidebar lists", () => {
     expect(within(nav()).getByRole("link", { name: "Equipe" })).toBeTruthy();
   });
 
-  test("no category whose channels are all private ones they're not in", async () => {
+  test("no sector in the list at all: Canais and Mensagens diretas, sectors stay on Equipe (ADR 0260)", async () => {
     await go(acme("member"));
-    expect(sections()).toEqual(["Canais", "Engenharia", "Agentes", "Mensagens diretas"]);
+    expect(sections()).toEqual(["Canais", "Mensagens diretas"]);
   });
 
   test("@ offers only the agents that answer them", async () => {
@@ -97,38 +97,74 @@ describe("what a member's sidebar lists", () => {
     expect(box.value).toBe("@atlas monte um relatório sobre ");
   });
 
-  test("Criar canal offers only the agents that answer them", async () => {
-    await go(acme("member"));
-    await act(async () => window.dispatchEvent(new Event(NEW_CHANNEL_EVENT)));
-    await settle(3);
-    const dialog = screen().getByRole("dialog", { name: "Criar canal" });
-    const picker = within(dialog).getByRole("region", { name: "Buscar pessoa ou agente" });
-    expect(picker.textContent).toContain("Atlas");
-    expect(picker.textContent).not.toContain("Ada");
+  test("Create channel offers only the agents they may put there: their own, or ones they manage", async () => {
+    const picker = async (state: State) => {
+      await go(state);
+      await act(async () => window.dispatchEvent(new Event(NEW_CHANNEL_EVENT)));
+      await settle(3);
+      const dialog = screen().getByRole("dialog", { name: "Criar canal" });
+      return within(dialog).getByRole("region", { name: "Buscar pessoa ou agente" }).textContent;
+    };
+    // Atlas answers them, but only João and who manages Atlas put it in a channel (the server's
+    // `requirePlacesAgent`); an agent of their own they do.
+    expect(await picker(acme("member"))).not.toContain("Atlas");
+    cleanup();
+    const owning = acme("member");
+    const atlas = owning.agents.find((a) => a.id === ATLAS_ID);
+    if (atlas) atlas.ownerUserId = "u-walter";
+    expect(await picker(owning)).toContain("Atlas");
+    cleanup();
+    // "Edit agents" reaches the agents that answer them, never Ada, who answers only João (ADR 0085 addendum).
+    const keyHolder = acme("member");
+    meWithRole(keyHolder, ["manage_agents"]);
+    const offered = await picker(keyHolder);
+    expect(offered).toContain("Atlas");
+    expect(offered).not.toContain("Ada");
   });
 
-  test("owners and admins see every category, and the agents that talk to them until they show the rest", async () => {
+  test("Edit agents showing the rest lists only the agents whose DM opens: someone's private agent stays unlisted", async () => {
+    const keyHolder = acme("member");
+    meWithRole(keyHolder, ["manage_agents"]);
+    keyHolder.sidebarView = { agentSort: "workspace", showAllAgents: true, pins: null };
+    await go(keyHolder);
+    // Ada answers only João: the key doesn't reach her (ADR 0085 addendum), and private means unlisted, so not even
+    // Team counts her.
+    expect(agentRows()).toEqual(["Atlas"]);
+    expect(sections()).not.toContain("Integrations");
+    expect(nav().querySelector(".sidebar__see-all")).toBeNull();
+    cleanup();
+    // With nobody responsible for her, the key reaches her: she shows, locked, and her row opens her DM.
+    const ownerless = acme("member");
+    meWithRole(ownerless, ["manage_agents"]);
+    ownerless.sidebarView = { agentSort: "workspace", showAllAgents: true, pins: null };
+    const ada = ownerless.agents.find((a) => a.id === ADA_ID);
+    if (ada) ada.ownerUserId = null;
+    await go(ownerless);
+    expect(agentRows()).toEqual(["Atlas", "Ada"]);
+    expect(within(nav()).getByRole("link", { name: /^Ada/ }).getAttribute("href")).toBe(
+      `/org/${ORG_ID}/dm/agent/${ADA_ID}`,
+    );
+  });
+
+  test("owners and admins see the agents that talk to them until they show the rest, no sector either way", async () => {
     await go(acme("owner"));
-    expect(sections()).toEqual(["Canais", "Engenharia", "Diretoria", "Agentes", "Mensagens diretas"]);
+    expect(sections()).toEqual(["Canais", "Mensagens diretas"]);
     expect(agentRows()).toEqual(["Atlas"]);
     cleanup();
     const state = acme("owner");
     state.sidebarView = { agentSort: "workspace", showAllAgents: true, pins: null };
     await go(state);
-    expect(sections()).toEqual(["Canais", "Engenharia", "Diretoria", "Agentes", "Integrations", "Mensagens diretas"]);
+    expect(sections()).toEqual(["Canais", "Mensagens diretas"]);
     expect(agentRows()).toEqual(["Atlas", "Ada"]);
-    // The lock explains itself: the line under the name says who it talks to.
+    // The lock explains itself: its title says who it talks to.
     const ada = within(nav()).getByRole("link", { name: /^Ada/ });
     expect(within(ada).getByRole("img", { name: "Pessoal" })).toBeTruthy();
-    expect(ada.querySelector(".sidebar__item-role")?.textContent).toBe("só fala com João");
-    // Who it talks to is words, not the role's tag.
-    expect(ada.querySelector(".sidebar__item-role")?.classList.contains("ac-tag")).toBe(false);
   });
 });
 
-describe("Equipe, a tool row of its own", () => {
+describe("Equipe, a tile of the tool column", () => {
   const team = () =>
-    within(nav().querySelector(".sidebar__tools") as HTMLElement).getByRole("link", { name: "Equipe" });
+    within(within(nav()).getByRole("toolbar", { name: "Ferramentas" })).getByRole("link", { name: "Equipe" });
 
   test("among the tools, marked while the page is open", async () => {
     await go(acme("owner"));
@@ -139,7 +175,7 @@ describe("Equipe, a tool row of its own", () => {
     expect(team().getAttribute("data-status")).toBe("active");
   });
 
-  test("the icon rail keeps it with the other tools", async () => {
+  test("collapsed, the column keeps it with the other tools", async () => {
     await go(acme("owner"));
     const toggle = () => within(nav()).getByRole("button", { name: /barra lateral$/ });
     await act(async () => fireEvent.click(toggle()));
@@ -178,7 +214,7 @@ describe("bringing agents from another app, where agents are made", () => {
 });
 
 describe("an agent's row", () => {
-  test("the role on its own line under the name, and the lock alone at the row's end", async () => {
+  test("one line: its name and the IA tag, the role in its title, and the lock alone at the row's end", async () => {
     const state = acme("owner");
     const ada = state.agents.find((a) => a.id === ADA_ID);
     if (ada) Object.assign(ada, { role: "Assistente de e-mails e agenda da diretoria", ownerUserId: "u-walter" });
@@ -191,12 +227,10 @@ describe("an agent's row", () => {
     };
     await go(state);
     const row = nav().querySelector(`[data-agent-row="${ADA_ID}"] .sidebar__item`);
-    const text = row?.querySelector(":scope > .sidebar__item-text");
-    // A name over a role is a face line: the name's capitals on the face's top.
-    expect([...(text?.children ?? [])].map((el) => [el.className, el.textContent])).toEqual([
-      ["sidebar__item-label ac-captop", "Ada"],
-      ["sidebar__item-role ac-tag", "Assistente de e-mails e agenda da diretoria"],
-    ]);
+    expect(row?.querySelector(":scope > .sidebar__item-label")?.textContent).toBe("Ada");
+    expect(row?.querySelector(":scope > .sidebar__kind")?.textContent).toBe("IA");
+    expect(row?.querySelector(".sidebar__item-role")).toBeNull();
+    expect(row?.getAttribute("title")).toContain("Assistente de e-mails e agenda da diretoria");
     // Nothing at the row's end shares the name's line with the role: only the lock.
     const end = row?.querySelector(":scope > .sidebar__item-meta");
     expect(end?.textContent).toBe("");

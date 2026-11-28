@@ -3,37 +3,34 @@ import {
   type Message,
   type MessageConsultation,
   type RunConsultation,
+  useChannelName,
   useConsultationConversation,
-  useConsultations,
 } from "@agenteschat/client";
 import { handoffAsk } from "@agenteschat/client/lib/agent-work";
 import {
-  asExchanges,
   type ConsultLineState,
   type ConsultPairItem,
   consultLineKey,
   consultPair,
   firstOfRun,
-  groupsByRun,
   openableConsultation,
   pairItemOf,
 } from "@agenteschat/client/lib/consult-group";
 import { consultSubject, consultTimeText, withoutRelayLine } from "@agenteschat/client/lib/consultations";
 import { namesText } from "@agenteschat/client/lib/format";
-import type { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Icon, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { consultationHref } from "../links/logic";
 import { AgentFace } from "../shared/Face";
-import { useColors, useDirectory, useOrgId } from "../shared/hooks";
+import { useColors, useNow, useOrgId } from "../shared/hooks";
 import { usePresenceOf } from "../status/hooks";
-import { rowBodyInset } from "./logic";
-import { useRhythm, useRowLook } from "./look";
+import { sameItems, useRowConsultsPart, useRowDirectory } from "./row-data";
 import { WaitMark } from "./WaitMark";
 
 /** A question's state in words, on the conversation's screen ("A Iris espera uma aprovação"). */
@@ -44,17 +41,9 @@ export const consultLineLabel = (
   to: ReturnType<typeof agentGrammar>,
 ) => t(consultLineKey(state, c), { name: to.name, context: to.context });
 
-/** A clock for the open questions' times; still once none is out. */
-function useTick(active: boolean) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!active) return;
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [active]);
-  return now;
-}
+/** The open questions' times count by the second; with none out the row's clock barely moves (`useNow`). */
+const OPEN_TICK_MS = 1000;
+const STILL_TICK_MS = 3_600_000;
 
 const NO_ITEMS: ConsultPairItem[] = [];
 const NO_CONSULTED: MessageConsultation[] = [];
@@ -76,12 +65,13 @@ export function useRunConsults(
 ): ConsultPairItem[] {
   const orgId = useOrgId();
   const qc = useQueryClient();
-  const list = useConsultations(orgId, where.channelId, Boolean(runId));
-  const group = useMemo(
-    () => (runId ? groupsByRun(asExchanges(list.data ?? [])).get(runId) : undefined),
-    [list.data, runId],
+  // Grouped once for the conversation (`RowConsults.byRun`, `groupsByRun(asExchanges(…))`), not again in every row.
+  // Only this run's questions, and which of the ones it names the list has: the row draws again when those change, not
+  // on every reload of the conversation's questions (a row with no run follows nothing).
+  const group = useRowConsultsPart(where.channelId, (list) => (runId ? list.byRun.get(runId) : undefined), sameItems);
+  const listed = useRowConsultsPart(where.channelId, (list) =>
+    consulted.map((c) => (list.byId.has(c.consultationId) ? "1" : "0")).join(""),
   );
-  const listed = useMemo(() => new Set((list.data ?? []).map((c) => c.id)), [list.data]);
   const loaded =
     group && runId
       ? [
@@ -94,7 +84,7 @@ export function useRunConsults(
   const draws = group !== undefined && (messageId === null ? first === null : !first || first === messageId);
   return useMemo(() => {
     const run = group ?? NO_ITEMS;
-    const extra = consulted.filter((c) => !listed.has(c.consultationId)).map(pairItemOf);
+    const extra = consulted.filter((_, i) => listed[i] !== "1").map(pairItemOf);
     const mine = !draws ? NO_ITEMS : reached.size === 0 ? run : run.filter((c) => !reached.has(c.id));
     return extra.length === 0 ? mine : [...mine, ...extra];
   }, [group, listed, consulted, draws, reached]);
@@ -106,175 +96,195 @@ export function useRunConsults(
  */
 export function useConsultById(channelId: string, id: string | undefined): RunConsultation | null {
   const orgId = useOrgId();
-  const list = useConsultations(orgId, channelId, Boolean(id));
-  const listed = useMemo(() => (id && list.data?.find((c) => c.id === id)) || null, [list.data, id]);
-  const alone = useConsultationConversation(orgId, channelId, id && list.isSuccess && !listed ? id : null);
+  // That question alone (and whether the list came): the line draws again only when it changes.
+  const listed = useRowConsultsPart(channelId, (list) => (id && list.byId.get(id)) || null);
+  const loaded = useRowConsultsPart(channelId, (list) => list.loaded);
+  const alone = useConsultationConversation(orgId, channelId, id && loaded && !listed ? id : null);
   return listed ?? alone.data?.consultation ?? null;
 }
 
+/** Past this width the row has room for the subject, as the web's (`.consult-pair` at 420). */
+const SUBJECT_ROOM = 420;
+
 /**
- * The slim row right before a reply whose agent asked other agents first, as on the web (`ConsultGroup.tsx`): the
- * asker's face and name, ⇄, the consulted agent's (several fold into stacked faces, "Atlas e mais 2"), then how long
- * it took, or while it runs "perguntando 42 s", or "não respondeu". Never what they said: a tap opens the two agents'
- * conversation on a screen of its own, read only (`ConsultationScreen`). The same row stands for an answer whose
- * reply is farther up or not here, and for a hand-off by direct message on a reach line (`inline`).
+ * The slim row right before a reply whose agent asked other agents first (`ask_agent`) or handed them work
+ * (`tell_agent`), as the web's `ConsultPairRow`: between two hairlines, centered, the asker's face and name, ⇄, the
+ * consulted agent's (several fold into stacked faces, "Atlas e mais 2"), then how it went ("· levou 58 s",
+ * "· perguntando 12 s" in blue) and a chevron. A tap opens the two agents' conversation, read only
+ * (`ConsultationScreen`). The question's subject shows only where there is room for it (a phone's width has none), as
+ * the web's. The same row stands for an answer whose reply is farther up or not here, and for a hand-off on a reach
+ * line. `handed`: another agent's request in the DM of the agent it went to (`handOffOf`): "Atlas pediu à Ada" in
+ * place of ⇄, "por você", nothing about its state until it ends, and where the person asked ("em #eng").
  */
 export function ConsultPairRow({
   askerId,
   channelId,
   items,
-  inline = false,
-  gap,
+  handed = false,
+  askedIn = null,
 }: {
   askerId: string;
-  /** The conversation that asked: the screen opens from it. */
   channelId: string;
   items: readonly ConsultPairItem[];
-  /** Inside a message (its reach lines): it reaches past the row's body to the conversation's width. */
-  inline?: boolean;
-  /** Under what shows above it (a turn's, or a part's under another quiet line). Inline: its margin above. */
-  gap?: number;
+  handed?: boolean;
+  askedIn?: string | null;
 }) {
   const { t, i18n } = useTranslation();
-  const rhythm = useRhythm();
-  const inset = rowBodyInset(useRowLook());
-  const dir = useDirectory();
+  const dir = useRowDirectory();
   const c = useColors();
+  const roomy = useWindowDimensions().width > SUBJECT_ROOM;
   const live = items.some((x) => x.status === "open");
-  const now = useTick(live);
-  // The hand-off's run waits on me (its agent's work for me, ADR 0084 addendum): the row says so in amber, as on
-  // the web.
+  const now = useNow(live ? OPEN_TICK_MS : STILL_TICK_MS);
   const presence = usePresenceOf();
+  const where = useChannelName(useOrgId(), askedIn);
   const only = items.length === 1 && items[0]?.status === "open" ? items[0] : undefined;
   const mine = only ? handoffAsk(presence.agent(only.consultedAgentId)?.work, only.consultedRunId) : null;
-  const pair = consultPair(items, now, askerId, mine);
-  if (!pair) return null;
-  // Blue at work, amber when it waits on me, quiet when it waits on someone else, the warning for what went unanswered.
-  const tone =
+  const found = consultPair(items, now, askerId, handed ? null : mine);
+  if (!found) return null;
+  const pair = handed && live ? { ...found, word: null, seconds: null, tone: null } : found;
+  const wordTone =
     pair.tone === "live" ? c.agent : pair.tone === "bad" ? c.warn : pair.tone === "you" ? c.amberInk : c.muted;
   const nameOf = (id: string) => dir.agentById.get(id)?.name ?? t("mobile.chat.someone");
   const from = nameOf(askerId);
   const names = pair.faces.map((f) => nameOf(f.agentId));
   const to = names.length === 1 ? (names[0] ?? "") : namesText(t, names, 1);
-  // What the question a tap opens is about, between the names and how it went, as on the web.
   const opened = items.find((x) => x.id === pair.opens) ?? items[0];
-  const subject = consultSubject(opened?.question);
-  // The whole question, which the row's one line cuts: for screen readers here, on the screen a tap opens.
+  const subject = [
+    handed || roomy ? consultSubject(opened?.question) : null,
+    handed && where ? t("chat.consultPair.askedIn", { channel: `#${where}` }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const question = withoutRelayLine(opened?.question ?? "").trim();
-  // An old reply's question with no id of its own has no conversation to open.
   const opens = openableConsultation(pair.opens);
-  // A row of several opens on all of them: the screen offers each agent's exchange.
   const ids = items.map((x) => x.id);
+  const word = pair.word ? t(pair.word.key, pair.word.values) : null;
+  const time = pair.seconds !== null ? consultTimeText(t, i18n.language, live, pair.seconds) : null;
+  const how = [word, time].filter(Boolean).join(" · ");
+  // A hand-off on a phone's width shows what was asked instead: "por você" and the time give way, as the web's.
+  const tight = handed && !roomy;
+  const shownTime = tight ? null : time;
   return (
-    <View
-      style={[
-        styles.line,
-        inline
-          ? {
-              marginLeft: LINE_INSET - inset.left,
-              marginRight: LINE_INSET - inset.right,
-              // Between turns, as the list's own line: the turn's gap on both sides, of which the body's part is one.
-              marginTop: gap ?? rhythm.turn - rhythm.part,
-              marginBottom: rhythm.turn - rhythm.part,
-            }
-          : { marginTop: gap ?? rhythm.turn, paddingHorizontal: LINE_INSET },
-      ]}
-    >
-      <View style={[styles.rule, { backgroundColor: c.line }]} />
+    <View style={row.line}>
+      <View style={[row.rule, { backgroundColor: c.line }]} />
       <Pressable
         onPress={() => {
           if (opens) router.push(consultationHref(opens, channelId, ids));
         }}
         disabled={!opens}
         accessibilityRole="button"
+        accessibilityLabel={[
+          handed
+            ? `${from} ${t("chat.consultPair.askedHere", { context: agentGrammar(to).context })} ${to} ${t("chat.consultPair.forYou")}`
+            : t("mobile.chat.pairAsked", { from }),
+          handed ? null : to,
+          how,
+          subject,
+        ]
+          .filter(Boolean)
+          .join(", ")}
         accessibilityHint={question || undefined}
-        // A 28-point row: 8 above and below gives it the 44-point target.
-        hitSlop={{ top: 8, bottom: 8 }}
-        style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.plate }]}
+        style={({ pressed }) => [row.row, pressed && { backgroundColor: c.plate }]}
       >
-        <AgentFace agentId={askerId} size={FACE} live={false} />
-        <Text variant="footnote" tone="ink2" numberOfLines={1} style={styles.name}>
+        <AgentFace agentId={askerId} size={PAIR_FACE} live={false} mode="idle" />
+        <Text variant="footnote" tone="ink2" numberOfLines={1} style={row.name}>
           {from}
         </Text>
-        {pair.tone === "you" ? (
-          <View style={styles.mark}>
+        {handed ? (
+          <Text variant="footnote" tone="muted" numberOfLines={1} style={row.whole}>
+            {t("chat.consultPair.askedHere", { context: agentGrammar(to).context })}
+          </Text>
+        ) : pair.tone === "you" ? (
+          <View style={row.swap}>
             <WaitMark size={8} />
           </View>
         ) : (
-          <Icon name="swap" size={13} color={pair.tone === "live" ? c.agent : c.faint} />
+          <Icon name="swap" size={15} color={pair.tone === "live" ? c.agent : c.faint} />
         )}
-        <View style={styles.faces}>
+        <View style={row.faces}>
           {pair.faces.slice(0, 3).map((f, i) => (
-            <View key={f.agentId} style={[i > 0 && [styles.stacked, { borderColor: c.bg }], f.off && styles.off]}>
+            <View key={f.agentId} style={[i > 0 && [row.stacked, { borderColor: c.bg }], f.off && row.off]}>
               <AgentFace
                 agentId={f.agentId}
-                size={FACE}
+                size={PAIR_FACE}
                 live={false}
                 mode={pair.tone === "live" && !f.off ? "think" : "idle"}
               />
             </View>
           ))}
         </View>
-        <Text variant="footnote" tone="ink2" numberOfLines={1} style={styles.name}>
+        <Text variant="footnote" tone="ink2" numberOfLines={1} style={row.name}>
           {to}
         </Text>
-        {/* The subject carries its own ·: when it has no room left, the dot goes with it. */}
+        {handed && !tight ? (
+          <Text variant="footnote" tone="muted" numberOfLines={1} style={row.whole}>
+            {t("chat.consultPair.forYou")}
+          </Text>
+        ) : null}
         {subject ? (
-          <Text variant="footnote" tone="faint" numberOfLines={1} style={styles.subject}>
-            {`· ${subject}`}
+          <Text variant="footnote" tone="muted" numberOfLines={1} style={row.subject}>
+            <Text variant="footnote" tone="faint">
+              {"· "}
+            </Text>
+            {subject}
           </Text>
         ) : null}
-        {pair.word || pair.seconds !== null ? (
-          <Text variant="footnote" tone="faint">
-            ·
+        {word || shownTime ? (
+          <Text variant="footnote" tone="faint" numberOfLines={1} style={row.whole}>
+            {"· "}
+            {word ? (
+              <Text variant="footnote" style={[{ color: wordTone }, pair.tone && row.word]}>
+                {word}
+              </Text>
+            ) : null}
+            {word && shownTime ? " " : null}
+            {shownTime ? (
+              <Text variant="footnote" tone="faint" style={row.time}>
+                {shownTime}
+              </Text>
+            ) : null}
           </Text>
         ) : null}
-        {pair.word ? (
-          <Text variant="footnote" style={[styles.word, { color: tone }]}>
-            {t(pair.word.key, pair.word.values)}
-          </Text>
-        ) : null}
-        {pair.seconds !== null ? (
-          <Text variant="footnote" tone="faint" style={styles.time}>
-            {consultTimeText(t, i18n.language, live, pair.seconds)}
-          </Text>
+        {opens ? (
+          <View style={row.chev}>
+            <Icon name="right" size={14} color={c.faint} />
+          </View>
         ) : null}
       </Pressable>
-      <View style={[styles.rule, { backgroundColor: c.line }]} />
+      <View style={[row.rule, { backgroundColor: c.line }]} />
     </View>
   );
 }
 
-/** The pair's faces. */
-const FACE = 18;
-/** The row's room at each end, where its press lights. */
-const ROW_INSET = 8;
-/** The line's ends, the conversation's "Novas" line's. */
-const LINE_INSET = 16;
+/** The row's faces, the web's `xs`. */
+const PAIR_FACE = 18;
+/** The row's room at both ends, the chevron in the right one: the agents stay on the middle whether it shows or not. */
+const PAIR_PAD = 20;
 
-const styles = StyleSheet.create({
-  // Across the conversation, the two agents on its middle: a line, as the day and "Novas" are.
-  line: { flexDirection: "row", alignItems: "center" },
-  rule: { flex: 1, minWidth: 16, height: StyleSheet.hairlineWidth },
-  // Always one line: the subject gives way first ("…"), the names only once it has none left, the word and time never.
+const row = StyleSheet.create({
+  line: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16 },
+  // The hairlines at both sides, 16 at the least.
+  rule: { flexGrow: 1, flexBasis: 16, minWidth: 16, height: StyleSheet.hairlineWidth },
   row: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    columnGap: 6,
-    minHeight: 28,
-    paddingHorizontal: ROW_INSET,
-    borderRadius: 10,
     flexShrink: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 26,
+    paddingVertical: 4,
+    paddingHorizontal: PAIR_PAD,
+    borderRadius: 8,
   },
-  // The names give way only once the subject has none left: its share of any shrink dwarfs theirs.
+  // The names give way only once the subject has none left.
   name: { fontWeight: "600", flexShrink: 1 },
-  subject: { flexShrink: 100000 },
-  faces: { flexDirection: "row", alignItems: "center" },
-  stacked: { marginLeft: -6, borderLeftWidth: 1.5, borderRadius: 6 },
+  whole: { flexShrink: 0 },
+  subject: { flexShrink: 1000, minWidth: 0 },
+  word: { fontWeight: "600" },
+  time: { fontVariant: ["tabular-nums"] },
+  // The wait mark in the arrows' 15 slot, so the names don't move.
+  swap: { width: 15, alignItems: "center", justifyContent: "center" },
+  faces: { flexDirection: "row", alignItems: "center", marginRight: -2 },
+  stacked: { marginLeft: -5, borderLeftWidth: 1.5, borderRadius: 5 },
   off: { opacity: 0.45 },
-  word: { fontWeight: "600", flexShrink: 0 },
-  // The wait mark in the arrows' 13-point place, so the names don't move.
-  mark: { width: 13, height: 13, alignItems: "center", justifyContent: "center" },
-  time: { fontVariant: ["tabular-nums"], flexShrink: 0 },
+  chev: { position: "absolute", right: 3, top: 0, bottom: 0, justifyContent: "center" },
 });

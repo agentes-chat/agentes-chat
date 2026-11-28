@@ -185,11 +185,10 @@ async function go(state: FakeState) {
 }
 
 describe("the button", () => {
-  test("between Ir para… and the collapse: the task manager's icon at rest, its tip says nobody works", async () => {
+  test("at the tool column's foot, over the collapse: the task manager's icon at rest, its tip says nobody works", async () => {
     await go(seedState());
-    const row = nav().querySelector(".sidebar__jump-row") as HTMLElement;
-    expect([...row.children].map((c) => c.getAttribute("aria-label") ?? c.className)).toEqual([
-      "sidebar__jump",
+    const column = nav().querySelector(".sidebar__col") as HTMLElement;
+    expect([...column.children].slice(-2).map((c) => c.getAttribute("aria-label"))).toEqual([
       "Agora",
       "Minimizar barra lateral",
     ]);
@@ -360,7 +359,7 @@ describe("the list", () => {
     expect(within(list()).getByText("Mais 1 tarefa em conversas que você não vê.")).toBeTruthy();
   });
 
-  test("what else waits on you leads to Esperando você, with the sidebar's count", async () => {
+  test("what else waits on you leads to the inbox on what waits (ADR 0218), with the sidebar's count", async () => {
     // A request to join and nothing of the agents': the button is amber, and the list says why.
     const state = seedState({
       taskManager: { tasks: [], ended: [], hidden: { total: 0, working: 0, byAgent: {} }, computers: [], activity: {} },
@@ -374,7 +373,9 @@ describe("the list", () => {
     expect(line.getAttribute("href")).toBe(`/org/${ORG_ID}/waiting`);
     expect(line.closest(".agora-row")?.querySelector(".rq-wait--still")).not.toBeNull();
     await click(line);
-    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/waiting`);
+    // The address what waits once had opens the inbox on that filter.
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/notifications`);
+    expect(router.state.location.search).toEqual({ filter: "waiting" });
     expect(screen().queryByRole("dialog", { name: "Agora" })).toBeNull();
     cleanup();
 
@@ -494,24 +495,26 @@ describe("the list", () => {
 });
 
 describe("the rail and the Mac app", () => {
-  test("its box is the collapse's: 32 beside ⌘K, the rail's 40px tile, 40 under a finger; the title bar keeps ⌘K centred", () => {
+  test("its box is the collapse's: 32 beside ⌘K, the rail's 40px tile, 40 under a finger; the Mac app hides only the collapse", () => {
     const css = readFileSync(join(import.meta.dir, "../src/layout.css"), "utf8");
     expect(css).toContain(":is(.sidebar__collapse, .sidebar__agora).ac-btn {");
     expect(css).toContain('.sidebar[data-rail="true"] :is(.sidebar__collapse, .sidebar__agora).ac-btn {');
     expect(css).toContain('.sidebar:not([data-rail="true"]) :is(.sidebar__collapse, .sidebar__agora).ac-btn {');
     const desktop = readFileSync(join(import.meta.dir, "../src/desktop.css"), "utf8");
-    expect(desktop).toContain("--titlebar-end: calc(var(--control-h-sm) + 12px);");
-    expect(desktop).toContain(".sidebar__org--person .sidebar__agora");
+    expect(desktop).toContain(
+      "html[data-desktop] :is(.sidebar__collapse, .sidebar__head-collapse) {\n  display: none;",
+    );
+    expect(desktop).not.toContain(".sidebar__jump-row");
+    expect(desktop).not.toContain(".sidebar__agora");
   });
 
-  test("the rail: Agora is a tile under ⌘K, the toggle under it", async () => {
+  test("collapsed, the column stays: Agora a tile at its foot, the toggle under it", async () => {
     await go(seedState());
     await click(within(nav()).getByRole("button", { name: "Minimizar barra lateral" }));
     try {
       expect(nav().dataset.rail).toBe("true");
-      const row = nav().querySelector(".sidebar__jump-row") as HTMLElement;
-      expect([...row.children].map((c) => c.getAttribute("aria-label") ?? c.className)).toEqual([
-        "sidebar__jump",
+      const column = nav().querySelector(".sidebar__col") as HTMLElement;
+      expect([...column.children].slice(-2).map((c) => c.getAttribute("aria-label"))).toEqual([
         "Agora",
         "Expandir barra lateral",
       ]);
@@ -520,14 +523,21 @@ describe("the rail and the Mac app", () => {
     }
   });
 
-  test("in the Mac app, Agora sits at the title bar's end", async () => {
+  test("in the Mac app, Ir para… and Agora stay in the tool column: the title bar holds the toggle, back and forward alone", async () => {
     const w = window as { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown };
     w.__agentesDesktop = { version: "0.6.0" };
     w.__TAURI_INTERNALS__ = { invoke: async (cmd: string) => (cmd === "this_mac" ? { orgs: [] } : {}) };
     try {
       await go(seedState());
       const bar = document.querySelector("header.titlebar") as HTMLElement;
-      expect(bar.lastElementChild?.getAttribute("aria-label")).toBe("Agora");
+      expect([...bar.querySelectorAll("button")].map((b) => b.getAttribute("aria-label"))).toEqual([
+        "Minimizar barra lateral",
+        "Voltar",
+        "Avançar",
+      ]);
+      const column = within(nav()).getByRole("toolbar", { name: "Ferramentas" });
+      expect(within(column).getByRole("button", { name: "Ir para…" })).toBeTruthy();
+      expect(within(column).getByRole("button", { name: "Agora" })).toBeTruthy();
     } finally {
       delete w.__agentesDesktop;
       delete w.__TAURI_INTERNALS__;

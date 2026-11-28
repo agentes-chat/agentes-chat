@@ -3,7 +3,7 @@
  * a round ring) filled with a fine dither in the agent's tones. DOM-free: these return which tone each cell
  * takes; the web paints them on a canvas, the phone app on Skia. Cells are 2 points.
  */
-import { type AgentColorName, gradientOf } from "../agent/engine.js";
+import { type AgentColorName, gradientOf, type SkyPair } from "../agent/engine.js";
 import { bayerAt, mix } from "./math";
 
 /** Points per dither cell. */
@@ -35,7 +35,7 @@ export function chartAreaTones(color: AgentColorName = "sky", dark = false): [st
 }
 
 /** A pie's slices, strongest first (and the legend's swatches). */
-export function chartSlices(color: AgentColorName = "sky", dark = false): string[] {
+export function chartSlices(color: AgentColorName | SkyPair = "sky", dark = false): string[] {
   const [top, bottom] = gradientOf(color);
   return dark
     ? [
@@ -149,6 +149,15 @@ export function linePoints(values: readonly number[], width: number, height: num
     pad + (i * (width - 2 * pad)) / Math.max(1, values.length - 1),
     pad + (1 - (v - bottom) / (top - bottom)) * (height - 2 * pad),
   ]);
+}
+
+/** The index of the point nearest `x` across (the one a pointer or a tap is on); -1 with no points. */
+export function nearestPoint(points: readonly (readonly [number, number])[], x: number): number {
+  let best = -1;
+  points.forEach(([px], i) => {
+    if (best < 0 || Math.abs(px - x) < Math.abs((points[best]?.[0] ?? 0) - x)) best = i;
+  });
+  return best;
 }
 
 /**

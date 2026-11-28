@@ -8,6 +8,7 @@ import {
   takeComposerRequest,
 } from "../../src/features/chat/composer-request";
 import { consultationHref } from "../../src/features/links/logic";
+import { chatScreenSource } from "./chat-screen-source";
 
 test("two agents' conversation opens on its screen, with the conversation that asked", () => {
   expect(consultationHref("q1", "c1")).toBe("/consultation/q1?channel=c1");
@@ -35,25 +36,17 @@ test("'Falar com o Theo' hands '@theo ' to that conversation's composer, once", 
   expect(currentComposerRequest()).toBeNull();
 });
 
-test("the two agents' line is always one line: the subject gives way first, the word and time never", () => {
+test("the agents' row before a reply: the names give way to nothing but the subject, how it went never cut", () => {
   const group = readFileSync(join(import.meta.dir, "../../src/features/chat/ConsultGroup.tsx"), "utf8");
-  const pair = group.slice(group.indexOf("<AgentFace agentId={askerId}"), group.indexOf("</Pressable>"));
-  expect(pair).not.toContain('ellipsizeMode="clip"');
-  expect(pair).toContain("numberOfLines={1} style={styles.subject}");
-  // Its · goes with it: a subject with no room left leaves no lone dot.
-  expect(pair).toContain("· $" + "{subject}");
-  const row = group.slice(group.indexOf("  row: {"), group.indexOf("},", group.indexOf("  row: {")));
-  expect(row).not.toContain("flexWrap");
-  // The names shrink only once the subject has none left: its share of any shrink dwarfs theirs.
-  expect(group).toContain("subject: { flexShrink: 100000 },");
-  expect(group).toContain('name: { fontWeight: "600", flexShrink: 1 },');
-  expect(group).toContain('word: { fontWeight: "600", flexShrink: 0 },');
-  expect(group).toContain('time: { fontVariant: ["tabular-nums"], flexShrink: 0 },');
+  const row = group.slice(group.indexOf("export function ConsultPairRow("));
+  expect(row).toContain('name: { fontWeight: "600", flexShrink: 1 },');
+  expect(row).toContain("whole: { flexShrink: 0 },");
+  expect(row).toContain('<Text variant="footnote" tone="faint" numberOfLines={1} style={row.whole}>');
 });
 
 test("two agents' conversation is a sheet over the one that asked, as the web's dialog", () => {
   const layout = readFileSync(join(import.meta.dir, "../../app/(app)/_layout.tsx"), "utf8");
-  expect(layout).toContain('<Stack.Screen name="consultation/[id]" options={formSheet} />');
+  expect(layout).toContain('<Sheet.Screen name="consultation/[id]" options={full} />');
   const screen = readFileSync(join(import.meta.dir, "../../src/features/chat/ConsultationScreen.tsx"), "utf8");
   expect(screen).toContain("<SheetSurface>");
   expect(screen).not.toContain("PushedHeader");
@@ -66,8 +59,19 @@ test("two agents' conversation is a sheet over the one that asked, as the web's 
 test("the composer names whom it writes to in its placeholder only: no face in an agent's field", () => {
   const composer = readFileSync(join(import.meta.dir, "../../src/ui/Composer.tsx"), "utf8");
   expect(composer).not.toMatch(/\bface\?:/);
-  for (const screen of ["chat/ChatScreen.tsx", "computer/AgentScreen.tsx"])
-    expect(readFileSync(join(import.meta.dir, "../../src/features", screen), "utf8")).not.toMatch(
-      /\bface[=:]\s*[{<]<?AgentFace/,
-    );
+  const agentScreen = readFileSync(join(import.meta.dir, "../../src/features/computer/AgentScreen.tsx"), "utf8");
+  for (const screen of [chatScreenSource(), agentScreen]) expect(screen).not.toMatch(/\bface[=:]\s*[{<]<?AgentFace/);
+});
+
+test("an agent's reply that passes on another agent's words quotes them, and their bubble folds away", () => {
+  const relay = readFileSync(join(import.meta.dir, "../../src/features/chat/RelayQuote.tsx"), "utf8");
+  // The same plate as the pair's quote, opening the two agents' conversation.
+  expect(relay).toContain("style={({ pressed }) => [quote.box,");
+  expect(relay).toContain("router.push(consultationHref(consultation.id, channelId))");
+  const rows = readFileSync(join(import.meta.dir, "../../src/features/chat/screen/useChatRows.ts"), "utf8");
+  expect(rows).toContain("relayedAnswers(");
+  expect(rows).toContain("relays.relayed.has(m.id)");
+  const row = readFileSync(join(import.meta.dir, "../../src/features/chat/MessageRow.tsx"), "utf8");
+  expect(row).toContain("<RelayQuote relay={relay} channelId={m.channelId} />");
+  expect(row).toContain("c.id !== relay?.consultation.id");
 });

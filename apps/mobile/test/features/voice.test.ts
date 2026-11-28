@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { VOICE_MAX_MS } from "@agenteschat/client/lib/voice";
+import { playedBars, VOICE_BAR, VOICE_BAR_GAP, VOICE_HANDLE } from "@agenteschat/ui/voice/bars";
 import { hidesBody } from "../../src/features/chat/logic";
 import {
+  BAR_HANDLE,
   handleAt,
   hasWords,
   levelOf,
@@ -24,6 +26,7 @@ import {
   waveAt,
 } from "../../src/features/voice/logic";
 import { joinM4a } from "../../src/features/voice/m4a";
+import { chatScreenSource } from "./chat-screen-source";
 
 const u32 = (...v: number[]) => {
   const out = new Uint8Array(v.length * 4);
@@ -107,7 +110,7 @@ describe("voice gestures and wave", () => {
   test("speed goes round", () => {
     expect([nextSpeed(1), nextSpeed(1.5), nextSpeed(2)]).toEqual([1.5, 2, 1]);
   });
-  test("a played wave's handle stands flush with its left end before the first column at 0:00, and flush with its right end after the last at the end, as WhatsApp's dot", () => {
+  test("a played wave's handle stands flush with its left end before the first column at 0:00, and flush with its right end after the last at the end", () => {
     // Every room the columns leave over (0 to 5), a width between whole points, and the phones' own.
     for (const width of [180, 181, 182, 183, 184, 185, 233.5, 300]) {
       const { count, start } = playedColumns(width);
@@ -128,6 +131,29 @@ describe("voice gestures and wave", () => {
     expect(bars).toContain("const spread = tail ? null : playedColumns(width);");
     expect(bars).toContain("handleAt(progress.value, width) + HANDLE / 2");
     expect(bars).toContain("const handleX = useDerivedValue(() => at.value - HANDLE / 2);");
+  });
+  test("a voice message's wave is the web's: its bars, its round handle and where a finger falls on it", () => {
+    for (const width of [180, 183, 233.5, 300]) {
+      const { count, start } = playedBars(width);
+      const end = start + count * (VOICE_BAR + VOICE_BAR_GAP) - VOICE_BAR_GAP;
+      // Never under the handle: 2 or more between it and the first bar at 0:00, and the last bar and it at the end.
+      expect(start - BAR_HANDLE).toBeGreaterThanOrEqual(2);
+      expect(handleAt(1, width, BAR_HANDLE) - end).toBeGreaterThanOrEqual(2);
+      expect(waveAt(handleAt(0.5, width, BAR_HANDLE) + BAR_HANDLE / 2, width, BAR_HANDLE)).toBeCloseTo(0.5, 9);
+    }
+    expect(BAR_HANDLE).toBe(2 * VOICE_HANDLE);
+    const player = readFileSync(join(import.meta.dir, "../../src/features/voice/VoiceMessage.tsx"), "utf8");
+    expect(player).toContain("wave.value = barWave(peaks, width, BAR_WAVE_H);");
+    expect(player).toContain("<BarWave");
+    expect(player).not.toContain("<PixelWave");
+    const bars = readFileSync(join(import.meta.dir, "../../src/features/voice/VoiceBars.tsx"), "utf8");
+    expect(bars).toContain("resamplePeaks(peaks, count).forEach(");
+    expect(bars).toContain("<Circle cx={at} cy={height / 2} r={BAR_HANDLE / 2} color={on} />");
+  });
+  test("the speed chip keeps one width as the speed goes round, as the web's", () => {
+    const player = readFileSync(join(import.meta.dir, "../../src/features/voice/VoiceMessage.tsx"), "utf8");
+    expect(player).toContain("speed: { width: SPEED_W, height: SPEED_H, borderRadius: 6 },");
+    expect(player).toContain("const SPEED_W = 36;");
   });
 });
 
@@ -207,8 +233,13 @@ describe("a voice note with typed text and files", () => {
     expect(take).toMatch(
       /const back = item \? takeBack\(item, targetRef\.current\) : null;\s*if \(back\) targetRef\.current\.takeBack\?\.\(back\);/,
     );
-    expect(src("features/voice/outbox.ts")).toContain('onRefused(verdict === "limit" ? "limit" : "refused", item);');
-    const chat = src("features/chat/ChatScreen.tsx");
+    expect(src("features/voice/outbox.ts")).toContain(
+      'onRefused(verdict === "limit" || verdict === "plan" ? verdict : "refused", item);',
+    );
+    // Every refusal on the phone, a retried voice note's included, says why in the same words ("voice.plan" too).
+    expect(src("features/chat/screen/useChatSend.tsx")).toContain("const voiceRefused = useSayVoiceRefusal();");
+    expect(src("features/voice/useVoiceOutbox.ts")).toContain("const refused = useSayVoiceRefusal();");
+    const chat = chatScreenSource();
     expect(chat).toContain("takeBack: voiceTakeBack,");
     // The files come back from what was uploaded for the take, to wait above the field again.
     expect(chat).toMatch(/sentWithVoice\.current\.set\(a\.id, file\)/);
@@ -237,18 +268,18 @@ describe("a voice note with typed text and files", () => {
     expect(composer).toContain("const mic = voice && !typed ? voice.mic : null;");
     // The field's send hands its words to the take; a take that didn't go gives them back.
     expect(composer).toMatch(
-      /if \(take\) \{[\s\S]{0,200}take\(value\)\.then\(\(sent\) => \{[\s\S]{0,80}joinDrafts\(value, now\)/,
+      /if \(take\) \{[\s\S]{0,200}take\(value\)\.then\(\(sent\) => \{[\s\S]{0,80}put\(joinDrafts\(value, textRef\.current\)\)/,
     );
     const bar = src("features/voice/useVoiceComposer.tsx");
     expect(bar).toContain('const trash = control("trash", t("voice.delete"), () => void take.cancel(true));');
-    expect(bar).toContain("send: locked || paused ? take.send : null");
+    expect(bar).toContain("send: (locked || paused) && !folding ? take.send : null,");
     // The swipe to cancel on the held mic is unchanged.
     expect(bar).toContain('if (intent === "cancel") scheduleOnRN(take.cancel, true);');
   });
 
   test("sending uploads the waiting files first, and a failed upload keeps the take", () => {
-    const screen = src("features/chat/ChatScreen.tsx");
-    expect(screen).toMatch(/const withVoice = async \(text: string\) => \{[\s\S]{0,200}uploadPending\(pending\)/);
+    const screen = chatScreenSource();
+    expect(screen).toMatch(/const withVoice = async \(typed: string\) => \{[\s\S]{0,600}uploadPending\(pending\)/);
     expect(screen).toContain("prepare: prepareVoice,");
     const take = src("features/voice/useVoiceTake.ts");
     expect(take).toMatch(/if \(!extra\) \{\s*await held\(\);\s*return false;/);
