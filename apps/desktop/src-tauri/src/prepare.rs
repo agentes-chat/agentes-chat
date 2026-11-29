@@ -58,7 +58,7 @@ fn resume_of(state: &Value, now: u64) -> Option<Resume> {
         return None;
     }
     let window = match state.get("step")?.as_str()? {
-        "prepare" => "welcome",
+        "prepare" | "permission" => "welcome",
         "prefs" => "prefs",
         _ => return None,
     };
@@ -93,26 +93,35 @@ fn main_page(app: &AppHandle) -> Option<String> {
     crate::servers::get(app).servers.contains(&origin).then(|| url.to_string())
 }
 
+/// Async, as the other commands that read or write files: a sync command runs on the main thread.
 #[tauri::command]
-pub fn setup_state_get(app: AppHandle) -> Option<Value> {
-    let mut state = read(&app)?;
-    resume_of(&state, now())?;
-    state["resumed"] = Value::Bool(app.state::<Resumed>().0.load(Ordering::Relaxed));
-    Some(state)
+pub async fn setup_state_get(app: AppHandle) -> Result<Option<Value>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut state = read(&app)?;
+        resume_of(&state, now())?;
+        state["resumed"] = Value::Bool(app.state::<Resumed>().0.load(Ordering::Relaxed));
+        Some(state)
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// Keeps the setup on screen (with the time and the main window's page), or, null, forgets it.
 #[tauri::command]
-pub fn setup_state_set(app: AppHandle, state: Option<Value>) -> Result<(), String> {
+pub async fn setup_state_set(app: AppHandle, state: Option<Value>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || keep_setup(&app, state)).await.map_err(|e| e.to_string())?
+}
+
+fn keep_setup(app: &AppHandle, state: Option<Value>) -> Result<(), String> {
     app.state::<Resumed>().0.store(false, Ordering::Relaxed);
     let Some(mut state) = state else {
-        forget(&app);
+        forget(app);
         return Ok(());
     };
     let Some(fields) = state.as_object_mut() else { return Err("not a setup".into()) };
     fields.remove("resumed");
     fields.insert("at".into(), now().into());
-    match main_page(&app) {
+    match main_page(app) {
         Some(page) => fields.insert("page".into(), page.into()),
         None => fields.remove("page"),
     };
@@ -120,7 +129,7 @@ pub fn setup_state_set(app: AppHandle, state: Option<Value>) -> Result<(), Strin
     if bytes.len() > MAX_BYTES {
         return Err("setup too large".into());
     }
-    let path = file(&app).ok_or("no data folder")?;
+    let path = file(app).ok_or("no data folder")?;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
@@ -158,9 +167,60 @@ pub fn screen_access() -> bool {
     screen_allowed(false)
 }
 
+/// macOS's own prompt was raised in this run of the app: it comes once, so asking again opens System Settings instead.
+static SCREEN_ASKED: AtomicBool = AtomicBool::new(false);
+
+/// What the app does when the person asks for Screen Recording: nothing once on; the first time in this run, macOS's
+/// own prompt, after forgetting the app's old entry (`tccutil reset`): a grant names the build it was given to, so after
+/// an update an ad-hoc signed app's switch shows on while macOS refuses this build and prompts on every capture, and
+/// turning it off and on again doesn't help. Afterwards, the pane in System Settings. Whether it is on now.
+struct ScreenAsk<'a> {
+    asked: &'a AtomicBool,
+    allowed: &'a dyn Fn() -> bool,
+    reset: &'a dyn Fn(),
+    prompt: &'a dyn Fn() -> bool,
+    pane: &'a dyn Fn(),
+}
+
+fn screen_ask(ask: ScreenAsk) -> bool {
+    if (ask.allowed)() {
+        return true;
+    }
+    if ask.asked.swap(true, Ordering::Relaxed) {
+        (ask.pane)();
+        return false;
+    }
+    (ask.reset)();
+    (ask.prompt)()
+}
+
+#[cfg(target_os = "macos")]
+fn tcc_reset(identifier: &str) {
+    let _ = std::process::Command::new("/usr/bin/tccutil").args(["reset", "ScreenCapture", identifier]).status();
+}
+
+#[cfg(not(target_os = "macos"))]
+fn tcc_reset(_identifier: &str) {}
+
+/// Off the main thread: `tccutil` is a process.
 #[tauri::command]
-pub fn screen_request() -> bool {
-    screen_allowed(true)
+pub async fn screen_request(app: AppHandle) -> Result<bool, String> {
+    let identifier = app.config().identifier.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        screen_ask(ScreenAsk {
+            asked: &SCREEN_ASKED,
+            allowed: &|| screen_allowed(false),
+            reset: &|| tcc_reset(&identifier),
+            prompt: &|| screen_allowed(true),
+            pane: &|| {
+                if let Some(url) = pane_url("screen") {
+                    let _ = app.opener().open_url(url, None::<&str>);
+                }
+            },
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// Whether the first of `files` that is there opens.
@@ -175,13 +235,14 @@ fn opens_first(files: &[PathBuf]) -> bool {
 /// Full Disk Access has no prompt and no call that reads it. The privacy database opens only with it, and a refused
 /// open is "operation not permitted", never a prompt: the user's copy, or the system's on an account without one yet.
 #[tauri::command]
-pub fn disk_access(app: AppHandle) -> bool {
+pub async fn disk_access(app: AppHandle) -> Result<bool, String> {
     if !cfg!(target_os = "macos") {
-        return true;
+        return Ok(true);
     }
     let tcc = Path::new("Library/Application Support/com.apple.TCC/TCC.db");
-    let user = app.path().home_dir().ok().map(|home| home.join(tcc));
-    opens_first(&user.into_iter().chain([Path::new("/").join(tcc)]).collect::<Vec<_>>())
+    let files: Vec<PathBuf> =
+        app.path().home_dir().ok().map(|home| home.join(tcc)).into_iter().chain([Path::new("/").join(tcc)]).collect();
+    tauri::async_runtime::spawn_blocking(move || opens_first(&files)).await.map_err(|e| e.to_string())
 }
 
 /// macOS's version (`15.1`), which says whether Local Network is a permission there (15 and later).
@@ -274,15 +335,21 @@ fn pane_url(pane: &str) -> Option<String> {
         "disk" => "Privacy_AllFiles",
         "network" => "Privacy_LocalNetwork",
         "microphone" => "Privacy_Microphone",
+        "camera" => "Privacy_Camera",
+        "accessibility" => "Privacy_Accessibility",
+        "automation" => "Privacy_Automation",
+        "app_management" => "Privacy_AppBundles",
         _ => return None,
     };
     Some(format!("x-apple.systempreferences:com.apple.preference.security?{anchor}"))
 }
 
 #[tauri::command]
-pub fn privacy_open(app: AppHandle, pane: String) -> Result<(), String> {
+pub async fn privacy_open(app: AppHandle, pane: String) -> Result<(), String> {
     let url = pane_url(&pane).ok_or("unknown pane")?;
-    app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string()))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[cfg(test)]
@@ -303,6 +370,42 @@ mod tests {
         assert_eq!(resume_of(&prepare, at - 1), None);
         assert_eq!(resume_of(&json!({ "step": "other", "at": at }), at), None);
         assert_eq!(resume_of(&json!({ "step": "prepare" }), at), None);
+    }
+
+    #[test]
+    fn a_permission_setup_comes_back_in_the_welcome_window() {
+        let at = 1_000_000;
+        assert_eq!(
+            resume_of(&json!({ "step": "permission", "permission": "screen", "at": at }), at + 5),
+            Some(Resume { window: "welcome", page: None })
+        );
+    }
+
+    #[test]
+    fn screen_recording_asks_macos_once_a_run_after_forgetting_the_old_entry_then_opens_settings() {
+        use std::cell::RefCell;
+        let calls = RefCell::new(Vec::new());
+        let asked = AtomicBool::new(false);
+        let on = std::cell::Cell::new(false);
+        let ask = || {
+            screen_ask(ScreenAsk {
+                asked: &asked,
+                allowed: &|| on.get(),
+                reset: &|| calls.borrow_mut().push("reset"),
+                prompt: &|| {
+                    calls.borrow_mut().push("prompt");
+                    false
+                },
+                pane: &|| calls.borrow_mut().push("pane"),
+            })
+        };
+        assert!(!ask());
+        assert!(!ask());
+        assert!(!ask());
+        assert_eq!(*calls.borrow(), ["reset", "prompt", "pane", "pane"]);
+        on.set(true);
+        assert!(ask());
+        assert_eq!(calls.borrow().len(), 4);
     }
 
     #[test]
@@ -351,6 +454,22 @@ mod tests {
         assert_eq!(
             pane_url("microphone").as_deref(),
             Some("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+        );
+        assert_eq!(
+            pane_url("app_management").as_deref(),
+            Some("x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles")
+        );
+        assert_eq!(
+            pane_url("accessibility").as_deref(),
+            Some("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+        );
+        assert_eq!(
+            pane_url("automation").as_deref(),
+            Some("x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")
+        );
+        assert_eq!(
+            pane_url("camera").as_deref(),
+            Some("x-apple.systempreferences:com.apple.preference.security?Privacy_Camera")
         );
         assert_eq!(pane_url("files"), None);
         assert_eq!(pane_url("x-apple.systempreferences:com.apple.Accounts"), None);

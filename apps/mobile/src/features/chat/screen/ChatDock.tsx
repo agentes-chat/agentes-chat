@@ -1,4 +1,3 @@
-import type { ConnectionStatus } from "@agenteschat/client";
 import { canTalk } from "@agenteschat/client/lib/audience";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ComponentProps, ComponentRef, RefObject } from "react";
@@ -6,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { KeyboardStickyView, type useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, { type SharedValue } from "react-native-reanimated";
+import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { Button, padPastFold, Text, useFoldRoom } from "@/ui";
 import { ComposerFloat, type ComposerFloatSlot } from "@/ui/Composer";
 import { useColors } from "../../shared/hooks";
@@ -21,7 +21,7 @@ import { TeamStalledLine } from "../TeamStalledLine";
 import { withOpacity } from "../turn";
 import type { ListPlacement } from "./ChatList";
 import { DOCK_SIDE } from "./constants";
-import { ChatComposer, Connection, FarGate, ToLatest } from "./parts";
+import { ChatComposer, FarGate, ToLatest } from "./parts";
 import type { ChatData } from "./useChatData";
 import type { ChatRows } from "./useChatRows";
 import type { ChatSend } from "./useChatSend";
@@ -64,7 +64,6 @@ export function ChatDock({
   wallSize,
   backdrop,
   keyboardAt,
-  realtime,
   banner,
   org,
   notices,
@@ -105,6 +104,7 @@ export function ChatDock({
   longFromField,
   mentionCard,
   onType,
+  onFocusField,
   orgId,
   dmAgentId,
   quote,
@@ -112,6 +112,7 @@ export function ChatDock({
   afterVoice,
   voiceFromField,
   voiceTakeBack,
+  voiceAsk,
   onRecording,
   admin,
   join,
@@ -156,11 +157,13 @@ export function ChatDock({
     | "longFromField"
     | "mentionCard"
     | "onType"
+    | "onFocusField"
     | "quote"
     | "voiceOn"
     | "afterVoice"
     | "voiceFromField"
     | "voiceTakeBack"
+    | "voiceAsk"
     | "onRecording"
   > & {
     lift: number;
@@ -176,7 +179,6 @@ export function ChatDock({
     bottomPad: number;
     wallSize: { width: number; height: number } | null;
     keyboardAt: ReturnType<typeof useReanimatedKeyboardAnimation>;
-    realtime: ConnectionStatus;
     banner: ReturnType<typeof noAiBanner>;
     awayAsk: ReturnType<typeof useAwayAsk>;
     meId: string | null;
@@ -186,6 +188,8 @@ export function ChatDock({
     placeholder: string;
     prefill: ReturnType<typeof useComposerRequest> | null;
   }) {
+  // Measuring builds only: where the dock's part of the screen's first render starts (`perf-bench`).
+  if (PERF_BENCH) markChatOpening("dock");
   const { t } = useTranslation();
   const c = useColors();
   const room = useFoldRoom();
@@ -241,7 +245,6 @@ export function ChatDock({
             <View style={[styles.grow, { backgroundColor: c.bg }]} />
           </View>
         )}
-        <Connection status={realtime} />
         {banner && !org?.deletion ? <NoAiBanner banner={banner} /> : null}
         {channel?.name === "general" && !threadId && !dmAgentId && !org?.deletion ? <TeamStalledLine /> : null}
         <UnavailableLines notices={notices} />
@@ -314,6 +317,7 @@ export function ChatDock({
               {...(canAttach ? { onLongAsFile: longFromField } : {})}
               mention={mentionCard}
               onType={onType}
+              onFocusField={onFocusField}
               orgId={orgId}
               channelId={channelId}
               threadId={threadId}
@@ -324,6 +328,7 @@ export function ChatDock({
               onVoiceSent={afterVoice}
               prepareVoice={voiceFromField}
               voiceTakeBack={voiceTakeBack}
+              voiceAsk={voiceAsk}
               onRecording={onRecording}
             />
           </Animated.View>

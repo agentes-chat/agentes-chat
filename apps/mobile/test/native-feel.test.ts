@@ -50,7 +50,8 @@ describe("the system's symbols", () => {
     expect(bar.match(/icon: barIcon\(a\),/g)).toHaveLength(3);
     expect(bar).toContain('icon: { type: "sfSymbol" as const, name: m.sf },');
     const tabs = src("app/(app)/(main)/(tabs)/_layout.tsx");
-    expect(tabs).toContain('sf: { default: "bell", selected: "bell.fill" },');
+    // The inbox's tab (ADR 0218): the system's tray, filled when chosen.
+    expect(tabs).toContain('sf: { default: "tray", selected: "tray.fill" },');
     expect(tabs).toContain('{ name: "agents", glyph: "agents", label: "mobile.tabs.agents" },');
     expect(tabs).toContain("{...(tab.sf ? { sf: tab.sf } : {})}");
   });
@@ -65,7 +66,8 @@ describe("the system's lists", () => {
     expect(TILE_TINTS.bell).toBe("red");
     expect(TILE_TINTS.agent).toBe("agent");
     const tile = src("src/ui/IconTile.tsx");
-    expect(tile).toContain('backgroundColor: colors.tiles[danger ? "red" : (TILE_TINTS[icon] ?? "gray")],');
+    // A subject's own color, or a row's (`tint`: what always asks for approval is orange), else the system's gray.
+    expect(tile).toContain('backgroundColor: colors.tiles[danger ? "red" : (tint ?? TILE_TINTS[icon] ?? "gray")],');
     expect(tile).toContain("<Icon name={icon} size={Math.round(size * glyphShare(icon))} color={ON_TILE} filled />");
     expect(tile).toContain("const glyphShare = (icon: IconName) => (IOS ? 0.73 : MATERIAL_NAMES[icon] ? 0.66 : 0.6);");
     expect(src("src/features/shared/parts.tsx")).toContain(
@@ -97,7 +99,8 @@ describe("the system's lists", () => {
     expect(grouped.match(/\{headerWords\(children\)\}/g)?.length).toBe(2);
     expect(grouped).toContain("backgroundColor: c.separator,");
     expect(grouped).toContain("<IconTile icon={icon} danger={danger} mark={mark ?? null} />");
-    expect(grouped).toContain('<Text variant="body" numberOfLines={1} style={[styles.shrink, { color: c.label2 }]}>');
+    // A value in the system's secondary color, or its tone (an answer "vai" in green).
+    expect(grouped).toContain('<Text variant="body" numberOfLines={1} style={[styles.shrink, { color: valueColor }]}>');
     for (const mark of ["<Disclosure />", "<MenuMark />", "<CheckMark />"]) expect(grouped).toContain(mark);
     const light = appColors("light");
     expect([light.separator, light.label2, light.label3, light.rowLit]).toEqual([
@@ -112,11 +115,15 @@ describe("the system's lists", () => {
 describe("a row pressed as the system's lists press theirs", () => {
   const row = src("src/ui/RowPressable.tsx");
 
-  test("it lights at once and goes out over 0.3 s, on the opacity only, with no haptic", () => {
+  test("it lights at once and goes out over 0.3 s, on the opacity only, with no haptic on a tap", () => {
     expect(row).toContain("export const ROW_OUT_MS = 300;");
     expect(row).toContain('const LIT: Fade = { opacity: 1, transitionProperty: "opacity", transitionDuration: 0 };');
     expect(row).toContain("transitionDuration: ROW_OUT_MS,");
-    expect(row).not.toContain("haptics");
+    // The tap gives none, as the system's lists; only a long press (a row's menu) is felt, as it takes.
+    const tap = row.slice(row.indexOf("      {...(onPress"));
+    expect(tap).not.toContain("haptics");
+    expect(row.match(/haptics\./g)).toHaveLength(1);
+    expect(row).toMatch(/onLongPress: \(e[^)]*\) => \{\s*haptics\.medium\(\);\s*onLongPress\(e\);/);
     // A quick tap lights and lifts in one go: it goes out a frame later, so it is seen lit.
     expect(row).toContain("requestAnimationFrame(() => {");
   });
@@ -137,7 +144,7 @@ describe("a row pressed as the system's lists press theirs", () => {
     for (const file of ["src/ui/Grouped.tsx", "src/ui/ListRow.tsx", "src/ui/Row.tsx", "src/features/shared/parts.tsx"])
       expect(src(file)).toContain("<RowPressable");
     for (const file of [
-      "src/features/task-manager/TaskManagerScreen.tsx",
+      "src/features/task-manager/rows.tsx",
       "src/features/team/TeamScreen.tsx",
       "src/features/dashboards/parts.tsx",
       "src/features/chat/MentionPicker.tsx",

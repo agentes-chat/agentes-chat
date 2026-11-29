@@ -251,7 +251,7 @@
    * column, Google's, its words from its start and the room after them the column's.
    */
   const PILLS =
-    ".ac-btn:not(.ac-btn--icon,.ac-btn--glyph,.ac-btn--loading),.ac-token,.ac-chip,.ac-countchip,[class*='pill'],[class*='chip']:not(.cal-chip),[class*='__tag'],[class*='-tag']";
+    ".ac-btn:not(.ac-btn--icon,.ac-btn--glyph,.ac-btn--loading),.ac-token,.ac-chip,.ac-countchip,[class*='pill'],[class*='chip']:not(.cal-chip,.ac-menu),[class*='__tag'],[class*='-tag']";
   /**
    * A card: a row with a surface of its own that starts with an icon and ends with what can be done about it (a button,
    * a link) or another icon. Pills are the `pad` rule's.
@@ -278,9 +278,11 @@
    */
   const rowOf = (el) => {
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      // The part of one control (a field's affix, a segmented control's, a split control's, a token's) is no action on
+      // a row's edge: the control is drawn as one.
       if (
         p.matches(
-          "main,[role=dialog],[role=alertdialog],.ac-dialog__foot,.ac-dialog__head,.ac-details,.ac-input-affix,.ac-seg,.ac-composer,.ac-token",
+          "main,[role=dialog],[role=alertdialog],.ac-dialog__foot,.ac-dialog__head,.ac-details,.ac-input-affix,.ac-seg,.ac-split,.ac-composer,.ac-token",
         )
       )
         return null;
@@ -705,7 +707,16 @@
               const pulled = [kids[i], kids[j]].some(
                 (k) => parseFloat(style(k).marginTop) < 0 || parseFloat(style(k).marginLeft) < 0,
               );
-              if (ox > 2 && oy > 2 && !pulled)
+              // Two placed in the same cell of a grid are a stack on purpose (a deck of cards, layers): one covers the other.
+              const a1 = style(kids[i]);
+              const b1 = style(kids[j]);
+              const stacked =
+                s.display.includes("grid") &&
+                a1.gridRowStart !== "auto" &&
+                a1.gridColumnStart !== "auto" &&
+                a1.gridRowStart === b1.gridRowStart &&
+                a1.gridColumnStart === b1.gridColumnStart;
+              if (ox > 2 && oy > 2 && !pulled && !stacked)
                 out.push({
                   rule: "overlap",
                   node: kids[i],
@@ -932,7 +943,8 @@
     /**
      * Two things side by side in a row, words next to a field, an icon, a pill or a button: at least the kit's smallest
      * gap between them. A box that shows a plate under the pointer (an in-place title, a link button) counts as its
-     * whole box, the plate's, even at rest. A field's own affixes and a segmented control are drawn as one.
+     * whole box, the plate's, even at rest. A field's own affixes, a segmented control and a split control (its words
+     * and the button beside them in one frame, a hairline between) are drawn as one.
      */
     touch(out) {
       const control = (el) => {
@@ -944,7 +956,7 @@
         return ["pointer", "text"].includes(s.cursor) && (!parent || style(parent).cursor !== s.cursor);
       };
       for (const row of document.body.querySelectorAll("*")) {
-        if (!seen(row) || row.closest("svg,.ac-input-affix,.ac-seg")) continue;
+        if (!seen(row) || row.closest("svg,.ac-input-affix,.ac-seg,.ac-split")) continue;
         const s = style(row);
         if (!s.display.includes("flex") || s.flexDirection.startsWith("column")) continue;
         const kids = flow(row);
@@ -2165,9 +2177,8 @@
     },
     /**
      * Buttons side by side stand 8 apart (rule 8): two plated ones, or two icon buttons' plates (a glyph's plate is its
-     * box less its air, `.ac-btn--glyph`). In a row of actions (`.ac-acts`) two icon buttons' plates meet, and two
-     * small ones' glyphs stand 8 apart as an icon and its words do, their boxes only touching; on touch their plates
-     * stand 8 apart. A ghost with words reads by its words (`.ac-acts`), and the parts of one
+     * box less its air, `.ac-btn--glyph`), in a row of actions (`.ac-acts`) too. A ghost with words reads by its words
+     * (`.ac-acts`), and the parts of one
      * control (a split button, a segmented control, a token's ×, an event pill's actions, a message's bar) are drawn
      * as one, and so are the strips of format toggles (the composer's and the wiki editor's) and the composer's own
      * tools, 4 apart.
@@ -2197,23 +2208,8 @@
           if (!k || k !== kind(b)) continue;
           const [ra, rb] = [plateOf(a), plateOf(b)];
           if (!sameLine(ra, rb)) continue;
-          let gap = rb.left - ra.right;
-          let want = 8;
-          if (k === "icon" && row.matches(".ac-acts") && !matchMedia("(pointer: coarse)").matches) {
-            const [ga, gb] = [a, b].map((el) => el.querySelector("svg")?.getBoundingClientRect());
-            const small = a.matches(".ac-btn--sm") && b.matches(".ac-btn--sm") && ga && gb;
-            // Two targets that overlap would leave a click between the glyphs to whichever is on top. A `::before` that
-            // takes clicks and reaches past its box is part of its button's target.
-            const reach = (el, side) => {
-              const s = getComputedStyle(el, "::before");
-              return s.content === "none" || s.pointerEvents === "none" ? 0 : Math.max(0, -parseFloat(s[side]) || 0);
-            };
-            const touch =
-              b.getBoundingClientRect().left - a.getBoundingClientRect().right - reach(a, "right") - reach(b, "left");
-            if (small && touch > -0.5) [gap, want] = [gb.left - ga.right, 8];
-            else if (small) [gap, want] = [touch, 0];
-            else want = 0;
-          }
+          const gap = rb.left - ra.right;
+          const want = 8;
           if (Math.abs(gap - want) > 0.5)
             out.push({
               rule: "btngap",
@@ -2407,8 +2403,8 @@
       }
     },
     /**
-     * A day's column of the calendar: no item covers another. A stack of routine runs and a meeting that meet sit side
-     * by side, and a stack stops before the next item (`runStacks`, `layoutDay`). A meeting reaches down its slot (its
+     * A day's column of the calendar: no item covers another. A reminder and a meeting that meet sit side by side
+     * (`layoutDay`). A meeting reaches down its slot (its
      * `min-height`): what a wrapped title draws past it, the page measures and lays out again (`TimeGrid`'s heights),
      * which a captured screen never ran, so only the slots are held here.
      */
@@ -2419,7 +2415,7 @@
         return { left: r.left, right: r.right, top: r.top, bottom: planned > 0 ? r.top + planned : r.bottom };
       };
       for (const col of document.body.querySelectorAll(".cal-week__col")) {
-        const items = [...col.querySelectorAll(":scope > .cal-chip--block, :scope > .cal-week__runs")].filter(seen);
+        const items = [...col.querySelectorAll(":scope > .cal-chip--block, :scope > .cal-week__moment")].filter(seen);
         for (const [i, a] of items.entries()) {
           const ra = slot(a);
           for (const b of items.slice(i + 1)) {
@@ -2593,8 +2589,9 @@
         const s = style(row);
         if (!s.display.includes("flex") || s.flexDirection !== "row" || s.flexWrap !== "wrap" || s.direction === "rtl")
           continue;
-        const toEnd = ["flex-end", "end", "right"].includes(s.justifyContent);
-        if (!toEnd && !["normal", "flex-start", "start", "left"].includes(s.justifyContent)) continue;
+        // Chrome 158 serializes `flex-end` and `flex-start` as `flow-end` and `flow-start`; older ones keep them.
+        const toEnd = ["flex-end", "flow-end", "end", "right"].includes(s.justifyContent);
+        if (!toEnd && !["normal", "flex-start", "flow-start", "start", "left"].includes(s.justifyContent)) continue;
         const kids = flow(row);
         if (kids.length < 2) continue;
         const r = row.getBoundingClientRect();

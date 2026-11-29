@@ -6,6 +6,7 @@ import { mediaKindOf } from "@agenteschat/client/lib/media";
 import { askersOf, runFailedGroupOf } from "@agenteschat/client/lib/notifications";
 import { routineNotificationWords, type Words } from "@agenteschat/client/lib/routine-view";
 import type { TFunction } from "i18next";
+import { latestFirst } from "../chats/logic";
 import { isDeviceNotice } from "../devices/logic";
 import { daysAgo } from "../shared/logic";
 
@@ -15,8 +16,12 @@ import { daysAgo } from "../shared/logic";
  * says who and how many.
  */
 
-/** `done`: "Concluídas", what I marked done (the last 30 days), by when. */
-export type ActivityFilter = "all" | "waiting" | "done";
+/**
+ * The inbox's filters, the web's own: `requests`, the requests already decided (the approvals' list, not the
+ * notifications'); `done`, what I marked done (the last 30 days), by when.
+ */
+export type ActivityFilter = "all" | "waiting" | "mentions" | "unread" | "requests" | "done";
+export const ACTIVITY_FILTERS: readonly ActivityFilter[] = ["all", "waiting", "mentions", "unread", "requests", "done"];
 
 /**
  * Waiting ones in this order: an agent stuck in its browser or waiting for a secret (both expire in minutes), an
@@ -30,7 +35,7 @@ export const isVisible = (n: Pick<AppNotification, "doneAt" | "snoozedUntil">, n
 
 export function sortWaiting(list: AppNotification[]) {
   return [...list].sort(
-    (a, b) => WAITING_ORDER.indexOf(a.kind) - WAITING_ORDER.indexOf(b.kind) || b.updatedAt.localeCompare(a.updatedAt),
+    (a, b) => WAITING_ORDER.indexOf(a.kind) - WAITING_ORDER.indexOf(b.kind) || latestFirst(a.updatedAt, b.updatedAt),
   );
 }
 
@@ -70,7 +75,7 @@ export function activitySections(
 
 function byDay(list: AppNotification[], at: (n: AppNotification) => string, now: Date) {
   const groups = new Map<DayGroup, AppNotification[]>(DAY_GROUPS.map((g) => [g, []]));
-  for (const n of [...list].sort((a, b) => at(b).localeCompare(at(a)))) groups.get(dayGroupOf(at(n), now))?.push(n);
+  for (const n of [...list].sort((a, b) => latestFirst(at(a), at(b)))) groups.get(dayGroupOf(at(n), now))?.push(n);
   return [...groups].filter(([, l]) => l.length > 0);
 }
 
@@ -120,6 +125,8 @@ export function subtitleOf(
     return [origin ? say(origin) : "", l.title ?? l.text ?? ""].filter(Boolean).join(" · ");
   }
   if (n.kind === "issue_assigned") return l.title ?? l.text ?? "";
+  // What lending its internet keeps out, said once under the line that says it lends.
+  if (n.kind === "device.internet_shared") return say({ key: "devices.notice.internetSharedLine", values: {} });
   // Its title names the device and whom the agent works for (`latest.title`): only what it is doing goes under it.
   if (isDeviceNotice(n.kind)) return l.text ?? "";
   return written(l) || word || (l.text ?? l.title ?? "");

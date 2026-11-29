@@ -32,9 +32,13 @@ describe("Agents", () => {
   });
 
   test("a message's mentions and a new @ read every agent, unlisted ones too: they still name it and hold its @", () => {
-    for (const file of ["chat/EventLine.tsx", "chat/MessageRow.tsx"])
-      expect(src(file)).toContain("agentsByAnyHandle([...dir.agentById.values()])");
-    expect(src("chat/MessageSpans.tsx")).toContain("mentionTint(handle, [...agentById.values()], scheme)");
+    expect(src("chat/EventLine.tsx")).toContain("agentsByAnyHandle([...dir.agentById.values()])");
+    // A row's fold of a message between agents finds them among every agent, once per directory.
+    expect(src("chat/MessageRow.tsx")).toContain("rowTalkOf(m, t, language, names, dir.agentById)");
+    expect(src("chat/row-text.ts")).toContain("const byHandle = agentsByHandleIn(agentById);");
+    // A text's mention finds every agent by its handles once per directory (`agentsByHandleIn`), unlisted ones too.
+    expect(src("chat/MessageSpans.tsx")).toContain("mentionTintIn(handle, agentsByHandleIn(agentById), scheme)");
+    expect(src("chat/logic.ts")).toContain("const made = agentsByAnyHandle([...agentById.values()]);");
     for (const file of ["agents/AgentEditScreen.tsx", "agents/NewAgentScreen.tsx"])
       expect(src(file)).toContain("takenHandles([...dir.agentById.values()],");
   });
@@ -64,12 +68,13 @@ describe("an agent's profile", () => {
     expect(screen.indexOf("{forYou.data ? (")).toBeLessThan(screen.indexOf("mobile.intentAgents.did.empty"));
   });
 
-  test("Chat opens a conversation it knows at once, else spins and takes no second tap", () => {
+  test("the message field and Ask for access open a conversation it knows at once, else wait and take no second tap", () => {
     const screen = src("agents/AgentProfileScreen.tsx");
     expect(screen).toContain("if (opening) return;");
     expect(screen).toContain("const known = dms.data?.find(");
     expect(screen).toMatch(/if \(known\) \{\s+router\.push\(chatHref\(known\.channelId\)\);/);
-    expect(screen.match(/loading=\{opening\}/g)).toHaveLength(2);
+    expect(screen.match(/loading=\{opening\}/g)).toHaveLength(1);
+    expect(screen).toContain("busy={opening}");
     expect(screen).toContain(".finally(() => setOpening(false));");
   });
 
@@ -139,7 +144,6 @@ describe("saving forms", () => {
     expect(setup.match(/toast\(\{/g)).toHaveLength(2);
     expect(setup).toContain('...(rest.length > 0 ? { subtitle: rest.join(" ") } : {}),');
     expect(setup).toMatch(/loading=\{busy\}\s+disabled=\{chosen\.length === 0\}/);
-    expect(src("ai/KeyForAllScreen.tsx")).toMatch(/loading=\{busy\}\s+disabled=\{!chosen \|\| can\.length === 0\}/);
   });
 
   test("a device code's Copied says Copy again after a moment, with a tap of success; Start spins in place", () => {
@@ -211,7 +215,7 @@ describe("Connect an AI and the right hand's cards", () => {
 
 describe("the agents' pages on the phone's standards", () => {
   test("a choice of one agent, of several or of a person is a pushed screen, never a list unfolding in a card", () => {
-    for (const route of ["agent-choose", "person-choose", "agent-look", "agent-brain", "agent-merge/[id]"])
+    for (const route of ["agent-choose", "person-choose", "agent-look", "agent-merge/[id]"])
       expect({ route, pushed: pushedByDefault(route) }).toEqual({ route, pushed: true });
     const reports = src("agents/ReportsToSection.tsx");
     expect(reports).toContain('router.push("/agent-choose");');
@@ -288,7 +292,7 @@ describe("the agents' pages on the phone's standards", () => {
     // The setor's "…" in Agentes is the app's action list, as every "…".
     expect(sector).toContain("chooseAction(");
     expect(sector).not.toContain("<ActionList");
-    const create = src("agents/NewAgentScreen.tsx");
-    expect(create).toContain("{...(start ? { menu: true } : { chevron: true })}");
+    // Criar agente's "Quem pensa" is the one AI choice, whose fields open in place.
+    expect(src("agents/NewAgentScreen.tsx")).toContain("<AiChoiceFields");
   });
 });

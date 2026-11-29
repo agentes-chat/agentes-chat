@@ -5,28 +5,32 @@
  * the runner with the link and waits for its maker to let it in on the web. Both show what agents can do here as
  * switches, and on a Mac go on to `Prepare` (its permissions) once paired.
  */
-import type { DeviceAudience } from "@agenteschat/client";
+
+import type { OsPermission } from "@agenteschat/adapters/machine-protocol";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { Button, Checkbox, Icon, type IconName, PixelSpinner, ProviderLogo, Select, Switch } from "@agenteschat/ui";
+import { Button, Checkbox, Disclosure, Icon, PixelSpinner, ProviderLogo, Switch } from "@agenteschat/ui";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost, useSnapshot, useStore } from "../app";
+import { siteApi } from "../control/devices";
 import { isHereServer } from "../control/local-server";
 import { type LinkFailure, type LinkInfo, type PairTarget, pairWithLink, pairWithSession } from "../control/pair";
-import { allDone } from "../control/permissions";
+import {
+  allDone,
+  allowSteps,
+  type PermissionAsk,
+  permissionAsks,
+  permissionOn,
+  reopensApp,
+} from "../control/permissions";
 import { serverKind, serverName } from "../control/server";
+import { pairedHomes } from "../control/store";
 import { type PairTools, pairTools, toolsFound } from "../control/this-mac";
-import { useLocalServer, useOpenPrefs } from "../hooks";
+import { useLocalServer, useOpenPrefs, usePending } from "../hooks";
 import { MacPortrait, OrgTile } from "../ui/bits";
 import { MacPermissionCard, needsPrepare, useMacGrants } from "../ui/permissions";
 import { CardTitle, hintFor, PrefCard, PrefRow } from "../ui/settings";
-import { PeoplePicker } from "./prefs/ThisMac";
-
-const AUDIENCE_ICON: Record<DeviceAudience["mode"], IconName> = {
-  owner: "audienceOwner",
-  everyone: "audienceEveryone",
-  people: "audiencePeople",
-};
+import { InternetRowFor } from "./InternetRow";
 
 /** A sheet of the welcome window's body: a title, what it says, the buttons at the bottom. */
 function Sheet({
@@ -159,11 +163,14 @@ export function Prepare({
   server,
   resumed = false,
   onClose,
+  children,
 }: {
   org: string;
   server: string;
   resumed?: boolean;
   onClose: () => void;
+  /** Over the permissions: what the pairing that led here still offers (sharing the computer). */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const host = useHost();
@@ -199,6 +206,7 @@ export function Prepare({
       }
     >
       <p className="dk-lead">{t("desktop.prepare.lead", { org })}</p>
+      {children}
       <div className="dk-pair__group">
         <MacPermissionCard mac={mac} resumed={resumed} />
       </div>
@@ -206,13 +214,68 @@ export function Prepare({
   );
 }
 
-/** "Let Acme's agents use this Mac?": who may use it, open at login, what agents can do, Not now or Allow. */
+/**
+ * "Let the whole workspace use it" once this computer is in: off (its owner alone, as it joined), on saves everyone in
+ * the workspace at once. Preferences › This Mac holds the rest (some people or roles).
+ */
+function ShareSwitch({ target, machineId }: { target: PairTarget; machineId: string }) {
+  const { t, i18n } = useTranslation();
+  const host = useHost();
+  const [on, setOn] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const org = target.name;
+  const title = t("desktop.pair.share");
+  const share = async (next: boolean) => {
+    setSaving(true);
+    setFailed(null);
+    try {
+      await siteApi(host, target.server).devices.updateComputer(target.orgId, machineId, {
+        audience: { mode: next ? "everyone" : "owner", userIds: [], roleIds: [] },
+      });
+      setOn(next);
+    } catch (err) {
+      setFailed(errorText(t, err, i18n.language));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="dk-pair__group">
+      <PrefCard>
+        <PrefRow
+          lead={
+            <span className="dk-logo">
+              <Icon name="audienceEveryone" size={16} />
+            </span>
+          }
+          htmlFor="pair-share"
+          title={title}
+          hint={hintFor(t, title, t("desktop.pair.shareHint", { org }))}
+          desc={on ? t("desktop.prefs.thisMac.everyone", { org }) : t("desktop.pair.shareOff")}
+          end={
+            <Switch
+              id="pair-share"
+              aria-describedby="pair-share-hint"
+              checked={on}
+              disabled={saving}
+              onCheckedChange={(next) => void share(next)}
+            />
+          }
+        />
+        <InternetRowFor server={target.server} orgId={target.orgId} machineId={machineId} />
+      </PrefCard>
+      {failed && <Problem text={failed} />}
+    </div>
+  );
+}
+
+/** "Let Acme's agents use this Mac?": open at login, what agents can do, Not now or Allow. */
 export function PairOffer({ target, onClose }: { target: PairTarget; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const host = useHost();
   const store = useStore();
-  const [audience, setAudience] = useState<DeviceAudience>({ mode: "owner", userIds: [], roleIds: [] });
-  const [picking, setPicking] = useState(false);
+  const [machineId, setMachineId] = useState<string | null>(null);
   const [atLogin, setAtLogin] = useState(true);
   const [tools, setTools] = useState<Partial<PairTools>>({});
   const [state, setState] = useState<"ask" | "busy" | "prepare" | "done">("ask");
@@ -228,7 +291,7 @@ export function PairOffer({ target, onClose }: { target: PairTarget; onClose: ()
     setState("busy");
     setFailed(null);
     try {
-      await pairWithSession(host, store, target, audience, tools);
+      setMachineId(await pairWithSession(host, store, target, tools));
       if (atLogin) await host.setAutostart(true).catch(() => {});
       setState((await needsPrepare(host).catch(() => false)) ? "prepare" : "done");
     } catch (err) {
@@ -240,7 +303,9 @@ export function PairOffer({ target, onClose }: { target: PairTarget; onClose: ()
   if (state === "prepare")
     return (
       <Framed>
-        <Prepare org={org} server={target.server} onClose={onClose} />
+        <Prepare org={org} server={target.server} onClose={onClose}>
+          {machineId && <ShareSwitch target={target} machineId={machineId} />}
+        </Prepare>
       </Framed>
     );
   if (state === "done") {
@@ -254,7 +319,9 @@ export function PairOffer({ target, onClose }: { target: PairTarget; onClose: ()
               {t("desktop.common.close")}
             </Button>
           }
-        />
+        >
+          {machineId && <ShareSwitch target={target} machineId={machineId} />}
+        </Sheet>
       </Framed>
     );
   }
@@ -279,36 +346,6 @@ export function PairOffer({ target, onClose }: { target: PairTarget; onClose: ()
         {onlyOpens && <p className="dk-lead">{t("desktop.pair.offerOnlyIf", { org })}</p>}
         <PrefCard>
           <PrefRow
-            lead={
-              <span className="dk-logo">
-                <Icon name={AUDIENCE_ICON[audience.mode]} size={16} />
-              </span>
-            }
-            htmlFor="pair-who"
-            title={t("desktop.prefs.thisMac.who")}
-            end={
-              <Select
-                id="pair-who"
-                size="sm"
-                align="end"
-                value={audience.mode}
-                disabled={busy}
-                onValueChange={(mode) => {
-                  if (mode === "people") setPicking(true);
-                  else setAudience({ mode, userIds: [], roleIds: [] });
-                }}
-                options={(["owner", "everyone", "people"] as const).map((mode) => ({
-                  value: mode,
-                  label:
-                    mode === "everyone"
-                      ? t("desktop.prefs.thisMac.everyone", { org })
-                      : t(`desktop.prefs.thisMac.${mode}`),
-                  leading: <Icon name={AUDIENCE_ICON[mode]} size={16} />,
-                }))}
-              />
-            }
-          />
-          <PrefRow
             lead={<Checkbox id="pair-login" checked={atLogin} disabled={busy} onCheckedChange={setAtLogin} />}
             htmlFor="pair-login"
             title={t("desktop.pair.keepReady")}
@@ -316,20 +353,6 @@ export function PairOffer({ target, onClose }: { target: PairTarget; onClose: ()
         </PrefCard>
         <ToolSwitches chosen={tools} onChange={setTools} disabled={busy} />
         {failed && <Problem text={failed} />}
-        {picking && (
-          <PeoplePicker
-            server={target.server}
-            orgId={target.orgId}
-            ownerUserId={null}
-            value={audience.mode === "people" ? audience : { mode: "people", userIds: [], roleIds: [] }}
-            saving={false}
-            onCancel={() => setPicking(false)}
-            onSave={(next) => {
-              setAudience(next);
-              setPicking(false);
-            }}
-          />
-        )}
       </Sheet>
     </Framed>
   );
@@ -555,6 +578,178 @@ export function PairLinkSheet({ server, code, onClose }: { server: string; code:
       {facts}
       <p className="dk-lead">{t("desktop.pair.linkBody")}</p>
       <ToolSwitches chosen={tools} onChange={setTools} disabled={false} />
+    </Sheet>
+  );
+}
+
+/** How long the sheet waits for this window to hear of a wait the tray saw, before it goes. */
+const ASK_LATE_MS = 3000;
+
+/** The permission the sheet asked for when macOS quit the app to apply it, and who waited on it. */
+export interface PermissionResumed {
+  permission: OsPermission;
+  agent?: string;
+}
+
+/**
+ * An OS permission a runner here waits on (an agent's command macOS refused), the first of them, asked before macOS
+ * itself does: what is needed and why, who asked, one button, and the steps in System Settings for this macOS behind
+ * "How to allow". Screen Recording's button raises macOS's own prompt (once a run, `screen_request`), the others open
+ * their pane. Back from System Settings, what macOS says is read again where it can be (Screen Recording, Full Disk
+ * Access), and an allowed one ends its wait at once, which the agent hears; for the others only the person knows, so
+ * after the button "I allowed it" ends it. Before a permission macOS applies by quitting the app, the sheet is kept
+ * (`setSetupState`): reopened, it says it is on and that the agent goes on (`resumed`). With none left, the window
+ * goes. Not now leaves the wait (the tray keeps it).
+ */
+export function PermissionAskSheet({ onClose, resumed }: { onClose: () => void; resumed?: PermissionResumed }) {
+  const { t } = useTranslation();
+  const host = useHost();
+  const store = useStore();
+  const asks = permissionAsks(pairedHomes(useSnapshot()));
+  const ask = asks[0];
+  const [pending, run] = usePending<"allow" | "done">();
+  const [asked, setAsked] = useState(false);
+  const [system, setSystem] = useState<string | null>(null);
+  const [resumedOn, setResumedOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    void host
+      .appInfo()
+      .then((info) => setSystem(info.system ?? null))
+      .catch(() => {});
+  }, [host]);
+  useEffect(() => {
+    if (!resumed) return;
+    void permissionOn(host, resumed.permission)
+      .then((on) => setResumedOn(on === true))
+      .catch(() => setResumedOn(false));
+  }, [host, resumed]);
+  useEffect(() => {
+    const clear = (a: PermissionAsk) =>
+      store.request(a.homeId, { type: "permission.clear", permission: a.need.permission }).catch(() => {});
+    const check = () => {
+      for (const a of permissionAsks(pairedHomes(store.getSnapshot()))) {
+        void permissionOn(host, a.need.permission)
+          .then((on) => (on ? clear(a) : undefined))
+          .catch(() => {});
+      }
+    };
+    check();
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [host, store]);
+  const done = useCallback(() => {
+    void host.setSetupState(null).catch(() => {});
+    onClose();
+  }, [host, onClose]);
+  // This window's runners may hear of the wait a moment after the tray's: gone means seen once, then none left.
+  const seen = useRef(false);
+  if (ask) seen.current = true;
+  const gone = !ask && seen.current && !resumed;
+  useEffect(() => {
+    if (gone) done();
+  }, [gone, done]);
+  const close = useRef(done);
+  close.current = done;
+  // Reopened with it still off and nothing waiting (the person turned nothing on): an empty window would stay.
+  const resumedOff = resumed !== undefined && resumedOn === false;
+  useEffect(() => {
+    if (resumed && !resumedOff) return;
+    const late = setTimeout(() => {
+      if (!seen.current) close.current();
+    }, ASK_LATE_MS);
+    return () => clearTimeout(late);
+  }, [resumed, resumedOff]);
+  const waiting = ask && !(resumed && resumedOn && ask.need.permission === resumed.permission);
+  if (!waiting) {
+    if (!resumed || !resumedOn) return null;
+    const permission = t(`devices.permission.names.${resumed.permission}`);
+    return (
+      <Sheet
+        lead={<MacPortrait state="online" />}
+        title={t("desktop.permissionAsk.onTitle", { permission })}
+        acts={
+          <Button variant="primary" onClick={done}>
+            {t("desktop.permissionAsk.ok")}
+          </Button>
+        }
+      >
+        <p className="dk-lead">
+          {resumed.agent
+            ? t("desktop.permissionAsk.goesOn", { agent: resumed.agent })
+            : t("desktop.permissionAsk.goOn")}
+        </p>
+      </Sheet>
+    );
+  }
+  const p = ask.need.permission;
+  const permission = t(`devices.permission.names.${p}`);
+  // Screen Recording and Full Disk Access: the app reads them itself. The others: only the person knows.
+  const readable = p === "screen" || p === "disk";
+  const allow = () =>
+    run("allow", async () => {
+      if (reopensApp(p)) {
+        await host
+          .setSetupState({ step: "permission", permission: p, ...(ask.agent ? { agent: ask.agent } : {}) })
+          .catch(() => {});
+      }
+      await (p === "screen" ? host.requestScreenAccess() : host.openPrivacy(p)).catch(() => {});
+      setAsked(true);
+    });
+  const iAllowed = !readable && asked;
+  return (
+    <Sheet
+      lead={<MacPortrait state="online" />}
+      title={t("desktop.permissionAsk.title", { permission })}
+      acts={
+        <>
+          <Button variant="ghost" disabled={pending !== null} onClick={done}>
+            {t("desktop.permissionAsk.later")}
+          </Button>
+          {iAllowed ? (
+            <Button
+              variant="primary"
+              loading={pending === "done"}
+              disabled={pending !== null}
+              onClick={() =>
+                void run("done", () =>
+                  store.request(ask.homeId, { type: "permission.clear", permission: p }).catch(() => {}),
+                )
+              }
+            >
+              {t("desktop.permissionAsk.done")}
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              loading={pending === "allow"}
+              disabled={pending !== null}
+              onClick={() => void allow()}
+            >
+              {t(p === "screen" ? "desktop.pair.allow" : "desktop.prepare.openSettings")}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <p className="dk-lead">{t(`desktop.permissionAsk.why.${p}`)}</p>
+      {(ask.agent || ask.need.trigger) && (
+        <p className="dk-help dk-ask-by">
+          {ask.agent && <span>{t("desktop.permissionAsk.by", { agent: ask.agent })}</span>}
+          {ask.need.trigger && <code className="dk-path">{ask.need.trigger}</code>}
+        </p>
+      )}
+      <Disclosure summary={t("desktop.permissionAsk.how")} className="dk-ask-how">
+        <ol className="dk-steps">
+          {allowSteps(p, system).map((s) => (
+            <li key={s.step}>
+              {t(
+                `desktop.permissionAsk.steps.${s.step}`,
+                s.pane ? { pane: t(`desktop.permissionAsk.panes.${s.pane}`) } : {},
+              )}
+            </li>
+          ))}
+        </ol>
+      </Disclosure>
     </Sheet>
   );
 }

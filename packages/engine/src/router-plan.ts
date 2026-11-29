@@ -1,5 +1,14 @@
-import { type AccountKind, isAccountKind, type PubSub, ROUTE_PROTOCOL, ROUTE_TIMEOUT_MS } from "@agenteschat/adapters";
-import { and, asc, type Database, type Executor, eq, isNotNull, isNull, schema } from "@agenteschat/db";
+import {
+  type AccountKind,
+  isAccountKind,
+  type PubSub,
+  ROUTE_LIMITS,
+  ROUTE_PROTOCOL,
+  ROUTE_TIMEOUT_MS,
+} from "@agenteschat/adapters";
+import { and, asc, type Database, type Executor, eq, inArray, isNotNull, isNull, schema } from "@agenteschat/db";
+import { compareInOrder } from "@agenteschat/providers/plans";
+import { audienceAllowsSql } from "./ai-accounts/serves";
 import { recordPlanUsage, toolOff } from "./brains/claude-code";
 import { publishChannelEvent } from "./events";
 import type { MachineCaller } from "./machine-hub";
@@ -41,7 +50,8 @@ export interface PlanSignIn {
 
 /**
  * The plan sign-ins that may pick who answers, `userId`'s own (or anyone's, for `ai-status`), Claude before
- * ChatGPT, the most recently used first: an active CLI sign-in the person made (never a coding plan's key)
+ * ChatGPT, each in the order of use (`compareInOrder`), the computer's own sign-ins after: an active CLI sign-in the
+ * person made (never a coding plan's key)
  * that one of their own agents thinks with, once, and the computer's own Claude Code sign-in where the person
  * paired that computer, one of their agents thinks with it and it is signed in with a plan (`claude.ai`). Codex
  * doesn't say how it is signed in, so a computer's own Codex sign-in never counts. Only computers online now
@@ -53,8 +63,9 @@ export async function planSignInsOf(
   hub: Pick<MachineCaller, "status">,
   orgId: string,
   userId?: string,
+  { routing = true }: { routing?: boolean } = {},
 ): Promise<PlanSignIn[]> {
-  if (!(await routerPlanFallback(db))) return [];
+  if (routing && !(await routerPlanFallback(db))) return [];
   const [lent, own] = await Promise.all([
     db
       .select({
@@ -62,7 +73,8 @@ export async function planSignInsOf(
         kind: machineAccounts.kind,
         machineId: machineAccounts.machineId,
         ownerId: machineAccounts.createdBy,
-        usedAt: machineAccounts.lastUsedAt,
+        useOrder: machineAccounts.useOrder,
+        createdAt: machineAccounts.createdAt,
         agentId: agents.id,
         handle: agents.handle,
       })
@@ -109,10 +121,10 @@ export async function planSignInsOf(
       )
       .orderBy(asc(agents.createdAt)),
   ]);
-  const found: (PlanSignIn & { usedAt: number })[] = [];
+  const found: (PlanSignIn & { useOrder: number | null; at: number })[] = [];
   for (const r of lent) {
     // One per account: one made for all agents thinks for several of them (protocol 29).
-    // Cursor's, OpenCode's, Grok's and Antigravity's CLIs pick nobody (`brain.route` is Claude Code's and Codex's).
+    // Cursor's, OpenCode's, Grok's, Antigravity's and Devin's CLIs pick nobody (`brain.route` is Claude Code's and Codex's).
     if (
       !r.ownerId ||
       !isAccountKind(r.kind) ||
@@ -120,6 +132,7 @@ export async function planSignInsOf(
       r.kind === "opencode" ||
       r.kind === "grok" ||
       r.kind === "antigravity" ||
+      r.kind === "devin" ||
       found.some((s) => s.accountId === r.accountId)
     )
       continue;
@@ -129,7 +142,8 @@ export async function planSignInsOf(
       accountId: r.accountId,
       kind: r.kind,
       ownerId: r.ownerId,
-      usedAt: r.usedAt?.getTime() ?? 0,
+      useOrder: r.useOrder,
+      at: r.createdAt.getTime(),
     });
   }
   // One per computer: its own sign-in is one folder, whichever agent thinks with it.
@@ -141,9 +155,11 @@ export async function planSignInsOf(
       accountId: null,
       kind: "claude_code",
       ownerId: r.ownerId,
-      usedAt: 0,
+      useOrder: null,
+      at: Number.MAX_SAFE_INTEGER,
     });
   }
+  const inOrder = compareInOrder(userId ?? null);
   const ids = [...new Set(found.map((s) => s.machineId))];
   const statuses = new Map(
     await Promise.all(ids.map(async (id) => [id, await hub.status(id).catch(() => null)] as const)),
@@ -156,8 +172,90 @@ export async function planSignInsOf(
       // A sign-in made with a key is neither a plan nor free.
       return s.accountId !== null || status.executors.claude?.authMethod === "claude.ai";
     })
-    .sort((a, b) => (a.kind === b.kind ? b.usedAt - a.usedAt : a.kind === "claude_code" ? -1 : 1))
-    .map(({ usedAt: _, ...s }) => s);
+    .sort((a, b) =>
+      a.kind === b.kind
+        ? Number(a.accountId === null) - Number(b.accountId === null) || inOrder(a, b) || a.at - b.at
+        : a.kind === "claude_code"
+          ? -1
+          : 1,
+    )
+    .map(({ useOrder: _, at: _at, ...s }) => s);
+}
+
+/**
+ * One answer in `schema`'s shape from a plan (`brain.route`, every tool off), for a person's own ask where the
+ * workspace has no key: their own sign-ins first, then the ones the agents in `agentIds` think with where that plan
+ * answers them ("Atender todos"). Recorded on the plan as a summary. `none`: no such sign-in online; `busy`: each one
+ * was busy or failed.
+ */
+export async function answerOnPlan(
+  deps: { db: Database; hub: Pick<MachineCaller, "call" | "status"> },
+  orgId: string,
+  who: { userId: string; agentIds: readonly string[] },
+  ask: { system: string; prompt: string; schema: Record<string, unknown> },
+): Promise<{ json: Record<string, unknown> } | "none" | "busy"> {
+  const [own, all] = await Promise.all([
+    planSignInsOf(deps.db, deps.hub, orgId, who.userId, { routing: false }),
+    who.agentIds.length ? planSignInsOf(deps.db, deps.hub, orgId, undefined, { routing: false }) : [],
+  ]);
+  const theirs = all.filter((s) => who.agentIds.includes(s.agent.id) && s.ownerId !== who.userId && s.accountId);
+  const answers = new Set(
+    theirs.length
+      ? (
+          await deps.db
+            .select({ id: machineAccounts.id })
+            .from(machineAccounts)
+            .where(
+              and(
+                eq(machineAccounts.orgId, orgId),
+                inArray(
+                  machineAccounts.id,
+                  theirs.map((s) => s.accountId as string),
+                ),
+                audienceAllowsSql("reply", who.userId),
+              ),
+            )
+        ).map((r) => r.id)
+      : [],
+  );
+  const signIns = [...own, ...theirs.filter((s) => answers.has(s.accountId as string))].filter(
+    (s, i, list) => list.findIndex((o) => o.machineId === s.machineId && o.accountId === s.accountId) === i,
+  );
+  if (signIns.length === 0) return "none";
+  for (const s of signIns) {
+    const reply = await deps.hub
+      .call(
+        s.machineId,
+        {
+          op: "brain.route",
+          agent: s.agent,
+          kind: s.kind,
+          ...(s.accountId ? { account: s.accountId } : {}),
+          system: ask.system.slice(0, ROUTE_LIMITS.system),
+          prompt: ask.prompt.slice(0, ROUTE_LIMITS.prompt),
+          schema: ask.schema,
+        },
+        { timeoutMs: ROUTE_TIMEOUT_MS },
+      )
+      .catch(() => ({ busy: true as const }));
+    if ("busy" in reply) continue;
+    await recordPlanUsage(deps.db, {
+      orgId,
+      agentId: s.agent.id,
+      kind: "summary",
+      personId: who.userId,
+      provider: s.kind,
+      machineId: s.machineId,
+      accountId: s.accountId,
+      ...(typeof reply.model === "string" && reply.model ? { model: reply.model.slice(0, 100) } : {}),
+      inputTokens: tokens(reply.usage?.input),
+      outputTokens: tokens(reply.usage?.output),
+      cacheReadTokens: tokens(reply.usage?.cacheRead),
+      cacheWriteTokens: tokens(reply.usage?.cacheWrite),
+    }).catch(() => null);
+    return { json: reply.json };
+  }
+  return "busy";
 }
 
 const tokens = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0);

@@ -1,7 +1,9 @@
 import type { Message, MessageReceipt, ReplyRef, ThreadInfo } from "@agenteschat/client";
 import { runPosition } from "@agenteschat/client/lib/chat";
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
+import { View } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
+import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { PushOfferLine } from "../../push/PushOfferLine";
 import { FanStrip } from "../../queue/parts";
 import { useColors } from "../../shared/hooks";
@@ -13,7 +15,6 @@ import { SwipeReply } from "../SwipeReply";
 import type { MessageActionsContext } from "../sheets";
 import { ENTER, NATIVE_MENU } from "./constants";
 import type { MessageItem } from "./rows";
-import { useChatSheet } from "./sheet-mode";
 
 /** What every message row of the conversation is handed alike: callbacks that keep their identity. */
 export interface RowHands {
@@ -86,9 +87,9 @@ export const ChatMessage = memo(function ChatMessage({
   hands: RowHands;
 }) {
   const m = item.message;
+  // Measuring builds only: when the opening's first message row drew (`perf-bench`).
+  if (PERF_BENCH) markChatOpening("firstRow");
   const c = useColors();
-  // In a file's sheet (ADR 0208) a message that arrives is there at once, in place: the sheet over the file stays still.
-  const inSheet = useChatSheet() !== null;
   const dir = useRowDirectory();
   const { onReply, onMission, onRemind } = hands;
   const reply = useCallback(() => onReply(m), [onReply, m]);
@@ -111,6 +112,7 @@ export const ChatMessage = memo(function ChatMessage({
       newTurn={item.newTurn}
       run={runPosition(item.grouped, item.continued ?? false)}
       above={item.above}
+      relay={item.relay}
       aboveThread={aboveThread}
       meId={meId}
       thread={thread}
@@ -123,12 +125,8 @@ export const ChatMessage = memo(function ChatMessage({
       seenBy={seenBy}
     />
   );
-  return (
-    // My own words are there at once, whole (as every chat app's): only someone else's rise in.
-    <Animated.View
-      entering={fresh && !inSheet && m.author.id !== meId ? ENTER : undefined}
-      style={lit ? { backgroundColor: c.sunken } : undefined}
-    >
+  const parts = (
+    <>
       {/* Swipe right to answer it (a quote above the field); hold it for the system's menu (iOS) or the app's sheet. A
           message still on its way can't be swiped, and its menu offers only copying its words; the same views stand
           around it either way, so it isn't drawn again when it turns sent. The menu brings the plain view it lifts (the
@@ -152,6 +150,18 @@ export const ChatMessage = memo(function ChatMessage({
         ) : null}
         {offer ? <PushOfferLine agent={dir.nameOf(m.author)} onDone={hands.onOfferDone} /> : null}
       </LayoutAnimationConfig>
+    </>
+  );
+  const litStyle = lit ? { backgroundColor: c.sunken } : undefined;
+  // My own words are there at once, whole (as every chat app's): only someone else's rise in. Only a row that mounts
+  // fresh is an animated view, for its whole life (a view that changed kind would mount the row again): the rows a
+  // scroll mounts, nearly all of them, are plain views.
+  const [risesIn] = useState(() => fresh && m.author.id !== meId);
+  return risesIn ? (
+    <Animated.View entering={ENTER} style={litStyle}>
+      {parts}
     </Animated.View>
+  ) : (
+    <View style={litStyle}>{parts}</View>
   );
 });

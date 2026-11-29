@@ -2,7 +2,7 @@ import type { NativeStackNavigationOptions } from "expo-router";
 import { type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { ScrollToTopGuard } from "react-native-screens/experimental";
-import { IconButton, usePlateEdge } from "./IconButton";
+import { IconButton, PLATE_EDGE_ROOM, usePlateEdge } from "./IconButton";
 import type { IconName } from "./icons.data";
 import type { SFSymbolName } from "./icons.sf";
 import { HeaderSlot, useHeaderSlot } from "./navigation";
@@ -19,6 +19,8 @@ export interface HeaderMenuItem {
   sf: SFSymbolName;
   onPress: () => void;
   destructive?: boolean;
+  /** The choice in effect: the system's checkmark beside it. */
+  checked?: boolean;
 }
 
 /**
@@ -36,6 +38,8 @@ export interface HeaderAction {
   /** While what it starts is under way. */
   disabled?: boolean;
   menu?: HeaderMenuItem[];
+  /** Over the menu's choices ("Ver as conversas"). */
+  menuTitle?: string;
 }
 
 const IOS = Platform.OS === "ios";
@@ -83,12 +87,19 @@ export function useHeaderActionOptions({
   const leadSlot = useHeaderSlot(lead ?? null);
   const hasLead = lead != null;
   const describe = (list: HeaderAction[] | undefined) =>
-    (list ?? []).map(({ icon, sf, label, disabled, menu }) => ({
+    (list ?? []).map(({ icon, sf, label, disabled, menu, menuTitle }) => ({
       icon,
       sf,
       label,
       disabled,
-      menu: menu?.map(({ label: l, icon: i, sf: s, destructive }) => ({ label: l, icon: i, sf: s, destructive })),
+      menuTitle,
+      menu: menu?.map(({ label: l, icon: i, sf: s, destructive, checked }) => ({
+        label: l,
+        icon: i,
+        sf: s,
+        destructive,
+        checked,
+      })),
     }));
   const signature = JSON.stringify([describe(right), describe(leftActions)]);
   return useMemo<NativeStackNavigationOptions>(() => {
@@ -119,11 +130,15 @@ export function useHeaderActionOptions({
                       accessibilityLabel: a.label,
                       icon: barIcon(a),
                       menu: {
+                        ...(a.menuTitle ? { title: a.menuTitle } : {}),
                         items: a.menu.map((m, j) => ({
                           type: "action" as const,
+                          // The menu's row reads its `title` (the item's type has no label of its own).
+                          title: m.label,
                           label: m.label,
                           icon: { type: "sfSymbol" as const, name: m.sf },
                           destructive: m.destructive,
+                          ...(m.checked !== undefined ? { state: m.checked ? ("on" as const) : ("off" as const) } : {}),
                           onPress: pick(i, j),
                         })),
                       },
@@ -198,16 +213,22 @@ export function BarPressable({ children }: { children: ReactNode }) {
 /**
  * Buttons of a bar floating over the content (Android): one opaque plate with round ends around them, like the
  * glass capsule iOS 26 draws around a bar's buttons; one button makes a circle. Nothing of its own on iOS,
- * where the system draws the capsule.
+ * where the system draws the capsule. Its edge has room of its own inside the bar's view (`PLATE_EDGE_ROOM`): the
+ * native view that holds it clips it to its box, and the round "…" lost its ring and shadow at its four sides.
  */
 export function HeaderCapsule({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
   const edge = usePlateEdge();
   if (IOS) return <>{children}</>;
-  return <View style={[styles.row, styles.capsule, { backgroundColor: colors.glassSolid }, edge]}>{children}</View>;
+  return (
+    <View style={styles.edgeRoom}>
+      <View style={[styles.row, styles.capsule, { backgroundColor: colors.glassSolid }, edge]}>{children}</View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 4 },
   capsule: { gap: 0, borderRadius: 20 },
+  edgeRoom: PLATE_EDGE_ROOM,
 });

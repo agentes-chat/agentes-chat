@@ -33,7 +33,7 @@ import {
   useTheme,
 } from "@/ui";
 import { withAlpha } from "@/ui/palette";
-import { usePane, usePaneHeader } from "@/ui/pane";
+import { usePane, usePaneHeader, useReadableSide } from "@/ui/pane";
 import { usePaneBack } from "@/ui/pane-back";
 import { useFontScale } from "@/ui/text-scale";
 import { leadBox } from "@/ui/type-scale";
@@ -58,8 +58,29 @@ export function MentionCount({ count }: { count: number }) {
 }
 
 /**
- * The rounded square with an icon (channels, threads, missions, sheet titles): the system Settings' tile (`IconTile`,
- * the subject's color, the symbol in white). With `children` (a face, a mark of the caller's own), a neutral tile.
+ * A channel standing where a face would (Conversas' rows and pinned strip, Search, the conversation switcher, a
+ * channel's menu): the agents' quiet surface (`agentSoft`, the workspace's accent when it has one) with the "#" (a lock
+ * for a channel I'm not in) in the agent color, cornered like a face (30%). Beside an agent's sky tile and a person's
+ * photo it weighs the same, where the Settings tile's full blue was the loudest thing on the list.
+ */
+export function ChannelTile({ icon = "hash", size = 36 }: { icon?: IconName; size?: number }) {
+  const c = useColors();
+  return (
+    <View
+      style={[
+        styles.channelTile,
+        { width: size, height: size, borderRadius: Math.round(size * 0.3), backgroundColor: c.agentSoft },
+      ]}
+    >
+      <Icon name={icon} size={Math.round(size * 0.5)} color={c.agent} />
+    </View>
+  );
+}
+
+/**
+ * The rounded square with an icon (threads, missions, sheet titles): the system Settings' tile (`IconTile`, the
+ * subject's color, the symbol in white). With `children` (a face, a mark of the caller's own), a neutral tile. A channel
+ * in place of a face is `ChannelTile`.
  */
 export function Tile({ icon, size = 36, children }: { icon?: IconName; size?: number; children?: ReactNode }) {
   const c = useColors();
@@ -94,6 +115,8 @@ export interface ActionItem {
   danger?: boolean;
   disabled?: boolean;
   onPress?: () => void;
+  /** As the finger lands, before the press: asks for what the row opens (`useWarm`), so its screen comes in full. */
+  onWarm?: () => void;
 }
 
 /** An action's icon: the system's symbol at about the label's size (17 points), alone, as the system's menus show it. */
@@ -141,6 +164,7 @@ const ActionRow = memo(function ActionRow({ item: it }: { item: ActionItem; lead
           : press
       }
       disabled={it.disabled || !it.onPress}
+      onTouchStart={it.onWarm}
       accessibilityRole={it.checked === undefined ? "button" : "switch"}
       {...(it.checked === undefined ? {} : { accessibilityState: { checked: it.checked } })}
       accessibilityLabel={it.hint ? `${it.label}. ${it.hint}` : it.label}
@@ -181,7 +205,8 @@ const ActionRow = memo(function ActionRow({ item: it }: { item: ActionItem; lead
         <View style={tall ? [styles.onLine, { minHeight: line.height }] : null}>{it.trailing}</View>
       ) : null}
       {it.checked === undefined ? null : (
-        <View style={onLine(28)}>
+        // Taller than the label's line: its middle on the line's, as `GroupedRow`'s switch.
+        <View style={tall ? { marginTop: line.middle - 14, marginBottom: line.height - line.middle - 14 } : null}>
           <ToggleSwitch value={it.checked} />
         </View>
       )}
@@ -320,10 +345,20 @@ function NativeHeader({
   });
   const word = action?.label ?? null;
   const wordOff = action?.disabled ?? false;
-  // iOS: words with a wide right side (a word beside a button, several buttons) start by the back button, as the
-  // system lays out a title that can't be centred. Centred on the screen they sat against that side's buttons, far
-  // from the back button. Not a large title (the system draws it), not on Android (the bar's start already).
-  const leading = IOS && !custom && !largeTitle && text !== "" && titleSide(word, rightCount) > LEADING_FROM;
+  const wordOpens = action?.opens ?? false;
+  const { width } = useWindowDimensions();
+  const fontScale = useFontScale();
+  // iOS: words too long to centre between a wide right side (a word beside a button, several buttons) and the back
+  // button start by the back button, as the system lays out a title that can't be centred. Centred on the screen they
+  // sat against that side's buttons, far from the back button. A short one ("Você" beside "Editar") stays the system's
+  // own, centred. Not a large title (the system draws it), not on Android (the bar's start already).
+  const leading =
+    IOS &&
+    !custom &&
+    !largeTitle &&
+    text !== "" &&
+    titleSide(word, rightCount) > LEADING_FROM &&
+    !titleFitsCentred(text, titleSide(word, rightCount), width, fontScale);
   const actionOptions = useHeaderActionOptions({ right: actions, lead });
   const hasActions = (actions?.length ?? 0) > 0 || lead != null;
   // Stable options: `setOptions` runs when the title or the presence of actions change, not on
@@ -359,7 +394,7 @@ function NativeHeader({
                 type: "button" as const,
                 label: word,
                 accessibilityLabel: word,
-                variant: liquidGlass ? ("prominent" as const) : ("done" as const),
+                variant: wordVariant(wordOpens),
                 disabled: wordOff,
                 onPress: () => press.current?.(),
               },
@@ -383,11 +418,17 @@ function NativeHeader({
         : word !== null && !IOS
           ? () => (
               <View style={styles.headerRight}>
-                <Button size="sm" variant="primary" label={word} disabled={wordOff} onPress={() => press.current?.()} />
+                <Button
+                  size="sm"
+                  variant={wordOpens ? "secondary" : "primary"}
+                  label={word}
+                  disabled={wordOff}
+                  onPress={() => press.current?.()}
+                />
               </View>
             )
           : undefined,
-      ...(hasActions ? withWord(actionOptions, word, wordOff, () => press.current?.()) : null),
+      ...(hasActions ? withWord(actionOptions, word, wordOff, wordOpens, () => press.current?.()) : null),
     }),
     [
       hasActions,
@@ -409,6 +450,7 @@ function NativeHeader({
       rightNode,
       word,
       wordOff,
+      wordOpens,
     ],
   );
   // Nothing of its own in the screen, only its options: the navigator finds a screen's list through its first
@@ -426,6 +468,17 @@ const titleSide = (word: string | null, buttons: number) => {
   const right = (word ? 32 + word.length * 9 + (buttons > 0 ? 8 : 0) : 0) + 44 * buttons;
   return 16 + Math.max(44, right) + 8;
 };
+
+/**
+ * Whether the bar's title fits centred between its two sides (`side`, the wider one's), at the bar's 17 points
+ * (about 9 a letter) scaled with the person's text size.
+ */
+export const titleFitsCentred = (text: string, side: number, width: number, fontScale = 1) =>
+  text.length * 9 * fontScale <= width - 2 * side;
+
+/** The system's bar button for a word: plain when it opens a screen, filled (prominent on iOS 26) when it saves. */
+const wordVariant = (opens: boolean) =>
+  opens ? ("plain" as const) : liquidGlass ? ("prominent" as const) : ("done" as const);
 
 /** The back button's side (`titleSide` with nothing on the right). */
 const BACK_SIDE = titleSide(null, 0);
@@ -456,6 +509,7 @@ function withWord(
   opts: NativeStackNavigationOptions,
   word: string | null,
   disabled: boolean,
+  opens: boolean,
   onPress: () => void,
 ): NativeStackNavigationOptions {
   if (word === null) return opts;
@@ -468,7 +522,7 @@ function withWord(
           type: "button" as const,
           label: word,
           accessibilityLabel: word,
-          variant: liquidGlass ? ("prominent" as const) : ("done" as const),
+          variant: wordVariant(opens),
           disabled,
           onPress,
         },
@@ -482,7 +536,13 @@ function withWord(
     headerRight: (props) => (
       <View style={[styles.headerRight, styles.headerWithWord]}>
         {buttons?.(props)}
-        <Button size="sm" variant="primary" label={word} disabled={disabled} onPress={onPress} />
+        <Button
+          size="sm"
+          variant={opens ? "secondary" : "primary"}
+          label={word}
+          disabled={disabled}
+          onPress={onPress}
+        />
       </View>
     ),
   };
@@ -493,6 +553,11 @@ export interface HeaderWordAction {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  /**
+   * A word that opens another screen rather than saving this one (Você's "Editar", an agent's): the system's plain
+   * bar button, as the phone's own apps draw it, not the filled one that saves; our secondary button on Android.
+   */
+  opens?: boolean;
 }
 
 /**
@@ -583,8 +648,20 @@ export function Loaded({ children }: { children: ReactNode }) {
 /** A screen's one action, pinned under its scroll over the home indicator: always at hand, however long the list. */
 export function BottomBar({ bottom, children }: { bottom: number; children: ReactNode }) {
   const c = useColors();
+  // On a large screen its action keeps to the page's readable column (ADR 0212).
+  const side = useReadableSide();
   return (
-    <View style={[styles.bar, { paddingBottom: bottom + 10, backgroundColor: c.grouped, borderTopColor: c.line2 }]}>
+    <View
+      style={[
+        styles.bar,
+        {
+          paddingHorizontal: 16 + side,
+          paddingBottom: bottom + 10,
+          backgroundColor: c.grouped,
+          borderTopColor: c.line2,
+        },
+      ]}
+    >
       {children}
     </View>
   );
@@ -593,6 +670,7 @@ export function BottomBar({ bottom, children }: { bottom: number; children: Reac
 const styles = StyleSheet.create({
   bar: { paddingHorizontal: 16, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
   tile: { alignItems: "center", justifyContent: "center" },
+  channelTile: { alignItems: "center", justifyContent: "center", borderCurve: "continuous" },
   action: {
     flexDirection: "row",
     alignItems: "center",

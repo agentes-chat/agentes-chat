@@ -17,6 +17,7 @@ export type TextVariant =
   | "display"
   | "display2"
   | "title2"
+  | "title3"
   | "title"
   | "body"
   | "callout"
@@ -24,7 +25,9 @@ export type TextVariant =
   | "small"
   | "footnote"
   | "label"
-  | "caption";
+  | "caption"
+  | "cardTitle"
+  | "cardKind";
 export type TextTone = "ink" | "ink2" | "muted" | "faint" | "danger" | "ok";
 
 export interface TextProps extends RNTextProps {
@@ -37,6 +40,7 @@ const DEFAULT_TONE: Record<TextVariant, TextTone> = {
   display: "ink",
   display2: "ink",
   title2: "ink",
+  title3: "ink",
   title: "ink",
   body: "ink",
   callout: "ink",
@@ -45,6 +49,8 @@ const DEFAULT_TONE: Record<TextVariant, TextTone> = {
   footnote: "muted",
   label: "faint",
   caption: "faint",
+  cardTitle: "ink",
+  cardKind: "muted",
 };
 
 export const os: OS = Platform.OS === "android" ? "android" : "ios";
@@ -87,6 +93,7 @@ const VARIANT_STYLE: Record<TextVariant, [TypeStyle, Weight?]> = {
   display: ["largeTitle", TITLE_WEIGHT],
   display2: ["title1", TITLE_WEIGHT],
   title2: ["title2", weights.semibold],
+  title3: ["title3", weights.semibold],
   title: ["headline"],
   body: ["body"],
   callout: ["callout"],
@@ -95,13 +102,21 @@ const VARIANT_STYLE: Record<TextVariant, [TypeStyle, Weight?]> = {
   footnote: ["footnote"],
   label: ["footnote", weights.semibold],
   caption: ["caption"],
+  cardTitle: ["subhead", weights.semibold],
+  cardKind: ["footnote", weights.semibold],
 };
 
 /**
  * Variants: display 34 bold (the large titles), display2 28 bold (a question or a heading inside a screen:
- * "O que você precisa?", an empty state), title2 22 semibold, title 17 semibold (headline), body 17/22,
+ * "O que você precisa?", an empty state), title2 22 semibold, title3 20 semibold (a list's section, a day's heading),
+ * title 17 semibold (headline), body 17/22,
  * callout 16/21, subhead/small 15/20, footnote 13/18, label 13 semibold, caption 12/16 (iOS HIG sizes;
  * Material 3 on Android). All in the system font, so titles sit with the rest of the OS.
+ *
+ * A card in a message has one hierarchy, a step under the message's words (17), whatever the card: `cardKind` what it
+ * is, over its title (13 semibold, muted: "Mission", "Approval"); `cardTitle` its title (15 semibold, ink); `small`
+ * its own text (15); `footnote` what supports it (its state, a time, a count, a detail: 13, the state's word semibold
+ * in the state's color); `label` an action said as a word (13 semibold).
  */
 export function variantStyle(variant: TextVariant): TextStyle {
   const [style, weight] = VARIANT_STYLE[variant];

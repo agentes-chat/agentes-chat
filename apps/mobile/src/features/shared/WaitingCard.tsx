@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Button, Icon, type IconName, Sky, Text, weights } from "@/ui";
+import { Button, Icon, type IconName, Sky, Text } from "@/ui";
 import { AskButtons, ExpiryLine } from "../chat/asks";
 import { AgentFace } from "./Face";
 import { useColors, useDirectory } from "./hooks";
@@ -40,7 +40,7 @@ export interface WaitingCardProps {
 
 /**
  * One thing waiting on you, as Atividade and an agent's profile show it, read as the chat's request
- * card: the card with its cut corner (square bottom left, as the chat's blocks), the asking agent's sky faint across
+ * card: the card with its cut corner (square top left, as the chat's bubbles and blocks), the asking agent's sky faint across
  * the top (gray when no agent asks), its face with the name (15, regular: the request is the card's one bold) and
  * the kind under it (its icon quiet: no "waiting for you" mark, the card itself is the ask) and, at the right, where
  * and when; then the request in words (17 semibold), why in muted, what it goes through on one quiet line, the
@@ -108,7 +108,7 @@ export function WaitingCard({
               ) : null}
               <View style={styles.kind}>
                 <Icon name={kind.icon} size={13} color={c.muted} />
-                <Text variant="footnote" tone="muted" numberOfLines={1} style={[styles.medium, styles.shrink]}>
+                <Text variant="cardKind" numberOfLines={1} style={styles.shrink}>
                   {kind.label}
                 </Text>
               </View>
@@ -120,7 +120,7 @@ export function WaitingCard({
             ) : null}
           </View>
           {title ? (
-            <Text variant="title" tone="ink" numberOfLines={3}>
+            <Text variant="cardTitle" numberOfLines={3}>
               {title}
             </Text>
           ) : null}
@@ -154,13 +154,13 @@ export function WaitingSource({ mark, text }: { mark?: ReactNode; text: string }
   );
 }
 
-/** The cut corner: square-ish bottom left, the rest round (the chat's blocks, the web's cards). */
+/** The cut corner: square-ish top left, the rest round (the conversation's one shape: its bubbles and cards). */
 const RADIUS = 20;
 const CUT = 6;
 
 const styles = StyleSheet.create({
-  card: { borderRadius: RADIUS, borderBottomLeftRadius: CUT },
-  clip: { borderRadius: RADIUS, borderBottomLeftRadius: CUT, overflow: "hidden", paddingBottom: 14 },
+  card: { borderRadius: RADIUS, borderTopLeftRadius: CUT },
+  clip: { borderRadius: RADIUS, borderTopLeftRadius: CUT, overflow: "hidden", paddingBottom: 14 },
   sky: { position: "absolute", top: 0, left: 0, right: 0, height: 56, opacity: 0.5 },
   body: { paddingHorizontal: 16, paddingTop: 14, gap: 8 },
   hd: { flexDirection: "row", alignItems: "center", gap: 12 },
@@ -177,7 +177,6 @@ const styles = StyleSheet.create({
   // kind under it.
   where: { flexShrink: 1, maxWidth: "50%", alignSelf: "flex-start", paddingTop: 1 },
   footer: { marginTop: 12, marginHorizontal: 16, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
-  medium: { fontWeight: weights.medium },
   grow: { flex: 1, minWidth: 0 },
   shrink: { flexShrink: 1 },
   pressed: { opacity: 0.85 },

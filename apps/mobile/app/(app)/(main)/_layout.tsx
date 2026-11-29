@@ -1,9 +1,11 @@
 import { type ErrorBoundaryProps, type NativeStackNavigationOptions, Stack } from "expo-router";
 import { useMemo } from "react";
 import { slideListeners } from "@/agent/live";
+import { noteScreenMove } from "@/features/lightbox/screen";
 import { isStill, STILL_PARAM } from "@/features/links/landing";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { coverBarOptions, usePushedOptions, useScrollUnderPushedOptions, useSideInsets, useTheme } from "@/ui";
+import { noteTransitionEnd } from "@/ui/transition";
 
 /** A link straight to a pushed screen still has the tabs under it (the back button works). */
 export const unstable_settings = { anchor: "(tabs)" };
@@ -24,8 +26,9 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
  * in without its slide.
  */
 /**
- * The stack's listeners: the slide's hold on the shared clock (`slideListeners`), and a screen opened in place
- * (`stillHref`) dropping that mark once it is up, so going back slides as from any pushed screen. A conversation drops
+ * The stack's listeners: the slide's hold on the shared clock (`slideListeners`), the lightbox told as a screen
+ * starts to come or go (`noteScreenMove`: it comes back as the screen it opened over slides back in), and a screen
+ * opened in place (`stillHref`) dropping that mark once it is up, so going back slides as from any pushed screen. A conversation drops
  * it itself too (`useSettleStill`); the pages a split pushes in place when an iPhone Duo closes (ADR 0212: You's, the
  * settings' sections, an agent's) and a start screen that isn't a conversation have only this.
  */
@@ -34,11 +37,18 @@ const stackListeners = ({
   route,
 }: {
   navigation: { setParams: (params: object) => void };
-  route: { params?: object | undefined };
+  route: { key: string; params?: object | undefined };
 }) => ({
-  transitionStart: slideListeners.transitionStart,
+  transitionStart: (e: { data?: { closing?: boolean } }) => {
+    slideListeners.transitionStart();
+    noteScreenMove(route.key, e.data?.closing ? "disappear" : "appear");
+  },
+  gestureCancel: () => noteScreenMove(route.key, "cancel"),
   transitionEnd: (e: { data?: { closing?: boolean } }) => {
     slideListeners.transitionEnd();
+    // What the screen holds back for its slide (`useTransitionDone`) comes at once from now on, even in a part that
+    // mounts later.
+    if (!e.data?.closing) noteTransitionEnd(route.key);
     if (!e.data?.closing && isStill(route.params)) navigation.setParams({ [STILL_PARAM]: undefined });
   },
 });
@@ -52,6 +62,18 @@ const NEW_AGENT_ROUTES = [
   "new-agent/review",
   "new-agent/import",
   "new-agent/import-preview",
+];
+
+/** Código's screens on the grouped gray (ADR 0215): the list, a new session and where it works, a session's Git and
+ * Files, a folder, a diff and who is in it. */
+const CODING_GROUPED_ROUTES = [
+  "coding/index",
+  "coding/new",
+  "coding/where",
+  "coding/[sessionId]/index",
+  "coding/[sessionId]/files",
+  "coding/[sessionId]/diff",
+  "coding/[sessionId]/people",
 ];
 
 export default function MainStack() {
@@ -80,10 +102,14 @@ export default function MainStack() {
       // Writing a wiki page: its text and the tools over the keys lay out below an opaque bar (nothing under it).
       "wiki-write": solid,
       "block/[id]": solid,
+      // A message's table in full screen: its header row stands below an opaque bar as the rows scroll under it.
+      table: solid,
       "agent/[id]": cover,
       // The wiki's graph: its night fills the screen behind the bar.
       "wiki-map": cover,
       "connectors/[id]": cover,
+      // A service's own page: its sky under a clear bar, the system's back over it.
+      "connectors/service/[id]": cover,
       // Você: a pushed page with a clear bar over its sky; its screens pushed over it on the grouped gray.
       "me/index": cover,
       // On the sign-in's ruler, its own sky (the scanner: the camera): a clear bar, the system's back over it.
@@ -105,11 +131,16 @@ export default function MainStack() {
       "connect-ai/makers": connectAi,
       // Create an agent: one pushed screen per step, on the grouped gray its steps draw on (no white flash in a push).
       ...Object.fromEntries(NEW_AGENT_ROUTES.map((name) => [name, connectAi])),
+      // Código: its grouped screens on the gray they draw on, as the steps above (no white flash in a push).
+      ...Object.fromEntries(CODING_GROUPED_ROUTES.map((name) => [name, connectAi])),
+      // Pictures and videos opened from the Drive, a link or a notice (a message's open in the lightbox): pushed,
+      // faded in as a photo opens, black, the viewer's own bars over the picture. A screen of the stack, so the file's
+      // conversation pushes over it and its back comes back to the picture (ADR 0208); as a modal, whatever was pushed
+      // from it opened hidden under it.
       images: {
         ...base,
-        presentation: "transparentModal",
         animation: "fade",
-        contentStyle: { backgroundColor: "transparent" },
+        contentStyle: { backgroundColor: "#000000" },
       },
       // A file: pushed with its bar opaque over the file itself (a web view lays out below it, as a block does).
       "file/[id]": solid,
@@ -137,10 +168,13 @@ export default function MainStack() {
       // The computer's screen places its own banner and edges by the side insets (`useSideInsets` would add them twice).
       "computer/[agentId]": { ...solid, contentStyle: { backgroundColor: colors.bg } },
       "browser-profile/[profileId]": solid,
+      // A session's terminal (ADR 0215): the shell's page and its key row lay out below an opaque bar.
+      "coding/[sessionId]/terminal": solid,
     };
     return ({ route }: { route: { name: string; params?: object } }): NativeStackNavigationOptions => {
       const options = own[route.name] ?? page;
-      return isStill(route.params) ? { ...options, animation: "none" } : options;
+      if (isStill(route.params)) return { ...options, animation: "none" };
+      return options;
     };
   }, [colors, pushed, scrollUnder, side]);
   return (

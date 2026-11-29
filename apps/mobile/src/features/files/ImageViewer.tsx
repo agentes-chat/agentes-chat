@@ -1,21 +1,14 @@
-import { useArtifact } from "@agenteschat/client";
+import { type ArtifactDetail, useArtifact } from "@agenteschat/client";
 import { mediaKindOfArtifact } from "@agenteschat/client/lib/files";
 import { keepWhole } from "@agenteschat/client/lib/format";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { useNavigation, useRoute } from "expo-router";
-import { useNavigationState } from "expo-router/react-navigation";
+import { useNavigation } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import type { VideoPlayer as Player } from "expo-video";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { VideoPlayer as Player, VideoThumbnail } from "expo-video";
+import { type MutableRefObject, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityIndicator,
-  type LayoutChangeEvent,
-  Pressable,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { ActivityIndicator, type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-native-gesture-handler";
 import PagerView from "react-native-pager-view";
 import Animated, {
@@ -30,59 +23,29 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
-import {
-  Icon,
-  type IconName,
-  insetPastFold,
-  PressScale,
-  padPastFold,
-  SCREEN_X,
-  Text,
-  useFoldRoom,
-  useTheme,
-} from "@/ui";
+import { haptics, Icon, type IconName, PressScale, padPastFold, SCREEN_X, Text, useFoldRoom, useTheme } from "@/ui";
 import { useSettled } from "../chat/screen/opening";
 import { useMediaPins, useOpenFileTalk, useTalkFocus } from "../live-files/talk/hooks";
 import {
   commentSelection,
-  containRect,
   draftPin,
-  frameTap,
   type Mark,
   type MediaPin,
-  momentPins,
   picturePins,
   pinUnder,
   pointMark,
 } from "../live-files/talk/logic";
 import { PicturePins } from "../live-files/talk/PicturePins";
-import {
-  afterTalkSheet,
-  askTalkSheet,
-  takeReveal,
-  talkSheetMounted,
-  useAnyTalkSheet,
-  useRevealFor,
-  useTalkAbout,
-} from "../live-files/talk/store";
+import { takeReveal, useRevealFor, useTalkAbout } from "../live-files/talk/store";
 import { FileTalkLine } from "../live-files/talk/TalkLine";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { goBack } from "../shared/parts";
 import { savedAt, useFileActions, useSavedWhen } from "./actions";
-import { decodeFileList, fileInfo, pageStep } from "./logic";
-import { useRemoteFile } from "./source";
-import { ViewerVideo } from "./VideoPlayer";
-import { tellViewerPlace } from "./viewer-place";
+import { decodeFileList, fileInfo, type MediaView, pageStep } from "./logic";
+import { pictureKey, standInOf, usePicture, useRemoteFile } from "./source";
+import { keptStill, ViewerVideo } from "./VideoPlayer";
 import { PageWait, ZoomPicture } from "./ZoomPicture";
-import {
-  awaySpeed,
-  type PictureTap,
-  pullCloses,
-  pullDirection,
-  pulledPlacement,
-  pullProgress,
-  type Size,
-} from "./zoom";
+import { awaySpeed, type PictureTap, pullCloses, pullDirection, pulledPlacement, type Size } from "./zoom";
 
 /**
  * Pictures and videos, full screen, as the phone's own photos: one viewer for both, wherever they open from (a
@@ -95,45 +58,41 @@ import {
  * Fotos, Ver no Drive at the bottom (the file screen's words and icons for the same actions), the file's only actions
  * (no "…" repeating them). A tap on a picture hides and shows the bars;
  * zooming in hides them. With reduced motion a closing picture fades instead of flying off. A picture or a video has
- * its conversation (ADR 0208), as a live file does: its line over the actions, the one way into it, and its open
- * comments pinned on a picture (a tap on one opens the conversation there). The conversation comes up in the system's
- * sheet over the viewer, half the screen: it slides over the picture, which stays as it is (the line and the actions
- * step aside), still zooming and swiping, and a tap on it marks a point ("About point 4 of the image" over the composer,
- * the person's pin on the spot); a video pauses there, and a tap on its frame marks that moment and that point, the
- * comments made near the moment pinned on the frame. Turning to another picture with the sheet up, the sheet takes
- * that picture's conversation. `focusId`: a message of the conversation to open at (a link or a notice), once the
- * viewer is up.
+ * its conversation (ADR 0208), as a live file does: its line over the actions, and its open comments pinned on a
+ * picture (a tap on one opens the conversation there). The conversation is pushed over the viewer, its back coming
+ * back to the picture: the viewer is a screen of the stack (faded in, black), not a modal, so what is pushed from it
+ * shows over it. A touch held on a picture marks that point: the conversation opens about it ("About point 4 of the
+ * image" over the composer), the person's pin left on the spot while the comment is unsent. From a video that has
+ * played, its line opens the conversation about the moment it is at. `focusId`: a message of the conversation to open
+ * at (a link or a notice), once the viewer is up.
  */
 export function ImageViewer({
   files: rawFiles,
   at,
-  from,
   focusId = null,
 }: {
   files: string | string[] | undefined;
   at: string | undefined;
-  /** The stack it opened from, told where the person stops. */
-  from?: string | undefined;
   focusId?: string | null;
 }) {
   return (
     // Gestures get their own root in the modal (the app's sits under it). Toasts need none: the app's draw above any
     // screen, a modal included.
     <GestureHandlerRootView style={styles.screen}>
-      <Viewer rawFiles={rawFiles} at={at} from={from} focusId={focusId} />
+      <Viewer rawFiles={rawFiles} at={at} focusId={focusId} />
     </GestureHandlerRootView>
   );
 }
 
-const WHITE = "#fff";
-const DIM = "rgba(255,255,255,0.6)";
-const PLATE = "rgba(255,255,255,0.14)";
+export const WHITE = "#fff";
+export const DIM = "rgba(255,255,255,0.6)";
+export const PLATE = "rgba(255,255,255,0.14)";
 /** ‹ and ›'s plate: they sit on the picture itself, and a white chevron on a light plate vanishes on a light picture. */
-const SCRIM = "rgba(0,0,0,0.45)";
+export const SCRIM = "rgba(0,0,0,0.45)";
 /** The round buttons over the picture. */
-const ROUND = 44;
+export const ROUND = 44;
 /** The black between two pictures as they slide. */
-const GAP = 20;
+export const GAP = 20;
 /** A pull let go short of closing: back fast from the speed it was let go at, with the slightest bounce (it was thrown). */
 const BACK_SPRING = { stiffness: 700, damping: 50, mass: 1 };
 /** A pull that closes: the picture carries on the way it was going, at the speed it left the finger. */
@@ -143,34 +102,22 @@ const AWAY_SPRING = { stiffness: 180, damping: 26, mass: 1, overshootClamping: t
  * change, kept with reduced motion (the system setting would otherwise skip it).
  */
 const FADE_OUT = { duration: 180, reduceMotion: ReduceMotion.Never };
-/**
- * Under a video's frame the system's controls (play, the timeline): a tap there is theirs while the sheet is up, the
- * rest of the frame marks.
- */
-const VIDEO_CONTROLS = 64;
+/** A video that has played past this (seconds): its line opens the conversation about that moment. */
+export const PLAYED_S = 0.5;
 
 function Viewer({
   rawFiles,
   at,
-  from,
   focusId,
 }: {
   rawFiles: string | string[] | undefined;
   at: string | undefined;
-  from: string | undefined;
   focusId: string | null;
 }) {
-  const { t } = useTranslation();
   const orgId = useOrgId();
-  const dir = useDirectory();
-  const savedWhen = useSavedWhen();
-  const insets = useSafeAreaInsets();
   const { reducedMotion } = useTheme();
   const { width, height } = useWindowDimensions();
   const screen = useMemo(() => ({ width, height }), [width, height]);
-  // Folded like a book (ADR 0212), the bottom bar's line and actions and the Comment hint keep to the half past the
-  // fold; the picture passes under it, the buttons at the screen's edges stay where they are.
-  const foldSide = useFoldRoom();
   const pager = useRef<PagerView>(null);
   const files = decodeFileList(rawFiles);
   const first = Math.min(Math.max(Number(at) || 0, 0), Math.max(files.length - 1, 0));
@@ -190,32 +137,18 @@ function Viewer({
   const drag = useDerivedValue(() => pullY.value + away.value);
   const current = files[index];
   const detail = useArtifact(orgId, current?.id ?? null, current?.version).data;
-  const actions = useFileActions(detail);
   const closed = useRef(false);
-  // With the conversation's sheet up, a step back would take the sheet: it goes first, then the viewer.
   const close = useCallback(() => {
     if (closed.current) return;
     closed.current = true;
-    if (talkSheetMounted()) askTalkSheet({ kind: "close" });
-    void afterTalkSheet().then(() => goBack());
+    goBack();
   }, []);
-  const currentId = current?.id;
-  useEffect(() => {
-    if (from && currentId) tellViewerPlace(from, currentId);
-  }, [from, currentId]);
-  // A screen opened from the conversation's sheet over the viewer (someone's page, another conversation) is pushed in
-  // the stack under the viewer, where it would stay hidden: the viewer leaves the stack, and that screen shows.
+  // The page it is on, kept in its route: a message's line about this picture, tapped in its conversation pushed over
+  // it, comes back here rather than opening a second viewer (`fileUnder`).
   const navigation = useNavigation();
-  const routeKey = useRoute().key;
-  const covered = useNavigationState((state) => {
-    const at = state.routes.findIndex((r) => r.key === routeKey);
-    return at >= 0 && at < state.routes.length - 1;
-  });
   useEffect(() => {
-    if (!covered || closed.current) return;
-    closed.current = true;
-    navigation.dispatch({ type: "POP", payload: { count: 1 }, source: routeKey, target: navigation.getState()?.key });
-  }, [covered, navigation, routeKey]);
+    navigation.setParams({ at: String(index) } as never);
+  }, [navigation, index]);
 
   // ── The file's conversation (ADR 0208) ────────────────────────────────────────────────────────────────────────
   // A picture or a video (a PDF opens on its own screen); its comments, numbered as the conversation has them.
@@ -223,45 +156,33 @@ function Viewer({
   const talkFile = media ? detail : undefined;
   const pins = useMediaPins(talkFile);
   const openTalk = useOpenFileTalk(talkFile);
-  // The conversation's sheet, over this picture (`sheet`) or over another one of this viewer's (it then takes this
-  // one's conversation: the person turned the page with it up).
-  const shownSheet = useAnyTalkSheet();
-  const sheet = shownSheet && talkFile && shownSheet.fileId === talkFile.id ? shownSheet : null;
-  const sheetUp = sheet !== null;
-  const fileIds = files.map((f) => f.id).join(",");
-  const sheetElsewhere = shownSheet && talkFile && shownSheet.fileId !== talkFile.id ? shownSheet.fileId : null;
-  // Once per page turned to.
-  const followed = useRef<string | null>(null);
-  useEffect(() => {
-    if (!sheetElsewhere || !talkFile || followed.current === talkFile.id) return;
-    if (!fileIds.split(",").includes(sheetElsewhere)) return;
-    followed.current = talkFile.id;
-    openTalk({ selection: null });
-  }, [sheetElsewhere, talkFile, fileIds, openTalk]);
-  // A link or a notice named one of its messages: the sheet comes up at it once the viewer is in (presented before,
-  // it would be under the viewer).
+  // A link or a notice named one of its messages: the conversation is pushed at it once the viewer is in.
   const settled = useSettled(false);
   useTalkFocus(talkFile, settled ? focusId : null);
-  // The comment being written: the person's pin where they tapped, the number it will take.
+  // The comment being written about a point: the person's pin on the spot, the number it will take, until it is sent.
   const meId = useMeId();
-  const about = useTalkAbout(sheet?.channelId ?? "");
+  const about = useTalkAbout(talkFile?.conversation?.channelId ?? "");
   const draft = useMemo(
     () => (talkFile ? draftPin(about, talkFile.id, meId ? { type: "user", id: meId } : null) : null),
     [about, talkFile, meId],
   );
   const openPin = useCallback((messageId: string) => openTalk({ messageId, selection: null }), [openTalk]);
-  // A tap with the sheet up marks the spot (and a video's moment): the quote over the composer says which, "About
-  // point 4 of the image".
+  // A touch held on the picture marks the spot: the conversation opens about it, "About point 4 of the image".
   const markHere = useCallback(
     (where: { mark: Mark; time?: number }) => {
-      if (talkFile) openTalk({ selection: commentSelection(pins, where, talkFile.shownVersion) });
+      if (!talkFile) return;
+      haptics.medium();
+      openTalk({ selection: commentSelection(pins, where, talkFile.shownVersion) });
     },
     [talkFile, pins, openTalk],
   );
-  // The sheet up: the bars stay (a tap marks now, it no longer hides them).
-  useEffect(() => {
-    if (sheetUp) setChrome(true);
-  }, [sheetUp]);
+  // The moment the video in sight is at (its page tells it): a played one's line opens the conversation about it.
+  const videoClock = useRef<(() => number) | null>(null);
+  const openLine = useCallback(() => {
+    const time = media === "video" ? (videoClock.current?.() ?? 0) : 0;
+    if (talkFile && time > PLAYED_S) openTalk({ selection: commentSelection(pins, { time }, talkFile.shownVersion) });
+    else openTalk({ selection: null });
+  }, [media, talkFile, pins, openTalk]);
 
   // Zoomed in, the pager holds still (the fingers move the picture), the side buttons step aside and the bars go.
   const onZoom = useCallback((now: boolean) => {
@@ -272,28 +193,17 @@ function Viewer({
   // A video's page keeps the bars: its taps are its own controls'.
   const showChrome = useCallback(() => setChrome(true), []);
 
-  const prev = pageStep(index, -1, files.length);
-  const next = pageStep(index, 1, files.length);
   // The side buttons: the pager slides there, as a swipe would.
-  const turn = (to: number | null) => {
-    if (to === null) return;
+  const turn = (to: number) => {
     if (reducedMotion) pager.current?.setPageWithoutAnimation(to);
     else pager.current?.setPage(to);
   };
 
-  const backdrop = useAnimatedStyle(() => ({ opacity: 1 - pullProgress(drag.value, height) }));
-
-  const info = detail ? fileInfo(detail) : null;
-  const author = detail ? dir.nameOf(detail.createdBy) : "";
-  const place = files.length > 1 ? t("mobile.files.place", { index: index + 1, count: files.length }) : "";
-  const sub = detail
-    ? [place, author, savedWhen(savedAt(detail))].filter(Boolean).map(keepWhole).join(" · ")
-    : keepWhole(place);
-
   return (
     <View style={styles.screen}>
       <StatusBar style="light" hidden={!chrome} animated />
-      <Animated.View style={[StyleSheet.absoluteFill, styles.black, backdrop]} />
+      {/* Black under the pages: a screen of the stack, nothing of the one under it shows through as it is pulled. */}
+      <View style={[StyleSheet.absoluteFill, styles.black]} />
       <PagerView
         ref={pager}
         // As wide as the screen and the gap: each page holds its picture at the screen's width, the gap's black on
@@ -316,6 +226,7 @@ function Viewer({
               <Page
                 id={f.id}
                 {...(f.version !== undefined ? { version: f.version } : {})}
+                {...(f.view ? { view: f.view } : {})}
                 screen={screen}
                 bars={bars}
                 active={i === index}
@@ -324,7 +235,8 @@ function Viewer({
                 pullY={pullY}
                 away={away}
                 leaving={leaving}
-                sheet={i === index && sheet ? { reserve: sheet.reserve, pins, draft } : null}
+                draft={i === index ? draft : null}
+                videoClock={videoClock}
                 onTap={onTap}
                 onZoom={onZoom}
                 onVideo={showChrome}
@@ -337,101 +249,19 @@ function Viewer({
         ))}
       </PagerView>
 
-      <Chrome
-        visible={chrome}
+      <ViewerBars
+        detail={detail}
+        index={index}
+        count={files.length}
+        chrome={chrome}
+        zoomed={zoomed}
         drag={drag}
-        style={[styles.top, { paddingTop: insets.top + 8 }]}
-        onHeight={(top) => setBars((b) => (b.top === top ? b : { ...b, top }))}
-      >
-        {/* A shade behind the bar, fading into the picture past it: the name and × read over any picture, and the
-            picture's edge melts into the black above it instead of meeting it in a line. */}
-        <LinearGradient pointerEvents="none" colors={SHADE_DOWN} locations={SHADE_STOPS} style={styles.shadeTop} />
-        {/* × on the left: the file's actions are the row at the bottom, never repeated in a "…" here. */}
-        <Round icon="x" label={t("mobile.common.close")} onPress={close} />
-        {/* The name and its line in the bar's middle, as a pushed screen's title and subtitle: one line each, a long
-            name shortened in its middle so its end (the kind of file) stays. */}
-        <View style={styles.title}>
-          <Text variant="body" style={[styles.bold, { color: WHITE }]} numberOfLines={1} ellipsizeMode="middle">
-            {info?.name ?? ""}
-          </Text>
-          {sub ? (
-            <Text variant="footnote" style={[styles.titleLine, { color: DIM }]} numberOfLines={1}>
-              {sub}
-            </Text>
-          ) : null}
-        </View>
-        {/* A space as wide as the ×, so the title stands in the screen's middle: the conversation's one way in is its
-            line at the bottom (ADR 0208). */}
-        <View pointerEvents="none" style={styles.round} />
-      </Chrome>
-
-      {/* With the sheet up at its first height and nothing marked yet: what a tap does now, under the bar. */}
-      {sheetUp && sheet.detent === 0 && !draft && media ? (
-        <View
-          pointerEvents="none"
-          style={[styles.hintAt, { top: bars.top + 8 }, foldSide && insetPastFold(foldSide, SCREEN_X)]}
-        >
-          <View style={styles.hint}>
-            <Text variant="footnote" style={{ color: WHITE }} numberOfLines={2}>
-              {t(media === "video" ? "mobile.files.talk.hint.video" : "mobile.files.talk.hint.image")}
-            </Text>
-          </View>
-        </View>
-      ) : null}
-
-      {/* Gone while zoomed, as the swipe is: the fingers move the picture then. Gone too while the conversation's sheet
-          is up, fading where they stand (a swipe still turns the page, the sheet following it): moved above the sheet,
-          they jumped as it came up and again as it settled. */}
-      {files.length > 1 ? (
-        <Chrome
-          visible={chrome && !zoomed && !shownSheet}
-          drag={drag}
-          style={[styles.sides, { top: height / 2 - ROUND / 2 }]}
-        >
-          {prev !== null ? (
-            <View style={[styles.side, { left: insets.left + 12 }]}>
-              <Round icon="left" label={t("mobile.files.previous")} plate={SCRIM} onPress={() => turn(prev)} />
-            </View>
-          ) : null}
-          {next !== null ? (
-            <View style={[styles.side, { right: insets.right + 12 }]}>
-              <Round icon="right" label={t("mobile.files.next")} plate={SCRIM} onPress={() => turn(next)} />
-            </View>
-          ) : null}
-        </Chrome>
-      ) : null}
-
-      {/* Under the sheet while it is up: its line and the actions step aside. */}
-      <Chrome
-        visible={chrome && !shownSheet}
-        drag={drag}
-        style={[styles.bottom, { paddingBottom: insets.bottom + 14 }, foldSide ? padPastFold(foldSide, 0) : {}]}
-        onHeight={(bottom) => setBars((b) => (b.bottom === bottom ? b : { ...b, bottom }))}
-      >
-        <LinearGradient pointerEvents="none" colors={SHADE_UP} locations={SHADE_STOPS} style={styles.shadeBottom} />
-        {/* The file's conversation over its actions, as under a live file: a tap brings up its sheet. */}
-        {talkFile ? <FileTalkLine file={talkFile} bare /> : null}
-        <View style={styles.actions}>
-          {detail?.inDrive !== false ? (
-            <Action icon="person" label={t("share.button")} disabled={!detail} onPress={actions.shareSheet} />
-          ) : null}
-          <Action
-            icon="share"
-            label={t("mobile.files.sendCopy")}
-            busy={actions.busy === "share"}
-            disabled={!detail}
-            onPress={actions.share}
-          />
-          <Action
-            icon="photos"
-            label={t("mobile.files.savePhotos")}
-            busy={actions.busy === "photos"}
-            disabled={!detail}
-            onPress={actions.savePhotos}
-          />
-          <Action icon="drive" label={t("mobile.files.drive")} disabled={!detail} onPress={actions.drive} />
-        </View>
-      </Chrome>
+        screenHeight={height}
+        onClose={close}
+        onTurn={turn}
+        onLine={openLine}
+        onBars={setBars}
+      />
     </View>
   );
 }
@@ -441,14 +271,13 @@ function Viewer({
  * one in sight at 1×, the pull to close, there from the first frame: a page still loading, or one that couldn't, is
  * swiped away as a picture is. The picture stays under the finger (`pulledPlacement`) and can be caught again while it
  * springs back; let go, where it would come to rest decides (`pullCloses`), and it leaves or springs back from the
- * speed it was let go at. A picture's open comments are pinned on it (ADR 0208): a tap on a pin opens its message.
- * With the conversation's sheet up (`sheet`, on the page in sight) a picture stays as it is, the sheet over it (a video
- * keeps between the bar and the sheet, its controls in sight), a tap marks a point (the draft's pin on it) and the pull
- * to close rests (the sheet goes down first); else a tap shows or hides the bars.
+ * speed it was let go at. A picture's open comments are pinned on it (ADR 0208): a tap on a pin opens its message,
+ * a touch held on the picture marks that point (`onMark`, the draft's pin on it), any other tap shows or hides the bars.
  */
 function Page({
   id,
   version,
+  view,
   screen,
   bars,
   active,
@@ -457,7 +286,8 @@ function Page({
   pullY,
   away,
   leaving,
-  sheet,
+  draft,
+  videoClock,
   onTap,
   onZoom,
   onVideo,
@@ -467,6 +297,8 @@ function Page({
 }: {
   id: string;
   version?: number;
+  /** A picture or a video, when the place it opened from knew: drawn at once, before its details load. */
+  view?: MediaView;
   screen: Size;
   bars: { top: number; bottom: number };
   active: boolean;
@@ -475,8 +307,10 @@ function Page({
   pullY: SharedValue<number>;
   away: SharedValue<number>;
   leaving: SharedValue<boolean>;
-  /** The conversation's sheet up over this page: the room it takes, the file's comments, the one being written. */
-  sheet: { reserve: number; pins: readonly MediaPin[]; draft: MediaPin | null } | null;
+  /** The comment being written about a point of this page's picture: its pin, on the page in sight. */
+  draft: MediaPin | null;
+  /** Where the page in sight tells the moment its video is at. */
+  videoClock: MutableRefObject<(() => number) | null>;
   onTap: () => void;
   onZoom: (zoomed: boolean) => void;
   onVideo: () => void;
@@ -488,10 +322,19 @@ function Page({
   const { reducedMotion } = useTheme();
   const artifact = useArtifact(orgId, id, version);
   const info = artifact.data ? fileInfo(artifact.data) : null;
-  // Known once its details load (a picture when they can't).
-  const video = info ? info.view === "video" : artifact.isError ? false : null;
-  // A picture's link is the one the message or the Drive already holds, so it shows at once; a video reads its own.
-  const link = useRemoteFile(orgId, video ? null : id, version);
+  // Known from where it opened, else once its details load (a picture when they can't).
+  const video = info ? info.view === "video" : view ? view === "video" : artifact.isError ? false : null;
+  // A picture as its message drew it: the copy already on the phone, with no link to wait for, else the link the
+  // message or the Drive holds. A video reads its own (`PageVideo`).
+  const picture = usePicture(orgId, video ? null : id, version);
+  // The server's small copy a tile drew of it (a Drive card's): there at once, under the whole picture until that is
+  // drawn over it, with no spinner meanwhile.
+  const [standIn] = useState(() => standInOf(id, version));
+  const [whole, setWhole] = useState(false);
+  const onDrawn = useCallback(() => {
+    // A frame later, so the whole picture is on screen before the one under it goes.
+    requestAnimationFrame(() => setWhole(true));
+  }, []);
   const [zoomed, setZoomed] = useState(false);
   useEffect(() => {
     if (active && video) onVideo();
@@ -506,19 +349,22 @@ function Page({
   // Its open comments' pins, on a picture (ADR 0208).
   const pins = useMediaPins(mediaKindOfArtifact(artifact.data) === "image" ? artifact.data : undefined);
   const shownPins = useMemo(() => picturePins(pins), [pins]);
-  const marking = sheet !== null;
   const tapped = useCallback(
     (at: PictureTap) => {
-      // A pin under the finger opens its message, the sheet up or not; with it up, the tap is a point on the picture.
+      // A pin under the finger opens its message; anywhere else the bars come and go.
       const pin = pinUnder(shownPins, at);
-      const mark = marking && !pin ? pointMark(at) : null;
       if (pin) onPin(pin.messageId);
-      else if (mark) onMark({ mark });
-      else if (!marking) onTap();
+      else onTap();
     },
-    [shownPins, marking, onPin, onMark, onTap],
+    [shownPins, onPin, onTap],
   );
-  const draft = sheet?.draft ?? null;
+  const held = useCallback(
+    (at: PictureTap) => {
+      const mark = pointMark(at);
+      if (mark) onMark({ mark });
+    },
+    [onMark],
+  );
   // A comment's line about a moment of this video opened it: it starts there, once.
   const waiting = useRevealFor(id);
   const [startAt, setStartAt] = useState<number | undefined>(undefined);
@@ -533,7 +379,7 @@ function Page({
   const grab = useSharedValue({ x: 0, y: 0 });
   const shown = useSharedValue(1);
   const pull = usePanGesture({
-    enabled: active && !zoomed && !paging && !marking,
+    enabled: active && !zoomed && !paging,
     activeOffsetY: [-10, 10],
     failOffsetX: [-10, 10],
     maxPointers: 1,
@@ -590,6 +436,15 @@ function Page({
   const key = `${id}@${version ?? "latest"}`;
   return (
     <Animated.View style={[screen, placed]}>
+      {standIn && !whole && !video ? (
+        <Image
+          source={standIn}
+          contentFit="contain"
+          transition={0}
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
       {video ? (
         <GestureDetector gesture={pull}>
           <View style={screen} collapsable={false}>
@@ -600,25 +455,25 @@ function Page({
               active={active}
               bars={bars}
               startAt={startAt}
-              sheet={sheet}
-              onPin={onPin}
-              onMark={onMark}
+              videoClock={videoClock}
             />
           </View>
         </GestureDetector>
-      ) : video === false && link.data ? (
-        // The whole screen's, the sheet up or not: the sheet slides over the picture, which never lays out again under
-        // it (laid out anew above the sheet, it jumped and jittered as the sheet came up and moved).
+      ) : video === false && picture.source ? (
         <ZoomPicture
-          source={link.data}
+          source={picture.source}
           cacheKey={key}
           screen={screen}
           pull={pull}
           enabled={!paging}
           active={active}
           onTap={tapped}
+          onLongPress={active ? held : undefined}
           onZoom={zoomChanged}
-          onRetry={() => void link.refetch()}
+          onRetry={picture.retry}
+          onSourceError={picture.onError}
+          onDrawn={onDrawn}
+          standIn={standIn !== null}
           overlay={
             shownPins.length > 0 || draft
               ? (zoom) => <PicturePins pins={shownPins} zoom={zoom} draft={draft} />
@@ -629,10 +484,11 @@ function Page({
         <GestureDetector gesture={pull}>
           <View style={screen} collapsable={false}>
             <PageWait
-              failed={link.isError}
-              retrying={link.isFetching}
+              failed={picture.failed}
+              retrying={picture.retrying}
+              standIn={standIn !== null && !video}
               onRetry={() => {
-                void link.refetch();
+                picture.retry();
                 if (artifact.isError) void artifact.refetch();
               }}
             />
@@ -646,98 +502,69 @@ function Page({
 /**
  * A video's page: the system's player between the bars, playing while in sight, from a link of its own read once
  * (`once`), so the app coming back to the front, or a new link anywhere, never starts it over. One this phone can't
- * play says so (it can still be sent, shared or opened in the Drive below). With the conversation's sheet up (`sheet`,
- * ADR 0208) it pauses (and stays paused once the sheet goes, until the person plays it), lays out above the sheet, and
- * a tap on the frame marks that moment and that point; the comments made near the moment it is at stand pinned on the
- * frame, and a tap on one opens its message. The system's controls under the frame stay the system's (moving the
- * moment). The phone's player draws its own timeline, so the comments are not marked on it.
+ * play says so (it can still be sent, shared or opened in the Drive below). The frame is the system's player's whole
+ * (its taps are its controls'); in sight, it tells the viewer the moment it is at (`videoClock`), which the line of its
+ * conversation opens about once it has played (ADR 0208). In the lightbox, `handed` is what its tile in the message
+ * holds: the cover it showed, and its link while that has life ahead (the player starts from it at once).
  */
-function PageVideo({
+export function PageVideo({
   id,
   version,
   name,
   active,
   bars,
   startAt,
-  sheet,
-  onPin,
-  onMark,
+  videoClock,
+  handed,
 }: {
   id: string;
-  version?: number;
+  version?: number | undefined;
   name: string;
   active: boolean;
   bars: { top: number; bottom: number };
   /** The moment it starts from (a comment's). */
   startAt: number | undefined;
-  sheet: { reserve: number; pins: readonly MediaPin[]; draft: MediaPin | null } | null;
-  onPin: (messageId: string) => void;
-  onMark: (where: { mark: Mark; time?: number }) => void;
+  videoClock: MutableRefObject<(() => number) | null>;
+  handed?:
+    | { source: { uri: string; headers?: Record<string, string> } | null; frame: VideoThumbnail | null }
+    | undefined;
 }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
-  const link = useRemoteFile(orgId, id, version, { once: true });
-  // Its player: the moment it is at and its size, read when a tap marks it.
+  // The tile's link failed to play: a link of its own instead, before saying it can't play.
+  const [ownLink, setOwnLink] = useState(false);
+  const fromTile = handed?.source && !ownLink ? handed.source : null;
+  // A link of its own only when the tile handed none (opened from the Drive, a link, a notice, or an old link).
+  const link = useRemoteFile(orgId, fromTile ? null : id, version, { once: true });
+  // Its player: the moment it is at, read when its conversation opens.
   const player = useRef<Player | null>(null);
   const ownPlayer = useCallback((p: Player | null) => {
     player.current = p;
   }, []);
+  useEffect(() => {
+    if (!active) return;
+    const read = () => {
+      try {
+        return player.current?.currentTime ?? 0;
+      } catch {
+        // Released with its page.
+        return 0;
+      }
+    };
+    videoClock.current = read;
+    return () => {
+      if (videoClock.current === read) videoClock.current = null;
+    };
+  }, [active, videoClock]);
   const [unplayable, setUnplayable] = useState(false);
-  const source = useMemo(() => (link.data ? { uri: link.data.uri, headers: link.data.headers } : null), [link.data]);
-  // ── Marking with the sheet up ──
-  const marking = sheet !== null && active;
-  // Paused once the sheet came up, until the page goes out of sight (the person plays it again with its controls).
-  const [held, setHeld] = useState(false);
-  useEffect(() => {
-    if (marking) setHeld(true);
-  }, [marking]);
-  useEffect(() => {
-    if (!active) setHeld(false);
-  }, [active]);
-  // The moment it is at and its own size, read from the player (the frame's comments and where a tap lands).
-  const [moment, setMoment] = useState(0);
-  const [size, setSize] = useState<Size | null>(null);
-  const [frame, setFrame] = useState<Size | null>(null);
-  const read = useCallback(() => {
-    const p = player.current;
-    let now: { time: number; size: Size | null } = { time: 0, size: null };
-    try {
-      if (p) now = { time: p.currentTime, size: p.videoTrack?.size ?? null };
-    } catch {
-      // Released with its page.
-    }
-    setMoment(now.time);
-    if (now.size) setSize(now.size);
-    return now;
-  }, []);
-  // Read again once a comment's line moved it (`startAt`, set on the player first: its effect runs before this one).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `startAt` moves the player, read here
-  useEffect(() => {
-    if (marking) read();
-  }, [marking, read, startAt]);
-  const shownPins = useMemo(() => (sheet && marking ? momentPins(sheet.pins, moment) : []), [sheet, marking, moment]);
-  const one = useSharedValue(1);
-  const shown = frame ? containRect(frame, size) : null;
-  const tap = (x: number, y: number) => {
-    if (!frame) return;
-    const now = read();
-    const at = frameTap({ x, y }, frame, now.size ?? size);
-    const pin = pinUnder(sheet ? momentPins(sheet.pins, now.time) : [], at);
-    if (pin) {
-      onPin(pin.messageId);
-      return;
-    }
-    const mark = pointMark(at);
-    if (mark) onMark({ mark, time: now.time });
-  };
+  const source = useMemo(
+    () => fromTile ?? (link.data ? { uri: link.data.uri, headers: link.data.headers } : null),
+    [fromTile, link.data],
+  );
+  // The cover its message showed: it opens on it, never on black, while the player gets ready.
+  const poster = handed?.frame ?? keptStill(pictureKey(id, version));
   return (
-    <View
-      style={[styles.videoFrame, { top: bars.top, bottom: marking && sheet ? sheet.reserve : bars.bottom }]}
-      onLayout={(e) => {
-        const { width, height } = e.nativeEvent.layout;
-        setFrame((f) => (f && f.width === width && f.height === height ? f : { width, height }));
-      }}
-    >
+    <View style={[styles.videoFrame, { top: bars.top, bottom: bars.bottom }]}>
       {unplayable ? (
         <View style={[StyleSheet.absoluteFill, styles.center, styles.cantPlay]}>
           <Icon name="play" size={30} color={DIM} />
@@ -747,43 +574,174 @@ function PageVideo({
         </View>
       ) : source ? (
         <ViewerVideo
-          key={`${id}@${version ?? "latest"}`}
+          key={`${id}@${version ?? "latest"}${fromTile ? "" : ":own"}`}
           source={source}
           name={name}
-          active={active && !marking && !held}
-          onFailed={() => setUnplayable(true)}
+          active={active}
+          onFailed={() => (fromTile ? setOwnLink(true) : setUnplayable(true))}
           startAt={startAt}
           onPlayer={ownPlayer}
-          onMoment={marking ? setMoment : undefined}
+          poster={poster}
         />
       ) : (
-        <PageWait icon="play" failed={link.isError} retrying={link.isFetching} onRetry={() => void link.refetch()} />
-      )}
-      {marking && source && !unplayable ? (
         <>
-          {shown ? (
-            <View
-              pointerEvents="none"
-              style={[styles.framePins, { left: shown.left, top: shown.top, width: shown.width, height: shown.height }]}
-            >
-              <PicturePins pins={shownPins} zoom={one} draft={sheet?.draft ?? null} />
-            </View>
+          {poster && !link.isError ? (
+            <Image
+              source={poster}
+              contentFit="contain"
+              transition={0}
+              accessible={false}
+              style={StyleSheet.absoluteFill}
+            />
           ) : null}
-          {/* Over the frame, the system's controls left free under it. */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("mobile.files.talk.markVideo")}
-            onPress={(e) => tap(e.nativeEvent.locationX, e.nativeEvent.locationY)}
-            style={styles.frameTaps}
-          />
+          <PageWait icon="play" failed={link.isError} retrying={link.isFetching} onRetry={() => void link.refetch()} />
         </>
-      ) : null}
+      )}
     </View>
   );
 }
 
+/**
+ * The viewer's bars over its pictures, the same wherever it opens (its screen, and the lightbox a message's pictures
+ * open in): × with the name and its line on top, ‹ › on the sides (gone while zoomed in, as the swipe is), and at the
+ * bottom the file's conversation line (ADR 0208) over its actions, the file's only ones (no "…" repeating them). They
+ * fade with a tap, and while a picture is pulled (`drag`). `onBars`: how tall the top and bottom bars are (a video sits
+ * between them, its own controls clear of ours). `onDrive`: "View in Drive" goes through it (the lightbox steps aside once the Drive is in front).
+ */
+export function ViewerBars({
+  detail,
+  index,
+  count,
+  chrome,
+  zoomed,
+  drag,
+  screenHeight,
+  onClose,
+  onTurn,
+  onLine,
+  onDrive,
+  onBars,
+}: {
+  detail: ArtifactDetail | undefined;
+  index: number;
+  count: number;
+  chrome: boolean;
+  zoomed: boolean;
+  drag: Readonly<SharedValue<number>>;
+  /** The height the viewer has (‹ › stand in its middle). */
+  screenHeight: number;
+  onClose: () => void;
+  onTurn: (to: number) => void;
+  onLine: () => void;
+  onDrive?: ((go: () => void) => void) | undefined;
+  onBars: (update: (bars: { top: number; bottom: number }) => { top: number; bottom: number }) => void;
+}) {
+  const { t } = useTranslation();
+  const dir = useDirectory();
+  const savedWhen = useSavedWhen();
+  const insets = useSafeAreaInsets();
+  // Folded like a book (ADR 0212), the bottom bar's line and actions keep to the half past the fold; the buttons at
+  // the screen's edges stay where they are.
+  const foldSide = useFoldRoom();
+  const actions = useFileActions(detail);
+  const talkFile = mediaKindOfArtifact(detail) ? detail : undefined;
+  const info = detail ? fileInfo(detail) : null;
+  const author = detail ? dir.nameOf(detail.createdBy) : "";
+  const place = count > 1 ? t("mobile.files.place", { index: index + 1, count }) : "";
+  const sub = detail
+    ? [place, author, savedWhen(savedAt(detail))].filter(Boolean).map(keepWhole).join(" · ")
+    : keepWhole(place);
+  const prev = pageStep(index, -1, count);
+  const next = pageStep(index, 1, count);
+  return (
+    <>
+      <Chrome
+        visible={chrome}
+        drag={drag}
+        style={[styles.top, { paddingTop: insets.top + 8 }]}
+        onHeight={(top) => onBars((b) => (b.top === top ? b : { ...b, top }))}
+      >
+        {/* A shade behind the bar, fading into the picture past it: the name and × read over any picture, and the
+            picture's edge melts into the black above it instead of meeting it in a line. */}
+        <LinearGradient pointerEvents="none" colors={SHADE_DOWN} locations={SHADE_STOPS} style={styles.shadeTop} />
+        {/* × on the left: the file's actions are the row at the bottom, never repeated in a "…" here. */}
+        <Round icon="x" label={t("mobile.common.close")} onPress={onClose} />
+        {/* The name and its line in the bar's middle, as a pushed screen's title and subtitle: one line each, a long
+            name shortened in its middle so its end (the kind of file) stays. */}
+        <View style={styles.title}>
+          <Text variant="body" style={[styles.bold, { color: WHITE }]} numberOfLines={1} ellipsizeMode="middle">
+            {info?.name ?? ""}
+          </Text>
+          {sub ? (
+            <Text variant="footnote" style={[styles.titleLine, { color: DIM }]} numberOfLines={1}>
+              {sub}
+            </Text>
+          ) : null}
+        </View>
+        {/* A space as wide as the ×, so the title stands in the screen's middle: the conversation's one way in is its
+            line at the bottom (ADR 0208). */}
+        <View pointerEvents="none" style={styles.round} />
+      </Chrome>
+
+      {count > 1 ? (
+        <Chrome visible={chrome && !zoomed} drag={drag} style={[styles.sides, { top: screenHeight / 2 - ROUND / 2 }]}>
+          {prev !== null ? (
+            <View style={[styles.side, { left: insets.left + 12 }]}>
+              <Round icon="left" label={t("mobile.files.previous")} plate={SCRIM} onPress={() => onTurn(prev)} />
+            </View>
+          ) : null}
+          {next !== null ? (
+            <View style={[styles.side, { right: insets.right + 12 }]}>
+              <Round icon="right" label={t("mobile.files.next")} plate={SCRIM} onPress={() => onTurn(next)} />
+            </View>
+          ) : null}
+        </Chrome>
+      ) : null}
+
+      <Chrome
+        visible={chrome}
+        drag={drag}
+        style={[styles.bottom, { paddingBottom: insets.bottom + 14 }, foldSide ? padPastFold(foldSide, 0) : {}]}
+        onHeight={(bottom) => onBars((b) => (b.bottom === bottom ? b : { ...b, bottom }))}
+      >
+        <LinearGradient pointerEvents="none" colors={SHADE_UP} locations={SHADE_STOPS} style={styles.shadeBottom} />
+        {/* The file's conversation over its actions, as under a live file: a tap pushes it over the viewer. */}
+        {talkFile ? <FileTalkLine file={talkFile} bare onOpen={onLine} /> : null}
+        <View style={styles.actions}>
+          {detail?.inDrive !== false ? (
+            <Action icon="person" label={t("share.button")} disabled={!detail} onPress={actions.shareSheet} />
+          ) : null}
+          <Action
+            icon="share"
+            label={t("mobile.files.sendCopy")}
+            busy={actions.busy === "share"}
+            disabled={!detail}
+            onPress={actions.share}
+          />
+          <Action
+            icon="photos"
+            label={t("mobile.files.savePhotos")}
+            busy={actions.busy === "photos"}
+            disabled={!detail}
+            onPress={actions.savePhotos}
+          />
+          <Action
+            icon="drive"
+            label={t("mobile.files.drive")}
+            disabled={!detail}
+            onPress={() => {
+              if (onDrive) onDrive(actions.drive);
+              else actions.drive();
+            }}
+          />
+        </View>
+      </Chrome>
+    </>
+  );
+}
+
 /** The bars: fade with a tap, and while the picture is dragged away. `onHeight`: how tall the bar is. */
-function Chrome({
+export function Chrome({
   visible,
   drag,
   style,
@@ -815,7 +773,7 @@ function Chrome({
 }
 
 /** A round button over the picture, on its light plate. */
-function Round({
+export function Round({
   icon,
   label,
   onPress,
@@ -844,7 +802,7 @@ function Round({
   );
 }
 
-function Action({
+export function Action({
   icon,
   label,
   onPress,
@@ -879,23 +837,20 @@ function Action({
 }
 
 /** The bars' shade: dark under their words, gone past them (it fades with the bars). */
-const SHADE_DOWN = ["rgba(0,0,0,0.72)", "rgba(0,0,0,0.4)", "rgba(0,0,0,0)"] as const;
-const SHADE_UP = ["rgba(0,0,0,0)", "rgba(0,0,0,0.4)", "rgba(0,0,0,0.78)"] as const;
-const SHADE_STOPS = [0, 0.55, 1] as const;
+export const SHADE_DOWN = ["rgba(0,0,0,0.72)", "rgba(0,0,0,0.4)", "rgba(0,0,0,0)"] as const;
+export const SHADE_UP = ["rgba(0,0,0,0)", "rgba(0,0,0,0.4)", "rgba(0,0,0,0.78)"] as const;
+export const SHADE_STOPS = [0, 0.55, 1] as const;
 /** How far the shade runs past a bar into the picture. */
 const SHADE_PAST = 56;
 
-const styles = StyleSheet.create({
+/** The bars' and the buttons' styles, shared with the lightbox (`Lightbox`). */
+export const viewerStyles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "transparent" },
   black: { backgroundColor: "#000" },
   pager: { flex: 1 },
   page: { alignItems: "center", justifyContent: "center" },
   // A video between the bars, the screen's width.
   videoFrame: { position: "absolute", left: 0, right: 0 },
-  // Where the video shows in its frame: its comments' pins, in its box.
-  framePins: { position: "absolute" },
-  // With the sheet up, a tap on the frame marks it; the system's controls keep the band under it.
-  frameTaps: { position: "absolute", left: 0, right: 0, top: 0, bottom: VIDEO_CONTROLS },
   cantPlay: { gap: 10, paddingHorizontal: 32 },
   cantPlayText: { textAlign: "center" },
   top: {
@@ -910,9 +865,6 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   title: { flex: 1, minWidth: 0, alignItems: "center" },
-  // What a tap does with the conversation's sheet up, under the bar, on the plate the side buttons have.
-  hintAt: { position: "absolute", left: SCREEN_X, right: SCREEN_X, alignItems: "center" },
-  hint: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, backgroundColor: SCRIM },
   titleLine: { textAlign: "center" },
   shadeTop: { position: "absolute", top: 0, left: 0, right: 0, bottom: -SHADE_PAST },
   shadeBottom: { position: "absolute", top: -SHADE_PAST, left: 0, right: 0, bottom: 0 },
@@ -929,3 +881,5 @@ const styles = StyleSheet.create({
   actionLabel: { textAlign: "center" },
   circle: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
 });
+
+const styles = viewerStyles;

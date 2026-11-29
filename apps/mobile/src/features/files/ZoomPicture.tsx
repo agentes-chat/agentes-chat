@@ -5,7 +5,9 @@ import { ActivityIndicator, Platform, type ScrollViewInstance, StyleSheet, View 
 import {
   GestureDetector,
   type PanGesture,
+  useCompetingGestures,
   useExclusiveGestures,
+  useLongPressGesture,
   usePanGesture,
   usePinchGesture,
   useSimultaneousGestures,
@@ -23,6 +25,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { Button, Icon, type IconName, Text, useReducedMotion } from "@/ui";
+import { pictureDrawn, pictureFade } from "./source";
 import {
   clamp,
   dragWithin,
@@ -51,12 +54,23 @@ export interface ZoomPictureProps {
   enabled: boolean;
   /** The page in sight: zoomed in, it shows the picture's own pixels; the pages beside it a copy the screen's size. */
   active: boolean;
-  /** A single tap (after a double tap's wait) and where on the picture: the viewer's bars, a pin, a comment. */
+  /** A single tap (after a double tap's wait) and where on the picture: the viewer's bars, a pin. */
   onTap: (at: PictureTap) => void;
+  /** A touch held on the picture and where: a comment about that point (ADR 0208). */
+  onLongPress?: ((at: PictureTap) => void) | undefined;
   /** Zoomed in, or back at 1×. */
   onZoom: (zoomed: boolean) => void;
   /** "Try again" on a picture that couldn't load: its link is read again. */
   onRetry: () => void;
+  /** It didn't draw: true when another source is on its way (a copy on the phone gone: the link), so it waits. */
+  onSourceError?: (() => boolean) | undefined;
+  /** The picture is drawn, at these pixels (the lightbox learns its shape from them when its tile didn't say). */
+  onDrawn?: ((pixels: Size) => void) | undefined;
+  /**
+   * Its tile's picture shows under it while it loads (the server's small copy): no spinner over it (a failure still
+   * says so), and it takes that picture's place at once, with no fade, as the one under it goes once it is drawn.
+   */
+  standIn?: boolean | undefined;
   /**
    * Drawn over the picture, in its box, zooming with it (a file's comments, ADR 0208), once the picture's shape is
    * known; `zoom` is the picture's zoom now, for what keeps the screen's own size.
@@ -81,8 +95,12 @@ export function ZoomPicture({
   enabled,
   active,
   onTap,
+  onLongPress,
   onZoom,
   onRetry,
+  onSourceError,
+  onDrawn,
+  standIn = false,
   overlay,
 }: ZoomPictureProps) {
   const reduced = useReducedMotion();
@@ -107,6 +125,17 @@ export function ZoomPicture({
     setTries((n) => n + 1);
     onRetry();
   };
+  // The spinner only for a picture that keeps it waiting: one on the phone draws before it would flash.
+  const waiting = !pixels && !failed;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!waiting) {
+      setSlow(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlow(true), WAIT_SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
   const picture = fitted(pixels ? pixels.width / pixels.height : null, screen);
   const max = maxZoom(pixels?.width, screen.width);
   const image = (
@@ -116,11 +145,19 @@ export function ZoomPicture({
       recyclingKey={cacheKey}
       contentFit="contain"
       allowDownscaling={!(active && sharp)}
-      transition={160}
+      // Drawn already (in its message, or before in this run), or over its tile's small copy: there at once, no fade.
+      transition={standIn ? 0 : pictureFade(cacheKey)}
       onLoad={(e) => {
-        if (e.source.width > 0 && e.source.height > 0) setPixels({ width: e.source.width, height: e.source.height });
+        pictureDrawn(cacheKey);
+        if (e.source.width > 0 && e.source.height > 0) {
+          const drawn = { width: e.source.width, height: e.source.height };
+          setPixels(drawn);
+          onDrawn?.(drawn);
+        }
       }}
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (!onSourceError?.()) setFailed(true);
+      }}
       style={StyleSheet.absoluteFill}
       accessible={false}
     />
@@ -133,6 +170,7 @@ export function ZoomPicture({
     enabled,
     reduced,
     onTap,
+    onLongPress,
     onZoom: zoomChanged,
     overlay: pixels ? overlay : undefined,
     children: image,
@@ -140,13 +178,15 @@ export function ZoomPicture({
   return (
     <View style={screen}>
       {Platform.OS === "ios" ? <SystemZoom {...zoom} /> : <OwnZoom {...zoom} />}
-      {pixels ? null : <PageWait failed={failed} onRetry={retry} />}
+      {pixels || !(failed || (slow && !standIn)) ? null : <PageWait failed={failed} onRetry={retry} />}
     </View>
   );
 }
 
 const WHITE = "#fff";
 const DIM = "rgba(255,255,255,0.6)";
+/** A picture still loading after this long shows the spinner. */
+const WAIT_SHOWN_MS = 350;
 /** A double tap's zoom, in or out, and a pinch springing back inside its limits: settles without overshooting. */
 const ZOOM_SPRING = { dampingRatio: 1, duration: 360 };
 
@@ -159,14 +199,18 @@ export function PageWait({
   failed,
   retrying = false,
   icon = "image",
+  standIn = false,
   onRetry,
 }: {
   failed: boolean;
   retrying?: boolean;
   icon?: IconName;
+  /** Its tile's picture shows under it while the whole one comes: no spinner over it. */
+  standIn?: boolean;
   onRetry: () => void;
 }) {
   const { t } = useTranslation();
+  if (!failed && standIn) return null;
   if (!failed)
     return (
       <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
@@ -199,13 +243,30 @@ interface ZoomProps {
   /** Reduced motion: a double tap's zoom (and a pinch's way back inside its limits) is set at once. */
   reduced: boolean;
   onTap: (at: PictureTap) => void;
+  onLongPress: ((at: PictureTap) => void) | undefined;
   onZoom: (zoomed: boolean) => void;
   overlay: ((zoom: Readonly<SharedValue<number>>) => ReactNode) | undefined;
   children: ReactNode;
 }
 
+/** How long a touch is held before it marks a point (the system's own press and hold). */
+const HOLD_MS = 450;
+const noTap = (_at: PictureTap) => {};
+
 /** iOS: the scroll view zooms, pans and bounces; ours are only the taps and the pull before them. */
-function SystemZoom({ picture, screen, max, pull, enabled, reduced, onTap, onZoom, overlay, children }: ZoomProps) {
+function SystemZoom({
+  picture,
+  screen,
+  max,
+  pull,
+  enabled,
+  reduced,
+  onTap,
+  onLongPress,
+  onZoom,
+  overlay,
+  children,
+}: ZoomProps) {
   const scroll = useRef<ScrollViewInstance>(null);
   const zoomed = useSharedValue(false);
   // The scroll view's zoom and where it is scrolled to: a tap's place on the picture, and what keeps its size over it.
@@ -243,6 +304,15 @@ function SystemZoom({ picture, screen, max, pull, enabled, reduced, onTap, onZoo
       scheduleOnRN(onTap, tapOnZoomed({ x: e.x, y: e.y }, picture, screen, scale.value, offset.value));
     },
   });
+  const held = onLongPress ?? noTap;
+  const hold = useLongPressGesture({
+    enabled: enabled && onLongPress !== undefined,
+    minDuration: HOLD_MS,
+    onActivate: (e) => {
+      "worklet";
+      scheduleOnRN(held, tapOnZoomed({ x: e.x, y: e.y }, picture, screen, scale.value, offset.value));
+    },
+  });
   const doubleTap = useTapGesture({
     enabled,
     numberOfTaps: 2,
@@ -255,7 +325,10 @@ function SystemZoom({ picture, screen, max, pull, enabled, reduced, onTap, onZoo
       scheduleOnRN(zoomTo, rect);
     },
   });
-  const gesture = useExclusiveGestures(pull, doubleTap, tap);
+  // A held touch races the rest: a finger that moves first is the pull (the hold fails past its 10 points), one held
+  // still is the hold; lifted early, the hold fails and the taps go on as before, waiting no longer.
+  const taps = useExclusiveGestures(pull, doubleTap, tap);
+  const gesture = useCompetingGestures(hold, taps);
   // A picture smaller than the screen sits centered, as taps and pins count it (`tapOnZoomed`). `centerContent` gives
   // the scroll view insets from its content's size, so the content is the picture's own box (`contentContainerStyle`):
   // a vertical scroll view's content otherwise stretches to its width, and a picture narrower than the screen (a tall
@@ -301,7 +374,19 @@ function SystemZoom({ picture, screen, max, pull, enabled, reduced, onTap, onZoo
  * Android: pinch around the fingers, giving a little past the limits and springing back; a zoomed picture dragged
  * with one finger, resisting past the screen's edges, and flung to glide, bouncing off an edge it hits; double tap.
  */
-function OwnZoom({ picture, screen, max, pull, enabled, reduced, onTap, onZoom, overlay, children }: ZoomProps) {
+function OwnZoom({
+  picture,
+  screen,
+  max,
+  pull,
+  enabled,
+  reduced,
+  onTap,
+  onLongPress,
+  onZoom,
+  overlay,
+  children,
+}: ZoomProps) {
   const scale = useSharedValue(1);
   const x = useSharedValue(0);
   const y = useSharedValue(0);
@@ -420,6 +505,18 @@ function OwnZoom({ picture, screen, max, pull, enabled, reduced, onTap, onZoom, 
       );
     },
   });
+  const held = onLongPress ?? noTap;
+  const hold = useLongPressGesture({
+    enabled: enabled && onLongPress !== undefined,
+    minDuration: HOLD_MS,
+    onActivate: (e) => {
+      "worklet";
+      scheduleOnRN(
+        held,
+        tapOnPlaced({ x: e.x, y: e.y }, picture, screen, { scale: scale.value, x: x.value, y: y.value }),
+      );
+    },
+  });
   const doubleTap = useTapGesture({
     enabled,
     numberOfTaps: 2,
@@ -434,7 +531,9 @@ function OwnZoom({ picture, screen, max, pull, enabled, reduced, onTap, onZoom, 
     },
   });
   const pinchAndPan = useSimultaneousGestures(pinch, pan);
-  const gesture = useExclusiveGestures(pull, pinchAndPan, doubleTap, tap);
+  // A held touch races the rest, as on iOS (a pinch or a drag that starts first wins).
+  const rest = useExclusiveGestures(pull, pinchAndPan, doubleTap, tap);
+  const gesture = useCompetingGestures(hold, rest);
   const moved = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }],
   }));

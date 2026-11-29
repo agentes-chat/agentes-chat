@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Channel, DirectMessage, OrgSummary } from "@agenteschat/client";
 import { previewBody, serverBody } from "@agenteschat/client/lib/message-body";
 import { resources } from "@agenteschat/i18n";
@@ -6,10 +8,13 @@ import i18next from "i18next";
 import {
   appBadgeCount,
   buildConversations,
+  closedUnread,
   hiddenAgentIds,
+  homeViewOf,
   isListedThread,
   isListKind,
   isQuietGeneral,
+  keptWhenClosed,
   missionState,
   missionsWaiting,
   missionWaitingItems,
@@ -20,6 +25,7 @@ import {
   rowName,
   rowPlace,
   rowsOfKind,
+  sectorSections,
   THREAD_SECTIONS,
   threadRowLines,
   threadRows,
@@ -126,6 +132,25 @@ describe("the list", () => {
     expect(rowsOfKind(rows, "channels").map((r) => r.key)).toEqual(["c:c1", "c:c2"]);
     expect(rowsOfKind(rows, "people")).toEqual([]);
     expect(unreadConversations(rows)).toBe(1);
+  });
+});
+
+describe("a personal workspace's group conversations by their agents (ADR 0159, amendment of 2026-11-26)", () => {
+  const rows = (personal: boolean, c: Partial<Channel>) =>
+    buildConversations({ channels: [{ ...channel("c1", "Viagem pra Lisboa"), ...c }], dms: [], threads: [], personal });
+  const face = (personal: boolean, c: Partial<Channel>) => {
+    const row = rows(personal, c)[0];
+    return row?.kind === "channel" ? row.face : "not a channel";
+  };
+
+  test("a server that lists the channel's agents: they are its face, with how many it has", () => {
+    expect(face(true, { agentIds: ["a1", "a2"], agentCount: 5 })).toEqual({ agentIds: ["a1", "a2"], count: 5 });
+    expect(face(true, { agentIds: [], agentCount: 0 })).toEqual({ agentIds: [], count: 0 });
+  });
+
+  test("an older server (no agentIds) or a team's workspace: a channel with its #", () => {
+    expect(face(true, {})).toBeUndefined();
+    expect(face(false, { agentIds: ["a1"], agentCount: 1 })).toBeUndefined();
   });
 });
 
@@ -691,5 +716,107 @@ describe("the app icon's number", () => {
     const src = await Bun.file(new URL("../../src/features/shared/queries.ts", import.meta.url)).text();
     const hook = src.slice(src.indexOf("export function useAppIconBadge"));
     expect(hook).toContain("() => () => void Notifications.setBadgeCountAsync(0)");
+  });
+});
+
+describe("Conversas by my own sections (a team's Seções, ADR 0260)", () => {
+  const dm = (id: string, type: "agent" | "person", at: string, over: { unread?: number; working?: boolean } = {}) =>
+    ({
+      kind: "dm",
+      key: `dm:${id}`,
+      channelId: `c-${id}`,
+      with: { type, id, name: id, handle: id },
+      last: null,
+      at,
+      unread: over.unread ?? 0,
+      working: over.working ?? false,
+    }) as const;
+  const channel = (id: string, at: string, over: { unread?: number; mentions?: number } = {}) =>
+    ({
+      kind: "channel",
+      key: `ch:${id}`,
+      channelId: id,
+      name: id,
+      topic: "",
+      groupId: null,
+      last: null,
+      at,
+      unread: over.unread ?? 0,
+      mentions: over.mentions ?? 0,
+    }) as const;
+
+  test("each of my sections with its channels in their order, then the channels in none, then every DM; no sector", () => {
+    const rows = [
+      dm("atlas", "agent", "3"),
+      dm("bruno", "person", "2"),
+      channel("seo", "5"),
+      channel("marketing", "1"),
+      channel("geral", "4"),
+    ];
+    const sections = sectorSections(rows, [
+      { id: "s1", name: "Go-to-market", channelIds: ["marketing", "seo", "gone"] },
+      { id: "s2", name: "Vazia", channelIds: ["gone"] },
+    ]);
+    expect(sections.map((s) => [s.key, s.rows.map((r) => r.key)])).toEqual([
+      ["section:s1", ["ch:marketing", "ch:seo"]],
+      ["channels", ["ch:geral"]],
+      ["dms", ["dm:atlas", "dm:bruno"]],
+    ]);
+    expect(sections[0]?.group).toEqual({ id: "s1", name: "Go-to-market" });
+    expect(homeViewOf("sectors")).toBe("sectors");
+    expect(homeViewOf(null)).toBe("recent");
+    expect(homeViewOf("anything")).toBe("recent");
+  });
+
+  test("closed, a section keeps its unread channels in sight and counts them as one", () => {
+    const rows = [
+      channel("seo", "2", { unread: 3 }),
+      channel("ads", "1"),
+      dm("clara", "agent", "3", { working: true }),
+    ];
+    const [section] = sectorSections(rows, [{ id: "s1", name: "Marketing", channelIds: ["seo", "ads"] }]);
+    expect(section?.rows.filter(keptWhenClosed).map((r) => r.key)).toEqual(["ch:seo"]);
+    expect(closedUnread(section?.rows ?? [])).toBe(3);
+    expect(closedUnread([channel("muted", "1", { mentions: 1 })])).toBe(1);
+  });
+
+  test("the view is a bar button with the system's menu, only in a team; an agent's row says its role", () => {
+    const home = readFileSync(join(import.meta.dir, "../../src/features/chats/ChatsScreen.tsx"), "utf8");
+    expect(home).toContain('return [personal ? "recent" : view, choose];');
+    expect(home).toContain("return { ...tabHeader, actions: [viewAction, ...tabHeader.actions] };");
+    expect(home).toContain('checked: view === "recent"');
+    const row = readFileSync(join(import.meta.dir, "../../src/features/chats/ConversationRowView.tsx"), "utf8");
+    expect(row).toContain("const role = facts.role;");
+    expect(readFileSync(join(import.meta.dir, "../../src/features/chats/rowFacts.ts"), "utf8")).toContain(
+      "role: agentDm ? dir.agentById.get(r.with.id)?.role?.trim() || null : null,",
+    );
+    // Beside the name as a tag, as the web's lists show it (not a line of its own).
+    expect(row).toContain("{...(role ? { titleAside: <Tag label={role} /> } : {})}");
+    expect(row).not.toContain("{facts.place ?? role}");
+    const bar = readFileSync(join(import.meta.dir, "../../src/ui/headerActions.tsx"), "utf8");
+    expect(bar).toContain('state: m.checked ? ("on" as const) : ("off" as const)');
+  });
+});
+
+describe("an agent's role as the web's tag", () => {
+  test("a soft plate as wide as its words, the small corner, muted words on an 18-point line, one line", () => {
+    const tag = readFileSync(join(import.meta.dir, "../../src/ui/Tag.tsx"), "utf8");
+    expect(tag).toContain("plate: { flexShrink: 1, minWidth: 0, paddingHorizontal: 6, borderRadius: RADIUS.sm },");
+    expect(tag).toContain("backgroundColor: colors.plateSoft");
+    expect(tag).toContain("words: { lineHeight: 18 },");
+    expect(tag).toContain("numberOfLines={1}");
+    // Beside the title on its line, the title keeping its words and the tag ending in "…" first.
+    const row = readFileSync(join(import.meta.dir, "../../src/ui/ListRow.tsx"), "utf8");
+    expect(row).toContain('titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },');
+  });
+});
+
+describe("a handed work's bubble", () => {
+  test("Stop is the kit's icon button on the bubble's row, and the bubble grows with its words", () => {
+    const line = readFileSync(join(import.meta.dir, "../../src/features/chat/WorkLine.tsx"), "utf8");
+    expect(line).toContain(
+      '<IconButton icon="stop" small label={halt.label} disabled={halt.disabled} onPress={halt.onPress} />',
+    );
+    expect(line).toContain("handedWords: { flexShrink: 1, flexGrow: 1, minWidth: 0, gap: 1 },");
   });
 });

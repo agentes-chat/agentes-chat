@@ -3,6 +3,10 @@ import type { WifiIphone } from "@agenteschat/client";
 import { WIFI_IPHONES_POLL_MS } from "@agenteschat/client/lib/devices";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useHost } from "./app";
+import { prefKey, readPref, writePref } from "./prefs";
+
+export { readPref, writePref };
+
 import { siteApi } from "./control/devices";
 import { type LocalServerStatus, NO_SERVER, type Tailnet } from "./control/local-server";
 import type { ServerWorkspaces } from "./control/server";
@@ -42,7 +46,9 @@ export function useWifiIphones(
         .then((r) => live && setAvailable(r.available))
         .catch(() => live && setAvailable([]));
     void ask();
-    const timer = setInterval(() => void ask(), WIFI_IPHONES_POLL_MS);
+    const timer = setInterval(() => {
+      if (!document.hidden) void ask();
+    }, WIFI_IPHONES_POLL_MS);
     return () => {
       live = false;
       clearInterval(timer);
@@ -183,17 +189,24 @@ export function useTailnet(): Tailnet | null {
   const host = useHost();
   const [tailnet, setTailnet] = useState<Tailnet | null>(null);
   useEffect(() => {
-    const read = () =>
+    let readAt = 0;
+    const read = () => {
+      // Each read runs `tailscale status`: a window brought up again and again reads at most every 15 s.
+      if (Date.now() - readAt < TAILNET_READ_GAP_MS) return;
+      readAt = Date.now();
       void host
         .tailscale()
         .then(setTailnet)
         .catch(() => setTailnet({ state: "missing" }));
+    };
     read();
     window.addEventListener("focus", read);
     return () => window.removeEventListener("focus", read);
   }, [host]);
   return tailnet;
 }
+
+const TAILNET_READ_GAP_MS = 15_000;
 
 /** Runs `fn` whenever the shell brings this window up. */
 export function useOnShown(name: WindowName, fn: () => void) {
@@ -219,7 +232,7 @@ export function agentOf(home: Home | undefined, agent: { id: string; name: strin
 export function usePref<T>(key: string, fallback: T): [T, (value: T) => void] {
   const read = (): T => {
     try {
-      const raw = localStorage.getItem(`agentes.desktop.${key}`);
+      const raw = localStorage.getItem(prefKey(key));
       return raw === null ? fallback : (JSON.parse(raw) as T);
     } catch {
       return fallback;
@@ -230,7 +243,7 @@ export function usePref<T>(key: string, fallback: T): [T, (value: T) => void] {
     (v: T) => {
       setValue(v);
       try {
-        localStorage.setItem(`agentes.desktop.${key}`, JSON.stringify(v));
+        localStorage.setItem(prefKey(key), JSON.stringify(v));
       } catch {
         // Not kept; still applies now.
       }
@@ -238,23 +251,6 @@ export function usePref<T>(key: string, fallback: T): [T, (value: T) => void] {
     [key],
   );
   return [value, set];
-}
-
-export function readPref<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(`agentes.desktop.${key}`);
-    return raw === null ? fallback : (JSON.parse(raw) as T);
-  } catch {
-    return fallback;
-  }
-}
-
-export function writePref<T>(key: string, value: T) {
-  try {
-    localStorage.setItem(`agentes.desktop.${key}`, JSON.stringify(value));
-  } catch {
-    // ignore
-  }
 }
 
 /** Preferences, on `tab` when given: the window reads the tab it is asked for when it shows (`Prefs`). */

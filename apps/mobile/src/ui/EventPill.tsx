@@ -39,7 +39,7 @@ const WORDS_LINE = 20;
 /** Under the sentence (it took more than a line, or the phone is too narrow): the actions are words on its column. */
 const UnderContext = createContext(false);
 const MARK = 14;
-/** The small controls' corner, cut at the bottom left (the app's "cut corner"). */
+/** The small controls' corner, cut at the top left (the app's "cut corner", as a message's). */
 const RADIUS = 10;
 const CUT = 3;
 /** Above and below the sentence, inside the frame. */
@@ -74,7 +74,7 @@ export interface EventPillProps {
 /**
  * An automatic event of a conversation (an agent stopped, a follow-up set, a routine's report, a decided request) as
  * one object: a thin frame holding the sentence, its time and what can be done about it. Never a voice, never a
- * card: no fill, one hairline, the small controls' corner cut at the bottom left; left aligned where the caller puts
+ * card: no fill, one hairline, the small controls' corner cut at the top left; left aligned where the caller puts
  * it (the messages' text column). What opens text is an action like the others, with a chevron that turns.
  */
 export function EventPill({ mark, markColor, children, time, actions, below, waiting = false, style }: EventPillProps) {
@@ -245,10 +245,10 @@ const UNDER_SLOP = {
   right: UNDER_SLOP_X,
 };
 
-/** The text an `EventPill` opens, under its frame: the conversation's quiet rule on its left. */
+/** The text an `EventPill` opens, under its frame: on a plate a step off the conversation (no bar at its left edge). */
 export function EventPillText({ children }: { children: ReactNode }) {
   const { colors: c } = useTheme();
-  return <View style={[styles.text, { borderLeftColor: c.line }]}>{children}</View>;
+  return <View style={[styles.text, { backgroundColor: c.plate }]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -259,10 +259,10 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
     minHeight: 32,
     borderWidth: 1,
-    borderTopLeftRadius: RADIUS,
+    borderTopLeftRadius: CUT,
     borderTopRightRadius: RADIUS,
     borderBottomRightRadius: RADIUS,
-    borderBottomLeftRadius: CUT,
+    borderBottomLeftRadius: RADIUS,
     // The pressed plate stays inside the corners.
     overflow: "hidden",
   },
@@ -297,5 +297,6 @@ const styles = StyleSheet.create({
   spinner: { transform: [{ scale: 0.7 }] },
   dim: { opacity: 0.6 },
   turned: { transform: [{ rotate: "90deg" }] },
-  text: { marginLeft: 10, paddingLeft: 12, borderLeftWidth: 2 },
+  // A plate under the pill: the plates' room and the scale's item corner (the pill's own `RADIUS` is the same 10).
+  text: { marginLeft: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: RADIUS },
 });

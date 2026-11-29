@@ -8,9 +8,11 @@ import { ALONG_STRIP, alongInAccessory } from "@/features/work-along/logic";
 import { AccessoryLine, AlongStrip, useHasWorkAlong } from "@/features/work-along/WorkAlong";
 import { TAB_BADGE, tabBadge } from "@/lib/nav";
 import { useOrg } from "@/providers/org";
-import { type SFSymbolName, TabFoot, useTheme } from "@/ui";
+import type { SFSymbolName } from "@/ui/icons.sf";
+import { TabFoot } from "@/ui/LargeTitleScreen";
 import { type TabGlyph, tabGlyphKey } from "@/ui/tabGlyphs";
 import { tabGlyphFamily } from "@/ui/tabIcons";
+import { useTheme } from "@/ui/theme";
 
 /**
  * The tabs. `sf`: the system's symbols on iOS, outline and filled when selected (as the system's own apps); Agentes
@@ -43,7 +45,7 @@ const TABS: {
     name: "activity",
     glyph: "activity",
     label: "mobile.tabs.activity",
-    sf: { default: "bell", selected: "bell.fill" },
+    sf: { default: "tray", selected: "tray.fill" },
   },
   // The search role: on iOS 26 the round button apart at the bar's end (like Music); a plain tab on Android. The
   // magnifier never fills, as the system's search tab.

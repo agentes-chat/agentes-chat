@@ -11,11 +11,13 @@ import { EmptyState, SCREEN_X, SectionHeader, SkeletonList } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useOpenFile } from "../files/open";
 import { chatHref } from "../links/logic";
+import { useWarm } from "../links/warm";
+import { PATH_SEPARATOR, useFoundSettings, useOpenSetting } from "../settings/SettingsSearchScreen";
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId, useWhen } from "../shared/hooks";
 import { previewOf } from "../shared/logic";
-import { type ActionItem, ActionList, Tile } from "../shared/parts";
+import { type ActionItem, ActionList, ChannelTile, Tile } from "../shared/parts";
 import { hitHref, hitResults, isEmpty, localResults, SEARCH_KINDS, type SearchAction } from "./logic";
 import { RESULT_LEAD } from "./SearchFilters";
 
@@ -32,8 +34,8 @@ const nameIn = (names: ReadonlyMap<string, string>, id: string | undefined) => (
 
 /**
  * Busca, under the field of the search tab (the phone's ⌘K): the actions with no words, then the results grouped
- * (Conversas, Ações do time, Mensagens, Arquivos), each group's count on its header and the words looked for lit in
- * the lines. A message opens its conversation at that message; a file opens in the app's own viewer. While the
+ * (Configurações, Conversas, Ações do time, Mensagens, Arquivos), each group's count on its header and the words
+ * looked for lit in the lines. Configurações are the settings Você's search finds, each with where it lives. A message opens its conversation at that message; a file opens in the app's own viewer. While the
  * results come, rows of their shape stand in. They follow the field a beat behind: a keystroke draws the field first,
  * and words typed quickly are asked of the server once they settle.
  */
@@ -82,6 +84,8 @@ const Results = memo(function Results({ q }: { q: string }) {
   const channelNames = useMemo(() => new Map((channels.data ?? []).map((x) => [x.id, x.name])), [channels.data]);
   // The app's own viewer (a document, an image), never the browser: a picture's name opens it straight in the pictures.
   const openFileNow = useOpenFile();
+  // A result's conversation or page is asked for as the finger lands on it.
+  const warm = useWarm();
   const words = Boolean(q.trim());
   const terms = useMemo(() => searchTerms(q), [q]);
   // The server's results didn't come: said so with a retry, never as "nothing found".
@@ -90,6 +94,23 @@ const Results = memo(function Results({ q }: { q: string }) {
   const actionItems = useMemo<ActionItem[]>(
     () => actions.map((a) => ({ key: a, icon: ACTION_ICON[a], label: labels[a], onPress: () => runAction(a) })),
     [actions, labels],
+  );
+  // The settings the words name, the person's and the workspace's, as Você's search finds them: where each lives under
+  // its name, a tap opening it as its row does.
+  const settings = useFoundSettings(q);
+  const openSetting = useOpenSetting();
+  const settingItems = useMemo<ActionItem[]>(
+    () =>
+      settings.map((f) => ({
+        key: `s:${f.entry.id}`,
+        leading: <Tile icon={f.entry.icon} size={RESULT_LEAD} />,
+        label: f.name,
+        marks: terms,
+        oneLine: true,
+        hint: f.where.join(PATH_SEPARATOR),
+        onPress: () => openSetting(f.entry),
+      })),
+    [settings, terms, openSetting],
   );
   const chatItems = useMemo<ActionItem[]>(
     () => [
@@ -101,6 +122,7 @@ const Results = memo(function Results({ q }: { q: string }) {
         oneLine: true,
         ...(a.role ? { hint: a.role } : {}),
         onPress: () => router.push(`/agent/${a.id}`),
+        onWarm: () => warm(`/agent/${a.id}`),
       })),
       ...local.dms.map((d) => ({
         key: `d:${d.channelId}`,
@@ -114,18 +136,20 @@ const Results = memo(function Results({ q }: { q: string }) {
             }
           : {}),
         onPress: () => router.push(chatHref(d.channelId)),
+        onWarm: () => warm(chatHref(d.channelId)),
       })),
       ...local.channels.map((ch) => ({
         key: `c:${ch.id}`,
-        leading: <Tile icon="hash" size={RESULT_LEAD} />,
+        leading: <ChannelTile size={RESULT_LEAD} />,
         label: `#${ch.name}`,
         marks: terms,
         oneLine: true,
         ...(ch.topic ? { hint: ch.topic } : {}),
         onPress: () => router.push(chatHref(ch.id)),
+        onWarm: () => warm(chatHref(ch.id)),
       })),
     ],
-    [local.agents, local.dms, local.channels, terms, t],
+    [local.agents, local.dms, local.channels, terms, t, warm],
   );
   const teamItems = useMemo<ActionItem[]>(
     () =>
@@ -149,9 +173,10 @@ const Results = memo(function Results({ q }: { q: string }) {
             .filter(Boolean)
             .join(" · "),
           onPress: () => router.push(chatHref(channelId)),
+          onWarm: () => warm(chatHref(channelId)),
         };
       }),
-    [found.team, channelNames, terms, t, when],
+    [found.team, channelNames, terms, t, when, warm],
   );
   const messageItems = useMemo<ActionItem[]>(
     () =>
@@ -176,9 +201,10 @@ const Results = memo(function Results({ q }: { q: string }) {
             .join(" · "),
           // The conversation opens at the message itself (a reply in its thread), not at its end.
           onPress: () => router.push(hitHref(h)),
+          onWarm: () => warm(hitHref(h)),
         };
       }),
-    [found.messages, channelNames, terms, t, when],
+    [found.messages, channelNames, terms, t, when, warm],
   );
   const fileItems = useMemo<ActionItem[]>(
     () =>
@@ -206,6 +232,11 @@ const Results = memo(function Results({ q }: { q: string }) {
             <ActionList items={actionItems} />
           </Group>
         ) : null}
+        {words && settingItems.length > 0 ? (
+          <Group title={t("settings.title")} count={settingItems.length}>
+            <ActionList items={settingItems} />
+          </Group>
+        ) : null}
         {words && r.agents.length + r.channels.length + r.dms.length > 0 ? (
           <Group title={t("mobile.find.conversations")} count={r.agents.length + r.channels.length + r.dms.length}>
             <ActionList items={chatItems} />
@@ -228,7 +259,7 @@ const Results = memo(function Results({ q }: { q: string }) {
         ) : null}
         {words && hits.isLoading ? <SkeletonList rows={3} /> : null}
         {failed ? <LoadFailed onRetry={() => void hits.refetch()} /> : null}
-        {words && !failed && isEmpty(r) && !hits.isFetching ? (
+        {words && !failed && isEmpty(r) && settingItems.length === 0 && !hits.isFetching ? (
           <EmptyState size="inline" title={t("mobile.find.nothing", { q: q.trim() })} />
         ) : null}
       </View>

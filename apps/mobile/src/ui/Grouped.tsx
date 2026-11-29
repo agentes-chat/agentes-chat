@@ -26,6 +26,8 @@ import { leadBox } from "./type-scale";
 const LEAD = GROUPED_ROW.lead;
 /** An icon's tile in a row (IconTile's own size). */
 const TILE = 30;
+/** The switch's height (`ToggleSwitch`). */
+const SWITCH_H = 28;
 /** The remove ×'s glyph, inside its 44-point button. */
 const REMOVE_GLYPH = 16;
 /**
@@ -219,6 +221,8 @@ export interface GroupedRowProps {
   leadingSaid?: string;
   /** The value on the right, faint ("Ligadas"). */
   value?: string;
+  /** The value in the color of what it says (an invitation's answer: "vai" green, "não vai" red), not faint. */
+  valueTone?: "ok" | "danger";
   /** A short fact about the value, after it on its line ("Pela API"); a sentence goes in `sub`. */
   valueNote?: string;
   /** Drawn just before the value (a picked agent's face, a format's glyph). */
@@ -243,6 +247,10 @@ export interface GroupedRowProps {
   /** A switch on the right (the whole row toggles). */
   toggle?: boolean;
   danger?: boolean;
+  /** The label alone in the middle of the row: a lone action in its own group ("Apagar evento"), as the system's. */
+  centered?: boolean;
+  /** The label in the accent: a row that adds to the list above it ("Adicionar pessoa ou agente"), as the system's. */
+  accent?: boolean;
   /** The label in faint: something listed that won't count. */
   faint?: boolean;
   disabled?: boolean;
@@ -310,6 +318,7 @@ function Row({
   leading,
   leadingSaid,
   value,
+  valueTone,
   valueNote,
   valueLeading,
   chevron: opensScreen = false,
@@ -319,6 +328,8 @@ function Row({
   checked,
   toggle,
   danger = false,
+  centered = false,
+  accent = false,
   faint = false,
   disabled = false,
   onPress,
@@ -335,10 +346,12 @@ function Row({
   const fontScale = useFontScale();
   // A split's row opens its page beside the list: no chevron, it isn't a screen over this one (ADR 0212).
   const chevron = opensScreen && selected === undefined;
-  const tone = danger ? c.danger : faint ? c.faint : c.ink;
-  // A switch answers the finger as it flips, as `Toggle` does.
+  const tone = danger ? c.danger : accent ? c.agent : faint ? c.faint : c.ink;
+  const valueColor = valueTone === "ok" ? c.ok : valueTone === "danger" ? c.danger : c.label2;
+  // A switch answers the finger as it flips, as `Toggle` does; an option not yet chosen (`checked` false) ticks as it is
+  // chosen, as the app's pickers do (`PickerSheet`). The chosen one and a plain row give none.
   const press =
-    toggle !== undefined && onPress
+    (toggle !== undefined || checked === false) && onPress
       ? () => {
           haptics.selection();
           onPress();
@@ -347,17 +360,23 @@ function Row({
   // What goes under the label goes under the lead too: the lead, the label and the end share one centred line.
   const flat = media && Boolean(icon || leading);
   const hasUnder = Boolean(sub || below || belowText);
-  // Text that can take more than one line: the tile sits at the top and what is on the right stays on the
-  // label's line (centred on the whole row it floated between lines). One-line rows keep everything centred.
+  // Text that can take more than one line: the tile and what is on the right stay on the label's first line
+  // (centred on the whole row they floated between lines). One-line rows keep everything centred.
   const tall = !flat && (labelLines !== 1 || subLines !== 1 || Boolean(below) || Boolean(belowText));
   const line = tall ? textLineOf("body", fontScale) : null;
   const onLine = (size: number) => (line ? [leadBox(line, size), styles.onLine] : null);
-  // A tree row's name wraps: its tile stays centred on the first line, as on a one-line row, and takes no more than
-  // that line's height, so a one-line tree row is as tall as any other.
-  const tileOnLine =
-    depth > 0 && line
-      ? { marginTop: line.middle - TILE / 2, marginBottom: line.height - line.middle - TILE / 2 }
-      : null;
+  // The switch is taller than the label's line: its middle on the line's, overhanging it into the row's padding, so it
+  // sits level with a one-line label and the row stays a one-line row's height (from the line's top it hung 3 points
+  // low and made the row 6 taller).
+  const switchOnLine = line
+    ? { marginTop: line.middle - SWITCH_H / 2, marginBottom: line.height - line.middle - SWITCH_H / 2 }
+    : null;
+  // Words that may wrap: the icon's tile stays centred on the label's first line, as on a one-line row, and takes no
+  // more than that line's height, so a label that fits on one line looks and measures as a one-line row (from the
+  // row's top the 30-point tile's middle stood 4 points under the label's and made the row 60 tall).
+  const tileOnLine = line
+    ? { marginTop: line.middle - TILE / 2, marginBottom: line.height - line.middle - TILE / 2 }
+    : null;
   const lead = (
     <>
       {/* One column for whatever leads (an icon's tile, a 24 to 36 face, a mark): the text, and the hairline above,
@@ -392,7 +411,7 @@ function Row({
           {labelAfter}
         </View>
       ) : (
-        <Text variant="body" numberOfLines={labelLines} style={{ color: tone }}>
+        <Text variant="body" numberOfLines={labelLines} style={[{ color: tone }, centered ? styles.centered : null]}>
           {labelParts
             ? labelParts.map((part, i) =>
                 part.mark ? (
@@ -442,7 +461,7 @@ function Row({
         >
           {valueLeading}
           {value ? (
-            <Text variant="body" numberOfLines={1} style={[styles.shrink, { color: c.label2 }]}>
+            <Text variant="body" numberOfLines={1} style={[styles.shrink, { color: valueColor }]}>
               {value}
             </Text>
           ) : null}
@@ -454,7 +473,7 @@ function Row({
         </View>
       ) : value ? (
         <View style={[styles.value, line ? { minHeight: line.height, justifyContent: "center" } : null]}>
-          <Text variant="body" numberOfLines={1} style={[styles.shrink, { color: c.label2 }]}>
+          <Text variant="body" numberOfLines={1} style={[styles.shrink, { color: valueColor }]}>
             {value}
           </Text>
         </View>
@@ -470,18 +489,13 @@ function Row({
         </View>
       ) : null}
       {toggle !== undefined ? (
-        <View style={onLine(28)}>
+        <View style={switchOnLine}>
           <ToggleSwitch value={toggle} />
         </View>
       ) : null}
       {chevron ? (
         <View style={onLine(ROW_MARK.disclosure)}>
           <Disclosure />
-        </View>
-      ) : null}
-      {more ? (
-        <View style={onLine(20)}>
-          <Icon name="more" size={20} color={c.label2} />
         </View>
       ) : null}
       {remove ? (
@@ -516,6 +530,12 @@ function Row({
               <Icon name={b.icon} size={18} color={c.ink2} />
             </Pressable>
           ))}
+        </View>
+      ) : null}
+      {/* After the row's own buttons: the mark says what a tap on the rest of the row opens. */}
+      {more ? (
+        <View style={onLine(20)}>
+          <Icon name="more" size={20} color={c.label2} />
         </View>
       ) : null}
     </>
@@ -650,7 +670,7 @@ export function GroupedField({ label, hint, children, onPress, stacked = false }
 }
 
 /**
- * A field whose label has an ⓘ. With `onPress` the row's button lies under the label and the value rather than
+ * A field whose label has an ⓘ, at the row's end (after the value, before the chevron). With `onPress` the row's button lies under the label and the value rather than
  * around them: inside another button the ⓘ would be part of it to VoiceOver, never a button of its own.
  */
 function HintedField({ label, hint, children, onPress }: GroupedFieldProps & { hint: { name: string; text: string } }) {
@@ -668,22 +688,22 @@ function HintedField({ label, hint, children, onPress }: GroupedFieldProps & { h
             style={StyleSheet.absoluteFill}
           />
         ) : null}
-        <View style={[styles.key, styles.keyLine]} pointerEvents="box-none">
-          <View
-            pointerEvents={passive}
-            style={styles.shrink}
-            accessibilityElementsHidden={Boolean(onPress)}
-            importantForAccessibility={onPress ? "no-hide-descendants" : "auto"}
-          >
-            <Text variant="callout" tone="muted">
-              {label}
-            </Text>
-          </View>
-          {info.button}
+        {/* The label has its whole column, as a field's with no ⓘ: sharing it with the ⓘ broke a two-word label in
+            two lines. The ⓘ goes after the value, before the chevron. */}
+        <View
+          pointerEvents={passive}
+          style={styles.key}
+          accessibilityElementsHidden={Boolean(onPress)}
+          importantForAccessibility={onPress ? "no-hide-descendants" : "auto"}
+        >
+          <Text variant="callout" tone="muted">
+            {label}
+          </Text>
         </View>
         <View style={styles.grow} pointerEvents={passive}>
           {children}
         </View>
+        {info.button}
         {onPress ? (
           <View pointerEvents="none">
             <Disclosure />
@@ -813,6 +833,7 @@ const styles = StyleSheet.create({
   },
   stackValue: { marginTop: 4 },
   shrink: { flexShrink: 1, minWidth: 0 },
+  centered: { textAlign: "center" },
   // The row's own 16 at the end stays: a button's 44 overhangs its glyph by 13 on each side, 2 apart. Into the row's
   // padding it takes 7 above and below, so on the line it is a 30-point mark's height and showing it moves no row.
   buttons: { flexDirection: "row", gap: 2, marginVertical: -GROUPED_ROW.padY + 3, marginRight: -13 },

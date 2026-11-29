@@ -191,30 +191,36 @@ describe("the pair row before the reply that asked (ConsultPairRow)", () => {
     expect(r.querySelector(".consult-pair__time")?.textContent).toMatch(/^\d+ s$/);
     expect(r.querySelector(".consult-pair__row--live")).not.toBeNull();
     // A one-sentence question is its own subject.
-    expect(r.querySelector(".consult-pair__subject")?.textContent).toBe(`·${QUESTION}`);
+    expect(r.querySelector(".consult-pair__subject")?.textContent).toBe(QUESTION);
     expect(r.textContent).not.toContain(ANSWER);
     // The reply under it shows its face and name again (not grouped under the message above).
     expect(asked().classList.contains("ac-msg--grouped")).toBe(false);
   });
 
-  test("its subject sits between the names and how it went, and stays in the dialog's header", async () => {
+  test("its subject sits between the names and how it went; the dialog's header leaves it to the first message", async () => {
     const c = consultation({ question: "Investigue as notificações duplicadas. Depois diga quem as recebe." });
     await open(withTalk(withAsk([c]), c));
     const r = row() as HTMLElement;
     const subject = "Investigue as notificações duplicadas.";
-    expect(r.querySelector(".consult-pair__subject")?.textContent).toBe(`·${subject}`);
-    // Names first, then · subject · word and time.
+    expect(r.querySelector(".consult-pair__subject")?.textContent).toBe(subject);
+    // Names first, then the subject, the word and the time, apart by space alone.
     const parts = [...r.querySelectorAll(".consult-pair__name, .consult-pair__subject, .consult-pair__word")].map(
       (n) => n.textContent,
     );
-    expect(parts).toEqual(["Ada", "Atlas", `·${subject}`, "perguntando"]);
-    expect(r.querySelectorAll(".consult-pair__sep")).toHaveLength(2);
+    expect(parts).toEqual(["Ada", "Atlas", subject, "perguntando"]);
+    expect(r.textContent).not.toContain("·");
     await act(async () => fireEvent.click(rowButton()));
     await settle(3);
     const side = panel() as HTMLElement;
-    expect(side.querySelector(".thread-head__subject")?.textContent).toBe(subject);
-    // Its own line, which wraps: the meta under it never does.
-    expect(side.querySelector(".thread-head__meta .thread-head__subject")).toBeNull();
+    // The question is the conversation's first message: the header doesn't say its first sentence again.
+    expect(side.querySelector(".thread-head__subject")).toBeNull();
+    expect(side.querySelector(".ac-dialog__sub, .thread-head__meta")?.textContent).not.toContain(subject);
+    // One "·" between the meta line's parts, and the place's own "·" drawn as one too (`MetaLine`), at the same gap.
+    const where = side.querySelector(".thread-head__meta > .thread-head__where");
+    expect(where?.querySelector(".thread-head__dot")?.textContent).toBe("·");
+    expect([...(where?.childNodes ?? [])].map((n) => n.textContent)).toEqual(["#eng", "·", "conversa entre agentes"]);
+    expect(where?.nextElementSibling?.getAttribute("aria-hidden")).toBe("true");
+    expect(where?.nextElementSibling?.nextElementSibling?.textContent).toMatch(/mensage/);
     // The participants and the kind stay, after it.
     expect(side.querySelector(".consult-title")?.textContent).toContain("Ada");
     expect(side.textContent).toContain("entre agentes");
@@ -280,13 +286,11 @@ describe("the pair row before the reply that asked (ConsultPairRow)", () => {
     const r = row() as HTMLElement;
     // The question stays whole: the row shows its subject (`consultSubject`) and the line's CSS cuts that.
     const subject = r.querySelector(".consult-pair__subject")?.textContent ?? "";
-    expect(long.startsWith(subject.replace(/^·|…$/g, ""))).toBe(true);
+    expect(long.startsWith(subject.replace(/…$/g, ""))).toBe(true);
     expect(rowButton().getAttribute("aria-description")).toBe(long);
     // Names, the count and the time are their own pieces beside it, never inside what gives way.
     const pieces = [...rowButton().children].map((e) => e.className.split(" ")[0]);
-    // The subject carries its own ·, so a subject with no room left leaves no lone dot behind.
-    expect(pieces.slice(0, 3)).toEqual(["consult-pair__lead", "consult-pair__subject", "consult-pair__sep"]);
-    expect(r.querySelector(".consult-pair__subject > .consult-pair__sep")?.textContent).toBe("·");
+    expect(pieces.slice(0, 3)).toEqual(["consult-pair__lead", "consult-pair__subject", "consult-pair__word"]);
     expect(
       r.querySelector(".consult-pair__subject .consult-pair__word, .consult-pair__subject .consult-pair__time"),
     ).toBeNull();
@@ -340,7 +344,8 @@ describe("the pair row before the reply that asked (ConsultPairRow)", () => {
     await act(async () => fireEvent.click(rowButton()));
     await settle(3);
     const side = panel() as HTMLElement;
-    expect(side.textContent).toContain("Ada fez um pedido para Atlas em #eng");
+    // The request is the first message: no line over the conversation says it again.
+    expect(side.textContent).not.toContain("fez um pedido");
     expect(side.textContent).toContain("O Atlas passou uma parte adiante e espera o retorno");
   });
 
@@ -496,6 +501,43 @@ describe("the pair row before the reply that asked (ConsultPairRow)", () => {
     // Over the conversation, in the kit's modal dialog, as a long message opens whole.
     expect(panel()?.getAttribute("role")).toBe("dialog");
     expect(document.querySelector("aside.thread-panel")).toBeNull();
+  });
+
+  test("the consulted agent's words passed on by the agent that asked: a quote at the top of its message", async () => {
+    const c = consultation({ status: "answered", answer: ANSWER, answeredAt: ago(15) });
+    const state = withTalk(withAsk([c]), c);
+    const said = (id: string, from: string, body: string, runId: string, at: string): Message => ({
+      id,
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: from },
+      body,
+      mentionedAgentIds: [],
+      agentRunId: runId,
+      meta: {},
+      createdAt: at,
+    });
+    state.messages.push(
+      said("msg-atlas-said", ATLAS_ID, "Ada, a curva de 2 anos subiu 6 pb desde ontem.", "atlas-run", ago(20)),
+      said(
+        "msg-ada-relays",
+        ADA_ID,
+        "A curva de 2 anos subiu 6 pb desde ontem, segundo o Atlas.",
+        "ada-run-2",
+        ago(10),
+      ),
+    );
+    await open(state);
+    const articles = screen().getAllByRole("article");
+    const ada = articles.find((a) => a.textContent?.includes("segundo o Atlas")) as HTMLElement;
+    // Atlas's words take no row of their own, only Ada's quote (what it posts for the person stays: `relayedAnswers`).
+    expect(articles.filter((a) => a.textContent?.includes("Ada, a curva"))).toEqual([ada]);
+    const quote = within(ada).getByRole("button", { name: /^Resposta de Atlas: Ada, a curva/ });
+    expect(quote.className).toBe("msg-quote");
+    expect(quote.textContent).toContain("@Atlas");
+    await act(async () => fireEvent.click(quote));
+    await settle(3);
+    expect(panelLabel()).toBe("Conversa entre Ada e Atlas");
   });
 
   test("the answer far below its question: the same pair row where it arrived, opening the conversation", async () => {
@@ -660,7 +702,7 @@ describe("the bar above the composer speaks for a hand-off (ADR 0095 addendum)",
     const { socket } = await open(withTalk(withAsk([c]), c));
     await push(socket, { ...asking, kind: "note" });
     await settle(2);
-    expect(bar()).toBe("Atlas está trabalhando…");
+    expect(bar()).toBe("Atlas ajudando a Ada…");
     expect(typingBar().getAttribute("data-consult")).toBe("work");
     // Its time is the lists' clock, never a question's "0:41".
     expect(typingBar().querySelector(".ac-typing__clock")).toBeNull();
@@ -704,7 +746,7 @@ describe("the bar above the composer speaks for a hand-off (ADR 0095 addendum)",
     await push(socket, { ...asking, kind: "note" });
     await settle(2);
     expect(document.querySelector(".handed-line")).not.toBeNull();
-    expect(bar()).toBe("Atlas está trabalhando…");
+    expect(bar()).toBe("Atlas ajudando a Ada…");
   });
 
   test("waiting on someone else's approval: quiet, with the wait's own clock", async () => {

@@ -1,20 +1,44 @@
 import {
   type ApiClient,
+  agentGroupsQuery,
+  agentsQuery,
   type Channel,
   channelMembersQuery,
   channelsQuery,
   channelThreadsQuery,
   type DirectMessage,
   dmsQuery,
+  formerAgentsQuery,
   keys,
+  membersQuery,
   messagesQuery,
+  rolesQuery,
+  sidebarItemsQuery,
+  type ThreadInfo,
 } from "@agenteschat/client";
+import { opensInConversation } from "@agenteschat/client/lib/threads";
 import type { QueryClient } from "@tanstack/react-query";
 
 /**
  * Route loaders' reads: they run on a link's hover (`defaultPreload: "intent"`) and on the navigation itself, are never
  * awaited (the page shows at once and fills in), and ask only for what isn't fresh in the cache already.
  */
+
+/**
+ * What the workspace's shell draws from before anything in it shows (the sidebar's lists, and the people and agents
+ * every row names), asked for with the page's own reads rather than once the shell's code has loaded and drawn.
+ */
+export function prefetchShell(qc: QueryClient, api: ApiClient, orgId: string) {
+  void qc.prefetchQuery(channelsQuery(api, orgId));
+  void qc.prefetchQuery(dmsQuery(api, orgId));
+  // A channel in a sector (ADR 0240) would show under Canais until the sectors are in.
+  void qc.prefetchQuery(agentGroupsQuery(api, orgId));
+  void qc.prefetchQuery(sidebarItemsQuery(api, orgId));
+  void qc.prefetchQuery(membersQuery(api, orgId));
+  void qc.prefetchQuery(agentsQuery(api, orgId));
+  void qc.prefetchQuery(formerAgentsQuery(api, orgId));
+  void qc.prefetchQuery(rolesQuery(api, orgId));
+}
 
 /** What a conversation opens with, all at once instead of one after another. */
 export function prefetchConversation(qc: QueryClient, api: ApiClient, orgId: string, channelId: string) {
@@ -69,4 +93,31 @@ export function prefetchThread(qc: QueryClient, api: ApiClient, orgId: string, t
     queryFn: () => api.threads.get(orgId, threadId),
     staleTime: 15_000,
   });
+}
+
+/**
+ * The thread a link names, when it opens in its conversation (`opensInConversation`) and that conversation is in my
+ * lists (an archived channel's isn't: its page would say it isn't there): read once unless held already (awaited:
+ * where it lives decides the page). Null: its own page, which also says when a thread is gone.
+ */
+export async function threadInConversation(
+  qc: QueryClient,
+  api: ApiClient,
+  orgId: string,
+  threadId: string,
+): Promise<ThreadInfo | null> {
+  const [thread, channels, dms] = await Promise.all([
+    qc
+      .ensureQueryData({
+        queryKey: keys.threadInfo(orgId, threadId),
+        queryFn: () => api.threads.get(orgId, threadId),
+        staleTime: 15_000,
+      })
+      .catch(() => null),
+    qc.ensureQueryData(channelsQuery(api, orgId)).catch((): Channel[] => []),
+    qc.ensureQueryData(dmsQuery(api, orgId)).catch((): DirectMessage[] => []),
+  ]);
+  if (!thread || !opensInConversation(thread)) return null;
+  const listed = channels.some((c) => c.id === thread.channelId) || dms.some((d) => d.channelId === thread.channelId);
+  return listed ? thread : null;
 }

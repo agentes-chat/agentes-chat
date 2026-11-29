@@ -4,22 +4,24 @@ import { memo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { TAB_BADGE } from "@/lib/nav";
-import { Count, LIST_AVATAR, LIST_PREVIEW, LineIcon, ListRow, PixelOrbit, Text } from "@/ui";
+import { Count, haptics, LIST_AVATAR, LIST_PREVIEW, LineIcon, ListRow, PixelOrbit, Tag, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
-import type { RowAction } from "../categories/menus";
+import type { RowAction } from "../channel-sectors/menus";
 import { WaitMark } from "../chat/WaitMark";
 import { chatHref } from "../links/logic";
 import { AgentFace, Face } from "../shared/Face";
+import { GroupFace } from "../shared/GroupFace";
 import { useColors, useOrgId } from "../shared/hooks";
-import { Tile } from "../shared/parts";
+import { ChannelTile } from "../shared/parts";
+import { StatusWord } from "../shared/StatusBadge";
 import type { ConversationRow } from "./logic";
 import type { AgentRowState } from "./now";
 import type { RowFacts } from "./rowFacts";
 import { chatOfRow, useChatOpener, useIsChosen } from "./split";
 import { useRowFacts } from "./useRows";
 
-/** The avatar column. */
+/** The avatar column, which every face fills: an agent, a person, a channel. */
 const AVATAR = LIST_AVATAR;
 /** The open conversation's row beside the list (ADR 0212): the ink this faint over the page, in both themes. */
 const CHOSEN_TINT = 0.08;
@@ -32,7 +34,7 @@ export interface ConversationItemProps {
   facts: RowFacts;
   /** A hairline above (every row but the first). */
   divider?: boolean;
-  /** Its agent moves (the first rows only); further down, its face and its orbit hold still. */
+  /** Its agent's face moves (the first rows only); further down it holds still. The orbit turns on every row. */
   live?: boolean;
   /** A row on the home: its menu (Fixar no topo, or Tirar do topo, a channel's Mover para…), given the row. */
   onHold?: (row: ConversationRow) => void;
@@ -59,9 +61,10 @@ export interface ConversationItemProps {
  * (dozing, "Esperando o MacBook Air"), or what it is doing with the pixel orbit. Unread: bold name, darker time and preview, the count. Threads and missions
  * add a faint line with what and where ("Missão · #canal"): a mission shows its agent, its state
  * and items ("Esperando você · 4 de 9 itens") and what waits on you in it; a thread shows the face and the
- * line of its last reply. `live`: the agent moves (the first rows only). A DM's face carries the presence badge
- * (ADR 0084; no status emoji in the list); an agent with a line says it in place of its last message. Drawn from plain
- * values the screen worked out once (`facts`): memoized, it draws again only when its row or its words change.
+ * line of its last reply. `live`: the agent's face moves (the first rows only; the orbit always turns). A DM's face
+ * carries the presence badge (ADR 0084; no status emoji in the list); an agent with a line says it in place of its last
+ * message. Drawn from plain values the screen worked out once (`facts`): memoized, it draws again only when its row or
+ * its words change.
  */
 export const ConversationItem = memo(function ConversationItem({
   row: r,
@@ -83,27 +86,42 @@ export const ConversationItem = memo(function ConversationItem({
   const opener = useChatOpener();
   const chosen = useIsChosen(opener, chatOfRow(r));
   const agentDm = r.kind === "dm" && r.with.type === "agent";
+  // An agent's role (its Função, "Ops") beside its name as a tag, as the web's lists show it: read once for the list
+  // with the row's other facts, never by the row itself. The row's one badge: its status under it is words.
+  const role = facts.role;
+  // At work, an agent's face wears the orbit (the web's lists' `OrbitGlyph`): the line's own small orbit goes.
+  const ringed = facts.face === "run" && (agentDm || (r.kind === "mission" && Boolean(r.mission)));
   const leading =
     r.kind === "dm" ? (
       agentDm ? (
-        <AgentFace agentId={r.with.id} size={AVATAR - 2} mode={facts.face} live={live} presence />
+        <AgentFace agentId={r.with.id} size={AVATAR} mode={facts.face} live={live} presence orbit={ringed} />
       ) : (
         <Face who={{ type: r.with.type, id: r.with.id }} size={AVATAR} live={false} presence />
       )
     ) : r.kind === "mission" && r.mission ? (
-      <AgentFace agentId={r.mission.agentId} size={AVATAR - 2} mode={facts.face} live={live} />
+      <AgentFace agentId={r.mission.agentId} size={AVATAR} mode={facts.face} live={live} orbit={ringed} />
     ) : r.kind === "thread" || r.kind === "mission" ? (
-      <Face who={r.face} size={r.face.type === "agent" ? AVATAR - 2 : AVATAR} live={live} />
+      <Face who={r.face} size={AVATAR} live={live} />
+    ) : r.kind === "channel" && r.face ? (
+      // A personal workspace's group conversation: its agents as its face (ADR 0159).
+      <GroupFace agentIds={r.face.agentIds} count={r.face.count} size={AVATAR} />
     ) : (
-      <Tile icon="hash" size={AVATAR} />
+      <ChannelTile size={AVATAR} />
     );
   // A thread on a GIF or a sticker has no words of its own to title it (ADR 0091).
   const name = r.kind === "channel" ? r.name : r.kind === "dm" ? r.with.name : r.title || t("mobile.chat.thread");
-  // Past the moving rows, an orbit holds its first frame, as the faces hold theirs.
-  const orbit = <PixelOrbit color={facts.orbit} size={ORBIT} still={!live} />;
+  // The orbit turns on every row at work, past the moving faces too: held on one frame it read as work that hung.
+  // It turns on the UI thread, in step with the others, and stops with the screen (`PixelOrbit`). None where the face
+  // already wears it.
+  const orbit = ringed ? null : <PixelOrbit color={facts.orbit} size={ORBIT} />;
   const l = facts.line;
   const line =
-    l.kind === "state" ? (
+    l.kind === "state" && l.status ? (
+      // An agent's work: its status in words, then its time (the web's lists' line).
+      <View style={styles.work}>
+        <StatusWord text={l.word} tone={l.status} rest={l.rest} />
+      </View>
+    ) : l.kind === "state" ? (
       <View style={styles.work}>
         {l.mark === "orbit" ? (
           orbit
@@ -150,6 +168,7 @@ export const ConversationItem = memo(function ConversationItem({
   const { badge, mention } = facts;
   const a11y = [
     name,
+    role,
     meta ?? null,
     facts.presence,
     facts.status,
@@ -187,6 +206,7 @@ export const ConversationItem = memo(function ConversationItem({
           {...(chosen ? { background: withAlpha(c.ink, CHOSEN_TINT), accessibilityState: { selected: true } } : {})}
           leading={leading}
           title={name}
+          {...(role ? { titleAside: <Tag label={role} /> } : {})}
           time={meta ?? facts.time}
           dot={fresh && badge === 0}
           over={
@@ -288,10 +308,14 @@ export function OpensConversation({
   const peekHref = starts && r.kind === "dm" ? (`/agent/${r.with.id}` as const) : href;
   // Beside the list (ADR 0212) the conversation opens next to it: no preview to peek at, the long press is the menu.
   const peeks = Platform.OS === "ios" && peekHref !== null && !opener;
+  // The menu is felt as the hold takes, as the system's own long press is (iOS's preview gives its own).
   const hold: HoldProps =
     onHold && !peeks
       ? {
-          onLongPress: () => onHold(r),
+          onLongPress: () => {
+            haptics.medium();
+            onHold(r);
+          },
           delayLongPress: 380,
           accessibilityActions: [{ name: "menu", label: holdLabel }],
           onAccessibilityAction: (e) => {
