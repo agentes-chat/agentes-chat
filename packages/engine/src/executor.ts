@@ -4355,14 +4355,14 @@ async function executeRunInner(
     await db.update(agentRuns).set({ brainSessionId: t.freshSession }).where(eq(agentRuns.id, run.id));
   };
 
+  /** The plan on its own computer, while this claim's fresh turn thinks on another one (`spillOver`). */
+  let spillHome: BrainPlan | null = null;
   /**
    * Devices as extra capacity (ADR 0233): the run's fresh turn thinks on another computer that helps, while its own is
    * full (`cause` "full") or away ("away"). Replies, agents' asks, routines and long work at its start; never a
    * mission's or a code session's (its worktree is on its own computer), an agent with repositories (it works in its
    * checkouts there), the right hand, or a turn only its own computer may finish. True: `plan` thinks there now.
    */
-  /** The plan on its own computer, while this claim's fresh turn thinks on another one (`spillOver`). */
-  let spillHome: BrainPlan | null = null;
   const spillOver = async (cause: SpillCause): Promise<boolean> => {
     transcript.spillLookedAt = Date.now();
     const home = plan.kind !== "model" ? (plan.session?.machineId ?? agent.machineId ?? null) : null;
