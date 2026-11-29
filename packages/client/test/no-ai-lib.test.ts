@@ -991,6 +991,11 @@ describe("a card says the real cause, not that the agent has no AI", () => {
     expect(connectsPlanFor({ ownerUserId: "u-joao", builtin: "right_hand" }, "u-bia")).toBe(true);
     expect(connectsPlanFor(undefined, "u-bia")).toBe(false);
     expect(connectsPlanFor(joaos, null)).toBe(false);
+    // An agent a role answers for: whoever holds the role connects it, as the server says (`owns`).
+    const support = { ownerUserId: null, ownerRoleId: "r-support", owns: true };
+    expect(connectsPlanFor(support, "u-bia")).toBe(true);
+    expect(mayConnectAi(support, "u-bia", { permissions: [] })).toBe(true);
+    expect(connectsPlanFor({ ...support, owns: false }, "u-bia")).toBe(false);
   });
 
   test("Connect is for who can: the agent's owner, who manages it or keys, nobody else", () => {

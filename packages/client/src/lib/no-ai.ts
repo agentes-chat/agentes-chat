@@ -14,6 +14,7 @@ import type {
   MachineAccountKind,
   OrgStanding,
 } from "../api/types";
+import { ownsAgentMe } from "./agent-owner";
 import { groupPlans, type OwnSignInRow, ownSignInReady, ownSignIns, planWordOf } from "./ai-accounts";
 import { answersOthers, audienceOf, managesAgent } from "./audience";
 import { type BillingHold, billingHoldOf } from "./billing";
@@ -264,7 +265,12 @@ export const noAiLineKey = (card: Pick<NoAiCard, "own" | "computer" | "signedOut
           ? "noAi.noComputer"
           : "noAi.agent";
 
-type ConnectingAgent = { ownerUserId?: string | null; builtin?: "right_hand" | null; canManage?: boolean };
+type ConnectingAgent = {
+  ownerUserId?: string | null;
+  owns?: boolean;
+  builtin?: "right_hand" | null;
+  canManage?: boolean;
+};
 
 /**
  * Who can set an agent's own AI: its owner (a plan), who manages it (`managesAgent`: a workspace key, ADR 0085 addendum
@@ -275,7 +281,7 @@ export const maySetAgentAi = (
   agent: ConnectingAgent | null | undefined,
   meId: string | null | undefined,
   org: Parameters<typeof can>[0],
-) => (!!meId && agent?.ownerUserId === meId) || managesAgent(agent) || can(org, "manage_credentials");
+) => ownsAgentMe(agent, meId) || managesAgent(agent) || can(org, "manage_credentials");
 
 /** Who connects an agent's AI, for a person who may not: its owner (`owner`, by first name) or an admin. */
 export const noAiLockedLine = (t: TFunction, name: string, owner: string | null | undefined) =>
@@ -298,7 +304,7 @@ export const mayConnectAi = (
  * connects it instead (`noAiLockedLine`).
  */
 export const connectsPlanFor = (agent: ConnectingAgent | null | undefined, meId: string | null | undefined) =>
-  !!agent && ((!!meId && agent.ownerUserId === meId) || isRightHand(agent) || managesAgent(agent));
+  !!agent && (ownsAgentMe(agent, meId) || isRightHand(agent) || managesAgent(agent));
 
 /**
  * The way out of a plan line for this person: their own plan when the workspace's doesn't serve them, or when a key
