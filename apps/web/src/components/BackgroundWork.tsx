@@ -155,8 +155,8 @@ export function HandedWorkLine({ work }: { work: WorkView }) {
   const color = agent ? colorOf(agent) : undefined;
   const state = upperFirst(h.state, i18n.language);
   // "Passado para <0>Atlas</0>" in its words around the name, which a narrow line leaves out to keep the name whole.
-  const [before = "", after = ""] = t("work.handed.lead", { name: "\u0000" })
-    .split(/<0>\u0000<\/0>/)
+  const [before = "", after = ""] = t("work.handed.lead", { name: "" })
+    .split(/<0><\/0>/)
     .map((w) => w.trim());
   const said = [
     t("work.handed.lead", { name }).replace(/<\/?0>/g, ""),
