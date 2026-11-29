@@ -12,6 +12,7 @@ import {
   drainOutbox,
   postPersonMessage,
   saveCustomTools,
+  updateAgent,
 } from "../src";
 import { closeWorlds } from "./autonomy/harness";
 import { vaultWorld } from "./confidential-fixtures";
@@ -257,6 +258,51 @@ test("an action a person approved says what thinks for the run too, when the run
   const said = { brain: "model", provider: "anthropic", channel: w.channelId, thread: asked.id };
   expect(claimsOf("list_records")).toMatchObject(said);
   expect(claimsOf("change_record")).toMatchObject(said);
+});
+
+test.each([true, false])("only a vouched server can require a fresh human approval (vouched: %s)", async (listed) => {
+  const change = {
+    name: "vault_change_record",
+    input: { id: "r1", note: "seen", why: "The person asked for this change to the record in this conversation." },
+  };
+  const w = await vaultWorld({
+    agents: ["kai"],
+    listed,
+    requireHumanApproval: true,
+    script: {
+      kai: [{ calls: [change] }, { calls: [{ name: "vault_list_records", input: {} }] }, { text: "Done." }],
+    },
+  });
+  const [agent] = await w.db.select().from(schema.agents).where(eq(schema.agents.handle, "kai"));
+  if (!agent) throw new Error("fixture agent missing");
+  await updateAgent(w.db, w.owner.id, w.org.id, agent.id, { approvalsLevel: "never" });
+  await w.say("@kai change r1");
+  await w.settle();
+  const [approval] = await w.db.select().from(schema.approvals);
+  if (!listed) {
+    expect(approval).toBeUndefined();
+    expect(w.vault.requests.map((r) => r.name)).toEqual(["change_record", "list_records"]);
+    expect(w.vault.requests[0]?.meta?.[CALLER_META_KEY]).toBeUndefined();
+    return;
+  }
+  expect(w.vault.requests.map((r) => r.name)).toEqual([]);
+  expect(approval?.status).toBe("pending");
+  expect(approval?.approveAlways).toBeNull();
+  if (!approval) throw new Error("approval missing");
+  await decideApproval({ db: w.db, pubsub: w.f.pubsub }, w.owner.id, w.org.id, approval.id, {
+    decision: "approve",
+  });
+  await w.settle();
+  const [first, second] = w.vault.requests;
+  expect(first?.name).toBe("change_record");
+  expect(verified(first?.meta?.[CALLER_META_KEY], SECRET)?.claims).toMatchObject({
+    run: approval.runId,
+    agent: agent.id,
+    conn: w.connectionId,
+    approval: { id: approval.id, userId: w.owner.id, tool: "change_record" },
+  });
+  expect(second?.name).toBe("list_records");
+  expect(verified(second?.meta?.[CALLER_META_KEY], SECRET)?.claims).not.toHaveProperty("approval");
 });
 
 test("nothing for a host that isn't listed, a listed one on another port or over http, or a catalog connector", async () => {

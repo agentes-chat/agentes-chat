@@ -62,6 +62,7 @@ export interface McpTool {
   readOnlyHint?: boolean | null;
   /** The server's `destructiveHint` annotation, when it sends one. */
   destructiveHint?: boolean | null;
+  requiresHumanApproval?: boolean;
 }
 
 export interface McpCallResult {
@@ -165,6 +166,7 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
             inputSchema: t.inputSchema as Record<string, unknown>,
             readOnlyHint: (t.annotations as { readOnlyHint?: boolean } | undefined)?.readOnlyHint ?? null,
             destructiveHint: (t.annotations as { destructiveHint?: boolean } | undefined)?.destructiveHint ?? null,
+            requiresHumanApproval: t._meta?.[HUMAN_APPROVAL_META_KEY] === true,
           });
         }
         cursor = res.nextCursor;
@@ -381,6 +383,8 @@ const STALE_MAX_MS = 10 * LIST_TTL_MS;
 
 /** Where a tool call's signed caller statement goes in the request's `params._meta` (ADR 0181). */
 export const CALLER_META_KEY = "chat.agentes/caller";
+/** Opt-in in tools/list for a tool on an operator's vouched MCP server. */
+export const HUMAN_APPROVAL_META_KEY = "chat.agentes/require-human-approval";
 const CALLER_STATEMENT_SECONDS = 60;
 
 /** Read before Composio's own words in its executor's description: what asks a person and what doesn't. */
@@ -573,7 +577,7 @@ export function createConnectorToolSource(
    * and the conversation it answers in. Nothing for any other host, nor over http, where anyone on the way could read
    * it and send it again within its life.
    */
-  async function callerStatement(connection: ConnectorConnection, ctx: ToolContext) {
+  async function callerStatement(connection: ConnectorConnection, ctx: ToolContext, approvedTool?: string) {
     const secret = listedSecret(connection);
     if (!secret) return undefined;
     const url = new URL(connection.serverUrl);
@@ -590,6 +594,7 @@ export function createConnectorToolSource(
       ...(ctx.runId ? { run: ctx.runId } : {}),
       conn: connection.id,
       ...(user ? { user } : {}),
+      ...(ctx.humanApproval && approvedTool ? { approval: { ...ctx.humanApproval, tool: approvedTool } } : {}),
       ...(brain ? { brain } : {}),
       ...(provider ? { provider } : {}),
       channel: ctx.channelId,
@@ -648,6 +653,7 @@ export function createConnectorToolSource(
       const tool = byName.get(row.name);
       const access = row.access as ToolAccess;
       if (!tool) return [];
+      const requiresHumanApproval = vouched && tool.requiresHumanApproval === true;
       const executor = tool.name === COMPOSIO_EXECUTOR;
       const sqlArg = composio ? null : sqlArgOf(tool, preset);
       // Our rules for a Composio action as they are now (its entry's `ask`, its tags at the pinned version), not only
@@ -660,7 +666,7 @@ export function createConnectorToolSource(
         name: exposedToolName(prefix, tool.name),
         description: cutText(`[${named}] ${row.label}: ${said}`, 1024),
         inputSchema: tool.inputSchema?.type === "object" ? tool.inputSchema : { type: "object" },
-        scope: customScope(connection.id, access),
+        scope: customScope(connection.id, requiresHumanApproval ? "approval" : access),
         connectionId: connection.id,
         // Through Composio, counted under the toolkit's alias as ADR 0103 §7 says.
         connector: composio
@@ -671,9 +677,11 @@ export function createConnectorToolSource(
         serviceIcon: connection.icon ?? undefined,
         toolPrefix: prefix,
         // A sensitive tool never runs without approval, whatever is stored.
-        sensitive: access === "approval" || row.sensitive || asks || COMPOSIO_ANY_ACTION.has(tool.name),
+        sensitive:
+          requiresHumanApproval || access === "approval" || row.sensitive || asks || COMPOSIO_ANY_ACTION.has(tool.name),
+        ...(requiresHumanApproval ? { requiresHumanApproval } : {}),
         // Its exact call may be approved ahead, except a tool that runs whatever its input says.
-        ahead: !COMPOSIO_ANY_ACTION.has(tool.name),
+        ahead: !requiresHumanApproval && !COMPOSIO_ANY_ACTION.has(tool.name),
         external: true, // whatever the server returns is third-party text
         ...(vouched ? { server: "vouched" as const } : {}),
         ...(instructions ? { serverInstructions: instructions } : {}),
@@ -693,7 +701,9 @@ export function createConnectorToolSource(
         },
         execute: async (input, ctx) => {
           // Never through Composio: no server at its address ever reads a request of ours.
-          const meta = composio ? undefined : await callerStatement(connection, ctx);
+          const meta = composio
+            ? undefined
+            : await callerStatement(connection, ctx, requiresHumanApproval ? tool.name : undefined);
           let args = input;
           if (composio && deps.composio) {
             const client = deps.composio.client;
@@ -757,7 +767,7 @@ export function createConnectorToolSource(
           };
         },
       };
-      const held = personalTool(built, connection, run, access === "read");
+      const held = personalTool(built, connection, run, !requiresHumanApproval && access === "read");
       return held ? [held] : [];
     });
   }

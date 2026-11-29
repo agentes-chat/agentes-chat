@@ -61,6 +61,8 @@ export interface ToolContext {
    * when its command policy would hold it. Never set from a call's input.
    */
   approved?: boolean;
+  /** The person's decision for this exact call. Set by the gateway after it claims the approval. */
+  humanApproval?: { id: string; userId: string };
   /**
    * Set by the gateway for our own tools, never a connected server's (`schedule_action`): asks a person now to
    * approve one exact call for a routine's run later, after every check that call meets then (ADR 0015, ahead).
@@ -157,6 +159,8 @@ export interface ToolDefinition {
   toolPrefix?: string;
   /** Needs a person's approval for every call. Merge, deploy and rollback do by their name too. */
   sensitive?: boolean;
+  /** An operator's MCP tool that only executes after a person decides this exact call. */
+  requiresHumanApproval?: boolean;
   /**
    * Set by the gateway's listing, never by a source: this agent never asks (ADR 0173), so a call of this tool opens
    * no card whatever its name or marks say.

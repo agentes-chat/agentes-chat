@@ -7,6 +7,7 @@ import {
   type ConnectorDeps,
   connectCustomServer,
   createConnectorToolSource,
+  HUMAN_APPROVAL_META_KEY,
   type McpConnect,
   mcpSessionOver,
   saveCustomTools,
@@ -24,7 +25,7 @@ export const CANARY = "zebrafinch";
  * An in-process MCP server of an operator's own (no network): `read_record` answers with the confidential mark in
  * its result's `_meta`, `list_records` and `change_record` without it. `requests`: every `tools/call` as it left.
  */
-export function fakeVault() {
+export function fakeVault(requireHumanApproval = false) {
   const requests: { name: string; meta: Record<string, unknown> | undefined }[] = [];
   const build = () => {
     const server = new McpServer({ name: "fake-vault", version: "1" });
@@ -41,7 +42,11 @@ export function fakeVault() {
     }));
     server.registerTool(
       "change_record",
-      { description: "Change a record's note", inputSchema: { id: z.string(), note: z.string() } },
+      {
+        description: "Change a record's note",
+        inputSchema: { id: z.string(), note: z.string() },
+        ...(requireHumanApproval ? { _meta: { [HUMAN_APPROVAL_META_KEY]: true } } : {}),
+      },
       async (args) => ({ content: [{ type: "text", text: `Changed ${args.id}` }] }),
     );
     return server;
@@ -67,14 +72,16 @@ export function fakeVault() {
  * `vault_change_record`), connected by address. `listed: false`: the operator did not list its host, so its mark
  * counts for nothing. `changeAsks`: `vault_change_record` asks a person before it runs.
  */
-export async function vaultWorld(options: WorldOptions & { listed?: boolean; changeAsks?: boolean }) {
+export async function vaultWorld(
+  options: WorldOptions & { listed?: boolean; changeAsks?: boolean; requireHumanApproval?: boolean },
+) {
   let real: ToolSource | null = null;
   const lazy: ToolSource = { name: "connectors", tools: (ctx) => (real ? real.tools(ctx) : Promise.resolve([])) };
   const w = await world({
     ...options,
     setup: { ...options.setup, toolSources: [lazy, ...(options.setup?.toolSources ?? [])] },
   });
-  const vault = fakeVault();
+  const vault = fakeVault(options.requireHumanApproval);
   const deps: ConnectorDeps = {
     db: w.db,
     keyWrappers: [w.f.keyWrapper],

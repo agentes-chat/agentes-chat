@@ -192,12 +192,11 @@ export async function rememberKinds(
   authority: RunAuthority | null,
   level: ApprovalsLevel,
 ): Promise<RememberedKind[]> {
-  if (!authority || level !== "risky" || tool.scope.startsWith("mail:")) return [];
+  if (!authority || level !== "risky" || asksByChoice(tool) || tool.scope.startsWith("mail:")) return [];
   if (tool.rememberTarget && tool.connectionId) {
     const target = tool.rememberTarget(input);
     return target ? [{ tool: tool.name, actions: [target] }] : [];
   }
-  if (asksByChoice(tool)) return [];
   const kinds: RememberedKind[] = [];
   if (tool.rememberCommand && !tool.connectionId) {
     const command = tool.rememberCommand(input);
@@ -218,8 +217,9 @@ export async function rememberKinds(
 
 /** Our own tools whose job is asking a person: the agent chose to ask, so one that never asks still does. */
 const ASKING_TOOLS = new Set(["request_approval", REQUEST_PERMISSION_TOOL, "send_feedback"]);
-export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId">) =>
-  tool.connectionId ? gitVerbOf(tool) === "request_branch_push" : ASKING_TOOLS.has(tool.name);
+export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId" | "requiresHumanApproval">) =>
+  tool.requiresHumanApproval === true ||
+  (tool.connectionId ? gitVerbOf(tool) === "request_branch_push" : ASKING_TOOLS.has(tool.name));
 
 /**
  * "Nunca perguntar" (`agents.approvals_level` = `never`, ADR 0173 as amended 2026-11-12): whether a call of this tool
@@ -786,7 +786,14 @@ export function createToolGateway(deps: {
     ctx: ToolContext,
     approvalsGiven = 0,
   ): Promise<ToolOutput> {
-    const output = await outputOf(tool, input, ctx);
+    const output =
+      tool.requiresHumanApproval && !ctx.humanApproval
+        ? {
+            content: "This tool needs a person to approve this exact call.",
+            isError: true,
+            data: { code: "approval.human_required" },
+          }
+        : await outputOf(tool, input, ctx);
     if (tool.connector) {
       const { orgId, agentId } = ctx;
       const errors = output.isError ? 1 : 0;
@@ -1276,7 +1283,11 @@ export function createToolGateway(deps: {
         }
         return ranBefore(row ?? approval);
       }
-      output = await run(tool, approval.params, { ...ctx, toolUseId, approved: true }, 1);
+      const humanApproval =
+        approval.runId === ctx.runId && !approval.runAt && approval.decidedByUserId
+          ? { id: approval.id, userId: approval.decidedByUserId }
+          : undefined;
+      output = await run(tool, approval.params, { ...ctx, toolUseId, approved: true, humanApproval }, 1);
       if (output.confidential) {
         const sealed = ctx.runId ? await runConfidentiality(ctx.db, ctx.orgId, ctx.runId) : null;
         if (readsConfidential(ctx, sealed)) marks = tool.connectionId ?? null;
@@ -1679,7 +1690,7 @@ export function createToolGateway(deps: {
       // joined it (the end of a task, another routine's report, another agent's message) is not the job the person
       // set up, and would choose an allowed action's arguments.
       const ownJobBrief =
-        !approves || level === "always"
+        !approves || level === "always" || tool.requiresHumanApproval
           ? null
           : authority?.kind === "routine"
             ? authority.brief
@@ -1708,16 +1719,20 @@ export function createToolGateway(deps: {
       if (keysAsk !== null) approves = true;
       // "Pode fazer merge sem perguntar": a merge in a repository its owner or an admin chose, with no card. An agent
       // that never asks merges anywhere it may, and leaves the same receipt.
-      const mergeAlone: MergeDone | null = approves
-        ? await connectorMerge(ctx, tool, call.input)
-        : unasked
-          ? mergeOfCall(tool, call.input)
-          : null;
+      const mergeAlone: MergeDone | null =
+        approves && !tool.requiresHumanApproval
+          ? await connectorMerge(ctx, tool, call.input)
+          : unasked
+            ? mergeOfCall(tool, call.input)
+            : null;
       if (mergeAlone) approves = false;
       // Approved ahead: the exact call a person approved for this routine run's slot runs like an allowed one, why
       // or not; the one they refused never runs, whatever the agent's level, a write its creator's run does unasked too.
       const ahead =
-        (approves || unasked || decides) && authority?.kind === "routine" && authority.brief
+        !tool.requiresHumanApproval &&
+        (approves || unasked || decides) &&
+        authority?.kind === "routine" &&
+        authority.brief
           ? await aheadFor(
               ctx,
               authority.brief,

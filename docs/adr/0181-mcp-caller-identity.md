@@ -109,3 +109,20 @@ are the run's own, as the server process holds them.
 A server that hands out private text should check them like the rest: a missing `brain` is a caller it knows nothing
 about, a program on a computer keeps what it reads and has tools of its own that the instance never sees, and a
 provider is a company the text would be sent to. An instance from before this addendum sends none of the four.
+
+## Addendum: a tool that requires a human decision
+
+On an operator-vouched server a tool can declare \`_meta["chat.agentes/require-human-approval"] = true\`
+in \`tools/list\`. The tool needs the connection's write scope and Agentes opens an ordinary approval card
+for its exact arguments, including for an agent set to never ask. A remembered rule, a routine's standing
+authorization and approving ahead cannot authorize this call. Servers outside the operator's list cannot
+request this behavior through tool metadata.
+
+When Agentes executes the exact action after a human decision in the originating run, the signed caller
+statement adds \`approval: { id, userId, tool }\` with the approval id, the actual deciding person's id and
+the server's tool name. Automatic allowances do not carry this claim.
+
+An operator's server can use a tool like this to open an operation that spans multiple calls. The server
+defines and shows its scope in the approved arguments and enforces it on each later call. For temporary
+access the server binds the scope to the workspace, agent, connection and run, checks expiration and
+uses the approval id only once. The signature, audience, tool and replay checks still apply.
