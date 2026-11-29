@@ -15865,6 +15865,11 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   flex: none;
   display: inline-flex;
 }
+.handed-line__why {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .handed-line__group {
   overflow: hidden;
   text-overflow: ellipsis;

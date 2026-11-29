@@ -176,6 +176,7 @@ describe("failed hand-offs are said once, on the reply that handed them", () => 
     const line = await chat(one, [report(one)]);
     expect(line?.dataset.tone).toBe("failed");
     expect(line?.querySelector(".handed-line__state")?.textContent).toBe("Didn't finish");
+    expect(line?.querySelector(".handed-line__why")?.textContent).toBe("no AI available");
     expect([...(line?.querySelectorAll(".ac-workline__action") ?? [])].map((b) => b.textContent)).toEqual(["View"]);
     expect(document.querySelector('[data-message-id="end-w-1"]')).toBeNull();
   });

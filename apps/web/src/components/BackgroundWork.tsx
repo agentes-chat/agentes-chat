@@ -175,6 +175,7 @@ export function HandedWorkLine({ work }: { work: WorkView }) {
           />
         </span>
         <span className="handed-line__state">{state}</span>
+        {h.why && <span className="handed-line__why">{h.why}</span>}
       </Tip>
       {(see || h.stop) && (
         <span className="handed-line__acts">
