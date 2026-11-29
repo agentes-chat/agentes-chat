@@ -161,6 +161,8 @@ export interface ToolDefinition {
   sensitive?: boolean;
   /** An operator's MCP tool that only executes after a person decides this exact call. */
   requiresHumanApproval?: boolean;
+  /** Operator-vouched tool that needs a successful approval of the named opening tool in this run. */
+  taskApproval?: { opener: string; operation: string };
   /**
    * Set by the gateway's listing, never by a source: this agent never asks (ADR 0173), so a call of this tool opens
    * no card whatever its name or marks say.

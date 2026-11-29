@@ -305,6 +305,52 @@ test.each([true, false])("only a vouched server can require a fresh human approv
   expect(verified(second?.meta?.[CALLER_META_KEY], SECRET)?.claims).not.toHaveProperty("approval");
 });
 
+test.each([true, false])(
+  "an approved task covers only its named operations, including at always (listed: %s)",
+  async (allowed) => {
+    const change = { name: "vault_change_record", input: { id: "r1", note: "seen" } };
+    const w = await vaultWorld({
+      agents: ["kai"],
+      taskApproval: true,
+      script: {
+        kai: [
+          { calls: [change] },
+          {
+            calls: [
+              {
+                name: "vault_open_record_task",
+                input: {
+                  operations: allowed ? ["change_record"] : ["unrelated"],
+                  minutes: 5,
+                  why: "The person asked us to change the note during this task.",
+                },
+              },
+            ],
+          },
+          { calls: [change] },
+          { text: "Done." },
+        ],
+      },
+    });
+    const [agent] = await w.db.select().from(schema.agents).where(eq(schema.agents.handle, "kai"));
+    if (!agent) throw new Error("fixture agent missing");
+    await updateAgent(w.db, w.owner.id, w.org.id, agent.id, { approvalsLevel: "always" });
+    await w.say("@kai run a scoped task on this record");
+    await w.settle();
+    expect(w.vault.requests).toHaveLength(0);
+    const [approval] = await w.db.select().from(schema.approvals);
+    expect(approval?.tool).toBe("vault_open_record_task");
+    expect(approval?.status).toBe("pending");
+    if (!approval) throw new Error("approval missing");
+    await decideApproval({ db: w.db, pubsub: w.f.pubsub }, w.owner.id, w.org.id, approval.id, { decision: "approve" });
+    await w.settle();
+    expect(w.vault.requests.map((r) => r.name)).toEqual(
+      allowed ? ["open_record_task", "change_record"] : ["open_record_task"],
+    );
+    expect(await w.db.select().from(schema.approvals)).toHaveLength(1);
+  },
+);
+
 test("nothing for a host that isn't listed, a listed one on another port or over http, or a catalog connector", async () => {
   f = await setup();
   const mcp = fakeGithubMcp();

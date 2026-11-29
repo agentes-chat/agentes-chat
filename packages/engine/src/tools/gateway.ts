@@ -216,6 +216,7 @@ export async function rememberKinds(
 }
 
 /** Our own tools whose job is asking a person: the agent chose to ask, so one that never asks still does. */
+const TASK_APPROVAL_REQUIRED = "Open and approve the task for this operation in the current run first.";
 const ASKING_TOOLS = new Set(["request_approval", REQUEST_PERMISSION_TOOL, "send_feedback"]);
 export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId" | "requiresHumanApproval">) =>
   tool.requiresHumanApproval === true ||
@@ -561,7 +562,9 @@ const policyFor = (
  */
 function asListed(tool: ToolDefinition, decision: PolicyDecision, never = false, ruled = false): ToolDefinition {
   // An agent that never asks sees the tool as it runs for it: no card, no `why`.
-  if (never && needsApproval(tool, decision)) return { ...tool, sensitive: false, unasked: true };
+  if ((never && needsApproval(tool, decision)) || tool.taskApproval) {
+    return { ...tool, sensitive: false, unasked: true };
+  }
   // A rule someone kept for the whole tool runs every call without a card: listed so, or the agent tells people one
   // opens.
   if (ruled && needsApproval(tool, decision)) return { ...tool, sensitive: false, alwaysApproved: true };
@@ -811,7 +814,45 @@ export function createToolGateway(deps: {
     return output;
   }
 
+  /** Only the successfully executed, exact opening call covers these named operations, in its own live run. */
+  async function taskApprovalAllows(tool: ToolDefinition, ctx: ToolContext): Promise<boolean> {
+    const task = tool.taskApproval;
+    if (!task || !tool.connectionId || !ctx.runId || ctx.signal?.aborted) return false;
+    const [grant] = await ctx.db
+      .select({ params: approvals.params, executedAt: approvals.executedAt })
+      .from(approvals)
+      .innerJoin(agentRuns, and(eq(agentRuns.id, approvals.runId), eq(agentRuns.orgId, approvals.orgId)))
+      .where(
+        sql`${approvals.orgId} = ${ctx.orgId} and ${approvals.runId} = ${ctx.runId}
+          and ${approvals.agentId} = ${ctx.agentId} and ${approvals.connectionId} = ${tool.connectionId}
+          and ${approvals.tool} = ${task.opener} and ${approvals.status} = 'approved' and ${agentRuns.status} = 'running'
+          and ${approvals.decidedByUserId} is not null and ${approvals.runAt} is null
+          and ${approvals.result}->>'isError' = 'false' and ${approvals.executedAt} is not null`,
+      )
+      .orderBy(sql`${approvals.executedAt} desc`)
+      .limit(1);
+    const minutes = grant?.params.minutes;
+    const operations = grant?.params.operations;
+    return (
+      typeof minutes === "number" &&
+      Number.isInteger(minutes) &&
+      minutes >= 1 &&
+      minutes <= 15 &&
+      grant?.executedAt != null &&
+      now().getTime() < grant.executedAt.getTime() + minutes * 60_000 &&
+      Array.isArray(operations) &&
+      operations.includes(task.operation)
+    );
+  }
+
   async function outputOf(tool: ToolDefinition, input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutput> {
+    if (tool.taskApproval && !(await taskApprovalAllows(tool, ctx))) {
+      return {
+        content: TASK_APPROVAL_REQUIRED,
+        isError: true,
+        data: { code: "approval.task_required" },
+      };
+    }
     const done = startInFlight(`tool ${tool.name}`, ctx.runId);
     try {
       const output = await tool.execute(input, ctx);
@@ -1595,7 +1636,17 @@ export function createToolGateway(deps: {
       const never = unaskedAtNever(level, tool, authority);
       // A `whyAsks` tool's own `why` never makes a call ask: whether a command waits for a person is what the
       // command does, judged by the computer (held below), the same with or without a reason.
-      const wouldAsk = needsApproval(tool, decision);
+      if (tool.taskApproval && !(await taskApprovalAllows(tool, ctx))) {
+        return finish(
+          {
+            content: TASK_APPROVAL_REQUIRED,
+            isError: true,
+            data: { code: "approval.task_required" },
+          },
+          "refused",
+        );
+      }
+      const wouldAsk = !tool.taskApproval && needsApproval(tool, decision);
       unasked = never && wouldAsk;
       let approves = wouldAsk && !never;
       let why = "";
@@ -1603,7 +1654,7 @@ export function createToolGateway(deps: {
       if (asksPerson(tool, decision) || saysWhy(tool, call.input)) {
         const taken = takeWhy(tool.inputSchema, call.input);
         why = onCard(taken.why ?? "");
-        whyMissing = !taken.why && !unasked && asksPerson(tool, decision);
+        whyMissing = !taken.why && !unasked && !tool.taskApproval && asksPerson(tool, decision);
         call = { ...call, input: taken.input };
       }
       // Team actions (ADR 0064): an outside call repeated after the agent was told the team already did it

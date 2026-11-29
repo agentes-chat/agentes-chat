@@ -11,6 +11,7 @@ import {
   type McpConnect,
   mcpSessionOver,
   saveCustomTools,
+  TASK_OPENER_META_KEY,
   type ToolSource,
 } from "../src";
 import { type WorldOptions, world } from "./autonomy/harness";
@@ -25,7 +26,7 @@ export const CANARY = "zebrafinch";
  * An in-process MCP server of an operator's own (no network): `read_record` answers with the confidential mark in
  * its result's `_meta`, `list_records` and `change_record` without it. `requests`: every `tools/call` as it left.
  */
-export function fakeVault(requireHumanApproval = false) {
+export function fakeVault(requireHumanApproval = false, taskApproval = false) {
   const requests: { name: string; meta: Record<string, unknown> | undefined }[] = [];
   const build = () => {
     const server = new McpServer({ name: "fake-vault", version: "1" });
@@ -40,12 +41,24 @@ export function fakeVault(requireHumanApproval = false) {
     server.registerTool("list_records", { description: "List record ids", inputSchema: {} }, async () => ({
       content: [{ type: "text", text: "Records: r1, r2" }],
     }));
+    if (taskApproval) {
+      server.registerTool(
+        "open_record_task",
+        {
+          description: "Ask a person to authorize the named record operations",
+          inputSchema: { operations: z.array(z.string()), minutes: z.number() },
+          _meta: { [HUMAN_APPROVAL_META_KEY]: true },
+        },
+        async () => ({ content: [{ type: "text", text: "Task opened" }] }),
+      );
+    }
     server.registerTool(
       "change_record",
       {
         description: "Change a record's note",
         inputSchema: { id: z.string(), note: z.string() },
         ...(requireHumanApproval ? { _meta: { [HUMAN_APPROVAL_META_KEY]: true } } : {}),
+        ...(taskApproval ? { _meta: { [TASK_OPENER_META_KEY]: "open_record_task" } } : {}),
       },
       async (args) => ({ content: [{ type: "text", text: `Changed ${args.id}` }] }),
     );
@@ -73,7 +86,12 @@ export function fakeVault(requireHumanApproval = false) {
  * counts for nothing. `changeAsks`: `vault_change_record` asks a person before it runs.
  */
 export async function vaultWorld(
-  options: WorldOptions & { listed?: boolean; changeAsks?: boolean; requireHumanApproval?: boolean },
+  options: WorldOptions & {
+    listed?: boolean;
+    changeAsks?: boolean;
+    requireHumanApproval?: boolean;
+    taskApproval?: boolean;
+  },
 ) {
   let real: ToolSource | null = null;
   const lazy: ToolSource = { name: "connectors", tools: (ctx) => (real ? real.tools(ctx) : Promise.resolve([])) };
@@ -81,7 +99,7 @@ export async function vaultWorld(
     ...options,
     setup: { ...options.setup, toolSources: [lazy, ...(options.setup?.toolSources ?? [])] },
   });
-  const vault = fakeVault(options.requireHumanApproval);
+  const vault = fakeVault(options.requireHumanApproval, options.taskApproval);
   const deps: ConnectorDeps = {
     db: w.db,
     keyWrappers: [w.f.keyWrapper],
@@ -98,6 +116,9 @@ export async function vaultWorld(
   await saveCustomTools(deps, w.owner.id, w.org.id, started.server.id, {
     label: "Vault",
     tools: [
+      ...(options.taskApproval
+        ? [{ name: "open_record_task", access: "approval" as const, label: "Open a task" }]
+        : []),
       { name: "read_record", access: "read", label: "Read a record" },
       { name: "list_records", access: "read", label: "List records" },
       { name: "change_record", access: options.changeAsks ? "approval" : "write", label: "Change a record" },

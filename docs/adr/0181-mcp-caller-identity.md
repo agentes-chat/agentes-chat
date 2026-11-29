@@ -126,3 +126,12 @@ An operator's server can use a tool like this to open an operation that spans mu
 defines and shows its scope in the approved arguments and enforces it on each later call. For temporary
 access the server binds the scope to the workspace, agent, connection and run, checks expiration and
 uses the approval id only once. The signature, audience, tool and replay checks still apply.
+
+
+The server may also mark its follow-up tools with `_meta["chat.agentes/task-opener"]`, naming the
+opening tool of the same connection. Its approved arguments include `minutes` (one to fifteen)
+and `operations` (the raw server tool names). Agentes checks the approved, successfully executed
+opener, the operation list and expiry in the same live run, before invoking a follow-up. This also
+works for an agent set to always ask. The receiving service enforces its own session and can
+close it before expiry. Tools on other connections and ordinary commands keep their existing
+approval behavior.

@@ -63,6 +63,7 @@ export interface McpTool {
   /** The server's `destructiveHint` annotation, when it sends one. */
   destructiveHint?: boolean | null;
   requiresHumanApproval?: boolean;
+  taskOpener?: string;
 }
 
 export interface McpCallResult {
@@ -167,6 +168,7 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
             readOnlyHint: (t.annotations as { readOnlyHint?: boolean } | undefined)?.readOnlyHint ?? null,
             destructiveHint: (t.annotations as { destructiveHint?: boolean } | undefined)?.destructiveHint ?? null,
             requiresHumanApproval: t._meta?.[HUMAN_APPROVAL_META_KEY] === true,
+            taskOpener: typeof t._meta?.[TASK_OPENER_META_KEY] === "string" ? t._meta[TASK_OPENER_META_KEY] : undefined,
           });
         }
         cursor = res.nextCursor;
@@ -385,6 +387,8 @@ const STALE_MAX_MS = 10 * LIST_TTL_MS;
 export const CALLER_META_KEY = "chat.agentes/caller";
 /** Opt-in in tools/list for a tool on an operator's vouched MCP server. */
 export const HUMAN_APPROVAL_META_KEY = "chat.agentes/require-human-approval";
+/** The server's opening tool for a bounded task operation, on an operator-vouched MCP server only. */
+export const TASK_OPENER_META_KEY = "chat.agentes/task-opener";
 const CALLER_STATEMENT_SECONDS = 60;
 
 /** Read before Composio's own words in its executor's description: what asks a person and what doesn't. */
@@ -640,6 +644,7 @@ export function createConnectorToolSource(
     // The listing found changed tools: their levels are the ones worked out from the new version.
     if (reclassified !== before) classified = await classifiedTools(deps.db, connection);
     const byName = new Map(listed.tools.map((t) => [t.name, t]));
+    const enabled = new Set(classified.map((t) => t.name));
     // The same text on each of its tools: the run's prompt shows it once, for a connection it was granted tools of.
     // Turned off on the connection, agents get none of it.
     const instructions = (connection.useInstructions && listed.instructions) || undefined;
@@ -654,6 +659,12 @@ export function createConnectorToolSource(
       const access = row.access as ToolAccess;
       if (!tool) return [];
       const requiresHumanApproval = vouched && tool.requiresHumanApproval === true;
+      const taskOpener = vouched && tool.taskOpener ? byName.get(tool.taskOpener) : undefined;
+      const taskApproval =
+        !requiresHumanApproval && taskOpener?.requiresHumanApproval === true
+          ? { opener: exposedToolName(prefix, taskOpener.name), operation: tool.name }
+          : undefined;
+      if (vouched && tool.taskOpener && (!taskApproval || !enabled.has(tool.taskOpener))) return [];
       const executor = tool.name === COMPOSIO_EXECUTOR;
       const sqlArg = composio ? null : sqlArgOf(tool, preset);
       // Our rules for a Composio action as they are now (its entry's `ask`, its tags at the pinned version), not only
@@ -680,8 +691,9 @@ export function createConnectorToolSource(
         sensitive:
           requiresHumanApproval || access === "approval" || row.sensitive || asks || COMPOSIO_ANY_ACTION.has(tool.name),
         ...(requiresHumanApproval ? { requiresHumanApproval } : {}),
+        ...(taskApproval ? { taskApproval } : {}),
         // Its exact call may be approved ahead, except a tool that runs whatever its input says.
-        ahead: !requiresHumanApproval && !COMPOSIO_ANY_ACTION.has(tool.name),
+        ahead: !requiresHumanApproval && !taskApproval && !COMPOSIO_ANY_ACTION.has(tool.name),
         external: true, // whatever the server returns is third-party text
         ...(vouched ? { server: "vouched" as const } : {}),
         ...(instructions ? { serverInstructions: instructions } : {}),
