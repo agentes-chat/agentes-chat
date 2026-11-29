@@ -63,21 +63,11 @@ function useWorkLine(work: WorkView, inUpdatesThread = false) {
 }
 
 /** The delegate in the hand-off's words: its face, then its name in ink (an `.ac-who`, as "helping Ada" draws it). */
-function HandedWho({
-  agentId,
-  talk,
-  working,
-  children,
-}: {
-  agentId: string;
-  talk?: string;
-  working?: boolean;
-  children?: ReactNode;
-}) {
+function HandedWho({ agentId, talk, children }: { agentId: string; talk?: string; children?: ReactNode }) {
   const name = typeof children === "string" ? children : "";
   return (
     <span className="ac-who handed-line__who" data-handoff={talk}>
-      <AgentAvatar agentId={agentId} name={name} state={working ? "thinking" : "idle"} size="xs" />
+      <AgentAvatar agentId={agentId} name={name} state="idle" size="xs" />
       <b>{children}</b>
     </span>
   );
@@ -181,7 +171,7 @@ export function HandedWorkLine({ work }: { work: WorkView }) {
           <Trans
             i18nKey="work.handed.lead"
             values={{ name }}
-            components={[<HandedWho key="who" agentId={work.agentId} talk={talk} working={h.tone === "working"} />]}
+            components={[<HandedWho key="who" agentId={work.agentId} talk={talk} />]}
           />
         </span>
         <span className="handed-line__state">{state}</span>
