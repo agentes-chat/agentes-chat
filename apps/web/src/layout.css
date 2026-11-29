@@ -15834,9 +15834,10 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   gap: var(--space-2);
   min-width: 0;
 }
-/* A narrow line keeps the name whole before "Passado para": the badge and the tip still say it was handed. */
+/* A narrow line keeps the name whole before "Passado para" and the reason: the badge and the tip still say them. */
 @media (max-width: 480px) {
-  .handed-line__words {
+  .handed-line__words,
+  .handed-line__why {
     display: none;
   }
 }
