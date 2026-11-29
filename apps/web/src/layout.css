@@ -15870,7 +15870,9 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   flex: none;
   display: inline-flex;
 }
+/* Why it failed gives way before the name does: its tip has it whole. */
 .handed-line__why {
+  flex: 0 100000 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
