@@ -542,6 +542,7 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
   color: var(--ink);
 }
 .auth__details > code {
+  display: block;
   max-width: 100%;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
