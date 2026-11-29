@@ -461,9 +461,11 @@ export async function settingLines(
   const lines: SettingLine[] = [];
   const skipped: string[] = [];
   const seen = new Set<string>();
-  const rows = await withAccountForModel(db, agent, wanted);
-  // A model goes on the AI account the same row moves the agent to: that line applies first (`ORDER`).
-  const onAccount = rows.find((l) => l.field === "ai_account")?.to as AccountValue | undefined;
+  // In the order they apply: a model goes on the AI account the same row moves the agent to, once that line holds.
+  const rows = (await withAccountForModel(db, agent, wanted)).sort(
+    (a, b) => ORDER.indexOf(a.field) - ORDER.indexOf(b.field),
+  );
+  let onAccount: AccountValue | undefined;
   for (let w of rows) {
     const key = `${w.field}:${w.channelId ?? w.skillId ?? ""}`;
     if (seen.has(key)) continue;
@@ -515,6 +517,7 @@ export async function settingLines(
     const { pausesNow: _, ...asked } = w;
     const pausesNow = w.field === "budget" && (await spentPast(db, agent, to)) !== null;
     lines.push({ ...asked, to, from, ...(label ? { label } : {}), ...(pausesNow ? { pausesNow } : {}) });
+    if (w.field === "ai_account") onAccount = to as AccountValue;
   }
   return { lines, skipped };
 }
