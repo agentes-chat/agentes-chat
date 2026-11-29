@@ -7,7 +7,7 @@ import { updateChannel } from "./management";
 import { requireActiveMembership } from "./organizations";
 import { isPersonalWorkspace } from "./workspace-mode";
 
-const { channels, channelMembers, channelPermissionOverrides: overrides } = schema;
+const { agents, channels, channelMembers, channelPermissionOverrides: overrides } = schema;
 
 /** The first free "<name>-2", "-3"… (a personal workspace's "<name> 2", ADR 0159), within the name's length. */
 async function copyName(db: Database, orgId: string, name: string) {
@@ -70,10 +70,12 @@ export async function duplicateChannel(
   );
   let left = 0;
   const placed = new Set<string>();
+  // An archived agent stays in its channels' rows but in none of their lists: not copied, nor counted as left out.
   const members = await db
-    .select()
+    .select({ userId: channelMembers.userId, agentId: channelMembers.agentId, autoReply: channelMembers.autoReply })
     .from(channelMembers)
-    .where(and(eq(channelMembers.orgId, orgId), eq(channelMembers.channelId, source.id)))
+    .leftJoin(agents, eq(agents.id, channelMembers.agentId))
+    .where(and(eq(channelMembers.orgId, orgId), eq(channelMembers.channelId, source.id), isNull(agents.archivedAt)))
     .orderBy(asc(channelMembers.createdAt));
   for (const m of members) {
     if (m.userId === actorId) continue;

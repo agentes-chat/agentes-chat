@@ -31,8 +31,8 @@ test("Duplicar canal copies settings, people, agents and exceptions, never messa
   f = await setup({ reply: () => ({ chunks: ["ok"] }) });
   const bia = await addMember(f.db, f.org.id, "member", "bia");
   const source = await createChannel(f.db, f.owner.id, f.org.id, {
-    name: "fechamento",
-    topic: "Fechamento do mês",
+    name: "vendas",
+    topic: "Pedidos da semana",
     visibility: "private",
     members: [{ userId: bia.id }, { agentId: f.agent.id }],
   });
@@ -48,8 +48,8 @@ test("Duplicar canal copies settings, people, agents and exceptions, never messa
   const { channel, left } = await duplicateChannel(f.db, f.owner.id, f.org.id, source.id);
   expect(left).toBe(0);
   expect(channel).toMatchObject({
-    name: "fechamento-2",
-    topic: "Fechamento do mês",
+    name: "vendas-2",
+    topic: "Pedidos da semana",
     visibility: "private",
     replyInThreads: false,
     leadAgentId: f.agent.id,
@@ -62,7 +62,7 @@ test("Duplicar canal copies settings, people, agents and exceptions, never messa
 
   // The next copy takes the next free name, from the original's or the copy's.
   const again = await duplicateChannel(f.db, f.owner.id, f.org.id, channel.id);
-  expect(again.channel.name).toBe("fechamento-3");
+  expect(again.channel.name).toBe("vendas-3");
 });
 
 test("a member who doesn't manage the channel can't duplicate it; agents they can't place stay out", async () => {

@@ -65,11 +65,11 @@ test("duplicating a channel: who manages it gets a copy under the next free name
   const { orgId, channelId: generalChannelId } = await seedOrg(owner);
   const member = await joinByInvitation(t, owner, orgId, "bia@example.com");
   const org = `/api/app/organizations/${orgId}`;
-  const made = (await (await owner(`${org}/channels`, { json: { name: "fechamento", topic: "Mês" } })).json()) as {
+  const made = (await (await owner(`${org}/channels`, { json: { name: "vendas", topic: "Semana" } })).json()) as {
     id: string;
   };
   expect((await member(`${org}/channels/${generalChannelId}/duplicate`, { json: {} })).status).toBe(403);
   const res = await owner(`${org}/channels/${made.id}/duplicate`, { json: {} });
   expect(res.status).toBe(201);
-  expect(await res.json()).toMatchObject({ channel: { name: "fechamento-2", topic: "Mês", isMember: true }, left: 0 });
+  expect(await res.json()).toMatchObject({ channel: { name: "vendas-2", topic: "Semana", isMember: true }, left: 0 });
 });
