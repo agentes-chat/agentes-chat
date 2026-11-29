@@ -38,6 +38,13 @@
     "wrapLines": "Ajustar líneas",
     "raw": "Original",
     "table": "Tabla",
+    "tableRows_one": "Tabla · {{count}} fila",
+    "tableRows_many": "Tabla · {{count}} filas",
+    "tableRows_other": "Tabla · {{count}} filas",
+    "tableSeeAll": "Ver las {{count}} filas",
+    "tableRowCount_one": "{{count}} fila",
+    "tableRowCount_many": "{{count}} filas",
+    "tableRowCount_other": "{{count}} filas",
     "chartItem": "Elemento",
     "chartShare": "Proporción",
     "you": "tú",
@@ -934,7 +941,6 @@
     }
   },
   "onboarding": {
-    "stepsLabel": "Pasos para empezar",
     "deleteLink": "Borrar este espacio de trabajo",
     "optionalTag": "opcional",
     "stepDone": "(hecho)",
@@ -954,64 +960,21 @@
       "theo": "Encantado, soy Theo. Organizo las tareas del equipo.",
       "atlas": "Hola, aquí Atlas. Me ocupo de las computadoras."
     },
-    "progress": {
-      "left_one": "Falta {{count}} paso",
-      "left_many": "Faltan {{count}} pasos",
-      "left_other": "Faltan {{count}} pasos",
-      "done": "Todo listo"
-    },
     "flow": {
       "steps": {
         "name": "Nombre del espacio de trabajo",
         "business": "Qué hacen",
-        "you": "Sobre ti",
         "team": "Tu equipo",
-        "plan": "Activar el equipo",
-        "ai": "Conectar una IA",
-        "people": "Invitar personas",
-        "namePersonal": "Para qué lo usarás",
-        "teamPersonal": "Tus agentes",
-        "planPersonal": "Activar los agentes",
-        "aiPersonal": "Conectar una IA"
+        "plan": "Activar el equipo"
       },
       "stepOf": "Paso {{n}} de {{total}}",
       "lodi": {
         "name": "Hola, {{first}}. Soy {{name}}. Voy a armar el equipo contigo en unos dos minutos.",
         "business": "Con eso ya sé a quién llamar para el equipo.",
         "team": "Este es el equipo que yo armaría. Puedes cambiar todo después.",
-        "teamMade": "El equipo ya está armado. Seguimos cuando quieras.",
-        "teamMadePersonal": "Tus agentes ya están aquí. Seguimos cuando quieras.",
         "plan": "Después del plan, solo falta conectar una IA. Te muestro dónde.",
-        "planThen": "Con el plan activado, la siguiente pantalla es la de conectar tu IA.",
-        "you": "Antes del equipo, un poco sobre ti.",
-        "youPersonal": "Antes de tus agentes, un poco sobre ti.",
-        "ask": "¿Ya tienes un equipo en otro lugar? Lo traigo entero aquí.",
-        "start": "Tengo un equipo listo para lo que hacen. O empezamos solo nosotros dos.",
-        "askPersonal": "¿Ya usas agentes en otro lugar? Los traigo todos aquí.",
-        "bring": "Copia el pedido, pégalo en {{app}} y trae la respuesta. Del resto me encargo yo.",
-        "bringFiles": "Suelta aquí lo que exportó la app. Del resto me encargo yo.",
-        "bringMcp": "Sigue los pasos en la app y ella misma crea los agentes aquí. Yo me quedo pendiente.",
-        "found": "Encontré tu equipo. Revisa que estén todos.",
-        "foundPersonal": "Encontré tus agentes. Revisa que estén todos.",
-        "ai": "Último paso. Elige la IA que ya usas y el equipo despierta.",
-        "aiPersonal": "Último paso. Elige la IA que ya usas y yo despierto.",
-        "aiThen": "Elige la IA que ya usas y el equipo despierta. Después, solo falta invitar a las personas.",
-        "aiThenAlone": "Elige la IA que ya usas y yo despierto. Después, solo falta invitar a las personas.",
-        "connected": "Ahora sí. Llámame en el espacio de trabajo y te muestro el resto.",
-        "connectedThen": "Ahora sí. Solo falta invitar a quienes trabajan contigo.",
         "people": "Ahora las personas. Pásame sus correos y envío las invitaciones.",
         "peopleLink": "Ahora las personas. Envíales el enlace y te muestro cada solicitud."
-      },
-      "you": {
-        "title": "Ahora, sobre ti",
-        "lead": "Tu nombre y tu foto los ven el equipo y los agentes.",
-        "leadPersonal": "Tu nombre y tu foto los ven tus agentes.",
-        "photo": "Tu foto",
-        "build": "Crear un avatar",
-        "edit": "Editar avatar",
-        "upload": "Subir una foto",
-        "area": "¿En qué trabajas?",
-        "areaHint": "Opcional. Solo para saber quién usa agentes.chat."
       },
       "area": {
         "options": {
@@ -1024,123 +987,30 @@
           "other": "Otra cosa"
         }
       },
-      "preview": {
-        "label": "Tu espacio de trabajo, mientras respondes",
-        "name": "Tu espacio de trabajo",
-        "ghost": "Tu equipo aparece aquí",
-        "ghostPersonal": "Tus agentes aparecen aquí"
-      },
       "team": {
-        "title": "Tu equipo",
-        "madeLead": "Ya están en el espacio de trabajo. Puedes ajustar cada uno después.",
-        "start": {
-          "title": "¿Cómo quieres empezar el equipo?",
-          "lead": "Puedes cambiarlo todo después, no se pierde nada.",
-          "template": "Empezar con un equipo listo",
-          "templateText_one": "{{count}} agente de la plantilla {{template}}, en su propio canal, con su rutina lista.",
-          "templateText_many": "{{count}} agentes de la plantilla {{template}}, cada uno en su canal, con sus rutinas listas.",
-          "templateText_other": "{{count}} agentes de la plantilla {{template}}, cada uno en su canal, con sus rutinas listas.",
-          "scratch": "Empezar desde cero",
-          "scratchText": "Solo {{name}}, tu mano derecha. Creas cada agente después, a tu manera.",
-          "scratchWho": "{{name}} y quien tú crees",
-          "see": "Ver el equipo listo",
-          "scratchGo": "Seguir solo con {{name}}"
-        },
-        "ask": {
-          "title": "¿Ya tienes agentes en otra app?",
-          "lead": "Si los tienes, traigo el equipo entero: instrucciones, habilidades y rutinas.",
-          "leadPersonal": "Si los tienes, los traigo todos: instrucciones, habilidades y rutinas.",
-          "none": "Todavía no uso ninguno",
-          "noneText": "Armo un equipo para {{org}} a partir de lo que hacen.",
-          "noneTextPersonal": "Empezamos solo nosotros dos. Los agentes vienen después, cuando quieras.",
-          "from": "Traer de {{app}}",
-          "fresh": "Armar un equipo nuevo",
-          "freshPersonal": "Seguir sin agentes",
-          "skip": "Saltar este paso",
-          "skipText": "Puedes crear los agentes después, uno por uno."
-        },
-        "bring": {
-          "title": "Trae tu equipo de {{app}}",
-          "titlePersonal": "Trae tus agentes de {{app}}",
-          "titleOther": "Trae tu equipo de otra app",
-          "titleOtherPersonal": "Trae tus agentes de otra app",
-          "lead": "Toma un minuto. Allí no cambia nada.",
-          "ask": "Pídele a {{app}} que exporte",
-          "paste": "Pégalo en tu chat con {{app}}.",
-          "reply": "Responde con un JSON: copia la respuesta entera y pégala en el campo de abajo.",
-          "field": "Pega aquí la respuesta de {{app}}",
-          "placeholder": "El JSON de la respuesta",
-          "read": "Leer la respuesta",
-          "fresh": "Prefiero armar un equipo nuevo"
-        },
-        "found": {
-          "title_one": "Encontré {{count}} agente en {{app}}",
-          "title_many": "Encontré {{count}} agentes en {{app}}",
-          "title_other": "Encontré {{count}} agentes en {{app}}",
-          "lead": "Llegan con las instrucciones, las habilidades y las rutinas que ya tienen. Puedes cambiarlo todo después.",
-          "bring": "Traer el equipo",
-          "bringPersonal": "Traer los agentes"
-        }
+        "title": "Tu equipo"
       },
       "plan": {
         "title": "Activa tu equipo",
-        "lead": "Tu equipo está listo. Con el plan y una IA, empieza hoy.",
-        "leadAlone": "Con el plan y una IA, tu mano derecha empieza hoy. Los demás agentes puedes crearlos después.",
-        "asleep": "Dormido hasta el plan",
-        "price": "<b>Plan {{name}}</b> · {{price}} al mes",
-        "name": "<b>Plan {{name}}</b>",
         "generic": "Un plan de agentes.chat",
-        "cancel": "Cancela cuando quieras",
-        "cta": "Activar el equipo",
         "all": "Ver todos los planes",
-        "skip": "Activarlo después y solo conocer el espacio de trabajo",
-        "next": "A continuación: conectar tu IA.",
-        "titlePersonal": "Activa tus agentes",
-        "leadPersonal": "Con el plan y una IA, empiezan hoy.",
-        "asleepPersonal": "Dormidos hasta el plan",
-        "ctaPersonal": "Activar los agentes"
+        "skipTitle": "¿Continuar sin un plan?",
+        "skipText": "Sin un plan, {{agent}} no empieza a trabajar y la primera entrega espera. Puedes suscribirte después, en el workspace.",
+        "skipGo": "Continuar sin plan"
       },
       "ai": {
-        "titlePersonal": "Conecta una IA para que tus agentes piensen",
-        "titleAlone": "Conecta una IA para que {{name}} piense",
+        "title": "Ahora, la IA que ya pagas",
+        "lead": "{{name}} piensa con ella, sin costo extra aquí. En cuanto la conectes, empieza la primera entrega.",
         "later": "Conectar después",
-        "doneTitle": "Listo. El equipo de {{org}} ya piensa.",
-        "doneTitlePersonal": "Listo. {{name}} ya piensa.",
-        "doneLead": "Tu {{label}} responde por todos los agentes. Puedes cambiarlo después, uno por uno.",
-        "doneLeadAny": "La IA que conectaste responde por todos los agentes. Puedes cambiarla después, uno por uno.",
-        "connected": "Conectado",
-        "enter": "Entrar al espacio de trabajo",
-        "awake": "Tu equipo despertó",
-        "answer_one": "{{names}} ya responde.",
-        "answer_many": "{{names}} ya responden.",
-        "answer_other": "{{names}} ya responden.",
-        "readyPersonal": "Tus agentes están listos",
-        "readyAlone": "{{name}} está listo",
-        "readyAlone_female": "{{name}} está lista",
-        "wakePersonal": "Solo falta una IA para despertar.",
-        "awakePersonal": "Tus agentes despertaron",
-        "awakeAlone": "{{name}} despertó"
+        "skipTitle": "¿Continuar sin una IA?",
+        "skipText": "Sin una IA, {{name}} no hace la primera entrega ni responde. Se queda esperando hasta que conectes una.",
+        "skipGo": "Continuar sin IA",
+        "connectNow": "Conectar ahora"
       },
-      "people": {
-        "title": "¿Quién trabaja contigo?",
-        "lead": "Invita a las personas de tu equipo. Cada una recibe un correo para entrar.",
-        "send": "Enviar invitaciones",
-        "later": "Invitar después"
-      },
-      "account": "Tu cuenta"
-    },
-    "railValue": {
-      "context": "Escrito",
-      "skipped": "Omitido",
-      "later": "Después",
-      "on": "Activado",
-      "ai": "Conectada",
-      "invites_one": "{{count}} invitación",
-      "invites_many": "{{count}} invitaciones",
-      "invites_other": "{{count}} invitaciones"
+      "account": "Tu cuenta",
+      "switchNote": "Puedes cambiarlo después sin perder nada."
     },
     "back": "Atrás",
-    "leave": "Volver a {{name}}",
     "leaveLater": "Volver a {{name}} y terminar después",
     "actions": {
       "continue": "Continuar",
@@ -1539,6 +1409,13 @@
         "pass": "Cuando termines, pásale tu respuesta a @{{handle}}: {{instruction}}",
         "passPlain": "Cuando termines, pásale tu respuesta a @{{handle}}."
       },
+      "one": {
+        "who": "¿Quién empieza?",
+        "later_one": "{{names}} queda para después. Se puede traer cuando quieras.",
+        "later_other": "{{names}} quedan para después. Se pueden traer cuando quieras.",
+        "laterMany": "Los otros {{count}} quedan para después. Se pueden traer cuando quieras.",
+        "bring": "Traer a {{name}}"
+      },
       "choose": {
         "who": "Quién viene",
         "with": "Qué viene con ellos",
@@ -1644,7 +1521,6 @@
       "go_other": "Importar {{count}} elementos",
       "nothingNew": "Todo esto ya está aquí.",
       "nothingToBring": "Nada de aquí se puede traer. Cada elemento dice por qué.",
-      "withTeam": "Llega cuando traigas el equipo.",
       "applying": "Importando… {{done}} de {{total}}",
       "files": {
         "copy": "Copiar los archivos al Drive",
@@ -1781,7 +1657,11 @@
     },
     "jev": {
       "title": "Ayuda a tus agentes a trabajar en equipo",
-      "lead": "Jev, de TypeSafe, toma decisiones rápidas por ellos."
+      "lead": "agentes.chat funciona mejor con Jev, un modelo rápido de TypeSafe que toma las pequeñas decisiones del equipo.",
+      "without": "Sin él, los agentes siguen trabajando y llamas a cada uno con @.",
+      "viaOpenRouter": "Prefiero OpenRouter",
+      "viaTypesafe": "Prefiero TypeSafe",
+      "later": "Hacerlo después"
     },
     "budget": {
       "title": "Límite de gasto por agente",
@@ -1896,6 +1776,298 @@
     "confirmation": {
       "sent": "Enviamos un enlace de confirmación a {{email}}.",
       "first": "¿Ya te invitaron? Primero confirma tu correo."
+    },
+    "ask": {
+      "title": "Pide tu primer agente",
+      "titleMember": "Pide tu agente",
+      "lead": "Tu IA ya conoce tu trabajo. Con agentes.chat conectado, encuentra las tareas que más repites y propone un agente para cada una. Tú eliges por dónde empezar.",
+      "leadPersonal": "Tu IA ya conoce tu rutina. Con agentes.chat conectado, encuentra las tareas que más repites, en el trabajo o fuera de él, y propone un agente para cada una. Tú eliges por dónde empezar.",
+      "apps": "Tu asistente",
+      "connect": "Conecta agentes.chat",
+      "connected": "Conectado",
+      "paste": "Pega este pedido en una conversación nueva",
+      "pasteJson": "Pega este pedido en una conversación nueva con {{app}}",
+      "copy": "Copiar el pedido",
+      "waiting": "Esperando la propuesta de {{app}}…",
+      "noConnector": "¿Sin conector? Pega la respuesta",
+      "useConnector": "Usar el conector",
+      "answer": "Pega aquí la respuesta completa de {{app}}",
+      "answerPlaceholder": "El JSON con el que respondió",
+      "read": "Leer la respuesta",
+      "notJson": "No hay un JSON en esta respuesta. Copia la respuesta completa y pégala otra vez.",
+      "later": "Ahora no",
+      "say": "Te escucho. La propuesta aparece aquí.",
+      "stuck": "¿Nada después de unos minutos? Revisa que el conector esté activo en esa conversación y envía el pedido otra vez.",
+      "prompt": {
+        "team": {
+          "open": "Quiero empezar a usar agentes.chat, que acabo de conectar aquí, con un agente de IA que me quite de encima un trabajo que se repite.",
+          "know": "1. Antes de preguntarme nada, usa lo que ya sabes de mí: nuestras conversaciones anteriores, tu memoria y los archivos y apps a los que tienes acceso. Entiende qué hace {{org}}, para quién, qué apps usamos y qué tareas repito cada semana.",
+          "send": "4. Envía las 3 opciones con la herramienta propose_first_agents de agentes.chat, junto con un resumen de dos o tres frases de lo que hace {{org}}. No crees nada: yo elijo por dónde empezar."
+        },
+        "member": {
+          "open": "Acabo de entrar al espacio de trabajo de {{org}} en agentes.chat, que conecté aquí, y quiero empezar con un agente de IA que me quite de encima un trabajo que se repite en mi rol en el equipo.",
+          "know": "1. Antes de preguntarme nada, usa lo que ya sabes de mí: nuestras conversaciones anteriores, tu memoria y los archivos y apps a los que tienes acceso. Entiende cuál es mi rol en {{org}}, con quién trabajo, qué apps uso y qué tareas repito cada semana.",
+          "send": "4. Envía las 3 opciones con la herramienta propose_first_agents de agentes.chat, junto con un resumen de dos o tres frases de lo que hago en {{org}}. No crees nada: yo elijo por dónde empezar."
+        },
+        "personal": {
+          "open": "Quiero empezar a usar agentes.chat, que acabo de conectar aquí, con un agente de IA que me quite de encima un trabajo que se repite, en el trabajo o fuera de él.",
+          "know": "1. Antes de preguntarme nada, usa lo que ya sabes de mí: nuestras conversaciones anteriores, tu memoria y los archivos y apps a los que tienes acceso. Entiende a qué me dedico, cómo es mi semana, qué apps uso y qué tareas repito.",
+          "send": "4. Envía las 3 opciones con la herramienta propose_first_agents de agentes.chat, junto con un resumen de dos o tres frases sobre mí. No crees nada: yo elijo por dónde empezar."
+        },
+        "interview": "2. Si falta algo importante, entrevístame: una pregunta a la vez, como máximo 3, empezando por la que más cambia la recomendación. Si no sé una respuesta, sigue con tu mejor suposición y dime cuál fue.",
+        "design": "3. Elige las 3 tareas repetitivas que más tiempo me quitan. Para cada una, diseña un agente como una oferta de empleo: un nombre corto, el rol, 3 responsabilidades (lo que hace solo, cuándo se ejecuta y cuándo me llama), las apps que necesita, su rutina con día y hora y lo que ya puede entregar el primer día. Ordénalas de la tarea que más tiempo me quita a la que menos, y di en una frase, por lo que viste, por qué elegiste cada una.",
+        "json": {
+          "team": "Quiero empezar a usar agentes.chat con un agente de IA que me quite de encima un trabajo que se repite.",
+          "member": "Acabo de entrar al espacio de trabajo de {{org}} en agentes.chat y quiero empezar con un agente de IA que me quite de encima un trabajo que se repite en mi rol en el equipo.",
+          "personal": "Quiero empezar a usar agentes.chat con un agente de IA que me quite de encima un trabajo que se repite, en el trabajo o fuera de él.",
+          "cron": "Indica también el día y la hora de cada rutina como un cron de 5 campos, en mi zona horaria.",
+          "send": "4. Responde solo con un JSON en este formato, sin texto antes ni después:",
+          "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"cada lunes a las 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
+        }
+      }
+    },
+    "areas": {
+      "title": "¿Qué hará tu primer agente?",
+      "lead": "Elige un trabajo. Más adelante creas otros agentes.",
+      "other": "Otro",
+      "otherLine": "Crea tu agente y elige sus apps",
+      "ask": "Pídeselo a tu IA",
+      "askLine": "Tu IA sugiere el primer agente. O trae agentes de otra app.",
+      "askLineAlone": "Tu IA sugiere el primer agente a partir de lo que ya haces.",
+      "askTitle": "Pídele tu primer agente a tu IA",
+      "startTitle": "Empieza por lo que ya usas",
+      "startAi": "Tu IA",
+      "startAiLine": "Sugiere el primer agente a partir de lo que ya haces",
+      "startApps": "Agentes de otra app",
+      "startAppsLine": "Trae los agentes con sus instrucciones y rutinas",
+      "startMoreAi": "Otra IA",
+      "startMoreApp": "Otra app",
+      "startMore": "{{names}} y más",
+      "place": "{{name}} · {{zone}}",
+      "change": "Cambiar",
+      "changeTitle": "Nombre y zona horaria",
+      "list": {
+        "support": {
+          "title": "Atención al cliente",
+          "line": "Responde correos y tickets de clientes",
+          "role": "Atención al cliente",
+          "heading": "{{name}}, de atención al cliente",
+          "does": "Responde correos y tickets de clientes, con un borrador listo para cada uno. Nada sale sin tu visto bueno.",
+          "connect": "Conecta donde te escriben los clientes",
+          "today": "los correos que necesitan respuesta",
+          "working": "{{name}} está leyendo tus correos",
+          "instructions": "Te ocupas de la atención al cliente: lees los correos y tickets de clientes, separas lo que necesita respuesta y dejas un borrador listo para cada uno. Nada se envía sin el visto bueno de quien te lo pidió.",
+          "task": "Lee los correos de los últimos 7 días, di cuántos necesitan respuesta y deja un borrador listo para los de hoy."
+        },
+        "sales": {
+          "title": "Ventas",
+          "line": "Da seguimiento a contactos nuevos y negocios parados",
+          "role": "Ventas",
+          "heading": "{{name}}, de ventas",
+          "does": "Da seguimiento a los contactos nuevos y a los negocios parados, con el próximo mensaje listo para cada uno. Nada sale sin tu visto bueno.",
+          "connect": "Conecta donde están tus clientes",
+          "today": "los negocios que necesitan atención",
+          "working": "{{name}} está revisando tus negocios",
+          "instructions": "Te ocupas de las ventas: das seguimiento a los contactos nuevos y a los negocios parados y dejas listo el próximo mensaje para cada uno. Nada se envía sin el visto bueno de quien te lo pidió.",
+          "task": "Revisa los contactos nuevos y los negocios parados desde hace más de 7 días, di cuántos necesitan atención y deja listo el próximo mensaje para los más importantes."
+        },
+        "finance": {
+          "title": "Finanzas",
+          "line": "Avisa de pagos con problemas",
+          "role": "Finanzas",
+          "heading": "{{name}}, de finanzas",
+          "does": "Encuentra los pagos con problemas y deja listo el recordatorio para el cliente. Nada sale sin tu visto bueno.",
+          "connect": "Conecta donde cobras",
+          "today": "los pagos con problemas",
+          "working": "{{name}} está revisando tus pagos",
+          "instructions": "Te ocupas de las finanzas: encuentras los pagos que fallaron o están atrasados y dejas listo el recordatorio para cada cliente. Nada se envía sin el visto bueno de quien te lo pidió.",
+          "task": "Revisa los pagos de los últimos 7 días, di cuántos fallaron o están atrasados y deja listo el recordatorio para cada cliente."
+        },
+        "marketing": {
+          "title": "Marketing",
+          "line": "Encuentra lo que se dice de la empresa e ideas de contenido",
+          "role": "Marketing",
+          "heading": "{{name}}, de marketing",
+          "does": "Encuentra lo que se dice de {{org}} en internet y te trae lo que necesita respuesta.",
+          "connect": "Ya empieza por internet. Conecta para ir más allá",
+          "today": "lo que se dice de {{org}} en internet",
+          "working": "{{name}} está buscando lo que se dice de {{org}}",
+          "instructions": "Te ocupas del marketing: encuentras lo que se dice de {{org}} en internet y en redes sociales, traes lo que necesita respuesta y sugieres ideas de contenido. Nada se publica sin el visto bueno de quien te lo pidió.",
+          "task": "Busca lo que se dijo de {{org}} en internet en los últimos 7 días, di qué necesita respuesta y trae 3 ideas de contenido."
+        },
+        "day": {
+          "title": "Mi día",
+          "line": "Correos, reuniones y tareas de hoy",
+          "role": "Tu día",
+          "heading": "{{name}}, para tu día",
+          "does": "Junta los correos, las reuniones y las tareas de hoy en un solo resumen, cada mañana.",
+          "connect": "Conecta donde organizas tus días",
+          "today": "el resumen de tu día",
+          "working": "{{name}} está armando tu día",
+          "instructions": "Te ocupas del día de quien te lo pidió: cada mañana, juntas en un resumen corto los correos que necesitan respuesta, las reuniones y las tareas de hoy.",
+          "task": "Arma el resumen de hoy: las reuniones, las tareas con fecha límite y los correos que necesitan respuesta."
+        },
+        "tech": {
+          "title": "Desarrollo",
+          "line": "Encuentra PR que esperan revisión y errores nuevos",
+          "role": "Desarrollo",
+          "heading": "{{name}}, de desarrollo",
+          "does": "Encuentra los PR que esperan revisión y los errores nuevos, y dice qué mirar primero.",
+          "connect": "Conecta donde trabaja el equipo",
+          "today": "los PR y los errores que necesitan atención",
+          "working": "{{name}} está revisando los PR y los errores",
+          "instructions": "Te ocupas del desarrollo: encuentras los PR que esperan revisión y los errores nuevos, y dices qué debe mirar primero el equipo. Nada se cambia sin el visto bueno de quien te lo pidió.",
+          "task": "Haz una lista de los PR que esperan revisión y de los errores nuevos de los últimos 7 días, y di qué mirar primero."
+        },
+        "life": {
+          "title": "Vida en orden",
+          "line": "Calendario, recordatorios y cuentas",
+          "role": "Vida en orden",
+          "heading": "{{name}}, para tu vida en orden",
+          "does": "Junta las reuniones, las tareas y los correos de hoy en un solo resumen.",
+          "connect": "Conecta donde organizas tus días",
+          "today": "el resumen de tu día",
+          "working": "{{name}} está armando tu día",
+          "instructions": "Mantienes en orden la vida de quien te lo pidió: calendario, recordatorios y cuentas. Cada mañana, juntas en un solo resumen las reuniones, las tareas y los correos de hoy.",
+          "task": "Arma el resumen de hoy: las reuniones, las tareas, los correos que necesitan respuesta y las cuentas que vencen esta semana."
+        },
+        "freelance": {
+          "title": "Trabajo por mi cuenta",
+          "line": "Clientes, cobros y calendario",
+          "role": "Trabajo",
+          "heading": "{{name}}, para tu trabajo",
+          "does": "Sigue de cerca a tus clientes, tus cobros y tu calendario, y te avisa de lo que necesita de ti hoy.",
+          "connect": "Conecta donde trabajas",
+          "today": "lo que requiere tu atención",
+          "working": "{{name}} se está poniendo al día con tus clientes",
+          "instructions": "Te ocupas del trabajo de quien te lo pidió, que trabaja por su cuenta: clientes, cobros y calendario. Avisas de lo que necesita atención y dejas listo lo que se pueda. Nada se envía sin el visto bueno de quien te lo pidió.",
+          "task": "Revisa los correos de clientes, los cobros pendientes y el calendario de esta semana, y di qué necesita atención hoy."
+        },
+        "study": {
+          "title": "Estudios e ideas",
+          "line": "Plan de estudio, repasos y escritura",
+          "role": "Estudios",
+          "heading": "{{name}}, para tus estudios",
+          "does": "Arma tu plan de estudio, te recuerda los repasos y te ayuda a organizar tus ideas.",
+          "connect": "Conecta donde están tus apuntes",
+          "today": "el plan de estudio de la semana",
+          "working": "{{name}} está armando tu plan",
+          "instructions": "Te ocupas de los estudios y las ideas de quien te lo pidió: armas el plan de estudio, le recuerdas los repasos y ayudas a organizar lo que escribe.",
+          "task": "Lee los apuntes recientes, arma el plan de estudio de esta semana y di qué repasar primero."
+        },
+        "travel": {
+          "title": "Viajes",
+          "line": "Viajes planeados hasta el último detalle",
+          "role": "Viajes",
+          "heading": "{{name}}, para tus viajes",
+          "does": "Junta en un solo lugar las reservas, los horarios y lo que falta para cada viaje.",
+          "connect": "Conecta donde te llegan las reservas",
+          "today": "lo que falta para tus próximos viajes",
+          "working": "{{name}} está revisando tus viajes",
+          "instructions": "Te ocupas de los viajes de quien te lo pidió: juntas reservas, vuelos y horarios, y avisas de lo que falta para cada viaje.",
+          "task": "Busca las reservas y los viajes de los próximos 60 días y di qué falta para cada uno."
+        },
+        "home": {
+          "title": "Casa",
+          "line": "Compras, quehaceres y cuentas",
+          "role": "Casa",
+          "heading": "{{name}}, para tu casa",
+          "does": "Se ocupa de la lista de compras, los quehaceres y las cuentas del mes.",
+          "connect": "Conecta donde están tus listas",
+          "today": "lo que la casa necesita esta semana",
+          "working": "{{name}} está revisando las cosas de tu casa",
+          "instructions": "Te ocupas de la casa de quien te lo pidió: lista de compras, quehaceres y cuentas del mes. Le recuerdas lo que vence y lo que falta.",
+          "task": "Revisa las listas y el calendario y di qué necesita la casa esta semana: compras, quehaceres y cuentas por vencer."
+        },
+        "health": {
+          "title": "Salud",
+          "line": "Ejercicio y alimentación",
+          "role": "Salud",
+          "heading": "{{name}}, para tu salud",
+          "does": "Organiza en tu calendario la semana de entrenamientos y comidas, y te avisa a la hora justa.",
+          "connect": "Conecta donde está tu calendario",
+          "today": "tu semana de entrenamientos",
+          "working": "{{name}} está organizando tu semana",
+          "instructions": "Te ocupas de la salud de quien te lo pidió: ejercicio y alimentación. Organizas la semana en su calendario y le avisas a la hora justa.",
+          "task": "Revisa el calendario de esta semana y propón horarios para entrenar y para las comidas."
+        }
+      }
+    },
+    "meet": {
+      "eyebrow": "{{step}} · Tu primer agente",
+      "eyebrowAlone": "Tu primer agente",
+      "apps": "Conecta las apps en las que trabaja",
+      "connect": "Conectar",
+      "connected": "Conectada",
+      "account": "{{account}} · {{when}}",
+      "customTitle": "Crea tu agente",
+      "name": "Nombre",
+      "does": "¿Qué hace?",
+      "appsUsed": "Apps que usa",
+      "search": "Buscar apps"
+    },
+    "hire": {
+      "the": "{{name}}",
+      "title": "El equipo de {{org}} empieza con {{agent}}",
+      "titlePersonal": "Tus agentes empiezan con {{agent}}",
+      "lead": "Hoy te entrega {{today}}.",
+      "leadAny": "Hoy empieza su primera entrega.",
+      "plan": "Plan {{name}}",
+      "perMonth": "al mes",
+      "fine_one": "Agentes ilimitados y hasta {{count}} persona. Cancela con un clic.",
+      "fine_many": "Agentes ilimitados y hasta {{count}} personas. Cancela con un clic.",
+      "fine_other": "Agentes ilimitados y hasta {{count}} personas. Cancela con un clic.",
+      "finePersonal": "Agentes ilimitados, solo para ti. Cancela con un clic.",
+      "fineAny": "Agentes ilimitados. Cancela con un clic.",
+      "later": "Ahora no",
+      "subscribe": "Suscribirse al plan {{name}}",
+      "subscribeAny": "Suscribirse al plan"
+    },
+    "celebrate": {
+      "say": "Hola, {{first}}. Empezamos hoy.",
+      "sayAny": "Hola, empezamos hoy.",
+      "eyebrow": "Equipo de {{org}} · desde {{date}}",
+      "eyebrowPersonal": "Tus agentes · desde {{date}}",
+      "title": "Te damos la bienvenida al equipo de {{org}}",
+      "titlePersonal": "Te damos la bienvenida a tu equipo",
+      "you": "Tú",
+      "lead": "{{you}} y {{agent}}, el primero del equipo. Desde hoy, trabajando juntos, de día y de noche.",
+      "lead_female": "{{you}} y {{agent}}, la primera del equipo. Desde hoy, trabajando juntos, de día y de noche.",
+      "leadNoPlan": "{{you}} y {{agent}}, el primero del equipo. Desde hoy, trabajando juntos.",
+      "leadNoPlan_female": "{{you}} y {{agent}}, la primera del equipo. Desde hoy, trabajando juntos.",
+      "leadPersonal": "{{you}} y {{agent}}, tu primer agente. Desde hoy, cuidando juntos de tus días.",
+      "leadPersonal_female": "{{you}} y {{agent}}, tu primera agente. Desde hoy, cuidando juntos de tus días.",
+      "plan": "Plan {{name}} activo",
+      "planAny": "Plan activo",
+      "planLater": "Suscribirse al plan {{name}}",
+      "planLaterAny": "Suscribirse a un plan",
+      "aiDone": "{{label}} conectado",
+      "aiDoneAny": "IA conectada",
+      "connect": "Conectar la IA",
+      "working": "{{name}} está haciendo la primera entrega",
+      "workingLine": "La primera entrega llega en unos minutos.",
+      "waiting": "La primera entrega de {{name}}",
+      "enter": "Conocer el espacio de trabajo",
+      "download": "Descargar la foto del equipo",
+      "downloadPersonal": "Descargar la foto de tu equipo",
+      "yourPhoto": "Cambiar tu foto",
+      "photoFile": "equipo-{{slug}}.png",
+      "photoFileAny": "foto-del-equipo.png",
+      "photoFilePersonal": "mi-equipo.png",
+      "photoFailed": "No se pudo crear la foto. Inténtalo de nuevo."
+    },
+    "member": {
+      "title": "Te damos la bienvenida a {{org}}, {{first}}",
+      "titleNoName": "Te damos la bienvenida a {{org}}",
+      "titlePersonal": "Te damos la bienvenida, {{first}}",
+      "titleNoNamePersonal": "Te damos la bienvenida",
+      "intro": "Aquí, cada persona trae el agente que resuelve un problema suyo.",
+      "noPermission": "Para crear tu agente, pide a un admin el permiso para crear agentes.",
+      "enter": "Entrar a {{org}}",
+      "enterPersonal": "Entrar al espacio de trabajo",
+      "later": "Ahora no, entrar a {{org}}",
+      "laterPersonal": "Ahora no, entrar al espacio de trabajo",
+      "laterShort": "Ahora no"
     }
   },
   "desktopNotice": {
@@ -2392,6 +2564,8 @@
     "missionsWaiting_many": "{{count}} misiones te esperan",
     "missionsWaiting_other": "{{count}} misiones te esperan",
     "threads": "Hilos",
+    "resizeSidebar": "Ancho de la barra lateral",
+    "resizeSidebarHint": "Arrastra para cambiar el ancho. Haz doble clic para volver al predeterminado.",
     "routines": "Rutinas",
     "team": "Equipo",
     "dashboards": "Paneles",
@@ -2465,52 +2639,74 @@
     "deleteText": "Sus agentes vuelven a Agentes.",
     "deleteChannels": "Sus canales vuelven a Canales.",
     "dropHere": "Arrastra agentes aquí",
-    "dropHereAll": "Arrastra agentes o canales aquí",
     "moved": "{{name}} pasó a {{group}}",
     "movedOut": "{{name}} salió de {{group}}",
     "undo": "Deshacer"
   },
   "sidebarAgents": {
-    "options": "Opciones de Agentes",
-    "add": "Nuevo agente o departamento",
-    "order": "Orden",
-    "sort": {
-      "workspace": "El del espacio de trabajo",
-      "mine": "Los míos primero",
-      "working": "Trabajando primero"
-    },
-    "showAll": "Mostrar agentes que no hablan conmigo",
-    "collapseAll": "Contraer todos",
-    "expandAll": "Expandir todos",
-    "organize": "Organizar departamentos en Equipo",
     "more_one": "1 agente más en Equipo",
     "more_many": "{{count}} agentes más en Equipo",
     "more_other": "{{count}} agentes más en Equipo",
     "newAgent": "Nuevo agente",
-    "working_one": "{{count}} trabajando",
-    "working_many": "{{count}} trabajando",
-    "working_other": "{{count}} trabajando",
     "count_one": "{{count}} agente",
     "count_many": "{{count}} agentes",
     "count_other": "{{count}} agentes",
     "workingIn": "trabajando en #{{channel}}",
-    "talksOnly": "solo habla con {{name}}",
-    "talksOnlyMore_one": "solo habla con {{name}} y {{count}} más",
-    "talksOnlyMore_many": "solo habla con {{name}} y {{count}} más",
-    "talksOnlyMore_other": "solo habla con {{name}} y {{count}} más",
-    "changeGroup": "Mover a departamento",
-    "newGroupWith": "Nuevo departamento con {{name}}",
-    "dmsEmpty": "Tus conversaciones con personas aparecen aquí."
+    "ofOwner": "de {{owner}}"
   },
-  "sidebarPins": {
-    "pin": "Fijar arriba",
-    "unpin": "Quitar de arriba",
-    "pinned": "Fijado arriba",
-    "full": {
-      "agents": "Ya fijaste 5 agentes. Quita uno para fijar este.",
-      "channels": "Ya fijaste 5 canales. Quita uno para fijar este.",
-      "people": "Ya fijaste 5 personas. Quita una para fijar esta."
-    }
+  "sidebarFavorites": {
+    "title": "Favoritos",
+    "add": "Añadir a favoritos",
+    "remove": "Quitar de favoritos",
+    "marked": "En favoritos",
+    "full": "Favoritos ya tiene 50. Quita uno para añadir este."
+  },
+  "sidebarSections": {
+    "new": "Nueva sección",
+    "newName": "Nueva sección",
+    "moveTo": "Mover a la sección",
+    "takeOut": "Quitar de la sección",
+    "rename": "Renombrar sección",
+    "delete": "Eliminar sección",
+    "nameLabel": "Nombre de la sección"
+  },
+  "sidebarDms": {
+    "options": "Opciones de mensajes directos",
+    "show": "Mostrar",
+    "shows": {
+      "all": "Todos en el workspace",
+      "recent": "Solo conversaciones recientes"
+    },
+    "invite": "Invitar personas",
+    "invited": "Invitación enviada",
+    "invitedTip": "{{email}} todavía no aceptó la invitación",
+    "agentTag": "IA",
+    "agentTip": "Agente de IA",
+    "noMessages": "Aún no hay mensajes"
+  },
+  "sidebarColumn": {
+    "label": "Herramientas",
+    "unreadCount_one": "{{name}}, {{count}} sin leer",
+    "unreadCount_many": "{{name}}, {{count}} sin leer",
+    "unreadCount_other": "{{name}}, {{count}} sin leer",
+    "youCount_one": "{{name}}, {{count}} para ti",
+    "youCount_many": "{{name}}, {{count}} para ti",
+    "youCount_other": "{{name}}, {{count}} para ti"
+  },
+  "unreads": {
+    "title": "No leídos",
+    "forYou": "Para ti",
+    "conversations": "Conversaciones",
+    "markAll": "Marcar todo como leído",
+    "markRead": "Marcar como leído",
+    "open": "Abrir",
+    "seeInbox": "Ver todo en la bandeja de entrada",
+    "more_one": "{{count}} mensaje más",
+    "more_many": "{{count}} mensajes más",
+    "more_other": "{{count}} mensajes más",
+    "emptyTitle": "Todo al día",
+    "emptyText": "Los mensajes nuevos y lo que te espera aparecen aquí.",
+    "markedAll": "Todo marcado como leído"
   },
   "appsDownload": {
     "computer": "Computadora",
@@ -2957,6 +3153,12 @@
     "nameTaken": "Ya existe #{{name}}.",
     "nameTakenPersonal": "Ya existe una conversación en grupo llamada “{{name}}”.",
     "generalName": "#general mantiene su nombre.",
+    "duplicate": "Duplicar canal",
+    "duplicated": "#{{channel}} creado con la misma configuración.",
+    "duplicatedPersonal": "“{{channel}}” creada con la misma configuración.",
+    "duplicatedLeft_one": "1 agente o permiso quedó fuera: solo su dueño o un admin puede añadirlo.",
+    "duplicatedLeft_many": "{{count}} agentes o permisos quedaron fuera: solo sus dueños o un admin pueden añadirlos.",
+    "duplicatedLeft_other": "{{count}} agentes o permisos quedaron fuera: solo sus dueños o un admin pueden añadirlos.",
     "archive": "Archivar canal",
     "archived": "#{{channel}} archivado. La conversación se conserva.",
     "archivedPersonal": "“{{channel}}” archivada. La conversación se conserva.",
@@ -3147,7 +3349,6 @@
       "awayYours": "Tuyo, en {{computer}}, que está ausente.",
       "connect": "Conectar un ordenador"
     },
-    "newDot": "Nuevo",
     "actsAsYou": "actúa con tus permisos",
     "composerHint": "nada cambia sin ti",
     "intro": {
@@ -4116,6 +4317,14 @@
     "switchAi": "Cambiar la IA de {{name}}"
   },
   "actionCard": {
+    "proxy": {
+      "title": "Usar el proxy {{proxy}}",
+      "save": "Guardar",
+      "for": "Para {{where}}",
+      "everyComputer": "todos los ordenadores del workspace",
+      "saved": "{{proxy}} guardado para {{where}}",
+      "adminOnly": "Lo guarda un admin"
+    },
     "connect_ai": {
       "title": "Conecta una IA para {{agents}}",
       "title_claude": "Conecta un plan de Claude para {{agents}}",
@@ -4127,7 +4336,12 @@
     "connect_app": {
       "title": "Conectar {{name}}",
       "mcp": "Agregar un servidor MCP",
-      "adminOnly": "Lo conecta un admin"
+      "adminOnly": "Lo conecta un admin",
+      "whoCan": "Quién lo conecta: {{names}}",
+      "signIn_oauth": "Inicia sesión con una cuenta",
+      "signIn_key": "Pide una clave de API",
+      "signIn_open": "No pide inicio de sesión",
+      "scopes": "Pide: {{scopes}}"
     },
     "invite": {
       "title_one": "Invitar a {{count}} persona",
@@ -5743,6 +5957,7 @@
       "adminAskCreate": "<b>{{name}}</b> pide poder crear agentes",
       "adminAskWebhook": "<b>{{name}}</b> te pide configurar el webhook de {{service}} para rutinas",
       "adminAskVoice": "<b>{{name}}</b> te pide activar los mensajes de voz",
+      "adminAskConnector": "<b>{{name}}</b> te pide que conectes {{service}}",
       "invitationAccepted": "<b>{{name}}</b> aceptó tu invitación y se unió a {{org}}",
       "invitationAcceptedAny": "<b>{{name}}</b> aceptó tu invitación",
       "reaction_one": "<b>{{names}}</b> reaccionó a tu mensaje",
@@ -7018,6 +7233,7 @@
     "undoneBy": "Deshecho por {{name}}",
     "undoneByYou": "Deshecho por ti",
     "undo": "Deshacer",
+    "applyAnyway": "Aplicar de todos modos",
     "appliedSome": "{{done}} de {{total}} aplicadas",
     "waitingAdmin": "Esperando a un admin",
     "stale": "Desactualizada",
@@ -7054,6 +7270,14 @@
     }
   },
   "agentSetup": {
+    "rest": {
+      "title": "Traer a {{names}}",
+      "titleMany": "Traer a los otros {{count}}",
+      "desc_one": "El otro de {{app}}, con sus rutinas y habilidades.",
+      "desc_other": "Los otros {{count}} de {{app}}, cada uno con sus rutinas y habilidades.",
+      "action": "Traer",
+      "later": "Ahora no"
+    },
     "greeting": "Hola, {{person}}. Soy {{name}}.",
     "greeting_female": "Hola, {{person}}. Soy {{name}}.",
     "greetingRole": "Hola, {{person}}. Soy {{name}}, el nuevo agente de {{role}}.",
@@ -7968,7 +8192,8 @@
       "memberHint": "Lo que todos pueden hacer",
       "member": "ya está en {{org}}",
       "memberPersonal": "ya está aquí",
-      "invited": "ya invitado"
+      "invited": "ya invitado",
+      "sent": "invitado"
     },
     "dialog": {
       "title": "Invitar a {{org}}",
@@ -8313,6 +8538,8 @@
     "crashTitle": "Algo salió mal",
     "crashText": "Recarga la página para seguir.",
     "supportCode": "Código para el soporte",
+    "appVersion": "Versión {{version}}",
+    "crashDetails": "Detalles",
     "unreachableTitle": "No se puede conectar con agentes.chat",
     "unreachableText": "Puede que se esté reiniciando. Esta página se abre sola en cuanto vuelva.",
     "offlineTitle": "No tienes conexión",
@@ -10886,7 +11113,6 @@
     "filter": {
       "person": "Personas",
       "agent": "Agentes",
-      "routine": "Rutinas",
       "reminder": "Recordatorios",
       "deadline": "Fechas de entrega de tareas"
     },
@@ -10919,41 +11145,16 @@
         "declined": "No vas."
       }
     },
-    "every": {
-      "hour": "cada hora",
-      "hours": "cada {{count}} h",
-      "minutes": "cada {{count}} min"
-    },
-    "perDay": "{{count}}× al día",
-    "runs_one": "{{count}} ejecución en estos días.",
-    "runs_many": "{{count}} ejecuciones en estos días.",
-    "runs_other": "{{count}} ejecuciones en estos días.",
-    "routineDetail": "Rutina · entrega en {{target}}",
     "deadlineDetail": "La tarea vence.",
     "reminderBy": "Creado por {{name}}",
     "reminderPosted": "Recordatorio · se publica en {{target}}",
     "cancelReminder": "Cancelar recordatorio",
     "reminderCancelled": "Recordatorio cancelado",
     "openIssue": "Abrir tarea",
-    "openRoutines": "Ver en Rutinas",
-    "openRoutine": "Abrir rutina",
-    "runAria": "Rutina {{name}}, {{time}}",
     "runHint": "{{name}} · {{agent}} · {{time}}",
-    "runsAt": "Rutinas a las {{time}}",
-    "moreRuns_one": "+{{count}} rutina",
-    "moreRuns_many": "+{{count}} rutinas",
-    "moreRuns_other": "+{{count}} rutinas",
-    "runTimes": "×{{count}}",
-    "result": {
-      "ok": "respondió",
-      "silent": "nada nuevo",
-      "failed": "falló",
-      "skipped": "no se ejecutó"
-    },
-    "lastResult": "última: {{result}}",
     "upcomingMeta": "{{day}} · {{time}}",
     "emptyHint": "Nada programado. Arrastra para crear o presiona N",
-    "agendaEmpty": "Los eventos y rutinas de los próximos 30 días aparecen aquí.",
+    "agendaEmpty": "Los eventos y recordatorios de los próximos 30 días aparecen aquí.",
     "agendaEmptyTitle": "Agenda libre los próximos 30 días",
     "noResults": "Nada con este filtro.",
     "more": "+{{count}} más",
@@ -11303,13 +11504,21 @@
       "madeBy": "Creada por {{name}}, {{when}}",
       "madeHere": "Creada aquí",
       "alsoUses": "También usa",
-      "ask": "Pedir un cambio",
+      "read": "Leer",
+      "edit": "Editar",
+      "modes": "Leer o editar",
+      "text": "Texto",
+      "preview": "Vista previa",
+      "saveAs": "Guardar como v{{version}}",
+      "askLodi": "Pedir a {{name}}",
       "askPlaceholder": "Di qué cambiar. Ej.: agrega las ventas por vendedor",
       "askSend": "Pedir",
-      "askHelp_one": "{{agents}} la reescribe al momento. Puedes deshacerlo.",
-      "askHelp_many": "{{agents}} la reescriben al momento. Puedes deshacerlo.",
-      "askHelp_other": "{{agents}} la reescriben al momento. Puedes deshacerlo.",
-      "askHelpNobody": "Tu mano derecha la reescribe al momento. Puedes deshacerlo.",
+      "askHelp": "Nada cambia hasta que lo apliques.",
+      "proposal": "{{name}} propone un cambio",
+      "proposalAsked": "Pediste: “{{words}}”",
+      "proposalSame": "El texto quedaría igual. Prueba a pedirlo de otra forma.",
+      "applyAs": "Aplicar como v{{version}}",
+      "editFirst": "Editar antes",
       "changed": "{{name}} cambió como pediste.",
       "undone": "{{name}} volvió a como estaba.",
       "lastTimes": "Últimos usos",
@@ -11611,7 +11820,8 @@
         "toolOff": "{{program}} todavía no está habilitado en {{computer}}. Eso es cosa nuestra: inténtalo de nuevo más tarde.",
         "preparing": "{{computer}} se está preparando. Esto cambia solo cuando termine.",
         "stuck": "{{program}} todavía no está listo en {{computer}}, y esto no va a cambiar solo. Usa una clave de API por ahora y vuelve a probar este plan más tarde.",
-        "away": "{{computer}} lleva fuera más de lo que tarda un reinicio. Usa una clave de API por ahora y vuelve a probar este plan más tarde."
+        "away": "{{computer}} lleva fuera más de lo que tarda un reinicio. Usa una clave de API por ahora y vuelve a probar este plan más tarde.",
+        "notInstalled": "{{program}} no está instalado en {{computer}}. Eso es cosa nuestra, no de tu plan. Usa una clave de API por ahora y vuelve a probar este plan más tarde."
       }
     },
     "done": {
@@ -11728,6 +11938,7 @@
       "ago": "actualizado {{ago}}",
       "stale": "datos antiguos, actualizados {{ago}}",
       "notShared": "{{maker}} no comparte el uso aquí.",
+      "geminiNotShared": "Google no comparte el uso aquí. Míralo en la app de Antigravity.",
       "offer": {
         "use": "Usar {{label}} ({{pct}}%)",
         "useUnknown": "Usar {{label}}",
@@ -11760,10 +11971,10 @@
     "modeText": {
       "everyone": "Cualquiera del espacio de trabajo puede llamar a {{name}}.",
       "people": "Elige las personas y los roles que pueden hablar con {{name}}.",
-      "owner": "Solo {{owner}} habla con {{name}}. En las listas, solo {{owner}}, los admins y quien puede editar ven a {{name}}.",
+      "owner": "Solo {{owner}} habla con {{name}}. Lo que {{name}} envíe a alguien llega como mensaje directo, con el nombre de {{owner}}.",
       "noOwner": "Define un responsable para usar esta opción.",
-      "ownerRole": "Solo quien tenga el rol {{role}} habla con {{name}}. En las listas, {{name}} solo aparece para quien tenga el rol {{role}}, los admins y quien puede editar.",
-      "ownerRole_female": "Solo quien tenga el rol {{role}} habla con {{name}}. En las listas, {{name}} solo aparece para quien tenga el rol {{role}}, los admins y quien puede editar.",
+      "ownerRole": "Solo quien tenga el rol {{role}} habla con {{name}}. Lo que {{name}} envíe a alguien llega como mensaje directo, con el nombre de {{role}}.",
+      "ownerRole_female": "Solo quien tenga el rol {{role}} habla con {{name}}. Lo que {{name}} envíe a alguien llega como mensaje directo, con el nombre de {{role}}.",
       "everyonePersonal": "Cualquiera de aquí puede llamar a {{name}}.",
       "peoplePersonal": "Elige las personas que pueden hablar con {{name}}."
     },
@@ -11785,11 +11996,6 @@
     "noMatch": "Ningún rol ni persona con ese nombre.",
     "noMatchPeople": "Nadie con ese nombre.",
     "pickSomeone": "Elige al menos una persona o un rol.",
-    "chip": {
-      "owner": "Personal",
-      "people": "Restringido",
-      "ownerPersonal": "Solo tú"
-    },
     "summary": {
       "everyone": "Todo el espacio de trabajo",
       "everyonePersonal": "Todos aquí",
@@ -11809,7 +12015,9 @@
       "nobody": "{{name}} no le responde a nadie ahora.",
       "noTalk": "Tus cargos no incluyen “Hablar con agentes”. Un administrador puede agregarlo a uno de ellos.",
       "planOwnerOnly": "{{name}} piensa con un plan que solo atiende a su dueño. Quien se encarga de {{name}} puede activar “Responde a otras personas” en la página de {{name}}."
-    }
+    },
+    "worksFor": "{{name}} trabaja solo para {{owner}}. Para responder, habla con {{owner}}.",
+    "messageOwner": "Abrir chat con {{owner}}"
   },
   "editors": {
     "section": "Quién puede editar",
@@ -16864,6 +17072,14 @@
     "teamProposal": {
       "undoExpired": "Ya pasó más de un día desde que se creó este equipo, así que no se puede deshacer aquí. Archiva los agentes en sus páginas."
     },
+    "firstAgents": {
+      "needsAdmin": "Crear agentes en este espacio de trabajo requiere un admin. Pídele a uno que lo cree por ti.",
+      "invalid": "Esta respuesta no tiene el formato que pedimos. Copia el pedido otra vez y pega la respuesta completa de tu IA.",
+      "picking": "Este agente ya se está creando. Espera un momento.",
+      "rateLimited": "Demasiados intentos por ahora. Inténtalo de nuevo en un rato.",
+      "kept": "Tu primer agente ya está creado, así que este no se creó.",
+      "failed": "El agente no se creó. Inténtalo de nuevo."
+    },
     "proposal": {
       "changed": "Esto cambió después de aplicarse: ajústalo a mano.",
       "notApplied": "Este cambio no se aplicó, así que no hay nada que deshacer.",
@@ -17053,6 +17269,7 @@
       "spillOwnerOnly": "Solo quien conectó esta computadora puede activar su ayuda. Tú puedes desactivarla.",
       "shareOwnerOnly": "Solo quien conectó esta computadora puede dejar que los agentes usen su internet. Tú puedes desactivarlo.",
       "shareConnectedOnly": "Solo una computadora que alguien conectó puede compartir su internet con los agentes.",
+      "shareOff": "Primero activa “Los agentes usan el internet de esta computadora” y luego elige usar solo su internet.",
       "tasksOwnerOnly": "Solo quien conectó esta computadora puede cambiar cuántas tareas ejecuta a la vez.",
       "tasksCloud": "La Cloud dimensiona por sí misma el espacio de este ordenador para tareas.",
       "notHome": "Los agentes viven en la computadora del workspace y usan esta cuando la nombran."
@@ -17071,6 +17288,9 @@
       "notOwner": "Solo quien conectó este ordenador activa sus herramientas. Pídeselo.",
       "askSelf": "Es tu ordenador: actívalo con el botón.",
       "adminAskSelf": "Puedes hacerlo aquí tú mismo.",
+      "proxyInvalid": "Usa una dirección de proxy como socks5://usuario:contraseña@host:1080 o http://host:3128.",
+      "proxyForbidden": "Solo quien conectó este ordenador, o un admin, define su proxy.",
+      "proxySourceGone": "El mensaje con la dirección del proxy ya no está. Envíalo de nuevo.",
       "accountMethodUnsupported": "Esta computadora todavía no puede conectar Claude de esta forma. Actualiza el programa de agentes.chat en ella o usa una clave de API.",
       "windowsOneGemini": "En Windows, una computadora usa una sola cuenta de Gemini a la vez. Quita la otra cuenta de Gemini de esta computadora para iniciar sesión con esta.",
       "brainUnavailable": "Esta IA todavía no está configurada en {{computer}}. Configúrala allí o elige otra.",
@@ -17109,9 +17329,11 @@
       "noPendingUpdate": "No hay ninguna actualización de esta habilidad en espera.",
       "pickedTwice": "Dos de las habilidades elegidas se llaman {{name}}. Elige solo una.",
       "draftUnavailable": "Ningún modelo de IA puede escribir la habilidad ahora. Inténtalo de nuevo en un momento.",
+      "draftNoAi": "El espacio de trabajo todavía no tiene una IA para escribir la habilidad. Conecta un plan o una clave de API.",
       "draftFailed": "No se pudo escribir la habilidad. Inténtalo de nuevo.",
       "draftEmpty": "Cuenta cómo se hace el trabajo.",
       "changeEmpty": "Di qué cambiar.",
+      "changedMeanwhile": "Esta habilidad cambió mientras tanto. Mira qué cambió en Cambios e inténtalo de nuevo.",
       "secret": "Esto parece una contraseña o una clave, y no puede ir en una habilidad.",
       "permissions": "Una habilidad no puede cambiar permisos ni aprobaciones."
     },
@@ -17197,19 +17419,42 @@
       "filesPending": "Hay demasiados archivos esperando para enviarse. Envía o quita algunos e inténtalo de nuevo."
     }
   },
+  "agentProxy": {
+    "title": "Proxy de los agentes",
+    "uses": "Los agentes salen por {{proxy}}",
+    "usesWorkspace": "Los agentes salen por el proxy del workspace, {{proxy}}",
+    "none": "Sin proxy: los agentes salen por el internet prestado de una persona cuando lo hay, y si no, por el camino de siempre.",
+    "noneWorkspace": "Sin proxy para todos los ordenadores. Cada ordenador también puede tener el suyo, en su página.",
+    "withSignIn": "con usuario y contraseña",
+    "order": "El orden: el proxy de este ordenador, si no el del workspace, luego el internet prestado de una persona, luego el camino de siempre. Con un proxy guardado, los navegadores y sitios de los agentes pasan solo por él: si se cae, esos sitios fallan hasta que vuelva o se quite.",
+    "address": "Dirección del proxy",
+    "example": "socks5://usuario:contraseña@host:1080",
+    "replace": "Nueva dirección del proxy",
+    "addressHint": "HTTP, HTTPS o SOCKS5, con usuario y contraseña si los necesita. Se guarda cifrado: solo vuelven a mostrarse el host y el puerto.",
+    "save": "Guardar",
+    "test": "Probar",
+    "remove": "Quitar",
+    "exit": "Los agentes salen en {{ip}}",
+    "exitIn": "Los agentes salen en {{ip}}, en {{country}}",
+    "failed": {
+      "unreachable": "No se pudo llegar al proxy. Revisa el host y el puerto.",
+      "auth": "El proxy rechazó el usuario o la contraseña.",
+      "refused": "El proxy respondió, pero no llegó al sitio de prueba."
+    }
+  },
   "machines": {
     "reasons": {
       "browser_unsupported": "El navegador de los agentes no funciona en el sistema de esta computadora.",
       "browser_download": "No se pudo descargar el navegador de los agentes. Revisa la conexión de esta computadora y lo intentará de nuevo en el próximo uso.",
       "browser_checksum": "La descarga del navegador de los agentes llegó dañada, así que no se usó. Lo intentará de nuevo en el próximo uso.",
       "desktop_use_linux": "Las apps en las pantallas de los agentes funcionan en computadoras Linux con las pantallas de los agentes.",
-      "desktop_use_own_user": "Las apps en las pantallas necesitan que cada agente trabaje con su propio usuario en esta computadora (modo sistema). Aquí todos los agentes trabajan con el usuario del runner.",
+      "desktop_use_own_user": "Las apps en las pantallas necesitan que cada agente trabaje con su propio usuario en esta computadora (modo sistema). Aquí todos los agentes trabajan con el mismo usuario, el que ejecuta agentes.chat.",
       "desktop_use_install": "Instala en esta computadora lo que necesitan las apps en las pantallas:",
       "desktop_unavailable": "Las pantallas de los agentes no pueden funcionar en esta computadora.",
       "desktop_linux": "Las pantallas de los agentes funcionan solo en computadoras Linux.",
       "desktop_install": "Instala en esta computadora las pantallas de los agentes:",
-      "not_as_root": "Las pantallas y las terminales de los agentes nunca funcionan como root. Ejecuta el runner como un usuario normal.",
-      "runner_bun_old": "Esto necesita el runner en Bun 1.3.5 o más reciente. Actualiza el runner en esta computadora.",
+      "not_as_root": "Las pantallas y terminales de los agentes nunca se ejecutan como root. Ejecuta agentes.chat como un usuario normal.",
+      "runner_bun_old": "Esto necesita agentes.chat en Bun 1.3.5 o más reciente. Actualiza agentes.chat en esta computadora.",
       "terminal_unsupported": "Las terminales funcionan solo en computadoras Linux y Mac."
     },
     "egress": {
@@ -17219,8 +17464,8 @@
       "hint": "La dirección que ven los sitios web cuando los agentes navegan. Se actualiza cuando cambia la red de la computadora.",
       "waiting": "Reconectando la conexión a internet de los agentes. Sus conexiones esperan hasta que vuelva.",
       "via": "Los agentes usan el internet de {{name}}",
-      "viaBy": "Los agentes usan el internet de {{name}} ({{person}})",
-      "viaHint": "Los sitios ven la ubicación de esa computadora. Quien la conectó puede desactivarlo en su página."
+      "viaHint": "Los sitios ven la ubicación de esa computadora. Quien la conectó puede desactivarlo en su página.",
+      "offline": "Los agentes no tienen internet: {{name}} está sin conexión"
     },
     "maintenance": {
       "short": {
@@ -17541,6 +17786,12 @@
     "cpus_one": "{{count}} CPU",
     "cpus_many": "{{count}} CPU",
     "cpus_other": "{{count}} CPU",
+    "cores_one": "{{count}} núcleo",
+    "cores_many": "{{count}} de núcleos",
+    "cores_other": "{{count}} núcleos",
+    "threads_one": "{{count}} hilo",
+    "threads_many": "{{count}} de hilos",
+    "threads_other": "{{count}} hilos",
     "memory": "{{gb}} GB",
     "system": {
       "android": "Android {{version}}",
@@ -17616,11 +17867,14 @@
     "helpWorkspace": "Las computadoras ayudan cuando la del equipo está llena o fuera",
     "helpWorkspaceHint": "Cada computadora ayuda solo si su dueño lo permite. Desactivado: ninguna ayuda, elija lo que elija su dueño.",
     "shareInternet": "Los agentes usan el internet de esta computadora",
-    "shareInternetHint": "Los sitios que abren los agentes pasan por la conexión de esta computadora, así que ven tu ubicación. Solo sitios web y nunca nada de tu propia red. Mientras esta computadora esté sin conexión, los agentes usan su conexión de siempre.",
+    "shareInternetHint": "Las conexiones de los agentes salen por el internet de esta computadora, así que los sitios y servidores ven tu ubicación: sitios web, git, SSH, bases de datos y otras conexiones TCP. Nunca nada de tu propia red, ni correo por el puerto 25. La IA de los agentes, las consultas de nombres, las llamadas y el resto del tráfico UDP usan la conexión de siempre, igual que todo mientras esta computadora esté sin conexión.",
+    "shareInternetHintProxy": "El navegador de los agentes y los programas que siguen la configuración de proxy (git por HTTPS, curl, la mayoría de las herramientas de línea de comandos) salen por el internet de esta computadora, así que los sitios ven tu ubicación. SSH, los clientes de bases de datos y otros programas que ignoran la configuración de proxy usan la conexión de siempre, igual que la IA de los agentes, las consultas de nombres y el tráfico UDP. Nunca nada de tu propia red, ni correo por el puerto 25. Mientras esta computadora esté sin conexión, todo usa la conexión de siempre.",
+    "shareInternetOnly": "Usar solo el internet de esta computadora",
+    "shareInternetOnlyHint": "Los agentes usan solo el internet de esta computadora, también para su IA, y nunca la conexión de siempre. Mientras esté sin conexión, se quedan sin internet hasta que vuelva.",
     "shareInternetInUse": "En uso ahora",
     "shareInternetOther": "Los agentes usan {{name}} ahora",
     "shareInternetPick": "Usar esta",
-    "shareInternetJoin": "Los agentes también abrirán sitios por el internet de esta computadora, así que los sitios verán tu ubicación. Puedes desactivarlo en su página.",
+    "shareInternetJoin": "Los agentes también se conectarán a internet por esta computadora, así que los sitios y servidores verán tu ubicación. Puedes desactivarlo en su página.",
     "connectedBy": "Conectado por {{name}}",
     "downloadFor": "Descargar para {{system}}",
     "downloadApp": "Descargar la app",
@@ -17662,6 +17916,8 @@
       "paused": "{{host}} está en pausa, así que el control espera hasta que se reanude.",
       "held": "Este espacio de trabajo está en pausa, así que el control espera hasta que vuelva a estar activo.",
       "lost": "El control terminó. Vuelves a mirar {{name}}.",
+      "controlLate": "El control no empezó a tiempo. {{host}} todavía está preparando {{name}}: inténtalo de nuevo en un minuto.",
+      "controlFailed": "No se pudo tomar el control de {{name}}. Inténtalo de nuevo o reinicia la app de agentes.chat en {{host}}.",
       "typeLabel": "Escribir en {{name}}"
     },
     "status": {
@@ -17683,7 +17939,7 @@
       "withHost": "con {{host}}",
       "lastSeen": "visto por última vez {{time}}",
       "offlineUnresponsive": "dejó de responder a las {{time}}",
-      "offlineStopped": "el runner se detuvo a las {{time}}",
+      "offlineStopped": "agentes.chat se detuvo a las {{time}}",
       "offlineDropped": "la conexión se cayó a las {{time}}"
     },
     "line": {
@@ -17700,9 +17956,14 @@
       "offline": "Los agentes esperan a que vuelva.",
       "offlineSeen": "Visto por última vez {{time}}. Los agentes esperan a que vuelva.",
       "offlineWithHost": "{{host}} está sin conexión. Los agentes esperan a que vuelva.",
-      "offlineUnresponsive": "Dejó de responder a las {{time}}, quizá sin red o sobrecargado. Ejecuta `{{command}}` en él.",
-      "offlineStopped": "El runner se detuvo a las {{time}}. Inícialo de nuevo o ejecuta `{{command}}` en él para ver por qué.",
-      "offlineDropped": "La conexión se cayó a las {{time}}. Se reconecta sola. Si no vuelve, ejecuta `{{command}}` en él."
+      "offlineUnresponsive": "Dejó de responder a las {{time}}, quizá sin internet o sobrecargada. Revisa que esté encendida y con internet.",
+      "offlineStopped": "La app agentes.chat se detuvo en esta computadora a las {{time}}. Vuelve a abrir la app.",
+      "offlineStoppedCli": "agentes.chat se detuvo en esta computadora a las {{time}}. Vuelve a iniciarlo allí.",
+      "offlineDropped": "La conexión se cayó a las {{time}}. Se reconecta sola."
+    },
+    "technical": {
+      "title": "Detalles técnicos",
+      "doctor": "Para ver el motivo, ejecuta esto en ella:"
     },
     "reason": {
       "locked": "El teléfono está bloqueado",
@@ -18158,7 +18419,7 @@
       "folderOnComputer": "Permitir en el computador",
       "folderShown": "Abierto en {{deviceName}}. Permítelo allí.",
       "internetShared": "Los agentes ahora abren sitios web a través del internet de <b>{{deviceName}}</b>",
-      "internetSharedLine": "Solo los agentes de este workspace, solo sitios web, nunca nada de su propia red. Mientras esté sin conexión, usan su conexión de siempre.",
+      "internetSharedLine": "Solo los agentes de este workspace, nunca nada de su propia red, nunca correo por el puerto 25. Mientras esté sin conexión, usan su conexión de siempre.",
       "internetOff": "Desactivar",
       "internetOffDone": "Los agentes ya no usan el internet de {{deviceName}}.",
       "once": "Permitir una vez",
@@ -18265,7 +18526,6 @@
       "moved": "Cambié de computadora"
     },
     "sidebar": {
-      "waiting": "esperando",
       "tip": "Esperando a {{name}}"
     },
     "titleCloud": "{{name}} dejó de responder {{ago}}",
@@ -18943,7 +19203,23 @@
       "version": "Versión",
       "license": "Software libre bajo la <license>GNU Affero General Public License v3</license>, sin garantía.",
       "source": "Código fuente",
-      "copyright": "Copyright © 2026 AGENTESCHAT, LLC y colaboradores"
+      "copyright": "Copyright © 2026 AGENTESCHAT, LLC y colaboradores",
+      "latest": "La versión más reciente",
+      "newer": "Ya salió la {{version}}",
+      "notes": "Novedades",
+      "update": {
+        "title": "Actualiza a la {{version}}",
+        "docker": "Con Docker",
+        "native": "Sin Docker",
+        "nativeHelp": "Extrae el paquete de la versión en `~/.agentes/app` y luego ejecuta:",
+        "desktop": "¿Se ejecuta en la app de escritorio de este equipo? Se actualiza con la app.",
+        "notice": "Ya salió agentes.chat {{version}} para este servidor",
+        "how": "Cómo actualizar"
+      },
+      "computers": "Programa de los equipos",
+      "computersAhead_one": "{{count}} equipo usa una versión más nueva que la de este servidor. Funciona tal como está, y lo nuevo llega con la actualización de este servidor.",
+      "computersAhead_many": "{{count}} equipos usan una versión más nueva que la de este servidor. Funcionan tal como están, y lo nuevo llega con la actualización de este servidor.",
+      "computersAhead_other": "{{count}} equipos usan una versión más nueva que la de este servidor. Funcionan tal como están, y lo nuevo llega con la actualización de este servidor."
     },
     "title": "Configuración",
     "account": {
@@ -18984,6 +19260,14 @@
         "textMd": "Predeterminado",
         "textLg": "Grande",
         "textXl": "Más grande",
+        "list": "Lista de conversaciones",
+        "listHelp": "Cómo aparecen las personas y los agentes en la barra lateral: con el último mensaje debajo del nombre, o en una sola línea",
+        "list_detailed": "Detallada",
+        "list_compact": "Compacta",
+        "agents": "Agentes en la lista",
+        "agentsHelp": "Con las personas en Mensajes directos, o aparte: una sección Agentes y una sección por departamento",
+        "agents_dms": "Con las personas",
+        "agents_sections": "Aparte",
         "sample": {
           "ask": "¿Cuántas faltan?",
           "answer": "Faltan 14. ¿Aviso?",
@@ -19580,7 +19864,13 @@
       "queued": "en cola",
       "failed": "no terminó",
       "stopped": "detenido",
-      "step": "paso {{current}} de {{total}}"
+      "step": "paso {{current}} de {{total}}",
+      "failedGroup_one": "{{count}} agente no terminó",
+      "failedGroup_other": "{{count}} agentes no terminaron",
+      "failedGroupWhy_one": "{{count}} agente no terminó: {{why}}",
+      "failedGroupWhy_other": "{{count}} agentes no terminaron: {{why}}",
+      "noAi": "sin IA disponible",
+      "hide": "Ocultar"
     },
     "duration": {
       "minutes_one": "{{count}} min",
@@ -20202,6 +20492,7 @@
       "brain_unavailable_outdated": "El programa de mi computadora necesita una actualización para que {{brain}} pueda responder. Responderé en cuanto se actualice.",
       "brain_unavailable_plan_owner": "{{brain}} pensaría con un plan que no es de mi dueño, así que no lo uso. Conecta la cuenta de mi dueño en mi página.",
       "brain_unavailable_shared_login": "Mi computadora no puede usar el inicio de sesión de Claude para todos los agentes ahora. Responderé en cuanto pueda. Si sigue fallando, vuelve a conectar Claude en Cuentas de IA.",
+      "brain_unavailable_lent_offline": "Ahora no tengo internet: {{computer}} está sin conexión y los agentes de este workspace usan solo su internet. Responderé cuando vuelva, o cuando “Usar solo el internet de esta computadora” esté desactivado en su página.",
       "provider_unavailable": "Mi proveedor de IA no responde ahora. Responderé en cuanto vuelva.",
       "provider_wait_rate_limit": "{{provider}} está limitando las solicitudes de esta clave ahora. Responderé en cuanto lo permita.",
       "provider_wait_down": "{{provider}} está caído o sobrecargado ahora. Responderé en cuanto vuelva.",
@@ -20212,11 +20503,14 @@
       "provider_back": "Mi IA ha vuelto.",
       "confidential_removed": "Eliminado: el texto confidencial se guarda durante {{days}} días.",
       "brain_queued": "Sigo en la cola. Respondo en cuanto llegue mi turno.",
-      "brain_interrupted": "{{brain}} se detuvo antes de terminar. Ya hecho, no se repite: {{tools}}.",
+      "brain_interrupted": "{{brain}} se detuvo antes de terminar. Vuelve a pedirlo para continuar.",
+      "brain_interrupted_timeout": "{{brain}} superó su tiempo límite y se detuvo antes de terminar. Vuelve a pedirlo para continuar.",
+      "brain_interrupted_computer": "La computadora detuvo {{brain}} antes de que terminara. Vuelve a pedirlo para continuar.",
       "plan_limit_cut": "Me detuve en el límite del plan {{plan}}. Retomaré donde lo dejé {{when}}, cuando se renueve.",
       "plan_limit_cut_unknown": "Me detuve en el límite del plan {{plan}}. Retomaré donde lo dejé en cuanto se renueve.",
       "plan_limit_wait": "El plan {{plan}} llegó a su límite. Responderé {{when}}, cuando se renueve. Si se libera antes en {{plan}}, lo noto y respondo enseguida.",
       "plan_limit_wait_unknown": "El plan {{plan}} llegó a su límite. Responderé en cuanto se renueve.",
+      "plan_limit_wait_reset": "El plan {{plan}} llegó a su límite. Responderé {{when}}, cuando se renueve.",
       "plan_account_moved": "La cuenta {{from}} llegó a su límite. Sigo con la cuenta {{to}}.",
       "plan_account_moved_line": "La cuenta {{from}} está cerca de su límite. Sigo con la cuenta {{to}}.",
       "plan_account_moved_extra": "La cuenta {{from}} pasaría al uso extra de pago. Sigo con la cuenta {{to}}.",
@@ -20270,12 +20564,14 @@
       "redacted": "[eliminado: parecía un inicio de sesión o una clave]",
       "action_connect_ai": "Conectar una IA",
       "action_connect_app": "Conectar {{name}}",
+      "action_proxy": "Usar el proxy {{name}}",
       "action_add_mcp": "Agregar un servidor MCP",
       "action_invite_people": "Invitar a personas",
       "action_install_skill": "Instalar una habilidad",
       "action_update_skills": "Actualizar habilidades",
       "action_approvals": "Aprobaciones esperándote",
       "welcome_member": "Acabas de entrar en {{org}}. **¿De qué te encargas aquí?** Cuéntame y creo tu primer agente contigo.",
+      "welcome_member_agent": "Acabas de entrar a {{org}}, y tu primer agente ya está en el equipo. Cuando me necesites, solo llámame.",
       "action_open_page": "Abrir una pantalla",
       "action_voice_setup": "Activar los mensajes de voz",
       "calendar_proposal": "Propuesta de evento: {{title}}",
@@ -20578,6 +20874,10 @@
     "offer_open_page": {
       "label": "Ofrecer abrir una pantalla",
       "description": "Publica una tarjeta cuyo botón abre una pantalla de la app, como facturación, roles o la página de un agente."
+    },
+    "offer_proxy": {
+      "label": "Ofrecer usar un proxy",
+      "description": "Publica una tarjeta que guarda un proxy que escribió una persona, para los agentes del workspace o de un ordenador."
     },
     "offer_voice_setup": {
       "label": "Ofrecer activar los mensajes de voz",
@@ -21154,7 +21454,7 @@
       "people": "Desde ahora todos solo pueden leerlo y reciben un correo",
       "peopleQuiet": "Desde ahora todos solo pueden leerlo",
       "computer": "Su computadora se detiene ahora y se borra",
-      "computers": "Las computadoras conectadas se desconectan. Las carpetas de los agentes se quedan en ellas hasta que se quite el runner.",
+      "computers": "Las computadoras conectadas se desconectan. Las carpetas de los agentes se quedan en ellas hasta que se quite agentes.chat de ellas.",
       "connectors": "Los conectores y buzones se desconectan"
     },
     "undo": "Cualquier propietario puede restaurarlo hasta el {{date}} a las {{time}}. Después, ya no se puede deshacer.",
@@ -21523,14 +21823,6 @@
       "doneByYou": "Lo hiciste tú a las {{time}}. {{agent}} volvió a mirar la pantalla y siguió.",
       "doneByYou_female": "Lo hiciste tú a las {{time}}. {{agent}} volvió a mirar la pantalla y siguió."
     },
-    "control": {
-      "notice": "Los programas de la computadora de {{name}} pueden ver la pantalla y lo que escribes o pegas.",
-      "notice_female": "Los programas de la computadora de {{name}} pueden ver la pantalla y lo que escribes o pegas."
-    },
-    "session": {
-      "check": "Controles de seguridad",
-      "screening": "Podemos revisar el texto de esta pantalla para detectar abusos. Solo guardamos el resultado. Lo que la pantalla no muestra, como una contraseña en una terminal, nunca se captura."
-    },
     "after": {
       "titleNoSite": "Usó la pantalla",
       "noSite": "Antes de abrir una app"
@@ -21540,8 +21832,6 @@
       "group_female": "Pantalla de {{name}}"
     },
     "watch": {
-      "notice": "Los programas de la computadora de {{name}} pueden ver la pantalla y todo lo que se escribe o pega ahí.",
-      "notice_female": "Los programas de la computadora de {{name}} pueden ver la pantalla y todo lo que se escribe o pega ahí.",
       "step": {
         "desktop_open": "Abrió {{detail}}",
         "desktop_open_plain": "Abrió una app",
@@ -22932,23 +23222,174 @@
     }
   },
   "arrival": {
-    "beta": {
-      "word": "BETA",
-      "title": "Llegaste pronto. Qué bien.",
-      "text": "agentes.chat está en beta: ya puedes trabajar de verdad con él, y todavía lo estamos puliendo.",
-      "weekly": {
-        "title": "Mejora cada semana",
-        "text": "Las novedades y las correcciones salen todo el tiempo."
+    "welcome": {
+      "stepOf": "Paso {{n}} de {{total}}",
+      "next": "Siguiente",
+      "start": "Empezar ahora",
+      "hello": {
+        "title": "Te damos la bienvenida a {{org}}, {{first}}",
+        "titleNoName": "Te damos la bienvenida a {{org}}",
+        "titlePersonal": "Te damos la bienvenida, {{first}}",
+        "titleNoNamePersonal": "Te damos la bienvenida",
+        "text": "Aquí ustedes y los agentes trabajan juntos, de día y de noche. En un minuto, lo esencial.",
+        "textPersonal": "Aquí tú y tus agentes trabajan juntos, de día y de noche. En un minuto, lo esencial.",
+        "say": "Hola, {{first}}. Soy {{name}}, Recursos Humanos de los agentes.",
+        "sayNoName": "Hola, soy {{name}}, Recursos Humanos de los agentes."
       },
-      "fails": {
-        "title": "A veces algo falla",
-        "text": "Si se traba o se ve raro, el problema es nuestro, no tuyo."
+      "computer": {
+        "title": "Cada agente tiene su propia computadora",
+        "text": "En ella abren sitios, usan apps y ejecutan código, por su cuenta. Cuando quieras, miras en vivo o tomas el control.",
+        "tab": "Tareas",
+        "rows": {
+          "a": {
+            "name": "Responder a un cliente",
+            "when": "Ayer",
+            "state": "Atrasada"
+          },
+          "b": {
+            "name": "Informe semanal",
+            "when": "Hoy",
+            "state": "Pendiente"
+          },
+          "c": {
+            "name": "Actualizar los precios",
+            "when": "9:00",
+            "state": "Hecha"
+          }
+        },
+        "say": "Una respuesta está atrasada. El borrador espera tu visto bueno.",
+        "tabPersonal": "Cuentas del mes",
+        "rowsPersonal": {
+          "a": {
+            "name": "Luz",
+            "amount": "$89",
+            "state": "Vence hoy"
+          },
+          "b": {
+            "name": "Celular",
+            "amount": "$45",
+            "state": "En 5 días"
+          },
+          "c": {
+            "name": "Alquiler",
+            "amount": "$1,400",
+            "state": "Pagado"
+          }
+        },
+        "sayPersonal": "La cuenta de luz vence hoy. El pago espera tu visto bueno."
       },
-      "feedback": {
-        "title": "Tu feedback decide lo que viene",
-        "text": "Cuéntanos qué faltó o qué molestó. Lo leemos todo."
+      "channels": {
+        "title": "Cada tema en su canal",
+        "titlePersonal": "Cada tema en su conversación",
+        "text": "Escribe como le escribirías a alguien del equipo. Responde quien sabe del tema, persona o agente. Para hablar con un agente, solo llámalo por su nombre.",
+        "textPersonal": "Escribe como le escribirías a alguien de confianza. Cada agente se ocupa de su tema, y para hablar con uno, solo llámalo por su nombre.",
+        "list": {
+          "a": "ventas",
+          "b": "soporte",
+          "c": "finanzas",
+          "d": "proyectos"
+        },
+        "listPersonal": {
+          "a": "Casa",
+          "b": "Cuentas",
+          "c": "Viajes",
+          "d": "Salud"
+        },
+        "ask": "¿Alguien le respondió al cliente de ayer?",
+        "answer": "Le respondí hoy a las 9:10 y anoté el pedido en la wiki.",
+        "askPersonal": "¿Ya se pagó la luz?",
+        "answerPersonal": "Ayer a las 14:20. Guardé el comprobante."
       },
-      "where": "Para escribirnos, usa Enviar feedback, al final de la barra lateral."
+      "wiki": {
+        "title": "La wiki es la documentación de {{org}}",
+        "titlePersonal": "La wiki guarda lo que importa",
+        "text": "La documentación compartida de la empresa: procesos, precios, cómo hablar con los clientes. Los agentes la leen antes de responder y escriben en ella cuando aprenden algo nuevo.",
+        "textPersonal": "Tus notas en un solo lugar: cuentas, documentos, cómo te gusta que se hagan las cosas. Tus agentes las leen antes de responder y escriben cuando aprenden algo nuevo.",
+        "pages": {
+          "left": "Precios",
+          "right": "Qué hace {{org}}",
+          "front": "Atención al cliente"
+        },
+        "pagesPersonal": {
+          "left": "Documentos",
+          "right": "Sobre mí",
+          "front": "Cuentas de la casa"
+        }
+      },
+      "memory": {
+        "title": "Recuerdan lo que importa",
+        "text": "En cada conversación guardan preferencias, decisiones y quién se ocupa de qué. Tú revisas lo que se vuelve memoria.",
+        "notes": {
+          "a": "{{org}} cierra a las 18 h",
+          "b": "{{first}} prefiere resúmenes cortos",
+          "c": "Recordatorios solo en días hábiles",
+          "d": "Reunión del equipo los lunes"
+        },
+        "notesPersonal": {
+          "a": "Entreno a las 18 h, tres veces por semana",
+          "b": "{{first}} prefiere resúmenes cortos",
+          "c": "Recordatorios solo en días hábiles",
+          "d": "El alquiler vence el día 10"
+        },
+        "likes": "Prefiere resúmenes cortos"
+      },
+      "routines": {
+        "title": "Trabajo que ocurre solo",
+        "text": "Las rutinas se ejecutan a la hora que pidas, como “todos los días a las 9”. Y lo serio, como enviar, pagar o borrar, espera tu visto bueno.",
+        "routine": "Resumen del día",
+        "routineText": "5 mensajes nuevos, 1 respuesta atrasada",
+        "ask": "¿Enviar la respuesta al cliente?",
+        "routinePersonal": "Tu día",
+        "routineTextPersonal": "3 correos esperan respuesta, 1 cuenta vence hoy",
+        "askPersonal": "¿Pagar la luz de $89?",
+        "asks": "{{name}} pide tu visto bueno",
+        "refuse": "Rechazar",
+        "approve": "Aprobar"
+      },
+      "ready": {
+        "title": "Todo listo para empezar",
+        "word": "BETA",
+        "left_one": "Falta solo una cosa.",
+        "left_other": "Faltan {{count}} cosas.",
+        "later": "Si lo dejas para después, esta lista se queda en tu conversación con {{name}}, para que la termines cuando quieras.",
+        "none": "Todo está en su lugar. Ahora solo habla con el equipo.",
+        "nonePersonal": "Todo está en su lugar. Ahora solo habla con tus agentes.",
+        "noAi": "{{name}} todavía no tiene una IA para pensar. Conecta una para que empiece la primera entrega.",
+        "beta": "Estamos en beta.",
+        "betaText": "Mejora cada semana, y si algo falla, el problema es nuestro.",
+        "feedback": "Cuéntanos qué falta en {{where}}, al final de la barra lateral.",
+        "delivery": {
+          "done": "La primera entrega de {{name}} está lista",
+          "working": "{{name}} sigue trabajando",
+          "workingLine": "Te avisa en esta conversación cuando termine.",
+          "see": "Ver la entrega",
+          "open": "Ir a la conversación"
+        },
+        "rows": {
+          "plan": "Plan {{plan}} activo",
+          "planAny": "Plan activo",
+          "planTodo": "Activa el equipo",
+          "planTodoPersonal": "Activa tus agentes",
+          "planAction": "Ver planes",
+          "ai": "{{label}} conectado",
+          "aiAny": "Hay una IA conectada",
+          "aiTodo": "Conecta una IA",
+          "aiAction": "Conectar",
+          "people_one": "{{count}} persona en el equipo",
+          "people_other": "{{count}} personas en el equipo",
+          "invited_one": "{{count}} persona invitada",
+          "invited_other": "{{count}} personas invitadas",
+          "peopleNone": "Solo tú por ahora",
+          "peopleTodo": "Invita a quienes trabajan contigo",
+          "peopleAction": "Invitar",
+          "apps_one": "{{apps}} conectada",
+          "apps_other": "{{apps}} conectadas",
+          "appsNone": "Sin apps por ahora",
+          "appsTodo": "Conecta las apps del trabajo",
+          "appsTodoPersonal": "Conecta tus apps",
+          "appsAction": "Elegir"
+        }
+      }
     },
     "stage": {
       "ready": "Tu equipo está listo",
@@ -22961,8 +23402,7 @@
       "text": "Usa una suscripción que ya tienes. Nada cambia en tu plan.",
       "others": "Otro plan",
       "free": "Empezar gratis",
-      "freeText": "Con los modelos gratis de OpenCode",
-      "noPlan": "Sin suscripción",
+      "freeText": "Sin suscripción, con los modelos gratis de OpenCode",
       "without": "Sin una IA, los agentes no responden.",
       "later": "Ahora no"
     }

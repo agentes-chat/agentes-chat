@@ -23,6 +23,7 @@ import {
   defaultSize,
   type ExampleWords,
   exampleWidgetSpec,
+  kpiText,
   phoneSpan,
   sizeToLayout,
   type WidgetSize,
@@ -189,11 +190,29 @@ export function thumbRects<T extends { agentId: string; w: number }>(
   return out;
 }
 
+/**
+ * Number formatters by language and shape, made once: a chart writes a number per bar and tick, and building a
+ * formatter costs far more than using one.
+ */
+const numberFormats = new Map<string, Intl.NumberFormat>();
+function numberFormat(locale: string, digits: number, compact: boolean): Intl.NumberFormat {
+  const key = `${locale}|${digits}|${compact ? "c" : ""}`;
+  let format = numberFormats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(
+      locale,
+      compact ? { notation: "compact", maximumFractionDigits: digits } : { maximumFractionDigits: digits },
+    );
+    numberFormats.set(key, format);
+  }
+  return format;
+}
+
 /** A widget's number as people read it: "18,420", "4.5", "0.25" in English (more decimals the smaller it is). */
 export function formatWidgetNumber(value: number, locale: string): string {
   const abs = Math.abs(value);
   const digits = abs < 10 ? 2 : abs < 1000 ? 1 : 0;
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value);
+  return numberFormat(locale, digits, false).format(value);
 }
 
 /** A value with its unit, as a chat chart writes it ("$9,200", "42%", "6 min"). */
@@ -203,6 +222,18 @@ export function formatWithUnit(value: number, unit: string | undefined, locale: 
   if (unit === "%") return `${n}%`;
   return ["R$", "US$", "$", "€", "£"].includes(unit) ? `${unit} ${n}` : `${n} ${unit}`;
 }
+
+/**
+ * What point `i` of a series says when tapped, as the chat's tapped points read: its label and the value with its
+ * unit ("Nov 12 · R$ 18,420"), the value alone when the point has no label.
+ */
+export const pointTip =
+  (labels: readonly string[] | undefined, values: readonly number[], text: (value: number) => string) =>
+  (i: number): string => {
+    const value = text(values[i] ?? 0);
+    const label = labels?.[i];
+    return label ? `${label} · ${value}` : value;
+  };
 
 /**
  * Which bars keep their words in a box `width` wide: every label while each bar has room for one (`minWidth`
@@ -560,6 +591,14 @@ export function bleedSeries(spec: WidgetSpec | null | undefined, big: boolean, c
   return null;
 }
 
+/** What a tapped point of the trend along a card's foot (`bleedSeries`) says: a number's or a line's; null else. */
+export function bleedTip(spec: WidgetSpec | null | undefined, locale: string): ((i: number) => string) | null {
+  if (spec?.kind === "kpi")
+    return pointTip(spec.sparkLabels, spec.spark ?? [], (v) => kpiText(spec, formatWidgetNumber(v, locale)));
+  if (spec?.kind === "line") return pointTip(spec.labels, spec.values, (v) => formatWithUnit(v, spec.unit, locale));
+  return null;
+}
+
 /**
  * Where an edge-to-edge line's points sit in a `width` × `height` box: from the left edge to `edge` points short of the
  * right one (room for the last point's square), the line in the upper part so the dither under it has room to fade
@@ -587,7 +626,7 @@ export function barValueText(value: number, locale: string, slot: number): strin
   const full = formatWidgetNumber(value, locale);
   // About 7 points per character at the caption size, weight 700.
   if (full.length * 7 <= slot) return full;
-  return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  return numberFormat(locale, 1, true).format(value);
 }
 
 // ── New widget: the card is the form ─────────────────────────────────────────

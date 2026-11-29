@@ -13,7 +13,33 @@
       "camera": "Los agentes lo necesitan para usar la cámara de este {{device}}.",
       "microphone": "Los agentes lo necesitan para usar el micrófono de este {{device}}.",
       "automation": "Los agentes lo necesitan para controlar otras apps en este {{device}}."
-    }
+    },
+    "by": "Lo pidió {{agent}}",
+    "how": "Cómo permitirlo",
+    "steps": {
+      "settings": "Abre Ajustes del Sistema › Privacidad y seguridad › {{pane}}.",
+      "prefs": "Abre Preferencias del Sistema › Seguridad y privacidad › Privacidad › {{pane}} y haz clic en el candado para hacer cambios.",
+      "turnOn": "Activa agentes.chat.",
+      "turnOnAdd": "Activa agentes.chat. ¿No está en la lista? Haz clic en + y elige agentes.chat en Aplicaciones.",
+      "automation": "En agentes.chat, activa la app que el agente quiere controlar.",
+      "reopen": "Cuando macOS lo pregunte, elige Salir y volver a abrir: agentes.chat se abre de nuevo aquí y el agente sigue solo.",
+      "back": "Vuelve aquí y haz clic en Ya lo permití."
+    },
+    "panes": {
+      "screen": "Grabación de pantalla",
+      "screen15": "Grabación de pantalla y audio del sistema",
+      "disk": "Acceso total al disco",
+      "accessibility": "Accesibilidad",
+      "automation": "Automatización",
+      "app_management": "Gestión de apps",
+      "network": "Red local",
+      "camera": "Cámara",
+      "microphone": "Micrófono"
+    },
+    "onTitle": "{{permission}} está activado",
+    "goesOn": "{{agent}} sigue con lo que estaba haciendo.",
+    "goOn": "Los agentes que esperaban siguen con lo que estaban haciendo.",
+    "ok": "Listo"
   },
   "device": {
     "mac": "Mac",
@@ -23,6 +49,11 @@
   "windowTitle": {
     "welcome": "Bienvenida",
     "prefs": "Preferencias"
+  },
+  "background": {
+    "title": "agentes.chat sigue abierto",
+    "bodyMac": "Lo encuentras en la barra de menús, arriba en la pantalla. Desde ahí puedes abrirlo o salir.",
+    "bodyTray": "Lo encuentras en la bandeja del sistema. Desde ahí puedes abrirlo o salir."
   },
   "common": {
     "cancel": "Cancelar",
@@ -488,9 +519,12 @@
     "done": "Conectada a {{org}}",
     "share": "Dejar que todo el espacio de trabajo lo use",
     "internet": "Los agentes usan el internet de esta computadora",
-    "internetOn": "Los sitios que abren los agentes ven tu ubicación",
+    "internetOn": "Los sitios y servidores a los que llegan los agentes ven tu ubicación",
     "internetOff": "Desactivado: los agentes usan su conexión de siempre",
-    "internetHint": "Los agentes del workspace abren sitios por la conexión de esta computadora. Solo sitios web y nunca nada de tu propia red. Mientras esta computadora esté sin conexión, usan su conexión de siempre.",
+    "internetHint": "Los agentes del workspace se conectan a internet por la conexión de esta computadora: sitios web, git, SSH, bases de datos y otras conexiones TCP. Nunca nada de tu propia red, ni correo por el puerto 25. La IA de los agentes, las consultas de nombres, las llamadas y el resto del tráfico UDP usan su conexión de siempre, igual que todo mientras esta computadora esté sin conexión.",
+    "internetHintProxy": "El navegador de los agentes del workspace y los programas que siguen la configuración de proxy (git por HTTPS, curl, la mayoría de las herramientas de línea de comandos) se conectan a internet por la conexión de esta computadora. SSH, los clientes de bases de datos y otros programas que ignoran la configuración de proxy usan su conexión de siempre, igual que la IA de los agentes, las consultas de nombres y el tráfico UDP. Nunca nada de tu propia red, ni correo por el puerto 25. Mientras esta computadora esté sin conexión, todo usa la conexión de siempre.",
+    "internetOnly": "Usar solo el internet de esta computadora",
+    "internetOnlyHint": "Los agentes usan solo el internet de esta computadora, también para su IA, y nunca la conexión de siempre. Mientras esté sin conexión, se quedan sin internet hasta que vuelva.",
     "shareOff": "Solo tú por ahora",
     "shareHint": "Los agentes de todos en {{org}} pueden ejecutar tareas ahí, con tu usuario.",
     "addFolders": "Agregar carpetas",

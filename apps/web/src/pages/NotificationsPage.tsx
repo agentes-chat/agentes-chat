@@ -749,6 +749,38 @@ function InboxRow({
 }
 
 /**
+ * One inbox item as Não lidas lists it (ADR 0260): the inbox's face, headline and line, and when (or how long is
+ * left); a click opens it (`onOpen`), where it is answered.
+ */
+export function InboxItemRow({ n, onOpen }: { n: AppNotification; onOpen: (n: AppNotification) => void }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  const channels = useChannels(org.id);
+  const channelName = (id: string) => channels.data?.find((c) => c.id === id)?.name ?? "";
+  const words = itemWords(t, n, dir, channelName, i18n.language);
+  const sub = n.waiting
+    ? [words.where, waitingWords(t, n, dir)].filter(Boolean).join(" · ")
+    : [words.where, words.lead, words.text].filter(Boolean).join(" · ");
+  const expires = n.waiting ? n.latest.expiresAt : undefined;
+  const left = expires ? timeLeft(t, expires) : null;
+  return (
+    <button type="button" className={cx("ib-row", n.readAt === null && "is-unread")} onClick={() => onOpen(n)}>
+      <span className="ib-row__face">
+        <ItemFace n={n} dir={dir} state={n.waiting ? "waiting" : undefined} />
+      </span>
+      <span className="ib-row__text">
+        <span className="ib-row__line nt-what">
+          <Headline n={n} dir={dir} channelName={channelName} />
+        </span>
+        {sub && <span className="ib-row__sub">{plainLine(sub)}</span>}
+      </span>
+      <span className="ib-row__end">{left ?? whenText(t, i18n.language, n.updatedAt)}</span>
+    </button>
+  );
+}
+
+/**
  * An approval, decided right here as in its conversation: its own card, or its card's group while others on it still
  * wait (decided together, or one by one in the conversation). In the inbox the card is drawn flat (notifications.css).
  */
@@ -1264,7 +1296,7 @@ export function NotificationsPage({
   const rest = doneView ? items : items.filter((n) => !n.waiting);
   const days = groupByDay(rest, undefined, doneView ? (n) => n.doneAt ?? n.updatedAt : undefined);
   const unreadTotal = counts?.unread ?? badge.data?.unread ?? 0;
-  const waitingTotal = useInboxWaiting(org.id);
+  const waitingTotal = useInboxWaiting(org.id, counts?.waiting);
   const nothing = list.isSuccess && (counts?.all ?? 0) === 0 && items.length === 0;
 
   // The tab says how many are unread.
@@ -1621,6 +1653,10 @@ export function NotificationsPage({
     .filter(Boolean)
     // Tied to the part before it: a line that wraps beside the filter never starts with the dot.
     .join("\u00a0· ");
+  // The filter ends this line: with no words it would stand alone under the title. Until the counts come, the line
+  // keeps its room empty rather than saying nothing is new.
+  const countsKnown = counts !== undefined || badge.data !== undefined;
+  const meta = summary || (countsKnown ? t("notifications.summaryNothing") : false);
   const back = () => {
     setReplying(null);
     setCur(null);
@@ -1644,7 +1680,7 @@ export function NotificationsPage({
         <PageHeader
           className="ib-head"
           title={title}
-          meta={summary || undefined}
+          meta={meta}
           // In sight while something is unread: the menu keeps it too, with the other whole-list actions.
           actions={
             !requestsView &&

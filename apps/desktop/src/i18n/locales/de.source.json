@@ -35,6 +35,72 @@
   "permissionAsk.why.automation": {
     "value": "Agents need it to control other apps on this {{device}}."
   },
+  "permissionAsk.by": {
+    "value": "Asked by {{agent}}"
+  },
+  "permissionAsk.how": {
+    "value": "How to allow it"
+  },
+  "permissionAsk.steps.settings": {
+    "value": "Open System Settings › Privacy & Security › {{pane}}."
+  },
+  "permissionAsk.steps.prefs": {
+    "value": "Open System Preferences › Security & Privacy › Privacy › {{pane}}, and click the lock to make changes."
+  },
+  "permissionAsk.steps.turnOn": {
+    "value": "Turn on agentes.chat."
+  },
+  "permissionAsk.steps.turnOnAdd": {
+    "value": "Turn on agentes.chat. Not in the list? Click +, then choose agentes.chat in Applications."
+  },
+  "permissionAsk.steps.automation": {
+    "value": "Under agentes.chat, turn on the app the agent wants to control."
+  },
+  "permissionAsk.steps.reopen": {
+    "value": "When macOS asks, choose Quit & Reopen: agentes.chat opens again here, and the agent goes on by itself."
+  },
+  "permissionAsk.steps.back": {
+    "value": "Come back here and click I allowed it."
+  },
+  "permissionAsk.panes.screen": {
+    "value": "Screen Recording"
+  },
+  "permissionAsk.panes.screen15": {
+    "value": "Screen & System Audio Recording"
+  },
+  "permissionAsk.panes.disk": {
+    "value": "Full Disk Access"
+  },
+  "permissionAsk.panes.accessibility": {
+    "value": "Accessibility"
+  },
+  "permissionAsk.panes.automation": {
+    "value": "Automation"
+  },
+  "permissionAsk.panes.app_management": {
+    "value": "App Management"
+  },
+  "permissionAsk.panes.network": {
+    "value": "Local Network"
+  },
+  "permissionAsk.panes.camera": {
+    "value": "Camera"
+  },
+  "permissionAsk.panes.microphone": {
+    "value": "Microphone"
+  },
+  "permissionAsk.onTitle": {
+    "value": "{{permission}} is on"
+  },
+  "permissionAsk.goesOn": {
+    "value": "{{agent}} goes on with what it was doing."
+  },
+  "permissionAsk.goOn": {
+    "value": "The agents that waited on it go on with what they were doing."
+  },
+  "permissionAsk.ok": {
+    "value": "Done"
+  },
   "device.mac": {
     "value": "Mac"
   },
@@ -49,6 +115,15 @@
   },
   "windowTitle.prefs": {
     "value": "Preferences"
+  },
+  "background.title": {
+    "value": "agentes.chat is still running"
+  },
+  "background.bodyMac": {
+    "value": "Find it in the menu bar at the top of the screen. Open it or quit it from there."
+  },
+  "background.bodyTray": {
+    "value": "Find it in the system tray. Open it or quit it from there."
   },
   "common.cancel": {
     "value": "Cancel"
@@ -1314,13 +1389,22 @@
     "value": "Agents use this computer's internet"
   },
   "pair.internetOn": {
-    "value": "Websites the agents open see your location"
+    "value": "Sites and servers the agents reach see your location"
   },
   "pair.internetOff": {
     "value": "Off: agents use their usual connection"
   },
   "pair.internetHint": {
-    "value": "The workspace's agents open websites through this computer's connection. Only websites and never anything on your own network. While this computer is offline, they use their usual connection."
+    "value": "The workspace's agents go online through this computer's connection: websites, git, SSH, databases and other TCP connections. Never anything on your own network, nor email on port 25. The agents' AI, name lookups, calls and other UDP traffic use their usual connection, and so does everything while this computer is offline."
+  },
+  "pair.internetHintProxy": {
+    "value": "The workspace's agents' browsers and the programs that follow proxy settings (git over HTTPS, curl, most command-line tools) go online through this computer's connection. SSH, database clients and other programs that ignore proxy settings use their usual connection, and so do the agents' AI, name lookups and UDP traffic. Never anything on your own network, nor email on port 25. While this computer is offline, everything uses the usual connection."
+  },
+  "pair.internetOnly": {
+    "value": "Use only this computer's internet"
+  },
+  "pair.internetOnlyHint": {
+    "value": "Agents use only this computer's internet, their AI included, and never the usual connection. While it's offline, they have no internet until it's back."
   },
   "pair.shareOff": {
     "value": "Only you for now"

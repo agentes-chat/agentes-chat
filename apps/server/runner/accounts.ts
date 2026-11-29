@@ -42,6 +42,7 @@ import {
   type RunnerAccountInfo,
   SHARED_LOGIN_REFUSED,
   TOKEN_RECHECK_MS,
+  USAGE_PROBE_KINDS,
   type WireSecretBox,
 } from "@agenteschat/adapters/machine-protocol";
 import { cutAtWord, errorLineOf, redactCommon } from "@agenteschat/adapters/redact";
@@ -73,6 +74,7 @@ import { withGitBash } from "./cli-install";
 import { codexLoginStatusOf } from "./codex-sign-in";
 import { ConsoleDecoder } from "./console-text";
 import { prepareDevinHome } from "./devin-home";
+import { egressProxyEnv } from "./egress-relay";
 import { errnoCode, RunnerError } from "./errors";
 import { killTree } from "./exec";
 import {
@@ -94,7 +96,6 @@ import {
 } from "./executors";
 import { readSmallJson, writeJson } from "./json-file";
 import {
-  antigravityUsage,
   checkClaudeToken,
   codexUsage,
   fetchPlanKeyUsage,
@@ -974,7 +975,10 @@ export function accountSettingsEnv(
     ANTHROPIC_BASE_URL: plan?.claudeCode.baseUrl ?? (own ? runner.ANTHROPIC_BASE_URL : undefined) ?? API_ANTHROPIC,
   };
   for (const k of CLOUD_ENV) env[k] = own ? (runner[k] ?? "") : "";
-  for (const k of NETWORK_ENV) env[k] = runner[k] ?? "";
+  // ADR 0237: a borrowing computer's proxy, for the CLI's own commands; its endpoint keeps the computer's own way.
+  const endpoint = URL.parse(env.ANTHROPIC_BASE_URL ?? "")?.hostname;
+  const proxy = egressProxyEnv(endpoint ? [endpoint] : []);
+  for (const k of NETWORK_ENV) env[k] = runner[k] ?? proxy[k] ?? "";
   if (!plan) {
     // The computer's own API key on Anthropic's API: its conversation stays cached for an hour between messages, as a
     // subscription's does by default (Claude Code 2.1.242 and later read it), unless its owner chose a TTL.
@@ -3153,8 +3157,8 @@ export class AccountManager {
   }
 
   /**
-   * Root's Gemini sign-in for all agents, read once root's own CLI is done in its folder (`cliOps`): the status look and
-   * `/usage` refresh the file in place, and a read meanwhile could find half of it.
+   * Root's Gemini sign-in for all agents, read once root's own CLI is done in its folder (`cliOps`): the status look
+   * refreshes the file in place, and a read meanwhile could find half of it.
    */
   private agySignIn(id: string): Promise<AgySignIn | null> {
     return this.serial(id, async () => agySignInOf(this.dirOf("antigravity", id)), this.cliOps);
@@ -3412,7 +3416,7 @@ export class AccountManager {
           const dir = this.accountDir(k, id);
           return dir ? [{ kind: k, cwd: dir, env: this.env(k, dir) }] : [];
         })[0];
-    if (!target) return null;
+    if (!target || !USAGE_PROBE_KINDS.includes(target.kind)) return null;
     const limits = timeoutMs ? { timeoutMs } : {};
     if (!own && this.isCliShared(target.kind, id)) {
       return this.opts.sharedLogin?.ready()
@@ -3427,8 +3431,8 @@ export class AccountManager {
       });
     }
     // A token makes model requests only: its usage comes from its turns, or, stuck at its limit, from one check on the
-    // cheapest model the server asked for (`list.recheck`). Gemini's for all agents is its CLI's own.
-    const shared = this.isShared(target.kind, id) && target.kind !== "antigravity";
+    // cheapest model the server asked for (`list.recheck`).
+    const shared = this.isShared(target.kind, id);
     const check = this.tokenChecks.delete(id);
     if (!own && check && shared && target.kind === "claude_code" && this.lentTo(target.kind, id) === null) {
       const token = await tokenOf(target.cwd);
@@ -3451,15 +3455,6 @@ export class AccountManager {
       shared && target.kind === "codex" && codexProbeSafe(target.cwd, (this.opts.now ?? Date.now)());
     if (!own && (this.lentTo(target.kind, id) !== null || (shared && !codexReadable))) return null;
     const probe = { command: this.command(target.kind, Boolean(own)), cwd: target.cwd, env: target.env, ...limits };
-    // Cursor's CLI reports no plan usage: its turns' `usage` is all there is.
-    // Nor does OpenCode's: its key's usage is on OpenCode's console. Grok Build shows its plan's only in its TUI.
-    if (target.kind === "cursor" || target.kind === "opencode" || target.kind === "grok") return null;
-    // The Antigravity CLI answers `/usage` itself in print mode: the plan's quotas and when they refresh.
-    if (target.kind === "antigravity") {
-      if (own) return null;
-      const r = await runCli(probe.command, ["-p", "/usage"], probe.env, timeoutMs ?? STATUS_TIMEOUT_MS);
-      return r.status === 0 ? antigravityUsage(r.stdout, "probe") : null;
-    }
     const found = await (target.kind === "codex" ? probeCodexUsage(probe) : probeClaudeUsage(probe));
     return own ? found : this.answered(target.kind, id, found);
   }
@@ -3488,7 +3483,7 @@ export class AccountManager {
     this.retryTimer = null;
     this.probeQueue.length = 0;
     const waiting = [...this.logins.values()].filter((l) => l.state === "waiting");
-    for (const l of waiting) this.settle(l, "failed", "The runner stopped");
+    for (const l of waiting) this.settle(l, "failed", "agentes.chat stopped on the computer");
     await Promise.all(waiting.map((l) => this.drop(l)));
     for (const l of this.logins.values()) if (l.timer) clearTimeout(l.timer);
     this.logins.clear();
