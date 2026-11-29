@@ -4436,8 +4436,9 @@ async function executeRunInner(
     const t = transcript as Transcript;
     // The computer that helps can't think for it after all (its plan not signed in or its CLI missing there, its limit,
     // gone): its own computer takes the fresh turn back, and that computer isn't tried again for this run. Only its own
-    // computer's state decides whether it has an AI. Waiting for room there stays a wait in that line.
-    if (spillHome && t.spill && u.code !== "busy") {
+    // computer's state decides whether it has an AI. Waiting for room there stays a wait in that line, and once a turn
+    // thought or ran a tool there, the run stays with that computer's session.
+    if (spillHome && t.spill && u.code !== "busy" && computerTurns === 0 && !t.interruptedTurn) {
       const refused = t.spill.to;
       t.spillRefused = [...new Set([...(t.spillRefused ?? []), refused])];
       plan = spillHome;
