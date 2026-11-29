@@ -11551,6 +11551,10 @@ export const en = {
     agentsImproveHelp:
       "When an agent finds a skill wrong or missing a step, it fixes it right away: a new version you can undo, and whoever made the skill is told.",
     agentsImproveThis: "Agents improve this skill by themselves",
+    shareWithTeam: "Make team skill",
+    shareWithTeamConfirm:
+      "Everyone in this workspace will be able to read its instructions, files, and history. Current agent assignments stay in place.",
+    sharedWithTeam: "The skill is now shared with the team.",
     /** Skills split as the Vault does (ADR 0144): the team's and each person's. */
     personal: {
       note: "Only you see these skills. Your agents use them when you ask.",
@@ -17388,6 +17392,8 @@ export const en = {
       unreachable: "Couldn't reach GitHub just now. Try again in a moment.",
     },
     skill: {
+      team_name_taken: "A team skill with this name already exists.",
+      share_version_changed: "The skill changed. Review the latest version and try again.",
       noSkillMd: "No SKILL.md in {{path}} or the folders inside it.",
       tooManySkills: "This link holds more than {{max}} skills. Link one of its folders.",
       zipTooManySkills: "This .zip holds more than {{max}} skills. Send them in parts.",

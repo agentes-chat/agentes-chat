@@ -77,6 +77,31 @@ const seeded = async () => {
 };
 
 describe("Skills, a page of its own", () => {
+  test("sharing your personal skill asks before making it a team skill", async () => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    const skill = await api.skills.create(ORG_ID, {
+      name: "personal-review",
+      description: "How I review",
+      body: "Check the diff.",
+      personal: true,
+    });
+    await page(`/${skill.id}`, state, api);
+    const button = () => within(one()).getByRole("button", { name: "Tornar skill da equipe" });
+    await click(button());
+    let dialog = screen().getByRole("dialog", { name: "Tornar skill da equipe" });
+    expect(dialog.textContent).toContain("histórico");
+    await click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    expect(calls(state, "skills.shareWithTeam")).toEqual([]);
+    await click(button());
+    dialog = screen().getByRole("dialog", { name: "Tornar skill da equipe" });
+    await click(within(dialog).getByRole("button", { name: "Tornar skill da equipe" }));
+    await settle(8);
+    expect(calls(state, "skills.shareWithTeam")).toEqual([[skill.id, skill.version]]);
+    expect(await api.skills.get(ORG_ID, skill.id)).toMatchObject({ ownerUserId: null });
+    expect(within(one()).queryByRole("button", { name: "Tornar skill da equipe" })).toBeNull();
+  });
+
   test("the list: each skill with its line, the faces of who knows it and its uses this week, the most used first", async () => {
     const { router } = await page();
     expect(skillsPage().textContent).toContain("O que o time da Acme sabe fazer.");

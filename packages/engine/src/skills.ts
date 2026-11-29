@@ -8,7 +8,15 @@ import { recordAudit } from "./audit";
 import { mapInBatches } from "./batches";
 import { activeConnections, type ConnectorDeps } from "./connectors/connections";
 import { teamGitHub } from "./connectors/own-github";
-import { type ErrorParams, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "./errors";
+import {
+  ConflictError,
+  type ErrorParams,
+  ForbiddenError,
+  isUniqueViolation,
+  NotFoundError,
+  TooManyError,
+  ValidationError,
+} from "./errors";
 import { publishAgentsChanged } from "./events";
 import { formatBytes } from "./format";
 import { connectionToken } from "./git/branches";
@@ -582,11 +590,14 @@ async function storeFiles(
   { location, files }: Awaited<ReturnType<typeof planFiles>>,
 ) {
   if (files.length === 0) return;
+  const store = location.store.withExecutor?.(deps.db) ?? location.store;
+  // A rolled-back version number may be reused, so an upload attempt owns its own keys.
+  const prefix = `${location.prefix}skills/${s.id}/v${version}/${crypto.randomUUID()}/`;
   const rows = await mapInBatches(files, BLOB_BATCH, async ({ path, data, size, mime, status }) => {
     let blobKey: string | null = null;
     if (status !== "ignored") {
-      blobKey = `${location.prefix}skills/${s.id}/v${version}/${path}`;
-      await location.store.put(blobKey, data, { contentType: mime });
+      blobKey = prefix + path;
+      await store.put(blobKey, data, { contentType: mime });
     }
     return {
       orgId: s.orgId,
@@ -624,6 +635,8 @@ export async function saveSkill(
     defaultForNewAgents?: boolean;
     /** A personal skill's person (only that person saves it); null or absent: the team's. */
     owner?: string | null;
+    /** An in-place edit must retain its skill and scope while planning its files. */
+    expectedSkillId?: string;
   },
 ): Promise<SkillDetail> {
   const owner = input.owner ?? null;
@@ -631,98 +644,105 @@ export async function saveSkill(
   await requirePermission(deps.db, actorId, orgId, owner ? "read" : "manage_agents");
   validateSkill(input);
   const files = await planFiles(deps, orgId, input.files ?? []);
-  const [existing] = await deps.db
-    .select()
-    .from(skills)
-    .where(and(eq(skills.orgId, orgId), eq(skills.slug, input.name), skillsOf(owner)));
-  let row: SkillRow;
-  if (existing) {
-    // Same name: a new version of that skill. A deleted one comes back with its agents' assignments, except from a link
-    // (a pick of one too): it may hold anything under that name, so it comes back on for none of its old agents.
-    const [updated] = await deps.db
-      .update(skills)
-      .set({
-        description: input.description,
-        body: input.body,
-        metadata: input.metadata,
-        source: input.source,
-        sourceUrl: input.sourceUrl ?? existing.sourceUrl,
-        // A link read again says how it was read; an edit or an upload keeps what updating reads through.
-        sourceVia: input.source === "url" ? (input.sourceVia ?? null) : existing.sourceVia,
-        sourceByFolder: input.source === "url" ? (input.sourceByFolder ?? false) : existing.sourceByFolder,
-        ...(input.sourceHash ? { sourceHash: input.sourceHash } : {}),
-        // Incremented in SQL (not from the value read above) so two concurrent saves take distinct versions.
-        version: sql`${skills.version} + 1`,
-        ...(input.defaultForNewAgents !== undefined && !owner
-          ? { defaultForNewAgents: input.defaultForNewAgents }
-          : {}),
-        deletedAt: null,
-        editedSinceSource: false,
-        linkBase: null,
-        updatedAt: new Date(),
-      })
-      .where(eq(skills.id, existing.id))
-      .returning();
-    if (!updated) throw new Error("skill update returned nothing");
-    row = updated;
-    if (existing.deletedAt && input.source === "url")
-      await deps.db.update(agentSkills).set({ enabled: false }).where(eq(agentSkills.skillId, existing.id));
-  } else {
-    const [created] = await deps.db
-      .insert(skills)
-      .values({
-        orgId,
-        slug: input.name,
-        name: input.name,
-        description: input.description,
-        body: input.body,
-        metadata: input.metadata,
-        source: input.source,
-        sourceUrl: input.sourceUrl ?? null,
-        sourceVia: input.sourceVia ?? null,
-        sourceByFolder: input.sourceByFolder ?? false,
-        sourceHash: input.sourceHash ?? null,
-        defaultForNewAgents: owner ? false : (input.defaultForNewAgents ?? false),
-        createdByUserId: actorId,
-        ownerUserId: owner,
-      })
-      .returning();
-    if (!created) throw new Error("skill insert returned nothing");
-    row = created;
-    if (owner) {
-      const own = await deps.db
-        .select({ id: schema.agents.id })
-        .from(schema.agents)
-        .where(
-          and(
-            eq(schema.agents.orgId, orgId),
-            eq(schema.agents.ownerUserId, owner),
-            isNull(schema.agents.archivedAt),
-            isNull(schema.agents.deletedAt),
-          ),
-        );
-      if (own.length > 0)
-        await deps.db
-          .insert(agentSkills)
-          .values(own.map((a) => ({ orgId, agentId: a.id, skillId: created.id, enabled: true })))
-          .onConflictDoNothing();
+  // A reader or a scope change must see the version and all of its files together.
+  const row = await deps.db.transaction(async (tx) => {
+    const db = tx as unknown as Database;
+    const [existing] = await db
+      .select()
+      .from(skills)
+      .where(and(eq(skills.orgId, orgId), eq(skills.slug, input.name), skillsOf(owner)));
+    if (input.expectedSkillId && existing?.id !== input.expectedSkillId)
+      throw new ConflictError("The skill changed scope. Reopen it and try again.");
+    let saved: SkillRow;
+    if (existing) {
+      // Same name: a new version of that skill. A deleted one comes back with its agents' assignments, except from a link
+      // (a pick of one too): it may hold anything under that name, so it comes back on for none of its old agents.
+      const [updated] = await db
+        .update(skills)
+        .set({
+          description: input.description,
+          body: input.body,
+          metadata: input.metadata,
+          source: input.source,
+          sourceUrl: input.sourceUrl ?? existing.sourceUrl,
+          // A link read again says how it was read; an edit or an upload keeps what updating reads through.
+          sourceVia: input.source === "url" ? (input.sourceVia ?? null) : existing.sourceVia,
+          sourceByFolder: input.source === "url" ? (input.sourceByFolder ?? false) : existing.sourceByFolder,
+          ...(input.sourceHash ? { sourceHash: input.sourceHash } : {}),
+          // Incremented in SQL (not from the value read above) so two concurrent saves take distinct versions.
+          version: sql`${skills.version} + 1`,
+          ...(input.defaultForNewAgents !== undefined && !owner
+            ? { defaultForNewAgents: input.defaultForNewAgents }
+            : {}),
+          deletedAt: null,
+          editedSinceSource: false,
+          linkBase: null,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(skills.id, existing.id), skillsOf(owner)))
+        .returning();
+      if (!updated) throw new ConflictError("The skill changed scope. Reopen it and try again.");
+      saved = updated;
+      if (existing.deletedAt && input.source === "url")
+        await db.update(agentSkills).set({ enabled: false }).where(eq(agentSkills.skillId, existing.id));
+    } else {
+      const [created] = await db
+        .insert(skills)
+        .values({
+          orgId,
+          slug: input.name,
+          name: input.name,
+          description: input.description,
+          body: input.body,
+          metadata: input.metadata,
+          source: input.source,
+          sourceUrl: input.sourceUrl ?? null,
+          sourceVia: input.sourceVia ?? null,
+          sourceByFolder: input.sourceByFolder ?? false,
+          sourceHash: input.sourceHash ?? null,
+          defaultForNewAgents: owner ? false : (input.defaultForNewAgents ?? false),
+          createdByUserId: actorId,
+          ownerUserId: owner,
+        })
+        .returning();
+      if (!created) throw new Error("skill insert returned nothing");
+      saved = created;
+      if (owner) {
+        const own = await db
+          .select({ id: schema.agents.id })
+          .from(schema.agents)
+          .where(
+            and(
+              eq(schema.agents.orgId, orgId),
+              eq(schema.agents.ownerUserId, owner),
+              isNull(schema.agents.archivedAt),
+              isNull(schema.agents.deletedAt),
+            ),
+          );
+        if (own.length > 0)
+          await db
+            .insert(agentSkills)
+            .values(own.map((a) => ({ orgId, agentId: a.id, skillId: created.id, enabled: true })))
+            .onConflictDoNothing();
+      }
     }
-  }
-  await storeFiles(deps, row, row.version, files);
-  if (row.describedHash !== describedHashOf(row)) await queueSkillDescribe(deps.db, orgId, row.id);
-  await recordAudit(deps.db, {
-    orgId,
-    actor: { type: "person", id: actorId },
-    action: existing && !existing.deletedAt ? "skill.updated" : existing ? "skill.restored" : "skill.installed",
-    target: { type: "skill", id: row.id },
-    details: {
-      name: row.name,
-      version: row.version,
-      source: row.source,
-      sourceUrl: row.sourceUrl,
-      ...(row.sourceVia ? { sourceVia: row.sourceVia } : {}),
-      ...(owner ? { personal: true } : {}),
-    },
+    await storeFiles({ ...deps, db }, saved, saved.version, files);
+    if (saved.describedHash !== describedHashOf(saved)) await queueSkillDescribe(db, orgId, saved.id);
+    await recordAudit(db, {
+      orgId,
+      actor: { type: "person", id: actorId },
+      action: existing && !existing.deletedAt ? "skill.updated" : existing ? "skill.restored" : "skill.installed",
+      target: { type: "skill", id: saved.id },
+      details: {
+        name: saved.name,
+        version: saved.version,
+        source: saved.source,
+        sourceUrl: saved.sourceUrl,
+        ...(saved.sourceVia ? { sourceVia: saved.sourceVia } : {}),
+        ...(owner ? { personal: true } : {}),
+      },
+    });
+    return saved;
   });
   return skillDetail(deps.db, row);
 }
@@ -1935,6 +1955,40 @@ export async function getSkill(db: Database, actorId: string, orgId: string, id:
   return skillDetail(db, await skillFor(db, actorId, orgId, id, "read"));
 }
 
+/** Publish only the caller's own skill, with the contents the caller agreed to share. */
+export async function shareSkillWithTeam(db: Database, actorId: string, orgId: string, id: string, version: number) {
+  await requirePermission(db, actorId, orgId, "manage_agents");
+  try {
+    await db.transaction(async (tx) => {
+      const [skill] = await tx
+        .select()
+        .from(skills)
+        .where(and(eq(skills.id, id), eq(skills.orgId, orgId), isNull(skills.deletedAt)))
+        .for("update");
+      if (!skill || (skill.ownerUserId && skill.ownerUserId !== actorId)) throw new NotFoundError("Skill not found");
+      if (!skill.ownerUserId) return;
+      if (skill.version !== version)
+        throw new ConflictError(
+          "The skill changed. Review the latest version and try again.",
+          "skill.share_version_changed",
+        );
+      await tx.update(skills).set({ ownerUserId: null, updatedAt: new Date() }).where(eq(skills.id, skill.id));
+      await recordAudit(tx, {
+        orgId,
+        actor: { type: "person", id: actorId },
+        action: "skill.shared_with_team",
+        target: { type: "skill", id: skill.id },
+        details: { name: skill.name, version: skill.version },
+      });
+    });
+  } catch (error) {
+    if (isUniqueViolation(error))
+      throw new ConflictError("A team skill with this name already exists.", "skill.team_name_taken");
+    throw error;
+  }
+  return getSkill(db, actorId, orgId, id);
+}
+
 /** Edits by hand (a new version); renaming isn't allowed (the name is the skill's identity). */
 export async function updateSkill(
   deps: SkillDeps,
@@ -1961,6 +2015,7 @@ export async function updateSkill(
     sourceUrl: s.sourceUrl,
     defaultForNewAgents: input.defaultForNewAgents,
     owner: s.ownerUserId,
+    expectedSkillId: s.id,
   });
 }
 
@@ -1994,16 +2049,18 @@ export async function writeSkillVersion(
   text: { body: string; description?: string; metadata?: Record<string, unknown> },
   filesOf = s.version,
 ): Promise<SkillRow> {
-  const [row] = await db
-    .update(skills)
-    .set({ ...text, version: sql`${skills.version} + 1`, updatedAt: new Date() })
-    .where(eq(skills.id, s.id))
-    .returning();
-  if (!row) throw new NotFoundError("Skill not found");
-  await db.execute(sql`insert into skill_files (org_id, skill_id, version, path, size, mime, status, storage_config_id, blob_key)
-    select org_id, skill_id, ${row.version}, path, size, mime, status, storage_config_id, blob_key
-    from skill_files where skill_id = ${s.id}::uuid and version = ${filesOf}`);
-  return row;
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(skills)
+      .set({ ...text, version: sql`${skills.version} + 1`, updatedAt: new Date() })
+      .where(and(eq(skills.id, s.id), skillsOf(s.ownerUserId)))
+      .returning();
+    if (!row) throw new ConflictError("The skill changed scope. Reopen it and try again.");
+    await tx.execute(sql`insert into skill_files (org_id, skill_id, version, path, size, mime, status, storage_config_id, blob_key)
+      select org_id, skill_id, ${row.version}, path, size, mime, status, storage_config_id, blob_key
+      from skill_files where skill_id = ${s.id}::uuid and version = ${filesOf}`);
+    return row;
+  });
 }
 
 /**

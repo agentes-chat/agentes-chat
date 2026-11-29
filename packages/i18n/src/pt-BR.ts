@@ -11507,6 +11507,10 @@ export const ptBR = {
     agentsImproveHelp:
       "Quando um agente acha uma skill errada ou faltando um passo, ele corrige na hora: uma versão nova que dá para desfazer, e quem fez a skill fica sabendo.",
     agentsImproveThis: "Agentes melhoram esta skill sozinhos",
+    shareWithTeam: "Tornar skill da equipe",
+    shareWithTeamConfirm:
+      "As pessoas deste espaço poderão ler as instruções, os arquivos e o histórico. A skill continua ligada aos mesmos agentes.",
+    sharedWithTeam: "A skill agora é da equipe.",
     /** Skills split as the Vault does (ADR 0144): the team's and each person's. */
     personal: {
       note: "Só você vê estas skills. Seus agentes usam quando você pede.",
@@ -17328,6 +17332,8 @@ export const ptBR = {
       unreachable: "Não deu para falar com o GitHub agora. Tente de novo em instantes.",
     },
     skill: {
+      team_name_taken: "Já existe uma skill da equipe com esse nome.",
+      share_version_changed: "A skill mudou. Confira a versão mais recente e tente de novo.",
       noSkillMd: "Nenhum SKILL.md em {{path}} nem nas pastas dentro dela.",
       tooManySkills: "Este link tem mais de {{max}} skills. Use o link de uma das pastas dele.",
       zipTooManySkills: "Este .zip tem mais de {{max}} skills. Envie em partes.",

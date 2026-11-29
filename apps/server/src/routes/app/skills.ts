@@ -37,6 +37,7 @@ import {
   setSkillLocked,
   setSkillSettings,
   setSkillTitle,
+  shareSkillWithTeam,
   skillHistory,
   skillRecentUses,
   skillZip,
@@ -748,6 +749,23 @@ export function skillRoutes(deps: AppDeps) {
       if (agentsImprove !== undefined) detail = await setSkillAgentsImprove(db, actor, orgId, skillId, agentsImprove);
       if (detail && Object.values(rest).every((v) => v === undefined)) return c.json(detail, 200);
       return c.json(await updateSkill(skills(), actor, orgId, skillId, rest), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/skills/{skillId}/share-with-team",
+      tags,
+      security,
+      summary: "Make your personal skill a team skill (requires permission to manage agents)",
+      request: { params: SkillParams, body: body(z.object({ version: z.number().int().positive() })) },
+      responses: { 200: json(SkillDetail), ...errors },
+    }),
+    async (c) => {
+      const { orgId, skillId } = c.req.valid("param");
+      const { version } = c.req.valid("json");
+      return c.json(await shareSkillWithTeam(db, c.get("user").id, orgId, skillId, version), 200);
     },
   );
 

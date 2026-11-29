@@ -1,18 +1,24 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { createMemoryBlobStore, createPostgresBlobStore, singleStoreResolver } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
   agentSkillByName,
   agentSkillList,
+  ConflictError,
   deleteSkill,
   enabledSkills,
   ForbiddenError,
   getSkill,
+  getSkillFile,
   insertMessage,
   listSkills,
+  loadSkill,
   NotFoundError,
   saveSkill,
   setAgentSkills,
+  shareSkillWithTeam,
   type ToolContext,
+  writeSkillBody,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -64,6 +70,142 @@ async function memberWithSkill() {
   const mine = await saveSkill(deps(), member.id, f.org.id, { ...skill("email-tone"), owner: member.id });
   return { member, mine };
 }
+
+describe("sharing a personal skill with the team", () => {
+  test("a version cannot be shared while its attachment is still being written", async () => {
+    f = await setup();
+    const original = await saveSkill(deps(), f.owner.id, f.org.id, {
+      ...skill("reference-edit"),
+      owner: f.owner.id,
+    });
+    const store = createMemoryBlobStore();
+    const entered = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    const blobs = singleStoreResolver({
+      ...store,
+      async put(key, data, options) {
+        entered.resolve();
+        await finish.promise;
+        await store.put(key, data, options);
+      },
+    });
+    const saving = saveSkill({ db: f.db, blobs }, f.owner.id, f.org.id, {
+      ...skill("reference-edit", "Second version"),
+      owner: f.owner.id,
+      files: [{ path: "examples.md", data: new TextEncoder().encode("A new example.") }],
+    });
+    await entered.promise;
+    const sharing = shareSkillWithTeam(f.db, f.owner.id, f.org.id, original.id, original.version + 1);
+    try {
+      expect(await Promise.race([sharing.then(() => "shared"), Bun.sleep(150).then(() => "waiting")])).toBe("waiting");
+    } finally {
+      finish.resolve();
+      await saving;
+    }
+    expect((await sharing).files.map(({ path }) => path)).toEqual(["examples.md"]);
+  });
+
+  test("a database-backed attachment commits with the version, and a failed upload leaves the old version intact", async () => {
+    f = await setup();
+    const original = await saveSkill(deps(), f.owner.id, f.org.id, { ...skill("atomic-file"), owner: f.owner.id });
+    const blobs = singleStoreResolver(createPostgresBlobStore(f.db));
+    const next = {
+      ...skill("atomic-file", "Second version"),
+      owner: f.owner.id,
+      files: [{ path: "examples.md", data: new TextEncoder().encode("An example.") }],
+    };
+    const store = createMemoryBlobStore();
+    await expect(
+      saveSkill(
+        {
+          db: f.db,
+          blobs: singleStoreResolver({
+            ...store,
+            put: async () => {
+              throw new Error("upload failed");
+            },
+          }),
+        },
+        f.owner.id,
+        f.org.id,
+        next,
+      ),
+    ).rejects.toThrow("upload failed");
+    expect(await getSkill(f.db, f.owner.id, f.org.id, original.id)).toMatchObject({
+      version: original.version,
+      body: original.body,
+      files: [],
+    });
+    const updated = await saveSkill({ db: f.db, blobs }, f.owner.id, f.org.id, next);
+    expect(updated.version).toBe(original.version + 1);
+    const file = await getSkillFile({ db: f.db, blobs }, f.owner.id, f.org.id, updated.id, "examples.md");
+    expect(file.content).toBe("An example.");
+  });
+
+  test("keeps the skill ID, files, assignments, and authorship; a retry shares it only once", async () => {
+    f = await setup({ skillTools: true });
+    const teammate = await addMember(f.db, f.org.id, "member", "reader");
+    const mine = await saveSkill(deps(), f.owner.id, f.org.id, {
+      ...skill("team-tone"),
+      owner: f.owner.id,
+      files: [{ path: "examples.md", data: new TextEncoder().encode("An example.") }],
+    });
+    await f.db
+      .update(schema.skills)
+      .set({ origin: "agent", ownerAgentId: f.agent.id, locked: true })
+      .where(eq(schema.skills.id, mine.id));
+    await setAgentSkills(f.db, f.owner.id, f.org.id, f.agent.id, [{ skillId: mine.id, enabled: true }]);
+    const privateAtStart = await loadSkill(f.db, f.org.id, mine.id);
+    await expect(getSkill(f.db, teammate.id, f.org.id, mine.id)).rejects.toBeInstanceOf(NotFoundError);
+    const shared = await shareSkillWithTeam(f.db, f.owner.id, f.org.id, mine.id, mine.version);
+    expect(shared).toMatchObject({
+      id: mine.id,
+      ownerUserId: null,
+      version: mine.version,
+      origin: "agent",
+      ownerAgentId: f.agent.id,
+      locked: true,
+      defaultForNewAgents: false,
+      files: mine.files,
+    });
+    expect((await getSkill(f.db, teammate.id, f.org.id, mine.id)).body).toBe(mine.body);
+    expect((await agentSkillList(f.db, f.owner.id, f.org.id, f.agent.id)).find((s) => s.id === mine.id)?.enabled).toBe(
+      true,
+    );
+    await expect(writeSkillBody(f.db, privateAtStart, "A stale private edit.")).rejects.toBeInstanceOf(ConflictError);
+    expect((await shareSkillWithTeam(f.db, f.owner.id, f.org.id, mine.id, mine.version)).id).toBe(mine.id);
+    const audit = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "skill.shared_with_team"));
+    expect(audit).toHaveLength(1);
+  });
+
+  test("only a skill's owner with manage-agents permission can share it", async () => {
+    const { member, mine } = await memberWithSkill();
+    await expect(shareSkillWithTeam(f.db, member.id, f.org.id, mine.id, mine.version)).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
+    await expect(shareSkillWithTeam(f.db, f.owner.id, f.org.id, mine.id, mine.version)).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+    expect((await getSkill(f.db, member.id, f.org.id, mine.id)).ownerUserId).toBe(member.id);
+  });
+
+  test("requires the reviewed version and keeps separate personal and team skills on a name conflict", async () => {
+    f = await setup();
+    const mine = await saveSkill(deps(), f.owner.id, f.org.id, { ...skill("same-tone", "Private"), owner: f.owner.id });
+    await expect(shareSkillWithTeam(f.db, f.owner.id, f.org.id, mine.id, mine.version + 1)).rejects.toMatchObject({
+      code: "skill.share_version_changed",
+    });
+    const team = await saveSkill(deps(), f.owner.id, f.org.id, skill("same-tone", "Team"));
+    await expect(shareSkillWithTeam(f.db, f.owner.id, f.org.id, mine.id, mine.version)).rejects.toMatchObject({
+      code: "skill.team_name_taken",
+    });
+    expect(await getSkill(f.db, f.owner.id, f.org.id, mine.id)).toMatchObject({
+      ownerUserId: f.owner.id,
+      body: "Private",
+    });
+    expect(await getSkill(f.db, f.owner.id, f.org.id, team.id)).toMatchObject({ ownerUserId: null, body: "Team" });
+  });
+});
 
 describe("personal skills, split as the Vault splits (ADR 0144)", () => {
   test("any member installs one; it goes on for their own agents; a team skill stays for who manages agents", async () => {

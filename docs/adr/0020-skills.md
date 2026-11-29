@@ -111,6 +111,11 @@ agent, on the web and the phone. It installs whole, files and scripts with it, s
 was sent with `create_skill`, which keeps only text and goes through a review a sent skill shouldn't need. A .zip
 already installed is said so, never offered again. A .zip past the install's size is `skill.zip_too_big`.
 
+**Making a skill a team skill.** Its owner can share a personal skill with the workspace if they can manage agents. The
+confirmation names the instructions, files, and history that become visible. The server checks the reviewed version
+and rejects a team name already in use. It keeps the skill ID, versions, author and enabled agents and records one
+audit event. A retry after success does not publish a second skill.
+
 ## Consequences
 
 - Skills can't do anything a prompt can't: no new permission path, and no code runs until the sandbox phase decides how scripts may execute.
