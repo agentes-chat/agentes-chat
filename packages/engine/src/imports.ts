@@ -40,7 +40,7 @@ export interface MigrationBundle {
     url?: string;
     agents: string[];
   }[];
-  /** What stays behind, with why when the export knows (`reason`: a code such as `private_channel`). */
+  /** What stays behind, with why when the export knows (`reason`: a code such as `private_or_archived_channel`). */
   leftOut: { kind: string; label: string; reason?: string }[];
 }
 
