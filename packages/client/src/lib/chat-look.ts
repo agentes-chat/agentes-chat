@@ -21,6 +21,12 @@ export type ChatOpenAt = (typeof CHAT_OPEN_AT)[number];
  */
 export const CHAT_TEXT_SIZES = ["xs", "sm", "md", "lg", "xl"] as const;
 export type ChatTextSize = (typeof CHAT_TEXT_SIZES)[number];
+/**
+ * The sidebar's list of people and agents: `detailed` has a big face, the role as a tag, the time and the last message
+ * under the name (the phone's home); `compact` is one line, a small face and the role as a tag at the end.
+ */
+export const CHAT_LIST_STYLES = ["detailed", "compact"] as const;
+export type ChatListStyle = (typeof CHAT_LIST_STYLES)[number];
 
 /** Only what the person chose: a key not here follows the defaults below, so they can change for everyone else. */
 export interface ChatPrefs {
@@ -30,6 +36,8 @@ export interface ChatPrefs {
   dmTone?: ChatTone;
   openAt?: ChatOpenAt;
   textSize?: ChatTextSize;
+  /** The sidebar's list of people and agents (`CHAT_LIST_STYLES`). */
+  listStyle?: ChatListStyle;
   /** Show every message in full, without folding it behind See more. */
   fullMessages?: boolean;
   /** "Always send": a report an agent offers about the app goes with its reply, without asking me. */
@@ -47,12 +55,15 @@ export const DEFAULT_CHAT_TONE: ChatTone = "light";
 /** Owner's decision: smaller words than before the setting existed, which `lg` comes close to. */
 export const DEFAULT_TEXT_SIZE: ChatTextSize = "md";
 /**
- * Owner's decision: a conversation opens at its latest message, at once, with no wait for the fresh page and no
- * scroll up to a "New" line. Only an explicit `openAt` is stored, so whoever picked "read" keeps it.
+ * Owner's decision: a conversation opens where the person stopped reading, at a "New" line. Only an explicit `openAt`
+ * is stored, so whoever picked "latest" keeps it.
  */
-export const DEFAULT_OPEN_AT: ChatOpenAt = "latest";
+export const DEFAULT_OPEN_AT: ChatOpenAt = "read";
 
 export const textSizeOf = (prefs: ChatPrefs | undefined): ChatTextSize => prefs?.textSize ?? DEFAULT_TEXT_SIZE;
+/** Owner's decision: the list reads like the phone's home, the last message under each name. */
+export const DEFAULT_LIST_STYLE: ChatListStyle = "detailed";
+export const listStyleOf = (prefs: ChatPrefs | undefined): ChatListStyle => prefs?.listStyle ?? DEFAULT_LIST_STYLE;
 export const openAtOf = (prefs: ChatPrefs | undefined): ChatOpenAt => prefs?.openAt ?? DEFAULT_OPEN_AT;
 
 /**

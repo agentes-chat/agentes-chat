@@ -4,6 +4,7 @@ import {
   chatLookOf,
   facesShown,
   firstUnreadId,
+  listStyleOf,
   mineOnRight,
   openAtOf,
   opensAtLastRead,
@@ -16,6 +17,12 @@ test("Tamanho do texto: five steps, smallest first, the middle one until the per
   expect(textSizeOf(undefined)).toBe("md");
   expect(textSizeOf({ dmStyle: "left" })).toBe("md");
   expect(textSizeOf({ textSize: "xs" })).toBe("xs");
+});
+
+test("the sidebar's list: detailed until the person picks", () => {
+  expect(listStyleOf(undefined)).toBe("detailed");
+  expect(listStyleOf({ textSize: "xs" })).toBe("detailed");
+  expect(listStyleOf({ listStyle: "compact" })).toBe("compact");
 });
 
 const said = (id: string, author: { type: "person" | "agent"; id: string }, createdAt: string) => ({
@@ -70,15 +77,15 @@ test("a DM drops the other side's face where my rows keep the right side; channe
   expect(styles.map((s) => facesShown(s, false))).toEqual([true, true, true, true]);
 });
 
-test("it opens at the newest message until the person picks the last read, and that only with something unread", () => {
-  expect(openAtOf(undefined)).toBe("latest");
-  expect(openAtOf({ dmStyle: "left" })).toBe("latest");
-  expect(openAtOf({ openAt: "read" })).toBe("read");
-  expect(opensAtLastRead(undefined, 3)).toBe(false);
-  expect(opensAtLastRead({}, 3)).toBe(false);
-  expect(opensAtLastRead({ openAt: "latest" }, 3)).toBe(false);
-  // An explicit choice of the last read message stays theirs.
+test("it opens at the last read message until the person picks the newest, and only with something unread", () => {
+  expect(openAtOf(undefined)).toBe("read");
+  expect(openAtOf({ dmStyle: "left" })).toBe("read");
+  expect(openAtOf({ openAt: "latest" })).toBe("latest");
+  expect(opensAtLastRead(undefined, 3)).toBe(true);
+  expect(opensAtLastRead({}, 3)).toBe(true);
   expect(opensAtLastRead({ openAt: "read" }, 3)).toBe(true);
+  // An explicit choice of the newest message stays theirs.
+  expect(opensAtLastRead({ openAt: "latest" }, 3)).toBe(false);
   expect(opensAtLastRead(undefined, 0)).toBe(false);
   expect(opensAtLastRead({ openAt: "read" }, 0)).toBe(false);
 });
