@@ -17,6 +17,7 @@ import {
   barWords,
   bleedPoints,
   bleedSeries,
+  bleedTip,
   boardMenuKeys,
   confirmTitle,
   dashboardWaitingCard,
@@ -240,6 +241,19 @@ describe("dashboards on the phone (ADR 0135)", () => {
       "{spec.prefix ? <Text style={[styles.affix, { color: c.muted }]}>{spec.prefix}</Text> : null}",
     );
     expect(view).toContain('figure: { flexDirection: "row", alignItems: "baseline", gap: 4 },');
+  });
+
+  test("a bar chart is one canvas, never one native surface per bar", () => {
+    const view = readFileSync(join(import.meta.dir, "../../src/features/dashboards/WidgetView.tsx"), "utf8");
+    for (const part of ["function Bars(", "function CompactBars("]) {
+      const at = view.indexOf(part);
+      const body = view.slice(at, view.indexOf("\n}\n", at));
+      expect({ part, canvases: body.match(/<Canvas\b/g)?.length }).toEqual({ part, canvases: 1 });
+      // Each bar placed in the one canvas where its column centres it, on the pixel grid.
+      expect({ part, each: body.includes("x={PixelRatio.roundToNearestPixel(") }).toEqual({ part, each: true });
+    }
+    // A picked bar's neighbours fade with a layer of their own, as their values do with their column.
+    expect(view).toContain("<Group key={i} layer={dimmed(i) ? dimLayer : false}>");
   });
 
   test("bars keep every label while there's room, else every n-th; values only with room", () => {
@@ -607,6 +621,23 @@ describe("the widget card", () => {
     expect(bleedSeries({ ...line, note: "up" }, false, true)).toEqual([1, 2]);
     expect(bleedSeries({ kind: "bars", labels: ["a"], values: [1] }, false)).toBeNull();
     expect(bleedSeries(null, false)).toBeNull();
+  });
+
+  test("a tapped point of the trend says its date and the value with the number's unit, as the chat's points do", () => {
+    const kpi = bleedTip(
+      { kind: "kpi", value: 3, prefix: "R$", spark: [1200, 1800], sparkLabels: ["1 nov", "8 nov"] },
+      "pt-BR",
+    );
+    expect(kpi?.(1)).toBe("8 nov · R$ 1.800");
+    // No labels: the value alone; a suffix reads after it.
+    expect(bleedTip({ kind: "kpi", value: 3, suffix: "%", spark: [4, 5] }, "en")?.(0)).toBe("4%");
+    // A prefix and a suffix both read: a value in thousands never loses its "k".
+    expect(bleedTip({ kind: "kpi", value: 3, prefix: "$", suffix: "k", spark: [41.5, 45.3] }, "en")?.(1)).toBe(
+      "$ 45.3 k",
+    );
+    expect(bleedTip({ kind: "line", labels: ["a", "b"], values: [1, 2.5], unit: "ms" }, "en")?.(1)).toBe("b · 2.5 ms");
+    expect(bleedTip({ kind: "bars", labels: ["a"], values: [1] }, "en")).toBeNull();
+    expect(bleedTip(null, "en")).toBeNull();
   });
 
   test("the edge-to-edge line starts at the left edge, leaves room for its square and for the fade", () => {

@@ -8,20 +8,29 @@ import {
   computerQueue,
   createMachineHub,
   enableOperatorEvents,
+  INTENT_WAKE_EVERY_MS,
+  INTENT_WAKES_PER_HOUR,
   issueManagedMachine,
   listDevices,
   listMachines,
+  MAINTENANCE_LONGEST_MS,
+  MAINTENANCE_OVERRUN_MS,
   type MachineHub,
   MachineOfflineError,
   type MachineStatus,
   MOVING_SHOWN_MS,
   machineActivity,
+  maintenancePhrase,
   operatorMachines,
   pollDeviceToken,
+  resetIntentWakes,
   revokeManagedMachine,
   setMachineEgressWaiting,
+  setMachineMaintenance,
   setMachineMoving,
   setMachineStandby,
+  shownMaintenance,
+  shownMoving,
   shownOnline,
   TASK_OFFLINE_GRACE_MS,
   WAKE_OVERDUE_JOB,
@@ -45,6 +54,7 @@ let f: Fixture;
 let hub: MachineHub | null = null;
 afterEach(async () => {
   enableOperatorEvents(false);
+  resetIntentWakes();
   await hub?.stop();
   hub = null;
   const current = f;
@@ -219,12 +229,17 @@ describe("moving to another server", () => {
     expect(await setMachineMoving(deps(), f.org.id, machineId, true)).toEqual({ moving: true });
     const first = (await machineRow(machineId)).movingAt;
     expect(Date.now() - (first?.getTime() ?? 0)).toBeLessThan(60_000);
+    const said = { kind: "moving" as const, since: expect.any(String), eta: null, detail: null };
     expect(heard).toEqual([
-      { type: "machine.updated", machineId, moving: true },
-      { type: "machine.updated", machineId, moving: true },
+      { type: "machine.updated", machineId, moving: true, maintenance: said },
+      { type: "machine.updated", machineId, moving: true, maintenance: said },
     ]);
     expect((await shown())?.moving).toBe(true);
-    expect(await device()).toEqual({ kind: "moving", since: first?.toISOString() ?? "" });
+    expect(await device()).toEqual({
+      kind: "moving",
+      since: expect.any(String),
+      maintenance: { ...said, away: true },
+    });
     expect((await computerQueue(f.db, f.owner.id, f.org.id, machineId)).moving).toBe(true);
     // A move nobody said ended shows the computer's real state after a while.
     const later = new Date(Date.now() + MOVING_SHOWN_MS + 1_000);
@@ -245,6 +260,94 @@ describe("moving to another server", () => {
     // Removed: issued again, it isn't moving.
     await setMachineMoving(deps(), f.org.id, machineId, true);
     await revokeManagedMachine(deps(), f.org.id, machineId);
+    expect((await machineRow(machineId)).movingAt).toBeNull();
+  });
+});
+
+describe("what we do to it (ADR 0257)", () => {
+  test("a restart, a move's copy, an update: each said with its time, online only what slows it, never past its time", async () => {
+    f = await setup();
+    const { machineId, token } = await managedComputer();
+    const device = async (now?: Date) =>
+      (await listDevices(f.db, f.org.id, f.owner.id, now)).devices.find((d) => d.id === machineId);
+    const shown = async () => (await listMachines(f.db, f.owner.id, f.org.id)).find((m) => m.id === machineId);
+
+    // Restarted because it stopped answering: away, said so with about when it is back.
+    const eta = new Date(Date.now() + 2 * 60_000);
+    await setMachineMaintenance(deps(), f.org.id, machineId, { kind: "restarting", eta, detail: "unresponsive" });
+    const restart = {
+      kind: "restarting" as const,
+      since: expect.any(String),
+      eta: eta.toISOString(),
+      detail: "unresponsive" as const,
+    };
+    expect((await device())?.status).toEqual({
+      kind: "moving",
+      since: expect.any(String),
+      maintenance: { ...restart, away: true },
+    });
+    expect((await shown())?.maintenance).toEqual({ ...restart, away: true });
+    const row = await machineRow(machineId);
+    const restarting = shownMaintenance(row);
+    if (!restarting) throw new Error("not shown");
+    expect(new MachineOfflineError("Acme", "managed", restarting).message).toBe(
+      "The computer Acme is restarting: it stopped answering, so it was restarted automatically, back in about 2 minutes.",
+    );
+    // Past its time by more than the overrun: its real state.
+    expect((await device(new Date(eta.getTime() + MAINTENANCE_OVERRUN_MS + 1_000)))?.status.kind).toBe("offline");
+    expect(maintenancePhrase(restarting, new Date(eta.getTime() + 60_000))).toEndWith("taking longer than expected");
+
+    // Back: a restart is over.
+    await hello(token);
+    expect((await device())?.status.kind).toBe("ready");
+    expect((await device())?.maintenance).toBeNull();
+    expect((await machineRow(machineId)).maintenance).toBeNull();
+
+    // A move's copy runs beside its work: said online (maybe slower), never as away.
+    const done = new Date(Date.now() + 45 * 60_000);
+    await setMachineMaintenance(deps(), f.org.id, machineId, { kind: "moving", eta: done, detail: "copying" });
+    expect((await device())?.status.kind).toBe("ready");
+    expect((await device())?.maintenance).toMatchObject({ kind: "moving", detail: "copying", away: false });
+    expect(maintenancePhrase(shownMaintenance(await machineRow(machineId)) ?? restarting)).toBe(
+      "moving to a new server: its files are being copied, so it may be slower, done in about 45 minutes",
+    );
+    // An update while online: nothing to say until it takes the computer away.
+    await setMachineMaintenance(deps(), f.org.id, machineId, { kind: "updating" });
+    expect((await device())?.maintenance).toBeNull();
+    expect(shownMoving(await machineRow(machineId))).toBe(false);
+
+    await setMachineMaintenance(deps(), f.org.id, machineId, null);
+    expect((await machineRow(machineId)).maintenance).toBeNull();
+  });
+
+  test("a far eta never sticks; a move's end leaves a restart said meanwhile; away mid-copy, no 'slower'", async () => {
+    f = await setup();
+    const { machineId } = await managedComputer();
+    const device = async (now?: Date) =>
+      (await listDevices(f.db, f.org.id, f.owner.id, now)).devices.find((d) => d.id === machineId);
+
+    // An eta a year out: shown no longer than a day after the latest word.
+    const year = new Date(Date.now() + 365 * 24 * 60 * 60_000);
+    await setMachineMaintenance(deps(), f.org.id, machineId, { kind: "converting", eta: year });
+    expect((await device(new Date(Date.now() + 60 * 60_000)))?.status.kind).toBe("moving");
+    expect((await device(new Date(Date.now() + MAINTENANCE_LONGEST_MS + 1_000)))?.status.kind).toBe("offline");
+
+    // Away mid-copy: a move, back soon, not "it may be slower".
+    await setMachineMaintenance(deps(), f.org.id, machineId, { kind: "moving", detail: "copying" });
+    const copying = shownMaintenance(await machineRow(machineId));
+    expect(copying).toMatchObject({ away: true, detail: "copying" });
+    if (!copying) throw new Error("not shown");
+    expect(maintenancePhrase(copying)).toBe("moving to a new server, back in a few minutes");
+
+    // Restarted during the move, then the move ends: the restart still shows.
+    const eta = new Date(Date.now() + 3 * 60_000);
+    await setMachineMaintenance(deps(), f.org.id, machineId, { kind: "restarting", eta, detail: "unresponsive" });
+    expect(await setMachineMoving(deps(), f.org.id, machineId, false)).toEqual({ moving: false });
+    expect((await machineRow(machineId)).maintenance?.kind).toBe("restarting");
+    expect((await device())?.status.kind).toBe("moving");
+    // A move's own end clears it.
+    await setMachineMaintenance(deps(), f.org.id, machineId, { kind: "moving" });
+    await setMachineMoving(deps(), f.org.id, machineId, false);
     expect((await machineRow(machineId)).movingAt).toBeNull();
   });
 });
@@ -285,6 +388,50 @@ describe("what wants it", () => {
     await wantMachine(f.db, paired.machineId, "view", t);
     expect((await machineRow(paired.machineId)).wantedAt).toBeNull();
     expect(await wakeEvents()).toHaveLength(2);
+  });
+
+  test("a guess (intent): asked back in standby only, never while it wakes; no use, no wake's clock; its own count", async () => {
+    f = await setup();
+    enableOperatorEvents();
+    const { machineId } = await managedComputer();
+    const t = Date.now();
+    // Awake: nothing to ask.
+    await wantMachine(f.db, machineId, "intent", t);
+    expect(await wakeEvents()).toEqual([]);
+
+    await setMachineStandby(deps(), f.org.id, machineId, true);
+    await wantMachine(f.db, machineId, "intent", t);
+    expect(await wakeEvents()).toEqual([{ orgId: f.org.id, data: { machineId, why: "intent" } }]);
+    // A guess is no use of it, and one that fails never shows it down.
+    const row = await machineRow(machineId);
+    expect(row.wantedAt).toBeNull();
+    expect(row.wakeWantedAt).toBeNull();
+    // A run's ask right after it is still told: control wakes harder for it than for a guess.
+    await wantMachine(f.db, machineId, "run", t + 1);
+    expect((await wakeEvents()).map((e) => e.data)).toEqual([
+      { machineId, why: "intent" },
+      { machineId, why: "run" },
+    ]);
+    // Waking for that run now (its clock running): no guess on top of it.
+    await wantMachine(f.db, machineId, "intent", t + INTENT_WAKE_EVERY_MS);
+    expect(await wakeEvents()).toHaveLength(2);
+  });
+
+  test("guesses: at most one per computer every 2 minutes, and so many an hour", async () => {
+    f = await setup();
+    enableOperatorEvents();
+    const { machineId } = await managedComputer();
+    await setMachineStandby(deps(), f.org.id, machineId, true);
+    const t = Date.now();
+    await wantMachine(f.db, machineId, "intent", t);
+    await wantMachine(f.db, machineId, "intent", t + INTENT_WAKE_EVERY_MS - 1);
+    expect(await wakeEvents()).toHaveLength(1);
+    for (let i = 1; i <= INTENT_WAKES_PER_HOUR; i++)
+      await wantMachine(f.db, machineId, "intent", t + i * INTENT_WAKE_EVERY_MS);
+    expect(await wakeEvents()).toHaveLength(INTENT_WAKES_PER_HOUR);
+    // An hour after the first, it may be asked again.
+    await wantMachine(f.db, machineId, "intent", t + 60 * 60_000 + INTENT_WAKE_EVERY_MS);
+    expect(await wakeEvents()).toHaveLength(INTENT_WAKES_PER_HOUR + 1);
   });
 
   test("the hub: its status says standby, and a request to it asleep asks for a wake and fails at once", async () => {
@@ -408,7 +555,7 @@ describe("what the operator decides with", () => {
     const { machineId } = await managedComputer();
     const m = { id: machineId, orgId: f.org.id };
     const busy = async () => (await machineActivity(f.db, m)).busy;
-    expect(await machineActivity(f.db, m)).toEqual({ busy: false, lastUsedAt: null });
+    expect(await machineActivity(f.db, m)).toEqual({ busy: false, lastUsedAt: null, workedAt: null });
 
     const [run] = await f.db
       .insert(schema.agentRuns)
@@ -513,6 +660,7 @@ describe("what the operator decides with", () => {
     const now = Date.now();
     const ago = (minutes: number) => new Date(now - minutes * 60_000);
     const lastUsed = async () => (await machineActivity(f.db, m, new Date(now))).lastUsedAt?.getTime() ?? null;
+    const worked = async () => (await machineActivity(f.db, m, new Date(now))).workedAt?.getTime() ?? null;
     const run = (values: Partial<typeof schema.agentRuns.$inferInsert>) =>
       f.db.insert(schema.agentRuns).values({
         orgId: f.org.id,
@@ -540,6 +688,8 @@ describe("what the operator decides with", () => {
       .set({ lastSeenAt: ago(40) })
       .where(eq(schema.organizationMembers.userId, f.owner.id));
     expect(await lastUsed()).toBe(ago(40).getTime());
+    // A visit is no work: what a wake on a guess is judged by.
+    expect(await worked()).toBe(ago(50).getTime());
 
     await f.db.insert(schema.machineTasks).values({
       orgId: f.org.id,
@@ -568,6 +718,7 @@ describe("what the operator decides with", () => {
       standby: false,
       busy: false,
       lastUsedAt: ago(5),
+      workedAt: ago(5),
     });
     expect(listed?.find((x) => x.id === paired.machineId)).toMatchObject({
       managed: false,

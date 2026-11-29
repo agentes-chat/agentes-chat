@@ -15,6 +15,8 @@ import {
   cardInstallAgent,
   cardInstallOf,
   connectAppDone,
+  connectAppItem,
+  connectSignInLine,
   draftLevels,
   draftMailLevels,
   installSkillDone,
@@ -258,6 +260,43 @@ test("connect-an-app and invite cards: read from the message, a plain http addre
   expect(connectAppDone(linear, [{ def: { id: "linear" } as never, server: null, needsReconnect: true }])).toBe(false);
   expect(connectAppDone(app, [{ ...server("https://mcp.acme.dev/mcp"), needsReconnect: true }])).toBe(false);
   expect(connectAppDone({ kind: "connect_app", forUserId: null, why: "" }, [server("https://x.dev")])).toBe(false);
+
+  // How it signs in, what it asks and who may connect it, read from the card; the connection that settled it wins.
+  const asked = actionCardOf({
+    actionCard: {
+      kind: "connect_app",
+      forUserId: "u1",
+      params: {
+        url: "https://mcp.acme.dev/mcp",
+        signIn: "oauth",
+        scopes: ["read", 3, "write"],
+        deciderIds: ["u2"],
+        why: "",
+      },
+      connectionId: "c2",
+    },
+  });
+  expect(asked).toEqual({
+    kind: "connect_app",
+    forUserId: "u1",
+    url: "https://mcp.acme.dev/mcp",
+    signIn: "oauth",
+    scopes: ["read", "write"],
+    deciderIds: ["u2"],
+    why: "",
+    connectionId: "c2",
+  });
+  if (asked?.kind !== "connect_app") throw new Error("not a connect card");
+  const words = ((key: string, o?: Record<string, string>) =>
+    `${key}${o ? JSON.stringify(o) : ""}`) as unknown as TFunction;
+  expect(connectSignInLine(words, asked)).toBe(
+    'actionCard.connect_app.signIn_oauth · actionCard.connect_app.scopes{"scopes":"read, write"}',
+  );
+  expect(connectSignInLine(words, app)).toBe("");
+  const first = { id: "c1", ...server("https://mcp.acme.dev/mcp") };
+  const second = { id: "c2", ...server("https://mcp.acme.dev/mcp") };
+  expect(connectAppItem(asked, [first, second])).toBe(second);
+  expect(connectAppItem(app, [first, second])).toBe(first);
 
   const invite = actionCardOf({
     actionCard: { kind: "invite_people", forUserId: "u1", params: { emails: ["ana@x.com", 3], why: "Design" } },
@@ -655,4 +694,34 @@ test("a people card's rows, as the web and the phone both say and gate them", ()
   expect(rows.map((r) => memberRowDone(r, members))).toEqual([false, false]);
   const after = [{ userId: "u2", role: "owner" as const, roleIds: rolesAfter(rows[1] as never, ["r2"]) }];
   expect(rows.map((r) => memberRowDone(r, after))).toEqual([true, true]);
+});
+
+test("an approvals level card: its sentence names the level as the agent's page does, and says what it means under it", () => {
+  const card = (
+    action: string,
+    input: Record<string, unknown>,
+    words: Record<string, string>,
+  ): WorkspaceActionCard => ({
+    kind: "workspace_action",
+    forUserId: "u1",
+    params: { action, input, words, needs: "administrator", why: "" },
+    state: "pending",
+    decidedByUserId: null,
+    decidedAt: null,
+  });
+  const t = ((key: string) => key) as unknown as TFunction;
+  const workspace = card("set_approvals_level", { level: "never", every: true }, { level: "never", variant: "every" });
+  expect(actionCardKey(workspace)).toBe("rightHand.action.set_approvals_level_every");
+  expect(actionCardWords(workspace, t)).toMatchObject({ level: "approvalsLevel.never.title" });
+  expect(actionCardDetail(workspace, t)).toBe("approvalsLevel.never.text");
+  expect(actionCardMark(workspace)).toBe("shield");
+  expect(actionCardApplyKey(workspace)).toBe("rightHand.card.apply");
+  const follows = card(
+    "set_agent_approvals_level",
+    { agentId: "a1", level: null },
+    { agent: "Dev", variant: "workspace" },
+  );
+  expect(actionCardKey(follows)).toBe("rightHand.action.set_agent_approvals_level_workspace");
+  expect(actionCardDetail(follows, t)).toBe("");
+  expect(mayApplyCard(workspace, { userId: "u2", may: (k) => k === "manage_agents" })).toBe(false);
 });

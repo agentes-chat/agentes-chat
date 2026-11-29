@@ -227,6 +227,84 @@ version too, when it installs one). On Linux the AppImage updates itself; a deb 
 </details>
 
 <details>
+<summary><b>Agents use a person's internet</b></summary>
+
+Some sites answer only visitors from their own country, or treat a datacenter address as a robot. When your
+instance runs on a VPS and you use it from the desktop app on your own computer, the agents can open websites
+through that computer's internet instead: your home address and location, as if you opened them yourself.
+
+**Who lends.** Each person's connected computer (the desktop app's **Use this Mac/PC**, or a runner they paired)
+shows **Agents use this computer's internet** on its page in Settings › Devices, in the desktop app's Preferences
+and on the phone. It is on by default; only the person who connected it turns it on, and an admin may turn it off.
+The owners of computers paired before this existed hear it once in the inbox, with **Turn off**. Among the
+computers that lend and are online, those the desktop app runs come first, then the one turned on last carries the
+traffic ("In use now" on its page).
+
+**Who borrows.**
+
+- This server's own computer (This server as the agents' computer, below): its agents' browsers and programs, and
+  the server's own reads of web pages for agents (`web_fetch` and the DuckDuckGo search page).
+- A server: a runner installed from the terminal on Linux (on the VPS itself, or another box in a server room). Its
+  switch starts off, so it borrows with nothing for you to set; one paired before this turns off the next time it
+  connects, unless its owner had turned it on. Turned on, it lends like anyone's computer (after the desktop app's).
+- A computer marked the workspace's whose own switch is off.
+- A person's own computer that doesn't lend doesn't borrow, and a computer that lends never goes out through
+  another, nor through itself.
+
+The borrowing computer's page then says "Agents use the internet of Ana's laptop (Ana)".
+
+**What goes through it.** TCP connections to any port but 25 (mail servers), of agents' browsers and of their
+programs (the commands they run, their coding CLIs and tasks) that use proxy settings, started after it began: the
+runner hands them `HTTPS_PROXY`, `ALL_PROXY` and `NODE_USE_ENV_PROXY=1` toward a proxy of its own on `127.0.0.1`,
+and Chrome its `--proxy-server` flag. Browsers, git over HTTPS, curl and most CLIs follow them; OpenSSH (an SSH
+`git push`), database clients and other programs that ignore them go out the usual way, and so do name lookups and
+all UDP. A lending computer on an app older than this carries ports 80 and 443 alone. Never
+this server's own calls (the database, email, model providers, MCP servers and connectors, updates), never the AI
+CLIs' model and sign-in services (`NO_PROXY`), never private, local or this computer's addresses, and never the
+search service you set (Brave, SearXNG). The lending computer resolves each name itself and refuses non-public
+addresses and its own networks, at most 256 connections at once, with no daily cap. With nothing lending online, a
+refusal or a lending computer that doesn't answer, connections go out the usual way (and stay that way for a
+minute before asking again). A runner that runs with a proxy of its own (`HTTPS_PROXY` in its environment), or
+whose agents run in a network of their own (a `networkLauncher` or `networkMark`), keeps it, and its agents get
+nothing from this.
+
+**Use only this computer's internet.** Under the switch, while it lends, its owner may turn this on (an admin may turn
+it off). Then only that computer carries the workspace's agents' connections, the AI CLIs' services included, and
+nothing goes the usual way: while it is offline the proxy fails every connection, the agents have no internet, their
+coding CLIs can't reach their AI (the run waits for that computer and says why), and `web_fetch` says so. Programs
+that ignore proxy settings still go out their own way: on a self-hosted server it is a preference, not a fence.
+
+**Good to know.**
+
+- The lent bytes pass through your server, between the two computers' connections to it; nothing goes to
+  agentes.chat. Both computers must reach the same server process (one replica, or sticky connections).
+- The proxy settings are cooperative: a program that ignores them goes out its usual way. They are not a security
+  boundary. On a computer where agents run as the computer's own user, any local program can use the runner's
+  proxy (only for public web addresses, through this workspace's lending computer); where each agent is its own
+  user, only that workspace's agents reach it.
+- A computer needs an app new enough: a lending one the agentes.chat desktop app or runner from the version that
+  lends, a borrowing one from the version that borrows; older ones keep their usual way.
+- To stop it, turn the switch off on every computer that lends.
+
+</details>
+
+<details>
+<summary><b>A proxy of your own for agents</b></summary>
+
+Settings › Devices has **Proxy for agents**: an HTTP, HTTPS or SOCKS5 address (`socks5://user:password@host:1080`)
+that every computer's agents use, and each computer's page can set its own, which wins there. It comes first: a
+computer's proxy, else the workspace's, then a person's lent internet, then the usual way. While one is set, agents'
+browsers and programs go through it alone, so a proxy that is down makes their websites fail until it is back or
+removed; nothing falls back to your server's address. **Test** makes one request through it from your server and
+shows the address and country agents come out at. The address is stored encrypted and never shown again (only its
+host and port); the runner keeps it in memory and tells agents' programs only its own `127.0.0.1` proxy, as above,
+with the same `NO_PROXY` list. Agents can also save one from the chat ("use the proxy socks5://… for the browser"):
+their card saves it with one click, and the password is then hidden in that message. The proxy's host must be a
+public address, unless you allowed its range for outbound connections.
+
+</details>
+
+<details>
 <summary><b>Phones for agents</b></summary>
 
 Agents use a phone through a computer you connected (Connect a computer, above): **Settings › Devices
@@ -906,7 +984,9 @@ apps, removes the ways to sign in added since the change and clears the password
 one). Nobody can sign up with that address meanwhile. Without email the address changes at once, with no code or link,
 except one a sign-in provider confirmed, which needs email to change.
 
-**Voice messages.** People hold the microphone and send audio; agents read its words, and the audio's words stay hidden until someone opens them on that message. The microphone shows only with a speech engine. As the server's owner, pick a provider and paste its key in **Settings**, or set it in the environment: `ASSEMBLYAI_API_KEY`, `ELEVENLABS_API_KEY`, `SONIOX_API_KEY`, `GROQ_API_KEY`, `OPENAI_SPEECH_API_KEY` or `DEEPINFRA_API_KEY`, with `SPEECH_ENGINES` for the order they are tried. With any of these, the audio goes to that provider to become text. DeepInfra is the cheapest of them, with the same Whisper as Groq. `LOCAL_SPEECH_URL` points at a server of your own that speaks the OpenAI format (Speaches, a local Whisper or Parakeet), and the audio stays with you: `LOCAL_SPEECH_API_KEY` if it asks for a key, and `LOCAL_SPEECH_WARM=on` if it loads its model on demand and can start when someone presses the microphone (`POST <LOCAL_SPEECH_URL>/warm`). Every request to it names the workspace in `X-Agentes-Org`, and one that takes more than half a minute plus twice the recording goes to the next engine. A self-hosted server has no limit on minutes. Engines hear the language in the audio: the app's language goes only to Soniox, as a hint.
+**Voice messages.** People hold the microphone and send audio; agents read its words, and the audio's words stay hidden until someone opens them on that message. The microphone shows with no engine too: a recording then goes as audio people play, and agents are told they can't hear it. As the server's owner, download the speech model to this computer in **Settings › Voice** (below), or pick a provider and paste its key there, or set it in the environment: `ASSEMBLYAI_API_KEY`, `ELEVENLABS_API_KEY`, `SONIOX_API_KEY`, `GROQ_API_KEY`, `OPENAI_SPEECH_API_KEY` or `DEEPINFRA_API_KEY`, with `SPEECH_ENGINES` for the order they are tried. With any of these, the audio goes to that provider to become text. DeepInfra is the cheapest of them, with the same Whisper as Groq. `LOCAL_SPEECH_URL` points at a server of your own that speaks the OpenAI format (Speaches, a local Whisper or Parakeet), and the audio stays with you: `LOCAL_SPEECH_API_KEY` if it asks for a key, and `LOCAL_SPEECH_WARM=on` if it loads its model on demand and can start when someone presses the microphone (`POST <LOCAL_SPEECH_URL>/warm`). Every request to it names the workspace in `X-Agentes-Org`, and one that takes more than half a minute plus twice the recording goes to the next engine. A self-hosted server has no limit on minutes. Engines hear the language in the audio: the app's language goes only to Soniox, as a hint.
+
+**Voice messages on this computer, from Settings.** On a computer with 8 GB of memory and 2 GB free (a container's limit counts), **Settings › Voice › Download and turn on** fetches `agentes-speech` (`tools/speech-helper`, Parakeet and Whisper tiny on sherpa-onnx, about 740 MB) from this project's GitHub release, checks every file's sha256, and runs it on 127.0.0.1 as the `local` engine: no Docker service and no Python. It keeps its files beside `FILES_DIR` (`~/.agentes/speech`, or the `speech-local` volume at `/data/speech`), resumes a stopped download, frees its memory after 10 idle minutes and starts again once if it stops. Its models' licenses are in `tools/speech-helper/NOTICE` (Parakeet: CC BY 4.0).
 
 **Voice messages on this machine.** The `speech` profile runs NVIDIA's Parakeet on this server, as agentes.chat's Cloud does: add `speech` to `COMPOSE_PROFILES` and set `LOCAL_SPEECH_URL=http://speech:8000/v1`, then `docker compose up -d`. The first pull is about 1 GB, its models included; once it has started, it needs no internet, and its network reaches only the app. Parakeet knows 25 European languages and picks the one spoken, once a language guess gives them together at least `SPEECH_LANGUAGE_MIN` (0.7); another language, an unsure guess, a recording it hears no words in, or one that arrives when every worker is taken, goes to the next engine at once, so give it one: `SPEECH_ENGINES=local,deepinfra` with `DEEPINFRA_API_KEY`, for example. Without one, a recording in another language goes out as audio with no words, and a busy server's wait for the job's retries; `SPEECH_LANGUAGE_MIN=0` then gives Parakeet every recording, unsure ones included. By default it takes up to 4 CPUs and 4 GB of memory (`SPEECH_CPUS`, `SPEECH_MEMORY`; Docker refuses more CPUs than the machine has, so set `SPEECH_CPUS=2` on a 2-CPU server), runs 2 recordings at once on 2 threads each (`SPEECH_WORKERS`, `SPEECH_THREADS`) and lets 4 more wait up to 3 seconds each (`SPEECH_QUEUE`, `SPEECH_WAIT_SECONDS`); a short note takes a few seconds. `LOCAL_SPEECH_API_KEY`, when set, is the key both sides use. The service runs `ghcr.io/agentes-chat/speech`, published with each release under the app's tags, and `AGENTES_SPEECH_IMAGE` holds a version; from a checkout, `docker build -t agentes-speech:local deploy/speech` builds it (downloading the models from Hugging Face), with `AGENTES_SPEECH_IMAGE=agentes-speech:local`.
 
@@ -1214,6 +1294,14 @@ one, `https://app.agentes.chat/api/desktop/update` (its version and package type
 for its newest version from the browser (Connect a computer, above, says what that request carries).
 The instance itself downloads nothing from agentes.chat.
 
+**Newer releases.** For whoever configures a workspace, **Settings › About** (and the phone's About screen)
+asks GitHub for this repository's releases (`https://api.github.com/repos/agentes-chat/agentes-chat/releases`)
+from the browser or the phone, never from the instance, at most every 6 hours. It carries no cookie and no
+referrer, but, like any request a page makes to another site, it carries this instance's address (its
+`Origin` header) and the browser's IP. A newer release shows there with the upgrade commands (Upgrades, below)
+and, once per release, as a notice. It also says when the program on some of the workspace's computers is
+newer than the instance: those computers keep working, and what's new in them comes with the instance's update.
+
 **Help pages.** The app's help links ("How computers work", "About this computer") open the public docs at
 `https://agentes.chat/docs`, in the reader's language (`/pt/docs`, `/zh/docs`, `/fr/docs`…), the same pages for
 every server. They open in a new tab with no referrer and carry only the page, the language and the section, never
@@ -1369,7 +1457,7 @@ no commands) and `--no-service`.
 That computer runs the commands agents execute, the browser they drive (the computer's own Google
 Chrome, which must be installed there: get it from google.com/chrome; it keeps itself up to date, and
 each agent uses a profile of its own, never yours), and Claude Code, Codex, Cursor's, OpenCode's, xAI's Grok
-Build or Google's Antigravity CLI when an agent thinks with a subscription signed in there (OpenCode's free models need no sign-in at all).
+Build, Google's Antigravity CLI or Cognition's Devin CLI when an agent thinks with a subscription signed in there (OpenCode's free models need no sign-in at all).
 Install the ones you want on that computer, as the user that runs the runner: Cursor's with
 `curl https://cursor.com/install -fsS | bash` (it lands in `~/.local/bin`, which the runner looks in
 even when its service's PATH lacks it), OpenCode's with `npm install -g opencode-ai@1.19.5`, Grok Build with
@@ -1379,7 +1467,10 @@ bubblewrap, `sudo apt install -y bubblewrap`, or Grok Build refuses to start and
 Antigravity CLI with
 `curl -fsSL https://antigravity.google/cli/install.sh | bash` (`agy` in `~/.local/bin`; Gemini accounts sign in on Linux
 and macOS computers, not Windows yet, each in a folder of its own (on a Mac, with a keychain of its own there), and a personal Google plan used this way is against Google's terms for
-consumer plans: Gemini Enterprise or an API key avoids that). A runner in system mode (each agent
+consumer plans: Gemini Enterprise or an API key avoids that), and the Devin CLI with
+`curl -fsSL https://cli.devin.ai/install.sh | bash` (`devin` in `~/.local/bin`; the installer ends with Devin's own
+setup, which you may skip; Devin accounts sign in on Linux and macOS computers, each in a folder of its own, and think
+with the models of the person's Devin plan, ADR 0253). A runner in system mode (each agent
 its own system user) needs the CLI where every agent's user can run it, not in one user's home: install it
 under a shared folder and link it into `/usr/local/bin`, for example
 `sudo env HOME=/opt/cursor sh -c 'curl https://cursor.com/install -fsS | bash'`, then
@@ -1390,15 +1481,18 @@ extracted to `/usr/local/bin/opencode`; Grok Build with
 `sudo chmod -R a+rX /opt/grok` and `sudo ln -sf /opt/grok/.local/bin/grok /usr/local/bin/grok`. Grok's installer
 also makes `~/.local/bin/agent`, Cursor's name: where both are installed, link Cursor's `agent` last. The Antigravity
 CLI the same way: `sudo env HOME=/opt/agy sh -c 'curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --skip-path'`,
-then `sudo chmod -R a+rX /opt/agy` and `sudo ln -sf /opt/agy/.local/bin/agy /usr/local/bin/agy`.
+then `sudo chmod -R a+rX /opt/agy` and `sudo ln -sf /opt/agy/.local/bin/agy /usr/local/bin/agy`. The Devin CLI too:
+`sudo env HOME=/opt/devin sh -c 'curl -fsSL https://cli.devin.ai/install.sh | bash'`, then
+`sudo chmod -R a+rX /opt/devin` and `sudo ln -sf /opt/devin/.local/bin/devin /usr/local/bin/devin`; there a Devin
+account signs in once per agent.
 One installed in root's own `~/.local/bin` there, or anywhere else an agent's user can't run it, is out of the
 agents' reach: the computer checks each CLI as its agents' users and the apps say so, with the line that installs it
 for all of them or an Install button. Where no agent reaches a copy at all, the runner installs its own pinned build
 for them once an account of that CLI is on the computer (in `/opt/agentes-runner/clis`, linked from `/usr/local/bin`
-unless something is already there). Agents never use a sign-in made in a terminal: Gemini, Grok and the other plans
+unless something is already there). Agents never use a sign-in made in a terminal: Gemini, Grok, Devin and the other plans
 sign in from the apps (Settings, AI and usage), once for all of their owner's agents.
 Commands run as the user that runs the runner, so give it a dedicated user or a VM.
-`agentes-runner tools disable commands` (or `claude`, `codex`, `cursor`, `opencode`, `grok` or `antigravity`) turns a capability off on that
+`agentes-runner tools disable commands` (or `claude`, `codex`, `cursor`, `opencode`, `grok`, `antigravity` or `devin`) turns a capability off on that
 computer, and `agentes-runner folders allow <path>` shares a folder besides the agents' own.
 
 Ubuntu 24.04 and later block unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns = 1`),

@@ -22,6 +22,8 @@
  * (setting up stops there). Cancel ends a setup at once, held or not (it rejects with "cancelled", as the app's
  * does). An update downloads in about 1.5 s with its progress, and Cancel drops it.
  */
+
+import type { OsPermission } from "@agenteschat/adapters/machine-protocol";
 import { CLOUD_SERVER, isLoopback, readInstance, type ServerCheck } from "@agenteschat/client/lib/server";
 import type { Candidate } from "../control/first-run";
 import {
@@ -94,9 +96,13 @@ export interface FakeHost extends Host {
     screen: boolean;
     disk: boolean;
     networkAsks: number;
+    /** Screen Recording asked for (`requestScreenAccess`): macOS's prompt the first time, its pane after that. */
+    screenAsks: number;
     setup: SetupState | null;
-    panes: (MacPermission | "microphone")[];
+    panes: (MacPermission | OsPermission)[];
   };
+  /** Every window shown, and whether it was kept up (`showWindow`'s `keep`). */
+  readonly shown: { name: WindowName; keep: boolean }[];
   /** The site in the main window asks this computer (ADR 0036): resolves with the popover's reply. */
   askThisMac(request: ThisMacRequest): Promise<{ ok: boolean; data: unknown }>;
 }
@@ -290,6 +296,7 @@ export function createFakeHost(
 
   const host: FakeHost = {
     window: initial,
+    shown: [],
     compat: { on: true, fellBack: false, own: false },
     fake: true,
     platform,
@@ -425,7 +432,8 @@ export function createFakeHost(
       }
     },
     setTrayVisible: async () => {},
-    showWindow: async (name) => {
+    showWindow: async (name, o) => {
+      host.shown.push({ name, keep: o?.keep === true });
       host.window = name;
       devChanged();
       for (const l of shownListeners) l(name);
@@ -680,11 +688,17 @@ export function createFakeHost(
       screen: options.macReady === true,
       disk: options.macReady === true,
       networkAsks: 0,
+      screenAsks: 0,
       setup: null,
       panes: [],
     },
     screenAccess: async () => platform !== "mac" || host.mac.screen,
-    requestScreenAccess: async () => host.mac.screen,
+    // As the app's: macOS's prompt once a run, System Settings's pane after that.
+    requestScreenAccess: async () => {
+      if (host.mac.screen) return true;
+      if (host.mac.screenAsks++ > 0) host.mac.panes.push("screen");
+      return false;
+    },
     diskAccess: async () => platform !== "mac" || host.mac.disk,
     askLocalNetwork: async () => {
       host.mac.networkAsks++;

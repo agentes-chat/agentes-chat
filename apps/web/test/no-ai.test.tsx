@@ -436,6 +436,29 @@ describe("no AI connected: above the composer", () => {
     expect(within(panel).queryByRole("button", { name: "Conectar meu computador" })).toBeNull();
   });
 
+  test("no agent, and the server's own computer just added: it connects, its steps waiting, never a blank name", async () => {
+    const { box } = await bareDialog((machines) => {
+      // Made with the workspace before the runner here got its token (ADR 0060 §3): no name yet, never seen.
+      const host = machines.pair({
+        name: "",
+        kind: "host",
+        online: false,
+        lastSeenAt: null,
+        pairedBy: null,
+        createdAt: new Date().toISOString(),
+      });
+      return { accounts: [], computers: [{ ...SERVER, machineId: host.id, name: "", online: false }] };
+    });
+    await chooseAi(box, "Claude");
+    await settle(4);
+    const panel = within(box).getByRole("region", { name: "Seu plano do Claude" });
+    expect(panel.textContent).toContain("O computador deste servidor conecta em até um minuto.");
+    expect(panel.textContent).not.toContain("está offline");
+    expect(within(panel).queryByRole("button", { name: "Usar uma chave de API agora" })).toBeNull();
+    // The sign-in's steps stay in view, off until it connects.
+    expect((within(panel).getByRole("button", { name: /Entrar com Claude/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   test("a DM with an agent that has none says so for that agent; an organization with AI shows nothing in channels", async () => {
     const state = seedState({ aiStatus: aiStatus(true, ADA_ID) });
     await open(state, `dm/agent/${ADA_ID}`);
@@ -900,6 +923,17 @@ describe("the agent's no-AI card", () => {
       "Quem conecta a IA de Ada: um admin, com uma chave de API, ou João, com o próprio plano.",
     );
     expect(within(cardRow()).queryByRole("button", { name: "Conectar" })).toBeNull();
+  });
+
+  test("a member who holds the role that answers for Ada connects her AI, as her owner would", async () => {
+    const state = withCard();
+    if (state.me?.organizations[0]) state.me.organizations[0].role = "member";
+    const ada = state.agents.find((a) => a.id === ADA_ID);
+    if (ada) Object.assign(ada, { ownerUserId: null, ownerRoleId: "r-support", owns: true, canManage: false });
+    await open(state);
+    expect(cardRow().textContent).not.toContain("Só um admin pode conectar uma IA.");
+    await click(within(cardRow()).getByRole("button", { name: "Conectar" }), 10);
+    expect(dialog("Conectar uma IA para a Ada")).toBeTruthy();
   });
 
   test("the right hand's plan line offers a key only to who can add one", async () => {

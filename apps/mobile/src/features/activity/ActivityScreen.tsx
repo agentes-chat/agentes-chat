@@ -45,6 +45,7 @@ import {
   ListRow,
   motion,
   PersonAvatar,
+  Refreshing,
   SectionHeader,
   SkeletonList,
   SwipeRow,
@@ -53,11 +54,13 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { ApproveAllByAgent } from "../approvals/parts";
+import { latestFirst } from "../chats/logic";
 import { dashboardWaitingCard } from "../dashboards/logic";
 import { deviceNoticeOf, isDeviceNotice } from "../devices/logic";
 import { DeviceNoticeActions, DeviceNoticeCard } from "../devices/notices";
 import { type AppHref, notificationHref, notificationWebPath, routineHref } from "../links/logic";
 import { openWebPath } from "../links/open-web";
+import { useWarm } from "../links/warm";
 import { ChangeRequestCard } from "../right-hand/SettingsCard";
 import { chooseAction } from "../settings/parts";
 import { AdminAskAdd } from "../shared/AdminAsk";
@@ -125,6 +128,8 @@ export function ActivityScreen() {
     items.some((n) => n.kind === "computer_ready"),
   ).data;
   const clearAll = useClearAll(listFilter, counts, items, busy);
+  // What a row opens is asked for as the finger lands on it (one function for every row).
+  const warm = useWarm();
   // The filters, then what acts on the whole list: one menu in the bar (the system's on iOS, a sheet on Android).
   const menu: HeaderMenuItem[] = [
     ...ACTIVITY_FILTERS.map((f) => ({
@@ -194,59 +199,68 @@ export function ActivityScreen() {
     <LargeTitleScreen title={t("mobile.activity.title")} {...header} pull={pull}>
       {/* Which filter the list is on, when it isn't everything: the menu's own word, once, over the list. */}
       {filter !== "all" && filter !== "waiting" ? <SectionHeader title={t(`notifications.filter.${filter}`)} /> : null}
-      {waiting.length > 0 ? (
-        <>
-          <SectionHeader title={t("mobile.home.waiting")} count={waitingCount} />
-          <ApproveAllByAgent />
-          <LayoutAnimationConfig skipEntering skipExiting>
-            {waiting.map((n, i) => (
-              <Animated.View key={n.id} {...cardMotion}>
-                {isDeviceNotice(n.kind) ? (
-                  // A device's notice is decided on its own card (allow once, always, no): it keeps it.
-                  <View style={styles.cards}>
-                    <DeviceNoticeCard item={n} first={i === 0} />
-                  </View>
-                ) : (
-                  <WaitingRow item={n} divider={i > 0 && !isDeviceNotice(waiting[i - 1]?.kind ?? "")} />
-                )}
-              </Animated.View>
-            ))}
-          </LayoutAnimationConfig>
-        </>
-      ) : list.isLoading ? (
-        <>
-          <SectionHeader title={t("mobile.activity.day.today")} />
-          <SkeletonList rows={3} />
-          <SectionHeader title={t("mobile.activity.day.yesterday")} />
-          <SkeletonList rows={1} />
-        </>
-      ) : list.isError && !list.data ? (
-        // Nothing kept to read: the list's error, with the way to ask again.
-        <LoadFailed onRetry={() => void list.refetch()} />
-      ) : filter === "all" || filter === "waiting" ? (
-        <AllClear cheer={cheer} />
-      ) : days.length === 0 ? (
-        <EmptyState
-          size="inline"
-          title={filter === "done" ? t("mobile.activity.noneDone") : t("notifications.noneHere")}
-        />
-      ) : null}
-      {/* Kept rows under a load that failed: the line says so, what loaded stays readable. */}
-      {list.isError && list.data && !list.isLoading ? <RetryLine onRetry={() => void list.refetch()} /> : null}
-      {/* Another filter is another list: it comes whole, with no row of the last one leaving through it. */}
-      <LayoutAnimationConfig key={filter} skipEntering skipExiting>
-        {days.map(([group, groupItems]) => (
-          <Animated.View key={group} {...rowMotion}>
-            <SectionHeader title={t(`mobile.activity.day.${group satisfies DayGroup}`)} />
-            {/* Loose rows on the page, as Conversas' (no card around them). */}
-            {groupItems.map((n, i) => (
-              <Animated.View key={n.id} {...rowMotion}>
-                <ActivityRow item={n} divider={i > 0} href={notificationHref(n, ai)} busy={busy} act={act} />
-              </Animated.View>
-            ))}
-          </Animated.View>
-        ))}
-      </LayoutAnimationConfig>
+      <Refreshing busy={list.isPlaceholderData} label={t("common.loading")}>
+        {waiting.length > 0 ? (
+          <>
+            <SectionHeader title={t("mobile.home.waiting")} count={waitingCount} />
+            <ApproveAllByAgent />
+            <LayoutAnimationConfig skipEntering skipExiting>
+              {waiting.map((n, i) => (
+                <Animated.View key={n.id} {...cardMotion}>
+                  {isDeviceNotice(n.kind) ? (
+                    // A device's notice is decided on its own card (allow once, always, no): it keeps it.
+                    <View style={styles.cards}>
+                      <DeviceNoticeCard item={n} first={i === 0} />
+                    </View>
+                  ) : (
+                    <WaitingRow item={n} divider={i > 0 && !isDeviceNotice(waiting[i - 1]?.kind ?? "")} />
+                  )}
+                </Animated.View>
+              ))}
+            </LayoutAnimationConfig>
+          </>
+        ) : list.isLoading ? (
+          <>
+            <SectionHeader title={t("mobile.activity.day.today")} />
+            <SkeletonList rows={3} />
+            <SectionHeader title={t("mobile.activity.day.yesterday")} />
+            <SkeletonList rows={1} />
+          </>
+        ) : list.isError && !list.data ? (
+          // Nothing kept to read: the list's error, with the way to ask again.
+          <LoadFailed onRetry={() => void list.refetch()} />
+        ) : filter === "all" || filter === "waiting" ? (
+          <AllClear cheer={cheer} />
+        ) : days.length === 0 ? (
+          <EmptyState
+            size="inline"
+            title={filter === "done" ? t("mobile.activity.noneDone") : t("notifications.noneHere")}
+          />
+        ) : null}
+        {/* Kept rows under a load that failed: the line says so, what loaded stays readable. */}
+        {list.isError && list.data && !list.isLoading ? <RetryLine onRetry={() => void list.refetch()} /> : null}
+        {/* Another filter is another list: it comes whole, with no row of the last one leaving through it. */}
+        <LayoutAnimationConfig key={filter} skipEntering skipExiting>
+          {days.map(([group, groupItems]) => (
+            <Animated.View key={group} {...rowMotion}>
+              <SectionHeader title={t(`mobile.activity.day.${group satisfies DayGroup}`)} />
+              {/* Loose rows on the page, as Conversas' (no card around them). */}
+              {groupItems.map((n, i) => (
+                <Animated.View key={n.id} {...rowMotion}>
+                  <ActivityRow
+                    item={n}
+                    divider={i > 0}
+                    href={notificationHref(n, ai)}
+                    busy={busy}
+                    act={act}
+                    warm={warm}
+                  />
+                </Animated.View>
+              ))}
+            </Animated.View>
+          ))}
+        </LayoutAnimationConfig>
+      </Refreshing>
       {/* The next page, as Drive's "Mostrar mais": the kit's button, centered, its wheel while the page comes. */}
       {list.hasNextPage ? (
         <Animated.View layout={reduced ? undefined : MOVE} style={styles.more}>
@@ -321,6 +335,7 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
     card.kind === "question" && n.source.questionId ? (`/question/${n.id}` as AppHref) : notificationHref(n, ai);
   // No screen of its own in the app (the workspace's billing hold): its page on the web, so a tap is never a dead end.
   const web = href ? null : notificationWebPath(n, orgId);
+  const warm = useWarm();
   const actor = n.actors[0];
   const who = actor ? { type: actor.type === "agent" ? "agent" : "person", id: actor.id } : null;
   const name = dir.nameOf(who);
@@ -334,7 +349,7 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
     else if (web) openWebPath(web);
   };
   const leading = who ? (
-    <Face who={who} size={who.type === "agent" ? LIST_AVATAR - 2 : LIST_AVATAR} mode="idle" live={false} />
+    <Face who={who} size={LIST_AVATAR} mode="idle" live={false} />
   ) : join ? (
     <View style={styles.faces}>
       {join.faces.map((face, i) => (
@@ -351,6 +366,7 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
     <View>
       <ListRow
         onPress={href || web ? open : undefined}
+        onTouchStart={href ? () => warm(href) : undefined}
         accessibilityRole="button"
         accessibilityLabel={[name, sub, left].filter(Boolean).join(", ")}
         unread={unread}
@@ -366,7 +382,7 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
           <UsageLimitActions n={n} />
         </View>
       ) : null}
-      {divider ? <View style={[styles.divider, { backgroundColor: c.line2 }]} /> : null}
+      {divider ? <View style={[styles.divider, { backgroundColor: c.separator }]} /> : null}
     </View>
   );
 }
@@ -381,11 +397,12 @@ function DecidedRequests() {
   const dir = useDirectory();
   const when = useWhen();
   const approvals = useApprovals(orgId);
+  const warm = useWarm();
   const decided = useMemo(
     () =>
       (approvals.data ?? [])
         .filter((a) => a.status !== "pending")
-        .sort((a, b) => (b.decidedAt ?? b.expiresAt).localeCompare(a.decidedAt ?? a.expiresAt)),
+        .sort((a, b) => latestFirst(a.decidedAt ?? a.expiresAt, b.decidedAt ?? b.expiresAt)),
     [approvals.data],
   );
   // Approved and waiting for a request asked before it: "Na fila", as the web's rows say.
@@ -401,9 +418,10 @@ function DecidedRequests() {
         <ListRow
           key={a.id}
           onPress={() => router.push(`/approval/${a.id}`)}
+          onTouchStart={() => warm(`/approval/${a.id}`)}
           accessibilityRole="button"
           divider={i > 0}
-          leading={<AgentFace agentId={a.agentId} size={LIST_AVATAR - 2} live={false} />}
+          leading={<AgentFace agentId={a.agentId} size={LIST_AVATAR} live={false} />}
           title={dir.agentById.get(a.agentId)?.name ?? t("channel.unknownAgent")}
           time={when.short(a.decidedAt ?? a.expiresAt)}
           // How it ended, in one word after what it was.
@@ -449,7 +467,7 @@ function AllClear({ cheer }: { cheer: boolean }) {
             accessibilityRole="button"
             leading={
               nextAgent ? (
-                <AgentFace agentId={nextAgent.id} size={LIST_AVATAR - 2} live={false} />
+                <AgentFace agentId={nextAgent.id} size={LIST_AVATAR} live={false} />
               ) : (
                 <Tile icon="clock" size={LIST_AVATAR} />
               )
@@ -539,6 +557,7 @@ const ActivityRow = memo(function ActivityRow({
   href,
   busy,
   act,
+  warm,
 }: {
   item: AppNotification;
   divider: boolean;
@@ -551,6 +570,8 @@ const ActivityRow = memo(function ActivityRow({
   busy: boolean;
   /** The screen's read and done (`useNotificationAction`). */
   act: NotificationAct;
+  /** Asks for what `href` opens as the finger lands (`useWarm`, the screen's one). */
+  warm: (href: string | null) => void;
 }) {
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
@@ -626,7 +647,7 @@ const ActivityRow = memo(function ActivityRow({
     faces.length === 0 ? (
       <Tile icon="bell" size={LIST_AVATAR} />
     ) : faces.length === 1 ? (
-      <Face who={faceOf(faces[0])} size={faces[0]?.type === "agent" ? LIST_AVATAR - 2 : LIST_AVATAR} live={false} />
+      <Face who={faceOf(faces[0])} size={LIST_AVATAR} live={false} />
     ) : (
       <View style={styles.stack}>
         <View style={styles.back}>
@@ -663,6 +684,7 @@ const ActivityRow = memo(function ActivityRow({
         <View style={{ backgroundColor: c.bg }}>
           <ListRow
             onPress={open}
+            onTouchStart={href ? () => warm(href) : undefined}
             accessibilityRole="button"
             accessibilityLabel={a11y}
             accessibilityActions={[
@@ -711,7 +733,7 @@ const ActivityRow = memo(function ActivityRow({
           <UsageLimitActions n={n} />
         </View>
       ) : null}
-      {divider ? <View style={[styles.divider, { backgroundColor: c.line2 }]} /> : null}
+      {divider ? <View style={[styles.divider, { backgroundColor: c.separator }]} /> : null}
     </View>
   );
 });

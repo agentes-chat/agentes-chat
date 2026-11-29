@@ -512,6 +512,8 @@ export function RealtimeProvider({
       }
       // A proposal was made: Agent improvements and its cards.
       if (event.type === "proposal.created") void refreshProposals(qc, orgId);
+      // My own AI sent first agents (ADR 0264): the onboarding reads them at once (it also polls while it waits).
+      if (event.type === "first_agents.received") void qc.invalidateQueries({ queryKey: keys.firstAgents(orgId) });
       // A code session I'm in changed (ADR 0215): its worktree, name or pull request.
       applyCodeSessionEvent(qc, orgId, event);
       // Unread marks: a message where I am, and my reads and mutes from any device.
@@ -1052,6 +1054,21 @@ export function useTypingSender(channelId: string, threadId?: string) {
   return (text?: string, kind?: TypingKind, keepAlive?: boolean) => {
     if (connection && throttle(Date.now(), text, kind, keepAlive)) connection.sendTyping(channelId, threadId, kind);
   };
+}
+
+/** The composer focused, or an agent picked after `@`, in a channel or one of its threads (`sendIntent`). */
+export function useIntentSender(channelId: string, threadId?: string) {
+  const { connection } = useRealtime();
+  return (signal: "focus" | "mention", agentId?: string) =>
+    connection?.sendIntent(channelId, threadId, signal, agentId);
+}
+
+/** A conversation open on screen: the agent that answers there gets ready before anything is typed. */
+export function useOpenedConversation(channelId: string, threadId: string | undefined) {
+  const { connection } = useRealtime();
+  useEffect(() => {
+    connection?.sendOpen(channelId, threadId);
+  }, [connection, channelId, threadId]);
 }
 
 export function useDismissRun() {
