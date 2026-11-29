@@ -234,6 +234,18 @@ describe("the skill library as people read it (ADR 0020, amendment of 2026-11-25
     expect(calls[0]?.request.system).toStartWith("You write a skill");
     const [usage] = await f.db.select().from(schema.usageRecords).where(eq(schema.usageRecords.agentId, f.agent.id));
     expect(usage).toMatchObject({ kind: "summary", outputTokens: 300 });
+
+    // Someone else's plan writes only for whom it answers ("Atender todos"): by default nobody but its owner.
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const hers = { ...words, personal: true };
+    await expect(draftSkill(f.context, bia.id, f.org.id, hers, hub)).rejects.toMatchObject({
+      code: "skill.draft_no_ai",
+    });
+    await f.db
+      .update(schema.machineAccounts)
+      .set({ replyMode: "everyone" })
+      .where(eq(schema.machineAccounts.id, accountId));
+    expect(await draftSkill(f.context, bia.id, f.org.id, hers, hub)).toMatchObject({ name: "weekly-refunds" });
   });
 
   test("quotes and dashes around a name are read in linear time", async () => {

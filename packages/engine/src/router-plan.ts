@@ -6,8 +6,9 @@ import {
   ROUTE_PROTOCOL,
   ROUTE_TIMEOUT_MS,
 } from "@agenteschat/adapters";
-import { and, asc, type Database, type Executor, eq, isNotNull, isNull, schema } from "@agenteschat/db";
+import { and, asc, type Database, type Executor, eq, inArray, isNotNull, isNull, schema } from "@agenteschat/db";
 import { compareInOrder } from "@agenteschat/providers/plans";
+import { audienceAllowsSql } from "./ai-accounts/serves";
 import { recordPlanUsage, toolOff } from "./brains/claude-code";
 import { publishChannelEvent } from "./events";
 import type { MachineCaller } from "./machine-hub";
@@ -183,8 +184,9 @@ export async function planSignInsOf(
 
 /**
  * One answer in `schema`'s shape from a plan (`brain.route`, every tool off), for a person's own ask where the
- * workspace has no key: their own sign-ins first, then the ones the agents in `agentIds` think with. Recorded on the
- * plan as a summary. `none`: no such sign-in online; `busy`: each one was busy or failed.
+ * workspace has no key: their own sign-ins first, then the ones the agents in `agentIds` think with where that plan
+ * answers them ("Atender todos"). Recorded on the plan as a summary. `none`: no such sign-in online; `busy`: each one
+ * was busy or failed.
  */
 export async function answerOnPlan(
   deps: { db: Database; hub: Pick<MachineCaller, "call" | "status"> },
@@ -196,7 +198,27 @@ export async function answerOnPlan(
     planSignInsOf(deps.db, deps.hub, orgId, who.userId, { routing: false }),
     who.agentIds.length ? planSignInsOf(deps.db, deps.hub, orgId, undefined, { routing: false }) : [],
   ]);
-  const signIns = [...own, ...all.filter((s) => who.agentIds.includes(s.agent.id))].filter(
+  const theirs = all.filter((s) => who.agentIds.includes(s.agent.id) && s.ownerId !== who.userId && s.accountId);
+  const answers = new Set(
+    theirs.length
+      ? (
+          await deps.db
+            .select({ id: machineAccounts.id })
+            .from(machineAccounts)
+            .where(
+              and(
+                eq(machineAccounts.orgId, orgId),
+                inArray(
+                  machineAccounts.id,
+                  theirs.map((s) => s.accountId as string),
+                ),
+                audienceAllowsSql("reply", who.userId),
+              ),
+            )
+        ).map((r) => r.id)
+      : [],
+  );
+  const signIns = [...own, ...theirs.filter((s) => answers.has(s.accountId as string))].filter(
     (s, i, list) => list.findIndex((o) => o.machineId === s.machineId && o.accountId === s.accountId) === i,
   );
   if (signIns.length === 0) return "none";
