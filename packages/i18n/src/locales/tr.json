@@ -1753,6 +1753,7 @@
       "ask": "Yapay zekanıza sor",
       "askLine": "Yapay zekanız ilk ajanı önerir. Ya da başka bir uygulamadan ajan getirin.",
       "askLineAlone": "Yapay zekanız, zaten yaptıklarınıza göre ilk ajanı önerir.",
+      "askTitle": "İlk ajanınızı yapay zekanızdan isteyin",
       "startTitle": "Zaten kullandıklarınızla başlayın",
       "startAi": "Yapay zekanız",
       "startAiLine": "Zaten yaptıklarınıza göre ilk ajanı önerir",
@@ -1761,7 +1762,6 @@
       "startMoreAi": "Başka bir yapay zeka",
       "startMoreApp": "Başka bir uygulama",
       "startMore": "{{names}} ve daha fazlası",
-      "askTitle": "İlk ajanınızı yapay zekanızdan isteyin",
       "place": "{{name}} · {{zone}}",
       "change": "Değiştir",
       "changeTitle": "Ad ve saat dilimi",
@@ -11351,7 +11351,8 @@
         "toolOff": "{{program}}, {{computer}} üzerinde henüz izinli değil. Bu bizim tarafımızda: daha sonra yeniden dene.",
         "preparing": "{{computer}} hazırlanıyor. Bittiğinde bu kendiliğinden değişir.",
         "stuck": "{{program}} {{computer}} üzerinde hâlâ hazır değil ve bu kendiliğinden değişmeyecek. Şimdilik bir API anahtarı kullan ve bu planı sonra yeniden dene.",
-        "away": "{{computer}} yeniden başlatmanın süreceğinden daha uzun süredir yok. Şimdilik bir API anahtarı kullan ve bu planı sonra yeniden dene."
+        "away": "{{computer}} yeniden başlatmanın süreceğinden daha uzun süredir yok. Şimdilik bir API anahtarı kullan ve bu planı sonra yeniden dene.",
+        "notInstalled": "{{program}} {{computer}} üzerinde kurulu değil. Bu bizim tarafımızda, planında değil. Şimdilik bir API anahtarı kullan ve bu planı sonra yeniden dene."
       }
     },
     "done": {
@@ -16726,6 +16727,7 @@
       "noPendingUpdate": "Bu beceri için bekleyen güncelleme yok.",
       "pickedTwice": "Seçilen becerilerden ikisinin adı {{name}}. Yalnızca birini seçin.",
       "draftUnavailable": "Şu anda hiçbir yapay zeka modeli beceriyi yazamıyor. Biraz sonra tekrar deneyin.",
+      "draftNoAi": "Çalışma alanında beceriyi yazacak bir yapay zeka henüz yok. Bir plan ya da API anahtarı bağla.",
       "draftFailed": "Beceri yazılamadı. Tekrar deneyin.",
       "draftEmpty": "İşin nasıl yapıldığını anlatın.",
       "changeEmpty": "Neyin değişeceğini yazın.",

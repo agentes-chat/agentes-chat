@@ -731,6 +731,9 @@ const CLOUD_REASON = {
   cli_outdated: "installing",
 } as const satisfies Record<BrainUnavailable | "keys", string>;
 
+/** Past the wait on the Cloud: a program still missing is ours to install (`notInstalled`); anything else is stuck. */
+const overdueLine = (reason: BrainUnavailable | "keys") => (reason === "not_installed" ? "notInstalled" : "stuck");
+
 /**
  * Why a plan's panel can't sign in yet, in plain words, with what happens next: an offline computer, or a reason the
  * plan can't sign in there (`unsupported`). On the Cloud the computer is ours, so the line says what it's doing (a
@@ -787,7 +790,7 @@ export function gateLine(
     return { text: t("brain.reasons.not_reported", { computer }), rechecks };
   if (edition === "cloud")
     return {
-      text: t(`aiAccounts.connect.needsCloud.${gate.overdue ? "stuck" : CLOUD_REASON[gate.reason]}`, {
+      text: t(`aiAccounts.connect.needsCloud.${gate.overdue ? overdueLine(gate.reason) : CLOUD_REASON[gate.reason]}`, {
         computer,
         program,
       }),

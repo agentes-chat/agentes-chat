@@ -1893,6 +1893,7 @@
       "ask": "Zapytaj swoją AI",
       "askLine": "Twoja AI zaproponuje pierwszego agenta. Albo przenieś agentów z innej aplikacji.",
       "askLineAlone": "Twoja AI zaproponuje pierwszego agenta na podstawie tego, co już robisz.",
+      "askTitle": "Poproś swoją AI o pierwszego agenta",
       "startTitle": "Zacznij od tego, czego już używasz",
       "startAi": "Twoja AI",
       "startAiLine": "Proponuje pierwszego agenta na podstawie tego, co już robisz",
@@ -1901,7 +1902,6 @@
       "startMoreAi": "Inna AI",
       "startMoreApp": "Inna aplikacja",
       "startMore": "{{names}} i inne",
-      "askTitle": "Poproś swoją AI o pierwszego agenta",
       "place": "{{name}} · {{zone}}",
       "change": "Zmień",
       "changeTitle": "Nazwa i strefa czasowa",
@@ -12236,7 +12236,8 @@
         "toolOff": "{{program}} nie jest jeszcze dozwolony na {{computer}}. To po naszej stronie: spróbuj ponownie później.",
         "preparing": "{{computer}} się przygotowuje. To zmieni się samo, gdy skończy.",
         "stuck": "{{program}} wciąż nie jest gotowy na {{computer}} i to nie zmieni się samo. Na razie użyj klucza API, a ten plan spróbuj ponownie później.",
-        "away": "{{computer}} jest niedostępny dłużej, niż trwa restart. Na razie użyj klucza API, a ten plan spróbuj ponownie później."
+        "away": "{{computer}} jest niedostępny dłużej, niż trwa restart. Na razie użyj klucza API, a ten plan spróbuj ponownie później.",
+        "notInstalled": "{{program}} nie jest zainstalowany na {{computer}}. To po naszej stronie, nie po stronie Twojego planu. Na razie użyj klucza API, a ten plan spróbuj ponownie później."
       }
     },
     "done": {
@@ -17929,6 +17930,7 @@
       "noPendingUpdate": "Żadna aktualizacja tej umiejętności nie czeka.",
       "pickedTwice": "Dwie z wybranych umiejętności nazywają się {{name}}. Wybierz tylko jedną z nich.",
       "draftUnavailable": "Żaden model AI nie może teraz napisać umiejętności. Spróbuj ponownie za chwilę.",
+      "draftNoAi": "Workspace nie ma jeszcze AI, która napisze umiejętność. Podłącz plan albo klucz API.",
       "draftFailed": "Nie udało się napisać umiejętności. Spróbuj ponownie.",
       "draftEmpty": "Opisz, jak wykonuje się tę pracę.",
       "changeEmpty": "Napisz, co zmienić.",

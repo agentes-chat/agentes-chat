@@ -353,13 +353,18 @@ describe("the Cloud's plan gate tells the truth", () => {
     expect(late).toEqual({ state: "unsupported", reason: "not_installed", overdue: true });
     expect(gateRechecks(late, "cloud")).toBe(false);
     const line = cloudLine(late);
-    expect(line?.text).toContain("won't change by itself");
+    // Missing there is ours to install: said as such, never as the person's plan or as something on its way.
+    expect(line?.text).toContain("isn't installed on Acme");
+    expect(line?.text).toContain("on our side");
     expect(line?.text).not.toContain("being installed");
     expect(line?.rechecks).toBe(false);
+    expect(cloudLine({ state: "unsupported", reason: "cant_start", overdue: true })?.text).toContain(
+      "won't change by itself",
+    );
   });
 
   test("every plan's program gets the same honest line", () => {
-    for (const kind of ["claude_code", "codex", "cursor", "opencode", "grok", "antigravity"] as const) {
+    for (const kind of ["claude_code", "codex", "cursor", "opencode", "grok", "antigravity", "devin"] as const) {
       const line = cloudLine({ state: "unsupported", reason: "not_installed", overdue: true }, kind);
       expect(line?.text).toContain("Acme");
       expect(line?.text).toContain("API key");

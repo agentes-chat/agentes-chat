@@ -1824,6 +1824,7 @@
       "ask": "Demandez à votre IA",
       "askLine": "Votre IA suggère le premier agent. Ou importez des agents d'une autre appli.",
       "askLineAlone": "Votre IA suggère le premier agent d'après ce que vous faites déjà.",
+      "askTitle": "Demandez votre premier agent à votre IA",
       "startTitle": "Partez de ce que vous utilisez déjà",
       "startAi": "Votre IA",
       "startAiLine": "Suggère le premier agent d'après ce que vous faites déjà",
@@ -1832,7 +1833,6 @@
       "startMoreAi": "Une autre IA",
       "startMoreApp": "Une autre appli",
       "startMore": "{{names}} et plus",
-      "askTitle": "Demandez votre premier agent à votre IA",
       "place": "{{name}} · {{zone}}",
       "change": "Modifier",
       "changeTitle": "Nom et fuseau horaire",
@@ -11837,7 +11837,8 @@
         "toolOff": "{{program}} n'est pas encore autorisé sur {{computer}}. Cela vient de nous : réessayez plus tard.",
         "preparing": "{{computer}} se prépare. Ceci change tout seul une fois terminé.",
         "stuck": "{{program}} n'est toujours pas prêt sur {{computer}}, et cela ne changera pas tout seul. Utilisez une clé API pour l'instant et réessayez ce forfait plus tard.",
-        "away": "{{computer}} est absent depuis plus longtemps qu'un redémarrage. Utilisez une clé API pour l'instant et réessayez ce forfait plus tard."
+        "away": "{{computer}} est absent depuis plus longtemps qu'un redémarrage. Utilisez une clé API pour l'instant et réessayez ce forfait plus tard.",
+        "notInstalled": "{{program}} n'est pas installé sur {{computer}}. Cela vient de nous, pas de votre forfait. Utilisez une clé API pour l'instant et réessayez ce forfait plus tard."
       }
     },
     "done": {
@@ -17360,6 +17361,7 @@
       "noPendingUpdate": "Aucune mise à jour de cette compétence n'est en attente.",
       "pickedTwice": "Deux des compétences choisies s'appellent {{name}}. N'en choisissez qu'une.",
       "draftUnavailable": "Aucun modèle d'IA ne peut rédiger la compétence pour le moment. Réessayez dans un instant.",
+      "draftNoAi": "L'espace de travail n'a pas encore d'IA pour rédiger la compétence. Connectez un forfait ou une clé API.",
       "draftFailed": "La compétence n'a pas pu être rédigée. Réessayez.",
       "draftEmpty": "Dites comment le travail se fait.",
       "changeEmpty": "Dites ce qu'il faut changer.",

@@ -1823,6 +1823,7 @@
       "ask": "Chiedi alla tua IA",
       "askLine": "La tua IA suggerisce il primo agente. Oppure porta agenti da un'altra app.",
       "askLineAlone": "La tua IA suggerisce il primo agente in base a quello che già fai.",
+      "askTitle": "Chiedi il tuo primo agente alla tua IA",
       "startTitle": "Parti da quello che usi già",
       "startAi": "La tua IA",
       "startAiLine": "Suggerisce il primo agente in base a quello che già fai",
@@ -1831,7 +1832,6 @@
       "startMoreAi": "Un'altra IA",
       "startMoreApp": "Un'altra app",
       "startMore": "{{names}} e altri",
-      "askTitle": "Chiedi il tuo primo agente alla tua IA",
       "place": "{{name}} · {{zone}}",
       "change": "Cambia",
       "changeTitle": "Nome e fuso orario",
@@ -11862,7 +11862,8 @@
         "toolOff": "{{program}} non è ancora consentito su {{computer}}. Dipende da noi: riprova più tardi.",
         "preparing": "{{computer}} si sta preparando. Questo cambia da solo quando ha finito.",
         "stuck": "{{program}} non è ancora pronto su {{computer}}, e questo non cambierà da solo. Usa una chiave API per ora e riprova questo piano più tardi.",
-        "away": "{{computer}} è assente da più tempo di un riavvio. Usa una chiave API per ora e riprova questo piano più tardi."
+        "away": "{{computer}} è assente da più tempo di un riavvio. Usa una chiave API per ora e riprova questo piano più tardi.",
+        "notInstalled": "{{program}} non è installato su {{computer}}. Dipende da noi, non dal tuo piano. Usa una chiave API per ora e riprova questo piano più tardi."
       }
     },
     "done": {
@@ -17380,6 +17381,7 @@
       "noPendingUpdate": "Nessun aggiornamento di questa skill è in attesa.",
       "pickedTwice": "Due delle skill scelte si chiamano {{name}}. Scegline solo una.",
       "draftUnavailable": "Nessun modello di IA può scrivere la skill ora. Riprova tra poco.",
+      "draftNoAi": "Il workspace non ha ancora un'IA per scrivere la skill. Collega un piano o una chiave API.",
       "draftFailed": "Non è stato possibile scrivere la skill. Riprova.",
       "draftEmpty": "Racconta come si fa il lavoro.",
       "changeEmpty": "Di' cosa cambiare.",

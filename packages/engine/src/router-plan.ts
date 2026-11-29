@@ -1,4 +1,11 @@
-import { type AccountKind, isAccountKind, type PubSub, ROUTE_PROTOCOL, ROUTE_TIMEOUT_MS } from "@agenteschat/adapters";
+import {
+  type AccountKind,
+  isAccountKind,
+  type PubSub,
+  ROUTE_LIMITS,
+  ROUTE_PROTOCOL,
+  ROUTE_TIMEOUT_MS,
+} from "@agenteschat/adapters";
 import { and, asc, type Database, type Executor, eq, isNotNull, isNull, schema } from "@agenteschat/db";
 import { compareInOrder } from "@agenteschat/providers/plans";
 import { recordPlanUsage, toolOff } from "./brains/claude-code";
@@ -55,8 +62,9 @@ export async function planSignInsOf(
   hub: Pick<MachineCaller, "status">,
   orgId: string,
   userId?: string,
+  { routing = true }: { routing?: boolean } = {},
 ): Promise<PlanSignIn[]> {
-  if (!(await routerPlanFallback(db))) return [];
+  if (routing && !(await routerPlanFallback(db))) return [];
   const [lent, own] = await Promise.all([
     db
       .select({
@@ -171,6 +179,61 @@ export async function planSignInsOf(
           : 1,
     )
     .map(({ useOrder: _, at: _at, ...s }) => s);
+}
+
+/**
+ * One answer in `schema`'s shape from a plan (`brain.route`, every tool off), for a person's own ask where the
+ * workspace has no key: their own sign-ins first, then the ones the agents in `agentIds` think with. Recorded on the
+ * plan as a summary. `none`: no such sign-in online; `busy`: each one was busy or failed.
+ */
+export async function answerOnPlan(
+  deps: { db: Database; hub: Pick<MachineCaller, "call" | "status"> },
+  orgId: string,
+  who: { userId: string; agentIds: readonly string[] },
+  ask: { system: string; prompt: string; schema: Record<string, unknown> },
+): Promise<{ json: Record<string, unknown> } | "none" | "busy"> {
+  const [own, all] = await Promise.all([
+    planSignInsOf(deps.db, deps.hub, orgId, who.userId, { routing: false }),
+    who.agentIds.length ? planSignInsOf(deps.db, deps.hub, orgId, undefined, { routing: false }) : [],
+  ]);
+  const signIns = [...own, ...all.filter((s) => who.agentIds.includes(s.agent.id))].filter(
+    (s, i, list) => list.findIndex((o) => o.machineId === s.machineId && o.accountId === s.accountId) === i,
+  );
+  if (signIns.length === 0) return "none";
+  for (const s of signIns) {
+    const reply = await deps.hub
+      .call(
+        s.machineId,
+        {
+          op: "brain.route",
+          agent: s.agent,
+          kind: s.kind,
+          ...(s.accountId ? { account: s.accountId } : {}),
+          system: ask.system.slice(0, ROUTE_LIMITS.system),
+          prompt: ask.prompt.slice(0, ROUTE_LIMITS.prompt),
+          schema: ask.schema,
+        },
+        { timeoutMs: ROUTE_TIMEOUT_MS },
+      )
+      .catch(() => ({ busy: true as const }));
+    if ("busy" in reply) continue;
+    await recordPlanUsage(deps.db, {
+      orgId,
+      agentId: s.agent.id,
+      kind: "summary",
+      personId: who.userId,
+      provider: s.kind,
+      machineId: s.machineId,
+      accountId: s.accountId,
+      ...(typeof reply.model === "string" && reply.model ? { model: reply.model.slice(0, 100) } : {}),
+      inputTokens: tokens(reply.usage?.input),
+      outputTokens: tokens(reply.usage?.output),
+      cacheReadTokens: tokens(reply.usage?.cacheRead),
+      cacheWriteTokens: tokens(reply.usage?.cacheWrite),
+    }).catch(() => null);
+    return { json: reply.json };
+  }
+  return "busy";
 }
 
 const tokens = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0);
