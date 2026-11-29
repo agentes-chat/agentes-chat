@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { freemem, totalmem } from "node:os";
+import { freemem, hostname, totalmem } from "node:os";
 import { join, resolve } from "node:path";
 import {
   type Adapters,
@@ -22,7 +22,9 @@ import {
   createPhonePushSender,
   createPostgresBlobStore,
   createPostgresDatabaseDriver,
+  createPostgresPresence,
   createPostgresPubSub,
+  createPostgresRateLimiter,
   createPostgresSearchResolver,
   createRelayPushSender,
   createS3BlobStore,
@@ -65,13 +67,17 @@ import {
   enableOperatorEvents,
   enableSvgRasterizer,
   ensureRightHands,
+  friendlyMachineNames,
   type GifKey,
+  hasFontFiles,
   isAgentesCloud,
   isBlockedAddress,
   laneLimits,
   memoryBudget,
   meterComposio,
   moveIssueComments,
+  noticeLendingComputers,
+  poolNeededFor,
   publicHostAddress,
   publicHttpsFetch,
   queueEmbeddingBackfill,
@@ -79,10 +85,14 @@ import {
   resolveHostDns,
   retireHostTokens,
   retireMillionSendMailboxes,
+  STARTUP_RAMP_MS,
   SURFACE_PREFIX,
+  serverLending,
+  setFontsDir,
   setMessageLinkBase,
   setRestrictionNotices,
   setScreenJudgments,
+  setServerLending,
   setSurface,
   setWorkspaceComputers,
   shareCacheInvalidations,
@@ -96,22 +106,28 @@ import { type AgentesModule, type Edition, type ModuleContext, resolveAdapters }
 import { createModelProviders, enableOpenRouterModels } from "@agenteschat/providers";
 import { createApp } from "./app";
 import { createAuth } from "./auth";
+import { clientVitals } from "./client-vitals";
 import { buildEngine } from "./engine";
 import { watchEventLoopLag } from "./event-loop-lag";
 import { startFreezeWatch } from "./freeze-watch";
+import { trustPeer } from "./http/client-ip";
 import { checkHumanCheckAtBoot, createHumanCheck } from "./http/human-check";
+import { watchLoad } from "./load-shed";
 import { createLogger, type Logger } from "./logger";
 import { OPERATOR_API_PREFIX, serveOperatorApi } from "./operator/app";
+import { watchProcessHealth } from "./process-health";
 import { apnsKeyGaps, directPushSenders, phonePushMode, relayServeSender } from "./push-senders";
 import { createLiveSockets } from "./realtime/live";
 import { createMachineSockets } from "./realtime/machines";
 import { createStreamSockets } from "./realtime/streams";
 import { createRealtime, type SocketData } from "./realtime/ws";
+import { takeRouteTimes } from "./route-times";
 import type { AppDeps } from "./routes/app/context";
 import { workerHealth } from "./routes/health";
+import { reportRunProfile } from "./run-reports";
 import { startTelemetry } from "./telemetry";
 import { releaseOf, version } from "./version";
-import { startWorkers } from "./workers";
+import { type BootTask, startWorkers } from "./workers";
 
 /** On SIGTERM, how long runs in progress get to finish before they are handed to the next instance. */
 const RUN_DRAIN_MS = 20_000;
@@ -224,7 +240,11 @@ async function boot(
     );
   }
 
-  const database = createDatabase({ url: config.DATABASE_URL, poolMax: config.DATABASE_POOL_MAX });
+  const database = createDatabase({
+    url: config.DATABASE_URL,
+    poolMax: config.DATABASE_POOL_MAX,
+    applicationName: `agentes:${config.SERVER_ROLE}:${hostname()}`,
+  });
   await prepareDatabase(database, log, config.RUN_MIGRATIONS_ON_BOOT);
   // Best effort: a replica that boots before the migrations ran (RUN_MIGRATIONS_ON_BOOT=false) still starts.
   await retireHostTokens(database.db, config.HOST_COMPUTER_TOKEN).then(
@@ -277,8 +297,11 @@ async function boot(
           },
         })
       : createMemoryPubSub(),
-    presence: createMemoryPresence(),
-    rateLimiter: createMemoryRateLimiter(),
+    // On Postgres, several processes may each hold some of the open apps and answer some of the requests: who is
+    // online and how many tries a limit has left are counted where all of them read. The built-in database is one
+    // process's.
+    presence: database.client ? createPostgresPresence(database.db) : createMemoryPresence(),
+    rateLimiter: database.client ? createPostgresRateLimiter(database.db) : createMemoryRateLimiter(),
     keyWrapper: localKeyWrapper,
     legacyKeyWrappers: [],
     email: emailSender(config, log),
@@ -369,6 +392,7 @@ async function boot(
     createModelProviders({
       endpointFetch: allowsPrivateEndpoints(config) ? undefined : publicHttpsFetch(),
       version: release,
+      progressNotes: config.MODEL_PROGRESS_NOTES,
     }),
   );
   if (overridden.length > 0) log.info("adapters overridden by modules", { overridden });
@@ -398,6 +422,9 @@ async function boot(
   // Addresses a workspace names (custom MCP servers, its own bucket, pages agents read) are pinned to public ones at
   // every request, except where the operator lets workspaces reach this server's network.
   allowPrivateOutbound(allowsPrivateEndpoints(config));
+  // ADR 0237: people's computers lend their internet to this server's own computer and its reads of web pages, except
+  // where a provisioner makes the workspaces' computers (the Cloud), which borrow alone.
+  setServerLending(config.MACHINE_PROVISIONING !== "external");
   // The private hosts and ranges the operator named pass every guard for typed addresses (ADR 0210). agentes.chat
   // Cloud never lets a workspace reach a private network, whatever is set.
   const outboundLists = { hosts: config.OUTBOUND_ALLOW_HOSTS, cidrs: config.OUTBOUND_ALLOW_CIDRS };
@@ -442,7 +469,10 @@ async function boot(
     adapters,
     modelProviders,
     onTiming: (name, ms, attrs) => log.info("latency", { metric: name, ms, ...attrs }),
-    onRunProfile: (p) => log.debug("run profile", p),
+    onRunProfile: (p) => {
+      log.debug("run profile", { ...p });
+      void reportRunProfile(errors, p, async (id) => (await engine.machineHub.status(id))?.protocol).catch(() => {});
+    },
     emailArt,
     log,
     errors,
@@ -451,30 +481,9 @@ async function boot(
   await engine.jevKey.ready();
   await engine.githubApp.ready();
   await engine.speech.ready();
+  // Set up here before: the helper again, without waiting for it.
+  void engine.speechLocal?.resume();
   log.info("voice messages", { engines: engine.speech.chain().map((e) => e.id) });
-  // Off the boot path: it calls MillionSend once per mailbox left from the withdrawn path (ADR 0102).
-  void retireMillionSendMailboxes({ db: database.db, keyWrappers: engine.mail.keyWrappers })
-    .then((r) => {
-      if (r.checked > 0)
-        log.info("MillionSend mailboxes disconnected", { checked: r.checked, webhooksLeft: r.webhooksLeft });
-    })
-    .catch((error: unknown) => log.warn("MillionSend mailboxes cleanup failed", { error: String(error) }));
-  // Off the boot path: every workspace made before the right hand gets one (ADR 0137); one query once they all have it.
-  void ensureRightHands(database.db)
-    .then((made) => {
-      if (made > 0) log.info("right hands created", { made });
-    })
-    .catch((error: unknown) => log.warn("right hands backfill failed", { error: String(error) }));
-  // Off the boot path, once (ADR 0167): untrusted memories saved from a person's own words are trusted again, and
-  // how-tos agents worked out between themselves that name nobody reach their other work.
-  void backfillMemoryTrust(database.db)
-    .then(async (r) => {
-      if (Object.keys(r.changed).length > 0) log.info("memory trust re-derived", { ...r });
-      const widened = await widenDmHowTos(database.db);
-      if (widened > 0) log.info("how-tos out of agents' DMs", { widened });
-    })
-    .catch((error: unknown) => log.warn("memory backfill failed", { error: String(error) }));
-  // Off the boot path (ADR 0167): what this model hasn't embedded yet gets its vectors, a reindex per workspace.
   const vectors = engine.embeddings;
   if (config.EMBEDDINGS_PROVIDER !== "none" && !vectors) {
     const missing = config.EMBEDDINGS_PROVIDER === "voyage" ? "VOYAGE_API_KEY" : "EMBEDDINGS_URL";
@@ -482,25 +491,94 @@ async function boot(
       because: `EMBEDDINGS_PROVIDER=${config.EMBEDDINGS_PROVIDER} needs ${missing}`,
     });
   }
-  if (vectors?.kinds) {
-    void queueEmbeddingBackfill(database.db, { model: vectors.provider.model, kinds: vectors.kinds })
-      .then((queued) => {
-        if (queued > 0) log.info("embeddings backfill queued", { workspaces: queued, model: vectors.provider.model });
-      })
-      .catch((error: unknown) => log.warn("embeddings backfill failed", { error: String(error) }));
-  }
-  // Off the boot path: tasks' comments from before their conversations move into them once (ADR 0145).
-  void moveIssueComments(database.db)
-    .then((moved) => {
-      if (moved > 0) log.info("task comments moved to conversations", { moved });
-    })
-    .catch((error: unknown) => log.warn("task comments move failed", { error: String(error) }));
-  // Off the boot path: files agents saved in rooms no person reads go to the person they worked for (ADR 0111).
-  void surfaceRoomFiles(database.db)
-    .then((moved) => {
-      if (moved > 0) log.info("files moved out of agent rooms", { moved });
-    })
-    .catch((error: unknown) => log.warn("files move out of agent rooms failed", { error: String(error) }));
+  // Off the boot path, in the process that does the database's sweeps (`BootTask`).
+  const bootTasks: BootTask[] = [
+    // MillionSend is called once per mailbox left from the withdrawn path (ADR 0102); a delete that failed goes again.
+    {
+      name: "millionsend-mailboxes",
+      run: async () => {
+        const r = await retireMillionSendMailboxes({ db: database.db, keyWrappers: engine.mail.keyWrappers });
+        if (r.checked > 0)
+          log.info("MillionSend mailboxes disconnected", { checked: r.checked, webhooksLeft: r.webhooksLeft });
+      },
+    },
+    // Every workspace made before the right hand gets one (ADR 0137): one query once they all have it.
+    {
+      name: "right-hands",
+      run: async () => {
+        const made = await ensureRightHands(database.db);
+        if (made > 0) log.info("right hands created", { made });
+      },
+    },
+    // Untrusted memories saved from a person's own words are trusted again, and how-tos agents worked out between
+    // themselves that name nobody reach their other work (ADR 0167).
+    {
+      name: "memory-trust",
+      once: true,
+      run: async () => {
+        const r = await backfillMemoryTrust(database.db);
+        if (Object.keys(r.changed).length > 0) log.info("memory trust re-derived", { ...r });
+        const widened = await widenDmHowTos(database.db);
+        if (widened > 0) log.info("how-tos out of agents' DMs", { widened });
+      },
+    },
+    // What this model hasn't embedded yet gets its vectors, a reindex per workspace (ADR 0167); a failed one goes again.
+    ...(vectors?.kinds
+      ? [
+          {
+            name: "embeddings",
+            run: async () => {
+              const queued = await queueEmbeddingBackfill(database.db, {
+                model: vectors.provider.model,
+                kinds: vectors.kinds ?? [],
+              });
+              if (queued > 0)
+                log.info("embeddings backfill queued", { workspaces: queued, model: vectors.provider.model });
+            },
+          },
+        ]
+      : []),
+    // Tasks' comments from before their conversations move into them (ADR 0145).
+    {
+      name: "issue-comments",
+      once: true,
+      run: async () => {
+        const moved = await moveIssueComments(database.db);
+        if (moved > 0) log.info("task comments moved to conversations", { moved });
+      },
+    },
+    // Files agents saved in rooms no person reads go to the person they worked for (ADR 0111).
+    {
+      name: "room-files",
+      once: true,
+      run: async () => {
+        const moved = await surfaceRoomFiles(database.db);
+        if (moved > 0) log.info("files moved out of agent rooms", { moved });
+      },
+    },
+    // Where this server lends (ADR 0237), each lending computer's owner hears it once.
+    ...(serverLending()
+      ? [
+          {
+            name: "egress-share-notice-server",
+            once: true,
+            run: async () => {
+              const told = await noticeLendingComputers(database.db);
+              if (told > 0) log.info("lending computers' owners told", { told });
+            },
+          },
+        ]
+      : []),
+    // Computers still called by their host name take their model and owner's name ("MacBook Pro do Tomás").
+    {
+      name: "friendly-machine-names",
+      once: true,
+      run: async () => {
+        const renamed = await friendlyMachineNames(database.db, adapters.pubsub);
+        if (renamed > 0) log.info("computers named after their model and owner", { renamed });
+      },
+    },
+  ];
   // A worker (`SERVER_ROLE=worker`) runs jobs only: no app, API, sockets or usage report, its health check alone. Its
   // runs reach computers through the process that holds their socket (`machine_rpc`).
   const worker = config.SERVER_ROLE === "worker";
@@ -510,9 +588,18 @@ async function boot(
     rssBytes: process.memoryUsage().rss,
     freeBytes: freemem(),
   });
+  if (database.client && config.DATABASE_POOL_MAX < poolNeededFor(config.OUTBOX_MAX_IN_FLIGHT)) {
+    log.warn("too few database connections for the job slots: jobs and requests will wait on each other", {
+      DATABASE_POOL_MAX: config.DATABASE_POOL_MAX,
+      OUTBOX_MAX_IN_FLIGHT: config.OUTBOX_MAX_IN_FLIGHT,
+      needsAtLeast: poolNeededFor(config.OUTBOX_MAX_IN_FLIGHT),
+    });
+  }
   const outbox = {
     maxInFlight: config.OUTBOX_MAX_IN_FLIGHT,
     quickSlots: config.OUTBOX_QUICK_SLOTS,
+    // The runs a restart left waiting start over a minute, the starting long slots in their first 10 seconds.
+    startupRamp: { perSecond: Math.max(1, Math.ceil(slots.long / 10)), forMs: STARTUP_RAMP_MS },
     ...(worker && { skipKinds: APP_JOB_KINDS }),
     // The built-in database is one process's, on one computer: its slots stay where they start.
     ...(database.client && {
@@ -525,6 +612,9 @@ async function boot(
     }),
   };
   log.info("job slots", { start: slots, upTo: outbox.limits ?? "fixed", memoryBytes, role: config.SERVER_ROLE });
+  // The fonts live files use (ADR 0220): served, measured with and embedded; without them, system fonts.
+  setFontsDir(config.FONTS_DIR ? resolve(config.FONTS_DIR) : null);
+  if (config.FONTS_DIR && !hasFontFiles()) log.warn("fonts", { dir: config.FONTS_DIR, found: false });
   // SVG pictures drawn as PNGs for exports and models (ADR 0196 §8); without it they are left out of those.
   if (!(await enableSvgRasterizer())) log.warn("svg pictures", { drawn: false, because: "resvg didn't load" });
   const workers = startWorkers({
@@ -546,6 +636,8 @@ async function boot(
       : {}),
     outbox,
     builtInDatabase: !database.client,
+    role: config.SERVER_ROLE,
+    bootTasks,
     errors,
     log,
   });
@@ -561,6 +653,19 @@ async function boot(
     pubsub: adapters.pubsub,
   });
   let stopping = false;
+  const load = worker
+    ? null
+    : watchLoad({
+        ping: database.ping,
+        sockets: () => realtime.sockets(),
+        limits: {
+          eventLoopMs: config.LOAD_SHED_EVENT_LOOP_MS,
+          dbWaitMs: config.LOAD_SHED_DB_WAIT_MS,
+          sockets: config.LOAD_SHED_MAX_SOCKETS,
+        },
+        log,
+      });
+  const overloaded = () => load?.overloaded() ?? null;
   const services: AppDeps = {
     db: database.db,
     auth,
@@ -581,6 +686,7 @@ async function boot(
       gifKey: gifKey ?? undefined,
       githubApp: engine.githubApp,
       speech: engine.speech,
+      speechLocal: engine.speechLocal,
       voice: engine.voice,
       gitProxy: engine.gitProxy,
       pushRelaySender: relayServeSender(direct),
@@ -595,6 +701,7 @@ async function boot(
     version,
     modules,
     draining: () => stopping,
+    overloaded,
     moduleContext: ctx,
     services,
     log,
@@ -622,8 +729,11 @@ async function boot(
     ...adapters,
     machines: createMachineSockets(engine.machineHub),
     browserLive: engine.browserLive,
+    overloaded,
     streams: createStreamSockets({ db: database.db, auth, config, broker: engine.streams }),
     live: liveSockets,
+    onTyping: engine.warmWhileTyping,
+    onIntent: engine.noteWakeIntent,
   });
   const publicUrl = new URL(config.PUBLIC_URL);
   const ownHosts = ownHostsOnly
@@ -660,7 +770,10 @@ async function boot(
         // Bun's default (10 s) cuts a request still waiting on its answer: opening a site in an agent's
         // browser waits for the page, and a closed browser starts first (up to 90 s on the computer).
         idleTimeout: 120,
-        fetch: (req, srv) => ownHostAnswer(req) ?? realtime.fetch(req, srv, (r) => app.fetch(r)),
+        fetch: (req, srv) => {
+          trustPeer(req.headers, srv.requestIP(req)?.address, config.TRUSTED_PROXIES);
+          return ownHostAnswer(req) ?? realtime.fetch(req, srv, (r) => app.fetch(r));
+        },
         websocket: realtime.websocket,
         // What the HTTP app doesn't answer itself: a WebSocket upgrade that failed before the socket opened.
         error(error) {
@@ -672,6 +785,21 @@ async function boot(
     url: `http://${config.HOST}:${config.PORT}`,
   });
   const eventLoopLag = watchEventLoopLag(log);
+  const processHealth = watchProcessHealth({
+    db: database.db,
+    log,
+    role: config.SERVER_ROLE,
+    version: release,
+    eventLoopLag,
+    clientVitals: () => {
+      // The apps' starts, step by step and by build, in the log: what two builds of an app did at start, side by side.
+      for (const line of clientVitals.takeStartups()) log.info("client startups", { ...line });
+      return clientVitals.take();
+    },
+    heapSnapshotMb: config.HEAP_SNAPSHOT_MB,
+    heapSnapshotDir: config.HEAP_SNAPSHOT_DIR,
+    ...(worker ? {} : { routeTimes: takeRouteTimes }),
+  });
   const operator = worker
     ? null
     : serveOperatorApi({
@@ -708,12 +836,15 @@ async function boot(
     // The switch is the process's: a server started after this one sets its own.
     allowPrivateOutbound(false);
     allowOutbound();
+    setServerLending(false);
     // `/api/health` answers 503 from now on: the proxy's health check takes this instance out before it stops
     // listening, and holds new requests for the next one instead of failing them.
     if (config.SHUTDOWN_DELAY_MS > 0) await Bun.sleep(config.SHUTDOWN_DELAY_MS);
     // HTTP stops taking requests (the new deploy serves them). Not awaited: the
     // promise resolves only once every socket is closed, and browser tabs never close theirs.
     telemetry?.stop();
+    load?.stop();
+    processHealth.stop();
     void server?.stop();
     void operator?.stop();
     // Runners reconnect to the next instance, and people's desktops and terminals open again there.
@@ -819,14 +950,17 @@ function platformBlobStore(config: Config, db: Database) {
   if (!S3_ENDPOINT || !S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY) {
     return config.FILES_DIR ? createDiskBlobStore(config.FILES_DIR) : createPostgresBlobStore(db);
   }
-  return createS3BlobStore({
-    endpoint: S3_ENDPOINT,
-    region: config.S3_REGION,
-    bucket: S3_BUCKET,
-    accessKeyId: S3_ACCESS_KEY_ID,
-    secretAccessKey: S3_SECRET_ACCESS_KEY,
-    pathStyle: config.S3_PATH_STYLE,
-  });
+  return createS3BlobStore(
+    {
+      endpoint: S3_ENDPOINT,
+      region: config.S3_REGION,
+      bucket: S3_BUCKET,
+      accessKeyId: S3_ACCESS_KEY_ID,
+      secretAccessKey: S3_SECRET_ACCESS_KEY,
+      pathStyle: config.S3_PATH_STYLE,
+    },
+    { presign: config.S3_PRESIGNED_URLS },
+  );
 }
 
 /** At most one log line this often about push services refusing this server's signature. */

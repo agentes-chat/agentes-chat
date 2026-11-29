@@ -33,7 +33,7 @@ import { useOrgId } from "../shared/hooks";
 import { roleIdsOf } from "../shared/owner";
 import { tapHaptic } from "../shared/parts";
 import { boldRuns } from "./actions";
-import { ConsultQuote, useConsultById } from "./ConsultGroup";
+import { ConsultPairRow, useConsultById } from "./ConsultGroup";
 import { useCardTop, useMessageCardFrame } from "./look";
 import { useRowDirectory, useRowMeId, useRowRoles } from "./row-data";
 
@@ -82,9 +82,9 @@ function Row({ entry: e, channelId, authorId }: { entry: ReachEntry; channelId: 
   ]
     .filter(Boolean)
     .join(" · ");
-  // Handed to it by direct message: the two agents talking, quoted as a reply quotes their talk, opening their
-  // conversation. Under another such quote they stack with the list's own gap.
-  if (talk) return <ConsultQuote askerId={authorId} channelId={channelId} items={[talk]} alone />;
+  // Handed to it by direct message: the two agents' row, as a reply's, opening their conversation. Under another such
+  // row they stack with the list's own gap.
+  if (talk) return <ConsultPairRow askerId={authorId} channelId={channelId} items={[talk]} />;
   return (
     <View style={[styles.one, card.style]}>
       <View style={styles.head}>
@@ -303,10 +303,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     ...ROW_CARD_INSET,
     borderWidth: StyleSheet.hairlineWidth,
-    borderTopLeftRadius: 14,
+    borderTopLeftRadius: 6,
     borderTopRightRadius: 14,
     borderBottomRightRadius: 14,
-    borderBottomLeftRadius: 6,
+    borderBottomLeftRadius: 14,
   },
   head: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   words: { flexShrink: 1, minWidth: 0 },

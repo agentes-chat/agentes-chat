@@ -1,14 +1,16 @@
 import { type ApiClient, type ArtifactDetail, isLiveFileKind, keys, useApi } from "@agenteschat/client";
+import { BoundedMap } from "@agenteschat/ui/bounded-map";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Directory, File, Paths } from "expo-file-system";
+import { Image } from "expo-image";
 import * as MediaLibrary from "expo-media-library";
 import * as Sharing from "expo-sharing";
-import { useId } from "react";
-import { Platform } from "react-native";
-import { appHeaders, readCookie } from "@/lib/auth";
+import { useId, useMemo, useState } from "react";
+import { PixelRatio, Platform } from "react-native";
+import { appHeaders, readCookie, useSessionCookie } from "@/lib/auth";
 import { serverUrl } from "@/lib/server";
 import { router } from "@/ui/navigation";
-import { resolveDownloadUrl, type ShareSource, safeFileName, shareSource } from "./logic";
+import { resolveDownloadUrl, type ShareSource, safeFileName, shareSource, tileKey, tileWidthFor } from "./logic";
 
 /**
  * Getting at a file's bytes: the short-lived download link (with the session when the link is ours),
@@ -43,16 +45,19 @@ const localCopies = new Map<string, string>();
 export const rememberLocalCopy = (id: string, uri: string) => localCopies.set(id, uri);
 
 /**
- * Pictures already drawn once in this run, by their cache key: one coming back (its row mounted again as the list
- * scrolls, the conversation opened again) shows at once from the cache, where a fade each time read as a flicker.
+ * Pictures already drawn once in this run, by their cache key, the latest 2000: one coming back (its row mounted again
+ * as the list scrolls, the conversation opened again) shows at once from the cache, where a fade each time read as a
+ * flicker.
  */
-const drawn = new Set<string>();
+const drawn = new BoundedMap<string, true>(2000);
 /** A picture's fade in, its first time only (`drawn`). */
 export const pictureFade = (key: string) => (drawn.has(key) ? 0 : 160);
 /** Its `onLoad`: drawn once, it never fades in again in this run. */
 export const pictureDrawn = (key: string) => {
-  drawn.add(key);
+  drawn.set(key, true);
 };
+/** Whether the picture under this cache key was drawn in this run: it shows at once, from memory. */
+export const pictureWasDrawn = (key: string | undefined) => key !== undefined && drawn.has(key);
 
 /**
  * The link to show a file; a file this phone just sent, from its own copy. Shared and refreshed before it expires, for
@@ -87,6 +92,139 @@ export function useRemoteFile(orgId: string, id: string | null, version?: number
       : { staleTime: LINK_STALE_MS, gcTime: LINK_STALE_MS }),
   });
   return local ? ({ ...query, data: { uri: local, headers: {} }, isError: false } as typeof query) : query;
+}
+
+/** A picture's entry in the image cache, the same for every view of it, whatever link it came from. */
+export const pictureKey = (id: string, version?: number) => `${id}@${version ?? "latest"}`;
+
+/** How long a picture's look at the disk is kept: its copy there stays put while the app runs, or the view errs. */
+const DISK_LOOK_KEPT_MS = 10 * 60_000;
+
+/** A path in the image cache as a URI the image view loads (`getCachePathAsync` answers a bare path). */
+export const diskUri = (path: string) => (path.startsWith("/") ? `file://${path}` : path);
+
+/**
+ * A picture for the image view (`expo-image`): its copy already in this phone's image cache when there is one, with
+ * no request for a link, else the short-lived link (`useRemoteFile`). `onError` gives up a copy the system removed
+ * meanwhile and takes the link instead; `failed`: there is no picture to show.
+ */
+export function usePicture(orgId: string, id: string | null, version?: number) {
+  const key = pictureKey(id ?? "", version);
+  const [fromServer, setFromServer] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const local = id ? localCopies.has(id) : false;
+  const disk = useQuery({
+    queryKey: ["picture-on-disk", key],
+    queryFn: async () => {
+      const path = await Image.getCachePathAsync(key).catch(() => null);
+      return path ? diskUri(path) : "";
+    },
+    enabled: Boolean(id) && !local && !fromServer,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: DISK_LOOK_KEPT_MS,
+  });
+  const cached = !local && !fromServer && disk.data ? disk.data : null;
+  const askServer = Boolean(id) && (local || fromServer || (disk.isFetched && !disk.data));
+  const link = useRemoteFile(orgId, askServer ? id : null, version);
+  const source = cached
+    ? { uri: cached, cacheKey: key }
+    : link.data
+      ? { uri: link.data.uri, headers: link.data.headers, cacheKey: key }
+      : null;
+  return {
+    key,
+    source,
+    failed: failed || (!cached && link.isError),
+    retrying: link.isFetching,
+    /** It didn't draw: a copy the system removed gives way to the link (true: another source comes), else it failed. */
+    onError: () => {
+      if (cached) {
+        setFromServer(true);
+        return true;
+      }
+      setFailed(true);
+      return false;
+    },
+    /** "Try again": the link read again. */
+    retry: () => {
+      setFailed(false);
+      void link.refetch();
+    },
+  };
+}
+
+/** A picture as a tile hands it to the image view: its address, the session, and its entry in the image cache. */
+export interface TileSource {
+  uri: string;
+  headers: Record<string, string>;
+  cacheKey: string;
+}
+
+/**
+ * The small copies tiles drew, the latest 500, by their whole picture's entry (`pictureKey`): the viewer opened from a
+ * tile with no lightbox (the Drive's) shows it at once while the whole picture loads.
+ */
+const standIns = new BoundedMap<string, TileSource>(500);
+/** The small copy a tile drew of this picture, or null. */
+export const standInOf = (id: string, version?: number): TileSource | null =>
+  standIns.get(pictureKey(id, version)) ?? null;
+
+/**
+ * A picture for a tile (a message's, a deck's card, an attachment's cover, a Drive card), `points` across at its
+ * longest side: the server's small copy at the width the tile's pixels need (`thumbUrl`: WebP, 480 or 960 wide),
+ * loaded straight from its address with the session as every picture of ours, under its own entry in the image cache
+ * (`tileKey`), which the image view looks up by itself: no link to ask for first, no look at the disk. The whole file
+ * (`usePicture`) for a file this phone just sent (drawn from its own copy), one the server doesn't make small
+ * (`small` false: a GIF keeps its frames), one with no version named, and one whose small copy didn't load. The
+ * viewer reads the whole file; the small copy is what it opens on (`standInOf`, the lightbox's tile).
+ */
+export function useTilePicture(
+  orgId: string,
+  id: string | null,
+  version: number | undefined,
+  tile: { points: number; small: boolean },
+) {
+  const api = useApi();
+  const [whole, setWhole] = useState(false);
+  const thumb = id !== null && version !== undefined && tile.small && !whole && !localCopies.has(id);
+  const width = tileWidthFor(tile.points, PixelRatio.get());
+  // Waits for the session's cookie (a launch can draw from the saved copy before it is read): asked for without it,
+  // the thumbnail is refused.
+  const cookie = useSessionCookie();
+  const source = useMemo<TileSource | null>(
+    () =>
+      thumb && id !== null && version !== undefined && cookie !== undefined
+        ? {
+            uri: api.artifacts.thumbUrl(orgId, id, { version, width }),
+            headers: appHeaders(cookie),
+            cacheKey: tileKey(id, version, width),
+          }
+        : null,
+    [thumb, api, orgId, id, version, width, cookie],
+  );
+  const picture = usePicture(orgId, thumb ? null : id, version);
+  if (!source)
+    return {
+      key: picture.key,
+      source: picture.source,
+      failed: picture.failed,
+      onError: picture.onError,
+      drawn: () => pictureDrawn(picture.key),
+    };
+  return {
+    key: source.cacheKey,
+    source,
+    failed: false,
+    /** The small copy didn't load (the server doesn't make one of this file after all): the whole file instead. */
+    onError: () => {
+      setWhole(true);
+      return true;
+    },
+    drawn: () => {
+      pictureDrawn(source.cacheKey);
+      if (id !== null) standIns.set(pictureKey(id, version), source);
+    },
+  };
 }
 
 /** Several artifacts at once (a message's files), sharing the cache of `useArtifact`. */

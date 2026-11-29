@@ -1,5 +1,5 @@
 {
-  "id": "90ea8540-3040-4dea-b49c-c2faacb4b1ab",
+  "id": "6e2f0791-3fd3-4d5c-9ecf-50d4de82511f",
   "prevId": "3b9b0ad8-42ea-4a5c-a2fd-e5618d9adce6",
   "version": "7",
   "dialect": "postgresql",
@@ -24590,6 +24590,91 @@
       },
       "isRLSEnabled": false
     },
+    "public.server_processes": {
+      "name": "server_processes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seen_at": {
+          "name": "seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rss_bytes": {
+          "name": "rss_bytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "heap_used_bytes": {
+          "name": "heap_used_bytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "heap_total_bytes": {
+          "name": "heap_total_bytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "event_loop_p_99_ms": {
+          "name": "event_loop_p_99_ms",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "event_loop_max_ms": {
+          "name": "event_loop_max_ms",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "heap_snapshot_at": {
+          "name": "heap_snapshot_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "heap_snapshot_file": {
+          "name": "heap_snapshot_file",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.org_roles": {
       "name": "org_roles",
       "schema": "",
@@ -29193,18 +29278,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "after_issue_id": {
-          "name": "after_issue_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "after_by": {
-          "name": "after_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "pull_requests": {
           "name": "pull_requests",
           "type": "jsonb",
@@ -29349,21 +29422,6 @@
           "method": "btree",
           "with": {}
         },
-        "issues_after_issue_id_index": {
-          "name": "issues_after_issue_id_index",
-          "columns": [
-            {
-              "expression": "after_issue_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "issues_conversation_channel_id_index": {
           "name": "issues_conversation_channel_id_index",
           "columns": [
@@ -29459,19 +29517,6 @@
           "tableTo": "issues",
           "columnsFrom": [
             "parent_issue_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "issues_after_issue_id_issues_id_fk": {
-          "name": "issues_after_issue_id_issues_id_fk",
-          "tableFrom": "issues",
-          "tableTo": "issues",
-          "columnsFrom": [
-            "after_issue_id"
           ],
           "columnsTo": [
             "id"
