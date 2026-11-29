@@ -7,12 +7,17 @@ import {
   CLAUDE_SHARED_PROTOCOL,
   CLI_COPIES_PROTOCOL,
   CO_AUTHOR_CASE_PROTOCOL,
+  CUSTOM_PROXY_PROTOCOL,
+  EGRESS_ONLY_PROTOCOL,
+  EGRESS_PROXY_PROTOCOL,
   EGRESS_SHARE_PROTOCOL,
   type ErrorReporter,
   HEARTBEAT_MS,
+  HELD_TURN_PROTOCOL,
   HELLO_TIMEOUT_MS,
   IPHONE_WIFI_PROTOCOL,
   KEEP_RUNNING_PROTOCOL,
+  type KeyWrapper,
   listenResumedTopic,
   MACHINE_CLOSE,
   MAX_FRAME_BYTES,
@@ -41,12 +46,13 @@ import {
 import { and, type Database, eq, inArray, lt, schema, sql } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
 import { CLI_PINS } from "@agenteschat/providers/cli-pins";
+import { proxyForMachine } from "./agent-proxies";
 import { getAgentCached } from "./agents";
 import { UUID } from "./authority";
 import { TtlCache } from "./cache";
 import { CLI_OF_KIND, storeCliFetch } from "./cli-fetch";
 import { noticeComputerBack, queueDownChecks } from "./computer-down";
-import { type MachinePhoneRow, publishDevicesChanged, syncMachinePhones } from "./devices";
+import { internetSharedGroup, type MachinePhoneRow, publishDevicesChanged, syncMachinePhones } from "./devices";
 import { cutText } from "./format";
 import { codeCommitAuthor } from "./git/person-account";
 import { agentCoAuthorLine, oldCoAuthorCase } from "./git/signature";
@@ -82,10 +88,12 @@ import { type WakeWhy, wantMachine } from "./machine-wake";
 import {
   assertNotPaused,
   authenticateMachine,
+  borrowsInternet,
   cleanMachineName,
   deletedAgentIds,
   getMachineById,
   inStandby,
+  lendsOffAtHello,
   MACHINE_CONTROL_TOPIC,
   MachineDroppedError,
   MachineOfflineError,
@@ -102,6 +110,7 @@ import {
   type ShownMaintenance,
   shownMaintenance,
   shownStandby,
+  usesOnlyLent,
   withTaskLimit,
 } from "./machines";
 import {
@@ -110,6 +119,7 @@ import {
   notifyComputerDiskFull,
   notifyComputerNoChrome,
 } from "./notification-producers";
+import { resolveNotifications } from "./notifications";
 import { recordDesktopStarted } from "./operator-events";
 import { enqueue } from "./outbox";
 import { isRightHand } from "./right-hand";
@@ -380,6 +390,8 @@ export interface MachineHubDeps {
   readyEmail?: Omit<ReadyEmailDeps, "machines"> | null;
   /** Error reports (ADR 0104): a Cloud computer without Google Chrome goes there. */
   errors?: ErrorReporter;
+  /** Opens the proxy a workspace chose for its agents (ADR 0262), sent in `welcome`; none: no proxy is sent. */
+  keyWrappers?: KeyWrapper[];
   log?: { warn(message: string, data?: Record<string, unknown>): void };
 }
 
@@ -623,6 +635,8 @@ export function createMachineHub(deps: MachineHubDeps) {
   const mcpRepeatWaitMs = deps.mcpRepeatWaitMs ?? MCP_REPEAT_WAIT_MS;
   const brainIdleMs = deps.brainIdleMs ?? BRAIN_IDLE_TIMEOUT_MS;
   const rpcLivenessMs = deps.rpcLivenessMs ?? 5000;
+  // The holder closes a silent socket by four heartbeats; its last write may be a heartbeat and a write's gap older.
+  const holderSilentMs = 5 * heartbeatMs + Math.min(40_000, heartbeatMs * 1.6);
   /** Sockets on this replica, by machine id. */
   const local = new Map<string, MachineConnection>();
   /** Cross-replica requests this replica is running, to cancel them. */
@@ -768,7 +782,7 @@ export function createMachineHub(deps: MachineHubDeps) {
         machine_id: machine.id,
         os: frame.os,
         browser_failure: "missing",
-        reason: "The computer's runner found no Google Chrome when it connected.",
+        reason: "agentes.chat found no Google Chrome on this computer when it connected.",
       });
       return;
     }
@@ -780,7 +794,12 @@ export function createMachineHub(deps: MachineHubDeps) {
     if (conn.machineId || conn.authing) return;
     conn.authing = true;
     if (frame.protocol < MIN_RUNNER_PROTOCOL) {
-      return refuse(conn, "outdated", "This runner is too old. Install the latest one.", MACHINE_CLOSE.outdated);
+      return refuse(
+        conn,
+        "outdated",
+        "This version of agentes.chat is too old. Install the latest one.",
+        MACHINE_CLOSE.outdated,
+      );
     }
     const machine = await authenticateMachine(db, frame.token);
     if (!machine) {
@@ -806,7 +825,7 @@ export function createMachineHub(deps: MachineHubDeps) {
     const old = local.get(machine.id);
     local.set(machine.id, conn);
     if (old && old !== conn) {
-      refuse(old, "replaced", "Another runner connected for this computer.", MACHINE_CLOSE.replaced);
+      refuse(old, "replaced", "Another copy of agentes.chat connected for this computer.", MACHINE_CLOSE.replaced);
       // Its requests end now, not when (if ever) the dead socket's close arrives: a runner that restarted
       // mid-request lost them all (its requests die with its session).
       await closeConn(old, { code: MACHINE_CLOSE.replaced, reason: "replaced" });
@@ -832,10 +851,19 @@ export function createMachineHub(deps: MachineHubDeps) {
       (!machine.name || (machine.hostname !== "" && machine.name === cleanMachineName(machine.hostname)))
         ? cleanMachineName(frame.hostname)
         : "";
+    // What it says now decides whether it lends (ADR 0237): a server box borrows unless its owner turned lending on.
+    const said = {
+      ...machine,
+      os: frame.os,
+      protocol: frame.protocol,
+      executors: frame.app ? { app: true as const } : {},
+    };
+    const lendOff = lendsOffAtHello(said);
     await db
       .update(machines)
       .set({
         online: true,
+        ...(lendOff ? { egressShare: false } : {}),
         egress: null,
         connectedReplica: replicaId,
         lastSeenAt: now,
@@ -922,6 +950,16 @@ export function createMachineHub(deps: MachineHubDeps) {
         connectionId: conn.connectionId,
       })
       .catch(() => undefined);
+    // ADR 0237 amendment 2026-11-27 c: a borrowing computer hears whether its workspace uses only lent internet.
+    const relays = machine.kind === "managed" && frame.protocol >= EGRESS_SHARE_PROTOCOL;
+    const proxies =
+      machine.kind !== "managed" &&
+      frame.protocol >= EGRESS_PROXY_PROTOCOL &&
+      borrowsInternet({ ...said, egressShare: machine.egressShare && !lendOff });
+    const egressOnly =
+      (relays || proxies) && frame.protocol >= EGRESS_ONLY_PROTOCOL
+        ? usesOnlyLent(db, machine.orgId).catch(() => false)
+        : false;
     // Protocol 13 (ADR 0041): the accounts of the computer brains on it (an older runner says nothing: kept).
     // Stored before `welcome`: what the runner found since `hello` comes once it is welcomed (`accounts.changed`)
     // and must land after this older list, never under it.
@@ -934,6 +972,11 @@ export function createMachineHub(deps: MachineHubDeps) {
         : [];
     conn.lastSeenWrite = Date.now();
     conn.lastPong = Date.now();
+    // The workspace's (or this computer's own) proxy for its agents (ADR 0262): before a lent internet.
+    const proxy =
+      frame.protocol >= CUSTOM_PROXY_PROTOCOL && deps.keyWrappers
+        ? await proxyForMachine({ db, keyWrappers: deps.keyWrappers }, machine).catch(() => null)
+        : null;
     send(conn, {
       type: "welcome",
       machineId: machine.id,
@@ -941,8 +984,17 @@ export function createMachineHub(deps: MachineHubDeps) {
       heartbeatMs,
       mcpOnce: true,
       observeEgress: machine.kind === "managed",
-      ...(machine.kind === "managed" && frame.protocol >= EGRESS_SHARE_PROTOCOL ? { egressRelay: true } : {}),
+      ...(relays ? { egressRelay: true } : {}),
+      // Without the Cloud's guard (ADR 0237, self-hosted servers): its agents' programs use its loopback proxy.
+      ...(proxies ? { egressProxy: true } : {}),
+      ...((await egressOnly) ? { egressOnly: true } : {}),
+      ...(proxy ? { proxy } : {}),
     });
+    if (lendOff) {
+      await resolveNotifications({ db, pubsub }, machine.orgId, { groupKey: internetSharedGroup(machine.id) }).catch(
+        (error) => deps.log?.warn("lending notice resolve failed", { machineId: machine.id, error: String(error) }),
+      );
+    }
     // Pings start with `welcome` (the runner's watchdog starts there), not after the slower work below.
     startPings(conn);
     // The pin list its runner fetches the coding CLIs by (ADR 0228 §6): this server's, so a new pin needs no new runner.
@@ -1407,6 +1459,19 @@ export function createMachineHub(deps: MachineHubDeps) {
       .catch(() => undefined);
   }
 
+  /**
+   * Whether the replica that held a machine's socket has let it go, as the caller of a `machine_rpc` reads the row.
+   * The holder writes `last_seen_at` only every 40 s and keeps a socket that stays silent up to four heartbeats
+   * (`startPings`), so a row a little past `machineOnline`'s window is a computer that was slow for a moment (a disk
+   * that makes its writes wait); only one stale for far longer than the holder would keep it says that replica died.
+   */
+  const holderGone = (row: MachineRow, replica: string) =>
+    Boolean(row.deletedAt) ||
+    !row.online ||
+    row.connectedReplica !== replica ||
+    !row.lastSeenAt ||
+    Date.now() - row.lastSeenAt.getTime() > holderSilentMs;
+
   async function callRemote<Op extends MachineOp>(
     machine: { id: string; orgId: string; name: string; kind?: string; connectedReplica: string },
     request: Extract<MachineRequest, { op: Op }>,
@@ -1453,10 +1518,7 @@ export function createMachineHub(deps: MachineHubDeps) {
         if (Date.now() - checkedAt >= rpcLivenessMs) {
           checkedAt = Date.now();
           const now = await getMachineById(db, machine.id).catch(() => undefined);
-          if (
-            now !== undefined &&
-            (!now || now.deletedAt || !machineOnline(now) || now.connectedReplica !== machine.connectedReplica)
-          ) {
+          if (now !== undefined && (!now || holderGone(now, machine.connectedReplica))) {
             const [gone] = await db
               .update(machineRpc)
               .set({ status: "failed", repliedAt: new Date() })
@@ -1464,7 +1526,10 @@ export function createMachineHub(deps: MachineHubDeps) {
               .returning({ id: machineRpc.id });
             // No row: the answer landed meanwhile (read on the next pass).
             if (gone) {
-              onAbort();
+              // A runner that holds its turns through a drop keeps this one for the reattach that follows
+              // (`callTurnThroughDrops`): a cancel would end the very turn it is about to take back.
+              const held = request.op === "brain.turn" && (now?.protocol ?? 0) >= HELD_TURN_PROTOCOL;
+              if (!held) onAbort();
               // Already being served there when that replica went: it may have run.
               throw row?.status === "running"
                 ? new MachineDroppedError(machine.name)
@@ -1607,7 +1672,7 @@ export function createMachineHub(deps: MachineHubDeps) {
         if (!conn || conn.connectionId === event.connectionId) return;
         // The runner came back on another replica: this socket is a stale one (outside the publisher's call stack).
         queueMicrotask(() => {
-          refuse(conn, "replaced", "Another runner connected for this computer.", MACHINE_CLOSE.replaced);
+          refuse(conn, "replaced", "Another copy of agentes.chat connected for this computer.", MACHINE_CLOSE.replaced);
           void closeConn(conn, { code: MACHINE_CLOSE.replaced, reason: "replaced" });
         });
         return;
@@ -1783,7 +1848,7 @@ export function createMachineHub(deps: MachineHubDeps) {
           deps.log?.warn("toolchains.changed failed", { machineId: conn.machineId, error: String(error) }),
         );
       } else if (frame.type === "permissions.changed") {
-        await storeMachinePermissions({ db, pubsub }, conn.machineId, frame.permissions).catch((error) =>
+        await storeMachinePermissions({ db, pubsub }, conn.machineId, frame.permissions, frame.allowed).catch((error) =>
           deps.log?.warn("permissions.changed failed", { machineId: conn.machineId, error: String(error) }),
         );
       } else if (frame.type === "phones.changed") {

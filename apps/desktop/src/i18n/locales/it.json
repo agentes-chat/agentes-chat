@@ -13,7 +13,33 @@
       "camera": "Agli agenti serve per usare la fotocamera di questo {{device}}.",
       "microphone": "Agli agenti serve per usare il microfono di questo {{device}}.",
       "automation": "Agli agenti serve per controllare altre app su questo {{device}}."
-    }
+    },
+    "by": "Richiesto da {{agent}}",
+    "how": "Come consentirlo",
+    "steps": {
+      "settings": "Apri Impostazioni di Sistema › Privacy e sicurezza › {{pane}}.",
+      "prefs": "Apri Preferenze di Sistema › Sicurezza e Privacy › Privacy › {{pane}} e fai clic sul lucchetto per apportare modifiche.",
+      "turnOn": "Attiva agentes.chat.",
+      "turnOnAdd": "Attiva agentes.chat. Non è nell’elenco? Fai clic su + e scegli agentes.chat in Applicazioni.",
+      "automation": "Sotto agentes.chat, attiva l’app che l’agente vuole controllare.",
+      "reopen": "Quando macOS lo chiede, scegli Esci e riapri: agentes.chat si riapre qui e l’agente riprende da solo.",
+      "back": "Torna qui e fai clic su L’ho consentito."
+    },
+    "panes": {
+      "screen": "Registrazione schermo",
+      "screen15": "Registrazione schermo e audio di sistema",
+      "disk": "Accesso completo al disco",
+      "accessibility": "Accessibilità",
+      "automation": "Automazione",
+      "app_management": "Gestione app",
+      "network": "Rete locale",
+      "camera": "Fotocamera",
+      "microphone": "Microfono"
+    },
+    "onTitle": "{{permission}} è attivo",
+    "goesOn": "{{agent}} riprende quello che stava facendo.",
+    "goOn": "Gli agenti in attesa riprendono quello che stavano facendo.",
+    "ok": "Fine"
   },
   "device": {
     "mac": "Mac",
@@ -23,6 +49,11 @@
   "windowTitle": {
     "welcome": "Benvenuto",
     "prefs": "Preferenze"
+  },
+  "background": {
+    "title": "agentes.chat è ancora aperto",
+    "bodyMac": "Lo trovi nella barra dei menu, in alto sullo schermo. Da lì puoi aprirlo o uscire.",
+    "bodyTray": "Lo trovi nell'area di notifica. Da lì puoi aprirlo o uscire."
   },
   "common": {
     "cancel": "Annulla",
@@ -488,9 +519,12 @@
     "done": "Connesso a {{org}}",
     "share": "Fallo usare a tutto lo spazio di lavoro",
     "internet": "Gli agenti usano la connessione internet di questo computer",
-    "internetOn": "I siti che gli agenti aprono vedono la tua posizione",
+    "internetOn": "Siti e server che gli agenti raggiungono vedono la tua posizione",
     "internetOff": "Disattivato: gli agenti usano la connessione abituale",
-    "internetHint": "Gli agenti del workspace aprono i siti tramite la connessione di questo computer. Solo siti web e mai nulla della tua rete. Finché questo computer è offline, usano la connessione abituale.",
+    "internetHint": "Gli agenti del workspace vanno online tramite la connessione di questo computer: siti web, git, SSH, database e altre connessioni TCP. Mai nulla della tua rete, né email sulla porta 25. L’IA degli agenti, le ricerche dei nomi, le chiamate e il resto del traffico UDP usano la connessione abituale, come tutto il resto finché questo computer è offline.",
+    "internetHintProxy": "Il browser degli agenti del workspace e i programmi che seguono le impostazioni del proxy (git via HTTPS, curl, la maggior parte degli strumenti da riga di comando) vanno online tramite la connessione di questo computer. SSH, i client di database e gli altri programmi che ignorano le impostazioni del proxy usano la connessione abituale, come l’IA degli agenti, le ricerche dei nomi e il traffico UDP. Mai nulla della tua rete, né email sulla porta 25. Finché questo computer è offline, tutto usa la connessione abituale.",
+    "internetOnly": "Usa solo l’internet di questo computer",
+    "internetOnlyHint": "Gli agenti usano solo l’internet di questo computer, anche per la loro IA, e mai la connessione abituale. Finché è offline, restano senza internet fino al suo ritorno.",
     "shareOff": "Solo tu per ora",
     "shareHint": "Gli agenti di tutti in {{org}} possono eseguirci attività, con il tuo utente.",
     "addFolders": "Aggiungi cartelle",

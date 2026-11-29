@@ -96,9 +96,13 @@ export interface FakeHost extends Host {
     screen: boolean;
     disk: boolean;
     networkAsks: number;
+    /** Screen Recording asked for (`requestScreenAccess`): macOS's prompt the first time, its pane after that. */
+    screenAsks: number;
     setup: SetupState | null;
     panes: (MacPermission | OsPermission)[];
   };
+  /** Every window shown, and whether it was kept up (`showWindow`'s `keep`). */
+  readonly shown: { name: WindowName; keep: boolean }[];
   /** The site in the main window asks this computer (ADR 0036): resolves with the popover's reply. */
   askThisMac(request: ThisMacRequest): Promise<{ ok: boolean; data: unknown }>;
 }
@@ -292,6 +296,7 @@ export function createFakeHost(
 
   const host: FakeHost = {
     window: initial,
+    shown: [],
     compat: { on: true, fellBack: false, own: false },
     fake: true,
     platform,
@@ -427,7 +432,8 @@ export function createFakeHost(
       }
     },
     setTrayVisible: async () => {},
-    showWindow: async (name) => {
+    showWindow: async (name, o) => {
+      host.shown.push({ name, keep: o?.keep === true });
       host.window = name;
       devChanged();
       for (const l of shownListeners) l(name);
@@ -682,11 +688,17 @@ export function createFakeHost(
       screen: options.macReady === true,
       disk: options.macReady === true,
       networkAsks: 0,
+      screenAsks: 0,
       setup: null,
       panes: [],
     },
     screenAccess: async () => platform !== "mac" || host.mac.screen,
-    requestScreenAccess: async () => host.mac.screen,
+    // As the app's: macOS's prompt once a run, System Settings's pane after that.
+    requestScreenAccess: async () => {
+      if (host.mac.screen) return true;
+      if (host.mac.screenAsks++ > 0) host.mac.panes.push("screen");
+      return false;
+    },
     diskAccess: async () => platform !== "mac" || host.mac.disk,
     askLocalNetwork: async () => {
       host.mac.networkAsks++;

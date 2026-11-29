@@ -13,7 +13,33 @@
       "camera": "Agen memerlukannya untuk memakai kamera {{device}} ini.",
       "microphone": "Agen memerlukannya untuk memakai mikrofon {{device}} ini.",
       "automation": "Agen memerlukannya untuk mengendalikan app lain di {{device}} ini."
-    }
+    },
+    "by": "Diminta oleh {{agent}}",
+    "how": "Cara mengizinkannya",
+    "steps": {
+      "settings": "Buka Pengaturan Sistem › Privasi & Keamanan › {{pane}}.",
+      "prefs": "Buka Preferensi Sistem › Keamanan & Privasi › Privasi › {{pane}}, lalu klik gembok untuk membuat perubahan.",
+      "turnOn": "Aktifkan agentes.chat.",
+      "turnOnAdd": "Aktifkan agentes.chat. Tidak ada di daftar? Klik +, lalu pilih agentes.chat di Aplikasi.",
+      "automation": "Di bawah agentes.chat, aktifkan app yang ingin dikendalikan agen.",
+      "reopen": "Saat macOS bertanya, pilih Keluar & Buka Ulang: agentes.chat terbuka lagi di sini dan agen lanjut sendiri.",
+      "back": "Kembali ke sini dan klik Sudah saya izinkan."
+    },
+    "panes": {
+      "screen": "Perekaman Layar",
+      "screen15": "Perekaman Layar & Audio Sistem",
+      "disk": "Akses Disk Penuh",
+      "accessibility": "Aksesibilitas",
+      "automation": "Otomatisasi",
+      "app_management": "Manajemen App",
+      "network": "Jaringan Lokal",
+      "camera": "Kamera",
+      "microphone": "Mikrofon"
+    },
+    "onTitle": "{{permission}} sudah aktif",
+    "goesOn": "{{agent}} melanjutkan pekerjaannya.",
+    "goOn": "Agen yang menunggu melanjutkan pekerjaan mereka.",
+    "ok": "Selesai"
   },
   "device": {
     "mac": "Mac",
@@ -23,6 +49,11 @@
   "windowTitle": {
     "welcome": "Selamat datang",
     "prefs": "Preferensi"
+  },
+  "background": {
+    "title": "agentes.chat masih berjalan",
+    "bodyMac": "Temukan di bar menu di bagian atas layar. Buka atau keluar dari sana.",
+    "bodyTray": "Temukan di baki sistem. Buka atau keluar dari sana."
   },
   "common": {
     "cancel": "Batal",
@@ -480,9 +511,12 @@
     "done": "Terhubung ke {{org}}",
     "share": "Izinkan seluruh ruang kerja memakainya",
     "internet": "Agen memakai internet komputer ini",
-    "internetOn": "Situs yang dibuka agen melihat lokasimu",
+    "internetOn": "Situs dan server yang dijangkau agen melihat lokasimu",
     "internetOff": "Mati: agen memakai koneksi biasa mereka",
-    "internetHint": "Agen di workspace membuka situs lewat koneksi komputer ini. Hanya situs web dan tidak pernah apa pun di jaringanmu sendiri. Selama komputer ini offline, mereka memakai koneksi biasa.",
+    "internetHint": "Agen di workspace terhubung ke internet lewat koneksi komputer ini: situs web, git, SSH, database, dan koneksi TCP lainnya. Tidak pernah apa pun di jaringanmu sendiri, dan tidak pernah email lewat port 25. AI agen, pencarian nama, panggilan, dan lalu lintas UDP lainnya memakai koneksi biasa mereka, begitu juga semuanya selama komputer ini offline.",
+    "internetHintProxy": "Browser agen di workspace dan program yang mengikuti pengaturan proxy (git lewat HTTPS, curl, sebagian besar alat baris perintah) terhubung ke internet lewat koneksi komputer ini. SSH, klien database, dan program lain yang mengabaikan pengaturan proxy memakai koneksi biasa mereka, begitu juga AI agen, pencarian nama, dan lalu lintas UDP. Tidak pernah apa pun di jaringanmu sendiri, dan tidak pernah email lewat port 25. Selama komputer ini offline, semuanya memakai koneksi biasa.",
+    "internetOnly": "Pakai hanya internet komputer ini",
+    "internetOnlyHint": "Agen hanya memakai internet komputer ini, termasuk untuk AI mereka, dan tidak pernah koneksi biasa. Selama komputer ini offline, agen tidak punya internet sampai komputer ini kembali.",
     "shareOff": "Hanya kamu untuk saat ini",
     "shareHint": "Agen semua orang di {{org}} bisa menjalankan tugas di sana sebagai penggunamu.",
     "addFolders": "Tambahkan folder",

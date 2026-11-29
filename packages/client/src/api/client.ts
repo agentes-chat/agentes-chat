@@ -6,6 +6,7 @@ import type { ChatPrefs } from "../lib/chat-look";
 import type { OnboardingStepId } from "../lib/onboarding";
 import type { LegacyPrefsPatch, LodiPrefs, LodiPrefsPatch } from "../lib/right-hand-prefs";
 import type { Seat } from "../lib/seat";
+import type { ServerRelease } from "../lib/server-release";
 import type { TeamWeekAct } from "../lib/team-week";
 import type { Wallpaper } from "../lib/wallpaper";
 import type { AudienceChoice } from "../lib/who-sees";
@@ -62,6 +63,9 @@ import type {
   AgentMailboxInput,
   AgentPlanUsage,
   AgentProposal,
+  AgentProxies,
+  AgentProxyTest,
+  AgentProxyView,
   AgentQuestion,
   AgentSecret,
   AgentSetup,
@@ -159,6 +163,13 @@ import type {
   FeedbackOffer,
   FileConversationRef,
   FileWave,
+  FirstAgentAdoptInput,
+  FirstAgentPicked,
+  FirstAgentRest,
+  FirstAgentStartInput,
+  FirstAgents,
+  FirstAgentsInput,
+  FirstDeliveryRow,
   ForeignMailbox,
   FormerAgent,
   GifKey,
@@ -338,6 +349,7 @@ import type {
   SkillInput,
   SkillPatch,
   SkillPick,
+  SkillProposal,
   SkillSettings,
   SkillSourceUpdate,
   SkillSuggestion,
@@ -396,6 +408,8 @@ import type {
   WorkingRun,
   WorkspaceActionCard,
   WorkspaceActionCardView,
+  WorkspaceBoot,
+  WorkspaceBootPart,
   WorkspaceLimits,
   WorkspaceMode,
   XcodeFixView,
@@ -416,6 +430,8 @@ export interface ApiClient {
   system: {
     health(): Promise<Health>;
     instance(): Promise<Instance>;
+    /** The newest server release on GitHub, asked from this device, never the server (Settings › About). */
+    serverRelease(): Promise<ServerRelease | null>;
     /** `null` unless I am the installation's owner (and not on agentes.chat itself). */
     telemetry(): Promise<ServerTelemetry | null>;
     setTelemetry(enabled: boolean): Promise<ServerTelemetry>;
@@ -684,6 +700,11 @@ export interface ApiClient {
     setSidebarToolOrder(orgId: string, order: SidebarItem[] | null): Promise<SidebarItem[]>;
     /** How my sidebar shows the agents, and what I pinned, here. */
     sidebarView(orgId: string): Promise<SidebarView>;
+    /**
+     * The workspace's first screen in one read (`GET …/boot`, ADR 0268): each part exactly what its own route answers.
+     * Absent from fakes; an older server answers 404 and each list is read on its own.
+     */
+    boot?(orgId: string, parts?: readonly WorkspaceBootPart[]): Promise<WorkspaceBoot>;
     /** Replaces my sidebar view here; answers with what the server kept. */
     setSidebarView(orgId: string, view: SidebarView): Promise<SidebarView>;
     /** My profile photo: a square image (JSON only: base64), already cropped. */
@@ -1044,6 +1065,39 @@ export interface ApiClient {
     /** Same-origin URL that downloads this workspace as a bundle (`.json`). */
     exportUrl(orgId: string): string;
   };
+  /**
+   * The first agents my own AI proposed (ADR 0264): sent through `propose_first_agents` or pasted, one picked into an
+   * agent. All of it works while the workspace waits for its first plan.
+   */
+  firstAgents: {
+    /** My newest proposal here, or null. */
+    latest(orgId: string): Promise<FirstAgents | null>;
+    /** An AI's answer pasted ("Sem conector? Cole a resposta"): 400 `first_agents.invalid` says what is wrong. */
+    paste(orgId: string, input: FirstAgentsInput): Promise<FirstAgents>;
+    /**
+     * "Criar o …": the option at `index` becomes one agent; again, the same one. `replace`: the onboarding's first agent
+     * made a moment ago, archived. 403 `create_agents_required`.
+     */
+    pick(orgId: string, proposalId: string, index: number, replace?: string | null): Promise<FirstAgentPicked>;
+    /** My first agent from an area of the onboarding, its first delivery kept. 403 `create_agents_required`. */
+    start(orgId: string, input: FirstAgentStartInput): Promise<FirstAgentPicked>;
+    /**
+     * An agent my import on the onboarding brought becomes my first agent, in the place of `replace`. 409
+     * `first_agents.kept` while another first agent of mine is kept and `replace` doesn't name it.
+     */
+    adopt(orgId: string, input: FirstAgentAdoptInput): Promise<FirstAgentPicked>;
+    /** The other agents my import on the onboarding left for later, with the export as read, or null. */
+    rest(orgId: string): Promise<FirstAgentRest | null>;
+    /** Lets them go: brought by my first agent's checklist, or turned down. */
+    dropRest(orgId: string): Promise<void>;
+    /** My first delivery here, or null. */
+    delivery(orgId: string): Promise<FirstDeliveryRow | null>;
+    /**
+     * Arms my first delivery as I leave the agent's step ("Continuar"): that agent's keeps its area and task; another
+     * agent of this workspace (one brought from another app) takes its place.
+     */
+    keepDelivery(orgId: string, agentId: string): Promise<FirstDeliveryRow>;
+  };
   chat: {
     channels(orgId: string): Promise<Channel[]>;
     /** `members` join right after you; another person among them has its agents answer in threads (ADR 0214). */
@@ -1075,6 +1129,11 @@ export interface ApiClient {
     archive(orgId: string, channelId: string): Promise<void>;
     /** An archived channel back as it was (its creator or who manages channels). */
     unarchive(orgId: string, channelId: string): Promise<void>;
+    /**
+     * "Duplicar canal" (who manages it): a new channel with its settings, people and agents, never its messages.
+     * `left`: members or exceptions the viewer may not place, kept out of the copy.
+     */
+    duplicate(orgId: string, channelId: string): Promise<{ channel: Channel; left: number }>;
     /** The archived channels the viewer may bring back, the latest first. */
     archived(orgId: string): Promise<ArchivedChannel[]>;
     /** Owners and admins, never #general: the channel and what it held go for good. `name`: typed to confirm. */
@@ -1195,6 +1254,8 @@ export interface ApiClient {
   connectors: {
     /** Connectors agentes.chat knows, with their scopes, plus the built-in scopes. */
     catalog(): Promise<ConnectorCatalog>;
+    /** Connector tools' names in `locale` by their catalog keys (`toolKey`); a key left out keeps its English words. */
+    toolLabels(orgId: string, locale: string, keys: string[]): Promise<Record<string, string>>;
     /** The team's connections and the person's own (no secrets). `others`: also everyone else's personal ones (who manages connectors gets them, as read-only rows). */
     list(orgId: string, options?: { others?: boolean }): Promise<Connection[]>;
     /**
@@ -1522,8 +1583,14 @@ export interface ApiClient {
       orgId: string,
       input: Omit<SkillDraft, "apps"> & { agentIds: string[]; personal?: boolean; defaultForNewAgents?: boolean },
     ): Promise<SkillDetail>;
-    /** A change asked in words: a new version, with undo. */
-    rewrite?(orgId: string, id: string, words: string): Promise<SkillDetail>;
+    /** A change asked in words, written by Lodi and nothing saved: what to show as a diff before applying it. */
+    propose?(orgId: string, id: string, words: string): Promise<SkillProposal>;
+    /** New text as a new version, with undo; refused (`skill.changed_meanwhile`) when the skill moved past `version`. */
+    saveText?(
+      orgId: string,
+      id: string,
+      input: { description: string; body: string; version: number; words?: string },
+    ): Promise<SkillDetail>;
     /** The library's skills that would help an agent, from its last week. */
     suggestions?(orgId: string, agentId: string): Promise<SkillSuggestion[]>;
     /** Whether the agent learns skills on its own. */
@@ -2291,9 +2358,16 @@ export interface ApiClient {
      * `desktop`: started in the desktop app's window, which opens the page in the browser and gets the return back.
      * `accountId` reconnects that mailbox (one that needs it) instead of adding one.
      */
+    /** `back`: started on the onboarding or a member's welcome page, which the sign-in returns to (ADR 0264 addendum). */
     connectComposio(
       orgId: string,
-      input: { provider: "gmail" | "outlook"; label?: string; accountId?: string; desktop?: boolean },
+      input: {
+        provider: "gmail" | "outlook";
+        label?: string;
+        accountId?: string;
+        desktop?: boolean;
+        back?: "onboarding" | "welcome";
+      },
     ): Promise<{ accountId: string; redirectUrl: string }>;
     /** A new name, actions, other addresses and the default From, or a new app password (reconnects an IMAP mailbox). */
     update(orgId: string, accountId: string, input: MailAccountUpdate): Promise<MailAccount>;
@@ -2364,6 +2438,20 @@ export interface ApiClient {
      * stay), and every live view gets it again. Resolves once it closed. Only who may drive it (403 otherwise).
      */
     restart(orgId: string, agentId: string): Promise<void>;
+  };
+  /**
+   * Proxies for agents (ADR 0262): the workspace's and each computer's own, never with their user or password. A
+   * computer's own wins there; either comes before a person's lent internet and the usual way.
+   */
+  agentProxies?: {
+    list(orgId: string): Promise<AgentProxies>;
+    /** 400 `proxy.invalid`, `url.internal`; 403 `proxy.forbidden`. */
+    set(orgId: string, input: { machineId: string | null; url: string }): Promise<AgentProxyView>;
+    remove(orgId: string, machineId: string | null): Promise<void>;
+    /** The typed `url`, or the saved one. 429 past 30 an hour. */
+    test(orgId: string, input: { machineId: string | null; url?: string }): Promise<AgentProxyTest>;
+    /** Saves the proxy an agent's card offers, then tests it. */
+    fromCard(orgId: string, messageId: string): Promise<{ proxy: AgentProxyView; test: AgentProxyTest }>;
   };
   /**
    * Browser profiles (ADR 0110): named, shared logins on one computer. Everyone sees the list; creating, choosing

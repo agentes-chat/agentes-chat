@@ -17,10 +17,49 @@ export const desktopEn = {
       microphone: "Agents need it to use this {{device}}'s microphone.",
       automation: "Agents need it to control other apps on this {{device}}.",
     },
+    /** Who asked, before the command that asked (shown beside it). */
+    by: "Asked by {{agent}}",
+    how: "How to allow it",
+    /** The steps in System Settings, in order; `{{pane}}` is one of `panes`, as macOS names it. */
+    steps: {
+      settings: "Open System Settings › Privacy & Security › {{pane}}.",
+      /** macOS 11 and 12. */
+      prefs: "Open System Preferences › Security & Privacy › Privacy › {{pane}}, and click the lock to make changes.",
+      turnOn: "Turn on agentes.chat.",
+      turnOnAdd: "Turn on agentes.chat. Not in the list? Click +, then choose agentes.chat in Applications.",
+      automation: "Under agentes.chat, turn on the app the agent wants to control.",
+      reopen: "When macOS asks, choose Quit & Reopen: agentes.chat opens again here, and the agent goes on by itself.",
+      back: "Come back here and click I allowed it.",
+    },
+    /** The panes as macOS names them in this language. */
+    panes: {
+      screen: "Screen Recording",
+      screen15: "Screen & System Audio Recording",
+      disk: "Full Disk Access",
+      accessibility: "Accessibility",
+      automation: "Automation",
+      app_management: "App Management",
+      network: "Local Network",
+      camera: "Camera",
+      microphone: "Microphone",
+    },
+    /** Opened again by macOS after the person allowed it. */
+    onTitle: "{{permission}} is on",
+    goesOn: "{{agent}} goes on with what it was doing.",
+    goOn: "The agents that waited on it go on with what they were doing.",
+    ok: "Done",
   },
   device: { mac: "Mac", windows: "PC", linux: "computer" },
   /** The app's own windows by name (the Dock's list, the Window menu, Mission Control). */
   windowTitle: { welcome: "Welcome", prefs: "Preferences" },
+  /** The notification the first time someone closes the main window: the app keeps running (background.rs). */
+  background: {
+    title: "agentes.chat is still running",
+    /** A Mac: the icon at the top right of the screen. */
+    bodyMac: "Find it in the menu bar at the top of the screen. Open it or quit it from there.",
+    /** Windows and Linux. */
+    bodyTray: "Find it in the system tray. Open it or quit it from there.",
+  },
   common: {
     cancel: "Cancel",
     close: "Close",
@@ -542,10 +581,17 @@ export const desktopEn = {
     share: "Let the whole workspace use it",
     /** A workspace with its own computer opens websites through this one's internet (ADR 0237); on by default. */
     internet: "Agents use this computer's internet",
-    internetOn: "Websites the agents open see your location",
+    internetOn: "Sites and servers the agents reach see your location",
     internetOff: "Off: agents use their usual connection",
     internetHint:
-      "The workspace's agents open websites through this computer's connection. Only websites and never anything on your own network. While this computer is offline, they use their usual connection.",
+      "The workspace's agents go online through this computer's connection: websites, git, SSH, databases and other TCP connections. Never anything on your own network, nor email on port 25. The agents' AI, name lookups, calls and other UDP traffic use their usual connection, and so does everything while this computer is offline.",
+    /** The same on a self-hosted server, where agents reach it through proxy settings (ADR 0237). */
+    internetHintProxy:
+      "The workspace's agents' browsers and the programs that follow proxy settings (git over HTTPS, curl, most command-line tools) go online through this computer's connection. SSH, database clients and other programs that ignore proxy settings use their usual connection, and so do the agents' AI, name lookups and UDP traffic. Never anything on your own network, nor email on port 25. While this computer is offline, everything uses the usual connection.",
+    /** Nested under `internet` while it is on (ADR 0237, amendment 2026-11-27 c). */
+    internetOnly: "Use only this computer's internet",
+    internetOnlyHint:
+      "Agents use only this computer's internet, their AI included, and never the usual connection. While it's offline, they have no internet until it's back.",
     shareOff: "Only you for now",
     shareHint: "Everyone's agents in {{org}} can run tasks on it, as your user.",
     addFolders: "Add folders",

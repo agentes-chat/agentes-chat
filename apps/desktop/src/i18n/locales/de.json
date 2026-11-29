@@ -13,7 +13,33 @@
       "camera": "Agenten brauchen das, um die Kamera dieses {{device}} zu nutzen.",
       "microphone": "Agenten brauchen das, um das Mikrofon dieses {{device}} zu nutzen.",
       "automation": "Agenten brauchen das, um andere Apps auf diesem {{device}} zu steuern."
-    }
+    },
+    "by": "Angefragt von {{agent}}",
+    "how": "So erlaubst du es",
+    "steps": {
+      "settings": "Öffne Systemeinstellungen › Datenschutz & Sicherheit › {{pane}}.",
+      "prefs": "Öffne Systemeinstellungen › Sicherheit › Datenschutz › {{pane}} und klicke auf das Schloss, um Änderungen vorzunehmen.",
+      "turnOn": "Schalte agentes.chat ein.",
+      "turnOnAdd": "Schalte agentes.chat ein. Nicht in der Liste? Klicke auf + und wähle agentes.chat unter Programme.",
+      "automation": "Schalte unter agentes.chat die App ein, die der Agent steuern möchte.",
+      "reopen": "Wenn macOS fragt, wähle Beenden & erneut öffnen: agentes.chat öffnet sich hier wieder und der Agent macht von selbst weiter.",
+      "back": "Komm hierher zurück und klicke auf Habe ich erlaubt."
+    },
+    "panes": {
+      "screen": "Bildschirmaufnahme",
+      "screen15": "Bildschirm- & Systemaudioaufnahme",
+      "disk": "Festplattenvollzugriff",
+      "accessibility": "Bedienungshilfen",
+      "automation": "Automation",
+      "app_management": "App-Verwaltung",
+      "network": "Lokales Netzwerk",
+      "camera": "Kamera",
+      "microphone": "Mikrofon"
+    },
+    "onTitle": "{{permission}} ist an",
+    "goesOn": "{{agent}} macht dort weiter, wo es aufgehört hat.",
+    "goOn": "Die Agenten, die darauf gewartet haben, machen weiter.",
+    "ok": "Fertig"
   },
   "device": {
     "mac": "Mac",
@@ -23,6 +49,11 @@
   "windowTitle": {
     "welcome": "Willkommen",
     "prefs": "Einstellungen"
+  },
+  "background": {
+    "title": "agentes.chat läuft weiter",
+    "bodyMac": "Du findest es in der Menüleiste oben am Bildschirm. Dort kannst du es öffnen oder beenden.",
+    "bodyTray": "Du findest es im Infobereich der Taskleiste. Dort kannst du es öffnen oder beenden."
   },
   "common": {
     "cancel": "Abbrechen",
@@ -484,9 +515,12 @@
     "done": "Mit {{org}} verbunden",
     "share": "Den ganzen Workspace nutzen lassen",
     "internet": "Agenten nutzen die Internetverbindung dieses Computers",
-    "internetOn": "Websites, die die Agenten öffnen, sehen deinen Standort",
+    "internetOn": "Websites und Server, die die Agenten erreichen, sehen deinen Standort",
     "internetOff": "Aus: Agenten nutzen ihre übliche Verbindung",
-    "internetHint": "Die Agenten des Workspace öffnen Websites über die Verbindung dieses Computers. Nur Websites und nie etwas in deinem eigenen Netzwerk. Solange dieser Computer offline ist, nutzen sie ihre übliche Verbindung.",
+    "internetHint": "Die Agenten des Workspace gehen über die Verbindung dieses Computers online: Websites, git, SSH, Datenbanken und andere TCP-Verbindungen. Nie etwas in deinem eigenen Netzwerk und keine E-Mails über Port 25. Die KI der Agenten, Namensabfragen, Anrufe und anderer UDP-Verkehr nutzen ihre übliche Verbindung, ebenso alles, solange dieser Computer offline ist.",
+    "internetHintProxy": "Der Browser der Agenten des Workspace und die Programme, die Proxy-Einstellungen befolgen (git über HTTPS, curl, die meisten Kommandozeilen-Tools), gehen über die Verbindung dieses Computers online. SSH, Datenbank-Clients und andere Programme, die Proxy-Einstellungen ignorieren, nutzen ihre übliche Verbindung, ebenso die KI der Agenten, Namensabfragen und UDP-Verkehr. Nie etwas in deinem eigenen Netzwerk und keine E-Mails über Port 25. Solange dieser Computer offline ist, nutzt alles die übliche Verbindung.",
+    "internetOnly": "Nur das Internet dieses Computers nutzen",
+    "internetOnlyHint": "Die Agenten nutzen nur das Internet dieses Computers, auch für ihre KI, und nie die übliche Verbindung. Solange er offline ist, haben sie kein Internet, bis er zurück ist.",
     "shareOff": "Vorerst nur du",
     "shareHint": "Die Agenten aller in {{org}} können dort Aufgaben ausführen, als dein Benutzer.",
     "addFolders": "Ordner hinzufügen",

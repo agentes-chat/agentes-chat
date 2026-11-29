@@ -13,7 +13,33 @@
       "camera": "Ajanların bu {{device}} kamerasını kullanması için gerekli.",
       "microphone": "Ajanların bu {{device}} mikrofonunu kullanması için gerekli.",
       "automation": "Ajanların bu {{device}} üzerindeki diğer uygulamaları kontrol etmesi için gerekli."
-    }
+    },
+    "by": "{{agent}} istedi",
+    "how": "Nasıl izin verilir",
+    "steps": {
+      "settings": "Sistem Ayarları › Gizlilik ve Güvenlik › {{pane}} bölümünü açın.",
+      "prefs": "Sistem Tercihleri › Güvenlik ve Gizlilik › Gizlilik › {{pane}} bölümünü açın ve değişiklik yapmak için kilide tıklayın.",
+      "turnOn": "agentes.chat’i açın.",
+      "turnOnAdd": "agentes.chat’i açın. Listede yok mu? + düğmesine tıklayın ve Uygulamalar’dan agentes.chat’i seçin.",
+      "automation": "agentes.chat altında, ajanın denetlemek istediği uygulamayı açın.",
+      "reopen": "macOS sorduğunda Çık ve Yeniden Aç’ı seçin: agentes.chat burada yeniden açılır ve ajan kendiliğinden devam eder.",
+      "back": "Buraya dönün ve İzin verdim’e tıklayın."
+    },
+    "panes": {
+      "screen": "Ekran Kaydı",
+      "screen15": "Ekran ve Sistem Sesi Kaydı",
+      "disk": "Tam Disk Erişimi",
+      "accessibility": "Erişilebilirlik",
+      "automation": "Otomasyon",
+      "app_management": "Uygulama Yönetimi",
+      "network": "Yerel Ağ",
+      "camera": "Kamera",
+      "microphone": "Mikrofon"
+    },
+    "onTitle": "{{permission}} açık",
+    "goesOn": "{{agent}} yaptığı işe devam ediyor.",
+    "goOn": "Bekleyen ajanlar yaptıkları işe devam ediyor.",
+    "ok": "Bitti"
   },
   "device": {
     "mac": "Mac",
@@ -23,6 +49,11 @@
   "windowTitle": {
     "welcome": "Hoş geldiniz",
     "prefs": "Tercihler"
+  },
+  "background": {
+    "title": "agentes.chat çalışmaya devam ediyor",
+    "bodyMac": "Ekranın üstündeki menü çubuğunda. Oradan açabilir veya çıkabilirsin.",
+    "bodyTray": "Sistem tepsisinde. Oradan açabilir veya çıkabilirsin."
   },
   "common": {
     "cancel": "İptal",
@@ -484,9 +515,12 @@
     "done": "{{org}} ile bağlandı",
     "share": "Tüm çalışma alanı kullansın",
     "internet": "Ajanlar bu bilgisayarın internetini kullanır",
-    "internetOn": "Ajanların açtığı siteler konumunu görür",
+    "internetOn": "Ajanların eriştiği siteler ve sunucular konumunu görür",
     "internetOff": "Kapalı: ajanlar her zamanki bağlantılarını kullanır",
-    "internetHint": "Çalışma alanının ajanları siteleri bu bilgisayarın bağlantısıyla açar. Yalnızca web siteleri açılır, kendi ağındaki hiçbir şeye asla erişilmez. Bu bilgisayar çevrimdışıyken her zamanki bağlantılarını kullanırlar.",
+    "internetHint": "Çalışma alanının ajanları bu bilgisayarın bağlantısı üzerinden çevrimiçi olur: web siteleri, git, SSH, veritabanları ve diğer TCP bağlantıları. Kendi ağındaki hiçbir şeye asla erişilmez, 25 numaralı porttan e-posta da gönderilmez. Ajanların yapay zekâsı, ad sorguları, aramalar ve diğer UDP trafiği her zamanki bağlantılarını kullanır, bu bilgisayar çevrimdışıyken de her şey öyle.",
+    "internetHintProxy": "Çalışma alanının ajanlarının tarayıcısı ve proxy ayarlarına uyan programlar (HTTPS üzerinden git, curl, çoğu komut satırı aracı) bu bilgisayarın bağlantısı üzerinden çevrimiçi olur. SSH, veritabanı istemcileri ve proxy ayarlarını yok sayan diğer programlar her zamanki bağlantılarını kullanır, ajanların yapay zekâsı, ad sorguları ve UDP trafiği de öyle. Kendi ağındaki hiçbir şeye asla erişilmez, 25 numaralı porttan e-posta da gönderilmez. Bu bilgisayar çevrimdışıyken her şey her zamanki bağlantıyı kullanır.",
+    "internetOnly": "Yalnızca bu bilgisayarın internetini kullan",
+    "internetOnlyHint": "Ajanlar, yapay zekâları dahil yalnızca bu bilgisayarın internetini kullanır, her zamanki bağlantıyı asla kullanmaz. Bu bilgisayar çevrimdışıyken, geri gelene kadar internetleri olmaz.",
     "shareOff": "Şimdilik yalnızca siz",
     "shareHint": "{{org}} içindeki herkesin ajanları üzerinde sizin kullanıcınız olarak görev çalıştırabilir.",
     "addFolders": "Klasör ekle",

@@ -81,8 +81,8 @@ export function Face({
 }
 
 /**
- * Nobody to show, the workspace itself telling (its computer, its standing): what it is about, as an icon. Someone
- * asking to join isn't a member yet: their initials.
+ * Nobody to show, the workspace itself telling (its computer, its standing): what it is about, as an icon, else a bell.
+ * Someone asking to join isn't a member yet: their initials.
  */
 export function SystemFace({ n, className = "nt-av24" }: { n: AppNotification; className?: string }) {
   // A board's notice with nobody named: its agent (ADR 0135).
@@ -145,11 +145,13 @@ export function SystemFace({ n, className = "nt-av24" }: { n: AppNotification; c
         <Icon name="wallet" size={16} />
       </span>
     );
-  if (n.kind !== "org_standing") return null;
   const status = n.latest.statusTo;
+  // Any other notice with nobody named: a bell, never an empty face (the inbox's header would close up around it).
+  const icon =
+    n.kind !== "org_standing" ? "bell" : status === "active" ? "check" : status === "suspended" ? "block" : "pause";
   return (
     <span className={cx("nt-sys", className)} aria-hidden="true">
-      <Icon name={status === "active" ? "check" : status === "suspended" ? "block" : "pause"} size={16} />
+      <Icon name={icon} size={16} />
     </span>
   );
 }
@@ -224,6 +226,7 @@ type WhatKey =
   | "adminAskCreate"
   | "adminAskWebhook"
   | "adminAskVoice"
+  | "adminAskConnector"
   | "reaction";
 
 /** The line on top of a row: who did what, where. */
@@ -424,7 +427,9 @@ export function Headline({
           ? k("adminAskWebhook", { name, service: n.latest.title ?? "" })
           : n.latest.reason === "voice"
             ? k("adminAskVoice", { name })
-            : k("adminAskCreate", { name });
+            : n.latest.reason === "connector"
+              ? k("adminAskConnector", { name, service: n.latest.title ?? "" })
+              : k("adminAskCreate", { name });
     case "approval_cover":
       return k(
         n.latest.statusTo === "declined"
