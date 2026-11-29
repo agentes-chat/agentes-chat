@@ -4,21 +4,17 @@
     "send": "Gửi"
   },
   "categories": {
-    "title": "Danh mục",
-    "where": "Nơi #{{channel}} hiển thị",
-    "whereHelp": "Thay đổi cho mọi người. Ai tham gia kênh vẫn giữ nguyên.",
-    "create": "Tạo",
-    "endOfList": "Đi đến cuối danh sách cho mọi người.",
-    "channelCount_other": "{{count}} kênh",
-    "none": "Chưa có danh mục nào.",
-    "manageHint": "Thứ tự, tên và xóa",
-    "deleteTitle": "Xóa {{name}}?",
-    "order": "Vị trí trong danh sách",
     "up": "Di chuyển lên",
     "down": "Di chuyển xuống",
-    "position": "{{at}} trên {{count}}.",
-    "channelPosition": "{{at}} trên {{count}}.",
-    "itsChannels": "Các kênh"
+    "channelPosition": "{{at}} trên {{count}}."
+  },
+  "sections": {
+    "title": "Mục",
+    "where": "Nơi #{{channel}} hiển thị với bạn",
+    "whereHelp": "Chỉ danh sách của bạn thay đổi. Mỗi người tự sắp xếp các mục của mình.",
+    "none": "Không có mục",
+    "order": "Vị trí trong mục",
+    "tooLong": "Dùng tối đa 40 ký tự."
   },
   "blocks": {
     "send": "Gửi",
@@ -69,6 +65,15 @@
     "more": "Xem tất cả {{count}} dòng",
     "gone": "Mã này không còn mở nữa."
   },
+  "table": {
+    "label_other": "Bảng · {{count}} hàng",
+    "title": "Bảng",
+    "rows_other": "{{count}} hàng",
+    "copy": "Sao chép bảng",
+    "copied": "Đã sao chép bảng",
+    "more": "Xem tất cả {{count}} hàng",
+    "gone": "Bảng này không còn mở nữa."
+  },
   "time": {
     "today": "Hôm nay",
     "yesterday": "Hôm qua",
@@ -112,6 +117,8 @@
     "directChat": "Trò chuyện riêng"
   },
   "approval": {
+    "cancelAheadTitle": "Hủy hành động đã lên lịch này?",
+    "cancelAheadText": "Nó sẽ không chạy vào giờ đã định. Để làm sau, hãy phê duyệt lại khi agent yêu cầu.",
     "asksIn": "xin bạn phê duyệt · #{{channel}}",
     "asksYou": "xin bạn phê duyệt",
     "expiresIn_other": "hết hạn sau {{count}} phút",
@@ -181,11 +188,11 @@
       "text": "Nó có thể đang ngừng hoạt động hoặc nằm ngoài mạng của bạn. Các cuộc trò chuyện của bạn tự hiện lại khi nó trở lại.",
       "kept": "Đang hiện những gì đã có trong ứng dụng."
     },
-    "pinned": "Đã ghim",
+    "favorites": "Yêu thích",
     "recent": "Gần đây",
     "view": {
       "title": "Hiện các cuộc trò chuyện",
-      "sectors": "Khu vực",
+      "sections": "Các mục",
       "dms": "Tin nhắn riêng",
       "channels": "Các kênh"
     },
@@ -318,11 +325,15 @@
     "recording": "Đang ghi",
     "discard": "Xóa",
     "send": "Gửi",
-    "seeAll": "Xem tất cả"
+    "seeAll": "Xem tất cả",
+    "nowPlaying": "Tin nhắn thoại",
+    "nowPlayingFile": "Âm thanh"
   },
   "chat": {
+    "followUpCancelTitle": "Hủy lần trở lại của {{name}} {{when}}?",
     "someone": "Ai đó",
     "handedTo": "Đã giao cho {{name}}",
+    "inBackground": "Đang chạy nền",
     "pairAsked": "{{from}} đã hỏi",
     "messageTo": "Nhắn tin cho {{name}}",
     "messageIn": "Nhắn tin trong {{channel}}",
@@ -821,6 +832,7 @@
   },
   "agent": {
     "talk": "Trò chuyện",
+    "responsible": "Chủ sở hữu",
     "task": "Tác vụ",
     "owner": "chủ sở hữu: {{name}}",
     "cantTalk": "Agent này không làm việc với bạn.",
@@ -882,6 +894,8 @@
       "admin_ask_channel_agent": "{{names}} yêu cầu bạn thêm {{agent}} vào #{{label}}",
       "admin_ask_create_agents": "{{names}} xin được phép tạo agent",
       "admin_ask_webhook": "{{names}} yêu cầu bạn thiết lập webhook {{service}} cho các quy trình định kỳ",
+      "admin_ask_voice": "{{names}} yêu cầu bạn bật tin nhắn thoại",
+      "admin_ask_connector": "{{names}} yêu cầu bạn kết nối {{service}}",
       "routine_paused_other": "Quy trình định kỳ đã tạm dừng",
       "routine_stalled_other": "Quy trình định kỳ đang chờ máy tính",
       "agent_unreached_other": "Một quy trình định kỳ không gọi được agent",
@@ -917,6 +931,8 @@
       "plan_model_dropped_other": "{{model}} đã rời khỏi {{plan}}. {{names}} tạm thời dùng {{runs}}",
       "computer_disk_full_other": "Ổ đĩa của một máy tính gần đầy",
       "computer_no_chrome_other": "Các máy tính cần Google Chrome. Tải tại google.com/chrome",
+      "computer_down_other": "Một máy tính không phản hồi",
+      "computer_back_other": "Một máy tính đã trở lại",
       "app_created_other": "Một ứng dụng AI đã tạo ra nội dung cho bạn"
     },
     "markRead": "Đánh dấu đã đọc",
@@ -1275,7 +1291,9 @@
       "priority": "Mức ưu tiên",
       "assignee": "Người thực hiện",
       "cancel": "Hủy tác vụ",
-      "canceled": "#{{number}} đã hủy"
+      "canceled": "#{{number}} đã hủy",
+      "cancelTitle": "Hủy tác vụ #{{number}}?",
+      "cancelText": "Nó rời khỏi các tác vụ đang mở. Bạn có thể mở lại sau."
     },
     "nobody": "Không ai",
     "you": "Bạn",
@@ -1406,7 +1424,40 @@
       "lastDay": "Ngày cuối cùng"
     }
   },
+  "calendar": {
+    "proposalBy": "Đề xuất của {{name}}",
+    "confirm": "Xác nhận",
+    "due": "đến hạn",
+    "allDay": "cả ngày",
+    "until": "đến {{time}}",
+    "nothingThatDay": "Chưa có gì được lên lịch.",
+    "after": "Sau đó",
+    "showWeek": "Chỉ hiện tuần",
+    "showMonth": "Hiện tháng",
+    "day": "Ngày",
+    "time": "Thời gian",
+    "repeats": "Lặp lại",
+    "going": "Bạn có đi không?",
+    "participantsCount": "Người tham gia · {{count}}",
+    "timeRange": "{{from}} đến {{to}}",
+    "dayRange": "{{from}} đến {{to}}",
+    "noAnswer": "chưa trả lời",
+    "agentPrepares": "Chuẩn bị bản tóm tắt trước",
+    "task": "Tác vụ",
+    "conversation": "Cuộc trò chuyện",
+    "deleteEvent": "Xóa sự kiện",
+    "deleteAsk": "Xóa sự kiện này?",
+    "starts": "Bắt đầu",
+    "ends": "Kết thúc",
+    "noRepeat": "Không lặp lại",
+    "addPeople": "Thêm người hoặc agent"
+  },
   "coding": {
+    "removeTitle": "Đưa {{name}} ra khỏi phiên?",
+    "removeText": "Họ sẽ không còn thấy phiên và cuộc trò chuyện của nó. Để đưa họ quay lại, gõ @ và tên của họ trong cuộc trò chuyện.",
+    "removeConfirm": "Đưa ra",
+    "leaveTitle": "Rời khỏi phiên?",
+    "leaveText": "Nó sẽ rời khỏi danh sách của bạn. Để quay lại, ai đó trong phiên phải gọi bạn vào.",
     "pill": "{{who}}. Xem code",
     "seeChanges": "Xem các thay đổi",
     "project": "Dự án",
@@ -1431,8 +1482,22 @@
   "taskManager": {
     "loadFailed": "Không tải được các tác vụ.",
     "gone": "Tác vụ này không còn ở đây nữa.",
-    "quiet": "Không có gì đang thực hiện",
-    "doneToday_other": "{{count}} đã xong hôm nay",
+    "title": "Đang thực hiện",
+    "sections": {
+      "you": "Đang chờ bạn",
+      "working": "Đang làm việc",
+      "later": "Sau đó"
+    },
+    "computerBusy": "{{name}} đang bận.",
+    "wantsOk": "Muốn bạn đồng ý",
+    "asked": "Đã hỏi bạn một câu hỏi",
+    "routine": "Quy trình định kỳ",
+    "asks": "Những gì {{name}} yêu cầu",
+    "approveNote": "{{name}} tiếp tục ngay khi bạn phê duyệt.",
+    "answer": "Trả lời trong cuộc trò chuyện",
+    "progress": "Tiến độ",
+    "allSteps_other": "Xem tất cả {{count}} bước",
+    "stopAll_other": "Dừng tất cả {{count}} tác vụ",
     "request": "Yêu cầu",
     "stopTitle": "Dừng “{{title}}”?",
     "stopBody": "{{name}} sẽ dừng ngay và báo cho cuộc trò chuyện những gì đã làm được đến giờ."
@@ -1842,6 +1907,8 @@
       "name": "Tên",
       "renamed": "Đã đổi tên thành {{name}}",
       "stop": "Dừng {{name}}",
+      "stopTitle": "Dừng {{name}} trên {{device}}?",
+      "stopText": "Những gì đang chạy trên đó dừng ngay. Bạn có thể yêu cầu lại sau.",
       "stopped": "{{device}} đã trở lại từ {{name}}",
       "forget": "Quên điện thoại này",
       "forgetTitle": "Quên {{name}}?",
@@ -1991,10 +2058,12 @@
       "tool_request": "{{names}} xin bạn bật {{tool}} trên {{device}} của bạn",
       "cli_request": "{{names}} xin bạn cài {{tool}} trên {{device}} của bạn",
       "folder_request": "{{names}} xin thư mục {{path}} trên {{device}} của bạn",
+      "internet_shared": "Agent giờ mở các trang web qua internet của {{device}}",
       "allowOnce": "Cho phép một lần",
       "always": "Luôn cho phép {{name}}",
       "no": "Không",
-      "stop": "Dừng"
+      "stop": "Dừng",
+      "stopTitle": "Dừng việc dùng {{device}}?"
     },
     "wait": {
       "waiting": "Đang chờ {{device}}",
@@ -2193,6 +2262,8 @@
     "failed": "Không lưu được. Thử lại."
   },
   "ai": {
+    "dontRunTitle": "Không chạy yêu cầu này?",
+    "dontRunText": "Yêu cầu này đã hủy và sẽ không chạy khi giới hạn quay lại.",
     "yourPlan": "Gói AI của bạn",
     "plansSub": "Claude, ChatGPT, Gemini, GLM và các gói khác",
     "plansFoot": "Các agent suy nghĩ bằng gói của bạn, không cần khóa API. Gói đăng nhập trên máy tính của agent.",
@@ -2680,11 +2751,12 @@
     },
     "formatAuto": "{{name}} chọn cái tốt nhất",
     "newWidget": {
-      "alerts": "Cảnh báo",
       "realData": "Dữ liệu thật",
       "editAsk": "Đổi yêu cầu",
       "asked": "“{{ask}}”",
-      "autoFormat": "Định dạng tự động"
+      "testReal": "Thử với dữ liệu thật",
+      "addHome": "Thêm vào Trang chủ",
+      "addTo": "Thêm vào {{where}}"
     },
     "agentPick": {
       "search": "Tìm agent",
@@ -3110,7 +3182,8 @@
       "workspaceSub": "Khóa API của không gian làm việc",
       "key": "Khóa API",
       "keyDefault": "mặc định của không gian làm việc",
-      "api": "API"
+      "api": "API",
+      "asksMove": "{{agent}} ngừng dùng tài khoản này."
     },
     "missionAi": "AI",
     "missionLocked": "Ai làm việc được chọn trước khi Bắt đầu. Mô hình có thể thay đổi bất cứ lúc nào."

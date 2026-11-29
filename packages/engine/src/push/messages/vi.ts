@@ -65,6 +65,8 @@ export const strings: Partial<PushStrings> = {
   deviceJoinRequestBody: "Chạm để cho tham gia hoặc từ chối.",
   waitingTitle: "Có điều gì đó đang chờ bạn",
   openBody: "Chạm để mở.",
+  cutBody: "Đã dừng trước khi xong. Yêu cầu lại để tiếp tục.",
+  movedBody: "Việc này sẽ mất một lúc, nên tôi sẽ tiếp tục trong nền.",
   sentGif: "Đã gửi một GIF",
   sentSticker: "Đã gửi một sticker",
   sentVoice: "Đã gửi một tin nhắn thoại",
@@ -88,11 +90,13 @@ export const strings: Partial<PushStrings> = {
   deviceFolderTitle: (a, f, d) => (f ? `${a} xin ${f} trên ${d} của bạn` : `${a} xin một thư mục trên ${d} của bạn`),
   deviceFolderBody: "Hãy cho phép trong ứng dụng trên máy tính đó.",
   adminAskTitle: (a, what, l) =>
-    what === "channel_agent"
-      ? `${a} nhờ bạn thêm một agent vào #${l}`
-      : what === "create_agents"
-        ? `${a} xin được phép tạo agent`
-        : `${a} nhờ bạn thiết lập webhook ${l} cho các quy trình định kỳ`,
+    what === "voice"
+      ? `${a} nhờ bạn bật tin nhắn thoại`
+      : what === "channel_agent"
+        ? `${a} nhờ bạn thêm một agent vào #${l}`
+        : what === "create_agents"
+          ? `${a} xin được phép tạo agent`
+          : `${a} nhờ bạn thiết lập webhook ${l} cho các quy trình định kỳ`,
   deviceWaitingTitle: (p, d) => `Agent của ${p} đang chờ ${d} của bạn`,
   deviceWaitingBody: "Nó sẽ bắt đầu khi máy quay lại.",
   teamWeekReady: "Tuần của nhóm bạn đã sẵn sàng",
