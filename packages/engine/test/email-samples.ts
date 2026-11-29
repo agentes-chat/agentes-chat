@@ -368,6 +368,34 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     display: "5511900000001",
     url: APP,
   },
+  /** "Email me a link" or "Forgot your PIN?" on the confirm page (ADR 0226). */
+  "surface_pin_reset.en": {
+    kind: "surface_pin_reset",
+    locale: "en",
+    surface: "Example Chat",
+    url: `${APP}/email-undo?kind=surface-pin&token=Pq4dQ9xWm4Lp7Rt1Vb8Nc3Zs6Yf0Ja5Ue`,
+  },
+  "surface_pin_reset.pt-BR": {
+    kind: "surface_pin_reset",
+    locale: "pt-BR",
+    surface: "Example Chat",
+    url: `${APP}/email-undo?kind=surface-pin&token=Pq4dQ9xWm4Lp7Rt1Vb8Nc3Zs6Yf0Ja5Ue`,
+  },
+  /** Three wrong PINs on the confirm page: the second lock, an hour (ADR 0226). */
+  "surface_pin_locked.en": {
+    kind: "surface_pin_locked",
+    locale: "en",
+    surface: "Example Chat",
+    step: 1,
+    url: `${APP}/org/${ORG}/settings/notifications`,
+  },
+  "surface_pin_locked.pt-BR": {
+    kind: "surface_pin_locked",
+    locale: "pt-BR",
+    surface: "Example Chat",
+    step: 1,
+    url: `${APP}/org/${ORG}/settings/notifications`,
+  },
   /** To an owner: a button to restore it. */
   "workspace_deleting-owner.en": {
     kind: "workspace_deleting",
@@ -416,6 +444,19 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     now: { mode: "everyone", names: [] },
     url: `${APP}/org/${ORG}/agents/${ORG}?tab=settings&sec=audience`,
   },
+  /** An admin let everyone be answered on a teammate's Claude account that answered only its agents' owners. */
+  "account_opened.pt-BR": {
+    kind: "account_opened",
+    locale: "pt-BR",
+    orgName: "Padaria Souza",
+    byName: "Carlos Souza",
+    account: "Trabalho",
+    plan: "Claude",
+    right: "reply",
+    was: { mode: "owner", names: [] },
+    now: { mode: "everyone", names: [] },
+    url: `${APP}/org/${ORG}/settings/usage`,
+  },
   /** An admin gave an agent a teammate's Claude plan (`use_others_plans`). */
   "plan_lent.pt-BR": {
     kind: "plan_lent",
@@ -435,6 +476,41 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     channels: 3,
     routines: 2,
     url: `${APP}/org/${ORG}/settings/billing`,
+  },
+  /**
+   * Its first agent was picked from what the person's own AI proposed (ADR 0264): that agent, ready, and what it
+   * delivers on its first day, instead of the counts.
+   */
+  "plan_waiting-picked.en": {
+    kind: "plan_waiting",
+    locale: "en",
+    orgName: "Souza Bakery",
+    agents: 1,
+    channels: 1,
+    routines: 1,
+    url: `${APP}/org/${ORG}/settings/billing`,
+    picked: {
+      agentName: "Iara",
+      role: "Billing",
+      today: ["The list of who is late", "A reminder ready for each one"],
+      ai: "Claude",
+    },
+  },
+  /** Its second reminder, on the third day: the first day's deliveries that haven't started yet. */
+  "plan_waiting-picked-later.pt-BR": {
+    kind: "plan_waiting",
+    locale: "pt-BR",
+    orgName: "Padaria Souza",
+    agents: 1,
+    channels: 1,
+    routines: 1,
+    url: `${APP}/org/${ORG}/settings/billing`,
+    picked: {
+      agentName: "Caio",
+      role: "Cobrança",
+      today: ["A lista de quem está atrasado", "Um lembrete pronto para cada um"],
+      later: true,
+    },
   },
   /** Deleted by the person: the date, the workspace that closed with it, and how to come back. */
   "account_deleting.en": {
@@ -590,6 +666,8 @@ export const PERSONAL_EMAIL_SAMPLES: Record<string, EmailTemplate> = Object.from
     "plan_opened.en",
     "plan_lent.pt-BR",
     "plan_waiting.pt-BR",
+    "plan_waiting-picked.en",
+    "plan_waiting-picked-later.pt-BR",
   ].map((id) => {
     const sample = EMAIL_SAMPLES[id] as EmailTemplate;
     const orgName = sample.locale === "pt-BR" ? "Pessoal" : "Personal";
