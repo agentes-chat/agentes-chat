@@ -62,6 +62,8 @@ export interface DialogProps {
   width?: number;
   children: ReactNode;
   className?: string;
+  /** A class for the scrim behind it, for a dialog whose backdrop is its own (the welcome tour's sky). */
+  scrimClassName?: string;
   /** Esc pressed: call `preventDefault()` to keep the dialog open (e.g. close an inner pane first). */
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   /** Before the title (an avatar). */
@@ -70,6 +72,8 @@ export interface DialogProps {
   subtitle?: ReactNode;
   /** The head's own actions, before the close button. */
   actions?: ReactNode;
+  /** Art over the head, edge to edge (a service's brand in the connectors store); the close sits on it. */
+  cover?: ReactNode;
   /**
    * The field the dialog starts on. Unlike `autoFocus`, it holds when the dialog opens over another one: React gives
    * an autoFocus field the focus before this dialog's trap is up, and the trap of the dialog under it takes it back.
@@ -101,10 +105,12 @@ export function Dialog({
   width = 600,
   children,
   className,
+  scrimClassName,
   onEscapeKeyDown,
   leading,
   subtitle,
   actions,
+  cover,
   initialFocus,
   bare = false,
   unsaved = false,
@@ -133,7 +139,7 @@ export function Dialog({
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       <RDialog.Portal>
-        <RDialog.Overlay className="ac-dialog__scrim" />
+        <RDialog.Overlay className={cx("ac-dialog__scrim", scrimClassName)} />
         <RDialog.Content
           className={cx("ac-dialog", className)}
           style={{ "--ac-dialog-width": `${width}px` } as CSSProperties}
@@ -175,6 +181,7 @@ export function Dialog({
           // Without a description, tell Radix there is none (it warns otherwise).
           {...(description ? {} : { "aria-describedby": undefined })}
         >
+          {cover && !bare && <div className="ac-dialog__cover">{cover}</div>}
           {bare ? (
             <RDialog.Title className="ac-visually-hidden">{title}</RDialog.Title>
           ) : (
@@ -232,11 +239,17 @@ export function DialogBody({ className, ...rest }: React.HTMLAttributes<HTMLDivE
 
 export function DialogFooter({
   note,
+  busyNote,
   bar,
   className,
   children,
 }: {
   note?: ReactNode;
+  /**
+   * While something runs (a connection being tested): its words in the note's place, laid over the note so the footer
+   * keeps the note's size and its buttons stay where they are.
+   */
+  busyNote?: ReactNode;
   /** Footer separated by a line (lists). */
   bar?: boolean;
   className?: string;
@@ -249,7 +262,18 @@ export function DialogFooter({
     <div className={cx("ac-dialog__foot", bar && "ac-dialog__foot--bar", className)}>
       {note !== undefined ? (
         <>
-          <span className="ac-dialog__foot-note">{note}</span>
+          <span className="ac-dialog__foot-note">
+            {busyNote == null ? (
+              note
+            ) : (
+              <span className="ac-dialog__foot-swap">
+                <span className="ac-dialog__foot-swap-off" aria-hidden="true">
+                  {note}
+                </span>
+                <span role="status">{busyNote}</span>
+              </span>
+            )}
+          </span>
           <div className="ac-dialog__foot-acts">{children}</div>
         </>
       ) : (

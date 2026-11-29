@@ -37,11 +37,12 @@ export const placeAfter = (
 /**
  * SQL: `userId` asked the run `r`: they wrote the message its conversation started from (`thread_root_id`). For a run
  * that answers in the channel itself that is its trigger; for one that answers under a message of the main timeline
- * (ADR 0214) it is that message, however the run went on from it.
+ * (ADR 0214) it is that message, however the run went on from it. Under the agent's own first message (ADR 0261) it is
+ * who asked for that turn, kept on the message.
  */
 export const askedBy = (r: SQL, userId: string | null) =>
   sql`exists (select 1 from messages ja where ja.org_id = ${r}.org_id and ja.id = ${r}.thread_root_id
-    and ja.author_user_id = ${userId})`;
+    and coalesce(ja.author_user_id, ja.meta->'turnThread'->>'askedBy') = ${userId})`;
 
 /** Where a message reaches an agent's runs from (`joinsRun`). */
 export type Arrival =
@@ -85,7 +86,7 @@ export const workKeepsThread = (r: SQL) =>
  * from who asked for it: anyone else's runs after the work, as them, so it never acts on the asker's access.
  */
 export const workTakesPersonMessage = (r: SQL, userId: string | null) =>
-  sql`(${r}.work_id is null or (${r}.status = 'waiting_input' and ${r}.transcript->'waitingForBrain' is null and ${workKeepsThread(r)}
+  sql`(${r}.work_id is null or (${r}.status = 'waiting_input' and coalesce(${r}.state, ${r}.transcript)->'waitingForBrain' is null and ${workKeepsThread(r)}
     and exists (select 1 from agent_works w where w.id = ${r}.work_id and w.requested_by_user_id = ${userId})))`;
 
 /**
@@ -93,4 +94,4 @@ export const workTakesPersonMessage = (r: SQL, userId: string | null) =>
  * computer, it takes every new message of its conversation instead of a second run beside it.
  */
 export const waitsOnUsage = (r: SQL) =>
-  sql`(${r}.status = 'waiting_input' and ${r}.transcript->'waitingForBrain'->>'code' in ('plan_limit', 'budget'))`;
+  sql`(${r}.status = 'waiting_input' and coalesce(${r}.state, ${r}.transcript)->'waitingForBrain'->>'code' in ('plan_limit', 'budget'))`;

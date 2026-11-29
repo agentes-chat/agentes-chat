@@ -9,7 +9,7 @@ const src = (path: string) => readFileSync(join(import.meta.dir, "..", "..", "sr
 describe("the settings and Você page frames", () => {
   test("a form page lets a drag take the keyboard away, and its docked action rides over the keyboard", () => {
     const page = src("features/settings/parts.tsx");
-    expect(page).toContain('keyboardDismissMode="interactive"');
+    expect(page).toContain("keyboardDismissMode={DRAG_DISMISS}");
     // The docked action sits over the keyboard (over the system's ‹ › bar too) and a focused field stays clear of it.
     expect(page).toContain("<KeyboardStickyView");
     expect(page).toContain("offset={{ opened: insets.bottom - toolbarRoom }}");
@@ -17,7 +17,8 @@ describe("the settings and Você page frames", () => {
     expect(page).toContain("bottomOffset={bar + FIELD_CLEARANCE}");
     // The home indicator's room is the docked bar's, never added twice under the content.
     expect(page).toContain("paddingBottom: bottom ? 24 : 24 + insets.bottom");
-    expect(src("features/me/parts.tsx")).toContain('keyboardDismissMode="interactive"');
+    // A drag takes the keyboard away on both platforms ("interactive" on iOS, "on-drag" on Android).
+    expect(src("features/me/parts.tsx")).toContain("keyboardDismissMode={DRAG_DISMISS}");
   });
 
   test("a list read from the server is read again on a pull, on both frames", () => {
@@ -32,10 +33,10 @@ describe("the settings and Você page frames", () => {
 });
 
 describe("no field takes the keyboard as its screen opens", () => {
-  test("renaming a computer, a new category, suggesting someone, an invitation's note, a server's address", () => {
+  test("renaming a computer, a channel's sector, suggesting someone, an invitation's note, a server's address", () => {
     for (const file of [
       "features/settings/MachineScreen.tsx",
-      "features/categories/CategoryScreens.tsx",
+      "features/channel-sectors/PickSectorScreen.tsx",
       "features/members/SuggestPerson.tsx",
       "features/members/InvitePickers.tsx",
       "features/server/ServerAddress.tsx",
@@ -109,13 +110,12 @@ describe("a connection's screen", () => {
 });
 
 describe("lists read again on a pull, and searches make room for the keyboard", () => {
-  test("Skills, the audit, invitations, devices, categories and workspaces pull to read again", () => {
+  test("Skills, the audit, invitations, devices and workspaces pull to read again", () => {
     for (const file of [
       "features/settings/SkillsScreen.tsx",
       "features/settings/AuditScreen.tsx",
       "features/members/InvitesScreen.tsx",
       "features/devices/DevicesScreen.tsx",
-      "features/categories/CategoryScreens.tsx",
       "features/me/WorkspacesPages.tsx",
     ])
       expect({ file, pull: src(file).includes("onRefresh") }).toEqual({ file, pull: true });
@@ -131,7 +131,10 @@ describe("lists read again on a pull, and searches make room for the keyboard", 
       "features/computer/ComputerScreen.tsx",
       "features/browser/ProfileLoginScreen.tsx",
     ])
-      expect({ file, drag: src(file).includes('keyboardDismissMode="interactive"') }).toEqual({ file, drag: true });
+      expect({ file, drag: /keyboardDismissMode=("interactive"|\{DRAG_DISMISS\})/.test(src(file)) }).toEqual({
+        file,
+        drag: true,
+      });
   });
 
   test("Ferramentas is the settings page, its Save docked over the keyboard", () => {
@@ -141,13 +144,9 @@ describe("lists read again on a pull, and searches make room for the keyboard", 
     expect(tools).not.toContain("<PushedHeader");
   });
 
-  test("a profile's live view and a channel's category show their shape while they load", () => {
+  test("a profile's live view and a channel's sector show their shape while they load", () => {
     expect(src("features/browser/ProfileLoginScreen.tsx")).toContain("<SkeletonList rows={2} />");
-    const pick = src("features/categories/CategoryScreens.tsx");
-    const screen = pick.slice(
-      pick.indexOf("export function PickCategoryScreen"),
-      pick.indexOf("export function NewCategoryScreen"),
-    );
+    const screen = src("features/channel-sectors/PickSectorScreen.tsx");
     expect(screen).toContain("<SkeletonList rows={3} />");
     expect(screen).toContain("<LoadFailed");
   });

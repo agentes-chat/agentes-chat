@@ -22,32 +22,17 @@ test("Connect for it offers every plan the phone offers, ChatGPT's too, and its 
   expect(steps).toContain("options={PLAN_CHOICES.map((c) => ({");
 });
 
-test("Sua IA is one row that opens its choice: what answers me, by its logo and what it is to me; Lodi's settings open with it", () => {
+test("Sua IA is the one choice, or the call to connect a plan; Lodi's settings open with it", () => {
   const screen = readFileSync(join(import.meta.dir, "../../src/features/right-hand/SettingsScreen.tsx"), "utf8");
   const profile = readFileSync(join(import.meta.dir, "../../src/features/agents/AgentProfileScreen.tsx"), "utf8");
   // The four states come from the client's rule, as on the web (ADR 0137 §11).
   expect(screen).toContain('const status = mineStatus(view, meId ?? "", platform, agent.brain?.maker);');
-  for (const kind of ["nobody", "own", "key"]) expect(screen).toContain(`status.kind === "${kind}"`);
-  // A plan of mine or lent to me: its maker's logo and whose it is. The sheet holds the ways out, the one in use
-  // checked: another plan, or back to the workspace's. No word at the row's end, no second row under it.
-  expect(screen).toContain('<ProviderLogo id={status.brain} size="sm" />');
-  expect(screen).toContain("value: own ? MINE : WORKSPACE,");
-  expect(screen).toContain('{ key: OTHER, label: t("agentPage.work.brain.connectPlan")');
-  expect(screen).toContain("else if (picked === OTHER || (picked === MINE && !own)) connect();");
-  // The plan's model is a choice of the same sheet, under the plan, and opens the model's page: account and model in
-  // one place, as on an agent's AI. The row behind says the model too.
-  expect(screen).toContain('key: MODEL,\n              label: t("agentPage.work.brain.planModel"),');
-  expect(screen).toContain("if (picked === MODEL) openAgentModel(agent.id);");
-  // biome-ignore lint/suspicious/noTemplateCurlyInString: the screen's source
-  expect(screen).toContain("sub={model ? `${sub} · ${model}` : sub}");
-  expect(screen).toContain("else if (picked === WORKSPACE && own) back();");
-  expect(screen).not.toContain("value={t(");
-  expect(screen).not.toContain("onPress={back}");
-  expect(screen).toContain('t("rightHand.settings.mineOf", { owner: first(status.ownerId) })');
-  expect(screen).toContain('{ scope: "mine", brain: "model" }');
-  // The workspace's key or plan answers me: what it is, and Usar meu plano.
-  expect(screen).toContain('t(status.kind === "key" ? "rightHand.settings.mineKey" : "rightHand.settings.minePlan")');
-  expect(screen).toContain('{ key: MINE, label: t("rightHand.settings.useMine")');
+  expect(screen).toContain('status.kind === "nobody"');
+  // Otherwise the one choice every picker shares (Conta, Modelo, Esforço): "A do workspace" first, the plans that may
+  // think for me, and Conectar uma IA last.
+  expect(screen).toContain('target={{ kind: "lodi", agentId: agent.id, scope: "mine" }}');
+  expect(screen).toContain('label: t("agentPage.work.brain.connectPlan"),');
+  expect(screen).toContain("onPick: connect,");
   // Nobody answers me: the call to connect my plan, and why it is mine alone behind the ⓘ, not a paragraph under it.
   expect(screen).toContain('sub={t("rightHand.settings.mineNobody")}');
   expect(screen).toContain('text: t("rightHand.settings.mineHelp", agentGrammar(agent.name)),');
@@ -81,39 +66,24 @@ test("Lodi's settings: the workspace's plan has no lending switch, since a plan 
   const screen = readFileSync(join(import.meta.dir, "../../src/features/right-hand/SettingsScreen.tsx"), "utf8");
   // The workspace's AI is read and saved as such; the look opens from the row, with no "Mudar visual" on it.
   expect(screen).toContain('useAgentBrain(orgId, agent.id, true, false, "workspace")');
-  expect(screen).toContain('{ scope: "workspace", ...input }');
   expect(screen).not.toContain("rightHand.settings.changeLook");
   // Who a plan serves is its owner's choice in IA e uso (ADR 0059 §3), not a switch here.
   expect(screen).not.toContain("rightHand.settings.lend");
   expect(screen).not.toContain("set({ onlyOwner: on })");
-  expect(screen).toContain('t("rightHand.settings.planName", { name: a.label })');
   // The budget only where something bills per use, the audience only with someone else here.
   expect(screen).toContain("{usesApi ? (");
   expect(screen).toContain("{solo ? null : (");
-  // What it is now is one row that opens the choice of the key or a plan, the one in use checked: no loose
-  // "Usar uma chave de API" row and no second list of plans under another heading.
-  expect(screen).toContain('title: t("rightHand.settings.workspace"),');
-  expect(screen).toContain("value: kind ? (view?.account ?? null) : KEY,");
-  expect(screen).toContain('if (kind) set({ brain: "model" });');
-  expect(screen).toContain("set({ brain: plan.kind, account: plan.id });");
-  expect(screen).toContain("disabled={busy || hold}");
-  // On a plan, its model is the row under it (as the key's model is), saved as the workspace's.
-  expect(screen).toContain('onPress={() => openAgentModel(agent.id, "workspace")}');
-  const model = readFileSync(join(import.meta.dir, "../../src/features/ai/AgentAiScreen.tsx"), "utf8");
-  const saves = readFileSync(join(import.meta.dir, "../../src/features/ai/useSaveBrain.ts"), "utf8");
-  expect(model).toContain("const brain = useAgentBrain(orgId, agentId, true, false, scope);");
-  expect(model).toContain("const { pending, save } = useSaveBrain(agentId, scope);");
-  expect(saves).toContain("api.agents.setBrain(orgId, agentId, { ...(scope ? { scope } : {}), ...input })");
+  // What it thinks with is the one choice, saved as the workspace's: the key or a plan open to everyone.
+  expect(screen).toContain(
+    '<AiChoiceFields target={{ kind: "lodi", agentId: agent.id, scope: "workspace" }} disabled={hold} />',
+  );
   expect(screen).not.toContain("noAi.rightHand.useKey");
   expect(screen).not.toContain("workspacePlan");
-  // Any plan's CLI: Claude Code's, Codex's, Cursor's, OpenCode's, Grok Build's or the Antigravity CLI's.
-  expect(screen).toContain('agent.brain && agent.brain.kind !== "model" ? agent.brain.kind : null');
-  expect(screen).toContain("t(`aiAccounts.connect.$" + "{kind}`)");
 });
 
 test("Connect is everyone's for Lodi, and its own AI has no Atende outras pessoas", () => {
   const sheet = source("ConnectAi.tsx");
-  expect(sheet).toContain("a.ownerUserId === meId || isRightHand(a)");
+  expect(sheet).toContain("ownsAgentMe(a, meId) || isRightHand(a)");
   const steps = source("ConnectAiSteps.tsx");
   expect(steps).toContain('gates.view?.scope === "mine" ? null : (');
   expect(steps).toContain('t("noAi.lockedOwner")');
@@ -125,7 +95,8 @@ test("another AI answered for its plan: a quiet pill with Change, and its dimmed
   expect(card).toContain("if (card.standIn) return <StandInLine standIn={card.standIn} />;");
   expect(card).toContain("t(standInKey(standIn.why), { via: standIn.via, plan: standIn.plan })");
   expect(card).toContain('router.push("/settings/right-hand" as never)');
-  const row = readFileSync(join(import.meta.dir, "../../src/features/chat/MessageRow.tsx"), "utf8");
+  // The row's words, worked out once per message (`row-text.ts`): none above the stand-in line's pill.
+  const row = readFileSync(join(import.meta.dir, "../../src/features/chat/row-text.ts"), "utf8");
   expect(row).toContain('isStandInLine(meta) ? ""');
   const screen = readFileSync(join(import.meta.dir, "../../src/features/right-hand/SettingsScreen.tsx"), "utf8");
   expect(screen).toContain("rightHandUnusable(aiAccounts, view?.account)");
@@ -136,7 +107,14 @@ test("another AI answered for its plan: a quiet pill with Change, and its dimmed
   expect(`${card}${screen}`).not.toContain("Give Lodi a computer");
 });
 
-test("the workspace's plan choice and its plans it can't think with now list each account once, as on the web", () => {
+test("the workspace's plans it can't think with now list each account once, as on the web", () => {
   const screen = readFileSync(join(import.meta.dir, "../../src/features/right-hand/SettingsScreen.tsx"), "utf8");
-  expect(screen).toContain("const listed = accountChoices(");
+  expect(screen).toContain("const cant = rightHandUnusable(aiAccounts, view?.account);");
+});
+
+test("Connect for someone else's agent that the person manages signs a plan in for it, as on the web", () => {
+  const sheet = source("ConnectAi.tsx");
+  expect(sheet).toContain("named.includes(a.id) && connectsPlanFor(a, meId)");
+  // `locked` (who connects it) is only for an agent that left the list: one they neither own nor manage.
+  expect(sheet).toContain("agents.length > 0 || bare ? undefined : one ? noAiLockedLine(t, one.name, owner)");
 });

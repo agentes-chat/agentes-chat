@@ -41,9 +41,12 @@ describe("two agents' conversation", () => {
     // At the sides every screen and sheet keeps.
     expect(screen).toContain("pad: { paddingHorizontal: SCREEN_X },");
     expect(screen).toMatch(/foot: \{[^}]*paddingHorizontal: SCREEN_X,/);
-    // The task sheets' bar: the close plate and the two agents' names, with the bar's own room under the grabber.
-    expect(screen).toMatch(/<SheetBar\s+inset\s+onClose=\{\(\) => goBack\(chatHref\(channelId\)\)\}/);
-    expect(screen).toContain("head: { paddingHorizontal: SHEET_X, paddingTop: SHEET_BAR.top },");
+    // The two agents' names are the sheet's own header, outside the list: a drag on them always moves the sheet.
+    // No close plate there and nothing pinned inside the list.
+    expect(screen).toContain("useRouteSheetHeader(head);");
+    expect(screen).not.toContain("stickyHeaderIndices");
+    expect(screen).not.toContain("SheetBar");
+    expect(src("ui/Sheet.tsx")).toContain("export function useRouteSheetHeader(header: ReactNode) {");
     expect(screen).not.toContain("SheetTitle");
   });
 });
@@ -83,10 +86,13 @@ describe("buttons in the rows show what they do", () => {
     expect(line).toContain('blocked: { fontWeight: "600" },');
   });
 
-  test("a hand-off still out has Ver on its line under the reply, opening the two agents' talk as the working line's", () => {
+  test("a hand-off still out or failed has Ver on its line under the reply, opening the two agents' talk", () => {
     const line = src("features/chat/WorkLine.tsx");
     const handed = between(line, "export function HandedWorkLines(", "export function IssueWorkLine(");
-    expect(handed).toContain("talk && !workIsOver(w) ? () => router.push(consultationHref(talk, message.channelId))");
+    expect(handed).toContain('const out = !workIsOver(w) || w.status === "failed";');
+    expect(handed).toContain("talk && out ? () => router.push(consultationHref(talk, message.channelId))");
+    // Two or more that failed for one reason are one card (`handedRows`), its tap lists them.
+    expect(handed).toContain("handedRows(t, works)");
     expect(line).toContain('if (onSee) all.push({ key: "see", rank: 1, label: t("run.strip.see"), onPress: onSee });');
   });
 
