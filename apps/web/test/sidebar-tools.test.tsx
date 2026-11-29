@@ -115,6 +115,7 @@ describe("the tools on top", () => {
     const more = await openMore();
     expect(inMore(more)).toEqual([
       "Melhorias dos agentes",
+      "Projetos",
       "Wiki",
       "Rotinas",
       "Calendário",
@@ -291,6 +292,7 @@ describe("the tools on top", () => {
     expect(listed()).toEqual(["Threads", "Tarefas", "Rotinas", "Equipe"]);
     expect(inMore(await openMore())).toEqual([
       "Melhorias dos agentes",
+      "Projetos",
       "Wiki",
       "Drive",
       "Calendário",
@@ -371,6 +373,7 @@ describe("the tools on top", () => {
           "threads",
           "drive",
           "issues",
+          "projects",
           "wiki",
           "routines",
           "calendar",
@@ -414,6 +417,7 @@ describe("the tools on top", () => {
         "threads",
         "issues",
         "drive",
+        "projects",
         "wiki",
         "routines",
         "calendar",
@@ -435,9 +439,11 @@ describe("the tools on top", () => {
         (within(dialog).getByRole("button", { name: "Mover para cima: Melhorias dos agentes" }) as HTMLButtonElement)
           .disabled,
       ).toBe(true);
+      // Projetos sits between Tarefas and Drive in the dialog's order (ADR 0269), so Drive goes up three.
       await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
       await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
-      expect(names().slice(0, 5)).toEqual(["Melhorias dos agentes", "Threads", "Drive", "Tarefas", "Wiki"]);
+      await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
+      expect(names().slice(0, 5)).toEqual(["Melhorias dos agentes", "Threads", "Drive", "Tarefas", "Projetos"]);
       // At the top its up arrow turns off: the focus goes to the row's down arrow, not out of the dialog.
       for (let i = 0; i < 2; i++) await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
       expect(document.activeElement === within(dialog).getByRole("button", { name: "Mover para baixo: Drive" })).toBe(

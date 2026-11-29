@@ -361,7 +361,8 @@
       "connectors.names.datadog_ap1",
       "connectors.names.datadog_ap2",
       "onboarding.areas.list.marketing.title",
-      "onboarding.areas.list.marketing.role"
+      "onboarding.areas.list.marketing.role",
+      "projectsPage.columns.status"
     ],
     "es": [
       "surface.nudge.hours",
@@ -1217,6 +1218,8 @@
       "connectors.names.datadog_ap2",
       "onboarding.areas.list.marketing.title",
       "onboarding.areas.list.marketing.role",
+      "issues.projects.description",
+      "projectsPage.columns.actions",
       "machines.maintenance.short.host_maintenance",
       "machines.maintenance.short.other",
       "unreads.conversations",
@@ -1749,7 +1752,9 @@
       "onboarding.meet.name",
       "empty.appVersion",
       "empty.crashDetails",
-      "skills.one.text"
+      "skills.one.text",
+      "projectsPage.columns.repository",
+      "projectsPage.columns.status"
     ],
     "it": [
       "devices.threads",
@@ -2172,7 +2177,8 @@
       "connectors.names.datadog_ap1",
       "connectors.names.datadog_ap2",
       "onboarding.areas.list.marketing.title",
-      "onboarding.areas.list.marketing.role"
+      "onboarding.areas.list.marketing.role",
+      "projectsPage.columns.repository"
     ],
     "nl": [
       "devices.threads",
@@ -2878,7 +2884,10 @@
       "onboarding.areas.list.marketing.role",
       "sidebarColumn.label",
       "sidebarDms.agentTag",
-      "empty.crashDetails"
+      "empty.crashDetails",
+      "projectsPage.columns.repository",
+      "projectsPage.columns.status",
+      "projectsPage.columns.project"
     ],
     "ja": [
       "live.sheet.args.k",
@@ -3793,7 +3802,8 @@
       "onboarding.areas.list.marketing.title",
       "onboarding.areas.list.marketing.role",
       "sidebarDms.agentTag",
-      "skills.one.edit"
+      "skills.one.edit",
+      "projectsPage.columns.status"
     ],
     "tr": [
       "live.canvas.inspector.model",
@@ -4381,7 +4391,8 @@
       "connectors.names.datadog_ap2",
       "onboarding.areas.list.marketing.title",
       "onboarding.areas.list.marketing.role",
-      "sidebarDms.agentTag"
+      "sidebarDms.agentTag",
+      "projectsPage.columns.status"
     ],
     "ru": [
       "live.canvas.sizes.short.s",
