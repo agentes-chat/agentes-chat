@@ -4284,6 +4284,9 @@
   "onboarding.areas.askLineAlone": {
     "value": "Your AI suggests the first agent from what you already do."
   },
+  "onboarding.areas.askTitle": {
+    "value": "Ask your AI for your first agent"
+  },
   "onboarding.areas.startTitle": {
     "value": "Start from what you already use"
   },
@@ -4307,9 +4310,6 @@
   },
   "onboarding.areas.startMore": {
     "value": "{{names}} and more"
-  },
-  "onboarding.areas.askTitle": {
-    "value": "Ask your AI for your first agent"
   },
   "onboarding.areas.place": {
     "value": "{{name}} · {{zone}}"
@@ -4878,30 +4878,6 @@
   },
   "onboarding.member.laterShort": {
     "value": "Not now"
-  },
-  "onboarding.member.found": {
-    "value": {
-      "one": "Your {{app}} found the task that takes most of your time.",
-      "other": "Your {{app}} found the {{n}} tasks that take most of your time."
-    }
-  },
-  "onboarding.member.foundAny": {
-    "value": {
-      "one": "Your AI found the task that takes most of your time.",
-      "other": "Your AI found the {{n}} tasks that take most of your time."
-    }
-  },
-  "onboarding.member.joins": {
-    "value": {
-      "one": "Start with it: the agent joins the {{org}} team, with {{names}}.",
-      "other": "Start with one: the agent joins the {{org}} team, with {{names}}."
-    }
-  },
-  "onboarding.member.joinsPersonal": {
-    "value": {
-      "one": "Start with it: the agent works here with you, beside {{names}}.",
-      "other": "Start with one: the agent works here with you, beside {{names}}."
-    }
   },
   "desktopNotice.mention": {
     "value": "You were mentioned"
@@ -20245,6 +20221,12 @@
   },
   "empty.supportCode": {
     "value": "Code for support"
+  },
+  "empty.appVersion": {
+    "value": "Version {{version}}"
+  },
+  "empty.crashDetails": {
+    "value": "Details"
   },
   "empty.unreachableTitle": {
     "value": "Can't reach agentes.chat"
