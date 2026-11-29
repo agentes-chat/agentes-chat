@@ -441,6 +441,45 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         ],
       },
       {
+        id: "tool-levels",
+        heading: "Từng công cụ của một ứng dụng đã kết nối",
+        blocks: [
+          "Mỗi công cụ của một ứng dụng được kết nối bằng địa chỉ của nó có mức riêng, được chọn trong **Cài đặt › Trình kết nối**, trên các công cụ của kết nối đó. Trên trang của agent, **Công cụ và quyền truy cập** cho thấy nó được dùng những ứng dụng và công cụ nào.",
+          {
+            list: [
+              "**Chỉ xem**: đọc và không thay đổi gì. Nó không bao giờ hỏi.",
+              "**Thay đổi được**: tạo và sửa mà không hỏi. Agent ở mức **Luôn hỏi** vẫn hỏi.",
+              "**Xin phê duyệt của bạn**: hỏi trong cuộc trò chuyện trước mỗi lần gọi.",
+              "**Tắt**: các agent không nhận được nó.",
+            ],
+          },
+          "**Không bao giờ hỏi** trên trang của agent đứng trước tất cả các mức này: agent ở mức đó không hỏi gì cả, kể cả một công cụ ở mức **Xin phê duyệt của bạn**. Khi một mức thay đổi trong lúc các yêu cầu đang chờ, những yêu cầu mà theo mức mới sẽ không còn hỏi bị hủy, và agent làm lại chúng mà không có thẻ.",
+        ],
+      },
+      {
+        id: "sensitive",
+        heading: "Công cụ nhạy cảm",
+        blocks: [
+          "Một công cụ mà máy chủ của ứng dụng của nó đánh dấu là công cụ xóa, gửi hoặc thanh toán chỉ có thể ở mức **Xin phê duyệt của bạn** hoặc **Tắt**.",
+        ],
+      },
+      {
+        id: "order",
+        heading: "Thứ tự các hành động đã phê duyệt chạy",
+        blocks: [
+          "Trong một lượt, agent làm các hành động của nó theo thứ tự nó đã yêu cầu, bất kể bạn phê duyệt chúng theo thứ tự nào. Một tin nhắn gửi trong lúc agent chờ bắt đầu một lượt mới, và các hành động của nó chạy sau các yêu cầu mà agent được cho biết là đã đang chờ. Các yêu cầu từ các cuộc trò chuyện khác nhau không bao giờ chờ nhau.",
+          "Một yêu cầu chờ một người hơn 30 phút không giữ lại điều gì. Một hành động đã phê duyệt đang chờ sẽ nói rõ chờ vì cái gì, với **Phê duyệt** và **Từ chối** cho yêu cầu đó và **Chạy cái này ngay** để tiến hành mà không có nó.",
+        ],
+      },
+      {
+        id: "many",
+        heading: "Nhiều yêu cầu cùng lúc",
+        blocks: [
+          "Nơi các yêu cầu chờ bạn, trên web và trên điện thoại, **Phê duyệt tất cả** và **Từ chối tất cả** quyết định mọi yêu cầu của một agent cùng lúc.",
+        ],
+      },
+
+      {
         id: "who",
         heading: "Ai phê duyệt",
         blocks: [
@@ -650,6 +689,7 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
               "`list_recent_tasks`, các tác vụ bạn đã gửi từ ứng dụng và những gì agent đang làm lúc này.",
             ],
           },
+          "`propose_first_agents`: gửi tối đa 3 agent mà AI của bạn đề xuất để bạn bắt đầu. Nó không tạo gì cả: bạn chọn một agent trong agentes.chat.",
           "Ứng dụng hành động với tư cách là bạn và chỉ thấy những gì bạn thấy. Nó không bao giờ phê duyệt hành động của agent, khi một agent dừng lại để xin phê duyệt, câu trả lời cho biết điều đó kèm một liên kết, và một người quyết định trong agentes.chat. Nó cũng không thay đổi cài đặt, thành viên hay quyền.",
         ],
       },
@@ -851,6 +891,56 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Hướng dẫn đầy đủ",
         blocks: [
           "Mọi cài đặt, một proxy của riêng bạn như nginx, chạy mà không cần Docker, một runbook cho các agent AI cài đặt nó, và việc cần làm khi có gì đó hỏng đều có trong `SELF_HOSTING.md`, trong kho agentes.chat.",
+        ],
+      },
+    ],
+  },
+  "integration-apps": {
+    title: "Ứng dụng tích hợp",
+    summary: "Kết nối một bot hỗ trợ, một biểu mẫu hoặc một công cụ giám sát đăng trong các kênh của bạn với tư cách chính nó, không bao giờ với tư cách một người.",
+    sections: [
+      {
+        id: "what",
+        heading: "Cách nó hoạt động",
+        blocks: [
+          "Một ứng dụng tích hợp có token riêng. Nó đăng trong các kênh bạn cấp cho nó, dưới tên riêng của nó với thẻ **Ứng dụng**, và có thể chuyển tiếp tên của người bên ngoài. Các agent trả lời nó như trả lời một người: khi nó nhắc đến chúng, hoặc khi bộ định tuyến chọn chúng.",
+          "Mang các cuộc trò chuyện bên ngoài vào theo cách này, không bao giờ bằng token cá nhân của một người: những tin nhắn đó sẽ hiện như của người đó.",
+        ],
+      },
+      {
+        id: "connect",
+        heading: "Kết nối một bot hỗ trợ",
+        blocks: [
+          {
+            list: [
+              "Trong **Cài đặt › Trình kết nối › Tích hợp**, nhấp **Kết nối một ứng dụng**, đặt tên cho nó và chọn các kênh của nó.",
+              "Tùy chọn: thêm một địa chỉ webhook: mỗi câu trả lời của agent trong các kênh của nó được gửi tới đó, ký bằng [Standard Webhooks](https://www.standardwebhooks.com).",
+              "Sao chép token và bí mật webhook. Chúng chỉ hiện một lần.",
+              "Đăng tin nhắn đầu tiên của một cuộc trò chuyện bên ngoài mà không có `thread_id`, và các tin còn lại với `id` của nó làm `thread_id`. Gửi các câu trả lời trong thread đó trở lại cho người đó.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "api",
+        heading: "API",
+        blocks: [
+          "Gửi token dưới dạng `Authorization: Bearer agi_…`.",
+          {
+            list: [
+              "`GET /api/v1/channels`: các kênh của ứng dụng.",
+              "`POST /api/v1/messages`: `channel_id`, `text`, và tùy chọn `thread_id`, `sender` và `idempotency_key`.",
+              "`GET /api/v1/messages?after=<id>`: những gì đã được viết kể từ đó, với `in_reply_to` trên mỗi câu trả lời của agent.",
+            ],
+          },
+          "Các cuộc gọi tương tự là công cụ MCP tại `/mcp`. Tài liệu tham khảo đầy đủ là `/api/openapi.json`.",
+        ],
+      },
+      {
+        id: "safety",
+        heading: "Những gì một ứng dụng không thể làm",
+        blocks: [
+          "Một ứng dụng không bao giờ là thành viên hay một người. Các agent trả lời những gì nó đăng, nhưng không nhận quy tắc, bộ nhớ, thay đổi chỉ dẫn, quy trình định kỳ, phê duyệt hay quyền từ nó. Thu hồi token của nó dừng nó ngay lập tức. Trong lúc trả lời một ứng dụng, agent chỉ đọc cuộc trò chuyện đó và web bằng chính nó: mọi thứ khác của không gian làm việc của bạn chờ phê duyệt của một người.",
         ],
       },
     ],

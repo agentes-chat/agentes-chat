@@ -46,6 +46,8 @@ export const words: EmailWords = {
       ),
     more: (n) => `${n} nữa`,
     what: "agentes.chat là nơi mọi người và các agent AI cùng làm việc.",
+    arrive:
+      "Khi tham gia, bạn tạo agent của riêng mình: AI của bạn tìm tác vụ tốn nhiều thời gian nhất của bạn và đề xuất một agent cho nó.",
     noteFrom: (inviter, note) => [{ b: inviter ? `${inviter}: ` : "Ghi chú: " }, `“${note}”`],
     button: "Chấp nhận lời mời",
     small: "Lời mời có hiệu lực trong 7 ngày. Hãy chấp nhận bằng địa chỉ email này.",
@@ -602,6 +604,56 @@ export const words: EmailWords = {
       },
       why: () =>
         "Bạn nhận được email này vì không gian làm việc này trên agentes.chat là của bạn. Chúng tôi gửi hai email như thế này rồi dừng.",
+    },
+    picked: {
+      first: {
+        subject: "Agent đầu tiên của bạn đã sẵn sàng và đang chờ bạn",
+        preheader: "AI của bạn đã tìm thấy điểm bắt đầu. Chỉ còn lại việc thuê.",
+        headline: "Agent đầu tiên của bạn đã sẵn sàng",
+        body: (ai, agent, _feminine, role, today) => {
+          const ready = plural("vi", today, { other: `, với ${today} bản bàn giao sẵn sàng cho hôm nay` });
+          return [
+            `${ai ?? "AI"} của bạn đã tìm thấy điểm bắt đầu: `,
+            { b: agent },
+            ...(role ? [`, cho ${role}`] : []),
+            ...(today > 0 ? [ready] : []),
+            ". Chỉ còn lại việc thuê.",
+          ];
+        },
+        button: "Thuê nhóm",
+        personal: {
+          subject: "Agent đầu tiên của bạn đã sẵn sàng và đang chờ bạn",
+          button: "Thuê các agent của bạn",
+        },
+      },
+      later: {
+        subject: (today) =>
+          today > 1
+            ? `${today} bản bàn giao đầu tiên vẫn chưa bắt đầu`
+            : today === 1
+              ? "Bản bàn giao đầu tiên vẫn chưa bắt đầu"
+              : "Agent đầu tiên của bạn vẫn chưa bắt đầu",
+        preheader: "Thuê hôm nay và công việc bắt đầu hôm nay.",
+        headline: (today) =>
+          today > 1
+            ? `${today} bản bàn giao đầu tiên vẫn chưa bắt đầu`
+            : today === 1
+              ? "Bản bàn giao đầu tiên vẫn chưa bắt đầu"
+              : "Agent đầu tiên của bạn vẫn chưa bắt đầu",
+        body: (agent, _feminine, today, org) =>
+          today > 0
+            ? ["Những gì ", { b: agent }, " bàn giao trong ngày đầu tiên tại ", { b: org }, ":"]
+            : [{ b: agent }, " vẫn đang chờ gói của ", { b: org }, " bắt đầu."],
+        start: (agent, _feminine) => ["Thuê hôm nay và ", { b: agent }, " bắt đầu hôm nay."],
+        button: "Thuê nhóm",
+        personal: {
+          body: (agent, _feminine, today, _org) =>
+            today > 0
+              ? ["Những gì ", { b: agent }, " bàn giao trong ngày đầu tiên:"]
+              : [{ b: agent }, " vẫn đang chờ gói của bạn bắt đầu."],
+          button: "Thuê các agent của bạn",
+        },
+      },
     },
   },
   surface: {

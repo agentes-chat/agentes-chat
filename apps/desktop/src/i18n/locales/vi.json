@@ -1,4 +1,46 @@
 {
+  "permissionAsk": {
+    "title": "agentes.chat cần {{permission}}",
+    "done": "Tôi đã cho phép",
+    "later": "Để sau",
+    "trayTitle": "Đang chờ {{permission}}",
+    "why": {
+      "app_management": "Agent cần nó để thay đổi các ứng dụng trên {{device}} này.",
+      "screen": "Agent cần nó để chụp ảnh màn hình của {{device}} này.",
+      "accessibility": "Agent cần nó để nhấp và gõ trong các ứng dụng trên {{device}} này.",
+      "disk": "Agent cần nó để mở tệp của bạn mà macOS không hỏi cho từng thư mục.",
+      "network": "Agent cần nó để kết nối tới điện thoại và thiết bị trong mạng của bạn.",
+      "camera": "Agent cần nó để dùng camera của {{device}} này.",
+      "microphone": "Agent cần nó để dùng micrô của {{device}} này.",
+      "automation": "Agent cần nó để điều khiển các ứng dụng khác trên {{device}} này."
+    },
+    "by": "Được yêu cầu bởi {{agent}}",
+    "how": "Cách cho phép",
+    "steps": {
+      "settings": "Mở Cài đặt hệ thống ›  Quyền riêng tư & Bảo mật › {{pane}}.",
+      "prefs": "Mở Tùy chọn hệ thống ›  Bảo mật & Quyền riêng tư ›  Quyền riêng tư › {{pane}}, rồi nhấp vào ổ khóa để thay đổi.",
+      "turnOn": "Bật agentes.chat.",
+      "turnOnAdd": "Bật agentes.chat. Không thấy trong danh sách? Nhấp +, rồi chọn agentes.chat trong Ứng dụng.",
+      "automation": "Trong agentes.chat, bật ứng dụng mà agent muốn điều khiển.",
+      "reopen": "Khi macOS hỏi, chọn Thoát & Mở lại: agentes.chat mở lại tại đây, và agent tự tiếp tục.",
+      "back": "Quay lại đây và nhấp vào Tôi đã cho phép."
+    },
+    "panes": {
+      "screen": "Ghi màn hình",
+      "screen15": "Ghi màn hình & âm thanh hệ thống",
+      "disk": "Truy cập toàn bộ đĩa",
+      "accessibility": "Trợ năng",
+      "automation": "Tự động hóa",
+      "app_management": "Quản lý ứng dụng",
+      "network": "Mạng cục bộ",
+      "camera": "Camera",
+      "microphone": "Micrô"
+    },
+    "onTitle": "{{permission}} đã được bật",
+    "goesOn": "{{agent}} tiếp tục việc đang làm.",
+    "goOn": "Các agent đã chờ nó sẽ tiếp tục việc đang làm.",
+    "ok": "Xong"
+  },
   "device": {
     "mac": "Mac",
     "windows": "PC",
@@ -7,6 +49,11 @@
   "windowTitle": {
     "welcome": "Chào mừng",
     "prefs": "Tùy chọn"
+  },
+  "background": {
+    "title": "agentes.chat vẫn đang chạy",
+    "bodyMac": "Tìm nó trong thanh menu ở đầu màn hình. Mở hoặc thoát nó từ đó.",
+    "bodyTray": "Tìm nó trong khay hệ thống. Mở hoặc thoát nó từ đó."
   },
   "common": {
     "cancel": "Hủy",
@@ -66,6 +113,12 @@
         "capturing": "đang chụp ảnh màn hình",
         "tabs": "đang chuyển tab"
       }
+    },
+    "apps": {
+      "title": "{{agent}} đang dùng {{app}}",
+      "detail": "Chuột và bàn phím của bạn vẫn là của bạn",
+      "stop": "Dừng",
+      "stopped": "{{agent}} đã ngừng dùng ứng dụng của bạn"
     },
     "label": "agentes.chat",
     "now": "Bây giờ",
@@ -127,12 +180,17 @@
     "allowedOne": "{{folder}} đã được cho phép cho {{agent}}",
     "allowedAll": "{{folder}} đã được cho phép cho tất cả agent",
     "denied": "Đã từ chối. {{agent}} sẽ thông báo cho họ trong cuộc trò chuyện.",
+    "answerFailed": "Không thể trả lời yêu cầu này: {{message}}",
     "notifTitle": "{{agent}} muốn dùng thư mục {{folder}}",
     "allowedTitle": "{{name}} đã bật {{tool}} từ agentes.chat",
     "allowedBody": "Nếu không phải bạn, hãy hoàn tác tại đây.",
     "allowedUndo": "Hoàn tác",
     "allowedOk": "OK",
     "allowedUndone": "Đã tắt lại: {{tool}}",
+    "pickTitle": "{{name}} xin một thư mục cho các agent",
+    "pickTitleAgent": "{{name}} xin một thư mục cho {{agent}}",
+    "pickBody": "Chọn thư mục để cho phép trên {{device}} này.",
+    "pickChoose": "Chọn thư mục",
     "quitTitle": "Thoát agentes.chat?",
     "quitBody": "Agent không thể dùng {{device}} này khi ứng dụng đã đóng. Những gì đang chạy sẽ hoàn thành và gửi kết quả khi bạn mở lại.",
     "quitHereBody": "agentes.chat dừng trên {{device}} này: không ai có thể dùng nó, tại đây, trên điện thoại của bạn hay của đồng đội, cho đến khi bạn mở lại ứng dụng.",
@@ -452,6 +510,13 @@
     "waiting": "Đang chờ {{by}} cho phép nó vào…",
     "done": "Đã kết nối tới {{org}}",
     "share": "Cho phép toàn bộ không gian làm việc dùng nó",
+    "internet": "Agent dùng internet của máy tính này",
+    "internetOn": "Các trang web và máy chủ mà agent truy cập thấy vị trí của bạn",
+    "internetOff": "Tắt: agent dùng kết nối thông thường của chúng",
+    "internetHint": "Các agent của không gian làm việc lên mạng qua kết nối của máy tính này: trang web, git, SSH, cơ sở dữ liệu và các kết nối TCP khác. Tuyệt đối không truy cập những gì trên mạng riêng của bạn, cũng không gửi email qua cổng 25. AI của agent, tra cứu tên, cuộc gọi và các lưu lượng UDP khác dùng kết nối thông thường của chúng, và mọi thứ cũng vậy khi máy tính này ngoại tuyến.",
+    "internetHintProxy": "Trình duyệt của các agent trong không gian làm việc và các chương trình tuân theo cài đặt proxy (git qua HTTPS, curl, hầu hết công cụ dòng lệnh) lên mạng qua kết nối của máy tính này. SSH, các chương trình cơ sở dữ liệu và những chương trình bỏ qua cài đặt proxy dùng kết nối thông thường của chúng, và AI của agent, tra cứu tên cùng lưu lượng UDP cũng vậy. Tuyệt đối không truy cập những gì trên mạng riêng của bạn, cũng không gửi email qua cổng 25. Khi máy tính này ngoại tuyến, mọi thứ dùng kết nối thông thường.",
+    "internetOnly": "Chỉ dùng internet của máy tính này",
+    "internetOnlyHint": "Agent chỉ dùng internet của máy tính này, kể cả AI của chúng, và không bao giờ dùng kết nối thông thường. Khi máy tính này ngoại tuyến, chúng không có internet cho đến khi nó trở lại.",
     "shareOff": "Chỉ bạn lúc này",
     "shareHint": "Agent của mọi người trong {{org}} có thể chạy tác vụ trên nó, với tư cách người dùng của bạn.",
     "addFolders": "Thêm thư mục",
@@ -497,6 +562,9 @@
     "grokDesc": "Viết và thay đổi mã trong các thư mục được phép, bằng tài khoản Grok của bạn.",
     "antigravityName": "Antigravity CLI",
     "antigravityDesc": "Viết và thay đổi mã trong các thư mục được phép, bằng tài khoản Gemini của bạn.",
+    "devinName": "Devin CLI",
+    "devinDesc": "Viết và thay đổi mã trong các thư mục được phép, bằng tài khoản Devin của bạn.",
+    "devinWindows": "Devin chưa chạy trên Windows: tại đây CLI của nó không thể giữ riêng đăng nhập của từng tài khoản. Agent suy nghĩ bằng Devin trên máy tính Mac hoặc Linux.",
     "found": "Đã tìm thấy",
     "notFound": "Không tìm thấy",
     "loggedOut": "Chưa đăng nhập",
@@ -786,6 +854,7 @@
       "brainMax": "Cuộc trò chuyện đang mở",
       "brainMaxDesc": "Có bao nhiêu cuộc trò chuyện được giữ mở trong mỗi không gian làm việc. Càng nhiều thì trả lời càng nhanh nhưng dùng càng nhiều bộ nhớ.",
       "brainIdle": "Đóng một cuộc trò chuyện không hoạt động sau",
+      "mixed": "Không giống nhau ở mọi nơi: {{values}}. Thay đổi tại đây áp dụng cho tất cả.",
       "folder": "Thư mục của agent",
       "folderDesc": "Một thư mục cho mỗi không gian làm việc, với một thư mục cho mỗi agent."
     }

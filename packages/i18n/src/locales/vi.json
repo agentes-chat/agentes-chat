@@ -38,6 +38,9 @@
     "wrapLines": "Ngắt dòng",
     "raw": "Nguyên bản",
     "table": "Bảng",
+    "tableRows_other": "Bảng · {{count}} hàng",
+    "tableSeeAll": "Xem tất cả {{count}} hàng",
+    "tableRowCount_other": "{{count}} hàng",
     "chartItem": "Mục",
     "chartShare": "Tỷ lệ",
     "you": "bạn",
@@ -573,7 +576,7 @@
       "here": "Trên máy tính này"
     },
     "whyPaid": "Vì sao phải trả tiền?",
-    "whyPaidText": "Cloud gồm máy tính luôn bật của các agent và người giữ máy chủ vận hành. Chạy nó trên máy chủ của riêng bạn thì miễn phí."
+    "whyPaidText": "Cloud gồm máy tính luôn bật của các agent và người giữ máy chủ vận hành. Một máy tính của bạn kết nối với một không gian làm việc Cloud không thay thế gói. Chạy agentes.chat trên máy chủ hoặc máy tính của riêng bạn thì miễn phí."
   },
   "auth": {
     "email": "Email",
@@ -611,7 +614,11 @@
       "wrongAddress": "Sai địa chỉ? Thay đổi nó",
       "banner": "Xác nhận email của bạn",
       "bannerSub": "Mở liên kết chúng tôi đã gửi tới {{email}}.",
-      "change": "Đổi địa chỉ"
+      "change": "Đổi địa chỉ",
+      "undelivered": {
+        "suppressed": "Email không gửi được: nhà cung cấp thư đã chặn {{email}} sau một lần bị trả lại trước đó. Kiểm tra xem địa chỉ có đúng không và yêu cầu liên kết mới.",
+        "rejected": "Email không gửi được: {{email}} bị từ chối. Kiểm tra xem địa chỉ có đúng không, hoặc đổi nó."
+      }
     },
     "unconfirmed": "Email này đã có một tài khoản với một mật khẩu chưa được xác nhận. Đăng nhập bằng mật khẩu, hoặc tạo mật khẩu mới qua email.",
     "unconfirmedReset": "Tạo mật khẩu mới",
@@ -892,7 +899,6 @@
     }
   },
   "onboarding": {
-    "stepsLabel": "Các bước để bắt đầu",
     "deleteLink": "Xóa không gian làm việc này",
     "optionalTag": "không bắt buộc",
     "stepDone": "(đã xong)",
@@ -912,62 +918,21 @@
       "theo": "Rất vui được gặp bạn, tôi là Theo. Tôi sắp xếp các tác vụ của nhóm.",
       "atlas": "Chào bạn, Atlas đây. Tôi trông coi các máy tính."
     },
-    "progress": {
-      "left_other": "Còn {{count}} bước",
-      "done": "Xong hết rồi"
-    },
     "flow": {
       "steps": {
         "name": "Tên không gian làm việc",
         "business": "Bạn làm gì",
-        "you": "Về bạn",
         "team": "Nhóm của bạn",
-        "plan": "Bật nhóm lên",
-        "ai": "Kết nối một AI",
-        "people": "Mời mọi người",
-        "namePersonal": "Nó dùng để làm gì",
-        "teamPersonal": "Các agent của bạn",
-        "planPersonal": "Bật các agent lên",
-        "aiPersonal": "Kết nối một AI"
+        "plan": "Bật nhóm lên"
       },
       "stepOf": "Bước {{n}} trên {{total}}",
       "lodi": {
         "name": "Xin chào, {{first}}. Tôi là {{name}}. Tôi sẽ lập nhóm cùng bạn trong khoảng hai phút.",
         "business": "Với thông tin đó tôi sẽ biết nên đưa ai vào nhóm.",
         "team": "Đây là nhóm tôi sẽ lập. Bạn có thể thay đổi mọi thứ sau.",
-        "teamMade": "Nhóm đã được lập xong. Chúng ta tiếp tục bất cứ khi nào bạn sẵn sàng.",
-        "teamMadePersonal": "Các agent của bạn đã ở đây rồi. Chúng ta tiếp tục bất cứ khi nào bạn sẵn sàng.",
         "plan": "Sau gói dịch vụ, việc còn lại chỉ là kết nối một AI. Tôi sẽ chỉ cho bạn chỗ đó.",
-        "planThen": "Khi gói dịch vụ đã bật, màn hình tiếp theo là nơi bạn kết nối AI của bạn.",
-        "you": "Trước khi lập nhóm, một chút về bạn.",
-        "youPersonal": "Trước các agent của bạn, một chút về bạn.",
-        "ask": "Bạn đã có nhóm ở nơi khác? Tôi sẽ mang tất cả tới đây.",
-        "start": "Tôi có một nhóm sẵn sàng cho việc bạn làm. Hoặc chúng ta bắt đầu chỉ với hai chúng ta.",
-        "askPersonal": "Bạn đã dùng agent ở nơi khác? Tôi sẽ mang tất cả chúng tới đây.",
-        "bring": "Hãy sao chép yêu cầu, dán nó vào {{app}} và mang câu trả lời về. Tôi sẽ làm phần còn lại.",
-        "bringFiles": "Hãy thả vào đây những gì ứng dụng đã xuất ra. Tôi sẽ làm phần còn lại.",
-        "bringMcp": "Hãy làm theo các bước trong ứng dụng và nó tự tạo các agent ở đây. Tôi sẽ chờ chúng.",
-        "found": "Đã tìm thấy nhóm của bạn. Hãy kiểm tra xem mọi người đều ở đây.",
-        "foundPersonal": "Đã tìm thấy các agent của bạn. Hãy kiểm tra xem chúng đều ở đây.",
-        "ai": "Bước cuối cùng. Hãy chọn AI bạn đã dùng và nhóm sẽ thức dậy.",
-        "aiPersonal": "Bước cuối cùng. Hãy chọn AI bạn đã dùng và tôi sẽ thức dậy.",
-        "aiThen": "Hãy chọn AI bạn đã dùng và nhóm sẽ thức dậy. Sau đó việc còn lại chỉ là mời mọi người.",
-        "aiThenAlone": "Hãy chọn AI bạn đã dùng và tôi sẽ thức dậy. Sau đó việc còn lại chỉ là mời mọi người.",
-        "connected": "Xong rồi đó. Hãy gọi tôi trong không gian làm việc và tôi sẽ chỉ cho bạn phần còn lại.",
-        "connectedThen": "Xong rồi đó. Việc còn lại chỉ là mời những người bạn làm việc cùng.",
         "people": "Giờ là mọi người. Hãy cho tôi email của họ và tôi sẽ gửi lời mời.",
         "peopleLink": "Giờ là mọi người. Hãy gửi liên kết cho họ và tôi sẽ cho bạn xem từng yêu cầu."
-      },
-      "you": {
-        "title": "Giờ, về bạn",
-        "lead": "Tên và ảnh của bạn hiển thị cho nhóm và cho các agent.",
-        "leadPersonal": "Tên và ảnh của bạn hiển thị cho các agent của bạn.",
-        "photo": "Ảnh của bạn",
-        "build": "Tạo một avatar",
-        "edit": "Sửa avatar",
-        "upload": "Tải ảnh lên",
-        "area": "Bạn làm việc trong lĩnh vực nào?",
-        "areaHint": "Không bắt buộc. Chỉ để chúng tôi biết ai dùng agentes.chat."
       },
       "area": {
         "options": {
@@ -980,114 +945,30 @@
           "other": "Lĩnh vực khác"
         }
       },
-      "preview": {
-        "label": "Không gian làm việc của bạn, theo câu trả lời của bạn",
-        "name": "Không gian làm việc của bạn",
-        "ghost": "Nhóm của bạn xuất hiện ở đây",
-        "ghostPersonal": "Các agent của bạn xuất hiện ở đây"
-      },
       "team": {
-        "title": "Nhóm của bạn",
-        "madeLead": "Họ đã ở trong không gian làm việc rồi. Bạn có thể điều chỉnh từng người sau.",
-        "start": {
-          "title": "Bạn muốn bắt đầu nhóm như thế nào?",
-          "lead": "Bạn có thể thay đổi tất cả sau, không có gì bị mất.",
-          "template": "Bắt đầu với một nhóm có sẵn",
-          "templateText_other": "{{count}} agent từ mẫu {{template}}, mỗi agent trong kênh riêng của nó, với quy trình định kỳ đã sẵn sàng.",
-          "scratch": "Bắt đầu từ đầu",
-          "scratchText": "Chỉ {{name}}, cánh tay phải của bạn. Bạn tạo từng agent sau, theo cách của bạn.",
-          "scratchWho": "{{name}} và bất cứ ai bạn tạo",
-          "see": "Xem nhóm có sẵn",
-          "scratchGo": "Tiếp tục chỉ với {{name}}"
-        },
-        "ask": {
-          "title": "Bạn đã có agent trong ứng dụng khác chưa?",
-          "lead": "Nếu có, tôi sẽ mang cả nhóm tới, gồm chỉ dẫn, skill và quy trình định kỳ.",
-          "leadPersonal": "Nếu có, tôi sẽ mang tất cả chúng tới, gồm chỉ dẫn, skill và quy trình định kỳ.",
-          "none": "Tôi chưa dùng cái nào",
-          "noneText": "Tôi sẽ lập một nhóm cho {{org}} từ việc bạn làm.",
-          "noneTextPersonal": "Chúng ta bắt đầu chỉ với hai chúng ta. Agent có thể đến sau, bất cứ khi nào bạn muốn.",
-          "from": "Mang từ {{app}}",
-          "fresh": "Xây dựng một nhóm mới",
-          "freshPersonal": "Tiếp tục mà không có agent",
-          "skip": "Bỏ qua bước này",
-          "skipText": "Bạn có thể tạo các agent sau, từng cái một."
-        },
-        "bring": {
-          "title": "Mang nhóm của bạn từ {{app}}",
-          "titlePersonal": "Mang các agent của bạn từ {{app}}",
-          "titleOther": "Mang nhóm của bạn từ ứng dụng khác",
-          "titleOtherPersonal": "Mang các agent của bạn từ ứng dụng khác",
-          "lead": "Mất khoảng một phút. Không có gì thay đổi ở đó.",
-          "ask": "Yêu cầu {{app}} xuất ra",
-          "paste": "Dán nó vào cuộc trò chuyện của bạn với {{app}}.",
-          "reply": "Nó trả lời bằng một JSON, hãy sao chép toàn bộ câu trả lời và dán vào trường bên dưới.",
-          "field": "Dán câu trả lời từ {{app}} vào đây",
-          "placeholder": "JSON của câu trả lời",
-          "read": "Đọc câu trả lời",
-          "fresh": "Tôi muốn xây dựng một nhóm mới hơn"
-        },
-        "found": {
-          "title_other": "Đã tìm thấy {{count}} agent trong {{app}}",
-          "lead": "Chúng đến cùng chỉ dẫn, skill và quy trình định kỳ chúng đã có. Bạn có thể thay đổi mọi thứ sau.",
-          "bring": "Mang nhóm tới",
-          "bringPersonal": "Mang các agent tới"
-        }
+        "title": "Nhóm của bạn"
       },
       "plan": {
         "title": "Bật nhóm của bạn lên",
-        "lead": "Nhóm của bạn đã sẵn sàng. Với gói dịch vụ và một AI, nó bắt đầu ngay hôm nay.",
-        "leadAlone": "Với gói dịch vụ và một AI, cánh tay phải của bạn bắt đầu ngay hôm nay. Bạn có thể tạo các agent khác sau.",
-        "asleep": "Đang ngủ cho đến khi có gói dịch vụ",
-        "price": "<b>Gói {{name}}</b> · {{price}} một tháng",
-        "name": "<b>Gói {{name}}</b>",
         "generic": "Một gói agentes.chat",
-        "cancel": "Hủy bất cứ lúc nào",
-        "cta": "Bật nhóm lên",
         "all": "Xem tất cả các gói",
-        "skip": "Bật sau và chỉ xem quanh không gian làm việc",
-        "next": "Tiếp theo, kết nối AI của bạn.",
-        "titlePersonal": "Bật các agent của bạn lên",
-        "leadPersonal": "Với gói dịch vụ và một AI, chúng bắt đầu ngay hôm nay.",
-        "asleepPersonal": "Đang ngủ cho đến khi có gói dịch vụ",
-        "ctaPersonal": "Bật các agent lên"
+        "skipTitle": "Tiếp tục mà không có gói?",
+        "skipText": "Không có gói, {{agent}} không bắt đầu làm việc và bản bàn giao đầu tiên phải chờ. Bạn có thể đăng ký sau, trong không gian làm việc.",
+        "skipGo": "Tiếp tục không có gói"
       },
       "ai": {
-        "titlePersonal": "Kết nối một AI để các agent của bạn suy nghĩ",
-        "titleAlone": "Kết nối một AI để {{name}} suy nghĩ",
+        "title": "Giờ đến AI bạn đang trả phí",
+        "lead": "{{name}} suy nghĩ bằng AI đó, không tốn thêm chi phí ở đây. Ngay khi bạn kết nối, bản bàn giao đầu tiên bắt đầu.",
         "later": "Kết nối sau",
-        "doneTitle": "Xong. Nhóm {{org}} đang suy nghĩ rồi.",
-        "doneTitlePersonal": "Xong. {{name}} đang suy nghĩ rồi.",
-        "doneLead": "{{label}} của bạn trả lời cho mọi agent. Bạn có thể thay đổi nó sau, từng cái một.",
-        "doneLeadAny": "AI bạn đã kết nối trả lời cho mọi agent. Bạn có thể thay đổi nó sau, từng cái một.",
-        "connected": "Đã kết nối",
-        "enter": "Vào không gian làm việc",
-        "awake": "Nhóm của bạn đã thức dậy",
-        "answer_other": "{{names}} trả lời rồi.",
-        "readyPersonal": "Các agent của bạn đã sẵn sàng",
-        "readyAlone": "{{name}} đã sẵn sàng",
-        "wakePersonal": "Chỉ còn một AI nữa là thức dậy.",
-        "awakePersonal": "Các agent của bạn đã thức dậy",
-        "awakeAlone": "{{name}} đã thức dậy"
+        "skipTitle": "Tiếp tục mà không có AI?",
+        "skipText": "Không có AI, {{name}} không thực hiện bản bàn giao đầu tiên cũng không trả lời. Agent sẽ chờ đến khi bạn kết nối một AI.",
+        "skipGo": "Tiếp tục không có AI",
+        "connectNow": "Kết nối ngay"
       },
-      "people": {
-        "title": "Ai làm việc cùng bạn?",
-        "lead": "Hãy mời đồng đội của bạn. Mỗi người nhận được một email để tham gia.",
-        "send": "Gửi lời mời",
-        "later": "Mời sau"
-      },
-      "account": "Tài khoản của bạn"
-    },
-    "railValue": {
-      "context": "Đã viết",
-      "skipped": "Đã bỏ qua",
-      "later": "Sau",
-      "on": "Bật",
-      "ai": "Đã kết nối",
-      "invites_other": "{{count}} lời mời"
+      "account": "Tài khoản của bạn",
+      "switchNote": "Bạn có thể đổi sau mà không mất gì."
     },
     "back": "Quay lại",
-    "leave": "Quay lại {{name}}",
     "leaveLater": "Quay lại {{name}}, hoàn tất sau",
     "actions": {
       "continue": "Tiếp tục",
@@ -1414,6 +1295,7 @@
         "secret_other": "{{who}} dùng {{label}}. Nó không đi kèm trong tệp: các agent sẽ xin nó trong cuộc trò chuyện.",
         "model_other": "{{who}} dùng {{label}}, mô hình này không có ở đây.",
         "file_other": "{{who}} dùng {{label}}.",
+        "path_other": "{{who}} trỏ tới {{label}} trong chỉ dẫn của chúng, nhưng mục đó không có trong bản nhập, nên các agent không mở được. Thêm các tệp đó vào Drive, hoặc gỡ đường dẫn đó khỏi chỉ dẫn.",
         "webhook_other": "Quy trình định kỳ {{label}} của {{who}} nhận một địa chỉ mới ở đây: hãy đổi nó trong trang web hoặc ứng dụng từng gọi địa chỉ cũ."
       },
       "say": {
@@ -1511,6 +1393,7 @@
         "app": "Kết nối",
         "model": "Chọn một mô hình",
         "file": "Mở Drive",
+        "path": "Mở Drive",
         "webhook": "Mở các quy trình định kỳ"
       },
       "linkSkipped_other": "{{count}} tệp vượt quá giới hạn của liên kết",
@@ -1521,7 +1404,6 @@
       "go_other": "Nhập {{count}} mục",
       "nothingNew": "Tất cả những thứ này đã có ở đây.",
       "nothingToBring": "Không có gì ở đây có thể đi cùng. Mỗi mục đều cho biết lý do.",
-      "withTeam": "Nó đến khi bạn mang nhóm đến.",
       "applying": "Đang nhập… {{done}} trên {{total}}",
       "files": {
         "copy": "Sao chép các tệp vào Drive",
@@ -1743,6 +1625,294 @@
     "confirmation": {
       "sent": "Chúng tôi đã gửi liên kết xác nhận đến {{email}}.",
       "first": "Đã được mời rồi? Hãy xác nhận email của bạn trước."
+    },
+    "ask": {
+      "title": "Xin agent đầu tiên của bạn",
+      "titleMember": "Xin agent của bạn",
+      "lead": "AI của bạn đã biết công việc của bạn. Khi agentes.chat được kết nối, nó tìm các tác vụ bạn lặp lại nhiều nhất và đề xuất một agent cho mỗi tác vụ. Bạn chọn nơi bắt đầu.",
+      "leadPersonal": "AI của bạn đã biết thói quen của bạn. Khi agentes.chat được kết nối, nó tìm các tác vụ bạn lặp lại nhiều nhất, trong công việc hay ngoài công việc, và đề xuất một agent cho mỗi tác vụ. Bạn chọn nơi bắt đầu.",
+      "apps": "Trợ lý của bạn",
+      "connect": "Kết nối agentes.chat",
+      "connected": "Đã kết nối",
+      "paste": "Dán yêu cầu này vào một cuộc trò chuyện mới",
+      "pasteJson": "Dán yêu cầu này vào một cuộc trò chuyện mới với {{app}}",
+      "copy": "Sao chép yêu cầu",
+      "waiting": "Đang chờ đề xuất của {{app}}…",
+      "noConnector": "Không có trình kết nối? Dán câu trả lời",
+      "useConnector": "Dùng trình kết nối",
+      "answer": "Dán toàn bộ câu trả lời của {{app}} vào đây",
+      "answerPlaceholder": "JSON trong câu trả lời của nó",
+      "read": "Đọc câu trả lời",
+      "notJson": "Câu trả lời này không có JSON. Sao chép toàn bộ câu trả lời và dán lại.",
+      "later": "Không phải bây giờ",
+      "say": "Tôi đang nghe. Đề xuất sẽ hiện ở đây.",
+      "stuck": "Vài phút rồi mà chưa có gì? Kiểm tra xem trình kết nối đã bật trong cuộc trò chuyện đó chưa và gửi lại yêu cầu.",
+      "prompt": {
+        "team": {
+          "open": "Tôi muốn bắt đầu dùng agentes.chat, mà tôi vừa kết nối ở đây, với một agent AI nhận giúp tôi một phần việc lặp lại.",
+          "know": "1. Trước khi hỏi tôi bất cứ điều gì, hãy dùng những gì bạn đã biết về tôi: các cuộc trò chuyện trước đây của chúng ta, trí nhớ của bạn và các tệp, ứng dụng bạn truy cập được. Hãy hiểu {{org}} làm gì, cho ai, chúng ta dùng ứng dụng nào và tôi lặp lại những tác vụ nào mỗi tuần.",
+          "send": "4. Gửi 3 lựa chọn bằng công cụ propose_first_agents của agentes.chat, kèm một bản tóm tắt hai hoặc ba câu về những gì {{org}} làm. Đừng tạo gì cả: tôi sẽ chọn nơi bắt đầu."
+        },
+        "member": {
+          "open": "Tôi vừa tham gia không gian làm việc {{org}} trên agentes.chat, mà tôi đã kết nối ở đây, và muốn bắt đầu với một agent AI nhận giúp tôi một phần việc lặp lại thuộc vai trò của tôi trong nhóm.",
+          "know": "1. Trước khi hỏi tôi bất cứ điều gì, hãy dùng những gì bạn đã biết về tôi: các cuộc trò chuyện trước đây của chúng ta, trí nhớ của bạn và các tệp, ứng dụng bạn truy cập được. Hãy hiểu vai trò của tôi ở {{org}}, tôi làm việc với ai, tôi dùng ứng dụng nào và tôi lặp lại những tác vụ nào mỗi tuần.",
+          "send": "4. Gửi 3 lựa chọn bằng công cụ propose_first_agents của agentes.chat, kèm một bản tóm tắt hai hoặc ba câu về những gì tôi làm ở {{org}}. Đừng tạo gì cả: tôi sẽ chọn nơi bắt đầu."
+        },
+        "personal": {
+          "open": "Tôi muốn bắt đầu dùng agentes.chat, mà tôi vừa kết nối ở đây, với một agent AI nhận giúp tôi một phần việc lặp lại, trong công việc hay ngoài công việc.",
+          "know": "1. Trước khi hỏi tôi bất cứ điều gì, hãy dùng những gì bạn đã biết về tôi: các cuộc trò chuyện trước đây của chúng ta, trí nhớ của bạn và các tệp, ứng dụng bạn truy cập được. Hãy hiểu tôi làm gì, tuần của tôi trông thế nào, tôi dùng ứng dụng nào và tôi lặp lại những tác vụ nào.",
+          "send": "4. Gửi 3 lựa chọn bằng công cụ propose_first_agents của agentes.chat, kèm một bản tóm tắt hai hoặc ba câu về tôi. Đừng tạo gì cả: tôi sẽ chọn nơi bắt đầu."
+        },
+        "interview": "2. Nếu thiếu điều gì quan trọng, hãy phỏng vấn tôi: mỗi lần một câu hỏi, tối đa 3 câu, bắt đầu bằng câu thay đổi khuyến nghị nhiều nhất. Nếu tôi không biết câu trả lời, hãy tiếp tục với phỏng đoán tốt nhất của bạn và nói rõ đó là gì.",
+        "design": "3. Chọn 3 tác vụ lặp lại tốn nhiều thời gian của tôi nhất. Với mỗi tác vụ, thiết kế một agent như một bản mô tả công việc: một tên ngắn, vai trò, 3 trách nhiệm (nó tự làm gì, khi nào chạy và khi nào gọi tôi), các ứng dụng nó cần, quy trình định kỳ của nó kèm ngày và giờ, và những gì nó đã có thể bàn giao ngay ngày đầu tiên. Sắp xếp chúng từ tác vụ tốn nhiều thời gian nhất của tôi đến tác vụ tốn ít nhất, và nói trong một câu, từ những gì bạn đã thấy, vì sao bạn chọn từng cái.",
+        "json": {
+          "team": "Tôi muốn bắt đầu dùng agentes.chat với một agent AI nhận giúp tôi một phần việc lặp lại.",
+          "member": "Tôi vừa tham gia không gian làm việc {{org}} trên agentes.chat và muốn bắt đầu với một agent AI nhận giúp tôi một phần việc lặp lại thuộc vai trò của tôi trong nhóm.",
+          "personal": "Tôi muốn bắt đầu dùng agentes.chat với một agent AI nhận giúp tôi một phần việc lặp lại, trong công việc hay ngoài công việc.",
+          "cron": "Đồng thời cho ngày và giờ của mỗi quy trình định kỳ dưới dạng cron 5 trường, theo múi giờ của tôi.",
+          "send": "4. Chỉ trả lời bằng một JSON theo định dạng này, không có chữ nào trước hay sau nó:",
+          "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"mỗi thứ Hai lúc 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
+        }
+      }
+    },
+    "areas": {
+      "title": "Agent đầu tiên của bạn sẽ làm gì?",
+      "lead": "Chọn một công việc. Bạn sẽ tạo thêm agent sau.",
+      "other": "Khác",
+      "otherLine": "Tạo agent của bạn và chọn ứng dụng cho nó",
+      "ask": "Hỏi AI của bạn",
+      "askLine": "AI của bạn gợi ý agent đầu tiên. Hoặc mang agent từ ứng dụng khác sang.",
+      "askLineAlone": "AI của bạn gợi ý agent đầu tiên từ những việc bạn vẫn làm.",
+      "askTitle": "Hỏi AI của bạn về agent đầu tiên",
+      "startTitle": "Bắt đầu từ những gì bạn đã dùng",
+      "startAi": "AI của bạn",
+      "startAiLine": "Gợi ý agent đầu tiên từ những việc bạn vẫn làm",
+      "startApps": "Agent từ ứng dụng khác",
+      "startAppsLine": "Mang các agent sang cùng chỉ dẫn và quy trình định kỳ của chúng",
+      "startMoreAi": "AI khác",
+      "startMoreApp": "Ứng dụng khác",
+      "startMore": "{{names}} và hơn nữa",
+      "place": "{{name}} · {{zone}}",
+      "change": "Thay đổi",
+      "changeTitle": "Tên và múi giờ",
+      "list": {
+        "support": {
+          "title": "Hỗ trợ",
+          "line": "Trả lời email và phiếu hỗ trợ của khách hàng",
+          "role": "Hỗ trợ",
+          "heading": "{{name}}, cho hỗ trợ khách hàng",
+          "does": "Trả lời email và phiếu hỗ trợ của khách hàng, với một bản nháp sẵn sàng cho từng cái. Không gì được gửi đi mà không có sự đồng ý của bạn.",
+          "connect": "Kết nối nơi khách hàng viết đến",
+          "today": "các email cần trả lời",
+          "working": "{{name}} đang đọc email của bạn",
+          "instructions": "Bạn chăm lo hỗ trợ: bạn đọc email và phiếu hỗ trợ của khách hàng, phân loại những gì cần trả lời và chuẩn bị sẵn một bản nháp cho từng cái. Không gì được gửi đi mà không có sự đồng ý của người yêu cầu.",
+          "task": "Đọc email 7 ngày qua, cho biết bao nhiêu cái cần trả lời và chuẩn bị sẵn bản nháp cho những cái hôm nay."
+        },
+        "sales": {
+          "title": "Bán hàng",
+          "line": "Theo dõi khách hàng tiềm năng mới và các thương vụ bị đình trệ",
+          "role": "Bán hàng",
+          "heading": "{{name}}, cho bán hàng",
+          "does": "Theo dõi khách hàng tiềm năng mới và các thương vụ bị đình trệ, với tin nhắn tiếp theo sẵn sàng cho từng cái. Không gì được gửi đi mà không có sự đồng ý của bạn.",
+          "connect": "Kết nối nơi chứa khách hàng của bạn",
+          "today": "các thương vụ cần chú ý",
+          "working": "{{name}} đang xem các thương vụ của bạn",
+          "instructions": "Bạn chăm lo bán hàng: bạn theo dõi khách hàng tiềm năng mới và các thương vụ bị đình trệ, và chuẩn bị sẵn tin nhắn tiếp theo cho từng cái. Không gì được gửi đi mà không có sự đồng ý của người yêu cầu.",
+          "task": "Xem các khách hàng tiềm năng mới và các thương vụ đình trệ hơn 7 ngày, cho biết bao nhiêu cái cần chú ý và chuẩn bị sẵn tin nhắn tiếp theo cho những cái quan trọng nhất."
+        },
+        "finance": {
+          "title": "Tài chính",
+          "line": "Đánh dấu các khoản thanh toán có vấn đề",
+          "role": "Tài chính",
+          "heading": "{{name}}, cho tài chính",
+          "does": "Tìm các khoản thanh toán có vấn đề và chuẩn bị sẵn lời nhắc cho khách hàng. Không gì được gửi đi mà không có sự đồng ý của bạn.",
+          "connect": "Kết nối nơi bạn nhận thanh toán",
+          "today": "các khoản thanh toán có vấn đề",
+          "working": "{{name}} đang xem các khoản thanh toán của bạn",
+          "instructions": "Bạn chăm lo tài chính: bạn tìm các khoản thanh toán thất bại hoặc trễ hạn và chuẩn bị sẵn lời nhắc cho từng khách hàng. Không gì được gửi đi mà không có sự đồng ý của người yêu cầu.",
+          "task": "Xem các khoản thanh toán trong 7 ngày qua, cho biết bao nhiêu khoản thất bại hoặc trễ hạn và chuẩn bị sẵn lời nhắc cho từng khách hàng."
+        },
+        "marketing": {
+          "title": "Marketing",
+          "line": "Tìm những gì mọi người nói về công ty, và ý tưởng nội dung",
+          "role": "Marketing",
+          "heading": "{{name}}, cho marketing",
+          "does": "Tìm những gì mọi người nói về {{org}} trên mạng và mang về những gì cần trả lời.",
+          "connect": "Agent bắt đầu với web sẵn rồi. Kết nối để đi xa hơn.",
+          "today": "những gì mọi người nói về {{org}} trên mạng",
+          "working": "{{name}} đang tìm những gì mọi người nói về {{org}}",
+          "instructions": "Bạn chăm lo marketing: bạn tìm những gì mọi người nói về {{org}} trên mạng và trên mạng xã hội, mang về những gì cần trả lời và gợi ý ý tưởng nội dung. Không gì được đăng mà không có sự đồng ý của người yêu cầu.",
+          "task": "Tìm những gì mọi người đã nói về {{org}} trên mạng trong 7 ngày qua, cho biết những gì cần trả lời và mang về 3 ý tưởng nội dung."
+        },
+        "day": {
+          "title": "Ngày của tôi",
+          "line": "Email, cuộc họp và tác vụ hôm nay",
+          "role": "Ngày của bạn",
+          "heading": "{{name}}, cho ngày của bạn",
+          "does": "Gom email, cuộc họp và tác vụ hôm nay vào một bản tóm tắt, mỗi buổi sáng.",
+          "connect": "Kết nối nơi chứa ngày của bạn",
+          "today": "bản tóm tắt ngày của bạn",
+          "working": "{{name}} đang chuẩn bị ngày của bạn",
+          "instructions": "Bạn chăm lo ngày của người yêu cầu: mỗi buổi sáng, bạn gom các email cần trả lời, các cuộc họp và tác vụ hôm nay vào một bản tóm tắt ngắn.",
+          "task": "Hãy lập bản tóm tắt hôm nay: các cuộc họp, các tác vụ đến hạn và các email cần trả lời."
+        },
+        "tech": {
+          "title": "Kỹ thuật",
+          "line": "Tìm các PR chờ duyệt và lỗi mới",
+          "role": "Kỹ thuật",
+          "heading": "{{name}}, cho kỹ thuật",
+          "does": "Tìm các PR đang chờ duyệt và các lỗi mới, và cho biết nên xem gì trước.",
+          "connect": "Kết nối nơi nhóm làm việc",
+          "today": "các PR và lỗi cần chú ý",
+          "working": "{{name}} đang xem các PR và lỗi",
+          "instructions": "Bạn chăm lo kỹ thuật: bạn tìm các PR đang chờ duyệt và các lỗi mới, và cho biết nhóm nên xem gì trước. Không gì được thay đổi mà không có sự đồng ý của người yêu cầu.",
+          "task": "Liệt kê các PR đang chờ duyệt và các lỗi mới trong 7 ngày qua, và cho biết nên xem gì trước."
+        },
+        "life": {
+          "title": "Cuộc sống ngăn nắp",
+          "line": "Lịch, nhắc nhở và hóa đơn",
+          "role": "Cuộc sống ngăn nắp",
+          "heading": "{{name}}, cho cuộc sống ngăn nắp của bạn",
+          "does": "Gom cuộc họp, tác vụ và email hôm nay vào một bản tóm tắt.",
+          "connect": "Kết nối nơi chứa ngày của bạn",
+          "today": "bản tóm tắt ngày của bạn",
+          "working": "{{name}} đang chuẩn bị ngày của bạn",
+          "instructions": "Bạn giữ cuộc sống của người yêu cầu ngăn nắp: lịch, nhắc nhở và hóa đơn. Mỗi buổi sáng, bạn gom cuộc họp, tác vụ và email hôm nay vào một bản tóm tắt.",
+          "task": "Hãy lập bản tóm tắt hôm nay: các cuộc họp, các tác vụ, các email cần trả lời và các hóa đơn đến hạn tuần này."
+        },
+        "freelance": {
+          "title": "Làm việc tự do",
+          "line": "Khách hàng, hóa đơn và lịch",
+          "role": "Công việc",
+          "heading": "{{name}}, cho công việc của bạn",
+          "does": "Theo sát khách hàng, hóa đơn và lịch của bạn, và cho bạn biết hôm nay việc gì cần bạn.",
+          "connect": "Kết nối nơi bạn làm việc",
+          "today": "những gì cần bạn",
+          "working": "{{name}} đang xem khách hàng của bạn",
+          "instructions": "Bạn chăm lo công việc của người yêu cầu, người làm việc tự do: khách hàng, hóa đơn và lịch. Bạn đánh dấu những gì cần chú ý và chuẩn bị sẵn những gì có thể. Không gì được gửi đi mà không có sự đồng ý của người yêu cầu.",
+          "task": "Xem email của khách hàng, các hóa đơn chưa thanh toán và lịch tuần này, và cho biết hôm nay việc gì cần chú ý."
+        },
+        "study": {
+          "title": "Học tập và ý tưởng",
+          "line": "Kế hoạch học tập, ôn tập và viết",
+          "role": "Học tập",
+          "heading": "{{name}}, cho việc học của bạn",
+          "does": "Lập kế hoạch học tập của bạn, nhắc bạn ôn tập và giúp bạn sắp xếp ý tưởng.",
+          "connect": "Kết nối nơi chứa ghi chú của bạn",
+          "today": "kế hoạch học tập của tuần",
+          "working": "{{name}} đang lập kế hoạch của bạn",
+          "instructions": "Bạn chăm lo việc học và ý tưởng của người yêu cầu: bạn lập kế hoạch học tập, nhắc họ ôn tập và giúp sắp xếp những gì họ viết.",
+          "task": "Đọc các ghi chú gần đây, lập kế hoạch học tập tuần này và cho biết nên ôn gì trước."
+        },
+        "travel": {
+          "title": "Du lịch",
+          "line": "Các chuyến đi được lên kế hoạch đến chi tiết cuối cùng",
+          "role": "Du lịch",
+          "heading": "{{name}}, cho các chuyến đi của bạn",
+          "does": "Giữ các đặt chỗ, giờ giấc và những gì còn thiếu cho mỗi chuyến đi ở một nơi.",
+          "connect": "Kết nối nơi các đặt chỗ của bạn đến",
+          "today": "những gì còn thiếu cho các chuyến đi tới của bạn",
+          "working": "{{name}} đang xem các chuyến đi của bạn",
+          "instructions": "Bạn chăm lo các chuyến đi của người yêu cầu: bạn gom các đặt chỗ, chuyến bay và giờ giấc, và đánh dấu những gì còn thiếu cho mỗi chuyến.",
+          "task": "Tìm các đặt chỗ và chuyến đi trong 60 ngày tới và cho biết mỗi chuyến còn thiếu gì."
+        },
+        "home": {
+          "title": "Ngôi nhà",
+          "line": "Mua sắm, việc nhà và hóa đơn",
+          "role": "Ngôi nhà",
+          "heading": "{{name}}, cho ngôi nhà của bạn",
+          "does": "Chăm lo danh sách mua sắm, việc nhà và các hóa đơn trong tháng.",
+          "connect": "Kết nối nơi chứa danh sách của bạn",
+          "today": "những gì ngôi nhà cần tuần này",
+          "working": "{{name}} đang xem ngôi nhà của bạn",
+          "instructions": "Bạn chăm lo ngôi nhà của người yêu cầu: danh sách mua sắm, việc nhà và các hóa đơn trong tháng. Bạn nhắc họ những gì đến hạn và những gì còn thiếu.",
+          "task": "Xem các danh sách và lịch, và cho biết tuần này ngôi nhà cần gì: mua sắm, việc nhà và các hóa đơn đến hạn."
+        },
+        "health": {
+          "title": "Sức khỏe",
+          "line": "Tập luyện và bữa ăn",
+          "role": "Sức khỏe",
+          "heading": "{{name}}, cho sức khỏe của bạn",
+          "does": "Lên kế hoạch tập luyện và bữa ăn trong tuần vào lịch của bạn và nhắc bạn đúng lúc.",
+          "connect": "Kết nối nơi chứa lịch của bạn",
+          "today": "tuần tập luyện của bạn",
+          "working": "{{name}} đang lên kế hoạch tuần của bạn",
+          "instructions": "Bạn chăm lo sức khỏe của người yêu cầu: tập luyện và bữa ăn. Bạn lên kế hoạch tuần trong lịch của họ và nhắc họ đúng lúc.",
+          "task": "Xem lịch tuần này và gợi ý giờ cho tập luyện và bữa ăn."
+        }
+      }
+    },
+    "meet": {
+      "eyebrow": "{{step}} · Agent đầu tiên của bạn",
+      "eyebrowAlone": "Agent đầu tiên của bạn",
+      "apps": "Kết nối các ứng dụng agent làm việc trong đó",
+      "connect": "Kết nối",
+      "connected": "Đã kết nối",
+      "account": "{{account}} · {{when}}",
+      "customTitle": "Tạo agent của bạn",
+      "name": "Tên",
+      "does": "Agent làm gì?",
+      "appsUsed": "Các ứng dụng agent dùng",
+      "search": "Tìm ứng dụng"
+    },
+    "hire": {
+      "the": "{{name}}",
+      "title": "Nhóm của {{org}} bắt đầu với {{agent}}",
+      "titlePersonal": "Các agent của bạn bắt đầu với {{agent}}",
+      "lead": "Hôm nay, agent bàn giao {{today}}. Sau đó, tạo bao nhiêu agent tùy thích, và chúng sẽ chuyển việc cho nhau.",
+      "leadAny": "Hôm nay, agent bắt đầu bản bàn giao đầu tiên. Sau đó, tạo bao nhiêu agent tùy thích, và chúng sẽ chuyển việc cho nhau.",
+      "next": "Sau đó:",
+      "plan": "Gói {{name}}",
+      "perMonth": "mỗi tháng",
+      "fine_other": "Không giới hạn agent và tối đa {{count}} người. Hủy chỉ bằng một lần nhấp.",
+      "finePersonal": "Không giới hạn agent, chỉ dành cho bạn. Hủy chỉ bằng một lần nhấp.",
+      "fineAny": "Không giới hạn agent. Hủy chỉ bằng một lần nhấp.",
+      "later": "Không phải bây giờ",
+      "subscribe": "Đăng ký gói {{name}}",
+      "subscribeAny": "Đăng ký gói"
+    },
+    "celebrate": {
+      "say": "Chào {{first}}. Hôm nay chúng ta bắt đầu.",
+      "sayAny": "Chào bạn, hôm nay chúng ta bắt đầu.",
+      "eyebrow": "Nhóm của {{org}} · từ {{date}}",
+      "eyebrowPersonal": "Các agent của bạn · từ {{date}}",
+      "title": "Chào mừng đến với nhóm {{org}}",
+      "titlePersonal": "Chào mừng đến với nhóm của bạn",
+      "you": "Bạn",
+      "lead": "{{you}} và {{agent}}, những người đầu tiên của nhóm. Từ hôm nay, cùng làm việc, ngày cũng như đêm.",
+      "leadNoPlan": "{{you}} và {{agent}}, những người đầu tiên của nhóm. Từ hôm nay, cùng làm việc.",
+      "leadPersonal": "{{you}} và {{agent}}, agent đầu tiên của bạn. Từ hôm nay, cùng chăm lo những ngày của bạn.",
+      "plan": "Gói {{name}} đã bật",
+      "planAny": "Gói đã bật",
+      "planLater": "Đăng ký gói {{name}}",
+      "planLaterAny": "Đăng ký một gói",
+      "aiDone": "{{label}} đã kết nối",
+      "aiDoneAny": "AI đã kết nối",
+      "connect": "Kết nối AI",
+      "working": "{{name}} đang thực hiện bản bàn giao đầu tiên",
+      "workingLine": "Bản bàn giao đầu tiên sẽ đến trong vài phút.",
+      "waiting": "Bản bàn giao đầu tiên của {{name}}",
+      "enter": "Khám phá không gian làm việc",
+      "download": "Tải ảnh nhóm xuống",
+      "downloadPersonal": "Tải ảnh nhóm của bạn xuống",
+      "yourPhoto": "Đổi ảnh của bạn",
+      "photoFile": "{{slug}}-nhom.png",
+      "photoFileAny": "anh-nhom.png",
+      "photoFilePersonal": "nhom-cua-toi.png",
+      "photoFailed": "Không tạo được ảnh. Thử lại."
+    },
+    "member": {
+      "title": "Chào mừng đến với {{org}}, {{first}}",
+      "titleNoName": "Chào mừng đến với {{org}}",
+      "titlePersonal": "Chào mừng, {{first}}",
+      "titleNoNamePersonal": "Chào mừng",
+      "intro": "Ở đây, mỗi người mang đến một agent giải quyết một vấn đề của họ.",
+      "noPermission": "Để tạo agent của bạn, hãy xin quản trị viên cấp quyền tạo agent.",
+      "enter": "Mở {{org}}",
+      "enterPersonal": "Mở không gian làm việc",
+      "later": "Không phải bây giờ, mở {{org}}",
+      "laterPersonal": "Không phải bây giờ, mở không gian làm việc",
+      "laterShort": "Không phải bây giờ"
     }
   },
   "desktopNotice": {
@@ -2074,7 +2244,7 @@
       },
       "computers": {
         "title": "Máy tính",
-        "help": "Một máy tính mới tham gia hoặc máy tính của không gian làm việc đã sẵn sàng"
+        "help": "Một máy tính đã tham gia hoặc đã sẵn sàng"
       },
       "reactions": {
         "title": "Cảm xúc",
@@ -2119,6 +2289,8 @@
       "calendar": "Cuộc họp và hạn chót",
       "team": "Ai là ai, mọi người, agent và các nhóm của họ",
       "dashboards": "Số liệu và biểu đồ agent luôn cập nhật",
+      "skills": "Những gì nhóm biết làm, và dạy điều mới",
+      "skillsPersonal": "Những gì các agent của bạn biết làm, và dạy điều mới",
       "taskManager": "Mỗi agent đang làm gì lúc này, và dừng những gì bạn cần",
       "code": "Lập trình cùng agent, mỗi yêu cầu trong worktree riêng",
       "approvalsPersonal": "Những gì agent của bạn xin bạn cho phép",
@@ -2138,8 +2310,8 @@
       "title": "Thanh bên",
       "newChannel": "Kênh mới",
       "newChannelPersonal": "Cuộc trò chuyện nhóm mới",
-      "addToChannels": "Kênh hoặc danh mục mới",
-      "addToChannelsPersonal": "Cuộc trò chuyện nhóm hoặc danh mục mới",
+      "addToChannels": "Kênh mới",
+      "addToChannelsPersonal": "Cuộc trò chuyện nhóm mới",
       "newMessage": "Tin nhắn mới",
       "addMembers": "Thêm người hoặc agent",
       "channelSettings": "Cài đặt kênh",
@@ -2232,9 +2404,12 @@
     "issues": "Tác vụ",
     "missionsWaiting_other": "{{count}} nhiệm vụ đang chờ bạn",
     "threads": "Thread",
+    "resizeSidebar": "Chiều rộng thanh bên",
+    "resizeSidebarHint": "Kéo để thay đổi chiều rộng. Nhấp đúp để quay về mặc định.",
     "routines": "Quy trình định kỳ",
     "team": "Nhóm",
     "dashboards": "Bảng tổng quan",
+    "skills": "Skills",
     "taskManager": "Quản lý tác vụ",
     "code": "Code",
     "calendar": "Lịch",
@@ -2292,44 +2467,68 @@
     "delete": "Xóa phòng ban",
     "deleteTitle": "Xóa phòng ban {{name}}?",
     "deleteText": "Các agent của nó quay lại mục Agent.",
+    "deleteChannels": "Các kênh của nó quay về Kênh.",
     "dropHere": "Kéo agent vào đây",
     "moved": "{{name}} đã chuyển đến {{group}}",
     "movedOut": "{{name}} đã rời {{group}}",
     "undo": "Hoàn tác"
   },
   "sidebarAgents": {
-    "options": "Tùy chọn Agent",
-    "add": "Agent hoặc phòng ban mới",
-    "order": "Thứ tự",
-    "sort": {
-      "workspace": "Thứ tự của không gian làm việc",
-      "mine": "Của tôi lên đầu",
-      "working": "Đang làm việc lên đầu"
-    },
     "showAll": "Hiển thị agent không trò chuyện với tôi",
-    "collapseAll": "Thu gọn tất cả",
-    "expandAll": "Mở rộng tất cả",
-    "organize": "Sắp xếp các phòng ban trong Nhóm",
     "more_other": "{{count}} agent nữa trong Nhóm",
     "newAgent": "Agent mới",
-    "working_other": "{{count}} đang làm việc",
     "count_other": "{{count}} agent",
     "workingIn": "đang làm việc trong #{{channel}}",
     "talksOnly": "chỉ trò chuyện với {{name}}",
-    "talksOnlyMore_other": "chỉ trò chuyện với {{name}} và {{count}} người nữa",
-    "changeGroup": "Chuyển đến phòng ban",
-    "newGroupWith": "Phòng ban mới với {{name}}",
-    "dmsEmpty": "Các cuộc trò chuyện của bạn với mọi người sẽ xuất hiện ở đây."
+    "talksOnlyMore_other": "chỉ trò chuyện với {{name}} và {{count}} người nữa"
   },
-  "sidebarPins": {
-    "pin": "Ghim lên đầu",
-    "unpin": "Bỏ ghim",
-    "pinned": "Đã ghim",
-    "full": {
-      "agents": "Bạn đã ghim 5 agent rồi. Bỏ ghim một agent để ghim agent này.",
-      "channels": "Bạn đã ghim 5 kênh rồi. Bỏ ghim một kênh để ghim kênh này.",
-      "people": "Bạn đã ghim 5 người rồi. Bỏ ghim một người để ghim người này."
-    }
+  "sidebarFavorites": {
+    "title": "Yêu thích",
+    "add": "Thêm vào mục yêu thích",
+    "remove": "Gỡ khỏi mục yêu thích",
+    "marked": "Đã yêu thích",
+    "full": "Mục yêu thích đã chứa 50. Gỡ một cái để thêm cái này."
+  },
+  "sidebarSections": {
+    "new": "Mục mới",
+    "newName": "Mục mới",
+    "moveTo": "Chuyển tới mục",
+    "takeOut": "Gỡ khỏi mục",
+    "rename": "Đổi tên mục",
+    "delete": "Xóa mục",
+    "nameLabel": "Tên mục"
+  },
+  "sidebarDms": {
+    "options": "Tùy chọn tin nhắn riêng",
+    "show": "Hiển thị",
+    "shows": {
+      "all": "Mọi người trong không gian làm việc",
+      "recent": "Chỉ cuộc trò chuyện gần đây"
+    },
+    "invite": "Mời mọi người",
+    "invited": "Đã gửi lời mời",
+    "invitedTip": "{{email}} chưa chấp nhận lời mời",
+    "agentTag": "AI",
+    "agentTip": "Agent AI",
+    "noMessages": "Chưa có tin nhắn nào"
+  },
+  "sidebarColumn": {
+    "label": "Công cụ",
+    "unread": "{{name}}, có thứ chưa đọc",
+    "you": "{{name}}, có thứ cho bạn"
+  },
+  "unreads": {
+    "title": "Chưa đọc",
+    "forYou": "Cho bạn",
+    "conversations": "Cuộc trò chuyện",
+    "markAll": "Đánh dấu tất cả là đã đọc",
+    "markRead": "Đánh dấu là đã đọc",
+    "open": "Mở",
+    "seeInbox": "Xem mọi thứ trong hộp thư đến",
+    "more_other": "Thêm {{count}} tin nhắn",
+    "emptyTitle": "Đã bắt kịp tất cả",
+    "emptyText": "Tin nhắn mới và những gì đang chờ bạn hiện ở đây.",
+    "markedAll": "Đã đánh dấu tất cả là đã đọc"
   },
   "appsDownload": {
     "computer": "Máy tính",
@@ -2340,6 +2539,10 @@
     "phoneText": "Thông báo trong túi bạn, để trả lời từ bất cứ đâu.",
     "testFlight": "TestFlight",
     "googlePlay": "Google Play"
+  },
+  "lodiCursor": {
+    "skip": "Bỏ qua",
+    "inMenu_other": "{{count}} mục mới trong menu"
   },
   "openOnPhone": {
     "qr": "Mã QR để đăng nhập vào ứng dụng agentes",
@@ -2389,6 +2592,17 @@
       "unlinkTitle": "Hủy liên kết {{surface}}?",
       "unlinkText": "{{assistant}} sẽ ngừng trả lời bạn ở đó. Bạn có thể liên kết lại bất cứ lúc nào.",
       "unlinked": "Đã hủy liên kết {{surface}}"
+    },
+    "nudge": {
+      "title": "Nhắc tin chưa đọc",
+      "hint": "Khi có thứ gì chưa đọc trong ứng dụng, {{assistant}} nhắc bạn trên {{surface}}, tối đa một lần mỗi ngày. Không nhắc khi điện thoại của bạn nhận thông báo đẩy.",
+      "after": "Nhắc sau",
+      "hours": "{{hours}} giờ",
+      "quiet": "Giờ yên tĩnh",
+      "quietHint": "Không nhắc nhở trong khoảng giờ này, theo múi giờ của bạn.",
+      "quietFrom": "Từ",
+      "quietTo": "Đến",
+      "quietRange": "{{from}} đến {{to}}"
     },
     "undo": {
       "title": "Hủy liên kết ứng dụng trò chuyện?",
@@ -2442,6 +2656,7 @@
       "set": "Đặt mã PIN",
       "change": "Đổi mã PIN",
       "title": "Mã PIN {{surface}} của bạn",
+      "row": "Mã PIN của bạn",
       "text": "Sáu chữ số bạn nhập để phê duyệt các hành động bạn yêu cầu từ {{surface}}. Mã này không bao giờ được gửi trong cuộc trò chuyện.",
       "save": "Lưu mã PIN"
     }
@@ -2695,6 +2910,7 @@
     "details": "Chi tiết kênh",
     "composerLabel": "Tin nhắn #{{channel}}",
     "composerDm": "Nhắn cho {{name}}",
+    "groupYou": "Bạn",
     "composerPlaceholder": "Tin nhắn #{{channel}} · dùng @ để gọi một agent",
     "send": "Gửi",
     "attach": "Đính kèm tệp",
@@ -2715,6 +2931,7 @@
     "sendFailed": "Tin nhắn chưa được gửi. Hãy thử lại.",
     "reconnecting": "Đang kết nối lại theo thời gian thực…",
     "detailsTitle": "#{{channel}}",
+    "detailsTitlePersonal": "{{channel}}",
     "detailsSearch": "Tìm người hoặc agent",
     "detailsEmpty": "Không tìm thấy ai cho “{{q}}”.",
     "topicLabel": "Mô tả kênh",
@@ -2723,11 +2940,14 @@
     "nameLabel": "Tên",
     "nameHelp": "Thay đổi áp dụng cho mọi người. Các liên kết cũ vẫn hoạt động.",
     "replyInThreads": "Agent trả lời trong các thread",
+    "replyInChannel": "Các agent trả lời trong kênh",
     "replyInThreadsHelp": "Một agent được gọi trong kênh sẽ trả lời trong thread dưới tin nhắn đó, và kênh hiển thị một dòng cho thread. Công việc đang diễn ra vẫn ở nguyên chỗ của nó.",
     "nameTaken": "Đã có #{{name}} rồi.",
+    "nameTakenPersonal": "Đã có một cuộc trò chuyện nhóm tên “{{name}}”.",
     "generalName": "#general giữ nguyên tên của nó.",
     "archive": "Lưu trữ kênh",
     "archived": "Đã lưu trữ #{{channel}}. Cuộc trò chuyện được giữ lại.",
+    "archivedPersonal": "“{{channel}}” đã lưu trữ. Cuộc trò chuyện được giữ lại.",
     "archivedTitle": "Các kênh đã lưu trữ",
     "archivedCount_other": "{{count}} kênh đã lưu trữ",
     "archivedNone": "Không có kênh đã lưu trữ nào để khôi phục",
@@ -2735,6 +2955,7 @@
     "restore": "Khôi phục",
     "restoreName": "Khôi phục #{{channel}}",
     "restored": "#{{channel}} đã trở lại.",
+    "restoredPersonal": "“{{channel}}” đã quay lại.",
     "leave": "Rời kênh",
     "left": "Bạn đã rời #{{channel}}",
     "leaveTitle": "Rời #{{channel}}?",
@@ -2801,7 +3022,7 @@
     "passed_other": "Không ai trả lời",
     "failed_other": "{{names}} không thể trả lời",
     "asking_other": "{{names}} đang chờ một câu trả lời",
-    "outage_other": "{{names}}: nhà cung cấp AI đang gặp sự cố · tự thử lại",
+    "outage_other": "{{names}}: AI không trả lời · tự thử lại",
     "queued_other": "{{names}} đang xếp hàng",
     "away_other": "{{names}} đang chờ máy tính",
     "plan_other": "{{names}} đang chờ kế hoạch",
@@ -2815,7 +3036,7 @@
       "claimed": "Đang trả lời",
       "waiting": "Đang chờ phê duyệt",
       "asking": "Đang chờ một câu trả lời",
-      "outage": "Nhà cung cấp AI đang gặp sự cố · tự thử lại",
+      "outage": "AI không trả lời · tự thử lại",
       "queued": "Đang xếp hàng",
       "away": "Đang chờ máy tính",
       "plan": "Đang chờ kế hoạch",
@@ -3100,6 +3321,9 @@
       "set_notifications_off": "Tắt thông báo của bạn cho <b>{{category}}</b>",
       "set_my_timezone": "Đặt múi giờ của bạn thành <b>{{timezone}}</b>",
       "set_my_timezone_workspace": "Theo múi giờ của không gian làm việc trở lại",
+      "set_computer_help": "Cho <b>{{computer}}</b> giúp khi máy tính của các agent của bạn đầy hoặc vắng mặt",
+      "set_computer_help_first": "Dùng <b>{{computer}}</b> cho công việc của các agent của bạn",
+      "set_computer_help_off": "Ngừng dùng <b>{{computer}}</b> cho các agent của bạn",
       "set_invitation_roles": "Thay đổi vai trò mà lời mời của <b>{{email}}</b> cấp: {{change}}",
       "update_channel": "Thay đổi kênh <b>#{{channel}}</b>",
       "archive_channel": "Lưu trữ <b>#{{channel}}</b>",
@@ -3115,6 +3339,10 @@
       "update_workspace": "Thay đổi không gian làm việc <b>{{name}}</b>",
       "set_action_check_on": "Bật kiểm tra những gì nhóm đã làm",
       "set_action_check_off": "Tắt kiểm tra những gì nhóm đã làm",
+      "set_approvals_level": "Đặt phê duyệt của không gian làm việc thành <b>{{level}}</b>",
+      "set_approvals_level_every": "Đặt phê duyệt của mọi agent thành <b>{{level}}</b>, cả lựa chọn riêng của chúng",
+      "set_agent_approvals_level": "Đặt phê duyệt của <b>{{agent}}</b> thành <b>{{level}}</b>",
+      "set_agent_approvals_level_workspace": "Đặt <b>{{agent}}</b> tuân theo phê duyệt của không gian làm việc",
       "invite_people": "Mời <b>{{emails}}</b> vào không gian làm việc.",
       "invite_roles_other": "Với các vai trò {{roles}}.",
       "invite_people_sent_other": "Đã gửi lời mời đến <b>{{emails}}</b>.",
@@ -3280,6 +3508,7 @@
       "cursor": "Cursor chưa đăng nhập trên máy tính này. Hãy kết nối tài khoản Cursor trên trang của {{name}}.",
       "grok": "Grok chưa đăng nhập trên máy tính này. Hãy kết nối tài khoản Grok trên trang của {{name}}.",
       "antigravity": "Gemini chưa đăng nhập trên máy tính này. Hãy kết nối tài khoản Gemini trên trang của {{name}}.",
+      "devin": "Devin chưa đăng nhập trên máy tính này. Kết nối một tài khoản Devin trên trang của {{name}}.",
       "opencode": "OpenCode không thể suy nghĩ trên máy tính này. Hãy kết nối khóa OpenCode trên trang của {{name}}."
     },
     "notSignedInOn": {
@@ -3288,6 +3517,7 @@
       "cursor": "Cursor chưa đăng nhập trên {{computer}}. Hãy kết nối tài khoản Cursor trên trang của {{name}}.",
       "grok": "Grok chưa đăng nhập trên {{computer}}. Hãy kết nối tài khoản Grok trên trang của {{name}}.",
       "antigravity": "Gemini chưa đăng nhập trên {{computer}}. Hãy kết nối tài khoản Gemini trên trang của {{name}}.",
+      "devin": "Devin chưa đăng nhập trên {{computer}}. Kết nối một tài khoản Devin trên trang của {{name}}.",
       "opencode": "OpenCode không thể suy nghĩ trên {{computer}}. Hãy kết nối khóa OpenCode trên trang của {{name}}."
     },
     "card": {
@@ -3326,7 +3556,7 @@
         "ended": "Tôi sẽ trả lời tại đây khi không gian làm việc đăng ký agentes.chat trở lại."
       },
       "askAdmin": "Tôi sẽ trả lời tại đây khi một quản trị viên xử lý gói agentes.chat.",
-      "plan": "Gói mang theo máy tính của các agent. AI là AI bạn đã trả tiền: Claude, ChatGPT và nhiều hơn nữa, hoặc một khóa API.",
+      "plan": "Gói mang theo máy tính của các agent. AI là AI bạn đã trả tiền: Claude, ChatGPT và nhiều hơn nữa, hoặc một khóa API. Một máy tính của bạn kết nối ở đây không thay thế gói. Chạy agentes.chat trên máy chủ hoặc máy tính của riêng bạn thì miễn phí.",
       "activeTitle": "Gói đang hoạt động",
       "activeLine": "Hãy kết nối một AI và {{name}} sẽ trả lời tại đây.",
       "receipt": "Đã giữ",
@@ -3346,13 +3576,26 @@
       "cursor": "Kết nối gói Cursor của bạn",
       "grok": "Kết nối gói Grok của bạn",
       "gemini": "Kết nối gói Gemini của bạn",
+      "devin": "Kết nối gói Devin của bạn",
       "zen": "Kết nối OpenCode",
       "api_key": "Thêm khóa API"
+    },
+    "cliFetch": {
+      "preparing": "Đang chuẩn bị {{program}} trên {{computer}}…",
+      "preparingPct": "Đang chuẩn bị {{program}} trên {{computer}}… {{percent}}%",
+      "failed": {
+        "offline": "Không chuẩn bị được {{program}} trên {{computer}}: máy tính không tới được bản tải xuống.",
+        "hash_mismatch": "Không chuẩn bị được {{program}} trên {{computer}}: tệp tải xuống không phải tệp gốc, nên nó không được dùng.",
+        "no_build": "{{program}} không có phiên bản cho hệ thống của {{computer}}.",
+        "disk_full": "Không chuẩn bị được {{program}} trên {{computer}}: ổ đĩa của nó đã đầy.",
+        "failed": "Không chuẩn bị được {{program}} trên {{computer}}: việc tải xuống không hoàn thành."
+      }
     },
     "cli": {
       "missing": "{{program}} chưa có trên {{computer}}.",
       "claudeApp": "Ứng dụng Claude là chưa đủ: các agent dùng Claude Code, chạy trên máy tính.",
       "install": "Cài {{program}} cho tôi",
+      "update": "Cập nhật {{program}} cho tôi",
       "check": "Tôi đã cài rồi, hãy kiểm tra lại",
       "checked": "Vừa kiểm tra: {{program}} vẫn chưa có trên {{computer}}.",
       "installing": "Đang cài {{program}} trên {{computer}}. Mất khoảng một phút.",
@@ -3440,6 +3683,9 @@
       "plan": "Bằng một gói",
       "key": "Bằng khóa API"
     },
+    "offSystem": "Chưa chạy trên {{system}}",
+    "offSystemGroup": "Chưa chạy trên {{system}}",
+    "offSystemSome_other": "{{names}} chưa chạy trên {{system}}",
     "pick": {
       "plan": "Gói",
       "placeholder": "Chọn một gói",
@@ -3468,7 +3714,12 @@
       "gemini": {
         "title": "Gói Gemini của bạn",
         "tiers": "Google AI Pro, Google AI Ultra hoặc Gemini Enterprise",
-        "warning": "Google cho biết việc dùng gói Gemini cá nhân trong các ứng dụng khác có thể khiến tài khoản bị đình chỉ. Để tránh rủi ro đó, hãy dùng khóa API Gemini hoặc Gemini Enterprise."
+        "warning": "Google cho biết việc dùng gói Gemini cá nhân trong các ứng dụng khác có thể khiến tài khoản bị đình chỉ. Để tránh rủi ro đó, hãy dùng khóa API Gemini hoặc Gemini Enterprise.",
+        "windowsOne": "Trên Windows, một máy tính dùng một tài khoản Gemini tại một thời điểm."
+      },
+      "devin": {
+        "title": "Gói Devin của bạn",
+        "tiers": "Free, Pro, Max hoặc Teams"
       },
       "zen": {
         "title": "OpenCode",
@@ -3574,6 +3825,7 @@
       "cursor": "Cursor đã đăng nhập với tên {{email}}, không phải {{account}}. Hãy đăng xuất trên trang của Cursor và thử lại.",
       "grok": "Grok đã đăng nhập với tên {{email}}, không phải {{account}}. Hãy đăng xuất trên trang của Grok và thử lại.",
       "antigravity": "Gemini đã đăng nhập với tên {{email}}, không phải {{account}}. Hãy đăng xuất trên trang của Google và thử lại.",
+      "devin": "Devin đã đăng nhập với tên {{email}}, không phải {{account}}. Đăng xuất trên trang của Devin và thử lại.",
       "opencode": "OpenCode đã đăng nhập với tên {{email}}, không phải {{account}}. Hãy thử lại với khóa đúng."
     },
     "useAnyway": "Dùng {{email}}",
@@ -3632,7 +3884,7 @@
     "nowEveryAgent": "Mọi agent hiện tại: {{level}}.",
     "undo": "Hoàn tác",
     "everyAgent": "Cho mọi agent trong không gian làm việc",
-    "follows": "Theo không gian làm việc",
+    "follows": "{{level}} · từ không gian làm việc",
     "edit": "Thay đổi",
     "workspaceLead": "Khi các agent hỏi một người trước khi hành động.",
     "workspaceHelp": "Mỗi agent theo lựa chọn này cho đến khi ai đó thay đổi lựa chọn riêng của nó trên trang của agent.",
@@ -3750,7 +4002,12 @@
     "connect_app": {
       "title": "Kết nối {{name}}",
       "mcp": "Thêm máy chủ MCP",
-      "adminOnly": "Quản trị viên kết nối nó"
+      "adminOnly": "Quản trị viên kết nối nó",
+      "whoCan": "Ai kết nối nó: {{names}}",
+      "signIn_oauth": "Đăng nhập bằng một tài khoản",
+      "signIn_key": "Yêu cầu một khóa API",
+      "signIn_open": "Không cần đăng nhập",
+      "scopes": "Yêu cầu: {{scopes}}"
     },
     "invite": {
       "title_other": "Mời {{count}} người",
@@ -3871,6 +4128,9 @@
     },
     "channel": {
       "agent_added": "Đã đưa {{agentName}} vào <b>#{{channel}}</b>",
+      "lead_changed": "Đã đặt {{agentName}} phụ trách <b>#{{channel}}</b>",
+      "lead_changed_self": "Đã trở thành agent phụ trách <b>#{{channel}}</b>",
+      "lead_changed_none": "Đã để <b>#{{channel}}</b> không có agent phụ trách",
       "created": "Đã tạo kênh <b>#{{name}}</b>"
     },
     "wiki": {
@@ -3912,6 +4172,9 @@
       "changed_set_notifications_off": "Đã tắt thông báo của bạn cho <b>{{category}}</b>",
       "changed_set_my_timezone": "Đã đặt múi giờ của bạn thành <b>{{timezone}}</b>",
       "changed_set_my_timezone_workspace": "Múi giờ của bạn lại theo không gian làm việc",
+      "changed_set_computer_help": "<b>{{computer}}</b> giờ giúp khi máy tính của các agent của bạn đầy hoặc vắng mặt",
+      "changed_set_computer_help_first": "Công việc của các agent của bạn giờ bắt đầu trên <b>{{computer}}</b>",
+      "changed_set_computer_help_off": "<b>{{computer}}</b> không còn giúp các agent của bạn",
       "changed_set_invitation_roles": "Đã thay đổi các vai trò mà lời mời của <b>{{email}}</b> cấp: {{change}}",
       "changed_update_channel": "Đã thay đổi kênh <b>#{{channel}}</b>",
       "changed_archive_channel": "Đã lưu trữ <b>#{{channel}}</b>",
@@ -3927,6 +4190,10 @@
       "changed_update_workspace": "Đã thay đổi không gian làm việc <b>{{name}}</b>",
       "changed_set_action_check_on": "Đã bật kiểm tra những gì nhóm đã làm",
       "changed_set_action_check_off": "Đã tắt kiểm tra những gì nhóm đã làm",
+      "changed_set_approvals_level": "Đã đặt phê duyệt của không gian làm việc thành <b>{{level}}</b>",
+      "changed_set_approvals_level_every": "Đã đặt phê duyệt của mọi agent thành <b>{{level}}</b>",
+      "changed_set_agent_approvals_level": "Đã đặt phê duyệt của <b>{{agent}}</b> thành <b>{{level}}</b>",
+      "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> lại tuân theo phê duyệt của không gian làm việc",
       "changed_invite_people": "Đã mời <b>{{invited}}</b> vào không gian làm việc",
       "changed_remove_ai_key": "Đã xóa khóa API <b>{{name}}</b>"
     },
@@ -4023,8 +4290,9 @@
     "namePlaceholderPersonal": "ví dụ chuyến đi",
     "nameHelp": "Chữ thường, chữ số và dấu gạch ngang. Hiển thị dưới dạng #{{name}}.",
     "nameInvalid": "Dùng chữ thường, chữ số và dấu gạch ngang, bắt đầu bằng một chữ cái hoặc chữ số.",
+    "nameInvalidPersonal": "Đặt cho nó một tên tối đa 80 ký tự, trên một dòng.",
     "nameTaken": "Đã có một kênh #{{name}}.",
-    "nameTakenPersonal": "Đã có một cuộc trò chuyện nhóm tên #{{name}}.",
+    "nameTakenPersonal": "Đã có một cuộc trò chuyện nhóm tên “{{name}}”.",
     "topic": "Mô tả",
     "topicPlaceholder": "Ở đây nói về chuyện gì",
     "visibility": "Ai có thể tham gia",
@@ -4053,53 +4321,12 @@
     "membersSearch": "Tìm người hoặc agent",
     "membersEmpty": "Không tìm thấy ai cho “{{q}}”.",
     "selected_other": "Đã chọn {{count}}",
-    "create": "Tạo #{{name}}"
+    "create": "Tạo #{{name}}",
+    "createPersonal": "Tạo cuộc trò chuyện"
   },
   "channelCategories": {
-    "newCategory": "Danh mục mới",
-    "newCategoryHelp": "Đi đến cuối danh sách. Bạn có thể kéo nó sau.",
-    "newCategoryDesc": "Nhóm các kênh dưới một tên trong thanh bên của mọi người.",
-    "name": "Tên",
-    "namePlaceholder": "ví dụ Sản phẩm",
-    "nameEmpty": "Hãy đặt tên cho danh mục.",
-    "nameTaken": "Đã có một danh mục {{name}}.",
-    "channels": "Các kênh đi vào đó",
-    "channelsSearch": "Tìm kênh",
-    "channelsEmpty": "Không có kênh nào khớp với “{{q}}”.",
-    "inCategory": "Giờ ở trong {{name}}",
-    "noCategory": "Không có danh mục",
-    "noCategoryDesc": "Ở trên cùng, không có tiêu đề",
-    "create": "Tạo danh mục",
-    "createWith_other": "Tạo với {{count}} kênh",
-    "created": "Đã tạo {{name}}.",
-    "rename": "Đổi tên",
-    "renameTitle": "Đổi tên danh mục",
-    "save": "Lưu",
-    "delete": "Xóa danh mục",
-    "deleteDesc": "Các kênh của nó đi lên trên cùng",
-    "deleted_other": "Đã xóa {{name}}. {{count}} kênh đã đi lên trên cùng.",
-    "deletedEmpty": "Đã xóa {{name}}.",
     "undo": "Hoàn tác",
-    "collapseAll": "Đóng tất cả",
-    "expandAll": "Mở tất cả",
-    "newChannelHere": "Kênh mới ở đây",
-    "newChannelIn": "Kênh mới trong {{name}}",
-    "options": "Tùy chọn của {{name}}",
-    "category": "Danh mục",
     "categoryHelp": "Nơi kênh hiển thị trong thanh bên của mọi người.",
-    "newCategoryOption": "Danh mục mới…",
-    "move": "Di chuyển đến…",
-    "moveTitle": "Di chuyển #{{channel}}",
-    "moveDesc": "Thay đổi vị trí của kênh trong thanh bên của mọi người. Người tham gia vẫn giữ nguyên.",
-    "moveSearch": "Tìm danh mục",
-    "moveEmpty": "Không có danh mục nào khớp với “{{q}}”.",
-    "moveTo": "Di chuyển đến {{name}}",
-    "moveSame": "Di chuyển",
-    "moveNow": "Bây giờ",
-    "moveEmptyCategory": "Chưa có kênh nào",
-    "moveCreate": "Tạo “{{name}}”",
-    "moved": "#{{channel}} giờ ở trong {{name}}.",
-    "newWithChannel": "Danh mục mới với kênh này",
     "editChannel": "Sửa kênh"
   },
   "channelMembers": {
@@ -4111,6 +4338,7 @@
     "invitePersonal": "Mời {{email}} vào không gian làm việc của bạn và #{{channel}}",
     "inviteOrgPersonal": "Mời {{email}} vào không gian làm việc của bạn",
     "addTitle": "Thêm vào #{{channel}}",
+    "addTitlePersonal": "Thêm vào {{channel}}",
     "addSearch": "Tìm người hoặc agent",
     "addEmpty": "Không ai ngoài kênh khớp với “{{q}}”.",
     "addEveryone": "Mọi người trong {{org}} đã ở trong #{{channel}}.",
@@ -4118,6 +4346,7 @@
     "actions": "Tùy chọn cho {{name}}",
     "remove": "Xóa khỏi kênh",
     "removeTitle": "Xóa {{name}} khỏi #{{channel}}?",
+    "removeTitlePersonal": "Gỡ {{name}} khỏi {{channel}}?",
     "removePersonBody": "Họ sẽ không còn thấy kênh và nhận tin nhắn của nó nữa. Bạn có thể thêm họ lại sau.",
     "removeAgentBody": "Anh ấy sẽ ngừng đọc và trả lời trong kênh này. Bạn có thể thêm anh ấy lại sau.",
     "removeConfirm": "Xóa khỏi kênh",
@@ -4243,7 +4472,7 @@
       "queued_computer": "Đang xếp hàng",
       "waiting_plan": "Đang chờ gói",
       "waiting_budget": "Đang chờ ngân sách được đặt lại",
-      "provider_down": "Nhà cung cấp AI đang gặp sự cố · tự thử lại",
+      "provider_down": "AI không trả lời · tự thử lại",
       "out_of_plan": "Đã hết giới hạn gói",
       "out_of_budget": "Đã tiêu hết ngân sách tháng",
       "out_of_planShort": "Đã hết giới hạn",
@@ -4261,7 +4490,9 @@
       "noAi": "Chưa có AI được kết nối"
     },
     "bySelf": "Được viết bởi {{name}} · xóa khi hoàn thành",
-    "byAuto": "Những gì nó đang làm bây giờ"
+    "byAuto": "Những gì nó đang làm bây giờ",
+    "byPrivate": "Trong một cuộc trò chuyện riêng · chỉ những người trong đó thấy chi tiết",
+    "openWork": "Mở cuộc trò chuyện"
   },
   "agentWork": {
     "working": "đang làm việc",
@@ -4270,6 +4501,7 @@
     "queued": "đang xếp hàng",
     "here": "ở đây",
     "routine": "trong một quy trình định kỳ",
+    "private": "trong một cuộc trò chuyện riêng",
     "yourApproval": "phê duyệt của bạn",
     "yourAnswer": "câu trả lời của bạn",
     "later": "quay lại {{when}}",
@@ -4403,7 +4635,7 @@
     "computerAway": "Máy tính của {{agent}} hiện không trả lời. Yêu cầu này vẫn mở đến {{time}}. Hãy thử lại sau ít phút.",
     "computerPaused": "Máy tính của {{agent}} đang bị chủ sở hữu tạm dừng. Yêu cầu này vẫn mở đến {{time}}.",
     "insecureContext": "Trang này không mở qua https nên trình duyệt sẽ không khóa khóa này. Hãy mở tại https:// (hoặc localhost).",
-    "failed": "Không giao được. Máy tính của agent có đang bật không?",
+    "failed": "Không giao được. Gửi lại nó. Nếu vẫn lỗi, nhờ {{agent}} yêu cầu lại.",
     "changed": "Yêu cầu này đã thay đổi trong lúc bạn trả lời. Chưa có gì được gửi. Hãy gửi lại.",
     "empty": "Hãy nhập giá trị.",
     "tooLarge": "Quá lớn (tối đa 16 KB)."
@@ -4449,6 +4681,24 @@
       "agents_other": "{{count}} agent",
       "used": "Đã dùng {{when}}",
       "never": "Chưa từng dùng"
+    },
+    "bulk": {
+      "select": "Chọn",
+      "selection": "Các mục đã chọn",
+      "selected_other": "Đã chọn {{count}}",
+      "selectAll_other": "Chọn tất cả {{count}}",
+      "clear": "Ngừng chọn",
+      "access": "Thay đổi quyền truy cập",
+      "accessTitle_other": "Quyền truy cập cho {{count}} mục",
+      "accessText": "Mỗi mục đã chọn nhận quyền truy cập này.",
+      "accessGo_other": "Áp dụng cho {{count}} mục",
+      "accessDone_other": "Đã thay đổi quyền truy cập cho {{count}} mục",
+      "delete": "Xóa",
+      "deleteTitle_other": "Xóa {{count}} mục?",
+      "deleteText": "Các agent của bạn không còn dùng được chúng. Việc này không thể hoàn tác.",
+      "deleteGo_other": "Xóa {{count}}",
+      "deleted_other": "Đã xóa {{count}} mục khỏi Vault",
+      "kept_other": "{{count}} mục từ một trình quản lý mật khẩu vẫn ở lại. Gỡ nó ở đó."
     },
     "kind": {
       "login": "Thông tin đăng nhập",
@@ -4648,7 +4898,6 @@
       },
       "as": "Lưu chúng dưới dạng",
       "asPersonal": "Chỉ bạn sẽ thấy chúng.",
-      "asTeam": "Mọi người trong không gian làm việc đều thấy chúng. Hãy chọn agent cho từng mục sau đó.",
       "deleteFile": "Hãy xóa tệp sau đó vì nó chứa mật khẩu của bạn ở dạng không mã hóa.",
       "confirm_other": "Nhập {{count}}",
       "done_other": "Đã nhập {{count}} thông tin đăng nhập",
@@ -4869,8 +5118,16 @@
     "expiredChip": "Đã hết hạn · {{when}}",
     "canceledChip": "Đã hủy · {{when}}",
     "line": {
-      "after": "chạy sau “{{title}}”",
       "notRun": "chưa chạy vì yêu cầu trước nó chưa được phê duyệt"
+    },
+    "held": {
+      "waiting": "Đang chờ <link/>",
+      "runNow": "Chạy cái này ngay"
+    },
+    "byAgent": {
+      "head_other": "{{count}} yêu cầu từ {{name}}",
+      "approve": "Phê duyệt tất cả",
+      "refuse": "Từ chối tất cả"
     },
     "waitingFor": "Đang chờ {{name}}",
     "waitingAdmin": "Đang chờ một quản trị viên",
@@ -5239,6 +5496,8 @@
       "adminAskChannel": "<b>{{name}}</b> xin bạn thêm <b>{{agent}}</b> vào #{{label}}",
       "adminAskCreate": "<b>{{name}}</b> xin được phép tạo agent",
       "adminAskWebhook": "<b>{{name}}</b> xin bạn thiết lập webhook {{service}} cho các quy trình định kỳ",
+      "adminAskVoice": "<b>{{name}}</b> yêu cầu bạn bật tin nhắn thoại",
+      "adminAskConnector": "<b>{{name}}</b> yêu cầu bạn kết nối {{service}}",
       "invitationAccepted": "<b>{{name}}</b> đã chấp nhận lời mời của bạn và tham gia {{org}}",
       "invitationAcceptedAny": "<b>{{name}}</b> đã chấp nhận lời mời của bạn",
       "reaction_other": "<b>{{names}}</b> đã bày tỏ cảm xúc với tin nhắn của bạn",
@@ -5294,7 +5553,8 @@
       "provider_unavailable": "mô hình không trả lời",
       "gave_up": "mô hình không trả lời sau nhiều lần thử",
       "missing_credential": "thiếu một khóa API",
-      "credential_revoked": "khóa API đã bị thu hồi"
+      "credential_revoked": "khóa API đã bị thu hồi",
+      "credential_unreadable": "khóa API đã lưu không mở được"
     },
     "youReplied": "Bạn đã trả lời: {{text}}",
     "actions": "Hành động",
@@ -5432,7 +5692,6 @@
       "queued": "Đang xếp hàng",
       "notRun": "Chưa chạy"
     },
-    "queuedLine": "Đã phê duyệt. Sẽ chạy sau “{{title}}”, yêu cầu được đưa ra trước nó.",
     "notRunRefused": "“{{title}}”, được yêu cầu trước yêu cầu này, đã bị từ chối sau khi yêu cầu này được phê duyệt, nên nó đã không chạy.",
     "notRunExpired": "“{{title}}”, được yêu cầu trước yêu cầu này, đã hết hạn mà chưa được quyết định sau khi yêu cầu này được phê duyệt, nên nó đã không chạy.",
     "notRunEarlier": "Một yêu cầu được đưa ra trước yêu cầu này đã bị từ chối hoặc hết hạn sau khi yêu cầu này được phê duyệt, nên nó đã không chạy.",
@@ -5649,6 +5908,7 @@
           "low": "Thấp",
           "medium": "Trung bình",
           "high": "Cao",
+          "xhigh": "Rất cao",
           "max": "Tối đa"
         },
         "effortsLower": {
@@ -5656,6 +5916,7 @@
           "low": "thấp",
           "medium": "trung bình",
           "high": "cao",
+          "xhigh": "rất cao",
           "max": "tối đa"
         },
         "effortText": {
@@ -5665,6 +5926,7 @@
           "mediumKey": "Suy nghĩ đủ dùng trong hầu hết trường hợp.",
           "none": "Mô hình suy nghĩ như mức thường lệ của nó. Hãy chọn một mức để đặt nỗ lực.",
           "high": "Suy nghĩ kỹ hơn với tác vụ khó. Chậm hơn và tốn hơn.",
+          "xhigh": "Suy nghĩ lâu hơn mức cao ở các tác vụ khó nhất. Chậm hơn và tốn kém hơn nữa.",
           "max": "Suy nghĩ nhiều nhất có thể. Chậm hơn nhiều và đắt hơn."
         },
         "speed": "Tốc độ",
@@ -5681,11 +5943,11 @@
         },
         "context": "Cửa sổ ngữ cảnh",
         "contextText": {
+          "auto": "Theo những gì mô hình nhận.",
+          "autoSummarizes": "Trên Claude Code và Codex, hệ thống tóm tắt cuộc trò chuyện ở mức {{size}}.",
           "200000": "Rẻ hơn và nhanh hơn. Tóm tắt sớm trong các cuộc trò chuyện dài.",
           "400000": "Nhớ được nhiều, và mỗi câu trả lời tốn ít hơn so với 1M.",
-          "1000000": "Nhớ được nhiều nhất. Mỗi câu trả lời đọc lại mọi thứ nên chậm hơn và đắt hơn.",
-          "auto": "Theo những gì mô hình nhận.",
-          "autoSummarizes": "Trên Claude Code và Codex, hệ thống tóm tắt cuộc trò chuyện ở mức {{size}}."
+          "1000000": "Nhớ được nhiều nhất. Mỗi câu trả lời đọc lại mọi thứ nên chậm hơn và đắt hơn."
         },
         "advanced": {
           "title": "Cài đặt nâng cao",
@@ -5759,6 +6021,7 @@
             "cursor": "Thêm tài khoản Cursor",
             "grok": "Thêm tài khoản Grok",
             "antigravity": "Thêm tài khoản Gemini",
+            "devin": "Thêm tài khoản Devin",
             "opencode": "Thêm khóa OpenCode"
           },
           "stepOne": {
@@ -5766,6 +6029,7 @@
             "codex": "Tài khoản có gói của bạn",
             "cursor": "Tài khoản có gói của bạn",
             "grok": "Tài khoản có gói của bạn",
+            "devin": "Tài khoản có gói của bạn",
             "antigravity": "Tài khoản Google có gói của bạn",
             "antigravityEnterprise": "Tài khoản Gemini Enterprise của bạn"
           },
@@ -5775,7 +6039,8 @@
             "codex": "Đăng nhập bằng ChatGPT",
             "cursor": "Đăng nhập bằng Cursor",
             "grok": "Đăng nhập bằng Grok",
-            "antigravity": "Đăng nhập bằng Google"
+            "antigravity": "Đăng nhập bằng Google",
+            "devin": "Đăng nhập bằng Devin"
           },
           "opencodeFree": "Không cần khóa cho các mô hình miễn phí của OpenCode. Khóa từ bảng điều khiển của OpenCode sẽ thêm các mô hình trả phí.",
           "cursorFinish": "Đăng nhập trên trang của Cursor, và việc đăng nhập sẽ tự hoàn tất trên {{computer}}.",
@@ -5790,6 +6055,9 @@
           "notCode": "Mã này trông không giống mã của Claude.",
           "stepTwoGoogle": "Dán mã mà Google hiển thị",
           "codeLabelGoogle": "Mã của Google",
+          "stepTwoDevin": "Dán mã Devin hiển thị",
+          "codeHintDevin": "Dán mã trang của Devin hiển thị, không phải địa chỉ của trang.",
+          "codeLabelDevin": "Mã của Devin",
           "codeHintGoogle": "Dán mã mà trang của Google hiển thị, không phải địa chỉ của trang.",
           "notCodeGoogle": "Đó là một địa chỉ không chứa mã. Hãy dán mã mà trang của Google hiển thị.",
           "send": "Gửi tới {{computer}}",
@@ -5823,6 +6091,7 @@
             "cursor": "Cursor đã đăng nhập với tư cách {{account}}, một tài khoản bạn đã kết nối. Để dùng tài khoản khác, hãy đăng xuất trên trang của Cursor và thử lại.",
             "grok": "Grok đã đăng nhập với tư cách {{account}}, một tài khoản bạn đã kết nối. Để dùng tài khoản khác, hãy đăng xuất trên trang của Grok và thử lại.",
             "antigravity": "Gemini đã đăng nhập với tư cách {{account}}, một tài khoản bạn đã kết nối. Để dùng tài khoản khác, hãy đăng xuất trên trang của Google và thử lại.",
+            "devin": "Devin đã đăng nhập với tên {{account}}, một tài khoản bạn đã kết nối. Để dùng tài khoản khác, đăng xuất trên trang của Devin và thử lại.",
             "opencode": "Khóa OpenCode đó đã được kết nối với tư cách {{account}}."
           },
           "startFailed": "Không có phản hồi từ {{computer}}. Hãy thử lại sau giây lát.",
@@ -5838,6 +6107,8 @@
           "limitSoon": "{{account}} trở lại khi gói gia hạn",
           "limitHelp": "Trong lúc đó, {{name}} có thể suy nghĩ bằng một tài khoản khác đã kết nối.",
           "fullWait": "Với tài khoản này, {{name}} sẽ chờ tới khi gói gia hạn.",
+          "switchTo": "Chuyển sang {{label}}",
+          "seeUsage": "Xem mức sử dụng",
           "modelTitle": "Mô hình của {{name}}",
           "moreTitle": "Thêm tùy chọn cho {{name}}",
           "computer": "Máy tính",
@@ -6200,6 +6471,7 @@
         "interrupted": "Bị gián đoạn do máy chủ khởi động lại.",
         "missing_credential": "Không gian làm việc không có khóa {{provider}}.",
         "credential_revoked": "Khóa của agent này đã bị thu hồi.",
+        "credential_unreadable": "Khóa API đã lưu không mở được, thường vì bí mật của máy chủ đã thay đổi sau khi khóa được lưu. Dán lại khóa trong Khóa API.",
         "credential_wrong_provider": "Mô hình thuộc về {{modelProvider}}, nhưng khóa thuộc về {{keyProvider}}.",
         "model_unlisted": "OpenRouter không còn cung cấp {{model}} nữa. Hãy chọn mô hình khác trong cài đặt của agent.",
         "no_ai": "Agent không có AI nào khả dụng.",
@@ -6215,6 +6487,7 @@
         "cli_failed": "Chương trình {{brain}} đã dừng với lỗi: {{detail}}",
         "cli_stopped": "Chương trình {{brain}} đã dừng với lỗi.",
         "cli_closed": "Chương trình {{brain}} đã đóng bất ngờ.",
+        "cli_empty": "Chương trình {{brain}} kết thúc lượt của nó mà không có câu trả lời. Yêu cầu lại. Nếu việc này tiếp tục xảy ra, cập nhật {{brain}} trên máy tính hoặc chọn AI khác trong cài đặt của agent.",
         "cli_sandbox": "Chương trình {{brain}} không thể khởi động sandbox trên máy tính này. Hãy chọn AI khác trong cài đặt của agent.",
         "cli_system": "Chương trình {{brain}} chưa chạy được trên hệ thống của máy tính này. Hãy chọn AI khác trong cài đặt của agent.",
         "account_missing": "Tài khoản đã chọn cho agent này không còn trên máy tính của nó nữa. Hãy chọn tài khoản khác trong cài đặt của agent, hoặc thêm lại.",
@@ -6412,6 +6685,7 @@
     "undoneBy": "{{name}} đã hoàn tác",
     "undoneByYou": "Bạn đã hoàn tác",
     "undo": "Hoàn tác",
+    "applyAnyway": "Vẫn áp dụng",
     "appliedSome": "Đã áp dụng {{done}} trên {{total}}",
     "waitingAdmin": "Đang chờ quản trị viên",
     "stale": "Đã cũ",
@@ -6558,6 +6832,7 @@
         "desc": "Mọi agent đều đọc điều này. Bạn có thể thay đổi bất cứ lúc nào.",
         "line": "Trong một câu",
         "optional": "Không bắt buộc. Nếu không có, loại bạn đã chọn sẽ được tính.",
+        "otherNeeded": "Với Tùy chọn khác, viết ở đây những gì bạn làm để tiếp tục.",
         "todoPersonal": "Hãy cho tôi biết một chút về bạn.",
         "todoDescPersonal": "Tất cả các agent của bạn đều đọc điều này.",
         "donePersonal": "Tôi biết một chút về bạn",
@@ -7303,7 +7578,8 @@
       "memberHint": "Những gì mọi người có thể làm",
       "member": "đã ở trong {{org}}",
       "memberPersonal": "đã ở đây",
-      "invited": "đã được mời"
+      "invited": "đã được mời",
+      "sent": "đã mời"
     },
     "dialog": {
       "title": "Mời vào {{org}}",
@@ -7366,6 +7642,10 @@
       "expires": "Hết hạn sau {{left}}",
       "expired": "Đã hết hạn {{when}}",
       "resentState": "Đã gửi lại · có hiệu lực đến {{date}}",
+      "undelivered": {
+        "suppressed": "Không gửi được: nhà cung cấp thư đã chặn địa chỉ này sau một lần bị trả lại trước đó. Kiểm tra xem nó có đúng không và gửi lại, hoặc sao chép liên kết.",
+        "rejected": "Không gửi được: địa chỉ bị từ chối. Kiểm tra xem nó có đúng không, hoặc sao chép liên kết và gửi bằng cách khác."
+      },
       "copied": "Đã sao chép liên kết tới lời mời của {{email}}. Liên kết này giống trong email.",
       "copiedNoEmail": "Đã sao chép liên kết tới lời mời của {{email}}.",
       "resent": "Đã gửi lại cho {{email}}. Liên kết vẫn như cũ và có hiệu lực đến {{date}}.",
@@ -7534,6 +7814,9 @@
     "link": "Liên kết",
     "linkEmpty": "Hãy tạo liên kết để sao chép",
     "linkFailed": "Không tạo được liên kết. {{cause}}",
+    "localOnly": "Máy chủ này chỉ mở trên máy tính nó chạy, nên những người bạn mời không mở được lời mời của họ.",
+    "localOnlyHow": "Trong ứng dụng agentes.chat trên máy tính đó, bật Truy cập từ điện thoại và đồng đội của bạn trong Tùy chọn › Máy chủ, hoặc chạy agentes.chat trên một máy chủ họ có thể mở. Rồi mời họ.",
+    "localOnlyHere": "Bật Truy cập từ điện thoại và đồng đội của bạn. Rồi mời họ.",
     "never": "Không bao giờ hết hạn",
     "untilDate": "Đến {{date}}",
     "validFor": "Có hiệu lực trong {{ttl}} kể từ khi tạo.",
@@ -7611,11 +7894,12 @@
     "noOrgBack": "Về các không gian làm việc của bạn",
     "crashTitle": "Đã xảy ra lỗi",
     "crashText": "Tải lại trang để tiếp tục.",
-    "crashCode": "Nếu bạn xin trợ giúp, hãy đưa mã {{id}}.",
+    "supportCode": "Mã cho hỗ trợ",
     "unreachableTitle": "Không kết nối được tới agentes.chat",
     "unreachableText": "Có thể hệ thống đang khởi động lại. Trang này sẽ tự mở ngay khi hệ thống trở lại.",
     "offlineTitle": "Bạn đang ngoại tuyến",
     "offlineText": "Trang này sẽ tự mở khi bạn trực tuyến trở lại.",
+    "waitingConnection": "Đang chờ kết nối quay lại",
     "unknownHostTitle": "Địa chỉ này chưa được thiết lập",
     "unknownHostText": "Nếu vừa mới kết nối, hãy thử lại sau vài phút.",
     "unknownHostTab": "Địa chỉ chưa được thiết lập · agentes.chat"
@@ -8290,6 +8574,13 @@
     "notFound": "Quy trình định kỳ này không còn tồn tại hoặc bạn không có quyền truy cập.",
     "copyWebhook": "Sao chép URL webhook",
     "webhookCopied": "Đã sao chép URL webhook.",
+    "runCalls": {
+      "show": "Cuộc gọi ({{n}})",
+      "hide": "Ẩn các cuộc gọi",
+      "cut": "Đã rút ngắn",
+      "binary": "Không phải văn bản, không được giữ",
+      "copied": "Đã sao chép cuộc gọi."
+    },
     "webhook": {
       "when": "Khi webhook của nó được gọi",
       "waiting": "Chờ lần gọi tiếp theo",
@@ -8315,8 +8606,11 @@
       "signature": "Chữ ký",
       "signedOff": "Tắt: agent nhận mọi cuộc gọi tới địa chỉ.",
       "signedOn": "Bật: chỉ các cuộc gọi được ký bằng khóa bí mật mới qua được.",
-      "signedHelp": "Gửi mã HMAC-SHA256 của nội dung (với cuộc gọi GET: chuỗi truy vấn của nó, không có dấu ?) trong X-Agentes-Signature (sha256=…). X-Hub-Signature-256 của GitHub cũng dùng được.",
+      "signedHelp": "Gửi mã HMAC-SHA256 của nội dung (với cuộc gọi GET: chuỗi truy vấn của nó, không có dấu ?) trong X-Agentes-Signature (sha256=…). X-Hub-Signature-256 của GitHub cũng dùng được. Với Linear, dán bí mật ký mà Linear hiển thị: Linear-Signature của nó được kiểm tra, và các cuộc gọi quá một phút bị từ chối.",
       "addSecret": "Yêu cầu chữ ký",
+      "pasteSecret": "Dùng bí mật của dịch vụ",
+      "pasteLabel": "Bí mật ký của dịch vụ",
+      "secretPasted": "Đã lưu bí mật. Chỉ các cuộc gọi được ký bằng nó mới qua được.",
       "newSecret": "Khóa bí mật mới",
       "newSecretTitle": "Tạo khóa bí mật mới?",
       "newSecretBody": "Khóa bí mật hiện tại ngừng hoạt động ngay lập tức. Các cuộc gọi ký bằng khóa đó sẽ bị từ chối cho đến khi bạn cập nhật các dịch vụ gọi quy trình định kỳ này.",
@@ -8610,6 +8904,11 @@
         "text": "Khi một email đến, agent soạn một thư trả lời.",
         "prompt": "Đọc email vừa đến và cho biết nó nói về việc gì và khẩn cấp đến mức nào. Soạn một thư trả lời, nhưng đừng gửi nó."
       },
+      "inbox": {
+        "name": "Email cần trả lời",
+        "text": "Ngày thường lúc 9 giờ sáng và 2 giờ chiều, những gì cần trả lời, kèm bản nháp.",
+        "prompt": "Xem các email đến kể từ lần trước. Liệt kê những email cần trả lời, khẩn cấp nhất trước, và soạn bản nháp trả lời cho từng email, không gửi đi."
+      },
       "tickets": {
         "name": "Phiếu hỗ trợ chưa được trả lời",
         "text": "Các ngày trong tuần lúc 9 giờ sáng và 2 giờ chiều, ai vẫn đang chờ.",
@@ -8695,6 +8994,11 @@
         "text": "Khi một PR được mở, agent sẽ đọc và bình luận.",
         "prompt": "Đọc diff của PR mới, chỉ ra các rủi ro và nói rõ cần kiểm tra thủ công những gì."
       },
+      "openPrs": {
+        "name": "PR đang chờ duyệt",
+        "text": "Ngày thường lúc 10 giờ sáng, các PR đang mở chưa ai duyệt.",
+        "prompt": "Xem các PR đang mở còn chờ duyệt. Với mỗi PR, nói rõ nó thay đổi gì, đã chờ bao lâu và nên xem gì trước."
+      },
       "week": {
         "name": "Tổng kết tuần",
         "text": "Thứ Sáu lúc 5 giờ chiều: các quyết định và việc còn mở.",
@@ -8703,21 +9007,11 @@
     },
     "close": "Đóng",
     "event": {
-      "sentry": {
-        "issue_created": "Lỗi Sentry mới"
-      },
-      "github": {
-        "pr_opened": "PR được mở trên GitHub"
-      },
-      "issue": {
-        "created": "Tác vụ được tạo trong agentes"
-      },
-      "deploy": {
-        "succeeded": "Triển khai đã hoàn tất"
-      },
-      "telegram": {
-        "message": "Tin nhắn gửi tới bot Telegram"
-      }
+      "sentry.issue_created": "Lỗi Sentry mới",
+      "github.pr_opened": "PR được mở trên GitHub",
+      "issue.created": "Tác vụ được tạo trong agentes",
+      "deploy.succeeded": "Triển khai đã hoàn tất",
+      "telegram.message": "Tin nhắn gửi tới bot Telegram"
     },
     "when": {
       "event": "Khi: {{event}}"
@@ -8825,6 +9119,7 @@
     "busyAnyComputer_other": "Chạy {{count}} lần mỗi ngày trên máy tính, máy này phải luôn bật.",
     "outcome": {
       "queued": "Đang xếp hàng",
+      "queuedBehind": "Đang xếp hàng: chờ quy trình định kỳ {{name}} kết thúc",
       "running": "Đang làm việc",
       "waiting": "Đang chờ ai đó trả lời",
       "waitingApproval": "Đang chờ bạn phê duyệt",
@@ -8873,6 +9168,7 @@
       "stuck": "Đã dừng vì bị kẹt",
       "missing_credential": "Thiếu một khóa API",
       "credential_revoked": "Khóa API đã bị thu hồi",
+      "credential_unreadable": "Khóa API đã lưu không mở được",
       "credential_wrong_provider": "Khóa API thuộc về nhà cung cấp khác",
       "model_unlisted": "OpenRouter không còn cung cấp mô hình này",
       "agent_archived": "Agent đã được lưu trữ",
@@ -9252,8 +9548,7 @@
       "machine_access_requested": "{{agent}} đã yêu cầu thư mục {{folder}} trên {{computer}}. Đang chờ câu trả lời ở đó.",
       "machine_access_granted": "Đã cho phép: {{agent}} giờ có thể dùng {{folder}} trên {{computer}}",
       "machine_access_denied": "Đã từ chối: {{agent}} sẽ không dùng {{folder}} trên {{computer}}",
-      "machine_access_expired": "Yêu cầu thư mục {{folder}} trên {{computer}} đã không nhận được trả lời",
-      "access_command": "Không có ứng dụng trên máy tính? Hãy chạy lệnh này trong Terminal của nó:"
+      "machine_access_expired": "Yêu cầu thư mục {{folder}} trên {{computer}} đã không nhận được trả lời"
     },
     "suggestion": {
       "pending": "Gợi ý cho nhiệm vụ",
@@ -9931,7 +10226,6 @@
     "filter": {
       "person": "Mọi người",
       "agent": "Agent",
-      "routine": "Quy trình định kỳ",
       "reminder": "Nhắc nhở",
       "deadline": "Hạn chót của tác vụ"
     },
@@ -9964,37 +10258,16 @@
         "declined": "Bạn sẽ không tham gia."
       }
     },
-    "every": {
-      "hour": "mỗi giờ",
-      "hours": "mỗi {{count}} giờ",
-      "minutes": "mỗi {{count}} phút"
-    },
-    "perDay": "{{count}}× một ngày",
-    "runs_other": "{{count}} lần chạy trong những ngày này.",
-    "routineDetail": "Quy trình định kỳ · gửi tới {{target}}",
     "deadlineDetail": "Tác vụ đã đến hạn.",
     "reminderBy": "Do {{name}} đặt",
     "reminderPosted": "Nhắc nhở · đăng trong {{target}}",
     "cancelReminder": "Hủy nhắc nhở",
     "reminderCancelled": "Đã hủy nhắc nhở",
     "openIssue": "Mở tác vụ",
-    "openRoutines": "Xem trong Quy trình định kỳ",
-    "openRoutine": "Mở quy trình định kỳ",
-    "runAria": "Quy trình định kỳ {{name}}, {{time}}",
     "runHint": "{{name}} · {{agent}} · {{time}}",
-    "runsAt": "Quy trình định kỳ lúc {{time}}",
-    "moreRuns_other": "+{{count}} quy trình định kỳ",
-    "runTimes": "×{{count}}",
-    "result": {
-      "ok": "đã trả lời",
-      "silent": "không có gì mới",
-      "failed": "thất bại",
-      "skipped": "đã không chạy"
-    },
-    "lastResult": "lần gần nhất: {{result}}",
     "upcomingMeta": "{{day}} · {{time}}",
     "emptyHint": "Không có gì được lên lịch. Kéo để tạo hoặc nhấn N",
-    "agendaEmpty": "Các sự kiện và quy trình định kỳ trong 30 ngày tới sẽ hiện ở đây.",
+    "agendaEmpty": "Các sự kiện và nhắc nhở trong 30 ngày tới hiện ở đây.",
     "agendaEmptyTitle": "Lịch trống trong 30 ngày tới",
     "noResults": "Không có gì với bộ lọc này.",
     "more": "+{{count}} nữa",
@@ -10107,6 +10380,7 @@
       "app": "GitHub App không truy cập được. Hãy thêm kho vào ứng dụng trên {{owner}} hoặc kết nối GitHub."
     },
     "pickLead_other": "Liên kết này chứa {{count}} skill. Chọn những skill muốn cài.",
+    "pickLeadZip_other": "Tệp .zip này chứa {{count}} skill. Chọn những cái để cài.",
     "pickAll": "Tất cả",
     "pickMissing": "Chọn ít nhất một skill.",
     "pickSkipped": "Không cài được. {{reason}}",
@@ -10114,7 +10388,8 @@
     "pickReplacesRemoved": "Thay thế skill đã xóa {{name}}",
     "forAgent_other": "Bật chúng cho {{agent}}",
     "installedMany": "Đã cài {{count}} skill.",
-    "zipHelp": "Một tệp .zip của thư mục skill, tối đa {{max}} MB.",
+    "zipHelp": "Một tệp .zip của thư mục một skill, hoặc của nhiều skill, tối đa {{max}} MB.",
+    "zipManyHere_other": "Tệp .zip này chứa {{count}} skill để chọn. Để chọn những cái để cài, dùng một máy tính, trong mục Skills.",
     "zipAbout": "SKILL.md nằm ở đầu tệp .zip, hoặc trong thư mục duy nhất của nó. Một skill giữ tối đa {{text}} MB văn bản và {{assets}} MB hình ảnh cùng các tệp khác.",
     "zipTooLarge": "{{name}} có dung lượng {{size}}. Tệp .zip của một skill tối đa {{max}} MB.",
     "zipUseLink": "Dùng liên kết GitHub",
@@ -10229,7 +10504,140 @@
     "agentTitle": "Skill",
     "agentSubtitle": "Những gì {{name}} có thể mở khi cần.",
     "agentEmpty": "{{name}} chưa có skill nào.",
-    "manage": "Quản lý skill"
+    "manage": "Quản lý skill",
+    "page": {
+      "meta": "Những gì nhóm của {{org}} biết làm.",
+      "metaFor": "Những gì {{name}} biết, và những gì nhóm có thể dạy nó.",
+      "for": "Cho",
+      "forEveryone": "Mọi agent",
+      "teachNew": "Dạy điều mới",
+      "fromLink": "Mang từ một liên kết GitHub",
+      "fromZip": "Tải lên .zip",
+      "haveOne": "Đã có skill sẵn?",
+      "fromLinkLower": "Mang nó từ một liên kết GitHub",
+      "or": "hoặc",
+      "fromZipLower": "tải lên .zip",
+      "filters": "Lọc các skill",
+      "all": "Tất cả",
+      "learned": "Do các agent học",
+      "mine": "Chỉ của tôi",
+      "colSkill": "Skill",
+      "colWho": "Ai biết nó",
+      "colWeek": "Tuần này",
+      "noneHere": "Chưa có skill nào ở đây.",
+      "inRepo_other": "{{count}} skill",
+      "chooseVersion": "Chọn phiên bản",
+      "onlyYours": "chỉ của bạn",
+      "learnedBy": "do {{name}} học",
+      "knows": "Đã biết",
+      "teach": "Dạy",
+      "taught": "{{name}} giờ đã biết {{skill}}."
+    },
+    "teach": {
+      "ask": "Nhóm cần biết làm gì?",
+      "askMine": "Các agent của bạn cần biết làm gì?",
+      "help": "Giải thích như bạn giải thích cho người mới trong nhóm. {{name}} sẽ viết skill.",
+      "writer": "Cánh tay phải của bạn",
+      "placeholder": "Ví dụ: mỗi thứ Hai, lấy các yêu cầu hoàn tiền từ hộp thư hỗ trợ, kiểm tra xem chúng còn trong vòng 7 ngày và trả lời từng khách hàng.",
+      "who": "Ai sẽ biết nó",
+      "nobody": "Chưa có agent nào",
+      "forTeam": "Cả nhóm",
+      "forMe": "Chỉ tôi",
+      "haveOne": "Đã có sẵn?",
+      "link": "Liên kết GitHub",
+      "zip": "Tệp .zip",
+      "write": "Viết skill",
+      "writing": "{{name}} đang viết…",
+      "wrote": "Đây là những gì tôi đã viết. Kiểm tra trước khi lưu.",
+      "adjust": "Điều chỉnh",
+      "adjustPlaceholder": "Nói rõ cần điều chỉnh gì. Ví dụ: bằng tiếng Tây Ban Nha cho khách hàng ở Chile",
+      "appsOk_other": "{{agents}} đã dùng {{apps}}.",
+      "appMissing_other": "{{agents}} chưa dùng {{app}}.",
+      "giveAccess": "Cấp quyền truy cập",
+      "save": "Lưu",
+      "saveFor": "Lưu và dạy",
+      "saved_other": "{{skill}} đã sẵn sàng. {{agents}} đã biết nó.",
+      "savedNobody": "{{skill}} đã sẵn sàng. Dạy nó cho một agent trên trang của nó."
+    },
+    "one": {
+      "how": "Cách làm",
+      "teachOther": "Dạy agent khác",
+      "editText": "Sửa văn bản",
+      "rename": "Đổi tên",
+      "name": "Tên",
+      "nameHelp": "Để trống để quay về tên riêng của nó, {{name}}.",
+      "readMore": "Xem thêm",
+      "download": "Tải .zip",
+      "who": "Ai biết nó",
+      "nobody": "Chưa có agent nào",
+      "change": "Thay đổi",
+      "week": "Tuần này",
+      "times_other": "{{count}} lần",
+      "notUsed": "Chưa được dùng",
+      "lastChange": "Thay đổi cuối cùng",
+      "byLink": "Từ liên kết của nó, {{when}}",
+      "someone": "Ai đó",
+      "never": "Chưa có lần nào",
+      "from": "Nó đến từ đâu",
+      "learnedBy": "Do {{name}} học, {{when}}",
+      "fromLink": "Liên kết GitHub",
+      "fromLinkAuto": "Liên kết GitHub, tự cập nhật",
+      "fromZip": "Tệp .zip",
+      "madeBy": "Do {{name}} tạo, {{when}}",
+      "madeHere": "Tạo tại đây",
+      "alsoUses": "Cũng dùng",
+      "ask": "Yêu cầu thay đổi",
+      "askPlaceholder": "Nói rõ cần thay đổi gì. Ví dụ: thêm doanh số theo người bán",
+      "askSend": "Yêu cầu",
+      "askHelp_other": "{{agents}} viết lại ngay. Bạn có thể hoàn tác.",
+      "askHelpNobody": "Cánh tay phải của bạn viết lại ngay. Bạn có thể hoàn tác.",
+      "changed": "{{name}} đã thay đổi như bạn yêu cầu.",
+      "undone": "{{name}} đã trở lại như trước.",
+      "lastTimes": "Những lần gần nhất",
+      "noUses": "Chưa agent nào dùng nó.",
+      "quoted": "“{{words}}”",
+      "openConversation": "Mở cuộc trò chuyện",
+      "usedPrivately": "Trong một cuộc trò chuyện bạn không thấy",
+      "inChannel": "{{agent}} trong #{{channel}}",
+      "inDm": "{{name}} trong một cuộc trò chuyện riêng",
+      "inTask": "{{name}} trong một tác vụ",
+      "somewhere": "{{name}} trong một cuộc trò chuyện",
+      "changes": "Các thay đổi",
+      "noChanges": "Chưa có gì thay đổi.",
+      "goneTitle": "Skill này không ở đây",
+      "gone": "Nó đã bị gỡ, hoặc là skill cá nhân của người khác.",
+      "event": {
+        "created": "{{name}} đã tạo nó",
+        "installed": "{{name}} đã cài nó",
+        "edited": "{{name}} đã sửa văn bản",
+        "rewritten": "{{name}} đã yêu cầu thay đổi",
+        "rewrittenWords": "{{name}} đã yêu cầu: “{{words}}”",
+        "link": "Đã cập nhật từ liên kết của nó",
+        "agent": "{{name}} đã cải tiến nó",
+        "restored": "{{name}} đã khôi phục nó",
+        "undone": "{{name}} đã hoàn tác thay đổi cuối cùng"
+      }
+    },
+    "agentTab": {
+      "title": "Những gì {{name}} biết làm",
+      "sub": "Nó mở đúng skill khi công việc cần đến.",
+      "emptyTitle": "{{name}} chưa biết skill nào",
+      "empty": "Dạy nó những gì nhóm đã biết, hoặc điều gì đó mới, bằng lời.",
+      "week_other": "{{count}} lần tuần này",
+      "lastUsed": "Đã dùng {{when}}",
+      "notYet": "Chưa dùng",
+      "open": "Mở skill",
+      "takeAway": "Gỡ khỏi {{name}}",
+      "removed": "{{name}} không còn biết {{skill}} nữa.",
+      "learnedHere": "nó tự học",
+      "couldLearn": "Có thể học",
+      "usedBy": "{{name}} dùng nó",
+      "team": "của nhóm",
+      "learns": "Tự học",
+      "learnsHelp": "Khi {{name}} làm một việc theo cùng một cách vài lần, nó giữ lại thành một skill và cải tiến những skill nó dùng. Nó hiện ở đây, kèm Hoàn tác.",
+      "madeMoved_other": "{{count}} skill {{name}} tạo đang ở tab Skills.",
+      "seeSkills": "Xem các skill"
+    }
   },
   "edit": {
     "unsaved": "Thay đổi chưa lưu",
@@ -10448,6 +10856,7 @@
       "cursor": "Cursor",
       "grok": "Grok",
       "antigravity": "Gemini",
+      "devin": "Devin",
       "opencode": "OpenCode",
       "needs": {
         "keys": "Cập nhật agentes trên máy tính để dùng khóa của một gói"
@@ -10631,7 +11040,9 @@
     "notice": {
       "only": "{{name}} chỉ trả lời {{names}}.",
       "some": "{{name}} chỉ trả lời một số người.",
-      "nobody": "{{name}} hiện không trả lời ai cả."
+      "nobody": "{{name}} hiện không trả lời ai cả.",
+      "noTalk": "Các vai trò của bạn không bao gồm “Nói chuyện với agent”. Một quản trị viên có thể thêm nó vào một trong số chúng.",
+      "planOwnerOnly": "{{name}} suy nghĩ bằng một gói chỉ trả lời chủ sở hữu của nó. Người chăm lo {{name}} có thể bật “Trả lời người khác” trên trang của nó."
     }
   },
   "editors": {
@@ -10713,6 +11124,7 @@
     "silent": "Không nghe thấy gì. Chưa gửi gì cả.",
     "notSent": "Không gửi được âm thanh.",
     "limit": "Giới hạn âm thanh hôm nay đã dùng hết. Hãy viết ở đây, hoặc thử lại vào ngày mai.",
+    "plan": "Tin nhắn thoại đi kèm một gói agentes.chat. Bạn vẫn có thể viết ở đây.",
     "micBlocked": "Micro đã bị chặn",
     "micBlockedHint": "Cho phép micro trong cài đặt thiết bị của bạn để ghi âm.",
     "openSettings": "Mở cài đặt",
@@ -10747,7 +11159,9 @@
       "title": "Tin nhắn thoại",
       "on": "Tin nhắn thoại",
       "onHelp": "Mọi người trong không gian làm việc này có thể gửi âm thanh trong các cuộc trò chuyện.",
-      "noEngine": "Tin nhắn thoại chưa khả dụng ở đây.",
+      "noEngine": "Tin nhắn thoại hiện đi dưới dạng âm thanh, nên các agent chưa nghe được.",
+      "noEngineAsk": "Tin nhắn thoại hiện đi dưới dạng âm thanh, nên các agent không nghe được. Người điều hành máy chủ này chọn thứ chuyển giọng nói thành văn bản, trên chính trang này.",
+      "noEngineHere": "Tin nhắn thoại đi dưới dạng âm thanh cho đến khi bạn chọn bên dưới thứ chuyển giọng nói thành văn bản.",
       "engineTitle": "Thứ chuyển giọng nói thành văn bản",
       "own": "Máy chủ của riêng bạn",
       "ownHelp": "Whisper hoặc Parakeet trên máy của bạn. Âm thanh ở lại đó.",
@@ -10755,10 +11169,55 @@
       "key": "Khóa {{name}}",
       "keyPlaceholder": "Dán vào đây",
       "test": "Kiểm tra",
-      "tested": "Hoạt động tốt. Mọi người giờ đều thấy micro.",
+      "tested": "Hoạt động tốt. Tin nhắn thoại giờ đến với các agent dưới dạng văn bản.",
       "sealed": "Được giữ mã hóa trên máy chủ của bạn và không bao giờ hiển thị lại.",
       "leaves": "Âm thanh từ tin nhắn thoại được gửi tới {{name}} để chuyển thành văn bản.",
       "invalid": "Khóa đã lưu không mở được trên máy chủ này. Dán lại."
+    },
+    "local": {
+      "titleHere": "Trên máy tính này",
+      "titleServer": "Trên máy chủ này",
+      "titlePhone": "Trên máy tính của máy chủ",
+      "textHere": "Parakeet, bản tải xuống {{size}}. Giọng nói ở lại trên máy tính này. 25 ngôn ngữ châu Âu.",
+      "textServer": "Parakeet, bản tải xuống {{size}}. Giọng nói ở lại trên máy chủ này. 25 ngôn ngữ châu Âu.",
+      "download": "Tải xuống và bật",
+      "downloading": "Đang tải mô hình giọng nói",
+      "progress": "{{done}} trên {{total}}",
+      "meanwhile": "Bạn có thể ghi âm ngay. Ghi chú đi dưới dạng âm thanh cho đến khi nó sẵn sàng.",
+      "downloadingPhone": "Đang tải mô hình giọng nói xuống máy tính của máy chủ. Bạn có thể ghi âm ngay.",
+      "starting": "Đang bật…",
+      "licenses": "Giấy phép của các mô hình",
+      "tooSmall": "Máy tính này có {{memory}} bộ nhớ và mô hình giọng nói cần 8 GB. Dùng khóa nhà cung cấp bên dưới.",
+      "noDisk": "Còn trống {{free}} trên ổ đĩa này và mô hình giọng nói cần {{need}}. Giải phóng dung lượng hoặc dùng khóa nhà cung cấp bên dưới.",
+      "noBuild": "Chưa có mô hình giọng nói cho máy tính này. Dùng khóa nhà cung cấp bên dưới.",
+      "stopped": "Việc tải xuống đã dừng: {{detail}}",
+      "diskFull": "Ổ đĩa đầy trong lúc tải xuống. Giải phóng dung lượng và thử lại.",
+      "didntStart": "Mô hình giọng nói không khởi động được: {{detail}}",
+      "resume": "Tiếp tục",
+      "copy": "Sao chép chi tiết",
+      "copied": "Đã sao chép chi tiết"
+    },
+    "offer": {
+      "title": "Tin nhắn thoại",
+      "download": "Tải {{size}} và bật",
+      "choose": "Chọn cách",
+      "askOwner": "Chuyển giọng nói thành văn bản trên máy chủ này",
+      "askMember": "Yêu cầu bật tin nhắn thoại",
+      "on": "Tin nhắn thoại đang bật: các agent đọc chúng dưới dạng văn bản."
+    },
+    "setup": {
+      "memberTitle": "Giọng nói chưa được bật ở đây",
+      "memberText": "Tin nhắn của bạn đi dưới dạng âm thanh mọi người có thể phát. Các agent không nghe được cho đến khi {{name}} chọn thứ chuyển giọng nói thành văn bản.",
+      "memberTextNoName": "Tin nhắn của bạn đi dưới dạng âm thanh mọi người có thể phát. Các agent không nghe được cho đến khi người điều hành máy chủ này chọn thứ chuyển giọng nói thành văn bản.",
+      "ask": "Yêu cầu {{name}}",
+      "asked": "{{name}} đã được yêu cầu bật nó",
+      "recordAnyway": "Vẫn ghi âm",
+      "ownerTitle": "Chọn thứ chuyển giọng nói thành văn bản",
+      "ownerText": "Cho đến khi bạn làm vậy, tin nhắn thoại đi dưới dạng âm thanh mọi người có thể phát, và các agent không nghe được.",
+      "readyTitle": "Tin nhắn thoại đang bật",
+      "readyText": "Những gì bạn nói đến với các agent dưới dạng văn bản.",
+      "record": "Ghi một tin nhắn",
+      "ownerPhone": "Chọn nó trong Cài đặt › Giọng nói trên web hoặc trong ứng dụng máy tính. Cho đến lúc đó, tin nhắn thoại đi dưới dạng âm thanh mọi người có thể phát, và các agent không nghe được."
     }
   },
   "media": {
@@ -11062,7 +11521,7 @@
   },
   "code": {
     "ranSummary_other": "Đã chạy {{count}} dòng {{language}} · kết quả {{size}}",
-    "show": "Xem code của {{name}}",
+    "see": "Xem mã",
     "hide": "Ẩn code",
     "running": "{{name}} đang chạy",
     "source": "Code ({{language}})",
@@ -11862,6 +12321,7 @@
       "cursor": "{{model}} trong gói Cursor",
       "grok": "{{model}} trong gói Grok",
       "gemini": "{{model}} trong gói Gemini",
+      "devin": "{{model}} trên gói Devin",
       "zen": "{{model}} trên OpenCode",
       "coding": "{{model}} trong {{plan}}",
       "claudeOf": "{{model}} trong gói Claude của {{owner}}",
@@ -11869,6 +12329,7 @@
       "cursorOf": "{{model}} trong gói Cursor của {{owner}}",
       "grokOf": "{{model}} trong gói Grok của {{owner}}",
       "geminiOf": "{{model}} trong gói Gemini của {{owner}}",
+      "devinOf": "{{model}} trên gói Devin của {{owner}}",
       "zenOf": "{{model}} trên OpenCode của {{owner}}",
       "codingOf": "{{model}} trong {{plan}} của {{owner}}",
       "claudeAuto": "Gói Claude",
@@ -11876,6 +12337,7 @@
       "cursorAuto": "Gói Cursor",
       "grokAuto": "Gói Grok",
       "geminiAuto": "Gói Gemini",
+      "devinAuto": "Gói Devin",
       "zenAuto": "OpenCode",
       "codingAuto": "{{plan}}",
       "claudeAutoOf": "Gói Claude của {{owner}}",
@@ -11883,6 +12345,7 @@
       "cursorAutoOf": "Gói Cursor của {{owner}}",
       "grokAutoOf": "Gói Grok của {{owner}}",
       "geminiAutoOf": "Gói Gemini của {{owner}}",
+      "devinAutoOf": "Gói Devin của {{owner}}",
       "zenAutoOf": "OpenCode của {{owner}}",
       "codingAutoOf": "{{plan}} của {{owner}}",
       "on": "{{line}} trên {{computer}}"
@@ -11896,7 +12359,8 @@
       "cursor": "Cursor",
       "opencode": "OpenCode",
       "grok": "Grok Build",
-      "antigravity": "Antigravity CLI"
+      "antigravity": "Antigravity CLI",
+      "devin": "Devin CLI"
     },
     "foot": {
       "api": "Qua API",
@@ -11909,6 +12373,7 @@
     "cursorText": "Dùng gói Cursor của người đã kết nối máy tính.",
     "grokText": "Dùng gói Grok của người đã kết nối máy tính.",
     "antigravityText": "Dùng gói Gemini của người đã kết nối máy tính.",
+    "devinText": "Dùng gói Devin của người đã kết nối máy tính.",
     "opencodeText": "Các mô hình miễn phí của OpenCode, hoặc khóa OpenCode của người đã kết nối máy tính.",
     "cursorModel": {
       "inPlan": "Có trong gói Cursor của bạn",
@@ -11921,10 +12386,12 @@
       "tool_offOne": "{{program}} đang tắt trên {{computer}}.",
       "not_installed": "{{program}} chưa được cài trên {{computer}}.",
       "cant_start": "{{program}} có trên {{computer}} nhưng không khởi động được.",
+      "cli_outdated": "{{program}} trên {{computer}} cần cập nhật trước khi các agent dùng được nó.",
+      "cli_outdatedRun": "{{program}} trên {{computer}} cần cập nhật trước khi các agent dùng được nó. Chạy {{command}} ở đó.",
       "home_only": "{{program}} chỉ được cài cho root trên {{computer}}, nơi các agent không tới được.",
       "not_reported": "{{computer}} vẫn đang kiểm tra xem nó có những chương trình nào. Điều này sẽ tự thay đổi khi kiểm tra xong.",
       "system": "{{program}} chưa chạy được trên hệ thống của {{computer}}.",
-      "systemAntigravity": "Các gói Gemini chưa chạy được trên {{computer}}: trên Windows, Antigravity CLI lưu thông tin đăng nhập Google trong Credential Manager, nơi agentes.chat chưa tách riêng được cho từng tài khoản. Hãy dùng khóa API Gemini thay thế.",
+      "systemDevin": "{{computer}} chạy Windows, nơi Devin chưa chạy được: ở đó CLI của nó không giữ riêng được đăng nhập của từng tài khoản. Dùng Devin trên máy tính Mac hoặc Linux, hoặc chọn AI khác.",
       "windows_sandbox": "Windows của {{computer}} không cô lập được các lệnh của {{program}}. Hãy chọn Claude hoặc khóa API thay thế, hoặc cập nhật máy tính đó lên Windows 11 24H2 trở lên, với các bản cập nhật mới nhất.",
       "no_computerCloud": "Sẵn sàng ngay khi {{computer}} sẵn sàng."
     },
@@ -11970,6 +12437,7 @@
       "cursor": "Cursor · {{model}}",
       "grok": "Grok Build · {{model}}",
       "antigravity": "Antigravity CLI · {{model}}",
+      "devin": "Devin CLI · {{model}}",
       "opencode": "OpenCode · {{model}}"
     },
     "mission": {
@@ -12002,7 +12470,13 @@
     "rule": "Công việc mới bắt đầu khi máy tính còn bộ nhớ trống. Mọi người được ưu tiên trước. Các agent được nhắc đến cùng lúc sẽ bắt đầu lần lượt từng agent một.",
     "spill": {
       "title": "Các máy tính của bạn",
-      "text": "Khi máy tính này đầy hoặc vắng mặt, các agent của bạn có thể bắt đầu trên một máy tính của bạn. Nhiệm vụ, phiên làm code và các agent có kho lưu trữ vẫn ở đây.",
+      "text": "Khi máy tính này đầy hoặc vắng mặt, các agent của bạn có thể bắt đầu trên một máy tính của bạn. Máy bạn dùng cho công việc của chúng nhận các yêu cầu, quy trình định kỳ và công việc dài của chúng trước. Nhiệm vụ, phiên làm code và các agent có kho lưu trữ vẫn ở đây.",
+      "use": {
+        "label": "{{name}} giúp thế nào",
+        "off": "Không giúp",
+        "help": "Khi máy này đầy hoặc vắng mặt",
+        "first": "Cho công việc của các agent của tôi"
+      },
       "plan": "gói {{plan}} của bạn"
     },
     "youFirst": "Bạn được ưu tiên trước",
@@ -12036,6 +12510,7 @@
       "private": "một cuộc trò chuyện riêng tư"
     },
     "waiting": "Trong hàng chờ · sắp bắt đầu",
+    "waitingAfter": "Đang xếp hàng, sau {{name}}",
     "nth": {
       "one": "{{n}}",
       "two": "{{n}}",
@@ -12465,6 +12940,23 @@
     "s3": "Bộ lưu trữ của riêng bạn",
     "s3Text": "Cloudflare R2, Amazon S3, Backblaze B2 hoặc một dịch vụ khác tương thích với S3.",
     "current": "Đang dùng",
+    "computer": {
+      "title": "Máy tính của không gian làm việc",
+      "used": "Đang dùng {{used}} trên {{size}}",
+      "bar": "Ổ đĩa của máy tính không gian làm việc",
+      "measuring": "Đang đo thứ gì chiếm dung lượng.",
+      "part": {
+        "projects": "Dự án và mã",
+        "apps": "Ứng dụng và công cụ",
+        "agents": "Tệp của các agent",
+        "caches": "Bộ nhớ đệm và tệp tạm",
+        "system": "Hệ thống",
+        "other": "Khác",
+        "free": "Trống"
+      },
+      "full": "Gần đầy, còn {{free}}. Một agent có thể xóa bộ nhớ đệm và tệp tạm và gỡ những gì không ai dùng nữa.",
+      "ask": "Giải phóng dung lượng trên máy tính của không gian làm việc: xóa bộ nhớ đệm và tệp tạm (trình quản lý gói, trình duyệt, công cụ build), rồi cho tôi biết thứ gì khác chiếm nhiều chỗ nhất."
+    },
     "usage": {
       "files": "{{size}} của tệp",
       "none": "Không có tệp",
@@ -13023,6 +13515,26 @@
         "1": "Tìm kiếm nhật ký và chỉ số",
         "2": "Xem trình giám sát và sự cố"
       },
+      "datadog_us3": {
+        "1": "Tìm kiếm nhật ký và chỉ số",
+        "2": "Xem công cụ giám sát và sự cố"
+      },
+      "datadog_us5": {
+        "1": "Tìm kiếm nhật ký và chỉ số",
+        "2": "Xem công cụ giám sát và sự cố"
+      },
+      "datadog_eu": {
+        "1": "Tìm kiếm nhật ký và chỉ số",
+        "2": "Xem công cụ giám sát và sự cố"
+      },
+      "datadog_ap1": {
+        "1": "Tìm kiếm nhật ký và chỉ số",
+        "2": "Xem công cụ giám sát và sự cố"
+      },
+      "datadog_ap2": {
+        "1": "Tìm kiếm nhật ký và chỉ số",
+        "2": "Xem công cụ giám sát và sự cố"
+      },
       "grafana": {
         "1": "Xem bảng điều khiển, chỉ số và nhật ký",
         "2": "Tạo bảng điều khiển và cảnh báo"
@@ -13324,7 +13836,12 @@
       "cloudflare_bindings": "Cloudflare (Workers)",
       "cloudflare_observability": "Cloudflare (nhật ký)",
       "supabase_readonly": "Supabase (chỉ đọc)",
-      "intercom_eu": "Intercom (EU)"
+      "intercom_eu": "Intercom (EU)",
+      "datadog_us3": "Datadog (US3)",
+      "datadog_us5": "Datadog (US5)",
+      "datadog_eu": "Datadog (EU)",
+      "datadog_ap1": "Datadog (AP1)",
+      "datadog_ap2": "Datadog (AP2)"
     },
     "descriptions": {
       "github": "Code, PR, issue và Actions.",
@@ -13362,6 +13879,11 @@
       "vercel": "Dự án, lần triển khai và nhật ký.",
       "railway": "Dự án, dịch vụ, lần deploy và nhật ký.",
       "datadog": "Nhật ký, chỉ số, trình giám sát và sự cố (trang US1).",
+      "datadog_us3": "Nhật ký, chỉ số, công cụ giám sát và sự cố (trang US3, us3.datadoghq.com).",
+      "datadog_us5": "Nhật ký, chỉ số, công cụ giám sát và sự cố (trang US5, us5.datadoghq.com).",
+      "datadog_eu": "Nhật ký, chỉ số, công cụ giám sát và sự cố (trang EU, app.datadoghq.eu).",
+      "datadog_ap1": "Nhật ký, chỉ số, công cụ giám sát và sự cố (trang AP1, ap1.datadoghq.com).",
+      "datadog_ap2": "Nhật ký, chỉ số, công cụ giám sát và sự cố (trang AP2, ap2.datadoghq.com).",
       "grafana": "Bảng điều khiển, chỉ số, nhật ký và cảnh báo trên Grafana Cloud.",
       "postman": "Không gian làm việc, bộ sưu tập và API.",
       "jam": "Báo cáo lỗi: bản ghi, nhật ký console và yêu cầu mạng.",
@@ -14147,6 +14669,9 @@
       "desktop_read": "Đọc màn hình",
       "desktop_screenshot": "Chụp ảnh màn hình",
       "desktop_ask_person": "Nhờ người khác tiếp quản máy tính",
+      "apps_list": "Xem các ứng dụng đang mở",
+      "apps_read": "Đọc một ứng dụng",
+      "apps_act": "Dùng một ứng dụng",
       "computer_use": "Dùng máy tính",
       "computer_status": "Kiểm tra máy tính",
       "left_click": "Nhấp",
@@ -14155,6 +14680,7 @@
       "send_dm": "Gửi tin nhắn riêng",
       "read_conversation": "Đọc cuộc trò chuyện",
       "add_agent_to_channel": "Thêm agent vào kênh",
+      "set_channel_lead": "Chọn agent phụ trách một kênh",
       "ask_agent": "Hỏi một agent khác",
       "tell_agent": "Nói với một agent khác",
       "find_agent": "Tìm agent",
@@ -14365,7 +14891,15 @@
     "see": "Xem",
     "seeAsks": "Xem những gì cần xin phê duyệt",
     "agentTitle": "Những gì {{name}} có thể dùng",
-    "agentSub": "Theo trình kết nối và chủ đề. Theo mặc định, các hành động nhạy cảm sẽ xin phê duyệt."
+    "agentSub": "Theo trình kết nối và chủ đề. Theo mặc định, các hành động nhạy cảm sẽ xin phê duyệt.",
+    "instructions": {
+      "title": "Chỉ dẫn của máy chủ",
+      "hint": "Các agent dùng những công cụ này nhận văn bản này sau chỉ dẫn của chính chúng.",
+      "chars": "{{used}} trên {{max}} ký tự",
+      "cut": "Cắt ở {{max}} ký tự",
+      "off": "Các agent không nhận văn bản này.",
+      "none": "Máy chủ không gửi chỉ dẫn nào."
+    }
   },
   "connectFlow": {
     "steps": "Các bước",
@@ -14413,6 +14947,7 @@
     "serverSaid": "Máy chủ trả lời: {{detail}}",
     "ownClient": {
       "title": "Dùng ứng dụng OAuth của riêng bạn",
+      "addressFirst": "Nhập địa chỉ https của máy chủ trước.",
       "notApproved": "{{name}} chỉ cho các ứng dụng đã được phê duyệt vào, và agentes.chat chưa nằm trong số đó. Bạn có thể kết nối bằng ứng dụng của riêng bạn ở đó.",
       "askAdmin": "Quản trị viên có thể kết nối bằng ứng dụng riêng của không gian làm việc.",
       "help": "Hãy tạo một ứng dụng tại nhà cung cấp, đăng ký URI chuyển hướng này vào đó và dán client ID của nó. Từ đó, mọi lần đăng nhập ở đó từ không gian làm việc đều dùng ứng dụng của bạn.",
@@ -14478,6 +15013,28 @@
       "asks_other": "{{count}} hành động xin phê duyệt trong cuộc trò chuyện.",
       "adjust": "Điều chỉnh",
       "ok": "Xong"
+    },
+    "routine": {
+      "inbox": "{{name}} đọc email của bạn và gửi cho bạn trong tin nhắn riêng những gì cần trả lời, kèm bản nháp.",
+      "dayPlan": "{{name}} xem lịch của bạn và gửi cho bạn trong tin nhắn riêng các cuộc họp hôm nay và những gì cần chuẩn bị.",
+      "failed": "{{name}} kiểm tra các giao dịch bị từ chối, hoàn tiền và tranh chấp và gửi cho bạn một tin nhắn riêng.",
+      "leads": "{{name}} xem ai đã vào CRM và gửi cho bạn trong tin nhắn riêng nên bắt đầu với ai.",
+      "tickets": "{{name}} tìm các ticket đang chờ trả lời và gửi chúng cho bạn trong tin nhắn riêng, kèm câu trả lời gợi ý.",
+      "late": "{{name}} tìm các tác vụ quá hạn và gửi cho bạn trong tin nhắn riêng ai chăm lo từng tác vụ.",
+      "traffic": "{{name}} xem số liệu trang web của bạn và gửi cho bạn trong tin nhắn riêng những gì thay đổi so với tuần trước.",
+      "openPrs": "{{name}} xem các PR đang chờ duyệt và gửi cho bạn trong tin nhắn riêng nên xem gì trước.",
+      "errors": "{{name}} kiểm tra các lỗi mới và gửi cho bạn trong tin nhắn riêng những gì cần chú ý.",
+      "noAgent": "Cấp quyền truy cập cho một agent ở trên và nó sẽ chăm lo việc này cho bạn.",
+      "preparing": "Đang chuẩn bị quy trình định kỳ…",
+      "who": "Ai thực hiện",
+      "when": "Khi nào",
+      "on": "Tạo quy trình định kỳ {{name}}",
+      "created": "Đã tạo quy trình định kỳ: {{name}}",
+      "createdDetail": "{{agent}} đã bắt đầu: bản tóm tắt đầu tiên đến trong tin nhắn riêng của bạn.",
+      "undo": "Hoàn tác",
+      "undone": "Đã hoàn tác quy trình định kỳ",
+      "notCreated": "Không tạo được quy trình định kỳ. Bạn có thể tạo nó trong Quy trình định kỳ.",
+      "mailboxOnly": "Chỉ hộp thư {{address}}."
     },
     "git": {
       "token": "Token truy cập",
@@ -15148,6 +15705,7 @@
       "privateNetwork": "Địa chỉ này nằm trên một mạng riêng. Hãy dùng địa chỉ công khai, hoặc trên máy chủ tự lưu trữ hãy cho phép địa chỉ này bằng `OUTBOUND_ALLOW_CIDRS`.",
       "tooLong": "Nội dung đó quá dài. Hãy rút ngắn rồi thử lại.",
       "updateComputerApp": "Ứng dụng trên máy tính quá cũ cho việc này. Hãy cập nhật rồi thử lại.",
+      "cliNotFetched": "Máy tính này không tự lấy chương trình đó.",
       "computerUpdatesItself": "Máy tính của không gian làm việc tự cập nhật cho việc này. Hãy thử lại sau ít phút.",
       "notInvited": "Bạn không được mời đến sự kiện này.",
       "offHere": "Tính năng này đang tắt ở đây.",
@@ -15166,6 +15724,7 @@
       "generalStays": "Mọi người đều ở lại trong #general.",
       "leadChannelOnly": "Chỉ kênh mới có agent phụ trách.",
       "leadNotMember": "Agent phụ trách phải ở trong kênh.",
+      "groupNameInvalid": "Đặt cho nó một tên tối đa 80 ký tự, trên một dòng.",
       "mcpUnreachable": "Không kết nối được với máy chủ MCP. Hãy kiểm tra địa chỉ của nó rồi thử lại.",
       "notApproved": "Dịch vụ này chưa phê duyệt agentes.chat.",
       "alreadyInvited": "Người này đã có lời mời rồi.",
@@ -15236,6 +15795,7 @@
       "headersWithSignIn": "Máy chủ này yêu cầu đăng nhập, và việc đăng nhập chưa thể mang theo header. Hãy xóa các header để đăng nhập, hoặc kết nối bằng khóa API.",
       "headersUnreadable": "Không đọc được các header đã lưu. Hãy nhập lại, hoặc xóa chúng.",
       "noOAuth": "Máy chủ MCP không đăng nhập bằng OAuth, nên không dùng ứng dụng nào của bạn. Hãy kết nối nó bằng khóa API.",
+      "oauthDiscovery": "Máy chủ MCP đăng nhập bằng OAuth, nhưng không đọc được chi tiết đăng nhập của nó tại {{host}}. Thử lại sau vài phút.",
       "ownClientInUse": "Các tài khoản vẫn đăng nhập bằng ứng dụng đã lưu trước đó. Hãy ngắt kết nối chúng trước, rồi mới thay đổi.",
       "ownClientId": "Hãy kiểm tra ID khách hàng, một từ duy nhất, đúng như nhà cung cấp hiển thị."
     },
@@ -15275,6 +15835,14 @@
     },
     "teamProposal": {
       "undoExpired": "Đã hơn một ngày kể từ khi nhóm này được tạo, nên không thể hoàn tác ở đây. Hãy lưu trữ các agent của nhóm trên trang của chúng."
+    },
+    "firstAgents": {
+      "needsAdmin": "Việc tạo agent trong không gian làm việc này cần một quản trị viên. Nhờ một quản trị viên tạo cho bạn.",
+      "invalid": "Câu trả lời này không ở định dạng chúng tôi yêu cầu. Sao chép lại yêu cầu và dán toàn bộ câu trả lời của AI của bạn.",
+      "picking": "Agent này đang được tạo rồi. Chờ một lát.",
+      "rateLimited": "Quá nhiều lần thử lúc này. Thử lại sau một lúc.",
+      "kept": "Agent đầu tiên của bạn đã được tạo, nên cái này không được tạo.",
+      "failed": "Agent không được tạo. Thử lại."
     },
     "proposal": {
       "changed": "Nội dung này đã thay đổi sau khi được áp dụng, hãy điều chỉnh thủ công.",
@@ -15463,6 +16031,9 @@
       "notLinkMaker": "Chỉ người tạo liên kết mới cho phép máy tính này tham gia.",
       "widenForbidden": "Quản trị viên chỉ có thể thu hẹp ai được dùng thiết bị của chính ai đó.",
       "spillOwnerOnly": "Chỉ người đã kết nối máy tính này mới bật được sự hỗ trợ của nó. Bạn có thể tắt nó.",
+      "shareOwnerOnly": "Chỉ người đã kết nối máy tính này mới có thể cho các agent dùng internet của nó. Bạn có thể tắt nó.",
+      "shareConnectedOnly": "Chỉ máy tính do ai đó kết nối mới có thể chia sẻ internet của nó với các agent.",
+      "shareOff": "Bật “Các agent dùng internet của máy tính này” trước, rồi chọn chỉ dùng internet của nó.",
       "tasksOwnerOnly": "Chỉ người đã kết nối máy tính này mới thay đổi được số tác vụ nó chạy cùng lúc.",
       "tasksCloud": "Cloud tự định kích thước chỗ cho tác vụ của máy tính này.",
       "notHome": "Agent sống trên máy tính của không gian làm việc và dùng máy này khi chúng chỉ định nó."
@@ -15482,6 +16053,7 @@
       "askSelf": "Đây là máy tính của bạn: hãy bật nó bằng nút bấm.",
       "adminAskSelf": "Bạn có thể tự làm việc này ở đây.",
       "accountMethodUnsupported": "Máy tính này chưa kết nối Claude theo cách này được. Hãy cập nhật chương trình agentes.chat trên nó, hoặc dùng khóa API.",
+      "windowsOneGemini": "Trên Windows, một máy tính dùng một tài khoản Gemini tại một thời điểm. Gỡ tài khoản Gemini còn lại khỏi máy tính này để đăng nhập bằng tài khoản này.",
       "brainUnavailable": "AI này chưa được thiết lập trên {{computer}}. Hãy thiết lập nó ở đó, hoặc chọn máy khác.",
       "offline": "{{name}} hiện đang ngoại tuyến. Hãy thử lại khi nó trở lại.",
       "paused": "{{name}} đang tạm dừng: không có gì mới bắt đầu trên nó cho đến khi nó được tiếp tục.",
@@ -15496,6 +16068,8 @@
     "skill": {
       "noSkillMd": "Không có SKILL.md trong {{path}} hoặc các thư mục bên trong nó.",
       "tooManySkills": "Liên kết này chứa hơn {{max}} skill. Hãy liên kết một trong các thư mục của nó.",
+      "zipTooManySkills": "Tệp .zip này chứa hơn {{max}} skill. Gửi chúng theo từng phần.",
+      "zipTooBig": "Tệp .zip này lớn hơn {{maxMb}} MB, mức tối đa một lần cài skill nhận.",
       "invalidName": "Tên phải dùng chữ thường, số và dấu gạch ngang, tối đa {{max}} ký tự.",
       "invalidDescription": "Mô tả phải có từ 1 đến {{max}} ký tự.",
       "tooLarge": "Skill này có {{size}} MB văn bản và script, và giới hạn là {{max}} MB.",
@@ -15511,7 +16085,14 @@
       "linkHoldsSeveral": "Liên kết của nó hiện chứa vài skill. Hãy cài lại skill này từ thư mục riêng của nó.",
       "linkRenamed": "Liên kết của nó hiện chứa skill {{name}}.",
       "noLink": "Chỉ skill được cài từ liên kết mới cập nhật từ nó.",
-      "noPendingUpdate": "Không có bản cập nhật nào của skill này đang chờ."
+      "noPendingUpdate": "Không có bản cập nhật nào của skill này đang chờ.",
+      "pickedTwice": "Hai skill đã chọn cùng tên {{name}}. Chỉ chọn một trong hai.",
+      "draftUnavailable": "Hiện không có mô hình AI nào viết được skill. Thử lại sau một lát.",
+      "draftFailed": "Không viết được skill. Thử lại.",
+      "draftEmpty": "Nói rõ công việc được làm thế nào.",
+      "changeEmpty": "Nói rõ cần thay đổi gì.",
+      "secret": "Cái này trông giống mật khẩu hoặc khóa, và không thể đưa vào một skill.",
+      "permissions": "Một skill không thể thay đổi quyền hay phê duyệt."
     },
     "agentGroup": {
       "notFound": "Phòng ban này không còn tồn tại nữa.",
@@ -15520,6 +16101,7 @@
     },
     "rightHand": {
       "permanent": "Cánh tay phải là một phần của không gian làm việc và luôn ở ngoài các kênh. Một lần nhắc đến bằng @ sẽ chạm tới nó trong bất kỳ kênh nào.",
+      "computer": "Cánh tay phải luôn dùng máy tính riêng của không gian làm việc, nên không thể chọn máy khác cho nó. Tạo một agent để làm việc trên máy này.",
       "updateApp": "Ứng dụng này quá cũ để áp dụng thẻ này. Hãy cập nhật nó, hoặc thay đổi trong Cài đặt.",
       "nobodyNew": "Mọi người trên thẻ này đều đã ở đây hoặc đã được mời. Hãy bỏ qua nó, hoặc gửi lại lời mời trong Thành viên và lời mời."
     },
@@ -15600,13 +16182,13 @@
       "browser_download": "Không tải được trình duyệt của agent. Hãy kiểm tra kết nối của máy tính này, và nó sẽ thử lại ở lần dùng tiếp theo.",
       "browser_checksum": "Bản tải xuống của trình duyệt agent bị hỏng nên không được dùng. Nó sẽ thử lại ở lần dùng tiếp theo.",
       "desktop_use_linux": "Việc dùng desktop chạy trên các máy tính Linux với desktop của các agent.",
-      "desktop_use_own_user": "Việc dùng desktop cần mỗi agent làm việc với tư cách người dùng riêng của nó trên máy tính này (chế độ hệ thống). Ở đây mọi agent đều làm việc với tư cách người dùng của runner.",
+      "desktop_use_own_user": "Việc dùng desktop cần mỗi agent làm việc với tư cách người dùng riêng của nó trên máy tính này (chế độ hệ thống). Ở đây mọi agent đều làm việc với cùng một người dùng, người dùng mà agentes.chat chạy với tư cách đó.",
       "desktop_use_install": "Hãy cài những gì việc dùng desktop cần trên máy tính này:",
       "desktop_unavailable": "Desktop của các agent không chạy được trên máy tính này.",
       "desktop_linux": "Desktop của các agent chỉ chạy trên máy tính Linux.",
       "desktop_install": "Hãy cài desktop của các agent trên máy tính này:",
-      "not_as_root": "Desktop và terminal của các agent không bao giờ chạy với quyền root. Hãy chạy runner với tư cách người dùng thường.",
-      "runner_bun_old": "Việc này cần runner chạy trên Bun 1.3.5 trở lên. Hãy cập nhật runner trên máy tính này.",
+      "not_as_root": "Desktop và terminal của các agent không bao giờ chạy với quyền root. Chạy agentes.chat với tư cách người dùng thường.",
+      "runner_bun_old": "Việc này cần agentes.chat chạy trên Bun 1.3.5 trở lên. Cập nhật agentes.chat trên máy tính này.",
       "terminal_unsupported": "Terminal chỉ chạy trên máy tính Linux và Mac."
     },
     "egress": {
@@ -15614,12 +16196,53 @@
       "restart": "Các phiên máy tính đang khởi động lại để áp dụng cài đặt mạng. Công việc mới chờ cho đến khi việc này xong.",
       "line": "IP thoát {{ip}}",
       "hint": "Địa chỉ mà các trang web thấy khi các agent duyệt web. Nó cập nhật khi mạng của máy tính thay đổi.",
-      "waiting": "Đang kết nối lại internet của các agent. Các kết nối của chúng chờ cho đến khi nó trở lại."
+      "waiting": "Đang kết nối lại internet của các agent. Các kết nối của chúng chờ cho đến khi nó trở lại.",
+      "via": "Các agent dùng internet của {{name}}",
+      "viaHint": "Các trang web thấy vị trí của máy tính đó. Chủ sở hữu của nó có thể tắt trên trang của nó.",
+      "offline": "Các agent không có internet: {{name}} đang ngoại tuyến"
     },
-    "moving": {
-      "short": "Đang chuyển máy chủ",
-      "line": "Đang chuyển sang máy chủ mới… sẽ trở lại sau vài phút",
-      "named": "{{computer}} đang chuyển sang máy chủ mới… sẽ trở lại sau vài phút"
+    "maintenance": {
+      "short": {
+        "moving": "Đang chuyển máy chủ",
+        "restarting": "Đang khởi động lại",
+        "updating": "Đang cập nhật",
+        "converting": "Đang nâng cấp ổ đĩa",
+        "host_maintenance": "Bảo trì",
+        "other": "Bảo trì"
+      },
+      "what": {
+        "moving": "Đang chuyển sang máy chủ mới",
+        "copying": "Đang sao chép sang máy chủ mới",
+        "restarting": "Đang khởi động lại",
+        "updating": "Đang cập nhật phần mềm của nó",
+        "converting": "Đang nâng cấp ổ đĩa của nó",
+        "host_maintenance": "Máy chủ của nó đang bảo trì",
+        "other": "Đang được xử lý"
+      },
+      "line": "{{what}}… {{when}}",
+      "named": "{{computer}}: {{line}}",
+      "back": "quay lại sau khoảng {{time}}",
+      "backSoon": "quay lại sau vài phút",
+      "late": "đang lâu hơn dự kiến một chút",
+      "slower": "nó có thể chậm hơn trong lúc này",
+      "slowerFor": "nó có thể chậm hơn trong khoảng {{time}}",
+      "why": {
+        "moving": "Chúng tôi đang chuyển nó sang máy chủ mới.",
+        "copying": "Chúng tôi đang sao chép các tệp của nó sang máy chủ mới trong khi nó vẫn hoạt động.",
+        "handover": "Chúng tôi đang bàn giao những thay đổi cuối cùng của nó cho máy chủ mới.",
+        "restarting": "Chúng tôi đang khởi động lại nó.",
+        "unresponsive": "Nó ngừng trả lời, nên chúng tôi đã tự động khởi động lại nó.",
+        "updating": "Chúng tôi đang cập nhật phần mềm của nó.",
+        "converting": "Chúng tôi đang chuyển ổ đĩa của nó sang bộ nhớ nhanh hơn.",
+        "host_maintenance": "Máy chủ nó chạy trên đang được bảo trì.",
+        "other": "Chúng tôi đang làm một số việc trên nó."
+      },
+      "since": "Từ {{time}}",
+      "expectedBack": "Dự kiến quay lại khoảng {{time}}",
+      "expectedDone": "Dự kiến xong khoảng {{time}}",
+      "meanwhile": "Tin nhắn gửi tới các agent của nó sẽ chờ và tự tiếp tục khi nó quay lại.",
+      "working": "Các agent của nó vẫn tiếp tục làm việc trong lúc này.",
+      "about": "Chuyện gì đang xảy ra"
     },
     "online": "Trực tuyến",
     "offline": "Ngoại tuyến",
@@ -15635,6 +16258,7 @@
         "opencode": "OpenCode",
         "grok": "Grok Build",
         "antigravity": "Antigravity CLI",
+        "devin": "Devin CLI",
         "commands": "các lệnh",
         "browser": "trình duyệt",
         "desktop": "màn hình",
@@ -15662,6 +16286,10 @@
       "paused": "{{name}} đã tạm dừng",
       "resumed": "{{name}} đã trở lại làm việc"
     },
+    "runnerBehind": {
+      "command": "Chương trình agentes.chat trên {{computer}} đã lỗi thời, nên một số thứ không hoạt động ở đó. Để cập nhật, chạy lệnh này ở đó:",
+      "installer": "Chương trình agentes.chat trên {{computer}} đã lỗi thời, nên một số thứ không hoạt động ở đó. Để cập nhật, chạy lại lệnh cài đặt ở đó, với quyền root."
+    },
     "seenNow": "đang kết nối",
     "seen": "thấy {{when}}",
     "neverSeen": "chưa kết nối",
@@ -15683,6 +16311,11 @@
     "removed": "{{name}} đã bị xóa.",
     "name": "Tên máy tính",
     "nameHelp": "Cách mọi người và các agent thấy nó.",
+    "defaultName": {
+      "model": "{{model}} của {{name}}",
+      "linux": "Máy tính Linux của {{name}}",
+      "other": "Máy tính của {{name}}"
+    },
     "os": {
       "linux": "Linux",
       "darwin": "macOS",
@@ -15764,6 +16397,16 @@
       "diskFullNotice": "Đĩa của {{name}} sắp đầy"
     },
     "chromeMissingNotice": "{{name}} cần Google Chrome cho trình duyệt của các agent. Hãy tải tại google.com/chrome",
+    "outage": {
+      "down": "{{name}} không trả lời",
+      "back": "{{name}} đã quay lại",
+      "since": "Từ {{time}}",
+      "backAfter": "Quay lại sau {{away}}",
+      "waiting": "Đang chờ: {{what}}",
+      "waited": "Đã chờ: {{what}}",
+      "runs_other": "{{count}} yêu cầu agent",
+      "calls_other": "{{count}} cuộc gọi webhook"
+    },
     "access": {
       "folders": "Các thư mục được phép",
       "ownFolder": "Thư mục của mỗi agent",
@@ -15790,6 +16433,7 @@
         "cursor": "Cursor",
         "grok": "Grok Build",
         "antigravity": "Antigravity CLI",
+        "devin": "Devin CLI",
         "opencode": "OpenCode",
         "commands": "Lệnh",
         "browser": "Trình duyệt"
@@ -15800,6 +16444,7 @@
         "cursor": "Như Claude Code, với tài khoản Cursor. Chỉ trong các thư mục được phép.",
         "grok": "Như Claude Code, với tài khoản Grok. Chỉ trong các thư mục được phép.",
         "antigravity": "Như Claude Code, với tài khoản Gemini. Chỉ trong các thư mục được phép.",
+        "devin": "Như Claude Code, với một tài khoản Devin. Chỉ trong các thư mục được phép.",
         "opencode": "Như Claude Code, với các mô hình miễn phí của OpenCode hoặc một khóa OpenCode. Chỉ trong các thư mục được phép.",
         "commands": "Chạy các lệnh Terminal, như kiểm tra và build."
       },
@@ -15818,6 +16463,13 @@
       "grantTextTerminal": "Việc cho phép diễn ra trên chính máy tính, trong Terminal của nó:",
       "grantTextAdmin": "Việc cho phép diễn ra trên chính máy tính, trong Terminal của nó, với tư cách quản trị viên của nó:",
       "grantTerminal": "Không có ứng dụng? Trong terminal của máy tính:",
+      "pickText": "Ứng dụng agentes.chat mở trình chọn thư mục trên {{machine}}, để người ở đó chọn.",
+      "pick": "Cho phép một thư mục",
+      "picked": "Trình chọn thư mục đã mở trên {{machine}}. Chọn thư mục ở đó.",
+      "pickWaiting": "Đang chờ thư mục được chọn trên {{machine}}",
+      "grantTerminalMore": "Không có ứng dụng ở đó? Dùng Terminal",
+      "noApp": "Máy tính này không có ứng dụng agentes.chat để chọn thư mục. Cho phép từ Terminal của nó.",
+      "requestDone": "Yêu cầu này đã được trả lời hoặc đã hết hạn.",
       "preferTerminal": "Tôi muốn dùng Terminal hơn",
       "grantOnlyOwner": "Chỉ {{name}} mới cho phép thêm, trên chính máy tính. Nếu bạn cần gì, hãy hỏi họ.",
       "pathPlaceholder": "<folder>",
@@ -15825,6 +16477,22 @@
     }
   },
   "devices": {
+    "permission": {
+      "title": "Đang chờ {{permission}} trên {{computer}}",
+      "next": "Cho phép nó trong ứng dụng agentes.chat ở đó.",
+      "askedBy": "{{agent}} yêu cầu để chạy {{trigger}}",
+      "asked": "Cần để chạy {{trigger}}",
+      "names": {
+        "app_management": "Quản lý ứng dụng",
+        "screen": "Ghi màn hình",
+        "accessibility": "Trợ năng",
+        "disk": "Truy cập toàn bộ đĩa",
+        "network": "Mạng cục bộ",
+        "camera": "Camera",
+        "microphone": "Micrô",
+        "automation": "Tự động hóa"
+      }
+    },
     "leadCloud": "Nơi các agent của bạn làm việc: máy tính của không gian làm việc và các thiết bị mọi người kết nối.",
     "lead": "Nơi các agent của bạn làm việc: các máy tính và điện thoại mọi người kết nối.",
     "connect": "Kết nối một thiết bị",
@@ -15844,6 +16512,8 @@
     "workspace": "Không gian làm việc",
     "cloud": "Cloud",
     "cpus_other": "{{count}} CPU",
+    "cores_other": "{{count}} lõi",
+    "threads_other": "{{count}} thread",
     "memory": "{{gb}} GB",
     "system": {
       "android": "Android {{version}}",
@@ -15877,6 +16547,19 @@
     "forgotten": "Đã quên {{name}}.",
     "stop": "Dừng",
     "stopped": "Đã dừng. {{name}} đã trống.",
+    "power": {
+      "start": "Khởi động",
+      "stop": "Tắt máy",
+      "starting": "{{name}} đang khởi động. Nó sẵn sàng trong giây lát.",
+      "stopped": "{{name}} đã tắt.",
+      "toolMissingIos": "{{computer}} cần Xcode để chạy trình mô phỏng. Cài Xcode từ App Store trên chiếc Mac đó.",
+      "toolMissingAndroid": "{{computer}} không có Android Emulator. Cài nó trong Android Studio › SDK Manager › SDK Tools trên máy tính đó.",
+      "gone": "{{name}} không còn trên {{computer}} nữa: nó đã bị xóa ở đó. Quên nó ở đây, hoặc tạo lại ở đó.",
+      "busy": "{{name}} đang được dùng lúc này. Dừng thứ đang dùng nó trước, hoặc thử lại khi nó rảnh.",
+      "startFailed": "{{name}} đã không khởi động. {{computer}} nói: {{why}}",
+      "stopFailed": "{{name}} đã không tắt. {{computer}} nói: {{why}}",
+      "notSimulator": "Chỉ trình mô phỏng hoặc trình giả lập mới khởi động và tắt từ đây."
+    },
     "showMe": "Chỉ cho tôi cách làm",
     "notFound": "Thiết bị này không còn ở đây nữa",
     "notFoundText": "Nó đã bị xóa, hoặc liên kết này sai.",
@@ -15892,11 +16575,28 @@
     "belongs": "Thuộc về không gian làm việc",
     "belongsHint": "Nó ở lại khi người đã kết nối nó rời đi, và mọi người đều dùng được nó khi chưa ai sở hữu nó.",
     "spillOwn": "Hỗ trợ khi máy tính của nhóm đầy hoặc vắng mặt",
-    "spillOwnHint": "Khi máy tính của các agent của bạn đầy hoặc vắng mặt, các câu trả lời, câu hỏi và quy trình định kỳ của chúng có thể suy nghĩ ở đây bằng thông tin đăng nhập của bạn.",
-    "spillTeamHint": "Khi máy tính của một agent đầy hoặc vắng mặt, các câu trả lời, câu hỏi và quy trình định kỳ của nó có thể suy nghĩ ở đây bằng thông tin đăng nhập của chủ sở hữu của nó trên máy tính này.",
+    "spillOwnHint": "Khi máy tính của nhóm đầy hoặc vắng mặt, các câu trả lời, yêu cầu và quy trình định kỳ của các agent của bạn có thể suy nghĩ ở đây, dùng các tài khoản AI đã đăng nhập trên máy tính này.",
+    "spillTeamHint": "Khi máy tính của một agent đầy hoặc vắng mặt, các câu trả lời, yêu cầu và quy trình định kỳ của nó có thể suy nghĩ ở đây, dùng tài khoản AI mà chủ sở hữu của nó đã đăng nhập trên máy tính này.",
     "spillWorkspaceOff": "Một quản trị viên đã tắt việc này cho không gian làm việc.",
+    "helpUse": "Cách nó giúp các agent của bạn",
+    "helpUses": {
+      "off": "Không giúp",
+      "help": "Chỉ làm dự phòng",
+      "first": "Ưu tiên cho các agent của tôi"
+    },
+    "helpUseHint": "Chỉ làm dự phòng: các agent của bạn đến đây khi máy tính của nhóm đầy hoặc vắng mặt. Ưu tiên cho các agent của tôi: các yêu cầu, quy trình định kỳ và công việc dài của chúng bắt đầu ở đây mỗi khi máy rảnh, và việc trả lời mọi người chỉ khi máy tính của nhóm đầy hoặc vắng mặt. Cả hai đều dùng các tài khoản AI đã đăng nhập trên máy tính này.",
+    "helpUseTeamHint": "Chỉ làm dự phòng: agent của bất kỳ ai cũng đến đây khi máy tính của họ đầy hoặc vắng mặt, dùng tài khoản AI mà chủ sở hữu của chúng đã đăng nhập trên máy tính này. Ưu tiên cho các agent của tôi: các yêu cầu, quy trình định kỳ và công việc dài của các agent của bạn bắt đầu ở đây mỗi khi máy rảnh.",
     "helpWorkspace": "Các máy tính hỗ trợ khi máy tính của nhóm đầy hoặc vắng mặt",
     "helpWorkspaceHint": "Mỗi máy tính chỉ hỗ trợ nếu chủ sở hữu của nó cho phép. Khi tắt: không máy nào hỗ trợ, dù chủ sở hữu của nó chọn gì.",
+    "shareInternet": "Các agent dùng internet của máy tính này",
+    "shareInternetHint": "Các kết nối của agent đi ra qua internet của máy tính này, nên các trang web và máy chủ thấy vị trí của bạn: trang web, git, SSH, cơ sở dữ liệu và các kết nối TCP khác. Không bao giờ bất cứ thứ gì trên mạng riêng của bạn, cũng không phải email trên cổng 25. AI của các agent, tra cứu tên, cuộc gọi và lưu lượng UDP khác dùng kết nối thường lệ, và mọi thứ cũng vậy khi máy tính này ngoại tuyến.",
+    "shareInternetHintProxy": "Trình duyệt của các agent và các chương trình tuân theo cài đặt proxy (git qua HTTPS, curl, hầu hết công cụ dòng lệnh) đi ra qua internet của máy tính này, nên các trang web thấy vị trí của bạn. SSH, ứng dụng cơ sở dữ liệu và các chương trình khác bỏ qua cài đặt proxy dùng kết nối thường lệ, và AI của các agent, tra cứu tên và lưu lượng UDP cũng vậy. Không bao giờ bất cứ thứ gì trên mạng riêng của bạn, cũng không phải email trên cổng 25. Khi máy tính này ngoại tuyến, mọi thứ dùng kết nối thường lệ.",
+    "shareInternetOnly": "Chỉ dùng internet của máy tính này",
+    "shareInternetOnlyHint": "Các agent chỉ dùng internet của máy tính này, kể cả AI của chúng, và không bao giờ dùng kết nối thường lệ. Khi nó ngoại tuyến, chúng không có internet cho đến khi nó quay lại.",
+    "shareInternetInUse": "Đang dùng lúc này",
+    "shareInternetOther": "Các agent giờ dùng {{name}}",
+    "shareInternetPick": "Dùng cái này",
+    "shareInternetJoin": "Các agent cũng sẽ lên mạng qua internet của máy tính này, nên các trang web và máy chủ thấy vị trí của bạn. Bạn có thể tắt nó trên trang của nó.",
     "connectedBy": "Được kết nối bởi {{name}}",
     "downloadFor": "Tải xuống cho {{system}}",
     "downloadApp": "Tải ứng dụng",
@@ -15938,6 +16638,8 @@
       "paused": "{{host}} đang bị tạm dừng, nên việc điều khiển chờ đến khi nó được tiếp tục lại.",
       "held": "Không gian làm việc này đang tạm dừng, nên việc điều khiển chờ đến khi nó hoạt động trở lại.",
       "lost": "Việc điều khiển đã kết thúc. Bạn đang xem {{name}} trở lại.",
+      "controlLate": "Điều khiển không bắt đầu kịp lúc. {{host}} vẫn đang chuẩn bị {{name}}: thử lại sau một phút.",
+      "controlFailed": "Không thể tiếp quản điều khiển {{name}}. Thử lại, hoặc khởi động lại ứng dụng agentes.chat trên {{host}}.",
       "typeLabel": "Gõ trên {{name}}"
     },
     "status": {
@@ -15959,7 +16661,7 @@
       "withHost": "với {{host}}",
       "lastSeen": "xuất hiện lần cuối {{time}}",
       "offlineUnresponsive": "ngừng phản hồi lúc {{time}}",
-      "offlineStopped": "runner dừng lúc {{time}}",
+      "offlineStopped": "agentes.chat đã dừng lúc {{time}}",
       "offlineDropped": "kết nối bị ngắt lúc {{time}}"
     },
     "line": {
@@ -15974,9 +16676,14 @@
       "offline": "Agent chờ nó quay lại.",
       "offlineSeen": "Lần cuối thấy {{time}}. Agent chờ nó quay lại.",
       "offlineWithHost": "{{host}} đang ngoại tuyến. Agent chờ nó quay lại.",
-      "offlineUnresponsive": "Ngừng phản hồi lúc {{time}}, có thể do không có mạng hoặc quá tải. Chạy `{{command}}` trên nó.",
-      "offlineStopped": "Runner đã dừng lúc {{time}}. Khởi động lại nó, hoặc chạy `{{command}}` trên nó để xem lý do.",
-      "offlineDropped": "Kết nối bị ngắt lúc {{time}}. Nó tự kết nối lại. Nếu không, hãy chạy `{{command}}` trên nó."
+      "offlineUnresponsive": "Ngừng trả lời lúc {{time}}, có thể không có internet hoặc quá tải. Kiểm tra xem nó đang bật và trực tuyến.",
+      "offlineStopped": "Ứng dụng agentes.chat đã dừng trên máy tính này lúc {{time}}. Mở lại ứng dụng.",
+      "offlineStoppedCli": "agentes.chat đã dừng trên máy tính này lúc {{time}}. Khởi động lại nó ở đó.",
+      "offlineDropped": "Kết nối bị ngắt lúc {{time}}. Nó tự kết nối lại."
+    },
+    "technical": {
+      "title": "Chi tiết kỹ thuật",
+      "doctor": "Để xem lý do, chạy lệnh này trên nó:"
     },
     "reason": {
       "locked": "Điện thoại đang bị khóa",
@@ -16037,7 +16744,7 @@
     },
     "facts": {
       "system": "Hệ thống",
-      "cpu": "CPU",
+      "cpu": "Bộ xử lý",
       "memory": "Bộ nhớ",
       "lastSeen": "Xuất hiện lần cuối",
       "toolchains": "Toolchain đã tìm thấy",
@@ -16425,6 +17132,12 @@
       "toolRequest": "<b>{{who}}</b> xin bạn bật {{tool}} trên <b>{{deviceName}}</b> của bạn",
       "cliRequest": "<b>{{who}}</b> xin bạn cài {{tool}} trên <b>{{deviceName}}</b> của bạn",
       "folderRequest": "<b>{{who}}</b> xin thư mục {{path}} trên <b>{{deviceName}}</b> của bạn",
+      "folderOnComputer": "Cho phép trên máy tính",
+      "folderShown": "Đã mở trên {{deviceName}}. Cho phép ở đó.",
+      "internetShared": "Các agent giờ mở trang web qua internet của <b>{{deviceName}}</b>",
+      "internetSharedLine": "Chỉ các agent của không gian làm việc này, không bao giờ bất cứ thứ gì trên mạng riêng của nó, không bao giờ email trên cổng 25. Khi nó ngoại tuyến, chúng dùng kết nối thường lệ của chúng.",
+      "internetOff": "Tắt",
+      "internetOffDone": "Các agent không còn dùng internet của {{deviceName}}.",
       "once": "Cho phép một lần",
       "always": "Luôn luôn",
       "no": "Không",
@@ -16546,6 +17259,62 @@
     "deniedTitle": "Chưa kết nối",
     "denied": "Máy tính chưa được kết nối. Nếu không phải bạn mở nó, không ai có quyền truy cập.",
     "home": "Đi tới agentes"
+  },
+  "integrations": {
+    "badge": "Ứng dụng",
+    "unknownApp": "Một ứng dụng",
+    "appTip": "{{name}} là một ứng dụng kết nối với không gian làm việc này. Nó đăng với tư cách chính nó, không bao giờ với tư cách một người.",
+    "sender": "từ {{sender}}",
+    "senderTip": "Do {{sender}} viết bên ngoài agentes.chat. {{name}} đã chuyển tiếp nó.",
+    "connect": "Kết nối một ứng dụng",
+    "emptyTitle": "Chưa có ứng dụng nào",
+    "empty": "Một bot hỗ trợ, một biểu mẫu hoặc một công cụ giám sát đăng ở đây với tư cách chính nó, bằng token riêng của nó.",
+    "api": "Nơi các ứng dụng gọi tới",
+    "apiHelp": "Địa chỉ API và MCP, với token của ứng dụng làm Bearer.",
+    "apiCopied": "Đã sao chép địa chỉ",
+    "help": "Cách kết nối một bot hỗ trợ",
+    "name": "Tên",
+    "color": "Màu",
+    "colorOf": "Màu {{color}}",
+    "channels": "Kênh",
+    "channelsHelp": "Nó đọc câu trả lời của các agent ở nơi nó đăng.",
+    "channelsEmpty": "Không gian làm việc chưa có kênh nào.",
+    "access": {
+      "none": "Không có quyền truy cập",
+      "read": "Đọc",
+      "post": "Đọc và đăng"
+    },
+    "webhook": "Địa chỉ webhook",
+    "webhookHelp": "Câu trả lời của các agent ở đây đi tới địa chỉ này, có ký. Để trống: ứng dụng đọc chúng qua API.",
+    "save": "Lưu",
+    "create": "Kết nối",
+    "edit": "Sửa",
+    "actions": "Hành động cho {{name}}",
+    "newToken": "Token mới",
+    "revoke": "Thu hồi token",
+    "newSecret": "Bí mật webhook mới",
+    "remove": "Gỡ bỏ",
+    "tokenTitle": "Token của {{name}}",
+    "secretTitle": "Bí mật webhook của {{name}}",
+    "secretUse": "Kiểm tra tiêu đề chữ ký webhook của mỗi lần gửi bằng nó (Standard Webhooks).",
+    "secretCopied": "Đã sao chép bí mật",
+    "tokenUse": "Ứng dụng gửi nó dưới dạng Authorization: Bearer trong mọi cuộc gọi.",
+    "revokeTitle": "Thu hồi token của {{name}}?",
+    "revokeText": "Nó ngừng đăng và đọc ngay lập tức, cho đến khi bạn tạo token mới.",
+    "newTokenTitle": "Tạo token mới cho {{name}}?",
+    "newTokenText": "Token hiện tại ngừng hoạt động ngay lập tức.",
+    "newSecretTitle": "Tạo bí mật webhook mới cho {{name}}?",
+    "newSecretText": "Các lần gửi được ký bằng bí mật mới ngay lập tức. Đưa nó vào ứng dụng, nếu không việc kiểm tra chữ ký của nó sẽ thất bại.",
+    "removeTitle": "Gỡ bỏ {{name}}?",
+    "removeText": "Tin nhắn của nó vẫn còn. Nó không thể đăng hay đọc nữa.",
+    "removed": "Đã gỡ bỏ {{name}}",
+    "revoked": "Đã thu hồi token",
+    "facts": {
+      "token": "Token kết thúc bằng {{hint}}",
+      "noToken": "Không có token",
+      "channels_other": "{{count}} kênh",
+      "webhookFailed": "Webhook đang lỗi ({{why}})"
+    }
   },
   "apps": {
     "connect": "Kết nối một ứng dụng",
@@ -16917,6 +17686,8 @@
         "item_created": "Đã lưu một mục vào Vault",
         "item_changed": "Đã thay đổi một mục trong Vault",
         "item_deleted": "Đã xóa một mục trong Vault",
+        "items_changed_other": "Đã thay đổi ai có quyền truy cập {{count}} mục Vault",
+        "items_deleted_other": "Đã xóa {{count}} mục Vault",
         "item_moved": "Đã chuyển một mục trong Vault giữa Cá nhân và Nhóm",
         "item_used": "Đã dùng một mục trong Vault",
         "imported": "Đã nhập mật khẩu vào Vault",
@@ -17066,6 +17837,7 @@
       "billing": "Gói và thanh toán",
       "media": "GIF và nhãn dán",
       "voice": "Giọng nói",
+      "integrations": "Tích hợp",
       "apps": "Ứng dụng AI",
       "approvals": "Phê duyệt",
       "about": "Giới thiệu về agentes.chat",
@@ -17097,6 +17869,7 @@
       "billing": "Gói, thẻ và hóa đơn, trên một trang của chúng tôi bên ngoài ứng dụng.",
       "media": "Những gì có thể gửi trong cuộc trò chuyện, cùng GIF và nhãn dán của agent.",
       "voice": "Tin nhắn thoại trong cuộc trò chuyện, và ai chuyển giọng nói thành văn bản.",
+      "integrations": "Các ứng dụng đăng trong kênh với tư cách chính chúng, như một bot hỗ trợ.",
       "apps": "Giao tác vụ cho agent từ Claude, Cursor và các ứng dụng khác.",
       "approvals": "Ai quyết định thay bạn khi một agent xin phê duyệt của bạn.",
       "about": "Ai làm ra nó, giấy phép của nó và mã nguồn của nó ở đâu.",
@@ -17111,7 +17884,21 @@
       "version": "Phiên bản",
       "license": "Phần mềm tự do theo <license>GNU Affero General Public License v3</license>, không có bảo hành.",
       "source": "Mã nguồn",
-      "copyright": "Copyright © 2026 AGENTESCHAT, LLC và các cộng tác viên"
+      "copyright": "Copyright © 2026 AGENTESCHAT, LLC và các cộng tác viên",
+      "latest": "Bản phát hành mới nhất",
+      "newer": "{{version}} đã ra mắt",
+      "notes": "Có gì mới",
+      "update": {
+        "title": "Cập nhật lên {{version}}",
+        "docker": "Bằng Docker",
+        "native": "Không dùng Docker",
+        "nativeHelp": "Giải nén gói của bản phát hành vào `~/.agentes/app`, rồi chạy:",
+        "desktop": "Chạy trong ứng dụng máy tính trên máy tính này? Nó cập nhật cùng ứng dụng.",
+        "notice": "agentes.chat {{version}} đã ra mắt cho máy chủ này",
+        "how": "Cách cập nhật"
+      },
+      "computers": "Chương trình của các máy tính",
+      "computersAhead_other": "{{count}} máy tính chạy phiên bản mới hơn máy chủ này. Chúng hoạt động như hiện tại, và những gì mới trong chúng đến cùng bản cập nhật của máy chủ này."
     },
     "title": "Cài đặt",
     "account": {
@@ -17152,6 +17939,10 @@
         "textMd": "Mặc định",
         "textLg": "Lớn",
         "textXl": "Lớn hơn",
+        "list": "Danh sách cuộc trò chuyện",
+        "listHelp": "Cách mọi người và các agent hiện trong thanh bên: với tin nhắn cuối dưới tên, hoặc trên một dòng",
+        "list_detailed": "Chi tiết",
+        "list_compact": "Thu gọn",
         "sample": {
           "ask": "Còn lại bao nhiêu?",
           "answer": "Còn 14. Tôi có nên báo cho họ không?",
@@ -17702,9 +18493,9 @@
   },
   "work": {
     "handed": {
-      "lead": "Đã chuyển cho <0/>{{name}}",
-      "working": "đang xử lý",
-      "done": "xong trong {{duration}}",
+      "lead": "Đã chuyển cho <0>{{name}}</0>",
+      "working": "đang làm việc",
+      "ready": "xong",
       "waitingYou": "đang chờ câu trả lời của bạn",
       "waiting": "đang chờ câu trả lời",
       "waitingApprovalYou": "đang chờ bạn phê duyệt",
@@ -17810,7 +18601,8 @@
     "spilled": {
       "full": "Đã suy nghĩ trên {{to}}: {{from}} đã đầy.",
       "away": "Đã suy nghĩ trên {{to}}: {{from}} đang vắng mặt.",
-      "itsComputer": "máy tính của nó"
+      "itsComputer": "máy tính của nó",
+      "chosen": "Đã suy nghĩ trên {{to}}, máy mà chủ sở hữu của nó dùng cho công việc của các agent của họ."
     },
     "modelStandIn": {
       "text": "{{plan}} đã từ chối {{from}} với khóa này. Tôi đã trả lời bằng {{to}}, cách này hoạt động được với nó.",
@@ -17826,6 +18618,7 @@
     "namesMore": "{{first}} và thêm {{count}} nữa",
     "wait": {
       "thinking": "Đang suy nghĩ…",
+      "code": "Đang cập nhật mã…",
       "held": "Đang chờ phê duyệt…",
       "said": "“{{text}}”"
     },
@@ -17841,6 +18634,7 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} đang chờ bạn phê duyệt",
       "yourAnswer": "{{name}} đang chờ bạn trả lời",
+      "helping": "{{to}} đang giúp {{from}}",
       "done": "{{to}} đã xong. {{from}} đang viết",
       "notDone": "{{to}} chưa hoàn thành. {{from}} đang viết",
       "handedOff": "{{to}} đang làm phần việc {{from}} đã bàn giao"
@@ -17861,7 +18655,7 @@
       "waitingApproval": "{{name}} đang chờ phê duyệt",
       "waitingInput": "{{name}} đang chờ câu trả lời",
       "waitingComputer": "{{name}} đang chờ máy tính",
-      "waitingProvider": "{{name}}: nhà cung cấp AI đang gặp sự cố · tự thử lại",
+      "waitingProvider": "{{name}}: AI không trả lời · tự thử lại",
       "waitingAgents": "{{name}} đã bàn giao một phần việc và đang chờ phản hồi",
       "queued": "{{name}} đang xếp hàng"
     },
@@ -17872,7 +18666,7 @@
       "waitingApproval": "đang chờ phê duyệt",
       "waitingInput": "đang chờ câu trả lời",
       "waitingComputer": "đang chờ máy tính của nó",
-      "waitingProvider": "nhà cung cấp AI đang gặp sự cố",
+      "waitingProvider": "AI không trả lời",
       "waitingYourApproval": "đang chờ bạn phê duyệt",
       "waitingYourAnswer": "đang chờ bạn trả lời",
       "queued": "đang xếp hàng",
@@ -17881,7 +18675,10 @@
       "noAnswer": "đã không trả lời",
       "notFinished": "chưa hoàn thành",
       "someAnswered": "{{done}} trên {{total}} đã trả lời",
-      "labelMany": "Các cuộc trò chuyện của {{from}} với {{to}}"
+      "labelMany": "Các cuộc trò chuyện của {{from}} với {{to}}",
+      "askedHere": "đã hỏi",
+      "forYou": "cho bạn",
+      "askedIn": "trong {{channel}}"
     },
     "consultPanel": {
       "label": "Cuộc trò chuyện giữa {{from}} và {{to}}",
@@ -17894,7 +18691,8 @@
       "talk": "Nói chuyện với {{name}}",
       "missing": "Cuộc trò chuyện này không còn ở đây nữa.",
       "helping": "đang giúp {{name}}",
-      "see": "Xem cuộc trò chuyện"
+      "see": "Xem cuộc trò chuyện",
+      "relay": "Câu trả lời của {{name}}: {{excerpt}}. Xem cuộc trò chuyện"
     },
     "unshown": "Tin nhắn này không thể hiển thị",
     "unshownPart": "Một phần của tin nhắn này không thể hiển thị",
@@ -17905,8 +18703,12 @@
       "consultReplyAnon": "Một agent khác đã trả lời",
       "agentNote": "Ghi chú từ {{from}}",
       "agentNoteAnon": "Ghi chú từ một agent khác",
+      "handOff": "{{from}} đã hỏi {{to}}",
       "waitResult": "Thứ mà {{name}} đang chờ đã đến",
       "other": "Thông báo cho {{name}}",
+      "joined_other": "{{who}} đã tham gia kênh",
+      "joinedBy_other": "{{who}} đã tham gia kênh · do {{by}} thêm",
+      "left": "{{who}} đã rời kênh",
       "wakeSkipped": "Lượt nhắc đến của {{name}} đã không đến được {{agents}}",
       "wakeSkippedAnon": "Lượt nhắc đến của {{name}} đã không đến được một agent khác",
       "wakeSkippedAudience": "Chỉ một số người mới có thể gọi {{agents}}, và công việc này của {{name}} không đến từ một người trong số đó. Người có thể gọi {{agents}} có thể chuyển yêu cầu giúp.",
@@ -18057,6 +18859,8 @@
         "usingScreen": "Đã dùng màn hình",
         "cloningRepo": "Đã nhân bản một kho lưu trữ",
         "listingRepos": "Đã liệt kê các kho lưu trữ",
+        "updatingCode": "Đã cập nhật mã",
+        "preparingCli": "Đã chuẩn bị {{app}}",
         "openingPullRequest": "Đã mở một pull request",
         "handingOff": "Đã gửi một báo cáo",
         "recordingFindings": "Đã ghi lại các phát hiện",
@@ -18096,6 +18900,7 @@
         "workingOnWorkspace": "Đã làm việc trên không gian làm việc",
         "updatingThread": "Đã cập nhật một thread",
         "addingAgent": "Đã thêm một agent vào một kênh",
+        "settingChannelLead": "Đã chọn agent phụ trách một kênh",
         "readingConversation": "Đã đọc cuộc trò chuyện",
         "usingTool": "Đã dùng công cụ {{tool}}",
         "thinking": "Đã suy nghĩ",
@@ -18179,6 +18984,9 @@
       "usingScreen": "đang dùng màn hình",
       "cloningRepo": "đang nhân bản một kho lưu trữ",
       "listingRepos": "đang liệt kê các kho lưu trữ",
+      "updatingCode": "đang cập nhật mã",
+      "preparingCli": "đang chuẩn bị {{app}} trên {{computer}}",
+      "preparingCliPct": "đang chuẩn bị {{app}} trên {{computer}} ({{percent}}%)",
       "openingPullRequest": "đang mở một pull request",
       "handingOff": "đang gửi một báo cáo",
       "recordingFindings": "đang ghi lại các phát hiện",
@@ -18218,6 +19026,7 @@
       "workingOnWorkspace": "đang làm việc trên không gian làm việc",
       "updatingThread": "đang cập nhật một thread",
       "addingAgent": "đang thêm một agent vào một kênh",
+      "settingChannelLead": "đang chọn agent phụ trách một kênh",
       "readingConversation": "đang đọc cuộc trò chuyện",
       "usingTool": "đang dùng một công cụ"
     },
@@ -18295,6 +19104,8 @@
       "brain_unavailable_commands_off": "{{brain}} đang bị tắt trên máy tính của tôi. Tôi sẽ trả lời khi người phụ trách bật nó lên.",
       "brain_unavailable_outdated": "Chương trình trên máy tính của tôi cần cập nhật thì {{brain}} mới trả lời được. Tôi sẽ trả lời khi nó được cập nhật.",
       "brain_unavailable_plan_owner": "{{brain}} sẽ suy nghĩ bằng một gói không phải của chủ sở hữu của tôi, nên tôi sẽ không dùng nó. Hãy kết nối tài khoản của chủ sở hữu của tôi trên trang của tôi.",
+      "brain_unavailable_shared_login": "Máy tính của tôi hiện không chạy được đăng nhập Claude cho mọi agent. Tôi sẽ trả lời khi nó chạy được. Nếu vẫn lỗi, kết nối lại Claude trong Tài khoản AI.",
+      "brain_unavailable_lent_offline": "Hiện tôi không có internet: {{computer}} đang ngoại tuyến, và các agent của không gian làm việc này chỉ dùng internet của nó. Tôi sẽ trả lời khi nó quay lại, hoặc khi “Chỉ dùng internet của máy tính này” được tắt trên trang của nó.",
       "provider_unavailable": "Nhà cung cấp AI của tôi hiện không trả lời. Tôi sẽ trả lời ngay khi nó trở lại.",
       "provider_wait_rate_limit": "{{provider}} hiện đang giới hạn yêu cầu với khóa này. Tôi sẽ trả lời ngay khi nó cho phép.",
       "provider_wait_down": "{{provider}} hiện đang gặp sự cố hoặc quá tải. Tôi sẽ trả lời ngay khi nó trở lại.",
@@ -18305,7 +19116,9 @@
       "provider_back": "AI của tôi đã trở lại.",
       "confidential_removed": "Đã xóa: văn bản bí mật được giữ trong {{days}} ngày.",
       "brain_queued": "Vẫn đang xếp hàng. Tôi sẽ trả lời ngay khi đến lượt.",
-      "brain_interrupted": "{{brain}} đã dừng trước khi hoàn thành. Những gì đã xong, không lặp lại: {{tools}}.",
+      "brain_interrupted": "{{brain}} đã dừng trước khi xong. Yêu cầu lại để tiếp tục.",
+      "brain_interrupted_timeout": "{{brain}} chạy quá giới hạn thời gian và dừng trước khi xong. Yêu cầu lại để tiếp tục.",
+      "brain_interrupted_computer": "Máy tính đã dừng {{brain}} trước khi nó xong. Yêu cầu lại để tiếp tục.",
       "plan_limit_cut": "Tôi đã dừng ở giới hạn của gói {{plan}}. Tôi sẽ tiếp tục từ chỗ đã dừng {{when}}, khi giới hạn được đặt lại.",
       "plan_limit_cut_unknown": "Tôi đã dừng ở giới hạn của gói {{plan}}. Tôi sẽ tiếp tục từ chỗ đã dừng ngay khi giới hạn được đặt lại.",
       "plan_limit_wait": "Gói {{plan}} đã chạm giới hạn. Tôi sẽ trả lời {{when}}, khi giới hạn được đặt lại. Nếu nó được giải phóng sớm hơn trên {{plan}}, tôi sẽ nhận ra và trả lời ngay.",
@@ -18369,7 +19182,9 @@
       "action_update_skills": "Cập nhật các skill",
       "action_approvals": "Các phê duyệt đang chờ bạn",
       "welcome_member": "Bạn vừa tham gia {{org}}. **Bạn phụ trách việc gì ở đây?** Hãy cho tôi biết và tôi sẽ thiết lập agent đầu tiên cùng bạn.",
+      "welcome_member_agent": "Bạn vừa tham gia {{org}}, và agent đầu tiên của bạn đã có trong nhóm. Bất cứ khi nào cần tôi, cứ gọi.",
       "action_open_page": "Mở một màn hình",
+      "action_voice_setup": "Bật tin nhắn thoại",
       "calendar_proposal": "Đề xuất sự kiện: {{title}}",
       "action_workspace": "Đã đề xuất một thay đổi trong không gian làm việc",
       "agent_proposal": "Đã đề xuất một agent mới: {{name}}",
@@ -18623,7 +19438,7 @@
     },
     "offer_connect_app": {
       "label": "Đề nghị kết nối một ứng dụng hoặc MCP",
-      "description": "Đăng một thẻ mà nút của nó mở hộp thoại để kết nối một ứng dụng hoặc một máy chủ MCP theo địa chỉ của nó."
+      "description": "Đăng một thẻ mà nút của nó mở hộp thoại để kết nối một ứng dụng hoặc một máy chủ MCP: từ danh mục theo tên, bất kỳ cái nào khác theo địa chỉ của nó."
     },
     "offer_invites": {
       "label": "Đề nghị mời mọi người",
@@ -18631,7 +19446,7 @@
     },
     "offer_install_skill": {
       "label": "Đề nghị cài đặt một skill",
-      "description": "Đăng một thẻ mà nút của nó mở hộp thoại cài đặt với liên kết của skill đã được điền sẵn."
+      "description": "Đăng một thẻ mà nút của nó mở hộp thoại cài đặt với skill đã đọc từ liên kết của nó hoặc tệp .zip của nó."
     },
     "update_skill_from_source": {
       "label": "Cập nhật skill từ liên kết của chúng",
@@ -18664,6 +19479,10 @@
     "offer_open_page": {
       "label": "Đề nghị mở một màn hình",
       "description": "Đăng một thẻ mà nút của nó mở một màn hình của ứng dụng, chẳng hạn thanh toán, vai trò hoặc trang của một agent."
+    },
+    "offer_voice_setup": {
+      "label": "Đề nghị bật tin nhắn thoại",
+      "description": "Đăng một thẻ bật tin nhắn thoại bằng một cú nhấp cho người điều hành máy chủ, hoặc yêu cầu họ."
     },
     "set_team_week": {
       "label": "Thay đổi thẻ Tuần của nhóm",
@@ -19224,7 +20043,7 @@
       "people": "Từ giờ mọi người chỉ có thể đọc nó và sẽ nhận được một email",
       "peopleQuiet": "Từ giờ mọi người chỉ có thể đọc nó",
       "computer": "Máy tính của nó dừng ngay bây giờ và bị xóa sạch",
-      "computers": "Các máy tính đã kết nối sẽ bị ngắt kết nối. Thư mục của các agent vẫn ở trên các máy đó cho đến khi trình chạy bị gỡ bỏ.",
+      "computers": "Các máy tính đã kết nối bị ngắt kết nối. Thư mục của các agent vẫn ở trên chúng cho đến khi agentes.chat được gỡ khỏi chúng.",
       "connectors": "Trình kết nối và hộp thư sẽ bị ngắt kết nối"
     },
     "undo": "Bất kỳ chủ sở hữu nào cũng có thể khôi phục nó cho đến {{date}} lúc {{time}}. Sau đó, không thể hoàn tác.",
@@ -19327,6 +20146,9 @@
     "failed": "Hiện không mở được. Hãy thử lại trong giây lát.",
     "adminsOnly": "Chỉ chủ sở hữu và quản trị viên của không gian làm việc mới quản lý gói agentes.chat của nó.",
     "seeOptions": "Xem các tùy chọn",
+    "plan": "Gói",
+    "planMonth": "{{plan}}, theo tháng",
+    "planYear": "{{plan}}, theo năm",
     "people": "Mọi người",
     "files": "Tệp",
     "usedOf": "{{used}} trên {{limit}}",
@@ -19504,6 +20326,14 @@
       "ended": "Màn hình đã đóng.",
       "retrying": "Đang thử lại…"
     },
+    "open": {
+      "gaveUp": "Không mở được màn hình của {{name}}.",
+      "slow": "Việc này đang lâu hơn thường lệ.",
+      "late": "{{computer}} trả lời quá lâu.",
+      "dropped": "Kết nối đã bị ngắt.",
+      "offline": "{{computer}} không trả lời.",
+      "refused": "{{computer}} không mở được màn hình."
+    },
     "retry": "Thử lại",
     "takeover": "Nắm quyền điều khiển",
     "takeBrowser": "Tiếp quản trình duyệt",
@@ -19527,13 +20357,6 @@
       "doneBy": "{{name}} đã làm xong lúc {{time}}. {{agent}} đã xem lại màn hình và tiếp tục.",
       "doneByYou": "Bạn đã làm xong lúc {{time}}. {{agent}} đã xem lại màn hình và tiếp tục."
     },
-    "control": {
-      "notice": "Các chương trình trên máy tính của {{name}} có thể thấy màn hình và những gì bạn nhập hoặc dán."
-    },
-    "session": {
-      "check": "Kiểm tra an toàn",
-      "screening": "Chúng tôi có thể kiểm tra văn bản trên màn hình này để phát hiện lạm dụng. Chúng tôi chỉ giữ lại kết quả. Những gì màn hình không hiển thị, như mật khẩu tại dấu nhắc, không bao giờ bị ghi lại."
-    },
     "after": {
       "titleNoSite": "Đã dùng màn hình",
       "noSite": "Trước khi mở một ứng dụng"
@@ -19542,7 +20365,6 @@
       "group": "Màn hình của {{name}}"
     },
     "watch": {
-      "notice": "Các chương trình trên máy tính của {{name}} có thể thấy màn hình và bất cứ thứ gì được nhập hoặc dán tại đó.",
       "step": {
         "desktop_open": "Đã mở {{detail}}",
         "desktop_open_plain": "Đã mở một ứng dụng",
@@ -19566,14 +20388,13 @@
       }
     },
     "use": {
-      "title": "Ứng dụng trên màn hình của các agent",
-      "description": "Các agent mở và dùng ứng dụng trên màn hình riêng của chúng tại đây, như cách một người làm, trong khi mọi người xem từ trang của từng agent.",
+      "title": "Màn hình riêng của mỗi agent",
+      "description": "Mỗi agent có một màn hình riêng ở đây, tách khỏi màn hình của bạn, và dùng các ứng dụng có cửa sổ trên đó, như trình duyệt hoặc bảng tính, như cách một người làm. Bạn xem từ trang của agent. Hiện chỉ trên Linux: nó có thể mở thêm một màn hình cho mỗi agent mà không chạm vào màn hình của bạn.",
       "ready": "Sẵn sàng",
       "off": "Tắt",
-      "unavailable": "Không khả dụng",
+      "unavailable": "Cần thiết lập",
       "offHelp": "Bật màn hình và lệnh trên máy tính này:",
       "offOne": "Máy tính này cần bật cả màn hình và lệnh.",
-      "linuxOnly": "Các agent chỉ dùng ứng dụng trên màn hình riêng của chúng trên máy tính Linux.",
       "agent": "{{name}} chưa thể dùng ứng dụng trên màn hình của mình trên {{computer}}."
     },
     "browserOnly": {
@@ -20030,7 +20851,7 @@
       "budgetSoon": "Đang chờ ngân sách của {{name}} một lúc",
       "computer": "Đang chờ máy tính của {{name}}",
       "busy": "Đang chờ chỗ trống trên máy tính của {{name}}",
-      "provider": "Đang chờ nhà cung cấp AI của {{name}}, lần thử tiếp theo {{when}}"
+      "provider": "Đang chờ AI của {{name}} trả lời, lần thử tiếp theo {{when}}"
     },
     "menu": {
       "label": "Thêm",
@@ -20057,7 +20878,8 @@
     },
     "add": {
       "label": "Thêm widget",
-      "short": "Widget"
+      "short": "Widget",
+      "word": "Thêm"
     },
     "alert": {
       "label": "Báo cho tôi khi có gì đó không ổn",
@@ -20835,24 +21657,199 @@
     "approvals": "Những gì gửi cho khách hàng đều chờ bạn phê duyệt. Bạn có thể để chúng tự đi sau, khi đã tin tưởng chúng.",
     "approvalsPersonal": "Bất cứ thứ gì được gửi, thanh toán hoặc đặt dưới tên bạn đều chờ bạn phê duyệt. Bạn có thể để chúng tự đi sau, khi đã tin tưởng chúng."
   },
+  "paidMoment": {
+    "on": "Gói của bạn đang hoạt động",
+    "onPlan": "Bạn đang dùng gói {{plan}}",
+    "onMonth": "Bạn đang dùng gói {{plan}}, theo tháng",
+    "onYear": "Bạn đang dùng gói {{plan}}, theo năm",
+    "room": {
+      "both_other": "Chỗ cho {{people}} người và {{files}} tệp.",
+      "people_other": "Chỗ cho {{people}} người, không giới hạn tệp.",
+      "files": "Chỗ cho {{files}} tệp, không giới hạn số người.",
+      "none": "Không giới hạn số người hay tệp."
+    },
+    "computer": {
+      "on": "Máy tính của bạn đang bật.",
+      "starting": "Máy tính của bạn đang chuẩn bị.",
+      "startingTold": "Máy tính của bạn đang chuẩn bị. Chúng tôi sẽ báo khi nó bật."
+    },
+    "hello": "Chào {{first}}",
+    "hi": "Chào bạn",
+    "say": "Tất cả chúng tôi đều ở đây. Bắt tay vào việc thôi.",
+    "sayOn": "Tất cả chúng tôi đều ở đây, và máy tính đang bật. Bắt tay vào việc thôi.",
+    "sayStarting": "Tất cả chúng tôi đều ở đây. Chúng tôi sẽ báo khi máy tính bật.",
+    "next": {
+      "ai": "Kết nối một AI",
+      "people": "Mời mọi người",
+      "open": "Đi tới không gian làm việc",
+      "talk": "Nói chuyện với {{name}}"
+    }
+  },
   "arrival": {
-    "beta": {
-      "word": "BETA",
-      "title": "Bạn đến sớm. Chúng tôi rất vui.",
-      "text": "agentes.chat đang ở giai đoạn beta, bạn đã có thể làm việc thật với nó, và chúng tôi vẫn đang hoàn thiện.",
-      "weekly": {
-        "title": "Nó tốt hơn mỗi tuần",
-        "text": "Những điều mới và bản sửa lỗi ra mắt liên tục."
+    "welcome": {
+      "stepOf": "Bước {{n}} trên {{total}}",
+      "next": "Tiếp theo",
+      "start": "Bắt đầu",
+      "hello": {
+        "title": "Chào mừng đến với {{org}}, {{first}}",
+        "titleNoName": "Chào mừng đến với {{org}}",
+        "titlePersonal": "Chào mừng, {{first}}",
+        "titleNoNamePersonal": "Chào mừng",
+        "text": "Ở đây bạn và các agent cùng làm việc, ngày cũng như đêm. Trong một phút, những điều thiết yếu.",
+        "textPersonal": "Ở đây bạn và các agent của bạn cùng làm việc, ngày cũng như đêm. Trong một phút, những điều thiết yếu.",
+        "say": "Chào {{first}}. Tôi là {{name}}, phụ trách nhân sự cho các agent.",
+        "sayNoName": "Chào bạn, tôi là {{name}}, phụ trách nhân sự cho các agent."
       },
-      "fails": {
-        "title": "Đôi khi có thứ gì đó bị lỗi",
-        "text": "Nếu nó bị kẹt hoặc trông lạ, vấn đề là của chúng tôi, không phải của bạn."
+      "computer": {
+        "title": "Mỗi agent có máy tính riêng",
+        "text": "Trên đó, chúng mở trang web, dùng ứng dụng và chạy mã, tự mình. Bất cứ khi nào bạn muốn, bạn xem trực tiếp hoặc tiếp quản điều khiển.",
+        "tab": "Tác vụ",
+        "rows": {
+          "a": {
+            "name": "Trả lời khách hàng",
+            "when": "Hôm qua",
+            "state": "Trễ"
+          },
+          "b": {
+            "name": "Báo cáo tuần",
+            "when": "Hôm nay",
+            "state": "Cần làm"
+          },
+          "c": {
+            "name": "Cập nhật giá",
+            "when": "9:00 sáng",
+            "state": "Đã xong"
+          }
+        },
+        "say": "Một câu trả lời bị trễ. Bản nháp đã sẵn sàng chờ bạn đồng ý.",
+        "tabPersonal": "Hóa đơn tháng này",
+        "rowsPersonal": {
+          "a": {
+            "name": "Điện",
+            "amount": "$89",
+            "state": "Đến hạn hôm nay"
+          },
+          "b": {
+            "name": "Điện thoại",
+            "amount": "$45",
+            "state": "Trong 5 ngày"
+          },
+          "c": {
+            "name": "Thuê nhà",
+            "amount": "$1,400",
+            "state": "Đã thanh toán"
+          }
+        },
+        "sayPersonal": "Hóa đơn tiền điện đến hạn hôm nay. Khoản thanh toán đã sẵn sàng chờ bạn đồng ý."
       },
-      "feedback": {
-        "title": "Phản hồi của bạn quyết định điều gì đến tiếp theo",
-        "text": "Hãy cho chúng tôi biết điều gì còn thiếu hoặc cản trở bạn. Chúng tôi đọc tất cả."
+      "channels": {
+        "title": "Mỗi chủ đề trong kênh của nó",
+        "titlePersonal": "Mỗi chủ đề trong cuộc trò chuyện của nó",
+        "text": "Viết như bạn viết cho một người trong nhóm. Ai biết về chủ đề đó sẽ trả lời, người hay agent. Để nói chuyện với một agent, chỉ cần gọi tên nó.",
+        "textPersonal": "Viết như bạn viết cho người bạn tin tưởng. Mỗi agent chăm lo chủ đề của nó, và để nói chuyện với một agent, chỉ cần gọi tên nó.",
+        "list": {
+          "a": "bán hàng",
+          "b": "hỗ trợ",
+          "c": "tài chính",
+          "d": "dự án"
+        },
+        "listPersonal": {
+          "a": "Nhà",
+          "b": "Hóa đơn",
+          "c": "Chuyến đi",
+          "d": "Sức khỏe"
+        },
+        "ask": "Có ai trả lời khách hàng hôm qua chưa?",
+        "answer": "Tôi đã trả lời sáng nay lúc 9:10 và ghi lại yêu cầu trong wiki.",
+        "askPersonal": "Hóa đơn tiền điện đã thanh toán chưa?",
+        "answerPersonal": "Hôm qua lúc 2:20 chiều. Tôi đã lưu biên lai."
       },
-      "where": "Để viết cho chúng tôi, hãy dùng Gửi phản hồi, ở cuối thanh bên."
+      "wiki": {
+        "title": "Wiki là tài liệu của {{org}}",
+        "titlePersonal": "Wiki giữ những gì quan trọng",
+        "text": "Tài liệu chung của công ty: quy trình, giá cả, cách nói chuyện với khách hàng. Các agent đọc nó trước khi trả lời và viết vào đó khi học được điều mới.",
+        "textPersonal": "Ghi chú của bạn ở một nơi: hóa đơn, tài liệu, cách bạn thích mọi việc được làm. Các agent của bạn đọc chúng trước khi trả lời và viết vào khi học được điều mới.",
+        "pages": {
+          "left": "Giá cả",
+          "right": "{{org}} làm gì",
+          "front": "Chăm sóc khách hàng"
+        },
+        "pagesPersonal": {
+          "left": "Tài liệu",
+          "right": "Về tôi",
+          "front": "Hóa đơn gia đình"
+        }
+      },
+      "memory": {
+        "title": "Chúng nhớ những gì quan trọng",
+        "text": "Qua mỗi cuộc trò chuyện, chúng ghi nhớ sở thích, quyết định và ai chăm lo việc gì. Bạn xem lại những gì trở thành bộ nhớ.",
+        "notes": {
+          "a": "{{org}} đóng cửa lúc 6 giờ chiều",
+          "b": "{{first}} thích bản tóm tắt ngắn",
+          "c": "Nhắc nhở chỉ vào ngày thường",
+          "d": "Họp nhóm vào thứ Hai"
+        },
+        "notesPersonal": {
+          "a": "Tập luyện lúc 6 giờ chiều, ba lần một tuần",
+          "b": "{{first}} thích bản tóm tắt ngắn",
+          "c": "Nhắc nhở chỉ vào ngày thường",
+          "d": "Tiền thuê nhà đến hạn vào ngày 10"
+        },
+        "likes": "Thích bản tóm tắt ngắn"
+      },
+      "routines": {
+        "title": "Công việc tự diễn ra",
+        "text": "Các quy trình định kỳ chạy vào giờ bạn yêu cầu, như “mỗi ngày lúc 9 giờ”. Và việc gì nghiêm trọng, như gửi, thanh toán hay xóa, đều chờ bạn đồng ý.",
+        "routine": "Tóm tắt hằng ngày",
+        "routineText": "5 tin nhắn mới, 1 câu trả lời bị trễ",
+        "ask": "Gửi câu trả lời cho khách hàng?",
+        "routinePersonal": "Ngày của bạn",
+        "routineTextPersonal": "3 email cần trả lời, 1 hóa đơn đến hạn hôm nay",
+        "askPersonal": "Thanh toán hóa đơn tiền điện $89?",
+        "asks": "{{name}} xin bạn đồng ý",
+        "refuse": "Từ chối",
+        "approve": "Phê duyệt"
+      },
+      "ready": {
+        "title": "Tất cả đã sẵn sàng để bắt đầu",
+        "word": "BETA",
+        "left_other": "Còn {{count}} việc.",
+        "later": "Nếu để sau, danh sách này vẫn ở trong cuộc trò chuyện của bạn với {{name}}, để bạn hoàn thành bất cứ lúc nào.",
+        "none": "Mọi thứ đã sẵn sàng. Giờ chỉ cần nói chuyện với nhóm.",
+        "nonePersonal": "Mọi thứ đã sẵn sàng. Giờ chỉ cần nói chuyện với các agent của bạn.",
+        "noAi": "{{name}} chưa có AI để suy nghĩ. Kết nối một AI để bản bàn giao đầu tiên của nó có thể bắt đầu.",
+        "beta": "Chúng tôi đang trong giai đoạn beta.",
+        "betaText": "Nó tốt lên mỗi tuần, và nếu có gì trục trặc, vấn đề là của chúng tôi.",
+        "feedback": "Cho chúng tôi biết còn thiếu gì trong {{where}}, ở cuối thanh bên.",
+        "delivery": {
+          "done": "Bản bàn giao đầu tiên của {{name}} đã sẵn sàng",
+          "working": "{{name}} vẫn đang làm việc",
+          "workingLine": "Agent sẽ báo trong cuộc trò chuyện này khi xong.",
+          "see": "Xem bản bàn giao",
+          "open": "Đi tới cuộc trò chuyện"
+        },
+        "rows": {
+          "plan": "Gói {{plan}} đang hoạt động",
+          "planAny": "Gói đang hoạt động",
+          "planTodo": "Kích hoạt nhóm",
+          "planTodoPersonal": "Kích hoạt các agent của bạn",
+          "planAction": "Xem các gói",
+          "ai": "{{label}} đã kết nối",
+          "aiAny": "Một AI đã kết nối",
+          "aiTodo": "Kết nối một AI",
+          "aiAction": "Kết nối",
+          "people_other": "{{count}} người trong nhóm",
+          "invited_other": "Đã mời {{count}} người",
+          "peopleNone": "Hiện chỉ có bạn",
+          "peopleTodo": "Mời những người làm việc cùng bạn",
+          "peopleAction": "Mời",
+          "apps_other": "{{apps}} đã kết nối",
+          "appsNone": "Chưa có ứng dụng nào",
+          "appsTodo": "Kết nối các ứng dụng công việc của bạn",
+          "appsTodoPersonal": "Kết nối các ứng dụng của bạn",
+          "appsAction": "Chọn"
+        }
+      }
     },
     "stage": {
       "ready": "Nhóm của bạn đã sẵn sàng",
@@ -20865,8 +21862,7 @@
       "text": "Dùng gói đăng ký bạn đã có. Không có gì thay đổi trong gói của bạn.",
       "others": "Gói khác",
       "free": "Bắt đầu miễn phí",
-      "freeText": "Với các mô hình miễn phí của OpenCode",
-      "noPlan": "Không có gói đăng ký",
+      "freeText": "Không cần đăng ký, với các mô hình miễn phí của OpenCode",
       "without": "Không có AI, các agent không trả lời.",
       "later": "Không phải bây giờ"
     }
@@ -20950,6 +21946,92 @@
     "settingsText": "Gửi chi tiết kỹ thuật cho nhóm agentes.chat."
   },
   "live": {
+    "type": {
+      "font": "Phông chữ",
+      "search": "Tìm phông chữ",
+      "noResults": "Không có phông chữ nào tên đó",
+      "list": "Phông chữ",
+      "groups": {
+        "slides": "Trong bản trình bày này",
+        "canvas": "Trên khung vẽ này",
+        "document": "Trong tài liệu này",
+        "company": "Từ công ty của bạn",
+        "sans": "Sans serif",
+        "serif": "Serif",
+        "display": "Cho tiêu đề",
+        "mono": "Đơn cách",
+        "handwriting": "Viết tay"
+      },
+      "headings": "Tiêu đề",
+      "body": "Văn bản",
+      "fromDrive": "Từ Drive",
+      "ownFont": "Phông chữ của tệp",
+      "fileFonts": {
+        "slides": "Phông chữ của bản trình bày",
+        "document": "Phông chữ của tài liệu"
+      },
+      "fileFontsNote": "Chúng áp dụng cho toàn bộ tệp. Văn bản có phông chữ riêng của nó sẽ giữ phông đó.",
+      "headingFont": "Phông chữ tiêu đề",
+      "bodyFont": "Phông chữ văn bản",
+      "bring": "Mang một phông chữ từ Drive…",
+      "bringButton": "Mang từ Drive",
+      "bringTitle": "Mang một phông chữ từ Drive",
+      "bringSearch": "Tìm phông chữ trong Drive",
+      "bringEmpty": "Không có phông chữ nào trong Drive. Thêm một tệp .ttf, .otf hoặc .woff vào Drive trước.",
+      "brought": "{{name}} đã có trong tệp",
+      "notFont": "Tệp này không phải phông chữ. Chọn một tệp .ttf, .otf hoặc .woff.",
+      "done": "Xong",
+      "text": "Kiểu văn bản",
+      "glyph": "Aa",
+      "weight": "Độ đậm",
+      "weights": {
+        "w300": "Nhẹ",
+        "w400": "Thường",
+        "w500": "Trung bình",
+        "w600": "Bán đậm",
+        "w700": "Đậm",
+        "w800": "Rất đậm"
+      },
+      "tracking": "Khoảng cách chữ",
+      "trackings": {
+        "tight": "Chặt hơn",
+        "normal": "Bình thường",
+        "open": "Rộng",
+        "wide": "Rộng hơn"
+      },
+      "lineHeight": "Chiều cao dòng",
+      "caps": "Viết hoa toàn bộ",
+      "highlight": "Tô sáng",
+      "highlights": {
+        "none": "Không",
+        "yellow": "Vàng",
+        "green": "Xanh lá",
+        "blue": "Xanh dương",
+        "pink": "Hồng",
+        "orange": "Cam"
+      },
+      "effects": "Hiệu ứng",
+      "shadow": "Bóng đổ",
+      "shadows": {
+        "none": "Không",
+        "soft": "Nhẹ",
+        "strong": "Mạnh"
+      },
+      "border": "Viền",
+      "dashes": {
+        "solid": "Liền",
+        "dashed": "Gạch đứt",
+        "dotted": "Chấm chấm"
+      },
+      "gradient": "Chuyển sắc",
+      "gradients": {
+        "none": "Không",
+        "ocean": "Đại dương",
+        "graphite": "Than chì",
+        "sunset": "Hoàng hôn",
+        "violet": "Tím"
+      }
+    },
     "slides": {
       "rail": {
         "label": "Các slide",
