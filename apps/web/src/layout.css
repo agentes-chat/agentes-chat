@@ -15833,7 +15833,12 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  overflow: hidden;
+}
+/* A narrow line keeps the name whole before "Passado para": the badge and the tip still say it was handed. */
+@media (max-width: 480px) {
+  .handed-line__words {
+    display: none;
+  }
 }
 .handed-line__lead {
   display: flex;
@@ -15841,7 +15846,7 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   gap: var(--space-2);
   min-width: 0;
 }
-.handed-line__lead > :not(.handed-line__who) {
+.handed-line__words {
   flex: none;
 }
 .handed-line__who {

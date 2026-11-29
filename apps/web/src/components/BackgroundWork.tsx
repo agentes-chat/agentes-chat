@@ -15,7 +15,7 @@ import { agentGradient, Tip, WorkLine, WorkLineAction, WorkPlan } from "@agentes
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, type ReactNode, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useChannelActions } from "@/components/channel-actions";
@@ -154,6 +154,10 @@ export function HandedWorkLine({ work }: { work: WorkView }) {
         : undefined;
   const color = agent ? colorOf(agent) : undefined;
   const state = upperFirst(h.state, i18n.language);
+  // "Passado para <0>Atlas</0>" in its words around the name, which a narrow line leaves out to keep the name whole.
+  const [before = "", after = ""] = t("work.handed.lead", { name: "\u0000" })
+    .split(/<0>\u0000<\/0>/)
+    .map((w) => w.trim());
   const said = [
     t("work.handed.lead", { name }).replace(/<\/?0>/g, ""),
     h.why ? `${state}: ${h.why}` : state,
@@ -168,11 +172,11 @@ export function HandedWorkLine({ work }: { work: WorkView }) {
     >
       <Tip look="ac-msg__tip tm-tip" tip={said} tabIndex={0} className="handed-line__text">
         <span className="handed-line__lead">
-          <Trans
-            i18nKey="work.handed.lead"
-            values={{ name }}
-            components={[<HandedWho key="who" agentId={work.agentId} talk={talk} />]}
-          />
+          {before && <span className="handed-line__words">{`${before} `}</span>}
+          <HandedWho agentId={work.agentId} talk={talk}>
+            {name}
+          </HandedWho>
+          {after && <span className="handed-line__words">{` ${after}`}</span>}
         </span>
         <span className="handed-line__state">{state}</span>
         {h.why && <span className="handed-line__why">{h.why}</span>}
