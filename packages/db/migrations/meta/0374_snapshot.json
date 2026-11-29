@@ -1,5 +1,5 @@
 {
-  "id": "dca10b60-e959-42a1-9a19-bcf3b749bfe9",
+  "id": "99abff30-9c5a-4fbf-bd61-55bea62ba80f",
   "prevId": "008ffd92-c73a-4048-a220-b002238e23ac",
   "version": "7",
   "dialect": "postgresql",
@@ -6570,6 +6570,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "redirect_uris": {
+          "name": "redirect_uris",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -6737,6 +6743,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "redirect_uri": {
+          "name": "redirect_uri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -31203,18 +31215,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'graphite'"
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "github_repo": {
-          "name": "github_repo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "archived_at": {
           "name": "archived_at",
