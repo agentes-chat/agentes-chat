@@ -110,10 +110,11 @@ export const connectorConnections = pgTable(
     revokedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
-    // One live connection per catalog connector for the team, and one for each person.
+    // One live connection per catalog connector for the team, and one for each person. Telegram and Slack take
+    // several, a bot each (the catalog's `several`): connecting the same bot again replaces its own (`storeConnection`).
     uniqueIndex("connector_connections_one_active")
       .on(t.orgId, t.connector, sql`coalesce(${t.ownerUserId}, '')`)
-      .where(sql`${t.revokedAt} is null`),
+      .where(sql`${t.revokedAt} is null and ${t.connector} not in ('telegram', 'slack-app')`),
     uniqueIndex("connector_connections_tool_prefix").on(t.orgId, t.toolPrefix).where(sql`${t.revokedAt} is null`),
     index().on(t.orgId),
     index().on(t.composioAccountId),

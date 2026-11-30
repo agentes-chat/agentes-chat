@@ -11160,6 +11160,10 @@ export const en = {
       slackChannel: "Slack channel",
       slackChannelHelp:
         "Only this channel's events start it. Paste the channel ID (in Slack: channel name › About, at the bottom, like C0123ABCD). Empty: every channel the app is in.",
+      bot: "Bot",
+      botHelp:
+        "The workspace has more than one bot for this: only messages to the one you pick start it. Every bot: any of them.",
+      anyBot: "Every bot",
       cancel: "Cancel",
       create: "Create routine",
       created: "Routine created.",

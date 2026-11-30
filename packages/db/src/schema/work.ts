@@ -246,6 +246,8 @@ export const routines = pgTable(
     eventFilter: jsonb().$type<Record<string, unknown>>(),
     /** A Slack event's channel ID it listens to (null: every channel). */
     eventChannel: text(),
+    /** A Telegram or Slack event's connection (the bot) it listens to (null: every bot of the workspace). */
+    eventConnectionId: uuid(),
     /** A structured schedule (`ScheduleRule`): wins over `cron`, which is kept when it can express it. */
     rule: jsonb().$type<Record<string, unknown>>(),
     active: boolean().notNull().default(true),

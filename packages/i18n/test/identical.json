@@ -376,7 +376,8 @@
       "plugins.googlePlay.name",
       "plugins.kind.plugin",
       "plugins.settings.title",
-      "codeSessions.summary.offline"
+      "codeSessions.summary.offline",
+      "routines.form.bot"
     ],
     "es": [
       "artifacts.versionShort",
@@ -698,7 +699,8 @@
       "plugins.googlePlay.name",
       "plugins.kind.plugin",
       "plugins.settings.title",
-      "settings.kinds.video"
+      "settings.kinds.video",
+      "routines.form.bot"
     ],
     "fr": [
       "aiHub.detail.agents",
@@ -1269,7 +1271,8 @@
       "codeSessions.tabs.conversationN",
       "codeSessions.tabs.newConversation",
       "usageOverview.chart.budget",
-      "usageOverview.chart.budgetMoney"
+      "usageOverview.chart.budgetMoney",
+      "routines.form.bot"
     ],
     "de": [
       "artifacts.versionShort",
@@ -1824,7 +1827,8 @@
       "codeSessions.summary.offline",
       "codeSessions.tabs.screenshot",
       "live.conversation.what.element",
-      "settings.kinds.video"
+      "settings.kinds.video",
+      "routines.form.bot"
     ],
     "it": [
       "artifacts.versionShort",
@@ -2270,7 +2274,8 @@
       "codeSessions.summary.offline",
       "codeSessions.tabs.screenshot",
       "usageOverview.chart.budget",
-      "usageOverview.chart.budgetMoney"
+      "usageOverview.chart.budgetMoney",
+      "routines.form.bot"
     ],
     "nl": [
       "aiHub.detail.agents",
@@ -3003,7 +3008,8 @@
       "usageOverview.chart.budget",
       "usageOverview.chart.budgetMoney",
       "usageOverview.total.month",
-      "usageOverview.total.lastMonth"
+      "usageOverview.total.lastMonth",
+      "routines.form.bot"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -3958,7 +3964,8 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.kind.plugin",
-      "codeSessions.summary.offline"
+      "codeSessions.summary.offline",
+      "routines.form.bot"
     ],
     "tr": [
       "artifacts.versionShort",
@@ -4197,7 +4204,8 @@
       "plugins.xApi.name",
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
-      "plugins.googlePlay.name"
+      "plugins.googlePlay.name",
+      "routines.form.bot"
     ],
     "pl": [
       "artifacts.versionShort",
@@ -4567,7 +4575,8 @@
       "plugins.agentLabel",
       "codeSessions.summary.offline",
       "live.conversation.what.element",
-      "usageOverview.chart.limit"
+      "usageOverview.chart.limit",
+      "routines.form.bot"
     ],
     "ru": [
       "artifacts.versionShort",
