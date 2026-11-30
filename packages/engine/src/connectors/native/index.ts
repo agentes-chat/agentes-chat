@@ -326,9 +326,17 @@ export async function handleSlackWebhook(
         ? ["slack.mention", "slack.message"]
         : heard.kind === "reaction"
           ? ["slack.reaction"]
-          : ["slack.channel_message"];
+          : heard.kind === "member_joined"
+            ? ["slack.member_joined"]
+            : ["slack.channel_message"];
   const wrote =
-    heard.kind === "reaction" ? `reacted :${heard.reaction}: in` : heard.kind === "dm" ? "wrote to" : "wrote in";
+    heard.kind === "reaction"
+      ? `reacted :${heard.reaction}: in`
+      : heard.kind === "member_joined"
+        ? "joined a channel of"
+        : heard.kind === "dm"
+          ? "wrote to"
+          : "wrote in";
   let fired = 0;
   for (const event of events) {
     fired += await fireRoutineEvent(

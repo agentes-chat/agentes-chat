@@ -39,6 +39,7 @@ export const ROUTINE_EVENTS: RoutineEvent[] = [
   "slack.mention",
   "slack.channel_message",
   "slack.reaction",
+  "slack.member_joined",
 ];
 
 /** Started by something happening (an event, an email, a webhook call), not by the clock. */
