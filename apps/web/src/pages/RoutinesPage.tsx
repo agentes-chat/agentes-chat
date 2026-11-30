@@ -209,6 +209,10 @@ export const ROUTINE_EVENTS: RoutineEvent[] = [
   "issue.created",
   "deploy.succeeded",
   "telegram.message",
+  "telegram.dm",
+  "telegram.mention",
+  "telegram.group_message",
+  "telegram.reaction",
 ];
 
 /** An email routine whose mailbox needs reconnecting (or whose watch fails, or that MillionSend refused). */
