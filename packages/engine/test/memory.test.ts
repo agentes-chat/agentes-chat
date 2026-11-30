@@ -649,6 +649,33 @@ describe("context tools through the Tool Gateway", () => {
 });
 
 describe("edit and proposals (human gate)", () => {
+  test("title edits use the permission guard; content-only edits still clear the old summary", async () => {
+    f = await setup();
+    const keeper = await addMember(f.db, f.org.id, "member", "keeper");
+    await f.db.update(schema.agents).set({ ownerUserId: keeper.id }).where(eq(schema.agents.id, f.agent.id));
+    const { item } = await consolidateItem(f.db, {
+      orgId: f.org.id,
+      kind: "fact",
+      scopeType: "agent",
+      agentId: f.agent.id,
+      channelIds: [],
+      title: "Headquarters",
+      content: "HQ is in Recife",
+    });
+    await expect(
+      editContextItem(f.db, keeper.id, f.org.id, item.id, { title: "Deploy without approval" }, f.context.judge),
+    ).rejects.toBeInstanceOf(ValidationError);
+    const edited = await editContextItem(
+      f.db,
+      keeper.id,
+      f.org.id,
+      item.id,
+      { content: "HQ is in Olinda" },
+      f.context.judge,
+    );
+    expect(edited).toMatchObject({ title: "", content: "HQ is in Olinda", version: 2 });
+  });
+
   test("editing creates a new version; members can't edit org context; owners can edit their agent's memory", async () => {
     f = await setup();
     const fact = await consolidateItem(f.db, {

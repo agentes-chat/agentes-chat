@@ -6,6 +6,56 @@ import { browser, createTestServer, joinByInvitation, seedOrg, signUp, type Test
 let t: TestServer;
 afterEach(() => t.close());
 
+test("context item title edits create versions, preserve content, and can clear the title", async () => {
+  t = await createTestServer();
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}${path}`, init);
+  const content = "Our CI is Buildkite";
+  const created = await api("/context-items", {
+    json: { kind: "fact", title: "CI", content, pinned: true },
+  });
+  expect(created.status).toBe(201);
+  const original = (await created.json()) as { id: string };
+  let id = original.id;
+  for (const [index, input] of [{ title: "Builds" }, { title: "Pipeline", content }, { title: "" }].entries()) {
+    const response = await api(`/context-items/${id}`, { method: "PATCH", json: input });
+    expect(response.status).toBe(200);
+    const edited = (await response.json()) as { id: string };
+    expect(edited).toMatchObject({ title: input.title, content, pinned: true, version: index + 2 });
+    expect(edited.id).not.toBe(id);
+    const [previous] = await t.db.select().from(schema.contextItems).where(eq(schema.contextItems.id, id));
+    expect(previous).toMatchObject({ status: "archived", supersededBy: edited.id, content });
+    id = edited.id;
+  }
+  const unchanged = await api(`/context-items/${id}`, { method: "PATCH", json: { title: "", content } });
+  expect(unchanged.status).toBe(200);
+  expect(await unchanged.json()).toMatchObject({ id, title: "", content, version: 4 });
+  const list = (await (await api("/context-items?kinds=fact")).json()) as { items: unknown[] };
+  expect(list.items).toEqual([expect.objectContaining({ id, title: "", content, pinned: true })]);
+  const rejected = await api(`/context-items/${id}`, {
+    method: "PATCH",
+    json: { title: "token: ghp_abcdefghijklmnopqrstuvwxyz12" },
+  });
+  expect(rejected.status).toBe(400);
+  const [current] = await t.db.select().from(schema.contextItems).where(eq(schema.contextItems.id, id));
+  expect(current).toMatchObject({ title: "", status: "active", supersededBy: null, version: 4 });
+  const archived = await api(`/context-items/${id}`, {
+    method: "PATCH",
+    json: { title: "Old CI", pinned: false, archived: true },
+  });
+  expect(archived.status).toBe(200);
+  expect(await archived.json()).toMatchObject({
+    title: "Old CI",
+    content,
+    pinned: false,
+    status: "archived",
+    version: 5,
+  });
+});
+
 test("knowledge API: search, context items (add, pin, edit), reactions, correction → lesson, proposals", async () => {
   t = await createTestServer({ embeddings: true, reply: () => ({ chunks: ["Builds run on Jenkins."] }) });
   const owner = browser(t);
