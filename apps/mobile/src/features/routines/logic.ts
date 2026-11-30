@@ -35,6 +35,10 @@ export const ROUTINE_EVENTS: RoutineEvent[] = [
   "issue.created",
   "deploy.succeeded",
   "telegram.message",
+  "telegram.dm",
+  "telegram.mention",
+  "telegram.group_message",
+  "telegram.reaction",
 ];
 
 /** Started by something happening (an event, an email, a webhook call), not by the clock. */
