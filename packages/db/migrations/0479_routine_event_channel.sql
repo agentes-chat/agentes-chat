@@ -1,0 +1,1 @@
+ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "event_channel" text;
