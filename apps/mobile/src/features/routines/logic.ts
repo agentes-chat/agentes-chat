@@ -35,6 +35,10 @@ export const ROUTINE_EVENTS: RoutineEvent[] = [
   "deploy.succeeded",
   "telegram.message",
   "slack.message",
+  "slack.dm",
+  "slack.mention",
+  "slack.channel_message",
+  "slack.reaction",
 ];
 
 /** Started by something happening (an event, an email, a webhook call), not by the clock. */

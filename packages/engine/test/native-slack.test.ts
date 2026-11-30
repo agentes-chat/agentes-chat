@@ -36,6 +36,7 @@ function fakeSlack() {
       return Response.json({ ok: true, channel: body.channel, ts: "1700000001.000100" });
     if (method === "chat.startStream")
       return Response.json({ ok: true, channel: body.channel, ts: "1700000009.000100" });
+    if (method === "conversations.history") return Response.json({ ok: true, messages: [{ text: "Ship it" }] });
     if (method === "users.conversations") {
       return Response.json({ ok: true, channels: [{ id: "C1", name: "support", is_private: false }] });
     }
@@ -148,6 +149,56 @@ test("Slack's events are kept, a message to the app fires its routines once, a w
   expect(await hook(signed(mention))).toEqual({ fired: 1 });
 });
 
+test("a routine picks what it hears: a direct message, a mention, a channel message or a reaction", async () => {
+  const slack = fakeSlack();
+  await world(slack.http);
+  await createApiKeyConnection(deps(slack.http), f.owner.id, f.org.id, {
+    connector: "slack-app",
+    apiKey: TOKEN,
+    signingSecret: SIGNING,
+  });
+  for (const e of ["slack.dm", "slack.mention", "slack.channel_message", "slack.reaction"] as const) {
+    await createRoutine(routineDeps(f), f.owner.id, f.org.id, {
+      agentId: f.agent.id,
+      prompt: `On ${e}`,
+      target: { type: "channel", channelId: f.general.id },
+      trigger: { type: "event", event: e },
+    });
+  }
+  const hook = (payload: unknown) => {
+    const s = signed(payload);
+    return handleSlackWebhook(deps(slack.http), s.headers, s.raw);
+  };
+  const withBot = (e: Record<string, unknown>) => ({
+    type: "event_callback",
+    team_id: "T1",
+    event_id: `Ev${Math.random()}`,
+    authorizations: [{ user_id: "UBOT", is_bot: true }],
+    event: e,
+  });
+  const message = { type: "message", channel_type: "channel", channel: "C1", user: "U1", text: "Anyone know?" };
+
+  // Only the routine on direct messages fires for a DM; a mention only its own.
+  expect(await hook(withBot({ ...message, channel_type: "im", channel: "D1", ts: "1.1" }))).toEqual({ fired: 1 });
+  const mention = { type: "app_mention", channel: "C1", user: "U1", text: "<@UBOT> hi", ts: "2.1" };
+  expect(await hook(withBot(mention))).toEqual({ fired: 1 });
+  // Slack also sends a mention as a plain message: it is left to the mention.
+  expect(await hook(withBot({ ...message, text: "<@UBOT> hi", ts: "2.1" }))).toEqual({ fired: 0 });
+  // Any other message of a channel fires the channel routine, once.
+  expect(await hook(withBot({ ...message, ts: "3.1" }))).toEqual({ fired: 1 });
+  expect(await hook(withBot({ ...message, ts: "3.1" }))).toEqual({ fired: 0 });
+  // A reaction fires its routine; the bot's own reaction does not.
+  const react = {
+    type: "reaction_added",
+    user: "U1",
+    reaction: "white_check_mark",
+    item: { type: "message", channel: "C1", ts: "3.1" },
+  };
+  expect(await hook(withBot(react))).toEqual({ fired: 1 });
+  expect(await hook(withBot({ ...react, user: "UBOT" }))).toEqual({ fired: 0 });
+  expect(slack.calls.some((c) => c.method === "conversations.history")).toBe(true);
+});
+
 test("agents list the bot's channels, read what it heard and answer in a thread", async () => {
   const slack = fakeSlack();
   const ctx = await world(slack.http);
@@ -230,11 +281,20 @@ test("the manifest points Slack at this server's events address with the scopes 
   const m = slackAppManifest("https://chat.example.com/", "Acme agents");
   expect(m.settings.event_subscriptions).toEqual({
     request_url: "https://chat.example.com/api/webhooks/slack",
-    bot_events: ["app_mention", "message.im", "app_home_opened"],
+    bot_events: [
+      "app_mention",
+      "message.im",
+      "message.channels",
+      "message.groups",
+      "reaction_added",
+      "app_home_opened",
+    ],
   });
   expect(m.display_information.name).toBe("Acme agents");
   expect(m.oauth_config.scopes.bot).toContain("chat:write");
   expect(m.oauth_config.scopes.bot).toContain("reactions:write");
   expect(m.oauth_config.scopes.bot).toContain("assistant:write");
+  expect(m.oauth_config.scopes.bot).toContain("channels:history");
+  expect(m.oauth_config.scopes.bot).toContain("reactions:read");
   expect(m.features.agent_view.suggested_prompts.length).toBeLessThanOrEqual(4);
 });

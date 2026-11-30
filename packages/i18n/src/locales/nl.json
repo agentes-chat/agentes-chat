@@ -9770,6 +9770,26 @@
         "name": "Weekafsluiting",
         "text": "Vrijdag om 17:00: besluiten en open punten.",
         "prompt": "Vat de week samen: besluiten, afgeronde taken en wat nog open staat."
+      },
+      "slackDm": {
+        "name": "Slack-privéberichten beantwoorden",
+        "text": "Als iemand de Slack-app schrijft, antwoordt de agent in hetzelfde gesprek.",
+        "prompt": "Iemand heeft de Slack-app een privébericht gestuurd. Antwoord met de Slack-tool send_message in het kanaal en de thread waar de gebeurtenis vandaan kwam (gebruik de reply_thread_ts van de gebeurtenis). Houd het kort en behulpzaam."
+      },
+      "slackQuestions": {
+        "name": "Vragen in een Slack-kanaal beantwoorden",
+        "text": "Als iemand schrijft in een kanaal waar de Slack-app in zit, antwoordt de agent als het een vraag is waarbij hij kan helpen.",
+        "prompt": "Lees het nieuwe bericht in het Slack-kanaal. Is het een vraag die je kunt beantwoorden, antwoord dan in de thread met de Slack-tool send_message (gebruik channel en ts van de gebeurtenis als thread_ts). Is het geen vraag, of kun je niet helpen, doe dan niets en plaats niets."
+      },
+      "slackMention": {
+        "name": "Antwoorden als je in Slack wordt genoemd",
+        "text": "Als iemand de Slack-app in een kanaal noemt, antwoordt de agent in die thread.",
+        "prompt": "Iemand heeft de Slack-app in een kanaal genoemd. Antwoord met de Slack-tool send_message in de thread waar de gebeurtenis vandaan kwam (gebruik channel en reply_thread_ts van de gebeurtenis). Houd het kort en behulpzaam."
+      },
+      "slackReaction": {
+        "name": "Reageren op een Slack-reactie",
+        "text": "Als iemand reageert op een bericht in een kanaal waar de Slack-app in zit, bepaalt de agent wat te doen.",
+        "prompt": "Iemand heeft op een Slack-bericht gereageerd (de gebeurtenis bevat de naam van de reactie, de tekst van het bericht en het channel en ts ervan). Is de reactie white_check_mark, maak dan hier een taak van dat bericht. Doe bij elke andere reactie niets."
       }
     },
     "close": "Sluiten",
@@ -9793,7 +9813,11 @@
         "message": "Bericht aan de Telegram-bot"
       },
       "slack": {
-        "message": "Bericht aan de Slack-app"
+        "message": "Bericht aan Slack (privé of vermelding)",
+        "dm": "Privébericht in Slack",
+        "mention": "Genoemd in Slack",
+        "channel_message": "Bericht in een Slack-kanaal",
+        "reaction": "Reactie in Slack"
       }
     },
     "when": {
