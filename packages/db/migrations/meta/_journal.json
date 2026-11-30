@@ -2794,6 +2794,13 @@
       "when": 1796527067968,
       "tag": "0403_routine_event_channel",
       "breakpoints": true
+    },
+    {
+      "idx": 401,
+      "version": "7",
+      "when": 1796527107667,
+      "tag": "0404_multi_bot_connections",
+      "breakpoints": true
     }
   ]
 }

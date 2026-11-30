@@ -10551,6 +10551,10 @@ export const ptBR = {
       slackChannel: "Canal do Slack",
       slackChannelHelp:
         "Só os eventos deste canal a iniciam. Cole o ID do canal (no Slack: nome do canal › Sobre, no fim, como C0123ABCD). Vazio: todos os canais onde o app está.",
+      bot: "Bot",
+      botHelp:
+        "O workspace tem mais de um bot para isso: só as mensagens ao que você escolher a iniciam. Todos os bots: qualquer um deles.",
+      anyBot: "Todos os bots",
       cancel: "Cancelar",
       create: "Criar rotina",
       created: "Rotina criada.",

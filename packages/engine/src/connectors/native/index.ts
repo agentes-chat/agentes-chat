@@ -179,6 +179,19 @@ async function callsThisMonth(db: Database, connection: ConnectorConnection) {
 
 const { connectorConnections } = schema;
 
+/**
+ * Which bot heard it, in the run's event: its name, its connection, and the tool that answers through that same bot
+ * (each bot has tools of its own, `telegram_send_message`, `telegram_2_send_message`).
+ */
+function botOf(connection: ConnectorConnection) {
+  const prefix = toolPrefixOfConnection(connection).replace(/-/g, "_");
+  return {
+    bot: `${connection.label}${connection.accountLabel ? ` (${connection.accountLabel})` : ""}`,
+    connection_id: connection.id,
+    reply_with: exposedToolName(prefix, "send_message"),
+  };
+}
+
 /** The messages to the bot fire the routines listening to `telegram.message`, each once. */
 async function fireTelegramRoutines(
   db: Database,
@@ -198,8 +211,9 @@ async function fireTelegramRoutines(
         from: m.sender,
         text: m.text,
         message_id: m.messageId,
+        ...botOf(connection),
       },
-      { dedupeKey: `telegram:${connection.id}:${m.updateId}` },
+      { dedupeKey: `telegram:${connection.id}:${m.updateId}`, connectionId: connection.id },
     );
   }
   return fired;
@@ -353,8 +367,10 @@ export async function handleSlackWebhook(
         ...(heard.reaction ? { reaction: heard.reaction } : {}),
         // Where to answer: in the thread of the message (a direct message's own thread for a first message).
         reply_thread_ts: heard.threadTs ?? heard.ts,
+        ...botOf(connection),
       },
       {
+        connectionId: connection.id,
         dedupeKey: `slack:${connection.id}:${heard.kind}:${heard.channelId}:${heard.ts}:${heard.sender ?? ""}:${heard.reaction ?? ""}`,
       },
     );

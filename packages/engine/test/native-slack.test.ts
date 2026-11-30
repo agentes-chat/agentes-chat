@@ -215,7 +215,12 @@ test("a routine can listen to one Slack channel, and someone joining a channel f
       trigger: { type: "event", event, channel },
     });
   const sales = await routine("slack.channel_message", "#C2SALES");
-  expect(sales.trigger).toEqual({ type: "event", event: "slack.channel_message", channel: "C2SALES" });
+  expect(sales.trigger).toEqual({
+    type: "event",
+    event: "slack.channel_message",
+    channel: "C2SALES",
+    connection: null,
+  });
   await routine("slack.member_joined");
   await expect(routine("slack.channel_message", "sales")).rejects.toThrow("A Slack channel ID looks like C0123ABCD");
 

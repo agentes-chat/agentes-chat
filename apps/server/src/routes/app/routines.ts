@@ -277,6 +277,7 @@ const Routine = z
         event: Event,
         github: GitHubFilterSchema.optional(),
         channel: z.string().nullable(),
+        connection: z.string().nullable().openapi({ description: "The Telegram bot or Slack app it listens to" }),
       }),
       z.object({
         type: z.literal("once"),
@@ -445,6 +446,9 @@ const TriggerInput = z.union([
     event: Event,
     github: GitHubFilterSchema.partial().optional(),
     channel: z.string().max(40).nullish(),
+    connection: z.string().max(80).nullish().openapi({
+      description: "Only this Telegram bot's or Slack app's events (its connection's id): left out, every one",
+    }),
   }),
   z.object({
     type: z.literal("once"),
