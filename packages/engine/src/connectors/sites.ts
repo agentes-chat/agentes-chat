@@ -88,6 +88,7 @@ export const CONNECTOR_SITES: Record<string, readonly string[]> = {
   whatsapp: ["web.whatsapp.com"],
   telegram: ["web.telegram.org"],
   clarity: ["clarity.microsoft.com"],
+  "slack-app": [".slack.com"],
   x: ["x.com", "twitter.com"],
   threads: ["threads.com", "threads.net"],
   tiktok: ["tiktok.com"],

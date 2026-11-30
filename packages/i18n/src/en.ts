@@ -10169,6 +10169,14 @@ export const en = {
       description:
         "Push commits to agentes/{agent}/… branches: never to the default branch, no force push, no tags. Deleting branches and pushing to someone else's branch ask for approval first.",
     },
+    slack_app_messages_read: {
+      label: "Read messages",
+      description: "List the bot's channels and read what people wrote to it.",
+    },
+    slack_app_messages_write: {
+      label: "Send messages",
+      description: "Send messages as the bot to the channels and conversations it is in.",
+    },
     telegram_messages_read: {
       label: "Read messages",
       description: "List the bot's chats and read what people wrote to it or where it is.",
@@ -11111,6 +11119,7 @@ export const en = {
       "issue.created": "Task created in agentes",
       "deploy.succeeded": "Deploy finished",
       "telegram.message": "Message to the Telegram bot",
+      "slack.message": "Message to Slack",
     },
     when: { event: "When: {{event}}" },
     /** A GitHub pull request routine's filters, under its event in the form. */
@@ -16658,6 +16667,10 @@ export const en = {
         ask: "Sending messages always asks for your approval",
       },
       database: { "1": "See the tables", "2": "Query the data to answer", "3": "Never changes anything" },
+      slack_app: {
+        "1": "Read what people write to the bot",
+        "2": "Send messages as the bot",
+      },
       telegram: {
         "1": "Read what people write to the bot",
         "2": "Send messages and files as the bot",
@@ -16883,6 +16896,7 @@ export const en = {
       pinterest: "Pinterest pins, boards and analytics.",
       reddit: "Reddit posts, comments and communities.",
       whatsapp: "WhatsApp Business messages and templates.",
+      slack_app: "A Slack app of yours: people message its bot, and agents answer in Slack.",
       telegram: "A Telegram bot of yours: its chats, groups and channels.",
       x: "Posts on your X account: write, read mentions and search.",
       threads: "Posts and replies on your Threads account.",
@@ -18238,6 +18252,14 @@ export const en = {
       token: "API token",
       steps:
         "In Clarity, open your project, then Settings › Data Export, and select Generate new API token. Copy the token and paste it here. Each token reads one project. Clarity allows 10 reads a day per project.",
+    },
+    slackApp: {
+      token: "Bot token",
+      signingSecret: "Signing secret",
+      copyManifest: "Copy the app manifest",
+      manifestCopied: "Manifest copied",
+      steps:
+        "1. Copy the app manifest here. 2. In api.slack.com/apps choose Create New App, From a manifest, and paste it: it sets the bot, its permissions and the events address. 3. Install the app, then paste its Bot User OAuth Token (xoxb-…) here, with the signing secret from Basic Information. The server must be reachable from the internet.",
     },
     telegram: {
       token: "Bot token",

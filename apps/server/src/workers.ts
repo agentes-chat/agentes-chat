@@ -65,6 +65,7 @@ import {
   purgeApps,
   purgeDeletedArtifacts,
   purgeDeletedWikiPages,
+  purgeSlackMessages,
   purgeTelegramUpdates,
   queueApprovalDigests,
   queueSurfaceNudges,
@@ -660,6 +661,7 @@ export function startWorkers(deps: WorkerDeps) {
       bootDelay,
     );
   }
+  every("slackPurge", WORKER_INTERVALS_MS.telegramPurge, () => purgeSlackMessages(db));
 
   every("agentPictures", WORKER_INTERVALS_MS.agentPictures, async () => void (await pruneAgentPictures(db)));
   every("browserDevices", WORKER_INTERVALS_MS.browserDevices, () => sweepBrowserDevices(db));

@@ -3207,6 +3207,13 @@
       "when": 1797634764467,
       "tag": "0477_skill_scope_history",
       "breakpoints": true
+    },
+    {
+      "idx": 478,
+      "version": "7",
+      "when": 1797649365152,
+      "tag": "0478_slack_messages",
+      "breakpoints": true
     }
   ]
 }

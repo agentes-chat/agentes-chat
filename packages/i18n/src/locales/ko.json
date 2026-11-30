@@ -8784,6 +8784,14 @@
       "label": "브랜치 푸시(git push)",
       "description": "agentes/{agent}/… 브랜치에 커밋을 푸시해요. 기본 브랜치에는 절대 푸시하지 않고, 강제 푸시와 태그도 없어요. 브랜치 삭제와 다른 사람의 브랜치에 푸시할 때는 먼저 승인을 요청해요."
     },
+    "slack_app_messages_read": {
+      "label": "메시지 읽기",
+      "description": "봇의 채널을 나열하고 사람들이 봇에게 쓴 내용을 읽습니다."
+    },
+    "slack_app_messages_write": {
+      "label": "메시지 보내기",
+      "description": "봇으로서 참여 중인 채널과 대화에 메시지를 보냅니다."
+    },
     "telegram_messages_read": {
       "label": "메시지 읽기",
       "description": "봇의 채팅을 나열하고, 사람들이 봇에게 또는 봇이 있는 곳에 쓴 내용을 읽습니다."
@@ -9704,6 +9712,9 @@
       },
       "telegram": {
         "message": "텔레그램 봇에게 온 메시지"
+      },
+      "slack": {
+        "message": "Slack 앱으로 온 메시지"
       }
     },
     "when": {
@@ -14924,6 +14935,10 @@
         "2": "데이터를 조회해 답변하기",
         "3": "아무것도 변경하지 않음"
       },
+      "slack_app": {
+        "1": "사람들이 봇에게 쓴 내용 읽기",
+        "2": "봇으로 메시지 보내기"
+      },
       "telegram": {
         "1": "사람들이 봇에게 쓴 내용 읽기",
         "2": "봇으로 메시지와 파일 보내기",
@@ -15199,6 +15214,7 @@
       "pinterest": "Pinterest 핀, 보드, 분석.",
       "reddit": "Reddit 게시물, 댓글, 커뮤니티.",
       "whatsapp": "WhatsApp Business 메시지와 템플릿.",
+      "slack_app": "내 Slack 앱: 사람들이 봇에게 메시지를 보내면 에이전트가 Slack에서 답합니다.",
       "telegram": "내 텔레그램 봇: 채팅, 그룹, 채널.",
       "x": "내 X 계정의 게시물: 작성, 멘션 읽기, 검색.",
       "threads": "내 Threads 계정의 게시물과 답글.",
@@ -16455,6 +16471,13 @@
     "clarity": {
       "token": "API 토큰",
       "steps": "Clarity에서 프로젝트를 열고 Settings › Data Export로 이동해 Generate new API token을 선택하세요. 토큰을 복사해 여기에 붙여 넣으세요. 토큰 하나로 프로젝트 하나를 읽습니다. Clarity는 프로젝트당 하루 10회까지 읽을 수 있습니다."
+    },
+    "slackApp": {
+      "token": "봇 토큰",
+      "signingSecret": "서명 시크릿 (signing secret)",
+      "copyManifest": "앱 매니페스트 복사",
+      "manifestCopied": "매니페스트 복사됨",
+      "steps": "1. 여기서 앱 매니페스트를 복사하세요. 2. api.slack.com/apps에서 Create New App, From a manifest를 선택하고 붙여 넣으세요. 봇, 권한, 이벤트 주소가 설정됩니다. 3. 앱을 설치한 뒤 Bot User OAuth Token(xoxb-…)과 Basic Information의 signing secret을 여기에 붙여 넣으세요. 서버는 인터넷에서 접근할 수 있어야 합니다."
     },
     "telegram": {
       "token": "봇 토큰",
