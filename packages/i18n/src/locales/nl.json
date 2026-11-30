@@ -8844,6 +8844,14 @@
       "label": "Schrijftools",
       "description": "De schrijftools gebruiken. Tools die als gevoelig zijn gemarkeerd, vragen altijd om goedkeuring."
     },
+    "slack_app_messages_read": {
+      "label": "Berichten lezen",
+      "description": "De kanalen van de bot opsommen en lezen wat mensen aan de bot schreven."
+    },
+    "slack_app_messages_write": {
+      "label": "Berichten versturen",
+      "description": "Berichten als bot versturen naar de kanalen en gesprekken waarin hij zit."
+    },
     "telegram_messages_read": {
       "label": "Berichten lezen",
       "description": "De chats van de bot tonen en lezen wat mensen hem schreven of waar hij zit."
@@ -9807,6 +9815,9 @@
       },
       "telegram": {
         "message": "Bericht aan de Telegram-bot"
+      },
+      "slack": {
+        "message": "Bericht aan de Slack-app"
       }
     },
     "when": {
@@ -15054,6 +15065,10 @@
         "2": "De data bevragen om te antwoorden",
         "3": "Wijzigt nooit iets"
       },
+      "slack_app": {
+        "1": "Lezen wat mensen aan de bot schrijven",
+        "2": "Berichten versturen als de bot"
+      },
       "telegram": {
         "1": "Lezen wat mensen de bot schrijven",
         "2": "Berichten en bestanden als de bot sturen",
@@ -15230,6 +15245,7 @@
       "pinterest": "Pins, borden en statistieken op Pinterest.",
       "reddit": "Posts, reacties en community's op Reddit.",
       "whatsapp": "Berichten en sjablonen van WhatsApp Business.",
+      "slack_app": "Een eigen Slack-app: mensen sturen de bot berichten en agents antwoorden in Slack.",
       "telegram": "Een eigen Telegram-bot: zijn chats, groepen en kanalen.",
       "x": "Posts op je X-account: schrijven, vermeldingen lezen en zoeken.",
       "threads": "Posts en reacties op je Threads-account.",
@@ -16384,6 +16400,13 @@
         "bitbucket": "Een toegangstoken van de workspace of de repository, met schrijfrechten voor repository's en pull requests. Met je eigen API-token typ je je Atlassian-e-mailadres, een dubbele punt en het token: you@company.com:TOKEN.",
         "git": "Het token dat de server als git-wachtwoord accepteert. Als hij een gebruikersnaam wil, typ je username:token."
       }
+    },
+    "slackApp": {
+      "token": "Bottoken",
+      "signingSecret": "Ondertekeningsgeheim (signing secret)",
+      "copyManifest": "App-manifest kopiëren",
+      "manifestCopied": "Manifest gekopieerd",
+      "steps": "1. Kopieer hier het app-manifest. 2. Kies op api.slack.com/apps Create New App, From a manifest en plak het: het stelt de bot, de rechten en het adres voor gebeurtenissen in. 3. Installeer de app en plak hier de Bot User OAuth Token (xoxb-…), met het signing secret uit Basic Information. De server moet bereikbaar zijn vanaf internet."
     },
     "telegram": {
       "token": "Bottoken",

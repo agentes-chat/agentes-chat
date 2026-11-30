@@ -770,6 +770,7 @@ function ConnectStep({
   const headers = canHeaders ? headersToSend(headerRows, dropSaved) : undefined;
   const sendsHeaders = canHeaders && (headers ? headers.length > 0 : savedHeaders.length > 0);
   const [key, setKey] = useState("");
+  const [signingSecret, setSigningSecret] = useState("");
   const [error, setError] = useState<string | null>(null);
   // The workspace's own OAuth app, for a server that lets in only apps it approved: who manages connectors sets it.
   const ownOffered = admin && byAddress && !viaComposio;
@@ -779,6 +780,8 @@ function ConnectStep({
   const shownName = name || serverUrl.replace(/^https?:\/\//i, "").split("/")[0] || "";
   // A Telegram bot connects with the token @BotFather gives, not an API key.
   const telegram = def?.id === "telegram";
+  // A Slack app connects with its bot token and its signing secret.
+  const slackApp = def?.id === "slack-app";
   // A git host (GitLab, Bitbucket, a git server) connects with an access token, and may run at its own address.
   const gitHost = def?.id === "gitlab" || def?.id === "bitbucket" || def?.id === "git" ? def.id : null;
   const keyGuide = keyGuideOf(def?.kind === "remote_mcp" ? def.id : null);
@@ -786,9 +789,11 @@ function ConnectStep({
   const typedAddress = def?.address ? address.trim() : "";
   const keyLabel = telegram
     ? t("connectFlow.telegram.token")
-    : gitHost
-      ? t("connectFlow.git.token")
-      : t("mobile.connectors.keyLabel", { name: shownName });
+    : slackApp
+      ? t("connectFlow.slackApp.token")
+      : gitHost
+        ? t("connectFlow.git.token")
+        : t("mobile.connectors.keyLabel", { name: shownName });
   // The service's name: the server names another account after it ("Stripe 2"). A catalog entry's goes in English,
   // so each viewer reads a name nobody changed in their own language.
   const first = fixed ? (servers.data ?? []).find((s) => sameServer(s.serverUrl, fixed)) : undefined;
@@ -904,7 +909,9 @@ function ConnectStep({
     if (def?.address && (typedAddress ? !isHttpsUrl(typedAddress) : def.address === "required")) {
       return oops(t("mobile.connectors.addressInvalid"));
     }
-    if (key.trim().length < 8) return oops(t("mobile.connectors.keyShort"));
+    if (key.trim().length < 8 || (slackApp && signingSecret.trim().length < 8)) {
+      return oops(t("mobile.connectors.keyShort"));
+    }
     try {
       if (byAddress) {
         const res = await connect.mutateAsync({
@@ -924,6 +931,7 @@ function ConnectStep({
         connector: def.id,
         apiKey: key.trim(),
         ...(typedAddress ? { serverUrl: typedAddress } : {}),
+        ...(slackApp ? { signingSecret: signingSecret.trim() } : {}),
         ...mine,
       });
       // One account per catalog connector: connecting it again is its new sign-in.
@@ -1076,9 +1084,11 @@ function ConnectStep({
               text={
                 telegram
                   ? t("connectFlow.telegram.steps")
-                  : gitHost
-                    ? t(`connectFlow.git.tokenHelp.${gitHost}`)
-                    : t("mobile.connectors.keyHelp")
+                  : slackApp
+                    ? t("connectFlow.slackApp.steps")
+                    : gitHost
+                      ? t(`connectFlow.git.tokenHelp.${gitHost}`)
+                      : t("mobile.connectors.keyHelp")
               }
               variant="footnote"
             >
@@ -1104,6 +1114,22 @@ function ConnectStep({
               />
             </View>
           </Locked>
+          {slackApp ? (
+            <Locked when={busy} style={styles.fieldBox}>
+              <Text variant="footnote" tone="faint">
+                {t("connectFlow.slackApp.signingSecret")}
+              </Text>
+              <TextInput
+                value={signingSecret}
+                onChangeText={setSigningSecret}
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel={t("connectFlow.slackApp.signingSecret")}
+                style={field}
+              />
+            </Locked>
+          ) : null}
           {canHeaders ? (
             <Locked when={busy}>
               <RequestHeaders
