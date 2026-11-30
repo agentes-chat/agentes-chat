@@ -207,24 +207,31 @@ function Form({
   const [advanced, setAdvanced] = useState(opened || problem !== null);
   const wayInAdvanced = hasAdvanced && advanced && ways.length > 1;
   const [key, setKey] = useState("");
+  const [signingSecret, setSigningSecret] = useState("");
   const [address, setAddress] = useState("");
   const [error, setError] = useState<string | null>(problem);
   // A Telegram bot connects with the token @BotFather gives, not an API key.
   const telegram = def?.id === "telegram";
+  // A Slack app connects with its bot token and its signing secret.
+  const slackApp = def?.id === "slack-app";
   // A git host (GitLab, Bitbucket, a git server) connects with an access token, and may run at its own address.
   const gitHost = def?.id === "gitlab" || def?.id === "bitbucket" || def?.id === "git" ? def.id : null;
   const keyGuide = keyGuideOf(def?.kind === "remote_mcp" ? def.id : null);
   const typedAddress = def?.address ? address.trim() : "";
   const keyLabel = telegram
     ? t("connectFlow.telegram.token")
-    : gitHost
-      ? t("connectFlow.git.token")
-      : t("mobile.connectors.keyLabel", { name });
+    : slackApp
+      ? t("connectFlow.slackApp.token")
+      : gitHost
+        ? t("connectFlow.git.token")
+        : t("mobile.connectors.keyLabel", { name });
   const keyHelp = telegram
     ? t("connectFlow.telegram.steps")
-    : gitHost
-      ? t(`connectFlow.git.tokenHelp.${gitHost}`)
-      : t("mobile.connectors.keyHelp");
+    : slackApp
+      ? t("connectFlow.slackApp.steps")
+      : gitHost
+        ? t(`connectFlow.git.tokenHelp.${gitHost}`)
+        : t("mobile.connectors.keyHelp");
   const connectionId = mode === "reconnect" && item?.custom ? item.id : undefined;
   const label = def ? def.label : item?.label;
   // What it is asked for, said under the title: the server's answer, or X's consent.
@@ -301,7 +308,9 @@ function Form({
     if (def?.address && (typedAddress ? !isHttpsUrl(typedAddress) : def.address === "required")) {
       return oops(t("mobile.connectors.addressInvalid"));
     }
-    if (key.trim().length < 8) return oops(t("mobile.connectors.keyShort"));
+    if (key.trim().length < 8 || (slackApp && signingSecret.trim().length < 8)) {
+      return oops(t("mobile.connectors.keyShort"));
+    }
     if (byAddress) {
       return ended(
         await actions.byAddress({ serverUrl, name, label, apiKey: key.trim(), connectionId, headers, own }, landing),
@@ -310,7 +319,14 @@ function Form({
     if (!def) return;
     ended(
       await actions.signInWithKey(
-        { def, apiKey: key.trim(), serverUrl: typedAddress, own, again: mode === "reconnect" },
+        {
+          def,
+          apiKey: key.trim(),
+          serverUrl: typedAddress,
+          ...(slackApp ? { signingSecret: signingSecret.trim() } : {}),
+          own,
+          again: mode === "reconnect",
+        },
         landing,
       ),
     );
@@ -348,6 +364,14 @@ function Form({
           </GroupedField>
         ) : null}
         <KeyField value={key} onChange={setKey} label={keyLabel} onSubmit={() => void submitKey()} />
+        {slackApp ? (
+          <KeyField
+            value={signingSecret}
+            onChange={setSigningSecret}
+            label={t("connectFlow.slackApp.signingSecret")}
+            onSubmit={() => void submitKey()}
+          />
+        ) : null}
       </GroupedList>
       <GroupedFooter>{keyHelp}</GroupedFooter>
     </>
