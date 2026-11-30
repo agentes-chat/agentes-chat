@@ -9428,6 +9428,26 @@
         "name": "Rangkuman minggu ini",
         "text": "Jumat pukul 5 sore: keputusan dan hal yang masih terbuka.",
         "prompt": "Ringkas minggu ini: keputusan, tugas yang selesai, dan apa yang masih terbuka."
+      },
+      "slackDm": {
+        "name": "Balas pesan langsung Slack",
+        "text": "Saat seseorang menulis ke aplikasi Slack, agen membalas di percakapan yang sama.",
+        "prompt": "Seseorang mengirim pesan langsung ke aplikasi Slack. Balas dengan alat send_message Slack, di kanal dan thread asal event (gunakan reply_thread_ts dari event). Singkat dan membantu."
+      },
+      "slackQuestions": {
+        "name": "Jawab pertanyaan di kanal Slack",
+        "text": "Saat seseorang menulis di kanal tempat aplikasi Slack berada, agen menjawab jika itu pertanyaan yang bisa dibantu.",
+        "prompt": "Baca pesan baru di kanal Slack. Jika itu pertanyaan yang bisa kamu jawab, balas di thread-nya dengan alat send_message Slack (gunakan channel dan ts dari event sebagai thread_ts). Jika bukan pertanyaan, atau kamu tidak bisa membantu, jangan lakukan apa pun dan jangan posting."
+      },
+      "slackMention": {
+        "name": "Balas saat disebut di Slack",
+        "text": "Saat seseorang menyebut aplikasi Slack di sebuah kanal, agen membalas di thread itu.",
+        "prompt": "Seseorang menyebut aplikasi Slack di sebuah kanal. Balas dengan alat send_message Slack, di thread asal event (gunakan channel dan reply_thread_ts dari event). Singkat dan membantu."
+      },
+      "slackReaction": {
+        "name": "Bertindak atas reaksi Slack",
+        "text": "Saat seseorang memberi reaksi pada pesan di kanal tempat aplikasi Slack berada, agen memutuskan apa yang dilakukan.",
+        "prompt": "Seseorang memberi reaksi pada pesan Slack (event berisi nama reaksi, teks pesan, serta channel dan ts-nya). Jika reaksinya white_check_mark, buat tugas di sini dari pesan itu. Untuk reaksi lain, jangan lakukan apa pun."
       }
     },
     "close": "Tutup",
@@ -9451,7 +9471,11 @@
         "message": "Pesan ke bot Telegram"
       },
       "slack": {
-        "message": "Pesan ke aplikasi Slack"
+        "message": "Pesan ke Slack (langsung atau sebutan)",
+        "dm": "Pesan langsung ke Slack",
+        "mention": "Disebut di Slack",
+        "channel_message": "Pesan di kanal Slack",
+        "reaction": "Reaksi di Slack"
       }
     },
     "when": {

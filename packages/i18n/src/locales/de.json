@@ -9753,6 +9753,26 @@
         "name": "Wochenrückblick",
         "text": "Freitag um 17 Uhr: Entscheidungen und offene Punkte.",
         "prompt": "Fasse die Woche zusammen: Entscheidungen, abgeschlossene Aufgaben und was noch offen ist."
+      },
+      "slackDm": {
+        "name": "Slack-Direktnachrichten beantworten",
+        "text": "Wenn jemand der Slack-App schreibt, antwortet der Agent im selben Gespräch.",
+        "prompt": "Jemand hat der Slack-App eine Direktnachricht geschickt. Antworte mit dem Slack-Tool send_message in dem Kanal und Thread, aus dem das Ereignis kam (nutze reply_thread_ts des Ereignisses). Halte dich kurz und hilfreich."
+      },
+      "slackQuestions": {
+        "name": "Fragen in einem Slack-Kanal beantworten",
+        "text": "Wenn jemand in einem Kanal schreibt, in dem die Slack-App ist, antwortet der Agent, falls es eine Frage ist, bei der er helfen kann.",
+        "prompt": "Lies die neue Nachricht im Slack-Kanal. Ist es eine Frage, die du beantworten kannst, antworte in ihrem Thread mit dem Slack-Tool send_message (nutze channel und ts des Ereignisses als thread_ts). Ist es keine Frage oder kannst du nicht helfen, tu nichts und poste nichts."
+      },
+      "slackMention": {
+        "name": "Antworten, wenn man in Slack erwähnt wird",
+        "text": "Wenn jemand die Slack-App in einem Kanal erwähnt, antwortet der Agent in diesem Thread.",
+        "prompt": "Jemand hat die Slack-App in einem Kanal erwähnt. Antworte mit dem Slack-Tool send_message in dem Thread, aus dem das Ereignis kam (nutze channel und reply_thread_ts des Ereignisses). Halte dich kurz und hilfreich."
+      },
+      "slackReaction": {
+        "name": "Auf eine Slack-Reaktion reagieren",
+        "text": "Wenn jemand auf eine Nachricht in einem Kanal reagiert, in dem die Slack-App ist, entscheidet der Agent, was zu tun ist.",
+        "prompt": "Jemand hat auf eine Slack-Nachricht reagiert (das Ereignis enthält den Namen der Reaktion, den Text der Nachricht sowie channel und ts). Ist die Reaktion white_check_mark, erstelle hier eine Aufgabe aus dieser Nachricht. Bei jeder anderen Reaktion tu nichts."
       }
     },
     "close": "Schließen",
@@ -9776,7 +9796,11 @@
         "message": "Nachricht an den Telegram-Bot"
       },
       "slack": {
-        "message": "Nachricht an die Slack-App"
+        "message": "Nachricht an Slack (direkt oder Erwähnung)",
+        "dm": "Direktnachricht an Slack",
+        "mention": "In Slack erwähnt",
+        "channel_message": "Nachricht in einem Slack-Kanal",
+        "reaction": "Reaktion in Slack"
       }
     },
     "when": {

@@ -106,8 +106,12 @@ export interface SlackEnvelope {
   challenge?: string;
   team_id?: string;
   event_id?: string;
+  /** Who the event was for: the first one is the app's bot user (`is_bot`). */
+  authorizations?: { user_id?: string; is_bot?: boolean }[];
   event?: {
     type?: string;
+    reaction?: string;
+    item?: { type?: string; channel?: string; ts?: string };
     subtype?: string;
     bot_id?: string;
     channel?: string;
@@ -119,7 +123,13 @@ export interface SlackEnvelope {
   };
 }
 
+/** What the app heard: a direct message, a mention, any other message of a channel it is in, or a reaction. */
+export type SlackKind = "dm" | "mention" | "channel_message" | "reaction";
+
 export interface SlackHeard {
+  kind: SlackKind;
+  /** The reaction's name (`white_check_mark`), for a reaction: `ts` is then the reacted message's. */
+  reaction?: string;
   channelId: string;
   channelType: string;
   ts: string;
@@ -129,8 +139,9 @@ export interface SlackHeard {
 }
 
 /**
- * Keeps what the bot heard: a direct message to it, or a mention in a channel (each once, by channel and `ts`). The
- * bot's own messages and edits are not kept. Returns the new one, for the routines listening to the app.
+ * What the bot heard. A direct message to it and a mention in a channel are kept (each once, by channel and `ts`), so
+ * a channel reads as a conversation. Other messages of a channel it is in, and reactions, are only passed on to the
+ * routines listening: nothing is kept. The bot's own messages and edits are ignored. Returns the new one.
  */
 export async function ingestSlackEvent(
   db: Database,
@@ -138,30 +149,56 @@ export async function ingestSlackEvent(
   envelope: SlackEnvelope,
 ): Promise<SlackHeard | null> {
   const e = envelope.event;
-  if (envelope.type !== "event_callback" || !e || e.subtype || e.bot_id || !e.channel || !e.ts) return null;
+  if (envelope.type !== "event_callback" || !e) return null;
+  const botId = envelope.authorizations?.find((a) => a.is_bot !== false)?.user_id;
+  if (e.type === "reaction_added") {
+    // Never the bot's own (its `react` tool), and only on a message.
+    if (!botId || !e.user || e.user === botId || e.item?.type !== "message" || !e.item.channel || !e.item.ts)
+      return null;
+    if (!e.reaction) return null;
+    return {
+      kind: "reaction",
+      reaction: e.reaction,
+      channelId: e.item.channel,
+      channelType: "channel",
+      ts: e.item.ts,
+      threadTs: null,
+      sender: e.user,
+      text: `:${e.reaction}:`,
+    };
+  }
+  if (e.subtype || e.bot_id || !e.channel || !e.ts) return null;
   const direct = e.type === "message" && e.channel_type === "im";
-  if (!direct && e.type !== "app_mention") return null;
-  const row = {
-    orgId: connection.orgId,
-    connectionId: connection.id,
+  const inChannel = e.type === "message" && (e.channel_type === "channel" || e.channel_type === "group");
+  if (!direct && !inChannel && e.type !== "app_mention") return null;
+  // A mention reaches us twice (as a message and as `app_mention`): the message is left to `app_mention`.
+  if (inChannel && (!botId || (e.text ?? "").includes(`<@${botId}>`))) return null;
+  const heard: SlackHeard = {
+    kind: direct ? "dm" : inChannel ? "channel_message" : "mention",
     channelId: e.channel,
     channelType: direct ? "im" : "channel",
     ts: e.ts,
     threadTs: e.thread_ts ?? null,
-    senderId: e.user ?? null,
+    sender: e.user ?? null,
     text: (e.text ?? "").slice(0, MESSAGE_MAX),
-    kind: "message",
   };
-  const added = await db.insert(slackMessages).values(row).onConflictDoNothing().returning({ id: slackMessages.id });
-  if (added.length === 0) return null;
-  return {
-    channelId: row.channelId,
-    channelType: row.channelType,
-    ts: row.ts,
-    threadTs: row.threadTs,
-    sender: row.senderId,
-    text: row.text,
-  };
+  if (inChannel) return heard;
+  const added = await db
+    .insert(slackMessages)
+    .values({
+      orgId: connection.orgId,
+      connectionId: connection.id,
+      channelId: heard.channelId,
+      channelType: heard.channelType,
+      ts: heard.ts,
+      threadTs: heard.threadTs,
+      senderId: heard.sender,
+      text: heard.text,
+      kind: "message",
+    })
+    .onConflictDoNothing()
+    .returning({ id: slackMessages.id });
+  return added.length === 0 ? null : heard;
 }
 
 /** Drops what the app heard more than `SLACK_KEEP_DAYS` ago. */
@@ -174,7 +211,7 @@ export async function purgeSlackMessages(db: Database) {
 /** Where Slack sends the Events API requests on this server (one address for every Slack app connected). */
 export const SLACK_WEBHOOK_PATH = "/api/webhooks/slack";
 
-/** The bot scopes the app needs (`reactions:write` only for the agents that react; `assistant:write` for the "is thinking…" status). */
+/** The bot scopes the app needs (`reactions:write` only for the agents that react; the `*:history` and `reactions:read` ones for the routines on channel messages and reactions; `assistant:write` for the "is thinking…" status). */
 export const SLACK_BOT_SCOPES = [
   "app_mentions:read",
   "im:history",
@@ -184,6 +221,9 @@ export const SLACK_BOT_SCOPES = [
   "groups:read",
   "reactions:write",
   "assistant:write",
+  "channels:history",
+  "groups:history",
+  "reactions:read",
 ] as const;
 
 /**
@@ -212,7 +252,14 @@ export function slackAppManifest(publicUrl: string, name = "Agentes") {
     settings: {
       event_subscriptions: {
         request_url: `${publicUrl.replace(/\/$/, "")}${SLACK_WEBHOOK_PATH}`,
-        bot_events: ["app_mention", "message.im", "app_home_opened"],
+        bot_events: [
+          "app_mention",
+          "message.im",
+          "message.channels",
+          "message.groups",
+          "reaction_added",
+          "app_home_opened",
+        ],
       },
       org_deploy_enabled: false,
       socket_mode_enabled: false,
@@ -441,6 +488,23 @@ export async function setSlackThinking(http: typeof fetch, secret: ConnectionSec
     thread_ts: heard.threadTs ?? heard.ts,
     status: "is thinking…",
   }).catch(() => {});
+}
+
+/** The text of one message (what a reaction was put on), or "" when Slack won't say. Best effort. */
+export async function slackMessageText(http: typeof fetch, secret: ConnectionSecret, channel: string, ts: string) {
+  const answer = await slackCall<SlackAnswer & { messages?: { text?: string }[] }>(
+    http,
+    secret,
+    "conversations.history",
+    {
+      channel,
+      latest: ts,
+      oldest: ts,
+      inclusive: true,
+      limit: 1,
+    },
+  ).catch(() => null);
+  return (answer?.messages?.[0]?.text ?? "").slice(0, MESSAGE_MAX);
 }
 
 /** A message the bot sent, kept beside what it heard. */

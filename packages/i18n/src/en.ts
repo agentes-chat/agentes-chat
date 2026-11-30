@@ -10528,6 +10528,30 @@ export const en = {
         prompt:
           "Open this page: (paste the address here). If something important changed since last time, say what changed.",
       },
+      slackDm: {
+        name: "Answer Slack direct messages",
+        text: "When someone writes to the Slack app, the agent answers in the same conversation.",
+        prompt:
+          "Someone sent a direct message to the Slack app. Answer them with the Slack send_message tool, in the channel and thread the event came from (use the event's reply_thread_ts). Keep it short and helpful.",
+      },
+      slackQuestions: {
+        name: "Answer questions in a Slack channel",
+        text: "When someone writes in a channel the Slack app is in, the agent answers if it's a question it can help with.",
+        prompt:
+          "Read the new message in the Slack channel. If it is a question you can answer, reply in its thread with the Slack send_message tool (use the event's channel and ts as thread_ts). If it is not a question, or you can't help, do nothing and don't post.",
+      },
+      slackMention: {
+        name: "Answer when mentioned in Slack",
+        text: "When someone mentions the Slack app in a channel, the agent answers in that thread.",
+        prompt:
+          "Someone mentioned the Slack app in a channel. Answer them with the Slack send_message tool, in the thread the event came from (use the event's channel and reply_thread_ts). Keep it short and helpful.",
+      },
+      slackReaction: {
+        name: "Act on a Slack reaction",
+        text: "When someone reacts to a message in a channel the Slack app is in, the agent decides what to do.",
+        prompt:
+          "Someone reacted to a Slack message (the event has the reaction's name, the message's text, and its channel and ts). If the reaction is white_check_mark, create a task here from that message. For any other reaction, do nothing.",
+      },
       newTask: {
         name: "Sort new tasks",
         text: "When a task is created, the agent reviews it.",
@@ -10583,7 +10607,11 @@ export const en = {
       "issue.created": "Task created in agentes",
       "deploy.succeeded": "Deploy finished",
       "telegram.message": "Message to the Telegram bot",
-      "slack.message": "Message to Slack",
+      "slack.message": "Message to Slack (direct or mention)",
+      "slack.dm": "Direct message to Slack",
+      "slack.mention": "Mentioned in Slack",
+      "slack.channel_message": "Message in a Slack channel",
+      "slack.reaction": "Reaction in Slack",
     },
     when: { event: "When: {{event}}" },
     /** A GitHub pull request routine's filters, under its event in the form. */

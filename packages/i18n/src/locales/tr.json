@@ -9694,6 +9694,26 @@
         "name": "Hafta kapanışı",
         "text": "Cuma saat 17'de: kararlar ve açık işler.",
         "prompt": "Haftayı özetle: kararlar, kapanan görevler ve hâlâ açık olanlar."
+      },
+      "slackDm": {
+        "name": "Slack doğrudan mesajlarını yanıtla",
+        "text": "Biri Slack uygulamasına yazdığında ajan aynı konuşmada yanıt verir.",
+        "prompt": "Biri Slack uygulamasına doğrudan mesaj gönderdi. Slack'in send_message aracıyla, olayın geldiği kanalda ve konuda yanıt ver (olayın reply_thread_ts değerini kullan). Kısa ve yardımcı ol."
+      },
+      "slackQuestions": {
+        "name": "Slack kanalındaki soruları yanıtla",
+        "text": "Slack uygulamasının bulunduğu bir kanalda biri yazdığında, yardımcı olabileceği bir soruysa ajan yanıt verir.",
+        "prompt": "Slack kanalındaki yeni mesajı oku. Yanıtlayabileceğin bir soruysa, Slack'in send_message aracıyla konusunda yanıt ver (olayın channel ve ts değerlerini thread_ts olarak kullan). Soru değilse veya yardımcı olamıyorsan hiçbir şey yapma ve paylaşma."
+      },
+      "slackMention": {
+        "name": "Slack'te anıldığında yanıtla",
+        "text": "Biri bir kanalda Slack uygulamasını andığında ajan o konuda yanıt verir.",
+        "prompt": "Biri bir kanalda Slack uygulamasını andı. Slack'in send_message aracıyla, olayın geldiği konuda yanıt ver (olayın channel ve reply_thread_ts değerlerini kullan). Kısa ve yardımcı ol."
+      },
+      "slackReaction": {
+        "name": "Slack tepkisine göre davran",
+        "text": "Slack uygulamasının bulunduğu bir kanalda biri bir mesaja tepki verdiğinde ajan ne yapacağına karar verir.",
+        "prompt": "Biri bir Slack mesajına tepki verdi (olay tepkinin adını, mesajın metnini ve channel ile ts değerlerini içerir). Tepki white_check_mark ise bu mesajdan burada bir görev oluştur. Başka herhangi bir tepkide hiçbir şey yapma."
       }
     },
     "close": "Kapat",
@@ -9717,7 +9737,11 @@
         "message": "Telegram botuna mesaj"
       },
       "slack": {
-        "message": "Slack uygulamasına mesaj"
+        "message": "Slack'e mesaj (doğrudan veya anma)",
+        "dm": "Slack'te doğrudan mesaj",
+        "mention": "Slack'te anıldı",
+        "channel_message": "Slack kanalında mesaj",
+        "reaction": "Slack'te tepki"
       }
     },
     "when": {

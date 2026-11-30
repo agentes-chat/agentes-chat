@@ -4,7 +4,7 @@ import { type ArtifactDeps, fileBytesOf } from "../../artifacts";
 import { UUID } from "../../authority";
 import { NotFoundError } from "../../errors";
 import { connectorBudgetLeft } from "../../limits";
-import { fireRoutineEvent } from "../../routines";
+import { fireRoutineEvent, type RoutineEvent } from "../../routines";
 import { replyThreadOf } from "../../runs";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../../tools/types";
 import { CONNECTOR_CATALOG, connectorScope, fillTitle } from "../catalog";
@@ -21,7 +21,7 @@ import {
 import { exposedToolName } from "../mcp";
 import { auditLabel, personalTool, usableConnections } from "../personal";
 import { NATIVE_SERVICES } from "./services";
-import { ingestSlackEvent, type SlackEnvelope, setSlackThinking, slackSignatureOk } from "./slack";
+import { ingestSlackEvent, type SlackEnvelope, setSlackThinking, slackMessageText, slackSignatureOk } from "./slack";
 import { ingestTelegramUpdates, pollTelegram, type TgUpdate } from "./telegram";
 import { type NativeCall, NativeError } from "./types";
 
@@ -315,22 +315,42 @@ export async function handleSlackWebhook(
   // The "is thinking…" of a direct message: not waited for (Slack wants its answer within 3 seconds).
   const secret = await openConnectionSecret(deps.keyWrappers, connection).catch(() => null);
   if (secret) void setSlackThinking(deps.http ?? fetch, secret, heard);
-  const fired = await fireRoutineEvent(
-    { db: deps.db },
-    connection.orgId,
-    "slack.message",
-    {
-      summary: `${heard.sender ?? "Someone"} wrote to ${connection.accountLabel ?? "the app"} on Slack: ${heard.text.slice(0, 200)}`,
-      channel: heard.channelId,
-      from: heard.sender,
-      text: heard.text,
-      ts: heard.ts,
-      thread_ts: heard.threadTs,
-      // Where to answer: in the thread of the message (a direct message's own thread for a first message).
-      reply_thread_ts: heard.threadTs ?? heard.ts,
-    },
-    { dedupeKey: `slack:${connection.id}:${heard.channelId}:${heard.ts}` },
-  );
+  // A reaction carries only its name: the message it was put on is what a routine reads.
+  if (heard.kind === "reaction" && secret) {
+    heard.text = (await slackMessageText(deps.http ?? fetch, secret, heard.channelId, heard.ts)) || heard.text;
+  }
+  const events: RoutineEvent[] =
+    heard.kind === "dm"
+      ? ["slack.dm", "slack.message"]
+      : heard.kind === "mention"
+        ? ["slack.mention", "slack.message"]
+        : heard.kind === "reaction"
+          ? ["slack.reaction"]
+          : ["slack.channel_message"];
+  const wrote =
+    heard.kind === "reaction" ? `reacted :${heard.reaction}: in` : heard.kind === "dm" ? "wrote to" : "wrote in";
+  let fired = 0;
+  for (const event of events) {
+    fired += await fireRoutineEvent(
+      { db: deps.db },
+      connection.orgId,
+      event,
+      {
+        summary: `${heard.sender ?? "Someone"} ${wrote} ${connection.accountLabel ?? "the app"} on Slack: ${heard.text.slice(0, 200)}`,
+        channel: heard.channelId,
+        from: heard.sender,
+        text: heard.text,
+        ts: heard.ts,
+        thread_ts: heard.threadTs,
+        ...(heard.reaction ? { reaction: heard.reaction } : {}),
+        // Where to answer: in the thread of the message (a direct message's own thread for a first message).
+        reply_thread_ts: heard.threadTs ?? heard.ts,
+      },
+      {
+        dedupeKey: `slack:${connection.id}:${heard.kind}:${heard.channelId}:${heard.ts}:${heard.sender ?? ""}:${heard.reaction ?? ""}`,
+      },
+    );
+  }
   return { fired };
 }
 
