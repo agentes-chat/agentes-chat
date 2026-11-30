@@ -21323,6 +21323,18 @@
   "scopes.custom_write.description": {
     "value": "Use the write tools. Those marked sensitive always ask for approval."
   },
+  "scopes.slack_app_messages_read.label": {
+    "value": "Read messages"
+  },
+  "scopes.slack_app_messages_read.description": {
+    "value": "List the bot's channels and read what people wrote to it."
+  },
+  "scopes.slack_app_messages_write.label": {
+    "value": "Send messages"
+  },
+  "scopes.slack_app_messages_write.description": {
+    "value": "Send messages as the bot to the channels and conversations it is in."
+  },
   "scopes.telegram_messages_read.label": {
     "value": "Read messages"
   },
@@ -23577,6 +23589,9 @@
   },
   "routines.event.telegram.message": {
     "value": "Message to the Telegram bot"
+  },
+  "routines.event.slack.message": {
+    "value": "Message to the Slack app"
   },
   "routines.when.event": {
     "value": "When: {{event}}"
@@ -36126,6 +36141,12 @@
   "connectors.can.database.3": {
     "value": "Never changes anything"
   },
+  "connectors.can.slack_app.1": {
+    "value": "Read what people write to the bot"
+  },
+  "connectors.can.slack_app.2": {
+    "value": "Send messages as the bot"
+  },
   "connectors.can.telegram.1": {
     "value": "Read what people write to the bot"
   },
@@ -36599,6 +36620,9 @@
   },
   "connectors.descriptions.whatsapp": {
     "value": "WhatsApp Business messages and templates."
+  },
+  "connectors.descriptions.slack_app": {
+    "value": "A Slack app of yours: people message its bot, and agents answer in Slack."
   },
   "connectors.descriptions.telegram": {
     "value": "A Telegram bot of yours: its chats, groups and channels."
@@ -39893,6 +39917,21 @@
   },
   "connectFlow.git.tokenHelp.git": {
     "value": "The token the server takes as git's password. If it wants a username, type username:token."
+  },
+  "connectFlow.slackApp.token": {
+    "value": "Bot token"
+  },
+  "connectFlow.slackApp.signingSecret": {
+    "value": "Signing secret"
+  },
+  "connectFlow.slackApp.copyManifest": {
+    "value": "Copy the app manifest"
+  },
+  "connectFlow.slackApp.manifestCopied": {
+    "value": "Manifest copied"
+  },
+  "connectFlow.slackApp.steps": {
+    "value": "1. Copy the app manifest here. 2. In api.slack.com/apps choose Create New App, From a manifest, and paste it: it sets the bot, its permissions and the events address. 3. Install the app, then paste its Bot User OAuth Token (xoxb-…) here, with the signing secret from Basic Information. The server must be reachable from the internet."
   },
   "connectFlow.telegram.token": {
     "value": "Bot token"

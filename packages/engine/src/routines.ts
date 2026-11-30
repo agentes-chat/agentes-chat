@@ -186,6 +186,8 @@ export const ROUTINE_EVENTS = [
   "webhook.received",
   /** A message to the workspace's Telegram bot: a private chat with it, or one that mentions or answers it (ADR 0170). */
   "telegram.message",
+  /** A direct message to the workspace's Slack app, or a mention of it in a channel (ADR 0170). */
+  "slack.message",
 ] as const;
 export type RoutineEvent = (typeof ROUTINE_EVENTS)[number];
 /**
