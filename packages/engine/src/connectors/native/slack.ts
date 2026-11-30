@@ -120,11 +120,16 @@ export interface SlackEnvelope {
     text?: string;
     ts?: string;
     thread_ts?: string;
+    /** When it happened (a join has no message `ts`). */
+    event_ts?: string;
   };
 }
 
-/** What the app heard: a direct message, a mention, any other message of a channel it is in, or a reaction. */
-export type SlackKind = "dm" | "mention" | "channel_message" | "reaction";
+/**
+ * What the app heard: a direct message, a mention, any other message of a channel it is in, a reaction, or someone
+ * joining a channel it is in.
+ */
+export type SlackKind = "dm" | "mention" | "channel_message" | "reaction" | "member_joined";
 
 export interface SlackHeard {
   kind: SlackKind;
@@ -165,6 +170,21 @@ export async function ingestSlackEvent(
       threadTs: null,
       sender: e.user,
       text: `:${e.reaction}:`,
+    };
+  }
+  if (e.type === "member_joined_channel") {
+    // Never the bot's own join (it was added to the channel).
+    if (!botId || !e.user || e.user === botId || !e.channel) return null;
+    const ts = e.event_ts ?? envelope.event_id ?? "";
+    if (!ts) return null;
+    return {
+      kind: "member_joined",
+      channelId: e.channel,
+      channelType: "channel",
+      ts,
+      threadTs: null,
+      sender: e.user,
+      text: `<@${e.user}> joined <#${e.channel}>`,
     };
   }
   if (e.subtype || e.bot_id || !e.channel || !e.ts) return null;
@@ -258,6 +278,7 @@ export function slackAppManifest(publicUrl: string, name = "Agentes") {
           "message.channels",
           "message.groups",
           "reaction_added",
+          "member_joined_channel",
           "app_home_opened",
         ],
       },

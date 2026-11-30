@@ -199,6 +199,50 @@ test("a routine picks what it hears: a direct message, a mention, a channel mess
   expect(slack.calls.some((c) => c.method === "conversations.history")).toBe(true);
 });
 
+test("a routine can listen to one Slack channel, and someone joining a channel fires its routine once", async () => {
+  const slack = fakeSlack();
+  await world(slack.http);
+  await createApiKeyConnection(deps(slack.http), f.owner.id, f.org.id, {
+    connector: "slack-app",
+    apiKey: TOKEN,
+    signingSecret: SIGNING,
+  });
+  const routine = (event: "slack.channel_message" | "slack.member_joined", channel?: string) =>
+    createRoutine(routineDeps(f), f.owner.id, f.org.id, {
+      agentId: f.agent.id,
+      prompt: `On ${event} in ${channel ?? "any channel"}`,
+      target: { type: "channel", channelId: f.general.id },
+      trigger: { type: "event", event, channel },
+    });
+  const sales = await routine("slack.channel_message", "#C2SALES");
+  expect(sales.trigger).toEqual({ type: "event", event: "slack.channel_message", channel: "C2SALES" });
+  await routine("slack.member_joined");
+  await expect(routine("slack.channel_message", "sales")).rejects.toThrow("A Slack channel ID looks like C0123ABCD");
+
+  const hook = (payload: unknown) => {
+    const s = signed(payload);
+    return handleSlackWebhook(deps(slack.http), s.headers, s.raw);
+  };
+  const withBot = (e: Record<string, unknown>, id = `Ev${Math.random()}`) => ({
+    type: "event_callback",
+    team_id: "T1",
+    event_id: id,
+    authorizations: [{ user_id: "UBOT", is_bot: true }],
+    event: e,
+  });
+  const message = { type: "message", channel_type: "channel", user: "U1", text: "Price list?" };
+
+  // The filtered routine hears its channel only.
+  expect(await hook(withBot({ ...message, channel: "C2SALES", ts: "4.1" }))).toEqual({ fired: 1 });
+  expect(await hook(withBot({ ...message, channel: "C1", ts: "4.2" }))).toEqual({ fired: 0 });
+
+  // A join fires the unfiltered routine, once even when Slack retries; the bot's own join fires nothing.
+  const join = { type: "member_joined_channel", user: "U7", channel: "C1", event_ts: "5.1" };
+  expect(await hook(withBot(join, "EvJoin"))).toEqual({ fired: 1 });
+  expect(await hook(withBot(join, "EvJoin"))).toEqual({ fired: 0 });
+  expect(await hook(withBot({ ...join, user: "UBOT", event_ts: "5.2" }))).toEqual({ fired: 0 });
+});
+
 test("agents list the bot's channels, read what it heard and answer in a thread", async () => {
   const slack = fakeSlack();
   const ctx = await world(slack.http);
@@ -287,6 +331,7 @@ test("the manifest points Slack at this server's events address with the scopes 
       "message.channels",
       "message.groups",
       "reaction_added",
+      "member_joined_channel",
       "app_home_opened",
     ],
   });
@@ -296,5 +341,6 @@ test("the manifest points Slack at this server's events address with the scopes 
   expect(m.oauth_config.scopes.bot).toContain("assistant:write");
   expect(m.oauth_config.scopes.bot).toContain("channels:history");
   expect(m.oauth_config.scopes.bot).toContain("reactions:read");
+  expect(m.oauth_config.scopes.bot).toContain("channels:read");
   expect(m.features.agent_view.suggested_prompts.length).toBeLessThanOrEqual(4);
 });

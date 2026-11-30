@@ -11039,6 +11039,12 @@ export const en = {
         prompt:
           "Someone reacted to a Slack message (the event has the reaction's name, the message's text, and its channel and ts). If the reaction is white_check_mark, create a task here from that message. For any other reaction, do nothing.",
       },
+      slackWelcome: {
+        name: "Welcome new Slack channel members",
+        text: "When someone joins a channel the Slack app is in, the agent welcomes them there.",
+        prompt:
+          "Someone joined a Slack channel (the event has their user ID in from and the channel ID in channel). Post a short, friendly welcome in that channel with the Slack send_message tool, mentioning them as <@user ID>, and say in one line what the channel is for if you know.",
+      },
       newTask: {
         name: "Sort new tasks",
         text: "When a task is created, the agent reviews it.",
@@ -11099,6 +11105,7 @@ export const en = {
       "slack.mention": "Mentioned in Slack",
       "slack.channel_message": "Message in a Slack channel",
       "slack.reaction": "Reaction in Slack",
+      "slack.member_joined": "Someone joined a Slack channel",
     },
     when: { event: "When: {{event}}" },
     /** A GitHub pull request routine's filters, under its event in the form. */
@@ -11150,6 +11157,9 @@ export const en = {
       timezone: "Time zone",
       event: "Event",
       eventHelp: "Comes through {{org}}'s connectors. The agent gets the event as context.",
+      slackChannel: "Slack channel",
+      slackChannelHelp:
+        "Only this channel's events start it. Paste the channel ID (in Slack: channel name › About, at the bottom, like C0123ABCD). Empty: every channel the app is in.",
       cancel: "Cancel",
       create: "Create routine",
       created: "Routine created.",

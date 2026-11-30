@@ -10416,6 +10416,31 @@
         "text": "Tous les jours à 9 h, seulement si elle change.",
         "prompt": "Ouvrez cette page : (collez l'adresse ici). Si quelque chose d'important a changé depuis la dernière fois, dites quoi."
       },
+      "slackDm": {
+        "name": "Répondre aux messages privés Slack",
+        "text": "Quand quelqu'un écrit à l'app Slack, l'agent répond dans la même conversation.",
+        "prompt": "Quelqu'un a envoyé un message privé à l'app Slack. Réponds-lui avec l'outil send_message de Slack, dans le canal et le fil d'où vient l'événement (utilise le reply_thread_ts de l'événement). Sois bref et utile."
+      },
+      "slackQuestions": {
+        "name": "Répondre aux questions dans un canal Slack",
+        "text": "Quand quelqu'un écrit dans un canal où se trouve l'app Slack, l'agent répond si c'est une question à laquelle il peut aider.",
+        "prompt": "Lis le nouveau message du canal Slack. Si c'est une question à laquelle tu peux répondre, réponds dans son fil avec l'outil send_message de Slack (utilise le channel et le ts de l'événement comme thread_ts). Si ce n'est pas une question, ou si tu ne peux pas aider, ne fais rien et ne publie rien."
+      },
+      "slackMention": {
+        "name": "Répondre quand on est mentionné dans Slack",
+        "text": "Quand quelqu'un mentionne l'app Slack dans un canal, l'agent répond dans ce fil.",
+        "prompt": "Quelqu'un a mentionné l'app Slack dans un canal. Réponds-lui avec l'outil send_message de Slack, dans le fil d'où vient l'événement (utilise le channel et le reply_thread_ts de l'événement). Sois bref et utile."
+      },
+      "slackReaction": {
+        "name": "Agir sur une réaction Slack",
+        "text": "Quand quelqu'un réagit à un message dans un canal où se trouve l'app Slack, l'agent décide quoi faire.",
+        "prompt": "Quelqu'un a réagi à un message Slack (l'événement contient le nom de la réaction, le texte du message, son channel et son ts). Si la réaction est white_check_mark, crée ici une tâche à partir de ce message. Pour toute autre réaction, ne fais rien."
+      },
+      "slackWelcome": {
+        "name": "Accueillir les nouveaux membres d'un canal Slack",
+        "text": "Quand quelqu'un rejoint un canal où se trouve l'app Slack, l'agent l'y accueille.",
+        "prompt": "Quelqu'un a rejoint un canal Slack (l'événement contient son ID d'utilisateur dans from et l'ID du canal dans channel). Publie un court message de bienvenue chaleureux dans ce canal avec l'outil send_message de Slack, en le mentionnant sous la forme <@ID utilisateur>, et dis en une ligne à quoi sert le canal si tu le sais."
+      },
       "newTask": {
         "name": "Trier les nouvelles tâches",
         "text": "À la création d'une tâche, l'agent la vérifie.",
@@ -10455,26 +10480,6 @@
         "name": "Bilan de la semaine",
         "text": "Le vendredi à 17 h : décisions et points ouverts.",
         "prompt": "Résume la semaine : décisions, tâches terminées et ce qui reste ouvert."
-      },
-      "slackDm": {
-        "name": "Répondre aux messages privés Slack",
-        "text": "Quand quelqu'un écrit à l'app Slack, l'agent répond dans la même conversation.",
-        "prompt": "Quelqu'un a envoyé un message privé à l'app Slack. Réponds-lui avec l'outil send_message de Slack, dans le canal et le fil d'où vient l'événement (utilise le reply_thread_ts de l'événement). Sois bref et utile."
-      },
-      "slackQuestions": {
-        "name": "Répondre aux questions dans un canal Slack",
-        "text": "Quand quelqu'un écrit dans un canal où se trouve l'app Slack, l'agent répond si c'est une question à laquelle il peut aider.",
-        "prompt": "Lis le nouveau message du canal Slack. Si c'est une question à laquelle tu peux répondre, réponds dans son fil avec l'outil send_message de Slack (utilise le channel et le ts de l'événement comme thread_ts). Si ce n'est pas une question, ou si tu ne peux pas aider, ne fais rien et ne publie rien."
-      },
-      "slackMention": {
-        "name": "Répondre quand on est mentionné dans Slack",
-        "text": "Quand quelqu'un mentionne l'app Slack dans un canal, l'agent répond dans ce fil.",
-        "prompt": "Quelqu'un a mentionné l'app Slack dans un canal. Réponds-lui avec l'outil send_message de Slack, dans le fil d'où vient l'événement (utilise le channel et le reply_thread_ts de l'événement). Sois bref et utile."
-      },
-      "slackReaction": {
-        "name": "Agir sur une réaction Slack",
-        "text": "Quand quelqu'un réagit à un message dans un canal où se trouve l'app Slack, l'agent décide quoi faire.",
-        "prompt": "Quelqu'un a réagi à un message Slack (l'événement contient le nom de la réaction, le texte du message, son channel et son ts). Si la réaction est white_check_mark, crée ici une tâche à partir de ce message. Pour toute autre réaction, ne fais rien."
       }
     },
     "close": "Fermer",
@@ -10502,7 +10507,8 @@
         "dm": "Message privé sur Slack",
         "mention": "Mentionné dans Slack",
         "channel_message": "Message dans un canal Slack",
-        "reaction": "Réaction dans Slack"
+        "reaction": "Réaction dans Slack",
+        "member_joined": "Quelqu'un a rejoint un canal Slack"
       }
     },
     "when": {
@@ -10561,6 +10567,8 @@
       "timezone": "Fuseau horaire",
       "event": "Événement",
       "eventHelp": "Arrive par les connecteurs de {{org}}. L'agent reçoit l'événement comme contexte.",
+      "slackChannel": "Canal Slack",
+      "slackChannelHelp": "Seuls les événements de ce canal la déclenchent. Collez l'ID du canal (dans Slack : nom du canal › À propos, tout en bas, comme C0123ABCD). Vide : tous les canaux où se trouve l'app.",
       "cancel": "Annuler",
       "create": "Créer la routine",
       "created": "Routine créée.",

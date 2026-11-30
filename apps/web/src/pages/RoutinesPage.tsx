@@ -188,6 +188,14 @@ import { useToast } from "@/lib/toast";
 import "./issues.css";
 import "./routines.css";
 
+/** The Slack events a routine may narrow to one channel (the engine's `SLACK_CHANNEL_EVENTS`). */
+const SLACK_CHANNEL_EVENTS: ReadonlySet<RoutineEvent> = new Set([
+  "slack.mention",
+  "slack.channel_message",
+  "slack.reaction",
+  "slack.member_joined",
+]);
+
 export const ROUTINE_EVENTS: RoutineEvent[] = [
   "sentry.issue_created",
   "github.pr_opened",
@@ -202,6 +210,7 @@ export const ROUTINE_EVENTS: RoutineEvent[] = [
   "slack.mention",
   "slack.channel_message",
   "slack.reaction",
+  "slack.member_joined",
 ];
 
 /** Started by something happening (an event, an email, a webhook call), not by the clock. */
@@ -2729,6 +2738,9 @@ function RoutineDialog({
   );
   const [capOk, setCapOk] = useState(true);
   const githubEvent = kind === "event" && isGitHubPrEvent(event);
+  // A Slack event's channel (its ID): empty hears every channel.
+  const [channel, setChannel] = useState(routine?.trigger.type === "event" ? (routine.trigger.channel ?? "") : "");
+  const eventChannel = SLACK_CHANNEL_EVENTS.has(event) ? channel.trim() : "";
   // When it posts.
   const [report, setReport] = useState<RoutineReport>(routine?.report ?? "when_new");
   const say = useSay();
@@ -2820,7 +2832,12 @@ function RoutineDialog({
         : kind === "email"
           ? emailTrigger()
           : kind === "event"
-            ? { type: "event", event, ...(githubEvent ? { github } : {}) }
+            ? {
+                type: "event",
+                event,
+                ...(githubEvent ? { github } : {}),
+                ...(eventChannel ? { channel: eventChannel } : {}),
+              }
             : once
               ? {
                   type: "once",
@@ -2860,7 +2877,8 @@ function RoutineDialog({
             : kind === "event"
               ? r.trigger.type !== "event" ||
                 r.trigger.event !== event ||
-                (githubEvent && !sameGitHubFilter(github, githubFilterOf(r.trigger.github)))
+                (githubEvent && !sameGitHubFilter(github, githubFilterOf(r.trigger.github))) ||
+                (r.trigger.channel ?? "") !== eventChannel
               : once
                 ? r.trigger.type !== "once" ||
                   JSON.stringify(trigger()) !== JSON.stringify({ type: "once", at: r.trigger.at, timezone: savedZone })
@@ -3167,6 +3185,26 @@ function RoutineDialog({
                 )}
                 {githubEvent && (
                   <GitHubRoutineFilters event={event} value={github} onChange={setGithub} onCapValid={setCapOk} />
+                )}
+                {kind === "event" && SLACK_CHANNEL_EVENTS.has(event) && (
+                  <Field
+                    label={t("routines.form.slackChannel")}
+                    id="nr-slack-channel"
+                    hint={{
+                      name: t("common.about", { label: t("routines.form.slackChannel") }),
+                      text: t("routines.form.slackChannelHelp"),
+                    }}
+                  >
+                    <Input
+                      id="nr-slack-channel"
+                      value={channel}
+                      placeholder="C0123ABCD"
+                      maxLength={40}
+                      spellCheck={false}
+                      autoCapitalize="off"
+                      onChange={(e) => setChannel(e.target.value)}
+                    />
+                  </Field>
                 )}
                 {/* A pull request's events also come without a webhook: its page shows the setup when none reaches. */}
                 {kind === "event" && eventWebhook(event) && !githubEvent && (
