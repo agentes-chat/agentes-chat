@@ -67,9 +67,10 @@ import { turnZoneEnv } from "./turn-zone";
  * - Codex picks its thread id (`thread.started`): our session id → that
  *   thread lives in `<runner home>/brain/codex-threads.json`. A runner that
  *   lost it starts a new thread (with the instructions again).
- * - Events: `agent_message` (exec has no deltas: the last completed one is
- *   the answer, sent whole as one `text_delta`, `last.txt` when the stream had
- *   none), `command_execution` / `file_change` (`tool_call` already executed,
+ * - Events: a completed `agent_message` marked commentary is a public note.
+ *   Older CLIs omit the phase; a following tool or message distinguishes narration
+ *   from the final answer. The answer is sent whole, with `last.txt` as a fallback.
+ *   `command_execution` / `file_change` (`tool_call` already executed,
  *   for the transcript), `turn.completed` usage (the plan's), `turn.failed`
  *   (the error; a usage limit is `limit` first). `error` events alone don't
  *   end a turn (Codex retries after some); exit code and `turn.failed` decide.
@@ -94,12 +95,14 @@ export const CODEX_TOOL_OUTPUT_MAX = 4000;
 export const CODEX_THREADS_MAX = 2000;
 const KILL_GRACE_MS = 5000;
 const CODEX_LOGIN_STATUS_MS = 5000;
+/** A silence marker at the end of a line must not surface as progress. */
+const SILENT_LINE = /(?:^|[^\p{L}\p{N}])no[_-]?reply[\p{P}\s]*$/imu;
 
 /** The engine's `BrainEvent` (ADR 0032 contract), as the runner sends it in `brain.event`. */
 export type CodexBrainEvent =
   | { type: "text_delta"; text: string }
-  /** Its reasoning summary: what it is working on, the work's narration (never the reply). */
-  | { type: "note"; text: string }
+  /** Narration. A public note came from a message the agent wrote to the person. */
+  | { type: "note"; text: string; public?: true }
   /** Grok Build, read with Claude Code's parser: a call of its own as it starts. */
   | { type: "tool_started"; id: string; name: string }
   | {
@@ -686,15 +689,30 @@ export class CodexEventMapper {
   completed = false;
   failed?: string;
   lastError?: string;
+  private unphased?: string;
+  private readonly seenMessages = new Set<string>();
   /** The turn ran a command, changed a file or called our bridge: a cut now loses work the API couldn't see. */
   private worked = false;
 
   constructor(
-    private readonly opts: { cwd: string; model?: string; redact?: (text: string) => string } = { cwd: "" },
+    private readonly opts: { cwd: string; model?: string; redact?: (text: string) => string; chat?: boolean } = {
+      cwd: "",
+    },
   ) {}
 
   private clean(text: string) {
     return this.opts.redact ? this.opts.redact(text) : text;
+  }
+
+  private publicNote(text?: string): CodexBrainEvent[] {
+    // Chat's tool guard can still reject the turn. The silence marker is for the server alone.
+    return text && !this.opts.chat && !SILENT_LINE.test(text) ? [{ type: "note", text, public: true }] : [];
+  }
+
+  private releaseUnphased() {
+    const note = this.publicNote(this.unphased);
+    this.unphased = undefined;
+    return note;
   }
 
   private rel(p: string) {
@@ -746,21 +764,36 @@ export class CodexEventMapper {
       case "error":
         this.lastError = this.clean(str(ev.message) || "error");
         return [];
+      case "item.started":
       case "item.completed": {
         const item = (ev.item ?? {}) as Record<string, unknown>;
+        const tool = item.type === "command_execution" || item.type === "file_change" || item.type === "mcp_tool_call";
+        const notes =
+          tool || item.type === "web_search" || item.type === "collab_tool_call" ? this.releaseUnphased() : [];
+        if (ev.type === "item.started") return notes;
         const id = str(item.id) || `codex-${Math.random().toString(36).slice(2)}`;
-        if (item.type === "command_execution" || item.type === "file_change" || item.type === "mcp_tool_call")
-          this.worked = true;
+        if (tool) this.worked = true;
         switch (item.type) {
           case "agent_message": {
-            const t = str(item.text);
-            if (t.trim()) this.answer = this.clean(t);
-            return [];
+            const raw = str(item.text);
+            if (!raw.trim() || (item.phase != null && item.phase !== "commentary" && item.phase !== "final_answer"))
+              return [];
+            if (typeof item.id === "string" && item.id) {
+              if (this.seenMessages.has(item.id)) return [];
+              this.seenMessages.add(item.id);
+            }
+            const previous = this.releaseUnphased();
+            const text = this.clean(raw);
+            if (item.phase === "commentary") previous.push(...this.publicNote(text));
+            else if (item.phase === "final_answer") this.answer = text;
+            else this.unphased = text;
+            return previous;
           }
           case "reasoning":
             return reasoningNotes([item.text], (t) => this.clean(t));
           case "command_execution":
             return [
+              ...notes,
               codexCommandCall(
                 {
                   id,
@@ -776,10 +809,10 @@ export class CodexEventMapper {
             const changes = (Array.isArray(item.changes) ? (item.changes as Record<string, unknown>[]) : []).flatMap(
               (c) => (str(c?.path) ? [{ path: this.rel(str(c.path)), kind: str(c.kind) || "update" }] : []),
             );
-            return [codexFileChangeCall({ id, changes, failed: item.status === "failed" })];
+            return [...notes, codexFileChangeCall({ id, changes, failed: item.status === "failed" })];
           }
           default:
-            return [];
+            return notes;
         }
       }
       default:
@@ -798,9 +831,10 @@ export class CodexEventMapper {
             ? "Codex ended without finishing the turn"
             : `Codex exited with code ${input.exitCode ?? "?"}${input.stderr ? `: ${this.clean(input.stderr)}` : ""}`)));
     if (problem) return codexProblem(problem, this.failed !== undefined, this.worked);
-    const text = this.answer ?? this.clean(input.lastFile?.trim() ?? "");
+    const text =
+      this.answer ?? (input.lastFile === undefined ? (this.unphased ?? "") : this.clean(input.lastFile.trim()));
     return [
-      ...(text ? [{ type: "text_delta" as const, text }] : []),
+      ...(text && !SILENT_LINE.test(text) ? [{ type: "text_delta" as const, text }] : []),
       { type: "done", text, session: { id: input.sessionId } },
     ];
   }
@@ -990,6 +1024,7 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
   const env = input.account ? accountEnv("codex", input.account.home, base) : base;
   const mapper = new CodexEventMapper({
     cwd: input.cwd,
+    chat: input.chat,
     ...(input.model ? { model: input.model } : {}),
     ...(opts.redact ? { redact: opts.redact } : {}),
   });

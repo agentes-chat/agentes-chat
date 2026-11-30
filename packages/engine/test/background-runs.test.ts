@@ -433,6 +433,7 @@ describe("a routine's background run never posts by itself", () => {
     const machineId = await computerAgent();
     const { brain } = scriptedBrain(async function* (_n, turn) {
       const id = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId };
+      yield { type: "note", text: "Checking the environment.", public: true };
       const result = await executeToolForRun(f.jobDeps, id, { id: "c-1", name: "check_env", input: {} });
       yield { type: "text_delta", text: "Verifiquei o ambiente." };
       yield { type: "tool_call", id: "c-1", name: "check_env", input: {}, executed: result };
@@ -443,10 +444,13 @@ describe("a routine's background run never posts by itself", () => {
       brains: { claude_code: () => brain },
       machines: { status: async (id) => statusOf(id) },
     });
-    const { run, routineRun } = await backgroundRun();
+    const { run, routineRun, room } = await backgroundRun();
+    const roomEvents = f.listen(room.id);
+    const reportEvents = f.listen(f.general.id);
     await drainOutbox(f.db, handlers);
 
     expect(checks).toBe(1);
+    expect([...roomEvents, ...reportEvents].some((event) => event.type === "agent.typing")).toBe(false);
     expect((await runById(run.id))?.status).toBe("failed");
     expect(await agentMessages()).toEqual([]);
     expect(f.provider.calls).toHaveLength(0);

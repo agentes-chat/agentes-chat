@@ -7705,7 +7705,7 @@ async function thinkOnce(
     /** A subagent or a workflow of its own while it works (`tool_progress`, ADR 0215). */
     onProgress?(progress: Extract<BrainEvent, { type: "tool_progress" }>): void;
     /** A note it wrote between its calls, apart from its text (`note`). */
-    onNote?(text: string): void;
+    onNote?(text: string, isPublic?: true): void;
     /** A file a tool of the brain's own made in the agent's folder (`file`). */
     onFile?(path: string): void;
     /** Messages handed to the turn mid-turn that it read (live steering). */
@@ -7771,7 +7771,7 @@ async function thinkOnce(
     if (event.type === "text_delta") onDelta(event.text);
     else if (event.type === "tool_started") hooks.onStarted?.(event);
     else if (event.type === "tool_progress") hooks.onProgress?.(event);
-    else if (event.type === "note") hooks.onNote?.(event.text);
+    else if (event.type === "note") hooks.onNote?.(event.text, event.public);
     else if (event.type === "stalled") hooks.onStalled?.(event);
     else if (event.type === "tool_call") {
       // Executed elsewhere (a computer brain through the runner bridge, which recorded its steps): shown only.
@@ -8157,11 +8157,23 @@ function createTurnText(
     return out;
   };
   let pending: Promise<void> = Promise.resolve();
+  let typing = false;
+  const signalTyping = () => {
+    if (typing || first.quiet) return;
+    typing = true;
+    pending = pending.then(() => publishChannelEvent(pubsub, { type: "agent.typing", ...where }));
+  };
   /** The notes its API kept apart from its text this turn (`note`): narration, as text before a call is. */
   const notes: string[] = [];
   return {
     /** A note it wrote between its calls (`BrainEvent` `note`): the next call's step line, never the reply. */
-    note(text: string) {
+    note(text: string, isPublic?: true) {
+      if (isPublic) {
+        if (endsWithSentinel(text)) return;
+        text = stripSentinel(text);
+        if (!text) return;
+        signalTyping();
+      }
       notes.push(text);
       if (!first.quiet) holdStepWords(run.id, scrubbed(text.slice(0, STEP_HELD_MAX)));
     },
@@ -8172,7 +8184,7 @@ function createTurnText(
         started = true;
         first.onFirst?.();
         // Published in order: the apps say it writes, its words wait for its message.
-        if (!first.quiet) pending = pending.then(() => publishChannelEvent(pubsub, { type: "agent.typing", ...where }));
+        signalTyping();
       }
       all += text;
       if (text) marks.push([Date.now(), all.length]);
