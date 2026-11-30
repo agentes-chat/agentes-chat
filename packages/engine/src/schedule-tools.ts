@@ -209,7 +209,9 @@ function whenText(t: RoutineTrigger) {
   }
   if (t.type === "once") return `once, ${t.description}`;
   if (t.type === "event")
-    return `when ${EVENT_WORDS[t.event]}${t.channel ? ` (only in the Slack channel ${t.channel})` : ""}`;
+    return `when ${EVENT_WORDS[t.event]}${t.channel ? ` (only in the Slack channel ${t.channel})` : ""}${
+      t.connection ? ` (only the bot of connection ${t.connection})` : ""
+    }`;
   // Never the address itself: it is a secret, shown only in Routines.
   if (t.type === "webhook")
     return `when ${EVENT_WORDS["webhook.received"]} with ${t.methods.join(" or ")}${t.signed ? " (signed calls only)" : ""}${
@@ -433,7 +435,12 @@ async function triggerOf(ctx: ToolContext, raw: Record<string, unknown>): Promis
   }
   const event = str(raw.event) as RoutineEvent;
   if (!TOOL_EVENTS.includes(event)) throw new Error(`Say which event (event): one of ${TOOL_EVENTS.join(", ")}.`);
-  return { type: "event", event, ...(str(raw.channel).trim() ? { channel: str(raw.channel).trim() } : {}) };
+  return {
+    type: "event",
+    event,
+    ...(str(raw.channel).trim() ? { channel: str(raw.channel).trim() } : {}),
+    ...(str(raw.bot).trim() ? { connection: str(raw.bot).trim() } : {}),
+  };
 }
 
 /**
@@ -504,7 +511,7 @@ export const SCHEDULE_INPUT = {
 const TRIGGER_SCHEMA = {
   type: "object",
   description:
-    'Instead of a schedule: run when something happens. `type: "email"` with `mailbox` (its address; left out, the only one you can read), `folder` (default the inbox) and optional filters `from` (addresses or @domains), `subject` and `text` (words). `type: "webhook"`: the routine gets an address of its own that another service calls to start it, with what it sends as the run\'s data; `methods` the HTTP methods it answers (default POST; with GET the query string is the data); `group_by` a dot path into each call\'s data (`conversation.id`, `contact.id`) when calls are about separate conversations: calls with the same value there run one after another, in order, and different ones run side by side ("" turns it off: every call waits in one line). Set it only from what the calls really carry, a value every call about one conversation has. `type: "event"` with `event`; for a Slack mention, channel message, reaction or member joined, optional `channel` (a Slack channel ID like C0123ABCD) to hear only that channel.',
+    'Instead of a schedule: run when something happens. `type: "email"` with `mailbox` (its address; left out, the only one you can read), `folder` (default the inbox) and optional filters `from` (addresses or @domains), `subject` and `text` (words). `type: "webhook"`: the routine gets an address of its own that another service calls to start it, with what it sends as the run\'s data; `methods` the HTTP methods it answers (default POST; with GET the query string is the data); `group_by` a dot path into each call\'s data (`conversation.id`, `contact.id`) when calls are about separate conversations: calls with the same value there run one after another, in order, and different ones run side by side ("" turns it off: every call waits in one line). Set it only from what the calls really carry, a value every call about one conversation has. `type: "event"` with `event`; for a Slack mention, channel message, reaction or member joined, optional `channel` (a Slack channel ID like C0123ABCD) to hear only that channel. For a Telegram or Slack event, optional `bot` (the bot\'s connector name, as its tools\' descriptions show it in brackets, or its connection id) when the workspace has several bots: only that one\'s messages start it; left out, every bot\'s.',
   properties: {
     type: { type: "string", enum: ["email", "webhook", "event"] },
     event: {
@@ -525,6 +532,7 @@ const TRIGGER_SCHEMA = {
     },
     group_by: { type: "string", maxLength: 200 },
     channel: { type: "string", maxLength: 40 },
+    bot: { type: "string", maxLength: 80 },
   },
   required: ["type"],
   additionalProperties: false,

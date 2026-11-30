@@ -367,7 +367,8 @@
       "widgets.kinds.rank",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "routines.form.bot"
     ],
     "es": [
       "surface.nudge.hours",
@@ -681,7 +682,8 @@
       "composer.add.tipEmoji",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "routines.form.bot"
     ],
     "fr": [
       "devices.threads",
@@ -1238,7 +1240,8 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "routines.form.bot"
     ],
     "de": [
       "rightHand.place.online",
@@ -1776,7 +1779,8 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "routines.form.bot"
     ],
     "it": [
       "rightHand.place.online",
@@ -2207,7 +2211,8 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "routines.form.bot"
     ],
     "nl": [
       "rightHand.place.online",
@@ -2924,7 +2929,8 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "routines.form.bot"
     ],
     "ja": [
       "live.sheet.args.k",
@@ -3853,7 +3859,8 @@
       "composer.add.tipEmoji",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "routines.form.bot"
     ],
     "tr": [
       "live.canvas.inspector.model",
@@ -4088,7 +4095,8 @@
       "composer.add.tipEmoji",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "routines.form.bot"
     ],
     "pl": [
       "rightHand.place.online",
@@ -4451,7 +4459,8 @@
       "composer.add.tipAgent",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "routines.form.bot"
     ],
     "ru": [
       "live.canvas.sizes.short.s",
