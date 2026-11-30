@@ -1,4 +1,5 @@
 import {
+  type BrainEffort,
   findPullRequestUrl,
   type MachineReplies,
   type MachineRequest,
@@ -8,9 +9,11 @@ import {
   type RunnerFrame,
   type RunnerTask,
   TASK_ACCOUNTS_PROTOCOL,
+  TASK_CLI_PROTOCOL,
   TASK_LIMITS,
   TASKS_PROTOCOL,
   type TaskExecutor,
+  type TaskSpeed,
 } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
@@ -275,6 +278,13 @@ export interface StartTaskInput {
   approved?: boolean;
   /** `TaskStart.pushHarder`: the person asked, in their own message, to push the computer harder for it. */
   pushHarder?: boolean;
+  cli?: TaskCli | null;
+}
+
+export interface TaskCli {
+  model?: string;
+  effort?: BrainEffort;
+  speed?: TaskSpeed;
 }
 
 /** What a task waiting in our queue keeps to start later (`machine_tasks.start_request`). */
@@ -313,13 +323,15 @@ async function unclaimTask(db: Executor, taskId: string, claimedAt: string) {
 export class RunnerOutdatedError extends Error {
   constructor(
     readonly machineName: string,
-    missions = false,
+    missions: boolean | "cli" = false,
     computer?: Parameters<typeof runnerUpdateWay>[0],
   ) {
     super(
-      missions
-        ? `The agentes.chat program on the computer ${machineName} is too old for missions. ${runnerUpdateWay(computer)}`
-        : `The agentes.chat program on the computer ${machineName} is too old for background tasks (until then use run_code). ${runnerUpdateWay(computer)}`,
+      missions === "cli"
+        ? `The agentes.chat program on the computer ${machineName} is too old to choose a task's model, effort or speed (start it without them). ${runnerUpdateWay(computer)}`
+        : missions
+          ? `The agentes.chat program on the computer ${machineName} is too old for missions. ${runnerUpdateWay(computer)}`
+          : `The agentes.chat program on the computer ${machineName} is too old for background tasks (until then use run_code). ${runnerUpdateWay(computer)}`,
     );
     this.name = "RunnerOutdatedError";
   }
@@ -424,16 +436,20 @@ export async function startMachineTask(
 
 async function checkTaskProtocol(
   db: Executor,
-  input: Pick<StartTaskInput, "protocol" | "machineName" | "machineId" | "mission">,
+  input: Pick<StartTaskInput, "protocol" | "machineName" | "machineId" | "mission" | "cli">,
 ) {
   const missions = input.protocol >= TASKS_PROTOCOL && Boolean(input.mission) && input.protocol < MISSION_PROTOCOL;
-  if (input.protocol >= TASKS_PROTOCOL && !missions) return;
+  const cli = input.protocol >= TASKS_PROTOCOL && hasTaskCli(input.cli) && input.protocol < TASK_CLI_PROTOCOL;
+  if (input.protocol >= TASKS_PROTOCOL && !missions && !cli) return;
   const [computer] = await db
     .select({ kind: schema.machines.kind, executors: schema.machines.executors })
     .from(schema.machines)
     .where(eq(schema.machines.id, input.machineId));
-  throw new RunnerOutdatedError(input.machineName, missions, computer);
+  throw new RunnerOutdatedError(input.machineName, missions || (cli ? "cli" : false), computer);
 }
+
+const hasTaskCli = (cli: { model?: string; effort?: string; speed?: string } | null | undefined): boolean =>
+  Boolean(cli && (cli.model || cli.effort || cli.speed));
 
 async function insertTask(
   db: Executor,
@@ -463,6 +479,7 @@ async function insertTask(
       cwd: input.cwd ?? null,
       mode: input.mode ?? null,
       startRequest: queued as unknown as Record<string, unknown> | null,
+      cli: hasTaskCli(input.cli) ? (input.cli ?? null) : null,
       resumedFromId: input.resumedFromId ?? null,
       resumeCount: input.resumeCount ?? 0,
       createdAt: options.createdAt ?? now,
@@ -532,6 +549,9 @@ export async function launchTask(
       ...(input.approved ? { approved: true } : {}),
       ...(input.pushHarder ? { pushHarder: true } : {}),
       ...signIn,
+      ...(input.cli?.model ? { model: input.cli.model } : {}),
+      ...(input.cli?.effort ? { effort: input.cli.effort } : {}),
+      ...(input.cli?.speed ? { speed: input.cli.speed } : {}),
     });
     const at = new Date(started.startedAt);
     const [running] = await deps.db
@@ -999,6 +1019,7 @@ export async function settleInterruptedTask(
                 : RESUME_PROMPT,
             sessionId: claimed.sessionId,
             resume: true,
+            ...(hasTaskCli(claimed.cli) ? { cli: claimed.cli as TaskCli } : {}),
             // The session lives in its folder (a worktree for a branch): resume it there.
             cwd: claimed.cwd || null,
             // In the mission's worktree (ADR 0044): the same kind, and a write item still ends in a commit.

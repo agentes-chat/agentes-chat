@@ -26,6 +26,7 @@ import {
   commandOf,
   findPullRequestUrl,
   isAccountId,
+  isBrainEffort,
   isRunToolToken,
   type MachineReplies,
   MISSION_RULES_NO_GIT,
@@ -55,7 +56,7 @@ import {
   withSignIn,
   yieldRoute,
 } from "./accounts";
-import { codexThreadKey, unwrapShell } from "./brain-codex";
+import { CODEX_FAST_CONFIG, CODEX_STANDARD_CONFIG, codexThreadKey, unwrapShell } from "./brain-codex";
 import { coAuthorLines } from "./co-authors";
 import { commandApproval, ownBranches } from "./command-gate";
 import { gb } from "./computer-now";
@@ -609,6 +610,30 @@ export function executorCommand(
   for (const d of addDirs) parts.push("--add-dir", shellArg(d, options.platform));
   if (options.session) parts.push(options.resume ? "--resume" : "--session-id", options.session);
   return parts.join(" ");
+}
+
+const TASK_MODEL = /^[A-Za-z0-9][\w.:[\]/-]{0,99}$/;
+
+export const CODEX_ULTRAFAST_CONFIG = ['service_tier="ultrafast"', "features.fast_mode=true"];
+
+export function codexTaskArgs(
+  req: Pick<TaskStart, "effort" | "speed">,
+  model: string | undefined,
+  platform?: NodeJS.Platform,
+): string[] {
+  const tier =
+    req.speed === "ultrafast"
+      ? CODEX_ULTRAFAST_CONFIG
+      : req.speed === "fast"
+        ? CODEX_FAST_CONFIG
+        : req.speed === "standard"
+          ? CODEX_STANDARD_CONFIG
+          : [];
+  return [
+    ...(isBrainEffort(req.effort) ? ["-c", shellArg(`model_reasoning_effort="${req.effort}"`, platform)] : []),
+    ...tier.flatMap((c) => ["-c", shellArg(c, platform)]),
+    ...(model ? ["-m", shellArg(model, platform)] : []),
+  ];
 }
 
 /** A short human line for one Claude Code tool call ("Editing src/app.ts"). */
@@ -1204,6 +1229,7 @@ export class TaskManager {
     const plan = keyPlan && planForTurn(keyPlan, req.model);
     // The agent's model on its plan, as its turns: the plan's `sonnet` when the server named none.
     const planModel = plan ? claudeCodeModel(plan, req.model) : undefined;
+    const taskModel = typeof req.model === "string" && TASK_MODEL.test(req.model) ? req.model : undefined;
     const folder = await this.opts.agentFolder(agent);
     let cwd = folder;
     if (typeof req.cwd === "string" && req.cwd.trim() !== "") {
@@ -1395,6 +1421,9 @@ export class TaskManager {
     }
     // A coding plan serves only its own models: Claude Code asks for one by the alias the plan maps (as a turn).
     if (planModel) extra.push("--model", planModel);
+    else if (executor === "claude" && taskModel) extra.push("--model", shellArg(taskModel));
+    if (executor === "claude" && isBrainEffort(req.effort)) extra.push("--effort", req.effort);
+    if (executor === "codex") extra.push(...codexTaskArgs(req, taskModel));
     const taskDirs = [
       ...(executor === "codex" && cwd !== folder ? [folder] : []),
       ...(allowed?.grants ?? []).filter((g) => !isInside(g, cwd)),

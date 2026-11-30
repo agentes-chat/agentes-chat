@@ -1,0 +1,1 @@
+ALTER TABLE "machine_tasks" ADD COLUMN IF NOT EXISTS "cli" jsonb;

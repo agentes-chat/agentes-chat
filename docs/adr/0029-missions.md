@@ -300,3 +300,13 @@ This supersedes "the task's own git worktree and branch" in section 4, the item 
 - Approvals only bind actions that pass through us; on a machine with the owner's credentials that is a policy until runner isolation lands.
 - Only explicit participants can make work run on someone's computer.
 - The machine's disk keeps the executor's session; mission files and `notes.md` make that loss survivable.
+
+## Addendum (2026-11-30): a task's model, effort and speed, protocol 99
+
+An agent that coordinates work, such as a lead on Claude that hands a review to Codex, needs each task on the model it picked, not on the CLI's defaults on that computer.
+
+- `start_task` takes `model`, `effort` (`BRAIN_EFFORTS`) and, for `codex` alone, `speed` (`TASK_SPEEDS`: `standard`, `fast`, `ultrafast`). A shell task takes none of them. A model id is one word of letters, digits and `._:/[]-`, never a shell line.
+- `fresh: true` gives a `claude` or `codex` task a session of its own instead of the conversation's, so tasks with different models run side by side without one resuming another's session.
+- The choice is kept on the row (`machine_tasks.cli`, migration 0376), shown in `list_tasks`, and sent again when the task resumes by itself after a restart.
+- The runner turns them into flags: Claude Code `--model` (a coding plan's alias still wins) and `--effort`; Codex `-m`, `-c model_reasoning_effort` with the level as given, and the service tier as `service_tier="fast"` or `"ultrafast"` with `features.fast_mode=true`, or `features.fast_mode=false` for `standard`. Nothing sent leaves the CLI's own configuration, as before.
+- `TaskStart.model`, `effort` and `speed` are protocol 99 (`TASK_CLI_PROTOCOL`). An older runner would ignore them and run the task on its defaults, so the server refuses such a task there with the update instructions, and a task without them still starts.

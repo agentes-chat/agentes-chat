@@ -5,6 +5,7 @@ import {
   type RunnerTask,
   type ServerFrame,
   TASK_ACCOUNTS_PROTOCOL,
+  TASK_CLI_PROTOCOL,
   type TaskExecutor,
 } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
@@ -333,6 +334,112 @@ describe("background tasks (ADR 0029)", () => {
     });
     const refused = await start({ ...ctx, triggerMessageId: relayed.id });
     expect(refused).toMatchObject({ content: NOT_ASKED_TO_PUSH, isError: true });
+    expect(runner.started).toHaveLength(1);
+  });
+
+  test("start_task runs the model, effort and Codex speed the agent chose, in a fresh session when asked, and keeps them for its resume", async () => {
+    f = await setup({ machines: true, reply: () => ({ chunks: ["ok"] }) });
+    const paired = await pairedMachine();
+    const runner = taskRunner(f.machineHub as MachineHub);
+    await runner.hello(paired.token);
+    const msg = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev review it with two models",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const [run] = await f.db.select().from(schema.agentRuns);
+    if (!run) throw new Error("no run");
+    const ctx = {
+      db: f.db,
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      runId: run.id,
+      channelId: f.general.id,
+      threadRootId: run.threadRootId,
+      triggerMessageId: msg.id,
+    };
+    const start = async (input: Record<string, unknown>) => {
+      const out = await f.tools?.invoke(ctx, { toolUseId: crypto.randomUUID(), name: "start_task", input });
+      if (out?.type !== "result") throw new Error(`expected a result, got ${out?.type}`);
+      return out.output;
+    };
+
+    const codex = await start({
+      title: "Review A",
+      executor: "codex",
+      prompt: "Review the diff",
+      model: "gpt-6.2-sol",
+      effort: "high",
+      speed: "ultrafast",
+      fresh: true,
+    });
+    expect(codex.isError).toBeFalsy();
+    const claude = await start({
+      title: "Review B",
+      executor: "claude",
+      prompt: "Review the diff",
+      model: "opus",
+      effort: "xhigh",
+      fresh: true,
+    });
+    expect(claude.isError).toBeFalsy();
+    const [a, b] = runner.started as TaskStartRequest[];
+    expect(a).toMatchObject({ executor: "codex", model: "gpt-6.2-sol", effort: "high", speed: "ultrafast" });
+    expect(b).toMatchObject({ executor: "claude", model: "opus", effort: "xhigh" });
+    expect(b).not.toHaveProperty("speed");
+    // Fresh: each a session of its own, neither the conversation's, so they run side by side.
+    expect(new Set([a?.session, b?.session, msg.id]).size).toBe(3);
+    expect(a?.resume).toBeUndefined();
+    expect(await taskRow(a?.taskId ?? "")).toMatchObject({
+      cli: { model: "gpt-6.2-sol", effort: "high", speed: "ultrafast" },
+    });
+    const listed = await f.tools?.invoke(ctx, { toolUseId: crypto.randomUUID(), name: "list_tasks", input: {} });
+    if (listed?.type !== "result") throw new Error("no list");
+    expect(listed.output.content).toContain("(codex gpt-6.2-sol high ultrafast)");
+
+    for (const [input, error] of [
+      [{ executor: "claude", prompt: "x", speed: "fast" }, "`speed` is for codex tasks."],
+      [
+        { executor: "shell", command: "make", model: "opus" },
+        "`model`, `effort` and `speed` are for claude and codex tasks.",
+      ],
+      [{ executor: "codex", prompt: "x", model: "gpt; rm -rf ~" }, "`gpt; rm -rf ~` isn't a model id."],
+      [{ executor: "shell", command: "make", fresh: true }, "`fresh` is for claude and codex tasks."],
+    ] as const) {
+      expect(await start({ title: "Bad", ...input })).toMatchObject({ content: error, isError: true });
+    }
+    expect(runner.started).toHaveLength(2);
+  });
+
+  test("a runner before TASK_CLI_PROTOCOL never runs a task on defaults the agent didn't choose: it is refused, a plain one starts", async () => {
+    f = await setup({ machines: true, reply: () => ({ chunks: ["ok"] }) });
+    const paired = await pairedMachine();
+    const runner = taskRunner(f.machineHub as MachineHub);
+    await runner.hello(paired.token, { protocol: TASK_CLI_PROTOCOL - 1 });
+    const msg = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev oi",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const [run] = await f.db.select().from(schema.agentRuns);
+    if (!run) throw new Error("no run");
+    const ctx = {
+      db: f.db,
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      runId: run.id,
+      channelId: f.general.id,
+      threadRootId: run.threadRootId,
+      triggerMessageId: msg.id,
+    };
+    const start = async (input: Record<string, unknown>) => {
+      const out = await f.tools?.invoke(ctx, { toolUseId: crypto.randomUUID(), name: "start_task", input });
+      if (out?.type !== "result") throw new Error(`expected a result, got ${out?.type}`);
+      return out.output;
+    };
+    const chosen = await start({ title: "A", executor: "codex", prompt: "x", speed: "fast" });
+    expect(chosen.isError).toBe(true);
+    expect(chosen.content).toContain("too old to choose a task's model, effort or speed");
+    expect(runner.started).toHaveLength(0);
+    expect((await start({ title: "B", executor: "codex", prompt: "x" })).isError).toBeFalsy();
     expect(runner.started).toHaveLength(1);
   });
 
