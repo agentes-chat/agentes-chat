@@ -118,6 +118,14 @@ export const ROUTINE_TEMPLATES = [
   { key: "slackReaction", area: "ops", kind: "event", event: "slack.reaction", apps: ["slack-app"] },
   { key: "newTask", area: "ops", kind: "event", event: "issue.created", report: "always" },
   { key: "pulse", area: "people", kind: "schedule", rule: weekly("TH", "16:00"), report: "always" },
+  {
+    key: "slackWelcome",
+    area: "people",
+    kind: "event",
+    event: "slack.member_joined",
+    report: "always",
+    apps: ["slack-app"],
+  },
   { key: "away", area: "people", kind: "schedule", rule: weekly("MO", "08:30"), apps: ["google-calendar"] },
   {
     key: "errors",
