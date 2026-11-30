@@ -353,6 +353,20 @@ function checkServerUrl(url: string) {
   return parsed.toString();
 }
 
+/**
+ * Of a connector of several bots (`several`), only the connection of the same bot; of any other, its one. A Telegram
+ * bot is its account; a Slack app's account is its Slack workspace, where each app has a bot user of its own, named in
+ * its account label (`Acme (@acme_bot)`).
+ */
+const sameBot = (def: ConnectorDefinition, account: { accountId?: string | null; accountLabel?: string | null }) => {
+  if (!def.several) return undefined;
+  if (!account.accountId) return sql`false`;
+  return and(
+    eq(connectorConnections.accountId, account.accountId),
+    def.id === "slack-app" ? eq(connectorConnections.accountLabel, account.accountLabel ?? "") : undefined,
+  );
+};
+
 async function storeConnection(
   deps: ConnectorDeps,
   input: {
@@ -381,7 +395,8 @@ async function storeConnection(
   const sealed = input.secret ? await sealSecret(wrapper, JSON.stringify(input.secret), aadFor(input.orgId, id)) : null;
   const stored = await deps.db.transaction(async (tx) => {
     // One active connection per connector for the team and one for each person: a new one replaces that owner's old
-    // one (grants move over); a first one is every agent's (a personal one, its person's agents').
+    // one (grants move over); a first one is every agent's (a personal one, its person's agents'). A connector of
+    // several bots (`several`) replaces only the same bot's: another one is added beside it.
     const [previous] = await tx
       .update(connectorConnections)
       .set({ revokedAt: deps.now?.() ?? new Date() })
@@ -391,6 +406,7 @@ async function storeConnection(
           eq(connectorConnections.connector, input.connector),
           isNull(connectorConnections.revokedAt),
           connectionsOf(owner),
+          sameBot(def, input),
         ),
       )
       .returning();
@@ -438,6 +454,11 @@ async function storeConnection(
             ),
           );
       }
+      // A routine listening to this bot keeps listening to it.
+      await tx
+        .update(schema.routines)
+        .set({ eventConnectionId: row.id })
+        .where(eq(schema.routines.eventConnectionId, previous.id));
     }
     // A custom server writes its own rows (`connector.custom_connected`, custom.ts).
     if (!input.connector.startsWith("custom:")) {
@@ -698,7 +719,14 @@ export async function moveConnectionToTeam(db: Database, actorId: string, orgId:
       const [team] = await tx
         .select({ id: connectorConnections.id })
         .from(connectorConnections)
-        .where(and(activeService(orgId), eq(connectorConnections.connector, c.connector), connectionsOf(null)));
+        .where(
+          and(
+            activeService(orgId),
+            eq(connectorConnections.connector, c.connector),
+            connectionsOf(null),
+            sameBot(connectorDefinition(c.connector), c),
+          ),
+        );
       if (team) throw new ConflictError("The team already has this connector. Remove it first.");
     }
     // Its name may be one the team already uses: it takes the next free one there.

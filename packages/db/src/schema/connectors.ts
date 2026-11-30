@@ -115,10 +115,14 @@ export const connectorConnections = pgTable(
     revokedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
-    // Keep service reconnection scoped to the owner. Pairing a second computer never replaces the first.
+    // Keep service reconnection scoped to the owner. Pairing a second computer never replaces the first. Telegram and
+    // Slack take several, a bot each (the catalog's `several`): connecting the same bot again replaces its own
+    // (`storeConnection`).
     uniqueIndex("connector_connections_active_service")
       .on(t.orgId, t.connector, sql`coalesce(${t.ownerUserId}, '')`)
-      .where(sql`${t.revokedAt} is null and ${t.machineId} is null`),
+      .where(
+        sql`${t.revokedAt} is null and ${t.machineId} is null and ${t.connector} not in ('telegram', 'slack-app')`,
+      ),
     uniqueIndex("connector_connections_active_machine")
       .on(t.orgId, t.connector, t.machineId)
       .where(sql`${t.revokedAt} is null and ${t.machineId} is not null`),

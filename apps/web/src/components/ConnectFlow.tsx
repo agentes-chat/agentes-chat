@@ -37,6 +37,7 @@ import {
   orgAccessChange,
   outcomeText,
   personalAllowed,
+  SEVERAL_BOTS_CONNECTORS,
 } from "@agenteschat/client/lib/connected";
 import { MCP_ICON, MCP_MARK, signInUnreachable, whoCanUseText } from "@agenteschat/client/lib/connector-use";
 import {
@@ -497,10 +498,13 @@ function ConnectStep({
     (servers.data ?? []).filter((s) => sameServer(s.serverUrl, serverUrl) && sameOwner(s.ownerUserId)),
     sent,
   );
+  // A connector of several bots adds one: the server replaces only the same bot's connection.
+  const severalBots = !mode && !byAddress && SEVERAL_BOTS_CONNECTORS.has(def?.id ?? "");
   const again = useHeldWhile(
     byAddress
       ? accounts.length > 0
-      : (connections.data ?? []).some((c) => c.connector === def?.id && !c.revokedAt && sameOwner(c.ownerUserId)),
+      : !severalBots &&
+          (connections.data ?? []).some((c) => c.connector === def?.id && !c.revokedAt && sameOwner(c.ownerUserId)),
     sent,
   );
   const replacing = mode === "reconnect" || (!byAddress && again);
@@ -679,6 +683,7 @@ function ConnectStep({
           apiKey: apiKey.trim(),
           ...(typedAddress ? { serverUrl: typedAddress } : {}),
           ...(slackApp ? { signingSecret: signingSecret.trim() } : {}),
+          ...(severalBots && label.trim() ? { label: label.trim() } : {}),
           ...mine,
         },
         {
@@ -942,6 +947,11 @@ function ConnectStep({
                 placeholder="https://"
                 inputMode="url"
               />
+            </Field>
+          )}
+          {severalBots && def && (
+            <Field label={t("connectFlow.name")} id="cflow-bot-name">
+              <Input value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} placeholder={def.label} />
             </Field>
           )}
           {githubOrgs && <GithubOrgs />}

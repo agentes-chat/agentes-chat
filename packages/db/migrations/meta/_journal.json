@@ -3277,6 +3277,13 @@
       "when": 1797908803670,
       "tag": "0494_routine_event_channel",
       "breakpoints": true
+    },
+    {
+      "idx": 495,
+      "version": "7",
+      "when": 1797908932393,
+      "tag": "0495_multi_bot_connections",
+      "breakpoints": true
     }
   ]
 }
