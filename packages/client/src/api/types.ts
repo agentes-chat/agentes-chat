@@ -5131,7 +5131,11 @@ export type RoutineEvent =
   | "issue.created"
   | "deploy.succeeded"
   | "telegram.message"
-  | "slack.message";
+  | "slack.message"
+  | "slack.dm"
+  | "slack.mention"
+  | "slack.channel_message"
+  | "slack.reaction";
 
 /** Which pull requests and comments fire a GitHub pull request routine (the engine's `GitHubRoutineFilter`). */
 export interface GitHubRoutineFilter {

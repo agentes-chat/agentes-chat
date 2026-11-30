@@ -10786,6 +10786,26 @@
         "name": "Podsumowanie tygodnia",
         "text": "Piątek o 17:00: decyzje i otwarte sprawy.",
         "prompt": "Podsumuj tydzień: decyzje, zamknięte zadania i to, co wciąż otwarte."
+      },
+      "slackDm": {
+        "name": "Odpowiadaj na wiadomości prywatne w Slacku",
+        "text": "Gdy ktoś pisze do aplikacji Slack, agent odpowiada w tej samej rozmowie.",
+        "prompt": "Ktoś wysłał wiadomość prywatną do aplikacji Slack. Odpowiedz narzędziem send_message Slacka na kanale i w wątku, z którego przyszło zdarzenie (użyj reply_thread_ts zdarzenia). Pisz krótko i pomocnie."
+      },
+      "slackQuestions": {
+        "name": "Odpowiadaj na pytania na kanale Slack",
+        "text": "Gdy ktoś pisze na kanale, na którym jest aplikacja Slack, agent odpowiada, jeśli to pytanie, w którym może pomóc.",
+        "prompt": "Przeczytaj nową wiadomość na kanale Slack. Jeśli to pytanie, na które możesz odpowiedzieć, odpowiedz w jej wątku narzędziem send_message Slacka (użyj channel i ts zdarzenia jako thread_ts). Jeśli to nie pytanie albo nie możesz pomóc, nic nie rób i nic nie publikuj."
+      },
+      "slackMention": {
+        "name": "Odpowiadaj, gdy ktoś wspomni o aplikacji w Slacku",
+        "text": "Gdy ktoś wspomni o aplikacji Slack na kanale, agent odpowiada w tym wątku.",
+        "prompt": "Ktoś wspomniał o aplikacji Slack na kanale. Odpowiedz narzędziem send_message Slacka w wątku, z którego przyszło zdarzenie (użyj channel i reply_thread_ts zdarzenia). Pisz krótko i pomocnie."
+      },
+      "slackReaction": {
+        "name": "Reaguj na reakcję w Slacku",
+        "text": "Gdy ktoś zareaguje na wiadomość na kanale, na którym jest aplikacja Slack, agent decyduje, co zrobić.",
+        "prompt": "Ktoś zareagował na wiadomość w Slacku (zdarzenie zawiera nazwę reakcji, tekst wiadomości oraz jej channel i ts). Jeśli reakcja to white_check_mark, utwórz tutaj zadanie na podstawie tej wiadomości. Przy każdej innej reakcji nic nie rób."
       }
     },
     "close": "Zamknij",
@@ -10809,7 +10829,11 @@
         "message": "Wiadomość do bota w Telegramie"
       },
       "slack": {
-        "message": "Wiadomość do aplikacji Slack"
+        "message": "Wiadomość do Slacka (prywatna lub wzmianka)",
+        "dm": "Wiadomość prywatna w Slacku",
+        "mention": "Wspomniano w Slacku",
+        "channel_message": "Wiadomość na kanale Slack",
+        "reaction": "Reakcja w Slacku"
       }
     },
     "when": {

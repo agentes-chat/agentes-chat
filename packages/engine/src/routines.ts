@@ -192,6 +192,14 @@ export const ROUTINE_EVENTS = [
   "telegram.message",
   /** A direct message to the workspace's Slack app, or a mention of it in a channel (ADR 0170). */
   "slack.message",
+  /** Only a direct message to the Slack app. */
+  "slack.dm",
+  /** Only a mention of the Slack app in a channel. */
+  "slack.mention",
+  /** Any other message in a channel the Slack app is in (nothing is kept of it). */
+  "slack.channel_message",
+  /** Someone reacts to a message in a channel the Slack app is in. */
+  "slack.reaction",
 ] as const;
 export type RoutineEvent = (typeof ROUTINE_EVENTS)[number];
 /**

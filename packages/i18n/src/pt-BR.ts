@@ -10792,6 +10792,30 @@ export const ptBR = {
         prompt:
           "Abra esta página: (cole o endereço aqui). Se algo importante mudou desde a última vez, diga o que mudou.",
       },
+      slackDm: {
+        name: "Responder mensagens diretas no Slack",
+        text: "Quando alguém escreve para o app do Slack, o agente responde na mesma conversa.",
+        prompt:
+          "Alguém enviou uma mensagem direta ao app do Slack. Responda com a ferramenta send_message do Slack, no canal e na conversa de onde o evento veio (use o reply_thread_ts do evento). Seja breve e útil.",
+      },
+      slackQuestions: {
+        name: "Responder perguntas em um canal do Slack",
+        text: "Quando alguém escreve em um canal onde o app do Slack está, o agente responde se for uma pergunta que ele pode ajudar.",
+        prompt:
+          "Leia a nova mensagem do canal do Slack. Se for uma pergunta que você pode responder, responda na conversa dela com a ferramenta send_message do Slack (use o channel e o ts do evento como thread_ts). Se não for uma pergunta, ou você não puder ajudar, não faça nada e não publique.",
+      },
+      slackMention: {
+        name: "Responder quando mencionado no Slack",
+        text: "Quando alguém menciona o app do Slack em um canal, o agente responde na conversa.",
+        prompt:
+          "Alguém mencionou o app do Slack em um canal. Responda com a ferramenta send_message do Slack, na conversa de onde o evento veio (use o channel e o reply_thread_ts do evento). Seja breve e útil.",
+      },
+      slackReaction: {
+        name: "Agir numa reação do Slack",
+        text: "Quando alguém reage a uma mensagem em um canal onde o app do Slack está, o agente decide o que fazer.",
+        prompt:
+          "Alguém reagiu a uma mensagem do Slack (o evento traz o nome da reação, o texto da mensagem e seu channel e ts). Se a reação for white_check_mark, crie uma tarefa aqui a partir dessa mensagem. Para qualquer outra reação, não faça nada.",
+      },
       newTask: {
         name: "Organizar tarefas novas",
         text: "Quando criarem uma tarefa, o agente confere.",
@@ -10847,7 +10871,11 @@ export const ptBR = {
       "issue.created": "Tarefa criada no agentes",
       "deploy.succeeded": "Deploy concluído",
       "telegram.message": "Mensagem para o bot do Telegram",
-      "slack.message": "Mensagem para o app do Slack",
+      "slack.message": "Mensagem para o Slack (direta ou menção)",
+      "slack.dm": "Mensagem direta no Slack",
+      "slack.mention": "Mencionado no Slack",
+      "slack.channel_message": "Mensagem em um canal do Slack",
+      "slack.reaction": "Reação no Slack",
     },
     when: { event: "Quando: {{event}}" },
     /** A GitHub pull request routine's filters, under its event in the form. */

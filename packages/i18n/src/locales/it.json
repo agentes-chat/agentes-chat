@@ -10470,6 +10470,26 @@
         "name": "Bilancio della settimana",
         "text": "Venerdì alle 17: decisioni e punti aperti.",
         "prompt": "Riassumi la settimana: decisioni, attività chiuse e cosa è ancora aperto."
+      },
+      "slackDm": {
+        "name": "Rispondere ai messaggi diretti di Slack",
+        "text": "Quando qualcuno scrive all'app Slack, l'agente risponde nella stessa conversazione.",
+        "prompt": "Qualcuno ha inviato un messaggio diretto all'app Slack. Rispondigli con lo strumento send_message di Slack, nel canale e nel thread da cui viene l'evento (usa il reply_thread_ts dell'evento). Sii breve e utile."
+      },
+      "slackQuestions": {
+        "name": "Rispondere alle domande in un canale Slack",
+        "text": "Quando qualcuno scrive in un canale in cui c'è l'app Slack, l'agente risponde se è una domanda a cui può aiutare.",
+        "prompt": "Leggi il nuovo messaggio del canale Slack. Se è una domanda a cui puoi rispondere, rispondi nel suo thread con lo strumento send_message di Slack (usa channel e ts dell'evento come thread_ts). Se non è una domanda, o non puoi aiutare, non fare nulla e non pubblicare."
+      },
+      "slackMention": {
+        "name": "Rispondere quando si viene menzionati su Slack",
+        "text": "Quando qualcuno menziona l'app Slack in un canale, l'agente risponde in quel thread.",
+        "prompt": "Qualcuno ha menzionato l'app Slack in un canale. Rispondigli con lo strumento send_message di Slack, nel thread da cui viene l'evento (usa channel e reply_thread_ts dell'evento). Sii breve e utile."
+      },
+      "slackReaction": {
+        "name": "Agire su una reazione di Slack",
+        "text": "Quando qualcuno reagisce a un messaggio in un canale in cui c'è l'app Slack, l'agente decide cosa fare.",
+        "prompt": "Qualcuno ha reagito a un messaggio Slack (l'evento contiene il nome della reazione, il testo del messaggio e il suo channel e ts). Se la reazione è white_check_mark, crea qui un'attività da quel messaggio. Per qualsiasi altra reazione, non fare nulla."
       }
     },
     "close": "Chiudi",
@@ -10493,7 +10513,11 @@
         "message": "Messaggio al bot di Telegram"
       },
       "slack": {
-        "message": "Messaggio all'app Slack"
+        "message": "Messaggio a Slack (diretto o menzione)",
+        "dm": "Messaggio diretto su Slack",
+        "mention": "Menzionato su Slack",
+        "channel_message": "Messaggio in un canale Slack",
+        "reaction": "Reazione su Slack"
       }
     },
     "when": {
