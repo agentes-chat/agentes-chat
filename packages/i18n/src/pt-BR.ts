@@ -9969,6 +9969,14 @@ export const ptBR = {
       description:
         "Enviar commits para branches agentes/{agente}/…: nunca na branch principal, sem force push, sem tags. Apagar branches e enviar para a branch de outra pessoa pedem aprovação antes.",
     },
+    slack_app_messages_read: {
+      label: "Ler mensagens",
+      description: "Listar os canais do bot e ler o que as pessoas escreveram para ele.",
+    },
+    slack_app_messages_write: {
+      label: "Enviar mensagens",
+      description: "Enviar mensagens como o bot para os canais e conversas em que ele está.",
+    },
     telegram_messages_read: {
       label: "Ler mensagens",
       description: "Listar as conversas do bot e ler o que as pessoas escreveram para ele ou onde ele está.",
@@ -10908,6 +10916,7 @@ export const ptBR = {
       "issue.updated": "Tarefa alterada no agentes",
       "deploy.succeeded": "Deploy concluído",
       "telegram.message": "Mensagem para o bot do Telegram",
+      "slack.message": "Mensagem para o app do Slack",
     },
     when: { event: "Quando: {{event}}" },
     /** A GitHub pull request routine's filters, under its event in the form. */
@@ -16562,6 +16571,10 @@ export const ptBR = {
         ask: "Enviar mensagens sempre pede sua aprovação",
       },
       database: { "1": "Ver as tabelas", "2": "Consultar os dados para responder", "3": "Nunca altera nada" },
+      slack_app: {
+        "1": "Ler o que as pessoas escrevem para o bot",
+        "2": "Enviar mensagens como o bot",
+      },
       telegram: {
         "1": "Ler o que as pessoas escrevem para o bot",
         "2": "Enviar mensagens e arquivos como o bot",
@@ -16786,6 +16799,7 @@ export const ptBR = {
       pinterest: "Pins, pastas e métricas do Pinterest.",
       reddit: "Posts, comentários e comunidades do Reddit.",
       whatsapp: "Mensagens e modelos do WhatsApp Business.",
+      slack_app: "Um app seu do Slack: as pessoas escrevem para o bot e os agentes respondem no Slack.",
       telegram: "Um bot seu do Telegram: suas conversas, grupos e canais.",
       x: "Posts na sua conta do X: escrever, ler menções e buscar.",
       threads: "Posts e respostas na sua conta do Threads.",
@@ -18084,6 +18098,14 @@ export const ptBR = {
       token: "Token da API",
       steps:
         "No Clarity, abra o projeto, vá em Settings › Data Export e escolha Generate new API token. Copie o token e cole aqui. Cada token lê um projeto. O Clarity permite 10 leituras por dia por projeto.",
+    },
+    slackApp: {
+      token: "Token do bot",
+      signingSecret: "Segredo de assinatura (signing secret)",
+      copyManifest: "Copiar o manifest do app",
+      manifestCopied: "Manifest copiado",
+      steps:
+        "1. Copie o manifest do app aqui. 2. Em api.slack.com/apps escolha Create New App, From a manifest, e cole: ele configura o bot, as permissões e o endereço dos eventos. 3. Instale o app e cole aqui o Bot User OAuth Token (xoxb-…), com o signing secret de Basic Information. O servidor precisa estar acessível pela internet.",
     },
     telegram: {
       token: "Token do bot",

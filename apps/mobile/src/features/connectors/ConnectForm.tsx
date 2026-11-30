@@ -253,11 +253,14 @@ function Form({
   const [advanced, setAdvanced] = useState(opened || problem !== null);
   const wayInAdvanced = hasAdvanced && advanced && ways.length > 1;
   const [key, setKey] = useState("");
+  const [signingSecret, setSigningSecret] = useState("");
   const [address, setAddress] = useState("");
   const [error, setError] = useState<string | null>(problem);
   // A Telegram bot connects with the token @BotFather gives, a Clarity project with its Data Export token: not an API
   // key, and each says where to get its own.
-  const ownToken = def?.id === "telegram" || def?.id === "clarity" ? def.id : null;
+  // A Slack app connects with its bot token and its signing secret.
+  const slackApp = def?.id === "slack-app";
+  const ownToken = def?.id === "telegram" || def?.id === "clarity" ? def.id : slackApp ? "slackApp" : null;
   // A git host (GitLab, Bitbucket, a git server) connects with an access token, and may run at its own address.
   const gitHost = def?.id === "gitlab" || def?.id === "bitbucket" || def?.id === "git" ? def.id : null;
   const keyGuide = keyGuideOf(def?.kind === "remote_mcp" ? def.id : null);
@@ -353,7 +356,9 @@ function Form({
     if (def?.address && (typedAddress ? !isGitHostAddress(typedAddress) : def.address === "required")) {
       return oops(t("connectFlow.git.addressInvalid"));
     }
-    if (key.trim().length < 8) return oops(t("mobile.connectors.keyShort"));
+    if (key.trim().length < 8 || (slackApp && signingSecret.trim().length < 8)) {
+      return oops(t("mobile.connectors.keyShort"));
+    }
     if (byAddress) {
       return ended(
         await actions.byAddress(
@@ -365,7 +370,14 @@ function Form({
     if (!def) return;
     ended(
       await actions.signInWithKey(
-        { def, apiKey: key.trim(), serverUrl: typedAddress, own, again: mode === "reconnect" },
+        {
+          def,
+          apiKey: key.trim(),
+          serverUrl: typedAddress,
+          ...(slackApp ? { signingSecret: signingSecret.trim() } : {}),
+          own,
+          again: mode === "reconnect",
+        },
         landing,
       ),
     );
@@ -403,6 +415,14 @@ function Form({
           </GroupedField>
         ) : null}
         <KeyField value={key} onChange={setKey} label={keyLabel} onSubmit={() => void submitKey()} />
+        {slackApp ? (
+          <KeyField
+            value={signingSecret}
+            onChange={setSigningSecret}
+            label={t("connectFlow.slackApp.signingSecret")}
+            onSubmit={() => void submitKey()}
+          />
+        ) : null}
       </GroupedList>
       {keyHelp ? <GroupedFooter>{keyHelp}</GroupedFooter> : null}
     </>
