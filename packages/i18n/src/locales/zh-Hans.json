@@ -9388,6 +9388,31 @@
         "text": "每天 9 点，只在变化时提醒。",
         "prompt": "打开这个页面：（在此粘贴地址）。如果与上次相比有重要变化，请说明变了什么。"
       },
+      "slackDm": {
+        "name": "回复 Slack 私信",
+        "text": "有人给 Slack 应用发消息时,智能体在同一对话中回复。",
+        "prompt": "有人给 Slack 应用发了一条私信。请用 Slack 的 send_message 工具,在事件来源的频道和讨论串中回复(使用事件的 reply_thread_ts)。简短且有帮助。"
+      },
+      "slackQuestions": {
+        "name": "回答 Slack 频道中的问题",
+        "text": "有人在 Slack 应用所在的频道发言时,如果是它能帮上忙的问题,智能体会回答。",
+        "prompt": "阅读 Slack 频道中的新消息。如果是你能回答的问题,请用 Slack 的 send_message 工具在其讨论串中回复(将事件的 channel 和 ts 作为 thread_ts)。如果不是问题,或你帮不上忙,请什么都不做,也不要发帖。"
+      },
+      "slackMention": {
+        "name": "在 Slack 中被提及时回复",
+        "text": "有人在频道中提及 Slack 应用时,智能体在该讨论串中回复。",
+        "prompt": "有人在频道中提及了 Slack 应用。请用 Slack 的 send_message 工具,在事件来源的讨论串中回复(使用事件的 channel 和 reply_thread_ts)。简短且有帮助。"
+      },
+      "slackReaction": {
+        "name": "根据 Slack 表情回应行动",
+        "text": "有人在 Slack 应用所在的频道对消息做出表情回应时,智能体决定该做什么。",
+        "prompt": "有人对一条 Slack 消息做出了表情回应(事件包含回应名称、消息文本及其 channel 和 ts)。如果回应是 white_check_mark,请根据该消息在此创建一个任务。其他任何回应都不要做任何事。"
+      },
+      "slackWelcome": {
+        "name": "欢迎 Slack 频道新成员",
+        "text": "有人加入 Slack 应用所在的频道时，代理会在那里欢迎他。",
+        "prompt": "有人加入了一个 Slack 频道（事件的 from 里是其用户 ID，channel 里是频道 ID）。用 Slack 的 send_message 工具在该频道发一条简短友好的欢迎消息，用 <@用户 ID> 提及对方，如果知道的话，用一句话说明这个频道的用途。"
+      },
       "newTask": {
         "name": "整理新任务",
         "text": "创建任务时，智能体进行检查。",
@@ -9427,26 +9452,6 @@
         "name": "每周总结",
         "text": "周五下午 5 点：决定和待办事项。",
         "prompt": "总结这一周：做出的决定、已完成的任务，以及仍未完成的事项。"
-      },
-      "slackDm": {
-        "name": "回复 Slack 私信",
-        "text": "有人给 Slack 应用发消息时,智能体在同一对话中回复。",
-        "prompt": "有人给 Slack 应用发了一条私信。请用 Slack 的 send_message 工具,在事件来源的频道和讨论串中回复(使用事件的 reply_thread_ts)。简短且有帮助。"
-      },
-      "slackQuestions": {
-        "name": "回答 Slack 频道中的问题",
-        "text": "有人在 Slack 应用所在的频道发言时,如果是它能帮上忙的问题,智能体会回答。",
-        "prompt": "阅读 Slack 频道中的新消息。如果是你能回答的问题,请用 Slack 的 send_message 工具在其讨论串中回复(将事件的 channel 和 ts 作为 thread_ts)。如果不是问题,或你帮不上忙,请什么都不做,也不要发帖。"
-      },
-      "slackMention": {
-        "name": "在 Slack 中被提及时回复",
-        "text": "有人在频道中提及 Slack 应用时,智能体在该讨论串中回复。",
-        "prompt": "有人在频道中提及了 Slack 应用。请用 Slack 的 send_message 工具,在事件来源的讨论串中回复(使用事件的 channel 和 reply_thread_ts)。简短且有帮助。"
-      },
-      "slackReaction": {
-        "name": "根据 Slack 表情回应行动",
-        "text": "有人在 Slack 应用所在的频道对消息做出表情回应时,智能体决定该做什么。",
-        "prompt": "有人对一条 Slack 消息做出了表情回应(事件包含回应名称、消息文本及其 channel 和 ts)。如果回应是 white_check_mark,请根据该消息在此创建一个任务。其他任何回应都不要做任何事。"
       }
     },
     "close": "关闭",
@@ -9474,7 +9479,8 @@
         "dm": "Slack 私信",
         "mention": "在 Slack 中被提及",
         "channel_message": "Slack 频道中的消息",
-        "reaction": "Slack 表情回应"
+        "reaction": "Slack 表情回应",
+        "member_joined": "有人加入了 Slack 频道"
       }
     },
     "when": {
@@ -9533,6 +9539,8 @@
       "timezone": "时区",
       "event": "事件",
       "eventHelp": "通过 {{org}} 的连接器传入。智能体会把事件作为上下文。",
+      "slackChannel": "Slack 频道",
+      "slackChannelHelp": "只有这个频道的事件会触发它。粘贴频道 ID（在 Slack 中：频道名称 › 关于，最底部，例如 C0123ABCD）。留空：应用所在的所有频道。",
       "cancel": "取消",
       "create": "创建例行工作",
       "created": "例行工作已创建。",

@@ -2787,6 +2787,13 @@
       "when": 1796526969948,
       "tag": "0402_slack_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 400,
+      "version": "7",
+      "when": 1796527067968,
+      "tag": "0403_routine_event_channel",
+      "breakpoints": true
     }
   ]
 }

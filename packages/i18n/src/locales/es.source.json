@@ -23562,6 +23562,15 @@
   "routines.presets.slackReaction.prompt": {
     "value": "Someone reacted to a Slack message (the event has the reaction's name, the message's text, and its channel and ts). If the reaction is white_check_mark, create a task here from that message. For any other reaction, do nothing."
   },
+  "routines.presets.slackWelcome.name": {
+    "value": "Welcome new Slack channel members"
+  },
+  "routines.presets.slackWelcome.text": {
+    "value": "When someone joins a channel the Slack app is in, the agent welcomes them there."
+  },
+  "routines.presets.slackWelcome.prompt": {
+    "value": "Someone joined a Slack channel (the event has their user ID in from and the channel ID in channel). Post a short, friendly welcome in that channel with the Slack send_message tool, mentioning them as <@user ID>, and say in one line what the channel is for if you know."
+  },
   "routines.presets.newTask.name": {
     "value": "Sort new tasks"
   },
@@ -23675,6 +23684,9 @@
   },
   "routines.event.slack.reaction": {
     "value": "Reaction in Slack"
+  },
+  "routines.event.slack.member_joined": {
+    "value": "Someone joined a Slack channel"
   },
   "routines.when.event": {
     "value": "When: {{event}}"
@@ -23822,6 +23834,12 @@
   },
   "routines.form.eventHelp": {
     "value": "Comes through {{org}}'s connectors. The agent gets the event as context."
+  },
+  "routines.form.slackChannel": {
+    "value": "Slack channel"
+  },
+  "routines.form.slackChannelHelp": {
+    "value": "Only this channel's events start it. Paste the channel ID (in Slack: channel name › About, at the bottom, like C0123ABCD). Empty: every channel the app is in."
   },
   "routines.form.cancel": {
     "value": "Cancel"

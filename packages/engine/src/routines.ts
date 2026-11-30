@@ -197,8 +197,17 @@ export const ROUTINE_EVENTS = [
   "slack.channel_message",
   /** Someone reacts to a message in a channel the Slack app is in. */
   "slack.reaction",
+  /** Someone joins a channel the Slack app is in. */
+  "slack.member_joined",
 ] as const;
 export type RoutineEvent = (typeof ROUTINE_EVENTS)[number];
+/** The Slack events a routine may narrow to one channel (a direct message has no channel to pick). */
+export const SLACK_CHANNEL_EVENTS: ReadonlySet<RoutineEvent> = new Set([
+  "slack.mention",
+  "slack.channel_message",
+  "slack.reaction",
+  "slack.member_joined",
+]);
 /**
  * The webhook an event comes through (`webhooks.ts`): a routine on it never runs while the workspace has none. A pull
  * request's events also come from the GitHub App's webhook and the poller (`github-routines.ts`), so they need none
@@ -252,8 +261,8 @@ export type RoutineTrigger =
       /** The structured form (always present when it can be derived; null for exotic cron). */
       rule: ScheduleRule | null;
     }
-  /** `github`: a pull request event's filters (`GitHubRoutineFilter`), the defaults filled in. */
-  | { type: "event"; event: RoutineEvent; github?: GitHubRoutineFilter }
+  /** `github`: a pull request event's filters (`GitHubRoutineFilter`), the defaults filled in. `channel`: a Slack event's channel ID it listens to (null: every channel). */
+  | { type: "event"; event: RoutineEvent; github?: GitHubRoutineFilter; channel: string | null }
   /** A one-off (reminders): fires once at `at`, then the routine is done (inactive). */
   | { type: "once"; at: string; timezone: string; description: string }
   /**
@@ -435,8 +444,8 @@ export type RoutineTriggerInput =
       rule?: Omit<ScheduleRule, "freq"> & { freq: ScheduleRule["freq"] | "once" };
       timezone?: string;
     }
-  /** `github`: a pull request event's filters; left out, the defaults. */
-  | { type: "event"; event: RoutineEvent; github?: Partial<GitHubRoutineFilter> }
+  /** `github`: a pull request event's filters; left out, the defaults. `channel`: only a Slack event's channel ID fires it (left out or empty: every channel). */
+  | { type: "event"; event: RoutineEvent; github?: Partial<GitHubRoutineFilter>; channel?: string | null }
   /** Once, at this moment (ISO 8601). */
   | { type: "once"; at: string; timezone?: string }
   /** New mail in a mailbox the routine's agent can read; `folder` default the inbox. */
@@ -555,9 +564,10 @@ function triggerOf(
   }
   if (r.triggerType === "event") {
     const event = (r.event ?? "issue.created") as RoutineEvent;
+    const channel = r.eventChannel ?? null;
     return isGitHubPrEvent(event)
-      ? { type: "event", event, github: githubFilterOf(r.eventFilter) }
-      : { type: "event", event };
+      ? { type: "event", event, github: githubFilterOf(r.eventFilter), channel }
+      : { type: "event", event, channel };
   }
   if (r.triggerType === "once") {
     return {
@@ -1292,6 +1302,7 @@ async function resolveTrigger(
     timezone: null as string | null,
     description: null as string | null,
     event: null as string | null,
+    eventChannel: null as string | null,
     rule: null as Record<string, unknown> | null,
     eventFilter: null as Record<string, unknown> | null,
   };
@@ -1377,8 +1388,19 @@ async function resolveTrigger(
     triggerType: "event",
     event: trigger.event as string | null,
     eventFilter,
+    eventChannel: eventChannelOf(trigger.event, trigger.channel),
     nextRunAt: null as Date | null,
   };
+}
+
+/** A Slack event's channel filter, as Slack writes a channel ID (`C0123ABCD`); null for every channel. */
+function eventChannelOf(event: RoutineEvent, channel: string | null | undefined): string | null {
+  const id = channel?.trim().replace(/^#/, "") ?? "";
+  if (!id) return null;
+  if (!SLACK_CHANNEL_EVENTS.has(event)) return null;
+  if (!/^[CGD][A-Z0-9]{2,30}$/.test(id))
+    throw new ValidationError("A Slack channel ID looks like C0123ABCD", "routine.slack_channel_invalid");
+  return id;
 }
 
 /**
@@ -2420,6 +2442,8 @@ export async function fireRoutineEvent(
     );
   let fired = 0;
   for (const r of rows) {
+    // A routine narrowed to one Slack channel hears only that channel's events.
+    if (r.eventChannel && payload.channel !== r.eventChannel) continue;
     if (options.visibleTo && !(r.createdByUserId && (await options.visibleTo(r.createdByUserId)))) continue;
     const { outcome } = await queueEventRun(deps, r, {
       event: { ...payload, type: event },

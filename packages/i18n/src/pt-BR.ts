@@ -10424,6 +10424,12 @@ export const ptBR = {
         prompt:
           "Alguém reagiu a uma mensagem do Slack (o evento traz o nome da reação, o texto da mensagem e seu channel e ts). Se a reação for white_check_mark, crie uma tarefa aqui a partir dessa mensagem. Para qualquer outra reação, não faça nada.",
       },
+      slackWelcome: {
+        name: "Dar boas-vindas a quem entra num canal do Slack",
+        text: "Quando alguém entra num canal onde o app do Slack está, o agente dá as boas-vindas ali.",
+        prompt:
+          "Alguém entrou num canal do Slack (o evento traz o ID da pessoa em from e o ID do canal em channel). Poste uma boas-vindas curta e simpática nesse canal com a ferramenta send_message do Slack, mencionando a pessoa como <@ID>, e diga em uma linha para que serve o canal, se souber.",
+      },
       newTask: {
         name: "Organizar tarefas novas",
         text: "Quando criarem uma tarefa, o agente confere.",
@@ -10484,6 +10490,7 @@ export const ptBR = {
       "slack.mention": "Mencionado no Slack",
       "slack.channel_message": "Mensagem em um canal do Slack",
       "slack.reaction": "Reação no Slack",
+      "slack.member_joined": "Alguém entrou num canal do Slack",
     },
     when: { event: "Quando: {{event}}" },
     /** A GitHub pull request routine's filters, under its event in the form. */
@@ -10541,6 +10548,9 @@ export const ptBR = {
       timezone: "Fuso horário",
       event: "Evento",
       eventHelp: "Vem pelos conectores da {{org}}. O agente recebe o evento como contexto.",
+      slackChannel: "Canal do Slack",
+      slackChannelHelp:
+        "Só os eventos deste canal a iniciam. Cole o ID do canal (no Slack: nome do canal › Sobre, no fim, como C0123ABCD). Vazio: todos os canais onde o app está.",
       cancel: "Cancelar",
       create: "Criar rotina",
       created: "Rotina criada.",
