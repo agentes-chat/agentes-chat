@@ -16,7 +16,7 @@
 }
 /* A MediaRow: the face, the name and how it ended on one line, what changes under them. */
 .proposal-row {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 20px;
 }
 .proposal-row > .ac-mediarow__face > .ac-icon {
@@ -27,7 +27,7 @@
   color: var(--ink-muted);
 }
 .proposal-change {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 20px;
   color: var(--ink-muted);
   overflow-wrap: anywhere;

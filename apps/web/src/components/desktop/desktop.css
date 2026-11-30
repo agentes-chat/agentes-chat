@@ -63,7 +63,7 @@
   resize: none;
   overflow: hidden;
   pointer-events: none;
-  font-size: 16px;
+  font-size: 15px;
 }
 /*
  * Under the screen (and a cover it opens from), in the steps' line's place and as tall (13px text on a 22px line): what
@@ -81,7 +81,7 @@
   line-height: 22px;
 }
 .dsk-line > .ac-btn ~ * {
-  margin-top: calc((var(--control-h-sm) - 22px) / 2);
+  margin-top: calc((var(--control-h-sm) - 24px) / 2);
 }
 /*
  * The window keeps one line's room for it (the phone's sheet and full screen don't, and let it wrap): its words stay
@@ -93,7 +93,7 @@
     min-height: var(--cmp-line);
   }
   .cmp-dialog:not(.is-screen-only) .dsk-line > :first-child:not(.ac-btn) {
-    margin-top: calc((var(--cmp-line) - 22px) / 2);
+    margin-top: calc((var(--cmp-line) - 24px) / 2);
   }
   .cmp-dialog:not(.is-screen-only) .dsk-words {
     display: flex;

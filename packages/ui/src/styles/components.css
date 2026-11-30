@@ -223,6 +223,10 @@ html[data-pointer] :focus-visible {
   --card-face-top: var(--raised-2);
   --card-key-bottom: var(--raised-2);
 }
+/* Bold inside text is semibold, never the browser's 700. */
+:where(b, strong) {
+  font-weight: 600;
+}
 .ac-visually-hidden {
   position: absolute;
   width: 1px;
@@ -300,7 +304,7 @@ html[data-pointer] :focus-visible {
 .ac-captop,
 .ac-option > .ac-avatar:first-child + .ac-option__text > .ac-option__title {
   /* Browsers without the lh unit: the page's 22px line. */
-  margin-block-start: calc(var(--cap-top) - 11px);
+  margin-block-start: calc(var(--cap-top) - 12px);
 }
 @supports (top: 1lh) {
   .ac-captop,
@@ -336,7 +340,7 @@ html[data-pointer] :focus-visible {
 /* A button with a plate reaches past that line on both sides, so the line's room alone can't keep it off the row's edge:
    it doesn't rise with a risen name, and the box adds what the row's padding leaves short of `--action-clear`. */
 .ac-captail:has(> .ac-btn:not(.ac-btn--ghost)) {
-  margin-block: calc((var(--control-h-sm) + 2 * var(--action-clear) - 22px - 2 * var(--row-py)) / 2);
+  margin-block: calc((var(--control-h-sm) + 2 * var(--action-clear) - 24px - 2 * var(--row-py)) / 2);
 }
 
 /*
@@ -428,7 +432,7 @@ html:not([data-pointer]) .ac-btn--ghost.ac-btn--glyph:focus-visible::before {
   padding: 0 var(--space-4);
   font: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   /* The box sets the height and the line is the text's own. A 20 or 22px line around 14px Source Sans 3 (a 21px
      text box) leaves one pixel that Chrome and Safari put under the text, so the capitals would sit 1px high. Every
      single-line control takes `normal` for the same reason. */
@@ -531,7 +535,7 @@ html:not([data-pointer]) .ac-btn:focus-visible {
 /* Text link: an action in a sentence; `--muted` for a help line's link. */
 .ac-link {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: underline;
   text-decoration-color: var(--line2);
   text-underline-offset: 3px;
@@ -640,7 +644,7 @@ html:not([data-pointer]) .ac-link:focus-visible {
 .ac-field__label {
   font-size: 13px;
   line-height: 18px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 .ac-field__label-row {
@@ -693,7 +697,7 @@ html:not([data-pointer]) .ac-link:focus-visible {
 :root:not([data-theme="dark"]),
 [data-theme="light"] {
   --field-bg: #ffffff;
-  --field-line: rgba(23, 23, 22, 0.13);
+  --field-line: var(--line2);
 }
 .ac-input {
   box-sizing: border-box;
@@ -753,8 +757,8 @@ html:not([data-pointer]) .ac-link:focus-visible {
   padding-left: calc(var(--control-px-md) + 0.3em);
   text-align: center;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: 0.3em;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 textarea.ac-input {
   height: auto;
@@ -990,7 +994,7 @@ textarea.ac-input:not(:hover, :focus-visible) {
 /* As a face's initials (`.ac-avatar__initials`): its box trimmed to its capital, so the tile centres the letter. */
 .ac-brand__initial {
   font-weight: 600;
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1;
   color: var(--ink-muted);
   text-box: trim-both cap alphabetic;
@@ -1106,7 +1110,7 @@ textarea.ac-input:not(:hover, :focus-visible) {
   height: 36px;
   font-size: 14px;
   line-height: 1;
-  font-weight: 700;
+  font-weight: 500;
   background: var(--surface-sunken);
   color: var(--ink);
   border-radius: var(--radius-full);
@@ -1578,7 +1582,7 @@ html:not([data-pointer]) .ac-msg--grouped:focus-within .ac-msg__gutter--aside > 
   line-height: var(--msg-line-tight);
 }
 .ac-msg__author {
-  font-weight: 650;
+  font-weight: 500;
 }
 /* The receipt right after the time never raises its line. */
 .ac-msg__head > .ac-msg__aside {
@@ -1788,7 +1792,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 .ac-mention {
   color: var(--ink);
   background: var(--surface-sunken);
-  font-weight: 600;
+  font-weight: 500;
   padding: 0 4px;
   border-radius: var(--radius-sm);
 }
@@ -1880,7 +1884,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   padding: var(--space-2) var(--space-4);
   color: var(--ink-muted);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-divider::before,
 .ac-divider::after {
@@ -1912,13 +1916,14 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  background: var(--surface-raised);
-  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--card-face-top), var(--surface-raised) 72px);
+  border: 0;
   border-radius: var(--radius-md);
   border-bottom-left-radius: var(--radius-cut);
   max-width: var(--msg-card-w);
   box-sizing: border-box;
   position: relative;
+  box-shadow: var(--card-shadow);
 }
 /* The sky backdrop sits under the content: the content is lifted above it. */
 .ac-approval > :not(.ac-approval__sky) {
@@ -1958,7 +1963,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 }
 /* Asked while nobody watched: on the line of who asks, its icon placed from the line's top as an `.ac-iconline` lead. */
 .ac-approval__origin > svg {
-  margin: 0 3px 0 1px;
+  margin: 0 4px 0 1px;
   vertical-align: top;
   /* Browsers without the lh unit: who asks' 18px line. */
   translate: 0 calc(9px - var(--cap-mid) - 50%);
@@ -1974,7 +1979,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 /* Why the agent asks, in its words, after the action. */
 .ac-approval__why {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 20px;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -1985,17 +1990,16 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   font-size: 15px;
   line-height: 22px;
   font-weight: 600;
+  color: var(--ink);
 }
-/* A well in both themes: the page's tone is the light card's own white, which left the text indented in nothing. */
+/* A quiet line under the title, not a well: nothing inside a card has a background of its own. */
 .ac-approval__detail {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
+  margin: -6px 0 0;
+  padding: 0;
   font-size: 13px;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
-  background: var(--surface-sunken);
-  border-radius: var(--radius-sm);
   overflow-wrap: anywhere;
   /* Long, multi-line details (an email's recipients, subject and body) keep their lines and scroll. */
   white-space: pre-line;
@@ -2048,7 +2052,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   overflow: hidden;
   border-radius: var(--control-r-sm) var(--control-r-sm) var(--control-r-sm) 3px;
   box-shadow: inset 0 0 0 1px var(--line2);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 18px;
   color: var(--ink2);
 }
@@ -2062,7 +2066,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   align-items: flex-start;
   gap: var(--icon-gap);
   min-width: 0;
-  padding: 7px 12px;
+  padding: 8px 12px;
 }
 .ac-eventpill__mark {
   display: inline-flex;
@@ -2119,7 +2123,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   background: transparent;
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
   white-space: nowrap;
   cursor: pointer;
@@ -2157,7 +2161,7 @@ html:not([data-pointer]) .ac-eventpill__action:focus-visible {
   }
 }
 
-/* Chip */
+/* Chip: a state is its words in the state's colour with its icon, never a pill. */
 .ac-chip {
   display: inline-flex;
   align-items: center;
@@ -2166,23 +2170,22 @@ html:not([data-pointer]) .ac-eventpill__action:focus-visible {
   max-width: 100%;
   min-width: 0;
   height: 22px;
-  padding: 0 var(--space-2);
+  padding: 0;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   border-radius: var(--radius-full);
-  background: var(--surface-sunken);
+  background: none;
   color: var(--ink);
+  box-shadow: none;
 }
 .ac-chip--waiting {
-  background: var(--attention-soft);
   color: var(--attention);
 }
 .ac-chip--done {
   color: var(--success);
 }
 .ac-chip--info {
-  background: var(--agent-soft);
   color: var(--info);
 }
 .ac-chip .ac-icon {
@@ -2223,6 +2226,7 @@ html:not([data-pointer]) .ac-eventpill__action:focus-visible {
 }
 /* A chip that is a button (ChipButton): a plate on hover, the focus ring, never the browser's button look. */
 .ac-chip--button {
+  padding: 0 var(--space-2);
   border: 0;
   font-family: inherit;
   color: var(--ink2);
@@ -2248,10 +2252,10 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
   display: inline-block;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 0 6px;
+  padding: 0;
   border-radius: 6px;
-  background: var(--plate-soft);
-  font-size: 11.5px;
+  background: none;
+  font-size: 12px;
   font-weight: 500;
   line-height: 18px;
   color: var(--muted);
@@ -2265,7 +2269,7 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
   align-items: center;
   gap: var(--space-1);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--attention);
   white-space: nowrap;
 }
@@ -2344,7 +2348,7 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
 }
 .ac-logo__tld {
   color: var(--ink-muted);
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-logo__dither {
   image-rendering: pixelated;
@@ -2575,7 +2579,7 @@ html:not([data-pointer]) .ac-select__trigger:focus-visible,
 .ac-menu__reactions {
   display: flex;
   gap: 2px;
-  padding-bottom: 3px;
+  padding-bottom: 4px;
   margin-bottom: 2px;
   background: linear-gradient(var(--line), var(--line)) 50% 100% / calc(100% - 16px) 1px no-repeat;
 }
@@ -2679,7 +2683,7 @@ html:not([data-pointer]) .ac-menu__item:focus-visible,
 }
 .ac-menu__item[aria-selected="true"],
 .ac-menu__item[data-state="checked"] {
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-menu__item[aria-selected="true"] .ac-menu__check,
 .ac-menu__item[data-state="checked"] .ac-menu__check {
@@ -2710,7 +2714,7 @@ html:not([data-pointer]) .ac-menu__item:focus-visible,
   display: inline-flex;
   justify-content: center;
   width: 16px;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1;
 }
 /* A bare mark (14px) in the icons' 16px column: its label starts where theirs do. */
@@ -2819,9 +2823,9 @@ html:not([data-pointer]) .ac-menu__item:focus-visible,
   padding: 6px var(--menu-item-px) 2px;
   font-size: 12px;
   line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--ink-muted);
 }
 .ac-menu__separator {
@@ -2948,6 +2952,10 @@ html:not([data-pointer]) .ac-radio:focus-visible {
   background: var(--chosen-bg);
   box-shadow: var(--pressed);
 }
+/* A chosen radio card: the plate and its thin edge, nothing more around it. */
+.ac-option[data-state="checked"] {
+  box-shadow: var(--chosen-press);
+}
 .ac-option[aria-pressed="true"]::after {
   content: "";
   position: absolute;
@@ -2963,10 +2971,10 @@ html:not([data-pointer]) .ac-radio:focus-visible {
 }
 /* Nothing runs under the check: the title, and whatever sits on the right (a chip like "Em uso"). */
 .ac-option[aria-pressed="true"] .ac-option__title {
-  padding-right: 22px;
+  padding-right: 24px;
 }
 .ac-option[aria-pressed="true"] .ac-option__aside {
-  margin-right: 26px;
+  margin-right: 28px;
 }
 /* Dark: the check's mark takes the page color (ink is light there). */
 [data-theme="dark"] .ac-option[aria-pressed="true"]::after {
@@ -3006,7 +3014,7 @@ html:not([data-pointer]) .ac-option[aria-pressed="true"]:focus-visible {
   flex: 1 1 0;
 }
 .ac-option__title {
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-option__desc {
   font-size: 13px;
@@ -3089,7 +3097,7 @@ html:not([data-pointer]) .ac-pill:has(:focus-visible) .ac-check {
   flex: none;
   font: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   padding: var(--space-2) var(--space-3) calc(var(--space-2) - 1px);
   background: transparent;
@@ -3262,9 +3270,9 @@ html:not([data-pointer]) .ac-tab:focus-visible {
   /* A long word (an address, a file's name) wraps inside the head instead of pushing the close out. */
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 18px;
+  font-size: 17px;
   line-height: 24px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .ac-dialog__titles {
   min-width: 0;
@@ -3494,7 +3502,7 @@ html:not([data-pointer]) .ac-tab:focus-visible {
 .ac-planmeter__state {
   margin: 0;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--meter-fill, var(--attention));
 }
 .ac-planmeter__windows {
@@ -3521,7 +3529,7 @@ html:not([data-pointer]) .ac-tab:focus-visible {
 .ac-planmeter__group {
   grid-column: 1 / -1;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-muted);
 }
 .ac-planmeter__window:has(> .ac-planmeter__group):not(:first-child) {
@@ -3574,7 +3582,7 @@ html:not([data-pointer]) .ac-tab:focus-visible {
   display: grid;
   grid-template-columns: repeat(var(--days, 31), minmax(0, 1fr));
   align-items: end;
-  gap: 3px;
+  gap: 4px;
   height: 150px;
   padding-bottom: 4px;
   border-bottom: 1px solid var(--line);
@@ -3616,7 +3624,7 @@ html:not([data-pointer]) .ac-tab:focus-visible {
   flex-direction: column;
   gap: var(--space-3);
   /* Read by the foot to reach the card's edges; pages that change the padding set this instead. */
-  --card-pad: var(--space-4);
+  --card-pad: 20px;
   --bleed: var(--card-pad);
   padding: var(--card-pad);
   background: var(--surface-raised);
@@ -3631,9 +3639,9 @@ html:not([data-pointer]) .ac-tab:focus-visible {
 }
 .ac-card__title {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   line-height: 24px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .ac-list {
   display: flex;
@@ -3718,7 +3726,7 @@ html:not([data-pointer]) .ac-row:focus-visible {
   gap: 1px;
 }
 .ac-row__title {
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 .ac-row__meta {
@@ -3872,9 +3880,9 @@ html:not([data-pointer]) .ac-row:focus-visible {
 .ac-eyebrow {
   font-size: 12px;
   line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--ink-muted);
 }
 
@@ -3928,7 +3936,7 @@ html:not([data-pointer]) .ac-back:focus-visible {
 .ac-diff__mark {
   flex: 0 0 16px;
   color: var(--ink-muted);
-  font-weight: 700;
+  font-weight: 500;
 }
 .ac-diff__text {
   position: relative;
@@ -3967,7 +3975,7 @@ html:not([data-pointer]) .ac-back:focus-visible {
 }
 .ac-diff__fold {
   padding: 4px 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--ink-muted);
   background: var(--surface-sunken);
@@ -4029,7 +4037,7 @@ html:not([data-pointer]) .ac-back:focus-visible {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-muted);
   opacity: 0;
   transition: opacity 0.25s;
@@ -4175,7 +4183,7 @@ html:not([data-pointer]) .ac-back:focus-visible {
   margin: 0;
   font-size: 20px;
   line-height: 28px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -4217,9 +4225,9 @@ html:not([data-pointer]) .ac-back:focus-visible {
   min-height: 20px;
   font-size: 12px;
   line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--ink-muted);
 }
 .ac-details__section-actions {
@@ -4430,9 +4438,9 @@ html:not([data-pointer]) .ac-receipt__action:focus-visible {
   padding: 4px 6px;
   font-size: 12px;
   line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--ink-muted);
 }
 .ac-popover__row {
@@ -4548,7 +4556,7 @@ html:not([data-pointer]) .ac-color__hue:focus-visible {
   position: relative;
 }
 .ac-typing__tok + .ac-typing__tok {
-  margin-left: -5px;
+  margin-left: -4px;
 }
 /* Dev → Infra: the arrow between the one asking and the one asked */
 .ac-typing__to {
@@ -4558,7 +4566,7 @@ html:not([data-pointer]) .ac-color__hue:focus-visible {
 }
 .ac-typing__text b {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 500;
 }
 /* How long the question has been out (tabular figures, like every count) */
 .ac-typing__clock {
@@ -4587,7 +4595,7 @@ html:not([data-pointer]) .ac-color__hue:focus-visible {
 .ac-typing__dots {
   display: inline-flex;
   flex: none;
-  gap: 3px;
+  gap: 4px;
   align-items: center;
 }
 .ac-typing__dots span {
@@ -4826,7 +4834,7 @@ html:not([data-pointer]) .ac-receipt__check:focus-visible {
   flex: 1;
   text-align: center;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-date__title::first-letter {
   text-transform: uppercase;
@@ -4839,7 +4847,7 @@ html:not([data-pointer]) .ac-receipt__check:focus-visible {
 .ac-date__wd {
   padding: 4px 0;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-muted);
   text-align: center;
 }
@@ -4872,7 +4880,7 @@ html:not([data-pointer]) .ac-receipt__check:focus-visible {
 .ac-date__day[aria-pressed="true"] {
   background: var(--ink);
   color: var(--surface-raised);
-  font-weight: 600;
+  font-weight: 500;
 }
 html:not([data-pointer]) .ac-date__day:focus-visible {
   outline: none;
@@ -4983,8 +4991,8 @@ html:not([data-pointer]) .ac-token__remove:focus-visible {
 /* Why it won't go as it is ("confira") or won't count ("já convidado"): a word after the label, never cut. */
 .ac-token__note {
   flex: none;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
 }
 .ac-token[data-state="invalid"] {
@@ -5003,7 +5011,7 @@ html:not([data-pointer]) .ac-token__remove:focus-visible {
 .ac-token[data-state="done"] .ac-token__note {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   color: var(--ok);
 }
 /*
@@ -5021,14 +5029,14 @@ html:not([data-pointer]) .ac-token__remove:focus-visible {
   width: auto;
   height: 22px;
   gap: var(--space-1);
-  padding: 0 4px 0 7px;
+  padding: 0 4px 0 8px;
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
   box-shadow: none;
   color: var(--ink2);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
 }
 .ac-token__choice .ac-select__trigger:hover,
 .ac-token__choice .ac-select__trigger[aria-expanded="true"] {
@@ -5078,7 +5086,7 @@ html:not([data-pointer]) .ac-token__choice .ac-select__trigger:focus-visible {
   align-items: center;
   gap: 6px;
   min-height: var(--control-h-md);
-  padding: 5px;
+  padding: 4px;
   box-sizing: border-box;
   background: var(--field-bg);
   border: 1px solid var(--field-line);
@@ -5113,7 +5121,7 @@ html:not([data-pointer]) .ac-token__choice .ac-select__trigger:focus-visible {
   flex: 1 1 120px;
   min-width: min(100%, 120px);
   height: 28px;
-  padding: 0 calc(var(--control-px-md) - 5px);
+  padding: 0 calc(var(--control-px-md) - 4px);
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -5770,74 +5778,99 @@ html:not([data-pointer]) .ac-switch:focus-visible {
 :root,
 [data-theme="light"] {
   --agent-eye: #ffffff;
-  --person-a: #e9e9e5;
-  --person-b: #d9d9d4;
+  /* A person's face: one flat tone. */
+  --person-a: #e7e7e3;
+  --person-b: #e7e7e3;
   --person-ink: #2a2a28;
   --b1-light: rgba(255, 255, 255, 0.18);
-  /* Cards: flat on the white page, a hairline and the cut corner, no shadow.
-     Keys (the head icon) are a bare icon, no frame; the well is pressed in. */
-  --card-face-top: var(--surface-raised);
-  --card-shadow: 0 0 0 1px rgba(23, 23, 22, 0.1);
-  --card-shadow-hover: 0 0 0 1px rgba(23, 23, 22, 0.18);
+  /* Cards: white on the white page, a hairline, the cut corner, and a short soft shadow that lifts them a little.
+     Keys (the head icon) are a bare icon, no frame. Nothing inside a card has a well of its own. */
+  --card-face-top: #ffffff;
+  --card-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(23, 23, 22, 0.04), 0 8px 20px -12px rgba(23, 23, 22, 0.12);
+  --card-shadow-hover:
+    0 0 0 1px var(--line2), 0 1px 2px rgba(23, 23, 22, 0.05), 0 12px 28px -14px rgba(23, 23, 22, 0.16);
   --card-key-bottom: var(--surface-raised);
   --card-key: none;
-  --card-well: #f6f6f3;
-  --card-well-shadow: inset 0 1px 2px rgba(23, 23, 22, 0.07), inset 0 0 0 1px rgba(23, 23, 22, 0.05), 0 1px 0 #ffffff;
+  --card-well: var(--sunken);
+  --card-well-shadow: none;
+  /* The composer's edge on the page. */
+  --relief: 0 1px 2px rgba(23, 23, 22, 0.05);
   /* A well in a message (code, a table's band): a tint over the row, so the row's hover plate darkens it too. */
   --msg-well: var(--plate-soft);
 }
 [data-theme="dark"] {
   --person-a: #3a3a37;
-  --person-b: #2a2a28;
+  --person-b: #3a3a37;
   --person-ink: #efefec;
   --b1-light: rgba(255, 255, 255, 0.12);
-  --card-face-top: var(--surface-raised);
-  --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
-  --card-shadow-hover: 0 0 0 1px rgba(255, 255, 255, 0.18);
+  /* Cards lit from above: the face a little lighter at the top, a 1px light on the edge. */
+  --card-face-top: #292928;
+  --card-shadow: 0 0 0 1px var(--line), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 28px -16px rgba(0, 0, 0, 0.7);
+  --card-shadow-hover:
+    0 0 0 1px var(--line2), inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 14px 32px -16px rgba(0, 0, 0, 0.75);
   --card-key-bottom: var(--surface-raised);
   --card-key: none;
-  --card-well: #121211;
-  --card-well-shadow:
-    inset 0 1px 3px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 1px 0 rgba(255, 255, 255, 0.05);
+  --card-well: var(--sunken);
+  --card-well-shadow: none;
+  --relief: 0 0 #0000;
   /* Darker than the row and than its hover plate as it is. */
-  --msg-well: var(--sunken);
+  --msg-well: #121211;
 }
 
-/* Buttons: b1 (primary), b2 (default), ghost. Sizes follow the control ruler (tokens.css --control-*). */
+/*
+ * Buttons: the main key (primary), the key (default), ghost. Sizes follow the control ruler (tokens.css --control-*).
+ * A key answers the hand, not the paint: under a fine pointer it steps up a pixel and its edge firms up; pressed, its
+ * light goes, its shadow turns inward and it sinks a pixel, a touch smaller.
+ */
 .ac-btn {
   height: var(--control-h-md);
   padding: 0 var(--control-px-md);
   font-size: var(--control-fs-md);
   border: 0;
   border-radius: var(--control-r-md);
-  letter-spacing: -0.005em;
-  background: var(--raised);
+  letter-spacing: 0;
+  background: var(--key-face);
   color: var(--ink);
-  box-shadow: var(--e1), var(--top);
+  box-shadow: var(--key-shadow);
   transition:
-    transform 0.18s var(--spring),
-    box-shadow 0.18s var(--out),
-    background-color 0.15s,
-    color 0.15s,
-    filter 0.15s;
+    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    color 150ms ease;
 }
 .ac-btn:hover {
-  background: var(--raised);
-  box-shadow: var(--e2), var(--top);
+  background: var(--key-face);
+  box-shadow: var(--key-shadow-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ac-btn:not(.ac-btn--ghost, :disabled, [aria-disabled="true"], [aria-pressed="true"]):hover {
+    transform: translateY(-1px);
+  }
 }
 .ac-btn:active:not(:disabled) {
-  transform: scale(0.97) translateY(0.5px);
+  transform: translateY(1px) scale(0.985);
+  transition-duration: 90ms;
+}
+.ac-btn:not(.ac-btn--ghost, .ac-btn--primary):active:not(:disabled) {
+  background: var(--key-press-face);
+  box-shadow: var(--key-press);
 }
 /*
- * A toggle that is on (`aria-pressed`) stays pushed in, hovered or not; a ghost one keeps its hover plate. Keyboard
+ * With the face at its own size (--font-size-adjust 0.5) the label's line box rounds a pixel low in every button:
+ * one pixel up puts capitals and lowercase around the middle; an icon stays on the box's centre, where the text reads.
+ */
+.ac-btn__label {
+  position: relative;
+  top: -1px;
+}
+/*
+ * A toggle that is on (`aria-pressed`) stays pressed in, hovered or not; a ghost one keeps its hover plate. Keyboard
  * focus still rings it.
  */
 .ac-btn[aria-pressed="true"] {
-  background: var(--sunken);
+  background: var(--key-press-face);
   color: var(--ink);
-  box-shadow:
-    inset 0 2px 5px rgba(0, 0, 0, 0.08),
-    inset 0 0 0 1px var(--line);
+  box-shadow: var(--key-press);
 }
 .ac-btn--ghost[aria-pressed="true"] {
   background: var(--plate);
@@ -5849,28 +5882,23 @@ html:not([data-pointer]) .ac-btn:focus-visible {
 }
 .ac-btn--primary {
   color: var(--bg);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 82%, var(--bg)) 0%, var(--ink) 100%);
-  box-shadow:
-    inset 0 1px 0 var(--b1-light),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
-    0 1px 2px rgba(0, 0, 0, 0.18),
-    0 6px 14px -6px rgba(0, 0, 0, 0.45);
+  background: var(--act-face);
+  box-shadow: var(--act-shadow);
 }
 .ac-btn--primary:hover {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 82%, var(--bg)) 0%, var(--ink) 100%);
-  filter: brightness(1.08);
-  box-shadow:
-    inset 0 1px 0 var(--b1-light),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
-    0 1px 2px rgba(0, 0, 0, 0.18),
-    0 10px 22px -8px rgba(0, 0, 0, 0.5);
+  background: var(--act-face-hover);
+  box-shadow: var(--act-shadow);
+}
+.ac-btn--primary:active:not(:disabled) {
+  background: var(--act-face-press);
+  box-shadow: var(--act-shadow-press);
 }
 html:not([data-pointer]) .ac-btn--primary:focus-visible {
   box-shadow: var(--focus-ring);
 }
 .ac-btn--ghost {
   background: transparent;
-  color: var(--muted);
+  color: var(--ink2);
   box-shadow: none;
 }
 .ac-btn--ghost:hover {
@@ -5878,12 +5906,9 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   color: var(--ink);
   box-shadow: none;
 }
+/* Danger is the word in red on a key, not a red ring with a glow. */
 .ac-btn--danger {
   color: var(--danger);
-  box-shadow:
-    var(--e1),
-    var(--top),
-    inset 0 0 0 1px color-mix(in srgb, var(--danger) 35%, transparent);
 }
 .ac-btn--ghost.ac-btn--danger {
   box-shadow: none;
@@ -5983,7 +6008,7 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
 }
 .ac-btn__kbd {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
   margin-left: 2px;
 }
 /*
@@ -6001,22 +6026,23 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   -webkit-text-fill-color: currentColor;
 }
 .ac-btn--loading:disabled {
-  background: var(--raised);
-  box-shadow: var(--e1), var(--top);
+  background: var(--key-face);
+  box-shadow: var(--key-shadow);
 }
 .ac-btn--primary.ac-btn--loading:disabled {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 82%, var(--bg)) 0%, var(--ink) 100%);
+  background: var(--act-face);
+  box-shadow: var(--act-shadow);
 }
 
 /* Kbd */
 .ac-kbd {
   font-family: var(--font-sans);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
+  padding: 0 4px;
   box-sizing: border-box;
   border-radius: 5px;
   display: inline-flex;
@@ -6191,7 +6217,7 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   gap: 6px;
   font: inherit;
   font-size: var(--control-fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   line-height: normal;
   height: calc(var(--seg-h) - 2 * var(--seg-in));
   padding: 0 12px;
@@ -6220,7 +6246,7 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
 .ac-tab__count,
 .ac-msg__reaction-count {
   font-family: var(--font-sans);
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
@@ -6233,11 +6259,11 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   box-sizing: border-box;
   height: var(--count-h);
   min-width: var(--count-h);
-  padding: 0 5px;
+  padding: 0 4px;
   border-radius: var(--radius-full);
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .ac-countchip--sm {
   --count-h: 16px;
@@ -6264,7 +6290,7 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
 }
 .ac-seg--sm .ac-seg__item {
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ac-seg__item[data-on] {
   color: var(--ink);
@@ -6427,7 +6453,7 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
 }
 .ac-menu__heading {
   font-size: 11px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   color: var(--faint);
   padding: 6px var(--menu-item-px) 2px;
 }
@@ -6524,7 +6550,7 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
 .ac-card {
   border: 0;
   border-radius: var(--radius-section) var(--radius-section) var(--radius-section) 4px;
-  background: linear-gradient(180deg, var(--card-face-top), var(--surface-raised) 64px);
+  background: linear-gradient(180deg, var(--card-face-top), var(--surface-raised) 72px);
   box-shadow: var(--card-shadow);
 }
 .ac-card__title {
@@ -6588,13 +6614,13 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
   margin: 0;
   font-size: 15px;
   line-height: 20px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .ac-card__sub {
   margin: 1px 0 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 17px;
   text-wrap: pretty;
 }
@@ -6608,7 +6634,7 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
 }
 /* Under a title too long to share its line, the action starts where the title's words do, past the key and its gap. */
 .ac-card__head:has(> .ac-card__lead > .ac-card__key) > .ac-card__action {
-  margin-inline-start: calc(22px + 10px);
+  margin-inline-start: calc(24px + 10px);
 }
 /* A switch or a quiet link alone is the head's one small control: it keeps its place at the head's end and the words
    wrap beside it, as in a row of settings. Buttons still go under words too long to share their line. */
@@ -6633,7 +6659,7 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
   padding: var(--row-py) var(--card-pad, 16px);
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 17px;
 }
 .ac-card__foot > .ac-icon {
@@ -6677,6 +6703,7 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
   /* No word alone on a wrapped label's last line. Not `pretty`: Chrome skips it in a paragraph holding a box, as the
      ⓘ is. */
   text-wrap: balance;
+  white-space: nowrap;
 }
 .ac-hintline:not(:has(> .ac-hint)) {
   padding-inline-end: 0;
@@ -6690,7 +6717,7 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
 }
 /* 4px after the last letter (the glyph is 5px inside its target), taking no room of its own. */
 .ac-hintline > .ac-hint {
-  margin-inline: -1px -23px;
+  margin-inline: -1px -24px;
 }
 .ac-field > .ac-hintline,
 .ac-field__label-row > .ac-hintline {
@@ -6698,7 +6725,7 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
   line-height: 18px;
 }
 .ac-hintline:has(> .ac-card__title) {
-  font-size: 18px;
+  font-size: 17px;
   line-height: 24px;
 }
 .ac-hint {
@@ -6708,7 +6735,7 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
   box-sizing: border-box;
   width: 24px;
   height: 24px;
-  margin: -5px;
+  margin: -4px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
@@ -6761,7 +6788,7 @@ html:not([data-pointer]) .ac-hint:focus-visible {
  */
 .ac-hint.ac-menu__hint {
   align-self: center;
-  margin: -5px 0;
+  margin: -4px 0;
   padding-left: 0;
   translate: none;
 }
@@ -6936,16 +6963,16 @@ html:not([data-pointer]) .ac-hint:focus-visible {
 /* An integration app (ADR 0251): a person's tile shape, its initial in white like a role's icon. */
 .ac-appmark {
   border-radius: 30%;
-  font-weight: 650;
+  font-weight: 500;
   line-height: 1;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
 }
 
 /* People: the tile (a rounded square, radius 30% of the side) in a neutral gradient with initials or a photo; presence badge on the corner */
 .ac-avatar {
-  background: linear-gradient(160deg, var(--person-a), var(--person-b));
+  background: var(--person-a);
   color: var(--person-ink);
-  font-weight: 650;
+  font-weight: 500;
   border-radius: 30%;
 }
 /* Agents: the living symbol, drawn by the agent engine on a canvas (Avatar); the box only holds its place. */
@@ -6995,16 +7022,9 @@ html:not([data-pointer]) .ac-hint:focus-visible {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 1px var(--line);
   pointer-events: none;
   z-index: var(--z-raised);
-}
-[data-theme="dark"] .ac-avatar--framed::before {
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 /* The tile already holds the agent at work (its face moves): no halo around it, which looked like a bigger box. */
 .ac-avatar--framed.ac-avatar--running::after {
@@ -7192,7 +7212,7 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-msg__actions,
 }
 .ac-msg--own .ac-msg__text {
   max-width: 100%;
-  padding: 7px 14px;
+  padding: 8px 16px;
   border-radius: 18px;
   background: var(--own-bubble);
   transition: filter 0.12s;
@@ -7208,10 +7228,10 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-msg__actions,
 }
 /* A code block or a table at the bubble's top or bottom edge: as far from it as from its sides (7px + 7px = 14px). */
 .ac-msg--own .ac-msg__text .md > :is(.code-card, .md__table):first-child {
-  margin-top: 7px;
+  margin-top: 8px;
 }
 .ac-msg--own .ac-msg__text .md > :is(.code-card, .md__table):last-child {
-  margin-bottom: 7px;
+  margin-bottom: 8px;
 }
 .ac-msg--own[data-run="start"] .ac-msg__text {
   border-bottom-right-radius: 6px;
@@ -7415,7 +7435,7 @@ html:not([data-pointer]) .ac-work__head:focus-visible {
 }
 .ac-work__head strong {
   color: inherit;
-  font-weight: 550;
+  font-weight: 500;
 }
 .ac-work__meta {
   color: var(--faint);
@@ -7440,7 +7460,7 @@ html:not([data-pointer]) .ac-work__head:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding: 7px 14px 7px 16px;
+  padding: 8px 16px 8px 16px;
   font-size: 13px;
   color: var(--ink2);
 }
@@ -7558,7 +7578,7 @@ html:not([data-pointer]) .ac-work__head:focus-visible {
   padding: 0;
   background: none;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--line2);
@@ -7589,7 +7609,7 @@ html:not([data-pointer]) .ac-workline__action:focus-visible {
   display: flex;
   gap: 8px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
 }
 .ac-workplan__count {
@@ -7638,7 +7658,7 @@ html:not([data-pointer]) .ac-workline__action:focus-visible {
   box-shadow: inset 0 0 0 1px var(--line);
   font: inherit;
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 500;
   line-height: normal;
   color: var(--muted);
   display: inline-flex;
@@ -7684,7 +7704,9 @@ html:not([data-pointer]) .ac-react:focus-visible {
   border: 0;
   border-radius: var(--radius-xl);
   background: var(--raised);
-  box-shadow: var(--e2), var(--top);
+  box-shadow:
+    0 0 0 1px var(--line2),
+    var(--relief);
   transition: box-shadow 0.2s var(--out);
 }
 .ac-composer:focus-within {
@@ -7773,8 +7795,8 @@ html:not([data-pointer]) .ac-react:focus-visible {
   padding: 0 10px;
   border-radius: var(--control-r-sm);
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   line-height: normal;
   background: var(--sunken);
   color: var(--ink2);
@@ -7809,16 +7831,12 @@ html:not([data-pointer]) .ac-react:focus-visible {
   gap: 8px;
   font: inherit;
   font-size: var(--control-fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 82%, var(--bg)) 0%, var(--ink) 100%);
-  color: var(--bg);
-  box-shadow:
-    inset 0 1px 0 var(--b1-light),
-    0 1px 2px rgba(0, 0, 0, 0.18);
-  opacity: 0.32;
+  background: var(--plate);
+  color: var(--faint);
+  box-shadow: none;
   transition:
-    opacity 0.25s var(--spring),
     padding 0.25s var(--spring),
     transform 0.18s var(--spring);
 }
@@ -7830,17 +7848,21 @@ html:not([data-pointer]) .ac-react:focus-visible {
   width: var(--composer-icon);
   height: var(--composer-icon);
 }
-.ac-composer__send[data-ready] {
-  opacity: 1;
+/* With something to send (or an agent to stop) it is the main key; with nothing, a quiet plate with the arrow in the
+   meta tone, like any button that is off (the main key dimmed to a third read as a grey blob). */
+.ac-composer__send:is([data-ready], [data-mode="stop"]) {
+  background: var(--act-face);
+  color: var(--bg);
+  box-shadow: var(--act-shadow);
   cursor: pointer;
 }
 .ac-composer__send:disabled {
   cursor: default;
 }
-/* Off, it stays the primary square, only dimmed (not the generic disabled gray). */
 .ac-composer__send.ac-btn:disabled {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 82%, var(--bg)) 0%, var(--ink) 100%);
-  color: var(--bg);
+  background: var(--plate);
+  color: var(--faint);
+  box-shadow: none;
 }
 .ac-composer__send:active:not(:disabled) {
   transform: scale(0.96);
@@ -7972,8 +7994,8 @@ html:not([data-pointer]) .ac-composer__send:focus-visible {
 .ac-composer__voice-time {
   flex: none;
   min-width: 38px;
-  font-size: 14.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .ac-composer__wave {
@@ -8008,7 +8030,7 @@ html:not([data-pointer]) .ac-composer__send:focus-visible {
   }
 }
 .ac-composer__voice-hint[data-left] {
-  font-weight: 700;
+  font-weight: 500;
   color: var(--danger);
 }
 .ac-composer__mic[data-on] {
@@ -8031,7 +8053,7 @@ html:not([data-pointer]) .ac-composer__send:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 14px 8px 10px;
+  padding: 8px 16px 8px 10px;
   border-radius: 16px 16px 16px 4px;
   background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -8049,7 +8071,7 @@ html:not([data-pointer]) .ac-composer__send:focus-visible {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.4;
   text-align: left;
   color: var(--muted);
@@ -8067,7 +8089,7 @@ html:not([data-pointer]) .ac-composer__send:focus-visible {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
   cursor: pointer;
 }
@@ -8120,7 +8142,7 @@ button.ac-voice__play:active {
   background: var(--plate);
   font: inherit;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
   cursor: pointer;
@@ -8133,7 +8155,7 @@ button.ac-voice__play:active {
   flex-direction: column;
   gap: 4px;
   padding: 0 0 2px 46px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -8142,7 +8164,7 @@ button.ac-voice__play:active {
   white-space: pre-wrap;
 }
 .ac-voice__note {
-  margin-left: 3px;
+  margin-left: 4px;
   font-size: 13px;
   color: var(--faint);
 }
@@ -8256,7 +8278,7 @@ button.ac-voice__play:active {
 .ac-video__big .ac-icon {
   width: 24px;
   height: 24px;
-  margin-left: 3px;
+  margin-left: 4px;
   fill: currentColor;
   stroke: none;
 }
@@ -8282,12 +8304,12 @@ button.ac-voice__play:active {
   left: 8px;
   bottom: 8px;
   z-index: var(--z-raised);
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 7px;
   background: #000000a6;
   color: #fff;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 18px;
   pointer-events: none;
 }
@@ -8416,7 +8438,7 @@ button.ac-voice__play:active {
   background: var(--plate);
   font: inherit;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--muted);
   cursor: pointer;
 }
@@ -8476,12 +8498,12 @@ button.ac-voice__play:active {
 .ac-video__tip {
   position: absolute;
   bottom: calc(100% + 8px);
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 7px;
   background: var(--ink);
   color: var(--bg);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   transform: translateX(-50%);
@@ -8695,7 +8717,7 @@ html:not([data-pointer]) .ac-formatbar__btn:focus-visible {
     0 0 0 1px var(--line),
     var(--e1);
   color: var(--ink2);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ac-composer__file-icon {
   flex: none;
@@ -8727,7 +8749,7 @@ html:not([data-pointer]) .ac-formatbar__btn:focus-visible {
 .ac-composer__file-name {
   min-width: 0;
   overflow: hidden;
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -8900,9 +8922,9 @@ html:not([data-pointer]) .ac-composer__file-remove:focus-visible {
 }
 .ac-emoji__heading {
   padding: 6px 4px 4px;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--faint);
 }
 /* Eight emoji per row (`EMOJI_COLUMNS`); a short last row keeps the same cell width. */
@@ -8924,7 +8946,7 @@ html:not([data-pointer]) .ac-composer__file-remove:focus-visible {
   border: 0;
   border-radius: var(--radius-item);
   background: transparent;
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1;
   cursor: pointer;
   transition: transform 0.18s var(--spring);
@@ -9040,15 +9062,15 @@ html:not([data-pointer]) .ac-picker__panel:focus-visible {
   align-items: center;
   gap: 8px;
   margin: 0 -8px -8px;
-  padding: 7px 12px;
+  padding: 8px 12px;
   border-top: 1px solid var(--line);
   font-size: 12px;
   color: var(--faint);
 }
 .ac-media__foot b {
   color: var(--muted);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 .ac-media__foot span:last-child:not(:first-child) {
   margin-left: auto;
@@ -9106,7 +9128,7 @@ html:not([data-pointer]) .ac-gifs__cell:focus-visible {
   gap: 6px;
   margin: 0;
   padding: 6px 4px 4px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--faint);
 }
@@ -9187,9 +9209,9 @@ html:not([data-pointer]) .ac-gif:focus-visible {
   border-radius: 5px;
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
   line-height: 1.3;
   pointer-events: none;
 }
@@ -9242,7 +9264,7 @@ html:not([data-pointer]) .ac-gif:focus-visible {
 }
 /* "+": a ghost square that shows with the row's hover or focus (always on touch screens). */
 .ac-react--add {
-  padding: 0 7px;
+  padding: 0 8px;
   background: transparent;
   box-shadow: none;
   color: var(--faint);
@@ -9350,7 +9372,7 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-react--add,
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .ac-palette__enter {
@@ -9376,10 +9398,18 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-react--add,
   box-shadow: var(--card-shadow);
   overflow: hidden;
 }
+/* Closed, "What it did" is a quiet line under the message, not a box. */
+.ac-tools:not([open], [data-open]) {
+  background: none;
+  box-shadow: none;
+}
+.ac-tools:not([open], [data-open]) .ac-tools__head {
+  padding-left: 0;
+}
 .ac-tools__head {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   width: 100%;
   min-height: 40px;
   padding: 0 10px 0 12px;
@@ -9410,7 +9440,7 @@ html:not([data-pointer]) .ac-tools__head:focus-visible {
   display: inline-flex;
   align-items: center;
   line-height: 0;
-  margin-left: -5px;
+  margin-left: -4px;
   box-shadow: 0 0 0 1.5px var(--surface-raised);
   border-radius: 5px;
 }
@@ -9535,7 +9565,7 @@ html:not([data-pointer]) button.ac-tools__row:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 7px;
+  column-gap: 8px;
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -9570,12 +9600,12 @@ html:not([data-pointer]) button.ac-tools__row:focus-visible {
 }
 .ac-tools__why {
   margin: -4px 0 0;
-  padding: 0 8px 8px 38px;
+  padding: 0 8px 8px 40px;
   font-size: 12px;
   color: var(--danger);
 }
 .ac-tools__detail {
-  margin: 0 8px 8px 38px;
+  margin: 0 8px 8px 40px;
 }
 /* What a lone call's agent said before it, on top of what it was given and answered. */
 .ac-tools__detail > .ac-tools__note {
@@ -9604,8 +9634,8 @@ html:not([data-pointer]) button.ac-tools__row:focus-visible {
   margin-bottom: 8px;
 }
 .ac-tools__note {
-  margin: 2px 8px 4px 38px;
-  font-size: 12.5px;
+  margin: 2px 8px 4px 40px;
+  font-size: 13px;
   color: var(--muted);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -9801,21 +9831,21 @@ html:not([data-pointer]) button.ac-tools__row:focus-visible {
 .ac-avatar--xl {
   width: 112px;
   height: 112px;
-  font-size: 36px;
+  font-size: 40px;
 }
 /* Recurrence picker: the sentence, the frequency tabs, then days, times, period and zone */
 .ac-recur {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px;
+  padding: 16px;
   border-radius: var(--radius-lg);
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
 }
 .ac-recur__summary {
   margin: 0;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 .ac-recur__modes {
@@ -9862,8 +9892,8 @@ html:not([data-pointer]) button.ac-tools__row:focus-visible {
   background: var(--chosen-bg);
   color: var(--ink2);
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   line-height: normal;
   cursor: pointer;
   transition:
@@ -9890,7 +9920,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
 }
 .ac-recur__label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
 }
 .ac-recur__times {
@@ -9994,14 +10024,14 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
 .ac-tz__name {
   flex: none;
   max-width: 60%;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .ac-tz__option[aria-selected="true"] .ac-tz__name {
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-tz__id {
   flex: 1 1 auto;
@@ -10045,7 +10075,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
 /* One choice, so no check column (as `Select`): the chosen option sits on its plate, its name heavier. */
 .ac-search__list .ac-tz__option[aria-selected="true"] {
   background: rgba(127, 127, 127, 0.14);
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-search__list .ac-tz__option[data-active]:not([aria-selected="true"]) {
   background: rgba(127, 127, 127, 0.07);
@@ -10104,7 +10134,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
  */
 :root {
   --page-top: calc(38px - var(--control-h-md) / 2);
-  --page-x: 24px;
+  --page-x: 32px;
   --bleed: var(--page-x);
 }
 @media (max-width: 760px) {
@@ -10151,13 +10181,19 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   margin: 0;
   min-width: 0;
   font-family: var(--font-display);
-  font-size: 28px;
-  line-height: var(--control-h-md);
-  font-weight: 700;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--ink);
   text-wrap: balance;
   overflow-wrap: anywhere;
+}
+/* A page inside a page (Settings › General): a size below. */
+h2.ac-pagehead__title {
+  font-size: 20px;
+  line-height: 26px;
+  letter-spacing: -0.01em;
 }
 /* Its words never widen the header: only the title decides when the buttons go under it. */
 .ac-pagehead__meta {
@@ -10255,11 +10291,11 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   align-items: center;
   gap: 8px;
   min-height: 20px;
-  margin: 0 0 8px;
+  margin: 0 0 12px;
   padding: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 20px;
-  font-weight: 650;
+  font-weight: 500;
   color: var(--muted);
 }
 .ac-grouphead__title {
@@ -10268,7 +10304,11 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   min-width: 0;
   margin: 0;
   font: inherit;
-  color: inherit;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 /* A lead before the words (a stage's icon, a channel's mark, a face): on their capitals' middle, as `.ac-iconline`'s. */
 .ac-grouphead__title > :is(.ac-icon, .ac-avatar):first-child {
@@ -10276,8 +10316,9 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   translate: 0 calc(10px - var(--cap-mid) - 50%);
 }
 .ac-grouphead__count {
-  font-weight: 500;
+  font-weight: 400;
   color: var(--faint);
+  font-size: 13px;
 }
 .ac-grouphead__note {
   min-width: 0;
@@ -10398,17 +10439,21 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
   padding: 0;
 }
 /*
- * A raised button there takes the field look of the search and the toggles beside it (a fill and an inset hairline):
- * a row that scrolls has no ring or shadow outside a control to cut.
+ * A key there keeps its face and its top light but draws its edge inside (the search's hairline): a row that scrolls
+ * has no ring or shadow outside a control to cut.
  */
 .ac-toolbar .ac-btn:not(.ac-btn--primary, .ac-btn--ghost, .ac-btn--agent, .ac-btn--danger, [aria-pressed="true"]) {
-  background: var(--field-bg);
-  box-shadow: inset 0 0 0 1px var(--field-line);
+  background: var(--key-face);
+  box-shadow:
+    inset 0 0 0 1px var(--field-line),
+    var(--top);
 }
 .ac-toolbar
   .ac-btn:not(.ac-btn--primary, .ac-btn--ghost, .ac-btn--agent, .ac-btn--danger, [aria-pressed="true"]):hover {
-  background: var(--plate-soft);
-  box-shadow: inset 0 0 0 1px var(--field-line);
+  background: var(--key-face);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent),
+    var(--top);
 }
 .ac-toolbar .ac-select__trigger {
   height: var(--tool-h);
@@ -10682,7 +10727,7 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
 }
 .ac-searchfield--sm .ac-searchfield__input,
 .ac-toolbar .ac-searchfield__input {
-  padding-left: 34px;
+  padding-left: 32px;
   font-size: var(--control-fs-sm);
 }
 /* The end's room is the × or the "/" hint's: while neither shows, the words take it ("Buscar arquivos" whole at 320). */
@@ -10770,7 +10815,7 @@ html:not([data-pointer]) .ac-searchfield__clear:focus-visible {
   color: var(--ink2);
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: normal;
   white-space: nowrap;
   cursor: pointer;
@@ -10795,17 +10840,17 @@ html:not([data-pointer]) .ac-filtertoggle:focus-visible {
 }
 /* Pressed (and a FilterChip with a value): filled neutral, like "Todas 6". */
 .ac-filtertoggle[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--bg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  background: var(--key-press-face);
+  color: var(--ink);
+  box-shadow: var(--key-press);
 }
 .ac-filtertoggle[aria-pressed="true"] .ac-icon {
   color: inherit;
 }
 .ac-filtertoggle[aria-pressed="true"] .ac-countchip,
 .ac-filter--active .ac-countchip {
-  background: color-mix(in srgb, var(--bg) 20%, transparent);
-  color: var(--bg);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--muted);
 }
 
 /* Filter chips (v2): controls of the ruler that read their value; filled neutral when set */
@@ -10859,7 +10904,7 @@ html:not([data-pointer]) .ac-filtertoggle:focus-visible {
   color: inherit;
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   max-width: 280px;
 }
@@ -10936,7 +10981,7 @@ html:not([data-pointer]) .ac-filter__clear:focus-visible {
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 20px;
   text-align: left;
   cursor: pointer;
@@ -10947,7 +10992,7 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
   outline: none;
 }
 .ac-filter__option[aria-selected="true"] .ac-filter__label {
-  font-weight: 600;
+  font-weight: 500;
 }
 /* A filter with people or agents in it is an OptionRow list: every row the faces' room around them (6, 10 on touch). */
 .ac-filter__list:has(.ac-filter__option > .ac-avatar) .ac-filter__option {
@@ -11089,7 +11134,7 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
 .ac-hosting__trail {
   display: flex;
   align-self: center;
-  gap: 5px;
+  gap: 4px;
 }
 .ac-hosting--tall .ac-hosting__trail {
   flex-direction: column;
@@ -11230,9 +11275,9 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
 .ac-empty--page .ac-empty__title {
   margin-bottom: var(--space-1);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 20px;
   line-height: 30px;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 .ac-empty--page .ac-empty__text,
@@ -11657,7 +11702,7 @@ html:not([data-pointer]) .ac-run-bars__bar:focus-visible {
   margin-left: auto;
   padding-left: 10px;
   align-self: center;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
   white-space: nowrap;
 }
@@ -11804,15 +11849,15 @@ html:not([data-pointer]) .ac-optrow[data-state="checked"]:focus-visible {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 .ac-optrow__title .ac-icon {
   color: var(--muted);
 }
 .ac-optrow__tag {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--faint);
 }
 .ac-optrow__tag::before {
@@ -11910,7 +11955,7 @@ html:not([data-pointer]) .ac-optlist--list .ac-optrow:focus-visible {
   }
 }
 .ac-optlist--list .ac-optrow[data-state="checked"] .ac-optrow__title {
-  font-weight: 650;
+  font-weight: 500;
 }
 .ac-optlist--list .ac-optrow--lead[data-state="unchecked"] .ac-optrow__lead {
   opacity: 1;
@@ -11967,7 +12012,7 @@ html:not([data-pointer]) .ac-optcard > .ac-optrow:focus-visible {
   align-items: center;
   gap: 16px;
   margin: 0 -16px -16px;
-  padding: 14px 16px;
+  padding: 16px 16px;
   border-top: 1px solid var(--line);
 }
 
@@ -11983,8 +12028,8 @@ html:not([data-pointer]) .ac-optcard > .ac-optrow:focus-visible {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--faint);
 }
 .ac-effort__hint {
@@ -12016,8 +12061,8 @@ html:not([data-pointer]) .ac-effort:focus-visible .ac-effort__ramp {
   border-radius: 6px;
   background: none;
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--faint);
   text-align: center;
   cursor: pointer;
@@ -12046,7 +12091,7 @@ html:not([data-pointer]) .ac-effort:focus-visible .ac-effort__ramp {
   gap: 10px;
   min-height: 0;
   height: 100%;
-  padding: 12px 14px;
+  padding: 12px 16px;
 }
 .ac-optlist--tiles .ac-optrow__lead {
   height: 20px;
@@ -12059,10 +12104,10 @@ html:not([data-pointer]) .ac-effort:focus-visible .ac-effort__ramp {
 }
 .ac-optlist--tiles .ac-optrow__title {
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-optlist--tiles .ac-optrow__desc {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   margin-top: 2px;
   /* One line each, so the tiles keep one height. */
@@ -12088,7 +12133,7 @@ html:not([data-pointer]) .ac-effort:focus-visible .ac-effort__ramp {
   gap: 10px;
   min-height: 0;
   height: 100%;
-  padding: 14px;
+  padding: 16px;
 }
 .ac-optlist--cards .ac-optrow__text {
   flex: none;
@@ -12320,7 +12365,7 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
 .ac-optlinks--flat > .ac-optrow--link > .ac-optrow__text > .ac-optrow__desc {
   grid-area: desc;
   margin: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 19px;
 }
 /* Its words take the room they need before the title wraps (a share of a grid's own track has no size to take). */
@@ -12334,7 +12379,7 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
 }
 .ac-optlinks--flat > .ac-optrow--link > .ac-optrow__go {
   grid-area: go;
-  margin-top: 3px;
+  margin-top: 4px;
 }
 .ac-optrow__more--cards {
   padding: 6px 0 0;
@@ -12368,8 +12413,8 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
 .ac-setsec__title {
   margin: 0;
   font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .ac-setsec__desc {
   margin: 2px 0 0;
@@ -12450,7 +12495,7 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-setlist__title .ac-icon {
   color: var(--muted);
@@ -12481,7 +12526,7 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
 .ac-setempty b {
   display: block;
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 14px;
 }
 /* Too narrow for the words beside a wide end (a choice of three on a phone or in the agent's panel), the end goes
@@ -12499,7 +12544,7 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
 .ac-setrow__title {
   display: block;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 label.ac-setrow__title {
   cursor: pointer;
@@ -12550,8 +12595,8 @@ html:not([data-pointer]) .ac-setmore__toggle:focus-visible {
 .ac-setmore__title {
   display: block;
   font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .ac-setmore__desc {
   display: block;
@@ -12594,25 +12639,25 @@ html:not([data-pointer]) .ac-setmore__toggle:focus-visible {
 /* A toast with a second line ("Salvo" · "Autonomia: Pergunta sempre"). */
 .ac-toast__title {
   display: block;
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-toast__detail {
   display: block;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
 /* ── Agents asking agents ── */
 /* What was asked and answered, opened in place under the pair row or in the panel. */
 .ac-consult__body {
-  padding: 2px 12px 12px 38px;
-  font-size: 13.5px;
+  padding: 2px 12px 12px 40px;
+  font-size: 14px;
   line-height: 1.55;
 }
 .ac-consult__body small {
   display: block;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--faint);
   margin-top: 8px;
 }
@@ -12634,7 +12679,7 @@ html:not([data-pointer]) .ac-setmore__toggle:focus-visible {
   color: var(--muted);
 }
 .ac-consult__foot {
-  gap: 5px;
+  gap: 4px;
   margin: 10px 0 0;
   font-size: 12px;
   color: var(--faint);
@@ -12678,8 +12723,8 @@ html:not([data-pointer]) .ac-msg__note:focus-visible {
 .ac-msg__note-tip {
   max-width: min(260px, 70vw);
   border-radius: 12px;
-  padding: 7px 11px;
-  font-size: 12.5px;
+  padding: 8px 12px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--ink2);
 }
@@ -12765,7 +12810,7 @@ html:not([data-pointer]) .ac-msg__note:focus-visible {
   height: 82px;
 }
 .ac-mo__mark > .ac-avatar {
-  font-size: 30px;
+  font-size: 28px;
 }
 .ac-mo__titles {
   min-width: 0;
@@ -12779,7 +12824,7 @@ html:not([data-pointer]) .ac-msg__note:focus-visible {
   font-weight: var(--font-display-weight, 300);
   font-size: 48px;
   line-height: 52px;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -12802,13 +12847,13 @@ html:not([data-pointer]) .ac-msg__note:focus-visible {
   box-shadow: var(--e2), var(--top);
 }
 .ac-mo__group > .ac-menu__heading {
-  padding: 6px 14px 4px;
+  padding: 6px 16px 4px;
 }
 /* The touch row (40) under any pointer: a menu that fills the screen in 15px type. */
 .ac-mo__item {
   align-items: center;
   gap: var(--space-3);
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-radius: calc(var(--radius-section) - var(--space-2));
   font-size: 15px;
   line-height: 20px;
@@ -12929,7 +12974,7 @@ html:not([data-pointer]) .ac-msg__note:focus-visible {
     padding: 72px 12px 40px;
   }
   .ac-mo__title {
-    font-size: 36px;
+    font-size: 40px;
     line-height: 40px;
   }
   .ac-mo__mark,
@@ -13060,11 +13105,11 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   line-height: 20px;
 }
 .ac-access__name {
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-access__detail {
   color: var(--ink2);
-  font-size: 13.5px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 .ac-access__row .ac-select {
@@ -13135,7 +13180,7 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   display: flex;
   flex-wrap: wrap;
   row-gap: 12px;
-  margin: 0 0 0 -17px;
+  margin: 0 0 0 -16px;
   clip-path: inset(0 0 0 1px);
 }
 .ac-facts__item {
@@ -13176,16 +13221,16 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   position: relative;
 }
 .ac-facts__label {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 15px;
   color: var(--faint);
 }
 .ac-facts__value {
   margin: 0;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 18px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -13215,7 +13260,7 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   align-items: center;
   gap: 2px var(--space-3);
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 20px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -13231,12 +13276,12 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 .ac-factline__fact > :is(svg, .ac-colordot) {
   flex: none;
   align-self: flex-start;
-  margin-block-start: 3px;
+  margin-block-start: 4px;
   color: var(--faint);
 }
 .ac-factline__fact[data-tone="warn"] {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-factline__fact:is([data-tone="warn"], [data-tone="warn-icon"]) > svg {
   color: var(--warn);
@@ -13246,17 +13291,17 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 }
 .ac-factline__fact[data-tone="bold"] {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 500;
 }
 .ac-factline__fact[data-tone="label"] {
   display: inline-block;
   max-width: 100%;
-  padding: 0 7px;
+  padding: 0 8px;
   border-radius: 10px;
   background: var(--plate);
   color: var(--ink2);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -13285,7 +13330,7 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 .ac-props :is(.ac-select--sm .ac-select__trigger, .ac-date__trigger--sm) {
   height: auto;
   min-height: var(--control-h-sm);
-  padding-block: 5px;
+  padding-block: 4px;
 }
 .ac-props .ac-select__value {
   white-space: normal;
@@ -13326,7 +13371,7 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   max-width: 100%;
   height: auto;
   min-height: var(--control-h-sm);
-  padding-block: 5px;
+  padding-block: 4px;
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: start;
@@ -13367,7 +13412,7 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   color: var(--ink-muted);
 }
 .ac-props__switch {
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 /* An ⓘ beside a control of the strip: centred on it, its hit box beside the control instead of over its edge. */
@@ -13434,8 +13479,8 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   display: grid;
   place-items: center;
   font: inherit;
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--ink2);
   background: var(--sunken);
   cursor: pointer;
@@ -13498,7 +13543,7 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   overflow-wrap: anywhere;
 }
 .ac-track__label {
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-track__line.is-now .ac-track__label {
   color: var(--attention);
@@ -13682,7 +13727,7 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   overflow-wrap: anywhere;
 }
 .ac-mediarow__head > b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 .ac-mediarow__meta,
@@ -13881,7 +13926,7 @@ html:not([data-pointer]) .ac-foldrow__head:focus-visible {
   min-height: var(--control-h-sm);
   color: var(--ink-muted);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   list-style: none;
   cursor: pointer;
   user-select: none;
@@ -13958,7 +14003,7 @@ html:not([data-pointer]) .ac-disclosure__summary:focus-visible {
 .ac-setpath > li:not(:last-child)::after {
   content: "›";
   color: var(--faint);
-  font-weight: 600;
+  font-weight: 500;
   margin-inline: var(--space-1);
 }
 .ac-setpath__seg {
@@ -13970,7 +14015,7 @@ html:not([data-pointer]) .ac-disclosure__summary:focus-visible {
   background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
 }
 .ac-setpath > li:last-child > .ac-setpath__seg {
   color: var(--ink);

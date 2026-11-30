@@ -28,7 +28,7 @@
    that too where the well is under 480px. */
 .invite-orlink {
   container-type: inline-size;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-cut);
   background: var(--card-well, var(--sunken));
   box-shadow: var(--card-well-shadow, none);
@@ -75,7 +75,7 @@
   border-radius: 7px 7px 7px 3px;
   background: var(--plate);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink2);
 }
 /* The workspace's link (ADR 0068): the address to copy and until when it works (the onboarding's people step). */

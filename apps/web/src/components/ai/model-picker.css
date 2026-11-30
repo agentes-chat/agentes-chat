@@ -127,7 +127,7 @@
   padding: 0 12px;
   color: var(--ink);
   font-size: var(--control-fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 .mp__account {
@@ -225,7 +225,7 @@
   background: transparent;
   box-shadow: none;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 20px;
 }
 .mp-trigger[data-size="status"]:hover,

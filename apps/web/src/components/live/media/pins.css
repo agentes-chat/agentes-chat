@@ -27,7 +27,7 @@
   color: var(--ink);
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   transform: translate(0, -100%);
   pointer-events: auto;
@@ -121,11 +121,11 @@ html:not([data-pointer]) .mf-pin:focus-visible {
   gap: var(--space-2);
 }
 .mf-peek__head b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .mf-peek__head time {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .mf-peek__words {
   margin: 4px 0 6px;
@@ -133,7 +133,7 @@ html:not([data-pointer]) .mf-pin:focus-visible {
 }
 .mf-peek__go {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* The viewer's picture: its comments' pins in its box as it zooms and moves (ImageZoom's `overlay`). */

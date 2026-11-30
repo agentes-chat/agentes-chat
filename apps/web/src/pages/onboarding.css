@@ -10,7 +10,7 @@
   background: var(--raised);
   box-shadow: var(--e1);
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.38;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -111,13 +111,13 @@ html:not([data-pointer]) .onb__logo:focus-visible {
   background: linear-gradient(180deg, #4b93ff, #2b74e6);
   color: #fff;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
 }
 /* A workspace that waits for its first plan elsewhere: a well sunk into the step, in both themes. */
 .onb__status {
   gap: var(--space-2);
   margin: 0;
-  padding: var(--space-3) 14px;
+  padding: var(--space-3) 16px;
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
   font-size: 13px;
@@ -167,7 +167,7 @@ html:not([data-pointer]) .onb__logo:focus-visible {
   --say-s: var(--scene-scale, 1);
   position: absolute;
   z-index: 2;
-  padding: calc(3px / var(--say-s)) calc(8px / var(--say-s));
+  padding: calc(4px / var(--say-s)) calc(8px / var(--say-s));
   border-radius: calc(var(--radius-lg) / var(--say-s));
   background: var(--raised);
   box-shadow:
@@ -175,7 +175,7 @@ html:not([data-pointer]) .onb__logo:focus-visible {
     inset 0 0 0 calc(1px / var(--say-s)) var(--line);
   color: var(--ink);
   font-size: calc(11.5px / var(--say-s));
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.25;
   white-space: nowrap;
   pointer-events: none;

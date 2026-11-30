@@ -15,7 +15,7 @@
   padding: 8px 12px;
   border-radius: var(--radius-md);
   background: var(--plate);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 20px;
   color: var(--ink2);
 }
@@ -26,7 +26,7 @@
   flex-wrap: wrap;
   gap: 4px 8px;
   margin-inline: var(--thread-indent, calc(16px + var(--name-face) + var(--space-3))) 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--faint);
 }
@@ -42,7 +42,7 @@
   border: 0;
   background: transparent;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
   cursor: pointer;
 }
@@ -60,14 +60,14 @@ html:not([data-pointer]) .cn-line__toggle:focus-visible {
 /* The routine report an agent's message answers, unfolded under it ("Ver relatório"). */
 .cn-report__toggle {
   margin-left: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
 }
 .cn-report {
   padding: 8px 12px;
   border-radius: var(--radius-md);
   background: var(--plate);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 20px;
   color: var(--ink2);
 }

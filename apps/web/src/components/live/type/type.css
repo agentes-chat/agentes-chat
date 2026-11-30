@@ -71,7 +71,7 @@
 .lf-aa {
   font-weight: 600;
   font-size: 15px;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 /* A color or gradient chip in a menu row (the empty one stands for none). */

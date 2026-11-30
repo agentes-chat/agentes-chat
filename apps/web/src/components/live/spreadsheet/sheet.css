@@ -136,8 +136,8 @@
   background: transparent;
   color: var(--ink2);
   font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   outline: none;
@@ -474,7 +474,7 @@
 }
 .sheet-tabs__tab.is-on {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .sheet-tabs__tab.is-on::after,
 .sheet-tabs__mark {
@@ -642,7 +642,7 @@ html:not([data-pointer]) .sheet-colors__auto:focus-visible {
 }
 .sheet-assist__sig b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .sheet-assist__problem {
   color: var(--danger);
@@ -654,7 +654,7 @@ html:not([data-pointer]) .sheet-colors__auto:focus-visible {
   padding: var(--menu-pad);
 }
 .sheet-assist__name {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* ── Loading ────────────────────────────────────────────────────────────────────────────────────────────────────── */

@@ -56,14 +56,14 @@ p {
   margin: 0;
   font-size: 28px;
   line-height: 34px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .page-title--sm {
   font-size: 24px;
   line-height: 30px;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 .page-sub {
   margin: 0;
@@ -218,12 +218,16 @@ p {
   border-radius: var(--radius-section) var(--radius-section) var(--radius-section) 4px;
   overflow: hidden;
   background: var(--pane);
-  box-shadow: 0 0 0 1px var(--line);
+  /* A faint edge and a soft shadow lift the work area off the sidebar's paper; an 11% outline framed everything. */
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 10px 36px -14px rgba(0, 0, 0, 0.75);
 }
 [data-theme="light"] .shell__pages {
   box-shadow:
-    0 0 0 1px var(--line),
-    0 1px 3px rgba(9, 20, 34, 0.05);
+    0 0 0 1px rgba(23, 23, 22, 0.06),
+    0 1px 2px rgba(23, 23, 22, 0.04),
+    0 6px 24px -10px rgba(23, 23, 22, 0.12);
 }
 /* A focused flow with its own rail and no sidebar (a new agent): no sheet, it fills the window and scrolls with it. */
 .shell__work--bare {
@@ -289,7 +293,7 @@ p {
 .outage__text b {
   flex: none;
   max-width: 70%;
-  font-weight: 600;
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -324,7 +328,7 @@ p {
   color: var(--ink-muted);
 }
 .outage-dialog__h--gap {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 .outage-dialog__none {
   margin-top: 8px;
@@ -350,7 +354,7 @@ p {
   min-width: 0;
 }
 .outage-dialog__agent small {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink-muted);
 }
 .outage-dialog__hint {
@@ -468,7 +472,7 @@ html:not([data-pointer]) .consult-pair__row:focus-visible {
   background: var(--agent-soft);
 }
 .consult-pair__name {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 /* What the question is about, after the names: quieter than them, on hover too (the row's ink turns --ink2). */
@@ -508,7 +512,7 @@ html:not([data-pointer]) .consult-pair__row:focus-visible {
   box-shadow: 0 0 0 1.5px var(--stack-ring, var(--surface));
 }
 .consult-pair__faces > .ac-avatar + .ac-avatar {
-  margin-left: -5px;
+  margin-left: -4px;
 }
 .consult-pair__off {
   filter: grayscale(1);
@@ -523,17 +527,17 @@ html:not([data-pointer]) .consult-pair__row:focus-visible {
 .consult-pair__row--live .consult-pair__word,
 .consult-pair__row--live .consult-pair__swap {
   color: var(--agent);
-  font-weight: 550;
+  font-weight: 500;
 }
 .consult-pair__row--bad .consult-pair__word {
   color: var(--warn);
-  font-weight: 550;
+  font-weight: 500;
 }
 /* It waits on the person reading (ADR 0095 addendum): amber words, the pulsing wait mark in the arrows' 15px slot, with
    their margins, so the names don't move. Waiting on someone else: quiet words, the arrows still. */
 .consult-pair__row--you .consult-pair__word {
   color: var(--warn);
-  font-weight: 550;
+  font-weight: 500;
 }
 .consult-pair__wait {
   display: inline-grid;
@@ -544,7 +548,7 @@ html:not([data-pointer]) .consult-pair__row:focus-visible {
 }
 .consult-pair__row--wait .consult-pair__word {
   color: var(--muted);
-  font-weight: 550;
+  font-weight: 500;
 }
 /* The chevron says it opens: on hover, keyboard focus, and while it is open. */
 .consult-pair__chev {
@@ -781,7 +785,7 @@ html:not([data-pointer]) .consult-pair__row:focus-visible {
   flex: 1;
 }
 .sidebar__org-name {
-  font-weight: 700;
+  font-weight: 600;
   font-size: 15px;
   line-height: 18px;
   overflow: hidden;
@@ -824,9 +828,9 @@ html:not([data-pointer]) .consult-pair__row:focus-visible {
   padding: 0 8px 4px;
   font-size: 12px;
   line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--ink-muted);
 }
 .sidebar__item {
@@ -897,7 +901,7 @@ html:not([data-pointer]) .sidebar__item:focus-visible {
   background: var(--plate);
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 500;
   line-height: 1;
   color: var(--ink-muted);
 }
@@ -945,7 +949,7 @@ html:not([data-pointer]) .sidebar__user:focus-visible {
    beside more than the name and your line. The button says the whole name (its label and title). */
 .sidebar__user-name {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 22px;
   min-width: 0;
   overflow: hidden;
@@ -1040,10 +1044,6 @@ html:not([data-pointer]) .sidebar__user:focus-visible {
 .section--tight {
   gap: var(--space-2);
 }
-/* The section's gap is its heading's room above what follows. */
-.section--tight > .ac-grouphead {
-  margin-bottom: 0;
-}
 
 /* Channel */
 .channel__header {
@@ -1066,7 +1066,7 @@ html:not([data-pointer]) .sidebar__user:focus-visible {
   font-size: 17px;
   letter-spacing: -0.01em;
   line-height: 24px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .channel__topic {
   font-size: 13px;
@@ -1166,8 +1166,8 @@ html:not([data-pointer]) .sidebar__user:focus-visible {
 .channel__file-drop-card strong {
   font-family: var(--font-display);
   font-weight: var(--font-display-weight, 500);
-  font-size: 23px;
-  letter-spacing: -0.025em;
+  font-size: 24px;
+  letter-spacing: -0.02em;
 }
 .channel__file-drop-card > span:last-child {
   max-width: 28ch;
@@ -1300,7 +1300,7 @@ html:not([data-pointer]) .sidebar__user:focus-visible {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 400;
   /* The role's tag's height: a row keeps its height whichever its second line shows (the tag, who it talks to, why
      it is out). */
@@ -1314,7 +1314,7 @@ html:not([data-pointer]) .sidebar__user:focus-visible {
 .sidebar__item-role.ac-tag {
   align-self: flex-start;
   margin-top: 1px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 18px;
   color: var(--muted);
@@ -1335,7 +1335,7 @@ span.work-line {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 400;
   line-height: 18px;
   color: var(--muted);
@@ -1344,7 +1344,7 @@ span.work-line {
   min-width: 0;
   overflow: hidden;
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
 }
 .work-line__words::first-letter {
@@ -1450,7 +1450,7 @@ span.work-line {
   border-radius: var(--radius-full);
   background: var(--plate);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-muted);
   vertical-align: 1px;
 }
@@ -1521,13 +1521,13 @@ html:not([data-pointer]) .member-row--add:focus-visible {
 }
 .member-caption {
   margin: 0 0 8px;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 18px;
   color: var(--ink-muted);
 }
 .member-group__count {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--faint);
 }
 
@@ -1542,7 +1542,7 @@ html:not([data-pointer]) .member-row--add:focus-visible {
 }
 .connector-row__name {
   flex: 0 0 96px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .connector-row__granted {
   flex: 1 1 240px;
@@ -1551,7 +1551,7 @@ html:not([data-pointer]) .member-row--add:focus-visible {
 }
 /* "Mudar quando perguntar" under an approval's decision: a quiet link, in the card's small words. */
 .ac-link.when-asks {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 .ac-link.when-asks:hover {
@@ -1590,7 +1590,7 @@ html:not([data-pointer]) .member-row--add:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .list-title:not(:last-child) {
   margin-block-end: var(--list-part-gap);
@@ -1636,7 +1636,7 @@ html:not([data-pointer]) .member-row--add:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: 14px 16px;
+  padding: 16px 16px;
 }
 .memory-item + .memory-item {
   border-top: 1px solid var(--line);
@@ -1718,11 +1718,11 @@ html:not([data-pointer]) .member-row--add:focus-visible {
 .sidebar__unread {
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
+  padding: 0 4px;
   background: var(--danger);
-  color: var(--raised);
-  font-size: 11.5px;
-  font-weight: 700;
+  color: var(--on-danger);
+  font-size: 12px;
+  font-weight: 600;
   font-variant-numeric: normal;
 }
 /* A DM's count on its face's corner (`useFaceCount`): the rail's small count, at every face size. */
@@ -1731,9 +1731,9 @@ html:not([data-pointer]) .member-row--add:focus-visible {
   height: 16px;
   padding: 0 4px;
   background: var(--danger);
-  color: var(--raised);
-  font-size: 10.5px;
-  font-weight: 700;
+  color: var(--on-danger);
+  font-size: 11px;
+  font-weight: 500;
   font-variant-numeric: normal;
 }
 .sidebar__unread--quiet {
@@ -1775,7 +1775,7 @@ html:not([data-pointer]) .member-row--add:focus-visible {
 }
 .artifact-card--missing {
   display: block;
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-radius: 16px 16px 16px 4px;
   box-shadow: 0 0 0 1px var(--line2);
 }
@@ -1836,8 +1836,8 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
 .artifact-tile__foot {
   min-height: 52px;
   box-sizing: border-box;
-  padding: 9px 12px 10px;
-  font-size: 13.5px;
+  padding: 8px 12px 10px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--faint);
 }
@@ -1849,8 +1849,8 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
 }
 /* A file's name whole, wrapping (a tile beside it keeps its own height), never cut with "…". */
 .artifact-tile__title {
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 18px;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -1905,8 +1905,8 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
 }
 .artifact-tile__cover .artifact-tile__doc > :is(h1, h2, h3, h4, h5, h6) {
   margin: 2px 0 4px;
-  font-size: 12.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--ink);
 }
 .artifact-tile__cover .artifact-tile__doc :is(ul, ol) {
@@ -1917,10 +1917,10 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .artifact-tile__table :is(th, td) {
-  padding: 5px 8px 5px 0;
+  padding: 4px 8px 4px 0;
   overflow: hidden;
   border-bottom: 1px solid var(--line);
   text-align: left;
@@ -1928,8 +1928,8 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   white-space: nowrap;
 }
 .artifact-tile__table th {
-  padding-top: 7px;
-  font-weight: 600;
+  padding-top: 8px;
+  font-weight: 500;
   color: var(--faint);
 }
 .artifact-tile__table td {
@@ -1963,8 +1963,8 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   gap: 8px;
   padding: 6px 12px;
   border-bottom: 1px solid var(--line);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
 }
 /* A path keeps its file's name whole: the folders before it give way first. */
 .artifact-tile__files code {
@@ -2028,8 +2028,8 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   gap: 6px;
   height: 100%;
   font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--faint);
 }
 /* The kit draws icons at 14 to 20 px; the cover's type icon is the one place that reads larger. */
@@ -2172,7 +2172,7 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   z-index: 1;
   left: 14px;
   bottom: 12px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 18px;
   color: var(--muted);
 }
@@ -2294,7 +2294,7 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
 }
 .artifact-viewer__vname {
   min-width: 0;
-  font-weight: 600;
+  font-weight: 500;
 }
 .artifact-viewer__vhead > .ac-chip {
   flex: none;
@@ -2333,7 +2333,7 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   top: 0;
   z-index: var(--z-sticky);
   background: var(--surface-sunken);
-  font-weight: 600;
+  font-weight: 500;
 }
 .artifact-table--edit td {
   padding: 4px;
@@ -2417,11 +2417,11 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   margin: 0;
 }
 .md h2 {
-  font-size: 22px;
+  font-size: 20px;
   line-height: 28px;
 }
 .md h3 {
-  font-size: 18px;
+  font-size: 17px;
   line-height: 24px;
 }
 .md h4,
@@ -2431,7 +2431,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 }
 .md ul,
 .md ol {
-  padding-left: 22px;
+  padding-left: 24px;
 }
 /* A quote is a plate of its own, no bar at its side (as a message's, `.md--message blockquote`). */
 .md blockquote {
@@ -2453,7 +2453,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .md__details > summary {
   cursor: pointer;
   color: var(--ink-muted);
-  font-weight: 550;
+  font-weight: 500;
 }
 .md__details[open] > summary {
   margin-bottom: 8px;
@@ -2525,7 +2525,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 }
 .md__table th {
   background: var(--plate);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 .md__table tr:last-child td {
@@ -2571,8 +2571,8 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .table-card__label {
   min-width: 0;
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--faint);
   white-space: nowrap;
   overflow: hidden;
@@ -2601,7 +2601,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .table-card__body th,
 .table-card__body td {
   min-width: 0;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border: 0;
   text-align: left;
   vertical-align: top;
@@ -2614,7 +2614,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   padding-bottom: 8px;
   font-size: calc(1em - 1.5px);
   line-height: 18px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--faint);
   white-space: nowrap;
   background: var(--table-card-bg);
@@ -2633,7 +2633,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   border-top: 0;
 }
 .table-card__body tbody tr:last-child td {
-  padding-bottom: 11px;
+  padding-bottom: 12px;
 }
 /* Each column by what it holds (`tableColumnKinds`): the rows' count as narrow as it is, faint, by its digits;
    numbers, short words and links on one line; only longer text wraps, never narrower than a few words. */
@@ -2719,7 +2719,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   background: none;
   font: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
   cursor: pointer;
   transition: background-color 0.15s;
@@ -2789,8 +2789,8 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 }
 .code-card__lang {
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--faint);
 }
 .code-card__code,
@@ -2804,7 +2804,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   tab-size: 2;
 }
 .code-card__code {
-  padding: 0 16px 14px;
+  padding: 0 16px 16px;
   overflow-x: auto;
   max-height: 420px;
 }
@@ -2821,7 +2821,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 /* A block drawn in place of its code (a ```mermaid diagram), centered: shrunk to fit its box but never below 60% of
    its own size (`--w`), so its labels stay readable; a wider or taller one scrolls inside the card, as code does. */
 .code-card__preview {
-  padding: 2px 12px 14px;
+  padding: 2px 12px 16px;
   overflow-x: auto;
   max-height: 420px;
 }
@@ -2842,7 +2842,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
    Its code takes the words' Tamanho do texto, as inline code does (12.5px on a 20px line at the default). */
 .ac-msg__text .code-card__code {
   margin: 0;
-  padding: 0 16px 14px;
+  padding: 0 16px 16px;
   background: none;
   border-radius: 0;
   overflow-y: auto;
@@ -2966,12 +2966,12 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   padding-top: 6px;
 }
 .chart-card__titles b {
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 20px;
-  font-weight: 650;
+  font-weight: 500;
 }
 .chart-card__titles small {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 17px;
   color: var(--faint);
 }
@@ -2991,18 +2991,18 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 .chart-bar {
   display: grid;
   grid-template-columns: minmax(0, 36%) 1fr auto;
   align-items: center;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   transition: opacity 0.15s;
 }
 .chart-bars[data-big="true"] .chart-bar {
-  gap: 14px;
+  gap: 16px;
   font-size: 14px;
 }
 .chart-bar[data-dim="true"] {
@@ -3029,7 +3029,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .chart-bar__value {
   min-width: 44px;
   text-align: right;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 /* Line: a smooth vector line over a dithered area. */
@@ -3069,7 +3069,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   display: flex;
   justify-content: space-between;
   padding: 6px 2px 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--faint);
 }
 .chart-legend {
@@ -3117,7 +3117,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .chart-pie__total small {
@@ -3134,7 +3134,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .chart-pie__legend li {
   display: flex;
@@ -3159,9 +3159,9 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   gap: 16px;
 }
 .chart-number__value {
-  font-size: 44px;
+  font-size: 40px;
   line-height: 1;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -3171,7 +3171,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .chart-number__delta {
   margin-top: 8px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ok);
 }
 .chart-number__spark {
@@ -3216,18 +3216,18 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   z-index: var(--z-lifted);
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 24px;
   max-width: calc(100% - 64px);
-  padding: 0 9px 0 7px;
+  padding: 0 8px 0 8px;
   border-radius: var(--radius-full);
   /* Solid, not glass: one per card, and a blur on each would cost on every scroll frame. */
   background: var(--glass-solid);
   box-shadow:
     0 0 0 1px var(--line),
     0 2px 6px -2px rgba(0, 0, 0, 0.15);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--ink2);
   pointer-events: none;
 }
@@ -3302,7 +3302,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 }
 .drive-pv__h {
   font-size: 4.6cqw;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
   color: var(--ink);
 }
@@ -3341,7 +3341,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   padding: 2.2cqw 3cqw;
   background: var(--sunken);
   color: var(--muted);
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
   white-space: nowrap;
 }
@@ -3377,7 +3377,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   flex: none;
   font-style: normal;
   font-family: var(--font-sans);
-  font-weight: 600;
+  font-weight: 500;
 }
 .drive-pv__line {
   display: block;
@@ -3474,8 +3474,8 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   backdrop-filter: blur(8px);
   box-shadow: 0 0 0 1px var(--line);
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--ink2);
 }
 .drive-pv__glyph {
@@ -3505,8 +3505,8 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 }
 .drive-pv__ext {
   font-size: 6cqw;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--ink2);
 }
 .drive-pv--sm .drive-pv__tag {
@@ -3562,7 +3562,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   width: max-content;
   max-width: calc(100% - 32px);
   margin-inline: auto;
-  padding: 6px 6px 6px 14px;
+  padding: 6px 6px 6px 16px;
   border-radius: 16px;
   background: var(--glass);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
@@ -3571,8 +3571,8 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 }
 .drive-selbar__count {
   margin-right: 6px;
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 500;
   white-space: nowrap;
 }
 .drive-selbar__danger {
@@ -3664,8 +3664,8 @@ body:has(.drive-selbar) .ac-toasts {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--ink2);
   cursor: pointer;
 }
@@ -3718,7 +3718,7 @@ body:has(.drive-selbar) .ac-toasts {
 .md--message > .md__h {
   margin: 20px 0 4px;
   font-size: calc(1em + 2px);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.005em;
 }
 .md--message > .md__h:first-child {
@@ -3731,7 +3731,7 @@ body:has(.drive-selbar) .ac-toasts {
   font-weight: inherit;
 }
 .md--message strong {
-  font-weight: 600;
+  font-weight: 500;
 }
 .md--message ul {
   list-style: none;
@@ -3748,7 +3748,7 @@ body:has(.drive-selbar) .ac-toasts {
 }
 .md--message ul > li:not(.md__task) {
   position: relative;
-  padding-left: 22px;
+  padding-left: 24px;
 }
 /* A small square pixel marker instead of the default bullet. */
 .md--message ul > li:not(.md__task)::before {
@@ -3772,7 +3772,7 @@ body:has(.drive-selbar) .ac-toasts {
    words), the words at 22px. */
 .md--message ol > li:not(.md__task) {
   position: relative;
-  padding-left: 22px;
+  padding-left: 24px;
   counter-increment: md-ol;
 }
 .md--message ol > li:not(.md__task)::before {
@@ -3885,8 +3885,8 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
   gap: 12px;
 }
 .profile-card__name {
-  font-size: 16px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
 }
 /* Each fact: its name above it, all lined up on the card's left edge. */
 .profile-card__facts {
@@ -3949,13 +3949,13 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
 /* #channel links in messages: the mention's chip, as a link; archived ones muted and struck through */
 .channel-ref {
   display: inline;
-  padding: 0 3px;
+  padding: 0 4px;
   border: 0;
   border-radius: var(--radius-cut);
   background: var(--surface-sunken);
   color: var(--ink);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
 }
@@ -3989,7 +3989,7 @@ html:not([data-pointer]) .channel-ref:focus-visible {
   border-radius: var(--radius-cut);
   background: var(--surface-sunken);
   color: var(--ink-muted);
-  font-weight: 600;
+  font-weight: 500;
 }
 /* A file's pill (FilePill: a file's link or its id) and what else an id names (IdRef: a task, the pill while it loads):
    laid out as a known service's pill (.link-pill below), its words wrapping like the ones around it and its icon in the
@@ -4275,7 +4275,7 @@ html:not([data-pointer]) .channel-ref:focus-visible {
   height: auto;
 }
 .level-row__name {
-  font-weight: 600;
+  font-weight: 500;
 }
 .level-legend__asks {
   display: flex;
@@ -4316,12 +4316,12 @@ html:not([data-pointer]) .channel-ref:focus-visible {
   border-bottom: 0;
 }
 .level-matrix thead th {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--ink-muted);
 }
 .level-matrix tbody th {
-  font-weight: 600;
+  font-weight: 500;
 }
 /* An agent's name and role, and a connector's name, wrap by words, their face or icon on the first line: a long one
    keeps the levels in the table instead of pushing them past its edge. A level stays whole. Breaking anywhere would let
@@ -4359,8 +4359,8 @@ html:not([data-pointer]) .channel-ref:focus-visible {
   border: 0;
   border-radius: var(--control-r-sm);
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   line-height: normal;
   white-space: nowrap;
   cursor: pointer;
@@ -4423,7 +4423,7 @@ html:not([data-pointer]) .level-pill:focus-visible {
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   color: inherit;
   text-align: left;
   cursor: pointer;
@@ -4476,7 +4476,7 @@ html:not([data-pointer]) .skill-file--open:focus-visible {
   margin-bottom: var(--space-2);
 }
 .skill-pick__name {
-  font-weight: 600;
+  font-weight: 500;
 }
 .skill-pick__about {
   display: -webkit-box;
@@ -4555,14 +4555,14 @@ html:not([data-pointer]) .skill-file--open:focus-visible {
   box-shadow: var(--card-shadow);
 }
 .skill-wait__top {
-  font-weight: 600;
+  font-weight: 500;
 }
 .skill-wait__top .ac-icon {
   color: var(--attention);
 }
 .skill-wait > p {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink-muted);
 }
 .skill-wait__acts {
@@ -4716,8 +4716,8 @@ html:not([data-pointer]) .sidebar__org-button:focus-visible {
   gap: 2px;
   padding: 4px;
   border-radius: 14px;
-  background: var(--raised);
-  box-shadow: var(--e1);
+  background: none;
+  box-shadow: none;
 }
 /*
  * The face 6 from its plate's edges, as an option keeps it from its highlight (so 10 from the card's), and as much
@@ -4795,7 +4795,7 @@ html:not([data-pointer]) .sidebar__org-button:focus-visible {
   align-items: flex-start;
   gap: 10px;
   min-height: var(--control-h-sm);
-  padding: calc((var(--control-h-sm) - 22px) / 2) 10px;
+  padding: calc((var(--control-h-sm) - 24px) / 2) 10px;
   border-radius: var(--control-r-sm);
   color: var(--ink2);
   text-decoration: none;
@@ -4813,7 +4813,7 @@ html:not([data-pointer]) .sidebar__org-button:focus-visible {
   line-height: inherit;
 }
 .settings__link > .ac-icon {
-  color: var(--ink-muted);
+  color: var(--faint);
 }
 /* A personal workspace's Advanced row (ADR 0159) is a button that shows the other sections: a row like its links, none
    of the browser's button look. */
@@ -4834,10 +4834,10 @@ button.settings__link {
   color: var(--ink);
 }
 .settings__link[aria-current="page"] {
-  background: var(--raised);
-  box-shadow: var(--e1), var(--top);
+  background: var(--key-face);
+  box-shadow: var(--key-shadow);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .settings__link[aria-current="page"] > .ac-icon {
   color: var(--ink);
@@ -4857,7 +4857,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
 @media (pointer: coarse) {
   .settings__link {
     min-height: var(--control-h-md);
-    padding-block: calc((var(--control-h-md) - 22px) / 2);
+    padding-block: calc((var(--control-h-md) - 24px) / 2);
     border-radius: var(--control-r-md);
   }
   @supports (top: 1lh) {
@@ -4921,8 +4921,8 @@ html:not([data-pointer]) .settings__link:focus-visible {
   height: 28px;
   padding: 0 10px;
   color: var(--ink-muted);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   opacity: 0;
   transform: translateY(2px);
   transition:
@@ -4996,7 +4996,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
   border-radius: var(--radius-sm);
   background: var(--agent-soft);
   color: var(--agent);
-  font-weight: 600;
+  font-weight: 500;
 }
 .settings-accent__link {
   color: var(--agent);
@@ -5040,7 +5040,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
 .about-update__name {
   margin: 0;
   font-size: inherit;
-  font-weight: 600;
+  font-weight: 500;
 }
 .about-update__help {
   margin: 0;
@@ -5065,7 +5065,8 @@ html:not([data-pointer]) .settings__link:focus-visible {
 }
 .settings-row__label {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 400;
+  white-space: nowrap;
 }
 /* What must stay in sight under the label: why the control is off, what it waits on, what the line opens to. An
    address or a path in it breaks where it must instead of running out of the row. */
@@ -5088,7 +5089,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
 }
 .settings-row__value b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .settings-row__control {
   flex: 0 0 300px;
@@ -5111,7 +5112,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
 .settings-ideas > span {
   margin-right: 2px;
   color: var(--ink-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 /* The sections' column beside the page needs the window: on a tablet (the sidebar an icon rail, 761–940px) its 216px
    left the page ~380px, narrower than on a phone, with every row and card still in its wide layout (a 300px control
@@ -5177,22 +5178,22 @@ html:not([data-pointer]) .settings__link:focus-visible {
   --dialog-pad: 28px;
 }
 .catalog .ac-dialog__head {
-  padding-bottom: 14px;
+  padding-bottom: 16px;
   /* For its title's type (30px on 33px, 24px at phone width), measured as the app's 18/24 one is (styles.css). */
   --title-cap-mid: 0.88px;
 }
 .catalog .ac-dialog__title {
   font-family: var(--font-display);
   font-weight: var(--font-display-weight, 300);
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 .catalog__tools {
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   padding: 0 var(--dialog-pad) 18px;
 }
 .catalog__search {
@@ -5242,11 +5243,11 @@ html:not([data-pointer]) .catalog__cat:focus-visible {
 .catalog__cat[aria-pressed="true"] {
   background: var(--plate);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .catalog__cat[data-rule] {
   position: relative;
-  margin-bottom: 13px;
+  margin-bottom: 12px;
 }
 .catalog__cat[data-rule]::after {
   content: "";
@@ -5295,7 +5296,7 @@ html:not([data-pointer]) .catalog__cat:focus-visible {
 .catalog-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
   grid-auto-rows: 1fr;
-  gap: 14px;
+  gap: 16px;
 }
 .catalog-feat > li,
 .catalog-grid > li {
@@ -5368,7 +5369,7 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
 }
 .catalog-feat__name,
 .catalog-tile__name {
-  font-weight: 600;
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -5407,7 +5408,7 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
 }
 .catalog-tile__desc {
   margin-top: 0;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .catalog-tile[data-soon] .catalog-tile__head,
 .catalog-tile[data-soon] .catalog-tile__desc {
@@ -5475,7 +5476,7 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
 /* The icon on a line of its own over the name: the head wraps. */
 .catalog-svc .ac-dialog__head {
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 16px;
   margin-top: -36px;
   padding: 0 var(--dialog-pad) 4px;
 }
@@ -5509,7 +5510,7 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
   width: 64px;
   height: 64px;
   border-radius: 19px 19px 19px 5px;
-  font-size: 22px;
+  font-size: 20px;
   background: var(--raised);
   /* Cut out of the sky by the dialog's own face (the kit's `--stack-ring`): inside the dialog `--surface-raised` is a
      step up, a lighter halo in dark. */
@@ -5523,7 +5524,7 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
   font-weight: var(--font-display-weight, 300);
   font-size: 28px;
   line-height: 1.15;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 .catalog-svc .ac-dialog__desc {
   padding: 0 var(--dialog-pad);
@@ -5535,19 +5536,19 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   padding: 20px var(--dialog-pad) var(--dialog-pad);
 }
 .catalog-svc__part {
-  padding: 14px 16px;
+  padding: 16px 16px;
   border-radius: 16px 16px 16px 4px;
   background: var(--surface-sunken);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .catalog-svc__h {
   margin: 0 0 8px;
-  font-size: 12.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--ink-muted);
 }
 .catalog-svc__caps {
@@ -5571,7 +5572,7 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
 .catalog-svc__text {
   margin: 0;
   color: var(--ink-muted);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .catalog-svc__act {
   flex: none;
@@ -5643,13 +5644,13 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
   display: inline-grid;
   place-items: center;
   border-radius: var(--radius-md);
-  font-weight: 650;
+  font-weight: 500;
   font-size: 14px;
 }
 .connector-icon--lg {
   width: 44px;
   height: 44px;
-  font-size: 16px;
+  font-size: 15px;
 }
 .connector-icon--mono {
   background: var(--sunken);
@@ -5844,7 +5845,7 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
 .cflow__orgs-title {
   margin: 0;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 500;
 }
 .cflow__orgs-list {
   display: flex;
@@ -5981,16 +5982,16 @@ html:not([data-pointer]) .cflow__more summary:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-weight: 600;
-  font-size: 13.5px;
+  font-weight: 500;
+  font-size: 14px;
 }
 .cflow-tool__code {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--faint);
   overflow-wrap: anywhere;
 }
 .cflow-tool__desc {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink-muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -6020,7 +6021,7 @@ html:not([data-pointer]) .cflow__more summary:focus-visible {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 .cflow-agent:has(.ac-switch:disabled) .cflow-agent__name {
@@ -6028,14 +6029,14 @@ html:not([data-pointer]) .cflow__more summary:focus-visible {
 }
 /* "Todos os agentes": the main choice, raised over the agents' own rows, which line up with its content. */
 .cflow-agent--all {
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-radius: 16px;
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
 }
 .cflow-agent--all + .cflow-agents > .cflow-agent {
-  padding-right: 14px;
-  padding-left: 14px;
+  padding-right: 16px;
+  padding-left: 16px;
 }
 .cflow-agent__all-icon {
   flex: none;
@@ -6092,14 +6093,14 @@ html:not([data-pointer]) .cflow__more summary:focus-visible {
   min-width: 0;
 }
 .cflow-routine__words b {
-  font-weight: 600;
+  font-weight: 500;
   line-height: 22px;
 }
 .cflow-routine__head .ac-switch {
   margin-top: 1px;
 }
 .cflow-routine__props {
-  padding-left: 30px;
+  padding-left: 32px;
 }
 .cflow-routine[data-off] .cflow-routine__icon,
 .cflow-routine[data-off] .cflow-routine__words b {
@@ -6127,7 +6128,7 @@ html:not([data-pointer]) .cflow__more summary:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: var(--radius-md);
   background: var(--sunken);
 }
@@ -6217,7 +6218,7 @@ html:not([data-pointer]) .cflow__more summary:focus-visible {
   flex-direction: column;
   gap: var(--form-gap);
   margin-top: 12px;
-  padding: 14px;
+  padding: 16px;
   border-radius: var(--radius-md);
   box-shadow: inset 0 0 0 1px var(--line);
   min-width: 0;
@@ -6256,9 +6257,9 @@ html:not([data-pointer]) .cflow__more summary:focus-visible {
 .mail-rules__h {
   margin: 0;
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--muted);
 }
 /* Step 4 of the connect flow: one agent's rules at a time, without the inline box. */
@@ -6301,8 +6302,8 @@ html:not([data-pointer]) .cflow__more summary:focus-visible {
 .tr-all__h {
   margin: 0 0 12px;
   font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .tr-search {
   margin-bottom: 12px;
@@ -6324,7 +6325,7 @@ html:not([data-pointer]) .cflow__more summary:focus-visible {
   grid-template-columns: minmax(0, 1fr) 196px 16px;
   align-items: center;
   column-gap: 16px;
-  padding: 14px 16px;
+  padding: 16px 16px;
   transition: background 0.12s;
 }
 .tr-subj:first-child .tr-subj__h {
@@ -6348,14 +6349,14 @@ html:not([data-pointer]) .tr-ok:focus-visible {
 .tr-subj__h b,
 .tr-decide__t b {
   display: block;
-  font-weight: 600;
-  font-size: 14.5px;
+  font-weight: 500;
+  font-size: 14px;
 }
 .tr-subj__h small,
 .tr-decide__help {
   display: block;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.45;
 }
 .tr-subj__strip {
@@ -6399,7 +6400,7 @@ html:not([data-pointer]) .tr-ok:focus-visible {
 /* A MediaRow: the asking mark, how many wait and Aceitar todas on one line (under them in a head under 480px), what to
    do under them. */
 .tr-decide__h {
-  padding: 14px 16px 10px;
+  padding: 16px 16px 10px;
   container-type: inline-size;
 }
 .tr-decide .tr-row__nm {
@@ -6410,7 +6411,7 @@ html:not([data-pointer]) .tr-ok:focus-visible {
   align-items: center;
   gap: 12px;
   min-height: 46px;
-  padding: 5px 8px;
+  padding: 4px 8px;
   border-radius: 12px;
   transition: background 0.12s;
 }
@@ -6443,8 +6444,8 @@ html:not([data-pointer]) .tr-ok:focus-visible {
 }
 /* The mark sits on the first line (centered on its 18px line box), so wrapped text never pushes it down. */
 .tr-row__why {
-  gap: 7px;
-  font-size: 12.5px;
+  gap: 8px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--muted);
   margin-top: 1px;
@@ -6455,7 +6456,7 @@ html:not([data-pointer]) .tr-ok:focus-visible {
 }
 .tr-row__why b {
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
 }
 .tr-row__ctl {
   display: flex;
@@ -6470,7 +6471,7 @@ html:not([data-pointer]) .tr-ok:focus-visible {
   height: var(--control-h-sm);
   padding: 0 var(--control-px-sm);
   border-radius: var(--control-r-sm);
-  font-weight: 600;
+  font-weight: 500;
   font-size: var(--control-fs-sm);
   line-height: normal;
   background: var(--raised);
@@ -6492,7 +6493,7 @@ html:not([data-pointer]) .tr-ok:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 600;
+  font-weight: 500;
   font-size: 13px;
   color: var(--muted);
   border-radius: 8px;
@@ -6506,16 +6507,16 @@ html:not([data-pointer]) .tr-ok:focus-visible {
 .tr-tag {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-  font-weight: 600;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
 }
 .tr-empty {
   padding: 28px 16px;
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: 13px;
   text-align: center;
 }
 .tr-done {
@@ -6538,8 +6539,8 @@ html:not([data-pointer]) .tr-ok:focus-visible {
   margin: 0;
   font-family: var(--font-display);
   font-weight: var(--font-display-weight, 300);
-  font-size: 30px;
-  letter-spacing: -0.03em;
+  font-size: 28px;
+  letter-spacing: -0.02em;
   line-height: 1.08;
 }
 .tr-done__sub {
@@ -6549,15 +6550,15 @@ html:not([data-pointer]) .tr-ok:focus-visible {
 }
 .tr-done__bar {
   grid-column: 1 / -1;
-  margin-top: 22px;
+  margin-top: 24px;
 }
 .tr-legend {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 22px;
+  gap: 6px 24px;
   margin-top: 12px;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .tr-legend span {
@@ -6567,7 +6568,7 @@ html:not([data-pointer]) .tr-ok:focus-visible {
 }
 .tr-legend b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .tr-legend [data-level="off"] {
@@ -6581,21 +6582,21 @@ html:not([data-pointer]) .tr-ok:focus-visible {
 @media (max-width: 640px) {
   .tr-done {
     padding: 18px;
-    column-gap: 14px;
+    column-gap: 16px;
   }
   .tr-done .ac-toolpx-agent {
     width: 52px;
     height: 52px;
   }
   .tr-done__title {
-    font-size: 25px;
+    font-size: 24px;
   }
   .tr-legend {
     flex-direction: column;
     gap: 6px;
   }
   .tr-decide__h {
-    padding: 14px 14px 8px;
+    padding: 16px 16px 8px;
   }
   .tr-decide .tr-row__ctl {
     gap: 8px;
@@ -6609,7 +6610,7 @@ html:not([data-pointer]) .tr-ok:focus-visible {
   .tr-subj__h {
     grid-template-columns: minmax(0, 1fr) 16px;
     row-gap: 10px;
-    padding: 14px;
+    padding: 16px;
   }
   .tr-subj__strip {
     grid-row: 2;
@@ -6632,8 +6633,8 @@ html:not([data-pointer]) .tr-ok:focus-visible {
     width: 100%;
   }
   .tr-seg .ac-seg__item {
-    padding: 0 7px;
-    gap: 5px;
+    padding: 0 8px;
+    gap: 4px;
   }
 }
 /* On the narrowest phones the level's word stays and its swatch goes, or the last level scrolled out of the track. */
@@ -6654,7 +6655,7 @@ html:not([data-pointer]) .tr-ok:focus-visible {
   .tr-subj__h {
     grid-template-columns: minmax(0, 1fr) 16px;
     row-gap: 10px;
-    padding: 14px;
+    padding: 16px;
   }
   .tr-subj__strip {
     grid-row: 2;
@@ -6879,7 +6880,7 @@ html:not([data-pointer]) .tr-ok:focus-visible {
   min-height: var(--control-h-md);
   padding: 0 10px;
   border-radius: var(--item-r);
-  font-size: 14.5px;
+  font-size: 14px;
   transition:
     background-color 0.15s,
     color 0.15s;
@@ -6894,11 +6895,12 @@ html:not([data-pointer]) .tr-ok:focus-visible {
   color: var(--faint);
   cursor: default;
 }
-/* The chosen item: one solid plate (Discord's), no sky and no glow. */
+/* The chosen item: the key, raised over the list; no sky and no glow. */
 .sidebar__item[data-status="active"],
 .sidebar__item[data-status="active"]:hover {
-  background: var(--side-chosen);
-  font-weight: 600;
+  background: var(--key-face);
+  box-shadow: var(--key-shadow);
+  font-weight: 500;
   transition: none;
 }
 .sidebar__item[data-status="active"] > .sidebar__item-meta {
@@ -6922,11 +6924,11 @@ html:not([data-pointer]) .tr-ok:focus-visible {
 }
 .sidebar__item[data-kind="channel"][data-unread="true"] .sidebar__item-label {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 .sidebar__item[data-kind="channel"][data-status="active"] .sidebar__item-label {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 /* The unread pill stands whole inside the sidebar, 4 in from its edge: flush with the edge it was cut in half by the
    window, and the phone's drawer drew its frame through it. */
@@ -6954,17 +6956,17 @@ html:not([data-pointer]) .tr-ok:focus-visible {
   padding-right: var(--acts-room, 32px);
 }
 .sidebar__label {
-  font-size: 11.5px;
-  letter-spacing: 0.08em;
-  color: var(--faint);
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--muted);
 }
 /* The workspace header: the org's name, no card (a soft fill on hover). */
 .sidebar__org {
   border-radius: 12px;
 }
 .sidebar__org-name {
-  font-size: 15.5px;
-  letter-spacing: -0.015em;
+  font-size: 15px;
+  letter-spacing: 0;
 }
 /*
  * "Ir para…" ⌘K: reads as a search field (a small field of the ruler: 32, r10, hairline). Its icon is centred on the
@@ -7056,7 +7058,7 @@ html:not([data-pointer]) .sidebar__jump:focus-visible {
   gap: 4px;
   margin-left: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
 }
 .msg-reminder > :is(.ac-icon, .ac-brand, .ac-avatar) {
@@ -7120,7 +7122,7 @@ html:not([data-pointer]) .sidebar__jump:focus-visible {
   color: var(--ink2);
 }
 .live-code__keyword {
-  font-weight: 700;
+  font-weight: 500;
 }
 .live-code__number {
   color: var(--muted);
@@ -7163,7 +7165,7 @@ html:not([data-pointer]) .photo-drop:focus-visible {
 .avatar-ask {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 16px;
   padding-bottom: 4px;
 }
 .avatar-ask__door {
@@ -7230,7 +7232,7 @@ html:not([data-pointer]) .photo-drop:focus-visible {
 .avatar-ask__photo .ac-avatar {
   width: 96px;
   height: 96px;
-  font-size: 34px;
+  font-size: 32px;
   box-shadow: var(--e2);
 }
 .avatar-ask__badge {
@@ -7248,8 +7250,8 @@ html:not([data-pointer]) .photo-drop:focus-visible {
 }
 .avatar-ask__title {
   padding: 0 16px;
-  font-size: 16px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
   line-height: 22px;
 }
 .avatar-ask__text {
@@ -7282,7 +7284,7 @@ html:not([data-pointer]) .photo-drop:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   padding-top: 4px;
 }
 /* Full width, its own height: a block switch grows along its row, and in this column that would be down. */
@@ -7324,7 +7326,7 @@ html:not([data-pointer]) .photo-drop:focus-visible {
 .avatar-builder__hint {
   margin: 0;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 17px;
 }
 .avatar-builder__side .avatar-builder__hint {
@@ -7355,14 +7357,14 @@ html:not([data-pointer]) .photo-drop:focus-visible {
   margin: 0;
   color: var(--faint);
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .avatar-builder__options {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-  gap: 14px 8px;
+  gap: 16px 8px;
 }
 .avatar-builder__option {
   display: flex;
@@ -7373,7 +7375,7 @@ html:not([data-pointer]) .photo-drop:focus-visible {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 16px;
   color: var(--muted);
   text-align: center;
@@ -7396,7 +7398,7 @@ html:not([data-pointer]) .photo-drop:focus-visible {
 }
 .avatar-builder__option[aria-pressed="true"] {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .avatar-builder__option[aria-pressed="true"] .avatar-builder__face {
   box-shadow:
@@ -7508,7 +7510,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
   background: var(--sunken);
   color: var(--ink);
   font: inherit;
-  font-weight: 550;
+  font-weight: 500;
   text-decoration: none;
   box-shadow: inset 0 -1px 0 var(--line2);
   cursor: pointer;
@@ -7535,7 +7537,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
   padding: 4px;
 }
 .wiki-preview__title {
-  font-weight: 650;
+  font-weight: 500;
 }
 .wiki-preview__body {
   font-size: 13px;
@@ -7632,7 +7634,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
 }
 .wiki-editor__preview {
   min-height: 420px;
-  padding: 14px 18px;
+  padding: 16px 18px;
   border-radius: var(--radius-lg);
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
@@ -7691,7 +7693,7 @@ html:not([data-pointer]) .save-wiki__page:focus-visible {
 /* "Respondendo a Ana" in the composer: its × as far from the pill's end as from its top and bottom ((32 - 18) / 2),
    concentric with the pill's corner. */
 .composer-reply {
-  padding-right: 7px;
+  padding-right: 8px;
 }
 .composer-reply__close {
   display: inline-grid;
@@ -7722,7 +7724,7 @@ html:not([data-pointer]) .composer-reply__close:focus-visible {
   padding: 4px 8px 4px 10px;
   border-radius: var(--radius-item);
   background: var(--sunken);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--muted);
 }
@@ -7732,14 +7734,14 @@ html:not([data-pointer]) .composer-reply__close:focus-visible {
 .composer-quote__who {
   flex: 1;
   min-width: 0;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 /* The line above a reply (`.ac-msg__reply`): face, @name and one line of what it answers; opens the original. */
 .msg-quote {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   max-width: 100%;
   min-height: 20px;
   padding: 0;
@@ -7771,7 +7773,7 @@ html:not([data-pointer]) .msg-quote:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 .ac-msg__text .msg-quote__who {
@@ -7819,7 +7821,7 @@ html:not([data-pointer]) .msg-quote:focus-visible {
 }
 .live-work__say {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 /* A call's logo in the tool block: the connector's mark or one of our icons, a 20px tile (18px in its head). */
@@ -7895,7 +7897,7 @@ p.run-canceled {
 .run-continue {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: var(--control-h-sm);
   padding: 0 12px 0 10px;
   border: 0;
@@ -7903,8 +7905,8 @@ p.run-canceled {
   background: var(--raised);
   box-shadow: var(--card-shadow);
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 500;
   line-height: normal;
   color: var(--ink);
   cursor: pointer;
@@ -7930,7 +7932,7 @@ html:not([data-pointer]) .run-continue:focus-visible {
 }
 .ac-typing__said strong {
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
 }
 /* Editing a routine still read in UTC: a quiet hint under the zone. */
 .routine-utc-hint {
@@ -7951,7 +7953,7 @@ html:not([data-pointer]) .run-continue:focus-visible {
 }
 /* Faces opening the pill sit as far in as the globe's ink at the other end. */
 .ac-typing[data-active="true"]:has(> .ac-typing__avatars):not(:has(> .ac-typing__dots, > .ac-pixspin)) {
-  padding-left: 7px;
+  padding-left: 8px;
 }
 /*
  * The conversation's last row while someone works here (`WorkingTail`), as a reply on its way: the agent at work in a
@@ -8148,7 +8150,7 @@ html:not([data-pointer]) .run-continue:focus-visible {
 .ac-typing[data-rest="true"] {
   min-height: 28px;
   max-height: 28px;
-  padding: 2px 8px 2px 7px;
+  padding: 2px 8px 2px 8px;
   border-radius: var(--radius-full);
 }
 /* The faces' plates take the conversation's ground, at work and at rest. */
@@ -8271,8 +8273,8 @@ html:not([data-pointer]) .run-continue:focus-visible {
   width: 68px;
   min-width: 68px;
   align-items: center;
-  gap: 14px;
-  padding: 14px 10px;
+  gap: 16px;
+  padding: 16px 10px;
 }
 .sidebar[data-rail="true"] .sidebar__org {
   flex-direction: column;
@@ -8361,7 +8363,7 @@ html:not([data-pointer]) .run-continue:focus-visible {
 }
 .sidebar[data-rail="true"] .sidebar__top,
 .sidebar[data-rail="true"] .sidebar__scroll {
-  gap: 14px;
+  gap: 16px;
 }
 /* One 48px column (a 40px item and its focus ring) from the rail's padding, so the items stay on the rail's middle as
    the header and the foot do, whatever room the scrollbar takes at the edge. Not `scrollbar-gutter: stable
@@ -8419,7 +8421,7 @@ html:not([data-pointer]) .run-continue:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px 12px 12px 14px;
+  padding: 12px 12px 12px 16px;
   border-radius: var(--radius-md);
   background: var(--sunken);
 }
@@ -8432,7 +8434,7 @@ html:not([data-pointer]) .run-continue:focus-visible {
   flex: 1;
   min-width: 0;
   padding-top: 4px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
   text-wrap: pretty;
 }
@@ -8506,7 +8508,7 @@ html:not([data-pointer]) .run-continue:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-radius: var(--radius-lg);
   background: var(--sunken);
   color: var(--muted);
@@ -8550,20 +8552,20 @@ html:not([data-pointer]) .run-continue:focus-visible {
   gap: 6px;
   width: fit-content;
   max-width: min(52ch, calc(100% - 220px));
-  padding: 22px 26px;
+  padding: 24px 28px;
 }
 .sky-welcome__when {
   font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--sky-ink2);
 }
 .sky-welcome__title {
   margin: 0;
   font-size: clamp(24px, 3vw, 34px);
   line-height: 1.04;
-  font-weight: 780;
+  font-weight: 500;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
@@ -8637,7 +8639,7 @@ html:not([data-pointer]) .sky-welcome__close:focus-visible {
   justify-content: center;
   gap: 12px;
   color: #fff;
-  font-weight: 650;
+  font-weight: 500;
   text-shadow: 0 1px 6px rgba(4, 32, 63, 0.6);
 }
 
@@ -8752,7 +8754,7 @@ html:not([data-pointer]) .sky-welcome__close:focus-visible {
 }
 .file-summary__name {
   overflow: hidden;
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -9076,7 +9078,7 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
   width: 48px;
 }
 .machine-row__name {
-  font-weight: 600;
+  font-weight: 500;
   color: inherit;
   text-decoration: none;
 }
@@ -9085,7 +9087,7 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
   font-family: var(--font-mono);
 }
 .machine-row__workspace code {
-  font-size: 12.5px;
+  font-size: 13px;
   word-break: break-all;
 }
 /*
@@ -9140,7 +9142,7 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-weight: 600;
+  font-weight: 500;
 }
 /* Abrir no celular: the QR code stays dark on white in both themes (cameras read that best), then the steps. */
 .phone-code {
@@ -9366,7 +9368,7 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
 .setup-eta {
   margin: 0;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .setup-line {
@@ -9381,12 +9383,12 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
  * fit, the rest by the copy's no-break spaces.
  */
 :is(.setup-wait, .setup-card) > :is(.setup-progress:not(.ac-iconline), .setup-eta) {
-  margin-left: 22px;
+  margin-left: 24px;
 }
 /* On Settings' card they end as far from its right edge as their words start from its left (the window's wait keeps
    that room after its words, setup's well in its padding). */
 .setup-card > :is(.setup-progress, .setup-eta, .setup-line) {
-  margin-right: 22px;
+  margin-right: 24px;
 }
 :is(.setup-wait, .setup-card) > * {
   text-wrap: pretty;
@@ -9404,7 +9406,7 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
 /* Settings › Computers' card: its last line's baseline as far over its foot as its drawing starts under its top. */
 .setup-card > p:last-child {
   /* Browsers without the lh unit: the page's 22px line. */
-  margin-bottom: calc(var(--cap-top) - 2 * var(--cap-mid) - 11px);
+  margin-bottom: calc(var(--cap-top) - 2 * var(--cap-mid) - 12px);
 }
 @supports (top: 1lh) {
   .setup-card > p:last-child {
@@ -9430,7 +9432,7 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
  */
 .outage.hold-banner {
   align-items: flex-start;
-  padding-block: 11px;
+  padding-block: 12px;
 }
 .hold-banner > :first-child {
   /* Browsers without the lh unit: the page's 22px line. */
@@ -9450,11 +9452,11 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
    grows so it keeps the notice's room (`--action-clear`) above and below it. */
 .hold-banner > .outage__acts {
   align-self: flex-start;
-  margin-block: calc(11px - var(--control-h-sm) / 2);
+  margin-block: calc(12px - var(--control-h-sm) / 2);
 }
 @media (min-width: 641px) {
   .outage.hold-banner:has(> .outage__acts > .ac-btn:not(.ac-btn--ghost)) {
-    padding-block: calc(var(--action-clear) + var(--control-h-sm) / 2 - 11px);
+    padding-block: calc(var(--action-clear) + var(--control-h-sm) / 2 - 12px);
   }
 }
 /* Where to write for help: the address reads as part of the sentence. */
@@ -9480,7 +9482,7 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-weight: 600;
+  font-weight: 500;
 }
 .computers-agent__value--ro {
   height: 30px;
@@ -9488,7 +9490,7 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
   border-radius: var(--radius-full);
   background: var(--surface-sunken);
   color: var(--ink2);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* The computer page. */
@@ -9566,7 +9568,7 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  padding: 0 14px 10px;
+  padding: 0 16px 10px;
   color: var(--muted);
 }
 .pf-line.is-refused > .pf-line__text > .ac-icon {
@@ -9593,7 +9595,7 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
     flex: 1 0 100%;
   }
   .pf-list .pf-stack {
-    padding: 0 8px 0 14px;
+    padding: 0 8px 0 16px;
   }
   .pf-list .pf-count {
     padding-right: 8px;
@@ -9603,13 +9605,13 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
   }
   .pf-list .pf-line {
     flex: 1 0 100%;
-    padding: 6px 14px 0;
+    padding: 6px 16px 0;
   }
 }
 .machine-page__agent {
   flex: 1;
   min-width: 0;
-  padding: 10px 14px;
+  padding: 10px 16px;
   color: inherit;
   text-decoration: none;
   transition: background 0.12s;
@@ -9631,7 +9633,7 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
     flex-basis: 100%;
   }
   .machine-page__agent-row > .machine-page__screen {
-    margin: -9px 0 3px calc(14px + 32px + var(--space-3) - var(--ghost-plate));
+    margin: -8px 0 4px calc(16px + 32px + var(--space-3) - var(--ghost-plate));
   }
 }
 .machine-page__agent:hover {
@@ -9647,7 +9649,7 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
   color: var(--faint);
 }
 .machine-page__agent-name {
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 .machine-page__agent-name .muted {
@@ -9677,7 +9679,7 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
   gap: var(--space-3);
 }
 .machine-folder__name {
-  font-weight: 600;
+  font-weight: 500;
 }
 .machine-folder__path {
   overflow: hidden;
@@ -9744,7 +9746,7 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
 
 /* Agent page: which computer. */
 .computer-machine__name {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* ---------- Onboarding ----------
@@ -9871,7 +9873,7 @@ html:not([data-pointer]) .onb__step:focus-visible {
   background: var(--side);
   box-shadow: inset 0 0 0 1.5px var(--line2);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .onb__steps li[data-done] .onb__n {
@@ -9897,15 +9899,15 @@ html:not([data-pointer]) .onb__step:focus-visible {
 }
 .onb__step-name {
   font-size: 14px;
-  font-weight: 550;
+  font-weight: 500;
 }
 .onb__step[aria-current="step"] .onb__step-name {
-  font-weight: 650;
+  font-weight: 500;
 }
 /* What a done step answered wraps whole (a long workspace or agent name keeps every word). */
 .onb__step-sub {
-  font-size: 12.5px;
-  font-weight: 450;
+  font-size: 13px;
+  font-weight: 400;
   color: var(--faint);
   overflow-wrap: anywhere;
 }
@@ -9919,9 +9921,9 @@ html:not([data-pointer]) .onb__step:focus-visible {
 .onb__eyebrow {
   margin: 0;
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--muted);
 }
 /* The step title's type, also read by the line that sets its ⓘ (new-agent.css). */
@@ -9992,7 +9994,7 @@ html:not([data-pointer]) .onb__step:focus-visible {
   /* The setup's seven steps beside the logo's mark at 390px: 28px steps 3px apart, and 2px around them for the current
      one's ring, reaching past the strip's edges. Criar agente and the landing's card keep the shared strip. */
   .onb:not(.newag) .onb__steps {
-    gap: 3px;
+    gap: 4px;
     margin-inline: -2px;
     padding: 2px;
   }
@@ -10043,13 +10045,13 @@ html:not([data-pointer]) .onb__step:focus-visible {
 .newag__rail-title b {
   font-family: var(--font-display);
   font-weight: var(--font-display-weight, 300);
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 .newag__rail-title span {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .newag__work {
   display: grid;
@@ -10065,7 +10067,7 @@ html:not([data-pointer]) .onb__step:focus-visible {
   flex-direction: column;
   min-width: 0;
   min-height: var(--onb-h, 100dvh);
-  padding-top: 38px;
+  padding-top: 40px;
   box-sizing: border-box;
 }
 .newag__content {
@@ -10138,7 +10140,7 @@ html:not([data-pointer]) .onb__step:focus-visible {
   gap: 6px;
   margin-top: var(--space-3);
   color: var(--danger);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .newag__card {
   display: flex;
@@ -10167,8 +10169,8 @@ html:not([data-pointer]) .onb__step:focus-visible {
   gap: 8px;
   margin: 0;
   font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 /* The label with its "opcional" and ⓘ, in the label's type so the ⓘ sits on its capitals. */
 .newag__sect > .ac-hintline {
@@ -10180,7 +10182,7 @@ html:not([data-pointer]) .onb__step:focus-visible {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .newag__opt-label {
   color: var(--faint);
@@ -10203,12 +10205,12 @@ html:not([data-pointer]) .onb__step:focus-visible {
 }
 .newag__note b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .newag__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
 }
 .newag__pills {
   display: flex;
@@ -10316,17 +10318,17 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 .newag__role-name b {
   font-family: var(--font-display);
   font-weight: var(--font-display-weight, 300);
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1;
   letter-spacing: -0.02em;
 }
 .newag__role-name span {
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .newag__role-desc {
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: 13px;
   text-wrap: pretty;
 }
 .newag__check {
@@ -10359,11 +10361,11 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   box-shadow: var(--chosen-shadow);
 }
 .newag__role--blank .newag__role-name b {
-  font-size: 22px;
+  font-size: 20px;
 }
 .newag__role--blank .newag__role-name span {
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: 14px;
   text-wrap: pretty;
 }
 /* Its tile on the name's line and the line under the name at the card's width: never a column beside its lines. */
@@ -10394,7 +10396,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 .newag__grid2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 /* The agent's name: the large step of the ruler (48, r14), the screen's main field. */
 .newag__big.ac-input {
@@ -10404,11 +10406,11 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 .newag__big.ac-input-affix {
   height: var(--control-h-lg);
   border-radius: var(--control-r-lg);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 500;
 }
 .newag__big.ac-input-affix input {
-  font-size: 18px;
+  font-size: 17px;
 }
 .newag__look {
   gap: 16px;
@@ -10463,7 +10465,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   gap: 4px;
   width: 72px;
   height: 82px;
-  padding: 4px 4px 7px;
+  padding: 4px 4px 8px;
   border: 0;
   border-radius: 14px;
   /* At rest on the pressed face too (dark's --sunken is deeper): only the press marks the chosen one. */
@@ -10471,8 +10473,8 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--muted);
   font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   transition:
     transform 0.18s var(--spring),
@@ -10500,7 +10502,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 /* Instructions */
 .newag__textarea.ac-input {
   min-height: 230px;
-  padding: 14px 16px;
+  padding: 16px 16px;
   border-radius: 14px;
   font-size: 15px;
   line-height: 1.6;
@@ -10518,10 +10520,10 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .newag__count {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--faint);
 }
 .newag__tips {
@@ -10533,18 +10535,18 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 }
 .newag__tip {
   gap: 4px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 16px;
 }
 .newag__tip b {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .newag__tip span {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 /* Tools */
 .newag__list-head {
@@ -10561,7 +10563,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   align-items: center;
   gap: var(--space-2);
   color: var(--ink-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 /* Its words wrap on a phone: the icon stays on their first line (`.ac-iconline` on the row). */
 .newag__addrow {
@@ -10575,8 +10577,8 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   text-align: start;
   text-decoration: none;
   cursor: pointer;
@@ -10618,7 +10620,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 }
 .newag__sel-text b {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .newag__sel-text span {
   color: var(--muted);
@@ -10658,7 +10660,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   transition:
     background-color 0.15s,
     box-shadow 0.18s var(--out);
@@ -10668,11 +10670,11 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   box-shadow: var(--e2), var(--field-ring);
 }
 .newag__money-field .ac-input-affix__prefix {
-  padding: 0 4px 0 14px;
+  padding: 0 4px 0 16px;
   color: var(--muted);
 }
 .newag__money-field .ac-input-affix input {
-  padding-right: 14px;
+  padding-right: 16px;
   color: var(--ink);
 }
 .newag__money-field .ac-input-affix input::placeholder {
@@ -10696,7 +10698,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   color: var(--muted);
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: normal;
   cursor: pointer;
   transition:
@@ -10730,7 +10732,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
     flex-direction: row;
     align-items: center;
     gap: 8px;
-    padding: 10px 14px;
+    padding: 10px 16px;
     border-right: 0;
     border-bottom: 1px solid var(--line);
     background: color-mix(in srgb, var(--sunken) 92%, transparent);
@@ -10766,7 +10768,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   .newag .onb__step {
     width: auto;
     gap: 6px;
-    padding: 5px;
+    padding: 4px;
     border-radius: 10px;
   }
   .newag .onb__step:not([aria-current="step"]) .onb__step-name {
@@ -10808,7 +10810,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   }
   .newag__tip {
     flex: none;
-    padding: 10px 14px;
+    padding: 10px 16px;
   }
   .newag__tip span {
     display: none;
@@ -10910,7 +10912,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 .agp-idrow {
   display: flex;
   align-items: flex-end;
-  gap: 14px;
+  gap: 16px;
   padding: 0 var(--agp-gutter);
 }
 /* The agent's face, cut out by a ring of the page. */
@@ -10921,7 +10923,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   flex: none;
   width: 76px;
   height: 76px;
-  margin-top: -38px;
+  margin-top: -40px;
   /* The avatar's own tile (radius 30%) is the face: the ring follows it. */
   border-radius: 30%;
   box-shadow: 0 0 0 6px var(--bg);
@@ -10948,8 +10950,8 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   flex-basis: 100%;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 650;
+  font-size: 24px;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -10997,6 +10999,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 .agp-workcard {
   padding: 4px 0;
   border-block: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--card-face-top), var(--raised) 72px);
 }
 /* The memory's counts, one line: each number, what it counts and its note on one baseline. */
 .agp-memstats {
@@ -11018,7 +11021,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   font-size: 20px;
 }
 .agp-memstat > span {
-  font-weight: 600;
+  font-weight: 500;
 }
 .agp-memstat > small {
   color: var(--ink-muted);
@@ -11143,7 +11146,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   grid-area: value;
   display: block;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 21px;
 }
 .agp-cell__value::first-letter {
@@ -11164,7 +11167,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 .agp-cell__sub {
   grid-area: sub;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 17px;
 }
 .agp-cell__chev {
@@ -11177,7 +11180,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
 }
 .agp-wdlg__link:hover {
@@ -11204,7 +11207,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 .agp-brainsel.agp-advrow .ac-select__trigger {
   min-height: 52px;
   height: auto;
-  padding: 8px 14px 8px 10px;
+  padding: 8px 16px 8px 10px;
 }
 .agp-brainsel .newag__sel-value {
   gap: 10px;
@@ -11221,12 +11224,12 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   column-gap: 16px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 20px;
   color: var(--ink);
 }
 .plan-replies > :first-child {
-  font-weight: 600;
+  font-weight: 500;
 }
 .plan-replies > label {
   cursor: pointer;
@@ -11282,7 +11285,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 }
 .agp-addacct__head > b {
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
 }
 /*
  * A step (an `.ac-iconline`): its number centred on the title's 14/20 line. Its words take the row and what acts on it
@@ -11307,7 +11310,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   color: var(--bg);
   font-style: normal;
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 500;
 }
 .agp-addacct__text {
   flex: 1;
@@ -11318,7 +11321,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 }
 .agp-addacct__text b {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 /* The lines under a title; the title's own line (with its ⓘ) keeps the step's 14/20. */
 .agp-addacct__text > span:not(.agp-addacct__paste):not(.agp-addacct__code):not(.ac-hintline) {
@@ -11384,8 +11387,8 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 }
 .agp-addacct__code output {
   font-size: 24px;
-  font-weight: 650;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   white-space: nowrap;
   user-select: all;
 }
@@ -11403,7 +11406,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   gap: 6px;
   margin-top: 2px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--faint);
 }
 /* The line standing in for the field and its buttons while the code goes: as tall as the field, so a row that fit on
@@ -11450,20 +11453,20 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 .agp-tabs .ac-tab {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   height: 48px;
   padding-block: 0;
 }
 .agp-badge {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   height: 19px;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--plate);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .agp-badge--edit {
   background: var(--ink);
@@ -11640,9 +11643,9 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 .agp-ficha__card .agp-frow .agp-cell__text small,
 .agp-ficha__card .agp-frow__label {
   grid-area: label;
-  color: var(--faint);
+  color: var(--muted);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 18px;
 }
 .agp-ficha__card .agp-frow .agp-cell__value,
@@ -11670,7 +11673,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 .agp-ficha__card .agp-frow__value .cmp-entry__line {
   color: var(--ink);
   font-size: inherit;
-  font-weight: 600;
+  font-weight: 400;
 }
 .agp-ficha__card .cmp-entry.agp-frow[data-tone="warn"] {
   background: none;
@@ -11717,7 +11720,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 /* The routines' dialog: each name a link to its page. */
 .agp-li__link {
   color: inherit;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
 }
 .agp-li__link:hover {
@@ -11746,8 +11749,8 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   border-radius: 999px;
   background: var(--ink);
   color: var(--bg);
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 500;
   white-space: nowrap;
 }
 /* A tag on a first line that rises keeps the line where it is, as the kit's pills do (`.ac-captop:has(.ac-chip)`). */
@@ -11765,7 +11768,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .agp-was s {
   color: var(--faint);
@@ -11773,16 +11776,16 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 .agp-lock {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   color: var(--faint);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 .agp-readonly {
   gap: 10px;
   margin: 0;
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-radius: 14px;
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--muted);
@@ -11809,7 +11812,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 .agp-prose {
   margin: 0;
   color: var(--ink);
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.65;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -11846,7 +11849,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 .agp-asks__see {
   all: unset;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
   border-radius: 6px;
 }
@@ -11889,8 +11892,8 @@ html:not([data-pointer]) .agp-asks__see:focus-visible {
   width: 30px;
   height: 30px;
   border-radius: 10px 10px 10px 4px;
-  background: var(--sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--key-face);
+  box-shadow: var(--key-shadow);
   color: var(--ink2);
 }
 .agp-ib--warn,
@@ -11913,14 +11916,50 @@ html:not([data-pointer]) .agp-asks__see:focus-visible {
    the button goes under the title (`__end--wrap`), wherever the row sits (the overview's list, the instructions tab). */
 .agp-attn {
   container-type: inline-size;
-  padding: 12px 14px;
+  padding: 16px 20px;
   border-radius: 16px;
-  background: var(--raised);
-  box-shadow: var(--e1), var(--top);
+  background: linear-gradient(180deg, var(--card-face-top), var(--raised) 72px);
+  box-shadow: var(--card-shadow);
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 2px;
+}
+.agp-attn > .ac-mediarow__face {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: start;
+  margin-top: -4px;
+}
+.agp-attn > .ac-mediarow__head {
+  grid-column: 2;
+  grid-row: 1;
+  padding-top: 0;
+}
+.agp-attn > .agp-attn__sub {
+  grid-column: 2;
+  grid-row: 2;
+  line-height: 19px;
+  text-wrap: pretty;
+}
+.agp-attn > .ac-mediarow__end {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: auto;
+}
+.agp-attn > .ac-mediarow__end > .ac-btn {
+  width: auto;
+}
+.agp-attn b {
+  font-weight: 600;
+}
+.agp-overview .ac-card {
+  padding: 16px 20px;
 }
 .agp-attn__sub {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .agp-list {
   display: flex;
@@ -11932,7 +11971,7 @@ html:not([data-pointer]) .agp-asks__see:focus-visible {
 /* An `.ac-faceline`: the title's capitals at the tile's top, the time centred on the title's line. */
 .agp-li {
   min-width: 0;
-  padding: 11px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--line);
 }
 .agp-li:first-child {
@@ -11952,14 +11991,14 @@ html:not([data-pointer]) .agp-asks__see:focus-visible {
 .agp-li__t b {
   overflow: hidden;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .agp-li__t span,
 .agp-li__when {
   color: var(--ink2);
-  font-size: 12.5px;
+  font-size: 12px;
 }
 /* The title's line box (14/22) with its rise (`ac-captop`), the time centred in it. */
 .agp-li__tail {
@@ -11985,10 +12024,10 @@ html:not([data-pointer]) .agp-asks__see:focus-visible {
 }
 .agp-k {
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
 }
 /* A private agent's usage this month, seen by its facts alone: label over value, the pairs side by side. */
 .agp-facts {
@@ -12053,7 +12092,7 @@ html:not([data-pointer]) .agp-asks__see:focus-visible {
 }
 .agp-repos__label {
   color: var(--muted);
-  font-weight: 600;
+  font-weight: 500;
 }
 .agp-repos__start {
   display: flex;
@@ -12064,7 +12103,7 @@ html:not([data-pointer]) .agp-asks__see:focus-visible {
   border: 0;
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   max-width: 100%;
   cursor: pointer;
   transition:
@@ -12105,7 +12144,7 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 16px;
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
@@ -12131,7 +12170,7 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   box-shadow: inset 0 0 0 1px var(--line2);
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 .agp-more {
@@ -12140,7 +12179,7 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   gap: 6px;
   color: var(--muted);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
 }
 .agp-more:hover {
@@ -12162,11 +12201,11 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   line-height: 1.35;
 }
 .agp-person__t b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .agp-person__t span {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 /* On a phone the face and the name share a line, the line under the name takes the card's width under them. */
 @media (max-width: 640px) {
@@ -12196,13 +12235,13 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 26px 12px;
+  padding: 28px 12px;
   color: var(--muted);
   text-align: center;
 }
 .agp-empty b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .level-row[data-changed] {
   margin: 0 -10px;
@@ -12245,12 +12284,12 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   align-items: baseline;
   gap: 10px;
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .agp-month__cap b {
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
 }
 .agp-month__axis {
@@ -12264,7 +12303,7 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: baseline;
-  gap: 9px 14px;
+  gap: 8px 16px;
   margin: 0;
   font-size: 14px;
 }
@@ -12280,12 +12319,12 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
 .agp-month__legend dd {
   margin: 0;
   text-align: right;
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .agp-month__legend dd small {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--muted);
 }
@@ -12306,7 +12345,7 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
 }
 .agp-why b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .agp-mem {
   display: flex;
@@ -12339,7 +12378,7 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   align-items: center;
   gap: var(--space-1);
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
 }
 .agp-mem__state[data-tone="waiting"] {
   color: var(--attention);
@@ -12396,7 +12435,7 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   grid-template-columns: 64px minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 12px;
-  padding: 11px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--line);
 }
 .agp-run:first-child {
@@ -12404,28 +12443,28 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
 }
 .agp-run time {
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .agp-run__t {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
 }
 .agp-run__t b {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 .agp-run__fail {
   gap: 6px;
   color: var(--danger);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .agp-run__r {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 /* Configurações */
@@ -12454,7 +12493,7 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -12467,7 +12506,7 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .agp-subnav__item[data-danger] {
   color: var(--danger);
@@ -12505,7 +12544,7 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px;
+  padding: 16px;
   border-radius: 14px;
   background: var(--sunken);
 }
@@ -12517,7 +12556,7 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
 }
 .agp-spent__top b {
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: 28px;
   font-weight: var(--font-display-weight, 300);
   line-height: 1;
   letter-spacing: -0.02em;
@@ -12525,7 +12564,7 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
 .agp-pc {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 .agp-pc__now {
   display: flex;
@@ -12548,7 +12587,7 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 14px;
+  padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 .agp-secrets h3 {
@@ -12571,11 +12610,11 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
   flex-direction: column;
 }
 .agp-dz__t b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .agp-dz__t span {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .agp-dz + .agp-dz {
   padding-top: 12px;
@@ -12633,10 +12672,10 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
   flex: 1 1 auto;
   min-width: 0;
   margin-right: auto;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 .agp-savebar__hint b {
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 .agp-savebar__hint[data-bad] {
@@ -12661,7 +12700,7 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
   justify-content: space-between;
   gap: 8px;
   padding: 8px 10px 6px;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .agp-changes__list {
   margin: 0;
@@ -12684,7 +12723,7 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 5px 6px;
+  padding: 4px 6px;
   border: 0;
   border-radius: calc(var(--radius-item) - 4px);
   background: transparent;
@@ -12698,13 +12737,13 @@ html:not([data-pointer]) .agp-changes__jump:focus-visible {
   box-shadow: var(--focus-ring);
 }
 .agp-changes__jump b {
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
 }
 .agp-changes__jump span {
   overflow: hidden;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -12747,7 +12786,7 @@ html:not([data-pointer]) .agp-changes__jump:focus-visible {
 .correction-ask__title {
   margin: 0 0 8px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .correction-ask__row {
   display: flex;
@@ -12797,10 +12836,10 @@ html:not([data-pointer]) .agp-changes__jump:focus-visible {
   display: flex;
   min-width: 0;
   color: var(--ink);
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 600;
   line-height: 32px;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .agp-id__line {
@@ -12938,7 +12977,7 @@ html:not([data-pointer]) .agp-inplace:focus-visible .agp-inplace__pen {
   color: var(--ink);
   font: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
   text-align: left;
   transition:
@@ -12972,7 +13011,7 @@ html:not([data-pointer]) button.agp-roletag:focus-visible {
   display: inline-flex;
   flex: none;
   width: 0;
-  margin-block: 3px;
+  margin-block: 4px;
   margin-left: -6px;
   overflow: hidden;
   color: var(--ink-muted);
@@ -13095,10 +13134,10 @@ html:not([data-pointer]) button.agp-roletag:focus-visible .agp-roletag__pen {
   width: auto;
   min-width: 80px;
   height: 92px;
-  padding: 12px 10px 9px;
+  padding: 12px 10px 8px;
   white-space: nowrap;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 /* Phones: the tile above its card, both on the left edge, the card as wide as the page (sized to its words, a long
    role or name ran past the edge); the role's field takes the rest of its line (wrapping under the @ when that is
@@ -13145,7 +13184,7 @@ html:not([data-pointer]) button.agp-roletag:focus-visible .agp-roletag__pen {
   margin: 2px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink-muted);
 }
 .agp-spent__stats li {
@@ -13172,9 +13211,9 @@ html[data-menu-overlay] .shell {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 14px 2px;
+  padding: 10px 16px 2px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-muted);
 }
 .sidebar__menu-server em {
@@ -13362,8 +13401,8 @@ html:not([data-pointer]) .sidebar__section-toggle:focus-visible {
 .sidebar__section-head .sidebar__label {
   padding: 0;
   font-size: 13px;
-  font-weight: 650;
-  letter-spacing: -0.005em;
+  font-weight: 500;
+  letter-spacing: 0;
   text-transform: none;
   color: inherit;
   overflow: hidden;
@@ -13391,7 +13430,7 @@ html:not([data-pointer]) .sidebar__section-toggle:focus-visible {
 }
 .sidebar__section--part .sidebar__section-head .sidebar__label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
   color: var(--muted);
@@ -13410,7 +13449,7 @@ html:not([data-pointer]) .sidebar__section-toggle:focus-visible {
 }
 .sidebar__section--category .sidebar__section-head .sidebar__label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0;
   color: var(--muted);
 }
@@ -13700,7 +13739,7 @@ html:not([data-pointer]) .sidebar__section-toggle:focus-visible {
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 html:not([data-pointer]) .channel-perms__target:focus-visible {
   outline: none;
@@ -13747,11 +13786,11 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
   flex-direction: column;
 }
 .channel-perms__key-name {
-  font-weight: 600;
+  font-weight: 500;
   font-size: 14px;
 }
 .channel-perms__default {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--faint);
 }
@@ -13892,14 +13931,14 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
 .sidebar__section-count {
   min-width: 24px;
   padding: 0 8px 0 4px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--faint);
 }
 .sidebar__section-working {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--agent);
 }
@@ -13932,7 +13971,7 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
 }
 .sidebar__pins-end {
   flex: none;
-  margin: 3px 8px 3px 36px;
+  margin: 4px 8px 4px 36px;
   border: 0;
 }
 .sidebar__see-all {
@@ -13946,7 +13985,7 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
 .sidebar__empty {
   margin: 0;
   padding: 4px 8px 4px 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 17px;
   color: var(--faint);
 }
@@ -14107,7 +14146,7 @@ html:not([data-pointer]) .sidebar__grip:focus-visible {
 .sidebar-setup__heading {
   margin: 0;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
 }
 /* Its heading's line, and the list it speaks of, closer to it than the form's gap. */
 .sidebar-setup__hint {
@@ -14118,7 +14157,7 @@ html:not([data-pointer]) .sidebar__grip:focus-visible {
 }
 .sidebar-setup--order .settings-row__icon {
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 500;
 }
 /*
  * The bell at the end of the account card: the inbox, 40 wide and as tall as the card's inside on every pointer, its
@@ -14283,17 +14322,10 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
   width: var(--sidebar-rail-face);
   height: var(--sidebar-rail-face);
   border-radius: 30%;
-  background: var(--plate-soft, var(--plate));
-  /* The tile's own edge (`.ac-avatar--framed::before`): the hairline and the faint top highlight. */
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  /* A key, as the chosen row and the buttons. */
+  background: var(--key-face);
+  box-shadow: var(--key-shadow);
   color: var(--muted);
-}
-[data-theme="dark"] .sidebar__new-agent-face {
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 .sidebar:not([data-rail="true"]) .sidebar__new-agent-face {
   width: var(--sidebar-agent-face);
@@ -14355,7 +14387,7 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
 }
 .sidebar-setup__name {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .sidebar-setup__moves {
   display: flex;
@@ -14402,7 +14434,7 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
   }
   /* Its icon and words still in the rows' columns: 9px in, the 18px icon, 9px to the words. */
   .sidebar:not([data-rail="true"]) .sidebar__jump {
-    padding-left: 9px;
+    padding-left: 8px;
     font-size: var(--control-fs-md);
   }
   .sidebar:not([data-rail="true"]) .sidebar__jump > .ac-icon {
@@ -14437,7 +14469,7 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
   margin-inline: 16px;
   color: var(--agent);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   transition: opacity 0.6s;
 }
 .channel__unread::after {
@@ -14485,7 +14517,7 @@ html:not([data-pointer]) .channel__latest-btn.ac-btn:focus-visible {
   right: -8px;
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
+  padding: 0 4px;
   background: var(--ink);
   color: var(--bg);
   box-shadow: 0 0 0 2px var(--bg);
@@ -14493,7 +14525,7 @@ html:not([data-pointer]) .channel__latest-btn.ac-btn:focus-visible {
 }
 .channel__latest-count[data-mention] {
   background: var(--danger);
-  color: var(--raised);
+  color: var(--on-danger);
 }
 @media (prefers-reduced-motion: no-preference) {
   .channel__latest {
@@ -14588,7 +14620,7 @@ html:not([data-pointer]) .channel__latest-btn.ac-btn:focus-visible {
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -14642,7 +14674,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
   overflow: hidden;
@@ -14676,7 +14708,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 }
 /* Under the key's steps a note's icon sits centred in the numbers' 20px, its words the kit's gap after it. */
 .ai-panel > .agp-addacct__step ~ .ac-setnote > :first-child {
-  margin-inline-start: calc((20px - 14px) / 2);
+  margin-inline-start: calc((20px - 16px) / 2);
 }
 /*
  * A plan's panel: only its head reads in two columns (the mark's 30px, `.ac-brand--sm`, and the name's 12px after it).
@@ -14691,7 +14723,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 }
 .ai-panel--plan > :is(.ac-setnote, .setup-line, .ac-card__foot).ac-iconline > :first-child,
 .ai-panel--plan .ai-panel__row > .ac-setnote > :first-child {
-  margin-inline-start: calc((var(--lead) - 14px) / 2);
+  margin-inline-start: calc((var(--lead) - 16px) / 2);
 }
 .ai-panel--plan .agp-addacct__step > i {
   margin-inline: calc((var(--lead) - 20px) / 2);
@@ -14708,7 +14740,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 /* The account cards keep the chosen card's check clear in both states, so choosing one never rewraps a title and the
    two cards keep their height. */
 .ai-panel--plan > .grid-options--sm .ac-option__title {
-  padding-right: 22px;
+  padding-right: 24px;
 }
 /* Wide enough for a title on one line ("A conta que os seus agentes dividem"): in the narrow dialog the cards go one
    under the other, so one never wraps onto two lines beside one that doesn't. */
@@ -14734,7 +14766,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 }
 /* As far in from the panel's right edge as from its left, as the setup's well starts its icons. */
 .ai-panel__wait {
-  padding: 12px 14px;
+  padding: 12px 16px;
 }
 /* Short lines break into two of a length: under the steps' bar all of them, without it only the status or hold line.
    The e-mail line then runs the bar's column, so the well isn't empty on its right. */
@@ -14751,7 +14783,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 /* Its words, and the steps' bar on them, as far from its right edge as from its left: 14 px, then the 22 px the icons
    hang in before them. */
 .onb__wait {
-  padding: 12px 36px 12px 14px;
+  padding: 12px 36px 12px 16px;
 }
 /*
  * Lines that stand between hairlines, boxes and buttons keep the panel's 16px to their ink, and the well's lines keep
@@ -14760,14 +14792,14 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
  */
 .ai-panel__wait > p:first-child {
   /* Browsers without the lh unit: the page's 22px line. */
-  margin-top: calc(var(--cap-top) - 11px);
+  margin-top: calc(var(--cap-top) - 12px);
 }
 .ai-panel__wait > p:last-child {
-  margin-bottom: calc(var(--cap-top) - 2 * var(--cap-mid) - 11px);
+  margin-bottom: calc(var(--cap-top) - 2 * var(--cap-mid) - 12px);
 }
 .ai-panel--plan > .ac-setnote {
   /* The note's 18px line. */
-  margin-block: calc(var(--cap-top) - 9px) calc(var(--cap-top) - 2 * var(--cap-mid) - 9px);
+  margin-block: calc(var(--cap-top) - 8px) calc(var(--cap-top) - 2 * var(--cap-mid) - 8px);
 }
 @supports (top: 1lh) {
   .ai-panel__wait > p:first-child {
@@ -14785,7 +14817,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .ai-panel--plan > .ai-panel__ready {
   margin-inline: calc(-1 * var(--card-pad));
   margin-bottom: 0;
-  padding: 0 var(--card-pad) calc(16px + var(--cap-top) - 2 * var(--cap-mid) - 9px);
+  padding: 0 var(--card-pad) calc(16px + var(--cap-top) - 2 * var(--cap-mid) - 8px);
   border-bottom: 1px solid var(--line);
 }
 @supports (top: 1lh) {
@@ -14815,7 +14847,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 }
 /* Boxless there, the steps take the wait's words edge themselves, as the time left under them does. */
 .onb__wait .setup-progress--steps > * {
-  margin-left: 22px;
+  margin-left: 24px;
 }
 /* "All agents": each agent's face and name, then done, signing in, or nothing while it waits. One line each, so its
    face and mark centre on it. */
@@ -14847,7 +14879,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 }
 .ai-panel__head > .ac-mediarow__head > .ai-panel__name {
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .ai-panel__sub {
   font-size: 13px;
@@ -14924,14 +14956,14 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
   flex-basis: 100%;
 }
 .agp-addacct > .ai-panel__row > :not(.ac-setnote) {
-  margin-left: 22px;
+  margin-left: 24px;
 }
 /* In a plan's panel the row's action is its sign-in's state: under the note's words (its icon centred in the lead). */
 .ai-panel--plan .ai-panel__row > .ac-setnote {
   flex-basis: 100%;
 }
 .ai-panel--plan .ai-panel__row > :not(.ac-setnote) {
-  margin-left: calc((var(--lead) + 14px) / 2 + 8px);
+  margin-left: calc((var(--lead) + 16px) / 2 + 8px);
 }
 .ai-panel__use {
   overflow: hidden;
@@ -14940,17 +14972,17 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 /* A step's wait, under its words, leads its own line: the spinner centred in the numbers' column, the word where a
    numbered step's words are. */
 .ai-panel--plan .agp-addacct__step > .agp-addacct__wait {
-  gap: calc((var(--lead) - 14px) / 2 + 12px);
-  margin-left: calc((var(--lead) - 14px) / 2);
+  gap: calc((var(--lead) - 16px) / 2 + 12px);
+  margin-left: calc((var(--lead) - 16px) / 2);
 }
 /* The line standing in for a field leads the same way, from inside the step's words: at the edge in a step with no
    number, 32px in (the number and its gap) in a numbered one. */
 .ai-panel--plan .agp-addacct__busy {
-  gap: calc((var(--lead) - 14px) / 2 + 12px);
-  margin-left: calc((var(--lead) - 14px) / 2);
+  gap: calc((var(--lead) - 16px) / 2 + 12px);
+  margin-left: calc((var(--lead) - 16px) / 2);
 }
 .ai-panel--plan .agp-addacct__step.ac-iconline .agp-addacct__busy {
-  margin-left: calc((var(--lead) - 14px) / 2 - var(--lead) - 12px);
+  margin-left: calc((var(--lead) - 16px) / 2 - var(--lead) - 12px);
 }
 /* At phone width for whom goes under the name, on the head's text column. */
 @media (max-width: 640px) {
@@ -14981,7 +15013,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 }
 .ai-who__name {
   flex: 0 0 72px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .ai-who__thinks {
   min-width: 0;
@@ -15006,7 +15038,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
   gap: var(--space-3);
 }
 .ai-accounts__name {
-  font-weight: 600;
+  font-weight: 500;
 }
 /* Who picks the agents (Settings › AI and usage): the title with how they are picked beside it, one line on who picks
    now, and Jev's key under it for the installation's owner. */
@@ -15044,7 +15076,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .jev__title {
   margin: 0;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
 }
 .jev__body {
   flex-direction: column;
@@ -15074,7 +15106,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
   color: var(--ink2);
 }
 .jev-why b {
-  font-weight: 600;
+  font-weight: 500;
 }
 /* Under the key's field: where it is kept, or why it wasn't saved. */
 .jev-steps__below {
@@ -15177,7 +15209,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .push-ask__title {
   gap: var(--space-2);
   margin: 0;
-  font-size: 14.5px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 .push-ask__why {
@@ -15391,7 +15423,7 @@ html:not([data-pointer]) .app-icons__item:focus-visible {
 }
 .app-icons__name {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 /* The open workspace's agents (ADR 0179): under the icons, side by side, each drawn as the icon it makes, its name
@@ -15437,7 +15469,7 @@ html:not([data-pointer]) .app-icons__agent:focus-visible {
   max-width: 100%;
   font-size: 13px;
   line-height: 16px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -15476,7 +15508,7 @@ html:not([data-pointer]) .app-icons__agent:focus-visible {
      under a name of two lines as under a name of one, which centres on the icon. */
   .settings-row--toggle:has(> .settings-row__value) > .settings-row__text {
     /* Browsers without the lh unit: the page's 22px line. */
-    padding-block: 3px;
+    padding-block: 4px;
   }
   @supports (top: 1lh) {
     .settings-row--toggle:has(> .settings-row__value) > .settings-row__text {
@@ -15584,8 +15616,8 @@ html:not([data-pointer]) .app-icons__agent:focus-visible {
 }
 .voice-engine__title {
   margin: 0;
-  font-size: 14.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
 }
 .voice-engine__tiles {
   display: grid;
@@ -15599,7 +15631,7 @@ html:not([data-pointer]) .app-icons__agent:focus-visible {
   align-items: flex-start;
   gap: 8px;
   min-width: 0;
-  padding: 14px;
+  padding: 16px;
   border-radius: 16px 16px 16px 4px;
   background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -15631,8 +15663,8 @@ html:not([data-pointer]) .voice-tile:has(.voice-tile__radio:focus-visible) {
   cursor: pointer;
 }
 .voice-tile__name {
-  font-size: 14.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
 }
 .voice-tile__own {
   display: grid;
@@ -15665,7 +15697,7 @@ html:not([data-pointer]) .voice-tile:has(.voice-tile__radio:focus-visible) {
 }
 .voice-engine__label {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .voice-engine__field {
   display: flex;
@@ -15707,7 +15739,7 @@ html:not([data-pointer]) .voice-tile:has(.voice-tile__radio:focus-visible) {
 }
 .rh-value b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 /* What only the right hand does: plain lines, a tick on each first line. */
 .rh-powers {
@@ -15761,7 +15793,7 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   }
   .agp-card .settings-row--lead {
     flex-wrap: wrap;
-    gap: 10px 14px;
+    gap: 10px 16px;
   }
   .agp-card .settings-row--open > .settings-row__text {
     flex: 1 1 160px;
@@ -15775,7 +15807,7 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   }
   /* A button row's state line starts at the name's words: past the icon and this panel's 14px column gap. */
   .agp-card .settings-row--lead.settings-row--button > .settings-row__text > .settings-row__status {
-    padding-left: calc(28px + 14px);
+    padding-left: calc(28px + 16px);
   }
 }
 /* A row that ends in one button (PrefRow's `settings-row--button`: Link, Open, Decline), at every width:
@@ -15852,7 +15884,7 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   color: var(--muted);
 }
 .ac-msg[data-look="bubbles"] .handed-line {
-  padding-inline: 14px;
+  padding-inline: 16px;
 }
 .handed-line__text {
   display: flex;
@@ -15891,7 +15923,7 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .handed-line__faces {
   flex: none;
@@ -15921,9 +15953,9 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   border-radius: 6px;
   background: var(--plate);
   color: var(--ink2);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 16px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .handed-line[data-tone="waiting"] {
   --tone: var(--warn);
@@ -15963,11 +15995,11 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
 .store-top {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 .store-title {
   margin: 0 auto 0 0;
-  font: 650 28px / 34px var(--font-display, var(--font-sans));
+  font: 600 28px / 34px var(--font-display, var(--font-sans));
   letter-spacing: -0.01em;
   color: var(--ink);
   outline: none;
@@ -16011,12 +16043,12 @@ html:not([data-pointer]) .store-cats button:focus-visible {
 }
 .store-cats button[aria-pressed="true"] {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
   box-shadow: inset 0 -2px 0 var(--ink);
 }
 .store-cats button small {
-  margin-left: 5px;
-  font-size: 12.5px;
+  margin-left: 4px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--faint);
 }
@@ -16052,7 +16084,7 @@ html:not([data-pointer]) .store-cats button:focus-visible {
   justify-content: flex-end;
   align-items: flex-start;
   min-height: 272px;
-  padding: 22px 24px;
+  padding: 24px 24px;
 }
 /* A feature's sky fills its card, behind the words. */
 .catalog-feat__sky--cover {
@@ -16091,10 +16123,10 @@ html:not([data-pointer]) .store-cats button:focus-visible {
   border-radius: 14px 14px 14px 4px;
 }
 .store-kicker {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--ink2);
 }
 .store-open {
@@ -16112,14 +16144,14 @@ html:not([data-pointer]) .store-open:focus-visible {
 }
 .store-hero__name {
   margin: 4px 0 2px;
-  font: 650 30px / 36px var(--font-display, var(--font-sans));
+  font: 600 30px / 36px var(--font-display, var(--font-sans));
   letter-spacing: -0.015em;
   color: var(--ink);
 }
 .store-hero__text {
   margin: 0 0 16px;
   max-width: 380px;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 23px;
   color: var(--ink2);
 }
@@ -16156,11 +16188,11 @@ html:not([data-pointer]) .store-open:focus-visible {
 .store-role__name {
   font-size: 17px;
   line-height: 22px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
 }
 .store-role__sub {
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 19px;
   color: var(--ink2);
   overflow: hidden;
@@ -16188,7 +16220,7 @@ html:not([data-pointer]) .store-open:focus-visible {
 }
 .store-sec__head h3 {
   margin: 0;
-  font: 650 20px / 26px var(--font-display, var(--font-sans));
+  font: 600 20px / 26px var(--font-display, var(--font-sans));
   color: var(--ink);
 }
 .store-rows,
@@ -16210,7 +16242,7 @@ html:not([data-pointer]) .store-open:focus-visible {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-height: 64px;
   min-width: 0;
   border-bottom: 1px solid var(--line);
@@ -16227,9 +16259,9 @@ html:not([data-pointer]) .store-open:focus-visible {
   /* The name's capitals start at the mark's top (`.ac-captop` on the name), as a chat name starts at its face; the pair
      sits in the middle of the line, as the state or the button at its end does. */
   align-items: flex-start;
-  gap: 14px;
+  gap: 16px;
   align-self: center;
-  padding-block: 14px;
+  padding-block: 16px;
 }
 .store-item__open:disabled {
   cursor: default;
@@ -16246,7 +16278,7 @@ html:not([data-pointer]) .store-item__open:focus-visible {
   flex-direction: column;
 }
 .store-item__text b {
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 21px;
   font-weight: 600;
   color: var(--ink);
@@ -16256,7 +16288,7 @@ html:not([data-pointer]) .store-item__open:focus-visible {
   text-overflow: ellipsis;
 }
 .store-item__text small {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 19px;
   color: var(--muted);
   white-space: nowrap;
@@ -16268,7 +16300,7 @@ html:not([data-pointer]) .store-item__open:focus-visible {
   opacity: 0.55;
 }
 .store-state {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 18px;
   white-space: nowrap;
 }
@@ -16278,7 +16310,7 @@ html:not([data-pointer]) .store-item__open:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
 }
 .store-state[data-s="ok"] {
   color: var(--ok);
@@ -16323,7 +16355,7 @@ html:not([data-pointer]) .store-item__open:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -16384,13 +16416,13 @@ html:not([data-pointer]) .store-back:focus-visible {
 }
 .store-page__title h3 {
   margin: 0;
-  font: 650 30px / 36px var(--font-display, var(--font-sans));
+  font: 600 30px / 36px var(--font-display, var(--font-sans));
   letter-spacing: -0.015em;
   color: var(--ink);
 }
 .store-page__title p {
   margin: 2px 0 0;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 23px;
   color: var(--muted);
 }
@@ -16407,7 +16439,7 @@ html:not([data-pointer]) .store-back:focus-visible {
 .store-strip > div {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   padding: 16px 20px;
 }
 .store-strip > div + div {
@@ -16417,15 +16449,15 @@ html:not([data-pointer]) .store-back:focus-visible {
   padding-left: 0;
 }
 .store-strip dt {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--faint);
 }
 .store-strip dd {
   margin: 0;
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 21px;
   font-weight: 600;
   color: var(--ink);
@@ -16455,7 +16487,7 @@ html:not([data-pointer]) .store-back:focus-visible {
   position: relative;
   z-index: var(--z-raised);
   translate: none;
-  margin-top: -34px;
+  margin-top: -32px;
   width: 68px;
   height: 68px;
   border-radius: 18px 18px 18px 5px;
@@ -16466,7 +16498,7 @@ html:not([data-pointer]) .store-back:focus-visible {
     var(--e1);
 }
 .store-dialog .cflow__title > :last-child {
-  font: 650 24px / 30px var(--font-display, var(--font-sans));
+  font: 600 24px / 30px var(--font-display, var(--font-sans));
   letter-spacing: -0.01em;
 }
 .store-dialog .ac-dialog__desc {
@@ -16482,7 +16514,7 @@ html:not([data-pointer]) .store-back:focus-visible {
   margin: 0 0 8px;
   font-size: 15px;
   line-height: 21px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
 }
 .store-caps,
@@ -16493,7 +16525,7 @@ html:not([data-pointer]) .store-back:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 21px;
 }
 .store-caps {
@@ -16517,7 +16549,7 @@ html:not([data-pointer]) .store-back:focus-visible {
 }
 .store-item--tall {
   min-height: 76px;
-  padding-block: 14px;
+  padding-block: 16px;
   gap: 12px;
 }
 .store-item--tall .store-item__text small {
@@ -16570,7 +16602,7 @@ html:not([data-pointer]) .store-back:focus-visible {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 14px 0;
+  padding: 16px 0;
   border-block: 1px solid var(--line);
 }
 .store-band__marks {
@@ -16599,13 +16631,13 @@ html:not([data-pointer]) .store-back:focus-visible {
   flex-direction: column;
 }
 .store-band__text b {
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 21px;
   font-weight: 600;
   color: var(--ink);
 }
 .store-band__text small {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 19px;
   color: var(--muted);
 }
@@ -16751,7 +16783,7 @@ html:not([data-pointer]) .store-back:focus-visible {
   border-radius: 20px;
   background: var(--glass-solid);
   box-shadow: var(--e2);
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink);
 }
 .reconnect-pill__text {
@@ -16802,7 +16834,7 @@ html:not([data-pointer]) .store-back:focus-visible {
   gap: var(--space-1);
   width: 64px;
   padding: var(--space-4) 0;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -16860,8 +16892,9 @@ html:not([data-pointer]) .store-back:focus-visible {
   color: var(--ink);
 }
 .sidebar__tile[data-status="active"] {
-  background: var(--side-chosen);
+  background: var(--key-face);
   color: var(--ink);
+  box-shadow: var(--key-shadow);
 }
 html:not([data-pointer]) .sidebar__tile:focus-visible {
   outline: none;
@@ -16885,8 +16918,8 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
   border-radius: var(--radius-full);
   background: var(--danger);
   color: var(--raised);
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 500;
   font-variant-numeric: normal;
   box-shadow: 0 0 0 2px var(--side);
 }
@@ -17045,7 +17078,7 @@ html:not([data-pointer]) .sidebar__resize:focus-visible::after {
   text-overflow: ellipsis;
   font-size: 12px;
   line-height: 20px;
-  color: var(--faint);
+  color: var(--muted);
   white-space: nowrap;
 }
 /* The lists' rows keep their width on hover: the buttons stand over the row's end (the time, the count),
@@ -17143,7 +17176,7 @@ html:not([data-pointer]) .sidebar__resize:focus-visible::after {
   padding-left: 4px;
   font-size: 12px;
   line-height: 18px;
-  color: var(--faint);
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 .sidebar__preview {
@@ -17179,7 +17212,7 @@ html:not([data-pointer]) .sidebar__resize:focus-visible::after {
   color: var(--ink);
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 html:not([data-pointer]) .sidebar__section-name:focus-visible,
 .sidebar__section-name:focus {

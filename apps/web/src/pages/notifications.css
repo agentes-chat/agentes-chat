@@ -109,17 +109,17 @@ html:not([data-pointer]) .nt-item:focus-visible {
 }
 .nt-ctx {
   margin: 2px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .nt-ctx b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 /* Its agent stopped until I answer: in attention once it has waited a while. */
 .nt-late {
   color: var(--warn);
-  font-weight: 600;
+  font-weight: 500;
 }
 /* Remind me later and Done end the footer, after the time. The last one's plate ends 8 from the card's edge, its
    glyph on the edge the card's words keep. */
@@ -170,7 +170,7 @@ html:not([data-pointer]) .nt-item:focus-visible {
 .nt-quote {
   display: flex;
   gap: 10px;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--ink2);
   line-height: 1.5;
   min-width: 0;
@@ -185,7 +185,7 @@ html:not([data-pointer]) .nt-item:focus-visible {
 /* Its spinner on the first line's capitals when the words wrap (`.ac-iconline`). */
 .nt-resolved {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
   animation: nt-fi 0.25s var(--out);
 }
@@ -229,7 +229,7 @@ html:not([data-pointer]) .nt-item:focus-visible {
   background: var(--nt-ground);
 }
 .nt-item > .ac-mediarow__head {
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 /* In the body its parts stand the body's gap apart. */
@@ -241,7 +241,7 @@ html:not([data-pointer]) .nt-item:focus-visible {
 }
 .nt-what b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 /* Unread is the weight of the headline (no bar on the side, like Threads). */
 .nt-item:not(.is-unread) .nt-what b,
@@ -251,7 +251,7 @@ html:not([data-pointer]) .nt-item:focus-visible {
 /* A headline that names nobody (the workspace's computer, its standing) is all subject: it takes the weight whole. */
 .nt-what:not(:has(b)) {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .nt-item:not(.is-unread) .nt-what:not(:has(b)) {
   font-weight: 500;
@@ -290,14 +290,14 @@ html:not([data-pointer]) .nt-item:focus-visible {
   color: var(--muted);
 }
 .nt-snip b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 .nt-replied {
   display: flex;
   gap: 6px;
-  margin-top: 9px;
-  font-size: 12.5px;
+  margin-top: 8px;
+  font-size: 13px;
   color: var(--muted);
   min-width: 0;
 }
@@ -354,8 +354,8 @@ html:not([data-pointer]) .nt-item:focus-visible {
   border-radius: var(--control-r-sm);
   background: transparent;
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   line-height: normal;
   color: var(--ink2);
   cursor: pointer;
@@ -385,7 +385,7 @@ html:not([data-pointer]) .nt-more:focus-visible {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
   gap: 0 10px;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border-top: 1px solid var(--line);
 }
 .nt-rep:first-child {
@@ -398,15 +398,15 @@ html:not([data-pointer]) .nt-more:focus-visible {
   font-size: 13px;
 }
 .nt-rep__head b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .nt-rep__head small {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--faint);
 }
 .nt-rep p {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink2);
   line-height: 1.5;
 }
@@ -415,7 +415,7 @@ html:not([data-pointer]) .nt-more:focus-visible {
   font-size: 13px;
 }
 .nt-item--rx .nt-what b {
-  font-weight: 550;
+  font-weight: 500;
 }
 .nt-emo {
   position: relative;
@@ -458,8 +458,8 @@ html:not([data-pointer]) .nt-more:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 7px;
-  font-size: 12.5px;
+  margin-top: 8px;
+  font-size: 13px;
   color: var(--muted);
 }
 /* A device notice's decisions on that line: the kit's line of actions keeps its own column gap, plated pairs 8 apart. */
@@ -474,7 +474,7 @@ html:not([data-pointer]) .nt-more:focus-visible {
   top: 7px;
   display: flex;
   gap: 2px;
-  padding: 3px;
+  padding: 4px;
   border-radius: calc(var(--control-r-sm) + 3px);
   background: var(--raised);
   box-shadow: var(--e2), var(--top);
@@ -677,7 +677,7 @@ html:not([data-pointer]) .nt-nb:focus-visible {
 /* ── Phones ─────────────────────────────────────────────────────────────── */
 @media (max-width: 720px) {
   .nt-tb {
-    margin-bottom: 14px;
+    margin-bottom: 16px;
   }
   .nt-segwrap {
     width: 100%;
@@ -685,7 +685,7 @@ html:not([data-pointer]) .nt-nb:focus-visible {
     mask-image: linear-gradient(90deg, #000 85%, transparent);
   }
   .nt-item {
-    padding: 12px 14px;
+    padding: 12px 16px;
   }
   /* The actions: a row under the tapped item. */
   .nt-acts {
@@ -715,8 +715,8 @@ html:not([data-pointer]) .nt-nb:focus-visible {
     border-radius: var(--control-r-sm);
     background: var(--raised);
     box-shadow: var(--e1), var(--top);
-    font-size: 12.5px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 500;
     color: var(--ink2);
   }
   .nt-nb__label {
@@ -940,7 +940,7 @@ html:not([data-pointer]) .ib-row:focus-visible {
   font-weight: 500;
 }
 .ib-row.is-unread .ib-row__line.nt-what b {
-  font-weight: 700;
+  font-weight: 600;
 }
 .ib-row__sub {
   font-size: 13px;
@@ -959,7 +959,7 @@ html:not([data-pointer]) .ib-row:focus-visible {
 }
 .ib-row__end.is-urgent {
   color: var(--warn);
-  font-weight: 600;
+  font-weight: 500;
 }
 /* The unread dot: under the time, on the second line's middle. */
 .ib-row.is-unread .ib-row__end {
@@ -971,7 +971,7 @@ html:not([data-pointer]) .ib-row:focus-visible {
   content: "";
   width: 8px;
   height: 8px;
-  margin-top: 5px;
+  margin-top: 4px;
   border-radius: 50%;
   background: var(--danger);
 }
@@ -1031,15 +1031,15 @@ html:not([data-pointer]) .ib-row:focus-visible {
 }
 .ib-read__title {
   margin: 0;
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1.2;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--ink);
   text-wrap: balance;
 }
 .ib-read__title.nt-what b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .ib-read__say {
   margin: 12px 0 0;
@@ -1051,7 +1051,7 @@ html:not([data-pointer]) .ib-row:focus-visible {
 }
 .ib-read__warn {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--warn);
 }
 .ib-decide {
@@ -1093,7 +1093,7 @@ html:not([data-pointer]) .ib-row:focus-visible {
   color: var(--faint);
 }
 .ib .ib-read .rq__who {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 .ib .ib-read .rq__lead {
@@ -1103,10 +1103,10 @@ html:not([data-pointer]) .ib-row:focus-visible {
   color: var(--ink2);
 }
 .ib .ib-read .rq[data-ask-kind="question"] .rq__lead {
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1.2;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--ink);
   text-wrap: balance;
 }

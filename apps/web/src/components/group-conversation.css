@@ -64,7 +64,7 @@
 }
 .group-face__more {
   font-size: calc(var(--group-face-side) * 0.22);
-  font-weight: 650;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -130,8 +130,8 @@
 .group-cover__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 650;
+  font-size: 24px;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;

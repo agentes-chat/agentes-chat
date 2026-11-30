@@ -73,7 +73,7 @@ html:not([data-pointer]) .db-card:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 12px 14px 14px;
+  padding: 12px 16px 16px;
   min-width: 0;
 }
 .db-card__title {
@@ -81,7 +81,7 @@ html:not([data-pointer]) .db-card:focus-visible {
   align-items: center;
   gap: 6px;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
   min-width: 0;
 }
@@ -104,7 +104,7 @@ html:not([data-pointer]) .db-card:focus-visible {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .db-card__meta > span:last-child {
@@ -124,8 +124,8 @@ html:not([data-pointer]) .db-card:focus-visible {
   align-items: center;
   gap: 2px;
   align-self: flex-start;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--muted);
   text-decoration: none;
 }
@@ -147,16 +147,16 @@ html:not([data-pointer]) .db-card:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px 3px 8px;
+  padding: 4px 10px 4px 8px;
   border-radius: 999px;
   background: var(--plate);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 .db-vis__role {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 .db-vis__role + .db-vis__role {
   margin-left: 4px;
@@ -172,7 +172,7 @@ html:not([data-pointer]) .db-card:focus-visible {
 /* A MediaRow: the agent's face and what it asks on one line, its two buttons at that line's end (under the words in a
    banner under 480px), for whom and why under them. */
 .db-proposal {
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 16px;
   background: var(--surface-raised);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wg-s) 30%, transparent);
@@ -180,7 +180,7 @@ html:not([data-pointer]) .db-card:focus-visible {
 }
 .db-proposal__text {
   gap: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink2);
 }
 .db-proposal__why {
@@ -206,7 +206,7 @@ html:not([data-pointer]) .db-card:focus-visible {
 .db-lbl {
   display: block;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink2);
 }
 .db-hint {
@@ -214,7 +214,7 @@ html:not([data-pointer]) .db-card:focus-visible {
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .db-grow {
@@ -232,7 +232,7 @@ html:not([data-pointer]) .db-card:focus-visible {
 }
 /* Each a MediaRow: the audience's tile, its name and its radio on one line, who it covers under them. */
 .db-opt {
-  padding: 10px 14px;
+  padding: 10px 16px;
   cursor: pointer;
 }
 .db-opt:hover {
@@ -253,17 +253,17 @@ html:not([data-pointer]) .db-card:focus-visible {
   color: var(--ink2);
 }
 .db-opt .db-opt__title {
-  font-weight: 650;
+  font-weight: 500;
 }
 .db-opt__hint {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .db-roles {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 4px 14px 14px;
+  padding: 4px 16px 16px;
   background: color-mix(in srgb, var(--sunken) 70%, transparent);
 }
 .db-opts > .db-roles {
@@ -272,15 +272,15 @@ html:not([data-pointer]) .db-card:focus-visible {
 .db-role {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 10px 5px 6px;
+  gap: 8px;
+  padding: 4px 10px 4px 6px;
   border: 0;
   border-radius: 10px;
   background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--line);
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
   cursor: pointer;
 }
@@ -323,7 +323,7 @@ html:not([data-pointer]) :is(.db-role, .db-sug, .db-pick):focus-visible {
 }
 /* Each a MediaRow: the face, the name and its roles on one line, what they may do at its end. */
 .db-people li {
-  padding: 9px 14px;
+  padding: 8px 16px;
 }
 .db-people li + li {
   border-top: 1px solid var(--line);
@@ -333,7 +333,7 @@ html:not([data-pointer]) :is(.db-role, .db-sug, .db-pick):focus-visible {
 }
 .db-people__can {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 
@@ -372,12 +372,12 @@ html:not([data-pointer]) :is(.db-role, .db-sug, .db-pick):focus-visible {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .nw-hint {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--muted);
 }
@@ -385,10 +385,10 @@ html:not([data-pointer]) :is(.db-role, .db-sug, .db-pick):focus-visible {
 .nw-footnote {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
+  gap: 8px;
   max-width: 100%;
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--muted);
   text-align: center;
@@ -403,7 +403,7 @@ html:not([data-pointer]) :is(.db-role, .db-sug, .db-pick):focus-visible {
   background: none;
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
   cursor: pointer;
 }
@@ -511,9 +511,9 @@ html:not([data-pointer]) .nw-quiet:focus-visible {
   border-radius: 7px;
   background: none;
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--ink2);
   outline: none;
   text-overflow: ellipsis;
@@ -574,7 +574,7 @@ html:not([data-pointer]) .nw-quiet:focus-visible {
   background: none;
   font: inherit;
   font-size: 17px;
-  font-weight: 550;
+  font-weight: 600;
   line-height: 24px;
   color: var(--ink);
   resize: none;
@@ -604,8 +604,8 @@ html:not([data-pointer]) .nwc-ask:focus-visible {
   align-items: flex-start;
   gap: 6px;
   min-width: 0;
-  margin: -3px -6px;
-  padding: 3px 6px;
+  margin: -4px -6px;
+  padding: 4px 6px;
   border: 0;
   border-radius: 8px;
   background: none;
@@ -653,7 +653,7 @@ html:not([data-pointer]) .nwc-asked:focus-visible {
   border: 0;
   border-radius: 8px;
   background: none;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink2);
 }
 .nwc-pk .ac-select__trigger:hover,
@@ -683,7 +683,7 @@ html:not([data-pointer]) .nwc-pk .ac-select__trigger:focus-visible {
 .nwc-pk__v {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
 }
 .nwc-pk__v > :is(.ac-icon, .ac-wglyph) {
@@ -691,7 +691,7 @@ html:not([data-pointer]) .nwc-pk .ac-select__trigger:focus-visible {
   color: var(--ink2);
 }
 .wg__foot .nwc-pk .ac-select__trigger {
-  margin: -3px 0;
+  margin: -4px 0;
   font-size: 12px;
   color: var(--muted);
 }
@@ -699,10 +699,10 @@ html:not([data-pointer]) .nwc-pk .ac-select__trigger:focus-visible {
 .nwc-who {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
-  margin: -3px -2px;
-  padding: 3px 6px 3px 4px;
+  margin: -4px -2px;
+  padding: 4px 6px 4px 4px;
   border: 0;
   border-radius: 8px;
   background: none;
@@ -715,7 +715,7 @@ html:not([data-pointer]) .nwc-pk .ac-select__trigger:focus-visible {
     color 0.15s;
 }
 .nwc-who b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
   white-space: nowrap;
   overflow: hidden;
@@ -746,15 +746,15 @@ html:not([data-pointer]) button.nwc-who:focus-visible {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 26px;
-  padding: 0 7px;
+  padding: 0 8px;
   border: 0;
   border-radius: 8px;
   background: none;
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
   cursor: pointer;
   transition:
@@ -810,17 +810,17 @@ html:not([data-pointer]) .nwc-bell:focus-visible {
 }
 .nw-alert__row b {
   display: block;
-  font-weight: 600;
+  font-weight: 500;
 }
 .nw-alert__row small {
   display: block;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 17px;
   color: var(--muted);
 }
 .nw-alert__cond {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink2);
 }
 .nw-alert__sugs {
@@ -829,13 +829,13 @@ html:not([data-pointer]) .nwc-bell:focus-visible {
   gap: 6px;
 }
 .nw-alert__sugs button {
-  padding: 3px 9px;
+  padding: 4px 8px;
   border: 0;
   border-radius: 999px;
   background: none;
   box-shadow: inset 0 0 0 1px var(--line);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink2);
   cursor: pointer;
 }
@@ -858,13 +858,13 @@ html:not([data-pointer]) .nwc-bell:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px 3px 4px;
+  padding: 4px 10px 4px 4px;
   border: 0;
   border-radius: 999px;
   background: none;
   box-shadow: inset 0 0 0 1px var(--line);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink2);
   cursor: pointer;
 }
@@ -905,12 +905,12 @@ html:not([data-pointer]) :is(.nw-sug, .nw-pick, .nw-alert__sugs button):focus-vi
 }
 .nw-fail b {
   display: block;
-  font-size: 14.5px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 500;
 }
 .nw-fail p {
   margin: 2px 0 10px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 19px;
   color: var(--ink2);
 }
@@ -963,7 +963,7 @@ html:not([data-pointer]) :is(.nw-sug, .nw-pick, .nw-alert__sugs button):focus-vi
   font-size: 14px;
 }
 .nw-pick__text small {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -981,7 +981,7 @@ html:not([data-pointer]) :is(.nw-sug, .nw-pick, .nw-alert__sugs button):focus-vi
 }
 @media (max-width: 640px) {
   .nw-stage {
-    padding: 14px 10px;
+    padding: 16px 10px;
   }
   .nw-dest > label {
     position: absolute;

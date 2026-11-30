@@ -1,8 +1,9 @@
 /*
  * A request in the conversation (RequestCard), the same for every kind. On a 4px grid with 16px sides, its parts 12
- * apart: a quiet header (the kind, the state), the agent's words (what you decide), the object in a well with "Ver …"
- * under its words, and the footer in a strip of its own under a hairline, always in the same place, its buttons 32 and
- * 8 apart. Flat: a hairline and the cut corner, the agent's sky a thin band on top.
+ * apart: a quiet header (the kind, the state), the agent's words (what you decide), the object, the strongest line, in
+ * a well with "Ver …" under its words, and the footer in a strip of its own under a hairline, always in the same place,
+ * its buttons 32 and 8 apart. The card recipe (hairline, soft shadow, lit face) and the cut corner, the agent's sky a
+ * thin band on top.
  */
 .rq {
   position: relative;
@@ -10,8 +11,8 @@
   max-width: var(--msg-card-w);
   padding: 12px 16px 0;
   box-sizing: border-box;
-  background: var(--raised);
-  box-shadow: 0 0 0 1px var(--line2);
+  background: linear-gradient(180deg, var(--card-face-top), var(--raised) 72px);
+  box-shadow: var(--card-shadow);
   border-radius: 16px 16px 16px 4px;
 }
 /* Its own room outside a message: in one, the conversation's rhythm sets it (`.ac-msg .ac-msg__body > *`). */
@@ -44,12 +45,13 @@
 }
 .rq__kind {
   min-width: 0;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 18px;
 }
 /* Where it was asked, after the kind, quieter (a card away from its conversation: Notificações). */
 .rq__source {
@@ -60,10 +62,10 @@
 .rq__state {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   margin-left: auto;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--warn);
   white-space: nowrap;
 }
@@ -73,10 +75,10 @@
   text-overflow: ellipsis;
 }
 .rq__lead {
-  margin: 6px 0 0;
-  font-size: 15px;
-  line-height: 22px;
-  color: var(--ink);
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink2);
   text-wrap: pretty;
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -95,7 +97,7 @@
   overflow-wrap: anywhere;
 }
 .rq__title b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .rq__note {
   margin: 2px 0 0;
@@ -119,7 +121,7 @@
 }
 /* The mark stands on the title's line (20px), never in the middle of a tall detail. */
 .rq__well > .rq__logo {
-  height: 20px;
+  height: 22px;
   align-items: center;
 }
 .rq__preview + .rq__well {
@@ -194,14 +196,14 @@
   overflow-wrap: anywhere;
 }
 .rq__wt b {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 15px;
+  line-height: 22px;
   font-weight: 600;
   color: var(--ink);
 }
 /* A detail of several lines (an invite card's roles, then each address left out) keeps them. */
 .rq__wt small {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--muted);
   white-space: pre-line;
@@ -210,7 +212,7 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   height: 24px;
   margin: 0 -4px 0 0;
   padding: 0 6px 0 8px;
@@ -218,9 +220,9 @@
   border-radius: 7px;
   background: none;
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink2);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -266,21 +268,21 @@ html:not([data-pointer]) .rq__more:focus-visible {
 }
 .rq-mail {
   padding: 10px 16px 12px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 20px;
   color: var(--ink2);
 }
 .rq-mail__subject {
   display: block;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 .rq-mail__to {
   display: block;
   margin-bottom: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -294,7 +296,7 @@ html:not([data-pointer]) .rq__more:focus-visible {
   flex-direction: column;
   gap: 10px;
   margin-top: 8px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 12px 12px 12px 4px;
   background: var(--sunken);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -314,11 +316,11 @@ html:not([data-pointer]) .rq__more:focus-visible {
   padding: 10px 0 0;
 }
 .rq__details .email-letter__original {
-  margin: 10px -14px -12px;
+  margin: 10px -16px -12px;
 }
 .rq__origin {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
 }
 .rq__field {
@@ -338,7 +340,7 @@ html:not([data-pointer]) .rq__more:focus-visible {
 }
 .rq__error {
   margin: 8px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--danger);
 }
 /* The footer: a strip of its own, edge to edge, always in the same place on every kind, 12 above and below as the card's
@@ -379,6 +381,14 @@ html:not([data-pointer]) .rq__more:focus-visible {
   display: flex;
   flex: 1 1 100%;
   align-items: center;
+}
+/* The rule under the decision: quiet words, a faint underline. */
+.rq__under .ac-link {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+  text-decoration-color: var(--line2);
+  text-underline-offset: 3px;
 }
 /* Its buttons 8 apart, a ghost too: it keeps its own padding instead of reaching into the gap. */
 .rq__foot,
@@ -423,13 +433,13 @@ html:not([data-pointer]) .rq__more:focus-visible {
   max-width: 100%;
   min-height: 40px;
   box-sizing: border-box;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border: 0;
   border-radius: 12px 12px 12px 4px;
   background: var(--card-well);
   box-shadow: var(--card-well-shadow);
   font: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 20px;
   color: var(--ink);
   text-align: left;
@@ -462,7 +472,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   box-shadow: inset 0 0 0 1px var(--line2);
   background: var(--raised);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 500;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -477,7 +487,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 }
 /* "Tecle 1–4 para responder": only where there are keys. */
 .rq__keys {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
 }
 @media (hover: none) {
@@ -494,7 +504,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: var(--faint);
+  color: var(--muted);
   white-space: nowrap;
 }
 /* The fuse in line here, not along a card's edge. */
@@ -531,7 +541,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 /* When it runs or ran, under the pill on its words' edge (past the mark), quiet. */
 .rq-done__note {
   margin: 0;
-  padding-inline: calc(12px + 14px + var(--icon-gap)) 12px;
+  padding-inline: calc(12px + 16px + var(--icon-gap)) 12px;
   font-size: 12px;
   line-height: 16px;
   color: var(--faint);
@@ -542,7 +552,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   overflow-wrap: anywhere;
 }
 .rq-done__text b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 /* What it opens is someone's words: a long reason wraps and keeps its lines. */
@@ -661,11 +671,11 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 }
 /* Under the words, from their edge: past the mark while the words keep a column beside it. */
 .rq__item > .rq__item-acts {
-  margin-inline-start: calc(22px + 10px);
+  margin-inline-start: calc(24px + 10px);
 }
 /* The decision for all of them starts there too: the card's buttons in one column, its link under them. */
 .rq__items ~ .rq__foot {
-  padding-inline-start: calc(var(--space-4) + 22px + 10px);
+  padding-inline-start: calc(var(--space-4) + 24px + 10px);
 }
 @container (max-width: 479px) {
   .rq__item > :is(.rq__item-acts, .rq__item-outcome) {
@@ -677,7 +687,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 }
 /* "Ver os outros N" under a long group's first rows: on the words' edge, as "Ver …" under an item's words. */
 .rq__item > .rq__more {
-  margin-inline-start: calc(22px + 10px - 8px);
+  margin-inline-start: calc(24px + 10px - 8px);
 }
 @container (max-width: 479px) {
   .rq__item > .rq__more {
@@ -717,7 +727,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 }
 .rq__item-outcome {
   margin: 4px 0 0 32px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 /* Cancelar after how it ended: on its words' middle (an inline button's baseline is its icon's bottom). */
@@ -787,7 +797,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 }
 .rq__note {
   margin: 10px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--muted);
 }
@@ -830,7 +840,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   overflow-wrap: anywhere;
 }
 .rq__answer-text b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 .rq__answer-note {

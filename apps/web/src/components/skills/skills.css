@@ -21,7 +21,7 @@
 }
 .sk-faces__more {
   margin-left: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink-muted);
 }
 
@@ -59,11 +59,11 @@
 }
 .sk-colhead {
   padding: 4px 0 8px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 14px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--faint);
   border-bottom: 1px solid var(--line);
 }
@@ -99,12 +99,12 @@
   align-items: baseline;
   column-gap: 8px;
   min-width: 0;
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 21px;
 }
 .sk-row__name > b,
 .sk-row__link {
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 21px;
   font-weight: 600;
   color: var(--ink);
@@ -142,7 +142,7 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   align-items: center;
   gap: 4px;
   flex: none;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 18px;
   color: var(--ink-muted);
   white-space: nowrap;
@@ -171,7 +171,7 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   z-index: 1;
 }
 .sk-state {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 18px;
   white-space: nowrap;
   color: var(--ink-muted);
@@ -259,7 +259,7 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 .sk-teach__pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 .sk-teach__pair .ac-select,
 .sk-who,
@@ -295,21 +295,21 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 }
 .sk-teach__head {
   --mediarow-face: 44px;
-  column-gap: 14px;
+  column-gap: 16px;
 }
 .sk-teach__head > .ac-mediarow__head {
-  padding-block-start: calc((var(--mediarow-axis) - 25px) / 2);
+  padding-block-start: calc((var(--mediarow-axis) - 24px) / 2);
 }
 .sk-teach__head h3 {
   margin: 0;
-  font-size: 19px;
+  font-size: 20px;
   line-height: 25px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
 }
 .sk-teach__head > .ac-mediarow__body {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 21px;
 }
 .sk-teach__body {
@@ -380,8 +380,8 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 .sk-one__titles h1 {
   margin-inline: 0;
   margin-block-end: 0;
-  font: 650 28px / 34px var(--font-sans);
-  letter-spacing: -0.01em;
+  font: 600 24px / 30px var(--font-sans);
+  letter-spacing: -0.02em;
   color: var(--ink);
   text-wrap: balance;
 }
@@ -394,7 +394,7 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 .sk-one__line {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 23px;
   color: var(--ink-muted);
   display: -webkit-box;
@@ -403,7 +403,7 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   overflow: hidden;
 }
 .sk-one__more {
-  font-size: 16px;
+  font-size: 15px;
   line-height: 23px;
 }
 .sk-one__about {
@@ -432,7 +432,7 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 14px 22px;
+  padding: 16px 24px;
   min-width: 0;
 }
 .sk-strip > div + div {
@@ -442,10 +442,10 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   padding-left: 0;
 }
 .sk-strip dt {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--faint);
 }
 .sk-strip dd {
@@ -492,11 +492,11 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   margin: 0 0 10px;
   font-size: 17px;
   line-height: 24px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
 }
 .sk-one__body {
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 24px;
 }
 .sk-files {
@@ -562,13 +562,13 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   color: var(--ink);
 }
 .sk-askbox small {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 19px;
 }
 .sk-one__side {
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: 28px;
 }
 .sk-lines {
   margin: 0;
@@ -581,7 +581,7 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 .sk-line {
   column-gap: 10px;
   padding: 10px 0;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 20px;
   border-bottom: 1px solid var(--line);
 }
@@ -607,18 +607,18 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 }
 .sk-line__text b,
 .sk-line__open {
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 .sk-line__open {
   all: unset;
   cursor: pointer;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 .sk-line__open:hover {
@@ -632,7 +632,7 @@ html:not([data-pointer]) .sk-line__open:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 19px;
   color: var(--ink-muted);
 }
@@ -665,7 +665,7 @@ html:not([data-pointer]) .sk-line__open:focus-visible {
 }
 .sk-choice__text small {
   display: block;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 19px;
   color: var(--ink-muted);
 }
@@ -676,7 +676,7 @@ html:not([data-pointer]) .sk-line__open:focus-visible {
 }
 .sk-choice__two h3 {
   margin: 0 0 8px;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 20px;
   font-weight: 600;
   color: var(--ink);
@@ -776,7 +776,7 @@ html:not([data-pointer]) .sk-line__open:focus-visible {
   column-gap: 12px;
   align-items: start;
   margin-top: 4px;
-  padding-top: 14px;
+  padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 .sk-agent__self .ac-switch {

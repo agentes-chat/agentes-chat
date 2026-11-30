@@ -94,13 +94,13 @@ html:not([data-pointer]) .onb-start:focus-visible {
 }
 .onb-start__line {
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 19px;
   text-wrap: pretty;
 }
 .onb-start__go {
   grid-area: go;
-  margin-top: 3px;
+  margin-top: 4px;
   color: var(--muted);
 }
 /* "or" between the button and the list, the sign-in's divider: a hairline each side. */

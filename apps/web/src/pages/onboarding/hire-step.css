@@ -61,11 +61,11 @@
   flex: 0 1 auto;
   align-items: center;
   min-width: 0;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 22px;
 }
 .onb-offer__name b {
-  font-weight: 650;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 /* A long price (taxes, another currency) wraps at its spaces, never past the box. */
@@ -81,21 +81,21 @@
 }
 .onb-offer__price b {
   color: var(--ink);
-  font-size: 26px;
+  font-size: 24px;
   line-height: 30px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .onb-offer__fine {
   margin: 0;
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 19px;
   text-wrap: pretty;
 }
 .onb-offer .onb-offer__all {
   align-self: flex-start;
   margin-top: -4px;
-  font-size: 13.5px;
+  font-size: 14px;
 }

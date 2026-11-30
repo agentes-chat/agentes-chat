@@ -76,7 +76,7 @@
     gap: 8px;
     padding: 0 4px;
     font-size: 15px;
-    font-weight: 650;
+    font-weight: 600;
   }
   .shell__bar-name {
     min-width: 0;
@@ -103,7 +103,7 @@
     width: min(304px, calc(100vw - 56px));
     min-width: 0;
     height: auto;
-    padding: 14px 12px;
+    padding: 16px 12px;
     border-radius: var(--radius-section);
     box-shadow: var(--e3);
     overscroll-behavior: contain;
@@ -223,7 +223,7 @@
     align-items: flex-start;
   }
   .dm-who .channel__title.ac-captop {
-    margin-block-start: calc(var(--cap-top) - 11px);
+    margin-block-start: calc(var(--cap-top) - 12px);
   }
   .dm-who .channel__topic {
     display: none;
@@ -313,7 +313,7 @@
 @media (max-width: 900px) {
   .agp-cfg {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 16px;
   }
   .agp-subnav {
     position: static;
@@ -355,7 +355,7 @@
   .agp-tabs .ac-tab {
     height: 44px;
     padding: 0 10px;
-    font-size: 13.5px;
+    font-size: 14px;
   }
   /* The tokens go on the time's line: beside the words they kept their one line and squeezed a failure's reason to a
      word a line. */
@@ -408,7 +408,7 @@
 @container agp-side (max-width: 900px) {
   .agp-cfg {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 16px;
   }
   /* Activity's month: the numbers under the chart (layout.css), not a 260px column beside a sliver of it. */
   .agp-month {
@@ -450,7 +450,7 @@
   .agp-tabs .ac-tab {
     height: 44px;
     padding: 0 10px;
-    font-size: 13.5px;
+    font-size: 14px;
   }
   .agp-run {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -507,7 +507,7 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
     gap: 2px 10px;
-    padding: 11px 12px;
+    padding: 12px 12px;
   }
   /* The lead's middle on the first line's capitals' middle, however many lines the words take. */
   .outage > :first-child {
@@ -547,7 +547,7 @@
   .outage__close {
     grid-column: 3;
     grid-row: 1;
-    margin: calc(11px - var(--cap-mid) - var(--control-h-sm) / 2) -12px 0 0;
+    margin: calc(12px - var(--cap-mid) - var(--control-h-sm) / 2) -12px 0 0;
   }
   /* The buttons end the notice at its right edge, under the × (as the notice island's do), not under the words where
      the main one read as part of the text. */

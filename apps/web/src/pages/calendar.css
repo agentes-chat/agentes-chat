@@ -101,7 +101,7 @@ html:not([data-pointer]) .cal-week__daybtn:focus-visible {
   box-shadow: var(--field-ring);
 }
 .cal-week__dow {
-  font-size: 11.5px;
+  font-size: 12px;
   text-transform: capitalize;
 }
 .cal-week__num {
@@ -241,7 +241,7 @@ html:not([data-pointer]) .cal-week__daybtn:focus-visible {
   background: var(--cal-fill);
   color: var(--cal-ink);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 16px;
   text-align: left;
   overflow-wrap: anywhere;
@@ -274,11 +274,11 @@ html:not([data-pointer]) .cal-chip:focus-visible {
   box-shadow: var(--field-ring);
 }
 .cal-chip__title {
-  font-weight: 600;
+  font-weight: 500;
 }
 /* In the words' own colour, lighter in weight: Google's time line. */
 .cal-chip__time {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 400;
   white-space: nowrap;
 }
@@ -397,7 +397,7 @@ html:not([data-pointer]) .cal-chip:focus-visible {
  * is in its label, its hover and its details.
  */
 .cal-week__col > .cal-chip--block {
-  padding-inline: clamp(2px, calc(17px - var(--cols) * 2.5px), 6px);
+  padding-inline: clamp(2px, calc(16px - var(--cols) * 2.5px), 6px);
 }
 @container (max-width: 14.5px) {
   .cal-chip--block > .cal-chip__title {
@@ -449,7 +449,7 @@ html:not([data-pointer]) .cal-chip:focus-visible {
   flex-direction: column;
   min-height: 22px;
   margin: 0 2px;
-  padding: 3px 6px;
+  padding: 4px 6px;
   font-size: 12px;
   container-type: inline-size;
 }
@@ -484,7 +484,7 @@ html:not([data-pointer]) .cal-chip:focus-visible {
   color: var(--cal-ink);
 }
 .cal-chip--line[data-allday] .cal-chip__title {
-  font-weight: 600;
+  font-weight: 500;
 }
 .cal-chip--line[data-allday]:hover {
   background: var(--cal-fill-on);
@@ -545,7 +545,7 @@ html:not([data-pointer]) .cal-chip:focus-visible {
   color: var(--ink2);
 }
 .cal-details__owner > .ac-who > b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .cal-details__title {
   font-size: 15px;
@@ -647,7 +647,7 @@ html:not([data-pointer]) .cal-chip:focus-visible {
   background: transparent;
   color: var(--ink2);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -667,7 +667,7 @@ html:not([data-pointer]) .cal-chip:focus-visible {
   color: var(--ink2);
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 .cal-month__more:hover {
@@ -681,7 +681,7 @@ html:not([data-pointer]) .cal-chip:focus-visible {
 }
 .cal-more__title {
   margin: 0 0 var(--space-2);
-  font-weight: 600;
+  font-weight: 500;
 }
 /* Only the first letter: `capitalize` raised every word ("Novembro De 2026"). */
 .cal-more__title::first-letter {
@@ -720,7 +720,7 @@ html:not([data-pointer]) .cal-chip:focus-visible {
   font-weight: inherit;
 }
 .cal-agenda__num {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
 }
 .cal-agenda__date[data-today] .cal-agenda__num {
@@ -755,7 +755,7 @@ html:not([data-pointer]) .cal-chip:focus-visible {
 .cal-side__title {
   margin: 0;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
 }
 .cal-mini__head {
@@ -765,7 +765,7 @@ html:not([data-pointer]) .cal-chip:focus-visible {
 }
 .cal-mini__title {
   flex: 1;
-  font-weight: 600;
+  font-weight: 500;
 }
 /* Only the first letter: `capitalize` raised every word ("Novembro De 2026"). */
 .cal-mini__title::first-letter {
@@ -790,7 +790,7 @@ html:not([data-pointer]) .cal-chip:focus-visible {
   background: transparent;
   color: var(--ink2);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
 }
 .cal-mini__day:hover {
@@ -800,7 +800,7 @@ html:not([data-pointer]) .cal-chip:focus-visible {
   color: var(--faint);
 }
 .cal-mini__day[data-busy] {
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink);
 }
 .cal-mini__day[aria-pressed="true"] {
@@ -838,7 +838,7 @@ html:not([data-pointer]) .cal-mini__day:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 7px 8px;
+  padding: 8px 8px;
   border-radius: var(--control-r-sm);
   font-size: 13px;
   line-height: 18px;
@@ -886,8 +886,8 @@ html:not([data-pointer]) .cal-mini__day:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--ink2);
   cursor: pointer;
 }

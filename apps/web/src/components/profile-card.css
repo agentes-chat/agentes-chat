@@ -50,7 +50,7 @@
   flex: none;
   align-self: flex-start;
   margin: -44px 0 -46px 16px;
-  padding: 5px;
+  padding: 4px;
   border-radius: 30%;
   background: var(--raised);
 }
@@ -60,7 +60,7 @@
 .mcard__face .ac-avatar {
   width: 80px;
   height: 80px;
-  font-size: 26px;
+  font-size: 24px;
 }
 .mcard .profile-card__body {
   flex: none;
@@ -76,7 +76,7 @@
   align-items: flex-start;
 }
 .mcard__names .profile-card__name {
-  font-size: 19px;
+  font-size: 20px;
   line-height: 24px;
   overflow-wrap: anywhere;
 }
@@ -104,7 +104,7 @@
 }
 .mcard__label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--faint);
 }
 /* "Editar": a quiet word, no plate; hover only darkens it. */
@@ -114,7 +114,7 @@
   background: none;
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
   cursor: pointer;
 }
@@ -228,7 +228,7 @@ html:not([data-pointer]) .mcard__emoji:focus-visible {
 .mcard-audience__title {
   padding-top: var(--popover-in);
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .mcard-audience__err {
   color: var(--danger);

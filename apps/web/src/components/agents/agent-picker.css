@@ -49,8 +49,8 @@ html:not([data-pointer]) .apk-row:focus-visible {
 }
 .apk-row__name b {
   flex: none;
-  font-size: 14.5px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 500;
 }
 .apk-row__name small {
   min-width: 0;
@@ -68,7 +68,7 @@ html:not([data-pointer]) .apk-row:focus-visible {
 }
 .apk-row__none,
 .apk-row__more {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .apk-row__check {

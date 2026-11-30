@@ -5,7 +5,7 @@
 .vault-dialog {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 .vault-drop {
   display: flex;
@@ -19,7 +19,7 @@
   align-items: center;
   gap: 6px;
   width: 100%;
-  padding: 30px 20px;
+  padding: 32px 20px;
   border: 1.5px dashed var(--line2);
   border-radius: 20px;
   background: transparent;
@@ -36,7 +36,7 @@
   gap: 6px;
 }
 .vault-drop[data-compact] .vault-drop__area {
-  padding: 22px 16px;
+  padding: 24px 16px;
 }
 .vault-drop__area:hover,
 .vault-drop[data-over] .vault-drop__area {
@@ -49,7 +49,7 @@ html:not([data-pointer]) .vault-drop__area:focus-visible {
 }
 .vault-drop__area b {
   color: var(--ink);
-  font-size: 16px;
+  font-size: 15px;
 }
 .vault-drop__icon {
   width: 58px;
@@ -71,7 +71,7 @@ html:not([data-pointer]) .vault-drop__area:focus-visible {
 /* The kit's small type (13/18): the ⓘ after its words is placed by the line's height, a whole number of pixels. */
 .vault-notice {
   margin: 0;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 14px;
   background: var(--plate);
   color: var(--muted);
@@ -97,7 +97,7 @@ html:not([data-pointer]) .vault-drop__area:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .vault-reading__bar {
   width: min(360px, 100%);
@@ -119,20 +119,20 @@ html:not([data-pointer]) .vault-drop__area:focus-visible {
   gap: 8px;
 }
 .vault-stats__item {
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 16px;
   background: var(--sunken);
 }
 .vault-stats__item b {
   display: block;
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1;
   color: var(--ink);
 }
 .vault-stats__item span {
   color: var(--muted);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .vault-block {
   border-radius: 18px;
@@ -144,17 +144,17 @@ html:not([data-pointer]) .vault-drop__area:focus-visible {
   align-items: center;
   gap: 8px;
   justify-content: space-between;
-  padding: 10px 14px;
+  padding: 10px 16px;
   background: var(--sunken);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .vault-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 14px;
+  padding: 8px 16px;
   border-top: 1px solid var(--line);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .vault-block > header + .vault-row {
   border-top: 0;
@@ -182,9 +182,9 @@ html:not([data-pointer]) .vault-drop__area:focus-visible {
 }
 .vault-lines li {
   gap: 10px;
-  padding: 9px 14px;
+  padding: 8px 16px;
   border-top: 1px solid var(--line);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .vault-lines li:first-child {
   border-top: 0;
@@ -199,7 +199,7 @@ html:not([data-pointer]) .vault-drop__area:focus-visible {
   color: var(--faint);
 }
 .vault-lines b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .vault-lines small {
   display: block;
@@ -241,13 +241,13 @@ html:not([data-pointer]) .vault-drop__area:focus-visible {
 .vault-done > b {
   font-family: var(--font-display);
   font-weight: var(--font-display-weight, 300);
-  font-size: 30px;
-  letter-spacing: -0.03em;
+  font-size: 28px;
+  letter-spacing: -0.02em;
   line-height: 1.1;
 }
 .vault-done > span {
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .wiki-dropzone {
   position: fixed;

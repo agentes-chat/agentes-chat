@@ -26,14 +26,14 @@
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 0;
   border-radius: 12px 12px 12px 4px;
   background: var(--card-well);
   box-shadow: var(--card-well-shadow);
   color: var(--ink);
   font: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   cursor: pointer;
 }
 /* Not a picked one: its light words would sit on the light plate (and a tap leaves hover on, on touch screens). */
@@ -73,7 +73,7 @@ html:not([data-pointer]) .tp-chip:focus-visible {
 .tp-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   margin-top: 12px;
 }
 /* The rows' ends drop under their words by the list's width, not the window's: a thread is narrow on a desktop too. */
@@ -115,12 +115,12 @@ html:not([data-pointer]) .tp-chip:focus-visible {
   color: var(--ink);
 }
 .tp-pill__new {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--accent, var(--link));
 }
 .tp-section__title {
   margin: 0 0 var(--space-2);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -234,7 +234,7 @@ html:not([data-pointer]) .tp-gallery__item:focus-visible {
 }
 .tp-gallery__title {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
 }
 @media (max-width: 760px) {
   .tp-gallery {

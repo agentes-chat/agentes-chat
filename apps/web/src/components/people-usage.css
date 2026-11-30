@@ -22,14 +22,14 @@
 /* With its ⓘ, an `.ac-hintline`: the ⓘ after the last word, on that line's capitals. */
 .pu-title {
   margin: 0;
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 600;
   line-height: 26px;
 }
 .pu-h4 {
   margin: 0 0 8px;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--muted);
 }
 
@@ -42,16 +42,16 @@
 
 .pu-summary {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .pu-summary [data-tone="near"] {
   color: var(--warn);
-  font-weight: 600;
+  font-weight: 500;
 }
 .pu-summary [data-tone="at"] {
   color: var(--danger);
-  font-weight: 600;
+  font-weight: 500;
 }
 .pu-hint {
   display: flex;
@@ -70,13 +70,13 @@
 .pu-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14.5px;
+  font-size: 14px;
 }
 .pu-table th {
   padding: 12px 8px;
   text-align: left;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
   border-bottom: 1px solid var(--line);
@@ -145,14 +145,14 @@ th.pu-num .pu-sort {
   line-height: 20px;
 }
 .pu-person__name {
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 .pu-person__role {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 13.5px;
+  gap: 4px;
+  font-size: 14px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -163,7 +163,7 @@ th.pu-num .pu-sort {
 }
 .pu-now--live {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .pu-now > .ac-iconline {
   gap: 6px;
@@ -189,7 +189,7 @@ th.pu-num .pu-sort {
 }
 .pu-meter__at {
   color: var(--danger);
-  font-weight: 650;
+  font-weight: 500;
 }
 .pu-meter[data-state="near"] {
   --meter-fill: var(--warn);
@@ -209,7 +209,7 @@ th.pu-num .pu-sort {
   gap: 8px;
   margin: 0;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .pu-live__dot {
   width: 8px;
@@ -263,7 +263,7 @@ th.pu-num .pu-sort {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 16px;
+  padding: 16px 16px;
   border-radius: var(--radius-md, 12px);
   background: var(--plate);
 }
@@ -286,7 +286,7 @@ th.pu-num .pu-sort {
 }
 .pu-limit[data-state="at"] .pu-limit__line {
   color: var(--danger);
-  font-weight: 600;
+  font-weight: 500;
 }
 .pu-limit__acts {
   display: flex;
@@ -295,7 +295,7 @@ th.pu-num .pu-sort {
   gap: 8px;
 }
 .pu-limit__asked {
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 /* A small field of the ruler, as the small Save and Cancel beside it (as a task's reason field is). */
@@ -313,7 +313,7 @@ th.pu-num .pu-sort {
   display: flex;
   justify-content: space-between;
   margin: 6px 0 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
 }
 .pu-agents,
@@ -332,7 +332,7 @@ th.pu-num .pu-sort {
 }
 /* A MediaRow: the agent's face, what it did and its amount on one line, where under them. */
 .pu-recent__row > .ac-mediarow__body {
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .pu-recent__title .ac-icon--inline {
   margin-right: 6px;

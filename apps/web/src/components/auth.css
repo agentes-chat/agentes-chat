@@ -65,7 +65,7 @@
 }
 .auth__title {
   margin: 0;
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: -0.01em;
@@ -80,7 +80,7 @@
 .auth__step {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   transition:
     opacity 0.36s var(--out) 0.06s,
     transform 0.36s var(--out) 0.06s;
@@ -145,7 +145,7 @@
   border-radius: 10px;
   background: var(--surface-sunken);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--ink);
 }
 .auth__who-email {
@@ -162,11 +162,11 @@
 }
 .auth__who-change {
   flex: none;
-  padding: 3px 7px;
+  padding: 4px 8px;
   border-radius: 7px;
   background: none;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
 }
 .auth__who-change:hover {
@@ -226,7 +226,7 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
 /* A new password's length in pixels: one cell per character up to the 8 needed */
 .auth__meter {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
 }
 .auth__meter i {
   width: 10px;
@@ -244,20 +244,20 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
 .auth__caps {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   align-self: flex-start;
   height: 24px;
-  padding: 0 9px;
+  padding: 0 8px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   background: var(--warn-soft);
   color: var(--warn);
 }
 .auth__error {
   gap: 6px;
   margin: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--danger);
 }
 .auth-social {
@@ -285,7 +285,7 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
 }
 .auth__fine {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--faint);
   text-align: center;
@@ -352,7 +352,7 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
     left: 16px;
   }
   .auth__title {
-    font-size: 19px;
+    font-size: 20px;
   }
 }
 
@@ -407,7 +407,7 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
 /* "Powered by agentes.chat": one quiet line under the form. */
 .auth__powered {
   margin: var(--space-8) 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--faint);
   text-align: center;
@@ -429,7 +429,7 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
   flex-wrap: wrap;
   gap: 0 6px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--faint);
   text-align: center;
@@ -438,7 +438,7 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
   flex: none;
 }
 .auth__place b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
 }
 .auth__place-where {
@@ -462,8 +462,8 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
   margin: var(--space-1) 0 0;
   font-size: 24px;
   line-height: 30px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -508,9 +508,9 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 .auth__line b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
 }
 .auth__line-copy {
   margin-left: -4px;

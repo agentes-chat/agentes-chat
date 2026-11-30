@@ -10,7 +10,7 @@
 .imp-report {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 .imp-pick[data-over] .imp-drop__area {
@@ -82,7 +82,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px;
+  padding: 16px;
   border-radius: 16px;
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -95,7 +95,7 @@
   margin: 0;
   padding-left: 20px;
   color: var(--ink2);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.6;
 }
 .imp-other__prompt.ac-input {
@@ -125,7 +125,7 @@
   gap: var(--space-2);
 }
 .imp-arrivals__line {
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 /* ── Drop zone, reading, paste ──────────────────────────────────────────── */
@@ -209,8 +209,8 @@ html:not([data-pointer]) .imp-drop__area:focus-visible {
 }
 .imp-head__title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -241,19 +241,19 @@ html:not([data-pointer]) .imp-drop__area:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 10px 16px;
   background: var(--sunken);
 }
 .imp-group__title {
   margin: 0;
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 600;
 }
 .imp-group__help {
   flex-basis: 100%;
   padding-left: 28px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .imp-group__more {
   margin: 4px 10px 8px;
@@ -266,7 +266,7 @@ html:not([data-pointer]) .imp-drop__area:focus-visible {
   cursor: pointer;
 }
 .imp-group__foot {
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-top: 1px solid var(--line);
 }
 .imp-rows {
@@ -280,7 +280,7 @@ html:not([data-pointer]) .imp-drop__area:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: var(--tail-gap);
-  padding: var(--row-py) 14px;
+  padding: var(--row-py) 16px;
   border-top: 1px solid var(--line);
 }
 .imp-row > .ac-check,
@@ -315,7 +315,7 @@ label.imp-row__text {
 }
 .imp-row__title {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .imp-row__line {
   color: var(--muted);
@@ -327,7 +327,7 @@ label.imp-row__text {
 }
 .imp-row__note {
   color: var(--ink2);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .imp-row[data-off] .imp-row__title,
 .imp-row[data-off] .imp-row__lead {
@@ -346,8 +346,8 @@ label.imp-row__text {
 }
 .imp-block__title {
   margin: 0;
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 500;
 }
 .imp-todo,
 .imp-missed,
@@ -362,7 +362,7 @@ label.imp-row__text {
 /* `.ac-iconline` rows. */
 .imp-todo li,
 .imp-missed li {
-  font-size: 13.5px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 .imp-todo li > .ac-icon,
@@ -404,7 +404,7 @@ label.imp-row__text {
 /* ── Report ─────────────────────────────────────────────────────────────── */
 /* Each a MediaRow: the kind's tile and how many came, their links under them. */
 .imp-made li {
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .imp-made__icon {
   display: grid;
@@ -431,7 +431,7 @@ label.imp-row__text {
   background: var(--plate);
   color: var(--ink);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
 }
 .imp-link:not(:has(.ac-avatar)) {

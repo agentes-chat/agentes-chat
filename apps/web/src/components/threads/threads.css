@@ -11,7 +11,7 @@
   flex-wrap: wrap;
   gap: 6px 8px;
   padding-inline: var(--thread-indent) 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
 }
 .thread-marker > .ac-icon {
@@ -25,7 +25,7 @@
   font: inherit;
   cursor: pointer;
   border-radius: 4px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
   text-decoration: none;
 }
@@ -43,7 +43,7 @@ html:not([data-pointer]) .thread-marker__open:focus-visible {
 .thread-stub b,
 .thread-closed b {
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
 }
 .thread-stub {
   display: flex;
@@ -56,7 +56,7 @@ html:not([data-pointer]) .thread-marker__open:focus-visible {
   border-radius: var(--radius-lg);
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink2);
 }
 /* The icon sits flat on the card (no tile of its own inside it), in the 28px box its words line up with. */
@@ -117,11 +117,11 @@ html:not([data-pointer]) .thread-marker__open:focus-visible {
 }
 .thread-pop__head b {
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 500;
 }
 .thread-pop__head small,
 .thread-pop__empty {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
 }
 .thread-pop__empty {
@@ -152,7 +152,7 @@ html:not([data-pointer]) .thread-pop__row:focus-visible {
   background: var(--plate);
 }
 .thread-pop__name b {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink2);
   overflow-wrap: anywhere;
@@ -356,7 +356,7 @@ html:not([data-pointer]) .thread-title__button:focus-visible {
 .thread-origin {
   margin: 0;
   padding: 4px 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
 }
 .thread-context {
@@ -398,7 +398,7 @@ html:not([data-pointer]) .thread-context__head:focus-visible {
   color: var(--ink2);
 }
 .thread-context__head .thread-context__title {
-  font-weight: 650;
+  font-weight: 500;
   letter-spacing: -0.01em;
 }
 .thread-context__sub {
@@ -406,7 +406,7 @@ html:not([data-pointer]) .thread-context__head:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
 }
 .thread-context__chev {
@@ -421,17 +421,17 @@ html:not([data-pointer]) .thread-context__head:focus-visible {
   flex-wrap: wrap;
   gap: 4px 16px;
   padding: 0 12px 10px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .thread-context__link {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   padding: 0;
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
   cursor: pointer;
 }
@@ -450,7 +450,7 @@ html:not([data-pointer]) .thread-context__link:focus-visible {
 .thread-context__row {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
-  gap: 9px;
+  gap: 8px;
   padding: var(--row-py) 12px;
   border-radius: 10px;
   font-size: 13px;
@@ -471,12 +471,12 @@ html:not([data-pointer]) .thread-context__link:focus-visible {
   gap: 6px;
 }
 .thread-context__row-head b {
-  font-size: 12.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--ink);
 }
 .thread-context__row-head span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--faint);
 }
 .thread-context__excerpt {
@@ -488,11 +488,11 @@ html:not([data-pointer]) .thread-context__link:focus-visible {
   color: var(--muted);
 }
 .thread-context__note {
-  gap: 7px;
+  gap: 8px;
   margin: 4px 0 0;
-  padding: 9px 12px 10px;
+  padding: 8px 12px 10px;
   border-top: 1px solid var(--line);
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
 }
 .thread-archived {
@@ -500,10 +500,10 @@ html:not([data-pointer]) .thread-context__link:focus-visible {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 10px;
-  padding: 10px 10px 10px 14px;
+  padding: 10px 10px 10px 16px;
   border-radius: 16px;
   background: var(--sunken);
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .thread-archived > span {
@@ -513,7 +513,7 @@ html:not([data-pointer]) .thread-context__link:focus-visible {
 }
 .thread-archived b {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 500;
 }
 
 /* ── "Ajustar trecho": one continuous band, a rail in the gutter, caps ──── */
@@ -528,7 +528,7 @@ html:not([data-pointer]) .thread-context__link:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: 4px;
-  padding-left: 30px;
+  padding-left: 32px;
   border-radius: 14px;
   cursor: pointer;
   user-select: none;
@@ -566,7 +566,7 @@ html:not([data-pointer]) .thread-context__link:focus-visible {
   background: color-mix(in srgb, var(--ink) 2.5%, var(--raised));
 }
 .thsel-row.is-in.is-first {
-  padding-top: 26px;
+  padding-top: 28px;
   border-top-left-radius: 20px;
   border-top-right-radius: 20px;
   box-shadow:
@@ -575,7 +575,7 @@ html:not([data-pointer]) .thread-context__link:focus-visible {
     inset 0 1px 0 var(--line);
 }
 .thsel-row.is-in.is-last {
-  padding-bottom: 26px;
+  padding-bottom: 28px;
   border-bottom-left-radius: 20px;
   border-bottom-right-radius: 20px;
   box-shadow:
@@ -633,8 +633,8 @@ html:not([data-pointer]) .thread-context__link:focus-visible {
   gap: 8px;
   flex: 1;
   min-width: 0;
-  padding: 5px 12px 5px 0;
-  font-size: 12.5px;
+  padding: 4px 12px 4px 0;
+  font-size: 13px;
   color: var(--faint);
 }
 .thsel-left .thsel-row__check {
@@ -693,9 +693,9 @@ html:not([data-pointer]) .thread-context__link:focus-visible {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   height: 19px;
-  padding: 0 6px 0 3px;
+  padding: 0 6px 0 4px;
   border: 0;
   border-radius: var(--radius-sm);
   background: var(--raised);
@@ -703,8 +703,8 @@ html:not([data-pointer]) .thread-context__link:focus-visible {
     inset 0 0 0 1px var(--line2),
     0 1px 2px rgba(0, 0, 0, 0.06);
   font: inherit;
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--ink2);
   cursor: ns-resize;
@@ -734,7 +734,7 @@ html:not([data-pointer]) .thsel-cap__handle:focus-visible,
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 10px;
-  padding: 8px 8px 8px 14px;
+  padding: 8px 8px 8px 16px;
   border-radius: 16px;
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
@@ -749,8 +749,8 @@ html:not([data-pointer]) .thsel-cap__handle:focus-visible,
 }
 .thsel-bar__text > b {
   font-size: 14px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 .thsel-bar__what {
   flex-basis: 100%;
@@ -774,7 +774,7 @@ html:not([data-pointer]) .thsel-cap__handle:focus-visible,
   padding: 12px;
   border-radius: 16px;
   background: var(--sunken);
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink2);
 }
 .thread-blocked__icon {
@@ -792,7 +792,7 @@ html:not([data-pointer]) .thsel-cap__handle:focus-visible,
 .thread-blocked b {
   display: block;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink);
 }
 .thread-blocked p {
@@ -802,7 +802,7 @@ html:not([data-pointer]) .thsel-cap__handle:focus-visible,
 @media (max-width: 760px) {
   .thsel-row {
     --rx: 13px;
-    padding-left: 26px;
+    padding-left: 28px;
   }
   .thsel-bar__actions {
     width: 100%;
@@ -875,7 +875,7 @@ html:not([data-pointer]) .thread-line:focus-visible {
 }
 .thread-line b {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 500;
 }
 /* In a narrow column (the thread panel, a phone) the line never runs past its plate: the time gives way first, then
    the count, each ending in "…"; the faces and what it needs keep their width. */
@@ -900,13 +900,13 @@ html:not([data-pointer]) .thread-line:focus-visible {
 /* Framed faces, agents and people one size: they barely overlap, so none is cut. Not after a person's initials, which
    fill their tile (the kit's `.ac-avatar-stack` keeps the next face past it). */
 .thread-line__who .ac-avatar-stack > .ac-avatar:where(:not([data-kind="person"]:not(:has(img)))) + .ac-avatar {
-  margin-left: -3px;
+  margin-left: -4px;
 }
 .thread-line__state {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-weight: 600;
+  font-weight: 500;
 }
 /* One state at a time (ADR 0084 addendum): amber when it waits on you, blue at work, quiet otherwise. */
 .thread-line__state--you {
@@ -1242,7 +1242,7 @@ html:not([data-pointer]) .thread-line:focus-visible {
   text-overflow: ellipsis;
 }
 .pinbar__text b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 @media (max-width: 760px) {

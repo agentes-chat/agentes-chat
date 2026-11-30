@@ -35,7 +35,7 @@
 .lf-doc-mini__h {
   display: block;
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
   overflow: hidden;
   white-space: nowrap;
@@ -133,7 +133,7 @@
 .lf-doc-mini__table.has-header .lf-doc-mini__row:first-child .lf-doc-mini__cell {
   background: var(--plate);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .lf-doc-mini__row:last-child .lf-doc-mini__cell {
   border-bottom: 0;

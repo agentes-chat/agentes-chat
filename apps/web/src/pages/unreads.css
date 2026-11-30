@@ -36,7 +36,7 @@
   gap: var(--space-2);
   min-width: 0;
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
 }
 .unreads__name > span {
@@ -49,7 +49,7 @@
 .unreads__count {
   background: var(--danger);
   color: var(--raised);
-  font-weight: 700;
+  font-weight: 600;
 }
 .unreads__acts {
   display: flex;

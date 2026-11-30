@@ -154,7 +154,7 @@ html:not([data-pointer]) .cnv__plane:focus-visible {
   background: var(--note-yellow);
   box-shadow: var(--e1);
   color: var(--ink);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.4;
 }
 .cnv-note[data-color="pink"] {
@@ -215,7 +215,7 @@ html:not([data-pointer]) .cnv__plane:focus-visible {
   justify-content: center;
   padding: var(--space-3);
   color: var(--ink);
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1.35;
   text-align: center;
 }
@@ -358,11 +358,11 @@ html:not([data-pointer]) .cnv__plane:focus-visible {
   display: inline-flex;
   gap: var(--space-2);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .cnv-pending__why {
   color: var(--danger);
-  font-weight: 600;
+  font-weight: 500;
 }
 .cnv-pending__prompt {
   display: -webkit-box;
@@ -531,7 +531,7 @@ html:not([data-pointer]) .cnv__plane:focus-visible {
   padding: 2px 0;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -561,7 +561,7 @@ html:not([data-pointer]) .cnv__plane:focus-visible {
 }
 .cnv-over__line {
   height: 6px;
-  margin-top: -3px;
+  margin-top: -4px;
   border-radius: 3px;
   box-shadow: none;
   background: color-mix(in srgb, var(--ink) 18%, transparent);
@@ -639,7 +639,7 @@ html:not([data-pointer]) .cnv__plane:focus-visible {
   top: -24px;
   width: 10px;
   height: 10px;
-  margin-left: -5px;
+  margin-left: -4px;
   border: 1px solid var(--ink);
   border-radius: 50%;
   background: #fff;
@@ -649,7 +649,7 @@ html:not([data-pointer]) .cnv__plane:focus-visible {
 .cnv-over__end {
   width: 10px;
   height: 10px;
-  margin: -5px 0 0 -5px;
+  margin: -4px 0 0 -4px;
   border: 1px solid var(--ink);
   border-radius: 50%;
   background: #fff;
@@ -767,7 +767,7 @@ html:not([data-pointer]) .cnv__plane:focus-visible {
 }
 .cnv__drop-words {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* ── Dock, zoom, the shape bar ────────────────────────────────────────────────────────────────────────────────── */
@@ -842,7 +842,7 @@ html:not([data-pointer]) .cnv__plane:focus-visible {
 .cnv-dock__agent {
   gap: var(--space-2);
   padding-inline: var(--space-2) var(--space-3);
-  font-weight: 600;
+  font-weight: 500;
 }
 .cnv-dock__agent .ac-avatar {
   flex: none;
@@ -960,7 +960,7 @@ html:not([data-pointer]) .cnv__plane:focus-visible {
   color: var(--muted);
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 .cnv-bar__size[aria-checked="true"] {
@@ -1095,7 +1095,7 @@ html:not([data-pointer]) .cnv-colors__swatch:focus-visible {
   background: var(--action);
   color: var(--on-action);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
   white-space: nowrap;
   transform: translateX(-50%);
@@ -1125,7 +1125,7 @@ html:not([data-pointer]) .cnv-colors__swatch:focus-visible {
   color: var(--ink);
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   transform: translate(0, -100%);
   pointer-events: auto;
@@ -1179,7 +1179,7 @@ html:not([data-pointer]) .cnv-pin:focus-visible {
 .cnv-layers__title {
   margin: 0;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 500;
 }
 .cnv-layers__empty {
   margin: 0;
@@ -1203,7 +1203,7 @@ html:not([data-pointer]) .cnv-pin:focus-visible {
   padding-right: var(--space-1);
   border-radius: var(--radius-item);
   color: var(--ink2);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .cnv-layer:hover {
   background: var(--plate);
@@ -1211,7 +1211,7 @@ html:not([data-pointer]) .cnv-pin:focus-visible {
 .cnv-layer.is-on {
   background: var(--plate);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .cnv-layer[data-hidden] .cnv-layer__pick {
   color: var(--muted);
@@ -1365,7 +1365,7 @@ html:not([data-pointer]) .cnv-layer__pick:focus-visible {
 .cnv-insp__facts dt {
   color: var(--muted);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .cnv-insp__facts dt:not(:first-child) {
   margin-top: var(--space-2);

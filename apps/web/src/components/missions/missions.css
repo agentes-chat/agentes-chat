@@ -47,7 +47,7 @@
   gap: 6px;
   margin-bottom: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--faint);
 }
 .mi-tags {
@@ -61,7 +61,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 .mi-foot__grow {
   flex: 1;
@@ -69,7 +69,7 @@
 .mi-hint {
   display: inline-flex;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
 }
 .mi-hint code,
@@ -88,8 +88,8 @@
   border-radius: 999px;
   background: var(--sunken);
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   line-height: normal;
   color: var(--ink2);
   white-space: nowrap;
@@ -155,7 +155,7 @@ button.mi-pill--need:hover {
   border-radius: inherit;
   background: color-mix(in srgb, var(--raised) 86%, transparent);
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
   animation: mi-fade 0.2s var(--out) both;
 }
 .mi-ok {
@@ -181,13 +181,13 @@ button.mi-pill--need:hover {
 }
 .mi-decided__t b {
   display: block;
-  font-size: 14.5px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 .mi-decided__t small {
   display: block;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .mi-link {
@@ -195,7 +195,7 @@ button.mi-pill--need:hover {
   border: 0;
   background: transparent;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
   cursor: pointer;
 }
@@ -230,24 +230,24 @@ button.mi-pill--need:hover {
 .mi-plan__head h3 {
   font-family: var(--font-display);
   font-weight: var(--font-display-weight, 300);
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 .mi-plan__head p {
   margin-top: 4px;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .mi-plan__list {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   margin: 10px 16px 0;
   padding: 0;
   list-style: none;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink2);
 }
 .mi-plan__list li {
@@ -314,11 +314,11 @@ a.mi-ref:hover code {
 }
 .mi-findings__plan {
   display: block;
-  margin: 14px 16px 0;
+  margin: 16px 16px 0;
   padding-top: 12px;
   border-top: 1px solid var(--line);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--faint);
 }
 .mi-findings__plan + .mi-plan__list {
@@ -328,8 +328,8 @@ a.mi-ref:hover code {
   padding-bottom: 8px;
 }
 .mi-findings__note {
-  margin: 0 16px 14px;
-  font-size: 12.5px;
+  margin: 0 16px 16px;
+  font-size: 13px;
   color: var(--faint);
 }
 .mi-box {
@@ -349,7 +349,7 @@ a.mi-ref:hover code {
 }
 .mi-plan__note {
   margin: 8px 16px 0 40px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
 }
 /* No items and nobody drafting: the note sits on the card's own left edge. */
@@ -373,8 +373,8 @@ a.mi-ref:hover code {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 8px 12px;
-  margin: 14px 16px 0;
-  padding-top: 14px;
+  margin: 16px 16px 0;
+  padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 /* Nothing to say there (one computer, online, no branch, no choices): no rule above nothing. */
@@ -388,7 +388,7 @@ a.mi-ref:hover code {
   justify-items: start;
   align-items: center;
   min-height: 28px;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .mi-plan__label {
@@ -539,7 +539,7 @@ a.mi-ref:hover code {
   color: var(--ink2);
 }
 .mh__items b {
-  font-weight: 650;
+  font-weight: 500;
   white-space: nowrap;
 }
 .mh__sessions {
@@ -599,7 +599,7 @@ a.mi-ref:hover code {
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 10px 14px;
+  padding: 10px 16px;
   border: 0;
   background: transparent;
   font: inherit;
@@ -612,7 +612,7 @@ a.mi-ref:hover code {
   background: rgba(127, 127, 127, 0.06);
 }
 .mi-sessions__head b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 .mi-sessions__head .ac-icon {
@@ -627,7 +627,7 @@ a.mi-ref:hover code {
   grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: start;
   gap: 10px;
-  padding: 9px 14px;
+  padding: 8px 16px;
   border-top: 1px solid var(--line);
   font-size: 13px;
   color: var(--ink2);
@@ -673,7 +673,7 @@ a.mi-ref:hover code {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-weight: 600;
+  font-weight: 500;
 }
 .mi-session__title b > span {
   min-width: 0;
@@ -684,7 +684,7 @@ a.mi-ref:hover code {
 /* "só leitura": a quiet note after the title, never a badge. */
 .mi-session__mode {
   flex: none;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--faint);
 }
@@ -702,7 +702,7 @@ a.mi-ref:hover code {
   gap: 6px;
   min-width: 0;
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .mi-session__line > span:first-child {
@@ -717,7 +717,7 @@ a.mi-ref:hover code {
   align-items: center;
   gap: 4px;
   min-width: 0;
-  margin-top: 3px;
+  margin-top: 4px;
   font-size: 11px;
   color: var(--faint);
 }
@@ -743,7 +743,7 @@ a.mi-ref:hover code {
   color: var(--faint);
 }
 .mi-session__time[data-live] {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 .mi-pr {
@@ -756,8 +756,8 @@ a.mi-ref:hover code {
   border-radius: 999px;
   background: var(--sunken);
   font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--ink2);
   white-space: nowrap;
   text-decoration: none;
@@ -770,7 +770,7 @@ a.mi-pr:hover {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  margin: 0 14px 10px 44px;
+  margin: 0 16px 10px 44px;
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--sunken);
@@ -782,7 +782,7 @@ a.mi-pr:hover {
   gap: 6px;
   margin: 0;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink2);
 }
 .mi-session__more h4 span {
@@ -792,7 +792,7 @@ a.mi-pr:hover {
 .mi-session__files {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -808,7 +808,7 @@ a.mi-pr:hover {
   color: var(--ink2);
 }
 .mi-session__none {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
 }
 .mi-log {
@@ -836,31 +836,31 @@ a.mi-pr:hover {
 /* ── Decision and review cards ───────────────────────────────────────────── */
 .mi-q h3 {
   font-size: 16.5px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.3;
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
 }
 .mi-q p,
 .mi-q .folded-body {
   margin-top: 4px;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .mi-opts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 .mi-why {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 10px 12px;
-  margin-top: 14px;
-  padding: 12px 14px;
+  margin-top: 16px;
+  padding: 12px 16px;
   border-radius: 14px;
   background: var(--sunken);
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--ink2);
 }
 .mi-why__k {
@@ -869,7 +869,7 @@ a.mi-pr:hover {
   gap: 6px;
   padding-top: 1px;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--faint);
 }
@@ -878,11 +878,11 @@ a.mi-pr:hover {
   flex-wrap: wrap;
   gap: 4px 10px;
   margin-top: 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .mi-opinions b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 .mi-note {
@@ -915,7 +915,7 @@ a.mi-pr:hover {
   list-style: none;
 }
 .mi-evt b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 .mi-evt code {
@@ -935,7 +935,7 @@ a.mi-pr:hover {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -951,8 +951,8 @@ a.mi-pr:hover {
 }
 .mi-ephemeral__head b {
   flex: 1;
-  font-size: 14.5px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 500;
 }
 .mi-ephemeral ul {
   display: flex;
@@ -961,7 +961,7 @@ a.mi-pr:hover {
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink2);
 }
 .mi-ephemeral li {
@@ -1014,7 +1014,7 @@ a.mi-pr:hover {
   color: var(--faint);
 }
 .mi-files__meta > b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 .mi-files__edited {
@@ -1047,7 +1047,7 @@ a.mi-pr:hover {
   color: var(--faint);
 }
 .mi-md {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
   color: var(--ink2);
 }
@@ -1064,18 +1064,18 @@ a.mi-pr:hover {
   font-family: var(--font-display);
   font-weight: var(--font-display-weight, 300);
   font-size: 24px;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 .mi-md__h2 {
   margin-top: 12px;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
 }
 .mi-md__li {
   position: relative;
-  padding-left: 22px;
+  padding-left: 24px;
 }
 .mi-md__li::before {
   content: "";
@@ -1148,8 +1148,8 @@ a.mi-pr:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--ink2);
 }
 .mi-person__name small {
@@ -1160,18 +1160,18 @@ a.mi-pr:hover {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 .mi-optrow > div {
   flex: 1;
   min-width: 0;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--ink2);
 }
 .mi-optrow small {
   display: block;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--faint);
 }
@@ -1219,10 +1219,10 @@ a.mi-pr:hover {
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 16px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1.3;
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
   color: var(--ink);
 }
 .mi-head__t h3 a {
@@ -1240,7 +1240,7 @@ a.mi-pr:hover {
   align-items: center;
   gap: 2px 0;
   margin: 4px 0 0;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 18px;
   color: var(--muted);
 }
@@ -1257,7 +1257,7 @@ a.mi-pr:hover {
    its top. */
 .mi-head__r {
   gap: 4px;
-  font-size: 16px;
+  font-size: 15px;
 }
 /* A quiet text link (where the thread lives): muted, underlined only on hover. */
 .mi-quiet {
@@ -1286,7 +1286,7 @@ html:not([data-pointer]) .mi-quiet:focus-visible {
 .mi-lnk {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   border-radius: 4px;
   color: var(--ink2);
 }
@@ -1300,7 +1300,7 @@ html:not([data-pointer]) .mi-quiet:focus-visible {
   color: var(--ink2);
 }
 .mi-mc__strip b {
-  font-weight: 650;
+  font-weight: 500;
   white-space: nowrap;
 }
 .mi-mc__pills {
@@ -1326,33 +1326,33 @@ html:not([data-pointer]) .mi-quiet:focus-visible {
 
 @media (max-width: 760px) {
   .mi-card {
-    padding: 14px;
+    padding: 16px;
   }
   /* The plan card keeps its own insets: every block on one 14px left edge. */
   .mi-card.mi-plan {
     padding: 0;
   }
   .mi-plan__head {
-    padding: 14px 14px 4px;
+    padding: 16px 16px 4px;
   }
   .mi-plan__list,
   .mi-plan__metas {
-    margin-left: 14px;
-    margin-right: 14px;
+    margin-left: 16px;
+    margin-right: 16px;
   }
   .mi-plan__note {
-    margin-left: 38px;
-    margin-right: 14px;
+    margin-left: 40px;
+    margin-right: 16px;
   }
   .mi-plan__note--empty {
-    margin-left: 14px;
+    margin-left: 16px;
   }
   .mi-plan__drafting > p {
-    margin-left: 14px;
-    margin-right: 14px;
+    margin-left: 16px;
+    margin-right: 16px;
   }
   .mi-plan__foot {
-    padding: 14px;
+    padding: 16px;
   }
   .mi-opts {
     grid-template-columns: minmax(0, 1fr);
@@ -1362,7 +1362,7 @@ html:not([data-pointer]) .mi-quiet:focus-visible {
     gap: 4px;
   }
   .mi-session__more {
-    margin-left: 14px;
+    margin-left: 16px;
   }
   .mi-session__branch {
     display: none;
@@ -1436,7 +1436,7 @@ html:not([data-pointer]) .mi-quiet:focus-visible {
 /* ── The mission's link card, in the conversation where it was asked ─────── */
 .mi-linkcard {
   max-width: var(--msg-card-w);
-  padding: 14px 16px;
+  padding: 16px 16px;
 }
 .mi-linkcard__foot {
   display: flex;
@@ -1579,9 +1579,9 @@ html:not([data-pointer]) .mi-quiet:focus-visible {
   margin: 0;
   font-size: 12px;
   line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--ink-muted);
 }
 .mi-delivery__check h4 span {

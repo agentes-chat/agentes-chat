@@ -15,7 +15,7 @@
 }
 
 .rt :where(strong) {
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .rt :where(a) {
@@ -112,7 +112,7 @@
   font-family: var(--font-sans);
   font-size: calc(12px / var(--slide-scale, 1));
   font-style: normal;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
   white-space: nowrap;
   opacity: 0;

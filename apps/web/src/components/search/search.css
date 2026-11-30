@@ -10,7 +10,7 @@
   gap: 6px;
   min-height: var(--control-h-md);
   box-sizing: border-box;
-  padding: 5px 12px 5px 36px;
+  padding: 4px 12px 4px 36px;
   position: relative;
   border-radius: var(--control-r-md);
   background: var(--field-bg);
@@ -144,7 +144,7 @@
   color: var(--muted);
 }
 .search-menu__at {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1;
 }
@@ -153,7 +153,7 @@
   flex-direction: column;
 }
 .search-menu__filter .ac-menu__desc b {
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink2);
 }
 .search-menu__trash.search-box__clear {
@@ -180,10 +180,10 @@
 .search-menu__chip .ac-token__label {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 .search-menu__chip b {
-  font-weight: 650;
+  font-weight: 500;
 }
 .search-menu__chip .ac-avatar {
   width: 16px;
@@ -200,7 +200,7 @@
   min-width: 0;
 }
 .search-from__name {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 .search-from__handle {
@@ -243,7 +243,7 @@ html:not([data-pointer]) .search-box__x:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 14px 18px 24px;
+  padding: 16px 18px 24px;
 }
 .search-panel__group {
   display: flex;
@@ -257,7 +257,7 @@ html:not([data-pointer]) .search-box__x:focus-visible {
   margin: 0;
   padding: 0 4px;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink);
 }
 .search-panel__where > .ac-icon {

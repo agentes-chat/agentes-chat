@@ -31,15 +31,15 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
-  font-size: 11.5px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--faint);
 }
 .wiki-label__n {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
   color: var(--faint);
@@ -101,7 +101,7 @@
   background: transparent;
   color: var(--ink2);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -118,7 +118,7 @@ html:not([data-pointer]) .wiki-row:focus-visible {
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .wiki-row .ac-icon {
   flex: none;
@@ -157,7 +157,7 @@ html:not([data-pointer]) .wiki-row:focus-visible {
 }
 /* The name stops short of the button's place, shown or not; the button sits between it and the count. */
 .wiki-folder-row .wiki-row__t {
-  margin-right: 30px;
+  margin-right: 32px;
 }
 .wiki-folder-row__act {
   position: absolute;
@@ -220,7 +220,7 @@ button.wiki-folder-row__act:hover {
 .wiki-label__act--text {
   padding: 0 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -280,7 +280,7 @@ button.wiki-folder-row__act:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--tail-gap);
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-radius: 12px;
   background: var(--plate);
 }
@@ -300,7 +300,7 @@ button.wiki-folder-row__act:hover {
   align-items: center;
   gap: 10px;
   min-height: 52px;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--line);
 }
 .wiki-trash__row > .ac-icon {
@@ -313,12 +313,12 @@ button.wiki-folder-row__act:hover {
   min-width: 0;
 }
 .wiki-trash__t b {
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 .wiki-trash__t small {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .wiki-row[aria-expanded="false"] .wiki-row__car {
   transform: rotate(-90deg);
@@ -330,8 +330,8 @@ button.wiki-folder-row__act:hover {
   border-radius: 999px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 10.5px;
-  font-weight: 650;
+  font-size: 11px;
+  font-weight: 500;
   line-height: 18px;
 }
 .wiki-sub {
@@ -345,14 +345,14 @@ button.wiki-folder-row__act:hover {
 .wiki-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
   padding: 0 4px;
 }
 .wiki-tag {
   display: inline-flex;
   align-items: center;
   height: 24px;
-  padding: 0 9px;
+  padding: 0 8px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -360,7 +360,7 @@ button.wiki-folder-row__act:hover {
   color: var(--muted);
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 .wiki-tag:hover {
@@ -403,7 +403,7 @@ html:not([data-pointer]) .wiki-tag:focus-visible {
   flex-direction: column;
   gap: 8px;
   min-height: 168px;
-  padding: 16px 16px 14px;
+  padding: 16px 16px 16px;
   border-radius: var(--radius-section);
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
@@ -426,7 +426,7 @@ html:not([data-pointer]) .wiki-card:focus-visible {
   gap: 6px;
   min-width: 0;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--faint);
 }
 .wiki-card__where > .ac-icon {
@@ -443,19 +443,19 @@ html:not([data-pointer]) .wiki-card:focus-visible {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 22px;
   padding: 0 8px;
   border-radius: 999px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
 }
 .wiki-card__title {
-  font-size: 16px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1.25;
 }
 .wiki-card__text {
@@ -470,18 +470,18 @@ html:not([data-pointer]) .wiki-card:focus-visible {
 /* An .ac-iconline: the face stays on the first line when "at the request of …" wraps the line. */
 .wiki-card__by {
   margin-top: auto;
-  gap: 7px;
+  gap: 8px;
   font-size: 12px;
   color: var(--faint);
 }
 .wiki-card__by b {
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
 }
 .wiki-home__two {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 14px;
+  gap: 16px;
 }
 .wiki-panel {
   padding: 6px;
@@ -492,7 +492,7 @@ html:not([data-pointer]) .wiki-card:focus-visible {
 }
 .wiki-panel__empty {
   margin: 0;
-  padding: 14px;
+  padding: 16px;
 }
 .wiki-read {
   display: flex;
@@ -527,7 +527,7 @@ html:not([data-pointer]) .wiki-read:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .wiki-read__t small {
   display: block;
@@ -590,7 +590,7 @@ html:not([data-pointer]) .wiki-read:focus-visible {
 .wiki-folder b {
   display: block;
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -630,15 +630,15 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 4px 10px;
   border-radius: 999px;
   background: var(--glass);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   box-shadow: 0 0 0 1px var(--line);
   color: var(--ink2);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
 }
 .wiki-empty__acts {
   display: flex;
@@ -715,7 +715,7 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   gap: 6px;
   margin-right: 4px;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .wiki-crumbs {
@@ -774,7 +774,7 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  margin: 16px 0 26px;
+  margin: 16px 0 28px;
   color: var(--muted);
   font-size: 13px;
 }
@@ -831,21 +831,21 @@ html:not([data-pointer]) .wiki-meta__when:focus-visible {
 }
 .wiki-by b {
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
 }
 .wiki-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 24px;
-  padding: 0 9px;
+  padding: 0 8px;
   border: 0;
   border-radius: 999px;
   background: var(--sunken);
   color: var(--muted);
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 /* Pressable: a compact control of the ruler, not a pill. */
 button.wiki-chip {
@@ -860,7 +860,7 @@ button.wiki-chip:hover {
 }
 /* Who sees the page, who uses it, its folder while editing: the ruler's control on a hairline. */
 .wiki-chip--line {
-  gap: 7px;
+  gap: 8px;
   height: var(--control-h-sm);
   padding: 0 var(--control-px-sm);
   border-radius: var(--control-r-sm);
@@ -886,23 +886,23 @@ html:not([data-pointer]) button.wiki-chip:focus-visible {
   display: inline-flex;
 }
 .wiki-chip__crew > * + * {
-  margin-left: -5px;
+  margin-left: -4px;
 }
 
 /* The text of a page */
 .wiki-prose .md {
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.72;
   color: var(--ink2);
 }
 .wiki-prose .md > * {
-  margin: 0 0 14px;
+  margin: 0 0 16px;
 }
 .wiki-prose .md h2 {
-  margin: 34px 0 10px;
+  margin: 32px 0 10px;
   font-family: var(--font-display);
   font-weight: var(--font-display-weight, 400);
-  font-size: 26px;
+  font-size: 24px;
   letter-spacing: -0.02em;
   line-height: 1.2;
   color: var(--ink);
@@ -912,7 +912,7 @@ html:not([data-pointer]) button.wiki-chip:focus-visible {
 .wiki-prose .md h4 {
   margin: 24px 0 8px;
   font-size: 17px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--ink);
   scroll-margin-top: 84px;
@@ -944,7 +944,7 @@ html:not([data-pointer]) button.wiki-chip:focus-visible {
   flex-direction: column;
   gap: 2px;
   margin: 0;
-  padding: 14px 16px 14px 52px;
+  padding: 16px 16px 16px 52px;
   border-radius: 16px;
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
@@ -964,7 +964,7 @@ html:not([data-pointer]) button.wiki-chip:focus-visible {
   background: var(--sunken);
   color: var(--ink2);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
 }
 .md__callout[data-kind="warning"]::before {
   content: "!";
@@ -993,7 +993,7 @@ html:not([data-pointer]) button.wiki-chip:focus-visible {
   box-shadow: var(--e1), var(--top);
   color: var(--ink);
   text-decoration: none;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.35;
   vertical-align: middle;
 }
@@ -1026,7 +1026,7 @@ a.wiki-embed:hover {
 }
 .wiki-embed__text b {
   display: block;
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 .wiki-embed__text small {
@@ -1075,7 +1075,7 @@ a.wiki-embed:hover {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 28px;
   margin-top: 44px;
-  padding-top: 22px;
+  padding-top: 24px;
   border-top: 1px solid var(--line);
   font-size: 13px;
 }
@@ -1088,7 +1088,7 @@ a.wiki-embed:hover {
 .wiki-about__note {
   margin: 6px 0 0;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.45;
 }
 .wiki-about__empty {
@@ -1104,12 +1104,12 @@ a.wiki-embed:hover {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 5px 0;
+  padding: 4px 0;
   color: var(--muted);
 }
 .wiki-use b {
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
 }
 .wiki-use__bar {
   flex: 1;
@@ -1129,7 +1129,7 @@ a.wiki-embed:hover {
   min-width: 22px;
   text-align: right;
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
 }
 .wiki-uses-pop {
   min-width: 260px;
@@ -1151,7 +1151,7 @@ a.wiki-embed:hover {
 }
 /* A mention's row: its icon or face is an .ac-iconline lead, on the first line. */
 .wiki-ref {
-  padding: 7px 8px;
+  padding: 8px 8px;
   border-radius: 10px;
   color: var(--ink2);
   text-decoration: none;
@@ -1172,7 +1172,7 @@ html:not([data-pointer]) .wiki-ref:focus-visible {
 }
 .wiki-ref b {
   display: block;
-  font-weight: 600;
+  font-weight: 500;
 }
 .wiki-ref small {
   display: -webkit-box;
@@ -1180,32 +1180,32 @@ html:not([data-pointer]) .wiki-ref:focus-visible {
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 /* The open page's outline, under its row in the tree. */
 .wiki-toc {
   display: flex;
   flex-direction: column;
-  margin: 2px 0 6px 15px;
+  margin: 2px 0 6px 16px;
   border-left: 1px solid var(--line2);
 }
 .wiki-outline__item {
-  padding: 3px 0 3px 12px;
+  padding: 4px 0 4px 12px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.35;
   text-decoration: none;
 }
 .wiki-outline__item[data-level="3"],
 .wiki-outline__item[data-level="4"] {
-  padding-left: 22px;
+  padding-left: 24px;
 }
 .wiki-outline__item:hover {
   color: var(--ink);
 }
 .wiki-outline__item[aria-current="true"] {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 html:not([data-pointer]) .wiki-outline__item:focus-visible {
   outline: none;
@@ -1221,13 +1221,13 @@ html:not([data-pointer]) .wiki-outline__item:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 7px 8px;
+  padding: 8px 8px;
   border: 0;
   border-radius: 10px;
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.4;
   text-align: left;
   cursor: pointer;
@@ -1237,7 +1237,7 @@ html:not([data-pointer]) .wiki-outline__item:focus-visible {
 }
 .wiki-hist__item b {
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
 }
 .wiki-hist__item small {
   display: block;
@@ -1249,7 +1249,7 @@ html:not([data-pointer]) .wiki-outline__item:focus-visible {
 .wiki-history {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
-  gap: 14px;
+  gap: 16px;
   min-height: 380px;
 }
 .wiki-history__list {
@@ -1257,7 +1257,7 @@ html:not([data-pointer]) .wiki-outline__item:focus-visible {
   flex-direction: column;
   gap: 2px;
   margin: 0;
-  padding: 0 14px 0 0;
+  padding: 0 16px 0 0;
   border-right: 1px solid var(--line);
   list-style: none;
   max-height: 60vh;
@@ -1310,7 +1310,7 @@ html:not([data-pointer]) .wiki-outline__item:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 14px 0 20px;
+  margin: 16px 0 20px;
 }
 .wiki-tagchip {
   display: inline-flex;
@@ -1322,7 +1322,7 @@ html:not([data-pointer]) .wiki-outline__item:focus-visible {
   background: var(--sunken);
   color: var(--ink2);
   font-size: var(--control-fs-sm);
-  font-weight: 600;
+  font-weight: 500;
 }
 .wiki-tagchip button {
   display: grid;
@@ -1362,7 +1362,7 @@ html:not([data-pointer]) .wiki-outline__item:focus-visible {
 .wiki-folders-pop__row {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-height: 36px;
   padding: 0 10px;
   border: 0;
@@ -1375,7 +1375,7 @@ html:not([data-pointer]) .wiki-outline__item:focus-visible {
   cursor: pointer;
 }
 .wiki-folders-pop__row[data-depth="1"] {
-  padding-left: 30px;
+  padding-left: 32px;
 }
 .wiki-folders-pop__row[data-depth="2"] {
   padding-left: 50px;
@@ -1387,7 +1387,7 @@ html:not([data-pointer]) .wiki-outline__item:focus-visible {
   background: var(--chosen-bg);
   box-shadow: var(--chosen-shadow);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .wiki-folders-pop__row .ac-icon {
   flex: none;
@@ -1483,7 +1483,7 @@ p.wiki-rich__raw {
   /* Its left, top and height: inside the window, the room on its side of the caret (`placeList`). */
 }
 .wiki-hintline {
-  margin: 22px 0 0;
+  margin: 24px 0 0;
 }
 /* "Pedir a um agente": the words it is about. */
 .wiki-ask {
@@ -1508,7 +1508,7 @@ p.wiki-rich__raw {
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
   padding: 18px 20px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.85;
 }
 .wiki-doc .wiki-editor__text:focus {
@@ -1588,7 +1588,7 @@ p.wiki-rich__raw {
 }
 .wiki-graph__node[data-lit] text {
   fill: var(--ink);
-  font-weight: 650;
+  font-weight: 500;
 }
 html:not([data-pointer]) .wiki-graph__node:focus-visible {
   outline: none;
@@ -1602,7 +1602,7 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
   left: 14px;
   bottom: 12px;
   display: flex;
-  gap: 14px;
+  gap: 16px;
   margin: 0;
   padding: 6px 12px;
   border-radius: 999px;

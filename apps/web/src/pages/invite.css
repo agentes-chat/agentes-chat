@@ -15,7 +15,7 @@
 /* The workspace: its logo (else its initial), its name, then who invited and who works there. */
 .invite__org {
   margin-bottom: 20px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 18px;
   color: var(--muted);
 }
@@ -32,7 +32,7 @@
   display: block;
   font-size: 15px;
   line-height: 20px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -72,13 +72,13 @@
 /* The code's six digits in the big field: the spacing that trails the last digit, matched on the left. */
 .invite .auth__big.ac-input--code {
   padding-left: calc(18px + 0.4em);
-  letter-spacing: 0.4em;
+  letter-spacing: 0;
 }
 /* A note in the big field's look, a few lines tall. */
 .invite textarea.auth__big.ac-input {
   height: auto;
   min-height: 104px;
-  padding: 14px 18px;
+  padding: 16px 18px;
   line-height: 24px;
 }
 .invite .auth__quiet:disabled {
@@ -95,7 +95,7 @@
 
 /* Waiting on someone: the pixel orbit beside what for and whose, in a well pressed into the page. */
 .invite__wait {
-  padding: 14px 16px;
+  padding: 16px 16px;
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-cut);
   background: var(--card-well, var(--sunken));
   box-shadow: var(--card-well-shadow, none);
@@ -108,7 +108,7 @@
 }
 .invite__wait-text b {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .invite__wait-text span {
   font-size: 13px;
@@ -124,7 +124,7 @@
 /* The admin's note to someone turned down, in their words. */
 .invite__reason {
   margin: 0;
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-radius: var(--radius-md) var(--radius-md) var(--radius-md) var(--radius-cut);
   background: var(--card-well, var(--sunken));
   box-shadow: var(--card-well-shadow, none);

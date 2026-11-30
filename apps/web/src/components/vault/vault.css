@@ -102,8 +102,8 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14.5px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 500;
 }
 .vlt-row__sub {
   overflow: hidden;
@@ -129,7 +129,7 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
   color: var(--faint);
 }
 .vlt-row__used {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
   text-align: right;
   white-space: nowrap;
@@ -217,7 +217,7 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
   line-height: 20px;
 }
 .vlt-scope__text small {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -274,12 +274,12 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
   user-select: none;
 }
 .vlt-secret__dots {
-  letter-spacing: 0.12em;
+  letter-spacing: 0;
   color: var(--ink2);
   user-select: none;
 }
 .vlt-secret__hint {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
   user-select: none;
 }
@@ -325,10 +325,10 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
   font-size: 14px;
 }
 .vlt-use__text b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .vlt-use__text small {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -390,8 +390,8 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
 .vlt-access__label {
   grid-area: label;
   min-width: 0;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
 }
 .vlt-access__edit {
@@ -464,7 +464,7 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: center;
   cursor: pointer;
   transition:
@@ -510,7 +510,7 @@ html:not([data-pointer]) .vlt-drop__area:focus-visible {
   gap: 8px;
 }
 .vlt-stats__item {
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 16px;
   background: var(--sunken);
 }
@@ -523,7 +523,7 @@ html:not([data-pointer]) .vlt-drop__area:focus-visible {
 .vlt-stats__item span {
   color: var(--muted);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .vlt-skipped {
   display: flex;
@@ -593,7 +593,7 @@ html:not([data-pointer]) .vlt-drop__area:focus-visible {
   align-items: center;
   gap: var(--space-2);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
   cursor: pointer;
 }
@@ -675,9 +675,9 @@ html:not([data-pointer]) .vlt-drop__area:focus-visible {
   min-width: 0;
 }
 .vlt-save__text label {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 .vlt-save__text small {
@@ -689,7 +689,7 @@ html:not([data-pointer]) .vlt-drop__area:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-left: 26px;
+  padding-left: 28px;
 }
 .vlt-save__line {
   display: flex;
@@ -702,8 +702,8 @@ html:not([data-pointer]) .vlt-drop__area:focus-visible {
   color: var(--faint);
 }
 .vlt-save__label {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
 }
 /* Under a closed request card: "Sent, but not saved to the Vault", with Retry while the value is kept (ADR 0144). */

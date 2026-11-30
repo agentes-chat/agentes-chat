@@ -33,7 +33,7 @@
   margin: 0 0 -6px;
   padding: 0 8px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
   color: var(--ink);
 }
@@ -44,11 +44,11 @@
   margin: 0;
   padding: 0 8px 4px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--muted);
+  color: var(--faint);
 }
 /* Last in the list, for who manages the channel: the channel details' add flow (the plus tile is theirs too).
    A smaller tile and text than a member's row and less room on the right, so the label stays on one line in 264px
@@ -59,7 +59,7 @@
   gap: 8px;
   width: 100%;
   min-height: 46px;
-  padding: 5px 4px 5px 8px;
+  padding: 4px 4px 4px 8px;
   box-sizing: border-box;
   border: 0;
   border-radius: var(--control-r-md);
@@ -103,7 +103,7 @@ html:not([data-pointer]) .members-side__add:focus-visible {
   align-items: center;
   gap: 10px;
   min-height: 46px;
-  padding: 5px 8px;
+  padding: 4px 8px;
   box-sizing: border-box;
   border-radius: inherit;
   overflow: hidden;
@@ -136,8 +136,8 @@ html:not([data-pointer]) .members-side__row.profile-trigger:focus-visible {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 14.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 19px;
   color: var(--ink);
 }
@@ -149,7 +149,7 @@ html:not([data-pointer]) .members-side__row.profile-trigger:focus-visible {
 }
 .members-side__you {
   flex: none;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--muted);
 }
@@ -160,7 +160,7 @@ html:not([data-pointer]) .members-side__row.profile-trigger:focus-visible {
   display: block;
   min-width: 0;
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: 13px;
   /* The role's tag's height: a row keeps its height whichever of the two its second line shows. */
   line-height: 18px;
   color: var(--muted);
@@ -182,7 +182,7 @@ html:not([data-pointer]) .members-side__row.profile-trigger:focus-visible {
   display: inline-block;
   align-self: flex-start;
   margin-top: 1px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 18px;
 }
 /* Everyone under Offline (people, and agents out of office, held or with no AI) is faded alike, whatever its badge. */
@@ -251,7 +251,7 @@ html:not([data-pointer]) .members-side__row.profile-trigger:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: calc(env(safe-area-inset-top, 0px) + 14px) 12px 6px 18px;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 12px 6px 18px;
 }
 .members-sheet__line {
   flex: 1 1 0%;
@@ -266,7 +266,7 @@ html:not([data-pointer]) .members-side__row.profile-trigger:focus-visible {
   gap: 6px;
   padding-block: var(--space-1);
   font-size: 17px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 24px;
 }
 .members-sheet__title > span {
@@ -286,7 +286,7 @@ html:not([data-pointer]) .members-side__row.profile-trigger:focus-visible {
   gap: var(--space-2);
 }
 .members-sheet__find {
-  padding: 4px 14px 8px;
+  padding: 4px 16px 8px;
 }
 .members-sheet__find .ac-searchfield {
   width: 100%;

@@ -20,13 +20,13 @@
   margin: 0;
   color: var(--muted);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 500;
 }
 .imp-sheet__alt {
   width: 100%;
   margin: 0;
   text-align: center;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 /* While the server's way in is still read: the steps that depend on it come once it's known. */
 .imp-sheet__wait {
@@ -54,7 +54,7 @@
   background: var(--plate);
   color: var(--ink);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -97,7 +97,7 @@
   border-top: 1px solid var(--line);
 }
 .imp-team li {
-  padding: 11px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--line);
   min-width: 0;
 }
@@ -112,7 +112,7 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 20px;
 }
 .imp-team__text b {
@@ -152,11 +152,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 20px;
 }
 .imp-copy__line b {
-  font-weight: 650;
+  font-weight: 500;
 }
 .imp-copy__count {
   color: var(--muted);
@@ -201,7 +201,7 @@
 }
 .imp-choice .imp-row:has(> .imp-row__lead > .ac-avatar) > .ac-check,
 .imp-choice .imp-row:has(> .imp-row__lead > .ac-avatar) > .ac-radio {
-  margin-top: 3px;
+  margin-top: 4px;
 }
 /* A row for several things: the box, then the rest one button that opens their list, its arrow on the title's line. */
 .imp-choice .imp-row.imp-row--opens {
@@ -258,7 +258,7 @@ html:not([data-pointer]) .imp-row__open:focus-visible {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 20px;
   color: var(--ink2);
   overflow-wrap: anywhere;
@@ -270,7 +270,7 @@ html:not([data-pointer]) .imp-row__open:focus-visible {
 }
 .imp-flow b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 /* What a "no" leads to, under its condition. */
 .imp-flow--sub {

@@ -94,7 +94,7 @@
 /* Under the account in use: it goes on with the next account of the order at a limit (ADR 0041 §6). */
 .bd-moves {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 20px;
   color: var(--muted);
 }
@@ -168,14 +168,14 @@
 }
 .bd-win__at {
   color: var(--ink-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: end;
   white-space: nowrap;
 }
 .bd-wins__age {
   grid-column: 1 / -1;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 /* On a phone the limits start at the row's edge, and when each renews goes under its bar. */
 @media (max-width: 480px) {
@@ -223,7 +223,7 @@
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   text-align: start;
   cursor: pointer;
 }
@@ -320,7 +320,7 @@ html:not([data-pointer]) .bd-line:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 2px 2px 14px;
+  padding: 2px 2px 16px;
 }
 /* The line above already names it: the ramp keeps its hint on the head and its name for whoever reads it aloud. */
 .bd-fold .ac-effort__head > span:first-child {
@@ -343,7 +343,7 @@ html:not([data-pointer]) .bd-line:focus-visible {
 .bd-switch,
 .bd-row {
   grid-column: 1 / -1;
-  padding: 11px 2px;
+  padding: 12px 2px;
   border-top: 1px solid var(--line);
 }
 .bd-switch {
@@ -351,7 +351,7 @@ html:not([data-pointer]) .bd-line:focus-visible {
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 12px;
   align-items: start;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 22px;
 }
 .bd-switch__k {
@@ -363,7 +363,7 @@ html:not([data-pointer]) .bd-line:focus-visible {
 /* "Atende outras pessoas" reads like the switch lines around it: its words in the same size and weight, its terms
    under them. */
 .bd-row .plan-replies {
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 22px;
 }
 .bd-row .plan-replies > :first-child {
@@ -390,7 +390,7 @@ html:not([data-pointer]) .bd-line:focus-visible {
 .bd-step > span {
   max-width: 440px;
   color: var(--ink-muted);
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 21px;
   text-wrap: pretty;
 }

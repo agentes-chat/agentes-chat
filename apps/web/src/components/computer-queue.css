@@ -5,7 +5,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--agent);
   text-decoration: none;
   white-space: nowrap;
@@ -49,7 +49,7 @@ html:not([data-pointer]) .cq-link:focus-visible {
   margin: 0 0 8px;
   font-size: 12px;
   line-height: 16px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-muted);
 }
 .cq__all {
@@ -132,7 +132,7 @@ html:not([data-pointer]) .cq__open:focus-visible {
 }
 .cq__l1 b {
   min-width: 0;
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 .cq__nth {
@@ -229,7 +229,7 @@ html:not([data-pointer]) .cq__open:focus-visible {
   list-style: none;
 }
 .cq-fan__chip.ac-chip {
-  padding-left: 3px;
+  padding-left: 4px;
   background: var(--plate);
   color: var(--ink);
 }
@@ -289,7 +289,7 @@ html:not([data-pointer]) .cq__open:focus-visible {
 }
 .cq-confirm__ask {
   margin-right: auto;
-  font-weight: 600;
+  font-weight: 500;
 }
 @media (max-width: 640px) {
   /* The question on its own line, its two answers together under it. */
@@ -401,7 +401,7 @@ html:not([data-pointer]) .uq__open:focus-visible {
 .uq__n {
   color: var(--faint);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 /* Long names wrap under each other, inside the text column. */
@@ -410,7 +410,7 @@ html:not([data-pointer]) .uq__open:focus-visible {
   overflow-wrap: anywhere;
 }
 .uq__what b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .uq__meta {
   color: var(--ink-muted);
@@ -436,7 +436,7 @@ html:not([data-pointer]) .uq__open:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--agent);
 }
 .uq__done {
@@ -445,7 +445,7 @@ html:not([data-pointer]) .uq__open:focus-visible {
 /* "+1 que você não vê": under the rows' text, past the number column. */
 .uq__hidden {
   margin: -8px 0 0;
-  padding-left: 30px;
+  padding-left: 32px;
   font-size: 13px;
   line-height: 18px;
   color: var(--faint);

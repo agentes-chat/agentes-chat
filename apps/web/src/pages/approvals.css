@@ -20,7 +20,7 @@
 }
 .ap-muted {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
 }
 .ap-center {
@@ -46,12 +46,12 @@
 .ap-waiters__text {
   flex: 1;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .ap-waiters__text b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* ── Request cards ──────────────────────────────────────────────────────── */
@@ -64,7 +64,7 @@
   position: relative;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
-  gap: 4px 14px;
+  gap: 4px 16px;
   padding: 16px 16px 18px;
   border-radius: var(--radius-section);
   background: var(--raised);
@@ -105,12 +105,12 @@ html:not([data-pointer]) .ap-card:focus-visible {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--faint);
 }
 .ap-card__meta b {
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* Under the face and the title, the request reads across the whole card. */
@@ -139,7 +139,7 @@ html:not([data-pointer]) .ap-card:focus-visible {
   gap: 8px;
   margin: 0;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 .ap-card__running::after {
@@ -176,10 +176,10 @@ html:not([data-pointer]) .ap-card:focus-visible {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .ap-conn b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .ap-conn__account {
   color: var(--muted);
@@ -189,7 +189,7 @@ html:not([data-pointer]) .ap-card:focus-visible {
   width: 24px;
   height: 24px;
   border-radius: 8px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 /* Only the connector's logo, the chips' height; its name shows on hover and focus. */
 .ap-conn-mark {
@@ -201,7 +201,7 @@ html:not([data-pointer]) .ap-card:focus-visible {
   width: 22px;
   height: 22px;
   border-radius: 7px;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 html:not([data-pointer]) .ap-conn-mark:focus-visible {
   outline: none;
@@ -209,10 +209,10 @@ html:not([data-pointer]) .ap-conn-mark:focus-visible {
 }
 /* Its name (`Tip`, on the floating layer). */
 .ap-conn-mark__tip {
-  padding: 5px 8px;
+  padding: 4px 8px;
   border-radius: 8px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--bg);
   background: var(--ink);
   box-shadow: var(--e2);
@@ -241,7 +241,7 @@ html:not([data-pointer]) .ap-conn-mark:focus-visible {
   margin: 0;
   padding-top: 10px;
   border-top: 1px solid var(--line);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .ap-exact__rows > div {
   display: flex;
@@ -258,7 +258,7 @@ html:not([data-pointer]) .ap-conn-mark:focus-visible {
 .ap-exact__rows dd {
   margin: 0;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
   /* Long values (code, a message) keep their lines and scroll. */
   white-space: pre-line;
@@ -276,7 +276,7 @@ html:not([data-pointer]) .ap-conn-mark:focus-visible {
 .ap-exact__tech summary {
   width: fit-content;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
   cursor: pointer;
 }
@@ -334,12 +334,12 @@ html:not([data-pointer]) .ap-conn-mark:focus-visible {
 }
 .ap-refuse label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 .ap-refuse textarea {
   min-height: 56px;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border: 0;
   border-radius: 12px;
   background: var(--raised);
@@ -379,8 +379,8 @@ html:not([data-pointer]) .ap-conn-mark:focus-visible {
   background: var(--sunken);
   color: var(--muted);
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   line-height: normal;
   cursor: pointer;
 }
@@ -413,7 +413,7 @@ html:not([data-pointer]) .ap-refuse__suggest button:focus-visible {
 .ap-refuse__learn {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -443,11 +443,11 @@ html:not([data-pointer]) .ap-row:focus-visible {
   animation: ap-in 0.6s var(--spring) both;
 }
 .ap-row__sub {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .ap-row__lesson {
-  margin-top: 3px;
+  margin-top: 4px;
   font-size: 12px;
   color: var(--ink2);
 }
@@ -458,7 +458,7 @@ html:not([data-pointer]) .ap-row:focus-visible {
   flex-direction: column;
 }
 .ap-mi__mission {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
   text-decoration: none;
 }
@@ -497,15 +497,15 @@ html:not([data-pointer]) .ap-mi__mission:focus-visible {
 
 /* ── Details (in the DetailsDialog) ────────────────────────────────────── */
 .ap-dialog__who {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 
 /* A text-only action: the words alone, darker on hover, never a plate behind them. */
 .ap-link {
   align-self: flex-start;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--ink2);
   line-height: inherit;
   text-decoration: none;
@@ -541,7 +541,7 @@ html:not([data-pointer]) .ap-link:focus-visible {
   .ap-card {
     grid-template-columns: 36px minmax(0, 1fr);
     gap: 4px 10px;
-    padding: 14px 14px 16px;
+    padding: 16px 16px 16px;
   }
   .ap-card__actions > .ac-btn {
     flex: 1;
@@ -565,9 +565,9 @@ html:not([data-pointer]) .ap-link:focus-visible {
 /* Approved ahead: the later run approving covers, under the action (ApprovalAsk). */
 .ap-ask__ahead {
   margin: 8px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 .ap-ask__ahead > svg {
@@ -576,9 +576,9 @@ html:not([data-pointer]) .ap-link:focus-visible {
 /* Approved ahead: the later run approving covers, before the action. */
 .ap-card__ahead {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 .ap-card__ahead > svg {
@@ -621,11 +621,11 @@ html:not([data-pointer]) .ap-link:focus-visible {
 }
 .ap-group__head b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .ap-group__note {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -649,7 +649,7 @@ html:not([data-pointer]) .ap-link:focus-visible {
 }
 /* A group of requests: 24 from what is above it in the list (whose rows stand 2 apart). */
 .ap-list__section:not(:first-child) {
-  margin-top: 22px;
+  margin-top: 24px;
 }
 .ap-list__rows {
   display: flex;
@@ -706,7 +706,7 @@ html:not([data-pointer]) .ap-li:focus-visible {
 }
 .ap-li__line b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 /* Two lines when it says where: the place, then its time or decision. Neither is ever cut. */
 .ap-li__meta {
@@ -733,7 +733,7 @@ html:not([data-pointer]) .ap-li:focus-visible {
 }
 .ap-li__left {
   flex: none;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
 }
 .ap-li__left.is-urgent {
@@ -810,10 +810,10 @@ html:not([data-pointer]) .ap-li:focus-visible {
   min-width: 0;
 }
 .ap-review__title {
-  font-size: 22px;
+  font-size: 20px;
   line-height: 28px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 /* Whether it can be undone, after the title's last word (on the page and in the dialog's title), wrapping with it: a
    space parts them, so the words read as two, and the chip's margin makes the rest of the gap. */
@@ -911,7 +911,7 @@ html:not([data-pointer]) .ap-li:focus-visible {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 /* As wide as its buttons: on a narrow bar they wrap, from its end. */
@@ -938,7 +938,7 @@ html:not([data-pointer]) .ap-li:focus-visible {
 }
 .ap-bar--refuse {
   display: block;
-  padding: 14px 16px;
+  padding: 16px 16px;
 }
 .ap-dialog .ap-bar__text {
   white-space: normal;
@@ -993,7 +993,7 @@ html:not([data-pointer]) .ap-li:focus-visible {
 }
 .ap-outcome__lesson {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 

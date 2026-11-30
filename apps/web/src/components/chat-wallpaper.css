@@ -107,7 +107,7 @@
 .wallpaper-dialog__choices {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 .wallpaper-dialog__plain .wallpaper-thumb {
@@ -142,7 +142,7 @@
 }
 .wallpaper-dialog__note {
   margin: 8px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 17px;
   color: var(--faint);
 }
@@ -316,7 +316,7 @@ html:not([data-pointer]) .wallpaper-tile[aria-pressed="true"]:focus-visible {
   -webkit-appearance: none;
   width: 20px;
   height: 20px;
-  margin-top: -7px;
+  margin-top: -8px;
   border-radius: 7px 7px 7px 3px;
   background: linear-gradient(180deg, #fff, #f1f1ee);
   box-shadow:

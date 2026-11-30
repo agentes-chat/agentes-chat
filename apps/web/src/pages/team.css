@@ -3,10 +3,10 @@
   max-width: none;
 }
 .team-eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--muted);
 }
 
@@ -26,7 +26,7 @@
   line-height: 1.25;
 }
 .team-who--chip {
-  padding: 3px 8px 3px 4px;
+  padding: 4px 8px 4px 4px;
   border-radius: var(--control-r-sm);
   background: var(--sunken);
 }
@@ -51,7 +51,7 @@
   background: var(--sunken);
   color: inherit;
   text-decoration: none;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .team-chip--more {
   color: var(--muted);
@@ -126,7 +126,7 @@
 .team-archived__head h2 {
   margin: 0;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .team-archived__row {
   padding: var(--row-py) 8px;
@@ -254,7 +254,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-left: 14px;
+  margin-left: 16px;
   padding-left: 12px;
   border-left: 1.5px solid var(--line-strong);
 }
@@ -364,7 +364,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px;
+  padding: 16px;
   border: 1.5px solid color-mix(in srgb, var(--sector) 45%, transparent);
   border-radius: 18px;
   background: color-mix(in srgb, var(--sector) 7%, var(--surface));
@@ -387,7 +387,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 16px;
+  font-size: 15px;
 }
 .team-frame__title b {
   color: color-mix(in srgb, var(--sector) 70%, var(--ink));
@@ -491,7 +491,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px;
+  padding: 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
@@ -510,7 +510,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-weight: 650;
+  font-weight: 500;
 }
 .team-map__head a {
   color: inherit;
@@ -534,7 +534,7 @@
 }
 .team-map__does {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.4;
 }
 .team-map__facts {
@@ -612,7 +612,7 @@
 .team-sector-card__title h3 {
   margin: 0;
   font-size: 17px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .team-sector-card__rows {
   display: grid;
@@ -622,7 +622,7 @@
   align-items: start;
 }
 .team-sector-card__rows dt {
-  padding-top: 3px;
+  padding-top: 4px;
   color: var(--muted);
 }
 .team-sector-card__rows dd {
@@ -653,7 +653,7 @@
   background: var(--warn);
 }
 .team-gap {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--warn);
 }
 .agent-group-look {

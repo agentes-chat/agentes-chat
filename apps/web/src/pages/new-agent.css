@@ -84,7 +84,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--ink2);
-  font-size: 13.5px;
+  font-size: 13px;
   white-space: pre-line;
 }
 /* The preview: the agent, live. It comes in with the first role picked, in the column `.newag__work` keeps for it from
@@ -97,7 +97,7 @@
   gap: 10px;
   min-width: 0;
   height: var(--onb-h, 100dvh);
-  padding: 38px 0 16px;
+  padding: 40px 0 16px;
   box-sizing: border-box;
   animation: newag-in 0.32s var(--out) both;
 }
@@ -148,22 +148,22 @@
   align-items: center;
   gap: 6px;
   height: 24px;
-  padding: 0 9px;
+  padding: 0 8px;
   border-radius: 999px;
   background: var(--sky-glass);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   box-shadow: 0 0 0 1px var(--sky-line);
   color: var(--sky-ink);
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 500;
 }
 .newag__pv-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-height: 0;
-  padding: 14px 16px 16px;
+  padding: 16px 16px 16px;
   overflow: auto;
 }
 .newag__pv-head {
@@ -180,7 +180,7 @@
 .newag__pv-name b {
   font-family: var(--font-display);
   font-weight: var(--font-display-weight, 300);
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1.1;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -214,27 +214,27 @@
 }
 .newag__pv-label {
   color: var(--faint);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .newag__empty {
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .newag__asks {
   display: flex;
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 /* The created moment: the agent on its own sky */
 .newag--done .newag__main {
   width: 100%;
   max-width: 900px;
-  padding: 38px clamp(18px, 3.4vw, 40px) 32px;
+  padding: 40px clamp(18px, 3.4vw, 40px) 32px;
 }
 .newag__content--done {
   max-width: none;
@@ -245,7 +245,7 @@
   flex-direction: column;
   justify-content: flex-end;
   min-height: 440px;
-  padding: 30px;
+  padding: 32px;
   overflow: hidden;
   border-radius: 26px;
   color: var(--sky-ink);
@@ -320,7 +320,7 @@
     order: -1;
     height: auto;
     max-width: 660px;
-    padding: 22px 0 0;
+    padding: 24px 0 0;
   }
   /* Above the form it would push the role cards down as one is picked: it comes in with the next step. */
   .newag__aside[data-step="role"] {
@@ -355,7 +355,7 @@
   .newag__pv-body {
     flex: 1;
     gap: 8px;
-    padding: 12px 14px;
+    padding: 12px 16px;
   }
   .newag__pv-body > .newag__pv-sec,
   .newag__pv-body > .newag__pv-instr {
@@ -368,7 +368,7 @@
     display: -webkit-box;
   }
   .newag__pv-name b {
-    font-size: 22px;
+    font-size: 20px;
   }
   .newag__pv-role,
   .newag__pv-toggle {
@@ -385,7 +385,7 @@
   }
   .newag__born {
     min-height: 520px;
-    padding: 22px;
+    padding: 24px;
   }
   .newag__born-agent {
     top: 26%;

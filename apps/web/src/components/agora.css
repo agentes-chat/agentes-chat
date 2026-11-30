@@ -96,7 +96,7 @@ html:not([data-pointer]) .agora-row:has(.tm-hit:focus-visible, > a:focus-visible
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink);
 }
 /*
@@ -130,17 +130,17 @@ html:not([data-pointer]) .agora-row:has(.tm-hit:focus-visible, > a:focus-visible
   margin-left: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .agora-row[data-state="you"] .agora-row__phrase {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--warn);
 }
 .agora-row__time {
   display: flex;
   align-items: center;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--faint);
   white-space: nowrap;
 }

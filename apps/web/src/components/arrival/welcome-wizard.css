@@ -25,7 +25,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 22px 28px 4px;
+  padding: 24px 28px 4px;
 }
 .wiz__dots {
   display: flex;
@@ -49,9 +49,9 @@
 .wiz__title {
   margin: 0;
   font-size: 24px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 30px;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .wiz__text {
@@ -81,7 +81,7 @@
     padding: 18px var(--dialog-pad) 4px;
   }
   .wiz__title {
-    font-size: 21px;
+    font-size: 20px;
     line-height: 27px;
   }
   .wiz__foot {
@@ -104,7 +104,7 @@
   /* Every row as tall as one with its small button: the hairlines evenly spaced, with or without an action. */
   min-height: calc(var(--control-h-sm) + 12px);
   padding: 6px 0;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 20px;
 }
 .wiz-board li + li {
@@ -155,11 +155,11 @@
 .wiz-board__delivery .wiz-board__text {
   display: flex;
   flex-direction: column;
-  font-weight: 600;
+  font-weight: 500;
 }
 .wiz-board__sub {
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 19px;
   font-weight: 400;
 }
@@ -176,7 +176,7 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 19px;
 }
 /* The row is an .ac-iconline: the icon on the first line's capitals. */
@@ -185,7 +185,7 @@
 }
 .wiz-betaline b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 /* Under the list, its hairline where the next row's would be. */
 .wiz-board + .wiz-betaline {

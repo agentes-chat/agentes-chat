@@ -51,7 +51,7 @@
 }
 .tm-use__text b {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 .tm-use__text small {
@@ -75,7 +75,7 @@
   min-width: 0;
 }
 .tm-state__text b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 .tm-state[data-wait] b {
@@ -151,8 +151,8 @@
   margin-inline: var(--popover-in);
 }
 .tm-confirm__head .tm-confirm__title {
-  font-size: 14.5px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 500;
 }
 .tm-confirm__text {
   margin: 0;
@@ -179,7 +179,7 @@
   height: 14px;
 }
 .tm-pill__wait {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--warn);
 }
 .tm-pill__chevron {
@@ -233,12 +233,12 @@
   white-space: nowrap;
 }
 .tm-cfm__text b {
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink);
 }
 /* What else a stop does, under its question (work another agent handed it: that agent is told too). */
 .tm-cfm__note {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--muted);
 }
@@ -295,8 +295,8 @@
   --pane-x: 18px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 14px var(--pane-x) 18px;
+  gap: 16px;
+  padding: 16px var(--pane-x) 18px;
 }
 /* What it does now, and on what: one sentence that wraps whole, the orbit on its first line (`.ac-iconline`). */
 .tm-panel__now {
@@ -307,7 +307,7 @@
   overflow-wrap: anywhere;
 }
 .tm-panel__now b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .tm-panel__now small {
   font-size: 13px;
@@ -330,7 +330,7 @@
   margin: 0;
 }
 .tm-panel__stopped b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 /* Estado and Tempo side by side, Usando agora under them at the panel's width, so what it uses keeps the room to say it
@@ -357,8 +357,8 @@
   box-shadow: var(--card-well-shadow);
 }
 .tm-panel__facts dt {
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--faint);
 }
 .tm-panel__facts dd {
@@ -367,8 +367,8 @@
   min-width: 0;
   min-height: 24px;
   margin: 2px 0 0;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
@@ -403,7 +403,7 @@
 }
 .tm-agentpanel__wells dd {
   font-size: 17px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .tm-agentpanel__list {
   display: flex;
@@ -424,7 +424,7 @@
   align-items: flex-start;
   gap: 10px;
   min-height: 56px;
-  padding: 10px 10px 10px 14px;
+  padding: 10px 10px 10px 16px;
 }
 .tm-taskcard__row > .tm-mark {
   margin-top: 2px;
@@ -457,7 +457,7 @@
   overflow-wrap: anywhere;
 }
 .tm-taskcard__label small {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
 }
 .tm-taskcard__steps {
@@ -515,7 +515,7 @@ html:not([data-pointer]) .tm-hit:focus-visible {
   gap: 2px;
 }
 .tm-tip > b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .tm-tip > span {
   color: var(--ink2);

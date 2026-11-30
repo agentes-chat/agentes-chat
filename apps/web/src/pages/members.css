@@ -47,7 +47,7 @@
   min-width: 0;
   /* What it says may hold typed text with no place to break (who an outside collaborator works for). */
   overflow-wrap: anywhere;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .members-row__state > .ac-icon {
@@ -90,7 +90,7 @@
   border-radius: 12px 12px 12px 3px;
   background: var(--card-well);
   box-shadow: var(--card-well-shadow);
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--ink2);
 }
 /* Nothing sent yet: the sentence and the way to invite, on one line. */
@@ -138,7 +138,7 @@
 .members-person__name {
   grid-area: 1 / 2;
   align-self: flex-start;
-  font-weight: 600;
+  font-weight: 500;
   text-align: start;
   overflow-wrap: anywhere;
 }

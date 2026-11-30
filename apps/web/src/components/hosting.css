@@ -23,7 +23,7 @@
   margin: 0;
   padding: var(--space-6) var(--dialog-pad) var(--space-3);
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 26px;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -46,7 +46,7 @@
 }
 .hosting-points__foot {
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .hosting-sheet__none {
   margin: 0;
@@ -77,7 +77,7 @@
 }
 .hosting-get__text {
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .hosting-get__acts {
   margin-top: var(--space-2);

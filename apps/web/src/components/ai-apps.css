@@ -58,7 +58,7 @@
   padding-block: var(--row-py);
 }
 .app-row__name {
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
@@ -191,7 +191,7 @@ html:not([data-pointer]) .apps-client:focus-visible {
 .consent__title b {
   display: inline-block;
   max-width: 100%;
-  font-weight: 700;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 .consent__account {
@@ -258,6 +258,6 @@ html:not([data-pointer]) .apps-client:focus-visible {
 }
 .integration-channel__name {
   min-width: 0;
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }

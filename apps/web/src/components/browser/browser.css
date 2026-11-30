@@ -6,7 +6,7 @@
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 14px;
   background: var(--plate-soft);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -16,7 +16,7 @@
 }
 .brw-note b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .brw-note > .ac-icon,
 .brw-note__text > .ac-icon {
@@ -55,7 +55,7 @@
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-  padding: 6px 0 0 30px;
+  padding: 6px 0 0 32px;
 }
 .brw-site {
   display: inline-flex;
@@ -67,7 +67,7 @@
   background: var(--sunken);
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 500;
 }
 .brw-site > .ac-icon {
   color: var(--muted);
@@ -95,7 +95,7 @@ html:not([data-pointer]) .brw-site button:focus-visible {
 }
 .brw-sites__error {
   flex-basis: 100%;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--danger);
 }
 .brw-off {
@@ -134,7 +134,7 @@ html:not([data-pointer]) .brw-site button:focus-visible {
 .brw-gh {
   margin: 16px 0 0;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink2);
 }
 .brw-uses {
@@ -169,11 +169,11 @@ html:not([data-pointer]) .brw-site button:focus-visible {
   gap: 1px;
 }
 .brw-use__t b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .brw-use__t small {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -258,7 +258,7 @@ html:not([data-pointer]) .brw-site button:focus-visible {
   /* Opaque: the sky's pixels and the picture under the cover never show through its words. */
   background: var(--raised);
   box-shadow: var(--e2);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 14px;
   max-width: 420px;
   text-align: center;
@@ -288,7 +288,7 @@ html:not([data-pointer]) .brw-site button:focus-visible {
   align-items: center;
   gap: 8px;
   height: var(--control-h-lg);
-  padding: 0 6px 0 14px;
+  padding: 0 6px 0 16px;
   border-radius: var(--control-r-lg);
   background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--line2);
@@ -308,7 +308,7 @@ html:not([data-pointer]) .brw-site button:focus-visible {
   color: var(--faint);
 }
 .brw-typer__to {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--faint);
   white-space: nowrap;
 }
@@ -322,7 +322,7 @@ html:not([data-pointer]) .brw-site button:focus-visible {
   padding: 0 10px;
   border-radius: var(--control-r-sm);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: normal;
   color: var(--muted);
 }
@@ -348,8 +348,8 @@ html:not([data-pointer]) .brw-key:focus-visible {
   height: var(--control-h-sm);
   padding: 0 10px;
   border-radius: var(--control-r-sm);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   line-height: normal;
   color: var(--muted);
   box-shadow: inset 0 0 0 1px var(--line2);
@@ -410,7 +410,7 @@ html:not([data-pointer]) .brw-key:focus-visible {
 }
 .brw-log li.is-now {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .brw-log li.is-now > .ac-icon {
   color: var(--ink);
@@ -445,7 +445,7 @@ html:not([data-pointer]) .brw-key:focus-visible {
   align-items: center;
   gap: 10px;
   min-height: 52px;
-  padding: 8px 8px 7px 9px;
+  padding: 8px 8px 8px 8px;
 }
 .brw-ac.is-open .brw-ac__head {
   border-bottom: 1px solid var(--line);
@@ -453,7 +453,7 @@ html:not([data-pointer]) .brw-key:focus-visible {
 /* In control: one left edge; the actions line up with the request's first line. */
 .brw-ac.is-control .brw-ac__head {
   align-items: flex-start;
-  padding: 12px 10px 10px 14px;
+  padding: 12px 10px 10px 16px;
 }
 .brw-ac.is-control .brw-ac__head .brw-ac__acts {
   margin-top: -2px;
@@ -482,8 +482,8 @@ html:not([data-pointer]) .brw-ac__tt:focus-visible {
 }
 .brw-ac__tx b {
   font-size: 14px;
-  font-weight: 650;
-  letter-spacing: -0.005em;
+  font-weight: 500;
+  letter-spacing: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -511,7 +511,7 @@ html:not([data-pointer]) .brw-ac__tt:focus-visible {
   gap: 6px;
   min-width: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .brw-ac__tx small span {
@@ -560,7 +560,7 @@ html:not([data-pointer]) .brw-ac__tt:focus-visible {
   box-shadow: inset 0 0 0 1px var(--line2);
   color: var(--ink2);
   font-size: 9.5px;
-  font-weight: 750;
+  font-weight: 500;
   text-transform: uppercase;
 }
 .brw-stile--lg {
@@ -630,7 +630,7 @@ html:not([data-pointer]) .brw-ac__tt:focus-visible {
   padding: 4px 4px 4px 10px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--ink2);
@@ -651,7 +651,7 @@ html:not([data-pointer]) .brw-ac__tt:focus-visible {
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
   background: var(--raised);
   box-shadow: var(--e2);
@@ -694,7 +694,7 @@ html:not([data-pointer]) .brw-ac__page.is-control:focus-visible {
 .brw-skel {
   position: absolute;
   inset: 0;
-  padding: 26px;
+  padding: 28px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -741,7 +741,7 @@ html:not([data-pointer]) .brw-ac__page.is-control:focus-visible {
 .brw-dim__box small {
   font-weight: 400;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 /*
  * Over a picture the person should still see, dimmed and not frosted: a switch between watching and control, or the
@@ -805,7 +805,7 @@ html:not([data-pointer]) .brw-ac__stage[tabindex]:focus-visible {
 }
 .brw-ac__fail b {
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 500;
 }
 /* Handing back: "Deixar um recado" beside the row's title, quieter than its buttons. */
 .brw-ac__add {
@@ -876,7 +876,7 @@ html:not([data-pointer]) .brw-ac__stage[tabindex]:focus-visible {
   flex: none;
   max-width: 40%;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--faint);
   white-space: nowrap;
   overflow: hidden;
@@ -895,7 +895,7 @@ html:not([data-pointer]) .brw-ac__stage[tabindex]:focus-visible {
   bottom: calc(100% - 4px);
   display: flex;
   gap: 4px;
-  padding: 5px;
+  padding: 4px;
   border-radius: 12px;
   background: var(--raised);
   box-shadow: var(--e3);
@@ -911,7 +911,7 @@ html:not([data-pointer]) .brw-ac__stage[tabindex]:focus-visible {
   place-items: center;
   border-radius: 7px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
   background: var(--sunken);
   box-shadow: inset 0 -1px 0 var(--line2);
@@ -948,7 +948,7 @@ html:not([data-pointer]) .brw-kc:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px;
+  padding: 16px;
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-cut);
   background: var(--card-well, var(--surface-sunken));
   box-shadow: var(--card-well-shadow, inset 0 0 0 1px var(--line));
@@ -970,7 +970,7 @@ html:not([data-pointer]) .brw-kc:focus-visible {
 }
 .brw-steps__headline > b {
   flex: 1 1 auto;
-  font-weight: 650;
+  font-weight: 500;
 }
 .brw-steps__wait {
   display: inline-flex;
@@ -978,7 +978,7 @@ html:not([data-pointer]) .brw-kc:focus-visible {
   gap: 6px;
   color: var(--faint);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .brw-steps__grid {
   display: grid;
@@ -1010,7 +1010,7 @@ html:not([data-pointer]) .brw-kc:focus-visible {
   color: var(--bg);
   font-size: 11px;
   font-style: normal;
-  font-weight: 650;
+  font-weight: 500;
 }
 .brw-step__shot {
   position: relative;
@@ -1045,12 +1045,12 @@ html:not([data-pointer]) .brw-kc:focus-visible {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 9px;
+  gap: 8px;
   height: 24px;
   padding: 0 10px;
   background: color-mix(in srgb, var(--ink) 6%, var(--surface-raised));
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .brw-mbar > span:not(.brw-mbar__me) {
   width: 11px;
@@ -1082,7 +1082,7 @@ html:not([data-pointer]) .brw-kc:focus-visible {
   box-shadow: var(--e2);
 }
 .brw-mmenu span {
-  padding: 3px 7px;
+  padding: 4px 8px;
   border-radius: 4px;
   white-space: nowrap;
 }
@@ -1093,7 +1093,7 @@ html:not([data-pointer]) .brw-kc:focus-visible {
 .brw-mmenu hr {
   width: auto;
   height: 1px;
-  margin: 3px 4px;
+  margin: 4px 4px;
   border: 0;
   background: var(--line);
 }
@@ -1111,18 +1111,18 @@ html:not([data-pointer]) .brw-kc:focus-visible {
   background: color-mix(in srgb, var(--ink) 5%, var(--surface-raised));
   color: var(--muted);
   font-size: 9.5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .brw-mwin__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 5px 10px;
+  padding: 4px 10px;
   border-top: 1px solid var(--line);
 }
 .brw-mwin__row[data-hl] {
   background: color-mix(in srgb, var(--mac-accent) 10%, transparent);
-  font-weight: 600;
+  font-weight: 500;
 }
 .brw-mwin__row i {
   position: relative;
@@ -1177,7 +1177,7 @@ html:not([data-pointer]) .brw-kc:focus-visible {
   gap: 6px;
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 @media (max-width: 760px) {
   .brw-steps__grid {
@@ -1213,7 +1213,7 @@ html:not([data-pointer]) .brw-kc:focus-visible {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   height: 13px;
   padding: 0 6px;
   background: color-mix(in srgb, var(--raised) 70%, var(--sunken));
@@ -1239,7 +1239,7 @@ html:not([data-pointer]) .brw-kc:focus-visible {
 }
 .brw-ac.brw-trail .brw-trail__log {
   max-height: none;
-  padding: 6px 14px 10px;
+  padding: 6px 16px 10px;
   border-top: 1px solid var(--line);
 }
 .brw-trail__log > li.brw-trail__page {
@@ -1252,7 +1252,7 @@ html:not([data-pointer]) .brw-kc:focus-visible {
   align-items: center;
   gap: 8px;
   min-height: 30px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink2);
 }
 .brw-trail__site > span {
@@ -1284,7 +1284,7 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
 }
 .brw-trail__page ol {
   margin: 0;
-  padding: 0 0 0 22px;
+  padding: 0 0 0 24px;
 }
 .brw-trail__page ol li {
   list-style: none;
@@ -1332,8 +1332,8 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
   justify-self: center;
 }
 .brw-trail__times {
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--ink2);
   background: var(--plate);
   border-radius: 6px;
@@ -1416,7 +1416,7 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
   all: unset;
   flex: 1;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: normal;
   color: var(--ink);
 }
@@ -1433,7 +1433,7 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
   flex-basis: 100%;
   margin: 0;
   color: var(--danger);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* Full screen (the browser's own, or the card filling the window): the page takes all the room left. */
@@ -1471,7 +1471,7 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
    Assumir, Parar and full screen show over the page on hover. In control, the frame turns graphite. */
 .brw-ac.brw-mf {
   max-width: var(--msg-card-w);
-  padding: 0 5px 5px;
+  padding: 0 4px 4px;
   border-radius: 18px 18px 18px 6px;
   overflow: visible;
   box-shadow: none;
@@ -1509,7 +1509,7 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
   min-width: 0;
 }
 .brw-mf__site b {
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1539,7 +1539,7 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
 .brw-site-icon--letter {
   color: var(--site-ink);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1;
   text-transform: uppercase;
 }
@@ -1550,7 +1550,7 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
   position: relative;
   display: inline-flex;
   align-items: flex-start;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
   max-width: 55%;
   white-space: nowrap;
@@ -1661,7 +1661,7 @@ html:not([data-pointer]) .brw-mf__now:focus-visible .brw-mf__hist {
   list-style: none;
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) auto;
-  gap: 9px;
+  gap: 8px;
   align-items: start;
   padding: 6px 8px;
   border-radius: 9px;
@@ -1684,7 +1684,7 @@ html:not([data-pointer]) .brw-mf__now:focus-visible .brw-mf__hist {
 }
 .brw-mf__hist li small {
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .brw-mf__hist .ac-pixspin {
@@ -1762,7 +1762,7 @@ html:not([data-pointer]) .brw-mf__now:focus-visible .brw-mf__hist {
   min-height: 40px;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   padding: 0 10px 0 12px;
   font-size: 13px;
   color: var(--ink2);
@@ -1773,7 +1773,7 @@ html:not([data-pointer]) .brw-mf-end__row:focus-visible {
   border-radius: inherit;
 }
 .brw-mf-end__row > b {
-  font-weight: 600;
+  font-weight: 500;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -1786,7 +1786,7 @@ html:not([data-pointer]) .brw-mf-end__row:focus-visible {
 .brw-mf-end__sum {
   flex: none;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .brw-mf-end__chev {
@@ -1804,7 +1804,7 @@ html:not([data-pointer]) .brw-mf-end__row:focus-visible {
   padding: 0 12px 8px 39px;
 }
 .brw-ac.brw-mf-end .brw-mf-end__log {
-  margin: 0 5px 5px;
+  margin: 0 4px 4px;
   border-top: 0;
   border-radius: calc(var(--radius-item) - 5px) calc(var(--radius-item) - 5px) calc(var(--radius-item) - 5px) 2px;
   background: var(--raised);
@@ -1828,8 +1828,8 @@ html:not([data-pointer]) .brw-mf-end__row:focus-visible {
 }
 .brw-dim__lines > small .ac-who > b {
   color: var(--ink2);
-  font-weight: 600;
+  font-weight: 500;
 }
 .cmp-status.is-done .ac-who > b {
-  font-weight: 600;
+  font-weight: 500;
 }
