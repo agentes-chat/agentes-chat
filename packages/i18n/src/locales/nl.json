@@ -21178,6 +21178,10 @@
       "label": "Browser sluiten",
       "description": "Sluit de browser van de agent. Logins blijven bewaard."
     },
+    "browser_evaluate": {
+      "label": "Script op de pagina uitvoeren",
+      "description": "Voert een JavaScript-expressie uit op de huidige pagina en geeft het resultaat terug (editor-API's, paginastatus)."
+    },
     "browser_profile": {
       "label": "Browserprofiel wisselen",
       "description": "Wisselt tussen de eigen browser van de agent en de gedeelde profielen die hij mag gebruiken."

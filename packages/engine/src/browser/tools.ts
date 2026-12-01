@@ -97,6 +97,14 @@ import {
 } from "../vault";
 import type { BrowserPageReader } from "../web-tools";
 import {
+  createScriptGuard,
+  EVALUATE_MAX_CHARS,
+  EVALUATE_MAX_EXPRESSION,
+  evaluateCommand,
+  evaluated,
+  SCRIPTED_TEXT,
+} from "./evaluate";
+import {
   ASK_PERSON_TOOL,
   agentUsesScreen,
   browserOnDesktop,
@@ -133,7 +141,13 @@ import {
   observationOf,
   type VaultTyping,
 } from "./surface";
-import { BROWSER_SCOPE, BROWSER_TOOL_INFO, type BrowserToolName } from "./types";
+import {
+  BROWSER_EVALUATE_INFO,
+  BROWSER_EVALUATE_TOOL,
+  BROWSER_SCOPE,
+  BROWSER_TOOL_INFO,
+  type BrowserToolName,
+} from "./types";
 
 export {
   type AgentBrowserStatus,
@@ -315,6 +329,8 @@ export interface BrowserToolDeps {
   errors?: ErrorReporter;
   /** The Vault (ADR 0144): a `type_secret` with `login` types a saved login. Without it, logins are refused. */
   vault?: VaultDeps;
+  /** `BROWSER_EVALUATE`: offers `browser_evaluate`. Off (default): the tool is not offered to any agent. */
+  evaluate?: boolean;
 }
 
 /** One report per computer and kind of Chrome failure this often, at most: an agent may try again and again. */
@@ -793,9 +809,12 @@ const NO_JUDGE: Judge = {
  * are typed by the runner from what `request_secret` delivered: the value
  * never reaches the server.
  */
-export function createBrowserToolSource(
-  deps: BrowserToolDeps,
-): ToolSource & { readPage: BrowserPageReader; screens: ScreenRenderer } {
+export function createBrowserToolSource(deps: BrowserToolDeps): ToolSource & {
+  readPage: BrowserPageReader;
+  screens: ScreenRenderer;
+  /** Whether a script ran in the agent's own browser since it last started: no person is asked in then. */
+  scripted: (ctx: ToolContext) => Promise<boolean>;
+} {
   const hub = deps.machines?.hub;
   const judge = deps.judge ?? NO_JUDGE;
   const targets = deps.targets ?? createTargetCache();
@@ -803,6 +822,8 @@ export function createBrowserToolSource(
   /** The page each agent last saw: what changes are counted from, and the first target found on. */
   const seen = createLookMemory(now);
   const seenKey = screenKey;
+  /** A script and a credential never meet in one Chrome of the agent's own (`browser_evaluate`). */
+  const scripts = createScriptGuard(now);
 
   /** Bia's card says she waits for Ada's profile, and stops saying it once she has it (or gave up). */
   const announceWait = (
@@ -1281,6 +1302,10 @@ export function createBrowserToolSource(
     }
     const linked = await linkFor(ctx);
     if (!linked.ok) return { content: linked.text, isError: true };
+    const typesSecret = steps.some((s) => s.do === "type_secret");
+    if (typesSecret && !linked.profile && scripts.scripted(await seenKey(ctx))) {
+      return { content: SCRIPTED_TEXT, isError: true };
+    }
     // A `file:<path>` text is read from the agent's folder now; the report keeps the path, never the text.
     const pasted = new Map<ScreenStep, { given: string; length: number }>();
     steps = steps.slice();
@@ -1372,6 +1397,8 @@ export function createBrowserToolSource(
       r.typed = `${file.given} (${file.length} characters)`;
     }
     options.onReport?.(report);
+    // A script could read a typed secret back: none runs in this browser until it restarts.
+    if (typesSecret && !linked.profile) scripts.typed(key);
     // The agent has seen the page (the report shows it), or opened one of its own; not when a person
     // changed it meanwhile (the read-first guard stays for the next call).
     if (!handedBack && (report.after || report.steps.some((s) => s.status === "done" && s.step.do === "open"))) {
@@ -1435,6 +1462,7 @@ export function createBrowserToolSource(
       }
       const linked = await linkFor(ctx);
       if (!linked.ok) return { content: linked.text, isError: true };
+      if (!linked.profile && scripts.scripted(await seenKey(ctx))) return { content: SCRIPTED_TEXT, isError: true };
       const at = await linked.link.act({ command: "get", args: ["url"], timeoutSeconds: COMMAND_SECONDS });
       const website = at.ok ? pageOrigin(urlOf(at.data)) : null;
       if (!website?.startsWith("https://")) {
@@ -1532,7 +1560,7 @@ export function createBrowserToolSource(
   }
 
   const tool = (
-    name: Exclude<BrowserToolName, "browser_ask_person">,
+    name: Exclude<BrowserToolName, "browser_ask_person"> | typeof BROWSER_EVALUATE_TOOL,
     description: string,
     inputSchema: JsonSchema,
     execute: (input: Record<string, unknown>, ctx: ToolContext) => Promise<ToolOutput>,
@@ -1615,6 +1643,78 @@ export function createBrowserToolSource(
     required: ["target", ...required],
     additionalProperties: false,
   });
+
+  /**
+   * `browser_evaluate` (only with `BROWSER_EVALUATE`): the runner's `eval` on the current page of the agent's own
+   * browser, for an agent with no site list. Never where a secret or a person's input may be (`scripts`); the answer is
+   * masked on the computer and here, and cut at 40,000 characters.
+   */
+  function evaluateTool(): ToolDefinition {
+    return tool(
+      BROWSER_EVALUATE_TOOL,
+      `${BROWSER_EVALUATE_INFO.description} Give one JavaScript expression (an async one is awaited); you get its JSON result, cut at ${EVALUATE_MAX_CHARS.toLocaleString("en-US")} characters, within 10 seconds. It runs with the page's own powers: use it for what browser_read can't see (an editor's API, page state), never to read secrets. It runs only in your own browser, never in one where a password or code was typed or a person took over until you close it (browser_close; logins stay). After it, close the browser before you type a password or ask a person in.`,
+      {
+        type: "object",
+        properties: {
+          expression: {
+            type: "string",
+            minLength: 1,
+            maxLength: EVALUATE_MAX_EXPRESSION,
+            description: "A JavaScript expression (`monaco.editor.getModels()[0].getValue().length`).",
+          },
+        },
+        required: ["expression"],
+        additionalProperties: false,
+      },
+      async (input, ctx) => {
+        const expression = str(input.expression);
+        if (!expression.trim() || expression.length > EVALUATE_MAX_EXPRESSION) {
+          return {
+            content: `Give one expression of up to ${EVALUATE_MAX_EXPRESSION.toLocaleString("en-US")} characters.`,
+            isError: true,
+          };
+        }
+        // The site list is checked on the page's address only: a script's own requests would go past it.
+        const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
+        if ((agent?.browserAllowedDomains ?? []).length > 0) {
+          return { content: "You may use only some sites, so no script runs in your browser.", isError: true };
+        }
+        const linked = await linkFor(ctx);
+        if (!linked.ok) return { content: linked.text, isError: true };
+        if (linked.profile) {
+          return {
+            content: `No script runs in the shared profile "${linked.profile.name}": switch to your own browser (browser_profile "own").`,
+            isError: true,
+          };
+        }
+        const key = await seenKey(ctx);
+        const since = scripts.cleanSince(key);
+        if (!since || (await handedBackSince(ctx.db, ctx, since))) {
+          return {
+            content:
+              "Your browser may hold a password, a code or a person's input, so nothing ran. Close it (browser_close; logins stay), open the page again and try again.",
+            isError: true,
+          };
+        }
+        scripts.ran(key);
+        const r = await linked.link.act(evaluateCommand(expression));
+        // A script that never yields (a busy loop) holds the page past the time bound: a restart frees it.
+        if (!r.ok) {
+          return {
+            content: `${neutralizeUntrusted(r.text)} If the page stays stuck, close your browser (browser_close; logins stay).`,
+            isError: true,
+          };
+        }
+        const out = evaluated(r.data);
+        if (!out.ok) return { content: neutralizeUntrusted(out.error), isError: true };
+        const note = out.cut
+          ? `\n(Cut at ${EVALUATE_MAX_CHARS.toLocaleString("en-US")} characters: the result is longer.)`
+          : "";
+        return { content: `${wrapPage(out.text || "(empty)")}${note}` };
+      },
+      { onThePage: true },
+    );
+  }
 
   const definitions: ToolDefinition[] = [
     tool(
@@ -2120,15 +2220,20 @@ export function createBrowserToolSource(
       `${BROWSER_TOOL_INFO.browser_close.description} To restart your browser, close it and open the page again with browser_open. While a person has your browser, close it only when the person using it asks you to restart it: that ends their turn. It also closes by itself after a while unused.`,
       { type: "object", properties: {}, additionalProperties: false },
       async (_input, ctx) => {
-        seen.forget(await seenKey(ctx));
-        return run(
+        const key = await seenKey(ctx);
+        seen.forget(key);
+        const own = !(await runBrowserProfile(ctx.db, ctx));
+        const out = await run(
           ctx,
           { command: "close", args: [], timeoutSeconds: COMMAND_SECONDS },
           () => "Closed. Logins stay saved.",
         );
+        if (own && !out.isError) scripts.closed(key);
+        return out;
       },
       { restarts: true },
     ),
+    ...(deps.evaluate ? [evaluateTool()] : []),
   ];
 
   /**
@@ -2296,6 +2401,7 @@ export function createBrowserToolSource(
     name: "browser",
     readPage,
     screens,
+    scripted: async (ctx) => scripts.scripted(await seenKey(ctx)),
     async tools(ctx) {
       if (!hub) return [];
       // Most agents have no browser: the cached grants decide before any machine lookup. Without them the
@@ -2305,7 +2411,11 @@ export function createBrowserToolSource(
       const profiles = await agentBrowserProfiles(ctx.db, ctx.orgId, ctx.agentId);
       const status = await machineOf(ctx);
       if (!status.available && profiles.length === 0) return [];
-      const offered = profiles.length > 0 ? [...definitions, profileTool(profiles)] : definitions;
+      // A site list is checked on the page's address only, never on a script's own requests: no scripts there.
+      const agent = deps.evaluate ? await getAgentCached(ctx.db, ctx.orgId, ctx.agentId) : null;
+      const listed = (agent?.browserAllowedDomains ?? []).length > 0;
+      const mine = listed ? definitions.filter((t) => t.name !== BROWSER_EVALUATE_TOOL) : definitions;
+      const offered = profiles.length > 0 ? [...mine, profileTool(profiles)] : mine;
       // A browser password needs `request_secret`: the computer's tools offer it when the agent may run code
       // there; otherwise this source does, bound to one site (one tool by that name either way).
       const sandboxOffers =

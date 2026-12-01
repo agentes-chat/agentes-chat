@@ -20400,6 +20400,10 @@
       "label": "브라우저 닫기",
       "description": "에이전트의 브라우저를 닫아요. 로그인은 유지돼요."
     },
+    "browser_evaluate": {
+      "label": "페이지에서 스크립트 실행",
+      "description": "현재 페이지에서 JavaScript 식을 실행하고 결과를 돌려줍니다(편집기 API, 페이지 상태)."
+    },
     "browser_profile": {
       "label": "브라우저 프로필 전환",
       "description": "에이전트 자신의 브라우저와 사용할 수 있는 공유 프로필 사이를 전환해요."

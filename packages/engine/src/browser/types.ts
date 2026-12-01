@@ -36,6 +36,16 @@ export const BROWSER_TOOLS = [
 
 export type BrowserToolName = (typeof BROWSER_TOOLS)[number];
 
+/**
+ * The tool that runs a script on the page (`BROWSER_EVALUATE`): not in `BROWSER_TOOLS`, so it is offered, and listed on
+ * the access page, only where the server turned it on.
+ */
+export const BROWSER_EVALUATE_TOOL = "browser_evaluate";
+export const BROWSER_EVALUATE_INFO = {
+  label: "Run a script on the page",
+  description: "Runs a JavaScript expression in the current page and returns its result (editor APIs, page state).",
+};
+
 /** Labels and descriptions (English); the app translates them by tool name. */
 export const BROWSER_TOOL_INFO: Record<BrowserToolName, { label: string; description: string }> = {
   browser_do: {
