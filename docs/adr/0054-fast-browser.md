@@ -229,3 +229,17 @@ irreversible action.
 Typing accepts up to 100,000 UTF-16 code units and 120,000 UTF-8 bytes per step. The server can
 split the text at a Unicode character boundary to fit the existing runner's per-command limit.
 The 10,000-character limits on `fill` and text-based waits are unchanged.
+
+### Finding editors and pasting from a file
+
+A whole-page `browser_read` ends with an "Editors" list gathered by one extra `eval` in the same batch
+(CodeMirror 5 and 6, Monaco, Ace, contenteditable regions, large or code-like textareas, same-origin
+iframes holding one of these, canvas editors as a point). At most ten entries, each with a `css:` selector
+that matched exactly one element in the page. An editor in an iframe is `css:<iframe> >>> <editor>`, one
+level deep. The list sits inside the page's untrusted block.
+
+`browser_type` and `browser_fill` take `file:<path>` as the text: the server reads that file from the
+agent's own folder with the runner's existing `read` op (relative path, no `..`; the runner refuses
+secret files), up to the same 100,000 characters, and inserts it as one edit. A `fill` over 10,000
+characters selects the field's contents and inserts. The report and trail keep `file:<path>` and the
+length, never the text. No runner change.
