@@ -4879,6 +4879,12 @@
     "signed_out": "<from/> 계정의 로그인이 끝나서 <to/> 계정으로 이어서 했어요",
     "not_shared": "<from/> 계정이 요청한 사람에게 답하지 않아서 <to/> 계정으로 이어서 했어요"
   },
+  "runJudgeFallback": {
+    "timeout": "모델 판정이 시간 초과되어 {{model}}에서 {{effort}} 노력으로 실행했어요",
+    "error": "모델 판정이 실패해서 {{model}}에서 {{effort}} 노력으로 실행했어요",
+    "none": "사용할 수 있는 모델 판정이 없어서 {{model}}에서 {{effort}} 노력으로 실행했어요",
+    "topTier": "최상위 모델"
+  },
   "channelRefs": {
     "list": "채널",
     "label": "채널 #{{name}}",
