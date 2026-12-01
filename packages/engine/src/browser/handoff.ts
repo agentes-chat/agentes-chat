@@ -72,6 +72,7 @@ import { SandboxUnavailableError } from "../sandbox";
 import { closedRefusal } from "../standing";
 import { grantedScopeKeys, isAllowed, toolAccess } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
+import { SCRIPTED_TEXT } from "./evaluate";
 import { getBrowserProfile, runBrowserProfile } from "./profiles";
 import { agentBrowserStatus, browserUnavailableText } from "./status";
 import {
@@ -951,7 +952,12 @@ async function browserUrl(hub: MachineCaller, machineId: string, agent: { id: st
 }
 
 export function createBrowserHandoffToolSource(
-  deps: { pubsub?: PubSub; machines?: { hub: MachineCaller } } = {},
+  deps: {
+    pubsub?: PubSub;
+    machines?: { hub: MachineCaller };
+    /** A script ran in the agent's own browser since it last started (`browser_evaluate`): no person is asked in. */
+    scripted?: (ctx: ToolContext) => Promise<boolean>;
+  } = {},
 ): ToolSource {
   const hub = deps.machines?.hub;
   /** The computer a request goes to, or why it can't be asked there. */
@@ -1010,6 +1016,8 @@ export function createBrowserHandoffToolSource(
         isError: true,
       };
     }
+    // A script's listeners would read what the person types (its browser may show on the desktop too).
+    if (await deps.scripted?.(ctx)) return { content: SCRIPTED_TEXT, isError: true };
     const place = await places[screen](ctx);
     if ("unavailable" in place) return { content: place.unavailable, isError: true };
     if (!place.online) {
