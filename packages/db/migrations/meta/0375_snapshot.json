@@ -1,5 +1,5 @@
 {
-  "id": "c1bc6130-6c08-4b2a-bca4-3a90cb57c93e",
+  "id": "d03a98fa-d6ba-4937-8102-1fb4bd712afe",
   "prevId": "99abff30-9c5a-4fbf-bd61-55bea62ba80f",
   "version": "7",
   "dialect": "postgresql",
@@ -5770,6 +5770,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "connector_connections_agent_id_index": {
+          "name": "connector_connections_agent_id_index",
+          "columns": [
+            {
+              "expression": "agent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"connector_connections\".\"agent_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}

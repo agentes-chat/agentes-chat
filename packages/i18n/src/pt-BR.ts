@@ -17104,7 +17104,9 @@ export const ptBR = {
       ownClientId: "Confira o ID do cliente: uma palavra só, como o provedor mostra.",
       clientRefused: "O servidor recusou este cliente. Confira o ID e o segredo, como o provedor mostra.",
       clientSecret: "Digite o segredo do cliente, como o provedor mostra.",
-      noClientCredentials: "O login do servidor MCP não deixa um agente entrar como ele mesmo. Conecte como uma pessoa.",
+      clientScope: "O servidor recusou os escopos digitados. Confira-os, separados por espaços, ou deixe em branco.",
+      noClientCredentials:
+        "O login do servidor MCP não deixa um agente entrar como ele mesmo. Conecte como uma pessoa.",
       clientAlone: "O login próprio de um agente é da equipe, sem chave de API nem cabeçalhos junto.",
       otherAgent: "Esta conexão entra como outro agente, então é só daquele agente.",
     },

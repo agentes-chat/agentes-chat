@@ -5,6 +5,8 @@ import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamable
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
+  acceptCustomSuggestion,
+  accessMatrix,
   type ConnectorDeps,
   type CustomDeps,
   clientRefused,
@@ -18,9 +20,11 @@ import {
   createConnectorToolSource,
   createToolGateway,
   decideApproval,
+  deleteAgent,
   drainOutbox,
   ForbiddenError,
   fillTitle,
+  getAgentAccess,
   listApprovals,
   listConnections,
   listCustomServers,
@@ -28,8 +32,11 @@ import {
   type McpConnect,
   MisconfiguredError,
   mcpSessionOver,
+  missingPermissions,
   noteRefusedSignIn,
+  pendingConnectors,
   postPersonMessage,
+  resolveApps,
   revokeConnection,
   saveCustomTools,
   setAgentAccess,
@@ -979,8 +986,29 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
    * A gateway behind OAuth and the authorization server its metadata names: client credentials by HTTP Basic, tokens
    * of `life` seconds, `revoked` clients refused with `invalid_client`.
    */
-  function gatewayAuth(options: { grants?: string[]; life?: number } = {}) {
-    const seen = { forms: [] as URLSearchParams[], auth: [] as (string | null)[], revoked: new Set<string>() };
+  function gatewayAuth(
+    options: {
+      grants?: string[];
+      life?: number;
+      /** The token's life sent as a string, as some endpoints do. */
+      stringLife?: boolean;
+      /** Metadata for software alone: no authorization endpoint. */
+      tokenOnly?: boolean;
+      /** The token endpoint's `token_endpoint_auth_methods_supported`. */
+      authMethods?: string[];
+    } = {},
+  ) {
+    const seen = {
+      forms: [] as URLSearchParams[],
+      auth: [] as (string | null)[],
+      revoked: new Set<string>(),
+      /** Answers the token endpoint gives next, before its usual one (a proxy's 403). */
+      next: [] as Response[],
+      /** The gateway refuses every token (a client its policies don't take). */
+      refuseAll: false,
+      /** Tokens the gateway refuses (ended early). */
+      refused: new Set<string>(),
+    };
     const tokens = new Map<string, string>();
     const http = (async (input: string | URL, init?: RequestInit) => {
       const url = new URL(String(input));
@@ -1002,9 +1030,9 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
       if (url.toString() === "https://login.example.com/pool/.well-known/openid-configuration") {
         return Response.json({
           issuer: "https://login.example.com/pool",
-          authorization_endpoint: "https://auth.example.com/oauth2/authorize",
+          ...(options.tokenOnly ? {} : { authorization_endpoint: "https://auth.example.com/oauth2/authorize" }),
           token_endpoint: "https://auth.example.com/oauth2/token",
-          token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
+          token_endpoint_auth_methods_supported: options.authMethods ?? ["client_secret_basic", "client_secret_post"],
           grant_types_supported: options.grants ?? ["authorization_code", "refresh_token", "client_credentials"],
         });
       }
@@ -1013,6 +1041,8 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
         const auth = new Headers(init?.headers).get("authorization");
         seen.forms.push(form);
         seen.auth.push(auth);
+        const next = seen.next.shift();
+        if (next) return next;
         const [id, secret] = Buffer.from((auth ?? "").replace(/^Basic /, ""), "base64")
           .toString()
           .split(":");
@@ -1021,15 +1051,21 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
         }
         const token = `${id}-at-${seen.forms.length}`;
         tokens.set(token, id);
-        return Response.json({ access_token: token, token_type: "Bearer", expires_in: options.life ?? 300 });
+        const life = options.life ?? 300;
+        return Response.json({
+          access_token: token,
+          token_type: "Bearer",
+          expires_in: options.stringLife ? String(life) : life,
+        });
       }
       return new Response("not found", { status: 404 });
     }) as unknown as typeof fetch;
     /** The gateway's MCP side: a token's client sees its own tool only; `calls` keeps who called what. */
     const calls: { client: string; tool: string }[] = [];
     const connect: McpConnect = async (_connection, headers) => {
-      const client = tokens.get((headers.authorization ?? "").replace(/^Bearer /, ""));
-      if (!client) throw new StreamableHTTPError(401, "Missing Bearer token");
+      const token = (headers.authorization ?? "").replace(/^Bearer /, "");
+      const client = tokens.get(token);
+      if (!client || seen.refuseAll || seen.refused.has(token)) throw new StreamableHTTPError(401, "invalid_token");
       const server = new McpServer({ name: "gateway", version: "1" });
       const tool = TOOLS[client] ?? "";
       server.registerTool(
@@ -1065,8 +1101,8 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
   async function connectAs(deps: CustomDeps, agentId: string, clientId: string, extra: { connectionId?: string } = {}) {
     const started = await connectCustomServer(deps, f.owner.id, f.org.id, {
       serverUrl: GATEWAY,
-      label: "Roder",
-      client: { agentId, clientId, clientSecret: CLIENTS[clientId] ?? "wrong-secret", scopes: "roder/read_books" },
+      label: "Gateway",
+      client: { agentId, clientId, clientSecret: CLIENTS[clientId] ?? "wrong-secret", scopes: "gateway/read_books" },
       ...extra,
     });
     if (started.status !== "connected") throw new Error(`expected connected, got ${started.status}`);
@@ -1106,14 +1142,14 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
     const deps = customDeps(f, gw);
     const legal = await legalAgent(f);
     const cfo = await connectAs(deps, f.agent.id, "cfo-client");
-    expect(cfo).toMatchObject({ authType: "client_credentials", agentIds: [f.agent.id], label: "Roder (Dev)" });
+    expect(cfo).toMatchObject({ authType: "client_credentials", agentIds: [f.agent.id], label: "Gateway (Dev)" });
     // One client-credentials request at the endpoint Cognito-style metadata named, by HTTP Basic, for the gateway.
     expect(gw.seen.forms.map((form) => Object.fromEntries(form))).toEqual([
-      { grant_type: "client_credentials", scope: "roder/read_books", resource: GATEWAY },
+      { grant_type: "client_credentials", scope: "gateway/read_books", resource: GATEWAY },
     ]);
     expect(gw.seen.auth).toEqual([`Basic ${Buffer.from("cfo-client:cfo-secret-1234").toString("base64")}`]);
     const second = await connectAs(deps, legal.id, "legal-client");
-    expect(second).toMatchObject({ agentIds: [legal.id], label: "Roder (Legal)" });
+    expect(second).toMatchObject({ agentIds: [legal.id], label: "Gateway (Legal)" });
 
     // The secret and the tokens are sealed at rest and in no answer of any kind.
     const rows = await f.db.select().from(schema.connectorConnections);
@@ -1160,6 +1196,23 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
       }),
     ).rejects.toMatchObject({ code: "connector.no_client_credentials" });
     expect(noSoftware.seen.forms).toEqual([]);
+    // The token endpoint's own reasons say what to fix: a client not allowed to sign in as software, a wrong scope.
+    gw.seen.next.push(Response.json({ error: "unauthorized_client" }, { status: 400 }));
+    await expect(connectAs(deps, f.agent.id, "cfo-client")).rejects.toMatchObject({
+      code: "connector.no_client_credentials",
+    });
+    gw.seen.next.push(Response.json({ error: "invalid_scope" }, { status: 400 }));
+    await expect(connectAs(deps, f.agent.id, "cfo-client")).rejects.toMatchObject({ code: "connector.client_scope" });
+    // A token endpoint that takes no secret (only signed assertions) is refused before the secret goes anywhere.
+    const signed = gatewayAuth({ authMethods: ["private_key_jwt"] });
+    await expect(connectAs(customDeps(f, signed), f.agent.id, "cfo-client")).rejects.toMatchObject({
+      code: "connector.no_client_credentials",
+    });
+    expect(signed.seen.forms).toEqual([]);
+    expect(await f.db.select().from(schema.connectorConnections)).toHaveLength(2);
+    // Accepting its suggested levels names its own agent alone as one that may still need it.
+    const accepted = await acceptCustomSuggestion(deps, f.owner.id, f.org.id, second.id);
+    expect(accepted.agentsWithoutAccess.map((a) => a.id)).toEqual([]);
   });
 
   test("the token is held until a minute before it ends, then fetched again; a 401 drops it; invalid_client marks it to reconnect", async () => {
@@ -1235,12 +1288,12 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
     // Each agent lists its own connection's tools and nothing of the other's, even with every tool granted.
     const none = { all: false, connectors: {}, scopes: [], tools: { allow: [], deny: [] } };
     await setAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id, { ...none, all: true });
-    expect((await gateway.list(asCfo)).map((t) => t.name)).toEqual(["roder_books___list_invoices"]);
-    expect((await gateway.list(asLegal)).map((t) => t.name)).toEqual(["roder_2_mail___search_threads"]);
+    expect((await gateway.list(asCfo)).map((t) => t.name)).toEqual(["gateway_books___list_invoices"]);
+    expect((await gateway.list(asLegal)).map((t) => t.name)).toEqual(["gateway_2_mail___search_threads"]);
     // Its tool runs as its own client; the other agent's tool is one it doesn't have.
-    const own = await gateway.invoke(asCfo, { toolUseId: "t1", name: "roder_books___list_invoices", input: {} });
+    const own = await gateway.invoke(asCfo, { toolUseId: "t1", name: "gateway_books___list_invoices", input: {} });
     expect(own).toMatchObject({ type: "result", output: { isError: false } });
-    const other = await gateway.invoke(asCfo, { toolUseId: "t2", name: "roder_2_mail___search_threads", input: {} });
+    const other = await gateway.invoke(asCfo, { toolUseId: "t2", name: "gateway_2_mail___search_threads", input: {} });
     expect(other).toMatchObject({ type: "result", output: { isError: true, data: { code: "tool.unknown" } } });
     expect(gw.calls).toEqual([{ client: "cfo-client", tool: "books___list_invoices" }]);
 
@@ -1252,7 +1305,7 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
       scope: "connector:*",
       sensitive: false,
       agentId: legal.id,
-      run: async () => ({ content: "ran", isError: false }),
+      execute: async () => ({ content: "ran", isError: false }),
     };
     const loose = createToolGateway({ sources: [{ name: "loose", tools: async () => [stray] }] });
     await setAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id, { ...none, all: true });
@@ -1285,5 +1338,120 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
         connectionId: law.id,
       }),
     ).rejects.toMatchObject({ code: "connector.other_agent" });
+  });
+
+  test("no other agent's access, card, prompt or new grant offers it; deleting its agent revokes it and erases the client", async () => {
+    f = await setup();
+    const gw = gatewayAuth();
+    const deps = customDeps(f, gw);
+    const legal = await legalAgent(f);
+    const law = await connectAs(deps, legal.id, "legal-client");
+    await saveCustomTools(deps, f.owner.id, f.org.id, law.id, {
+      label: law.label,
+      tools: [{ name: "mail___search_threads", access: "read", label: "Search" }],
+    });
+    // Dev holds every tool: its tree shows nothing of Legal's connection, so saving it back is never refused.
+    const none = { all: false, connectors: {}, scopes: [], tools: { allow: [], deny: [] } };
+    await setAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id, { ...none, all: true });
+    const tree = await getAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id);
+    expect(tree.connectors.map((c) => c.connectionId)).not.toContain(law.id);
+    const back = Object.fromEntries(tree.connectors.map((c) => [c.connectionId, c.state !== "off"]));
+    await setAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id, { ...none, all: true, connectors: back });
+    expect((await getAgentAccess(f.db, f.owner.id, f.org.id, legal.id)).connectors.map((c) => c.connectionId)).toEqual([
+      law.id,
+    ]);
+    const matrix = await accessMatrix(f.db, f.owner.id, f.org.id);
+    const key = `${law.id}|gateway_mail___search_threads`;
+    expect([matrix.cells[f.agent.id]?.[key], matrix.cells[legal.id]?.[key]]).toEqual(["off", "inherited"]);
+    // Dev is never offered it through a card, a prompt line or a card's app names.
+    await setAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id, none);
+    const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id };
+    expect((await missingPermissions(ctx)).map((m) => m.connectionId)).not.toContain(law.id);
+    expect((await pendingConnectors(f.db, f.org.id, new Set(), f.agent.id)).map((p) => p.label)).not.toContain(
+      law.label,
+    );
+    expect([...(await resolveApps(f.db, f.org.id, [law.label])).found.keys()]).toEqual([]);
+    // Deleted for good, the agent takes its connection with it, and its client is no longer kept anywhere.
+    await deleteAgent({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, legal.id);
+    const [row] = await f.db
+      .select()
+      .from(schema.connectorConnections)
+      .where(eq(schema.connectorConnections.id, law.id));
+    expect([row?.revokedAt !== null, row?.secretCiphertext ?? null]).toEqual([true, null]);
+  });
+
+  test("a passing refusal keeps the sign-in; a refused token is fetched again once, and a client the gateway won't take is marked", async () => {
+    f = await setup();
+    const gw = gatewayAuth({ stringLife: true });
+    const deps = customDeps(f, gw);
+    const cfo = await connectAs(deps, f.agent.id, "cfo-client");
+    const row = async () =>
+      (await f.db.select().from(schema.connectorConnections).where(eq(schema.connectorConnections.id, cfo.id)))[0];
+    // A life sent as a string still says when the token ends.
+    expect((await row())?.tokenExpiresAt).not.toBeNull();
+    await saveCustomTools(deps, f.owner.id, f.org.id, cfo.id, {
+      label: cfo.label,
+      tools: [{ name: "books___list_invoices", access: "read", label: "Invoices" }],
+    });
+    const gateway = createToolGateway({ sources: [createConnectorToolSource(deps)] });
+    const asCfo = await runOf(f.agent.id);
+    const call = (id: string) =>
+      gateway.invoke(asCfo, { toolUseId: id, name: "gateway_books___list_invoices", input: {} });
+
+    // A proxy's 403 at the token endpoint is not the client refused: nothing is marked, the next call signs in.
+    gw.seen.next.push(new Response("forbidden", { status: 403 }));
+    await f.db
+      .update(schema.connectorConnections)
+      .set({ tokenExpiresAt: new Date(0) })
+      .where(eq(schema.connectorConnections.id, cfo.id));
+    const stale = await row();
+    if (!stale) throw new Error("gone");
+    const fetched = gw.seen.forms.length;
+    const passing = await connectionHeaders(deps, stale).catch((e: unknown) => e);
+    expect(gw.seen.forms.length).toBe(fetched + 1);
+    expect([passing instanceof ValidationError, passing instanceof TokenRefused]).toEqual([true, false]);
+    expect((await row())?.status).toBe("active");
+
+    // The gateway ending the token it holds early: the call goes once more with a new one, and runs.
+    const held = (await connectionHeaders(deps, stale)).authorization?.replace(/^Bearer /, "") ?? "";
+    gw.seen.refused.add(held);
+    expect(await call("t1")).toMatchObject({ type: "result", output: { isError: false } });
+    expect(gw.calls).toHaveLength(1);
+    expect((await row())?.status).toBe("active");
+
+    // Every token refused (the gateway doesn't take the client): after the one retry, Precisa reconectar.
+    gw.seen.refuseAll = true;
+    await f.db
+      .update(schema.connectorConnections)
+      .set({ updatedAt: new Date() })
+      .where(eq(schema.connectorConnections.id, cfo.id));
+    expect(await call("t2")).toMatchObject({ type: "result", output: { isError: true } });
+    expect((await row())?.status).toBe("needs_reconnect");
+    expect(gw.calls).toHaveLength(1);
+  });
+
+  test("Reconectar with nothing typed signs in again with the kept client; metadata for software alone connects; Composio is refused", async () => {
+    f = await setup();
+    const gw = gatewayAuth({ tokenOnly: true });
+    const deps = customDeps(f, gw);
+    const cfo = await connectAs(deps, f.agent.id, "cfo-client");
+    expect(cfo.authType).toBe("client_credentials");
+    await f.db
+      .update(schema.connectorConnections)
+      .set({ status: "needs_reconnect" })
+      .where(eq(schema.connectorConnections.id, cfo.id));
+    const again = await connectCustomServer(deps, f.owner.id, f.org.id, { serverUrl: GATEWAY, connectionId: cfo.id });
+    expect(again).toMatchObject({
+      status: "connected",
+      outcome: "reconnected",
+      server: { id: cfo.id, status: "active" },
+    });
+    expect(gw.seen.auth.at(-1)).toBe(`Basic ${Buffer.from("cfo-client:cfo-secret-1234").toString("base64")}`);
+    await expect(
+      connectCustomServer(deps, f.owner.id, f.org.id, {
+        serverUrl: "https://backend.composio.dev/api/v3.1/toolkits/gmail",
+        client: { agentId: f.agent.id, clientId: "cfo-client", clientSecret: "cfo-secret-1234" },
+      }),
+    ).rejects.toMatchObject({ code: "connector.no_client_credentials" });
   });
 });

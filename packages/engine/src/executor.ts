@@ -2901,7 +2901,7 @@ async function executeRunInner(
     const [pending, skillList, repositories, browsers, workApplies, choicesApply, sayNowHere, codeHere, voiceNow] =
       await Promise.all([
         deps.tools
-          ? pendingConnectors(db, run.orgId, new Set(granted.map((t) => t.name))).catch(() => [])
+          ? pendingConnectors(db, run.orgId, new Set(granted.map((t) => t.name)), run.agentId).catch(() => [])
           : ([] as { label: string; reason: string }[]),
         // Skills: only names and descriptions here; the body loads with `load_skill` (progressive disclosure).
         tools.some((t) => t.name === "load_skill") ? enabledSkills(db, run.orgId, agent.id, run.id) : [],

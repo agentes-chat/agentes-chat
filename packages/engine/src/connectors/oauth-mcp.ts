@@ -187,6 +187,41 @@ export const discoveryFailed = (url: string) =>
  * issuer's path inserted after `/.well-known/…`, OpenID discovery appended to the issuer, then the origin's own.
  */
 export async function authServerMetadata(deps: McpOAuthDeps, issuer: string): Promise<AuthServerMetadata | null> {
+  const meta = await readAuthMetadata(
+    deps,
+    issuer,
+    (m) => typeof m.authorization_endpoint === "string" && typeof m.token_endpoint === "string",
+  );
+  if (!meta) return null;
+  await assertPublicHttpsUrl(String(meta.authorization_endpoint), deps.resolveHost);
+  await assertPublicHttpsUrl(String(meta.token_endpoint), deps.resolveHost);
+  return meta as unknown as AuthServerMetadata;
+}
+
+/** What software signing in needs of an authorization server's metadata (RFC 8414): no authorization endpoint. */
+export interface TokenEndpointMetadata {
+  token_endpoint: string;
+  grant_types_supported?: string[];
+  token_endpoint_auth_methods_supported?: string[];
+}
+
+/**
+ * The token endpoint an authorization server's metadata names, for an agent's own sign-in (ADR 0270): a server that
+ * serves only software may list no authorization endpoint (RFC 8414 §2).
+ */
+export async function tokenEndpointMetadata(deps: McpOAuthDeps, issuer: string): Promise<TokenEndpointMetadata | null> {
+  const meta = await readAuthMetadata(deps, issuer, (m) => typeof m.token_endpoint === "string");
+  if (!meta) return null;
+  await assertPublicHttpsUrl(String(meta.token_endpoint), deps.resolveHost);
+  return meta as unknown as TokenEndpointMetadata;
+}
+
+/** The first metadata document, in the MCP authorization spec's order, that `accept` takes. */
+async function readAuthMetadata(
+  deps: McpOAuthDeps,
+  issuer: string,
+  accept: (meta: Record<string, unknown>) => boolean,
+): Promise<Record<string, unknown> | null> {
   const u = new URL(issuer);
   const path = u.pathname.replace(/\/$/, "");
   const candidates = new Set([
@@ -198,11 +233,7 @@ export async function authServerMetadata(deps: McpOAuthDeps, issuer: string): Pr
   ]);
   for (const url of candidates) {
     const meta = await getJson(deps, url).catch(() => null);
-    if (meta && typeof meta.authorization_endpoint === "string" && typeof meta.token_endpoint === "string") {
-      await assertPublicHttpsUrl(meta.authorization_endpoint, deps.resolveHost);
-      await assertPublicHttpsUrl(meta.token_endpoint, deps.resolveHost);
-      return meta as unknown as AuthServerMetadata;
-    }
+    if (meta && accept(meta)) return meta;
   }
   return null;
 }

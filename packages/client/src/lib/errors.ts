@@ -305,6 +305,7 @@ const KNOWN = {
   // An agent's own sign-in (ADR 0270).
   "connector.client_refused": "errors.connector.clientRefused",
   "connector.client_secret": "errors.connector.clientSecret",
+  "connector.client_scope": "errors.connector.clientScope",
   "connector.no_client_credentials": "errors.connector.noClientCredentials",
   "connector.client_alone": "errors.connector.clientAlone",
   "connector.other_agent": "errors.connector.otherAgent",

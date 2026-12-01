@@ -264,7 +264,7 @@ export function customConnectorRoutes(deps: AppDeps) {
               .optional()
               .openapi({
                 description:
-                  "An agent's own sign-in (OAuth client credentials, RFC 6749 §4.4; ADR 0270): the team's connection, on that agent alone. The server's OAuth metadata names the token endpoint; a first token is fetched before anything is kept. The secret is sealed and never returned. `scopes`: separated by spaces or commas; none asks for the server's default.",
+                  "An agent's own sign-in (OAuth client credentials, RFC 6749 §4.4; ADR 0270): the team's connection, on that agent alone. The server's OAuth metadata names the token endpoint; a first token is fetched before anything is kept. The secret is sealed and never returned. `scopes`: separated by spaces (RFC 6749 §3.3); none asks for the server's default.",
               }),
             headers: z
               .array(z.object({ name: z.string(), value: z.string() }))

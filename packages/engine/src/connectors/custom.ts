@@ -56,12 +56,14 @@ import {
 import type { McpCallResult, McpConnect, McpSession, McpTool } from "./mcp";
 import {
   authServerMetadata,
+  canonicalResource,
   discoveryFailed,
   ensureOAuthClient,
   type McpOAuthDeps,
   oauthScope,
   probeMcpServer,
   serverKey,
+  tokenEndpointMetadata,
 } from "./oauth-mcp";
 import { oauthReturnTo } from "./oauth-return";
 import { CLIENT_ID } from "./own-client";
@@ -677,7 +679,8 @@ export async function storeCustomConnection(
         // The service's name, not the account's: `stripe`, then `stripe_2`; a later account goes by the server's
         // oldest one, whatever it is called now.
         const base = live[0] ? prefixService(toolPrefixOfConnection(live[0])) : toolPrefixOf(service);
-        const who = named ?? input.agentName ?? null;
+        // An agent's own connection goes by the agent, whatever account the server says it reached.
+        const who = input.agentName ?? named ?? null;
         const label = await freeLabel(tx, input.orgId, who ? accountName(service, who) : service, owner);
         const toolPrefix = await freeToolPrefix(tx, input.orgId, base, deps.oauthApps);
         const [row] = await tx
@@ -965,7 +968,13 @@ export async function connectCustomServer(
 ): Promise<CustomConnectStart> {
   const personal = input.personal === true;
   await requireConnect(deps.db, actorId, orgId, personal);
-  if (input.client && (personal || input.apiKey || input.headers?.length)) {
+  // Reconectar on an agent's own connection with nothing new typed: its stored client signs in again (ADR 0270).
+  let kept: AgentClient | null = null;
+  if (input.connectionId && !input.client && !input.apiKey && !input.headers && !personal) {
+    kept = await storedClient(deps, orgId, input.connectionId);
+  }
+  const client = input.client ?? kept;
+  if (client && (personal || input.apiKey || input.headers?.length)) {
     throw new ValidationError(
       "An agent's own sign-in is the team's, with no key or request headers beside it",
       "connector.client_alone",
@@ -973,6 +982,10 @@ export async function connectCustomServer(
   }
   const owner = personal ? actorId : null;
   const signInOnly = () => new ValidationError("This service connects by signing in", "connector.oauth_only");
+  // Composio signs in as a person on its page: an agent can't sign in there as itself.
+  if (client && composioToolkitOf(input.serverUrl.trim())) {
+    throw new ValidationError("This server doesn't let software sign in", "connector.no_client_credentials");
+  }
   // A service through Composio signs in on Composio's page: its address is never fetched.
   if (composioToolkitOf(input.serverUrl.trim())) {
     if (input.headers?.length) throw signInOnly();
@@ -980,20 +993,24 @@ export async function connectCustomServer(
   }
   const url = await assertPublicHttpsUrl(input.serverUrl.trim(), deps.resolveHost);
   // Composio's address spelled another way is still Composio's: nothing is sent or kept there.
-  if (composioToolkitTyped(url)) throw signInOnly();
+  if (composioToolkitTyped(url)) {
+    if (client)
+      throw new ValidationError("This server doesn't let software sign in", "connector.no_client_credentials");
+    throw signInOnly();
+  }
   // Checked before anyone signs in for nothing.
   const target = input.connectionId
-    ? await reconnectTarget(deps.db, orgId, input.connectionId, url.toString(), owner, input.client?.agentId ?? null)
+    ? await reconnectTarget(deps.db, orgId, input.connectionId, url.toString(), owner, client?.agentId ?? null)
     : null;
   // Reconectar asks at the account's own address, however it was typed again: what it keeps goes nowhere else.
   const serverUrl = target?.serverUrl ?? url.toString();
   const label = input.label?.trim() || presetForServer(serverUrl)?.label || url.hostname;
-  if (input.client) {
+  if (client) {
     return connectAsAgent(deps, actorId, orgId, {
       serverUrl,
       label,
       connectionId: input.connectionId,
-      client: input.client,
+      client,
     });
   }
   const apiKey = input.apiKey?.trim();
@@ -1057,12 +1074,26 @@ export async function connectCustomServer(
   return signIn?.status === "oauth" ? signIn : stored("none", null);
 }
 
+/** The client an agent's own connection signs in with, as typed for it then; null for any other connection. */
+async function storedClient(deps: CustomDeps, orgId: string, connectionId: string): Promise<AgentClient | null> {
+  const c = await loadCustom(deps.db, orgId, connectionId).catch(() => null);
+  if (!c?.agentId || c.authType !== CLIENT_CREDENTIALS || c.ownerUserId) return null;
+  const client = (await openConnectionSecret(deps.keyWrappers, c).catch(() => null))?.client;
+  if (!client) return null;
+  return {
+    agentId: c.agentId,
+    clientId: client.id,
+    clientSecret: client.secret,
+    ...(client.scope ? { scopes: client.scope } : {}),
+  };
+}
+
 /** What an admin types for an agent's own sign-in: the client it signs in as, and the agent. */
 export interface AgentClient {
   agentId: string;
   clientId: string;
   clientSecret: string;
-  /** Scopes to ask for, separated by spaces or commas; none: the server's default for the client. */
+  /** Scopes to ask for, separated by spaces; none: the server's default for the client. */
   scopes?: string;
 }
 
@@ -1085,21 +1116,34 @@ async function connectAsAgent(
   if (!CLIENT_ID.test(clientId)) throw new ValidationError("Check the client ID", "connector.oauth_client_id");
   const clientSecret = input.client.clientSecret.trim();
   if (!clientSecret) throw new ValidationError("Type the client secret", "connector.client_secret");
-  const scope =
-    input.client.scopes
-      ?.split(/[\s,]+/)
-      .filter(Boolean)
-      .join(" ") || undefined;
+  // Separated by spaces, as OAuth lists scopes (RFC 6749 §3.3): a comma may be part of one.
+  const scope = input.client.scopes?.split(/\s+/).filter(Boolean).join(" ") || undefined;
+  const noSoftware = () =>
+    new ValidationError("This server doesn't let software sign in", "connector.no_client_credentials");
   const probe = await probeMcpServer(deps, input.serverUrl);
-  if (probe.kind !== "oauth") throw new ValidationError("This server doesn't sign in with OAuth", "connector.no_oauth");
-  const meta = await authServerMetadata(deps, probe.issuer);
-  if (!meta) throw discoveryFailed(probe.issuer);
-  const grants = meta.grant_types_supported;
-  if (Array.isArray(grants) && !grants.includes("client_credentials")) {
-    throw new ValidationError("This server doesn't let software sign in", "connector.no_client_credentials");
+  // A server that names no authorization server may still keep its metadata at its own origin (the MCP spec's
+  // fallback); one that answers with no sign-in at all has nothing an agent could sign in to.
+  if (probe.kind === "open") throw noSoftware();
+  const issuer = probe.kind === "oauth" ? probe.issuer : new URL(input.serverUrl).origin;
+  const meta = await tokenEndpointMetadata(deps, issuer);
+  if (!meta) {
+    if (probe.kind === "oauth") throw discoveryFailed(probe.issuer);
+    throw noSoftware();
   }
-  // HTTP Basic, which every token endpoint takes (RFC 6749 §2.3.1), unless its metadata lists only the form.
+  const resource = probe.kind === "oauth" ? probe.resource : canonicalResource(input.serverUrl);
+  const grants = meta.grant_types_supported;
+  if (Array.isArray(grants) && !grants.includes("client_credentials")) throw noSoftware();
+  // HTTP Basic, which every token endpoint takes (RFC 6749 §2.3.1), unless its metadata lists only the form; one that
+  // lists neither (a signed assertion, `private_key_jwt`) takes no secret.
   const listed = meta.token_endpoint_auth_methods_supported;
+  if (
+    Array.isArray(listed) &&
+    listed.length > 0 &&
+    !listed.includes("client_secret_basic") &&
+    !listed.includes("client_secret_post")
+  ) {
+    throw noSoftware();
+  }
   const auth =
     Array.isArray(listed) && listed.includes("client_secret_post") && !listed.includes("client_secret_basic")
       ? "client_secret_post"
@@ -1112,9 +1156,13 @@ async function connectAsAgent(
     ...(scope ? { scope } : {}),
   };
   const at = deps.now?.() ?? new Date();
-  const token = await softwareToken(deps, client, probe.resource).catch((error) => {
+  const token = await softwareToken(deps, client, resource).catch((error) => {
     if (error instanceof TokenRefused && clientRefused(error.oauthError)) {
       throw new ValidationError("The server refused this client: check its ID and secret", "connector.client_refused");
+    }
+    if (error instanceof TokenRefused && error.oauthError === "unauthorized_client") throw noSoftware();
+    if (error instanceof TokenRefused && error.oauthError === "invalid_scope") {
+      throw new ValidationError("The server refused the scopes asked for", "connector.client_scope");
     }
     throw error;
   });
@@ -1128,7 +1176,7 @@ async function connectAsAgent(
     authType: CLIENT_CREDENTIALS,
     secret: { accessToken: token.accessToken, client },
     tokenExpiresAt: token.expiresIn ? new Date(at.getTime() + token.expiresIn * 1000) : null,
-    resource: probe.resource,
+    resource,
     connectionId: input.connectionId,
     agentId: agent.id,
   });
@@ -1355,10 +1403,10 @@ export async function acceptCustomSuggestion(deps: CustomDeps, actorId: string, 
     .where(eq(agentScopes.orgId, orgId));
   const withAccess = new Set(
     grants
-      // "All tools" never covers someone's personal connection.
+      // "All tools" never covers someone's personal connection, nor an agent's own (ADR 0270).
       .filter(
         (g) =>
-          (g.scope === "*" && !c.ownerUserId) ||
+          (g.scope === "*" && !c.ownerUserId && !c.agentId) ||
           (g.connectionId === c.id && g.scope !== "" && !g.scope.startsWith("deny:")),
       )
       .map((g) => g.agentId),
@@ -1370,8 +1418,9 @@ export async function acceptCustomSuggestion(deps: CustomDeps, actorId: string, 
       and(
         eq(agents.orgId, orgId),
         isNull(agents.archivedAt),
-        // A personal connection goes on for its person's own agents.
+        // A personal connection goes on for its person's own agents; an agent's own, on that agent alone.
         c.ownerUserId ? eq(agents.ownerUserId, c.ownerUserId) : undefined,
+        c.agentId ? eq(agents.id, c.agentId) : undefined,
       ),
     );
   return {

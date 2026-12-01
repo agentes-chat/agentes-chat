@@ -421,9 +421,10 @@ export interface AccessTree {
 /**
  * Every tool the org offers, from the catalogs (no network): built-ins, catalog connectors, classified custom tools.
  * Without `viewer`, the team's connections alone. With it, also the viewer's own personal ones, and everyone else's
- * with no scopes or tools (only their name and person: an agent's page shows that it holds one).
+ * with no scopes or tools (only their name and person: an agent's page shows that it holds one). With `agentId`, what
+ * that agent could hold: another agent's own connection (ADR 0270) is left out.
  */
-export async function orgToolCatalog(db: Database, orgId: string, options: { viewer?: string } = {}) {
+export async function orgToolCatalog(db: Database, orgId: string, options: { viewer?: string; agentId?: string } = {}) {
   const connections = await db
     .select()
     .from(connectorConnections)
@@ -432,6 +433,9 @@ export async function orgToolCatalog(db: Database, orgId: string, options: { vie
         eq(connectorConnections.orgId, orgId),
         isNull(connectorConnections.revokedAt),
         options.viewer === undefined ? isNull(connectorConnections.ownerUserId) : undefined,
+        options.agentId === undefined
+          ? undefined
+          : or(isNull(connectorConnections.agentId), eq(connectorConnections.agentId, options.agentId)),
       ),
     )
     .orderBy(asc(connectorConnections.createdAt));
@@ -442,6 +446,8 @@ export async function orgToolCatalog(db: Database, orgId: string, options: { vie
     custom: boolean;
     scopes: { scope: string; label: string; tools: CatalogTool[] }[];
     ownerUserId: string | null;
+    /** An agent's own connection (ADR 0270): the one agent that may hold it. */
+    agentId?: string;
   }[] = [];
   for (const c of connections) {
     if (options.viewer !== undefined && othersPersonal(c, options.viewer)) {
@@ -476,6 +482,7 @@ export async function orgToolCatalog(db: Database, orgId: string, options: { vie
         label: c.label,
         custom: true,
         ownerUserId: c.ownerUserId,
+        ...(c.agentId ? { agentId: c.agentId } : {}),
         scopes: [...byScope].map(([scope, list]) => ({
           scope,
           label: scope.endsWith(":read") ? "Read" : "Write",
@@ -614,7 +621,7 @@ async function treeAs(
   others: boolean,
 ) {
   const granted = await freshGrantedKeys(db, orgId, agent.id);
-  const catalog = (await orgToolCatalog(db, orgId, { viewer: actorId })).filter(
+  const catalog = (await orgToolCatalog(db, orgId, { viewer: actorId, agentId: agent.id })).filter(
     (c) => !othersPersonal(c, actorId) || (others && holdsConnection(granted, c.connectionId)),
   );
   return treeFor(granted, catalog, isRightHand(agent));
@@ -916,6 +923,8 @@ export async function resolveApps(db: Executor, orgId: string, names: string[], 
         personId
           ? or(isNull(connectorConnections.ownerUserId), eq(connectorConnections.ownerUserId, personId))
           : isNull(connectorConnections.ownerUserId),
+        // An agent's own connection (ADR 0270) is given to it when connected, never through a card.
+        isNull(connectorConnections.agentId),
       ),
     )
     .orderBy(asc(connectorConnections.createdAt));
@@ -980,6 +989,8 @@ export async function accessMatrix(db: Database, actorId: string, orgId: string)
       ),
     ),
   ];
+  // Another agent's own connection (ADR 0270) is off for everyone else, whatever "all tools" says.
+  const onlyFor = new Map(catalog.flatMap((c) => (c.agentId ? [[c.connectionId, c.agentId] as const] : [])));
   const agentRows = (
     await db
       .select({ id: agents.id, name: agents.name, handle: agents.handle, ...REACH_COLUMNS })
@@ -1003,7 +1014,12 @@ export async function accessMatrix(db: Database, actorId: string, orgId: string)
   const cells: Record<string, Record<string, AccessState>> = {};
   for (const a of agentRows) {
     const granted = new Set(grants.filter((g) => g.agentId === a.id).map((g) => grantKey(g.connectionId, g.scope)));
-    cells[a.id] = Object.fromEntries(tools.map((t) => [t.key, toolAccess(granted, t)]));
+    cells[a.id] = Object.fromEntries(
+      tools.map((t) => {
+        const only = t.connectionId ? onlyFor.get(t.connectionId) : undefined;
+        return [t.key, only && only !== a.id ? "off" : toolAccess(granted, t)];
+      }),
+    );
   }
   return { agents: agentRows, tools, cells };
 }
@@ -1022,6 +1038,8 @@ export async function pendingConnectors(
   db: Database,
   orgId: string,
   offeredToolNames: Set<string>,
+  /** The agent asking: another agent's own connection (ADR 0270) is never one it could get. */
+  agentId?: string,
 ): Promise<PendingConnector[]> {
   const [any] = await db
     .select({ id: connectorConnections.id })
@@ -1036,7 +1054,7 @@ export async function pendingConnectors(
     .limit(1);
   if (!any) return [];
   const out: PendingConnector[] = [];
-  for (const c of await orgToolCatalog(db, orgId)) {
+  for (const c of await orgToolCatalog(db, orgId, agentId ? { agentId } : {})) {
     const tools = c.scopes.flatMap((s) => s.tools);
     if (tools.length === 0) {
       out.push({

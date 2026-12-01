@@ -17758,6 +17758,7 @@
       "ownClientId": "Sprawdź identyfikator klienta: jedno słowo, tak jak pokazuje go dostawca.",
       "clientRefused": "Serwer odrzucił tego klienta. Sprawdź jego ID i sekret, tak jak pokazuje je dostawca.",
       "clientSecret": "Wpisz sekret klienta, tak jak pokazuje go dostawca.",
+      "clientScope": "Serwer odrzucił wpisane zakresy. Sprawdź je, oddzielone spacjami, albo zostaw pole puste.",
       "noClientCredentials": "Logowanie serwera MCP nie pozwala agentowi zalogować się jako on sam. Połącz go jako osoba.",
       "clientAlone": "Własne logowanie agenta należy do zespołu, bez klucza API ani nagłówków obok.",
       "otherAgent": "To połączenie loguje się jako inny agent, więc należy tylko do niego."

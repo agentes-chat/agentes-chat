@@ -40740,6 +40740,9 @@
   "errors.connector.clientSecret": {
     "value": "Type the client's secret, as the provider shows it."
   },
+  "errors.connector.clientScope": {
+    "value": "The server refused the scopes typed. Check them, separated by spaces, or leave them empty."
+  },
   "errors.connector.noClientCredentials": {
     "value": "The MCP server's sign-in doesn't let an agent sign in as itself. Connect it as a person."
   },

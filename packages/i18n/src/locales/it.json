@@ -17192,6 +17192,7 @@
       "ownClientId": "Controlla l'ID client: una sola parola, come lo mostra il provider.",
       "clientRefused": "Il server ha rifiutato questo client. Controlla ID e segreto, come li mostra il fornitore.",
       "clientSecret": "Scrivi il segreto del client, come lo mostra il fornitore.",
+      "clientScope": "Il server ha rifiutato gli scope inseriti. Controllali, separati da spazi, o lascia il campo vuoto.",
       "noClientCredentials": "L'accesso del server MCP non permette a un agente di entrare come sé stesso. Collegalo come persona.",
       "clientAlone": "L'accesso proprio di un agente è del team, senza chiave API né intestazioni accanto.",
       "otherAgent": "Questa connessione entra come un altro agente, quindi è solo di quell'agente."

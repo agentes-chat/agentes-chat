@@ -28,11 +28,14 @@ import { sqlArgOf } from "./classify";
 import { composioFailure, composioFileArgs, composioServiceOf } from "./composio";
 import {
   activeConnections,
+  CLIENT_CREDENTIALS,
   type ConnectorConnection,
   type ConnectorDeps,
   connectionHeaders,
   GITHUB_APP_AUTH,
+  markToReconnect,
   noteRefusedSignIn,
+  refusedSignIn,
   toolPrefixOfConnection,
 } from "./connections";
 import {
@@ -425,16 +428,29 @@ export function createConnectorToolSource(
     auth?: Record<string, string>,
   ): Promise<T> {
     const extra = isCustom(connection) ? undefined : CONNECTOR_CATALOG[connection.connector]?.headers;
-    try {
-      const session = await connect(connection, { ...extra, ...(auth ?? (await connectionHeaders(deps, connection))) });
+    const once = async (c: ConnectorConnection) => {
+      const session = await connect(c, { ...extra, ...(auth ?? (await connectionHeaders(deps, c))) });
       try {
         return await fn(session);
       } finally {
         await session.close().catch(() => {});
       }
+    };
+    try {
+      return await once(connection);
     } catch (error) {
       // A 401 for headers given in `auth` may be the GitHub App's token, which says nothing of the connection's sign-in.
       if (!auth) await noteRefusedSignIn(deps.db, connection, error);
+      if (auth || connection.authType !== CLIENT_CREDENTIALS || !refusedSignIn(error)) throw error;
+    }
+    // An agent's own sign-in (ADR 0270) whose token the server refused (the server answered 401, so nothing ran): once
+    // more with a new token. A new token refused too is the client the server no longer takes: Precisa reconectar.
+    try {
+      return await once({ ...connection, tokenExpiresAt: new Date(0) });
+    } catch (error) {
+      if (refusedSignIn(error)) {
+        await markToReconnect(deps.db, connection, "The server refused the tokens its client gets");
+      }
       throw error;
     }
   }

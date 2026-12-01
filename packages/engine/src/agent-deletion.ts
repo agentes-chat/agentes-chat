@@ -3,6 +3,7 @@ import { deletedHandle, requireAgentManager } from "./agents";
 import { recordAudit } from "./audit";
 import { invalidateOrg } from "./cache";
 import { stopOrgWork } from "./cancel";
+import { dropAgentConnections, forgetConnectionCaches } from "./connectors/connections";
 import { NotFoundError } from "./errors";
 import { publishAgentsChanged, publishChannelsChanged, publishOrgEvent } from "./events";
 import { unassignGone } from "./issues";
@@ -190,9 +191,12 @@ export async function eraseAgent(deps: AgentDeletionDeps, actorId: string, orgId
       details: { name: agent.name, handle: agent.handle },
     });
     await recordOperatorEvent(tx, { type: "agent.deleted", orgId, userId: actorId, data: { agentId } });
+    // Its own sign-ins (ADR 0270) leave with it: the agents' row stays as a tombstone, so nothing cascades.
+    await dropAgentConnections(tx, orgId, agentId, actorId);
     return { released, dms };
   });
   invalidateOrg(orgId);
+  forgetConnectionCaches(orgId);
   // What it waited on people for (approvals, questions, handoffs, secrets) leaves their inboxes, as a closed source
   // does.
   const waiting = await db

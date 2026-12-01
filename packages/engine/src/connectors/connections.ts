@@ -799,6 +799,25 @@ export async function dropPersonalConnections(tx: Executor, orgId: string, userI
   return theirs;
 }
 
+/**
+ * Revokes an agent's own connections (ADR 0270) in the caller's transaction, when the agent is deleted for good, and
+ * erases their sealed clients: nothing could use them again. The caller clears the caches after the commit.
+ */
+export async function dropAgentConnections(tx: Executor, orgId: string, agentId: string, actorId: string) {
+  const theirs = await tx
+    .select()
+    .from(connectorConnections)
+    .where(and(activeOf(orgId), eq(connectorConnections.agentId, agentId)));
+  for (const row of theirs) {
+    await dropConnection(tx, orgId, row, { type: "person", id: actorId });
+    await tx
+      .update(connectorConnections)
+      .set({ secretCiphertext: null, wrappedDataKey: null, kekId: null })
+      .where(eq(connectorConnections.id, row.id));
+  }
+  return theirs;
+}
+
 /** Clears what a process keeps of a workspace's connections and grants (after the commit that changed them). */
 export function forgetConnectionCaches(orgId: string) {
   caches.connections.delete(`${orgId}:active`);
@@ -1083,10 +1102,26 @@ export async function softwareToken(
     auth.headers,
     undefined,
     namedTokenFetch(deps),
-  );
-  const expiresIn = typeof token.expires_in === "number" && token.expires_in > 0 ? token.expires_in : null;
-  return { accessToken: token.access_token as string, expiresIn };
+  ).catch((error) => {
+    // Only a refusal of the client itself ends the sign-in; any other no (a proxy's 403, a 404 while the server
+    // deploys) is tried again with the same client on the next call.
+    if (error instanceof TokenRefused && !CLIENT_ENDS.has(error.oauthError ?? "")) {
+      throw new ValidationError(error.message);
+    }
+    throw error;
+  });
+  // Some token endpoints send the number as a string.
+  const life = Number(token.expires_in);
+  return { accessToken: token.access_token as string, expiresIn: Number.isFinite(life) && life > 0 ? life : null };
 }
+
+/** A token endpoint's answers that end an agent's own sign-in: its client is wrong, revoked or no longer allowed. */
+const CLIENT_ENDS: ReadonlySet<string> = new Set([
+  "invalid_client",
+  "incorrect_client_credentials",
+  "unauthorized_client",
+  "invalid_scope",
+]);
 
 /**
  * How this server's own OAuth app shows itself at a vendor's token endpoint: in the form (`client_id`, or the vendor's
@@ -1139,18 +1174,28 @@ export async function markToReconnect(
   caches.connections.delete(`${connection.orgId}:active`);
 }
 
+/** The server refused the credentials a request carried (HTTP 401): the request itself did nothing. */
+export const refusedSignIn = (error: unknown): error is StreamableHTTPError =>
+  error instanceof StreamableHTTPError && error.code === 401;
+
 /**
  * A server that refused the connection's credentials (HTTP 401) marks it to reconnect, never through Composio: its
  * refusals say whose they are (`composioFailure`). An agent's own sign-in (ADR 0270) only drops the token it holds:
  * the next call fetches a new one, and only the token endpoint refusing the client marks it.
  */
 export async function noteRefusedSignIn(db: Database, connection: ConnectorConnection, error: unknown) {
-  if (!(error instanceof StreamableHTTPError) || error.code !== 401 || connection.composioAccountId) return;
+  if (!refusedSignIn(error) || connection.composioAccountId) return;
   if (connection.authType === CLIENT_CREDENTIALS) {
+    // Only the token that was refused: one another process fetched meanwhile stays.
     await db
       .update(connectorConnections)
       .set({ tokenExpiresAt: new Date(0) })
-      .where(eq(connectorConnections.id, connection.id));
+      .where(
+        and(
+          eq(connectorConnections.id, connection.id),
+          eq(connectorConnections.secretCiphertext, connection.secretCiphertext ?? ""),
+        ),
+      );
     caches.connections.delete(`${connection.orgId}:active`);
     return;
   }

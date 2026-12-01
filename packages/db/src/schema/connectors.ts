@@ -123,6 +123,8 @@ export const connectorConnections = pgTable(
     uniqueIndex("connector_connections_tool_prefix").on(t.orgId, t.toolPrefix).where(sql`${t.revokedAt} is null`),
     index().on(t.orgId),
     index().on(t.composioAccountId),
+    // An agent deleted for good takes its own connections (ADR 0270): found without reading every workspace's.
+    index().on(t.agentId).where(sql`${t.agentId} is not null`),
   ],
 );
 

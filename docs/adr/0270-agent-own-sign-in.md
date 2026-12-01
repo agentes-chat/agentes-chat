@@ -4,8 +4,10 @@
 - Date: 2026-12-01
 - Code: engine `connectors/custom.ts` (`connectCustomServer`'s `client`, `connectAsAgent`, `reconnectTarget`'s
   `agentId`, `storeCustomConnection`'s `agentId`), `connectors/connections.ts` (`CLIENT_CREDENTIALS`, `SoftwareClient`,
-  `softwareToken`, `expiring`, `refreshTokens`, `noteRefusedSignIn`, `grantToEveryAgent`, `connectionView`),
-  `connectors/oauth-mcp.ts` (`clientSecretAuth`, `grant_types_supported`), `connectors/personal.ts` (`usesConnection`,
+  `softwareToken`, `expiring`, `refreshTokens`, `noteRefusedSignIn`, `refusedSignIn`, `grantToEveryAgent`, `connectionView`, `dropAgentConnections`),
+  `connectors/mcp.ts` (`withSession`'s one retry), `connectors/oauth-mcp.ts` (`clientSecretAuth`, `tokenEndpointMetadata`),
+  `access.ts` (`orgToolCatalog`'s `agentId`, `accessMatrix`, `pendingConnectors`, `resolveApps`), `tools/permission.ts`,
+  `agents.ts`, `agent-deletion.ts`, `connectors/personal.ts` (`usesConnection`,
   `usableConnections`, `personalTool`, `otherAgentsConnection`), `tools/gateway.ts`, `tools/types.ts` (`agentId`),
   `tools/scopes.ts` (`setAgentScopes`), `access.ts` (`setAgentAccess`); schema `connector_connections.agent_id`
   (migration 0375); route `POST …/connectors/custom` (`client`); tests `packages/engine/test/connectors.test.ts`
@@ -24,11 +26,12 @@ person's sign-in flow where software signs in, and keep a refresh token where th
 
 1. **A server by address takes a client-credentials sign-in** (OAuth 2.0, RFC 6749 §4.4): `POST …/connectors/custom`
    with `client: { agentId, clientId, clientSecret, scopes? }`. The token endpoint is the one the server's OAuth
-   metadata names, found as for a person's sign-in (the protected resource's metadata, RFC 9728, then the
-   authorization server's, RFC 8414 or OpenID discovery); a server whose metadata lists grants without
-   `client_credentials` is refused before any request. The client goes by HTTP Basic, which every token endpoint
+   metadata names, found as for a person's sign-in (the protected resource's metadata, RFC 9728, else the server's own
+   origin, then the authorization server's, RFC 8414 or OpenID discovery), where metadata with a token endpoint and no
+   authorization endpoint (a server for software alone) is enough; a server whose metadata lists grants without
+   `client_credentials`, one that asks for no sign-in, and a service through Composio are refused before any request. The client goes by HTTP Basic, which every token endpoint
    takes, unless the metadata lists only the form; `resource` (RFC 8707) names the server; `scope` is sent only when
-   typed, so the server's default for the client applies otherwise. A first token is fetched before anything is
+   typed (separated by spaces, RFC 6749 §3.3), so the server's default for the client applies otherwise. A first token is fetched before anything is
    kept: a refused client (`invalid_client`) is a 400 and nothing is stored. It is the team's connection, never a
    person's, with no key or headers beside it.
 2. **The client is a secret like any other**: sealed in the connection's secret (`client`: id, secret, token endpoint,
@@ -37,16 +40,19 @@ person's sign-in flow where software signs in, and keep a refresh token where th
 3. **The token is held and fetched again by the server**: the access token sits in the same sealed secret with its end
    in `token_expires_at`, and a call within a minute of that end fetches a new one through the refresh path every
    sign-in uses (one fetch at a time per connection across processes, the pinned fetch that only reaches public
-   addresses). A token with no stated life is kept until the server answers 401, which drops it so the next call
-   fetches a new one; that 401 never marks the connection, as the client itself still works. The token endpoint
-   refusing the client (`invalid_client`, or any other refusal) marks it `needs_reconnect`, as a refused refresh does;
-   Reconectar with a new client heals it in place.
+   addresses). A token with no stated life (or one sent as a string, read as its number) is kept until the server
+   answers 401: that drops the refused token alone, and the call goes once more with a new one (a 401 means it did
+   nothing); a new token refused too is a client the server no longer takes, and marks the connection
+   `needs_reconnect`. The token endpoint refusing the client itself (`invalid_client`, `unauthorized_client`,
+   `invalid_scope`) marks it as a refused refresh does; any other answer (a proxy's 403, a 404 while it deploys) fails
+   that call only. Reconectar with nothing typed signs in again with the kept client; with a new client, in place.
 4. **One connection is one agent's** (`connector_connections.agent_id`, gone with the agent): it is granted to that
    agent alone when connected; `usableConnections` hides it from every other agent's run, whatever their grants ("all
    tools" included); its tools carry `agentId`, which the Tool Gateway checks on every call like a personal
    connection's `ownerUserId`; a grant on it for another agent is refused by both ways of saving grants
-   (`connector.other_agent`); Reconectar takes only a new client for the same agent, and a person's sign-in or key
-   never goes over it. Each agent that needs the same server gets a connection of its own; the views say which agent
+   (`connector.other_agent`), and nothing offers it to another agent: its access tree and the access matrix, a
+   request for permission, the prompt's list of connectors it lacks, the apps a card names, a new agent's first
+   grants. Reconectar takes only a client for the same agent, and a person's sign-in or key never goes over it. Each agent that needs the same server gets a connection of its own; the views say which agent
    in `agentIds`, the field personal connections already use.
 
 ## Consequences
@@ -55,6 +61,6 @@ person's sign-in flow where software signs in, and keep a refresh token where th
   scopes, and removing the connection or revoking the client there cuts that agent alone.
 - Connections to one server are told apart by agent: the same provider account reached by another agent's client is
   never merged into this one's row, and the service's tool prefix goes `name`, `name_2` as for a second account.
-- A soft-deleted agent's connection stays until someone removes it (it serves no run); deleting the agent for good
-  removes it.
+- Deleting the agent for good revokes its connections and erases their sealed clients (its row stays as a tombstone,
+  so the foreign key's cascade only covers a row removed outright, such as a workspace's purge).
 - The web and phone show such a connection with the existing rows; a form to make one is not part of this decision.

@@ -16035,6 +16035,7 @@
       "ownClientId": "Periksa client ID: satu kata, seperti yang ditampilkan penyedia.",
       "clientRefused": "Server menolak klien ini. Periksa ID dan rahasianya, seperti yang ditampilkan penyedia.",
       "clientSecret": "Ketik rahasia klien, seperti yang ditampilkan penyedia.",
+      "clientScope": "Server menolak cakupan yang diketik. Periksa, dipisahkan dengan spasi, atau biarkan kosong.",
       "noClientCredentials": "Login server MCP tidak membiarkan agen masuk sebagai dirinya sendiri. Hubungkan sebagai orang.",
       "clientAlone": "Login milik agen sendiri adalah milik tim, tanpa kunci API atau header di sampingnya.",
       "otherAgent": "Koneksi ini masuk sebagai agen lain, jadi hanya milik agen itu."
