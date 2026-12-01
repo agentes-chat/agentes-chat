@@ -7,7 +7,7 @@ import type { MergeDone } from "./command-policy";
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 98;
+export const MACHINE_PROTOCOL_VERSION = 99;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1463,6 +1463,11 @@ export const BRAIN_SPEEDS: readonly BrainSpeed[] = ["standard", "fast"];
 export const isBrainSpeed = (v: unknown): v is BrainSpeed =>
   typeof v === "string" && (BRAIN_SPEEDS as readonly string[]).includes(v);
 
+export type TaskSpeed = "standard" | "fast" | "ultrafast";
+export const TASK_SPEEDS: readonly TaskSpeed[] = ["standard", "fast", "ultrafast"];
+export const isTaskSpeed = (v: unknown): v is TaskSpeed =>
+  typeof v === "string" && (TASK_SPEEDS as readonly string[]).includes(v);
+
 /** A `brain.turn`'s `contextTokens` the runner applies (protocol 28): a whole number of tokens in a sane range. */
 export const isContextTokens = (v: unknown): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= 50_000 && v <= 10_000_000;
@@ -2474,6 +2479,8 @@ export interface TaskStart {
    * that doesn't read it runs the plan's `sonnet`).
    */
   model?: string;
+  effort?: BrainEffort;
+  speed?: TaskSpeed;
   /** `TASK_ROOM_PROTOCOL`: a person asked, in their own message, to push this computer harder for this work. */
   pushHarder?: boolean;
 }
@@ -2967,6 +2974,8 @@ export const AGY_COPY_PROTOCOL = 76;
  * An older runner keeps its count and is never sent either.
  */
 export const TASK_ROOM_PROTOCOL = 78;
+
+export const TASK_CLI_PROTOCOL = 99;
 
 /**
  * Protocol 81 (ADR 0237): a person's computer may lend its internet connection to its workspace's own computer.

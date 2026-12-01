@@ -10,12 +10,15 @@ import {
   parseServerFrame,
   type RunnerFrame,
   TASKS_PROTOCOL,
+  type TaskStart,
 } from "@agenteschat/adapters/machine-protocol";
 import { ACCOUNT_MISSING_MESSAGE, ACCOUNT_SIGNED_OUT, ACCOUNT_TRANSCRIPT_DAYS } from "../../runner/accounts";
+import { CODEX_FAST_CONFIG } from "../../runner/brain-codex";
 import { cpuBusyNow, pressureLevelBytes } from "../../runner/desktop-session";
 import { handleRequest } from "../../runner/handlers";
 import { agentWorkspace } from "../../runner/paths";
 import {
+  CODEX_ULTRAFAST_CONFIG,
   claudeSessionFile,
   executorCommand,
   itemFolder,
@@ -801,6 +804,47 @@ test.skipIf(!posix)(
     expect(done(id(51))?.result).toBe("curl said 401 Unauthorized");
   },
   20_000,
+);
+
+test.skipIf(!posix)(
+  "protocol 99: a task runs the model, effort and Codex service tier the server sent; none sent, the CLI's own",
+  async () => {
+    const { make, home, send, done } = setup();
+    const cli = fakeClis(home);
+    const tasks = make(cli.options);
+    await tasks.init();
+    tasks.attach(send);
+    const run = async (n: number, start: Omit<TaskStart, "taskId">) => {
+      await tasks.start(AGENT, { taskId: id(n), account: FOLDER_ACCOUNT, ...start } as TaskStart);
+      await waitFor(() => Boolean(done(id(n))), 8000);
+      expect(done(id(n))).toMatchObject({ exitCode: 0 });
+    };
+    const ARGS = (model: string, effort: string, tier: string[]) => [
+      "-c",
+      `model_reasoning_effort="${effort}"`,
+      ...tier.flatMap((c) => ["-c", c]),
+      "-m",
+      model,
+    ];
+    await run(60, { executor: "codex", prompt: "A", model: "gpt-6.2-sol", effort: "high", speed: "ultrafast" });
+    await run(61, { executor: "codex", prompt: "B", model: "gpt-6.1-terra", effort: "max", speed: "fast" });
+    await run(62, { executor: "codex", prompt: "C", speed: "standard" });
+    await run(63, { executor: "codex", prompt: "D" });
+    const codex = cli.codexRuns().map((r) => (r.args as string[]).join(" "));
+    expect(codex[0]).toContain(ARGS("gpt-6.2-sol", "high", CODEX_ULTRAFAST_CONFIG).join(" "));
+    expect(codex[1]).toContain(ARGS("gpt-6.1-terra", "max", CODEX_FAST_CONFIG).join(" "));
+    expect(codex[2]).toContain("-c features.fast_mode=false");
+    for (const line of codex.slice(2)) expect(line).not.toMatch(/ -m |model_reasoning_effort|service_tier/);
+    expect(codex[3]).not.toContain("fast_mode");
+
+    await run(64, { executor: "claude", prompt: "E", model: "opus", effort: "xhigh" });
+    await run(65, { executor: "claude", prompt: "F" });
+    const [chosen, plain] = cli.claudeRuns().map((r) => r.args as string[]);
+    expect(chosen).toEqual(expect.arrayContaining(["--model", "opus", "--effort", "xhigh"]));
+    expect(plain).not.toContain("--model");
+    expect(plain).not.toContain("--effort");
+  },
+  30_000,
 );
 
 test.skipIf(!posix)(

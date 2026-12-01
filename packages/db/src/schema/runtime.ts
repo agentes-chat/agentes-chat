@@ -1278,6 +1278,7 @@ export const machineTasks = pgTable(
      * slot or is back). Cleared when it is claimed to start.
      */
     startRequest: jsonb().$type<Record<string, unknown>>(),
+    cli: jsonb().$type<{ model?: string; effort?: string; speed?: string }>(),
     /** The conversation was woken for its end (the `machine.task_done` job ran). */
     wokeAt: timestamp({ withTimezone: true }),
     startedAt: timestamp({ withTimezone: true }),
