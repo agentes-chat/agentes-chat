@@ -429,6 +429,21 @@ export async function setAgentScopes(
   // is refused (taking it off is anyone's who may change the agent).
   const ids = [...new Set(grants.flatMap((g) => g.connectionId ?? []))];
   if (ids.length > 0) {
+    // Another agent's own connection (ADR 0270) is never given to this one.
+    const othersOwn = await db
+      .select({ id: schema.connectorConnections.id })
+      .from(schema.connectorConnections)
+      .where(
+        and(
+          inArray(schema.connectorConnections.id, ids),
+          isNotNull(schema.connectorConnections.agentId),
+          ne(schema.connectorConnections.agentId, agentId),
+        ),
+      )
+      .limit(1);
+    if (othersOwn.length > 0) {
+      throw new ValidationError("This connection signs in as another agent", "connector.other_agent");
+    }
     const theirs = await db
       .select({ id: schema.connectorConnections.id })
       .from(schema.connectorConnections)

@@ -17169,7 +17169,12 @@
       "noOAuth": "Le serveur MCP ne se connecte pas par OAuth, il n'accepte donc pas d'app de votre part. Connectez-le avec une clé d'API.",
       "oauthDiscovery": "Le serveur MCP se connecte par OAuth, mais ses informations de connexion sur {{host}} n'ont pas pu être lues. Réessayez dans quelques minutes.",
       "ownClientInUse": "Des comptes se connectent encore avec l'app enregistrée avant. Déconnectez-les d'abord, puis changez-la.",
-      "ownClientId": "Vérifiez l'ID client : un seul mot, tel que le fournisseur l'affiche."
+      "ownClientId": "Vérifiez l'ID client : un seul mot, tel que le fournisseur l'affiche.",
+      "clientRefused": "Le serveur a refusé ce client. Vérifie son ID et son secret, tels que le fournisseur les affiche.",
+      "clientSecret": "Saisis le secret du client, tel que le fournisseur l'affiche.",
+      "noClientCredentials": "La connexion du serveur MCP ne permet pas à un agent de se connecter en son propre nom. Connecte-le en tant que personne.",
+      "clientAlone": "La connexion propre d'un agent appartient à l'équipe, sans clé d'API ni en-têtes à côté.",
+      "otherAgent": "Cette connexion se connecte en tant qu'un autre agent : elle n'appartient qu'à cet agent."
     },
     "wiki": {
       "githubNoNotes": "Aucune note Markdown dans ce lien.",

@@ -16521,7 +16521,12 @@
       "noOAuth": "MCP sunucusu OAuth ile giriş yapmıyor, bu yüzden kendi uygulamanı kabul etmez. Bir API anahtarıyla bağla.",
       "oauthDiscovery": "MCP sunucusu OAuth ile giriş yapıyor, ancak {{host}} adresindeki giriş bilgileri okunamadı. Birkaç dakika sonra yeniden dene.",
       "ownClientInUse": "Önceden kaydedilen uygulamayla giriş yapan hesaplar hâlâ var. Önce onların bağlantısını kes, sonra değiştir.",
-      "ownClientId": "İstemci kimliğini kontrol et: sağlayıcının gösterdiği gibi tek bir kelime."
+      "ownClientId": "İstemci kimliğini kontrol et: sağlayıcının gösterdiği gibi tek bir kelime.",
+      "clientRefused": "Sunucu bu istemciyi reddetti. Kimliğini ve gizli anahtarını sağlayıcının gösterdiği gibi kontrol et.",
+      "clientSecret": "İstemcinin gizli anahtarını sağlayıcının gösterdiği gibi yaz.",
+      "noClientCredentials": "MCP sunucusunun girişi bir ajanın kendisi olarak girmesine izin vermiyor. Bir kişi olarak bağla.",
+      "clientAlone": "Bir ajanın kendi girişi ekibindir, yanında API anahtarı ya da başlık olmaz.",
+      "otherAgent": "Bu bağlantı başka bir ajan olarak giriyor, bu yüzden yalnızca o ajanındır."
     },
     "wiki": {
       "githubNoNotes": "Bu bağlantıda Markdown notu yok.",

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { BlobStore, PubSub } from "@agenteschat/adapters";
 import { and, asc, type Database, type Executor, eq, inArray, isNull, like, schema, sql } from "@agenteschat/db";
+import { getAgent } from "../agents";
 import { releaseUnasked } from "../approvals";
 import { recordAudit } from "../audit";
 import { caches } from "../cache";
@@ -29,10 +30,12 @@ import {
 } from "./classify";
 import { beginComposioConnect, composioServiceOf, forgetComposioAccount } from "./composio";
 import {
+  CLIENT_CREDENTIALS,
   type ConnectionSecret,
   type ConnectOutcome,
   type ConnectorConnection,
   checkLabel,
+  clientRefused,
   connectionHeaders,
   freeLabel,
   freeToolPrefix,
@@ -43,7 +46,10 @@ import {
   oauthRedirectUris,
   openConnectionSecret,
   prefixService,
+  type SoftwareClient,
   secretHeaders,
+  softwareToken,
+  TokenRefused,
   toolPrefixOf,
   toolPrefixOfConnection,
 } from "./connections";
@@ -58,6 +64,7 @@ import {
   serverKey,
 } from "./oauth-mcp";
 import { oauthReturnTo } from "./oauth-return";
+import { CLIENT_ID } from "./own-client";
 import {
   auditLabel,
   connectionFor,
@@ -195,7 +202,8 @@ export interface CustomServerView {
   label: string;
   /** The account as the provider names it ("Acme"), when it says; null otherwise. */
   accountLabel: string | null;
-  authType: "oauth" | "api_key";
+  /** `client_credentials`: an agent's own sign-in (ADR 0270), on that agent alone (`agentIds`). */
+  authType: "oauth" | "api_key" | "client_credentials";
   /**
    * The request headers a person typed for it, by name and never by value (ADR 0186); empty when it has none, and
    * for a reader who doesn't manage connectors.
@@ -227,7 +235,7 @@ export interface CustomServerView {
    * and person only: no address, account, headers or tools.
    */
   ownerUserId: string | null;
-  /** A personal connection's agents (a grant of their own on it), in the list only. */
+  /** A personal connection's agents (a grant of their own on it), in the list only; an agent's own connection's one. */
   agentIds?: string[];
 }
 
@@ -340,7 +348,7 @@ function view(c: ConnectorConnection, tools: ToolRow[], whole = true, actorId?: 
       serverUrl: "",
       label: othersLabel(c.label, c.accountLabel),
       accountLabel: null,
-      authType: c.authType === "oauth" ? "oauth" : "api_key",
+      authType: shownAuth(c),
       headerNames: [],
       iconUrl: c.icon,
       ...(composioToolkitOf(c.serverUrl) ? { via: "composio" as const } : {}),
@@ -362,7 +370,7 @@ function view(c: ConnectorConnection, tools: ToolRow[], whole = true, actorId?: 
     serverUrl: whole ? c.serverUrl : serverUrlShown(c.serverUrl),
     label: c.label,
     accountLabel: c.accountLabel,
-    authType: c.authType === "oauth" ? "oauth" : "api_key",
+    authType: shownAuth(c),
     headerNames: whole ? (c.headerNames ?? []) : [],
     iconUrl: c.icon,
     ...(composioToolkitOf(c.serverUrl) ? { via: "composio" as const } : {}),
@@ -375,8 +383,13 @@ function view(c: ConnectorConnection, tools: ToolRow[], whole = true, actorId?: 
     reviewedAt: c.reviewedAt ? c.reviewedAt.toISOString() : null,
     createdAt: c.createdAt.toISOString(),
     ownerUserId: c.ownerUserId,
+    ...(c.agentId ? { agentIds: [c.agentId] } : {}),
   };
 }
+
+/** How the apps name a server's sign-in: a person's (`oauth`), an agent's own (ADR 0270), or a key (or none). */
+const shownAuth = (c: Pick<ConnectorConnection, "authType">): CustomServerView["authType"] =>
+  c.authType === "oauth" || c.authType === CLIENT_CREDENTIALS ? c.authType : "api_key";
 
 async function loadCustom(db: Database, orgId: string, id: string) {
   const [c] = await db
@@ -497,6 +510,8 @@ const accountName = (service: string, account: string) =>
 /**
  * "Reconectar": the live connection of this workspace it names, at the same address (400 otherwise), and of the same
  * owner (`owner`: the person reconnecting their own; null: the team's), so nobody signs in over another's account.
+ * An agent's own connection (ADR 0270) takes only a new client for that same agent (`agentId`), and a person's
+ * sign-in never goes over it (409 `connector.other_agent`).
  */
 export async function reconnectTarget(
   db: Database,
@@ -504,11 +519,15 @@ export async function reconnectTarget(
   connectionId: string,
   serverUrl: string,
   owner: string | null = null,
+  agentId: string | null = null,
 ) {
   const c = await loadCustom(db, orgId, connectionId).catch(() => null);
   if (!c || c.ownerUserId !== owner) throw new NotFoundError("This account is no longer connected", "connector.gone");
   if (serverKey(c.serverUrl) !== serverKey(serverUrl)) {
     throw new ValidationError("Reconnect the account at its own address", "connector.other_server");
+  }
+  if (c.agentId !== agentId) {
+    throw new ConflictError("This connection signs in as another agent, or as no agent", "connector.other_agent");
   }
   return c;
 }
@@ -531,12 +550,16 @@ export async function storeCustomConnection(
     serverUrl: string;
     /** The service's name ("Stripe", what the person typed): its first account's name, the others' base. */
     label: string;
-    authType: "oauth" | "api_key" | "none";
+    authType: "oauth" | "api_key" | "none" | typeof CLIENT_CREDENTIALS;
     secret: ConnectionSecret | null;
     tokenExpiresAt?: Date | null;
     oauthClientId?: string | null;
     resource?: string | null;
     connectionId?: string | null;
+    /** An agent's own connection (ADR 0270): the one agent it signs in as, is granted to and serves. */
+    agentId?: string | null;
+    /** That agent's name, for the connection's: "Gateway (CFO)". */
+    agentName?: string;
     /** Through Composio: its connected account, and the name Composio keeps for it when the entry can't ask. */
     composio?: { accountId: string; name: string | null };
     /** A personal connection's person; null or absent: the team's. Accounts are told apart within each owner's. */
@@ -565,14 +588,17 @@ export async function storeCustomConnection(
   // Composio's name for the account when the entry's account action didn't say: a name, never an identity.
   const named = account?.name ?? input.composio?.name ?? null;
   const key = serverKey(input.serverUrl);
-  const same = await liveAccounts(deps.db, input.orgId, key, owner);
+  const agentId = input.agentId ?? null;
+  // An agent's own connection is told apart from the others' (and a person's from any agent's): the same provider
+  // account reached by another agent's client is still that agent's connection, never this one's.
+  const same = (await liveAccounts(deps.db, input.orgId, key, owner)).filter((c) => c.agentId === agentId);
   if (account) {
     // Accounts connected before their provider was asked: asked now, so the same account is recognized.
     for (const c of same.filter((c) => !c.accountId)) c.accountId = (await fillAccount(deps, c))?.id ?? null;
   }
   let target: ConnectorConnection | undefined;
   if (input.connectionId) {
-    target = await reconnectTarget(deps.db, input.orgId, input.connectionId, input.serverUrl, owner);
+    target = await reconnectTarget(deps.db, input.orgId, input.connectionId, input.serverUrl, owner, agentId);
     // Its grants were given for the account it is: a sign-in that can't say which one it reached doesn't replace it.
     if (preset?.account && target.accountId && !account) {
       throw new ConflictError("Couldn't check which account you signed in to", "connector.account_unknown");
@@ -641,16 +667,18 @@ export async function storeCustomConnection(
         // one that reached the same account as the other is that connection, not a second one.
         await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`connector-accounts:${input.orgId}:${key}`}))`);
         const live = await liveAccounts(tx, input.orgId, key, owner);
+        const mine = live.filter((c) => c.agentId === agentId);
         const twin = account
-          ? live.find((c) => c.accountId === account.id)
+          ? mine.find((c) => c.accountId === account.id)
           : input.authType === "none"
-            ? live[0]
+            ? mine[0]
             : null;
         if (twin) return { twin, row: null };
         // The service's name, not the account's: `stripe`, then `stripe_2`; a later account goes by the server's
         // oldest one, whatever it is called now.
         const base = live[0] ? prefixService(toolPrefixOfConnection(live[0])) : toolPrefixOf(service);
-        const label = await freeLabel(tx, input.orgId, named ? accountName(service, named) : service, owner);
+        const who = named ?? input.agentName ?? null;
+        const label = await freeLabel(tx, input.orgId, who ? accountName(service, who) : service, owner);
         const toolPrefix = await freeToolPrefix(tx, input.orgId, base, deps.oauthApps);
         const [row] = await tx
           .insert(connectorConnections)
@@ -664,6 +692,7 @@ export async function storeCustomConnection(
             ...credentials,
             createdByUserId: input.actorId,
             ownerUserId: owner,
+            agentId,
           })
           .returning();
         if (!row) throw new Error("connection insert returned nothing");
@@ -677,8 +706,9 @@ export async function storeCustomConnection(
             authType: input.authType,
             label,
             account: named,
-            everyAgent: !owner,
+            everyAgent: !owner && !agentId,
             ...(owner ? { personal: true } : {}),
+            ...(agentId ? { agentId } : {}),
           },
         });
         await grantToEveryAgent(tx, input.orgId, input.actorId, row);
@@ -929,10 +959,18 @@ export async function connectCustomServer(
     headers?: RequestHeader[];
     /** The actor's own connection, which any member adds, instead of the team's (who manages connectors). */
     personal?: boolean;
+    /** An agent's own sign-in (OAuth client credentials, ADR 0270): the team's connection, on that agent alone. */
+    client?: AgentClient;
   },
 ): Promise<CustomConnectStart> {
   const personal = input.personal === true;
   await requireConnect(deps.db, actorId, orgId, personal);
+  if (input.client && (personal || input.apiKey || input.headers?.length)) {
+    throw new ValidationError(
+      "An agent's own sign-in is the team's, with no key or request headers beside it",
+      "connector.client_alone",
+    );
+  }
   const owner = personal ? actorId : null;
   const signInOnly = () => new ValidationError("This service connects by signing in", "connector.oauth_only");
   // A service through Composio signs in on Composio's page: its address is never fetched.
@@ -945,11 +983,19 @@ export async function connectCustomServer(
   if (composioToolkitTyped(url)) throw signInOnly();
   // Checked before anyone signs in for nothing.
   const target = input.connectionId
-    ? await reconnectTarget(deps.db, orgId, input.connectionId, url.toString(), owner)
+    ? await reconnectTarget(deps.db, orgId, input.connectionId, url.toString(), owner, input.client?.agentId ?? null)
     : null;
   // Reconectar asks at the account's own address, however it was typed again: what it keeps goes nowhere else.
   const serverUrl = target?.serverUrl ?? url.toString();
   const label = input.label?.trim() || presetForServer(serverUrl)?.label || url.hostname;
+  if (input.client) {
+    return connectAsAgent(deps, actorId, orgId, {
+      serverUrl,
+      label,
+      connectionId: input.connectionId,
+      client: input.client,
+    });
+  }
   const apiKey = input.apiKey?.trim();
   // The account's own secret is opened only to carry its headers over; a list in the request replaces them unread.
   const saved = !input.headers && target?.headerNames?.length ? await savedHeaders(deps, target) : {};
@@ -1009,6 +1055,85 @@ export async function connectCustomServer(
     throw error;
   });
   return signIn?.status === "oauth" ? signIn : stored("none", null);
+}
+
+/** What an admin types for an agent's own sign-in: the client it signs in as, and the agent. */
+export interface AgentClient {
+  agentId: string;
+  clientId: string;
+  clientSecret: string;
+  /** Scopes to ask for, separated by spaces or commas; none: the server's default for the client. */
+  scopes?: string;
+}
+
+/**
+ * Connects a server by address as one agent (ADR 0270): the server's OAuth metadata names the token endpoint, which
+ * must offer client credentials (RFC 6749 §4.4); a first token is fetched before anything is kept, so a wrong client
+ * is a 400 `connector.client_refused` and nothing is stored. The client is sealed in the connection's secret and never
+ * returned; the connection is granted to that agent alone. With `connectionId`, that agent's connection takes the new
+ * client in place.
+ */
+async function connectAsAgent(
+  deps: CustomDeps,
+  actorId: string,
+  orgId: string,
+  input: { serverUrl: string; label: string; connectionId?: string; client: AgentClient },
+): Promise<CustomConnectStart> {
+  const agent = await getAgent(deps.db, orgId, input.client.agentId);
+  if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found", "agent.not_found");
+  const clientId = input.client.clientId.trim();
+  if (!CLIENT_ID.test(clientId)) throw new ValidationError("Check the client ID", "connector.oauth_client_id");
+  const clientSecret = input.client.clientSecret.trim();
+  if (!clientSecret) throw new ValidationError("Type the client secret", "connector.client_secret");
+  const scope =
+    input.client.scopes
+      ?.split(/[\s,]+/)
+      .filter(Boolean)
+      .join(" ") || undefined;
+  const probe = await probeMcpServer(deps, input.serverUrl);
+  if (probe.kind !== "oauth") throw new ValidationError("This server doesn't sign in with OAuth", "connector.no_oauth");
+  const meta = await authServerMetadata(deps, probe.issuer);
+  if (!meta) throw discoveryFailed(probe.issuer);
+  const grants = meta.grant_types_supported;
+  if (Array.isArray(grants) && !grants.includes("client_credentials")) {
+    throw new ValidationError("This server doesn't let software sign in", "connector.no_client_credentials");
+  }
+  // HTTP Basic, which every token endpoint takes (RFC 6749 §2.3.1), unless its metadata lists only the form.
+  const listed = meta.token_endpoint_auth_methods_supported;
+  const auth =
+    Array.isArray(listed) && listed.includes("client_secret_post") && !listed.includes("client_secret_basic")
+      ? "client_secret_post"
+      : "client_secret_basic";
+  const client: SoftwareClient = {
+    id: clientId,
+    secret: clientSecret,
+    tokenEndpoint: meta.token_endpoint,
+    auth,
+    ...(scope ? { scope } : {}),
+  };
+  const at = deps.now?.() ?? new Date();
+  const token = await softwareToken(deps, client, probe.resource).catch((error) => {
+    if (error instanceof TokenRefused && clientRefused(error.oauthError)) {
+      throw new ValidationError("The server refused this client: check its ID and secret", "connector.client_refused");
+    }
+    throw error;
+  });
+  const { connection, outcome } = await storeCustomConnection(deps, {
+    orgId,
+    actorId,
+    serverUrl: input.serverUrl,
+    // The service and the agent: "Gateway (CFO)"; its tools go by the service's name, as a second account's do.
+    label: input.label,
+    agentName: agent.name,
+    authType: CLIENT_CREDENTIALS,
+    secret: { accessToken: token.accessToken, client },
+    tokenExpiresAt: token.expiresIn ? new Date(at.getTime() + token.expiresIn * 1000) : null,
+    resource: probe.resource,
+    connectionId: input.connectionId,
+    agentId: agent.id,
+  });
+  await syncCustomTools(deps, connection).catch(() => {});
+  return { status: "connected", server: await serverView(deps.db, connection.orgId, connection.id), outcome };
 }
 
 /**

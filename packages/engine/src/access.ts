@@ -8,7 +8,7 @@ import { CONNECTOR_CATALOG } from "./connectors/catalog";
 import { connectorGrantValidator, toolPrefixOfConnection } from "./connectors/connections";
 import { classifiedTools, customScope, isCustom, type ToolAccess } from "./connectors/custom";
 import { exposedToolName } from "./connectors/mcp";
-import { othersLabel, othersPersonal, seesOthersOnAgent } from "./connectors/personal";
+import { otherAgentsConnection, othersLabel, othersPersonal, seesOthersOnAgent } from "./connectors/personal";
 import { sha256 } from "./crypto";
 import { APPS_TOOLS } from "./desktop/person-apps";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
@@ -657,21 +657,32 @@ export async function setAgentAccess(
     throw new ForbiddenError("Only an admin or the agent's owner can change its access");
   }
   const live = await db
-    .select({ id: connectorConnections.id, ownerUserId: connectorConnections.ownerUserId })
+    .select({
+      id: connectorConnections.id,
+      ownerUserId: connectorConnections.ownerUserId,
+      agentId: connectorConnections.agentId,
+    })
     .from(connectorConnections)
     .where(and(eq(connectorConnections.orgId, orgId), isNull(connectorConnections.revokedAt)));
   const active = new Set(live.map((r) => r.id));
+  // Another agent's own connection (ADR 0270) is never given to this one.
+  const othersOwn = new Set(live.filter((r) => r.agentId && r.agentId !== agentId).map((r) => r.id));
+  const notOthersOwn = (connectionId: string | null | undefined) => {
+    if (connectionId && othersOwn.has(connectionId)) throw otherAgentsConnection();
+  };
   const rows: ScopeGrant[] = [];
   if (input.all) rows.push({ connectionId: null, scope: ALL_TOOLS });
   for (const [connectionId, on] of Object.entries(input.connectors ?? {})) {
     if (!on) continue;
     if (!active.has(connectionId)) throw new ValidationError(`${connectionId} is not an active connection`);
+    notOthersOwn(connectionId);
     rows.push({ connectionId, scope: CONNECTOR_ALL });
   }
   for (const grant of input.scopes ?? []) {
     if (grant.connectionId) {
       const problem = await connectorGrantValidator(db, orgId, grant);
       if (problem) throw new ValidationError(problem);
+      notOthersOwn(grant.connectionId);
     } else if (!isBuiltinScope(grant.scope)) {
       throw new ValidationError(`Unknown scope ${grant.scope}`);
     }
@@ -683,6 +694,7 @@ export async function setAgentAccess(
     if (ref.connectionId && !active.has(ref.connectionId)) {
       throw new ValidationError(`${ref.connectionId} is not an active connection`);
     }
+    notOthersOwn(ref.connectionId);
     return { connectionId: ref.connectionId ?? null, scope: deny ? toolDenyScope(name) : toolAllowScope(name) };
   };
   for (const ref of input.tools?.allow ?? []) rows.push(toolRow(ref, false));

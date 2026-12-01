@@ -17154,6 +17154,13 @@ export const en = {
         "The MCP server signs in with OAuth, but its sign-in details at {{host}} couldn't be read. Try again in a few minutes.",
       ownClientInUse: "Accounts still sign in with the app saved before. Disconnect them first, then change it.",
       ownClientId: "Check the client ID: one word, as the provider shows it.",
+      /** An agent's own sign-in (ADR 0270): the server's token endpoint refused the client ID or secret typed. */
+      clientRefused: "The server refused this client. Check its ID and secret, as the provider shows them.",
+      clientSecret: "Type the client's secret, as the provider shows it.",
+      noClientCredentials: "The MCP server's sign-in doesn't let an agent sign in as itself. Connect it as a person.",
+      clientAlone: "An agent's own sign-in is the team's, with no API key or headers beside it.",
+      /** Reconnecting or giving access across agents: a connection an agent signs in to as itself is that agent's. */
+      otherAgent: "This connection signs in as another agent, so it's that agent's alone.",
     },
     wiki: {
       githubNoNotes: "No Markdown notes in this link.",

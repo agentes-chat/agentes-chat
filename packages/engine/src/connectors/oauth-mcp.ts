@@ -38,6 +38,8 @@ export interface AuthServerMetadata {
   code_challenge_methods_supported?: string[];
   scopes_supported?: string[];
   token_endpoint_auth_methods_supported?: string[];
+  /** The grants its token endpoint takes (RFC 8414); `client_credentials` lets an agent sign in as itself (ADR 0270). */
+  grant_types_supported?: string[];
 }
 
 const AUTH_METHODS: readonly string[] = ["none", "client_secret_post", "client_secret_basic"];
@@ -403,11 +405,21 @@ export async function clientAuth(
         )
       : null;
   if (secret && c.tokenAuthMethod === "client_secret_basic") {
-    // Each part form-encoded first (RFC 6749 §2.3.1): a server that decodes them would refuse a raw `+`, `%` or `:`.
-    const [id, pass] = [c.clientId, secret].map((v) => encodeURIComponent(v).replace(/%20/g, "+"));
-    return { form: {}, headers: { authorization: `Basic ${Buffer.from(`${id}:${pass}`).toString("base64")}` } };
+    return clientSecretAuth(c.clientId, secret, "client_secret_basic");
   }
   return { form: { client_id: c.clientId, ...(secret ? { client_secret: secret } : {}) }, headers: {} };
+}
+
+/** A client with a secret at a token endpoint (RFC 6749 §2.3.1): by HTTP Basic, or in the form. */
+export function clientSecretAuth(
+  id: string,
+  secret: string,
+  method: "client_secret_basic" | "client_secret_post",
+): { form: Record<string, string>; headers: Record<string, string> } {
+  if (method === "client_secret_post") return { form: { client_id: id, client_secret: secret }, headers: {} };
+  // Each part form-encoded first (RFC 6749 §2.3.1): a server that decodes them would refuse a raw `+`, `%` or `:`.
+  const [user, pass] = [id, secret].map((v) => encodeURIComponent(v).replace(/%20/g, "+"));
+  return { form: {}, headers: { authorization: `Basic ${Buffer.from(`${user}:${pass}`).toString("base64")}` } };
 }
 
 export async function getOAuthClient(db: Database, id: string) {

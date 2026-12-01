@@ -17755,7 +17755,12 @@
       "noOAuth": "Serwer MCP nie loguje przez OAuth, więc nie przyjmie Twojej aplikacji. Połącz go kluczem API.",
       "oauthDiscovery": "Serwer MCP loguje przez OAuth, ale nie udało się odczytać jego danych logowania z {{host}}. Spróbuj ponownie za kilka minut.",
       "ownClientInUse": "Konta wciąż logują się aplikacją zapisaną wcześniej. Najpierw je odłącz, a potem ją zmień.",
-      "ownClientId": "Sprawdź identyfikator klienta: jedno słowo, tak jak pokazuje go dostawca."
+      "ownClientId": "Sprawdź identyfikator klienta: jedno słowo, tak jak pokazuje go dostawca.",
+      "clientRefused": "Serwer odrzucił tego klienta. Sprawdź jego ID i sekret, tak jak pokazuje je dostawca.",
+      "clientSecret": "Wpisz sekret klienta, tak jak pokazuje go dostawca.",
+      "noClientCredentials": "Logowanie serwera MCP nie pozwala agentowi zalogować się jako on sam. Połącz go jako osoba.",
+      "clientAlone": "Własne logowanie agenta należy do zespołu, bez klucza API ani nagłówków obok.",
+      "otherAgent": "To połączenie loguje się jako inny agent, więc należy tylko do niego."
     },
     "wiki": {
       "githubNoNotes": "Pod tym linkiem nie ma notatek Markdown.",
