@@ -20342,6 +20342,10 @@
       "label": "Tutup browser",
       "description": "Menutup browser agen. Login tetap tersimpan."
     },
+    "browser_evaluate": {
+      "label": "Jalankan skrip di halaman",
+      "description": "Menjalankan ekspresi JavaScript di halaman saat ini dan mengembalikan hasilnya (API editor, status halaman)."
+    },
     "browser_profile": {
       "label": "Ganti profil browser",
       "description": "Beralih antara browser milik agen sendiri dan profil bersama yang boleh dipakainya."

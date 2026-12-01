@@ -20358,6 +20358,10 @@
       "label": "关闭浏览器",
       "description": "关闭智能体的浏览器，登录状态会保留。"
     },
+    "browser_evaluate": {
+      "label": "在页面上运行脚本",
+      "description": "在当前页面运行一段 JavaScript 表达式并返回结果(编辑器 API、页面状态)。"
+    },
     "browser_profile": {
       "label": "切换浏览器配置文件",
       "description": "在智能体自己的浏览器和它可以使用的共享配置文件之间切换。"
