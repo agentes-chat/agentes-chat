@@ -15,7 +15,7 @@ import type { BrainKind } from "./brains/types";
 import { caches } from "./cache";
 import { defaultCredentials, usableCredentialRow } from "./credentials";
 import { cutText } from "./format";
-import type { Judge, JudgeGroup } from "./judge";
+import { ConfidentialJudgeError, type Judge, type JudgeGroup } from "./judge";
 import { missionOfThread } from "./missions";
 import { isRightHand } from "./right-hand";
 import { orgModelProvider } from "./router";
@@ -60,15 +60,54 @@ export interface AutoModelRecord extends AutoChoice {
   apiModel?: string;
 }
 
-/** What a run that couldn't ask thinks with: the everyday model, ordinary effort. */
+/**
+ * What a run that couldn't ask thinks with. A judge that didn't answer, failed or doesn't exist is never a quiet drop
+ * to a weaker model: the run takes the top tier at high effort, on the agent's own key or plan, and says so
+ * (`judgeWarning`). Only a resumed run with no record of its choice (`kept`) stays on the everyday model.
+ */
 export function fallbackChoice(source: Exclude<AutoChoice["source"], "judge" | "conversation">): AutoChoice {
   const why: Record<typeof source, string> = {
     timeout: "The judge didn't answer in time",
     error: "The judge failed",
-    none: "No judge on this server",
+    none: "No judge model available",
     kept: "Resumed without a choice",
   };
-  return { tier: "medium", effort: "medium", reason: `${why[source]}: medium tier, medium effort.`, source };
+  if (source === "kept")
+    return { tier: "medium", effort: "medium", reason: `${why[source]}: medium tier, medium effort.`, source };
+  return { tier: "large", effort: "high", reason: `${why[source]}: top tier, high effort.`, source };
+}
+
+/**
+ * What a run's CLI is warmed with before its judge answers (`warmAtClaim`): a guess on the everyday model, never
+ * the top-tier fallback (the judge usually answers before the first turn, and a wrong guess only warms again).
+ */
+export function warmGuess(): AutoChoice {
+  return {
+    tier: "medium",
+    effort: "medium",
+    reason: "A guess before the judge answers: medium tier, medium effort.",
+    source: "kept",
+  };
+}
+
+/** A run whose judge couldn't choose (`Transcript.judgeFallback`): why, and the model and effort it took instead. */
+export interface JudgeFallback {
+  cause: "timeout" | "error" | "none";
+  model: string | null;
+  effort: AutoEffort;
+}
+
+/** The judge couldn't choose: the run went to the top tier (`fallbackChoice`). */
+export const judgeFailed = <T extends Pick<AutoChoice, "source">>(
+  choice: T,
+): choice is T & { source: JudgeFallback["cause"] } =>
+  choice.source === "timeout" || choice.source === "error" || choice.source === "none";
+
+/** The warning a run's trail carries when its judge failed ("No judge model available: using opus at high effort"). */
+export function judgeWarning(choice: AutoChoice, model: string | null, effort: AutoEffort | null): string | null {
+  if (!judgeFailed(choice)) return null;
+  const why = choice.reason.split(":")[0] ?? "The judge failed";
+  return `${why}: using ${model ?? "the top tier"} at ${effort ?? choice.effort} effort`;
 }
 
 /** Never the small tier: with a long tool list, the smallest models miss tools they have and give up on the task. */
@@ -228,7 +267,15 @@ async function askAutoChoice(
       },
       input,
     );
-  } catch {
+  } catch (error) {
+    // A confidential thread asks no judge, by design (ADR 0190): no failure, so no top-tier fallback nor its warning.
+    if (error instanceof ConfidentialJudgeError)
+      return {
+        tier: "medium",
+        effort: "medium",
+        reason: "Confidential thread, no judge asked: medium tier, medium effort.",
+        source: "kept",
+      };
     return fallbackChoice("error");
   } finally {
     clearTimeout(timer);

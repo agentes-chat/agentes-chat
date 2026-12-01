@@ -473,6 +473,17 @@ const Run = z
         description:
           "It went on with another account than its agent's own: the first it left, the last it moved to, and why (its plan's limit, the pause line of long work, the paid extra usage it would go into, every run the account takes at once already thinking on it, or its sign-in ended). Said in its details, never in the chat.",
       }),
+    judgeFallback: z
+      .object({
+        cause: z.enum(["timeout", "error", "none"]),
+        model: z.string().nullable(),
+        effort: z.enum(["low", "medium", "high"]),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "Its model judge couldn't choose (it timed out, failed, or none was available), so it ran on the top tier: the model (null when the provider picks its own) and effort it took instead. Said in its details.",
+      }),
   })
   .openapi("Run");
 

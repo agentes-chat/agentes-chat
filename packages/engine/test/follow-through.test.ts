@@ -51,7 +51,7 @@ import {
   wakeFollowUp,
 } from "../src";
 import { advance, decideTurnEnd, RETURN_PAUSE_NUDGE, type TurnEnd, toolsNamed } from "../src/continuation";
-import { createLlmJudge, JudgeBudgetError, withJudgeFallback } from "../src/judge";
+import { ConfidentialJudgeError, createLlmJudge, JudgeBudgetError, withJudgeFallback } from "../src/judge";
 import { personCanPost } from "../src/routine-state";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -1670,11 +1670,23 @@ describe("a turn end's reads and judgment", () => {
       outcome: "continue",
       rule: "promise",
     });
-    // A failed judgment, or a failed read, is what it always was (only the platform cap checks itself: below).
+    // A failed judgment never ends the turn early: the agent checks itself once, then the next failure is done.
     expect((await timed(turn({ verdict: () => Promise.reject(new Error("down")) }))).d).toMatchObject({
-      outcome: "done",
-      rule: "judge_error",
+      outcome: "continue",
+      rule: "untried",
+      judgeError: true,
     });
+    // A confidential thread asks no judge, by design: the turn ends as it always did, with no warning.
+    const sealed = (await timed(turn({ verdict: () => Promise.reject(new ConfidentialJudgeError("follow_through")) })))
+      .d;
+    expect(sealed).toEqual({ outcome: "done", rule: "judge_error" });
+    expect(
+      (
+        await timed(
+          turn({ state: { count: 1, uncheckedNudged: true }, verdict: () => Promise.reject(new Error("down")) }),
+        )
+      ).d,
+    ).toMatchObject({ outcome: "done", rule: "judge_error" });
     expect((await timed(turn({ wakesLater: () => Promise.reject(new Error("db")) }))).d).toMatchObject({
       outcome: "continue",
       rule: "promise",
@@ -1761,10 +1773,11 @@ describe("a turn end's reads and judgment", () => {
     const routine = await decideTurnEnd(turn({ kind: "routine", verdict: down }));
     expect(routine).toMatchObject({ outcome: "continue", rule: "untried", judgeError: true });
     expect(routine.nudge).not.toContain("Not posted yet");
-    // Out of the turn end's wait (a slow judge), or no judge at all (no Jev key, no small model): done at once.
+    // Out of the turn end's wait (a slow judge), or no judge at all (no Jev key, no small model): the same self-check.
     expect(await decideTurnEnd(turn({ verdict: () => Promise.reject(new JudgeBudgetError()) }))).toMatchObject({
-      outcome: "done",
-      rule: "judge_error",
+      outcome: "continue",
+      rule: "untried",
+      judgeError: true,
     });
     const noJudge = withJudgeFallback(
       {
@@ -1779,8 +1792,9 @@ describe("a turn end's reads and judgment", () => {
     const askNoJudge = () => noJudge.ask({ orgId: "org-1", kind: "continuation", state: {}, questions: {} });
     expect(await askNoJudge().catch((e: unknown) => e)).toBeInstanceOf(JevOffError);
     expect(await decideTurnEnd(turn({ verdict: () => askNoJudge().then(() => "done" as const) }))).toMatchObject({
-      outcome: "done",
-      rule: "judge_error",
+      outcome: "continue",
+      rule: "untried",
+      judgeError: true,
     });
   });
 });

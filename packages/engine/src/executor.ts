@@ -79,9 +79,13 @@ import {
   chooseAutoModel,
   fallbackChoice,
   inMission,
+  type JudgeFallback,
+  judgeFailed,
+  judgeWarning,
   keptAutoChoice,
   needsAutoChoice,
   orgAutoModels,
+  warmGuess,
   withAuto,
 } from "./auto-model";
 import { mapInBatches } from "./batches";
@@ -255,6 +259,7 @@ import {
   decideTurnEnd,
   heldNudge,
   heldReplyRead,
+  JUDGE_ERROR_WARNING,
   type LearnSignal,
   localPathsCited,
   repeatedCalls,
@@ -983,6 +988,11 @@ export interface Transcript {
    * one it moved to, as its run's details and Atividade show it. Never a line in the chat: the reply goes on.
    */
   accountSwitch?: AccountSwitch;
+  /**
+   * Its judge couldn't pick a model (`judgeFailed`): the top tier it took instead, as its run's details and the reply's
+   * work block show it. Never a line in the chat.
+   */
+  judgeFallback?: JudgeFallback;
   /** Caught up after a long wait on its plan or budget (`catch-up.ts`): since when it paused; whether it may pass. */
   catchUp?: { since: number; mayPass?: true };
   /** The check before that catch-up (`catch-up-triage.ts`): its last verdict, reused while nothing new came in. */
@@ -2380,7 +2390,7 @@ async function executeRunInner(
   const routineCalled = (trigger?.meta?.routine as { id?: unknown } | undefined)?.id;
   // "Automático": the judge picks the run's model tier and effort while the context is built; the
   // choice is applied once the brain is known, before the first model call. Never blocks: no answer in time
-  // is medium/medium.
+  // is the top tier at high effort, with a warning on the run (`judgeWarning`).
   const askAuto = (): Promise<AutoChoice> => {
     if (!judge) return Promise.resolve(fallbackChoice("none"));
     const message = trigger?.body ?? topTrigger?.body ?? "";
@@ -2417,7 +2427,7 @@ async function executeRunInner(
   /** The computer that said this run's CLI is open (`warmAtClaim`): its first turn there starts no process. */
   let cliOpenOn: string | null = null;
   if (warmsAtClaim) {
-    const guess = previousHere().then((previous) => keptAutoChoice(fallbackChoice("none"), previous));
+    const guess = previousHere().then((previous) => keptAutoChoice(warmGuess(), previous));
     void warmAtClaim(
       deps,
       agent,
@@ -3970,7 +3980,11 @@ async function executeRunInner(
         reason: choice.reason,
         source: choice.source,
       };
-      later(() => addRunStep(db, run, "context", { autoModel: chosen }));
+      // A judge that couldn't choose is never a quiet switch: the run's trail says which model it took instead.
+      const warning = judgeWarning(choice, chosen.model, chosen.effort);
+      if (warning && judgeFailed(choice))
+        t.judgeFallback = { cause: choice.source, model: chosen.model, effort: chosen.effort ?? choice.effort };
+      later(() => addRunStep(db, run, "context", { autoModel: chosen, ...(warning ? { warning } : {}) }));
       if (choice.source === "judge" && choice.tier === "small" && choice.effort === "low" && !run.background)
         t.system = [...t.system, { turn: true, found: true, text: QUICK_TURN_NOTE } as ContextBlock];
       later(() => saveTranscript(db, t));
@@ -7371,6 +7385,7 @@ async function executeRunInner(
         later(() =>
           addRunStep(db, run, "context", {
             continuation: recorded,
+            ...(decision.judgeError ? { warning: JUDGE_ERROR_WARNING } : {}),
             ...(decision.outcome === "continue"
               ? {
                   nudged: decision.judgeError
@@ -7669,6 +7684,7 @@ async function executeRunInner(
       later(() =>
         addRunStep(db, run, "context", {
           continuation: recorded,
+          ...(decision.judgeError ? { warning: JUDGE_ERROR_WARNING } : {}),
           ...(decision.outcome === "continue"
             ? { nudged: decision.judgeError ? "unchecked" : (nudgedAs ?? (plan.missionId ? "mission_ask" : "ask")) }
             : {}),

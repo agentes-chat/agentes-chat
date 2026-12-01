@@ -5593,6 +5593,12 @@
     "busy": "Kontynuowano na koncie <to/>, bo konto <from/> odpowiadało już na tyle rozmów naraz, ile może",
     "signed_out": "Kontynuował na koncie <to/>, bo konto <from/> jest wylogowane"
   },
+  "runJudgeFallback": {
+    "timeout": "Sędzia modelu nie zdążył, więc uruchomiono na {{model}} z wysiłkiem {{effort}}",
+    "error": "Sędzia modelu zawiódł, więc uruchomiono na {{model}} z wysiłkiem {{effort}}",
+    "none": "Żaden sędzia modelu nie był dostępny, więc uruchomiono na {{model}} z wysiłkiem {{effort}}",
+    "topTier": "najmocniejszym modelu"
+  },
   "channelRefs": {
     "list": "Kanały",
     "label": "Kanał #{{name}}",
