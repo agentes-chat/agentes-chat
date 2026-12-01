@@ -16978,6 +16978,21 @@
   "agentPage.computer.foldersHint": {
     "value": "Allowing another folder happens on the computer itself, by whoever connected it."
   },
+  "agentPage.computer.ownMcp.title": {
+    "value": "Use your MCP servers"
+  },
+  "agentPage.computer.ownMcp.hint": {
+    "value": "Claude Code also loads the MCP servers and settings you set up on {{machine}}, and what they allow runs without asking in the chat. Anyone who can talk to {{name}} can use them."
+  },
+  "agentPage.computer.ownMcp.blocked.brain": {
+    "value": "Works only when the agent uses Claude Code."
+  },
+  "agentPage.computer.ownMcp.blocked.system": {
+    "value": "Each agent works as its own user on {{machine}}, so it can't read yours."
+  },
+  "agentPage.computer.ownMcp.blocked.sign_in": {
+    "value": "Works only with Claude Code's own sign-in on {{machine}}, not a saved account."
+  },
   "agentPage.settings.sections": {
     "value": "Settings sections"
   },
