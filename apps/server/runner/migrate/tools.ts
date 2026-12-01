@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { parse as parseYaml } from "yaml";
 import { consoleText } from "../console-text";
 import { lastLine } from "../lines";
 import { Budget, type Collected, type Entry, MigrateError, noCounts, noLeft, walk } from "./collect";
@@ -84,7 +85,7 @@ export function collectOpenMausBot(): Collected {
     }
     const found = packed("openmausbot", "the OpenMausBot running on this computer", dir, "openmausbot");
     try {
-      const team = Bun.YAML.parse(readFileSync(out, "utf8")) as Record<string, unknown>;
+      const team = parseYaml(readFileSync(out, "utf8")) as Record<string, unknown>;
       const lists = (key: string) => (Array.isArray(team[key]) ? (team[key] as unknown[]) : []);
       found.counts.agents = lists("bots").length;
       found.counts.channels = lists("rooms").length;
