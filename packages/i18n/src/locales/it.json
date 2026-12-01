@@ -7152,11 +7152,12 @@
       "foldersHint": "Un'altra cartella si consente sul computer stesso, da parte di chi l'ha collegato.",
       "ownMcp": {
         "title": "Usa i tuoi server MCP",
-        "hint": "Claude Code carica anche i server MCP e le impostazioni che hai configurato su {{machine}}, e ciò che consentono viene eseguito senza chiedere in chat. Chiunque possa parlare con {{name}} può usarli.",
+        "hint": "Claude Code carica anche i server MCP che hai aggiunto su {{machine}} con ambito utente (claude mcp add --scope user) e le tue impostazioni utente, e ciò che consentono viene eseguito senza chiedere in chat. Chiunque possa parlare con {{name}} può usarli.",
         "blocked": {
           "brain": "Funziona solo quando l'agente usa Claude Code.",
           "system": "Su {{machine}} ogni agente lavora come un proprio utente, quindi non può leggere i tuoi.",
-          "sign_in": "Funziona solo con l'accesso proprio di Claude Code su {{machine}}, non con un account salvato."
+          "sign_in": "Funziona solo con l'accesso proprio di Claude Code su {{machine}}, non con un account salvato.",
+          "runner": "Aggiorna il programma agentes.chat su {{machine}} per usarlo."
         }
       }
     },

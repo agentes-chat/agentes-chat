@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { FILE_PULL_PROTOCOL, MAX_INLINE_FILE_BYTES } from "@agenteschat/adapters";
+import { FILE_PULL_PROTOCOL, MAX_INLINE_FILE_BYTES, OWN_MCP_PROTOCOL } from "@agenteschat/adapters";
 import {
   ASK_AGAIN,
   approvalMessage,
@@ -877,6 +877,13 @@ describe("the agent's computer API", () => {
     expect(await agentOwnMcp(f.db, { ...turn, account: { id: "a", label: "Max", status: "active" } })).toBe(false);
     const other = await pairMachine(deps, f.owner.id, f.org.id, { name: "Linux box", ...RUNNER });
     expect(await agentOwnMcp(f.db, { ...turn, session: { machineId: other.machineId } })).toBe(false);
+    // A runner before OWN_MCP_PROTOCOL would load the folder's own settings files too: off there, and said.
+    const protocol = async (p: number) =>
+      f.db.update(schema.machines).set({ protocol: p }).where(eq(schema.machines.id, mac.machineId));
+    await protocol(OWN_MCP_PROTOCOL - 1);
+    expect(await view()).toEqual({ on: true, blocked: "runner" });
+    expect(await agentOwnMcp(f.db, turn)).toBe(false);
+    await protocol(OWN_MCP_PROTOCOL);
 
     // Another brain: off and said, and it can't be turned on again (it still goes off).
     await set({ brain: "codex" });

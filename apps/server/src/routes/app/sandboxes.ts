@@ -17,9 +17,9 @@ const tags = ["Agent computer"];
 const OwnMcp = z
   .object({
     on: z.boolean(),
-    blocked: z.enum(["brain", "system", "sign_in"]).nullable().openapi({
+    blocked: z.enum(["brain", "system", "sign_in", "runner"]).nullable().openapi({
       description:
-        "Why it can't work now: not Claude Code, agents work as their own OS users there, or a saved sign-in.",
+        "Why it can't work now: not Claude Code, agents work as their own OS users there, a saved sign-in, or an agentes.chat program there too old for it.",
     }),
   })
   .openapi("AgentOwnMcp");

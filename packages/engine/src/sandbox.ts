@@ -1,4 +1,4 @@
-import { AGENT_FOLDERS_PROTOCOL, type PubSub, type SandboxProvider } from "@agenteschat/adapters";
+import { AGENT_FOLDERS_PROTOCOL, OWN_MCP_PROTOCOL, type PubSub, type SandboxProvider } from "@agenteschat/adapters";
 import { and, type Database, eq, schema } from "@agenteschat/db";
 import { getAgent, getAgentCached } from "./agents";
 import { managesAgent, ownsAgent } from "./audience";
@@ -392,10 +392,10 @@ export interface AgentComputerView {
 
 /**
  * Why the agent's Claude Code can't load its computer owner's own MCP servers there: another brain; agents that each
- * work as their own OS user (none of them reads the owner's settings); or a saved sign-in, whose folder is that
- * Claude Code's home instead of the owner's.
+ * work as their own OS user (none of them reads the owner's settings); a saved sign-in, whose folder is that Claude
+ * Code's home instead of the owner's; or a runner older than `OWN_MCP_PROTOCOL`, which would load the folder's settings.
  */
-export type OwnMcpBlock = "brain" | "system" | "sign_in";
+export type OwnMcpBlock = "brain" | "system" | "sign_in" | "runner";
 
 /** "Use this computer's own MCP servers" (ADR 0032): saved on, and what keeps it from working now. */
 export interface OwnMcp {
@@ -405,7 +405,7 @@ export interface OwnMcp {
 
 const ownMcpBlock = (
   agent: { brain: string; brainAccountId: string | null },
-  machine: Pick<MachineRow, "executors">,
+  machine: Pick<MachineRow, "executors" | "protocol">,
 ): OwnMcpBlock | null =>
   agent.brain !== "claude_code"
     ? "brain"
@@ -413,7 +413,9 @@ const ownMcpBlock = (
       ? "system"
       : agent.brainAccountId
         ? "sign_in"
-        : null;
+        : machine.protocol < OWN_MCP_PROTOCOL
+          ? "runner"
+          : null;
 
 /** The agent and its computer when `userId` connected that computer; else null. */
 async function ownMcpComputer(db: Database, userId: string, orgId: string, agentId: string) {
@@ -473,6 +475,7 @@ const OWN_MCP_BLOCKED: Record<OwnMcpBlock, string> = {
   system: "On this computer each agent works as its own user, so none of them reads your MCP servers.",
   sign_in:
     "This agent signs in with a saved account, whose folder has its own MCP servers. Switch it to the computer's own sign-in first.",
+  runner: "The agentes.chat program on this computer is too old for this. Update it, then turn this on.",
 };
 
 /**

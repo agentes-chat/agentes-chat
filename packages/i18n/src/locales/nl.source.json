@@ -16982,7 +16982,7 @@
     "value": "Use your MCP servers"
   },
   "agentPage.computer.ownMcp.hint": {
-    "value": "Claude Code also loads the MCP servers and settings you set up on {{machine}}, and what they allow runs without asking in the chat. Anyone who can talk to {{name}} can use them."
+    "value": "Claude Code also loads the MCP servers you added on {{machine}} with user scope (claude mcp add --scope user) and your user settings there, and what they allow runs without asking in the chat. Anyone who can talk to {{name}} can use them."
   },
   "agentPage.computer.ownMcp.blocked.brain": {
     "value": "Works only when the agent uses Claude Code."
@@ -16992,6 +16992,9 @@
   },
   "agentPage.computer.ownMcp.blocked.sign_in": {
     "value": "Works only with Claude Code's own sign-in on {{machine}}, not a saved account."
+  },
+  "agentPage.computer.ownMcp.blocked.runner": {
+    "value": "Update the agentes.chat program on {{machine}} to use it."
   },
   "agentPage.settings.sections": {
     "value": "Settings sections"

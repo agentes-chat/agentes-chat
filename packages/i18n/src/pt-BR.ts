@@ -7412,11 +7412,12 @@ export const ptBR = {
       foldersHint: "Liberar outra pasta é no próprio computador, por quem o conectou.",
       ownMcp: {
         title: "Usar seus servidores MCP",
-        hint: "O Claude Code também carrega os servidores MCP e as configurações que você tem em {{machine}}, e o que elas permitem roda sem pedir no chat. Quem pode falar com {{name}} também pode usá-los.",
+        hint: "O Claude Code também carrega os servidores MCP que você adicionou em {{machine}} no escopo de usuário (claude mcp add --scope user) e as suas configurações de usuário de lá, e o que elas permitem roda sem pedir no chat. Quem pode falar com {{name}} também pode usá-los.",
         blocked: {
           brain: "Só funciona quando o agente usa o Claude Code.",
           system: "Em {{machine}} cada agente trabalha como um usuário próprio, então não lê os seus.",
           sign_in: "Só funciona com o login do próprio Claude Code em {{machine}}, não com uma conta salva.",
+          runner: "Atualize o programa do agentes.chat em {{machine}} para usar.",
         },
       },
     },

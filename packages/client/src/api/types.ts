@@ -5665,11 +5665,12 @@ export interface AgentComputer {
 
 /**
  * "Use this computer's own MCP servers": the agent's Claude Code also loads them and the settings of whoever connected
- * its computer. `blocked`: why it can't now (not Claude Code, agents work as their own users there, a saved sign-in).
+ * its computer. `blocked`: why it can't now (not Claude Code, agents work as their own users there, a saved sign-in,
+ * an older agentes.chat program there).
  */
 export interface AgentOwnMcp {
   on: boolean;
-  blocked: "brain" | "system" | "sign_in" | null;
+  blocked: "brain" | "system" | "sign_in" | "runner" | null;
 }
 
 // ── Connected computers (ADR 0025; apps/server/src/routes/machines.ts) ──────
