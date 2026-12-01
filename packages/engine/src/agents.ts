@@ -455,6 +455,8 @@ export async function createAgent(
               eq(connectorConnections.orgId, orgId),
               isNull(connectorConnections.revokedAt),
               isNull(connectorConnections.ownerUserId),
+              // Another agent's own connection (ADR 0270) is that agent's alone.
+              isNull(connectorConnections.agentId),
             ),
           );
         await grantScopes(

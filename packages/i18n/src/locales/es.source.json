@@ -40734,6 +40734,24 @@
   "errors.connector.ownClientId": {
     "value": "Check the client ID: one word, as the provider shows it."
   },
+  "errors.connector.clientRefused": {
+    "value": "The server refused this client. Check its ID and secret, as the provider shows them."
+  },
+  "errors.connector.clientSecret": {
+    "value": "Type the client's secret, as the provider shows it."
+  },
+  "errors.connector.clientScope": {
+    "value": "The server refused the scopes typed. Check them, separated by spaces, or leave them empty."
+  },
+  "errors.connector.noClientCredentials": {
+    "value": "The MCP server's sign-in doesn't let an agent sign in as itself. Connect it as a person."
+  },
+  "errors.connector.clientAlone": {
+    "value": "An agent's own sign-in is the team's, with no API key or headers beside it."
+  },
+  "errors.connector.otherAgent": {
+    "value": "This connection signs in as another agent, so it's that agent's alone."
+  },
   "errors.wiki.githubNoNotes": {
     "value": "No Markdown notes in this link."
   },

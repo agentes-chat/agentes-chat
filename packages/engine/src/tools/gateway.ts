@@ -1506,9 +1506,15 @@ export function createToolGateway(deps: {
       };
 
       const unknown = { code: "tool.unknown" };
-      // A person's own connection serves only them (ADR 0099 addendum): a call of its tool from any other run is a tool
-      // this run doesn't have, whatever listed it. A run someone else wrote into lost it: the model hears why.
-      if (unknownInDirectory || !tool || (tool.ownerUserId && tool.ownerUserId !== (await ownerOnlyPerson(ctx)))) {
+      // A person's own connection serves only them (ADR 0099 addendum), and an agent's own connection only that agent
+      // (ADR 0270): a call of its tool from any other run is a tool this run doesn't have, whatever listed it. A run
+      // someone else wrote into lost it: the model hears why.
+      if (
+        unknownInDirectory ||
+        !tool ||
+        (tool.agentId && tool.agentId !== ctx.agentId) ||
+        (tool.ownerUserId && tool.ownerUserId !== (await ownerOnlyPerson(ctx)))
+      ) {
         const lost = await personalLostNote(ctx, call.name);
         if (lost) return finish({ content: lost, isError: true, data: { code: "tool.personal_lost" } });
         return finish({ content: unknownInDirectory ?? `Unknown tool ${call.name}`, isError: true, data: unknown });

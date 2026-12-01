@@ -1,4 +1,4 @@
-import { and, eq, isNull, schema, sql } from "@agenteschat/db";
+import { and, eq, isNull, or, schema, sql } from "@agenteschat/db";
 import { grantBrowserProfile, onSingleModeMachine } from "../browser/profiles";
 import {
   ALL_TOOLS,
@@ -50,6 +50,8 @@ export async function missingPermissions(ctx: Pick<ToolContext, "db" | "orgId" |
         isNull(schema.connectorConnections.revokedAt),
         // A person's own connection reaches an agent only from that person, never through a card.
         isNull(schema.connectorConnections.ownerUserId),
+        // Another agent's own connection (ADR 0270) is never this one's.
+        or(isNull(schema.connectorConnections.agentId), eq(schema.connectorConnections.agentId, ctx.agentId)),
       ),
     );
   const own = await mailConnectionIds(

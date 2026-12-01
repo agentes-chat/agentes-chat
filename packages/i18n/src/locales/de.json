@@ -16601,7 +16601,13 @@
       "noOAuth": "Der MCP-Server meldet sich nicht per OAuth an und nimmt daher keine eigene App. Verbinde ihn mit einem API-Schlüssel.",
       "oauthDiscovery": "Der MCP-Server meldet sich per OAuth an, aber seine Anmeldedaten bei {{host}} ließen sich nicht lesen. Versuche es in ein paar Minuten noch einmal.",
       "ownClientInUse": "Es melden sich noch Konten mit der zuvor gespeicherten App an. Trenne sie zuerst und ändere sie dann.",
-      "ownClientId": "Prüfe die Client-ID: ein einziges Wort, so wie der Anbieter sie anzeigt."
+      "ownClientId": "Prüfe die Client-ID: ein einziges Wort, so wie der Anbieter sie anzeigt.",
+      "clientRefused": "Der Server hat diesen Client abgelehnt. Prüfe ID und Secret, so wie der Anbieter sie anzeigt.",
+      "clientSecret": "Gib das Secret des Clients ein, so wie der Anbieter es anzeigt.",
+      "clientScope": "Der Server hat die eingegebenen Scopes abgelehnt. Prüfe sie, durch Leerzeichen getrennt, oder lass das Feld leer.",
+      "noClientCredentials": "Die Anmeldung des MCP-Servers lässt keinen Agenten als sich selbst anmelden. Verbinde ihn als Person.",
+      "clientAlone": "Die eigene Anmeldung eines Agenten gehört dem Team, ohne API-Schlüssel oder Header daneben.",
+      "otherAgent": "Diese Verbindung meldet sich als ein anderer Agent an und gehört daher nur diesem Agenten."
     },
     "wiki": {
       "githubNoNotes": "Unter diesem Link gibt es keine Markdown-Notizen.",

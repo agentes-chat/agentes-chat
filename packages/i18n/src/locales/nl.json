@@ -16666,7 +16666,13 @@
       "noOAuth": "De MCP-server meldt niet aan met OAuth en neemt dus geen eigen app aan. Verbind hem met een API-sleutel.",
       "oauthDiscovery": "De MCP-server meldt aan met OAuth, maar de aanmeldgegevens op {{host}} konden niet worden gelezen. Probeer het over een paar minuten opnieuw.",
       "ownClientInUse": "Er melden nog accounts aan met de eerder opgeslagen app. Verbreek die eerst en wijzig hem dan.",
-      "ownClientId": "Controleer de client-ID: één woord, zoals de aanbieder hem toont."
+      "ownClientId": "Controleer de client-ID: één woord, zoals de aanbieder hem toont.",
+      "clientRefused": "De server heeft deze client geweigerd. Controleer de ID en het geheim, zoals de aanbieder ze toont.",
+      "clientSecret": "Typ het geheim van de client, zoals de aanbieder het toont.",
+      "clientScope": "De server heeft de ingevoerde scopes geweigerd. Controleer ze, gescheiden door spaties, of laat het veld leeg.",
+      "noClientCredentials": "De aanmelding van de MCP-server laat een agent niet als zichzelf aanmelden. Verbind hem als persoon.",
+      "clientAlone": "De eigen aanmelding van een agent is van het team, zonder API-sleutel of headers ernaast.",
+      "otherAgent": "Deze verbinding meldt zich aan als een andere agent en is dus alleen van die agent."
     },
     "wiki": {
       "githubNoNotes": "Geen Markdown-notities in deze link.",

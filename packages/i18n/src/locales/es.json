@@ -17090,7 +17090,13 @@
       "noOAuth": "El servidor MCP no inicia sesión con OAuth, así que no acepta una app tuya. Conéctalo con una clave de API.",
       "oauthDiscovery": "El servidor MCP inicia sesión con OAuth, pero no se pudieron leer sus datos de inicio de sesión en {{host}}. Vuelve a intentarlo en unos minutos.",
       "ownClientInUse": "Todavía hay cuentas que inician sesión con la app guardada antes. Desconéctalas primero y luego cámbiala.",
-      "ownClientId": "Revisa el ID de cliente: una sola palabra, tal como lo muestra el proveedor."
+      "ownClientId": "Revisa el ID de cliente: una sola palabra, tal como lo muestra el proveedor.",
+      "clientRefused": "El servidor rechazó este cliente. Revisa su ID y su secreto, tal como los muestra el proveedor.",
+      "clientSecret": "Escribe el secreto del cliente, tal como lo muestra el proveedor.",
+      "clientScope": "El servidor rechazó los alcances escritos. Revísalos, separados por espacios, o déjalos vacíos.",
+      "noClientCredentials": "El inicio de sesión del servidor MCP no deja que un agente entre como sí mismo. Conéctalo como una persona.",
+      "clientAlone": "El inicio de sesión propio de un agente es del equipo, sin clave de API ni encabezados al lado.",
+      "otherAgent": "Esta conexión entra como otro agente, así que es solo de ese agente."
     },
     "wiki": {
       "githubNoNotes": "No hay notas en Markdown en este enlace.",

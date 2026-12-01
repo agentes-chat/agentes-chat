@@ -302,6 +302,13 @@ const KNOWN = {
   "connector.oauth_discovery": "errors.connector.oauthDiscovery",
   "connector.oauth_client_in_use": "errors.connector.ownClientInUse",
   "connector.oauth_client_id": "errors.connector.ownClientId",
+  // An agent's own sign-in (ADR 0270).
+  "connector.client_refused": "errors.connector.clientRefused",
+  "connector.client_secret": "errors.connector.clientSecret",
+  "connector.client_scope": "errors.connector.clientScope",
+  "connector.no_client_credentials": "errors.connector.noClientCredentials",
+  "connector.client_alone": "errors.connector.clientAlone",
+  "connector.other_agent": "errors.connector.otherAgent",
   // Facts only (the phone shows this one): the web's onboarding says `standing.createUnpaid` beside the way to pay.
   "org.create_unpaid": "standing.createInactive",
   "credentials.plan_hold": "connectAi.key.closed",

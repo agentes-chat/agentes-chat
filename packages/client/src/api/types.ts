@@ -3601,7 +3601,8 @@ export interface CustomServer {
   label: string;
   /** The account as the provider names it ("Acme"), when it says. */
   accountLabel?: string | null;
-  authType: "oauth" | "api_key";
+  /** `client_credentials`: one agent signs in as itself (ADR 0270), on that agent alone (`agentIds`). */
+  authType: "oauth" | "api_key" | "client_credentials";
   /**
    * The request headers typed for it, by name (their values are never returned); empty when it has none, and for
    * who doesn't manage connectors. Older servers leave it out.
@@ -3634,7 +3635,7 @@ export interface CustomServer {
    * Null (older servers leave it out): the team's.
    */
   ownerUserId?: string | null;
-  /** A personal connection's agents (a grant of their own on it), in the list only. */
+  /** A personal connection's agents (a grant of their own on it), in the list only; an agent's own connection's one. */
   agentIds?: string[];
 }
 

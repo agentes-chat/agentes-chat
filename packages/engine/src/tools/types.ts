@@ -204,6 +204,8 @@ export interface ToolDefinition {
    * the only one who reads its calls in the audit log.
    */
   ownerUserId?: string;
+  /** An agent's own connection's tool (ADR 0270): that agent, the only one whose runs it serves (the gateway checks). */
+  agentId?: string;
   /**
    * Whose server a connected app's tool runs on, when that says who reads its arguments (ADR 0190): `catalog`, a
    * connector of our catalog on its vendor's own server; `vouched`, a server by address the operator listed in

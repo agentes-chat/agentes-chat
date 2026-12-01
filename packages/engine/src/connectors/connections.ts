@@ -20,7 +20,7 @@ import { offersCatalog } from "./listing";
 import type { McpConnect } from "./mcp";
 import { NATIVE_SERVICES } from "./native/services";
 import { NativeError } from "./native/types";
-import { clientAuth, getOAuthClient, type McpOAuthDeps, probeMcpServer } from "./oauth-mcp";
+import { clientAuth, clientSecretAuth, getOAuthClient, type McpOAuthDeps, probeMcpServer } from "./oauth-mcp";
 import { oauthReturnTo } from "./oauth-return";
 import { isOwnGitAccount } from "./own-github";
 import {
@@ -144,9 +144,11 @@ export async function grantToEveryAgent(
   orgId: string,
   actorId: string,
   connection: Pick<ConnectorConnection, "id" | "label"> &
-    Partial<Pick<ConnectorConnection, "ownerUserId" | "accountLabel">>,
+    Partial<Pick<ConnectorConnection, "ownerUserId" | "accountLabel" | "agentId">>,
 ) {
   const owner = connection.ownerUserId ?? null;
+  // An agent's own connection (ADR 0270) goes on that agent alone.
+  const only = connection.agentId ?? null;
   const everyone = await tx
     .select({ id: agents.id })
     .from(agents)
@@ -155,6 +157,7 @@ export async function grantToEveryAgent(
         eq(agents.orgId, orgId),
         isNull(agents.archivedAt),
         owner ? and(eq(agents.ownerUserId, owner), isNull(agents.deletedAt)) : undefined,
+        only ? eq(agents.id, only) : undefined,
       ),
     );
   if (everyone.length === 0) return;
@@ -204,6 +207,22 @@ export interface ConnectionSecret {
   headers?: Record<string, string>;
   /** Telegram: what its webhook calls carry in `X-Telegram-Bot-Api-Secret-Token`. */
   webhookSecret?: string;
+  /**
+   * An agent's own sign-in (OAuth client credentials, RFC 6749 §4.4; ADR 0270): the client it signs in as, and the
+   * token endpoint the server's metadata named. `accessToken` is the token it got last, fetched again before it ends.
+   */
+  client?: SoftwareClient;
+}
+
+/** The client an agent signs in as. Only ever sealed in its connection's secret. */
+export interface SoftwareClient {
+  id: string;
+  secret: string;
+  tokenEndpoint: string;
+  /** How the token endpoint takes the client (RFC 6749 §2.3.1), as its metadata lists. */
+  auth: "client_secret_basic" | "client_secret_post";
+  /** The scopes asked for, space separated; absent: the server's default for the client. */
+  scope?: string;
 }
 
 export interface ConnectorDeps {
@@ -288,6 +307,8 @@ export const connectionView = (c: ConnectorConnection) => ({
   revokedAt: c.revokedAt ? c.revokedAt.toISOString() : null,
   reconnectAdds: missingOAuthScopes(c),
   status: c.status === "needs_reconnect" ? ("needs_reconnect" as const) : ("active" as const),
+  // An agent's own connection (ADR 0270): the one agent it is on. Its client never leaves the sealed secret.
+  ...(c.agentId ? { agentIds: [c.agentId] } : {}),
 });
 
 /**
@@ -778,6 +799,25 @@ export async function dropPersonalConnections(tx: Executor, orgId: string, userI
   return theirs;
 }
 
+/**
+ * Revokes an agent's own connections (ADR 0270) in the caller's transaction, when the agent is deleted for good, and
+ * erases their sealed clients: nothing could use them again. The caller clears the caches after the commit.
+ */
+export async function dropAgentConnections(tx: Executor, orgId: string, agentId: string, actorId: string) {
+  const theirs = await tx
+    .select()
+    .from(connectorConnections)
+    .where(and(activeOf(orgId), eq(connectorConnections.agentId, agentId)));
+  for (const row of theirs) {
+    await dropConnection(tx, orgId, row, { type: "person", id: actorId });
+    await tx
+      .update(connectorConnections)
+      .set({ secretCiphertext: null, wrappedDataKey: null, kekId: null })
+      .where(eq(connectorConnections.id, row.id));
+  }
+  return theirs;
+}
+
 /** Clears what a process keeps of a workspace's connections and grants (after the commit that changed them). */
 export function forgetConnectionCaches(orgId: string) {
   caches.connections.delete(`${orgId}:active`);
@@ -801,6 +841,9 @@ async function dropConnection(tx: Executor, orgId: string, row: ConnectorConnect
 
 /** `auth_type` of GitHub through the workspace's GitHub App installations alone (ADR 0156): no secret of its own. */
 export const GITHUB_APP_AUTH = "github_app";
+
+/** `auth_type` of an agent's own sign-in to a server by address (OAuth client credentials, ADR 0270). */
+export const CLIENT_CREDENTIALS = "client_credentials";
 
 /** What a GitHub connection keeps of an account once only the app is left. */
 const APP_ALONE = {
@@ -1034,10 +1077,51 @@ async function tokenRequest(
       );
     }
     // Its own answer (some say `error` with a 200): a 5xx or a 429 is the provider busy, not the sign-in gone.
-    throw res.status < 500 && res.status !== 429 ? new TokenRefused(said) : new ValidationError(said);
+    throw res.status < 500 && res.status !== 429
+      ? new TokenRefused(said, typeof body.error === "string" ? body.error : undefined)
+      : new ValidationError(said);
   }
   return body;
 }
+
+/**
+ * A token for an agent's own client (OAuth client credentials, RFC 6749 §4.4; ADR 0270), for the protected resource
+ * it signs in to (RFC 8707). Through the pinned fetch: the client's secret only goes to a public address. A refusal
+ * is `TokenRefused` with the server's `error` (`invalid_client`: a wrong or revoked client).
+ */
+export async function softwareToken(
+  deps: ConnectorDeps,
+  client: SoftwareClient,
+  resource: string | null,
+): Promise<{ accessToken: string; expiresIn: number | null }> {
+  const auth = clientSecretAuth(client.id, client.secret, client.auth);
+  const token = await tokenRequest(
+    deps,
+    client.tokenEndpoint,
+    { grant_type: "client_credentials", scope: client.scope, resource: resource ?? undefined, ...auth.form },
+    auth.headers,
+    undefined,
+    namedTokenFetch(deps),
+  ).catch((error) => {
+    // Only a refusal of the client itself ends the sign-in; any other no (a proxy's 403, a 404 while the server
+    // deploys) is tried again with the same client on the next call.
+    if (error instanceof TokenRefused && !CLIENT_ENDS.has(error.oauthError ?? "")) {
+      throw new ValidationError(error.message);
+    }
+    throw error;
+  });
+  // Some token endpoints send the number as a string.
+  const life = Number(token.expires_in);
+  return { accessToken: token.access_token as string, expiresIn: Number.isFinite(life) && life > 0 ? life : null };
+}
+
+/** A token endpoint's answers that end an agent's own sign-in: its client is wrong, revoked or no longer allowed. */
+const CLIENT_ENDS: ReadonlySet<string> = new Set([
+  "invalid_client",
+  "incorrect_client_credentials",
+  "unauthorized_client",
+  "invalid_scope",
+]);
 
 /**
  * How this server's own OAuth app shows itself at a vendor's token endpoint: in the form (`client_id`, or the vendor's
@@ -1058,7 +1142,14 @@ function ownClient(
 }
 
 /** The provider answered a token request with no: the sign-in it was made with no longer works. */
-export class TokenRefused extends ValidationError {}
+export class TokenRefused extends ValidationError {
+  /** The token endpoint's own `error` (RFC 6749 §5.2), when it sent one. */
+  readonly oauthError?: string;
+  constructor(message: string, oauthError?: string) {
+    super(message);
+    this.oauthError = oauthError;
+  }
+}
 
 /**
  * A connection whose sign-in stopped working (a refresh refused, a server answering 401, a Composio account gone): no
@@ -1083,12 +1174,31 @@ export async function markToReconnect(
   caches.connections.delete(`${connection.orgId}:active`);
 }
 
+/** The server refused the credentials a request carried (HTTP 401): the request itself did nothing. */
+export const refusedSignIn = (error: unknown): error is StreamableHTTPError =>
+  error instanceof StreamableHTTPError && error.code === 401;
+
 /**
  * A server that refused the connection's credentials (HTTP 401) marks it to reconnect, never through Composio: its
- * refusals say whose they are (`composioFailure`).
+ * refusals say whose they are (`composioFailure`). An agent's own sign-in (ADR 0270) only drops the token it holds:
+ * the next call fetches a new one, and only the token endpoint refusing the client marks it.
  */
 export async function noteRefusedSignIn(db: Database, connection: ConnectorConnection, error: unknown) {
-  if (!(error instanceof StreamableHTTPError) || error.code !== 401 || connection.composioAccountId) return;
+  if (!refusedSignIn(error) || connection.composioAccountId) return;
+  if (connection.authType === CLIENT_CREDENTIALS) {
+    // Only the token that was refused: one another process fetched meanwhile stays.
+    await db
+      .update(connectorConnections)
+      .set({ tokenExpiresAt: new Date(0) })
+      .where(
+        and(
+          eq(connectorConnections.id, connection.id),
+          eq(connectorConnections.secretCiphertext, connection.secretCiphertext ?? ""),
+        ),
+      );
+    caches.connections.delete(`${connection.orgId}:active`);
+    return;
+  }
   await markToReconnect(db, connection, error.message);
 }
 
@@ -1232,6 +1342,8 @@ const nativeServiceOf = (connector: string) =>
 
 function expiring(c: ConnectorConnection, secret: ConnectionSecret, at: Date) {
   const left = c.tokenExpiresAt ? c.tokenExpiresAt.getTime() - at.getTime() : null;
+  // An agent's own sign-in holds a token until a minute before it ends; one with no end is kept until a 401.
+  if (secret.client) return !secret.accessToken || (left !== null && left < 60_000);
   if (left === null) return false;
   const service = nativeServiceOf(c.connector);
   if (service?.refresh) return Boolean(secret.accessToken) && left < (service.refreshBefore ?? 60_000);
@@ -1300,7 +1412,11 @@ async function refreshTokens(
   const refresh = { grant_type: "refresh_token", refresh_token: secret.refreshToken };
   const client = c.oauthClientId ? await getOAuthClient(deps.db, c.oauthClientId) : null;
   let token: TokenResponse;
-  if (client) {
+  if (secret.client) {
+    // An agent's own sign-in has no refresh token: its client asks for a new one (ADR 0270).
+    const fresh = await softwareToken(deps, secret.client, c.resource);
+    token = { access_token: fresh.accessToken, ...(fresh.expiresIn ? { expires_in: fresh.expiresIn } : {}) };
+  } else if (client) {
     const auth = await clientAuth(deps.keyWrappers, client);
     token = await tokenRequest(
       deps,
