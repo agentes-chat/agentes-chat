@@ -86,7 +86,9 @@ export const LOOK: BrowserBatchCommand = { command: "snapshot", args: [], timeou
 
 const ref = (at: { ref: string }) => `@${at.ref.replace(/^@/, "")}`;
 const isPoint = (at: ActTarget): at is { x: number; y: number } => "x" in at;
+const isSelector = (at: ActTarget): at is { selector: string } => "selector" in at;
 const px = (n: number) => String(Math.max(0, Math.round(n)));
+type Point = { x: number; y: number };
 
 /** A point on the page, clicked like a person: move there, press, release. */
 const clickAt = (at: { x: number; y: number }): [BrowserBatchCommand, BrowserBatchCommand, BrowserBatchCommand] => [
@@ -260,6 +262,26 @@ const deepScript = (body: string): BrowserBatchCommand =>
 const assertFocus = (test: string) => `if (!(${test})) throw new Error(${JSON.stringify(FOCUS_ERROR)});`;
 const focusedText = takesText("document.activeElement");
 
+/**
+ * Before a command takes a `css:` target: the selector is CSS (the runner's tool also reads XPath and refs) and
+ * matches exactly one element of the page, or the step fails with why.
+ */
+function selectorCheck(selector: string): BrowserBatchCommand {
+  if (selector.includes(IFRAME_SEP)) {
+    throw new Error("a css: target inside an iframe (`>>>`) only focuses an editor: use it with type or focus");
+  }
+  return script(
+    `let matches;
+     try { matches = document.querySelectorAll(${JSON.stringify(selector)}); } catch (e) { throw new Error("that isn't a CSS selector"); }
+     if (matches.length !== 1) throw new Error("the CSS selector must match one element (it matches " + matches.length + ")");`,
+  );
+}
+
+/** An element target as the runner's command takes it (`@e7`, or the CSS selector), after its check. */
+function element(at: { ref: string } | { selector: string }): { check: BrowserBatchCommand[]; arg: string } {
+  return "selector" in at ? { check: [selectorCheck(at.selector)], arg: at.selector } : { check: [], arg: ref(at) };
+}
+
 function selectorFocus(selector: string): BrowserBatchCommand {
   if (selector.includes(IFRAME_SEP)) {
     // `iframe-selector >>> editor-selector`: the editor inside a same-origin iframe (one level).
@@ -287,6 +309,7 @@ function selectorFocus(selector: string): BrowserBatchCommand {
 }
 
 function targetFocus(at: ActTarget): BrowserBatchCommand[] {
+  if (isSelector(at)) return [selectorFocus(at.selector)];
   if (isPoint(at)) {
     const [move, down, up] = clickAt(at);
     const point = `document.elementFromPoint(${px(at.x)}, ${px(at.y)})`;
@@ -358,6 +381,118 @@ function pasteCommands(text: string): BrowserBatchCommand[] {
 }
 
 /**
+ * A double click on a point: two real clicks there, then the `dblclick` the page's handlers wait for, at that point
+ * (the runner's mouse sends no click count, so its two presses alone make two clicks and no `dblclick`). An element
+ * (a number, `css:`) gets the runner's own `dblclick`, a person's double click.
+ */
+function doubleClickAt(at: Point): BrowserBatchCommand[] {
+  const [move, down, up] = clickAt(at);
+  const [x, y] = [px(at.x), px(at.y)];
+  return [
+    move,
+    down,
+    up,
+    down,
+    up,
+    script(
+      `let doc = document, x = ${x}, y = ${y}, hit = doc.elementFromPoint(x, y);
+       for (let i = 0; i < 2 && hit && hit.tagName === "IFRAME" && hit.contentDocument; i++) {
+         const r = hit.getBoundingClientRect(); x -= r.left; y -= r.top; doc = hit.contentDocument; hit = doc.elementFromPoint(x, y);
+       }
+       if (!hit) throw new Error("there is nothing at that point of the page");
+       hit.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true, composed: true, view: doc.defaultView, detail: 2, button: 0, clientX: x, clientY: y, screenX: x, screenY: y }));`,
+    ),
+  ];
+}
+
+/** About how far apart (CSS pixels) the pointer's moves of a drag are: list libraries count small moves. */
+const DRAG_STEP_PX = 8;
+const DRAG_STEPS = { min: 10, max: 60 } as const;
+
+/**
+ * A drag from one point to another as a person does it: press, then the pointer moves in small steps (sortable lists
+ * like SortableJS start a drag only after a few small moves, and follow it move by move), rests on the drop point,
+ * moves there once more (a last `dragover`), and lets go.
+ */
+export function dragCommands(from: Point, to: Point): BrowserBatchCommand[] {
+  const steps = Math.min(
+    DRAG_STEPS.max,
+    Math.max(DRAG_STEPS.min, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / DRAG_STEP_PX)),
+  );
+  const mouse = (...args: string[]): BrowserBatchCommand => ({
+    command: "mouse",
+    args,
+    timeoutSeconds: COMMAND_SECONDS,
+  });
+  return [
+    mouse("move", px(from.x), px(from.y)),
+    mouse("down", "left"),
+    { command: "wait", args: ["60"], timeoutSeconds: 5 },
+    mouse("move", px(to.x), px(to.y), "--steps", String(steps), "--duration", String(steps * 16)),
+    { command: "wait", args: ["120"], timeoutSeconds: 5 },
+    mouse("move", px(to.x), px(to.y)),
+    mouse("up", "left"),
+  ];
+}
+
+/**
+ * A drag's ends that are elements (a number, `css:`) are measured first, in their own round trip: the source is
+ * scrolled into view, then both boxes are read, and the drag goes from the source's center to the target's.
+ */
+export function dragMeasure(action: { from: ActTarget; to: ActTarget }): {
+  commands: BrowserBatchCommand[];
+  ends(replies: BrowserReply[]): { from: Point; to: Point } | string;
+} {
+  const commands: BrowserBatchCommand[] = [];
+  const boxAt: Partial<Record<"from" | "to", number>> = {};
+  for (const end of ["from", "to"] as const) {
+    const at = action[end];
+    if (isPoint(at)) continue;
+    const { check, arg } = element(at);
+    commands.push(...check);
+    if (end === "from") commands.push({ command: "scrollintoview", args: [arg], timeoutSeconds: COMMAND_SECONDS });
+    boxAt[end] = commands.length;
+    commands.push({ command: "get", args: ["box", arg], timeoutSeconds: COMMAND_SECONDS });
+  }
+  return {
+    commands,
+    ends(replies) {
+      for (const r of replies) if (!r.ok) return r.text;
+      if (replies.length < commands.length) return "the browser stopped before the drag";
+      const center = (end: "from" | "to"): Point | string => {
+        const at = action[end];
+        if (isPoint(at)) return at;
+        const box = boxOf((replies[boxAt[end] as number] as { data: unknown }).data);
+        return box
+          ? { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+          : `the ${end === "from" ? "dragged element" : "drop target"} has no box on the page (hidden?)`;
+      };
+      const from = center("from");
+      const to = center("to");
+      if (typeof from === "string") return from;
+      if (typeof to === "string") return to;
+      return { from, to };
+    },
+  };
+}
+
+/** `get box`'s answer: the element's box in the window, or null. */
+function boxOf(data: unknown): { x: number; y: number; width: number; height: number } | null {
+  const d = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+  const b = d?.result && typeof d.result === "object" ? (d.result as Record<string, unknown>) : d;
+  if (!b) return null;
+  const [x, y, width, height] = [b.x, b.y, b.width, b.height];
+  return typeof x === "number" &&
+    typeof y === "number" &&
+    typeof width === "number" &&
+    typeof height === "number" &&
+    width > 0 &&
+    height > 0
+    ? { x, y, width, height }
+    : null;
+}
+
+/**
  * The commands for one action (`secretSite`: where a `type_secret`'s secret may be typed). A Vault login isn't one
  * of them: it is sealed for its one use at its step (`BrowserSurfaceOptions.vaultLogin`).
  */
@@ -382,14 +517,28 @@ export function actionCommands(
     case "pause":
       return [{ command: "wait", args: [String(action.ms)], timeoutSeconds: Math.ceil(action.ms / 1000) + 5 }];
     case "click":
-      return isPoint(action.at) ? clickAt(action.at) : [c("click", ref(action.at))];
     case "hover":
-      return isPoint(action.at) ? [c("mouse", "move", px(action.at.x), px(action.at.y))] : [c("hover", ref(action.at))];
+    case "double_click": {
+      const at = action.at;
+      if (isPoint(at)) {
+        if (action.kind === "click") return clickAt(at);
+        if (action.kind === "hover") return [c("mouse", "move", px(at.x), px(at.y))];
+        return doubleClickAt(at);
+      }
+      const { check, arg } = element(at);
+      return [...check, c(action.kind === "double_click" ? "dblclick" : action.kind, arg)];
+    }
+    case "drag": {
+      if (!isPoint(action.from) || !isPoint(action.to)) throw new Error("a drag between elements is measured first");
+      return dragCommands(action.from, action.to);
+    }
     case "check":
-    case "uncheck":
+    case "uncheck": {
       // A click on a point only toggles the box, whatever it is now: only its element can be set as asked.
       if (isPoint(action.at)) throw new Error("a box is ticked by its element, not by a point on the page");
-      return [c(action.kind, ref(action.at))];
+      const { check, arg } = element(action.at);
+      return [...check, c(action.kind, arg)];
+    }
     case "fill":
       // A point, or a long text (a `file:` paste) too big for one command's argument: the target is focused and checked
       // like a paste's, then what the field holds is selected and replaced in one insert.
@@ -399,7 +548,9 @@ export function actionCommands(
             deepScript(`${assertFocus(focusedText)} document.execCommand("selectAll");`),
             ...pasteCommands(action.text),
           ]
-        : [c("fill", ref(action.at), action.text)];
+        : isSelector(action.at)
+          ? [selectorCheck(action.at.selector), c("fill", action.at.selector, action.text)]
+          : [c("fill", ref(action.at), action.text)];
     case "focus_selector":
       return [selectorFocus(action.selector), ...(action.text ? pasteCommands(action.text) : [])];
     case "focus":
@@ -408,9 +559,11 @@ export function actionCommands(
       const into = "at" in action ? targetFocus(action.at) : [];
       return [...into, ...pasteCommands(action.text)];
     }
-    case "select":
+    case "select": {
       if (isPoint(action.at)) throw new Error("a list is picked by its element, not a point on the page");
-      return [c("select", ref(action.at), action.value)];
+      const { check, arg } = element(action.at);
+      return [...check, c("select", arg, action.value)];
+    }
     case "type_secret": {
       if ("login" in action) throw new Error("a Vault login is typed through the Vault, not as a named secret");
       const site = secretSite(action.secret);
@@ -485,6 +638,17 @@ export function browserSurface(options: BrowserSurfaceOptions): ScreenSurface {
         if (typeof ready === "string") return { ok: false, error: ready };
         vault = ready;
         commands = [ready.command];
+      } else if (action.kind === "drag" && !(isPoint(action.from) && isPoint(action.to))) {
+        // Its element ends are measured on the page first: where the pointer goes depends on it.
+        let measure: ReturnType<typeof dragMeasure>;
+        try {
+          measure = dragMeasure(action);
+        } catch (error) {
+          return { ok: false, error: error instanceof Error ? error.message : String(error) };
+        }
+        const ends = measure.ends(await link.batch(measure.commands));
+        if (typeof ends === "string") return { ok: false, error: ends };
+        commands = dragCommands(ends.from, ends.to);
       } else {
         try {
           commands = actionCommands(action, options.secretSite ?? (() => null));

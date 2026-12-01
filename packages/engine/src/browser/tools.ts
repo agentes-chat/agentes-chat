@@ -650,10 +650,10 @@ const TRAIL_TOOL: Record<ScreenVerb, BrowserToolName | "browser_focus"> = {
   back: "browser_back",
   read: "browser_read",
   focus: "browser_focus",
-  // Desktop verbs: `browser_do` takes none of them (`VERBS`).
   double_click: "browser_click",
-  right_click: "browser_click",
   drag: "browser_click",
+  // A desktop verb: `browser_do` doesn't take it (`VERBS`).
+  right_click: "browser_click",
   type: "browser_type",
 };
 
@@ -693,10 +693,14 @@ const targetProp = {
   maxLength: 500,
 } as const;
 
+/** The other ways to name a target in the browser: a point, or a CSS selector. */
+const POINT_AND_CSS =
+  "When neither works (a canvas, a map, an element the list lacks), also: a point `at 640,360` (or `@640,360`), in the window's CSS pixels as browser_screenshot shows them, for click, hover, fill, type, double_click and drag; or a CSS selector `css:#save` that must match exactly one element, for click, hover, fill, select, check, uncheck, double_click and drag. Never for type_secret: a password goes only into a field by its number.";
+
 const TYPE_TARGET = {
   ...targetProp,
   description:
-    "Optional field or editor to focus: its element number, exact name, or a CSS selector prefixed with css: that must match one element (browser_read lists the page's editors with theirs; `css:iframe#a >>> body` reaches an editor inside a same-origin iframe). Omit it to type at the current focus.",
+    "Optional field or editor to focus: its element number, exact name, or a CSS selector prefixed with css: that must match one element (browser_read lists the page's editors with theirs; `css:iframe#a >>> body` reaches an editor inside a same-origin iframe), or a point `at 640,360` in the window's CSS pixels as browser_screenshot shows them (it is clicked first). Omit it to type at the current focus.",
 } as const;
 
 const VERBS: readonly ScreenVerb[] = [
@@ -715,6 +719,8 @@ const VERBS: readonly ScreenVerb[] = [
   "wait",
   "back",
   "read",
+  "double_click",
+  "drag",
 ];
 
 /** One step of `browser_do`. */
@@ -724,7 +730,13 @@ const STEP_SCHEMA: JsonSchema = {
     do: { type: "string", enum: [...VERBS] },
     target: {
       ...targetProp,
-      description: `${targetProp.description} For a \`focus\` or \`type\` step, you can also focus a field or editor with a selector prefixed with css: that must match one element.`,
+      description: `${targetProp.description} ${POINT_AND_CSS} A \`focus\` or \`type\` step also takes \`css:iframe#a >>> body\` for an editor inside a same-origin iframe.`,
+    },
+    to: {
+      type: "string",
+      description:
+        "`drag`: where to drop what `target` names, named the same ways (a number, words, `at x,y` or `css:…`). The pointer moves there in small steps, as a person drags, so sortable lists and drop zones follow it.",
+      maxLength: 500,
     },
     url: { type: "string", description: "`open`: the full address (https://…).", maxLength: 2048 },
     text: {
@@ -1629,7 +1641,7 @@ export function createBrowserToolSource(deps: BrowserToolDeps): ToolSource & {
 
   const targetSchema = (more: Record<string, JsonSchema> = {}, required: string[] = []): JsonSchema => ({
     type: "object",
-    properties: { target: targetProp, ...more },
+    properties: { target: { ...targetProp, description: `${targetProp.description} ${POINT_AND_CSS}` }, ...more },
     required: ["target", ...required],
     additionalProperties: false,
   });

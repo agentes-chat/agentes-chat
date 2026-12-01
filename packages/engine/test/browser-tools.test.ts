@@ -49,9 +49,11 @@ import {
   actionCommands,
   BROWSER_PASTE_CHARS,
   browserSurface,
+  dragCommands,
   EDITORS_SCRIPT,
   editorsText,
 } from "../src/browser/surface";
+import { cssTarget, screenPoint } from "../src/screen/plan";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine, pushFromFolder } from "./machine-fixtures";
 import { runContext } from "./mail-fixtures";
@@ -1747,4 +1749,191 @@ test("browser_evaluate answers at most 40,000 characters, masked, as untrusted p
   expect(results).toHaveLength(2);
   expect((results.at(-1)?.data as { content?: string } | undefined)?.content).toContain("token");
   expect(JSON.stringify(steps)).not.toContain(key);
+});
+
+// Points, css: targets, double clicks and drags (ADR 0054 addendum).
+
+test("a point is `at x,y`, `@x,y` or `point:x,y`; a bare number pair stays words", () => {
+  expect(screenPoint("at 640,360")).toEqual({ x: 640, y: 360 });
+  expect(screenPoint("@ 12, 34")).toEqual({ x: 12, y: 34 });
+  expect(screenPoint("point: 10.5,20")).toEqual({ x: 10.5, y: 20 });
+  expect(screenPoint("AT 1,2")).toEqual({ x: 1, y: 2 });
+  expect(screenPoint("1,250")).toBeNull();
+  expect(screenPoint("the row at 1,250 dollars")).toBeNull();
+  expect(screenPoint("@e7")).toBeNull();
+  expect(cssTarget("css:#save")).toBe("#save");
+  expect(cssTarget("CSS: .list > li:nth-child(2) ")).toBe(".list > li:nth-child(2)");
+  expect(cssTarget("the css button")).toBeNull();
+});
+
+/** A page answering `get box` for each selector or ref with its box. */
+function withBoxes(boxes: Record<string, { x: number; y: number; width: number; height: number }>) {
+  return (request: MachineRequest): Reply => {
+    const a = request as Act;
+    if (a.op === "browser.act" && a.command === "get" && a.args[0] === "box") {
+      const box = boxes[a.args[1] as string];
+      return box ? ok(box) : { success: false, data: null, error: "no such element" };
+    }
+    return page('- listitem "One" [ref=e1]\n- listitem "Two" [ref=e2]\n- listitem "Three" [ref=e3]');
+  };
+}
+
+const ran = (sent: () => Act[]) => sent().map((c) => [c.command, ...c.args]);
+
+test("points work for click, hover, fill, type, double_click and drag, with no judge to ask", async () => {
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  b.s.respond = withBoxes({});
+  await b.call("browser_open", { url: "https://shop.example/" });
+  const steps: Record<string, unknown>[] = [
+    { do: "click", target: "at 100,200" },
+    { do: "hover", target: "@110,210" },
+    { do: "fill", target: "point:120,220", text: "ana" },
+    { do: "type", target: "at 130,230", text: "hello" },
+    { do: "double_click", target: "at 140,240" },
+    { do: "drag", target: "at 150,250", to: "at 150,450" },
+  ];
+  for (const step of steps) {
+    const sent = b.since();
+    const out = await b.call("browser_do", { steps: [step] });
+    expect(out.isError).toBeUndefined();
+    const cmds = ran(sent);
+    const [x = "", y = ""] = /(\d+),(\d+)/.exec(step.target as string)?.slice(1) ?? [];
+    expect(cmds).toContainEqual(["mouse", "move", x, y]);
+    expect(cmds.some((c) => c[0] === "get")).toBe(false);
+  }
+  const reports = await b.call("browser_do", { steps: [{ do: "click", target: "at 100,200" }] });
+  expect(reports.content).toContain("Clicked the point 100,200");
+});
+
+test("a bare `1,250` is words: without a judge it asks for a number or name, and nothing is clicked", async () => {
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  b.s.respond = withBoxes({});
+  await b.call("browser_open", { url: "https://shop.example/" });
+  const sent = b.since();
+  const out = await b.call("browser_do", { steps: [{ do: "click", target: "1,250" }] });
+  expect(out.content).toContain("give its number or its exact name");
+  expect(ran(sent).some((c) => c[0] === "mouse" || c[0] === "click")).toBe(false);
+});
+
+test("a double click on a point clicks twice and fires a dblclick there; on an element it is the runner's dblclick", async () => {
+  const commands = actionCommands({ kind: "double_click", at: { x: 40, y: 60 } }, () => null);
+  expect(commands.map((c) => [c.command, ...c.args]).slice(0, 5)).toEqual([
+    ["mouse", "move", "40", "60"],
+    ["mouse", "down", "left"],
+    ["mouse", "up", "left"],
+    ["mouse", "down", "left"],
+    ["mouse", "up", "left"],
+  ]);
+  const js = evalText(commands[5] as BrowserBatchCommand) ?? "";
+  expect(js).toContain('new MouseEvent("dblclick"');
+  expect(js).toContain("detail: 2");
+  expect(js).toContain("elementFromPoint(x, y)");
+  expect(actionCommands({ kind: "double_click", at: { ref: "e7" } }, () => null)).toMatchObject([
+    { command: "dblclick", args: ["@e7"] },
+  ]);
+  expect(actionCommands({ kind: "double_click", at: { selector: ".cell" } }, () => null).at(-1)).toMatchObject({
+    command: "dblclick",
+    args: [".cell"],
+  });
+});
+
+test("css: targets work for click, hover, fill, select, check, uncheck and double_click, each checked to match one element", async () => {
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  b.s.respond = withBoxes({});
+  await b.call("browser_open", { url: "https://shop.example/" });
+  const cases: [Record<string, unknown>, string[]][] = [
+    [{ do: "click", target: "css:#save" }, ["click", "#save"]],
+    [{ do: "hover", target: "css:.menu" }, ["hover", ".menu"]],
+    [{ do: "fill", target: "css:input[name=q]", text: "boots" }, ["fill", "input[name=q]", "boots"]],
+    [{ do: "select", target: "css:select#plan", value: "Pro" }, ["select", "select#plan", "Pro"]],
+    [{ do: "check", target: "css:#terms" }, ["check", "#terms"]],
+    [{ do: "uncheck", target: "css:#news" }, ["uncheck", "#news"]],
+    [{ do: "double_click", target: "css:td.name" }, ["dblclick", "td.name"]],
+  ];
+  for (const [step, command] of cases) {
+    const sent = b.since();
+    const out = await b.call("browser_do", { steps: [step] });
+    expect(out.isError).toBeUndefined();
+    const acts = sent();
+    const at = acts.findIndex((c) => c.command === command[0]);
+    expect([acts[at]?.command, ...(acts[at]?.args ?? [])]).toEqual(command);
+    // Right before it: the selector must be CSS and match exactly one element.
+    const check = evalText(acts[at - 1] as Act) ?? "";
+    expect(check).toContain(`document.querySelectorAll(${JSON.stringify(command[1])})`);
+    expect(check).toContain("must match one element");
+  }
+  const out = await b.call("browser_do", { steps: [{ do: "click", target: "css:#save" }] });
+  expect(out.content).toContain('Clicked CSS selector "#save"');
+  expect(out.data?.browserTrail).toEqual([{ tool: "browser_click", detail: 'CSS selector "#save"' }]);
+  // A long fill (a `file:` paste) on a selector: the field is focused by the selector, then one paste.
+  const long = "x".repeat(20_000);
+  const commands = actionCommands({ kind: "fill", at: { selector: "textarea" }, text: long }, () => null);
+  expect(evalText(commands[0] as BrowserBatchCommand)).toContain('querySelectorAll("textarea")');
+  expect(chunksOf(commands).join("")).toBe(long);
+  expect(commands.filter((c) => evalText(c)?.includes('execCommand("insertText"'))).toHaveLength(1);
+});
+
+test("a css: target inside an iframe only focuses; a password never goes to a point or a css: target", async () => {
+  expect(() => actionCommands({ kind: "click", at: { selector: "iframe#a >>> button" } }, () => null)).toThrow(
+    "only focuses an editor",
+  );
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  await deliveredSecret(b);
+  b.s.respond = () => page('- textbox "Password" [ref=e4]', "https://dashboard.stripe.com/login");
+  await b.call("browser_open", { url: "https://dashboard.stripe.com/login" });
+  for (const target of ["css:#password", "at 10,20"]) {
+    const sent = b.since();
+    const out = await b.call("browser_do", {
+      steps: [{ do: "type_secret", target, secret: "STRIPE_TEST_PASSWORD" }],
+    });
+    expect(out.content).toContain("a password goes only into a field found on the page");
+    expect(ran(sent).some((c) => c[0] === "fill" || c[0] === "mouse" || c[0] === "agentes:type_secret")).toBe(false);
+  }
+});
+
+test("a drag between elements measures both ends, then moves the pointer in small steps", async () => {
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  b.s.respond = withBoxes({
+    "@e1": { x: 10, y: 100, width: 200, height: 40 },
+    "#list li:nth-child(3)": { x: 10, y: 300, width: 200, height: 40 },
+  });
+  await b.call("browser_open", { url: "https://shop.example/" });
+  const sent = b.since();
+  const out = await b.call("browser_do", { steps: [{ do: "drag", target: "e1", to: "css:#list li:nth-child(3)" }] });
+  expect(out.isError).toBeUndefined();
+  expect(out.content).toContain('Dragged listitem (e1) to CSS selector "#list li:nth-child(3)"');
+  const cmds = ran(sent);
+  expect(cmds).toContainEqual(["scrollintoview", "@e1"]);
+  expect(cmds).toContainEqual(["get", "box", "@e1"]);
+  expect(cmds).toContainEqual(["get", "box", "#list li:nth-child(3)"]);
+  const start = cmds.findIndex((c) => c.join(" ") === "mouse move 110 120");
+  expect(cmds.slice(start, start + 2)).toEqual([
+    ["mouse", "move", "110", "120"],
+    ["mouse", "down", "left"],
+  ]);
+  const stepped = cmds.find((c) => c[0] === "mouse" && c.includes("--steps"));
+  expect(stepped?.slice(0, 4)).toEqual(["mouse", "move", "110", "320"]);
+  expect(cmds.findIndex((c) => c.join(" ") === "mouse up left")).toBeGreaterThan(start);
+
+  // An end that isn't on the page: the drag doesn't start.
+  const missing = b.since();
+  const gone = await b.call("browser_do", { steps: [{ do: "drag", target: "e1", to: "css:#nowhere" }] });
+  expect(gone.content).toContain("no such element");
+  expect(ran(missing).some((c) => c[0] === "mouse")).toBe(false);
+});
+
+test("a drag's moves are small: about 8 pixels apart, between 10 and 60 moves", () => {
+  const moves = (from: { x: number; y: number }, to: { x: number; y: number }) =>
+    Number(dragCommands(from, to).find((c) => c.args.includes("--steps"))?.args[4]);
+  expect(moves({ x: 0, y: 0 }, { x: 0, y: 20 })).toBe(10);
+  expect(moves({ x: 0, y: 0 }, { x: 0, y: 200 })).toBe(25);
+  expect(moves({ x: 0, y: 0 }, { x: 0, y: 5000 })).toBe(60);
+  const all = dragCommands({ x: 1, y: 2 }, { x: 3, y: 400 });
+  expect(all.length).toBeLessThanOrEqual(BROWSER_LIMITS.batchCommands);
+  expect(all.at(-1)).toMatchObject({ command: "mouse", args: ["up", "left"] });
 });
