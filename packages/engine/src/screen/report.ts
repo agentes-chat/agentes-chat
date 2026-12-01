@@ -77,6 +77,8 @@ function stepLine(r: StepReport, kind: ScreenKind): string {
               : `${DONE.type_secret} ${r.note ?? "the field"} (${r.step.secret ?? ""})`
             : `${DONE[r.step.do]}${r.note ? ` ${r.note}` : ""}`;
   const extra = [
+    // A text pasted from a file in the agent's folder: its path and size, never the text.
+    r.typed && (r.step.do === "type" || r.step.do === "fill") ? r.typed : null,
     r.dismissed ? `closed ${r.dismissed} first: it covered the ${SCREEN_NOUN[kind]}` : null,
     r.via === "image" ? "found on the screen image" : null,
     r.expected?.met === true ? `✓ ${JSON.stringify(r.step.expect?.trim() ?? "")}` : null,
