@@ -410,6 +410,19 @@ test("a custom MCP server's address: http:// and loopback only where the operato
     expect(await code(assertPublicHttpsUrl("http://127.0.0.1:3845/mcp", at(), mcp))).toBe("url.internal");
     // A listed suffix whose DNS answers loopback isn't the operator naming this machine.
     expect(await code(assertPublicHttpsUrl("http://evil.lan.example.com/", at("127.0.0.1"), mcp))).toBe("url.internal");
+    // A range, however wide, never opens loopback: only an address written alone does.
+    for (const cidrs of [["0.0.0.0/0"], ["::/0"], ["127.0.0.0/8"], ["0.0.0.0/0", "::/0"]]) {
+      allowOutbound({ cidrs });
+      expect(await code(assertPublicHttpsUrl("http://127.0.0.1/", at(), mcp))).toBe("url.internal");
+      expect(await code(assertPublicHttpsUrl("http://[::1]/", at(), mcp))).toBe("url.internal");
+      expect(await code(assertPublicHttpsUrl("http://evil.example.com:3000/", at("127.0.0.1"), mcp))).toBe(
+        "url.internal",
+      );
+    }
+    allowOutbound({ cidrs: ["0.0.0.0/0", "127.0.0.1/32", "::1/128"] });
+    expect(await code(assertPublicHttpsUrl("http://127.0.0.1/", at(), mcp))).toBeNull();
+    expect(await code(assertPublicHttpsUrl("http://[::1]/", at(), mcp))).toBeNull();
+    expect(await code(assertPublicHttpsUrl("http://127.0.0.2/", at(), mcp))).toBe("url.internal");
   } finally {
     allowOutbound();
   }

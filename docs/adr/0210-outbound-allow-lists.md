@@ -78,7 +78,8 @@ TLS. Those were refused twice: http:// everywhere, loopback always.
 2. **http:// never reaches a public address.** A key or a token sent there would cross the internet in clear text.
    The refusal is `url.http_not_listed`, with the host; the apps say to use https:// or to list the host.
 3. **Loopback only when written down as such.** Under `localMcp`, a loopback address passes when the operator put
-   it in `OUTBOUND_ALLOW_CIDRS` itself (`127.0.0.1`, `::1`), or the name typed is `localhost` and
+   it in `OUTBOUND_ALLOW_CIDRS` itself, alone (`127.0.0.1`, `::1`, or with `/32` or `/128`; a range such as
+   `0.0.0.0/0` or `127.0.0.0/8` never opens loopback), or the name typed is `localhost` and
    `OUTBOUND_ALLOW_HOSTS` holds `localhost` (the one single-label entry the setting takes). A listed suffix or name
    whose DNS answers loopback doesn't count: its DNS isn't the operator saying "this machine". `*.localhost`,
    unspecified, link-local and metadata addresses stay refused (§4).
@@ -86,6 +87,7 @@ TLS. Those were refused twice: http:// everywhere, loopback always.
    apps' forms take `http://` for a server by address (`isServerUrl`) and leave the refusal to the server, which
    knows its lists.
 
-Consequences: in a container, `localhost` is the container itself, so a server on the host is reached at its LAN or
+Consequences: listing loopback opens every port on the server's machine to everyone who can add a custom MCP
+server, so the docs say to do it only with sign-up closed. In a container, `localhost` is the container itself, so a server on the host is reached at its LAN or
 `host.docker.internal` address, listed. A program that speaks MCP over stdio on a paired computer is out of reach
 here: the server never runs programs there.

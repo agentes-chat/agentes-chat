@@ -969,8 +969,12 @@ that changes after it was saved can't move it onto an address you didn't allow. 
 A custom MCP server on a listed host or range may also be plain `http://` (`http://192.168.1.20:8080/mcp`), and so
 may its sign-in. `http://` never reaches a public address, where a key would cross the internet in clear text.
 For an MCP server on this same machine, list it exactly: `localhost` in `OUTBOUND_ALLOW_HOSTS`, or `127.0.0.1`
-or `::1` in `OUTBOUND_ALLOW_CIDRS`; only custom MCP servers get through, nothing else a workspace types. In Docker,
-`localhost` is the container: list the host's LAN address, or `host.docker.internal`, instead.
+or `::1` alone in `OUTBOUND_ALLOW_CIDRS` (a range, even `0.0.0.0/0`, never opens loopback); only custom MCP
+servers get through, nothing else a workspace types. In Docker, `localhost` is the container: list the host's LAN
+address, or `host.docker.internal`, instead. Listing loopback opens every port on this machine, the agentes.chat
+server included, to everyone who can add a custom MCP server (admins, and members where personal connectors are
+allowed; with `ALLOW_SIGNUP=true`, strangers; with the desktop app's server, your own computer), so do it only with
+sign-up closed. A LAN address listed alone is narrower.
 
 **Sign-up.** The first account is allowed unless an owner link or the desktop app's owner key holds
 it (below). After it, with `ALLOW_SIGNUP=false` (the default), only invited people get in: invited by

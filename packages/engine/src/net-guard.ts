@@ -103,6 +103,8 @@ function plainAddress(address: string): string {
 
 let allowedHosts: readonly string[] = [];
 let allowedRanges: BlockList | null = null;
+/** Loopback addresses written in `OUTBOUND_ALLOW_CIDRS` one by one: a range never opens loopback, `0.0.0.0/0` included. */
+let listedLoopback: ReadonlySet<string> = new Set();
 
 /** Whether a host matches `OUTBOUND_ALLOW_HOSTS`: the name itself, or under a `*.suffix` (never the suffix alone). */
 function hostOnAllowList(host: string): boolean {
@@ -134,7 +136,7 @@ function isLoopback(address: string): boolean {
  * loopback doesn't count: its DNS isn't the operator's word that this machine is meant.
  */
 const loopbackListed = (address: string, host: string) =>
-  rangeAllowed(address) || (host === "localhost" && allowedHosts.includes("localhost"));
+  listedLoopback.has(plainAddress(address)) || (host === "localhost" && allowedHosts.includes("localhost"));
 
 /**
  * The networks a self-hosted server's operator lets typed-in addresses reach (`OUTBOUND_ALLOW_HOSTS`,
@@ -145,6 +147,12 @@ const loopbackListed = (address: string, host: string) =>
 export function allowOutbound(list: { hosts?: readonly string[]; cidrs?: readonly string[] } = {}) {
   allowedHosts = (list.hosts ?? []).map((h) => h.trim().toLowerCase().replace(/\.$/, "")).filter(Boolean);
   const cidrs = (list.cidrs ?? []).map((c) => c.trim()).filter(Boolean);
+  listedLoopback = new Set(
+    cidrs
+      .map((c) => c.split("/"))
+      .filter(([address = "", bits]) => isLoopback(address) && (bits === undefined || bits === "32" || bits === "128"))
+      .map(([address = ""]) => plainAddress(address)),
+  );
   if (cidrs.length === 0) {
     allowedRanges = null;
     return;
