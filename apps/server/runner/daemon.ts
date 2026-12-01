@@ -1362,7 +1362,7 @@ export class RunnerDaemon implements RequestObserver {
         (this.session?.network ?? c)?.networkLauncher || (this.session?.network ?? c)?.networkMark,
       ),
       egressProxy: egressProxyState(),
-      ...(c ? { commitHost: new URL(c.server).hostname } : {}),
+      ...(c ? { commitHost: new URL(c.server).hostname, server: c.server } : {}),
       limits: {
         maxConcurrentTasks: this.taskLimit(c),
         taskMaxSeconds: c?.taskMaxSeconds ?? DEFAULT_LIMITS.taskMaxSeconds,

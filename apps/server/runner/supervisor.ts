@@ -165,6 +165,11 @@ export interface WorkerState {
   egressProxy?: { port: number; direct: string[]; only?: boolean } | null;
   /** The server's host: an agent's commit email without one in its checkout is `<handle>@agents.<host>`. */
   commitHost?: string;
+  /**
+   * The address root reaches the server at: a checkout's git proxy is reached there too (`proxyBaseAt`), never at the
+   * public name, which may go out through a lent internet that can't reach it.
+   */
+  server?: string;
   access: RunnerAccess;
   paused: RunnerPause;
   limits: {
