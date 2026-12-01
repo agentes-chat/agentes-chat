@@ -243,3 +243,34 @@ agent's own folder with the runner's existing `read` op (relative path, no `..`;
 secret files), up to the same 100,000 characters, and inserts it as one edit. A `fill` over 10,000
 characters selects the field's contents and inserts. The report and trail keep `file:<path>` and the
 length, never the text. No runner change.
+
+### Points, CSS selectors, double clicks and drags
+
+For what has no numbered element and no words a judge can match (a canvas, a map, an item a list
+leaves out), a browser target can also be:
+
+- A point: `at x,y`, `@x,y` or `point:x,y`, in the window's CSS pixels as `browser_screenshot` shows
+  them. It works for click, hover, fill, type, double_click and drag, and no judge is asked. A bare
+  `1,250` stays words: it could be a price or a row.
+- A CSS selector: `css:<selector>`, for click, hover, fill, select, check, uncheck, double_click and
+  drag. Before the command, one script checks that it is CSS (the runner's tool would also read XPath
+  and refs) and that it matches exactly one element; otherwise the step fails with how many it matched.
+  The `>>>` iframe form stays for focus and type only.
+
+Neither is ever taken by `type_secret`: a password goes only into a field found by its number or name.
+A desktop reads `css:` as words, and its surface refuses a selector that reaches it.
+
+`browser_do` takes two more steps:
+
+- `double_click`. On an element it is the runner's own `dblclick` (trusted events, click count 2). On a
+  point it is two real clicks there, then a `dblclick` event dispatched on the element at that point
+  (into same-origin iframes): the runner's `mouse` has no click count, so its presses alone never make
+  a `dblclick`. That one event is untrusted; a page that checks `isTrusted` needs an element target.
+- `drag`: `{do: "drag", target, to}`, each end a number, words, a point or `css:`. Element ends are
+  measured first, in their own round trip (the source scrolled into view, then `get box` on each end),
+  and the drag runs between their centers. The pointer presses, moves to the drop point in steps about
+  8 pixels apart (10 to 60 moves, so SortableJS-style lists start and follow the drag), rests, moves
+  there once more and lets go. Both HTML5 drag and drop and pointer-event lists see it.
+
+All of it uses commands the runner already allows (`dblclick`, `get box`, `scrollintoview`, `mouse`
+with `--steps`). No runner or protocol change.
