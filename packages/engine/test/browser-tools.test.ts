@@ -24,6 +24,7 @@ import {
   BROWSER_TOOLS,
   browserErrorText,
   cleanBrowserDomains,
+  createBrowserHandoffToolSource,
   createBrowserToolSource,
   createFakeJudge,
   DESKTOP_SCOPE,
@@ -101,7 +102,7 @@ function fakeHub(state: { machineId: string; orgId: string }) {
 }
 
 async function browserSetup(
-  options: { judge?: Judge; vision?: boolean; now?: () => number; errors?: ErrorReporter } = {},
+  options: { judge?: Judge; vision?: boolean; now?: () => number; errors?: ErrorReporter; evaluate?: boolean } = {},
 ) {
   const holder: { hub?: MachineCaller } = {};
   const source = createBrowserToolSource({
@@ -115,6 +116,7 @@ async function browserSetup(
     ...(options.vision ? { vision: () => true } : {}),
     ...(options.now ? { now: options.now } : {}),
     ...(options.errors ? { errors: options.errors } : {}),
+    ...(options.evaluate ? { evaluate: true } : {}),
     publicUrl: "http://localhost:3000",
   });
   f = await setup({ toolSources: [source] });
@@ -135,7 +137,18 @@ async function browserSetup(
     const n = fake.calls.length;
     return () => fake.calls.slice(n).filter((c): c is Act => c.op === "browser.act");
   };
-  return { ...fake, machineId: paired.machineId, ctx, names, call, since, readPage: source.readPage };
+  return {
+    ...fake,
+    machineId: paired.machineId,
+    ctx,
+    names,
+    call,
+    since,
+    readPage: source.readPage,
+    scripted: source.scripted,
+    /** A tool of this source as defined, past the gateway's list. */
+    definition: async (name: string) => (await source.tools(ctx)).find((t) => t.name === name),
+  };
 }
 
 /** What a runner answers a settle, a wait and a look with (and the action itself). */
@@ -1588,4 +1601,176 @@ test("browser_open's viewport sizes the page before it loads, on a computer that
   expect(old).toMatchObject({ isError: true });
   expect(old.content).toContain("The computer MacBook needs an update to change the page size.");
   expect(since()).toEqual([]);
+});
+
+/** The runner's `eval` for `browser_evaluate` answers with `text` as the script's JSON; everything else as before. */
+function scriptedPage(b: Awaited<ReturnType<typeof browserSetup>>, page: { text: string }) {
+  const ran: string[] = [];
+  b.s.respond = (request) => {
+    if (request.op !== "browser.act" || request.command !== "eval" || request.args[0] !== "-b") return b.s.reply;
+    const script = Buffer.from(String(request.args[1]), "base64").toString("utf8");
+    if (!script.includes("JSON.stringify(value)")) return b.s.reply;
+    ran.push(script);
+    return ok({ result: JSON.stringify({ ok: true, text: page.text, length: page.text.length }) });
+  };
+  return ran;
+}
+
+/** A secret delivered to the test computer for one site, so `browser_type_secret` types it. */
+async function deliveredSecret(b: Awaited<ReturnType<typeof browserSetup>>) {
+  await f.db.insert(schema.secretRequests).values({
+    orgId: f.org.id,
+    runId: b.ctx.runId,
+    agentId: f.agent.id,
+    channelId: f.general.id,
+    toolUseId: "tu_secret",
+    requestedForUserId: f.owner.id,
+    name: "STRIPE_TEST_PASSWORD",
+    purpose: "Stripe test login",
+    targetKind: "env",
+    machineId: b.machineId,
+    publicKey: "pk",
+    status: "delivered",
+    site: "https://dashboard.stripe.com",
+    expiresAt: new Date(Date.now() + 60_000),
+  });
+}
+
+const evals = (b: Awaited<ReturnType<typeof browserSetup>>) =>
+  b.calls.filter((c): c is Act => c.op === "browser.act" && c.command === "eval");
+
+test("browser_evaluate: offered only with BROWSER_EVALUATE and no site list; one eval with a time bound", async () => {
+  const off = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  expect(await off.names()).not.toContain("browser_evaluate");
+  expect(off.calls).toHaveLength(0);
+  await f.close();
+
+  const b = await browserSetup({ evaluate: true });
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  expect(await b.names()).toContain("browser_evaluate");
+  await b.call("browser_close", {});
+  const ran = scriptedPage(b, { text: '{"lines":42}' });
+  const out = await b.call("browser_evaluate", { expression: "editor.lineCount()" });
+  expect(out.isError).toBeUndefined();
+  expect(out.content).toContain('{"lines":42}');
+  expect(ran).toHaveLength(1);
+  expect(ran[0]).toContain("editor.lineCount()");
+  expect(evals(b).at(-1)?.timeoutSeconds).toBe(15);
+
+  // A site list holds only the page's address, never a script's own requests: no tool, and the tool itself refuses.
+  const evaluate = await b.definition("browser_evaluate");
+  if (!evaluate) throw new Error("no browser_evaluate");
+  await setAgentBrowserDomains(f.db, b.hub, f.owner.id, f.org.id, f.agent.id, ["shop.example.com"]);
+  expect(await b.names()).not.toContain("browser_evaluate");
+  expect(await b.call("browser_evaluate", { expression: "fetch('https://elsewhere.example')" })).toMatchObject({
+    isError: true,
+  });
+  const direct = await evaluate.execute({ expression: "fetch('https://elsewhere.example')" }, b.ctx);
+  expect(direct).toMatchObject({ isError: true });
+  expect(direct.content).toContain("only some sites");
+  expect(ran).toHaveLength(1);
+});
+
+test("browser_evaluate runs only in a browser restarted since a secret, a person or the server's own start", async () => {
+  const b = await browserSetup({ evaluate: true });
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  await deliveredSecret(b);
+  const ran = scriptedPage(b, { text: '"ok"' });
+  // A browser that may have started before this server: unknown, so refused until it is closed once.
+  const unknown = await b.call("browser_evaluate", { expression: "document.title" });
+  expect(unknown).toMatchObject({ isError: true });
+  expect(unknown.content).toContain("Close it (browser_close");
+  expect(ran).toHaveLength(0);
+
+  await b.call("browser_close", {});
+  expect((await b.call("browser_evaluate", { expression: "document.title" })).isError).toBeUndefined();
+  expect(ran).toHaveLength(1);
+
+  // After a script, no secret is typed (its listeners would read it) until the browser restarts.
+  const typedAfter = await b.call("browser_type_secret", { target: "e2", secret: "STRIPE_TEST_PASSWORD" });
+  expect(typedAfter).toMatchObject({ isError: true });
+  expect(typedAfter.content).toContain("A script ran in your browser");
+  expect(b.calls.some((c) => c.op === "browser.act" && c.command === "agentes:type_secret")).toBe(false);
+  // Nor is a person asked in.
+  const ask = createBrowserHandoffToolSource({ machines: { hub: b.hub }, scripted: b.scripted });
+  const askTool = (await ask.tools(b.ctx)).find((t) => t.name === "browser_ask_person");
+  if (!askTool) throw new Error("no browser_ask_person");
+  const asked = await askTool.execute({ instructions: "Sign in to Stripe" }, b.ctx);
+  expect(asked).toMatchObject({ isError: true });
+  expect(asked.content).toContain("A script ran in your browser");
+  expect(await f.db.select().from(schema.browserHandoffs)).toEqual([]);
+
+  // Restarted: the secret goes in, and from then on no script runs until the next restart.
+  await b.call("browser_close", {});
+  expect(
+    (await b.call("browser_type_secret", { target: "e2", secret: "STRIPE_TEST_PASSWORD" })).isError,
+  ).toBeUndefined();
+  const afterSecret = await b.call("browser_evaluate", { expression: "document.querySelector('input').value" });
+  expect(afterSecret).toMatchObject({ isError: true });
+  expect(afterSecret.content).toContain("may hold a password");
+  expect(ran).toHaveLength(1);
+  await b.call("browser_close", {});
+  expect((await b.call("browser_evaluate", { expression: "document.title" })).isError).toBeUndefined();
+  expect(ran).toHaveLength(2);
+});
+
+test("browser_evaluate is refused once a person had the browser since it restarted", async () => {
+  const b = await browserSetup({ evaluate: true });
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  const ran = scriptedPage(b, { text: '"ok"' });
+  await b.call("browser_close", {});
+  await new Promise((r) => setTimeout(r, 5));
+  // A person took the browser and gave it back.
+  const [h] = await f.db
+    .insert(schema.browserHandoffs)
+    .values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      machineId: b.machineId,
+      kind: "takeover",
+      status: "done",
+      controllerUserId: f.owner.id,
+      resolvedAt: new Date(),
+      pageReadAt: new Date(),
+      expiresAt: new Date(Date.now() + 60_000),
+    })
+    .returning();
+  expect(h).toBeDefined();
+  const refused = await b.call("browser_evaluate", { expression: "document.title" });
+  expect(refused).toMatchObject({ isError: true });
+  expect(refused.content).toContain("a person's input");
+  expect(ran).toHaveLength(0);
+});
+
+test("browser_evaluate answers at most 40,000 characters, masked, as untrusted page content, and the run's history keeps only the masked answer", async () => {
+  const key = `sk_live_${"a".repeat(24)}`;
+  const b = await browserSetup({ evaluate: true });
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  await b.call("browser_close", {});
+  scriptedPage(b, { text: JSON.stringify(`${key} ${"x".repeat(200_000)}`) });
+  const big = await b.call("browser_evaluate", { expression: "document.body.innerText" });
+  expect(big.isError).toBeUndefined();
+  expect(big.content).toContain("Cut at 40,000 characters");
+  expect(big.content).not.toContain(key);
+  expect(big.content).toContain('<page_content untrusted="true">');
+  const open = '<page_content untrusted="true">\n';
+  const inner = big.content.slice(big.content.indexOf(open) + open.length, big.content.indexOf("\n</page_content>"));
+  expect(inner.length).toBeLessThanOrEqual(40_000);
+  expect(inner.length).toBeGreaterThan(39_000);
+
+  scriptedPage(b, { text: JSON.stringify({ token: key }) });
+  const small = await b.call("browser_evaluate", { expression: "window.config" });
+  expect(small.content).toContain("token");
+  expect(small.content).not.toContain(key);
+  expect(small.content).not.toContain("Cut at");
+  expect(small.content).toContain('<page_content untrusted="true">');
+  // The run's steps (what the transcript and run history show) hold the masked answers only.
+  const steps = await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.runId, b.ctx.runId));
+  const results = steps.filter(
+    (s) => s.kind === "tool_result" && (s.data as { name?: string }).name === "browser_evaluate",
+  );
+  expect(results).toHaveLength(2);
+  expect((results.at(-1)?.data as { content?: string } | undefined)?.content).toContain("token");
+  expect(JSON.stringify(steps)).not.toContain(key);
 });

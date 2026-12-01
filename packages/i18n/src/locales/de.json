@@ -21880,6 +21880,10 @@
       "label": "Browser schließen",
       "description": "Schließt den Browser des Agenten. Anmeldungen bleiben gespeichert."
     },
+    "browser_evaluate": {
+      "label": "Skript auf der Seite ausführen",
+      "description": "Führt einen JavaScript-Ausdruck auf der aktuellen Seite aus und gibt das Ergebnis zurück (Editor-APIs, Seitenzustand)."
+    },
     "browser_profile": {
       "label": "Browserprofil wechseln",
       "description": "Wechselt zwischen dem eigenen Browser des Agenten und den geteilten Profilen, die er nutzen darf."

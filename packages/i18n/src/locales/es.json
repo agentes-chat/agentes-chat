@@ -22458,6 +22458,10 @@
       "label": "Cerrar el navegador",
       "description": "Cierra el navegador del agente. Las sesiones quedan guardadas."
     },
+    "browser_evaluate": {
+      "label": "Ejecutar un script en la página",
+      "description": "Ejecuta una expresión de JavaScript en la página actual y devuelve su resultado (API de editores, estado de la página)."
+    },
     "browser_profile": {
       "label": "Cambiar perfil del navegador",
       "description": "Cambia entre el navegador propio del agente y los perfiles compartidos que puede usar."

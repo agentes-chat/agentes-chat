@@ -53554,6 +53554,12 @@
   "builtinTools.browser_close.description": {
     "value": "Closes the agent's browser. Logins stay saved."
   },
+  "builtinTools.browser_evaluate.label": {
+    "value": "Run a script on the page"
+  },
+  "builtinTools.browser_evaluate.description": {
+    "value": "Runs a JavaScript expression in the current page and returns its result (editor APIs, page state)."
+  },
   "builtinTools.browser_profile.label": {
     "value": "Switch browser profile"
   },

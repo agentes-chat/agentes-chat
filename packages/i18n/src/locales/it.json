@@ -22567,6 +22567,10 @@
       "label": "Chiudi il browser",
       "description": "Chiude il browser dell'agente. Gli accessi restano salvati."
     },
+    "browser_evaluate": {
+      "label": "Esegui uno script nella pagina",
+      "description": "Esegue un'espressione JavaScript nella pagina attuale e restituisce il risultato (API degli editor, stato della pagina)."
+    },
     "browser_profile": {
       "label": "Cambia profilo del browser",
       "description": "Passa dal browser dell'agente ai profili condivisi che può usare, e viceversa."

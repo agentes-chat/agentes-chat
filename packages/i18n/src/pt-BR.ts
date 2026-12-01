@@ -22975,6 +22975,11 @@ export const ptBR = {
       label: "Fechar o navegador",
       description: "Fecha o navegador do agente. Os logins continuam salvos.",
     },
+    browser_evaluate: {
+      label: "Executar um script na página",
+      description:
+        "Executa uma expressão JavaScript na página atual e devolve o resultado (APIs de editores, estado da página).",
+    },
     browser_profile: {
       label: "Trocar o perfil do navegador",
       description: "Troca entre o navegador do próprio agente e os perfis compartilhados que ele pode usar.",

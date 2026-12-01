@@ -21796,6 +21796,10 @@
       "label": "Tarayıcıyı kapat",
       "description": "Ajanın tarayıcısını kapatır. Oturumlar kayıtlı kalır."
     },
+    "browser_evaluate": {
+      "label": "Sayfada betik çalıştır",
+      "description": "Geçerli sayfada bir JavaScript ifadesi çalıştırır ve sonucunu döndürür (düzenleyici API'leri, sayfa durumu)."
+    },
     "browser_profile": {
       "label": "Tarayıcı profili değiştir",
       "description": "Ajanın kendi tarayıcısı ile kullanabileceği paylaşılan profiller arasında geçiş yapar."

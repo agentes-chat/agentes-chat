@@ -23453,6 +23453,10 @@ export const en = {
       label: "Close the browser",
       description: "Closes the agent's browser. Logins stay saved.",
     },
+    browser_evaluate: {
+      label: "Run a script on the page",
+      description: "Runs a JavaScript expression in the current page and returns its result (editor APIs, page state).",
+    },
     browser_profile: {
       label: "Switch browser profile",
       description: "Switches between the agent's own browser and the shared profiles it may use.",
