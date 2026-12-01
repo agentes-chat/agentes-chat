@@ -76,6 +76,7 @@ import { useColors, useOrgId } from "../shared/hooks";
 import { MONO, tapHaptic } from "../shared/parts";
 import { AccountSwitchLine } from "./AccountRef";
 import { CodeCard } from "./CodeCard";
+import { JudgeFallbackLine } from "./JudgeFallbackLine";
 import { keepOpen, keptOpen } from "./kept-sizes";
 import { useMessageCardFrame } from "./look";
 import { MessageText } from "./MessageText";
@@ -839,8 +840,10 @@ export function SavedTools({
       : null;
   const items = work ? toolItemsSaved(work) : [];
   const switched = runData?.run?.accountSwitch;
-  // It went on with another account: said here, never in the chat.
+  const fellBack = runData?.run?.judgeFallback;
+  // It went on with another account, or its model judge couldn't choose: said here, never in the chat.
   const blockItems: BlockItem[] = [
+    ...(fellBack ? [{ kind: "note" as const, key: "judge", node: <JudgeFallbackLine fallback={fellBack} /> }] : []),
     ...(switched ? [{ kind: "note" as const, key: "account", node: <AccountSwitchLine move={switched} /> }] : []),
     ...blockItemsOf(items, t, language, logo),
   ];

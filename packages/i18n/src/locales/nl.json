@@ -4935,6 +4935,12 @@
     "busy": "Ging verder met het account <to/> omdat het account <from/> al zoveel gesprekken tegelijk beantwoordde als het kan",
     "signed_out": "Ging verder met het account <to/> omdat het account <from/> is uitgelogd"
   },
+  "runJudgeFallback": {
+    "timeout": "De modelkeuze duurde te lang, dus het draaide op {{model}} met {{effort}} inspanning",
+    "error": "De modelkeuze mislukte, dus het draaide op {{model}} met {{effort}} inspanning",
+    "none": "Er was geen modelkeuze beschikbaar, dus het draaide op {{model}} met {{effort}} inspanning",
+    "topTier": "het sterkste model"
+  },
   "channelRefs": {
     "list": "Kanalen",
     "label": "Kanaal #{{name}}",

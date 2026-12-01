@@ -5094,6 +5094,12 @@
     "busy": "Siguió con la cuenta <to/> porque la cuenta <from/> ya estaba respondiendo todas las conversaciones que puede a la vez",
     "signed_out": "Siguió con la cuenta <to/> porque se cerró la sesión de la cuenta <from/>"
   },
+  "runJudgeFallback": {
+    "timeout": "El juez de modelo tardó demasiado, así que se ejecutó en {{model}} con esfuerzo {{effort}}",
+    "error": "El juez de modelo falló, así que se ejecutó en {{model}} con esfuerzo {{effort}}",
+    "none": "No había ningún juez de modelo disponible, así que se ejecutó en {{model}} con esfuerzo {{effort}}",
+    "topTier": "el modelo más potente"
+  },
   "channelRefs": {
     "list": "Canales",
     "label": "Canal #{{name}}",

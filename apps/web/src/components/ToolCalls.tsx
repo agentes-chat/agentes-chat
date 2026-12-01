@@ -57,6 +57,7 @@ import type { TFunction } from "i18next";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccountSwitchLine } from "@/chat/AccountRef";
+import { JudgeFallbackLine } from "@/chat/JudgeFallbackLine";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { CodePanel, formatBytes, OutputView } from "@/components/LiveCode";
 import { useOrg } from "@/components/org-context";
@@ -435,10 +436,13 @@ export function SavedTools({
   const items = work ? toolItemsSaved(work) : [];
   const toolItems = useBlockItems(items);
   const switched = run.data?.run?.accountSwitch;
-  // It went on with another account: said here, never in the chat.
-  const blockItems: ToolBlockItem[] = switched
-    ? [{ kind: "note", key: "account", node: <AccountSwitchLine move={switched} /> }, ...toolItems]
-    : toolItems;
+  const fellBack = run.data?.run?.judgeFallback;
+  // It went on with another account, or its model judge couldn't choose: said here, never in the chat.
+  const blockItems: ToolBlockItem[] = [
+    ...(fellBack ? [{ kind: "note" as const, key: "judge", node: <JudgeFallbackLine fallback={fellBack} /> }] : []),
+    ...(switched ? [{ kind: "note" as const, key: "account", node: <AccountSwitchLine move={switched} /> }] : []),
+    ...toolItems,
+  ];
   // Nothing more to show than the message does: no tools (lookups and reactions aren't counted), or only the ones
   // its own cards show (where it browsed).
   // No `meta.work` (a reply saved before it): a block that loads the run's steps when opened, gone if it called none.
