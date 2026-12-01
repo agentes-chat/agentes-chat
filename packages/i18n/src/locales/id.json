@@ -6614,7 +6614,7 @@
       "foldersHint": "Mengizinkan folder lain dilakukan di komputer itu sendiri, oleh orang yang menghubungkannya.",
       "ownMcp": {
         "title": "Gunakan server MCP Anda",
-        "hint": "Claude Code juga memuat server MCP yang Anda tambahkan di {{machine}} dengan cakupan pengguna (claude mcp add --scope user) dan pengaturan pengguna Anda di sana, dan apa yang diizinkannya berjalan tanpa bertanya di chat. Siapa pun yang bisa berbicara dengan {{name}} bisa menggunakannya.",
+        "hint": "Claude Code juga memuat server MCP yang Anda tambahkan di {{machine}} dengan cakupan pengguna (`claude mcp add --scope user`) dan pengaturan pengguna Anda di sana, dan apa yang diizinkannya berjalan tanpa bertanya di chat. Siapa pun yang bisa berbicara dengan {{name}} bisa menggunakannya.",
         "blocked": {
           "brain": "Hanya berfungsi saat agen menggunakan Claude Code.",
           "system": "Di {{machine}} setiap agen bekerja sebagai penggunanya sendiri, jadi tidak bisa membaca milik Anda.",

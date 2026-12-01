@@ -6592,7 +6592,7 @@
       "foldersHint": "別のフォルダを許可するには、接続した人がそのコンピューター本体で操作します。",
       "ownMcp": {
         "title": "自分のMCPサーバーを使う",
-        "hint": "Claude Codeは、{{machine}}でユーザースコープに追加したMCPサーバー（claude mcp add --scope user）とユーザー設定も読み込みます。それらが許可する操作はチャットで確認せずに実行されます。{{name}}と話せる人は誰でも使えます。",
+        "hint": "Claude Codeは、{{machine}}でユーザースコープに追加したMCPサーバー（`claude mcp add --scope user`）とユーザー設定も読み込みます。それらが許可する操作はチャットで確認せずに実行されます。{{name}}と話せる人は誰でも使えます。",
         "blocked": {
           "brain": "エージェントがClaude Codeを使う場合のみ機能します。",
           "system": "{{machine}}では各エージェントが専用のユーザーとして動くため、あなたの設定を読めません。",

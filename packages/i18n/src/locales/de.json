@@ -6881,7 +6881,7 @@
       "foldersHint": "Einen weiteren Ordner erlaubt die Person, die den Computer verbunden hat, direkt auf dem Computer.",
       "ownMcp": {
         "title": "Deine MCP-Server verwenden",
-        "hint": "Claude Code lädt auch die MCP-Server, die du auf {{machine}} mit Benutzer-Scope hinzugefügt hast (claude mcp add --scope user), und deine Benutzereinstellungen dort, und was sie erlauben, läuft ohne Rückfrage im Chat. Alle, die mit {{name}} sprechen können, können sie nutzen.",
+        "hint": "Claude Code lädt auch die MCP-Server, die du auf {{machine}} mit Benutzer-Scope hinzugefügt hast (`claude mcp add --scope user`), und deine Benutzereinstellungen dort, und was sie erlauben, läuft ohne Rückfrage im Chat. Alle, die mit {{name}} sprechen können, können sie nutzen.",
         "blocked": {
           "brain": "Funktioniert nur, wenn der Agent Claude Code verwendet.",
           "system": "Auf {{machine}} arbeitet jeder Agent als eigener Benutzer und kann deine daher nicht lesen.",

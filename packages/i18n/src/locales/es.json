@@ -7105,7 +7105,7 @@
       "foldersHint": "Para permitir otra carpeta, quien conectó la computadora lo hace en ella misma.",
       "ownMcp": {
         "title": "Usar tus servidores MCP",
-        "hint": "Claude Code también carga los servidores MCP que agregaste en {{machine}} con alcance de usuario (claude mcp add --scope user) y tu configuración de usuario allí, y lo que permiten se ejecuta sin preguntar en el chat. Quien pueda hablar con {{name}} también puede usarlos.",
+        "hint": "Claude Code también carga los servidores MCP que agregaste en {{machine}} con alcance de usuario (`claude mcp add --scope user`) y tu configuración de usuario allí, y lo que permiten se ejecuta sin preguntar en el chat. Quien pueda hablar con {{name}} también puede usarlos.",
         "blocked": {
           "brain": "Solo funciona cuando el agente usa Claude Code.",
           "system": "En {{machine}} cada agente trabaja como su propio usuario, así que no puede leer los tuyos.",
