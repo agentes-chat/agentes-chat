@@ -5153,6 +5153,12 @@
     "busy": "A continué avec le compte <to/> car le compte <from/> répondait déjà à autant de conversations qu'il peut à la fois",
     "signed_out": "A continué avec le compte <to/> car le compte <from/> est déconnecté"
   },
+  "runJudgeFallback": {
+    "timeout": "Le juge de modèle a mis trop de temps, donc l’exécution s’est faite sur {{model}} avec un effort {{effort}}",
+    "error": "Le juge de modèle a échoué, donc l’exécution s’est faite sur {{model}} avec un effort {{effort}}",
+    "none": "Aucun juge de modèle n’était disponible, donc l’exécution s’est faite sur {{model}} avec un effort {{effort}}",
+    "topTier": "le modèle le plus puissant"
+  },
   "channelRefs": {
     "list": "Canaux",
     "label": "Canal #{{name}}",

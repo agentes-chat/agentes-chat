@@ -59,6 +59,7 @@ import type { TFunction } from "i18next";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccountSwitchLine } from "@/chat/AccountRef";
+import { JudgeFallbackLine } from "@/chat/JudgeFallbackLine";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { CodePanel, formatBytes, OutputView } from "@/components/LiveCode";
 import { useOrg } from "@/components/org-context";
@@ -445,8 +446,10 @@ export function SavedTools({
   const items = work ? toolItemsSaved(work) : [];
   const toolItems = useBlockItems(items);
   const switched = run.data?.run?.accountSwitch;
-  // It went on with another account, or left out some of its agent's own MCP servers: said here, never in the chat.
+  const fellBack = run.data?.run?.judgeFallback;
+  // It went on with another account, left out some of its agent's own MCP servers, or its model judge couldn't choose: said here, never in the chat.
   const blockItems: ToolBlockItem[] = [
+    ...(fellBack ? [{ kind: "note" as const, key: "judge", node: <JudgeFallbackLine fallback={fellBack} /> }] : []),
     ...(switched ? [{ kind: "note" as const, key: "account", node: <AccountSwitchLine move={switched} /> }] : []),
     ...(work ? leftOutNotes(t, work) : []),
     ...toolItems,
