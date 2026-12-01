@@ -12482,6 +12482,18 @@
   "accountSwitch.not_shared": {
     "value": "Went on with the <to/> account because the <from/> account doesn't answer the person who asked"
   },
+  "runJudgeFallback.timeout": {
+    "value": "The model judge timed out, so it ran on {{model}} at {{effort}} effort"
+  },
+  "runJudgeFallback.error": {
+    "value": "The model judge failed, so it ran on {{model}} at {{effort}} effort"
+  },
+  "runJudgeFallback.none": {
+    "value": "No model judge was available, so it ran on {{model}} at {{effort}} effort"
+  },
+  "runJudgeFallback.topTier": {
+    "value": "the top model"
+  },
   "channelRefs.list": {
     "value": "Channels"
   },

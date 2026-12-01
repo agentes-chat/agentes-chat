@@ -5275,6 +5275,12 @@
     "signed_out": "Ha continuato con l’account <to/> perché l’account <from/> è disconnesso",
     "not_shared": "Ha continuato con l’account <to/> perché l’account <from/> non risponde a chi ha chiesto"
   },
+  "runJudgeFallback": {
+    "timeout": "Il giudice del modello ha impiegato troppo, quindi è stato eseguito su {{model}} con sforzo {{effort}}",
+    "error": "Il giudice del modello non è riuscito, quindi è stato eseguito su {{model}} con sforzo {{effort}}",
+    "none": "Nessun giudice del modello era disponibile, quindi è stato eseguito su {{model}} con sforzo {{effort}}",
+    "topTier": "il modello più potente"
+  },
   "channelRefs": {
     "list": "Canali",
     "label": "Canale #{{name}}",
