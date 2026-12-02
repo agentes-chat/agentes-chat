@@ -880,15 +880,9 @@ async function setThreadState(
       details: { channelId: root.channelId },
     });
   });
-  // Closing or archiving it reads it for whoever did (`threadReadAtSql`): their other devices clear its unread too.
-  if (action === "close" || action === "archive") {
-    await publishUserEvent(deps.pubsub, orgId, actorId, {
-      type: "thread.read",
-      threadId: root.id,
-      channelId: root.channelId,
-      lastReadAt: now.toISOString(),
-    });
-  }
+  // Closing or archiving it reads it for whoever did (`threadReadAtSql`): its inbox rows and their other devices too.
+  if (action === "close" || action === "archive")
+    await threadReadEffects(deps, orgId, actorId, { channelId: root.channelId, threadId: root.id }, now);
   const change: ThreadChange = (
     { close: "closed", reopen: "reopened", archive: "archived", unarchive: "unarchived" } as const
   )[action];
@@ -1532,15 +1526,26 @@ export async function markThreadRead(
       set: { lastReadAt: at },
     });
   const place = { channelId: root.channelId, threadId: root.id };
+  await threadReadEffects(deps, orgId, actorId, place, at);
+  await publishPlaceVisited(deps.pubsub, orgId, actorId, { ...place, at });
+}
+
+/** A thread read up to `at` beyond `thread_reads`: its inbox rows read too, and the person's devices hear it. */
+async function threadReadEffects(
+  deps: ThreadDeps,
+  orgId: string,
+  actorId: string,
+  place: { channelId: string; threadId: string },
+  at: Date,
+) {
   await resolveNotifications(deps, orgId, { place, userIds: [actorId], kind: "agent_reply" });
   await readConversationNotifications(deps, orgId, actorId, place, at);
   await publishUserEvent(deps.pubsub, orgId, actorId, {
     type: "thread.read",
-    threadId: root.id,
-    channelId: root.channelId,
+    threadId: place.threadId,
+    channelId: place.channelId,
     lastReadAt: at.toISOString(),
   });
-  await publishPlaceVisited(deps.pubsub, orgId, actorId, { ...place, at });
 }
 
 /** The threads I follow, in my channels and DMs, with a reply I haven't read: the Threads entry's mark counts them. */
@@ -1595,17 +1600,8 @@ export async function markAllThreadsRead(
       set: { lastReadAt: at },
     });
   // ponytail: two inbox updates and one event per thread; one statement each if a person ever has thousands.
-  for (const r of rows) {
-    const place = { channelId: r.channel_id, threadId: r.thread_id };
-    await resolveNotifications(deps, orgId, { place, userIds: [actorId], kind: "agent_reply" });
-    await readConversationNotifications(deps, orgId, actorId, place, at);
-    await publishUserEvent(deps.pubsub, orgId, actorId, {
-      type: "thread.read",
-      threadId: r.thread_id,
-      channelId: r.channel_id,
-      lastReadAt: at.toISOString(),
-    });
-  }
+  for (const r of rows)
+    await threadReadEffects(deps, orgId, actorId, { channelId: r.channel_id, threadId: r.thread_id }, at);
   return rows.length;
 }
 

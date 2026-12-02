@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { chatActivityTopic, type RealtimeEvent, userTopic } from "@agenteschat/adapters";
-import { schema } from "@agenteschat/db";
+import { eq, schema } from "@agenteschat/db";
 import {
   activityAudience,
   addChannelMember,
@@ -18,6 +18,7 @@ import {
   markThreadRead,
   messageView,
   moveContextIntoThread,
+  notify,
   notifyApproval,
   openDm,
   postPersonMessage,
@@ -214,6 +215,15 @@ describe("threads I follow", () => {
     await post(f.owner.id, f.general.id, "a reply", closed.id);
     await post(f.owner.id, f.general.id, "a reply", archived.id);
     expect(await countUnreadThreads(f.db, bia.id, f.org.id)).toBe(2);
+    const [reply] = await notify(deps(), {
+      orgId: f.org.id,
+      userIds: [bia.id],
+      kind: "thread_reply",
+      groupKey: `thread:${closed.id}`,
+      actor: { type: "user", id: f.owner.id },
+      source: { channelId: f.general.id, threadId: closed.id },
+      latest: { quote: "a reply" },
+    });
     await nextMillisecond();
     const events = heard(bia.id);
     await closeThread(deps(), bia.id, f.org.id, closed.id);
@@ -221,6 +231,12 @@ describe("threads I follow", () => {
     expect(await countUnreadThreads(f.db, bia.id, f.org.id)).toBe(0);
     // Her other devices clear it too.
     expect(threadsRead(events)).toEqual([closed.id, archived.id]);
+    // Its inbox row too.
+    const [inbox] = await f.db
+      .select()
+      .from(schema.notifications)
+      .where(eq(schema.notifications.id, reply?.id ?? ""));
+    expect(inbox?.readAt).not.toBeNull();
     expect((await getThread(f.db, bia.id, f.org.id, closed.id)).unread).toBe(0);
     expect((await general(bia.id)).unreadCount).toBe(0);
 

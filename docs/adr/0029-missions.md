@@ -311,7 +311,8 @@ list showed no unread per row, so the number could not be traced to any thread.
    time they closed it (`closed_by`) and the time they archived it (`archived_by`), in `threadReadAtSql`. Every count
    built on it follows: the Threads tile, a thread's `unread`, the channel and DM badges, tasks and files. It applies
    to threads already closed or archived, with no migration. A reply after the close counts again; reopening or
-   unarchiving lifts the cut-off. The person's devices hear `thread.read` when they close or archive it.
+   unarchiving lifts the cut-off. Closing or archiving also reads its inbox rows for that person, as opening it does,
+   and their devices hear `thread.read`.
 2. **Each row says its unread.** The web's Threads rows carry the sidebar's unread pill and its quiet count (99+ past
    99); the phone's rows already showed it. This replaces "Not yet: per-thread unread counts" above.
 3. **Marcar tudo como lido.** `POST /organizations/{orgId}/unread-threads/read` (`markAllThreadsRead`) reads every
