@@ -384,6 +384,7 @@
     "use": "Pakai",
     "setUp": "Siapkan",
     "noneFound": "Tidak ada server yang ditemukan di {{device}} ini atau di jaringan Tailscale-mu.",
+    "noneFoundHere": "Tidak ada server yang ditemukan di {{device}} ini.",
     "lookAgain": "Cari lagi",
     "tailnetOff": "Tailscale mati di {{device}} ini, jadi server di jaringan Tailscale-mu tidak muncul di sini.",
     "addressHint": "Alamat dengan https, atau alamat Tailscale-nya, yang berakhiran .ts.net.",

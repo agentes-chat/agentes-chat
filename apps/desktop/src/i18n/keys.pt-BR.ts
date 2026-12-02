@@ -391,6 +391,7 @@ export const desktopPtBR = {
     use: "Usar",
     setUp: "Configurar",
     noneFound: "Nenhum servidor encontrado neste {{device}} nem na sua rede Tailscale.",
+    noneFoundHere: "Nenhum servidor encontrado neste {{device}}.",
     lookAgain: "Procurar de novo",
     tailnetOff:
       "O Tailscale está desligado neste {{device}}, então os servidores da sua rede do Tailscale não aparecem aqui.",

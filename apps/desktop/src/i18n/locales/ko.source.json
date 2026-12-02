@@ -941,6 +941,9 @@
   "connect.noneFound": {
     "value": "No server found on this {{device}} or your Tailscale network."
   },
+  "connect.noneFoundHere": {
+    "value": "No server found on this {{device}}."
+  },
   "connect.lookAgain": {
     "value": "Look again"
   },

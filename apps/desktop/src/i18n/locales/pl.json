@@ -396,6 +396,7 @@
     "use": "Użyj",
     "setUp": "Skonfiguruj",
     "noneFound": "Nie znaleziono serwera na tym urządzeniu ({{device}}) ani w twojej sieci Tailscale.",
+    "noneFoundHere": "Nie znaleziono serwera na tym urządzeniu ({{device}}).",
     "lookAgain": "Szukaj ponownie",
     "tailnetOff": "Tailscale jest wyłączony na tym urządzeniu ({{device}}), więc serwery z twojej sieci Tailscale się tu nie pojawiają.",
     "addressHint": "Adres z https albo jego adres Tailscale, który kończy się na .ts.net.",
