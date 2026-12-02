@@ -960,7 +960,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "connect",
         heading: "Eine KI verbinden",
         blocks: [
-          "Ein Agent denkt mit einem KI-Konto: einem Tarif, den du schon bezahlst, einmal angemeldet, oder einem API-Schlüssel. Die Tarife sind Claude, ChatGPT, Gemini, Grok, Cursor, Devin und OpenCode.",
+          "Ein Agent denkt mit einem KI-Konto: einem Tarif, den du schon bezahlst, einmal angemeldet, oder einem API-Schlüssel. Die Tarife sind Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, GLM Coding, Kimi Code und MiniMax.",
           "Drück auf **KI verbinden** in **Einstellungen\u00a0›\u00a0KI und Verbrauch**. Diese Seite listet alle KI-Konten des Workspace mit dem Verbrauch jedes Kontos.",
         ],
       },

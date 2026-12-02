@@ -958,7 +958,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "connect",
         heading: "Yapay zeka bağlamak",
         blocks: [
-          "Bir ajan bir yapay zeka hesabıyla düşünür: zaten ödediğiniz, bir kez giriş yapılmış bir plan ya da bir API anahtarı. Planlar Claude, ChatGPT, Gemini, Grok, Cursor, Devin ve OpenCode'dur.",
+          "Bir ajan bir yapay zeka hesabıyla düşünür: zaten ödediğiniz, bir kez giriş yapılmış bir plan ya da bir API anahtarı. Planlar Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, GLM Coding, Kimi Code ve MiniMax'tır.",
           "**Ayarlar\u00a0›\u00a0Yapay zeka ve kullanım** içinde **Yapay zeka bağla** düğmesine basın. Bu sayfa çalışma alanındaki tüm yapay zeka hesaplarını, her birinin kullanımıyla birlikte listeler.",
         ],
       },

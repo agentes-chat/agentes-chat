@@ -950,7 +950,7 @@ export const helpKo: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "connect",
         heading: "AI 연결하기",
         blocks: [
-          "에이전트는 AI 계정으로 생각합니다. 이미 결제하고 있는 요금제에 한 번 로그인하거나 API 키를 씁니다. 요금제는 Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode입니다.",
+          "에이전트는 AI 계정으로 생각합니다. 이미 결제하고 있는 요금제에 한 번 로그인하거나 API 키를 씁니다. 요금제는 Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, GLM Coding, Kimi Code, MiniMax입니다.",
           "**설정\u00a0›\u00a0AI와 사용량**에서 **AI 연결**을 누르세요. 이 페이지에는 워크스페이스의 모든 AI 계정과 각 계정의 사용량이 나옵니다.",
         ],
       },

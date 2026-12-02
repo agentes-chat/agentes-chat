@@ -956,7 +956,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "connect",
         heading: "Menghubungkan AI",
         blocks: [
-          "Agen berpikir dengan akun AI: paket yang sudah kamu bayar, cukup masuk sekali, atau kunci API. Paketnya adalah Claude, ChatGPT, Gemini, Grok, Cursor, Devin, dan OpenCode.",
+          "Agen berpikir dengan akun AI: paket yang sudah kamu bayar, cukup masuk sekali, atau kunci API. Paketnya adalah Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, GLM Coding, Kimi Code, dan MiniMax.",
           "Tekan **Hubungkan AI** di **Pengaturan\u00a0›\u00a0AI dan pemakaian**. Halaman itu menampilkan semua akun AI di ruang kerja, beserta pemakaian masing-masing.",
         ],
       },

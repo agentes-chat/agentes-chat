@@ -957,7 +957,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "connect",
         heading: "Collegare un'IA",
         blocks: [
-          "Un agente pensa con un account di IA: un piano che paghi già, con l'accesso fatto una volta, o una chiave API. I piani sono Claude, ChatGPT, Gemini, Grok, Cursor, Devin e OpenCode.",
+          "Un agente pensa con un account di IA: un piano che paghi già, con l'accesso fatto una volta, o una chiave API. I piani sono Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, GLM Coding, Kimi Code e MiniMax.",
           "Premi **Collega un'IA** in **Impostazioni\u00a0›\u00a0IA e consumi**. Quella pagina elenca tutti gli account di IA dello spazio di lavoro, con quanto ha usato ciascuno.",
         ],
       },

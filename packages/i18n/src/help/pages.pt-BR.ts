@@ -951,7 +951,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         id: "connect",
         heading: "Conectar uma IA",
         blocks: [
-          "Um agente pensa com uma conta de IA: um plano que você já paga, com login feito uma vez, ou uma chave de API. Os planos são Claude, ChatGPT, Gemini, Grok, Cursor, Devin e OpenCode.",
+          "Um agente pensa com uma conta de IA: um plano que você já paga, com login feito uma vez, ou uma chave de API. Os planos são Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, GLM Coding, Kimi Code e MiniMax.",
           "Toque em **Conectar uma IA** em **Configurações\u00a0›\u00a0IA e uso**. Essa página lista todas as contas de IA do workspace, com o uso de cada uma.",
         ],
       },

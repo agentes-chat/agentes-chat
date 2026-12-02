@@ -951,7 +951,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "connect",
         heading: "Połączenie AI",
         blocks: [
-          "Agent myśli za pomocą konta AI: planu, za który już płacisz, z jednym logowaniem, albo klucza API. Plany to Claude, ChatGPT, Gemini, Grok, Cursor, Devin i OpenCode.",
+          "Agent myśli za pomocą konta AI: planu, za który już płacisz, z jednym logowaniem, albo klucza API. Plany to Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, GLM Coding, Kimi Code i MiniMax.",
           "Naciśnij **Połącz AI** w **Ustawienia\u00a0›\u00a0AI i zużycie**. Ta strona pokazuje wszystkie konta AI przestrzeni roboczej i zużycie każdego z nich.",
         ],
       },

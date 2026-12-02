@@ -689,7 +689,8 @@ ships (`@agenteschat/i18n/help`), not from facts copied into prompts.
 - **`product_help`** (`packages/engine/src/product-help.ts`, `context:read`, read-only): a word match over the pages in
   the language of the person behind the run, with English beside it. Rarer words weigh more, a heading's twice. It
   returns the best three sections at most, each with its public docs link. No network, no database. A miss lists the
-  pages and says not to guess.
+  pages and says not to guess. Only the pages of the server's edition (`HELP_PAGES`): a Cloud agent never
+  answers from the self-host install, a self-hosted one never from the Cloud's managed computer.
 - **One line in "What you can do"** for every run that has the tool: answer from it and link the page (or open the
   screen with `offer_open_page` when the run has it), say you're not sure rather than guess, and a computer, a server or
   a VPS is connected under Settings › Devices.

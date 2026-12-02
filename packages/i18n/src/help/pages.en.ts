@@ -947,7 +947,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         id: "connect",
         heading: "Connect an AI",
         blocks: [
-          "An agent thinks with an AI account: a plan you already pay for, signed in once, or an API key. The plans are Claude, ChatGPT, Gemini, Grok, Cursor, Devin and OpenCode.",
+          "An agent thinks with an AI account: a plan you already pay for, signed in once, or an API key. The plans are Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, GLM Coding, Kimi Code and MiniMax.",
           "Press **Connect an AI** in **Settings\u00a0›\u00a0AI and usage**. That page lists every AI account in the workspace, with what each one has used.",
         ],
       },

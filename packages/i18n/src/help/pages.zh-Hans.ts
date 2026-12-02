@@ -935,7 +935,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "connect",
         heading: "连接 AI",
         blocks: [
-          "智能体用一个 AI 账号思考：你已经付费的套餐，登录一次即可，或者一个 API 密钥。套餐有 Claude、ChatGPT、Gemini、Grok、Cursor、Devin 和 OpenCode。",
+          "智能体用一个 AI 账号思考：你已经付费的套餐，登录一次即可，或者一个 API 密钥。套餐有 Claude、ChatGPT、Gemini、Grok、Cursor、Devin、OpenCode、GLM Coding、Kimi Code 和 MiniMax。",
           "在 **设置\u00a0›\u00a0AI 和用量** 里点 **连接 AI**。这个页面列出工作区的所有 AI 账号，以及每个账号的用量。",
         ],
       },

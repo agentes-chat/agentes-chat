@@ -959,7 +959,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "connect",
         heading: "Conectar una IA",
         blocks: [
-          "Un agente piensa con una cuenta de IA: un plan que ya pagas, con la sesión iniciada una vez, o una clave de API. Los planes son Claude, ChatGPT, Gemini, Grok, Cursor, Devin y OpenCode.",
+          "Un agente piensa con una cuenta de IA: un plan que ya pagas, con la sesión iniciada una vez, o una clave de API. Los planes son Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, GLM Coding, Kimi Code y MiniMax.",
           "Pulsa **Conectar una IA** en **Configuración\u00a0›\u00a0IA y uso**. Esa página muestra todas las cuentas de IA del espacio de trabajo, con lo que ha usado cada una.",
         ],
       },

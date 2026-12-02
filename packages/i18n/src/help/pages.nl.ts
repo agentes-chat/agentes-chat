@@ -955,7 +955,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "connect",
         heading: "Een AI koppelen",
         blocks: [
-          "Een agent denkt met een AI-account: een abonnement dat je al betaalt, één keer ingelogd, of een API-sleutel. De abonnementen zijn Claude, ChatGPT, Gemini, Grok, Cursor, Devin en OpenCode.",
+          "Een agent denkt met een AI-account: een abonnement dat je al betaalt, één keer ingelogd, of een API-sleutel. De abonnementen zijn Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, GLM Coding, Kimi Code en MiniMax.",
           "Druk op **AI koppelen** in **Instellingen\u00a0›\u00a0AI en gebruik**. Die pagina toont alle AI-accounts van de werkruimte, met wat elk account heeft gebruikt.",
         ],
       },

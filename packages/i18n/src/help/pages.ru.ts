@@ -957,7 +957,7 @@ export const helpRu: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "connect",
         heading: "Подключение ИИ",
         blocks: [
-          "Агент думает с помощью аккаунта ИИ: тарифа, за который вы уже платите, с одним входом, или ключа API. Тарифы: Claude, ChatGPT, Gemini, Grok, Cursor, Devin и OpenCode.",
+          "Агент думает с помощью аккаунта ИИ: тарифа, за который вы уже платите, с одним входом, или ключа API. Тарифы: Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, GLM Coding, Kimi Code и MiniMax.",
           "Нажмите **Подключить ИИ** в **Настройки\u00a0›\u00a0ИИ и расход**. На этой странице все аккаунты ИИ рабочего пространства и расход каждого.",
         ],
       },

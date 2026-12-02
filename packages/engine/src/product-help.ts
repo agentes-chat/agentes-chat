@@ -1,8 +1,10 @@
 import { DOCS_SITE, docsUrl } from "@agenteschat/i18n/docs";
-import { HELP, type HelpBlock, type HelpDocument, type HelpSlug, isHelpSlug } from "@agenteschat/i18n/help";
+import { HELP, HELP_PAGES, type HelpBlock, type HelpDocument, type HelpSlug } from "@agenteschat/i18n/help";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { lineLocale } from "./requester";
 import type { ToolDefinition, ToolSource } from "./tools/types";
+
+type Edition = Exclude<(typeof HELP_PAGES)[HelpSlug], "both">;
 
 /** At most this many sections per answer: enough to answer, little enough to stay cheap. */
 const MAX_SECTIONS = 3;
@@ -35,13 +37,17 @@ interface Hit {
 
 /**
  * The help pages' best sections for `query`, in `locale` with English beside it (an agent may ask in either), each
- * with its public link. `page` keeps the search to one page.
+ * with its public link. `page` keeps the search to one page. Only the pages `edition` reads: a Cloud agent never answers
+ * from the self-host install, nor a self-hosted one from the Cloud's managed computer.
  * ponytail: a naive word match (prefix, rarer words weigh more, a heading's twice); the hybrid search in
  * `search.ts` over the pages if agents miss sections that are there.
  */
-export function productHelp(query: string, locale: AppLocale, page?: string): string {
+export function productHelp(query: string, locale: AppLocale, edition: Edition, page?: string): string {
   const wanted = [...new Set(wordsOf(query))];
-  const slugs = (page && isHelpSlug(page) ? [page] : Object.keys(HELP.en)) as HelpSlug[];
+  const all = (Object.keys(HELP_PAGES) as HelpSlug[]).filter(
+    (s) => HELP_PAGES[s] === "both" || HELP_PAGES[s] === edition,
+  );
+  const slugs = all.includes(page as HelpSlug) ? [page as HelpSlug] : all;
   const sections = (locale === "en" ? ["en" as const] : [locale, "en" as const]).flatMap((at) =>
     slugs.flatMap((slug) => {
       const doc = HELP[at][slug];
@@ -76,7 +82,7 @@ export function productHelp(query: string, locale: AppLocale, page?: string): st
   }
   const hits = [...best.values()].sort((a, b) => b.score - a.score).slice(0, MAX_SECTIONS);
   if (!hits.length) {
-    const pages = Object.entries(HELP.en).map(([slug, doc]) => `${slug} (${doc.title})`);
+    const pages = all.map((slug) => `${slug} (${HELP.en[slug]?.title})`);
     return `Nothing in the help pages matches that. Try other words, or one page with \`page\`: ${pages.join(", ")}. If it isn't there, say you're not sure rather than guess.`;
   }
   return hits
@@ -98,7 +104,7 @@ export const productHelpGuidance = (openPage: boolean) =>
   `- Asked about agentes.chat itself (where a setting is, what a feature does, whether something is possible): answer from \`product_help\` and link its page${openPage ? ", or open the screen with `offer_open_page`" : ""}. If it isn't there, say you're not sure rather than guess. A computer, a server or a VPS is connected under Settings › Devices.`;
 
 /** `product_help` (context:read): how agentes.chat itself works, from the help pages the server ships with. */
-export function createProductHelpToolSource(): ToolSource {
+export function createProductHelpToolSource(edition: Edition): ToolSource {
   const tools: ToolDefinition[] = [
     {
       name: "product_help",
@@ -120,6 +126,7 @@ export function createProductHelpToolSource(): ToolSource {
           content: productHelp(
             String(input.query ?? ""),
             locale,
+            edition,
             typeof input.page === "string" ? input.page : undefined,
           ),
         };

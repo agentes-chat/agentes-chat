@@ -960,7 +960,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "connect",
         heading: "Connecter une IA",
         blocks: [
-          "Un agent réfléchit avec un compte d’IA : un forfait que vous payez déjà, connecté une fois, ou une clé d’API. Les forfaits sont Claude, ChatGPT, Gemini, Grok, Cursor, Devin et OpenCode.",
+          "Un agent réfléchit avec un compte d’IA : un forfait que vous payez déjà, connecté une fois, ou une clé d’API. Les forfaits sont Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, GLM Coding, Kimi Code et MiniMax.",
           "Appuyez sur **Connecter une IA** dans **Paramètres\u00a0›\u00a0IA et utilisation**. Cette page liste tous les comptes d’IA de l’espace de travail, avec ce que chacun a consommé.",
         ],
       },

@@ -955,7 +955,7 @@ export const helpJa: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "connect",
         heading: "AIを接続する",
         blocks: [
-          "エージェントはAIアカウントで考えます。すでに支払っているプランに1回ログインするか、APIキーを使います。プランはClaude、ChatGPT、Gemini、Grok、Cursor、Devin、OpenCodeです。",
+          "エージェントはAIアカウントで考えます。すでに支払っているプランに1回ログインするか、APIキーを使います。プランはClaude、ChatGPT、Gemini、Grok、Cursor、Devin、OpenCode、GLM Coding、Kimi Code、MiniMaxです。",
           "**設定\u00a0›\u00a0AIと使用量** で **AIを接続** を押します。このページにはワークスペースのすべてのAIアカウントと、それぞれの使用量が並びます。",
         ],
       },
