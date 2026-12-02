@@ -55,8 +55,8 @@ import { dropTalkAbout, revealOnOpen, setTalkAbout, takeReveal, useRevealFor } f
  * live for the line under the file, the file's agent, the canvas's comment pins, and the way back to the file from a
  * message's line about it. A picture, a video or a PDF has the same conversation, its comments pinned on it (ADR 0208).
  * The conversation opens the same way from every file: its own screen pushed over the file, the system's back to it
- * (ADR 0208). It opens by itself only when it is for the person (`useTalkFocus`). In a sheet over the file it loaded heavily and moved as it came up; pushed, it is the conversation as
- * every other one is.
+ * (ADR 0208), by itself only when it is for the person (`useTalkFocus`). In a sheet over the file it loaded heavily and
+ * moved as it came up; pushed, it is the conversation as every other one is.
  */
 
 /** A file with a conversation: a live file, or a picture, a video or a PDF (its `content` says which). */
