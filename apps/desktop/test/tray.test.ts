@@ -167,7 +167,10 @@ describe("the popover's essentials banner", () => {
 
   test("each fix: done from the popover where it can be, else This computer's settings on its row", () => {
     expect(fixPlan({ kind: "autostart" })).toEqual({ kind: "autostart" });
-    expect(fixPlan({ kind: "permission", permission: "notifications" })).toEqual({ kind: "notifications" });
+    expect(fixPlan({ kind: "permission", permission: "notifications" })).toEqual({
+      kind: "privacy",
+      pane: "notifications",
+    });
     expect(fixPlan({ kind: "permission", permission: "screen" })).toEqual({ kind: "privacy", pane: "screen" });
     expect(fixPlan({ kind: "permission", permission: "disk" })).toEqual({ kind: "privacy", pane: "disk" });
     expect(fixPlan({ kind: "autoUpdate" })).toEqual({ kind: "autoUpdate" });
@@ -187,6 +190,7 @@ describe("the popover's essentials banner", () => {
       route: { screen: "settings", section: "server", focus: "backups" },
     });
     expect(fixLabel({ kind: "permission", permission: "screen" })).toBe("desktop.tray.essential.turnOnAgain");
+    expect(fixLabel({ kind: "permission", permission: "notifications" })).toBe("desktop.prepare.openSettings");
     expect(fixLabel({ kind: "autostart" })).toBe("desktop.tray.essential.turnOn");
     expect(fixLabel({ kind: "backupNow" })).toBe("desktop.server.backup");
     expect(fixLabel({ kind: "reachCheck" })).toBe("desktop.tray.essential.fix");

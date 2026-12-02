@@ -30,6 +30,13 @@ export interface Health {
   awake: boolean | null;
 }
 
+/**
+ * Something only System Settings turns on is off (notifications, Screen Recording, Full Disk Access): the person may
+ * have just turned it on there, so a screen brought up reads the system again at once.
+ */
+export const waitsOnSystemSettings = (h: Health | null): boolean =>
+  h !== null && (h.notifications === "denied" || !h.screen || !h.disk);
+
 export type EssentialId =
   | "launchAtLogin"
   | "notifications"
@@ -171,10 +178,13 @@ export function essentialsOf(input: EssentialsInput): Essential[] {
 
   const permission = (id: MacPermission, on: boolean | undefined) =>
     mac && used ? onOff(id, on, { kind: "permission", permission: id }) : item(id, "na");
+  // The app posts through macOS's older notification center (the notification plugin), which shows them until the
+  // person turns the app off in System Settings › Notifications. The newer center's status can stay never asked all
+  // the while, so only a refusal is off.
   list.push(
     permission(
       "notifications",
-      read((h) => h.notifications === "granted"),
+      read((h) => h.notifications !== "denied"),
     ),
   );
   list.push(

@@ -7,6 +7,7 @@ import type { ControlJob } from "@agenteschat/adapters/runner-control";
 import type { IconName } from "@agenteschat/ui";
 import type { Essential, EssentialFix, EssentialId } from "../../control/essentials";
 import type { LocalServerStatus } from "../../control/local-server";
+import type { MacPermission } from "../../control/permissions";
 import type { LayerRoute } from "../../host/types";
 
 /** A state's colour: state is coloured text, never a pill. */
@@ -107,15 +108,14 @@ export const bannerEssential = (list: readonly Essential[]): Essential | null =>
   ) ?? null;
 
 /**
- * What the banner's one button does. The popover turns on what it can by itself (opening at login, the notification
- * prompt, the macOS permission's own list in System Settings, installing updates at night, restarting the server
- * here); what needs a screen of its own (reach, backups) opens This computer's settings on it.
+ * What the banner's one button does. The popover turns on what it can by itself (opening at login, the macOS
+ * permission's own page in System Settings, installing updates at night, restarting the server here); what needs a
+ * screen of its own (reach, backups) opens This computer's settings on it.
  */
 export type FixPlan =
   | { kind: "autostart" }
-  /** The system's prompt; once it was answered no, This computer's settings show the way (`notifications`). */
-  | { kind: "notifications" }
-  | { kind: "privacy"; pane: "screen" | "disk" }
+  /** The permission's own page in System Settings (notifications: System Settings › Notifications › agentes.chat). */
+  | { kind: "privacy"; pane: MacPermission }
   | { kind: "autoUpdate" }
   | { kind: "restart" }
   | { kind: "layer"; route: LayerRoute };
@@ -129,7 +129,7 @@ export function fixPlan(fix: EssentialFix): FixPlan {
     case "autostart":
       return { kind: "autostart" };
     case "permission":
-      return fix.permission === "notifications" ? { kind: "notifications" } : { kind: "privacy", pane: fix.permission };
+      return { kind: "privacy", pane: fix.permission };
     case "autoUpdate":
       return { kind: "autoUpdate" };
     case "restartServer":
@@ -152,6 +152,7 @@ export function fixLabel(fix: EssentialFix): string {
   const plan = fixPlan(fix);
   if (plan.kind === "restart") return "desktop.server.restart";
   if (plan.kind === "privacy" && plan.pane === "screen") return `${E}.turnOnAgain`;
+  if (plan.kind === "privacy" && plan.pane === "notifications") return "desktop.prepare.openSettings";
   if (plan.kind === "layer") return fix.kind === "backupNow" ? "desktop.server.backup" : `${E}.fix`;
   return `${E}.turnOn`;
 }
