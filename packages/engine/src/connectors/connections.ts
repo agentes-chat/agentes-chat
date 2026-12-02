@@ -1435,7 +1435,7 @@ async function refreshTokens(
   let token: TokenResponse;
   if (secret.awsRole) {
     // The role asks STS again (ADR 0271): AWS refusing it is the agent removed or stopped, which marks the connection.
-    const fresh = await awsRoleToken(deps, secret.awsRole).catch((error) => {
+    const fresh = await awsRoleToken(deps, secret.awsRole, c.orgId).catch((error) => {
       if (error instanceof AwsRoleRefused) throw new TokenRefused(error.message);
       throw error;
     });

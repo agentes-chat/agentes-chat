@@ -51,10 +51,11 @@ export function setAwsRoleTokens(tokens: AwsRoleTokens | null) {
 /** The tokens a caller's deps name (a test's), else this process's. */
 export const awsRoleTokensOf = (deps: { awsRole?: AwsRoleTokens }) => deps.awsRole ?? processTokens;
 
-/** A token as the role, for its audience: `AwsRoleRefused` when AWS refuses, `AwsRoleUnavailable` for anything else. */
+/** A token as the role, for its audience, asked for the agent's workspace (`sts:ExternalId`): `AwsRoleRefused` when AWS refuses, `AwsRoleUnavailable` for anything else. */
 export async function awsRoleToken(
   deps: { awsRole?: AwsRoleTokens },
   role: AwsRole,
+  orgId: string,
 ): Promise<{ accessToken: string; expiresAt: Date }> {
   const tokens = awsRoleTokensOf(deps);
   if (!tokens) {
@@ -63,6 +64,7 @@ export async function awsRoleToken(
   const got = await tokens.token({
     roleArn: role.roleArn,
     name: roleName(role.roleArn),
+    externalId: orgId,
     audience: role.audience,
     seconds: AWS_ROLE_TOKEN_SECONDS,
   });

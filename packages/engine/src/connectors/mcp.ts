@@ -436,17 +436,28 @@ export function createConnectorToolSource(
         await session.close().catch(() => {});
       }
     };
+    let sent = connection;
     try {
       return await once(connection);
     } catch (error) {
       // A 401 for headers given in `auth` may be the GitHub App's token, which says nothing of the connection's sign-in.
-      if (!auth) await noteRefusedSignIn(deps.db, connection, error);
-      if (auth || !signsInAsAgent(connection) || !refusedSignIn(error)) throw error;
+      if (auth) throw error;
+      // The token refused may be one `once` fetched just now, sealed after `connection` was read: the refusal is held
+      // against the row as it stands, so the retry fetches past it instead of sending it again.
+      if (signsInAsAgent(connection) && refusedSignIn(error)) {
+        const [now] = await deps.db
+          .select()
+          .from(schema.connectorConnections)
+          .where(eq(schema.connectorConnections.id, connection.id));
+        sent = now ?? connection;
+      }
+      await noteRefusedSignIn(deps.db, sent, error);
+      if (!signsInAsAgent(connection) || !refusedSignIn(error)) throw error;
     }
     // An agent's own sign-in (ADR 0270, 0271) whose token the server refused (the server answered 401, so nothing ran):
     // once more with a new token. A new token refused too is the agent the server no longer takes: Precisa reconectar.
     try {
-      return await once({ ...connection, tokenExpiresAt: new Date(0) });
+      return await once({ ...sent, tokenExpiresAt: new Date(0) });
     } catch (error) {
       if (refusedSignIn(error)) {
         await markToReconnect(deps.db, connection, "The server refused the tokens this agent's sign-in gets");

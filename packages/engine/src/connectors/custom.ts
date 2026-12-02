@@ -1170,7 +1170,7 @@ async function connectAsRole(
   const agent = await getAgent(deps.db, orgId, input.role.agentId);
   if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found", "agent.not_found");
   const role = { roleArn: input.role.roleArn, audience: input.role.audience };
-  const token = await awsRoleToken(deps, role).catch((error) => {
+  const token = await awsRoleToken(deps, role, orgId).catch((error) => {
     if (error instanceof AwsRoleRefused) {
       throw new ValidationError("AWS refused this server the agent's role", "connector.role_refused");
     }

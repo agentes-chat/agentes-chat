@@ -31,10 +31,16 @@ last token has ended, its role.
    team's connection, never a person's, with no key, headers or client beside it (`connector.client_alone`).
 2. **The token**: this server's own AWS identity (an ECS task role from the container's credentials, else whatever the
    SDK's default chain finds; never a key of ours) calls `sts:AssumeRole` on `roleArn` with `SourceIdentity` and
-   `RoleSessionName` both the role's name (the last part of the ARN), then, as that role, `sts:GetWebIdentityToken`
-   with `Audience: [audience]`, `DurationSeconds: 300`, `SigningAlgorithm: RS256`, at the STS endpoint of
-   `AWS_ROLE_STS_REGION` (GetWebIdentityToken has no global endpoint). Unset, the server signs nobody in by a role:
-   `connector.aws_role_off`. The token goes as `Authorization: Bearer`, as any access token does.
+   `RoleSessionName` both the role's name (the last part of the ARN) and `ExternalId` the agent's workspace id, then,
+   as that role, `sts:GetWebIdentityToken` with `Audience: [audience]`, `DurationSeconds: 300`,
+   `SigningAlgorithm: RS256`, at the STS endpoint of `AWS_ROLE_STS_REGION` (GetWebIdentityToken has no global
+   endpoint). Unset, the server signs nobody in by a role: `connector.aws_role_off`. The token goes as
+   `Authorization: Bearer`, as any access token does. Each of the two calls ends within 10 s, its one retry included
+   (a timeout throws; the SDK's default only warns), so neither outlives the 30 s lease of point 3.
+   The external id is the confused-deputy guard AWS documents: a role's ARN is no secret, and every workspace on this
+   server asks as the same AWS identity, so without it any workspace's admin who knows another's agent role could
+   connect it. The workspace id is never typed by anyone; a role whose trust requires it can be become only for its
+   own workspace. Sending it costs nothing where a trust doesn't ask for it.
 3. **Held and fetched again like ADR 0270's**: the token sits in the connection's sealed secret with its end, as STS
    states it, in `token_expires_at`. A call within two minutes of that end fetches a new one (`AWS_ROLE_EARLY_MS`: a
    gateway may refuse a token in its last minute, and clocks differ a little) through the refresh path every sign-in
@@ -62,7 +68,14 @@ of theirs; for Roder's production account:
 ```
 
 Each agent's role lists that identity as one of its runtimes and trusts it only with `sts:SourceIdentity` equal to the
-role's name.
+role's name and, for the guard of point 2, `sts:ExternalId` equal to the id of the agentes.chat workspace the agent
+belongs to (the one the connection is posted to):
+
+```json
+{"Effect": "Allow", "Principal": {"AWS": "<this server's role>"},
+ "Action": ["sts:AssumeRole", "sts:SetSourceIdentity"],
+ "Condition": {"StringEquals": {"sts:SourceIdentity": "<role name>", "sts:ExternalId": "<workspace id>"}}}
+```
 
 ## Consequences
 
@@ -73,4 +86,7 @@ role's name.
 - This server's AWS identity becomes a credential worth guarding: whoever runs as it may become any agent role that
   lists it as a runtime. It is the trust the server already holds over every sealed client, without the secrets at
   rest.
+- Until a role's trust requires the external id, the workspaces of one server are not kept apart by AWS: an admin of
+  one who knows another's agent role and audience could connect it. The account that makes the roles closes that by
+  adding the condition above; nothing here changes when it does.
 - The AWS SDK's STS client is a new dependency of the adapters, loaded only when a role signs in.

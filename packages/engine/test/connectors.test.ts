@@ -1556,9 +1556,16 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
         label: "Gateway (Dev)",
         status: "active",
       });
-      // The token is the role's, for the one audience, five minutes; the role's name is its session and source identity.
+      // The token is the role's, for the one audience, five minutes; the role's name is its session and source identity,
+      // and the agent's workspace is its external id (never typed: whoever else knows the ARN can't name this one).
       expect(sts.seen.asked).toEqual([
-        { roleArn: CFO_ROLE, name: "roder-c-acme-agent-cfo-1-0a1b2c3d", audience: AUDIENCE, seconds: 300 },
+        {
+          roleArn: CFO_ROLE,
+          name: "roder-c-acme-agent-cfo-1-0a1b2c3d",
+          externalId: f.org.id,
+          audience: AUDIENCE,
+          seconds: 300,
+        },
       ]);
       // Its tools were listed with that token.
       expect(cfo.tools.map((t) => t.name)).toEqual(["books___list_invoices"]);
@@ -1685,6 +1692,21 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
         expect(other).toMatchObject({ output: { isError: true, data: { code: "tool.unknown" } } });
         expect(sts.seen.calls).toEqual([{ role: CFO_ROLE, tool: "books___list_invoices" }]);
         expect((await rowOf(cfo.id))?.status).toBe("active");
+        // A token fetched for the call itself (its last two minutes), which the gateway refuses: the retry fetches past
+        // it, never sends it again (that would read as the agent removed).
+        setSystemTime(new Date(start.getTime() + 362_000));
+        const next = sts.seen.asked.length + 1;
+        sts.seen.refused.add(`sts-token-${next}`);
+        const fresh = await gateway.invoke(asCfo, {
+          toolUseId: "t3",
+          name: "gateway_books___list_invoices",
+          input: {},
+        });
+        expect(fresh).toMatchObject({ type: "result", output: { isError: false } });
+        expect(sts.seen.asked.length).toBe(next + 1);
+        expect(sts.seen.calls).toHaveLength(2);
+        expect((await rowOf(cfo.id))?.status).toBe("active");
+        expect(sts.seen.asked.every((a) => a.externalId === f.org.id)).toBe(true);
 
         // AWS not answering fails that call alone; the sign-in stays.
         await f.db

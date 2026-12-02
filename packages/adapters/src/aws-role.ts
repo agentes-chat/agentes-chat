@@ -4,11 +4,19 @@
  * a web identity token for one audience. No key is read or kept: the role trusts this server's identity by name.
  */
 
-/** One token asked for: the role to become, the name it is known by, the audience, how long the token lives. */
+/**
+ * One token asked for: the role to become, the name it is known by, the workspace asking, the audience, how long the
+ * token lives.
+ */
 export interface AwsRoleTokenRequest {
   roleArn: string;
   /** The role's own name: its session's name and its source identity (`sts:SourceIdentity`). */
   name: string;
+  /**
+   * The workspace the agent belongs to, as `sts:ExternalId`: never typed by anyone, so a role whose trust requires it
+   * can be become only for its own workspace, whoever else on this server knows its ARN (ADR 0271 §2).
+   */
+  externalId: string;
   audience: string;
   seconds: number;
 }
@@ -48,24 +56,40 @@ export class AwsRoleUnavailable extends Error {
 const SESSION_SECONDS = 900;
 
 /**
- * Tokens from STS at `region`'s endpoint (GetWebIdentityToken is regional only). The SDK is loaded on first use, so a
- * server that never signs in by a role never loads it.
+ * Each of the two calls ends by this, retries included: both within a refresh's 30 s lease (`refreshOnce`), so no
+ * call outlives it while another process fetches in its place.
  */
-export function createStsRoleTokens(region: string): AwsRoleTokens {
-  let loaded: Promise<typeof import("@aws-sdk/client-sts")> | null = null;
-  const sdk = () => {
-    loaded ??= import("@aws-sdk/client-sts");
-    return loaded;
+const CALL_MS = 10_000;
+
+/** STS's words for a refusal: STS's own query errors say `AccessDenied`, its newer JSON ones `AccessDeniedException`. */
+const REFUSED = new Set(["AccessDenied", "AccessDeniedException"]);
+
+type Sdk = typeof import("@aws-sdk/client-sts");
+
+/**
+ * Tokens from STS at `region`'s endpoint (GetWebIdentityToken is regional only). The SDK is loaded on first use, so a
+ * server that never signs in by a role never loads it; a test gives its own.
+ */
+export function createStsRoleTokens(
+  region: string,
+  load: () => Promise<Pick<Sdk, "STSClient" | "AssumeRoleCommand" | "GetWebIdentityTokenCommand">> = () =>
+    import("@aws-sdk/client-sts"),
+): AwsRoleTokens {
+  let loaded: ReturnType<typeof load> | null = null;
+  // A timeout throws (by default the SDK only warns); each call also ends by CALL_MS, its one retry included.
+  const options = {
+    region,
+    maxAttempts: 2,
+    requestHandler: { connectionTimeout: 3_000, requestTimeout: 4_000, throwOnRequestTimeout: true },
   };
-  // Within a refresh's 30 s lease (`refreshOnce`), two calls and one retry each.
-  const options = { region, maxAttempts: 2, requestHandler: { connectionTimeout: 3_000, requestTimeout: 6_000 } };
-  let own: InstanceType<Awaited<ReturnType<typeof sdk>>["STSClient"]> | null = null;
+  let own: InstanceType<Sdk["STSClient"]> | null = null;
   return {
-    async token({ roleArn, name, audience, seconds }) {
-      const { STSClient, AssumeRoleCommand, GetWebIdentityTokenCommand } = await sdk();
+    async token({ roleArn, name, externalId, audience, seconds }) {
+      loaded ??= load();
+      const { STSClient, AssumeRoleCommand, GetWebIdentityTokenCommand } = await loaded;
       own ??= new STSClient(options);
       const said = (step: "assume" | "token", error: unknown) =>
-        error instanceof Error && error.name === "AccessDenied"
+        error instanceof Error && REFUSED.has(error.name)
           ? new AwsRoleRefused(step)
           : new AwsRoleUnavailable(step, error instanceof Error ? error.name : "unknown");
       const assumed = await own
@@ -74,8 +98,10 @@ export function createStsRoleTokens(region: string): AwsRoleTokens {
             RoleArn: roleArn,
             RoleSessionName: name,
             SourceIdentity: name,
+            ExternalId: externalId,
             DurationSeconds: SESSION_SECONDS,
           }),
+          { abortSignal: AbortSignal.timeout(CALL_MS) },
         )
         .catch((error: unknown) => {
           throw said("assume", error);
@@ -94,6 +120,7 @@ export function createStsRoleTokens(region: string): AwsRoleTokens {
               DurationSeconds: seconds,
               SigningAlgorithm: "RS256",
             }),
+            { abortSignal: AbortSignal.timeout(CALL_MS) },
           )
           .catch((error: unknown) => {
             throw said("token", error);
