@@ -80,10 +80,13 @@ test("pictures on their own line are drawn as images; one not given shows its al
   const asset = "0193a7c2-1111-7000-8000-000000000001";
   const missing = "0193a7c2-1111-7000-8000-000000000002";
   const pdf = latin1(
-    markdownToPdf(`Antes\n\n![Gráfico](asset:${asset})\n\n![Logo da \\[marca\\]](asset:${missing})\n\nTexto ![ícone](asset:${asset}) no meio`, {
-      fonts: "standard",
-      images: new Map([[asset, { image, width: 0.5 }]]),
-    }),
+    markdownToPdf(
+      `Antes\n\n![Gráfico](asset:${asset})\n\n![Logo da \\[marca\\]](asset:${missing})\n\nTexto ![ícone](asset:${asset}) no meio`,
+      {
+        fonts: "standard",
+        images: new Map([[asset, { image, width: 0.5 }]]),
+      },
+    ),
   );
   expect(pdf.match(/\/Subtype \/Image/g)?.length).toBe(1);
   expect(pdf).toContain("/XObject << /Im1 ");

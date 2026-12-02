@@ -149,7 +149,8 @@ function inlineRuns(text: string, base: FontKey = "F1"): Run[] {
     if (at > last) runs.push({ text: text.slice(last, at), font: base });
     if (token.startsWith("**")) runs.push({ text: token.slice(2, -2), font: "F2" });
     else if (token.startsWith("`")) runs.push({ text: token.slice(1, -1), font: "F3" });
-    else if (token.startsWith("![")) runs.push({ text: unescapeMarkdown(token.slice(2, token.indexOf("]("))), font: "F4" });
+    else if (token.startsWith("!["))
+      runs.push({ text: unescapeMarkdown(token.slice(2, token.indexOf("]("))), font: "F4" });
     else if (token.startsWith("[")) {
       const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
       runs.push({ text: link ? `${link[1]} (${link[2]})` : token, font: base });

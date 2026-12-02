@@ -1154,9 +1154,7 @@ export function createBrowserHandoffToolSource(
       drivers ?? undefined,
     ).catch(() => {});
     // Who reads it, said back: a consultation's card goes to the agent's owner, not to the person the work is for.
-    const [askedPerson] = asked
-      ? await ctx.db.select({ name: users.name }).from(users).where(eq(users.id, asked))
-      : [];
+    const [askedPerson] = asked ? await ctx.db.select({ name: users.name }).from(users).where(eq(users.id, asked)) : [];
     const whom = askedPerson
       ? `${askedPerson.name}${agentsOnly ? ", who answers for you here (the person the work is for can't be asked from here)" : ""}`
       : "the people who may help";

@@ -155,7 +155,9 @@ describe("S3 client against the fake server", () => {
 
     const always = flaky([unavailable, unavailable, unavailable]);
     const out = createS3BlobStore(settings, { fetch: always.fetch, retryMs: [0, 0] });
-    await expect(out.put("v/x", new Uint8Array(1), { contentType: "audio/webm" })).rejects.toMatchObject({ status: 503 });
+    await expect(out.put("v/x", new Uint8Array(1), { contentType: "audio/webm" })).rejects.toMatchObject({
+      status: 503,
+    });
     expect(always.calls()).toBe(3);
 
     const denied = flaky([() => new Response("<Error><Code>AccessDenied</Code></Error>", { status: 403 })]);

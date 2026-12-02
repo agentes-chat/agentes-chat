@@ -488,7 +488,9 @@ export function pdfImage(bytes: Uint8Array): PdfImage | null {
 }
 
 const isWebp = (b: Uint8Array) =>
-  b.length > 12 && String.fromCharCode(...b.subarray(0, 4)) === "RIFF" && String.fromCharCode(...b.subarray(8, 12)) === "WEBP";
+  b.length > 12 &&
+  String.fromCharCode(...b.subarray(0, 4)) === "RIFF" &&
+  String.fromCharCode(...b.subarray(8, 12)) === "WEBP";
 
 /** `pdfImage`, a WebP (pages' pictures often are) turned into a PNG first; null when it can't be drawn. */
 export async function pdfPicture(bytes: Uint8Array): Promise<PdfImage | null> {

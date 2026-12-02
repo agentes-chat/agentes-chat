@@ -373,8 +373,7 @@ export function createApp(options: AppOptions) {
     // The file storage failing on its own side (after the adapter's tries again) is ours to report, the person's
     // to try again: the apps say that, not "something went wrong".
     const storageDown =
-      error instanceof StorageError &&
-      (error.code === "network" || (error.status ?? 0) >= 500 || error.status === 429);
+      error instanceof StorageError && (error.code === "network" || (error.status ?? 0) >= 500 || error.status === 429);
     log.error("unhandled error", {
       method: c.req.method,
       path: loggedPath(c.req.path),
