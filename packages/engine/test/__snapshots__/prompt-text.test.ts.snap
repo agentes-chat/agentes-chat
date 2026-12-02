@@ -213,7 +213,7 @@ Beyond this, you can't. Never say you did or can do, offer or promise something 
             "type": "string",
           },
           "title": {
-            "description": "One plain line a person who doesn't code understands, in the language of the conversation, no paths, code or ids (shown first; content holds the detail).",
+            "description": "One plain line a person who doesn't code understands, in the language the people in this conversation write (never the language of notes already in memory), no paths, code or ids (shown first; content holds the detail).",
             "maxLength": 200,
             "minLength": 3,
             "type": "string",
@@ -243,7 +243,7 @@ Beyond this, you can't. Never say you did or can do, offer or promise something 
             "type": "string",
           },
           "title": {
-            "description": "One plain line a person who doesn't code understands, in the language of the conversation, no paths, code or ids, e.g. 'Listar os modelos da API da Acme'. The technical detail goes in how.",
+            "description": "One plain line a person who doesn't code understands, in the language the people in this conversation write (never the language of notes already in memory), no paths, code or ids, e.g. 'List the Acme API's models'. The technical detail goes in how.",
             "maxLength": 120,
             "minLength": 3,
             "type": "string",
@@ -309,7 +309,7 @@ Beyond this, you can't. Never say you did or can do, offer or promise something 
             "type": "string",
           },
           "title": {
-            "description": "One plain line a person who doesn't code understands, in the language of the conversation, no paths, code or ids (shown first; content holds the detail).",
+            "description": "One plain line a person who doesn't code understands, in the language the people in this conversation write (never the language of notes already in memory), no paths, code or ids (shown first; content holds the detail).",
             "maxLength": 200,
             "minLength": 3,
             "type": "string",
