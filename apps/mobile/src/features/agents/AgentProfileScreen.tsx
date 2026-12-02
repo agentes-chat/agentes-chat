@@ -1545,7 +1545,7 @@ function NotebookEdit({
   );
 }
 
-/** "Corrigir uma memória": edit the text (the old one stays in the history) or forget it (archived). */
+/** "Corrigir uma memória": edit the title and text (the old one stays in the history) or forget it (archived). */
 export function MemoryFix({
   memory: m,
   agentId,
@@ -1572,11 +1572,15 @@ export function MemoryFix({
   const toast = useToast();
   const action = useMemoryAction(orgId, agentId);
   const [text, setText] = useState(m.text);
-  const changed = text.trim() !== "" && text.trim() !== m.text.trim() && !overLimit(text, MEMORY_LIMIT);
+  const [summary, setSummary] = useState(m.summary ?? "");
+  const changed =
+    text.trim() !== "" &&
+    (text.trim() !== m.text.trim() || summary.trim() !== (m.summary ?? "").trim()) &&
+    !overLimit(text, MEMORY_LIMIT);
   const failed = useErrorToast();
   const save = () =>
     action.mutate(
-      { type: "edit", id: m.id, text: text.trim() },
+      { type: "edit", id: m.id, text: text.trim(), title: summary.trim() },
       {
         onSuccess: () => {
           toast({ title: t("mobile.intentAgents.fix.saved"), agentId });
@@ -1613,6 +1617,17 @@ export function MemoryFix({
     <>
       <SheetTitle title={title ?? t(`mobile.intentAgents.fix.title${g}`, { name: agentName })} />
       <Locked when={action.isPending}>
+        <TextArea
+          value={summary}
+          onChangeText={setSummary}
+          placeholder={t("memory.summaryLabel")}
+          accessibilityLabel={t("memory.summaryLabel")}
+          accessibilityHint={t("memory.summaryHint")}
+          maxLength={FIELD_LIMITS.memoryTitle}
+          minHeight={44}
+          multiline={false}
+          returnKeyType="next"
+        />
         <TextArea value={text} onChangeText={setText} autoFocus limit={MEMORY_LIMIT} />
       </Locked>
       <View style={styles.src}>

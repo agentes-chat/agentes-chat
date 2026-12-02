@@ -6974,6 +6974,8 @@
     "how": "记忆如何运作",
     "editTitle": "编辑{{kind}}",
     "text": "内容",
+    "summaryLabel": "标题",
+    "summaryHint": "显示在正文上方的一行简短说明。留空则只显示正文。",
     "editHelp": "之前的版本会保留在历史记录中。{{source}}",
     "origin": {
       "person": "由 {{name}} 撰写",

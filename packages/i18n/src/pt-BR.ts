@@ -7832,6 +7832,8 @@ export const ptBR = {
     how: "Como a memória funciona",
     editTitle: "Editar {{kind}}",
     text: "Texto",
+    summaryLabel: "Título",
+    summaryHint: "Uma linha simples mostrada acima do texto. Deixe vazio para mostrar só o texto.",
     editHelp: "A versão anterior fica no histórico. {{source}}",
     origin: {
       person: "Escrito por {{name}}",
