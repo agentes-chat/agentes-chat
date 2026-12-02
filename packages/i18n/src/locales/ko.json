@@ -15975,9 +15975,10 @@
       "otherAgent": "이 연결은 다른 에이전트로 로그인하므로 그 에이전트만 쓸 수 있어요.",
       "roleArn": "역할의 ARN을 확인하세요. IAM 역할의 ARN이어야 합니다. 예: arn:aws:iam::123456789012:role/name",
       "roleAudience": "토큰의 대상(audience)을 하나만 입력하세요. 예: 서버가 알려 준 이름",
-      "awsRoleOff": "이 서버는 AWS 역할로 에이전트를 로그인시키지 않습니다. 관리자가 AWS_ROLE_STS_REGION으로 켤 수 있습니다.",
-      "roleRefused": "AWS가 이 서버에 에이전트의 역할을 허용하지 않았습니다. 역할이 이 서버를 신뢰 대상으로 두었는지 확인하세요.",
-      "roleUnavailable": "AWS가 지금은 에이전트 역할의 토큰을 발급하지 못했습니다. 1분 뒤에 다시 시도하세요."
+      "awsRoleOff": "여기서는 아직 에이전트가 AWS 역할로 로그인할 수 없습니다. 관리자가 `AWS_ROLE_STS_REGION`으로 켭니다.",
+      "roleRefused": "AWS가 에이전트의 역할을 거부했습니다. 이 에이전트들이 실행되는 AWS ID를 역할이 신뢰하는지 확인하세요.",
+      "roleUnavailable": "AWS가 지금은 에이전트 역할의 토큰을 발급하지 못했습니다. 1분 뒤에 다시 시도하세요.",
+      "addressChanged": "이 연결이 방금 다른 주소로 옮겨졌습니다. 다시 시도하세요."
     },
     "wiki": {
       "githubNoNotes": "이 링크에는 Markdown 노트가 없어요.",

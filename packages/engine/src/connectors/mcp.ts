@@ -12,6 +12,7 @@ import { MODEL_IMAGE_BYTES, sniffModelImage } from "../avatars";
 import { CONFIDENTIAL_META_KEY } from "../confidential";
 import { connectorKeyOf } from "../connector-usage";
 import { signJwtHs256 } from "../crypto";
+import { ValidationError } from "../errors";
 import { cutText, formatBytes } from "../format";
 import { type GitHubAppAccess, githubCallAuth, githubListingHeaders } from "../git/github-call";
 import { githubItemOfCall, recordGitHubItem } from "../git/github-events";
@@ -448,6 +449,10 @@ export function createConnectorToolSource(
       // the token sent, so the retry fetches past it instead of sending it again.
       sent = await noteRefusedSignIn(deps, connection, error, sentWith);
       if (!signsInAsAgent(connection) || !refusedSignIn(error)) throw error;
+      // Moved to another server meanwhile (ADR 0271 §5): this call was for the old one, and goes nowhere else.
+      if (sent.serverUrl !== connection.serverUrl) {
+        throw new ValidationError("This connection moved to another address: try again", "connector.address_changed");
+      }
     }
     // An agent's own sign-in (ADR 0270, 0271) whose token the server refused (the server answered 401, so nothing ran):
     // once more with a new token. A new token refused too is the agent the server no longer takes: Precisa reconectar.

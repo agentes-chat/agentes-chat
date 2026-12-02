@@ -1768,6 +1768,26 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
         createdByUserId: f.owner.id,
       });
       const onItsWay = (await rowOf(held.id)) as ConnectorConnection;
+      // A request still waiting on the people's door's tool, and the definitions its tools were pinned to there.
+      const [waiting] = await f.db
+        .insert(schema.approvals)
+        .values({
+          orgId: f.org.id,
+          agentId: f.agent.id,
+          channelId: f.general.id,
+          threadRootId: crypto.randomUUID(),
+          toolUseId: "tool-1",
+          tool: "gateway_books___list_invoices",
+          connectionId: held.id,
+          scope: "custom:read",
+          params: {},
+          actionHash: "hash",
+          title: "List invoices",
+          expiresAt: new Date(Date.now() + 3_600_000),
+        })
+        .returning();
+      const pinsBefore = (await f.db.select().from(schema.connectorToolPins)).filter((p) => p.connectionId === held.id);
+      expect(pinsBefore.length).toBeGreaterThan(0);
 
       // The client's connection takes the role, at the agents' door: same id, name, tools' decisions and grants.
       const moved = await connectRole(deps, f.agent.id, CFO_ROLE, { connectionId: held.id });
@@ -1782,9 +1802,21 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
         await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "connector.custom_reconnected"))
       ).slice(-1);
       expect(movedEntry?.details).toMatchObject({ authType: "aws_role", from: expect.stringContaining("gateway") });
+      // The request asked about the old server never runs on the new one; its tools are pinned afresh there.
+      const [after] = await f.db
+        .select()
+        .from(schema.approvals)
+        .where(eq(schema.approvals.id, waiting?.id ?? ""));
+      expect(after?.status).toBe("canceled");
+      const pinsAfter = (await f.db.select().from(schema.connectorToolPins)).filter((p) => p.connectionId === held.id);
+      expect(pinsAfter.some((p) => pinsBefore.some((b) => b.id === p.id))).toBe(false);
       // The call on its way, at the old address, never gets the role's token for the new one.
-      const later = { ...deps, now: () => new Date(Date.now() + 86_400_000) };
-      await expect(connectionHeaders(later, onItsWay)).rejects.toMatchObject({ code: "connector.moved" });
+      setSystemTime(new Date(Date.now() + 86_400_000));
+      try {
+        await expect(connectionHeaders(deps, onItsWay)).rejects.toMatchObject({ code: "connector.address_changed" });
+      } finally {
+        setSystemTime();
+      }
       const sealed = await openConnectionSecret([f.keyWrapper], (await rowOf(held.id)) as ConnectorConnection);
       expect(sealed).toEqual({ accessToken: expect.any(String), awsRole: { roleArn: CFO_ROLE, audience: AUDIENCE } });
 

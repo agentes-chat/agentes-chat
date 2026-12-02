@@ -16530,9 +16530,10 @@
       "otherAgent": "Bu bağlantı başka bir ajan olarak giriyor, bu yüzden yalnızca o ajanındır.",
       "roleArn": "Rolün ARN’sini kontrol et: bir IAM rolünün ARN’si olmalı, örneğin arn:aws:iam::123456789012:role/ad.",
       "roleAudience": "Tokenin hedeflendiği tek kitleyi yaz, örneğin sunucunun sana verdiği adı.",
-      "awsRoleOff": "Bu sunucu ajanları bir AWS rolüyle bağlamıyor. Yöneticisi bunu AWS_ROLE_STS_REGION ile açar.",
-      "roleRefused": "AWS bu sunucuya ajanın rolünü vermedi. Rolün bu sunucuyu güvendiği taraflar arasında saydığını kontrol et.",
-      "roleUnavailable": "AWS şu anda ajanın rolü için token veremedi. Bir dakika sonra tekrar dene."
+      "awsRoleOff": "Ajanlar burada henüz bir AWS rolüyle oturum açamıyor. Bir yönetici bunu `AWS_ROLE_STS_REGION` ile açar.",
+      "roleRefused": "AWS ajanın rolünü reddetti. Rolün, bu ajanların çalıştığı AWS kimliğine güvendiğini kontrol edin.",
+      "roleUnavailable": "AWS şu anda ajanın rolü için token veremedi. Bir dakika sonra tekrar dene.",
+      "addressChanged": "Bu bağlantı az önce başka bir adrese taşındı. Tekrar deneyin."
     },
     "wiki": {
       "githubNoNotes": "Bu bağlantıda Markdown notu yok.",

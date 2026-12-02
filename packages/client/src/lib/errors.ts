@@ -315,6 +315,7 @@ const KNOWN = {
   "connector.aws_role_off": "errors.connector.awsRoleOff",
   "connector.role_refused": "errors.connector.roleRefused",
   "connector.role_unavailable": "errors.connector.roleUnavailable",
+  "connector.address_changed": "errors.connector.addressChanged",
   // Facts only (the phone shows this one): the web's onboarding says `standing.createUnpaid` beside the way to pay.
   "org.create_unpaid": "standing.createInactive",
   "credentials.plan_hold": "connectAi.key.closed",

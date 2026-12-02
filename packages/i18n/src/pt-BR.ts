@@ -17112,10 +17112,11 @@ export const ptBR = {
       roleArn: "Confira o ARN da função: o de uma função do IAM, como arn:aws:iam::123456789012:role/nome.",
       roleAudience: "Digite o único público a que o token se destina, como o nome que o servidor lhe deu.",
       awsRoleOff:
-        "Este servidor não conecta agentes por uma função da AWS. O administrador liga isso com AWS_ROLE_STS_REGION.",
+        "Os agentes ainda não podem entrar por uma função da AWS aqui. Um administrador liga isso com `AWS_ROLE_STS_REGION`.",
       roleRefused:
-        "A AWS recusou a este servidor a função do agente. Confira se a função lista este servidor como confiável.",
+        "A AWS recusou a função do agente. Confira se a função confia na identidade da AWS com que estes agentes rodam.",
       roleUnavailable: "A AWS não conseguiu dar um token para a função do agente agora. Tente de novo em um minuto.",
+      addressChanged: "Esta conexão acabou de mudar de endereço. Tente de novo.",
     },
     /** Restricted wiki pages (ADR 0023). */
     wiki: {

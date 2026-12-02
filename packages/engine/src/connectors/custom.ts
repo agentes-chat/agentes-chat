@@ -3,7 +3,7 @@ import type { BlobStore, PubSub } from "@agenteschat/adapters";
 import { AwsRoleRefused, AwsRoleUnavailable } from "@agenteschat/adapters/aws-role";
 import { and, asc, type Database, type Executor, eq, inArray, isNull, like, schema, sql } from "@agenteschat/db";
 import { getAgent } from "../agents";
-import { releaseUnasked } from "../approvals";
+import { cancelApprovalsOn, publishApproval, releaseUnasked } from "../approvals";
 import { recordAudit } from "../audit";
 import { caches } from "../cache";
 import { type ConnectorEventId, connectorEventsOf } from "../connector-triggers";
@@ -93,7 +93,8 @@ import {
 import { checkRequestHeaders, type RequestHeader } from "./request-headers";
 import { type McpServerInfo, refreshServerIcon } from "./server-icon";
 
-const { connectorConnections, customTools, oauthStates, agentScopes, agents, approvalRules } = schema;
+const { connectorConnections, customTools, oauthStates, agentScopes, agents, approvalRules, connectorToolPins } =
+  schema;
 
 export const CUSTOM_PREFIX = "custom:";
 export const isCustom = (c: Pick<ConnectorConnection, "connector">) => c.connector.startsWith(CUSTOM_PREFIX);
@@ -631,7 +632,8 @@ export async function storeCustomConnection(
   }
   // An agent's own connection that changes its kind of sign-in may go to another address (`movesTo`): the account
   // reached at the old one says nothing of the new.
-  const moving = !!target && movesTo(target, input.authType) && target.serverUrl !== input.serverUrl;
+  const moving =
+    !!target && movesTo(target, input.authType) && serverKey(target.serverUrl) !== serverKey(input.serverUrl);
   if (target) {
     // Its grants were given for the account it is: a sign-in that can't say which one it reached doesn't replace it.
     if (!moving && preset?.account && target.accountId && !account) {
@@ -665,25 +667,31 @@ export async function storeCustomConnection(
     ...(input.composio ? { composioAccountId: input.composio.accountId } : {}),
   };
   if (target) {
-    // An agent's own connection that changed its kind of sign-in goes to the address it was given (`moving`): the old
-    // server's account goes, and so do its "Aprovar sempre" rules, given for the tools of another server. Its grants and
-    // its tools' levels stay (ADR 0271 §5).
+    // An agent's own connection that changed its kind of sign-in goes to the address it was given (`moving`): what was
+    // given or kept for the old server alone goes: its account, its "Aprovar sempre" rules, the requests still waiting
+    // on its tools, the definitions its tools were pinned to and its instructions. Its grants and its tools' levels
+    // stay (ADR 0271 §5).
     const into = target.id;
-    const row = await deps.db.transaction(async (tx) => {
+    const { row, canceled } = await deps.db.transaction(async (tx) => {
       const [updated] = await tx
         .update(connectorConnections)
         .set({
-          ...(moving ? { accountId: null, accountLabel: null } : {}),
+          ...(moving ? { accountId: null, accountLabel: null, instructions: null } : {}),
           ...credentials,
           ...(moving ? { serverUrl: input.serverUrl } : {}),
           updatedAt: new Date(),
         })
         .where(eq(connectorConnections.id, into))
         .returning();
-      if (moving) await tx.delete(approvalRules).where(eq(approvalRules.connectionId, into));
-      return updated;
+      if (!moving) return { row: updated, canceled: [] };
+      await tx.delete(approvalRules).where(eq(approvalRules.connectionId, into));
+      await tx.delete(connectorToolPins).where(eq(connectorToolPins.connectionId, into));
+      return { row: updated, canceled: await cancelApprovalsOn(tx, input.orgId, [into], input.actorId) };
     });
     if (!row) throw new Error("connection update returned nothing");
+    if (deps.pubsub) {
+      for (const a of canceled) await publishApproval({ db: deps.db, pubsub: deps.pubsub }, a, "approval.decided");
+    }
     caches.connections.delete(`${input.orgId}:active`);
     caches.scopes.deletePrefix(`${input.orgId}:`);
     const replaced = target.composioAccountId;

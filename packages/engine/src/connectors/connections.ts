@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { KeyWrapper } from "@agenteschat/adapters";
-import { AwsRoleRefused, type AwsRoleTokens } from "@agenteschat/adapters/aws-role";
+import { AwsRoleRefused, type AwsRoleTokens, AwsRoleUnavailable } from "@agenteschat/adapters/aws-role";
 import { and, asc, type Database, type Executor, eq, inArray, isNull, lt, ne, or, schema, sql } from "@agenteschat/db";
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { reachableFromInternet } from "../apps/urls";
@@ -1366,7 +1366,7 @@ export async function connectionSecret(deps: ConnectorDeps, c: ConnectorConnecti
   caches.connections.delete(`${c.orgId}:active`);
   // The row moved to another address (ADR 0271 §5) after `c` was read: its new token is for that server, never `c`'s.
   if (fresh && fresh.serverUrl !== c.serverUrl) {
-    throw new ValidationError("This connection moved to another address: try again", "connector.moved");
+    throw new ValidationError("This connection moved to another address: try again", "connector.address_changed");
   }
   return fresh?.secret ?? null;
 }
@@ -1460,11 +1460,18 @@ async function refreshTokens(
   let token: TokenResponse;
   if (secret.awsRole) {
     // The role asks STS again (ADR 0271): AWS refusing it is the agent removed or stopped, which marks the connection.
+    // A server that no longer signs agents in by a role (AWS_ROLE_STS_REGION unset) can't either: shown as such.
     const fresh = await awsRoleToken(deps, secret.awsRole, c.orgId).catch((error) => {
       if (error instanceof AwsRoleRefused) throw new TokenRefused(error.message);
+      if (error instanceof ValidationError && error.code === "connector.aws_role_off") {
+        throw new TokenRefused(error.message);
+      }
       throw error;
     });
-    token = { access_token: fresh.accessToken, expires_in: (fresh.expiresAt.getTime() - at.getTime()) / 1000 };
+    // A token whose end STS puts at or before now (this clock ahead of AWS's) is never held: every call would ask again.
+    const life = Math.floor((fresh.expiresAt.getTime() - at.getTime()) / 1000);
+    if (life <= 0) throw new AwsRoleUnavailable("token", "expired");
+    token = { access_token: fresh.accessToken, expires_in: life };
   } else if (secret.client) {
     // An agent's own sign-in has no refresh token: its client asks for a new one (ADR 0270).
     const fresh = await softwareToken(deps, secret.client, c.resource);

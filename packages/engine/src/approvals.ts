@@ -867,7 +867,20 @@ export async function cancelMailboxApprovals(tx: Executor, orgId: string, userId
     .select({ id: connectorConnections.id })
     .from(connectorConnections)
     .where(and(eq(connectorConnections.orgId, orgId), eq(connectorConnections.ownerUserId, userId)));
-  const theirs = [...mailboxes, ...connections].map((r) => r.id);
+  return cancelApprovalsOn(
+    tx,
+    orgId,
+    [...mailboxes, ...connections].map((r) => r.id),
+    actorId,
+  );
+}
+
+/**
+ * The actions on these mailboxes or connections that may still run (waiting for a person, or approved and not run)
+ * never run, and a run waiting on one hears it: in the caller's transaction; then `publishApproval` each row returned.
+ * Also for a connection that moved to another server (ADR 0271 §5): a card asked about the old one.
+ */
+export async function cancelApprovalsOn(tx: Executor, orgId: string, theirs: string[], actorId: string) {
   if (theirs.length === 0) return [];
   const rows = await tx
     .update(approvals)

@@ -55,9 +55,10 @@ last token has ended, its role.
    agent's own connection may change its kind of sign-in in place, a role for a client or a client for a role, for the
    same agent only: its id, name, tools' decisions and grants stay, the other kind's secret is erased, and because the
    company's people and agents may have different doors, it takes the address sent with it (`movesTo`). A move to
-   another address takes away what was given for the old server alone: its "Aprovar sempre" rules and the account it
-   reached; the audit entry names where it came from. A call already on its way with the row as it was never gets the
-   new address's token (`connector.moved`). Any other Reconectar stays at the connection's own address, as before.
+   another address takes away what was given or kept for the old server alone: its "Aprovar sempre" rules, the
+   requests still waiting on its tools (canceled), the definitions its tools were pinned to and its instructions, and
+   the account it reached; the audit entry names where it came from. A call already on its way with the row as it was
+   never reaches the new address, neither its token nor a retry (`connector.address_changed`). Any other Reconectar stays at the connection's own address, as before.
    A 401 drops the token the refused call was sent with, compared by its header, so a token the call fetched itself is
    not sent again and one another process fetched meanwhile stays.
 

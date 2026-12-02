@@ -16610,9 +16610,10 @@
       "otherAgent": "Diese Verbindung meldet sich als ein anderer Agent an und gehört daher nur diesem Agenten.",
       "roleArn": "Prüfe den ARN der Rolle: den einer IAM-Rolle, etwa arn:aws:iam::123456789012:role/name.",
       "roleAudience": "Gib die eine Zielgruppe ein, für die das Token ist, etwa den Namen, den dir der Server gegeben hat.",
-      "awsRoleOff": "Dieser Server meldet Agenten nicht über eine AWS-Rolle an. Seine Administration schaltet das mit AWS_ROLE_STS_REGION ein.",
-      "roleRefused": "AWS hat diesem Server die Rolle des Agenten verweigert. Prüfe, ob die Rolle diesen Server als vertrauenswürdig führt.",
-      "roleUnavailable": "AWS konnte gerade kein Token für die Rolle des Agenten ausstellen. Versuch es in einer Minute noch einmal."
+      "awsRoleOff": "Agenten können sich hier noch nicht über eine AWS-Rolle anmelden. Ein Administrator schaltet das mit `AWS_ROLE_STS_REGION` ein.",
+      "roleRefused": "AWS hat die Rolle des Agenten abgelehnt. Prüf, ob die Rolle der AWS-Identität vertraut, unter der diese Agenten laufen.",
+      "roleUnavailable": "AWS konnte gerade kein Token für die Rolle des Agenten ausstellen. Versuch es in einer Minute noch einmal.",
+      "addressChanged": "Diese Verbindung ist gerade an eine andere Adresse umgezogen. Versuch es noch einmal."
     },
     "wiki": {
       "githubNoNotes": "Unter diesem Link gibt es keine Markdown-Notizen.",
