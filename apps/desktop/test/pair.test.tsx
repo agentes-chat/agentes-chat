@@ -538,35 +538,23 @@ describe("pairing from the app", () => {
     const perms = (el: HTMLElement) => rowOf(el, "macOS permissions");
     await mount(SETTINGS, <Settings />, async (el, host) => {
       await until(() => button(perms(el), "Allow"));
-      // Notifications never asked show all the same: only what macOS keeps off is listed.
-      expect(perms(el)?.querySelector("small")?.textContent).toBe("Still off: Screen Recording and Full Disk Access.");
+      expect(perms(el)?.querySelector("small")?.textContent).toBe(
+        "Still off: Notifications, Screen Recording, and Full Disk Access.",
+      );
       expect(el.textContent).not.toContain("agentes.chat opened again");
+      // Notifications first: the system's prompt once, never a Quit & Reopen.
+      await act(async () => button(perms(el), "Allow")?.click());
+      await until(
+        () => perms(el)?.querySelector("small")?.textContent === "Still off: Screen Recording and Full Disk Access.",
+      );
+      expect(host.mac.notifyAsks).toBe(1);
       expect(host.mac.setup).toBeNull();
-      // Screen Recording first: kept for macOS quitting the app, and what to do when it asks.
+      // Screen Recording next: kept for macOS quitting the app, and what to do when it asks.
+      await until(() => button(perms(el), "Allow") && !button(perms(el), "Allow")?.disabled);
       await act(async () => button(perms(el), "Allow")?.click());
       await until(() => host.mac.setup?.step === "prefs");
       await until(() => el.textContent?.includes("When macOS asks to Quit & Reopen"));
-      expect(host.mac.notifyAsks).toBe(0);
     });
-    // Notifications turned off in macOS: listed first, and their page in System Settings is the way back.
-    await mount(
-      SETTINGS,
-      <Settings />,
-      async (el, host) => {
-        await until(() => button(perms(el), "Turn on again"));
-        expect(perms(el)?.querySelector("small")?.textContent).toBe(
-          "Still off: Notifications, Screen Recording, and Full Disk Access.",
-        );
-        await act(async () => button(perms(el), "Turn on again")?.click());
-        await until(() => host.mac.panes.includes("notifications"));
-        expect(host.mac.notifyAsks).toBe(0);
-      },
-      {
-        host: (host) => {
-          host.mac.notifications = "denied";
-        },
-      },
-    );
     // Opened again by macOS: the line says it took effect, and nothing is kept any more.
     await mount(
       SETTINGS,
@@ -584,7 +572,7 @@ describe("pairing from the app", () => {
     );
     // No Local Network on any macOS: it is asked only when an Android phone pairs over Wi-Fi (ADR 0265 §7).
     await mount(SETTINGS, <Settings />, async (el) => {
-      await until(() => perms(el)?.querySelector(".dk-crow__end button"));
+      await until(() => button(perms(el), "Allow"));
       expect(el.textContent).not.toContain("Local network");
     });
   });

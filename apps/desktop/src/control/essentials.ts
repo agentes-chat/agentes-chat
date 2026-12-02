@@ -178,13 +178,12 @@ export function essentialsOf(input: EssentialsInput): Essential[] {
 
   const permission = (id: MacPermission, on: boolean | undefined) =>
     mac && used ? onOff(id, on, { kind: "permission", permission: id }) : item(id, "na");
-  // The app posts through macOS's older notification center (the notification plugin), which shows them until the
-  // person turns the app off in System Settings › Notifications. The newer center's status can stay never asked all
-  // the while, so only a refusal is off.
+  // Never asked is off too: macOS keeps the app's notifications out of sight (no banner, no Notification Center) until
+  // the person allows them, whichever center the app posts through.
   list.push(
     permission(
       "notifications",
-      read((h) => h.notifications !== "denied"),
+      read((h) => h.notifications === "granted"),
     ),
   );
   list.push(

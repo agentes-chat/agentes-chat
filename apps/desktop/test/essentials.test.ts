@@ -127,7 +127,7 @@ describe("essentialsOf", () => {
 
   test("open at login and the permissions off: each with the one action that turns it on, each counted", () => {
     const list = essentialsOf(
-      input({ health: health({ autostart: false, notifications: "denied", screen: false, disk: false }) }),
+      input({ health: health({ autostart: false, notifications: "notDetermined", screen: false, disk: false }) }),
     );
     expect(byId(list, "launchAtLogin")).toEqual({ id: "launchAtLogin", state: "off", fix: { kind: "autostart" } });
     expect(byId(list, "notifications").fix).toEqual({ kind: "permission", permission: "notifications" });
@@ -136,16 +136,12 @@ describe("essentialsOf", () => {
     expect(needsYou(list)).toBe(4);
   });
 
-  test("notifications are off only when the person turned them off in macOS: never asked, macOS shows them", () => {
-    expect(
-      byId(essentialsOf(input({ health: health({ notifications: "notDetermined" }) })), "notifications").state,
-    ).toBe("on");
-    expect(byId(essentialsOf(input({ health: health({ notifications: "granted" }) })), "notifications").state).toBe(
-      "on",
-    );
-    expect(byId(essentialsOf(input({ health: health({ notifications: "denied" }) })), "notifications").state).toBe(
-      "off",
-    );
+  test("notifications: off until macOS allows them, never asked and turned off alike", () => {
+    const state = (notifications: Health["notifications"]) =>
+      byId(essentialsOf(input({ health: health({ notifications }) })), "notifications").state;
+    expect(state("notDetermined")).toBe("off");
+    expect(state("denied")).toBe("off");
+    expect(state("granted")).toBe("on");
   });
 
   test("a screen brought up reads the system again at once while System Settings has something to turn on", () => {

@@ -245,8 +245,7 @@ describe("Settings › This computer › Overview", () => {
       (el) =>
         el.querySelector(".dk-sx__head h2")?.textContent === "MacBook de Você" && el.querySelector(".dk-sx__warn"),
       (el) => {
-        // Screen Recording and Full Disk Access are off until allowed (notifications never asked show all the same):
-        // one row, one thing that needs the person.
+        // The three permissions are off on this Mac until allowed: one row, one thing that needs the person.
         expect(el.querySelector(".dk-sx__headtext > p")?.className).toBe("dk-sx__warn");
         expect(el.querySelector(".dk-sx__headtext > p")?.textContent).toBe("1 thing needs you");
         expect(el.querySelector(".dk-sx__sub")?.textContent).toBe(
@@ -254,7 +253,9 @@ describe("Settings › This computer › Overview", () => {
         );
         const always = cardUnder(el, "Always ready") as HTMLElement;
         expect(rows(always)[0]?.title).toBe("macOS permissions");
-        expect(row(always, "macOS permissions")?.line).toBe("Still off: Screen Recording and Full Disk Access.");
+        expect(row(always, "macOS permissions")?.line).toBe(
+          "Still off: Notifications, Screen Recording, and Full Disk Access.",
+        );
         expect(rowEl(always, "macOS permissions")?.querySelector(".dk-crow__end button")?.textContent).toBe("Allow");
         // Opening at login is on: "On" in words, never a pill.
         expect(rowEl(always, "Opens when the Mac starts")?.querySelector(".dk-sx__on")?.textContent).toBe("On");

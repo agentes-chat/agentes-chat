@@ -1,6 +1,6 @@
 /**
  * The first of this computer's essentials that needs the person (ADR 0265 §7), as a banner with its one fix: the
- * popover does what it can itself (opening at login, the permission's page in System Settings, installing updates at
+ * popover does what it can itself (opening at login, the notification prompt, the permission's page in System Settings, installing updates at
  * night, restarting the server here) and opens This computer's settings on the rest.
  */
 import { Button } from "@agenteschat/ui";
@@ -41,6 +41,10 @@ export function EssentialBanner({
       switch (plan.kind) {
         case "autostart":
           await host.setAutostart(true);
+          break;
+        case "notifications":
+          // macOS asks once: answered no before, the app's own switch is in System Settings › Notifications.
+          if ((await host.requestNotifications()) !== "granted") await host.openPrivacy("notifications");
           break;
         case "privacy":
           await host.openPrivacy(plan.pane);
