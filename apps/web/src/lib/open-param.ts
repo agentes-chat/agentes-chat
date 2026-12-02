@@ -205,6 +205,13 @@ export function filePanelSearch(search: Record<string, unknown>): { file?: strin
   return { file: search.file, ...(typeof v === "number" && Number.isInteger(v) && v > 0 ? { fileV: v } : {}) };
 }
 
+/** `validateSearch` for a conversation's panel: the thread, the agent's page or the live file beside it. */
+export function panelSearch(
+  search: Record<string, unknown>,
+): ReturnType<typeof threadSearch> & ReturnType<typeof agentPanelSearch> & ReturnType<typeof filePanelSearch> {
+  return { ...threadSearch(search), ...agentPanelSearch(search), ...filePanelSearch(search) };
+}
+
 function withoutFilePanel(search: Record<string, unknown>) {
   const { file: _file, fileV: _v, ...rest } = search;
   return rest;
