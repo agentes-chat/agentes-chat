@@ -6669,7 +6669,7 @@
           "runner": "사용하려면 {{machine}}에서 agentes.chat 프로그램을 업데이트하세요."
         },
         "empty": "{{machine}}에 아직 MCP 서버가 없습니다. 그곳에서 `claude mcp add --scope user`로 추가하세요.",
-        "onlyPairer": "{{machine}}을(를) 연결한 사람만 서버나 키를 켤 수 있습니다. 끄는 것은 할 수 있습니다.",
+        "onlyPairer": "{{machine}}의 주인만 서버나 키를 켤 수 있습니다. 끄는 것은 할 수 있습니다.",
         "plan": "{{owner}}의 플랜 {{label}}(으)로 생각합니다. 이 서버들이 읽은 내용은 그 계정으로 갑니다.",
         "planOwnerless": "{{label}}(으)로 생각합니다. 이 서버들이 읽은 내용은 그 계정으로 갑니다.",
         "kind": {
@@ -11593,6 +11593,28 @@
     "newChannel": "새 채널",
     "createKeywords": "만들기 새로 추가 create new",
     "empty": "“{{q}}”에 대한 결과가 없어요."
+  },
+  "recents": {
+    "title": "마지막으로 보던 곳에서 계속",
+    "palette": "최근에 있던 곳",
+    "where": {
+      "channel": "채널",
+      "dm": "다이렉트 메시지",
+      "thread": "#{{channel}}의 스레드",
+      "threadDm": "{{name}}님과의 스레드",
+      "task": "작업",
+      "file": "파일 대화",
+      "code": "코드"
+    },
+    "wrote": "{{when}} 작성",
+    "read": "{{when}} 읽음",
+    "unread": "새 메시지",
+    "wereAt": {
+      "channel": "{{name}}에 있었어요",
+      "dm": "{{name}}님과 대화 중이었어요",
+      "titled": "‘{{name}}’에 있었어요"
+    },
+    "open": "열기"
   },
   "codeSessions": {
     "beta": {
@@ -20225,7 +20247,11 @@
       "backTitle": "{{name}}에게 돌려주기",
       "backLabel": "{{name}}에게 남길 메모",
       "backPlaceholder": "선택 사항: {{name}}이(가) 알아야 할 게 있나요?",
-      "addNote": "메모 남기기"
+      "addNote": "메모 남기기",
+      "typeHint": "코드와 비밀번호는 페이지 입력란에 바로 입력하세요.",
+      "noteSecret": "코드나 비밀번호처럼 보여요. 메모는 입력란에 들어가지 않아요. 입력란에 바로 입력하세요.",
+      "typeInPage": "페이지에 입력",
+      "sendAnyway": "그래도 보내기"
     },
     "now": {
       "ready": "{{computer}}에서 준비됨",

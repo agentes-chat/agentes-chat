@@ -6671,7 +6671,7 @@
           "runner": "使うには、{{machine}}のagentes.chatプログラムをアップデートしてください。"
         },
         "empty": "{{machine}}にはまだMCPサーバーがありません。そこで`claude mcp add --scope user`を使って追加してください。",
-        "onlyPairer": "サーバーやキーをオンにできるのは{{machine}}を接続した人だけです。オフにすることはできます。",
+        "onlyPairer": "サーバーやキーをオンにできるのは{{machine}}の持ち主だけです。オフにすることはできます。",
         "plan": "{{owner}}のプラン{{label}}で考えます。これらのサーバーが読んだ内容はそのアカウントに送られます。",
         "planOwnerless": "{{label}}で考えます。これらのサーバーが読んだ内容はそのアカウントに送られます。",
         "kind": {
@@ -11599,6 +11599,28 @@
     "newChannel": "新しいチャンネル",
     "createKeywords": "作成 新規 追加 create new",
     "empty": "「{{q}}」に一致するものはありません。"
+  },
+  "recents": {
+    "title": "中断したところから再開",
+    "palette": "最近いた場所",
+    "where": {
+      "channel": "チャンネル",
+      "dm": "ダイレクトメッセージ",
+      "thread": "#{{channel}} のスレッド",
+      "threadDm": "{{name}} とのスレッド",
+      "task": "タスク",
+      "file": "ファイルの会話",
+      "code": "コード"
+    },
+    "wrote": "書き込み {{when}}",
+    "read": "既読 {{when}}",
+    "unread": "新着メッセージ",
+    "wereAt": {
+      "channel": "{{name}} にいました",
+      "dm": "{{name}} と話していました",
+      "titled": "「{{name}}」にいました"
+    },
+    "open": "開く"
   },
   "codeSessions": {
     "beta": {
@@ -20233,7 +20255,11 @@
       "backTitle": "{{name}}に返す",
       "backLabel": "{{name}}へのメモ",
       "backPlaceholder": "任意: {{name}}に伝えておくことはありますか？",
-      "addNote": "メモを残す"
+      "addNote": "メモを残す",
+      "typeHint": "コードやパスワードはページの入力欄に直接入力してください。",
+      "noteSecret": "コードかパスワードのようです。メモは入力欄に入りません。入力欄に直接入力してください。",
+      "typeInPage": "ページに入力",
+      "sendAnyway": "このまま送信"
     },
     "now": {
       "ready": "{{computer}}で準備完了",

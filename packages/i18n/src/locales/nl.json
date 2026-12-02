@@ -6993,7 +6993,7 @@
           "runner": "Werk het agentes.chat-programma op {{machine}} bij om dit te gebruiken."
         },
         "empty": "Nog geen MCP-servers op {{machine}}. Voeg er daar een toe met `claude mcp add --scope user`.",
-        "onlyPairer": "Alleen wie {{machine}} heeft verbonden, zet een server of een sleutel aan. Jij kunt ze uitzetten.",
+        "onlyPairer": "Alleen de eigenaar van {{machine}} zet een server of een sleutel aan. Jij kunt ze uitzetten.",
         "plan": "Denkt met {{label}}, het abonnement van {{owner}}: wat deze servers lezen, gaat naar dat account.",
         "planOwnerless": "Denkt met {{label}}: wat deze servers lezen, gaat naar dat account.",
         "kind": {
@@ -12165,6 +12165,28 @@
     "newChannel": "Nieuw kanaal",
     "createKeywords": "maken nieuw toevoegen create new",
     "empty": "Niets voor “{{q}}”."
+  },
+  "recents": {
+    "title": "Verder waar je gebleven was",
+    "palette": "Waar je was",
+    "where": {
+      "channel": "Kanaal",
+      "dm": "Direct bericht",
+      "thread": "Thread in #{{channel}}",
+      "threadDm": "Thread met {{name}}",
+      "task": "Taak",
+      "file": "Gesprek over bestand",
+      "code": "Code"
+    },
+    "wrote": "Je hebt {{when}} geschreven",
+    "read": "Je hebt het {{when}} gelezen",
+    "unread": "Nieuwe berichten",
+    "wereAt": {
+      "channel": "Je was in {{name}}",
+      "dm": "Je was in gesprek met {{name}}",
+      "titled": "Je was in ‘{{name}}’"
+    },
+    "open": "Openen"
   },
   "codeSessions": {
     "beta": {
@@ -21045,7 +21067,11 @@
       "backLabel_female": "Notitie voor {{name}}",
       "backPlaceholder": "Optioneel: iets wat {{name}} moet weten?",
       "backPlaceholder_female": "Optioneel: iets wat {{name}} moet weten?",
-      "addNote": "Notitie achterlaten"
+      "addNote": "Notitie achterlaten",
+      "typeHint": "Codes en wachtwoorden typ je direct in het veld van de pagina.",
+      "noteSecret": "Dit lijkt een code of wachtwoord. Een notitie komt niet in het veld: typ het daar direct in.",
+      "typeInPage": "Typen op de pagina",
+      "sendAnyway": "Toch versturen"
     },
     "now": {
       "ready": "Klaar op {{computer}}",

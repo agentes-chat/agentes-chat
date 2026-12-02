@@ -7506,7 +7506,7 @@
           "runner": "Zaktualizuj program agentes.chat na {{machine}}, żeby z tego korzystać."
         },
         "empty": "Na {{machine}} nie ma jeszcze serwerów MCP. Dodaj tam jeden poleceniem `claude mcp add --scope user`.",
-        "onlyPairer": "Tylko osoba, która połączyła {{machine}}, włącza serwer lub klucz. Ty możesz je wyłączyć.",
+        "onlyPairer": "Tylko osoba, do której należy {{machine}}, włącza serwer lub klucz. Ty możesz je wyłączyć.",
         "plan": "Myśli z {{label}}, planem {{owner}}: to, co czytają te serwery, trafia na to konto.",
         "planOwnerless": "Myśli z {{label}}: to, co czytają te serwery, trafia na to konto.",
         "kind": {
@@ -12993,6 +12993,28 @@
     "newChannel": "Nowy kanał",
     "createKeywords": "utwórz nowy dodaj create new",
     "empty": "Brak wyników dla „{{q}}”."
+  },
+  "recents": {
+    "title": "Wróć do ostatniego miejsca",
+    "palette": "Ostatnio odwiedzone",
+    "where": {
+      "channel": "Kanał",
+      "dm": "Wiadomość bezpośrednia",
+      "thread": "Wątek w #{{channel}}",
+      "threadDm": "Wątek z: {{name}}",
+      "task": "Zadanie",
+      "file": "Rozmowa o pliku",
+      "code": "Kod"
+    },
+    "wrote": "Twoja wiadomość {{when}}",
+    "read": "Przeczytane {{when}}",
+    "unread": "Nowe wiadomości",
+    "wereAt": {
+      "channel": "Ostatnio: {{name}}",
+      "dm": "Ostatnio: rozmowa z {{name}}",
+      "titled": "Ostatnio: „{{name}}”"
+    },
+    "open": "Otwórz"
   },
   "codeSessions": {
     "beta": {
@@ -22267,7 +22289,11 @@
       "backLabel_female": "Notatka dla {{name}}",
       "backPlaceholder": "Opcjonalnie: czy {{name}} powinien coś wiedzieć?",
       "backPlaceholder_female": "Opcjonalnie: czy {{name}} powinna coś wiedzieć?",
-      "addNote": "Zostaw notatkę"
+      "addNote": "Zostaw notatkę",
+      "typeHint": "Kody i hasła wpisuj bezpośrednio w pole na stronie.",
+      "noteSecret": "To wygląda na kod lub hasło. Notatka nie trafia do pola: wpisz je bezpośrednio tam.",
+      "typeInPage": "Wpisz na stronie",
+      "sendAnyway": "Wyślij mimo to"
     },
     "now": {
       "ready": "Gotowa na komputerze {{computer}}",

@@ -7510,7 +7510,7 @@ export const ptBR = {
           runner: "Atualize o programa do agentes.chat em {{machine}} para usar.",
         },
         empty: "Nenhum servidor MCP em {{machine}} ainda. Adicione lá com `claude mcp add --scope user`.",
-        onlyPairer: "Só quem conectou {{machine}} liga um servidor ou uma chave. Você pode desligar.",
+        onlyPairer: "Só quem é dono de {{machine}} liga um servidor ou uma chave. Você pode desligar.",
         plan: "Pensa com {{label}}, o plano de {{owner}}: o que esses servidores leem vai para essa conta.",
         planOwnerless: "Pensa com {{label}}: o que esses servidores leem vai para essa conta.",
         kind: {
@@ -12764,6 +12764,30 @@ export const ptBR = {
     newChannel: "Novo canal",
     createKeywords: "criar novo adicionar",
     empty: "Nada com “{{q}}”.",
+  },
+  /** Onde você esteve, em qualquer aparelho (`GET …/recents`): o card do Início, o de Conversas no celular e o ⌘K. */
+  recents: {
+    title: "Continuar de onde parou",
+    palette: "Onde você esteve",
+    where: {
+      channel: "Canal",
+      dm: "Mensagem direta",
+      thread: "Thread em #{{channel}}",
+      threadDm: "Thread com {{name}}",
+      task: "Tarefa",
+      file: "Conversa do arquivo",
+      code: "Código",
+    },
+    wrote: "Você escreveu {{when}}",
+    read: "Você leu {{when}}",
+    unread: "Mensagens novas",
+    /** The one-time line when the app opens somewhere else than where you were last (on another device). */
+    wereAt: {
+      channel: "Você estava em {{name}}",
+      dm: "Você estava conversando com {{name}}",
+      titled: "Você estava em “{{name}}”",
+    },
+    open: "Abrir",
   },
   /** Código (ADR 0215): sessões em que um pedido é trabalhado numa worktree própria no computador de um agente. */
   codeSessions: {
@@ -21742,6 +21766,13 @@ export const ptBR = {
       backPlaceholder_female: "Opcional: o que a {{name}} precisa saber?",
       /** Handing back: opens the optional note. */
       addNote: "Deixar um recado",
+      /** In control of an agent's request: where a code or a password goes (not the note, not the chat). */
+      typeHint: "Códigos e senhas vão direto no campo da página.",
+      /** A hand-back note shaped like a code or a password: it isn't sent until the person chooses. */
+      noteSecret: "Isso parece um código ou uma senha. O recado não entra no campo: digite direto nele.",
+      /** Types the note into the page's focused field instead of sending it. */
+      typeInPage: "Digitar na página",
+      sendAnyway: "Enviar mesmo assim",
     },
     now: {
       ready: "Pronto no {{computer}}",

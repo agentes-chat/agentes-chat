@@ -7239,7 +7239,7 @@
           "runner": "Aggiorna il programma agentes.chat su {{machine}} per usarlo."
         },
         "empty": "Ancora nessun server MCP su {{machine}}. Aggiungine uno lì con `claude mcp add --scope user`.",
-        "onlyPairer": "Solo chi ha collegato {{machine}} attiva un server o una chiave. Tu puoi disattivarli.",
+        "onlyPairer": "Solo chi possiede {{machine}} attiva un server o una chiave. Tu puoi disattivarli.",
         "plan": "Pensa con {{label}}, il piano di {{owner}}: ciò che leggono questi server va a quell'account.",
         "planOwnerless": "Pensa con {{label}}: ciò che leggono questi server va a quell'account.",
         "kind": {
@@ -12587,6 +12587,28 @@
     "newChannel": "Nuovo canale",
     "createKeywords": "crea nuovo aggiungi create new",
     "empty": "Nessun risultato per “{{q}}”."
+  },
+  "recents": {
+    "title": "Riprendi da dove avevi lasciato",
+    "palette": "I tuoi ultimi posti",
+    "where": {
+      "channel": "Canale",
+      "dm": "Messaggio diretto",
+      "thread": "Thread in #{{channel}}",
+      "threadDm": "Thread con {{name}}",
+      "task": "Attività",
+      "file": "Conversazione del file",
+      "code": "Codice"
+    },
+    "wrote": "Hai scritto {{when}}",
+    "read": "Hai letto {{when}}",
+    "unread": "Nuovi messaggi",
+    "wereAt": {
+      "channel": "Eri in {{name}}",
+      "dm": "Stavi parlando con {{name}}",
+      "titled": "Eri in “{{name}}”"
+    },
+    "open": "Apri"
   },
   "codeSessions": {
     "beta": {
@@ -21632,7 +21654,11 @@
       "backLabel_female": "Nota per {{name}}",
       "backPlaceholder": "Facoltativo: c'è qualcosa che {{name}} deve sapere?",
       "backPlaceholder_female": "Facoltativo: c'è qualcosa che {{name}} deve sapere?",
-      "addNote": "Lascia una nota"
+      "addNote": "Lascia una nota",
+      "typeHint": "Codici e password vanno direttamente nel campo della pagina.",
+      "noteSecret": "Sembra un codice o una password. La nota non finisce nel campo: digitalo direttamente lì.",
+      "typeInPage": "Digita nella pagina",
+      "sendAnyway": "Invia comunque"
     },
     "now": {
       "ready": "Pronto su {{computer}}",
