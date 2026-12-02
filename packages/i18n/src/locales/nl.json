@@ -9242,6 +9242,7 @@
       "newNote": "De routine krijgt een eigen adres. Elke POST ernaartoe start de agent met wat er werd gestuurd. Het adres verschijnt op de pagina van de routine zodra die is opgeslagen.",
       "newShort": "De routine krijgt een eigen adres.",
       "hidden": "Alleen wie de routine kan wijzigen, ziet het adres.",
+      "nobody": "Uitvoeringen die door een aanroep starten, werken zonder de mail, de Vault en het geheugen van de maker van de routine.",
       "methods": "Toegestane methoden",
       "methodsHelp": "Het adres reageert alleen op de aangevinkte methoden. Bij GET zijn de queryparameters van de URL de gegevens van de aanroep.",
       "methodsLine": "Accepteert {{methods}}.",
@@ -21374,7 +21375,7 @@
     "shareUsed": "{{share}} gebruikt"
   },
   "referrals": {
-    "open": "Aanbevelen en verdienen",
+    "open": "Affiliates",
     "failed": "Kon het nu niet openen. Probeer het zo opnieuw."
   },
   "limits": {
