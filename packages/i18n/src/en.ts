@@ -4850,6 +4850,8 @@ export const en = {
       notDecider: "Only who looks after this agent can decide this.",
       nobody: "Nobody looks after this agent right now. Ask an admin.",
       notAudience: "Your roles or this channel keep you from calling agents. An admin can change that.",
+      /** To who decides: the person who asked can't call agents here now (`talk_ask.kept_out`). */
+      keptOut: "Their roles or this channel keep them from calling agents now. An admin can change that.",
       talks: "This agent already answers you.",
       notAdded: "Add them to “Who can talk” first.",
       notHere: "This agent isn't in this conversation. Add it to the channel first.",

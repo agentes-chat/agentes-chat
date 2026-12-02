@@ -79,6 +79,7 @@ async function refuseBesidesAudience(
   agent: { id: string; orgId: string; name: string },
   userId: string,
   channelId: string,
+  talkCode: "talk_ask.not_audience" | "talk_ask.kept_out",
 ) {
   const besides = await refusalBesidesAudience(db, agent, { userId, channelId });
   if (besides === "plan")
@@ -90,8 +91,7 @@ async function refuseBesidesAudience(
         agentName: agent.name,
       },
     );
-  if (besides)
-    throw new ConflictError("Your roles or this channel keep you from calling agents", "talk_ask.not_audience");
+  if (besides) throw new ConflictError("Their roles or this channel keep them from calling agents", talkCode);
 }
 
 type Row = typeof agentTalkAsks.$inferSelect;
@@ -136,7 +136,7 @@ export async function askToTalk(
     throw new ConflictError(`${agent.name} isn't in this conversation`, "talk_ask.not_here");
   if (await reachesAgent(deps.db, orgId, agent.id, userId))
     throw new ConflictError(`${agent.name} already answers you`, "talk_ask.talks");
-  await refuseBesidesAudience(deps.db, agent, userId, message.channelId);
+  await refuseBesidesAudience(deps.db, agent, userId, message.channelId, "talk_ask.not_audience");
   const sentTo = await sentToOf(deps, orgId, agent);
   if (sentTo.length === 0) throw new ConflictError(`Nobody looks after ${agent.name}`, "talk_ask.nobody");
   const [created] = await deps.db
@@ -192,7 +192,7 @@ export async function askToTalk(
 /**
  * Who owns or manages the agent decides an ask (`ownsOrManagesAgent`): `once` and `always` start the agent's run on the
  * person's message, `always` only once its "Quem pode falar" takes them (`talk_ask.not_added`), and neither while their
- * roles, this channel's exceptions or its plan keep them out (`talk_ask.not_audience`, `audience.plan_owner_only`).
+ * roles, this channel's exceptions or its plan keep them out (`talk_ask.kept_out`, `audience.plan_owner_only`).
  * Decided once (`talk_ask.decided`); the inbox rows of everyone it was sent to close.
  */
 export async function decideTalkAsk(
@@ -219,8 +219,9 @@ export async function decideTalkAsk(
   if (decision !== "denied" && (!message || message.deletedAt)) throw new NotFoundError("Message not found");
   if (message && (await eligibleChannelAgents(deps.db, orgId, message.channelId, [agent.id])).length === 0)
     throw new ConflictError(`${agent.name} isn't in this conversation`, "talk_ask.not_here");
-  // The channel's exceptions, roles or plan may have changed since the ask: they still win over the decider.
-  if (message) await refuseBesidesAudience(deps.db, agent, ask.requesterUserId, message.channelId);
+  // The channel's exceptions, roles or plan may have changed since the ask: they still win over the decider, who is
+  // told about the requester (`talk_ask.kept_out`), not about themselves.
+  if (message) await refuseBesidesAudience(deps.db, agent, ask.requesterUserId, message.channelId, "talk_ask.kept_out");
   const result = await deps.db.transaction(async (tx) => {
     const [row] = await tx
       .update(agentTalkAsks)

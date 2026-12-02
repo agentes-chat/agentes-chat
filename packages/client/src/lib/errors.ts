@@ -177,6 +177,7 @@ const KNOWN = {
   "talk_ask.not_decider": "talkAsk.errors.notDecider",
   "talk_ask.nobody": "talkAsk.errors.nobody",
   "talk_ask.not_audience": "talkAsk.errors.notAudience",
+  "talk_ask.kept_out": "talkAsk.errors.keptOut",
   "talk_ask.talks": "talkAsk.errors.talks",
   "talk_ask.not_added": "talkAsk.errors.notAdded",
   "talk_ask.not_here": "talkAsk.errors.notHere",

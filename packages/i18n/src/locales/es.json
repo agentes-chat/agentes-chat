@@ -4548,6 +4548,7 @@
       "notDecider": "Solo quien cuida de este agente decide esto.",
       "nobody": "Nadie cuida de este agente ahora. Pídeselo a un admin.",
       "notAudience": "Tus roles o este canal no te dejan llamar agentes. Un admin puede cambiarlo.",
+      "keptOut": "Los roles de esta persona o este canal no le dejan llamar agentes ahora. Un admin puede cambiarlo.",
       "talks": "Este agente ya te responde.",
       "notAdded": "Primero añade a la persona en “Quién puede hablar”.",
       "notHere": "Este agente no está en esta conversación. Añádelo al canal primero."

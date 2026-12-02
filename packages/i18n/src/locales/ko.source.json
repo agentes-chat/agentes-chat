@@ -10774,6 +10774,9 @@
   "talkAsk.errors.notAudience": {
     "value": "Your roles or this channel keep you from calling agents. An admin can change that."
   },
+  "talkAsk.errors.keptOut": {
+    "value": "Their roles or this channel keep them from calling agents now. An admin can change that."
+  },
   "talkAsk.errors.talks": {
     "value": "This agent already answers you."
   },

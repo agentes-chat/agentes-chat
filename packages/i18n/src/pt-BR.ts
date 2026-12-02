@@ -4724,6 +4724,8 @@ export const ptBR = {
       notDecider: "Só quem cuida deste agente decide isto.",
       nobody: "Ninguém cuida deste agente agora. Peça a um admin.",
       notAudience: "Suas funções ou este canal não deixam você chamar agentes. Um admin pode mudar isso.",
+      /** Para quem decide: a pessoa que pediu não pode chamar agentes aqui agora (`talk_ask.kept_out`). */
+      keptOut: "As funções da pessoa ou este canal não deixam ela chamar agentes agora. Um admin pode mudar isso.",
       talks: "Este agente já responde a você.",
       notAdded: "Adicione a pessoa em Quem pode falar primeiro.",
       notHere: "Este agente não está nesta conversa. Adicione-o ao canal primeiro.",

@@ -4367,6 +4367,7 @@
       "notDecider": "Buna yalnızca bu ajanla ilgilenenler karar verir.",
       "nobody": "Şu an bu ajanla ilgilenen kimse yok. Bir yöneticiye sorun.",
       "notAudience": "Rolleriniz ya da bu kanal ajan çağırmanıza izin vermiyor. Bir yönetici bunu değiştirebilir.",
+      "keptOut": "Bu kişinin rolleri ya da bu kanal artık ajan çağırmasına izin vermiyor. Bir yönetici bunu değiştirebilir.",
       "talks": "Bu ajan size zaten yanıt veriyor.",
       "notAdded": "Önce kişiyi “Kimler konuşabilir” listesine ekleyin.",
       "notHere": "Bu ajan bu konuşmada değil. Önce kanala ekleyin."

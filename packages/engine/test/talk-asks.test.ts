@@ -135,11 +135,11 @@ describe("asking to talk to an agent that doesn't answer you", () => {
       { pubsub: f.pubsub },
     );
     await expect(decideTalkAsk(deps(), f.owner.id, f.org.id, asked.id, "once")).rejects.toMatchObject({
-      code: "talk_ask.not_audience",
+      code: "talk_ask.kept_out",
     });
     await setAgentAudience(f.db, f.owner.id, f.org.id, f.agent.id, { mode: "people", userIds: [bia.id] });
     await expect(decideTalkAsk(deps(), f.owner.id, f.org.id, asked.id, "always")).rejects.toMatchObject({
-      code: "talk_ask.not_audience",
+      code: "talk_ask.kept_out",
     });
     expect(await runsOf(sent.id)).toEqual([]);
     expect(await decideTalkAsk(deps(), f.owner.id, f.org.id, asked.id, "denied")).toMatchObject({ status: "denied" });

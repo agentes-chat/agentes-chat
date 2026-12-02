@@ -4394,6 +4394,7 @@
       "notDecider": "Alleen wie voor deze agent zorgt beslist dit.",
       "nobody": "Niemand zorgt nu voor deze agent. Vraag het een admin.",
       "notAudience": "Je rollen of dit kanaal laten je geen agents oproepen. Een admin kan dat veranderen.",
+      "keptOut": "De rollen van deze persoon of dit kanaal laten hen nu geen agents oproepen. Een admin kan dat veranderen.",
       "talks": "Deze agent antwoordt je al.",
       "notAdded": "Voeg de persoon eerst toe bij ‘Wie mag praten’.",
       "notHere": "Deze agent zit niet in dit gesprek. Voeg hem eerst toe aan het kanaal."

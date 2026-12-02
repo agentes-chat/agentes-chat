@@ -455,7 +455,7 @@ export function notificationRoutes(deps: AppDeps) {
       security,
       summary: "Decide a talk ask: answer this once, always (after adding them to who talks to it), or not now",
       description:
-        "Who owns or manages the agent. `once` and `always` start the agent's run on the message. Refused: `talk_ask.not_decider` (403), `talk_ask.decided`, `talk_ask.not_added` (409).",
+        "Who owns or manages the agent. `once` and `always` start the agent's run on the message. Refused: `talk_ask.not_decider` (403), `talk_ask.decided`, `talk_ask.not_added`, `talk_ask.not_here`, `talk_ask.kept_out` (the requester's roles or this channel), `audience.plan_owner_only` (409).",
       request: {
         params: OrgParams.extend({ askId: z.uuid() }),
         body: body(z.object({ decision: z.enum(["once", "always", "denied"]) })),

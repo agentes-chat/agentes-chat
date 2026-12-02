@@ -4220,6 +4220,7 @@
       "notDecider": "Hanya yang mengurus agen ini yang memutuskan.",
       "nobody": "Saat ini tidak ada yang mengurus agen ini. Minta ke admin.",
       "notAudience": "Peranmu atau kanal ini tidak mengizinkanmu memanggil agen. Admin bisa mengubahnya.",
+      "keptOut": "Peran orang ini atau kanal ini tidak mengizinkannya memanggil agen sekarang. Admin bisa mengubahnya.",
       "talks": "Agen ini sudah membalas kamu.",
       "notAdded": "Tambahkan orang itu ke “Siapa yang bisa bicara” dulu.",
       "notHere": "Agen ini tidak ada di percakapan ini. Tambahkan ke kanal dulu."

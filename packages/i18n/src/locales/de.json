@@ -4397,6 +4397,7 @@
       "notDecider": "Nur wer sich um diesen Agenten kümmert, entscheidet das.",
       "nobody": "Gerade kümmert sich niemand um diesen Agenten. Frag einen Admin.",
       "notAudience": "Deine Rollen oder dieser Kanal lassen dich keine Agenten rufen. Ein Admin kann das ändern.",
+      "keptOut": "Die Rollen dieser Person oder dieser Kanal lassen sie jetzt keine Agenten rufen. Ein Admin kann das ändern.",
       "talks": "Dieser Agent antwortet dir schon.",
       "notAdded": "Füge die Person zuerst unter „Wer schreiben darf“ hinzu.",
       "notHere": "Dieser Agent ist nicht in diesem Gespräch. Füge ihn zuerst dem Kanal hinzu."
