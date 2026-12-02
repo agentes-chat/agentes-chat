@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { agentPanelSearch, threadSearch } from "@/lib/open-param";
+import { agentPanelSearch, filePanelSearch, threadSearch } from "@/lib/open-param";
 import { prefetchDm } from "@/lib/prefetch";
 import { DmPage } from "@/pages/DmPage";
 
@@ -9,9 +9,12 @@ export const Route = createFileRoute("/org/$orgId/dm/person/$userId")({
   // agent's page there instead.
   validateSearch: (
     search: Record<string, unknown>,
-  ): { m?: string } & ReturnType<typeof threadSearch> & ReturnType<typeof agentPanelSearch> => ({
+  ): { m?: string } & ReturnType<typeof threadSearch> &
+    ReturnType<typeof agentPanelSearch> &
+    ReturnType<typeof filePanelSearch> => ({
     ...threadSearch(search),
     ...agentPanelSearch(search),
+    ...filePanelSearch(search),
     ...(typeof search.m === "string" && search.m ? { m: search.m } : {}),
   }),
   // A DM already in my list opens with its messages read on the link's hover, and no round trip to find it.
