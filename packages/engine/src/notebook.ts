@@ -1,4 +1,4 @@
-import { and, type Database, desc, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, isNull, or, schema, sql } from "@agenteschat/db";
 import { getAgent } from "./agents";
 import { editsAgent } from "./audience";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
@@ -46,7 +46,11 @@ export async function readNotebook(
     .where(pageOf(orgId, agentId, userId))
     .orderBy(desc(versions.createdAt), desc(versions.id))
     .limit(1);
-  return row
+  return toPage(row);
+}
+
+const toPage = (row: typeof versions.$inferSelect | undefined): NotebookPage | null =>
+  row
     ? {
         content: row.content,
         fromOutside: row.fromOutside,
@@ -56,7 +60,6 @@ export async function readNotebook(
         triggerMessageId: row.triggerMessageId,
       }
     : null;
-}
 
 const tooLong = (length: number) =>
   `Not saved: the notebook holds at most ${NOTEBOOK_MAX} characters and this is ${length}. Shorten it (merge notes, drop what is done or no longer true) and write the whole page again.`;
@@ -102,14 +105,7 @@ export async function writeNotebook(
           order by ${versions.createdAt} desc, ${versions.id} desc limit ${KEPT_VERSIONS})`,
     ),
   );
-  return {
-    content: row.content,
-    fromOutside: row.fromOutside,
-    at: row.createdAt,
-    editedByUserId: row.editedByUserId,
-    runId: row.runId,
-    triggerMessageId: row.triggerMessageId,
-  };
+  return toPage(row) as NotebookPage;
 }
 
 /** Whose page a run in `channelId` writes: the one person's who reads it alone with the agent (their DM), else shared. */
@@ -127,11 +123,24 @@ export async function notebookPrompt(
   db: Executor,
   run: { orgId: string; agentId: string; channelId: string },
 ): Promise<string | null> {
-  const person = await notebookPersonOf(db, run.channelId, run.agentId);
-  const [shared, own] = await Promise.all([
-    readNotebook(db, run.orgId, run.agentId, null),
-    person ? readNotebook(db, run.orgId, run.agentId, person) : null,
-  ]);
+  // One statement on the run's hot path: `soleReader` as a subquery, then the newest version of each page it reads.
+  const { channelMembers: m, channels: c } = schema;
+  const person = sql`(select max(${m.userId}) from ${m} join ${c} on ${c.id} = ${m.channelId}
+    where ${m.channelId} = ${run.channelId} and ${c.kind} = 'dm'
+    having count(${m.userId}) = 1 and bool_and(${m.agentId} is null or ${m.agentId} = ${run.agentId}))`;
+  const rows = await db
+    .selectDistinctOn([versions.userId])
+    .from(versions)
+    .where(
+      and(
+        eq(versions.orgId, run.orgId),
+        eq(versions.agentId, run.agentId),
+        or(isNull(versions.userId), eq(versions.userId, person)),
+      ),
+    )
+    .orderBy(versions.userId, desc(versions.createdAt), desc(versions.id));
+  const shared = toPage(rows.find((r) => !r.userId));
+  const own = toPage(rows.find((r) => r.userId));
   const parts = [
     shared?.content ? `# Your notebook\n${pageText(shared)}` : "",
     own?.content
