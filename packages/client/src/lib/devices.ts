@@ -309,9 +309,8 @@ export function taskLimitLine(t: TFunction, d: ComputerDevice, mayChange: boolea
   const room = d.taskRoom;
   if (room) {
     if (room.pushHarder) return t("devices.line.tasksPushing", { gb: room.freeGb });
-    // A runner before the processor stopped holding tasks says more 0 for a busy one: that reads as the processor too.
-    if (room.cpuBusy) return t("devices.line.tasksNoCpu");
-    return room.more > 0 ? null : t("devices.line.tasksNoMemory", { gb: room.freeGb });
+    if (room.more === 0) return t("devices.line.tasksNoMemory", { gb: room.freeGb });
+    return room.cpuBusy ? t("devices.line.tasksNoCpu") : null;
   }
   if (d.maxTasks === null) return t("devices.line.tasksUpdate", { max: d.status.max });
   return t(mayChange ? "devices.line.tasksChange" : "devices.line.tasksOwner", { max: d.maxTasks });

@@ -347,7 +347,7 @@ const CPU_MARK_EVERY_MS = 10_000;
 /**
  * Whether the processor was at least 90% busy since the newest of `marks` at least a minute old (the oldest while none
  * is): busy time out of all of `/proc/stat`'s, idle and disk wait not busy, steal busy (`cpuTimes`). Keeps `marks`,
- * one every 10 seconds; false with no earlier mark.
+ * one every 10 seconds; false with no mark at least 10 seconds old.
  */
 export function cpuBusySince(marks: CpuMark[], stat: string, now: number): boolean {
   const t = cpuTimes(stat);
@@ -355,7 +355,8 @@ export function cpuBusySince(marks: CpuMark[], stat: string, now: number): boole
   while (marks.length > 1 && now - (marks[1] as CpuMark).at >= CPU_WINDOW_MS) marks.shift();
   const base = marks[0];
   if (now - (marks.at(-1)?.at ?? Number.NEGATIVE_INFINITY) >= CPU_MARK_EVERY_MS) marks.push({ at: now, ...t });
-  if (!base) return false;
+  // A window shorter than one mark's spacing is a few ticks: too few to tell busy from noise.
+  if (!base || now - base.at < CPU_MARK_EVERY_MS) return false;
   const total = t.total - base.total;
   return total > 0 && (t.busy - base.busy) / total >= 0.9;
 }

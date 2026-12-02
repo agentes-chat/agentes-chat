@@ -1086,6 +1086,8 @@ test("a busy processor is its CPU time over the last minute: disk wait is not bu
   // 95% busy over the minute since: user time and steal.
   expect(cpuBusySince(marks, stat(1600 + 7000, 5000 + 500, 4500, 2500), 120_000)).toBe(true);
   expect(marks.length).toBeLessThanOrEqual(3);
+  // A window of a few ticks reads nothing.
+  expect(cpuBusySince([{ at: 0, busy: 0, total: 10 }], stat(100, 0, 0), 5_000)).toBe(false);
   expect(cpuBusySince([], "", 0)).toBe(false);
 });
 

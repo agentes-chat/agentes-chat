@@ -175,9 +175,12 @@ describe("tasks at once", () => {
     expect(taskLimitLine(t, full, true)).toBe(
       "No room for another task right now: 1.4 GB of memory free. Another can start once a running task ends or is canceled.",
     );
-    // A busy processor holds no task: only a note, with room or without.
+    // A busy processor holds no task: only a note while there is room; memory says why none fits.
     expect(taskLimitLine(t, { ...busy, taskRoom: { ...room, cpuBusy: true } }, true)).toBe(
       "The processor is busy right now, so tasks may run slower.",
+    );
+    expect(taskLimitLine(t, { ...full, taskRoom: { ...full.taskRoom, cpuBusy: true } }, true)).toContain(
+      "1.4 GB of memory free",
     );
     expect(taskLimitLine(t, { ...full, taskRoom: { ...full.taskRoom, freeGb: 0.6, pushHarder: true } }, false)).toBe(
       "Pushing harder: 0.6 GB of memory free. Your own apps may slow down.",
