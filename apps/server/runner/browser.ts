@@ -53,7 +53,7 @@ import {
   type VaultTypeRefusal,
 } from "@agenteschat/adapters/machine-protocol";
 import type { ControlBrowser, ControlBrowserDoing } from "@agenteschat/adapters/runner-control";
-import { SECRET_NAME } from "@agenteschat/adapters/secret-box";
+import { CODE_VALUE, SECRET_NAME } from "@agenteschat/adapters/secret-box";
 import { vaultRuleLabel, vaultRuleMatches } from "@agenteschat/adapters/vault/site";
 import type { BrowserPorts } from "./browser-ports";
 import { type CrashedPage, countChromeTraffic, emulationCommands, type TrafficCounter } from "./browser-traffic";
@@ -4169,7 +4169,10 @@ export class BrowserManager {
     const type = await attr("type");
     const autocomplete = type === "password" ? "" : await attr("autocomplete");
     if (type !== "password" && !/\b(current-password|new-password|one-time-code)\b/.test(autocomplete)) {
-      if (held.code) return this.typeCode(actor, session, name, value, refs, site, timeoutMs, signal);
+      // `code` rides outside the AAD, so it isn't trusted alone: only a value shaped like the card's code goes here.
+      if (held.code && CODE_VALUE.test(value)) {
+        return this.typeCode(actor, session, name, value, refs, site, timeoutMs, signal);
+      }
       return {
         success: false,
         data: null,

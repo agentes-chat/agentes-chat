@@ -4637,6 +4637,8 @@ test.if(posix)("a code goes whole into one plain text field; a password never do
   };
   await deliver("SHOP_CODE", code, true, 1);
   await deliver("SHOP_PASSWORD", "not-a-real-pass", false, 2);
+  // The mark isn't in the AAD: one put on a password's delivery doesn't let it into a text field.
+  await deliver("SHOP_MARKED", "not-a-real-pass", true, 3);
   const type = (name: string) => t.act("agentes:type_secret", ["e1", name, "https://shop.example.com"]);
   await t.act("open", ["https://shop.example.com/verify"]);
   t.page({ attrs: { "@e1": { type: "text", autocomplete: "off" } } });
@@ -4646,10 +4648,12 @@ test.if(posix)("a code goes whole into one plain text field; a password never do
   });
   const fills = (JSON.parse(batchesOf(t).at(-1)?.stdin ?? "[]") as string[][]).filter((c) => c[0] === "fill");
   expect(fills.map((c) => c[2])).toEqual([code]);
-  expect(await type("SHOP_PASSWORD")).toMatchObject({
-    success: false,
-    error: expect.stringContaining("isn't a password or one-time-code field"),
-  });
+  for (const name of ["SHOP_PASSWORD", "SHOP_MARKED"]) {
+    expect(await type(name)).toMatchObject({
+      success: false,
+      error: expect.stringContaining("isn't a password or one-time-code field"),
+    });
+  }
   // A field that isn't for a code (here an email box) still refuses it.
   t.page({ attrs: { "@e1": { type: "email" } } });
   expect(await type("SHOP_CODE")).toMatchObject({ success: false, code: "not_code_field" });
