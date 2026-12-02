@@ -19,7 +19,7 @@ import { useToast } from "@/lib/toast";
 
 /**
  * "Você estava em…" (ADR 0108 §4): the app opened on a page other than Início and not where the person was last, on any
- * device. One toast with Abrir, never twice for a place on this browser, and none once they moved on before the list
+ * device. One toast with Abrir, never twice for a visit on this browser, and none once they moved on before the list
  * came. Once per app open (the shell's mount), never on a move inside it; the list is no longer followed after.
  */
 export function WereAt() {

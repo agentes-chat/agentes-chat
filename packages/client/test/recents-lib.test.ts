@@ -5,11 +5,11 @@ import type { RecentPlace } from "../src/api/types";
 import {
   recentDid,
   recentFace,
-  recentKey,
   recentName,
   recentTarget,
   recentWhere,
   toldPlaces,
+  visitKey,
   wereAt,
   wereAtText,
   withTold,
@@ -81,16 +81,18 @@ test("Você estava em…: the newest place, unless the app opened on it or this 
   expect(wereAt([], elsewhere, [])).toBeNull();
   expect(wereAt(undefined, elsewhere, [])).toBeNull();
 
-  // Told once, never again for that place; another place is told.
+  // Told once, never again for that visit; another place is told, and so is the same place visited again later.
   const told = toldPlaces(withTold([], thread));
-  expect(told).toEqual([recentKey(thread)]);
+  expect(told).toEqual([visitKey(thread)]);
   expect(wereAt(places, elsewhere, told)).toBeNull();
   expect(wereAt([place({}), thread], elsewhere, told)).toMatchObject({ kind: "channel" });
+  const again = { ...thread, at: "2026-12-02T09:00:00.000Z" };
+  expect(wereAt([again], elsewhere, told)).toBe(again);
   // At most 20 kept, the newest first; anything else stored reads as none.
   const many = Array.from({ length: 30 }, (_, i) => place({ channelId: `c${i}` }));
   const kept = toldPlaces(many.reduce((raw, p) => withTold(toldPlaces(raw), p), "[]"));
   expect(kept).toHaveLength(20);
-  expect(kept[0]).toBe("c29:");
+  expect(kept[0]).toBe("c29:@2026-12-01T14:05:00.000Z");
   expect(toldPlaces("{oops")).toEqual([]);
   expect(toldPlaces('{"a":1}')).toEqual([]);
 

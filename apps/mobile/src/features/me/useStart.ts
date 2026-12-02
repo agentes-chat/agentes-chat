@@ -32,7 +32,7 @@ let started = false;
  * back to Conversas. It is there in place, without the push's slide (`stillHref`): the app opens on it rather than on
  * Conversas with a conversation sliding over once the lists are in. Never over a screen a notification or a link
  * opened. "Onde você parou" is the newest place on any device (`GET …/recents`); opened elsewhere, "Você estava em…"
- * says where that was, once per place on this phone.
+ * says where that was, once per visit on this phone.
  */
 export function useOpenStart(focused: boolean) {
   const { org, orgId } = useOrg();

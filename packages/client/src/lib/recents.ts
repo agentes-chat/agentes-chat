@@ -46,15 +46,20 @@ export function recentFace(p: RecentPlace): { type: "person" | "agent"; id: stri
   return a && a.type !== "app" && a.id && !p.lastMessage?.mine ? { type: a.type, id: a.id } : null;
 }
 
-/** A place: its conversation, and its thread. */
-export const recentKey = (p: Pick<RecentPlace, "channelId" | "threadId">) => `${p.channelId}:${p.threadId ?? ""}`;
+/**
+ * One visit to a place: its conversation, its thread and when I was last there. "Você estava em…" tells a visit once,
+ * so going back there later (on any device) is told again.
+ */
+export const visitKey = (p: Pick<RecentPlace, "channelId" | "threadId" | "at">) =>
+  `${p.channelId}:${p.threadId ?? ""}@${p.at}`;
 
-// ponytail: a place told before the last 20 can be told again; a set with no cap if that ever shows.
+// ponytail: a visit told before the last 20 can be told again; a set with no cap if that ever shows.
 const TOLD_MAX = 20;
 
 /**
  * "Você estava em…", once, when the app opens somewhere other than the home: my newest place on any device, unless the
- * app opened on it or this device already told it. `told`: the places this device told, newest first (`toldPlaces`).
+ * app opened on it or this device already told that visit. `told`: the visits this device told, newest first
+ * (`toldPlaces`).
  */
 export function wereAt(
   places: readonly RecentPlace[] | undefined,
@@ -62,10 +67,10 @@ export function wereAt(
   told: readonly string[],
 ): RecentPlace | null {
   const p = places?.[0];
-  return p && !openedOn(p) && !told.includes(recentKey(p)) ? p : null;
+  return p && !openedOn(p) && !told.includes(visitKey(p)) ? p : null;
 }
 
-/** The places a device told (`wereAt`), from its storage, whatever it held. */
+/** The visits a device told (`wereAt`), from its storage, whatever it held. */
 export function toldPlaces(raw: string | null): string[] {
   try {
     const list = JSON.parse(raw ?? "[]") as unknown;
@@ -77,7 +82,7 @@ export function toldPlaces(raw: string | null): string[] {
 
 /** The stored list once `p` was told: it first. */
 export const withTold = (told: readonly string[], p: RecentPlace) =>
-  JSON.stringify([recentKey(p), ...told.filter((k) => k !== recentKey(p))].slice(0, TOLD_MAX));
+  JSON.stringify([visitKey(p), ...told.filter((k) => k !== visitKey(p))].slice(0, TOLD_MAX));
 
 /** "Você estava em #vendas", "Você estava conversando com Nina", "Você estava em “Preço do plano anual”". */
 export function wereAtText(t: TFunction, p: RecentPlace): string {
