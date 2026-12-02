@@ -227,4 +227,10 @@ test("a webhook run's prompt holds none of its creator's own memory; a scheduled
   const scheduled = await promptOf(await scheduledRun(f, v.dev.id, general));
   expect(scheduled).toContain("Zanzibar");
   expect(scheduled).not.toContain("so it works for nobody");
+
+  // The right hand's block is built for whoever it talks to: a webhook's run talks to nobody.
+  const rightHand = await rightHandOf(f);
+  await openPersonAgentDm(f.db, f.org.id, f.owner.id, rightHand.id);
+  expect(await promptOf(await webhookRun(f, rightHand.id, { type: "dm" }))).not.toContain("# Who you talk to");
+  expect(await promptOf(await scheduledRun(f, rightHand.id, { type: "dm" }))).toContain("# Who you talk to");
 });

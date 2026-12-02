@@ -1303,7 +1303,9 @@ export async function buildRunContext(
   const place = isRightHand(agent) ? await seatPlace(db, run) : null;
   // In a person's own DM, a teammate's message (a reply it was asked for, a follow-up) is still for that person, as
   // the run is: the same text as their own turns, so the conversation's session goes on.
-  const talksTo = place ? (requester ?? (await dmPersonBehind(db, agent, run))) : null;
+  // A webhook's run talks to nobody (`fedByWebhook`): it gets the nobody-behind block, not its creator's.
+  const talksTo =
+    place && !routineBriefOf(trigger.meta)?.webhook ? (requester ?? (await dmPersonBehind(db, agent, run))) : null;
   const rightHand =
     place && talksTo
       ? await rightHandPrompt(
@@ -1866,7 +1868,7 @@ async function routineContext(
   const block = [
     `# This is a routine run\nYour routine «${name}» started this run: background work that nobody watches. Nobody waits for a reply here and nothing you write here is posted; your message reaches people only through hand_off, which posts it in ${place}.`,
     `Its instructions, set up by ${creator ?? "its creator"}:\n${(row?.prompt ?? trigger.body).trim()}`,
-    `What it may do: what you can do in any other run. Besides reading, you may change things inside agentes.chat that people can undo (issues, memory, wiki, Drive files) and work on your own branches (agentes/${agent.handle}/…) and their pull requests. ${routineAsks(agent.approvalsLevel, place)} You may also reach other agents and post where ${who} can: tell_agent leaves an agent a note (it wakes and works on it), ask_agent asks one something (the answer reaches you, or ${place} once this run ended), post_message posts in a channel ${who} can post in (an @mention there wakes that agent), and send_dm writes only to ${who}; only agents ${who} can talk to are reached. An @mention in your hand_off message also wakes an agent of ${place} to work on it, as asked by ${who} (one outside it hears nothing: use tell_agent): mention an agent there only when it should act, and not one you already handed it to with tell_agent. ${brief.webhook ? "Searching the web and opening pages ask a person first here, since a page you open could carry out what you read." : "The web is yours to read (search, open pages, your browser) like anywhere else."}`,
+    `What it may do: what you can do in any other run. Besides reading, you may change things inside agentes.chat that people can undo (issues, memory, wiki, Drive files) and work on your own branches (agentes/${agent.handle}/…) and their pull requests. ${routineAsks(agent.approvalsLevel, place)} You may also reach other agents and post where ${who} can: tell_agent leaves an agent a note (it wakes and works on it), ask_agent asks one something (the answer reaches you, or ${place} once this run ended), post_message posts in a channel ${who} can post in (an @mention there wakes that agent), and send_dm writes only to ${who}; only agents ${who} can talk to are reached. An @mention in your hand_off message also wakes an agent of ${place} to work on it, as asked by ${who} (one outside it hears nothing: use tell_agent): mention an agent there only when it should act, and not one you already handed it to with tell_agent. ${brief.webhook && agent.approvalsLevel !== "never" ? "Searching the web and opening pages ask a person first here, since a page you open could carry out what you read." : "The web is yours to read (search, open pages, your browser) like anywhere else."}`,
     listed("approved")
       ? `Approved ahead for this run: a person already approved these exact actions for this time. Do each now with run_approved_action and its id: it goes out without asking. Don't do them any other way, then report how it went.\n${listed("approved")}`
       : "",

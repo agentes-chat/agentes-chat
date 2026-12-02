@@ -634,5 +634,5 @@ seat (ADR 0175) and think with the AI of the person behind the message, as a men
 
 A routine's run reads for its creator only where they alone read what it says (`readByCreatorAlone`). That no longer holds when a plain webhook's calls feed the run (`fedByWebhook`, ADR 0106): anyone holding the address wrote its text, so `rightHandReader` returns null even when it reports in the creator's own DM.
 
-- **What follows.** No personal mailbox (`personalUseCheck`), no personal Vault item (`vaultPersonOfRun`), and `search_context` keeps the reach of a run nobody is behind. The creator's person-scoped memory isn't retrieved for it and their rules aren't applied (`ruleReaderOf`). The web asks first (ADR 0144 addendum of this date).
+- **What follows.** No personal mailbox (`personalUseCheck`), no personal Vault item (`vaultPersonOfRun`), and `search_context` keeps the reach of a run nobody is behind. The creator's person-scoped memory isn't retrieved for it and their rules aren't applied (`ruleReaderOf`). Its prompt is the block of a run nobody is behind, not one built for the creator. The web asks first unless it never asks (ADR 0144 addendum of this date).
 - **What stays.** It still posts only where its creator can, and approvals still go to them. Scheduled, manual, email and connector routines read for their creator as before.

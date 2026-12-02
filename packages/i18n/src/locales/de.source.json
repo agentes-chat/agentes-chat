@@ -22289,7 +22289,7 @@
     "value": "Only who can change the routine sees its address."
   },
   "routines.webhook.nobody": {
-    "value": "Runs started by a call work without the creator's mail, Vault and memory, and ask before using the web."
+    "value": "Runs started by a call work without the creator's mail, Vault and memory."
   },
   "routines.webhook.methods": {
     "value": "Accepted methods"

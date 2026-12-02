@@ -55,4 +55,4 @@ Consequences: a routine that groups its calls can run up to 3 runs at once withi
 
 ## Addendum: a call's run acts for nobody (2026-12-02)
 
-Anyone holding the address writes what a call's run reads, and the address is a bearer secret. So such a run, and one its report or work woke, acts for nobody (`fedByWebhook`): not the creator's mailboxes, Vault items, memory or rules, and the web asks a person first. It still posts where the creator can and asks them for approvals. The routine's page says so under Webhook. Details in ADR 0144 and ADR 0137 §13, addenda of this date.
+Anyone holding the address writes what a call's run reads, and the address is a bearer secret. So such a run, and one its report or work woke, acts for nobody (`fedByWebhook`): not the creator's mailboxes, Vault items, memory or rules, and the web asks a person first unless its agent never asks. It still posts where the creator can and asks them for approvals. The routine's page says so under Webhook. Details in ADR 0144 and ADR 0137 §13, addenda of this date.
