@@ -3414,6 +3414,9 @@ test.if(posix)("copy or cut keys bring the page's selection back, read before th
     // Nothing selected, or the page couldn't be asked: empty.
     selected = undefined;
     expect(await t.manager.input(dev, copy("c", 2))).toMatchObject({ copied: "" });
+    // A page that answers past the cap (its own `slice` replaced) is cut on the runner too.
+    selected = "a".repeat(BROWSER_LIMITS.copiedText + 10);
+    expect((await t.manager.input(dev, copy("c", 2))).copied).toHaveLength(BROWSER_LIMITS.copiedText);
     // Not a copy: Ctrl+Alt+C, Ctrl+A, a plain c.
     relay.received.length = 0;
     for (const events of [copy("c", 3), copy("a", 2), copy("c", 0)]) {

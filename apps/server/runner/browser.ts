@@ -5191,7 +5191,11 @@ export class BrowserManager {
         // Before the keys: a cut takes the selection away.
         if (copiesSelection(e)) {
           const seen = await this.toPage(session, stream, { action: "evaluate", script: SELECTED_TEXT });
-          copied = isRecord(seen?.data) && typeof seen.data.result === "string" ? seen.data.result : "";
+          // Capped here as well: the script runs in the page's own world, where the page can replace `slice`.
+          copied =
+            isRecord(seen?.data) && typeof seen.data.result === "string"
+              ? seen.data.result.slice(0, BROWSER_LIMITS.copiedText)
+              : "";
         }
         let ok = true;
         for (const command of relayCommands(e, stream.input)) {
