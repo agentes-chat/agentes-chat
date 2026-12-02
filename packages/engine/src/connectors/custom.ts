@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { BlobStore, PubSub } from "@agenteschat/adapters";
 import { AwsRoleRefused, AwsRoleUnavailable } from "@agenteschat/adapters/aws-role";
 import { and, asc, type Database, type Executor, eq, inArray, isNull, like, schema, sql } from "@agenteschat/db";
-import { getAgent } from "../agents";
+import { getAgent, requireAgentManager } from "../agents";
 import { cancelApprovalsOn, publishApproval, releaseUnasked } from "../approvals";
 import { recordAudit } from "../audit";
 import { caches } from "../cache";
@@ -93,8 +93,7 @@ import {
 import { checkRequestHeaders, type RequestHeader } from "./request-headers";
 import { type McpServerInfo, refreshServerIcon } from "./server-icon";
 
-const { connectorConnections, customTools, oauthStates, agentScopes, agents, approvalRules, connectorToolPins } =
-  schema;
+const { connectorConnections, customTools, oauthStates, agentScopes, agents, approvalRules } = schema;
 
 export const CUSTOM_PREFIX = "custom:";
 export const isCustom = (c: Pick<ConnectorConnection, "connector">) => c.connector.startsWith(CUSTOM_PREFIX);
@@ -327,14 +326,21 @@ export const instructionsOf = (session: Pick<McpSession, "instructions">): strin
  */
 export async function keepInstructions(
   db: Database,
-  c: Pick<ConnectorConnection, "id" | "orgId" | "instructions">,
+  c: Pick<ConnectorConnection, "id" | "orgId" | "instructions" | "serverUrl">,
   said: string | null,
 ) {
   if (c.instructions === said) return;
+  // Only at the address it was listed from: a connection moved since keeps none of the old server's (ADR 0271 §5).
   await db
     .update(connectorConnections)
     .set({ instructions: said })
-    .where(and(eq(connectorConnections.id, c.id), eq(connectorConnections.orgId, c.orgId)));
+    .where(
+      and(
+        eq(connectorConnections.id, c.id),
+        eq(connectorConnections.orgId, c.orgId),
+        eq(connectorConnections.serverUrl, c.serverUrl),
+      ),
+    );
   caches.connections.delete(`${c.orgId}:active`);
 }
 
@@ -669,8 +675,9 @@ export async function storeCustomConnection(
   if (target) {
     // An agent's own connection that changed its kind of sign-in goes to the address it was given (`moving`): what was
     // given or kept for the old server alone goes: its account, its "Aprovar sempre" rules, the requests still waiting
-    // on its tools, the definitions its tools were pinned to and its instructions. Its grants and its tools' levels
-    // stay (ADR 0271 §5).
+    // on its tools and its instructions. Its grants and its tools' levels stay, and so do their pins: a tool the new
+    // server describes otherwise is classified again and its change audited, as when a server changes it (ADR 0117,
+    // ADR 0271 §5).
     const into = target.id;
     const { row, canceled } = await deps.db.transaction(async (tx) => {
       const [updated] = await tx
@@ -685,12 +692,12 @@ export async function storeCustomConnection(
         .returning();
       if (!moving) return { row: updated, canceled: [] };
       await tx.delete(approvalRules).where(eq(approvalRules.connectionId, into));
-      await tx.delete(connectorToolPins).where(eq(connectorToolPins.connectionId, into));
       return { row: updated, canceled: await cancelApprovalsOn(tx, input.orgId, [into], input.actorId) };
     });
     if (!row) throw new Error("connection update returned nothing");
-    if (deps.pubsub) {
-      for (const a of canceled) await publishApproval({ db: deps.db, pubsub: deps.pubsub }, a, "approval.decided");
+    // Out of the chat and the approvers' inboxes, as any canceled request (the apps hear it where pubsub is set).
+    for (const a of canceled) {
+      await publishApproval({ db: deps.db, pubsub: deps.pubsub }, a, "approval.decided").catch(() => {});
     }
     caches.connections.delete(`${input.orgId}:active`);
     caches.scopes.deletePrefix(`${input.orgId}:`);
@@ -881,6 +888,10 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
       .where(and(eq(connectorConnections.id, c.id), eq(connectorConnections.status, "active")));
     throw new ToolsUnreadable(reason, { cause: error });
   }
+  // A listing begun before the connection moved to another address (ADR 0271 §5) writes nothing of the old server.
+  if (!(await stillAt(deps.db, c))) {
+    throw new ValidationError("The connection moved to another address", "connector.address_changed");
+  }
   if (account) await keepAccount(deps.db, c, account);
   const composio = composioServiceOf(c.serverUrl);
   if (!composio) await seedToolPins(deps.db, c, listed);
@@ -976,6 +987,15 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
   caches.connections.delete(toolsKey(c));
   await refreshServerIcon(deps, c, info).catch(() => {});
   deps.onConnected?.(c);
+}
+
+/** Whether the connection is still at the address `c` was read with (an agent's own may move: ADR 0271 §5). */
+async function stillAt(db: Database, c: Pick<ConnectorConnection, "id" | "serverUrl">) {
+  const [now] = await db
+    .select({ serverUrl: connectorConnections.serverUrl })
+    .from(connectorConnections)
+    .where(eq(connectorConnections.id, c.id));
+  return now?.serverUrl === c.serverUrl;
 }
 
 /** The server as stored now (a listing may have just changed its icon). */
@@ -1158,7 +1178,7 @@ async function storedSignIn(deps: CustomDeps, orgId: string, connectionId: strin
   if (c.authType === AWS_ROLE) {
     if (secret?.awsRole) return { awsRole: { agentId: c.agentId, ...secret.awsRole } };
     // Its sealed sign-in can't be opened (a key no longer configured): typed again, never read as no agent's.
-    throw new ValidationError("Type the agent's role again", "connector.role_arn");
+    throw new ValidationError("Type the agent's role again", "connector.role_again");
   }
   const client = secret?.client;
   if (!client) throw new ValidationError("Type the client's secret again", "connector.client_secret");
@@ -1170,6 +1190,17 @@ async function storedSignIn(deps: CustomDeps, orgId: string, connectionId: strin
       ...(client.scope ? { scopes: client.scope } : {}),
     },
   };
+}
+
+/**
+ * The agent an own connection is made for: one the actor manages, since the connection is granted to it whole (as
+ * `setAgentScopes` asks: ADR 0085 addendum of 2026-11-17).
+ */
+async function ownAgent(db: Database, actorId: string, orgId: string, agentId: string) {
+  const agent = await getAgent(db, orgId, agentId);
+  if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found", "agent.not_found");
+  await requireAgentManager(db, actorId, orgId, agent.id);
+  return agent;
 }
 
 /** An agent's own sign-in kept on its connection: a client (ADR 0270) or a role (ADR 0271). */
@@ -1200,8 +1231,7 @@ async function connectAsRole(
     role: AgentAwsRole;
   },
 ): Promise<CustomConnectStart> {
-  const agent = await getAgent(deps.db, orgId, input.role.agentId);
-  if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found", "agent.not_found");
+  const agent = await ownAgent(deps.db, actorId, orgId, input.role.agentId);
   const role = { roleArn: input.role.roleArn, audience: input.role.audience };
   const token = await awsRoleToken(deps, role, orgId).catch((error) => {
     if (error instanceof AwsRoleRefused) {
@@ -1210,6 +1240,22 @@ async function connectAsRole(
     if (error instanceof AwsRoleUnavailable) throw new ValidationError(error.message, "connector.role_unavailable");
     throw error;
   });
+  // The server at the address takes the token before anything is kept or moved: a wrong address or audience is said
+  // now, never found after a move took away what was given for the old server.
+  const probe = await probeMcpServer(
+    deps,
+    input.serverUrl,
+    secretHeaders({ accessToken: token.accessToken }, input.serverUrl),
+  ).catch((error) => {
+    if (error instanceof ValidationError && error.code === "connector.oauth_discovery") return null;
+    throw error;
+  });
+  if (probe?.kind !== "open") {
+    throw new ValidationError(
+      "The server didn't take the role's token: check its address and audience",
+      "connector.role_not_taken",
+    );
+  }
   const { connection, outcome } = await storeCustomConnection(deps, {
     orgId,
     actorId,
@@ -1250,8 +1296,7 @@ async function connectAsAgent(
   orgId: string,
   input: { serverUrl: string; label: string; connectionId?: string; client: AgentClient },
 ): Promise<CustomConnectStart> {
-  const agent = await getAgent(deps.db, orgId, input.client.agentId);
-  if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found", "agent.not_found");
+  const agent = await ownAgent(deps.db, actorId, orgId, input.client.agentId);
   const clientId = input.client.clientId.trim();
   if (!CLIENT_ID.test(clientId)) throw new ValidationError("Check the client ID", "connector.oauth_client_id");
   const clientSecret = input.client.clientSecret.trim();

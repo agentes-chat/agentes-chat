@@ -26,16 +26,21 @@ last token has ended, its role.
    `awsRole: { agentId, roleArn, audience }`. `roleArn` is an IAM role's ARN (`arn:aws:iam::<12 digits>:role/<name>`,
    nothing else: `connector.role_arn`); `audience` is the one audience the token is for (no list, no space:
    `connector.role_audience`). Both are checked before AWS or the server hears of them. A first token is fetched before
-   anything is kept: AWS refusing this server the role or its token (`AccessDenied`) is a 400
-   `connector.role_refused`, AWS not answering a 400 `connector.role_unavailable`, and nothing is stored. It is the
-   team's connection, never a person's, with no key, headers or client beside it (`connector.client_alone`).
+   anything is kept: AWS refusing this server the role or its token (`AccessDenied`, or a request it can never take)
+   is a 400 `connector.role_refused`, AWS not answering a 400 `connector.role_unavailable`; then the server at the
+   address must take that token (an MCP `initialize` with it), else a 400 `connector.role_not_taken`; in each case
+   nothing is stored or moved. It is the team's connection, never a person's, with no key, headers or client beside it
+   (`connector.client_alone`), made only by who manages the agent (`requireAgentManager`, as granting it any scope
+   asks; an agent's own client of ADR 0270 too).
 2. **The token**: this server's own AWS identity (an ECS task role from the container's credentials, else whatever the
    SDK's default chain finds; never a key of ours) calls `sts:AssumeRole` on `roleArn` with `SourceIdentity` and
    `RoleSessionName` both the role's name (the last part of the ARN) and `ExternalId` the agent's workspace id, then,
    as that role, `sts:GetWebIdentityToken` with `Audience: [audience]`, `DurationSeconds: 300`,
    `SigningAlgorithm: RS256`, at the STS endpoint of `AWS_ROLE_STS_REGION` (GetWebIdentityToken has no global
    endpoint). Unset, the server signs nobody in by a role: `connector.aws_role_off`. The token goes as
-   `Authorization: Bearer`, as any access token does. Each of the two calls ends within 10 s, its one retry included
+   `Authorization: Bearer`, as any access token does. Its end is kept on this server's clock: its own lifetime
+   (`exp` minus `iat`, both AWS's) from when it was asked for, so a clock that leads or lags AWS's neither cuts it
+   short (a fetch on every call) nor holds it past its end; STS's `Expiration` when the token doesn't say. Each of the two calls ends within 10 s, its one retry included
    (a timeout throws; the SDK's default only warns), so neither outlives the 30 s lease of point 3.
    The external id is the confused-deputy guard AWS documents: a role's ARN is no secret, and every workspace on this
    server asks as the same AWS identity, so without it any workspace's admin who knows another's agent role could
@@ -51,14 +56,18 @@ last token has ended, its role.
 4. **Nothing secret is kept**, and nothing is shown: the ARN and the audience are not secrets, but they sit sealed beside
    the token as ADR 0270's client does, and appear in no view, answer, tool, prompt or log beyond `auth_type: aws_role`.
 5. **One connection is one agent's**, exactly as ADR 0270's point 4: every rule there that names an agent's own
-   sign-in holds for both kinds (`signsInAsAgent`). Reconectar with nothing typed asks again as the kept role. An
+   sign-in holds for both kinds (`signsInAsAgent`). Reconectar with nothing typed asks again as the kept role (one whose sealed role can't be opened any more asks for it
+   to be typed again: `connector.role_again`). An
    agent's own connection may change its kind of sign-in in place, a role for a client or a client for a role, for the
    same agent only: its id, name, tools' decisions and grants stay, the other kind's secret is erased, and because the
    company's people and agents may have different doors, it takes the address sent with it (`movesTo`). A move to
    another address takes away what was given or kept for the old server alone: its "Aprovar sempre" rules, the
-   requests still waiting on its tools (canceled), the definitions its tools were pinned to and its instructions, and
-   the account it reached; the audit entry names where it came from. A call already on its way with the row as it was
-   never reaches the new address, neither its token nor a retry (`connector.address_changed`). Any other Reconectar stays at the connection's own address, as before.
+   requests still waiting on its tools (canceled, and out of the chat and the approvers' inboxes), its instructions and
+   the account it reached; the audit entry names where it came from. Its tools' pins stay: a tool the new server
+   describes otherwise is classified again and its change audited, as when a server changes a tool (ADR 0117). A call
+   or a listing already on its way with the row as it was never reaches the new address, neither its token nor a
+   retry, and writes nothing of the old server on the moved row: tools, levels or instructions
+   (`connector.address_changed`). Any other Reconectar stays at the connection's own address, as before.
    A 401 drops the token the refused call was sent with, compared by its header, so a token the call fetched itself is
    not sent again and one another process fetched meanwhile stays.
 

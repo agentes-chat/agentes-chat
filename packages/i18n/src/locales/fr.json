@@ -17181,6 +17181,8 @@
       "awsRoleOff": "Les agents ne peuvent pas encore se connecter ici avec un rôle AWS. Un administrateur l'active avec `AWS_ROLE_STS_REGION`.",
       "roleRefused": "AWS a refusé le rôle de l'agent. Vérifiez que le rôle fait confiance à l'identité AWS sous laquelle ces agents s'exécutent.",
       "roleUnavailable": "AWS n’a pas pu fournir de jeton pour le rôle de l’agent pour l’instant. Réessaie dans une minute.",
+      "roleAgain": "Saisissez à nouveau le rôle et l'audience de l'agent : ceux enregistrés ne sont plus lisibles.",
+      "roleNotTaken": "Le serveur à cette adresse n'a pas accepté le jeton du rôle. Vérifiez l'adresse et l'audience.",
       "addressChanged": "Cette connexion vient de changer d'adresse. Réessayez."
     },
     "wiki": {

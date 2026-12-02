@@ -16678,6 +16678,8 @@
       "awsRoleOff": "Agenten kunnen hier nog niet inloggen met een AWS-rol. Een beheerder zet het aan met `AWS_ROLE_STS_REGION`.",
       "roleRefused": "AWS heeft de rol van de agent geweigerd. Controleer of de rol de AWS-identiteit vertrouwt waaronder deze agenten draaien.",
       "roleUnavailable": "AWS kon nu geen token voor de rol van de agent geven. Probeer het over een minuut opnieuw.",
+      "roleAgain": "Typ de rol en de doelgroep van de agent opnieuw: de opgeslagen zijn niet meer te lezen.",
+      "roleNotTaken": "De server op dit adres nam het token van de rol niet aan. Controleer het adres en de doelgroep.",
       "addressChanged": "Deze verbinding is net naar een ander adres verhuisd. Probeer het opnieuw."
     },
     "wiki": {

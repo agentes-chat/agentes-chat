@@ -61,8 +61,26 @@ const SESSION_SECONDS = 900;
  */
 const CALL_MS = 10_000;
 
-/** STS's words for a refusal: STS's own query errors say `AccessDenied`, its newer JSON ones `AccessDeniedException`. */
-const REFUSED = new Set(["AccessDenied", "AccessDeniedException"]);
+/**
+ * STS's words for a refusal: STS's own query errors say `AccessDenied`, its newer JSON ones `AccessDeniedException`;
+ * a request STS can never take (an audience it refuses) is refused too, so it isn't asked again as if STS were busy.
+ */
+const REFUSED = new Set(["AccessDenied", "AccessDeniedException", "ValidationError", "InvalidParameterValue"]);
+
+/**
+ * When a token ends on this server's clock: its own lifetime (`exp` minus `iat`, both on AWS's clock) from when it was
+ * asked for, so a clock ahead of AWS's neither cuts its life short (every call fetching again) nor, behind, holds it
+ * past its end. Null when the token doesn't say: STS's `Expiration` is used.
+ */
+export function endOnOurClock(token: string, asked: number): Date | null {
+  try {
+    const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"));
+    const life = Number(claims?.exp) - Number(claims?.iat);
+    return Number.isFinite(life) && life > 0 && life <= 3600 ? new Date(asked + life * 1000) : null;
+  } catch {
+    return null;
+  }
+}
 
 type Sdk = typeof import("@aws-sdk/client-sts");
 
@@ -119,6 +137,7 @@ export function createStsRoleTokens(
         credentials: { accessKeyId: c.AccessKeyId, secretAccessKey: c.SecretAccessKey, sessionToken: c.SessionToken },
       });
       try {
+        const asked = Date.now();
         const got = await asRole
           .send(
             new GetWebIdentityTokenCommand({
@@ -132,7 +151,10 @@ export function createStsRoleTokens(
             throw said("token", error);
           });
         if (!got.WebIdentityToken || !got.Expiration) throw new AwsRoleUnavailable("token", "empty");
-        return { token: got.WebIdentityToken, expiresAt: got.Expiration };
+        return {
+          token: got.WebIdentityToken,
+          expiresAt: endOnOurClock(got.WebIdentityToken, asked) ?? got.Expiration,
+        };
       } finally {
         asRole.destroy();
       }

@@ -17116,6 +17116,8 @@ export const ptBR = {
       roleRefused:
         "A AWS recusou a função do agente. Confira se a função confia na identidade da AWS com que estes agentes rodam.",
       roleUnavailable: "A AWS não conseguiu dar um token para a função do agente agora. Tente de novo em um minuto.",
+      roleAgain: "Digite de novo a função e o público do agente: os guardados não podem mais ser lidos.",
+      roleNotTaken: "O servidor neste endereço não aceitou o token da função. Confira o endereço e o público.",
       addressChanged: "Esta conexão acabou de mudar de endereço. Tente de novo.",
     },
     /** Restricted wiki pages (ADR 0023). */
