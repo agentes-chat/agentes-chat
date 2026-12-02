@@ -22,6 +22,7 @@ import {
   identityUnknown,
   keyRemovalText,
   newestUsage,
+  nextAccountOf,
   offersSignInAgain,
   onSeveralComputers,
   orderAccounts,
@@ -362,6 +363,7 @@ export function useAccountActions(
   const status = useAiStatus(orgId);
   const move = useMoveAccountInOrder(orgId);
   const loginsOf = (a: Account) => ownOf(a).logins;
+  const ai = useAiAccounts(orgId);
   const refetch = () => void qc.invalidateQueries({ queryKey: keys.aiAccounts(orgId) });
   const failed = () => {
     errorHaptic();
@@ -394,15 +396,18 @@ export function useAccountActions(
       for (const key of [keys.agents(orgId), keys.aiStatus(orgId), keys.agentBrain(orgId, agent.id)])
         void qc.invalidateQueries({ queryKey: key });
     }, failed);
-  const remove = (a: Account) =>
+  const remove = (a: Account) => {
+    // Where its agents go: another account of its owner's of its kind there, else none.
+    const next = nextAccountOf(loginsOf(a), ai.data?.hub?.accounts ?? ai.data?.accounts ?? []);
     Alert.alert(
       t("aiAccounts.page.disconnectTitle", { label: a.label }),
       [
         a.usedBy.length > 0
-          ? t("aiAccounts.page.disconnectAgents", {
+          ? t(next ? "aiAccounts.page.disconnectMoves" : "aiAccounts.page.disconnectAgents", {
               count: a.usedBy.length,
               agents: names(a.usedBy),
               computer: computerOf(a.computer),
+              ...(next ? { next: accountTitle(t, next) } : {}),
             })
           : t("aiAccounts.page.disconnectNone", { computer: computerOf(a.computer) }),
         ...(endsOnClaude(a, machineOf(a)) ? [t("aiAccounts.page.revokeOnClaude")] : []),
@@ -429,6 +434,7 @@ export function useAccountActions(
         },
       ],
     );
+  };
   const put = (accountId: string, index: number | null) => {
     if (index === null) return;
     move.mutate(
