@@ -14,6 +14,7 @@ import {
   ownAddresses,
   PROBLEM_TEXT,
   phoneLinkRefreshMs,
+  showNoneFound,
   terminalStartCommand,
   topFound,
   typedServer,
@@ -89,6 +90,20 @@ describe("discovery", () => {
       { server: "http://127.0.0.1:4310", where: "here", problem: "no-owner" },
       { server: mini, where: "tailnet", problem: "server-too-old" },
     ]);
+  });
+
+  test("'No server found' only after the search, with nothing found and no address typed", () => {
+    expect(showNoneFound(false, 0, "")).toBe(true);
+    expect(showNoneFound(false, 0, "   ")).toBe(true);
+    expect(showNoneFound(true, 0, ""), "still looking").toBe(false);
+    expect(showNoneFound(false, 1, ""), "found one").toBe(false);
+    // Under a typed address it would read as "your address is wrong".
+    expect(showNoneFound(false, 0, "box.example.com")).toBe(false);
+  });
+
+  test("its words say where the app looked, not that the address is wrong", () => {
+    const i18n = createDesktopI18n("en", "mac");
+    expect(i18n.t("desktop.connect.noneFound")).toBe("No server found on this Mac or your Tailscale network.");
   });
 });
 

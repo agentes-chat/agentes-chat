@@ -8,7 +8,13 @@ import { Button, ComputerPortrait, Input, PixelSpinner } from "@agenteschat/ui";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost } from "../../app";
-import { INSTALL_COMMAND, type LinkView, type OwnAddresses, PROBLEM_TEXT } from "../../control/first-run";
+import {
+  INSTALL_COMMAND,
+  type LinkView,
+  type OwnAddresses,
+  PROBLEM_TEXT,
+  showNoneFound,
+} from "../../control/first-run";
 import { tailscaleFrom } from "../../control/local-server";
 import { serverKind, serverName } from "../../control/server";
 import { useTailnet } from "../../hooks";
@@ -160,7 +166,7 @@ export function Connect({
           <span className="dk-shimmer">{t("desktop.connect.looking")}</span>
         </p>
       ) : (
-        found.length === 0 && (
+        showNoneFound(looking, found.length, address) && (
           <p className="dk-first__hint dk-first__lookagain">
             {t("desktop.connect.noneFound")}{" "}
             <button type="button" className="ac-link dk-link" onClick={again}>

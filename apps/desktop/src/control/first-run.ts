@@ -70,6 +70,13 @@ export function foundServers(candidates: readonly Candidate[], checks: readonly 
   return out;
 }
 
+/**
+ * "No server found" once the search ended empty, and only while no address is typed: right under a typed address it
+ * would read as about that address.
+ */
+export const showNoneFound = (looking: boolean, found: number, address: string): boolean =>
+  !looking && found === 0 && address.trim() === "";
+
 /** What can go wrong with an address, in the words of `desktop.connect.*`. */
 export type ConnectProblem =
   | ServerProblem

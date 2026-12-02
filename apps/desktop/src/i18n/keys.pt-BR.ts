@@ -390,7 +390,7 @@ export const desktopPtBR = {
     foundNoOwner: "Esperando a conta de dono",
     use: "Usar",
     setUp: "Configurar",
-    noneFound: "Nenhum servidor encontrado.",
+    noneFound: "Nenhum servidor encontrado neste {{device}} nem na sua rede Tailscale.",
     lookAgain: "Procurar de novo",
     tailnetOff:
       "O Tailscale está desligado neste {{device}}, então os servidores da sua rede do Tailscale não aparecem aqui.",
