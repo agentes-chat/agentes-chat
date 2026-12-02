@@ -1950,13 +1950,16 @@ export async function keepSignedInAccount(
   const now = new Date();
   const { kept, agentIds } = await deps.db.transaction(async (tx) => {
     if (duplicate) {
+      // Only the agents the copy serves (its own "Usar em agentes"); the others are released as on any removal.
+      const serves = sql`exists (select 1 from ${machineAccounts} where ${machineAccounts.orgId} = ${orgId}
+        and ${machineAccounts.id} = ${duplicate.id} and ${accountServesSql(sql`"agents"."owner_user_id"`)})`;
       const moved = await tx
         .update(agents)
         .set({ brainAccountId: duplicate.id, updatedAt: now })
-        .where(and(eq(agents.orgId, orgId), eq(agents.brainAccountId, row.id)))
+        .where(and(eq(agents.orgId, orgId), eq(agents.brainAccountId, row.id), serves))
         .returning({ id: agents.id });
-      await tombstone(tx, orgId, [row.id], now);
-      return { kept: duplicate, agentIds: moved.map((a) => a.id) };
+      const released = await tombstone(tx, orgId, [row.id], now);
+      return { kept: duplicate, agentIds: [...moved.map((a) => a.id), ...released] };
     }
     const [fresh] = await tx
       .update(machineAccounts)

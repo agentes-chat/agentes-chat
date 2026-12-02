@@ -1161,7 +1161,27 @@ test("signing in again as another account: Usar keeps that one for the account's
   expect(await accountRow(CLAUDE_ID)).toMatchObject({ status: "active", email: "bob@example.com" });
 
   // Signed in again there as an account its owner already has for all agents: the agent moves there, this one goes.
-  await addAccount(machineId, OTHER_ID, "claude_code", { email: "walt@example.com", plan: "max", shared: true });
+  // The copy is only for its owner's agents: a member's agent on this one doesn't follow, it is released.
+  await addAccount(machineId, OTHER_ID, "claude_code", {
+    email: "walt@example.com",
+    plan: "max",
+    shared: true,
+    useMode: "owner",
+  });
+  const [theirs] = await f.db
+    .insert(schema.agents)
+    .values({
+      orgId: f.org.id,
+      name: "Theo",
+      handle: "theo",
+      model: "claude-sonnet-5-5",
+      ownerUserId: member.id,
+      machineId,
+      brain: "claude_code",
+      brainAccountId: CLAUDE_ID,
+      brainAccountLentBy: member.id,
+    })
+    .returning();
   await f.db
     .update(schema.machineAccounts)
     .set({ status: "signed_out" })
@@ -1172,6 +1192,11 @@ test("signing in again as another account: Usar keeps that one for the account's
   ];
   expect(await use("walt@example.com")).toMatchObject({ id: OTHER_ID });
   expect((await agentRow()).brainAccountId).toBe(OTHER_ID);
+  const [theo] = await f.db
+    .select()
+    .from(schema.agents)
+    .where(eq(schema.agents.id, theirs?.id ?? ""));
+  expect(theo).toMatchObject({ brainAccountId: null, brain: "model" });
   expect((await accountRow(CLAUDE_ID))?.status ?? "gone").not.toBe("signed_out");
   expect(runner.calls.filter((c) => c.action === "remove").map((c) => (c as { accountId: string }).accountId)).toEqual([
     CLAUDE_ID,
