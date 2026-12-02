@@ -494,12 +494,11 @@ export function githubAppRoutes(deps: AppDeps) {
       if (!(await deps.adapters.rateLimiter.consume(`github-app-manifest:${user.id}`, MANIFEST_STARTS)).allowed) {
         return apiError(c, 429, "rate_limited", "Too many tries. Wait a minute.");
       }
-      const input = c.req.valid("json");
-      const asked = oauthReturnTo(input.returnTo);
+      const asked = oauthReturnTo(c.req.valid("json").returnTo);
       const returnTo = isDesktopReturn(asked) ? desktopReturnPath(asked) : asked.startsWith("/") ? asked : "/";
       const state = issueManifestState(deps.config.AGENTES_SECRET, { userId: user.id, returnTo });
       const startUrl = `${base}/api/app/github-app/manifest/start?state=${encodeURIComponent(state)}`;
-      if (!input.handover) return c.json({ startUrl }, 200);
+      if (!c.req.valid("json").handover) return c.json({ startUrl }, 200);
       const current = await sessionOf(deps.auth, c.req.raw.headers);
       if (!current) return apiError(c, 401, "unauthorized", "Sign in to continue");
       const { token } = await mintBrowserSignIn(deps.auth, current.session.token);
