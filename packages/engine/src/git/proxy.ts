@@ -448,9 +448,11 @@ async function proxyGit(
   const told = new Set<string>();
   /** Someone else's branches by ref: pushed with a grant, or named once to the agent. */
   const others = new Map<string, string>();
+  const own = new Set<string>();
   for (const cmd of request.commands) {
     const verdict = refRule(cmd, agent.handle, agent.previousHandles, host.id);
-    if ("refused" in verdict) {
+    if ("ok" in verdict) own.add(cmd.ref);
+    else if ("refused" in verdict) {
       reasons.set(cmd.ref, verdict.refused);
       told.add(verdict.kind === "delete" && host.deleteBranch ? onHost(DELETE_BRANCHES_POINTER) : verdict.refused);
     } else if ("grant" in verdict) others.set(cmd.ref, verdict.grant);
@@ -520,7 +522,7 @@ async function proxyGit(
     }
     commits = pack.commits.length;
     for (const cmd of request.commands) {
-      if (cmd.oldOid === ZERO_OID) continue;
+      if (cmd.oldOid === ZERO_OID || own.has(cmd.ref)) continue;
       // Fast-forward only: the new tip must descend from the old one.
       const walk = walkToOld(pack.commits, cmd.oldOid, cmd.newOid);
       let ok = walk.reached;
@@ -531,7 +533,7 @@ async function proxyGit(
         ok = host.descends ? await host.descends(at, bearer, parsed.path, cmd.oldOid, oid).catch(() => false) : false;
       }
       if (!ok) {
-        const why = "not a fast-forward (force pushes are not allowed)";
+        const why = `not a fast-forward (force pushes go only to agentes/${agent.handle}/…)`;
         reasons.set(cmd.ref, why);
         told.add(why);
       }

@@ -1094,7 +1094,14 @@ export function readOnlyCall(
 const SENSITIVE_KINDS: ReadonlyArray<{ what: string; rules: readonly string[] }> = [
   {
     what: "This is a merge",
-    rules: ["Bash(git merge)", "Bash(git merge *)", "Bash(git -C * merge *)", "Bash(gh pr merge *)"],
+    rules: [
+      "Bash(git merge)",
+      "Bash(git merge *)",
+      "Bash(git -C * merge *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh stack merge)",
+      "Bash(gh stack merge *)",
+    ],
   },
   {
     what: "This is a deploy",
