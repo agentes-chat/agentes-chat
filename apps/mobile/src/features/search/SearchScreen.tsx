@@ -171,7 +171,7 @@ export function SearchScreen() {
                   <RecentPlaceRow key={`${p.channelId}:${p.threadId ?? ""}`} place={p} divider={i > 0} />
                 ))}
               </View>
-            ) : places.isPending ? null : list.rows.length > 0 ? (
+            ) : places.isLoading ? null : list.rows.length > 0 ? (
               <View>
                 <SectionHeader title={t("mobile.find.conversations")} />
                 {list.rows

@@ -42,6 +42,7 @@ import { useMissionsWaitingYou } from "@/components/missions/MissionWaiting";
 import { goToTarget, useNotificationOpener } from "@/components/NotificationOpen";
 import { Face, Headline, SystemFace } from "@/components/NotificationParts";
 import { useOrg } from "@/components/org-context";
+import { openPalette } from "@/components/palette";
 import { HomeMural } from "@/components/widgets/HomeMural";
 import { WidgetNoticeActions, widgetNoticeLine } from "@/components/widgets/WidgetNotice";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -390,11 +391,7 @@ function Continue({ now }: { now: number }) {
         title={t("recents.title")}
         aside={
           places.length > CONTINUE_ROWS ? (
-            <button
-              type="button"
-              className="home-sec__more"
-              onClick={() => window.dispatchEvent(new Event("agentes:palette"))}
-            >
+            <button type="button" className="home-sec__more" onClick={openPalette}>
               {t("home.seeAll")}
             </button>
           ) : null
