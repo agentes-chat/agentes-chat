@@ -3758,7 +3758,6 @@ export const en = {
     /** Its "Computador" row where the workspace's computer runs every agent as one OS user: the place is a folder. */
     computerOneUser:
       "Your own folder and browser on the workspace's computer. It runs every agent as one user: other agents' commands there can read them, and only who connected it takes control. A Linux server set up with --system keeps each place apart.",
-    /** "Workspace powers" on its page: what only the right hand does, one line each (`RIGHT_HAND_POWERS`). */
     /**
      * Where the viewer's own right hand works (ADR 0175, amendment of 2026-12-02): the workspace's computer or one they
      * connected. Only what they ask in their own conversation with it runs there.
@@ -3789,6 +3788,7 @@ export const en = {
       savedWorkspace: "{{name}} now works on the workspace's computer.",
       open: "Open",
     },
+    /** "Workspace powers" on its page: what only the right hand does, one line each (`RIGHT_HAND_POWERS`). */
     powers: {
       title: "Workspace powers",
       help: "Only your right hand does these.",

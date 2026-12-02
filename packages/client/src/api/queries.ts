@@ -7373,7 +7373,6 @@ export function useSetAgentOwnMcp(orgId: string, agentId: string) {
 
 // ── Connected computers ─────────────────────────────────────────────────────
 
-/** `pollMs`: also refetch this often (while waiting for a new machine to pair); events keep it live otherwise. */
 /** Where the viewer's own right hand works and where it may move (ADR 0175). */
 export const useRightHandPlace = (orgId: string, enabled = true) => {
   const api = useApi();
@@ -7401,6 +7400,7 @@ export function useSetRightHandPlace(orgId: string) {
   });
 }
 
+/** `pollMs`: also refetch this often (while waiting for a new machine to pair); events keep it live otherwise. */
 export const useMachines = (orgId: string, enabled = true, pollMs: number | false = false) => {
   const api = useApi();
   return useQuery({
