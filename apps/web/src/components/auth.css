@@ -230,7 +230,12 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
   :is(.auth__who-change, .auth__place-change, .auth__fine a)::after {
     content: "";
     position: absolute;
-    inset: calc((1lh - var(--touch-target)) / 2) calc(-1 * var(--space-1));
+    inset: calc((18px - var(--touch-target)) / 2) calc(-1 * var(--space-1));
+  }
+  @supports (top: 1lh) {
+    :is(.auth__who-change, .auth__place-change, .auth__fine a)::after {
+      inset: calc((1lh - var(--touch-target)) / 2) calc(-1 * var(--space-1));
+    }
   }
 }
 .auth__help {
