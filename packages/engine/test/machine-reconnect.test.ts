@@ -215,6 +215,48 @@ describe("reconnecting a computer", () => {
     expect((await authenticateMachine(f.db, paired.token))?.id).toBe(paired.machineId);
   });
 
+  test("connected to another workspace: the old one is marked, and the computer comes back to it as that row", async () => {
+    f = await setup();
+    const paired = await pairedWithAgent();
+    const { organization: other } = await createOrganization(f.db, f.owner.id, { name: "Other" });
+
+    const s = await start(paired.machineId, paired.token);
+    // It is connected now: confirming it elsewhere takes it from here. Which workspace only to a member of it.
+    expect((await getDeviceCode(deps(), s.userCode, f.owner.id)).connected).toEqual({ orgId: f.org.id });
+    const zed = await addUser(f.db, "zed");
+    expect((await getDeviceCode(deps(), s.userCode, zed.id)).connected).toEqual({ orgId: null });
+    const moved = await confirmDeviceCode(deps(), f.owner.id, other.id, s.userCode, {});
+    expect(moved.id).not.toBe(paired.machineId);
+    // Not before the computer takes its token: until then it hasn't left.
+    expect((await machineRow(paired.machineId)).movedToMachineId).toBeNull();
+    const there = await pollDeviceToken(deps(), s.deviceCode);
+    if (!there.ok) throw new Error(there.error);
+    expect((await machineRow(paired.machineId)).movedToMachineId).toBe(moved.id);
+    const [old] = await listMachines(f.db, f.owner.id, f.org.id);
+    expect(old).toMatchObject({ id: paired.machineId, movedAway: true });
+
+    // Paired again from that computer: it comes back here as the same row, with its agent, and the other is marked.
+    const back = await start(there.machineId, there.token);
+    const view = await getDeviceCode(deps(), back.userCode, f.owner.id);
+    expect(view.reconnect).toMatchObject({ machineId: paired.machineId, orgId: f.org.id });
+    expect(view.connected).toEqual({ orgId: other.id });
+    expect((await confirmDeviceCode(deps(), f.owner.id, f.org.id, back.userCode, {})).id).toBe(paired.machineId);
+    // An uncollected come-back stays (it predates its code), as any reconnect.
+    const late = () => new Date(Date.now() + 11 * 60_000);
+    expect(await pollDeviceToken({ ...deps(), now: late }, back.deviceCode)).toMatchObject({ ok: false });
+    expect((await machineRow(paired.machineId)).deletedAt).toBeNull();
+
+    const again = await start(there.machineId, there.token);
+    await confirmDeviceCode(deps(), f.owner.id, f.org.id, again.userCode, {});
+    const home = await pollDeviceToken(deps(), again.deviceCode);
+    expect(home).toMatchObject({ ok: true, machineId: paired.machineId });
+    expect((await machineRow(paired.machineId)).movedToMachineId).toBeNull();
+    expect((await machineRow(moved.id)).movedToMachineId).toBe(paired.machineId);
+    expect(await computerTarget(f.db, f.org.id, f.agent.id)).toMatchObject({ machineId: paired.machineId });
+    const [here] = await listMachines(f.db, f.owner.id, f.org.id);
+    expect(here?.movedAway).toBe(false);
+  });
+
   test("the person who paired it may reconnect it without being an admin", async () => {
     f = await setup();
     const bia = await addMember(f.db, f.org.id, "member", "bia");
