@@ -12803,6 +12803,30 @@ export const en = {
     createKeywords: "create new add",
     empty: "Nothing for “{{q}}”.",
   },
+  /** Where you were, on any device (`GET …/recents`): Home's card, the phone's Chats and ⌘K's first rows. */
+  recents: {
+    title: "Pick up where you left off",
+    palette: "Where you were",
+    where: {
+      channel: "Channel",
+      dm: "Direct message",
+      thread: "Thread in #{{channel}}",
+      threadDm: "Thread with {{name}}",
+      task: "Task",
+      file: "File conversation",
+      code: "Code",
+    },
+    wrote: "You wrote {{when}}",
+    read: "You read it {{when}}",
+    unread: "New messages",
+    /** The one-time line when the app opens somewhere else than where you were last (on another device). */
+    wereAt: {
+      channel: "You were in {{name}}",
+      dm: "You were talking with {{name}}",
+      titled: "You were in “{{name}}”",
+    },
+    open: "Open",
+  },
   /** Code (ADR 0215): sessions where a request is worked on in its own git worktree on an agent's computer. */
   codeSessions: {
     /** The beta notice, once, the first time the Code page opens: what the mode is, as a diff. */
@@ -18331,11 +18355,11 @@ export const en = {
       tasksChange: "Tasks at once here: {{max}}. Change it below.",
       tasksOwner: "Tasks at once here: {{max}}. The person who connected it can change that.",
       tasksUpdate: "Tasks at once here: {{max}}. Update its app to change that from here.",
-      /** Under a busy computer's pill where tasks start on room and none fits now: why, and when the next starts. */
+      /** Under a busy computer's pill where tasks start on room and none fits now: why, and when another can. */
       tasksNoMemory:
-        "No room for another task right now: {{gb, number}} GB of memory free. The next one starts when one ends.",
-      tasksNoCpu:
-        "No room for another task right now: the processor is nearly full. The next one starts when it calms down.",
+        "No room for another task right now: {{gb, number}} GB of memory free. Another can start once a running task ends or is canceled.",
+      /** Only a note: a busy processor never holds a task. */
+      tasksNoCpu: "The processor is busy right now, so tasks may run slower.",
       tasksPushing: "Pushing harder: {{gb, number}} GB of memory free. Your own apps may slow down.",
       offline: "Agents wait for it to come back.",
       offlineSeen: "Last seen {{time}}. Agents wait for it to come back.",
@@ -21969,6 +21993,13 @@ export const en = {
       backPlaceholder: "Optional: anything {{name}} should know?",
       /** Handing back: opens the optional note. */
       addNote: "Leave a note",
+      /** In control of an agent's request: where a code or a password goes (not the note, not the chat). */
+      typeHint: "Codes and passwords go right into the page's field.",
+      /** A hand-back note shaped like a code or a password: it isn't sent until the person chooses. */
+      noteSecret: "This looks like a code or a password. A note doesn't go into the field: type it right there.",
+      /** Types the note into the page's focused field instead of sending it. */
+      typeInPage: "Type it in the page",
+      sendAnyway: "Send anyway",
     },
     now: {
       ready: "Ready on {{computer}}",

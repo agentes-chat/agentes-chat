@@ -11697,6 +11697,28 @@
     "createKeywords": "创建 新建 添加 create new",
     "empty": "没有找到“{{q}}”相关内容。"
   },
+  "recents": {
+    "title": "从上次离开的地方继续",
+    "palette": "最近去过的地方",
+    "where": {
+      "channel": "频道",
+      "dm": "私信",
+      "thread": "#{{channel}} 中的话题",
+      "threadDm": "与 {{name}} 的话题",
+      "task": "任务",
+      "file": "文件对话",
+      "code": "代码"
+    },
+    "wrote": "你{{when}}发过消息",
+    "read": "你{{when}}看过",
+    "unread": "新消息",
+    "wereAt": {
+      "channel": "你刚才在 {{name}}",
+      "dm": "你刚才在和 {{name}} 聊天",
+      "titled": "你刚才在“{{name}}”"
+    },
+    "open": "打开"
+  },
   "codeSessions": {
     "beta": {
       "title": "Coding mode 处于测试阶段",
@@ -17056,8 +17078,8 @@
       "tasksChange": "这里同时运行的任务数：{{max}}。在下方更改。",
       "tasksOwner": "这里同时运行的任务数：{{max}}。连接它的人可以更改。",
       "tasksUpdate": "这里同时运行的任务数：{{max}}。更新它的应用后即可在这里更改。",
-      "tasksNoMemory": "现在没有余量再开一个任务：空闲内存 {{gb, number}} GB。有一个结束后，下一个就会开始。",
-      "tasksNoCpu": "现在没有余量再开一个任务：处理器几乎满载。等它缓下来，下一个就会开始。",
+      "tasksNoMemory": "现在没有余量再开一个任务：可用内存 {{gb, number}} GB。等一个进行中的任务结束或被取消后，就能再开一个。",
+      "tasksNoCpu": "处理器现在很忙，任务可能会变慢。",
       "tasksPushing": "正在加大马力：空闲内存 {{gb, number}} GB。你自己的应用可能会变慢。",
       "offline": "智能体会等它回来。",
       "offlineSeen": "上次在线 {{time}}。智能体会等它回来。",
@@ -20379,7 +20401,11 @@
       "backLabel_female": "给 {{name}} 的备注",
       "backPlaceholder": "可选：有什么需要 {{name}} 知道的吗？",
       "backPlaceholder_female": "可选：有什么需要 {{name}} 知道的吗？",
-      "addNote": "留个言"
+      "addNote": "留个言",
+      "typeHint": "验证码和密码请直接输入到页面的输入框里。",
+      "noteSecret": "这看起来像验证码或密码。留言不会填进输入框，请直接在输入框里输入。",
+      "typeInPage": "输入到页面",
+      "sendAnyway": "仍然发送"
     },
     "now": {
       "ready": "已在 {{computer}} 上就绪",

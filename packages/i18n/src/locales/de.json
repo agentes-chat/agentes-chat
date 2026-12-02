@@ -12123,6 +12123,28 @@
     "createKeywords": "erstellen neu hinzufügen create new",
     "empty": "Nichts zu „{{q}}“."
   },
+  "recents": {
+    "title": "Weitermachen, wo du aufgehört hast",
+    "palette": "Wo du warst",
+    "where": {
+      "channel": "Kanal",
+      "dm": "Direktnachricht",
+      "thread": "Thread in #{{channel}}",
+      "threadDm": "Thread mit {{name}}",
+      "task": "Aufgabe",
+      "file": "Unterhaltung zur Datei",
+      "code": "Code"
+    },
+    "wrote": "Du hast {{when}} geschrieben",
+    "read": "Du hast {{when}} gelesen",
+    "unread": "Neue Nachrichten",
+    "wereAt": {
+      "channel": "Du warst in {{name}}",
+      "dm": "Du warst im Gespräch mit {{name}}",
+      "titled": "Du warst in „{{name}}“"
+    },
+    "open": "Öffnen"
+  },
   "codeSessions": {
     "beta": {
       "title": "Coding mode ist in der Beta",
@@ -17627,8 +17649,8 @@
       "tasksChange": "Aufgaben gleichzeitig hier: {{max}}. Unten änderst du das.",
       "tasksOwner": "Aufgaben gleichzeitig hier: {{max}}. Wer ihn verbunden hat, kann das ändern.",
       "tasksUpdate": "Aufgaben gleichzeitig hier: {{max}}. Aktualisiere seine App, um das von hier zu ändern.",
-      "tasksNoMemory": "Gerade kein Platz für eine weitere Aufgabe: {{gb, number}} GB Arbeitsspeicher frei. Die nächste startet, sobald eine fertig ist.",
-      "tasksNoCpu": "Gerade kein Platz für eine weitere Aufgabe: Der Prozessor ist fast voll ausgelastet. Die nächste startet, sobald er sich beruhigt.",
+      "tasksNoMemory": "Gerade kein Platz für eine weitere Aufgabe: {{gb, number}} GB Arbeitsspeicher frei. Eine weitere kann starten, sobald eine laufende Aufgabe endet oder abgebrochen wird.",
+      "tasksNoCpu": "Der Prozessor ist gerade ausgelastet, Aufgaben laufen deshalb eventuell langsamer.",
       "tasksPushing": "Mehr herausholen: {{gb, number}} GB Arbeitsspeicher frei. Deine eigenen Apps können langsamer werden.",
       "offline": "Agenten warten, bis es zurück ist.",
       "offlineSeen": "Zuletzt gesehen {{time}}. Agenten warten, bis es zurück ist.",
@@ -20953,7 +20975,11 @@
       "backTitle": "An {{name}} zurückgeben",
       "backLabel": "Notiz für {{name}}",
       "backPlaceholder": "Optional: Gibt es etwas, das {{name}} wissen sollte?",
-      "addNote": "Notiz hinterlassen"
+      "addNote": "Notiz hinterlassen",
+      "typeHint": "Codes und Passwörter gehören direkt in das Feld der Seite.",
+      "noteSecret": "Das sieht nach einem Code oder Passwort aus. Eine Notiz landet nicht im Feld: Gib es direkt dort ein.",
+      "typeInPage": "Auf der Seite eingeben",
+      "sendAnyway": "Trotzdem senden"
     },
     "now": {
       "ready": "Bereit auf {{computer}}",
