@@ -676,6 +676,8 @@ describe("Criar conta (e-mail novo)", () => {
     await settle(4);
     expect(router.state.location.pathname).toBe("/login");
     expect((screen().getByLabelText("E-mail") as HTMLInputElement).value).toBe("ana@example.com");
+    // Read once: signing out later in this tab opens an empty sign-in.
+    expect(sessionStorage.getItem("agentes.signIn.email")).toBeNull();
   });
 });
 

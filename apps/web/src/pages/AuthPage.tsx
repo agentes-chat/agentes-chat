@@ -134,7 +134,6 @@ export function PasswordHelp({ password }: { password: string }) {
   );
 }
 
-/** Under a name step's field: a soft line, never a block, when what's typed there looks like a password. */
 /** A legal page: this app's own (`/terms`) opens in place, so the form keeps what was typed and Back returns to it. */
 function LegalLink({ url, onLeave, children }: { url: string; onLeave?: () => void; children: ReactNode }) {
   const path = inAppPath(url, ownOrigins());
@@ -175,6 +174,7 @@ export function TermsLine({
   );
 }
 
+/** Under a name step's field: a soft line, never a block, when what's typed there looks like a password. */
 export function NameHint({ name }: { name: string }) {
   const { t } = useTranslation();
   if (!looksLikePassword(name)) return null;
@@ -220,6 +220,10 @@ export function AuthPage({
   const config = useAuthConfig();
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState(() => initialEmail ?? sessionStore.get(STORAGE_KEYS.signInEmail) ?? "");
+  // Read once: a later visit to the sign-in (after signing out) starts empty again.
+  useEffect(() => {
+    sessionStore.remove(STORAGE_KEYS.signInEmail);
+  }, []);
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
