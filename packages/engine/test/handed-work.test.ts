@@ -364,11 +364,14 @@ describe("the agent that handed it goes on when a step of its own waits on the r
   const TOTALS = "Total this month's invoices by client.";
 
   /** @dev hands Atlas the invoices, ends its turn, and Atlas posts its report home. */
-  async function handedAndBack(options: { confidential?: boolean } = {}) {
+  async function handedAndBack(options: { confidential?: boolean; mode?: "auto" | "always"; stopped?: boolean } = {}) {
     await addAgent("Atlas");
     const dev = await devRun(REQUEST);
-    await tell(dev, "@atlas", TOTALS);
-    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, dev.id));
+    await tell(dev, "@atlas", TOTALS, options.mode ? { resume_on_result: options.mode } : {});
+    await f.db
+      .update(schema.agentRuns)
+      .set(options.stopped ? { status: "canceled", error: `canceled_by:${f.owner.id}` } : { status: "done" })
+      .where(eq(schema.agentRuns.id, dev.id));
     if (options.confidential)
       await f.db
         .insert(schema.confidentialThreads)
@@ -418,6 +421,59 @@ describe("the agent that handed it goes on when a step of its own waits on the r
     expect(events.find((e) => e.type === "agent.consulted")).toMatchObject({ kind: "note", goesOn: false });
   });
 
+  test("explicit auto still lets the judge leave a completed delegation alone", async () => {
+    f = await setup({ askAgent: true, judge: judging(0.1) });
+    const { runs, notices } = await handedAndBack({ mode: "auto" });
+    expect(runs).toHaveLength(1);
+    expect(notices).toHaveLength(1);
+    expect(refsOf(notices[0])?.wake).toBeUndefined();
+    expect(judged("hand_off_next")).toHaveLength(1);
+  });
+
+  test("an explicit continuation wakes the sender once after the delegate reports home", async () => {
+    f = await setup({ askAgent: true, judge: () => 0.1 });
+    await addAgent("Atlas");
+    const dev = await devRun(REQUEST);
+    await tell(dev, "@atlas", TOTALS, { resume_on_result: "always" });
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, dev.id));
+    const [c] = await consultations();
+    const delegate = await runOf(c?.targetRunId);
+    await reports(delegate, "The totals by client are in the shared sheet.");
+    await onConsultedRunFinished({ db: f.db, pubsub: f.pubsub, judge: f.context.judge }, delegate, "done");
+
+    const notices = await replies();
+    expect(notices).toHaveLength(1);
+    expect(refsOf(notices[0])).toMatchObject({ wake: "1", home: "1" });
+    const woken = (await devRuns()).filter((r) => r.id !== dev.id);
+    expect(woken).toHaveLength(1);
+    expect(woken[0]?.triggerMessageId).toBe(notices[0]?.id ?? "");
+    expect(judged("note_reply")).toHaveLength(0);
+    expect(judged("hand_off_next")).toHaveLength(0);
+  });
+
+  test("an explicit continuation delivers a heads-up as news only", async () => {
+    f = await setup({ askAgent: true, judge: judging(0.9) });
+    await addAgent("Atlas");
+    const dev = await devRun(REQUEST);
+    await tell(dev, "@atlas", "The previous numbers are in the shared sheet.", {
+      heads_up: true,
+      resume_on_result: "always",
+    });
+    const [note] = await consultations();
+    expect(note).toMatchObject({ status: "answered", targetRunId: null });
+    expect(await replies()).toHaveLength(0);
+    expect(await devRuns()).toHaveLength(1);
+  });
+
+  test("an explicit continuation reports without waking a sender the person stopped", async () => {
+    f = await setup({ askAgent: true, judge: judging(0.9) });
+    const { runs, notices } = await handedAndBack({ mode: "always", stopped: true });
+    expect(runs).toHaveLength(1);
+    expect(notices).toHaveLength(1);
+    expect(refsOf(notices[0])?.wake).toBeUndefined();
+    expect(judged("hand_off_next")).toHaveLength(0);
+  });
+
   test("a judge that can't answer here wakes nobody; one that fails wakes the sender", async () => {
     f = await setup({ askAgent: true, judge: failing(new JevOffError()) });
     expect((await handedAndBack()).runs).toHaveLength(1);
@@ -432,11 +488,11 @@ describe("the agent that handed it goes on when a step of its own waits on the r
     expect(judged("hand_off_next")).toHaveLength(0);
   });
 
-  test("a sender still at work takes the result into its turn, without asking the judge", async () => {
+  test.each(["auto", "always"])("a sender still at work takes the result into its turn in %s mode", async (mode) => {
     f = await setup({ askAgent: true, judge: judging(0.1) });
     await addAgent("Atlas");
     const dev = await devRun(REQUEST);
-    await tell(dev, "@atlas", TOTALS);
+    await tell(dev, "@atlas", TOTALS, { resume_on_result: mode });
     await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, dev.id));
     const [c] = await consultations();
     await reports(await runOf(c?.targetRunId), "The totals by client are in the shared sheet.");
