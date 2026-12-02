@@ -1751,7 +1751,8 @@
       "empty.appVersion",
       "empty.crashDetails",
       "skills.one.text",
-      "openOnPhone.tabComputer"
+      "openOnPhone.tabComputer",
+      "referrals.open"
     ],
     "it": [
       "devices.threads",
@@ -2882,7 +2883,8 @@
       "sidebarColumn.label",
       "sidebarDms.agentTag",
       "empty.crashDetails",
-      "openOnPhone.tabComputer"
+      "openOnPhone.tabComputer",
+      "referrals.open"
     ],
     "ja": [
       "live.sheet.args.k",
