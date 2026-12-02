@@ -100,6 +100,11 @@ test("the computer reports names, kinds and what each server waits for: never co
     }),
     // A default only where it is the only way a variable is named and isn't empty.
   ).toEqual({ needs: ["BOTH", "BLANK"], optional: ["REGION", "HDR"] });
+  expect(
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: Claude Code's own `${VAR}` syntax, as its config holds it
+    needsOf({ command: "srv", args: ["--region", "${REGION}"], env: { A: "${REGION:-eu}", B: "${X-y}", C: "$Z" } }),
+    // Required on its command line, so not optional; `${X-y}` and `$Z` aren't Claude Code's syntax.
+  ).toEqual({ needs: ["REGION"], optional: [] });
   // A key never goes on a command line, so a variable there isn't one a key could fill.
   // biome-ignore lint/suspicious/noTemplateCurlyInString: Claude Code's own `${VAR}` syntax, as its config holds it
   expect(needsOf({ command: "${BIN}", args: ["--token", "${NOTES_TOKEN}"] })).toEqual({ needs: [], optional: [] });

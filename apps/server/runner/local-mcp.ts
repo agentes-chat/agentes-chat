@@ -69,7 +69,8 @@ const values = (v: unknown): [string, string][] =>
 /**
  * What a server waits for: each `${VAR}` its env, URL or headers name, and each env variable it leaves empty. Names
  * only, never a value: a Vault key of that name can fill it. Not its command or arguments: a key never goes there. A
- * variable named only as `${VAR:-default}` (a default that isn't empty) is `optional`: it starts without it.
+ * variable named only as `${VAR:-default}` (a default that isn't empty) is `optional`: it starts without it. One also
+ * named without a default anywhere, its command line included, stays in `needs`.
  */
 export function needsOf(def: LocalMcpDef): { needs: string[]; optional: string[] } {
   const needs = new Set<string>();
@@ -77,6 +78,8 @@ export function needsOf(def: LocalMcpDef): { needs: string[]; optional: string[]
   const texts = [...strings(def.url), ...values(def.env).map(([, v]) => v), ...values(def.headers).map(([, v]) => v)];
   for (const t of texts) for (const m of t.matchAll(VAR_REF)) if (m[1]) (m[2] ? withDefault : needs).add(m[1]);
   for (const [k, v] of values(def.env)) if (v === "" && LOCAL_MCP_VAR.test(k)) needs.add(k);
+  for (const t of [...strings(def.command), ...strings(def.args)])
+    for (const m of t.matchAll(VAR_REF)) if (m[1] && !m[2] && withDefault.has(m[1])) needs.add(m[1]);
   return {
     needs: [...needs].slice(0, LOCAL_MCP_LIMITS.needs),
     optional: [...withDefault].filter((n) => !needs.has(n)).slice(0, LOCAL_MCP_LIMITS.needs),
