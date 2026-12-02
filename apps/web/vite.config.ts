@@ -4,6 +4,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { preloadLocale } from "./vite-locale-preload";
+import { preloadThemePalette } from "./vite-theme-palette";
 
 // In development the web app runs on Vite (port 5173) and proxies /api,
 // including the WebSocket at /api/ws, to the server (port 3000). In
@@ -17,6 +18,7 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     preloadLocale(),
+    preloadThemePalette(),
     // When this build was made, on its pages: a later build's `agentes-oldest-good` (index.html) is compared with it.
     {
       name: "agentes-build",

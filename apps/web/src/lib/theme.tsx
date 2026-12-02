@@ -11,12 +11,15 @@ import {
   useState,
 } from "react";
 import { STORAGE_KEYS, storage } from "./storage";
+import { DEFAULT_THEME_PALETTE, paletteInMode, readThemePalette, THEME_PALETTE_STORAGE_KEY } from "./theme-palettes";
 
 export type ThemePreference = "light" | "dark" | "system";
 
 interface ThemeContextValue {
   preference: ThemePreference;
   resolved: "light" | "dark";
+  palette: string;
+  setPalette: (value: string) => void;
   setPreference: (value: ThemePreference) => void;
 }
 
@@ -32,6 +35,7 @@ function readPreference(): ThemePreference {
 /** Light/dark via `data-theme` on <html> (tokens.css), following the system unless the person picks one. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(readPreference);
+  const [palette, setPaletteState] = useState(() => readThemePalette(storage.get(THEME_PALETTE_STORAGE_KEY)));
   const [systemDark, setSystemDark] = useState(() => media()?.matches ?? false);
 
   useEffect(() => {
@@ -43,9 +47,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resolved = preference === "system" ? (systemDark ? "dark" : "light") : preference;
-  useEffect(() => {
-    switchTheme(resolved);
-  }, [resolved]);
+  useLayoutEffect(() => {
+    switchTheme(resolved, document.documentElement, paletteInMode(palette, resolved));
+  }, [resolved, palette]);
 
   const setPreference = useCallback((value: ThemePreference) => {
     setPreferenceState(value);
@@ -53,7 +57,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     else storage.set(STORAGE_KEYS.theme, value);
   }, []);
 
-  const value = useMemo(() => ({ preference, resolved, setPreference }), [preference, resolved, setPreference]);
+  const setPalette = useCallback((value: string) => {
+    const palette = readThemePalette(value);
+    setPaletteState(palette);
+    if (palette === DEFAULT_THEME_PALETTE) storage.remove(THEME_PALETTE_STORAGE_KEY);
+    else storage.set(THEME_PALETTE_STORAGE_KEY, palette);
+  }, []);
+
+  const value = useMemo(
+    () => ({ preference, resolved, setPreference, palette, setPalette }),
+    [preference, resolved, setPreference, palette, setPalette],
+  );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

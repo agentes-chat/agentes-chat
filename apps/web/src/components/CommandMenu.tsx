@@ -25,6 +25,7 @@ import { MyFace } from "@/components/ProfilePhoto";
 import { useDirectory } from "@/hooks/useDirectory";
 import { RECENT_ICON } from "@/lib/recents";
 import { type ThemePreference, useTheme } from "@/lib/theme";
+import { DEFAULT_THEME_PALETTE, paletteModeLabel, THEME_PALETTES } from "@/lib/theme-palettes";
 import { SETTINGS_SECTIONS } from "@/pages/settings-sections";
 import { isPaletteShortcut } from "./palette";
 
@@ -279,6 +280,21 @@ export function CommandMenu() {
         keywords: [t("palette.themeKeywords"), t("palette.settingsKeywords")].join(" "),
         mark: <Icon name="bulb" size={16} />,
         onSelect: () => theme.setPreference(value),
+      });
+    }
+    for (const { id, name, colors } of THEME_PALETTES) {
+      if (id === theme.palette) continue;
+      const label = id === DEFAULT_THEME_PALETTE ? t("shell.themePaletteDefault") : name;
+      const mode = paletteModeLabel(colors);
+      list.push({
+        key: `palette:${id}`,
+        group: settingsGroup,
+        label: t("palette.themePaletteOption", { palette: label }),
+        sub: mode ? t(mode) : undefined,
+        keywords: t("palette.themeKeywords"),
+        mark: <Icon name="bulb" size={16} />,
+        searchOnly: true,
+        onSelect: () => theme.setPalette(id),
       });
     }
     // Things to make: a channel, an agent.

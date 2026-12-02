@@ -1,0 +1,471 @@
+[
+  {
+    "id": "absolutely",
+    "name": "Absolutely",
+    "colors": {
+      "light": {
+        "surface": "#f9f9f7",
+        "ink": "#2d2d2b",
+        "accent": "#cc7d5e",
+        "added": "#00c853",
+        "removed": "#ff5f38"
+      },
+      "dark": {
+        "surface": "#2d2d2b",
+        "ink": "#f9f9f7",
+        "accent": "#cc7d5e",
+        "added": "#00c853",
+        "removed": "#ff5f38"
+      }
+    }
+  },
+  {
+    "id": "ayu",
+    "name": "Ayu",
+    "colors": {
+      "dark": {
+        "surface": "#0b0e14",
+        "ink": "#bfbdb6",
+        "accent": "#e6b450",
+        "added": "#7fd962",
+        "removed": "#ea6c73"
+      }
+    }
+  },
+  {
+    "id": "catppuccin",
+    "name": "Catppuccin",
+    "colors": {
+      "light": {
+        "surface": "#eff1f5",
+        "ink": "#4c4f69",
+        "accent": "#8839ef",
+        "added": "#40a02b",
+        "removed": "#d20f39"
+      },
+      "dark": {
+        "surface": "#1e1e2e",
+        "ink": "#cdd6f4",
+        "accent": "#cba6f7",
+        "added": "#a6e3a1",
+        "removed": "#f38ba8"
+      }
+    }
+  },
+  {
+    "id": "codex",
+    "name": "Codex",
+    "colors": {
+      "light": {
+        "surface": "#ffffff",
+        "ink": "#0d0d0d",
+        "accent": "#0169cc",
+        "added": "#00a240",
+        "removed": "#e02e2a"
+      },
+      "dark": {
+        "surface": "#111111",
+        "ink": "#fcfcfc",
+        "accent": "#0169cc",
+        "added": "#00a240",
+        "removed": "#e02e2a"
+      }
+    }
+  },
+  {
+    "id": "synara",
+    "name": "Synara",
+    "colors": {
+      "light": {
+        "surface": "#ffffff",
+        "ink": "#0d0d0d",
+        "accent": "#c74614",
+        "added": "#00a240",
+        "removed": "#e02e2a"
+      },
+      "dark": {
+        "surface": "#111111",
+        "ink": "#fcfcfc",
+        "accent": "#f2612d",
+        "added": "#00a240",
+        "removed": "#e02e2a"
+      }
+    }
+  },
+  {
+    "id": "dracula",
+    "name": "Dracula",
+    "colors": {
+      "dark": {
+        "surface": "#282a36",
+        "ink": "#f8f8f2",
+        "accent": "#ff79c6",
+        "added": "#50fa7b",
+        "removed": "#ff5555"
+      }
+    }
+  },
+  {
+    "id": "everforest",
+    "name": "Everforest",
+    "colors": {
+      "light": {
+        "surface": "#fdf6e3",
+        "ink": "#5c6a72",
+        "accent": "#93b259",
+        "added": "#8da101",
+        "removed": "#f85552"
+      },
+      "dark": {
+        "surface": "#2d353b",
+        "ink": "#d3c6aa",
+        "accent": "#a7c080",
+        "added": "#a7c080",
+        "removed": "#e67e80"
+      }
+    }
+  },
+  {
+    "id": "github",
+    "name": "GitHub",
+    "colors": {
+      "light": {
+        "surface": "#ffffff",
+        "ink": "#1f2328",
+        "accent": "#0969da",
+        "added": "#1a7f37",
+        "removed": "#cf222e"
+      },
+      "dark": {
+        "surface": "#0d1117",
+        "ink": "#e6edf3",
+        "accent": "#1f6feb",
+        "added": "#3fb950",
+        "removed": "#f85149"
+      }
+    }
+  },
+  {
+    "id": "gruvbox",
+    "name": "Gruvbox",
+    "colors": {
+      "light": {
+        "surface": "#fbf1c7",
+        "ink": "#3c3836",
+        "accent": "#458588",
+        "added": "#3c3836",
+        "removed": "#cc241d"
+      },
+      "dark": {
+        "surface": "#282828",
+        "ink": "#ebdbb2",
+        "accent": "#458588",
+        "added": "#ebdbb2",
+        "removed": "#cc241d"
+      }
+    }
+  },
+  {
+    "id": "linear",
+    "name": "Linear",
+    "colors": {
+      "light": {
+        "surface": "#fcfcfd",
+        "ink": "#1b1b1b",
+        "accent": "#5e6ad2",
+        "added": "#52a450",
+        "removed": "#c94446"
+      },
+      "dark": {
+        "surface": "#0f0f11",
+        "ink": "#e3e4e6",
+        "accent": "#606acc",
+        "added": "#69c967",
+        "removed": "#ff7e78"
+      }
+    }
+  },
+  {
+    "id": "lobster",
+    "name": "Lobster",
+    "colors": {
+      "dark": {
+        "surface": "#111827",
+        "ink": "#e4e4e7",
+        "accent": "#ff5c5c",
+        "added": "#22c55e",
+        "removed": "#ff5c5c"
+      }
+    }
+  },
+  {
+    "id": "material",
+    "name": "Material",
+    "colors": {
+      "dark": {
+        "surface": "#212121",
+        "ink": "#eeffff",
+        "accent": "#80cbc4",
+        "added": "#c3e88d",
+        "removed": "#f07178"
+      }
+    }
+  },
+  {
+    "id": "matrix",
+    "name": "Matrix",
+    "colors": {
+      "dark": {
+        "surface": "#040805",
+        "ink": "#b8ffca",
+        "accent": "#1eff5a",
+        "added": "#1eff5a",
+        "removed": "#fa423e"
+      }
+    }
+  },
+  {
+    "id": "monokai",
+    "name": "Monokai",
+    "colors": {
+      "dark": {
+        "surface": "#272822",
+        "ink": "#f8f8f2",
+        "accent": "#99947c",
+        "added": "#86b42b",
+        "removed": "#c4265e"
+      }
+    }
+  },
+  {
+    "id": "night-owl",
+    "name": "Night Owl",
+    "colors": {
+      "dark": {
+        "surface": "#011627",
+        "ink": "#d6deeb",
+        "accent": "#44596b",
+        "added": "#c5e478",
+        "removed": "#ef5350"
+      }
+    }
+  },
+  {
+    "id": "nord",
+    "name": "Nord",
+    "colors": {
+      "dark": {
+        "surface": "#2e3440",
+        "ink": "#d8dee9",
+        "accent": "#88c0d0",
+        "added": "#a3be8c",
+        "removed": "#bf616a"
+      }
+    }
+  },
+  {
+    "id": "notion",
+    "name": "Notion",
+    "colors": {
+      "light": {
+        "surface": "#ffffff",
+        "ink": "#37352f",
+        "accent": "#3183d8",
+        "added": "#008000",
+        "removed": "#a31515"
+      },
+      "dark": {
+        "surface": "#191919",
+        "ink": "#d9d9d8",
+        "accent": "#3183d8",
+        "added": "#4ec9b0",
+        "removed": "#fa423e"
+      }
+    }
+  },
+  {
+    "id": "one",
+    "name": "One",
+    "colors": {
+      "light": {
+        "surface": "#fafafa",
+        "ink": "#383a42",
+        "accent": "#526fff",
+        "added": "#3bba54",
+        "removed": "#e45649"
+      },
+      "dark": {
+        "surface": "#282c34",
+        "ink": "#abb2bf",
+        "accent": "#4d78cc",
+        "added": "#8cc265",
+        "removed": "#e05561"
+      }
+    }
+  },
+  {
+    "id": "oscurange",
+    "name": "Oscurange",
+    "colors": {
+      "dark": {
+        "surface": "#0b0b0f",
+        "ink": "#e6e6e6",
+        "accent": "#f9b98c",
+        "added": "#40c977",
+        "removed": "#fa423e"
+      }
+    }
+  },
+  {
+    "id": "proof",
+    "name": "Proof",
+    "colors": {
+      "light": {
+        "surface": "#f5f3ed",
+        "ink": "#2f312d",
+        "accent": "#3d755d",
+        "added": "#3d755d",
+        "removed": "#ba2623"
+      }
+    }
+  },
+  {
+    "id": "raycast",
+    "name": "Raycast",
+    "colors": {
+      "light": {
+        "surface": "#ffffff",
+        "ink": "#030303",
+        "accent": "#ff6363",
+        "added": "#006b4f",
+        "removed": "#b12424"
+      },
+      "dark": {
+        "surface": "#101010",
+        "ink": "#fefefe",
+        "accent": "#ff6363",
+        "added": "#59d499",
+        "removed": "#ff6363"
+      }
+    }
+  },
+  {
+    "id": "rose-pine",
+    "name": "Rose Pine",
+    "colors": {
+      "light": {
+        "surface": "#faf4ed",
+        "ink": "#575279",
+        "accent": "#d7827e",
+        "added": "#56949f",
+        "removed": "#797593"
+      },
+      "dark": {
+        "surface": "#232136",
+        "ink": "#e0def4",
+        "accent": "#ea9a97",
+        "added": "#9ccfd8",
+        "removed": "#908caa"
+      }
+    }
+  },
+  {
+    "id": "sentry",
+    "name": "Sentry",
+    "colors": {
+      "dark": {
+        "surface": "#2d2935",
+        "ink": "#e6dff9",
+        "accent": "#7055f6",
+        "added": "#8ee6d7",
+        "removed": "#fa423e"
+      }
+    }
+  },
+  {
+    "id": "solarized",
+    "name": "Solarized",
+    "colors": {
+      "light": {
+        "surface": "#fdf6e3",
+        "ink": "#657b83",
+        "accent": "#b58900",
+        "added": "#859900",
+        "removed": "#dc322f"
+      },
+      "dark": {
+        "surface": "#002b36",
+        "ink": "#839496",
+        "accent": "#d30102",
+        "added": "#859900",
+        "removed": "#dc322f"
+      }
+    }
+  },
+  {
+    "id": "temple",
+    "name": "Temple",
+    "colors": {
+      "dark": {
+        "surface": "#02120c",
+        "ink": "#c7e6da",
+        "accent": "#e4f222",
+        "added": "#40c977",
+        "removed": "#fa423e"
+      }
+    }
+  },
+  {
+    "id": "tokyo-night",
+    "name": "Tokyo Night",
+    "colors": {
+      "dark": {
+        "surface": "#1a1b26",
+        "ink": "#a9b1d6",
+        "accent": "#3d59a1",
+        "added": "#449dab",
+        "removed": "#914c54"
+      }
+    }
+  },
+  {
+    "id": "vercel",
+    "name": "Vercel",
+    "colors": {
+      "light": {
+        "surface": "#ffffff",
+        "ink": "#171717",
+        "accent": "#006aff",
+        "added": "#28a948",
+        "removed": "#eb001d"
+      },
+      "dark": {
+        "surface": "#000000",
+        "ink": "#ededed",
+        "accent": "#006efe",
+        "added": "#00ad3a",
+        "removed": "#f13342"
+      }
+    }
+  },
+  {
+    "id": "vscode-plus",
+    "name": "VS Code Plus",
+    "colors": {
+      "light": {
+        "surface": "#ffffff",
+        "ink": "#000000",
+        "accent": "#007acc",
+        "added": "#008000",
+        "removed": "#ee0000"
+      },
+      "dark": {
+        "surface": "#1e1e1e",
+        "ink": "#d4d4d4",
+        "accent": "#007acc",
+        "added": "#369432",
+        "removed": "#f44747"
+      }
+    }
+  }
+]

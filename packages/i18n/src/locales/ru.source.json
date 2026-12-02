@@ -6274,6 +6274,24 @@
   "shell.themeDark": {
     "value": "Dark"
   },
+  "shell.themePalette": {
+    "value": "Color palette"
+  },
+  "shell.themePaletteDefault": {
+    "value": "Default"
+  },
+  "shell.themePaletteDark": {
+    "value": "Dark mode only"
+  },
+  "shell.themePaletteLight": {
+    "value": "Light mode only"
+  },
+  "shell.themePaletteSearch": {
+    "value": "Search palettes"
+  },
+  "shell.themePaletteEmpty": {
+    "value": "No palettes found"
+  },
   "shell.language": {
     "value": "Language"
   },
@@ -29447,6 +29465,9 @@
   },
   "palette.themeOption": {
     "value": "Theme: {{theme}}"
+  },
+  "palette.themePaletteOption": {
+    "value": "Color palette · {{palette}}"
   },
   "palette.themeKeywords": {
     "value": "theme appearance light dark night mode"

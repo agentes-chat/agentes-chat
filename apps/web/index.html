@@ -34,12 +34,25 @@
     <!-- Open tabs on a build older than this (an ISO time, a build's agentes-build) run a known-bad version: they move to this one at the first short pause (lib/app-version.ts). Raise it when a fix must reach every open tab. -->
     <meta name="agentes-oldest-good" content="2026-11-28T22:21:09.359Z" />
     <script>
-      // Apply the saved or system theme before the first paint (no flash).
-      try {
-        var t = localStorage.getItem("agentes.theme");
-        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        document.documentElement.dataset.theme = t;
-      } catch (e) {}
+      // Apply the saved or system theme and its palette before the first paint.
+      (() => {
+        const root = document.documentElement;
+        const read = (key) => {
+          try { return localStorage.getItem(key); } catch { return null; }
+        };
+        const saved = read("agentes.theme");
+        const mode = saved === "light" || saved === "dark"
+          ? saved
+          : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        const palette = read(/* THEME_PALETTE_KEY */ "agentes.themePalette");
+        const colors = /* THEME_PALETTE_COLORS */ {};
+        root.dataset.theme = mode;
+        const side = Object.hasOwn(colors, palette) && colors[palette][mode];
+        if (side) {
+          root.dataset.palette = palette;
+          root.style.setProperty("--boot-side", side);
+        }
+      })();
     </script>
     <script>
       // The app's own files didn't load while the boot sky is up (a deploy replaced them, the connection broke): one
@@ -150,8 +163,8 @@
     </script>
     <style>
       /* Before the app's CSS: the theme's own colour, never white (packages/ui tokens.css --side). */
-      html { background: #f6f9fd; }
-      html[data-theme="dark"] { background: #0b0d11; }
+      html { background: var(--side, var(--boot-side, #f6f9fd)); }
+      html[data-theme="dark"] { background: var(--side, var(--boot-side, #0b0d11)); }
       /* Only when the app takes long (first open, slow network): the boot sky (BootSplash) with the mark.
          Opening from the browser's cache renders the app before it shows. React replaces it. */
       .boot { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #0a3f9c;
