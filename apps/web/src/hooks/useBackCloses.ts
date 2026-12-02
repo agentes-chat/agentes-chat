@@ -123,8 +123,12 @@ export function overlayEntries(
   /** A step back of ours is on its way: writes from elsewhere wait for it. */
   let stepping = false;
   const waiting: Array<() => void> = [];
-  /** Overlays that took no Esc from a Back never get an entry again, so they can't trap the person. */
-  const refused = new WeakSet<Element>();
+  /**
+   * Overlays that took no Esc from a Back get no entry again while they stay open, so they can't trap the person. Only
+   * while open: the drawer's element stays in the page, and one refusal (a dialog over it still on its way out holds
+   * its Esc) must not leave it without an entry for good.
+   */
+  const refused = new Set<Element>();
 
   const stepBack = (to: number) => {
     stepping = true;
@@ -135,14 +139,16 @@ export function overlayEntries(
     if (stepping || (depth === 0 && !entries())) return;
     const open = openOverlays(doc);
     held = held.filter((el) => open.includes(el));
+    for (const el of refused) if (!open.includes(el)) refused.delete(el);
     if (depth > held.length) return stepBack(held.length);
     if (!entries()) return;
     for (const el of open) {
       if (held.includes(el) || refused.has(el) || noEntry(el)) continue;
       if (depth === 0) pageKey = state().__TSR_key;
+      // Pushed first: a push the browser refuses (Safari caps pushes per window of time) throws before the count moves.
+      push({ ...state(), [MARK]: depth + 1 }, "");
       held.push(el);
       depth += 1;
-      push({ ...state(), [MARK]: depth }, "");
     }
   };
 

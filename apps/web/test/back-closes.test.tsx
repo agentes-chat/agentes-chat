@@ -317,6 +317,25 @@ describe("on a touch screen", () => {
     await b.back();
     expect(b.routed()).toBe(1);
   });
+
+  test("an overlay that stays in the page (the drawer) gets its entry back the next time it opens", async () => {
+    const Sheet = ({ open }: { open: boolean }) => (
+      <div role="dialog" aria-label="Gaveta" data-state={open ? "open" : "closed"}>
+        gaveta
+      </div>
+    );
+    const view = render(<Sheet open />);
+    await b.tick();
+    // It ignores this Esc: the Back pops its entry and it stays open.
+    await b.back();
+    expect(b.at()).toBe(0);
+    view.rerender(<Sheet open={false} />);
+    await b.tick();
+    view.rerender(<Sheet open />);
+    await b.tick();
+    expect(b.entries()).toEqual(["/a", "/a*"]);
+    expect(b.at()).toBe(1);
+  });
 });
 
 test("reloaded on an overlay's entry, it steps back to the page's, wherever overlays get entries or not", async () => {
