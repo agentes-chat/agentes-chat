@@ -16324,20 +16324,17 @@ html:not([data-pointer]) .store-item__open:focus-visible {
   min-width: 104px;
   justify-content: center;
 }
-/* A step still to take reads whole, as a MediaRow: the name centred on the mark, its line under both at full width and
-   wrapping (a mark never owns a column beside squeezed words); on a phone its button goes under, full width. */
+/* A step still to take reads whole, as a MediaRow: the name's capitals at the mark's top, its line under both at full
+   width and wrapping (a mark never owns a column beside squeezed words); on a phone its button goes under, full width. */
 .store-item--step .store-item__open {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   column-gap: 14px;
   row-gap: var(--space-2);
 }
 .store-item--step .store-item__text {
   display: contents;
-}
-.store-item--step .store-item__text b {
-  margin-block-start: 0;
 }
 .store-item--step .store-item__text small {
   white-space: normal;
