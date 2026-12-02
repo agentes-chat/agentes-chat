@@ -332,7 +332,7 @@ describe("A server by its address", () => {
       await submit("dk-first-connect");
       await until(() => el.querySelector(".dk-first__problem"));
       expect(el.querySelector(".dk-first__problem")?.textContent).toBe(
-        "Check the address, something like agentes.yourteam.ts.net.",
+        "Check the address, something like agentes.example.com.",
       );
       await press("Back");
       expect(title()).toBe("Welcome to agentes.chat");

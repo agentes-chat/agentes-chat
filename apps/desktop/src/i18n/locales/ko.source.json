@@ -909,7 +909,7 @@
     "value": "Server address"
   },
   "connect.placeholder": {
-    "value": "agentes.yourteam.ts.net"
+    "value": "agentes.example.com"
   },
   "connect.go": {
     "value": "Sign in"
@@ -957,7 +957,7 @@
     "value": "Don't have one yet?"
   },
   "connect.invalid": {
-    "value": "Check the address, something like agentes.yourteam.ts.net."
+    "value": "Check the address, something like agentes.example.com."
   },
   "connect.httpRefused": {
     "value": "{{host}} doesn't use a secure connection (https), and only servers on this {{device}} may go without one. Use its https address or its Tailscale one."

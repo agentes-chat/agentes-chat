@@ -69,7 +69,7 @@
     "value": "Server address"
   },
   "auth.server.placeholder": {
-    "value": "agentes.yourteam.ts.net"
+    "value": "agentes.example.com"
   },
   "auth.server.use": {
     "value": "Use this server"
@@ -108,7 +108,7 @@
     "value": "Now on {{host}}"
   },
   "auth.server.invalid": {
-    "value": "Check the address, something like agentes.yourteam.ts.net."
+    "value": "Check the address, something like agentes.example.com."
   },
   "auth.server.unreachable": {
     "value": "We can't reach {{host}}. Check the address and your connection, and try again."

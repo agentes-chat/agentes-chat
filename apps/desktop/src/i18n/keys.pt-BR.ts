@@ -380,7 +380,7 @@ export const desktopPtBR = {
     title: "Entrar num workspace que já existe",
     lead: "O endereço dele, o mesmo que você abre no navegador.",
     label: "Endereço do servidor",
-    placeholder: "agentes.suaequipe.ts.net",
+    placeholder: "agentes.example.com",
     go: "Entrar",
     checking: "Conferindo…",
     found: "Encontrados",
@@ -397,7 +397,7 @@ export const desktopPtBR = {
     addressHint: "Um endereço com https, ou o do Tailscale, que termina em .ts.net.",
     checkUpdates: "Procurar atualizações",
     noneYet: "Ainda não tem um?",
-    invalid: "Confira o endereço, algo como agentes.suaequipe.ts.net.",
+    invalid: "Confira o endereço, algo como agentes.example.com.",
     httpRefused:
       "{{host}} não usa uma conexão segura (https), e só servidores neste {{device}} podem ficar sem ela. Use o endereço com https dele ou o do Tailscale.",
     noOwner:

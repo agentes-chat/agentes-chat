@@ -422,7 +422,7 @@ export const desktopEn = {
     title: "Sign in to a workspace that already exists",
     lead: "Its address, the same one you open in the browser.",
     label: "Server address",
-    placeholder: "agentes.yourteam.ts.net",
+    placeholder: "agentes.example.com",
     go: "Sign in",
     checking: "Checking…",
     found: "Found",
@@ -441,7 +441,7 @@ export const desktopEn = {
     checkUpdates: "Check for updates",
     /** Under the found servers: none yet, so the always-on install. */
     noneYet: "Don't have one yet?",
-    invalid: "Check the address, something like agentes.yourteam.ts.net.",
+    invalid: "Check the address, something like agentes.example.com.",
     httpRefused:
       "{{host}} doesn't use a secure connection (https), and only servers on this {{device}} may go without one. Use its https address or its Tailscale one.",
     noOwner:
