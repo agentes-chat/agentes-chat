@@ -629,3 +629,36 @@ it is the best fit.
 
 This replaces "the router never picks it" in §2 and in the 2026-11-12 amendment. Its channel runs work in the shared
 seat (ADR 0175) and think with the AI of the person behind the message, as a mention's do.
+
+## Amendment (2026-12-02): its instructions are any agent's, and its block holds in every run (§1, §3)
+
+### Context
+
+People who wanted the right hand to work a certain way had nowhere to say it: its instructions were the product's,
+its page had no Instruções tab, and an admin's change was refused. Its own block also loaded only when a person was
+behind the run (who typed, or whose DM it answered): a run another agent's message started, in a channel or an agents'
+room, read the generic agent block with no instructions. The owner decided it should differ from other agents only
+where it must.
+
+### Decision
+
+- **One plain text of instructions, as any agent's.** `instructions` joins `RIGHT_HAND_EDITABLE`. Whoever may edit it
+  writes them, by the same rule as its other settings (who manages agents; its owner, the workspace's owner), with the
+  same size cap and audit as any agent. The web page gets the agents' own Instruções tab; on the phone its profile has
+  an "O que o <nome> faz" row for who may change them, opening the same Editar screen and field other agents use.
+  `propose_instruction_change` on itself (`my_instructions`) now applies like any agent's.
+- **The product's prompt stays underneath and wins, invisibly.** The run reads its own block first, then
+  `# Your instructions` as any agent does. Nothing on screen shows layers, a product block or precedence. What it may
+  do is still decided in code (cards applied by whoever clicks, scopes, approvals), never by the text.
+- **Its block loads in every run.** The run is for: who wrote; in a person's own DM, that person; the person behind
+  another agent's request or a routine (`rightHandPerson`); else its owner, the person accountable for it. What only a
+  person's own DM may hold (budgets, connected apps, its own features' blocks) stays in that DM: `inDm` now also needs
+  that person to be its only reader. In an agents' room its block leaves "Where you are" to the room's own line.
+- Its role, owner, built-in powers and permanence stay the product's, as does having no "Quem pode editar" list.
+
+### Consequences
+
+This replaces "its instructions are the product's" in §1, §3 and the 2026-11-12 amendment. A chat rule a person gives
+it still holds only by its giver (ADR 0120) and never opens a card another person must decide. Other agents still
+can't report to it (ADR 0148): `ask_agent` and `tell_agent` reach it, and those runs now read its block and
+instructions.

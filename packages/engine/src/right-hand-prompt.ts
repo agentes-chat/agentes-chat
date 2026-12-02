@@ -118,8 +118,8 @@ export function ownCardsLine(personal: boolean, live: readonly LodiSwitch[]) {
 }
 
 /**
- * Its system block in place of an agent's own instructions (ours, shipped with the product): who it is, who it talks
- * to and what they may do, the team as it is now and what isn't set up yet, read live per run and never cached (the
+ * Its system block (ours, shipped with the product), before the instructions admins write as for any agent: who it is,
+ * who it talks to and what they may do, the team as it is now and what isn't set up yet, read live per run and never cached (the
  * snapshot is what this person may see), and the rules of its cards.
  */
 export async function rightHandPrompt(
@@ -129,6 +129,8 @@ export async function rightHandPrompt(
     agent: { id: string; name: string; handle: string };
     personId: string;
     inDm: boolean;
+    /** Out of a DM: a channel people read (default), else a room no person reads, whose own block says where it is. */
+    inChannel?: boolean;
     /** The lanes whose blocks and switches it reads (default: every lane the server has). */
     lanes?: LodiLane[];
     /** What this run has of a computer (`seatPlace`); absent, none. */
@@ -393,7 +395,9 @@ export async function rightHandPrompt(
     rightHandTools(input.computer ?? "none", input.oneUser),
     input.inDm
       ? "# Where you are\nYour private conversation with this person: answer every message. Nobody else reads it."
-      : "# Where you are\nA channel, where you were called by name or found the best fit for the message: answer briefly. Never paste budgets or other agents' apps here, and offer to set things up in your DM with this person.",
+      : input.inChannel === false
+        ? ""
+        : "# Where you are\nA channel, where you were called by name or found the best fit for the message: answer briefly. Never paste budgets or other agents' apps here, and offer to set things up in your DM with this person.",
   ]
     .filter(Boolean)
     .join("\n\n");
