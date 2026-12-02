@@ -196,6 +196,26 @@ export async function installationToken(
   return minted.token;
 }
 
+export async function installationReposToken(
+  app: GitHubAppConfig,
+  http: GitHubHttp,
+  tenant: { db: Database; orgId: string },
+  installationId: number,
+  permissions: AppPermissions[],
+  repositories: string[] | undefined,
+  freshForMs: number,
+): Promise<{ token: string; expiresAt: number } | null> {
+  if (!(await boundToOrg(tenant.db, tenant.orgId, installationId))) return null;
+  const repos = repositories ? [...new Set(repositories.map((r) => r.toLowerCase()))].sort() : undefined;
+  const key = `${tenant.orgId}:#${installationId}:${repos?.join(",") ?? "*"}:${JSON.stringify(permissions)}`;
+  const cached = tokens.get(key);
+  if (cached && cached.expiresAt - Date.now() > freshForMs) return { token: cached.token, expiresAt: cached.expiresAt };
+  const minted = await mint(app, http, installationId, permissions, repos).catch(() => null);
+  if (!minted) return null;
+  tokens.set(key, { ...minted, installationId });
+  return minted;
+}
+
 const bots = new Map<string, { login: string; email: string }>();
 const botMisses = new Map<string, number>();
 

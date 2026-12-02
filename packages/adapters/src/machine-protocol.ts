@@ -7,7 +7,7 @@ import type { MergeDone } from "./command-policy";
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 100;
+export const MACHINE_PROTOCOL_VERSION = 101;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -926,6 +926,7 @@ export const OWN_MCP_PROTOCOL = 99;
  * takes them too. Older runners keep `personalMcp`, every server or none.
  */
 export const LOCAL_MCP_PROTOCOL = 100;
+export const GH_SIGN_IN_PROTOCOL = 101;
 /** Most servers a computer reports, and most Vault keys one server takes. */
 export const LOCAL_MCP_LIMITS = { servers: 40, keys: 10, needs: 20 } as const;
 /** A server's name as `claude mcp add` takes it, and a variable's name. */
@@ -3499,6 +3500,7 @@ export interface AgentScope {
    * to a repository's config. A runner that doesn't know it leaves the checkout's author, the agent.
    */
   author?: CommitAuthor;
+  github?: string;
 }
 
 /** Who a commit is authored as: a name and an address, each one line. */

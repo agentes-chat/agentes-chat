@@ -179,6 +179,7 @@ export * from "./gif-key";
 export * from "./git/branches";
 export * from "./git/co-author-tool";
 export * from "./git/credential";
+export * from "./git/gh-sign-in";
 export * from "./git/github-app";
 export * from "./git/github-app-installs";
 export * from "./git/github-app-settings";

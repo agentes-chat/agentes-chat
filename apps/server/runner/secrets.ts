@@ -12,6 +12,7 @@ import { originOf } from "./browser";
 import { coAuthorEnv, coAuthorHooks, coAuthorLines, commitAuthorEnv } from "./co-authors";
 import { egressProxyEnv } from "./egress-relay";
 import { errnoCode, RunnerError } from "./errors";
+import { GH_TOKEN_NAMES, ghSignInEnv, ownGhSignIn } from "./gh-sign-in";
 import { touchesGitInternals } from "./git-guard";
 import { agentFolderName, isInside, normalizeRequestPath, resolveInWorkspace } from "./paths";
 import { runnerVault } from "./vault";
@@ -577,10 +578,19 @@ export async function agentSecrets(root: string | undefined, agent: AgentScope |
   const author = commitAuthorEnv(agent);
   // ADR 0237: while this computer borrows a person's internet, the agent's programs go out through its proxy.
   const proxy = egressProxyEnv();
+  const givenGhToken = secrets.some(
+    (s) => s.target.kind === "env" && (GH_TOKEN_NAMES as readonly string[]).includes(s.name),
+  );
+  const gh =
+    dir && agent.github && !givenGhToken && !ownGhSignIn(process.env)
+      ? ghSignInEnv(path.join(dir, "gh"), agent.github)
+      : null;
+  if (gh && agent.github) values.push({ name: "GH_TOKEN", value: agent.github });
   if (values.length === 0 && !hooks && Object.keys(author).length === 0 && Object.keys(proxy).length === 0) return null;
   const env: Record<string, string> = { ...proxy };
   // One kept before its name was reserved still never reaches the env.
   for (const s of secrets) if (s.target.kind === "env" && !isReservedSecretName(s.name)) env[s.name] = s.value;
+  if (gh) Object.assign(env, gh);
   if (hooks) Object.assign(env, coAuthorEnv(lines, hooks, { ...process.env, ...env }));
   // After the agent's own values: a kept `GIT_AUTHOR_NAME` never replaces who the request says the commits are by.
   Object.assign(env, author);
