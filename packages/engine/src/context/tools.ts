@@ -1327,6 +1327,8 @@ async function agreedOnCard(ctx: ToolContext, person: string, text: string) {
       choices: agentQuestions.choices,
       answer: agentQuestions.answer,
       messageId: agentQuestions.messageId,
+      channelId: agentQuestions.channelId,
+      threadId: agentQuestions.threadId,
     })
     .from(agentQuestions)
     .where(
@@ -1342,6 +1344,7 @@ async function agreedOnCard(ctx: ToolContext, person: string, text: string) {
     if (saysWords(card.question, text)) return true;
     if (!card.messageId) continue;
     // Message ids are UUIDv7: the run's lead text and its card share one transaction, so ids order them, not times.
+    // Only where the card is: text this run posted elsewhere is not what the person saw above it.
     const [above] = await ctx.db
       .select({ body: messages.body })
       .from(messages)
@@ -1349,6 +1352,8 @@ async function agreedOnCard(ctx: ToolContext, person: string, text: string) {
         and(
           eq(messages.orgId, ctx.orgId),
           eq(messages.agentRunId, ctx.runId),
+          eq(messages.channelId, card.channelId),
+          card.threadId ? eq(messages.threadId, card.threadId) : isNull(messages.threadId),
           isNull(messages.deletedAt),
           lt(messages.id, card.messageId),
         ),
