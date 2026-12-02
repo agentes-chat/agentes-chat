@@ -59,7 +59,8 @@ const movers = new WeakMap<HTMLElement, ListMover>();
  * list or its momentum runs stops it dead: the list stutters. Meanwhile the shift is held as a `translate` on its rows
  * (`--anchor-held` under `data-anchor-held`, layout.css), which moves what is on screen just as far, and handed to
  * `scrollTop` once no finger is down and no scroll came for `SCROLL_QUIET_MS`. Wheels, trackpads and keys move it at
- * once. One per list: its touch listeners go on with the first call, so call it as the list mounts.
+ * once, and so does every touch where the browser anchors scroll itself. One per list: its touch listeners go on with
+ * the first call, so call it as the list mounts.
  */
 export function listMover(list: HTMLElement, clock: Clock = browserClock): ListMover {
   const known = movers.get(list);
@@ -90,10 +91,11 @@ export function listMover(list: HTMLElement, clock: Clock = browserClock): ListM
     }
     touchScroll = false;
     if (held === 0) return;
-    // In one go with the translate: what is on screen stays put.
-    list.scrollTop += held;
+    // In one go with the translate, which goes first: scrollTop is clamped to the extent the rows span untranslated.
+    const dy = held;
     held = 0;
     paint();
+    list.scrollTop += dy;
   };
   const settleSoon = () => {
     if (waiting) return;
@@ -105,23 +107,27 @@ export function listMover(list: HTMLElement, clock: Clock = browserClock): ListM
     lastMove = clock.now();
     if (!fingers) settleSoon();
   };
-  list.addEventListener(
-    "touchstart",
-    () => {
-      fingers = true;
-      touchScroll = true;
-    },
-    { passive: true },
-  );
-  list.addEventListener("touchend", lift, { passive: true });
-  list.addEventListener("touchcancel", lift, { passive: true });
-  list.addEventListener(
-    "scroll",
-    () => {
-      if (touchScroll) lastMove = clock.now();
-    },
-    { passive: true },
-  );
+  // With scroll anchoring (Chromium, Firefox) a write doesn't stop a fling, and a translate changing on the rows would
+  // suppress the browser's own adjustment in that frame: moved at once there, as ever.
+  if (!anchorsScroll()) {
+    list.addEventListener(
+      "touchstart",
+      () => {
+        fingers = true;
+        touchScroll = true;
+      },
+      { passive: true },
+    );
+    list.addEventListener("touchend", lift, { passive: true });
+    list.addEventListener("touchcancel", lift, { passive: true });
+    list.addEventListener(
+      "scroll",
+      () => {
+        if (touchScroll) lastMove = clock.now();
+      },
+      { passive: true },
+    );
+  }
   const mover: ListMover = {
     by(dy) {
       if (dy === 0) return;

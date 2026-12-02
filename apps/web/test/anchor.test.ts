@@ -144,6 +144,39 @@ describe("a shift waits for a touch scroll to go quiet (iOS stops momentum on a 
     expect(list.scrollTop).toBe(1050);
   });
 
+  test("the translate comes off before scrollTop takes the shift: scrollTop is clamped to the untranslated rows", () => {
+    const { list, move, fire, wait } = setup();
+    let top = list.scrollTop;
+    const heldAtWrite: (string | undefined)[] = [];
+    Object.defineProperty(list, "scrollTop", {
+      get: () => top,
+      set: (v: number) => {
+        heldAtWrite.push(list.dataset.anchorHeld);
+        top = v;
+      },
+    });
+    fire("touchstart", 1);
+    move.by(300);
+    fire("touchend");
+    wait(SCROLL_QUIET_MS);
+    expect(top).toBe(1300);
+    expect(heldAtWrite).toEqual([undefined]);
+  });
+
+  test("where the browser anchors scroll itself, a touch holds nothing back", () => {
+    const css = (globalThis as { CSS?: unknown }).CSS;
+    (globalThis as { CSS?: unknown }).CSS = { supports: () => true };
+    try {
+      const { list, move, fire } = setup();
+      fire("touchstart", 1);
+      move.by(120);
+      expect(list.scrollTop).toBe(1120);
+      expect(move.held).toBe(0);
+    } finally {
+      (globalThis as { CSS?: unknown }).CSS = css;
+    }
+  });
+
   test("one mover per list", () => {
     const { el, move } = setup();
     expect(listMover(el)).toBe(move);
