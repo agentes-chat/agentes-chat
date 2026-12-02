@@ -81,15 +81,24 @@ of theirs; for an account whose agents' roles are named `<prefix>-agent-*`:
  "Resource": "arn:aws:iam::<account>:role/<prefix>-agent-*"}
 ```
 
-Each agent's role lists that identity as one of its runtimes and trusts it only with `sts:SourceIdentity` equal to the
-role's name and, for the guard of point 2, `sts:ExternalId` equal to the id of the agentes.chat workspace the agent
-belongs to (the one the connection is posted to):
+Each agent's role lists that identity as one of its runtimes and lets it in only for the agent's workspace
+(`sts:ExternalId`, the guard of point 2: the id of the agentes.chat workspace the connection is posted to) and only
+naming the role (`sts:SourceIdentity` equal to the role's name). That takes three statements, not one: STS
+authorizes `sts:SetSourceIdentity` on a request that carries no external id, so one statement asking both of both
+actions lets nobody in, and IAM Access Analyzer refuses `sts:SourceIdentity` on a statement for `sts:AssumeRole`
+alone; the source identity is required by a deny instead:
 
 ```json
-{"Effect": "Allow", "Principal": {"AWS": "<this server's role>"},
- "Action": ["sts:AssumeRole", "sts:SetSourceIdentity"],
- "Condition": {"StringEquals": {"sts:SourceIdentity": "<role name>", "sts:ExternalId": "<workspace id>"}}}
+[{"Effect": "Allow", "Principal": {"AWS": "<this server's role>"}, "Action": "sts:AssumeRole",
+  "Condition": {"StringEquals": {"sts:ExternalId": "<workspace id>"}}},
+ {"Effect": "Allow", "Principal": {"AWS": "<this server's role>"}, "Action": "sts:SetSourceIdentity",
+  "Condition": {"StringEquals": {"sts:SourceIdentity": "<role name>"}}},
+ {"Effect": "Deny", "Principal": {"AWS": "<this server's role>"}, "Action": "sts:AssumeRole",
+  "Condition": {"StringNotEquals": {"sts:SourceIdentity": "<role name>"}}}]
 ```
+
+The right workspace's id gets in; a missing id, another workspace's id or no source identity are refused (checked
+against a real account's roles on 2026-12-02).
 
 ## Consequences
 
