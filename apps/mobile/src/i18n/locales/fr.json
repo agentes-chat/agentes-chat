@@ -30,7 +30,7 @@
       "line": "Serveur : {{host}} ·",
       "change": "Changer",
       "title": "Où est votre agentes.chat ?",
-      "subtitle": "L'adresse que votre équipe ouvre dans le navigateur.",
+      "subtitle": "L'adresse que vous ouvrez dans le navigateur.",
       "label": "Adresse du serveur",
       "placeholder": "agentes.votreequipe.ts.net",
       "use": "Utiliser ce serveur",

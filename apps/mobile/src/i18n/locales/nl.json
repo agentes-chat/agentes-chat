@@ -30,7 +30,7 @@
       "line": "Server: {{host}} ·",
       "change": "Wijzigen",
       "title": "Waar staat je agentes.chat?",
-      "subtitle": "Het adres dat je team in de browser opent.",
+      "subtitle": "Het adres dat je in de browser opent.",
       "label": "Serveradres",
       "placeholder": "agentes.jouwteam.ts.net",
       "use": "Deze server gebruiken",

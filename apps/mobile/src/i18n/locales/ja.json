@@ -30,7 +30,7 @@
       "line": "サーバー: {{host}} ·",
       "change": "変更",
       "title": "あなたのagentes.chatはどこにありますか？",
-      "subtitle": "チームがブラウザで開いているアドレスです。",
+      "subtitle": "ブラウザで開くアドレス。",
       "label": "サーバーのアドレス",
       "placeholder": "agentes.yourteam.ts.net",
       "use": "このサーバーを使う",

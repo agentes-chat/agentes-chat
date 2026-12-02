@@ -30,7 +30,7 @@
       "line": "Server: {{host}} ·",
       "change": "Ganti",
       "title": "Di mana agentes.chat-mu?",
-      "subtitle": "Alamat yang dibuka timmu di browser.",
+      "subtitle": "Alamat yang kamu buka di browser.",
       "label": "Alamat server",
       "placeholder": "agentes.timkamu.ts.net",
       "use": "Pakai server ini",

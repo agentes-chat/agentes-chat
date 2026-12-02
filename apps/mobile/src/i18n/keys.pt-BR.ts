@@ -43,7 +43,7 @@ export const mobilePtBR = {
       change: "Trocar",
       /** The question is the title; the keyboard's return key ("ir") is the action. */
       title: "Onde fica o seu agentes.chat?",
-      subtitle: "O endereço que o time abre no navegador.",
+      subtitle: "O endereço que você abre no navegador.",
       label: "Endereço do servidor",
       placeholder: "agentes.suaequipe.ts.net",
       use: "Usar este servidor",

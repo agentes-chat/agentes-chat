@@ -30,7 +30,7 @@
       "line": "服务器：{{host}} ·",
       "change": "更改",
       "title": "你的 agentes.chat 在哪里？",
-      "subtitle": "你的团队在浏览器中打开的地址。",
+      "subtitle": "你在浏览器中打开的地址。",
       "label": "服务器地址",
       "placeholder": "agentes.yourteam.ts.net",
       "use": "使用此服务器",

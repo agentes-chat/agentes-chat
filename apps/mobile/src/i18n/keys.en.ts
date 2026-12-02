@@ -38,7 +38,7 @@ export const mobileEn = {
       change: "Change",
       /** The question is the title; the keyboard's return key ("go") is the action. */
       title: "Where is your agentes.chat?",
-      subtitle: "The address your team opens in the browser.",
+      subtitle: "The address you open in the browser.",
       label: "Server address",
       placeholder: "agentes.yourteam.ts.net",
       use: "Use this server",

@@ -63,7 +63,7 @@
     "value": "Where is your agentes.chat?"
   },
   "auth.server.subtitle": {
-    "value": "The address your team opens in the browser."
+    "value": "The address you open in the browser."
   },
   "auth.server.label": {
     "value": "Server address"

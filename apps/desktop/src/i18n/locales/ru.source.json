@@ -612,7 +612,7 @@
     "value": "Create one"
   },
   "first.companyFlow": {
-    "value": "Your company's server"
+    "value": "On a server"
   },
   "first.welcome.title": {
     "value": "Welcome to agentes.chat"
@@ -639,13 +639,13 @@
     "value": "Your data stays here. No cloud account."
   },
   "first.welcome.company": {
-    "value": "Sign in to my company's server"
+    "value": "Sign in to a server"
   },
   "first.welcome.companyText": {
-    "value": "By its address, like agentes.yourcompany.com."
+    "value": "One you or your team run, by its address."
   },
   "first.welcome.install": {
-    "value": "Installing it for the team on a server?"
+    "value": "Installing it on a server?"
   },
   "first.welcome.installLink": {
     "value": "See how"
@@ -924,7 +924,7 @@
     "value": "Looking for your server…"
   },
   "connect.foundTailnet": {
-    "value": "On your team's network"
+    "value": "On your Tailscale network"
   },
   "connect.foundHere": {
     "value": "agentes.chat is running here"

@@ -30,7 +30,7 @@
       "line": "Sunucu: {{host}} ·",
       "change": "Değiştir",
       "title": "agentes.chat'iniz nerede?",
-      "subtitle": "Ekibinizin tarayıcıda açtığı adres.",
+      "subtitle": "Tarayıcıda açtığınız adres.",
       "label": "Sunucu adresi",
       "placeholder": "agentes.ekibiniz.ts.net",
       "use": "Bu sunucuyu kullan",
