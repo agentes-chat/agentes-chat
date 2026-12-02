@@ -7223,6 +7223,8 @@
     "how": "Bellek nasıl çalışır",
     "editTitle": "Düzenle: {{kind}}",
     "text": "Metin",
+    "summaryLabel": "Başlık",
+    "summaryHint": "Metnin üstünde gösterilen sade bir satır. Yalnızca metni göstermek için boş bırakın.",
     "editHelp": "Önceki sürüm geçmişte kalır. {{source}}",
     "origin": {
       "person": "Yazan: {{name}}",

@@ -284,6 +284,18 @@ describe("Memória e propostas (fase 5)", () => {
     expect([...unverified.querySelectorAll(".ac-chip")].map((c) => c.textContent)).toEqual(["Fato"]);
   });
 
+  test("Edit changes the title with the text, both in one PATCH", async () => {
+    const { state } = await go(`agents/${ADA_ID}/memory`);
+    await memoryAction(screen().getByRole("article", { name: /tokens de 15 minutos/ }), "Editar");
+    const dialog = screen().getByRole("dialog");
+    await type(within(dialog).getByRole("textbox", { name: "Título" }), "  Tokens curtos  ");
+    await click(within(dialog).getByRole("button", { name: "Salvar" }));
+    await settle(4);
+    const patch = state.calls.find((c) => c.method === "memory.patch");
+    expect(patch?.args.slice(0, 2)).toEqual([ORG_ID, "mem-5"]);
+    expect(patch?.args[2]).toMatchObject({ title: "Tokens curtos" });
+  });
+
   test("pin calls PATCH /memories/{id}", async () => {
     const { state } = await go(`agents/${ADA_ID}/memory`);
     await memoryAction(screen().getByRole("article", { name: /tokens de 15 minutos/ }), "Fixar");

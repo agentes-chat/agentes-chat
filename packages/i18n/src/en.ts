@@ -8049,6 +8049,9 @@ export const en = {
     how: "How memory works",
     editTitle: "Edit {{kind}}",
     text: "Text",
+    /** The plain line shown above a memory's text (its `summary`); empty: the text alone shows. */
+    summaryLabel: "Title",
+    summaryHint: "One plain line shown above the text. Leave it empty to show the text alone.",
     editHelp: "The previous version stays in the history. {{source}}",
     origin: {
       person: "Written by {{name}}",

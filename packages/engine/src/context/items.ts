@@ -819,8 +819,10 @@ async function loadItem(db: Database, orgId: string, itemId: string) {
 }
 
 /**
- * A person edits an item: content edits create a new version (history kept),
+ * A person edits an item: content and title edits create a new version (history kept),
  * pin and archive change it in place. An edit by a person is human evidence.
+ * `title`: the plain line shown above the text; empty clears it. Left out, a content edit clears it (a summary of the
+ * old text would sit above the new one) and anything else keeps it.
  */
 export async function editContextItem(
   db: Database,
@@ -835,18 +837,22 @@ export async function editContextItem(
   const onlyConfirms =
     input.confirmed === true &&
     input.content === undefined &&
+    input.title === undefined &&
     input.pinned === undefined &&
     input.archived === undefined;
   if (!onlyConfirms || !(await saidBy(db, actorId, item))) await requireEdit(db, actorId, item);
+  const contentChanged = input.content !== undefined && input.content !== item.content;
+  const title = input.title?.trim().slice(0, 300);
+  const titleChanged = title !== undefined && title !== item.title.trim();
   // A rule passes `requireEdit` only for its giver, the agent's owner or an admin: people who may give it anyway.
-  if (input.content !== undefined && input.content !== item.content && item.kind !== "rule") {
-    await checkPermissionText(judge, orgId, `${input.title ?? item.title ?? ""}\n${input.content}`, {
+  if ((contentChanged || titleChanged) && item.kind !== "rule") {
+    await checkPermissionText(judge, orgId, `${title ?? item.title ?? ""}\n${input.content ?? item.content}`, {
       db,
       userId: actorId,
     });
   }
   let current = item;
-  if (input.content !== undefined && input.content !== item.content) {
+  if (contentChanged || titleChanged) {
     current = await db.transaction((tx) =>
       supersede(tx, item, {
         orgId,
@@ -856,7 +862,7 @@ export async function editContextItem(
         agentId: item.agentId,
         subject: item.subjectKey,
         // A summary of the old text would sit above the new one: kept only when the person edited it too.
-        title: input.title ?? "",
+        title: title ?? (contentChanged ? "" : item.title),
         content: input.content ?? item.content,
         sourceIds: item.sourceIds,
         channelIds: item.channelIds,

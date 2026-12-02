@@ -7825,6 +7825,8 @@
     "how": "Jak działa pamięć",
     "editTitle": "Edytuj: {{kind}}",
     "text": "Treść",
+    "summaryLabel": "Tytuł",
+    "summaryHint": "Jedna prosta linijka nad tekstem. Zostaw puste, aby pokazać sam tekst.",
     "editHelp": "Poprzednia wersja zostaje w historii. {{source}}",
     "origin": {
       "person": "Napisane przez {{name}}",

@@ -6982,6 +6982,8 @@
     "how": "Cara kerja memori",
     "editTitle": "Ubah {{kind}}",
     "text": "Teks",
+    "summaryLabel": "Judul",
+    "summaryHint": "Satu baris sederhana yang tampil di atas teks. Biarkan kosong untuk menampilkan teks saja.",
     "editHelp": "Versi sebelumnya tetap ada di riwayat. {{source}}",
     "origin": {
       "person": "Ditulis oleh {{name}}",

@@ -6957,6 +6957,8 @@
     "how": "メモリのしくみ",
     "editTitle": "{{kind}}を編集",
     "text": "テキスト",
+    "summaryLabel": "タイトル",
+    "summaryHint": "本文の上に表示される短い一行です。空欄にすると本文だけが表示されます。",
     "editHelp": "以前のバージョンは履歴に残ります。{{source}}",
     "origin": {
       "person": "{{name}}が記入",
