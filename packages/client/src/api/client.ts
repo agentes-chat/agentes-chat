@@ -62,6 +62,7 @@ import type {
   AgentMailbox,
   AgentMailboxInput,
   AgentOwnMcp,
+  AgentOwnMcpChange,
   AgentPlanUsage,
   AgentProposal,
   AgentProxies,
@@ -302,6 +303,7 @@ import type {
   PushDeviceInput,
   ReactionCount,
   ReadOnlyOrgSettings,
+  RecentPlace,
   Reminder,
   ReminderInput,
   RemovalPreview,
@@ -499,6 +501,10 @@ export interface ApiClient {
         text?: string | null;
         /** Files (artifact ids) sent with the take. */
         attachments?: string[];
+        /** What it is about in the file beside the chat (ADR 0199): the message's `meta.liveRef`, as for text. */
+        liveRef?: { artifactId: string; selection?: unknown };
+        /** Sent from the thread panel ("Responder"): the server marks the thread opened by the reply, as for text. */
+        openThread?: boolean;
       },
     ): Promise<{ clipId: string }>;
   };
@@ -1336,8 +1342,8 @@ export interface ApiClient {
     computer(orgId: string, agentId: string): Promise<AgentComputer>;
     /** Which computer the agent uses: a connected machine, or `null` for none. */
     setTarget(orgId: string, agentId: string, machineId: string | null): Promise<ComputerTarget>;
-    /** Only whoever connected the agent's computer. */
-    setOwnMcp(orgId: string, agentId: string, on: boolean): Promise<AgentOwnMcp>;
+    /** Adding takes whoever connected the agent's computer; removing, anyone who manages the agent. */
+    setOwnMcp(orgId: string, agentId: string, change: AgentOwnMcpChange | boolean): Promise<AgentOwnMcp>;
   };
   /** Bring your own devices: computers people connect and the phones they reach, as agents' targets. */
   devices: {
@@ -2330,6 +2336,10 @@ export interface ApiClient {
     unreadTasks?(orgId: string): Promise<UnreadTask[]>;
     /** The live files whose conversation has a reply I haven't read, with the ones that mention me (ADR 0199). */
     unreadFiles?(orgId: string): Promise<UnreadFile[]>;
+  };
+  /** Where I was, on any device (`GET …/recents`): "Continuar de onde parou" and ⌘K's first rows. */
+  recents?: {
+    list(orgId: string, limit?: number): Promise<RecentPlace[]>;
   };
   /** "Trabalhando agora": agent runs in progress in the conversations you are in (any member). */
   working?: {

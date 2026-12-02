@@ -2609,8 +2609,36 @@
     {
       "idx": 374,
       "version": "7",
-      "when": 1796176320041,
-      "tag": "0377_agents_setup_used",
+      "when": 1796176535799,
+      "tag": "0377_voice_live_ref",
+      "breakpoints": true
+    },
+    {
+      "idx": 375,
+      "version": "7",
+      "when": 1796180410428,
+      "tag": "0378_keep_computer_shell",
+      "breakpoints": true
+    },
+    {
+      "idx": 376,
+      "version": "7",
+      "when": 1796180439271,
+      "tag": "0379_github_poll_cursors",
+      "breakpoints": true
+    },
+    {
+      "idx": 377,
+      "version": "7",
+      "when": 1796180463324,
+      "tag": "0380_agent_own_mcp_servers",
+      "breakpoints": true
+    },
+    {
+      "idx": 378,
+      "version": "7",
+      "when": 1796180464324,
+      "tag": "0381_agents_setup_used",
       "breakpoints": true
     }
   ]
