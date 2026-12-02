@@ -241,5 +241,12 @@ describe("the right hand", () => {
     );
     expect(text).toContain("(what they want help with, their agents, an AI, apps)");
     expect(text).not.toContain("apps, people)");
+    // Its gender is the one the app's copy gives its name: "o Lodi", or "a Luna" once renamed.
+    expect(text).toContain(`you are masculine ("o ${lodi.name}"`);
+    const renamed = await rightHandPrompt(
+      { db: fx.db },
+      { orgId: fx.org.id, agent: { ...lodi, name: "Luna" }, personId: fx.owner.id, inDm: true },
+    );
+    expect(renamed).toContain('you are feminine ("a Luna"');
   });
 });

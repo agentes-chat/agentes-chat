@@ -629,3 +629,23 @@ it is the best fit.
 
 This replaces "the router never picks it" in §2 and in the 2026-11-12 amendment. Its channel runs work in the shared
 seat (ADR 0175) and think with the AI of the person behind the message, as a mention's do.
+
+## Amendment (2026-12-02): Lodi is masculine in languages with grammatical gender
+
+### Context
+
+Like every agent, the right hand stores no gender: the copy picks it from the name (`isFeminineName` in
+`@agenteschat/i18n/format`), and "Lodi" reads as masculine. Its own replies had no such hint, so in Portuguese a model
+could write about itself as "a Lodi" or "pronta" while the app around it says "o Lodi".
+
+### Decision
+
+- Lodi is masculine: "o Lodi", "do Lodi", "pelo Lodi", "ele" in Portuguese, and the same agreement in the other
+  gendered languages. A workspace that renames it gets the gender of the new name, as any agent does.
+- Its prompt states that gender, from the same `isFeminineName` the apps use.
+- The email that waits on a plan reads an agent's gender through that same function instead of a copy of it.
+
+### Consequences
+
+`packages/i18n/test/lodi-gender.test.ts` fails when "Lodi" reads as feminine or when a Portuguese file (apps, help,
+legal, emails, push) writes "a/da/na/pela Lodi".
