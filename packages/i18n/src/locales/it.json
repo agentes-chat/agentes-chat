@@ -7138,6 +7138,17 @@
       "playbook_female": "Come lavora {{name}}",
       "playbookNote": "Modi di lavorare che tiene per sé. Non compaiono nella chat. Ciò che ha preso dall'esterno e non ha più usato passa da solo in Archiviati.",
       "details": "Dettagli tecnici",
+      "notebook": {
+        "title": "Quaderno",
+        "hint": "Quello che {{name}} annota per riprendere da dove si era fermato. Ogni conversazione di {{name}} legge questa pagina.",
+        "hint_female": "Quello che {{name}} annota per riprendere da dove si era fermata. Ogni conversazione di {{name}} legge questa pagina.",
+        "fromYourDm": "Dalla tua DM, solo tu lo vedi",
+        "empty": "Ancora niente di annotato.",
+        "byAgent": "Scritto da {{name}} · {{date}}",
+        "byPerson": "Modificato da {{name}} · {{date}}",
+        "fromOutside": "Scritto dopo aver letto contenuti esterni",
+        "saved": "Quaderno salvato."
+      },
       "learning": {
         "title": "Come impara",
         "fromYou": "Impara dalle tue conversazioni",
@@ -9549,6 +9560,7 @@
       "newNote": "La routine riceve un indirizzo tutto suo. Ogni POST a quell'indirizzo avvia l'agente con ciò che è stato inviato. L'indirizzo compare nella pagina della routine dopo il salvataggio.",
       "newShort": "La routine riceve un indirizzo tutto suo.",
       "hidden": "Solo chi può modificare la routine vede il suo indirizzo.",
+      "nobody": "Le esecuzioni avviate da una chiamata funzionano senza la posta, il Vault e la memoria di chi ha creato la routine.",
       "methods": "Metodi accettati",
       "methodsHelp": "L’indirizzo risponde solo ai metodi selezionati. Con GET, i parametri della query dell’URL sono i dati della chiamata.",
       "methodsLine": "Accetta {{methods}}.",
@@ -14834,6 +14846,7 @@
     "noneTitle": "Collega le app del tuo team",
     "noneTitlePersonal": "Collega le tue app",
     "connectedFilter": "Collegati",
+    "setUpFilter": "Da configurare",
     "suggested": "Suggeriti per {{org}}",
     "suggestedPersonal": "Suggeriti per te",
     "more": "Altri servizi",
@@ -20987,6 +21000,14 @@
       "label": "Ricorda",
       "description": "Salva ciò che ha imparato: una correzione, una preferenza, un fatto."
     },
+    "notebook_read": {
+      "label": "Leggere il quaderno",
+      "description": "Legge il suo quaderno com'è adesso."
+    },
+    "notebook_write": {
+      "label": "Scrivere nel quaderno",
+      "description": "Tiene aggiornato il suo quaderno: a cosa sta lavorando e cosa viene dopo."
+    },
     "save_how_to": {
       "label": "Salva procedura",
       "description": "Salva come ha fatto qualcosa che ha richiesto ragionamento, per riusarlo la prossima volta."
@@ -21964,7 +21985,7 @@
     "shareUsed": "{{share}} usato"
   },
   "referrals": {
-    "open": "Invita e guadagna",
+    "open": "Affiliati",
     "failed": "Impossibile aprirlo ora. Riprova tra un attimo."
   },
   "limits": {

@@ -202,6 +202,7 @@ import type {
   MoveAgentsResult,
   MySuggestion,
   NewAgentSetup,
+  NotebookPage,
   NoticePrefs,
   NotificationCount,
   NotificationPage,
@@ -1350,8 +1351,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ installation: GitHubAppInstallation }>(`${org(orgId)}/github-app/complete`, { json: input }),
       remove: (orgId, id) =>
         request<{ uninstalled: boolean }>(`${org(orgId)}/github-app/installations/${enc(id)}`, { method: "DELETE" }),
-      startManifest: async (returnTo) =>
-        (await request<{ startUrl: string }>("/api/app/github-app/manifest", { json: { returnTo } })).startUrl,
+      startManifest: async (returnTo, handover) =>
+        (await request<{ startUrl: string }>("/api/app/github-app/manifest", { json: { returnTo, handover } }))
+          .startUrl,
       removeSettings: () => request<GitHubAppSetup>("/api/app/github-app/settings", { method: "DELETE" }),
       repositories: (orgId) => request<GitHubRepositories>(`${org(orgId)}/github/repositories`),
       access: (orgId) => request<GitHubOrgAccess>(`${org(orgId)}/github/access`),
@@ -1387,6 +1389,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       revert: async (orgId, id) => {
         await request<unknown>(`${org(orgId)}/memories/${enc(id)}/revert`, { json: {} });
       },
+      notebook: (orgId, agentId) =>
+        request<{ shared: NotebookPage | null; mine: NotebookPage }>(`${org(orgId)}/agents/${enc(agentId)}/notebook`),
+      saveNotebook: (orgId, agentId, page, content) =>
+        request<NotebookPage>(`${org(orgId)}/agents/${enc(agentId)}/notebook`, {
+          method: "PUT",
+          json: { page, content },
+        }),
     },
     dms: {
       list: async (orgId) => (await request<{ dms: DirectMessage[] }>(`${org(orgId)}/dms`)).dms,

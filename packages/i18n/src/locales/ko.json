@@ -6576,6 +6576,16 @@
       "playbook": "{{name}}의 작동 방식",
       "playbookNote": "스스로 기억해 두는 일하는 방식입니다. 대화에는 표시되지 않습니다. 외부에서 얻고 다시 쓰지 않은 것은 저절로 보관됨으로 옮겨갑니다.",
       "details": "기술 세부 정보",
+      "notebook": {
+        "title": "노트",
+        "hint": "{{name}}이(가) 멈춘 곳에서 다시 이어가려고 적어 두는 메모예요. {{name}}의 모든 대화가 이 페이지를 읽어요.",
+        "fromYourDm": "내 DM에서 적은 것, 나만 볼 수 있어요",
+        "empty": "아직 적힌 내용이 없어요.",
+        "byAgent": "{{name}} 작성 · {{date}}",
+        "byPerson": "{{name}} 편집 · {{date}}",
+        "fromOutside": "외부 콘텐츠를 읽은 뒤 작성됨",
+        "saved": "노트를 저장했어요."
+      },
       "learning": {
         "title": "배우는 방식",
         "fromYou": "내 대화에서 배우기",
@@ -8844,6 +8854,7 @@
       "newNote": "루틴에 전용 주소가 생겨요. 이 주소로 POST를 보낼 때마다 보낸 내용을 가지고 에이전트가 시작돼요. 주소는 루틴을 저장하면 루틴 페이지에 표시돼요.",
       "newShort": "루틴에 전용 주소가 생겨요.",
       "hidden": "루틴을 변경할 수 있는 사람만 주소를 볼 수 있어요.",
+      "nobody": "호출로 시작된 실행은 만든 사람의 메일, Vault, 메모리 없이 동작해요.",
       "methods": "허용 메서드",
       "methodsHelp": "이 주소는 선택한 메서드에만 응답합니다. GET이면 URL의 쿼리 매개변수가 호출 데이터가 됩니다.",
       "methodsLine": "{{methods}} 허용.",
@@ -13687,6 +13698,7 @@
     "noneTitle": "팀의 앱을 연결해 보세요",
     "noneTitlePersonal": "내 앱을 연결해 보세요",
     "connectedFilter": "연결됨",
+    "setUpFilter": "설정할 것",
     "suggested": "{{org}}에 추천",
     "suggestedPersonal": "나를 위한 추천",
     "more": "더 많은 서비스",
@@ -19633,6 +19645,14 @@
       "label": "기억하기",
       "description": "정정, 선호, 사실 등 배운 것을 저장해요."
     },
+    "notebook_read": {
+      "label": "노트 읽기",
+      "description": "지금 상태의 노트를 읽어요."
+    },
+    "notebook_write": {
+      "label": "노트 쓰기",
+      "description": "노트를 최신으로 유지해요. 하고 있는 일과 다음 할 일."
+    },
     "save_how_to": {
       "label": "방법 저장",
       "description": "알아내느라 고생한 방법을 다음에 다시 쓰도록 저장해요."
@@ -20547,7 +20567,7 @@
     "shareUsed": "{{share}} 사용"
   },
   "referrals": {
-    "open": "추천하고 혜택 받기",
+    "open": "어필리에이트",
     "failed": "지금은 열 수 없어요. 잠시 후 다시 시도하세요."
   },
   "limits": {

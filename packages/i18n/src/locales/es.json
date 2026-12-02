@@ -7091,6 +7091,16 @@
       "playbook": "Cómo trabaja {{name}}",
       "playbookNote": "Formas de trabajar que guarda para sí. No aparecen en el chat. Lo que tomó de fuera y no volvió a usar pasa solo a Archivado.",
       "details": "Detalles técnicos",
+      "notebook": {
+        "title": "Cuaderno",
+        "hint": "Lo que {{name}} anota para seguir donde lo dejó. Cada conversación de {{name}} lee esta página.",
+        "fromYourDm": "De tu DM, solo tú lo ves",
+        "empty": "Nada anotado todavía.",
+        "byAgent": "Escrito por {{name}} · {{date}}",
+        "byPerson": "Editado por {{name}} · {{date}}",
+        "fromOutside": "Escrito después de leer contenido de fuera",
+        "saved": "Cuaderno guardado."
+      },
       "learning": {
         "title": "Cómo aprende",
         "fromYou": "Aprende de tus conversaciones",
@@ -9481,6 +9491,7 @@
       "newNote": "La rutina recibe una dirección propia. Cada POST a ella inicia al agente con lo que se envió. La dirección aparece en la página de la rutina cuando se guarda.",
       "newShort": "La rutina recibe una dirección propia.",
       "hidden": "Solo quien puede cambiar la rutina ve su dirección.",
+      "nobody": "Las ejecuciones iniciadas por una llamada funcionan sin el correo, el Vault ni la memoria de quien creó la rutina.",
       "methods": "Métodos aceptados",
       "methodsHelp": "La dirección solo responde a los métodos marcados. Con GET, los parámetros de la URL son los datos de la llamada.",
       "methodsLine": "Acepta {{methods}}.",
@@ -14735,6 +14746,7 @@
     "noneTitle": "Conecta las apps de tu equipo",
     "noneTitlePersonal": "Conecta tus apps",
     "connectedFilter": "Conectados",
+    "setUpFilter": "Para configurar",
     "suggested": "Sugeridos para {{org}}",
     "suggestedPersonal": "Sugeridos para ti",
     "more": "Más servicios",
@@ -20881,6 +20893,14 @@
       "label": "Recordar",
       "description": "Guarda lo que aprendió: una corrección, una preferencia, un dato."
     },
+    "notebook_read": {
+      "label": "Leer el cuaderno",
+      "description": "Lee su cuaderno tal como está ahora."
+    },
+    "notebook_write": {
+      "label": "Escribir en el cuaderno",
+      "description": "Mantiene su cuaderno al día: en qué trabaja y qué viene después."
+    },
     "save_how_to": {
       "label": "Guardar cómo hacerlo",
       "description": "Guarda cómo hizo algo que le costó descubrir, para reutilizarlo la próxima vez."
@@ -21811,7 +21831,7 @@
     "shareUsed": "{{share}} usado"
   },
   "referrals": {
-    "open": "Recomienda y gana",
+    "open": "Afiliados",
     "failed": "No se pudo abrir ahora. Inténtalo de nuevo en un momento."
   },
   "limits": {

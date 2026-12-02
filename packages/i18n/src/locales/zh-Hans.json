@@ -6610,6 +6610,16 @@
       "playbook_female": "{{name}} 的工作方式",
       "playbookNote": "它为自己保留的工作方法。不会出现在聊天中。从外部获得且再也没用过的会自动移到“已归档”。",
       "details": "技术细节",
+      "notebook": {
+        "title": "笔记本",
+        "hint": "{{name}} 记下的内容，方便从上次停下的地方继续。{{name}} 的每次对话都会读取这一页。",
+        "fromYourDm": "来自你的私信，只有你能看到",
+        "empty": "还没有记下任何内容。",
+        "byAgent": "由 {{name}} 写下 · {{date}}",
+        "byPerson": "由 {{name}} 编辑 · {{date}}",
+        "fromOutside": "读取外部内容后写下",
+        "saved": "笔记本已保存。"
+      },
       "learning": {
         "title": "它如何学习",
         "fromYou": "从你的对话中学习",
@@ -8893,6 +8903,7 @@
       "newNote": "例行工作会获得一个专属地址。每次向它发送 POST，都会带着发送的内容启动智能体。保存后，地址会显示在例行工作页面上。",
       "newShort": "例行工作会获得一个专属地址。",
       "hidden": "只有能修改此例行工作的人才能看到它的地址。",
+      "nobody": "由调用触发的运行不会使用创建者的邮件、Vault 和记忆。",
       "methods": "接受的方法",
       "methodsHelp": "该地址只响应勾选的方法。使用 GET 时，URL 的查询参数就是这次调用的数据。",
       "methodsLine": "接受 {{methods}}。",
@@ -13762,6 +13773,7 @@
     "noneTitle": "连接团队的应用",
     "noneTitlePersonal": "连接你的应用",
     "connectedFilter": "已连接",
+    "setUpFilter": "待设置",
     "suggested": "为 {{org}} 推荐",
     "suggestedPersonal": "为你推荐",
     "more": "更多服务",
@@ -19717,6 +19729,14 @@
       "label": "记住",
       "description": "保存学到的内容：一次纠正、一个偏好、一个事实。"
     },
+    "notebook_read": {
+      "label": "读取笔记本",
+      "description": "读取笔记本的当前内容。"
+    },
+    "notebook_write": {
+      "label": "写入笔记本",
+      "description": "让笔记本保持最新：正在做什么，接下来做什么。"
+    },
     "save_how_to": {
       "label": "保存操作方法",
       "description": "保存摸索出来的做法，下次可以复用。"
@@ -20678,7 +20698,7 @@
     "shareUsed": "已用 {{share}}"
   },
   "referrals": {
-    "open": "推荐有奖",
+    "open": "联盟推广",
     "failed": "暂时无法打开，请稍后再试。"
   },
   "limits": {

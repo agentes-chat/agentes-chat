@@ -1,5 +1,5 @@
 {
-  "id": "4a8700c9-b614-4a82-931b-ab59ad188382",
+  "id": "40536133-e8dd-4109-b852-11fcfc7f8526",
   "prevId": "24870243-cb09-4d27-b30a-2be2d5580b66",
   "version": "7",
   "dialect": "postgresql",
@@ -1348,12 +1348,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "machine_id": {
-          "name": "machine_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1404,19 +1398,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "right_hand_seats_machine_id_machines_id_fk": {
-          "name": "right_hand_seats_machine_id_machines_id_fk",
-          "tableFrom": "right_hand_seats",
-          "tableTo": "machines",
-          "columnsFrom": [
-            "machine_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

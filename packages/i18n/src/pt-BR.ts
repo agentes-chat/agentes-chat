@@ -7427,6 +7427,19 @@ export const ptBR = {
       playbookNote:
         "Jeitos de trabalhar que guardou para si. Não aparecem na conversa. O que pegou de fora e não voltou a usar vai sozinho para Arquivadas.",
       details: "Detalhes técnicos",
+      /** The agent's notebook (ADR 0167, addendum of 2026-12-02): one Markdown page every conversation of it reads. */
+      notebook: {
+        title: "Caderno",
+        hint: "O que o {{name}} anota para continuar de onde parou. Toda conversa do {{name}} lê esta página.",
+        hint_female: "O que a {{name}} anota para continuar de onde parou. Toda conversa da {{name}} lê esta página.",
+        fromYourDm: "Da sua DM, só você vê",
+        empty: "Nada anotado ainda.",
+        byAgent: "Escrito pelo {{name}} · {{date}}",
+        byAgent_female: "Escrito pela {{name}} · {{date}}",
+        byPerson: "Editado por {{name}} · {{date}}",
+        fromOutside: "Escrito depois de ler conteúdo de fora",
+        saved: "Caderno salvo.",
+      },
       learning: {
         title: "Como aprende",
         fromYou: "Aprende com as suas conversas",
@@ -9840,6 +9853,8 @@ export const ptBR = {
       /** The one line a screen shows, with `newNote` behind its ⓘ. */
       newShort: "A rotina ganha um endereço só dela.",
       hidden: "Só quem pode mudar a rotina vê o endereço.",
+      /** On the routine's page, for everyone: a call's text comes from outside, so its run acts for nobody. */
+      nobody: "Execuções iniciadas por uma chamada funcionam sem o e-mail, o Cofre e a memória de quem criou a rotina.",
       methods: "Métodos aceitos",
       methodsHelp:
         "O endereço só responde aos métodos marcados. Num GET, os parâmetros da URL viram os dados da chamada.",
@@ -15054,6 +15069,7 @@ export const ptBR = {
     noneTitle: "Conecte os apps do seu time",
     noneTitlePersonal: "Conecte os seus apps",
     connectedFilter: "Conectados",
+    setUpFilter: "Para configurar",
     suggested: "Sugeridos para a {{org}}",
     suggestedPersonal: "Sugeridos para você",
     more: "Mais serviços",
@@ -21119,6 +21135,14 @@ export const ptBR = {
       label: "Lembrar",
       description: "Guarda o que aprendeu: uma correção, uma preferência, um fato.",
     },
+    notebook_read: {
+      label: "Ler o caderno",
+      description: "Lê o próprio caderno como está agora.",
+    },
+    notebook_write: {
+      label: "Escrever no caderno",
+      description: "Mantém o caderno em dia: no que está trabalhando e o que vem depois.",
+    },
     save_how_to: {
       label: "Guardar como fazer",
       description: "Guarda como fez algo que deu trabalho descobrir, para reaproveitar depois.",
@@ -22163,7 +22187,7 @@ export const ptBR = {
   /** The referral service (ADR 0192): this server knows nothing of the program, only the way there. */
   referrals: {
     /** In the person's own menu, under Settings. */
-    open: "Indique e ganhe",
+    open: "Afiliados",
     failed: "Não deu para abrir agora. Tente de novo em instantes.",
   },
   /** A workspace's limits, set by the billing service (ADR 0079): people and files. */
