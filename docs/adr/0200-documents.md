@@ -76,7 +76,8 @@ reader as its preview (`readDocx`): headings, paragraphs and their marks, lists 
 and its pictures stored as the document's own. A document downloads as `.docx` by default (its own writer: headings,
 paragraphs with their alignment, numbered and bullet lists by level, quotes, code, rules, tables with a repeating
 header row, pictures at the document's width, links and every mark), as `.md` (its title first) or as a PDF (the
-Drive's Markdown PDF, without pictures), at its head or at a version.
+Drive's Markdown PDF, its pictures drawn at the document's width; one in a quote shows as its alt text), at its head
+or at a version.
 
 ### 5. The apps meanwhile
 

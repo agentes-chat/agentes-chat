@@ -279,6 +279,10 @@ describe("a document downloads", () => {
 
     const pdf = await artifactFile(f.artifactDeps, f.owner.id, f.org.id, a.id, { format: "pdf" });
     expect(new TextDecoder("latin1").decode(pdf.body.slice(0, 5))).toBe("%PDF-");
+    // The picture drawn in, not its Markdown reference.
+    const pdfText = new TextDecoder("latin1").decode(pdf.body);
+    expect(pdfText).toContain("/Subtype /Image");
+    expect(pdfText).not.toContain("asset:");
     await expect(artifactFile(f.artifactDeps, f.owner.id, f.org.id, a.id, { format: "xlsx" })).rejects.toMatchObject({
       code: "artifact.format_unavailable",
     });

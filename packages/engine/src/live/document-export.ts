@@ -1,17 +1,18 @@
 import { and, eq, schema } from "@agenteschat/db";
-import { documentToMarkdown, readDocument } from "@agenteschat/live";
+import { type DocBlock, documentToMarkdown, readDocument } from "@agenteschat/live";
 import type * as Y from "yjs";
 import type { ArtifactDeps, ArtifactFileFormat, LiveExport } from "../artifacts";
 import { UUID } from "../authority";
 import { ValidationError } from "../errors";
 import { writeDocx } from "../office/docx-write";
+import { type PdfImage, pdfPicture } from "../office/pdf-images";
 import { markdownToPdf } from "../pdf";
 import { fileFonts } from "./file-fonts";
 import { rasterPicture } from "./svg";
 
 /**
  * What a document downloads as (ADR 0200): a Word file (its own writer, pictures included; the default), Markdown or a
- * PDF (the Drive's Markdown PDF, pictures left out). The Drive's downloads and `exportLive` both write it here, so a
+ * PDF (the Drive's Markdown PDF, its pictures drawn in). The Drive's downloads and `exportLive` both write it here, so a
  * document downloads the same whether a process holds it or not.
  */
 
@@ -56,6 +57,27 @@ export async function liveFontBytes(deps: ArtifactDeps, orgId: string, fileId: s
   return object ? object.body : null;
 }
 
+/** A document's pictures (quoted ones too) as PDF images, each read once; one that can't be drawn is left out. */
+async function documentPictures(deps: ArtifactDeps, file: { orgId: string; id: string }, blocks: readonly DocBlock[]) {
+  const widths = new Map<string, number | undefined>();
+  const visit = (list: readonly DocBlock[]) => {
+    for (const b of list) {
+      if (b.type === "image" && !widths.has(b.asset)) widths.set(b.asset, b.width);
+      else if (b.type === "blockquote") visit(b.blocks);
+    }
+  };
+  visit(blocks);
+  const out = new Map<string, { image: PdfImage; width?: number }>();
+  await Promise.all(
+    [...widths].map(async ([asset, width]) => {
+      const got = await liveAssetBytes(deps, file.orgId, file.id, asset).catch(() => null);
+      const image = got ? await pdfPicture(got.bytes) : null;
+      if (image) out.set(asset, width ? { image, width } : { image });
+    }),
+  );
+  return out;
+}
+
 const TYPES = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   md: "text/markdown; charset=utf-8",
@@ -77,7 +99,10 @@ export async function documentExport(
   }
   if (format === "pdf") {
     return {
-      body: markdownToPdf(documentToMarkdown(blocks), { title: file.title }),
+      body: markdownToPdf(documentToMarkdown(blocks), {
+        title: file.title,
+        images: await documentPictures(deps, file, blocks),
+      }),
       contentType: TYPES.pdf,
       ext: "pdf",
     };
