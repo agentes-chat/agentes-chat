@@ -296,12 +296,6 @@ function RightHandComputerRow({ agent }: { agent: Agent }) {
           if (v === place.value) return;
           move(v === place.workspace?.machineId ? null : v);
         }}
-        renderValue={(o) => (
-          <span className="ac-iconline">
-            {o.leading}
-            {o.label}
-          </span>
-        )}
       />
     ) : null;
   // Its own computer offline: the cause, and the one way out beside it.
