@@ -1,0 +1,47 @@
+import type { TFunction } from "i18next";
+import type { RecentPlace } from "../api/types";
+import { timeAgo } from "./format";
+import type { OpenTarget } from "./notifications";
+
+/** Where a place I was opens on the web: a thread, a task, a file, a code session, a DM or a channel. */
+export function recentTarget(p: RecentPlace): OpenTarget {
+  if (p.kind === "thread" && p.threadId)
+    return { to: "/org/$orgId/threads/$threadId", params: { threadId: p.threadId } };
+  if (p.kind === "task" && p.issueNumber != null)
+    return { to: "/org/$orgId/issues/$number", params: { number: String(p.issueNumber) } };
+  if (p.kind === "file" && p.artifactId) return { to: "/org/$orgId/drive/$fileId", params: { fileId: p.artifactId } };
+  if (p.kind === "code" && p.codeSessionId)
+    return { to: "/org/$orgId/code/$sessionId", params: { sessionId: p.codeSessionId } };
+  if (p.kind === "dm" && p.with?.type === "agent")
+    return { to: "/org/$orgId/dm/agent/$agentId", params: { agentId: p.with.id } };
+  if (p.kind === "dm" && p.with?.type === "person")
+    return { to: "/org/$orgId/dm/person/$userId", params: { userId: p.with.id } };
+  return { to: "/org/$orgId/c/$channelId", params: { channelId: p.channelId } };
+}
+
+/** A place's name: its title, `#channel`, or who a DM is with. */
+export function recentName(p: RecentPlace): string {
+  if (p.kind === "channel") return `#${p.title ?? ""}`;
+  return p.title ?? p.with?.name ?? "";
+}
+
+/** What kind of place it is and where it lives: "Thread em #vendas", "Thread com Nina", "Tarefa". */
+export function recentWhere(t: TFunction, p: RecentPlace): string {
+  if (p.kind !== "thread") return t(`recents.where.${p.kind}`);
+  if (p.channelName) return t("recents.where.thread", { channel: p.channelName });
+  return p.with ? t("recents.where.threadDm", { name: p.with.name }) : t("recents.where.dm");
+}
+
+/** "Você escreveu há 12 min", "Você leu há 2 h". */
+export const recentDid = (t: TFunction, p: RecentPlace, now = Date.now()) =>
+  t(p.did === "wrote" ? "recents.wrote" : "recents.read", { when: timeAgo(t, p.at, now) });
+
+/**
+ * Who a place's face shows: the DM's other one, else whoever else wrote there last. None (the place's kind shows) when
+ * the last line is mine or an app's.
+ */
+export function recentFace(p: RecentPlace): { type: "person" | "agent"; id: string } | null {
+  if (p.with) return { type: p.with.type, id: p.with.id };
+  const a = p.lastMessage?.author;
+  return a && a.type !== "app" && a.id && !p.lastMessage?.mine ? { type: a.type, id: a.id } : null;
+}
