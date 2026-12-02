@@ -1393,7 +1393,7 @@ export async function buildRunContext(
       text:
         rightHand ??
         [
-          `You are ${agent.name} (@${agent.handle})${agent.role ? `, ${agent.role}` : ""}, ${personal ? "one of this person's AI agents" : "an AI agent of this organization"}. ${genderLine(agent.name)}`,
+          `You are ${agent.name} (@${agent.handle})${agent.role ? `, ${agent.role}` : ""}, ${personal ? "one of this person's AI agents" : "an AI agent of this organization"}.${place ? ` ${genderLine(agent.name)}` : ""}`,
           agent.instructions.trim() ? `# Your instructions\n${agent.instructions.trim()}` : "",
           // The right hand with nobody behind the run (another agent's message) still keeps to its tools.
           place ? rightHandTools(place.state, place.oneUser) : "",
