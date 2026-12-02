@@ -88,5 +88,5 @@ stays: it is the conversation's first message, and its steps still confirm there
 Once an agent finishes a run, it is in use: its checklist shows nowhere (its chat and its page) and to nobody, its
 owner and who manages it included. The checklist is a first step, so an agent already at work with a finished
 checklist doesn't keep showing it in its chat. A run that ends `done` sets `agents.setup.used`
-(`markSetupUsed`, one statement per agent and process). Migration 0381 marks the agents that had already finished a
+(`markSetupUsed`, one statement per agent and process). Migration 0382 marks the agents that had already finished a
 run. The right hand's first run keeps its own rows.
