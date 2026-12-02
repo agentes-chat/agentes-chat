@@ -129,6 +129,8 @@ describe("the rules every agent reads", () => {
     );
     expect(teamText).toContain("# About the organization\nAcme builds rockets.");
     expect(teamText).toContain("an AI agent of this organization.");
+    // Every agent is told the gender the app's copy gives its name, the right hand included.
+    expect(teamText).toContain('you are masculine ("o Dev"');
     expect(teamText).toContain("Write like a colleague texting the team");
 
     await makePersonal(fx);

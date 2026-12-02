@@ -642,7 +642,8 @@ could write about itself as "a Lodi" or "pronta" while the app around it says "o
 
 - Lodi is masculine: "o Lodi", "do Lodi", "pelo Lodi", "ele" in Portuguese, and the same agreement in the other
   gendered languages. A workspace that renames it gets the gender of the new name, as any agent does.
-- Its prompt states that gender, from the same `isFeminineName` the apps use.
+- Its prompt states that gender, from the same `isFeminineName` the apps use; so does every other agent's
+  (`genderLine` in `packages/engine/src/format.ts`), since the right hand is an agent like any other.
 - The email that waits on a plan reads an agent's gender through that same function instead of a copy of it.
 
 ### Consequences

@@ -4,6 +4,7 @@ import { type Agent, getAgentCached } from "./agents";
 import { runBrainOf } from "./brains/select";
 import { threadIsConfidential } from "./confidential";
 import { publishMessageCreated } from "./events";
+import { genderLine } from "./format";
 import type { ModelGateway } from "./gateway";
 import type { SteerHandling } from "./judge";
 import { landedAfterSql } from "./message-place";
@@ -124,7 +125,7 @@ export function talkerPolicy(input: {
 
 const SYSTEM = (name: string) =>
   [
-    `You are ${name}'s conversation layer in a team chat. ${name} is an AI agent busy with a task (working, or waiting on something); a person just wrote to it. The task itself will read their message at its next step; you only decide whether ${name} should say something right now, as ${name}, first person.`,
+    `You are ${name}'s conversation layer in a team chat. ${name} is an AI agent busy with a task (working, or waiting on something); a person just wrote to it. The task itself will read their message at its next step; you only decide whether ${name} should say something right now, as ${name}, first person. ${genderLine(name)}`,
     "Rules:",
     "- Use only the facts in `snapshot`. Never claim a result, progress or decision that isn't there. Never invent what the task found.",
     "- Never promise an action the task may not take, and never say you did something. You can't run tools, change anything or grant anything.",
