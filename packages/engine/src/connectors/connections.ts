@@ -1202,23 +1202,35 @@ export const refusedSignIn = (error: unknown): error is StreamableHTTPError =>
  * refusals say whose they are (`composioFailure`). An agent's own sign-in (ADR 0270, 0271) only drops the token it
  * holds: the next call fetches a new one, and only the token endpoint (or STS) refusing the agent marks it.
  */
-export async function noteRefusedSignIn(db: Database, connection: ConnectorConnection, error: unknown) {
-  if (!refusedSignIn(error) || connection.composioAccountId) return;
-  if (signsInAsAgent(connection)) {
-    // Only the token that was refused: one another process fetched meanwhile stays.
-    await db
-      .update(connectorConnections)
-      .set({ tokenExpiresAt: new Date(0) })
-      .where(
-        and(
-          eq(connectorConnections.id, connection.id),
-          eq(connectorConnections.secretCiphertext, connection.secretCiphertext ?? ""),
-        ),
-      );
-    caches.connections.delete(`${connection.orgId}:active`);
-    return;
+export async function noteRefusedSignIn(
+  deps: Pick<ConnectorDeps, "db" | "keyWrappers">,
+  connection: ConnectorConnection,
+  error: unknown,
+  /** The headers the refused call went with: an agent's sign-in drops that token, whenever it was fetched. */
+  sent?: Record<string, string>,
+): Promise<ConnectorConnection> {
+  if (!refusedSignIn(error) || connection.composioAccountId) return connection;
+  if (!signsInAsAgent(connection)) {
+    await markToReconnect(deps.db, connection, error.message);
+    return connection;
   }
-  await markToReconnect(db, connection, error.message);
+  // Only the token that was refused, as the row holds it now (the call may have fetched it itself, after
+  // `connection` was read): one another process fetched meanwhile stays.
+  const [now] = await deps.db.select().from(connectorConnections).where(eq(connectorConnections.id, connection.id));
+  if (!now?.secretCiphertext) return now ?? connection;
+  const held = sent?.authorization
+    ? await openConnectionSecret(deps.keyWrappers, now).then(
+        (secret) => (secret ? secretHeaders(secret, now.serverUrl).authorization === sent.authorization : false),
+        () => false,
+      )
+    : now.secretCiphertext === connection.secretCiphertext;
+  if (!held) return now;
+  await deps.db
+    .update(connectorConnections)
+    .set({ tokenExpiresAt: new Date(0) })
+    .where(and(eq(connectorConnections.id, now.id), eq(connectorConnections.secretCiphertext, now.secretCiphertext)));
+  caches.connections.delete(`${connection.orgId}:active`);
+  return { ...now, tokenExpiresAt: new Date(0) };
 }
 
 /**
@@ -1328,7 +1340,7 @@ export async function completeOAuth(
 }
 
 /** This process's refreshes in flight, by connection id: calls that need the same one share it. */
-const refreshing = new Map<string, Promise<ConnectionSecret | null>>();
+const refreshing = new Map<string, ReturnType<typeof refreshOnce>>();
 
 /**
  * Credentials to call a connection's MCP server, refreshing an OAuth token
@@ -1352,7 +1364,11 @@ export async function connectionSecret(deps: ConnectorDeps, c: ConnectorConnecti
   }
   const fresh = await pending;
   caches.connections.delete(`${c.orgId}:active`);
-  return fresh;
+  // The row moved to another address (ADR 0271 §5) after `c` was read: its new token is for that server, never `c`'s.
+  if (fresh && fresh.serverUrl !== c.serverUrl) {
+    throw new ValidationError("This connection moved to another address: try again", "connector.moved");
+  }
+  return fresh?.secret ?? null;
 }
 
 /** A connector of our own (ADR 0170), by its catalog id. */
@@ -1378,13 +1394,19 @@ function expiring(c: ConnectorConnection, secret: ConnectionSecret, at: Date) {
  * every other query until then); the others read the row until its tokens change, or the lease ends and one of them
  * takes it. Null when the row has no tokens.
  */
-async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<ConnectionSecret | null> {
+/** The connection's secret, refreshed once across processes, with the address it is for (the row's as it stands). */
+async function refreshOnce(
+  deps: ConnectorDeps,
+  id: string,
+  at: Date,
+): Promise<{ secret: ConnectionSecret; serverUrl: string } | null> {
   const read = async () =>
     (await deps.db.select().from(connectorConnections).where(eq(connectorConnections.id, id)))[0];
   const row = await read();
   const stored = row ? await openConnectionSecret(deps.keyWrappers, row) : null;
   if (!row?.secretCiphertext || !stored) return null;
-  if (!expiring(row, stored, at)) return stored;
+  const address = { serverUrl: row.serverUrl };
+  if (!expiring(row, stored, at)) return { secret: stored, ...address };
   const old = row.secretCiphertext;
   for (;;) {
     const [leased] = await deps.db
@@ -1400,7 +1422,7 @@ async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<C
       .returning({ id: connectorConnections.id });
     if (leased) {
       try {
-        return (await refreshTokens(deps, row, stored, at)) ?? stored;
+        return { secret: (await refreshTokens(deps, row, stored, at)) ?? stored, ...address };
       } catch (error) {
         if (error instanceof TokenRefused) await markToReconnect(deps.db, row, error.message);
         throw error;
@@ -1415,7 +1437,10 @@ async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<C
     }
     const latest = await read();
     if (!latest?.secretCiphertext) return null;
-    if (latest.secretCiphertext !== old) return openConnectionSecret(deps.keyWrappers, latest);
+    if (latest.secretCiphertext !== old) {
+      const secret = await openConnectionSecret(deps.keyWrappers, latest);
+      return secret ? { secret, serverUrl: latest.serverUrl } : null;
+    }
     await Bun.sleep(200);
   }
 }

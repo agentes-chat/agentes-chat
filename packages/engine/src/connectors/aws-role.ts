@@ -10,7 +10,7 @@ export interface AwsRole {
   audience: string;
 }
 
-/** How long a token is asked for: STS's default, and the most a Roder agent's role allows. */
+/** How long a token is asked for: STS's default, and the shortest it gives. */
 export const AWS_ROLE_TOKEN_SECONDS = 300;
 
 /**
@@ -20,7 +20,7 @@ export const AWS_ROLE_TOKEN_SECONDS = 300;
 export const AWS_ROLE_EARLY_MS = 120_000;
 
 /** An IAM role's ARN, and nothing else (a user, an assumed-role session, a wildcard). */
-const ROLE_ARN = /^arn:aws(?:-cn|-us-gov)?:iam::\d{12}:role\/(?:[\w+=,.@-]+\/)*([\w+=,.@-]{2,64})$/;
+const ROLE_ARN = /^arn:aws(?:-[a-z]+)*:iam::\d{12}:role\/(?:[\w+=,.@-]+\/)*([\w+=,.@-]{2,64})$/;
 
 /** One audience, as a token's `aud` holds it: no space, no list. */
 const AUDIENCE = /^[\x21-\x7e]{1,255}$/;

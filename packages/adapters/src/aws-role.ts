@@ -85,8 +85,14 @@ export function createStsRoleTokens(
   let own: InstanceType<Sdk["STSClient"]> | null = null;
   return {
     async token({ roleArn, name, externalId, audience, seconds }) {
-      loaded ??= load();
-      const { STSClient, AssumeRoleCommand, GetWebIdentityTokenCommand } = await loaded;
+      // A failed load is tried again next time, and said as STS not answering.
+      loaded ??= load().catch((error: unknown) => {
+        loaded = null;
+        throw error;
+      });
+      const { STSClient, AssumeRoleCommand, GetWebIdentityTokenCommand } = await loaded.catch(() => {
+        throw new AwsRoleUnavailable("assume", "sdk");
+      });
       own ??= new STSClient(options);
       const said = (step: "assume" | "token", error: unknown) =>
         error instanceof Error && REFUSED.has(error.name)

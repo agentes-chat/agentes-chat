@@ -243,15 +243,17 @@ async function withSession<T>(deps: ConnectorTriggerDeps, connectionId: string, 
     .from(connectorConnections)
     .where(and(eq(connectorConnections.id, connectionId), isNull(connectorConnections.revokedAt)));
   if (!connection) throw new Error("connection_gone");
+  let sent: Record<string, string> | undefined;
   try {
-    const session = await (deps.connect ?? connectOverHttp)(connection, await connectionHeaders(deps, connection));
+    sent = await connectionHeaders(deps, connection);
+    const session = await (deps.connect ?? connectOverHttp)(connection, sent);
     try {
       return await run(session);
     } finally {
       await session.close().catch(() => undefined);
     }
   } catch (error) {
-    await noteRefusedSignIn(deps.db, connection, error);
+    await noteRefusedSignIn(deps, connection, error, sent);
     throw error;
   }
 }

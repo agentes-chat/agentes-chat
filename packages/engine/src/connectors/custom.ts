@@ -93,7 +93,7 @@ import {
 import { checkRequestHeaders, type RequestHeader } from "./request-headers";
 import { type McpServerInfo, refreshServerIcon } from "./server-icon";
 
-const { connectorConnections, customTools, oauthStates, agentScopes, agents } = schema;
+const { connectorConnections, customTools, oauthStates, agentScopes, agents, approvalRules } = schema;
 
 export const CUSTOM_PREFIX = "custom:";
 export const isCustom = (c: Pick<ConnectorConnection, "connector">) => c.connector.startsWith(CUSTOM_PREFIX);
@@ -628,11 +628,16 @@ export async function storeCustomConnection(
       agentId,
       input.authType,
     );
+  }
+  // An agent's own connection that changes its kind of sign-in may go to another address (`movesTo`): the account
+  // reached at the old one says nothing of the new.
+  const moving = !!target && movesTo(target, input.authType) && target.serverUrl !== input.serverUrl;
+  if (target) {
     // Its grants were given for the account it is: a sign-in that can't say which one it reached doesn't replace it.
-    if (preset?.account && target.accountId && !account) {
+    if (!moving && preset?.account && target.accountId && !account) {
       throw new ConflictError("Couldn't check which account you signed in to", "connector.account_unknown");
     }
-    if (account && target.accountId && target.accountId !== account.id) {
+    if (!moving && account && target.accountId && target.accountId !== account.id) {
       throw new ConflictError("You signed in to another account", "connector.other_account");
     }
   } else if (account) {
@@ -660,13 +665,24 @@ export async function storeCustomConnection(
     ...(input.composio ? { composioAccountId: input.composio.accountId } : {}),
   };
   if (target) {
-    // An agent's own connection that changed its kind of sign-in goes to the address it was given (`movesTo`).
-    const moved = target.serverUrl !== input.serverUrl ? { serverUrl: input.serverUrl } : {};
-    const [row] = await deps.db
-      .update(connectorConnections)
-      .set({ ...credentials, ...moved, updatedAt: new Date() })
-      .where(eq(connectorConnections.id, target.id))
-      .returning();
+    // An agent's own connection that changed its kind of sign-in goes to the address it was given (`moving`): the old
+    // server's account goes, and so do its "Aprovar sempre" rules, given for the tools of another server. Its grants and
+    // its tools' levels stay (ADR 0271 §5).
+    const into = target.id;
+    const row = await deps.db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(connectorConnections)
+        .set({
+          ...(moving ? { accountId: null, accountLabel: null } : {}),
+          ...credentials,
+          ...(moving ? { serverUrl: input.serverUrl } : {}),
+          updatedAt: new Date(),
+        })
+        .where(eq(connectorConnections.id, into))
+        .returning();
+      if (moving) await tx.delete(approvalRules).where(eq(approvalRules.connectionId, into));
+      return updated;
+    });
     if (!row) throw new Error("connection update returned nothing");
     caches.connections.delete(`${input.orgId}:active`);
     caches.scopes.deletePrefix(`${input.orgId}:`);
@@ -681,6 +697,7 @@ export async function storeCustomConnection(
       target: { type: "connector_connection", id: row.id },
       details: {
         serverUrl: serverUrlShown(input.serverUrl),
+        ...(moving ? { from: serverUrlShown(target.serverUrl) } : {}),
         authType: input.authType,
         label: row.label,
         account: row.accountLabel,
@@ -784,8 +801,10 @@ async function liveAccounts(db: Executor, orgId: string, key: string, owner: str
 async function fillAccount(deps: CustomDeps, c: ConnectorConnection) {
   const spec = presetForServer(c.serverUrl)?.account;
   if (!spec || !deps.connect) return null;
+  let sent: Record<string, string> | undefined;
   try {
-    const session = await deps.connect(c, await connectionHeaders(deps, c));
+    sent = await connectionHeaders(deps, c);
+    const session = await deps.connect(c, sent);
     try {
       const account = await askAccount(session, spec);
       if (account) await keepAccount(deps.db, c, account);
@@ -794,7 +813,7 @@ async function fillAccount(deps: CustomDeps, c: ConnectorConnection) {
       await session.close().catch(() => {});
     }
   } catch (error) {
-    await noteRefusedSignIn(deps.db, c, error);
+    await noteRefusedSignIn(deps, c, error, sent);
     return null;
   }
 }
@@ -828,9 +847,11 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
   let info: McpServerInfo | null = null;
   let instructions: string | null = null;
   let account: ProviderAccount | null = null;
+  let sent: Record<string, string> | undefined;
   try {
     if (!deps.connect) throw new Error("no MCP connect configured");
-    const session = await deps.connect(c, await connectionHeaders(deps, c));
+    sent = await connectionHeaders(deps, c);
+    const session = await deps.connect(c, sent);
     try {
       listed = await session.listTools();
       info = session.serverInfo?.() ?? null;
@@ -844,7 +865,7 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
   } catch (error) {
     const reason = oneLine(error instanceof Error ? error.message : String(error), 200) || "failed";
     deps.log?.warn("custom connector tools unreadable", { orgId: c.orgId, connectionId: c.id, reason });
-    await noteRefusedSignIn(deps.db, c, error);
+    await noteRefusedSignIn(deps, c, error, sent);
     // A connection marked to reconnect keeps its own reason.
     await deps.db
       .update(connectorConnections)
@@ -1126,9 +1147,13 @@ async function storedSignIn(deps: CustomDeps, orgId: string, connectionId: strin
   const c = await loadCustom(deps.db, orgId, connectionId).catch(() => null);
   if (!c?.agentId || !signsInAsAgent(c) || c.ownerUserId) return null;
   const secret = await openConnectionSecret(deps.keyWrappers, c).catch(() => null);
-  if (c.authType === AWS_ROLE && secret?.awsRole) return { awsRole: { agentId: c.agentId, ...secret.awsRole } };
-  const client = c.authType === CLIENT_CREDENTIALS ? secret?.client : undefined;
-  if (!client) return null;
+  if (c.authType === AWS_ROLE) {
+    if (secret?.awsRole) return { awsRole: { agentId: c.agentId, ...secret.awsRole } };
+    // Its sealed sign-in can't be opened (a key no longer configured): typed again, never read as no agent's.
+    throw new ValidationError("Type the agent's role again", "connector.role_arn");
+  }
+  const client = secret?.client;
+  if (!client) throw new ValidationError("Type the client's secret again", "connector.client_secret");
   return {
     client: {
       agentId: c.agentId,

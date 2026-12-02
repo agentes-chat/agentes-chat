@@ -54,17 +54,21 @@ last token has ended, its role.
    sign-in holds for both kinds (`signsInAsAgent`). Reconectar with nothing typed asks again as the kept role. An
    agent's own connection may change its kind of sign-in in place, a role for a client or a client for a role, for the
    same agent only: its id, name, tools' decisions and grants stay, the other kind's secret is erased, and because the
-   company's people and agents may have different doors, it takes the address sent with it (`movesTo`). Any other
-   Reconectar stays at the connection's own address, as before.
+   company's people and agents may have different doors, it takes the address sent with it (`movesTo`). A move to
+   another address takes away what was given for the old server alone: its "Aprovar sempre" rules and the account it
+   reached; the audit entry names where it came from. A call already on its way with the row as it was never gets the
+   new address's token (`connector.moved`). Any other Reconectar stays at the connection's own address, as before.
+   A 401 drops the token the refused call was sent with, compared by its header, so a token the call fetched itself is
+   not sent again and one another process fetched meanwhile stays.
 
 ## Infrastructure
 
 The identity this server runs as may become the agents' roles of the accounts it serves, naming them, and nothing else
-of theirs; for Roder's production account:
+of theirs; for an account whose agents' roles are named `<prefix>-agent-*`:
 
 ```json
 {"Effect": "Allow", "Action": ["sts:AssumeRole", "sts:SetSourceIdentity"],
- "Resource": "arn:aws:iam::638243369086:role/roder-c-*-agent-*"}
+ "Resource": "arn:aws:iam::<account>:role/<prefix>-agent-*"}
 ```
 
 Each agent's role lists that identity as one of its runtimes and trusts it only with `sts:SourceIdentity` equal to the

@@ -428,8 +428,10 @@ export function createConnectorToolSource(
     auth?: Record<string, string>,
   ): Promise<T> {
     const extra = isCustom(connection) ? undefined : CONNECTOR_CATALOG[connection.connector]?.headers;
+    let sentWith: Record<string, string> | undefined;
     const once = async (c: ConnectorConnection) => {
-      const session = await connect(c, { ...extra, ...(auth ?? (await connectionHeaders(deps, c))) });
+      sentWith = { ...extra, ...(auth ?? (await connectionHeaders(deps, c))) };
+      const session = await connect(c, sentWith);
       try {
         return await fn(session);
       } finally {
@@ -442,16 +444,9 @@ export function createConnectorToolSource(
     } catch (error) {
       // A 401 for headers given in `auth` may be the GitHub App's token, which says nothing of the connection's sign-in.
       if (auth) throw error;
-      // The token refused may be one `once` fetched just now, sealed after `connection` was read: the refusal is held
-      // against the row as it stands, so the retry fetches past it instead of sending it again.
-      if (signsInAsAgent(connection) && refusedSignIn(error)) {
-        const [now] = await deps.db
-          .select()
-          .from(schema.connectorConnections)
-          .where(eq(schema.connectorConnections.id, connection.id));
-        sent = now ?? connection;
-      }
-      await noteRefusedSignIn(deps.db, sent, error);
+      // The token refused may be one `once` fetched just now, after `connection` was read: the refusal is held against
+      // the token sent, so the retry fetches past it instead of sending it again.
+      sent = await noteRefusedSignIn(deps, connection, error, sentWith);
       if (!signsInAsAgent(connection) || !refusedSignIn(error)) throw error;
     }
     // An agent's own sign-in (ADR 0270, 0271) whose token the server refused (the server answered 401, so nothing ran):

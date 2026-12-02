@@ -26,12 +26,12 @@ function sts(answer: (command: string, client: Record<string, unknown>) => unkno
   return { load, sent, destroyed: () => destroyed };
 }
 
-const ROLE = "arn:aws:iam::638243369086:role/roder-c-acme-agent-cfo-1-0a1b2c3d";
-const NAME = "roder-c-acme-agent-cfo-1-0a1b2c3d";
-const ASK = { roleArn: ROLE, name: NAME, externalId: "org-1", audience: "roder-c-acme", seconds: 300 };
+const ROLE = "arn:aws:iam::123456789012:role/co-acme-agent-cfo-1-0a1b2c3d";
+const NAME = "co-acme-agent-cfo-1-0a1b2c3d";
+const ASK = { roleArn: ROLE, name: NAME, externalId: "org-1", audience: "co-acme", seconds: 300 };
 const CREDS = { AccessKeyId: "ASIAEXAMPLE", SecretAccessKey: "secret-example", SessionToken: "session-example" };
 const AWS_ERROR = (name: string) =>
-  Object.assign(new Error(`User arn:aws:sts::395833164753:assumed-role/x is not authorized`), { name });
+  Object.assign(new Error(`User arn:aws:sts::111122223333:assumed-role/x is not authorized`), { name });
 
 describe("STS tokens for an agent's role (ADR 0271)", () => {
   test("becomes the role naming it, for the workspace, then asks as the role for one audience; every call bounded", async () => {
@@ -48,7 +48,7 @@ describe("STS tokens for an agent's role (ADR 0271)", () => {
         "AssumeRoleCommand",
         { RoleArn: ROLE, RoleSessionName: NAME, SourceIdentity: NAME, ExternalId: "org-1", DurationSeconds: 900 },
       ],
-      ["GetWebIdentityTokenCommand", { Audience: ["roder-c-acme"], DurationSeconds: 300, SigningAlgorithm: "RS256" }],
+      ["GetWebIdentityTokenCommand", { Audience: ["co-acme"], DurationSeconds: 300, SigningAlgorithm: "RS256" }],
     ]);
     // The first as this server (its own chain), the second as the role, both at the region's endpoint; a timeout throws.
     const [own, asRole] = fake.sent.map((s) => s.client);
@@ -82,7 +82,7 @@ describe("STS tokens for an agent's role (ADR 0271)", () => {
         .catch((e: unknown) => e);
       expect(error).toBeInstanceOf(kind);
       expect(error).toMatchObject({ step });
-      expect(String((error as Error).message)).not.toContain("395833164753");
+      expect(String((error as Error).message)).not.toContain("111122223333");
     }
     // An answer without its parts is a failure, never a token.
     const empty = sts((command) => (command === "AssumeRoleCommand" ? { Credentials: CREDS } : {}));
