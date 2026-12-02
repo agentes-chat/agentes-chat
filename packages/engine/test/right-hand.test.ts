@@ -428,8 +428,9 @@ test("a run nobody typed for (another agent's message in a channel, an agents' r
   };
   const inChannel = await runIn(f.general.id);
   expect(inChannel).toContain("this workspace's assistant: the team's right hand");
-  // Nobody behind it: it works for the person accountable for it, its owner.
-  expect(inChannel).toContain(`# Who you talk to\n${f.owner.name}`);
+  // Nobody behind it: it acts for no one, never with a stand-in's permissions or view.
+  expect(inChannel).toContain("# Who you talk to\nNo person:");
+  expect(inChannel).not.toContain("You act with their permissions");
   expect(inChannel).toContain("# Your instructions\nAnswer in two lines.");
   expect(inChannel).toContain("# Where you are\nA channel");
   const room = await openAgentDm(f.db, f.org.id, f.agent.id, lodi.id);

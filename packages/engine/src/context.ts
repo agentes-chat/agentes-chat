@@ -81,8 +81,8 @@ import {
 } from "./reply-policy";
 import { linePrompt } from "./reporting";
 import { wikiPersonOf } from "./requester";
-import { dmPersonBehind, isRightHand, readsAlone, rightHandPerson } from "./right-hand";
-import { rightHandPrompt, rightHandTools } from "./right-hand-prompt";
+import { isRightHand, readsAlone, rightHandPerson } from "./right-hand";
+import { rightHandPrompt } from "./right-hand-prompt";
 import { seatPlace } from "./right-hand-seats";
 import { isRoutineRoomKey, type RoutineBrief, routineAccessOf, routineBriefOf, routineReportOf } from "./routine-brief";
 import { WEBHOOK_EVENT, webhookEventText } from "./routine-hooks";
@@ -1300,37 +1300,31 @@ export async function buildRunContext(
 
   const capabilities = await options.capabilities;
   // The right hand's own block (ADR 0137), read live for the person the run is for, then its instructions as any
-  // agent's. Every run of it is for someone: who wrote; in a person's own DM, that person (a teammate's reply it was
-  // asked for is still theirs, so the conversation's session goes on); the person behind another agent's request or a
-  // routine (`rightHandPerson`); else its owner, the person accountable for it.
+  // agent's. It is for who wrote, else the person behind the run (`rightHandPerson`: in a person's own DM a teammate's
+  // reply is still theirs, so the conversation's session goes on; another agent's request; a routine), else nobody,
+  // never a stand-in: its tools then act for no one either (`personBehindCall`).
   const place = isRightHand(agent) ? await seatPlace(db, run) : null;
-  const talksTo = place
-    ? (requester ??
-      (await dmPersonBehind(db, agent, run)) ??
-      (await rightHandPerson(db, agent, run)) ??
-      agent.ownerUserId)
+  const talksTo = place ? (requester ?? (await rightHandPerson(db, agent, run))) : null;
+  const rightHand = place
+    ? [
+        await rightHandPrompt(
+          { db, ai: options.ai, workspaceComputer: options.workspaceComputer },
+          {
+            orgId: run.orgId,
+            agent,
+            personId: talksTo,
+            // Only that person's own DM with it: an agents' room or a routine's is no one's to read.
+            inDm: !!talksTo && channel.kind === "dm" && (await readsAlone(db, channel.id, talksTo, agent.id)),
+            inChannel: channel.kind === "channel",
+            computer: place.state,
+            oneUser: place.oneUser,
+          },
+        ),
+        agent.instructions.trim() ? `# Your instructions\n${agent.instructions.trim()}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n")
     : null;
-  const rightHand =
-    place && talksTo
-      ? [
-          await rightHandPrompt(
-            { db, ai: options.ai, workspaceComputer: options.workspaceComputer },
-            {
-              orgId: run.orgId,
-              agent,
-              personId: talksTo,
-              // Only that person's own DM with it: an agents' room or a routine's is no one's to read.
-              inDm: channel.kind === "dm" && (await readsAlone(db, channel.id, talksTo, agent.id)),
-              inChannel: channel.kind === "channel",
-              computer: place.state,
-              oneUser: place.oneUser,
-            },
-          ),
-          agent.instructions.trim() ? `# Your instructions\n${agent.instructions.trim()}` : "",
-        ]
-          .filter(Boolean)
-          .join("\n\n")
-      : null;
   // Most stable first, so prompt-cache prefixes are shared: the rules are the same for every agent with the same
   // tools, the organization's block for every agent of the organization (a breakpoint after it, token-trim B5),
   // the agent's block per agent.
@@ -1408,8 +1402,6 @@ export async function buildRunContext(
         [
           `You are ${agent.name} (@${agent.handle})${agent.role ? `, ${agent.role}` : ""}, ${personal ? "one of this person's AI agents" : "an AI agent of this organization"}.`,
           agent.instructions.trim() ? `# Your instructions\n${agent.instructions.trim()}` : "",
-          // The right hand in a workspace with nobody accountable for it still keeps to its tools.
-          place ? rightHandTools(place.state, place.oneUser) : "",
         ]
           .filter(Boolean)
           .join("\n\n"),

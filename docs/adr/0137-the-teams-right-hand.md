@@ -650,8 +650,11 @@ where it must.
 - **The product's prompt stays underneath and wins, invisibly.** The run reads its own block first, then
   `# Your instructions` as any agent does. Nothing on screen shows layers, a product block or precedence. What it may
   do is still decided in code (cards applied by whoever clicks, scopes, approvals), never by the text.
-- **Its block loads in every run.** The run is for: who wrote; in a person's own DM, that person; the person behind
-  another agent's request or a routine (`rightHandPerson`); else its owner, the person accountable for it. What only a
+- **Its block loads in every run.** The run is for: who wrote; else the person behind it (`rightHandPerson`: in a
+  person's own DM, that person; another agent's request; a routine); else nobody. With nobody, the block says so and
+  holds no one's permissions, view or setup nudges: a stand-in (say, its owner) would show an admin's view of the
+  team where others read it and frame another agent's text as a person's request, while its tools act for no one
+  (`personBehindCall`). What only a
   person's own DM may hold (budgets, connected apps, its own features' blocks) stays in that DM: `inDm` now also needs
   that person to be its only reader. In an agents' room its block leaves "Where you are" to the room's own line.
 - Its role, owner, built-in powers and permanence stay the product's, as does having no "Quem pode editar" list.
