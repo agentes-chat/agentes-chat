@@ -128,8 +128,8 @@ function HandedFailedLine({ works, text }: { works: WorkView[]; text: string }) 
  * "Passado para [face] Atlas [Trabalhando]" and its one way in, Ver, with Parar while it runs. The name gives way
  * first (an ellipsis); the whole sentence, its facts and why it failed are in its tip, on hover or a tap. The state is
  * a badge in the delegate's colour while it works, amber while it waits, green once done, red when it failed. Ver
- * opens the two agents' talk (what was handed and how it ended), or once done its result. `data-handoff` lets the bar
- * above the composer leave it out while it is on screen.
+ * opens the two agents' talk (what was handed and how it ended); once done, the result has its own action label.
+ * `data-handoff` lets the bar above the composer leave it out while it is on screen.
  */
 export function HandedWorkLine({ work }: { work: WorkView }) {
   const { i18n } = useTranslation();
@@ -138,8 +138,7 @@ export function HandedWorkLine({ work }: { work: WorkView }) {
   const h = handed();
   const name = agent?.name ?? t("channel.unknownAgent");
   const talk = work.handedBy?.consultationId;
-  // The report's copy is posted in the thread the work was handed from (`homeThreadId`), never a row of the timeline:
-  // a jump there finds no such row. That thread opens at it, as the phone's line does.
+  // The report is posted where the work was handed from: the channel, or its home thread.
   const seeResult = (messageId: string) => {
     if (work.homeThreadId && actions?.openThread) actions.openThread(work.homeThreadId, messageId);
     else actions?.jumpTo?.(messageId);
@@ -183,7 +182,7 @@ export function HandedWorkLine({ work }: { work: WorkView }) {
       </Tip>
       {(see || h.stop) && (
         <span className="handed-line__acts">
-          {see && <WorkLineAction onClick={see}>{t("run.strip.see")}</WorkLineAction>}
+          {see && <WorkLineAction onClick={see}>{result?.label ?? t("run.strip.see")}</WorkLineAction>}
           {h.stop && (
             <WorkLineAction danger disabled={stop.isPending} onClick={() => stop.mutate(h.stop?.runId as string)}>
               {t("work.stop")}
