@@ -8,6 +8,7 @@ import {
   listNotifications,
   postPersonMessage,
   setAgentAudience,
+  setChannelOverride,
   talkAsksIn,
 } from "../src/index";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -27,7 +28,9 @@ async function world() {
   const caio = await addMember(f.db, f.org.id, "member", "caio");
   for (const p of [bia, caio]) await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: p.id });
   await setAgentAudience(f.db, f.owner.id, f.org.id, f.agent.id, { mode: "owner", userIds: [] });
-  const sent = await postPersonMessage(deps(), bia.id, f.org.id, f.general.id, { body: "@dev resume a reunião de ontem" });
+  const sent = await postPersonMessage(deps(), bia.id, f.org.id, f.general.id, {
+    body: "@dev resume a reunião de ontem",
+  });
   return { bia, caio, sent };
 }
 
@@ -68,6 +71,20 @@ describe("asking to talk to an agent that doesn't answer you", () => {
     await expect(ask(caio.id, sent.id)).rejects.toMatchObject({ code: "talk_ask.not_yours" });
     const own = await postPersonMessage(deps(), f.owner.id, f.org.id, f.general.id, { body: "@dev oi" });
     await expect(ask(f.owner.id, own.id)).rejects.toMatchObject({ code: "talk_ask.talks" });
+  });
+
+  test("refused when this channel's exceptions keep them from calling agents: its owner can't change that", async () => {
+    const { caio } = await world();
+    await setChannelOverride(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      f.general.id,
+      { target: { type: "person", id: caio.id }, allow: [], deny: ["talk_to_agents"] },
+      { pubsub: f.pubsub },
+    );
+    const sent = await postPersonMessage(deps(), caio.id, f.org.id, f.general.id, { body: "@dev revisa o texto" });
+    await expect(ask(caio.id, sent.id)).rejects.toMatchObject({ code: "talk_ask.not_audience" });
   });
 
   test("Responder esta vez runs the agent on that message alone; the inbox row closes; nobody else decides", async () => {

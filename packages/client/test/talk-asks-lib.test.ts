@@ -26,6 +26,12 @@ const ask = (over: Partial<TalkAsk>): TalkAsk => ({
 describe("talkLinesOf", () => {
   test("my message naming an agent that doesn't answer me: why, and the way to ask", () => {
     expect(talkLinesOf(mine, me, agents, [], true)).toEqual([{ kind: "locked", agentId: "a-atlas" }]);
+    const receipts = { seenBy: [], pickedBy: [], handled: [] };
+    expect(talkLinesOf({ ...mine, receipts: { ...receipts, blocked: ["a-atlas"] } }, me, agents, [], true)).toEqual([
+      { kind: "locked", agentId: "a-atlas" },
+    ]);
+    // An old message it answered before it stopped answering me: nothing to ask there.
+    expect(talkLinesOf({ ...mine, receipts: { ...receipts, blocked: [] } }, me, agents, [], true)).toEqual([]);
   });
 
   test("asked: sent, then refused; let through: nothing", () => {

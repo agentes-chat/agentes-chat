@@ -81,7 +81,7 @@ function TalkRow({ line, message }: { line: TalkLine; message: Message }) {
           </Text>
           {line.kind === "decide" ? (
             <Text variant="footnote" tone="faint" style={styles.detail}>
-              {`${t("talkAsk.requestSub")} ${t("talkAsk.onlyYou", { name })}`}
+              {t("common.joinSentences", { a: t("talkAsk.requestSub"), b: t("talkAsk.onlyYou", { name }) })}
             </Text>
           ) : null}
         </View>

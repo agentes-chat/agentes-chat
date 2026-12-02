@@ -5,9 +5,9 @@ import {
   type AgentOwnerFields,
   agentManagerIds,
   agentOwnerIds,
-  audienceDetail,
   ownsOrManagesAgent,
   reachesAgent,
+  refusalBesidesAudience,
 } from "./audience";
 import { recordAudit } from "./audit";
 import { requireChannelAccess } from "./channels";
@@ -91,8 +91,9 @@ const viewOf = (r: Row, extra: { sentTo?: string[]; canDecide?: boolean } = {}):
 /**
  * The person asks to talk to `agentId`, which their message `messageId` named. Refused: not their message
  * (`talk_ask.not_yours`), it named no such agent, the agent answers them already (`talk_ask.talks`), something other
- * than its audience keeps them out (their roles, this channel, its plan: `talk_ask.not_audience`, nobody of the agent
- * can change that), it isn't in the conversation (`talk_ask.not_here`), or nobody looks after it (`talk_ask.nobody`). Asking again returns the same ask.
+ * than its audience keeps them out (their roles or this channel's exceptions: `talk_ask.not_audience`; its plan:
+ * `audience.plan_owner_only`), it isn't in the conversation (`talk_ask.not_here`), or nobody looks after it
+ * (`talk_ask.nobody`). Asking again returns the same ask.
  */
 export async function askToTalk(
   deps: NotificationDeps,
@@ -114,9 +115,19 @@ export async function askToTalk(
     throw new ConflictError(`${agent.name} isn't in this conversation`, "talk_ask.not_here");
   if (await reachesAgent(deps.db, orgId, agent.id, userId))
     throw new ConflictError(`${agent.name} already answers you`, "talk_ask.talks");
-  const why = await audienceDetail(deps.db, agent, { userId, channelId: message.channelId });
-  if (why.code !== "audience.only" && why.code !== "audience.nobody")
-    throw new ConflictError(why.english, "talk_ask.not_audience");
+  // Widening its audience wouldn't let them in here: their roles, this channel's exceptions or its plan say no.
+  const besides = await refusalBesidesAudience(deps.db, agent, { userId, channelId: message.channelId });
+  if (besides === "plan")
+    throw new ConflictError(
+      `${agent.name} thinks with a plan that answers only its owner`,
+      "audience.plan_owner_only",
+      {
+        agentId: agent.id,
+        agentName: agent.name,
+      },
+    );
+  if (besides)
+    throw new ConflictError("Your roles or this channel keep you from calling agents", "talk_ask.not_audience");
   const sentTo = await sentToOf(deps, orgId, agent);
   if (sentTo.length === 0) throw new ConflictError(`Nobody looks after ${agent.name}`, "talk_ask.nobody");
   const [created] = await deps.db

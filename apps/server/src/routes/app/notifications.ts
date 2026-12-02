@@ -440,7 +440,7 @@ export function notificationRoutes(deps: AppDeps) {
       security,
       summary: '"Pedir para falar": ask who looks after an agent my message named, which doesn\'t answer me, to let it',
       description:
-        "Sent to the agent's owner (else who manages it) as a waiting inbox row. Refused: `talk_ask.not_yours` (403), `talk_ask.talks`, `talk_ask.not_audience`, `talk_ask.nobody` (409). Asking again returns the same ask.",
+        "Sent to the agent's owner (else who manages it) as a waiting inbox row. Refused: `talk_ask.not_yours` (403), `talk_ask.talks`, `talk_ask.not_here`, `talk_ask.not_audience` (their roles or this channel), `audience.plan_owner_only`, `talk_ask.nobody` (409). Asking again returns the same ask.",
       request: { params: OrgParams, body: body(z.object({ messageId: z.uuid(), agentId: z.uuid() })) },
       responses: { 200: json(TalkAsk), ...errors },
     }),

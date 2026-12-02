@@ -132,7 +132,10 @@ function DecideRow({ line, agent }: { line: TalkLine & { kind: "decide" }; agent
             <b>{t("talkAsk.requestTitle", { person, name: agent.name })}</b>
           </span>
           <span className="ag-rc__by">
-            {t("talkAsk.requestSub")} {t("talkAsk.onlyYou", { name: agent.name })}
+            {t("common.joinSentences", {
+              a: t("talkAsk.requestSub"),
+              b: t("talkAsk.onlyYou", { name: agent.name }),
+            })}
           </span>
         </span>
         <span className="ac-acts">
@@ -224,7 +227,7 @@ export function TalkComposerHint({ agents }: { agents: readonly Agent[] }) {
   return (
     <>
       {agents.map((a) => (
-        <div key={a.id} className="composer-quote ac-iconline" role="status">
+        <div key={a.id} className="composer-hint ac-iconline" role="status">
           <Icon name="lock" size={16} />
           <span>{t("talkAsk.composer", { name: a.name })}</span>
         </div>
