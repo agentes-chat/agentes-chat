@@ -490,7 +490,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
             {machine.update === "command" && <CommandBlock command={RUNNER_UPDATE_COMMAND} />}
           </>
         )}
-        {machine?.canManage && status.kind === "offline" && status.elsewhere && (
+        {machine?.canManage && status.kind === "offline" && status.elsewhere && terminalInstall(machine) && (
           <>
             <span className="small muted">{t("devices.bringBack")}</span>
             <CommandBlock command={pairCommand(window.location.origin)} />

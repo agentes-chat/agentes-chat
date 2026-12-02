@@ -257,6 +257,29 @@ describe("reconnecting a computer", () => {
     expect(here?.movedAway).toBe(false);
   });
 
+  test("moved on twice: the first workspace can still bring it back as its row", async () => {
+    f = await setup();
+    const paired = await pairedWithAgent();
+    const { organization: second } = await createOrganization(f.db, f.owner.id, { name: "Second" });
+    const { organization: third } = await createOrganization(f.db, f.owner.id, { name: "Third" });
+    const moveTo = async (orgId: string, from: { machineId: string; token: string }) => {
+      const s = await start(from.machineId, from.token);
+      await confirmDeviceCode(deps(), f.owner.id, orgId, s.userCode, {});
+      const r = await pollDeviceToken(deps(), s.deviceCode);
+      if (!r.ok) throw new Error(r.error);
+      return r;
+    };
+    const inSecond = await moveTo(second.id, paired);
+    const inThird = await moveTo(third.id, inSecond);
+    expect((await machineRow(paired.machineId)).movedToMachineId).toBe(inThird.machineId);
+    expect((await machineRow(inSecond.machineId)).movedToMachineId).toBe(inThird.machineId);
+
+    const home = await moveTo(f.org.id, inThird);
+    expect(home.machineId).toBe(paired.machineId);
+    expect((await machineRow(inSecond.machineId)).movedToMachineId).toBe(paired.machineId);
+    expect((await machineRow(inThird.machineId)).movedToMachineId).toBe(paired.machineId);
+  });
+
   test("the person who paired it may reconnect it without being an admin", async () => {
     f = await setup();
     const bia = await addMember(f.db, f.org.id, "member", "bia");

@@ -188,6 +188,7 @@ and only the terminal said it had moved, in English, after the fact.
    command that brings it back, `agentes-runner pair --server <url>`. The other workspace is never named.
 3. **Back as itself.** Paired again from that computer, it proves the machine it is now; a row in another workspace
    marked moved to that machine comes back (its name, permissions and agents), the same as a reconnect, and wins over
-   staying where it is. Its mark goes when it takes its token, and the row it left is marked in turn. A come-back's
+   staying where it is. Its mark goes when it takes its token, and the row it left is marked in turn. Rows it left
+   earlier follow it on each move, so every workspace it left can still bring it back. A come-back's
    confirm that is never collected keeps the row, as any reconnect.
 4. **Still one connection.** Several workspaces on one computer remain the app's (one home each) or a second runner home.

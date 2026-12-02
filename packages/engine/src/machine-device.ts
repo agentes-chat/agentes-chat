@@ -282,6 +282,16 @@ export async function pollDeviceToken(deps: DeviceDeps, deviceCode: string): Pro
     // The computer left the workspace it was connected to: that one says so (see "Moving" above).
     let left: { id: string; orgId: string } | undefined;
     if (claimed.previousMachineId && claimed.previousMachineId !== machine.id) {
+      // Rows it left before follow it (moves in a chain), so each workspace can still bring it back; one in the
+      // workspace it joins now is not elsewhere any more.
+      await tx
+        .update(machines)
+        .set({ movedToMachineId: machine.id })
+        .where(and(eq(machines.movedToMachineId, claimed.previousMachineId), ne(machines.orgId, machine.orgId)));
+      await tx
+        .update(machines)
+        .set({ movedToMachineId: null })
+        .where(and(eq(machines.movedToMachineId, claimed.previousMachineId), eq(machines.orgId, machine.orgId)));
       [left] = await tx
         .update(machines)
         .set({ movedToMachineId: machine.id, updatedAt: now })
@@ -392,19 +402,21 @@ export async function getDeviceCode(deps: DeviceDeps, userCode: string, actorId?
           connected: { orgId: (await getMembership(deps.db, actorId, current.orgId)) ? current.orgId : null },
         }
       : base;
-  // Coming back where it left (a row marked moved to it) wins over staying where it is now.
-  const back = current && !current.deletedAt ? await movedBackRow(deps.db, row.previousMachineId) : null;
-  const target =
-    (back ? await reconnectTarget(deps.db, actorId, back) : null) ??
-    (await reconnectTarget(deps.db, actorId, row.previousMachineId));
+  // Coming back where it left (a row marked moved to it, one this person may manage) wins over staying where it is now.
+  let target: Awaited<ReturnType<typeof reconnectTarget>> = null;
+  for (const id of await movedBackRows(deps.db, row.previousMachineId)) {
+    target = await reconnectTarget(deps.db, actorId, id);
+    if (target) break;
+  }
+  target ??= await reconnectTarget(deps.db, actorId, row.previousMachineId);
   if (!target) return view;
   const { machine, orgName } = target;
   return { ...view, reconnect: { machineId: machine.id, name: machine.name, orgId: machine.orgId, orgName } };
 }
 
-/** The row a computer left for `machineId` (`movedToMachineId`), in `orgId` when given; null when none. */
-async function movedBackRow(db: Database, machineId: string, orgId?: string): Promise<string | null> {
-  const [row] = await db
+/** The rows a computer left for `machineId` (`movedToMachineId`), in `orgId` when given. */
+async function movedBackRows(db: Database, machineId: string, orgId?: string): Promise<string[]> {
+  const rows = await db
     .select({ id: machines.id })
     .from(machines)
     .where(
@@ -414,9 +426,8 @@ async function movedBackRow(db: Database, machineId: string, orgId?: string): Pr
         ...(orgId ? [eq(machines.orgId, orgId)] : []),
       ),
     )
-    .orderBy(machines.updatedAt)
-    .limit(1);
-  return row?.id ?? null;
+    .orderBy(machines.updatedAt);
+  return rows.map((r) => r.id);
 }
 
 /**
@@ -530,7 +541,7 @@ export async function confirmPendingCode(
 ): Promise<MachineView> {
   await requirePairing(deps.db, actorId, orgId);
   const now = nowOf(deps);
-  const back = pending.previousMachineId ? await movedBackRow(deps.db, pending.previousMachineId, orgId) : null;
+  const [back] = pending.previousMachineId ? await movedBackRows(deps.db, pending.previousMachineId, orgId) : [];
   const previous = pending.previousMachineId
     ? ((await reconnectTarget(deps.db, actorId, back ?? pending.previousMachineId, orgId))?.machine ?? null)
     : null;

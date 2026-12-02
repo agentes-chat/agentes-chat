@@ -345,7 +345,7 @@ function MachinePage({ machineId }: { machineId: string }) {
         </>
       ) : null}
 
-      {m.canManage && s?.kind === "offline" && s.elsewhere ? (
+      {m.canManage && s?.kind === "offline" && s.elsewhere && terminalInstall(m) ? (
         <>
           <Gap />
           <GroupedFooter>{t("devices.bringBack")}</GroupedFooter>
