@@ -16038,7 +16038,13 @@
       "clientScope": "Server menolak cakupan yang diketik. Periksa, dipisahkan dengan spasi, atau biarkan kosong.",
       "noClientCredentials": "Login server MCP tidak membiarkan agen masuk sebagai dirinya sendiri. Hubungkan sebagai orang.",
       "clientAlone": "Login milik agen sendiri adalah milik tim, tanpa kunci API atau header di sampingnya.",
-      "otherAgent": "Koneksi ini masuk sebagai agen lain, jadi hanya milik agen itu."
+      "otherAgent": "Koneksi ini masuk sebagai agen lain, jadi hanya milik agen itu.",
+      "roleArn": "Periksa ARN peran: ARN peran IAM, seperti arn:aws:iam::123456789012:role/nama.",
+      "roleAudience": "Ketik satu audiens tujuan token, seperti nama yang diberikan server kepadamu.",
+      "awsRoleOff": "Agen belum bisa masuk dengan peran AWS di sini. Administrator menyalakannya dengan `AWS_ROLE_STS_REGION`.",
+      "roleRefused": "AWS menolak peran agen. Pastikan peran itu memercayai identitas AWS yang dipakai agen-agen ini.",
+      "roleUnavailable": "AWS belum bisa memberi token untuk peran agen saat ini. Coba lagi dalam satu menit.",
+      "addressChanged": "Koneksi ini baru saja pindah ke alamat lain. Coba lagi."
     },
     "wiki": {
       "githubNoNotes": "Tidak ada catatan Markdown di tautan ini.",

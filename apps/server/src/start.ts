@@ -40,6 +40,7 @@ import {
   postgresJsNotifier,
   type WebPushSender,
 } from "@agenteschat/adapters";
+import { createStsRoleTokens } from "@agenteschat/adapters/aws-role";
 import { type Config, ConfigError, composioAuthConfigs, loadConfig, redactConfig } from "@agenteschat/config";
 import {
   createDatabase,
@@ -88,6 +89,7 @@ import {
   STARTUP_RAMP_MS,
   SURFACE_PREFIX,
   serverLending,
+  setAwsRoleTokens,
   setFontsDir,
   setMessageLinkBase,
   setRestrictionNotices,
@@ -438,6 +440,8 @@ async function boot(
   if (!isAgentesCloud(config.PUBLIC_URL)) allowOutbound(outboundLists);
   else if (outboundLists.hosts.length || outboundLists.cidrs.length)
     log.warn("OUTBOUND_ALLOW_HOSTS and OUTBOUND_ALLOW_CIDRS are ignored on agentes.chat Cloud");
+  // Agents sign in by their own AWS role through this server's AWS identity (ADR 0271), only where the region is set.
+  setAwsRoleTokens(config.AWS_ROLE_STS_REGION ? createStsRoleTokens(config.AWS_ROLE_STS_REGION) : null);
   // Per-process caches for agent/org/channel config, scopes, connections, credential rows (30 s TTL).
   enableCaches();
   // A write in any process (the app, a worker) clears what every process cached of it.

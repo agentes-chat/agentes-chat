@@ -17109,6 +17109,14 @@ export const ptBR = {
         "O login do servidor MCP não deixa um agente entrar como ele mesmo. Conecte como uma pessoa.",
       clientAlone: "O login próprio de um agente é da equipe, sem chave de API nem cabeçalhos junto.",
       otherAgent: "Esta conexão entra como outro agente, então é só daquele agente.",
+      roleArn: "Confira o ARN da função: o de uma função do IAM, como arn:aws:iam::123456789012:role/nome.",
+      roleAudience: "Digite o único público a que o token se destina, como o nome que o servidor lhe deu.",
+      awsRoleOff:
+        "Os agentes ainda não podem entrar por uma função da AWS aqui. Um administrador liga isso com `AWS_ROLE_STS_REGION`.",
+      roleRefused:
+        "A AWS recusou a função do agente. Confira se a função confia na identidade da AWS com que estes agentes rodam.",
+      roleUnavailable: "A AWS não conseguiu dar um token para a função do agente agora. Tente de novo em um minuto.",
+      addressChanged: "Esta conexão acabou de mudar de endereço. Tente de novo.",
     },
     /** Restricted wiki pages (ADR 0023). */
     wiki: {

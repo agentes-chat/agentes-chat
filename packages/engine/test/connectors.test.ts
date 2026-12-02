@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { createHash } from "node:crypto";
+import {
+  AwsRoleRefused,
+  type AwsRoleTokenRequest,
+  type AwsRoleTokens,
+  AwsRoleUnavailable,
+} from "@agenteschat/adapters/aws-role";
 import { eq, schema } from "@agenteschat/db";
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -7,6 +13,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   acceptCustomSuggestion,
   accessMatrix,
+  type ConnectorConnection,
   type ConnectorDeps,
   type CustomDeps,
   clientRefused,
@@ -34,6 +41,7 @@ import {
   mcpSessionOver,
   missingPermissions,
   noteRefusedSignIn,
+  openConnectionSecret,
   pendingConnectors,
   postPersonMessage,
   resolveApps,
@@ -1248,7 +1256,11 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
       // The gateway refusing the token (a 401) only drops it: the next call gets a new one, nothing is marked.
       const held = await row();
       if (!held) throw new Error("gone");
-      await noteRefusedSignIn(f.db, held, new StreamableHTTPError(401, "invalid_token"));
+      await noteRefusedSignIn(
+        { db: f.db, keyWrappers: [f.keyWrapper] },
+        held,
+        new StreamableHTTPError(401, "invalid_token"),
+      );
       expect(await headers()).toEqual({ authorization: "Bearer cfo-client-at-3" });
       expect((await row())?.status).toBe("active");
 
@@ -1453,5 +1465,400 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
         client: { agentId: f.agent.id, clientId: "cfo-client", clientSecret: "cfo-secret-1234" },
       }),
     ).rejects.toMatchObject({ code: "connector.no_client_credentials" });
+  });
+
+  describe("an agent's own AWS role (ADR 0271)", () => {
+    /** The company's agents gateway: it knows an agent by the STS token its role gets. */
+    const AGENTS = "https://agents.example.com/mcp";
+    const CFO_ROLE = "arn:aws:iam::123456789012:role/co-acme-agent-cfo-1-0a1b2c3d";
+    const LEGAL_ROLE = "arn:aws:iam::123456789012:role/co-acme-agent-legal-1-4e5f6a7b";
+    const AUDIENCE = "co-acme";
+    const ROLE_TOOLS: Record<string, string> = {
+      [CFO_ROLE]: "books___list_invoices",
+      [LEGAL_ROLE]: "mail___search_threads",
+    };
+
+    /**
+     * STS as this server's identity sees it (`denied` roles refuse it, `down` doesn't answer), and the gateway of
+     * `gatewayAuth` that also takes the tokens STS signed: each role sees its own tool, `refused` tokens get a 401.
+     */
+    function roles(gw: ReturnType<typeof gatewayAuth>) {
+      const seen = {
+        asked: [] as AwsRoleTokenRequest[],
+        denied: new Set<string>(),
+        down: false,
+        refused: new Set<string>(),
+        calls: [] as { role: string; tool: string }[],
+      };
+      const issued = new Map<string, string>();
+      const awsRole: AwsRoleTokens = {
+        async token(request) {
+          seen.asked.push(request);
+          if (seen.down) throw new AwsRoleUnavailable("token", "ThrottlingException");
+          if (seen.denied.has(request.roleArn)) throw new AwsRoleRefused("assume");
+          const token = `sts-token-${seen.asked.length}`;
+          issued.set(token, request.roleArn);
+          return { token, expiresAt: new Date(Date.now() + request.seconds * 1000) };
+        },
+      };
+      const connect: McpConnect = async (connection, headers) => {
+        const token = (headers.authorization ?? "").replace(/^Bearer /, "");
+        const role = issued.get(token);
+        if (!role) return gw.connect(connection, headers);
+        if (seen.refused.has(token)) throw new StreamableHTTPError(401, "invalid_token");
+        const server = new McpServer({ name: "agents", version: "1" });
+        const tool = ROLE_TOOLS[role] ?? "";
+        server.registerTool(
+          tool,
+          { description: tool, inputSchema: {}, annotations: { readOnlyHint: true } },
+          async () => {
+            seen.calls.push({ role, tool });
+            return { content: [{ type: "text", text: `${tool} as ${role}` }] };
+          },
+        );
+        const [a, b] = InMemoryTransport.createLinkedPair();
+        await server.connect(b);
+        return mcpSessionOver(a);
+      };
+      return { awsRole, connect, seen };
+    }
+
+    const roleDeps = (fx: Fixture, gw: ReturnType<typeof gatewayAuth>, sts: ReturnType<typeof roles>): CustomDeps => ({
+      ...depsOf(fx, { http: gw.http, connect: sts.connect, awsRole: sts.awsRole }),
+      resolveHost: async () => ["93.184.216.34"],
+    });
+
+    async function connectRole(
+      deps: CustomDeps,
+      agentId: string,
+      roleArn: string,
+      extra: { connectionId?: string; serverUrl?: string; audience?: string } = {},
+    ) {
+      const started = await connectCustomServer(deps, f.owner.id, f.org.id, {
+        serverUrl: extra.serverUrl ?? AGENTS,
+        label: "Gateway",
+        awsRole: { agentId, roleArn, audience: extra.audience ?? AUDIENCE },
+        ...(extra.connectionId ? { connectionId: extra.connectionId } : {}),
+      });
+      if (started.status !== "connected") throw new Error(`expected connected, got ${started.status}`);
+      return started.server;
+    }
+
+    const rowOf = async (id: string) =>
+      (await f.db.select().from(schema.connectorConnections).where(eq(schema.connectorConnections.id, id)))[0];
+
+    test("connects as one agent by its role: a first token before anything is kept, the role named as its source identity, sealed and in no view", async () => {
+      f = await setup();
+      const gw = gatewayAuth();
+      const sts = roles(gw);
+      const deps = roleDeps(f, gw, sts);
+      const legal = await legalAgent(f);
+      const cfo = await connectRole(deps, f.agent.id, CFO_ROLE);
+      expect(cfo).toMatchObject({
+        authType: "aws_role",
+        agentIds: [f.agent.id],
+        label: "Gateway (Dev)",
+        status: "active",
+      });
+      // The token is the role's, for the one audience, five minutes; the role's name is its session and source identity,
+      // and the agent's workspace is its external id (never typed: whoever else knows the ARN can't name this one).
+      expect(sts.seen.asked).toEqual([
+        {
+          roleArn: CFO_ROLE,
+          name: "co-acme-agent-cfo-1-0a1b2c3d",
+          externalId: f.org.id,
+          audience: AUDIENCE,
+          seconds: 300,
+        },
+      ]);
+      // Its tools were listed with that token.
+      expect(cfo.tools.map((t) => t.name)).toEqual(["books___list_invoices"]);
+      const law = await connectRole(deps, legal.id, LEGAL_ROLE);
+      expect(law).toMatchObject({ agentIds: [legal.id], label: "Gateway (Legal)" });
+
+      // The role, its audience and its token are sealed at rest and in no answer.
+      const rows = await f.db.select().from(schema.connectorConnections);
+      expect(rows.map((r) => [r.authType, r.agentId])).toEqual([
+        ["aws_role", f.agent.id],
+        ["aws_role", legal.id],
+      ]);
+      const views = JSON.stringify([
+        rows,
+        cfo,
+        law,
+        await listCustomServers(f.db, f.owner.id, f.org.id),
+        await listConnections(f.db, f.owner.id, f.org.id),
+        rows.map(connectionView),
+      ]);
+      for (const secret of ["123456789012", "co-acme", "sts-token"]) expect(views).not.toContain(secret);
+      expect(
+        (await f.db.select().from(schema.agentScopes))
+          .filter((g) => g.connectionId)
+          .map((g) => [g.connectionId, g.agentId]),
+      ).toEqual([
+        [cfo.id, f.agent.id],
+        [law.id, legal.id],
+      ]);
+
+      // AWS refusing this server the role is said as such, and nothing is kept.
+      const asked = sts.seen.asked.length;
+      sts.seen.denied.add(LEGAL_ROLE);
+      await expect(connectRole(deps, f.agent.id, LEGAL_ROLE)).rejects.toMatchObject({ code: "connector.role_refused" });
+      sts.seen.down = true;
+      await expect(connectRole(deps, f.agent.id, CFO_ROLE)).rejects.toMatchObject({
+        code: "connector.role_unavailable",
+      });
+      sts.seen.down = false;
+      expect(await f.db.select().from(schema.connectorConnections)).toHaveLength(2);
+      // What is no role's ARN or no one audience is refused before AWS hears of it; so is a role beside anything else.
+      for (const roleArn of [
+        "arn:aws:iam::123456789012:user/someone",
+        "arn:aws:sts::123456789012:assumed-role/co-acme-agent-cfo-1-0a1b2c3d/s",
+        "arn:aws:iam::123456789012:role/*",
+        `${CFO_ROLE}\n`.repeat(2),
+      ]) {
+        await expect(connectRole(deps, f.agent.id, roleArn)).rejects.toMatchObject({ code: "connector.role_arn" });
+      }
+      for (const audience of ["co-acme co-other", "co-acme,co-other", ""]) {
+        await expect(connectRole(deps, f.agent.id, CFO_ROLE, { audience })).rejects.toMatchObject({
+          code: "connector.role_audience",
+        });
+      }
+      await expect(
+        connectCustomServer(deps, f.owner.id, f.org.id, {
+          serverUrl: AGENTS,
+          awsRole: { agentId: f.agent.id, roleArn: CFO_ROLE, audience: [AUDIENCE] as unknown as string },
+        }),
+      ).rejects.toMatchObject({ code: "connector.role_audience" });
+      await expect(
+        connectCustomServer(deps, f.owner.id, f.org.id, {
+          serverUrl: AGENTS,
+          apiKey: "a-person-key-123",
+          awsRole: { agentId: f.agent.id, roleArn: CFO_ROLE, audience: AUDIENCE },
+        }),
+      ).rejects.toMatchObject({ code: "connector.client_alone" });
+      expect(sts.seen.asked.length).toBe(asked + 2);
+      // A server that doesn't sign agents in by a role refuses one.
+      await expect(connectRole({ ...deps, awsRole: undefined }, f.agent.id, CFO_ROLE)).rejects.toMatchObject({
+        code: "connector.aws_role_off",
+      });
+      expect(await f.db.select().from(schema.connectorConnections)).toHaveLength(2);
+    });
+
+    test("the token is fetched again two minutes before it ends; a 401 drops it and the call goes once more; AWS refusing the role marks it", async () => {
+      f = await setup();
+      const start = new Date("2026-12-02T09:00:00Z");
+      setSystemTime(start);
+      try {
+        const gw = gatewayAuth();
+        const sts = roles(gw);
+        const deps = { ...roleDeps(f, gw, sts), now: () => new Date() };
+        const legal = await legalAgent(f);
+        const cfo = await connectRole(deps, f.agent.id, CFO_ROLE);
+        const law = await connectRole(deps, legal.id, LEGAL_ROLE);
+        const headers = async () => {
+          const c = await rowOf(cfo.id);
+          if (!c) throw new Error("gone");
+          return connectionHeaders(deps, c);
+        };
+        expect(await headers()).toEqual({ authorization: "Bearer sts-token-1" });
+        expect((await rowOf(cfo.id))?.tokenExpiresAt?.getTime()).toBe(start.getTime() + 300_000);
+        // Held while more than two minutes are left; inside them, a new one.
+        setSystemTime(new Date(start.getTime() + 175_000));
+        expect(await headers()).toEqual({ authorization: "Bearer sts-token-1" });
+        setSystemTime(new Date(start.getTime() + 181_000));
+        expect(await headers()).toEqual({ authorization: "Bearer sts-token-3" });
+        expect((await rowOf(cfo.id))?.tokenExpiresAt?.getTime()).toBe(start.getTime() + 481_000);
+
+        // Each agent calls its own tool alone; a token the gateway ended early is fetched again and the call runs once.
+        for (const [server, tool] of [
+          [cfo, "books___list_invoices"],
+          [law, "mail___search_threads"],
+        ] as const) {
+          await saveCustomTools(deps, f.owner.id, f.org.id, server.id, {
+            label: server.label,
+            tools: [{ name: tool, access: "read", label: tool }],
+          });
+        }
+        const gateway = createToolGateway({ sources: [createConnectorToolSource(deps)] });
+        const asCfo = await runOf(f.agent.id);
+        const none = { all: false, connectors: {}, scopes: [], tools: { allow: [], deny: [] } };
+        await setAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id, { ...none, all: true });
+        expect((await gateway.list(asCfo)).map((t) => t.name)).toEqual(["gateway_books___list_invoices"]);
+        sts.seen.refused.add("sts-token-3");
+        const ran = await gateway.invoke(asCfo, { toolUseId: "t1", name: "gateway_books___list_invoices", input: {} });
+        expect(ran).toMatchObject({ type: "result", output: { isError: false } });
+        const other = await gateway.invoke(asCfo, {
+          toolUseId: "t2",
+          name: "gateway_2_mail___search_threads",
+          input: {},
+        });
+        expect(other).toMatchObject({ output: { isError: true, data: { code: "tool.unknown" } } });
+        expect(sts.seen.calls).toEqual([{ role: CFO_ROLE, tool: "books___list_invoices" }]);
+        expect((await rowOf(cfo.id))?.status).toBe("active");
+        // A token fetched for the call itself (its last two minutes), which the gateway refuses: the retry fetches past
+        // it, never sends it again (that would read as the agent removed).
+        setSystemTime(new Date(start.getTime() + 362_000));
+        const next = sts.seen.asked.length + 1;
+        sts.seen.refused.add(`sts-token-${next}`);
+        const fresh = await gateway.invoke(asCfo, {
+          toolUseId: "t3",
+          name: "gateway_books___list_invoices",
+          input: {},
+        });
+        expect(fresh).toMatchObject({ type: "result", output: { isError: false } });
+        expect(sts.seen.asked.length).toBe(next + 1);
+        expect(sts.seen.calls).toHaveLength(2);
+        expect((await rowOf(cfo.id))?.status).toBe("active");
+        expect(sts.seen.asked.every((a) => a.externalId === f.org.id)).toBe(true);
+
+        // AWS not answering fails that call alone; the sign-in stays.
+        await f.db
+          .update(schema.connectorConnections)
+          .set({ tokenExpiresAt: new Date(0) })
+          .where(eq(schema.connectorConnections.id, cfo.id));
+        sts.seen.down = true;
+        await expect(headers()).rejects.toBeInstanceOf(AwsRoleUnavailable);
+        expect((await rowOf(cfo.id))?.status).toBe("active");
+        sts.seen.down = false;
+        // The agent removed at the company: STS refuses its role, and the connection waits for Reconectar.
+        sts.seen.denied.add(CFO_ROLE);
+        await expect(headers()).rejects.toBeInstanceOf(TokenRefused);
+        expect((await rowOf(cfo.id))?.status).toBe("needs_reconnect");
+        // Reconectar with nothing typed asks again as the kept role.
+        sts.seen.denied.delete(CFO_ROLE);
+        const again = await connectCustomServer(deps, f.owner.id, f.org.id, {
+          serverUrl: AGENTS,
+          connectionId: cfo.id,
+        });
+        expect(again).toMatchObject({
+          status: "connected",
+          outcome: "reconnected",
+          server: { id: cfo.id, status: "active" },
+        });
+        expect(sts.seen.asked.at(-1)?.roleArn).toBe(CFO_ROLE);
+      } finally {
+        setSystemTime();
+      }
+    });
+
+    test("Reconectar moves an agent's client to its role in place, at the agents' door, and back: its access kept, the other's secret erased", async () => {
+      f = await setup();
+      const gw = gatewayAuth();
+      const sts = roles(gw);
+      const deps = roleDeps(f, gw, sts);
+      const legal = await legalAgent(f);
+      const held = await connectAs(deps, f.agent.id, "cfo-client");
+      const law = await connectAs(deps, legal.id, "legal-client");
+      await saveCustomTools(deps, f.owner.id, f.org.id, held.id, {
+        label: held.label,
+        tools: [{ name: "books___list_invoices", access: "read", label: "Invoices" }],
+      });
+      const grants = async () =>
+        (await f.db.select().from(schema.agentScopes))
+          .filter((g) => g.connectionId === held.id)
+          .map((g) => [g.agentId, g.scope]);
+      const before = await grants();
+      // "Aprovar sempre" given for a tool at the people's door, and the row as a call already on its way read it.
+      await f.db.insert(schema.approvalRules).values({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        connectionId: held.id,
+        tool: "books___list_invoices",
+        createdByUserId: f.owner.id,
+      });
+      const onItsWay = (await rowOf(held.id)) as ConnectorConnection;
+      // A request still waiting on the people's door's tool, and the definitions its tools were pinned to there.
+      const [waiting] = await f.db
+        .insert(schema.approvals)
+        .values({
+          orgId: f.org.id,
+          agentId: f.agent.id,
+          channelId: f.general.id,
+          threadRootId: crypto.randomUUID(),
+          toolUseId: "tool-1",
+          tool: "gateway_books___list_invoices",
+          connectionId: held.id,
+          scope: "custom:read",
+          params: {},
+          actionHash: "hash",
+          title: "List invoices",
+          expiresAt: new Date(Date.now() + 3_600_000),
+        })
+        .returning();
+      const pinsBefore = (await f.db.select().from(schema.connectorToolPins)).filter((p) => p.connectionId === held.id);
+      expect(pinsBefore.length).toBeGreaterThan(0);
+
+      // The client's connection takes the role, at the agents' door: same id, name, tools' decisions and grants.
+      const moved = await connectRole(deps, f.agent.id, CFO_ROLE, { connectionId: held.id });
+      expect(moved).toMatchObject({ id: held.id, authType: "aws_role", serverUrl: AGENTS, label: held.label });
+      expect(moved.tools.map((t) => [t.name, t.access])).toEqual([["books___list_invoices", "read"]]);
+      expect(await grants()).toEqual(before);
+      // A standing approval was given for another server's tool: it goes with the move, and the log says from where.
+      expect((await f.db.select().from(schema.approvalRules)).filter((r) => r.connectionId === held.id)).toHaveLength(
+        0,
+      );
+      const [movedEntry] = (
+        await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "connector.custom_reconnected"))
+      ).slice(-1);
+      expect(movedEntry?.details).toMatchObject({ authType: "aws_role", from: expect.stringContaining("gateway") });
+      // The request asked about the old server never runs on the new one; its tools are pinned afresh there.
+      const [after] = await f.db
+        .select()
+        .from(schema.approvals)
+        .where(eq(schema.approvals.id, waiting?.id ?? ""));
+      expect(after?.status).toBe("canceled");
+      const pinsAfter = (await f.db.select().from(schema.connectorToolPins)).filter((p) => p.connectionId === held.id);
+      expect(pinsAfter.some((p) => pinsBefore.some((b) => b.id === p.id))).toBe(false);
+      // The call on its way, at the old address, never gets the role's token for the new one.
+      setSystemTime(new Date(Date.now() + 86_400_000));
+      try {
+        await expect(connectionHeaders(deps, onItsWay)).rejects.toMatchObject({ code: "connector.address_changed" });
+      } finally {
+        setSystemTime();
+      }
+      const sealed = await openConnectionSecret([f.keyWrapper], (await rowOf(held.id)) as ConnectorConnection);
+      expect(sealed).toEqual({ accessToken: expect.any(String), awsRole: { roleArn: CFO_ROLE, audience: AUDIENCE } });
+
+      // Back (the company's rollback): the role's connection takes a client again at the people's door, in place.
+      const back = await connectAs(deps, f.agent.id, "cfo-client", { connectionId: held.id });
+      expect(back).toMatchObject({ id: held.id, authType: "client_credentials", serverUrl: GATEWAY });
+      expect(await grants()).toEqual(before);
+      const reopened = await openConnectionSecret([f.keyWrapper], (await rowOf(held.id)) as ConnectorConnection);
+      expect(reopened?.awsRole).toBeUndefined();
+      expect(reopened?.client?.id).toBe("cfo-client");
+      // A 401 drops the token it was for, and only that one: another process's newer token stays.
+      const current = (await rowOf(held.id)) as ConnectorConnection;
+      const sentNow = await connectionHeaders(deps, current);
+      const refused = new StreamableHTTPError(401, "invalid_token");
+      const keys = { db: f.db, keyWrappers: [f.keyWrapper] };
+      await noteRefusedSignIn(keys, current, refused, { authorization: "Bearer an-older-token" });
+      expect((await rowOf(held.id))?.tokenExpiresAt?.getTime()).toBe(current.tokenExpiresAt?.getTime());
+      await noteRefusedSignIn(keys, onItsWay, refused, sentNow);
+      expect((await rowOf(held.id))?.tokenExpiresAt?.getTime()).toBe(0);
+
+      // Another agent's connection never takes this agent's role; a client's Reconectar stays at its own address.
+      await expect(connectRole(deps, f.agent.id, CFO_ROLE, { connectionId: law.id })).rejects.toMatchObject({
+        code: "connector.other_agent",
+      });
+      await expect(
+        connectCustomServer(deps, f.owner.id, f.org.id, {
+          serverUrl: AGENTS,
+          connectionId: held.id,
+          client: { agentId: f.agent.id, clientId: "cfo-client", clientSecret: "cfo-secret-1234" },
+        }),
+      ).rejects.toMatchObject({ code: "connector.other_server" });
+      // A role on a person's or the team's connection is refused: only an agent's own changes its kind.
+      const team = await connectCustomServer(deps, f.owner.id, f.org.id, {
+        serverUrl: GATEWAY,
+        apiKey: "team-key-12345",
+      });
+      if (team.status !== "connected") throw new Error("team not connected");
+      await expect(
+        connectRole(deps, f.agent.id, CFO_ROLE, { connectionId: team.server.id, serverUrl: GATEWAY }),
+      ).rejects.toMatchObject({
+        code: "connector.other_agent",
+      });
+    });
   });
 });

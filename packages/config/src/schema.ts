@@ -575,6 +575,16 @@ export const envVars = {
     section: "Security",
     example: "*.tail1234.ts.net,nas.example.com",
   },
+  AWS_ROLE_STS_REGION: {
+    schema: z
+      .string()
+      .regex(/^[a-z]{2,4}(-[a-z]+)+-\d+$/, "must be an AWS region such as eu-north-1")
+      .optional(),
+    description:
+      "The AWS region whose STS endpoint signs agents in by their own AWS role (ADR 0271): this server's own AWS identity (an ECS task role, or the AWS SDK's default credentials) becomes an agent's role and asks for a short web identity token, so a server by address can know each agent with no stored secret. Use the region of the account the roles live in. Unset: connections by an AWS role are refused.",
+    section: "Security",
+    example: "eu-north-1",
+  },
   OUTBOUND_ALLOW_CIDRS: {
     schema: commaList(allowedRange, "must be IP addresses or CIDR ranges such as 100.64.0.0/10, comma-separated"),
     description:

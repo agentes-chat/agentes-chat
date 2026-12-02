@@ -16047,7 +16047,13 @@
       "clientScope": "服务器拒绝了输入的范围。请检查（用空格分隔），或留空。",
       "noClientCredentials": "MCP 服务器的登录不允许智能体以自身身份登录。请以人员身份连接。",
       "clientAlone": "智能体自己的登录属于团队，旁边不带 API 密钥或请求头。",
-      "otherAgent": "此连接以另一个智能体的身份登录，因此只属于那个智能体。"
+      "otherAgent": "此连接以另一个智能体的身份登录，因此只属于那个智能体。",
+      "roleArn": "请检查角色的 ARN：须为 IAM 角色的 ARN，例如 arn:aws:iam::123456789012:role/name。",
+      "roleAudience": "请输入令牌所面向的唯一受众，例如服务器给你的名称。",
+      "awsRoleOff": "这里的代理还不能通过 AWS 角色登录。管理员可用 `AWS_ROLE_STS_REGION` 开启。",
+      "roleRefused": "AWS 拒绝了代理的角色。请检查该角色是否信任这些代理运行所用的 AWS 身份。",
+      "roleUnavailable": "AWS 暂时无法为该智能体的角色签发令牌。请一分钟后重试。",
+      "addressChanged": "此连接刚刚移到了另一个地址。请重试。"
     },
     "wiki": {
       "githubNoNotes": "此链接中没有 Markdown 笔记。",

@@ -17195,7 +17195,13 @@
       "clientScope": "Il server ha rifiutato gli scope inseriti. Controllali, separati da spazi, o lascia il campo vuoto.",
       "noClientCredentials": "L'accesso del server MCP non permette a un agente di entrare come sé stesso. Collegalo come persona.",
       "clientAlone": "L'accesso proprio di un agente è del team, senza chiave API né intestazioni accanto.",
-      "otherAgent": "Questa connessione entra come un altro agente, quindi è solo di quell'agente."
+      "otherAgent": "Questa connessione entra come un altro agente, quindi è solo di quell'agente.",
+      "roleArn": "Controlla l’ARN del ruolo: quello di un ruolo IAM, come arn:aws:iam::123456789012:role/nome.",
+      "roleAudience": "Scrivi l’unico pubblico a cui è destinato il token, come il nome che ti ha dato il server.",
+      "awsRoleOff": "Qui gli agenti non possono ancora accedere con un ruolo AWS. Un amministratore lo attiva con `AWS_ROLE_STS_REGION`.",
+      "roleRefused": "AWS ha rifiutato il ruolo dell'agente. Controlla che il ruolo si fidi dell'identità AWS con cui girano questi agenti.",
+      "roleUnavailable": "AWS non è riuscito a dare un token per il ruolo dell’agente in questo momento. Riprova tra un minuto.",
+      "addressChanged": "Questa connessione si è appena spostata a un altro indirizzo. Riprova."
     },
     "wiki": {
       "githubNoNotes": "Nessuna nota Markdown in questo link.",

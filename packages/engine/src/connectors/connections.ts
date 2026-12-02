@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { KeyWrapper } from "@agenteschat/adapters";
+import { AwsRoleRefused, type AwsRoleTokens, AwsRoleUnavailable } from "@agenteschat/adapters/aws-role";
 import { and, asc, type Database, type Executor, eq, inArray, isNull, lt, ne, or, schema, sql } from "@agenteschat/db";
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { reachableFromInternet } from "../apps/urls";
@@ -13,6 +14,7 @@ import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-gu
 import { can, requireChangePermission, requirePermission } from "../organizations";
 import { enqueue } from "../outbox";
 import { CONNECTOR_ALL } from "../tools/scopes";
+import { AWS_ROLE_EARLY_MS, type AwsRole, awsRoleToken } from "./aws-role";
 import { CONNECTOR_CATALOG, type ConnectorDefinition } from "./catalog";
 import { type ComposioConnectors, completeComposioOAuth, forgetComposioAccount } from "./composio";
 import { beginMcpOAuth, isCustom, storeCustomConnection } from "./custom";
@@ -212,6 +214,11 @@ export interface ConnectionSecret {
    * token endpoint the server's metadata named. `accessToken` is the token it got last, fetched again before it ends.
    */
   client?: SoftwareClient;
+  /**
+   * An agent's own sign-in by an AWS role (ADR 0271): the role this server becomes for it and the audience its token is
+   * for. `accessToken` is the STS token it got last, fetched again before it ends.
+   */
+  awsRole?: AwsRole;
 }
 
 /** The client an agent signs in as. Only ever sealed in its connection's secret. */
@@ -227,6 +234,8 @@ export interface SoftwareClient {
 
 export interface ConnectorDeps {
   db: Database;
+  /** STS for an agent's AWS role (ADR 0271); absent: this process's, set at boot (`setAwsRoleTokens`). */
+  awsRole?: AwsRoleTokens;
   /** Current wrapper first (seals), then legacy ones (open only). */
   keyWrappers: KeyWrapper[];
   oauthApps?: OAuthApps;
@@ -845,6 +854,16 @@ export const GITHUB_APP_AUTH = "github_app";
 /** `auth_type` of an agent's own sign-in to a server by address (OAuth client credentials, ADR 0270). */
 export const CLIENT_CREDENTIALS = "client_credentials";
 
+/** `auth_type` of an agent's own sign-in by its AWS role, an STS web identity token (ADR 0271). */
+export const AWS_ROLE = "aws_role";
+
+/**
+ * A connection one agent signs in to as itself (ADR 0270, 0271): it holds a token it fetches again on its own, which a
+ * 401 only drops.
+ */
+export const signsInAsAgent = (c: Pick<ConnectorConnection, "authType">) =>
+  c.authType === CLIENT_CREDENTIALS || c.authType === AWS_ROLE;
+
 /** What a GitHub connection keeps of an account once only the app is left. */
 const APP_ALONE = {
   authType: GITHUB_APP_AUTH,
@@ -1180,26 +1199,38 @@ export const refusedSignIn = (error: unknown): error is StreamableHTTPError =>
 
 /**
  * A server that refused the connection's credentials (HTTP 401) marks it to reconnect, never through Composio: its
- * refusals say whose they are (`composioFailure`). An agent's own sign-in (ADR 0270) only drops the token it holds:
- * the next call fetches a new one, and only the token endpoint refusing the client marks it.
+ * refusals say whose they are (`composioFailure`). An agent's own sign-in (ADR 0270, 0271) only drops the token it
+ * holds: the next call fetches a new one, and only the token endpoint (or STS) refusing the agent marks it.
  */
-export async function noteRefusedSignIn(db: Database, connection: ConnectorConnection, error: unknown) {
-  if (!refusedSignIn(error) || connection.composioAccountId) return;
-  if (connection.authType === CLIENT_CREDENTIALS) {
-    // Only the token that was refused: one another process fetched meanwhile stays.
-    await db
-      .update(connectorConnections)
-      .set({ tokenExpiresAt: new Date(0) })
-      .where(
-        and(
-          eq(connectorConnections.id, connection.id),
-          eq(connectorConnections.secretCiphertext, connection.secretCiphertext ?? ""),
-        ),
-      );
-    caches.connections.delete(`${connection.orgId}:active`);
-    return;
+export async function noteRefusedSignIn(
+  deps: Pick<ConnectorDeps, "db" | "keyWrappers">,
+  connection: ConnectorConnection,
+  error: unknown,
+  /** The headers the refused call went with: an agent's sign-in drops that token, whenever it was fetched. */
+  sent?: Record<string, string>,
+): Promise<ConnectorConnection> {
+  if (!refusedSignIn(error) || connection.composioAccountId) return connection;
+  if (!signsInAsAgent(connection)) {
+    await markToReconnect(deps.db, connection, error.message);
+    return connection;
   }
-  await markToReconnect(db, connection, error.message);
+  // Only the token that was refused, as the row holds it now (the call may have fetched it itself, after
+  // `connection` was read): one another process fetched meanwhile stays.
+  const [now] = await deps.db.select().from(connectorConnections).where(eq(connectorConnections.id, connection.id));
+  if (!now?.secretCiphertext) return now ?? connection;
+  const held = sent?.authorization
+    ? await openConnectionSecret(deps.keyWrappers, now).then(
+        (secret) => (secret ? secretHeaders(secret, now.serverUrl).authorization === sent.authorization : false),
+        () => false,
+      )
+    : now.secretCiphertext === connection.secretCiphertext;
+  if (!held) return now;
+  await deps.db
+    .update(connectorConnections)
+    .set({ tokenExpiresAt: new Date(0) })
+    .where(and(eq(connectorConnections.id, now.id), eq(connectorConnections.secretCiphertext, now.secretCiphertext)));
+  caches.connections.delete(`${connection.orgId}:active`);
+  return { ...now, tokenExpiresAt: new Date(0) };
 }
 
 /**
@@ -1309,7 +1340,7 @@ export async function completeOAuth(
 }
 
 /** This process's refreshes in flight, by connection id: calls that need the same one share it. */
-const refreshing = new Map<string, Promise<ConnectionSecret | null>>();
+const refreshing = new Map<string, ReturnType<typeof refreshOnce>>();
 
 /**
  * Credentials to call a connection's MCP server, refreshing an OAuth token
@@ -1333,7 +1364,11 @@ export async function connectionSecret(deps: ConnectorDeps, c: ConnectorConnecti
   }
   const fresh = await pending;
   caches.connections.delete(`${c.orgId}:active`);
-  return fresh;
+  // The row moved to another address (ADR 0271 §5) after `c` was read: its new token is for that server, never `c`'s.
+  if (fresh && fresh.serverUrl !== c.serverUrl) {
+    throw new ValidationError("This connection moved to another address: try again", "connector.address_changed");
+  }
+  return fresh?.secret ?? null;
 }
 
 /** A connector of our own (ADR 0170), by its catalog id. */
@@ -1344,6 +1379,8 @@ function expiring(c: ConnectorConnection, secret: ConnectionSecret, at: Date) {
   const left = c.tokenExpiresAt ? c.tokenExpiresAt.getTime() - at.getTime() : null;
   // An agent's own sign-in holds a token until a minute before it ends; one with no end is kept until a 401.
   if (secret.client) return !secret.accessToken || (left !== null && left < 60_000);
+  // An AWS role's token always ends, and a gateway may refuse it in its last minute: fetched again earlier (ADR 0271).
+  if (secret.awsRole) return !secret.accessToken || left === null || left < AWS_ROLE_EARLY_MS;
   if (left === null) return false;
   const service = nativeServiceOf(c.connector);
   if (service?.refresh) return Boolean(secret.accessToken) && left < (service.refreshBefore ?? 60_000);
@@ -1357,13 +1394,19 @@ function expiring(c: ConnectorConnection, secret: ConnectionSecret, at: Date) {
  * every other query until then); the others read the row until its tokens change, or the lease ends and one of them
  * takes it. Null when the row has no tokens.
  */
-async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<ConnectionSecret | null> {
+/** The connection's secret, refreshed once across processes, with the address it is for (the row's as it stands). */
+async function refreshOnce(
+  deps: ConnectorDeps,
+  id: string,
+  at: Date,
+): Promise<{ secret: ConnectionSecret; serverUrl: string } | null> {
   const read = async () =>
     (await deps.db.select().from(connectorConnections).where(eq(connectorConnections.id, id)))[0];
   const row = await read();
   const stored = row ? await openConnectionSecret(deps.keyWrappers, row) : null;
   if (!row?.secretCiphertext || !stored) return null;
-  if (!expiring(row, stored, at)) return stored;
+  const address = { serverUrl: row.serverUrl };
+  if (!expiring(row, stored, at)) return { secret: stored, ...address };
   const old = row.secretCiphertext;
   for (;;) {
     const [leased] = await deps.db
@@ -1379,7 +1422,7 @@ async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<C
       .returning({ id: connectorConnections.id });
     if (leased) {
       try {
-        return (await refreshTokens(deps, row, stored, at)) ?? stored;
+        return { secret: (await refreshTokens(deps, row, stored, at)) ?? stored, ...address };
       } catch (error) {
         if (error instanceof TokenRefused) await markToReconnect(deps.db, row, error.message);
         throw error;
@@ -1394,7 +1437,10 @@ async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<C
     }
     const latest = await read();
     if (!latest?.secretCiphertext) return null;
-    if (latest.secretCiphertext !== old) return openConnectionSecret(deps.keyWrappers, latest);
+    if (latest.secretCiphertext !== old) {
+      const secret = await openConnectionSecret(deps.keyWrappers, latest);
+      return secret ? { secret, serverUrl: latest.serverUrl } : null;
+    }
     await Bun.sleep(200);
   }
 }
@@ -1412,7 +1458,21 @@ async function refreshTokens(
   const refresh = { grant_type: "refresh_token", refresh_token: secret.refreshToken };
   const client = c.oauthClientId ? await getOAuthClient(deps.db, c.oauthClientId) : null;
   let token: TokenResponse;
-  if (secret.client) {
+  if (secret.awsRole) {
+    // The role asks STS again (ADR 0271): AWS refusing it is the agent removed or stopped, which marks the connection.
+    // A server that no longer signs agents in by a role (AWS_ROLE_STS_REGION unset) can't either: shown as such.
+    const fresh = await awsRoleToken(deps, secret.awsRole, c.orgId).catch((error) => {
+      if (error instanceof AwsRoleRefused) throw new TokenRefused(error.message);
+      if (error instanceof ValidationError && error.code === "connector.aws_role_off") {
+        throw new TokenRefused(error.message);
+      }
+      throw error;
+    });
+    // A token whose end STS puts at or before now (this clock ahead of AWS's) is never held: every call would ask again.
+    const life = Math.floor((fresh.expiresAt.getTime() - at.getTime()) / 1000);
+    if (life <= 0) throw new AwsRoleUnavailable("token", "expired");
+    token = { access_token: fresh.accessToken, expires_in: life };
+  } else if (secret.client) {
     // An agent's own sign-in has no refresh token: its client asks for a new one (ADR 0270).
     const fresh = await softwareToken(deps, secret.client, c.resource);
     token = { access_token: fresh.accessToken, ...(fresh.expiresIn ? { expires_in: fresh.expiresIn } : {}) };
