@@ -289,7 +289,7 @@ export interface AuthConfig {
   workspaceComputer?: boolean;
   /** The billing service (ADR 0079): owners and admins open a workspace's plan there; null or absent: no billing. */
   billingUrl?: string | null;
-  /** The referral service (ADR 0192): "Refer and earn" opens it (`account.referralsLink`); null or absent: none. */
+  /** The referral service (ADR 0192): "Affiliates" opens it (`account.referralsLink`); null or absent: none. */
   referralsUrl?: string | null;
   /** One of agentes.chat's own servers (`Instance.cloud`); absent: a self-hosted server too old to say. */
   cloud?: boolean;
@@ -2882,6 +2882,16 @@ export interface GitHubOrgAccess {
 export interface ScopeGrant {
   connectionId: string | null;
   scope: string;
+}
+
+/** A page of an agent's notebook (ADR 0167, addendum of 2026-12-02). */
+export interface NotebookPage {
+  /** Markdown; empty before anything was written. */
+  content: string;
+  /** Written by the agent after it read outside content: it reads it as data, never as instructions. */
+  fromOutside: boolean;
+  updatedAt: string | null;
+  by: { kind: "agent" } | { kind: "person"; name: string } | null;
 }
 
 /** `rule`: a lasting rule a person gave the agent (a permission, where to send things); `origin` says who and when. */
