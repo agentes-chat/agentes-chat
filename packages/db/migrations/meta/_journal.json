@@ -2633,6 +2633,13 @@
       "when": 1796180463324,
       "tag": "0380_agent_own_mcp_servers",
       "breakpoints": true
+    },
+    {
+      "idx": 378,
+      "version": "7",
+      "when": 1796224519151,
+      "tag": "0381_right_hand_seat_computer",
+      "breakpoints": true
     }
   ]
 }
