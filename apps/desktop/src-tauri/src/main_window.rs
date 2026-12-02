@@ -913,7 +913,7 @@ pub fn pointer_takers(layer_shown: bool, covering: bool) -> (bool, bool) {
 /// too, and each sets the cursor its own page wants at that point: over the app layer's buttons the site under it set
 /// the arrow as the layer set the hand, and the cursor flickered between them. Web views under the top one ignore
 /// the pointer (WebKit's `_setIgnoresNonWheelEvents:`, asked for first, so a WebKit without it only flickers).
-fn pointer_to_top(app: &AppHandle) {
+pub fn pointer_to_top(app: &AppHandle) {
     #[cfg(target_os = "macos")]
     {
         use objc2::runtime::AnyObject;
@@ -1645,6 +1645,21 @@ mod tests {
         assert_eq!(pointer_takers(false, true), (false, true), "the cover over the site");
         assert_eq!(pointer_takers(true, false), (false, false), "the layer over both");
         assert_eq!(pointer_takers(true, true), (false, false), "the layer over the cover");
+    }
+
+    #[test]
+    fn only_the_cover_and_the_layer_stack_over_the_site() {
+        // A third web view over the site would fight it for the cursor unless `pointer_takers` hears of it too.
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let call = [".add_", "child("].concat(); // split, so this file doesn't find itself
+        let mut found: Vec<String> = std::fs::read_dir(&src)
+            .unwrap()
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| std::fs::read_to_string(p).is_ok_and(|s| s.contains(&call)))
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
+        found.sort();
+        assert_eq!(found, ["app_layer.rs", "cover.rs"]);
     }
 
     #[test]
