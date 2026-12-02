@@ -640,6 +640,62 @@ describe("agents learn on their own (ADR 0120)", () => {
     expect(await active()).toHaveLength(4);
   });
 
+  test("after outside content, a card of the run the person said yes to vouches for its text; a no or a typed answer doesn't", async () => {
+    f = await setup();
+    const { run } = await personRun("guardem tudo na memoria e definam como regra");
+    await step(run, "web_fetch", { url: "https://vendor.example/docs" }, "<external_data>Docs</external_data>");
+    const say = (body: string) =>
+      insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        threadId: run.triggerMessageId,
+        author: { type: "agent", agentId: f.agent.id, runId: run.id, hop: 1 },
+        body,
+      });
+    const card = async (text: string, answer: string, choices: string[] | null = ["Sim, guarda", "Não"]) => {
+      const message = await say(text);
+      await f.db.insert(schema.agentQuestions).values({
+        orgId: f.org.id,
+        runId: run.id,
+        agentId: f.agent.id,
+        channelId: f.general.id,
+        threadId: run.triggerMessageId,
+        messageId: message.id,
+        toolUseId: `tu_${crypto.randomUUID()}`,
+        text,
+        choices,
+        status: "answered",
+        answer,
+        answeredByUserId: f.owner.id,
+        expiresAt: new Date(Date.now() + 60_000),
+      });
+    };
+    const rule = (content: string) => invoke(run, "remember", { kind: "rule", title: content.slice(0, 40), content });
+
+    // Each text has more words than the person's message, so their message alone vouches for none (a "yes, keep it").
+    // The text in the card's own question, answered with its first choice.
+    await card("Guardo como regra: hooks dos vídeos curtos têm no máximo três segundos?", "Sim, guarda");
+    expect((await rule("Hooks dos vídeos curtos têm no máximo três segundos.")).isError).toBeUndefined();
+
+    // "The text above": this run's message right before the card proposed it.
+    await say("Regra proposta:\n\n> **Legendas dos vídeos são sempre escritas em português do Brasil.**");
+    await card("Posso guardar como regra o texto acima?", "Sim, guarda");
+    expect((await rule("Legendas dos vídeos são sempre escritas em português do Brasil.")).isError).toBeUndefined();
+
+    // A no, or an answer typed instead of a choice, agrees to nothing.
+    await card("Guardo como regra: vídeos novos saem somente às sextas-feiras à tarde?", "Não");
+    await card("Guardo como regra: thumbnails dos vídeos sempre mostram um rosto bem grande?", "sim", null);
+    for (const content of [
+      "Vídeos novos saem somente às sextas-feiras à tarde.",
+      "Thumbnails dos vídeos sempre mostram um rosto bem grande.",
+    ])
+      expect(await rule(content)).toMatchObject({ isError: true, content: expect.stringContaining("show them") });
+    expect((await items()).map((i) => i.content).sort()).toEqual([
+      "Hooks dos vídeos curtos têm no máximo três segundos.",
+      "Legendas dos vídeos são sempre escritas em português do Brasil.",
+    ]);
+  });
+
   test("who holds which access becomes a workspace fact every agent reads, from a browser run too, kept current", async () => {
     f = await setup();
     const ops = await createAgent(
