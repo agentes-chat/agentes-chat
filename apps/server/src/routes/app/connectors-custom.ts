@@ -71,9 +71,9 @@ const CustomServer = z
     accountLabel: z.string().nullable().openapi({
       description: "The account as the provider names it, when it says (refreshed when tools are listed).",
     }),
-    authType: z.enum(["oauth", "api_key", "client_credentials"]).openapi({
+    authType: z.enum(["oauth", "api_key", "client_credentials", "aws_role"]).openapi({
       description:
-        "How it signs in: a person's sign-in (`oauth`), a key or request headers (`api_key`), or one agent signing in as itself (`client_credentials`, ADR 0270), whose client is never returned.",
+        "How it signs in: a person's sign-in (`oauth`), a key or request headers (`api_key`), or one agent signing in as itself (`client_credentials`, ADR 0270; `aws_role`, ADR 0271), whose client or role is never returned.",
     }),
     headerNames: z.array(z.string()).openapi({
       description:
@@ -243,7 +243,7 @@ export function customConnectorRoutes(deps: AppDeps) {
       security,
       summary: "Connect an https MCP server: connected, OAuth to finish, or an API key is needed",
       description:
-        "A server's account is every agent's, whole (`connector:*`): its tools reach them once classified, and sensitive ones still ask for approval. The same address again is another account (\"Stripe 2\"), every agent's too; the same account again (the provider says) refreshes its sign-in (`outcome: same_account`). With `connectionId`, that account gets the new sign-in in place (`reconnected`); signing in to another account there is a 409 `connector.other_account`, and a sign-in whose account can't be checked a 409 `connector.account_unknown` (try again). `headers` (ADR 0186) are sent with every request to the server, the key's `Authorization` on top; without a key, a server that answers with them is connected by them alone, and one that asks for a sign-in is a 400 `connector.headers_with_sign_in`. A header that isn't taken is a 400 whose `params` name it (`header`, and `index`, its place in the list): `connector.header_name`, `connector.header_value`, `connector.header_reserved`, `connector.header_twice`, `connector.header_and_key` (`Authorization` beside a key), or `connector.headers_too_many`. With `connectionId` and no `headers`, saved ones that can no longer be read are a 400 `connector.headers_unreadable`: send them again, or `[]`. With `client` (ADR 0270) it connects as that agent, on it alone: a client the token endpoint refuses is a 400 `connector.client_refused`, a server whose sign-in isn't OAuth a 400 `connector.no_oauth`, one that doesn't offer client credentials a 400 `connector.no_client_credentials`, `client` beside `personal`, `apiKey` or `headers` a 400 `connector.client_alone`, and `connectionId` naming a connection of another agent (or of none) a 409 `connector.other_agent`.",
+        "A server's account is every agent's, whole (`connector:*`): its tools reach them once classified, and sensitive ones still ask for approval. The same address again is another account (\"Stripe 2\"), every agent's too; the same account again (the provider says) refreshes its sign-in (`outcome: same_account`). With `connectionId`, that account gets the new sign-in in place (`reconnected`); signing in to another account there is a 409 `connector.other_account`, and a sign-in whose account can't be checked a 409 `connector.account_unknown` (try again). `headers` (ADR 0186) are sent with every request to the server, the key's `Authorization` on top; without a key, a server that answers with them is connected by them alone, and one that asks for a sign-in is a 400 `connector.headers_with_sign_in`. A header that isn't taken is a 400 whose `params` name it (`header`, and `index`, its place in the list): `connector.header_name`, `connector.header_value`, `connector.header_reserved`, `connector.header_twice`, `connector.header_and_key` (`Authorization` beside a key), or `connector.headers_too_many`. With `connectionId` and no `headers`, saved ones that can no longer be read are a 400 `connector.headers_unreadable`: send them again, or `[]`. With `client` (ADR 0270) it connects as that agent, on it alone: a client the token endpoint refuses is a 400 `connector.client_refused`, a server whose sign-in isn't OAuth a 400 `connector.no_oauth`, one that doesn't offer client credentials a 400 `connector.no_client_credentials`, `client` beside `personal`, `apiKey` or `headers` a 400 `connector.client_alone`, and `connectionId` naming a connection of another agent (or of none) a 409 `connector.other_agent`. With `awsRole` (ADR 0271) it connects as that agent by its AWS role, the same way: a `roleArn` that isn't an IAM role's ARN is a 400 `connector.role_arn`, an `audience` that isn't one audience a 400 `connector.role_audience`, a server that doesn't sign agents in by a role (no `AWS_ROLE_STS_REGION`) a 400 `connector.aws_role_off`, AWS refusing this server the role or its token a 400 `connector.role_refused`, and AWS not answering a 400 `connector.role_unavailable`; `awsRole` beside `client`, `personal`, `apiKey` or `headers` is a 400 `connector.client_alone`. Reconectar of an agent's own connection with the other kind of sign-in (a role for a client, or a client for a role) changes it in place, at the address sent with it.",
       request: {
         params: OrgParams,
         body: body(
@@ -265,6 +265,17 @@ export function customConnectorRoutes(deps: AppDeps) {
               .openapi({
                 description:
                   "An agent's own sign-in (OAuth client credentials, RFC 6749 §4.4; ADR 0270): the team's connection, on that agent alone. The server's OAuth metadata names the token endpoint; a first token is fetched before anything is kept. The secret is sealed and never returned. `scopes`: separated by spaces (RFC 6749 §3.3); none asks for the server's default.",
+              }),
+            awsRole: z
+              .object({
+                agentId: z.uuid(),
+                roleArn: z.string().min(1).max(2048),
+                audience: z.string().min(1).max(255),
+              })
+              .optional()
+              .openapi({
+                description:
+                  "An agent's own sign-in by its AWS role (ADR 0271): the team's connection, on that agent alone. This server's own AWS identity becomes `roleArn` (an IAM role's ARN, nothing else), naming the role as its source identity, and asks STS for a 5-minute web identity token for the one `audience`, sent as a bearer token and fetched again before it ends. A first token is fetched before anything is kept. Neither field is ever returned.",
               }),
             headers: z
               .array(z.object({ name: z.string(), value: z.string() }))

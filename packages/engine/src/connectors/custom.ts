@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { BlobStore, PubSub } from "@agenteschat/adapters";
+import { AwsRoleRefused, AwsRoleUnavailable } from "@agenteschat/adapters/aws-role";
 import { and, asc, type Database, type Executor, eq, inArray, isNull, like, schema, sql } from "@agenteschat/db";
 import { getAgent } from "../agents";
 import { releaseUnasked } from "../approvals";
@@ -15,6 +16,7 @@ import { assertPublicHttpsUrl } from "../net-guard";
 import { can, requirePermission } from "../organizations";
 import { isAgentesCloud } from "../telemetry";
 import { neutralizeUntrusted } from "../untrusted";
+import { awsRoleToken, checkAwsRole } from "./aws-role";
 import {
   classifyByRules,
   classifyTools,
@@ -30,6 +32,7 @@ import {
 } from "./classify";
 import { beginComposioConnect, composioServiceOf, forgetComposioAccount } from "./composio";
 import {
+  AWS_ROLE,
   CLIENT_CREDENTIALS,
   type ConnectionSecret,
   type ConnectOutcome,
@@ -48,6 +51,7 @@ import {
   prefixService,
   type SoftwareClient,
   secretHeaders,
+  signsInAsAgent,
   softwareToken,
   TokenRefused,
   toolPrefixOf,
@@ -204,8 +208,10 @@ export interface CustomServerView {
   label: string;
   /** The account as the provider names it ("Acme"), when it says; null otherwise. */
   accountLabel: string | null;
-  /** `client_credentials`: an agent's own sign-in (ADR 0270), on that agent alone (`agentIds`). */
-  authType: "oauth" | "api_key" | "client_credentials";
+  /**
+   * `client_credentials` (ADR 0270) or `aws_role` (ADR 0271): an agent's own sign-in, on that agent alone (`agentIds`).
+   */
+  authType: "oauth" | "api_key" | typeof CLIENT_CREDENTIALS | typeof AWS_ROLE;
   /**
    * The request headers a person typed for it, by name and never by value (ADR 0186); empty when it has none, and
    * for a reader who doesn't manage connectors.
@@ -389,9 +395,9 @@ function view(c: ConnectorConnection, tools: ToolRow[], whole = true, actorId?: 
   };
 }
 
-/** How the apps name a server's sign-in: a person's (`oauth`), an agent's own (ADR 0270), or a key (or none). */
+/** How the apps name a server's sign-in: a person's (`oauth`), an agent's own (ADR 0270, 0271), or a key (or none). */
 const shownAuth = (c: Pick<ConnectorConnection, "authType">): CustomServerView["authType"] =>
-  c.authType === "oauth" || c.authType === CLIENT_CREDENTIALS ? c.authType : "api_key";
+  c.authType === "oauth" || c.authType === CLIENT_CREDENTIALS || c.authType === AWS_ROLE ? c.authType : "api_key";
 
 async function loadCustom(db: Database, orgId: string, id: string) {
   const [c] = await db
@@ -522,10 +528,12 @@ export async function reconnectTarget(
   serverUrl: string,
   owner: string | null = null,
   agentId: string | null = null,
+  /** The sign-in it takes: an agent's own of the other kind may move it to another address (`movesTo`). */
+  authType?: string,
 ) {
   const c = await loadCustom(db, orgId, connectionId).catch(() => null);
   if (!c || c.ownerUserId !== owner) throw new NotFoundError("This account is no longer connected", "connector.gone");
-  if (serverKey(c.serverUrl) !== serverKey(serverUrl)) {
+  if (!movesTo(c, authType) && serverKey(c.serverUrl) !== serverKey(serverUrl)) {
     throw new ValidationError("Reconnect the account at its own address", "connector.other_server");
   }
   if (c.agentId !== agentId) {
@@ -533,6 +541,17 @@ export async function reconnectTarget(
   }
   return c;
 }
+
+/**
+ * An agent's own connection that changes how it signs in, a client for a role or back (ADR 0271 §5), may change its
+ * address with it: the same agent's door at the same company, its tools' decisions kept. Nothing else ever moves.
+ */
+const movesTo = (c: Pick<ConnectorConnection, "authType" | "agentId">, authType: string | undefined) =>
+  Boolean(c.agentId) &&
+  signsInAsAgent(c) &&
+  authType !== undefined &&
+  authType !== c.authType &&
+  signsInAsAgent({ authType });
 
 /**
  * Stores a custom server's connection: one row per account, several per server (ADR 0099). `connectionId`
@@ -552,7 +571,7 @@ export async function storeCustomConnection(
     serverUrl: string;
     /** The service's name ("Stripe", what the person typed): its first account's name, the others' base. */
     label: string;
-    authType: "oauth" | "api_key" | "none" | typeof CLIENT_CREDENTIALS;
+    authType: "oauth" | "api_key" | "none" | typeof CLIENT_CREDENTIALS | typeof AWS_ROLE;
     secret: ConnectionSecret | null;
     tokenExpiresAt?: Date | null;
     oauthClientId?: string | null;
@@ -600,7 +619,15 @@ export async function storeCustomConnection(
   }
   let target: ConnectorConnection | undefined;
   if (input.connectionId) {
-    target = await reconnectTarget(deps.db, input.orgId, input.connectionId, input.serverUrl, owner, agentId);
+    target = await reconnectTarget(
+      deps.db,
+      input.orgId,
+      input.connectionId,
+      input.serverUrl,
+      owner,
+      agentId,
+      input.authType,
+    );
     // Its grants were given for the account it is: a sign-in that can't say which one it reached doesn't replace it.
     if (preset?.account && target.accountId && !account) {
       throw new ConflictError("Couldn't check which account you signed in to", "connector.account_unknown");
@@ -633,9 +660,11 @@ export async function storeCustomConnection(
     ...(input.composio ? { composioAccountId: input.composio.accountId } : {}),
   };
   if (target) {
+    // An agent's own connection that changed its kind of sign-in goes to the address it was given (`movesTo`).
+    const moved = target.serverUrl !== input.serverUrl ? { serverUrl: input.serverUrl } : {};
     const [row] = await deps.db
       .update(connectorConnections)
-      .set({ ...credentials, updatedAt: new Date() })
+      .set({ ...credentials, ...moved, updatedAt: new Date() })
       .where(eq(connectorConnections.id, target.id))
       .returning();
     if (!row) throw new Error("connection update returned nothing");
@@ -964,26 +993,31 @@ export async function connectCustomServer(
     personal?: boolean;
     /** An agent's own sign-in (OAuth client credentials, ADR 0270): the team's connection, on that agent alone. */
     client?: AgentClient;
+    /** An agent's own sign-in by its AWS role (ADR 0271): the team's connection, on that agent alone. */
+    awsRole?: AgentAwsRole;
   },
 ): Promise<CustomConnectStart> {
   const personal = input.personal === true;
   await requireConnect(deps.db, actorId, orgId, personal);
-  // Reconectar on an agent's own connection with nothing new typed: its stored client signs in again (ADR 0270).
-  let kept: AgentClient | null = null;
-  if (input.connectionId && !input.client && !input.apiKey && !input.headers && !personal) {
-    kept = await storedClient(deps, orgId, input.connectionId);
+  // Reconectar on an agent's own connection with nothing new typed: what it signed in with signs in again (ADR 0270).
+  let kept: AgentSignIn | null = null;
+  if (input.connectionId && !input.client && !input.awsRole && !input.apiKey && !input.headers && !personal) {
+    kept = await storedSignIn(deps, orgId, input.connectionId);
   }
-  const client = input.client ?? kept;
-  if (client && (personal || input.apiKey || input.headers?.length)) {
+  const client = input.client ?? (kept && "client" in kept ? kept.client : null);
+  const awsRole = input.awsRole ?? (kept && "awsRole" in kept ? kept.awsRole : null);
+  if ((client || awsRole) && (personal || input.apiKey || input.headers?.length || (client && awsRole))) {
     throw new ValidationError(
       "An agent's own sign-in is the team's, with no key or request headers beside it",
       "connector.client_alone",
     );
   }
+  // Checked before anything else is asked: neither the server nor AWS hears of a role that is no role (ADR 0271).
+  const role = awsRole ? { agentId: awsRole.agentId, ...checkAwsRole(awsRole) } : null;
   const owner = personal ? actorId : null;
   const signInOnly = () => new ValidationError("This service connects by signing in", "connector.oauth_only");
   // Composio signs in as a person on its page: an agent can't sign in there as itself.
-  if (client && composioToolkitOf(input.serverUrl.trim())) {
+  if ((client || role) && composioToolkitOf(input.serverUrl.trim())) {
     throw new ValidationError("This server doesn't let software sign in", "connector.no_client_credentials");
   }
   // A service through Composio signs in on Composio's page: its address is never fetched.
@@ -994,17 +1028,30 @@ export async function connectCustomServer(
   const url = await assertPublicHttpsUrl(input.serverUrl.trim(), deps.resolveHost);
   // Composio's address spelled another way is still Composio's: nothing is sent or kept there.
   if (composioToolkitTyped(url)) {
-    if (client)
+    if (client || role)
       throw new ValidationError("This server doesn't let software sign in", "connector.no_client_credentials");
     throw signInOnly();
   }
+  const kind = role ? AWS_ROLE : client ? CLIENT_CREDENTIALS : undefined;
   // Checked before anyone signs in for nothing.
   const target = input.connectionId
-    ? await reconnectTarget(deps.db, orgId, input.connectionId, url.toString(), owner, client?.agentId ?? null)
+    ? await reconnectTarget(
+        deps.db,
+        orgId,
+        input.connectionId,
+        url.toString(),
+        owner,
+        client?.agentId ?? role?.agentId ?? null,
+        kind,
+      )
     : null;
-  // Reconectar asks at the account's own address, however it was typed again: what it keeps goes nowhere else.
-  const serverUrl = target?.serverUrl ?? url.toString();
+  // Reconectar asks at the account's own address, however it was typed again: what it keeps goes nowhere else. An
+  // agent's own connection that changes its kind of sign-in goes to the address given with it (`movesTo`).
+  const serverUrl = target && !movesTo(target, kind) ? target.serverUrl : url.toString();
   const label = input.label?.trim() || presetForServer(serverUrl)?.label || url.hostname;
+  if (role) {
+    return connectAsRole(deps, actorId, orgId, { serverUrl, label, connectionId: input.connectionId, role });
+  }
   if (client) {
     return connectAsAgent(deps, actorId, orgId, {
       serverUrl,
@@ -1074,18 +1121,78 @@ export async function connectCustomServer(
   return signIn?.status === "oauth" ? signIn : stored("none", null);
 }
 
-/** The client an agent's own connection signs in with, as typed for it then; null for any other connection. */
-async function storedClient(deps: CustomDeps, orgId: string, connectionId: string): Promise<AgentClient | null> {
+/** What an agent's own connection signs in with, as given for it then; null for any other connection. */
+async function storedSignIn(deps: CustomDeps, orgId: string, connectionId: string): Promise<AgentSignIn | null> {
   const c = await loadCustom(deps.db, orgId, connectionId).catch(() => null);
-  if (!c?.agentId || c.authType !== CLIENT_CREDENTIALS || c.ownerUserId) return null;
-  const client = (await openConnectionSecret(deps.keyWrappers, c).catch(() => null))?.client;
+  if (!c?.agentId || !signsInAsAgent(c) || c.ownerUserId) return null;
+  const secret = await openConnectionSecret(deps.keyWrappers, c).catch(() => null);
+  if (c.authType === AWS_ROLE && secret?.awsRole) return { awsRole: { agentId: c.agentId, ...secret.awsRole } };
+  const client = c.authType === CLIENT_CREDENTIALS ? secret?.client : undefined;
   if (!client) return null;
   return {
-    agentId: c.agentId,
-    clientId: client.id,
-    clientSecret: client.secret,
-    ...(client.scope ? { scopes: client.scope } : {}),
+    client: {
+      agentId: c.agentId,
+      clientId: client.id,
+      clientSecret: client.secret,
+      ...(client.scope ? { scopes: client.scope } : {}),
+    },
   };
+}
+
+/** An agent's own sign-in kept on its connection: a client (ADR 0270) or a role (ADR 0271). */
+type AgentSignIn = { client: AgentClient } | { awsRole: AgentAwsRole };
+
+/** What an admin sends for an agent's sign-in by its AWS role (ADR 0271): the agent, its role, its token's audience. */
+export interface AgentAwsRole {
+  agentId: string;
+  roleArn: string;
+  audience: string;
+}
+
+/**
+ * Connects a server by address as one agent by its AWS role (ADR 0271): this server becomes the role, naming it, and
+ * STS signs a short token for the one audience; a first token is fetched before anything is kept, so a role that
+ * refuses this server is a 400 `connector.role_refused` and nothing is stored. The role and the token are sealed in
+ * the connection's secret and never returned; the connection is granted to that agent alone. With `connectionId`,
+ * that agent's connection takes the role in place, also one that signed in with a client (its client is erased).
+ */
+async function connectAsRole(
+  deps: CustomDeps,
+  actorId: string,
+  orgId: string,
+  input: {
+    serverUrl: string;
+    label: string;
+    connectionId?: string;
+    role: AgentAwsRole;
+  },
+): Promise<CustomConnectStart> {
+  const agent = await getAgent(deps.db, orgId, input.role.agentId);
+  if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found", "agent.not_found");
+  const role = { roleArn: input.role.roleArn, audience: input.role.audience };
+  const token = await awsRoleToken(deps, role).catch((error) => {
+    if (error instanceof AwsRoleRefused) {
+      throw new ValidationError("AWS refused this server the agent's role", "connector.role_refused");
+    }
+    if (error instanceof AwsRoleUnavailable) throw new ValidationError(error.message, "connector.role_unavailable");
+    throw error;
+  });
+  const { connection, outcome } = await storeCustomConnection(deps, {
+    orgId,
+    actorId,
+    serverUrl: input.serverUrl,
+    // The service and the agent: "Gateway (CFO)", as an agent's own client's connection is named.
+    label: input.label,
+    agentName: agent.name,
+    authType: AWS_ROLE,
+    secret: { accessToken: token.accessToken, awsRole: role },
+    tokenExpiresAt: token.expiresAt,
+    resource: null,
+    connectionId: input.connectionId,
+    agentId: agent.id,
+  });
+  await syncCustomTools(deps, connection).catch(() => {});
+  return { status: "connected", server: await serverView(deps.db, connection.orgId, connection.id), outcome };
 }
 
 /** What an admin types for an agent's own sign-in: the client it signs in as, and the agent. */

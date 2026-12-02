@@ -16672,7 +16672,12 @@
       "clientScope": "De server heeft de ingevoerde scopes geweigerd. Controleer ze, gescheiden door spaties, of laat het veld leeg.",
       "noClientCredentials": "De aanmelding van de MCP-server laat een agent niet als zichzelf aanmelden. Verbind hem als persoon.",
       "clientAlone": "De eigen aanmelding van een agent is van het team, zonder API-sleutel of headers ernaast.",
-      "otherAgent": "Deze verbinding meldt zich aan als een andere agent en is dus alleen van die agent."
+      "otherAgent": "Deze verbinding meldt zich aan als een andere agent en is dus alleen van die agent.",
+      "roleArn": "Controleer de ARN van de rol: die van een IAM-rol, zoals arn:aws:iam::123456789012:role/naam.",
+      "roleAudience": "Typ de ene audience waarvoor het token is, zoals de naam die de server je gaf.",
+      "awsRoleOff": "Deze server meldt agents niet aan met een AWS-rol. De beheerder zet het aan met AWS_ROLE_STS_REGION.",
+      "roleRefused": "AWS weigerde deze server de rol van de agent. Controleer of de rol deze server noemt als vertrouwd.",
+      "roleUnavailable": "AWS kon nu geen token voor de rol van de agent geven. Probeer het over een minuut opnieuw."
     },
     "wiki": {
       "githubNoNotes": "Geen Markdown-notities in deze link.",

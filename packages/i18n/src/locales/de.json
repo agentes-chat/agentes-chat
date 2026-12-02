@@ -16607,7 +16607,12 @@
       "clientScope": "Der Server hat die eingegebenen Scopes abgelehnt. Prüfe sie, durch Leerzeichen getrennt, oder lass das Feld leer.",
       "noClientCredentials": "Die Anmeldung des MCP-Servers lässt keinen Agenten als sich selbst anmelden. Verbinde ihn als Person.",
       "clientAlone": "Die eigene Anmeldung eines Agenten gehört dem Team, ohne API-Schlüssel oder Header daneben.",
-      "otherAgent": "Diese Verbindung meldet sich als ein anderer Agent an und gehört daher nur diesem Agenten."
+      "otherAgent": "Diese Verbindung meldet sich als ein anderer Agent an und gehört daher nur diesem Agenten.",
+      "roleArn": "Prüfe den ARN der Rolle: den einer IAM-Rolle, etwa arn:aws:iam::123456789012:role/name.",
+      "roleAudience": "Gib die eine Zielgruppe ein, für die das Token ist, etwa den Namen, den dir der Server gegeben hat.",
+      "awsRoleOff": "Dieser Server meldet Agenten nicht über eine AWS-Rolle an. Seine Administration schaltet das mit AWS_ROLE_STS_REGION ein.",
+      "roleRefused": "AWS hat diesem Server die Rolle des Agenten verweigert. Prüfe, ob die Rolle diesen Server als vertrauenswürdig führt.",
+      "roleUnavailable": "AWS konnte gerade kein Token für die Rolle des Agenten ausstellen. Versuch es in einer Minute noch einmal."
     },
     "wiki": {
       "githubNoNotes": "Unter diesem Link gibt es keine Markdown-Notizen.",

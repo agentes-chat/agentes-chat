@@ -17761,7 +17761,12 @@
       "clientScope": "Serwer odrzucił wpisane zakresy. Sprawdź je, oddzielone spacjami, albo zostaw pole puste.",
       "noClientCredentials": "Logowanie serwera MCP nie pozwala agentowi zalogować się jako on sam. Połącz go jako osoba.",
       "clientAlone": "Własne logowanie agenta należy do zespołu, bez klucza API ani nagłówków obok.",
-      "otherAgent": "To połączenie loguje się jako inny agent, więc należy tylko do niego."
+      "otherAgent": "To połączenie loguje się jako inny agent, więc należy tylko do niego.",
+      "roleArn": "Sprawdź ARN roli: musi to być ARN roli IAM, np. arn:aws:iam::123456789012:role/nazwa.",
+      "roleAudience": "Wpisz jedną grupę odbiorców (audience), dla której jest token, np. nazwę podaną przez serwer.",
+      "awsRoleOff": "Ten serwer nie loguje agentów przez rolę AWS. Administrator włącza to zmienną AWS_ROLE_STS_REGION.",
+      "roleRefused": "AWS odmówił temu serwerowi roli agenta. Sprawdź, czy rola wymienia ten serwer jako zaufany.",
+      "roleUnavailable": "AWS nie mógł teraz wydać tokenu dla roli agenta. Spróbuj ponownie za minutę."
     },
     "wiki": {
       "githubNoNotes": "Pod tym linkiem nie ma notatek Markdown.",

@@ -81,6 +81,7 @@ export * from "./confidential";
 export * from "./confidential-prune";
 export * from "./connector-triggers";
 export * from "./connector-usage";
+export { setAwsRoleTokens } from "./connectors/aws-role";
 export * from "./connectors/catalog";
 export * from "./connectors/classify";
 export * from "./connectors/composio";

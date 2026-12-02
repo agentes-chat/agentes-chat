@@ -45,7 +45,8 @@ export const connectorConnections = pgTable(
     /**
      * `oauth`, `api_key` or `none`; `github_app`: GitHub through the workspace's installations of the GitHub App
      * alone (ADR 0156), with no secret and the installations' accounts as `account_label`; `client_credentials`: a
-     * server by address an agent signs in to as itself (ADR 0270), its client sealed in the secret.
+     * server by address an agent signs in to as itself (ADR 0270), its client sealed in the secret; `aws_role`: the
+     * same by the agent's own AWS role (ADR 0271), the role and its audience sealed in the secret.
      */
     authType: text().notNull(),
     secretCiphertext: text(),
@@ -107,8 +108,8 @@ export const connectorConnections = pgTable(
      */
     ownerUserId: text().references(() => users.id, { onDelete: "cascade" }),
     /**
-     * An agent's own connection (ADR 0270): it signs in as that agent (`client_credentials`), only that agent is ever
-     * granted it or uses its tools, and it leaves with the agent. Null: whoever the grants say.
+     * An agent's own connection (ADR 0270, 0271): it signs in as that agent (`client_credentials`, `aws_role`), only
+     * that agent is ever granted it or uses its tools, and it leaves with the agent. Null: whoever the grants say.
      */
     agentId: uuid().references(() => agents.id, { onDelete: "cascade" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

@@ -82,7 +82,7 @@ const Connection = z
     serverUrl: z.string(),
     authType: z.string().openapi({
       description:
-        "`oauth`, `api_key`, `none`, `github_app`: GitHub through the workspace's GitHub App installations alone (ADR 0156), whose accounts are `accountLabel`; it has no Reconectar. `client_credentials`: a server by address one agent signs in to as itself (ADR 0270), on that agent alone (`agentIds`).",
+        "`oauth`, `api_key`, `none`, `github_app`: GitHub through the workspace's GitHub App installations alone (ADR 0156), whose accounts are `accountLabel`; it has no Reconectar. `client_credentials`: a server by address one agent signs in to as itself (ADR 0270), on that agent alone (`agentIds`); `aws_role`: the same, by the agent's own AWS role (ADR 0271).",
     }),
     accountLabel: z.string().nullable(),
     tokenExpiresAt: z.string().nullable(),

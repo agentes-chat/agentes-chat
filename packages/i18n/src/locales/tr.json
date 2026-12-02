@@ -16527,7 +16527,12 @@
       "clientScope": "Sunucu yazılan kapsamları reddetti. Boşlukla ayırarak kontrol et ya da boş bırak.",
       "noClientCredentials": "MCP sunucusunun girişi bir ajanın kendisi olarak girmesine izin vermiyor. Bir kişi olarak bağla.",
       "clientAlone": "Bir ajanın kendi girişi ekibindir, yanında API anahtarı ya da başlık olmaz.",
-      "otherAgent": "Bu bağlantı başka bir ajan olarak giriyor, bu yüzden yalnızca o ajanındır."
+      "otherAgent": "Bu bağlantı başka bir ajan olarak giriyor, bu yüzden yalnızca o ajanındır.",
+      "roleArn": "Rolün ARN’sini kontrol et: bir IAM rolünün ARN’si olmalı, örneğin arn:aws:iam::123456789012:role/ad.",
+      "roleAudience": "Tokenin hedeflendiği tek kitleyi yaz, örneğin sunucunun sana verdiği adı.",
+      "awsRoleOff": "Bu sunucu ajanları bir AWS rolüyle bağlamıyor. Yöneticisi bunu AWS_ROLE_STS_REGION ile açar.",
+      "roleRefused": "AWS bu sunucuya ajanın rolünü vermedi. Rolün bu sunucuyu güvendiği taraflar arasında saydığını kontrol et.",
+      "roleUnavailable": "AWS şu anda ajanın rolü için token veremedi. Bir dakika sonra tekrar dene."
     },
     "wiki": {
       "githubNoNotes": "Bu bağlantıda Markdown notu yok.",

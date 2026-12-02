@@ -17162,6 +17162,13 @@ export const en = {
       clientAlone: "An agent's own sign-in is the team's, with no API key or headers beside it.",
       /** Reconnecting or giving access across agents: a connection an agent signs in to as itself is that agent's. */
       otherAgent: "This connection signs in as another agent, so it's that agent's alone.",
+      /** An agent's own sign-in by its AWS role (ADR 0271). */
+      roleArn: "Check the role's ARN: an IAM role's, as arn:aws:iam::123456789012:role/name.",
+      roleAudience: "Type the one audience the token is for, such as the name the server gave you.",
+      awsRoleOff:
+        "This server doesn't sign agents in by an AWS role. Its administrator turns it on with AWS_ROLE_STS_REGION.",
+      roleRefused: "AWS refused this server the agent's role. Check that the role lists this server as one it trusts.",
+      roleUnavailable: "AWS couldn't give a token for the agent's role just now. Try again in a minute.",
     },
     wiki: {
       githubNoNotes: "No Markdown notes in this link.",
