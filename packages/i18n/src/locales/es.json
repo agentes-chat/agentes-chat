@@ -7192,7 +7192,7 @@
           "runner": "Actualiza el programa de agentes.chat en {{machine}} para usarlo."
         },
         "empty": "Todavía no hay servidores MCP en {{machine}}. Añade uno allí con `claude mcp add --scope user`.",
-        "onlyPairer": "Solo quien conectó {{machine}} activa un servidor o una clave. Tú puedes desactivarlos.",
+        "onlyPairer": "Solo quien es dueño de {{machine}} activa un servidor o una clave. Tú puedes desactivarlos.",
         "plan": "Piensa con {{label}}, el plan de {{owner}}: lo que leen estos servidores va a esa cuenta.",
         "planOwnerless": "Piensa con {{label}}: lo que leen estos servidores va a esa cuenta.",
         "kind": {
@@ -12484,6 +12484,28 @@
     "newChannel": "Nuevo canal",
     "createKeywords": "crear nuevo añadir create new",
     "empty": "Nada para “{{q}}”."
+  },
+  "recents": {
+    "title": "Continúa donde lo dejaste",
+    "palette": "Dónde estuviste",
+    "where": {
+      "channel": "Canal",
+      "dm": "Mensaje directo",
+      "thread": "Hilo en #{{channel}}",
+      "threadDm": "Hilo con {{name}}",
+      "task": "Tarea",
+      "file": "Conversación del archivo",
+      "code": "Código"
+    },
+    "wrote": "Escribiste {{when}}",
+    "read": "Leíste {{when}}",
+    "unread": "Mensajes nuevos",
+    "wereAt": {
+      "channel": "Estabas en {{name}}",
+      "dm": "Estabas hablando con {{name}}",
+      "titled": "Estabas en “{{name}}”"
+    },
+    "open": "Abrir"
   },
   "codeSessions": {
     "beta": {
@@ -21481,7 +21503,11 @@
       "backTitle": "Devolverle el control a {{name}}",
       "backLabel": "Nota para {{name}}",
       "backPlaceholder": "Opcional: ¿algo que {{name}} deba saber?",
-      "addNote": "Dejar una nota"
+      "addNote": "Dejar una nota",
+      "typeHint": "Los códigos y las contraseñas van directo en el campo de la página.",
+      "noteSecret": "Esto parece un código o una contraseña. La nota no llega al campo: escríbelo directamente ahí.",
+      "typeInPage": "Escribir en la página",
+      "sendAnyway": "Enviar de todos modos"
     },
     "now": {
       "ready": "Listo en {{computer}}",

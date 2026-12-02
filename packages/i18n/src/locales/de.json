@@ -6964,7 +6964,7 @@
           "runner": "Aktualisiere das agentes.chat-Programm auf {{machine}}, um es zu nutzen."
         },
         "empty": "Noch keine MCP-Server auf {{machine}}. Füge dort einen mit `claude mcp add --scope user` hinzu.",
-        "onlyPairer": "Nur wer {{machine}} verbunden hat, schaltet einen Server oder einen Schlüssel ein. Du kannst sie ausschalten.",
+        "onlyPairer": "Nur wem {{machine}} gehört, schaltet einen Server oder einen Schlüssel ein. Du kannst sie ausschalten.",
         "plan": "Denkt mit {{label}}, dem Plan von {{owner}}: Was diese Server lesen, geht an dieses Konto.",
         "planOwnerless": "Denkt mit {{label}}: Was diese Server lesen, geht an dieses Konto.",
         "kind": {
@@ -12097,6 +12097,28 @@
     "newChannel": "Neuer Kanal",
     "createKeywords": "erstellen neu hinzufügen create new",
     "empty": "Nichts zu „{{q}}“."
+  },
+  "recents": {
+    "title": "Weitermachen, wo du aufgehört hast",
+    "palette": "Wo du warst",
+    "where": {
+      "channel": "Kanal",
+      "dm": "Direktnachricht",
+      "thread": "Thread in #{{channel}}",
+      "threadDm": "Thread mit {{name}}",
+      "task": "Aufgabe",
+      "file": "Unterhaltung zur Datei",
+      "code": "Code"
+    },
+    "wrote": "Du hast {{when}} geschrieben",
+    "read": "Du hast {{when}} gelesen",
+    "unread": "Neue Nachrichten",
+    "wereAt": {
+      "channel": "Du warst in {{name}}",
+      "dm": "Du warst im Gespräch mit {{name}}",
+      "titled": "Du warst in „{{name}}“"
+    },
+    "open": "Öffnen"
   },
   "codeSessions": {
     "beta": {
@@ -20928,7 +20950,11 @@
       "backTitle": "An {{name}} zurückgeben",
       "backLabel": "Notiz für {{name}}",
       "backPlaceholder": "Optional: Gibt es etwas, das {{name}} wissen sollte?",
-      "addNote": "Notiz hinterlassen"
+      "addNote": "Notiz hinterlassen",
+      "typeHint": "Codes und Passwörter gehören direkt in das Feld der Seite.",
+      "noteSecret": "Das sieht nach einem Code oder Passwort aus. Eine Notiz landet nicht im Feld: Gib es direkt dort ein.",
+      "typeInPage": "Auf der Seite eingeben",
+      "sendAnyway": "Trotzdem senden"
     },
     "now": {
       "ready": "Bereit auf {{computer}}",
