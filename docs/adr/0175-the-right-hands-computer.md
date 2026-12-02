@@ -395,7 +395,7 @@ any other agent here, and that one simple choice beats a page of rules.
 
 ### Decision
 
-- **`right_hand_seats.machine_id`** (migration `0381_right_hand_seat_computer`): where a person's seat sits, a
+- **`right_hand_seats.machine_id`** (migration `0382_right_hand_seat_computer`): where a person's seat sits, a
   computer that person connected, or null for the workspace's. The shared seat never carries one: it stays on the
   workspace's computer.
 - **`seatPlaceOf` decides where a seat is, once, for everything.** A person's choice stands while that computer is
