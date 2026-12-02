@@ -83,6 +83,8 @@ export const strings: Partial<PushStrings> = {
   deviceInUseBody: "Chạm để dừng.",
   deviceAccessTitle: (a, p, d) => (p ? `${a} (cho ${p}) xin dùng ${d} của bạn` : `${a} xin dùng ${d} của bạn`),
   deviceAccessBody: "Chạm để cho phép một lần, luôn luôn, hoặc từ chối.",
+  talkRequestTitle: (p, a) => `${p} muốn nói chuyện với ${a}`,
+  talkRequestBody: "Cho họ nói chuyện lần này, luôn luôn hoặc không phải bây giờ.",
   deviceToolTitle: (a, d) => `${a} nhờ bạn bật một công cụ trên ${d} của bạn`,
   deviceToolBody: "Chạm để bật chỉ với một lần chạm.",
   deviceCliTitle: (a, d) => `${a} nhờ bạn cài một chương trình trên ${d} của bạn`,
@@ -122,4 +124,5 @@ export const strings: Partial<PushStrings> = {
   liveActivityWorkingStep: "Đang làm việc",
   liveActivityQueuedStep: "Đang xếp hàng",
   liveActivityDone: "Đã xong",
+  liveActivityResumesAt: "chạy lúc",
 };

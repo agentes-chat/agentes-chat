@@ -94,7 +94,6 @@
   },
   "tabs": {
     "chats": "Trò chuyện",
-    "threads": "Threads",
     "agents": "Agent",
     "activity": "Hộp thư đến",
     "search": "Tìm kiếm",
@@ -121,7 +120,6 @@
     "cancelAheadText": "Nó sẽ không chạy vào giờ đã định. Để làm sau, hãy phê duyệt lại khi agent yêu cầu.",
     "asksIn": "xin bạn phê duyệt · #{{channel}}",
     "asksYou": "xin bạn phê duyệt",
-    "expiresIn_other": "hết hạn sau {{count}} phút",
     "refuse": "Từ chối",
     "approve": "Phê duyệt",
     "hold": "Giữ để phê duyệt",
@@ -178,7 +176,14 @@
       "expired": "Đã hết hạn mà không có câu trả lời.",
       "canceled": "Agent đã hủy yêu cầu.",
       "scheduled": "Đã phê duyệt. Hành động tự chạy {{when}}."
-    }
+    },
+    "details": {
+      "exact": "Chỉ lần này thôi và với các giá trị này. Lệnh gọi chính xác: `{{call}}`",
+      "asked": "Thời gian yêu cầu",
+      "from": "Nguồn",
+      "does": "{{name}} sẽ làm gì"
+    },
+    "fromMailbox": "từ {{from}}"
   },
   "chats": {
     "title": "Trò chuyện",
@@ -755,8 +760,7 @@
     "section": {
       "missions": "Các nhiệm vụ",
       "threads": "Các thread"
-    },
-    "splitEmpty": "Các thread của bạn mở tại đây."
+    }
   },
   "agents": {
     "title": "Các agent",
@@ -1070,7 +1074,6 @@
     "fromWorkspace": "Từ không gian làm việc",
     "issues": "Các tác vụ",
     "issuesWithMe_other": "{{count}} liên quan đến bạn",
-    "drive": "Drive",
     "connectors": "Trình kết nối và MCP",
     "preferences": "Tùy chọn",
     "editProfile": "Chỉnh sửa hồ sơ",
@@ -1113,14 +1116,14 @@
     "teamServerFoot": "Bạn không rời bất kỳ không gian làm việc nào, máy chủ của nhóm sẽ vào danh sách của bạn, cùng tài khoản của bạn tại đó.",
     "workspacesHoldHint": "Nhấn giữ để chuyển không gian làm việc",
     "workspacesSheetFoot": "Bạn vẫn đăng nhập vào tất cả. Thông báo của từng không gian đều đến với bạn tại đây.",
-    "addWorkspaceTeamShort": "Tham gia máy chủ của nhóm bạn",
+    "addWorkspaceTeamShort": "Đăng nhập vào máy chủ",
     "addWorkspaceTeamSubShort": "Địa chỉ hoặc mã QR của máy tính",
     "addWorkspaceFoot": "Bạn không rời bất kỳ không gian làm việc nào.",
-    "addAccount": "Đăng nhập vào tài khoản khác",
-    "addAccountSub": "Trên {{host}}, mà không rời khỏi tài khoản này",
+    "addAccount": "Thêm tài khoản khác",
+    "addAccountSub": "Một đăng nhập của người khác trên {{host}}, ngay bên cạnh đăng nhập của bạn.",
     "accountNoWorkspace": "Chưa có không gian làm việc",
-    "teamServerLeadShort": "Địa chỉ mà nhóm bạn mở trong trình duyệt.",
-    "teamServerQuestion": "Địa chỉ của nhóm bạn là gì?",
+    "teamServerLeadShort": "Cái bạn mở trong trình duyệt.",
+    "teamServerQuestion": "Địa chỉ của máy chủ là gì?",
     "account": {
       "title": "Tài khoản",
       "save": "OK",
@@ -1129,8 +1132,6 @@
       "fromCamera": "Chụp ảnh",
       "removePhoto": "Xóa ảnh",
       "noCamera": "Không có quyền truy cập máy ảnh",
-      "photoSaved": "Đã lưu ảnh",
-      "photoRemoved": "Đã xóa ảnh",
       "photoFailed": "Không tải ảnh lên được",
       "photoTooBig": "Ảnh đó quá lớn. Hãy thử ảnh khác.",
       "name": "Tên",
@@ -1156,6 +1157,13 @@
       "suggested": "Được gợi ý",
       "all": "Tất cả",
       "none": "Không có múi giờ nào tên đó"
+    },
+    "computerSignIn": {
+      "stepLink": "Hãy tự gửi liên kết này cho mình và mở nó trên máy tính.",
+      "share": "Chia sẻ liên kết",
+      "stepOpen": "Trên máy tính, mở {{server}}.",
+      "stepCode": "Chọn {{ask}} trên trang đăng nhập của nó và nhập mã này.",
+      "title": "Đăng nhập trên máy tính"
     }
   },
   "delete": {
@@ -1905,7 +1913,6 @@
       "shareNote": "Chia sẻ điện thoại không bao giờ chia sẻ {{host}}.",
       "showHow": "Cho tôi xem cách làm",
       "name": "Tên",
-      "renamed": "Đã đổi tên thành {{name}}",
       "stop": "Dừng {{name}}",
       "stopTitle": "Dừng {{name}} trên {{device}}?",
       "stopText": "Những gì đang chạy trên đó dừng ngay. Bạn có thể yêu cầu lại sau.",
@@ -2293,8 +2300,8 @@
     "stepOf": "{{step}} trên {{total}}"
   },
   "crash": {
-    "title": "Đã xảy ra lỗi trên màn hình này",
-    "retry": "Thử lại"
+    "retry": "Thử lại",
+    "text": "Thử lại để tiếp tục."
   },
   "notFound": {
     "title": "Chúng tôi không tìm thấy nội dung đó",

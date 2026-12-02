@@ -35,7 +35,7 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "keep-on",
         heading: "Giữ cho nó luôn bật",
         blocks: [
-          "Trên máy tính mà người khác cũng dùng, hãy thiết lập một lần. **Giữ cho nó luôn chạy**, trong **Tùy chọn › Máy chủ**, cho thấy những gì còn thiếu và mở đúng phần cài đặt cần thiết:",
+          "Trên máy tính mà người khác cũng dùng, hãy thiết lập một lần. **Luôn sẵn sàng**, trong **Cài đặt › Máy tính này › Tổng quan**, cho thấy những gì còn thiếu, mỗi mục kèm một nút duy nhất để sửa:",
           {
             list: [
               "**Mở khi đăng nhập** tự bật sau khi thiết lập xong.",
@@ -51,15 +51,15 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Các agent của bạn cũng làm việc ở đây",
         blocks: [
           "Các agent của bạn cũng làm việc trên máy tính này, trong các thư mục riêng của chúng, với một trình duyệt, và với Claude Code hoặc Codex khi chúng được cài ở đây.",
-          "Agent ở đây chạy với tư cách là bạn. **Các lệnh** được bật theo mặc định, và khi bật, agent của mọi không gian làm việc dùng máy tính này đều có thể truy cập mọi thứ trên đó, kể cả dữ liệu của máy chủ. Tắt chúng trong **Tùy chọn › Công cụ**. Xem [Agent có thể truy cập những gì](/help/computers#reach).",
+          "Agent ở đây chạy với tư cách là bạn. **Các lệnh** được bật theo mặc định, và khi bật, agent của mọi không gian làm việc dùng máy tính này đều có thể truy cập mọi thứ trên đó, kể cả dữ liệu của máy chủ. Tắt chúng trong **Cài đặt › Máy tính này › Thư mục và công cụ**. Xem [Agent có thể truy cập những gì](/help/computers#reach).",
         ],
       },
       {
         id: "another-workspace",
         heading: "Cho một không gian làm việc khác mượn nữa",
         blocks: [
-          "Các không gian làm việc của máy chủ bạn chạy ở đây tự dùng máy tính này. Muốn cho một không gian làm việc ở nơi khác dùng nữa, chẳng hạn một không gian trên agentes.chat Cloud, hãy nhấn **Thêm không gian làm việc…** ở cuối thẻ đầu tiên trong **Tùy chọn › Chung**, hoặc **Thêm máy chủ…** trong **Tùy chọn › Máy chủ**. Đăng nhập vào không gian làm việc đó và nhấn **Cho phép** khi ứng dụng hỏi.",
-          "Mỗi không gian làm việc có agent và thư mục riêng ở đây. **Các lệnh** cũng được bật theo mặc định cho không gian đó. Tắt chúng trong câu hỏi của ứng dụng trước khi bạn nhấn **Cho phép**, hoặc sau này trong **Tùy chọn › Công cụ**, nơi mỗi không gian làm việc có công tắc riêng và ứng dụng sẽ hỏi trước khi bật lại một công tắc.",
+          "Các không gian làm việc của máy chủ bạn chạy ở đây tự dùng máy tính này. Muốn cho một không gian làm việc ở nơi khác dùng nữa, chẳng hạn một không gian trên agentes.chat Cloud, hãy nhấn **Thêm không gian làm việc…** ở cuối mục **Ai dùng máy tính này**, trong **Cài đặt › Máy tính này › Tổng quan**, hoặc **Thêm máy chủ…** trong **Cài đặt › Máy tính này › Cài đặt ứng dụng**. Đăng nhập vào không gian làm việc đó và nhấn **Cho phép** khi ứng dụng hỏi.",
+          "Mỗi không gian làm việc có agent và thư mục riêng ở đây. **Các lệnh** cũng được bật theo mặc định cho không gian đó. Tắt chúng trong câu hỏi của ứng dụng trước khi bạn nhấn **Cho phép**, hoặc sau này trong **Cài đặt › Máy tính này › Thư mục và công cụ**, nơi mỗi không gian làm việc có công tắc riêng và ứng dụng sẽ hỏi trước khi bật lại một công tắc.",
         ],
       },
       {
@@ -74,7 +74,7 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "password",
         heading: "Đăng nhập từ thiết bị khác",
         blocks: [
-          "Chủ sở hữu bắt đầu mà không có mật khẩu, ứng dụng đăng nhập cho bạn trên máy tính này. Muốn đăng nhập từ trình duyệt trên máy tính khác, hãy thêm mật khẩu trong **Cài đặt › Tài khoản của bạn**. Trước khi bạn làm vậy, **Tùy chọn › Máy chủ** sẽ cho biết điều đó, và **Thêm mật khẩu** sẽ mở trang đó. Ứng dụng điện thoại kết nối bằng cách quét mã QR dưới mục **Trên điện thoại của bạn**, trong **Tùy chọn › Máy chủ**. Mã QR cần **Truy cập được từ điện thoại của bạn và đồng đội** đang bật.",
+          "Chủ sở hữu bắt đầu mà không có mật khẩu, ứng dụng đăng nhập cho bạn trên máy tính này. Muốn đăng nhập từ trình duyệt trên máy tính khác, hãy thêm mật khẩu trong **Cài đặt › Tài khoản của bạn**. Trước khi bạn làm vậy, **Cài đặt › Máy tính này › Máy chủ trên máy tính này** sẽ cho biết điều đó, và **Thêm mật khẩu** sẽ mở trang đó. Ứng dụng điện thoại kết nối bằng cách quét mã QR dưới mục **Trên điện thoại của bạn**, trong **Cài đặt › Máy tính này › Máy chủ trên máy tính này**. Mã QR cần **Truy cập được từ điện thoại của bạn và đồng đội** đang bật.",
           "Khi chủ sở hữu xóa tài khoản của mình, trong **Cài đặt › Tài khoản của bạn**, tài khoản sẽ mất hẳn sau 7 ngày, và các không gian làm việc chỉ có mình họ ở trong cũng mất theo. Trước lúc đó, hãy đăng nhập và nhấn **Khôi phục tài khoản** để lấy lại. Khi tài khoản đã mất, nếu không còn tài khoản nào, ứng dụng sẽ mở cửa sổ chào mừng để tạo chủ sở hữu mới. Nếu người khác vẫn còn tài khoản, mỗi người đăng nhập bằng email của riêng mình.",
         ],
       },
@@ -82,14 +82,14 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "updates",
         heading: "Cập nhật",
         blocks: [
-          "Ứng dụng tự tìm bản cập nhật. Khi **Tự cài đặt bản cập nhật vào ban đêm** đang bật, trong **Tùy chọn › Cập nhật**, ứng dụng cài chúng trong khoảng 3:00 đến 5:00 khi ứng dụng đang mở. Tính năng này bật theo mặc định khi máy chủ chạy ở đây. Nếu không, hãy nhấn **Cập nhật và mở lại**. Máy chủ và mọi agent khởi động lại cùng nó. Cơ sở dữ liệu được sao chép trước, và nếu phiên bản mới không phản hồi trong vòng 3 phút, ứng dụng tự quay lại phiên bản trước cùng dữ liệu của nó.",
+          "Ứng dụng tự tìm bản cập nhật. Khi **Tự cài đặt bản cập nhật vào ban đêm** đang bật, trong **Cài đặt › Máy tính này › Cài đặt ứng dụng**, ứng dụng cài chúng trong khoảng 3:00 đến 5:00 khi ứng dụng đang mở. Tính năng này bật theo mặc định khi máy chủ chạy ở đây. Nếu không, hãy nhấn **Cập nhật và mở lại**. Máy chủ và mọi agent khởi động lại cùng nó. Cơ sở dữ liệu được sao chép trước, và nếu phiên bản mới không phản hồi trong vòng 3 phút, ứng dụng tự quay lại phiên bản trước cùng dữ liệu của nó.",
         ],
       },
       {
         id: "backups",
         heading: "Sao lưu",
         blocks: [
-          "Khi **Sao lưu mỗi đêm** đang bật (ứng dụng 0.8.1 trở lên), trong **Tùy chọn › Máy chủ**, ứng dụng lưu cơ sở dữ liệu, các tệp và `.env` vào `.agentes/backups`, trong thư mục nhà của bạn, mỗi đêm lúc 3:00. Máy tính đang ngủ vào lúc đó sẽ sao lưu khi tỉnh dậy. **Sao lưu ngay** cũng làm vậy ngay lập tức. Mỗi lần sao lưu dừng máy chủ trong chốc lát, và hai bản mới nhất được giữ lại.",
+          "Khi **Sao lưu mỗi đêm** đang bật (ứng dụng 0.8.1 trở lên), dưới mục **Sao lưu** trong **Cài đặt › Máy tính này › Máy chủ trên máy tính này**, ứng dụng lưu cơ sở dữ liệu, các tệp và `.env` vào `.agentes/backups`, trong thư mục nhà của bạn, mỗi đêm lúc 3:00. Máy tính đang ngủ vào lúc đó sẽ sao lưu khi tỉnh dậy. **Sao lưu ngay** cũng làm vậy ngay lập tức. Mỗi lần sao lưu dừng máy chủ trong chốc lát, và hai bản mới nhất được giữ lại.",
           "**Sao chép tới** cũng đặt mỗi bản sao lưu mới vào một thư mục bạn chọn, như ổ USB hoặc iCloud Drive, nơi hai bản mới nhất được giữ lại. Chúng chứa các khóa của bạn, hãy giữ chúng riêng tư. **Khôi phục…** đưa agentes.chat trở lại một bản sao lưu, gồm tin nhắn, tệp và cài đặt. Nó dừng khoảng một phút, và những gì có trước đó được giữ trong thư mục sao lưu.",
         ],
       },
@@ -98,12 +98,12 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Bắt đầu lại hoặc gỡ cài đặt",
         blocks: [
           "Mọi thứ agentes.chat giữ trên máy tính này đều nằm trong các thư mục trong thư mục nhà của bạn, không nằm bên trong ứng dụng. Vì vậy, chuyển ứng dụng vào Thùng rác không xóa gì cả, và cũng không dừng agentes.chat nếu nó đang chạy.",
-          "Muốn bắt đầu lại, hãy nhấn **Xóa và bắt đầu lại…** trong **Tùy chọn › Máy chủ**. Nó dừng agentes.chat ở đây và chuyển mọi thứ nó giữ sang một thư mục mới trong thư mục nhà của bạn, có tên `agentes.chat erased` kèm ngày hôm đó, và ở đó cho đến khi bạn xóa. Những gì agent của nó giữ trên máy tính này, như trình duyệt và thông tin đăng nhập của chúng, sẽ bị xóa khỏi `.agentes-runner`. Các không gian làm việc của nó mất đi đối với mọi người dùng chúng. Sau đó cửa sổ chào mừng mở ra, và bạn thiết lập lại với một tài khoản chủ sở hữu mới. Các tệp của agent, trong `agentes` trong thư mục nhà của bạn, vẫn ở nguyên chỗ.",
+          "Muốn bắt đầu lại, hãy nhấn **Xóa và bắt đầu lại…** trong **Cài đặt › Máy tính này › Máy chủ trên máy tính này**. Nó dừng agentes.chat ở đây và chuyển mọi thứ nó giữ sang một thư mục mới trong thư mục nhà của bạn, có tên `agentes.chat erased` kèm ngày hôm đó, và ở đó cho đến khi bạn xóa. Những gì agent của nó giữ trên máy tính này, như trình duyệt và thông tin đăng nhập của chúng, sẽ bị xóa khỏi `.agentes-runner`. Các không gian làm việc của nó mất đi đối với mọi người dùng chúng. Sau đó cửa sổ chào mừng mở ra, và bạn thiết lập lại với một tài khoản chủ sở hữu mới. Các tệp của agent, trong `agentes` trong thư mục nhà của bạn, vẫn ở nguyên chỗ.",
           "Muốn mang nó trở lại sau này, hãy thoát ứng dụng, chuyển một thư mục `.agentes` mới hơn sang chỗ khác nếu có, đổi tên thư mục `agentes.chat erased` thành `.agentes`, rồi mở ứng dụng và thiết lập lại trên máy tính này. Nó khởi động với các không gian làm việc và chủ sở hữu như trước. Những gì agent của nó giữ trên máy tính này không quay lại, nên chúng cần đăng nhập lại.",
           "Muốn gỡ agentes.chat khỏi máy tính này hoàn toàn:",
           {
             list: [
-              "Tắt **Mở khi đăng nhập** trong **Tùy chọn › Chung**.",
+              "Tắt **Mở khi đăng nhập** trong **Cài đặt › Máy tính này › Cài đặt ứng dụng**.",
               "Thoát ứng dụng. Đóng cửa sổ của nó là chưa đủ. Trên máy Mac, nhấp vào biểu tượng của nó trong Dock, rồi chọn **Thoát agentes.chat** trong menu agentes.chat ở đầu màn hình, hoặc nhấn ⌘Q. Trên Windows và Linux, nhấp vào biểu tượng agentes.chat cạnh đồng hồ và chọn **Thoát agentes.chat**. Nếu nó hỏi **Thoát agentes.chat?**, hãy nhấn **Thoát**.",
               "Xóa ứng dụng. Trên máy Mac, chuyển nó vào Thùng rác. Trên Windows và Linux, gỡ cài đặt nó như mọi ứng dụng khác.",
               "Xóa các thư mục này trong thư mục nhà của bạn. Chúng chứa dữ liệu của bạn, và khi đã xóa thì không lấy lại được, nên hãy giữ một bản sao lưu ở nơi khác trước nếu bạn có thể cần đến, `.agentes` (tin nhắn, tệp, tài khoản, cài đặt và bản sao lưu), mọi thư mục `agentes.chat erased`, `.agentes-runner` (những gì agent giữ trên máy tính này, như trình duyệt và thông tin đăng nhập của chúng) và `agentes` (các tệp của agent). Thư mục có tên bắt đầu bằng dấu chấm là thư mục ẩn. Trên máy Mac, mở thư mục nhà của bạn trong Finder và nhấn ⇧⌘. (phím Shift, Command và dấu chấm) để hiện chúng.",
@@ -116,7 +116,7 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "ai-programs",
         heading: "Claude Code và Codex",
         blocks: [
-          "Ứng dụng tìm Claude Code và Codex qua `PATH` của shell đăng nhập của bạn, cùng các thư mục thường gặp như `~/.local/bin`, `/opt/homebrew/bin` và `/usr/local/bin`. Nếu **Tùy chọn › Công cụ** cho biết **Không tìm thấy**, nó sẽ hiện dòng lệnh cài đặt nó. Chạy dòng đó trong Terminal, rồi nhấn **Kiểm tra lại**.",
+          "Ứng dụng tìm Claude Code và Codex qua `PATH` của shell đăng nhập của bạn, cùng các thư mục thường gặp như `~/.local/bin`, `/opt/homebrew/bin` và `/usr/local/bin`. Nếu **Cài đặt › Máy tính này › Thư mục và công cụ** cho biết **Không tìm thấy**, nó sẽ hiện dòng lệnh cài đặt nó. Chạy dòng đó trong Terminal, rồi nhấn **Kiểm tra lại**.",
         ],
       },
       {
@@ -188,7 +188,7 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Từ ứng dụng agentes.chat",
         blocks: [
           "Cài ứng dụng trên máy tính, mở nó và đăng nhập vào không gian làm việc của bạn. Nó hỏi **Cho agent của <workspace> dùng máy Mac này?** (máy PC này trên Windows, máy tính này trên Linux). Chọn ai có thể dùng nó và nhấn **Cho phép**. Chỉ vậy thôi.",
-          "Đã đăng nhập rồi? Mở **Tùy chọn › Chung** và nhấn **Cho phép** ở hàng của không gian làm việc trong thẻ đầu tiên. Không thấy ở đó? Nhấn **Thêm không gian làm việc…** ở cuối thẻ đó và đăng nhập.",
+          "Đã đăng nhập rồi? Mở **Cài đặt › Máy tính này › Tổng quan** và nhấn **Cho phép** ở hàng của không gian làm việc dưới mục **Ai dùng máy tính này**. Không thấy ở đó? Nhấn **Thêm không gian làm việc…** ở cuối danh sách đó và đăng nhập.",
         ],
       },
       {
@@ -231,7 +231,7 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "pausing",
         heading: "Tạm dừng và ngắt kết nối",
         blocks: [
-          "Trên máy tính, biểu tượng agentes.chat cạnh đồng hồ tạm dừng agent của mọi không gian làm việc, hoặc chỉ của một không gian. Trong **Tùy chọn › Chung**, công tắc của mỗi không gian làm việc chỉ tạm dừng không gian đó, và **Rời đi**, trong menu **⋯** của nó, ngắt kết nối nó. Không có gì mới bắt đầu khi đang tạm dừng, và những gì đang chạy sẽ chạy xong. Ngắt kết nối giữ các thư mục của agent trên ổ đĩa.",
+          "Trên máy tính, biểu tượng agentes.chat cạnh đồng hồ tạm dừng agent của mọi không gian làm việc, hoặc chỉ của một không gian. Trong **Cài đặt › Máy tính này › Tổng quan**, công tắc của mỗi không gian làm việc chỉ tạm dừng không gian đó, và **Rời đi**, trong menu **⋯** của nó, ngắt kết nối nó. Không có gì mới bắt đầu khi đang tạm dừng, và những gì đang chạy sẽ chạy xong. Ngắt kết nối giữ các thư mục của agent trên ổ đĩa.",
           "Từ trang web, **Xóa** trên trang của thiết bị sẽ ngắt kết nối nó.",
         ],
       },
@@ -257,7 +257,7 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "folders",
         heading: "Thư mục",
         blocks: [
-          "Mỗi agent luôn có thư mục riêng, trong `~/agentes/<workspace>`. Nhiều thư mục hơn được cho phép trên chính máy tính, không bao giờ từ trang web, trong ứng dụng, **Tùy chọn › Thư mục**, hoặc bằng `agentes-runner folders allow` trên máy chủ. Mỗi không gian làm việc cho phép các thư mục của riêng nó, những gì bạn cho phép cho một cái chỉ tính cho agent của nó. Xóa một thư mục không xóa gì cả. Nó chỉ lấy đi quyền truy cập.",
+          "Mỗi agent luôn có thư mục riêng, trong `~/agentes/<workspace>`. Nhiều thư mục hơn được cho phép trên chính máy tính, không bao giờ từ trang web, trong ứng dụng, **Cài đặt › Máy tính này › Thư mục và công cụ**, hoặc bằng `agentes-runner folders allow` trên máy chủ. Mỗi không gian làm việc cho phép các thư mục của riêng nó, những gì bạn cho phép cho một cái chỉ tính cho agent của nó. Xóa một thư mục không xóa gì cả. Nó chỉ lấy đi quyền truy cập.",
         ],
       },
       {
@@ -273,7 +273,7 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
               "trên máy tính cũng chạy agentes.chat, cơ sở dữ liệu và các khóa của nó trong `.agentes`",
             ],
           },
-          "agentes.chat từ chối các lệnh nêu tên khóa, token và thông tin đăng nhập của nó, nhưng đó là một quy tắc, không phải một bức tường. **Các lệnh** được bật theo mặc định. Tắt chúng trong câu hỏi của ứng dụng trước khi bạn nhấn **Cho phép**, hoặc sau này trong **Tùy chọn › Công cụ**, nơi mỗi không gian làm việc có công tắc riêng (ứng dụng 0.8.1 trở lên) và ứng dụng hỏi trước khi bật lại một công tắc. Claude Code và Codex chạy lệnh riêng của chúng trong thư mục của agent, theo quy tắc riêng của chúng, ngay cả khi Các lệnh đã tắt.",
+          "agentes.chat từ chối các lệnh nêu tên khóa, token và thông tin đăng nhập của nó, nhưng đó là một quy tắc, không phải một bức tường. **Các lệnh** được bật theo mặc định. Tắt chúng trong câu hỏi của ứng dụng trước khi bạn nhấn **Cho phép**, hoặc sau này trong **Cài đặt › Máy tính này › Thư mục và công cụ**, nơi mỗi không gian làm việc có công tắc riêng (ứng dụng 0.8.1 trở lên) và ứng dụng hỏi trước khi bật lại một công tắc. Claude Code và Codex chạy lệnh riêng của chúng trong thư mục của agent, theo quy tắc riêng của chúng, ngay cả khi Các lệnh đã tắt.",
           "Muốn có một bức tường thật sự, hãy dùng máy chủ Linux. Trên Debian 13, cài bằng `--system`, mỗi agent là một người dùng riêng. Trên Ubuntu, các agent dùng chung một người dùng, `agentes`, chúng thấy thư mục của nhau, không thấy của bạn hay của máy chủ. Hoặc cho agent một máy tính riêng của chúng.",
         ],
       },
@@ -834,7 +834,7 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "Trên Tailscale, cài ứng dụng Tailscale trên điện thoại của bạn và đăng nhập vào cùng một tailnet.",
               "Cài ứng dụng agentes.chat.",
-              "Quét mã QR phần thiết lập đã in, hoặc mã trong **Cài đặt › Tài khoản của bạn › Mở trên điện thoại của bạn**, mã này cũng đăng nhập cho bạn.",
+              "Quét mã QR phần thiết lập đã in, hoặc mã trong **Cài đặt › Tài khoản của bạn › Mở trên thiết bị khác › Điện thoại**, mã này cũng đăng nhập cho bạn.",
             ],
           },
         ],

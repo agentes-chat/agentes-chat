@@ -705,7 +705,10 @@
       "handoverFailedLead": "Đăng nhập bằng email của bạn, hoặc hiển thị mã mới trên thiết bị khác.",
       "connecting": "Đang hoàn tất kết nối…",
       "refused": "Đăng nhập chưa hoàn tất.",
-      "refusedLead": "Quay lại ứng dụng để thử lại."
+      "refusedLead": "Quay lại ứng dụng để thử lại.",
+      "timedOut": "Lần đăng nhập đó đã quá thời gian chờ",
+      "timedOutLead": "Trình duyệt không phản hồi gì trong 10 phút. Hãy bắt đầu lại khi bạn sẵn sàng.",
+      "startAgain": "Bắt đầu lại"
     },
     "refused": {
       "cancelled": "Đăng nhập đã bị hủy.",
@@ -754,6 +757,14 @@
       "wrongLinkLead": "Hãy mở liên kết chủ sở hữu mới nhất được tạo cho máy chủ này.",
       "taken": "Máy chủ này đã có chủ sở hữu.",
       "takenLead": "Hãy đăng nhập bằng tài khoản của bạn."
+    },
+    "code": {
+      "invalid": "Mã này đã hết hạn hoặc đã được dùng. Hãy tạo mã mới trên thiết bị khác của bạn.",
+      "title": "Nhập mã",
+      "label": "Mã đăng nhập",
+      "tries_other": "Quá nhiều lần thử mã đăng nhập. Thử lại sau {{count}} phút.",
+      "ask": "Bạn có mã không?",
+      "lead": "Trên một thiết bị mà bạn đã đăng nhập, hãy mở Tài khoản của bạn › Mở trên thiết bị khác › Máy tính."
     }
   },
   "invite": {
@@ -1296,7 +1307,9 @@
         "model_other": "{{who}} dùng {{label}}, mô hình này không có ở đây.",
         "file_other": "{{who}} dùng {{label}}.",
         "path_other": "{{who}} trỏ tới {{label}} trong chỉ dẫn của chúng, nhưng mục đó không có trong bản nhập, nên các agent không mở được. Thêm các tệp đó vào Drive, hoặc gỡ đường dẫn đó khỏi chỉ dẫn.",
-        "webhook_other": "Quy trình định kỳ {{label}} của {{who}} nhận một địa chỉ mới ở đây: hãy đổi nó trong trang web hoặc ứng dụng từng gọi địa chỉ cũ."
+        "webhook_other": "Quy trình định kỳ {{label}} của {{who}} nhận một địa chỉ mới ở đây: hãy đổi nó trong trang web hoặc ứng dụng từng gọi địa chỉ cũ.",
+        "computer_other": "{{who}} dùng máy chủ MCP {{label}} trên máy tính của họ. Hãy thêm nó trên máy tính của các agent tại đây, rồi cho họ dùng.",
+        "computerFolder_other": "{{who}} đã làm việc trong thư mục {{label}}. Để làm việc ở đó lần nữa, hãy cấp cho các agent quyền truy cập thư mục trên máy tính của chúng."
       },
       "say": {
         "intro": "Đây là workflow “{{title}}”, được mang đến từ {{app}}.",
@@ -1394,7 +1407,8 @@
         "model": "Chọn một mô hình",
         "file": "Mở Drive",
         "path": "Mở Drive",
-        "webhook": "Mở các quy trình định kỳ"
+        "webhook": "Mở các quy trình định kỳ",
+        "computer": "Mở máy tính"
       },
       "linkSkipped_other": "{{count}} tệp vượt quá giới hạn của liên kết",
       "linkSkippedHelp": "Một liên kết đọc tối đa 200 tệp và 8 MB. Để mang phần còn lại đến, hãy tải thư mục xuống và thả vào đây.",
@@ -1473,6 +1487,17 @@
         "tooBig": "Như vậy là quá nhiều cho một lần nhập (tối đa 32 MB). Hãy mang đến theo từng phần, mỗi lần một agent hoặc một thư mục.",
         "apply": "Không hoàn tất được việc nhập. Những gì đã đến vẫn ở đây, và thử lại sẽ mang phần còn lại đến.",
         "tooMany": "Như vậy là quá nhiều mục cùng lúc. Hãy bỏ chọn một số mục, nhập vào, rồi mang phần còn lại đến."
+      },
+      "asks": {
+        "always": "Hỏi trước mỗi thay đổi, như trước đây.",
+        "dropped": "Bên đó nó chạy với quyền truy cập đầy đủ. Ở đây nó sẽ hỏi theo quy định của không gian làm việc: chỉ người quản lý agent mới đặt được chế độ không bao giờ hỏi.",
+        "never": "Không bao giờ hỏi, vì ở đó nó đã chạy với quyền truy cập đầy đủ."
+      },
+      "one": {
+        "bring": "Mang theo {{name}}",
+        "who": "Ai bắt đầu?",
+        "later_other": "{{names}} để lại sau. Mang vào bất cứ khi nào bạn muốn.",
+        "laterMany": "{{count}} cái còn lại để dành cho sau. Bạn mang chúng sang bất cứ khi nào muốn cũng được."
       }
     },
     "agents": {
@@ -1518,7 +1543,11 @@
     },
     "jev": {
       "title": "Giúp các agent của bạn làm việc như một nhóm",
-      "lead": "Jev, của TypeSafe, đưa ra quyết định nhanh cho họ."
+      "lead": "agentes.chat hoạt động tốt nhất với Jev, một mô hình nhanh của TypeSafe chuyên đưa ra các quyết định nhỏ cho nhóm.",
+      "viaTypesafe": "Tôi thích dùng TypeSafe hơn",
+      "later": "Để sau",
+      "without": "Không có nó, các agent vẫn làm việc, và bạn gọi từng agent bằng @.",
+      "viaOpenRouter": "Tôi muốn dùng OpenRouter hơn"
     },
     "budget": {
       "title": "Hạn mức chi tiêu cho mỗi agent",
@@ -1859,9 +1888,8 @@
       "the": "{{name}}",
       "title": "Nhóm của {{org}} bắt đầu với {{agent}}",
       "titlePersonal": "Các agent của bạn bắt đầu với {{agent}}",
-      "lead": "Hôm nay, agent bàn giao {{today}}. Sau đó, tạo bao nhiêu agent tùy thích, và chúng sẽ chuyển việc cho nhau.",
-      "leadAny": "Hôm nay, agent bắt đầu bản bàn giao đầu tiên. Sau đó, tạo bao nhiêu agent tùy thích, và chúng sẽ chuyển việc cho nhau.",
-      "next": "Sau đó:",
+      "lead": "Hôm nay anh ấy đã bàn giao {{today}}.",
+      "leadAny": "Hôm nay anh ấy đã bắt đầu thực hiện bản bàn giao đầu tiên.",
       "plan": "Gói {{name}}",
       "perMonth": "mỗi tháng",
       "fine_other": "Không giới hạn agent và tối đa {{count}} người. Hủy chỉ bằng một lần nhấp.",
@@ -2350,7 +2378,6 @@
       "useCode": "Dùng mã"
     },
     "openOnPhone": "Mở trên điện thoại của bạn",
-    "openOnPhoneHint": "Đăng nhập vào ứng dụng bằng mã QR",
     "addPassword": "Thêm mật khẩu",
     "addPasswordHint": "Để đăng nhập từ các trình duyệt và thiết bị khác",
     "addPasswordLabel": "Mật khẩu mới",
@@ -2366,9 +2393,9 @@
     "createdOn": "Đã tạo vào {{date}}",
     "newWorkspace": "Không gian làm việc mới",
     "addWorkspace": "Thêm không gian làm việc",
-    "addWorkspaceHint": "Tham gia một không gian bạn đã có, tạo một cái mới, hoặc dùng máy chủ của nhóm bạn",
-    "addAccount": "Thêm tài khoản",
-    "addAccountHint": "Đăng nhập vào tài khoản khác mà không rời khỏi tài khoản này",
+    "addWorkspaceHint": "Tham gia một không gian làm việc khác, tạo một cái mới, hoặc đăng nhập vào một máy chủ bằng địa chỉ của nó",
+    "addAccount": "Thêm tài khoản khác",
+    "addAccountHint": "Đăng nhập của người khác trên {{host}}, ngay bên cạnh của bạn",
     "yourServer": "Máy chủ của bạn",
     "serverHere": "agentes.chat trên {{device}} này",
     "serverStopped": "đã dừng",
@@ -2474,13 +2501,11 @@
     "undo": "Hoàn tác"
   },
   "sidebarAgents": {
-    "showAll": "Hiển thị agent không trò chuyện với tôi",
     "more_other": "{{count}} agent nữa trong Nhóm",
     "newAgent": "Agent mới",
     "count_other": "{{count}} agent",
     "workingIn": "đang làm việc trong #{{channel}}",
-    "talksOnly": "chỉ trò chuyện với {{name}}",
-    "talksOnlyMore_other": "chỉ trò chuyện với {{name}} và {{count}} người nữa"
+    "ofOwner": "Của {{owner}}"
   },
   "sidebarFavorites": {
     "title": "Yêu thích",
@@ -2514,8 +2539,16 @@
   },
   "sidebarColumn": {
     "label": "Công cụ",
-    "unread": "{{name}}, có thứ chưa đọc",
-    "you": "{{name}}, có thứ cho bạn"
+    "settingsDevice": "{{device}} này",
+    "settingsServer": "Máy chủ này",
+    "unreadCount_other": "{{name}}, {{count}} chưa đọc",
+    "find": "Tìm kiếm",
+    "settingsDeviceDesc": "Thư mục, công cụ và ứng dụng.",
+    "settingsWorkspace": "Cài đặt của {{org}}",
+    "youCount_other": "{{name}}, {{count}} dành cho bạn",
+    "settings": "Cài đặt",
+    "settingsPersonalDesc": "Tài khoản của bạn, các agent, trình kết nối và gói dịch vụ.",
+    "settingsWorkspaceDesc": "Mọi người, các agent, trình kết nối và gói dịch vụ."
   },
   "unreads": {
     "title": "Chưa đọc",
@@ -2527,8 +2560,7 @@
     "seeInbox": "Xem mọi thứ trong hộp thư đến",
     "more_other": "Thêm {{count}} tin nhắn",
     "emptyTitle": "Đã bắt kịp tất cả",
-    "emptyText": "Tin nhắn mới và những gì đang chờ bạn hiện ở đây.",
-    "markedAll": "Đã đánh dấu tất cả là đã đọc"
+    "emptyText": "Tin nhắn mới và những gì đang chờ bạn hiện ở đây."
   },
   "appsDownload": {
     "computer": "Máy tính",
@@ -2556,8 +2588,19 @@
     "private": "Ai quét mã này sẽ đăng nhập với tư cách bạn.",
     "failed": "Không tạo được mã.",
     "localOnly": "Máy chủ này chỉ mở trên máy tính nó đang chạy, nên điện thoại của bạn không tới được.",
-    "localOnlyHow": "Trong ứng dụng agentes.chat trên máy tính đó, hãy bật Cho phép truy cập từ điện thoại của bạn và đồng đội trong Tùy chọn › Máy chủ. Sau đó quay lại đây.",
-    "localOnlyHere": "Hãy bật Cho phép truy cập từ điện thoại của bạn và đồng đội. Sau đó quay lại đây."
+    "localOnlyHow": "Trong ứng dụng agentes.chat trên máy tính đó, hãy bật Cho phép truy cập từ điện thoại của bạn và đồng đội trong Cài đặt › Máy chủ trên {{device}} này. Sau đó quay lại đây.",
+    "localOnlyHere": "Hãy bật Cho phép truy cập từ điện thoại của bạn và đồng đội. Sau đó quay lại đây.",
+    "passwordNudge": "Để sau này đăng nhập ở đó bằng email của bạn, <a>hãy thêm mật khẩu</a>.",
+    "stepCode": "Chọn {{ask}} và nhập mã này. Hoặc sao chép liên kết và mở nó ở đó.",
+    "tabComputer": "Máy tính",
+    "tooMany_other": "Quá nhiều mã đăng nhập trong một giờ qua. Bạn có thể tạo mã mới sau {{count}} phút.",
+    "privateComputer": "Bất kỳ ai có mã hoặc liên kết này đều đăng nhập được với danh nghĩa của bạn. Nó chỉ dùng được một lần.",
+    "stepLink": "Sao chép liên kết rồi mở ở đó.",
+    "tabPhone": "Điện thoại",
+    "localOnlyComputer": "Máy chủ này chỉ mở được trên chính máy tính đang chạy nó, nên không máy tính nào khác truy cập được.",
+    "rowHint": "Đăng nhập trên điện thoại hoặc một máy tính khác",
+    "stepOpen": "Trên máy tính kia, hãy mở <b>{{server}}</b>.",
+    "title": "Mở trên thiết bị khác"
   },
   "surface": {
     "link": {
@@ -2714,7 +2757,31 @@
         "caresFor": "Chăm sóc"
       },
       "noChannel": "Không ở kênh nào",
-      "none": "Không có agent nào phù hợp."
+      "none": "Không có agent nào phù hợp.",
+      "bulk": {
+        "cannotOwner_other": "{{names}} vẫn giữ nguyên. Chỉ người quản lý một agent mới thay đổi được chủ sở hữu của nó.",
+        "failed_other": "{{names}} không thay đổi. Hãy thử lại.",
+        "movedTo_other": "{{names}} đã chuyển đến {{sector}}.",
+        "ownerNone_other": "Các quản trị viên giờ sẽ chịu trách nhiệm cho {{names}}.",
+        "pick": "Chọn {{name}}",
+        "select": "Chọn",
+        "undone": "Mọi thứ đã trở lại như cũ.",
+        "ai": "Đổi AI",
+        "cannotSector_other": "{{names}} vẫn giữ nguyên. Chỉ người quản lý agent mới thay đổi được bộ phận của nó.",
+        "label": "Các agent đã chọn",
+        "onApi_other": "{{names}} nay suy nghĩ qua API: các gói mà chúng đã dùng không thuộc về chủ mới của chúng.",
+        "ownerSet_other": "{{owner}} nay chịu trách nhiệm về {{names}}.",
+        "pickAll": "Chọn tất cả agent",
+        "undoFailed_other": "{{names}} không thể quay lại. Hãy thay đổi từng cái trên trang của chúng.",
+        "undoneSome_other": "{{names}} đã trở lại như trước.",
+        "apply_other": "Áp dụng cho {{count}} agent",
+        "clear": "Bỏ chọn",
+        "movedOut_other": "{{names}} hiện không thuộc bộ phận nào.",
+        "owner": "Đổi người phụ trách",
+        "ownerUndone_other": "{{names}} đã quay lại với người phụ trách trước đó.",
+        "sector": "Đổi bộ phận",
+        "undoPartial_other": "Không thể đưa AI của {{names}} quay lại. Hãy thay đổi trên trang của từng agent."
+      }
     },
     "chart": {
       "byLabel": "Sơ đồ tổ chức theo",
@@ -3012,7 +3079,11 @@
     "unreadDivider": "Mới",
     "sendingOffline": "sẽ gửi đi khi kết nối trở lại",
     "endOfReply": "Kết thúc câu trả lời",
-    "mentionSuggestions": "Gợi ý nhắc đến"
+    "mentionSuggestions": "Gợi ý nhắc đến",
+    "duplicated": "Đã tạo #{{channel}} với cùng cài đặt.",
+    "duplicatedLeft_other": "{{count}} agent hoặc quyền đã bị bỏ sót: chỉ chủ sở hữu của chúng hoặc quản trị viên mới có thể thêm vào.",
+    "duplicate": "Nhân bản kênh",
+    "duplicatedPersonal": "Đã tạo “{{channel}}” với cùng cài đặt."
   },
   "receipts": {
     "picked_other": "{{names}} sẽ trả lời",
@@ -3096,7 +3167,6 @@
       "awayYours": "Của bạn, trên {{computer}}, máy đang vắng.",
       "connect": "Kết nối một máy tính"
     },
-    "newDot": "Mới",
     "actsAsYou": "hành động với các quyền của bạn",
     "composerHint": "không có gì thay đổi nếu không có bạn",
     "intro": {
@@ -4045,6 +4115,14 @@
       "needsPerson": "chỉ {{name}} cấp cho nó",
       "itsOwner": "người đã kết nối nó",
       "routineNotMade": "chưa được tạo"
+    },
+    "proxy": {
+      "for": "Cho {{where}}",
+      "title": "Dùng proxy {{proxy}}",
+      "adminOnly": "Quản trị viên lưu nó",
+      "save": "Lưu",
+      "everyComputer": "mọi máy tính của không gian làm việc",
+      "saved": "Đã lưu {{proxy}} cho {{where}}"
     }
   },
   "dm": {
@@ -4638,7 +4716,8 @@
     "failed": "Không giao được. Gửi lại nó. Nếu vẫn lỗi, nhờ {{agent}} yêu cầu lại.",
     "changed": "Yêu cầu này đã thay đổi trong lúc bạn trả lời. Chưa có gì được gửi. Hãy gửi lại.",
     "empty": "Hãy nhập giá trị.",
-    "tooLarge": "Quá lớn (tối đa 16 KB)."
+    "tooLarge": "Quá lớn (tối đa 16 KB).",
+    "accountShort": "tài khoản {{username}}"
   },
   "agentSecrets": {
     "title": "Bí mật",
@@ -4649,7 +4728,6 @@
     "by": "{{person}} · {{time}}",
     "remove": "Xóa",
     "removeLabel": "Xóa {{name}}",
-    "removed": "Đã xóa {{name}} khỏi máy tính.",
     "removeFailed": "Không xóa được. Máy tính có đang bật không?"
   },
   "vault": {
@@ -5055,7 +5133,8 @@
       "notSaved": "Đã gửi nhưng chưa lưu vào Vault",
       "codeBox": "Chữ số {{n}} trong {{total}}",
       "codeShort_other": "Hãy nhập đủ {{count}} chữ số.",
-      "codeWhere": "Chỉ trình duyệt của {{agent}} nhập nó, trên {{host}}."
+      "codeWhere": "Chỉ trình duyệt của {{agent}} nhập nó, trên {{host}}.",
+      "saveFor": "Lưu vào Vault cho {{agent}}"
     }
   },
   "question": {
@@ -5150,7 +5229,7 @@
     "askManyOther_other": "Tôi cần một sự đồng ý cho {{count}} mục này để tiếp tục:",
     "all": {
       "approve": "Phê duyệt tất cả",
-      "refuse": "Để sau cho tất cả",
+      "refuse": "Từ chối tất cả",
       "partial": "Bạn quyết định được {{mine}} trong {{count}} mục. Phê duyệt tất cả chỉ bao gồm những mục đó. Phần còn lại chờ {{who}}.",
       "partialAdmin": "một quản trị viên",
       "waitingCount_other": "{{count}} đang chờ"
@@ -5244,7 +5323,6 @@
     "refusedByYou": "Bị bạn từ chối · {{when}}",
     "expiresIn": "Hết hạn sau {{time}}",
     "expired": "Đã hết hạn",
-    "expiresDetail": "hết hạn sau {{time}}",
     "ahead": {
       "line": "Phê duyệt một hành động trong tương lai, nó sẽ tự chạy {{when}} mà không hỏi lại",
       "scheduled": "Đã lên lịch vào {{when}}",
@@ -5280,12 +5358,53 @@
         "other": "Phê duyệt {{target}}"
       },
       "github": {
-        "merge_pull_request": "Hợp nhất PR #{{number}} trong {{repo}}",
+        "merge_pull_request": "Hợp nhất PR #{{number}}",
         "pull_request_review_write": "Đánh giá PR #{{number}} trong {{repo}}",
         "actions_run_trigger": "Chạy {{method}} trong {{repo}}",
-        "delete_repository": "Xóa kho lưu trữ {{repo}}"
+        "delete_repository": "Xóa kho lưu trữ {{repo}}",
+        "createPull": "Mở PR “{{title}}”",
+        "issue": {
+          "other": "Thay đổi issue #{{number}}",
+          "body": "Cập nhật mô tả của issue #{{number}}",
+          "reopen": "Mở lại issue #{{number}}",
+          "close": "Đóng issue #{{number}}",
+          "title": "Đổi tên issue #{{number}}"
+        },
+        "pull": {
+          "body": "Cập nhật mô tả của PR #{{number}}",
+          "reopen": "Mở lại PR #{{number}}",
+          "close": "Đóng PR #{{number}}",
+          "title": "Đổi tên PR #{{number}}",
+          "other": "Thay đổi PR #{{number}}"
+        },
+        "comment": "Bình luận trên issue #{{number}}",
+        "createIssue": "Tạo issue “{{title}}”"
       }
-    }
+    },
+    "asksAny": "<b>{{name}}</b> đang xin phê duyệt",
+    "change": {
+      "description": "Mô tả mới",
+      "message": "Tin nhắn",
+      "comment": "Bình luận",
+      "text": "Văn bản"
+    },
+    "from": "từ {{mailbox}}",
+    "requestDetails": "Chi tiết yêu cầu",
+    "seeWholeText": "Xem toàn bộ văn bản",
+    "warning": {
+      "leaves": "Gửi ra ngoài công ty · không thể hoàn tác",
+      "production": "Sẽ lên môi trường production",
+      "leavesPersonal": "Sẽ gửi cho người khác · không thể hoàn tác",
+      "revert": "Có thể hoàn tác bằng revert",
+      "noUndo": "Không thể hoàn tác",
+      "unsent": "Vẫn nằm trong bản nháp: không có gì được gửi đi"
+    },
+    "asksYou": "<b>{{name}}</b> đang xin bạn phê duyệt",
+    "nextTime": "Lần sau",
+    "seeAll": "Xem tất cả",
+    "openIn": "Mở trong {{service}}",
+    "seeRequest": "Xem toàn bộ yêu cầu",
+    "validUntil": "Có hiệu lực đến {{when}}"
   },
   "home": {
     "greeting": {
@@ -5368,7 +5487,8 @@
         "reconnect": "Kết nối lại",
         "budget": "Tăng ngân sách",
         "computer": "Đổi máy tính"
-      }
+      },
+      "ownSignIn": "{{cli}} trên {{computer}}"
     },
     "docTitleUnread": "({{count}}) Hộp thư đến",
     "summaryWaiting_other": "{{count}} việc đang chờ bạn",
@@ -5506,7 +5626,9 @@
       "usageLimitReached": "<b>{{name}}</b> đã đạt giới hạn {{amount}} của họ",
       "usageLimitRequest": "<b>{{name}}</b> đã đạt giới hạn {{amount}} của họ và xin thêm",
       "usageLimitRaised": "<b>{{name}}</b> đã tăng giới hạn của bạn cho tháng này",
-      "usageLimitRefused": "<b>{{name}}</b> đã từ chối yêu cầu xin thêm của bạn"
+      "usageLimitRefused": "<b>{{name}}</b> đã từ chối yêu cầu xin thêm của bạn",
+      "approvalDoing": "<b>{{name}}</b> muốn {{doing}}",
+      "talkRequest": "<b>{{name}}</b> muốn nói chuyện với <b>{{agent}}</b>"
     },
     "usageLimit": {
       "runs_other": "{{count}} yêu cầu trong tháng này",
@@ -5610,7 +5732,12 @@
     "noneHere": "Hiện chưa có gì ở đây.",
     "noneDone": "Không có gì được đánh dấu là xong trong 30 ngày qua.",
     "noneRequests": "Chưa có yêu cầu nào được quyết định.",
-    "more": "Hiện thêm"
+    "more": "Hiện thêm",
+    "newSignIn": {
+      "app": "ứng dụng agentes",
+      "line": "Đăng nhập mới vào tài khoản của bạn: {{device}}",
+      "lineBare": "Tài khoản của bạn đã đăng nhập trên một thiết bị khác"
+    }
   },
   "approvals": {
     "title": "Phê duyệt",
@@ -5621,7 +5748,6 @@
     "readsOnly": "Chỉ đọc",
     "technical": "Chi tiết kỹ thuật",
     "summary_other": "{{count}} yêu cầu đang chờ bạn",
-    "urgent": "yêu cầu khẩn nhất hết hạn sau {{time}}",
     "nothing": "Hiện không có gì đang chờ bạn.",
     "search": "Tìm yêu cầu",
     "filters": "Bộ lọc",
@@ -5643,8 +5769,6 @@
       "draft": "muốn lưu một bản nháp email",
       "other": "xin phê duyệt"
     },
-    "left": "Còn {{time}} để quyết định",
-    "leftUrgent": "hết hạn sau {{time}}",
     "trait": {
       "production": "Môi trường thật",
       "irreversible": "Không thể hoàn tác",
@@ -5755,7 +5879,7 @@
         "readsOnly": "Chỉ đọc"
       },
       "undo": "Hoàn tác",
-      "deadline": "Thời gian còn lại",
+      "deadline": "Có hiệu lực đến",
       "decides": "Ai quyết định",
       "decidesRole": "Bất kỳ ai thuộc {{role}}",
       "state": "Trạng thái",
@@ -6154,14 +6278,14 @@
         "title": "Còn một bước nữa, ngay trên chính {{computer}}",
         "waiting": "Đang chờ",
         "one": "Nhấp vào biểu tượng agentes.chat cạnh đồng hồ",
-        "two": "Tùy chọn",
+        "two": "Cài đặt của {{device}} này",
         "three": "Bật Trình duyệt",
         "done": "Xong rồi. Trang này tự nhận biết, không cần tải lại.",
         "menuOpen": "Mở agentes",
-        "menuPrefs": "Tùy chọn…",
+        "menuPrefs": "Cài đặt của {{device}} này…",
         "menuPause": "Tạm dừng",
         "menuQuit": "Thoát",
-        "tools": "Công cụ",
+        "tools": "Thư mục và công cụ",
         "commands": "Lệnh"
       },
       "offlineCloud": "{{computer}} không phản hồi. Chúng tôi đang xử lý. {{name}} sẽ trả lời lại khi máy trở lại."
@@ -6504,7 +6628,36 @@
       "foldersMore": "Ngoài thư mục của riêng nó, nó dùng thêm các thư mục này:",
       "foldersUnknown": "{{machine}} chưa báo cáo các thư mục được phép của nó.",
       "foldersHidden": "Chỉ quản trị viên và người đã kết nối {{machine}} thấy các thư mục được phép của nó.",
-      "foldersHint": "Việc cho phép thêm thư mục diễn ra ngay trên máy tính, bởi người đã kết nối nó."
+      "foldersHint": "Việc cho phép thêm thư mục diễn ra ngay trên máy tính, bởi người đã kết nối nó.",
+      "ownMcp": {
+        "blocked": {
+          "sign_in": "Với tài khoản đã lưu, hãy cập nhật chương trình agentes.chat trên {{machine}} trước.",
+          "brain": "Chỉ hoạt động khi agent dùng Claude Code.",
+          "system": "Mỗi agent chạy như một người dùng riêng trên {{machine}} nên không đọc được phần của bạn.",
+          "runner": "Hãy cập nhật chương trình agentes.chat trên {{machine}} để dùng được."
+        },
+        "hint": "Claude Code cũng tải các máy chủ MCP bạn đã thêm trên {{machine}} với phạm vi người dùng (`claude mcp add --scope user`) và cài đặt người dùng của bạn ở đó, và những gì chúng cho phép sẽ chạy mà không cần hỏi trong cuộc trò chuyện. Bất kỳ ai trò chuyện được với {{name}} đều có thể dùng chúng.",
+        "keys": {
+          "hint": "Chỉ máy chủ MCP này mới nhận được chúng, trong môi trường riêng của nó, không bao giờ đưa cho Claude Code, một tệp hay một lệnh. Ở nơi các agent không hoạt động với tư cách người dùng riêng của mình, một lệnh cố ý của agent vẫn có thể đọc môi trường của một tiến trình khác, vì vậy ở đó chỉ đưa khóa cho những agent bạn tin tưởng.",
+          "title": "Khóa Vault",
+          "none": "Chưa có khóa Vault nào được chia sẻ với {{name}}.",
+          "vaultOff": "Để đưa cho nó một khóa Vault, hãy bật Xem Vault trong các công cụ của agent.",
+          "add": "Thêm khóa",
+          "remove": "Xóa {{name}}"
+        },
+        "kind": {
+          "sse": "Địa chỉ trên mạng",
+          "stdio": "Chương trình trên máy tính",
+          "http": "Địa chỉ trên mạng"
+        },
+        "onlyPairer": "Chỉ chủ sở hữu của {{machine}} mới bật được một máy chủ hoặc một khóa. Bạn có thể tắt chúng.",
+        "title": "Dùng các máy chủ MCP của bạn",
+        "hintPick": "Claude Code trên {{machine}} tải các máy chủ được bật ở đây, lấy từ những máy chủ đã thêm tại đó với phạm vi người dùng (`claude mcp add --scope user`). Mỗi công cụ của chúng sẽ hỏi trong cuộc trò chuyện đúng như thiết lập phê duyệt của agent, và Luôn phê duyệt sẽ ghi nhớ một công cụ. Bất kỳ ai trò chuyện được với {{name}} đều dùng được chúng.",
+        "plan": "Suy nghĩ bằng {{label}}, gói của {{owner}}: nội dung các máy chủ này đọc được sẽ gửi tới tài khoản đó.",
+        "empty": "Chưa có máy chủ MCP nào trên {{machine}}. Hãy thêm một cái ở đó bằng `claude mcp add --scope user`.",
+        "needs": "Đang chờ {{names}}",
+        "planOwnerless": "Suy nghĩ bằng {{label}}: những gì các máy chủ này đọc được sẽ chuyển tới tài khoản đó."
+      }
     },
     "settings": {
       "sections": "Các mục cài đặt",
@@ -6582,7 +6735,6 @@
     "help": "Những gì mọi người yêu cầu mọi agent ghi nhớ, cùng người đã nói và thời điểm. Mọi agent đều đọc nó trong mọi công việc.",
     "empty": "Chưa có gì. Khi ai đó yêu cầu mọi agent ghi nhớ điều gì, nó sẽ hiện ở đây.",
     "remove": "Xóa",
-    "removed": "Đã xóa khỏi bộ nhớ của nhóm",
     "make": "Đặt thành của nhóm",
     "made": "Mọi agent đều giữ nó từ giờ"
   },
@@ -6898,6 +7050,13 @@
         "fitPersonal": "Điều chỉnh các agent của tôi cho phù hợp với thói quen của tôi",
         "whoPersonal": "Agent nào làm việc gì?"
       }
+    },
+    "rest": {
+      "desc_other": "{{count}} cái còn lại từ {{app}}, mỗi cái có các quy trình và kỹ năng của nó.",
+      "titleMany": "Mang theo {{count}} cái còn lại",
+      "later": "Để sau",
+      "action": "Mang sang",
+      "title": "Mang {{names}} sang"
     }
   },
   "newAgent": {
@@ -7815,7 +7974,7 @@
     "linkEmpty": "Hãy tạo liên kết để sao chép",
     "linkFailed": "Không tạo được liên kết. {{cause}}",
     "localOnly": "Máy chủ này chỉ mở trên máy tính nó chạy, nên những người bạn mời không mở được lời mời của họ.",
-    "localOnlyHow": "Trong ứng dụng agentes.chat trên máy tính đó, bật Truy cập từ điện thoại và đồng đội của bạn trong Tùy chọn › Máy chủ, hoặc chạy agentes.chat trên một máy chủ họ có thể mở. Rồi mời họ.",
+    "localOnlyHow": "Trong ứng dụng agentes.chat trên máy tính đó, hãy bật Truy cập từ điện thoại và đồng đội của bạn trong Cài đặt › Máy chủ trên {{device}} này, hoặc chạy agentes.chat trên một máy chủ mà họ có thể mở. Sau đó hãy mời họ.",
     "localOnlyHere": "Bật Truy cập từ điện thoại và đồng đội của bạn. Rồi mời họ.",
     "never": "Không bao giờ hết hạn",
     "untilDate": "Đến {{date}}",
@@ -7902,7 +8061,9 @@
     "waitingConnection": "Đang chờ kết nối quay lại",
     "unknownHostTitle": "Địa chỉ này chưa được thiết lập",
     "unknownHostText": "Nếu vừa mới kết nối, hãy thử lại sau vài phút.",
-    "unknownHostTab": "Địa chỉ chưa được thiết lập · agentes.chat"
+    "unknownHostTab": "Địa chỉ chưa được thiết lập · agentes.chat",
+    "appVersion": "Phiên bản {{version}}",
+    "crashDetails": "Chi tiết"
   },
   "scopes": {
     "context_read": {
@@ -8634,7 +8795,8 @@
         "bad_signature": "Bị từ chối: sai chữ ký",
         "too_large": "Bị từ chối: vượt quá 256 KB",
         "rate_limited": "Bị từ chối: quá nhiều cuộc gọi trong một phút"
-      }
+      },
+      "nobody": "Các lần chạy được bắt đầu bằng một lệnh gọi sẽ hoạt động mà không dùng thư, Vault và bộ nhớ của người tạo."
     },
     "setup": {
       "title": "Webhook {{provider}}",
@@ -9972,7 +10134,6 @@
       "back": "Quay lại #{{channel}}",
       "more": "Thêm hành động cho thread",
       "rename": "Đổi tên",
-      "renamed": "Đã đổi tên thread: {{title}}",
       "titleLabel": "Tiêu đề thread",
       "seeInChannel": "Xem trong #{{channel}}",
       "composer": "Trả lời trong thread",
@@ -10276,8 +10437,6 @@
     "recurring": "Sự kiện lặp lại",
     "edit": "Chỉnh sửa",
     "delete": "Xóa",
-    "deleted": "Đã xóa sự kiện.",
-    "moved": "Đã di chuyển sự kiện.",
     "saved": "Đã lưu sự kiện.",
     "grid": "Lưới lịch",
     "location": "Địa điểm",
@@ -10586,11 +10745,8 @@
       "madeBy": "Do {{name}} tạo, {{when}}",
       "madeHere": "Tạo tại đây",
       "alsoUses": "Cũng dùng",
-      "ask": "Yêu cầu thay đổi",
       "askPlaceholder": "Nói rõ cần thay đổi gì. Ví dụ: thêm doanh số theo người bán",
       "askSend": "Yêu cầu",
-      "askHelp_other": "{{agents}} viết lại ngay. Bạn có thể hoàn tác.",
-      "askHelpNobody": "Cánh tay phải của bạn viết lại ngay. Bạn có thể hoàn tác.",
       "changed": "{{name}} đã thay đổi như bạn yêu cầu.",
       "undone": "{{name}} đã trở lại như trước.",
       "lastTimes": "Những lần gần nhất",
@@ -10616,7 +10772,20 @@
         "agent": "{{name}} đã cải tiến nó",
         "restored": "{{name}} đã khôi phục nó",
         "undone": "{{name}} đã hoàn tác thay đổi cuối cùng"
-      }
+      },
+      "askLodi": "Nhờ {{name}}",
+      "modes": "Đọc hoặc chỉnh sửa",
+      "proposalAsked": "Bạn đã yêu cầu: “{{words}}”",
+      "saveAs": "Lưu thành v{{version}}",
+      "edit": "Chỉnh sửa",
+      "preview": "Xem trước",
+      "proposalSame": "Nội dung sẽ giữ nguyên. Hãy thử hỏi theo cách khác.",
+      "text": "Văn bản",
+      "applyAs": "Áp dụng thành v{{version}}",
+      "editFirst": "Chỉnh sửa trước",
+      "proposal": "{{name}} đề xuất một thay đổi",
+      "read": "Đọc",
+      "askHelp": "Chưa có gì thay đổi cho đến khi bạn áp dụng."
     },
     "agentTab": {
       "title": "Những gì {{name}} biết làm",
@@ -10871,7 +11040,8 @@
         "toolOff": "{{program}} chưa được phép trên {{computer}}. Đây là phía chúng tôi: hãy thử lại sau.",
         "preparing": "{{computer}} đang chuẩn bị. Việc này tự thay đổi khi xong.",
         "stuck": "{{program}} vẫn chưa sẵn sàng trên {{computer}}, và việc này sẽ không tự thay đổi. Hãy dùng khóa API tạm thời, và thử lại gói này sau.",
-        "away": "{{computer}} đã vắng lâu hơn thời gian một lần khởi động lại. Hãy dùng khóa API tạm thời, và thử lại gói này sau."
+        "away": "{{computer}} đã vắng lâu hơn thời gian một lần khởi động lại. Hãy dùng khóa API tạm thời, và thử lại gói này sau.",
+        "notInstalled": "{{program}} chưa được cài trên {{computer}}. Đây là lỗi phía chúng tôi, không phải do gói của bạn. Tạm thời hãy dùng khóa API, và thử lại gói này sau."
       }
     },
     "done": {
@@ -10908,7 +11078,6 @@
       "disconnect": "Ngắt kết nối",
       "renameTitle": "Đổi tên {{label}}",
       "nameLabel": "Tên",
-      "renamed": "Giờ có tên là {{label}}.",
       "disconnectTitle": "Ngắt kết nối {{label}}?",
       "disconnectAgent": "{{agent}} ngừng suy nghĩ bằng nó. {{computer}} đăng xuất và xóa những gì nó đã lưu.",
       "disconnectAgents_other": "{{agents}} ngừng suy nghĩ bằng nó. {{computer}} đăng xuất và xóa những gì nó đã lưu.",
@@ -10972,7 +11141,8 @@
         "use": "Dùng {{label}} ({{pct}}%)",
         "useUnknown": "Dùng {{label}}",
         "connect": "Kết nối tài khoản khác"
-      }
+      },
+      "geminiNotShared": "Google không chia sẻ mức sử dụng ở đây. Hãy xem trong ứng dụng Antigravity."
     }
   },
   "audience": {
@@ -10999,9 +11169,9 @@
     "modeText": {
       "everyone": "Bất kỳ ai trong không gian làm việc cũng có thể gọi {{name}}.",
       "people": "Chọn những người và vai trò có thể trò chuyện với {{name}}.",
-      "owner": "Chỉ {{owner}} trò chuyện với {{name}}. Danh sách chỉ hiển thị {{name}} cho {{owner}}, quản trị viên và người có quyền chỉnh sửa.",
+      "owner": "Chỉ {{owner}} trò chuyện với {{name}}. Những gì {{name}} gửi cho ai đó sẽ đến dưới dạng tin nhắn trực tiếp, mang tên của {{owner}}.",
       "noOwner": "Đặt chủ sở hữu để dùng tùy chọn này.",
-      "ownerRole": "Chỉ người giữ vai trò {{role}} mới trò chuyện với {{name}}. Danh sách chỉ hiển thị {{name}} cho người giữ vai trò {{role}}, quản trị viên và người có quyền chỉnh sửa.",
+      "ownerRole": "Chỉ người giữ {{role}} mới trò chuyện được với {{name}}. Nội dung {{name}} gửi cho ai đó sẽ đến dưới dạng tin nhắn trực tiếp, mang tên của {{role}}.",
       "everyonePersonal": "Bất kỳ ai ở đây cũng có thể gọi {{name}}.",
       "peoplePersonal": "Chọn những người có thể trò chuyện với {{name}}."
     },
@@ -11021,11 +11191,7 @@
     "noMatch": "Không có vai trò hay người nào có tên đó.",
     "noMatchPeople": "Không có ai có tên đó.",
     "pickSomeone": "Chọn ít nhất một người hoặc một vai trò.",
-    "chip": {
-      "owner": "Cá nhân",
-      "people": "Giới hạn",
-      "ownerPersonal": "Chỉ mình bạn"
-    },
+    "chip": {},
     "summary": {
       "everyone": "Mọi người trong không gian làm việc",
       "everyonePersonal": "Mọi người ở đây",
@@ -11043,7 +11209,9 @@
       "nobody": "{{name}} hiện không trả lời ai cả.",
       "noTalk": "Các vai trò của bạn không bao gồm “Nói chuyện với agent”. Một quản trị viên có thể thêm nó vào một trong số chúng.",
       "planOwnerOnly": "{{name}} suy nghĩ bằng một gói chỉ trả lời chủ sở hữu của nó. Người chăm lo {{name}} có thể bật “Trả lời người khác” trên trang của nó."
-    }
+    },
+    "messageOwner": "Nhắn tin cho {{owner}}",
+    "worksFor": "{{name}} chỉ làm việc cho {{owner}}. Để trả lời, hãy trò chuyện với {{owner}}."
   },
   "editors": {
     "section": "Ai có thể chỉnh sửa",
@@ -11544,8 +11712,6 @@
     "zoomOut": "Thu nhỏ",
     "other": "Hình ảnh khác",
     "remove": "Xóa ảnh",
-    "saved": "Đã cập nhật ảnh.",
-    "removed": "Đã xóa ảnh.",
     "notImage": "Chọn một hình ảnh (JPG, PNG hoặc WebP).",
     "tooBig": "Hình ảnh vượt quá 8 MB."
   },
@@ -11563,7 +11729,6 @@
     "small": "Kích thước nhỏ trong cuộc trò chuyện chỉ hiển thị khuôn mặt.",
     "photoAsk": "Bạn thích ảnh hơn?",
     "photoUpload": "Tải ảnh lên",
-    "saved": "Đã cập nhật avatar.",
     "failed": "Không lưu được avatar. Thử lại.",
     "showAll": "Hiện mọi tùy chọn",
     "showFewer": "Hiện ít tùy chọn hơn",
@@ -11742,9 +11907,7 @@
     "change": "Đổi logo",
     "title": "Logo của không gian làm việc",
     "help": "Kéo để căn khung. Phần trong ô vuông là phần hiển thị. File PNG có nền trong suốt sẽ cho kết quả tốt nhất.",
-    "remove": "Xóa logo",
-    "saved": "Đã cập nhật logo.",
-    "removed": "Đã xóa logo."
+    "remove": "Xóa logo"
   },
   "orgAccent": {
     "label": "Màu nhấn",
@@ -12621,7 +12784,8 @@
         "read": "Xem và dùng những gì Vault chia sẻ với nó, mà không thấy mật khẩu hay khóa.",
         "write": "Cũng lưu và cập nhật thông tin liên hệ trong Vault."
       }
-    }
+    },
+    "lockedShell": "Tắt: nó suy nghĩ trên máy tính của mình nhưng chỉ hành động qua các công cụ agentes.chat, không dùng shell hay tệp."
   },
   "artifacts": {
     "downloadMenu": "Tải xuống",
@@ -13202,7 +13366,8 @@
       "removeText": "Mọi không gian làm việc ở đây sẽ ngừng truy cập GitHub qua nó ngay lập tức. Ứng dụng vẫn ở trên GitHub, nơi bạn có thể xóa nó.",
       "created": "Đã tạo ứng dụng GitHub. Các không gian làm việc ở đây có thể cài đặt nó ngay bây giờ.",
       "removed": "Đã gỡ ứng dụng GitHub khỏi máy chủ này."
-    }
+    },
+    "polled": "GitHub không gửi được các sự kiện của nó tới máy chủ này, nên thay vào đó các agent kiểm tra GitHub mỗi phút, trên những kho mà chúng đã làm việc. Việc nhắc đến ứng dụng ở các kho khác sẽ không được ghi nhận."
   },
   "oauthReturn": {
     "cancelled": "Kết nối đã bị hủy. Không có gì thay đổi.",
@@ -13298,8 +13463,7 @@
       "oauthOrKey": "Một lần nhấp hoặc một khóa API",
       "key": "Khóa API",
       "appPassword": "Mật khẩu ứng dụng",
-      "addressPassword": "Địa chỉ và mật khẩu",
-      "composio": "Qua Composio"
+      "addressPassword": "Địa chỉ và mật khẩu"
     },
     "title": "Trình kết nối",
     "add": "Thêm trình kết nối",
@@ -13376,8 +13540,6 @@
     "otherConnect": "Kết nối bằng địa chỉ",
     "detail": {
       "can": "Những gì các agent sẽ làm được",
-      "afterText": "Không agent nào dùng nó cho đến khi bạn chọn.",
-      "allText": "Khi đã kết nối, mọi agent đều có thể dùng nó. Bạn có thể điều chỉnh điều đó sau.",
       "addAccount": "Thêm tài khoản khác",
       "accountsText": "Mỗi tài khoản có agent và cấp độ riêng.",
       "reconnect": "Kết nối lại",
@@ -13388,8 +13550,7 @@
       "oauthOrKey": "Bạn cấp quyền trên trang của dịch vụ, hoặc dùng khóa API",
       "key": "Cần khóa API",
       "appPassword": "Cần mật khẩu ứng dụng",
-      "addressPassword": "Cần địa chỉ cơ sở dữ liệu và mật khẩu",
-      "composio": "Qua Composio: bạn đăng nhập trên trang của Composio"
+      "addressPassword": "Cần địa chỉ cơ sở dữ liệu và mật khẩu"
     },
     "can": {
       "github": {
@@ -13811,7 +13972,6 @@
     "rename": "Đổi tên",
     "renameTitle": "Đổi tên {{name}}",
     "renameHelp": "Đây là cách mọi người và agent phân biệt tài khoản này.",
-    "renamed": "Giờ có tên là {{name}}.",
     "outcome": {
       "reconnected": "Đã kết nối lại {{name}}.",
       "sameAccount": "{{name}} đã được kết nối rồi. Để thêm tài khoản khác, hãy chọn một tài khoản khác trên màn hình của {{service}}.",
@@ -13823,7 +13983,6 @@
     "disconnected": "Đã ngắt kết nối {{name}}.",
     "connectedToast": "Đã kết nối {{name}}.",
     "composio": {
-      "via": "Qua Composio",
       "needsReconnect": "Cần kết nối lại",
       "off_other": "{{names}} và {{count}} dịch vụ khác kết nối qua Composio. Để bật chúng, người vận hành máy chủ này cần đặt `COMPOSIO_API_KEY` (xem `SELF_HOSTING.md`).",
       "usage": "Composio: {{calls}} trên {{limit}} lượt gọi trong {{month}}",
@@ -13934,7 +14093,8 @@
       "threads": "Bài đăng và phản hồi trên tài khoản Threads của bạn.",
       "tiktok": "Hồ sơ và video TikTok của bạn, và video đã gửi vào bản nháp của bạn."
     },
-    "needsApp": "Máy chủ này chưa có ứng dụng {{name}}: người vận hành cần đăng ký một ứng dụng với {{name}} và đặt các biến của ứng dụng (docs/social-apps-checklist.md)."
+    "needsApp": "Máy chủ này chưa có ứng dụng {{name}}: người vận hành cần đăng ký một ứng dụng với {{name}} và đặt các biến của ứng dụng (docs/social-apps-checklist.md).",
+    "setUpFilter": "Cần thiết lập"
   },
   "toolNames": {
     "order": "modifiers-first",
@@ -14982,7 +15142,7 @@
       "refused": "Máy chủ không chấp nhận các header này. Hãy kiểm tra giá trị của chúng, hoặc kết nối bằng khóa API."
     },
     "nothingYet": "Chưa có gì cho agent dùng cho đến bước 3.",
-    "allCanUse": "Sau khi kết nối, mọi agent đều có thể dùng nó. Bạn có thể điều chỉnh điều này sau.",
+    "allCanUse": "Mọi agent đều sẽ dùng được nó.",
     "replace": "Thay thế lần đăng nhập hiện tại. Ai dùng nó vẫn giữ nguyên.",
     "replaceUnchecked": "Đăng nhập vào cùng tài khoản như trước. Chúng tôi không kiểm tra được đó là tài khoản nào, và ai dùng nó vẫn giữ nguyên.",
     "newAccountUnchecked": "Đăng nhập vào một tài khoản chưa được kết nối, chúng tôi không kiểm tra được.",
@@ -15745,7 +15905,9 @@
       "serverKey": "Khóa này được đặt trong cài đặt của máy chủ.",
       "input": "Việc đó không thành công. Hãy kiểm tra những gì bạn đã điền rồi thử lại.",
       "conflict": "Hiện không làm được việc đó. Hãy làm mới rồi thử lại.",
-      "computer": "Máy tính không làm được việc này lúc này. Hãy kiểm tra máy tính có đang bật không rồi thử lại."
+      "computer": "Máy tính không làm được việc này lúc này. Hãy kiểm tra máy tính có đang bật không rồi thử lại.",
+      "httpNotListed": "Hãy dùng địa chỉ https://. Máy chủ tự lưu trữ chỉ truy cập http:// trên các máy chủ riêng mà người vận hành liệt kê trong `OUTBOUND_ALLOW_HOSTS` hoặc `OUTBOUND_ALLOW_CIDRS`.",
+      "storageDown": "Nơi lưu trữ tệp không phản hồi. Hãy thử lại sau một lát."
     },
     "codeSession": {
       "noComputer": "Agent này chưa có máy tính. Hãy cấp cho agent một máy tính trong cài đặt của agent để lập trình cùng agent.",
@@ -16057,7 +16219,12 @@
       "brainUnavailable": "AI này chưa được thiết lập trên {{computer}}. Hãy thiết lập nó ở đó, hoặc chọn máy khác.",
       "offline": "{{name}} hiện đang ngoại tuyến. Hãy thử lại khi nó trở lại.",
       "paused": "{{name}} đang tạm dừng: không có gì mới bắt đầu trên nó cho đến khi nó được tiếp tục.",
-      "timeout": "Máy tính không trả lời kịp lúc. Hãy thử lại."
+      "timeout": "Máy tính không trả lời kịp lúc. Hãy thử lại.",
+      "ownMcpVaultKey": "Khóa Vault đó không còn được chia sẻ với agent này nữa. Hãy chia sẻ nó trong Cài đặt, Vault, rồi chọn lại.",
+      "proxySourceGone": "Tin nhắn chứa địa chỉ của proxy đã không còn. Hãy gửi lại.",
+      "proxyForbidden": "Chỉ người đã kết nối máy tính này, hoặc quản trị viên, mới đặt được proxy cho nó.",
+      "ownMcpUnknown": "Máy chủ MCP đó không còn trên máy tính nữa. Hãy tải lại trang để xem những máy chủ hiện có.",
+      "proxyInvalid": "Hãy dùng một địa chỉ proxy như socks5://user:password@host:1080 hoặc http://host:3128."
     },
     "github": {
       "repoMissing": "Kho {{repo}} là riêng tư hoặc không tồn tại trên GitHub.",
@@ -16092,7 +16259,9 @@
       "draftEmpty": "Nói rõ công việc được làm thế nào.",
       "changeEmpty": "Nói rõ cần thay đổi gì.",
       "secret": "Cái này trông giống mật khẩu hoặc khóa, và không thể đưa vào một skill.",
-      "permissions": "Một skill không thể thay đổi quyền hay phê duyệt."
+      "permissions": "Một skill không thể thay đổi quyền hay phê duyệt.",
+      "changedMeanwhile": "Kỹ năng này đã thay đổi trong lúc đó. Hãy xem nội dung thay đổi trong mục Thay đổi và thử lại.",
+      "draftNoAi": "Không gian làm việc chưa có AI để viết kỹ năng. Hãy kết nối một gói hoặc khóa API."
     },
     "agentGroup": {
       "notFound": "Phòng ban này không còn tồn tại nữa.",
@@ -16304,18 +16473,13 @@
     "actions": "Hành động của {{name}}",
     "rename": "Đổi tên",
     "renameTitle": "Đổi tên máy tính",
-    "renamed": "Giờ nó có tên là {{name}}.",
     "remove": "Xóa",
     "removeTitle": "Xóa “{{name}}”?",
     "removeText": "Máy tính bị ngắt kết nối ngay lập tức và mất quyền truy cập. Các agent dùng nó cần một máy tính khác.",
     "removed": "{{name}} đã bị xóa.",
     "name": "Tên máy tính",
     "nameHelp": "Cách mọi người và các agent thấy nó.",
-    "defaultName": {
-      "model": "{{model}} của {{name}}",
-      "linux": "Máy tính Linux của {{name}}",
-      "other": "Máy tính của {{name}}"
-    },
+    "defaultName": {},
     "os": {
       "linux": "Linux",
       "darwin": "macOS",
@@ -16334,16 +16498,16 @@
         "windows": "PC",
         "linux": "máy tính"
       },
-      "grantHere": "Đây là {{device}} này: hãy cho phép các thư mục trong Preferences của ứng dụng.",
-      "openFolders": "Mở Thư mục",
-      "openServers": "Mở Máy chủ",
+      "grantHere": "Đây là {{device}} này: hãy cho phép các thư mục trong phần cài đặt của {{device}} này, ở mục Thư mục và công cụ.",
+      "openFolders": "Mở Thư mục và công cụ",
+      "openServers": "Mở Máy chủ trên {{device}} này",
       "openTools": "Mở Công cụ",
       "reconnect": "Kết nối lại",
       "reconnecting": "Đang kết nối lại {{device}} này…",
       "seeRequest": "Xem trong ứng dụng",
       "offline": "{{device}} này hiện đang ngoại tuyến.",
       "outageTitle": "{{device}} này đã mất kết nối {{ago}}",
-      "toolsOff": "Đã tắt trên {{device}} này. Hãy bật nó trong Preferences của ứng dụng, mục Tools.",
+      "toolsOff": "Đã tắt trên {{device}} này. Hãy bật nó trong phần cài đặt của {{device}} này, ở mục Thư mục và công cụ.",
       "noReport": "{{device}} này chưa báo cáo những gì nó cho phép. Hãy cập nhật ứng dụng.",
       "update": "Cập nhật ứng dụng"
     },
@@ -16459,7 +16623,7 @@
       "disableText": "Các agent ngừng dùng {{tool}} trên máy tính này. Để bật lại: trên chính máy tính, hoặc ở đây bởi người đã kết nối nó.",
       "disabled": "{{tool}} đã tắt.",
       "grantTitle": "Để cho phép thêm",
-      "grantText": "Việc cho phép diễn ra trên chính máy tính: hãy mở ứng dụng agentes.chat ở đó (Preferences → Folders).",
+      "grantText": "Việc cho phép diễn ra trên chính máy tính đó: mở ứng dụng agentes.chat tại đó (Cài đặt › {{device}} này › Thư mục và công cụ).",
       "grantTextTerminal": "Việc cho phép diễn ra trên chính máy tính, trong Terminal của nó:",
       "grantTextAdmin": "Việc cho phép diễn ra trên chính máy tính, trong Terminal của nó, với tư cách quản trị viên của nó:",
       "grantTerminal": "Không có ứng dụng? Trong terminal của máy tính:",
@@ -16534,7 +16698,6 @@
     "rename": "Đổi tên",
     "renameName": "Đổi tên {{name}}",
     "renameTitle": "Đổi tên thiết bị",
-    "renamed": "Đã đổi tên thành {{name}}.",
     "name": "Tên",
     "nameHelp": "Cách mọi người và các agent thấy nó.",
     "remove": "Xóa",
@@ -16670,8 +16833,8 @@
       "tasksChange": "Số tác vụ cùng lúc ở đây: {{max}}. Thay đổi ở bên dưới.",
       "tasksOwner": "Số tác vụ cùng lúc ở đây: {{max}}. Người đã kết nối nó có thể thay đổi điều đó.",
       "tasksUpdate": "Số tác vụ cùng lúc ở đây: {{max}}. Cập nhật ứng dụng của nó để thay đổi điều đó từ đây.",
-      "tasksNoMemory": "Hiện không còn chỗ cho tác vụ khác: còn trống {{gb, number}} GB bộ nhớ. Tác vụ tiếp theo bắt đầu khi một tác vụ kết thúc.",
-      "tasksNoCpu": "Hiện không còn chỗ cho tác vụ khác: bộ xử lý gần như đã đầy. Tác vụ tiếp theo bắt đầu khi nó giảm tải.",
+      "tasksNoMemory": "Hiện không còn chỗ cho tác vụ khác: còn trống {{gb, number}} GB bộ nhớ. Một tác vụ khác có thể bắt đầu khi một tác vụ đang chạy kết thúc hoặc bị hủy.",
+      "tasksNoCpu": "Bộ xử lý hiện đang bận, nên các tác vụ có thể chạy chậm hơn.",
       "tasksPushing": "Đang đẩy mạnh hơn: còn trống {{gb, number}} GB bộ nhớ. Các ứng dụng của riêng bạn có thể chậm lại.",
       "offline": "Agent chờ nó quay lại.",
       "offlineSeen": "Lần cuối thấy {{time}}. Agent chờ nó quay lại.",
@@ -17224,7 +17387,6 @@
       "moved": "Tôi đã chuyển máy tính"
     },
     "sidebar": {
-      "waiting": "đang chờ",
       "tip": "Đang chờ {{name}}"
     },
     "titleCloud": "{{name}} đã ngừng trả lời {{ago}}",
@@ -17999,7 +18161,11 @@
           "sending": "Đang gửi ảnh…",
           "failed": "Không lưu được hình nền. Hãy thử lại.",
           "done": "Xong"
-        }
+        },
+        "agents_dms": "Với mọi người",
+        "agents": "Agent trong danh sách",
+        "agents_sections": "Tách riêng",
+        "agentsHelp": "Cùng với mọi người trong Tin nhắn trực tiếp, hoặc tách riêng: một mục Agents và một mục cho mỗi bộ phận"
       },
       "agentStyle": "Cách agent trò chuyện với bạn",
       "agentStyleHelp": "Đơn giản, chuyện gì đã xảy ra và cần làm gì, trong vài từ. Kỹ thuật, kèm đường dẫn, mã và chi tiết.",
@@ -18049,7 +18215,7 @@
       "label": "Gửi thống kê sử dụng ẩn danh đến agentes.chat",
       "help": "Các số liệu như số người, số agent, kích thước máy, số token AI đã dùng, lượng dữ liệu trình duyệt của agent gửi và nhận, và tốc độ mở và chạy của ứng dụng. Không bao giờ gồm tin nhắn, tệp, tên hay trang web.",
       "envOff": "Đã tắt trong cài đặt của máy chủ này (TELEMETRY=off).",
-      "envOffDesktop": "Đã tắt trong ứng dụng agentes.chat trên máy tính của máy chủ này (Tùy chọn › Máy chủ).",
+      "envOffDesktop": "Đã tắt trong ứng dụng agentes.chat trên máy tính của máy chủ này (Cài đặt › Máy chủ trên {{device}} này).",
       "envOffHere": "Đã tắt trong ứng dụng agentes.chat trên máy tính này.",
       "see": "Xem những gì được gửi",
       "dialogTitle": "Những gì được gửi",
@@ -18193,6 +18359,17 @@
         "jev": "Agent chỉ tự gửi sticker khi có Jev.",
         "jevLink": "Thiết lập Jev"
       }
+    },
+    "thisDevice": {
+      "section": {
+        "activity": "Hoạt động",
+        "overview": "Tổng quan",
+        "app": "Cài đặt ứng dụng",
+        "server": "Máy chủ trên {{device}} này",
+        "folders": "Thư mục và công cụ"
+      },
+      "needs_other": "{{count}} việc cần bạn",
+      "title": "{{device}} này"
     }
   },
   "personalMode": {
@@ -18505,7 +18682,11 @@
       "queued": "đang xếp hàng",
       "failed": "chưa hoàn thành",
       "stopped": "đã dừng",
-      "step": "bước {{current}} trên {{total}}"
+      "step": "bước {{current}} trên {{total}}",
+      "failedGroup_other": "{{count}} agent chưa hoàn thành",
+      "noAi": "không có AI khả dụng",
+      "failedGroupWhy_other": "{{count}} agent chưa hoàn thành: {{why}}",
+      "hide": "Ẩn"
     },
     "duration": {
       "minutes_other": "{{count}} phút",
@@ -19216,7 +19397,9 @@
       },
       "interrupted": "Bị gián đoạn do máy chủ khởi động lại. Hãy hỏi lại để tiếp tục.",
       "step_limit": "Tôi đã hết bước trước khi hoàn thành.",
-      "stuck": "Tôi đã bị kẹt và dừng lại trước khi hoàn thành."
+      "stuck": "Tôi đã bị kẹt và dừng lại trước khi hoàn thành.",
+      "action_proxy": "Dùng proxy {{name}}",
+      "plan_limit_wait_reset": "Gói {{plan}} đã chạm giới hạn. Tôi sẽ trả lời {{when}}, khi gói được đặt lại."
     }
   },
   "builtinTools": {
@@ -19627,6 +19810,10 @@
     "desktop_screenshot": {
       "label": "Chụp ảnh màn hình desktop",
       "description": "Lưu một hình ảnh của màn hình desktop của agent trong thư mục của nó."
+    },
+    "offer_proxy": {
+      "description": "Đăng một thẻ để lưu proxy mà một người đã nhập, cho các agent của không gian làm việc hoặc của một máy tính.",
+      "label": "Đề xuất dùng proxy"
     }
   },
   "browser": {
@@ -19715,7 +19902,7 @@
     "machine": {
       "ready": "Sẵn sàng",
       "off": "Tắt",
-      "offHelp": "Người đã kết nối máy tính bật nó tại đây hoặc trong ứng dụng agentes.chat trên máy tính đó: Preferences → Tools.",
+      "offHelp": "Người đã kết nối máy tính sẽ bật nó tại đây hoặc trong ứng dụng agentes.chat trên máy đó: Cài đặt › {{device}} này › Thư mục và công cụ.",
       "needsCommand": "Cần một lệnh",
       "notReady": "Chưa sẵn sàng",
       "turnOff": "Tắt đi",
@@ -19739,7 +19926,6 @@
     },
     "card": {
       "group": "Yêu cầu trợ giúp trong trình duyệt của {{name}}",
-      "left": "Còn {{time}}",
       "where": "Trong trình duyệt của {{name}}",
       "open": "Mở",
       "openHint": "Mở trang của {{name}} trực tiếp. Người mở nó đầu tiên sẽ làm việc được yêu cầu và nhấn Đã xong.",
@@ -19906,7 +20092,11 @@
       "backTitle": "Trả lại cho {{name}}",
       "backLabel": "Ghi chú cho {{name}}",
       "backPlaceholder": "Không bắt buộc: có điều gì {{name}} cần biết không?",
-      "addNote": "Để lại ghi chú"
+      "addNote": "Để lại ghi chú",
+      "sendAnyway": "Vẫn gửi",
+      "typeHint": "Mã và mật khẩu được nhập thẳng vào ô trên trang.",
+      "noteSecret": "Cái này trông giống một mã hoặc mật khẩu. Ghi chú sẽ không được điền vào ô nhập: hãy gõ trực tiếp vào đó.",
+      "typeInPage": "Gõ vào trang"
     },
     "now": {
       "ready": "Đã sẵn sàng trên {{computer}}",
@@ -20500,8 +20690,8 @@
       "offline": "Ngoại tuyến từ {{time}}"
     },
     "ask": {
-      "banner": "{{name}} cần bạn: “{{ask}}” · {{time}}",
-      "bannerOther": "{{name}} đã hỏi {{person}}: “{{ask}}” · {{time}}"
+      "banner": "{{name}} cần bạn: “{{ask}}”",
+      "bannerOther": "{{name}} đã hỏi {{person}}: “{{ask}}”"
     },
     "state": {
       "opening": "Đang mở máy tính của {{name}}…",
@@ -22045,8 +22235,7 @@
         "presentFrom": "Trình chiếu từ đây",
         "moveUp": "Di chuyển lên",
         "moveDown": "Di chuyển xuống",
-        "delete": "Xóa slide",
-        "deleted": "Đã xóa slide"
+        "delete": "Xóa slide"
       },
       "stage": {
         "role": "slide",
@@ -23454,5 +23643,74 @@
         "YEARFRAC": "Tỷ lệ của một năm giữa hai ngày"
       }
     }
+  },
+  "agentProxy": {
+    "example": "socks5://người_dùng:mật_khẩu@host:1080",
+    "failed": {
+      "auth": "Proxy đã từ chối tên người dùng hoặc mật khẩu.",
+      "refused": "Proxy đã phản hồi nhưng không tới được trang kiểm tra.",
+      "unreachable": "Không kết nối được tới proxy. Hãy kiểm tra máy chủ và cổng của nó."
+    },
+    "none": "Không dùng proxy: khi có người cho mượn internet, các agent sẽ đi qua đó, còn không thì đi theo cách thông thường.",
+    "remove": "Gỡ bỏ",
+    "test": "Kiểm tra",
+    "usesWorkspace": "Các agent đi ra ngoài qua proxy của không gian làm việc, {{proxy}}",
+    "address": "Địa chỉ proxy",
+    "exit": "Các agent đi ra tại {{ip}}",
+    "noneWorkspace": "Không có proxy dùng cho mọi máy tính. Mỗi máy tính cũng có thể có proxy riêng, đặt trên trang của nó.",
+    "replace": "Địa chỉ proxy mới",
+    "title": "Proxy cho agent",
+    "withSignIn": "có tên người dùng và mật khẩu",
+    "addressHint": "HTTP, HTTPS hoặc SOCKS5, kèm tên người dùng và mật khẩu trong đó nếu cần. Được lưu dưới dạng mã hóa: sau này chỉ hiển thị máy chủ và cổng của nó.",
+    "exitIn": "Các agent đi ra tại {{ip}}, ở {{country}}",
+    "order": "Thứ tự: proxy của máy tính này, nếu không có thì proxy của không gian làm việc, rồi internet do một người cho mượn, rồi cách thông thường. Khi đã đặt proxy, trình duyệt và các trang web của agent chỉ đi qua nó: nếu nó sập, các trang đó sẽ lỗi cho đến khi nó hoạt động lại hoặc bị gỡ bỏ.",
+    "save": "Lưu",
+    "uses": "Các agent đi ra qua {{proxy}}"
+  },
+  "recents": {
+    "read": "Bạn đã đọc nó {{when}}",
+    "wereAt": {
+      "channel": "Bạn đã ở trong {{name}}",
+      "dm": "Bạn đã trò chuyện với {{name}}",
+      "titled": "Bạn vừa ở trong “{{name}}”"
+    },
+    "where": {
+      "channel": "Kênh",
+      "file": "Cuộc trò chuyện về tệp",
+      "threadDm": "Chủ đề với {{name}}",
+      "code": "Code",
+      "task": "Tác vụ",
+      "dm": "Tin nhắn trực tiếp",
+      "thread": "Chủ đề trong #{{channel}}"
+    },
+    "open": "Mở",
+    "title": "Tiếp tục từ nơi bạn dừng lại",
+    "wrote": "Bạn đã viết {{when}}",
+    "palette": "Nơi bạn vừa ở",
+    "unread": "Tin nhắn mới"
+  },
+  "talkAsk": {
+    "ask": "Xin phép trò chuyện",
+    "errors": {
+      "decided": "Đã có người trả lời yêu cầu này.",
+      "notAdded": "Hãy thêm họ vào “Ai có thể trò chuyện” trước.",
+      "notHere": "Agent này không có trong cuộc trò chuyện này. Hãy thêm nó vào kênh trước.",
+      "keptOut": "Vai trò của họ hoặc kênh này khiến họ hiện không thể gọi agent. Quản trị viên có thể thay đổi điều đó.",
+      "notAudience": "Vai trò của bạn hoặc kênh này khiến bạn không thể gọi agent. Quản trị viên có thể thay đổi điều đó.",
+      "talks": "Agent này đã trả lời bạn rồi.",
+      "nobody": "Hiện không có ai phụ trách agent này. Hãy hỏi quản trị viên.",
+      "notDecider": "Chỉ người phụ trách agent này mới có thể quyết định việc này."
+    },
+    "notNow": "Để sau",
+    "requestSub": "Chưa có trong “Ai có thể trò chuyện”.",
+    "sentTeam": "Đã hỏi người phụ trách {{name}}. {{name}} sẽ trả lời tại đây nếu được phép.",
+    "composer": "{{name}} chưa trả lời bạn. Bạn có thể xin trò chuyện sau khi gửi.",
+    "once": "Chỉ trả lời lần này",
+    "requestTitle": "{{person}} muốn trò chuyện với {{name}}",
+    "always": "Luôn cho phép",
+    "denied": "{{name}} sẽ không trả lời tin nhắn này.",
+    "locked": "{{name}} chưa trả lời bạn.",
+    "onlyYou": "Chỉ người phụ trách {{name}} mới thấy điều này",
+    "sent": "Đã hỏi {{person}}. {{name}} sẽ trả lời ở đây nếu được phép."
   }
 }
