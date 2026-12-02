@@ -15846,8 +15846,8 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
 
 /* A handed work's line under the reply that handed it (ADR 0121 addendum): a quiet line on the reply's text, no
    plate (so no edge to miss the bubble's): "Passado para", the delegate's face and name (`.ac-who`), its state as a
-   badge in the line's tone, and its actions on the line's end. One line that never wraps: the name gives way first,
-   with an ellipsis; the whole sentence is in its tip. */
+   badge in the line's tone, and its actions on the line's end. The name gives way with an ellipsis; the whole
+   sentence is in its tip. A finished work can wrap its longer result action below the badge. */
 .handed-line {
   --tone: var(--work-tone, var(--agent));
   display: flex;
@@ -15863,6 +15863,10 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
 }
 .ac-msg[data-look="bubbles"] .handed-line {
   padding-inline: 14px;
+}
+.handed-line[data-tone="done"] {
+  flex-wrap: wrap;
+  row-gap: 2px;
 }
 .handed-line__text {
   display: flex;

@@ -124,7 +124,7 @@ function HandedFailedLine({ works, text }: { works: WorkView[]; text: string }) 
 }
 
 /**
- * One hand-off as one line that never wraps, on the reply's text (no plate, so no edge to miss the bubble's):
+ * One hand-off on the reply's text (no plate, so no edge to miss the bubble's):
  * "Passado para [face] Atlas [Trabalhando]" and its one way in, Ver, with Parar while it runs. The name gives way
  * first (an ellipsis); the whole sentence, its facts and why it failed are in its tip, on hover or a tap. The state is
  * a badge in the delegate's colour while it works, amber while it waits, green once done, red when it failed. Ver
