@@ -354,3 +354,7 @@ html:not([data-pointer]) .ag-fb__more:focus-visible {
     flex-basis: 100%;
   }
 }
+/* A row's way to say no ("Agora não"): beside its other actions, in the sentence's quiet colour. */
+.ag-rc__btn--quiet:enabled {
+  color: var(--muted);
+}

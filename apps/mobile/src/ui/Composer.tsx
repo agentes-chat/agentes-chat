@@ -136,6 +136,8 @@ export interface ComposerProps {
   onLongAsFile?: (text: string) => void;
   /** Each change that leaves text in the field ("está digitando…" for the others; the screen throttles it). */
   onType?: (text: string) => void;
+  /** Every change of the words, an emptied field and words put back included (what the draft names, over the field). */
+  onText?: (text: string) => void;
   /** The field took the focus. */
   onFocusField?: () => void;
   /**
@@ -323,6 +325,7 @@ export function Composer({
   sendEmpty = false,
   onLongAsFile,
   onType,
+  onText,
   onFocusField,
   draftKey,
   media,
@@ -420,6 +423,7 @@ export function Composer({
     setText(next);
     setSelection({ start: at, end: at });
     retoken(next, at);
+    onText?.(next);
   };
   /**
    * The words went: the field empties, its caret at the start, the focus kept. The caret is set with the words, as
@@ -643,6 +647,7 @@ export function Composer({
                 setText(next);
                 retoken(next, caret.current);
                 if (next.trim()) onType?.(next);
+                onText?.(next);
               }}
               {...(selection ? { selection } : {})}
               // The caret moves with every key: kept, not drawn. Only a change in what shows (the "@" picker, words
