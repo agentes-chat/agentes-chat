@@ -136,7 +136,7 @@ export interface ComposerProps {
   onLongAsFile?: (text: string) => void;
   /** Each change that leaves text in the field ("está digitando…" for the others; the screen throttles it). */
   onType?: (text: string) => void;
-  /** Every change of the words, an emptied field and words put back included (what the draft names, over the field). */
+  /** The words on opening (a draft put back) and every change of them after (what the draft names, over the field). */
   onText?: (text: string) => void;
   /** The field took the focus. */
   onFocusField?: () => void;
@@ -348,6 +348,8 @@ export function Composer({
     if (text.trim()) DRAFTS.set(draftKey, text);
     else DRAFTS.delete(draftKey);
   }, [text]);
+  // A draft put back on opening counts too, and so does the screen's own reading changing (agents loaded later).
+  useEffect(() => onText?.(text), [text, onText]);
   // The words as the keys left them, and where the caret and the selection are: read by what the next key, a pick or
   // a format does, never drawn themselves. The field's own events keep them current, in whichever order they come.
   const textRef = useRef(text);
@@ -423,7 +425,6 @@ export function Composer({
     setText(next);
     setSelection({ start: at, end: at });
     retoken(next, at);
-    onText?.(next);
   };
   /**
    * The words went: the field empties, its caret at the start, the focus kept. The caret is set with the words, as
@@ -647,7 +648,6 @@ export function Composer({
                 setText(next);
                 retoken(next, caret.current);
                 if (next.trim()) onType?.(next);
-                onText?.(next);
               }}
               {...(selection ? { selection } : {})}
               // The caret moves with every key: kept, not drawn. Only a change in what shows (the "@" picker, words

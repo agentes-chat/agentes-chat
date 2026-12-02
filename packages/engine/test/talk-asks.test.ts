@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { userTopic } from "@agenteschat/adapters";
+import { ACCOUNTS_PROTOCOL, userTopic } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
   addChannelMember,
@@ -12,6 +12,7 @@ import {
   talkAsksIn,
 } from "../src/index";
 import { addMember, type Fixture, setup } from "./fixtures";
+import { pairMachine } from "./machine-fixtures";
 
 let f: Fixture;
 afterEach(async () => {
@@ -120,5 +121,52 @@ describe("asking to talk to an agent that doesn't answer you", () => {
     const second = await ask(bia.id, other.id);
     expect(await decideTalkAsk(deps(), f.owner.id, f.org.id, second.id, "denied")).toMatchObject({ status: "denied" });
     expect(await runsOf(other.id)).toEqual([]);
+  });
+
+  test("an exception added after the ask still wins: neither Responder esta vez nor Deixar sempre runs it", async () => {
+    const { bia, sent } = await world();
+    const asked = await ask(bia.id, sent.id);
+    await setChannelOverride(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      f.general.id,
+      { target: { type: "person", id: bia.id }, allow: [], deny: ["talk_to_agents"] },
+      { pubsub: f.pubsub },
+    );
+    await expect(decideTalkAsk(deps(), f.owner.id, f.org.id, asked.id, "once")).rejects.toMatchObject({
+      code: "talk_ask.not_audience",
+    });
+    await setAgentAudience(f.db, f.owner.id, f.org.id, f.agent.id, { mode: "people", userIds: [bia.id] });
+    await expect(decideTalkAsk(deps(), f.owner.id, f.org.id, asked.id, "always")).rejects.toMatchObject({
+      code: "talk_ask.not_audience",
+    });
+    expect(await runsOf(sent.id)).toEqual([]);
+    expect(await decideTalkAsk(deps(), f.owner.id, f.org.id, asked.id, "denied")).toMatchObject({ status: "denied" });
+  });
+
+  test("a plan that answers only its owner, switched on after the ask, refuses Responder esta vez", async () => {
+    const { bia, sent } = await world();
+    const asked = await ask(bia.id, sent.id);
+    const { machineId } = await pairMachine(deps(), f.owner.id, f.org.id, { protocol: ACCOUNTS_PROTOCOL });
+    const plan = "0193abab-0000-4000-8000-0000000000c1";
+    await f.db.insert(schema.machineAccounts).values({
+      id: plan,
+      orgId: f.org.id,
+      machineId,
+      kind: "claude_code",
+      label: "Conta",
+      status: "active",
+      createdBy: f.owner.id,
+      shared: true,
+    });
+    await f.db
+      .update(schema.agents)
+      .set({ brain: "claude_code", brainAccountId: plan })
+      .where(eq(schema.agents.id, f.agent.id));
+    await expect(decideTalkAsk(deps(), f.owner.id, f.org.id, asked.id, "once")).rejects.toMatchObject({
+      code: "audience.plan_owner_only",
+    });
+    expect(await runsOf(sent.id)).toEqual([]);
   });
 });
