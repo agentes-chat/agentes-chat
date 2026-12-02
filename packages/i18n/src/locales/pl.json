@@ -12994,6 +12994,28 @@
     "createKeywords": "utwórz nowy dodaj create new",
     "empty": "Brak wyników dla „{{q}}”."
   },
+  "recents": {
+    "title": "Wróć do ostatniego miejsca",
+    "palette": "Ostatnio odwiedzone",
+    "where": {
+      "channel": "Kanał",
+      "dm": "Wiadomość bezpośrednia",
+      "thread": "Wątek w #{{channel}}",
+      "threadDm": "Wątek z: {{name}}",
+      "task": "Zadanie",
+      "file": "Rozmowa o pliku",
+      "code": "Kod"
+    },
+    "wrote": "Twoja wiadomość {{when}}",
+    "read": "Przeczytane {{when}}",
+    "unread": "Nowe wiadomości",
+    "wereAt": {
+      "channel": "Ostatnio: {{name}}",
+      "dm": "Ostatnio: rozmowa z {{name}}",
+      "titled": "Ostatnio: „{{name}}”"
+    },
+    "open": "Otwórz"
+  },
   "codeSessions": {
     "beta": {
       "title": "Coding mode jest w wersji beta",
@@ -18778,8 +18800,8 @@
       "tasksChange": "Zadania naraz tutaj: {{max}}. Zmień to poniżej.",
       "tasksOwner": "Zadania naraz tutaj: {{max}}. Osoba, która go podłączyła, może to zmienić.",
       "tasksUpdate": "Zadania naraz tutaj: {{max}}. Zaktualizuj jego aplikację, aby zmienić to stąd.",
-      "tasksNoMemory": "Teraz nie ma miejsca na kolejne zadanie: {{gb, number}} GB wolnej pamięci. Następne ruszy, gdy któreś się skończy.",
-      "tasksNoCpu": "Teraz nie ma miejsca na kolejne zadanie: procesor jest prawie w pełni zajęty. Następne ruszy, gdy się uspokoi.",
+      "tasksNoMemory": "Teraz nie ma miejsca na kolejne zadanie: wolne {{gb, number}} GB pamięci. Kolejne może ruszyć, gdy trwające zadanie się skończy lub zostanie anulowane.",
+      "tasksNoCpu": "Procesor jest teraz zajęty, więc zadania mogą działać wolniej.",
       "tasksPushing": "Mocniej: {{gb, number}} GB wolnej pamięci. Twoje własne aplikacje mogą zwolnić.",
       "offline": "Agenci czekają, aż wróci.",
       "offlineSeen": "Ostatnio online: {{time}}. Agenci czekają, aż wróci.",
@@ -22267,7 +22289,11 @@
       "backLabel_female": "Notatka dla {{name}}",
       "backPlaceholder": "Opcjonalnie: czy {{name}} powinien coś wiedzieć?",
       "backPlaceholder_female": "Opcjonalnie: czy {{name}} powinna coś wiedzieć?",
-      "addNote": "Zostaw notatkę"
+      "addNote": "Zostaw notatkę",
+      "typeHint": "Kody i hasła wpisuj bezpośrednio w pole na stronie.",
+      "noteSecret": "To wygląda na kod lub hasło. Notatka nie trafia do pola: wpisz je bezpośrednio tam.",
+      "typeInPage": "Wpisz na stronie",
+      "sendAnyway": "Wyślij mimo to"
     },
     "now": {
       "ready": "Gotowa na komputerze {{computer}}",

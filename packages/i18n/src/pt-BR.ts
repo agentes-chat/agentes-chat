@@ -12765,6 +12765,30 @@ export const ptBR = {
     createKeywords: "criar novo adicionar",
     empty: "Nada com “{{q}}”.",
   },
+  /** Onde você esteve, em qualquer aparelho (`GET …/recents`): o card do Início, o de Conversas no celular e o ⌘K. */
+  recents: {
+    title: "Continuar de onde parou",
+    palette: "Onde você esteve",
+    where: {
+      channel: "Canal",
+      dm: "Mensagem direta",
+      thread: "Thread em #{{channel}}",
+      threadDm: "Thread com {{name}}",
+      task: "Tarefa",
+      file: "Conversa do arquivo",
+      code: "Código",
+    },
+    wrote: "Você escreveu {{when}}",
+    read: "Você leu {{when}}",
+    unread: "Mensagens novas",
+    /** The one-time line when the app opens somewhere else than where you were last (on another device). */
+    wereAt: {
+      channel: "Você estava em {{name}}",
+      dm: "Você estava conversando com {{name}}",
+      titled: "Você estava em “{{name}}”",
+    },
+    open: "Abrir",
+  },
   /** Código (ADR 0215): sessões em que um pedido é trabalhado numa worktree própria no computador de um agente. */
   codeSessions: {
     /** The beta notice, once, the first time the Code page opens: what the mode is, as a diff. */
@@ -18173,9 +18197,8 @@ export const ptBR = {
       tasksOwner: "Tarefas ao mesmo tempo aqui: {{max}}. Quem conectou este computador pode mudar isso.",
       tasksUpdate: "Tarefas ao mesmo tempo aqui: {{max}}. Atualize o app dele para mudar isso daqui.",
       tasksNoMemory:
-        "Sem espaço para outra tarefa agora: {{gb, number}} GB de memória livres. A próxima começa quando uma terminar.",
-      tasksNoCpu:
-        "Sem espaço para outra tarefa agora: o processador está quase cheio. A próxima começa quando ele aliviar.",
+        "Sem espaço para outra tarefa agora: {{gb, number}} GB de memória livres. Outra pode começar quando uma tarefa em andamento terminar ou for cancelada.",
+      tasksNoCpu: "O processador está ocupado agora, então as tarefas podem ficar mais lentas.",
       tasksPushing: "Forçando mais: {{gb, number}} GB de memória livres. Os seus apps podem ficar lentos.",
       offline: "Os agentes esperam ele voltar.",
       offlineSeen: "Visto às {{time}}. Os agentes esperam ele voltar.",
@@ -21743,6 +21766,13 @@ export const ptBR = {
       backPlaceholder_female: "Opcional: o que a {{name}} precisa saber?",
       /** Handing back: opens the optional note. */
       addNote: "Deixar um recado",
+      /** In control of an agent's request: where a code or a password goes (not the note, not the chat). */
+      typeHint: "Códigos e senhas vão direto no campo da página.",
+      /** A hand-back note shaped like a code or a password: it isn't sent until the person chooses. */
+      noteSecret: "Isso parece um código ou uma senha. O recado não entra no campo: digite direto nele.",
+      /** Types the note into the page's focused field instead of sending it. */
+      typeInPage: "Digitar na página",
+      sendAnyway: "Enviar mesmo assim",
     },
     now: {
       ready: "Pronto no {{computer}}",
