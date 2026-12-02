@@ -25,9 +25,10 @@ import {
   chartInk,
   chartRamp,
   chartSlices,
-  linePoints,
   nearestPoint,
   ringCells,
+  seriesLinePoints,
+  seriesTone,
   smoothPath,
 } from "@agenteschat/ui/sky/chart";
 import { chartBlockToWidgetSpec } from "@agenteschat/ui/widgets/spec";
@@ -328,7 +329,7 @@ function SeriesBars({ spec, big }: { spec: ChartSpec; big: boolean }) {
   const bars = useMemo(() => barSegments(spec), [spec]);
   const slices = chartSlices(color, dark);
   const one = spec.series.length === 1;
-  const tone = (k: number) => (one ? chartInk(color, dark) : (slices[(k * 2) % slices.length] ?? slices[0]));
+  const tone = (k: number) => (one ? chartInk(color, dark) : seriesTone(slices, k, spec.series.length));
   const vertical = spec.vertical === true;
   const stacked = spec.stacked === true;
   const total = (i: number) => spec.series.reduce((a, s) => a + (s.values[i] ?? 0), 0);
@@ -372,15 +373,22 @@ function SeriesBars({ spec, big }: { spec: ChartSpec; big: boolean }) {
             data-dim={hot !== null && hot !== i}
             onPointerEnter={(e) => point(e, i)}
           >
-            {vertical && stacked && (
-              <span className="chart-col__total">{formatChartValue(total(i), spec.unit, i18n.language)}</span>
-            )}
             {!vertical && <span className="chart-bar__label">{label}</span>}
             <span className="chart-col__track" data-stacked={stacked} style={{ "--lanes": lanes } as CSSProperties}>
+              {vertical && stacked && (
+                // On its own stack, however short, so it reads as that column's total.
+                <span
+                  className="chart-col__total"
+                  style={{ bottom: `${shown ? Math.max(0, ...(bars[i] ?? []).map((b) => b.to)) * 100 : 0}%` }}
+                >
+                  {formatChartValue(total(i), spec.unit, i18n.language)}
+                </span>
+              )}
               {(bars[i] ?? []).map((b) => (
                 <span
                   key={b.series}
                   className="chart-col__bar"
+                  data-end={b.end}
                   style={{
                     background: tone(b.series),
                     ...lane(b.series),
@@ -448,21 +456,18 @@ function LineChart({
   const [plot, width] = useElementWidth<HTMLDivElement>();
   const h = height ?? (big ? 260 : 150);
   const main = spec.series[0]?.values ?? [];
-  const all = useMemo(() => spec.series.flatMap((s) => s.values), [spec.series]);
-  const points = useMemo(() => {
-    if (width < 10 || all.length === 0) return [];
-    // One scale for every series: map all values, then split back per series.
-    const flat = linePoints(all, width, h);
-    return spec.series.map((s, k) => {
-      const offset = spec.series.slice(0, k).reduce((n, x) => n + x.values.length, 0);
-      const inset = bleed ? 0 : 8;
-      return s.values.map((_, i): [number, number] => {
-        const [, y] = flat[offset + i] ?? [0, 0];
-        const x = inset + (i * (width - 2 * inset)) / Math.max(1, s.values.length - 1);
-        return [x, y];
-      });
-    });
-  }, [width, h, spec.series, all, bleed]);
+  const points = useMemo(
+    () =>
+      width < 10 || main.length === 0
+        ? []
+        : seriesLinePoints(
+            spec.series.map((s) => s.values),
+            width,
+            h,
+            bleed ? 0 : 8,
+          ),
+    [width, h, spec.series, main, bleed],
+  );
   const ink = chartInk(color, dark);
   const slices = chartSlices(color, dark);
   const path = useRef<SVGPathElement>(null);
@@ -526,7 +531,7 @@ function LineChart({
                 key={k}
                 d={smoothPath(pts)}
                 fill="none"
-                stroke={slices[k * 2 + 2] ?? ink}
+                stroke={seriesTone(slices, k + 1, spec.series.length)}
                 strokeWidth={1.8}
                 strokeDasharray="4 4"
               />
@@ -573,7 +578,7 @@ function LineChart({
           {spec.series.map((s, k) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the series, in order
             <span key={k}>
-              <i style={{ background: k === 0 ? ink : slices[k * 2] }} />
+              <i style={{ background: k === 0 ? ink : seriesTone(slices, k, spec.series.length) }} />
               {s.name}
             </span>
           ))}

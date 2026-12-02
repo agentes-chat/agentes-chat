@@ -16,12 +16,13 @@ import {
   chartInk,
   chartRamp,
   chartSlices,
-  linePoints,
   lineTops,
   ringCells,
+  seriesLinePoints,
+  seriesTone,
   smoothPath,
 } from "@agenteschat/ui/sky/chart";
-import { Canvas, Circle, Group, Path, Skia } from "@shopify/react-native-skia";
+import { Canvas, Circle, DashPathEffect, Group, Path, Skia } from "@shopify/react-native-skia";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
@@ -388,15 +389,34 @@ function SeriesBars({
   const slices = useMemo(() => chartSlices(accent, dark), [accent, dark]);
   const [picked, setPicked] = useState<number | null>(null);
   const one = spec.series.length === 1;
-  const tone = (k: number) => (one ? chartInk(accent, dark) : (slices[(k * 2) % slices.length] ?? slices[0]));
+  const tone = (k: number) => (one ? chartInk(accent, dark) : seriesTone(slices, k, spec.series.length));
   const vertical = spec.vertical === true;
   const stacked = spec.stacked === true;
   const lanes = stacked ? 1 : spec.series.length;
   const total = (i: number) => spec.series.reduce((a, s) => a + (s.values[i] ?? 0), 0);
+  // Stacked, parts meet square and only each stack's free end is rounded.
+  const corners = (end: boolean) =>
+    !stacked ? null : !end ? styles.square : vertical ? styles.roundTop : styles.roundEnd;
   const track = (i: number) => (
     <View
-      style={[styles.seriesTrack, vertical ? styles.flex : { height: 14 + 6 * (lanes - 1), backgroundColor: c.plate }]}
+      style={[
+        styles.seriesTrack,
+        vertical
+          ? [styles.flex, stacked && styles.stackRoom]
+          : [styles.clip, { height: 14 + 6 * (lanes - 1), backgroundColor: c.plate }],
+      ]}
     >
+      {vertical && stacked ? (
+        // On its own stack, however short, so it reads as that column's total.
+        <Text
+          variant="caption"
+          tone="ink2"
+          numberOfLines={1}
+          style={[styles.columnTotal, { bottom: `${Math.max(0, ...(bars[i] ?? []).map((b) => b.to)) * 100}%` }]}
+        >
+          {formatChartValue(total(i), spec.unit, i18n.language)}
+        </Text>
+      ) : null}
       {(bars[i] ?? []).map((b) => {
         const lane = `${((stacked ? 0 : b.series) / lanes) * 100}%` as const;
         const size = `${100 / lanes}%` as const;
@@ -408,6 +428,7 @@ function SeriesBars({
             entering={reduced ? undefined : FadeIn.duration(400)}
             style={[
               styles.seriesBar,
+              corners(b.end),
               { backgroundColor: tone(b.series) },
               vertical
                 ? { left: lane, width: size, height: length, bottom: from }
@@ -439,11 +460,6 @@ function SeriesBars({
                   pressed && styles.pressed,
                 ]}
               >
-                {stacked ? (
-                  <Text variant="caption" tone="ink2" numberOfLines={1} style={styles.columnTotal}>
-                    {formatChartValue(total(i), spec.unit, i18n.language)}
-                  </Text>
-                ) : null}
                 {track(i)}
               </Pressable>
             ))}
@@ -483,20 +499,25 @@ function SeriesBars({
           ))}
         </View>
       )}
-      {!one ? (
-        <View style={styles.seriesLegend}>
-          {spec.series.map((s, k) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the series, in order
-            <View key={k} style={styles.legendRow}>
-              <View style={[styles.swatch, { backgroundColor: tone(k) }]} />
-              <Text variant="caption" tone="muted">
-                {s.name}
-              </Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
+      {!one ? <SeriesLegend spec={spec} tone={tone} /> : null}
       <Picked text={picked === null ? null : barPointText(spec, picked, i18n.language)} />
+    </View>
+  );
+}
+
+/** Names each series of a chart beside its tone. */
+function SeriesLegend({ spec, tone }: { spec: ChartSpec; tone: (k: number) => string }) {
+  return (
+    <View style={styles.seriesLegend}>
+      {spec.series.map((s, k) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the series, in order
+        <View key={k} style={styles.legendRow}>
+          <View style={[styles.swatch, { backgroundColor: tone(k) }]} />
+          <Text variant="caption" tone="muted">
+            {s.name}
+          </Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -528,11 +549,26 @@ export function Line({
   const h = height ?? (big ? 240 : 150);
   const values = spec.series[0]?.values ?? [];
   const [picked, setPicked] = useState<number | null>(null);
-  const points = useMemo(
-    () => (width > 10 && values.length > 1 ? linePoints(values, width, h) : []),
-    [width, h, values],
+  // Every series on one scale; the first draws with its area and points, the others as dashed lines over it.
+  const lines = useMemo(
+    () =>
+      width > 10 && values.length > 1
+        ? seriesLinePoints(
+            spec.series.map((s) => s.values),
+            width,
+            h,
+          )
+        : [],
+    [width, h, values, spec.series],
   );
+  const points = lines[0] ?? [];
   const stroke = useMemo(() => (points.length ? Skia.Path.MakeFromSVGString(smoothPath(points)) : null), [points]);
+  const others = useMemo(
+    () => lines.slice(1).map((pts) => (pts.length > 1 ? Skia.Path.MakeFromSVGString(smoothPath(pts)) : null)),
+    [lines],
+  );
+  const slices = useMemo(() => chartSlices(accent, dark), [accent, dark]);
+  const several = spec.series.length > 1;
   const area = useMemo(() => {
     const cols = Math.round(width / CHART_CELL);
     const rows = Math.round(h / CHART_CELL);
@@ -566,6 +602,21 @@ export function Line({
         {width > 0 && stroke ? (
           <Canvas style={{ width, height: h }}>
             <Cells paths={area} tone={tone} />
+            {others.map((path, k) =>
+              path ? (
+                <Path
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the series, in order
+                  key={k}
+                  path={path}
+                  color={seriesTone(slices, k + 1, spec.series.length)}
+                  style="stroke"
+                  strokeWidth={1.8}
+                  end={drawn}
+                >
+                  <DashPathEffect intervals={[4, 4]} />
+                </Path>
+              ) : null,
+            )}
             <Path path={stroke} color={ink} style="stroke" strokeWidth={big ? 3 : 2.4} strokeCap="round" end={drawn} />
             {!spark &&
               points.map(([x, y], i) => (
@@ -595,13 +646,10 @@ export function Line({
               </Text>
             ))}
           </View>
-          <Picked
-            text={
-              picked === null
-                ? null
-                : `${spec.labels[picked]} · ${formatChartValue(values[picked] ?? 0, spec.unit, i18n.language)}`
-            }
-          />
+          {several ? (
+            <SeriesLegend spec={spec} tone={(k) => (k === 0 ? ink : seriesTone(slices, k, spec.series.length))} />
+          ) : null}
+          <Picked text={picked === null ? null : barPointText(spec, picked, i18n.language)} />
         </>
       ) : null}
     </View>
@@ -746,11 +794,25 @@ const styles = StyleSheet.create({
   railTrack: { borderRadius: BAR_RADIUS, overflow: "hidden" },
   barValue: { minWidth: 44, textAlign: "right", fontWeight: "600", fontVariant: ["tabular-nums"] },
   xLabels: { flexDirection: "row", justifyContent: "space-between", paddingTop: 6, paddingHorizontal: 2 },
-  seriesTrack: { position: "relative", borderRadius: BAR_RADIUS, overflow: "hidden" },
+  seriesTrack: { position: "relative", borderRadius: BAR_RADIUS },
+  clip: { overflow: "hidden" },
+  stackRoom: { marginTop: 20 },
   seriesBar: { position: "absolute", borderRadius: 3 },
+  square: { borderRadius: 0 },
+  roundTop: { borderRadius: 0, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  roundEnd: { borderRadius: 0, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
   columns: { flexDirection: "row", alignItems: "stretch", gap: 6, borderBottomWidth: StyleSheet.hairlineWidth },
   column: { flex: 1, minWidth: 0 },
-  columnTotal: { textAlign: "center", paddingBottom: 4, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  columnTotal: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    lineHeight: 16,
+    textAlign: "center",
+    paddingBottom: 4,
+    fontWeight: "600",
+    fontVariant: ["tabular-nums"],
+  },
   columnLabels: { flexDirection: "row", gap: 6, paddingTop: 6 },
   columnLabel: { flex: 1, minWidth: 0, textAlign: "center" },
   seriesLegend: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 4, paddingTop: 10 },

@@ -3076,8 +3076,12 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
     width 0.6s var(--out),
     height 0.6s var(--out);
 }
-.chart-series[data-vertical="false"] .chart-col__track[data-stacked="true"] .chart-col__bar {
+/* Stacked, parts meet square; only the free end of each stack is rounded. */
+.chart-col__track[data-stacked="true"] .chart-col__bar {
   border-radius: 0;
+}
+.chart-series[data-vertical="false"] .chart-col__track[data-stacked="true"] .chart-col__bar[data-end="true"] {
+  border-radius: 0 3px 3px 0;
 }
 /* Columns: each label a column, its bars going up from a shared floor, the label under it. */
 .chart-series[data-vertical="true"] .chart-series__plot {
@@ -3095,19 +3099,25 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .chart-series[data-vertical="true"] .chart-col__track {
   flex: 1;
 }
-.chart-series[data-vertical="true"] .chart-col__track[data-stacked="true"] .chart-col__bar {
-  border-radius: 0;
+/* Room over the tallest stack for its total. */
+.chart-series[data-vertical="true"] .chart-col__track[data-stacked="true"] {
+  margin-top: 20px;
 }
-.chart-series[data-vertical="true"] .chart-col__track[data-stacked="true"] .chart-col__bar:last-child {
+.chart-series[data-vertical="true"] .chart-col__track[data-stacked="true"] .chart-col__bar[data-end="true"] {
   border-radius: 3px 3px 0 0;
 }
 /* Many columns leave little room: a total that doesn't fit ends in an ellipsis, its tip says it whole. */
 .chart-col__total {
+  position: absolute;
+  left: 0;
+  right: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   padding-bottom: 4px;
+  transition: bottom 0.6s var(--out);
   font-size: 11.5px;
+  line-height: 16px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: center;

@@ -578,11 +578,11 @@ describe("restoring a version", () => {
 
 describe("slide charts", () => {
   const two = [
-    { name: "New", values: [6, 3] },
-    { name: "Renewing", values: [2, 1] },
+    { name: "Online", values: [6, 3] },
+    { name: "In store", values: [2, 1] },
   ];
   test("a bar keeps columns and a stack of several series; a negative part sits side by side; a line keeps neither", () => {
-    const bar = { type: "bar", title: "Payers", labels: ["a", "b"], series: two };
+    const bar = { type: "bar", title: "Orders", labels: ["a", "b"], series: two };
     expect(cleanChart({ ...bar, vertical: true, stacked: true })).toMatchObject({ vertical: true, stacked: true });
     const negative = cleanChart({ ...bar, stacked: true, series: [two[0], { name: "Out", values: [-1, 2] }] });
     expect(negative?.stacked).toBeUndefined();

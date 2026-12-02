@@ -300,8 +300,8 @@ describe("slide chart marks", () => {
         title: "",
         labels: ["a", "b"],
         series: [
-          { name: "New", values: [6, 3] },
-          { name: "Renewing", values: [2, 1] },
+          { name: "Online", values: [6, 3] },
+          { name: "In store", values: [2, 1] },
         ],
         ...(stacked ? { stacked: true } : {}),
       },

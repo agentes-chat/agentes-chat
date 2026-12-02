@@ -98,6 +98,8 @@ export interface BarSegment {
   value: number;
   from: number;
   to: number;
+  /** The bar's free end: the top of its stack (the last part with any length), or every bar side by side. */
+  end: boolean;
 }
 
 /**
@@ -114,16 +116,23 @@ export function barSegments(spec: ChartSpec): BarSegment[][] {
   const max = Math.max(0, ...ends) || 1;
   return spec.labels.map((_, i) => {
     let at = 0;
+    const top = spec.series.findLastIndex((s) => part(s.values[i]) > 0);
     return spec.series.map((s, k) => {
       const v = part(s.values[i]);
       const from = spec.stacked ? at : 0;
       at += v;
-      return { series: k, value: s.values[i] ?? 0, from: from / max, to: (from + v) / max };
+      return {
+        series: k,
+        value: s.values[i] ?? 0,
+        from: from / max,
+        to: (from + v) / max,
+        end: !spec.stacked || k === top,
+      };
     });
   });
 }
 
-/** What a bar chart says of one label: its value, or each series' ("25/11 · Novos 11 · Renovando 2"). */
+/** What a bar or line chart says of one label: its value, or each series' ("Mon · Online 3 · In store 1"). */
 export function barPointText(spec: ChartSpec, i: number, locale: string): string {
   const one = spec.series.length === 1;
   const parts = spec.series.map((s) => {

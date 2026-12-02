@@ -146,11 +146,11 @@ describe("chart blocks", () => {
   test("a stacked bar chart pins each label's total; side by side, its first series", () => {
     const chart = {
       type: "bar",
-      title: "Payers",
+      title: "Orders",
       labels: ["Mon", "Tue"],
       series: [
-        { name: "New", values: [6, 3] },
-        { name: "Renewing", values: [2, 1] },
+        { name: "Online", values: [6, 3] },
+        { name: "In store", values: [2, 1] },
       ],
     };
     const stacked = chartBlockToWidgetSpec({ ...chart, stacked: true });
