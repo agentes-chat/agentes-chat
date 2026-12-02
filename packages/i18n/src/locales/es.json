@@ -17102,6 +17102,8 @@
       "awsRoleOff": "Aquí los agentes aún no pueden iniciar sesión con un rol de AWS. Un administrador lo activa con `AWS_ROLE_STS_REGION`.",
       "roleRefused": "AWS rechazó el rol del agente. Comprueba que el rol confíe en la identidad de AWS con la que se ejecutan estos agentes.",
       "roleUnavailable": "AWS no pudo dar un token para el rol del agente ahora. Vuelve a intentarlo en un minuto.",
+      "roleAgain": "Vuelve a escribir el rol y la audiencia del agente: los guardados ya no se pueden leer.",
+      "roleNotTaken": "El servidor en esta dirección no aceptó el token del rol. Revisa la dirección y la audiencia.",
       "addressChanged": "Esta conexión acaba de cambiar de dirección. Inténtalo de nuevo."
     },
     "wiki": {

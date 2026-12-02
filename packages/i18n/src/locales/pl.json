@@ -17767,6 +17767,8 @@
       "awsRoleOff": "Agenci nie mogą tu jeszcze logować się rolą AWS. Administrator włącza to przez `AWS_ROLE_STS_REGION`.",
       "roleRefused": "AWS odrzucił rolę agenta. Sprawdź, czy rola ufa tożsamości AWS, w której działają ci agenci.",
       "roleUnavailable": "AWS nie mógł teraz wydać tokenu dla roli agenta. Spróbuj ponownie za minutę.",
+      "roleAgain": "Wpisz ponownie rolę i odbiorcę agenta: zapisanych nie da się już odczytać.",
+      "roleNotTaken": "Serwer pod tym adresem nie przyjął tokenu roli. Sprawdź adres i odbiorcę.",
       "addressChanged": "To połączenie właśnie przeniesiono pod inny adres. Spróbuj ponownie."
     },
     "wiki": {

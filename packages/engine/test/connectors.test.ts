@@ -25,6 +25,7 @@ import {
   createAgent,
   createApiKeyConnection,
   createConnectorToolSource,
+  createRole,
   createToolGateway,
   decideApproval,
   deleteAgent,
@@ -32,6 +33,7 @@ import {
   ForbiddenError,
   fillTitle,
   getAgentAccess,
+  keepInstructions,
   listApprovals,
   listConnections,
   listCustomServers,
@@ -49,7 +51,9 @@ import {
   saveCustomTools,
   setAgentAccess,
   setAgentScopes,
+  setMemberRoles,
   startOAuth,
+  syncCustomTools,
   TokenRefused,
   type ToolDefinition,
   ValidationError,
@@ -1520,11 +1524,20 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
         await server.connect(b);
         return mcpSessionOver(a);
       };
-      return { awsRole, connect, seen };
+      /** The gateway's door as a probe meets it: in with a token STS signed and the gateway takes, else a 401. */
+      const http = (behind: typeof gw.http) =>
+        (async (input: string | URL, init?: RequestInit) => {
+          if (String(input) !== AGENTS) return behind(input, init);
+          const token = (new Headers(init?.headers).get("authorization") ?? "").replace(/^Bearer /, "");
+          return issued.has(token) && !seen.refused.has(token)
+            ? Response.json({ jsonrpc: "2.0", id: 1, result: {} })
+            : new Response("", { status: 401 });
+        }) as typeof gw.http;
+      return { awsRole, connect, seen, http };
     }
 
     const roleDeps = (fx: Fixture, gw: ReturnType<typeof gatewayAuth>, sts: ReturnType<typeof roles>): CustomDeps => ({
-      ...depsOf(fx, { http: gw.http, connect: sts.connect, awsRole: sts.awsRole }),
+      ...depsOf(fx, { http: sts.http(gw.http), connect: sts.connect, awsRole: sts.awsRole }),
       resolveHost: async () => ["93.184.216.34"],
     });
 
@@ -1546,6 +1559,34 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
 
     const rowOf = async (id: string) =>
       (await f.db.select().from(schema.connectorConnections).where(eq(schema.connectorConnections.id, id)))[0];
+
+    test("only who manages the agent gives it its own role connection; the server must take the role's token", async () => {
+      f = await setup();
+      const gw = gatewayAuth();
+      const sts = roles(gw);
+      const deps = roleDeps(f, gw, sts);
+      // Connections are theirs to make, but not this agent to manage (ADR 0085 addendum of 2026-11-17).
+      const role = await createRole(f.db, f.owner.id, f.org.id, {
+        name: "Integrações",
+        permissions: ["manage_connectors"],
+      });
+      const wiring = await addMember(f.db, f.org.id, "member", "wiring");
+      await setMemberRoles(f.db, f.owner.id, f.org.id, wiring.id, [role.id]);
+      await expect(
+        connectCustomServer(deps, wiring.id, f.org.id, {
+          serverUrl: AGENTS,
+          label: "Gateway",
+          awsRole: { agentId: f.agent.id, roleArn: CFO_ROLE, audience: AUDIENCE },
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenError);
+      expect(sts.seen.asked).toHaveLength(0);
+      // A token the server at the address doesn't take (a wrong address or audience): nothing is kept.
+      const shut = { ...deps, http: (async () => new Response("", { status: 401 })) as unknown as typeof fetch };
+      await expect(connectRole(shut, f.agent.id, CFO_ROLE)).rejects.toMatchObject({ code: "connector.role_not_taken" });
+      expect(
+        (await f.db.select().from(schema.connectorConnections)).filter((c) => c.authType === "aws_role"),
+      ).toHaveLength(0);
+    });
 
     test("connects as one agent by its role: a first token before anything is kept, the role named as its source identity, sealed and in no view", async () => {
       f = await setup();
@@ -1802,14 +1843,25 @@ describe("an agent's own sign-in (OAuth client credentials, ADR 0270)", () => {
         await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "connector.custom_reconnected"))
       ).slice(-1);
       expect(movedEntry?.details).toMatchObject({ authType: "aws_role", from: expect.stringContaining("gateway") });
-      // The request asked about the old server never runs on the new one; its tools are pinned afresh there.
+      // The request asked about the old server never runs on the new one. Its tools' pins stay: a tool the new server
+      // describes otherwise is classified again and its change audited, as when a server changes it (ADR 0117).
       const [after] = await f.db
         .select()
         .from(schema.approvals)
         .where(eq(schema.approvals.id, waiting?.id ?? ""));
       expect(after?.status).toBe("canceled");
       const pinsAfter = (await f.db.select().from(schema.connectorToolPins)).filter((p) => p.connectionId === held.id);
-      expect(pinsAfter.some((p) => pinsBefore.some((b) => b.id === p.id))).toBe(false);
+      expect(pinsBefore.every((b) => pinsAfter.some((p) => p.id === b.id && p.fingerprint === b.fingerprint))).toBe(
+        true,
+      );
+      // A listing begun at the old address before the move writes none of the old server's tools or words.
+      const toolsNow = await f.db.select().from(schema.customTools).where(eq(schema.customTools.connectionId, held.id));
+      await expect(syncCustomTools(deps, onItsWay)).rejects.toMatchObject({ code: "connector.address_changed" });
+      await keepInstructions(f.db, { ...onItsWay, instructions: null }, "the old server's words");
+      expect(await f.db.select().from(schema.customTools).where(eq(schema.customTools.connectionId, held.id))).toEqual(
+        toolsNow,
+      );
+      expect((await rowOf(held.id))?.instructions).not.toBe("the old server's words");
       // The call on its way, at the old address, never gets the role's token for the new one.
       setSystemTime(new Date(Date.now() + 86_400_000));
       try {

@@ -16533,6 +16533,8 @@
       "awsRoleOff": "Ajanlar burada henüz bir AWS rolüyle oturum açamıyor. Bir yönetici bunu `AWS_ROLE_STS_REGION` ile açar.",
       "roleRefused": "AWS ajanın rolünü reddetti. Rolün, bu ajanların çalıştığı AWS kimliğine güvendiğini kontrol edin.",
       "roleUnavailable": "AWS şu anda ajanın rolü için token veremedi. Bir dakika sonra tekrar dene.",
+      "roleAgain": "Ajanın rolünü ve hedef kitlesini yeniden yazın: kaydedilenler artık okunamıyor.",
+      "roleNotTaken": "Bu adresteki sunucu rolün belirtecini kabul etmedi. Adresi ve hedef kitleyi kontrol edin.",
       "addressChanged": "Bu bağlantı az önce başka bir adrese taşındı. Tekrar deneyin."
     },
     "wiki": {

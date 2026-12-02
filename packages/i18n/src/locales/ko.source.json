@@ -40767,6 +40767,12 @@
   "errors.connector.roleUnavailable": {
     "value": "AWS couldn't give a token for the agent's role just now. Try again in a minute."
   },
+  "errors.connector.roleAgain": {
+    "value": "Type the agent's role and audience again: the ones kept can't be read any more."
+  },
+  "errors.connector.roleNotTaken": {
+    "value": "The server at this address didn't take the role's token. Check the address and the audience."
+  },
   "errors.connector.addressChanged": {
     "value": "This connection moved to another address just now. Try again."
   },

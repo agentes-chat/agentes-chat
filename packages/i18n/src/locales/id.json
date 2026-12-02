@@ -16044,6 +16044,8 @@
       "awsRoleOff": "Agen belum bisa masuk dengan peran AWS di sini. Administrator menyalakannya dengan `AWS_ROLE_STS_REGION`.",
       "roleRefused": "AWS menolak peran agen. Pastikan peran itu memercayai identitas AWS yang dipakai agen-agen ini.",
       "roleUnavailable": "AWS belum bisa memberi token untuk peran agen saat ini. Coba lagi dalam satu menit.",
+      "roleAgain": "Ketik lagi peran dan audiens agen: yang tersimpan tidak bisa dibaca lagi.",
+      "roleNotTaken": "Server di alamat ini tidak menerima token peran. Periksa alamat dan audiensnya.",
       "addressChanged": "Koneksi ini baru saja pindah ke alamat lain. Coba lagi."
     },
     "wiki": {

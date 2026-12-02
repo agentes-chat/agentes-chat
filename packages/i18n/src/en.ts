@@ -17169,6 +17169,8 @@ export const en = {
         "Agents can't sign in by an AWS role here yet. An administrator turns it on with `AWS_ROLE_STS_REGION`.",
       roleRefused: "AWS refused the agent's role. Check that the role trusts the AWS identity these agents run as.",
       roleUnavailable: "AWS couldn't give a token for the agent's role just now. Try again in a minute.",
+      roleAgain: "Type the agent's role and audience again: the ones kept can't be read any more.",
+      roleNotTaken: "The server at this address didn't take the role's token. Check the address and the audience.",
       addressChanged: "This connection moved to another address just now. Try again.",
     },
     wiki: {

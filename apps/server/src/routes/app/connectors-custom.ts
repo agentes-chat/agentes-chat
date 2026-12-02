@@ -198,6 +198,7 @@ export function customConnectorRoutes(deps: AppDeps) {
     judge: deps.extras?.context?.judge,
     blobs: adapters.platformBlobs,
     log: deps.log,
+    pubsub: adapters.pubsub,
     onConnected: (connection) => void settleConnectCards({ db, pubsub: adapters.pubsub }, connection),
   };
 

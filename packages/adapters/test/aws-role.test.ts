@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { AssumeRoleCommand, GetWebIdentityTokenCommand } from "@aws-sdk/client-sts";
-import { AwsRoleRefused, AwsRoleUnavailable, createStsRoleTokens } from "../src/aws-role";
+import { AwsRoleRefused, AwsRoleUnavailable, createStsRoleTokens, endOnOurClock } from "../src/aws-role";
 
 /**
  * The STS calls an agent's role sign-in makes (ADR 0271), with the SDK's own commands and a client that records what
@@ -69,6 +69,9 @@ describe("STS tokens for an agent's role (ADR 0271)", () => {
       ["assume", "AccessDeniedException", AwsRoleRefused],
       ["token", "AccessDenied", AwsRoleRefused],
       ["token", "AccessDeniedException", AwsRoleRefused],
+      // A request STS can never take (an audience it refuses) isn't asked again as if STS were busy.
+      ["token", "ValidationError", AwsRoleRefused],
+      ["token", "InvalidParameterValue", AwsRoleRefused],
       ["assume", "ThrottlingException", AwsRoleUnavailable],
       ["token", "OutboundWebIdentityFederationDisabledException", AwsRoleUnavailable],
       ["token", "TimeoutError", AwsRoleUnavailable],
@@ -87,5 +90,25 @@ describe("STS tokens for an agent's role (ADR 0271)", () => {
     // An answer without its parts is a failure, never a token.
     const empty = sts((command) => (command === "AssumeRoleCommand" ? { Credentials: CREDS } : {}));
     await expect(createStsRoleTokens("eu-north-1", empty.load).token(ASK)).rejects.toBeInstanceOf(AwsRoleUnavailable);
+  });
+
+  test("a token is held for its own lifetime on this server's clock, whatever the clock's lead on AWS's", async () => {
+    const body = (claims: object) => Buffer.from(JSON.stringify(claims)).toString("base64url");
+    // Issued and ending on AWS's clock, which this server's leads by 200 s: STS's own end is 100 s off here.
+    const issued = Math.floor(Date.now() / 1000) - 200;
+    const jwt = `eyJhbGciOiJSUzI1NiJ9.${body({ iat: issued, exp: issued + 300, aud: "co-acme" })}.sig`;
+    const fake = sts((command) =>
+      command === "AssumeRoleCommand"
+        ? { Credentials: CREDS }
+        : { WebIdentityToken: jwt, Expiration: new Date((issued + 300) * 1000) },
+    );
+    const before = Date.now();
+    const got = await createStsRoleTokens("eu-north-1", fake.load).token(ASK);
+    const left = got.expiresAt.getTime() - before;
+    expect(left).toBeGreaterThan(299_000);
+    expect(left).toBeLessThanOrEqual(300_000 + (Date.now() - before));
+    // A token that says nothing of its life ends when STS said.
+    expect(endOnOurClock("not.a-jwt.sig", before)).toBeNull();
+    expect(endOnOurClock(`x.${body({ iat: 10, exp: 5 })}.y`, before)).toBeNull();
   });
 });
