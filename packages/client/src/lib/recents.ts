@@ -45,3 +45,43 @@ export function recentFace(p: RecentPlace): { type: "person" | "agent"; id: stri
   const a = p.lastMessage?.author;
   return a && a.type !== "app" && a.id && !p.lastMessage?.mine ? { type: a.type, id: a.id } : null;
 }
+
+/** A place: its conversation, and its thread. */
+export const recentKey = (p: Pick<RecentPlace, "channelId" | "threadId">) => `${p.channelId}:${p.threadId ?? ""}`;
+
+// ponytail: a place told before the last 20 can be told again; a set with no cap if that ever shows.
+const TOLD_MAX = 20;
+
+/**
+ * "Você estava em…", once, when the app opens somewhere other than the home: my newest place on any device, unless the
+ * app opened on it or this device already told it. `told`: the places this device told, newest first (`toldPlaces`).
+ */
+export function wereAt(
+  places: readonly RecentPlace[] | undefined,
+  openedOn: (p: RecentPlace) => boolean,
+  told: readonly string[],
+): RecentPlace | null {
+  const p = places?.[0];
+  return p && !openedOn(p) && !told.includes(recentKey(p)) ? p : null;
+}
+
+/** The places a device told (`wereAt`), from its storage, whatever it held. */
+export function toldPlaces(raw: string | null): string[] {
+  try {
+    const list = JSON.parse(raw ?? "[]") as unknown;
+    return Array.isArray(list) ? list.filter((k): k is string => typeof k === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The stored list once `p` was told: it first. */
+export const withTold = (told: readonly string[], p: RecentPlace) =>
+  JSON.stringify([recentKey(p), ...told.filter((k) => k !== recentKey(p))].slice(0, TOLD_MAX));
+
+/** "Você estava em #vendas", "Você estava conversando com Nina", "Você estava em “Preço do plano anual”". */
+export function wereAtText(t: TFunction, p: RecentPlace): string {
+  const name = recentName(p);
+  if (p.kind === "channel") return t("recents.wereAt.channel", { name });
+  return t(p.kind === "dm" ? "recents.wereAt.dm" : "recents.wereAt.titled", { name });
+}

@@ -12180,7 +12180,13 @@
     },
     "wrote": "Je hebt {{when}} geschreven",
     "read": "Je hebt het {{when}} gelezen",
-    "unread": "Nieuwe berichten"
+    "unread": "Nieuwe berichten",
+    "wereAt": {
+      "channel": "Je was in {{name}}",
+      "dm": "Je was in gesprek met {{name}}",
+      "titled": "Je was in ‘{{name}}’"
+    },
+    "open": "Openen"
   },
   "codeSessions": {
     "beta": {

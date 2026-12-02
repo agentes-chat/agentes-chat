@@ -9093,13 +9093,19 @@ export function useTaskUnread(orgId: string, issueId: string) {
 export function useRecents(orgId: string, enabled = true) {
   const api = useApi();
   return useQuery({
-    queryKey: keys.recents(orgId),
-    queryFn: () => api.recents?.list(orgId) ?? Promise.resolve([]),
+    ...recentsQuery(api, orgId),
     enabled: enabled && Boolean(api.recents),
-    staleTime: 15_000,
     refetchOnWindowFocus: true,
   });
 }
+
+/** `useRecents`'s query, also for where the web opens a workspace (`ensureQueryData`). Live by `place.visited`. */
+export const recentsQuery = (api: ApiClient, orgId: string) =>
+  queryOptions({
+    queryKey: keys.recents(orgId),
+    queryFn: () => api.recents?.list(orgId) ?? Promise.resolve([]),
+    staleTime: 15_000,
+  });
 
 /**
  * The live files whose conversation has a reply I haven't read (ADR 0199), with the ones that mention me. Under the
@@ -9263,6 +9269,8 @@ export function applyUnreadEvent(qc: QueryClient, orgId: string, event: { type: 
     clearThreadUnread(qc, orgId, e.threadId);
     refreshThreadUnread(qc, orgId);
   } else if (e.type === "surface_link.changed") void qc.invalidateQueries({ queryKey: keys.surfaceLinks });
+  else if (e.type === "place.visited")
+    readOncePerBurst(`${orgId}:recents`, () => void qc.invalidateQueries({ queryKey: keys.recents(orgId) }));
 }
 
 /**

@@ -23,13 +23,12 @@ export function RecentPlaceRow({ place: p, divider }: { place: RecentPlace; divi
   const { t, i18n } = useTranslation();
   const dir = useDirectory();
   const now = useNow(60_000);
-  const opener = useChatOpener();
+  const { open, inPane } = useOpenRecent();
   const face = recentFace(p);
   const last = p.lastMessage;
   const line = last ? previewBody(t, last.excerpt, last.meta, last.mediaKind) : null;
   const lead = last && !last.mine && last.author.type !== "app" ? dir.nameOf(last.author) : null;
   const where = `${recentWhere(t, p)} · ${recentDid(t, p, now)}`;
-  const chat = p.kind === "channel" || p.kind === "dm" || p.kind === "thread";
   const leading = face ? (
     <Face who={face} size={LIST_AVATAR} live={false} />
   ) : p.kind === "channel" || p.kind === "thread" ? (
@@ -52,10 +51,19 @@ export function RecentPlaceRow({ place: p, divider }: { place: RecentPlace; divi
       {...(line ? { sub: lead ? t("threads.lastLine", { name: lead, text: line }) : line, subLines: 1 } : {})}
       accessibilityRole="button"
       accessibilityLabel={[recentName(p), where, p.unread ? t("recents.unread") : null].filter(Boolean).join(", ")}
-      opens={!(opener && chat)}
-      onPress={() =>
-        opener && chat ? opener.open({ channelId: p.channelId, threadId: p.threadId }) : router.push(recentHref(p))
-      }
+      opens={!inPane(p)}
+      onPress={() => open(p)}
     />
   );
+}
+
+const isChat = (p: RecentPlace) => p.kind === "channel" || p.kind === "dm" || p.kind === "thread";
+
+/** Opens a place I was: a conversation in the split's pane beside the list (ADR 0212), anything else on its screen. */
+export function useOpenRecent() {
+  const opener = useChatOpener();
+  const inPane = (p: RecentPlace) => Boolean(opener && isChat(p));
+  const open = (p: RecentPlace) =>
+    opener && isChat(p) ? opener.open({ channelId: p.channelId, threadId: p.threadId }) : router.push(recentHref(p));
+  return { open, inPane };
 }

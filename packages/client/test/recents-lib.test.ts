@@ -2,7 +2,18 @@ import { expect, test } from "bun:test";
 import { resources } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
 import type { RecentPlace } from "../src/api/types";
-import { recentDid, recentFace, recentName, recentTarget, recentWhere } from "../src/lib/recents";
+import {
+  recentDid,
+  recentFace,
+  recentKey,
+  recentName,
+  recentTarget,
+  recentWhere,
+  toldPlaces,
+  wereAt,
+  wereAtText,
+  withTold,
+} from "../src/lib/recents";
 
 const pt = i18next.createInstance();
 void pt.init({ lng: "pt-BR", resources, initAsync: false, interpolation: { escapeValue: false } });
@@ -59,4 +70,33 @@ test("its name, where it lives and what I did there, in the reader's words", () 
   expect(
     recentFace(place({ lastMessage: { ...byAgent, author: { type: "person", id: "me" }, mine: true } })),
   ).toBeNull();
+});
+
+test("Você estava em…: the newest place, unless the app opened on it or this device told it already", () => {
+  const thread = place({ kind: "thread", threadId: "r1", title: "Preço do plano anual", channelName: "vendas" });
+  const places = [thread, place({})];
+  const elsewhere = () => false;
+  expect(wereAt(places, elsewhere, [])).toBe(thread);
+  expect(wereAt(places, (p) => p.threadId === "r1", [])).toBeNull();
+  expect(wereAt([], elsewhere, [])).toBeNull();
+  expect(wereAt(undefined, elsewhere, [])).toBeNull();
+
+  // Told once, never again for that place; another place is told.
+  const told = toldPlaces(withTold([], thread));
+  expect(told).toEqual([recentKey(thread)]);
+  expect(wereAt(places, elsewhere, told)).toBeNull();
+  expect(wereAt([place({}), thread], elsewhere, told)).toMatchObject({ kind: "channel" });
+  // At most 20 kept, the newest first; anything else stored reads as none.
+  const many = Array.from({ length: 30 }, (_, i) => place({ channelId: `c${i}` }));
+  const kept = toldPlaces(many.reduce((raw, p) => withTold(toldPlaces(raw), p), "[]"));
+  expect(kept).toHaveLength(20);
+  expect(kept[0]).toBe("c29:");
+  expect(toldPlaces("{oops")).toEqual([]);
+  expect(toldPlaces('{"a":1}')).toEqual([]);
+
+  expect(wereAtText(t, thread)).toBe("Você estava em “Preço do plano anual”");
+  expect(wereAtText(t, place({}))).toBe("Você estava em #vendas");
+  expect(wereAtText(t, place({ kind: "dm", title: null, with: { type: "agent", id: "a1", name: "Nina" } }))).toBe(
+    "Você estava conversando com Nina",
+  );
 });

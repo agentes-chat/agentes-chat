@@ -11673,7 +11673,13 @@
     },
     "wrote": "Kamu menulis {{when}}",
     "read": "Kamu membaca {{when}}",
-    "unread": "Pesan baru"
+    "unread": "Pesan baru",
+    "wereAt": {
+      "channel": "Kamu tadi di {{name}}",
+      "dm": "Kamu tadi mengobrol dengan {{name}}",
+      "titled": "Kamu tadi di “{{name}}”"
+    },
+    "open": "Buka"
   },
   "codeSessions": {
     "beta": {

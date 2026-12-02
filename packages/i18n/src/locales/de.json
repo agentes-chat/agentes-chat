@@ -12112,7 +12112,13 @@
     },
     "wrote": "Du hast {{when}} geschrieben",
     "read": "Du hast {{when}} gelesen",
-    "unread": "Neue Nachrichten"
+    "unread": "Neue Nachrichten",
+    "wereAt": {
+      "channel": "Du warst in {{name}}",
+      "dm": "Du warst im Gespräch mit {{name}}",
+      "titled": "Du warst in „{{name}}“"
+    },
+    "open": "Öffnen"
   },
   "codeSessions": {
     "beta": {

@@ -12788,6 +12788,13 @@ export const en = {
     wrote: "You wrote {{when}}",
     read: "You read it {{when}}",
     unread: "New messages",
+    /** The one-time line when the app opens somewhere else than where you were last (on another device). */
+    wereAt: {
+      channel: "You were in {{name}}",
+      dm: "You were talking with {{name}}",
+      titled: "You were in “{{name}}”",
+    },
+    open: "Open",
   },
   /** Code (ADR 0215): sessions where a request is worked on in its own git worktree on an agent's computer. */
   codeSessions: {

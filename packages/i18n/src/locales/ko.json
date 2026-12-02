@@ -11608,7 +11608,13 @@
     },
     "wrote": "{{when}} 작성",
     "read": "{{when}} 읽음",
-    "unread": "새 메시지"
+    "unread": "새 메시지",
+    "wereAt": {
+      "channel": "{{name}}에 있었어요",
+      "dm": "{{name}}님과 대화 중이었어요",
+      "titled": "‘{{name}}’에 있었어요"
+    },
+    "open": "열기"
   },
   "codeSessions": {
     "beta": {

@@ -11614,7 +11614,13 @@
     },
     "wrote": "書き込み {{when}}",
     "read": "既読 {{when}}",
-    "unread": "新着メッセージ"
+    "unread": "新着メッセージ",
+    "wereAt": {
+      "channel": "{{name}} にいました",
+      "dm": "{{name}} と話していました",
+      "titled": "「{{name}}」にいました"
+    },
+    "open": "開く"
   },
   "codeSessions": {
     "beta": {

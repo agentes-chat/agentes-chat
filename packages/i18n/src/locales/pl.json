@@ -13008,7 +13008,13 @@
     },
     "wrote": "Twoja wiadomość {{when}}",
     "read": "Przeczytane {{when}}",
-    "unread": "Nowe wiadomości"
+    "unread": "Nowe wiadomości",
+    "wereAt": {
+      "channel": "Ostatnio: {{name}}",
+      "dm": "Ostatnio: rozmowa z {{name}}",
+      "titled": "Ostatnio: „{{name}}”"
+    },
+    "open": "Otwórz"
   },
   "codeSessions": {
     "beta": {

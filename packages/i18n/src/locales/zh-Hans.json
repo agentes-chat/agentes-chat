@@ -11686,7 +11686,13 @@
     },
     "wrote": "你{{when}}发过消息",
     "read": "你{{when}}看过",
-    "unread": "新消息"
+    "unread": "新消息",
+    "wereAt": {
+      "channel": "你刚才在 {{name}}",
+      "dm": "你刚才在和 {{name}} 聊天",
+      "titled": "你刚才在“{{name}}”"
+    },
+    "open": "打开"
   },
   "codeSessions": {
     "beta": {

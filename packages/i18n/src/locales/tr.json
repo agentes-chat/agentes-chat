@@ -12038,7 +12038,13 @@
     },
     "wrote": "{{when}} yazdınız",
     "read": "{{when}} okudunuz",
-    "unread": "Yeni mesajlar"
+    "unread": "Yeni mesajlar",
+    "wereAt": {
+      "channel": "Son olarak {{name}} kanalındaydınız",
+      "dm": "Son olarak {{name}} ile konuşuyordunuz",
+      "titled": "Son olarak “{{name}}” içindeydiniz"
+    },
+    "open": "Aç"
   },
   "codeSessions": {
     "beta": {

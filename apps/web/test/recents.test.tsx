@@ -1,10 +1,11 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
 import type { RecentPlace } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { showWorkspace } from "@/lib/start";
 import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -100,4 +101,51 @@ test("no place yet: Início shows no card", async () => {
   await renderApp(`/org/${ORG_ID}/home`, { api: createFakeApi(seedState()) });
   await settle(6);
   expect(screen().queryByRole("region", { name: "Continuar de onde parou" })).toBeNull();
+});
+
+describe("opening the app on another device", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    showWorkspace(null);
+  });
+  const opening = (start: { page: "last" | "channel" | "home"; channelId: string | null }) => {
+    const state = seedState();
+    state.recents = places;
+    if (state.me?.organizations[0]) state.me.organizations[0].start = start;
+    return renderApp("/", { api: createFakeApi(state) });
+  };
+  const toast = () => document.querySelector(".ac-toasts")?.textContent ?? "";
+
+  test("Onde você parou opens where I was last on any device, not this browser's last page, and says nothing", async () => {
+    localStorage.setItem("agentes.lastPlace", JSON.stringify({ [ORG_ID]: `/org/${ORG_ID}/wiki` }));
+    const r = await opening({ page: "last", channelId: null });
+    await settle(6);
+    expect(r.router.state.location.pathname).toBe(`/org/${ORG_ID}/threads/${ROOT_ID}`);
+    expect(toast()).not.toContain("Você estava em");
+  });
+
+  test("opened elsewhere, Você estava em… names the place once, and Abrir goes there", async () => {
+    const r = await opening({ page: "channel", channelId: GENERAL_ID });
+    await settle(6);
+    expect(r.router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${GENERAL_ID}`);
+    expect(toast()).toContain("Você estava em “Comparar-os-três");
+    expect(toast()).toContain("Thread em #engineering · Você escreveu há 12 min");
+    await act(async () => fireEvent.click(screen().getByRole("button", { name: "Abrir" })));
+    await settle(4);
+    expect(r.router.state.location.pathname).toBe(`/org/${ORG_ID}/threads/${ROOT_ID}`);
+    cleanup();
+
+    // The same place is never told twice on this browser.
+    showWorkspace(null);
+    await opening({ page: "channel", channelId: GENERAL_ID });
+    await settle(6);
+    expect(toast()).not.toContain("Você estava em");
+  });
+
+  test("opened on Início, no toast: the card there says it", async () => {
+    await opening({ page: "home", channelId: null });
+    await settle(6);
+    expect(screen().getByRole("region", { name: "Continuar de onde parou" })).toBeTruthy();
+    expect(toast()).not.toContain("Você estava em");
+  });
 });

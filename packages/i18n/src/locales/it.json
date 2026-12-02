@@ -12602,7 +12602,13 @@
     },
     "wrote": "Hai scritto {{when}}",
     "read": "Hai letto {{when}}",
-    "unread": "Nuovi messaggi"
+    "unread": "Nuovi messaggi",
+    "wereAt": {
+      "channel": "Eri in {{name}}",
+      "dm": "Stavi parlando con {{name}}",
+      "titled": "Eri in “{{name}}”"
+    },
+    "open": "Apri"
   },
   "codeSessions": {
     "beta": {

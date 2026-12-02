@@ -12576,7 +12576,13 @@
     },
     "wrote": "Vous avez écrit {{when}}",
     "read": "Vous avez lu {{when}}",
-    "unread": "Nouveaux messages"
+    "unread": "Nouveaux messages",
+    "wereAt": {
+      "channel": "Vous étiez dans {{name}}",
+      "dm": "Vous discutiez avec {{name}}",
+      "titled": "Vous étiez dans « {{name}} »"
+    },
+    "open": "Ouvrir"
   },
   "codeSessions": {
     "beta": {

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { type RealtimeEvent, userTopic } from "@agenteschat/adapters";
 import {
   addChannelMember,
   createChannel,
@@ -96,5 +97,28 @@ describe("Continuar de onde parou (GET …/recents)", () => {
       ["thread", "Contas de outubro"],
       ["channel", "financeiro"],
     ]);
+  });
+
+  test("reading or writing somewhere tells my other devices (`place.visited`), and nobody else", async () => {
+    f = await setup();
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+    const mine: RealtimeEvent[] = [];
+    const hers: RealtimeEvent[] = [];
+    f.pubsub.subscribe(userTopic(f.org.id, f.owner.id), (e) => mine.push(e));
+    f.pubsub.subscribe(userTopic(f.org.id, bia.id), (e) => hers.push(e));
+    const visited = (events: RealtimeEvent[]) => events.filter((e) => e.type === "place.visited");
+
+    const root = await postPersonMessage(deps(), f.owner.id, f.org.id, f.general.id, { body: "Metas de dezembro" });
+    await markThreadRead(deps(), f.owner.id, f.org.id, root.id, later(1));
+    await markChannelRead(f.db, f.owner.id, f.org.id, f.general.id, later(2), f.pubsub);
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(visited(mine)).toEqual([
+      { type: "place.visited", channelId: f.general.id, threadId: null, at: expect.any(String) },
+      { type: "place.visited", channelId: f.general.id, threadId: root.id, at: expect.any(String) },
+      { type: "place.visited", channelId: f.general.id, threadId: null, at: expect.any(String) },
+    ]);
+    expect(visited(hers)).toEqual([]);
   });
 });
