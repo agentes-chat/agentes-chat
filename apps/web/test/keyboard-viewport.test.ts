@@ -37,7 +37,10 @@ describe("followKeyboard", () => {
   test("fits the shell above the keyboard while a field has focus, and lets go when it closes", () => {
     const viewport = fakeViewport(844);
     const scrolled = spyOn(window, "scrollTo").mockImplementation(() => {});
-    const field = document.body.appendChild(document.createElement("textarea"));
+    const shell = document.body.appendChild(document.createElement("div"));
+    shell.className = "shell";
+    const field = shell.appendChild(document.createElement("textarea"));
+    const revealed = spyOn(field, "scrollIntoView").mockImplementation(() => {});
     stop = followKeyboard();
     const root = document.documentElement;
 
@@ -50,8 +53,10 @@ describe("followKeyboard", () => {
     viewport.dispatchEvent(new Event("resize"));
     expect(root.style.getPropertyValue("--app-h")).toBe("500px");
     expect(root.hasAttribute("data-keyboard")).toBe(true);
+    expect(revealed).toHaveBeenCalledTimes(1);
     viewport.dispatchEvent(new Event("scroll"));
     expect(scrolled).toHaveBeenCalledTimes(2);
+    expect(revealed).toHaveBeenCalledTimes(1);
 
     field.blur();
     viewport.height = 844;
@@ -63,6 +68,31 @@ describe("followKeyboard", () => {
     // Down already: nothing more to undo or scroll.
     viewport.dispatchEvent(new Event("resize"));
     expect(scrolled).toHaveBeenCalledTimes(3);
+    scrolled.mockRestore();
+  });
+
+  test("a field outside the shell (a thread's side panel) keeps Safari's own scroll to it", () => {
+    const viewport = fakeViewport(844);
+    const scrolled = spyOn(window, "scrollTo").mockImplementation(() => {});
+    const shell = document.body.appendChild(document.createElement("div"));
+    shell.className = "shell";
+    const composer = shell.appendChild(document.createElement("textarea"));
+    const reply = document.body.appendChild(document.createElement("textarea"));
+    stop = followKeyboard();
+    const root = document.documentElement;
+
+    composer.focus();
+    viewport.height = 500;
+    viewport.dispatchEvent(new Event("resize"));
+    expect(root.hasAttribute("data-keyboard")).toBe(true);
+    expect(scrolled).toHaveBeenCalledTimes(1);
+
+    // The keyboard stays up for the panel's field: the shell lets go, and the page stays where Safari put it.
+    reply.focus();
+    viewport.dispatchEvent(new Event("scroll"));
+    expect(root.hasAttribute("data-keyboard")).toBe(false);
+    viewport.dispatchEvent(new Event("scroll"));
+    expect(scrolled).toHaveBeenCalledTimes(1);
     scrolled.mockRestore();
   });
 });
