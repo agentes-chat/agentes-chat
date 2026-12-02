@@ -1,7 +1,7 @@
 import { useArtifact } from "@agenteschat/client";
 import { useMatchMedia } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { type KeyboardEvent, useCallback, useMemo, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
@@ -49,11 +49,27 @@ export function FilePanel({ place, onClose }: { place: FilePanelPlace; onClose: 
     e.preventDefault();
     onClose();
   };
+  // The sheet takes the focus itself when it opens (`useModalSheet`), and a click on its blank parts gives it back:
+  // a key there is outside the content's `onKeyDown`.
+  const sheet = useRef<HTMLElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const el = sheet.current;
+    if (wide || !el) return;
+    const onSelf = (e: globalThis.KeyboardEvent) => {
+      if (e.target !== el || e.key !== "Escape" || e.defaultPrevented || nearerEsc(e)) return;
+      e.preventDefault();
+      closeRef.current();
+    };
+    el.addEventListener("keydown", onSelf);
+    return () => el.removeEventListener("keydown", onSelf);
+  }, [wide]);
   const label = title ?? t("shell.drive");
   const page = <LiveFilePage fileId={place.fileId} search={search} onSearch={onSearch} panel={controls} />;
   if (!wide) {
     return (
-      <SidePanel label={label} className="thread-panel--wide" inAddress onClose={onClose}>
+      <SidePanel label={label} className="thread-panel--wide" panelRef={sheet} inAddress onClose={onClose}>
         {/* biome-ignore lint/a11y/noStaticElementInteractions: Esc only, for the panel it fills */}
         <div className="lf-side__in" onKeyDown={onKey}>
           {page}

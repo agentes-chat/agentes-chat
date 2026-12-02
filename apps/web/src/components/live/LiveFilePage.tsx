@@ -346,12 +346,18 @@ export function LiveFilePage({
           icon="file"
           title={t("live.shell.notFound.title")}
           actions={
-            <Button
-              variant="primary"
-              onClick={() => void navigate({ to: "/org/$orgId/drive", params: { orgId: org.id } })}
-            >
-              {t("live.shell.notFound.back")}
-            </Button>
+            panel ? (
+              <Button variant="primary" onClick={panel.onClose}>
+                {t("common.close")}
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                onClick={() => void navigate({ to: "/org/$orgId/drive", params: { orgId: org.id } })}
+              >
+                {t("live.shell.notFound.back")}
+              </Button>
+            )
           }
         />
       </div>
@@ -365,14 +371,21 @@ export function LiveFilePage({
           icon="alert"
           title={t("live.shell.failed.title")}
           actions={
-            <Button
-              onClick={() => {
-                void query.refetch();
-                live.room?.checkAlive();
-              }}
-            >
-              {t("live.shell.failed.retry")}
-            </Button>
+            <>
+              <Button
+                onClick={() => {
+                  void query.refetch();
+                  live.room?.checkAlive();
+                }}
+              >
+                {t("live.shell.failed.retry")}
+              </Button>
+              {panel && (
+                <Button variant="ghost" onClick={panel.onClose}>
+                  {t("common.close")}
+                </Button>
+              )}
+            </>
           }
         >
           {query.isError ? errorText(t, query.error, i18n.language) : t("live.shell.failed.body")}

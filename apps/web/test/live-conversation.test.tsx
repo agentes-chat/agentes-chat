@@ -412,4 +412,18 @@ describe("a live file opened from a conversation", () => {
     expect(app.router.state.location.pathname).toBe(`/org/${ORG_ID}/drive/${file.id}`);
     expect(side()).toBeNull();
   });
+
+  test("a file that is gone says so in the panel, and its way out closes the panel, never leaving the channel", async () => {
+    const { api } = await setup();
+    const app = await open(`/org/${ORG_ID}/c/${GENERAL_ID}?file=gone-file`, api);
+    const aside = await waitFor(() => side() as HTMLElement);
+    await waitFor(() =>
+      expect(within(aside).getByText("Este arquivo não existe ou não foi compartilhado com você")).toBeTruthy(),
+    );
+    expect(within(aside).queryByRole("button", { name: "Voltar ao Drive" })).toBeNull();
+    await click(within(aside).getByRole("button", { name: "Fechar" }));
+    await settle(4);
+    expect(side()).toBeNull();
+    expect(app.router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${GENERAL_ID}`);
+  });
 });
