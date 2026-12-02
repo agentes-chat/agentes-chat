@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { setupDom } from "../testing/dom";
 
 setupDom();
@@ -7,7 +7,35 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { claimPlayback, releasePlayback, stopPlayback } from "../src/components/media-playback";
 import { VideoPlayer, type VideoPlayerProps } from "../src/components/VideoPlayer";
 
-afterEach(() => cleanup());
+const realObserver = globalThis.IntersectionObserver;
+/** Tiles the test scrolls near: each observed one is on screen at once, unless `far`. */
+let far = false;
+let notifyObserver: ((intersecting: boolean) => void) | null = null;
+let observedTarget: Element | null = null;
+globalThis.IntersectionObserver = class {
+  constructor(private readonly seen: IntersectionObserverCallback) {}
+  observe(el: Element) {
+    observedTarget = el;
+    notifyObserver = (isIntersecting) =>
+      this.seen([{ isIntersecting, target: el } as IntersectionObserverEntry], this as never);
+    if (!far) notifyObserver(true);
+  }
+  disconnect() {}
+  unobserve() {}
+  takeRecords() {
+    return [];
+  }
+} as unknown as typeof IntersectionObserver;
+
+afterEach(() => {
+  cleanup();
+  far = false;
+  notifyObserver = null;
+  observedTarget = null;
+});
+afterAll(() => {
+  globalThis.IntersectionObserver = realObserver;
+});
 
 const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
 /** The declarations of the first rule written exactly as `selector {`. */
@@ -503,5 +531,53 @@ describe("one video plays at a time, on screen", () => {
     expect(a.paused).toBe(true);
     expect(b.paused).toBe(false);
     expect(fa.plays.count).toBe(1);
+  });
+});
+
+describe("chat tiles wait until they come near the screen", () => {
+  test("far from the screen a tile loads nothing, loads when near, and releases its decoder when it scrolls away idle", () => {
+    far = true;
+    let failed = 0;
+    player({ onFailed: () => failed++ });
+    const video = document.querySelector("video") as HTMLVideoElement;
+    let loads = 0;
+    Object.defineProperty(video, "load", {
+      configurable: true,
+      value: () => {
+        loads++;
+      },
+    });
+    expect(video.getAttribute("src")).toBeNull();
+    act(() => notifyObserver?.(true));
+    expect(video.getAttribute("src")).toBe("/f?version=2#t=0.001");
+    expect(loads).toBe(0);
+    act(() => notifyObserver?.(false));
+    expect(video.getAttribute("src")).toBeNull();
+    expect(loads).toBe(1);
+    // An error event while unloaded never flips the tile to fallback.
+    fireEvent.error(video);
+    expect(failed).toBe(0);
+  });
+
+  test("a tile that started playing stays loaded even if scrolled out of view", async () => {
+    far = true;
+    player();
+    const video = document.querySelector("video") as HTMLVideoElement;
+    fake(video, { ready: true });
+    act(() => notifyObserver?.(true));
+    expect(video.getAttribute("src")).toBe("/f?version=2#t=0.001");
+    await act(async () => {
+      await video.play();
+    });
+    act(() => notifyObserver?.(false));
+    expect(video.getAttribute("src")).toBe("/f?version=2#t=0.001");
+  });
+
+  test("the viewer loads at once without waiting for the observer", () => {
+    far = true;
+    player({ variant: "viewer" });
+    const video = document.querySelector("video") as HTMLVideoElement;
+    expect(video.getAttribute("src")).toBe("/f?version=2#t=0.001");
+    expect(observedTarget).toBeNull();
   });
 });

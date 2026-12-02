@@ -82,6 +82,8 @@ const STEP_S = 5;
 const MEDIA_ERR_NETWORK = 2;
 /** Failing again sooner than this after asking again is no passing drop: the caller shows the file instead. */
 const RELOAD_GAP_MS = 60_000;
+/** A chat tile loads its first frame this far before it scrolls into view, and lets it go when it scrolls away idle. */
+const NEAR = "600px 0px";
 const clock = (seconds: number) => {
   const s = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
   const h = Math.floor(s / 3600);
@@ -218,7 +220,10 @@ export function VideoPlayer({
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastTouch = useRef(false);
   const playButton = useRef<HTMLButtonElement>(null);
+  const tile = variant === "tile";
   const [phase, setPhase] = useState<Phase>("idle");
+  const [near, setNear] = useState(() => !tile || typeof IntersectionObserver === "undefined");
+  const pendingPlay = useRef(false);
   const [waiting, setWaiting] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [time, setTime] = useState(0);
@@ -290,6 +295,41 @@ export function VideoPlayer({
     if (!handoff || !el) return;
     return variant === "tile" ? seatTile(handoff, { video: el, take: resume }) : takeOver(handoff, el, resume);
   }, [handoff, variant, resume]);
+  const loaded = !tile || near || phase !== "idle";
+  const wasLoaded = useRef(loaded);
+
+  useEffect(() => {
+    if (!tile) {
+      setNear(true);
+      return;
+    }
+    const el = root.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return;
+    }
+    const io = new IntersectionObserver((entries) => setNear(entries.some((e) => e.isIntersecting)), {
+      rootMargin: NEAR,
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [tile]);
+
+  useEffect(() => {
+    const prev = wasLoaded.current;
+    wasLoaded.current = loaded;
+    const v = video.current;
+    if (!v) return;
+    if (prev && !loaded) {
+      // Release the browser's media decoder and cancel any pending range fetch when an idle tile leaves the viewport.
+      v.removeAttribute("src");
+      v.load();
+    } else if (loaded && pendingPlay.current) {
+      pendingPlay.current = false;
+      v.play().catch(() => undefined);
+    }
+  }, [loaded]);
+
   useEffect(() => {
     const changed = () => setFull(document.fullscreenElement === root.current);
     document.addEventListener("fullscreenchange", changed);
@@ -318,6 +358,11 @@ export function VideoPlayer({
   const toggle = () => {
     const v = video.current;
     if (!v) return;
+    if (!loaded) {
+      pendingPlay.current = true;
+      setNear(true);
+      return;
+    }
     if (v.paused || v.ended) {
       v.play().catch(() => undefined);
     } else v.pause();
@@ -371,7 +416,6 @@ export function VideoPlayer({
     toggle();
   };
 
-  const tile = variant === "tile";
   const playLabel = phase === "ended" ? labels.replay : phase === "playing" ? labels.pause : labels.play;
   const lengthText = duration > 0 ? clock(duration) : "";
   const progress = duration > 0 ? clamp(time / duration) : 0;
@@ -404,8 +448,9 @@ export function VideoPlayer({
       <video
         ref={placeVideo}
         className="ac-video__media"
-        // `#t`: the first frame shows before it plays (Safari shows nothing otherwise).
-        src={`${src}${src.includes("#") ? "" : "#t=0.001"}`}
+        // `#t`: the first frame shows before it plays (Safari shows nothing otherwise). Offscreen tiles wait until
+        // they come near the viewport so a conversation with many videos never opens dozens of decoders at once.
+        src={loaded ? `${src}${src.includes("#") ? "" : "#t=0.001"}` : undefined}
         crossOrigin={crossOrigin}
         preload="metadata"
         playsInline
@@ -446,6 +491,7 @@ export function VideoPlayer({
           setVolume(e.currentTarget.volume);
         }}
         onError={(e) => {
+          if (!loaded) return;
           const v = e.currentTarget;
           // The bytes stopped coming (a network that dropped, a link that expired while the page stayed open for
           // hours): it asks the address again and goes on from where it was, at most once a minute.
