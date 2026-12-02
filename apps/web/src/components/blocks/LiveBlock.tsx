@@ -140,7 +140,7 @@ function BlockFrame({
     return blockPage(html, host);
   }, [face, html, blockKey]);
 
-  const { url, failed } = usePageUrl(page ?? "", ready);
+  const { url, failed, onLoad } = usePageUrl(page ?? "", ready);
   useEffect(() => {
     if (failed) onFailed();
   }, [failed, onFailed]);
@@ -184,6 +184,7 @@ function BlockFrame({
       title={title}
       sandbox={PAGE_SANDBOX}
       referrerPolicy="no-referrer"
+      onLoad={onLoad}
       style={{ height: height || initialHeight }}
     />
   );
