@@ -114,6 +114,26 @@ describe("the agent's notebook (ADR 0167, addendum of 2026-12-02)", () => {
     expect([owners.shared?.content, owners.mine.content]).toEqual(["", ""]);
   });
 
+  test("a confidential thread's run never writes the shared page", async () => {
+    f = await setup({ toolSources: [createNotebookToolSource()] });
+    const run = await runIn(f.general.id);
+    const r = await f.tools?.invoke(
+      {
+        db: f.db,
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        runId: run.id,
+        channelId: run.channelId,
+        threadRootId: run.triggerMessageId,
+        triggerMessageId: run.triggerMessageId,
+        confidential: true,
+      },
+      { toolUseId: "tu_confidential", name: "notebook_write", input: { content: "The contract's price." } },
+    );
+    expect(r?.type === "result" && r.output.isError).toBe(true);
+    expect(await readNotebook(f.db, f.org.id, f.agent.id, null)).toBeNull();
+  });
+
   test("too long: a self-fixing error, nothing saved", async () => {
     f = await setup({ toolSources: [createNotebookToolSource()] });
     const run = await runIn(f.general.id);
