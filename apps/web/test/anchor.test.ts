@@ -47,7 +47,8 @@ describe("where a row stands in its list", () => {
 });
 
 describe("a shift waits for a touch scroll to go quiet (iOS stops momentum on a scrollTop write)", () => {
-  const setup = () => {
+  // Safari unless told otherwise: the test DOM's `CSS.supports` says yes to everything.
+  const setup = (anchors = false) => {
     let now = 0;
     const timers: { at: number; run: () => void }[] = [];
     const on = new Map<string, (e: Event) => void>();
@@ -60,7 +61,11 @@ describe("a shift waits for a touch scroll to go quiet (iOS stops momentum on a 
       getBoundingClientRect: () => ({ top: 100 }),
     };
     const el = list as unknown as HTMLElement;
-    const move = listMover(el, { now: () => now, later: (run, ms) => timers.push({ at: now + ms, run }) });
+    const move = listMover(el, {
+      now: () => now,
+      later: (run, ms) => timers.push({ at: now + ms, run }),
+      anchorsScroll: () => anchors,
+    });
     const fire = (type: string, touches = 0) => on.get(type)?.({ touches: { length: touches } } as unknown as Event);
     const wait = (ms: number) => {
       now += ms;
@@ -164,17 +169,11 @@ describe("a shift waits for a touch scroll to go quiet (iOS stops momentum on a 
   });
 
   test("where the browser anchors scroll itself, a touch holds nothing back", () => {
-    const css = (globalThis as { CSS?: unknown }).CSS;
-    (globalThis as { CSS?: unknown }).CSS = { supports: () => true };
-    try {
-      const { list, move, fire } = setup();
-      fire("touchstart", 1);
-      move.by(120);
-      expect(list.scrollTop).toBe(1120);
-      expect(move.held).toBe(0);
-    } finally {
-      (globalThis as { CSS?: unknown }).CSS = css;
-    }
+    const { list, move, fire } = setup(true);
+    fire("touchstart", 1);
+    move.by(120);
+    expect(list.scrollTop).toBe(1120);
+    expect(move.held).toBe(0);
   });
 
   test("one mover per list", () => {

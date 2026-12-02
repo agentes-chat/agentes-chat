@@ -46,12 +46,13 @@ export interface ListMover {
   readonly held: number;
 }
 
-interface Clock {
+interface MoverEnv {
   now(): number;
   later(run: () => void, ms: number): unknown;
+  anchorsScroll(): boolean;
 }
 
-const browserClock: Clock = { now: () => performance.now(), later: (run, ms) => setTimeout(run, ms) };
+const browserEnv: MoverEnv = { now: () => performance.now(), later: (run, ms) => setTimeout(run, ms), anchorsScroll };
 const movers = new WeakMap<HTMLElement, ListMover>();
 
 /**
@@ -62,7 +63,7 @@ const movers = new WeakMap<HTMLElement, ListMover>();
  * once, and so does every touch where the browser anchors scroll itself. One per list: its touch listeners go on with
  * the first call, so call it as the list mounts.
  */
-export function listMover(list: HTMLElement, clock: Clock = browserClock): ListMover {
+export function listMover(list: HTMLElement, env: MoverEnv = browserEnv): ListMover {
   const known = movers.get(list);
   if (known) return known;
   // A finger is down, or the scroll it started still runs.
@@ -83,10 +84,10 @@ export function listMover(list: HTMLElement, clock: Clock = browserClock): ListM
   const settle = () => {
     waiting = false;
     if (fingers) return;
-    const wait = lastMove + SCROLL_QUIET_MS - clock.now();
+    const wait = lastMove + SCROLL_QUIET_MS - env.now();
     if (wait > 0) {
       waiting = true;
-      clock.later(settle, wait);
+      env.later(settle, wait);
       return;
     }
     touchScroll = false;
@@ -100,16 +101,16 @@ export function listMover(list: HTMLElement, clock: Clock = browserClock): ListM
   const settleSoon = () => {
     if (waiting) return;
     waiting = true;
-    clock.later(settle, SCROLL_QUIET_MS);
+    env.later(settle, SCROLL_QUIET_MS);
   };
   const lift = (e: Event) => {
     fingers = ((e as TouchEvent).touches?.length ?? 0) > 0;
-    lastMove = clock.now();
+    lastMove = env.now();
     if (!fingers) settleSoon();
   };
   // With scroll anchoring (Chromium, Firefox) a write doesn't stop a fling, and a translate changing on the rows would
   // suppress the browser's own adjustment in that frame: moved at once there, as ever.
-  if (!anchorsScroll()) {
+  if (!env.anchorsScroll()) {
     list.addEventListener(
       "touchstart",
       () => {
@@ -123,7 +124,7 @@ export function listMover(list: HTMLElement, clock: Clock = browserClock): ListM
     list.addEventListener(
       "scroll",
       () => {
-        if (touchScroll) lastMove = clock.now();
+        if (touchScroll) lastMove = env.now();
       },
       { passive: true },
     );
