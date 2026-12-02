@@ -26,6 +26,7 @@ test("the activity bar's room opens and closes in a glide (by its cap, from 0), 
   // People typing: the bar's own 20px line, room for a second while both verbs need one.
   expect(last(topLevel(css), '.ac-typing[data-typing="true"]', "min-height")).toBeUndefined();
   expect(last(topLevel(css), '.ac-typing[data-typing="true"]', "max-height")).toBe("40px");
+  expect(last(topLevel(css), '.ac-typing[data-typing="true"]', "padding")).toBe("0 var(--space-2)");
   const motion = atRule(css, "@media (prefers-reduced-motion: no-preference)");
   const glide = last(motion, ".channel__composer > .ac-typing", "transition") ?? "";
   expect(glide).toContain("max-height 180ms");

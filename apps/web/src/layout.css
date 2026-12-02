@@ -1265,9 +1265,10 @@ html:not([data-pointer]) .sidebar__user:focus-visible {
   margin: 0;
 }
 /* People typing or recording: one 20px line of words and their mark, no faces; a second line only while both are at
-   it and one is short of room. */
+   it and one is short of room. Inset as the line at work or at rest, so its mark starts where theirs does. */
 .ac-typing[data-typing="true"] {
   max-height: 40px;
+  padding: 0 var(--space-2);
 }
 @media (prefers-reduced-motion: no-preference) {
   .channel__composer > .ac-typing {
