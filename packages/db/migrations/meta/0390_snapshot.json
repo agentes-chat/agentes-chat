@@ -1,5 +1,5 @@
 {
-  "id": "5e2fbd8e-25a1-41de-808d-2fbba9bf13da",
+  "id": "9b7b762b-18ec-421f-bd85-3ad427314120",
   "prevId": "08236036-4a96-4e24-9a7a-99ec9e834793",
   "version": "7",
   "dialect": "postgresql",
@@ -18421,6 +18421,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "close_reason": {
+          "name": "close_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "answered_at": {
           "name": "answered_at",
           "type": "timestamp with time zone",
@@ -32762,12 +32768,6 @@
         "event": {
           "name": "event",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "event_filter": {
-          "name": "event_filter",
-          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
