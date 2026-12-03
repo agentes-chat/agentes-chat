@@ -369,7 +369,7 @@ export const legalTr: Partial<Record<LegalKind, LegalDocument>> = {
         id: "changes",
         heading: "16. Bu politikadaki değişiklikler",
         blocks: [
-          "Bu politikayı güncelleyebiliriz. Esaslı değişiklikler yürürlüğe girmeden önce e-posta yoluyla veya uygulama içinde duyurulur. Güncel sürüm her zaman bu sayfada yer alır. Bir çeviri ile İngilizce sürüm arasında farklılık olması hâlinde, kanunun aksini gerektirdiği hâller dışında İngilizce sürüm esas alınır.",
+          "Bu politikayı güncelleyebiliriz. Güncel sürüm her zaman bu sayfada yer alır. Bir çeviri ile İngilizce sürüm arasında farklılık olması hâlinde, kanunun aksini gerektirdiği hâller dışında İngilizce sürüm esas alınır.",
         ],
       },
       {

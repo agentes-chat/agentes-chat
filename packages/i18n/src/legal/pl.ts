@@ -369,7 +369,7 @@ export const legalPl: Partial<Record<LegalKind, LegalDocument>> = {
         id: "changes",
         heading: "16. Zmiany niniejszej polityki",
         blocks: [
-          "Możemy aktualizować niniejszą politykę. Istotne zmiany zostaną ogłoszone e-mailem lub w aplikacji przed ich wejściem w życie. Aktualna wersja jest zawsze dostępna na tej stronie. Jeżeli tłumaczenie różni się od wersji angielskiej, pierwszeństwo ma wersja angielska, chyba że przepisy prawa stanowią inaczej.",
+          "Możemy aktualizować niniejszą politykę. Aktualna wersja jest zawsze dostępna na tej stronie. Jeżeli tłumaczenie różni się od wersji angielskiej, pierwszeństwo ma wersja angielska, chyba że przepisy prawa stanowią inaczej.",
         ],
       },
       {

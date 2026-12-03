@@ -369,7 +369,7 @@ export const legalId: Partial<Record<LegalKind, LegalDocument>> = {
         id: "changes",
         heading: "16. Perubahan atas kebijakan ini",
         blocks: [
-          "Kami dapat memperbarui kebijakan ini. Perubahan material akan diumumkan melalui email atau di aplikasi sebelum berlaku. Versi terkini selalu tersedia di halaman ini. Apabila suatu terjemahan berbeda dengan versi bahasa Inggris, versi bahasa Inggris yang berlaku, kecuali apabila hukum menentukan lain.",
+          "Kami dapat memperbarui kebijakan ini. Versi terkini selalu tersedia di halaman ini. Apabila suatu terjemahan berbeda dengan versi bahasa Inggris, versi bahasa Inggris yang berlaku, kecuali apabila hukum menentukan lain.",
         ],
       },
       {

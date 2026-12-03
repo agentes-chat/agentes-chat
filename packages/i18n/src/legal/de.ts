@@ -369,7 +369,7 @@ export const legalDe: Partial<Record<LegalKind, LegalDocument>> = {
         id: "changes",
         heading: "16. Änderungen dieser Erklärung",
         blocks: [
-          "Wir können diese Erklärung aktualisieren. Wesentliche Änderungen werden vor ihrem Inkrafttreten per E-Mail oder in der App angekündigt. Die aktuelle Fassung ist stets auf dieser Seite abrufbar. Weicht eine Übersetzung von der englischen Fassung ab, ist die englische Fassung maßgeblich, sofern das Gesetz nichts anderes vorschreibt.",
+          "Wir können diese Erklärung aktualisieren. Die aktuelle Fassung ist stets auf dieser Seite abrufbar. Weicht eine Übersetzung von der englischen Fassung ab, ist die englische Fassung maßgeblich, sofern das Gesetz nichts anderes vorschreibt.",
         ],
       },
       {

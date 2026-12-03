@@ -196,7 +196,7 @@ export const privacyPtBR: LegalDocument = {
       id: "changes",
       heading: "16. Mudanças nesta política",
       blocks: [
-        "Podemos atualizar esta política. Mudanças relevantes serão anunciadas por e-mail ou no app antes de entrarem em vigor. A versão atual fica sempre nesta página. Se uma tradução divergir da versão em inglês, prevalece a versão em inglês, exceto quando a lei exigir outra coisa.",
+        "Podemos atualizar esta política. A versão atual fica sempre nesta página. Se uma tradução divergir da versão em inglês, prevalece a versão em inglês, exceto quando a lei exigir outra coisa.",
       ],
     },
     {

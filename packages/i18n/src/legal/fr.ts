@@ -369,7 +369,7 @@ export const legalFr: Partial<Record<LegalKind, LegalDocument>> = {
         id: "changes",
         heading: "16. Modifications de la présente politique",
         blocks: [
-          "Nous pouvons mettre à jour la présente politique. Les modifications substantielles seront annoncées par e-mail ou dans l'application avant leur entrée en vigueur. La version en vigueur figure toujours sur cette page. En cas de divergence entre une traduction et la version anglaise, la version anglaise prévaut, sauf disposition légale contraire.",
+          "Nous pouvons mettre à jour la présente politique. La version en vigueur figure toujours sur cette page. En cas de divergence entre une traduction et la version anglaise, la version anglaise prévaut, sauf disposition légale contraire.",
         ],
       },
       {

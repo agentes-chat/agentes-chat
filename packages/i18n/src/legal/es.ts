@@ -366,7 +366,7 @@ export const legalEs: Partial<Record<LegalKind, LegalDocument>> = {
         id: "changes",
         heading: "16. Cambios en esta política",
         blocks: [
-          "Podemos actualizar esta política. Los cambios sustanciales se anunciarán por correo electrónico o en la aplicación antes de que entren en vigor. La versión vigente se encuentra siempre en esta página. Si una traducción difiere de la versión en inglés, prevalece la versión en inglés, salvo que la ley disponga otra cosa.",
+          "Podemos actualizar esta política. La versión vigente se encuentra siempre en esta página. Si una traducción difiere de la versión en inglés, prevalece la versión en inglés, salvo que la ley disponga otra cosa.",
         ],
       },
       {

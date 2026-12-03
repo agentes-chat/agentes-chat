@@ -368,7 +368,7 @@ export const legalNl: Partial<Record<LegalKind, LegalDocument>> = {
         id: "changes",
         heading: "16. Wijzigingen van dit beleid",
         blocks: [
-          "Wij kunnen dit beleid bijwerken. Wezenlijke wijzigingen worden per e-mail of in de app aangekondigd voordat zij in werking treden. De actuele versie staat altijd op deze pagina. Indien een vertaling afwijkt van de Engelse versie, prevaleert de Engelse versie, behalve waar de wet anders voorschrijft.",
+          "Wij kunnen dit beleid bijwerken. De actuele versie staat altijd op deze pagina. Indien een vertaling afwijkt van de Engelse versie, prevaleert de Engelse versie, behalve waar de wet anders voorschrijft.",
         ],
       },
       {

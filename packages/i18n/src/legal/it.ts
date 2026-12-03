@@ -369,7 +369,7 @@ export const legalIt: Partial<Record<LegalKind, LegalDocument>> = {
         id: "changes",
         heading: "16. Modifiche alla presente informativa",
         blocks: [
-          "Possiamo aggiornare la presente informativa. Le modifiche sostanziali saranno annunciate via e-mail o nell'app prima della loro entrata in vigore. La versione vigente è sempre disponibile in questa pagina. In caso di divergenza tra una traduzione e la versione inglese, prevale la versione inglese, salvo diversa disposizione di legge.",
+          "Possiamo aggiornare la presente informativa. La versione vigente è sempre disponibile in questa pagina. In caso di divergenza tra una traduzione e la versione inglese, prevale la versione inglese, salvo diversa disposizione di legge.",
         ],
       },
       {
