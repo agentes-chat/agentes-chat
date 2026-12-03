@@ -7653,7 +7653,7 @@ export const ptBR = {
       toolsAll_other: "Todas as {{count}} ferramentas",
       toolsSome_one: "{{shown}} de {{count}} ferramenta",
       toolsSome_other: "{{shown}} de {{count}} ferramentas",
-      toolsUnknown: "As ferramentas aparecem aqui depois que {{name}} usar este servidor.",
+      toolsUnknown: "As ferramentas aparecem aqui quando {{name}} usar o servidor pela primeira vez.",
       toolsHint: "{{name}} nunca vê uma ferramenta desmarcada, e uma chamada a ela é recusada.",
       advanced: "Avançado",
       linked: "Ligadas pelo nome: {{names}}",
