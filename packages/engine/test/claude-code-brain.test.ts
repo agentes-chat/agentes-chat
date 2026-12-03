@@ -915,7 +915,7 @@ test("brain.warm: a locked-down turn (the right hand's) warms with its turn's ow
   expect(launch(warm)).toMatchObject({ permissions: { mode: "chat" }, personalMcp: false, codeSession: undefined });
 });
 
-test("the owner's picked MCP servers ride on a work turn and its warm start, on a locked one from protocol 101, never on a plan one", async () => {
+test("the owner's picked MCP servers ride on a work turn and its warm start, on a locked one from protocol 102, never on a plan one", async () => {
   const pubsub = createMemoryPubSub();
   const box = { v: 1, epk: "e", iv: "i", ct: "c" } as never;
   const asked: boolean[] = [];

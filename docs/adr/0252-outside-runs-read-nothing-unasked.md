@@ -93,14 +93,14 @@ the locked turn's MCP config kept only our bridge, so the owner's MCP servers th
    code keeps its file tools and no migration is needed. On the Access screen the running-code area reads Sem acesso,
    Só arquivos, Ler e escrever (`levelWord`), on the web and on the phone. Like Run code, "all tools" never covers it.
 2. **A computer-brain agent at "Files only"** (`sandbox:files` without `sandbox:run`) gets `turnLock` = `files`. On
-   Claude Code (runner `FILES_TURN_PROTOCOL`, 101) that is a `files` turn: `--tools Read,Edit,Write,Glob,Grep,ToolSearch`,
+   Claude Code (runner `FILES_TURN_PROTOCOL`, 102) that is a `files` turn: `--tools Read,Edit,Write,Glob,Grep,ToolSearch`,
    every other tool of its own denied, the agent's folder and its granted folders (`--add-dir`, the existing
    confinement), edits there accepted, an edit elsewhere refused by our prompt with the way to ask for a folder, no
    settings files, skills or slash commands, none of the agent's secrets. Its `init` is checked like a `chat` turn's
    (`filesToolsBreach`): a shell offered anyway ends the turn. Every other CLI, an older runner and a sign-in several
    agents share get the locked `chat` turn instead, and reach files through our file tools, never a shell. The
    Access row says which, plainly. The computer's Commands switch, the right hand and an app's run stay `chat`.
-3. **The owner's MCP servers follow their own setting**, not Run code: a `chat` or `files` turn on runner 101 or later
+3. **The owner's MCP servers follow their own setting**, not Run code: a `chat` or `files` turn on runner 102 or later
    loads the servers the agent picked (Vault keys through the runner's relay as before), and the turn's guard accepts
    them and their tools. Their calls reach our permission prompt (a locked turn with them runs in `default` mode with
    the prompt tool), which no longer needs `sandbox:run`. The approvals level gates them as before. A run an app's

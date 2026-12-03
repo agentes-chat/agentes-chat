@@ -1472,7 +1472,7 @@ async function doBrainTurn(
   // Its CLI where the person's own is too old or missing: the runner's copy, fetched now if it must be (ADR 0228 §6).
   await ctx.cliEnsure?.(req.kind);
   // A locked-down turn (protocol 41) gets neither the agent's secrets nor its folders, and stops at the first tool
-  // that isn't our bridge's. A `files` one (protocol 101) keeps its folders, never its secrets: it has no shell.
+  // that isn't our bridge's. A `files` one (protocol 102) keeps its folders, never its secrets: it has no shell.
   const chat = req.permissions?.mode === "chat";
   const shell = !chat && req.permissions?.mode !== "files";
   if (cli) return doCodexTurn(ctx, req, scope, runId, chat);

@@ -1202,7 +1202,7 @@ export function repoInstructions(cwd: string): string {
  * `chat` (protocol 41, the team's right hand on a person's plan, ADR 0137 §4): our MCP tools and nothing else. None
  * of Claude Code's own tools (`--tools ""`, each one denied too), no settings files, skills or slash commands, no
  * permission prompt (`dontAsk`: whatever isn't allowed is refused), whatever `personalMcp` says.
- * `files` (protocol 101, an agent at "Files only", ADR 0252 addendum 2026-12-03): Claude Code's Read, Edit, Write, Glob
+ * `files` (protocol 102, an agent at "Files only", ADR 0252 addendum 2026-12-03): Claude Code's Read, Edit, Write, Glob
  * and Grep in the agent's folders (edits elsewhere reach our prompt tool, which refuses them), and nothing else of its
  * own: no shell, no settings files, skills or slash commands.
  * `chat` and `files` load the owner's servers the agent picked (`localMcp`), each of their tools through our prompt.
@@ -2309,7 +2309,7 @@ export interface BrainTurnContext {
   localKeys?: LocalKeys;
 }
 
-/** A turn that may load the owner's servers the agent picked: any but `plan` (protocol 101: `chat` and `files` too). */
+/** A turn that may load the owner's servers the agent picked: any but `plan` (protocol 102: `chat` and `files` too). */
 const loadsLocalMcp = (req: Pick<BrainTurnRequest, "permissions">) => req.permissions?.mode !== "plan";
 
 /** A session is remembered per account: the same id in another account's folder is another session. */
