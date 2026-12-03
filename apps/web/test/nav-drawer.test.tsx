@@ -108,21 +108,22 @@ describe("the sidebar on a phone (drawer)", () => {
     onPhone();
     const state = seedState();
     state.channels = state.channels.map((c) => (c.id === ENG_ID ? { ...c, mentionCount: 2 } : c));
+    state.unreadTasks = [{ issueId: "t-1", unread: 1, mentions: 1 }];
     const api = createFakeApi(state);
     api.notifications.count = async () => ({ unread: 0, waiting: 1 });
     await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api });
     await settle(6);
     const toggle = (el: Element) => el.querySelector(".nav-toggle") as HTMLElement;
     const header = document.querySelector(".channel__header") as HTMLElement;
-    const count = within(toggle(header)).getByRole("img", { name: "3 esperando por você no menu" });
-    expect(count.textContent).toBe("3");
+    const count = within(toggle(header)).getByRole("img", { name: "4 esperando por você no menu" });
+    expect(count.textContent).toBe("4");
 
     // Every page: the shell's bar carries the same button and count.
     await click(menuButton());
     await click(within(nav()).getAllByRole("link", { name: "Drive" })[0] as HTMLElement);
     await settle(6);
     const bar = document.querySelector(".shell__bar") as HTMLElement;
-    expect(within(toggle(bar)).getByRole("img").textContent).toBe("3");
+    expect(within(toggle(bar)).getByRole("img").textContent).toBe("4");
   });
 
   test("nothing waiting: the menu button has no count", async () => {

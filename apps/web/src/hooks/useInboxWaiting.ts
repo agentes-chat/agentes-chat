@@ -1,4 +1,4 @@
-import { useChannels, useDms, useNotificationCount, useNotifications } from "@agenteschat/client";
+import { useChannels, useDms, useNotificationCount, useNotifications, useTasksUnread } from "@agenteschat/client";
 import { allItems } from "@agenteschat/client/lib/notifications";
 import { unreadTotal } from "@agenteschat/client/lib/unread";
 
@@ -15,11 +15,13 @@ export function useInboxWaiting(orgId: string, listed?: number): number {
 }
 
 /**
- * The menu button's count at phone width: what waits on me in the inbox plus the tab title's unread total (DM messages
- * and mentions of me). Hidden agents only leave out empty DMs, which add nothing here, so none are passed.
+ * The menu button's count at phone width: every red count behind it. What waits on me in the inbox, the tab title's
+ * unread total (DM messages and mentions of me in channels) and mentions of me in tasks (Tarefas' count). Hidden agents
+ * only leave out empty DMs, which add nothing here, so none are passed.
  */
 export function useWaitingTotal(orgId: string): number {
   const channels = useChannels(orgId).data;
   const dms = useDms(orgId).data;
-  return useInboxWaiting(orgId) + unreadTotal(channels ?? [], dms ?? []);
+  const taskMentions = useTasksUnread(orgId).mentions;
+  return useInboxWaiting(orgId) + unreadTotal(channels ?? [], dms ?? []) + taskMentions;
 }

@@ -157,8 +157,8 @@ conversation and have to hide whenever the keyboard opens. The phone app keeps i
    (channel, DM, thread, mission, a task's conversation). The keyboard no longer pushes it off (`lib/keyboard-viewport.ts`
    holds the shell at the visual viewport's height while a field has focus).
 2. **The ☰ counts what waits for me behind it.** One red count: the inbox's waiting items (the inbox row's count) plus
-   the tab title's unread total (unread DM messages and mentions of me), plus what Lodi's cursor dropped into the
-   closed menu. Nothing waiting, no count.
+   the tab title's unread total (unread DM messages and mentions of me), plus mentions of me in tasks (Tarefas' red
+   count), plus what Lodi's cursor dropped into the closed menu. Nothing waiting, no count.
 
 Code: web `NavDrawer.tsx` (`NavToggle`, `NavCount`), `hooks/useInboxWaiting.ts` (`useWaitingTotal`), `responsive.css`
 (`.nav-toggle`).
