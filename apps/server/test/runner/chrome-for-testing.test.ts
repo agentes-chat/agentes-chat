@@ -8,6 +8,7 @@ import {
   chromeForTestingProgram,
   chromeForTestingTarget,
   isChromeForTesting,
+  userNamespacesRestricted,
 } from "../../runner/chrome-for-testing";
 import { zipFolder } from "../../runner/zip";
 import { removeDirs, tempDir } from "./helpers";
@@ -43,6 +44,17 @@ test("each system's build and its program inside the zip; none where Chrome for 
     isChromeForTesting(`/h/.agentes-runner/browser/chrome-for-testing-${CHROME_FOR_TESTING_VERSION}/x/chrome`),
   ).toBe(true);
   expect(isChromeForTesting("/opt/google/chrome/chrome")).toBe(false);
+});
+
+test("where AppArmor keeps user namespaces to profiled programs, Chrome for Testing couldn't start: none is fetched", () => {
+  const dir = tempDir("cft-userns-");
+  dirs.push(dir);
+  const file = path.join(dir, "apparmor_restrict_unprivileged_userns");
+  writeFileSync(file, "1\n");
+  expect(userNamespacesRestricted(file)).toBe(true);
+  writeFileSync(file, "0\n");
+  expect(userNamespacesRestricted(file)).toBe(false);
+  expect(userNamespacesRestricted(path.join(dir, "absent"))).toBe(false);
 });
 
 test.skipIf(process.platform === "win32")(

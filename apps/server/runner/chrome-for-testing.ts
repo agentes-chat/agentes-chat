@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { createWriteStream, existsSync } from "node:fs";
+import { createWriteStream, existsSync, readFileSync } from "node:fs";
 import { mkdir, readdir, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -35,6 +35,19 @@ export function chromeForTestingTarget(
   return null;
 }
 
+/**
+ * Whether AppArmor lets only programs with a profile make user namespaces (Ubuntu 23.10 and later). Chrome's sandbox
+ * needs one, and a Chrome outside `/opt/google/chrome` has no profile, so Chrome for Testing couldn't start there:
+ * none is fetched, and the computer keeps saying it needs Google Chrome.
+ */
+export function userNamespacesRestricted(file = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns"): boolean {
+  try {
+    return readFileSync(file, "utf8").trim() === "1";
+  } catch {
+    return false;
+  }
+}
+
 /** The program inside the unpacked zip, relative to its folder. */
 export function chromeForTestingProgram(target: ChromeForTestingTarget): string {
   const top = `chrome-${target}`;
@@ -64,7 +77,8 @@ export class ChromeForTesting {
   private failed: { at: number; why: string } | null = null;
 
   constructor(private readonly opts: ChromeForTestingOptions) {
-    this.target = opts.target === undefined ? chromeForTestingTarget() : opts.target;
+    this.target =
+      opts.target !== undefined ? opts.target : userNamespacesRestricted() ? null : chromeForTestingTarget();
   }
 
   /** Whether this system has a build to fetch. */

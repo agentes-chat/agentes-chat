@@ -957,7 +957,16 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
           />
         </>
       ) : ready && m.browser?.chromeForTesting ? (
-        <GroupedFooter>{t("browser.machine.chromeForTesting")}</GroupedFooter>
+        <>
+          <GroupedFooter>{t("browser.machine.chromeForTesting")}</GroupedFooter>
+          <Gap />
+          <Button
+            variant="secondary"
+            size="sm"
+            label={t("browser.chrome.get")}
+            onPress={() => openPage(CHROME_DOWNLOAD_URL)}
+          />
+        </>
       ) : null}
       {switchedOn && !ready && m.browser?.reason ? (
         <>
