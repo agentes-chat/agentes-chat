@@ -40,6 +40,9 @@ import { inDesktopApp, oauthReturnPath } from "@/lib/desktop";
 import { navigateAway } from "@/lib/navigate";
 import { useToast } from "@/lib/toast";
 
+/** A GitHub organization's login typed: the example in its field, the same one the field's help names. */
+const EXAMPLE_ORG = "acme";
+
 /**
  * Where GitHub sends the person back: the install's and the manifest's returns land on Conectores, in the desktop app's
  * window when it started there (`desktop`: linking a GitHub account always finishes in the browser).
@@ -316,7 +319,7 @@ function CreateServerAppDialog({ open, onClose }: { open: boolean; onClose: () =
                 <Input
                   value={login}
                   onChange={(e) => setLogin(e.target.value)}
-                  placeholder="acme"
+                  placeholder={EXAMPLE_ORG}
                   autoComplete="off"
                   spellCheck={false}
                 />
