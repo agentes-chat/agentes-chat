@@ -37,6 +37,13 @@ const HERE = import.meta.dir;
 const ROOT = join(HERE, "../..");
 /** Every request this late: what is loaded in steps shows each step, as on a phone's network. */
 const LATENCY_MS = 150;
+/**
+ * The longest an older page's answer may take (the network's `LATENCY_MS` and the server's own time) before the scroll
+ * holds for it (`SCROLL`). The server here is PGlite on a shared CI runner: its time follows the runner while the scroll
+ * is paced per frame, so a slow runner had the list wait at the top with nothing wrong in the app (the same commit
+ * passing and failing). Asking late, or drawing a page slowly once it came, still waits at the top.
+ */
+const ANSWER_MS = LATENCY_MS + 200;
 /** A screen's total (both measures, CLS's units) above this fails: a few pixels of one row, never a card's jump. */
 export const LIMIT = 0.002;
 /** How long nothing may change (DOM, requests) before a screen counts as settled, and the most a screen gets. */
@@ -171,33 +178,58 @@ export const MEASURE = String.raw`(() => {
  * - `off`: how far rows on screen moved beyond what the scroll moved them, summed over the frames off by over 1 px.
  * - `wall`: frames spent at the top with older messages still to come (the list stopped there, waiting).
  * - `resized`: rows whose height changed in a frame where none came or went: drawn late, at another height.
+ * - `held`: frames the scroll held still for an older page the server took over `ANSWER_MS` to answer.
+ * - `asks`: each older page the app asked for: how far from the top the list was then (px), how long its answer took
+ *   (ms), and the frames from its answer to its rows on screen.
  */
 export const SCROLL = `(() => {
   const frame = () => new Promise((ok) => requestAnimationFrame(() => {
     const ro = new ResizeObserver(() => { ro.disconnect(); ok(); });
     ro.observe(document.documentElement);
   }));
+  let frameNo = 0;
+  let asks = [];
+  const send = window.fetch;
+  window.fetch = function (input, init) {
+    const url = String(input instanceof Request ? input.url : input);
+    if (!url.includes('/messages?') || !url.includes('before=')) return send.call(this, input, init);
+    const list = document.querySelector('.channel__messages');
+    const ask = { top: list ? Math.round(list.scrollTop) : -1, at: performance.now(), ms: -1, answered: -1, drawn: -1 };
+    asks.push(ask);
+    const done = () => { ask.ms = Math.round(performance.now() - ask.at); ask.answered = frameNo; };
+    return send.call(this, input, init).then((r) => { done(); return r; }, (e) => { done(); throw e; });
+  };
   window.__scroll = async (step, frames, total) => {
     const list = document.querySelector('.channel__messages');
-    const out = { off: 0, worst: 0, wall: 0, resized: 0, frames: 0 };
+    const out = { off: 0, worst: 0, wall: 0, resized: 0, frames: 0, held: 0, asks: [] };
     if (!list) return out;
+    asks = [];
     let changed = false;
     const mo = new MutationObserver(() => { changed = true; });
     mo.observe(list, { childList: true });
     const count = () => list.querySelectorAll('.ac-msg').length;
+    let rows = count();
     for (let f = 0; f < frames; f++) {
       const at = list.scrollTop;
       if (step > 0 && at === 0 && count() >= total) break;
-      if (step > 0 && at === 0) out.wall += 1;
+      // The person waits out a server slower than ANSWER_MS: what the server's runner takes is not the app's doing.
+      const hold = step > 0 && asks.some((a) => a.ms < 0 && performance.now() - a.at > ${ANSWER_MS});
+      if (hold) out.held += 1;
+      else if (step > 0 && at === 0) out.wall += 1;
+      const move = hold ? 0 : step;
       const box = list.getBoundingClientRect();
       // A day's divider goes to the top of its day when older messages of it land above, as the jumps above say: no row moved.
       const before = new Map([...list.children].filter((r) => !r.classList.contains('ac-divider')).map((r) => [r, r.getBoundingClientRect()]).filter(([, r]) => r.height > 0));
-      list.dispatchEvent(new WheelEvent('wheel', { deltaY: -step, bubbles: true }));
-      list.scrollTop = at - step;
+      if (move) list.dispatchEvent(new WheelEvent('wheel', { deltaY: -move, bubbles: true }));
+      list.scrollTop = at - move;
       const asked = at - list.scrollTop;
       changed = false;
       await frame();
+      frameNo += 1;
       out.frames += 1;
+      const now = count();
+      if (now > rows) for (const a of asks) if (a.answered >= 0 && a.drawn < 0) a.drawn = frameNo - a.answered;
+      rows = now;
       let off = 0;
       for (const [row, was] of before) {
         if (!row.isConnected) continue;
@@ -208,6 +240,7 @@ export const SCROLL = `(() => {
       if (off > 1) { out.off += Math.round(off); out.worst = Math.max(out.worst, Math.round(off)); }
     }
     mo.disconnect();
+    out.asks = asks.map(({ top, ms, drawn }) => ({ top, ms, drawn }));
     return out;
   };
 })();`;
@@ -232,6 +265,9 @@ export interface ScrollScore {
   wall: number;
   resized: number;
   frames: number;
+  held?: number;
+  /** Older pages asked for: px from the top then, ms to answer, frames from the answer to its rows on screen. */
+  asks?: { top: number; ms: number; drawn: number }[];
 }
 
 /** What a scroll through got wrong: rows moving by themselves, a wait at the top, and (no anchoring) rows drawn late. */
@@ -523,6 +559,8 @@ async function scrolling(tab: Tab, app: string, ids: Awaited<ReturnType<typeof s
     wall: up.wall,
     resized: up.resized + down.resized,
     frames: up.frames + down.frames,
+    held: up.held,
+    asks: up.asks,
   };
 }
 
@@ -591,11 +629,11 @@ async function main() {
         }
       }
       const scrollTable = [
-        "| Size | Scroll anchoring | Frames | Moved by itself (px) | Waits at the top (frames) | Rows drawn late | Never skipped |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+        "| Size | Scroll anchoring | Frames | Moved by itself (px) | Waits at the top (frames) | Rows drawn late | Never skipped | Held for the server (frames) | Older pages: asked at (px from the top), answered in (ms), drawn after (frames) |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
         ...scrolls.map(
           (r) =>
-            `| ${r.size} | ${r.manualAnchor ? "none (as Safari)" : "Chromium's"} | ${r.score.frames} | ${r.score.off} | ${r.score.wall} | ${r.score.resized} | ${r.manualAnchor ? r.score.whole : "-"} |`,
+            `| ${r.size} | ${r.manualAnchor ? "none (as Safari)" : "Chromium's"} | ${r.score.frames} | ${r.score.off} | ${r.score.wall} | ${r.score.resized} | ${r.manualAnchor ? r.score.whole : "-"} | ${r.score.held ?? 0} | ${(r.score.asks ?? []).map((a) => `${a.top}, ${a.ms}, ${a.drawn}`).join("; ")} |`,
         ),
       ].join("\n");
       const table = `${report(results)}\n\n## Scrolling a long channel\n\n${scrollTable}`;
