@@ -37,13 +37,6 @@ const HERE = import.meta.dir;
 const ROOT = join(HERE, "../..");
 /** Every request this late: what is loaded in steps shows each step, as on a phone's network. */
 const LATENCY_MS = 150;
-/**
- * The longest an older page's answer may take (the network's `LATENCY_MS` and the server's own time) before the scroll
- * holds for it (`SCROLL`). The server here is PGlite on a shared CI runner: its time follows the runner while the scroll
- * is paced per frame, so a slow runner had the list wait at the top with nothing wrong in the app (the same commit
- * passing and failing). Asking late, or drawing a page slowly once it came, still waits at the top.
- */
-const ANSWER_MS = LATENCY_MS + 200;
 /** A screen's total (both measures, CLS's units) above this fails: a few pixels of one row, never a card's jump. */
 export const LIMIT = 0.002;
 /** How long nothing may change (DOM, requests) before a screen counts as settled, and the most a screen gets. */
@@ -178,7 +171,6 @@ export const MEASURE = String.raw`(() => {
  * - `off`: how far rows on screen moved beyond what the scroll moved them, summed over the frames off by over 1 px.
  * - `wall`: frames spent at the top with older messages still to come (the list stopped there, waiting).
  * - `resized`: rows whose height changed in a frame where none came or went: drawn late, at another height.
- * - `held`: frames the scroll held still for an older page the server took over `ANSWER_MS` to answer.
  * - `asks`: each older page the app asked for: how far from the top the list was then (px), how long its answer took
  *   (ms), and the frames from its answer to its rows on screen.
  */
@@ -201,7 +193,7 @@ export const SCROLL = `(() => {
   };
   window.__scroll = async (step, frames, total) => {
     const list = document.querySelector('.channel__messages');
-    const out = { off: 0, worst: 0, wall: 0, resized: 0, frames: 0, held: 0, asks: [] };
+    const out = { off: 0, worst: 0, wall: 0, resized: 0, frames: 0, asks: [] };
     if (!list) return out;
     asks = [];
     let changed = false;
@@ -212,16 +204,12 @@ export const SCROLL = `(() => {
     for (let f = 0; f < frames; f++) {
       const at = list.scrollTop;
       if (step > 0 && at === 0 && count() >= total) break;
-      // The person waits out a server slower than ANSWER_MS: what the server's runner takes is not the app's doing.
-      const hold = step > 0 && asks.some((a) => a.ms < 0 && performance.now() - a.at > ${ANSWER_MS});
-      if (hold) out.held += 1;
-      else if (step > 0 && at === 0) out.wall += 1;
-      const move = hold ? 0 : step;
+      if (step > 0 && at === 0) out.wall += 1;
       const box = list.getBoundingClientRect();
       // A day's divider goes to the top of its day when older messages of it land above, as the jumps above say: no row moved.
       const before = new Map([...list.children].filter((r) => !r.classList.contains('ac-divider')).map((r) => [r, r.getBoundingClientRect()]).filter(([, r]) => r.height > 0));
-      if (move) list.dispatchEvent(new WheelEvent('wheel', { deltaY: -move, bubbles: true }));
-      list.scrollTop = at - move;
+      list.dispatchEvent(new WheelEvent('wheel', { deltaY: -step, bubbles: true }));
+      list.scrollTop = at - step;
       const asked = at - list.scrollTop;
       changed = false;
       await frame();
@@ -265,7 +253,6 @@ export interface ScrollScore {
   wall: number;
   resized: number;
   frames: number;
-  held?: number;
   /** Older pages asked for: px from the top then, ms to answer, frames from the answer to its rows on screen. */
   asks?: { top: number; ms: number; drawn: number }[];
 }
@@ -559,7 +546,6 @@ async function scrolling(tab: Tab, app: string, ids: Awaited<ReturnType<typeof s
     wall: up.wall,
     resized: up.resized + down.resized,
     frames: up.frames + down.frames,
-    held: up.held,
     asks: up.asks,
   };
 }
@@ -616,24 +602,39 @@ async function main() {
       const scrolls: { size: string; manualAnchor: boolean; score: ScrollScore }[] = [];
       const runs = [...SIZES.map((size) => ({ size, manualAnchor: false })), { size: SIZES[0], manualAnchor: true }];
       for (const { size, manualAnchor } of runs) {
-        const tab = await openTab(browser, size, {
-          cookies: ids.cookie,
-          origin: "http://localhost:3999",
-          manualAnchor,
-        });
+        const options = { cookies: ids.cookie, origin: "http://localhost:3999", manualAnchor };
+        const tab = await openTab(browser, size, options);
+        let score: ScrollScore;
         try {
           if (!manualAnchor) results.push(...(await screens(tab, size, "http://localhost:3999", ids)));
-          scrolls.push({ size: size.name, manualAnchor, score: await scrolling(tab, "http://localhost:3999", ids) });
+          score = await scrolling(tab, "http://localhost:3999", ids);
         } finally {
           await tab.close();
         }
+        // Drawing an older page takes about half the frames the app's three screens ahead leave, and frames follow the
+        // runner's CPU while the scroll goes a fixed 60 px a frame: on a busy shared runner the same commit waited at the
+        // top and passed on a rerun. A wait counts when it comes back in a fresh tab; the first try's pages are logged.
+        if (score.wall > 0) {
+          const pages = (score.asks ?? []).map((a) => `${a.top} px, ${a.ms} ms, ${a.drawn} frames`).join("; ");
+          console.error(
+            `SCROLL ${size.name}${manualAnchor ? " (no anchoring)" : ""}: waited ${score.wall} frames at the top (${pages}); once more`,
+          );
+          const again = await openTab(browser, size, options);
+          try {
+            const retry = await scrolling(again, "http://localhost:3999", ids);
+            score = { ...score, wall: retry.wall, asks: retry.asks };
+          } finally {
+            await again.close();
+          }
+        }
+        scrolls.push({ size: size.name, manualAnchor, score });
       }
       const scrollTable = [
-        "| Size | Scroll anchoring | Frames | Moved by itself (px) | Waits at the top (frames) | Rows drawn late | Never skipped | Held for the server (frames) | Older pages: asked at (px from the top), answered in (ms), drawn after (frames) |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| Size | Scroll anchoring | Frames | Moved by itself (px) | Waits at the top (frames) | Rows drawn late | Never skipped | Older pages: asked at (px from the top), answered in (ms), drawn after (frames) |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
         ...scrolls.map(
           (r) =>
-            `| ${r.size} | ${r.manualAnchor ? "none (as Safari)" : "Chromium's"} | ${r.score.frames} | ${r.score.off} | ${r.score.wall} | ${r.score.resized} | ${r.manualAnchor ? r.score.whole : "-"} | ${r.score.held ?? 0} | ${(r.score.asks ?? []).map((a) => `${a.top}, ${a.ms}, ${a.drawn}`).join("; ")} |`,
+            `| ${r.size} | ${r.manualAnchor ? "none (as Safari)" : "Chromium's"} | ${r.score.frames} | ${r.score.off} | ${r.score.wall} | ${r.score.resized} | ${r.manualAnchor ? r.score.whole : "-"} | ${(r.score.asks ?? []).map((a) => `${a.top}, ${a.ms}, ${a.drawn}`).join("; ")} |`,
         ),
       ].join("\n");
       const table = `${report(results)}\n\n## Scrolling a long channel\n\n${scrollTable}`;
