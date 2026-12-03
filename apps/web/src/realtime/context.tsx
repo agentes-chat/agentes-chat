@@ -921,8 +921,19 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
       // Act with undo: an agent message's receipts changed (made, undone, redone): replace the list.
       // A long work moved, updated or ended (ADR 0121): its anchor's line redraws; its card on the board too.
       if (event.type === "agent.work") {
-        cacheMessageWork(qc, orgId, event.channelId, event.work);
-        if (event.work.issue) void qc.invalidateQueries({ queryKey: keys.issues(orgId) });
+        const { work } = event;
+        cacheMessageWork(qc, orgId, event.channelId, work);
+        if (work.issue) void qc.invalidateQueries({ queryKey: keys.issues(orgId) });
+        // The hand-off's report is committed before Done is broadcast. If its own event was missed, read the
+        // active lists again. The merge keeps messages still arriving over the socket.
+        if (work.how === "handed" && work.status === "done" && work.resultMessageId) {
+          const queryKey = work.homeThreadId
+            ? keys.thread(orgId, channelId, work.homeThreadId)
+            : keys.messages(orgId, channelId);
+          const list = qc.getQueryCache().find<Message[]>({ queryKey, exact: true, type: "active" });
+          if (list && !list.state.data?.some((m) => m.id === work.resultMessageId))
+            catchUpLists(api, qc, streams, orgId, channelId);
+        }
       }
       if (event.type === "message.actions") {
         cacheMessageActions(qc, orgId, event.channelId, event.messageId, event.actions);
