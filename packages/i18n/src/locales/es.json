@@ -9985,7 +9985,7 @@
       "authorsExample": "Usuarios de GitHub. Vacío: cualquiera.",
       "authorsInvalid": "Escribe usuarios de GitHub, por ejemplo octocat.",
       "commenters": "Comentarios de",
-      "commentersHint": "Cada miembro cuenta por la cuenta de GitHub con la que inicia sesión. Nadie marcado: comentarios de cualquiera.",
+      "commentersHint": "Cada miembro cuenta por la cuenta de GitHub con la que inicia sesión. Nadie marcado: solo quienes tienen acceso de escritura al repositorio.",
       "commentersSearch": "Buscar miembros",
       "paths": "Solo cuando cambien estos archivos",
       "pathsExample": "Patrones como src/** o *.md. Vacío: cualquier archivo.",

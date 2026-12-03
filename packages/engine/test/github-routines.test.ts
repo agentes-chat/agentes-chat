@@ -284,6 +284,24 @@ describe("firing", () => {
     expect(await runsOf(r.id)).toHaveLength(0);
   });
 
+  test("with no members picked, a comment counts only from people with write access to the repository", async () => {
+    await world();
+    const gh = fakeGitHub({ "/repos/acme/app/pulls/7": pull(), "/repos/acme/app/pulls/7/files": [] });
+    const r = await routine("github.pr_comment");
+    const comment = (id: number, association?: string) =>
+      githubPrEventOf("issue_comment", {
+        action: "created",
+        repository: repoObj,
+        issue: { number: 7, pull_request: {} },
+        comment: { id, body: "Do it", user: OUTSIDER, ...(association ? { author_association: association } : {}) },
+      }) as GitHubPrEvent;
+    expect(await handleGitHubRoutineEvent(deps(gh.http), f.org.id, comment(1, "NONE"))).toBe(0);
+    expect(await handleGitHubRoutineEvent(deps(gh.http), f.org.id, comment(2, "CONTRIBUTOR"))).toBe(0);
+    expect(await handleGitHubRoutineEvent(deps(gh.http), f.org.id, comment(3))).toBe(0);
+    expect(await handleGitHubRoutineEvent(deps(gh.http), f.org.id, comment(4, "COLLABORATOR"))).toBe(1);
+    expect(await runsOf(r.id)).toHaveLength(1);
+  });
+
   test("a comment counts only from the members picked; its text reaches the run as outside data", async () => {
     await world();
     const gh = fakeGitHub({ "/repos/acme/app/pulls/7": pull(), "/repos/acme/app/pulls/7/files": [] });
@@ -384,6 +402,43 @@ describe("polling", () => {
     forgetOrgRepositories(f.org.id);
     await poll();
     expect(await read()).toEqual([]);
+  });
+
+  test("a polled comment carries its author's association, so the default holds there too", async () => {
+    await world();
+    const r = await routine("github.pr_comment", { repos: ["acme/app"] });
+    const at = "2026-06-01T10:00:00Z";
+    const said = (id: number, association: string) => ({
+      id,
+      body: "Do it",
+      user: OUTSIDER,
+      author_association: association,
+      html_url: `https://github.com/acme/app/pull/7#issuecomment-${id}`,
+      issue_url: "https://api.github.test/repos/acme/app/issues/7",
+      created_at: at,
+      updated_at: at,
+    });
+    const gh = fakeGitHub({
+      "/repos/acme/app/issues/comments": [said(1, "NONE"), said(2, "COLLABORATOR")],
+      "/repos/acme/app/pulls/comments": [],
+      "/repos/acme/app/issues": [],
+      "/repos/acme/app/pulls": [],
+      "/repos/acme/app/pulls/7": pull(),
+      "/repos/acme/app/pulls/7/files": [],
+    });
+    const poll = () =>
+      pollGitHub({ db: f.db, github: { app: () => APP, http: gh.http }, publicUrl: "http://agentes.internal:3000" });
+    await poll();
+    await f.db.update(schema.githubPollCursors).set({ since: new Date("2026-01-01T00:00:00Z") });
+    await poll();
+    const jobs = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, GITHUB_ROUTINE_JOB));
+    const events = jobs.map((j) => (j.payload as { event: GitHubPrEvent }).event);
+    expect(events.map((e) => e.comment?.association).sort()).toEqual(["COLLABORATOR", "NONE"]);
+    let fired = 0;
+    for (const e of events)
+      fired += await handleGitHubRoutineEvent({ db: f.db, github: { app: () => APP, http: gh.http } }, f.org.id, e);
+    expect(fired).toBe(1);
+    expect(await runsOf(r.id)).toHaveLength(1);
   });
 
   test("a routine's repository is read where no webhook reaches: new head commits and closes", async () => {

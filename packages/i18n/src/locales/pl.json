@@ -10353,7 +10353,7 @@
       "authorsExample": "Nazwy użytkowników GitHub. Puste: każdy.",
       "authorsInvalid": "Wpisz nazwy użytkowników GitHub, na przykład octocat.",
       "commenters": "Komentarze od",
-      "commentersHint": "Członkowie liczą się według konta GitHub, którym się logują. Nikt nie zaznaczony: komentarze każdego.",
+      "commentersHint": "Członkowie liczą się według konta GitHub, którym się logują. Nikt nie zaznaczony: tylko osoby z prawem zapisu do repozytorium.",
       "commentersSearch": "Szukaj członków",
       "paths": "Tylko gdy zmienią się te pliki",
       "pathsExample": "Wzorce takie jak src/** lub *.md. Puste: dowolny plik.",

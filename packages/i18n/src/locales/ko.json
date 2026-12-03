@@ -9336,7 +9336,7 @@
       "authorsExample": "GitHub 사용자 이름. 비워 두면: 누구나.",
       "authorsInvalid": "GitHub 사용자 이름을 쓰세요(예: octocat).",
       "commenters": "댓글 작성자",
-      "commentersHint": "멤버는 로그인에 쓰는 GitHub 계정으로 판단해요. 아무도 고르지 않으면: 누구의 댓글이든.",
+      "commentersHint": "멤버는 로그인에 쓰는 GitHub 계정으로 판단해요. 아무도 고르지 않으면: 저장소에 쓰기 권한이 있는 사람만.",
       "commentersSearch": "멤버 검색",
       "paths": "이 파일이 바뀔 때만",
       "pathsExample": "src/** 또는 *.md 같은 패턴. 비워 두면: 모든 파일.",

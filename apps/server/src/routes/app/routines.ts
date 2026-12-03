@@ -79,10 +79,9 @@ const GitHubFilterSchema = z
       .openapi({ description: "`owner/name` or `owner/*`; empty: the agent's." }),
     byOurAgents: z.boolean().openapi({ description: "Pull requests our agents opened." }),
     prAuthors: z.array(z.string().max(60)).max(50).openapi({ description: "GitHub usernames; empty: anyone." }),
-    commentAuthors: z
-      .array(z.string().max(100))
-      .max(50)
-      .openapi({ description: "Members (user ids) whose comments count, by their GitHub sign-in; empty: anyone." }),
+    commentAuthors: z.array(z.string().max(100)).max(50).openapi({
+      description: "Members (user ids) whose comments count, by their GitHub sign-in; empty: people with write access.",
+    }),
     paths: z.array(z.string().max(200)).max(50).openapi({ description: "At least one changed file matches." }),
     ignorePaths: z.array(z.string().max(200)).max(50).openapi({ description: "Changed files that don't count." }),
     sameRepoOnly: z.boolean().openapi({ description: "A fork's pull requests are left out." }),

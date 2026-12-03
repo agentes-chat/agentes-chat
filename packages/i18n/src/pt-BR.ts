@@ -10359,7 +10359,7 @@ export const ptBR = {
       authorsInvalid: "Escreva usuários do GitHub, por exemplo octocat.",
       commenters: "Comentários de",
       commentersHint:
-        "Cada membro conta pela conta do GitHub com que entra. Ninguém marcado: comentários de qualquer pessoa.",
+        "Cada membro conta pela conta do GitHub com que entra. Ninguém marcado: só quem tem acesso de escrita ao repositório.",
       commentersSearch: "Buscar membros",
       paths: "Só quando estes arquivos mudarem",
       pathsExample: "Padrões como src/** ou *.md. Vazio: qualquer arquivo.",

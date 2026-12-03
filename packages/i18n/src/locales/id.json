@@ -9383,7 +9383,7 @@
       "authorsExample": "Nama pengguna GitHub. Kosong: siapa saja.",
       "authorsInvalid": "Tulis nama pengguna GitHub, misalnya octocat.",
       "commenters": "Komentar dari",
-      "commentersHint": "Anggota dihitung dari akun GitHub yang mereka pakai untuk masuk. Tidak ada yang dipilih: komentar siapa saja.",
+      "commentersHint": "Anggota dihitung dari akun GitHub yang mereka pakai untuk masuk. Tidak ada yang dipilih: hanya orang dengan akses tulis ke repositori.",
       "commentersSearch": "Cari anggota",
       "paths": "Hanya saat file ini berubah",
       "pathsExample": "Pola seperti src/** atau *.md. Kosong: file apa saja.",

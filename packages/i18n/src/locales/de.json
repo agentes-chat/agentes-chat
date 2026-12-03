@@ -9704,7 +9704,7 @@
       "authorsExample": "GitHub-Benutzernamen. Leer: alle.",
       "authorsInvalid": "Schreib GitHub-Benutzernamen, zum Beispiel octocat.",
       "commenters": "Kommentare von",
-      "commentersHint": "Mitglieder zählen über das GitHub-Konto, mit dem sie sich anmelden. Niemand ausgewählt: Kommentare von allen.",
+      "commentersHint": "Mitglieder zählen über das GitHub-Konto, mit dem sie sich anmelden. Niemand ausgewählt: nur Personen mit Schreibzugriff auf das Repository.",
       "commentersSearch": "Mitglieder suchen",
       "paths": "Nur wenn sich diese Dateien ändern",
       "pathsExample": "Muster wie src/** oder *.md. Leer: jede Datei.",

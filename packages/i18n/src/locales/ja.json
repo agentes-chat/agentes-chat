@@ -9339,7 +9339,7 @@
       "authorsExample": "GitHubのユーザー名。空欄: 誰でも。",
       "authorsInvalid": "GitHubのユーザー名を書いてください (例: octocat)。",
       "commenters": "コメントした人",
-      "commentersHint": "メンバーはサインインに使うGitHubアカウントで判定されます。誰も選ばない場合: 誰のコメントでも。",
+      "commentersHint": "メンバーはサインインに使うGitHubアカウントで判定されます。誰も選ばない場合: リポジトリへの書き込み権限がある人だけ。",
       "commentersSearch": "メンバーを検索",
       "paths": "これらのファイルが変わったときのみ",
       "pathsExample": "src/** や *.md などのパターン。空欄: どのファイルでも。",

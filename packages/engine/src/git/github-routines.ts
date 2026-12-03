@@ -44,7 +44,7 @@ export interface GitHubRoutineFilter {
   byOurAgents: boolean;
   /** GitHub accounts whose pull requests count. Empty (and not `byOurAgents`): anyone's. */
   prAuthors: string[];
-  /** Members whose comments count, by their GitHub sign-in. Empty: anyone's. */
+  /** Members whose comments count, by their GitHub sign-in. Empty: anyone with write access to the repository. */
   commentAuthors: string[];
   /** At least one changed file matches one of these (empty: any file). */
   paths: string[];
@@ -352,6 +352,8 @@ export interface GitHubEventFacts {
   author: string | null;
   /** The member whose GitHub sign-in wrote the comment (comments only). */
   commentAuthorId: string | null;
+  /** GitHub's `author_association` of the comment's author; empty when not known. */
+  commentAssociation?: string;
   isComment: boolean;
   /** Null: not known (its branch's repository wasn't read). */
   fromFork: boolean | null;
@@ -367,7 +369,12 @@ export function matchesGitHubFilter(f: GitHubRoutineFilter, x: GitHubEventFacts)
     const listed = x.author !== null && f.prAuthors.some((l) => l.toLowerCase() === x.author?.toLowerCase());
     if (!(listed || (f.byOurAgents && x.byOurAgent))) return false;
   }
-  if (x.isComment && f.commentAuthors.length > 0 && !f.commentAuthors.includes(x.commentAuthorId ?? "")) return false;
+  // With no members picked, only people with write access: on a public repository anyone can comment.
+  if (x.isComment) {
+    const picked = f.commentAuthors.length > 0;
+    if (picked ? !f.commentAuthors.includes(x.commentAuthorId ?? "") : !WRITERS.includes(x.commentAssociation ?? ""))
+      return false;
+  }
   if (f.sameRepoOnly && x.fromFork !== false) return false;
   if (f.paths.length > 0 || f.ignorePaths.length > 0) {
     if (!x.paths) return false;
@@ -421,6 +428,7 @@ export async function handleGitHubRoutineEvent(deps: GitHubRoutineDeps, orgId: s
     byOurAgent,
     author: facts.author?.login ?? null,
     commentAuthorId: commentMember?.id ?? null,
+    commentAssociation: e.comment?.association,
     isComment: Boolean(e.comment),
     fromFork,
     paths: facts.paths,

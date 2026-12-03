@@ -9645,7 +9645,7 @@
       "authorsExample": "GitHub kullanıcı adları. Boş: herkes.",
       "authorsInvalid": "GitHub kullanıcı adları yazın, örneğin octocat.",
       "commenters": "Yorum yapan",
-      "commentersHint": "Üyeler, giriş yaptıkları GitHub hesabıyla sayılır. Kimse seçilmezse: herkesin yorumu.",
+      "commentersHint": "Üyeler, giriş yaptıkları GitHub hesabıyla sayılır. Kimse seçilmezse: yalnızca depoya yazma erişimi olanlar.",
       "commentersSearch": "Üye ara",
       "paths": "Yalnızca bu dosyalar değiştiğinde",
       "pathsExample": "src/** veya *.md gibi kalıplar. Boş: herhangi bir dosya.",

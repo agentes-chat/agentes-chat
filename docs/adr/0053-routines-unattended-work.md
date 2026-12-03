@@ -343,8 +343,10 @@ is installed or GitHub connected (`githubEventsReach`); otherwise it is `needs_w
 
 The job reads the pull request (where its branch lives, its changed files) and checks each routine's filters
 (`routines.event_filter`, `git/github-routines.ts`): repositories (empty: the agent's), pull requests our agents opened
-or these GitHub accounts', comments from these members (by their GitHub sign-in), changed files to include and
-ignore, and same-repository branches only (on by default: a fork's pull request fires nothing). What a filter asks and
+or these GitHub accounts', comments from these members (by their GitHub sign-in; with nobody picked, only from
+people with write access to the repository, GitHub's `author_association` `OWNER`, `MEMBER` or `COLLABORATOR`, since
+anyone can comment on a public repository; the poller reads the same field from GitHub's comment listings, and a
+comment whose association isn't known doesn't pass), changed files to include and ignore, and same-repository branches only (on by default: a fork's pull request fires nothing). What a filter asks and
 the job couldn't learn doesn't pass. A repository the routine's agent may not use (`agent_repositories`) fires
 nothing, and a filter can't name one. A pull request's events run in a line of their own, at most `maxRunsPerPr` new
 runs of it a day (5 by default), so an agent pushing to the pull request its routine watches stops there; what our

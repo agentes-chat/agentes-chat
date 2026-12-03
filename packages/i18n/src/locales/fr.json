@@ -10038,7 +10038,7 @@
       "authorsExample": "Noms d'utilisateur GitHub. Vide : n'importe qui.",
       "authorsInvalid": "Écrivez des noms d'utilisateur GitHub, par exemple octocat.",
       "commenters": "Commentaires de",
-      "commentersHint": "Chaque membre compte par le compte GitHub avec lequel il se connecte. Personne de coché : les commentaires de tout le monde.",
+      "commentersHint": "Chaque membre compte par le compte GitHub avec lequel il se connecte. Personne de coché : seulement les personnes avec un accès en écriture au dépôt.",
       "commentersSearch": "Rechercher des membres",
       "paths": "Seulement quand ces fichiers changent",
       "pathsExample": "Motifs comme src/** ou *.md. Vide : n'importe quel fichier.",

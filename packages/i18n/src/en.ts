@@ -10434,7 +10434,8 @@ export const en = {
       authorsExample: "GitHub usernames. Empty: anyone.",
       authorsInvalid: "Write GitHub usernames, such as octocat.",
       commenters: "Comments from",
-      commentersHint: "Members count by the GitHub account they sign in with. Nobody picked: anyone's comments.",
+      commentersHint:
+        "Members count by the GitHub account they sign in with. Nobody picked: only people with write access to the repository.",
       commentersSearch: "Search members",
       paths: "Only when these files change",
       pathsExample: "Patterns such as src/** or *.md. Empty: any file.",

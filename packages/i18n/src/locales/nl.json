@@ -9745,7 +9745,7 @@
       "authorsExample": "GitHub-gebruikersnamen. Leeg: iedereen.",
       "authorsInvalid": "Schrijf GitHub-gebruikersnamen, bijvoorbeeld octocat.",
       "commenters": "Reacties van",
-      "commentersHint": "Leden tellen via het GitHub-account waarmee ze inloggen. Niemand aangevinkt: reacties van iedereen.",
+      "commentersHint": "Leden tellen via het GitHub-account waarmee ze inloggen. Niemand aangevinkt: alleen mensen met schrijftoegang tot de repository.",
       "commentersSearch": "Leden zoeken",
       "paths": "Alleen als deze bestanden veranderen",
       "pathsExample": "Patronen zoals src/** of *.md. Leeg: elk bestand.",

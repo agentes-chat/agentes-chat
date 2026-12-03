@@ -10051,7 +10051,7 @@
       "authorsExample": "Nomi utente GitHub. Vuoto: chiunque.",
       "authorsInvalid": "Scrivi nomi utente GitHub, per esempio octocat.",
       "commenters": "Commenti di",
-      "commentersHint": "Ogni membro conta per l'account GitHub con cui accede. Nessuno selezionato: i commenti di chiunque.",
+      "commentersHint": "Ogni membro conta per l'account GitHub con cui accede. Nessuno selezionato: solo chi ha accesso in scrittura al repository.",
       "commentersSearch": "Cerca membri",
       "paths": "Solo quando cambiano questi file",
       "pathsExample": "Modelli come src/** o *.md. Vuoto: qualsiasi file.",

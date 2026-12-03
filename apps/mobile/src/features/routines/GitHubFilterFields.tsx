@@ -105,14 +105,7 @@ export function GitHubFilterFields({
       )}
       {event === "github.pr_comment" ? (
         <>
-          <GroupedHeader
-            hint={{
-              name: t("common.about", { label: t("routines.github.commenters") }),
-              text: t("routines.github.commentersHint"),
-            }}
-          >
-            {t("routines.github.commenters")}
-          </GroupedHeader>
+          <GroupedHeader>{t("routines.github.commenters")}</GroupedHeader>
           <GroupedList>
             {members.map((m) => {
               const on = value.commentAuthors.includes(m.userId);
@@ -133,6 +126,7 @@ export function GitHubFilterFields({
               );
             })}
           </GroupedList>
+          <GroupedFooter>{t("routines.github.commentersHint")}</GroupedFooter>
         </>
       ) : null}
       <View style={styles.gap} />

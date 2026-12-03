@@ -4907,7 +4907,7 @@ export interface GitHubRoutineFilter {
   byOurAgents: boolean;
   /** GitHub usernames whose pull requests count; empty: anyone's. */
   prAuthors: string[];
-  /** Members (user ids) whose comments count, by their GitHub sign-in; empty: anyone's. */
+  /** Members (user ids) whose comments count, by their GitHub sign-in; empty: people with write access to the repository. */
   commentAuthors: string[];
   /** At least one changed file matches one of these; empty: any file. */
   paths: string[];

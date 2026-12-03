@@ -9382,7 +9382,7 @@
       "authorsExample": "GitHub 用户名。留空：任何人。",
       "authorsInvalid": "请填写 GitHub 用户名，例如 octocat。",
       "commenters": "评论者",
-      "commentersHint": "成员按其登录所用的 GitHub 账号识别。未选择任何人：任何人的评论都算。",
+      "commentersHint": "成员按其登录所用的 GitHub 账号识别。未选择任何人：只算对仓库有写入权限的人。",
       "commentersSearch": "搜索成员",
       "paths": "仅当这些文件变化时",
       "pathsExample": "如 src/** 或 *.md 的模式。留空：任何文件。",
