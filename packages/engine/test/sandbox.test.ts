@@ -1041,7 +1041,7 @@ describe("the agent's computer API", () => {
     await set({ brainAccountId: account?.id ?? null });
     // Its key comes back by itself: the shared Vault key is named as the variable it waits for.
     expect(await agentOwnMcp(f.db, { ...turn, account: { id: account?.id, label: "Max", status: "active" } })).toEqual({
-      servers: [{ name: "notes", keys: ["NOTES_TOKEN"] }],
+      servers: [{ name: "notes", auto: ["NOTES_TOKEN"] }],
     });
     expect((await getAgentComputer(f.db, f.owner.id, f.org.id, f.agent.id)).ownMcp?.plan).toEqual({
       label: "Max",
@@ -1085,13 +1085,13 @@ describe("the agent's computer API", () => {
     // What it waits for is linked by name and it's ready; a variable with a default waits for a pick in Advanced.
     expect(await view()).toMatchObject({ tools: ["delete_all", "search"], keys: [], auto: ["NOTES_API_TOKEN"] });
     expect(await view()).toMatchObject({ missing: [], hidden: [] });
-    expect(await agentOwnMcp(f.db, turn)).toEqual({ servers: [{ name: "notes", keys: ["NOTES_API_TOKEN"] }] });
+    expect(await agentOwnMcp(f.db, turn)).toEqual({ servers: [{ name: "notes", auto: ["NOTES_API_TOKEN"] }] });
     // Hiding a tool narrows: anyone who manages the agent. Each turn carries it.
     expect((await put(bia.id, [{ name: "notes", hidden: ["delete_all"] }])).servers?.[0]?.hidden).toEqual([
       "delete_all",
     ]);
     expect(await agentOwnMcp(f.db, turn)).toEqual({
-      servers: [{ name: "notes", keys: ["NOTES_API_TOKEN"], hidden: ["delete_all"] }],
+      servers: [{ name: "notes", auto: ["NOTES_API_TOKEN"], hidden: ["delete_all"] }],
     });
     // Showing it again widens: only whoever connected the computer.
     await expect(put(bia.id, [{ name: "notes" }])).rejects.toMatchObject({ code: "machine.not_owner" });
@@ -1101,9 +1101,13 @@ describe("the agent's computer API", () => {
     // A runner that can't hide tools gets none of a server that hides some, and hiding there is refused.
     await machine({ protocol: OWN_MCP_TOOLS_PROTOCOL - 1 });
     expect(await agentOwnMcp(f.db, turn)).toBeNull();
-    await expect(put(f.owner.id, [{ name: "notes", hidden: ["search"] }])).rejects.toMatchObject({
+    await expect(put(f.owner.id, [{ name: "notes", hidden: ["delete_all", "search"] }])).rejects.toMatchObject({
       code: "machine.own_mcp_blocked",
     });
+    // What it already hid still saves there, so other changes aren't stuck behind it.
+    expect((await put(f.owner.id, [{ name: "notes", hidden: ["delete_all"] }])).servers?.[0]?.hidden).toEqual([
+      "delete_all",
+    ]);
     await machine({ protocol: OWN_MCP_TOOLS_PROTOCOL });
     // The key leaves the Vault: the server says what it needs.
     await f.db.delete(schema.vaultItems).where(eq(schema.vaultItems.keyName, "NOTES_API_TOKEN"));

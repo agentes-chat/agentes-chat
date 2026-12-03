@@ -31,8 +31,9 @@ const { agentRuns, agents, approvals } = schema;
  * The computer owner's MCP servers a Claude Code turn loads (ADR 0032, addendum 2026-12-02), as the turn's request
  * carries them: `personalMcp` for a runner before `LOCAL_MCP_PROTOCOL`, else `localMcp` by name. A server with Vault
  * keys gets them sealed to a one-use key of the computer, each bound to that server and variable (`vaultAad` use
- * `mcp`), released for the person behind the run like a command's (ADR 0144). A server whose keys can't be released
- * (not shared, "See the Vault" off, a routine that doesn't lend them) is left out of the turn; the others load.
+ * `mcp`), released for the person behind the run like a command's (ADR 0144). A server whose picked keys can't be
+ * released (not shared, "See the Vault" off, a routine that doesn't lend them) is left out of the turn; one linked by
+ * name only (`auto`) loads without the keys it can't have; the others load.
  * `warm`: nothing is released, and a turn with keys is not warmed (null): its process starts with the keys.
  */
 export async function ownMcpFields(
@@ -58,21 +59,23 @@ export async function ownMcpFields(
     const hidden = own.servers.find((s) => s.name === name)?.hidden;
     return hidden?.length ? { hidden } : {};
   };
-  const plain = own.servers.filter((s) => !s.keys?.length).map((s) => ({ name: s.name, ...hiding(s.name) }));
-  const keyed = own.servers.filter((s) => s.keys?.length);
-  if (keyed.length === 0) return { localMcp: { servers: plain } };
-  if (warm) return null;
-  const sealed = await sealKeys(deps, turn, agent, keyed, signal).catch(() => null);
-  if (!sealed) return { localMcp: { servers: plain } };
-  const servers = [...plain, ...sealed.servers.map((s) => ({ ...s, ...hiding(s.name) }))];
-  return { localMcp: { servers, keyId: sealed.keyId } };
+  const keyed = own.servers.filter((s) => s.keys?.length || s.auto?.length);
+  const plain = own.servers.filter((s) => !keyed.includes(s)).map((s) => ({ name: s.name }));
+  if (keyed.length && warm) return null;
+  const sealed = keyed.length ? await sealKeys(deps, turn, agent, keyed, signal).catch(() => null) : null;
+  // A server whose keys are only linked by name loads without the ones this turn can't have, as it did before.
+  const linkedOnly = keyed
+    .filter((s) => !s.keys?.length && !sealed?.servers.some((x) => x.name === s.name))
+    .map((s) => ({ name: s.name }));
+  const servers = [...plain, ...linkedOnly, ...(sealed?.servers ?? [])].map((s) => ({ ...s, ...hiding(s.name) }));
+  return { localMcp: { servers, ...(sealed ? { keyId: sealed.keyId } : {}) } };
 }
 
 async function sealKeys(
   deps: { db: Database; vault?: VaultDeps; hub?: MachineCaller },
   turn: { orgId: string; agentId: string; runId: string; session?: { machineId: string } },
   agent: AgentScope,
-  keyed: { name: string; keys?: string[] }[],
+  keyed: { name: string; keys?: string[]; auto?: string[] }[],
   signal?: AbortSignal,
 ): Promise<{ keyId: string; servers: NonNullable<LocalMcpTurn["servers"]> } | null> {
   const { vault, hub } = deps;
@@ -87,9 +90,14 @@ async function sealKeys(
   const released: { server: string; keys: { name: string; value: string; itemId: string }[] }[] = [];
   for (const s of keyed) {
     const names = s.keys ?? [];
-    if (!(await lent(names))) continue;
-    const keys = await releaseVaultKeys(vault, run, names).catch(() => null);
-    if (keys) released.push({ server: s.name, keys });
+    if (names.length && !(await lent(names))) continue;
+    const keys = names.length ? await releaseVaultKeys(vault, run, names).catch(() => null) : [];
+    if (!keys) continue;
+    // A key linked by its name only is the server's if this turn may have it: without it the server loads as before.
+    for (const name of s.auto ?? []) {
+      if (await lent([name])) keys.push(...(await releaseVaultKeys(vault, run, [name]).catch(() => [])));
+    }
+    if (keys.length) released.push({ server: s.name, keys });
   }
   if (released.length === 0) return null;
   const key = await requestVaultKey(hub, machineId, agent, "give Vault keys to MCP servers", signal);

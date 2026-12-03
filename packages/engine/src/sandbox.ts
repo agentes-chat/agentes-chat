@@ -654,7 +654,8 @@ export async function setAgentOwnMcp(
             "machine.own_mcp_invalid",
           );
         }
-        if (machine.protocol < OWN_MCP_TOOLS_PROTOCOL) {
+        const was = current.find((c) => c.name === p.name)?.hidden ?? [];
+        if (machine.protocol < OWN_MCP_TOOLS_PROTOCOL && p.hidden.some((h) => !was.includes(h))) {
           throw new ValidationError(OWN_MCP_BLOCKED.runner, "machine.own_mcp_blocked");
         }
       }
@@ -730,14 +731,14 @@ const OWN_MCP_BLOCKED: Record<OwnMcpBlock, string> = {
 };
 
 /** What a turn loads of the owner's servers: every one (`personal`, a runner before 100), or these by name. */
-export type OwnMcpTurn = { personal: true } | { servers: OwnMcpPick[] };
+export type OwnMcpTurn = { personal: true } | { servers: (OwnMcpPick & { auto?: string[] })[] };
 
 /**
  * `ClaudeCodeBrainDeps.ownMcp`: only for a turn on the very computer it was turned on for: on any other computer (a
  * move, a lent one) it is off. A runner at `LOCAL_MCP_PROTOCOL` gets the picked servers by name (every reported one
  * when the column is null), with a saved account too; an older one every server or none, never with a saved account,
- * and never when only some were picked. Each server's keys are the picked ones and those its variables name
- * (`linkedKeys`); its hidden tools go with it, and a runner before `OWN_MCP_TOOLS_PROTOCOL`, which can't hide them,
+ * and never when only some were picked. Each server's keys are the picked ones (`keys`) and those its variables name
+ * (`linkedKeys`, `auto`: a turn loads the server without one it can't release); its hidden tools go with it, and a runner before `OWN_MCP_TOOLS_PROTOCOL`, which can't hide them,
  * gets none of a server that hides some.
  */
 export async function agentOwnMcp(
@@ -762,8 +763,14 @@ export async function agentOwnMcp(
     waits && machine.pairedByUserId ? await vaultKeysFor(db, turn.orgId, turn.agentId, machine.pairedByUserId) : null;
   const servers = picks.map((p) => {
     const server = reported.find((s) => s.name === p.name);
-    const keys = [...(p.keys ?? []), ...(server ? linkedKeys(server, p, vault) : [])].slice(0, LOCAL_MCP_LIMITS.keys);
-    return { name: p.name, ...(keys.length ? { keys } : {}), ...(p.hidden?.length ? { hidden: p.hidden } : {}) };
+    const keys = p.keys ?? [];
+    const auto = (server ? linkedKeys(server, p, vault) : []).slice(0, LOCAL_MCP_LIMITS.keys - keys.length);
+    return {
+      name: p.name,
+      ...(keys.length ? { keys } : {}),
+      ...(auto.length ? { auto } : {}),
+      ...(p.hidden?.length ? { hidden: p.hidden } : {}),
+    };
   });
   return servers.length > 0 ? { servers } : null;
 }
