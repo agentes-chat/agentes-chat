@@ -2011,7 +2011,7 @@ export function createSandboxToolSource(
     description: info.managed
       ? `Nobody can allow folders on "${info.name}": this only says so.`
       : `Ask the owner of the connected computer "${info.name}" to let you use a folder outside your own folder (a project, documents). They answer on that computer; only they can allow it. Give its absolute path and a short reason in the people's language. Returns at once: if it is already allowed you can use it now; otherwise you are woken in this conversation when they answer, so tell the people you asked and end your turn (don't retry or wait).`,
-    scope: SANDBOX_SCOPE,
+    scope: SANDBOX_FILES_SCOPE,
     inputSchema: {
       type: "object",
       properties: {

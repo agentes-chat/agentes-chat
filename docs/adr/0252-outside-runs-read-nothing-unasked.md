@@ -89,7 +89,7 @@ the locked turn's MCP config kept only our bridge, so the owner's MCP servers th
 2026-12-02) went too. An agent that reads untrusted text had to keep a shell to keep its files or its servers.
 
 1. **"Files only" is the middle level of Run code.** A new built-in scope, `sandbox:files`, carries `read_file`,
-   `write_file`, `list_files` and `review_media`. `sandbox:run` implies it (`impliedByWrite`), so every agent with Run
+   `write_file`, `list_files`, `review_media` and `request_folder_access`. `sandbox:run` implies it (`impliedByWrite`), so every agent with Run
    code keeps its file tools and no migration is needed. On the Access screen the running-code area reads Sem acesso,
    Só arquivos, Ler e escrever (`levelWord`), on the web and on the phone. Like Run code, "all tools" never covers it.
 2. **A computer-brain agent at "Files only"** (`sandbox:files` without `sandbox:run`) gets `turnLock` = `files`. On

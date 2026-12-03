@@ -158,6 +158,20 @@ describe("access", () => {
   });
 });
 
+describe("Files only (sandbox:files)", () => {
+  test("its file tools and the way to ask for a folder, never a command", async () => {
+    f = await setup({ machines: true, reply: () => ({ chunks: ["ok"] }) });
+    await connectedComputer(f, {});
+    await f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.agentId, f.agent.id));
+    await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "sandbox:files" }]);
+    const names = (await f.tools?.list(await runCtx()))?.map((t) => t.name) ?? [];
+    expect(names).toEqual(
+      expect.arrayContaining(["read_file", "write_file", "list_files", "review_media", "request_folder_access"]),
+    );
+    for (const off of ["run_code", "run_skill_script", "start_task", "keep_running"]) expect(names).not.toContain(off);
+  });
+});
+
 describe("limits", () => {
   test("a command the system killed (137) most likely ran out of memory; one a person stopped didn't", async () => {
     f = await setup({ machines: true, reply: () => ({ chunks: ["ok"] }) });
