@@ -23446,6 +23446,9 @@
   "routines.github.reposInvalid": {
     "value": "Write each repository as owner/name, such as octo-org/app."
   },
+  "routines.github.reposPlaceholder": {
+    "value": "octo-org/app"
+  },
   "routines.github.byOurAgents": {
     "value": "Only pull requests our agents opened"
   },
@@ -23457,6 +23460,9 @@
   },
   "routines.github.authorsInvalid": {
     "value": "Write GitHub usernames, such as octocat."
+  },
+  "routines.github.authorsPlaceholder": {
+    "value": "octocat"
   },
   "routines.github.commenters": {
     "value": "Comments from"
@@ -23481,6 +23487,9 @@
   },
   "routines.github.pathsInvalid": {
     "value": "Keep each pattern under 200 characters."
+  },
+  "routines.github.pathsPlaceholder": {
+    "value": "src/**"
   },
   "routines.github.sameRepoOnly": {
     "value": "Skip pull requests from forks"

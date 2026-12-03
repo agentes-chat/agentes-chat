@@ -43,7 +43,7 @@ export function GitHubRoutineFilters({
         onChange={(repos) => set({ repos })}
         split={splitRepos}
         inputMode="text"
-        placeholder="octo-org/app"
+        placeholder={t("routines.github.reposPlaceholder")}
         invalidText={t("routines.github.reposInvalid")}
       />
       <label htmlFor="nr-gh-agents" className="scope-row">
@@ -62,7 +62,7 @@ export function GitHubRoutineFilters({
         onChange={(prAuthors) => set({ prAuthors })}
         split={splitLogins}
         inputMode="text"
-        placeholder="octocat"
+        placeholder={t("routines.github.authorsPlaceholder")}
         invalidText={t("routines.github.authorsInvalid")}
       />
       {event === "github.pr_comment" && (
@@ -85,7 +85,7 @@ export function GitHubRoutineFilters({
         onChange={(paths) => set({ paths })}
         split={splitPaths}
         inputMode="text"
-        placeholder="src/**"
+        placeholder={t("routines.github.pathsPlaceholder")}
         invalidText={t("routines.github.pathsInvalid")}
       />
       <AddressList
@@ -96,7 +96,7 @@ export function GitHubRoutineFilters({
         onChange={(ignorePaths) => set({ ignorePaths })}
         split={splitPaths}
         inputMode="text"
-        placeholder="src/**"
+        placeholder={t("routines.github.pathsPlaceholder")}
         invalidText={t("routines.github.pathsInvalid")}
       />
       <label htmlFor="nr-gh-forks" className="scope-row">
