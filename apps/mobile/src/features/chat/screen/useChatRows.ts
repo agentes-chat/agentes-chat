@@ -137,11 +137,17 @@ export function useChatRows({
     const withRelays = (rows: Row[]): Row[] =>
       relays.relays.size === 0 && relays.standIns.size === 0
         ? rows
-        : rows.map((row) => {
+        : rows.map((row, i) => {
             if (row.kind !== "message") return row;
             const relay = relays.relays.get(row.message.id);
             const standIn = relays.standIns.get(row.message.id);
-            return relay ? { ...row, relay } : standIn ? { ...row, standIn, grouped: false } : row;
+            if (relay) return { ...row, relay };
+            if (standIn) return { ...row, standIn, grouped: false };
+            // Under a pair row, a card of the same agent shows its face and name again, as on the web.
+            const prev = rows[i - 1];
+            return row.grouped && prev?.kind === "message" && relays.standIns.has(prev.message.id)
+              ? { ...row, grouped: false, above: undefined }
+              : row;
           });
     const folded = (m: Message) => relays.relayed.has(m.id) && !relays.standIns.has(m.id);
     if (isThread && threadId) {

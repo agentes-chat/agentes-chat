@@ -66,6 +66,8 @@ async function postOfToday(
         isNull(messages.deletedAt),
         sql`${messages.meta} -> 'routine' ->> 'id' = ${brief.routineId}`,
         sql`not (${messages.meta} ? 'media')`,
+        // A sealed post (ADR 0190) keeps its words in `meta.sealedBody`, its body a stub: never added to.
+        sql`coalesce(${messages.meta} ->> 'confidential', '') <> 'true'`,
       ),
     )
     .orderBy(desc(messages.createdAt))
@@ -169,7 +171,7 @@ export async function deliverRoutineReport(
       const [message] = await tx
         .update(messages)
         .set({
-          body: `${today.body}\n\n${text}`,
+          body: `${today.body}\n\n${text.trim()}`,
           meta: {
             ...today.meta,
             ...(artifacts.length > 0 ? { artifacts } : {}),

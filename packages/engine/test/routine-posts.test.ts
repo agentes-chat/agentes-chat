@@ -81,6 +81,17 @@ test("a routine that posts again in the same place the same day adds to its firs
     ["reported", posted[0]?.id ?? null],
   ]);
   expect((await f.db.select().from(schema.notifications)).length).toBe(notified);
+
+  // A sealed post (ADR 0190) keeps its words apart from its body: the next repeat is a message of its own.
+  const night = "Testes à noite: 43 passaram.";
+  said.push(night);
+  await f.db
+    .update(schema.messages)
+    .set({ meta: { ...posted[0]?.meta, confidential: true } })
+    .where(eq(schema.messages.id, posted[0]?.id ?? ""));
+  await runRoutineNow(routineDeps(f), f.owner.id, f.org.id, routine.id);
+  await drainOutbox(f.db, f.handlers);
+  expect((await messagesIn(f, f.general.id)).map((m) => m.body)).toEqual([`${said[0]}\n\n${said[1]}`, night]);
 });
 
 test("a watch routine with news that needs the agent hands off once: one notice, one run that tells the people", async () => {
