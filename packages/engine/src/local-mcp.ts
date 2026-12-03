@@ -54,13 +54,18 @@ export async function ownMcpFields(
   const own = await agentOwnMcp(deps.db, turn);
   if (!own) return {};
   if ("personal" in own) return { personalMcp: true };
-  const plain = own.servers.filter((s) => !s.keys?.length).map((s) => ({ name: s.name }));
+  const hiding = (name: string) => {
+    const hidden = own.servers.find((s) => s.name === name)?.hidden;
+    return hidden?.length ? { hidden } : {};
+  };
+  const plain = own.servers.filter((s) => !s.keys?.length).map((s) => ({ name: s.name, ...hiding(s.name) }));
   const keyed = own.servers.filter((s) => s.keys?.length);
   if (keyed.length === 0) return { localMcp: { servers: plain } };
   if (warm) return null;
   const sealed = await sealKeys(deps, turn, agent, keyed, signal).catch(() => null);
   if (!sealed) return { localMcp: { servers: plain } };
-  return { localMcp: { servers: [...plain, ...sealed.servers], keyId: sealed.keyId } };
+  const servers = [...plain, ...sealed.servers.map((s) => ({ ...s, ...hiding(s.name) }))];
+  return { localMcp: { servers, keyId: sealed.keyId } };
 }
 
 async function sealKeys(
@@ -135,6 +140,27 @@ export function localMcpTool(name: string): { server: string; tool: string } | n
   return { server: m[1], tool: m[2] };
 }
 
+/** Claude Code's name for a server in its tools' names: each character outside `[A-Za-z0-9_-]` becomes `_`. */
+const toolServerName = (server: string) => server.replace(/[^A-Za-z0-9_-]/g, "_");
+
+/**
+ * Whether whoever manages the agent hid this tool of the owner's server from it (`OwnMcpPick.hidden`). The runner
+ * already keeps it out of the model's tools (`OWN_MCP_TOOLS_PROTOCOL`); this refuses a call that reaches us anyway.
+ */
+async function hiddenTool(
+  db: Database,
+  ctx: { orgId: string; agentId: string },
+  local: { server: string; tool: string },
+) {
+  const [row] = await db
+    .select({ servers: agents.ownMcpServers })
+    .from(agents)
+    .where(and(eq(agents.orgId, ctx.orgId), eq(agents.id, ctx.agentId)));
+  return (row?.servers ?? []).some(
+    (s) => toolServerName(s.name) === local.server && (s.hidden ?? []).includes(local.tool),
+  );
+}
+
 /** Most cards a run opens for these tools in 10 minutes: past it the agent is told to go on with what it may do. */
 export const LOCAL_TOOL_CARDS = 10;
 
@@ -162,6 +188,12 @@ export async function localToolPrompt(
   const name = typeof args.tool_name === "string" ? args.tool_name.slice(0, 64) : "";
   const local = localMcpTool(name);
   if (!local || !ctx.runId) return null;
+  if (await hiddenTool(db, ctx, local)) {
+    return deny(
+      `${local.tool} of ${local.server} is hidden from you: whoever manages you turned it off in your tools. Don't call it; go on with the tools you have, or say what you need.`,
+      "hidden",
+    );
+  }
   const level = await approvalsLevelOf(db, ctx.orgId, ctx.agentId);
   if (level === "never") return allow();
   const rule = { orgId: ctx.orgId, agentId: ctx.agentId, connectionId: null };
