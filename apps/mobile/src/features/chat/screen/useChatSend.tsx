@@ -15,6 +15,7 @@ import {
 } from "@agenteschat/client";
 import { type FoundKey, looksLikeApiKey, withoutApiKeys } from "@agenteschat/client/lib/api-key-text";
 import { canTalk } from "@agenteschat/client/lib/audience";
+import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import { errorText, sendFailureOf, sendNeedsEdit } from "@agenteschat/client/lib/errors";
 import { offersEveryone } from "@agenteschat/client/lib/everyone";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@agenteschat/client/lib/files";
@@ -217,13 +218,17 @@ export function useChatSend({
   }, []);
   // "Citar" on a passage of a message (its "Selecionar texto"): a quote at the field's caret, its source kept beside the
   // draft (`rememberQuote`) and sent with the words that still hold it (`takeQuotes`). The field's draft key.
-  const quoteKey = threadId ? `${channelId}:${threadId}` : channelId;
+  const quoteKey = draftKeyOf(channelId, threadId);
   const [quoteInsert, setQuoteInsert] = useState<ComposerProps["insert"]>(null);
   const quoteText = useCallback(
-    (passage: string, messageId: string) =>
+    (passage: string, messageId: string) => {
+      // Once: a field mounted again (its conversation's rights changed) gets the same request and must not quote twice.
+      let done = false;
       setQuoteInsert({
         at: Date.now(),
         apply: (draft: string, caret: number) => {
+          if (done) return null;
+          done = true;
           if (draftQuotes(quoteKey, draft).length >= MAX_QUOTES) {
             toast({ title: t("channel.quoteFull", { max: MAX_QUOTES }), icon: "x" });
             return null;
@@ -231,7 +236,8 @@ export function useChatSend({
           rememberQuote(quoteKey, passage, { kind: "message", messageId });
           return insertQuote(draft, caret, passage);
         },
-      }),
+      });
+    },
     [quoteKey, toast, t],
   );
   const takeQuotes = (text: string): { quotes?: DraftQuote[] } => {
