@@ -390,5 +390,7 @@ the app asks for broad repository permissions while each call's token holds only
   or linkable: GitHub through the app where there is one, the others through Better Auth's `link-social` (the same
   email only). Unlinking never removes the last way in (`sign_in.last`): a password, or another provider this server
   signs in with. A GitHub account linked through the app on a server without GitHub sign-in never counts as one.
+- **Phone.** Conta lists the linked providers with Unlink, and GitHub to link through the app. Linking Google or Apple
+  needs a browser session, so it is on the web only.
 - **Not done.** Choosing the organization or the name on the phone (it creates under the owner's account with the
-  default name), and a sign-in list on the phone.
+  default name).

@@ -245,7 +245,6 @@ function RemoveInstallationDialog({
 export function useCreateServerApp() {
   const [open, setOpen] = useState(false);
   return {
-    pending: false,
     run: () => setOpen(true),
     dialog: <CreateServerAppDialog open={open} onClose={() => setOpen(false)} />,
   };

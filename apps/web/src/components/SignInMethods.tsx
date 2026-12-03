@@ -1,5 +1,6 @@
-import { type SignInMethod, type SignInProvider, useSignIns, useUnlinkSignIn } from "@agenteschat/client";
+import { type SignInMethod, useSignIns, useUnlinkSignIn } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { SIGN_IN_NAMES, signInStatus } from "@agenteschat/client/lib/sign-ins";
 import { Button, Card, CardHeader } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/auth/context";
@@ -8,8 +9,6 @@ import { PrefRow } from "@/components/NoticePrefs";
 import { useOrg } from "@/components/org-context";
 import { SocialMark } from "@/components/SocialButtons";
 import { useToast } from "@/lib/toast";
-
-const NAMES: Record<SignInProvider, string> = { google: "Google", github: "GitHub", apple: "Apple" };
 
 /**
  * Sua conta › Formas de entrar: each provider the account is linked to, or that this server lets it link, with Link or
@@ -34,21 +33,19 @@ export function SignInMethods() {
       if (!r.ok) toast.show(t("oauthReturn.failed"), "error");
     });
   };
-  const status = (p: SignInMethod) =>
-    !p.linked ? t("signIns.notLinked") : p.login ? t("signIns.linkedAs", { login: p.login }) : t("signIns.linked");
   return (
     <Card aria-labelledby="account-sign-ins">
       <CardHeader id="account-sign-ins" title={t("signIns.title")} />
       <div className="settings-rows">
         {providers.map((p) => {
-          const provider = NAMES[p.id];
+          const provider = SIGN_IN_NAMES[p.id];
           return (
             <PrefRow
               key={p.id}
               id={`account-sign-in-${p.id}`}
               lead={<SocialMark provider={p.id} />}
               label={provider}
-              status={status(p)}
+              status={signInStatus(t, p)}
               control={
                 p.linked ? (
                   <Button

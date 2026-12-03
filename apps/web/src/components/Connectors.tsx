@@ -635,13 +635,7 @@ export function ConnectorsSection({
       </Button>
     );
     const create = (
-      <Button
-        size="sm"
-        variant="primary"
-        loading={createApp.pending}
-        disabled={createApp.pending}
-        onClick={createApp.run}
-      >
+      <Button size="sm" variant="primary" onClick={createApp.run}>
         {t("githubApp.server.create")}
       </Button>
     );

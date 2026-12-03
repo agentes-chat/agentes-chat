@@ -1,4 +1,4 @@
-import { and, type Database, eq, schema } from "@agenteschat/db";
+import { and, type Database, eq, schema, sql } from "@agenteschat/db";
 import { ConflictError } from "../errors";
 import { type GitHubHttp, githubAppCallbackUri } from "./github-app";
 import { type GitHubAppInstallDeps, githubAppUserToken, githubUserOf } from "./github-app-installs";
@@ -36,6 +36,8 @@ export async function linkGitHubAccount(
   const accountId = String(github.id);
   rememberGitHubLogin(accountId, github.login);
   await deps.db.transaction(async (tx) => {
+    // No unique index on (provider, account id): two people linking the same GitHub account at once wait in turn.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`github-link:${accountId}`}))`);
     const [taken] = await tx
       .select({ userId: accounts.userId })
       .from(accounts)
@@ -60,7 +62,10 @@ export async function linkGitHubAccount(
   return github;
 }
 
-/** The person's linked GitHub account: whether there is one, and its login now (null when GitHub didn't say). */
+/** How long a page waits for GitHub to name a linked account; the lookup goes on and is cached for the next read. */
+const LOGIN_WAIT_MS = 1500;
+
+/** The person's linked GitHub account: whether there is one, and its login now (null when GitHub didn't say in time). */
 export async function linkedGitHub(db: Database, http: GitHubHttp, userId: string) {
   const [row] = await db
     .select({ accountId: accounts.accountId })
@@ -68,5 +73,7 @@ export async function linkedGitHub(db: Database, http: GitHubHttp, userId: strin
     .where(and(eq(accounts.userId, userId), eq(accounts.providerId, "github")))
     .limit(1);
   if (!row) return { linked: false, login: null };
-  return { linked: true, login: /^\d{1,20}$/.test(row.accountId) ? await githubLogin(http, row.accountId) : null };
+  if (!/^\d{1,20}$/.test(row.accountId)) return { linked: true, login: null };
+  const login = await Promise.race([githubLogin(http, row.accountId), Bun.sleep(LOGIN_WAIT_MS).then(() => null)]);
+  return { linked: true, login };
 }

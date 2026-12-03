@@ -108,14 +108,14 @@ function useCreateServerAppHere() {
  * Linking the person's GitHub account through the server's GitHub App (so their comments on GitHub wake agents):
  * GitHub's page in the system browser, with a one-time sign-in of the app's; it finishes on the web.
  */
-function useLinkGitHubHere() {
+export function useLinkGitHubHere(page: "connectors" | "account" = "connectors") {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const toast = useToast();
   const start = useStartGitHubLink();
   const run = () =>
     start.mutate(
-      { returnTo: `/org/${orgId}/settings/connectors`, handover: true },
+      { returnTo: `/org/${orgId}/settings/${page}`, handover: true },
       {
         onSuccess: openPage,
         onError: (error) => {
