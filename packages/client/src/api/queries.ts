@@ -68,6 +68,7 @@ import {
 import { type CacheEdit, edit, editAll, editWhere, optimistic, patchIn, without } from "../lib/optimistic";
 import { workspaceUsesApi } from "../lib/plan-usage";
 import { learnPlanModels } from "../lib/plans";
+import { postedQuotes } from "../lib/quotes";
 import { setMyReaction } from "../lib/reactions";
 import { recentConversations } from "../lib/recent";
 import { replyOf } from "../lib/reply";
@@ -87,7 +88,7 @@ import { playSound } from "../lib/sounds";
 import type { TeamWeekAct } from "../lib/team-week";
 import { threadStartOf } from "../lib/threads";
 import { landedAfter, postedAtOf, upsertMessage, withLocalCopies } from "../lib/timeline";
-import { MAX_CHANNEL_UNREAD } from "../lib/unread";
+import { MAX_CHANNEL_UNREAD, type UnreadThreads, unreadThreadsOf } from "../lib/unread";
 import { listedText } from "../lib/voice";
 import type { Wallpaper } from "../lib/wallpaper";
 import type { AudienceChoice } from "../lib/who-sees";
@@ -354,7 +355,7 @@ const BOOT_SEEDS: Record<
   working: { key: keys.working, of: (b) => b.runs },
   approvals: { key: keys.approvals, of: (b) => b.approvals },
   notificationCount: { key: keys.notificationCount, of: (b) => b },
-  unreadThreads: { key: keys.unreadThreads, of: (b) => b.count },
+  unreadThreads: { key: keys.unreadThreads, of: unreadThreadsOf },
   machineOutages: { key: keys.machineOutages, of: (b) => b },
   sidebarView: { key: keys.sidebarView, of: (b) => b.view },
 };
@@ -2931,6 +2932,8 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
   const media = messageMediaOf(meta);
   // The quote bar of a live file's conversation (ADR 0199): the server adds the file's kind and title.
   const about = liveRefOf(meta);
+  // "Citar" (several passages): each with its source's id; the server checks them and writes `meta.quotes`.
+  const quotes = postedQuotes(meta);
   return {
     body,
     clientId,
@@ -2940,6 +2943,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(threadId && meta?.[OPEN_THREAD] === true ? { openThread: true } : {}),
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
+    ...(quotes.length > 0 ? { quotes } : {}),
     ...(about
       ? { liveRef: { artifactId: about.artifactId, ...(about.selection ? { selection: about.selection } : {}) } }
       : {}),
@@ -3404,6 +3408,8 @@ export function cacheApproval(qc: ReturnType<typeof useQueryClient>, orgId: stri
   qc.setQueryData<Approval>(keys.approval(orgId, approval.id), (prev) => keepOwnRights(prev, approval));
   // One prepared ahead is also on its routine's page (approved, ran, withdrawn).
   if (approval.routineId) void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
+  // One in a thread is in the Threads entry's red count: decided elsewhere, nothing is posted there to refresh it.
+  if (approval.threadId) void qc.invalidateQueries({ queryKey: keys.unreadThreads(orgId) });
 }
 
 /**
@@ -9168,7 +9174,8 @@ export function useMarkAllThreadsRead(orgId: string) {
   return useMutation({
     mutationFn: async () => part(api, "reads").markAllThreadsRead?.(orgId) ?? 0,
     onMutate: () => {
-      qc.setQueryData<number>(keys.unreadThreads(orgId), (n) => (n === undefined ? n : 0));
+      // Reading every thread answers nothing that waits on me: only the dot goes.
+      qc.setQueryData<UnreadThreads>(keys.unreadThreads(orgId), (n) => (n === undefined ? n : { ...n, count: 0 }));
       qc.setQueriesData<InfiniteData<ThreadPage>>({ queryKey: [...keys.threads(orgId), "list"] }, (data) =>
         data
           ? { ...data, pages: data.pages.map((p) => ({ ...p, threads: p.threads.map((t) => ({ ...t, unread: 0 })) })) }
@@ -9195,7 +9202,10 @@ function refreshThreadUnread(qc: QueryClient, orgId: string) {
   void qc.invalidateQueries({ queryKey: keys.unreadFiles(orgId) });
 }
 
-/** How many threads I follow have a reply I haven't read (the Threads entry's mark); live via `applyUnreadEvent`. */
+/**
+ * The Threads entry's marks: how many threads I follow have a reply I haven't read, and how many wait on me; read again
+ * with the thread lists (`keys.threads`).
+ */
 export function useUnreadThreads(orgId: string) {
   const api = useApi();
   return useQuery({
