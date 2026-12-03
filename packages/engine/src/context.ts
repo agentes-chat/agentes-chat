@@ -2496,7 +2496,8 @@ export function ownFolderPath(
 ) {
   const folder = agentFolderOf(agent);
   if (m.executors?.mode === "system") return `/home/ag-${folder.slice(-8)}/${folder}`;
-  const root = m.workspace.trim().replace(/[\\/]+$/, "");
+  let root = m.workspace.trim();
+  while (root.endsWith("/") || root.endsWith("\\")) root = root.slice(0, -1);
   if (!root) return null;
   return `${root}${m.os === "windows" || /^[A-Za-z]:/.test(root) ? "\\" : "/"}${folder}`;
 }
