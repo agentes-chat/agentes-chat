@@ -197,6 +197,9 @@ test("still at work a while after its line: it goes on in the line's thread, and
   expect(before.map((r) => [r.threadId, r.replyInThread])).toEqual([[asking.id, false]]);
   expect(listed.map((r) => [r.threadId, r.replyInThread])).toEqual([[line.id, true]]);
   expect(answer).toMatchObject({ body: ANSWER, threadId: line.id });
+  // A timer firing after the run ended announces no live row in the thread.
+  const [run] = await runs();
+  expect(await openTurnThreadAfterWork(f.db, f.pubsub, run?.id as string, line.id)).toBe(false);
 });
 
 test("one message, its answer: it stays in the channel and the run ends answering there", async () => {

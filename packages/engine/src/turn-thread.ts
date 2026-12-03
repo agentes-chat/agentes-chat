@@ -55,10 +55,16 @@ export async function openTurnThread(tx: Executor, runId: string, messageId: str
  */
 export async function openTurnThreadAfterWork(db: Database, pubsub: PubSub | undefined, runId: string, lineId: string) {
   const [run] = await db
-    .select({ channelId: schema.agentRuns.channelId, agentId: schema.agentRuns.agentId })
+    .select({
+      channelId: schema.agentRuns.channelId,
+      agentId: schema.agentRuns.agentId,
+      threadRootId: schema.agentRuns.threadRootId,
+      replyInThread: schema.agentRuns.replyInThread,
+    })
     .from(schema.agentRuns)
     .where(eq(schema.agentRuns.id, runId));
-  if (!run || !(await db.transaction((tx) => openTurnThread(tx, runId, lineId)))) return false;
+  if (!run || (run.replyInThread && run.threadRootId === lineId)) return false;
+  if (!(await db.transaction((tx) => openTurnThread(tx, runId, lineId)))) return false;
   if (pubsub) {
     const at = { channelId: run.channelId, agentId: run.agentId, runId };
     await publishChannelEvent(pubsub, { type: "agent.idle", ...at, threadId: null });
