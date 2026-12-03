@@ -536,7 +536,8 @@ class Queue {
 /**
  * The turn's permissions as the computer's runner holds them: one before `FILES_TURN_PROTOCOL` reads `files` as `work`,
  * so it gets the locked `chat` turn instead. A `chat` or `files` turn there loads the owner's servers the agent picked
- * (`ownMcp`), which follow their own setting, not Run code; a `plan` turn never does.
+ * (`ownMcp`), which follow their own setting, not Run code, but for a run an app's message started; a `plan` turn
+ * never does.
  */
 function heldPermissions(permissions: BrainTurnRequest["permissions"], protocol: number) {
   const held: BrainTurnRequest["permissions"] =

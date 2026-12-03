@@ -103,7 +103,7 @@ the locked turn's MCP config kept only our bridge, so the owner's MCP servers th
 3. **The owner's MCP servers follow their own setting**, not Run code: a `chat` or `files` turn on runner 101 or later
    loads the servers the agent picked (Vault keys through the runner's relay as before), and the turn's guard accepts
    them and their tools. Their calls reach our permission prompt (a locked turn with them runs in `default` mode with
-   the prompt tool), which no longer needs `sandbox:run`. The approvals level gates them as before. In a run an app's
-   message started, a tool kept with "Aprovar sempre" still asks, and its card offers no "Aprovar sempre", so this
-   ADR's rule that a person approves what such a run reads holds. A `plan` turn loads none. The Access screen shows the
+   the prompt tool), which no longer needs `sandbox:run`. The approvals level gates them as before. A run an app's
+   message started loads none of them, whatever the approvals level (`ownMcpFields`), as before this addendum: a
+   person outside the workspace never drives the owner's servers. A `plan` turn loads none. The Access screen shows the
    servers as a row of their own, linking to where they are picked.

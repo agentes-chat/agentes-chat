@@ -48,6 +48,9 @@ export async function ownMcpFields(
   warm: boolean,
   signal?: AbortSignal,
 ): Promise<Pick<BrainTurnRequest, "personalMcp" | "localMcp"> | null> {
+  // A run an app's message started (ADR 0252) loads none, whatever the approvals level: a person outside the workspace
+  // never drives the owner's servers.
+  if (fromApp(await runAuthorityById(deps.db, turn.orgId, turn.runId))) return {};
   const own = await agentOwnMcp(deps.db, turn);
   if (!own) return {};
   if ("personal" in own) return { personalMcp: true };
@@ -162,9 +165,7 @@ export async function localToolPrompt(
   const level = await approvalsLevelOf(db, ctx.orgId, ctx.agentId);
   if (level === "never") return allow();
   const rule = { orgId: ctx.orgId, agentId: ctx.agentId, connectionId: null };
-  // A run an app's message started (ADR 0252) loads these in its locked turn too: there a person approves each call.
-  const outside = fromApp(await runAuthorityById(db, ctx.orgId, ctx.runId));
-  if (level === "risky" && !outside && (await coveringRules(db, rule, { tool: name, actions: [] }))) return allow();
+  if (level === "risky" && (await coveringRules(db, rule, { tool: name, actions: [] }))) return allow();
   const input =
     typeof args.input === "object" && args.input !== null && !Array.isArray(args.input)
       ? (args.input as Record<string, unknown>)
@@ -228,7 +229,7 @@ export async function localToolPrompt(
         ownerRoleId: owner.ownerRoleId,
         expiresAt: new Date(now.getTime() + PERMISSION_WAIT_MS),
         // "Aprovar sempre" keeps the whole tool; an agent that always asks keeps nothing for good (ADR 0173).
-        approveAlways: level === "risky" && !outside ? { tool: name, actions: [] } : null,
+        approveAlways: level === "risky" ? { tool: name, actions: [] } : null,
         highRisk: false,
       })
       .onConflictDoNothing()

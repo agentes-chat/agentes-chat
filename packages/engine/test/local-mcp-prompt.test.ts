@@ -8,10 +8,12 @@ import {
   LOCAL_TOOL_CARDS,
   localMcpTool,
   localToolPrompt,
+  ownMcpFields,
   SANDBOX_FILES_SCOPE,
   SANDBOX_SCOPE,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
+import { pairMachine, RUNNER } from "./machine-fixtures";
 
 let f: Fixture;
 afterEach(async () => {
@@ -159,15 +161,14 @@ test("the run's prompt asks for these tools with Run code off; at Files only, ed
   expect(await ask(call("Edit", { file_path: "/etc/hosts" }))).not.toContain("edit files only");
 });
 
-test("a run an app's message started asks for every call, a tool kept for good included (ADR 0252)", async () => {
+test("a run an app's message started loads none of the owner's servers, at every approvals level (ADR 0252)", async () => {
   f = await setup();
-  const deps = { db: f.db, pubsub: f.pubsub };
+  const mac = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { name: "Mac", ...RUNNER });
+  await f.db
+    .update(schema.agents)
+    .set({ brain: "claude_code", ownMcpMachineId: mac.machineId, ownMcpServers: [{ name: "notes" }] })
+    .where(eq(schema.agents.id, f.agent.id));
   const mine = await running(f);
-  const first = parse(await localToolPrompt(deps, mine, call("mcp__notes__add_note")));
-  await decideApproval(deps, f.owner.id, f.org.id, String(first?.request_id), { decision: "approve", always: true });
-  expect(parse(await localToolPrompt(deps, mine, call("mcp__notes__add_note", { n: 2 }, "t2")))).toEqual({
-    behavior: "allow",
-  });
   const appId = Bun.randomUUIDv7();
   const posted = await insertMessage(f.db, {
     orgId: f.org.id,
@@ -190,11 +191,16 @@ test("a run an app's message started asks for every call, a tool kept for good i
     })
     .returning();
   const outside = { orgId: f.org.id, agentId: f.agent.id, runId: run?.id ?? "" };
-  const asked = parse(await localToolPrompt(deps, outside, call("mcp__notes__add_note", { n: 3 }, "t3")));
-  expect(asked).toMatchObject({ status: "pending" });
-  const [card] = await f.db
-    .select()
-    .from(schema.approvals)
-    .where(eq(schema.approvals.id, String(asked?.request_id)));
-  expect(card?.approveAlways).toBeNull();
+  const fields = (ctx: typeof mine) =>
+    ownMcpFields(
+      { db: f.db },
+      { ...ctx, session: { machineId: mac.machineId } },
+      { id: f.agent.id, handle: "dev" },
+      false,
+    );
+  for (const approvals of ["always", "risky", "never"] as const) {
+    await level(f, approvals);
+    expect(await fields(mine)).toEqual({ localMcp: { servers: [{ name: "notes" }] } });
+    expect(await fields(outside)).toEqual({});
+  }
 });
