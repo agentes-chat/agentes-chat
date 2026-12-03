@@ -1,5 +1,6 @@
-import { useNotificationCount, useNotifications } from "@agenteschat/client";
+import { useChannels, useDms, useNotificationCount, useNotifications } from "@agenteschat/client";
 import { allItems } from "@agenteschat/client/lib/notifications";
+import { unreadTotal } from "@agenteschat/client/lib/unread";
 
 /**
  * How many things wait on me in the inbox: what the notifications count, less an older notice that proposals wait on
@@ -11,4 +12,14 @@ export function useInboxWaiting(orgId: string, listed?: number): number {
   const list = useNotifications(orgId, "waiting");
   const notice = allItems(list.data).some((n) => n.kind === "proposal_waiting" && n.waiting && !n.doneAt);
   return Math.max(0, waiting - (notice ? 1 : 0));
+}
+
+/**
+ * The menu button's count at phone width: what waits on me in the inbox plus the tab title's unread total (DM messages
+ * and mentions of me). Hidden agents only leave out empty DMs, which add nothing here, so none are passed.
+ */
+export function useWaitingTotal(orgId: string): number {
+  const channels = useChannels(orgId).data;
+  const dms = useDms(orgId).data;
+  return useInboxWaiting(orgId) + unreadTotal(channels ?? [], dms ?? []);
 }
