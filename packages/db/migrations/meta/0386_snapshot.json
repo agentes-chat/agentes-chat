@@ -1,5 +1,5 @@
 {
-  "id": "4d1f673f-9997-482c-9caf-49ae63d8de19",
+  "id": "fc8881d5-867b-4d8b-9223-7a5dd84b1ddd",
   "prevId": "b4f18507-5dcb-4caf-960b-c1ebada2de6b",
   "version": "7",
   "dialect": "postgresql",
@@ -3774,7 +3774,7 @@
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
-          "default": false
+          "default": true
         },
         "lead_agent_id": {
           "name": "lead_agent_id",

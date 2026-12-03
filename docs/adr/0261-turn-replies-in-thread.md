@@ -63,7 +63,7 @@ Every channel message opened a thread: channels replied in threads by default (A
 its run under it at once. Short answers became one-message threads, follow-ups opened threads of their own, and
 nothing ever closed them, so the Threads tile only grew.
 
-1. **Inline by default.** `channels.reply_in_threads` defaults to off, and migration 0386 turns it off for every
+1. **Inline by default.** `channels.reply_in_threads` defaults to off, and migration 0387 turns it off for every
    existing channel (the reverse of 0325). A channel that wants every answer in a thread turns the switch on. With it
    off, a one-message answer lands in the channel, and so does the answer to a follow-up from the same person to the
    agent that just answered (its run starts on that message, in the main timeline). `createChannel` and
