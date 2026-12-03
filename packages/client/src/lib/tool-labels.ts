@@ -50,6 +50,7 @@ const APPS: Record<string, string> = {
   reddit: "Reddit",
   whatsapp: "WhatsApp",
   telegram: "Telegram",
+  zeplin: "Zeplin",
   x: "X",
   tiktok: "TikTok",
   metaads: "Meta Ads",

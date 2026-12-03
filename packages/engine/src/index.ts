@@ -92,6 +92,7 @@ export * from "./connectors/mcp";
 export * from "./connectors/native";
 export * from "./connectors/native/media";
 export { purgeTelegramUpdates, telegramWebhookPath } from "./connectors/native/telegram";
+export { screenTexts } from "./connectors/native/zeplin";
 export * from "./connectors/oauth-mcp";
 export * from "./connectors/oauth-return";
 export * from "./connectors/own-client";

@@ -331,3 +331,20 @@ WhatsApp connect through Composio's own apps, in another change.
   moved to Enterprise by X, which `CONNECTOR_X_CALLS_PER_MONTH` doesn't change. The way out then is a workspace's own X
   app, sealed per workspace as the server's GitHub App is per server, which this ADR doesn't build.
 - One account per service per workspace until agencies ask for more.
+
+## Addendum (2026-12-03): Zeplin, a design tool by its own token
+
+The same shape serves a service that is no social network: Zeplin, where design teams hand screens over to the people
+who build them. It has no remote MCP server (its `@zeplin/mcp-server` runs on the person's machine) and Composio has no
+toolkit for it, so it is a connector of ours: `connectors/native/zeplin.ts`, catalog entry `zeplin` (category
+`product`), by a personal access token alone (Zeplin › Profile › Developer), on its REST API at `api.zeplin.dev/v1`.
+
+- Two scopes: `designs.read` (projects, sections, screens, a screen's notes, components, design tokens, styleguides)
+  and `notes.write` (a note pinned on a screen, an answer to one). Nothing asks: a note is the team's own words in its
+  own project, as a comment on an issue is, and the tool says everyone in the project sees it.
+- A screen is what an agent builds from, not Zeplin's layer tree (45 KB for a login screen): its picture, its size and
+  background, each text with its font, size, weight, line height, color and place, the components it uses and the
+  screens it links to (about 2 KB). The picture is Zeplin's 1024 px copy, handed to the model as an image when it is a
+  PNG or JPEG under the size a tool may show; it is fetched only from Zeplin's hosts, its redirect to the signed CDN
+  copy included, each hop checked.
+- The notes are other people's words (`external`). Ids are checked as Zeplin ids before they reach a path.

@@ -9060,6 +9060,14 @@
       "label": "Inviare messaggi",
       "description": "Inviare, modificare e fissare messaggi e file come bot. Eliminare messaggi, bannare persone e i link di invito chiedono l'approvazione."
     },
+    "zeplin_designs_read": {
+      "label": "Leggere i design",
+      "description": "Elencare progetti, styleguide e schermate. Leggere l'immagine, i testi e le note di una schermata, i componenti e i design token."
+    },
+    "zeplin_notes_write": {
+      "label": "Commentare le schermate",
+      "description": "Lasciare note sulle schermate e rispondere. Tutti nel progetto le vedono."
+    },
     "x_posts_read": {
       "label": "Leggere i post",
       "description": "Leggere i post e le menzioni dell'account, i post per id e quelli recenti tramite ricerca."
@@ -15263,6 +15271,10 @@
         "2": "Inviare messaggi e file come bot",
         "ask": "Eliminare, bannare e i link di invito chiedono sempre la tua approvazione"
       },
+      "zeplin": {
+        "1": "Vedere schermate, testi, componenti e design token",
+        "2": "Lasciare note sulle schermate"
+      },
       "x": {
         "1": "Leggere i post e le menzioni dell'account",
         "2": "Pubblicare con immagini o un video",
@@ -15439,6 +15451,7 @@
       "reddit": "Post, commenti e community di Reddit.",
       "whatsapp": "Messaggi e modelli di WhatsApp Business.",
       "telegram": "Un tuo bot di Telegram: le sue chat, i gruppi e i canali.",
+      "zeplin": "Schermate, note, componenti e design token.",
       "x": "I post del tuo account X: scrivere, leggere le menzioni e cercare.",
       "threads": "Post e risposte sul tuo account Threads.",
       "tiktok": "Il tuo profilo e i tuoi video TikTok, e video inviati alle bozze."
@@ -15712,6 +15725,14 @@
       "list_milestones": "Elenca milestone",
       "list_cycles": "Elenca cicli",
       "list_projects": "Elenca progetti",
+      "list_screen_sections": "Elencare le sezioni delle schermate",
+      "list_screens": "Elencare le schermate",
+      "get_screen": "Vedere la schermata",
+      "list_notes": "Elencare le note",
+      "get_design_tokens": "Vedere i design token",
+      "list_components": "Elencare i componenti",
+      "list_styleguides": "Elencare le styleguide",
+      "add_comment": "Aggiungere un commento",
       "get_project": "Vedi progetto",
       "create_project": "Crea progetto",
       "update_project": "Modifica progetto",

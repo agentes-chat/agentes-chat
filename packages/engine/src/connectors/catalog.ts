@@ -580,6 +580,37 @@ export const CONNECTOR_CATALOG: Record<string, ConnectorDefinition> = {
       },
     },
   },
+  zeplin: {
+    id: "zeplin",
+    category: "product",
+    label: "Zeplin",
+    description: "Designs handed off in Zeplin: screens, notes, components and design tokens.",
+    serverUrl: "https://api.zeplin.dev",
+    auth: ["api_key"],
+    native: true,
+    scopes: {
+      "designs.read": s(
+        "Read designs",
+        "List projects, styleguides and screens. Read a screen's picture, texts and notes, components and design tokens.",
+      ),
+      "notes.write": s(
+        "Comment on screens",
+        "Leave notes on screens and answer them. Everyone in the project sees them.",
+      ),
+    },
+    tools: {
+      list_projects: { scope: "designs.read", ours: true },
+      list_screen_sections: { scope: "designs.read", ours: true },
+      list_screens: { scope: "designs.read", ours: true },
+      get_screen: { scope: "designs.read", ours: true },
+      list_notes: { scope: "designs.read", ours: true },
+      get_design_tokens: { scope: "designs.read", ours: true },
+      list_components: { scope: "designs.read", ours: true },
+      list_styleguides: { scope: "designs.read", ours: true },
+      create_note: { scope: "notes.write", ours: true },
+      add_comment: { scope: "notes.write", ours: true },
+    },
+  },
 };
 
 /** Our scope string for a connector scope, as stored in `agent_scopes`: `github:pr.merge`. */
