@@ -1502,18 +1502,30 @@ export async function handedBackGoesOn(
 
 /**
  * Why a run that owed an answer ended, as the agent that asked reads it: a person's stop by name, and what it means.
- * With no error given (its worker heard a stop), the one the stop stored on the run.
+ * With no error given (its worker heard a stop), the one the stop stored on the run. `stopped` only for a person's stop
+ * on purpose: a stop the system made reads as the run's failure.
  */
-async function endedWhy(db: Executor, runId: string, status: string, error: string | undefined) {
+async function endedWhy(
+  db: Executor,
+  runId: string,
+  status: string,
+  error: string | undefined,
+): Promise<{ why: string; reason: ConsultationCloseReason }> {
   const [run] = await db.select().from(agentRuns).where(eq(agentRuns.id, runId));
   const why = error ?? run?.error ?? undefined;
   const by = canceledBy(why);
-  if (!by) return why?.slice(0, 500) ?? status;
+  if (!by) return { why: why?.slice(0, 500) ?? status, reason: "run_failed" };
   const [person] = await db.select({ name: users.name }).from(users).where(eq(users.id, by));
   // Stopped to read a message the person sent it: no stop on purpose, it goes on from that message.
   if (run && (await stoppedToSend(db, run)))
-    return `${person?.name || "A person"} sent it a message that it stopped to read, so it did not get to this`;
-  return `${person?.name || "A person"} stopped it on purpose, so don't ask it again or hand it to anyone else unless a person asks you to`;
+    return {
+      why: `${person?.name || "A person"} sent it a message that it stopped to read, so it did not get to this`,
+      reason: "run_failed",
+    };
+  return {
+    why: `${person?.name || "A person"} stopped it on purpose, so don't ask it again or hand it to anyone else unless a person asks you to`,
+    reason: "stopped",
+  };
 }
 
 /**
@@ -1550,7 +1562,7 @@ async function settleOwed(
   if (first.rows.length === 0) return null;
   const closed: AgentConsultationRow[] = [];
   if (status !== "done") {
-    const why = await endedWhy(deps.db, run.id, status, error);
+    const { why, reason } = await endedWhy(deps.db, run.id, status, error);
     for (const row of first.rows) {
       // What came back from colleagues still goes up with why it failed.
       const c = await closeConsultation(
@@ -1558,7 +1570,7 @@ async function settleOwed(
         row,
         "failed",
         cutText([why, row.answer].filter(Boolean).join("\n\n"), ANSWER_MAX),
-        { owedBy: run.id, reason: status === "canceled" ? "stopped" : "run_failed" },
+        { owedBy: run.id, reason },
       );
       if (c) closed.push(c);
     }

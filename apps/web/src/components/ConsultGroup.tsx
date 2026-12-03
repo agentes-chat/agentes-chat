@@ -353,7 +353,7 @@ function ConsultInPlace({
         />
       </div>
       <small>{t("chat.consultation.answerOf", { name: to.name, context: to.context })}</small>
-      {state === "answered" ? (
+      {state === "answered" && c.answer ? (
         <div className="ac-consult__text">
           <MessageBody body={c.answer ?? ""} resolveMention={dir.mentionName} mentionTone={dir.mentionTone} />
         </div>

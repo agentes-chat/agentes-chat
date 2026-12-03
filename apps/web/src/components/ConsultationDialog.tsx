@@ -227,13 +227,20 @@ export function ConsultationDialog({
               </div>
             </div>
           )}
-          {c && state && state !== "answered" && (
+          {/* An answer kept with the agents (its run answers agents only) still says it came. */}
+          {c && state && (state !== "answered" || !c.answer) && (
             <p className="cn-line ac-iconline" aria-live="polite">
               {state === "working" ? (
                 <PixelSpinner size={14} color={colorOf(consulted)} />
               ) : (
                 <Icon
-                  name={state === "waiting" || state === "offline" || state === "handedOn" ? "waiting" : "clock"}
+                  name={
+                    state === "delivered" || state === "answered"
+                      ? "check"
+                      : state === "waiting" || state === "offline" || state === "handedOn"
+                        ? "waiting"
+                        : "clock"
+                  }
                   size={14}
                 />
               )}

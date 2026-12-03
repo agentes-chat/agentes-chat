@@ -220,7 +220,8 @@ function Consultation({
             <MessageText body={q.answer} />
           </View>
         ) : null}
-        {q && state && state !== "answered" ? (
+        {/* An answer kept with the agents (its run answers agents only) still says it came. */}
+        {q && state && (state !== "answered" || !q.answer) ? (
           <View style={[styles.line, styles.pad]} accessibilityLiveRegion="polite">
             {state === "working" ? (
               <LineIcon variant="caption" size={12} mark>
@@ -228,7 +229,13 @@ function Consultation({
               </LineIcon>
             ) : (
               <LineIcon
-                name={state === "waiting" || state === "offline" || state === "handedOn" ? "wait" : "clock"}
+                name={
+                  state === "delivered" || state === "answered"
+                    ? "check"
+                    : state === "waiting" || state === "offline" || state === "handedOn"
+                      ? "wait"
+                      : "clock"
+                }
                 size={12}
                 color={c.faint}
                 variant="caption"

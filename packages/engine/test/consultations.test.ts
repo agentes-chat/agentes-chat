@@ -1520,7 +1520,7 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
       .where(eq(schema.agentRuns.id, run.id));
   };
   /** The end hook of a run in an agents' DM (`executor.ts` runs it after the end commits). */
-  const endHook = (run: AgentRun, status: "done" | "failed" = "done", error?: string) =>
+  const endHook = (run: AgentRun, status: "done" | "failed" | "canceled" = "done", error?: string) =>
     onConsultedRunFinished({ db: f.db, pubsub: f.pubsub, judge: f.context.judge }, run, status, error);
   /** `agent` answered `run`'s note with `body`: its last message there, and its run ends. */
   const answered = async (run: AgentRun, body: string) => {
@@ -1720,6 +1720,15 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     await endHook(infraRun, "failed", "no_ai");
     const opsRun = await runFor(rows.find((c) => c.targetAgentId === ops.id));
     await cancelRun({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, opsRun.id);
+    // Stopped by the system, not a person: its failure, never "stopped on purpose".
+    const rio = await addAgent("Rio");
+    await tell(dev, "@rio", "Arquiva o lote 11.");
+    const rioRun = await runFor((await consultations()).find((c) => c.targetAgentId === rio.id));
+    await f.db
+      .update(schema.agentRuns)
+      .set({ status: "canceled", error: "agent_archived" })
+      .where(eq(schema.agentRuns.id, rioRun.id));
+    await endHook(rioRun, "canceled", "agent_archived");
 
     const list = await consultationsIn(f.db, f.org.id, f.general.id);
     expect(list.find((c) => c.consultedAgentId === infra.id)).toMatchObject({
@@ -1731,6 +1740,11 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
       status: "failed",
       closeReason: "stopped",
       failure: { errorCode: "run.canceled", errorParams: { byUserId: f.owner.id } },
+    });
+    expect(list.find((c) => c.consultedAgentId === rio.id)).toMatchObject({
+      status: "failed",
+      closeReason: "run_failed",
+      failure: { errorCode: "run.agent_archived" },
     });
   });
 
