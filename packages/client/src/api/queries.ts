@@ -3389,6 +3389,8 @@ export function cacheApproval(qc: ReturnType<typeof useQueryClient>, orgId: stri
   qc.setQueryData<Approval>(keys.approval(orgId, approval.id), (prev) => keepOwnRights(prev, approval));
   // One prepared ahead is also on its routine's page (approved, ran, withdrawn).
   if (approval.routineId) void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
+  // One in a thread is in the Threads entry's red count: decided elsewhere, nothing is posted there to refresh it.
+  if (approval.threadId) void qc.invalidateQueries({ queryKey: keys.unreadThreads(orgId) });
 }
 
 /**
