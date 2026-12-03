@@ -7,7 +7,8 @@
  * as with reduced motion: its blinks and turns cost a frame each for every
  * avatar on screen, with nothing to say. With nobody looking (`sight`, ADR
  * 0228) none moves, after a while with no input only one at work does, and
- * with nothing moving the loop stops. A page can set a gaze point
+ * with nothing moving the loop stops. The next frame is asked for only when one is due (a timer waits out the gap, then
+ * the browser is asked once). A page can set a gaze point
  * (the landing's pointer): avatars inside an element marked `data-gaze` turn
  * their heads toward it.
  */
@@ -119,6 +120,8 @@ const visible = new WeakSet<HTMLElement>();
 const hovered = new WeakSet<HTMLElement>();
 /** Moving on the last frame drawn: one that stops gets its still frame, once. */
 const moving = new Set<LiveAgent>();
+/** Waiting out the gap to the next frame: the browser is asked for it once, when it is due. */
+let timer: ReturnType<typeof setTimeout> | 0 = 0;
 let raf = 0;
 /** An agent on screen moved on the last frame drawn: the loop asks for the next one. */
 let wanted = false;
@@ -354,32 +357,43 @@ const motionOf = (a: LiveAgent): AgentMotion => {
   });
 };
 
+function schedule() {
+  if (timer || raf || typeof requestAnimationFrame !== "function") return;
+  timer = setTimeout(
+    () => {
+      timer = 0;
+      raf = requestAnimationFrame(tick);
+    },
+    Math.max(0, ACTIVE_MS - (clock() - last)),
+  );
+}
+
 function tick(now: number) {
   raf = 0;
-  if (now - last >= ACTIVE_MS) {
-    last = now;
-    wanted = false;
-    const rest = now - lastRest >= REST_MS;
-    if (rest) lastRest = now;
-    const t = now / 1000;
-    // A full-screen menu is open (MenuOverlay): the app behind is blurred, so its avatars hold still
-    // (each frame there would blur the whole screen again); the ones in the menu keep moving.
-    const covered = typeof document !== "undefined" && document.documentElement.dataset.menuOverlay !== undefined;
-    for (const a of agents) {
-      if (!visible.has(a.box)) continue;
-      const motion = motionOf(a);
-      if (motion === "still") {
-        // It just stopped (back at rest, the pointer gone, nobody looking): its still frame.
-        if (moving.delete(a)) drawLive(a, t);
-        continue;
-      }
-      moving.add(a);
-      wanted = true;
-      if (covered && !a.box.closest(".ac-mo")) continue;
-      if (rest || motion === "full") drawLive(a, t);
+  last = now;
+  wanted = false;
+  const rest = now - lastRest >= REST_MS;
+  if (rest) lastRest = now;
+  const t = now / 1000;
+  // A full-screen menu is open (MenuOverlay): the app behind is blurred, so its avatars hold still
+  // (each frame there would blur the whole screen again); the ones in the menu keep moving.
+  const covered = typeof document !== "undefined" && document.documentElement.dataset.menuOverlay !== undefined;
+  for (const a of agents) {
+    if (!visible.has(a.box)) continue;
+    const motion = motionOf(a);
+    if (motion === "still") {
+      // It just stopped (back at rest, the pointer gone, nobody looking): its still frame.
+      if (moving.delete(a)) drawLive(a, t);
+      continue;
     }
+    moving.add(a);
+    wanted = true;
+    if (covered && !a.box.closest(".ac-mo")) continue;
+    if (rest || motion === "full") drawLive(a, t);
   }
-  if (wanted) raf = requestAnimationFrame(tick);
+  // The next frame is asked for only when one is due: asking at every refresh and dropping the early ones keeps the
+  // compositor awake on a high-refresh screen.
+  if (wanted) schedule();
 }
 
 /**
@@ -387,7 +401,7 @@ function tick(now: number) {
  * someone looks again). The first frame finds out; with nothing moving the loop stops again.
  */
 export function wakeLiveAgents() {
-  if (raf || !agents.size || typeof requestAnimationFrame !== "function") return;
+  if (raf || timer || !agents.size || typeof requestAnimationFrame !== "function") return;
   wanted = true;
   raf = requestAnimationFrame(tick);
 }
