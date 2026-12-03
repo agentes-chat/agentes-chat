@@ -12,6 +12,8 @@ import {
   EGRESS_PROXY_PROTOCOL,
   EGRESS_SHARE_PROTOCOL,
   type ErrorReporter,
+  GH_SIGN_IN_PROTOCOL,
+  GITHUB_APP_TOKEN,
   HEARTBEAT_MS,
   HELD_TURN_PROTOCOL,
   HELLO_TIMEOUT_MS,
@@ -608,6 +610,8 @@ export interface MachineBrowserHooks {
   connected?(machineId: string): void;
 }
 
+export type GitHubCliToken = (orgId: string, agentId: string) => Promise<string | null>;
+
 /** How often a cross-replica caller reads its request's row while the pub/sub delivers (its signal wakes it first). */
 export const RPC_QUIET_POLL_MS = 5_000;
 /** For how long after the pub/sub missed events (`listenResumedTopic`) callers read it every `rpcPollMs` instead. */
@@ -652,6 +656,7 @@ export function createMachineHub(deps: MachineHubDeps) {
   const subscriptions: Unsubscribe[] = [];
   let hooks: MachineMissionHooks = {};
   let browserHooks: MachineBrowserHooks = {};
+  let githubCli: GitHubCliToken | null = null;
 
   const send = (conn: MachineConnection, frame: ServerFrame) => {
     if (conn.closed) return;
@@ -1172,7 +1177,12 @@ export function createMachineHub(deps: MachineHubDeps) {
     const author =
       scope.author ??
       (brain && request.runId ? await codeCommitAuthor(db, orgId, request.runId).catch(() => null) : null);
-    if (scope.name && !line && !author) return request;
+    const github =
+      runs && githubCli && protocol >= GH_SIGN_IN_PROTOCOL && !isRightHand(agent)
+        ? await githubCli(orgId, agent.id).catch(() => null)
+        : null;
+    const gh = github && GITHUB_APP_TOKEN.test(github) ? github : null;
+    if (scope.name && !line && !author && !gh) return request;
     return {
       ...request,
       agent: {
@@ -1180,6 +1190,7 @@ export function createMachineHub(deps: MachineHubDeps) {
         name: scope.name || agent.name,
         ...(line ? { coAuthors: [protocol < CO_AUTHOR_CASE_PROTOCOL ? oldCoAuthorCase(line) : line] } : {}),
         ...(author ? { author } : {}),
+        ...(gh ? { github: gh } : {}),
       },
     };
   }
@@ -1962,6 +1973,10 @@ export function createMachineHub(deps: MachineHubDeps) {
     /** Missions plug in their MCP tools and their reconnect follow-up (set once the engine is built). */
     setMissionHooks(next: MachineMissionHooks) {
       hooks = next;
+    },
+
+    setGitHubCli(next: GitHubCliToken | null) {
+      githubCli = next;
     },
 
     /** The agent browser's live view plugs in (set once the engine is built). */

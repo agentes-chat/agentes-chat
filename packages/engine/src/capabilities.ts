@@ -274,7 +274,7 @@ export function describeCapabilities(
  * connector's scopes, the approvals and the git proxy's branch rules.
  */
 export const GITHUB_GUIDANCE =
-  "- GitHub: use the GitHub connector's tools and git through `git_clone`; read-only gh (gh pr view, gh run view…) runs without asking only where gh is already signed in. Never sign the person in to gh (gh auth login) nor ask for a GitHub token. When the connector lacks something, say what, and that an admin can reconnect GitHub in Connectors to add it.";
+  "- GitHub: use the GitHub connector's tools and git through `git_clone`; read-only gh (gh pr view, gh run view…) runs without asking only where gh is already signed in. Where the workspace's GitHub App covers your repositories, gh is signed in as the app for pull requests and reading code (gh pr create, gh stack); merging still waits for a person. Never sign the person in to gh (gh auth login) nor ask for a GitHub token. When the connector lacks something, say what, and that an admin can reconnect GitHub in Connectors to add it.";
 
 /**
  * ADR 0176: what an agent leaves running is declared, so people see what runs for them. True in every workspace,

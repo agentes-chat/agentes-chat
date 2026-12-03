@@ -13,6 +13,7 @@ import {
   AntigravityBrain,
   APP_FAULT_HINT,
   type ArtifactDeps,
+  agentGhToken,
   agentScopeFromDb,
   approvalsLevelOf,
   asksOf,
@@ -423,6 +424,10 @@ export function buildEngine(o: EngineOptions) {
     app: () => githubApp.current(),
     http: githubHttp ?? { apiUrl: "https://api.github.com", fetch: o.http ?? fetch },
   };
+  machineHub.setGitHubCli((orgId, agentId) => {
+    const app = githubApp.current();
+    return agentGhToken({ db, github: app ? { app, http: githubAppAccess.http } : null }, orgId, agentId);
+  });
   const gitProxy: GitProxyDeps = {
     db,
     secret: config.AGENTES_SECRET,

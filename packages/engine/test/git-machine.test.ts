@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import {
+  GH_SIGN_IN_PROTOCOL,
   GIT_DIRECT_PROTOCOL,
   GIT_PROTOCOL,
   GIT_STATELESS_TOKEN_PROTOCOL,
@@ -11,6 +12,7 @@ import {
 import { and, eq, schema } from "@agenteschat/db";
 import {
   addChannelMember,
+  agentGhToken,
   CHECKOUT_BACKOFF_MS,
   CHECKOUT_SYNC_EVERY_MS,
   CHECKOUT_SYNC_SECONDS,
@@ -1274,5 +1276,98 @@ describe("agents' commits and the GitHub App (ADR 0156)", () => {
     expect(await prepareAgentCode(deps, turn)).toMatchObject({
       start: `You start in ${FOLDER}/repos/acme/app.\nYour checkouts were last updated 0 min ago.\n${own}`,
     });
+  });
+});
+
+describe("gh signed in as the App on the agent's computer", () => {
+  async function ghWorld(scopes: string[], protocol?: number) {
+    const w = await world({ scopes, ...(protocol ? { protocol } : {}) });
+    await f.db.insert(schema.githubAppInstallations).values([
+      { orgId: f.org.id, installationId: 9, accountLogin: "acme", accountType: "Organization" },
+      { orgId: f.org.id, installationId: 12, accountLogin: "beta", accountType: "Organization" },
+    ]);
+    const asked: { url: string; body: unknown }[] = [];
+    const fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      const minted = /\/app\/installations\/(\d+)\/access_tokens$/.exec(url);
+      if (minted) {
+        asked.push({ url, body: JSON.parse(String(init?.body)) });
+        return Response.json({ token: APP_TOKEN, expires_at: new Date(Date.now() + 3600_000).toISOString() });
+      }
+      return new Response("unexpected", { status: 500 });
+    }) as typeof globalThis.fetch;
+    const deps = { db: f.db, github: { app: APP, http: { apiUrl: API, fetch } } };
+    const token = () => agentGhToken(deps, f.org.id, f.agent.id);
+    return { ...w, asked, deps, token };
+  }
+
+  test("pull requests and reading code, for the agent's repositories of one installation; never without a pull request scope", async () => {
+    const w = await ghWorld(["github:git.write", "github:pr.write"]);
+    await setAgentRepositories(f.db, f.owner.id, f.org.id, f.agent.id, ["beta/api", "acme/app", "beta/web"]);
+    expect(await w.token()).toBe(APP_TOKEN);
+    expect(w.asked).toEqual([
+      {
+        url: `${API}/app/installations/12/access_tokens`,
+        body: {
+          repositories: ["api", "web"],
+          permissions: {
+            contents: "read",
+            pull_requests: "write",
+            checks: "read",
+            statuses: "read",
+            actions: "read",
+          },
+        },
+      },
+    ]);
+    expect(await w.token()).toBe(APP_TOKEN);
+    expect(w.asked).toHaveLength(1);
+
+    await setAgentRepositories(f.db, f.owner.id, f.org.id, f.agent.id, ["acme/*"]);
+    await w.token();
+    expect(w.asked.at(-1)).toMatchObject({ url: `${API}/app/installations/9/access_tokens` });
+    expect(w.asked.at(-1)?.body).not.toHaveProperty("repositories");
+
+    await setAgentRepositories(f.db, f.owner.id, f.org.id, f.agent.id, ["other/app"]);
+    expect(await w.token()).toBeNull();
+
+    await setAgentScopes(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      f.agent.id,
+      [{ connectionId: w.connection.id, scope: "github:git.write" }],
+      connectorGrantValidator,
+    );
+    await setAgentRepositories(f.db, f.owner.id, f.org.id, f.agent.id, ["acme/app"]);
+    expect(await w.token()).toBeNull();
+  });
+
+  test("a pull request reader gets a read-only token", async () => {
+    const w = await ghWorld(["github:pr.read"]);
+    await setAgentRepositories(f.db, f.owner.id, f.org.id, f.agent.id, ["acme/app"]);
+    expect(await w.token()).toBe(APP_TOKEN);
+    expect(w.asked[0]?.body).toMatchObject({ permissions: { contents: "read", pull_requests: "read" } });
+  });
+
+  test("the agent's work on its computer carries the token from protocol 101; an older runner gets none", async () => {
+    for (const protocol of [GH_SIGN_IN_PROTOCOL, GH_SIGN_IN_PROTOCOL - 1]) {
+      const w = await ghWorld(["github:pr.write"], protocol);
+      await setAgentRepositories(f.db, f.owner.id, f.org.id, f.agent.id, ["acme/app"]);
+      w.hub.setGitHubCli((orgId, agentId) => agentGhToken(w.deps, orgId, agentId));
+      const agent = { id: f.agent.id, handle: "dev" };
+      void w.hub
+        .call(w.paired.machineId, { op: "exec", agent, command: "gh pr list", timeoutSeconds: 5, stream: false })
+        .catch(() => {});
+      const until = Date.now() + 5000;
+      const sentExec = () =>
+        w.runner.sent.find((s): s is Request => s.type === "request" && s.op === "exec") as Request | undefined;
+      while (!sentExec() && Date.now() < until) await Bun.sleep(5);
+      expect(sentExec()?.agent?.github).toBe(protocol >= GH_SIGN_IN_PROTOCOL ? APP_TOKEN : undefined);
+      await settleCheckoutSyncs();
+      await f.machineHub?.stop();
+      await f.close();
+      f = undefined as unknown as Fixture;
+    }
   });
 });
