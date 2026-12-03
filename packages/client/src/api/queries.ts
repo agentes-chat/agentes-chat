@@ -249,6 +249,7 @@ import type {
   SidebarPlace,
   SidebarSection,
   SidebarView,
+  SignInProvider,
   Skill,
   SkillDraftInput,
   SkillInput,
@@ -3829,8 +3830,43 @@ export function useCompleteGitHubApp(orgId: string) {
 export function useStartGitHubAppManifest() {
   const api = useApi();
   return useMutation({
+    mutationFn: (input: { returnTo: string; handover?: boolean; org?: string; name?: string }) =>
+      api.githubApp.startManifest(
+        input.returnTo,
+        input.handover,
+        input.org || input.name ? { org: input.org, name: input.name } : undefined,
+      ),
+  });
+}
+
+/** Starts linking my GitHub account through the server's GitHub App: the page to open, which sends me to GitHub. */
+export function useStartGitHubLink() {
+  const api = useApi();
+  return useMutation({
     mutationFn: (input: { returnTo: string; handover?: boolean }) =>
-      api.githubApp.startManifest(input.returnTo, input.handover),
+      api.githubApp.startLink(input.returnTo, input.handover),
+  });
+}
+
+/** The providers I sign in with, and the ones I may link (Sua conta). */
+export const useSignIns = () => {
+  const api = useApi();
+  return useQuery({ queryKey: keys.signIns, queryFn: () => api.account.signIns() });
+};
+
+/** Unlinks a provider: the list, and every workspace's GitHub panel (whose comments wake agents), read again. */
+export function useUnlinkSignIn() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (provider: SignInProvider) => api.account.unlinkSignIn(provider),
+    // Its caller says why it failed (`sign_in.last`), once.
+    meta: { silent: true },
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: keys.signIns }),
+        qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "org" && q.queryKey[2] === "github-app" }),
+      ]),
   });
 }
 

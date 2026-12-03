@@ -365,3 +365,30 @@ again and opens Conectores. The manifest has no organization of its own, so the 
 desktop release is needed: `deep_link.rs` already passes `org`, `state`, `code` and `error`. An update made on GitHub's
 own page carries no state, so it still lands on the web app. The server app's setup card also says, in one line, that
 the app asks for broad repository permissions while each call's token holds only what its tool needs (above).
+
+## Addendum (2026-12-03): who owns the server's app, its face, and linking a person's GitHub account
+
+- **Who owns it.** Creating the server's app asks who owns it on GitHub: the owner's own account (the default) or an
+  organization they own, by its login (we hold no token that lists a person's organizations). An organization's
+  manifest goes to `https://github.com/organizations/{org}/settings/apps/new`; the state carries the organization and
+  the app's name, "{workspace} agents" in the owner's language (34 characters at most; GitHub asks again and says when
+  a name is taken). `githubAppFacts` (`GET /app`) gives the panel the owner and the app's settings page.
+- **Its face.** GitHub has no API for an app's logo, and a logo-less app's bot shows its owner's picture, so readers
+  take its pull requests and comments for that person's. Creating the app lands on its page in Conectores, which asks
+  for one: our logo to download (`/icon-512.png`, 512 × 512) and the app's settings page, where Display information
+  takes it. A person's app installed on an organization also gets a line to move it there (Advanced › Transfer
+  ownership: the same id, keys and installations).
+- **Linking a person's GitHub account.** A comment on GitHub wakes an agent only from a member whose GitHub account is
+  linked (`accounts.providerId = 'github'`), which a person who signs in another way never had. The app's own sign-in
+  (its client id and secret, from the manifest conversion or `GITHUB_APP_CLIENT_*`) links it, so a self-hosted server
+  needs no separate OAuth app: `POST /github-app/link` → `/github-app/link/start` → GitHub's authorize page →
+  `/github-app/callback`, which tells this flow's signed state (`github-account-link`, ten minutes, the same person's
+  session) from an install's. The row it writes is the `github` sign-in row, so where the server also signs in with
+  GitHub it signs in too; one GitHub account maps to one person (`github_link.other_user`). The panel says whether the
+  reader is linked, with Link; the app's page offers "This is me" to a person who owns the app on GitHub.
+- **Sua conta › Formas de entrar** (`GET /me/sign-ins`, `DELETE /me/sign-ins/{provider}`) lists each provider linked,
+  or linkable: GitHub through the app where there is one, the others through Better Auth's `link-social` (the same
+  email only). Unlinking never removes the last way in (`sign_in.last`): a password, or another provider this server
+  signs in with. A GitHub account linked through the app on a server without GitHub sign-in never counts as one.
+- **Not done.** Choosing the organization or the name on the phone (it creates under the owner's account with the
+  default name), and a sign-in list on the phone.

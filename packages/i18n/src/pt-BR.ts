@@ -14920,6 +14920,41 @@ export const ptBR = {
       forPerson: "{{agent}}, agente de {{person}} no agentes.chat",
       alone: "{{agent}}, agente no agentes.chat",
     },
+    /** Criar o app deste servidor: quem é o dono no GitHub, a própria conta da pessoa ou uma organização dela. */
+    create: {
+      title: "Criar o app do GitHub",
+      owner: "Quem é o dono no GitHub",
+      mine: "Minha conta",
+      org: "Uma organização",
+      orgLabel: "Organização",
+      orgHelp: "O nome dela no GitHub, como em github.com/acme. Você precisa ser um dos donos.",
+      /** O nome do app no GitHub (no máximo 34 caracteres), que o GitHub deixa a pessoa trocar. */
+      name: "Agentes {{workspace}}",
+    },
+    /** O GitHub só deixa pôr o logo do app na página dele: o nosso para baixar, e onde enviar. */
+    face: {
+      title: "O rosto dele no GitHub",
+      text: "Enquanto o app não tem logo, o GitHub mostra a foto de {{owner}} em tudo o que os agentes escrevem lá. Envie o nosso em Display information.",
+      download: "Baixar o logo",
+    },
+    /** O app é de uma pessoa mas está instalado numa organização: o GitHub o move para lá, com o mesmo id, chaves e instalações. */
+    transfer: {
+      title: "Mover para {{org}}",
+      text: "Ele é da conta pessoal de {{owner}}. No GitHub, abra Advanced e depois Transfer ownership. Ele mantém as instalações e as chaves.",
+    },
+    /** A conta do GitHub de quem lê: só os comentários de uma conta vinculada acordam os agentes. */
+    me: {
+      linkedAs: "Sua conta do GitHub: vinculada como @{{login}}.",
+      linked: "Sua conta do GitHub: vinculada.",
+      notLinked: "Sua conta do GitHub não está vinculada, então seus comentários no GitHub não acordam os agentes.",
+      link: "Vincular minha conta do GitHub",
+      /** O app foi criado na conta pessoal de alguém no GitHub: o dono que o criou vincula em um passo. */
+      isYou: "{{owner}} é você?",
+      isYouText: "Vincule sua conta do GitHub para seus comentários nos pull requests dos agentes os acordarem.",
+      thisIsMe: "Sou eu",
+    },
+    linked: "Conta do GitHub vinculada. Seus comentários no GitHub agora acordam os agentes.",
+    linkOtherUser: "Essa conta já está vinculada a outra conta aqui. Desvincule lá primeiro.",
     /** A página do servidor que leva o dono ao GitHub para criar o app (ela segue sozinha). */
     manifestPage: {
       title: "Criando o app do GitHub",
@@ -14929,8 +14964,7 @@ export const ptBR = {
     server: {
       title: "App do GitHub deste servidor",
       lead: "Com ele, os agentes aparecem no GitHub como o app, não como a conta de alguém.",
-      without:
-        "O GitHub cria o app na sua conta com tudo preenchido e volta para cá. Para ele ficar numa organização, transfira depois no GitHub.",
+      without: "O GitHub cria o app com tudo preenchido e volta para cá.",
       permissions:
         "O app pede permissões amplas nos repositórios, mas cada chamada recebe um token só com o que a ferramenta precisa.",
       create: "Criar o app no GitHub",
@@ -14953,6 +14987,23 @@ export const ptBR = {
     },
   },
   /** Back from a provider's sign-in that didn't connect (`?connector_error=`, `?github_app_error=`). */
+  /** Sua conta › as formas de entrar além da senha: cada uma vinculada, ou para vincular. */
+  signIns: {
+    title: "Formas de entrar",
+    linked: "Vinculada",
+    linkedAs: "Vinculada como @{{login}}",
+    notLinked: "Não vinculada",
+    link: "Vincular",
+    unlink: "Desvincular",
+    linkName: "Vincular {{provider}}",
+    unlinkName: "Desvincular {{provider}}",
+    unlinked: "{{provider}} desvinculado.",
+    /** De volta do provedor depois de vincular (`?signin_link=linked`). */
+    linkedToast: "Vinculada. Agora você pode entrar com ela.",
+    last: "Esta é sua única forma de entrar. Adicione uma senha ou vincule outra antes.",
+    /** A conta do provedor tem outro email: só o mesmo endereço vincula (`email_does_not_match`). */
+    emailMismatch: "Essa conta usa outro email. Vincule uma com o endereço desta conta.",
+  },
   oauthReturn: {
     cancelled: "A conexão foi cancelada. Nada mudou.",
     expired: "Esse link expirou. Comece de novo em Conectores.",

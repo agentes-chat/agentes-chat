@@ -43,6 +43,7 @@ const http = (async (input: string | URL | Request, init?: RequestInit) => {
   asked.push(`${init?.method ?? "GET"} ${url}`);
   if (url === "https://github.com/login/oauth/access_token") return Response.json({ access_token: "ghu_person" });
   if (url.startsWith("https://api.github.com/user/installations")) return Response.json({ installations: SEEN });
+  if (url === "https://api.github.com/user") return Response.json({ id: 4100, login: "ana-gh" });
   if (url.startsWith("https://api.github.com/user/memberships/orgs/")) {
     return Response.json({ state: "active", role: "admin" });
   }
@@ -77,6 +78,7 @@ type Info = {
   setup: { source: string | null; slug: string | null; canCreate: boolean } | null;
   ownerCreates: boolean;
   polled: boolean;
+  me: { linked: boolean; login: string | null };
 };
 
 const signHook = (body: string, secret: string) => `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
@@ -95,6 +97,7 @@ test("install from the app: state, callback binding, list, and the webhook unbin
     ownerCreates: false,
     // localhost: GitHub's webhook can't reach it, so agents read GitHub every minute.
     polled: true,
+    me: { linked: false, login: null },
   } as unknown as Info);
 
   const { installUrl } = (await (
@@ -671,4 +674,72 @@ test("the server's app is the environment's when set (409), and nobody's on agen
   ).json()) as { organization: { id: string } };
   const seen = await first(`/api/app/organizations/${made.organization.id}/github-app`, { origin });
   expect((await seen.json()) as Info).toMatchObject({ setup: null, ownerCreates: false });
+});
+
+test("the owner picks who owns the app on GitHub, an organization of theirs or their own account, and its name", async () => {
+  t = await createTestServer({ http, env: { ALLOW_SIGNUP: "true" } });
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  await seedOrg(owner);
+  expect((await owner("/api/app/github-app/manifest", { json: { org: "not an org!" } })).status).toBe(400);
+  const started = await owner("/api/app/github-app/manifest", {
+    json: { returnTo: "/settings/connectors", org: "acme-labs", name: "Acme agents" },
+  });
+  const start = new URL(((await started.json()) as { startUrl: string }).startUrl);
+  const state = encodeURIComponent(start.searchParams.get("state") ?? "");
+  const html = await (await owner(start.pathname + start.search)).text();
+  expect(html).toContain(`action="https://github.com/organizations/acme-labs/settings/apps/new?state=${state}"`);
+  expect(html).toContain("&#34;name&#34;:&#34;Acme agents&#34;");
+});
+
+test("a person links their GitHub account through the app's own sign-in, so their comments wake agents", async () => {
+  t = await createTestServer({ http, env: { ...env, ALLOW_SIGNUP: "true" } });
+  const ana = browser(t);
+  await signUp(ana, "ana@example.com");
+  const { orgId } = await seedOrg(ana);
+  const bo = browser(t);
+  await signUp(bo, "bo@example.com");
+  const me = async (who: typeof ana) =>
+    ((await (await who(`/api/app/organizations/${orgId}/github-app`)).json()) as Info).me;
+  expect(await me(ana)).toEqual({ linked: false, login: null });
+  const linkState = async (who: typeof ana) => {
+    const res = await who("/api/app/github-app/link", { json: { returnTo: "/settings/account" } });
+    const start = new URL(((await res.json()) as { startUrl: string }).startUrl);
+    return { start: start.pathname + start.search, state: encodeURIComponent(start.searchParams.get("state") ?? "") };
+  };
+
+  const { start, state } = await linkState(ana);
+  const toGitHub = new URL((await ana(start)).headers.get("location") ?? "");
+  expect(toGitHub.origin + toGitHub.pathname).toBe("https://github.com/login/oauth/authorize");
+  expect(toGitHub.searchParams.get("client_id")).toBe("Iv1.client");
+  expect(toGitHub.searchParams.get("redirect_uri")).toBe("http://localhost:3000/api/app/github-app/callback");
+  // Someone else's browser can't finish it; a refusal on GitHub changes nothing.
+  const back = (who: typeof ana, query: string) =>
+    who(`/api/app/github-app/callback?${query}`).then((r) => r.headers.get("location"));
+  expect(await back(bo, `code=c&state=${state}`)).toBe(
+    "http://localhost:3000/settings/account?github_link_error=other_account",
+  );
+  expect(await back(ana, `error=access_denied&state=${state}`)).toBe(
+    "http://localhost:3000/settings/account?github_link_error=cancelled",
+  );
+  expect(await back(ana, `code=c&state=${state}`)).toBe("http://localhost:3000/settings/account?github_link=linked");
+  expect(await me(ana)).toEqual({ linked: true, login: "ana-gh" });
+  // One GitHub account is one person's here.
+  expect(await back(bo, `code=c&state=${(await linkState(bo)).state}`)).toBe(
+    "http://localhost:3000/settings/account?github_link_error=other_user",
+  );
+
+  // Sua conta: GitHub linked through the app; it unlinks while a password signs in, never as the last way in.
+  const signIns = async () => (await (await ana("/api/app/me/sign-ins")).json()) as { providers: unknown[] };
+  expect(await signIns()).toEqual({ providers: [{ id: "github", linked: true, login: "ana-gh", link: "app" }] });
+  expect((await ana("/api/app/me/sign-ins/github", { method: "DELETE" })).status).toBe(204);
+  expect(await signIns()).toEqual({ providers: [{ id: "github", linked: false, login: null, link: "app" }] });
+  expect(await back(ana, `code=c&state=${(await linkState(ana)).state}`)).toBe(
+    "http://localhost:3000/settings/account?github_link=linked",
+  );
+  await t.db.delete(schema.accounts).where(eq(schema.accounts.providerId, "credential"));
+  const last = await ana("/api/app/me/sign-ins/github", { method: "DELETE" });
+  expect(last.status).toBe(409);
+  expect(await last.json()).toMatchObject({ error: { code: "sign_in.last" } });
+  expect((await ana("/api/app/me/sign-ins/google", { method: "DELETE" })).status).toBe(404);
 });
