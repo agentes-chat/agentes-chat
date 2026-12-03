@@ -58,7 +58,7 @@ const message = (id: string, body: string, over: Partial<Message> = {}): Message
     ...over,
   }) as Message;
 
-async function chat(view: WorkView | WorkView[], more: Message[] = []) {
+async function chat(view: WorkView | WorkView[], more: Message[] = [], locale: "en" | "ru" = "en") {
   const state = seedState();
   state.messages = state.messages.filter((m) => m.channelId !== ENG_ID);
   state.messages.push(
@@ -72,7 +72,7 @@ async function chat(view: WorkView | WorkView[], more: Message[] = []) {
   state.messages.push(message("reply", "I've handed this to Atlas.", { handedWorks }), ...more);
   const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
   await settle(8);
-  await showIn(r.services, "en");
+  await showIn(r.services, locale);
   chatRouter = r.router;
   return document.querySelector(".handed-line") as HTMLElement | null;
 }
@@ -113,18 +113,30 @@ describe("the handed line under the reply that handed it (F1)", () => {
     expect(line?.querySelector(".ac-workline__question")).toBeNull();
   });
 
-  test("done: the saved report is in the channel and See the result takes me to it", async () => {
-    const done = work({ status: "done", state: null, startedAt: ago(10), finishedAt: ago(0), resultMessageId: "r-1" });
-    const line = await chat(done, [reportCopy()]);
-    expect(line?.dataset.tone).toBe("done");
-    expect(line?.querySelector(".handed-line__state")?.textContent).toBe("Done");
-    const report = document.querySelector('[data-message-id="r-1"]');
-    expect(report?.textContent).toContain(reportText);
-    const see = line?.querySelector<HTMLButtonElement>(".ac-workline__action");
-    expect(see?.textContent).toBe("See the result");
-    await act(async () => see?.click());
-    expect(report?.classList.contains("ac-msg--focus")).toBe(true);
-  });
+  test.each([
+    ["en", "Done", "See the result"],
+    ["ru", "Готово", "Посмотреть результат"],
+  ] as const)(
+    "done (%s): the saved report is in the channel and the result action takes me to it",
+    async (locale, badge, label) => {
+      const done = work({
+        status: "done",
+        state: null,
+        startedAt: ago(10),
+        finishedAt: ago(0),
+        resultMessageId: "r-1",
+      });
+      const line = await chat(done, [reportCopy()], locale);
+      expect(line?.dataset.tone).toBe("done");
+      expect(line?.querySelector(".handed-line__state")?.textContent).toBe(badge);
+      const report = document.querySelector('[data-message-id="r-1"]');
+      expect(report?.textContent).toContain(reportText);
+      const see = line?.querySelector<HTMLButtonElement>(".ac-workline__action");
+      expect(see?.textContent).toBe(label);
+      await act(async () => see?.click());
+      expect(report?.classList.contains("ac-msg--focus")).toBe(true);
+    },
+  );
 
   test("done reaches the channel without its report event: the saved report still lands once", async () => {
     const state = seedState();
