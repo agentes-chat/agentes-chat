@@ -267,9 +267,7 @@ export function ConsultPairRow({
                 {t("chat.consultPair.askedHere", { context: agentGrammar(names[0] ?? "").context })}
               </span>
             ) : pair.tone === "you" ? (
-              <span className="consult-pair__swap consult-pair__wait">
-                <WaitMark />
-              </span>
+              <WaitMark />
             ) : (
               <Icon name="swap" size={16} className="consult-pair__swap" label={t("newAgent.and")} />
             )}
