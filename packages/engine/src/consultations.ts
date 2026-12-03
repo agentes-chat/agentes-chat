@@ -48,7 +48,15 @@ import { deliverNoticeToRun, resumeRunWithResult } from "./run-resume";
 import { inChannelRun } from "./run-scope";
 import { runState } from "./run-state";
 import { tellAgentStopped } from "./run-stopped";
-import { type AgentRun, continuableEnd, isTerminal, outageParkedSql, type RunStatus, replyThreadOf } from "./runs";
+import {
+  type AgentRun,
+  continuableEnd,
+  isTerminal,
+  outageParkedSql,
+  type RunStatus,
+  replyThreadOf,
+  runErrorDetail,
+} from "./runs";
 import { AgentHeldError, OrgDeletingError, OrgPausedError } from "./standing";
 import { MAX_HANDOFF_LINKS, refusedAtLimit, runStretchOf, stretchStop } from "./stretch";
 import { channelReaderSql } from "./task-access";
@@ -107,6 +115,28 @@ export const MAX_CONSULTATION_CHAIN = 4;
 const ASYNC_WAIT = "async:";
 
 export type AgentConsultationRow = typeof agentConsultations.$inferSelect;
+
+/**
+ * How a question or a hand-off closed, as the apps word it (`agent_consultations.close_reason`):
+ * - `delivered`: a note that reached its agent and needed no answer (a heads-up, or one it took in and had nothing to
+ *   say to);
+ * - `no_reply`: a question whose run ended without an answer;
+ * - `run_failed`: the run that had it failed (its error says why); `stopped`: a person stopped that run;
+ *   `chain_stopped`: a person stopped the work that asked, and this with it;
+ * - `never_started`: no run of the agent ever took it; `waited_*`: its run never got going, held on its computer
+ *   (`computer`), its plan or budget (`plan`), its AI (`ai`) or its own long work (`work`), so it was let go.
+ */
+export type ConsultationCloseReason =
+  | "delivered"
+  | "no_reply"
+  | "run_failed"
+  | "stopped"
+  | "chain_stopped"
+  | "never_started"
+  | "waited_computer"
+  | "waited_plan"
+  | "waited_ai"
+  | "waited_work";
 
 const refuse = (content: string): ToolOutput => ({ content, isError: true });
 
@@ -604,7 +634,14 @@ export async function sendNote(
         messageId: message.id,
         targetRunId: started ? ("created" in started ? started.created.id : started.joined) : null,
         // A heads-up is delivered once written: nothing waits on it or reports it.
-        ...(input.headsUp ? { status: "answered" as const, answeredAt: new Date(), reportedAt: new Date() } : {}),
+        ...(input.headsUp
+          ? {
+              status: "answered" as const,
+              answeredAt: new Date(),
+              reportedAt: new Date(),
+              closeReason: "delivered" satisfies ConsultationCloseReason,
+            }
+          : {}),
         waitId: `${ASYNC_WAIT}${Bun.randomUUIDv7()}`,
         question: input.body,
         chain: input.chain,
@@ -1112,13 +1149,19 @@ async function closeConsultation(
   row: AgentConsultationRow,
   status: "answered" | "expired" | "failed",
   answer: string | null,
-  options: { told?: boolean; owedBy?: string } = {},
+  options: { told?: boolean; owedBy?: string; reason?: ConsultationCloseReason } = {},
 ) {
   const now = new Date();
   const out = await deps.db.transaction(async (tx) => {
     const [closed] = await tx
       .update(agentConsultations)
-      .set({ status, answer, answeredAt: now, ...(options.told ? { reportedAt: now } : {}) })
+      .set({
+        status,
+        answer,
+        answeredAt: now,
+        closeReason: options.reason ?? null,
+        ...(options.told ? { reportedAt: now } : {}),
+      })
       .where(
         and(
           eq(agentConsultations.id, row.id),
@@ -1515,7 +1558,7 @@ async function settleOwed(
         row,
         "failed",
         cutText([why, row.answer].filter(Boolean).join("\n\n"), ANSWER_MAX),
-        { owedBy: run.id },
+        { owedBy: run.id, reason: status === "canceled" ? "stopped" : "run_failed" },
       );
       if (c) closed.push(c);
     }
@@ -1528,7 +1571,11 @@ async function settleOwed(
   for (const row of rows) {
     const text = cutText([reply, row.answer].filter(Boolean).join("\n\n"), ANSWER_MAX) || null;
     if (!text) {
-      const c = await closeConsultation(deps, row, "failed", "no reply", { owedBy: run.id });
+      // A note it took in and had nothing to say to was delivered: nothing in it waited on an answer.
+      const c =
+        row.kind === "note"
+          ? await closeConsultation(deps, row, "answered", null, { told: true, owedBy: run.id, reason: "delivered" })
+          : await closeConsultation(deps, row, "failed", "no reply", { owedBy: run.id, reason: "no_reply" });
       if (c) closed.push(c);
       continue;
     }
@@ -2109,6 +2156,10 @@ export interface RunConsultation {
   question: string;
   /** The answer once `answered`; the reason once `failed`; null otherwise. */
   answer: string | null;
+  /** How it closed, for people (`ConsultationCloseReason`); null while open and on rows closed before it was kept. */
+  closeReason: ConsultationCloseReason | null;
+  /** `run_failed` or `stopped`: the run's error as the apps word a failed run (`runErrorDetail`). */
+  failure: { errorCode: string; errorParams?: Record<string, string> } | null;
   /**
    * Open: what the consulted run posted in the agents' DM so far (I7), so the conversation that handed the work sees
    * it moving: how many messages, the start of the latest, and when. Null when it posted nothing yet.
@@ -2141,6 +2192,7 @@ export async function consultationsIn(db: Executor, orgId: string, channelId: st
       status: agentConsultations.status,
       question: agentConsultations.question,
       answer: agentConsultations.answer,
+      closeReason: agentConsultations.closeReason,
       createdAt: agentConsultations.createdAt,
       answeredAt: agentConsultations.answeredAt,
       expiresAt: agentConsultations.expiresAt,
@@ -2167,6 +2219,16 @@ export async function consultationsIn(db: Executor, orgId: string, channelId: st
         .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, held)))
     : [];
   const waitOf = new Map(targets.map((t) => [t.id, heldOn(t)]));
+  const ended = rows.flatMap((r) => (r.targetRunId && endedByRun(r.closeReason) ? [r.targetRunId] : []));
+  const errorOf = new Map(
+    (ended.length
+      ? await db
+          .select({ id: agentRuns.id, error: agentRuns.error })
+          .from(agentRuns)
+          .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, ended)))
+      : []
+    ).map((r) => [r.id, r.error]),
+  );
   const progressOf = await progressIn(
     db,
     orgId,
@@ -2186,7 +2248,7 @@ export async function consultationsIn(db: Executor, orgId: string, channelId: st
   return rows.map((r) => {
     const kept = !!r.targetRunId && hidden.has(r.targetRunId);
     return {
-      ...consultationView(r, waitOf, kept),
+      ...consultationView(r, waitOf, kept, (r.targetRunId && errorOf.get(r.targetRunId)) || null),
       progress: r.status === "open" && r.targetRunId && !kept ? (progressOf.get(r.targetRunId) ?? null) : null,
     };
   });
@@ -2223,8 +2285,20 @@ async function progressIn(db: Executor, orgId: string, targets: { runId: string;
 
 type ConsultationRow = Pick<
   AgentConsultationRow,
-  "id" | "kind" | "targetRunId" | "status" | "question" | "answer" | "createdAt" | "answeredAt" | "expiresAt"
+  | "id"
+  | "kind"
+  | "targetRunId"
+  | "status"
+  | "question"
+  | "answer"
+  | "closeReason"
+  | "createdAt"
+  | "answeredAt"
+  | "expiresAt"
 > & { runId: string; agentId: string; consultedAgentId: string };
+
+/** The reasons whose why is the run's own error. */
+const endedByRun = (reason: string | null) => reason === "run_failed" || reason === "stopped";
 
 /** What a consulted run is held on, and since when (`waitSinceSql`, ms); null while it works. */
 const heldOn = (run: Parameters<typeof consultationWait>[0] & { since: string | number }) => {
@@ -2232,11 +2306,15 @@ const heldOn = (run: Parameters<typeof consultationWait>[0] & { since: string | 
   return waiting ? { waiting, since: new Date(Number(run.since)) } : null;
 };
 
-/** `hidden`: the consulted run answers agents only (`answersAgentsOnly`), so its answer stays theirs. */
+/**
+ * `hidden`: the consulted run answers agents only (`answersAgentsOnly`), so its answer stays theirs. `error`: the
+ * consulted run's, read for a close that run's end caused (`endedByRun`).
+ */
 function consultationView(
   r: ConsultationRow,
   waitOf: Map<string, ReturnType<typeof heldOn>>,
   hidden = false,
+  error: string | null = null,
 ): RunConsultation {
   const status = r.status as RunConsultation["status"];
   const open = status === "open";
@@ -2257,6 +2335,8 @@ function consultationView(
       open || status === "expired" || !r.answer || hidden
         ? null
         : cutText(answerForPeople(r.answer), NOTICE_ANSWER_MAX) || null,
+    closeReason: open ? null : ((r.closeReason as ConsultationCloseReason | null) ?? null),
+    failure: !open && endedByRun(r.closeReason) ? runErrorDetail(error) : null,
     progress: null,
     createdAt: r.createdAt,
     answeredAt: r.answeredAt,
@@ -2299,6 +2379,7 @@ export async function consultationConversation(
       status: agentConsultations.status,
       question: agentConsultations.question,
       answer: agentConsultations.answer,
+      closeReason: agentConsultations.closeReason,
       createdAt: agentConsultations.createdAt,
       answeredAt: agentConsultations.answeredAt,
       expiresAt: agentConsultations.expiresAt,
@@ -2331,6 +2412,7 @@ export async function consultationConversation(
           outage: outageParkedSql,
           since: waitSinceSql(),
           createdAt: agentRuns.createdAt,
+          error: agentRuns.error,
         })
         .from(agentRuns)
         .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, target)))
@@ -2340,9 +2422,9 @@ export async function consultationConversation(
   if (target && run && row.status === "open") waitOf.set(target, heldOn(run));
   // It answers the agent that asked, never the people here: they see where it stands, not its words.
   if (target && (await answersAgentsOnly(db, orgId, target))) {
-    return { consultation: consultationView(row, waitOf, true), messages: [] };
+    return { consultation: consultationView(row, waitOf, true, run?.error ?? null), messages: [] };
   }
-  const consultation = consultationView(row, waitOf);
+  const consultation = consultationView(row, waitOf, false, run?.error ?? null);
   // Its words in the DM belong to this conversation only while every question the run answers was asked here.
   const ownRun =
     target && run && !(await answersElsewhere(db, orgId, row, target, run.createdAt, channelId)) ? target : null;
@@ -2490,20 +2572,25 @@ function stuckOn(
     computerOnline: boolean;
   },
   started: number,
-): { why: string; at: number } | null {
-  const hung = (why: string, after = CONSULTATION_HUNG_MS) => ({ why, at: started + after });
-  if (target.status === null) return hung("it never got to start");
+): { why: string; reason: ConsultationCloseReason; at: number } | null {
+  const hung = (why: string, reason: ConsultationCloseReason, after = CONSULTATION_HUNG_MS) => ({
+    why,
+    reason,
+    at: started + after,
+  });
+  if (target.status === null) return hung("it never got to start", "never_started");
   // Asking its computer from the line it still waits (`computerWaitOf`).
   const asking = target.status === "running" && target.waitingMachineId !== null;
   if (target.status !== "waiting_input" && !asking) return null;
-  if (target.outage) return hung("its AI stayed unavailable");
+  if (target.outage) return hung("its AI stayed unavailable", "waited_ai");
   if (asking || target.code === "busy")
     return hung(
       "it stayed in line for room on its computer",
+      "waited_computer",
       target.computerOnline ? CONSULTATION_KNOWN_WAIT_MS : CONSULTATION_HUNG_MS,
     );
   if (target.code === null) return null;
-  if (target.code === "work_queue") return hung("it stayed behind its own long work");
+  if (target.code === "work_queue") return hung("it stayed behind its own long work", "waited_work");
   if (USAGE_WAIT_CODES.has(target.code)) {
     // A run deep in its plan's line resumes well past the reset (`waitForUsage`: 60 s apart), at its own `until`.
     const resumes = target.resetsAt
@@ -2513,9 +2600,9 @@ function stuckOn(
     const after = Number.isFinite(reset)
       ? Math.min(Math.max(reset, CONSULTATION_HUNG_MS), CONSULTATION_KNOWN_WAIT_MS)
       : CONSULTATION_KNOWN_WAIT_MS;
-    return hung("it stayed at its plan's or budget's limit", after);
+    return hung("it stayed at its plan's or budget's limit", "waited_plan", after);
   }
-  return hung("its computer stayed away");
+  return hung("its computer stayed away", "waited_computer");
 }
 
 /**
@@ -2573,7 +2660,7 @@ export async function expireConsultations(deps: Deps, now = new Date()) {
     if (stuck && now.getTime() >= stuck.at) {
       const hours = Math.floor((now.getTime() - started) / 3600_000);
       const why = `${stuck.why} for over ${hours} hours, so it was stopped and nothing more will come of it. Ask again later, or tell the person what is missing`;
-      const c = await closeConsultation(deps, row, "failed", why);
+      const c = await closeConsultation(deps, row, "failed", why, { reason: stuck.reason });
       if (!c) continue;
       closed++;
       await dropWake(deps.db, row);
@@ -2595,7 +2682,7 @@ export async function expireConsultations(deps: Deps, now = new Date()) {
     if (row.expiresAt >= now) continue;
     const c = row.answer
       ? await closeConsultation(deps, row, "answered", row.answer)
-      : await closeConsultation(deps, row, "expired", null);
+      : await closeConsultation(deps, row, "expired", null, row.targetRunId ? {} : { reason: "never_started" });
     if (!c) continue;
     closed++;
     if (row.targetRunId) await stopUnwantedRun(deps, row.orgId, row.targetRunId);
@@ -2646,7 +2733,13 @@ export async function stopHelpers(
       );
     level = [];
     for (const row of open) {
-      if (!(await closeConsultation(deps, row, "failed", "stopped with the run that asked", { told: true }))) continue;
+      if (
+        !(await closeConsultation(deps, row, "failed", "stopped with the run that asked", {
+          told: true,
+          reason: "chain_stopped",
+        }))
+      )
+        continue;
       await dropWake(db, row);
       const id = row.targetRunId;
       if (!id) continue;

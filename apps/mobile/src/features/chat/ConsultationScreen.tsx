@@ -4,6 +4,7 @@ import {
   consultChoiceOf,
   consultChoices,
   consultLineState,
+  consultReasonText,
   openableConsultation,
 } from "@agenteschat/client/lib/consult-group";
 import { namesText } from "@agenteschat/client/lib/format";
@@ -120,6 +121,7 @@ function Consultation({
   const from = agentGrammar(asker?.name ?? t("mobile.chat.someone"));
   const to = agentGrammar(consulted?.name ?? t("mobile.chat.someone"));
   const state = q ? consultLineState(q, Date.now()) : null;
+  const reason = q ? consultReasonText(t, q, from.name) : null;
   // The consulted agent's own words came: its last one is the answer. Left out (its run also answers a question
   // from another conversation), the answer shows on its own.
   const said = list.some((m) => m.author.id === q?.consultedAgentId && m.channelId !== channelId);
@@ -234,6 +236,7 @@ function Consultation({
             )}
             <Text variant="caption" tone="faint" style={styles.grow}>
               {consultLineLabel(t, state, q, to)}
+              {reason ? `\n${reason}` : ""}
             </Text>
           </View>
         ) : null}
