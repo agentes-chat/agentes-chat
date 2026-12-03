@@ -14509,6 +14509,10 @@
         "1": "Aufgaben und Projekte ansehen",
         "2": "Aufgaben erstellen und abschließen"
       },
+      "shortcut": {
+        "1": "Stories, Epics und Iterationen lesen",
+        "2": "Stories und Kommentare erstellen und aktualisieren"
+      },
       "figma": {
         "1": "Designs, Komponenten und Variablen ansehen"
       },
@@ -14841,6 +14845,7 @@
       "monday": "Boards, Items und Updates.",
       "clickup": "Aufgaben, Listen und Docs.",
       "todoist": "Aufgaben und Projekte.",
+      "shortcut": "Stories, Epics, Iterationen und Docs.",
       "figma": "Designs, Komponenten und Variablen.",
       "airtable": "Bases, Tabellen und Datensätze.",
       "dropbox": "Dateien und Ordner.",

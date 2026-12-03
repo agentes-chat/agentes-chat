@@ -14963,6 +14963,10 @@
         "1": "Ver tareas y proyectos",
         "2": "Crear y completar tareas"
       },
+      "shortcut": {
+        "1": "Leer historias, épicas e iteraciones",
+        "2": "Crear y actualizar historias y comentarios"
+      },
       "figma": {
         "1": "Ver diseños, componentes y variables"
       },
@@ -15300,6 +15304,7 @@
       "monday": "Tableros, elementos y actualizaciones.",
       "clickup": "Tareas, listas y documentos.",
       "todoist": "Tareas y proyectos.",
+      "shortcut": "Historias, épicas, iteraciones y docs.",
       "figma": "Diseños, componentes y variables.",
       "airtable": "Bases, tablas y registros.",
       "dropbox": "Archivos y carpetas.",

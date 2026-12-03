@@ -59,6 +59,7 @@ export const CONNECTOR_BRANDS: Record<string, { file: string; color: string | nu
   monday: { file: "monday", color: null },
   clickup: { file: "clickup", color: "#7B68EE" },
   todoist: { file: "todoist", color: "#E44332" },
+  shortcut: { file: "shortcut", color: "#494BCB" },
   figma: { file: "figma", color: null },
   airtable: { file: "airtable", color: "#18BFFF" },
   dropbox: { file: "dropbox", color: "#0061FF" },
