@@ -12,7 +12,7 @@ import {
 import { and, type Database, eq, gt, like, schema, sql } from "@agenteschat/db";
 import { coveringRules } from "./approval-rules";
 import { NO_OWNER, OWNER_COLUMNS } from "./audience";
-import { fedByRoutine, runAuthorityById } from "./authority";
+import { fedByRoutine, fromApp, runAuthorityById } from "./authority";
 import { cutMarked } from "./format";
 import type { MachineCaller } from "./machine-hub";
 import { requestVaultKey } from "./machine-provider";
@@ -162,7 +162,9 @@ export async function localToolPrompt(
   const level = await approvalsLevelOf(db, ctx.orgId, ctx.agentId);
   if (level === "never") return allow();
   const rule = { orgId: ctx.orgId, agentId: ctx.agentId, connectionId: null };
-  if (level === "risky" && (await coveringRules(db, rule, { tool: name, actions: [] }))) return allow();
+  // A run an app's message started (ADR 0252) loads these in its locked turn too: there a person approves each call.
+  const outside = fromApp(await runAuthorityById(db, ctx.orgId, ctx.runId));
+  if (level === "risky" && !outside && (await coveringRules(db, rule, { tool: name, actions: [] }))) return allow();
   const input =
     typeof args.input === "object" && args.input !== null && !Array.isArray(args.input)
       ? (args.input as Record<string, unknown>)
@@ -226,7 +228,7 @@ export async function localToolPrompt(
         ownerRoleId: owner.ownerRoleId,
         expiresAt: new Date(now.getTime() + PERMISSION_WAIT_MS),
         // "Aprovar sempre" keeps the whole tool; an agent that always asks keeps nothing for good (ADR 0173).
-        approveAlways: level === "risky" ? { tool: name, actions: [] } : null,
+        approveAlways: level === "risky" && !outside ? { tool: name, actions: [] } : null,
         highRisk: false,
       })
       .onConflictDoNothing()

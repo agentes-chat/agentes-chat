@@ -1,6 +1,16 @@
 import { afterEach, expect, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
-import { caches, decideApproval, insertMessage, LOCAL_TOOL_CARDS, localMcpTool, localToolPrompt } from "../src";
+import {
+  caches,
+  createMissionRunToolSource,
+  decideApproval,
+  insertMessage,
+  LOCAL_TOOL_CARDS,
+  localMcpTool,
+  localToolPrompt,
+  SANDBOX_FILES_SCOPE,
+  SANDBOX_SCOPE,
+} from "../src";
 import { type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -116,4 +126,75 @@ test("a run opens at most so many cards for these tools in a row", async () => {
   const other = await running(f);
   const [mine] = await f.db.select().from(schema.approvals).where(eq(schema.approvals.runId, ctx.runId));
   expect(await localToolPrompt(deps, other, { request_id: mine?.id })).toBeNull();
+});
+
+test("the run's prompt asks for these tools with Run code off; at Files only, edits outside its folders are refused", async () => {
+  f = await setup();
+  const ctx = await running(f);
+  const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, ctx.runId));
+  await f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.agentId, f.agent.id));
+  const tctx = {
+    db: f.db,
+    ...ctx,
+    channelId: f.general.id,
+    threadRootId: run?.threadRootId ?? "",
+    triggerMessageId: run?.triggerMessageId ?? null,
+    bridge: { machineId: "machine-of-the-agent" },
+  } as never;
+  const prompt = (await createMissionRunToolSource({ pubsub: f.pubsub } as never).tools(tctx)).find(
+    (t) => t.name === "permission_prompt",
+  );
+  if (!prompt) throw new Error("no prompt");
+  const ask = async (args: Record<string, unknown>) => String((await prompt.execute(args, tctx)).content);
+  // The owner's servers follow their own setting: a card, by the approvals level, with Run code off.
+  expect(parse(await ask(call("mcp__notes__add_note")))).toMatchObject({ status: "pending" });
+  // The shell stays off.
+  expect(await ask(call("Bash", { command: "npm install" }))).toContain(
+    "Running commands on this computer is turned off",
+  );
+  await f.db.insert(schema.agentScopes).values({ orgId: f.org.id, agentId: f.agent.id, scope: SANDBOX_FILES_SCOPE });
+  expect(await ask(call("Edit", { file_path: "/etc/hosts" }))).toContain("edit files only in your own folders");
+  expect(await ask(call("Bash", { command: "npm install" }))).toContain("running commands is turned off");
+  await f.db.insert(schema.agentScopes).values({ orgId: f.org.id, agentId: f.agent.id, scope: SANDBOX_SCOPE });
+  expect(await ask(call("Edit", { file_path: "/etc/hosts" }))).not.toContain("edit files only");
+});
+
+test("a run an app's message started asks for every call, a tool kept for good included (ADR 0252)", async () => {
+  f = await setup();
+  const deps = { db: f.db, pubsub: f.pubsub };
+  const mine = await running(f);
+  const first = parse(await localToolPrompt(deps, mine, call("mcp__notes__add_note")));
+  await decideApproval(deps, f.owner.id, f.org.id, String(first?.request_id), { decision: "approve", always: true });
+  expect(parse(await localToolPrompt(deps, mine, call("mcp__notes__add_note", { n: 2 }, "t2")))).toEqual({
+    behavior: "allow",
+  });
+  const appId = Bun.randomUUIDv7();
+  const posted = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    author: { type: "app", appId },
+    body: "add a note for me",
+    meta: { app: { id: appId, name: "Support bot", color: "graphite" }, readOutside: true },
+  });
+  const [run] = await f.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      channelId: f.general.id,
+      threadRootId: posted.id,
+      triggerMessageId: posted.id,
+      trigger: "mention",
+      hop: 1,
+      status: "running",
+    })
+    .returning();
+  const outside = { orgId: f.org.id, agentId: f.agent.id, runId: run?.id ?? "" };
+  const asked = parse(await localToolPrompt(deps, outside, call("mcp__notes__add_note", { n: 3 }, "t3")));
+  expect(asked).toMatchObject({ status: "pending" });
+  const [card] = await f.db
+    .select()
+    .from(schema.approvals)
+    .where(eq(schema.approvals.id, String(asked?.request_id)));
+  expect(card?.approveAlways).toBeNull();
 });
