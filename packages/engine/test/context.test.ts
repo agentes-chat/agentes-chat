@@ -573,7 +573,9 @@ test("the agent reads its own folder's real path on its computer, beside the fol
   const agent = { ...f.agent, machineId: paired.machineId };
   const text = systemText((await buildRunContext(f.db, run, agent, { maxMessages: 5 })).system);
   const id8 = f.agent.id.replace(/-/g, "").slice(0, 8);
-  expect(text).toContain(`Your own folder there is /Users/w/agentes/dev-${id8}: relative paths start in it.`);
+  expect(text).toContain(
+    `Your own folder there is /Users/w/agentes/dev-${id8}. When an instruction names your folder another way`,
+  );
   expect(text).toContain("- /Users/w/Projects/site");
 
   // Where each agent is its own user, its folder sits in its own home; on Windows, with backslashes.

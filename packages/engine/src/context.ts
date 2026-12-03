@@ -2563,7 +2563,7 @@ export function machineAccessText(a: {
   return [
     `# Your folders on the computer "${a.name}"`,
     a.own
-      ? `Your own folder there is ${a.own}: relative paths start in it. When an instruction names your folder another way (\`<your handle>/\`), it means this one.`
+      ? `Your own folder there is ${a.own}. When an instruction names your folder another way (\`<your handle>/\`), it means this one.`
       : "",
     a.folders.length > 0
       ? `Besides your own folder there, its owner allowed you these folders; use their absolute paths:\n${a.folders
