@@ -20482,6 +20482,9 @@ export const ptBR = {
       /** No work of the agent ever started on it. */
       neverStarted: "O {{name}} nem chegou a começar",
       neverStarted_female: "A {{name}} nem chegou a começar",
+      /** A question or a hand-off whose agent's work ended without replying to it. */
+      noReply: "O {{name}} terminou sem responder",
+      noReply_female: "A {{name}} terminou sem responder",
       asked: "{{name}} perguntou",
       /** Over the work an agent handed off, as it went to the other agent. */
       wrote: "{{name}} escreveu",
@@ -20552,6 +20555,7 @@ export const ptBR = {
       delivered: "entregue",
       stopped: "parou",
       neverStarted: "não começou",
+      noReply: "terminou sem responder",
       /** Several asked, some never answered. */
       someAnswered: "{{done}} de {{total}} responderam",
       /** Its tip when several were asked: "Theo's talks with Atlas, Rio and Iris". */

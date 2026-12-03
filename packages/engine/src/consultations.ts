@@ -118,9 +118,8 @@ export type AgentConsultationRow = typeof agentConsultations.$inferSelect;
 
 /**
  * How a question or a hand-off closed, as the apps word it (`agent_consultations.close_reason`):
- * - `delivered`: a note that reached its agent and needed no answer (a heads-up, or one it took in and had nothing to
- *   say to);
- * - `no_reply`: a question whose run ended without an answer;
+ * - `delivered`: a heads-up, a note that needed no answer;
+ * - `no_reply`: a question or a hand-off whose run ended without replying;
  * - `run_failed`: the run that had it failed (its error says why); `stopped`: a person stopped that run;
  *   `chain_stopped`: a person stopped the work that asked, and this with it;
  * - `never_started`: no run of the agent ever took it; `waited_*`: its run never got going, held on its computer
@@ -1583,11 +1582,8 @@ async function settleOwed(
   for (const row of rows) {
     const text = cutText([reply, row.answer].filter(Boolean).join("\n\n"), ANSWER_MAX) || null;
     if (!text) {
-      // A note it took in and had nothing to say to was delivered: nothing in it waited on an answer.
-      const c =
-        row.kind === "note"
-          ? await closeConsultation(deps, row, "answered", null, { told: true, owedBy: run.id, reason: "delivered" })
-          : await closeConsultation(deps, row, "failed", "no reply", { owedBy: run.id, reason: "no_reply" });
+      // A hand-off too: its sender waits on what came of it, so it hears there was nothing (a heads-up never gets here).
+      const c = await closeConsultation(deps, row, "failed", "no reply", { owedBy: run.id, reason: "no_reply" });
       if (c) closed.push(c);
       continue;
     }

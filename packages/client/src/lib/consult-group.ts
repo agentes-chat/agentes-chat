@@ -14,8 +14,9 @@ import { noticeOf } from "./notices";
 /**
  * Where one question is. `waiting`: the consulted agent waits on a person; `offline`: for its computer or its AI
  * provider to come back (still out, paused, on no one); `handedOn`: its part done, it waits on agents it handed
- * some to; `queued`: its run waits for a worker. Closed: `answered`; `delivered`, a note that needed no answer;
- * `stopped`, by a person; `neverStarted`, no run of it got going; `failed` or `expired` otherwise.
+ * some to; `queued`: its run waits for a worker. Closed: `answered`; `delivered`, a heads-up that needed no answer;
+ * `noReply`, its run ended without replying; `stopped`, by a person; `neverStarted`, no run of it got going; `failed`
+ * or `expired` otherwise.
  */
 export type ConsultLineState =
   | "working"
@@ -25,6 +26,7 @@ export type ConsultLineState =
   | "queued"
   | "answered"
   | "delivered"
+  | "noReply"
   | "failed"
   | "stopped"
   | "neverStarted"
@@ -33,6 +35,7 @@ export type ConsultLineState =
 const CLOSED_STATES: ReadonlySet<ConsultLineState> = new Set([
   "answered",
   "delivered",
+  "noReply",
   "failed",
   "stopped",
   "neverStarted",
@@ -45,6 +48,7 @@ const unfinished = (s: ConsultLineState) => closedState(s) && !cameBack(s);
 
 /** How a failed or expired one ended, by its close reason: none says more than `failed` or `expired`. */
 function endedState(reason: ConsultationCloseReason | null | undefined): ConsultLineState | null {
+  if (reason === "no_reply") return "noReply";
   if (reason === "stopped" || reason === "chain_stopped") return "stopped";
   if (reason === "never_started" || reason?.startsWith("waited_")) return "neverStarted";
   return null;
@@ -94,6 +98,8 @@ export function consultLineKey(state: ConsultLineState, c: Pick<RunConsultation,
       return "chat.consultation.answered" as const;
     case "delivered":
       return "chat.consultation.delivered" as const;
+    case "noReply":
+      return "chat.consultation.noReply" as const;
     case "stopped":
       return "chat.consultation.stopped" as const;
     case "neverStarted":
@@ -459,9 +465,10 @@ export function consultChoiceKey(state: ConsultLineState, c: ConsultPairItem) {
   return key === "chat.consultPair.asking" ? ("chat.consultPair.working" as const) : key;
 }
 
-/** The short word of one that closed with no answer: "entregue", "parou", "não começou", "não terminou". */
+/** The short word of one that closed with no answer: "entregue", "terminou sem responder", "parou", "não começou", "não terminou". */
 function endedPairKey(state: ConsultLineState, c: Pick<ConsultPairItem, "kind">) {
   if (state === "delivered") return "chat.consultPair.delivered" as const;
+  if (state === "noReply") return "chat.consultPair.noReply" as const;
   if (state === "stopped") return "chat.consultPair.stopped" as const;
   if (state === "neverStarted") return "chat.consultPair.neverStarted" as const;
   return isNote(c) ? ("chat.consultPair.notFinished" as const) : ("chat.consultPair.noAnswer" as const);

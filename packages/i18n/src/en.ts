@@ -20720,6 +20720,8 @@ export const en = {
       stopped: "{{name}} stopped before finishing",
       /** No work of the agent ever started on it. */
       neverStarted: "{{name}} never started on it",
+      /** A question or a hand-off whose agent's work ended without replying to it. */
+      noReply: "{{name}} ended without replying",
       asked: "{{name}} asked",
       /** Over the work an agent handed off, as it went to the other agent. */
       wrote: "{{name}} wrote",
@@ -20785,6 +20787,7 @@ export const en = {
       delivered: "delivered",
       stopped: "stopped",
       neverStarted: "never started",
+      noReply: "ended without replying",
       /** Several asked, some never answered. */
       someAnswered: "{{done}} of {{total}} answered",
       /** Its tip when several were asked: "Theo's talks with Atlas, Rio and Iris". */

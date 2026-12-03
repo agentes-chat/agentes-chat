@@ -1687,20 +1687,28 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     expect(await runsOf(ops.id)).toHaveLength(0);
   });
 
-  test("a note its colleague took in and had nothing to say to is delivered, not failed, and wakes nobody", async () => {
+  test("a hand-off its colleague's run ended without replying to: no reply, never delivered, and the sender hears it", async () => {
     f = await setup({ askAgent: true, judge: notesMatter });
-    await addInfra();
-    const dev = await devRun("@dev avisa o infra dos ids");
+    const infra = await addInfra();
+    const dev = await devRun("@dev passa o lote ao infra");
     await ended(dev.id);
-    await tell(dev, "@infra", "Os ids do lote são 11, 12 e 13.");
+    await tell(dev, "@infra", "Processa o lote 11 e me diz quantos falharam.");
     const run = await runFor((await consultations())[0]);
-    // Its run ends done with no message of its own (it passed).
+    // Its run ends done with no message of its own.
     await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.id));
     await endHook(run);
     const [row] = await consultations();
-    expect(row).toMatchObject({ status: "answered", answer: null, closeReason: "delivered" });
-    expect(row?.reportedAt).toBeInstanceOf(Date);
-    expect(await notesBack()).toEqual([]);
+    expect(row).toMatchObject({ status: "failed", answer: "no reply", closeReason: "no_reply" });
+    const [back, ...more] = await notesBack();
+    expect(more).toEqual([]);
+    expect(refsOf(back as { meta: Record<string, unknown> })).toMatchObject({ status: "failed", wake: "1" });
+    expect(await runsOf(f.agent.id)).toHaveLength(2);
+    expect((await consultationsIn(f.db, f.org.id, f.general.id))[0]).toMatchObject({
+      consultedAgentId: infra.id,
+      status: "failed",
+      closeReason: "no_reply",
+      failure: null,
+    });
   });
 
   test("a note whose colleague's run failed or was stopped says how, with the run's own reason", async () => {

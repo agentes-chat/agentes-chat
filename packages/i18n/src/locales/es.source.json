@@ -48578,6 +48578,9 @@
   "chat.consultation.neverStarted": {
     "value": "{{name}} never started on it"
   },
+  "chat.consultation.noReply": {
+    "value": "{{name}} ended without replying"
+  },
   "chat.consultation.asked": {
     "value": "{{name}} asked"
   },
@@ -48691,6 +48694,9 @@
   },
   "chat.consultPair.neverStarted": {
     "value": "never started"
+  },
+  "chat.consultPair.noReply": {
+    "value": "ended without replying"
   },
   "chat.consultPair.someAnswered": {
     "value": "{{done}} of {{total}} answered"

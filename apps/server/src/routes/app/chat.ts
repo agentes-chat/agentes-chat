@@ -91,7 +91,7 @@ const Consultation = z.object({
     .nullable()
     .openapi({
       description:
-        "How it closed: `delivered` (a note that needed no answer), `no_reply`, `run_failed` (see `failure`), `stopped` (a person stopped its run; see `failure`), `chain_stopped` (stopped with the work that asked), `never_started`, or `waited_*` (its run never got going: its computer, its plan or budget, its AI, its own long work). Null while open and on older rows.",
+        "How it closed: `delivered` (a heads-up: a note that needed no answer), `no_reply` (its run ended without replying), `run_failed` (see `failure`), `stopped` (a person stopped its run; see `failure`), `chain_stopped` (stopped with the work that asked), `never_started`, or `waited_*` (its run never got going: its computer, its plan or budget, its AI, its own long work). Null while open and on older rows.",
     }),
   failure: z
     .object({ errorCode: z.string(), errorParams: z.record(z.string(), z.string()).optional() })

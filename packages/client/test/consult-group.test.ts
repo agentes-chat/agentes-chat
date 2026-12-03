@@ -75,7 +75,7 @@ describe("consultLineState", () => {
     expect(consultLineState(q({ status: "answered", answer: null }), now)).toBe("answered");
     expect(consultLineState(q({ status: "answered", answer: "  " }), now)).toBe("answered");
   });
-  test("closed by its reason: a note delivered with nothing to answer, stopped, never started", () => {
+  test("closed by its reason: a note delivered with nothing to answer, no reply, stopped, never started", () => {
     const delivered = q({ kind: "note", status: "answered", answer: null, closeReason: "delivered" });
     expect(consultLineState(delivered, now)).toBe("delivered");
     expect(consultLineKey("delivered", delivered)).toBe("chat.consultation.delivered");
@@ -86,6 +86,11 @@ describe("consultLineState", () => {
     expect(consultLineState(q({ status: "failed", closeReason: "waited_computer" }), now)).toBe("neverStarted");
     expect(consultLineState(q({ status: "failed", closeReason: "run_failed" }), now)).toBe("failed");
     expect(consultGroupSummary([delivered], now)).toMatchObject({ closed: 1, answered: 1, open: false });
+    // A hand-off or a question whose run ended without replying: its own state, neither delivered nor unfinished.
+    const silent = q({ kind: "note", status: "failed", answer: "no reply", closeReason: "no_reply" });
+    expect(consultLineState(silent, now)).toBe("noReply");
+    expect(consultLineKey("noReply", silent)).toBe("chat.consultation.noReply");
+    expect(consultGroupSummary([silent], now)).toMatchObject({ closed: 1, answered: 0, open: false });
   });
   test("open, its part done, on what it handed to other agents: still out, on no person", () => {
     expect(consultLineState(q({ waiting: "agents" }), now)).toBe("handedOn");
@@ -444,7 +449,7 @@ describe("consultPair (the row before the reply)", () => {
     const answered = q({ id: "q2", consultedAgentId: "iris", status: "answered", answer: "Ok.", answeredAt: iso(9) });
     expect(consultPair([delivered, answered], now)?.word).toBeNull();
   });
-  test("closed without an answer, by how: stopped, never started, didn't finish", () => {
+  test("closed without an answer, by how: stopped, never started, didn't finish, ended without replying", () => {
     const one = (over: Partial<RunConsultation>) => consultPair([q({ kind: "note", ...over })], now);
     expect(one({ status: "failed", closeReason: "stopped" })).toMatchObject({
       word: { key: "chat.consultPair.stopped" },
@@ -453,6 +458,11 @@ describe("consultPair (the row before the reply)", () => {
     });
     expect(one({ status: "failed", closeReason: "waited_plan" })?.word?.key).toBe("chat.consultPair.neverStarted");
     expect(one({ status: "failed", closeReason: "run_failed" })?.word?.key).toBe("chat.consultPair.notFinished");
+    expect(one({ status: "failed", closeReason: "no_reply" })).toMatchObject({
+      word: { key: "chat.consultPair.noReply" },
+      tone: "bad",
+      faces: [{ agentId: "theo", off: true }],
+    });
   });
   test("unanswered: 'não respondeu' (a note: 'não terminou'), its face dimmed, no time", () => {
     expect(consultPair([q({ status: "expired" })], now)).toEqual({
