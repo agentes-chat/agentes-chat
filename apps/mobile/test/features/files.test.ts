@@ -883,5 +883,8 @@ describe("a message with many files", () => {
     // Only the shown files mount (and read their details, a video its first frame); "+ N" opens the viewer on the rest.
     expect(message).toContain("const live = files.filter((f) => !f.deleted);");
     expect(message).toMatch(/label=\{t\("artifacts\.moreFiles", \{ count: hidden \}\)\} onPress=\{openRest\}/);
+    // The phone's viewer pages through pictures and videos only: a rest holding anything else shows in place.
+    expect(message).toContain("!rest.every((f) => isMediaFile({ id: f.id, title: f.title }))");
+    expect(message).toContain("const files = whole\n    ? all");
   });
 });

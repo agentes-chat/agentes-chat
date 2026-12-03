@@ -30,6 +30,7 @@ import {
   fileInfo,
   IMAGE_EXT,
   isLocalPdf,
+  isMediaFile,
   makesSmall,
   singleImageBox,
   VIDEO_EXT,
@@ -70,17 +71,26 @@ export function MessageFiles({ files: all, align = "start" }: { files: MessageFi
   const orgId = useOrgId();
   const openOne = useOpenFile();
   // The first `MESSAGE_FILES_SHOWN` (two when the names say more than three videos, which run the full width), then
-  // "+ N files" that opens the viewer on the rest: folded files load nothing, not even their details.
+  // "+ N files" that opens the viewer on the rest: folded files load nothing, not even their details. The phone's
+  // viewer pages through pictures and videos only, so when the rest holds anything else they show in place instead.
+  const [whole, setWhole] = useState(false);
   const videoNames = all.filter((f) => VIDEO_EXT.has(extensionOf(f.title))).length;
-  const files = all.slice(
-    0,
-    filesShown(all.length, videoNames > MESSAGE_VIDEOS_SHOWN + 1 ? MESSAGE_VIDEOS_SHOWN : MESSAGE_FILES_SHOWN),
-  );
+  const files = whole
+    ? all
+    : all.slice(
+        0,
+        filesShown(all.length, videoNames > MESSAGE_VIDEOS_SHOWN + 1 ? MESSAGE_VIDEOS_SHOWN : MESSAGE_FILES_SHOWN),
+      );
   const hidden = all.length - files.length;
   const openRest = () => {
-    const first = all.slice(files.length).find((f) => !f.deleted);
+    const rest = all.slice(files.length).filter((f) => !f.deleted);
+    const first = rest[0];
+    if (!first || !rest.every((f) => isMediaFile({ id: f.id, title: f.title }))) {
+      setWhole(true);
+      return;
+    }
     const refs = all.flatMap((f) => (f.deleted ? [] : [{ id: f.id, version: f.version, title: f.title }]));
-    if (first) void openOne({ id: first.id, version: first.version, title: first.title }, refs);
+    void openOne({ id: first.id, version: first.version, title: first.title }, refs);
   };
   const live = files.filter((f) => !f.deleted);
   const queries = useArtifacts(
