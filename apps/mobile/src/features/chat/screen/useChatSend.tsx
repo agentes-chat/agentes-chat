@@ -20,6 +20,14 @@ import { offersEveryone } from "@agenteschat/client/lib/everyone";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@agenteschat/client/lib/files";
 import { isMediaAlone, mediaTabsOf } from "@agenteschat/client/lib/media";
 import { can } from "@agenteschat/client/lib/permissions";
+import {
+  type DraftQuote,
+  draftQuotes,
+  forgetQuotes,
+  insertQuote,
+  MAX_QUOTES,
+  rememberQuote,
+} from "@agenteschat/client/lib/quotes";
 import { localMeta } from "@agenteschat/client/lib/reply";
 import { retryAnswer } from "@agenteschat/client/lib/retry-answer";
 import { upsertMessage } from "@agenteschat/client/lib/timeline";
@@ -207,6 +215,30 @@ export function useChatSend({
     setQuote(m);
     setReplyAt(Date.now());
   }, []);
+  // "Citar" on a passage of a message (its "Selecionar texto"): a quote at the field's caret, its source kept beside the
+  // draft (`rememberQuote`) and sent with the words that still hold it (`takeQuotes`). The field's draft key.
+  const quoteKey = threadId ? `${channelId}:${threadId}` : channelId;
+  const [quoteInsert, setQuoteInsert] = useState<ComposerProps["insert"]>(null);
+  const quoteText = useCallback(
+    (passage: string, messageId: string) =>
+      setQuoteInsert({
+        at: Date.now(),
+        apply: (draft: string, caret: number) => {
+          if (draftQuotes(quoteKey, draft).length >= MAX_QUOTES) {
+            toast({ title: t("channel.quoteFull", { max: MAX_QUOTES }), icon: "x" });
+            return null;
+          }
+          rememberQuote(quoteKey, passage, { kind: "message", messageId });
+          return insertQuote(draft, caret, passage);
+        },
+      }),
+    [quoteKey, toast, t],
+  );
+  const takeQuotes = (text: string): { quotes?: DraftQuote[] } => {
+    const quotes = draftQuotes(quoteKey, text);
+    forgetQuotes(quoteKey);
+    return quotes.length > 0 ? { quotes } : {};
+  };
   // In a live file's conversation (ADR 0199), what the person had selected in the file (the quote over the field)
   // rides on the next message as `meta.liveRef`, once.
   const about = useTalkAbout(isThread ? channelId : "");
@@ -382,7 +414,8 @@ export function useChatSend({
     if (!text) return;
     const cmd = parseSlash(text);
     if (!cmd) {
-      const meta = takeQuote();
+      const quoted = takeQuotes(text);
+      const meta = quoted.quotes ? { ...takeQuote(), ...quoted } : takeQuote();
       sendText(text, how === "now" ? { ...meta, steer: "now" } : meta);
       toEnd();
       return;
@@ -623,6 +656,7 @@ export function useChatSend({
       meta: {
         ...localMeta(replyTo, replyTo ? dir.nameOf(replyTo.author) : "", []),
         ...liveRef,
+        ...takeQuotes(text),
         [LOCAL_FILES]: files.map(
           (f): LocalFile => ({
             uri: f.uri,
@@ -913,6 +947,8 @@ export function useChatSend({
     pending,
     plusFromField,
     quote,
+    quoteInsert,
+    quoteText,
     replyAt,
     sendFromField,
     talkable,
