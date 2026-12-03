@@ -163,12 +163,12 @@ function ServerBlock({
         <Button
           size="sm"
           variant="ghost"
+          iconOnly
+          icon="close"
           aria-label={t("agentPage.toolServers.remove", { server: server.name })}
           disabled={pending}
           onClick={() => onChange({ on: false })}
-        >
-          <Icon name="close" size={16} />
-        </Button>
+        />
       </SettingRow>
       {missing.length > 0 &&
         (value.vaultKeys === null ? (
