@@ -1,5 +1,5 @@
 {
-  "id": "cdde9ad6-cb6f-490d-9897-45282c83c6fa",
+  "id": "fc8881d5-867b-4d8b-9223-7a5dd84b1ddd",
   "prevId": "b4f18507-5dcb-4caf-960b-c1ebada2de6b",
   "version": "7",
   "dialect": "postgresql",
@@ -5161,12 +5161,6 @@
         "stat_at": {
           "name": "stat_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "plan": {
-          "name": "plan",
-          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

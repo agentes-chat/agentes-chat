@@ -332,7 +332,7 @@ far (the mission's strip), and its boxes. It folds to that one line. On the phon
 card does, with the mission screen's steps. A session whose brain keeps no such list shows no plan.
 
 The executor keeps each list as its call lands, in order, on the session's row (`code_sessions.plan`, migration
-`0386_code_session_plan`); the same list again writes nothing, and a change tells the session's people
+`0388_code_session_plan`); the same list again writes nothing, and a change tells the session's people
 (`code_session.updated`), so the plan moves live.
 
 Code: engine `cli-tools.ts` (`cliPlanOf`), `code-sessions.ts` (`recordCodeSessionPlan`, the view's `plan`),
