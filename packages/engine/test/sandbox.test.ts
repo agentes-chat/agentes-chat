@@ -893,6 +893,10 @@ describe("the agent's computer API", () => {
     });
     expect(await view()).toEqual({ on: true, blocked: null });
     expect(await agentOwnMcp(f.db, turn)).toEqual({ personal: true });
+    // The right hand's locked turn loads nobody's servers (ADR 0137 §4); the brain asks this for every chat turn.
+    await set({ builtin: "right_hand" });
+    expect(await agentOwnMcp(f.db, turn)).toBeNull();
+    await set({ builtin: null });
     // A saved sign-in keeps its own folder there, another computer (lent) isn't the one it was turned on for.
     expect(await agentOwnMcp(f.db, { ...turn, account: { id: "a", label: "Max", status: "active" } })).toBeNull();
     const other = await pairMachine(deps, f.owner.id, f.org.id, { name: "Linux box", ...RUNNER });
