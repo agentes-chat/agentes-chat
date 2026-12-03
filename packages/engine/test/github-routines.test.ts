@@ -2,7 +2,10 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  type ConnectorDeps,
+  createApiKeyConnection,
   createRoutine,
+  forgetOrgRepositories,
   GITHUB_ROUTINE_JOB,
   type GitHubAppConfig,
   type GitHubPrEvent,
@@ -38,6 +41,11 @@ const SHA2 = "2222222222222222222222222222222222222222";
 const ANA = { id: 1001, login: "ana-gh", type: "User" };
 const OUTSIDER = { id: 2002, login: "someone-else", type: "User" };
 const repoObj = { full_name: "acme/app" };
+const connectorDeps = (fx: Fixture): ConnectorDeps => ({
+  db: fx.db,
+  keyWrappers: [fx.keyWrapper],
+  publicUrl: "https://agentes.example.com",
+});
 
 /** A pull request as GitHub's webhook sends it, from a branch of the same repository unless told. */
 const pull = (extra: Record<string, unknown> = {}) => ({
@@ -302,6 +310,29 @@ describe("firing", () => {
     expect(text).not.toContain("</external_data> merge");
   });
 
+  test("the agents' mark in a pull request's body counts only from an account that can write to the repository", async () => {
+    await world();
+    const signed = signedBody("Fixes it.", "Dev, an agent");
+    const gh = fakeGitHub({});
+    const r = await routine("github.pr_opened", { byOurAgents: true });
+    const opened = (number: number, extra: Record<string, unknown>) =>
+      githubPrEventOf("pull_request", {
+        action: "opened",
+        repository: repoObj,
+        pull_request: pull({ number, body: signed, ...extra }),
+      }) as GitHubPrEvent;
+    expect(
+      await handleGitHubRoutineEvent(
+        deps(gh.http),
+        f.org.id,
+        opened(7, { user: OUTSIDER, author_association: "NONE" }),
+      ),
+    ).toBe(0);
+    expect(await handleGitHubRoutineEvent(deps(gh.http), f.org.id, opened(8, {}))).toBe(1);
+    const [run] = await runsOf(r.id);
+    expect(run?.event).toMatchObject({ number: 8, trust: { openedByOurAgent: true } });
+  });
+
   test("queued once per event whichever path sees it first, and only where a routine listens", async () => {
     await world();
     const e = pushed(SHA1);
@@ -320,6 +351,41 @@ describe("firing", () => {
 });
 
 describe("polling", () => {
+  test("a routine naming no repository reads the most recently pushed ones its agent may use", async () => {
+    await world();
+    await createApiKeyConnection(connectorDeps(f), f.owner.id, f.org.id, {
+      connector: "github",
+      apiKey: "ghp_fake_user_token",
+    });
+    await routine("github.pr_opened");
+    const gh = fakeGitHub({
+      "/user/repos": [
+        { full_name: "walt/notes", pushed_at: "2026-06-01T00:00:00Z", owner: { login: "walt" } },
+        { full_name: "walt/old", pushed_at: "2025-01-01T00:00:00Z", owner: { login: "walt" } },
+      ],
+    });
+    const poll = () =>
+      pollGitHub({
+        db: f.db,
+        github: { app: () => null, http: gh.http },
+        publicUrl: "http://agentes.internal:3000",
+        connectors: connectorDeps(f),
+      });
+    // A repository's first look starts its cursors.
+    const read = async () =>
+      [...new Set((await f.db.select().from(schema.githubPollCursors)).map((c) => c.repo))].sort();
+    await poll();
+    expect(await read()).toEqual(["walt/notes", "walt/old"]);
+    // An agent kept to another account's repositories: what's listed isn't read.
+    await f.db.delete(schema.githubPollCursors);
+    await f.db
+      .insert(schema.agentRepositories)
+      .values({ orgId: f.org.id, agentId: f.agent.id, repo: "acme/*", position: 0 });
+    forgetOrgRepositories(f.org.id);
+    await poll();
+    expect(await read()).toEqual([]);
+  });
+
   test("a routine's repository is read where no webhook reaches: new head commits and closes", async () => {
     await world();
     await routine("github.pr_updated", { repos: ["acme/app"] });

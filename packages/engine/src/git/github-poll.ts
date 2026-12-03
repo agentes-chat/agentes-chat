@@ -8,6 +8,8 @@ import { type AppPermissions, appRepoToken, type GitHubAppConfig, type GitHubHtt
 import type { GitHubAppAccess } from "./github-call";
 import { queueGitHubAppEvent } from "./github-events";
 import { GITHUB_PR_EVENTS, githubFilterOf, githubPrEventOf, queueGitHubRoutineEvent } from "./github-routines";
+import { refInList } from "./hosts";
+import { orgRepositories } from "./repo-listing";
 import { agentRepositoryList, parseRepo } from "./repos";
 
 const { codeSessions, githubAppInstallations, githubItems, githubPollCursors, routines } = schema;
@@ -88,8 +90,13 @@ export async function pollGitHub(deps: GitHubPollDeps): Promise<number> {
   return queued;
 }
 
-/** The repositories GitHub routines watch (`owner/name`, lowercased): the ones they name, else their agent's. */
-async function routineRepos(db: Database, orgId: string) {
+/**
+ * The repositories GitHub routines watch (`owner/name`, lowercased): the ones they name, else their agent's. A scope
+ * that names no repository by itself (`owner/*`, or none: every repository) takes the workspace's listing, most
+ * recently pushed first.
+ */
+async function routineRepos(deps: GitHubPollDeps, app: GitHubAppConfig | null, orgId: string) {
+  const { db } = deps;
   const rows = await db
     .select({ agentId: routines.agentId, filter: routines.eventFilter })
     .from(routines)
@@ -102,11 +109,30 @@ async function routineRepos(db: Database, orgId: string) {
       ),
     );
   const repos = new Set<string>();
+  const scopes: { named: string[]; agent: string[] }[] = [];
   for (const r of rows) {
     const named = githubFilterOf(r.filter).repos;
-    // `owner/*` names no repository to read: a whole account's are known only by listing them.
-    const list = named.length > 0 ? named : await agentRepositoryList(db, orgId, r.agentId);
-    for (const entry of list) if (parseRepo(entry)) repos.add(entry.toLowerCase());
+    const agent = await agentRepositoryList(db, orgId, r.agentId);
+    const list = named.length > 0 ? named : agent;
+    const exact = list.filter((entry) => !entry.endsWith("/*") && parseRepo(entry));
+    for (const entry of exact) repos.add(entry.toLowerCase());
+    if (list.length === 0 || list.some((e) => e.endsWith("/*") && !e.includes(":"))) scopes.push({ named, agent });
+  }
+  if (scopes.length === 0 || !deps.connectors) return repos;
+  const listing = await orgRepositories(
+    { db, connectors: deps.connectors, app, github: deps.github.http },
+    orgId,
+  ).catch(() => null);
+  // ponytail: only the most recently pushed ones (a round reads GITHUB_POLL_REPOS per token), so a repository pushed
+  // to less recently isn't read; naming repositories on the routine always reads them.
+  const listed = (listing?.accounts ?? [])
+    .flatMap((a) => a.repositories)
+    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+  for (const { fullName } of listed) {
+    if (repos.size >= GITHUB_POLL_REPOS) break;
+    if (scopes.some((s) => refInList(s.named, fullName) && refInList(s.agent, fullName))) {
+      repos.add(fullName.toLowerCase());
+    }
   }
   return repos;
 }
@@ -145,7 +171,7 @@ async function pollOrg(deps: GitHubPollDeps, app: GitHubAppConfig | null, polls:
   const read = new Map<number, number>();
   let queued = 0;
   const { repos, withSession } = polls ? await watched(db, orgId) : { repos: new Map(), withSession: new Set() };
-  const forRoutines = await routineRepos(db, orgId);
+  const forRoutines = await routineRepos(deps, app, orgId);
   for (const repo of forRoutines) if (!repos.has(repo)) repos.set(repo, []);
   let connection: Promise<string | null> | null = null;
   for (const [repo, authored] of repos as Map<string, number[]>) {

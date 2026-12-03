@@ -294,6 +294,8 @@ export interface GitHubRoutineDeps {
 }
 
 const PR_READ: AppPermissions[] = [{ pull_requests: "read" }];
+/** GitHub's `author_association` of an account with write access to the repository. */
+const WRITERS = ["OWNER", "MEMBER", "COLLABORATOR"];
 /** Changed files read per event, at most (GitHub lists 100 a page). */
 const MAX_FILE_PAGES = 3;
 /** Changed files a run's event carries; the rest are counted. */
@@ -405,9 +407,10 @@ export async function handleGitHubRoutineEvent(deps: GitHubRoutineDeps, orgId: s
     .from(githubItems)
     .where(and(eq(githubItems.orgId, orgId), eq(githubItems.repo, key), eq(githubItems.number, e.number)));
   const slug = deps.github?.app()?.slug;
+  // The agents' mark is text anyone can type in a body: it counts only from an account that can write to the repository.
   const byOurAgent =
     Boolean(item?.authored) ||
-    signedByAgent(facts.body ?? "") ||
+    (signedByAgent(facts.body ?? "") && WRITERS.includes(facts.association ?? "")) ||
     (Boolean(slug) && facts.author?.login.toLowerCase() === `${slug}[bot]`.toLowerCase());
   const authorMember = facts.author ? await linkedMember(db, orgId, facts.author.id) : null;
   const commentMember = e.comment ? await linkedMember(db, orgId, e.comment.authorId) : null;

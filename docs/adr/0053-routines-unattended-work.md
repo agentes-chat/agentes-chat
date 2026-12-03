@@ -335,7 +335,8 @@ A routine can wait on a pull request opened (`github.pr_opened`), given new comm
 (`github.pr_closed`, with `merged`). Each event comes from three places: the workspace's webhook, the GitHub App's
 webhook, and the minute poller (`git/github-poll.ts`), which reads the repositories GitHub routines watch where no
 webhook reaches them, with the app's token or else the workspace's GitHub connection's, so the routines work on a
-server with a private address and on one with no GitHub App. Each path queues the event once
+server with a private address and on one with no GitHub App. A routine naming no repository, or an `owner/*`, reads
+the most recently pushed repositories of the workspace's listing that its agent may use (`orgRepositories`). Each path queues the event once
 (`queueGitHubRoutineEvent`, job `github.routine_event`) under GitHub's own ids (a comment's id, the head commit of a
 push, the close's time), so whichever path sees it second adds nothing. A routine on them needs no webhook once the app
 is installed or GitHub connected (`githubEventsReach`); otherwise it is `needs_webhook` as before.
@@ -348,5 +349,6 @@ the job couldn't learn doesn't pass. A repository the routine's agent may not us
 nothing, and a filter can't name one. A pull request's events run in a line of their own, at most `maxRunsPerPr` new
 runs of it a day (5 by default), so an agent pushing to the pull request its routine watches stops there; what our
 agents wrote is never a comment event. The run gets the server's facts (who opened it, their association, whether
-they are one of our agents or a member here, a fork or not, who commented) in its own words, and what people wrote
+they are one of our agents or a member here (the agents' mark in a body counts only from an account with write access
+to the repository: anyone can type it), a fork or not, who commented) in its own words, and what people wrote
 (title, comment, branch and file names) as outside data.
