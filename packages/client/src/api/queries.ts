@@ -691,6 +691,12 @@ export function usePinFromEmail() {
   });
 }
 
+/** The GitHub "linked" email's "This wasn't me", by its token; works signed out. */
+export function useUndoGitHubLink() {
+  const api = useApi();
+  return useMutation({ mutationFn: (token: string) => api.githubApp.undoLink(token), meta: { silent: true } });
+}
+
 /** The "linked" email's undo, by its token; works signed out. */
 export function useUndoSurfaceLink() {
   const api = useApi();

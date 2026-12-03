@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { createHmac, generateKeyPairSync } from "node:crypto";
 import { createFakeErrorReporter } from "@agenteschat/adapters";
-import { eq, schema } from "@agenteschat/db";
+import { eq, like, schema } from "@agenteschat/db";
 import { desktopBackLink } from "@agenteschat/engine";
 import { browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
 
@@ -19,6 +19,13 @@ const env = {
   GITHUB_APP_CLIENT_SECRET: "client-secret",
   GITHUB_APP_WEBHOOK_SECRET: "hook-secret",
 };
+
+/** The GitHub account behind the code GitHub hands back when a person links theirs. */
+const ANA_GH = { id: 4100, login: "ana-gh" };
+let githubUser = ANA_GH;
+afterEach(() => {
+  githubUser = ANA_GH;
+});
 
 /** What the fake GitHub was asked, as "METHOD url". */
 const asked: string[] = [];
@@ -43,7 +50,7 @@ const http = (async (input: string | URL | Request, init?: RequestInit) => {
   asked.push(`${init?.method ?? "GET"} ${url}`);
   if (url === "https://github.com/login/oauth/access_token") return Response.json({ access_token: "ghu_person" });
   if (url.startsWith("https://api.github.com/user/installations")) return Response.json({ installations: SEEN });
-  if (url === "https://api.github.com/user") return Response.json({ id: 4100, login: "ana-gh" });
+  if (url === "https://api.github.com/user") return Response.json(githubUser);
   if (url.startsWith("https://api.github.com/user/memberships/orgs/")) {
     return Response.json({ state: "active", role: "admin" });
   }
@@ -742,4 +749,90 @@ test("a person links their GitHub account through the app's own sign-in, so thei
   expect(last.status).toBe(409);
   expect(await last.json()).toMatchObject({ error: { code: "sign_in.last" } });
   expect((await ana("/api/app/me/sign-ins/google", { method: "DELETE" })).status).toBe(404);
+});
+
+/** Links `who`'s GitHub account (the fake's `user`, as GitHub answers it) the way the app does: where it lands. */
+async function linkAs(who: ReturnType<typeof browser>, user: { id: number; login: string }) {
+  githubUser = user;
+  const res = await who("/api/app/github-app/link", { json: { returnTo: "/settings/account" } });
+  const state = new URL(((await res.json()) as { startUrl: string }).startUrl).searchParams.get("state") ?? "";
+  return (await who(`/api/app/github-app/callback?code=c&state=${encodeURIComponent(state)}`)).headers.get("location");
+}
+
+const LINKED = "http://localhost:3000/settings/account?github_link=linked";
+const EVE_GH = { id: 6600, login: "eve-gh" };
+
+test("each GitHub account linked emails the person; “This wasn't me” unlinks it once, signed out, and ends every session", async () => {
+  t = await createTestServer({ http, env: { ...env, ALLOW_SIGNUP: "true" } });
+  const ana = browser(t);
+  await signUp(ana, "ana@example.com");
+  await seedOrg(ana);
+  const bo = browser(t);
+  await signUp(bo, "bo@example.com");
+  const emails = async () =>
+    (await t.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "email.send")))
+      .map((j) => j.payload as { to: string[]; template: { kind: string; login: string; url: string } })
+      .filter((p) => p.template.kind === "github_linked");
+  const github = () =>
+    t.db
+      .select({ userId: schema.accounts.userId, accountId: schema.accounts.accountId })
+      .from(schema.accounts)
+      .where(eq(schema.accounts.providerId, "github"));
+
+  // Ana's own GitHub account, then another one (a stolen session's), which moves her link to it.
+  expect(await linkAs(ana, ANA_GH)).toBe(LINKED);
+  expect(await linkAs(ana, EVE_GH)).toBe(LINKED);
+  // The same account again changes nothing and tells nobody, nor does a link that fails.
+  expect(await linkAs(ana, EVE_GH)).toBe(LINKED);
+  expect(await linkAs(bo, EVE_GH)).toBe("http://localhost:3000/settings/account?github_link_error=other_user");
+  const sent = await emails();
+  expect(sent.map((p) => [p.to, p.template.login])).toEqual([
+    [["ana@example.com"], "ana-gh"],
+    [["ana@example.com"], "eve-gh"],
+  ]);
+  expect(sent[1]?.template).toMatchObject({ locale: "pt-BR", at: expect.any(String), timeZone: "UTC" });
+  const tokenOf = (i: number) => {
+    const url = new URL(sent[i]?.template.url ?? "");
+    expect(url.pathname + url.searchParams.get("kind")).toBe("/email-undogithub");
+    return url.searchParams.get("token") ?? "";
+  };
+  const token = tokenOf(1);
+
+  // Signed out: the page is opened from the email in any browser.
+  const stranger = browser(t);
+  const undo = (value: string) => stranger("/api/app/github-link-undo", { json: { token: value } });
+  const refused = async (value: string) => {
+    const res = await undo(value);
+    return [res.status, ((await res.json()) as { error: { code: string } }).error.code];
+  };
+  const gone = [404, "github_link.undo_gone"];
+  expect(await refused(`${token.slice(0, -2)}${token.endsWith("AA") ? "BB" : "AA"}`)).toEqual(gone);
+  const first = await undo(token);
+  expect([first.status, await first.json()]).toEqual([200, { unlinked: true, login: "eve-gh" }]);
+  // Her own GitHub account is back, and every session of hers ended, the one that linked it too.
+  const [anaRow] = await t.db.select().from(schema.users).where(eq(schema.users.email, "ana@example.com"));
+  expect(await github()).toEqual([{ userId: anaRow?.id ?? "", accountId: "4100" }]);
+  expect((await ana("/api/app/me/sign-ins")).status).toBe(401);
+  expect(await refused(token)).toEqual(gone);
+  // An undo past its 7 days does nothing.
+  await t.db
+    .update(schema.verifications)
+    .set({ expiresAt: new Date(Date.now() - 1000) })
+    .where(like(schema.verifications.identifier, "github-undo:%"));
+  expect(await refused(tokenOf(0))).toEqual(gone);
+  expect(await github()).toHaveLength(1);
+});
+
+test("a server that sends no email tells of a linked GitHub account in the inbox", async () => {
+  t = await createTestServer({ http, emailDelivers: false, env: { ...env, ALLOW_SIGNUP: "true" } });
+  const ana = browser(t);
+  await signUp(ana, "ana@example.com");
+  await seedOrg(ana);
+  expect(await linkAs(ana, EVE_GH)).toBe(LINKED);
+  const rows = await t.db.select().from(schema.notifications).where(eq(schema.notifications.kind, "new_sign_in"));
+  expect(rows.map((r) => r.latest)).toEqual([{ reason: "github", title: "eve-gh" }]);
+  const jobs = await t.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "email.send"));
+  expect(jobs.filter((j) => (j.payload as { template: { kind: string } }).template.kind === "github_linked")).toEqual(
+    [],
+  );
 });

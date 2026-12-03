@@ -4263,6 +4263,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("githubApp.startLink", returnTo, handover);
         return "https://chat.example.com/api/app/github-app/link/start?state=l";
       },
+      undoLink: async (token) => {
+        log("githubApp.undoLink", token);
+        return { unlinked: true, login: "ana-gh" };
+      },
       startManifest: async (returnTo, handover, owner) => {
         log("githubApp.startManifest", returnTo, handover, ...(owner ? [owner] : []));
         return "https://chat.example.com/api/app/github-app/manifest/start?state=s";

@@ -6090,7 +6090,8 @@
     "newSignIn": {
       "line": "Nuovo accesso al tuo account: {{device}}",
       "lineBare": "Il tuo account ha fatto l'accesso su un altro dispositivo",
-      "app": "app agentes"
+      "app": "app agentes",
+      "github": "L’account GitHub @{{login}} è stato collegato al tuo account. Non sei stato tu? Scollegalo dal tuo account."
     },
     "what": {
       "mention": "<b>{{name}}</b> ti ha menzionato",
@@ -14718,6 +14719,17 @@
     },
     "linked": "Account GitHub collegato. I tuoi commenti su GitHub ora svegliano gli agenti.",
     "linkOtherUser": "Quell'account è già collegato a un altro account qui. Scollegalo prima lì.",
+    "undo": {
+      "title": "Scollegare l’account GitHub?",
+      "lead": "Un account GitHub è appena stato collegato al tuo account. Se non sei stato tu, scollegalo qui. Vengono chiuse anche tutte le sessioni del tuo account.",
+      "button": "Scollega",
+      "done": "@{{login}} scollegato",
+      "doneLead": "I suoi commenti su GitHub non svegliano più gli agenti a tuo nome. Tutte le sessioni del tuo account sono state chiuse, nel caso qualcun altro ne avesse una. Accedi di nuovo.",
+      "ended": "Già scollegato",
+      "endedLead": "@{{login}} era già stato scollegato. Tutte le sessioni del tuo account sono state chiuse, nel caso qualcun altro ne avesse una. Accedi di nuovo.",
+      "gone": "Questo link non funziona più",
+      "goneLead": "È già stato usato o è scaduto. Scollega GitHub dai metodi di accesso del tuo account."
+    },
     "manifestPage": {
       "title": "Creazione dell'app GitHub",
       "continue": "Continua su GitHub"

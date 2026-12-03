@@ -6330,6 +6330,7 @@ export const ptBR = {
       line: "Nova entrada na sua conta: {{device}}",
       lineBare: "Sua conta entrou em outro dispositivo",
       app: "app agentes",
+      github: "A conta do GitHub @{{login}} foi vinculada à sua conta. Não foi você? Desvincule na sua conta.",
     },
     what: {
       mention: "<b>{{name}}</b> mencionou você",
@@ -14955,6 +14956,19 @@ export const ptBR = {
     },
     linked: "Conta do GitHub vinculada. Seus comentários no GitHub agora acordam os agentes.",
     linkOtherUser: "Essa conta já está vinculada a outra conta aqui. Desvincule lá primeiro.",
+    undo: {
+      title: "Desvincular a conta do GitHub?",
+      lead: "Uma conta do GitHub acabou de ser vinculada à sua conta. Se não foi você, desvincule aqui. Todas as sessões da sua conta também são encerradas.",
+      button: "Desvincular",
+      done: "@{{login}} desvinculada",
+      doneLead:
+        "Os comentários dela no GitHub não acordam mais agentes como se fossem seus. Todas as sessões da sua conta foram encerradas, caso outra pessoa tivesse uma. Entre de novo.",
+      ended: "Já estava desvinculada",
+      endedLead:
+        "@{{login}} já tinha sido desvinculada. Todas as sessões da sua conta foram encerradas, caso outra pessoa tivesse uma. Entre de novo.",
+      gone: "Este link não funciona mais",
+      goneLead: "Ele já foi usado ou expirou. Desvincule o GitHub nas formas de entrar da sua conta.",
+    },
     /** A página do servidor que leva o dono ao GitHub para criar o app (ela segue sozinha). */
     manifestPage: {
       title: "Criando o app do GitHub",

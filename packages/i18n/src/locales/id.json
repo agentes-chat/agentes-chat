@@ -5662,7 +5662,8 @@
     "newSignIn": {
       "line": "Login baru ke akunmu: {{device}}",
       "lineBare": "Akunmu masuk di perangkat lain",
-      "app": "aplikasi agentes"
+      "app": "aplikasi agentes",
+      "github": "Akun GitHub @{{login}} ditautkan ke akunmu. Bukan kamu? Lepas tautannya di akunmu."
     },
     "what": {
       "mention": "<b>{{name}}</b> menyebutmu",
@@ -13644,6 +13645,17 @@
     },
     "linked": "Akun GitHub tertaut. Komentar Anda di GitHub sekarang membangunkan agen.",
     "linkOtherUser": "Akun itu sudah tertaut ke akun lain di sini. Lepaskan tautannya di sana dulu.",
+    "undo": {
+      "title": "Lepas tautan akun GitHub?",
+      "lead": "Sebuah akun GitHub baru saja ditautkan ke akunmu. Kalau bukan kamu, lepas tautannya di sini. Semua sesi akunmu juga dikeluarkan.",
+      "button": "Lepas tautan",
+      "done": "Tautan @{{login}} dilepas",
+      "doneLead": "Komentarnya di GitHub tidak lagi membangunkan agen atas namamu. Semua sesi akunmu sudah dikeluarkan, kalau-kalau ada orang lain yang punya sesi. Masuk lagi.",
+      "ended": "Tautan sudah dilepas",
+      "endedLead": "Tautan @{{login}} sudah dilepas sebelumnya. Semua sesi akunmu sudah dikeluarkan, kalau-kalau ada orang lain yang punya sesi. Masuk lagi.",
+      "gone": "Tautan ini sudah tidak berlaku",
+      "goneLead": "Tautan ini sudah dipakai atau kedaluwarsa. Lepas tautan GitHub dari cara masuk di akunmu."
+    },
     "manifestPage": {
       "title": "Membuat aplikasi GitHub",
       "continue": "Lanjutkan di GitHub"

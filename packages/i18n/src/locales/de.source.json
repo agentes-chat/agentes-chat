@@ -14385,6 +14385,9 @@
   "notifications.newSignIn.app": {
     "value": "agentes app"
   },
+  "notifications.newSignIn.github": {
+    "value": "GitHub account @{{login}} was linked to your account. Not you? Unlink it in your account."
+  },
   "notifications.what.mention": {
     "value": "<b>{{name}}</b> mentioned you"
   },
@@ -34624,6 +34627,33 @@
   },
   "githubApp.linkOtherUser": {
     "value": "That account is already linked to another account here. Unlink it there first."
+  },
+  "githubApp.undo.title": {
+    "value": "Unlink the GitHub account?"
+  },
+  "githubApp.undo.lead": {
+    "value": "A GitHub account was just linked to your account. If that wasn't you, unlink it here. Every session of your account is signed out too."
+  },
+  "githubApp.undo.button": {
+    "value": "Unlink it"
+  },
+  "githubApp.undo.done": {
+    "value": "@{{login}} unlinked"
+  },
+  "githubApp.undo.doneLead": {
+    "value": "Its comments on GitHub no longer wake agents as you. Every session of your account was signed out, in case someone else had one. Sign in again."
+  },
+  "githubApp.undo.ended": {
+    "value": "Already unlinked"
+  },
+  "githubApp.undo.endedLead": {
+    "value": "@{{login}} was unlinked before. Every session of your account was signed out, in case someone else had one. Sign in again."
+  },
+  "githubApp.undo.gone": {
+    "value": "This link no longer works"
+  },
+  "githubApp.undo.goneLead": {
+    "value": "It was already used or ran out. Unlink GitHub from your account's sign-in methods instead."
   },
   "githubApp.manifestPage.title": {
     "value": "Creating the GitHub app"

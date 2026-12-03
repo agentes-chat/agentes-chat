@@ -6086,7 +6086,8 @@
     "newSignIn": {
       "line": "Nouvelle connexion à votre compte : {{device}}",
       "lineBare": "Votre compte s'est connecté sur un autre appareil",
-      "app": "app agentes"
+      "app": "app agentes",
+      "github": "Le compte GitHub @{{login}} a été associé à votre compte. Ce n’était pas vous ? Dissociez-le dans votre compte."
     },
     "what": {
       "mention": "<b>{{name}}</b> vous a mentionné",
@@ -14693,6 +14694,17 @@
     },
     "linked": "Compte GitHub lié. Vos commentaires sur GitHub réveillent désormais les agents.",
     "linkOtherUser": "Ce compte est déjà lié à un autre compte ici. Déliez-le d'abord là-bas.",
+    "undo": {
+      "title": "Dissocier le compte GitHub ?",
+      "lead": "Un compte GitHub vient d’être associé à votre compte. Si ce n’était pas vous, dissociez-le ici. Toutes les sessions de votre compte sont aussi fermées.",
+      "button": "Dissocier",
+      "done": "@{{login}} dissocié",
+      "doneLead": "Ses commentaires sur GitHub ne réveillent plus d’agents en votre nom. Toutes les sessions de votre compte ont été fermées, au cas où quelqu’un d’autre en aurait une. Reconnectez-vous.",
+      "ended": "Déjà dissocié",
+      "endedLead": "@{{login}} avait déjà été dissocié. Toutes les sessions de votre compte ont été fermées, au cas où quelqu’un d’autre en aurait une. Reconnectez-vous.",
+      "gone": "Ce lien ne fonctionne plus",
+      "goneLead": "Il a déjà été utilisé ou a expiré. Dissociez GitHub depuis les méthodes de connexion de votre compte."
+    },
     "manifestPage": {
       "title": "Création de l'app GitHub",
       "continue": "Continuer sur GitHub"

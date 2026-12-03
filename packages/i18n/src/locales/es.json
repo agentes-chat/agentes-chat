@@ -6076,7 +6076,8 @@
     "newSignIn": {
       "line": "Nuevo inicio de sesión en tu cuenta: {{device}}",
       "lineBare": "Tu cuenta inició sesión en otro dispositivo",
-      "app": "app de agentes"
+      "app": "app de agentes",
+      "github": "La cuenta de GitHub @{{login}} se vinculó a tu cuenta. ¿No fuiste tú? Desvincúlala en tu cuenta."
     },
     "what": {
       "mention": "<b>{{name}}</b> te mencionó",
@@ -14614,6 +14615,17 @@
     },
     "linked": "Cuenta de GitHub vinculada. Tus comentarios en GitHub ahora despiertan a los agentes.",
     "linkOtherUser": "Esa cuenta ya está vinculada a otra cuenta aquí. Desvincúlala allí primero.",
+    "undo": {
+      "title": "¿Desvincular la cuenta de GitHub?",
+      "lead": "Se acaba de vincular una cuenta de GitHub a tu cuenta. Si no fuiste tú, desvincúlala aquí. También se cierran todas las sesiones de tu cuenta.",
+      "button": "Desvincular",
+      "done": "@{{login}} desvinculada",
+      "doneLead": "Sus comentarios en GitHub ya no despiertan agentes en tu nombre. Se cerraron todas las sesiones de tu cuenta, por si otra persona tenía una. Vuelve a entrar.",
+      "ended": "Ya estaba desvinculada",
+      "endedLead": "@{{login}} ya se había desvinculado. Se cerraron todas las sesiones de tu cuenta, por si otra persona tenía una. Vuelve a entrar.",
+      "gone": "Este enlace ya no funciona",
+      "goneLead": "Ya se usó o caducó. Desvincula GitHub desde las formas de entrar de tu cuenta."
+    },
     "manifestPage": {
       "title": "Creando la app de GitHub",
       "continue": "Continuar en GitHub"

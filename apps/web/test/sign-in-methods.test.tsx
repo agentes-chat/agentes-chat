@@ -74,3 +74,16 @@ test("back from linking: the toast says why it didn't, and the address loses wha
   expect(url.search).toBe("");
   expect(said).toEqual(["Essa conta usa outro email. Vincule uma com o endereço desta conta."]);
 });
+
+test("“This wasn't me” from the GitHub email: only its button unlinks, signed out, then the way on is to sign in", async () => {
+  const state = seedState({ me: null });
+  await renderApp("/email-undo?kind=github&token=tok-gh", { api: createFakeApi(state) });
+  expect(screen().getByRole("heading", { name: "Desvincular a conta do GitHub?" })).toBeTruthy();
+  expect(state.calls.filter((c) => c.method === "githubApp.undoLink")).toEqual([]);
+  await click(screen().getByRole("button", { name: /Desvincular/ }));
+  await settle();
+  expect(state.calls.filter((c) => c.method === "githubApp.undoLink").map((c) => c.args)).toEqual([["tok-gh"]]);
+  expect(screen().getByRole("heading", { name: "@ana-gh desvinculada" })).toBeTruthy();
+  expect(document.body.textContent).toContain("Todas as sessões da sua conta foram encerradas");
+  expect(screen().getByRole("link", { name: "Entrar" })).toBeTruthy();
+});

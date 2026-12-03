@@ -6315,7 +6315,8 @@
     "newSignIn": {
       "line": "Nowe logowanie na twoje konto: {{device}}",
       "lineBare": "Twoje konto zalogowało się na innym urządzeniu",
-      "app": "aplikacja agentes"
+      "app": "aplikacja agentes",
+      "github": "Konto GitHub @{{login}} zostało połączone z twoim kontem. To nie ty? Odłącz je na swoim koncie."
     },
     "what": {
       "mention": "Wzmianka od <b>{{name}}</b>",
@@ -15237,6 +15238,17 @@
     },
     "linked": "Konto GitHub połączone. Twoje komentarze na GitHubie budzą teraz agentów.",
     "linkOtherUser": "To konto jest już tu połączone z innym kontem. Najpierw je tam odłącz.",
+    "undo": {
+      "title": "Odłączyć konto GitHub?",
+      "lead": "Do twojego konta właśnie połączono konto GitHub. Jeśli to nie ty, odłącz je tutaj. Wszystkie sesje twojego konta też zostaną wylogowane.",
+      "button": "Odłącz",
+      "done": "Odłączono @{{login}}",
+      "doneLead": "Jego komentarze na GitHubie nie budzą już agentów w twoim imieniu. Wszystkie sesje twojego konta zostały wylogowane, na wypadek gdyby ktoś inny miał którąś z nich. Zaloguj się ponownie.",
+      "ended": "Już odłączone",
+      "endedLead": "@{{login}} było już odłączone. Wszystkie sesje twojego konta zostały wylogowane, na wypadek gdyby ktoś inny miał którąś z nich. Zaloguj się ponownie.",
+      "gone": "Ten link już nie działa",
+      "goneLead": "Został już użyty albo wygasł. Odłącz GitHub w metodach logowania swojego konta."
+    },
     "manifestPage": {
       "title": "Tworzenie aplikacji GitHub",
       "continue": "Kontynuuj w serwisie GitHub"

@@ -45,11 +45,13 @@ import {
   requirePermission,
   settleConnectCards,
   startGitHubAppInstall,
+  undoGitHubLink,
   validGitHubAppSignature,
 } from "@agenteschat/engine";
 import { serverText } from "@agenteschat/i18n";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import { mintBrowserSignIn, sessionOf, sessionUser } from "../auth";
+import { requestLimitIp } from "../http/client-ip";
 import { apiError, errorResponse, isExpectedError } from "../http/errors";
 import {
   type AppDeps,
@@ -150,6 +152,8 @@ export function githubAppInstallDeps(deps: AppDeps): GitHubAppInstallDeps {
 
 /** Limits starting the manifest flow and linking a GitHub account, like the installation's other keys. */
 const MANIFEST_STARTS = { limit: 10, windowMs: 60_000 };
+/** "This wasn't me" from one address: room for a few retries, never for guessing a link's token. */
+const UNDO_PER_IP = { limit: 10, windowMs: 10 * 60_000 };
 
 const ownerOnly = "404 for everyone but the server's pinned owner (ADR 0073), and on agentes.chat itself.";
 
@@ -692,7 +696,11 @@ export function githubAppRoutes(deps: AppDeps) {
     const app = install.app;
     if (!q.code || !githubAppInstallable(app)) return back("github_link_error", "failed");
     try {
-      await linkGitHubAccount({ db: deps.db, http: install.http }, app, userId, q.code);
+      const notice = {
+        publicUrl: deps.adapters.email.delivers === true ? deps.config.PUBLIC_URL : null,
+        pubsub: deps.adapters.pubsub,
+      };
+      await linkGitHubAccount({ db: deps.db, http: install.http, notice }, app, userId, q.code);
       return back("github_link", "linked");
     } catch (error) {
       const reason = oauthFailure(error, ["github_link.other_user"]);
@@ -745,6 +753,31 @@ export function githubAppRoutes(deps: AppDeps) {
       if (!current) return apiError(c, 401, "unauthorized", "Sign in to continue");
       const { token } = await mintBrowserSignIn(deps.auth, current.session.token);
       return c.json({ startUrl: `${startUrl}&handover=1#token=${token}` }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/github-link-undo",
+      tags,
+      summary: "“This wasn't me”: unlink the GitHub account the email told about",
+      description:
+        'Public, from the undo page the "linked" email links to (`/email-undo?kind=github&token=`), never from the link itself: mail scanners open links. Once, within 7 days: unlinks that GitHub account (the one the person had before comes back, unless another person has it now) and ends every session of the person. `unlinked` false when it was already unlinked; `login` names it. 404 `github_link.undo_gone` once used, run out or unknown. 10 tries per 10 minutes per IP address (429 `rate_limited`).',
+      request: { body: body(z.object({ token: z.string().min(16).max(200) })) },
+      responses: {
+        ...errors,
+        200: json(z.object({ unlinked: z.boolean(), login: z.string() })),
+        404: errorResponse("Used, run out or unknown (`github_link.undo_gone`)"),
+        429: errorResponse("Too many tries (`rate_limited`)"),
+      },
+    }),
+    async (c) => {
+      const ip = requestLimitIp(c.req.raw.headers, deps.config.TRUSTED_PROXIES);
+      if (!(await deps.adapters.rateLimiter.consume(`github-link-undo:${ip}`, UNDO_PER_IP)).allowed) {
+        return apiError(c, 429, "rate_limited", "Too many requests. Try again later.");
+      }
+      return c.json(await undoGitHubLink(deps.db, c.req.valid("json").token), 200);
     },
   );
 

@@ -5889,7 +5889,8 @@
     "newSignIn": {
       "line": "Nieuwe login op je account: {{device}}",
       "lineBare": "Je account is ingelogd op een ander apparaat",
-      "app": "agentes-app"
+      "app": "agentes-app",
+      "github": "GitHub-account @{{login}} is aan je account gekoppeld. Was jij het niet? Ontkoppel het in je account."
     },
     "what": {
       "mention": "<b>{{name}}</b> heeft je vermeld",
@@ -14237,6 +14238,17 @@
     },
     "linked": "GitHub-account gekoppeld. Je reacties op GitHub wekken nu agents.",
     "linkOtherUser": "Dat account is hier al aan een ander account gekoppeld. Ontkoppel het daar eerst.",
+    "undo": {
+      "title": "GitHub-account ontkoppelen?",
+      "lead": "Er is net een GitHub-account aan je account gekoppeld. Was jij het niet, ontkoppel het dan hier. Elke sessie van je account wordt ook afgemeld.",
+      "button": "Ontkoppelen",
+      "done": "@{{login}} ontkoppeld",
+      "doneLead": "Reacties ervan op GitHub wekken geen agents meer namens jou. Elke sessie van je account is afgemeld, voor het geval iemand anders er een had. Log opnieuw in.",
+      "ended": "Al ontkoppeld",
+      "endedLead": "@{{login}} was al ontkoppeld. Elke sessie van je account is afgemeld, voor het geval iemand anders er een had. Log opnieuw in.",
+      "gone": "Deze link werkt niet meer",
+      "goneLead": "Hij is al gebruikt of verlopen. Ontkoppel GitHub bij de inlogmethoden van je account."
+    },
     "manifestPage": {
       "title": "GitHub-app wordt gemaakt",
       "continue": "Doorgaan op GitHub"

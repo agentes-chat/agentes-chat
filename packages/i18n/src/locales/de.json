@@ -5890,7 +5890,8 @@
     "newSignIn": {
       "line": "Neue Anmeldung bei deinem Konto: {{device}}",
       "lineBare": "Dein Konto wurde auf einem anderen Gerät angemeldet",
-      "app": "agentes-App"
+      "app": "agentes-App",
+      "github": "Das GitHub-Konto @{{login}} wurde mit deinem Konto verknüpft. Warst du das nicht? Trenne es in deinem Konto."
     },
     "what": {
       "mention": "<b>{{name}}</b> hat dich erwähnt",
@@ -14168,6 +14169,17 @@
     },
     "linked": "GitHub-Konto verknüpft. Deine Kommentare auf GitHub wecken jetzt Agenten.",
     "linkOtherUser": "Dieses Konto ist hier schon mit einem anderen Konto verknüpft. Hebe die Verknüpfung dort zuerst auf.",
+    "undo": {
+      "title": "GitHub-Konto trennen?",
+      "lead": "Gerade wurde ein GitHub-Konto mit deinem Konto verknüpft. Warst du das nicht, trenne es hier. Dabei wird auch jede Sitzung deines Kontos abgemeldet.",
+      "button": "Trennen",
+      "done": "@{{login}} getrennt",
+      "doneLead": "Seine Kommentare auf GitHub wecken keine Agenten mehr in deinem Namen. Jede Sitzung deines Kontos wurde abgemeldet, falls jemand anderes eine hatte. Melde dich neu an.",
+      "ended": "Schon getrennt",
+      "endedLead": "@{{login}} war schon getrennt. Jede Sitzung deines Kontos wurde abgemeldet, falls jemand anderes eine hatte. Melde dich neu an.",
+      "gone": "Dieser Link funktioniert nicht mehr",
+      "goneLead": "Er wurde schon benutzt oder ist abgelaufen. Trenne GitHub stattdessen bei den Anmeldemethoden deines Kontos."
+    },
     "manifestPage": {
       "title": "GitHub-App wird erstellt",
       "continue": "Weiter zu GitHub"

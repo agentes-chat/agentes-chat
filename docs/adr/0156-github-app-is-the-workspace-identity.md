@@ -390,6 +390,14 @@ the app asks for broad repository permissions while each call's token holds only
   or linkable: GitHub through the app where there is one, the others through Better Auth's `link-social` (the same
   email only). Unlinking never removes the last way in (`sign_in.last`): a password, or another provider this server
   signs in with. A GitHub account linked through the app on a server without GitHub sign-in never counts as one.
+- **Told every time.** Linking needs only a session, so a stolen one could link someone else's GitHub account, which
+  then wakes agents as the person and, where the server signs in with GitHub, signs in as them. Each new link (not the
+  same account again, nor one that fails) emails the person in their language: the login, when (their first
+  workspace's time zone) and "This wasn't me", a random token kept hashed in `verifications` (`github-undo:`), single
+  use, 7 days. Its page (`/email-undo?kind=github`, signed out, only its button acts since mail scanners open links)
+  calls `POST /github-link-undo`, which unlinks that account, puts back the GitHub account the link moved away from
+  (unless another person has it now) and ends every session of the person. A server that sends no email puts a
+  `new_sign_in` row (`reason` `github`) in the inbox instead, which opens Sua conta, where Unlink is.
 - **Phone.** Conta lists the linked providers with Unlink, and GitHub to link through the app. Linking Google or Apple
   needs a browser session, so it is on the web only.
 - **Not done.** Choosing the organization or the name on the phone (it creates under the owner's account with the

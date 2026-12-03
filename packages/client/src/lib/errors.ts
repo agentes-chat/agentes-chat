@@ -741,6 +741,7 @@ const KNOWN = {
   "github_app.owner_unknown": "githubApp.ownerUnknown",
   "github_app.misconfigured": "githubApp.misconfigured",
   "github_link.other_user": "githubApp.linkOtherUser",
+  "github_link.undo_gone": "githubApp.undo.goneLead",
   "sign_in.last": "signIns.last",
   github_app_env: "githubApp.server.line.env",
 } as const;
