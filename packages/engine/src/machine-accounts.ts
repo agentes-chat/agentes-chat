@@ -88,7 +88,7 @@ import {
 
 export * from "./ai-accounts/name";
 
-import { defaultAccountLabel, isDefaultAccountLabel } from "./ai-accounts/name";
+import { accountDisplayName, defaultAccountLabel, isDefaultAccountLabel } from "./ai-accounts/name";
 import { accountPersonOf, accountServesSql, loginPermissions, managesAccount } from "./ai-accounts/serves";
 import { recordAudit } from "./audit";
 import { liveModelLimits } from "./brains/select";
@@ -1881,18 +1881,24 @@ export async function accountLoginStatus(
       error: "That's another account. This one stays signed out.",
       ...(email ? { signedInAs: email } : {}),
       ...(duplicate
-        ? { duplicate: { label: duplicate.label, account: await accountViewOf(deps.db, orgId, duplicate, userId) } }
+        ? {
+            duplicate: {
+              label: accountDisplayName({ ...duplicate, ownerId: duplicate.createdBy }, userId),
+              account: await accountViewOf(deps.db, orgId, duplicate, userId),
+            },
+          }
         : {}),
     };
   }
   if (settled.duplicate) {
     await removeOnComputer(deps, orgId, machine.id, [{ kind: info.kind, id: info.id }]);
     if (settled.changed) await publishAccountsChanged(deps.pubsub, orgId, machine.id);
+    const label = accountDisplayName({ ...settled.duplicate, ownerId: settled.duplicate.createdBy }, userId);
     return {
       state: "failed",
-      error: `That account is already on this computer (${settled.duplicate.label}).`,
+      error: `That account is already on this computer (${label}).`,
       duplicate: {
-        label: settled.duplicate.label,
+        label,
         account: await accountViewOf(deps.db, orgId, settled.duplicate, userId),
       },
     };

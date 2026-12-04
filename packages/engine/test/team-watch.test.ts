@@ -768,6 +768,17 @@ describe("what it tells", () => {
     await plan({ createdBy: null });
     await watch();
     expect((await rows())[0]?.userId).toBe(f.owner.id);
+    await f.close();
+
+    // Its owner left the workspace, their user kept: the admin told never reads that owner's email.
+    f = await setup();
+    const gone = await addMember(f.db, f.org.id, "member", "caio");
+    await f.db
+      .delete(schema.organizationMembers)
+      .where(and(eq(schema.organizationMembers.orgId, f.org.id), eq(schema.organizationMembers.userId, gone.id)));
+    await plan({ createdBy: gone.id, label: "Claude 3", email: "caio@example.com", plan: "team" });
+    await watch();
+    expect(await rows()).toMatchObject([{ userId: f.owner.id, latest: { names: ["Claude · Team"] } }]);
   });
 
   test("a plan whose status can't be read while its turns are refused for their sign-in is told", async () => {
