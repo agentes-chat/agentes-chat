@@ -121,8 +121,7 @@ function ThreadTitle({ thread }: { thread: ThreadInfo }) {
 /**
  * The thread's header: back to the channel, who is in it (their faces, not a generic icon), the title,
  * where it lives with its replies and last activity, its state and ⋯. In the panel over a channel
- * (`onClose`): no way back (the channel is right there), close, and "Abrir em tela cheia" for a mission's thread only
- * (any other opens in this panel wherever its link is followed); "Ver em #canal" there
+ * (`onClose`): controls to close the panel or open the thread's full page. "Ver em #canal" there
  * (`onSeeInChannel`) closes the panel and jumps to the thread's message in the channel below, or returns false for a
  * thread of another channel, which navigates as on the full page.
  */
@@ -131,11 +130,15 @@ export function ThreadHeader({
   onClose,
   onBack,
   onSeeInChannel,
+  focusMessageId,
+  reply,
 }: {
   thread: ThreadInfo;
   onClose?: () => void;
   onBack?: (() => void) | undefined;
   onSeeInChannel?: (messageId: string, channelId: string) => boolean;
+  focusMessageId?: string;
+  reply?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const actors = useActors();
@@ -259,20 +262,25 @@ export function ThreadHeader({
       </Menu>
       {onClose && (
         <>
-          {/* A mission's thread has a page of its own (its plan on top); any other opens right here. */}
-          {!opensInConversation(thread) && (
-            <Button
-              size="sm"
-              variant="ghost"
-              iconOnly
-              icon="external"
-              aria-label={t("threads.side.expand")}
-              title={t("threads.side.expand")}
-              onClick={() =>
-                void navigate({ to: "/org/$orgId/threads/$threadId", params: { orgId: org.id, threadId: thread.id } })
-              }
-            />
-          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon="external"
+            aria-label={t("threads.side.expand")}
+            title={t("threads.side.expand")}
+            onClick={() =>
+              void navigate({
+                to: "/org/$orgId/threads/$threadId",
+                params: { orgId: org.id, threadId: thread.id },
+                search: {
+                  expanded: opensInConversation(thread) ? true : undefined,
+                  m: focusMessageId,
+                  reply: reply || undefined,
+                },
+              })
+            }
+          />
           <Button
             size="sm"
             variant="ghost"
