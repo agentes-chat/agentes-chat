@@ -1,5 +1,5 @@
 {
-  "id": "cd0ed765-339a-442a-bd7f-ff068fa330b3",
+  "id": "e3631999-3874-4714-a2b4-bca124699d72",
   "prevId": "1083f8ae-cdb2-41be-9e0c-6935fb454609",
   "version": "7",
   "dialect": "postgresql",
@@ -32016,18 +32016,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "after_issue_id": {
-          "name": "after_issue_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "after_by": {
-          "name": "after_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "pull_requests": {
           "name": "pull_requests",
           "type": "jsonb",
@@ -32172,21 +32160,6 @@
           "method": "btree",
           "with": {}
         },
-        "issues_after_issue_id_index": {
-          "name": "issues_after_issue_id_index",
-          "columns": [
-            {
-              "expression": "after_issue_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "issues_conversation_channel_id_index": {
           "name": "issues_conversation_channel_id_index",
           "columns": [
@@ -32282,19 +32255,6 @@
           "tableTo": "issues",
           "columnsFrom": [
             "parent_issue_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "issues_after_issue_id_issues_id_fk": {
-          "name": "issues_after_issue_id_issues_id_fk",
-          "tableFrom": "issues",
-          "tableTo": "issues",
-          "columnsFrom": [
-            "after_issue_id"
           ],
           "columnsTo": [
             "id"
