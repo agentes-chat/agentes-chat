@@ -11286,6 +11286,9 @@
       "noAgent": "아직 에이전트 없음",
       "ownOn": "{{computer}}에 로그인됨 · 그 컴퓨터의 에이전트가 이걸로 생각해요",
       "signedOut": "로그아웃됐어요. 에이전트가 쓸 수 있도록 다시 로그인하세요.",
+      "signedOutWhy": "{{when}}에 로그아웃됐어요: {{reason}}. 에이전트가 쓸 수 있도록 다시 로그인하세요.",
+      "refusedReason": "로그인이 거부됐어요",
+      "refusedReasonHttp": "로그인이 거부됐어요 (HTTP {{status}})",
       "signedOutFor_other": "{{agents}}이(가) 로그아웃됐어요.",
       "keyRefused": "키가 거부됐어요. 새 키로 바꾸세요.",
       "statusUnknown": "이번에는 컴퓨터가 로그인을 확인하지 못했어요. 알아서 다시 확인해요.",
@@ -11440,7 +11443,17 @@
     },
     "worksFor": "{{name}}은(는) {{owner}}님만을 위해 일해요. 답하려면 {{owner}}님과 대화하세요.",
     "messageOwner": "{{owner}}님과 대화 열기",
-    "goToChannel": "#{{channel}}(으)로 이동"
+    "goToChannel": "#{{channel}}(으)로 이동",
+    "plan": {
+      "only": "{{name}}: {{owner}} 님의 플랜으로 동작해서 {{owner}} 님에게만 답해요.",
+      "open": "모두 사용하게 하기",
+      "confirm": "{{owner}} 님 플랜의 에이전트가 대화할 수 있는 모든 사람에게 답해요.",
+      "confirmMine": "내 플랜의 에이전트가 대화할 수 있는 모든 사람에게 답해요.",
+      "confirmThis": "이 플랜의 에이전트가 대화할 수 있는 모든 사람에게 답해요.",
+      "opened": "이제 {{name}}: 모두에게 답해요.",
+      "openedResend": "이제 {{name}}: 모두에게 답해요. 메시지를 다시 보내 주세요.",
+      "ask": "{{owner}} 님에게 요청"
+    }
   },
   "editors": {
     "section": "편집할 수 있는 사람",

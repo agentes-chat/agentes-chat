@@ -12221,6 +12221,9 @@
       "noAgent": "Pas encore d'agent",
       "ownOn": "Connecté sur {{computer}} · ses agents l'utilisent pour réfléchir",
       "signedOut": "Déconnecté. Reconnectez-vous pour que vos agents puissent l'utiliser.",
+      "signedOutWhy": "Déconnecté {{when}} : {{reason}}. Reconnectez-vous pour que vos agents puissent l'utiliser.",
+      "refusedReason": "la connexion a été refusée",
+      "refusedReasonHttp": "la connexion a été refusée (HTTP {{status}})",
       "signedOutFor_one": "{{agents}} est déconnecté.",
       "signedOutFor_many": "{{agents}} sont déconnectés.",
       "signedOutFor_other": "{{agents}} sont déconnectés.",
@@ -12411,7 +12414,17 @@
     "worksFor": "{{name}} travaille uniquement pour {{owner}}. Pour répondre, écrivez à {{owner}}.",
     "worksFor_female": "{{name}} travaille uniquement pour {{owner}}. Pour répondre, écrivez à {{owner}}.",
     "messageOwner": "Écrire à {{owner}}",
-    "goToChannel": "Aller dans #{{channel}}"
+    "goToChannel": "Aller dans #{{channel}}",
+    "plan": {
+      "only": "{{name}} ne répond qu'à {{owner}}, avec le forfait de {{owner}}.",
+      "open": "Laisser tout le monde l'utiliser",
+      "confirm": "Les agents sur le forfait de {{owner}} répondront à toutes les personnes qui peuvent leur parler.",
+      "confirmMine": "Les agents sur votre forfait répondront à toutes les personnes qui peuvent leur parler.",
+      "confirmThis": "Les agents sur ce forfait répondront à toutes les personnes qui peuvent leur parler.",
+      "opened": "{{name}} répond maintenant à tout le monde.",
+      "openedResend": "{{name}} répond maintenant à tout le monde. Renvoyez votre message.",
+      "ask": "Demander à {{owner}}"
+    }
   },
   "editors": {
     "section": "Qui peut modifier",

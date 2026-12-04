@@ -11348,6 +11348,9 @@
       "noAgent": "Belum ada agen",
       "ownOn": "Masuk di {{computer}} · agennya berpikir dengan akun ini",
       "signedOut": "Sudah keluar. Masuk lagi agar agenmu bisa memakainya.",
+      "signedOutWhy": "Keluar {{when}}: {{reason}}. Masuk lagi agar agenmu bisa memakainya.",
+      "refusedReason": "login ditolak",
+      "refusedReasonHttp": "login ditolak (HTTP {{status}})",
       "signedOutFor_other": "{{agents}} sudah keluar.",
       "keyRefused": "Kunci ditolak: ganti dengan yang baru.",
       "statusUnknown": "Komputer tidak bisa memastikan login kali ini. Komputer akan mengeceknya lagi sendiri.",
@@ -11502,7 +11505,17 @@
     },
     "worksFor": "{{name}} hanya bekerja untuk {{owner}}. Untuk membalas, bicaralah dengan {{owner}}.",
     "messageOwner": "Buka obrolan dengan {{owner}}",
-    "goToChannel": "Buka #{{channel}}"
+    "goToChannel": "Buka #{{channel}}",
+    "plan": {
+      "only": "{{name}} hanya menjawab {{owner}}, dengan paket milik {{owner}}.",
+      "open": "Izinkan semua orang memakai",
+      "confirm": "Agen di paket milik {{owner}} akan menjawab semua orang yang bisa berbicara dengan mereka.",
+      "confirmMine": "Agen di paket Anda akan menjawab semua orang yang bisa berbicara dengan mereka.",
+      "confirmThis": "Agen di paket ini akan menjawab semua orang yang bisa berbicara dengan mereka.",
+      "opened": "{{name}} sekarang menjawab semua orang.",
+      "openedResend": "{{name}} sekarang menjawab semua orang. Kirim pesan Anda lagi.",
+      "ask": "Minta ke {{owner}}"
+    }
   },
   "editors": {
     "section": "Siapa yang bisa mengedit",

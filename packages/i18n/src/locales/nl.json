@@ -11830,6 +11830,9 @@
       "noAgent": "Nog geen agent",
       "ownOn": "Ingelogd op {{computer}} · de agents daar denken ermee",
       "signedOut": "Uitgelogd. Log opnieuw in zodat je agents het kunnen gebruiken.",
+      "signedOutWhy": "Uitgelogd {{when}}: {{reason}}. Log opnieuw in zodat je agents het kunnen gebruiken.",
+      "refusedReason": "de aanmelding is geweigerd",
+      "refusedReasonHttp": "de aanmelding is geweigerd (HTTP {{status}})",
       "signedOutFor_one": "{{agents}} is uitgelogd.",
       "signedOutFor_other": "{{agents}} zijn uitgelogd.",
       "keyRefused": "De sleutel is geweigerd: vervang hem door een nieuwe.",
@@ -12008,7 +12011,17 @@
     "worksFor": "{{name}} werkt alleen voor {{owner}}. Praat met {{owner}} om te antwoorden.",
     "worksFor_female": "{{name}} werkt alleen voor {{owner}}. Praat met {{owner}} om te antwoorden.",
     "messageOwner": "Chat met {{owner}} openen",
-    "goToChannel": "Naar #{{channel}}"
+    "goToChannel": "Naar #{{channel}}",
+    "plan": {
+      "only": "{{name}} antwoordt alleen {{owner}}, met het abonnement van {{owner}}.",
+      "open": "Iedereen laten gebruiken",
+      "confirm": "Agents op het abonnement van {{owner}} antwoorden iedereen die met ze mag praten.",
+      "confirmMine": "Agents op jouw abonnement antwoorden iedereen die met ze mag praten.",
+      "confirmThis": "Agents op dit abonnement antwoorden iedereen die met ze mag praten.",
+      "opened": "{{name}} antwoordt nu iedereen.",
+      "openedResend": "{{name}} antwoordt nu iedereen. Stuur je bericht opnieuw.",
+      "ask": "Vraag het {{owner}}"
+    }
   },
   "editors": {
     "section": "Wie mag bewerken",

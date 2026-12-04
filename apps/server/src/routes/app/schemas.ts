@@ -725,6 +725,17 @@ export const Agent = z
           description:
             "An API brain on Automático: the maker its models come from (its own key's, else the workspace's), whose logo shows beside it.",
         }),
+        planOwnerOnly: z
+          .object({
+            ownerUserId: z.string().nullable(),
+            canOpen: z.boolean(),
+            accountId: z.uuid().optional(),
+          })
+          .optional()
+          .openapi({
+            description:
+              "Its plan account's `reply` audience leaves the current person out, so it won't answer them: whose plan it is (null: nobody's), and whether they may open it to everyone (the plan's owner or an administrator; only then `accountId`, for `PUT …/ai-accounts/{id}/permissions`).",
+          }),
       })
       .optional()
       .openapi({ description: "Who thinks for it (ADR 0032), to show next to its name." }),
@@ -1267,6 +1278,17 @@ export const MachineAccount = z
       description:
         "False: the computer's last look at its sign-in said nothing for sure (runner protocol 50); `status` is the last known.",
     }),
+    signedOut: z
+      .object({
+        at: z.string(),
+        httpStatus: z.number().int().nullable(),
+        said: z.string().nullable().openapi({ description: "The CLI's own words, tokens masked; only for its owner." }),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "Signed out by a refusal the computer saw: when and why. Null while signed in, or where the computer didn't say.",
+      }),
     ownerId: z.string().nullable().openapi({ description: "Whose account it is; null: nobody's." }),
     ownerName: z.string().nullable(),
     mine: z.boolean().openapi({ description: "The caller owns it: only they rename it or choose it for an agent." }),

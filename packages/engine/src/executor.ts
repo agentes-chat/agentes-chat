@@ -5,8 +5,10 @@ import {
   type PlanUsage,
   type ProviderFailureCause,
   type PubSub,
+  SHARED_LOGIN_SETTLE_MS,
   saysDiskFull,
   sharedLoginRefused,
+  sharedLoginStarting,
   USAGE_PROBE_KINDS,
 } from "@agenteschat/adapters";
 import {
@@ -301,7 +303,7 @@ import {
 } from "./machine-accounts";
 import { computerBackSoon, type MachineCaller } from "./machine-hub";
 import { TASK_OFFLINE_GRACE_MS } from "./machine-tasks";
-import { getMachine, platformRecovering, reconnectEnds } from "./machines";
+import { getMachine, platformRecovering, reconnectEnds, reconnectedWithin } from "./machines";
 import { ownTypedSql } from "./message-origin";
 import { PLACE_KEPT_MS } from "./message-place";
 import {
@@ -6291,11 +6293,23 @@ async function executeRunInner(
           // The computer dropped mid-turn: the turn resumes there when it is back (its session keeps what it did).
           // Failed while the platform restarts or recovers it (a frozen server, a restart): a drop too.
           const machineId = turnPlan.session?.machineId;
-          const recoveringNow =
+          const sharedRefused = error instanceof BrainFailure && sharedLoginRefused(error.code, error.message);
+          const row =
             machineId !== undefined &&
             error instanceof BrainFailure &&
-            RECOVERY_FAILURES.has(error.code) &&
-            (await recovering(machineId));
+            (RECOVERY_FAILURES.has(error.code) || sharedRefused)
+              ? await getMachine(db, run.orgId, machineId).catch(() => null)
+              : null;
+          const platform = row !== null && platformRecovering(row);
+          // Refused by Claude's own login for all agents while its check settles after the runner started (an update's
+          // restart): it passes within minutes, so a drop too. A runner from before `SHARED_LOGIN_STARTING` says off.
+          const settling =
+            !platform &&
+            error instanceof BrainFailure &&
+            sharedRefused &&
+            (sharedLoginStarting(error.code, error.message) ||
+              (row !== null && reconnectedWithin(row, SHARED_LOGIN_SETTLE_MS)));
+          const recoveringNow = platform || settling;
           if (machineId && error instanceof BrainFailure && (error.code === "machine_offline" || recoveringNow)) {
             const early = executed.length === 0 && !deltas.text();
             const cut = transcript.interruptedTurn;
@@ -6314,7 +6328,7 @@ async function executeRunInner(
                 recoveringNow,
               );
             }
-            if (recoveringNow) return fail(COMPUTER_RECOVERING);
+            if (platform) return fail(COMPUTER_RECOVERING);
           }
           // The sign-in or its endpoint refused the agent's model before anything ran (Codex's ChatGPT list, a model
           // the account can't use, one that doesn't exist there): the rest of the run goes on the CLI's default, once,
