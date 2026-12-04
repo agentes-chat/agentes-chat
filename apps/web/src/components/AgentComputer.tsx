@@ -57,6 +57,7 @@ function MachineTargetView({ target }: { target: Extract<ComputerTarget, { kind:
   // The workspace's own computer: nobody connected it, nobody turns it on or off.
   const row = useMachines(org.id).data?.find((m) => m.id === target.machineId);
   const managed = row?.kind === "managed";
+  const away = maintenanceOf(row);
   return (
     <span className="stack-4" style={{ gap: 4 }}>
       <span className="row" style={{ gap: 8, alignItems: "center" }}>
@@ -66,9 +67,9 @@ function MachineTargetView({ target }: { target: Extract<ComputerTarget, { kind:
             {managed ? t("computerSetup.managedHint") : t("computer.machineHint")}
           </InfoHint>
         </span>
-        <MachineChip online={target.online} maintenance={maintenanceOf(row)} />
+        <MachineChip online={target.online} maintenance={away} />
       </span>
-      {!managed && !target.online && (
+      {!managed && !target.online && !away?.away && (
         <span className="small muted">{here ? t("machines.thisMac.offline") : t("computer.machineOffline")}</span>
       )}
       {!target.online && here && (

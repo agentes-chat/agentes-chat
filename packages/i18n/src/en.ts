@@ -18180,6 +18180,8 @@ export const en = {
         updating: "Updating",
         converting: "Upgrading disk",
         host_maintenance: "Maintenance",
+        /** Any computer that just dropped: it comes back by itself. */
+        reconnecting: "Reconnecting",
         other: "Maintenance",
       },
       /** The line's start, before "… back in about 2 min". */
@@ -18190,6 +18192,7 @@ export const en = {
         updating: "Updating its software",
         converting: "Upgrading its disk",
         host_maintenance: "Its server is under maintenance",
+        reconnecting: "Reconnecting",
         other: "Being worked on",
       },
       /** "Restarting… back in about 2 min". */
@@ -18212,6 +18215,7 @@ export const en = {
         updating: "We're updating its software.",
         converting: "We're moving its disk to faster storage.",
         host_maintenance: "The server it runs on is getting maintenance.",
+        reconnecting: "Its connection dropped for a moment. It comes back by itself.",
         other: "We're doing some work on it.",
       },
       since: "Since {{time}}",

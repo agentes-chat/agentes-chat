@@ -153,3 +153,23 @@ test("a move's copy while it works: it may be slower, never away; other kinds an
     "Updating its software… back in a few minutes",
   );
 });
+
+test("any computer just gone reads reconnecting, back by itself, never offline", () => {
+  const now = new Date("2026-11-24T06:29:00.000Z");
+  const m: ComputerMaintenance = {
+    kind: "reconnecting",
+    since: "2026-11-24T06:28:30.000Z",
+    eta: "2026-11-24T06:30:00.000Z",
+    detail: null,
+    away: true,
+  };
+  const s = { kind: "moving", since: m.since, maintenance: m } as const;
+  expect(statusPill(t, s)).toBe("Reconnecting");
+  expect(statusSentence(t, "en", s, { now })).toBe("Reconnecting… back in about 1 min");
+  expect(maintenanceDetails(t, "en", m, now)[0]).toBe("Its connection dropped for a moment. It comes back by itself.");
+  expect(maintenanceDetails(t, "en", m, now).at(-1)).toBe(
+    "Messages to its agents wait and go on by themselves when it's back.",
+  );
+  expect(maintenanceNamed(t, m, "Sam's MacBook", now)).toBe("Sam's MacBook: Reconnecting… back in about 1 min");
+  expect(entryState({ ...facts(false), machine: { ...away, maintenance: m } })).toMatchObject({ kind: "moving" });
+});

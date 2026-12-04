@@ -17468,6 +17468,7 @@
         "updating": "Wordt bijgewerkt",
         "converting": "Schijf wordt verbeterd",
         "host_maintenance": "Onderhoud",
+        "reconnecting": "Opnieuw verbinden",
         "other": "Onderhoud"
       },
       "what": {
@@ -17477,6 +17478,7 @@
         "updating": "Software wordt bijgewerkt",
         "converting": "Schijf wordt verbeterd",
         "host_maintenance": "Zijn server is in onderhoud",
+        "reconnecting": "Opnieuw verbinden",
         "other": "Er wordt aan gewerkt"
       },
       "line": "{{what}}… {{when}}",
@@ -17495,6 +17497,7 @@
         "updating": "We werken zijn software bij.",
         "converting": "We zetten zijn schijf over naar snellere opslag.",
         "host_maintenance": "De server waarop hij draait krijgt onderhoud.",
+        "reconnecting": "De verbinding viel even weg. Die komt vanzelf terug.",
         "other": "We werken aan hem."
       },
       "since": "Sinds {{time}}",

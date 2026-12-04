@@ -529,9 +529,16 @@ export function computerKind(os: string | null | undefined): ComputerKind {
  */
 export const canReduceAccess = (m: Pick<Machine, "canManage" | "kind">) => m.canManage && m.kind !== "managed";
 
-/** Paused wins over online (a paused machine is still connected); otherwise online or offline. */
-export function computerState(m: Pick<Machine, "online" | "paused">, now = Date.now()): ComputerState {
+/**
+ * Paused wins over online (a paused machine is still connected); otherwise online or offline. Away for what we do to
+ * it, or reconnecting (`maintenance`), it is drawn dimmed, never dark: it comes back by itself.
+ */
+export function computerState(
+  m: Pick<Machine, "online" | "paused"> & { maintenance?: Machine["maintenance"] },
+  now = Date.now(),
+): ComputerState {
   if (isPaused(m, now)) return "paused";
+  if (!m.online && m.maintenance?.away) return "paused";
   return m.online ? "online" : "offline";
 }
 
