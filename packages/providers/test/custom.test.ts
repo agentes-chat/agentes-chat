@@ -149,6 +149,24 @@ describe("model lists", () => {
   });
 });
 
+test("endpoint image capability is read separately from vision input", () => {
+  expect(
+    parseEndpointModels({
+      data: [
+        { id: "new-renderer", output_modalities: ["image"] },
+        { id: "vision-chat", input_modalities: ["image"], output_modalities: ["text"] },
+        { id: "mixed", output_modalities: ["image", "text"] },
+        { id: "gateway-image", kind: "image" },
+      ],
+    }),
+  ).toEqual([
+    { id: "new-renderer", imageOutput: true, imageOnly: true },
+    { id: "vision-chat", imageOutput: false },
+    { id: "mixed", imageOutput: true },
+    { id: "gateway-image", imageOutput: true, imageOnly: true },
+  ]);
+});
+
 const chat = (chunks: Record<string, unknown>[]) =>
   `${chunks.map((c) => `data: ${JSON.stringify({ id: "c1", object: "chat.completion.chunk", created: 1, ...c })}\n\n`).join("")}data: [DONE]\n\n`;
 

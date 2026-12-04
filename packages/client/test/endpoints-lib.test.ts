@@ -19,6 +19,18 @@ import {
 import { keyRuns, modelChoices, modelOnKey } from "../src/lib/providers";
 
 describe("the endpoint form", () => {
+  test("refresh discovers image output on an already selected endpoint model and keeps its prices", () => {
+    const draft = draftOfEndpoint("Endpoint", {
+      style: "openai",
+      baseURL: "https://api.example.com/v1",
+      models: [{ id: "render-alpha", prices: { input: 1, output: 2 } }],
+    });
+    const refreshed = withListedModels(draft, [{ id: "render-alpha", imageOutput: true, imageOnly: true }]);
+    expect(endpointModelsOf(refreshed)).toEqual([
+      { id: "render-alpha", imageOutput: true, imageOnly: true, prices: { input: 1, output: 2 } },
+    ]);
+  });
+
   test("a search shows the models ticked when it began first, whatever is typed, then the others that match", () => {
     const models = ["qwen-8b", "deepseek-v4", "qwen-32b", "kimi-k2"].map((id) => ({ id }));
     const pinned = new Set(["deepseek-v4"]);

@@ -14,6 +14,9 @@ export interface EndpointModelDraft {
   on: boolean;
   input: string;
   output: string;
+  imageOutput?: boolean;
+  imageOnly?: boolean;
+  imageOutputPrice?: number;
 }
 
 export interface EndpointDraft {
@@ -39,11 +42,42 @@ export const endpointBaseExample = (style: EndpointStyle) =>
 const MODEL_ID = /^[\w.:/@+-]{1,200}$/;
 export const MAX_ENDPOINT_MODELS = 100;
 
+const imageSettings = ({ imageOutput, imageOnly }: EndpointModel) => ({
+  ...(imageOutput === undefined ? {} : { imageOutput }),
+  ...(imageOnly === undefined ? {} : { imageOnly }),
+});
+
+const cacheRates = ({ prices }: EndpointModel) => ({
+  ...(prices?.imageOutput === undefined ? {} : { imageOutputPrice: prices.imageOutput }),
+});
+
 /** The models an endpoint listed, merged in: the ones already there keep their choice and prices, new ones start off. */
-export function withListedModels(draft: EndpointDraft, listed: readonly { id: string }[]): EndpointDraft {
+export function withListedModels(draft: EndpointDraft, listed: readonly EndpointModel[]): EndpointDraft {
   const have = new Set(draft.models.map((m) => m.id));
-  const fresh = listed.filter((m) => !have.has(m.id)).map((m) => ({ id: m.id, on: false, input: "", output: "" }));
-  return { ...draft, models: [...draft.models, ...fresh] };
+  const fresh = listed
+    .filter((m) => !have.has(m.id))
+    .map((m) => ({
+      id: m.id,
+      on: false,
+      input: m.prices ? String(m.prices.input) : "",
+      output: m.prices ? String(m.prices.output) : "",
+      ...cacheRates(m),
+      ...(draft.style === "openai" ? imageSettings(m) : {}),
+    }));
+  const listedById = new Map(listed.map((model) => [model.id, model]));
+  const models = draft.models.map((model) => {
+    const current = listedById.get(model.id);
+    if (!current || draft.style !== "openai") return model;
+    return {
+      ...model,
+      ...imageSettings({
+        id: model.id,
+        imageOutput: model.imageOutput ?? current.imageOutput,
+        imageOnly: model.imageOnly ?? current.imageOnly,
+      }),
+    };
+  });
+  return { ...draft, models: [...models, ...fresh] };
 }
 
 /** A model id typed by hand, added on; null when it doesn't look like one. Already there: switched on. */
@@ -83,7 +117,19 @@ export function endpointModelsOf(draft: Pick<EndpointDraft, "models">): Endpoint
   return on.map((m) => {
     const input = parsePrice(m.input);
     const output = parsePrice(m.output);
-    return { id: m.id, ...(input != null && output != null ? { prices: { input, output } } : {}) };
+    return {
+      id: m.id,
+      ...(input != null && output != null
+        ? {
+            prices: {
+              input,
+              output,
+              ...(m.imageOutputPrice === undefined ? {} : { imageOutput: m.imageOutputPrice }),
+            },
+          }
+        : {}),
+      ...imageSettings(m),
+    };
   });
 }
 
@@ -116,6 +162,7 @@ export function draftOfEndpoint(
       on: true,
       input: m.prices ? String(m.prices.input) : "",
       output: m.prices ? String(m.prices.output) : "",
+      ...imageSettings(m),
     })),
   };
 }

@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { envPlatformCredentials } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
-import { IMAGE_MODEL_IDS, PROVIDER_IDS, ProviderError } from "@agenteschat/providers";
+import { customModelId, IMAGE_MODEL_IDS, PROVIDER_IDS, ProviderError } from "@agenteschat/providers";
 import { createFakeProvider } from "@agenteschat/providers/testing";
 import {
   agentBudgetState,
@@ -12,6 +12,7 @@ import {
   type ImageCall,
   MissingCredentialError,
   PersonLimitError,
+  revokeCredential,
   setPersonLimits,
   updateAgent,
   ValidationError,
@@ -39,6 +40,12 @@ const ask = (fx: Fixture, over: Partial<ImageCall> = {}, request: Partial<ImageC
     request: { model: "gemini-nano-banana-2.1", prompt: "a lighthouse at dusk", count: 1, aspect: "1:1", ...request },
   });
 
+async function imageWorkspace(options?: Parameters<typeof setup>[0]) {
+  const fx = await setup(options);
+  await updateAgent(fx.db, fx.owner.id, fx.org.id, fx.agent.id, { credentialId: null });
+  return fx;
+}
+
 const imageRows = (fx: Fixture) =>
   fx.db
     .select()
@@ -60,14 +67,14 @@ test("which image models a workspace can use: those whose provider has a key, it
   expect(viaPlatform).toEqual(IMAGE_MODEL_IDS.filter((id) => id.startsWith("gpt-image")));
 });
 
-test("an agent's pictures: the image provider's key, never its chat key; one image row with cost, run and person", async () => {
-  f = await setup();
+test("an agent without its own key uses the workspace image provider; one image row with cost, run and person", async () => {
+  f = await imageWorkspace();
   await gemini(f);
   const result = await ask(f, { personId: f.owner.id }, { count: 2, aspect: "16:9" });
   expect(result.images).toHaveLength(2);
   expect(result.model).toBe("gemini-nano-banana-2.1");
   expect(result.costNanoUsd).toBe(2 * BANANA);
-  // The agent runs on Claude: its pictures go on the workspace's Gemini key, with the provider's own model id.
+  // The agent inherits the workspace's Gemini key for pictures, with the provider's own model id.
   const sent = f.provider.imageCalls.at(-1);
   expect(sent?.apiKey).toBe("AQ.gemini-test-key-1234");
   expect(sent?.request).toMatchObject({ model: "gemini-nano-banana-2.1", count: 2, aspect: "16:9", size: "1K" });
@@ -94,7 +101,7 @@ test("an agent's pictures: the image provider's key, never its chat key; one ima
 });
 
 test("a budget too small for the worst case is refused before any call", async () => {
-  f = await setup({ budgetNanoUsd: BANANA + 1 });
+  f = await imageWorkspace({ budgetNanoUsd: BANANA + 1 });
   await gemini(f);
   await expect(ask(f, {}, { count: 2 })).rejects.toBeInstanceOf(BudgetExceededError);
   expect(f.provider.imageCalls).toHaveLength(0);
@@ -109,7 +116,7 @@ test("a budget too small for the worst case is refused before any call", async (
 });
 
 test("crossing 80% of the budget tells the owner", async () => {
-  f = await setup();
+  f = await imageWorkspace();
   await gemini(f);
   const events: { level: string; spentNanoUsd: number }[] = [];
   const provider = createFakeProvider();
@@ -155,7 +162,7 @@ test("a person's own pictures: no agent, their month added to, their limit check
 });
 
 test("no key for the image provider, a model not in the catalog, a shape it doesn't make: refused", async () => {
-  f = await setup();
+  f = await imageWorkspace();
   await expect(ask(f)).rejects.toBeInstanceOf(MissingCredentialError);
   await gemini(f);
   await expect(ask(f, {}, { model: "claude-sonnet-5-5" })).rejects.toBeInstanceOf(ValidationError);
@@ -169,7 +176,7 @@ test("no key for the image provider, a model not in the catalog, a shape it does
 
 test("a failed call costs nothing and releases its reservation; a call that failed midway pays what it made", async () => {
   let mode: "fail" | "half" = "fail";
-  f = await setup();
+  f = await imageWorkspace();
   await gemini(f);
   const provider = createFakeProvider(undefined, {
     image: () =>
@@ -209,4 +216,65 @@ test("an agent whose own key is of the image provider uses it", async () => {
   await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { credentialId: own.id, model: "gemini-3.8-flash" });
   await ask(f);
   expect(f.provider.imageCalls.at(-1)?.apiKey).toBe("AQ.the-agents-own-key-99");
+});
+
+test("switching the selected endpoint replaces image choices and prevents calls on the previous key", async () => {
+  const fixture = await setup();
+  f = fixture;
+  await gemini(f);
+  expect(await f.gateway.availableImageModels(f.org.id, f.agent.id)).toEqual([]);
+  await expect(ask(f)).rejects.toThrow("selected account");
+
+  const endpoint = (label: string, image: string) =>
+    createCredential(
+      fixture.db,
+      fixture.keyWrapper,
+      fixture.owner.id,
+      fixture.org.id,
+      {
+        provider: "custom",
+        label,
+        apiKey: `test-key-for-${label}`,
+        endpoint: {
+          style: "openai",
+          baseURL: "https://gw.example/v1",
+          models: [
+            { id: "chat" },
+            { id: image, imageOnly: true, imageOutput: true },
+            { id: "chat-with-image-input", imageOutput: false },
+          ],
+        },
+      },
+      { net: { allowPrivate: true } },
+    );
+  const first = await endpoint("first", "render-alpha");
+  const second = await endpoint("second", "render-beta");
+  const firstImage = customModelId(first.id, "render-alpha");
+  const secondImage = customModelId(second.id, "render-beta");
+
+  await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { credentialId: first.id, model: "chat" });
+  expect(await f.gateway.availableImageModels(f.org.id, f.agent.id)).toEqual([firstImage]);
+  await ask(f, {}, { model: firstImage });
+  expect(f.provider.imageCalls.at(-1)?.apiKey).toBe("test-key-for-first");
+
+  await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { credentialId: second.id, model: "chat" });
+  expect(await f.gateway.availableImageModels(f.org.id, f.agent.id)).toEqual([secondImage]);
+  await expect(ask(f, {}, { model: firstImage })).rejects.toThrow("selected account");
+  await expect(ask(f, {}, { model: customModelId(second.id, "chat-with-image-input") })).rejects.toThrow(
+    "does not offer that image model",
+  );
+  await ask(f, {}, { model: secondImage });
+  expect(f.provider.imageCalls.at(-1)?.apiKey).toBe("test-key-for-second");
+
+  await revokeCredential(f.db, f.owner.id, f.org.id, second.id);
+  expect(await f.gateway.availableImageModels(f.org.id, f.agent.id)).toEqual([]);
+  await expect(ask(f, {}, { model: secondImage })).rejects.toThrow("selected account");
+
+  await f.db
+    .update(schema.agents)
+    .set({ brain: "codex", credentialId: null, model: "claude-sonnet-5-5" })
+    .where(eq(schema.agents.id, f.agent.id));
+  expect(await f.gateway.availableImageModels(f.org.id, f.agent.id)).toEqual([]);
+  await expect(ask(f)).rejects.toThrow("selected account");
+  expect(f.provider.imageCalls).toHaveLength(2);
 });

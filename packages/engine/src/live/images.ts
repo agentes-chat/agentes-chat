@@ -187,13 +187,13 @@ function frameName(prompt: string) {
 export async function imageModelsFor(
   deps: Pick<LiveImageDeps, "gateway">,
   orgId: string,
-  options: { prices?: boolean } = {},
+  options: { prices?: boolean; agentId?: string } = {},
 ): Promise<ImageModelOption[]> {
-  const ids = await deps.gateway.availableImageModels(orgId);
+  const ids = await deps.gateway.availableImageModels(orgId, options.agentId);
   return ids.flatMap((id) => {
     const info = imageModelInfo(id);
     if (!info) return [];
-    const price = options.prices ? typicalImageCostNanoUsd(id) : null;
+    const price = options.prices && info.provider !== "custom" ? typicalImageCostNanoUsd(id) : null;
     return [
       {
         id,
@@ -209,11 +209,11 @@ export async function imageModelsFor(
 }
 
 /** The model a request uses: the one asked when the workspace can use it, else its default; none: no key at all. */
-async function modelFor(deps: Pick<LiveImageDeps, "gateway">, orgId: string, asked?: string | null) {
-  const available = await deps.gateway.availableImageModels(orgId);
+async function modelFor(deps: Pick<LiveImageDeps, "gateway">, orgId: string, asked?: string | null, agentId?: string) {
+  const available = await deps.gateway.availableImageModels(orgId, agentId);
   if (available.length === 0) {
     throw new ValidationError(
-      "No image AI is connected: add an OpenAI, Gemini or OpenRouter key in the workspace settings",
+      agentId ? "The selected account has no workspace image model" : "No image AI is connected in this workspace",
       "images.no_model",
     );
   }
@@ -345,7 +345,7 @@ export async function requestImages(
   if (prompt.length > MAX_IMAGE_PROMPT_CHARS) {
     throw new ValidationError(`The prompt is over ${MAX_IMAGE_PROMPT_CHARS} characters`);
   }
-  const { model, info } = await modelFor(deps, orgId, input.model);
+  const { model, info } = await modelFor(deps, orgId, input.model, actor.type === "agent" ? actor.agentId : undefined);
   const asked = Number.isFinite(input.count) ? Math.floor(input.count as number) : 1;
   const count = Math.min(info.maxCount, Math.max(1, asked));
   const aspect = nearestAspect(info, input.aspect && IMAGE_ASPECTS.includes(input.aspect) ? input.aspect : "1:1");
@@ -425,9 +425,11 @@ export async function retryImages(
     : [];
   if (!row) throw new NotFoundError("Image request not found");
   if (row.status === "queued" || row.status === "running") return viewOf(row);
-  const { model } = await modelFor(deps, orgId, row.model).catch(async (error: unknown) => {
+  const agentId = actor.type === "agent" ? actor.agentId : undefined;
+  const { model } = await modelFor(deps, orgId, row.model, agentId).catch(async (error: unknown) => {
     // The model it used is gone (its key removed): the workspace's default makes them now.
-    if (error instanceof ValidationError && error.code === "images.model_unavailable") return modelFor(deps, orgId);
+    if (!agentId && error instanceof ValidationError && error.code === "images.model_unavailable")
+      return modelFor(deps, orgId, undefined, agentId);
     throw error;
   });
   const by = peerOf(actor);
@@ -930,7 +932,7 @@ export async function generateInChat(
   if (prompt.length > MAX_IMAGE_PROMPT_CHARS) {
     throw new ValidationError(`The prompt is over ${MAX_IMAGE_PROMPT_CHARS} characters`);
   }
-  const { model, info } = await modelFor(deps, ctx.orgId, input.model);
+  const { model, info } = await modelFor(deps, ctx.orgId, input.model, ctx.agentId);
   const asked = Number.isFinite(input.count) ? Math.floor(input.count as number) : 1;
   const count = Math.min(info.maxCount, Math.max(1, asked));
   const aspect = nearestAspect(info, input.aspect && IMAGE_ASPECTS.includes(input.aspect) ? input.aspect : "1:1");
@@ -1012,7 +1014,7 @@ export async function generateInChat(
 
 /** The deps bound once: what the routes, the tools and the jobs call. */
 export interface LiveImages {
-  models(orgId: string, options?: { prices?: boolean }): Promise<ImageModelOption[]>;
+  models(orgId: string, options?: { prices?: boolean; agentId?: string }): Promise<ImageModelOption[]>;
   request(actor: ArtifactActor, orgId: string, canvasId: string, input: ImageRequestInput): Promise<ImageRequestView>;
   retry(actor: ArtifactActor, orgId: string, canvasId: string, requestId: string): Promise<ImageRequestView>;
   get(orgId: string, requestId: string): Promise<ImageRequestView | null>;

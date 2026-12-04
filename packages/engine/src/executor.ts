@@ -7594,7 +7594,7 @@ export const COMPUTER_REACT_NOTE =
  * above it as in Codex's own apps, and the people never see the prompt.
  */
 export const CODEX_IMAGE_NOTE =
-  "# Images\nA picture you make with your image tool is shown to the people with your reply, under your text. Don't say where it appears or that it should show up; a short line about it is enough, or nothing.";
+  "# Images\nWhen a person asks to generate an image, call Codex's built-in image generation tool on this sign-in. If a requested model is unavailable on this sign-in or the tool fails, say so. Only draw an SVG or use code to draw an image when the person asks for that format. A generated picture is attached to your reply automatically.";
 
 /**
  * For computer brains whose agent may send GIFs and stickers: one through the bridge is posted at once. Named by what

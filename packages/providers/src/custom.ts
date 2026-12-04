@@ -17,23 +17,59 @@ const MODEL_ID = /^[\w.:/@+-]{1,200}$/;
 type Raw = Record<string, unknown>;
 const obj = (v: unknown): Raw | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Raw) : null);
 
+interface ListedModel {
+  id: string;
+  label?: string;
+  imageOutput?: boolean;
+  imageOnly?: boolean;
+  prices?: { input: number; output: number; cacheRead?: number; cacheWrite?: number; imageOutput?: number };
+}
+
+function listedPrices(row: Raw): ListedModel["prices"] {
+  const p = obj(row.pricing);
+  if (row.pricing_unit !== "USD_per_million_tokens" || !p) return;
+  const rate = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 10_000;
+  if (!rate(p.input) || !rate(p.output)) return;
+  if (p.cached_input !== undefined && !rate(p.cached_input)) return;
+  if (p.cache_write !== undefined && !rate(p.cache_write)) return;
+  return {
+    input: p.input,
+    output: p.output,
+    ...(rate(p.image_output) ? { imageOutput: p.image_output } : {}),
+    ...(rate(p.cached_input) ? { cacheRead: p.cached_input } : {}),
+    ...(rate(p.cache_write) ? { cacheWrite: p.cache_write } : {}),
+  };
+}
+
 /**
  * The model ids an endpoint lists: `{ data: [{ id }] }` (OpenAI's and Anthropic's `GET /v1/models`, LiteLLM, vLLM,
  * LM Studio, Ollama's `/v1`), or Ollama's own `{ models: [{ model | name }] }`. Outside data: ids that don't look
  * like one are dropped, repeats too, at most 500.
  */
-export function parseEndpointModels(body: unknown): { id: string; label?: string }[] {
+export function parseEndpointModels(body: unknown): ListedModel[] {
   const root = obj(body);
   const rows = Array.isArray(root?.data) ? root.data : Array.isArray(root?.models) ? root.models : [];
   const seen = new Set<string>();
-  const out: { id: string; label?: string }[] = [];
+  const out: ListedModel[] = [];
   for (const row of rows) {
     const r = obj(row);
     const id = r && [r.id, r.model, r.name].find((v): v is string => typeof v === "string");
     if (!id || !MODEL_ID.test(id) || seen.has(id)) continue;
     seen.add(id);
     const name = r.display_name;
-    out.push({ id, ...(typeof name === "string" && name.trim() && name.length <= 120 ? { label: name.trim() } : {}) });
+    const output = r.output_modalities ?? obj(r.architecture)?.output_modalities;
+    const imageOutput = Array.isArray(output) ? output.includes("image") : r.kind === "image" ? true : undefined;
+    const imageOnly =
+      imageOutput === true &&
+      (Array.isArray(output) ? output.every((modality) => modality === "image") : r.kind === "image");
+    const prices = listedPrices(r);
+    out.push({
+      id,
+      ...(prices ? { prices } : {}),
+      ...(typeof name === "string" && name.trim() && name.length <= 120 ? { label: name.trim() } : {}),
+      ...(imageOutput === undefined ? {} : { imageOutput }),
+      ...(imageOnly ? { imageOnly: true } : {}),
+    });
     if (out.length >= MAX_LISTED) break;
   }
   return out;
@@ -96,7 +132,7 @@ export async function listEndpointModels(
   endpoint: Endpoint,
   apiKey: string,
   http: typeof fetch,
-): Promise<{ id: string; label?: string }[]> {
+): Promise<ListedModel[]> {
   return parseEndpointModels(await endpointModelList(endpoint, apiKey, http));
 }
 

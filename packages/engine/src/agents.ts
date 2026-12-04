@@ -145,7 +145,7 @@ async function endpointModel<T extends Partial<AgentInput>>(db: Database, orgId:
   if (credential?.provider !== "custom") return input;
   const models = credential.options?.endpoint?.models ?? [];
   if (!isAutoModel(input.model)) {
-    const listed = models.some((m) => m.id === input.model);
+    const listed = models.some((m) => !m.imageOnly && m.id === input.model);
     return listed ? { ...input, model: customModelId(credential.id, input.model) } : input;
   }
   const model = endpointModelId(credential.id, models);
@@ -158,7 +158,7 @@ async function endpointModelError(db: Database, orgId: string, model: string, cr
   if (!credentialId) return null;
   const credential = await usableCredentialRow(db, orgId, credentialId);
   if (credential?.provider !== "custom") return null;
-  const listed = (credential.options?.endpoint?.models ?? []).map((m) => m.id);
+  const listed = (credential.options?.endpoint?.models ?? []).filter((m) => !m.imageOnly).map((m) => m.id);
   return new ValidationError(
     listed.length > 0
       ? `The endpoint ${credential.label} has no model ${model}. Its models: ${listed.join(", ")} (or their full id, ${customModelId(credential.id, listed[0] ?? "")})`

@@ -29,6 +29,7 @@ import {
   type ToolSource,
   toolGroupKey,
   toolKind,
+  updateAgent,
 } from "../src";
 import { artifactToolDetail, toolDetail } from "../src/tool-detail";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -601,10 +602,14 @@ describe("canvases", () => {
 
 describe("generate_image", () => {
   test("offered with an image model: images onto the canvas named, back to the model, billed to the agent", async () => {
-    await createCredential(f.db, f.keyWrapper, f.owner.id, f.org.id, {
+    const credential = await createCredential(f.db, f.keyWrapper, f.owner.id, f.org.id, {
       provider: "gemini",
       label: "pictures",
       apiKey: "AQ.gemini-test-key-1234",
+    });
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, {
+      credentialId: credential.id,
+      model: "gemini-3.8-flash",
     });
     const run = await runFor();
     const listed = (await lazy.tools(ctxOf(run))).map((t) => t.name);

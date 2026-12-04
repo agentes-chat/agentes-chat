@@ -26,7 +26,6 @@ import {
   type LivePicture,
   requireLiveFile,
 } from "../artifacts";
-import { TtlCache } from "../cache";
 import { ValidationError } from "../errors";
 import { lineLocale } from "../requester";
 import { replyThreadOf } from "../runs";
@@ -2441,9 +2440,6 @@ const IMAGE_FAILURES_IN_CHAT: Record<ImageFailure, string> = {
   too_many: "The workspace's storage is full: no room for more images. Say so.",
 };
 
-/** Whether a workspace can make images now (a key for an image model), read at most every 30 s per process. */
-const imageModelsCache = new TtlCache<string[]>(30_000);
-
 // ── The tool source ─────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -3178,7 +3174,7 @@ export function createLiveFileToolSource(deps: LiveFileToolDeps): ToolSource {
   const generateImage = (models: string[]): ToolDefinition => ({
     name: "generate_image",
     description: [
-      "Make images with the workspace's image AI; they come back to you to look at, and are paid from your budget. Write a concrete prompt (subject, style, light, framing, any text to show). For new artwork or photos: an icon, a logo, a diagram or a simple illustration is better as an SVG you write (add_image with svg), and a real photo or an existing picture is one from the web (image_search, then add_image with url).",
+      "Generate a new image with the selected account. Use this tool for a request to generate an image. Give it a concrete prompt. If it fails, tell the person the reason. Only write an SVG or look up an existing image if the person asks for one.",
       "- In a conversation: the images go on your reply as pictures people see in the chat (each a file in the Drive). Asked later to put one on a canvas (“make a canvas with the third image”), call create_canvas with images: [its file id].",
       "- On a canvas: name it (`canvas`, a file id); in a canvas's own conversation that canvas is the default. A frame titled with the prompt and a placeholder per image land at once there, so people watch them come.",
       "- Variations and edits (“variations of this image”, “make it warmer”): `references` are the images to start from: on a canvas, its images' ids (from read_canvas); in a conversation, the picture files' ids.",
@@ -3278,10 +3274,8 @@ export function createLiveFileToolSource(deps: LiveFileToolDeps): ToolSource {
     async tools(ctx) {
       const images = deps.images;
       if (!images) return always;
-      // Offered only where the workspace has an image model (ADR 0197): elsewhere it could only fail.
-      const models = await imageModelsCache
-        .getOrLoad(ctx.orgId, async () => (await images.models(ctx.orgId)).map((m) => m.id))
-        .catch(() => [] as string[]);
+      // Read the selected account for this run so changing the agent's key also changes the tool's model choices.
+      const models = (await images.models(ctx.orgId, { agentId: ctx.agentId }).catch(() => [])).map((m) => m.id);
       return models.length > 0 ? [...always, generateImage(models)] : always;
     },
   };

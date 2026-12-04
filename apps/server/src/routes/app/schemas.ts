@@ -371,6 +371,7 @@ export const EndpointPrices = z
   .object({
     input: z.number().min(0).max(10_000),
     output: z.number().min(0).max(10_000),
+    imageOutput: z.number().min(0).max(10_000).optional(),
     cacheRead: z.number().min(0).max(10_000).optional().openapi({ description: "Absent: the input price." }),
     cacheWrite: z.number().min(0).max(10_000).optional().openapi({ description: "Absent: the input price." }),
   })
@@ -380,6 +381,8 @@ export const EndpointModel = z
   .object({
     id: z.string().min(1).max(200).openapi({ description: "The id the endpoint takes." }),
     label: z.string().max(120).optional(),
+    imageOutput: z.boolean().optional(),
+    imageOnly: z.boolean().optional(),
     prices: EndpointPrices.optional().openapi({
       description: "Absent: unpriced. Its calls are recorded with their tokens and cost 0, so no budget limits them.",
     }),

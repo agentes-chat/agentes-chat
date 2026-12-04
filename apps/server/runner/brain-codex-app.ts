@@ -1170,10 +1170,12 @@ export class CodexAppServers implements CodexAppRunner {
   /** The session's thread on this process: resumed by its stored id, else a new one with the instructions. */
   private async openThread(live: AppLive, input: CodexTurnInput, opts: CodexTurnOptions): Promise<true | AppOutcome> {
     const client = live.client;
+    const instructions = input.system.trim();
     const common = {
       cwd: input.cwd,
       ...codexThreadPolicy(input.profile ?? "work", (opts.platform ?? process.platform) === "win32"),
       ...(input.model ? { model: input.model } : {}),
+      ...(instructions ? { developerInstructions: instructions } : {}),
     };
     const stored = opts.threads.get(live.threadKey);
     if (stored) {
@@ -1193,12 +1195,8 @@ export class CodexAppServers implements CodexAppRunner {
         );
       }
     }
-    const instructions = input.system.trim();
     try {
-      const r = await client.request<ThreadResponse>("thread/start", {
-        ...common,
-        ...(instructions ? { developerInstructions: instructions } : {}),
-      });
+      const r = await client.request<ThreadResponse>("thread/start", common);
       const id = str(r?.thread?.id);
       if (!id) throw new CodexRpcError(0, "Codex started a thread without an id");
       live.threadId = id;

@@ -21,6 +21,7 @@ import {
   retryImages,
   revokeCredential,
   runImageRequest,
+  updateAgent,
   ValidationError,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
@@ -56,6 +57,7 @@ beforeEach(async () => {
       apiKey: "AQ.gemini-test-key-1234",
     })
   ).id;
+  await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { credentialId: geminiKey, model: "gemini-3.8-flash" });
   deps = { artifacts: f.artifactDeps, live: docs, gateway };
   handlers = { ...f.handlers, ...liveImageJobHandlers({ artifacts: f.artifactDeps, live: docs, gateway }) };
 });

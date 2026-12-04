@@ -2,8 +2,8 @@ import type { ErrorReporter, KeyWrapper, PlatformCredentials, PubSub, SearchKind
 import { and, type Database, desc, type Executor, eq, gt, isNull, lt, rowsOf, schema, sql } from "@agenteschat/db";
 import {
   costNanoUsd,
+  customModelId,
   customModelOf,
-  customModelsOf,
   type EmbeddingProvider,
   type EmbeddingResult,
   type Endpoint,
@@ -26,7 +26,6 @@ import {
   keyCheckRequest,
   keyFailureWords,
   keyRefusalOf,
-  looksLikeImageModel,
   MAX_IMAGE_PROMPT_CHARS,
   MAX_IMAGE_REFERENCES,
   type MadeImage,
@@ -54,7 +53,7 @@ import { type Agent, getAgent } from "./agents";
 import { agentOwnerIds } from "./audience";
 import { caches } from "./cache";
 import { decryptCredential, usableCredentialRow } from "./credentials";
-import { loadEndpointModels } from "./endpoints";
+import { endpointMakesImages, endpointRows, loadEndpointModels } from "./endpoints";
 import { BudgetExceededError, MissingCredentialError, NotFoundError, ValidationError } from "./errors";
 import { publishUserEvent } from "./events";
 import { getOrMake } from "./format";
@@ -906,16 +905,23 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     if (first) await deps.onBudgetThreshold({ agent, level: "exhausted", spentNanoUsd: spent, budgetNanoUsd: budget });
   }
 
-  /**
-   * The key for an image model's provider (ADR 0197): a workspace endpoint's own, else the agent's credential when it
-   * is of that provider (never another provider's: an agent on Claude makes pictures on the workspace's Gemini key),
-   * else the workspace's default for it, else the platform's.
-   */
-  async function imageKey(orgId: string, provider: string, model: string, agent: Agent | null): Promise<Key> {
-    const pinned = pinnedKey(model);
-    if (pinned) return resolveKey(orgId, provider, pinned);
-    const own = agent?.credentialId ? await usableCredentialRow(db, orgId, agent.credentialId) : null;
-    return resolveKey(orgId, provider, own?.provider === provider ? agent?.credentialId : null);
+  /** A selected sign-in owns its image calls. An agent without an explicit account can use the workspace defaults. */
+  async function imageAccount(orgId: string, agent: Agent | null) {
+    if (agent?.brain === "codex" || (agent?.brain !== "model" && agent?.brainAccountId))
+      return { kind: "native" as const };
+    const credentialId = agent && (pinnedKey(agent.model) ?? agent.credentialId);
+    if (!credentialId) return { kind: "workspace" as const };
+    const credential = await usableCredentialRow(db, orgId, credentialId);
+    return { kind: "key" as const, credentialId, provider: credential?.provider ?? null };
+  }
+
+  function imageAccountAllows(account: Awaited<ReturnType<typeof imageAccount>>, provider: string, model: string) {
+    return (
+      account.kind === "workspace" ||
+      (account.kind === "key" &&
+        account.provider === provider &&
+        (provider !== "custom" || pinnedKey(model) === account.credentialId))
+    );
   }
 
   /** Whether a call to `provider` would find a key (the workspace's default, else the platform's), none decrypted. */
@@ -1122,19 +1128,6 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       const model = call.request.model;
       const info = imageModelInfo(model);
       if (!info) throw new ValidationError(`Image model ${model} is not in the catalog`, "images.model_unavailable");
-      let endpointPrices: { input: number; output: number } | undefined;
-      if (info.provider === "custom") {
-        await loadEndpointModels(db, call.orgId);
-        const own = customModelOf(call.orgId, model);
-        if (!own)
-          throw new ValidationError("This image model was removed from its endpoint", "images.model_unavailable");
-        if (own.prices.input > 0 || own.prices.output > 0)
-          endpointPrices = { input: own.prices.input, output: own.prices.output };
-      }
-      const request = checkedImageRequest(info, call.request);
-      const provider = providerFor(info.provider);
-      if (!provider.generateImage)
-        throw new ValidationError(`${label(info.provider)} makes no pictures here`, "images.model_unavailable");
       let agent: Agent | null = null;
       if (call.agentId) {
         const row =
@@ -1144,7 +1137,33 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         if (!row || row.archivedAt) throw new NotFoundError("Agent not found");
         agent = await withEffectiveBudget(db, row);
       }
-      const key = await imageKey(call.orgId, info.provider, model, agent);
+      const account = await imageAccount(call.orgId, agent);
+      if (!imageAccountAllows(account, info.provider, model))
+        throw new ValidationError(
+          "This image model is unavailable with the selected account",
+          "images.model_unavailable",
+        );
+
+      let endpointPrices: { input: number; output: number } | undefined;
+      const custom = parseCustomModel(model);
+      if (custom) {
+        const credential = await usableCredentialRow(db, call.orgId, custom.credentialId);
+        const endpoint = credential?.options?.endpoint;
+        const own = endpoint?.style === "openai" ? endpoint.models.find((entry) => entry.id === custom.model) : null;
+        if (!own || !endpointMakesImages(own))
+          throw new ValidationError("This endpoint does not offer that image model", "images.model_unavailable");
+        if (own.prices)
+          endpointPrices = { input: own.prices.input, output: own.prices.imageOutput ?? own.prices.output };
+      }
+      const request = checkedImageRequest(info, call.request);
+      const provider = providerFor(info.provider);
+      if (!provider.generateImage)
+        throw new ValidationError(`${label(info.provider)} makes no pictures here`, "images.model_unavailable");
+      const key = await resolveKey(
+        call.orgId,
+        info.provider,
+        custom?.credentialId ?? (account.kind === "key" ? account.credentialId : null),
+      );
       if (key.endpoint && key.endpoint.style !== "openai")
         throw new ValidationError("This endpoint makes no pictures", "images.model_unavailable");
       const personId = call.personId ?? null;
@@ -1248,22 +1267,29 @@ export function createModelGateway(deps: ModelGatewayDeps) {
      * endpoints' image models: those whose provider has a key it would call with (its own or the platform's) and an
      * adapter that makes pictures. No key is decrypted.
      */
-    async availableImageModels(orgId: string): Promise<string[]> {
+    async availableImageModels(orgId: string, agentId?: string): Promise<string[]> {
+      const agent = agentId ? await getAgent(db, orgId, agentId) : null;
+      if (agentId && (!agent || agent.archivedAt)) return [];
+      const account = await imageAccount(orgId, agent);
+      if (account.kind === "native") return [];
       const providers = new Map<string, boolean>();
       const out: string[] = [];
       for (const id of IMAGE_MODEL_IDS) {
         const provider = IMAGE_CATALOG[id]?.provider;
-        if (!provider || !deps.providers[provider]?.generateImage) continue;
-        if (!providers.has(provider)) providers.set(provider, await providerHasKey(orgId, provider));
+        if (!provider || !deps.providers[provider]?.generateImage || !imageAccountAllows(account, provider, id))
+          continue;
+        if (!providers.has(provider))
+          providers.set(provider, account.kind === "key" || (await providerHasKey(orgId, provider)));
         if (providers.get(provider)) out.push(id);
       }
       if (deps.providers.custom?.generateImage) {
-        await loadEndpointModels(db, orgId).catch(() => undefined);
-        for (const [id] of customModelsOf(orgId)) {
-          const parsed = parseCustomModel(id);
-          if (!parsed || !looksLikeImageModel(parsed.model)) continue;
-          const row = await usableCredentialRow(db, orgId, parsed.credentialId);
-          if (row?.provider === "custom" && row.options?.endpoint?.style === "openai") out.push(id);
+        for (const { id, options } of await endpointRows(db, orgId).catch(() => [])) {
+          const endpoint = options.endpoint;
+          if (endpoint?.style !== "openai") continue;
+          for (const model of endpoint.models) {
+            const name = customModelId(id, model.id);
+            if (endpointMakesImages(model) && imageAccountAllows(account, "custom", name)) out.push(name);
+          }
         }
       }
       return out;

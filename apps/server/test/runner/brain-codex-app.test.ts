@@ -577,7 +577,7 @@ test.skipIf(!posix)(
     await turn.done;
     expect(turn.events.at(-1)).toMatchObject({ type: "done", text: "pong" });
     expect(t.starts()[0]?.codexHome).toBe(t0);
-    expect(t.rpcs("thread/resume")).toHaveLength(1);
+    expect(t.rpcs("thread/resume")).toEqual([expect.objectContaining({ developerInstructions: "You are Dev." })]);
     expect(t.rpcs("thread/start")[0]).toMatchObject({ developerInstructions: "You are Dev." });
     expect(new CodexThreads(codexThreadsFile(t.home)).get(codexThreadKey(SESSION, ACCOUNT))).toBe(THREAD);
     expect(new CodexThreads(codexThreadsFile(t.home)).get(SESSION)).toBeUndefined();
