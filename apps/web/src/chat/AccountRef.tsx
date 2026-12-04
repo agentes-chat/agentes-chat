@@ -16,8 +16,9 @@ export function AccountRef({ account }: { account: RunAccount }) {
   const order = useAccountOrder(org.id);
   const card = useHoverCard(HOVER_OPEN_MS);
   const found = accountInOrder(order.data?.groups, account.id);
-  // The run stored the name it went by then; the account as it is now names it as every app does.
-  const name = found ? accountTitle(t, found.account) : account.name;
+  // The run stored the name it went by then, with its owner's for someone else's: the viewer's own reads as every
+  // app titles it now (its email, never the automatic "Claude 2").
+  const name = found?.account.mine ? accountTitle(t, found.account) : account.name;
   return (
     <Popover
       hover={card}
