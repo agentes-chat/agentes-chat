@@ -1634,7 +1634,6 @@
       "forgotten": "Đã quên"
     },
     "thinks": "Suy nghĩ bằng",
-    "asksApproval": "Xin bạn phê duyệt",
     "uses": {
       "title": "Những gì agent có thể dùng",
       "level": {
@@ -2781,6 +2780,28 @@
         "failed": "Chưa cập nhật",
         "proposal": "Bảng điều khiển"
       }
+    },
+    "example": {
+      "stats1": "Khách truy cập",
+      "stats2": "Lượt xem",
+      "stats3": "Phiên",
+      "rank1": "Trực tiếp",
+      "rank2": "Tìm kiếm",
+      "rank3": "Mạng xã hội",
+      "rank4": "Email",
+      "rank5": "Quảng cáo",
+      "status1": "Trang web",
+      "status2": "Đăng nhập",
+      "status3": "Thanh toán",
+      "statusSlow": "đã chậm 10 phút",
+      "funnel1": "Đã truy cập",
+      "funnel2": "Đã đăng ký",
+      "funnel3": "Đã dùng thử",
+      "funnel4": "Đã thanh toán",
+      "share1": "Nhóm",
+      "share2": "Cá nhân",
+      "share3": "Công ty",
+      "share4": "Miễn phí"
     }
   },
   "empty": {
@@ -3200,5 +3221,9 @@
     "codeText": "Gửi tin nhắn mở ở đó, rồi quay lại đây.",
     "openFailed": "Không mở được {{surface}} trên điện thoại này. Hãy gửi mã bên dưới cho nó thay vào đó.",
     "orType": "Hoặc gửi mã này đến đó"
+  },
+  "dock": {
+    "goTo": "Đi tới",
+    "goToWaiting": "{{label}}, {{waiting}}"
   }
 }

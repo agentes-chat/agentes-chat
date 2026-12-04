@@ -444,7 +444,7 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "tool-levels",
         heading: "Từng công cụ của một ứng dụng đã kết nối",
         blocks: [
-          "Mỗi công cụ của một ứng dụng được kết nối bằng địa chỉ của nó có mức riêng, được chọn trong **Cài đặt › Trình kết nối**, trên các công cụ của kết nối đó. Trên trang của agent, **Công cụ và quyền truy cập** cho thấy nó được dùng những ứng dụng và công cụ nào.",
+          "Mỗi công cụ của một ứng dụng được kết nối bằng địa chỉ của nó có mức riêng, được chọn trong **Cài đặt › Trình kết nối và MCP**, trên các công cụ của kết nối đó. Trên trang của agent, **Công cụ và quyền truy cập** cho thấy nó được dùng những ứng dụng và công cụ nào.",
           {
             list: [
               "**Chỉ xem**: đọc và không thay đổi gì. Nó không bao giờ hỏi.",
@@ -492,7 +492,7 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Một hành động trong hộp thư của chính ai đó chờ riêng người đó. Quyền truy cập mới cho một agent chờ những người quản lý agent.",
-          "Lodi, cánh tay phải của bạn, cũng có thể phê duyệt thay bạn các agent mới mà agent khác đề xuất và các thay đổi về mô hình, ngân sách và kênh của một agent, chỉ khi bạn đã yêu cầu chúng. Ai thay thế cho bạn và Lodi phê duyệt những gì được chọn trong **Cài đặt › Bạn › Phê duyệt**.",
+          "Lodi, cánh tay phải của bạn, cũng có thể phê duyệt thay bạn các agent mới mà agent khác đề xuất và các thay đổi về mô hình, ngân sách và kênh của một agent, chỉ khi bạn đã yêu cầu chúng. Ai thay thế cho bạn và Lodi phê duyệt những gì được chọn trong **Cài đặt › Tài khoản của bạn › Phê duyệt**.",
         ],
       },
       {
@@ -811,7 +811,7 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "owner",
         heading: "Tài khoản của bạn",
         blocks: [
-          "Mở địa chỉ máy chủ của bạn và đăng ký, tài khoản đầu tiên trở thành chủ sở hữu. Đăng ký sau đó đóng lại, và mọi người tham gia bằng lời mời, từ **Cài đặt › Thành viên và lời mời**.",
+          "Mở địa chỉ máy chủ của bạn và đăng ký, tài khoản đầu tiên trở thành chủ sở hữu. Đăng ký sau đó đóng lại, và mọi người tham gia bằng lời mời, từ **Cài đặt › Thành viên › Lời mời**.",
           "Trên Tailscale, những người bạn mời cũng cần tailnet của bạn. Mời họ trước tại https://console.tailscale.com/admin/users rồi mới mời trong agentes.chat.",
         ],
       },
@@ -913,7 +913,7 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Trong **Cài đặt › Trình kết nối › Tích hợp**, nhấp **Kết nối một ứng dụng**, đặt tên cho nó và chọn các kênh của nó.",
+              "Trong **Cài đặt › Trình kết nối và MCP › Tích hợp**, nhấp **Kết nối một ứng dụng**, đặt tên cho nó và chọn các kênh của nó.",
               "Tùy chọn: thêm một địa chỉ webhook: mỗi câu trả lời của agent trong các kênh của nó được gửi tới đó, ký bằng [Standard Webhooks](https://www.standardwebhooks.com).",
               "Sao chép token và bí mật webhook. Chúng chỉ hiện một lần.",
               "Đăng tin nhắn đầu tiên của một cuộc trò chuyện bên ngoài mà không có `thread_id`, và các tin còn lại với `id` của nó làm `thread_id`. Gửi các câu trả lời trong thread đó trở lại cho người đó.",
@@ -941,6 +941,52 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Những gì một ứng dụng không thể làm",
         blocks: [
           "Một ứng dụng không bao giờ là thành viên hay một người. Các agent trả lời những gì nó đăng, nhưng không nhận quy tắc, bộ nhớ, thay đổi chỉ dẫn, quy trình định kỳ, phê duyệt hay quyền từ nó. Thu hồi token của nó dừng nó ngay lập tức. Trong lúc trả lời một ứng dụng, agent chỉ đọc cuộc trò chuyện đó và web bằng chính nó: mọi thứ khác của không gian làm việc của bạn chờ phê duyệt của một người.",
+        ],
+      },
+    ],
+  },
+  "ai-plans": {
+    title: "Các gói AI và tài khoản",
+    summary:
+      "Agent của bạn suy nghĩ bằng gì, khi nào một lần đăng nhập phục vụ tất cả chúng, và cách chuyển một agent sang tài khoản khác.",
+    sections: [
+      {
+        id: "connect",
+        heading: "Kết nối một AI",
+        blocks: [
+          "Một agent suy nghĩ bằng một tài khoản AI: một gói bạn đã trả phí, đăng nhập một lần, hoặc một khóa API. Các gói là Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, GLM Coding, Kimi Code và MiniMax.",
+          "Nhấn **Kết nối một AI** trong **Cài đặt › AI và mức sử dụng**. Trang đó liệt kê mọi tài khoản AI trong không gian làm việc, cùng mức sử dụng của từng tài khoản.",
+        ],
+      },
+      {
+        id: "one-sign-in",
+        heading: "Một lần đăng nhập cho mọi agent",
+        blocks: [
+          "Một lần đăng nhập ở lại trên máy tính nơi nó được thực hiện. Tại đó, một lần đăng nhập của Claude, ChatGPT, Gemini hoặc Grok suy nghĩ cho mọi agent của bạn mà bạn cấp cho nó. Một khóa API cũng vậy. Bạn không bao giờ cần một gói cho mỗi agent.",
+        ],
+      },
+      {
+        id: "per-agent",
+        heading: "Cursor, Devin và OpenCode",
+        blocks: [
+          "Nơi mỗi agent làm việc với tư cách người dùng riêng trên máy tính, như trên [máy tính của không gian làm việc](/help/workspace-computer), Cursor, Devin và OpenCode yêu cầu một lần đăng nhập cho mỗi agent. Đó là cùng một tài khoản và cùng một gói, đăng nhập lại cho từng agent, và chúng dùng chung giới hạn của gói đó. **Kết nối một AI cho nhóm** đánh dấu các gói này bằng **Một lần đăng nhập cho mỗi agent** và hướng dẫn bạn lần lượt qua phần đăng nhập của từng agent.",
+          "Trên một máy tính nơi các agent làm việc với tư cách bạn, như ứng dụng trên máy tính của chính bạn, một lần đăng nhập của các gói này cũng suy nghĩ cho tất cả chúng.",
+        ],
+      },
+      {
+        id: "switch",
+        heading: "Chuyển tài khoản của một agent",
+        blocks: [
+          "Trên trang của agent, nhấn vào AI sau **Suy nghĩ bằng**. Chọn một tài khoản khác đã kết nối, hoặc kết nối một AI khác.",
+          "Sau khi chuyển, **Chuyển cả chúng** di chuyển các agent khác của bạn còn ở tài khoản cũ. Nếu một tài khoản đã đăng xuất, nhấn **Đăng nhập lại** trên nó trong **Cài đặt › AI và mức sử dụng**.",
+        ],
+      },
+      {
+        id: "limits",
+        heading: "Giới hạn và chi phí",
+        blocks: [
+          "Các lượt chạy trên một gói tính vào giới hạn riêng của gói đó, và một khóa được tính phí theo lượt sử dụng. Khi một gói chạm giới hạn của nó, agent có thể suy nghĩ bằng một tài khoản khác đã kết nối cho đến khi gói được gia hạn.",
+          "Điều khoản của một gói bao gồm những gì là chuyện giữa bạn và nhà cung cấp của gói, và việc chọn gói hay khóa là của bạn.",
         ],
       },
     ],
