@@ -81,6 +81,13 @@ export interface ConnectorDefinition {
    * as its `server_url`.
    */
   address?: "optional" | "required";
+  /**
+   * Signs in at the account's own address, typed when connecting (Zendesk's `https://acme.zendesk.com`; ADR 0170,
+   * addendum 2026-12-04): `oauth`'s URLs are paths there, and the connection keeps the address as its `server_url`.
+   * Signed in with this server's OAuth app when it has one, else with the workspace's own client for that address
+   * (`own-client.ts`), which an admin saves.
+   */
+  accountAddress?: true;
   /** Sent with every request to its MCP server, besides the sign-in. */
   headers?: Record<string, string>;
   scopes: Record<string, ConnectorScope>;
@@ -308,6 +315,50 @@ export const CONNECTOR_CATALOG: Record<string, ConnectorDefinition> = {
       get_user: { scope: "posts.read", ours: true },
       create_post: { scope: "posts.write", ours: true },
       delete_post: { scope: "posts.write", ours: true, sensitive: true, title: "Delete X post {id}" },
+    },
+  },
+  zendesk: {
+    id: "zendesk",
+    category: "support",
+    label: "Zendesk",
+    description: "Tickets, conversations, people and organizations on your Zendesk.",
+    // Never opened: each connection keeps its account's own address (`accountAddress`).
+    serverUrl: "https://www.zendesk.com",
+    auth: ["oauth"],
+    native: true,
+    accountAddress: true,
+    oauth: {
+      authorizeUrl: "/oauth/authorizations/new",
+      tokenUrl: "/oauth/tokens",
+      // Reads everywhere the person may read, writes on tickets alone.
+      scopes: ["read", "tickets:write"],
+      scopeSeparator: " ",
+    },
+    scopes: {
+      "tickets.read": s(
+        "Read tickets",
+        "Search Zendesk and read tickets, their conversations, people and organizations.",
+      ),
+      "tickets.write": s(
+        "Work on tickets",
+        "Open and change tickets and add internal notes. A public reply to the requester asks for approval.",
+      ),
+    },
+    tools: {
+      search_zendesk: { scope: "tickets.read", ours: true },
+      get_ticket: { scope: "tickets.read", ours: true },
+      get_ticket_comments: { scope: "tickets.read", ours: true },
+      get_user: { scope: "tickets.read", ours: true },
+      get_organization: { scope: "tickets.read", ours: true },
+      create_ticket: { scope: "tickets.write", ours: true, sensitive: true, title: "Open Zendesk ticket: {subject}" },
+      update_ticket: { scope: "tickets.write", ours: true, title: "Change Zendesk ticket #{id}" },
+      add_internal_note: { scope: "tickets.write", ours: true, title: "Internal note on Zendesk ticket #{id}" },
+      reply_to_requester: {
+        scope: "tickets.write",
+        ours: true,
+        sensitive: true,
+        title: "Reply to the requester of Zendesk ticket #{id}",
+      },
     },
   },
   threads: {

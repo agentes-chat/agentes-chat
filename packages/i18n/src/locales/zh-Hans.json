@@ -8463,6 +8463,14 @@
       "label": "发送消息",
       "description": "以机器人身份发送、编辑和置顶消息与文件。删除消息、封禁成员和邀请链接需要审批。"
     },
+    "zendesk_tickets_read": {
+      "label": "读取工单",
+      "description": "搜索 Zendesk，读取工单及其对话、人员和组织。"
+    },
+    "zendesk_tickets_write": {
+      "label": "处理工单",
+      "description": "创建和更改工单并添加内部备注。创建工单和公开回复请求者需要审批。"
+    },
     "x_posts_read": {
       "label": "读取帖子",
       "description": "读取账号的帖子和提及、按 id 查看帖子，以及搜索最近的帖子。"
@@ -14213,8 +14221,9 @@
         "ask": "发送消息始终需要你的审批"
       },
       "zendesk": {
-        "1": "读取工单和评论",
-        "ask": "创建、更改和回复工单始终需要你的审批"
+        "1": "读取工单、对话和人员",
+        "2": "更改工单并添加内部备注",
+        "ask": "创建工单和回复请求者始终需要你的审批"
       },
       "hubspot": {
         "1": "查看联系人、公司和交易",
@@ -14832,6 +14841,12 @@
       "get_doc": "读取文档页面",
       "list_users": "列出用户",
       "get_user": "查看用户",
+      "get_ticket": "查看工单",
+      "get_organization": "查看组织",
+      "create_ticket": "创建工单",
+      "update_ticket": "更改工单",
+      "add_internal_note": "添加内部备注",
+      "reply_to_requester": "回复请求者",
       "get_users": "列出用户",
       "list_documents": "列出文档",
       "send_message": "发送消息",
@@ -15512,6 +15527,7 @@
       "askAdmin": "管理员可以用工作区自己的应用来连接它。",
       "help": "在服务提供方创建一个应用，在其中登记这个重定向 URI，然后粘贴它的客户端 ID。之后，工作区在那里的每次登录都会使用你的应用。",
       "guide": {
+        "zendesk": "由你的 Zendesk 管理员在管理中心的“应用和集成”、“API”、“OAuth 客户端”中创建客户端。选择“机密”，添加此重定向 URI，然后把它的标识符和密钥粘贴到这里。每个人仍用自己的账号登录 Zendesk。",
         "metaAds": "在 Meta for Developers 中，创建一个使用 Marketing API 用例的应用。把这个重定向 URI 加到它的有效 OAuth 重定向 URI 中，然后粘贴应用编号，如果应用需要，再粘贴应用密钥。"
       },
       "redirectUri": "重定向 URI",
@@ -15608,6 +15624,11 @@
         "bitbucket": "具有仓库写入和拉取请求写入权限的工作区或仓库访问令牌。使用你自己的 API 令牌时，请输入你的 Atlassian 邮箱、冒号和令牌：you@company.com:TOKEN。",
         "git": "服务器作为 git 密码接受的令牌。如果需要用户名，请输入 username:token。"
       }
+    },
+    "account": {
+      "address": "你的 {{name}} 地址",
+      "addressHelp": "例如 https://acme.zendesk.com，或只写 acme。",
+      "addressInvalid": "请输入你的 Zendesk 地址，例如 https://acme.zendesk.com。"
     },
     "telegram": {
       "token": "机器人令牌",
@@ -16359,7 +16380,9 @@
       "noOAuth": "该 MCP 服务器不通过 OAuth 登录，所以不接受你自己的应用。请用 API 密钥连接。",
       "oauthDiscovery": "该 MCP 服务器通过 OAuth 登录，但无法读取它在 {{host}} 上的登录信息。请几分钟后再试。",
       "ownClientInUse": "仍有账号在用之前保存的应用登录。请先断开它们，再进行更改。",
-      "ownClientId": "请检查客户端 ID：一个词，与服务提供方显示的一致。"
+      "ownClientId": "请检查客户端 ID：一个词，与服务提供方显示的一致。",
+      "accountAddress": "请输入你账号的地址，例如 https://acme.zendesk.com。",
+      "needsOwnClient": "此工作区还没有该地址的应用。管理连接器的人可以在“使用你自己的 OAuth 应用”中添加。"
     },
     "wiki": {
       "githubNoNotes": "此链接中没有 Markdown 笔记。",

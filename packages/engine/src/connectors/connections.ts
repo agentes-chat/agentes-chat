@@ -15,13 +15,14 @@ import { enqueue } from "../outbox";
 import { CONNECTOR_ALL } from "../tools/scopes";
 import { CONNECTOR_CATALOG, type ConnectorDefinition } from "./catalog";
 import { type ComposioConnectors, completeComposioOAuth, forgetComposioAccount } from "./composio";
-import { beginMcpOAuth, isCustom, storeCustomConnection } from "./custom";
+import { authorizeWithClient, beginMcpOAuth, isCustom, storeCustomConnection } from "./custom";
 import { offersCatalog } from "./listing";
 import type { McpConnect } from "./mcp";
 import { NATIVE_SERVICES } from "./native/services";
 import { NativeError } from "./native/types";
 import { clientAuth, getOAuthClient, type McpOAuthDeps, probeMcpServer } from "./oauth-mcp";
 import { oauthReturnTo } from "./oauth-return";
+import { ownClientAt } from "./own-client";
 import { isOwnGitAccount } from "./own-github";
 import {
   auditLabel,
@@ -461,11 +462,11 @@ const nativeHttp = (deps: Pick<ConnectorDeps, "http">) => deps.http ?? fetch;
  * A connector of our own checks the key or sign-in before it is stored and names its account (`@acme_bot`); a key the
  * vendor refuses is the person's to fix, so it fails the connect. Null for any other connector.
  */
-async function nativeAccount(deps: ConnectorDeps, connector: string, secret: ConnectionSecret) {
+async function nativeAccount(deps: ConnectorDeps, connector: string, secret: ConnectionSecret, serverUrl?: string) {
   const service = nativeServiceOf(connector);
   if (!service?.account) return null;
   try {
-    return await service.account(secret, nativeHttp(deps));
+    return await service.account(secret, nativeHttp(deps), serverUrl);
   } catch (error) {
     if (error instanceof NativeError) {
       throw new ValidationError(
@@ -672,7 +673,7 @@ export async function revokeAtProvider(deps: ConnectorDeps, orgId: string, conne
     const secret = await openConnectionSecret(deps.keyWrappers, c).catch(() => null);
     if (!secret) return false;
     return service
-      .revoke(secret, nativeHttp(deps), deps.oauthApps?.[c.connector])
+      .revoke(secret, nativeHttp(deps), deps.oauthApps?.[c.connector], c.serverUrl)
       .then(() => true)
       .catch(() => false);
   }
@@ -923,13 +924,43 @@ export async function startOAuth(
   actorId: string,
   orgId: string,
   connector: string,
-  options: { returnTo?: string; personal?: boolean } = {},
+  options: { returnTo?: string; personal?: boolean; serverUrl?: string } = {},
 ): Promise<{ authorizeUrl: string; state: string }> {
   const personal = options.personal === true;
   await requireConnect(deps.db, actorId, orgId, personal);
   const def = connectorDefinition(connector);
   const app = deps.oauthApps?.[connector];
-  const serverUrl = checkServerUrl(def.serverUrl);
+  let serverUrl = checkServerUrl(def.serverUrl);
+  if (def.accountAddress && def.oauth) {
+    // Signed in at the account's own address (ADR 0170, addendum 2026-12-04): the workspace's own client for it
+    // first, else this server's app.
+    const address = nativeServiceOf(connector)?.address?.(options.serverUrl ?? "");
+    if (!address) {
+      throw new ValidationError(`Type your ${def.label} address`, "connector.account_address", {
+        connector: def.id,
+      });
+    }
+    const own = await ownClientAt(deps.db, orgId, address);
+    if (own) {
+      const authorizeUrl = await authorizeWithClient(deps, actorId, orgId, own, {
+        connector,
+        serverUrl: address,
+        resource: null,
+        scope: def.oauth.scopes.join(def.oauth.scopeSeparator ?? " ") || null,
+        returnTo: options.returnTo,
+        personal,
+      });
+      return { authorizeUrl, state: "" };
+    }
+    if (!app) {
+      throw new ValidationError(
+        `This workspace has no ${def.label} app for ${new URL(address).hostname} yet: someone who manages connectors adds it`,
+        "connector.needs_own_client",
+        { connector: def.id },
+      );
+    }
+    serverUrl = address;
+  }
   if (!def.oauth || !app) {
     // A catalog entry without a fixed OAuth app uses the server's own MCP OAuth (discovery + registration).
     const native =
@@ -961,7 +992,8 @@ export async function startOAuth(
     personal,
     expiresAt: new Date((deps.now?.() ?? new Date()).getTime() + OAUTH_STATE_TTL_MS),
   });
-  const url = new URL(def.oauth.authorizeUrl);
+  // A path where the service signs in at the account's own address (`accountAddress`).
+  const url = new URL(def.oauth.authorizeUrl, serverUrl);
   url.searchParams.set(def.oauth.clientIdParam ?? "client_id", app.clientId);
   url.searchParams.set("redirect_uri", oauthRedirectUri(deps.publicUrl));
   url.searchParams.set("response_type", "code");
@@ -1157,7 +1189,7 @@ export async function completeOAuth(
   const client = ownClient(def, app);
   const token = await tokenRequest(
     deps,
-    def.oauth.tokenUrl,
+    new URL(def.oauth.tokenUrl, row.serverUrl ?? def.serverUrl).toString(),
     {
       grant_type: "authorization_code",
       code: input.code,
@@ -1180,7 +1212,7 @@ export async function completeOAuth(
   }
   const signedIn: ConnectionSecret = { accessToken: token.access_token, refreshToken: token.refresh_token };
   const account =
-    (await nativeAccount(deps, row.connector, signedIn)) ??
+    (await nativeAccount(deps, row.connector, signedIn, row.serverUrl ?? undefined)) ??
     (await gitAccount(deps, row.connector, row.serverUrl ?? def.serverUrl, signedIn, row.personal));
   const stored = await storeConnection(deps, {
     orgId: row.orgId,
@@ -1331,7 +1363,12 @@ async function refreshTokens(
     const app = deps.oauthApps?.[c.connector];
     if (!def?.oauth || !app) return null;
     const own = ownClient(def, app);
-    token = await tokenRequest(deps, def.oauth.tokenUrl, { ...refresh, ...own.form }, own.headers);
+    token = await tokenRequest(
+      deps,
+      new URL(def.oauth.tokenUrl, c.serverUrl).toString(),
+      { ...refresh, ...own.form },
+      own.headers,
+    );
   }
   const next: ConnectionSecret = {
     ...secret,
@@ -1473,6 +1510,8 @@ async function completeMcpOAuth(
     });
     return { ...stored, returnTo: row.returnTo };
   }
+  // A connector of our own signed in with a workspace's client (Zendesk): the account it reached, as with our app.
+  const account = await nativeAccount(deps, row.connector, secret, serverUrl);
   const stored = await storeConnection(deps, {
     orgId: row.orgId,
     actorId: user.id,
@@ -1480,6 +1519,7 @@ async function completeMcpOAuth(
     authType: "oauth",
     serverUrl: checkServerUrl(serverUrl),
     secret,
+    ...(account ? { accountLabel: account.label, accountId: account.id } : {}),
     tokenExpiresAt,
     oauthClientId: client.id,
     resource: row.resource,

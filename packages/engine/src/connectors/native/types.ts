@@ -42,6 +42,8 @@ export interface NativeConnection {
   label: string;
   accountLabel: string | null;
   accountId: string | null;
+  /** Where its vendor's API is, for a service at an address of the account's own (Zendesk's subdomain). */
+  serverUrl?: string;
 }
 
 /** One tool call's means: the connection's fresh secret, the network, the database, the agent's Drive. */
@@ -85,15 +87,20 @@ export interface NativeApp {
 
 export interface NativeService {
   tools: Record<string, NativeTool>;
+  /**
+   * A service at the account's own address (`accountAddress` in the catalog): that address, normalized, from what a
+   * person typed, or null when it isn't one of the vendor's.
+   */
+  address?(typed: string): string | null;
   /** The account a sign-in or a pasted key reaches (`@handle` and the vendor's id), once after it. */
-  account?(secret: ConnectionSecret, http: typeof fetch): Promise<{ label: string; id: string }>;
+  account?(secret: ConnectionSecret, http: typeof fetch, serverUrl?: string): Promise<{ label: string; id: string }>;
   /** Right after the code: a longer-lived token for the short one (Threads' 60 days). */
   exchange?(token: NativeToken, app: NativeApp, http: typeof fetch): Promise<NativeToken>;
   /** A token renewed by a call of its own rather than OAuth's refresh grant (Threads), `refreshBefore` ms ahead. */
   refresh?(secret: ConnectionSecret, app: NativeApp | undefined, http: typeof fetch): Promise<NativeToken>;
   refreshBefore?: number;
   /** Tells the vendor the connection is gone, best effort. */
-  revoke?(secret: ConnectionSecret, http: typeof fetch, app?: NativeApp): Promise<void>;
+  revoke?(secret: ConnectionSecret, http: typeof fetch, app?: NativeApp, serverUrl?: string): Promise<void>;
   /**
    * Right after a connection is stored: what the service sets up with it (Telegram: its webhook, at `publicBase` when
    * the internet reaches this server). The secret it returns replaces the stored one.

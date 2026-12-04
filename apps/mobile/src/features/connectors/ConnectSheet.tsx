@@ -19,6 +19,7 @@ import {
 } from "@agenteschat/client";
 import { composioConnectText } from "@agenteschat/client/lib/composio";
 import {
+  accountAddressOf,
   type ConnectedItem,
   connectedItems,
   connectionActs,
@@ -29,7 +30,7 @@ import {
   personalAllowed,
 } from "@agenteschat/client/lib/connected";
 import { isServerUrl, sameServer } from "@agenteschat/client/lib/custom-tools";
-import { knownErrorText, oauthReturnText } from "@agenteschat/client/lib/errors";
+import { errorCode, knownErrorText, oauthReturnText } from "@agenteschat/client/lib/errors";
 import { ownerSplit } from "@agenteschat/client/lib/owner-split";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
@@ -771,7 +772,11 @@ function ConnectStep({
   const [key, setKey] = useState("");
   const [error, setError] = useState<string | null>(null);
   // The workspace's own OAuth app, for a server that lets in only apps it approved: who manages connectors sets it.
-  const ownOffered = admin && byAddress && !viaComposio;
+  // Signed in at the account's own address (Zendesk): typed here, and the workspace's own client is for that address.
+  const accountAddress = !byAddress && !viaComposio && def?.accountAddress === true;
+  const [account, setAccount] = useState(item?.address ?? "");
+  const typedAccount = accountAddress ? accountAddressOf(account) : null;
+  const ownOffered = admin && (byAddress || accountAddress) && !viaComposio;
   const [own, setOwn] = useState(false);
   const busy = start.isPending || complete.isPending || withKey.isPending || connect.isPending || installer.busy;
   const serverUrl = fixed ?? (def?.kind === "remote_mcp" ? def.serverUrl : url.trim());
@@ -885,9 +890,17 @@ function ConnectStep({
         return await connected(res.server.id, res.server.label, res.outcome);
       }
       if (!def) return;
-      const authorizeUrl = await start.mutateAsync({ connector: def.id, returnTo: APP_OAUTH_RETURN, ...mine });
+      if (accountAddress && !typedAccount) return oops(t("connectFlow.account.addressInvalid"));
+      const authorizeUrl = await start.mutateAsync({
+        connector: def.id,
+        returnTo: APP_OAUTH_RETURN,
+        ...mine,
+        ...(typedAccount ? { serverUrl: typedAccount } : {}),
+      });
       await signInWith(authorizeUrl);
     } catch (error) {
+      // No app for that address yet: who manages connectors adds the workspace's own here.
+      if (errorCode(error) === "connector.needs_own_client" && ownOffered) setOwn(true);
       failed(error);
     }
   };
@@ -945,8 +958,14 @@ function ConnectStep({
       <>
         {error ? <Problem key={error} text={error} /> : null}
         <OwnClient
-          serverUrl={serverUrl}
-          guide={preset?.id === "meta-ads" ? t("connectFlow.ownClient.guide.metaAds") : null}
+          serverUrl={typedAccount ?? serverUrl}
+          guide={
+            preset?.id === "meta-ads"
+              ? t("connectFlow.ownClient.guide.metaAds")
+              : accountAddress && def?.id === "zendesk"
+                ? t("connectFlow.ownClient.guide.zendesk")
+                : null
+          }
           busy={busy}
           onSaved={() => {
             setOwn(false);
@@ -1033,6 +1052,30 @@ function ConnectStep({
         </Text>
       ) : null}
       {githubOrgs ? <GithubOrgs /> : null}
+      {accountAddress && def ? (
+        <Locked when={busy} style={styles.fieldBox}>
+          <InfoHint
+            name={t("common.about", { label: t("connectFlow.account.address", { name: def.label }) })}
+            text={t("connectFlow.account.addressHelp")}
+            variant="footnote"
+          >
+            <Text variant="footnote" tone="faint">
+              {t("connectFlow.account.address", { name: def.label })}
+            </Text>
+          </InfoHint>
+          <TextInput
+            value={account}
+            onChangeText={setAccount}
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="https://acme.zendesk.com"
+            placeholderTextColor={c.faint}
+            accessibilityLabel={t("connectFlow.account.address", { name: def.label })}
+            style={field}
+          />
+        </Locked>
+      ) : null}
       {mode === "signIn" ? (
         <Button
           variant="primary"
@@ -1138,7 +1181,7 @@ function ConnectStep({
           onPress={() => setMode(mode === "signIn" ? "key" : "signIn")}
         />
       ) : null}
-      {ownOffered && (!askUrl || isServerUrl(url)) ? (
+      {ownOffered && (accountAddress ? typedAccount !== null : !askUrl || isServerUrl(url)) ? (
         <Button
           variant="text"
           size="sm"
