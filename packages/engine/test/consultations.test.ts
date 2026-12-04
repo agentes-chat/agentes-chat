@@ -1945,52 +1945,61 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     expect(await runsOf(f.agent.id)).toHaveLength(1);
   });
 
-  test("an agent that handed part on goes on once when what came back needs a step from it, and that run's reply goes back", async () => {
-    let woken = "";
-    f = await setup({
-      askAgent: true,
-      judge: (kind) => (kind === "note_reply" || kind === "handed_back_next" ? 0.9 : undefined),
-      reply: handing([{ agent: "@infra", message: "Cuida do deploy de staging." }], {
-        Infra: (req) => {
-          if (!lastText(req).includes("this came back"))
-            return lastText(req).includes("tool_result")
-              ? answer("Deploy feito; pedi ao Ops para checar a fila.")
-              : {
-                  chunks: [],
-                  toolUses: [{ name: "tell_agent", input: { agent: "@ops", message: "Checa a fila de staging." } }],
-                };
-          woken = lastText(req);
-          return answer("Destravei os 3 jobs; staging no ar.");
-        },
-        Ops: () => answer("3 jobs travados na fila."),
-      }),
-    });
-    const infra = await addInfra();
-    const ops = await addAgent("Ops");
-    const { handlers, release } = holding(ops.id);
-    await post("@dev pede ao infra para cuidar do deploy");
-    await drainOutbox(f.db, handlers);
-    const parent = (await consultations()).find((c) => c.targetAgentId === infra.id);
-    expect(parent).toMatchObject({ status: "open", answer: null });
+  test.each(["auto", "always"])(
+    "an agent in the middle goes on once in %s mode and its new reply goes back",
+    async (mode) => {
+      let woken = "";
+      f = await setup({
+        askAgent: true,
+        judge: (kind) =>
+          kind === "note_reply" ? 0.9 : kind === "handed_back_next" ? (mode === "auto" ? 0.9 : 0.1) : undefined,
+        reply: handing([{ agent: "@infra", message: "Cuida do deploy de staging." }], {
+          Infra: (req) => {
+            if (!lastText(req).includes("this came back"))
+              return lastText(req).includes("tool_result")
+                ? answer("Deploy feito; pedi ao Ops para checar a fila.")
+                : {
+                    chunks: [],
+                    toolUses: [
+                      {
+                        name: "tell_agent",
+                        input: { agent: "@ops", message: "Checa a fila de staging.", resume_on_result: mode },
+                      },
+                    ],
+                  };
+            woken = lastText(req);
+            return answer("Destravei os 3 jobs; staging no ar.");
+          },
+          Ops: () => answer("3 jobs travados na fila."),
+        }),
+      });
+      const infra = await addInfra();
+      const ops = await addAgent("Ops");
+      const { handlers, release } = holding(ops.id);
+      await post("@dev pede ao infra para cuidar do deploy");
+      await drainOutbox(f.db, handlers);
+      const parent = (await consultations()).find((c) => c.targetAgentId === infra.id);
+      expect(parent).toMatchObject({ status: "open", answer: null });
 
-    await release(ops.id);
-    const infraRuns = await runsOf(infra.id);
-    expect(infraRuns).toHaveLength(2);
-    const [first, again] = infraRuns.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
-    // It goes on in the agents' DM where it answered, and that run is the one that answers.
-    expect(again?.channelId).toBe(first?.channelId);
-    expect((await consultations()).find((c) => c.id === parent?.id)).toMatchObject({
-      status: "answered",
-      targetRunId: again?.id,
-      answer:
-        "Destravei os 3 jobs; staging no ar.\n\n[@ops, to whom @infra handed part of it]: 3 jobs travados na fila.",
-    });
-    const judged = (f.context.judge as unknown as { calls: { kind: string }[] }).calls;
-    expect(judged.map((c) => c.kind)).toContain("handed_back_next");
-    // It is told to act and answer in full, not to report to people as after a person's hand-off.
-    expect(woken).toContain("instead of your earlier one");
-    expect(woken).not.toContain("Tell the people here");
-  });
+      await release(ops.id);
+      const infraRuns = await runsOf(infra.id);
+      expect(infraRuns).toHaveLength(2);
+      const [first, again] = infraRuns.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+      // It goes on in the agents' DM where it answered, and that run is the one that answers.
+      expect(again?.channelId).toBe(first?.channelId);
+      expect((await consultations()).find((c) => c.id === parent?.id)).toMatchObject({
+        status: "answered",
+        targetRunId: again?.id,
+        answer:
+          "Destravei os 3 jobs; staging no ar.\n\n[@ops, to whom @infra handed part of it]: 3 jobs travados na fila.",
+      });
+      const judged = (f.context.judge as unknown as { calls: { kind: string }[] }).calls;
+      expect(judged.filter((c) => c.kind === "handed_back_next")).toHaveLength(mode === "auto" ? 1 : 0);
+      // It is told to act and answer in full, not to report to people as after a person's hand-off.
+      expect(woken).toContain("instead of your earlier one");
+      expect(woken).not.toContain("Tell the people here");
+    },
+  );
 
   test("a closer the judge says no to leaves what a concurrent wake took to the run it woke", async () => {
     let moveTo: (() => Promise<void>) | null = null;

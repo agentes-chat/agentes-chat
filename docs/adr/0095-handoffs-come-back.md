@@ -145,3 +145,12 @@ An agent answering another agent in their DM that handed part of the work on (a 
 - **No judge, or a judge that can't answer** for the workspace or run (no Jev key and no small model, platform cap, confidential thread, a hold): no wake, as before. Other judge failures wake. Past the stretch's limits (ADR 0089) it isn't woken either: the answer goes back as before, with no pause card for a run nothing would wait for.
 - **Nothing is lost on a failure:** a run that fails or is stopped while owing an answer closes it as failed with why, followed by what its colleagues had sent back.
 - `tell_agent` from an agents' DM says the agent is woken there first when what comes back needs a step from it.
+
+## Addendum (2026-12-02): explicit continuation after handed work
+
+`tell_agent` accepts `resume_on_result: "auto" | "always"`. Omitted or `"auto"` keeps the delivery rules above. An
+agent uses `"always"` when it owns a next step that needs the result, such as a review. The hand-off stores that
+choice and returns its outcome (including failure) without the judgments that can suppress it (`note_reply`,
+`hand_off_next`, or `handed_back_next`). A batch with an explicit continuation still wakes the sender only once,
+or joins its active turn. Explicit continuation respects a person's stop and the stretch limits. A `heads_up`
+starts no work and ignores the option.

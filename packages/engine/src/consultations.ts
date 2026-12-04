@@ -6,6 +6,7 @@ import {
   desc,
   type Executor,
   eq,
+  getTableColumns,
   gte,
   inArray,
   isNotNull,
@@ -385,6 +386,12 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
         agent: { type: "string", minLength: 2, maxLength: 33, description: "The agent's handle, e.g. @infra." },
         message: { type: "string", minLength: 1, maxLength: 4000 },
         heads_up: { type: "boolean" },
+        resume_on_result: {
+          type: "string",
+          enum: ["auto", "always"],
+          description:
+            "Default auto: Rooms decides whether your own next step needs the result. Use always when you must continue after it comes back, e.g. to review it or use it for the next step. Ignored for heads-ups.",
+        },
       },
       required: ["agent", "message"],
       additionalProperties: false,
@@ -424,6 +431,7 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
       // The words this run already handed another agent: one agent does a job, the copies only tell the others.
       const copy = input.heads_up !== true && (await handedThisRun(db, ctx, body, target.id));
       const headsUp = input.heads_up === true || copy;
+      const resumeOnResult = !headsUp && input.resume_on_result === "always";
       // Nobody asked for it directly: the note meets the brakes on unrequested work before it wakes anyone (ADR 0131).
       const braked = !headsUp && (await runAuthorityById(db, ctx.orgId, ctx.runId)).kind !== "person";
       const sent = await sendNote(db, {
@@ -436,6 +444,7 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
         chain,
         deferStart: braked,
         headsUp,
+        resumeOnResult,
       });
       if (!sent) {
         return {
@@ -498,10 +507,11 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
           : handedWork
             ? `Handed to @${handle}; it's on it. The people here follow its progress, its questions and its result from @${handle} itself, under your reply: you are not woken to relay what comes of it, only when a step of your own waits on it (checking or approving it, passing it on to another agent, publishing). Tell the people in a line who has it, without promising a time or to report back, and don't offer a check or a step they didn't ask for; then do your own part or end your turn.`
             : `Handed to @${handle}; it's on it, and the people here can see that. What comes of it reaches you here by itself once everything you handed off this turn is back. Tell the people in a line who has it, without promising a time, then do your own part or end your turn.`;
+      const delivery = `${handed}${resumeOnResult ? " Rooms will give you the result so you can take your next step." : ""}`;
       return {
         content: waitsForRoom
-          ? `${handed} @${handle} hasn't started yet: its computer is full, so your note waits and starts once there's room. It isn't lost: don't send it again.`
-          : handed,
+          ? `${delivery} @${handle} hasn't started yet: its computer is full, so your note waits and starts once there's room. It isn't lost: don't send it again.`
+          : delivery,
         data: {
           agentNote: { messageId: sent.message.id, agentId: target.id },
           consultation: { id: sent.consultationId, agentId: target.id },
@@ -575,6 +585,8 @@ export async function sendNote(
     deferStart?: boolean;
     /** News only: no run starts and nothing comes back; the agent reads it at its next turn for that person. */
     headsUp?: boolean;
+    /** The sender explicitly asked to continue with the hand-off's result. */
+    resumeOnResult?: boolean;
   },
 ) {
   const consultationId = Bun.randomUUIDv7();
@@ -593,6 +605,7 @@ export async function sendNote(
           runId: input.runId,
           ...(input.fromMention ? { mention: true } : {}),
           ...(input.headsUp ? { headsUp: true } : {}),
+          ...(!input.headsUp && input.resumeOnResult ? { resumeOnResult: true } : {}),
         },
         consultation: { id: consultationId },
         ...(relays ? { readOutside: true } : {}),
@@ -1022,6 +1035,14 @@ export async function sentOpen(db: Executor, run: Pick<AgentRun, "id" | "orgId">
 const headsUpSql = (row: SQL) => sql<boolean>`exists (select 1 from ${messages} hm
   where hm.org_id = ${row}.org_id and hm.id = ${row}.message_id and hm.meta -> 'agentNote' ->> 'headsUp' = 'true')`;
 
+/** The option lives on the original note message, which is written in the same transaction as the hand-off. */
+const handOffColumns = {
+  ...getTableColumns(agentConsultations),
+  resumeOnResult: sql<boolean>`exists (select 1 from ${messages} rn
+    where rn.org_id = ${agentConsultations}.org_id and rn.id = ${agentConsultations}.message_id
+      and rn.meta -> 'agentNote' ->> 'resumeOnResult' = 'true')`,
+};
+
 /** Whether a run (one in an agents' DM) still owes an answer to a question or a note. */
 export async function answersOpen(db: Executor, run: Pick<AgentRun, "id" | "orgId">) {
   const [row] = await db
@@ -1333,7 +1354,7 @@ async function handBack(tx: Executor, asker: AgentRun, closed: AgentConsultation
  * open. No judge, one that can't answer here, or a stretch past its limits: false, and the answer goes back as before.
  */
 async function goOnBetween(deps: Deps, asker: AgentRun) {
-  if (!deps.judge || (await sentOpen(deps.db, asker))) return false;
+  if (await sentOpen(deps.db, asker)) return false;
   const owing = (
     await deps.db
       .select()
@@ -1348,7 +1369,7 @@ async function goOnBetween(deps: Deps, asker: AgentRun) {
   ).filter((r) => !asker.pendingMessageIds.includes(r.messageId));
   if (owing.length === 0) return false;
   const back = await deps.db
-    .select()
+    .select(handOffColumns)
     .from(agentConsultations)
     .where(
       and(
@@ -1361,6 +1382,8 @@ async function goOnBetween(deps: Deps, asker: AgentRun) {
     .orderBy(asc(agentConsultations.createdAt));
   const last = back.at(-1);
   if (!last) return false;
+  const resumeOnResult = back.some((row) => row.resumeOnResult);
+  if (!resumeOnResult && !deps.judge) return false;
   const handed = await Promise.all(
     back.map(async (row) => {
       const handle = await handleOf(deps.db, row.orgId, row.targetAgentId);
@@ -1382,14 +1405,17 @@ async function goOnBetween(deps: Deps, asker: AgentRun) {
     : [];
   const askedBy = [...new Set(await Promise.all(owing.map((r) => handleOf(deps.db, r.orgId, r.askerAgentId))))];
   const request = owing.map((r) => r.question).join("\n\n");
-  const goesOn = await handedBackGoesOn(deps.judge, {
-    orgId: asker.orgId,
-    agentId: asker.agentId,
-    runId: asker.id,
-    request,
-    said: reply?.body ?? "",
-    handed,
-  }).catch((error: unknown) => !judgeCannotAnswer(error, asker.id));
+  const goesOn =
+    resumeOnResult ||
+    (deps.judge &&
+      (await handedBackGoesOn(deps.judge, {
+        orgId: asker.orgId,
+        agentId: asker.agentId,
+        runId: asker.id,
+        request,
+        said: reply?.body ?? "",
+        handed,
+      }).catch((error: unknown) => !judgeCannotAnswer(error, asker.id))));
   if (!goesOn) return false;
   const notice: Notice = {
     kind: "consult_reply",
@@ -1546,7 +1572,7 @@ async function settleOwed(
       .leftJoin(messages, and(eq(messages.orgId, agentRuns.orgId), eq(messages.id, agentRuns.replyMessageId)))
       .where(eq(agentRuns.id, run.id));
     const rows = await deps.db
-      .select()
+      .select(handOffColumns)
       .from(agentConsultations)
       .where(
         and(
@@ -1590,6 +1616,7 @@ async function settleOwed(
     // With no judge, or when it fails, a reply counts as one the sender needs.
     const told =
       row.kind === "note" &&
+      !row.resumeOnResult &&
       !row.answer &&
       reply !== null &&
       Boolean(deps.judge) &&
@@ -1630,14 +1657,19 @@ export async function reportHandOffs(deps: Deps, asker: AgentRun) {
             and not ${headsUpSql(sql`s`)})))`,
   );
   // Asked before the claim, outside its transaction: the judge is a network call.
-  const candidates = await deps.db.select().from(agentConsultations).where(ready);
+  const candidates = await deps.db.select(handOffColumns).from(agentConsultations).where(ready);
   // Unsure (a read failed before the judge was asked): it wakes when a judge could have been asked, and the results
   // are still claimed and written.
   const unsure = Boolean(deps.judge) && !asker.background;
-  const goesOn = await senderGoesOn(deps, asker, candidates).catch(() => unsure);
+  const goesOn =
+    !candidates.some((c) => c.resumeOnResult) && (await senderGoesOn(deps, asker, candidates).catch(() => unsure));
   const judged = new Set(candidates.map((c) => c.id));
   const delivered = await deps.db.transaction(async (tx) => {
-    const claimed = await tx.update(agentConsultations).set({ reportedAt: new Date() }).where(ready).returning();
+    const claimed = await tx
+      .update(agentConsultations)
+      .set({ reportedAt: new Date() })
+      .where(ready)
+      .returning(handOffColumns);
     if (claimed.length === 0) return [];
     const waiting = await tx
       .selectDistinct({ handle: agents.handle })
@@ -1665,7 +1697,14 @@ export async function reportHandOffs(deps: Deps, asker: AgentRun) {
     // A sibling closed between the judgment and this claim: what was judged isn't what is claimed. Unsure, it wakes
     // when a judge could have been asked, as when the judge fails.
     const same = claimed.length === judged.size && claimed.every((c) => judged.has(c.id));
-    const wakes = !allHome || (same ? goesOn : unsure);
+    const resumeOnResult = claimed.some((c) => c.resumeOnResult);
+    // An explicit continuation uses the claimed batch, even when it changed after the pre-claim read.
+    // Read the sender's stop under the same lock as delivery so a late result cannot undo it.
+    let wakes = !allHome || (same ? goesOn : unsure);
+    if (resumeOnResult) {
+      const [current] = await tx.select().from(agentRuns).where(eq(agentRuns.id, asker.id)).for("update");
+      wakes = Boolean(current && !(await senderStopped(tx, current)));
+    }
     const out: Awaited<ReturnType<typeof deliverNoticeToRun>>[] = [];
     for (const [i, row] of claimed.entries()) {
       const wake = wakes && i === claimed.length - 1;
@@ -1717,7 +1756,7 @@ export async function reportHandOffs(deps: Deps, asker: AgentRun) {
  */
 async function senderGoesOn(deps: Deps, asker: AgentRun, rows: AgentConsultationRow[]) {
   if (!deps.judge || rows.length === 0 || asker.background) return false;
-  if (asker.status === "canceled" && canceledBy(asker.error) && !(await stoppedToSend(deps.db, asker))) return false;
+  if (await senderStopped(deps.db, asker)) return false;
   const home = await handedHomeOf(
     deps.db,
     asker.orgId,
@@ -1770,6 +1809,11 @@ async function senderGoesOn(deps: Deps, asker: AgentRun, rows: AgentConsultation
     handed,
     pending: out.map((o) => ({ to: `@${o.handle}`, note: cutText(o.note, 500) })),
   }).catch((error: unknown) => !judgeCannotAnswer(error, asker.id));
+}
+
+/** A deliberate stop stays stopped; a run interrupted to handle the person's next message may go on. */
+async function senderStopped(db: Executor, asker: AgentRun) {
+  return asker.status === "canceled" && canceledBy(asker.error) !== null && !(await stoppedToSend(db, asker));
 }
 
 /**
