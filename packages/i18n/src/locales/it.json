@@ -759,7 +759,7 @@
       "notFinished": "{{service}} non è terminato",
       "signInService": "L'accesso",
       "noAnswerIn": "Non è tornato niente in 3 minuti.",
-      "noAnswer": "Questo server non ha risposto.",
+      "noAnswer": "Il server non ha risposto.",
       "connecting": "Completamento del collegamento…",
       "refused": "L'accesso non è stato completato.",
       "refusedLead": "Torna all'app per riprovare."

@@ -723,7 +723,7 @@
       "notFinished": "{{service}}没有完成",
       "signInService": "登录",
       "noAnswerIn": "3 分钟内没有任何返回。",
-      "noAnswer": "此服务器没有响应。",
+      "noAnswer": "服务器没有响应。",
       "connecting": "正在完成连接…",
       "refused": "登录未完成。",
       "refusedLead": "请返回应用重试。"

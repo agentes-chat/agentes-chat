@@ -790,7 +790,7 @@ export const en = {
       /** Why, under notFinished: nothing came back while the page waited. */
       noAnswerIn: "Nothing came back in 3 minutes.",
       /** Why, under notFinished: the request never reached the server. */
-      noAnswer: "This server didn't answer.",
+      noAnswer: "The server didn't answer.",
       connecting: "Finishing the connection…",
       refused: "Sign-in didn't finish.",
       refusedLead: "Go back to the app to try again.",

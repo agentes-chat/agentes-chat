@@ -741,7 +741,7 @@
       "notFinished": "{{service}} is niet afgerond",
       "signInService": "Het inloggen",
       "noAnswerIn": "Er kwam in 3 minuten niets terug.",
-      "noAnswer": "Deze server gaf geen antwoord.",
+      "noAnswer": "De server gaf geen antwoord.",
       "connecting": "Verbinding afronden…",
       "refused": "Inloggen is niet afgerond.",
       "refusedLead": "Ga terug naar de app om het opnieuw te proberen."

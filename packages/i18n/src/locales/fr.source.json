@@ -1800,7 +1800,7 @@
     "value": "Nothing came back in 3 minutes."
   },
   "auth.desktop.noAnswer": {
-    "value": "This server didn't answer."
+    "value": "The server didn't answer."
   },
   "auth.desktop.connecting": {
     "value": "Finishing the connection…"

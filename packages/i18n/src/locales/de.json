@@ -741,7 +741,7 @@
       "notFinished": "{{service}} wurde nicht abgeschlossen",
       "signInService": "Die Anmeldung",
       "noAnswerIn": "In 3 Minuten kam nichts zurück.",
-      "noAnswer": "Dieser Server hat nicht geantwortet.",
+      "noAnswer": "Der Server hat nicht geantwortet.",
       "connecting": "Verbindung wird abgeschlossen…",
       "refused": "Die Anmeldung wurde nicht abgeschlossen.",
       "refusedLead": "Geh zurück zur App, um es noch einmal zu versuchen."

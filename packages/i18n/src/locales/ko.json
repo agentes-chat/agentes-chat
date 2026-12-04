@@ -723,7 +723,7 @@
       "notFinished": "{{service}}이(가) 끝나지 않았습니다",
       "signInService": "로그인",
       "noAnswerIn": "3분 동안 아무것도 돌아오지 않았습니다.",
-      "noAnswer": "이 서버가 응답하지 않았습니다.",
+      "noAnswer": "서버가 응답하지 않았습니다.",
       "connecting": "연결을 마무리하는 중…",
       "refused": "로그인이 완료되지 않았어요.",
       "refusedLead": "앱으로 돌아가 다시 시도하세요."

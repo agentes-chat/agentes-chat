@@ -133,7 +133,7 @@ describe("/desktop/handover", () => {
       await renderApp(url, { api: createFakeApi(seedState({ me: null })), auth });
       await settle(6);
       expect(screen().getByRole("heading").textContent).toBe("GitHub não terminou");
-      expect(screen().getByText("Este servidor não respondeu.")).toBeTruthy();
+      expect(screen().getByText("O servidor não respondeu.")).toBeTruthy();
       await act(async () => fireEvent.click(screen().getByRole("button", { name: "Voltar" })));
       expect(back).toHaveBeenCalledTimes(1);
       down = false;

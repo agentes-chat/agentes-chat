@@ -777,7 +777,7 @@
       "notFinished": "{{service}} nie zakończyło się",
       "signInService": "Logowanie",
       "noAnswerIn": "Przez 3 minuty nic nie wróciło.",
-      "noAnswer": "Ten serwer nie odpowiedział.",
+      "noAnswer": "Serwer nie odpowiedział.",
       "connecting": "Kończenie połączenia…",
       "refused": "Logowanie się nie zakończyło.",
       "refusedLead": "Wróć do aplikacji, żeby spróbować ponownie."

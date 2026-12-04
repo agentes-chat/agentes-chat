@@ -741,7 +741,7 @@
       "notFinished": "{{service}} tamamlanmadı",
       "signInService": "Oturum açma",
       "noAnswerIn": "3 dakika içinde hiçbir şey geri gelmedi.",
-      "noAnswer": "Bu sunucu yanıt vermedi.",
+      "noAnswer": "Sunucu yanıt vermedi.",
       "connecting": "Bağlantı tamamlanıyor…",
       "refused": "Giriş tamamlanmadı.",
       "refusedLead": "Tekrar denemek için uygulamaya dönün."

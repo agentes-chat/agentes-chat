@@ -723,7 +723,7 @@
       "notFinished": "{{service}}が完了しませんでした",
       "signInService": "サインイン",
       "noAnswerIn": "3分以内に何も戻ってきませんでした。",
-      "noAnswer": "このサーバーが応答しませんでした。",
+      "noAnswer": "サーバーが応答しませんでした。",
       "connecting": "接続を完了しています…",
       "refused": "ログインが完了しませんでした。",
       "refusedLead": "アプリに戻ってもう一度お試しください。"

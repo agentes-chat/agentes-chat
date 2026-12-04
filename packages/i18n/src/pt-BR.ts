@@ -774,7 +774,7 @@ export const ptBR = {
       notFinished: "{{service}} não terminou",
       signInService: "A entrada",
       noAnswerIn: "Nada voltou em 3 minutos.",
-      noAnswer: "Este servidor não respondeu.",
+      noAnswer: "O servidor não respondeu.",
       connecting: "Terminando de conectar…",
       /** A sign-in for the app that the provider or the server refused, in the browser. */
       refused: "O login não terminou.",
