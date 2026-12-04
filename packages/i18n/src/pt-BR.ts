@@ -7052,10 +7052,16 @@ export const ptBR = {
           /** Beside the sign-in button: its link, to open in another browser or profile. */
           copyLink: "Copiar link",
           openAgain: "Abrir de novo",
-          stepTwo: "Cole o código que o Claude mostrar",
+          stepTwo: "Cole o código que o Claude mostrar depois que você entrar",
+          codeHint:
+            "Um código longo, com um # no meio. Se o Claude mandar um link por email e depois mostrar um código de verificação, escolha “Sign in here instead” nessa página e termine por lá.",
           codeLabel: "Código do Claude",
           /** Under the field while what it holds isn't a code of this sign-in (it waits for Enviar). */
           notCode: "Isso não parece o código do Claude.",
+          notCodeEmail:
+            "Esse é o código de verificação do email do Claude. Escolha “Sign in here instead” na página do Claude e cole o código longo que ela mostrar.",
+          stalled:
+            "Nenhum código ainda? Se o Claude mostrou um código de verificação, escolha “Sign in here instead” na página dele e termine por lá, ou tente de novo.",
           /** The Gemini sign-in's second step: Google's page shows a code and takes it out of its own address. */
           stepTwoGoogle: "Cole o código que o Google mostrar",
           codeLabelGoogle: "Código do Google",
