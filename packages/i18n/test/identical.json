@@ -2279,6 +2279,7 @@
       "surface.approval.branch",
       "surface.approval.repository",
       "surface.approval.pullRequest",
+      "endpoint.contextShort",
       "rightHand.place.online",
       "devices.threads",
       "devices.permission.names.camera",
