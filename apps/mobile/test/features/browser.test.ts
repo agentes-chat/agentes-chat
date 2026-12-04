@@ -470,5 +470,12 @@ describe("the browser card in the conversation", () => {
     expect(withLiveRows(rows, [card, wait]).map((r) => r.key)).toEqual(["ask", "browser-a1", "also", "wait-r2"]);
     // Nothing sent since it showed: at the end, as before.
     expect(withLiveRows(rows.slice(0, 1), [card]).map((r) => r.key)).toEqual(["ask", "browser-a1"]);
+    // The same person's run is cut by the card: the row under it shows their face and name again.
+    const run2 = [
+      { ...rows[0], continued: true },
+      { ...rows[1], grouped: true },
+    ] as Row[];
+    const [ask, , also] = withLiveRows(run2, [card]) as Extract<Row, { kind: "message" }>[];
+    expect([ask?.continued, also?.grouped]).toEqual([false, false]);
   });
 });

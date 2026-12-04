@@ -60,7 +60,15 @@ export function withLiveRows(messageRows: Row[], liveRows: Row[]): Row[] {
   }
   // From the last place up, so the places above stay where they were.
   for (const { at, row } of placed.sort((a, b) => b.at - a.at || b.i - a.i)) out.splice(at, 0, row);
-  return [...out, ...end];
+  if (placed.length === 0) return [...out, ...end];
+  // A card between two rows of one author's run ends it: the row under it shows its face and name again.
+  const split = out.map((r, i): Row => {
+    if (r.kind !== "message") return r;
+    if (r.grouped && out[i - 1]?.kind === "browser") return { ...r, grouped: false, above: undefined };
+    if (r.continued && out[i + 1]?.kind === "browser") return { ...r, continued: false };
+    return r;
+  });
+  return [...split, ...end];
 }
 export const isQuietLine = (r: Row | undefined) =>
   r?.kind === "message" &&
