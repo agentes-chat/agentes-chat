@@ -1266,6 +1266,7 @@ html:not([data-pointer]) .sidebar__user:focus-visible {
 }
 .channel__composer {
   position: relative;
+  flex-shrink: 0;
   padding: 8px 24px 20px;
 }
 /* The activity bar takes room only while someone works here or comes back here (a return, `data-rest`): no empty band
