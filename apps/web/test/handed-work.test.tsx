@@ -58,7 +58,7 @@ const message = (id: string, body: string, over: Partial<Message> = {}): Message
     ...over,
   }) as Message;
 
-async function chat(view: WorkView | WorkView[], more: Message[] = []) {
+async function chat(view: WorkView | WorkView[], more: Message[] = [], locale: "en" | "ru" = "en") {
   const state = seedState();
   state.messages = state.messages.filter((m) => m.channelId !== ENG_ID);
   state.messages.push(
@@ -72,11 +72,20 @@ async function chat(view: WorkView | WorkView[], more: Message[] = []) {
   state.messages.push(message("reply", "I've handed this to Atlas.", { handedWorks }), ...more);
   const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
   await settle(8);
-  await showIn(r.services, "en");
+  await showIn(r.services, locale);
   chatRouter = r.router;
   return document.querySelector(".handed-line") as HTMLElement | null;
 }
 let chatRouter: Awaited<ReturnType<typeof renderApp>>["router"] | null = null;
+
+const reportText = "October sales are up 12%.";
+const reportCopy = () =>
+  message("r-1", reportText, {
+    author: { type: "agent", id: ATLAS_ID },
+    agentRunId: "run-atlas",
+    createdAt: ago(0),
+    meta: { handedReport: { fromMessageId: "private-report" } },
+  });
 
 describe("the handed line under the reply that handed it (F1)", () => {
   test("working: one line, handed to Atlas and the state as a badge, no · chain, View and Stop", async () => {
@@ -104,16 +113,63 @@ describe("the handed line under the reply that handed it (F1)", () => {
     expect(line?.querySelector(".ac-workline__question")).toBeNull();
   });
 
-  test("done: its state, how long it took, and See the result", async () => {
-    const done = work({ status: "done", state: null, startedAt: ago(10), finishedAt: ago(0), resultMessageId: "r-1" });
-    const line = await chat(done);
-    expect(line?.dataset.tone).toBe("done");
-    expect(line?.querySelector(".handed-line__state")?.textContent).toBe("Done");
-    expect([...(line?.querySelectorAll(".ac-workline__action") ?? [])].map((b) => b.textContent)).toEqual(["View"]);
+  test.each([
+    ["en", "Done", "See the result"],
+    ["ru", "Готово", "Посмотреть результат"],
+  ] as const)(
+    "done (%s): the saved report is in the channel and the result action takes me to it",
+    async (locale, badge, label) => {
+      const done = work({
+        status: "done",
+        state: null,
+        startedAt: ago(10),
+        finishedAt: ago(0),
+        resultMessageId: "r-1",
+      });
+      const line = await chat(done, [reportCopy()], locale);
+      expect(line?.dataset.tone).toBe("done");
+      expect(line?.querySelector(".handed-line__state")?.textContent).toBe(badge);
+      const report = document.querySelector('[data-message-id="r-1"]');
+      expect(report?.textContent).toContain(reportText);
+      const see = line?.querySelector<HTMLButtonElement>(".ac-workline__action");
+      expect(see?.textContent).toBe(label);
+      await act(async () => see?.click());
+      expect(report?.classList.contains("ac-msg--focus")).toBe(true);
+    },
+  );
+
+  test("done reaches the channel without its report event: the saved report still lands once", async () => {
+    const state = seedState();
+    const live = work();
+    state.messages.push(message("handoff", "I've handed this to Atlas.", { handedWorks: [live] }));
+    const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(5);
+    const socket = r.sockets.last();
+    await act(async () => socket.open());
+    await act(async () => socket.push({ type: "subscribed", channelId: ENG_ID }));
+    await settle(5);
+    expect(document.querySelector(".handed-line")?.getAttribute("data-tone")).toBe("working");
+
+    // The report was committed before the status change, but its message.created frame didn't reach the app.
+    const report = reportCopy();
+    state.messages.push(report);
+    const done = { ...live, status: "done" as const, state: null, finishedAt: ago(0), resultMessageId: report.id };
+    const push = (event: Record<string, unknown>) =>
+      act(async () => socket.push({ type: "event", channelId: ENG_ID, event: { channelId: ENG_ID, ...event } }));
+    await push({ type: "agent.work", work: done });
+    await settle(5);
+    expect(document.querySelector(".handed-line")?.getAttribute("data-tone")).toBe("done");
+    const rows = () => document.querySelectorAll(`[data-message-id="${report.id}"]`);
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]?.textContent).toContain(reportText);
+
+    await push({ type: "message.created", messageId: report.id, message: report });
+    await settle(3);
+    expect(rows()).toHaveLength(1);
   });
 });
 
-test("handed from a thread: View on a done one opens that thread at the report's copy, never a jump that can't find it", async () => {
+test("handed from a thread: See the result opens that thread at the report's copy", async () => {
   const done = work({
     status: "done",
     state: null,
@@ -128,8 +184,9 @@ test("handed from a thread: View on a done one opens that thread at the report's
   });
   const line = await chat(done, [copy]);
   const see = [...(line?.querySelectorAll<HTMLElement>(".ac-workline__action") ?? [])].find(
-    (b) => b.textContent === "View",
+    (b) => b.textContent === "See the result",
   );
+  expect(see).toBeDefined();
   await act(async () => see?.click());
   await settle(6);
   expect(chatRouter?.state.location.search).toMatchObject({ thread: "ask", tm: "r-1" });
