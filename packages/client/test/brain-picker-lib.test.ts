@@ -341,7 +341,10 @@ test('two keys of one coding plan: an unnamed one reads by its key\'s end, a nam
       .filter((o) => "accountId" in o.pick && o.pick.accountId)
       .map((o) => o.group),
   );
-  expect([...groups].map((g) => g?.split(" · ").at(-1))).toEqual(['aiAccounts.page.keyEnds{"hint":"wxyz"}', "Trabalho"]);
+  expect([...groups].map((g) => g?.split(" · ").at(-1))).toEqual([
+    'aiAccounts.page.keyEnds{"hint":"wxyz"}',
+    "Trabalho",
+  ]);
 });
 
 test("the plan account just connected: one not among the options when Conectar uma IA opened, else none", () => {
