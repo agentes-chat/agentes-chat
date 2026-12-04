@@ -20407,7 +20407,8 @@
       "thinking": "Pensando…",
       "code": "Actualizando el código…",
       "held": "Esperando aprobación…",
-      "said": "«{{text}}»"
+      "said": "«{{text}}»",
+      "stepNo": "paso {{n}}"
     },
     "consult": {
       "asking": "{{from}} le está preguntando a {{to}}",

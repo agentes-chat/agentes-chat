@@ -20833,6 +20833,8 @@ export const en = {
       held: "Waiting for approval…",
       /** The agent's own words for its step (what it wrote before the call), quoted. */
       said: "“{{text}}”",
+      /** In a code session (ADR 0215): which of the run's calls is the one now, after its line ("Running · bun test… · step 4"). */
+      stepNo: "step {{n}}",
     },
     /** The working line while an agent asks another one (names come in bold). */
     consult: {
