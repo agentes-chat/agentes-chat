@@ -195,8 +195,10 @@ workspace and this person:
 - **The browser reads `url`** with `locale` added (the app's language, as `plans.json` takes it) and its cookies
   (`credentials: "include"`). Before its first billing link a workspace is nobody's referral yet: only the billing
   service's own cookie knows the link the person came by. The billing service answers as the next billing link would
-  decide with that click, so the plan step and Checkout agree. Reading it writes nothing: the workspace is still
-  attributed at its billing link, as before.
+  decide with that click, so the plan step and Checkout agree. They agree within one browser only: the desktop app's
+  window never holds that cookie (a referral link and the billing link both open in the person's browser), so there the
+  step shows the plan's own price while Checkout, in the browser, may still take the discount off. Reading it writes
+  nothing: the workspace is still attributed at its billing link, as before.
 - **It answers** `{ "offer": { "discount_percent", "months", "prices": { "<plan key>": "<price>" } } }`, or
   `{ "offer": null }` whenever Checkout would take nothing off: the percent Checkout's coupon takes off on the plan
   list's period, its months, and each plan's price meanwhile, written as `plans.json` writes prices, with no tax words

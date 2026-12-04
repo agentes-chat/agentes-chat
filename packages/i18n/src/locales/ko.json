@@ -1898,7 +1898,7 @@
       "leadAny": "오늘 바로 첫 결과물을 시작해요.",
       "plan": "{{name}} 요금제",
       "perMonth": "한 달 기준",
-      "discount_other": "{{count}}개월간 {{percent}}% 할인",
+      "discount_other": "{{count}}개월간 −{{percent}}%",
       "discountWas": "정가",
       "discountAtCheckout": "할인은 결제할 때 적용돼요.",
       "fine_other": "에이전트 무제한, 최대 {{count}}명. 클릭 한 번으로 해지할 수 있어요.",

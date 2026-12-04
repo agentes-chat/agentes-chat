@@ -237,18 +237,19 @@ const settingUp = (
 };
 /**
  * The billing service: its public plan list (`null`: it can't be read), and what it takes off for the workspace
- * (`offer`, at `/offer.json`). Returns what the browser asked it, and with which cookies.
+ * (`offer`, at `/offer.json`, answered with `offerStatus`). Returns what the browser asked it, and with which cookies.
  */
-const plans = (list: unknown | null, offer: unknown = null) => {
+const plans = (list: unknown | null, offer: unknown = null, offerStatus = 200) => {
   const asked: { url: string; credentials: RequestCredentials | undefined }[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     asked.push({ url, credentials: init?.credentials });
-    const body = url.includes("/offer.json") ? { offer } : list;
+    const asksOffer = url.includes("/offer.json");
+    const body = asksOffer ? { offer } : list;
     return body === null
       ? new Response("", { status: 404 })
       : new Response(JSON.stringify(body), {
-          status: 200,
+          status: asksOffer ? offerStatus : 200,
           headers: { "content-type": "application/json" },
         });
   }) as unknown as typeof fetch;
@@ -1295,6 +1296,7 @@ describe("the plan (agentes.chat Cloud, ADR 0079)", () => {
     const state = settingUp({ held: true, step: "agents", area: "support" });
     await open(state);
     expect(box().querySelector(".onb-offer__price")?.textContent).toBe("antes $49$44.10por mês");
+    expect(box().querySelector(".onb-offer__price s")?.textContent).toBe("antes $49");
     expect(box().querySelector(".onb-offer__name .ac-chip--saving")?.textContent).toBe("−10% por 12 meses");
     expect(box().querySelector(".onb-offer__fine")?.textContent).toBe(
       "Agentes sem limite e até 10 pessoas. Cancele em um clique. O\u00a0desconto é aplicado no pagamento.",
@@ -1312,13 +1314,14 @@ describe("the plan (agentes.chat Cloud, ADR 0079)", () => {
     expect(calls(state, "orgs.billingLink").map((c) => c.args)).toEqual([[ORG_ID, "onboarding", "team"]]);
   });
 
-  test("nothing taken off (none offered, 0%, or no price for this plan): the plan's own price, no chip, no word of it", async () => {
-    for (const offer of [
-      null,
-      { discount_percent: 0, months: 12, prices: { team: "$49" } },
-      { discount_percent: 10, months: 12, prices: { personal: "$26.10" } },
-    ]) {
-      plans(PLANS, offer);
+  test("nothing taken off (none offered, 0%, no price for this plan, or a failed answer): the plan's own price, no chip, no word of it", async () => {
+    for (const [offer, status] of [
+      [null, 200],
+      [{ discount_percent: 0, months: 12, prices: { team: "$49" } }, 200],
+      [{ discount_percent: 10, months: 12, prices: { personal: "$26.10" } }, 200],
+      [{ discount_percent: 10, months: 12, prices: { team: "$44.10" } }, 500],
+    ] as const) {
+      plans(PLANS, offer, status);
       await open(settingUp({ held: true, step: "agents", area: "support" }));
       expect(box().querySelector(".onb-offer__price")?.textContent).toBe("$49por mês");
       expect(box().querySelector(".onb-offer .ac-chip")).toBeNull();
@@ -1505,6 +1508,8 @@ describe("the AI step, shown once even where the agents already think", () => {
     expect(calls(state, "orgs.saveOnboarding").map((c) => c.args)).toEqual([[ORG_ID, { step: "ai" }]]);
     expect(heading()).toBe(TEAM_PHOTO);
     expect(photoRows()[0]?.text).toBe("IA conectada (concluído)");
+    // No billing service: the server is never asked what a referral takes off.
+    expect(calls(state, "orgs.billingOffer")).toEqual([]);
   });
 });
 
