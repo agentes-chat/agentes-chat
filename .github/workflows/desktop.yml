@@ -204,8 +204,9 @@ jobs:
     if: ${{ contains(fromJSON('["all", "macos+linux", "macos"]'), inputs.platforms || 'all') }}
     # GitHub's own macOS runner: the .dmg's window (its background, the icons' places) is laid out through Finder,
     # which needs a desktop session. On a runner without one Finder's AppleEvents time out (-1712) and the .dmg
-    # comes out with a plain window.
-    runs-on: macos-15
+    # comes out with a plain window. macOS 26's SDK: an app linked against an older one keeps the old window
+    # buttons (the traffic lights) and title bar on macOS 26 and later, whatever the system draws for its own apps.
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       BIN_DIR: apps/desktop/src-tauri/binaries
