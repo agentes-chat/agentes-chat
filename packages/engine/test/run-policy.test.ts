@@ -88,6 +88,8 @@ describe("run policy table", () => {
     // Rewriting a skill is a change, whatever its scope is called.
     expect(toolKind(builtIn("update_skill", "skills:read"))).toEqual({ kind: "internal", area: "skills" });
     expect(toolKind(builtIn("load_skill", "skills:read")).kind).toBe("read");
+    // The help pages need no scope and only read: a routine may look something up too.
+    expect(toolKind(builtIn("product_help")).kind).toBe("read");
     // The computer's own background task is code work; the mission's (no scope) is the mission's.
     expect(toolKind(builtIn("start_task", "sandbox:run"))).toEqual({ kind: "internal", area: "code" });
     expect(toolKind(builtIn("start_task")).kind).toBe("mission");

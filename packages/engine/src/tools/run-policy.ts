@@ -217,6 +217,8 @@ const READS = new Set([
   "web_search",
   "web_fetch",
   "image_search",
+  // No scope (the help pages are public), so its name says it reads.
+  "product_help",
   "list_dashboards",
   "team_status",
   "phone_screenshot",
