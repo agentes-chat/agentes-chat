@@ -24,6 +24,9 @@ test("a read the server didn't answer (restarting) is tried again for about two 
   const waited = Array.from({ length: RESTART_RETRIES }, (_, i) => busyRetryDelay(i, new NetworkError("cut")));
   expect(waited.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(120_000);
   expect(retry(1, new ApiError(500, "internal_error", "x"))).toBe(false);
+  // Our own route's 502 or 503 is its answer, not a restart: shown at once.
+  expect(retry(1, new ApiError(502, "gifs.unavailable", "x"))).toBe(false);
+  expect(retry(1, new ApiError(503, "storage.unavailable", "x"))).toBe(false);
 });
 
 test("a busy server's Retry-After reaches the ApiError", async () => {

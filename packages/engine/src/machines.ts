@@ -227,6 +227,8 @@ export const MAINTENANCE_LONGEST_MS = 24 * 60 * 60_000;
 export const SERVER_STOP_CLOSE = { code: 1001, reason: "server stopping" } as const;
 
 let serverStartedAt: number | null = null;
+/** The longest our own stop (a deploy) keeps a computer cut off by it reconnecting: one gone longer is just offline. */
+export const SERVER_DOWN_LONGEST_MS = 30 * 60_000;
 
 /** This server's start (`startServer`): computers cut off by our own stop count as reconnecting from it on. */
 export const setServerStartedAt = (at: number | null = Date.now()) => {
@@ -281,7 +283,11 @@ export function shownReconnecting(row: ReconnectRow, now = new Date()): ShownMai
   const last = row.disconnects?.[0];
   const closed = last && Date.parse(last.at) >= seen ? last : undefined;
   if (closed?.code === RUNNER_STOPPED_CLOSE) return null;
-  const ourStop = closed?.code === SERVER_STOP_CLOSE.code && serverStartedAt !== null && serverStartedAt > seen;
+  const ourStop =
+    closed?.code === SERVER_STOP_CLOSE.code &&
+    serverStartedAt !== null &&
+    serverStartedAt > seen &&
+    serverStartedAt - Date.parse(closed.at) < SERVER_DOWN_LONGEST_MS;
   const until = (ourStop ? (serverStartedAt as number) : seen) + TASK_OFFLINE_GRACE_MS;
   if (now.getTime() >= until) return null;
   return {

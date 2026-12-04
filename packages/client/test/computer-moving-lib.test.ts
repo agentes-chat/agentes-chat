@@ -12,6 +12,7 @@ import {
 import { queueStatusText, queueView } from "../src/lib/computer-queue";
 import { statusDetail, statusLook, statusPill, statusSentence } from "../src/lib/devices";
 import { waitCardState } from "../src/lib/machine-outages";
+import { computerStateText } from "../src/lib/machines";
 import { taskWaitWords } from "../src/lib/task-manager";
 
 /** The workspace's own computer away while it moves to another server: every place says so, never "offline". */
@@ -172,4 +173,7 @@ test("any computer just gone reads reconnecting, back by itself, never offline",
   );
   expect(maintenanceNamed(t, m, "Sam's MacBook", now)).toBe("Sam's MacBook: Reconnecting… back in about 1 min");
   expect(entryState({ ...facts(false), machine: { ...away, maintenance: m } })).toMatchObject({ kind: "moving" });
+  // The agent's computer picker: its word, not "paused" (the dimmed portrait's state) nor "offline".
+  expect(computerStateText(t, { online: false, paused: null, maintenance: m })).toBe("Reconnecting");
+  expect(computerStateText(t, { online: false, paused: null, maintenance: null })).toBe("offline");
 });

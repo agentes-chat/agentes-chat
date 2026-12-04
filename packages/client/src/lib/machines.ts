@@ -16,6 +16,7 @@ import type {
   MachineTool,
   MachineToolName,
 } from "../api/types";
+import { maintenanceShort } from "./computer-maintenance";
 import { errorCode, errorText, sendWaits } from "./errors";
 import { formatBytes } from "./files";
 import { clockAt, firstName } from "./format";
@@ -540,6 +541,15 @@ export function computerState(
   if (isPaused(m, now)) return "paused";
   if (!m.online && m.maintenance?.away) return "paused";
   return m.online ? "online" : "offline";
+}
+
+/** A computer's state in words ("online", "Reconnecting", "Restarting"): away for maintenance, never "paused". */
+export function computerStateText(
+  t: TFunction,
+  m: Pick<Machine, "online" | "paused"> & { maintenance?: Machine["maintenance"] },
+) {
+  if (!m.online && m.maintenance?.away && !isPaused(m)) return maintenanceShort(t, m.maintenance);
+  return (t as unknown as (key: string) => string)(`computers.agents.state.${computerState(m)}`);
 }
 
 /**

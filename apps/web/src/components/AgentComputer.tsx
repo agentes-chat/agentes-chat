@@ -16,6 +16,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   computerKind,
   computerState,
+  computerStateText,
   folderName,
   foldersOfAgent,
   machineTitle,
@@ -318,7 +319,7 @@ function AgentComputerRow({
     ...choices.map((m) => ({
       value: m.id,
       label: machineTitle(m, host),
-      description: t(`computers.agents.state.${computerState(m)}`),
+      description: computerStateText(t, m),
     })),
   ].map((o) => ({ ...o, leading: iconOf(o.value) }));
   return (

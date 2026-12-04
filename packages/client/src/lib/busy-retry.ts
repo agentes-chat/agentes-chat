@@ -11,8 +11,10 @@ export const RESTART_RETRIES = 8;
 const busy = (error: unknown): error is ApiError =>
   error instanceof ApiError && error.status === 503 && error.code === "server_busy";
 
+// Only a proxy's own answer (no code of ours): our routes' 502 and 503 (a provider down, storage) say so at once.
 const restarting = (error: unknown) =>
-  error instanceof NetworkError || (error instanceof ApiError && [502, 503, 504].includes(error.status));
+  error instanceof NetworkError ||
+  (error instanceof ApiError && [502, 503, 504].includes(error.status) && error.code === `http_${error.status}`);
 
 /**
  * A query's `retry`: a read the server was too busy for is tried again up to `BUSY_RETRIES` times, one the server

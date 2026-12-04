@@ -50,6 +50,7 @@ import {
   removeMember,
   renameMachine,
   renderPush,
+  SERVER_DOWN_LONGEST_MS,
   SERVER_STOP_CLOSE,
   SERVER_STOP_TASK_GRACE_MS,
   type SecretRequestView,
@@ -326,6 +327,9 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
       // A drop of its own is counted from its last sign of life, whenever the server started.
       expect(shownReconnecting(dropped, after(5 * 60_000))).toBeNull();
       expect(shownReconnecting(stopped, after(4 * 60_000 + TASK_OFFLINE_GRACE_MS))).toBeNull();
+      // Cut off by a stop long before this start (it never came back): offline at once, not reconnecting again.
+      setServerStartedAt(after(SERVER_DOWN_LONGEST_MS + 60_000).getTime());
+      expect(shownReconnecting(stopped, after(SERVER_DOWN_LONGEST_MS + 90_000))).toBeNull();
     } finally {
       setServerStartedAt(null);
     }
