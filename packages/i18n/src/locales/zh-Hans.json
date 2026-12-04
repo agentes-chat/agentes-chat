@@ -3616,6 +3616,8 @@
     "noComputer": "{{name}} 不会回复：AI 需要一台电脑，但现在没有。",
     "signedOut": "{{name}} 不会回复，因为他的 AI 已退出登录。",
     "signedOut_female": "{{name}} 不会回复，因为她的 AI 已退出登录。",
+    "signedOutAccount": "{{name}} 无法思考：{{account}} 已退出登录。",
+    "signedOutVia": "{{account}} 已退出登录：{{name}} 暂时用 {{via}} 思考。",
     "notSignedIn": {
       "claude_code": "这台电脑上的 Claude Code 未登录。请在 {{name}} 的页面上连接 Claude 账号。",
       "codex": "这台电脑上的 Codex 未登录。请在 {{name}} 的页面上连接 ChatGPT 账号。",
@@ -4731,7 +4733,8 @@
     "limit": "因 <from/> 账号已达上限，改用 <to/> 账号继续",
     "line": "因 <from/> 账号接近上限，改用 <to/> 账号继续",
     "extra": "因 <from/> 账号将进入付费额外用量，改用 <to/> 账号继续",
-    "busy": "<from/> 账号已在同时回复它能承担的最多对话，因此改用 <to/> 账号继续"
+    "busy": "<from/> 账号已在同时回复它能承担的最多对话，因此改用 <to/> 账号继续",
+    "signed_out": "因 <from/> 账号已退出登录，改用 <to/> 账号继续"
   },
   "channelRefs": {
     "list": "频道",
@@ -5572,6 +5575,7 @@
     },
     "teamWatch": {
       "sign_in_other": "{{names}} 的登录已失效。",
+      "sign_in_soon_other": "{{names}} 的登录将在 3 天内失效。请在此之前重新登录。",
       "connector_other": "{{names}} 需要重新连接。",
       "mailbox_other": "邮箱 {{names}} 需要重新连接。",
       "database_other": "数据库 {{names}} 需要重新连接。",
@@ -6293,9 +6297,12 @@
           "cursorKey": "改用 Cursor API 密钥",
           "copyLink": "复制链接",
           "openAgain": "再次打开",
-          "stepTwo": "粘贴 Claude 显示的代码",
+          "stepTwo": "粘贴登录后 Claude 显示的代码",
+          "codeHint": "一串中间带 # 的长代码。如果 Claude 显示 6 位验证码，请在从这里打开的 Claude 页面输入它，该页面随后会显示长代码。如果那个页面已经不在了，请选择“Sign in here instead”，并在那里完成登录。",
           "codeLabel": "Claude 授权码",
           "notCode": "这看起来不像 Claude 的代码。",
+          "notCodeEmail": "这是 Claude 的 6 位验证码。请在从这里打开的 Claude 页面输入它，然后粘贴它显示的长代码。如果那个页面已经不在了，请选择“Sign in here instead”，并在那里完成登录。",
+          "stalled": "还没有代码？如果 Claude 显示了 6 位验证码，请在从这里打开的 Claude 页面输入它，然后把长代码粘贴到这里。如果那个页面已经不在了，请选择“Sign in here instead”，或者重试。",
           "stepTwoGoogle": "粘贴 Google 显示的代码",
           "codeLabelGoogle": "Google 代码",
           "stepTwoDevin": "粘贴 Devin 显示的代码",
@@ -6750,6 +6757,7 @@
         "computer_busy": "电脑一直忙于其他任务。",
         "computer_failed": "电脑遇到问题，已停止。",
         "computer_timeout": "电脑响应时间过长。",
+        "computer_recovering": "电脑出了问题，我们正在重启它。请几分钟后、等它恢复时再发送一次消息。",
         "disk_full": "这台电脑的磁盘已满。请删除上面不再需要的文件（腾出一点空间后，智能体也能帮你删除），或请管理员释放空间。",
         "cli_failed": "因为出错，{{brain}} 程序已停止：{{detail}}",
         "cli_stopped": "因为出错，{{brain}} 程序已停止。",

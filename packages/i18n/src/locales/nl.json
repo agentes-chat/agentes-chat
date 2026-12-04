@@ -3780,6 +3780,8 @@
     "noComputer": "{{name}} antwoordt niet: de AI heeft een computer nodig en die is er niet.",
     "signedOut": "{{name}} antwoordt niet omdat zijn AI is uitgelogd.",
     "signedOut_female": "{{name}} antwoordt niet omdat haar AI is uitgelogd.",
+    "signedOutAccount": "{{name}} kan niet denken: {{account}} is uitgelogd.",
+    "signedOutVia": "{{account}} is uitgelogd: {{name}} denkt voorlopig met {{via}}.",
     "notSignedIn": {
       "claude_code": "Claude Code is niet ingelogd op deze computer. Koppel een Claude-account op de pagina van {{name}}.",
       "claude_code_female": "Claude Code is niet ingelogd op deze computer. Koppel een Claude-account op de pagina van {{name}}.",
@@ -4929,7 +4931,8 @@
     "limit": "Ging verder met het account <to/> omdat het account <from/> zijn limiet bereikte",
     "line": "Ging verder met het account <to/> omdat het account <from/> bijna aan zijn limiet zit",
     "extra": "Ging verder met het account <to/> omdat het account <from/> in betaald extra gebruik zou gaan",
-    "busy": "Ging verder met het account <to/> omdat het account <from/> al zoveel gesprekken tegelijk beantwoordde als het kan"
+    "busy": "Ging verder met het account <to/> omdat het account <from/> al zoveel gesprekken tegelijk beantwoordde als het kan",
+    "signed_out": "Ging verder met het account <to/> omdat het account <from/> is uitgelogd"
   },
   "channelRefs": {
     "list": "Kanalen",
@@ -5808,6 +5811,8 @@
     "teamWatch": {
       "sign_in_one": "De aanmelding van {{names}} is beëindigd.",
       "sign_in_other": "De aanmeldingen van {{names}} zijn beëindigd.",
+      "sign_in_soon_one": "De aanmelding van {{names}} eindigt binnen 3 dagen. Meld je daarvoor opnieuw aan.",
+      "sign_in_soon_other": "De aanmeldingen van {{names}} eindigen binnen 3 dagen. Meld je daarvoor opnieuw aan.",
       "connector_one": "{{names}} moet opnieuw verbonden worden.",
       "connector_other": "{{names}} moeten opnieuw verbonden worden.",
       "mailbox_one": "De mailbox {{names}} moet opnieuw verbonden worden.",
@@ -6568,9 +6573,12 @@
           "cursorKey": "Gebruik liever een Cursor-API-sleutel",
           "copyLink": "Link kopiëren",
           "openAgain": "Opnieuw openen",
-          "stepTwo": "Plak de code die Claude toont",
+          "stepTwo": "Plak de code die Claude toont nadat je bent ingelogd",
+          "codeHint": "Een lange code met een # in het midden. Toont Claude een verificatiecode van 6 cijfers, typ die dan op de Claude-pagina die van hieruit openging. Die pagina toont dan de lange code. Is die pagina weg, kies dan “Sign in here instead” en rond het daar af.",
           "codeLabel": "Claude-code",
           "notCode": "Dat lijkt geen code van Claude.",
+          "notCodeEmail": "Dat is de verificatiecode van 6 cijfers van Claude. Typ die op de Claude-pagina die van hieruit openging en plak dan de lange code die daar verschijnt. Is die pagina weg, kies dan “Sign in here instead” en rond het daar af.",
+          "stalled": "Nog geen code? Als Claude een verificatiecode van 6 cijfers toonde, typ die dan op de Claude-pagina die van hieruit openging en plak de lange code hier. Is die pagina weg, kies dan “Sign in here instead”, of probeer het opnieuw.",
           "stepTwoGoogle": "Plak de code die Google laat zien",
           "codeLabelGoogle": "Code van Google",
           "stepTwoDevin": "Plak de code die Devin laat zien",
@@ -7042,6 +7050,7 @@
         "computer_busy": "De computer bleef bezig met andere taken.",
         "computer_failed": "De computer liep tegen een probleem aan en stopte.",
         "computer_timeout": "De computer deed er te lang over om te antwoorden.",
+        "computer_recovering": "De computer had een probleem en we starten hem opnieuw op. Stuur het bericht over een paar minuten opnieuw, zodra hij terug is.",
         "disk_full": "De schijf van deze computer is vol. Verwijder bestanden die je daar niet meer nodig hebt (een agent kan dat zodra er weer wat ruimte is), of vraag een beheerder om ruimte vrij te maken.",
         "cli_failed": "Het programma {{brain}} is gestopt met een fout: {{detail}}",
         "cli_stopped": "Het programma {{brain}} is gestopt met een fout.",

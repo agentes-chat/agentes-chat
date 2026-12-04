@@ -3617,6 +3617,8 @@
     "noComputer": "{{name}}は返信しません。AIにはコンピューターが必要ですが、ありません。",
     "signedOut": "{{name}}のAIがログアウトしているため、返信しません。",
     "signedOut_female": "{{name}}のAIがログアウトしているため、返信しません。",
+    "signedOutAccount": "{{name}}は考えられません：{{account}}のサインインが切れています。",
+    "signedOutVia": "{{account}}のサインインが切れています：{{name}}は当面{{via}}で考えます。",
     "notSignedIn": {
       "claude_code": "このコンピューターでClaude Codeにログインしていません。{{name}}のページでClaudeアカウントを接続してください。",
       "codex": "このコンピューターでCodexにログインしていません。{{name}}のページでChatGPTアカウントを接続してください。",
@@ -4731,7 +4733,8 @@
     "limit": "<from/> アカウントが上限に達したため、<to/> アカウントで続けました",
     "line": "<from/> アカウントが上限に近いため、<to/> アカウントで続けました",
     "extra": "<from/> アカウントが有料の追加利用に入るため、<to/> アカウントで続けました",
-    "busy": "<from/> アカウントが同時に応答できる会話数の上限に達していたため、<to/> アカウントで続けました"
+    "busy": "<from/> アカウントが同時に応答できる会話数の上限に達していたため、<to/> アカウントで続けました",
+    "signed_out": "<from/> アカウントのサインインが切れたため、<to/> アカウントで続けました"
   },
   "channelRefs": {
     "list": "チャンネル",
@@ -5570,6 +5573,7 @@
     },
     "teamWatch": {
       "sign_in_other": "{{names}}のサインインが切れました。",
+      "sign_in_soon_other": "{{names}}のサインインは3日以内に切れます。その前にもう一度サインインしてください。",
       "connector_other": "{{names}}の再接続が必要です。",
       "mailbox_other": "メールボックス {{names}} の再接続が必要です。",
       "database_other": "データベース {{names}} の再接続が必要です。",
@@ -6272,9 +6276,12 @@
           "cursorKey": "代わりにCursorのAPIキーを使う",
           "copyLink": "リンクをコピー",
           "openAgain": "もう一度開く",
-          "stepTwo": "Claudeに表示されたコードを貼り付けてください",
+          "stepTwo": "サインイン後にClaudeに表示されたコードを貼り付けてください",
+          "codeHint": "途中に#が入った長いコードです。Claudeに6桁の確認コードが表示されたら、ここから開いたClaudeのページにそのコードを入力すると、長いコードが表示されます。そのページがなくなっていたら、「Sign in here instead」を選んでそこで完了してください。",
           "codeLabel": "Claudeのコード",
           "notCode": "Claudeのコードではないようです。",
+          "notCodeEmail": "これはClaudeの6桁の確認コードです。ここから開いたClaudeのページに入力し、表示される長いコードを貼り付けてください。そのページがなくなっていたら、「Sign in here instead」を選んでそこで完了してください。",
+          "stalled": "まだコードがありませんか？Claudeに6桁の確認コードが表示された場合は、ここから開いたClaudeのページに入力し、長いコードをここに貼り付けてください。そのページがなくなっていたら「Sign in here instead」を選ぶか、もう一度試してください。",
           "stepTwoGoogle": "Google に表示されたコードを貼り付けてください",
           "codeLabelGoogle": "Googleのコード",
           "stepTwoDevin": "Devin に表示されたコードを貼り付けてください",
@@ -6718,6 +6725,7 @@
         "computer_busy": "コンピューターが他のタスクで埋まっていました。",
         "computer_failed": "コンピューターで問題が起きて停止しました。",
         "computer_timeout": "コンピューターの応答に時間がかかりすぎました。",
+        "computer_recovering": "コンピューターに問題が発生したため、再起動しています。数分後、復帰してからもう一度メッセージを送ってください。",
         "disk_full": "このコンピューターのディスクがいっぱいです。不要になったファイルを削除するか（少し空きができればエージェントも削除できます）、管理者に空き容量を作ってもらってください。",
         "cli_failed": "エラーで{{brain}}が停止しました: {{detail}}",
         "cli_stopped": "エラーで{{brain}}が停止しました。",
