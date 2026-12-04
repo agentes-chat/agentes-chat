@@ -1,9 +1,10 @@
 import { newReportId } from "@agenteschat/adapters/error-reports";
 import type { ErrorReportsConfig } from "@agenteschat/client";
 import { noAnswer } from "@agenteschat/client/lib/errors";
+import { browserOf, osOfUserAgent } from "@agenteschat/client/lib/problem-report";
 import { isNotFound, isRedirect } from "@tanstack/react-router";
 import { buildNumber, loadedBuild, reloadingForNewVersion } from "./app-version";
-import { desktopVersion } from "./desktop";
+import { desktopMachine, desktopPlatform, desktopVersion } from "./desktop";
 
 /** Who and where, for the reports from now on: internal ids and the route's pattern (`/org/$orgId/c/$channelId`). */
 export interface ErrorScope {
@@ -42,6 +43,27 @@ export function foreignStack(
     ),
   );
   return files.length > 0 && !files.some((file) => file.startsWith(own));
+}
+
+const DESKTOP_SYSTEMS = { mac: "macOS", windows: "Windows", linux: "Linux" } as const;
+
+/**
+ * What every report says about where the app runs (Sentry's `browser`, `os`, `app` and `device` contexts): the
+ * browser and its system from the User-Agent, or in the desktop app its own version, the system's as the app says it,
+ * and the chip. Unknowns are left out.
+ */
+export function reportContexts(userAgent: string): Record<string, Record<string, string>> {
+  const contexts: Record<string, Record<string, string>> = {};
+  const browser = browserOf(userAgent);
+  if (browser) contexts.browser = browser;
+  const platform = desktopPlatform();
+  const { osVersion, arch } = desktopMachine();
+  const os = platform ? { name: DESKTOP_SYSTEMS[platform], version: osVersion } : osOfUserAgent(userAgent);
+  if (os) contexts.os = os.version ? { name: os.name, version: os.version } : { name: os.name };
+  const version = desktopVersion();
+  if (version) contexts.app = { app_name: "agentes.chat desktop", app_version: version };
+  if (arch) contexts.device = { arch };
+  return contexts;
 }
 
 /** Errors kept while the server hasn't said yet where reports go, at most. */
