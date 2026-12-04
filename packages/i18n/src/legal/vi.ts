@@ -176,7 +176,7 @@ export const legalVi: Partial<Record<LegalKind, LegalDocument>> = {
       "Những gì chúng tôi thu thập, agent gửi dữ liệu đi đâu, ai có thể xem không gian làm việc của bạn, và các quyền của bạn.",
     courtesy:
       "Đây là bản dịch tham khảo không chính thức. Nếu có khác biệt so với bản tiếng Anh, bản tiếng Anh được ưu tiên áp dụng.",
-    updated: "2026-11-20",
+    updated: "2026-12-03",
     sections: [
       {
         id: "overview",
@@ -217,6 +217,7 @@ export const legalVi: Partial<Record<LegalKind, LegalDocument>> = {
           "Để cung cấp và bảo mật Dịch vụ (bao gồm phát hiện và ngăn chặn lạm dụng), xuất hóa đơn cho các gói, áp dụng ngân sách và giới hạn, trả lời các yêu cầu hỗ trợ, đáp ứng các nghĩa vụ pháp lý, và gửi các tin nhắn dịch vụ chẳng hạn như xác nhận email, lời mời, đặt lại mật khẩu, yêu cầu phê duyệt và các thông báo bạn đã bật. Chúng tôi chỉ gửi email cho danh sách chờ để xác nhận địa chỉ và để mời bạn.",
           "Để trả lời các yêu cầu hỗ trợ và để xem xét các lỗi cùng lạm dụng bị nghi ngờ, chúng tôi sử dụng các trợ lý AI làm việc cho nhóm của chúng tôi. Chúng suy nghĩ bằng các mô hình Claude. Nhà cung cấp các mô hình đó là Anthropic, công ty tạo ra Claude: các trợ lý tiếp cận nhà cung cấp đó thông qua API của họ, theo điều khoản thương mại của họ, vốn không cho phép họ huấn luyện mô hình của mình trên những gì họ nhận được. Chúng đọc các bản ghi tài khoản và sử dụng: mã định danh, trạng thái và thời gian, văn bản của các lỗi mà hệ thống của chúng tôi ghi lại (với thông tin đăng nhập và địa chỉ đã được che), và một cái tên khi một trường hợp cần đến. Chúng có thể tra cứu một lỗi như vậy trên web. Một người trong nhóm của chúng tôi cũng có thể xem xét một trường hợp bằng một công cụ AI mà họ tự sử dụng, công cụ này cũng suy nghĩ bằng các mô hình Claude: công cụ đó nhận được những gì người đó đọc, và điều đó có thể bao gồm địa chỉ email của một người.",
           "Khi một không gian làm việc được tạo, chúng tôi kiểm tra việc đăng ký của nó về lạm dụng: tên miền của email được gửi tới cơ quan đăng ký của tên miền đó, mạng của lần đăng nhập đầu tiên (không bao giờ là địa chỉ) được gửi tới Team Cymru, và tên của không gian làm việc được gửi tới TypeSafe. Trên các trang đăng ký và đăng nhập, một kiểm tra bot do nhà cung cấp mạng của chúng tôi vận hành sẽ đọc các tín hiệu từ trình duyệt của bạn.",
+          "**Giới thiệu:** nếu bạn tạo một không gian làm việc qua liên kết giới thiệu hoặc mã của người khác, người đó chỉ thấy nó dưới dạng một mã và một ngày. Nếu không gian làm việc đăng ký một gói, họ cũng thấy gói đó, trạng thái của nó, mỗi khoản thanh toán của nó mang lại cho họ bao nhiêu và, trong 12 tháng họ nhận hoa hồng từ các khoản thanh toán của nó, địa chỉ email của người thanh toán, được ẩn một phần (chẳng hạn r•••••@g•••.com). Họ không bao giờ thấy tên, tên của không gian làm việc hay địa chỉ email đầy đủ. Người giới thiệu cũng thấy tổng số lượt truy cập qua liên kết của họ: có bao nhiêu, và từ những trang và quốc gia nào. Để hiển thị biểu tượng của mỗi trang, chúng tôi gửi tên của trang đó tới dịch vụ favicon của Google, không bao giờ gửi ai đã truy cập.",
           "Chúng tôi không bán dữ liệu cá nhân, không sử dụng Nội dung không gian làm việc để huấn luyện các mô hình học máy, và không cho phép các bên xử lý phụ của chúng tôi làm như vậy.",
         ],
       },
@@ -354,7 +355,7 @@ export const legalVi: Partial<Record<LegalKind, LegalDocument>> = {
         heading: "14. Cookie và lưu trữ cục bộ",
         blocks: [
           "Không gian làm việc chỉ sử dụng các cookie và lưu trữ cục bộ cần thiết để giữ bạn đăng nhập, bảo vệ các biểu mẫu, và ghi nhớ các tùy chọn chẳng hạn như giao diện và ngôn ngữ. Trang web công khai agentes.chat ghi nhớ ngôn ngữ bạn đã chọn và sử dụng phân tích Himetrica (Mục 2). Chúng tôi không sử dụng cookie quảng cáo hoặc theo dõi liên trang.",
-          "**Cookie giới thiệu:** khi bạn mở một liên kết giới thiệu tới agentes.chat, dịch vụ thanh toán của chúng tôi giữ thông tin giới thiệu trong một cookie trong trình duyệt của bạn trong 60 ngày, để người đã gửi liên kết nhận được ghi nhận nếu bạn đăng ký. Tại Khu vực Kinh tế Châu Âu, Vương quốc Anh và Thụy Sĩ, chúng tôi chỉ đặt cookie này sau khi bạn đồng ý trên agentes.chat. Để quên thông tin giới thiệu trên thiết bị này, hãy mở https://agentes.chat/vi/privacy?forget-referral#cookies.",
+          "**Cookie giới thiệu:** khi bạn mở một liên kết giới thiệu tới agentes.chat, dịch vụ thanh toán của chúng tôi giữ thông tin giới thiệu trong một cookie trong trình duyệt của bạn trong 60 ngày, để người sở hữu liên kết đó nhận được ghi nhận nếu bạn đăng ký. Tại Khu vực Kinh tế Châu Âu, Vương quốc Anh và Thụy Sĩ, chúng tôi chỉ đặt cookie này sau khi bạn đồng ý trên agentes.chat. Để quên thông tin giới thiệu trên thiết bị này, hãy mở https://agentes.chat/vi/privacy?forget-referral#cookies.",
         ],
       },
       {
@@ -368,7 +369,7 @@ export const legalVi: Partial<Record<LegalKind, LegalDocument>> = {
         id: "changes",
         heading: "16. Thay đổi đối với chính sách này",
         blocks: [
-          "Chúng tôi có thể cập nhật chính sách này. Các thay đổi quan trọng sẽ được thông báo qua email hoặc trong ứng dụng trước khi chúng có hiệu lực. Phiên bản hiện tại luôn nằm tại trang này. Nếu một bản dịch và bản tiếng Anh khác nhau, bản tiếng Anh được ưu tiên áp dụng, trừ khi pháp luật yêu cầu khác.",
+          "Chúng tôi có thể cập nhật chính sách này. Phiên bản hiện tại luôn nằm tại trang này. Nếu một bản dịch và bản tiếng Anh khác nhau, bản tiếng Anh được ưu tiên áp dụng, trừ khi pháp luật yêu cầu khác.",
         ],
       },
       {
