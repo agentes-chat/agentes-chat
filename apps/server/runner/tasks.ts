@@ -1330,6 +1330,7 @@ export class TaskManager {
               away ? path.resolve(missionRoot) : undefined,
               {
                 runnerHome: path.dirname(this.opts.root),
+                home: os.homedir(),
               },
             ),
             ...accountSettings,

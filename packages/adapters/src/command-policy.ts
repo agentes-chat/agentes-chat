@@ -364,10 +364,13 @@ export const GROK_ACCOUNT_HOMES = "/var/lib/agentes-runner-grok";
 export const SYSTEM_RUNNER_HOME = "/var/lib/agentes-runner";
 
 /**
- * In the person's home only: the native install (the app, its `.env`, its database). An agent's own folder has a
- * `.agentes` of its own: its mission's files, which it reads, and its browser's profile, which it never does.
+ * In the person's home only: the native install (the app, its `.env`, its database), and the person's own Claude Code
+ * (`~/.claude`: their other sessions' transcripts, history, settings and sign-in; `~/.claude.json`: their account and
+ * projects). The CLI reads its own folder itself, never through these tools. An agent's own folder has a `.agentes`
+ * of its own (its mission's files, which it reads, and its browser's profile, which it never does), and a repository
+ * its `.claude` (its commands and settings), both readable.
  */
-const HOME_SECRET_DIRS = [".agentes"] as const;
+const HOME_SECRETS = [".agentes", ".claude", ".claude.json"] as const;
 
 /**
  * The agent browser's profile, in the agent's folder: its Chrome keeps the agent's logins there (cookies that
@@ -469,7 +472,7 @@ const SYSTEM_SECRETS = [
  * scan from every `/` of a long word to its end.
  */
 const SECRET_PATH = new RegExp(
-  `(^|/)(${SECRET_DIRS.map(escapeRe).join("|")})(/|$)|^~/(${HOME_SECRET_DIRS.map(escapeRe).join("|")})(/|$)|(^|/)(${SECRET_FILES.map(escapeRe).join("|")}|\\.env(\\.(?!(example|sample|template|dist|defaults)$)[\\w.-]+)?|id_[a-z0-9]+(\\.pub)?|[^/]*\\.pem|[^/]*\\.key)$|(^|/)(${SECRET_SIGN_IN_FILES.map((f) => escapeRe(f).replaceAll("\\*", "[^/]+")).join("|")})$|${SYSTEM_SECRETS.join("|")}`,
+  `(^|/)(${SECRET_DIRS.map(escapeRe).join("|")})(/|$)|^~/(${HOME_SECRETS.map(escapeRe).join("|")})(/|$)|(^|/)(${SECRET_FILES.map(escapeRe).join("|")}|\\.env(\\.(?!(example|sample|template|dist|defaults)$)[\\w.-]+)?|id_[a-z0-9]+(\\.pub)?|[^/]*\\.pem|[^/]*\\.key)$|(^|/)(${SECRET_SIGN_IN_FILES.map((f) => escapeRe(f).replaceAll("\\*", "[^/]+")).join("|")})$|${SYSTEM_SECRETS.join("|")}`,
   "i",
 );
 
@@ -483,7 +486,7 @@ function secretPath(scope: CommandScope, p: string) {
     r === null ||
     SECRET_PATH.test(r) ||
     SECRET_PATH.test(p) ||
-    (home !== undefined && HOME_SECRET_DIRS.some((d) => under(r, absoluteIn(scope, path.join(home, d))))) ||
+    (home !== undefined && HOME_SECRETS.some((d) => under(r, absoluteIn(scope, path.join(home, d))))) ||
     (scope.runnerHome !== undefined && under(r, absoluteIn(scope, scope.runnerHome)))
   );
 }
@@ -1215,7 +1218,7 @@ export const SECRET_BASH_DENY_RULES: readonly string[] = [
   "Library/Keychains",
 ]
   .flatMap((p) => [`Bash(*~/${p}*)`, `Bash(*/${p}/*)`])
-  .concat(HOME_SECRET_DIRS.map((p) => `Bash(*~/${p}*)`))
+  .concat(HOME_SECRETS.map((p) => `Bash(*~/${p}*)`))
   // Named from the agent's own folder too, where its commands run.
   .concat(`Bash(*${AGENT_BROWSER_PROFILE}*)`);
 
@@ -1226,13 +1229,19 @@ export const SECRET_BASH_DENY_RULES: readonly string[] = [
  */
 export const SECRET_READ_DENY_RULES: readonly string[] = [
   ...SECRET_DIRS.flatMap((p) => [`Read(~/${p}/**)`, `Read(**/${p}/**)`]),
-  ...HOME_SECRET_DIRS.map((p) => `Read(~/${p}/**)`),
+  ...HOME_SECRETS.flatMap((p) => [`Read(~/${p})`, `Read(~/${p}/**)`]),
   "Read(~/Library/Keychains/**)",
   ...[...SECRET_FILES, ...SECRET_ENV_FILES, ...SECRET_KEY_FILES, ...SECRET_SIGN_IN_FILES].flatMap((p) => [
     `Read(~/${p})`,
     `Read(**/${p})`,
   ]),
 ];
+
+/**
+ * The person's home secrets by the home's real path, for a shell command (`cat /Users/ana/.claude/projects/…`) where a
+ * settings rule allows it: Claude Code reads `~` in a Read rule, not inside a command.
+ */
+export const homeSecretBashRules = (home: string) => HOME_SECRETS.map((p) => `Bash(*${path.join(home, p)}*)`);
 
 /** Global options of git before its subcommand that take a value (`git -C <dir> push`, `git -c k=v push`). */
 const GIT_GLOBAL_VALUE = new Set([
@@ -2294,7 +2303,7 @@ export function forbiddenReason(
 const SECRET_STORE = new RegExp(
   [
     `(^|/)(${SECRET_DIRS.map(escapeRe).join("|")})(/|$)`,
-    `^~/(${HOME_SECRET_DIRS.map(escapeRe).join("|")})(/|$)`,
+    `^~/(${HOME_SECRETS.map(escapeRe).join("|")})(/|$)`,
     `(^|/)(${SECRET_FILES.filter((f) => !f.startsWith("credentials"))
       .map(escapeRe)
       .join("|")})$`,
@@ -2313,7 +2322,7 @@ const storeSecretPath = (p: string, scope: CommandScope) => {
   const home = scope.home;
   return (
     SECRET_STORE.test(r) ||
-    (home !== undefined && HOME_SECRET_DIRS.some((d) => under(r, absoluteIn(scope, path.join(home, d))))) ||
+    (home !== undefined && HOME_SECRETS.some((d) => under(r, absoluteIn(scope, path.join(home, d))))) ||
     (scope.runnerHome !== undefined && under(r, absoluteIn(scope, scope.runnerHome)))
   );
 };

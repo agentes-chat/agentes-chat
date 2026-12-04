@@ -12,6 +12,7 @@ import {
   type CommandProfile,
   type CommandScope,
   commandCall,
+  homeSecretBashRules,
   INLINE_CODE_DENY_RULES,
   localVerdict,
   MISSION_DENY_RULES,
@@ -1719,6 +1720,8 @@ export function claudePermissionSettings(
     promptReads?: boolean;
     /** The runner's home when it isn't under `.agentes-runner` (system mode): read by no tool or command either. */
     runnerHome?: string;
+    /** The CLI's home, where shell reads are allow rules: its `~/.claude` and the like by their real path too. */
+    home?: string;
     /**
      * The agent always asks (ADR 0173): a `work` turn allows only what reads, so every edit and every other command
      * reaches our prompt tool, and from there the server.
@@ -1727,8 +1730,13 @@ export function claudePermissionSettings(
   } = {},
 ) {
   const shellReads = opts.promptReads ? [] : readOnlyShell();
-  const home = opts.runnerHome?.startsWith("/") && !opts.runnerHome.includes("*") ? opts.runnerHome : null;
-  const homeDeny = home ? [`Read(/${home}/**)`, `Bash(*${home}/*)`] : [];
+  const plain = (p: string | undefined) => (p?.startsWith("/") && !p.includes("*") ? p : null);
+  const home = plain(opts.runnerHome);
+  const personal = plain(opts.home);
+  const homeDeny = [
+    ...(home ? [`Read(/${home}/**)`, `Bash(*${home}/*)`] : []),
+    ...(personal ? homeSecretBashRules(personal) : []),
+  ];
   // The team's right hand on a person's plan (protocol 41): our tools only, every tool of Claude Code's own refused.
   if (mode === "chat") {
     return {
