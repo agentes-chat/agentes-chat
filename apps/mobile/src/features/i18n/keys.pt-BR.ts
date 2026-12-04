@@ -111,11 +111,14 @@ export const featureKeysPtBR = {
   },
   tabs: {
     chats: "Conversas",
-    threads: "Threads",
     agents: "Agentes",
     activity: "Caixa",
     search: "Buscar",
     withCount: "{{label}}, {{count}}",
+  },
+  dock: {
+    goTo: "Ir para",
+    goToWaiting: "{{label}}, {{waiting}}",
   },
   home: {
     greeting: {
@@ -139,8 +142,6 @@ export const featureKeysPtBR = {
     cancelAheadText: "Ela não roda na hora marcada. Para fazer depois, aprove de novo quando o agente pedir.",
     asksIn: "pede sua aprovação · #{{channel}}",
     asksYou: "pede sua aprovação",
-    expiresIn_one: "expira em {{count}} min",
-    expiresIn_other: "expira em {{count}} min",
     refuse: "Recusar",
     approve: "Aprovar",
     hold: "Segure para aprovar",
@@ -160,6 +161,16 @@ export const featureKeysPtBR = {
       why: "Por quê",
       service: "Serviço",
       nextTime: "Da próxima vez",
+    },
+    /** Under an email's title on its card and its screen: the mailbox it goes from. */
+    fromMailbox: "de {{from}}",
+    /** "Request details", pushed from the request's screen: what it runs with and where it came from. */
+    details: {
+      does: "O que {{name}} vai fazer",
+      /** Under the values: the exact call, between backticks so it reads as code. */
+      exact: "Só desta vez e com estes valores. A chamada exata: `{{call}}`",
+      from: "De onde veio",
+      asked: "Pedido",
     },
     whyPlaceholderF: "Por quê? Opcional, mas a {{name}} aprende com isso",
     whyPlaceholderM: "Por quê? Opcional, mas o {{name}} aprende com isso",
@@ -811,8 +822,6 @@ export const featureKeysPtBR = {
       missions: "Missões",
       threads: "Threads",
     },
-    /** On a large screen (the iPhone Duo open), where the open thread stands beside the list while there is none yet. */
-    splitEmpty: "Suas threads abrem aqui.",
   },
   agents: {
     title: "Agentes",
@@ -1136,6 +1145,7 @@ export const featureKeysPtBR = {
       notifications: "avisos, alertas, push",
       approvals: "aprovar, delegar",
       start: "abrir, início, primeira tela",
+      homeLayout: "início, seções, esconder, ocultar, ordem, widgets, favoritos",
       activity: "ferramentas, o que os agentes fizeram",
       chatLook: "balões, mensagens, conversa",
       wallpaper: "fundo, papel de parede, foto",
@@ -1162,6 +1172,25 @@ export const featureKeysPtBR = {
       import: "exportar, importar, migrar",
       audit: "registro, histórico, log",
     },
+  },
+  /** Você › Personalizar Conversas: which of Conversas' parts show and in what order (`HomeLayoutPage`). */
+  homeLayout: {
+    title: "Personalizar Conversas",
+    top: "No topo",
+    field: "Campo do {{name}}",
+    fieldHint: "Para falar com {{name}} sob o título",
+    parts: "O que aparece",
+    widgetsHint: "Os widgets dos seus agentes",
+    always: "Sempre",
+    hint: "Segure a alça e arraste para mudar a ordem. A lista das conversas fica sempre. Vale para este celular.",
+    reset: "Voltar ao padrão",
+    /** What VoiceOver says a row's handle does. */
+    move: "Mover {{name}}",
+    /** A part's header, held: the menu's first action, and the toast after it (with Desfazer). */
+    hide: "Ocultar de Conversas",
+    hidden: "{{name}} saiu de Conversas",
+    /** What a screen reader says the hold on a part's header does. */
+    options: "Opções de {{name}}",
   },
   me: {
     title: "Você",
@@ -1208,7 +1237,6 @@ export const featureKeysPtBR = {
     issues: "Tarefas",
     issuesWithMe_one: "{{count}} com você",
     issuesWithMe_other: "{{count}} com você",
-    drive: "Drive",
     connectors: "Conectores e MCPs",
     preferences: "Preferências",
     editProfile: "Editar perfil",
@@ -1258,17 +1286,24 @@ export const featureKeysPtBR = {
     /** The sheet from holding the workspace's mark in the bar, and its shorter words (ADR 0154). */
     workspacesHoldHint: "Segure para trocar de workspace",
     workspacesSheetFoot: "Você fica conectado em todos. Os avisos de cada um chegam aqui.",
-    addWorkspaceTeamShort: "Entrar no servidor da equipe",
+    addWorkspaceTeamShort: "Entrar em um servidor",
     addWorkspaceTeamSubShort: "Endereço ou QR code do computador",
     addWorkspaceFoot: "Você não sai de nenhum workspace.",
     /** Another account on the server the app is on, signed in beside this one (ADR 0183). */
-    addAccount: "Entrar com outra conta",
-    addAccountSub: "Em {{host}}, sem sair desta",
+    addAccount: "Adicionar outra conta",
+    addAccountSub: "O login de outra pessoa em {{host}}, junto com o seu",
     /** In Workspaces, under an account of this phone that has no workspace. */
     accountNoWorkspace: "Sem workspace ainda",
-    teamServerLeadShort: "O que o time abre no navegador.",
+    teamServerLeadShort: "O mesmo que você abre no navegador.",
     /** A tela do servidor da equipe: a pergunta é o título, em duas linhas, na régua do login. */
-    teamServerQuestion: "Qual é o endereço da sua equipe?",
+    teamServerQuestion: "Qual é o endereço do servidor?",
+    computerSignIn: {
+      title: "Entrar em um computador",
+      stepOpen: "No computador, abra {{server}}.",
+      stepCode: "Escolha {{ask}} na página de entrada e digite este código.",
+      stepLink: "Mande este link para você e abra no computador.",
+      share: "Compartilhar o link",
+    },
     account: {
       title: "Conta",
       save: "OK",
@@ -1277,8 +1312,6 @@ export const featureKeysPtBR = {
       fromCamera: "Tirar foto",
       removePhoto: "Remover foto",
       noCamera: "Sem acesso à câmera",
-      photoSaved: "Foto salva",
-      photoRemoved: "Foto removida",
       photoFailed: "Não deu para enviar a foto",
       photoTooBig: "Foto grande demais. Tente outra.",
       name: "Nome",
@@ -1813,8 +1846,6 @@ export const featureKeysPtBR = {
       forgotten: "Esquecido",
     },
     thinks: "Pensa com",
-    /** The kind line of the request card on the profile: the agent's name is right above it. */
-    asksApproval: "Pede sua aprovação",
     uses: {
       title: "O que ele pode usar",
       title_female: "O que ela pode usar",
@@ -2095,7 +2126,6 @@ export const featureKeysPtBR = {
       shareNote: "Compartilhar um celular nunca compartilha o {{host}}.",
       showHow: "Mostrar como",
       name: "Nome",
-      renamed: "Agora se chama {{name}}",
       stop: "Parar {{name}}",
       /** The system alert before stopping who uses the phone now. */
       stopTitle: "Parar {{name}} no {{device}}?",
@@ -2987,6 +3017,28 @@ export const featureKeysPtBR = {
       title: "Título",
       titlePlaceholder: "Um nome curto para o widget",
       titleSaved: "Título salvo",
+    },
+    example: {
+      stats1: "Visitantes",
+      stats2: "Visualizações",
+      stats3: "Sessões",
+      rank1: "Direto",
+      rank2: "Busca",
+      rank3: "Redes",
+      rank4: "E-mail",
+      rank5: "Anúncios",
+      status1: "Site",
+      status2: "Login",
+      status3: "Pagamentos",
+      statusSlow: "lento há 10 min",
+      funnel1: "Visitaram",
+      funnel2: "Criaram conta",
+      funnel3: "Testaram",
+      funnel4: "Assinaram",
+      share1: "Time",
+      share2: "Pessoal",
+      share3: "Empresa",
+      share4: "Grátis",
     },
     formatAuto: "{{name}} escolhe o melhor",
     /** New widget's card, which is the form. */

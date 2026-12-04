@@ -63,7 +63,9 @@ describe("headers: the native bar's, never one drawn in the content", () => {
     expect(sheet).toContain("<PushedHeader title={title} solid={false} grouped />");
     // The first page: the night edge to edge behind the clear bar, stretching on a pull; its question in the page, which
     // the bar takes as its title once it has gone under it.
-    expect(sheet).toContain("<ConnectScene y={y} height={insets.top + BAR_HEIGHT + SCENE_HEIGHT} />");
+    expect(sheet).toContain("<ConnectScene y={y} height={barBottom + SCENE_HEIGHT} />");
+    // Under the bar the navigator reports on Android (its 64-point bar), iOS's 44 under the clock there.
+    expect(sheet).toContain("const barBottom = ANDROID ? headerHeight : insets.top + BAR_HEIGHT;");
     expect(sheet).toContain('<PushedHeader title={titled ? title : ""} plate solid={false} />');
     expect(sheet).toContain('<Text variant="display2" accessibilityRole="header">');
     expect(source("ai/ConnectScene.tsx")).toContain("<CoverParallax y={y} style={StyleSheet.absoluteFill}>");
@@ -97,10 +99,10 @@ describe("headers: the native bar's, never one drawn in the content", () => {
 
 describe("pickers are the screen, never a list opening in place", () => {
   test("Usar em todos os agentes is Usar em outros agentes on the key, every agent that can take it picked", () => {
-    const route = readFileSync(join(import.meta.dir, "../../app/(app)/(main)/key-for-all/[id].tsx"), "utf8");
+    const route = readFileSync(join(import.meta.dir, "../../app/(app)/(main,sheet)/key-for-all/[id].tsx"), "utf8");
     expect(route).toContain('<AgentSetupScreen account={{ id: id ?? "", machineId: machineId ?? "", model }} />');
     const screen = source("ai/AgentSetupScreen.tsx");
-    expect(screen).toContain("const chosenSet = agentsPicked ?? new Set(account ? can : []);");
+    expect(screen).toContain("const chosenSet = agentsPicked ?? new Set(account || agentIds ? can : []);");
     // Another AI picked: the agents are picked again for it.
     expect(screen).toMatch(/setChoice\(next\);\s+setPicked\(null\);/);
   });
@@ -179,4 +181,13 @@ test("the plans' list says which plans don't run on the computer's system, befor
   const steps = source("ai/ConnectAiSteps.tsx");
   expect(steps).toContain("offSystem={(choice) => planOffSystem(t, gateAt(choice))}");
   expect(steps).toContain('? t("connectAi.offSystem", { system: offSystem(c) })');
+});
+
+describe("a plan whose usage isn't shown says whose it is", () => {
+  test("every account and usage screen words it with the client's line, so a Gemini account names Google and its app", () => {
+    for (const file of ["ai/AiAccountsScreen.tsx", "ai/AiHubScreens.tsx"])
+      expect([file, source(file).includes("notSharedText(t, a)")]).toEqual([file, true]);
+    for (const file of ["usage/AgentUsageScreen.tsx", "usage/UsageAccountScreen.tsx"])
+      expect([file, source(file).includes("noWindowsText(t, ")]).toEqual([file, true]);
+  });
 });

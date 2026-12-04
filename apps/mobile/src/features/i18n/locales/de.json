@@ -100,11 +100,14 @@
   },
   "tabs": {
     "chats": "Chats",
-    "threads": "Threads",
     "agents": "Agenten",
     "activity": "Posteingang",
     "search": "Suche",
     "withCount": "{{label}}, {{count}}"
+  },
+  "dock": {
+    "goTo": "Gehe zu",
+    "goToWaiting": "{{label}}, {{waiting}}"
   },
   "home": {
     "greeting": {
@@ -127,8 +130,6 @@
     "cancelAheadText": "Sie läuft nicht zur geplanten Zeit. Um sie später auszuführen, genehmige sie erneut, wenn der Agent fragt.",
     "asksIn": "bittet um deine Freigabe · #{{channel}}",
     "asksYou": "bittet um deine Freigabe",
-    "expiresIn_one": "läuft in {{count}} Min. ab",
-    "expiresIn_other": "läuft in {{count}} Min. ab",
     "refuse": "Ablehnen",
     "approve": "Freigeben",
     "hold": "Zum Freigeben gedrückt halten",
@@ -147,6 +148,13 @@
       "why": "Warum",
       "service": "Dienst",
       "nextTime": "Nächstes Mal"
+    },
+    "fromMailbox": "von {{from}}",
+    "details": {
+      "does": "Was {{name}} tun wird",
+      "exact": "Nur dieses Mal und mit diesen Werten. Der genaue Aufruf: `{{call}}`",
+      "from": "Woher es kommt",
+      "asked": "Angefragt"
     },
     "whyPlaceholderF": "Warum? Optional, aber {{name}} lernt daraus",
     "whyPlaceholderM": "Warum? Optional, aber {{name}} lernt daraus",
@@ -780,8 +788,7 @@
     "section": {
       "missions": "Missionen",
       "threads": "Threads"
-    },
-    "splitEmpty": "Deine Threads öffnen sich hier."
+    }
   },
   "agents": {
     "title": "Agenten",
@@ -1083,6 +1090,7 @@
       "notifications": "Mitteilungen, Push, Kennzeichen",
       "approvals": "genehmigen, delegieren",
       "start": "öffnen, Start, erster Bildschirm",
+      "homeLayout": "Startseite, Bereiche, ausblenden, verbergen, Reihenfolge, Widgets, Favoriten",
       "activity": "Werkzeuge, was Agenten getan haben",
       "chatLook": "Blasen, Nachrichten, Unterhaltung",
       "wallpaper": "Hintergrund, Hintergrundbild, Foto",
@@ -1109,6 +1117,21 @@
       "import": "exportieren, importieren, migrieren",
       "audit": "Protokoll, Verlauf"
     }
+  },
+  "homeLayout": {
+    "title": "Chats anpassen",
+    "top": "Oben",
+    "field": "Feld für {{name}}",
+    "fieldHint": "Um {{name}} unter dem Titel zu schreiben",
+    "parts": "Was angezeigt wird",
+    "widgetsHint": "Die Widgets deiner Agenten",
+    "always": "Immer",
+    "hint": "Halte den Griff gedrückt und ziehe, um die Reihenfolge zu ändern. Die Liste der Chats wird immer angezeigt. Gilt für dieses Handy.",
+    "reset": "Auf Standard zurücksetzen",
+    "move": "{{name}} verschieben",
+    "hide": "In Chats ausblenden",
+    "hidden": "{{name}} ist nicht mehr in Chats",
+    "options": "Optionen für {{name}}"
   },
   "me": {
     "title": "Du",
@@ -1154,7 +1177,6 @@
     "issues": "Aufgaben",
     "issuesWithMe_one": "{{count}} bei dir",
     "issuesWithMe_other": "{{count}} bei dir",
-    "drive": "Drive",
     "connectors": "Konnektoren und MCP",
     "preferences": "Einstellungen",
     "editProfile": "Profil bearbeiten",
@@ -1200,14 +1222,21 @@
     "teamServerFoot": "Du verlässt keinen Workspace: Der Server deines Teams kommt in deine Liste, mit deinem Konto dort.",
     "workspacesHoldHint": "Gedrückt halten, um den Workspace zu wechseln",
     "workspacesSheetFoot": "Du bleibst in allen angemeldet. Die Benachrichtigungen von jedem kommen hier an.",
-    "addWorkspaceTeamShort": "Dem Server deines Teams beitreten",
+    "addWorkspaceTeamShort": "Bei einem Server anmelden",
     "addWorkspaceTeamSubShort": "Adresse oder QR-Code des Computers",
     "addWorkspaceFoot": "Du verlässt keinen Workspace.",
-    "addAccount": "Bei einem weiteren Konto anmelden",
-    "addAccountSub": "Auf {{host}}, ohne dieses zu verlassen",
+    "addAccount": "Weiteres Konto hinzufügen",
+    "addAccountSub": "Die Anmeldung einer anderen Person auf {{host}}, neben deiner",
     "accountNoWorkspace": "Noch kein Workspace",
-    "teamServerLeadShort": "Was dein Team im Browser öffnet.",
-    "teamServerQuestion": "Wie lautet die Adresse deines Teams?",
+    "teamServerLeadShort": "Dieselbe, die du im Browser öffnest.",
+    "teamServerQuestion": "Wie lautet die Adresse des Servers?",
+    "computerSignIn": {
+      "title": "Auf einem Computer anmelden",
+      "stepOpen": "Öffne auf dem Computer {{server}}.",
+      "stepCode": "Wähle auf der Anmeldeseite {{ask}} und gib diesen Code ein.",
+      "stepLink": "Schick dir diesen Link und öffne ihn auf dem Computer.",
+      "share": "Link teilen"
+    },
     "account": {
       "title": "Konto",
       "save": "Fertig",
@@ -1216,8 +1245,6 @@
       "fromCamera": "Foto aufnehmen",
       "removePhoto": "Foto entfernen",
       "noCamera": "Kein Zugriff auf die Kamera",
-      "photoSaved": "Foto gespeichert",
-      "photoRemoved": "Foto entfernt",
       "photoFailed": "Das Foto ließ sich nicht hochladen",
       "photoTooBig": "Das Foto ist zu groß. Versuch ein anderes.",
       "name": "Name",
@@ -1729,7 +1756,6 @@
       "forgotten": "Vergessen"
     },
     "thinks": "Denkt mit",
-    "asksApproval": "Bittet um deine Freigabe",
     "uses": {
       "title": "Was er nutzen kann",
       "title_female": "Was sie nutzen kann",
@@ -2019,7 +2045,6 @@
       "shareNote": "Wer ein Handy freigibt, gibt nie {{host}} frei.",
       "showHow": "Zeig mir, wie",
       "name": "Gerätename",
-      "renamed": "Heißt jetzt {{name}}",
       "stop": "{{name}} stoppen",
       "stopTitle": "{{name}} auf {{device}} stoppen?",
       "stopText": "Was darauf läuft, stoppt jetzt. Du kannst es später erneut anfragen.",
@@ -2883,6 +2908,28 @@
       "title": "Titel",
       "titlePlaceholder": "Ein kurzer Name für das Widget",
       "titleSaved": "Titel gespeichert"
+    },
+    "example": {
+      "stats1": "Besucher",
+      "stats2": "Aufrufe",
+      "stats3": "Sitzungen",
+      "rank1": "Direkt",
+      "rank2": "Suche",
+      "rank3": "Social Media",
+      "rank4": "E-Mail",
+      "rank5": "Anzeigen",
+      "status1": "Website",
+      "status2": "Anmeldung",
+      "status3": "Zahlungen",
+      "statusSlow": "seit 10 Min. langsam",
+      "funnel1": "Besucht",
+      "funnel2": "Registriert",
+      "funnel3": "Ausprobiert",
+      "funnel4": "Bezahlt",
+      "share1": "Team",
+      "share2": "Privat",
+      "share3": "Unternehmen",
+      "share4": "Kostenlos"
     },
     "formatAuto": "{{name}} wählt die beste aus",
     "newWidget": {

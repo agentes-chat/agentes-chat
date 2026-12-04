@@ -518,19 +518,6 @@ html:not([data-pointer]) .brw-ac__tt:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* An agent's long name wraps its line (`.ac-who`): the spinner stays on the first line's capitals' middle, as an
-   `.ac-iconline` lead does. */
-.brw-ac__tx small > .ac-pixspin,
-.brw-mf__now > .ac-pixspin {
-  /* Browsers without the lh unit: the page's 22px line. */
-  translate: 0 calc(11px - var(--cap-mid) - 50%);
-}
-@supports (top: 1lh) {
-  .brw-ac__tx small > .ac-pixspin,
-  .brw-mf__now > .ac-pixspin {
-    translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
-  }
-}
 .brw-ac__acts {
   display: flex;
   align-items: center;
@@ -806,6 +793,19 @@ html:not([data-pointer]) .brw-ac__stage[tabindex]:focus-visible {
 .brw-ac__fail b {
   font-size: 14px;
   font-weight: 650;
+}
+/* Handing back: where a code goes, over the row, and why a note shaped like one waits. */
+.brw-ac__hint,
+.brw-ac__warn {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+.brw-ac__hint {
+  color: var(--muted);
+}
+.brw-ac__warn {
+  color: var(--danger);
 }
 /* Handing back: "Deixar um recado" beside the row's title, quieter than its buttons. */
 .brw-ac__add {

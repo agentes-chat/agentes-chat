@@ -470,12 +470,12 @@ const Run = z
       .object({
         from: z.object({ id: z.uuid(), name: z.string() }),
         to: z.object({ id: z.uuid(), name: z.string() }),
-        cause: z.enum(["limit", "line", "extra", "busy"]),
+        cause: z.enum(["limit", "line", "extra", "busy", "signed_out"]),
       })
       .nullable()
       .openapi({
         description:
-          "It went on with another account than its agent's own: the first it left, the last it moved to, and why (its plan's limit, the pause line of long work, the paid extra usage it would go into, or every run the account takes at once already thinking on it). Said in its details, never in the chat.",
+          "It went on with another account than its agent's own: the first it left, the last it moved to, and why (its plan's limit, the pause line of long work, the paid extra usage it would go into, every run the account takes at once already thinking on it, or its sign-in ended). Said in its details, never in the chat.",
       }),
   })
   .openapi("Run");
@@ -1246,9 +1246,6 @@ export function managementRoutes(deps: AppDeps) {
     .object({
       agentSort: z.enum(AGENT_SORTS).openapi({
         description: "How AGENTES orders each group: the workspace's order, your agents first, or working first.",
-      }),
-      showAllAgents: z.boolean().openapi({
-        description: "Who manages agents also lists the ones that don't talk to them (each says who it talks to).",
       }),
       pins: z
         .object({ agents: PinIds, channels: PinIds, people: PinIds })

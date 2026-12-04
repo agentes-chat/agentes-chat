@@ -26,6 +26,7 @@ import {
 } from "@agenteschat/providers/plans";
 import { planFull, planState } from "@agenteschat/ui/plan-state";
 import type { Agent } from "../agents";
+import { accountDisplayName, accountNameColumns } from "../ai-accounts/name";
 import { replyRefusal } from "../ai-accounts/reply";
 import { accountServes } from "../ai-accounts/serves";
 import { fetchesCli } from "../cli-fetch";
@@ -159,15 +160,18 @@ export function clearPlanLimits() {
  * When the binding window of a stored reading resets (ms): the latest reset of its full windows, else (a refusal
  * known only from its words, no window full) the first window reset after the reading, while it is still ahead.
  * Later windows didn't refuse anything: once that first reset passed, a turn asks the plan again. Null: none known.
+ * A window whose stored reset had already passed when the plan refused started again since, at a time nobody read:
+ * its next reset, maybe the first of all, is unknown, so the plan's is too. Skipping it would pick a later window's
+ * (a week away for a 5-hour window read before its last reset), and every run on the plan would wait for that one.
  */
 export function bindingReset(usage: PlanUsage | null | undefined, now = Date.now()): number | null {
   if (!usage) return null;
   const { until } = planState(usage, now);
   if (until) return Date.parse(until);
   const at = Date.parse(usage.at);
-  const first = Math.min(
-    ...usage.windows.map((w) => (w.resetsAt ? Date.parse(w.resetsAt) : Number.NaN)).filter((r) => r > at),
-  );
+  const resets = usage.windows.flatMap((w) => (w.resetsAt ? [Date.parse(w.resetsAt)] : []));
+  if (resets.some((r) => r <= at)) return null;
+  const first = Math.min(...resets.filter((r) => r > at));
   return first > now && Number.isFinite(first) ? first : null;
 }
 
@@ -623,13 +627,7 @@ export async function brainAccountFor(
   }
   const { machineAccounts } = schema;
   const [row] = await db
-    .select({
-      id: machineAccounts.id,
-      label: machineAccounts.label,
-      status: machineAccounts.status,
-      kind: machineAccounts.kind,
-      provider: machineAccounts.provider,
-    })
+    .select({ id: machineAccounts.id, status: machineAccounts.status, ...accountNameColumns })
     .from(machineAccounts)
     .where(
       and(
@@ -642,7 +640,7 @@ export async function brainAccountFor(
   // A sign-in still in progress or an account being removed can't think: as good as signed out.
   return {
     id: row.id,
-    label: row.label,
+    label: accountDisplayName(row),
     status: row.status === "active" ? "active" : "signed_out",
     ...(row.provider ? { provider: row.provider } : {}),
   };
@@ -936,10 +934,11 @@ export async function resolveBrain(
   // The right hand's plan can't think now: another plan or the workspace's key thinks for it (ADR 0137 §7, amended
   // 2026-11-15). Not while its computer is coming back (`computerBackSoon` waits for it, as `agentAiState` says):
   // one in standby, which the run wakes, or one gone less than the outage grace (a server restart, its runner redialing).
-  const gone = status?.lastSeenAt ? Date.now() - Date.parse(status.lastSeenAt) : Number.POSITIVE_INFINITY;
   const backSoon =
     status?.standby ||
-    (unavailable?.code === "machine_offline" && gone < (await import("../machine-tasks")).TASK_OFFLINE_GRACE_MS);
+    (unavailable?.code === "machine_offline" &&
+      !!status &&
+      Date.now() < (await import("../machines")).reconnectEnds(status));
   // At its account's limit, the next account of the person it answers goes first (ADR 0041 §6, the executor's move):
   // nothing stands in while one has room.
   const movesOn =

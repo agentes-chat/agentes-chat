@@ -23,6 +23,7 @@ import {
   deriveSecret,
   emailConfirmation,
   getOrganization,
+  githubAppInstallable,
   HOST_LOGO_PATH,
   hasPassword,
   hostLook,
@@ -34,6 +35,8 @@ import {
   isEmailVerified,
   isValidTimeZone,
   joinStatus,
+  linkedGitHub,
+  linkedSignIns,
   listInvitations,
   listMembers,
   listMemberships,
@@ -79,6 +82,7 @@ import {
   undoEmailChange,
   undoneSince,
   unfinishedWorkspaces,
+  unlinkSignIn,
   updateMyProfile,
   updateOrganization,
   updateOrgSettings,
@@ -112,7 +116,9 @@ import { apiError, errorResponse } from "../../http/errors";
 import { humanCheckRefusal } from "../../http/human-check";
 import { humanPassesFor } from "../../http/human-pass";
 import { imageFile } from "../../http/image-file";
+import { atLoopbackBesidePublic } from "../../http/native-hosts";
 import { releaseOf } from "../../version";
+import { githubAccess, githubAppOf } from "../github-app";
 import {
   type AppDeps,
   body,
@@ -368,6 +374,8 @@ export function accountRoutes(deps: AppDeps) {
     "/me/unread",
     "/me/password",
     "/me/work-area",
+    "/me/sign-ins",
+    "/me/sign-ins/*",
     "/phone-sign-in",
     "/account",
     "/account/*",
@@ -391,6 +399,10 @@ export function accountRoutes(deps: AppDeps) {
         200: json(
           z.object({
             socialProviders: z.object({ google: z.boolean(), github: z.boolean(), apple: z.boolean() }),
+            publicUrl: z.string().openapi({
+              description:
+                "The address people open (`PUBLIC_URL`, without a trailing slash): links the apps hand out (to copy, share or open elsewhere) use it, also from a native server's loopback address (ADR 0265 §5).",
+            }),
             signupOpen: z
               .boolean()
               .openapi({ description: "Offer the sign-up form (invited people can always sign up)." }),
@@ -445,6 +457,13 @@ export function accountRoutes(deps: AppDeps) {
                 description:
                   "Where the app reports its own errors (`SENTRY_WEB_DSN`, a Sentry-compatible server, ADR 0104), and under which environment and release. Null: it reports nothing and loads no reporting code.",
               }),
+            desktopErrorReports: z
+              .object({ dsn: z.string(), environment: z.string(), release: z.string() })
+              .nullable()
+              .openapi({
+                description:
+                  "The same for the site inside the desktop app (`SENTRY_DESKTOP_DSN`, else `SENTRY_WEB_DSN`).",
+              }),
             mobileErrorReports: z
               .object({ dsn: z.string(), environment: z.string(), release: z.string() })
               .nullable()
@@ -485,10 +504,14 @@ export function accountRoutes(deps: AppDeps) {
       const ownerWaits = users === 0 && signupPolicy(config).ownerByLink;
       const reportsTo = (dsn: string | undefined) =>
         dsn ? { dsn, environment: config.SENTRY_ENVIRONMENT, release: releaseOf(config) } : null;
-      const look = await hostLook(db, c.req.header("host"));
+      const host = c.req.header("host");
+      const look = await hostLook(db, host);
       return c.json(
         {
-          ...authUiConfig(config, Boolean(look)),
+          // Sign-in by email alone where a provider's return can't land: a registered host, or a native server's
+          // loopback address while people use another (ADR 0265 §5).
+          ...authUiConfig(config, Boolean(look) || atLoopbackBesidePublic(config, host)),
+          publicUrl: config.PUBLIC_URL.replace(/\/$/, ""),
           signupOpen: await signupOpen(db, config, users),
           firstRun: users === 0 && !ownerWaits,
           ownerClaim: users === 0 && Boolean(config.OWNER_CLAIM_SHA256),
@@ -499,6 +522,7 @@ export function accountRoutes(deps: AppDeps) {
           cloud: isAgentesCloud(config.PUBLIC_URL),
           turnstileSiteKey: look ? null : (deps.adapters.humanCheck?.siteKey ?? null),
           errorReports: reportsTo(config.SENTRY_WEB_DSN),
+          desktopErrorReports: reportsTo(config.SENTRY_DESKTOP_DSN ?? config.SENTRY_WEB_DSN),
           mobileErrorReports: reportsTo(config.SENTRY_MOBILE_DSN ?? config.SENTRY_WEB_DSN),
           surface: surfaceOn() !== null,
           localOnly: localOnly(config),
@@ -983,19 +1007,83 @@ export function accountRoutes(deps: AppDeps) {
     },
   );
 
+  const SignInId = z.enum(["google", "github", "apple"]);
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/me/sign-ins",
+      tags,
+      security,
+      summary: "The ways you sign in besides a password, and the ones you can link",
+      description:
+        "Each provider the account is linked to, or that this server lets it link. `link`: how to link it, `social` (Better Auth's `/api/auth/link-social`, the same email only) or `app` (GitHub through this server's GitHub App, `POST /github-app/link`, any GitHub account); null: it can't be linked here. `login`: the linked GitHub account's, null when GitHub didn't say. A linked GitHub account is what lets your comments on GitHub wake agents.",
+      responses: {
+        200: json(
+          z.object({
+            providers: z.array(
+              z.object({
+                id: SignInId,
+                linked: z.boolean(),
+                login: z.string().nullable(),
+                link: z.enum(["social", "app"]).nullable(),
+              }),
+            ),
+          }),
+        ),
+        401: errors[401],
+      },
+    }),
+    async (c) => {
+      const userId = c.get("user").id;
+      const linked = new Set(await linkedSignIns(db, userId));
+      const social = authUiConfig(config).socialProviders;
+      const viaApp = githubAppInstallable(githubAppOf(deps));
+      const github = linked.has("github") ? await linkedGitHub(db, githubAccess(deps).http, userId) : null;
+      const providers = SignInId.options
+        .map((id) => ({
+          id,
+          linked: linked.has(id),
+          login: id === "github" ? (github?.login ?? null) : null,
+          link: id === "github" && viaApp ? ("app" as const) : social[id] ? ("social" as const) : null,
+        }))
+        .filter((p) => p.linked || p.link);
+      return c.json({ providers }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "delete",
+      path: "/me/sign-ins/{provider}",
+      tags,
+      security,
+      summary: "Unlink a way you sign in",
+      description:
+        "409 `sign_in.last` when nothing else would sign you in: a password, or another provider this server signs in with. 404 `sign_in.not_linked`.",
+      request: { params: z.object({ provider: SignInId }) },
+      responses: { 204: noContent[204], ...errors },
+    }),
+    async (c) => {
+      const social = authUiConfig(config).socialProviders;
+      await unlinkSignIn(db, c.get("user").id, c.req.valid("param").provider, (p) => social[p]);
+      return c.body(null, 204);
+    },
+  );
+
   app.openapi(
     createRoute({
       method: "post",
       path: "/phone-sign-in",
       tags,
       security,
-      summary: "A one-time sign-in for the phone app",
+      summary: "A one-time sign-in for another device of yours",
       description:
-        "For the QR code of “Abrir no celular”: `agenteschat://connect?server=…&token=…`. The phone trades the token at `POST /api/auth/sign-in/one-time-token` for a session of its own: once, within a few minutes, and only while this session lasts. Refused with 409 `phone.local_only` while a computer's own install (`INSTALL_MODE` desktop or native) has this computer's address (the desktop app's server with access from other devices off): no phone could reach it.",
+        "For “Open on another device”: the phone's QR code (`agenteschat://connect?server=…&token=…`), the link to another computer (`<server>/desktop/handover#token=…`, the token in the fragment only) and `code`, the same sign-in to type there (`ABCD-EFGH`). The other device trades the token at `POST /api/auth/sign-in/one-time-token`, or the code at `POST /api/auth/sign-in/code`, for a session of its own: once (either spends both), within a few minutes, and only while this session lasts. Each trade goes in the audit log and the person's inbox. Refused with 409 `phone.local_only` while a computer's own install (`INSTALL_MODE` desktop or native) has this computer's address (the desktop app's server with access from other devices off): no phone could reach it.",
       responses: {
         201: json(
           z.object({
             token: z.string(),
+            code: z.string().openapi({ description: "The same sign-in to type on another device: `ABCD-EFGH`." }),
             server: z.string(),
             expiresIn: z.number().int().openapi({ description: "Seconds the token lasts, from this answer." }),
           }),
@@ -1017,9 +1105,12 @@ export function accountRoutes(deps: AppDeps) {
         limit: 30,
         windowMs: 3600_000,
       });
-      if (!limit.allowed) return apiError(c, 429, "rate_limited", "Too many codes. Try again later.");
-      const { token, expiresIn } = await mintPhoneSignIn(deps.auth, current.session.token);
-      return c.json({ token, server, expiresIn }, 201);
+      if (!limit.allowed) {
+        c.header("Retry-After", String(retryInSeconds(limit.resetAt)));
+        return apiError(c, 429, "rate_limited", "Too many codes. Try again later.");
+      }
+      const { token, code, expiresIn } = await mintPhoneSignIn(deps.auth, current.session.token);
+      return c.json({ token, code, server, expiresIn }, 201);
     },
   );
 

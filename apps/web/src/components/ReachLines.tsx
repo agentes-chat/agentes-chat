@@ -4,6 +4,7 @@ import {
   type ForeignMailbox,
   type Message,
   useAddChannelMember,
+  useAgentCallChannel,
   useChannelName,
   useWidenAudience,
 } from "@agenteschat/client";
@@ -15,11 +16,13 @@ import {
   opensOthersPlan,
   widenQuestion,
 } from "@agenteschat/client/lib/audience";
+import { firstName } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
 import { type ReachEntry, reachKey, reachOf, reachOpens } from "@agenteschat/client/lib/reach";
 import { joinsChannels } from "@agenteschat/client/lib/right-hand";
 import { Button, Dialog, DialogFooter, Icon } from "@agenteschat/ui";
+import { useNavigate } from "@tanstack/react-router";
 import { type SyntheticEvent, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ConsultPairRow, useConsultById } from "@/components/ConsultGroup";
@@ -168,6 +171,60 @@ export function AllowTalkButton({ agent, userId, className }: { agent: Agent; us
       </button>
       {asks.dialog}
     </>
+  );
+}
+
+/**
+ * In place of the composer, in the DM a teammate's agent that doesn't answer me wrote me in (ADR 0085 addendum of
+ * 2026-11-29): whose it is, and the way to its owner. Looks like an archived thread's note.
+ */
+export function WorksForNote({ agent, owner }: { agent: Agent; owner: { userId: string; name: string } }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const navigate = useNavigate();
+  const name = firstName(owner.name);
+  return (
+    <div className="agent-owner-note" role="note">
+      <span>{t("audience.worksFor", { ...agentGrammar(agent.name), owner: name })}</span>
+      <Button
+        size="sm"
+        variant="primary"
+        icon="message"
+        onClick={() =>
+          void navigate({ to: "/org/$orgId/dm/person/$userId", params: { orgId: org.id, userId: owner.userId } })
+        }
+      >
+        {t("audience.messageOwner", { owner: name })}
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * In place of the composer, in a DM with an agent my roles don't write to (`audience.no_dm`, ADR 0085 addendum of
+ * 2026-12-02): why, and the channel to call it in. The history above stays readable.
+ */
+export function NoDmNote({ agent }: { agent: Agent }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const navigate = useNavigate();
+  const channel = useAgentCallChannel(org.id, agent.id);
+  return (
+    <div className="agent-owner-note" role="note">
+      <span>{t("audience.notice.noDm", agentGrammar(agent.name))}</span>
+      {channel && (
+        <Button
+          size="sm"
+          variant="primary"
+          icon="channel"
+          onClick={() =>
+            void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: org.id, channelId: channel.id } })
+          }
+        >
+          {t("audience.goToChannel", { channel: channel.name })}
+        </Button>
+      )}
+    </div>
   );
 }
 

@@ -100,11 +100,14 @@
   },
   "tabs": {
     "chats": "Sohbetler",
-    "threads": "İleti dizileri",
     "agents": "Ajanlar",
     "activity": "Gelen kutusu",
     "search": "Ara",
     "withCount": "{{label}}, {{count}}"
+  },
+  "dock": {
+    "goTo": "Git",
+    "goToWaiting": "{{label}}, {{waiting}}"
   },
   "home": {
     "greeting": {
@@ -127,8 +130,6 @@
     "cancelAheadText": "Planlanan saatte çalışmaz. Daha sonra yapmak için ajan istediğinde yeniden onayla.",
     "asksIn": "onayınızı istiyor · #{{channel}}",
     "asksYou": "onayınızı istiyor",
-    "expiresIn_one": "{{count}} dk içinde sona eriyor",
-    "expiresIn_other": "{{count}} dk içinde sona eriyor",
     "refuse": "Reddet",
     "approve": "Onayla",
     "hold": "Onaylamak için basılı tutun",
@@ -147,6 +148,13 @@
       "why": "Neden",
       "service": "Hizmet",
       "nextTime": "Bir dahaki sefere"
+    },
+    "fromMailbox": "gönderen: {{from}}",
+    "details": {
+      "does": "{{name}} ne yapacak",
+      "exact": "Yalnızca bu sefer ve bu değerlerle. Tam çağrı: `{{call}}`",
+      "from": "Nereden geldi",
+      "asked": "İstendi"
     },
     "whyPlaceholderF": "Neden? İsteğe bağlı ama {{name}} bundan öğrenir",
     "whyPlaceholderM": "Neden? İsteğe bağlı ama {{name}} bundan öğrenir",
@@ -780,8 +788,7 @@
     "section": {
       "missions": "Misyonlar",
       "threads": "İleti dizileri"
-    },
-    "splitEmpty": "İleti dizilerin burada açılır."
+    }
   },
   "agents": {
     "title": "Ajanlar",
@@ -1083,6 +1090,7 @@
       "notifications": "uyarılar, push, rozetler",
       "approvals": "onayla, devret",
       "start": "aç, ana sayfa, ilk ekran",
+      "homeLayout": "ana sayfa, bölümler, gizle, sıra, widget, favoriler",
       "activity": "araçlar, ajanların yaptıkları",
       "chatLook": "balonlar, mesajlar, sohbet",
       "wallpaper": "arka plan, duvar kağıdı, fotoğraf",
@@ -1109,6 +1117,21 @@
       "import": "dışa aktar, içe aktar, taşı",
       "audit": "kayıt, geçmiş"
     }
+  },
+  "homeLayout": {
+    "title": "Sohbetleri özelleştir",
+    "top": "En üstte",
+    "field": "{{name}} alanı",
+    "fieldHint": "Başlığın altından {{name}} ile konuşmak için",
+    "parts": "Görünenler",
+    "widgetsHint": "Ajanlarınızın widget'ları",
+    "always": "Her zaman",
+    "hint": "Sırayı değiştirmek için tutamacı basılı tutup sürükleyin. Sohbet listesi her zaman görünür. Bu telefon için geçerlidir.",
+    "reset": "Varsayılana dön",
+    "move": "{{name}} öğesini taşı",
+    "hide": "Sohbetlerde gizle",
+    "hidden": "{{name}} artık Sohbetlerde değil",
+    "options": "{{name}} seçenekleri"
   },
   "me": {
     "title": "Siz",
@@ -1154,7 +1177,6 @@
     "issues": "Görevler",
     "issuesWithMe_one": "{{count}} tanesi sizde",
     "issuesWithMe_other": "{{count}} tanesi sizde",
-    "drive": "Drive",
     "connectors": "Bağlayıcılar ve MCP'ler",
     "preferences": "Tercihler",
     "editProfile": "Profili düzenle",
@@ -1200,14 +1222,21 @@
     "teamServerFoot": "Hiçbir çalışma alanından çıkmazsın: ekibinin sunucusu oradaki hesabınla listene eklenir.",
     "workspacesHoldHint": "Çalışma alanını değiştirmek için basılı tutun",
     "workspacesSheetFoot": "Hepsinde oturumunuz açık kalır. Her birinin bildirimleri buraya gelir.",
-    "addWorkspaceTeamShort": "Ekibinizin sunucusuna katıl",
+    "addWorkspaceTeamShort": "Bir sunucuya giriş yap",
     "addWorkspaceTeamSubShort": "Adres veya bilgisayardaki QR kod",
     "addWorkspaceFoot": "Hiçbir çalışma alanından çıkmazsınız.",
-    "addAccount": "Başka bir hesapla giriş yap",
-    "addAccountSub": "{{host}} üzerinde, bu hesaptan çıkmadan",
+    "addAccount": "Başka bir hesap ekle",
+    "addAccountSub": "Başka birinin {{host}} üzerindeki girişi, sizinkinin yanında",
     "accountNoWorkspace": "Henüz çalışma alanı yok",
-    "teamServerLeadShort": "Ekibinizin tarayıcıda açtığı adres.",
-    "teamServerQuestion": "Ekibinizin adresi nedir?",
+    "teamServerLeadShort": "Tarayıcıda açtığınızla aynı.",
+    "teamServerQuestion": "Sunucunun adresi nedir?",
+    "computerSignIn": {
+      "title": "Bilgisayarda oturum aç",
+      "stepOpen": "Bilgisayarda {{server}} adresini açın.",
+      "stepCode": "Giriş sayfasında {{ask}} seçeneğini seçip bu kodu yazın.",
+      "stepLink": "Bu bağlantıyı kendinize gönderip bilgisayarda açın.",
+      "share": "Bağlantıyı paylaş"
+    },
     "account": {
       "title": "Hesap",
       "save": "Tamam",
@@ -1216,8 +1245,6 @@
       "fromCamera": "Fotoğraf çek",
       "removePhoto": "Fotoğrafı kaldır",
       "noCamera": "Kamera erişimi yok",
-      "photoSaved": "Fotoğraf kaydedildi",
-      "photoRemoved": "Fotoğraf kaldırıldı",
       "photoFailed": "Fotoğraf yüklenemedi",
       "photoTooBig": "Bu fotoğraf çok büyük. Başka birini deneyin.",
       "name": "Ad",
@@ -1729,7 +1756,6 @@
       "forgotten": "Unutuldu"
     },
     "thinks": "Düşündüğü model",
-    "asksApproval": "Onayınızı istiyor",
     "uses": {
       "title": "Kullanabildikleri",
       "title_female": "Kullanabildikleri",
@@ -2019,7 +2045,6 @@
       "shareNote": "Bir telefonu paylaşmak {{host}} bilgisayarını asla paylaşmaz.",
       "showHow": "Nasıl yapılır göster",
       "name": "Ad",
-      "renamed": "Yeni ad: {{name}}",
       "stop": "Durdur: {{name}}",
       "stopTitle": "{{device}} üzerinde {{name}} durdurulsun mu?",
       "stopText": "Üzerinde çalışan şey şimdi durur. Daha sonra yeniden isteyebilirsin.",
@@ -2883,6 +2908,28 @@
       "title": "Başlık",
       "titlePlaceholder": "Widget için kısa bir ad",
       "titleSaved": "Başlık kaydedildi"
+    },
+    "example": {
+      "stats1": "Ziyaretçiler",
+      "stats2": "Görüntülemeler",
+      "stats3": "Oturumlar",
+      "rank1": "Doğrudan",
+      "rank2": "Arama",
+      "rank3": "Sosyal",
+      "rank4": "E-posta",
+      "rank5": "Reklamlar",
+      "status1": "Site",
+      "status2": "Giriş",
+      "status3": "Ödemeler",
+      "statusSlow": "10 dk'dır yavaş",
+      "funnel1": "Ziyaret etti",
+      "funnel2": "Kaydoldu",
+      "funnel3": "Denedi",
+      "funnel4": "Ödedi",
+      "share1": "Ekip",
+      "share2": "Kişisel",
+      "share3": "Şirket",
+      "share4": "Ücretsiz"
     },
     "formatAuto": "En iyisini {{name}} seçer",
     "newWidget": {

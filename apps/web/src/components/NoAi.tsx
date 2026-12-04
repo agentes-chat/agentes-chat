@@ -1,12 +1,13 @@
 import type { Message } from "@agenteschat/client";
 import { useAiStatus, useAuthConfig, useMessages, useThreadMessages } from "@agenteschat/client";
-import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
+import { ownsAgentAs, ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
 import { type FoundKey, withoutApiKeys } from "@agenteschat/client/lib/api-key-text";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import type { BillingHold } from "@agenteschat/client/lib/billing";
 import { FIX_BRAIN_SCREEN, failedRunFix } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
+  agentPlan,
   aiStateOf,
   keptCardState,
   mayConnectAi,
@@ -14,6 +15,7 @@ import {
   type NoAiCard as NoAiCardMeta,
   noAiCardOf,
   noAiLineKey,
+  noAiLockedLine,
   noAiStatusKey,
   opensByItself,
   planLineFix,
@@ -79,7 +81,7 @@ export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgen
     // The person's other agents with no AI, the right hand aside: one sign-in can serve them all.
     const alone = !status.data.agents.some((a) => {
       const other = a.agentId !== dmAgentId ? dir.agentById.get(a.agentId) : undefined;
-      return a.state === "no_ai" && other?.ownerUserId === me.user.id && !isRightHand(other);
+      return a.state === "no_ai" && ownsAgentMe(other, me.user.id) && !isRightHand(other);
     });
     return (
       <div className="noai-banner ac-actline" role="status">
@@ -107,7 +109,7 @@ export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgen
   // The workspace has no AI at all: Connect for the whole team, whoever is in the channel (ADR 0160, "For the whole
   // team"). Only someone else's agent alone in it opens its own dialog, which says who connects it.
   const lone = agentIds.length === 1 ? dir.agentById.get(agentIds[0] ?? "") : undefined;
-  const theirs = lone !== undefined && lone.ownerUserId !== me.user.id && !isRightHand(lone);
+  const theirs = lone !== undefined && !ownsAgentMe(lone, me.user.id) && !isRightHand(lone);
   return (
     <div className="noai-banner ac-actline" role="status">
       <span className="noai-banner__text ac-iconline">
@@ -174,7 +176,6 @@ export function NoAiCard({ message }: { message: Message }) {
     card.forUserId === me.user.id ||
     (!!agent && ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id))) ||
     managesAgent(agent);
-  const owner = agent?.ownerUserId ? dir.memberById.get(agent.ownerUserId)?.name.split(" ")[0] : undefined;
   const title = answering
     ? t("noAi.card.answering", { name })
     : ready
@@ -226,7 +227,9 @@ export function NoAiCard({ message }: { message: Message }) {
         ) : undefined
       }
       below={
-        connect && !mine ? <span>{owner ? t("noAi.locked", { name, owner }) : t("noAi.lockedAdmins")}</span> : undefined
+        connect && !mine ? (
+          <span>{agent ? noAiLockedLine(t, agent, dir.ownerName(agent)) : t("noAi.lockedAdmins")}</span>
+        ) : undefined
       }
     >
       {title}
@@ -470,7 +473,7 @@ export function FailedRunFix({ code, agentId }: { code: string | undefined; agen
   const fix = failedRunFix(code, {
     keys: can(org, "manage_credentials") && !held,
     admin: managesAgent(agent),
-    owner: agent?.ownerUserId === me.user.id,
+    owner: ownsAgentMe(agent, me.user.id),
   });
   if (fix === "useKey" && connect)
     return (
@@ -509,6 +512,48 @@ export function NoAiChip({ agentId }: { agentId: string }) {
     <button type="button" className="noai-chip" onClick={() => connect.open({ agentId })}>
       {chip}
     </button>
+  );
+}
+
+/**
+ * The agents of `agentIds` whose own account is signed out (`signedOut` of their AI status), on an agent's page and on
+ * its computer's: it can't think, or another account thinks for it meanwhile. Whose account it is signs it in again
+ * from here; everyone else reads the line.
+ */
+export function SignedOutLines({ agentIds }: { agentIds: readonly string[] }) {
+  const { t } = useTranslation();
+  const { org, me } = useOrg();
+  const dir = useDirectory(org.id);
+  const status = useAiStatus(org.id);
+  const connect = useConnectAi();
+  const rows = (status.data?.agents ?? []).filter((a) => a.signedOut && agentIds.includes(a.agentId));
+  if (rows.length === 0) return null;
+  return (
+    <>
+      {rows.map(({ agentId, signedOut }) => {
+        if (!signedOut) return null;
+        const agent = dir.agentById.get(agentId);
+        const words = { ...agentGrammar(agent?.name ?? t("channel.unknownAgent")), account: signedOut.label };
+        const plan = agentPlan(agent);
+        return (
+          <div key={agentId} className="noai-banner ac-actline" role="status">
+            <span className="noai-banner__text ac-iconline">
+              <Icon name="plug" size={16} />
+              <b>
+                {signedOut.via
+                  ? t("noAi.signedOutVia", { ...words, via: signedOut.via })
+                  : t("noAi.signedOutAccount", words)}
+              </b>
+            </span>
+            {connect && signedOut.ownerUserId === me.user.id && (
+              <Button size="sm" onClick={() => connect.open({ agentId, ...(plan ? { plan } : {}) })}>
+                {t("agentPage.work.brain.signInAgain")}
+              </Button>
+            )}
+          </div>
+        );
+      })}
+    </>
   );
 }
 
