@@ -845,6 +845,8 @@ describe("the deny list names the kind it refuses", () => {
   test("merges, deploys, rollbacks, infrastructure, publishing and the GitHub API; a token is a secret", () => {
     const named = (command: string) => deniedMessage("Bash", { command }, ASK_AGAIN);
     expect(named("gh pr merge 12 --squash")).toBe(approvalMessage("This is a merge", ASK_AGAIN));
+    expect(named("gh stack merge api --yes")).toBe(approvalMessage("This is a merge", ASK_AGAIN));
+    expect(named("gh stack merge")).toBe(approvalMessage("This is a merge", ASK_AGAIN));
     expect(named("vercel deploy --prod")).toBe(approvalMessage("This is a deploy", ASK_AGAIN));
     expect(named("helm rollback web 3")).toBe(approvalMessage("This is a rollout or a rollback", ASK_AGAIN));
     expect(named("terraform destroy")).toBe(approvalMessage("This removes infrastructure", ASK_AGAIN));
