@@ -312,6 +312,10 @@ describe("the agent's AI", () => {
     expect(flow).toMatch(/if \(otherThanHint\(hint, result\.account\)\) setOther\(result\.account\);\s+else onAdded/);
     expect(flow).toContain("onPress={() => onAdded(other)}");
     expect(flow).toMatch(/if \(other && !again\) void api\.machines\.removeAccount\(orgId, machineId, other\.id\)/);
+    // Signing in again as an account nobody has here: Usar keeps it for the account's agents, pending while it goes.
+    expect(flow).toContain("const keepAs = keptSignIn(again, result);");
+    expect(flow).toContain("api.machines.keepSignedInAccount(orgId, machineId, again, email)");
+    expect(flow).toMatch(/loading=\{keeping\}\s+disabled=\{keeping\}\s+onPress=\{\(\) => void keep\(keepAs\)\}/);
     const t = await translator("pt-BR");
     expect(t("agentPage.work.brain.add.duplicate.claude_code", { account: "ana@acme.com" })).toBe(
       "O Claude entrou como ana@acme.com, uma conta que você já conectou. Para usar outra, saia na página do Claude e tente de novo.",
@@ -367,7 +371,7 @@ describe("the agent's AI", () => {
     expect(settings).not.toContain("<AddAccount");
     expect(settings).toContain("plan: planOfAccount(a),");
     // For one of the person's agents that thinks with it, else on its own.
-    expect(settings).toContain("agent.ownerUserId === meId || isRightHand(agent)");
+    expect(settings).toContain("ownsAgentMe(agent, meId) || isRightHand(agent)");
     expect(card).toMatch(/forNew\?: string;\s+again\?: string;/);
     // The page signs that login in again: for an agent, as a row's own sign-in; with none, by itself on its computer.
     expect(sheet).toContain("ask.again && againChoice ? { id: ask.again, choice: againChoice");
@@ -410,7 +414,14 @@ describe("the agent's AI", () => {
     expect(flow).toContain("onChangeText={take}");
     expect(flow).toContain("onPasted={take}");
     expect(flow).toMatch(
-      /key && !isSignInCode\(key, login\.url\) \? \(\s*<Note icon="x">\{t\("agentPage\.work\.brain\.add\.notCode"\)\}<\/Note>/,
+      /key && !isSignInCode\(key, login\.url\) \? \(\s*<Note icon="x">\s*\{t\(\s*isEmailVerificationCode\(key\)\s*\? "agentPage\.work\.brain\.add\.notCodeEmail"\s*: "agentPage\.work\.brain\.add\.notCode",/,
+    );
+    // Claude's email verification code is never sent (Claude Code's login refuses it too), and the step says so first.
+    expect(flow).toContain("key.length > 0 && !isEmailVerificationCode(key),");
+    expect(flow).toContain('hint={t("agentPage.work.brain.add.codeHint")}');
+    // No code minutes after Claude's page opened: the line about that code, and Tentar de novo starts over.
+    expect(flow).toMatch(
+      /\{stalled && !busy && !key \? \([\s\S]*?\{t\("agentPage\.work\.brain\.add\.stalled"\)\}[\s\S]*?label=\{t\("common\.retry"\)\} onPress=\{onRetry\}/,
     );
     // Colar only while the field is empty, the text's edge then the same on both sides.
     expect(parts).toMatch(/const empty = !value\.trim\(\);/);
@@ -418,6 +429,9 @@ describe("the agent's AI", () => {
     expect(parts).toContain("!empty && styles.insetFull");
     const t = await translator("pt-BR");
     expect(t("agentPage.work.brain.add.notCode")).toBe("Isso não parece o código do Claude.");
+    expect(t("agentPage.work.brain.add.notCodeEmail")).toBe(
+      "Esse é o código de verificação de 6 dígitos do Claude. Digite-o na página do Claude que abriu daqui e cole o código longo que ela mostrar. Se essa página sumiu, escolha “Sign in here instead” e termine por lá.",
+    );
   });
 
   test("a sign-in that ended on the computer says why by its code; Google's code field refuses its page's address", async () => {
@@ -1054,7 +1068,7 @@ describe("the agent's AI", () => {
     expect(screen).toContain("<GroupedHeader>{providerLabel(s.maker)}</GroupedHeader>");
     expect(screen).toContain('hint: { name: t("common.about", { label: r.label }), text: r.note }');
     const route = await Bun.file(
-      new URL("../../app/(app)/(main)/agent-model/[id].tsx", import.meta.url).pathname,
+      new URL("../../app/(app)/(main,sheet)/agent-model/[id].tsx", import.meta.url).pathname,
     ).text();
     expect(route).toContain("<AgentModelScreen agentId={id");
   });
@@ -1155,7 +1169,7 @@ describe("the agent's AI", () => {
     expect(screen).toContain("onPress={() => openAgentSetup(agentId)}");
     expect(screen).not.toContain("extraUsage");
     const route = await Bun.file(
-      new URL("../../app/(app)/(main)/agent-setup/[id].tsx", import.meta.url).pathname,
+      new URL("../../app/(app)/(main,sheet)/agent-setup/[id].tsx", import.meta.url).pathname,
     ).text();
     expect(route).toContain("<AgentSetupScreen agentId={id");
   });
@@ -1354,7 +1368,7 @@ describe("the agent's AI", () => {
     const read = (path: string) => Bun.file(new URL(`../../${path}`, import.meta.url).pathname).text();
     const [sheet, route, screen, steps] = await Promise.all([
       read("src/features/ai/ConnectAi.tsx"),
-      read("app/(app)/(main)/new-agent/index.tsx"),
+      read("app/(app)/(main,sheet)/new-agent/index.tsx"),
       read("src/features/agents/NewAgentScreen.tsx"),
       read("src/features/ai/ConnectAiSteps.tsx"),
     ]);
@@ -1386,8 +1400,11 @@ test("a Cursor sign-in on the phone: its own steps, or its API key when chosen, 
 describe("Seus planos' rows", () => {
   test("a list row keeps 14 above and below its words and a card's 16 at its sides", () => {
     const row = readFileSync(join(import.meta.dir, "../../src/ui/Row.tsx"), "utf8");
-    expect(row).toContain("paddingHorizontal: CARD_PAD,\n        paddingVertical: 14,");
+    expect(row).toContain("paddingHorizontal: CARD_PAD,\n          paddingVertical: 14,");
     expect(row).toContain("left: leading ? CARD_PAD + LEAD + 12 : CARD_PAD,");
+    // Android: Material's list item, 10 above and below its words, 56 tall with a title alone (72 and 88 with more).
+    expect(row).toContain("const M3_ROW = { oneLine: 56, twoLine: 72, threeLine: 88, padY: 10 } as const;");
+    expect(row).toContain("paddingVertical: M3_ROW.padY,");
   });
 });
 
@@ -1554,7 +1571,7 @@ describe("the order of use at a limit (ADR 0041 §6)", () => {
     expect(accounts).toContain("{orderAccounts(g.accounts).map((block, i) => {");
     expect(accounts).toContain("const owned = ownAccountRows(ai.data?.accounts ?? []);");
     // The note and "Entrar de novo" of a row come from every login of its account, as the web's.
-    expect(accounts).toContain("const note = signInNote(t, ownOf(a), Boolean(plan));");
+    expect(accounts).toContain("const note = signInNote(t, ownOf(a), Boolean(plan), i18n.language);");
     expect(accounts).toContain("onPress: () => signInAgain(againLogin(ownOf(a)) ?? a),");
     expect(accounts).toContain("loginsOf(a).some(offersSignInAgain)");
     // Someone else's account in an order reads its newest usage, as the viewer's own rows do.
@@ -1572,7 +1589,7 @@ describe("Add account for an agent (the web's add screen on the phone)", () => {
     const read = (f: string) => Bun.file(new URL(`../../${f}`, import.meta.url).pathname).text();
     const [screen, route] = await Promise.all([
       read("src/features/ai/AgentAddAccountScreen.tsx"),
-      read("app/(app)/(main)/agent-add-account/[id].tsx"),
+      read("app/(app)/(main,sheet)/agent-add-account/[id].tsx"),
     ]);
     expect(route).toContain('<AgentAddAccountScreen agentId={id ?? ""} />');
     expect(screen).toContain('const ADD_FIRST: readonly PlanChoice[] = ["claude", "chatgpt", "gemini"];');

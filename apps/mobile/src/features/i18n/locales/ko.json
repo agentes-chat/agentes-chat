@@ -94,11 +94,14 @@
   },
   "tabs": {
     "chats": "채팅",
-    "threads": "스레드",
     "agents": "에이전트",
     "activity": "받은편지함",
     "search": "검색",
     "withCount": "{{label}}, {{count}}"
+  },
+  "dock": {
+    "goTo": "이동",
+    "goToWaiting": "{{label}}, {{waiting}}"
   },
   "home": {
     "greeting": {
@@ -121,7 +124,6 @@
     "cancelAheadText": "예정된 시간에 실행되지 않아요. 나중에 하려면 에이전트가 요청할 때 다시 승인하세요.",
     "asksIn": "승인을 요청해요 · #{{channel}}",
     "asksYou": "승인을 요청해요",
-    "expiresIn_other": "{{count}}분 후 만료",
     "refuse": "거절",
     "approve": "승인",
     "hold": "길게 눌러 승인",
@@ -140,6 +142,13 @@
       "why": "이유",
       "service": "서비스",
       "nextTime": "다음부터"
+    },
+    "fromMailbox": "{{from}}에서 보냄",
+    "details": {
+      "does": "{{name}}이(가) 할 일",
+      "exact": "이번 한 번만, 이 값으로 실행해요. 정확한 호출: `{{call}}`",
+      "from": "요청 출처",
+      "asked": "요청 시각"
     },
     "whyPlaceholderF": "이유가 뭔가요? 선택 사항이지만 {{name}}이(가) 배워요",
     "whyPlaceholderM": "이유가 뭔가요? 선택 사항이지만 {{name}}이(가) 배워요",
@@ -756,8 +765,7 @@
     "section": {
       "missions": "미션",
       "threads": "스레드"
-    },
-    "splitEmpty": "스레드가 여기에 열려요."
+    }
   },
   "agents": {
     "title": "에이전트",
@@ -1004,6 +1012,7 @@
       "notifications": "알림, 푸시, 배지",
       "approvals": "승인, 위임",
       "start": "열기, 홈, 첫 화면",
+      "homeLayout": "홈, 섹션, 숨기기, 순서, 위젯, 즐겨찾기",
       "activity": "도구, 에이전트가 한 일",
       "chatLook": "말풍선, 메시지, 대화",
       "wallpaper": "배경, 배경화면, 사진",
@@ -1030,6 +1039,21 @@
       "import": "내보내기, 가져오기, 이전",
       "audit": "로그, 기록"
     }
+  },
+  "homeLayout": {
+    "title": "채팅 맞춤 설정",
+    "top": "상단",
+    "field": "{{name}} 입력란",
+    "fieldHint": "제목 바로 아래에서 {{name}}에게 말하기",
+    "parts": "표시할 항목",
+    "widgetsHint": "에이전트의 위젯",
+    "always": "항상",
+    "hint": "핸들을 길게 누른 채 드래그해 순서를 바꾸세요. 채팅 목록은 항상 표시돼요. 이 휴대폰에만 적용돼요.",
+    "reset": "기본값으로 되돌리기",
+    "move": "{{name}} 이동",
+    "hide": "채팅에서 숨기기",
+    "hidden": "{{name}}을(를) 채팅에서 숨겼어요",
+    "options": "{{name}} 옵션"
   },
   "me": {
     "title": "나",
@@ -1073,7 +1097,6 @@
     "fromWorkspace": "워크스페이스에서",
     "issues": "작업",
     "issuesWithMe_other": "나와 관련된 작업 {{count}}개",
-    "drive": "Drive",
     "connectors": "커넥터와 MCP",
     "preferences": "환경설정",
     "editProfile": "프로필 편집",
@@ -1116,14 +1139,21 @@
     "teamServerFoot": "어떤 워크스페이스에서도 나가지 않아요. 팀 서버가 목록에 추가되고, 그곳의 계정으로 들어가요.",
     "workspacesHoldHint": "길게 눌러 워크스페이스 전환",
     "workspacesSheetFoot": "모든 워크스페이스에 로그인된 상태가 유지돼요. 각 워크스페이스의 알림이 여기로 와요.",
-    "addWorkspaceTeamShort": "팀 서버에 들어가기",
+    "addWorkspaceTeamShort": "서버에 로그인",
     "addWorkspaceTeamSubShort": "주소 또는 컴퓨터의 QR 코드",
     "addWorkspaceFoot": "어떤 워크스페이스에서도 나가지 않아요.",
-    "addAccount": "다른 계정으로 로그인",
-    "addAccountSub": "{{host}}에서, 이 계정을 유지한 채",
+    "addAccount": "다른 계정 추가",
+    "addAccountSub": "{{host}}에서 다른 사람의 로그인, 내 로그인과 함께",
     "accountNoWorkspace": "아직 워크스페이스가 없습니다",
-    "teamServerLeadShort": "팀이 브라우저에서 여는 주소예요.",
-    "teamServerQuestion": "팀 주소가 어떻게 되세요?",
+    "teamServerLeadShort": "브라우저에서 여는 것과 같은 주소입니다.",
+    "teamServerQuestion": "서버 주소가 무엇인가요?",
+    "computerSignIn": {
+      "title": "컴퓨터에서 로그인",
+      "stepOpen": "컴퓨터에서 {{server}}을(를) 여세요.",
+      "stepCode": "로그인 페이지에서 {{ask}}을(를) 선택하고 이 코드를 입력하세요.",
+      "stepLink": "이 링크를 나에게 보내고 컴퓨터에서 여세요.",
+      "share": "링크 공유"
+    },
     "account": {
       "title": "계정",
       "save": "확인",
@@ -1132,8 +1162,6 @@
       "fromCamera": "사진 찍기",
       "removePhoto": "사진 삭제",
       "noCamera": "카메라에 접근할 수 없어요",
-      "photoSaved": "사진을 저장했어요",
-      "photoRemoved": "사진을 삭제했어요",
       "photoFailed": "사진을 올리지 못했어요",
       "photoTooBig": "사진이 너무 커요. 다른 사진을 골라 주세요.",
       "name": "이름",
@@ -1633,7 +1661,6 @@
       "forgotten": "잊었어요"
     },
     "thinks": "사용하는 AI",
-    "asksApproval": "승인을 요청해요",
     "uses": {
       "title": "사용할 수 있는 것",
       "title_female": "사용할 수 있는 것",
@@ -1913,7 +1940,6 @@
       "shareNote": "휴대폰을 공유해도 {{host}}은(는) 공유되지 않아요.",
       "showHow": "방법 보기",
       "name": "이름",
-      "renamed": "이제 이름이 {{name}}이에요",
       "stop": "{{name}} 중지",
       "stopTitle": "{{device}}에서 {{name}}을(를) 중지할까요?",
       "stopText": "그 위에서 실행 중인 작업이 지금 멈춰요. 나중에 다시 요청할 수 있어요.",
@@ -2758,6 +2784,28 @@
       "title": "제목",
       "titlePlaceholder": "위젯의 짧은 이름",
       "titleSaved": "제목을 저장했어요"
+    },
+    "example": {
+      "stats1": "방문자",
+      "stats2": "조회",
+      "stats3": "세션",
+      "rank1": "직접",
+      "rank2": "검색",
+      "rank3": "소셜",
+      "rank4": "이메일",
+      "rank5": "광고",
+      "status1": "웹사이트",
+      "status2": "로그인",
+      "status3": "결제",
+      "statusSlow": "10분째 느림",
+      "funnel1": "방문",
+      "funnel2": "가입",
+      "funnel3": "체험",
+      "funnel4": "결제 완료",
+      "share1": "팀",
+      "share2": "개인",
+      "share3": "기업",
+      "share4": "무료"
     },
     "formatAuto": "{{name}}이(가) 가장 좋은 걸 골라요",
     "newWidget": {

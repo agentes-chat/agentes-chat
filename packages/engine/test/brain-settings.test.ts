@@ -839,7 +839,8 @@ describe("a plan thinks only for its owner's agents, one account each", () => {
     expect((await getAgentBrain(deps, bia.id, fx.org.id, fx.agent.id)).canUsePlans).toBe(true);
     await setAgentBrain(deps, bia.id, fx.org.id, fx.agent.id, { brain: "claude_code", account: ANAS });
     expect(await row()).toMatchObject({ brain: "claude_code", brainAccountId: ANAS });
-    // An admin who doesn't hold it chooses too, and so on an agent nobody answers for.
+    // An admin who doesn't hold it chooses too, their own plans included, and so on an agent nobody answers for.
+    expect((await getAgentBrain(deps, caio.id, fx.org.id, fx.agent.id)).canUsePlans).toBe(true);
     await setAgentBrain(deps, caio.id, fx.org.id, fx.agent.id, { brain: "model" });
     await setAgentBrain(deps, caio.id, fx.org.id, fx.agent.id, { brain: "claude_code", account: ANAS });
     expect(await row()).toMatchObject({ brainAccountId: ANAS });
@@ -847,6 +848,7 @@ describe("a plan thinks only for its owner's agents, one account each", () => {
       .update(schema.agents)
       .set({ ownerRoleId: null, brain: "model", brainAccountId: null })
       .where(eq(schema.agents.id, fx.agent.id));
+    expect((await getAgentBrain(deps, caio.id, fx.org.id, fx.agent.id)).canUsePlans).toBe(true);
     await setAgentBrain(deps, caio.id, fx.org.id, fx.agent.id, { brain: "claude_code", account: ANAS });
     expect(await row()).toMatchObject({ brainAccountId: ANAS });
   });
@@ -1018,6 +1020,12 @@ describe("Usar planos de outras pessoas (ADR 0059 §3, amended 2026-11-04)", () 
       .set({ serves: "everyone", useMode: "everyone" })
       .where(eq(schema.machineAccounts.id, BIAS));
     expect((await brainAccountFor(fx.db, agent, "claude_code", machineId))?.id).toBe(BIAS);
+    // Run errors and stand-in lines name it for anyone in the conversation: never its automatic name or its email.
+    await fx.db
+      .update(schema.machineAccounts)
+      .set({ label: "Claude 3", email: "bia@example.com", plan: "max" })
+      .where(eq(schema.machineAccounts.id, BIAS));
+    expect((await brainAccountFor(fx.db, agent, "claude_code", machineId))?.label).toBe("Claude · Max");
     const usage = await recordPlanUsage(fx.db, {
       orgId: fx.org.id,
       agentId: fx.agent.id,

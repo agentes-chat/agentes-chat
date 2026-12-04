@@ -1,3 +1,4 @@
+import { CHROME_DOWNLOAD_URL } from "@agenteschat/adapters/machine-protocol";
 import type { Machine, ScopeGrant } from "@agenteschat/client";
 import {
   BROWSER_TOOL_SCOPE,
@@ -56,6 +57,7 @@ import {
   machineReasonText,
   oneClickTerminal,
   PAUSE_CHOICES,
+  pairCommand,
   pauseChoiceText,
   pausedByText,
   pauseUntil,
@@ -78,6 +80,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { ComputerPortrait } from "@/computer/ComputerPortrait";
+import { serverUrl } from "@/lib/server";
 import { useOrg } from "@/providers/org";
 import {
   Button,
@@ -96,6 +99,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openPage } from "../ai/parts";
+import { SignedOutRows } from "../ai/SignedOutRows";
 import { openComputer } from "../computer/AgentComputerRow";
 import { ComputerSection } from "../devices/ComputerSection";
 import { findDevice } from "../devices/logic";
@@ -296,11 +300,13 @@ function MachinePage({ machineId }: { machineId: string }) {
   // Offline with a known cause: the sentence with its way out, in place of the row's short words.
   const s = device?.status;
   const causeLine =
-    s?.kind === "offline" && s.cause && s.lastSeenAt
-      ? offlineCauseText(t, s.cause, clockAt(i18n.language, s.lastSeenAt), "line", terminalInstall(m))
-      : device
-        ? taskLimitLine(t, device, mayChangeTasks(device, meId ?? "", can(org, "configure")))
-        : null;
+    s?.kind === "offline" && s.elsewhere
+      ? t("devices.line.offlineElsewhere")
+      : s?.kind === "offline" && s.cause && s.lastSeenAt
+        ? offlineCauseText(t, s.cause, clockAt(i18n.language, s.lastSeenAt), "line", terminalInstall(m))
+        : device
+          ? taskLimitLine(t, device, mayChangeTasks(device, meId ?? "", can(org, "configure")))
+          : null;
   const egressIp = managed && m.online ? (m.egress?.ip ?? null) : null;
   const flag = egressIp ? countryFlagSvg(m.egress?.country) : null;
 
@@ -338,6 +344,15 @@ function MachinePage({ machineId }: { machineId: string }) {
               <CommandBlock command={RUNNER_UPDATE_COMMAND} />
             </>
           ) : null}
+        </>
+      ) : null}
+
+      {m.canManage && s?.kind === "offline" && s.elsewhere && terminalInstall(m) ? (
+        <>
+          <Gap />
+          <GroupedFooter>{t("devices.bringBack")}</GroupedFooter>
+          <Gap />
+          <CommandBlock command={pairCommand(serverUrl())} />
         </>
       ) : null}
 
@@ -465,6 +480,7 @@ function MachinePage({ machineId }: { machineId: string }) {
               />
             ) : null}
           </GroupedList>
+          <SignedOutRows agentIds={m.agents.map((a) => a.id)} />
         </>
       ) : null}
       {/* Nobody in the workspace changes what its own computer allows, admins included. */}
@@ -823,7 +839,7 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
   const { t } = useTranslation();
   const api = useApi();
   const toast = useToast();
-  const orgId = useOrgId();
+  const { orgId, org } = useOrg();
   const oneClick = toolOneClick(m, useMeId());
   const actions = useBrowserHandoffMutations(orgId);
   const agentIds = m.agents.map((a) => a.id);
@@ -848,8 +864,18 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
   if (!access && !m.browser) return null;
   const switchedOn = access?.tools.browser === true;
   const ready = switchedOn && m.browser?.available === true;
+  // Ready to start, but every start fails: the computer has no Google Chrome, nor a Chrome for Testing of the runner's.
+  const noChrome = switchedOn && m.browser?.chromeMissing === true;
   const command = commandInReason(m.browser?.reason);
-  const status = ready ? "ready" : !switchedOn ? "off" : command ? "needsCommand" : "notReady";
+  const status = noChrome
+    ? "needsChrome"
+    : ready
+      ? "ready"
+      : !switchedOn
+        ? "off"
+        : command
+          ? "needsCommand"
+          : "notReady";
   const uses = m.agents.flatMap((a, i) => {
     const h = handoffs[i];
     return h && isOpenHandoff(h) ? [{ agent: a, open: h }] : [];
@@ -888,7 +914,7 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
         <GroupedRow
           icon="globe"
           label={t(`browser.machine.${status}`)}
-          {...(ready && m.browser?.chrome ? { value: m.browser.chrome } : {})}
+          {...(ready && !noChrome && m.browser?.chrome ? { value: m.browser.chrome } : {})}
         />
         {switchedOn && canReduceAccess(m) ? (
           <GroupedRow icon="x" label={t("browser.machine.turnOffLabel")} labelLines={2} danger onPress={onTurnOff} />
@@ -918,6 +944,31 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
             <CommandBlock command={toolOnCommand(m, "browser")} />
           </>
         )
+      ) : null}
+      {noChrome ? (
+        <>
+          <GroupedFooter>
+            {t("browser.machine.noChrome", { computer: computerName(t, org?.name ?? "", m, isPersonal(org)) })}
+          </GroupedFooter>
+          <Gap />
+          <Button
+            variant="secondary"
+            size="sm"
+            label={t("browser.chrome.get")}
+            onPress={() => openPage(CHROME_DOWNLOAD_URL)}
+          />
+        </>
+      ) : ready && m.browser?.chromeForTesting ? (
+        <>
+          <GroupedFooter>{t("browser.machine.chromeForTesting")}</GroupedFooter>
+          <Gap />
+          <Button
+            variant="secondary"
+            size="sm"
+            label={t("browser.chrome.get")}
+            onPress={() => openPage(CHROME_DOWNLOAD_URL)}
+          />
+        </>
       ) : null}
       {switchedOn && !ready && m.browser?.reason ? (
         <>
@@ -1185,7 +1236,6 @@ export function FolderScreen({ machineId, path }: { machineId: string; path: str
 /** Renomear, pushed over a computer's page: its name (how people and agents see it); "Salvar" saves and goes back. */
 export function RenameMachineScreen({ machineId }: { machineId: string }) {
   const { t } = useTranslation();
-  const toast = useToast();
   const orgId = useOrgId();
   const machines = useMachines(orgId);
   const action = useMachineAction(orgId);
@@ -1204,7 +1254,6 @@ export function RenameMachineScreen({ machineId }: { machineId: string }) {
       {
         onSuccess: () => {
           successHaptic();
-          toast({ title: t("machines.renamed", { name: clean }), icon: "check" });
           leave();
           goBack();
         },

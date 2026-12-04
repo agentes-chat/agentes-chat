@@ -565,12 +565,12 @@ describe("dashboards in links, notifications and routines", () => {
   });
 
   test("Dashboards is a screen pushed from the home, never a tab; the tab bar stays as it was", () => {
-    const app = join(import.meta.dir, "..", "..", "app", "(app)", "(main)");
+    const app = join(import.meta.dir, "..", "..", "app", "(app)", "(main,sheet)");
     expect(existsSync(join(app, "dashboards.tsx"))).toBe(true);
     expect(existsSync(join(app, "(tabs)", "dashboards"))).toBe(false);
     expect(pushedByDefault("dashboards")).toBe(true);
     expect(readFileSync(join(app, "(tabs)", "_layout.tsx"), "utf8")).not.toContain("dashboards");
-    expect([...TAB_GLYPHS]).toEqual(["chats", "threads", "agents", "activity", "search"]);
+    expect([...TAB_GLYPHS]).toEqual(["chats", "drive", "agents", "activity", "search"]);
   });
 
   test("an alert or a failure opens its widget; a request to publish, its board", () => {
@@ -773,7 +773,7 @@ describe("one of many, on a pushed screen", () => {
     expect(screen).toContain("checked={checked(o.key)}");
     expect(screen).toContain("if (!pick) goBack();");
     expect(screen).toContain('t("filters.clearSearch")');
-    expect(existsSync(join(import.meta.dir, "../../app/(app)/(main)/option-pick.tsx"))).toBe(true);
+    expect(existsSync(join(import.meta.dir, "../../app/(app)/(main,sheet)/option-pick.tsx"))).toBe(true);
   });
 
   test("New widget's board, a widget's title and alert: pushed screens, never opened in place in a card", () => {
@@ -786,7 +786,7 @@ describe("one of many, on a pushed screen", () => {
     expect(widget).toContain('router.push(widgetEditHref(w.id, "alert"))');
     expect(widget).toContain("onPress: pickSchedule");
     expect(widget).not.toContain('open === "');
-    expect(existsSync(join(import.meta.dir, "../../app/(app)/(main)/widget-edit/[id].tsx"))).toBe(true);
+    expect(existsSync(join(import.meta.dir, "../../app/(app)/(main,sheet)/widget-edit/[id].tsx"))).toBe(true);
   });
 
   test("New widget: the card shows the widget, its settings are rows under it, the action at the page's foot", () => {

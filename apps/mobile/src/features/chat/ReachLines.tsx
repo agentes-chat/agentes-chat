@@ -5,6 +5,7 @@ import {
   channelsQuery,
   type ForeignMailbox,
   type Message,
+  useAgentCallChannel,
   useApi,
   useWidenAudience,
 } from "@agenteschat/client";
@@ -16,10 +17,13 @@ import {
   canEditAudience,
   modeOf,
   opensOthersPlan,
+  othersPrivateAgent,
+  planKeepsOut,
   unavailableNotice,
   widenQuestion,
 } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { firstName } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { type ReachEntry, reachKey, reachOf, reachOpens } from "@agenteschat/client/lib/reach";
 import { useQuery } from "@tanstack/react-query";
@@ -29,6 +33,9 @@ import { useTranslation } from "react-i18next";
 import { Alert, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, LineIcon, ROW_CARD_INSET, RowAction, Text, useTheme, useToast } from "@/ui";
+import { router } from "@/ui/navigation";
+import { chatHref } from "../links/logic";
+import { useOpenDm } from "../new/useOpenDm";
 import { useOrgId } from "../shared/hooks";
 import { roleIdsOf } from "../shared/owner";
 import { tapHaptic } from "../shared/parts";
@@ -195,13 +202,40 @@ export function LetMeTalkButton({ agent }: { agent: Agent }) {
 }
 
 /**
- * In place of the composer, in a conversation with an agent that doesn't answer me (who manages agents opens it): why,
- * and "Quero falar com ele" when I may let myself in.
+ * In place of the composer, in a conversation with an agent that doesn't answer me: a teammate's private agent that
+ * wrote me says whose it is, with the way to its owner (ADR 0085 addendum of 2026-11-29); otherwise (who manages agents opens
+ * it) why, and "Quero falar com ele" when I may let myself in.
  */
 export function AgentLocked({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
   const dir = useRowDirectory();
   const roles = useRowRoles();
+  const openDm = useOpenDm();
+  const owner =
+    othersPrivateAgent(agent) && !agent.ownerRoleId && agent.ownerUserId
+      ? dir.memberById.get(agent.ownerUserId)
+      : undefined;
+  if (owner) {
+    const name = firstName(owner.name);
+    return (
+      <View style={styles.locked}>
+        <Text variant="small" tone="muted" style={styles.lockedText}>
+          {t("audience.worksFor", { ...agentGrammar(agent.name), owner: name })}
+        </Text>
+        <View style={styles.letIn}>
+          <Button
+            variant="primary"
+            size="sm"
+            label={t("audience.messageOwner", { owner: name })}
+            onPress={() => {
+              tapHaptic();
+              openDm({ userId: owner.userId }, { push: true });
+            }}
+          />
+        </View>
+      </View>
+    );
+  }
   const notice = audienceNotice(
     t,
     agent,
@@ -219,6 +253,36 @@ export function AgentLocked({ agent }: { agent: Agent }) {
 }
 
 /**
+ * In place of the composer, in a DM with an agent my roles don't write to (`audience.no_dm`, ADR 0085 addendum of
+ * 2026-12-02), and on its page: why, and the channel to call it in (full width, the card's one button).
+ */
+export function AgentNoDm({ agent }: { agent: Agent }) {
+  const { t } = useTranslation();
+  const orgId = useOrgId();
+  const channel = useAgentCallChannel(orgId, agent.id);
+  return (
+    <View style={styles.locked}>
+      <Text variant="small" tone="muted" style={styles.lockedText}>
+        {t("audience.notice.noDm", agentGrammar(agent.name))}
+      </Text>
+      {channel ? (
+        <Button
+          variant="primary"
+          size="sm"
+          wide
+          wrap
+          label={t("audience.goToChannel", { channel: channel.name })}
+          onPress={() => {
+            tapHaptic();
+            router.push(chatHref(channel.id));
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/**
  * Over the composer, as the web's line under my message: why each agent my message here named won't answer me
  * (`agent.unavailable`), in my words.
  */
@@ -227,10 +291,14 @@ export function UnavailableLines({ notices }: { notices: AgentUnavailableEvent[]
   const { colors } = useTheme();
   const dir = useRowDirectory();
   const roles = useRowRoles();
-  if (notices.length === 0) return null;
+  // Its plan's: the line under my message says it, with the way out (`TalkAskLines`).
+  const shown = notices.filter(
+    (n) => n.code !== "audience.plan_owner_only" || !planKeepsOut(dir.agentById.get(n.agentId)),
+  );
+  if (shown.length === 0) return null;
   return (
     <View style={styles.unavailable} accessibilityLiveRegion="polite">
-      {notices.map((n) => (
+      {shown.map((n) => (
         <View key={n.agentId} style={styles.unavailableRow}>
           <LineIcon name="lock" size={13} color={colors.muted} variant="footnote" />
           <Text variant="footnote" tone="muted" style={styles.grow}>

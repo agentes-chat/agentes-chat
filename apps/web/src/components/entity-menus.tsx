@@ -11,7 +11,7 @@ import {
 } from "@agenteschat/client";
 import { hidesAgentPage } from "@agenteschat/client/lib/agent-facts";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
-import { editsAgent, managesAgent, opensDm } from "@agenteschat/client/lib/audience";
+import { editsAgent, managesAgent, startsDm } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { leavesChannel, managesChannel } from "@agenteschat/client/lib/permissions";
@@ -25,6 +25,7 @@ import { useMyRoleIds } from "@/hooks/useMyRoleIds";
 import { useSidebarFavorites } from "@/hooks/useSidebarPins";
 import { requestChannelDetails } from "@/lib/channel-details";
 import { copyText, type MenuEntry } from "@/lib/context-menu";
+import { publicOrigin } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
 import { useLiveStore } from "@/realtime/context";
 import { useOpenAgentPanel } from "./agent-panel-context";
@@ -39,7 +40,8 @@ import { isStoppable, useStopRun } from "./StopRun";
  * "…": a channel, an agent, a person. Each lists only what the app does and what the viewer may do.
  */
 
-const linkTo = (path: string) => `${window.location.origin}${path}`;
+// The address people open, also from the desktop app's own server at its loopback address (ADR 0265 §5).
+const linkTo = (path: string) => `${publicOrigin()}${path}`;
 
 /** An archived channel back as it was (the archive's Desfazer, Canais arquivados' Restaurar): it opens again. */
 export function useRestoreChannel() {
@@ -262,7 +264,7 @@ export function useChannelMenu() {
 }
 
 /**
- * An agent (sidebar row, its face or name in a message, its card's ⋯): talk (where its DM opens for me, `opensDm`), its
+ * An agent (sidebar row, its face or name in a message, its card's ⋯): talk (where its DM opens for me, `startsDm`), its
  * profile, its computer (`openComputer`, where the caller knows this person may open it), mention, copy @, mark its DM
  * read, edit (who edits it), its link, stop while it works, its id.
  */
@@ -308,9 +310,9 @@ export function useAgentMenu() {
       });
     return [
       { kind: "header", label: a.name },
-      // Its DM only where the server opens it: someone's private agent, or one I only edit, would refuse it (ADR 0085
-      // addendum of 2026-11-17).
-      ...(opensDm(a)
+      // Its DM only where the server opens it for me to write: someone's private agent, or one I only edit, would refuse
+      // it (ADR 0085 addendum of 2026-11-17), and so would my roles without `dm_agents`.
+      ...(startsDm(org, a)
         ? ([
             {
               kind: "item",
