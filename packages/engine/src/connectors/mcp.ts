@@ -17,6 +17,7 @@ import { type GitHubAppAccess, githubCallAuth, githubListingHeaders } from "../g
 import { githubItemOfCall, recordGitHubItem } from "../git/github-events";
 import { creditedMessage, runCoAuthors, signatureLine, signedBody } from "../git/signature";
 import type { Judge } from "../judge";
+import { reducePictureForModel, sizeOf } from "../model-image";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
 import { replyThreadOf } from "../runs";
 import { maskValues } from "../tool-detail";
@@ -116,14 +117,15 @@ type McpContent = { type: string; text?: string; data?: unknown; mimeType?: unkn
 
 /**
  * A result's `image` blocks as pictures for the model, up to `MODEL_IMAGE_BYTES` in all, each typed by its own bytes
- * (the APIs refuse one sent under another type), and the words standing in each block's place, by its index.
+ * (the APIs refuse one sent under another type), and the words standing in each block's place, by its index. One that
+ * doesn't fit what is left goes as a reduced copy (`reducePictureForModel`) when that fits.
  */
-function mcpPictures(content: McpContent[]): { images: ToolImage[]; notes: Map<number, string> } {
+async function mcpPictures(content: McpContent[]): Promise<{ images: ToolImage[]; notes: Map<number, string> }> {
   const images: ToolImage[] = [];
   const notes = new Map<number, string>();
   let total = 0;
-  content.forEach((c, i) => {
-    if (c.type !== "image" || typeof c.data !== "string") return;
+  for (const [i, c] of content.entries()) {
+    if (c.type !== "image" || typeof c.data !== "string") continue;
     const bytes = Buffer.from(c.data, "base64");
     const type = sniffModelImage(bytes);
     if (!type) {
@@ -131,20 +133,30 @@ function mcpPictures(content: McpContent[]): { images: ToolImage[]; notes: Map<n
         i,
         `[image${typeof c.mimeType === "string" ? ` (${c.mimeType})` : ""}: not a PNG, JPEG, GIF or WebP, so not shown to you]`,
       );
-      return;
+      continue;
     }
-    if (total + bytes.byteLength > MODEL_IMAGE_BYTES) {
+    if (total + bytes.byteLength <= MODEL_IMAGE_BYTES) {
+      total += bytes.byteLength;
+      // Encoded again: a server may wrap its base64 in lines, which an API refuses.
+      images.push({ mediaType: type, data: bytes.toString("base64") });
+      notes.set(i, "[image: shown to you with this result]");
+      continue;
+    }
+    const copy = await reducePictureForModel(bytes);
+    if (!copy || total + copy.bytes.byteLength > MODEL_IMAGE_BYTES) {
       notes.set(
         i,
         `[image of ${formatBytes(bytes.byteLength)}: past the ${formatBytes(MODEL_IMAGE_BYTES)} of pictures an AI is shown at once, so not shown to you]`,
       );
-      return;
+      continue;
     }
-    total += bytes.byteLength;
-    // Encoded again: a server may wrap its base64 in lines, which an API refuses.
-    images.push({ mediaType: type, data: bytes.toString("base64") });
-    notes.set(i, "[image: shown to you with this result]");
-  });
+    total += copy.bytes.byteLength;
+    images.push({ mediaType: "image/jpeg", data: Buffer.from(copy.bytes).toString("base64") });
+    notes.set(
+      i,
+      `[image of ${formatBytes(bytes.byteLength)} (${sizeOf(copy.original)}): past the ${formatBytes(MODEL_IMAGE_BYTES)} of pictures an AI is shown at once, so shown to you with this result as a reduced copy (${sizeOf(copy)})]`,
+    );
+  }
   return { images, notes };
 }
 
@@ -179,7 +191,7 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
         structuredContent?: unknown;
         _meta?: Record<string, unknown>;
       };
-      const pictures = mcpPictures(res.content ?? []);
+      const pictures = await mcpPictures(res.content ?? []);
       // GitHub's `get_file_contents` sends the file itself as an embedded resource next to a one-line text block.
       const parts = (res.content ?? []).map((c, i) =>
         c.type === "text"
