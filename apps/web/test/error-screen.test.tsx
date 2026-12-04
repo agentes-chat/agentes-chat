@@ -14,14 +14,8 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { ErrorState } from "@/components/Loading";
 import { createI18n } from "@/i18n";
 import { createVersionWatch, reloadForNewVersion, resetVersionReload, startVersionWatch } from "@/lib/app-version";
-import {
-  catchEarlyErrors,
-  type ErrorSdk,
-  foreignStack,
-  reportContexts,
-  reportError,
-  startErrorReports,
-} from "@/lib/error-reports";
+import { catchEarlyErrors, type ErrorSdk, foreignStack, reportError, startErrorReports } from "@/lib/error-reports";
+import { reportContexts } from "@/lib/report-contexts";
 import { Route as RootRoute } from "@/routes/__root";
 import { createFakeApi } from "./fake-api";
 import { renderPage, screen, settle } from "./render";

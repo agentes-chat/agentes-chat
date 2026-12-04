@@ -3,7 +3,8 @@ import type { ErrorReportsConfig } from "@agenteschat/client";
 import { captureException, type Event, init, setContext, setTags, setUser } from "@sentry/browser";
 import { reloadingForNewVersion } from "./app-version";
 import { desktopReportTags } from "./desktop";
-import { appFiles, type ErrorSdk, foreignStack, reportContexts, shortErrorId } from "./error-reports";
+import { appFiles, type ErrorSdk, foreignStack, shortErrorId } from "./error-reports";
+import { reportContexts } from "./report-contexts";
 
 /**
  * A frame of an inline script, or of a script an extension injected into the page, names the page it ran on as its
