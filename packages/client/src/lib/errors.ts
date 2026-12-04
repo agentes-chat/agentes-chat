@@ -967,6 +967,19 @@ export function answerWithin<T>(promise: Promise<T>, ms: number): Promise<T> {
 /** No answer from the server: none at all (`NetworkError`), or only the proxy's while it restarts or is down. */
 export const noAnswer = (error: unknown) => error instanceof NetworkError || serverUnreachable(error);
 
+/** A throw that is the network's: `fetch` reached no server (`NetworkError`, React Native's "Network request failed"). */
+export const networkThrow = (error: unknown) =>
+  error instanceof NetworkError || (error instanceof TypeError && /network|fetch/i.test(error.message));
+
+/**
+ * A failure of the device's own, worth its error report: not an answer of the server's (it reports its own failures),
+ * not the network's, and not a request stopped on purpose or by its timer.
+ */
+export const deviceFailure = (error: unknown) =>
+  !(error instanceof ApiError) &&
+  !networkThrow(error) &&
+  !(error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError"));
+
 /**
  * A known server code in the person's language, and any other limit (a 429, or `rate_limited`) as "too many tries",
  * since the server says those in English. Null for anything else (the caller keeps its own words). `locale`
