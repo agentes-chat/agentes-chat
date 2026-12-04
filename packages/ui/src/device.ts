@@ -34,6 +34,23 @@ const MAC_FUNCTION_KEY_RE = /[\uF700-\uF747]/g;
 export const stripMacFunctionKeys = (text: string) =>
   MAC_FUNCTION_KEY_TEST.test(text) ? text.replace(MAC_FUNCTION_KEY_RE, "") : text;
 
+/** Takes stray macOS function-key characters out of a focused text field, keeping the caret, and says so with an input event. */
+export function sweepMacFunctionKeys(field: Element | null) {
+  if (!(field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement)) return;
+  const raw = field.value;
+  if (!MAC_FUNCTION_KEY_TEST.test(raw)) return;
+  const caret = stripMacFunctionKeys(raw.slice(0, field.selectionStart ?? raw.length)).length;
+  // The prototype's setter: React tracks the value it set itself and would ignore an input event after a plain write.
+  const proto = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(field, stripMacFunctionKeys(raw));
+  try {
+    field.setSelectionRange(caret, caret);
+  } catch {
+    // A field with no caret (email, number): only its value changes.
+  }
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 let byKeys = false;
 let tracked: Document | null = null;
 
@@ -75,6 +92,18 @@ export function trackInput() {
     },
     true,
   );
+  // The macOS app's WebKit also puts the arrow's character in the field by a way no event above sees (the box shows,
+  // the field's state never had it). After an arrow or a composition, the focused text field is swept: the
+  // character goes, the caret stays, and an input event tells the field's owner (React's onChange) the new value.
+  const sweep = () => setTimeout(() => sweepMacFunctionKeys(document.activeElement), 0);
+  document.addEventListener(
+    "keyup",
+    (e) => {
+      if (MOVES.has(e.key)) sweep();
+    },
+    true,
+  );
+  document.addEventListener("compositionend", sweep, true);
   // While the key is down, not only during its event: Radix's roving focus (a menu's arrows) moves it in a timeout.
   let moving = false;
   document.addEventListener(
