@@ -14570,6 +14570,14 @@ export const en = {
     thousand: "k",
     building: "Putting it together…",
     openBig: "Open large",
+    /** The ↗ of a panel or a page open beside its conversation, and in the "…" of its card there: the viewer's window. */
+    openWindow: "Open in a window",
+    /** The × of a panel or a page open beside its conversation. */
+    closeBig: "Close",
+    /** On the bar of an agent's page open beside its conversation: a click on a block of the page quotes it. */
+    pickBlock: "Select block",
+    pickBlockHint: "Click a block on the page to quote it. Esc to stop.",
+    downloadAs: "Download as {{format}}",
     keep: "Keep in Drive",
     kept: "Kept in Drive",
     inDrive: "In Drive",
