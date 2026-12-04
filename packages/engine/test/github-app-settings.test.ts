@@ -11,6 +11,7 @@ import {
   githubAppManifest,
   issueGitHubLinkState,
   issueManifestState,
+  linkRedirectUri,
   missingGitHubAppEvents,
   readGitHubLinkState,
   readManifestState,
@@ -51,6 +52,40 @@ const settingsOf = (fx: Fixture, extra: { env?: GitHubAppConfig | null; now?: ()
   });
 
 describe("the server's GitHub App (ADR 0156)", () => {
+  test("its callback URLs: the owner's additions are kept beside the manifest's, and another process reads them", async () => {
+    f = await setup();
+    const settings = settingsOf(f);
+    await settings.ready();
+    expect(await settings.addCallbacks(["https://chat.example.com/api/app/github-app/callback"], f.owner.id)).toBe(
+      false,
+    );
+    const old = "https://agentes-mini.tail1234.ts.net:8443/api/app/github-app/callback";
+    const now = "https://agentes-mini.tail1234.ts.net/api/app/github-app/callback";
+    await settings.save({ ...MADE, callbackUrls: [old] }, f.owner.id);
+    expect(await settings.addCallbacks([now, old], f.owner.id)).toBe(true);
+    expect(settings.current()?.callbackUrls).toEqual([old, now]);
+    const elsewhere = settingsOf(f);
+    await elsewhere.ready();
+    expect(elsewhere.current()).toMatchObject({ appId: MADE.appId, callbackUrls: [old, now] });
+    await expect(settingsOf(f, { env: MADE }).addCallbacks([now], f.owner.id)).rejects.toMatchObject({
+      code: "github_app_env",
+    });
+  });
+
+  test("where linking sends a person back: here when GitHub has it or nobody knows, else another port of this name", () => {
+    const site = "https://agentes-mini.tail1234.ts.net";
+    const here = `${site}/api/app/github-app/callback`;
+    const port = `${site}:8443/api/app/github-app/callback`;
+    expect(linkRedirectUri(site, null)).toBe(here);
+    expect(linkRedirectUri(`${site}/`, [port, here])).toBe(here);
+    expect(linkRedirectUri(site, [port])).toBe(port);
+    expect(linkRedirectUri(`${site}:8443`, [here])).toBe(here);
+    expect(linkRedirectUri(site, ["https://other.tail1234.ts.net/api/app/github-app/callback"])).toBeNull();
+    expect(linkRedirectUri(site, ["http://agentes-mini.tail1234.ts.net:3000/api/app/github-app/callback"])).toBeNull();
+    expect(linkRedirectUri("http://localhost:3001", ["http://localhost:3000/api/app/github-app/callback"])).toBeNull();
+    expect(linkRedirectUri(site, ["not a url"])).toBeNull();
+  });
+
   test("env wins: it is the app, and nothing is saved over it", async () => {
     f = await setup();
     const env = { ...MADE, appId: "1", slug: "env-app" };
