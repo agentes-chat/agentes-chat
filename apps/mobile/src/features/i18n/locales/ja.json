@@ -94,11 +94,14 @@
   },
   "tabs": {
     "chats": "チャット",
-    "threads": "スレッド",
     "agents": "エージェント",
     "activity": "受信トレイ",
     "search": "検索",
     "withCount": "{{label}}、{{count}}"
+  },
+  "dock": {
+    "goTo": "移動",
+    "goToWaiting": "{{label}}、{{waiting}}"
   },
   "home": {
     "greeting": {
@@ -121,7 +124,6 @@
     "cancelAheadText": "予定の時刻に実行されません。後で行うには、エージェントが求めたときにもう一度承認してください。",
     "asksIn": "があなたの承認を求めています · #{{channel}}",
     "asksYou": "があなたの承認を求めています",
-    "expiresIn_other": "あと{{count}}分で期限切れ",
     "refuse": "却下",
     "approve": "承認",
     "hold": "長押しして承認",
@@ -140,6 +142,13 @@
       "why": "理由",
       "service": "サービス",
       "nextTime": "次回以降"
+    },
+    "fromMailbox": "{{from}}から",
+    "details": {
+      "does": "{{name}}が行うこと",
+      "exact": "今回だけ、この値で実行します。実際の呼び出し: `{{call}}`",
+      "from": "依頼元",
+      "asked": "依頼日時"
     },
     "whyPlaceholderF": "理由は？ 任意ですが、{{name}}が学びます",
     "whyPlaceholderM": "理由は？ 任意ですが、{{name}}が学びます",
@@ -756,8 +765,7 @@
     "section": {
       "missions": "ミッション",
       "threads": "スレッド"
-    },
-    "splitEmpty": "スレッドはここに表示されます。"
+    }
   },
   "agents": {
     "title": "エージェント",
@@ -1004,6 +1012,7 @@
       "notifications": "通知, プッシュ, バッジ",
       "approvals": "承認, 委任",
       "start": "開く, ホーム, 最初の画面",
+      "homeLayout": "ホーム, セクション, 非表示, 隠す, 順序, ウィジェット, お気に入り",
       "activity": "ツール, エージェントがしたこと",
       "chatLook": "吹き出し, メッセージ, 会話",
       "wallpaper": "背景, 壁紙, 写真",
@@ -1030,6 +1039,21 @@
       "import": "エクスポート, インポート, 移行",
       "audit": "ログ, 履歴"
     }
+  },
+  "homeLayout": {
+    "title": "チャットをカスタマイズ",
+    "top": "上部",
+    "field": "{{name}}の入力欄",
+    "fieldHint": "タイトルのすぐ下で{{name}}と話せます",
+    "parts": "表示する項目",
+    "widgetsHint": "エージェントのウィジェット",
+    "always": "常に表示",
+    "hint": "ハンドルを長押ししてドラッグすると順序を変えられます。チャットの一覧は常に表示されます。この端末にだけ適用されます。",
+    "reset": "デフォルトに戻す",
+    "move": "{{name}}を移動",
+    "hide": "チャットで非表示",
+    "hidden": "{{name}}をチャットから外しました",
+    "options": "{{name}}のオプション"
   },
   "me": {
     "title": "あなた",
@@ -1073,7 +1097,6 @@
     "fromWorkspace": "ワークスペースから",
     "issues": "タスク",
     "issuesWithMe_other": "あなた担当: {{count}}件",
-    "drive": "Drive",
     "connectors": "コネクタとMCP",
     "preferences": "環境設定",
     "editProfile": "プロフィールを編集",
@@ -1116,14 +1139,21 @@
     "teamServerFoot": "どのワークスペースからも抜けません。チームのサーバーがリストに加わり、そこでのアカウントで使えます。",
     "workspacesHoldHint": "長押しでワークスペースを切り替え",
     "workspacesSheetFoot": "すべてにログインしたままです。それぞれの通知がここに届きます。",
-    "addWorkspaceTeamShort": "チームのサーバーに参加",
+    "addWorkspaceTeamShort": "サーバーにサインイン",
     "addWorkspaceTeamSubShort": "アドレスかコンピューターのQRコード",
     "addWorkspaceFoot": "どのワークスペースからも抜けません。",
-    "addAccount": "別のアカウントにログイン",
-    "addAccountSub": "{{host}} で、このアカウントのまま",
+    "addAccount": "別のアカウントを追加",
+    "addAccountSub": "{{host}} に別の人としてサインイン、今のアカウントはそのまま",
     "accountNoWorkspace": "ワークスペースはまだありません",
-    "teamServerLeadShort": "チームがブラウザで開いているアドレスです。",
-    "teamServerQuestion": "チームのアドレスは？",
+    "teamServerLeadShort": "ブラウザで開くものと同じです。",
+    "teamServerQuestion": "サーバーのアドレスは？",
+    "computerSignIn": {
+      "title": "コンピューターでサインイン",
+      "stepOpen": "コンピューターで {{server}} を開きます。",
+      "stepCode": "サインインページで {{ask}} を選び、このコードを入力します。",
+      "stepLink": "このリンクを自分に送って、コンピューターで開きます。",
+      "share": "リンクを共有"
+    },
     "account": {
       "title": "アカウント",
       "save": "OK",
@@ -1132,8 +1162,6 @@
       "fromCamera": "写真を撮る",
       "removePhoto": "写真を削除",
       "noCamera": "カメラへのアクセスがありません",
-      "photoSaved": "写真を保存しました",
-      "photoRemoved": "写真を削除しました",
       "photoFailed": "写真をアップロードできませんでした",
       "photoTooBig": "写真が大きすぎます。別の写真をお試しください。",
       "name": "名前",
@@ -1633,7 +1661,6 @@
       "forgotten": "忘れました"
     },
     "thinks": "使用しているAI",
-    "asksApproval": "あなたの承認を求めています",
     "uses": {
       "title": "使えるもの",
       "title_female": "使えるもの",
@@ -1913,7 +1940,6 @@
       "shareNote": "スマートフォンを共有しても、{{host}}は共有されません。",
       "showHow": "やり方を見る",
       "name": "名前",
-      "renamed": "名前を{{name}}に変更しました",
       "stop": "{{name}}を停止",
       "stopTitle": "{{device}}で{{name}}を停止しますか？",
       "stopText": "実行中の処理はすぐに停止します。あとでもう一度依頼できます。",
@@ -2758,6 +2784,28 @@
       "title": "タイトル",
       "titlePlaceholder": "ウィジェットの短い名前",
       "titleSaved": "タイトルを保存しました"
+    },
+    "example": {
+      "stats1": "訪問者",
+      "stats2": "表示",
+      "stats3": "セッション",
+      "rank1": "直接",
+      "rank2": "検索",
+      "rank3": "ソーシャル",
+      "rank4": "メール",
+      "rank5": "広告",
+      "status1": "サイト",
+      "status2": "ログイン",
+      "status3": "支払い",
+      "statusSlow": "10分前から遅い",
+      "funnel1": "訪問",
+      "funnel2": "登録",
+      "funnel3": "試用",
+      "funnel4": "支払い済み",
+      "share1": "チーム",
+      "share2": "個人",
+      "share3": "企業",
+      "share4": "無料"
     },
     "formatAuto": "{{name}}が最適なものを選びます",
     "newWidget": {

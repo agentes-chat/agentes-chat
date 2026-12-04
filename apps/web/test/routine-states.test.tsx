@@ -742,7 +742,7 @@ describe("Rotinas: the form's two plain questions", () => {
 });
 
 describe("Approval cards: why, and asked while nobody watched", () => {
-  test("the request: the agent's why in its words, then the action, then the routine that asked", async () => {
+  test("the request: the action, then the agent's why in its words, then the routine that asked", async () => {
     const state = seedState();
     const first = state.approvals[0];
     if (first) {
@@ -755,12 +755,13 @@ describe("Approval cards: why, and asked while nobody watched", () => {
     // Where it came from is with the rest of the action, behind "Ver detalhes".
     await act(async () => fireEvent.click(within(group).getByRole("button", { name: "Ver detalhes" })));
     const text = group.textContent ?? "";
-    const why = text.indexOf("O PR #42 corrige o login");
+    // The action first, as the card's head, then the agent's why, then the routine that asked (ADR 0273).
     const action = text.indexOf("Fazer um merge");
+    const why = text.indexOf("O PR #42 corrige o login");
     const origin = text.indexOf("rotina «Revisar PRs»");
-    expect(why).toBeGreaterThan(-1);
-    expect(action).toBeGreaterThan(why);
-    expect(origin).toBeGreaterThan(action);
+    expect(action).toBeGreaterThan(-1);
+    expect(why).toBeGreaterThan(action);
+    expect(origin).toBeGreaterThan(why);
   });
 });
 
@@ -806,7 +807,7 @@ describe("Chat: what a routine found", () => {
     const row = screen()
       .getAllByRole("article")
       .find((a) => a.textContent?.includes("Achei 3 erros novos")) as HTMLElement;
-    const tag = within(row).getByRole("link", { name: "Rotina «Sentry diário»" });
+    const tag = within(row).getByRole("link", { name: "Sentry diário" });
     // A new tab still lands on Rotinas with the routine open; a click opens it here, over the conversation.
     expect(tag.getAttribute("href")).toContain("open=rt-s");
     await click(tag);
@@ -853,7 +854,7 @@ describe("Chat: what a routine found", () => {
     const { api } = withRoutines([routine({ id: "rt-bd", name: "Resumo da manhã" })], runs, state);
     const { router } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(6);
-    await click(screen().getByRole("link", { name: "Rotina «Resumo da manhã»" }));
+    await click(screen().getByRole("link", { name: "Resumo da manhã" }));
     await settle(4);
     const dialog = screen().getByRole("dialog", { name: "Resumo da manhã" });
     await runsTab(dialog);

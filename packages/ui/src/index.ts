@@ -95,6 +95,7 @@ export {
 export { AgentSticker, type AgentStickerProps } from "./components/AgentSticker";
 export { AppMark } from "./components/AppMark";
 export { ApprovalCard, type ApprovalCardProps, type ApprovalStatus } from "./components/ApprovalCard";
+export { AgentAura } from "./components/Aura";
 export { type AutonomyKind, AutonomyPixels, drawAutonomy } from "./components/AutonomyPixels";
 export {
   type AgentState,
@@ -281,7 +282,6 @@ export {
   type OptionListItem,
   type OptionListProps,
 } from "./components/OptionList";
-export { OrbitGlyph } from "./components/OrbitGlyph";
 export { PageHeader, type PageHeaderProps } from "./components/PageHeader";
 export {
   PixelDone,
@@ -343,7 +343,6 @@ export {
   type BrowserPixelKind,
   BrowserStrip,
   CriteriaPixels,
-  ExpiryFuse,
   type MonthDay,
   MonthRuns,
   PageSilhouette,
@@ -359,9 +358,9 @@ export {
   RunStrip,
   SkyStrip,
   STRIP_CELL,
-  WorkSweep,
 } from "./components/RunPixels";
 export { SavedNote } from "./components/SavedNote";
+export { ScrollArea, type ScrollAreaProps } from "./components/ScrollArea";
 export { AgentSearching } from "./components/SearchPixels";
 export { SearchSelect, type SearchSelectLabels, type SearchSelectProps } from "./components/SearchSelect";
 export { Segmented, type SegmentedOption, SplitButton } from "./components/Segmented";
@@ -496,7 +495,9 @@ export {
   useHoverCard,
 } from "./hooks/useHoverCard";
 export { HOVERLESS, matchesNow, TOUCH, useMatchMedia } from "./hooks/useMatchMedia";
+export { useNearScreen } from "./hooks/useNearScreen";
 export { useNow } from "./hooks/useNow";
+export { useScrollEdges } from "./hooks/useScrollEdges";
 export { type ScrollSides, useScrollSides } from "./hooks/useScrollSides";
 export { Icon, type IconName, type IconProps, iconNames, icons } from "./icons/Icon";
 export { arriveAfter, crossFade, glideHeight, MorphRoom, useMorph } from "./motion";
@@ -606,14 +607,16 @@ export {
   type ChartTipAt,
   DitherLine,
   fillEnds,
+  lineAreaClip,
   paintCells,
   paintLineArea,
   useChartCursor,
+  useElementSize,
   useElementWidth,
 } from "./widgets/ChartPieces";
 export { formatWidgetNumber, formatWithUnit, seriesTip, useCountUp, widgetDigits } from "./widgets/format";
 export { ditherTile, WIDGET_CELL, widgetTileVars, widgetTones } from "./widgets/tiles";
-export { BuildingDither, WidgetBody, type WidgetBodyProps } from "./widgets/WidgetBody";
+export { BuildingDither, WidgetBody, type WidgetBodyProps, type WidgetWords } from "./widgets/WidgetBody";
 export {
   type CardBoardLabels,
   WidgetBleed,

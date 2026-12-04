@@ -1126,6 +1126,10 @@
             "type": ["string", "null"],
             "description": "`lastUsedAt` without its people's visit: the latest of the workspace's runs and this computer's tasks of the last 7 days and the last time something wanted it. A wake on a guess (`machine.wake_wanted` with `why: intent`) not followed by any of these is no use of it. Null for every other computer, or when nothing says."
           },
+          "routineDueAt": {
+            "type": ["string", "null"],
+            "description": "When the workspace's computer is next needed by a routine: the soonest firing of an active scheduled or one-time routine (reminders left out) of an agent that works on it, its spread past the slot included. Pausing, editing or deleting a routine changes it at once; a slot just past stays until it fires, within minutes. Have the computer awake by then. Null for every other computer, or when none is due."
+          },
           "orgId": {
             "type": "string",
             "format": "uuid"
@@ -1244,6 +1248,7 @@
           "busy",
           "lastUsedAt",
           "workedAt",
+          "routineDueAt",
           "orgId",
           "executors",
           "accounts",
@@ -7849,7 +7854,7 @@
               "properties": {
                 "group": {
                   "type": ["string", "null"],
-                  "description": "What `groupBy` names: an agent's id (null: calls made for the workspace, like routing), a UTC day (`2026-01-31`), the start of a UTC hour, a model, a provider, or who it is billed to."
+                  "description": "What `groupBy` names: an agent's id (null: calls made for the workspace, like routing), a UTC day (`2026-01-31`), the start of a UTC hour, a model, a provider, who it is billed to, or what it was for."
                 },
                 "billedTo": {
                   "type": "string",
@@ -14697,11 +14702,11 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["agent", "day", "hour", "model", "provider", "payer"],
-              "description": "`payer`: who it is billed to. Absent: the total alone."
+              "enum": ["agent", "day", "hour", "model", "provider", "payer", "purpose"],
+              "description": "`payer`: who it is billed to. `purpose`: what a call was for: a platform judgment's kind (`follow_through`, `router`; judgments asked together are joined with `+`), else the model asked for. Absent: the total alone."
             },
             "required": false,
-            "description": "`payer`: who it is billed to. Absent: the total alone.",
+            "description": "`payer`: who it is billed to. `purpose`: what a call was for: a platform judgment's kind (`follow_through`, `router`; judgments asked together are joined with `+`), else the model asked for. Absent: the total alone.",
             "name": "groupBy",
             "in": "query"
           },

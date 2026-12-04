@@ -22,6 +22,7 @@ import {
   type AccountKind,
   type AccountLoginFailure,
   type AccountLoginState,
+  type AccountSignOut,
   type AuthMethod,
   accountCodeAad,
   CURSOR_KEY_PROVIDER,
@@ -37,11 +38,14 @@ import {
   OWN_USAGE_ID,
   type OwnPlanUsage,
   type PlanUsage,
+  type ProviderFailureCause,
+  parseAccountSignOut,
   providerOrgIdOf,
   providerOrgNameOf,
   type RunnerAccountInfo,
   SHARED_LOGIN_REFUSED,
   TOKEN_RECHECK_MS,
+  USAGE_PROBE_KINDS,
   type WireSecretBox,
 } from "@agenteschat/adapters/machine-protocol";
 import { cutAtWord, errorLineOf, redactCommon } from "@agenteschat/adapters/redact";
@@ -75,7 +79,7 @@ import { ConsoleDecoder } from "./console-text";
 import { prepareDevinHome } from "./devin-home";
 import { egressProxyEnv } from "./egress-relay";
 import { errnoCode, RunnerError } from "./errors";
-import { killTree } from "./exec";
+import { endTree, killTree } from "./exec";
 import {
   AGY_BIN,
   CURSOR_BIN,
@@ -95,7 +99,7 @@ import {
 } from "./executors";
 import { readSmallJson, writeJson } from "./json-file";
 import {
-  antigravityUsage,
+  checkClaudeSignIn,
   checkClaudeToken,
   codexUsage,
   fetchPlanKeyUsage,
@@ -504,6 +508,8 @@ export type AccountGrant =
   | ({ kind: "agy_auth" } & AgySignIn)
   /** A Grok Build sign-in for all agents: root's `auth.json`, copied in (`placeGrokAuth`), refreshed copies coming back. */
   | { kind: "grok_auth"; auth: string }
+  /** An OpenCode key for all agents (protocol 104): root's `opencode-key.json`, in the turn's env alone. */
+  | { kind: "opencode_key"; key: string }
   /** A Claude sign-in several agents share: its CLI is root's, so a task only prepares here (`tasks.ts`). */
   | { kind: "hosted" }
   | { kind: "none" };
@@ -518,6 +524,9 @@ export function grantOf(v: unknown): AccountGrant | null {
   }
   if (g?.kind === "key" && isPlanId(g.provider) && typeof g.key === "string" && g.key) {
     return { kind: "key", provider: g.provider, key: g.key };
+  }
+  if (g?.kind === "opencode_key" && typeof g.key === "string" && CURSOR_KEY.test(g.key)) {
+    return { kind: "opencode_key", key: g.key };
   }
   const agy = g?.kind === "agy_auth" ? agySignInFrom(g) : null;
   if (agy) return { kind: "agy_auth", ...agy };
@@ -864,6 +873,8 @@ export interface AccountSignIn {
   planKey?: { provider: PlanId; key: string };
   /** A token root keeps (protocol 29): on descriptor 3 only (`TOKEN_FD_ENV`), never in an env. */
   token?: string;
+  /** An OpenCode account's key, its only sign-in: root's for all agents (protocol 104), or the folder's own. */
+  opencodeKey?: string;
   /**
    * Once the turn or task ends: a ChatGPT sign-in root keeps stops sending its refreshed copies back; a Gemini one's
    * copy goes with the agent's last turn on it.
@@ -873,6 +884,20 @@ export interface AccountSignIn {
 
 /** What a turn or task says when root has nothing to sign its account in with (signed out on the computer). */
 export const ACCOUNT_SIGNED_OUT = "This account is signed out on this computer. Sign in again in AI accounts.";
+
+/** Claude Code can't authenticate (not logged in, a revoked token, a bad key). */
+export const AUTH_TEXT =
+  /not logged in|\/login|invalid api key|authentication[_ ]failed|oauth token|(?:invalid|expired|revoked|missing) credentials|credentials (?:are |were |have )?(?:invalid|expired|revoked|missing)/i;
+/** Words only an ended sign-in gets: its refresh token refused or revoked, or no sign-in at all. */
+const ENDED_TEXT = /invalid_grant|revoked|not logged in/i;
+
+/** A refusal a turn or task saw (`AccountManager.refused`), as its final event said it. */
+export interface RefusalSeen {
+  by: "turn" | "task";
+  message?: string;
+  cause?: ProviderFailureCause;
+  httpStatus?: number;
+}
 
 /**
  * The account's folder or nothing, never the computer's own sign-in instead (ADR 0041 §5). One root keeps
@@ -904,9 +929,12 @@ export async function accountSignIn(
   }
   const planKey =
     grant?.kind === "key" ? { provider: grant.provider, key: grant.key } : grant ? null : await planKeyOf(home);
+  const opencodeKey =
+    grant?.kind === "opencode_key" ? grant.key : !grant && kind === "opencode" ? await opencodeKeyOf(home) : null;
   return {
     home,
     ...(planKey ? { planKey } : {}),
+    ...(opencodeKey ? { opencodeKey } : {}),
     ...(grant?.kind === "token" ? { token: grant.token } : {}),
     ...(release ? { release } : {}),
   };
@@ -1517,7 +1545,7 @@ function runCli(
     };
     const timer = setTimeout(() => {
       // The whole tree: on Windows the child is cmd.exe, and the CLI it started would stay.
-      killTree(child, "SIGKILL");
+      endTree(child);
       finish(null);
     }, timeoutMs);
     timer.unref?.();
@@ -1590,6 +1618,8 @@ export interface SharedLogin {
   ready(): boolean;
   /** It passed with an agent's network too: turns may run. */
   turnsReady(): boolean;
+  /** Not passed yet, its switch or this runner started a short while ago (`SHARED_LOGIN_SETTLE_MS`): turns wait. */
+  settling(): boolean;
   /** How root runs the CLI as the sign-in's user, made the first time. Throws when it can't be. */
   launcher(id: string): Launcher;
   /** The sign-in's processes, store and user go. */
@@ -1828,13 +1858,15 @@ export class AccountManager {
   /**
    * Whether a turn may run on such a sign-in now. `off`: the switch went off or the self-check failed, and no CLI runs
    * on its store. `signed_out`: the provider refused it, until it signs in again. `deferred`: the check waits for an
-   * agent's user to try the network with.
+   * agent's user to try the network with. `starting`: not passed yet, a short while after the runner or its switch
+   * started (`settling`), so a turn is told to come back rather than that the login is off.
    */
-  cliSharedState(id: string): "ready" | "deferred" | "off" | "signed_out" {
+  cliSharedState(id: string): "ready" | "starting" | "deferred" | "off" | "signed_out" {
     const shared = this.opts.sharedLogin;
-    if (!shared?.ready()) return "off";
+    if (!shared?.ready()) return shared?.settling() ? "starting" : "off";
     if (existsSync(this.marker("claude_code", id, "invalid"))) return "signed_out";
-    return shared.turnsReady() ? "ready" : "deferred";
+    if (shared.turnsReady()) return "ready";
+    return shared.settling() ? "starting" : "deferred";
   }
 
   /** The argv of the Claude CLI behind `prefix`. A missing CLI must fail to start, not exit 127 behind the launcher. */
@@ -1903,7 +1935,8 @@ export class AccountManager {
    * keeps: Claude's through `claude setup-token` (no login hint there), a
    * plan's key as it is, ChatGPT's through `codex login` as root (`grant` hands its `auth.json` to each turn),
    * Gemini's through `agy acp --login` as root (each turn gets a copy of its sign-in file), Grok Build's through
-   * `grok login --device-auth` as root (`grok_auth` hands each turn a copy of its `auth.json`, protocol 67).
+   * `grok login --device-auth` as root (`grok_auth` hands each turn a copy of its `auth.json`, protocol 67), an
+   * OpenCode key as it is (`opencode_key` hands each turn the key, protocol 104).
    * `method` (protocol 50, a Claude subscription sign-in): the one to use, or a refusal; never another one. The method
    * a sign-in uses is kept beside its folder (`<id>.method`), and signing in again another way is refused.
    */
@@ -1990,7 +2023,7 @@ export class AccountManager {
     const forAll =
       this.opts.lending !== undefined &&
       shared &&
-      (kind === "claude_code" || kind === "codex" || kind === "antigravity" || kind === "grok");
+      (kind === "claude_code" || kind === "codex" || kind === "antigravity" || kind === "grok" || kind === "opencode");
     const cliShared = forAll && canCliShare && (method === "cli_login" || keepsCliShare);
     const dir = this.dirOf(kind, loginId);
     if (again) {
@@ -2046,7 +2079,8 @@ export class AccountManager {
           ? "setup_token"
           : "cli_login";
     await writeFile(this.marker(kind, loginId, "method"), signsIn, { mode: 0o600 });
-    if (cliKey && pair) return this.beginKey(kind, loginId, dir, cliKey, pair, again, false);
+    // A Cursor key thinks for one agent there; an OpenCode key for all of them, as a plan's.
+    if (cliKey && pair) return this.beginKey(kind, loginId, dir, cliKey, pair, again, forAll);
     if (provider && pair && !enterprise)
       return this.beginKey(kind, loginId, dir, provider as PlanId, pair, again, forAll);
     // Which Google sign-in the CLI asks for: a personal account's, or Gemini Enterprise's.
@@ -2356,6 +2390,7 @@ export class AccountManager {
     if (!CURSOR_KEY.test(key))
       throw new RunnerError("bad_request", `That doesn't look like ${label}. Copy the whole key.`);
     writeJson(path.join(login.dir, file), { key });
+    if (login.shared) await writeFile(this.marker(login.kind, login.id, "shared"), "", { mode: 0o600 });
     await rm(path.join(login.dir, SIGNING_IN), { force: true });
     await rm(this.marker(login.kind, login.id, "invalid"), { force: true });
     const info: RunnerAccountInfo = {
@@ -2736,7 +2771,8 @@ export class AccountManager {
   private async look(kind: AccountKind, id: string, out?: { said?: string }): Promise<RunnerAccountInfo> {
     const dir = this.dirOf(kind, id);
     const refused = existsSync(this.marker(kind, id, "invalid"));
-    const shared = this.sharedFlag(kind, id);
+    const signedOut = refused ? this.signOutOf(kind, id) : undefined;
+    const shared = { ...this.sharedFlag(kind, id), ...(signedOut ? { signedOut } : {}) };
     const plan = kind === "claude_code" ? await planKeyOf(dir) : null;
     if (plan) return { id, kind, loggedIn: !refused, provider: plan.provider, keyHint: plan.key.slice(-4), ...shared };
     const cursorKey = kind === "cursor" ? await cursorKeyOf(dir) : null;
@@ -3103,9 +3139,96 @@ export class AccountManager {
    * look signed in after the provider ended that sign-in (another login of the same account, ADR 0059 §2), and root
    * never asks one about a folder an agent's user had (system mode).
    */
-  async refused(kind: AccountKind, id: string) {
+  async refused(kind: AccountKind, id: string, seen?: RefusalSeen): Promise<void> {
     if (!isAccountKind(kind) || !isAccountId(id) || !existsSync(this.dirOf(kind, id))) return;
-    await writeFile(this.marker(kind, id, "invalid"), "", { mode: 0o600 }).catch(() => undefined);
+    if (existsSync(this.marker(kind, id, "invalid"))) return;
+    const going = this.refusing.get(id);
+    if (going) return going;
+    const run = this.markRefused(kind, id, seen).finally(() => this.refusing.delete(id));
+    this.refusing.set(id, run);
+    return run;
+  }
+
+  /** `refused` in progress, by account: one check and one reason for refusals that come together. */
+  private readonly refusing = new Map<string, Promise<void>>();
+
+  /**
+   * A refusal a turn saw (`seen`) on a Claude login is tried once more first (`checkClaudeSignIn`): one process's
+   * refresh rotates the login's refresh token, and another's request that went out with the older one is refused
+   * while the folder already holds the new one. The login is signed out only when the check is refused too, or, where
+   * it can't answer, when the turn's own words say the sign-in ended. A token or a key never refreshes (refused once
+   * is refused), and the other CLIs say for sure: marked at once, as when the caller gives no `seen`. The first
+   * reason stays until it signs in again.
+   */
+  private async markRefused(kind: AccountKind, id: string, seen?: RefusalSeen) {
+    const check = seen && kind === "claude_code" ? await this.recheck(id) : "skip";
+    const tag = `account ${id.slice(0, 8)} (${kind})`;
+    const turnSaid = `${seen?.httpStatus ?? ""} ${seen?.message ?? ""}`.trim();
+    if (check !== "skip" && check?.ok) {
+      this.log(`${tag}: a ${seen?.by} was refused (${this.said(turnSaid)}), but the login answered again: kept`);
+      return;
+    }
+    const checkSaid = check !== "skip" && check ? check.error : "";
+    const ended =
+      check === "skip" ||
+      AUTH_TEXT.test(checkSaid) ||
+      ENDED_TEXT.test(checkSaid) ||
+      ENDED_TEXT.test(seen?.message ?? "");
+    if (!ended) {
+      this.log(`${tag}: a ${seen?.by} was refused (${this.said(turnSaid)}), the check said nothing for sure: kept`);
+      return;
+    }
+    if (existsSync(this.marker(kind, id, "invalid"))) return;
+    const said = this.said(checkSaid || seen?.message || "");
+    const reason: AccountSignOut | null = seen
+      ? {
+          at: new Date((this.opts.now ?? Date.now)()).toISOString(),
+          by: seen.by,
+          ...(seen.httpStatus ? { httpStatus: seen.httpStatus } : {}),
+          ...(seen.cause ? { cause: seen.cause } : {}),
+          ...(said ? { said } : {}),
+          retried: check !== "skip",
+        }
+      : null;
+    await writeFile(this.marker(kind, id, "invalid"), reason ? JSON.stringify(reason) : "", { mode: 0o600 }).catch(
+      () => undefined,
+    );
+    this.log(`${tag} signed out${reason ? `: ${JSON.stringify(reason)}` : ""}`);
+  }
+
+  /**
+   * A CLI's words as a log line or a reason may keep them: the provider's own message out of an error's JSON, without
+   * the CLI's "/login" hint (people sign in again in the app), tokens masked, one line, cut at a word.
+   */
+  private said(text: string): string {
+    const message = /"message"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(text)?.[1] ?? text;
+    return saidIn(withoutTokens(stripAnsi(message.replace(/\s*[·.]?\s*Please run \/login\.?/gi, "")))) ?? "";
+  }
+
+  /**
+   * A Claude login tried once more as its folder holds it now (`checkClaudeSignIn`), after the account's other CLI
+   * work (`cliOps`). `skip` where root can't or needn't: a coding plan's key, a token root keeps, a folder lent to
+   * an agent's user, Claude's own login for all agents while no CLI may run on it.
+   */
+  private async recheck(id: string) {
+    const kind = "claude_code";
+    const dir = this.dirOf(kind, id);
+    const cliShared = this.isCliShared(kind, id);
+    if (cliShared && !this.opts.sharedLogin?.ready()) return "skip";
+    if (!cliShared && (this.isShared(kind, id) || this.lentTo(kind, id) !== null || (await planKeyOf(dir))))
+      return "skip";
+    const timeoutMs = this.opts.usageTimeoutMs;
+    const target = cliShared ? this.sharedCli(id) : { command: this.command(kind), cwd: dir, env: this.env(kind, dir) };
+    return this.serial(
+      id,
+      () => checkClaudeSignIn({ ...target, ...(timeoutMs ? { timeoutMs } : {}) }),
+      this.cliOps,
+    ).catch(() => null);
+  }
+
+  /** Why the account was marked signed out (`markRefused`); undefined for an older marker, which says nothing. */
+  private signOutOf(kind: AccountKind, id: string): AccountSignOut | undefined {
+    return parseAccountSignOut(readSmallJson(this.marker(kind, id, "invalid"), 2000));
   }
 
   // ── System mode: folders lent to agents' users ────────────────────────────
@@ -3141,6 +3264,10 @@ export class AccountManager {
     if (this.isCliShared(kind, id)) return { kind: "hosted" };
     const dir = this.dirOf(kind, id);
     if (kind === "codex") return this.codexGrant(id, dir);
+    if (kind === "opencode") {
+      const key = await opencodeKeyOf(dir);
+      return key ? { kind: "opencode_key", key } : { kind: "none" };
+    }
     // Grok Build: its folder's whole store, another issuer's entries in it too (this folder is the account's).
     if (kind === "grok") {
       const auth = await this.serial(id, async () => readGrokAuth(dir), this.cliOps);
@@ -3157,8 +3284,8 @@ export class AccountManager {
   }
 
   /**
-   * Root's Gemini sign-in for all agents, read once root's own CLI is done in its folder (`cliOps`): the status look and
-   * `/usage` refresh the file in place, and a read meanwhile could find half of it.
+   * Root's Gemini sign-in for all agents, read once root's own CLI is done in its folder (`cliOps`): the status look
+   * refreshes the file in place, and a read meanwhile could find half of it.
    */
   private agySignIn(id: string): Promise<AgySignIn | null> {
     return this.serial(id, async () => agySignInOf(this.dirOf("antigravity", id)), this.cliOps);
@@ -3416,7 +3543,7 @@ export class AccountManager {
           const dir = this.accountDir(k, id);
           return dir ? [{ kind: k, cwd: dir, env: this.env(k, dir) }] : [];
         })[0];
-    if (!target) return null;
+    if (!target || !USAGE_PROBE_KINDS.includes(target.kind)) return null;
     const limits = timeoutMs ? { timeoutMs } : {};
     if (!own && this.isCliShared(target.kind, id)) {
       return this.opts.sharedLogin?.ready()
@@ -3431,8 +3558,8 @@ export class AccountManager {
       });
     }
     // A token makes model requests only: its usage comes from its turns, or, stuck at its limit, from one check on the
-    // cheapest model the server asked for (`list.recheck`). Gemini's for all agents is its CLI's own.
-    const shared = this.isShared(target.kind, id) && target.kind !== "antigravity";
+    // cheapest model the server asked for (`list.recheck`).
+    const shared = this.isShared(target.kind, id);
     const check = this.tokenChecks.delete(id);
     if (!own && check && shared && target.kind === "claude_code" && this.lentTo(target.kind, id) === null) {
       const token = await tokenOf(target.cwd);
@@ -3455,15 +3582,6 @@ export class AccountManager {
       shared && target.kind === "codex" && codexProbeSafe(target.cwd, (this.opts.now ?? Date.now)());
     if (!own && (this.lentTo(target.kind, id) !== null || (shared && !codexReadable))) return null;
     const probe = { command: this.command(target.kind, Boolean(own)), cwd: target.cwd, env: target.env, ...limits };
-    // Cursor's CLI reports no plan usage: its turns' `usage` is all there is.
-    // Nor does OpenCode's: its key's usage is on OpenCode's console. Grok Build shows its plan's only in its TUI.
-    if (target.kind === "cursor" || target.kind === "opencode" || target.kind === "grok") return null;
-    // The Antigravity CLI answers `/usage` itself in print mode: the plan's quotas and when they refresh.
-    if (target.kind === "antigravity") {
-      if (own) return null;
-      const r = await runCli(probe.command, ["-p", "/usage"], probe.env, timeoutMs ?? STATUS_TIMEOUT_MS);
-      return r.status === 0 ? antigravityUsage(r.stdout, "probe") : null;
-    }
     const found = await (target.kind === "codex" ? probeCodexUsage(probe) : probeClaudeUsage(probe));
     return own ? found : this.answered(target.kind, id, found);
   }

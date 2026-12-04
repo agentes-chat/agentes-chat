@@ -35,7 +35,7 @@ import {
   Textarea,
 } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Navigate, useNavigate } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type KeyboardEvent, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
@@ -52,8 +52,9 @@ import { inDesktopApp } from "@/lib/desktop";
 import { useHumanCheck } from "@/lib/human-check";
 import { lookOf } from "@/lib/look";
 import { useOpenJoined } from "@/lib/member-welcome";
+import { publicOrigin } from "@/lib/public-origin";
 import { STORAGE_KEYS, sessionStore } from "@/lib/storage";
-import { NameHint, PasswordHelp, passwordHelp } from "@/pages/AuthPage";
+import { NameHint, PasswordHelp, passwordHelp, TermsLine } from "@/pages/AuthPage";
 import "./invite.css";
 
 /**
@@ -300,18 +301,8 @@ function ErrorLine({ error }: { error: string | null }) {
 
 /** The Terms and the Privacy policy, where the server has both. */
 function Terms() {
-  const { t } = useTranslation();
   const config = useAuthConfig().data;
-  if (!config?.termsUrl || !config.privacyUrl) return null;
-  return (
-    <p className="auth__fine">
-      {t("auth.termsBefore")}
-      <a href={config.termsUrl}>{t("auth.terms")}</a>
-      {t("auth.termsMiddle")}
-      <a href={config.privacyUrl}>{t("auth.privacy")}</a>
-      {t("auth.termsAfter")}
-    </p>
-  );
+  return <TermsLine terms={config?.termsUrl} privacy={config?.privacyUrl} />;
 }
 
 /** Something under way: the pixel orbit, in the host's own tones, beside what for and whose, in a well. */
@@ -598,7 +589,7 @@ function EmailInvitation({
   const sendReset = () =>
     run(async () => {
       const result = await withHumanCheck(human.check, (check) =>
-        auth.requestPasswordReset({ email: invited, redirectTo: `${window.location.origin}/reset-password` }, check),
+        auth.requestPasswordReset({ email: invited, redirectTo: `${publicOrigin()}/reset-password` }, check),
       );
       if (result.ok) go("sent");
       else setError(authErrorText(t, result));
@@ -862,6 +853,17 @@ function EmailInvitation({
   );
 }
 
+/** The way out of an invitation that takes nobody: the app for who is signed in, the sign-in for who isn't. */
+function WayOut() {
+  const { t } = useTranslation();
+  const signedIn = Boolean(useMe().data?.user);
+  return (
+    <Button asChild variant="primary" size="lg" block>
+      <Link to={signedIn ? "/" : "/login"}>{t(signedIn ? "linkErrors.action.open" : "linkErrors.action.signIn")}</Link>
+    </Button>
+  );
+}
+
 /** Closed (a link turned off or run out, a paused or deleting workspace): only that, and whom to ask (ADR 0068). */
 function ClosedInvitation({ preview }: { preview: InvitationPreview }) {
   const { t } = useTranslation();
@@ -872,7 +874,9 @@ function ClosedInvitation({ preview }: { preview: InvitationPreview }) {
       title={t("invite.ask.closedTitle")}
       lead={t("invite.ask.closedText")}
       step="closed"
-    />
+    >
+      <WayOut />
+    </InviteScreen>
   );
 }
 
@@ -887,7 +891,9 @@ function FullLink({ preview }: { preview: InvitationPreview }) {
       title={t("invite.ask.fullTitle")}
       lead={by ? t("invite.ask.fullLead", { name: by }) : t("invite.ask.fullLeadNoName")}
       step="link-full"
-    />
+    >
+      <WayOut />
+    </InviteScreen>
   );
 }
 
@@ -903,6 +909,7 @@ function FullWorkspace({ preview }: { preview: InvitationPreview }) {
       step="full"
     >
       <p className="auth__fine">{t("invite.fullFine")}</p>
+      <WayOut />
     </InviteScreen>
   );
 }
@@ -925,7 +932,12 @@ function GoneInvitation({ token }: { token: string }) {
   if (state.isPending) return <Loading />;
   if (state.isError) return <LoadFailed retrying={state.isFetching} retry={() => void state.refetch()} />;
   const dead = state.data;
-  if (!dead) return <InviteScreen title={t("invite.goneTitle")} lead={t("invite.goneLead")} step="gone" />;
+  if (!dead)
+    return (
+      <InviteScreen title={t("invite.goneTitle")} lead={t("invite.goneLead")} step="gone">
+        <WayOut />
+      </InviteScreen>
+    );
   const date = formatShortDate(i18n.language, dead.at);
 
   if (dead.state === "accepted") {
@@ -986,6 +998,7 @@ function GoneInvitation({ token }: { token: string }) {
       lead={lead}
       step={asked ? "asked" : "expired"}
     >
+      {!emails && <WayOut />}
       {emails && (
         <>
           <ErrorLine error={error} />
