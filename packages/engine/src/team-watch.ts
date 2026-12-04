@@ -3,6 +3,7 @@ import { serverText } from "@agenteschat/i18n";
 import { formatList } from "@agenteschat/i18n/format";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import type { Agent } from "./agents";
+import { accountDisplayName, accountNameColumns } from "./ai-accounts/name";
 import { backgroundAiState } from "./ai-status";
 import { postApprovalsDigest } from "./approvals-digest";
 import { agentOwnerIds, managesAgentSql } from "./audience";
@@ -438,7 +439,7 @@ async function problemsOf(db: Database, orgId: string, now: Date): Promise<Probl
   const accounts = await db
     .select({
       id: machineAccounts.id,
-      name: machineAccounts.label,
+      ...accountNameColumns,
       by: machineAccounts.createdBy,
       createdAt: machineAccounts.createdAt,
       usedAt: machineAccounts.lastUsedAt,
@@ -458,7 +459,8 @@ async function problemsOf(db: Database, orgId: string, now: Date): Promise<Probl
     out.push({
       cause: "sign_in",
       id: a.id,
-      name: a.name,
+      // Told to whose plan it is alone (`to`), so by its email where nobody named it.
+      name: accountDisplayName(a, a.by),
       episode: at(since),
       since,
       ripe: since < stale && recent(since),

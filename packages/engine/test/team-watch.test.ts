@@ -363,6 +363,16 @@ describe("what it tells", () => {
     expect(f.provider.calls).toHaveLength(0);
   });
 
+  test("a sign-in nobody named is told by its email and plan, never its automatic name", async () => {
+    f = await setup({ rightHand: true });
+    await plan({ label: "Claude 3", email: "ana@example.com", plan: "team" });
+    await watch();
+    expect((await rows())[0]?.latest).toMatchObject({
+      names: ["ana@example.com · Team"],
+      text: "O login de ana@example.com · Team acabou.",
+    });
+  });
+
   test("put away with Feito, the same problem never returns, and a new one of that cause does", async () => {
     f = await setup({ rightHand: true });
     await connector("Slack");

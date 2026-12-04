@@ -16,16 +16,20 @@ export function AccountRefText({ account }: { account: RunAccount }) {
   const { t } = useTranslation();
   const c = useColors();
   const sheet = useSheetIfAny();
+  const order = useAccountOrder(useOrgId());
+  const found = accountInOrder(order.data?.groups, account.id);
+  // The run stored the name it went by then; the account as it is now names it as every app does.
+  const name = found ? accountTitle(t, found.account) : account.name;
   const open = () => sheet?.open(<AccountCardSheet account={account} />);
   return (
     <RNText
       accessibilityRole="button"
-      accessibilityLabel={t("accountRef.label", { name: account.name })}
-      accessibilityHint={t("accountRef.card", { name: account.name })}
+      accessibilityLabel={t("accountRef.label", { name })}
+      accessibilityHint={t("accountRef.card", { name })}
       {...(sheet ? { onPress: open } : {})}
       style={[styles.ref, { color: c.ink }]}
     >
-      {account.name}
+      {name}
     </RNText>
   );
 }
