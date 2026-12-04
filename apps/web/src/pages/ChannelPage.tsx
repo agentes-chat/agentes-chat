@@ -1933,6 +1933,10 @@ function ChannelView({
       const heightDelta = height - nowHeight;
       top = now;
       height = nowHeight;
+      // Pinned to the end and the list grew shorter from below (the composer taking more lines): the newest answer
+      // was on screen whole, so it never jumps back to its start because it no longer fits (a narrow column, a code
+      // session's, makes that common). An answer still growing past the list is held at its start as before.
+      if (stick.current && heightDelta > 0 && Math.abs(topDelta) < 1) markRead();
       if (stick.current || Date.now() < autoScrollUntil.current) return;
       if (topDelta < 0) move.by(topDelta);
       else if (heightDelta !== 0 && Math.abs(topDelta) < 1) move.by(heightDelta);
