@@ -729,7 +729,7 @@ tool, answered from memory.
 - **`product_help` needs no scope**, like `web_search`: the pages are public, so every agent on every brain (API models,
   the computer brains through the engine's MCP bridge, the right hand, routines) has it. A person can still take it away
   (`deny:product_help`).
-- **A short map in the workspace block** (`PRODUCT_TOUR` in `context.ts`, in the cached prefix, about 80 tokens): where
+- **A short map in the workspace block** (`PRODUCT_TOUR` in `context.ts`, in the cached prefix, about 260 characters): where
   people reach agents, what the sidebar opens and what Settings holds. Details stay in the pages.
 - **A new page, `overview` ("agentes.chat at a glance")**, in all 14 languages: what agentes.chat is, every sidebar
   tool and every Settings section with the app's own words for them in that language, agents' pages, and the usual

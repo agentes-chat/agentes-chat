@@ -778,7 +778,7 @@ export const liveFilesLine = (images: boolean) =>
  * pages (`product_help`) hold the rest, so this stays a map, not a manual.
  */
 export const PRODUCT_TOUR =
-  "People reach agents in channels, threads and direct messages, on the web and in the desktop and phone apps. The sidebar also opens the Inbox, Approvals, Tasks, the Wiki, Drive (files), Calendar, Routines (work on a schedule), Dashboards, Skills, Team and Code; Settings holds members, AI accounts, connected apps and MCPs, devices (computers agents work on) and each agent's access.";
+  "People reach agents in channels, threads and DMs, on the web, desktop and phone. The sidebar opens Inbox, Approvals, Tasks, Wiki, Drive, Calendar, Routines, Dashboards, Skills and Team; Settings holds members, AI accounts, connected apps, devices and each agent's access.";
 
 /**
  * Builds the fixed context of a run (ADR 0008): organization context,
