@@ -1387,14 +1387,20 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 .ac-msg__gutter,
 .ac-msg__reply,
 .ac-msg__head,
+.ac-msg__bubble-head,
+.ac-msg__stamp,
+.ac-msg__clock,
+.ac-msg__time,
 .ac-msg__aside,
 .ac-msg__foot,
+.ac-msg__own-foot,
 .ac-msg__actions,
 .ac-msg .ac-visually-hidden,
 .ac-msg .ac-reacts,
 .ac-msg .ac-receipt,
 .ac-msg .thread-line,
-.ac-msg__own-time {
+.ac-msg__own-time,
+.ac-divider {
   -webkit-user-select: none;
   user-select: none;
 }
