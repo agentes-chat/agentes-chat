@@ -72,18 +72,23 @@ describe("the server's GitHub App (ADR 0156)", () => {
     });
   });
 
-  test("where linking sends a person back: here when GitHub has it or nobody knows, else another port of this name", () => {
+  test("where linking sends a person back: here when GitHub has it or nobody knows, else another port of this name on a native server", () => {
     const site = "https://agentes-mini.tail1234.ts.net";
     const here = `${site}/api/app/github-app/callback`;
     const port = `${site}:8443/api/app/github-app/callback`;
-    expect(linkRedirectUri(site, null)).toBe(here);
-    expect(linkRedirectUri(`${site}/`, [port, here])).toBe(here);
-    expect(linkRedirectUri(site, [port])).toBe(port);
-    expect(linkRedirectUri(`${site}:8443`, [here])).toBe(here);
-    expect(linkRedirectUri(site, ["https://other.tail1234.ts.net/api/app/github-app/callback"])).toBeNull();
-    expect(linkRedirectUri(site, ["http://agentes-mini.tail1234.ts.net:3000/api/app/github-app/callback"])).toBeNull();
-    expect(linkRedirectUri("http://localhost:3001", ["http://localhost:3000/api/app/github-app/callback"])).toBeNull();
-    expect(linkRedirectUri(site, ["not a url"])).toBeNull();
+    const native = (publicUrl: string, registered: string[] | null) => linkRedirectUri(publicUrl, registered, true);
+    expect(native(site, null)).toBe(here);
+    expect(native(`${site}/`, [port, here])).toBe(here);
+    expect(native(site, [port])).toBe(port);
+    expect(native(`${site}:8443`, [here])).toBe(here);
+    expect(native(site, ["https://other.tail1234.ts.net/api/app/github-app/callback"])).toBeNull();
+    expect(native(site, ["http://agentes-mini.tail1234.ts.net:3000/api/app/github-app/callback"])).toBeNull();
+    expect(native("http://localhost:3001", ["http://localhost:3000/api/app/github-app/callback"])).toBeNull();
+    expect(native(site, ["not a url"])).toBeNull();
+    // Elsewhere nothing sends another port here: it may be another service, which would get the code.
+    expect(linkRedirectUri(site, [port], false)).toBeNull();
+    expect(linkRedirectUri(site, [port, here], false)).toBe(here);
+    expect(linkRedirectUri(site, null, false)).toBe(here);
   });
 
   test("env wins: it is the app, and nothing is saved over it", async () => {

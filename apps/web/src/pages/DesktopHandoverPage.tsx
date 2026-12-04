@@ -11,12 +11,6 @@ import { notedSignInOnThisMac, takeReturnOnThisMac } from "@/lib/this-mac-proof"
 /** How long the page waits for the sign-in and the page after it before it says they didn't finish. */
 export const HANDOVER_WAIT_MS = 3 * 60_000;
 
-/** Back where the person was: the page before this one, else the app's start. */
-function goBack() {
-  if (window.history.length > 1) window.history.back();
-  else window.location.assign("/");
-}
-
 /**
  * In the app's window, or the browser a connect link opened: the one-time sign-in it carried, taken out of the address
  * and the history at once, then traded for a session of its own (`POST /api/auth/sign-in/one-time-token`), which goes
@@ -33,25 +27,40 @@ export function DesktopHandoverPage({ to }: { to?: string }) {
   const ran = useRef(-1);
   const token = useRef<string | null>(null);
   const signedIn = useRef(false);
+  // Cancel or Back: a sign-in that finishes after that no longer moves the page.
+  const left = useRef(false);
+  const goBack = () => {
+    left.current = true;
+    if (window.history.length > 1) window.history.back();
+    else window.location.assign("/");
+  };
 
   useEffect(() => {
     if (ran.current === attempt) return;
     if (ran.current < 0) token.current = takeFragmentParam("token");
     ran.current = attempt;
     setPhase("waiting");
-    const next = () => window.location.assign(to ?? takeReturnOnThisMac() ?? "/");
+    const next = () => {
+      if (!left.current) window.location.assign(to ?? takeReturnOnThisMac() ?? "/");
+    };
     if (signedIn.current) return next();
     if (!token.current) return setPhase("refused");
     auth.signInOneTime(token.current).then(
       (r) => {
-        if (!r.ok) return setPhase("refused");
+        // A retry's refusal (the one-time sign-in already used) once an earlier try went through says nothing.
+        if (!r.ok) {
+          if (!signedIn.current) setPhase("refused");
+          return;
+        }
         // A whole load: the session is new, so everything is asked again with it.
         signedIn.current = true;
         storage.remove(STORAGE_KEYS.signedOut);
         notedSignInOnThisMac();
         next();
       },
-      () => setPhase("noAnswer"),
+      () => {
+        if (!signedIn.current) setPhase("noAnswer");
+      },
     );
   }, [auth, to, attempt]);
 
@@ -61,7 +70,7 @@ export function DesktopHandoverPage({ to }: { to?: string }) {
     return () => clearTimeout(timer);
   }, [phase]);
 
-  const service = to?.startsWith("/api/app/github-app/") ? "GitHub" : t("auth.desktop.signInService");
+  const service = to?.startsWith("/api/app/github-app/") ? t("auth.provider.github") : t("auth.desktop.signInService");
   const [title, lead] =
     phase === "refused"
       ? [t("auth.desktop.handoverFailed"), t("auth.desktop.handoverFailedLead")]
@@ -92,7 +101,13 @@ export function DesktopHandoverPage({ to }: { to?: string }) {
           <Button onClick={goBack}>{t("common.cancel")}</Button>
         ) : (
           <>
-            <Button variant="primary" onClick={() => setAttempt((n) => n + 1)}>
+            <Button
+              variant="primary"
+              onClick={() => {
+                left.current = false;
+                setAttempt((n) => n + 1);
+              }}
+            >
               {t("common.retry")}
             </Button>
             <Button onClick={goBack}>{t("common.back")}</Button>

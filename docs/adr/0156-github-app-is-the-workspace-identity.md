@@ -413,8 +413,9 @@ link ("The redirect_uri is not associated with this application").
   `PUBLIC_URL` it was made at. One made before gets its manifest's from its homepage on GitHub (`GET /app`
   `external_url`, the manifest's `url`), kept from then on. A `GITHUB_APP_*` app's are unknown: links go to this address,
   as before.
-- `linkRedirectUri`: this address when the app has it; else one it has on the same host name at another https port,
-  which the old port sends here (308, ADR 0265); else nobody goes to GitHub: `POST /github-app/link` answers 409
+- `linkRedirectUri`: this address when the app has it; else, on a native server only, one it has on the same host name
+  at another https port, which the old port sends here (308, ADR 0265; anywhere else that port may be another service,
+  which would get the code); else nobody goes to GitHub: `POST /github-app/link` answers 409
   `github_app.callback_missing` with the URL, and a link started before lands with `github_link_error=callback` (also
   GitHub's own `redirect_uri_mismatch`).
 - The owner sees "Callback URL" on the server's app (a step to set up again, web and phone): the URL to copy, Open app

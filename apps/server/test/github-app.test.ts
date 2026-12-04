@@ -846,7 +846,11 @@ test("a server that sends no email tells of a linked GitHub account in the inbox
 test("an app made at the server's old address: linking returns there while it leads here, else its owner adds the new callback", async () => {
   const site = "https://agentes-mini.tail1234.ts.net";
   const callback = `${site}/api/app/github-app/callback`;
-  t = await createTestServer({ http, env: { ALLOW_SIGNUP: "true", PUBLIC_URL: site } });
+  // A native server (it trusts its loopback origin): its old port leads here (`native-hosts.ts`).
+  t = await createTestServer({
+    http,
+    env: { ALLOW_SIGNUP: "true", PUBLIC_URL: site, PORT: "4310", EXTRA_TRUSTED_ORIGINS: "http://127.0.0.1:4310" },
+  });
   const owner = browser(t, site);
   await signUp(owner, "owner@example.com");
   const { orgId } = await seedOrg(owner);

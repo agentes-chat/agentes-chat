@@ -57,6 +57,7 @@ import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import { mintBrowserSignIn, sessionOf, sessionUser } from "../auth";
 import { requestLimitIp } from "../http/client-ip";
 import { apiError, errorResponse, isExpectedError } from "../http/errors";
+import { trustedLoopbackOrigin } from "../http/native-hosts";
 import {
   type AppDeps,
   body,
@@ -216,7 +217,12 @@ export function githubAppRoutes(deps: AppDeps) {
     settings && !isAgentesCloud(deps.config.PUBLIC_URL) && (await pinnedOwner(deps.db)) === userId ? settings : null;
   /** Where GitHub sends a person back from linking; null: nowhere it would take (`linkRedirectUri`). */
   const linkReturn = async () =>
-    linkRedirectUri(deps.config.PUBLIC_URL, await githubAppCallbacks(settings, githubAccess(deps).http));
+    linkRedirectUri(
+      deps.config.PUBLIC_URL,
+      await githubAppCallbacks(settings, githubAccess(deps).http),
+      // Native mode (it trusts its loopback origin): its guard sends PUBLIC_URL's name at another port here.
+      trustedLoopbackOrigin(deps.config) !== null,
+    );
   const setupOf = async (holder: GitHubAppSettings) => {
     const view = await holder.view();
     const app = view.state === "ok" ? holder.current() : null;

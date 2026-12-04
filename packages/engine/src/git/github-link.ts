@@ -62,13 +62,15 @@ export async function githubAppCallbacks(holder: GitHubAppSettings | undefined, 
 }
 
 /**
- * Where GitHub sends a person back from linking: this server's callback when the app has it (or nobody knows), else
- * one it has on this host name at another port, which a native server's old port sends here (`native-hosts.ts`);
- * null when GitHub would refuse every address it could use (its owner adds this one in the app's settings).
+ * Where GitHub sends a person back from linking: this server's callback when the app has it (or nobody knows), else,
+ * on a native server (`otherPortsLeadHere`), one it has on this host name at another https port, which its old port
+ * sends here (`native-hosts.ts`); elsewhere another port may be another service, which would get the code. Null when
+ * GitHub would refuse every address it could use (its owner adds this one in the app's settings).
  */
-export function linkRedirectUri(publicUrl: string, registered: string[] | null) {
+export function linkRedirectUri(publicUrl: string, registered: string[] | null, otherPortsLeadHere: boolean) {
   const current = githubAppCallbackUri(publicUrl);
   if (!registered || registered.includes(current)) return current;
+  if (!otherPortsLeadHere) return null;
   const here = new URL(current);
   const otherPort = (url: string) => {
     try {

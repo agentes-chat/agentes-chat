@@ -180,6 +180,33 @@ describe("/desktop/handover", () => {
     }
   });
 
+  test("a sign-in that finishes after Cancel leaves the page where the person went", async () => {
+    const to = "/api/app/github-app/link/start?state=s";
+    const url = `/desktop/handover?${new URLSearchParams({ to })}#token=${TOKEN}`;
+    const assign = recordAssign();
+    const back = spyOn(window.history, "back").mockImplementation(() => {});
+    const { auth } = createFakeAuth();
+    let finish: (r: { ok: true }) => void = () => {};
+    auth.signInOneTime = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    try {
+      window.history.replaceState(null, "", url);
+      window.history.pushState(null, "", url);
+      await renderApp(url, { api: createFakeApi(seedState({ me: null })), auth });
+      await settle(6);
+      await act(async () => fireEvent.click(screen().getByRole("button", { name: "Cancelar" })));
+      expect(back).toHaveBeenCalledTimes(1);
+      await act(async () => finish({ ok: true }));
+      await settle(6);
+      expect(assign.urls).toEqual([]);
+    } finally {
+      assign.restore();
+      back.mockRestore();
+    }
+  });
+
   test("no token, or not one: nothing is traded", async () => {
     const { auth, calls } = createFakeAuth();
     window.history.replaceState(null, "", "/desktop/handover#token=<script>");
