@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { TalkAsk } from "../src/api/types";
+import type { Agent, TalkAsk } from "../src/api/types";
 import { lockedMentions, talkLinesOf } from "../src/lib/talk-asks";
 
 const me = "u-ana";
@@ -61,7 +61,7 @@ describe("talkLinesOf", () => {
 
   test("its plan answers only its owner: once the receipt says it kept the agent out, the plan's line", () => {
     const plan = { ownerUserId: "u-bruno", canOpen: false };
-    const onPlan = new Map([
+    const onPlan = new Map<string, Pick<Agent, "id" | "canTalk" | "brain">>([
       ...agents,
       [
         "a-nina",
