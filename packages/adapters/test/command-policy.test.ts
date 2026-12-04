@@ -37,6 +37,7 @@ import {
   secretRead,
   shellWords,
   simpleCommands,
+  TOOL_OUTPUT_MESSAGE,
   textVerdict,
   unaskedMessage,
 } from "../src/command-policy";
@@ -739,6 +740,25 @@ describe("what the computer decides by itself (`localVerdict`)", () => {
     // Without a scope nothing is a plain read: the server (or a plan turn's refusal) decides.
     expect(localVerdict("Bash", { command: "ls" }, undefined, "work")).toBeNull();
     expect(localVerdict("Bash", { command: "ls" }, undefined, "plan")).toEqual(planned);
+  });
+
+  test("a tool's output Claude Code saved in a sign-in's folder: refused, and told plainly to ask for less", () => {
+    const account = "/Users/w/.agentes-runner/accounts/claude_code/acct-1";
+    const own = `${account}/projects/-Users-w-agentes-ada/0a1b2c3d-1111-4222-8333-444455556666/tool-results`;
+    const other = `${account}/projects/-Users-w-agentes-bob/9f8e7d6c-1111-4222-8333-444455556666/tool-results`;
+    const spilled = { behavior: "deny" as const, message: TOOL_OUTPUT_MESSAGE, code: "secret" };
+    expect(localVerdict("Read", { file_path: `${own}/mcp-tickets-list-1.txt` }, scope, "work")).toEqual(spilled);
+    expect(localVerdict("Grep", { pattern: "id", path: own }, scope, "work")).toEqual(spilled);
+    expect(verdict(`head -c 2000 ${own}/mcp-tickets-list-1.txt`)).toEqual(spilled);
+    // Another session's, any agent's: refused the same way.
+    expect(localVerdict("Read", { file_path: `${other}/mcp-x.txt` }, scope, "work")).toEqual(spilled);
+    // The sign-in's own files stay secrets, said as such.
+    const secret = { behavior: "deny" as const, message: SECRET_MESSAGE, code: "secret" };
+    expect(localVerdict("Read", { file_path: `${account}/.credentials.json` }, scope, "work")).toEqual(secret);
+    expect(localVerdict("Read", { file_path: `${account}/settings.json` }, scope, "work")).toEqual(secret);
+    expect(
+      localVerdict("Read", { file_path: `${account}/projects/-Users-w-agentes-ada/x.jsonl` }, scope, "work"),
+    ).toEqual(secret);
   });
 
   test("an inline script with a reversed bracket range (`rows[n-1]`) is decided, not an error", () => {

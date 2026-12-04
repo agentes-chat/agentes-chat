@@ -1410,6 +1410,15 @@ const NOBODY_TO_ASK = "nobody can approve commands inside a background task";
 /** The tools of such a task's MCP process: the prompt alone. */
 const PROMPT_ONLY = MISSION_MCP_TOOLS.filter((t) => t.name === PERMISSION_TOOL);
 
+/**
+ * Claude Code saves an MCP result past `MAX_MCP_OUTPUT_TOKENS` to `<CLAUDE_CONFIG_DIR>/projects/<cwd>/<session>/
+ * tool-results/` and tells the model to Read it there. A sign-in's folder sits in the runner's home, which every turn's
+ * deny rules keep from its tools (deny outranks every allow, and no rule leaves one folder out), and a locked turn has
+ * no Read at all: the model never saw the output. Off, the CLI cuts the result inline and tells the model to page
+ * (`ENABLE_MCP_LARGE_OUTPUT_FILES`, read off the 2.1.336 binary; a version without it ignores it).
+ */
+export const NO_MCP_RESULT_FILES_ENV = { ENABLE_MCP_LARGE_OUTPUT_FILES: "false" } as const;
+
 /** The MCP config Claude Code reads (`--mcp-config <file>`): our server, bound to the task. */
 export function claudeMcpConfig(input: {
   command: string[];

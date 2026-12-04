@@ -2053,6 +2053,19 @@ export const unaskedMessage = (message: string) => {
 /** Told to the agent when a call reads a secret. */
 export const SECRET_MESSAGE =
   "Agents never read secrets (keys, tokens, credentials, .env files). Do the work without them; if a search pattern only looks like one, search another way.";
+/**
+ * A file Claude Code saved a tool's too-large output to (`<config>/projects/<cwd>/<session>/tool-results/…`), in a
+ * sign-in's folder no tool of a turn reads.
+ */
+const TOOL_OUTPUT_FILE = /[\\/]projects[\\/][^\\/]+[\\/][0-9a-f-]{36}[\\/]tool-results([\\/]|$)/i;
+/** Told to the agent instead of `SECRET_MESSAGE` when what it reads is one of those. */
+export const TOOL_OUTPUT_MESSAGE =
+  "That file holds a tool's output that was too large to show here, and it can't be read. Call the tool again asking for less: fewer items, a smaller page (a limit or an offset) or a narrower search.";
+const namesToolOutput = (input: Record<string, unknown> | null | undefined) =>
+  Object.values(input ?? {}).some((v) => typeof v === "string" && TOOL_OUTPUT_FILE.test(v));
+/** A secret read's refusal, said plainly for a tool's saved output. */
+export const secretRefusal = (input: Record<string, unknown> | null | undefined) =>
+  namesToolOutput(input) ? TOOL_OUTPUT_MESSAGE : SECRET_MESSAGE;
 /** Told to the agent when a plan turn wants more than reading. */
 export const PLAN_MESSAGE =
   "This turn may only read: no edits, no commands that change anything, no web. Report what you would do instead.";
@@ -2122,10 +2135,11 @@ export function localVerdict(
   how: string = ASK_IN_CHAT,
 ): { behavior: "allow" } | { behavior: "deny"; message: string; code: string } | null {
   const denied = deniedMessage(toolName, input, how);
-  if (denied) return { behavior: "deny", message: denied, code: denied === SECRET_MESSAGE ? "secret" : "never" };
+  if (denied === SECRET_MESSAGE) return { behavior: "deny", message: secretRefusal(input), code: "secret" };
+  if (denied) return { behavior: "deny", message: denied, code: "never" };
   const outbound = outboundCallProblem(toolName, input);
   if (outbound) return { behavior: "deny", message: outbound.message, code: outbound.code };
-  if (secretRead(toolName, input, scope)) return { behavior: "deny", message: SECRET_MESSAGE, code: "secret" };
+  if (secretRead(toolName, input, scope)) return { behavior: "deny", message: secretRefusal(input), code: "secret" };
   if (scope && readOnlyCall(toolName, input, scope, profile)) return { behavior: "allow" };
   if (profile === "plan") return { behavior: "deny", message: PLAN_MESSAGE, code: "policy" };
   return null;
