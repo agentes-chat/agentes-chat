@@ -279,27 +279,30 @@ test("on a one-user computer every run of the workspace's only person works in t
   const execs = () => requests().filter((r) => r.op === "exec");
   const channel = () => lodiRun(lodi.id, f.owner.id, { channelId: f.general.id });
 
-  // Before the person's own seat has worked there, the shared seat keeps its own folder.
+  // The shared seat keeps its own folder, before and after: it is the workspace's, there for whoever joins.
   expect((await runCode(await channel())).isError).toBeFalsy();
   expect(execs().at(-1)?.agent).not.toHaveProperty("folder");
+  const shared = await seatId(SHARED_SEAT);
 
-  // Their DM, their routine and, while they are the only member, a channel: one folder, the agent's own, with the
-  // seats' folders merged into it.
+  // Their DM and their routine: one folder, the agent's own. The request that takes it also moves the shared seat's
+  // notes in, once; every one of theirs names their own seats' folders to merge.
   for (const run of [await lodiRun(lodi.id, f.owner.id), await lodiRun(lodi.id, f.owner.id, { routine: true })]) {
     expect((await runCode(run)).isError).toBeFalsy();
   }
-  expect((await runCode(await channel())).isError).toBeFalsy();
   const mine = await seatId(f.owner.id);
-  const shared = await seatId(SHARED_SEAT);
-  const sent = execs().slice(1);
-  expect(sent.map((r) => r.agent?.id)).toEqual([mine, mine, shared]);
-  for (const r of sent) {
-    expect(r.agent?.folder).toBe(lodi.id);
-    expect([...(r.agent?.mergeFolders ?? [])].sort()).toEqual([mine, shared].sort());
+  const [took, ...after] = requests().filter((r) => r.agent?.id === mine);
+  expect(took?.agent).toMatchObject({ folder: lodi.id, mergeFolders: [mine], mergeNotes: [shared] });
+  expect(after.length).toBe(3);
+  for (const r of after) {
+    expect(r.agent).toMatchObject({ folder: lodi.id, mergeFolders: [mine] });
+    expect(r.agent).not.toHaveProperty("mergeNotes");
   }
+  expect((await runCode(await channel())).isError).toBeFalsy();
+  expect(execs().at(-1)?.agent).toMatchObject({ id: shared });
+  expect(execs().at(-1)?.agent).not.toHaveProperty("folder");
 
-  // Another person joins: their runs keep a folder of their own, the first person keeps the agent's, and the shared
-  // seat goes back to its own folder; nobody's merge names another person's seat.
+  // Another person joins: their runs keep a folder of their own, the first person keeps the agent's; nobody's merge
+  // names another person's seat.
   const bia = await addMember(f.db, f.org.id, "member", "Bia");
   expect((await runCode(await lodiRun(lodi.id, bia.id))).isError).toBeFalsy();
   const hers = await seatId(bia.id);
@@ -307,8 +310,6 @@ test("on a one-user computer every run of the workspace's only person works in t
   expect(execs().at(-1)?.agent).not.toHaveProperty("folder");
   expect((await runCode(await lodiRun(lodi.id, f.owner.id))).isError).toBeFalsy();
   expect(execs().at(-1)?.agent).toMatchObject({ id: mine, folder: lodi.id, mergeFolders: [mine] });
-  expect((await runCode(await channel())).isError).toBeFalsy();
-  expect(execs().at(-1)?.agent).not.toHaveProperty("folder");
 
   // The first person leaves: the one left alone never gets the agent's folder, which holds the other's notes.
   await f.db

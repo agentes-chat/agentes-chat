@@ -348,7 +348,8 @@ export function agentFolderName(agent: AgentScope): { name: string; suffix: stri
  * path: the request's workspace from then on. A folder from before a rename
  * (same id, other handle) is renamed, or used as is when the new name is taken.
  * Named by `agent.folder` when the server gives one (protocol 105), with the
- * folders of `agent.mergeFolders` found beside it moved in (`mergeFolders`).
+ * folders of `agent.mergeFolders` found beside it moved in, and the notes of
+ * those of `agent.mergeNotes` (`mergeFolders`).
  */
 export async function agentWorkspace(workspaceReal: string, agent: AgentScope): Promise<string> {
   const { name, suffix } = agentFolderName(agent.folder ? { ...agent, id: agent.folder } : agent);
@@ -374,13 +375,17 @@ export async function agentWorkspace(workspaceReal: string, agent: AgentScope): 
   if (real === workspaceReal || !isInside(workspaceReal, real)) {
     throw new RunnerError("outside_workspace", `${folder} points outside the workspace`);
   }
-  const merge = (agent.mergeFolders ?? []).flatMap((id) => {
-    try {
-      return [agentId8(id)];
-    } catch {
-      return [];
-    }
-  });
+  const ids8 = (ids: string[] | undefined) =>
+    (ids ?? []).flatMap((id) => {
+      try {
+        return [agentId8(id)];
+      } catch {
+        return [];
+      }
+    });
+  const merge = ids8(agent.mergeFolders);
+  const notes = ids8(agent.mergeNotes);
   if (merge.length) await mergeFolders(workspaceReal, real, merge);
+  if (notes.length) await mergeFolders(workspaceReal, real, notes, undefined, true);
   return real;
 }

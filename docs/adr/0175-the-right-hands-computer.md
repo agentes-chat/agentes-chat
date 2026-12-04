@@ -454,10 +454,12 @@ owner decided that every run for the same person works in one folder, keeping di
 ### Decision
 
 - **Which seat a run works in** (`runSeat`). A person's own seat for every run in their own DM with it, whatever
-  started it (what they typed, a routine's report, another agent's note, an app's event, a hand-off), unless another
-  person is behind it; and a routine's own run that only they read (`rightHandReader`: a webhook's calls never count as
-  theirs). The shared seat for everything others read: a channel and any thread in one, a widget, a routine that
-  reports where others read or to the Drive, and a run another person is behind in someone's DM. This replaces the
+  started it (what they typed, a routine's report, another agent's note, a connected app's event, a hand-off), unless
+  another person or someone outside is behind it; and a routine's own run that only they read (`rightHandReader`: a
+  webhook's calls never count as theirs). The shared seat for everything others read: a channel and any thread in one,
+  a widget, a routine that reports where others read or to the Drive, a run another person is behind in someone's DM,
+  and a run in it fed by someone outside the workspace (a webhook-fed routine's report, an integration app's message,
+  ADR 0251), who wrote what it reads and may read what it says. This replaces the
   2026-11-23 amendment and §3's "a routine's own run does not count as its creator": a routine of theirs works in
   their place, as their own requests do. Their Vault items already read for such a run (`rightHandReader`); the
   shared-seat rule of the Vault (`sharedPlaceOf`) stays as a backstop that no run reaches now.
@@ -468,28 +470,42 @@ owner decided that every run for the same person works in one folder, keeping di
     workspace's only member and no other person has ever had a seat. It never passes to anyone else, a removed seat's
     included (one row per workspace, unique index), so a person who later finds themselves alone in the workspace
     never gets another person's notes.
-  - The shared seat works there too while the holder is still the workspace's only member: every run there is theirs.
   - Everyone else keeps their own seat's folder (`<handle>-<first 8 of the seat's id>`), one per person, and the shared
-    seat keeps its own as soon as anyone else is a member.
+    seat always keeps its own: the shared place is the workspace's, there for whoever joins, and the runner keys a
+    browser session by the seat's id while the profile lives in the folder, so two seats in one folder would start two
+    Chromes on one profile.
   - What the runner keys by a seat's id stays the seat's (its secrets, its browser session's name, its desktop); only
     the folder, and with it the browser profile kept in it, moves.
   - Where each agent is its own OS user (system mode) nothing changes: each seat is a home of its own, one per person.
 - **A one-time merge on the runner** (`mergeFolders`, `apps/server/runner/merge-folders.ts`). With the folder, the
   server names the seats whose folders belong in it (`AgentScope.mergeFolders`): the holder's seats, removed ones
-  included, and while they are the only member the shared seat's. Never another person's. The runner moves what it
-  finds of them beside the folder into it, file by file, and removes the emptied folders: nothing is overwritten, a
-  taken name keeps both (the moved one as `<name>.from-<first 8><ext>`), a day file of the notes (`memory/log/…`,
-  `memory/<date>…`) is appended to the one already there, the same bytes are kept once, and links move as links. One
-  merge runs at a time per folder; run again it finds nothing. Each merge is a line in the runner's log.
+  included, the live one first. Never another person's. The runner moves what it finds of them beside the folder into
+  it, file by file, and removes the emptied folders: nothing is overwritten, a taken name keeps both (the moved one as
+  `<name>.from-<first 8><ext>`), a day file of the notes (`memory/log/…`, `memory/<date>…`) is appended to the one
+  already there, the same bytes are kept once, and links move as links. What the runner keeps in a folder
+  (`.agentes/`, the browser profile among it) is never mixed file by file: a taken name there keeps both whole, so the
+  live seat's profile is the one used. One merge runs at a time per folder; run again it finds nothing. Each merge is a
+  line in the runner's log.
+- **The shared seat's notes, once** (`AgentScope.mergeNotes`). With the request that takes the agent's folder, the
+  server also names the shared seat: its notes (`MEMORY.md`, `memory/`) move in the same way, the rest of its folder
+  stays. Before this addendum the person's routines kept their day logs there, and every run there was theirs: they are
+  the only member and nobody else ever had a seat. A request that never opens the folder (a Vault key, a task's status)
+  leaves them where they were.
 
 ### Consequences
 
-- In the usual self-hosted case (one person), their DM, routines, channels and every other run of their right hand
-  read and write one folder, the one its notes were in, and its earlier seat folders are merged into it once.
+- In the usual self-hosted case (one person), their DM, their routines and every other run of theirs read and write
+  one folder, the one its notes were in, and its earlier seat folders are merged into it once. A channel or a widget
+  still works in the shared place, which stays the workspace's.
 - A routine of a person's, or an event or another agent's note in their DM, now uses that person's files and signed-in
   browser. Those runs may carry text from outside (inbound mail, a page): the same exposure their own agents' runs
-  have. A webhook-fed routine still works in the shared seat (the same folder while one person is the workspace).
+  have. A webhook-fed routine, or an integration app's message, still works in the shared seat.
 - With several people, each person's runs share their own seat; what their routines left in the shared seat before
   this change stays there (it may hold other people's work, so it is never merged).
+- The agent's own folder is also where a locked chat turn starts with Claude Code or OpenCode, whoever it answers.
+  Such a turn has no file tool of its own (Claude Code: none, no settings or project files, no auto memory; OpenCode:
+  every own tool denied, no project config; the other CLIs start in a chat folder of the runner's), so once a second
+  person joins, their turns start beside the holder's files without a way to open them. On a one-user computer people
+  are kept apart by the runner's paths and the agent's instructions, not by the OS (unchanged by this addendum).
 - A runner older than protocol 105 ignores the new fields: each seat keeps its own folder there until it updates.
 

@@ -116,6 +116,7 @@ async function routineRun(
   reportsTo: string,
   widget = false,
   toDrive = false,
+  webhook = false,
 ): Promise<ToolContext> {
   const routineId = crypto.randomUUID();
   const room = await openRoutineRoom(f.db, f.org.id, lodiId, routineId);
@@ -131,6 +132,7 @@ async function routineRun(
     dueAt: new Date().toISOString(),
     ...(widget ? { widget: { widgetId: crypto.randomUUID(), dashboardId: crypto.randomUUID() } } : {}),
     ...(toDrive ? { toDrive: true } : {}),
+    ...(webhook ? { webhook: true } : {}),
   };
   const trigger = await insertMessage(f.db, {
     orgId: f.org.id,
@@ -236,6 +238,30 @@ test("which seat a run works in: a person's own for every run of theirs, the sha
   expect(await runSeat(await routineRun(lodi.id, bia.id, hers, true))).toBe(SHARED_SEAT);
   // Someone else behind a run there is not her.
   expect(await runSeat(await runOn(lodi.id, hers, { userId: f.owner.id }))).toBe(SHARED_SEAT);
+  // A routine's report in her DM is hers, unless a webhook's calls feed it: whoever holds its address wrote it.
+  const reported = async (webhook: boolean) => {
+    const fired = await routineRun(lodi.id, bia.id, hers, false, false, webhook);
+    const report = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: hers,
+      author: { type: "agent", agentId: lodi.id, runId: null, hop: 1, stretchId: null },
+      body: "New error on checkout",
+      meta: { notice: { kind: "routine_handoff", text: "x", from: "Routine", refs: { runId: fired.runId } } },
+    });
+    return runSeat(await started(lodi.id, hers, report.id, report.id, false));
+  };
+  expect(await reported(false)).toBe(bia.id);
+  expect(await reported(true)).toBe(SHARED_SEAT);
+  // Nor is an integration app's message there: someone outside wrote it and may read the reply.
+  const appId = Bun.randomUUIDv7();
+  const fromApp = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: hers,
+    author: { type: "app", appId },
+    body: "run it",
+    meta: { app: { id: appId, name: "Support bot", color: "graphite" } },
+  });
+  expect(await runSeat(await started(lodi.id, hers, fromApp.id, fromApp.id, false))).toBe(SHARED_SEAT);
 
   // Their commands reach the computer in her seat, the one her own requests use.
   const before = ran.length;

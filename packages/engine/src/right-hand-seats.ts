@@ -1,19 +1,7 @@
 import type { AgentScope } from "@agenteschat/adapters";
-import {
-  and,
-  asc,
-  type Database,
-  desc,
-  type Executor,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  schema,
-  sql,
-} from "@agenteschat/db";
+import { and, asc, type Database, desc, type Executor, eq, isNotNull, isNull, schema, sql } from "@agenteschat/db";
 import { getAgentCached, workspaceHomeId } from "./agents";
-import { UUID } from "./authority";
+import { fedByWebhook, fromApp, runAuthorityById, UUID } from "./authority";
 import { BROWSER_SCOPE, DESKTOP_SCOPE } from "./browser/types";
 import { ForbiddenError, NotFoundError } from "./errors";
 import type { MachineCaller } from "./machine-hub";
@@ -32,7 +20,7 @@ const { agents, organizationMembers, rightHandSeats, users } = schema;
  * own OS user, home, browser profile and sign-ins there. Where others read what it does (a channel, a widget, a
  * routine that reports outside its creator's own conversation) it works in one more seat, the workspace's shared one,
  * with an id, a user and a home of its own (`runSeat`). On a computer that runs every agent as one OS user, the
- * workspace's only person works in the agent's own folder instead (`seatFolder`). The agent's own id never goes to a
+ * workspace's only person's seat works in the agent's own folder instead (`seatFolder`). The agent's own id never goes to a
  * computer for anything but its locked
  * chat turn (the hub refuses it), so a request built without a seat fails instead of landing every member in one home.
  *
@@ -425,10 +413,11 @@ type SeatRun = Pick<ToolContext, "orgId" | "agentId" | "channelId" | "runId" | "
  * who is behind the run and where its work is read, never from what the model says (ADR 0175, addendum of 2026-12-04).
  *
  * - A person's own seat for every run of theirs: in their own DM with it, whatever started the run (what they typed, a
- *   routine's report, another agent's note, an app's event, a hand-off), unless another person is behind it; and a
- *   routine's own run that only they read (`rightHandReader`: a webhook's calls never count as theirs).
+ *   routine's report, another agent's note, a connected app's event, a hand-off), unless another person or someone
+ *   outside is behind it; and a routine's own run that only they read (`rightHandReader`).
  * - The shared seat for everything others read: a channel and any thread in one, a widget, a routine that reports where
- *   others read, a run another person is behind in someone's DM.
+ *   others read, a run another person is behind in someone's DM, and one fed by someone outside the workspace (a
+ *   webhook's calls, an integration app's message: ADR 0251), who writes what it reads and may read what it says.
  *
  * So what one person's seat holds is never worked on where another person reads or by a run another person is behind,
  * and a run in the shared seat is never given a person's.
@@ -444,7 +433,9 @@ export async function runSeat(ctx: SeatRun): Promise<string> {
   const reader = await soleReader(ctx.db, ctx.channelId, ctx.agentId);
   if (reader) {
     const behind = await personBehindCall(run);
-    return !behind || behind === reader ? reader : SHARED_SEAT;
+    if (behind) return behind === reader ? reader : SHARED_SEAT;
+    const authority = run.runId ? await runAuthorityById(ctx.db, ctx.orgId, run.runId) : null;
+    return fedByWebhook(authority) || fromApp(authority) ? SHARED_SEAT : reader;
   }
   return (await rightHandReader(run)) ?? SHARED_SEAT;
 }
@@ -491,66 +482,66 @@ export const oneUserComputer = (m: { kind: string; executors?: { mode?: string }
  *   person's: the seat that holds it (`right_hand_seats.agent_folder`). The workspace's only member takes it with their
  *   seat's first request there while no other person has ever had a seat; it never passes to anyone else, a removed
  *   seat's included, so one person's notes never reach another's runs.
- * - The shared seat works there too while that person is still the workspace's only member: everything there is theirs.
- * - Every other person keeps their own seat's folder, one per person; so does the shared seat once anyone else joins.
+ * - Every other seat keeps its own folder: each other person's, one per person, and the shared seat, always. The
+ *   shared place is the workspace's, there for whoever joins; and the runner keys a browser session by the seat's id
+ *   while its profile lives in the folder, so two seats in one folder would start two Chromes on one profile.
  *
- * `mergeFolders`: the seats whose folders the runner moves in, the holder's (removed ones too) and, while they are the
- * only member, the shared seat's. Never another person's.
+ * `mergeFolders`: the holder's seats, removed ones too, the live one first (its browser profile is the one kept whole).
+ * `mergeNotes`: once, with the request that takes the folder, the shared seat's, whose notes (`MEMORY.md`, `memory/`)
+ * the runner moves in: the person's routines kept their day logs there before (every run there was theirs, as they
+ * were the only member and no one else ever had a seat). Never another person's.
  */
 export async function seatFolder(
   db: Executor,
   orgId: string,
   machineId: string,
   seatId: string,
-): Promise<{ folder: string; mergeFolders: string[] } | null> {
+): Promise<{ folder: string; mergeFolders: string[]; mergeNotes?: string[] } | null> {
   if (!UUID.test(seatId)) return null;
   const [seat] = await db
     .select({ userId: rightHandSeats.userId })
     .from(rightHandSeats)
     .where(and(eq(rightHandSeats.orgId, orgId), eq(rightHandSeats.id, seatId), isNull(rightHandSeats.removedAt)));
-  if (!seat) return null;
+  if (!seat || seat.userId === SHARED_SEAT) return null;
   const [machine] = await db
     .select({ kind: schema.machines.kind, executors: schema.machines.executors })
     .from(schema.machines)
     .where(and(eq(schema.machines.orgId, orgId), eq(schema.machines.id, machineId)));
   if (!machine || !oneUserComputer(machine)) return null;
-  const members = sql<number>`(select count(*)::int from ${organizationMembers} m where m.org_id = ${orgId}::uuid)`;
-  if (seat.userId !== SHARED_SEAT) {
-    await db.execute(sql`update ${rightHandSeats} s set agent_folder = true
-      where s.id = ${seatId}::uuid and ${members} = 1
-        and exists (select 1 from ${organizationMembers} m where m.org_id = s.org_id and m.user_id = s.user_id)
-        and not exists (select 1 from ${rightHandSeats} o where o.org_id = s.org_id
-          and (o.agent_folder or o.user_id not in (s.user_id, ${SHARED_SEAT})))`);
-  }
+  const took = await db
+    .update(rightHandSeats)
+    .set({ agentFolder: true })
+    .where(
+      and(
+        eq(rightHandSeats.id, seatId),
+        sql`(select count(*) from ${organizationMembers} m where m.org_id = ${orgId}::uuid) = 1`,
+        sql`exists (select 1 from ${organizationMembers} m where m.org_id = ${orgId}::uuid and m.user_id = ${seat.userId})`,
+        sql`not exists (select 1 from ${rightHandSeats} o where o.org_id = ${orgId}::uuid
+          and (o.agent_folder or o.user_id not in (${seat.userId}, ${SHARED_SEAT})))`,
+      ),
+    )
+    .returning({ id: rightHandSeats.id });
   const [holder] = await db
-    .select({
-      id: rightHandSeats.id,
-      userId: rightHandSeats.userId,
-      live: sql<boolean>`${rightHandSeats.removedAt} is null`,
-      members,
-      member: sql<boolean>`exists (select 1 from ${organizationMembers} m
-        where m.org_id = ${rightHandSeats.orgId} and m.user_id = ${rightHandSeats.userId})`,
-    })
+    .select({ id: rightHandSeats.id })
     .from(rightHandSeats)
     .where(and(eq(rightHandSeats.orgId, orgId), eq(rightHandSeats.agentFolder, true)));
-  if (!holder) return null;
-  const alone = holder.live && holder.member && holder.members === 1;
-  if (holder.id !== seatId && !(seat.userId === SHARED_SEAT && alone)) return null;
+  if (holder?.id !== seatId) return null;
   const [agent] = await db
     .select({ id: agents.id })
     .from(agents)
     .where(and(eq(agents.orgId, orgId), eq(agents.builtin, RIGHT_HAND)));
   if (!agent) return null;
-  const merged = await db
-    .select({ id: rightHandSeats.id })
-    .from(rightHandSeats)
-    .where(
-      and(
-        eq(rightHandSeats.orgId, orgId),
-        alone ? inArray(rightHandSeats.userId, [holder.userId, SHARED_SEAT]) : eq(rightHandSeats.userId, holder.userId),
-      ),
-    );
-  return { folder: agent.id, mergeFolders: merged.map((row) => row.id) };
+  const seats = (userId: string) =>
+    db
+      .select({ id: rightHandSeats.id })
+      .from(rightHandSeats)
+      .where(and(eq(rightHandSeats.orgId, orgId), eq(rightHandSeats.userId, userId)))
+      .orderBy(sql`${rightHandSeats.removedAt} is not null`, desc(rightHandSeats.createdAt));
+  const mergeFolders = (await seats(seat.userId)).map((row) => row.id);
+  // ponytail: only the request that takes the folder carries them; one that never opens the folder (a Vault key, a
+  // task's status) leaves those notes where they were. A column marking the move done would retry it.
+  const mergeNotes = took.length ? (await seats(SHARED_SEAT)).map((row) => row.id) : [];
+  return { folder: agent.id, mergeFolders, ...(mergeNotes.length ? { mergeNotes } : {}) };
 }
 
 type SeatRunRow = { orgId: string; agentId: string; channelId: string; id: string; triggerMessageId: string };

@@ -960,8 +960,8 @@ export const OWN_MCP_TOOLS_PROTOCOL = 103;
 export const SHARED_OPENCODE_PROTOCOL = 104;
 /**
  * From this protocol on (ADR 0175, addendum of 2026-12-04), a request's `agent` may name another folder than its id's
- * (`AgentScope.folder`) and folders to move into it once (`AgentScope.mergeFolders`): on a computer that runs every
- * agent as one OS user, all of one person's seats of the right hand work in one folder. An older runner ignores both,
+ * (`AgentScope.folder`) and folders to move into it once (`AgentScope.mergeFolders`, `AgentScope.mergeNotes`): on a
+ * computer that runs every agent as one OS user, all of one person's seats of the right hand work in one folder. An older runner ignores both,
  * so each seat keeps its own folder there.
  */
 export const RIGHT_HAND_FOLDER_PROTOCOL = 105;
@@ -3611,6 +3611,11 @@ export interface AgentScope {
    * finds them, never overwriting, then removes: the same person's other seats. The server names only those.
    */
   mergeFolders?: string[];
+  /**
+   * Protocol 105: ids whose folders' notes (`MEMORY.md`, `memory/`) the runner moves into this folder the same way,
+   * leaving the rest of those folders where they are: the shared seat's, once, when the only person takes the folder.
+   */
+  mergeNotes?: string[];
 }
 
 /** Who a commit is authored as: a name and an address, each one line. */

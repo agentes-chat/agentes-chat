@@ -10,6 +10,10 @@ import { errnoCode } from "./errors";
  */
 
 const DAY_FILE = /^memory\/(log\/.+|\d{4}-\d{2}-\d{2}[^/]*)$/;
+/** What the runner keeps for a folder (its browser profile, …): two of one name are never mixed file by file. */
+const RUNNER_OWN = ".agentes";
+/** A folder's notes, all that `notes` moves. */
+const NOTES = ["MEMORY.md", "memory"];
 
 interface Moved {
   moved: number;
@@ -42,8 +46,9 @@ async function sameBytes(a: string, b: string) {
 }
 
 /** Moves everything in `src` into `dst`, folder by folder; links are moved as links, never followed. */
-async function moveInto(src: string, dst: string, id8: string, rel: string, out: Moved) {
+async function moveInto(src: string, dst: string, id8: string, rel: string, out: Moved, only?: string[]) {
   for (const entry of await readdir(src, { withFileTypes: true })) {
+    if (only && !only.includes(entry.name)) continue;
     const from = path.join(src, entry.name);
     const to = path.join(dst, entry.name);
     const at = rel ? `${rel}/${entry.name}` : entry.name;
@@ -51,7 +56,7 @@ async function moveInto(src: string, dst: string, id8: string, rel: string, out:
     if (!there) {
       await rename(from, to);
       out.moved++;
-    } else if (entry.isDirectory() && there.isDirectory()) {
+    } else if (entry.isDirectory() && there.isDirectory() && rel.split("/")[0] !== RUNNER_OWN) {
       await moveInto(from, to, id8, at, out);
       await rmdir(from).catch(() => undefined);
     } else if (entry.isFile() && there.isFile() && (await sameBytes(from, to))) {
@@ -74,14 +79,16 @@ const merging = new Map<string, Promise<void>>();
 
 /**
  * Moves the folders of `workspaceReal` named `<anything>-<id8>` for each of `ids8` into `target` (a real path in it),
- * then removes them. Only plain folders directly in the workspace, never `target` itself. Never throws: a folder that
- * can't be merged now stays for the next request, and the line says why.
+ * then removes them; with `notes`, only their notes (`MEMORY.md`, `memory/`), and they stay. Only plain folders directly
+ * in the workspace, never `target` itself. Never throws: a folder that can't be merged now stays for the next request,
+ * and the line says why.
  */
 export function mergeFolders(
   workspaceReal: string,
   target: string,
   ids8: string[],
   log: (line: string) => void = (line) => console.log(line),
+  notes = false,
 ): Promise<void> {
   const before = merging.get(target) ?? Promise.resolve();
   const next = before.then(async () => {
@@ -92,11 +99,18 @@ export function mergeFolders(
         if (!entry.isDirectory() || !entry.name.endsWith(`-${id8}`) || src === target) continue;
         const out: Moved = { moved: 0, appended: [], renamed: [] };
         try {
-          await moveInto(src, target, id8, "", out);
-          await rmdir(src);
+          if (notes) {
+            const kept = (await readdir(src)).filter((name) => NOTES.includes(name));
+            if (!kept.length) continue;
+            await moveInto(src, target, id8, "", out, kept);
+          } else {
+            await moveInto(src, target, id8, "", out);
+            await rmdir(src);
+          }
           const kept = out.renamed.length ? `; kept both: ${out.renamed.join(", ")}` : "";
           const added = out.appended.length ? `; appended: ${out.appended.join(", ")}` : "";
-          log(`merged folder ${entry.name} into ${path.basename(target)}: ${out.moved} moved${added}${kept}`);
+          const what = notes ? "notes of folder" : "folder";
+          log(`merged ${what} ${entry.name} into ${path.basename(target)}: ${out.moved} moved${added}${kept}`);
         } catch (err) {
           log(`merging folder ${entry.name} into ${path.basename(target)} stopped: ${String(err)}`);
         }
