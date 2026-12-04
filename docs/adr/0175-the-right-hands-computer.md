@@ -4,7 +4,8 @@
   system-mode computer, see "Before it ships"); amended 2026-11-13 (§3, §8, §9: a shared seat wherever others read,
   see "Amendment: the shared seat"); amended 2026-11-22 (§3: a seat on a computer that runs every agent as one user); amended 2026-11-23
   (a run nobody asked for in a person's DM uses the shared seat); amended 2026-12-02 (§3: a person's own seat may sit
-  on a computer they connected)
+  on a computer they connected); addendum 2026-12-04 (one folder per person: every run of a person's works in their
+  seat, and the workspace's only person works in the agent's own folder on a one-user computer)
 - Date: 2026-11-12
 - Amends: ADR 0137 (§1 "it is on no computer", §4 and §13 "no computer", the 2026-11-12 amendment's "No computer
   yet"), ADR 0057 (§2: an OS user per id the server sends, not only per agent), ADR 0169 (§9: a seat has its
@@ -438,4 +439,57 @@ any other agent here, and that one simple choice beats a page of rules.
   where no agent lives on a computer a person brought, nothing changes.
 - A seat on a person's laptop is offline when the laptop is. Its runs say so in one line, with the workspace's
   computer as the way out.
+
+## Addendum (2026-12-04): one folder per person
+
+### Context
+
+On a computer that runs every agent as one OS user (the desktop app, a self-hosted server without `--system`), one
+person's right hand ended up with three folders on the same computer: the agent's own (`<handle>-<first 8 of the
+agent's id>`, where its locked turn thinks and where its notes were), their seat's for what they typed in their DM,
+and the shared seat's for their routines (the 2026-11-23 amendment). A routine could not read the notes, was refused
+the agent's folder, and wrote its day log into the shared seat's folder, so the person's notes split three ways. The
+owner decided that every run for the same person works in one folder, keeping different people apart.
+
+### Decision
+
+- **Which seat a run works in** (`runSeat`). A person's own seat for every run in their own DM with it, whatever
+  started it (what they typed, a routine's report, another agent's note, an app's event, a hand-off), unless another
+  person is behind it; and a routine's own run that only they read (`rightHandReader`: a webhook's calls never count as
+  theirs). The shared seat for everything others read: a channel and any thread in one, a widget, a routine that
+  reports where others read or to the Drive, and a run another person is behind in someone's DM. This replaces the
+  2026-11-23 amendment and §3's "a routine's own run does not count as its creator": a routine of theirs works in
+  their place, as their own requests do. Their Vault items already read for such a run (`rightHandReader`); the
+  shared-seat rule of the Vault (`sharedPlaceOf`) stays as a backstop that no run reaches now.
+- **Which folder a seat works in on a one-user computer** (`seatFolder`, sent by the hub's `outgoing` as
+  `AgentScope.folder` from runner protocol 105, `RIGHT_HAND_FOLDER_PROTOCOL`):
+  - The agent's own folder belongs to one person: the seat that holds it (`right_hand_seats.agent_folder`, migration
+    `0392_right_hand_agent_folder`). A person's seat takes it with its first request there when that person is the
+    workspace's only member and no other person has ever had a seat. It never passes to anyone else, a removed seat's
+    included (one row per workspace, unique index), so a person who later finds themselves alone in the workspace
+    never gets another person's notes.
+  - The shared seat works there too while the holder is still the workspace's only member: every run there is theirs.
+  - Everyone else keeps their own seat's folder (`<handle>-<first 8 of the seat's id>`), one per person, and the shared
+    seat keeps its own as soon as anyone else is a member.
+  - What the runner keys by a seat's id stays the seat's (its secrets, its browser session's name, its desktop); only
+    the folder, and with it the browser profile kept in it, moves.
+  - Where each agent is its own OS user (system mode) nothing changes: each seat is a home of its own, one per person.
+- **A one-time merge on the runner** (`mergeFolders`, `apps/server/runner/merge-folders.ts`). With the folder, the
+  server names the seats whose folders belong in it (`AgentScope.mergeFolders`): the holder's seats, removed ones
+  included, and while they are the only member the shared seat's. Never another person's. The runner moves what it
+  finds of them beside the folder into it, file by file, and removes the emptied folders: nothing is overwritten, a
+  taken name keeps both (the moved one as `<name>.from-<first 8><ext>`), a day file of the notes (`memory/log/…`,
+  `memory/<date>…`) is appended to the one already there, the same bytes are kept once, and links move as links. One
+  merge runs at a time per folder; run again it finds nothing. Each merge is a line in the runner's log.
+
+### Consequences
+
+- In the usual self-hosted case (one person), their DM, routines, channels and every other run of their right hand
+  read and write one folder, the one its notes were in, and its earlier seat folders are merged into it once.
+- A routine of a person's, or an event or another agent's note in their DM, now uses that person's files and signed-in
+  browser. Those runs may carry text from outside (inbound mail, a page): the same exposure their own agents' runs
+  have. A webhook-fed routine still works in the shared seat (the same folder while one person is the workspace).
+- With several people, each person's runs share their own seat; what their routines left in the shared seat before
+  this change stays there (it may hold other people's work, so it is never merged).
+- A runner older than protocol 105 ignores the new fields: each seat keeps its own folder there until it updates.
 

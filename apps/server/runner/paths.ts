@@ -5,6 +5,7 @@ import { isSecretRead } from "@agenteschat/adapters/command-policy";
 import type { AgentScope } from "@agenteschat/adapters/machine-protocol";
 import { expandHome } from "./config";
 import { errnoCode, RunnerError } from "./errors";
+import { mergeFolders } from "./merge-folders";
 
 /**
  * The env that gives a run's CLI, and every command under it, a temp folder of its own (made here): two runs of one
@@ -346,9 +347,11 @@ export function agentFolderName(agent: AgentScope): { name: string; suffix: stri
  * The agent's own folder in the workspace (created on first use), as a real
  * path: the request's workspace from then on. A folder from before a rename
  * (same id, other handle) is renamed, or used as is when the new name is taken.
+ * Named by `agent.folder` when the server gives one (protocol 105), with the
+ * folders of `agent.mergeFolders` found beside it moved in (`mergeFolders`).
  */
 export async function agentWorkspace(workspaceReal: string, agent: AgentScope): Promise<string> {
-  const { name, suffix } = agentFolderName(agent);
+  const { name, suffix } = agentFolderName(agent.folder ? { ...agent, id: agent.folder } : agent);
   let folder = name;
   try {
     await lstat(path.join(workspaceReal, name));
@@ -371,5 +374,13 @@ export async function agentWorkspace(workspaceReal: string, agent: AgentScope): 
   if (real === workspaceReal || !isInside(workspaceReal, real)) {
     throw new RunnerError("outside_workspace", `${folder} points outside the workspace`);
   }
+  const merge = (agent.mergeFolders ?? []).flatMap((id) => {
+    try {
+      return [agentId8(id)];
+    } catch {
+      return [];
+    }
+  });
+  if (merge.length) await mergeFolders(workspaceReal, real, merge);
   return real;
 }

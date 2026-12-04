@@ -40,8 +40,8 @@ import { fakeRunner, pairMachine } from "./machine-fixtures";
 /**
  * The right hand's shared seat (ADR 0175, amended): where others read what it does (a channel, a widget, a routine
  * that reports outside its creator's own conversation) it works in one seat of the workspace's, with its own id. A
- * person's own seat is reached only in their own DM with it by a run they asked for, and a run nobody asked for there
- * has no seat at all.
+ * person's own seat holds every run of theirs: their own DM with it, whatever started the run, and a routine only they
+ * read.
  */
 
 let f: Fixture;
@@ -206,7 +206,7 @@ const stream = (
     { userId, orgId: f.org.id, agentId: lodiId, request, ...(shared ? { shared } : {}) },
   );
 
-test("which seat a run works in: a person's own only for what they ask in their own DM, the shared one for everything else", async () => {
+test("which seat a run works in: a person's own for every run of theirs, the shared one where others read", async () => {
   const { lodi, ran } = await home();
   const bia = await addMember(f.db, f.org.id, "member", "Bia");
   const mine = await dmOf(lodi.id, f.owner.id);
@@ -224,28 +224,28 @@ test("which seat a run works in: a person's own only for what they ask in their 
     body: "a thread of mine",
   });
   expect(await runSeat(await runOn(lodi.id, f.general.id, { userId: bia.id }, root.id))).toBe(SHARED_SEAT);
-  // Everything else works in the shared seat, like any agent's one computer: a routine wherever it reports (its
-  // files on the Drive or not), a widget, and a run nobody is behind in a person's own DM (another agent's message,
-  // an event, a routine's report). None of them ever gets her own seat.
+  // Every run of hers works in her seat, whatever started it: her routine that reports to her alone, and a run
+  // nobody is behind in her own DM (another agent's message, an event, a routine's report).
   const routine = await routineRun(lodi.id, bia.id, hers);
-  expect(await runSeat(routine)).toBe(SHARED_SEAT);
+  expect(await runSeat(routine)).toBe(bia.id);
+  const unasked = await runOn(lodi.id, hers, { agentId: f.agent.id });
+  expect(await runSeat(unasked)).toBe(bia.id);
+  // What others read stays in the shared seat: a routine's files on the Drive, one that reports in a channel, a widget.
   expect(await runSeat(await routineRun(lodi.id, bia.id, hers, false, true))).toBe(SHARED_SEAT);
   expect(await runSeat(await routineRun(lodi.id, bia.id, f.general.id))).toBe(SHARED_SEAT);
   expect(await runSeat(await routineRun(lodi.id, bia.id, hers, true))).toBe(SHARED_SEAT);
-  const unasked = await runOn(lodi.id, hers, { agentId: f.agent.id });
-  expect(await runSeat(unasked)).toBe(SHARED_SEAT);
-  // Someone else behind a run there is not her either.
+  // Someone else behind a run there is not her.
   expect(await runSeat(await runOn(lodi.id, hers, { userId: f.owner.id }))).toBe(SHARED_SEAT);
 
-  // Their commands reach the computer in the shared seat, and no seat of hers is made.
+  // Their commands reach the computer in her seat, the one her own requests use.
   const before = ran.length;
   for (const run of [routine, unasked]) {
     expect((await runCode(run)).isError).toBeFalsy();
-    expect(await seatState(f.db, { ...run, id: run.runId })).toBe("shared");
+    expect(await seatState(f.db, { ...run, id: run.runId })).toBe("seat");
   }
-  const shared = await seatId(SHARED_SEAT, false);
-  expect(ran.slice(before)).toEqual([shared, shared]);
-  expect(await seatOf(f.db, f.org.id, bia.id, false)).toBeNull();
+  const herSeat = await seatId(bia.id, false);
+  expect(ran.slice(before)).toEqual([herSeat, herSeat]);
+  expect(await seatOf(f.db, f.org.id, SHARED_SEAT, false)).toBeNull();
 
   // Its prompt follows the same choice.
   const channel = await runOn(lodi.id, f.general.id, { userId: bia.id });
@@ -301,7 +301,7 @@ test("a channel run goes out under the shared seat's id: never a person's, never
   expect(ran.at(-1)).toBe(own[1]);
 });
 
-test("a run nobody asked for never reads or stops a task of a person's seat", async () => {
+test("a run nobody asked for in a person's DM reads that person's seat's tasks; a channel's run never does", async () => {
   const { lodi, runner, requests } = await home();
   const mine = await dmOf(lodi.id, f.owner.id);
   const asked = await runOn(lodi.id, mine, { userId: f.owner.id });
@@ -318,16 +318,17 @@ test("a run nobody asked for never reads or stops a task of a person's seat", as
   expect((await starting).isError).toBeFalsy();
   expect(start?.agent?.id).toBe(await seatId(f.owner.id, false));
 
-  // Another agent's message there starts a run nobody is behind: it has no seat, so nothing of this person's.
+  // Another agent's message there is still this person's conversation: the run works in their seat.
   const unattended = await runOn(lodi.id, mine, { agentId: f.agent.id });
-  const said = await call(unattended, "cancel_task", { task_id: taskId });
+  expect((await call(unattended, "list_tasks", {})).content).toContain(taskId);
+  // A channel's run works in the shared seat: it neither reads nor stops the task.
+  const channel = await runOn(lodi.id, f.general.id, { userId: f.owner.id });
+  const said = await call(channel, "cancel_task", { task_id: taskId });
   expect(said.isError).toBe(true);
   expect(said.content).toContain("No such task");
   expect(requests().some((r) => r.op === "task.cancel")).toBe(false);
-  // Nor reads it: its lines come from that person's seat.
-  expect((await call(unattended, "task_status", { task_id: taskId })).isError).toBe(true);
-  expect((await call(unattended, "list_tasks", {})).content).toContain("no background tasks");
-  expect((await call(asked, "list_tasks", {})).content).toContain(taskId);
+  expect((await call(channel, "task_status", { task_id: taskId })).isError).toBe(true);
+  expect((await call(channel, "list_tasks", {})).content).toContain("no background tasks");
 });
 
 test("the shared seat goes with its last computer grant and with the workspace's computer, a person's stays", async () => {
