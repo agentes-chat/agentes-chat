@@ -23,6 +23,17 @@ const MOVES = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home"
 export const composes = (e: KeyboardEvent) =>
   e.isComposing || e.keyCode === 229 || e.key === "Dead" || e.key === "Process" || e.key === "Unidentified";
 
+/**
+ * Apple Private Use Area codepoints for macOS function/arrow keys (NSUpArrowFunctionKey U+F700 .. U+F747).
+ * macOS WKWebView / Safari with Korean/CJK IME can mistakenly insert these into inputs, rendering as missing-glyph boxes.
+ */
+const MAC_FUNCTION_KEY_TEST = /[\uF700-\uF747]/;
+const MAC_FUNCTION_KEY_RE = /[\uF700-\uF747]/g;
+
+/** Strips stray macOS Private Use Area function-key characters (U+F700–U+F747). */
+export const stripMacFunctionKeys = (text: string) =>
+  MAC_FUNCTION_KEY_TEST.test(text) ? text.replace(MAC_FUNCTION_KEY_RE, "") : text;
+
 let byKeys = false;
 let tracked: Document | null = null;
 
@@ -51,6 +62,16 @@ export function trackInput() {
     "keydown",
     (e) => {
       if (e.key === "Enter" && composes(e)) e.stopPropagation();
+    },
+    true,
+  );
+  // A stray macOS arrow/function key typed as a character (U+F700–U+F747) never lands in an input. Only a single typed
+  // character: a paste or an IME's text that holds one is left to the field (the Composer strips it).
+  document.addEventListener(
+    "beforeinput",
+    (e) => {
+      if (e.inputType === "insertText" && e.data?.length === 1 && MAC_FUNCTION_KEY_TEST.test(e.data))
+        e.preventDefault();
     },
     true,
   );
