@@ -11,7 +11,7 @@ import { compareInOrder } from "@agenteschat/providers/plans";
 import { audienceAllowsSql } from "./ai-accounts/serves";
 import { recordPlanUsage, toolOff } from "./brains/claude-code";
 import { publishChannelEvent } from "./events";
-import type { MachineCaller } from "./machine-hub";
+import { type MachineCaller, MachineRequestError } from "./machine-hub";
 import { parseRouterJson, RouterSkip, type RouterStrategy, routerPrompt, scoresOf } from "./router";
 
 const { agents, instanceTelemetry, machineAccounts, machines } = schema;
@@ -241,7 +241,10 @@ export async function answerOnPlan(
         },
         { timeoutMs: ROUTE_TIMEOUT_MS },
       )
-      .catch(() => null);
+      // A route stopped by a turn starting on that sign-in (`no_slot`) is a wait like `busy`; anything else failed.
+      .catch((e: unknown) =>
+        e instanceof MachineRequestError && e.code === "no_slot" ? { busy: true as const } : null,
+      );
     if (!reply) continue;
     if ("busy" in reply) {
       busy = true;

@@ -818,7 +818,8 @@ export async function proposeSkillRewrite(
     },
     {
       system: REWRITE_SYSTEM,
-      prompt: `<skill>\nWhen to use: ${cutText(s.description, 1024)}\n\n${cutText(s.body, 30000)}\n</skill>\n\n<change>\n${cutText(asked, 2000)}\n</change>`,
+      // The change first: a plan's prompt is cut at `ROUTE_LIMITS.prompt`, which a long skill reaches.
+      prompt: `<change>\n${cutText(asked, 2000)}\n</change>\n\n<skill>\nWhen to use: ${cutText(s.description, 1024)}\n\n${cutText(s.body, 30000)}\n</skill>`,
       schema: REWRITE_SCHEMA,
       maxTokens: 6000,
     },

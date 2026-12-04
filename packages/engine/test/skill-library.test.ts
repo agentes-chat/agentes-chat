@@ -28,7 +28,7 @@ import {
   type ToolContext,
   undoSkillUpdate,
 } from "../src";
-import type { MachineCaller } from "../src/machine-hub";
+import { type MachineCaller, MachineRequestError } from "../src/machine-hub";
 import { listZip } from "../src/zip";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
@@ -361,6 +361,18 @@ describe("the skill library as people read it (ADR 0020, amendment of 2026-11-25
         }),
       ),
     ).rejects.toMatchObject({ code: "skill.draft_plan_failed" });
+    // A turn starting on that sign-in stopped the route: a wait too.
+    await expect(
+      draftSkill(
+        f.context,
+        f.owner.id,
+        f.org.id,
+        words,
+        hub(async () => {
+          throw new MachineRequestError("no_slot", "Claude Code didn't answer: canceled");
+        }),
+      ),
+    ).rejects.toMatchObject({ code: "skill.draft_unavailable" });
   });
 
   test("quotes and dashes around a name are read in linear time", async () => {
