@@ -431,12 +431,12 @@ describe("Quem pensa: the account on the computer and the effort (ADR 0041)", ()
   test("Claude's email verification code never goes: the line says what it is and where to go instead", async () => {
     const { block, paste, sealed } = await codeField();
     expect(hintOf("Cole o código que o Claude mostrar depois que você entrar", block).text).toBe(
-      "Um código longo, com um # no meio. Se o Claude mandar um link por email e depois mostrar um código de verificação, escolha “Sign in here instead” nessa página e termine por lá.",
+      "Um código longo, com um # no meio. Se o Claude mostrar um código de verificação de 6 dígitos, digite-o na página do Claude que abriu daqui, e ela mostra o código longo. Se essa página sumiu, escolha “Sign in here instead” e termine por lá.",
     );
     await paste("482 913");
     expect(sealed()).toBeNull();
     expect(shownText(block)).toContain(
-      "Esse é o código de verificação do email do Claude. Escolha “Sign in here instead” na página do Claude e cole o código longo que ela mostrar.",
+      "Esse é o código de verificação de 6 dígitos do Claude. Digite-o na página do Claude que abriu daqui e cole o código longo que ela mostrar. Se essa página sumiu, escolha “Sign in here instead” e termine por lá.",
     );
     expect(shownText(block)).not.toContain("Isso não parece o código do Claude.");
     expect((within(block).getByRole("button", { name: "Enviar ao MacBook" }) as HTMLButtonElement).disabled).toBe(true);
@@ -456,7 +456,8 @@ describe("Quem pensa: the account on the computer and the effort (ADR 0041)", ()
     try {
       const { state, api, block } = await codeField();
       const first = fakeMachinesOf.get(api)?.lastLogin()?.loginId;
-      const line = "Nenhum código ainda? Se o Claude mostrou um código de verificação";
+      const line =
+        "Nenhum código ainda? Se o Claude mostrou um código de verificação de 6 dígitos, digite-o na página do Claude";
       expect(shownText(block)).not.toContain(line);
       expect(stall).not.toBeNull();
       setSystemTime(new Date(Date.now() + SIGN_IN_STALL_MS + 1000));

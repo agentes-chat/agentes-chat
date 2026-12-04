@@ -430,7 +430,7 @@ describe("the agent's AI", () => {
     const t = await translator("pt-BR");
     expect(t("agentPage.work.brain.add.notCode")).toBe("Isso não parece o código do Claude.");
     expect(t("agentPage.work.brain.add.notCodeEmail")).toBe(
-      "Esse é o código de verificação do email do Claude. Escolha “Sign in here instead” na página do Claude e cole o código longo que ela mostrar.",
+      "Esse é o código de verificação de 6 dígitos do Claude. Digite-o na página do Claude que abriu daqui e cole o código longo que ela mostrar. Se essa página sumiu, escolha “Sign in here instead” e termine por lá.",
     );
   });
 
