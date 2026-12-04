@@ -3166,6 +3166,28 @@ test("an older runner refusing its shared Claude login as off just after it reco
   expect(seen.length).toBe(2);
 });
 
+test("its shared Claude login still settling past the early drops' limit: no more waits, the login's own outage", async () => {
+  f = await setup();
+  await computerAgent(f);
+  await f.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+  const { brain, seen } = scriptedComputerBrain(() => [sharedLoginRefusal(SHARED_LOGIN_STARTING)]);
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+    computerDropGraceMs: 0,
+  });
+  await post(f, "@dev oi");
+  await drainOutbox(f.db, handlers);
+  expect(seen.length).toBe(MAX_EARLY_COMPUTER_DROPS + 1);
+  // Past the limit it is the login's failure: the job's own retries, then its outage wait.
+  for (let i = 1; i <= 4; i++) await drainOutbox(f.db, handlers, { now: new Date(Date.now() + i * 3600_000) });
+  const reads = await readsOf(f);
+  expect(reads.run.transcript).toMatchObject({ interruptedTurn: { early: MAX_EARLY_COMPUTER_DROPS } });
+  expect(reads.handled).toEqual([{ status: "waiting_input", outage: true }]);
+  expect(reads.line).toBe("provider_down");
+});
+
 test("its shared Claude login refused all along while the platform updates its computer: the run ends saying so", async () => {
   f = await setup();
   const machineId = await computerAgent(f);
