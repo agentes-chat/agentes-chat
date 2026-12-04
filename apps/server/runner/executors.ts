@@ -511,6 +511,9 @@ function detectCursor(run: Run): Promise<Probe> {
 /** OpenCode's CLI (`opencode-ai` on npm). */
 export const OPENCODE_BIN = "opencode";
 
+/** How many of one provider's models the picker is told about: every provider is listed, none is crowded out. */
+export const OPENCODE_MODELS_PER_PROVIDER = 60;
+
 /**
  * `opencode models` → the models it can run: one `provider/model` per line (its own sort, OpenCode's first). With no
  * key that is OpenCode's free tier and whatever providers the computer's own config signs in; `free` marks the free
@@ -518,13 +521,18 @@ export const OPENCODE_BIN = "opencode";
  */
 export function parseOpencodeModels(output: string): CursorModelInfo[] {
   const out: CursorModelInfo[] = [];
+  const perProvider = new Map<string, number>();
   // biome-ignore lint/suspicious/noControlCharactersInRegex: the CLI's colors
   for (const raw of output.replace(/\u001b\[[0-9;]*m/g, "").split("\n")) {
     const id = raw.trim();
     if (!/^[\w.-]{1,40}\/[\w.:-]{1,79}$/.test(id) || id.length > 80 || out.some((x) => x.id === id)) continue;
+    // Per provider: one provider's long list must not hide the providers after it.
+    const provider = id.slice(0, id.indexOf("/"));
+    const count = perProvider.get(provider) ?? 0;
+    if (count >= OPENCODE_MODELS_PER_PROVIDER) continue;
+    perProvider.set(provider, count + 1);
     const label = OPENCODE_FREE_MODELS.find((m) => m.id === id)?.label;
     out.push({ id, ...(label ? { label } : {}), ...(isOpencodeFreeModel(id) ? { free: true } : {}) });
-    if (out.length >= 60) break;
   }
   return out;
 }
