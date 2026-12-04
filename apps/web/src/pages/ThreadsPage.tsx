@@ -1,5 +1,11 @@
 import type { ThreadActor, ThreadInfo } from "@agenteschat/client";
-import { useChannels, useMissionList, useThreadList } from "@agenteschat/client";
+import {
+  useChannels,
+  useMarkAllThreadsRead,
+  useMissionList,
+  useThreadList,
+  useUnreadThreads,
+} from "@agenteschat/client";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { previewBody } from "@agenteschat/client/lib/message-body";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -36,6 +42,7 @@ import { NewMissionDialog } from "@/components/missions/MissionDialogs";
 import { MissionsTab } from "@/components/missions/MissionList";
 import { useOrg } from "@/components/org-context";
 import { SelectionBar } from "@/components/SelectionBar";
+import { UnreadCount } from "@/components/Sidebar";
 import { SidePanel } from "@/components/SidePanel";
 import { ThreadStatusChip, useThreadControls } from "@/components/threads/ThreadBits";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
@@ -49,8 +56,9 @@ import "./threads.css";
  * Threads: the subjects that left the channels and DMs. Tabs, search
  * and filters, rows grouped by channel (DMs together) with the tag, people
  * and time in fixed columns, hover actions, ⋯, multi-select with the
- * floating bar, and the thread itself in the panel beside the list. No unread counts (reads are per
- * channel) and no counts on the tabs (the API doesn't give them).
+ * floating bar, and the thread itself in the panel beside the list. A thread with replies I haven't read carries the
+ * sidebar's unread pill and its quiet count, the ones the Threads tile adds up; "Marcar tudo como lido" reads them all.
+ * No counts on the tabs (the API doesn't give them).
  */
 
 const actorsOf = (t: ThreadInfo): { type: "person" | "agent"; id: string }[] =>
@@ -103,6 +111,8 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
   const threads = useMemo(() => list.data?.pages.flatMap((p) => p.threads) ?? [], [list.data]);
   const controls = useThreadControls();
   const toast = useToast();
+  const unread = useUnreadThreads(org.id).data?.count ?? 0;
+  const markAllRead = useMarkAllThreadsRead(org.id);
   const selected = threads.filter((x) => picked.has(x.id));
   const filtered = Boolean(channel.length || agent.length || needsYou || mine || query);
   const clearFilters = () => {
@@ -142,6 +152,21 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
     if (targets.length > 0) controls.request(targets, action);
   };
 
+  const markAll = !missions && (unread > 0 || markAllRead.isPending) && (
+    <Button variant="default" icon="checks" loading={markAllRead.isPending} onClick={() => markAllRead.mutate()}>
+      {t("unreads.markAll")}
+    </Button>
+  );
+  const newMissionButton = opensMissions && !noMissions && (
+    <Button
+      variant={missions ? "primary" : "default"}
+      icon={missions ? "plus" : "flag"}
+      onClick={() => setNewMission(true)}
+    >
+      {t("missions.new.open")}
+    </Button>
+  );
+
   return (
     <div className="page page--list threads">
       <div className="threads__main">
@@ -149,15 +174,11 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
           title={missions ? t("missions.title") : t("threads.title")}
           meta={missions ? t("missions.subtitle") : t("threads.subtitle")}
           actions={
-            opensMissions &&
-            !noMissions && (
-              <Button
-                variant={missions ? "primary" : "default"}
-                icon={missions ? "plus" : "flag"}
-                onClick={() => setNewMission(true)}
-              >
-                {t("missions.new.open")}
-              </Button>
+            (markAll || newMissionButton) && (
+              <>
+                {markAll}
+                {newMissionButton}
+              </>
             )
           }
         />
@@ -430,13 +451,15 @@ function ThreadRow({
   const missionAgent = thread.mission ? actors.name({ type: "agent", id: thread.mission.agentId }) : "";
   const lead = leadOf(thread);
   const status = threadStatus(thread);
+  const unread = thread.unread ?? 0;
+  // The agent at it wears its aura on its face here, the row's lead's or else its own in the stack, and the tag says
+  // it in words (ADR 0084 §26).
+  const worker = thread.working ? (thread.worker ?? thread.mission?.agentId ?? null) : null;
+  const leadWorks = lead.type === "agent" && lead.id === worker;
   // The tag shows only what asks for something: open and quiet shows nothing.
   const tag =
     thread.mission && thread.state === "open" ? (
-      <MissionStatusChip
-        status={missionSummaryStatusKey(thread.mission, thread.working)}
-        agentId={thread.mission.agentId}
-      />
+      <MissionStatusChip status={missionSummaryStatusKey(thread.mission, thread.working)} />
     ) : status !== "open" || thread.wait ? (
       <ThreadStatusChip thread={thread} />
     ) : thread.suggestedResolved && thread.canManage ? (
@@ -456,6 +479,7 @@ function ThreadRow({
       className={cx("thread-row", open && "is-open", picked && "is-picked")}
       aria-label={title}
       data-dim={thread.state !== "open" || undefined}
+      data-unread={unread > 0 || undefined}
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("button, a, [role=checkbox], [role=menu]")) return;
         onOpen();
@@ -464,7 +488,7 @@ function ThreadRow({
       {/* Who carries the thread; the checkbox takes its place on hover or while selecting. */}
       <span className="thread-row__lead">
         <span className="thread-row__face" aria-hidden="true">
-          <ActorAvatar actor={lead} name={actors.name(lead)} size="sm" />
+          <ActorAvatar actor={lead} name={actors.name(lead)} size="sm" running={leadWorks} />
         </span>
         <Checkbox
           className="thread-row__check"
@@ -474,9 +498,12 @@ function ThreadRow({
         />
       </span>
       <div className="thread-row__title">
-        <button type="button" className="thread-row__name" onClick={onOpen}>
-          {title}
-        </button>
+        <span className="thread-row__head">
+          <button type="button" className="thread-row__name" onClick={onOpen}>
+            {title}
+          </button>
+          {unread > 0 && <UnreadCount count={unread} quiet />}
+        </span>
         {thread.mission ? (
           <span className="thread-row__last thread-row__mission">
             <b>{t("missions.pinned.lab")}</b> ·{" "}
@@ -499,7 +526,13 @@ function ThreadRow({
         <span className="thread-row__who">
           <AvatarStack aria-label={people.map((p) => actors.name(p)).join(", ")}>
             {people.slice(0, 3).map((p) => (
-              <ActorAvatar key={`${p.type}:${p.id}`} actor={p} name={actors.name(p)} size="xs" />
+              <ActorAvatar
+                key={`${p.type}:${p.id}`}
+                actor={p}
+                name={actors.name(p)}
+                size="xs"
+                running={!leadWorks && p.type === "agent" && p.id === worker}
+              />
             ))}
           </AvatarStack>
           {people.length > 3 && <span className="thread-row__more">+{people.length - 3}</span>}

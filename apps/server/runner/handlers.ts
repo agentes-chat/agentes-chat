@@ -8,6 +8,7 @@ import {
   browserSetupOf,
   type FileEntry,
   inRange,
+  isProviderFailureCause,
   isStreamId,
   isTerminalKeep,
   isTerminalSize,
@@ -26,7 +27,7 @@ import {
 import { redactSecrets } from "@agenteschat/adapters/secret-box";
 import { realFoldersFor } from "./access";
 import type { AccountBrains } from "./account-brains";
-import type { AccountFolders, AccountGrant, AccountManager } from "./accounts";
+import type { AccountFolders, AccountGrant, AccountManager, RefusalSeen } from "./accounts";
 import type { AppControl } from "./apps";
 import { type BrainManager, brainKey } from "./brain";
 import { type AntigravityBrainTurnRequest, handleAntigravityBrainTurn } from "./brain-antigravity";
@@ -968,10 +969,11 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
       if (req.kind !== "claude_code" || !ctx.brains || !req.agent) return { open: false, started: false };
       requireTool(ctx, "claude");
       const chat = req.permissions?.mode === "chat";
+      const shell = !chat && req.permissions?.mode !== "files";
       return ctx.brains.prewarm(req, {
         agent: req.agent,
         folder: ctx.workspaceReal,
-        secrets: secrets && !chat ? { env: secrets.env, redact: secrets.redact, hold: secrets.hold } : null,
+        secrets: secrets && shell ? { env: secrets.env, redact: secrets.redact, hold: secrets.hold } : null,
         emit: () => {},
         ...(ctx.grants && !chat ? { grants: ctx.grants } : {}),
         ...(ctx.grant ? { grant: ctx.grant } : {}),
@@ -1447,10 +1449,15 @@ async function handleAccess(ctx: HandlerContext, req: AccessRequestOp | AccessRe
  */
 async function doBrainTurn(
   ctx: HandlerContext,
-  req: Extract<MachineRequest, { op: "brain.turn" }>,
+  asked: Extract<MachineRequest, { op: "brain.turn" }>,
   scope: RequestScope,
   secrets: Secrets,
 ): Promise<MachineReplies["brain.turn"]> {
+  // Only Claude Code has a `files` profile: any other CLI would read it as `work`, so it gets the locked turn.
+  const req =
+    asked.kind !== "claude_code" && asked.permissions?.mode === "files"
+      ? { ...asked, permissions: { ...asked.permissions, mode: "chat" as const } }
+      : asked;
   const cli =
     req.kind === "codex" ||
     req.kind === "cursor" ||
@@ -1466,14 +1473,15 @@ async function doBrainTurn(
   // Its CLI where the person's own is too old or missing: the runner's copy, fetched now if it must be (ADR 0228 §6).
   await ctx.cliEnsure?.(req.kind);
   // A locked-down turn (protocol 41) gets neither the agent's secrets nor its folders, and stops at the first tool
-  // that isn't our bridge's.
+  // that isn't our bridge's. A `files` one (protocol 102) keeps its folders, never its secrets: it has no shell.
   const chat = req.permissions?.mode === "chat";
+  const shell = !chat && req.permissions?.mode !== "files";
   if (cli) return doCodexTurn(ctx, req, scope, runId, chat);
   if (!ctx.brains) throw new RunnerError("bad_request", "This runner runs no brain turns");
   const final = await ctx.brains.turn(req, {
     agent: req.agent,
     folder: ctx.workspaceReal,
-    secrets: secrets && !chat ? { env: secrets.env, redact: secrets.redact, hold: secrets.hold } : null,
+    secrets: secrets && shell ? { env: secrets.env, redact: secrets.redact, hold: secrets.hold } : null,
     signal: scope.signal,
     emit: (event) => scope.emit?.({ type: "brain.event", runId, event }),
     ...(ctx.grants && !chat ? { grants: ctx.grants } : {}),
@@ -1558,8 +1566,8 @@ function doBrainSteer(
  */
 function signedOut(
   ctx: HandlerContext,
-  req: { kind?: unknown; account?: unknown },
-  final: { type: string; code?: string } | undefined,
+  req: { op?: unknown; kind?: unknown; account?: unknown },
+  final: { type: string; code?: string; message?: string; cause?: string; httpStatus?: number } | undefined,
 ) {
   const accounts = ctx.accounts;
   if (!accounts || typeof req.account !== "string" || !req.account || final?.type !== "error") return;
@@ -1573,7 +1581,13 @@ function signedOut(
     req.kind === "devin"
       ? req.kind
       : "claude_code";
-  void (final.code === "not_logged_in" ? accounts.refused(kind, req.account) : Promise.resolve())
+  const seen: RefusalSeen = {
+    by: req.op === "task.start" ? "task" : "turn",
+    ...(final.message ? { message: final.message } : {}),
+    ...(isProviderFailureCause(final.cause) ? { cause: final.cause } : {}),
+    ...(final.httpStatus ? { httpStatus: final.httpStatus } : {}),
+  };
+  void (final.code === "not_logged_in" ? accounts.refused(kind, req.account, seen) : Promise.resolve())
     .catch(() => undefined)
     .then(() => {
       accounts.invalidate();
@@ -1634,12 +1648,20 @@ async function doCodexTurn(
       serverToken: token,
     });
   }
+  // A Codex turn's timings on its final event, as Claude Code turns give them: its first event, and whether a process
+  // already open took it (`warm`, an app-server's). Only Codex says `warm`: another CLI's would read as a cold start.
+  const timedHere = !cursor && !opencode && !grok && !agy && !devin;
+  const startedAt = Date.now();
+  let firstEventMs: number | undefined;
+  let warm = false;
   const emit = (event: CodexBrainEvent) => {
     if (ended) return;
     if (event.type === "done" || event.type === "error") {
+      if (timedHere && !event.timings)
+        event = { ...event, timings: { warm, ...(firstEventMs === undefined ? {} : { firstEventMs }) } };
       final = event;
       ended = true;
-    }
+    } else firstEventMs ??= Date.now() - startedAt;
     scope.emit?.({ type: "brain.event", runId, event });
   };
   if (opencode) opencodeRuns.add(runId);
@@ -1707,6 +1729,7 @@ async function doCodexTurn(
           ...(ctx.grants && !chat ? { grants: ctx.grants } : {}),
           ...(ctx.accounts || codex.accounts ? { accounts: ctx.accounts ?? codex.accounts } : {}),
           ...(codex.spawn ? { spawn: codex.spawn } : {}),
+          ...(ctx.grant ? { grant: ctx.grant } : {}),
         },
         req as unknown as OpencodeBrainTurnRequest,
         { signal: scope.signal, emit },
@@ -1741,7 +1764,13 @@ async function doCodexTurn(
           ...(ctx.grant ? { grant: ctx.grant } : {}),
         },
         req as unknown as CodexBrainTurnRequest,
-        { signal: scope.signal, emit },
+        {
+          signal: scope.signal,
+          emit,
+          warm: (w) => {
+            warm = w;
+          },
+        },
       );
   } finally {
     codex.runs.delete(runId);
@@ -2200,7 +2229,7 @@ export class RequestRunner {
         });
       });
     }
-    const locked = req.op === "brain.turn" && req.permissions?.mode === "chat";
+    const locked = req.op === "brain.turn" && (req.permissions?.mode === "chat" || req.permissions?.mode === "files");
     const person = req.op === "brain.turn" && req.personWaiting === true;
     // A paused computer says so (the handler refuses new work), never that it is full.
     if (req.op === "brain.turn" && !this.ctx.paused?.() && !this.admit(locked, person)) {

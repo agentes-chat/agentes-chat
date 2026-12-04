@@ -11,6 +11,7 @@ import {
   CLI_GIT_MISSING,
   CONTEXT_LIMIT_PROTOCOL,
   CONVERSATION_PROTOCOL,
+  FILES_TURN_PROTOCOL,
   HELD_TURN_PROTOCOL,
   LOCKED_BRAIN_PROTOCOL,
   type MachineReplies,
@@ -98,8 +99,16 @@ export interface ClaudeCodeBrainDeps {
   agentScope: (turn: BrainTurn) => Promise<AgentScope>;
   /** Keep one Claude Code process per thread alive between turns (default true; false for a background run). */
   keepAlive?: boolean;
-  /** Also load the machine owner's own MCP servers (default false: only our bridge). */
-  personalMcp?: (turn: BrainTurn) => boolean | Promise<boolean>;
+  /**
+   * The machine owner's own MCP servers this turn loads (`ownMcpFields`, default none: only our bridge). `warm`: no
+   * Vault key is released; null then means the turn's launch can't be guessed, so nothing warms.
+   */
+  ownMcp?: (
+    turn: BrainTurn,
+    agent: AgentScope,
+    warm: boolean,
+    signal?: AbortSignal,
+  ) => Promise<Pick<BrainTurnRequest, "personalMcp" | "localMcp"> | null>;
   /**
    * The turn's permission profile (missions: their own plan/work, branch prefix and allowed rules; other
    * runs: `work`, whoever woke them, ADR 0109). A `plan` turn needs `BRAIN_PROFILES_PROTOCOL` (an older runner's plan
@@ -524,6 +533,20 @@ class Queue {
   }
 }
 
+/**
+ * The turn's permissions as the computer's runner holds them: one before `FILES_TURN_PROTOCOL` reads `files` as `work`,
+ * so it gets the locked `chat` turn instead. A `chat` or `files` turn there loads the owner's servers the agent picked
+ * (`ownMcp`), which follow their own setting, not Run code, but for a run an app's message started; a `plan` turn
+ * never does.
+ */
+function heldPermissions(permissions: BrainTurnRequest["permissions"], protocol: number) {
+  const held: BrainTurnRequest["permissions"] =
+    permissions?.mode === "files" && protocol < FILES_TURN_PROTOCOL ? { mode: "chat" } : permissions;
+  const mode = held?.mode ?? "work";
+  const locked = mode === "chat" || mode === "files";
+  return { permissions: held, locked, ownMcp: mode === "work" || (locked && protocol >= FILES_TURN_PROTOCOL) };
+}
+
 export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
   return {
     kind: "claude_code",
@@ -535,15 +558,15 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
       if (!status || status.protocol < BRAIN_WARM_PROTOCOL || claudeCodeAvailability(status, turn.account))
         return false;
       try {
-        const [agent, personalMcp, asked] = await Promise.all([
-          deps.agentScope(turn),
-          Promise.resolve(deps.personalMcp?.(turn) ?? false),
-          deps.permissions?.(turn),
-        ]);
-        const permissions = askingPermissions(asked, true);
+        const [agent, asked] = await Promise.all([deps.agentScope(turn), deps.permissions?.(turn)]);
         // Locked down as its turn is (ADR 0137 §4), the same launch, so the turn takes this process. Every runner that
         // warms (`BRAIN_WARM_PROTOCOL`) locks the CLI down.
-        const chat = permissions?.mode === "chat";
+        const held = heldPermissions(askingPermissions(asked, true), status.protocol);
+        const { permissions } = held;
+        const own: Pick<BrainTurnRequest, "personalMcp" | "localMcp"> | null = !held.ownMcp
+          ? {}
+          : ((await deps.ownMcp?.(turn, agent, true)) ?? (deps.ownMcp ? null : {}));
+        if (!own) return false;
         const reply = await deps.hub.call<"brain.warm">(
           session.machineId,
           {
@@ -553,10 +576,11 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
             session: { id: session.id, resume: session.resume },
             cwd: session.cwd,
             ...(turn.model ? { model: turn.model } : {}),
-            personalMcp: personalMcp && !chat,
+            personalMcp: own.personalMcp === true,
+            ...(own.localMcp ? { localMcp: own.localMcp } : {}),
             // A code session's turn starts with its own tools (ADR 0215 §6): the warm process the same, or it isn't
             // the one the turn takes.
-            ...(session.codeSession && !chat ? { codeSession: true } : {}),
+            ...(session.codeSession && !held.locked ? { codeSession: true } : {}),
             ...(permissions ? { permissions } : {}),
             ...accountFields(status.protocol, turn),
             ...contextFields(status.protocol, turn, "claude_code"),
@@ -596,18 +620,19 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
         if (event) queue.push({ kind: "event", event: toBrainEvent(event) });
       });
       try {
-        const [agent, personalMcp] = await Promise.all([
-          deps.agentScope(turn),
-          Promise.resolve(deps.personalMcp?.(turn) ?? false),
-        ]);
-        const permissions = askingPermissions(await deps.permissions?.(turn), (status?.protocol ?? 0) >= ASKS_PROTOCOL);
+        const agent = await deps.agentScope(turn);
+        const held = heldPermissions(
+          askingPermissions(await deps.permissions?.(turn), (status?.protocol ?? 0) >= ASKS_PROTOCOL),
+          status?.protocol ?? 0,
+        );
+        const { permissions } = held;
         // The team's right hand on a plan (ADR 0137 §4): only a runner that locks the CLI down to our tools gets it,
-        // in its own empty folder, with no checkout and none of the owner's servers.
+        // in its own empty folder, with no checkout. "Files only" works in the agent's folders, with no checkout either.
         const chat = permissions?.mode === "chat";
         if (chat && (status?.protocol ?? 0) < LOCKED_BRAIN_PROTOCOL) {
           yield err(
             "runner_outdated",
-            `The agentes.chat program on the computer is too old to keep Claude Code to the right hand's tools. ${runnerUpdateWay(status)}`,
+            `The agentes.chat program on the computer is too old to keep Claude Code to agentes.chat's tools alone. ${runnerUpdateWay(status)}`,
             true,
           );
           return;
@@ -622,8 +647,14 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
           );
           return;
         }
-        const prepared = chat ? null : (turn.code ?? deps.prepare?.(turn, io.signal))?.catch(() => null);
+        const prepared = held.locked ? null : (turn.code ?? deps.prepare?.(turn, io.signal))?.catch(() => null);
         const code = prepared ? await inPhase(io, "code", prepared) : null;
+        // A `plan` turn, and a locked one on a runner before `FILES_TURN_PROTOCOL`, load none of the owner's servers,
+        // so no Vault key is released for them. After `prepare`: a Vault key sealed here opens on the computer within
+        // two minutes.
+        const own: Pick<BrainTurnRequest, "personalMcp" | "localMcp"> = !held.ownMcp
+          ? {}
+          : ((await deps.ownMcp?.(turn, agent, false, io.signal).catch(() => ({}))) ?? {});
         // A runner that takes the conversation apart reads it at the start of the session: the system text stays the
         // agent's, the same in each of its conversations (and its cached prefix with it).
         const apart = (status?.protocol ?? 0) >= CONVERSATION_PROTOCOL;
@@ -638,8 +669,9 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
           prompt: computerPrompt(turn, code?.start),
           mcp: { token: deps.mcpToken?.(turn) ?? randomBytes(24).toString("base64url") },
           keepAlive: deps.keepAlive !== false,
-          personalMcp: personalMcp && !chat,
-          ...(session.codeSession && !chat ? { codeSession: true } : {}),
+          personalMcp: own.personalMcp === true,
+          ...(own.localMcp ? { localMcp: own.localMcp } : {}),
+          ...(session.codeSession && !held.locked ? { codeSession: true } : {}),
           ...(permissions ? { permissions } : {}),
           ...accountFields(status?.protocol, turn),
           ...contextFields(status?.protocol, turn, "claude_code"),

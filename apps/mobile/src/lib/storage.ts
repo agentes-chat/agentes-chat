@@ -41,7 +41,9 @@ export const STORED = {
   homeView: "home-view",
   /** Conversas' sector sections the person collapsed, in Setores (JSON list of section keys). */
   homeSectorsCollapsed: "home-sectors-collapsed",
-  /** The Threads tab's sections the person collapsed (JSON list). */
+  /** Which of Conversas' parts show and in what order (JSON `HomeLayout`, Você › Personalizar Conversas); none: all. */
+  homeLayout: "home-layout",
+  /** The Threads list's sections the person collapsed (JSON list). */
   threadsCollapsed: "threads-collapsed",
   /** Agentes' groups the person collapsed, in every workspace (JSON list of group ids). */
   agentGroupsCollapsed: "agent-groups-collapsed",
@@ -57,6 +59,8 @@ export const STORED = {
   outagesDismissed: "outages-dismissed",
   /** The last conversation opened in each workspace (JSON by workspace id): "Onde você parou" (ADR 0108). */
   lastPlace: "last-place",
+  /** The visits "Você estava em…" told on this phone, newest first (JSON list; `withTold`). */
+  toldPlaces: "told-places",
   /** Recent searches, newest first, per workspace (JSON by workspace id; ADR 0123). */
   searchRecent: "search-recent",
   /** Recent searches inside one conversation, newest first (JSON by `<workspace id>:<channel id>`). */
@@ -65,8 +69,6 @@ export const STORED = {
   trackpadTaught: "trackpad-taught",
   /** The "Double tap = 👍" line under a message was shown once, or the person double tapped already ("1"). */
   doubleTapTaught: "double-tap-taught",
-  /** `<user id>.<org id>` entries (JSON list): the right hand's DM was opened there, so its "Novo" is gone. */
-  rightHandSeen: "right-hand-seen",
   /** Who has seen the microphone's first-press sheet where voice doesn't become text yet (JSON list of user ids). */
   voiceSetupSeen: "voice-setup-seen",
   /** The speed voice messages play at on this phone: "1", "1.5" or "2" (features/voice/speed.ts). */
@@ -114,12 +116,6 @@ export const { readValueSync, readValue, writeValueSync, writeValue } = createVa
 export async function clearStoredValues(): Promise<void> {
   await Promise.all(Object.values(STORED).map((name) => writeValue(name, null)));
 }
-
-/** The right hand's DM opened, from its row or any other way in (`rightHandSeenKey`): its row's "Novo" is gone. */
-export const rightHandSeen = seenList(
-  () => readValueSync(STORED.rightHandSeen),
-  (value) => writeValueSync(STORED.rightHandSeen, value),
-);
 
 /** The microphone's first-press sheet where voice doesn't become text yet (`VoiceSetupSheet`), by user id. */
 export const voiceSetupSeen = seenList(

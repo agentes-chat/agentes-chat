@@ -10,9 +10,10 @@ import { useHeaderHeight } from "expo-router/react-navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
-import Animated, { Easing, FadeIn, FadeInUp } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, FadeInUp, useAnimatedRef } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { signOut } from "@/features/account";
+import { useStageScroll } from "@/features/preview/stage";
 import { useOrg } from "@/providers/org";
 import { WorkspaceSky } from "@/sky/Sky";
 import {
@@ -36,10 +37,9 @@ import { openPage } from "../ai/parts";
 import { confirmAction, Uploading } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useOwnsAgent } from "../shared/hooks";
-import { agentLook } from "../shared/logic";
-import { FocusLive, goBack, MentionCount, PushedHeader } from "../shared/parts";
+import { FocusLive, goBack, MentionCount, PushedHeader, UnreadDot } from "../shared/parts";
 import { usePersonPhoto } from "../shared/photo";
-import { useTasksUnreadMarks, useUnreadThreads } from "../shared/queries";
+import { useTasksUnreadMarks, useThreadMarks } from "../shared/queries";
 import { RowWorkingLine } from "../shared/RowWorkingLine";
 import { PageSplitScreen, type SplitPages, useLitPage, useOpenPage } from "../shared/SplitPanes";
 import { useMyPerson, usePresenceOf } from "../status/hooks";
@@ -51,6 +51,7 @@ import { AppIconPage, AppIconPicture, useAppIconName } from "./AppIconPage";
 import { ApprovalsPage } from "./ApprovalsPage";
 import { useAppIcon } from "./app-icon";
 import { ChatLookPage } from "./ChatLookPage";
+import { HomeLayoutPage } from "./HomeLayoutPage";
 import { offersReferrals, openIssuesWithMe, workspacesBeyond } from "./logic";
 import {
   ActivityPage,
@@ -76,18 +77,19 @@ type WorkRow =
   | "skills"
   | "code"
   | "wiki"
-  | "drive"
   | "dashboards"
   | "memory"
   | "threads"
   | "team"
   | "archived";
 /**
- * A team's workspace: Threads is a tab and Team a row of Agents. Connectors and Skills sit with the work too, as the
- * web's workspace menu and sidebar keep them a click away (Settings still lists them). Archived channels last, only
- * while there are some (no longer a link at the end of Conversas).
+ * A team's workspace: Threads first, with the count the tab bar's badge had (the Drive took its tab: ADR 0035,
+ * addendum of 2026-11-29); the Drive is a tab and Team a row of Agents. Connectors and Skills sit with the work too, as
+ * the web's workspace menu and sidebar keep them a click away (Settings still lists them). Archived channels last,
+ * only while there are some (no longer a link at the end of Conversas).
  */
 const TEAM_WORK: WorkRow[] = [
+  "threads",
   "issues",
   "proposals",
   "routines",
@@ -96,19 +98,17 @@ const TEAM_WORK: WorkRow[] = [
   "skills",
   "code",
   "wiki",
-  "drive",
   "dashboards",
   "memory",
   "archived",
 ];
 /**
- * A personal workspace (ADR 0159): what its sidebar keeps in sight first, then the rest of its More; Threads (no tab
- * there) and Team (no row in Agents) live here, Team last.
+ * A personal workspace (ADR 0159): what its sidebar keeps in sight first (the Drive is a tab), then the rest of its
+ * More; Threads and Team (no row in Agents) live here, Team last.
  */
 const PERSONAL_WORK: WorkRow[] = [
   "routines",
   "calendar",
-  "drive",
   "issues",
   "code",
   "threads",
@@ -125,15 +125,19 @@ const PERSONAL_WORK: WorkRow[] = [
 /** Opens a screen over this page with the platform's push (back comes here), in either size. */
 const pushScreen = (href: string) => router.push(href as never);
 
+/** A bar's word that opens a screen ("Editar") is Material's edit icon button on Android. */
+const EDIT_ICON = Platform.OS === "android";
+
 /**
- * Você's own pages as their routes draw them (`app/(app)/(main)/me/*`), so each can stand beside the list on a large
- * screen (ADR 0212; `ME_PAGES` names them).
+ * Você's own pages as their routes draw them (`app/(app)/(main,sheet)/me/*`), so each can stand beside the list on a
+ * large screen (ADR 0212; `ME_PAGES` names them).
  */
 const ME_PAGE_VIEWS = {
   "/me/status": () => <StatusScreen />,
   "/me/notifications": () => <NotificationsPage />,
   "/me/approvals": () => <ApprovalsPage />,
   "/me/start": () => <StartPage />,
+  "/me/home-layout": () => <HomeLayoutPage />,
   "/me/activity": () => <ActivityPage />,
   "/me/chat-look": () => <ChatLookPage />,
   "/me/agent-style": () => <AgentStylePage />,
@@ -177,15 +181,15 @@ let horizonArrived = false;
  * workspace's sky as a band with your photo hanging from it (a tap changes it), your name, your @ and workspace; then
  * grouped lists on the grouped gray, one value per row. Status first (ADR 0084). The workspace as one row: where you
  * are, how many more and the unread elsewhere, opening the list by server (ADR 0154), with the workspace's settings
- * under it. Your agents, alive (a working one says what it does), "Ver todos" to the Agentes tab. Your work (Issues,
- * Proposals, Routines, Connectors, Skills, Wiki, Drive, Dashboards, Memory): the rest of the workspace lives in
- * Settings. The
+ * under it. Your agents, alive (a working one says what it does), "Ver todos" to the Agentes tab. Your work (Threads,
+ * with the count of those with something new, Issues, Proposals, Routines, Connectors, Skills, Wiki, Dashboards,
+ * Memory; the Drive is a tab): the rest of the workspace lives in Settings. The
  * preferences; Sons and Aparência (a few fixed choices) change in their row through the app's short menu, Idioma (one of
  * many) on its own pushed list. Sair alone in red; the version and build at the foot. Opened many times a day,
  * so nothing here animates beyond the presses and the platform's push, but for your agents rising onto the horizon the
  * first time it opens in a session. A personal workspace
  * (ADR 0159) is yours: no workspace name after your @, your face as its mark, and its work led by what its sidebar
- * keeps in sight (Routines, Drive), with Threads (no tab there) and Team (no row in Agents) in it. Its sky and your
+ * keeps in sight (Routines; the Drive is a tab), with Team (no row in Agents) in it. Its sky and your
  * agents hold still while a screen it opened is over it. On a large screen (ADR 0212: the iPhone Duo's inner display)
  * the list stands on the left with the way back in its bar, and the page a row opens stands on the right, the row lit
  * (`PageSplitScreen`); Notificações there while none is chosen. Rows that open anything else push it, as before.
@@ -227,6 +231,9 @@ function MePage() {
   const lit = useLitPage();
   // The bar is clear over the sky and becomes its own once the page scrolls under it (as an agent's page).
   const { y, onScroll } = useCoverScroll();
+  // A measuring build's preview takes the page under the bar (`useStageScroll`); nothing in any other build.
+  const list = useAnimatedRef<Animated.ScrollView>();
+  useStageScroll(list);
   // The sky's band: from the screen's top (behind the status bar and the clear bar) to the photo's middle. It reaches
   // `PULL_ROOM` higher, out of sight, so a pull down shows more sky (it clips its foot, where the photo hangs).
   const band = insets.top + 62 + PHOTO_OVERLAP;
@@ -256,8 +263,8 @@ function MePage() {
   const withMe = openIssuesWithMe(issues.data, meId);
   // Mentions of me not read in a task's conversation: the red badge before the value, as on Conversas.
   const tasksUnread = useTasksUnreadMarks();
-  // Threads with something new, the badge their tab has in a team's workspace.
-  const unreadThreads = useUnreadThreads();
+  // Threads and missions waiting on me: red on their row, as on the web's Threads entry; only unread replies, a dot.
+  const threadMarks = useThreadMarks();
   // The app's version and its build ("0.1.0 (104)"): what someone reporting a problem reads out.
   const build =
     Platform.OS === "ios" ? Constants.expoConfig?.ios?.buildNumber : Constants.expoConfig?.android?.versionCode;
@@ -338,7 +345,6 @@ function MePage() {
       <GroupedRow key="code" icon="code" label={t("shell.code")} chevron onPress={() => open("/coding")} />
     ) : null,
     wiki: <GroupedRow key="wiki" icon="file" label={t("wiki.title")} chevron onPress={() => open("/wiki")} />,
-    drive: <GroupedRow key="drive" icon="drive" label={t("mobile.me.drive")} chevron onPress={() => open("/drive")} />,
     dashboards: (
       <GroupedRow
         key="dashboards"
@@ -351,13 +357,24 @@ function MePage() {
     memory: (
       <GroupedRow key="memory" icon="brain" label={t("mobile.memory.title")} chevron onPress={() => open("/memory")} />
     ),
-    // The tab's list, pushed: a tab left out of the bar can't be opened.
+    // Threads and missions, pushed (no tab: the bar has the Drive), in either workspace.
     threads: (
       <GroupedRow
         key="threads"
         icon="reply"
         label={t("mobile.threads.title")}
-        {...(unreadThreads > 0 ? { value: String(unreadThreads) } : {})}
+        {...(threadMarks.waiting > 0
+          ? {
+              valueLeading: (
+                <MentionCount
+                  count={threadMarks.waiting}
+                  said={t("notifications.summaryWaiting", { count: threadMarks.waiting })}
+                />
+              ),
+            }
+          : threadMarks.unread > 0
+            ? { valueLeading: <UnreadDot said={t("shell.unreadThreads", { count: threadMarks.unread })} /> }
+            : {})}
         chevron
         onPress={() => open("/conversations/threads")}
       />
@@ -397,7 +414,11 @@ function MePage() {
         plate
         solid={false}
         grouped
-        action={{ label: t("mobile.me.edit"), onPress: () => open("/me/account"), opens: true }}
+        // "Editar" opens your account: the bar's word on iOS, Material's edit icon button on Android (a word there only
+        // saves).
+        {...(EDIT_ICON
+          ? {}
+          : { action: { label: t("mobile.me.edit"), onPress: () => open("/me/account"), opens: true } })}
         // Your settings and the workspace's, found by name: a screen of its own, pushed in either size.
         actions={[
           {
@@ -406,9 +427,20 @@ function MePage() {
             label: t("mobile.settingsSearch.open"),
             onPress: () => pushScreen("/me/search"),
           },
+          ...(EDIT_ICON
+            ? [
+                {
+                  icon: "pen" as const,
+                  sf: "pencil" as const,
+                  label: t("mobile.me.edit"),
+                  onPress: () => open("/me/account"),
+                },
+              ]
+            : []),
         ]}
       />
       <Animated.ScrollView
+        ref={list}
         style={styles.fill}
         onScroll={onScroll}
         scrollEventThrottle={16}
@@ -425,11 +457,13 @@ function MePage() {
           <HorizonTeam ids={myAgents.slice(0, HORIZON).map((a) => a.id)} />
         </View>
         <View style={styles.cover}>
-          {/* The design system's press (it gives a little under the finger, with its haptic), as every tappable face. */}
+          {/* The design system's press (it gives a little under the finger, with its haptic), as every tappable face;
+              on Android a ripple as round as the photo. */}
           <PressScale
             onPress={changePhoto}
             disabled={uploading}
             fill={false}
+            ripple={{ borderless: true, radius: PHOTO / 2 }}
             accessibilityRole="button"
             accessibilityLabel={t("mobile.me.account.changePhoto")}
             accessibilityState={{ disabled: uploading, busy: uploading }}
@@ -545,6 +579,15 @@ function MePage() {
                 onPress={() => open("/me/start")}
               />
             ) : null}
+            {/* What Conversas shows and in what order, kept on this phone (`useHomeLayout`). */}
+            <GroupedRow
+              key="homeLayout"
+              icon="filter"
+              label={t("mobile.homeLayout.title")}
+              {...lit("/me/home-layout")}
+              chevron
+              onPress={() => open("/me/home-layout")}
+            />
             {/* Likewise: a server from before the choice sends no `showActivity`. */}
             {org.org?.showActivity !== undefined ? (
               <GroupedRow
@@ -717,17 +760,16 @@ function HorizonTeam({ ids }: { ids: string[] }) {
   );
 }
 
-/** One of your agents: its face in its sky at 36, its name, what it does now (its orbit turning) or its role. */
+/** One of your agents: its face in its sky at 36 (in its aura at work), its name, what it does now or its role. */
 function AgentRow({ agentId, name, role }: { agentId: string; name: string; role: string | null | undefined }) {
-  const dir = useDirectory();
   const shown = usePresenceOf().agent(agentId);
-  const working = shown?.presence === "working" && shown.line ? shown.line.text : null;
-  const look = agentLook(dir.agentById.get(agentId));
+  const atWork = shown?.presence === "working";
+  const working = atWork && shown?.line ? shown.line.text : null;
   return (
     <GroupedRow
-      leading={<AgentFace agentId={agentId} size={36} />}
+      leading={<AgentFace agentId={agentId} size={36} mode={atWork ? "run" : "idle"} />}
       label={name}
-      {...(working ? { below: <RowWorkingLine color={look.color} text={working} /> } : role ? { sub: role } : {})}
+      {...(working ? { below: <RowWorkingLine text={working} /> } : role ? { sub: role } : {})}
       chevron
       onPress={() => pushScreen(`/agent/${agentId}`)}
     />

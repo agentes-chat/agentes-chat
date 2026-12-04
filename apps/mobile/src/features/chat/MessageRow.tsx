@@ -56,7 +56,13 @@ import { modelStandInText } from "@agenteschat/client/lib/plan-usage";
 import { messageProposalCards } from "@agenteschat/client/lib/proposals";
 import { reachHandoffs, reachOf } from "@agenteschat/client/lib/reach";
 import { replyOf } from "@agenteschat/client/lib/reply";
-import { isReminderMessage, routineReplyOf } from "@agenteschat/client/lib/routines";
+import {
+  isReminderMessage,
+  leadingMention,
+  reminderOf,
+  reminderWords,
+  routineReplyOf,
+} from "@agenteschat/client/lib/routines";
 import { teamChecksOf } from "@agenteschat/client/lib/team-checks";
 import { replyChipsOf } from "@agenteschat/client/lib/team-plan";
 import { teamWeekCardOf } from "@agenteschat/client/lib/team-week";
@@ -166,6 +172,7 @@ import {
   MSG_GAP,
   MSG_INSET,
   mayStopRun,
+  mentionPlateFrame,
   missionCardRef,
   missionLinkOf,
   missionPlanOf,
@@ -182,6 +189,7 @@ import { aboveInset, QuoteAbove, QuotePlate } from "./QuoteLine";
 import { ReachLines } from "./ReachLines";
 import { Receipts } from "./Receipts";
 import { RelayQuote } from "./RelayQuote";
+import { type HeadOf, RoutineHead } from "./RoutineHead";
 import {
   useRowConsultsPart,
   useRowDirectory,
@@ -197,6 +205,7 @@ import { SecretCard } from "./SecretCard";
 import { ModelStandInLine, SpeedFallbackLine, SpilledLine, StopPill } from "./StoppedLine";
 import { useStopMovedOn, useStoppedRun } from "./stopped-runs";
 import { RowLanes, SwipeSlide, SwipeTime } from "./swipe-time";
+import { TalkAskLines } from "./TalkAsks";
 import { TeamChecks } from "./TeamChecks";
 import { SavedTools, TurnTools } from "./ToolCalls";
 import { ThreadBubbleVeil, ThreadRootMark, useLandingEntrance } from "./thread-open";
@@ -258,6 +267,8 @@ interface RowProps {
   /** Absent where it is read only. */
   onLongPress?: (m: Message) => void;
   onRetry?: (m: Message) => void;
+  /** "Apagar gravação" on a voice note that didn't go. */
+  onDiscard?: (m: Message) => void;
   /** A tap on what it answers. */
   onQuote?: (reply: ReplyRef) => void;
   /** The agents' receipt its mark shows: the latest person's message's, on it or on its turn's first row. */
@@ -279,6 +290,7 @@ function RowBody({
   replying,
   onLongPress,
   onRetry,
+  onDiscard,
   onQuote,
   receipt,
   seenBy,
@@ -327,6 +339,10 @@ function RowBody({
   // (that report's own line folds into this message). Unfolded, it comes back unfolded with its row (`keptOpen`).
   const routine = routineReplyOf(m);
   const [reportOpen, setReportOpen] = useState(() => keptOpen(`report:${m.id}`));
+  const toggleReport = () => {
+    keepOpen(`report:${m.id}`, !reportOpen);
+    setReportOpen(!reportOpen);
+  };
   const qc = useQueryClient();
   const orgId = useOrgId();
   const { org } = useOrg();
@@ -341,7 +357,8 @@ function RowBody({
     () => (noticeId ? routineReportText([...(listed ?? []), ...(threaded ?? [])], noticeId) : null),
     [noticeId, listed, threaded],
   );
-  // A plain reminder: the agent's own message with a "Lembrete" label (the server's prefix dropped).
+  // A plain reminder: the agent's own message (the server's prefix dropped), opening with "Reminder" and whom it is
+  // for (`RoutineHead`), or with a "Reminder" tag on compact's one line.
   const reminder = isReminderMessage(meta);
   // A short reply it gave while its task kept working (the talker): its message, "enquanto trabalha".
   const talker = isAgent && isTalkerReply(meta);
@@ -356,7 +373,12 @@ function RowBody({
   // The words it shows, in the person's language, worked out once for the message (`rowWordsOf`): where a task ran is
   // said only where the workspace has more than one computer.
   const names = useRowNamesComputers();
-  const { body } = rowWordsOf(m, t, language, names);
+  const look = useRowLook();
+  const { body: rowBody } = rowWordsOf(m, t, language, names);
+  // A reminder opens with its head wherever its words stand in a column (`RoutineHead`), which says whom it is for:
+  // its words lose the mentions they open with. Compact's one line keeps its tag and its words whole.
+  const reminding = reminder ? reminderOf(meta) : null;
+  const body = reminding && look.style !== "compact" && rowBody ? reminderWords(rowBody) : rowBody;
   const workOver = Boolean(m.longWork && workIsOver(m.longWork));
   // The person's picks on a choice card (ADR 0124): compact lines, not a bubble.
   const choiceReply = meta?.choiceReply && body ? <ChoiceReply body={body} meta={meta} /> : null;
@@ -509,7 +531,6 @@ function RowBody({
   // Settings it proposes, or a workspace action it asks for: their card (`SettingsProposals`).
   const actionKind = actionCardOf(meta)?.kind;
   const settingsCard = actionKind === "settings_proposal" || actionKind === "workspace_action";
-  const look = useRowLook();
   // In bubbles every part of a message (a bubble, a card, its thread, its reactions) stands the one gap off the part
   // above it, as consecutive bubbles do, and so does a card in a row of its own: nothing joins closer, nothing stands
   // further. The other looks give a card more room under loose words (`CHAT_RHYTHM.card`).
@@ -613,18 +634,9 @@ function RowBody({
         (m.local === "failed" && offline) ? (
         <Sending offline={offline} end={onRight} />
       ) : m.local === "failed" ? (
-        // A 16-point caption: 14 of slop gives the retry its 44-point target.
-        <Pressable
-          onPress={() => onRetry?.(m)}
-          accessibilityRole="button"
-          hitSlop={14}
-          style={({ pressed }) => pressed && styles.pressedDim}
-        >
+        <View>
           <Text variant="caption" tone="danger" style={onRight ? styles.meStatus : undefined}>
             {sendFailureText(t, m.sendFailure, language)}
-          </Text>
-          <Text variant="caption" tone="ink" style={[styles.retry, onRight ? styles.meStatus : undefined]}>
-            {t(sendNeedsEdit(m.sendFailure) ? "channel.editSend" : "channel.retrySend")}
           </Text>
           {/* Why, as it came: a voice note that never left says what stopped it instead of waiting in silence. */}
           {typeof meta?.sendError === "string" ? (
@@ -632,7 +644,33 @@ function RowBody({
               {meta.sendError}
             </Text>
           ) : null}
-        </Pressable>
+          <View style={[styles.unsentActs, onRight ? styles.meEnd : undefined]}>
+            {/* 16-point captions: 14 of slop above and below gives each its 44-point target. */}
+            <Pressable
+              onPress={() => onRetry?.(m)}
+              accessibilityRole="button"
+              hitSlop={UNSENT_SLOP}
+              style={({ pressed }) => pressed && styles.pressedDim}
+            >
+              <Text variant="caption" tone="ink" style={styles.retry}>
+                {t(sendNeedsEdit(m.sendFailure) ? "channel.editSend" : "channel.retrySend")}
+              </Text>
+            </Pressable>
+            {/* A recording that didn't go stays until it goes or the person lets it go. */}
+            {onDiscard && voiceOf(meta) && !sendNeedsEdit(m.sendFailure) ? (
+              <Pressable
+                onPress={() => onDiscard(m)}
+                accessibilityRole="button"
+                hitSlop={UNSENT_SLOP}
+                style={({ pressed }) => pressed && styles.pressedDim}
+              >
+                <Text variant="caption" tone="ink" style={styles.retry}>
+                  {t("voice.discard")}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
       ) : null}
     </>
   );
@@ -805,7 +843,7 @@ function RowBody({
           hint={t("integrations.senderTip", { sender: app.sender, name })}
         />
       ) : null}
-      {reminder ? <Tag icon="bell" label={t("channel.reminder")} /> : null}
+      {reminder && !headed ? <Tag icon="bell" label={t("channel.reminder")} /> : null}
       {via ? (
         <Tag
           icon="sparkle"
@@ -823,8 +861,9 @@ function RowBody({
           wrap
         />
       ) : null}
-      {routine ? (
-        // The tag opens the routine (Rotinas, as on the web); "Ver relatório" beside it unfolds the report.
+      {routine && !headed ? (
+        // On compact's one line and on a card alone: the tag opens the routine (Rotinas, as on the web); "Ver
+        // relatório" beside it unfolds the report. Elsewhere the message opens with its head (`RoutineHead`).
         <Tag
           icon="clock"
           label={t("channel.routineTag", { name: routine.name })}
@@ -832,12 +871,9 @@ function RowBody({
           hint={t("channel.routineTagTip")}
         />
       ) : null}
-      {routine && report ? (
+      {routine && report && !headed ? (
         <Pressable
-          onPress={() => {
-            keepOpen(`report:${m.id}`, !reportOpen);
-            setReportOpen(!reportOpen);
-          }}
+          onPress={toggleReport}
           accessibilityRole="button"
           accessibilityState={{ expanded: reportOpen }}
           hitSlop={NAME_LINE_SLOP}
@@ -867,7 +903,8 @@ function RowBody({
           {agent.role}
         </Text>
       ) : null}
-      {inBubble || compact ? null : (
+      {/* A message that is only a request dates itself on its card (`askOnly`). */}
+      {inBubble || compact || askOnly ? null : (
         <Text
           variant="footnote"
           tone="faint"
@@ -944,7 +981,27 @@ function RowBody({
   // voice message is said in a bubble too: its player (and its words) inside it, under the name, as a message's words.
   const voiced = bubbled && Boolean(voiceOf(meta)) && !brainWait && !deviceWait && !choiceReply;
   const inBubble = (bubbled && Boolean(body) && !brainWait && !deviceWait && !choiceReply) || voiced;
-  const tagged = Boolean(app || reminder || via || surfaceTag || routine || talker || helping || m.pinned);
+  // A routine's or a reminder's message opens with its head (`RoutineHead`) wherever its words stand in a column, in
+  // a bubble or not; on compact's one line, and on a card alone, it stays a tag on the name line.
+  const headed = Boolean(routine || reminding) && !compact && Boolean(inBubble || words);
+  const tagged = Boolean(
+    app || via || surfaceTag || ((reminder || routine) && !headed) || talker || helping || m.pinned,
+  );
+  // Whom a reminder is for: me, or someone the workspace names (else the handle its words opened with).
+  const remindsMe = reminding?.forUserId ? reminding.forUserId === meId : mentionsMe;
+  const reminds = reminding?.forUserId ? dir.nameOf({ type: "person", id: reminding.forUserId }) : "";
+  const headOf: HeadOf | null = !headed
+    ? null
+    : routine
+      ? { kind: "routine", name: routine.name, report: report ? { open: reportOpen, onToggle: toggleReport } : null }
+      : {
+          kind: "reminder",
+          forName: remindsMe ? null : reminds || leadingMention(rowBody) || t("channel.unknownPerson"),
+        };
+  const headRoutine = routine?.id ?? reminding?.routineId ?? null;
+  const routineHead = headOf ? (
+    <RoutineHead of={headOf} onOpen={headRoutine ? () => router.push(routineHref(headRoutine)) : null} />
+  ) : null;
   const opener = opened?.said ? <MessageText body={opened.said} selectable={false} accent={accent} /> : null;
   // Outside a bubble the line it opened with is a part of its own, as the web's second text.
   const openerPart = opener && words ? <View style={{ marginBottom: rhythm.part }}>{opener}</View> : opener;
@@ -966,18 +1023,19 @@ function RowBody({
   // A DM's bubbles name nobody (`look.names` off): a card that comes alone (a question, the browser) carries no name
   // line either, unless a tag has something to say.
   const nameLine = !grouped && !(bubbled && !look.names && !tagged);
-  // In bubbles, a message that is only a request (an approval, a question, a secret) is a bubble of its own: its name
-  // line goes inside the card, at its top, and its time at the card's end (`BubbleHeadContext`), not on a line of the
-  // other looks above it.
-  const askAlone =
-    bubbled &&
+  // A message that is only a request (an approval, a question, a secret) dates itself on its card
+  // (`BubbleHeadContext`): the time it was asked while it waits, when it ended once it has, never both, so its name
+  // line keeps none. In bubbles it is a bubble of its own: its name leads the card's top line, not a line above it.
+  // Compact keeps its times on the pull, as every row of it.
+  const askOnly =
     nameLine &&
     !body &&
     !media &&
     !words &&
     !voiceOf(meta) &&
     [approvalId, question, secret].filter(Boolean).length === 1;
-  const bubbleHead = askAlone ? { who: who(true), time: when.time(m.createdAt) } : null;
+  const askAlone = bubbled && askOnly;
+  const bubbleHead = askOnly && !compact ? { who: askAlone ? who(true) : null, time: when.time(m.createdAt) } : null;
   const nameOrWords = Boolean(inBubble || (nameLine && !askAlone) || pinLine || reportOpened || opener || words);
   // In bubbles, the cards under these words are bubbles of the same message: its fill (`BubblePartContext`), the one
   // gap under it (`cardTop`).
@@ -1015,12 +1073,21 @@ function RowBody({
           // On the quote it answers (or the line about a file's part), its plate never over it.
           quoteAbove && styles.replied,
           liveRef !== null && styles.replied,
-          // A mention of me: the row's tint says it, with round corners; no accent bar on its left edge. In bubbles the
-          // bubble says it.
-          mentionsMe && !inBubble && { backgroundColor: `${c.amber}17`, borderRadius: 14 },
           pressed && press && { backgroundColor: c.sunken },
         ]}
       >
+        {/* A mention of me: a plate in the amber tint says it, with round corners, off the screen's edges and clear of
+            the words (`mentionPlateFrame`); no accent bar on its left edge. In bubbles the bubble says it. */}
+        {mentionsMe && !inBubble ? (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.mentionPlate,
+              mentionPlateFrame(rhythm.block, rhythm.turn, quoteAbove || liveRef !== null),
+              { backgroundColor: `${c.amber}17` },
+            ]}
+          />
+        ) : null}
         {/* Its face and its body move together with the pull to the times (`RowLanes`): in bubbles they give way only
             when the bubble is too wide for them (its bubbles end sooner than mine at the screen's edge, so that much
             room is there before it moves), so the bubble never runs under the face; a compact row runs to the screen's
@@ -1075,6 +1142,11 @@ function RowBody({
                         >
                           <ThreadBubbleVeil corners={THEIR_BUBBLE_CORNERS} />
                           {!grouped && (look.names || tagged) ? who(true) : null}
+                          {routineHead && !grouped && (look.names || tagged) ? (
+                            <View style={styles.headUnderName}>{routineHead}</View>
+                          ) : (
+                            routineHead
+                          )}
                           {quoteInWords}
                           {quote ? <QuotePlate reply={quote} onJump={onQuote} /> : null}
                           {opener}
@@ -1098,6 +1170,7 @@ function RowBody({
                     ) : (
                       <>
                         {nameLine && !askAlone ? who(false) : null}
+                        {routineHead}
                         {quoteInWords}
                         {pinLine}
                         {reportOpened}
@@ -1131,6 +1204,7 @@ function RowBody({
                 {isAgent && handedTasksOf(meta).length > 0 ? <HandedTaskChips message={m} /> : null}
                 {isAgent && teamChecksOf(meta).length > 0 ? <TeamChecks message={m} /> : null}
                 {isAgent && reachOf(meta).length > 0 ? <ReachLines message={m} /> : null}
+                {m.author.type === "person" && m.mentionedAgentIds.length > 0 ? <TalkAskLines message={m} /> : null}
                 {isAgent && feedbackOfferOf(meta) ? <FeedbackOfferRow message={m} /> : null}
                 {isAgent && m.longWork ? <MessageWorkLine message={m} threaded={Boolean(thread)} /> : null}
                 {isAgent && !m.local && m.handedWorks?.length ? <HandedWorkLines message={m} /> : null}
@@ -1614,6 +1688,7 @@ function Reactions({
 }
 
 const REACT_SLOP = { top: 7, bottom: 7 };
+const UNSENT_SLOP = { top: 14, bottom: 14, left: 12, right: 12 };
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 /** A pill arriving: from 0.95 and clear to whole, in 150 ms (never from nothing). */
 const PILL_IN: EntryExitAnimationFunction = () => {
@@ -1653,8 +1728,8 @@ const PIN_GAP = 2;
 const AMBER_TINT = 0x21 / 0xff;
 
 /**
- * A row's parts' context: how far a card stands off what is above it (`RowPartContext`), and in bubbles that it is a
- * bubble of this message (`BubblePartContext`) and, for a request alone, the message's name and time
+ * A row's parts' context: how far a card stands off what is above it (`RowPartContext`), in bubbles that it is a
+ * bubble of this message (`BubblePartContext`), and for a request alone the message's time and, in bubbles, its name
  * (`BubbleHeadContext`).
  */
 function RowParts({
@@ -1689,6 +1764,7 @@ const styles = StyleSheet.create({
     paddingRight: 16,
   },
   replied: { marginTop: 0, paddingTop: QUOTE_GAP },
+  mentionPlate: { position: "absolute", borderRadius: 14 },
   // Bubbles only: the other looks' cards cast shadows past the row.
   ownBox: { overflow: "hidden" },
   // To the screen's margin past the room a bubble leaves at its end (`BUBBLES_END`), as far in as mine stands.
@@ -1709,8 +1785,12 @@ const styles = StyleSheet.create({
   // On the words' first line: the slot's 2 over the words' own 1.
   slotMark: { marginTop: -1, justifyContent: "center" },
   whoTight: { marginBottom: 0 },
+  // A routine's head under the name line a bubble opens with (a channel's): a step apart.
+  headUnderName: { marginTop: 6 },
   bubbleEnd: { alignSelf: "flex-end" },
   retry: { fontWeight: "600", textDecorationLine: "underline" },
+  // A row of actions on touch: 24 apart.
+  unsentActs: { flexDirection: "row", flexWrap: "wrap", columnGap: 24, rowGap: 8 },
   compactLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 6 },
   name: { fontWeight: "600", fontSize: 14, lineHeight: 19, flexShrink: 1 },
   me: { paddingLeft: 64, paddingRight: BUBBLES_EDGE, alignItems: "flex-end" },
