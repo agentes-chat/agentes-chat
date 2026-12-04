@@ -1,5 +1,5 @@
 {
-  "id": "6dd81352-f10f-4a5f-8e92-44460a796ba4",
+  "id": "cae63749-4808-421e-ad5f-e0e75e1c2dee",
   "prevId": "192b8adf-c1b8-4bfb-8030-d6b2bfc262b9",
   "version": "7",
   "dialect": "postgresql",
@@ -13230,12 +13230,6 @@
           "notNull": true,
           "default": false
         },
-        "signed_out": {
-          "name": "signed_out",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "provider_org_id": {
           "name": "provider_org_id",
           "type": "text",
@@ -13256,6 +13250,12 @@
         },
         "last_success_at": {
           "name": "last_success_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "signed_in_at": {
+          "name": "signed_in_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
