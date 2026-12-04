@@ -1,21 +1,12 @@
-import { afterEach, describe, expect, it, mock } from "bun:test";
-import type { ErrorTags } from "@agenteschat/adapters/error-reports";
+import { afterAll, afterEach, describe, expect, it, mock, spyOn } from "bun:test";
+import * as reports from "@agenteschat/adapters/error-reports";
 import { NetworkError } from "@agenteschat/client";
+import "./app-state";
 
-mock.module("react-native", () => ({ Platform: { OS: "android" } }));
-mock.module("expo-constants", () => ({ default: { expoConfig: { version: "1.2.3" } } }));
+mock.module("expo-constants", () => ({ default: {} }));
 
-const captured: { error: unknown; tags: ErrorTags; unhandled: boolean }[] = [];
-mock.module("@agenteschat/adapters/error-reports", () => ({
-  newReportId: () => "0123456789abcdef0123456789abcdef",
-  shortErrorId: (id: string) => id.slice(0, 8),
-  noErrorReports: { capture: () => undefined, flush: async () => true },
-  createErrorReporter: async () => ({
-    capture: (error: unknown, tags: ErrorTags, unhandled: boolean) => void captured.push({ error, tags, unhandled }),
-    flush: async () => true,
-  }),
-}));
-
+const fake = reports.createFakeErrorReporter();
+const created = spyOn(reports, "createErrorReporter").mockResolvedValue(fake);
 const { catchGlobalErrors, reportError, reportsOn, startErrorReports } = await import("../src/lib/error-reports");
 
 type Tracker = { allRejections: boolean; onUnhandled: (id: number, error: unknown) => void };
@@ -23,8 +14,9 @@ const g = globalThis as { HermesInternal?: unknown };
 
 afterEach(() => {
   delete g.HermesInternal;
-  captured.length = 0;
+  fake.reports.length = 0;
 });
+afterAll(() => created.mockRestore());
 
 describe("phone error reports: off unless the server names where they go", () => {
   it("a server with no reports configured gets none, and what waited is dropped", async () => {
@@ -32,7 +24,7 @@ describe("phone error reports: off unless the server names where they go", () =>
     await startErrorReports(null);
     reportError(new Error("after"));
     expect(reportsOn()).toBe(false);
-    expect(captured).toHaveLength(0);
+    expect(fake.reports).toHaveLength(0);
   });
 });
 
@@ -50,10 +42,10 @@ describe("phone error reports: promises nobody awaited", () => {
     const bug = new Error("boom");
     tracker?.onUnhandled(1, bug);
     tracker?.onUnhandled(2, new NetworkError(new Error("offline")));
-    expect(captured).toHaveLength(1);
-    expect(captured[0]?.error).toBe(bug);
-    expect(captured[0]?.unhandled).toBe(true);
-    expect(captured[0]?.tags).toMatchObject({ rejection: true, os: "android" });
+    expect(fake.reports).toHaveLength(1);
+    expect(fake.reports[0]?.error).toBe(bug);
+    expect(fake.reports[0]?.unhandled).toBe(true);
+    expect(fake.reports[0]?.tags).toMatchObject({ rejection: true, os: "ios" });
   });
 
   it("a dev build keeps React Native's own tracker", () => {
