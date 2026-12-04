@@ -4,13 +4,14 @@ import {
   type ChoiceDraft,
   choiceLetter,
   choiceOfKey,
+  choiceRefusal,
   choiceSummary,
   emptyDraft,
   moveStep,
   otherChoice,
   pickChoice,
 } from "@agenteschat/client/lib/choices";
-import { MAX_MESSAGE_LENGTH, tooLongRefusal } from "@agenteschat/client/lib/message-length";
+import { MAX_MESSAGE_LENGTH } from "@agenteschat/client/lib/message-length";
 import { Button, codeAndBold, overLimit, Spinner, Textarea } from "@agenteschat/ui";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -117,7 +118,13 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
       answer.mutate(next.send, {
         onError: (e) => {
           if (!answeredFirst(e))
-            toast.show(tooLongRefusal(t, i18n.language, e, t("choices.tooLongFix")) ?? t("choices.failed"), "error");
+            toast.show(
+              choiceRefusal(t, i18n.language, e, {
+                failed: t("choices.failed"),
+                tooLongFix: t("choices.tooLongFix"),
+              }),
+              "error",
+            );
           void query.refetch();
         },
       });

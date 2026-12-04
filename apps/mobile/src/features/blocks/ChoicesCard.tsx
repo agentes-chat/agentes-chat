@@ -3,13 +3,14 @@ import {
   answeredFirst,
   type ChoiceDraft,
   choiceLetter,
+  choiceRefusal,
   choiceSummary,
   emptyDraft,
   moveStep,
   otherChoice,
   pickChoice,
 } from "@agenteschat/client/lib/choices";
-import { MAX_MESSAGE_LENGTH, tooLongRefusal } from "@agenteschat/client/lib/message-length";
+import { MAX_MESSAGE_LENGTH } from "@agenteschat/client/lib/message-length";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
@@ -123,7 +124,10 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
         onError: (e) => {
           if (!answeredFirst(e))
             toast({
-              title: tooLongRefusal(t, i18n.language, e, t("mobile.choices.tooLongFix")) ?? t("mobile.choices.failed"),
+              title: choiceRefusal(t, i18n.language, e, {
+                failed: t("mobile.choices.failed"),
+                tooLongFix: t("mobile.choices.tooLongFix"),
+              }),
               icon: "x",
             });
           void query.refetch();

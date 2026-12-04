@@ -1,5 +1,8 @@
+import type { TFunction } from "i18next";
 import { ApiError } from "../api/http";
 import type { ChoiceQuestion } from "../api/types";
+import { errorText, knownErrorText, noAnswer } from "./errors";
+import { tooLongRefusal } from "./message-length";
 
 /**
  * Choice cards (ADR 0124), the same on the web and the phone: options lettered A, B, C…, then "Outra resposta" (a
@@ -114,3 +117,22 @@ export function choiceReplyRows(
 
 /** Someone answered first (409 `choices.answered`): not a failure to retry, the card just shows their pick. */
 export const answeredFirst = (e: unknown) => e instanceof ApiError && e.code === "choices.answered";
+
+/**
+ * Why a pick didn't go through, in the person's words: a written answer too long, a refusal the server explained (no
+ * access, a closed workspace, too many tries), or no answer from the server. Only a failure of ours with no known code
+ * keeps the card's own "try again" line (`failed`): "didn't go through" alone told the person nothing they could act on.
+ */
+export function choiceRefusal(
+  t: TFunction,
+  locale: string,
+  error: unknown,
+  words: { failed: string; tooLongFix: string },
+): string {
+  const tooLong = tooLongRefusal(t, locale, error, words.tooLongFix);
+  if (tooLong) return tooLong;
+  const known = knownErrorText(t, error, locale);
+  if (known) return known;
+  if (noAnswer(error) || (error instanceof ApiError && error.status < 500)) return errorText(t, error, locale);
+  return words.failed;
+}

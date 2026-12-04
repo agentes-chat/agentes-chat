@@ -1,9 +1,11 @@
 import { expect, test } from "bun:test";
-import { ApiError } from "../src/api/http";
+import type { TFunction } from "i18next";
+import { ApiError, NetworkError } from "../src/api/http";
 import {
   answeredFirst,
   choiceLetter,
   choiceOfKey,
+  choiceRefusal,
   choiceReplyLine,
   choiceReplyRows,
   choiceSummary,
@@ -84,4 +86,25 @@ test("someone answering first is told apart from a failed pick", () => {
   expect(answeredFirst(new ApiError(409, "choices.answered", "x"))).toBe(true);
   expect(answeredFirst(new ApiError(500, "internal", "x"))).toBe(false);
   expect(answeredFirst(new Error("offline"))).toBe(false);
+});
+
+test("a pick that didn't go through says why when the server said it, and the card's own line only for a failure of ours", () => {
+  const t = ((key: string, o?: Record<string, unknown>) =>
+    o && Object.keys(o).length > 0 ? `${key} ${JSON.stringify(o)}` : key) as unknown as TFunction;
+  const words = { failed: "card.failed", tooLongFix: "card.fix" };
+  const say = (e: unknown) => choiceRefusal(t, "en", e, words);
+  // The workspace on hold, a closed one, too many tries: the reason, never "try again".
+  expect(say(new ApiError(403, "org.suspended", "This workspace is unavailable for now."))).not.toBe("card.failed");
+  expect(say(new ApiError(429, "rate_limited", "Slow down"))).not.toBe("card.failed");
+  // A refusal with no code the app knows still says the server's own words (or their kind), not the card's line.
+  expect(say(new ApiError(400, "validation", "Pick an option or write an answer for each question"))).not.toBe(
+    "card.failed",
+  );
+  // No answer at all: offline or the server out of reach.
+  expect(say(new NetworkError(new Error("Failed to fetch")))).not.toBe("card.failed");
+  // A written answer too long keeps its own fix.
+  expect(say(new ApiError(400, "message.too_long", "Too long", { length: 9, max: 5 }))).toContain("card.fix");
+  // Our failure, no code to go on: the card's line, which asks for another try.
+  expect(say(new ApiError(500, "internal", "boom"))).toBe("card.failed");
+  expect(say(new Error("boom"))).toBe("card.failed");
 });
