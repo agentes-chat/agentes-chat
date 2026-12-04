@@ -93,6 +93,8 @@ import { fetchesCli } from "./cli-fetch";
 import { defaultCredentials, providerKeyOf } from "./credentials";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import {
+  accountDisplayName,
+  accountNameColumns,
   defaultAccountLabel,
   forgetAgents,
   getListedAccount,
@@ -2184,8 +2186,7 @@ export async function agentBrainSummaries(
       ? db
           .select({
             id: schema.machineAccounts.id,
-            label: schema.machineAccounts.label,
-            provider: schema.machineAccounts.provider,
+            ...accountNameColumns,
             usage: schema.machineAccounts.usage,
             createdBy: schema.machineAccounts.createdBy,
             manageMode: schema.machineAccounts.manageMode,
@@ -2226,7 +2227,7 @@ export async function agentBrainSummaries(
             usage: machine.executors?.ownUsage?.[kind],
           }
         : null;
-    const plan = row ? { account: row.label, usage: row.usage ?? undefined } : own;
+    const plan = row ? { account: accountDisplayName(row, viewerId), usage: row.usage ?? undefined } : own;
     const keptOut =
       row &&
       person &&
