@@ -241,10 +241,8 @@ function ComposerHintLine({ agent }: { agent: Agent }) {
   return (
     <div className="composer-hint ac-iconline" role="status">
       <Icon name="lock" size={16} />
-      <span>
-        {share ? share.text : t("talkAsk.composer", { name: agent.name })}
-        {share?.actions}
-      </span>
+      <span>{share ? share.text : t("talkAsk.composer", { name: agent.name })}</span>
+      {share?.actions && <span className="ac-acts">{share.actions}</span>}
     </div>
   );
 }

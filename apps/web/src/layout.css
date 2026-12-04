@@ -7997,12 +7997,13 @@ html:not([data-pointer]) .composer-reply__close:focus-visible {
   line-height: 18px;
   color: var(--muted);
 }
-/* Its way out (an agent whose plan answers only its owner): the row's word buttons after the sentence, in its line. */
+/* Its way out (an agent whose plan answers only its owner): the row's word buttons at the line's end, the hint's height. */
+.composer-hint > .ac-acts {
+  margin-inline-start: auto;
+}
 .composer-hint .ag-rc__btn {
   min-height: 0;
-  margin-inline-start: var(--space-2);
   font-size: inherit;
-  vertical-align: baseline;
 }
 .composer-quote__who {
   flex: 1;
