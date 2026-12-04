@@ -212,7 +212,7 @@ export function isPortMove(from: string, to: string): boolean {
   try {
     const a = new URL(from);
     const b = new URL(to);
-    return b.protocol === "https:" && a.origin !== b.origin && a.hostname === b.hostname;
+    return a.protocol === "https:" && b.protocol === "https:" && a.origin !== b.origin && a.hostname === b.hostname;
   } catch {
     return false;
   }

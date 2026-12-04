@@ -156,7 +156,9 @@ export function nativeHostGuard({ port, publicUrl, hereId }: { port: number; pub
 function movedAnswer(req: Request, origin: string): Response {
   const { pathname, search } = new URL(req.url);
   if (req.method === "GET" && req.headers.get("accept")?.includes("text/html")) {
-    return new Response(null, { status: 308, headers: { location: `${origin}${pathname}${search}` } });
+    // Never cached: a browser keeps a permanent redirect, and a server that moves back would then loop it.
+    const headers = { location: `${origin}${pathname}${search}`, "cache-control": "no-store" };
+    return new Response(null, { status: 308, headers });
   }
   return new Response(JSON.stringify({ code: "server.moved", url: origin }), {
     status: 421,

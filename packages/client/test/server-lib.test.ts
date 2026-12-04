@@ -288,6 +288,7 @@ describe("checking a server", () => {
     expect(isPortMove("https://box.example.com", "https://box.example.com:8443")).toBe(true);
     expect(isPortMove("https://box.example.com", "https://box.example.com")).toBe(false);
     expect(isPortMove("https://box.example.com", "not a url")).toBe(false);
+    expect(isPortMove("http://127.0.0.1:3000", "https://127.0.0.1")).toBe(false);
   });
 
   test("a server on this computer is used at its own name for it (it accepts sign-ins only from there)", async () => {

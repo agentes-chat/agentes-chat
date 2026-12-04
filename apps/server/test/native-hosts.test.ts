@@ -65,6 +65,7 @@ describe("the host guard", () => {
     const moved = guard(request(`https://${old}/org/x?tab=1`, { host: old, accept: page }));
     expect(moved?.status).toBe(308);
     expect(moved?.headers.get("location")).toBe(`${PUBLIC}/org/x?tab=1`);
+    expect(moved?.headers.get("cache-control")).toBe("no-store");
     for (const init of [{}, { method: "POST", accept: page }]) {
       const api = guard(request(`https://${old}/api/instance`, { host: old, ...init }));
       expect(api?.status).toBe(421);
