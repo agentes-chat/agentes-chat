@@ -7,7 +7,7 @@ import {
   shortErrorId,
 } from "@agenteschat/adapters/error-reports";
 import type { ErrorReportsConfig } from "@agenteschat/client";
-import { noAnswer } from "@agenteschat/client/lib/errors";
+import { networkThrow, noAnswer } from "@agenteschat/client/lib/errors";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 
@@ -111,7 +111,7 @@ export function catchGlobalErrors(release = !__DEV__) {
     global.HermesInternal?.enablePromiseRejectionTracker?.({
       allRejections: true,
       onUnhandled: (_id, error) => {
-        if (!noAnswer(error)) reportError(error, { rejection: true }, true);
+        if (!noAnswer(error) && !networkThrow(error)) reportError(error, { rejection: true }, true);
       },
     });
 }

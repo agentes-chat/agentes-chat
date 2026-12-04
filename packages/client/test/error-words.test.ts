@@ -54,6 +54,7 @@ describe("a request that got no answer", () => {
     expect(deviceFailure(new Error("Unsupported FormDataPart implementation"))).toBe(true);
     expect(deviceFailure(new TypeError("Cannot read properties of undefined (reading 'id')"))).toBe(true);
     expect(deviceFailure(new TypeError("Network request failed"))).toBe(false);
+    expect(deviceFailure(new Error("fetch failed: The Internet connection appears to be offline."))).toBe(false);
     expect(deviceFailure(new NetworkError(new Error("no answer in 5000 ms")))).toBe(false);
     expect(deviceFailure(new ApiError(500, "internal_error", "Something went wrong on our side"))).toBe(false);
     expect(deviceFailure(new ApiError(413, "file.too_large", "Too large"))).toBe(false);

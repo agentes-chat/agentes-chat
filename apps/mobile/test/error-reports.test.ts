@@ -42,6 +42,7 @@ describe("phone error reports: promises nobody awaited", () => {
     const bug = new Error("boom");
     tracker?.onUnhandled(1, bug);
     tracker?.onUnhandled(2, new NetworkError(new Error("offline")));
+    tracker?.onUnhandled(3, new Error("fetch failed: The Internet connection appears to be offline."));
     expect(fake.reports).toHaveLength(1);
     expect(fake.reports[0]?.error).toBe(bug);
     expect(fake.reports[0]?.unhandled).toBe(true);

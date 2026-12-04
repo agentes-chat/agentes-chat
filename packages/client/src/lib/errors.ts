@@ -967,9 +967,15 @@ export function answerWithin<T>(promise: Promise<T>, ms: number): Promise<T> {
 /** No answer from the server: none at all (`NetworkError`), or only the proxy's while it restarts or is down. */
 export const noAnswer = (error: unknown) => error instanceof NetworkError || serverUnreachable(error);
 
-/** A throw that is the network's: `fetch` reached no server (`NetworkError`, React Native's "Network request failed"). */
+/**
+ * A throw that is the network's: `fetch` reached no server (`NetworkError`, React Native's "Network request failed").
+ * The phone's global `fetch` is Expo's, which throws a plain `Error` "fetch failed: …" for any native request failure
+ * (offline, unreachable, TLS, cancelled), not a `TypeError`.
+ */
 export const networkThrow = (error: unknown) =>
-  error instanceof NetworkError || (error instanceof TypeError && /network|fetch/i.test(error.message));
+  error instanceof NetworkError ||
+  (error instanceof TypeError && /network|fetch/i.test(error.message)) ||
+  (error instanceof Error && error.message.startsWith("fetch failed: "));
 
 /**
  * A failure of the device's own, worth its error report: not an answer of the server's (it reports its own failures),
