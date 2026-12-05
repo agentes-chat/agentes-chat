@@ -1,6 +1,4 @@
 {
-  "apps/desktop/src/layer/settings/Folders.tsx": 1,
-  "apps/desktop/src/layer/settings/Settings.tsx": 1,
   "apps/web/src/components/AgentPanel.tsx": 1,
   "apps/web/src/components/agents/AgentSidebar.tsx": 1,
   "apps/web/src/components/AgentSetup.tsx": 1,
