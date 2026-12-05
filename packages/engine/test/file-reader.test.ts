@@ -14,13 +14,33 @@ import {
   zip,
 } from "../src";
 import { decodeXmlEntities } from "../src/format";
-import { PNG, pptxFixture, xlsxFixture } from "./file-fixtures";
+import { bigPng, PNG, pptxFixture, xlsxFixture } from "./file-fixtures";
 
 const bytesOf = (s: string) => new TextEncoder().encode(s);
 const read = (name: string, bytes: Uint8Array, contentType = "application/octet-stream") =>
   readForModel({ name, contentType, bytes });
 describe("openForModel", () => {
   const open = (name: string, bytes: Uint8Array) => openForModel({ name, contentType: "application/pdf", bytes });
+
+  test("a picture past the limit is shown as a reduced copy, and the note says so with both sizes", async () => {
+    const big = await bigPng();
+    const out = await openForModel({ name: "foto.png", contentType: "image/png", bytes: big });
+    expect(out.images).toHaveLength(1);
+    expect(out.images?.[0]?.mediaType).toBe("image/jpeg");
+    expect(out.note).toStartWith("It is a picture of ");
+    expect(out.note).toContain(
+      "(2400×1600), past the 3.3 MB an AI is shown at once, so a reduced copy of it (1568×1045)",
+    );
+    expect(out.note).toContain("the file itself is unchanged");
+  });
+
+  test("a picture past the limit that can't be decoded still says why it isn't shown", async () => {
+    const fake = new Uint8Array(3_600_000);
+    fake.set(PNG);
+    const out = await openForModel({ name: "foto.png", contentType: "image/png", bytes: fake });
+    expect(out.images).toBeUndefined();
+    expect(out.note).toContain("It is a picture of 3.4 MB, past the 3.3 MB an AI is shown at once");
+  });
 
   test("a PDF shown as itself carries its text, as data, for the AIs that take no PDFs", async () => {
     const pdf = markdownToPdf("# Relatório\n\nVendas subiram em março.", { fonts: "standard" });

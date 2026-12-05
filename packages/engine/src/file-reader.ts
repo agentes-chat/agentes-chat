@@ -2,6 +2,7 @@ import { inflateSync } from "node:zlib";
 import { PDF_MEDIA_TYPE, type ToolImage } from "@agenteschat/providers";
 import { MODEL_IMAGE_BYTES, sniffModelImage } from "./avatars";
 import { decodeXmlEntities, formatBytes, tableToCsv, textOfBytes } from "./format";
+import { reducePictureForModel, sizeOf } from "./model-image";
 import { untrustedBlock } from "./untrusted";
 import { inflateZipEntry, listZip, type ZipListing } from "./zip";
 
@@ -211,10 +212,26 @@ export async function pdfText(bytes: Uint8Array): Promise<{ text: string; pages:
 }
 
 /**
+ * A picture past `MODEL_IMAGE_BYTES` shown as a reduced copy (`reducePictureForModel`), the file itself untouched.
+ * Null for anything else, and for a picture that can't be reduced: `readForModel` then says why it isn't shown.
+ */
+async function reducedForModel(bytes: Uint8Array): Promise<ModelFile | null> {
+  if (bytes.byteLength <= MODEL_IMAGE_BYTES || !sniffModelImage(bytes)) return null;
+  const copy = await reducePictureForModel(bytes);
+  if (!copy) return null;
+  return {
+    images: [{ mediaType: "image/jpeg", data: Buffer.from(copy.bytes).toString("base64") }],
+    note: `It is a picture of ${formatBytes(bytes.byteLength)} (${sizeOf(copy.original)}), past the ${formatBytes(MODEL_IMAGE_BYTES)} an AI is shown at once, so a reduced copy of it (${sizeOf(copy)}) is shown to you with this result; the file itself is unchanged. Fine detail, such as small text, may not show in the copy.`,
+  };
+}
+
+/**
  * `readForModel` with a PDF's own text read out of it: beside a PDF shown as itself, for the connections that take no
  * PDFs (`ToolImage.text`), and in place of one too big to show, for every AI.
  */
 export async function openForModel(file: { name: string; contentType: string; bytes: Uint8Array }): Promise<ModelFile> {
+  const reduced = await reducedForModel(file.bytes);
+  if (reduced) return reduced;
   const read = readForModel(file);
   if (!isPdf(file.bytes)) return read;
   const { text, pages, read: pagesRead } = await pdfText(file.bytes);

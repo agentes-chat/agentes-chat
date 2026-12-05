@@ -1,7 +1,22 @@
+import sharp from "sharp";
 import { zip } from "../src";
 
 /** A PNG as far as its first bytes tell. */
 export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff]);
+
+/** A real PNG of noise, too big to show a model as it is (past `MODEL_IMAGE_BYTES`): 2400×1600, about 11 MB. */
+export async function bigPng(): Promise<Uint8Array> {
+  const noise = sharp({
+    create: {
+      width: 2400,
+      height: 1600,
+      channels: 3,
+      background: "#808080",
+      noise: { type: "gaussian", mean: 128, sigma: 40 },
+    },
+  });
+  return new Uint8Array(await noise.png({ compressionLevel: 1 }).toBuffer());
+}
 
 /** A workbook as Excel writes one: shared strings, an inline string, a number, a boolean, a gap between columns. */
 export function xlsxFixture(): Uint8Array {

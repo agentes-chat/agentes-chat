@@ -5,6 +5,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { AjvJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/ajv";
 import { z } from "zod";
 import { mcpSessionOver } from "../src";
+import { bigPng } from "./file-fixtures";
 
 /** A server answering like GitHub's `get_file_contents`: a status line, then the file as an embedded resource. */
 async function session() {
@@ -67,6 +68,24 @@ test("an image block reaches the agent as the picture itself; one no AI reads, o
       "[image (image/svg+xml): not a PNG, JPEG, GIF or WebP, so not shown to you]",
       "[image of 3.4 MB: past the 3.3 MB of pictures an AI is shown at once, so not shown to you]",
     ].join("\n"),
+  );
+  await s.close();
+});
+
+test("an image block too big to show as it is reaches the agent as a reduced copy, which the note says", async () => {
+  const photo = await bigPng();
+  const server = new McpServer({ name: "photos", version: "1" });
+  server.registerTool("get_photo", { description: "Get a photo" }, async () => ({
+    content: [{ type: "image" as const, data: Buffer.from(photo).toString("base64"), mimeType: "image/png" }],
+  }));
+  const [client, transport] = InMemoryTransport.createLinkedPair();
+  await server.connect(transport);
+  const s = await mcpSessionOver(client);
+  const out = await s.callTool("get_photo", {});
+  expect(out.images).toHaveLength(1);
+  expect(out.images?.[0]?.mediaType).toBe("image/jpeg");
+  expect(out.content).toMatch(
+    /^\[image of [\d.]+ MB \(2400×1600\): past the 3\.3 MB of pictures an AI is shown at once, so shown to you with this result as a reduced copy \(1568×1045\)\]$/,
   );
   await s.close();
 });

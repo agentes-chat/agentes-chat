@@ -37,6 +37,7 @@ import { fullMachinePath } from "./machine-access";
 import { type MachineCaller, MachineRequestError } from "./machine-hub";
 import { formatDuration } from "./machine-task-text";
 import { MachineDroppedError, MachineOfflineError, pausedMessage } from "./machines";
+import { reducePictureForModel } from "./model-image";
 import { lineLocale } from "./requester";
 import { runnerUpdateWay } from "./runner-update";
 import { replyThreadOf } from "./runs";
@@ -197,15 +198,19 @@ export function createDeviceToolSource(deps: DeviceToolDeps): ToolSource {
   const share = (ctx: ToolContext, r: Reached, path: string, saved: ToolOutput) =>
     shareSavedFile(deps, ctx, r.host.id, path, saved);
 
-  /** The screenshot's pixels for the model too, when small enough to send. */
+  /** The screenshot's pixels for the model too, as a reduced copy when too big to send as it is. */
   async function imageOf(ctx: ToolContext, r: Reached, path: string): Promise<ToolOutput["images"]> {
     const hub = hubOf();
     if (!hub) return undefined;
     const bytes = await withConnectedMachine(hub, ctx, { machineId: r.host.id, ...r.scope }, (c) =>
       c.provider.readFile(c.id, path),
     ).catch(() => null);
-    const type = bytes && bytes.byteLength <= MODEL_IMAGE_BYTES ? sniffModelImage(bytes) : null;
-    return bytes && type ? [{ mediaType: type, data: Buffer.from(bytes).toString("base64") }] : undefined;
+    const type = bytes ? sniffModelImage(bytes) : null;
+    if (!bytes || !type) return undefined;
+    if (bytes.byteLength <= MODEL_IMAGE_BYTES)
+      return [{ mediaType: type, data: Buffer.from(bytes).toString("base64") }];
+    const copy = await reducePictureForModel(bytes);
+    return copy ? [{ mediaType: "image/jpeg", data: Buffer.from(copy.bytes).toString("base64") }] : undefined;
   }
 
   const isOutput = (v: unknown): v is ToolOutput =>
