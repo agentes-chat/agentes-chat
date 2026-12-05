@@ -186,20 +186,28 @@ export function SettingRow({
     : help
       ? { name: words.about(typeof title === "string" ? title : ""), text: help }
       : null;
+  const heading = named ? (
+    // The ⓘ sits outside the <label>: pressing it never reaches the control.
+    <span className="ac-hintline">
+      {label}
+      <InfoHint id={helpId} name={named.name}>
+        {named.text}
+      </InfoHint>
+    </span>
+  ) : (
+    label
+  );
   const body = (
     <>
-      {lead != null && <span className="ac-setrow__lead">{lead}</span>}
       <span className="ac-setrow__text">
-        {named ? (
-          // The ⓘ sits outside the <label>: pressing it never reaches the control.
-          <span className="ac-hintline">
-            {label}
-            <InfoHint id={helpId} name={named.name}>
-              {named.text}
-            </InfoHint>
+        {lead != null ? (
+          // The face or logo and the title share one line; what goes under the title starts at the face's edge.
+          <span className="ac-setrow__head">
+            <span className="ac-setrow__lead">{lead}</span>
+            {heading}
           </span>
         ) : (
-          label
+          heading
         )}
         {sub && <small className="ac-setrow__sub">{sub}</small>}
         {status && (

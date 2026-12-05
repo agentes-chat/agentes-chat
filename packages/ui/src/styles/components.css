@@ -12855,7 +12855,14 @@ label.ac-setrow__title {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-/* A face or a logo before the title, on its line; the row's words, its end and what opens under it start after it. */
+/* A face or a logo before the title, on its line, centred on it; the lines under the title start at the face's edge,
+   so a face never owns a column beside them. */
+.ac-setrow__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
 .ac-setrow__lead {
   flex: none;
   display: inline-flex;
@@ -12877,7 +12884,8 @@ label.ac-setrow__title {
   gap: var(--space-3);
   min-width: 0;
 }
-.ac-setrow__text > .ac-hintline {
+.ac-setrow__text > .ac-hintline,
+.ac-setrow__head > .ac-hintline {
   font-size: 14px;
 }
 /* The control, or several (a day, an hour and a button): they wrap among themselves rather than squeeze a value. */
