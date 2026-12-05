@@ -1,24 +1,15 @@
 import { QUALITY_MEASURES, type QualityMeasure, useAgentPerformance } from "@agenteschat/client";
 import { qualityValue } from "@agenteschat/client/lib/team-week";
-import { Card, Icon, type IconName } from "@agenteschat/ui";
+import { Card } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { CardHead, useAgentEdit } from "./context";
 
-const ICONS: Record<QualityMeasure, IconName> = {
-  redo: "redo",
-  failed: "alert",
-  slow: "clock",
-  refused: "block",
-  setbacks: "undo",
-  cost: "wallet",
-};
-
 /**
  * Desempenho: its last seven days against its usual week (the four before), from stored data with no AI. The measure
- * far off its usual, the one its owner's card from the right hand names, in the warning tone and said under it. Owner
- * and admins only.
+ * far off its usual, the one its owner's card from the right hand names, has its value in the warning tone and says so
+ * under its name. Owner and admins only.
  */
 export function PerformanceCard() {
   const { t, i18n } = useTranslation();
@@ -62,9 +53,6 @@ export function PerformanceCard() {
               const u = data.usual[m];
               return (
                 <li key={m} className="agp-li ac-faceline">
-                  <span className="agp-ib" data-tone={off ? "warn" : undefined}>
-                    <Icon name={ICONS[m]} size={14} />
-                  </span>
                   <span className="agp-li__t">
                     <b className="ac-captop" data-wrap="">
                       {t(`agentPage.performance.${m}`)}
@@ -74,7 +62,7 @@ export function PerformanceCard() {
                       {off && ` ${t("agentPage.performance.off")}`}
                     </span>
                   </span>
-                  <span className="agp-li__tail ac-captop">
+                  <span className="agp-li__tail ac-captop" data-tone={off ? "warn" : undefined}>
                     <b>{value(m, data.now[m])}</b>
                   </span>
                 </li>

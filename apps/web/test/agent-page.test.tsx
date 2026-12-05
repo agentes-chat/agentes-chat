@@ -1028,7 +1028,7 @@ describe("agent page: activity", () => {
     expect(card.textContent).toContain("23 execuções concluídas nos últimos 7 dias");
     const off = within(card).getByText("Pedidos para refazer").closest("li");
     expect(off?.textContent).toContain("O normal é 1 por semana. Muito fora do normal");
-    expect(off?.querySelector(".agp-ib")?.getAttribute("data-tone")).toBe("warn");
+    expect(off?.querySelector(".agp-li__tail")?.getAttribute("data-tone")).toBe("warn");
     expect(within(card).getByText("Tempo de uma execução típica").closest("li")?.textContent).toContain("2 min");
   });
 
