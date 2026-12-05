@@ -14,7 +14,6 @@ import type {
 } from "@agenteschat/client";
 import { ApiError, keys } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { icons } from "@agenteschat/ui";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createI18n } from "@/i18n";
 import { ADA_ID, ADMIN_ROLE_ID, ATLAS_ID, createFakeApi, ORG_ID, seedRoles, seedState } from "./fake-api";

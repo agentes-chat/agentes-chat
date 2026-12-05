@@ -13703,24 +13703,6 @@ html:not([data-pointer]) .sidebar__section-toggle:focus-visible {
   font-size: 14px;
   cursor: pointer;
 }
-/* Leave, archive and delete: rows of the nav like its sections (each as wide as it, its hover plate across), in red. */
-.channel-settings__danger {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.channel-settings__nav .channel-settings__act,
-.channel-settings__nav .channel-settings__act > .ac-icon {
-  color: var(--danger);
-}
-.channel-settings__act:disabled {
-  background: none;
-  cursor: progress;
-}
-/* The spinner is 16 where the icon is 18: the words stay where they were. */
-.channel-settings__act > .ac-pixspin {
-  margin-inline: 1px;
-}
 .channel-settings__pane {
   flex: 1 1 auto;
   min-width: 0;
@@ -13750,8 +13732,7 @@ html:not([data-pointer]) .sidebar__section-toggle:focus-visible {
   .channel-settings__nav::-webkit-scrollbar {
     display: none;
   }
-  .channel-settings__nav ul,
-  .channel-settings__danger {
+  .channel-settings__nav ul {
     flex-direction: row;
   }
   .channel-settings__nav .settings__link {

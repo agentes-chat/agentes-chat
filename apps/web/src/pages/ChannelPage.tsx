@@ -236,12 +236,12 @@ import {
   PixelSpinner,
   pastedFiles,
   SavedNote,
+  Segmented,
   SettingRow,
   Skeleton,
   SkeletonConversationRows,
   SkeletonGroup,
   Spinner,
-  Switch,
   skeletonOnScreen,
   type VoiceNotice,
 } from "@agenteschat/ui";
@@ -6020,6 +6020,40 @@ function ChannelDetails({
         }
         description={editable ? undefined : channel.topic || t("channel.noTopic")}
         closeLabel={t("common.close")}
+        // Leave, archive and delete: one ⋯ in the head, only deleting in the danger tone.
+        actions={
+          editable &&
+          channel.name !== "general" && (
+            <MoreMenu loading={leaving.pending || archive.pending}>
+              {channel.isMember && (
+                <MenuItem
+                  icon="arrowRight"
+                  disabled={busy}
+                  onSelect={() => leaving.run(channel, () => onOpenChange(false))}
+                >
+                  {t("channel.leave")}
+                </MenuItem>
+              )}
+              <MenuItem icon="archive" disabled={busy} onSelect={archiveIt}>
+                {t("channel.archive")}
+              </MenuItem>
+              {deletable && (
+                <MenuItem
+                  icon="trash"
+                  danger
+                  disabled={busy}
+                  onSelect={() => {
+                    saveTopic();
+                    saveName();
+                    setDeleting(true);
+                  }}
+                >
+                  {t("channel.delete")}
+                </MenuItem>
+              )}
+            </MoreMenu>
+          )
+        }
       >
         {editable ? (
           // Discord's channel settings in our words (ADR 0134): a nav on the left, one section at a time.
@@ -6040,48 +6074,6 @@ function ChannelDetails({
                   </li>
                 ))}
               </ul>
-              {/* Rows of the nav, as wide as it, the pressed one's spinner in its icon's place. */}
-              {channel.name !== "general" && (
-                <div className="channel-settings__danger">
-                  {channel.isMember && (
-                    <button
-                      type="button"
-                      className="settings__link channel-settings__act"
-                      disabled={busy}
-                      aria-busy={leaving.pending || undefined}
-                      onClick={() => leaving.run(channel, () => onOpenChange(false))}
-                    >
-                      <Icon name={leaving.pending ? "spinner" : "arrowRight"} size={18} />
-                      {t("channel.leave")}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="settings__link channel-settings__act"
-                    disabled={busy}
-                    aria-busy={archive.pending || undefined}
-                    onClick={archiveIt}
-                  >
-                    <Icon name={archive.pending ? "spinner" : "archive"} size={18} />
-                    {t("channel.archive")}
-                  </button>
-                  {deletable && (
-                    <button
-                      type="button"
-                      className="settings__link channel-settings__act"
-                      disabled={busy}
-                      onClick={() => {
-                        saveTopic();
-                        saveName();
-                        setDeleting(true);
-                      }}
-                    >
-                      <Icon name="trash" size={18} />
-                      {t("channel.delete")}
-                    </button>
-                  )}
-                </div>
-              )}
             </nav>
             <div className="channel-settings__pane">
               {section === "overview" && (
@@ -6128,27 +6120,26 @@ function ChannelDetails({
                       <SectorSelect value={channel.groupId ?? null} onChange={moveTo} />
                     </Field>
                   )}
-                  <SettingRow
-                    title={t("channel.replyInThreads")}
-                    hint={{
-                      name: t("common.about", { label: t("channel.replyInThreads") }),
-                      text: t("channel.replyInThreadsHelp"),
-                    }}
-                    htmlFor="channel-edit-threads"
-                  >
-                    <Switch
-                      id="channel-edit-threads"
-                      checked={Boolean(channel.replyInThreads)}
-                      onCheckedChange={(on) =>
+                  {/* Both answers on screen: a switch's off side said nothing of where agents answer instead. */}
+                  <SettingRow title={t("channel.replyWhere")} hint={t("channel.replyInThreadsHelp")}>
+                    <Segmented
+                      size="sm"
+                      label={t("channel.replyWhere")}
+                      value={channel.replyInThreads ? "thread" : "channel"}
+                      disabled={!editable || update.isPending}
+                      onValueChange={(v) =>
                         update.mutate(
-                          { replyInThreads: on },
+                          { replyInThreads: v === "thread" },
                           {
                             onSuccess: () => setSaved(true),
                             onError: (e) => toast.show(errorText(t, e), "error"),
                           },
                         )
                       }
-                      disabled={!editable || update.isPending}
+                      options={[
+                        { value: "channel", label: t("channel.replyHere") },
+                        { value: "thread", label: t("channel.replyThread") },
+                      ]}
                     />
                   </SettingRow>
                 </DialogBody>

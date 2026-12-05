@@ -873,8 +873,10 @@ export function useChannelOptionRows(of: ChannelOptionsOf | null): OptionRow[] {
             key: "threads",
             icon: "reply" as const,
             sf: "text.bubble" as const,
-            label: t("channel.replyInThreads"),
-            checked: replyInThreads,
+            // Where agents reply, said whichever it is: a check alone said nothing of the other side.
+            label: t("channel.replyWhere"),
+            hint: t(replyInThreads ? "channel.replyThread" : "channel.replyHere"),
+            sub: t(replyInThreads ? "channel.replyThread" : "channel.replyHere"),
             disabled: setThreads.isPending,
             onPress: () => setThreads.mutate(!replyInThreads),
           },

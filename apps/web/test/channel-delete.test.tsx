@@ -21,15 +21,24 @@ const go = async (channel: string, state = seedState()) => {
   return { ...r, state };
 };
 const details = (name: string) => screen().getByRole("dialog", { name: new RegExp(`^#${name}`) });
+/** The labels of the channel dialog's head ⋯, none when it has no ⋯; the menu stays open. */
+const headItems = async (name: string) => {
+  const more = within(details(name)).queryByRole("button", { name: "Mais opções" });
+  if (!more) return [];
+  await act(async () => fireEvent.pointerDown(more, { button: 0, ctrlKey: false }));
+  await settle(2);
+  return screen()
+    .getAllByRole("menuitem")
+    .map((i) => i.textContent);
+};
 
 describe("who sees Apagar canal", () => {
   test("the owner, beside Arquivar; never on #general", async () => {
     await go(ENG_ID);
-    expect(within(details("eng")).getByRole("button", { name: "Arquivar canal" })).toBeTruthy();
-    expect(within(details("eng")).getByRole("button", { name: "Apagar canal" })).toBeTruthy();
+    expect(await headItems("eng")).toEqual(expect.arrayContaining(["Arquivar canal", "Apagar canal"]));
     cleanup();
     await go(GENERAL_ID);
-    expect(within(details("general")).queryByRole("button", { name: "Apagar canal" })).toBeNull();
+    expect(await headItems("general")).not.toContain("Apagar canal");
   });
 
   test("whoever made the channel archives it, and only owners and admins delete it", async () => {
@@ -38,14 +47,16 @@ describe("who sees Apagar canal", () => {
     const eng = state.channels.find((c) => c.id === ENG_ID);
     if (eng) Object.assign(eng, { createdByUserId: state.me?.user.id, isMember: true });
     await go(ENG_ID, state);
-    expect(within(details("eng")).getByRole("button", { name: "Arquivar canal" })).toBeTruthy();
-    expect(within(details("eng")).queryByRole("button", { name: "Apagar canal" })).toBeNull();
+    const items = await headItems("eng");
+    expect(items).toContain("Arquivar canal");
+    expect(items).not.toContain("Apagar canal");
   });
 });
 
 test("the name typed to confirm, then the channel is gone and its page left", async () => {
   const { state, router } = await go(ENG_ID);
-  await click(within(details("eng")).getByRole("button", { name: "Apagar canal" }));
+  await headItems("eng");
+  await click(screen().getByRole("menuitem", { name: "Apagar canal" }));
   await settle(3);
   const ask = screen().getByRole("dialog", { name: "Apagar o #eng de vez?" });
   expect(ask.textContent).toContain("arquive o canal");

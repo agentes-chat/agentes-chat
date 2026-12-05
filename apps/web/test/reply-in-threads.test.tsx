@@ -7,7 +7,7 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
-/** "Agentes respondem em threads" (ADR 0214): the switch in the channel's details, and the channel while they work. */
+/** "Agentes respondem" (ADR 0214): in the channel or in a thread, from the channel's details, and the channel while they work. */
 
 afterEach(() => cleanup());
 
@@ -27,21 +27,21 @@ const rowOf = (text: string) =>
     .queryAllByRole("article")
     .find((a) => a.textContent?.includes(text));
 
-test("the channel's details: a switch that saves replyInThreads", async () => {
+test("the channel's details: where agents reply, both answers on screen, saves replyInThreads", async () => {
   const { state } = await open();
   await click(within(screen().getByRole("main")).getByRole("button", { name: "Configurações do canal" }));
   await settle(3);
   const dialog = screen().getByRole("dialog", { name: "#eng" });
-  const toggle = within(dialog).getByRole("switch", { name: "Agentes respondem em threads" });
-  expect(toggle.getAttribute("aria-checked")).toBe("false");
-  await click(toggle);
+  const choice = within(dialog).getByRole("radiogroup", { name: "Agentes respondem" });
+  expect(within(choice).getByRole("radio", { name: "No canal" }).getAttribute("aria-checked")).toBe("true");
+  await click(within(choice).getByRole("radio", { name: "Numa thread" }));
   await settle(3);
   expect(state.calls.filter((c) => c.method === "chat.update").map((c) => c.args.at(-1))).toEqual([
     { replyInThreads: true },
   ]);
   expect(
     within(screen().getByRole("dialog", { name: /^#eng/ }))
-      .getByRole("switch", { name: "Agentes respondem em threads" })
+      .getByRole("radio", { name: "Numa thread" })
       .getAttribute("aria-checked"),
   ).toBe("true");
 });

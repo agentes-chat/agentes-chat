@@ -17,6 +17,14 @@ const go = async (edit?: (state: ReturnType<typeof seedState>) => void) => {
   await settle(8);
   return state;
 };
+/** The channel dialog's head ⋯, opened: its items. */
+const headMenu = async (dialog: HTMLElement) => {
+  await act(async () =>
+    fireEvent.pointerDown(within(dialog).getByRole("button", { name: "Mais opções" }), { button: 0, ctrlKey: false }),
+  );
+  await settle(2);
+  return screen().getAllByRole("menuitem");
+};
 const openSettings = async () => {
   await click(within(screen().getByRole("main")).getByRole("button", { name: "Configurações do canal" }));
   await settle(3);
@@ -24,7 +32,7 @@ const openSettings = async () => {
 };
 
 describe("channel permissions (ADR 0134)", () => {
-  test("who manages it gets a nav: Visão geral, Permissões, Membros; archive and delete at its foot", async () => {
+  test("who manages it gets a nav: Visão geral, Permissões, Membros; leave, archive and delete in the head's ⋯", async () => {
     await go();
     const dialog = await openSettings();
     const nav = within(dialog).getByRole("navigation", { name: "Configurações do canal" });
@@ -32,42 +40,30 @@ describe("channel permissions (ADR 0134)", () => {
       within(nav)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Visão geral", "Permissões", "Membros", "Sair do canal", "Arquivar canal", "Apagar canal"]);
-    // Leave, archive and delete are rows of the nav like its sections: as wide as it, their hover plate across it.
-    for (const name of ["Sair do canal", "Arquivar canal", "Apagar canal"])
-      expect(within(nav).getByRole("button", { name }).className).toBe("settings__link channel-settings__act");
+    ).toEqual(["Visão geral", "Permissões", "Membros"]);
     expect(within(nav).getByRole("button", { name: "Visão geral" }).getAttribute("aria-current")).toBe("page");
     expect(within(dialog).getByLabelText("Nome")).toBeTruthy();
+    // One ⋯ in the head holds them, only deleting in the danger tone (archiving isn't destructive).
+    const items = await headMenu(dialog);
+    expect(items.map((i) => i.textContent)).toEqual(["Sair do canal", "Arquivar canal", "Apagar canal"]);
+    expect(items.map((i) => i.getAttribute("data-danger") !== null || i.className.includes("danger"))).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 
-  test("while archiving runs, none of leave, archive and delete can be pressed", async () => {
+  test("while archiving runs, the head's ⋯ says so and holds leave, archive and delete", async () => {
     const api = createFakeApi(seedState());
     let done = () => {};
     api.chat.archive = () => new Promise<void>((resolve) => (done = resolve));
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(8);
     const dialog = await openSettings();
-    const nav = within(dialog).getByRole("navigation", { name: "Configurações do canal" });
-    const rows = () =>
-      ["Sair do canal", "Arquivar canal", "Apagar canal"].map((name) => [
-        name,
-        (within(nav).getByRole("button", { name }) as HTMLButtonElement).disabled,
-      ]);
-    expect(rows()).toEqual([
-      ["Sair do canal", false],
-      ["Arquivar canal", false],
-      ["Apagar canal", false],
-    ]);
-    await click(within(nav).getByRole("button", { name: "Arquivar canal" }));
+    await click((await headMenu(dialog)).find((i) => i.textContent === "Arquivar canal") as HTMLElement);
     await settle(2);
-    expect(rows()).toEqual([
-      ["Sair do canal", true],
-      ["Arquivar canal", true],
-      ["Apagar canal", true],
-    ]);
-    // The pressed one says it is working; the others are only held.
-    expect(within(nav).getByRole("button", { name: "Arquivar canal" }).getAttribute("aria-busy")).toBe("true");
-    expect(within(nav).getByRole("button", { name: "Sair do canal" }).getAttribute("aria-busy")).toBeNull();
+    const more = within(dialog).getByRole("button", { name: "Mais opções" });
+    expect(more.getAttribute("aria-busy") === "true" || (more as HTMLButtonElement).disabled).toBe(true);
     await act(async () => done());
   });
 
