@@ -114,7 +114,7 @@
 }
 /* A person: the face, the name with its roles, when they were last here and the row's ⋯ on one line, centred on
    each other; the @handle and email under them at the row's full width, from the face's edge (a face never owns a
-   column beside the lines). A narrow list puts when they were here under the addresses. */
+   column beside the lines). A narrow list gives the roles a line of their own and puts when they were here last. */
 .ac-list:has(> .members-person) {
   container-type: inline-size;
 }
@@ -162,8 +162,22 @@
   margin-inline-end: calc(-1 * var(--ghost-plate));
 }
 @container (max-width: 479px) {
-  .members-person__seen {
+  /* The roles take a line of their own at the row's width: beside the name a long one would wrap a few letters a line. */
+  .members-person__head {
+    display: contents;
+  }
+  .members-person__name {
+    grid-area: 1 / 2;
+  }
+  .members-person__head > .members-roles {
+    grid-area: 2 / 1 / auto / -1;
+    min-width: 0;
+  }
+  .members-person__ids {
     grid-area: 3 / 1 / auto / -1;
+  }
+  .members-person__seen {
+    grid-area: 4 / 1 / auto / -1;
   }
 }
 
