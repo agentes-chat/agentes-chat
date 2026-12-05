@@ -121,7 +121,11 @@ export function numberAfter(text: string, label: string): KpiNumber | null {
     let end = -1;
     for (let i = 0; i < line.length && end < 0; i++) {
       seen = plain(line.slice(0, i + 1));
-      if ((seen === want || seen.endsWith(` ${want}`)) && (i + 1 === line.length || !/[\p{L}\p{N}]/u.test(line[i + 1] ?? ""))) end = i + 1;
+      if (
+        (seen === want || seen.endsWith(` ${want}`)) &&
+        (i + 1 === line.length || !/[\p{L}\p{N}]/u.test(line[i + 1] ?? ""))
+      )
+        end = i + 1;
     }
     if (end < 0) continue;
     const rest = line.slice(end);
