@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     justifyContent: "center",
     alignItems: "flex-start",
-    columnGap: 6,
+    columnGap: 4,
   },
   name: { textAlign: "center" },
   word: { fontWeight: "600" },
