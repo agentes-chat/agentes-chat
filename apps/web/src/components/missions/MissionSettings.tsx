@@ -287,94 +287,104 @@ function SettingsBody({
       </Section>
 
       <Disclosure summary={t("missions.settings.more.title")} open={more} onOpenChange={setMore}>
-        <Section
-          title={t("missions.settings.executor.title")}
-          info={{
-            name: t("common.about", { label: t("missions.settings.executor.title") }),
-            text: t("missions.settings.executor.sub"),
-          }}
-        >
-          <OptionList
-            aria-label={t("missions.settings.executor.title")}
-            value={m.executor as MissionExecutor}
-            disabled={started || m.role !== "owner"}
-            onValueChange={(v) =>
-              setExecutor.mutate(
-                { missionId: m.id, executor: v },
-                {
-                  onSuccess: () => {
-                    // Its model follows who does the work.
-                    void qc.invalidateQueries({ queryKey: keys.missionPart(org.id, m.id, "brain") });
-                    saved(t("missions.settings.executor.saved", { name: executorName(v) }));
-                  },
-                  onError: fail,
-                },
-              )
-            }
-            options={executors.map((e) => ({
-              value: e,
-              title: (
-                <>
-                  <ExecutorMark executor={e} agentId={m.agentId} agentName={agentName} />
-                  {executorName(e)}
-                </>
-              ),
-              description:
-                e === "agent"
-                  ? t("missions.settings.executor.agentText", g)
-                  : t(`missions.settings.executor.${e}Text` as const),
-            }))}
-          />
-          {brainView && brainOption && brainOption.models.length > 0 && (
-            <AiChoicePicker
-              orgId={org.id}
-              target={{ kind: "mission", missionId: m.id }}
-              parts={["model"]}
-              modelHint={t("brain.mission.modelHint")}
-              onSaved={(c) => saved(t("brain.mission.saved", { model: brainModelLabel(brainOption, c.model ?? null) }))}
-            />
-          )}
-          <ul className="ac-setlist mi-cfg__computer">
-            <li className="ac-setlist__row ac-setlist__row--pad">
-              <span className="ac-setlist__text">
-                <span className="ac-setlist__title">
-                  <MachineIcon machineId={m.machine?.id} size={16} />
-                  {m.machine?.name ?? t("missions.settings.executor.noComputer")}
-                </span>
-              </span>
-              {m.machine && (
-                <Chip icon={m.machine.online ? "check" : "pause"}>
-                  {m.machine.online ? t("missions.settings.executor.online") : t("missions.settings.executor.offline")}
-                </Chip>
+        {/* Only once opened: the executor's model is read then. */}
+        {more && (
+          <>
+            <Section
+              title={t("missions.settings.executor.title")}
+              info={{
+                name: t("common.about", { label: t("missions.settings.executor.title") }),
+                text: t("missions.settings.executor.sub"),
+              }}
+            >
+              <OptionList
+                aria-label={t("missions.settings.executor.title")}
+                value={m.executor as MissionExecutor}
+                disabled={started || m.role !== "owner"}
+                onValueChange={(v) =>
+                  setExecutor.mutate(
+                    { missionId: m.id, executor: v },
+                    {
+                      onSuccess: () => {
+                        // Its model follows who does the work.
+                        void qc.invalidateQueries({ queryKey: keys.missionPart(org.id, m.id, "brain") });
+                        saved(t("missions.settings.executor.saved", { name: executorName(v) }));
+                      },
+                      onError: fail,
+                    },
+                  )
+                }
+                options={executors.map((e) => ({
+                  value: e,
+                  title: (
+                    <>
+                      <ExecutorMark executor={e} agentId={m.agentId} agentName={agentName} />
+                      {executorName(e)}
+                    </>
+                  ),
+                  description:
+                    e === "agent"
+                      ? t("missions.settings.executor.agentText", g)
+                      : t(`missions.settings.executor.${e}Text` as const),
+                }))}
+              />
+              {brainView && brainOption && brainOption.models.length > 0 && (
+                <AiChoicePicker
+                  orgId={org.id}
+                  target={{ kind: "mission", missionId: m.id }}
+                  parts={["model"]}
+                  modelHint={t("brain.mission.modelHint")}
+                  onSaved={(c) =>
+                    saved(t("brain.mission.saved", { model: brainModelLabel(brainOption, c.model ?? null) }))
+                  }
+                />
               )}
-            </li>
-          </ul>
-          <SettingNote icon={started ? "lock" : "clock"}>
-            {started ? t("missions.settings.executor.locked") : t("missions.settings.executor.open")}
-          </SettingNote>
-        </Section>
-        <Section title={t("missions.settings.recovery.title")}>
-          <SettingRow
-            title={t("missions.settings.recovery.label")}
-            hint={{
-              name: t("common.about", { label: t("missions.settings.recovery.label") }),
-              text: t("missions.settings.recovery.hint"),
-            }}
-            htmlFor={resumeId}
-          >
-            <Switch
-              id={resumeId}
-              checked={m.resumeTasks}
-              disabled={!m.canAct}
-              onCheckedChange={(on) =>
-                setResume.mutate(on, {
-                  onSuccess: () => saved(on ? t("missions.settings.recovery.on") : t("missions.settings.recovery.off")),
-                  onError: fail,
-                })
-              }
-            />
-          </SettingRow>
-        </Section>
+              <ul className="ac-setlist mi-cfg__computer">
+                <li className="ac-setlist__row ac-setlist__row--pad">
+                  <span className="ac-setlist__text">
+                    <span className="ac-setlist__title">
+                      <MachineIcon machineId={m.machine?.id} size={16} />
+                      {m.machine?.name ?? t("missions.settings.executor.noComputer")}
+                    </span>
+                  </span>
+                  {m.machine && (
+                    <Chip icon={m.machine.online ? "check" : "pause"}>
+                      {m.machine.online
+                        ? t("missions.settings.executor.online")
+                        : t("missions.settings.executor.offline")}
+                    </Chip>
+                  )}
+                </li>
+              </ul>
+              <SettingNote icon={started ? "lock" : "clock"}>
+                {started ? t("missions.settings.executor.locked") : t("missions.settings.executor.open")}
+              </SettingNote>
+            </Section>
+            <Section title={t("missions.settings.recovery.title")}>
+              <SettingRow
+                title={t("missions.settings.recovery.label")}
+                hint={{
+                  name: t("common.about", { label: t("missions.settings.recovery.label") }),
+                  text: t("missions.settings.recovery.hint"),
+                }}
+                htmlFor={resumeId}
+              >
+                <Switch
+                  id={resumeId}
+                  checked={m.resumeTasks}
+                  disabled={!m.canAct}
+                  onCheckedChange={(on) =>
+                    setResume.mutate(on, {
+                      onSuccess: () =>
+                        saved(on ? t("missions.settings.recovery.on") : t("missions.settings.recovery.off")),
+                      onError: fail,
+                    })
+                  }
+                />
+              </SettingRow>
+            </Section>
+          </>
+        )}
       </Disclosure>
     </div>
   );
