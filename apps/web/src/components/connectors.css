@@ -1,17 +1,18 @@
 /*
  * Connectors' rows. A step still to take (this server's GitHub app before it exists): the mark, the name and its button
  * on one line, centred on each other, and what waits on a person under them from the name's edge, wrapping whole. On a
- * phone the button goes under the name, full width, before that line.
+ * phone the button goes under that line, full width.
  */
 .store-item--step {
   flex-wrap: wrap;
-  column-gap: var(--space-4);
-  padding-bottom: var(--space-3);
+  gap: 0 var(--space-4);
+  padding-block: var(--space-3);
 }
+/* The head line's own room is the row's: the mark, the name and the button share one middle. */
 .store-item--step > .store-item__open {
   align-items: center;
   gap: var(--space-3);
-  padding-block: var(--space-3) 0;
+  padding-block: 0;
 }
 .store-item--step > .store-item__state {
   flex-basis: 100%;
@@ -27,12 +28,12 @@
   .store-item--step > .store-item__open {
     flex-basis: calc(100% - 32px);
   }
-  .store-item--step > .ac-btn {
+  .store-item--step > .store-item__state {
     order: 1;
+  }
+  .store-item--step > .ac-btn {
+    order: 2;
     flex-basis: 100%;
     margin-top: var(--space-3);
-  }
-  .store-item--step > .store-item__state {
-    order: 2;
   }
 }

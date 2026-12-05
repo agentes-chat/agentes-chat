@@ -6121,27 +6121,31 @@ function ChannelDetails({
                     </Field>
                   )}
                   {/* Both answers on screen: a switch's off side said nothing of where agents answer instead. */}
-                  <SettingRow title={t("channel.replyWhere")} hint={t("channel.replyInThreadsHelp")}>
-                    <Segmented
-                      size="sm"
-                      label={t("channel.replyWhere")}
-                      value={channel.replyInThreads ? "thread" : "channel"}
-                      disabled={!editable || update.isPending}
-                      onValueChange={(v) =>
-                        update.mutate(
-                          { replyInThreads: v === "thread" },
-                          {
-                            onSuccess: () => setSaved(true),
-                            onError: (e) => toast.show(errorText(t, e), "error"),
-                          },
-                        )
-                      }
-                      options={[
-                        { value: "channel", label: t("channel.replyHere") },
-                        { value: "thread", label: t("channel.replyThread") },
-                      ]}
-                    />
-                  </SettingRow>
+                  <SettingRow
+                    title={t("channel.replyWhere")}
+                    hint={t("channel.replyInThreadsHelp")}
+                    under={
+                      <Segmented
+                        block
+                        label={t("channel.replyWhere")}
+                        value={channel.replyInThreads ? "thread" : "channel"}
+                        disabled={!editable || update.isPending}
+                        onValueChange={(v) =>
+                          update.mutate(
+                            { replyInThreads: v === "thread" },
+                            {
+                              onSuccess: () => setSaved(true),
+                              onError: (e) => toast.show(errorText(t, e), "error"),
+                            },
+                          )
+                        }
+                        options={[
+                          { value: "channel", label: t("channel.replyHere") },
+                          { value: "thread", label: t("channel.replyThread") },
+                        ]}
+                      />
+                    }
+                  />
                 </DialogBody>
               )}
               {section === "permissions" && (
