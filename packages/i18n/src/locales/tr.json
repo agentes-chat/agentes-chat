@@ -3593,7 +3593,7 @@
     "suggestions_one": "{{count}} öneri",
     "suggestions_other": "{{count}} öneri",
     "stat": {
-      "done": "biten görev",
+      "done": "tamamlanan çalıştırma",
       "stuck": "takıldı",
       "waiting": "seni bekliyor",
       "budget": "bu ay {{budget}} bütçenin"
@@ -3693,6 +3693,9 @@
     },
     "skip": "Yok say",
     "skipped": "Yok sayıldı",
+    "less": "Bunlardan daha az",
+    "lessDone": "Bunun gibi başka bildirim yok. Geri istersen bana söyle.",
+    "keepDaily": "Her gün kalsın",
     "why": {
       "idle": "4 haftadır iş yok, rutin yok, açık görev yok.",
       "lightWork": "İşi daha küçük bir model için yeterince hafif."
@@ -15766,6 +15769,8 @@
       "find_agent": "Ajanı bul",
       "read_agent": "Ajan ayarlarını oku",
       "why_no_answer": "Bir ajanın neden yanıt vermediğine bak",
+      "explain_agent": "Bir ajanın ayarlarını kontrol et",
+      "explain_routine": "Bir rutini kontrol et",
       "ask_user": "Soru sor",
       "ask_choices": "Seçenek sun",
       "request_approval": "Onay iste",
@@ -19822,10 +19827,7 @@
     "working": "Arka planda"
   },
   "agentTalk": {
-    "asked_one": "{{from}} → {{to}} isteği",
-    "asked_other": "{{from}} → {{to}} isteği",
-    "askedGroup_one": "{{from}} → {{to}} isteği",
-    "askedGroup_other": "{{from}} → {{to}} isteği"
+    "talking": "{{from}} ile {{to}} konuşuyor"
   },
   "chat": {
     "request": {
@@ -20364,6 +20366,15 @@
       "autonomy_digest_other": "{{count}} uyarı bilinen veya zararsız görünüyordu, bu yüzden üzerinde çalışmadım:",
       "team_week": "Ekibin haftası nasıl geçti, {{from}} – {{to}}",
       "team_day": "Ekibin günü nasıl geçti, {{day}} itibarıyla",
+      "no_reply_mention_only": "#{{channel}} kanalındaki mesajların bugün yanıt almadı. Orada {{agent}} yalnızca anıldığında yanıt veriyor. {{agent}} adını an ya da kanalın üyelerinde {{agent}} kendiliğinden yanıt verecek şekilde ayarla.",
+      "no_reply_may_not_talk": "#{{channel}} kanalındaki mesajların bugün yanıt almadı. Kanalın sorumlusu {{agent}} seninle konuşamıyor. {{agent}} yöneten kişi seni ajanın sayfasından ekleyebilir.",
+      "no_reply_no_ai": "#{{channel}} kanalındaki mesajların bugün yanıt almadı. Kanalın sorumlusu {{agent}} şu anda düşünmek için bir yapay zekaya sahip değil. Ajanın sayfasından bir tane bağla.",
+      "no_reply_budget": "#{{channel}} kanalındaki mesajların bugün yanıt almadı. Kanalın sorumlusu {{agent}} bu ayın bütçesini bitirdi. {{agent}} yöneten kişi bütçeyi ajanın sayfasından artırabilir.",
+      "no_reply_cap": "#{{channel}} kanalındaki mesajların bugün yanıt almadı. Kanal, kimsenin adıyla istemediği yanıtlar için saatlik sınırına ulaştı. Yanıt almak için {{agent}} adını an.",
+      "no_reply_not_needed": "#{{channel}} kanalındaki mesajların bugün yanıt almadı. Bir ajana ihtiyaç duymuyor gibi göründüler, bu yüzden {{agent}} yanıt vermedi. Yanıt almak için {{agent}} adını an.",
+      "lodi_slowed": "Günlük özetlerin sana yardımcı olmadığını fark ettim, bu yüzden daha seyrek yazacağım. Sana ihtiyaç duyan bir şey olursa yine aynı gün söylerim.",
+      "weekly_check_stopped": "Haftalık kontrol rutinini durdurdum. Cuma günleri gönderdiğim haftalık kart bunu zaten karşılıyor, rakamlar doğrudan kayıtlardan geliyor. Rutini geri istersen bana söyle.",
+      "weekly_check_stoppedDaily": "Haftalık kontrol rutinini durdurdum. Günlük özetin sana ihtiyaç duyan bir şey olduğunda bunu zaten söylüyor. Rutini geri istersen bana söyle.",
       "autonomy_loop": "Bu konuda kendi başıma çalışmayı bıraktım. Bir günde {{count}} kez geri geldi ({{title}}). Nasıl ele almamı istediğini söyle.",
       "mission_plan": "{{computer}} üzerinde “{{title}}” için plan",
       "mission_planNoComputer": "“{{title}}” için plan",

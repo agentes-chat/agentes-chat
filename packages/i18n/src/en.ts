@@ -4000,7 +4000,8 @@ export const en = {
     suggestions_one: "{{count}} suggestion",
     suggestions_other: "{{count}} suggestions",
     stat: {
-      done: "tasks done",
+      /** Runs of the team's agents that finished: never tasks. */
+      done: "runs finished",
       stuck: "got stuck",
       waiting: "wait for you",
       /** Under the money spent this month: the team's monthly budgets added up. */
@@ -4115,6 +4116,11 @@ export const en = {
     /** Puts one suggestion away for good, and what its row says once it was. */
     skip: "Dismiss",
     skipped: "Dismissed",
+    /** On every row: that kind of row stops coming to this person, and what the row says once it did. */
+    less: "Less of this",
+    lessDone: "No more of these. Ask me to bring them back.",
+    /** A reply chip under Lodi's line saying it will write less often: sent as the person's message. */
+    keepDaily: "Keep it daily",
     /** Why the week's review proposes a change, where the proposal shows by itself. */
     why: {
       idle: "No work in 4 weeks, no routine and no open task.",
@@ -16616,6 +16622,8 @@ export const en = {
       find_agent: "Find agent",
       read_agent: "Read agent setup",
       why_no_answer: "Check why an agent didn't answer",
+      explain_agent: "Check an agent's setup",
+      explain_routine: "Check a routine",
       ask_user: "Ask a question",
       ask_choices: "Offer choices",
       request_approval: "Ask for approval",
@@ -20950,15 +20958,12 @@ export const en = {
     working: "In the background",
   },
   /**
-   * One agent asking another, the one line it shows as in a conversation ("Theo asked Atlas"): no subject, place or
-   * time. `count` is how many asked (several fold into one line, "Theo and Iris asked Atlas").
+   * One agent asking another, the one line it shows as in a conversation: "Theo ⇄ Atlas", the arrows an icon. Several
+   * on one side fold into one line ("Theo and Iris ⇄ Atlas").
    */
   agentTalk: {
-    asked_one: "{{from}} asked {{to}}",
-    asked_other: "{{from}} asked {{to}}",
-    /** Several agents were asked: "Theo asked Atlas and Ada". */
-    askedGroup_one: "{{from}} asked {{to}}",
-    askedGroup_other: "{{from}} asked {{to}}",
+    /** What a screen reader says for the line: `from` and `to` are each a list of names. */
+    talking: "{{from}} talking with {{to}}",
   },
   chat: {
     /** A card's kind when another agent than the conversation's own asks (work handed to it). */
@@ -21586,6 +21591,32 @@ export const en = {
       team_week: "How the team's week went, {{from}} to {{to}}",
       /** "Resumo do dia": the same card, daily. */
       team_day: "How the team's day went, up to {{day}}",
+      /**
+       * The right hand's one line when a person's messages in a channel with a responsible agent got no answer twice in
+       * a day (`tellNoReply`), by why. `agent`: the responsible agent's name. `channel`: the channel's, without `#`. A
+       * card under it opens the channel or the agent's page.
+       */
+      no_reply_mention_only:
+        "Your messages in #{{channel}} got no answer today. {{agent}} answers there only when mentioned. Mention {{agent}}, or set {{agent}} to answer on its own in the channel's members.",
+      no_reply_may_not_talk:
+        "Your messages in #{{channel}} got no answer today. {{agent}}, who is responsible for it, isn't set to talk to you. Whoever manages {{agent}} can add you on its page.",
+      no_reply_no_ai:
+        "Your messages in #{{channel}} got no answer today. {{agent}}, who is responsible for it, has no AI to think with right now. Connect one on its page.",
+      no_reply_budget:
+        "Your messages in #{{channel}} got no answer today. {{agent}}, who is responsible for it, used up this month's budget. Whoever manages {{agent}} can raise it on its page.",
+      no_reply_cap:
+        "Your messages in #{{channel}} got no answer today. The channel reached its hourly limit of answers nobody asked for by name. Mention {{agent}} to get one.",
+      no_reply_not_needed:
+        "Your messages in #{{channel}} got no answer today. They read as not needing an agent, so {{agent}} stayed quiet. Mention {{agent}} to get an answer.",
+      /** Lodi, once, when its daily summary slows down because the person left several unread or unused. */
+      lodi_slowed:
+        "I noticed the daily summaries aren't helping, so I'll write less often. When something needs you, I'll still tell you that day.",
+      /** Lodi, once, after its model-written weekly check routine was stopped: the weekly card does that job now. */
+      weekly_check_stopped:
+        "I stopped your weekly check routine. The weekly card I send you on Fridays already covers it, with numbers taken straight from the records. Ask me if you want the routine back.",
+      /** The same for someone who gets no weekly card: their daily summary tells them what needs them. */
+      weekly_check_stoppedDaily:
+        "I stopped your weekly check routine. Your daily summary already tells you when something needs you. Ask me if you want the routine back.",
       autonomy_loop:
         "I stopped working on this on my own. It came back {{count}} times in a day ({{title}}). Tell me how you want it handled.",
       mission_plan: "Plan for “{{title}}” on {{computer}}",

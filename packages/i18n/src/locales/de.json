@@ -3605,7 +3605,7 @@
     "suggestions_one": "{{count}} Vorschlag",
     "suggestions_other": "{{count}} Vorschläge",
     "stat": {
-      "done": "Aufgaben erledigt",
+      "done": "Durchläufe beendet",
       "stuck": "hängen geblieben",
       "waiting": "warten auf dich",
       "budget": "von {{budget}} diesen Monat"
@@ -3705,6 +3705,9 @@
     },
     "skip": "Verwerfen",
     "skipped": "Verworfen",
+    "less": "Weniger davon",
+    "lessDone": "Keine mehr davon. Sag mir, wenn du sie wieder möchtest.",
+    "keepDaily": "Täglich beibehalten",
     "why": {
       "idle": "Seit 4 Wochen keine Arbeit, keine Routine und keine offene Aufgabe.",
       "lightWork": "Die Arbeit ist leicht genug für ein kleineres Modell."
@@ -15846,6 +15849,8 @@
       "find_agent": "Agenten finden",
       "read_agent": "Agent-Einrichtung lesen",
       "why_no_answer": "Prüfen, warum ein Agent nicht geantwortet hat",
+      "explain_agent": "Einrichtung eines Agenten prüfen",
+      "explain_routine": "Eine Routine prüfen",
       "ask_user": "Frage stellen",
       "ask_choices": "Optionen anbieten",
       "request_approval": "Freigabe anfragen",
@@ -19908,10 +19913,7 @@
     "working": "Im Hintergrund"
   },
   "agentTalk": {
-    "asked_one": "{{from}} hat {{to}} um etwas gebeten",
-    "asked_other": "{{from}} haben {{to}} um etwas gebeten",
-    "askedGroup_one": "{{from}} hat {{to}} um etwas gebeten",
-    "askedGroup_other": "{{from}} haben {{to}} um etwas gebeten"
+    "talking": "{{from}} im Gespräch mit {{to}}"
   },
   "chat": {
     "request": {
@@ -20450,6 +20452,15 @@
       "autonomy_digest_other": "{{count}} Alarme wirkten bekannt oder harmlos, deshalb habe ich nicht daran gearbeitet:",
       "team_week": "So lief die Woche des Teams, {{from}} bis {{to}}",
       "team_day": "Wie der Tag des Teams lief, bis {{day}}",
+      "no_reply_mention_only": "Deine Nachrichten in #{{channel}} haben heute keine Antwort bekommen. {{agent}} antwortet dort nur, wenn es erwähnt wird. Erwähne {{agent}} oder lass {{agent}} in den Mitgliedern des Kanals von selbst antworten.",
+      "no_reply_may_not_talk": "Deine Nachrichten in #{{channel}} haben heute keine Antwort bekommen. {{agent}}, verantwortlich für den Kanal, darf nicht mit dir sprechen. Wer {{agent}} verwaltet, kann dich auf der Seite des Agenten hinzufügen.",
+      "no_reply_no_ai": "Deine Nachrichten in #{{channel}} haben heute keine Antwort bekommen. {{agent}}, verantwortlich für den Kanal, hat gerade keine KI zum Denken. Verbinde eine auf der Seite des Agenten.",
+      "no_reply_budget": "Deine Nachrichten in #{{channel}} haben heute keine Antwort bekommen. {{agent}}, verantwortlich für den Kanal, hat das Budget dieses Monats aufgebraucht. Wer {{agent}} verwaltet, kann es auf der Seite des Agenten erhöhen.",
+      "no_reply_cap": "Deine Nachrichten in #{{channel}} haben heute keine Antwort bekommen. Der Kanal hat sein stündliches Limit an Antworten erreicht, um die niemand namentlich gebeten hat. Erwähne {{agent}}, um eine zu bekommen.",
+      "no_reply_not_needed": "Deine Nachrichten in #{{channel}} haben heute keine Antwort bekommen. Sie schienen keinen Agenten zu brauchen, also hat {{agent}} nicht geantwortet. Erwähne {{agent}}, um eine Antwort zu bekommen.",
+      "lodi_slowed": "Mir ist aufgefallen, dass die täglichen Zusammenfassungen dir nicht helfen, also schreibe ich seltener. Wenn etwas dich braucht, sage ich es dir trotzdem noch am selben Tag.",
+      "weekly_check_stopped": "Ich habe deine Routine für den Wochencheck gestoppt. Die Wochenkarte, die ich dir freitags schicke, deckt das schon ab, mit Zahlen direkt aus den Daten. Sag mir, wenn du die Routine zurückhaben möchtest.",
+      "weekly_check_stoppedDaily": "Ich habe deine Routine für den Wochencheck gestoppt. Deine tägliche Zusammenfassung sagt dir schon, wenn etwas dich braucht. Sag mir, wenn du die Routine zurückhaben möchtest.",
       "autonomy_loop": "Ich habe aufgehört, von mir aus daran zu arbeiten. Es kam {{count}} Mal an einem Tag zurück ({{title}}). Sag mir, wie ich damit umgehen soll.",
       "mission_plan": "Plan für „{{title}}“ auf {{computer}}",
       "mission_planNoComputer": "Plan für „{{title}}“",

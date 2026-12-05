@@ -8987,7 +8987,7 @@
     }
   },
   "teamWeek.stat.done": {
-    "value": "tasks done"
+    "value": "runs finished"
   },
   "teamWeek.stat.stuck": {
     "value": "got stuck"
@@ -9210,6 +9210,15 @@
   },
   "teamWeek.skipped": {
     "value": "Dismissed"
+  },
+  "teamWeek.less": {
+    "value": "Less of this"
+  },
+  "teamWeek.lessDone": {
+    "value": "No more of these. Ask me to bring them back."
+  },
+  "teamWeek.keepDaily": {
+    "value": "Keep it daily"
   },
   "teamWeek.why.idle": {
     "value": "No work in 4 weeks, no routine and no open task."
@@ -38843,6 +38852,12 @@
   "toolNames.label.why_no_answer": {
     "value": "Check why an agent didn't answer"
   },
+  "toolNames.label.explain_agent": {
+    "value": "Check an agent's setup"
+  },
+  "toolNames.label.explain_routine": {
+    "value": "Check a routine"
+  },
   "toolNames.label.ask_user": {
     "value": "Ask a question"
   },
@@ -48922,17 +48937,8 @@
   "work.working": {
     "value": "In the background"
   },
-  "agentTalk.asked": {
-    "value": {
-      "one": "{{from}} asked {{to}}",
-      "other": "{{from}} asked {{to}}"
-    }
-  },
-  "agentTalk.askedGroup": {
-    "value": {
-      "one": "{{from}} asked {{to}}",
-      "other": "{{from}} asked {{to}}"
-    }
+  "agentTalk.talking": {
+    "value": "{{from}} talking with {{to}}"
   },
   "chat.request.asksYou": {
     "value": "{{name}} asks you"
@@ -50378,6 +50384,33 @@
   },
   "chat.body.team_day": {
     "value": "How the team's day went, up to {{day}}"
+  },
+  "chat.body.no_reply_mention_only": {
+    "value": "Your messages in #{{channel}} got no answer today. {{agent}} answers there only when mentioned. Mention {{agent}}, or set {{agent}} to answer on its own in the channel's members."
+  },
+  "chat.body.no_reply_may_not_talk": {
+    "value": "Your messages in #{{channel}} got no answer today. {{agent}}, who is responsible for it, isn't set to talk to you. Whoever manages {{agent}} can add you on its page."
+  },
+  "chat.body.no_reply_no_ai": {
+    "value": "Your messages in #{{channel}} got no answer today. {{agent}}, who is responsible for it, has no AI to think with right now. Connect one on its page."
+  },
+  "chat.body.no_reply_budget": {
+    "value": "Your messages in #{{channel}} got no answer today. {{agent}}, who is responsible for it, used up this month's budget. Whoever manages {{agent}} can raise it on its page."
+  },
+  "chat.body.no_reply_cap": {
+    "value": "Your messages in #{{channel}} got no answer today. The channel reached its hourly limit of answers nobody asked for by name. Mention {{agent}} to get one."
+  },
+  "chat.body.no_reply_not_needed": {
+    "value": "Your messages in #{{channel}} got no answer today. They read as not needing an agent, so {{agent}} stayed quiet. Mention {{agent}} to get an answer."
+  },
+  "chat.body.lodi_slowed": {
+    "value": "I noticed the daily summaries aren't helping, so I'll write less often. When something needs you, I'll still tell you that day."
+  },
+  "chat.body.weekly_check_stopped": {
+    "value": "I stopped your weekly check routine. The weekly card I send you on Fridays already covers it, with numbers taken straight from the records. Ask me if you want the routine back."
+  },
+  "chat.body.weekly_check_stoppedDaily": {
+    "value": "I stopped your weekly check routine. Your daily summary already tells you when something needs you. Ask me if you want the routine back."
   },
   "chat.body.autonomy_loop": {
     "value": "I stopped working on this on my own. It came back {{count}} times in a day ({{title}}). Tell me how you want it handled."
