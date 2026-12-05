@@ -2648,11 +2648,11 @@
         if (!seen(el) || el.children.length > 2) continue;
         const text = words(el);
         if (!text || text.length > 24) continue;
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        const tops = new Set(
-          [...range.getClientRects()].filter((r) => r.width > 0.5).map((r) => Math.round(r.top / 4)),
-        );
+        // Its words' lines only: a mark beside them (a wait's clock) is a box of its own height, not a line.
+        const tops = new Set();
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let t = walker.nextNode(); t; t = walker.nextNode())
+          for (const r of textRange(t).getClientRects()) if (r.width > 0.5) tops.add(Math.round(r.top / 4));
         if (tops.size > 1) out.push({ rule: "nowrapmeta", node: el, el: sig(el), text });
       }
     },
