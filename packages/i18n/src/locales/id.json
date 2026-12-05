@@ -6974,9 +6974,6 @@
       "rule": "aturan"
     },
     "verified": "Terverifikasi",
-    "unverified": "Belum diverifikasi",
-    "verifiedTitle": "Dikonfirmasi oleh orang atau hasil nyata.",
-    "unverifiedTitle": "Hanya agen yang mengatakan ini. Masuk ke konteks sebagai petunjuk bertanda.",
     "pinned": "Selalu ada di konteks",
     "lowTrust": "Sumber eksternal, tidak tepercaya",
     "used_other": "dipakai {{count}} kali",
@@ -6988,6 +6985,13 @@
     "unpin": "Lepas sematan",
     "archive": "Arsipkan",
     "restore": "Pulihkan",
+    "actions": {
+      "decision": "Tindakan untuk keputusan ini",
+      "fact": "Tindakan untuk fakta ini",
+      "preference": "Tindakan untuk preferensi ini",
+      "lesson": "Tindakan untuk pelajaran ini",
+      "rule": "Tindakan untuk aturan ini"
+    },
     "emptySearch": "Tidak ada hasil untuk “{{q}}”.",
     "emptyTab": "Belum ada apa-apa di sini.",
     "emptyTitle": "Memori {{name}} dimulai di sini",
@@ -9259,6 +9263,7 @@
       "nexts": "Berikutnya",
       "who": "Siapa yang mengerjakan",
       "onAirLine": "Jalan sendiri saat waktunya tiba",
+      "waitingWhy": "Kenapa menunggu",
       "offAirLine": "Tidak jalan sampai kamu mengaktifkannya",
       "reportHint": {
         "always": "Meski tidak ada yang baru",
@@ -10355,6 +10360,7 @@
     "selection": "Utas yang dipilih",
     "selected_other": "{{count}} dipilih",
     "selectAll_other": "Pilih semua {{count}}",
+    "selectGroup_other": "Pilih semua {{count}} utas di {{place}}",
     "clearSelection": "Hapus pilihan",
     "someone": "Seseorang",
     "undo": "Urungkan",
@@ -14005,7 +14011,7 @@
       "addressesText": "Dengan siapa agen bisa berbicara lewat kotak surat ini.",
       "bandTitle_other": "{{count}} layanan untuk dihubungkan",
       "bandText": "{{names}}, dan lainnya.",
-      "appMissing": "Aplikasi server ini belum dibuat",
+      "appMissing": "Belum dibuat",
       "appEvents": "Aplikasi kekurangan event",
       "appLine": "Aplikasi server ini",
       "eventsLine": "Event"

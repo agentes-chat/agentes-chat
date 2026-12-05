@@ -7217,9 +7217,6 @@
       "rule": "kural"
     },
     "verified": "Doğrulandı",
-    "unverified": "Doğrulanmadı",
-    "verifiedTitle": "Bir kişi veya gerçek bir sonuçla doğrulandı.",
-    "unverifiedTitle": "Bunu yalnızca ajanlar söyledi. Bağlama işaretli bir ipucu olarak girer.",
     "pinned": "Her zaman bağlamda",
     "lowTrust": "Dış kaynak, güvenilir değil",
     "used_one": "{{count}} kez kullanıldı",
@@ -7232,6 +7229,13 @@
     "unpin": "Sabitlemeyi kaldır",
     "archive": "Arşivle",
     "restore": "Geri yükle",
+    "actions": {
+      "decision": "Bu karar için işlemler",
+      "fact": "Bu bilgi için işlemler",
+      "preference": "Bu tercih için işlemler",
+      "lesson": "Bu ders için işlemler",
+      "rule": "Bu kural için işlemler"
+    },
     "emptySearch": "“{{q}}” için hiçbir şey bulunamadı.",
     "emptyTab": "Şimdilik burada bir şey yok.",
     "emptyTitle": "{{name}} belleği burada başlar",
@@ -9528,6 +9532,7 @@
       "nexts": "Sonrakiler",
       "who": "Kim yapıyor",
       "onAirLine": "Zamanı gelince kendiliğinden çalışır",
+      "waitingWhy": "Neden bekliyor",
       "offAirLine": "Siz açana kadar çalışmaz",
       "reportHint": {
         "always": "Yeni bir şey olmasa da",
@@ -10670,6 +10675,8 @@
     "selected_other": "{{count}} seçili",
     "selectAll_one": "{{count}} tanesini seç",
     "selectAll_other": "{{count}} tanesinin hepsini seç",
+    "selectGroup_one": "{{place}} içindeki ileti dizisini seç",
+    "selectGroup_other": "{{place}} içindeki {{count}} ileti dizisinin hepsini seç",
     "clearSelection": "Seçimi temizle",
     "someone": "Biri",
     "undo": "Geri al",
@@ -14465,7 +14472,7 @@
       "bandTitle_one": "Bağlanacak {{count}} hizmet",
       "bandTitle_other": "Bağlanacak {{count}} hizmet",
       "bandText": "{{names}} ve daha fazlası.",
-      "appMissing": "Bu sunucunun uygulaması henüz oluşturulmadı",
+      "appMissing": "Henüz oluşturulmadı",
       "appEvents": "Uygulamada eksik olaylar var",
       "appLine": "Bu sunucunun uygulaması",
       "eventsLine": "Olaylar"

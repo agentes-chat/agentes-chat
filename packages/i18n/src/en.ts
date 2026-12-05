@@ -8009,9 +8009,6 @@ export const en = {
     kinds: { decision: "Decision", fact: "Fact", preference: "Preference", lesson: "Lesson", rule: "Rule" },
     kindsLower: { decision: "decision", fact: "fact", preference: "preference", lesson: "lesson", rule: "rule" },
     verified: "Verified",
-    unverified: "Not verified",
-    verifiedTitle: "Confirmed by a person or a real outcome.",
-    unverifiedTitle: "Only agents said this. It goes into context as a marked hint.",
     pinned: "Always in context",
     lowTrust: "External source, not trusted",
     used_zero: "never used",
@@ -8025,6 +8022,14 @@ export const en = {
     unpin: "Unpin",
     archive: "Archive",
     restore: "Restore",
+    /** The ⋯ of one memory (Edit, Pin, Archive), by its kind. */
+    actions: {
+      decision: "Actions for this decision",
+      fact: "Actions for this fact",
+      preference: "Actions for this preference",
+      lesson: "Actions for this lesson",
+      rule: "Actions for this rule",
+    },
     emptySearch: "Nothing found for “{{q}}”.",
     emptyTab: "Nothing here for now.",
     emptyTitle: "{{name}}'s memory starts here",
@@ -10361,6 +10366,8 @@ export const en = {
       who: "Who does it",
       /** Under "No ar" / "Pausada" on the aside's switch. */
       onAirLine: "Runs by itself when it's time",
+      /** The ⓘ beside a routine's state while it waits for its plan or budget. */
+      waitingWhy: "Why it's waiting",
       offAirLine: "Doesn't run until you turn it on",
       /** Under each "Quando posta" answer. */
       reportHint: { always: "Even with nothing new", when_new: "Quiet when there's nothing new" },
@@ -11503,6 +11510,9 @@ export const en = {
     selected_other: "{{count}} selected",
     selectAll_one: "Select {{count}}",
     selectAll_other: "Select all {{count}}",
+    /** A place's box in the list while picking: its threads, picked or left at once. */
+    selectGroup_one: "Select the thread in {{place}}",
+    selectGroup_other: "Select all {{count}} threads in {{place}}",
     clearSelection: "Clear selection",
     someone: "Someone",
     undo: "Undo",
@@ -15472,7 +15482,7 @@ export const en = {
       bandTitle_one: "{{count}} service to connect",
       bandTitle_other: "{{count}} services to connect",
       bandText: "{{names}} and more.",
-      appMissing: "This server's app isn't created yet",
+      appMissing: "Not created yet",
       appEvents: "The app is missing events",
       appLine: "This server's app",
       eventsLine: "Events",
@@ -18804,7 +18814,7 @@ export const en = {
     helpUseTeamHint:
       "Only as backup: anyone's agents come here when their computer is full or away, using the AI account their owner signed in on this computer. First for my agents: your agents' asks, routines and long work start here whenever it is free.",
     /** Settings › Devices, admins: the workspace's switch over every computer's own (`devicesHelp`). */
-    helpWorkspace: "Computers help when the team's is full or away",
+    helpWorkspace: "Computers help when the team's computer is full or away",
     helpWorkspaceHint: "Each computer helps only if its owner allows it. Off: none helps, whatever its owner chose.",
     /** A person's computer lends its internet to the workspace's own computer (ADR 0237). */
     shareInternet: "Agents use this computer's internet",
