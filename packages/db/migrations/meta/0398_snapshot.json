@@ -1,5 +1,5 @@
 {
-  "id": "89d9ae3c-7a07-43ea-b15a-e33f6429f4b4",
+  "id": "43aa1c3f-c45e-4ed1-b72a-3bfd4ab63acc",
   "prevId": "f174bd02-0b70-45c7-a5aa-26ee720f723d",
   "version": "7",
   "dialect": "postgresql",
@@ -7419,120 +7419,6 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.agent_quality_weeks": {
-      "name": "agent_quality_weeks",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "org_id": {
-          "name": "org_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "agent_id": {
-          "name": "agent_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "week": {
-          "name": "week",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "numbers": {
-          "name": "numbers",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "flag": {
-          "name": "flag",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "agent_quality_weeks_org_id_created_at_index": {
-          "name": "agent_quality_weeks_org_id_created_at_index",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "agent_quality_weeks_org_id_organizations_id_fk": {
-          "name": "agent_quality_weeks_org_id_organizations_id_fk",
-          "tableFrom": "agent_quality_weeks",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "org_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "agent_quality_weeks_agent_id_agents_id_fk": {
-          "name": "agent_quality_weeks_agent_id_agents_id_fk",
-          "tableFrom": "agent_quality_weeks",
-          "tableTo": "agents",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "agent_quality_weeks_agentId_week_unique": {
-          "name": "agent_quality_weeks_agentId_week_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "agent_id",
-            "week"
-          ]
-        }
-      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

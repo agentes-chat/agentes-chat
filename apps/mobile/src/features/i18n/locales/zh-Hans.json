@@ -1250,7 +1250,11 @@
       "unmute": "取消静音",
       "fullscreen": "全屏",
       "open": "打开",
-      "cantPlay": "此视频无法在这部手机上播放。"
+      "cantPlay": "此视频无法在这部手机上播放。",
+      "at": "{{time}} / {{length}}",
+      "playing": "正在播放",
+      "paused": "已暂停",
+      "ended": "已播完"
     },
     "talk": {
       "hint": {
@@ -3205,6 +3209,7 @@
     "keyFallbackHint": "最后一个账号之后,智能体改用工作区的 API 密钥继续,按用量计费。任务永远不会换到密钥。",
     "keyFallbackLocked": "只有管理员可以更改。",
     "limits": "限额",
+    "usage": "按智能体查看用量",
     "permissions": "权限",
     "manage": "管理",
     "manageSub": "重命名、重新登录、移除",

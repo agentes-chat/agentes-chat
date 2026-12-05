@@ -88,15 +88,10 @@
     "base": "Base",
     "everyoneName": "Tout le monde",
     "orderHint": "Qui est plus haut gère les rôles et les personnes en dessous. La couleur du nom de chaque personne vient de son rôle le plus haut. Faites glisser pour changer l'ordre.",
-    "reorder": "Réorganiser",
-    "reorderDone": "Terminé",
-    "moveUp": "Monter {{name}}",
-    "moveDown": "Descendre {{name}}",
     "back": "Rôles",
     "people_one": "{{count}} personne",
     "people_many": "{{count}} personnes",
     "people_other": "{{count}} personnes",
-    "canDo": "Ce que {{name}} peut faire",
     "administrator": "Administrateur",
     "administratorDesc": "Peut tout faire, sauf ce qui est réservé au propriétaire.",
     "levels": {
@@ -106,31 +101,10 @@
       "manage": "Gérer",
       "custom": "Personnalisé"
     },
-    "levelsOf": "Niveau dans {{area}}",
-    "adjust": "Ajuster {{area}} élément par élément",
-    "areaFoot": "Dans chaque domaine, ce qui s'ajoute à ce que Tout le monde peut déjà faire. « Ajuster » montre chaque élément.",
-    "areaFootBase": "Un niveau par domaine. « Ajuster » montre chaque élément.",
-    "fromEveryone": "De Tout le monde",
-    "fromAdmin": "D'Administrateur",
     "viaAdmin": "Tout, en tant qu'Administrateur",
     "nothing": "Rien",
     "computer": {
       "title": "Ordinateurs des agents",
-      "levels": {
-        "none": "Aucun",
-        "browser": "Navigateur seulement",
-        "full": "Ordinateur entier"
-      },
-      "every": {
-        "none": "Seulement ce que Tout le monde peut déjà faire",
-        "browser": "Le navigateur de n'importe quel agent et les demandes de connexion, jamais l'écran entier ni le terminal",
-        "full": "L'écran entier, la prise de contrôle et le terminal de n'importe quel agent"
-      },
-      "own": {
-        "none": "Personne ne voit ni n'utilise les ordinateurs ou navigateurs des agents, ni les demandes de connexion",
-        "browser": "Le navigateur de ses propres agents et les demandes de connexion qui lui sont faites, jamais l'écran entier",
-        "full": "L'écran entier et le terminal de ses propres agents et des ordinateurs que la personne a connectés"
-      },
       "steps": {
         "off": "Aucun accès",
         "ownBrowser": "Navigateur de ses propres agents",
@@ -154,7 +128,6 @@
     },
     "everyoneNote": "S'applique à chaque personne de l'espace de travail. Les autres rôles ne font qu'ajouter.",
     "summary": {
-      "owner": "Peut tout faire, toujours. Chaque espace de travail a au moins un propriétaire.",
       "admin": "Peut tout faire, sauf ce qui est réservé au propriétaire.",
       "extra": "En plus de ce que Tout le monde peut : {{list}}.",
       "none": "Rien de plus que Tout le monde pour l'instant.",
@@ -176,14 +149,10 @@
       "foot": "Chaque espace de travail a au moins un propriétaire."
     },
     "peopleTitle": "Personnes",
-    "peopleSub_one": "{{count}} personne avec {{name}}",
-    "peopleSub_many": "{{count}} personnes avec {{name}}",
-    "peopleSub_other": "{{count}} personnes avec {{name}}",
     "addPeople": "Ajouter des personnes",
     "remove": "Retirer",
     "removeOf": "Retirer {{person}} de {{name}}",
     "nobody": "Personne n'a encore {{name}}.",
-    "everyonePeople": "Chaque personne de l'espace de travail a Tout le monde.",
     "soleOwner": "Le seul propriétaire ne peut pas quitter ce rôle : nommez d'abord un autre propriétaire.",
     "lookTitle": "Nom, couleur et icône",
     "name": "Nom",
@@ -210,7 +179,6 @@
       "everyone": "Tout le monde garde toujours ce nom et cette icône."
     },
     "newTitle": "Créer un rôle",
-    "newSub": "Vous pourrez tout modifier plus tard.",
     "namePlaceholder": "Ex. : Support",
     "startFrom": "Partir de",
     "templates": {
@@ -235,7 +203,6 @@
     "added_one": "{{count}} personne avec {{name}}",
     "added_many": "{{count}} personnes avec {{name}}",
     "added_other": "{{count}} personnes avec {{name}}",
-    "rolesOf": "Rôles de {{name}}",
     "rolesCta": "Rôles",
     "aboveYou": "Au-dessus de votre rôle",
     "search": "Chercher un rôle",
@@ -2176,8 +2143,6 @@
     "copyImage": "Copier l'image",
     "imageCopied": "Image copiée.",
     "copyImageFailed": "Impossible de copier l'image. Utilisez Télécharger.",
-    "conversation": "Envoyer un message",
-    "agentPage": "Voir la page",
     "back": "Précédent",
     "forward": "Suivant",
     "reload": "Recharger",
@@ -2671,6 +2636,16 @@
     "unreadNotifications_one": "{{count}} notification non lue",
     "unreadNotifications_many": "{{count}} notifications non lues",
     "unreadNotifications_other": "{{count}} notifications non lues"
+  },
+  "aiChoice": {
+    "autoEffort": "Choisit combien réfléchir pour chaque tâche, avec le modèle choisi."
+  },
+  "agentsBulk": {
+    "change": "Modifier",
+    "aiFor_one": "Changer l'IA de {{count}} agent",
+    "aiFor_many": "Changer l'IA de {{count}} agents",
+    "aiFor_other": "Changer l'IA de {{count}} agents",
+    "stays": "Agents qui restent tels quels"
   },
   "agentGroups": {
     "group": "Service",
@@ -3276,6 +3251,11 @@
     "nameLabel": "Nom",
     "nameHelp": "Change pour tout le monde. Les anciens liens continuent de fonctionner.",
     "replyInThreads": "Les agents répondent dans des fils",
+    "agentsReply": "Les agents répondent",
+    "replyWhere": {
+      "channel": "Dans le canal",
+      "thread": "Dans un fil"
+    },
     "replyInChannel": "Les agents répondent dans le canal",
     "replyInThreadsHelp": "Un agent appelé dans le canal répond dans le fil sous ce message, et le canal affiche une ligne pour ce fil. Le travail déjà en cours reste où il est.",
     "nameTaken": "#{{name}} existe déjà.",
@@ -3481,7 +3461,6 @@
       "connect": "Connecter un ordinateur"
     },
     "actsAsYou": "agit avec vos permissions",
-    "composerHint": "rien ne change sans vous",
     "intro": {
       "greeting": "Bonjour, je suis {{name}}. Je monte l’équipe avec vous.",
       "greetingPersonal": "Bonjour, je suis {{name}}. Je mets en place vos agents avec vous.",
@@ -3774,7 +3753,7 @@
     "suggestions_many": "{{count}} propositions",
     "suggestions_other": "{{count}} propositions",
     "stat": {
-      "done": "tâches faites",
+      "done": "exécutions terminées",
       "stuck": "bloquées",
       "waiting": "vous attendent",
       "budget": "sur {{budget}} ce mois-ci"
@@ -3909,6 +3888,9 @@
     },
     "skip": "Ignorer",
     "skipped": "Ignorée",
+    "less": "Moins de ça",
+    "lessDone": "Plus de rappels de ce genre. Demandez-moi si vous voulez les retrouver.",
+    "keepDaily": "Garder chaque jour",
     "why": {
       "idle": "Aucun travail depuis 4 semaines, ni routine ni tâche ouverte.",
       "lightWork": "Son travail est assez léger pour un modèle plus petit."
@@ -5715,16 +5697,16 @@
     "seeScreen": "Voir l'écran",
     "otherAnswer": "Autre réponse",
     "bar": {
-      "approval": "<b>{{name}}</b> attend votre approbation · {{what}}",
-      "secret": "<b>{{name}}</b> attend un secret · {{what}}",
-      "question": "<b>{{name}}</b> attend une réponse · {{what}}",
-      "browser": "<b>{{name}}</b> a besoin de vous dans le navigateur · {{what}}",
-      "desktop": "<b>{{name}}</b> a besoin de vous sur l'ordinateur · {{what}}",
-      "proposal": "<b>{{name}}</b> propose une modification · {{what}}",
-      "agent": "<b>{{name}}</b> propose un nouvel agent · {{what}}",
-      "team": "<b>{{name}}</b> propose une équipe · {{what}}",
-      "firstTask": "<b>{{name}}</b> suggère une première tâche · {{what}}",
-      "code": "<b>{{name}}</b> suggère une session de code · {{what}}",
+      "approval": "<b>{{name}}</b> attend votre approbation",
+      "secret": "<b>{{name}}</b> attend un secret",
+      "question": "<b>{{name}}</b> attend une réponse",
+      "browser": "<b>{{name}}</b> a besoin de vous dans le navigateur",
+      "desktop": "<b>{{name}}</b> a besoin de vous sur l'ordinateur",
+      "proposal": "<b>{{name}}</b> propose une modification",
+      "agent": "<b>{{name}}</b> propose un nouvel agent",
+      "team": "<b>{{name}}</b> propose une équipe",
+      "firstTask": "<b>{{name}}</b> suggère une première tâche",
+      "code": "<b>{{name}}</b> suggère une session de code",
       "more": "+{{count}}",
       "here_one": "{{count}} vous attend ici",
       "here_many": "{{count}} vous attendent ici",
@@ -6600,9 +6582,6 @@
   },
   "agentPage": {
     "work": {
-      "sentenceMember": "Réfléchit avec <brain/><end>.</end>",
-      "sentenceCloud": "Réfléchit avec <brain/> dans le <computer/> et <browser/><end>.</end>",
-      "sentenceMachine": "Réfléchit avec <brain/> sur <computer/> et <browser/><end>.</end>",
       "cell": {
         "label": "Sa façon de travailler",
         "label_female": "Sa façon de travailler",
@@ -6898,7 +6877,6 @@
           "fullWait": "Sur ce compte, {{name}} attend que le forfait se renouvelle.",
           "switchTo": "Passer à {{label}}",
           "seeUsage": "Voir l'utilisation",
-          "modelTitle": "Modèle de {{name}}",
           "moreTitle": "Plus d'options pour {{name}}",
           "computer": "Ordinateur",
           "finish": "Terminé",
@@ -6994,7 +6972,6 @@
     "undo": "Annuler",
     "undoLabel": "Annuler : {{what}}",
     "before": "Avant :",
-    "change": "Modifier",
     "empty": "(vide)",
     "none": "Aucun",
     "changesCount_one": "{{count}} modification",
@@ -7035,11 +7012,6 @@
     "perMonth": "{{amount}}/mois",
     "budgetDefault": "Valeur par défaut de l'espace de travail",
     "budgetDefaultAmount": "Par défaut ({{amount}})",
-    "tier": {
-      "1": "Le moins cher",
-      "2": "Coût moyen",
-      "3": "Le plus cher"
-    },
     "lock": {
       "admins": "Seuls les admins modifient ceci",
       "adminsKeeper": "Modifiable uniquement par {{keeper}}",
@@ -7063,39 +7035,15 @@
       "ownerAccessKeeper": "Les accès et les dépôts sont donnés ou retirés uniquement par {{keeper}}.",
       "ownerAccessPersonal": "Les accès et les dépôts sont donnés ou retirés uniquement par les personnes qui gèrent cet espace."
     },
-    "status": {
-      "idle": "Disponible",
-      "idleSub": "Répond quand quelqu'un appelle @{{handle}}",
-      "working": "Au travail",
-      "workingIn": "Au travail dans #{{channel}}",
-      "using": "utilise {{tool}}",
-      "waiting": "En attente d'approbation",
-      "pending_one": "{{count}} demande",
-      "pending_many": "{{count}} demandes",
-      "pending_other": "{{count}} demandes"
-    },
     "numbers": {
-      "runs_one": "{{count}} exécution en {{month}}",
-      "runs_many": "{{count}} exécutions en {{month}}",
-      "runs_other": "{{count}} exécutions en {{month}}",
-      "budget": "{{percent}} du budget utilisé",
-      "lessons_one": "{{count}} leçon apprise",
-      "lessons_many": "{{count}} leçons apprises",
-      "lessons_other": "{{count}} leçons apprises"
+      "budget": "{{percent}} du budget utilisé"
     },
     "stats": {
-      "runs": "Exécutions en {{month}}",
       "failures_one": "{{count}} échec",
       "failures_many": "{{count}} échecs",
       "failures_other": "{{count}} échecs",
-      "spent": "Dépensé en {{month}}",
       "of": "sur {{amount}}",
-      "budget": "Budget mensuel",
-      "used": "utilisé",
-      "lessons": "Leçons apprises",
-      "facts_one": "et {{count}} fait",
-      "facts_many": "et {{count}} faits",
-      "facts_other": "et {{count}} faits"
+      "budget": "Budget mensuel"
     },
     "copyHandle": "Copier @{{handle}}",
     "copied": "@{{handle}} copié.",
@@ -7144,9 +7092,7 @@
       "paused": "en pause",
       "spentOf": "{{spent}} sur {{limit}} en {{month}}",
       "percent": "{{percent}} du budget de l'agent",
-      "percentDefault": "{{percent}} du budget par défaut de l'espace de travail",
-      "warnsOwner": "{{name}} est alerté à 80 %.",
-      "warnsAdmins": "Les admins sont alertés à 80 %."
+      "percentDefault": "{{percent}} du budget par défaut de l'espace de travail"
     },
     "instructions": {
       "showDiff": "Voir ce qui a changé",
@@ -7163,12 +7109,10 @@
         "ask": "Demande une approbation"
       },
       "setAll": "Tout modifier",
-      "connectors": "Connecteurs de {{org}}",
       "connectorsPersonal": "Vos connecteurs",
       "builtin": "Intégré à agentes",
       "noMatch": "Aucun résultat pour « {{q}} »",
       "noneHere": "Rien dans ce filtre",
-      "library": "Bibliothèque de compétences",
       "fineTune": "Le réglage fin, outil par outil, se fait dans le connecteur. Ici, c'est un niveau par app.",
       "always": {
         "title": "Toujours approuvé",
@@ -7236,21 +7180,7 @@
         "onlyYou": "Vous seul",
         "everyoneIn": "Tout le monde dans #{{channel}}",
         "everyone": "Tous ceux qui peuvent le voir"
-      },
-      "skills": "Compétences qu'il a créées",
-      "skillUses_one": "chargée {{count}} fois",
-      "skillUses_many": "chargée {{count}} fois",
-      "skillUses_other": "chargée {{count}} fois",
-      "view": "Voir",
-      "hide": "Masquer",
-      "undoChange": "Annuler la dernière modification",
-      "undone": "Revenu à l'état d'avant sa dernière modification.",
-      "lock": "Verrouiller",
-      "unlock": "Déverrouiller",
-      "locked": "Verrouillé",
-      "share": "Donner à d'autres agents",
-      "archivedSkill": "Archivée faute d'usage",
-      "restore": "Restaurer"
+      }
     },
     "performance": {
       "title": "Performances",
@@ -7273,9 +7203,7 @@
     "activity": {
       "title": "Exécutions",
       "runs": "Exécutions",
-      "inMonth": "en {{month}}",
       "tokens": "Jetons",
-      "tokensHelp": "entrée et sortie",
       "perDay": "exécutions par jour",
       "monthLabel": "{{month}} en un coup d'œil",
       "chartLabel_one": "{{count}} exécution en {{month}}, par jour",
@@ -7546,9 +7474,6 @@
       "rule": "règle"
     },
     "verified": "Vérifié",
-    "unverified": "Non vérifié",
-    "verifiedTitle": "Confirmé par une personne ou un résultat réel.",
-    "unverifiedTitle": "Seuls des agents l'ont dit. Ça entre dans le contexte comme une piste signalée.",
     "pinned": "Toujours dans le contexte",
     "lowTrust": "Source externe, non fiable",
     "used_one": "utilisé {{count}} fois",
@@ -7562,6 +7487,13 @@
     "unpin": "Désépingler",
     "archive": "Archiver",
     "restore": "Restaurer",
+    "actions": {
+      "decision": "Actions pour cette décision",
+      "fact": "Actions pour ce fait",
+      "preference": "Actions pour cette préférence",
+      "lesson": "Actions pour cette leçon",
+      "rule": "Actions pour cette règle"
+    },
     "emptySearch": "Rien trouvé pour « {{q}} ».",
     "emptyTab": "Rien ici pour l'instant.",
     "emptyTitle": "La mémoire de {{name}} commence ici",
@@ -9932,6 +9864,7 @@
       "nexts": "Prochaines exécutions",
       "who": "Qui s'en charge",
       "onAirLine": "S'exécute toute seule le moment venu",
+      "waitingWhy": "Pourquoi elle attend",
       "offAirLine": "Ne s'exécute pas tant que vous ne l'activez pas",
       "reportHint": {
         "always": "Même sans rien de nouveau",
@@ -11132,6 +11065,9 @@
     "selectAll_one": "Sélectionner {{count}}",
     "selectAll_many": "Sélectionner les {{count}}",
     "selectAll_other": "Sélectionner les {{count}}",
+    "selectGroup_one": "Sélectionner le fil de {{place}}",
+    "selectGroup_many": "Sélectionner les {{count}} fils de {{place}}",
+    "selectGroup_other": "Sélectionner les {{count}} fils de {{place}}",
     "clearSelection": "Effacer la sélection",
     "someone": "Quelqu'un",
     "undo": "Annuler",
@@ -12181,6 +12117,11 @@
     }
   },
   "aiAccounts": {
+    "addFlow": {
+      "title": "Ajouter un compte d’IA",
+      "done": "{{label}} est connecté",
+      "another": "Ajouter un autre compte {{brand}}"
+    },
     "held": {
       "state": "Suspendu",
       "note": "{{maker}} a suspendu ce compte. Faites appel, ou choisissez un autre compte pour ses agents.",
@@ -12856,7 +12797,6 @@
     "agent": "agent",
     "agentRole": "agent · {{role}}",
     "person": "message direct",
-    "settings": "paramètres",
     "page": "page",
     "newConversation": "nouvelle conversation",
     "askLabel": "{{name}}, {{text}}",
@@ -12987,7 +12927,6 @@
       "commits": "Commits",
       "noCommits": "Aucun commit depuis {{base}} pour l'instant.",
       "more": "Et des commits plus anciens.",
-      "back": "Retour",
       "split": "Côte à côte",
       "none": "Rien n'a changé ici.",
       "tooLarge": "Trop volumineux pour l'afficher ici. Voici les fichiers modifiés.",
@@ -13071,7 +13010,6 @@
       "more": "Voir la demande",
       "open": "Ouvrir la session",
       "here": "Le faire ici",
-      "opening": "Ouverture de la session…",
       "opened": "Vous avez ouvert la session",
       "openedBy": "{{name}} a ouvert la session",
       "keptHere": "Vous avez choisi de le faire ici",
@@ -15085,7 +15023,7 @@
       "bandTitle_many": "{{count}} services à connecter",
       "bandTitle_other": "{{count}} services à connecter",
       "bandText": "{{names}} et d'autres.",
-      "appMissing": "L'application de ce serveur n'est pas encore créée",
+      "appMissing": "Pas encore créée",
       "appEvents": "Il manque des événements à l'application",
       "appLine": "Application de ce serveur",
       "eventsLine": "Événements"
@@ -16780,7 +16718,6 @@
       "failed": "Impossible de lire les organisations pour le moment."
     },
     "composioHelp": "Vous vous connectez sur la page de Composio, en anglais, puis revenez ici. {{name}} affiche l'autorisation sous le nom « Composio ».",
-    "or": "ou",
     "withKey": "Connecter avec une clé API",
     "needsKey": "Ce serveur ne prend pas en charge OAuth. Connectez-le avec une clé API.",
     "notApproved": "{{name}} n'autorise la connexion qu'aux applications qu'il a approuvées, et agentes.chat ne l'est pas encore. S'il vous fournit une clé API, vous pouvez vous connecter avec.",
@@ -18532,7 +18469,7 @@
     },
     "helpUseHint": "Seulement en renfort : vos agents viennent ici quand l'ordinateur de l'équipe est plein ou absent. D'abord pour mes agents : leurs demandes, routines et longs travaux commencent ici dès qu'il est libre, et les réponses aux personnes seulement quand celui de l'équipe est plein ou absent. Les deux utilisent les comptes d'IA connectés sur cet ordinateur.",
     "helpUseTeamHint": "Seulement en renfort : les agents de n'importe qui viennent ici quand leur ordinateur est plein ou absent, avec le compte d'IA que leur propriétaire a connecté sur cet ordinateur. D'abord pour mes agents : les demandes, routines et longs travaux de vos agents commencent ici dès qu'il est libre.",
-    "helpWorkspace": "Les ordinateurs aident quand celui de l'équipe est plein ou absent",
+    "helpWorkspace": "Les ordinateurs aident quand l'ordinateur de l'équipe est plein ou absent",
     "helpWorkspaceHint": "Chaque ordinateur n'aide que si son propriétaire le permet. Désactivé : aucun n'aide, quel que soit le choix de son propriétaire.",
     "shareInternet": "Les agents utilisent la connexion internet de cet ordinateur",
     "shareInternetHint": "Les connexions des agents passent par l’internet de cet ordinateur, les sites et les serveurs voient donc votre emplacement : sites web, git, SSH, bases de données et autres connexions TCP. Jamais rien sur votre propre réseau, ni d’e-mail sur le port 25. L’IA des agents, les résolutions de noms, les appels et le reste du trafic UDP utilisent la connexion habituelle, comme tout le reste tant que cet ordinateur est hors ligne.",
@@ -20636,6 +20573,9 @@
     },
     "working": "En arrière-plan"
   },
+  "agentTalk": {
+    "talking": "{{from}} en conversation avec {{to}}"
+  },
   "chat": {
     "request": {
       "asksYou": "{{name}} te demande"
@@ -21193,6 +21133,9 @@
       "autonomy_digest_other": "{{count}} alertes semblaient connues ou sans danger, je n'ai donc pas travaillé dessus :",
       "team_week": "La semaine de l’équipe, du {{from}} au {{to}}",
       "team_day": "Comment s'est passée la journée de l'équipe, jusqu'au {{day}}",
+      "lodi_slowed": "J’ai remarqué que les résumés quotidiens ne vous aident pas, alors j’écrirai moins souvent. Quand quelque chose a besoin de vous, je vous le dis quand même le jour même.",
+      "weekly_check_stopped": "J’ai arrêté votre routine de bilan hebdomadaire. La carte hebdomadaire que je vous envoie le vendredi la couvre déjà, avec des chiffres tirés directement des données. Demandez-moi si vous voulez récupérer la routine.",
+      "weekly_check_stoppedDaily": "J’ai arrêté votre routine de bilan hebdomadaire. Votre résumé quotidien vous dit déjà quand quelque chose a besoin de vous. Demandez-moi si vous voulez récupérer la routine.",
       "autonomy_loop": "J'ai arrêté de travailler là-dessus de moi-même. C'est revenu {{count}} fois en un jour ({{title}}). Dites-moi comment vous voulez que je le traite.",
       "mission_plan": "Plan pour « {{title}} » sur {{computer}}",
       "mission_planNoComputer": "Plan pour « {{title}} »",
@@ -22563,7 +22506,6 @@
     "agentWaiting": "{{name}} commence à l'utiliser dès qu'il est prêt.",
     "agentWaiting_female": "{{name}} commence à l'utiliser dès qu'il est prêt.",
     "managedHint": "L'ordinateur de l'espace de travail : toujours allumé, avec un utilisateur dédié pour chaque agent.",
-    "continue": "Vous pouvez continuer en attendant.",
     "eta": {
       "minutes_one": "Environ {{count}} min restante",
       "minutes_many": "Environ {{count}} min restantes",
@@ -24060,13 +24002,8 @@
     },
     "hello": "Bonjour, {{first}}",
     "hi": "Bonjour",
-    "say": "Nous sommes tous là. Au travail.",
-    "sayOn": "Nous sommes tous là et l'ordinateur est allumé. Au travail.",
-    "sayStarting": "Nous sommes tous là. Nous vous prévenons dès que l'ordinateur est allumé.",
     "next": {
       "ai": "Connecter une IA",
-      "people": "Inviter des personnes",
-      "open": "Entrer dans l'espace de travail",
       "talk": "Parler à {{name}}"
     }
   },
