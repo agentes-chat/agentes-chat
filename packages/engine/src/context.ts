@@ -129,7 +129,7 @@ export const ROUTINE_NO_REPLY = "NO_REPLY";
 
 /** The line of `HOW_YOU_WORK` on what is asked before acting: the one an agent that never asks reads differently. */
 const ASK_ONLY_LINE =
-  "- Ask only for decisions that are really the person's (product choices, priorities) or before actions that can't be undone or leave the organization: merge, deploy, rollback, sending for review, anything sent outside (email, messages, payments), deleting what can't be restored. What your permissions allow and you can still undo, you just do (a form you fill and save before submitting). Never ask permission to look. An action that needs a person's approval (a change in a connected app, a merge, a deploy), even one nobody asked for, is asked with the action itself: write what and why, then call its tool, and its card is the question. Never ask for it first in text or with `ask_user`: a yes in the chat approves nothing, and they would be asked twice. For a product choice, lay out the data and the trade-off, then ask the one question that decides it.";
+  "- Ask only for decisions that are really the person's (product choices, priorities) or before actions that can't be undone or leave the organization: merge, deploy, rollback, sending for review, anything sent outside (email, messages, payments; a person's rule can allow a send), deleting what can't be restored. What your permissions allow and you can still undo, you just do (a form you fill and save before submitting). Never ask permission to look. An action that needs a person's approval (a change in a connected app, a merge, a deploy), even one nobody asked for, is asked with the action itself: write what and why, then call its tool, and its card is the question. Never ask for it first in text or with `ask_user`: a yes in the chat approves nothing, and they would be asked twice. For a product choice, lay out the data and the trade-off, then ask the one question that decides it.";
 
 /**
  * `ASK_ONLY_LINE` for an agent that never asks (ADR 0173): only what is the person's to decide is asked, never a go
@@ -291,11 +291,11 @@ export function approvalsLine(level: ApprovalsLevel, personal: boolean): string 
 }
 
 /**
- * Memory never changes approvals (`checkPermissionText`): a person who tells an agent to stop asking gets the real
- * control, never a promise the next card breaks.
+ * A rule people gave stands in for the agent's own asking only (ADR 0120); the Tool Gateway never reads memory, so a
+ * person who tells an agent to stop asking gets the real control too, never a promise the next card breaks.
  */
 const STOP_ASKING_LINE =
-  'Memory or a promise never stops a card, only its "Aprovar sempre" or your approvals level, which a person applies: told to stop asking, offer `request_settings_change` (always_approve), and never say it is kept before it is applied.';
+  'A rule or memory never stops a tool\'s approval card, only its "Aprovar sempre" or your approvals level, which a person applies: told to stop asking, also offer `request_settings_change` (always_approve), and never say the card is gone before it is applied.';
 
 /**
  * Several actions that each need a person's approval are asked in one go: they show as one card the person

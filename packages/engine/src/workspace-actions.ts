@@ -9,7 +9,7 @@ import {
   UNDO_WINDOW_MS,
 } from "./agent-actions";
 import type { AgentDeletionDeps } from "./agent-deletion";
-import { agentsByHandle, getAgent, updateAgent } from "./agents";
+import { type Agent, agentsByHandle, getAgent, updateAgent } from "./agents";
 import {
   addApprovalRules,
   coveringRules,
@@ -2213,6 +2213,14 @@ const alwaysWords = (agent: string, kind: RememberedKind): Record<string, string
   actions: kind.actions.join("\n"),
 });
 
+/** Who may keep an "Aprovar sempre" rule, and only at the level that keeps one, as its approval card's button. */
+async function mayKeepRule(db: Database, orgId: string, actorId: string, agent: Agent) {
+  if (agent.approvalsLevel !== "risky")
+    throw new ValidationError(`${agent.name} keeps no "Aprovar sempre" at its approvals level`);
+  if (!(await decidesAgentApprovals(db, orgId, actorId, agent)))
+    throw new ForbiddenError("Only the agent's owner or an admin can change this", "action_card.not_allowed");
+}
+
 /**
  * "Aprovar sempre" offered from the conversation (docs/adr/0015), for a person who tells an agent to stop asking: the
  * same rule its approval card's button keeps, the kind the gateway offered on that tool's latest card
@@ -2274,10 +2282,7 @@ const approveAlwaysAction: WorkspaceAction = {
     if (!agent) throw new NotFoundError("The agent is gone", "action.target_gone");
     const kind = rememberedKindOf(input.kind);
     if (!kind) throw new ValidationError("Nothing to approve for good");
-    if (agent.approvalsLevel !== "risky")
-      throw new ValidationError(`${agent.name} keeps no "Aprovar sempre" at its approvals level`);
-    if (!(await decidesAgentApprovals(deps.db, orgId, actorId, agent)))
-      throw new ForbiddenError("Only the agent's owner or an admin can change this", "action_card.not_allowed");
+    await mayKeepRule(deps.db, orgId, actorId, agent);
     const at = {
       orgId,
       agentId: agent.id,
@@ -2297,7 +2302,10 @@ const approveAlwaysAction: WorkspaceAction = {
     const after = obj(a.after);
     if (direction === "redo") {
       const kind = rememberedKindOf(after.kind);
-      if (!kind) throw changedSince();
+      const agent = await getAgent(deps.db, a.orgId, a.targetId ?? "");
+      if (!kind || !agent) throw changedSince();
+      // Redo is open to whoever may undo (a manager, the applier after a handover): it keeps a rule only as Apply would.
+      await mayKeepRule(deps.db, a.orgId, actorId, agent);
       const at = { orgId: a.orgId, agentId: a.targetId, connectionId: (after.connectionId as string | null) ?? null };
       return { ruleIds: await addApprovalRules(deps.db, at, kind, actorId) };
     }

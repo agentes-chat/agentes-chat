@@ -1019,8 +1019,10 @@ describe("an agent asks for its own settings on the same card (request_settings_
     expect(await rules()).toEqual([{ tool: "send_outside", action: "" }]);
     await undoAgentAction(deps, f.owner.id, f.org.id, receipt?.id ?? "");
     expect(await rules()).toEqual([]);
-    // "Sempre perguntar" is absolute: no rule exists there, and the agent is pointed at the level's own card.
+    // "Sempre perguntar" is absolute: Redo keeps no rule there either, and the agent is pointed at the level's own card.
     await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "always" });
+    await expect(redoAgentAction(deps, f.owner.id, f.org.id, receipt?.id ?? "")).rejects.toThrow("Aprovar sempre");
+    expect(await rules()).toEqual([]);
     const always = await ask(f, ctx, { always_approve: "send_outside", reason: "Pediu" });
     expect(always).toMatchObject({ isError: true });
     expect(always.content).toContain('Offer approvals: "risky" first');
