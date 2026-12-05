@@ -66,7 +66,9 @@ export function PerformanceCard() {
                     <Icon name={ICONS[m]} size={14} />
                   </span>
                   <span className="agp-li__t">
-                    <b className="ac-captop">{t(`agentPage.performance.${m}`)}</b>
+                    <b className="ac-captop" data-wrap="">
+                      {t(`agentPage.performance.${m}`)}
+                    </b>
                     <span>
                       {u == null ? t("agentPage.performance.noUsual") : usual(m, u)}
                       {off && ` ${t("agentPage.performance.off")}`}
