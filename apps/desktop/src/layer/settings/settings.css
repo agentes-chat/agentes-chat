@@ -70,6 +70,12 @@
   margin-inline-end: var(--space-2);
   vertical-align: middle;
 }
+/* One Check again for the programs not here, its ⓘ centred beside it. */
+.dk-checkline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
 /* A folder's agents, under its path. */
 .dk-folder__agents {
   display: flex;

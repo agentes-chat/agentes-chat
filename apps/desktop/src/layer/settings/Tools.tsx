@@ -300,7 +300,7 @@ export function Tools() {
         {away.length > 0 && (
           <Disclosure summary={t("desktop.settings.access.notHere")}>
             {away.map(cliRow)}
-            <span className="ac-acts ac-hintline">
+            <span className="dk-checkline">
               <Button
                 size="sm"
                 loading={pending === "check:away"}
