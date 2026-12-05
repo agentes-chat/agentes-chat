@@ -12,6 +12,7 @@ import {
   desktopGitHubAppRedirect,
   desktopReturnPath,
   emailLocale,
+  fireGitHubAppRoutines,
   type GitHubAppInstallDeps,
   type GitHubAppSettings,
   githubAppCallbacks,
@@ -898,7 +899,9 @@ export function registerGitHubAppWebhook(api: OpenAPIHono, deps: AppDeps) {
     const delivery = c.req.header("x-github-delivery") ?? null;
     const notice = await queueGitHubAppEvent(deps.db, { event, delivery, payload, slug: app.slug });
     const routine = await queueGitHubAppRoutineEvent(deps.db, event, payload);
-    const queued = notice || routine;
+    // The routines waiting on its other events start too, once per delivery (their own dedupe key).
+    const fired = await fireGitHubAppRoutines(deps.db, { event, delivery, payload, slug: app.slug });
+    const queued = notice || routine || fired > 0;
     if (queued) deps.wakeWorkers?.();
     return c.json({ ok: true, result: queued ? "queued" : "ignored" }, 202);
   });
