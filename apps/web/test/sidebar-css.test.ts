@@ -313,7 +313,9 @@ test("a section's head has no plate: hovering it brightens its name, and its but
   expect(plated).toEqual([]);
   expect(value(".sidebar__section-head", "background")).toBeUndefined();
   expect(value(".sidebar__section-head", "padding-right")).toBe("var(--space-2)");
-  expect(value(".sidebar__section--category .sidebar__section-head:hover .sidebar__label", "color")).toBe("var(--ink2)");
+  expect(value(".sidebar__section--category .sidebar__section-head:hover .sidebar__label", "color")).toBe(
+    "var(--ink2)",
+  );
 });
 
 test("the workspace's line under its name is one fact, never cut with an ellipsis", () => {

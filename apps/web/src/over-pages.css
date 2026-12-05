@@ -173,4 +173,3 @@ html:not([data-pointer]) .wiki-link:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
-
