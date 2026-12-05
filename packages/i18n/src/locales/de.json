@@ -8807,6 +8807,14 @@
       "label": "Nachrichten senden",
       "description": "Nachrichten und Dateien als Bot senden, bearbeiten und anheften. Nachrichten löschen, Leute sperren und Einladungslinks fragen nach Freigabe."
     },
+    "zeplin_designs_read": {
+      "label": "Designs lesen",
+      "description": "Projekte, Styleguides und Screens auflisten. Bild, Texte und Notizen eines Screens, Komponenten und Design-Tokens lesen."
+    },
+    "zeplin_notes_write": {
+      "label": "Screens kommentieren",
+      "description": "Notizen auf Screens hinterlassen und beantworten. Alle im Projekt sehen sie."
+    },
     "x_posts_read": {
       "label": "Beiträge lesen",
       "description": "Die Beiträge und Erwähnungen des Kontos lesen, Beiträge per ID und neue Beiträge per Suche."
@@ -14930,6 +14938,10 @@
         "2": "Nachrichten und Dateien als Bot senden",
         "ask": "Löschen, Sperren und Einladungslinks fragen immer nach deiner Freigabe"
       },
+      "zeplin": {
+        "1": "Screens, Texte, Komponenten und Design-Tokens ansehen",
+        "2": "Notizen auf Screens hinterlassen"
+      },
       "x": {
         "1": "Beiträge und Erwähnungen des Kontos lesen",
         "2": "Mit Bildern oder einem Video posten",
@@ -15102,6 +15114,7 @@
       "reddit": "Beiträge, Kommentare und Communitys auf Reddit.",
       "whatsapp": "Nachrichten und Vorlagen von WhatsApp Business.",
       "telegram": "Ein eigener Telegram-Bot: seine Chats, Gruppen und Kanäle.",
+      "zeplin": "Screens, Notizen, Komponenten und Design-Tokens.",
       "x": "Beiträge auf deinem X-Konto: schreiben, Erwähnungen lesen und suchen.",
       "threads": "Beiträge und Antworten auf deinem Threads-Konto.",
       "tiktok": "Dein TikTok-Profil und deine Videos, und Videos in deinen Entwürfen."
@@ -15375,6 +15388,14 @@
       "list_milestones": "Meilensteine auflisten",
       "list_cycles": "Zyklen auflisten",
       "list_projects": "Projekte auflisten",
+      "list_screen_sections": "Screen-Abschnitte auflisten",
+      "list_screens": "Screens auflisten",
+      "get_screen": "Screen ansehen",
+      "list_notes": "Notizen auflisten",
+      "get_design_tokens": "Design-Tokens ansehen",
+      "list_components": "Komponenten auflisten",
+      "list_styleguides": "Styleguides auflisten",
+      "add_comment": "Kommentar hinzufügen",
       "get_project": "Projekt anzeigen",
       "create_project": "Projekt erstellen",
       "update_project": "Projekt ändern",

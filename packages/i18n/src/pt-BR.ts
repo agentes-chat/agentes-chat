@@ -9481,6 +9481,15 @@ export const ptBR = {
       description:
         "Enviar, editar e fixar mensagens e arquivos como o bot. Apagar mensagens, banir pessoas e links de convite pedem aprovação.",
     },
+    zeplin_designs_read: {
+      label: "Ler designs",
+      description:
+        "Listar projetos, styleguides e telas. Ler a imagem, os textos e as notas de uma tela, os componentes e os tokens de design.",
+    },
+    zeplin_notes_write: {
+      label: "Comentar nas telas",
+      description: "Deixar notas nas telas e responder a elas. Todos no projeto veem.",
+    },
     x_posts_read: {
       label: "Ler posts",
       description: "Ler os posts e as menções da conta, posts pelo id e posts recentes por busca.",
@@ -15571,6 +15580,7 @@ export const ptBR = {
         "2": "Enviar mensagens e arquivos como o bot",
         ask: "Apagar, banir e links de convite sempre pedem sua aprovação",
       },
+      zeplin: { "1": "Ver telas, textos, componentes e tokens de design", "2": "Deixar notas nas telas" },
       x: {
         "1": "Ler os posts e as menções da conta",
         "2": "Postar com fotos ou um vídeo",
@@ -15746,6 +15756,7 @@ export const ptBR = {
       reddit: "Posts, comentários e comunidades do Reddit.",
       whatsapp: "Mensagens e modelos do WhatsApp Business.",
       telegram: "Um bot seu do Telegram: suas conversas, grupos e canais.",
+      zeplin: "Telas, notas, componentes e tokens de design.",
       x: "Posts na sua conta do X: escrever, ler menções e buscar.",
       threads: "Posts e respostas na sua conta do Threads.",
       tiktok: "Seu perfil e vídeos do TikTok, e vídeos enviados aos seus rascunhos.",
@@ -16020,6 +16031,14 @@ export const ptBR = {
       list_milestones: "Listar marcos",
       list_cycles: "Listar ciclos",
       list_projects: "Listar projetos",
+      list_screen_sections: "Listar seções de telas",
+      list_screens: "Listar telas",
+      get_screen: "Ver tela",
+      list_notes: "Listar notas",
+      get_design_tokens: "Ver tokens de design",
+      list_components: "Listar componentes",
+      list_styleguides: "Listar styleguides",
+      add_comment: "Adicionar comentário",
       get_project: "Ver projeto",
       create_project: "Criar projeto",
       update_project: "Alterar projeto",

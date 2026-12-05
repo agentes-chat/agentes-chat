@@ -98,6 +98,7 @@ export const CONNECTOR_BRANDS: Record<string, { file: string; color: string | nu
   reddit: { file: "reddit", color: "#FF4500" },
   whatsapp: { file: "whatsapp", color: "#25D366" },
   telegram: { file: "telegram", color: "#26A5E4" },
+  zeplin: { file: "zeplin", color: "#EE6723" },
   x: { file: "x", color: null },
   threads: { file: "threads", color: null },
   tiktok: { file: "tiktok", color: null },

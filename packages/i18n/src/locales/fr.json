@@ -9119,6 +9119,14 @@
       "label": "Envoyer des messages",
       "description": "Envoyer, modifier et épingler des messages et des fichiers en tant que bot. Supprimer des messages, bannir des personnes et les liens d'invitation demandent une approbation."
     },
+    "zeplin_designs_read": {
+      "label": "Lire les designs",
+      "description": "Lister les projets, styleguides et écrans. Lire l'image, les textes et les notes d'un écran, les composants et les design tokens."
+    },
+    "zeplin_notes_write": {
+      "label": "Commenter les écrans",
+      "description": "Laisser des notes sur les écrans et y répondre. Tout le projet les voit."
+    },
     "x_posts_read": {
       "label": "Lire les posts",
       "description": "Lire les posts et mentions du compte, des posts par identifiant et les posts récents par recherche."
@@ -15470,6 +15478,10 @@
         "2": "Envoyer des messages et des fichiers en tant que bot",
         "ask": "Supprimer, bannir et les liens d'invitation demandent toujours votre approbation"
       },
+      "zeplin": {
+        "1": "Voir les écrans, textes, composants et design tokens",
+        "2": "Laisser des notes sur les écrans"
+      },
       "x": {
         "1": "Lire les posts et mentions du compte",
         "2": "Publier avec des images ou une vidéo",
@@ -15647,6 +15659,7 @@
       "reddit": "Publications, commentaires et communautés Reddit.",
       "whatsapp": "Messages et modèles WhatsApp Business.",
       "telegram": "Un bot Telegram à vous : ses discussions, groupes et canaux.",
+      "zeplin": "Écrans, notes, composants et design tokens.",
       "x": "Les posts de votre compte X : écrire, lire les mentions et chercher.",
       "threads": "Les posts et réponses de votre compte Threads.",
       "tiktok": "Votre profil et vos vidéos TikTok, et des vidéos envoyées à vos brouillons."
@@ -15920,6 +15933,14 @@
       "list_milestones": "Lister les jalons",
       "list_cycles": "Lister les cycles",
       "list_projects": "Lister les projets",
+      "list_screen_sections": "Lister les sections d'écrans",
+      "list_screens": "Lister les écrans",
+      "get_screen": "Voir l'écran",
+      "list_notes": "Lister les notes",
+      "get_design_tokens": "Voir les design tokens",
+      "list_components": "Lister les composants",
+      "list_styleguides": "Lister les styleguides",
+      "add_comment": "Ajouter un commentaire",
       "get_project": "Voir un projet",
       "create_project": "Créer un projet",
       "update_project": "Modifier un projet",

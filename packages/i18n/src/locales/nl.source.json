@@ -21374,6 +21374,18 @@
   "scopes.telegram_messages_write.description": {
     "value": "Send, edit and pin messages and files as the bot. Deleting messages, banning people and invite links ask for approval."
   },
+  "scopes.zeplin_designs_read.label": {
+    "value": "Read designs"
+  },
+  "scopes.zeplin_designs_read.description": {
+    "value": "List projects, styleguides and screens. Read a screen's picture, texts and notes, components and design tokens."
+  },
+  "scopes.zeplin_notes_write.label": {
+    "value": "Comment on screens"
+  },
+  "scopes.zeplin_notes_write.description": {
+    "value": "Leave notes on screens and answer them. Everyone in the project sees them."
+  },
   "scopes.x_posts_read.label": {
     "value": "Read posts"
   },
@@ -36198,6 +36210,12 @@
   "connectors.can.telegram.ask": {
     "value": "Deleting, banning and invite links always ask for your approval"
   },
+  "connectors.can.zeplin.1": {
+    "value": "See screens, texts, components and design tokens"
+  },
+  "connectors.can.zeplin.2": {
+    "value": "Leave notes on screens"
+  },
   "connectors.can.x.1": {
     "value": "Read the account's posts and mentions"
   },
@@ -36665,6 +36683,9 @@
   },
   "connectors.descriptions.telegram": {
     "value": "A Telegram bot of yours: its chats, groups and channels."
+  },
+  "connectors.descriptions.zeplin": {
+    "value": "Screens, notes, components and design tokens."
   },
   "connectors.descriptions.x": {
     "value": "Posts on your X account: write, read mentions and search."
@@ -37460,6 +37481,30 @@
   },
   "toolNames.label.list_projects": {
     "value": "List projects"
+  },
+  "toolNames.label.list_screen_sections": {
+    "value": "List screen sections"
+  },
+  "toolNames.label.list_screens": {
+    "value": "List screens"
+  },
+  "toolNames.label.get_screen": {
+    "value": "See screen"
+  },
+  "toolNames.label.list_notes": {
+    "value": "List notes"
+  },
+  "toolNames.label.get_design_tokens": {
+    "value": "See design tokens"
+  },
+  "toolNames.label.list_components": {
+    "value": "List components"
+  },
+  "toolNames.label.list_styleguides": {
+    "value": "List styleguides"
+  },
+  "toolNames.label.add_comment": {
+    "value": "Add comment"
   },
   "toolNames.label.get_project": {
     "value": "See project"

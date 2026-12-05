@@ -8751,6 +8751,14 @@
       "label": "Mesaj gönderme",
       "description": "Bot olarak mesaj ve dosya gönderir, düzenler ve sabitler. Mesaj silme, kişi yasaklama ve davet bağlantıları onay ister."
     },
+    "zeplin_designs_read": {
+      "label": "Tasarımları okuma",
+      "description": "Projeleri, stil kılavuzlarını ve ekranları listeleme. Bir ekranın görselini, metinlerini ve notlarını, bileşenleri ve tasarım token'larını okuma."
+    },
+    "zeplin_notes_write": {
+      "label": "Ekranlara yorum yapma",
+      "description": "Ekranlara not bırakma ve yanıtlama. Projedeki herkes görür."
+    },
     "x_posts_read": {
       "label": "Gönderileri okuma",
       "description": "Hesabın gönderilerini ve bahsetmelerini, kimliğe göre gönderileri ve aramayla son gönderileri okur."
@@ -14850,6 +14858,10 @@
         "2": "Bot olarak mesaj ve dosya gönderme",
         "ask": "Silme, yasaklama ve davet bağlantıları her zaman onayınızı ister"
       },
+      "zeplin": {
+        "1": "Ekranları, metinleri, bileşenleri ve tasarım token'larını görme",
+        "2": "Ekranlara not bırakma"
+      },
       "x": {
         "1": "Hesabın gönderilerini ve bahsetmelerini okuma",
         "2": "Görsel veya videoyla paylaşma",
@@ -15022,6 +15034,7 @@
       "reddit": "Reddit gönderileri, yorumları ve toplulukları.",
       "whatsapp": "WhatsApp Business mesajları ve şablonları.",
       "telegram": "Size ait bir Telegram botu: sohbetleri, grupları ve kanalları.",
+      "zeplin": "Ekranlar, notlar, bileşenler ve tasarım token'ları.",
       "x": "X hesabınızdaki gönderiler: yazma, bahsetmeleri okuma ve arama.",
       "threads": "Threads hesabınızdaki gönderiler ve yanıtlar.",
       "tiktok": "TikTok profiliniz ve videolarınız, taslaklarınıza gönderilen videolar."
@@ -15295,6 +15308,14 @@
       "list_milestones": "Kilometre taşlarını listele",
       "list_cycles": "Döngüleri listele",
       "list_projects": "Projeleri listele",
+      "list_screen_sections": "Ekran bölümlerini listele",
+      "list_screens": "Ekranları listele",
+      "get_screen": "Ekranı gör",
+      "list_notes": "Notları listele",
+      "get_design_tokens": "Tasarım token'larını gör",
+      "list_components": "Bileşenleri listele",
+      "list_styleguides": "Stil kılavuzlarını listele",
+      "add_comment": "Yorum ekle",
       "get_project": "Projeyi görüntüle",
       "create_project": "Proje oluştur",
       "update_project": "Projeyi güncelle",
