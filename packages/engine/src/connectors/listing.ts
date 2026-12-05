@@ -129,6 +129,11 @@ export interface ConnectorListingEntry {
   needsApp?: boolean;
   /** A git host at an address of one's own (ADR 0227): the connect form asks for it (`required`) or offers it. */
   address?: "optional" | "required";
+  /**
+   * Signs in at the account's own address, typed when connecting (Zendesk): with this server's app when
+   * `oauthConfigured`, else with the workspace's own client for that address, which who manages connectors saves.
+   */
+  accountAddress?: true;
   /** Connects through Composio (its page, its OAuth app): available only with `COMPOSIO_API_KEY` (ADR 0107). */
   via?: "composio";
   /** Where it connects, by the way this server picked (a `remote_mcp` entry's address). */
@@ -147,10 +152,13 @@ const brand = (key: string) => {
 
 /**
  * Whether this server offers our catalog connector: always, except one a one-click preset stands in for (Linear,
- * Sentry), which only with its OAuth app.
+ * Sentry), which only with its OAuth app. One signed in at the account's own address (Zendesk) is ours also without
+ * it, where Composio isn't set up: a workspace's own client signs in then (ADR 0170, addendum 2026-12-04).
  */
-export const offersCatalog = (id: string, oauthApps: Record<string, unknown> = {}) =>
-  !MCP_PRESETS.some((p) => p.id === id) || Boolean(CONNECTOR_CATALOG[id]?.oauth && oauthApps[id]);
+export const offersCatalog = (id: string, oauthApps: Record<string, unknown> = {}, composio = false) =>
+  !MCP_PRESETS.some((p) => p.id === id) ||
+  Boolean(CONNECTOR_CATALOG[id]?.oauth && oauthApps[id]) ||
+  Boolean(CONNECTOR_CATALOG[id]?.accountAddress && !composio);
 
 /**
  * What this server's connectors store can connect: its OAuth apps (`connectorOAuthApps`), its mail paths and
@@ -192,7 +200,7 @@ export function connectorListing(server: ServerCatalog): ConnectorListingEntry[]
   const builtinWins = new Set<string>();
   const builtins: ConnectorListingEntry[] = [];
   for (const d of Object.values(CONNECTOR_CATALOG)) {
-    if (!offersCatalog(d.id, oauthApps)) continue;
+    if (!offersCatalog(d.id, oauthApps, Boolean(server.composio))) continue;
     const oauthConfigured = Boolean(d.oauth && oauthApps[d.id]);
     builtinWins.add(d.id);
     const sensitiveScopes = new Set(Object.values(d.tools).flatMap((t) => (t.sensitive ? [t.scope] : [])));
@@ -204,10 +212,13 @@ export function connectorListing(server: ServerCatalog): ConnectorListingEntry[]
       category: d.category,
       auth: d.auth,
       oauthConfigured,
-      available: oauthConfigured || d.auth.includes("api_key"),
+      available: oauthConfigured || d.auth.includes("api_key") || d.accountAddress === true,
       soon: false,
-      ...(d.native && !oauthConfigured && !d.auth.includes("api_key") && !server.cloud ? { needsApp: true } : {}),
+      ...(d.native && !oauthConfigured && !d.auth.includes("api_key") && !d.accountAddress && !server.cloud
+        ? { needsApp: true }
+        : {}),
       ...(d.address ? { address: d.address } : {}),
+      ...(d.accountAddress ? { accountAddress: true as const } : {}),
       serverUrl: d.serverUrl,
       ...brand(d.id),
       scopes: Object.entries(d.scopes).map(([id, s]) => ({

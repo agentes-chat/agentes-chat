@@ -9481,6 +9481,15 @@ export const ptBR = {
       description:
         "Enviar, editar e fixar mensagens e arquivos como o bot. Apagar mensagens, banir pessoas e links de convite pedem aprovação.",
     },
+    zendesk_tickets_read: {
+      label: "Ler chamados",
+      description: "Buscar no Zendesk e ler chamados, as conversas deles, pessoas e organizações.",
+    },
+    zendesk_tickets_write: {
+      label: "Trabalhar nos chamados",
+      description:
+        "Abrir e alterar chamados e adicionar notas internas. Abrir um chamado e responder em público ao solicitante pedem aprovação.",
+    },
     x_posts_read: {
       label: "Ler posts",
       description: "Ler os posts e as menções da conta, posts pelo id e posts recentes por busca.",
@@ -15513,7 +15522,11 @@ export const ptBR = {
       },
       slack: { "1": "Ler canais, mensagens e threads", ask: "Enviar mensagens sempre pede sua aprovação" },
       microsoft_teams: { "1": "Ler canais e chats", ask: "Enviar mensagens sempre pede sua aprovação" },
-      zendesk: { "1": "Ler tickets e comentários", ask: "Criar, mudar e responder tickets sempre pede sua aprovação" },
+      zendesk: {
+        "1": "Ler chamados, conversas e pessoas",
+        "2": "Alterar chamados e adicionar notas internas",
+        ask: "Abrir chamados e responder ao solicitante sempre pedem sua aprovação",
+      },
       hubspot: { "1": "Ver contatos, empresas e negócios", "2": "Criar e atualizar registros, notas e tarefas" },
       salesforce: { "1": "Ver contas, contatos, leads e oportunidades", "2": "Criar e atualizar registros" },
       klaviyo: { "1": "Ver campanhas, fluxos e métricas", "2": "Criar campanhas e gerenciar perfis" },
@@ -16090,6 +16103,12 @@ export const ptBR = {
       get_doc: "Ler página da documentação",
       list_users: "Listar pessoas",
       get_user: "Ver pessoa",
+      get_ticket: "Ver chamado",
+      get_organization: "Ver organização",
+      create_ticket: "Criar chamado",
+      update_ticket: "Alterar chamado",
+      add_internal_note: "Adicionar nota interna",
+      reply_to_requester: "Responder ao solicitante",
       get_users: "Listar pessoas",
       list_documents: "Listar documentos",
       send_message: "Enviar mensagem",
@@ -16785,6 +16804,8 @@ export const ptBR = {
       askAdmin: "Um admin pode conectar com um app próprio do workspace.",
       help: "Crie um app no provedor, cadastre nele esta URI de redirecionamento e cole o ID do cliente. Toda entrada lá pelo workspace passa a usar o seu app.",
       guide: {
+        zendesk:
+          "Um admin do seu Zendesk cria o cliente na Central de administração, em Apps e integrações, APIs, Clientes OAuth. Escolha Confidencial, adicione esta URI de redirecionamento e cole aqui o identificador e o segredo. Cada pessoa continua entrando no Zendesk com a própria conta.",
         metaAds:
           "No Meta for Developers, crie um app com o caso de uso da API de Marketing. Adicione esta URI de redirecionamento às URIs de redirecionamento OAuth válidas dele e cole o ID do app, e a chave secreta do app se ele pedir.",
       },
@@ -16898,6 +16919,12 @@ export const ptBR = {
           "Um token de acesso do workspace ou do repositório, com escrita em repositórios e em pull requests. Com o seu próprio token de API, escreva o seu email da Atlassian, dois-pontos e o token: voce@empresa.com:TOKEN.",
         git: "O token que o servidor aceita como senha do git. Se ele pede um usuário, escreva usuario:token.",
       },
+    },
+    /** A connector signed in at the account's own address (Zendesk): where that account is. */
+    account: {
+      address: "Endereço do seu {{name}}",
+      addressHelp: "Como https://empresa.zendesk.com, ou só empresa.",
+      addressInvalid: "Digite o endereço do seu Zendesk, como https://empresa.zendesk.com.",
     },
     telegram: {
       token: "Token do bot",
@@ -17641,6 +17668,9 @@ export const ptBR = {
         "O servidor MCP entra por OAuth, mas não deu para ler os dados de login dele em {{host}}. Tente de novo daqui a alguns minutos.",
       ownClientInUse: "Ainda há contas entrando com o app salvo antes. Desconecte-as primeiro e depois troque.",
       ownClientId: "Confira o ID do cliente: uma palavra só, como o provedor mostra.",
+      accountAddress: "Digite o endereço da sua conta, como https://empresa.zendesk.com.",
+      needsOwnClient:
+        "Este workspace ainda não tem um app para esse endereço. Quem gerencia conectores adiciona em Usar seu próprio app OAuth.",
     },
     /** Restricted wiki pages (ADR 0023). */
     wiki: {

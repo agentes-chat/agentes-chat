@@ -21374,6 +21374,18 @@
   "scopes.telegram_messages_write.description": {
     "value": "Send, edit and pin messages and files as the bot. Deleting messages, banning people and invite links ask for approval."
   },
+  "scopes.zendesk_tickets_read.label": {
+    "value": "Read tickets"
+  },
+  "scopes.zendesk_tickets_read.description": {
+    "value": "Search Zendesk and read tickets, their conversations, people and organizations."
+  },
+  "scopes.zendesk_tickets_write.label": {
+    "value": "Work on tickets"
+  },
+  "scopes.zendesk_tickets_write.description": {
+    "value": "Open and change tickets and add internal notes. Opening a ticket and a public reply to the requester ask for approval."
+  },
   "scopes.x_posts_read.label": {
     "value": "Read posts"
   },
@@ -36022,10 +36034,13 @@
     "value": "Sending messages always asks for your approval"
   },
   "connectors.can.zendesk.1": {
-    "value": "Read tickets and comments"
+    "value": "Read tickets, conversations and people"
+  },
+  "connectors.can.zendesk.2": {
+    "value": "Change tickets and add internal notes"
   },
   "connectors.can.zendesk.ask": {
-    "value": "Creating, changing and answering tickets always asks for your approval"
+    "value": "Opening tickets and replying to the requester always ask for your approval"
   },
   "connectors.can.hubspot.1": {
     "value": "See contacts, companies and deals"
@@ -37670,6 +37685,24 @@
   },
   "toolNames.label.get_user": {
     "value": "See person"
+  },
+  "toolNames.label.get_ticket": {
+    "value": "See ticket"
+  },
+  "toolNames.label.get_organization": {
+    "value": "See organization"
+  },
+  "toolNames.label.create_ticket": {
+    "value": "Create ticket"
+  },
+  "toolNames.label.update_ticket": {
+    "value": "Change ticket"
+  },
+  "toolNames.label.add_internal_note": {
+    "value": "Add internal note"
+  },
+  "toolNames.label.reply_to_requester": {
+    "value": "Reply to the requester"
   },
   "toolNames.label.get_users": {
     "value": "List people"
@@ -39693,6 +39726,9 @@
   "connectFlow.ownClient.help": {
     "value": "Create an app at the provider, register this redirect URI in it and paste its client ID. Every sign-in there from the workspace then uses your app."
   },
+  "connectFlow.ownClient.guide.zendesk": {
+    "value": "An admin of your Zendesk creates the client in Admin Center, under Apps and integrations, APIs, OAuth clients. Choose Confidential, add this redirect URI, then paste its identifier and secret here. Each person still signs in to Zendesk as themselves."
+  },
   "connectFlow.ownClient.guide.metaAds": {
     "value": "In Meta for Developers, create an app with the Marketing API use case. Add this redirect URI to its valid OAuth redirect URIs, then paste the App ID, and the App Secret if your app requires it."
   },
@@ -39959,6 +39995,15 @@
   },
   "connectFlow.git.tokenHelp.git": {
     "value": "The token the server takes as git's password. If it wants a username, type username:token."
+  },
+  "connectFlow.account.address": {
+    "value": "Your {{name}} address"
+  },
+  "connectFlow.account.addressHelp": {
+    "value": "Like https://acme.zendesk.com, or just acme."
+  },
+  "connectFlow.account.addressInvalid": {
+    "value": "Type your Zendesk address, like https://acme.zendesk.com."
   },
   "connectFlow.telegram.token": {
     "value": "Bot token"
@@ -41774,6 +41819,12 @@
   },
   "errors.connector.ownClientId": {
     "value": "Check the client ID: one word, as the provider shows it."
+  },
+  "errors.connector.accountAddress": {
+    "value": "Type the address of your account, like https://acme.zendesk.com."
+  },
+  "errors.connector.needsOwnClient": {
+    "value": "This workspace has no app for that address yet. Someone who manages connectors adds it under Use your own OAuth app."
   },
   "errors.wiki.githubNoNotes": {
     "value": "No Markdown notes in this link."

@@ -9582,6 +9582,15 @@ export const en = {
       description:
         "Send, edit and pin messages and files as the bot. Deleting messages, banning people and invite links ask for approval.",
     },
+    zendesk_tickets_read: {
+      label: "Read tickets",
+      description: "Search Zendesk and read tickets, their conversations, people and organizations.",
+    },
+    zendesk_tickets_write: {
+      label: "Work on tickets",
+      description:
+        "Open and change tickets and add internal notes. Opening a ticket and a public reply to the requester ask for approval.",
+    },
     x_posts_read: {
       label: "Read posts",
       description: "Read the account's posts and mentions, posts by id and recent posts by search.",
@@ -15575,8 +15584,9 @@ export const en = {
       slack: { "1": "Read channels, messages and threads", ask: "Sending messages always asks for your approval" },
       microsoft_teams: { "1": "Read channels and chats", ask: "Sending messages always asks for your approval" },
       zendesk: {
-        "1": "Read tickets and comments",
-        ask: "Creating, changing and answering tickets always asks for your approval",
+        "1": "Read tickets, conversations and people",
+        "2": "Change tickets and add internal notes",
+        ask: "Opening tickets and replying to the requester always ask for your approval",
       },
       hubspot: { "1": "See contacts, companies and deals", "2": "Create and update records, notes and tasks" },
       salesforce: { "1": "See accounts, contacts, leads and opportunities", "2": "Create and update records" },
@@ -16174,6 +16184,12 @@ export const en = {
       // Linear
       list_users: "List people",
       get_user: "See person",
+      get_ticket: "See ticket",
+      get_organization: "See organization",
+      create_ticket: "Create ticket",
+      update_ticket: "Change ticket",
+      add_internal_note: "Add internal note",
+      reply_to_requester: "Reply to the requester",
       get_users: "List people",
       list_documents: "List documents",
       // Slack and Microsoft Teams
@@ -16891,6 +16907,8 @@ export const en = {
       askAdmin: "An admin can connect it with the workspace's own app.",
       help: "Create an app at the provider, register this redirect URI in it and paste its client ID. Every sign-in there from the workspace then uses your app.",
       guide: {
+        zendesk:
+          "An admin of your Zendesk creates the client in Admin Center, under Apps and integrations, APIs, OAuth clients. Choose Confidential, add this redirect URI, then paste its identifier and secret here. Each person still signs in to Zendesk as themselves.",
         metaAds:
           "In Meta for Developers, create an app with the Marketing API use case. Add this redirect URI to its valid OAuth redirect URIs, then paste the App ID, and the App Secret if your app requires it.",
       },
@@ -17012,6 +17030,12 @@ export const en = {
           "A workspace or repository access token with repository write and pull request write. With your own API token, type your Atlassian email, a colon and the token: you@company.com:TOKEN.",
         git: "The token the server takes as git's password. If it wants a username, type username:token.",
       },
+    },
+    /** A connector signed in at the account's own address (Zendesk): where that account is. */
+    account: {
+      address: "Your {{name}} address",
+      addressHelp: "Like https://acme.zendesk.com, or just acme.",
+      addressInvalid: "Type your Zendesk address, like https://acme.zendesk.com.",
     },
     telegram: {
       token: "Bot token",
@@ -17761,6 +17785,9 @@ export const en = {
         "The MCP server signs in with OAuth, but its sign-in details at {{host}} couldn't be read. Try again in a few minutes.",
       ownClientInUse: "Accounts still sign in with the app saved before. Disconnect them first, then change it.",
       ownClientId: "Check the client ID: one word, as the provider shows it.",
+      accountAddress: "Type the address of your account, like https://acme.zendesk.com.",
+      needsOwnClient:
+        "This workspace has no app for that address yet. Someone who manages connectors adds it under Use your own OAuth app.",
     },
     wiki: {
       githubNoNotes: "No Markdown notes in this link.",

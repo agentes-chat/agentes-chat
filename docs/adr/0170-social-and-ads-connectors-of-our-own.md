@@ -331,3 +331,31 @@ WhatsApp connect through Composio's own apps, in another change.
   moved to Enterprise by X, which `CONNECTOR_X_CALLS_PER_MONTH` doesn't change. The way out then is a workspace's own X
   app, sealed per workspace as the server's GitHub App is per server, which this ADR doesn't build.
 - One account per service per workspace until agencies ask for more.
+
+## Addendum (2026-12-04): Zendesk, signed in at the account's own address
+
+Zendesk was only a Composio preset (ADR 0107). Composio signs in with its own global OAuth client, so a server
+without `COMPOSIO_API_KEY` can't connect Zendesk at all. Zendesk lets in only OAuth clients registered with it: a
+global one, which Zendesk approves for a vendor, or a local one an admin of a Zendesk account creates there, good for
+that account alone. A self-hosted server can rarely get the first, and every company can make the second.
+
+1. **A connector of ours at the account's address.** Catalog entry `zendesk`, `native`, OAuth only, with
+   `accountAddress`: the person types the account's address (`https://acme.zendesk.com`, or `acme`), the service's
+   `address` hook checks it is a subdomain of zendesk.com and nothing else, and the connection keeps it as its
+   `server_url`. `oauth.authorizeUrl` and `oauth.tokenUrl` are paths, resolved against that address at the start, the
+   exchange and the refresh (an absolute URL, every other connector's, resolves to itself). The tools call
+   `{address}/api/v2` with the bearer and never follow a redirect. `NativeConnection` carries `serverUrl`, and
+   `account` and `revoke` take it.
+2. **Whose client.** The workspace's own client for that address comes first: an admin saves its identifier and
+   secret with the own-client form of ADR 0016's addendum of 2026-11-21, which reads the address as the issuer and
+   the catalog's paths as its endpoints, asking nothing of the network. The sign-in then goes through
+   `authorizeWithClient` (beginMcpOAuth's second half, with no `resource`) and `completeMcpOAuth`, which now names
+   the account for a connector of ours as our app's path does. Without it, this server's global client
+   (`CONNECTOR_ZENDESK_CLIENT_ID`) when it has one. With neither, a 400 `connector.needs_own_client`, and the apps
+   open the own-client form for who manages connectors.
+3. **Which way the store shows.** `offersCatalog` takes whether Composio is set up: ours where it isn't or where this
+   server has its global client, else the Composio preset, which already signs in with no setup.
+4. **What agents do.** Each person signs in as themselves, a Zendesk agent included, so Zendesk's own roles bound what
+   an agent does. Scopes `read tickets:write`. Reads (search, a ticket, its conversation, a person, an organization)
+   and quiet changes (status, priority, assignee, group, tags, an internal note) run with the scope. Opening a ticket
+   and a public reply reach the requester by email, so they ask for approval.

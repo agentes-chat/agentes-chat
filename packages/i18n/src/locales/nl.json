@@ -8842,6 +8842,14 @@
       "label": "Berichten sturen",
       "description": "Berichten en bestanden als de bot sturen, bewerken en vastzetten. Berichten verwijderen, mensen verbannen en uitnodigingslinks vragen om goedkeuring."
     },
+    "zendesk_tickets_read": {
+      "label": "Tickets lezen",
+      "description": "Zoeken in Zendesk en tickets, hun gesprekken, mensen en organisaties lezen."
+    },
+    "zendesk_tickets_write": {
+      "label": "Aan tickets werken",
+      "description": "Tickets openen en wijzigen en interne notities toevoegen. Een ticket openen en een openbaar antwoord aan de aanvrager vragen om goedkeuring."
+    },
     "x_posts_read": {
       "label": "Posts lezen",
       "description": "De posts en vermeldingen van het account lezen, posts op id en recente posts via zoeken."
@@ -14885,8 +14893,9 @@
         "ask": "Berichten versturen vraagt altijd om jouw goedkeuring"
       },
       "zendesk": {
-        "1": "Tickets en reacties lezen",
-        "ask": "Tickets maken, wijzigen en beantwoorden vraagt altijd om jouw goedkeuring"
+        "1": "Tickets, gesprekken en mensen lezen",
+        "2": "Tickets wijzigen en interne notities toevoegen",
+        "ask": "Tickets openen en de aanvrager antwoorden vragen altijd om je goedkeuring"
       },
       "hubspot": {
         "1": "Contacten, bedrijven en deals bekijken",
@@ -15510,6 +15519,12 @@
       "get_doc": "Docpagina lezen",
       "list_users": "Mensen weergeven",
       "get_user": "Persoon bekijken",
+      "get_ticket": "Ticket bekijken",
+      "get_organization": "Organisatie bekijken",
+      "create_ticket": "Ticket maken",
+      "update_ticket": "Ticket wijzigen",
+      "add_internal_note": "Interne notitie toevoegen",
+      "reply_to_requester": "De aanvrager antwoorden",
       "get_users": "Mensen weergeven",
       "list_documents": "Documenten weergeven",
       "send_message": "Bericht sturen",
@@ -16217,6 +16232,7 @@
       "askAdmin": "Een beheerder kan het verbinden met de eigen app van de workspace.",
       "help": "Maak een app bij de aanbieder, registreer daar deze redirect-URI en plak de client-ID hier. Elke aanmelding daar vanuit de workspace gebruikt dan jouw app.",
       "guide": {
+        "zendesk": "Een admin van je Zendesk maakt de client aan in het Admin Center, onder Apps en integraties, API's, OAuth-clients. Kies Vertrouwelijk, voeg deze redirect-URI toe en plak hier de ID en het geheim. Iedereen blijft met een eigen account bij Zendesk inloggen.",
         "metaAds": "Maak in Meta for Developers een app met de use case Marketing API. Voeg deze redirect-URI toe aan de geldige OAuth-redirect-URI's en plak dan de app-ID, en het app-geheim als je app erom vraagt."
       },
       "redirectUri": "Redirect-URI",
@@ -16319,6 +16335,11 @@
         "bitbucket": "Een toegangstoken van de workspace of de repository, met schrijfrechten voor repository's en pull requests. Met je eigen API-token typ je je Atlassian-e-mailadres, een dubbele punt en het token: you@company.com:TOKEN.",
         "git": "Het token dat de server als git-wachtwoord accepteert. Als hij een gebruikersnaam wil, typ je username:token."
       }
+    },
+    "account": {
+      "address": "Adres van je {{name}}",
+      "addressHelp": "Zoals https://bedrijf.zendesk.com, of gewoon bedrijf.",
+      "addressInvalid": "Typ het adres van je Zendesk, zoals https://bedrijf.zendesk.com."
     },
     "telegram": {
       "token": "Bottoken",
@@ -17087,7 +17108,9 @@
       "noOAuth": "De MCP-server meldt niet aan met OAuth en neemt dus geen eigen app aan. Verbind hem met een API-sleutel.",
       "oauthDiscovery": "De MCP-server meldt aan met OAuth, maar de aanmeldgegevens op {{host}} konden niet worden gelezen. Probeer het over een paar minuten opnieuw.",
       "ownClientInUse": "Er melden nog accounts aan met de eerder opgeslagen app. Verbreek die eerst en wijzig hem dan.",
-      "ownClientId": "Controleer de client-ID: één woord, zoals de aanbieder hem toont."
+      "ownClientId": "Controleer de client-ID: één woord, zoals de aanbieder hem toont.",
+      "accountAddress": "Typ het adres van je account, zoals https://bedrijf.zendesk.com.",
+      "needsOwnClient": "Deze workspace heeft nog geen app voor dat adres. Wie connectors beheert, voegt die toe onder Je eigen OAuth-app gebruiken."
     },
     "wiki": {
       "githubNoNotes": "Geen Markdown-notities in deze link.",

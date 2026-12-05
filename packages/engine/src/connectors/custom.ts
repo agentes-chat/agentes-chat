@@ -32,6 +32,7 @@ import {
   type ConnectionSecret,
   type ConnectOutcome,
   type ConnectorConnection,
+  type ConnectorDeps,
   checkLabel,
   connectionHeaders,
   freeLabel,
@@ -53,6 +54,7 @@ import {
   discoveryFailed,
   ensureOAuthClient,
   type McpOAuthDeps,
+  type OAuthClientRow,
   oauthScope,
   probeMcpServer,
   serverKey,
@@ -1048,12 +1050,40 @@ export async function beginMcpOAuth(
     return { status: "needs_key", reason: "not_approved", ...(client.detail ? { detail: client.detail } : {}) };
   }
   if (!client) return { status: "needs_key" };
+  return {
+    status: "oauth",
+    authorizeUrl: await authorizeWithClient(deps, actorId, orgId, client, { ...input, scope: asked }),
+  };
+}
+
+/**
+ * The authorize URL for a client we hold (registered with the server, or an admin's own): state, PKCE S256 and, for
+ * an MCP server, `resource`. The state row names the client, so its callback goes through `completeMcpOAuth`.
+ */
+export async function authorizeWithClient(
+  deps: ConnectorDeps,
+  actorId: string,
+  orgId: string,
+  client: OAuthClientRow,
+  input: {
+    connector: string;
+    serverUrl: string;
+    label?: string;
+    /** The protected resource (RFC 8707); null where the server isn't an MCP one (Zendesk). */
+    resource: string | null;
+    /** What to ask for when the client has no scope of its own. */
+    scope: string | null;
+    returnTo?: string;
+    connectionId?: string;
+    personal?: boolean;
+  },
+): Promise<string> {
   // Started at the server's loopback origin (ADR 0265 §5): back there when its client was registered with it, since
   // this computer's own browser may not reach `PUBLIC_URL`; else `PUBLIC_URL`'s, as everywhere else.
   const loopback = deps.atLoopback && deps.loopbackUrl ? oauthRedirectUri(deps.loopbackUrl) : null;
   const redirectUri = loopback && client.redirectUris?.includes(loopback) ? loopback : oauthRedirectUri(deps.publicUrl);
   // An admin's own app asks for the scopes they typed, when they typed any.
-  const scope = (client.providedByPerson && client.scope) || asked;
+  const scope = (client.providedByPerson && client.scope) || input.scope;
   const state = randomToken(32);
   const verifier = randomToken(48);
   const challenge = createHash("sha256").update(verifier).digest("base64url");
@@ -1088,9 +1118,9 @@ export async function beginMcpOAuth(
   url.searchParams.set("state", state);
   url.searchParams.set("code_challenge", challenge);
   url.searchParams.set("code_challenge_method", "S256");
-  url.searchParams.set("resource", input.resource);
+  if (input.resource) url.searchParams.set("resource", input.resource);
   if (scope) url.searchParams.set("scope", scope);
-  return { status: "oauth", authorizeUrl: url.toString() };
+  return url.toString();
 }
 
 /** Lists the tools again (admins). */

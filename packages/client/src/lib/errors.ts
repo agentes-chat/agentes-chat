@@ -319,6 +319,8 @@ const KNOWN = {
   "connector.no_oauth": "errors.connector.noOAuth",
   "connector.oauth_discovery": "errors.connector.oauthDiscovery",
   "connector.oauth_client_in_use": "errors.connector.ownClientInUse",
+  "connector.account_address": "errors.connector.accountAddress",
+  "connector.needs_own_client": "errors.connector.needsOwnClient",
   "connector.oauth_client_id": "errors.connector.ownClientId",
   // Facts only (the phone shows this one): the web's onboarding says `standing.createUnpaid` beside the way to pay.
   "org.create_unpaid": "standing.createInactive",

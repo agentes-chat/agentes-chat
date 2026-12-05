@@ -2801,6 +2801,11 @@ export interface ConnectorDef {
   needsApp?: boolean;
   /** A git host at an address of one's own: the connect form asks for it (`required`) or offers it. */
   address?: "optional" | "required";
+  /**
+   * Signs in at the account's own address, typed when connecting (Zendesk): with this server's app when
+   * `oauthConfigured`, else with the workspace's own OAuth client for that address.
+   */
+  accountAddress?: true;
   /** Connects through Composio (ADR 0107): its page signs in. Unavailable on a server without Composio. */
   via?: "composio";
   /** Where it connects, by the way this server picked (a `remote_mcp` entry's address). */

@@ -8751,6 +8751,14 @@
       "label": "Mesaj gönderme",
       "description": "Bot olarak mesaj ve dosya gönderir, düzenler ve sabitler. Mesaj silme, kişi yasaklama ve davet bağlantıları onay ister."
     },
+    "zendesk_tickets_read": {
+      "label": "Destek taleplerini okur",
+      "description": "Zendesk'te arar, destek taleplerini, konuşmalarını, kişileri ve kuruluşları okur."
+    },
+    "zendesk_tickets_write": {
+      "label": "Destek talepleri üzerinde çalışır",
+      "description": "Destek talebi açar, değiştirir ve dahili not ekler. Talep açmak ve talep sahibine herkese açık yanıt vermek onay ister."
+    },
     "x_posts_read": {
       "label": "Gönderileri okuma",
       "description": "Hesabın gönderilerini ve bahsetmelerini, kimliğe göre gönderileri ve aramayla son gönderileri okur."
@@ -14740,8 +14748,9 @@
         "ask": "Mesaj göndermek her zaman onayınızı ister"
       },
       "zendesk": {
-        "1": "Destek taleplerini ve yorumları okur",
-        "ask": "Destek talebi oluşturmak, değiştirmek ve yanıtlamak her zaman onayınızı ister"
+        "1": "Destek taleplerini, konuşmaları ve kişileri okur",
+        "2": "Destek taleplerini değiştirir ve dahili not ekler",
+        "ask": "Talep açmak ve talep sahibine yanıt vermek her zaman onayını ister"
       },
       "hubspot": {
         "1": "Kişileri, şirketleri ve anlaşmaları görür",
@@ -15365,6 +15374,12 @@
       "get_doc": "Belge sayfasını oku",
       "list_users": "Kişileri listele",
       "get_user": "Kişiyi görüntüle",
+      "get_ticket": "Destek talebini görüntüle",
+      "get_organization": "Kuruluşu görüntüle",
+      "create_ticket": "Destek talebi oluştur",
+      "update_ticket": "Destek talebini değiştir",
+      "add_internal_note": "Dahili not ekle",
+      "reply_to_requester": "Talep sahibine yanıt ver",
       "get_users": "Kişileri listele",
       "list_documents": "Belgeleri listele",
       "send_message": "Mesaj gönder",
@@ -16072,6 +16087,7 @@
       "askAdmin": "Bir yönetici, çalışma alanının kendi uygulamasıyla bağlayabilir.",
       "help": "Sağlayıcıda bir uygulama oluştur, bu yönlendirme URI'sini oraya kaydet ve istemci kimliğini buraya yapıştır. Bundan sonra çalışma alanından oraya her giriş senin uygulamanı kullanır.",
       "guide": {
+        "zendesk": "Zendesk'inizin bir yöneticisi istemciyi Yönetici Merkezi'nde, Uygulamalar ve entegrasyonlar, API'ler, OAuth istemcileri altında oluşturur. Gizli'yi seçin, bu yönlendirme URI'sini ekleyin, sonra tanımlayıcısını ve gizli anahtarını buraya yapıştırın. Herkes Zendesk'e yine kendi hesabıyla girer.",
         "metaAds": "Meta for Developers'da Marketing API kullanım senaryosuyla bir uygulama oluştur. Bu yönlendirme URI'sini geçerli OAuth yönlendirme URI'lerine ekle, ardından Uygulama Kimliğini ve uygulaman istiyorsa Uygulama Gizli Anahtarını yapıştır."
       },
       "redirectUri": "Yönlendirme URI'si",
@@ -16174,6 +16190,11 @@
         "bitbucket": "Depolara ve pull request’lere yazma izni olan bir çalışma alanı veya depo erişim belirteci. Kendi API belirtecinizle, Atlassian e-postanızı, iki nokta üst üste ve belirteci yazın: you@company.com:TOKEN.",
         "git": "Sunucunun git parolası olarak kabul ettiği belirteç. Kullanıcı adı isterse username:token yazın."
       }
+    },
+    "account": {
+      "address": "{{name}} adresin",
+      "addressHelp": "https://sirket.zendesk.com gibi, ya da yalnızca sirket.",
+      "addressInvalid": "Zendesk adresini yaz, örneğin https://sirket.zendesk.com."
     },
     "telegram": {
       "token": "Bot token'ı",
@@ -16942,7 +16963,9 @@
       "noOAuth": "MCP sunucusu OAuth ile giriş yapmıyor, bu yüzden kendi uygulamanı kabul etmez. Bir API anahtarıyla bağla.",
       "oauthDiscovery": "MCP sunucusu OAuth ile giriş yapıyor, ancak {{host}} adresindeki giriş bilgileri okunamadı. Birkaç dakika sonra yeniden dene.",
       "ownClientInUse": "Önceden kaydedilen uygulamayla giriş yapan hesaplar hâlâ var. Önce onların bağlantısını kes, sonra değiştir.",
-      "ownClientId": "İstemci kimliğini kontrol et: sağlayıcının gösterdiği gibi tek bir kelime."
+      "ownClientId": "İstemci kimliğini kontrol et: sağlayıcının gösterdiği gibi tek bir kelime.",
+      "accountAddress": "Hesabının adresini yaz, örneğin https://sirket.zendesk.com.",
+      "needsOwnClient": "Bu çalışma alanında o adres için henüz bir uygulama yok. Bağlayıcıları yöneten biri bunu Kendi OAuth uygulamanı kullan bölümünden ekler."
     },
     "wiki": {
       "githubNoNotes": "Bu bağlantıda Markdown notu yok.",

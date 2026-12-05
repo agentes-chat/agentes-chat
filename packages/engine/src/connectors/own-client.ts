@@ -4,7 +4,9 @@ import { sealSecret } from "../crypto";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import { assertPublicHttpsUrl } from "../net-guard";
 import { requirePermission } from "../organizations";
+import { CONNECTOR_CATALOG } from "./catalog";
 import { oauthRedirectUri } from "./connections";
+import { NATIVE_SERVICES } from "./native/services";
 import { authServerMetadata, clientAad, discoveryFailed, type McpOAuthDeps, probeMcpServer } from "./oauth-mcp";
 
 const { oauthClients, connectorConnections } = schema;
@@ -22,8 +24,45 @@ export interface OwnOAuthClient {
   client: { clientId: string; hasSecret: boolean; scopes: string | null } | null;
 }
 
+/**
+ * A connector of our own that signs in at the account's own address (Zendesk, ADR 0170 addendum 2026-12-04): that
+ * address is the issuer, and its endpoints are the catalog's paths there. Nothing is asked of the network: an admin
+ * creates the client at the vendor (a local OAuth client), which lists no metadata.
+ */
+export function accountAddressIssuer(typed: string) {
+  for (const def of Object.values(CONNECTOR_CATALOG)) {
+    if (!def.accountAddress || !def.oauth) continue;
+    const address = NATIVE_SERVICES[def.id]?.address?.(typed);
+    if (!address) continue;
+    return {
+      connector: def.id,
+      issuer: address,
+      meta: {
+        issuer: address,
+        authorization_endpoint: new URL(def.oauth.authorizeUrl, address).toString(),
+        token_endpoint: new URL(def.oauth.tokenUrl, address).toString(),
+        token_endpoint_auth_methods_supported: ["client_secret_post"],
+      },
+    };
+  }
+  return null;
+}
+
+/** The workspace's own client for an account's address (`accountAddressIssuer`), when an admin saved one. */
+export async function ownClientAt(db: McpOAuthDeps["db"], orgId: string, address: string) {
+  const [row] = await db
+    .select()
+    .from(oauthClients)
+    .where(
+      and(eq(oauthClients.orgId, orgId), eq(oauthClients.issuer, address), eq(oauthClients.providedByPerson, true)),
+    );
+  return row ?? null;
+}
+
 /** The server's authorization server and its metadata; refused when it doesn't sign in with OAuth. */
 async function issuerOf(deps: McpOAuthDeps, serverUrl: string) {
+  const account = accountAddressIssuer(serverUrl);
+  if (account) return account;
   const url = await assertPublicHttpsUrl(serverUrl.trim(), deps.resolveHost, { localMcp: true });
   const probe = await probeMcpServer(deps, url.toString());
   if (probe.kind !== "oauth") throw new ValidationError("This server doesn't sign in with OAuth", "connector.no_oauth");
