@@ -246,6 +246,9 @@ describe("GitHub's manifest flow", () => {
       "discussion",
       "discussion_comment",
       "check_run",
+      // Routines only: commits pushed and releases published.
+      "push",
+      "release",
     ]);
     // GitHub can't deliver to plain http; a long host keeps the name within GitHub's 34 characters.
     expect(githubAppManifest("http://192.168.0.10:3000").hook_attributes.active).toBe(false);
