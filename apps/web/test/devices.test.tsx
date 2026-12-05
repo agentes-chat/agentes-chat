@@ -1562,7 +1562,7 @@ describe("A device's page", () => {
 
   test("an admin turns every computer's help off for the workspace from the devices list", async () => {
     const { state } = await open(`/org/${ORG_ID}/settings/devices`);
-    const all = screen().getByRole("switch", { name: "Computers help when the team's is full or away" });
+    const all = screen().getByRole("switch", { name: "Computers help when the team's computer is full or away" });
     expect(all.getAttribute("aria-checked")).toBe("true");
     await click(all);
     await settle(4);

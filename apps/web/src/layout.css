@@ -9599,32 +9599,21 @@ html:not([data-pointer]) .machine-connect__toggle:focus-visible {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.computers-agent {
-  flex-wrap: wrap;
-}
-.computers-agent__main {
-  flex: 1 1 200px;
-  min-width: 0;
-  gap: 4px;
-}
+/* Which computer each agent uses: a select, or the computer it uses as plain words where the viewer can't pick. */
 .computers-agent__pick {
-  flex: none;
   min-width: 180px;
 }
 .computers-agent__value {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
   font-weight: 600;
 }
 .computers-agent__value--ro {
-  height: 30px;
-  padding: 0 10px 0 8px;
-  border-radius: var(--radius-full);
-  background: var(--surface-sunken);
-  color: var(--ink2);
-  font-size: 12.5px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
 }
 
 /* The computer page. */
