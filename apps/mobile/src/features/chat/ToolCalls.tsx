@@ -19,6 +19,7 @@ import {
   callLogo,
   formatDuration,
   formatLineTime,
+  leftOutLine,
   oneCall,
   quietLine,
   quietWork,
@@ -839,9 +840,18 @@ export function SavedTools({
       : null;
   const items = work ? toolItemsSaved(work) : [];
   const switched = runData?.run?.accountSwitch;
-  // It went on with another account: said here, never in the chat.
+  // It went on with another account, or left out some of its agent's own MCP servers: said here, never in the chat.
   const blockItems: BlockItem[] = [
     ...(switched ? [{ kind: "note" as const, key: "account", node: <AccountSwitchLine move={switched} /> }] : []),
+    ...(work?.leftOut ?? []).map((l) => ({
+      kind: "note" as const,
+      key: `left-out-${l.name}`,
+      node: (
+        <Text variant="footnote" tone="muted">
+          {leftOutLine(t, l)}
+        </Text>
+      ),
+    })),
     ...blockItemsOf(items, t, language, logo),
   ];
   // Nothing more to show than the message does: no tools (lookups and reactions aren't counted), or only the ones
