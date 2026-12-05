@@ -42410,6 +42410,9 @@
   "errors.routine.slackChannelInvalid": {
     "value": "{{channel}} isn't a Slack channel ID. Copy it from the channel's About, like C0123ABCD."
   },
+  "errors.routine.botUnknown": {
+    "value": "That bot or Slack app isn't connected to this workspace anymore. Pick another one."
+  },
   "errors.routine.githubRepoNotAllowed": {
     "value": "The agent can't use {{repo}}. Add it to the agent's repositories, or take it out here."
   },

@@ -18126,6 +18126,7 @@ export const en = {
       githubRepoInvalid: "Write each repository as owner/name ({{repo}} isn't one).",
       githubAuthorInvalid: "{{login}} isn't a GitHub username. Check how it's written.",
       slackChannelInvalid: "{{channel}} isn't a Slack channel ID. Copy it from the channel's About, like C0123ABCD.",
+      botUnknown: "That bot or Slack app isn't connected to this workspace anymore. Pick another one.",
       githubRepoNotAllowed: "The agent can't use {{repo}}. Add it to the agent's repositories, or take it out here.",
       webhookPaused: "Turn the routine on to test it.",
       groupByInvalid: "Write a path such as conversation.id, with a field name between each dot.",

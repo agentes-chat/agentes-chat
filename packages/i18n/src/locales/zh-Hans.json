@@ -16743,6 +16743,7 @@
       "githubRepoInvalid": "请按 owner/name 的格式填写每个仓库（{{repo}} 不是）。",
       "githubAuthorInvalid": "{{login}} 不是 GitHub 用户名。请检查拼写。",
       "slackChannelInvalid": "{{channel}} 不是 Slack 频道 ID。请从频道的“关于”中复制，例如 C0123ABCD。",
+      "botUnknown": "该机器人或 Slack 应用已不再连接到此工作区。请选择其他的。",
       "githubRepoNotAllowed": "智能体不能使用 {{repo}}。请把它加入智能体的仓库，或从这里移除。",
       "webhookPaused": "请开启例行工作后再测试。",
       "groupByInvalid": "请输入类似 conversation.id 的路径，每个点之间都要有字段名。",

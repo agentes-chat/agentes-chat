@@ -270,7 +270,13 @@ export type RoutineTrigger =
    * event's channel ID it listens to (null: every channel). `connection`: the Telegram bot or Slack app (its
    * connection's id) it listens to (null: every one of the workspace).
    */
-  | { type: "event"; event: RoutineEvent; github?: GitHubRoutineFilter; channel: string | null; connection: string | null }
+  | {
+      type: "event";
+      event: RoutineEvent;
+      github?: GitHubRoutineFilter;
+      channel: string | null;
+      connection: string | null;
+    }
   /** A one-off (reminders): fires once at `at`, then the routine is done (inactive). */
   | { type: "once"; at: string; timezone: string; description: string }
   /**
