@@ -10,6 +10,7 @@ import type {
   WebhookProvider,
 } from "../api/types";
 import { clockAt, whenAt } from "./format";
+import { isGitHubPrEvent } from "./routine-github";
 
 /** How a run went, as its pixel and words say it. */
 export type RunStatus = "ok" | "silent" | "failed" | "skipped";
@@ -449,11 +450,14 @@ export function busyOnComputer(
     : { key: "routines.busyAnyComputer", values: { count: perDay } };
 }
 
-/** The service whose webhook brings an event (the engine's `EVENT_WEBHOOK`); null for one made here. */
+/**
+ * The service whose webhook brings an event (the engine's `EVENT_WEBHOOK`); null for one made here, or one only the
+ * GitHub App's webhook brings (review submitted, issues, pushes, failed checks, releases), which needs none here.
+ */
 export const eventWebhook = (event: RoutineEvent): WebhookProvider | null =>
   event === "sentry.issue_created"
     ? "sentry"
-    : event.startsWith("github.") || event === "deploy.succeeded"
+    : isGitHubPrEvent(event) || event === "deploy.succeeded"
       ? "github"
       : null;
 
