@@ -336,3 +336,97 @@ test("a dialog body's parts fill it: a select in a form's column is the column's
   );
   expect(document.querySelector(".ac-dialog__body")).toBeTruthy();
 });
+
+/*
+ * Worst cases through the new frames: CI's geometry check lays these screens out at 1280, 320 and 390 (the capture
+ * preload saves them), so a long German word, a 40-character name or a count in the thousands that breaks a frame
+ * fails there.
+ */
+describe("worst cases", () => {
+  const snap = () => (globalThis as { geometrySnapshot?: () => void }).geometrySnapshot?.();
+
+  test("a dialog with sections, a section's long title and action, rows with a face, a sub line and what opens under them", async () => {
+    render(
+      <KitWords
+        value={{
+          close: "Schließen",
+          more: "Weitere Optionen",
+          discardChanges: "Änderungen verwerfen?",
+          discard: "Verwerfen",
+          keepEditing: "Weiter bearbeiten",
+        }}
+      >
+        <Dialog
+          open
+          onOpenChange={() => {}}
+          title="Einstellungen für diesen Mac und alle Arbeitsbereiche"
+          size="lg"
+          unsaved
+        >
+          <DialogSections
+            label="Bereiche"
+            sections={[
+              { value: "a", label: "Ordner und Werkzeuge der Agenten" },
+              { value: "b", label: "Benachrichtigungseinstellungen" },
+              { value: "c", label: "Aktivität" },
+            ]}
+            value="a"
+            onValueChange={() => {}}
+          >
+            <Section
+              title="Programme, die auf diesem Mac nicht installiert sind"
+              info={{ name: "Über Programme", text: "Was die Agenten hier benutzen können." }}
+              action={<Button size="sm">Erneut prüfen</Button>}
+            >
+              <SettingRow
+                title="Maximilian-Alexander Wolfeschlegelsteinhausen"
+                sub="maximilian.wolfeschlegelsteinhausen@beispiel.example.com"
+                lead={<span style={{ display: "inline-block", width: 24, height: 24 }} />}
+                under={<p>Wird von 12.480 Agenten in 1.204 Arbeitsbereichen benutzt</p>}
+              >
+                <Button size="sm">Erneut anmelden</Button>
+              </SettingRow>
+            </Section>
+            <Section title="Erweitert" divider>
+              <Disclosure
+                summary="Erweiterte Einstellungen für lange Aufgaben"
+                reset={{ label: "Auf Standard zurücksetzen", onReset: () => {} }}
+              >
+                <p>Lange Aufgaben</p>
+              </Disclosure>
+            </Section>
+          </DialogSections>
+        </Dialog>
+      </KitWords>,
+    );
+    await tick();
+    await pressScrim();
+    snap();
+    expect(body().getByRole("alert").textContent).toContain("Änderungen verwerfen?");
+  });
+
+  test("a bulk bar with a long count and long actions, and a talk line with long names", () => {
+    render(
+      <>
+        <EventPill
+          variant="talk"
+          mark={<span style={{ display: "inline-block", width: 18, height: 18 }} />}
+          state={{ label: "wartet auf dich", tone: "waiting" }}
+        >
+          Maximilian-Alexander fragte Wolfeschlegelsteinhausen-Bergmann
+        </EventPill>
+        <BulkBar
+          label="Ausgewählte Unterhaltungen"
+          count="12.480 ausgewählt"
+          selectAll={{ label: "Alle 12.480 auswählen", checked: "indeterminate", onToggle: () => {} }}
+          clear={{ label: "Auswahl aufheben", onClear: () => {} }}
+        >
+          <Button size="sm">Unterhaltungen schließen</Button>
+          <Button size="sm">Archivieren</Button>
+        </BulkBar>
+      </>,
+    );
+    snap();
+    expect(body().getByRole("toolbar")).toBeTruthy();
+  });
+});
