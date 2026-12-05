@@ -580,6 +580,25 @@ export const CONNECTOR_CATALOG: Record<string, ConnectorDefinition> = {
       },
     },
   },
+  "slack-app": {
+    id: "slack-app",
+    category: "social",
+    label: "Slack",
+    description: "A Slack app of yours: people message its bot, and agents answer in Slack.",
+    serverUrl: "https://slack.com/api",
+    auth: ["api_key"],
+    native: true,
+    scopes: {
+      "messages.read": s("Read messages", "List the bot's channels and read what people wrote to it."),
+      "messages.write": s("Send messages", "Send messages as the bot to the channels and conversations it is in."),
+    },
+    tools: {
+      list_channels: { scope: "messages.read", ours: true },
+      read_messages: { scope: "messages.read", ours: true },
+      send_message: { scope: "messages.write", ours: true },
+      add_reaction: { scope: "messages.write", ours: true },
+    },
+  },
 };
 
 /** Our scope string for a connector scope, as stored in `agent_scopes`: `github:pr.merge`. */

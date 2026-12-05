@@ -4212,6 +4212,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("connectors.completeOAuth", orgId, input);
         throw new Error("the web app finishes OAuth in the callback");
       },
+      slackAppManifest: async () => ({ manifest: { display_information: { name: "Agentes" } } }),
       composioUsage: async () => structuredClone(state.composioUsage ?? { calls: 0, limit: null, month: "2026-11" }),
       rename: async (orgId, connectionId, label) => {
         log("connectors.rename", orgId, connectionId, label);

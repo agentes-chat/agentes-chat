@@ -9097,6 +9097,14 @@
       "label": "Outils d'écriture",
       "description": "Utiliser les outils d'écriture. Ceux marqués sensibles demandent toujours une approbation."
     },
+    "slack_app_messages_read": {
+      "label": "Lire les messages",
+      "description": "Lister les canaux du bot et lire ce que les gens lui ont écrit."
+    },
+    "slack_app_messages_write": {
+      "label": "Envoyer des messages",
+      "description": "Envoyer des messages en tant que bot dans les canaux et conversations où il se trouve."
+    },
     "telegram_messages_read": {
       "label": "Lire les messages",
       "description": "Lister les discussions du bot et lire ce qu'on lui a écrit ou là où il se trouve."
@@ -10021,6 +10029,31 @@
         "text": "Tous les jours à 9 h, seulement si elle change.",
         "prompt": "Ouvrez cette page : (collez l'adresse ici). Si quelque chose d'important a changé depuis la dernière fois, dites quoi."
       },
+      "slackDm": {
+        "name": "Répondre aux messages privés Slack",
+        "text": "Quand quelqu'un écrit à l'app Slack, l'agent répond dans la même conversation.",
+        "prompt": "Quelqu'un a envoyé un message privé à l'app Slack. Réponds-lui avec l'outil send_message de Slack, dans le canal et le fil d'où vient l'événement (utilise le reply_thread_ts de l'événement). Sois bref et utile."
+      },
+      "slackQuestions": {
+        "name": "Répondre aux questions dans un canal Slack",
+        "text": "Quand quelqu'un écrit dans un canal où se trouve l'app Slack, l'agent répond si c'est une question à laquelle il peut aider.",
+        "prompt": "Lis le nouveau message du canal Slack. Si c'est une question à laquelle tu peux répondre, réponds dans son fil avec l'outil send_message de Slack (utilise le channel et le ts de l'événement comme thread_ts). Si ce n'est pas une question, ou si tu ne peux pas aider, ne fais rien et ne publie rien."
+      },
+      "slackMention": {
+        "name": "Répondre quand on est mentionné dans Slack",
+        "text": "Quand quelqu'un mentionne l'app Slack dans un canal, l'agent répond dans ce fil.",
+        "prompt": "Quelqu'un a mentionné l'app Slack dans un canal. Réponds-lui avec l'outil send_message de Slack, dans le fil d'où vient l'événement (utilise le channel et le reply_thread_ts de l'événement). Sois bref et utile."
+      },
+      "slackReaction": {
+        "name": "Agir sur une réaction Slack",
+        "text": "Quand quelqu'un réagit à un message dans un canal où se trouve l'app Slack, l'agent décide quoi faire.",
+        "prompt": "Quelqu'un a réagi à un message Slack (l'événement contient le nom de la réaction, le texte du message, son channel et son ts). Si la réaction est white_check_mark, crée ici une tâche à partir de ce message. Pour toute autre réaction, ne fais rien."
+      },
+      "slackWelcome": {
+        "name": "Accueillir les nouveaux membres d'un canal Slack",
+        "text": "Quand quelqu'un rejoint un canal où se trouve l'app Slack, l'agent l'y accueille.",
+        "prompt": "Quelqu'un a rejoint un canal Slack (l'événement contient son ID d'utilisateur dans from et l'ID du canal dans channel). Publie un court message de bienvenue chaleureux dans ce canal avec l'outil send_message de Slack, en le mentionnant sous la forme <@ID utilisateur>, et dis en une ligne à quoi sert le canal si tu le sais."
+      },
       "newTask": {
         "name": "Trier les nouvelles tâches",
         "text": "À la création d'une tâche, l'agent la vérifie.",
@@ -10081,6 +10114,14 @@
       },
       "telegram": {
         "message": "Message au bot Telegram"
+      },
+      "slack": {
+        "message": "Message à Slack (privé ou mention)",
+        "dm": "Message privé sur Slack",
+        "mention": "Mentionné dans Slack",
+        "channel_message": "Message dans un canal Slack",
+        "reaction": "Réaction dans Slack",
+        "member_joined": "Quelqu'un a rejoint un canal Slack"
       }
     },
     "when": {
@@ -10139,6 +10180,8 @@
       "timezone": "Fuseau horaire",
       "event": "Événement",
       "eventHelp": "Arrive par les connecteurs de {{org}}. L'agent reçoit l'événement comme contexte.",
+      "slackChannel": "Canal Slack",
+      "slackChannelHelp": "Seuls les événements de ce canal la déclenchent. Collez l'ID du canal (dans Slack : nom du canal › À propos, tout en bas, comme C0123ABCD). Vide : tous les canaux où se trouve l'app.",
       "cancel": "Annuler",
       "create": "Créer la routine",
       "created": "Routine créée.",
@@ -15440,6 +15483,10 @@
         "2": "Interroger les données pour répondre",
         "3": "Ne modifie jamais rien"
       },
+      "slack_app": {
+        "1": "Lire ce que les gens écrivent au bot",
+        "2": "Envoyer des messages en tant que bot"
+      },
       "telegram": {
         "1": "Lire ce qu'on écrit au bot",
         "2": "Envoyer des messages et des fichiers en tant que bot",
@@ -15621,6 +15668,7 @@
       "pinterest": "Épingles, tableaux et statistiques Pinterest.",
       "reddit": "Publications, commentaires et communautés Reddit.",
       "whatsapp": "Messages et modèles WhatsApp Business.",
+      "slack_app": "Une app Slack à vous : les gens écrivent à son bot et les agents répondent dans Slack.",
       "telegram": "Un bot Telegram à vous : ses discussions, groupes et canaux.",
       "x": "Les posts de votre compte X : écrire, lire les mentions et chercher.",
       "threads": "Les posts et réponses de votre compte Threads.",
@@ -16793,6 +16841,13 @@
         "git": "Le jeton que le serveur accepte comme mot de passe git. S’il demande un nom d’utilisateur, saisissez username:token."
       }
     },
+    "slackApp": {
+      "token": "Jeton du bot",
+      "signingSecret": "Secret de signature (signing secret)",
+      "copyManifest": "Copier le manifest de l'app",
+      "manifestCopied": "Manifest copié",
+      "steps": "1. Copiez ici le manifest de l'app. 2. Sur api.slack.com/apps, choisissez Create New App, From a manifest, et collez-le : il configure le bot, ses autorisations et l'adresse des événements. 3. Installez l'app puis collez ici son Bot User OAuth Token (xoxb-…), avec le signing secret de Basic Information. Le serveur doit être accessible depuis internet."
+    },
     "telegram": {
       "token": "Jeton du bot",
       "steps": "Dans Telegram, ouvrez @BotFather, envoyez /newbot, choisissez un nom et un identifiant qui finit par « bot », puis collez ici le jeton qu'il vous donne. Pour lire un groupe, ajoutez-y le bot. Pour publier dans un canal, faites-en un admin."
@@ -17746,6 +17801,7 @@
       "agentNotInChannel": "Ajoutez d'abord l'agent à la conversation.",
       "githubRepoInvalid": "Écrivez chaque dépôt sous la forme propriétaire/nom ({{repo}} n'en est pas un).",
       "githubAuthorInvalid": "{{login}} n'est pas un nom d'utilisateur GitHub. Vérifiez l'orthographe.",
+      "slackChannelInvalid": "{{channel}} n'est pas un ID de canal Slack. Copiez-le depuis la section À propos du canal, comme C0123ABCD.",
       "githubRepoNotAllowed": "L'agent ne peut pas utiliser {{repo}}. Ajoutez-le aux dépôts de l'agent, ou retirez-le d'ici.",
       "webhookPaused": "Activez la routine pour la tester.",
       "groupByInvalid": "Saisissez un chemin comme conversation.id, avec un nom de champ entre chaque point.",

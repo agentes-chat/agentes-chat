@@ -1331,6 +1331,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           })
         ).authorizeUrl,
       composioUsage: (orgId) => request<ComposioUsage>(`${org(orgId)}/usage/composio`),
+      slackAppManifest: (orgId, name) =>
+        request<{ manifest: Record<string, unknown> }>(
+          `${org(orgId)}/connectors/slack-app/manifest${name ? `?name=${encodeURIComponent(name)}` : ""}`,
+        ),
       completeOAuth: (orgId, input) =>
         request<{ connectionId: string; connector: string; outcome?: ConnectOutcome; returnTo?: string }>(
           `${org(orgId)}/connectors/oauth/complete`,

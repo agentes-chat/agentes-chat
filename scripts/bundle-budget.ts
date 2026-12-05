@@ -11,15 +11,19 @@ export const BUDGET = {
   /**
    * The entry and every chunk index.html preloads with it: what runs before anything shows (785: an agent's face no
    * longer imports the sky's module, which imports the face, so the bundler splits the sky's code into chunks of its
-   * own; the same code in more files, ADR 0084 §26; 786: the English words of an agent's tool servers, ADR 0032).
+   * own; the same code in more files, ADR 0084 §26; 786: the English words of an agent's tool servers, ADR 0032; 787: the
+   * Slack app connector's English words and connect form, ADR 0269).
    */
-  startJs: 786,
+  startJs: 787,
   /** The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135). */
   startCss: 119,
   /** Any one script of the app, a page's or a library's (not the diagram frame's own files). */
   chunk: 225,
-  /** One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135). */
-  locale: 365,
+  /**
+   * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
+   * the Slack triggers' and templates' words, ADR 0269).
+   */
+  locale: 366,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

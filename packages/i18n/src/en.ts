@@ -9550,6 +9550,14 @@ export const en = {
       label: "Write tools",
       description: "Use the write tools. Those marked sensitive always ask for approval.",
     },
+    slack_app_messages_read: {
+      label: "Read messages",
+      description: "List the bot's channels and read what people wrote to it.",
+    },
+    slack_app_messages_write: {
+      label: "Send messages",
+      description: "Send messages as the bot to the channels and conversations it is in.",
+    },
     telegram_messages_read: {
       label: "Read messages",
       description: "List the bot's chats and read what people wrote to it or where it is.",
@@ -10452,6 +10460,36 @@ export const en = {
         prompt:
           "Open this page: (paste the address here). If something important changed since last time, say what changed.",
       },
+      slackDm: {
+        name: "Answer Slack direct messages",
+        text: "When someone writes to the Slack app, the agent answers in the same conversation.",
+        prompt:
+          "Someone sent a direct message to the Slack app. Answer them with the Slack send_message tool, in the channel and thread the event came from (use the event's reply_thread_ts). Keep it short and helpful.",
+      },
+      slackQuestions: {
+        name: "Answer questions in a Slack channel",
+        text: "When someone writes in a channel the Slack app is in, the agent answers if it's a question it can help with.",
+        prompt:
+          "Read the new message in the Slack channel. If it is a question you can answer, reply in its thread with the Slack send_message tool (use the event's channel and ts as thread_ts). If it is not a question, or you can't help, do nothing and don't post.",
+      },
+      slackMention: {
+        name: "Answer when mentioned in Slack",
+        text: "When someone mentions the Slack app in a channel, the agent answers in that thread.",
+        prompt:
+          "Someone mentioned the Slack app in a channel. Answer them with the Slack send_message tool, in the thread the event came from (use the event's channel and reply_thread_ts). Keep it short and helpful.",
+      },
+      slackReaction: {
+        name: "Act on a Slack reaction",
+        text: "When someone reacts to a message in a channel the Slack app is in, the agent decides what to do.",
+        prompt:
+          "Someone reacted to a Slack message (the event has the reaction's name, the message's text, and its channel and ts). If the reaction is white_check_mark, create a task here from that message. For any other reaction, do nothing.",
+      },
+      slackWelcome: {
+        name: "Welcome new Slack channel members",
+        text: "When someone joins a channel the Slack app is in, the agent welcomes them there.",
+        prompt:
+          "Someone joined a Slack channel (the event has their user ID in from and the channel ID in channel). Post a short, friendly welcome in that channel with the Slack send_message tool, mentioning them as <@user ID>, and say in one line what the channel is for if you know.",
+      },
       newTask: {
         name: "Sort new tasks",
         text: "When a task is created, the agent reviews it.",
@@ -10507,6 +10545,12 @@ export const en = {
       "issue.created": "Task created in agentes",
       "deploy.succeeded": "Deploy finished",
       "telegram.message": "Message to the Telegram bot",
+      "slack.message": "Message to Slack (direct or mention)",
+      "slack.dm": "Direct message to Slack",
+      "slack.mention": "Mentioned in Slack",
+      "slack.channel_message": "Message in a Slack channel",
+      "slack.reaction": "Reaction in Slack",
+      "slack.member_joined": "Someone joined a Slack channel",
     },
     when: { event: "When: {{event}}" },
     /** A GitHub pull request routine's filters, under its event in the form. */
@@ -10558,6 +10602,9 @@ export const en = {
       timezone: "Time zone",
       event: "Event",
       eventHelp: "Comes through {{org}}'s connectors. The agent gets the event as context.",
+      slackChannel: "Slack channel",
+      slackChannelHelp:
+        "Only this channel's events start it. Paste the channel ID (in Slack: channel name › About, at the bottom, like C0123ABCD). Empty: every channel the app is in.",
       cancel: "Cancel",
       create: "Create routine",
       created: "Routine created.",
@@ -15591,6 +15638,10 @@ export const en = {
         ask: "Sending messages always asks for your approval",
       },
       database: { "1": "See the tables", "2": "Query the data to answer", "3": "Never changes anything" },
+      slack_app: {
+        "1": "Read what people write to the bot",
+        "2": "Send messages as the bot",
+      },
       telegram: {
         "1": "Read what people write to the bot",
         "2": "Send messages and files as the bot",
@@ -15774,6 +15825,7 @@ export const en = {
       pinterest: "Pinterest pins, boards and analytics.",
       reddit: "Reddit posts, comments and communities.",
       whatsapp: "WhatsApp Business messages and templates.",
+      slack_app: "A Slack app of yours: people message its bot, and agents answer in Slack.",
       telegram: "A Telegram bot of yours: its chats, groups and channels.",
       x: "Posts on your X account: write, read mentions and search.",
       threads: "Posts and replies on your Threads account.",
@@ -16973,6 +17025,14 @@ export const en = {
         git: "The token the server takes as git's password. If it wants a username, type username:token.",
       },
     },
+    slackApp: {
+      token: "Bot token",
+      signingSecret: "Signing secret",
+      copyManifest: "Copy the app manifest",
+      manifestCopied: "Manifest copied",
+      steps:
+        "1. Copy the app manifest here. 2. In api.slack.com/apps choose Create New App, From a manifest, and paste it: it sets the bot, its permissions and the events address. 3. Install the app, then paste its Bot User OAuth Token (xoxb-…) here, with the signing secret from Basic Information. The server must be reachable from the internet.",
+    },
     telegram: {
       token: "Bot token",
       steps:
@@ -17904,6 +17964,7 @@ export const en = {
       agentNotInChannel: "Add the agent to the conversation first.",
       githubRepoInvalid: "Write each repository as owner/name ({{repo}} isn't one).",
       githubAuthorInvalid: "{{login}} isn't a GitHub username. Check how it's written.",
+      slackChannelInvalid: "{{channel}} isn't a Slack channel ID. Copy it from the channel's About, like C0123ABCD.",
       githubRepoNotAllowed: "The agent can't use {{repo}}. Add it to the agent's repositories, or take it out here.",
       webhookPaused: "Turn the routine on to test it.",
       groupByInvalid: "Write a path such as conversation.id, with a field name between each dot.",
