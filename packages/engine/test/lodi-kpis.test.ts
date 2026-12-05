@@ -220,7 +220,7 @@ describe("naming them on one card", () => {
     const report = await insertMessage(f.db, {
       orgId: f.org.id,
       channelId: f.general.id,
-      author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1 },
+      author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
       body: "Vendas de ontem: R$ 3.600\nPedidos: 41",
     });
     await f.db.insert(schema.routineRuns).values({
