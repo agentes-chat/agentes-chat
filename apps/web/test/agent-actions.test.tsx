@@ -67,7 +67,7 @@ const page = (over: Partial<AgentAction> = {}) =>
   action({
     id: "act-3",
     kind: "wiki.page_created",
-    target: { type: "page", id: "pg-9", title: "Prompt por evento" },
+    target: { type: "wiki_page", id: "pg-9", title: "Prompt por evento" },
     params: { title: "Prompt por evento" },
     ...over,
   });
