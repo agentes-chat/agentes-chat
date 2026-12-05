@@ -57,7 +57,31 @@ export type TeamWeekRow =
   /** An agent idle for four weeks, with no routine and no open task: a settings proposal to archive it. */
   | { id: string; kind: "retire"; agentId: string; proposalId: string }
   /** An agent on a large model whose work is light: a settings proposal for the next model down. */
-  | { id: string; kind: "model"; agentId: string; proposalId: string; from: string; to: string };
+  | { id: string; kind: "model"; agentId: string; proposalId: string; from: string; to: string }
+  /**
+   * A number the reader named as telling them their week went well, as it read at the slot (`before`: the week
+   * before; `change`: percent on it, rounded). It leads the card and opens where it comes from.
+   */
+  | {
+      id: string;
+      kind: "kpi";
+      kpiId: string;
+      name: string;
+      value: number;
+      prefix?: string;
+      suffix?: string;
+      before: number | null;
+      change: number | null;
+      higherIsBetter: boolean;
+      place: KpiPlace | null;
+    };
+
+/** Where a number's row opens: its widget's board, its routine's report, or the agent whose query reads it. */
+export type KpiPlace =
+  | { to: "board"; dashboardId: string }
+  | { to: "channel"; channelId: string }
+  | { to: "dm"; agentId: string; channelId: string }
+  | { to: "agent"; agentId: string };
 
 /** The causes of a stuck row this build words. */
 export const STUCK_CAUSES = ["budget", "plan", "computer", "key", "ai", "other"] as const;
@@ -82,11 +106,18 @@ export interface TeamWeekCard {
   done: Record<string, { byUserId: string; at: string; routineId?: string }>;
   /** Rows put away alone, by row id. Apart from `done`, which builds from before it read as applied. */
   skipped?: Record<string, { byUserId: string; at: string }>;
+  /** Rows whose kind the reader said "Less of this" to (each is in `skipped` too). */
+  less?: Record<string, { byUserId: string; at: string }>;
+  /** The week's card: a few sentences on top, from the server's facts alone. */
+  lead?: string;
   dismissedAt: string | null;
 }
 
-/** "Agora não" for the card, a row applied, or one suggestion put away alone (`skip`, "Dispensar"). */
-export type TeamWeekAct = { dismiss: true } | { rowId: string; text?: string; skip?: true };
+/**
+ * "Agora não" for the card, a row applied, one suggestion put away alone (`skip`, "Dispensar"), or that kind of row
+ * stopped for the reader (`less`, "Menos disso").
+ */
+export type TeamWeekAct = { dismiss: true } | { rowId: string; text?: string; skip?: true; less?: true };
 
 /** The row kinds this build words and applies. A newer server's other kinds are left off the card. */
 const ROW_KINDS: readonly TeamWeekRow["kind"][] = [
@@ -101,10 +132,11 @@ const ROW_KINDS: readonly TeamWeekRow["kind"][] = [
   "stuck",
   "retire",
   "model",
+  "kpi",
 ];
 
-/** What waits on the reader and what is stuck lead the card, whichever list they came in. */
-const LEADS: readonly TeamWeekRow["kind"][] = ["approvals", "waiting", "stuck"];
+/** The reader's own numbers, then what waits on them and what is stuck, lead the card, whichever list they came in. */
+const LEADS: readonly TeamWeekRow["kind"][] = ["kpi", "approvals", "waiting", "stuck"];
 const rank = (r: TeamWeekRow) => (LEADS.includes(r.kind) ? LEADS.indexOf(r.kind) : LEADS.length);
 
 const knownRows = (rows: unknown): TeamWeekRow[] =>
@@ -170,6 +202,33 @@ export function teamWeekRowState(
  */
 export const appliesInBulk = (row: TeamWeekRow) => !LEADS.includes(row.kind) && row.kind !== "retire";
 
+/** What an ended row says: put away by "Menos disso", put away alone, or nothing left to do. */
+export const teamWeekEndedKey = (card: Pick<TeamWeekCard, "less">, row: TeamWeekRow, state: TeamWeekRowState) =>
+  state === "gone"
+    ? "teamWeek.gone"
+    : row.kind === "kpi"
+      ? "teamWeek.kpi.stopped"
+      : card.less?.[row.id]
+        ? "teamWeek.lessDone"
+        : "teamWeek.skipped";
+
+/**
+ * The one way out at the end of a row that opens a place: "Less of this" stops its kind, and a number the reader named
+ * is stopped alone ("Stop tracking").
+ */
+export const teamWeekLessOf = (
+  row: TeamWeekRow,
+): { key: "teamWeek.kpi.stop" | "teamWeek.less"; act: { skip: true } | { less: true } } =>
+  row.kind === "kpi"
+    ? { key: "teamWeek.kpi.stop", act: { skip: true } }
+    : { key: "teamWeek.less", act: { less: true } };
+
+/**
+ * Whether the card shows its counts and what worked: the week's. The day's says only what is worth the reader's time
+ * (a card from before it still holds counts).
+ */
+export const teamWeekShowsCounts = (card: Pick<TeamWeekCard, "period">) => card.period !== "day";
+
 /** Rows with "Dispensar": a suggestion its reader can put away for good, alone. */
 export const skipsAlone = (row: TeamWeekRow) =>
   row.kind === "retire" || row.kind === "model" || row.kind === "unanswered";
@@ -209,14 +268,11 @@ export function teamWeekGroups(rows: readonly TeamWeekRow[]): TeamWeekGroup[] {
 }
 
 /** Where a row's button goes when it opens a screen in place of applying a fix. Null: it applies. */
-export type TeamWeekPlace =
-  | { to: "waiting" }
-  | { to: "task"; number: number }
-  | { to: "dm"; agentId: string; channelId: string }
-  | { to: "channel"; channelId: string };
+export type TeamWeekPlace = { to: "waiting" } | { to: "task"; number: number } | KpiPlace;
 
 export function teamWeekRowPlace(row: TeamWeekRow): TeamWeekPlace | null {
   if (row.kind === "waiting") return { to: "waiting" };
+  if (row.kind === "kpi") return row.place;
   if (row.kind !== "stuck") return null;
   if (row.issueNumber != null) return { to: "task", number: row.issueNumber };
   return row.dm
@@ -248,6 +304,23 @@ export const dayText = (locale: string, day: number) =>
 
 type Say = (key: string, options?: Record<string, unknown>) => string;
 
+/** "R$ 18.400", "$3,600", "12%": a number the reader named, in their language, with its currency or unit. */
+export function kpiValueText(locale: string, row: { value: number; prefix?: string; suffix?: string }) {
+  const n = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(row.value);
+  const prefix = row.prefix ? `${row.prefix}${row.prefix.length > 1 ? "\u00a0" : ""}` : "";
+  const suffix = row.suffix ? `${row.suffix === "%" ? "" : "\u00a0"}${row.suffix}` : "";
+  return `${prefix}${n}${suffix}`;
+}
+
+/** How a number moved on last week, in plain words. */
+function kpiMoveText(say: Say, locale: string, row: Extract<TeamWeekRow, { kind: "kpi" }>) {
+  if (row.before === null) return say("teamWeek.kpi.first");
+  if (row.value === row.before) return say("teamWeek.kpi.same");
+  if (row.change === null || row.change === 0)
+    return say("teamWeek.kpi.from", { before: kpiValueText(locale, { ...row, value: row.before }) });
+  return say(row.change > 0 ? "teamWeek.kpi.up" : "teamWeek.kpi.down", { change: Math.abs(row.change) });
+}
+
 /** The card's title key: "Resumo do dia" or "Semana da equipe". */
 export const teamWeekTitleKey = (card: Pick<TeamWeekCard, "period">) =>
   card.period === "day" ? ("teamWeek.dayTitle" as const) : ("teamWeek.title" as const);
@@ -271,6 +344,12 @@ export function teamWeekRowText(t: TFunction, locale: string, row: TeamWeekRow, 
   const say = t as unknown as Say;
   const named = (id: string | null) => agentGrammar(n.agent(id));
   switch (row.kind) {
+    case "kpi":
+      return {
+        title: say("teamWeek.kpi.title", { name: row.name, value: kpiValueText(locale, row) }),
+        line: kpiMoveText(say, locale, row),
+        action: say("teamWeek.kpi.action"),
+      };
     case "approvals":
       return {
         title: say("teamWeek.approvals.title", { name: n.agent(row.agentId), count: row.approvalIds.length }),
