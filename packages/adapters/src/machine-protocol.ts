@@ -1675,7 +1675,10 @@ const APPEAL_URL =
 
 /** The appeal link a held account's text carries ("View details or appeal: https://claude.ai/…"), if any. */
 export function providerAppealUrl(text: string): string | undefined {
-  const url = APPEAL_URL.exec(text)?.[0]?.replace(/[.,;:!?]+$/, "");
+  // A CLI's error is short: a long text is cut before the match, so no input makes it slow.
+  let url = APPEAL_URL.exec(text.slice(0, 2000))?.[0] ?? "";
+  // The sentence's own end ("…/restricted?ref=x."), trimmed without a regex anchored at the end.
+  while (url && ".,;:!?".includes(url.at(-1) ?? "")) url = url.slice(0, -1);
   return url && url.length <= 500 ? url : undefined;
 }
 
