@@ -20,6 +20,7 @@ import { useToast } from "@/lib/toast";
  */
 
 const LazyConnectAiDialog = lazyDialog(() => import("./ConnectAi").then((m) => m.ConnectAiDialog));
+const LazyAddAccountDialog = lazyDialog(() => import("./ai/AddAccountDialog").then((m) => m.AddAccountDialog));
 const LazyConnectDialog = lazyDialog(() => import("./devices/ConnectDialog").then((m) => m.ConnectDialog));
 
 export interface ConnectAiRequest {
@@ -72,6 +73,11 @@ export interface ConnectAiRequest {
   onConnected?: (choice: AiChoice) => void;
   /** Opened from another dialog that closed for it ("Conectar outra IA"): its first screen's Back opens that one again. */
   onBack?: () => void;
+  /**
+   * "Add account" (Settings › AI accounts, "Add another" after a sign-in): one more account, whatever the agents think
+   * with (`AddAccountDialog`). With `start`, on that maker's sign-in.
+   */
+  account?: boolean;
 }
 
 /** How "Responder agora" went for a message, in this tab. */
@@ -163,19 +169,29 @@ export function ConnectAiProvider({
     <ConnectAiContext.Provider value={value}>
       {children}
       <Suspense fallback={null}>
-        {request && (
-          <LazyConnectAiDialog
+        {request?.account ? (
+          <LazyAddAccountDialog
             key={request.n}
-            request={request}
+            {...(request.start && request.start !== "key" ? { start: request.start } : {})}
             poll={poll ?? false}
-            settingUp={settingUp}
             onClose={() => setRequest(null)}
-            onConnected={(choice) => {
-              if (request.from) void answer(request.from);
-              request.onConnected?.(choice);
-            }}
-            onPairComputer={() => setPairing(true)}
+            {...(settingUp ? {} : { onPairComputer: () => setPairing(true) })}
           />
+        ) : (
+          request && (
+            <LazyConnectAiDialog
+              key={request.n}
+              request={request}
+              poll={poll ?? false}
+              settingUp={settingUp}
+              onClose={() => setRequest(null)}
+              onConnected={(choice) => {
+                if (request.from) void answer(request.from);
+                request.onConnected?.(choice);
+              }}
+              onPairComputer={() => setPairing(true)}
+            />
+          )
         )}
         {pairing && <LazyConnectDialog start={PAIR_START} onClose={() => setPairing(false)} />}
       </Suspense>

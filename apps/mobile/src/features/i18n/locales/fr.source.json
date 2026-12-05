@@ -8126,6 +8126,9 @@
   "aiHub.limits": {
     "value": "Limits"
   },
+  "aiHub.usage": {
+    "value": "Usage by agent"
+  },
   "aiHub.permissions": {
     "value": "Permissions"
   },

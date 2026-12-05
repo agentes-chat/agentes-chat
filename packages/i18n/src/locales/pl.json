@@ -12569,6 +12569,11 @@
     }
   },
   "aiAccounts": {
+    "addFlow": {
+      "title": "Dodaj konto AI",
+      "done": "Połączono {{label}}",
+      "another": "Dodaj kolejne konto {{brand}}"
+    },
     "held": {
       "state": "Wstrzymane",
       "note": "{{maker}} wstrzymał to konto. Odwołaj się albo wybierz inne konto dla jego agentów.",
