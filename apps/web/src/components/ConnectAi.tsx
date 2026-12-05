@@ -407,19 +407,20 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
     claudeGate: gateOf("claude"),
     plan: ownPlan,
   });
-  // Claude's gate decides what it opens on (no computer for Claude opens on the key): the dialog waits for it before
-  // it shows, so neither its tab nor a phone's sheet flips or grows once the gate comes. A gate with nothing to read,
-  // a failed read or one still out after `CATCH_UP_MS` opens on the plan.
-  const [waitedLong, setWaitedLong] = useState(false);
+  // Claude's gate decides what it opens on (no computer for Claude opens on the key): the dialog waits for its first
+  // reads before it shows, so neither its tab nor a phone's sheet flips or grows once they come. A gate still loading
+  // once they are in (no edition said yet), or reads still out after `CATCH_UP_MS`, opens on the plan, which says why.
+  // Once shown it stays: reads that start again later (another agent picked) never take the dialog away.
+  const [shown, setShown] = useState(false);
   const deciding =
+    !shown &&
     picked === null &&
     request.plan === undefined &&
     opening === null &&
-    !waitedLong &&
-    ((agents.length > 0 && !gates.failed) || (bare && !bareGates.failed));
+    ((agents.length > 0 && gates.reading) || (bare && bareGates.reading));
   useEffect(() => {
-    if (!deciding) return;
-    const timer = setTimeout(() => setWaitedLong(true), CATCH_UP_MS);
+    if (!deciding) return setShown(true);
+    const timer = setTimeout(() => setShown(true), CATCH_UP_MS);
     return () => clearTimeout(timer);
   }, [deciding]);
   const choice = picked ?? request.plan ?? opening ?? ownPlan ?? "claude";
