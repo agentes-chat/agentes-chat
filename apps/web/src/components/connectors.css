@@ -4,6 +4,8 @@
  * phone the button goes under that line, full width.
  */
 .store-item--step {
+  /* The connector mark's size (`.connector-icon`): the state line starts past it, on the name's edge. */
+  --store-mark: 36px;
   flex-wrap: wrap;
   gap: 0 var(--space-4);
   padding-block: var(--space-3);
@@ -17,7 +19,7 @@
 .store-item--step > .store-item__state {
   flex-basis: 100%;
   box-sizing: border-box;
-  padding-inline-start: calc(36px + var(--space-3));
+  padding-inline-start: calc(var(--store-mark) + var(--space-3));
   padding-top: var(--space-1);
   font-size: 13.5px;
   line-height: 19px;
