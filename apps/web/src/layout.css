@@ -15433,6 +15433,15 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .jev-steps__below {
   margin: 0;
 }
+/* Jev at another provider (ADR 0073 §11): form fields 16 apart, its buttons under them. */
+.jev-other {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.jev-other > .ac-acts {
+  flex-wrap: wrap;
+}
 /* The workspace's OpenRouter key on offer for Jev: the key's name and line, then the button that turns Jev on. */
 .jev-ready {
   display: flex;

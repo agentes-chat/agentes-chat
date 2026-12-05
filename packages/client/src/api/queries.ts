@@ -191,6 +191,8 @@ import type {
   IssuesView,
   JevKey,
   JevKeyInput,
+  JevTarget,
+  JevTargetInput,
   JoinRequest,
   LocalSpeech,
   Machine,
@@ -768,6 +770,28 @@ function useJevChange<T>(change: (api: ApiClient, input: T) => Promise<JevKey>, 
 }
 export const useSaveJevKey = () => useJevChange((api, input: JevKeyInput) => api.system.saveJev(input), true);
 export const useCheckJevKey = () => useJevChange<void>((api) => api.system.checkJev());
+export const useSaveJevModels = () =>
+  useJevChange(
+    (api, input: Pick<JevTarget, "model" | "visionModel" | "inputPrice">) => api.system.saveJevModels(input),
+    true,
+  );
+/**
+ * The decision models a provider lists for Jev (ADR 0073 §11), read once the provider is picked (and its address or
+ * account typed where it needs one). Off while `input` is null.
+ */
+export const useJevModels = (
+  input: (Pick<JevTargetInput, "provider" | "baseURL" | "accountId"> & { apiKey?: string }) | null,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.jev, "models", input],
+    queryFn: () => api.system.jevModels(input as NonNullable<typeof input>),
+    enabled: input !== null,
+    staleTime: 5 * 60_000,
+    retry: false,
+    meta: { quiet: true },
+  });
+};
 export const useRemoveJevKey = () => useJevChange<void>((api) => api.system.removeJev());
 
 /** The installation's GIPHY key (ADR 0091): `null` for everyone but its owner on a self-hosted server. */

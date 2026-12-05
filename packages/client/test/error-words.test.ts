@@ -430,6 +430,10 @@ test("a provider refused this server's own OAuth app: what's wrong and who fixes
  * hit goes in `KNOWN` instead.
  */
 const PLAIN_LINE = new Set([
+  // Jev at another provider (ADR 0073 §11): the form offers only the providers there are, and changes a model only
+  // on a key that is saved.
+  "jev_provider_invalid",
+  "jev_key_none",
   // "Pedir para falar" (talk asks): `refusalText` words the plan's refusal before `KNOWN`; the apps offer the ask only
   // on the person's own message.
   "audience.plan_owner_only",

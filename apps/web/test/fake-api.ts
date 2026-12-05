@@ -472,6 +472,8 @@ export interface FakeState {
    * `rate_limited`: the server's limit answers the first try (429), and the next one goes through.
    */
   jevVerdicts?: Record<string, "invalid" | "no_credit" | "rate_limited">;
+  /** What each provider lists for Jev (`system.jevModels`, ADR 0073 §11). */
+  jevModels?: Partial<Record<string, import("@agenteschat/client").JevModelList>>;
   /**
    * `system.gifKey`: the installation's GIPHY key (ADR 0091); unset = I'm not its owner on a self-hosted server
    * (null). Saving one makes GIFs available here (`media.gifsAvailable`), removing it takes them away.
@@ -1640,7 +1642,21 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const apiKey =
           typeof input === "string"
             ? input
-            : `sk-or-v1-${state.credentials.find((c) => c.id === input.credentialId)?.keyHint ?? "0000"}`;
+            : "apiKey" in input
+              ? input.apiKey
+              : `sk-or-v1-${state.credentials.find((c) => c.id === input.credentialId)?.keyHint ?? "0000"}`;
+        // Another provider (ADR 0073 §11): its target as the server shows it.
+        const target =
+          typeof input !== "string" && "apiKey" in input && input.provider
+            ? {
+                provider: input.provider,
+                baseURL: input.baseURL ?? null,
+                accountId: input.accountId ?? null,
+                model: input.model ?? null,
+                visionModel: input.visionModel ?? null,
+                inputPrice: input.inputPrice ?? null,
+              }
+            : null;
         const verdict = state.jevVerdicts?.[apiKey];
         if (verdict === "invalid") throw new ApiError(422, "jev_key_invalid", "TypeSafe didn't accept this key.");
         if (verdict === "rate_limited") {
@@ -1653,8 +1669,19 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           via: apiKey.startsWith("sk-or-") ? "openrouter" : "typesafe",
           hint: apiKey.slice(-4),
           state: verdict ?? "ok",
+          target,
         };
         return state.jev;
+      },
+      saveJevModels: async (input) => {
+        log("system.saveJevModels", input);
+        if (!state.jev?.target) throw new ApiError(409, "jev_key_none", "No key");
+        state.jev = { ...state.jev, target: { ...state.jev.target, ...input } };
+        return state.jev;
+      },
+      jevModels: async (input) => {
+        log("system.jevModels", input);
+        return state.jevModels?.[input.provider] ?? { models: [], listed: false };
       },
       checkJev: async () => {
         log("system.checkJev");

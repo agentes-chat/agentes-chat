@@ -1772,6 +1772,7 @@
       "without": "Без него агенты продолжают работать, а каждого вы зовёте через @.",
       "viaOpenRouter": "Лучше OpenRouter",
       "viaTypesafe": "Лучше TypeSafe",
+      "viaOther": "Другой провайдер",
       "later": "Сделать позже"
     },
     "budget": {
@@ -12427,7 +12428,55 @@
       "typesafeText": "Аккаунт в самом TypeSafe, с предоплаченным балансом.",
       "openrouter": "OpenRouter",
       "openrouterText": "С ключом OpenRouter, по той же цене.",
-      "connected": "Ключ уже подключён"
+      "connected": "Ключ уже подключён",
+      "other": "Другой провайдер",
+      "otherText": "OpenCode, Command Code, Cloudflare или адрес с тем же API."
+    },
+    "other": {
+      "provider": "Провайдер",
+      "providers": {
+        "opencode": "OpenCode Zen",
+        "opencodeText": "Оплата по использованию, с бесплатными моделями, пока они есть.",
+        "opencode-go": "OpenCode Go",
+        "opencode-goText": "В рамках вашего тарифа OpenCode Go.",
+        "commandcode": "Command Code",
+        "commandcodeText": "С ключом Command Code.",
+        "cloudflare": "Cloudflare Workers AI",
+        "cloudflareText": "Его модели решений Clef.",
+        "other": "Свой адрес",
+        "otherText": "Шлюз или сервер с API System One от TypeSafe."
+      },
+      "address": "Адрес",
+      "addressExample": "База API, как её показывает список моделей, например https://gateway.example.com/v1",
+      "account": "ID аккаунта",
+      "accountExample": "В панели Cloudflare, в разделе Workers AI. 32 буквы и цифры.",
+      "key": "Ключ API",
+      "token": "Токен API (Workers AI Read и Edit)",
+      "keysPage": "Создать ключ",
+      "model": "Модель решений",
+      "pickModel": "Выберите модель",
+      "reading": "Читаем модели провайдера…",
+      "typeModel": "Этот провайдер не показывает здесь модели решений: введите id модели.",
+      "vision": "Модель для скриншотов",
+      "visionHint": "С ней агенты находят кнопки на скриншоте. Без неё они ищут их иначе, а рамки на изображениях отключены.",
+      "noVision": "Нет",
+      "readsImages": "Читает изображения",
+      "pricePerM": "{{price}} $ за миллион токенов",
+      "price": "Цена ($ за миллион входных токенов)",
+      "priceHint": "Используется, только если провайдер не сообщает стоимость каждого вызова, чтобы сумма за месяц была верной. Пусто: считается бесплатным.",
+      "unpriced": "Пусто: вызовы считаются бесплатными.",
+      "priceInvalid": "Введите цену от 0 до 1000 или оставьте пустым.",
+      "endpointInvalid": "Этот адрес нельзя использовать. Укажите https://-адрес API или проверьте ID аккаунта.",
+      "modelInvalid": "Выберите или введите модель решений.",
+      "modelRefused": "Провайдер не принял эту модель.",
+      "cloudflareFree": "Бесплатный тариф Cloudflare покрывает 10 000 Neurons в день: около 8 000 решений с Clef Flash, меньше с Clef.",
+      "save": "Проверить и сохранить",
+      "keyName": "Ключ {{provider}}",
+      "modelFact": "Модель {{model}}",
+      "line": {
+        "invalid": "{{provider}} не принял этот ключ. Создайте новый.",
+        "no_credit": "{{provider}} сообщает, что на аккаунте нет средств. Jev продолжит сам, когда они появятся."
+      }
     },
     "openRouter": {
       "create": "Создайте ключ в OpenRouter",

@@ -3990,6 +3990,9 @@
   "onboarding.jev.viaTypesafe": {
     "value": "I'd rather use TypeSafe"
   },
+  "onboarding.jev.viaOther": {
+    "value": "Another provider"
+  },
   "onboarding.jev.later": {
     "value": "Do it later"
   },
@@ -28223,6 +28226,132 @@
   },
   "jev.via.connected": {
     "value": "Key already connected"
+  },
+  "jev.via.other": {
+    "value": "Another provider"
+  },
+  "jev.via.otherText": {
+    "value": "OpenCode, Command Code, Cloudflare, or an address that speaks the same API."
+  },
+  "jev.other.provider": {
+    "value": "Provider"
+  },
+  "jev.other.providers.opencode": {
+    "value": "OpenCode Zen"
+  },
+  "jev.other.providers.opencodeText": {
+    "value": "Pay as you go, with free models while they last."
+  },
+  "jev.other.providers.opencode-go": {
+    "value": "OpenCode Go"
+  },
+  "jev.other.providers.opencode-goText": {
+    "value": "Within your OpenCode Go plan."
+  },
+  "jev.other.providers.commandcode": {
+    "value": "Command Code"
+  },
+  "jev.other.providers.commandcodeText": {
+    "value": "With a Command Code key."
+  },
+  "jev.other.providers.cloudflare": {
+    "value": "Cloudflare Workers AI"
+  },
+  "jev.other.providers.cloudflareText": {
+    "value": "Its Clef decision models."
+  },
+  "jev.other.providers.other": {
+    "value": "Your own address"
+  },
+  "jev.other.providers.otherText": {
+    "value": "A gateway or server that speaks TypeSafe's System One API."
+  },
+  "jev.other.address": {
+    "value": "Address"
+  },
+  "jev.other.addressExample": {
+    "value": "The API's base, as its model list shows it, e.g. https://gateway.example.com/v1"
+  },
+  "jev.other.account": {
+    "value": "Account ID"
+  },
+  "jev.other.accountExample": {
+    "value": "On Cloudflare's dashboard, under Workers AI. 32 letters and digits."
+  },
+  "jev.other.key": {
+    "value": "API key"
+  },
+  "jev.other.token": {
+    "value": "API token (Workers AI Read and Edit)"
+  },
+  "jev.other.keysPage": {
+    "value": "Create a key"
+  },
+  "jev.other.model": {
+    "value": "Decision model"
+  },
+  "jev.other.pickModel": {
+    "value": "Pick a model"
+  },
+  "jev.other.reading": {
+    "value": "Reading the provider's models…"
+  },
+  "jev.other.typeModel": {
+    "value": "This provider lists no decision models here: type the model's id."
+  },
+  "jev.other.vision": {
+    "value": "Model for screenshots"
+  },
+  "jev.other.visionHint": {
+    "value": "Agents find buttons on a screenshot with it. Without one, they find them another way, and boxes on images stay off."
+  },
+  "jev.other.noVision": {
+    "value": "None"
+  },
+  "jev.other.readsImages": {
+    "value": "Reads images"
+  },
+  "jev.other.pricePerM": {
+    "value": "US$ {{price}} per million tokens"
+  },
+  "jev.other.price": {
+    "value": "Price (US$ per million input tokens)"
+  },
+  "jev.other.priceHint": {
+    "value": "Used only when the provider doesn't report what each call cost, so this month's total is right. Empty: counted as free."
+  },
+  "jev.other.unpriced": {
+    "value": "Empty: calls are counted as free."
+  },
+  "jev.other.priceInvalid": {
+    "value": "Type a price from 0 to 1000, or leave it empty."
+  },
+  "jev.other.endpointInvalid": {
+    "value": "That address can't be used. Use the API's https:// address, or check the account ID."
+  },
+  "jev.other.modelInvalid": {
+    "value": "Pick or type the decision model."
+  },
+  "jev.other.modelRefused": {
+    "value": "The provider didn't accept this model."
+  },
+  "jev.other.cloudflareFree": {
+    "value": "Cloudflare's free plan covers 10,000 Neurons a day: about 8,000 decisions with Clef Flash, fewer with Clef."
+  },
+  "jev.other.save": {
+    "value": "Check and save"
+  },
+  "jev.other.keyName": {
+    "value": "{{provider}} key"
+  },
+  "jev.other.modelFact": {
+    "value": "Model {{model}}"
+  },
+  "jev.other.line.invalid": {
+    "value": "{{provider}} didn't accept this key. Create a new one."
+  },
+  "jev.other.line.no_credit": {
+    "value": "{{provider}} says the account is out of credit. Jev resumes by itself once it has more."
   },
   "jev.openRouter.create": {
     "value": "Create a key at OpenRouter"

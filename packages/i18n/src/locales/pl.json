@@ -1771,6 +1771,7 @@
       "without": "Bez niego agenci dalej pracują, a każdego wołasz przez @.",
       "viaOpenRouter": "Wolę OpenRouter",
       "viaTypesafe": "Wolę TypeSafe",
+      "viaOther": "Inny dostawca",
       "later": "Zrobię to później"
     },
     "budget": {
@@ -12458,7 +12459,55 @@
       "typesafeText": "Konto bezpośrednio w TypeSafe, z przedpłaconymi środkami.",
       "openrouter": "OpenRouter",
       "openrouterText": "Z kluczem OpenRouter, w tej samej cenie.",
-      "connected": "Klucz już połączony"
+      "connected": "Klucz już połączony",
+      "other": "Inny dostawca",
+      "otherText": "OpenCode, Command Code, Cloudflare albo adres, który mówi tym samym API."
+    },
+    "other": {
+      "provider": "Dostawca",
+      "providers": {
+        "opencode": "OpenCode Zen",
+        "opencodeText": "Płatność za użycie, z darmowymi modelami, dopóki są.",
+        "opencode-go": "OpenCode Go",
+        "opencode-goText": "W ramach Twojego planu OpenCode Go.",
+        "commandcode": "Command Code",
+        "commandcodeText": "Z kluczem Command Code.",
+        "cloudflare": "Cloudflare Workers AI",
+        "cloudflareText": "Jego modele decyzyjne Clef.",
+        "other": "Własny adres",
+        "otherText": "Brama lub serwer obsługujący API System One od TypeSafe."
+      },
+      "address": "Adres",
+      "addressExample": "Baza API, tak jak pokazuje ją lista modeli, np. https://gateway.example.com/v1",
+      "account": "ID konta",
+      "accountExample": "W panelu Cloudflare, w sekcji Workers AI. 32 litery i cyfry.",
+      "key": "Klucz API",
+      "token": "Token API (Workers AI Read i Edit)",
+      "keysPage": "Utwórz klucz",
+      "model": "Model decyzyjny",
+      "pickModel": "Wybierz model",
+      "reading": "Odczytywanie modeli dostawcy…",
+      "typeModel": "Ten dostawca nie wymienia tu modeli decyzyjnych: wpisz id modelu.",
+      "vision": "Model do zrzutów ekranu",
+      "visionHint": "Dzięki niemu agenci znajdują przyciski na zrzucie ekranu. Bez niego znajdują je inaczej, a ramki na obrazach pozostają wyłączone.",
+      "noVision": "Brak",
+      "readsImages": "Czyta obrazy",
+      "pricePerM": "{{price}} USD za milion tokenów",
+      "price": "Cena (USD za milion tokenów wejściowych)",
+      "priceHint": "Używana tylko wtedy, gdy dostawca nie podaje kosztu każdego wywołania, aby suma za miesiąc była poprawna. Puste: liczone jako darmowe.",
+      "unpriced": "Puste: wywołania liczą się jako darmowe.",
+      "priceInvalid": "Wpisz cenę od 0 do 1000 albo zostaw puste.",
+      "endpointInvalid": "Tego adresu nie można użyć. Użyj adresu https:// API albo sprawdź ID konta.",
+      "modelInvalid": "Wybierz lub wpisz model decyzyjny.",
+      "modelRefused": "Dostawca nie zaakceptował tego modelu.",
+      "cloudflareFree": "Darmowy plan Cloudflare obejmuje 10 000 Neurons dziennie: około 8000 decyzji z Clef Flash, mniej z Clef.",
+      "save": "Sprawdź i zapisz",
+      "keyName": "Klucz {{provider}}",
+      "modelFact": "Model: {{model}}",
+      "line": {
+        "invalid": "{{provider}} nie zaakceptował tego klucza. Utwórz nowy.",
+        "no_credit": "{{provider}} podaje, że na koncie brak środków. Jev wznowi pracę sam, gdy pojawią się środki."
+      }
     },
     "openRouter": {
       "create": "Utwórz klucz w OpenRouter",

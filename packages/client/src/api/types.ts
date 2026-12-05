@@ -119,10 +119,69 @@ export interface JevKey {
   state: "off" | "ok" | "invalid" | "no_credit";
   /** Jev's calls this month (UTC), every workspace together. */
   month: { decisions: number; costUsd: number };
+  /** Where its calls go and with which model (ADR 0073 §11). Null: no key; absent from a server before §11. */
+  target?: JevTarget | null;
 }
 
-/** Jev's key to save: one pasted (TypeSafe's or OpenRouter's), or the workspace's own OpenRouter key. */
-export type JevKeyInput = string | { orgId: string; credentialId: string };
+/** Who serves Jev's decisions (ADR 0073 §11). `other`: an address that speaks TypeSafe's System One API. */
+export type JevProvider =
+  | "typesafe"
+  | "openrouter"
+  | "opencode"
+  | "opencode-go"
+  | "commandcode"
+  | "cloudflare"
+  | "other";
+
+export interface JevTarget {
+  provider: JevProvider;
+  /** The address typed, for `other`. */
+  baseURL: string | null;
+  /** Cloudflare's account id, for `cloudflare`. */
+  accountId: string | null;
+  /** The decision model. Null: Jev's default (TypeSafe, OpenRouter). */
+  model: string | null;
+  /** The model for screenshots. Null: Jev's on TypeSafe and OpenRouter, none elsewhere. */
+  visionModel: string | null;
+  /** US$ per million input tokens, when the provider reports no cost. Null: unpriced. */
+  inputPrice: number | null;
+}
+
+/** Who serves Jev, as typed: the address or account where the provider needs one, the models, the price. */
+export interface JevTargetInput {
+  provider: JevProvider;
+  baseURL?: string | null;
+  accountId?: string | null;
+  model?: string | null;
+  visionModel?: string | null;
+  inputPrice?: number | null;
+}
+
+/**
+ * Jev's key to save: one pasted (TypeSafe's or OpenRouter's, or another provider's with that provider named), or
+ * the workspace's own OpenRouter key (with an OpenRouter decision model of its own, if chosen).
+ */
+export type JevKeyInput =
+  | string
+  | ({ apiKey: string } & Partial<JevTargetInput>)
+  | { orgId: string; credentialId: string; model?: string | null; visionModel?: string | null };
+
+/** A decision model a provider lists for Jev. */
+export interface JevModel {
+  id: string;
+  label?: string;
+  /** It reads images (a screen's checks). */
+  images?: boolean;
+  /** US$ per million input tokens. */
+  inputPrice?: number;
+}
+
+/** `listed` false: the provider lists no decision models here, and the id is typed. */
+export interface JevModelList {
+  models: JevModel[];
+  listed: boolean;
+  status?: number;
+}
 
 /**
  * The installation's GIPHY key, for its pinned owner on a server that isn't agentes.chat's own (`GET
