@@ -1441,7 +1441,9 @@ function eventChannelOf(event: RoutineEvent, channel: string | null | undefined)
   if (!id) return null;
   if (!SLACK_CHANNEL_EVENTS.has(event)) return null;
   if (!/^[CGD][A-Z0-9]{2,30}$/.test(id))
-    throw new ValidationError("A Slack channel ID looks like C0123ABCD", "routine.slack_channel_invalid");
+    throw new ValidationError("A Slack channel ID looks like C0123ABCD", "routine.slack_channel_invalid", {
+      channel: id,
+    });
   return id;
 }
 

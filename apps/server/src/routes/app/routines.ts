@@ -272,7 +272,12 @@ const Routine = z
         description: z.string(),
         rule: ScheduleRuleSchema.nullable(),
       }),
-      z.object({ type: z.literal("event"), event: Event, github: GitHubFilterSchema.optional(), channel: z.string().nullable() }),
+      z.object({
+        type: z.literal("event"),
+        event: Event,
+        github: GitHubFilterSchema.optional(),
+        channel: z.string().nullable(),
+      }),
       z.object({
         type: z.literal("once"),
         at: z.string(),

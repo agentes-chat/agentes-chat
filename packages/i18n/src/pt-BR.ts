@@ -18678,6 +18678,7 @@ export const ptBR = {
       agentNotInChannel: "Adicione o agente à conversa antes.",
       githubRepoInvalid: "Escreva cada repositório como dono/nome ({{repo}} não é um).",
       githubAuthorInvalid: "{{login}} não é um usuário do GitHub. Confira como está escrito.",
+      slackChannelInvalid: "{{channel}} não é um ID de canal do Slack. Copie-o em Sobre, no canal, como C0123ABCD.",
       githubRepoNotAllowed: "O agente não pode usar {{repo}}. Adicione-o aos repositórios do agente, ou tire daqui.",
       webhookPaused: "Ligue a rotina para testar.",
       groupByInvalid: "Escreva um caminho como conversation.id, com um nome de campo entre cada ponto.",
