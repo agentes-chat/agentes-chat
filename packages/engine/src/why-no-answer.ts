@@ -73,9 +73,9 @@ export function whyNoAnswerText(
   const handle = (agentId: string) => `@${found.agents.find((a) => a.agentId === agentId)?.handle ?? agentId}`;
   const lines = [`Message ${message.id} (${message.authorType}'s, in a ${message.channelKind ?? "conversation"}).`];
   lines.push(`Verdict: ${verdict}${skipped ? ` (${skipped})` : ""}.`);
-  if (workspace.deleting || workspace.billingHold || workspace.standing !== "active")
+  if (workspace.deleting || workspace.billingHold || skipped === "workspace_paused")
     lines.push(
-      `The workspace is ${workspace.deleting ? "being deleted" : workspace.billingHold ? `on hold (${workspace.billingHold})` : workspace.standing}: agents don't work until that is settled. Way out: offer_open_page to billing.`,
+      `The workspace is ${workspace.deleting ? "being deleted" : workspace.billingHold ? `on hold (${workspace.billingHold})` : "paused"}: agents don't work until that is settled. Way out: offer_open_page to billing.`,
     );
   if (routing) {
     const picked = routing.selectedAgentIds.map(handle);
