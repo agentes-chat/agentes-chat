@@ -2034,16 +2034,18 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
  * box, the count, the actions, Clear. Spaced, never split by separators.
  */
 .ac-bulkbar {
-  --bulkbar-in: 6px;
+  --bulkbar-in: var(--action-clear);
   position: absolute;
   inset-inline: 0;
   bottom: var(--space-6);
   z-index: var(--z-floating);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   width: max-content;
   max-width: calc(100% - 2 * var(--space-4));
+  box-sizing: border-box;
   margin-inline: auto;
   padding: var(--bulkbar-in) var(--bulkbar-in) var(--bulkbar-in) var(--space-3);
   border-radius: calc(var(--control-r-sm) + var(--bulkbar-in));
@@ -2064,10 +2066,14 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  max-width: 100%;
+}
+.ac-bulkbar__acts > .ac-btn {
+  max-width: 100%;
 }
 /* While it shows: the room a list keeps under its last row, and toasts above it. */
 :root:has(.ac-bulkbar) {
-  --bulkbar-room: calc(var(--space-6) + var(--control-h-sm) + 2 * var(--bulkbar-in, 6px) + var(--space-4));
+  --bulkbar-room: calc(var(--space-6) + var(--control-h-sm) + 2 * var(--action-clear) + var(--space-4));
 }
 .ac-bulkbar-room {
   padding-bottom: var(--bulkbar-room, 0px);
@@ -12605,6 +12611,26 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
   grid-area: go;
   margin-top: 3px;
 }
+/* A phone's column: what ends a row (`side`) goes under its words, so the words keep the row's width. */
+@media (max-width: 640px) {
+  .ac-optlinks--flat > .ac-optrow--link {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title go"
+      "desc go"
+      "side go";
+  }
+  .ac-optlinks--flat > .ac-optrow--link.ac-optrow--lead {
+    grid-template-columns: var(--optlinks-lead) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "lead title go"
+      ". desc go"
+      ". side go";
+  }
+  .ac-optlinks--flat > .ac-optrow--link > .ac-optrow__side {
+    justify-self: start;
+  }
+}
 /* Beside a title and a description, the chevron is on the whole row's middle, never near its top. */
 .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__desc) > .ac-optrow__go {
   grid-row: 1 / -1;
@@ -12656,10 +12682,9 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
 :is(.ac-dialog__body, .ac-form, .ac-details__body, .ac-disclosure__body) > .ac-section + .ac-section--divider {
   margin-top: 0;
 }
-.ac-section__head {
-  display: flex;
+/* An action line (`.ac-actline`): the action beside the title while both fit, under it from its edge when not. */
+.ac-section__head.ac-actline {
   align-items: center;
-  gap: var(--space-2) var(--space-4);
   min-height: var(--control-h-sm);
 }
 .ac-section__title {
@@ -12670,10 +12695,6 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
   line-height: 22px;
   font-weight: 650;
   letter-spacing: -0.015em;
-}
-.ac-section__action {
-  flex: none;
-  margin-inline-start: auto;
 }
 .ac-setsec {
   padding: 24px 0;
@@ -14215,7 +14236,7 @@ html:not([data-pointer]) .ac-foldrow__head:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  min-height: var(--control-h-md);
+  min-height: var(--control-h-sm);
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;

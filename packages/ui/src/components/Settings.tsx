@@ -39,7 +39,7 @@ export function Section({
       aria-labelledby={title ? id : undefined}
     >
       {title && (
-        <div className="ac-section__head">
+        <div className="ac-section__head ac-actline">
           <h3 className="ac-section__title ac-hintline" id={id}>
             <span>{title}</span>
             {info && <InfoHint name={info.name}>{info.text}</InfoHint>}
