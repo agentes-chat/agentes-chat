@@ -754,12 +754,7 @@
   .cmp-dialog .ac-dialog__lead {
     display: none;
   }
-  /* Whose computer it is wraps whole; the live line under it keeps one line, so the head's height holds while it
-     changes. */
-  .cmp-dialog .ac-dialog__title {
-    overflow-wrap: anywhere;
-  }
-  .cmp-dialog .ac-dialog__titles > .ac-dialog__sub {
+  .cmp-dialog .ac-dialog__titles > * {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
