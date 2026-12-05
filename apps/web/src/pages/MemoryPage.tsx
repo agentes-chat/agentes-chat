@@ -38,6 +38,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { useLandOn } from "@/lib/land-on";
 import { lookOf } from "@/lib/look";
+import "./memory.css";
 
 export type MemoryTab = "known" | "lessons" | "archived";
 
@@ -242,25 +243,14 @@ function MemoryView({ agent, item }: { agent: Agent; item?: string }) {
             data-item-id={m.id}
             aria-label={`${t(`memory.kinds.${m.kind}`)}: ${memoryLine(t, m)}`}
           >
-            {/* One pill, its kind; the states are quiet marks beside it, how it is used at the line's end. */}
-            <div className="row ac-tailrow">
-              <Chip icon={KIND_ICON[m.kind]}>{t(`memory.kinds.${m.kind}`)}</Chip>
-              <MemoryTrust m={m} />
-              {m.pinned && <MemoryState icon="pin">{t("memory.pinned")}</MemoryState>}
-              <span className="memory-item__used ac-tail">{usageLabel(t, m)}</span>
-            </div>
-            <p className="memory-item__text">{memoryLine(t, m)}</p>
-            {m.supersedes && (
-              <p className="small muted" style={{ margin: 0 }}>
-                {t("memory.supersedes")} <span className="struck">{m.supersedes}</span>
-              </p>
-            )}
-            <div className="row">
-              <span className="memory-item__source small muted">
-                {m.editedByUserId === me.user.id
-                  ? t("memory.editedByYou", { when: relativeTime(t, i18n.language, m.updatedAt) })
-                  : memorySource(t, i18n.language, m)}
-              </span>
+            {/* One pill, its kind; the states quiet marks beside it, how it is used at their end; the ⋯ last. */}
+            <div className="memory-item__top">
+              <div className="row ac-tailrow">
+                <Chip icon={KIND_ICON[m.kind]}>{t(`memory.kinds.${m.kind}`)}</Chip>
+                <MemoryTrust m={m} />
+                {m.pinned && <MemoryState icon="pin">{t("memory.pinned")}</MemoryState>}
+                <span className="memory-item__used ac-tail">{usageLabel(t, m)}</span>
+              </div>
               <MoreMenu label={t(`memory.actions.${m.kind}`)}>
                 <MenuItem icon="edit" onSelect={() => setEditing(m)}>
                   {t("memory.edit")}
@@ -275,6 +265,19 @@ function MemoryView({ agent, item }: { agent: Agent; item?: string }) {
                   {m.archived ? t("memory.restore") : t("memory.archive")}
                 </MenuItem>
               </MoreMenu>
+            </div>
+            <p className="memory-item__text">{memoryLine(t, m)}</p>
+            {m.supersedes && (
+              <p className="small muted" style={{ margin: 0 }}>
+                {t("memory.supersedes")} <span className="struck">{m.supersedes}</span>
+              </p>
+            )}
+            <div className="row">
+              <span className="memory-item__source small muted">
+                {m.editedByUserId === me.user.id
+                  ? t("memory.editedByYou", { when: relativeTime(t, i18n.language, m.updatedAt) })
+                  : memorySource(t, i18n.language, m)}
+              </span>
             </div>
           </article>
         ))}
