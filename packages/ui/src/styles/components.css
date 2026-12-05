@@ -3375,14 +3375,14 @@ html:not([data-pointer]) .ac-tab:focus-visible {
   top: 12px;
   inset-inline-end: 12px;
 }
-.ac-dialog:has(> .ac-dialog__cover) .ac-dialog__close > .ac-btn--glyph {
+/* Over art (a cover, a scene, a brand band), a close sits on a round glass of its own (`CloseButton glass`). */
+:is(.ac-dialog:has(> .ac-dialog__cover) .ac-dialog__close > .ac-btn--glyph, .ac-btn--glyph.ac-close--glass) {
   --glyph-air: 0px;
-  border-radius: 999px;
   color: #fff;
   background: rgb(0 0 0 / 0.32);
   backdrop-filter: blur(6px);
 }
-.ac-dialog:has(> .ac-dialog__cover) .ac-dialog__close > .ac-btn--glyph:hover {
+:is(.ac-dialog:has(> .ac-dialog__cover) .ac-dialog__close > .ac-btn--glyph, .ac-btn--glyph.ac-close--glass):hover {
   color: #fff;
   background: rgb(0 0 0 / 0.48);
 }

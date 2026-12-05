@@ -8,6 +8,7 @@ import { NO_PROJECT, pickableProjects } from "@agenteschat/client/lib/issue-proj
 import { type AudienceChoice, EVERYONE } from "@agenteschat/client/lib/who-sees";
 import {
   Button,
+  CloseButton,
   ColorDot,
   cx,
   DatePicker,
@@ -441,12 +442,8 @@ export function NewIssueDialog({
                           }}
                           aria-label={t("issues.criteria")}
                         />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          iconOnly
-                          icon="close"
-                          aria-label={t("issues.form.removeCriterion")}
+                        <CloseButton
+                          label={t("issues.form.removeCriterion")}
                           onClick={() => setCriteria((all) => all.filter((_, j) => j !== i))}
                         />
                       </li>

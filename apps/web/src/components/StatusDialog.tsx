@@ -12,6 +12,7 @@ import {
 import {
   Avatar,
   Button,
+  CloseButton,
   Dialog,
   DialogBody,
   DialogFooter,
@@ -186,12 +187,8 @@ function StatusForm({
               }}
             />
             {draft.text && (
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon="close"
-                aria-label={t("presence.wipe")}
+              <CloseButton
+                label={t("presence.wipe")}
                 onClick={() => {
                   set({ text: "", emoji: null, until: "never" });
                   field.current?.focus();

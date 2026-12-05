@@ -25,6 +25,7 @@ import {
   Button,
   Checkbox,
   Chip,
+  CloseButton,
   CriteriaPixels,
   codeAndBold,
   cx,
@@ -579,14 +580,8 @@ function IssueCriteria({ issue: i, onSaved }: { issue: Issue; onSaved: () => voi
               }}
               aria-label={t("issues.criteria")}
             />
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon="close"
-              aria-label={t("issues.form.removeCriterion")}
-              title={t("issues.form.removeCriterion")}
-              // Keeps the field focused, so leaving it doesn't save the row first.
+            <CloseButton
+              label={t("issues.form.removeCriterion")}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => remove(c.id)}
             />
@@ -1236,16 +1231,7 @@ function GithubLink({ issue: i }: { issue: Issue }) {
           <GitHubMark />
           <span className="ac-chip__text">{githubLinkLabel(i.githubUrl)}</span>
         </a>
-        <Button
-          size="sm"
-          variant="ghost"
-          iconOnly
-          icon="close"
-          aria-label={t("issues.github.remove")}
-          title={t("issues.github.remove")}
-          disabled={action.isPending}
-          onClick={() => save(null)}
-        />
+        <CloseButton label={t("issues.github.remove")} disabled={action.isPending} onClick={() => save(null)} />
       </span>
     );
   }

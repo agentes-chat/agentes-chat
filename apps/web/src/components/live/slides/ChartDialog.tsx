@@ -1,5 +1,5 @@
 import { cleanChart, SLIDE_CHART_LIMITS, type SlideChart } from "@agenteschat/live/slides";
-import { Button, Dialog, DialogBody, DialogFooter, Field, Input, Segmented } from "@agenteschat/ui";
+import { Button, CloseButton, Dialog, DialogBody, DialogFooter, Field, Input, Segmented } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChartView } from "@/components/ChartBlock";
@@ -234,11 +234,8 @@ export function ChartDialog({
                           }
                         />
                         {columns.length > 1 && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            icon="close"
-                            aria-label={t("live.slides.chart.removeSeries", { name: s.name })}
+                          <CloseButton
+                            label={t("live.slides.chart.removeSeries", { name: s.name })}
                             onClick={() => removeSeries(col)}
                           />
                         )}

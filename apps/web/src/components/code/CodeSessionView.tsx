@@ -17,6 +17,7 @@ import { planMeterText, usageShown } from "@agenteschat/client/lib/plan-usage";
 import {
   AvatarStack,
   Button,
+  CloseButton,
   EventPill,
   EventPillMore,
   Icon,
@@ -546,14 +547,9 @@ function SessionPeople({ session }: { session: CodeSession }) {
               </Button>
             ) : (
               manages && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon="close"
-                  iconOnly
+                <CloseButton
+                  label={t("codeSessions.who.remove", { name })}
                   className="code-whopop__act"
-                  aria-label={t("codeSessions.who.remove", { name })}
-                  title={t("codeSessions.who.remove", { name })}
                   loading={remove.isPending && remove.variables?.id === p.id}
                   onClick={() => remove.mutate(p)}
                 />

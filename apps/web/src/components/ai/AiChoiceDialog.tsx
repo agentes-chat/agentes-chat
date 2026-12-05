@@ -1,6 +1,6 @@
 import { useAiChoice } from "@agenteschat/client";
 import type { AiChoiceTarget } from "@agenteschat/client/lib/ai-choice";
-import { Button, Dialog, DialogBody, DialogFooter, Icon, ProviderLogo } from "@agenteschat/ui";
+import { Button, CloseButton, Dialog, DialogBody, DialogFooter, Icon, ProviderLogo } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -124,15 +124,7 @@ function Body({
             </>
           )}
         </TeamScene>
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon="close"
-          className="arrival-hero__close"
-          aria-label={t("common.close")}
-          onClick={onClose}
-        />
+        <CloseButton glass className="arrival-hero__close" onClick={onClose} />
       </div>
       <div className="bd-glide">
         {/* biome-ignore lint/a11y/useSemanticElements: the dialog's one screen, not a group of form fields */}

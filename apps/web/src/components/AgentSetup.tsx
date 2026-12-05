@@ -65,6 +65,7 @@ import {
   Avatar,
   Button,
   Checkbox,
+  CloseButton,
   Dialog,
   DialogBody,
   DialogFooter,
@@ -530,16 +531,7 @@ export function SetupCardView({
         <small>{t("agentSetup.count", { done, total })}</small>
         {onClose && (
           <span className="setup-cl__close ac-acts">
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon="close"
-              className="ac-btn--glyph"
-              aria-label={t("common.close")}
-              title={t("common.close")}
-              onClick={onClose}
-            />
+            <CloseButton onClick={onClose} />
           </span>
         )}
       </div>

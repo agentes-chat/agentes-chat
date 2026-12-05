@@ -14,6 +14,7 @@ import {
   AvatarStack,
   Button,
   Checkbox,
+  CloseButton,
   cx,
   EmptyState,
   FilterBar,
@@ -385,15 +386,7 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
               </>
             )}
             <span className="drive-selbar__sep" aria-hidden="true" />
-            <Button
-              size="sm"
-              variant="ghost"
-              iconOnly
-              icon="close"
-              aria-label={t("threads.clearSelection")}
-              title={t("threads.clearSelection")}
-              onClick={() => setPicked(new Set())}
-            />
+            <CloseButton label={t("threads.clearSelection")} onClick={() => setPicked(new Set())} />
           </SelectionBar>
         )}
       </div>

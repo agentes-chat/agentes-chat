@@ -11,6 +11,7 @@ import {
   AvatarStack,
   Button,
   Chip,
+  CloseButton,
   cx,
   Icon,
   InlineName,
@@ -273,15 +274,7 @@ export function ThreadHeader({
               }
             />
           )}
-          <Button
-            size="sm"
-            variant="ghost"
-            iconOnly
-            icon="close"
-            aria-label={t("threads.side.close")}
-            title={t("threads.side.close")}
-            onClick={onClose}
-          />
+          <CloseButton label={t("threads.side.close")} onClick={onClose} />
         </>
       )}
       {controls.dialog}

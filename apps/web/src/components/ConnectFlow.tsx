@@ -84,6 +84,7 @@ import {
   Alert,
   Button,
   Chip,
+  CloseButton,
   codeAndBold,
   Dialog,
   DialogBody,
@@ -1012,11 +1013,8 @@ function HeaderRows({
                     invalid={wrong?.field === "value"}
                     onChange={(e) => set(row.id, { value: e.target.value })}
                   />
-                  <Button
-                    variant="ghost"
-                    iconOnly
-                    icon="close"
-                    aria-label={t("connectFlow.headers.remove", { n: i + 1 })}
+                  <CloseButton
+                    label={t("connectFlow.headers.remove", { n: i + 1 })}
                     onClick={() => {
                       removed.current = true;
                       onChange(

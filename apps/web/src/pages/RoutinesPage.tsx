@@ -94,6 +94,7 @@ import {
   Button,
   CheckboxPill,
   Chip,
+  CloseButton,
   cx,
   DetailsDialog,
   DetailsSection,
@@ -3250,12 +3251,8 @@ function OwnActions({
           <li key={name} title={name}>
             {ownActionName(t, name)}
             {routine?.canManage && (
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon="close"
-                aria-label={t("routines.ownActions.remove", { action: ownActionName(t, name) })}
+              <CloseButton
+                label={t("routines.ownActions.remove", { action: ownActionName(t, name) })}
                 onClick={() =>
                   action.mutate({
                     type: "update",
@@ -3288,12 +3285,8 @@ function VaultKeys({ routine }: { routine: Routine }) {
           <li key={key}>
             <code>{key}</code>
             {routine.canManage && (
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon="close"
-                aria-label={t("routines.vaultKeys.remove", { key })}
+              <CloseButton
+                label={t("routines.vaultKeys.remove", { key })}
                 onClick={() =>
                   action.mutate({
                     type: "update",

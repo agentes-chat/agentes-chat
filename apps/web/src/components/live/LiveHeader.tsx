@@ -5,7 +5,18 @@ import { artifactPlace } from "@agenteschat/client/lib/drive";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { joinNames, relativeTime, whenAt } from "@agenteschat/client/lib/format";
 import type { Peer } from "@agenteschat/live/awareness";
-import { Button, cx, Icon, Menu, MenuItem, MenuSeparator, MenuSub, Skeleton, useDelayed } from "@agenteschat/ui";
+import {
+  Button,
+  CloseButton,
+  cx,
+  Icon,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  MenuSub,
+  Skeleton,
+  useDelayed,
+} from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -259,15 +270,7 @@ export function LiveHeader({
                 title={t("contextMenu.openPage")}
                 onClick={panel.onExpand}
               />
-              <Button
-                size="sm"
-                variant="ghost"
-                iconOnly
-                icon="close"
-                aria-label={t("common.close")}
-                title={t("common.close")}
-                onClick={panel.onClose}
-              />
+              <CloseButton onClick={panel.onClose} />
             </>
           )}
         </div>

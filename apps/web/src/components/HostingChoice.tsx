@@ -11,6 +11,7 @@ import { DOWNLOAD_URL } from "@agenteschat/i18n/docs";
 import {
   Button,
   Chip,
+  CloseButton,
   Dialog,
   DialogBody,
   DialogFooter,
@@ -115,15 +116,7 @@ export function HostingSheet({
         <form onSubmit={(e) => void go(e)} noValidate>
           <div className="hosting-sheet__hero">
             <HostingScene hosting={pick} />
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon="close"
-              className="hosting-sheet__close"
-              aria-label={t("common.close")}
-              onClick={() => onOpenChange(false)}
-            />
+            <CloseButton glass className="hosting-sheet__close" onClick={() => onOpenChange(false)} />
           </div>
           <p className="hosting-sheet__title" aria-hidden="true">
             {t("hosting.title")}

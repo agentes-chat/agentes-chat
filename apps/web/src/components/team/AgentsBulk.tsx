@@ -12,7 +12,17 @@ import {
 } from "@agenteschat/client/lib/agents-bulk";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { AUTO } from "@agenteschat/client/lib/providers";
-import { Button, Dialog, DialogBody, DialogFooter, Field, Locked, Select, SettingNote } from "@agenteschat/ui";
+import {
+  Button,
+  CloseButton,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  Field,
+  Locked,
+  Select,
+  SettingNote,
+} from "@agenteschat/ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NO_OWNER, OwnerSelect } from "@/components/AgentFields";
@@ -59,15 +69,7 @@ export function AgentsBulkBar({
         {groups.length > 0 && button("sector", "members")}
         {button("owner", "person")}
         <span className="drive-selbar__sep" aria-hidden="true" />
-        <Button
-          size="sm"
-          variant="ghost"
-          iconOnly
-          icon="close"
-          aria-label={t("team.list.bulk.clear")}
-          title={t("team.list.bulk.clear")}
-          onClick={onClear}
-        />
+        <CloseButton label={t("team.list.bulk.clear")} onClick={onClear} />
       </SelectionBar>
       {open === "ai" && (
         <UseOnAgentsDialog

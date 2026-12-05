@@ -5,6 +5,7 @@ import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   Button,
   Checkbox,
+  CloseButton,
   EmptyState,
   Icon,
   List,
@@ -382,15 +383,7 @@ export function VaultSection() {
                     <span className="drive-selbar__label">{t("vault.bulk.delete")}</span>
                   </Button>
                   <span className="drive-selbar__sep" aria-hidden="true" />
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    iconOnly
-                    icon="close"
-                    aria-label={t("vault.bulk.clear")}
-                    title={t("vault.bulk.clear")}
-                    onClick={() => setPicked(null)}
-                  />
+                  <CloseButton label={t("vault.bulk.clear")} onClick={() => setPicked(null)} />
                 </SelectionBar>
               )}
             </>

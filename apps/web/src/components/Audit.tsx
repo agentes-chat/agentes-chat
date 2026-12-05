@@ -31,6 +31,7 @@ import {
   Button,
   Chip,
   type ChipProps,
+  CloseButton,
   EmptyState,
   GroupHeading,
   Icon,
@@ -330,7 +331,7 @@ function AuditPanel({ row, onClose }: { row: AuditRow; onClose: () => void }) {
             {t("audit.panel.copyLink")}
           </MenuItem>
         </Menu>
-        <Button size="sm" variant="ghost" iconOnly icon="close" aria-label={t("common.close")} onClick={onClose} />
+        <CloseButton onClick={onClose} />
       </header>
 
       <div className="thread-panel__page audit-panel__body">

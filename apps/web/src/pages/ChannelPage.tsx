@@ -198,6 +198,7 @@ import {
   AppMark,
   Avatar,
   Button,
+  CloseButton,
   Composer,
   type ComposerCommand,
   ComposerFile,
@@ -5381,14 +5382,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                   </span>
                 </p>
                 {live.agentId && <FailedRunFix code={live.errorCode} agentId={live.agentId} />}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon="close"
-                  aria-label={t("common.close")}
-                  onClick={() => dismissRun(live.runId)}
-                />
+                <CloseButton onClick={() => dismissRun(live.runId)} />
               </div>
             )}
             <LiveTools work={live.work ?? []} agentName={name} color={colorOf(agent)} stopped />

@@ -20,6 +20,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import {
   Button,
   Checkbox,
+  CloseButton,
   cx,
   EmptyState,
   GroupHeading,
@@ -815,15 +816,7 @@ export function DrivePage({
                   </Button>
                 )}
                 <span className="drive-selbar__sep" aria-hidden="true" />
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  iconOnly
-                  icon="close"
-                  aria-label={t("drive.clearSelection")}
-                  title={t("drive.clearSelection")}
-                  onClick={clearSelection}
-                />
+                <CloseButton label={t("drive.clearSelection")} onClick={clearSelection} />
               </SelectionBar>
             )}
           </>

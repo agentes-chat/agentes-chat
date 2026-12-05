@@ -17,6 +17,7 @@ import {
   AutonomyPixels,
   Button,
   Chip,
+  CloseButton,
   DetailsDialog,
   Icon,
   OptionList,
@@ -221,14 +222,8 @@ function SettingsBody({
                     </span>
                   </span>
                   {m.canAct && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      iconOnly
-                      icon="close"
-                      aria-label={t("missions.settings.rules.remove", { command })}
-                      title={t("missions.settings.rules.remove", { command })}
-                      // Gone at once; each removal says how it went, even with another one still on its way.
+                    <CloseButton
+                      label={t("missions.settings.rules.remove", { command })}
                       onClick={() =>
                         void removeRule
                           .mutateAsync(r.id)
