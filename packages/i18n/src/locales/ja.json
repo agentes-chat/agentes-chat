@@ -17227,6 +17227,7 @@
       "githubRepoInvalid": "各リポジトリを owner/name の形で書いてください ({{repo}} は違います)。",
       "githubAuthorInvalid": "{{login}} はGitHubのユーザー名ではありません。表記を確認してください。",
       "slackChannelInvalid": "{{channel}} は Slack のチャンネル ID ではありません。チャンネルの概要から、C0123ABCD のような ID をコピーしてください。",
+      "botUnknown": "そのボットまたは Slack アプリは、もうこのワークスペースに接続されていません。別のものを選んでください。",
       "githubRepoNotAllowed": "エージェントは {{repo}} を使えません。エージェントのリポジトリに追加するか、ここから外してください。",
       "webhookPaused": "テストするにはルーティンをオンにしてください。",
       "groupByInvalid": "conversation.id のように、各ドットの間にフィールド名があるパスを入力してください。",
