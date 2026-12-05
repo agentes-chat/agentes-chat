@@ -51307,6 +51307,12 @@
   "builtinTools.browser_fill.description": {
     "value": "Writes text into a field on the page."
   },
+  "builtinTools.browser_type.label": {
+    "value": "Type text"
+  },
+  "builtinTools.browser_type.description": {
+    "value": "Inserts text into the focused field or editor."
+  },
   "builtinTools.browser_select.label": {
     "value": "Choose an option"
   },
@@ -51372,6 +51378,12 @@
   },
   "builtinTools.browser_close.description": {
     "value": "Closes the agent's browser. Logins stay saved."
+  },
+  "builtinTools.browser_evaluate.label": {
+    "value": "Run a script on the page"
+  },
+  "builtinTools.browser_evaluate.description": {
+    "value": "Runs a JavaScript expression in the current page and returns its result (editor APIs, page state)."
   },
   "builtinTools.browser_profile.label": {
     "value": "Switch browser profile"
@@ -52294,6 +52306,12 @@
   },
   "browser.watch.step.browser_fill": {
     "value": "Filled in a field"
+  },
+  "browser.watch.step.browser_focus": {
+    "value": "Focused a field"
+  },
+  "browser.watch.step.browser_type": {
+    "value": "Typed text"
   },
   "browser.watch.step.browser_select": {
     "value": "Picked an option"

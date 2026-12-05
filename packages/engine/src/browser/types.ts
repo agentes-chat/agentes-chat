@@ -19,6 +19,7 @@ export const BROWSER_TOOLS = [
   "browser_read",
   "browser_click",
   "browser_fill",
+  "browser_type",
   "browser_select",
   "browser_check",
   "browser_press",
@@ -35,6 +36,16 @@ export const BROWSER_TOOLS = [
 
 export type BrowserToolName = (typeof BROWSER_TOOLS)[number];
 
+/**
+ * The tool that runs a script on the page (`BROWSER_EVALUATE`): not in `BROWSER_TOOLS`, so it is offered, and listed on
+ * the access page, only where the server turned it on.
+ */
+export const BROWSER_EVALUATE_TOOL = "browser_evaluate";
+export const BROWSER_EVALUATE_INFO = {
+  label: "Run a script on the page",
+  description: "Runs a JavaScript expression in the current page and returns its result (editor APIs, page state).",
+};
+
 /** Labels and descriptions (English); the app translates them by tool name. */
 export const BROWSER_TOOL_INFO: Record<BrowserToolName, { label: string; description: string }> = {
   browser_do: {
@@ -50,6 +61,7 @@ export const BROWSER_TOOL_INFO: Record<BrowserToolName, { label: string; descrip
   },
   browser_click: { label: "Click", description: "Clicks a button or link on the page." },
   browser_fill: { label: "Fill in a field", description: "Writes text into a field on the page." },
+  browser_type: { label: "Type text", description: "Inserts text into the focused field or editor." },
   browser_select: { label: "Choose an option", description: "Picks an option in a list on the page." },
   browser_check: { label: "Tick a box", description: "Ticks or unticks a checkbox on the page." },
   browser_press: { label: "Press a key", description: "Presses a key (Enter, Tab, Escape…)." },
