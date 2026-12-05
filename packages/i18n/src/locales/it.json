@@ -5107,6 +5107,12 @@
     "busy": "Ha continuato con l'account <to/> perché l'account <from/> stava già rispondendo a tutte le conversazioni che può gestire insieme",
     "signed_out": "Ha continuato con l’account <to/> perché l’account <from/> è disconnesso"
   },
+  "runJudgeFallback": {
+    "timeout": "Il giudice del modello ha impiegato troppo, quindi è stato eseguito su {{model}} con sforzo {{effort}}",
+    "error": "Il giudice del modello non è riuscito, quindi è stato eseguito su {{model}} con sforzo {{effort}}",
+    "none": "Nessun giudice del modello era disponibile, quindi è stato eseguito su {{model}} con sforzo {{effort}}",
+    "topTier": "il modello più potente"
+  },
   "channelRefs": {
     "list": "Canali",
     "label": "Canale #{{name}}",

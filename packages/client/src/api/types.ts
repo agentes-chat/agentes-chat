@@ -3574,6 +3574,16 @@ export interface Run {
   deniedRepo?: string | null;
   /** It went on with another account than its agent's own, and why (absent: an older server). */
   accountSwitch?: RunAccountSwitch | null;
+  /** Its model judge couldn't choose, and the top tier it ran on instead (absent: an older server). */
+  judgeFallback?: RunJudgeFallback | null;
+}
+
+export interface RunJudgeFallback {
+  /** The judge timed out, failed, or none was available. */
+  cause: "timeout" | "error" | "none";
+  /** The model it ran on (null: the provider's own pick). */
+  model: string | null;
+  effort: "low" | "medium" | "high";
 }
 
 /** An account a run thought with: its id, and the name it went by then (with its owner's when not the agent owner's). */

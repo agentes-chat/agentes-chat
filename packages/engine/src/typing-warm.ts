@@ -1,7 +1,7 @@
 import { and, desc, eq, isNull, schema, sql } from "@agenteschat/db";
 import { getAgentCached } from "./agents";
 import { audienceSql } from "./audience";
-import { fallbackChoice, keptAutoChoice } from "./auto-model";
+import { keptAutoChoice, warmGuess } from "./auto-model";
 import { brainOf } from "./brain-settings";
 import { brainSessionId } from "./brains/claude-code";
 import { dmAgents } from "./dms";
@@ -102,7 +102,7 @@ export async function warmWhileTyping(deps: EngineDeps, where: TypingWhere, now 
   } as unknown as AgentRun;
   const guess = previousRunHere(deps.db, run)
     .catch(() => null)
-    .then((previous) => keptAutoChoice(fallbackChoice("none"), previous));
+    .then((previous) => keptAutoChoice(warmGuess(), previous));
   const conversation = where.threadId ?? where.channelId;
   // What `resolveBrain` names a session it found none to pick up for: this run's own, which the real one won't get.
   const ownId = brainSessionId(agent.id, `${conversation}:${run.id}`, "claude_code");
