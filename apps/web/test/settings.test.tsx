@@ -52,7 +52,7 @@ const hintOf = (label: string, inside: HTMLElement = document.body) => {
 describe("Configurações do workspace", () => {
   test("organization context saves by itself with PATCH /settings (no save button)", async () => {
     const { state } = await go();
-    expect(screen().getByRole("heading", { level: 2, name: "Geral" })).toBeTruthy();
+    expect(screen().getByRole("heading", { level: 2, name: "Workspace" })).toBeTruthy();
     expect(screen().queryByRole("button", { name: "Salvar organização" })).toBeNull();
     const field = screen().getByLabelText("Contexto do workspace");
     // Nothing typed or pasted is cut: the limit shows near it, never a native cap.

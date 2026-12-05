@@ -64,6 +64,7 @@ import { ProfileTrigger } from "@/components/ProfileCard";
 import { MailLoss, mailTitle } from "@/components/roles/RolePeople";
 import { RoleChoices } from "@/components/roles/RolesPicker";
 import { RoleChip } from "@/components/roles/RolesSection";
+import { SettingsHeadActions } from "@/components/SettingsHead";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import type { MenuEntry } from "@/lib/context-menu";
@@ -147,17 +148,25 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
 
   return (
     <div className={`${embedded ? "settings__section" : "page"} members-page`}>
-      <PageHeader
-        level={embedded ? 2 : 1}
-        title={t(settingsSectionNameKey(org, "members"))}
-        meta={t(modeKey(org, "members.subtitle"), {
-          count: people.length,
-          people: people.length,
-          agents: dir.agents.length,
-          org: org.name,
-        })}
-        actions={invites && <InviteActions />}
-      />
+      {embedded ? (
+        invites && (
+          <SettingsHeadActions>
+            <InviteActions />
+          </SettingsHeadActions>
+        )
+      ) : (
+        <PageHeader
+          level={1}
+          title={t(settingsSectionNameKey(org, "members"))}
+          meta={t(modeKey(org, "members.subtitle"), {
+            count: people.length,
+            people: people.length,
+            agents: dir.agents.length,
+            org: org.name,
+          })}
+          actions={invites && <InviteActions />}
+        />
+      )}
       {invites && <LocalOnlyInvites />}
 
       <div className="ac-groups">

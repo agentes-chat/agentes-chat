@@ -177,7 +177,7 @@ describe("About you", () => {
     await settle(6);
     expect(settingsCalls(state)).toContainEqual({ mode: "team", name: "Oficina" });
     // The shell reshapes from `me`: Settings are a team's again.
-    expect(screen().getByRole("heading", { level: 2, name: "Geral" })).toBeTruthy();
+    expect(screen().getByRole("heading", { level: 2, name: "Workspace" })).toBeTruthy();
   });
 
   test("an empty name can't switch to team", async () => {

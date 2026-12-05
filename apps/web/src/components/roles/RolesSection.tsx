@@ -38,7 +38,6 @@ import {
   MenuItem,
   MenuSeparator,
   MoreMenu,
-  PageHeader,
   RoleMark,
   SavedNote,
   SearchField,
@@ -54,6 +53,7 @@ import { useTranslation } from "react-i18next";
 import { useInviteDialog } from "@/components/invite/InviteDialog";
 import { LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { SettingsHeadActions } from "@/components/SettingsHead";
 import { openContextMenu } from "@/lib/context-menu";
 import { useToast } from "@/lib/toast";
 import { type Names, PersonRow, roleRef, useNames, useRoleNav } from "./parts";
@@ -106,7 +106,6 @@ function RolesLoading({ page }: { page: boolean }) {
   if (page) return <LoadingList count={4} trailing />;
   return (
     <div className="roles">
-      <PageHeader level={2} title={t("settings.section.roles")} meta={t("settings.sectionText.roles")} />
       <div className="ac-groups">
         <section className="section section--tight">
           <GroupHeading title={t("rolesPage.base")} />
@@ -465,12 +464,8 @@ function RoleList({ data, people, create }: { data: OrgRoles; people: Person[]; 
   const nothing = !ownerShown && !baseShown && shown.length === 0;
   return (
     <div className="roles">
-      <PageHeader
-        level={2}
-        title={t("settings.section.roles")}
-        meta={t("settings.sectionText.roles")}
-        actions={
-          manages &&
+      <SettingsHeadActions>
+        {manages &&
           (full ? (
             <Tip tip={t("rolesPage.full", { max: ROLES_MAX })} look="ac-msg__note-tip ac-glass" button>
               <Button variant="primary" icon="plus" disabled>
@@ -481,9 +476,8 @@ function RoleList({ data, people, create }: { data: OrgRoles; people: Person[]; 
             <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
               {t("rolesPage.create")}
             </Button>
-          ))
-        }
-      />
+          ))}
+      </SettingsHeadActions>
       {custom.length > ROLES_SEARCH_FROM && (
         <Toolbar
           size="sm"

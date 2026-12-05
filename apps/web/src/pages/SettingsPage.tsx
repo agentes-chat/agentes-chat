@@ -3,7 +3,6 @@ import {
   useAddCredential,
   useAuthConfig,
   useComposioUsage,
-  useComputerSetup,
   useCredentials,
   useJoinRequests,
   usePlatformKey,
@@ -20,7 +19,6 @@ import {
 import { selfHosted, showsAbout } from "@agenteschat/client/lib/about";
 import { keyRemovalText } from "@agenteschat/client/lib/ai-accounts";
 import { composioUsageText, showsComposioUsage } from "@agenteschat/client/lib/composio";
-import { computerEdition } from "@agenteschat/client/lib/computer";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
@@ -96,7 +94,7 @@ import { DevicesSection } from "@/components/devices/DevicesSection";
 import { ImportExportSection } from "@/components/ImportFlow";
 import { IntegrationAppsSection } from "@/components/IntegrationApps";
 import { BillingMeters } from "@/components/Limits";
-import { ErrorState, LoadingLine, LoadingList } from "@/components/Loading";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { MediaSettingsSection } from "@/components/MediaSettings";
 import { NoticePrefsSection } from "@/components/NoticePrefs";
 import { useOrg } from "@/components/org-context";
@@ -106,6 +104,7 @@ import { MyFace, OrgLogoDialog, OrgMark } from "@/components/ProfilePhoto";
 import { KeyMismatch, KeyRefused, KeySite, ProviderKeySelect } from "@/components/ProviderKey";
 import { ReportProblem, useProblemReports } from "@/components/ReportProblem";
 import { RolesSection } from "@/components/roles/RolesSection";
+import { SettingsHeadActions, SettingsHeadSlot } from "@/components/SettingsHead";
 import { StorageSection } from "@/components/StorageSettings";
 import { TeamMemoryCard } from "@/components/TeamMemory";
 import { OpenThisMacButton, ThisDeviceSettingsGroup, useLocalServerHere } from "@/components/ThisMac";
@@ -194,8 +193,6 @@ function Settings({
     (section === "about" && !showsAbout(server)) ||
     (section === "voice" && !selfHosted(server));
   const refused = section && current !== section && !serverLacks ? section : null;
-  const setup = useComputerSetup(org.id);
-  const edition = computerEdition(setup.data);
   // One short list of entries, each a page whose tabs are the sections it holds, every other section under Advanced
   // (a personal workspace's own short list, ADR 0159 §3). A section's own address marks its entry.
   const personal = isPersonal(org);
@@ -218,6 +215,7 @@ function Settings({
     if (inAdvanced) setOpened(true);
   }, [inAdvanced]);
   const strip = useRef<HTMLDivElement>(null);
+  const [headActs, setHeadActs] = useState<HTMLElement | null>(null);
   useCentreCurrent(strip, marked);
   const sectionName = (id: SettingsSection) => t(settingsSectionNameKey(org, id));
   // An entry's name in the list (`settingsNavModel`): a team's Workspace, People and Connectors hold more than the
@@ -244,22 +242,6 @@ function Settings({
   const page = current === "billing" ? "usage" : current;
   const sections = (
     <>
-      {page !== "members" && page !== "invites" && page !== "general" && page !== "roles" && page !== "vault" && (
-        <PageHeader
-          level={2}
-          title={sectionName(page)}
-          meta={
-            page !== "devices" ? (
-              t(settingsSectionTextKey(org, page))
-            ) : edition ? (
-              t(edition === "cloud" ? "devices.leadCloud" : "devices.lead")
-            ) : setup.isError ? null : (
-              // Never one edition's words before the server says which this is (the section says if it couldn't).
-              <LoadingLine width={320} />
-            )
-          }
-        />
-      )}
       {current === "account" && <AccountSection />}
       {current === "notifications" && <NoticePrefsSection />}
       {current === "download" && <AppsDownloadSection />}
@@ -364,25 +346,34 @@ function Settings({
       </nav>
       <div className="settings__body" data-scroll-restoration-id="settings-section">
         {refused && <Alert tone="neutral">{t("settings.notOpen", { section: sectionName(refused) })}</Alert>}
-        {tabs.length > 0 ? (
-          <Tabs
-            value={current}
-            onValueChange={(section) =>
-              void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section } })
-            }
-            label={entryName(marked)}
-            items={tabs.map((id) => ({
-              value: id,
-              label: id === "account" ? t("settings.tab.account") : sectionName(id),
-              // Convites says how many wait on the person (ADR 0184).
-              count: id === "invites" && waiting > 0 ? waiting : undefined,
-            }))}
-          >
-            <TabPanel value={current}>{body}</TabPanel>
-          </Tabs>
-        ) : (
-          body
-        )}
+        {/* One header for every entry, its title first and then its tabs, so moving between entries moves neither;
+            a section's own actions go on it (`SettingsHeadActions`). */}
+        <PageHeader
+          level={2}
+          title={entryName(marked)}
+          actions={<span ref={setHeadActs} className="settings__head-acts ac-acts" />}
+        />
+        <SettingsHeadSlot.Provider value={headActs}>
+          {tabs.length > 0 ? (
+            <Tabs
+              value={current}
+              onValueChange={(section) =>
+                void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section } })
+              }
+              label={entryName(marked)}
+              items={tabs.map((id) => ({
+                value: id,
+                label: id === "account" ? t("settings.tab.account") : sectionName(id),
+                // Convites says how many wait on the person (ADR 0184).
+                count: id === "invites" && waiting > 0 ? waiting : undefined,
+              }))}
+            >
+              <TabPanel value={current}>{body}</TabPanel>
+            </Tabs>
+          ) : (
+            body
+          )}
+        </SettingsHeadSlot.Provider>
       </div>
     </div>
   );
@@ -634,21 +625,16 @@ function GeneralSection() {
 
   return (
     <>
-      <PageHeader
-        level={2}
-        title={t(settingsSectionNameKey(org, "general"))}
-        meta={t(settingsSectionTextKey(org, "general"))}
-        actions={
-          <span className="settings__saved" data-on={saved || undefined} role="status">
-            {saved && (
-              <>
-                <Icon name="check" size={16} />
-                {t("settings.savedShort")}
-              </>
-            )}
-          </span>
-        }
-      />
+      <SettingsHeadActions>
+        <span className="settings__saved" data-on={saved || undefined} role="status">
+          {saved && (
+            <>
+              <Icon name="check" size={16} />
+              {t("settings.savedShort")}
+            </>
+          )}
+        </span>
+      </SettingsHeadActions>
       {!editable && <p className="page__note">{t("settings.readOnly")}</p>}
 
       {personal ? contextCard : workspaceCard}

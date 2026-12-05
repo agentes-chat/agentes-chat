@@ -39,7 +39,6 @@ import {
   MenuNote,
   MoreMenu,
   overLimit,
-  PageHeader,
   SearchField,
   SwapLabel,
   Textarea,
@@ -59,6 +58,7 @@ import { givesText, State, Who, whenWords } from "@/components/invite/InviteRows
 import { MembersFull } from "@/components/Limits";
 import { useOrg } from "@/components/org-context";
 import { RolesPicker } from "@/components/roles/RolesPicker";
+import { SettingsHeadActions } from "@/components/SettingsHead";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { copyText } from "@/lib/context-menu";
@@ -125,12 +125,9 @@ export function InvitesPage() {
   const kindLabel = t("invites.type");
   return (
     <div className="settings__section members-page invites-page">
-      <PageHeader
-        level={2}
-        title={t("settings.section.invites")}
-        meta={t("settings.sectionText.invites")}
-        actions={<InviteActions />}
-      />
+      <SettingsHeadActions>
+        <InviteActions />
+      </SettingsHeadActions>
       <LocalOnlyInvites />
       {total > SEARCH_FROM && (
         <Toolbar
