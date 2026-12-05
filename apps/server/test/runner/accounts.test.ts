@@ -49,6 +49,7 @@ import {
   watchGrokAuth,
   withoutContainers,
 } from "../../runner/accounts";
+import type { RunnerError } from "../../runner/errors";
 import { claudePlan } from "../../runner/executors";
 import { describeRequest, type HandlerContext, handleRequest } from "../../runner/handlers";
 import { probeClaudeUsage } from "../../runner/plan-usage";
@@ -464,6 +465,7 @@ test.if(posix)("a CLI that prints no link, or isn't installed, fails the begin a
     (e: Error) => e,
   );
   expect(err?.message).toContain("didn't show a sign-in link");
+  expect((err as RunnerError | null)?.code).toBe("internal");
   expect(existsSync(path.join(root, "claude_code", id))).toBe(false);
   expect(await errorCode(() => m.status(id))).toBe("not_found");
 
@@ -473,6 +475,8 @@ test.if(posix)("a CLI that prints no link, or isn't installed, fails the begin a
     (e: Error) => e,
   );
   expect(err2?.message).toContain("not installed");
+  // The apps say it isn't installed, not that the computer didn't answer.
+  expect((err2 as RunnerError | null)?.code).toBe("tool_missing");
   expect(existsSync(path.join(missing.root, "claude_code", LOGIN(6)))).toBe(false);
   // Behind the auth egress prefix too, which would otherwise start and exit 127.
   const prefixed = setup({
@@ -486,6 +490,23 @@ test.if(posix)("a CLI that prints no link, or isn't installed, fails the begin a
     (e: Error) => e,
   );
   expect(err3?.message).toContain("not installed");
+});
+
+test.if(posix)("a Grok sign-in makes its CLI ready first, as the Antigravity and Devin ones do", async () => {
+  const prepared: string[] = [];
+  const { m, root } = setup({
+    commands: { grok: ["/nonexistent/grok-xyz"] },
+    prepare: async (kind) => {
+      prepared.push(kind);
+    },
+  });
+  const err = await m.begin("grok", LOGIN(10)).then(
+    () => null,
+    (e: Error) => e,
+  );
+  expect(prepared).toEqual(["grok"]);
+  expect((err as RunnerError | null)?.code).toBe("tool_missing");
+  expect(existsSync(path.join(root, "grok", LOGIN(10)))).toBe(false);
 });
 
 test.if(posix)("a sign-in nobody finishes expires: the CLI is killed and the folder removed", async () => {

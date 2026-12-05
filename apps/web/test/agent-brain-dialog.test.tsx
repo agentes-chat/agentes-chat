@@ -300,6 +300,26 @@ describe("Quem pensa: the account on the computer and the effort (ADR 0041)", ()
     }
   });
 
+  test("a sign-in whose CLI isn't on the computer says so, not that the computer didn't answer", async () => {
+    const { api } = await onMac({ accounts: [work, theos] });
+    api.machines.beginAccountLogin = async () => {
+      throw new ApiError(503, "machine.tool_missing", "Claude Code is not installed on this computer.");
+    };
+    const popup = { closed: false, opener: {}, location: { replace: () => {} }, close: () => {} };
+    const realOpen = window.open;
+    window.open = (() => popup) as unknown as typeof window.open;
+    try {
+      const d = await brainDialog();
+      const block = await addLogin(d, "Pessoal");
+      await click(within(d).getByRole("button", { name: "Entrar com Claude" }));
+      await settle(6);
+      expect(shownText(block)).toContain("não está instalado no MacBook");
+      expect(shownText(block)).not.toContain("não respondeu");
+    } finally {
+      window.open = realOpen;
+    }
+  });
+
   test("Add account: Copy link begins the sign-in with no window, copies its link and shows the code step", async () => {
     const { state, api } = await onMac({ accounts: [work, theos] });
     const opened: string[] = [];
