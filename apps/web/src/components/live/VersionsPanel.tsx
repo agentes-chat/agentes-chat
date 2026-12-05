@@ -166,7 +166,7 @@ export function SaveVersionDialog({
       title={t("live.shell.versions.saveTitle")}
       description={t("live.shell.versions.saveHint")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
       initialFocus={field}
     >
       <form

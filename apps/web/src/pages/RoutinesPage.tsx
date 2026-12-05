@@ -1072,7 +1072,7 @@ function RoutineRow({
           b: t("common.cantUndo"),
         })}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => setDeleting(false)}>{t("common.cancel")}</Button>
@@ -1314,7 +1314,7 @@ function RoutineHorizon({
         title={t("routines.horizon.title", { count: hours })}
         description={sub}
         closeLabel={t("common.close")}
-        width={920}
+        size="lg"
       >
         <DialogBody>
           <div className="routines-horizon routines-horizon--plain">
@@ -2941,7 +2941,6 @@ function RoutineDialog({
       title={part ? t(part === "when" ? "routines.panel.when" : "routines.panel.where") : t("routines.new")}
       closeLabel={t("common.close")}
       unsaved={unsaved}
-      width={560}
     >
       <form
         style={{ display: "contents" }}
@@ -3194,7 +3193,7 @@ function RoutineDialog({
         onOpenChange={(o) => !o && setReplacing(undefined)}
         title={t("routines.presets.replaceTitle")}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => setReplacing(undefined)}>{t("common.cancel")}</Button>

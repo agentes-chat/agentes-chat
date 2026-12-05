@@ -1118,7 +1118,7 @@ export function WikiReader({
           title={t("wiki.deleteTitle", { title: p.title })}
           description={t("wiki.deleteText")}
           closeLabel={t("common.close")}
-          width={440}
+          size="sm"
         >
           <DialogFooter>
             <Button disabled={deleting} onClick={() => setConfirmDelete(false)}>
@@ -1186,7 +1186,6 @@ function ConflictDialog({
       title={t("wiki.conflictTitle")}
       description={t("wiki.conflictText", { who: authorLabel(theirs.updatedBy) })}
       closeLabel={t("common.close")}
-      width={760}
     >
       <DialogBody>
         <Diff
@@ -1230,7 +1229,7 @@ function HistoryDialog({ page, open, onClose }: { page: WikiPageData; open: bool
       title={t("wiki.historyTitle", { title: page.title })}
       description={t("wiki.historyText")}
       closeLabel={t("common.close")}
-      width={900}
+      size="lg"
     >
       <DialogBody>
         <div className="wiki-history">

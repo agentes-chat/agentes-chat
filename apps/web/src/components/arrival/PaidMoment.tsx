@@ -150,7 +150,7 @@ export function PaidDialog({
       onOpenChange={(open) => !open && onClose()}
       title={facts.title}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
       bare
       initialFocus={go}
       className="arrival arrival-paid"

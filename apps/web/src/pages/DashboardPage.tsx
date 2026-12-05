@@ -261,7 +261,7 @@ function RenameDialog({ board, open, onClose }: { board: Dashboard; open: boolea
       onOpenChange={(o) => !o && onClose()}
       title={t("dashboards.rename")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       {open && <RenameBody board={board} onClose={onClose} />}
     </Dialog>
@@ -330,7 +330,7 @@ function DeleteDialog({ board, open, onClose }: { board: Dashboard; open: boolea
       title={t("dashboards.delete.title", { title: board.title })}
       description={t("common.joinSentences", { a: t("dashboards.delete.text"), b: t("common.cantUndo") })}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>

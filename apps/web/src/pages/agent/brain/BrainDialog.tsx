@@ -1198,7 +1198,6 @@ function BrainFlow({
       onOpenChange={(o) => !o && onClose()}
       title={title}
       closeLabel={t("common.close")}
-      width={520}
       bare
       className="arrival arrival-chat bd"
     >

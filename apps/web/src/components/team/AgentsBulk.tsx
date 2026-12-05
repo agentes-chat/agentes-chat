@@ -123,7 +123,7 @@ function BulkDialog({
       title={title}
       description={names}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <form
         style={{ display: "contents" }}

@@ -6007,7 +6007,6 @@ function ChannelDetails({
     <>
       <Dialog
         open={open && !adding && !removing && !goingPublic && !deleting}
-        width={editable ? 760 : 600}
         onOpenChange={(o) => (o ? onOpenChange(o) : leave())}
         subtitle={t("channel.detailsSub", {
           category: sectorName,
@@ -6197,7 +6196,7 @@ function ChannelDetails({
           agentGrammar(removing?.name ?? ""),
         )}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => setRemoving(null)}>{t("common.cancel")}</Button>
@@ -6212,7 +6211,7 @@ function ChannelDetails({
         title={t("newChannel.publicTitle", { channel: channel.name })}
         description={t("newChannel.publicBody")}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => setGoingPublic(false)}>{t("common.cancel")}</Button>

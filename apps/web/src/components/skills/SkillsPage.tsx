@@ -443,7 +443,7 @@ export function SkillsPage({
         title={t("skills.removeTitle", { name: removing ? skillTitle(removing) : "" })}
         description={skillRemovalText(t, [])}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => setRemoving(null)}>{t("common.cancel")}</Button>

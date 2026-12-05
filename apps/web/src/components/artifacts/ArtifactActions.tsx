@@ -101,7 +101,7 @@ export function useDeleteArtifact(onDeleted?: (ids: string[]) => void) {
       }
       description={t("artifacts.deleteBody")}
       closeLabel={t("common.close")}
-      width={460}
+      size="sm"
     >
       <DialogFooter>
         <Button onClick={() => setTargets([])}>{t("common.cancel")}</Button>

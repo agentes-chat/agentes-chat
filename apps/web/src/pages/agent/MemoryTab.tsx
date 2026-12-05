@@ -486,7 +486,7 @@ function RightHandLearningCard() {
         title={t("agentPage.memory.learning.forgetTitle")}
         description={t("agentPage.memory.learning.forgetText")}
         closeLabel={t("common.close")}
-        width={460}
+        size="sm"
       >
         <DialogFooter>
           <Button disabled={forget.isPending} onClick={() => setAsking(false)}>

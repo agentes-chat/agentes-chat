@@ -83,7 +83,7 @@ export function WorkspaceModeDialog({
       onOpenChange={(o) => !o && onClose()}
       title={t(`personalMode.${words}.title`)}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
       initialFocus={team ? nameField : undefined}
     >
       <div className="mode-dialog__hero">
@@ -166,7 +166,7 @@ export function InviteModeQuestion({ open, onClose, onGo }: { open: boolean; onC
         title={t("personalMode.invite.title")}
         description={t("personalMode.invite.lead")}
         closeLabel={t("common.close")}
-        width={480}
+        size="sm"
       >
         <DialogBody>
           <OptionList

@@ -109,7 +109,7 @@ export function HostingSheet({
         onOpenChange={onOpenChange}
         title={t("hosting.title")}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
         bare
         className="hosting-sheet"
       >
@@ -210,7 +210,7 @@ export function GetServerDialog({
       onOpenChange={onOpenChange}
       title={t("hosting.get.title")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogBody className="hosting-get">
         <section className="hosting-get__way">

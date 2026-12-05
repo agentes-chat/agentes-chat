@@ -72,7 +72,7 @@ export function GroupNameDialog({ purpose, onClose }: { purpose: GroupDialogFor;
       onOpenChange={(open) => !open && onClose()}
       title={renaming ? t("agentGroups.renameTitle") : t("agentGroups.newGroup")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <form
         style={{ display: "contents" }}
@@ -165,7 +165,7 @@ export function DeleteGroupDialog({ group, onClose }: { group: AgentGroup; onClo
           .join(" ") || undefined
       }
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogFooter>
         <Button type="button" onClick={onClose}>

@@ -183,7 +183,7 @@ export function AccountMenu({
               : []),
           ].join(" ")}
           closeLabel={t("common.close")}
-          width={440}
+          size="sm"
         >
           <DialogFooter>
             <Button disabled={busy} onClick={() => setOpen(null)}>
@@ -270,13 +270,7 @@ function AgainDialog({
   const key = isPlanId(a.provider);
   const fanOut = key ? account.logins.map((l) => ({ id: l.id, again: l.id })) : undefined;
   return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={accountTitle(t, a)}
-      closeLabel={t("common.close")}
-      width={520}
-    >
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={accountTitle(t, a)} closeLabel={t("common.close")}>
       <DialogBody>
         {hold ? (
           <PlanHold hold={hold} />
@@ -326,7 +320,7 @@ function RenameDialog({
       onOpenChange={(o) => !o && onClose()}
       title={t("aiAccounts.page.renameTitle", { label: accountTitle(t, account) })}
       closeLabel={t("common.close")}
-      width={420}
+      size="sm"
     >
       <form
         onSubmit={(e) => {

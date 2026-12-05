@@ -883,7 +883,6 @@ function StalledDialog({
       })}
       description={t("issues.now.stalledText")}
       closeLabel={t("common.close")}
-      width={560}
     >
       <ScrollArea
         as="section"

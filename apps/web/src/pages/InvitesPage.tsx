@@ -471,7 +471,7 @@ function WaitingRequests({
         onOpenChange={(open) => !open && setDenying(null)}
         title={t("members.requests.denyTitle", { name: denying?.name ?? "" })}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <Locked when={deny.isPending}>
           <DialogBody>
@@ -500,7 +500,7 @@ function WaitingRequests({
         title={t("members.requests.copyTitle", { name: handOff?.name ?? "" })}
         description={t("members.requests.copyText")}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogBody>
           <div className="invite-link__row">
@@ -674,7 +674,7 @@ function TurnOffLink({
       title={t("members.link.turnOffTitle")}
       description={t("members.link.turnOffText", { count: link?.waiting ?? 0 })}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogFooter>
         <Button disabled={turnOff.isPending} onClick={onClose}>

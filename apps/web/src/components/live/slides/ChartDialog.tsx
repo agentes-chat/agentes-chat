@@ -171,7 +171,6 @@ export function ChartDialog({
       onOpenChange={(o) => !o && onClose()}
       title={chart ? t("live.slides.chart.editTitle") : t("live.slides.chart.newTitle")}
       closeLabel={t("common.close")}
-      width={720}
       unsaved
     >
       <DialogBody className="sl-chartdlg">

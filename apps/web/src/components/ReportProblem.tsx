@@ -103,7 +103,7 @@ export function ReportProblemDialog({
         onOpenChange={(o) => !o && onClose()}
         title={t("problemReport.title")}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogBody className="report-problem">
           <p className="report-problem__sent">{t("problemReport.sentTitle", { id: sent })}</p>
@@ -138,7 +138,6 @@ export function ReportProblemDialog({
       title={t("problemReport.title")}
       description={t("problemReport.lead")}
       closeLabel={t("common.close")}
-      width={600}
       unsaved={note.trim() !== "" || replyTo.trim() !== ""}
     >
       <DialogBody className="report-problem">

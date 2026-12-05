@@ -351,7 +351,7 @@ export function NewIssueDialog({
       subtitle={wide && chosenColumn ? t("issues.newIn", { column: columnTitle(chosenColumn) }) : undefined}
       closeLabel={t("common.close")}
       unsaved={unsaved}
-      width={wide ? 1040 : 640}
+      size={wide ? "lg" : "md"}
       className={cx("issue-new", wide && "issue-new--wide")}
       actions={
         <Button

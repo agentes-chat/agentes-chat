@@ -737,7 +737,7 @@ export function StepDialog({
       title={title}
       description={description}
       closeLabel={t("common.close")}
-      width={wide ? 560 : 480}
+      size={wide ? "md" : "sm"}
       className="setup-dlg"
     >
       <DialogBody className="setup-dlg__body">{children}</DialogBody>

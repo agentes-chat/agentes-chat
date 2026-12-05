@@ -288,7 +288,6 @@ export function SwitchComputerDialog({
       title={t("outage.dialog.title")}
       description={t("outage.dialog.text", { count: o.agents.length, name: o.name, names })}
       closeLabel={t("outage.dialog.close")}
-      width={520}
       className="outage-dialog"
     >
       <Locked when={move.isPending}>

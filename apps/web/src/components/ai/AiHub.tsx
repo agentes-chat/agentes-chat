@@ -356,7 +356,7 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
       leading={<ProviderLogo id={a.provider ?? a.kind} size="sm" off={a.status !== "active"} />}
       actions={<AccountMenu logins={logins} canManage={a.rights.canManage} label={more} />}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
       className="aa-detail"
     >
       <Locked when={save.isPending}>
@@ -470,7 +470,7 @@ function PickDialog({
       title={title}
       description={t(mode === "roles" ? "aiHub.detail.pickRoles" : "aiHub.detail.pickPeople")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogSearchList
         query={q}
@@ -524,7 +524,6 @@ function OrderDialog({ hub, onClose }: { hub: AiHub; onClose: () => void }) {
       title={t("aiHub.order.title")}
       description={t("aiHub.order.sub")}
       closeLabel={t("common.close")}
-      width={600}
       className="aa-order"
     >
       <div className="ac-dialog__body">

@@ -213,7 +213,6 @@ function BandDialog({
       onOpenChange={(o) => !o && onClose()}
       title={title}
       closeLabel={t("common.close")}
-      width={520}
       bare
       className="arrival arrival-chat"
     >
@@ -1368,7 +1367,7 @@ export function ConnectAiDialog({
         onOpenChange={(o) => !o && onClose()}
         title={chosen ? stepTitle(t, choice) : t("arrival.connect.title")}
         closeLabel={t("common.close")}
-        width={820}
+        size="lg"
         bare
         className="arrival arrival-connect"
       >
@@ -1473,7 +1472,6 @@ export function ConnectAiDialog({
           : t("connectAi.title.any")
       }
       closeLabel={t("common.close")}
-      width={600}
     >
       <DialogBody>
         <ConnectScene

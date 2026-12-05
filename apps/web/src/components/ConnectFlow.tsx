@@ -211,7 +211,6 @@ export function ConnectFlow({
         </FlowTitle>
       }
       closeLabel={t("common.close")}
-      width={620}
       className="cflow"
     >
       {at !== null && (

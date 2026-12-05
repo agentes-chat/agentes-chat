@@ -328,7 +328,7 @@ function ConfirmDialog({ confirm, whole, onClose }: { confirm: Confirm | null; w
         </>
       }
       closeLabel={t("common.close")}
-      width={460}
+      size="sm"
     >
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>
@@ -399,7 +399,6 @@ export function ConnectAppDialog({
       description={picked ? undefined : t("apps.dialog.pick")}
       leading={picked ? <ClientMark mark={picked.mark} /> : undefined}
       closeLabel={t("common.close")}
-      width={560}
       className="apps-connect"
     >
       <DialogBody className="apps-connect__body">
@@ -663,7 +662,6 @@ export function TokenDialog({ onClose }: { onClose: () => void }) {
         }}
         title={t("apps.tokens.createdTitle")}
         closeLabel={t("common.close")}
-        width={520}
       >
         <DialogBody className="apps-token">
           <Alert tone="neutral">{t("apps.tokens.once")}</Alert>
@@ -697,7 +695,6 @@ export function TokenDialog({ onClose }: { onClose: () => void }) {
       title={t("apps.tokens.create")}
       description={t("apps.tokens.text")}
       closeLabel={t("common.close")}
-      width={520}
     >
       <form
         onSubmit={(e) => {

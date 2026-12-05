@@ -1027,7 +1027,7 @@ function RenameDialog({ item, onClose }: { item: ConnectedItem | null; onClose: 
       onOpenChange={(o) => !o && onClose()}
       title={t("connectors.renameTitle", { name })}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <form
         onSubmit={(e) => {
@@ -1098,7 +1098,7 @@ function DisconnectDialog({
       title={t(theirs ? "connectors.personal.removeTitle" : "connectors.disconnectTitle", { name })}
       description={using > 0 ? t("connectors.disconnectText", { count: using }) : t("connectors.disconnectTextNone")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       {item?.viaComposio && (
         <DialogBody>
@@ -1269,7 +1269,7 @@ function TakeOffDialog({
       onOpenChange={(o) => !o && onClose()}
       title={t("connectors.personal.takeOffTitle", { name })}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogBody>
         <ul className="connected-takeoff">
@@ -1323,7 +1323,7 @@ function MoveToTeamDialog({ item, onClose }: { item: ConnectedItem | null; onClo
       title={t("connectors.personal.moveTitle", { name })}
       description={t("connectors.personal.moveText")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogFooter>
         <Button disabled={move.isPending} onClick={onClose}>

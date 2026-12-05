@@ -39,7 +39,7 @@ export function CodeBetaDialog() {
       onOpenChange={(next) => !next && close()}
       title={t("codeSessions.beta.title")}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
       bare
       initialFocus={go}
       className="code-beta"

@@ -110,7 +110,7 @@ function NameDialog({
   }, [open, initial]);
   const empty = !name.trim();
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title={title} closeLabel={t("common.close")} width={420}>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title={title} closeLabel={t("common.close")} size="sm">
       <form
         style={{ display: "contents" }}
         onSubmit={(e) => {
@@ -189,7 +189,7 @@ function MoveDialog({
       onOpenChange={(o) => !o && onClose()}
       title={t("drive.moveTitle", { count })}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
     >
       <form
         style={{ display: "contents" }}
@@ -398,7 +398,7 @@ export function useFolderActions() {
         }
         description={t(one ? "drive.deleteFolderBody" : "drive.deleteItemsBody")}
         closeLabel={t("common.close")}
-        width={460}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => setDeleting(null)} disabled={removing}>

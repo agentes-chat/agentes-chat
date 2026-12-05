@@ -96,7 +96,7 @@ function SkillAbout({ s, title }: { s: SkillDetail; title: string }) {
           </Button>
         )}
       </div>
-      <Dialog open={open} onOpenChange={setOpen} title={title} closeLabel={t("common.close")} width={560}>
+      <Dialog open={open} onOpenChange={setOpen} title={title} closeLabel={t("common.close")}>
         <DialogBody>
           <p className="sk-one__about">{s.description}</p>
         </DialogBody>
@@ -746,7 +746,7 @@ export function SkillPage({ id }: { id: string }) {
         onOpenChange={(o) => !o && blocker.reset?.()}
         title={t("edit.unsaved")}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => blocker.reset?.()}>{t("edit.keepEditing")}</Button>
@@ -763,7 +763,7 @@ export function SkillPage({ id }: { id: string }) {
           title={t("skills.agents.dialogTitle", { name: title })}
           description={t("skills.agents.dialogText")}
           closeLabel={t("common.close")}
-          width={480}
+          size="sm"
         >
           <Locked when={savingWho}>
             <DialogBody>
@@ -786,7 +786,7 @@ export function SkillPage({ id }: { id: string }) {
           onOpenChange={(o) => !o && setNaming(null)}
           title={t("skills.one.rename")}
           closeLabel={t("common.close")}
-          width={440}
+          size="sm"
         >
           <form
             style={{ display: "contents" }}
@@ -828,7 +828,7 @@ export function SkillPage({ id }: { id: string }) {
           agentIds.map((a) => ({ name: nameOf(a) })),
         )}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => setRemoving(false)}>{t("common.cancel")}</Button>

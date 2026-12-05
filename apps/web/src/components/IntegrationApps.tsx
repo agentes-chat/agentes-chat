@@ -213,7 +213,6 @@ function AppDialog({
       onOpenChange={(o) => !o && onClose()}
       title={app ? t("integrations.edit") : t("integrations.connect")}
       closeLabel={t("common.close")}
-      width={560}
     >
       <form
         onSubmit={(e) => {
@@ -357,7 +356,7 @@ function ConfirmDialog({
       title={t(words.title, { name })}
       description={t(words.text)}
       closeLabel={t("common.close")}
-      width={460}
+      size="sm"
     >
       <DialogFooter>
         <Button onClick={onClose} disabled={mutation.isPending}>
@@ -402,7 +401,6 @@ function ShownOnce({ shown, onClose }: { shown: Shown; onClose: () => void }) {
       }}
       title={t(token ? "integrations.tokenTitle" : "integrations.secretTitle", { name: shown.name })}
       closeLabel={t("common.close")}
-      width={520}
     >
       <DialogBody className="apps-token">
         <Alert tone="neutral">{t("apps.tokens.once")}</Alert>

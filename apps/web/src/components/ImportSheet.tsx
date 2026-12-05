@@ -434,7 +434,6 @@ export function ImportSheet({
       }}
       title={title}
       closeLabel={t("common.close")}
-      width={520}
       bare
       className="hosting-sheet imp-sheet"
     >

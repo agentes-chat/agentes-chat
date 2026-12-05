@@ -436,7 +436,6 @@ export function CloseMissionDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      width={520}
       title={t("missions.close.title")}
       description={t("missions.close.text", {
         title: mission.title,
@@ -613,7 +612,6 @@ export function ShareMissionDialog({
         title={t("missions.share.title")}
         description={t("missions.share.text")}
         closeLabel={t("common.close")}
-        width={520}
       >
         <Locked when={busy}>
           <DialogBody>
@@ -741,7 +739,7 @@ export function ShareMissionDialog({
       <Dialog
         open={Boolean(handing)}
         onOpenChange={(o) => !o && setHanding(null)}
-        width={480}
+        size="sm"
         title={t("missions.share.handTitle", { name: handing?.name ?? "" })}
         description={t("missions.share.handText", {
           executor,

@@ -72,13 +72,7 @@ function NewProfileDialog({
     );
   };
   return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={t("browser.profiles.new")}
-      closeLabel={t("common.close")}
-      width={520}
-    >
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={t("browser.profiles.new")} closeLabel={t("common.close")}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -136,7 +130,7 @@ function RenameProfileDialog({ profile, onClose }: { profile: BrowserProfile; on
       onOpenChange={(o) => !o && onClose()}
       title={t("browser.profiles.renameTitle")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <form
         onSubmit={(e) => {
@@ -188,7 +182,6 @@ function AgentsDialog({ profile, onClose }: { profile: BrowserProfile; onClose: 
       onOpenChange={(o) => !o && onClose()}
       title={t("browser.profiles.agentsTitle", { name: profile.name })}
       closeLabel={t("common.close")}
-      width={520}
     >
       <DialogBody>
         <AgentSwitches value={agentIds} onChange={setAgentIds} />
@@ -225,7 +218,7 @@ function DeleteDialog({ profile, onClose }: { profile: BrowserProfile; onClose: 
       onOpenChange={(o) => !o && onClose()}
       title={t("browser.profiles.deleteTitle", { name: profile.name })}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogBody>
         <p>
@@ -308,7 +301,7 @@ function ProfileView({
       }
       actions={<span ref={setActs} className="cmp-acts ac-acts" />}
       closeLabel={t("common.close")}
-      width={1280}
+      size="full"
       className={cx("cmp-dialog", full && "is-full")}
     >
       <DialogHeadContext.Provider value={head}>

@@ -263,7 +263,7 @@ export function FeedbackDialog({ reported, onClose }: { reported: Reported | nul
       onOpenChange={(open) => !open && onClose()}
       title={title}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
       bare
       initialFocus={box}
       // What was typed or added stays until it is sent or given up with a button.

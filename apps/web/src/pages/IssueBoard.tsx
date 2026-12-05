@@ -585,7 +585,7 @@ export function AddColumnDialog({
       title={t("issues.columns.newTitle")}
       description={where}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
     >
       <form
         style={{ display: "contents" }}
@@ -723,7 +723,7 @@ function DeleteColumnDialog({
       title={t("issues.columns.deleteTitle", { name })}
       description={n > 0 ? t("issues.columns.deleteBody", { count: n }) : t("issues.columns.deleteEmpty")}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
     >
       {n > 0 && (
         <Locked when={action.isPending}>

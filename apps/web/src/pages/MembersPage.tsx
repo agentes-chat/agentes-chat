@@ -310,7 +310,7 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
             }}
             title={mail ? mailTitle(t, mail.lost) : ""}
             closeLabel={t("common.close")}
-            width={440}
+            size="sm"
           >
             <DialogBody>{mail && <MailLoss lost={mail.lost} />}</DialogBody>
             <DialogFooter bar>
@@ -439,7 +439,7 @@ function PasswordLinkDialog({
       title={t("members.passwordLink.title", { name: person?.name ?? "" })}
       description={t("members.passwordLink.lead")}
       closeLabel={t("common.close")}
-      width={460}
+      size="sm"
     >
       <DialogBody>
         {make.isError ? (
@@ -616,7 +616,7 @@ function SuggestDialog({ open, onClose, inviters }: { open: boolean; onClose: ()
       title={t("members.suggest.dialogTitle", { org: org.name })}
       description={emails ? t("members.suggest.dialogText") : t("members.suggest.dialogTextNoEmail")}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
     >
       <Locked when={suggest.isPending}>
         <DialogBody>
