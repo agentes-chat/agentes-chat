@@ -2028,6 +2028,70 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   color: var(--ink-muted);
 }
 
+/* ---------- BulkBar: a multi-select's one bar ---------- */
+/*
+ * Floats at the foot of its work area (`container`), centred on it, a small control tall with 6 around: the select-all
+ * box, the count, the actions, Clear. Spaced, never split by separators.
+ */
+.ac-bulkbar {
+  --bulkbar-in: 6px;
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--space-6);
+  z-index: var(--z-floating);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--space-4));
+  margin-inline: auto;
+  padding: var(--bulkbar-in) var(--bulkbar-in) var(--bulkbar-in) var(--space-3);
+  border-radius: calc(var(--control-r-sm) + var(--bulkbar-in));
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: var(--e3);
+}
+.ac-bulkbar__count {
+  font-size: var(--control-fs-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ac-bulkbar__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* While it shows: the room a list keeps under its last row, and toasts above it. */
+:root:has(.ac-bulkbar) {
+  --bulkbar-room: calc(var(--space-6) + var(--control-h-sm) + 2 * var(--bulkbar-in, 6px) + var(--space-4));
+}
+.ac-bulkbar-room {
+  padding-bottom: var(--bulkbar-room, 0px);
+}
+:root:has(.ac-bulkbar) .ac-toasts {
+  bottom: var(--bulkbar-room);
+}
+@media (max-width: 640px) {
+  .ac-bulkbar {
+    inset-inline: var(--space-3);
+    bottom: var(--space-3);
+    width: auto;
+    max-width: none;
+  }
+  .ac-bulkbar__acts {
+    margin-inline-start: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ac-bulkbar {
+    animation: ac-fade-up var(--dur-base) var(--out) both;
+  }
+}
+
 /*
  * EventPill: the one automatic line of a conversation (an agent stopped, a request decided, one agent asking another),
  * centred, with no frame, no fill and no hairlines: its mark, its sentence, then what can be done as words set apart
@@ -2039,7 +2103,6 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
-  text-align: center;
 }
 /* The sentence and its actions on one line while they fit, the actions under it when they don't. */
 .ac-eventpill__frame {
@@ -2059,7 +2122,6 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   display: inline-flex;
   flex: 0 1 auto;
   align-items: flex-start;
-  justify-content: center;
   gap: var(--icon-gap);
   min-width: 0;
   padding-block: 7px;
@@ -3238,9 +3300,10 @@ html:not([data-pointer]) .ac-tab:focus-visible {
  */
 /*
  * The parts stand `--form-gap` apart: each ends 4 short of it, and the next starts with 4 of room for its focus rings
- * (`--dialog-ring`), which a scrolling part would clip.
+ * (`--dialog-ring`), which a scrolling part would clip. On the root: a screen laid out with the dialog's parts outside a
+ * dialog (the onboarding's sheet) spaces them the same.
  */
-.ac-dialog {
+:root {
   --dialog-ring: var(--space-1);
   --dialog-part-end: calc(var(--form-gap) - var(--dialog-ring));
 }
@@ -12540,8 +12603,13 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
 }
 .ac-optlinks--flat > .ac-optrow--link > .ac-optrow__go {
   grid-area: go;
+  margin-top: 3px;
+}
+/* Beside a title and a description, the chevron is on the whole row's middle, never near its top. */
+.ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__desc) > .ac-optrow__go {
   grid-row: 1 / -1;
   align-self: center;
+  margin-top: 0;
 }
 .ac-optrow__more--cards {
   padding: 6px 0 0;
@@ -14248,68 +14316,4 @@ html:not([data-pointer]) .ac-disclosure__summary:focus-visible {
 .ac-setpath > li:last-child > .ac-setpath__seg {
   color: var(--ink);
   box-shadow: inset 0 0 0 1.5px var(--line-strong);
-}
-
-/* ---------- BulkBar: a multi-select's one bar ---------- */
-/*
- * Floats at the foot of its work area (`container`), centred on it, a small control tall with 6 around: the select-all
- * box, the count, the actions, Clear. Spaced, never split by separators.
- */
-.ac-bulkbar {
-  --bulkbar-in: 6px;
-  position: absolute;
-  inset-inline: 0;
-  bottom: var(--space-6);
-  z-index: var(--z-floating);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: max-content;
-  max-width: calc(100% - 2 * var(--space-4));
-  margin-inline: auto;
-  padding: var(--bulkbar-in) var(--bulkbar-in) var(--bulkbar-in) var(--space-3);
-  border-radius: calc(var(--control-r-sm) + var(--bulkbar-in));
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
-  backdrop-filter: blur(18px) saturate(1.6);
-  box-shadow: var(--e3);
-}
-.ac-bulkbar__count {
-  font-size: var(--control-fs-sm);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.ac-bulkbar__acts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-/* While it shows: the room a list keeps under its last row, and toasts above it. */
-:root:has(.ac-bulkbar) {
-  --bulkbar-room: calc(var(--space-6) + var(--control-h-sm) + 2 * var(--bulkbar-in, 6px) + var(--space-4));
-}
-.ac-bulkbar-room {
-  padding-bottom: var(--bulkbar-room, 0px);
-}
-:root:has(.ac-bulkbar) .ac-toasts {
-  bottom: var(--bulkbar-room);
-}
-@media (max-width: 640px) {
-  .ac-bulkbar {
-    inset-inline: var(--space-3);
-    bottom: var(--space-3);
-    width: auto;
-    max-width: none;
-  }
-  .ac-bulkbar__acts {
-    margin-inline-start: auto;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ac-bulkbar {
-    animation: ac-fade-up var(--dur-base) var(--out) both;
-  }
 }

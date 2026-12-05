@@ -2698,7 +2698,7 @@
     closebtn(out) {
       const NAMED = /^(close|fechar|cerrar|fermer|schließen|chiudi)\b/i;
       for (const btn of document.querySelectorAll("button,[role=button]")) {
-        if (!seen(btn) || ownText(btn) || words(btn)) continue;
+        if (!seen(btn) || ownText(btn) || words(btn) || !btn.querySelector("svg")) continue;
         const name = btn.getAttribute("aria-label") ?? btn.getAttribute("title") ?? "";
         if (!NAMED.test(name.trim())) continue;
         const base = { rule: "closebtn", node: btn, el: sig(btn) };
