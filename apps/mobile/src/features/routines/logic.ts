@@ -35,6 +35,12 @@ export const ROUTINE_EVENTS: RoutineEvent[] = [
   "issue.created",
   "deploy.succeeded",
   "telegram.message",
+  "github.pr_review_submitted",
+  "github.issue_opened",
+  "github.issue_comment",
+  "github.push",
+  "github.ci_failed",
+  "github.release_published",
 ];
 
 /** Started by something happening (an event, an email, a webhook call), not by the clock. */

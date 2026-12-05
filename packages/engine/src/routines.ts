@@ -190,12 +190,25 @@ export const ROUTINE_EVENTS = [
   "webhook.received",
   /** A message to the workspace's Telegram bot: a private chat with it, or one that mentions or answers it (ADR 0170). */
   "telegram.message",
+  /** The GitHub App's webhook (`githubRoutineEventOf`): a review submitted on a pull request (approved, changes requested or a comment). */
+  "github.pr_review_submitted",
+  /** An issue opened. */
+  "github.issue_opened",
+  /** A comment on an issue (a pull request's are `github.pr_comment`). */
+  "github.issue_comment",
+  /** Commits pushed to a branch. */
+  "github.push",
+  /** A check run that failed or timed out. */
+  "github.ci_failed",
+  /** A release published. */
+  "github.release_published",
 ] as const;
 export type RoutineEvent = (typeof ROUTINE_EVENTS)[number];
 /**
  * The webhook an event comes through (`webhooks.ts`): a routine on it never runs while the workspace has none. A pull
  * request's events also come from the GitHub App's webhook and the poller (`github-routines.ts`), so they need none
- * where the app is installed or GitHub connected (`githubEventsReach`).
+ * where the app is installed or GitHub connected (`githubEventsReach`). The GitHub App's webhook also fires the other
+ * `github.*` events (`githubRoutineEventOf`), which need no webhook here.
  */
 export const EVENT_WEBHOOK: Partial<Record<RoutineEvent, "github" | "sentry">> = {
   "github.pr_opened": "github",

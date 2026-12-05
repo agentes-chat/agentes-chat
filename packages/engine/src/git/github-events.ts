@@ -18,6 +18,7 @@ import type { Notice } from "../notices";
 import { getMembership } from "../organizations";
 import { enqueue } from "../outbox";
 import { RIGHT_HAND } from "../right-hand";
+import { fireRoutineEvent, type RoutineEvent } from "../routines";
 import { deliverNoticeToRun, forPeople } from "../run-resume";
 import { replyThreadOf } from "../runs";
 import { closedRefusal, orgStanding } from "../standing";
@@ -314,6 +315,178 @@ export function githubAppEventOf(
     mentioned,
     ...(branch ? { branch } : {}),
   };
+}
+
+/** A routine's event from what GitHub sent the app: our event name, its one-line summary and its facts (outside text, cut). */
+export interface GitHubRoutineEvent {
+  installationId: number;
+  event: RoutineEvent;
+  summary: string;
+  data: Record<string, unknown>;
+}
+
+/** What a routine's event carries of GitHub's own words, at most. */
+const ROUTINE_TEXT_CHARS = 2_000;
+
+/**
+ * The routine event in what GitHub sent the app (`X-GitHub-Event` and its payload), null for any other: a review
+ * submitted on a pull request, an issue opened, a comment on an issue, a push to a branch, a check that failed, a
+ * release published. What the app itself did (its bot, or text an agent signed) starts nothing, so a routine never
+ * answers an agent's own work. A pull request opened, updated, commented on or closed isn't here: those are the
+ * `github.pr_*` events of `github-routines.ts`, and they would fire twice.
+ */
+export function githubRoutineEventOf(
+  event: string | null,
+  payload: Record<string, unknown>,
+  slug?: string,
+): GitHubRoutineEvent | null {
+  const installationId = obj(payload.installation).id;
+  const repo = str(obj(payload.repository).full_name);
+  if (!event || typeof installationId !== "number" || !parseRepo(repo)) return null;
+  const action = payload.action;
+  const bot = slug ? `${slug}[bot]`.toLowerCase() : null;
+  const sender = obj(payload.sender);
+  const login = cutText(str(sender.login), 100);
+  const own = (text = "") => (bot !== null && login.toLowerCase() === bot) || signedByAgent(text);
+  const text = (v: unknown) => cutText(str(v), ROUTINE_TEXT_CHARS);
+  const made = (name: RoutineEvent, summary: string, data: Record<string, unknown>): GitHubRoutineEvent => ({
+    installationId,
+    event: name,
+    summary,
+    data: { repo, ...data },
+  });
+  const pr = obj(payload.pull_request);
+  const prNumber = Number(pr.number);
+  const prFacts = {
+    number: prNumber,
+    title: cutText(str(pr.title), 300),
+    url: str(pr.html_url),
+    author: str(obj(pr.user).login),
+  };
+  const validPr = Number.isInteger(prNumber) && prNumber > 0;
+  if (event === "pull_request_review" && action === "submitted" && validPr) {
+    const review = obj(payload.review);
+    if (own(str(review.body))) return null;
+    const state = str(review.state).toLowerCase();
+    return made("github.pr_review_submitted", `${login} reviewed PR #${prNumber} in ${repo} (${state})`, {
+      ...prFacts,
+      by: login,
+      state,
+      body: text(review.body),
+      reviewUrl: str(review.html_url),
+    });
+  }
+  const issue = obj(payload.issue);
+  const number = Number(issue.number);
+  if ((event === "issues" || event === "issue_comment") && Number.isInteger(number) && number > 0) {
+    const facts = { number, title: cutText(str(issue.title), 300), url: str(issue.html_url), by: login };
+    if (event === "issues" && action === "opened") {
+      if (own(str(issue.body))) return null;
+      return made("github.issue_opened", `Issue #${number} opened in ${repo}: ${facts.title}`, {
+        ...facts,
+        body: text(issue.body),
+        labels: (Array.isArray(issue.labels) ? issue.labels : []).map((l) => str(obj(l).name)).filter(Boolean),
+      });
+    }
+    // A comment on a pull request is upstream's `github.pr_comment` (`githubPrEventOf`), so only an issue's here.
+    if (event === "issue_comment" && action === "created" && !issue.pull_request) {
+      const comment = obj(payload.comment);
+      if (own(str(comment.body))) return null;
+      return made("github.issue_comment", `${login} commented on issue #${number} in ${repo}`, {
+        ...facts,
+        body: text(comment.body),
+        commentUrl: str(comment.html_url),
+      });
+    }
+  }
+  if (event === "check_run" && action === "completed") {
+    const run = obj(payload.check_run);
+    const conclusion = str(run.conclusion);
+    if (
+      (conclusion !== "failure" && conclusion !== "timed_out") ||
+      (slug && str(obj(run.app).slug).toLowerCase() === slug.toLowerCase())
+    )
+      return null;
+    const suite = obj(run.check_suite);
+    const check = cutText(str(run.name).replace(/\s+/g, " ").trim(), 200);
+    const sha = str(run.head_sha) || str(suite.head_sha);
+    if (!check || !sha) return null;
+    const output = obj(run.output);
+    return made(
+      "github.ci_failed",
+      `Check «${check}» ${conclusion === "timed_out" ? "timed out" : "failed"} in ${repo}`,
+      {
+        check,
+        conclusion,
+        branch: str(suite.head_branch),
+        sha,
+        url: [str(run.html_url), str(run.details_url)].find((u) => u.startsWith("https://")) ?? "",
+        prs: (Array.isArray(run.pull_requests) ? run.pull_requests : [])
+          .map((p) => Number(obj(p).number))
+          .filter((n) => n > 0)
+          .slice(0, 10),
+        body: text([str(output.title), str(output.summary)].filter((s) => s.trim()).join("\n\n")),
+      },
+    );
+  }
+  if (event === "push") {
+    const ref = str(payload.ref);
+    const commits = Array.isArray(payload.commits) ? payload.commits : [];
+    if (!ref.startsWith("refs/heads/") || payload.deleted === true || commits.length === 0 || own()) return null;
+    const branch = ref.slice("refs/heads/".length);
+    return made(
+      "github.push",
+      `${login} pushed ${commits.length} commit${commits.length === 1 ? "" : "s"} to ${branch} in ${repo}`,
+      {
+        branch,
+        by: login,
+        commits: commits.length,
+        sha: str(payload.after),
+        message: cutText(str(obj(payload.head_commit).message), 300),
+        compare: str(payload.compare),
+      },
+    );
+  }
+  if (event === "release" && action === "published") {
+    const release = obj(payload.release);
+    const tag = str(release.tag_name);
+    if (!tag) return null;
+    const name = cutText(str(release.name) || tag, 200);
+    return made("github.release_published", `Release ${name} published in ${repo}`, {
+      tag,
+      name,
+      url: str(release.html_url),
+      prerelease: release.prerelease === true,
+      by: login,
+      body: text(release.body),
+    });
+  }
+  return null;
+}
+
+/**
+ * Starts the routines waiting on what GitHub sent the app, in the workspace the installation is bound to: once per
+ * delivery (`X-GitHub-Delivery`), so GitHub's Redeliver fires nothing again. Returns how many routines started.
+ */
+export async function fireGitHubAppRoutines(
+  db: Database,
+  input: { event: string | null; delivery: string | null; payload: Record<string, unknown>; slug?: string },
+): Promise<number> {
+  const what = githubRoutineEventOf(input.event, input.payload, input.slug);
+  if (!what) return 0;
+  const [bound] = await db
+    .select({ orgId: githubAppInstallations.orgId })
+    .from(githubAppInstallations)
+    .where(eq(githubAppInstallations.installationId, what.installationId));
+  if (!bound) return 0;
+  const delivery = input.delivery?.trim().slice(0, 100);
+  return fireRoutineEvent(
+    { db },
+    bound.orgId,
+    what.event,
+    { summary: what.summary, ...what.data },
+    { dedupeKey: delivery ? `github:${delivery}` : null },
+  );
 }
 
 /**
