@@ -187,7 +187,6 @@ test("every hairline between a card's rows, and over its foot, has one step of r
   expect(last(tokens, ":root", "--row-py")).toBe("var(--space-2)");
   expect(last(kit, ".ac-card", "gap")).toBe("var(--space-3)");
   expect(last(kit, ".ac-card__foot", "padding")).toBe("var(--row-py) var(--card-pad, 16px)");
-  const layout = topLevel(await read(join(SRC, "layout.css")));
   expect(last(kit, ".ac-setrows>.ac-setrow", "padding")).toBe("var(--row-py) var(--card-pad)");
   // Over a foot, the rows give back the card's gap: the last row's padding is all that's over the foot's hairline.
   expect(last(kit, ".ac-setrows:has(+.ac-card__foot)", "margin-bottom")).toBe("calc(-1 * var(--space-3))");

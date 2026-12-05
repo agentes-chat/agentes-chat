@@ -129,6 +129,8 @@ export type SettingRowProps = SettingRowHelp & {
   children?: ReactNode;
 };
 
+const ENGLISH_ABOUT = (label: string) => `About ${label}`;
+
 const isHintNamed = (h: unknown): h is { name: string; text: ReactNode } =>
   typeof h === "object" && h !== null && !isValidElement(h) && !Array.isArray(h) && "text" in h;
 
@@ -184,7 +186,7 @@ export function SettingRow({
   const named = isHintNamed(help)
     ? help
     : help
-      ? { name: words.about(typeof title === "string" ? title : ""), text: help }
+      ? { name: (words.about ?? ENGLISH_ABOUT)(typeof title === "string" ? title : ""), text: help }
       : null;
   const heading = named ? (
     // The ⓘ sits outside the <label>: pressing it never reaches the control.

@@ -10,8 +10,8 @@ export interface KitWordsValue {
   discardChanges: string;
   discard: string;
   keepEditing: string;
-  /** An ⓘ's name beside a label: "About Time zone". */
-  about: (label: string) => string;
+  /** An ⓘ's name beside a label: "About Time zone" (English when an app gives none). */
+  about?: (label: string) => string;
 }
 
 const ENGLISH: KitWordsValue = {
