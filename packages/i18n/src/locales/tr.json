@@ -1697,7 +1697,7 @@
       "leadLink": "Davet bağlantısını onlarla paylaşın.",
       "emails": "E-postalar",
       "placeholder": "ad@sirket.com",
-      "more": "Daha fazla e-posta…",
+      "more": "Daha fazla e-posta",
       "emailsHint": "Her kişi e-postayla bir davet alır ve doğrudan katılır.",
       "invalidHelp": "İşaretli e-postaları kontrol edin: davet edilmeyecekler.",
       "sent": "davet edildi",
@@ -3779,6 +3779,10 @@
     "signedOut_female": "{{name}} yanıt vermeyecek çünkü yapay zekasının oturumu kapandı.",
     "signedOutAccount": "{{name}} düşünemiyor: {{account}} oturumu kapandı.",
     "signedOutVia": "{{account}} oturumu kapandı: {{name}} şimdilik {{via}} ile düşünüyor.",
+    "accountOnHold": "{{name}} yanıt vermeyecek: Claude hesabı askıya aldı.",
+    "heldAccount": "{{name}} düşünemiyor: Claude {{account}} hesabını askıya aldı.",
+    "heldVia": "Claude {{account}} hesabını askıya aldı: {{name}} şimdilik {{via}} ile düşünüyor.",
+    "heldSwitch": "Başka hesap seçin",
     "notSignedIn": {
       "claude_code": "Claude Code bu bilgisayarda giriş yapmamış. {{name}} sayfasından bir Claude hesabı bağlayın.",
       "codex": "Codex bu bilgisayarda giriş yapmamış. {{name}} sayfasından bir ChatGPT hesabı bağlayın.",
@@ -5789,6 +5793,8 @@
       "sign_in_other": "{{names}} oturumları sona erdi.",
       "sign_in_soon_one": "{{names}} oturumu en geç 3 gün içinde sona eriyor. Ondan önce yeniden oturum aç.",
       "sign_in_soon_other": "{{names}} oturumları en geç 3 gün içinde sona eriyor. Ondan önce yeniden oturum aç.",
+      "sign_in_hold_one": "Claude {{names}} hesabını askıya aldı. İtiraz edin veya ajanları için başka bir hesap seçin.",
+      "sign_in_hold_other": "Claude {{names}} hesaplarını askıya aldı. İtiraz edin veya ajanları için başka hesaplar seçin.",
       "connector_one": "{{names}} yeniden bağlanmalı.",
       "connector_other": "{{names}} yeniden bağlanmalı.",
       "mailbox_one": "{{names}} posta kutusu yeniden bağlanmalı.",
@@ -5804,6 +5810,7 @@
       "ownSignIn": "{{computer}} üzerindeki {{cli}}",
       "act": {
         "sign_in": "Yeniden oturum aç",
+        "held": "Hesabı görün",
         "reconnect": "Yeniden bağla",
         "budget": "Bütçeyi artır",
         "computer": "Bilgisayarı değiştir"
@@ -8195,7 +8202,7 @@
       "title": "{{org}} çalışma alanına davet et",
       "titlePersonal": "Çalışma alanınıza birini davet edin",
       "emails": "E-postalar",
-      "moreEmails": "Daha fazla e-posta…",
+      "moreEmails": "Daha fazla e-posta",
       "checkMarked": "İşaretli e-postaları kontrol edin: bunlara davet gitmeyecek.",
       "pasteHelp": "İsterseniz bir liste yapıştırın: virgül, boşluk ya da satır başına bir adres.",
       "leftOut": "Zaten katılmış ya da davet edilmiş olanlar dışarıda kalır.",
@@ -8390,9 +8397,9 @@
     "channelsHintPersonal": "Kişinin hemen gireceği yerler.",
     "agents": "Ajanlar",
     "agentsHint": "Kişinin birlikte çalışacağı ajanlar. Listesinin en üstünde görünürler. Kısıtlı bir ajan da ona yanıt vermeye başlar.",
-    "addChannel": "Kanal ekle…",
-    "addChannelPersonal": "Sohbet ekle…",
-    "addAgent": "Ajan ekle…",
+    "addChannel": "Kanal ekle",
+    "addChannelPersonal": "Sohbet ekle",
+    "addAgent": "Ajan ekle",
     "noChannel": "“{{query}}” ile eşleşen kanal yok.",
     "noChannels": "Henüz başka kanal yok.",
     "noAgent": "“{{query}}” ile eşleşen ajan yok.",
@@ -11628,8 +11635,16 @@
     }
   },
   "aiAccounts": {
+    "held": {
+      "state": "Askıda",
+      "note": "{{maker}} bu hesabı askıya aldı. İtiraz edin veya ajanları için başka bir hesap seçin.",
+      "appeal": "İtiraz edin",
+      "retry": "Tekrar deneyin",
+      "retried": "Sonraki mesaj bu hesabı yeniden dener."
+    },
     "useReason": {
       "signed_out": "Oturum kapalı",
+      "held": "Askıda",
       "owner_left": "{{owner}} workspace'ten ayrıldı",
       "owner_only": "Yalnızca {{owner}} kullanıyor",
       "not_allowed": "Ajanlarına açık değil"
@@ -11763,7 +11778,7 @@
       "disconnectMoves_other": "{{agents}} {{next}} hesabına geçer. {{computer}} oturumu kapatır ve sakladıklarını siler.",
       "disconnected": "{{label}} bağlantısı kesildi.",
       "useFor": "{{name}} için de kullan",
-      "useForMenu": "Şunun için kullan…",
+      "useForMenu": "Şunun için kullan",
       "useAll": "Tüm ajanlarda kullan",
       "useAllTitle": "{{plan}} planını tüm ajanlarda kullan",
       "useAllSub": "Bu anahtarla kullanacakları modeli seçin.",
@@ -20095,6 +20110,26 @@
       "autoApproved": "Otomatik onaylandı (her zaman onaylayan: {{name}})",
       "autoApprovedReads": "Otomatik onaylandı (okumayı her zaman onaylayan: {{name}})",
       "autoApprovedNobody": "Otomatik onaylandı",
+      "leftOut": {
+        "line": "Dışarıda kaldı: {{name}} ({{why}})",
+        "lineFix": "Dışarıda kaldı: {{name}} ({{why}}). {{fix}}",
+        "every": "bilgisayar sahibinin MCP sunucuları",
+        "why": {
+          "app": "bu çalışmayı bir entegrasyon uygulamasının mesajı başlattı",
+          "notLent": "rutin {{keys}} anahtarını ödünç vermiyor",
+          "computer": "bilgisayar Vault anahtarlarını alamadı",
+          "vaultOff": "bu ajan için Vault'u görme kapalı",
+          "creator": "rutini oluşturan kişide artık Rutin oluşturma izni yok",
+          "vault": "Vault bu çalışma için {{keys}} anahtarını vermedi"
+        },
+        "fix": {
+          "notLent": "Rutinde Kullandığı Vault anahtarları bölümüne ekleyin.",
+          "computer": "Bilgisayarın açık ve agentes.chat programının güncel olduğunu kontrol edin.",
+          "vaultOff": "Ajanın araçlarında Vault'u görme özelliğini açın.",
+          "creator": "Bu kişiye Rutin oluşturma izni olan bir rol verin.",
+          "vault": "Ayarlar, Vault bölümünde anahtarın bu ajanla paylaşıldığını kontrol edin."
+        }
+      },
       "error": "hata",
       "seconds": "{{n}} sn",
       "step": {
@@ -20481,6 +20516,7 @@
       "no_ai_model_off": "Yanıt veremiyorum: OpenCode benim anahtarımla {{model}} modelini reddetti. Modeli ya da hesabı OpenCode'da açın veya modelimi değiştirin.",
       "no_ai_plan_inactive": "Yanıt veremiyorum: OpenCode Go benim anahtarımın OpenCode hesabında etkin değil. Go aboneliğini OpenCode'da kontrol edin veya Go'su olan hesabın anahtarını bağlayın.",
       "no_ai_commands_off": "Şu an yanıt veremiyorum: planımın bilgisayarında komutlar kapalı.",
+      "no_ai_account_on_hold": "Henüz yanıt veremiyorum: Claude düşündüğüm hesabı askıya aldı.",
       "no_ai_cli_missing": "Henüz yanıt veremiyorum: yapay zekamın programı bilgisayarımda kurulu değil.",
       "no_ai_plan_hold": "Mesajını sakladım. Çalışma alanının agentes.chat planı ve bağlı bir yapay zekası olunca burada yanıtlayacağım.",
       "no_ai_no_computer": "Henüz yanıt veremiyorum: yapay zekamın bir bilgisayara ihtiyacı var ve hiç bilgisayarım yok.",
