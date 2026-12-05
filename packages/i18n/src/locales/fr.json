@@ -7505,9 +7505,6 @@
       "rule": "règle"
     },
     "verified": "Vérifié",
-    "unverified": "Non vérifié",
-    "verifiedTitle": "Confirmé par une personne ou un résultat réel.",
-    "unverifiedTitle": "Seuls des agents l'ont dit. Ça entre dans le contexte comme une piste signalée.",
     "pinned": "Toujours dans le contexte",
     "lowTrust": "Source externe, non fiable",
     "used_one": "utilisé {{count}} fois",
@@ -7521,6 +7518,13 @@
     "unpin": "Désépingler",
     "archive": "Archiver",
     "restore": "Restaurer",
+    "actions": {
+      "decision": "Actions pour cette décision",
+      "fact": "Actions pour ce fait",
+      "preference": "Actions pour cette préférence",
+      "lesson": "Actions pour cette leçon",
+      "rule": "Actions pour cette règle"
+    },
     "emptySearch": "Rien trouvé pour « {{q}} ».",
     "emptyTab": "Rien ici pour l'instant.",
     "emptyTitle": "La mémoire de {{name}} commence ici",
@@ -9891,6 +9895,7 @@
       "nexts": "Prochaines exécutions",
       "who": "Qui s'en charge",
       "onAirLine": "S'exécute toute seule le moment venu",
+      "waitingWhy": "Pourquoi elle attend",
       "offAirLine": "Ne s'exécute pas tant que vous ne l'activez pas",
       "reportHint": {
         "always": "Même sans rien de nouveau",
@@ -11091,6 +11096,9 @@
     "selectAll_one": "Sélectionner {{count}}",
     "selectAll_many": "Sélectionner les {{count}}",
     "selectAll_other": "Sélectionner les {{count}}",
+    "selectGroup_one": "Sélectionner le fil de {{place}}",
+    "selectGroup_many": "Sélectionner les {{count}} fils de {{place}}",
+    "selectGroup_other": "Sélectionner les {{count}} fils de {{place}}",
     "clearSelection": "Effacer la sélection",
     "someone": "Quelqu'un",
     "undo": "Annuler",

@@ -467,7 +467,10 @@ interface Result {
   score: ReturnType<typeof scoreOf>;
 }
 
-/** The screens, at one size: a channel opened cold, its thread, a DM, and older messages loading. */
+/**
+ * The screens, at one size: a channel opened cold, its thread, a DM, the Drive with its pictures' previews loading and
+ * one picture opened in its details, and older messages loading.
+ */
 async function screens(tab: Tab, size: (typeof SIZES)[number], app: string, ids: Awaited<ReturnType<typeof seed>>) {
   const out: Result[] = [];
   const shots = flagValue("--shots");
@@ -495,6 +498,8 @@ async function screens(tab: Tab, size: (typeof SIZES)[number], app: string, ids:
     shots,
   );
   await measure("dm", () => tab.navigate(`${app}/org/${ids.orgId}/dm/agent/${ids.ninaId}`), shots);
+  await measure("drive", () => tab.navigate(`${app}/org/${ids.orgId}/drive`), shots);
+  await measure("drive-preview", () => tab.navigate(`${app}/org/${ids.orgId}/drive?artifact=${ids.pictureId}`), shots);
   // Older pages: back in the channel, a person wheels up to its top; the page comes later than the input's window.
   await tab.navigate(channel);
   await tab.settle();

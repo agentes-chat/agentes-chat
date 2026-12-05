@@ -96,15 +96,18 @@ html:not([data-pointer]) .drive-row:has(.drive-hit:focus-visible) {
   padding: 10px 6px 4px;
   min-width: 0;
 }
+/* A name wraps to two lines (a long word broken where it must): the cards of a row keep one rhythm. */
 .drive-card__title {
-  display: block;
+  display: -webkit-box;
   width: 100%;
   font-weight: 600;
   font-size: 14px;
   letter-spacing: -0.01em;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .drive-card__meta {
   display: flex;
@@ -243,13 +246,12 @@ html:not([data-pointer]) .drive-row:has(.drive-hit:focus-visible) {
   display: flex;
   flex-direction: column;
 }
+/* A row's name is meaning: it wraps whole. */
 .drive-row__title {
   font-weight: 600;
   font-size: 14px;
   letter-spacing: -0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .drive-row__sub {
   display: flex;
@@ -402,9 +404,8 @@ html:not([data-pointer]) .drive-row:has(.drive-hit:focus-visible) {
   font-size: 13px;
 }
 .drive-uploads__name {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .drive-uploads__status {
   font-size: 12px;

@@ -187,3 +187,35 @@ test("a cut with an ellipsis only goes away", () => {
   const cuts = countBy(sheets, cssText, (css) => css.match(/text-overflow\s*:\s*ellipsis/g)?.length ?? 0);
   expect(ratchet("ellipsis", cuts)).toEqual([]);
 });
+
+test("titles and names in lists, panels and the inbox wrap whole; only a preview keeps one line ending in …", async () => {
+  const sheets = await builtCss(
+    "src/pages/threads.css",
+    "src/components/threads/threads.css",
+    "src/pages/drive.css",
+    "src/pages/issues.css",
+    "src/pages/notifications.css",
+    "src/pages/routines.css",
+  );
+  const lists = topLevel(sheets);
+  for (const selector of [
+    ".thread-row__name",
+    ".thread-title__text",
+    ".thread-title__button",
+    ".drive-row__title",
+    ".drive-uploads__name",
+    ".issue-file__name",
+    ".issue-subl__tx",
+    ".ib-row__line",
+    ".routine-row__title",
+  ]) {
+    expect([selector, last(lists, selector, "text-overflow")]).toEqual([selector, undefined]);
+    expect([selector, last(lists, selector, "white-space")]).toEqual([selector, undefined]);
+    expect([selector, last(lists, selector, "overflow-wrap")]).toEqual([selector, "anywhere"]);
+  }
+  // A card in the Drive's grid: two lines, so a row of cards keeps one rhythm.
+  expect(last(lists, ".drive-card__title", "-webkit-line-clamp")).toBe("2");
+  // The previews stay one line: a thread's last message, a notification's excerpt.
+  for (const preview of [".thread-row__last", ".ib-row__sub"])
+    expect([preview, last(lists, preview, "text-overflow")]).toEqual([preview, "ellipsis"]);
+});
