@@ -4970,7 +4970,13 @@ export type RoutineEvent =
   | "github.pr_closed"
   | "issue.created"
   | "deploy.succeeded"
-  | "telegram.message";
+  | "telegram.message"
+  | "slack.message"
+  | "slack.dm"
+  | "slack.mention"
+  | "slack.channel_message"
+  | "slack.reaction"
+  | "slack.member_joined";
 
 /** Which pull requests and comments fire a GitHub pull request routine (the engine's `GitHubRoutineFilter`). */
 export interface GitHubRoutineFilter {
@@ -5026,8 +5032,18 @@ export type RoutineTrigger =
       timezone: string;
       description: string;
     }
-  /** `github`: a pull request event's filters, the defaults filled in. */
-  | { type: "event"; event: RoutineEvent; github?: GitHubRoutineFilter }
+  /**
+   * `github`: a pull request event's filters, the defaults filled in. `channel`: the Slack channel ID it listens to
+   * (null: every channel). `connection`: the Telegram bot or Slack app (its connection's id) it listens to (null:
+   * every one).
+   */
+  | {
+      type: "event";
+      event: RoutineEvent;
+      github?: GitHubRoutineFilter;
+      channel?: string | null;
+      connection?: string | null;
+    }
   /** A one-off (reminders, "amanhã às 9h"): fires once at `at`, then the routine is inactive. */
   | { type: "once"; at: string; timezone: string; description: string }
   | RoutineEmailTrigger
@@ -5321,7 +5337,13 @@ export interface RoutineInput {
   trigger:
     | { type: "schedule"; phrase: string; timezone?: string }
     | { type: "schedule"; rule: ApiRule }
-    | { type: "event"; event: RoutineEvent; github?: GitHubRoutineFilter }
+    | {
+        type: "event";
+        event: RoutineEvent;
+        github?: GitHubRoutineFilter;
+        channel?: string | null;
+        connection?: string | null;
+      }
     | { type: "once"; at: string; timezone?: string }
     | Omit<RoutineEmailTrigger, "status">
     | { type: "webhook"; methods?: RoutineHookMethod[]; groupBy?: string | null }

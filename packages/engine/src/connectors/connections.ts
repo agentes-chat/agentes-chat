@@ -204,6 +204,8 @@ export interface ConnectionSecret {
   headers?: Record<string, string>;
   /** Telegram: what its webhook calls carry in `X-Telegram-Bot-Api-Secret-Token`. */
   webhookSecret?: string;
+  /** Slack app: what checks that a call to the Events API address is Slack's (`X-Slack-Signature`). */
+  signingSecret?: string;
 }
 
 export interface ConnectorDeps {
@@ -320,6 +322,20 @@ function checkServerUrl(url: string) {
   return parsed.toString();
 }
 
+/**
+ * Of a connector of several bots (`several`), only the connection of the same bot; of any other, its one. A Telegram
+ * bot is its account; a Slack app's account is its Slack workspace, where each app has a bot user of its own, named in
+ * its account label (`Acme (@acme_bot)`).
+ */
+const sameBot = (def: ConnectorDefinition, account: { accountId?: string | null; accountLabel?: string | null }) => {
+  if (!def.several) return undefined;
+  if (!account.accountId) return sql`false`;
+  return and(
+    eq(connectorConnections.accountId, account.accountId),
+    def.id === "slack-app" ? eq(connectorConnections.accountLabel, account.accountLabel ?? "") : undefined,
+  );
+};
+
 async function storeConnection(
   deps: ConnectorDeps,
   input: {
@@ -348,7 +364,8 @@ async function storeConnection(
   const sealed = input.secret ? await sealSecret(wrapper, JSON.stringify(input.secret), aadFor(input.orgId, id)) : null;
   const stored = await deps.db.transaction(async (tx) => {
     // One active connection per connector for the team and one for each person: a new one replaces that owner's old
-    // one (grants move over); a first one is every agent's (a personal one, its person's agents').
+    // one (grants move over); a first one is every agent's (a personal one, its person's agents'). A connector of
+    // several bots (`several`) replaces only the same bot's: another one is added beside it.
     const [previous] = await tx
       .update(connectorConnections)
       .set({ revokedAt: deps.now?.() ?? new Date() })
@@ -358,6 +375,7 @@ async function storeConnection(
           eq(connectorConnections.connector, input.connector),
           isNull(connectorConnections.revokedAt),
           connectionsOf(owner),
+          sameBot(def, input),
         ),
       )
       .returning();
@@ -391,6 +409,11 @@ async function storeConnection(
       await tx.update(agentScopes).set({ connectionId: row.id }).where(eq(agentScopes.connectionId, previous.id));
       // "Aprovar sempre" (and the git proxy's grants through it) moves with them: Reconectar never asks again.
       await tx.update(approvalRules).set({ connectionId: row.id }).where(eq(approvalRules.connectionId, previous.id));
+      // A routine listening to this bot keeps listening to it.
+      await tx
+        .update(schema.routines)
+        .set({ eventConnectionId: row.id })
+        .where(eq(schema.routines.eventConnectionId, previous.id));
     }
     // A custom server writes its own rows (`connector.custom_connected`, custom.ts).
     if (!input.connector.startsWith("custom:")) {
@@ -429,14 +452,23 @@ export async function createApiKeyConnection(
   deps: ConnectorDeps,
   actorId: string,
   orgId: string,
-  input: { connector: string; apiKey?: string; label?: string; personal?: boolean; serverUrl?: string },
+  input: {
+    connector: string;
+    apiKey?: string;
+    label?: string;
+    personal?: boolean;
+    serverUrl?: string;
+    signingSecret?: string;
+  },
 ) {
   await requireConnect(deps.db, actorId, orgId, input.personal === true);
   const def = connectorDefinition(input.connector);
   const serverUrl = await gitServerUrl(deps, def, input.serverUrl);
   const apiKey = input.apiKey?.trim();
   if (apiKey !== undefined && apiKey.length < 8) throw new ValidationError("apiKey looks too short");
-  const secret = apiKey ? { apiKey } : null;
+  const signingSecret = input.signingSecret?.trim();
+  if (input.connector === "slack-app" && !signingSecret) throw new ValidationError("signingSecret is required");
+  const secret = apiKey ? { apiKey, ...(signingSecret ? { signingSecret } : {}) } : null;
   const account = secret
     ? ((await nativeAccount(deps, input.connector, secret)) ??
       (await gitAccount(deps, input.connector, serverUrl, secret, input.personal === true)))
@@ -632,7 +664,14 @@ export async function moveConnectionToTeam(db: Database, actorId: string, orgId:
       const [team] = await tx
         .select({ id: connectorConnections.id })
         .from(connectorConnections)
-        .where(and(activeOf(orgId), eq(connectorConnections.connector, c.connector), connectionsOf(null)));
+        .where(
+          and(
+            activeOf(orgId),
+            eq(connectorConnections.connector, c.connector),
+            connectionsOf(null),
+            sameBot(connectorDefinition(c.connector), c),
+          ),
+        );
       if (team) throw new ConflictError("The team already has this connector. Remove it first.");
     }
     // Its name may be one the team already uses: it takes the next free one there.

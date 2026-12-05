@@ -255,6 +255,12 @@ export const personalAllowed = (connectorId: string | null | undefined) =>
   !connectorId || !TEAM_ONLY_CONNECTORS.has(connectorId);
 
 /**
+ * The catalog connectors that take several bots at once (the engine's `several`): a new key adds a bot beside the
+ * others, each with its own name; the same bot again replaces only its own connection.
+ */
+export const SEVERAL_BOTS_CONNECTORS: ReadonlySet<string> = new Set(["telegram", "slack-app"]);
+
+/**
  * Whether a member may connect, as their own, an app an agent asked for: a git host of one's own gives agents no
  * tools (it is the person's account in code sessions), so what an agent asks of one is the team's to connect.
  */

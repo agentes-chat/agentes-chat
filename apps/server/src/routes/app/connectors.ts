@@ -35,6 +35,7 @@ import {
   revokeConnection,
   setAgentScopes,
   settleConnectCards,
+  slackAppManifest,
   startOAuth,
   syncCustomTools,
   takeConnectionOffAgent,
@@ -272,6 +273,11 @@ export function connectorRoutes(deps: AppDeps) {
               .max(300)
               .optional()
               .openapi({ description: "A git host of one's own (GitLab, a git server): its address" }),
+            signingSecret: z
+              .string()
+              .max(200)
+              .optional()
+              .openapi({ description: "The Slack app's signing secret (required for `slack-app`)" }),
           }),
         ),
       },
@@ -554,6 +560,23 @@ export function connectorRoutes(deps: AppDeps) {
         config.COMPOSIO_CALLS_PER_MONTH,
       );
       return c.json(usage, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/connectors/slack-app/manifest",
+      tags,
+      security,
+      summary: "The manifest to make a Slack app from (any member)",
+      description:
+        "A Slack app manifest (JSON) for this server: the bot, its agent Messages tab, the scopes and the events address.",
+      request: { params: OrgParams, query: z.object({ name: z.string().max(35).optional() }) },
+      responses: { 200: json(z.object({ manifest: z.record(z.string(), z.unknown()) })), ...errors },
+    }),
+    async (c) => {
+      return c.json({ manifest: slackAppManifest(config.PUBLIC_URL, c.req.valid("query").name) }, 200);
     },
   );
 

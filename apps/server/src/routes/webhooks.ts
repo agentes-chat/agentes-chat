@@ -8,6 +8,7 @@ import {
   HOOK_LIMIT_PER_IP,
   handleComposioWebhook,
   handleMetaCallback,
+  handleSlackWebhook,
   handleTelegramWebhook,
   handleWebhook,
   NotFoundError,
@@ -123,6 +124,31 @@ export function registerWebhookReceiver(api: OpenAPIHono, deps: AppDeps) {
     } catch (error) {
       if (error instanceof NotFoundError) return c.json({ error: "not found" }, 404);
       if (error instanceof SyntaxError) return c.json({ error: "invalid body" }, 400);
+      throw error;
+    }
+  });
+  // The workspace's Slack apps (Events API): one address, each call checked by a connected app's signing secret.
+  api.post("/webhooks/slack", async (c) => {
+    const ip = requestLimitIp(c.req.raw.headers, deps.config.TRUSTED_PROXIES);
+    if (!(await deps.adapters.rateLimiter.consume(`slack-hook-ip:${ip}`, HOOK_LIMIT_PER_IP)).allowed) {
+      c.header("retry-after", "60");
+      return c.json({ error: "rate limited" }, 429);
+    }
+    const raw = await readWebhookText(c.req.raw, 1_000_000);
+    if (raw === null) return c.json({ error: "too large" }, 413);
+    try {
+      const result = await handleSlackWebhook(
+        { ...webhookDeps, http: deps.extras?.http },
+        {
+          timestamp: c.req.header("x-slack-request-timestamp") ?? null,
+          signature: c.req.header("x-slack-signature") ?? null,
+        },
+        raw,
+      );
+      if (result.fired > 0) deps.wakeWorkers?.();
+      return result.challenge === undefined ? c.json({ ok: true }, 200) : c.json({ challenge: result.challenge }, 200);
+    } catch (error) {
+      if (error instanceof NotFoundError) return c.json({ error: "not found" }, 404);
       throw error;
     }
   });

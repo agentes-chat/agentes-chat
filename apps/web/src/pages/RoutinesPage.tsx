@@ -16,6 +16,7 @@ import {
   ROUTINE_HOOK_METHODS,
   useCalendar,
   useChannels,
+  useConnections,
   useDms,
   useMachineOutages,
   useMailAccounts,
@@ -182,6 +183,21 @@ import { useToast } from "@/lib/toast";
 import "./issues.css";
 import "./routines.css";
 
+/** The Slack events a routine may narrow to one channel (the engine's `SLACK_CHANNEL_EVENTS`). */
+const SLACK_CHANNEL_EVENTS: ReadonlySet<RoutineEvent> = new Set([
+  "slack.mention",
+  "slack.channel_message",
+  "slack.reaction",
+  "slack.member_joined",
+]);
+
+/** The bot picker's "every bot" (a Select takes no empty value). */
+const ANY_BOT = "any";
+
+/** The connector whose bots hear an event (a Telegram bot, a Slack app), the engine's `isBotEvent`; null: none. */
+const botConnectorOf = (event: RoutineEvent) =>
+  event.startsWith("telegram.") ? "telegram" : event.startsWith("slack.") ? "slack-app" : null;
+
 export const ROUTINE_EVENTS: RoutineEvent[] = [
   "sentry.issue_created",
   "github.pr_opened",
@@ -191,6 +207,12 @@ export const ROUTINE_EVENTS: RoutineEvent[] = [
   "issue.created",
   "deploy.succeeded",
   "telegram.message",
+  "slack.message",
+  "slack.dm",
+  "slack.mention",
+  "slack.channel_message",
+  "slack.reaction",
+  "slack.member_joined",
 ];
 
 /** Started by something happening (an event, an email, a webhook call), not by the clock. */
@@ -2691,6 +2713,15 @@ function RoutineDialog({
   );
   const [capOk, setCapOk] = useState(true);
   const githubEvent = kind === "event" && isGitHubPrEvent(event);
+  // A Slack event's channel (its ID): empty hears every channel.
+  const [channel, setChannel] = useState(routine?.trigger.type === "event" ? (routine.trigger.channel ?? "") : "");
+  const eventChannel = SLACK_CHANNEL_EVENTS.has(event) ? channel.trim() : "";
+  // The bot it listens to, where the workspace has several of that event's service: empty hears every one.
+  const [bot, setBot] = useState(routine?.trigger.type === "event" ? (routine.trigger.connection ?? "") : "");
+  const connections = useConnections(org.id, kind === "event");
+  const bots = (connections.data ?? []).filter((c) => c.connector === botConnectorOf(event) && !c.revokedAt);
+  // Kept while the list loads (saving then never drops it); another service's event drops it.
+  const eventBot = botConnectorOf(event) && (!connections.data || bots.some((c) => c.id === bot)) ? bot : "";
   // When it posts.
   const [report, setReport] = useState<RoutineReport>(routine?.report ?? "when_new");
   const say = useSay();
@@ -2782,7 +2813,13 @@ function RoutineDialog({
         : kind === "email"
           ? emailTrigger()
           : kind === "event"
-            ? { type: "event", event, ...(githubEvent ? { github } : {}) }
+            ? {
+                type: "event",
+                event,
+                ...(githubEvent ? { github } : {}),
+                ...(eventChannel ? { channel: eventChannel } : {}),
+                ...(eventBot ? { connection: eventBot } : {}),
+              }
             : once
               ? {
                   type: "once",
@@ -2822,7 +2859,9 @@ function RoutineDialog({
             : kind === "event"
               ? r.trigger.type !== "event" ||
                 r.trigger.event !== event ||
-                (githubEvent && !sameGitHubFilter(github, githubFilterOf(r.trigger.github)))
+                (githubEvent && !sameGitHubFilter(github, githubFilterOf(r.trigger.github))) ||
+                (r.trigger.channel ?? "") !== eventChannel ||
+                (r.trigger.connection ?? "") !== eventBot
               : once
                 ? r.trigger.type !== "once" ||
                   JSON.stringify(trigger()) !== JSON.stringify({ type: "once", at: r.trigger.at, timezone: savedZone })
@@ -3127,6 +3166,47 @@ function RoutineDialog({
                 )}
                 {githubEvent && (
                   <GitHubRoutineFilters event={event} value={github} onChange={setGithub} onCapValid={setCapOk} />
+                )}
+                {kind === "event" && bots.length > 1 && (
+                  <Field
+                    label={t("routines.form.bot")}
+                    id="nr-bot"
+                    hint={{
+                      name: t("common.about", { label: t("routines.form.bot") }),
+                      text: t("routines.form.botHelp"),
+                    }}
+                  >
+                    <Select
+                      value={eventBot || ANY_BOT}
+                      onValueChange={(v) => setBot(v === ANY_BOT ? "" : v)}
+                      options={[
+                        { value: ANY_BOT, label: t("routines.form.anyBot") },
+                        ...bots.map((c) => ({
+                          value: c.id,
+                          label: c.accountLabel ? `${c.label} (${c.accountLabel})` : c.label,
+                        })),
+                      ]}
+                    />
+                  </Field>
+                )}
+                {kind === "event" && SLACK_CHANNEL_EVENTS.has(event) && (
+                  <Field
+                    label={t("routines.form.slackChannel")}
+                    id="nr-slack-channel"
+                    hint={{
+                      name: t("common.about", { label: t("routines.form.slackChannel") }),
+                      text: t("routines.form.slackChannelHelp"),
+                    }}
+                  >
+                    <Input
+                      id="nr-slack-channel"
+                      value={channel}
+                      maxLength={40}
+                      spellCheck={false}
+                      autoCapitalize="off"
+                      onChange={(e) => setChannel(e.target.value)}
+                    />
+                  </Field>
                 )}
                 {/* A pull request's events also come without a webhook: its page shows the setup when none reaches. */}
                 {kind === "event" && eventWebhook(event) && !githubEvent && (

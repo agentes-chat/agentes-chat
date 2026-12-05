@@ -18,6 +18,7 @@ import {
   useInstallGitHubApp,
   useOwnOAuthClient,
   useRenameConnection,
+  useSlackAppManifest,
   useStartOAuth,
 } from "@agenteschat/client";
 import {
@@ -44,6 +45,7 @@ import {
   orgAccessChange,
   outcomeText,
   personalAllowed,
+  SEVERAL_BOTS_CONNECTORS,
 } from "@agenteschat/client/lib/connected";
 import {
   humanize,
@@ -272,6 +274,25 @@ export function ConnectFlow({
  * Where the workspace has more than one person, a new connection asks "Para quem": the person's own (Pessoal, which
  * any member adds) or the team's (who manages connectors). Another account or a new sign-in keeps its owner.
  */
+/** Copies the manifest to make the Slack app from (api.slack.com/apps › Create New App › From a manifest). */
+function SlackManifestButton({ orgId }: { orgId: string }) {
+  const { t } = useTranslation();
+  const manifest = useSlackAppManifest(orgId);
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      type="button"
+      disabled={!manifest.data}
+      onClick={() => {
+        if (!manifest.data) return;
+        void navigator.clipboard.writeText(JSON.stringify(manifest.data.manifest, null, 2)).then(() => setCopied(true));
+      }}
+    >
+      {copied ? t("connectFlow.slackApp.manifestCopied") : t("connectFlow.slackApp.copyManifest")}
+    </Button>
+  );
+}
+
 function ConnectStep({
   def,
   returnTo,
@@ -313,6 +334,7 @@ function ConnectStep({
   const [url, setUrl] = useState(initialUrl ?? "");
   const [label, setLabel] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [signingSecret, setSigningSecret] = useState("");
   /** A git host at an address of one's own (a company's GitLab, a git server): asked for with the key. */
   const [address, setAddress] = useState("");
   const [keyOpen, setKeyOpen] = useState(false);
@@ -378,10 +400,13 @@ function ConnectStep({
     (servers.data ?? []).filter((s) => sameServer(s.serverUrl, serverUrl) && sameOwner(s.ownerUserId)),
     sent,
   );
+  // A connector of several bots adds one: the server replaces only the same bot's connection.
+  const severalBots = !mode && !byAddress && SEVERAL_BOTS_CONNECTORS.has(def?.id ?? "");
   const again = useHeldWhile(
     byAddress
       ? accounts.length > 0
-      : (connections.data ?? []).some((c) => c.connector === def?.id && !c.revokedAt && sameOwner(c.ownerUserId)),
+      : !severalBots &&
+          (connections.data ?? []).some((c) => c.connector === def?.id && !c.revokedAt && sameOwner(c.ownerUserId)),
     sent,
   );
   const replacing = mode === "reconnect" || (!byAddress && again);
@@ -455,6 +480,7 @@ function ConnectStep({
   const submitKey = () => {
     setTouched("key");
     if ((askUrl && !isServerUrl(url)) || apiKey.trim().length < 8 || addressError) return;
+    if (def?.id === "slack-app" && signingSecret.trim().length < 8) return;
     if (byAddress) {
       setRefused(null);
       connect.mutate(
@@ -463,7 +489,14 @@ function ConnectStep({
       );
     } else if (def) {
       withKey.mutate(
-        { connector: def.id, apiKey: apiKey.trim(), ...(typedAddress ? { serverUrl: typedAddress } : {}), ...mine },
+        {
+          connector: def.id,
+          apiKey: apiKey.trim(),
+          ...(typedAddress ? { serverUrl: typedAddress } : {}),
+          ...(slackApp ? { signingSecret: signingSecret.trim() } : {}),
+          ...(severalBots && label.trim() ? { label: label.trim() } : {}),
+          ...mine,
+        },
         {
           onSuccess: (c) =>
             done(fromConnection(c, catalog.data?.connectors ?? []), again ? "reconnected" : "connected"),
@@ -474,18 +507,24 @@ function ConnectStep({
 
   // A Telegram bot connects with the token @BotFather gives, not an API key.
   const telegram = def?.id === "telegram";
+  // A Slack app connects with its bot token and its signing secret.
+  const slackApp = def?.id === "slack-app";
   // A git host (GitLab, Bitbucket, a git server) connects with an access token, and may run at its own address.
   const gitHost = def?.id === "gitlab" || def?.id === "bitbucket" || def?.id === "git" ? def.id : null;
   const keyLabel = telegram
     ? t("connectFlow.telegram.token")
-    : gitHost
-      ? t("connectFlow.git.token")
-      : t("connectors.apiKey");
+    : slackApp
+      ? t("connectFlow.slackApp.token")
+      : gitHost
+        ? t("connectFlow.git.token")
+        : t("connectors.apiKey");
   const keyHelp = telegram
     ? t("connectFlow.telegram.steps")
-    : gitHost
-      ? t(`connectFlow.git.tokenHelp.${gitHost}`)
-      : t("connectors.apiKeyHelp");
+    : slackApp
+      ? t("connectFlow.slackApp.steps")
+      : gitHost
+        ? t(`connectFlow.git.tokenHelp.${gitHost}`)
+        : t("connectors.apiKeyHelp");
   const notApproved = needsKey?.reason === "not_approved";
   const needsKeyAlert = needsKey && (
     <Alert tone="neutral">
@@ -546,6 +585,17 @@ function ConnectStep({
       >
         <Input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
       </Field>
+      {slackApp && <SlackManifestButton orgId={org.id} />}
+      {slackApp && (
+        <Field label={t("connectFlow.slackApp.signingSecret")} id="cflow-signing-secret">
+          <Input
+            type="password"
+            autoComplete="off"
+            value={signingSecret}
+            onChange={(e) => setSigningSecret(e.target.value)}
+          />
+        </Field>
+      )}
     </form>
   );
 
@@ -590,6 +640,11 @@ function ConnectStep({
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder={t("connectFlow.namePlaceholder")}
               />
+            </Field>
+          )}
+          {severalBots && def && (
+            <Field label={t("connectFlow.name")} id="cflow-bot-name">
+              <Input value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} placeholder={def.label} />
             </Field>
           )}
           {forWhom && (

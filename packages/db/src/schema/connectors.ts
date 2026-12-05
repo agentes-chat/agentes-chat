@@ -110,10 +110,11 @@ export const connectorConnections = pgTable(
     revokedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
-    // One live connection per catalog connector for the team, and one for each person.
+    // One live connection per catalog connector for the team, and one for each person. Telegram and Slack take
+    // several, a bot each (the catalog's `several`): connecting the same bot again replaces its own (`storeConnection`).
     uniqueIndex("connector_connections_one_active")
       .on(t.orgId, t.connector, sql`coalesce(${t.ownerUserId}, '')`)
-      .where(sql`${t.revokedAt} is null`),
+      .where(sql`${t.revokedAt} is null and ${t.connector} not in ('telegram', 'slack-app')`),
     uniqueIndex("connector_connections_tool_prefix").on(t.orgId, t.toolPrefix).where(sql`${t.revokedAt} is null`),
     index().on(t.orgId),
     index().on(t.composioAccountId),
@@ -485,6 +486,40 @@ export const telegramUpdates = pgTable(
   (t) => [
     unique().on(t.connectionId, t.updateId),
     index().on(t.connectionId, t.chatId, t.receivedAt),
+    index().on(t.receivedAt),
+  ],
+);
+
+/**
+ * What a Slack app connection heard (ADR 0170's Telegram path, for Slack): Slack's Events API sends a message to the
+ * app's bot (a direct message, or a mention in a channel) and has no history the app may read freely, so those
+ * messages are kept here (30 days), with the bot's own sends. One row per message (`channel_id`, `ts`).
+ */
+export const slackMessages = pgTable(
+  "slack_messages",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    connectionId: uuid()
+      .notNull()
+      .references(() => connectorConnections.id, { onDelete: "cascade" }),
+    channelId: text().notNull(),
+    /** `im` (a direct message to the bot) or `channel` (a mention). */
+    channelType: text().notNull(),
+    /** Slack's message id: the time it was posted, as Slack writes it ("1712345678.000200"). */
+    ts: text().notNull(),
+    threadTs: text(),
+    senderId: text(),
+    text: text(),
+    /** `message` (heard) or `sent` (the bot's own). */
+    kind: text().notNull(),
+    receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique().on(t.connectionId, t.channelId, t.ts),
+    index().on(t.connectionId, t.channelId, t.receivedAt),
     index().on(t.receivedAt),
   ],
 );

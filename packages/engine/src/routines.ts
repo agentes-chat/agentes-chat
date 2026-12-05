@@ -186,8 +186,31 @@ export const ROUTINE_EVENTS = [
   "webhook.received",
   /** A message to the workspace's Telegram bot: a private chat with it, or one that mentions or answers it (ADR 0170). */
   "telegram.message",
+  /** A direct message to the workspace's Slack app, or a mention of it in a channel (ADR 0170). */
+  "slack.message",
+  /** Only a direct message to the Slack app. */
+  "slack.dm",
+  /** Only a mention of the Slack app in a channel. */
+  "slack.mention",
+  /** Any other message in a channel the Slack app is in (nothing is kept of it). */
+  "slack.channel_message",
+  /** Someone reacts to a message in a channel the Slack app is in. */
+  "slack.reaction",
+  /** Someone joins a channel the Slack app is in. */
+  "slack.member_joined",
 ] as const;
 export type RoutineEvent = (typeof ROUTINE_EVENTS)[number];
+/** The Slack events a routine may narrow to one channel (a direct message has no channel to pick). */
+export const SLACK_CHANNEL_EVENTS: ReadonlySet<RoutineEvent> = new Set([
+  "slack.mention",
+  "slack.channel_message",
+  "slack.reaction",
+  "slack.member_joined",
+]);
+/** The events a bot hears (a Telegram bot, a Slack app): a routine may listen to one of the workspace's bots. */
+export const isBotEvent = (event: string) => event.startsWith("telegram.") || event.startsWith("slack.");
+/** The connector whose bots fire a bot event. */
+const botConnectorOf = (event: string) => (event.startsWith("telegram.") ? "telegram" : "slack-app");
 /**
  * The webhook an event comes through (`webhooks.ts`): a routine on it never runs while the workspace has none. A pull
  * request's events also come from the GitHub App's webhook and the poller (`github-routines.ts`), so they need none
@@ -241,8 +264,18 @@ export type RoutineTrigger =
       /** The structured form (always present when it can be derived; null for exotic cron). */
       rule: ScheduleRule | null;
     }
-  /** `github`: a pull request event's filters (`GitHubRoutineFilter`), the defaults filled in. */
-  | { type: "event"; event: RoutineEvent; github?: GitHubRoutineFilter }
+  /**
+   * `github`: a pull request event's filters (`GitHubRoutineFilter`), the defaults filled in. `channel`: a Slack
+   * event's channel ID it listens to (null: every channel). `connection`: the Telegram bot or Slack app (its
+   * connection's id) it listens to (null: every one of the workspace).
+   */
+  | {
+      type: "event";
+      event: RoutineEvent;
+      github?: GitHubRoutineFilter;
+      channel: string | null;
+      connection: string | null;
+    }
   /** A one-off (reminders): fires once at `at`, then the routine is done (inactive). */
   | { type: "once"; at: string; timezone: string; description: string }
   /**
@@ -424,8 +457,18 @@ export type RoutineTriggerInput =
       rule?: Omit<ScheduleRule, "freq"> & { freq: ScheduleRule["freq"] | "once" };
       timezone?: string;
     }
-  /** `github`: a pull request event's filters; left out, the defaults. */
-  | { type: "event"; event: RoutineEvent; github?: Partial<GitHubRoutineFilter> }
+  /**
+   * `github`: a pull request event's filters; left out, the defaults. `channel`: only a Slack event's channel ID fires
+   * it (left out or empty: every channel). `connection`: only this Telegram bot's or Slack app's events (its
+   * connection's id; left out or empty: every one).
+   */
+  | {
+      type: "event";
+      event: RoutineEvent;
+      github?: Partial<GitHubRoutineFilter>;
+      channel?: string | null;
+      connection?: string | null;
+    }
   /** Once, at this moment (ISO 8601). */
   | { type: "once"; at: string; timezone?: string }
   /** New mail in a mailbox the routine's agent can read; `folder` default the inbox. */
@@ -544,9 +587,11 @@ function triggerOf(
   }
   if (r.triggerType === "event") {
     const event = (r.event ?? "issue.created") as RoutineEvent;
+    const channel = r.eventChannel ?? null;
+    const connection = r.eventConnectionId ?? null;
     return isGitHubPrEvent(event)
-      ? { type: "event", event, github: githubFilterOf(r.eventFilter) }
-      : { type: "event", event };
+      ? { type: "event", event, github: githubFilterOf(r.eventFilter), channel, connection }
+      : { type: "event", event, channel, connection };
   }
   if (r.triggerType === "once") {
     return {
@@ -1281,6 +1326,8 @@ async function resolveTrigger(
     timezone: null as string | null,
     description: null as string | null,
     event: null as string | null,
+    eventChannel: null as string | null,
+    eventConnectionId: null as string | null,
     rule: null as Record<string, unknown> | null,
     eventFilter: null as Record<string, unknown> | null,
   };
@@ -1366,8 +1413,47 @@ async function resolveTrigger(
     triggerType: "event",
     event: trigger.event as string | null,
     eventFilter,
+    eventChannel: eventChannelOf(trigger.event, trigger.channel),
+    eventConnectionId: await eventConnectionOf(deps.db, orgId, trigger.event, trigger.connection),
     nextRunAt: null as Date | null,
   };
+}
+
+/**
+ * The bot a Telegram or Slack event routine listens to: a live connection of the workspace for that event's service,
+ * by its id or its name; null for every bot (none named, or an event no bot fires).
+ */
+async function eventConnectionOf(
+  db: Database,
+  orgId: string,
+  event: RoutineEvent,
+  connection: string | null | undefined,
+): Promise<string | null> {
+  const wanted = connection?.trim() ?? "";
+  if (!wanted || !isBotEvent(event)) return null;
+  const c = schema.connectorConnections;
+  const rows = await db
+    .select({ id: c.id, label: c.label })
+    .from(c)
+    .where(and(eq(c.orgId, orgId), eq(c.connector, botConnectorOf(event)), isNull(c.revokedAt)));
+  // By its connection's id (the app's picker), or by its name (an agent's `bot`).
+  const row = UUID.test(wanted)
+    ? rows.find((r) => r.id === wanted)
+    : rows.find((r) => r.label.toLowerCase() === wanted.toLowerCase());
+  if (!row) throw new ValidationError("No such bot is connected to this workspace", "routine.bot_unknown");
+  return row.id;
+}
+
+/** A Slack event's channel filter, as Slack writes a channel ID (`C0123ABCD`); null for every channel. */
+function eventChannelOf(event: RoutineEvent, channel: string | null | undefined): string | null {
+  const id = channel?.trim().replace(/^#/, "") ?? "";
+  if (!id) return null;
+  if (!SLACK_CHANNEL_EVENTS.has(event)) return null;
+  if (!/^[CGD][A-Z0-9]{2,30}$/.test(id))
+    throw new ValidationError("A Slack channel ID looks like C0123ABCD", "routine.slack_channel_invalid", {
+      channel: id,
+    });
+  return id;
 }
 
 /**
@@ -2386,7 +2472,12 @@ export async function fireRoutineEvent(
   orgId: string,
   event: RoutineEvent,
   payload: { summary: string; [key: string]: unknown },
-  options: { dedupeKey?: string | null; visibleTo?: (userId: string) => Promise<boolean> } = {},
+  options: {
+    dedupeKey?: string | null;
+    visibleTo?: (userId: string) => Promise<boolean>;
+    /** The bot (its connection) that heard it: a routine listening to another bot doesn't fire. */
+    connectionId?: string;
+  } = {},
 ) {
   const rows = await deps.db
     .select()
@@ -2402,6 +2493,10 @@ export async function fireRoutineEvent(
     );
   let fired = 0;
   for (const r of rows) {
+    // A routine narrowed to one Slack channel hears only that channel's events.
+    if (r.eventChannel && payload.channel !== r.eventChannel) continue;
+    // A routine listening to one bot hears only that bot.
+    if (r.eventConnectionId && r.eventConnectionId !== options.connectionId) continue;
     if (options.visibleTo && !(r.createdByUserId && (await options.visibleTo(r.createdByUserId)))) continue;
     const { outcome } = await queueEventRun(deps, r, {
       event: { ...payload, type: event },

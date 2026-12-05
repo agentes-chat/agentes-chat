@@ -2745,6 +2745,27 @@
       "when": 1796412610827,
       "tag": "0396_task_after",
       "breakpoints": true
+    },
+    {
+      "idx": 394,
+      "version": "7",
+      "when": 1796458203205,
+      "tag": "0397_slack_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 395,
+      "version": "7",
+      "when": 1796458313278,
+      "tag": "0398_routine_event_channel",
+      "breakpoints": true
+    },
+    {
+      "idx": 396,
+      "version": "7",
+      "when": 1796458365733,
+      "tag": "0399_multi_bot_connections",
+      "breakpoints": true
     }
   ]
 }
