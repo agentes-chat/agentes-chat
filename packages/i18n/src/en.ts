@@ -15353,7 +15353,7 @@ export const en = {
       bandTitle_one: "{{count}} service to connect",
       bandTitle_other: "{{count}} services to connect",
       bandText: "{{names}} and more.",
-      appMissing: "This server's app isn't created yet",
+      appMissing: "Not created yet",
       appEvents: "The app is missing events",
       appLine: "This server's app",
       eventsLine: "Events",

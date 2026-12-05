@@ -1,0 +1,38 @@
+/*
+ * Connectors' rows. A step still to take (this server's GitHub app before it exists): the mark, the name and its button
+ * on one line, centred on each other, and what waits on a person under them from the name's edge, wrapping whole. On a
+ * phone the button goes under the name, full width, before that line.
+ */
+.store-item--step {
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+  padding-bottom: var(--space-3);
+}
+.store-item--step > .store-item__open {
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3) 0;
+}
+.store-item--step > .store-item__state {
+  flex-basis: 100%;
+  box-sizing: border-box;
+  padding-inline-start: calc(36px + var(--space-3));
+  padding-top: var(--space-1);
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+@media (max-width: 560px) {
+  .store-item--step > .store-item__open {
+    flex-basis: calc(100% - 32px);
+  }
+  .store-item--step > .ac-btn {
+    order: 1;
+    flex-basis: 100%;
+    margin-top: var(--space-3);
+  }
+  .store-item--step > .store-item__state {
+    order: 2;
+  }
+}

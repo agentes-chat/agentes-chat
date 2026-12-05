@@ -743,16 +743,20 @@ html:not([data-pointer]) .consult-pair__row:focus-visible {
 ):not(:hover, :has(:focus-visible)) {
   --scroll-thumb: transparent;
 }
-/* The kit's 8px scrollbar sits at the sidebar's edge, in room kept whether the list scrolls or not, and the 4px of the
-   list's 12px side padding left beside it hold a row's focus ring: the rows end where the header's and the foot's do,
-   and keep their width when opening a category makes the list scroll. Only where the room is really kept: a WebKit
-   without `scrollbar-gutter` (the Mac app's) keeps none while the list doesn't scroll, and the rows (an agent's
-   hover buttons with them) ran to 4px from the edge against 12px on the left. */
+/* The list's rows stand as far from the sidebar's right edge as from its left, scrolling or not. The kit's 8px
+   scrollbar gets the same room kept on both sides (`both-edges`), 4px of padding beside each for a row's focus ring.
+   An engine that can't keep that room (the Mac app's WebKit) draws no scrollbar here: one only while the list
+   scrolls pushed the rows 8px in on the right alone. */
 @media (hover: hover) and (pointer: fine) {
-  @supports selector(::-webkit-scrollbar) and (scrollbar-gutter: stable) {
+  @supports (scrollbar-gutter: stable) {
     .sidebar:not([data-rail="true"]) .sidebar__scroll {
-      scrollbar-gutter: stable;
-      padding-right: 4px;
+      scrollbar-gutter: stable both-edges;
+      padding-inline: 4px;
+    }
+  }
+  @supports not (scrollbar-gutter: stable) {
+    .sidebar:not([data-rail="true"]) .sidebar__scroll::-webkit-scrollbar {
+      display: none;
     }
   }
 }
@@ -803,11 +807,8 @@ html:not([data-pointer]) .consult-pair__row:focus-visible {
   font-size: 12px;
   line-height: 16px;
   color: var(--ink-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-/* The workspace's place, then its counts, on one line: the place keeps its words, the counts give way. */
+/* The workspace's one fact under its name: its place, or its counts. */
 .sidebar__org-line {
   display: flex;
   align-items: center;
@@ -822,9 +823,6 @@ html:not([data-pointer]) .consult-pair__row:focus-visible {
   font-size: 12px;
   line-height: 16px;
   color: var(--ink-muted);
-}
-.sidebar__org-where + .sidebar__org-meta::before {
-  content: "· ";
 }
 .sidebar__group {
   display: flex;
@@ -13461,22 +13459,15 @@ html[data-menu-overlay] .shell {
   height: 16px;
   color: var(--faint);
 }
+/* A section's head has no plate: hovering it only brightens its name. Its buttons and count end 8 in, on the rows'
+   counts' edge. */
 .sidebar__section-head {
   display: flex;
   align-items: center;
   gap: 2px;
   min-height: 28px;
   margin-bottom: 4px;
-  padding-right: 2px;
-  border-radius: var(--control-r-sm);
-  transition: background-color 0.15s;
-}
-.sidebar__section-head:hover {
-  background: var(--plate-soft);
-}
-/* A closed part's or sector's unread count ends on the rows' counts' edge (8 in from the row, the head's 2 plus 6). */
-.sidebar__section-head > .sidebar__unread {
-  margin-inline-end: calc(var(--space-2) - 2px);
+  padding-right: var(--space-2);
 }
 /* A category's header is laid out as a row: its chevron centred in the icons' place, its name in the names' column. */
 .sidebar__section-toggle {
@@ -16238,13 +16229,11 @@ html:not([data-pointer]) .store-item__open:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The state under a name wraps rather than losing its end (an account, a count) to an ellipsis. */
 .store-item__text small {
   font-size: 13.5px;
   line-height: 19px;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .store-item[data-soon] .connector-icon,
 .store-item[data-soon] .store-item__text b {
@@ -16296,37 +16285,6 @@ html:not([data-pointer]) .store-item__open:focus-visible {
   flex: none;
   min-width: 104px;
   justify-content: center;
-}
-/* A step still to take reads whole, as a MediaRow: the name's capitals at the mark's top, its line under both at full
-   width and wrapping (a mark never owns a column beside squeezed words); on a phone its button goes under, full width. */
-.store-item--step .store-item__open {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  column-gap: 14px;
-  row-gap: var(--space-2);
-}
-.store-item--step .store-item__text {
-  display: contents;
-}
-.store-item--step .store-item__text small {
-  white-space: normal;
-  text-wrap: pretty;
-  grid-column: 1 / -1;
-}
-@media (max-width: 560px) {
-  .store-item--step {
-    flex-wrap: wrap;
-    row-gap: 0;
-    padding-bottom: 14px;
-  }
-  .store-item--step > .store-item__open {
-    flex-basis: calc(100% - 32px);
-  }
-  .store-item--step > .ac-btn {
-    order: 1;
-    flex-basis: 100%;
-  }
 }
 .store-item--link:hover .store-item__text b {
   text-decoration: underline;
