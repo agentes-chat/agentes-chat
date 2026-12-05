@@ -719,7 +719,10 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
       const held = await deps.hold?.();
       if (held) throw new Stop(held);
       const afterSpot = typedAtSpot;
-      typedAtSpot = false;
+      // A wait, a read or more typing with no target leaves the text where it went.
+      if (step.do !== "wait" && step.do !== "read" && !(step.do === "type" && !step.target?.trim())) {
+        typedAtSpot = false;
+      }
       // A search typed at a point can land in a chat's message box: Enter would send it there.
       if (afterSpot && step.do === "press" && /enter|return/i.test(step.key ?? "")) {
         throw new Stop(
