@@ -55,7 +55,8 @@
     const el = worded(labelOrEl);
     const classes = (typeof el.className === "string" ? el.className : (el.className?.baseVal ?? ""))
       .split(/\s+/)
-      .filter((c) => c && !/^(ac-captop|ac-iconline|ac-actrow|ac-tail|is-|has-)/.test(c))
+      // A dialog's size (`ac-dialog--sm`) is its width, not what it is: a dialog keeps its name whatever its size.
+      .filter((c) => c && !/^(ac-captop|ac-iconline|ac-actrow|ac-tail|is-|has-)|^ac-dialog--(sm|md|lg|full)$/.test(c))
       .slice(0, 3);
     return el.tagName.toLowerCase() + classes.map((c) => `.${c}`).join("");
   };
@@ -698,10 +699,22 @@
             const ks = style(k);
             return (k.textContent ?? "").trim() && ks.display !== "inline" && ks.float === "none";
           });
+          // A turned box (a card wiggling while the board is arranged) turns its rows with it: their screen rectangles
+          // then cross at the corners. Measured in the box's own untransformed space they stand as laid out.
+          const turned = s.transform !== "none";
+          const boxOf = (k) =>
+            turned && k.offsetParent === el
+              ? {
+                  left: k.offsetLeft,
+                  top: k.offsetTop,
+                  right: k.offsetLeft + k.offsetWidth,
+                  bottom: k.offsetTop + k.offsetHeight,
+                }
+              : k.getBoundingClientRect();
           for (let i = 0; i < kids.length; i++) {
             for (let j = i + 1; j < kids.length; j++) {
-              const a = kids[i].getBoundingClientRect();
-              const b = kids[j].getBoundingClientRect();
+              const a = boxOf(kids[i]);
+              const b = boxOf(kids[j]);
               const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
               const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
               const pulled = [kids[i], kids[j]].some(
@@ -880,14 +893,17 @@
         const kids = flow(el);
         for (let i = 1; i < kids.length; i++) {
           const gap = kids[i].getBoundingClientRect().top - kids[i - 1].getBoundingClientRect().bottom;
-          if (Math.abs(gap - want) > GAP_DIFF)
+          // Sections stand 24 apart wherever they are (the kit's `Section`), more than the parts of a form.
+          const sections =
+            kids[i].matches(".ac-section:not(.ac-section--divider)") && kids[i - 1].matches(".ac-section");
+          if (Math.abs(gap - (sections ? 24 : want)) > GAP_DIFF)
             out.push({
               rule: "stack",
               node: kids[i],
               el: `${sig(kids[i - 1])} + ${sig(kids[i])}`,
               box: sig(el),
               px: +gap.toFixed(1),
-              want,
+              want: sections ? 24 : want,
               text: words(kids[i]),
             });
         }
@@ -2578,6 +2594,200 @@
      * outcome on its item's words) and rows that end or centre every line are left alone, and so is a control under
      * words alone: a row's own control at its end (a settings row's switch, a member's role), as `endline` places it.
      */
+    /**
+     * A form's column filled: what stands in a dialog's body, its tools row (anything but a search and its filters), a
+     * form or a section and holds a field or a select is as wide as that column, so the width of a value never sets it
+     * and a choice never moves it (a picker in a row meant for a search took its content's width).
+     */
+    formfill(out) {
+      const STACK = ".ac-dialog__body,.ac-dialog__tools,.ac-form,.ac-section,.ac-details__body,.ac-disclosure__body";
+      const FILTER = ".ac-searchfield,.ac-btn,.ac-seg,.ac-filter,.ac-dialog__tools > .ac-select";
+      for (const stack of document.querySelectorAll(STACK)) {
+        if (!seen(stack)) continue;
+        const ss = style(stack);
+        const inner = stack.clientWidth - parseFloat(ss.paddingLeft) - parseFloat(ss.paddingRight);
+        if (inner <= 0) continue;
+        for (const child of flow(stack)) {
+          if (child.matches(FILTER)) continue;
+          if (!child.matches(".ac-field,.ac-select") && !child.querySelector(".ac-field,.ac-select")) continue;
+          // A row of its own (a field beside a button) is that row's business; a column's child fills it.
+          const short = inner - child.getBoundingClientRect().width;
+          if (short > 1)
+            out.push({ rule: "formfill", node: child, el: sig(child), box: sig(stack), px: +short.toFixed(1) });
+        }
+      }
+    },
+    /**
+     * A picture whose box waits for the picture: an `<img>` with no width and height, no aspect-ratio and no size from
+     * its CSS is 0 tall until it loads, then pushes everything under it down. Seen on a screen where pictures don't
+     * load: such a box has no height.
+     */
+    imgsize(out) {
+      for (const img of document.querySelectorAll("img")) {
+        if (img.closest(".sr-only,.ac-sr-only,.visually-hidden,.ac-visually-hidden,[hidden],[inert]")) continue;
+        const s = style(img);
+        if (s.display === "none" || s.visibility === "hidden") continue;
+        if (img.hasAttribute("width") && img.hasAttribute("height")) continue;
+        if (s.aspectRatio && s.aspectRatio !== "auto" && !s.aspectRatio.startsWith("auto ")) continue;
+        const r = img.getBoundingClientRect();
+        if (r.width >= 2 && r.height >= 2) continue;
+        const parent = img.parentElement;
+        const p = parent?.getBoundingClientRect();
+        if (!p || p.width < 2) continue;
+        out.push({ rule: "imgsize", node: img, el: sig(img), box: parent ? sig(parent) : undefined });
+      }
+    },
+    /**
+     * A time or a count on one line: "10:42 PM", "12 agents" never break, a narrow column wrapping "PM" under the
+     * figures. Short words only (a sentence that holds a time is no time).
+     */
+    nowrapmeta(out) {
+      const META = /(^|\s)([\w-]+__(time|when|count|clock)|ac-num|ac-count|ac-countchip)(\s|$)/;
+      for (const el of document.querySelectorAll("time,[class]")) {
+        if (el.tagName !== "TIME" && !(typeof el.className === "string" && META.test(el.className))) continue;
+        if (!seen(el) || el.children.length > 2) continue;
+        const text = words(el);
+        if (!text || text.length > 24) continue;
+        // Its words' lines only: a mark beside them (a wait's clock) is a box of its own height, not a line.
+        const tops = new Set();
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let t = walker.nextNode(); t; t = walker.nextNode())
+          for (const r of textRange(t).getClientRects()) if (r.width > 0.5) tops.add(Math.round(r.top / 4));
+        if (tops.size > 1) out.push({ rule: "nowrapmeta", node: el, el: sig(el), text });
+      }
+    },
+    /**
+     * A row's hover plate (an absolute `::before` under it, as `.ac-optlinks--flat` and the sidebar draw theirs) stays
+     * inside the row's own box, and 8 or more from a hairline above or below it: a plate past its row reads as the row
+     * next to it, one on a divider as stuck to it.
+     */
+    platein(out) {
+      const ROW = /(^|\s)[\w-]*(row|item|opt|link|entry)[\w-]*(\s|$)/;
+      const line = (s, side) => parseFloat(s[`border${side}Width`]) >= 1 && s[`border${side}Style`] !== "none";
+      for (const el of document.querySelectorAll("[class]")) {
+        if (typeof el.className !== "string" || !ROW.test(el.className) || !seen(el)) continue;
+        const b = getComputedStyle(el, "::before");
+        if (b.content === "none" || b.position !== "absolute" || !(parseFloat(b.zIndex) < 0 || b.zIndex === "auto"))
+          continue;
+        if (parseFloat(b.borderTopLeftRadius) <= 0) continue;
+        const box = el.getBoundingClientRect();
+        const inset = (side) => parseFloat(b[side]) || 0;
+        const plate = {
+          left: box.left + inset("left"),
+          right: box.right - inset("right"),
+          top: box.top + inset("top"),
+          bottom: box.bottom - inset("bottom"),
+        };
+        const out_ = Math.max(
+          box.left - plate.left,
+          plate.right - box.right,
+          box.top - plate.top,
+          plate.bottom - box.bottom,
+        );
+        const base = {
+          rule: "platein",
+          node: el,
+          el: sig(el),
+          box: el.parentElement ? sig(el.parentElement) : undefined,
+        };
+        if (out_ > 0.5) {
+          out.push({ ...base, side: "out", px: +out_.toFixed(1) });
+          continue;
+        }
+        const s = style(el);
+        const prev = el.previousElementSibling;
+        const next = el.nextElementSibling;
+        const gaps = [];
+        if (line(s, "Top")) gaps.push(plate.top - box.top);
+        if (line(s, "Bottom")) gaps.push(box.bottom - plate.bottom);
+        if (prev && seen(prev) && line(style(prev), "Bottom"))
+          gaps.push(plate.top - prev.getBoundingClientRect().bottom);
+        if (next && seen(next) && line(style(next), "Top")) gaps.push(next.getBoundingClientRect().top - plate.bottom);
+        const near = Math.min(...gaps);
+        if (gaps.length && near < EDGE_MIN - 0.5) out.push({ ...base, side: "line", px: +near.toFixed(1) });
+      }
+    },
+    /**
+     * One close: an icon button named Close is the kit's `.ac-close`, and in a dialog's head its × ink ends on the
+     * dialog's padding line (the glyph's 5.2 of 20 units of air reach past it).
+     */
+    closebtn(out) {
+      const NAMED = /^(close|fechar|cerrar|fermer|schließen|chiudi)\b/i;
+      for (const btn of document.querySelectorAll("button,[role=button]")) {
+        // A toggle ("Fechar barra lateral" on the sidebar's button) opens as well as closes: not a close.
+        if (!seen(btn) || ownText(btn) || words(btn) || !btn.querySelector("svg") || btn.hasAttribute("aria-expanded"))
+          continue;
+        const name = btn.getAttribute("aria-label") ?? btn.getAttribute("title") ?? "";
+        if (!NAMED.test(name.trim())) continue;
+        const base = { rule: "closebtn", node: btn, el: sig(btn) };
+        if (!btn.matches(".ac-close")) {
+          out.push({ ...base, side: "kind" });
+          continue;
+        }
+        const dialog = btn.closest(".ac-dialog,.ac-details");
+        const head = btn.closest(".ac-dialog__head,.ac-details__bar");
+        const icon = btn.querySelector("svg");
+        // After the head's own actions the close is one more plate among them, and on a cover it sits on its glass.
+        if (
+          !dialog ||
+          !head ||
+          !icon ||
+          dialog.matches(":has(> .ac-dialog__cover)") ||
+          head.querySelector(".ac-dialog__acts")
+        )
+          continue;
+        const pad = parseFloat(
+          style(dialog).getPropertyValue(dialog.matches(".ac-details") ? "--details-pad" : "--dialog-pad"),
+        );
+        const ir = icon.getBoundingClientRect();
+        const ink = ir.right - (ir.width * 5.2) / 20;
+        const line = dialog.getBoundingClientRect().right - parseFloat(style(dialog).borderRightWidth) - pad;
+        if (Math.abs(ink - line) > 1)
+          out.push({ ...base, box: sig(dialog), side: "ink", px: +(ink - line).toFixed(1) });
+      }
+    },
+    /**
+     * A part made to reach a card's edges (`margin` or `inset` of `calc(-1 * var(--card-pad))`) only where a card or a
+     * dialog's body sets `--card-pad`: anywhere else the reach is lost and the part sits off its box's padding.
+     */
+    cardbleed(out) {
+      const selectors = [];
+      const walk = (list) => {
+        for (const r of list) {
+          if (r.cssRules && !(r instanceof CSSStyleRule)) walk(r.cssRules);
+          else if (r instanceof CSSStyleRule) {
+            const t = r.style.cssText;
+            if (/(margin|inset|left|right)[^;]*-1\s*\*\s*var\(--card-pad/.test(t)) selectors.push(r.selectorText);
+            if (r.cssRules?.length) walk(r.cssRules);
+          }
+        }
+      };
+      for (const sheet of document.styleSheets) {
+        try {
+          walk(sheet.cssRules);
+        } catch {}
+      }
+      const HOST = ".ac-card,.ac-dialog__body,.ac-details__body,[style*='--card-pad']";
+      for (const sel of selectors) {
+        let found;
+        try {
+          found = document.querySelectorAll(sel);
+        } catch {
+          continue;
+        }
+        for (const el of found) {
+          if (!seen(el) || el.parentElement?.closest(HOST)) continue;
+          out.push({ rule: "cardbleed", node: el, el: sig(el) });
+        }
+      }
+    },
+    /** Every modal is the kit's dialog (`Dialog`, `DetailsDialog`): one scrim, one inset, one close, one way out. */
+    dialogshell(out) {
+      for (const d of document.querySelectorAll("[role=dialog][aria-modal=true],[role=alertdialog]")) {
+        if (!seen(d) || d.matches(".ac-dialog,.ac-details")) continue;
+        out.push({ rule: "dialogshell", node: d, el: sig(d) });
+      }
+    },
     strayend(out) {
       // The computed value keeps "auto" where the resolved one is already in pixels.
       const auto = (el) => {

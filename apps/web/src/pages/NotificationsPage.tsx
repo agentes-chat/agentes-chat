@@ -74,6 +74,7 @@ import {
   MenuItem,
   MenuRadioGroup,
   MenuSeparator,
+  MoreMenu,
   modKey,
   PageHeader,
   PlanStrip,
@@ -212,7 +213,13 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
   else if (n.kind === "team_watch") {
     // Where it is fixed: the plans, the agent's budget, the computers, the connections.
     const cause = teamWatchOf(n)?.cause;
-    if (cause === "sign_in" || cause === "budget_out" || cause === "budget_low")
+    if (
+      cause === "sign_in" ||
+      cause === "sign_in_soon" ||
+      cause === "sign_in_hold" ||
+      cause === "budget_out" ||
+      cause === "budget_low"
+    )
       [icon, label] = ["bulb", t("settings.section.usage")];
     else if (cause === "computer") [icon, label] = ["computer", t("notifications.source.machine")];
     else if (cause) [icon, label] = ["plug", t("settings.section.connectors")];
@@ -827,21 +834,7 @@ function ItemMenu({ n, h, busy }: { n: AppNotification; h: RowHandlers; busy: bo
   const times = snoozeTimes();
   const day = (d: Date) => new Intl.DateTimeFormat(i18n.language, { weekday: "short" }).format(d);
   return (
-    <Menu
-      align="end"
-      label={t("notifications.actions")}
-      trigger={
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon="more"
-          className="ib-read__more"
-          aria-label={t("notifications.actions")}
-          title={t("notifications.actions")}
-        />
-      }
-    >
+    <MoreMenu label={t("notifications.actions")} className="ib-read__more">
       <MenuItem icon="external" hint="↵" onSelect={() => h.onOpen(n)}>
         {t("notifications.open")}
       </MenuItem>
@@ -878,7 +871,7 @@ function ItemMenu({ n, h, busy }: { n: AppNotification; h: RowHandlers; busy: bo
           </MenuItem>
         </>
       )}
-    </Menu>
+    </MoreMenu>
   );
 }
 

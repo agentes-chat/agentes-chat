@@ -51,6 +51,7 @@ import { AppIconPage, AppIconPicture, useAppIconName } from "./AppIconPage";
 import { ApprovalsPage } from "./ApprovalsPage";
 import { useAppIcon } from "./app-icon";
 import { ChatLookPage } from "./ChatLookPage";
+import { HomeLayoutPage } from "./HomeLayoutPage";
 import { offersReferrals, openIssuesWithMe, workspacesBeyond } from "./logic";
 import {
   ActivityPage,
@@ -72,6 +73,7 @@ type WorkRow =
   | "proposals"
   | "routines"
   | "calendar"
+  | "members"
   | "connectors"
   | "skills"
   | "code"
@@ -83,9 +85,10 @@ type WorkRow =
   | "archived";
 /**
  * A team's workspace: Threads first, with the count the tab bar's badge had (the Drive took its tab: ADR 0035,
- * addendum of 2026-11-29); the Drive is a tab and Team a row of Agents. Connectors and Skills sit with the work too, as
- * the web's workspace menu and sidebar keep them a click away (Settings still lists them). Archived channels last,
- * only while there are some (no longer a link at the end of Conversas).
+ * addendum of 2026-11-29); the Drive is a tab and Team a row of Agents. Members, Connectors and Skills sit with the
+ * work too, as the web's workspace menu and sidebar keep them a click away (Settings still lists them; on the iPhone's
+ * bottom toolbar the places menu has Members and Connectors as well, Android has no such menu). Archived channels
+ * last, only while there are some (no longer a link at the end of Conversas).
  */
 const TEAM_WORK: WorkRow[] = [
   "threads",
@@ -93,6 +96,7 @@ const TEAM_WORK: WorkRow[] = [
   "proposals",
   "routines",
   "calendar",
+  "members",
   "connectors",
   "skills",
   "code",
@@ -136,6 +140,7 @@ const ME_PAGE_VIEWS = {
   "/me/notifications": () => <NotificationsPage />,
   "/me/approvals": () => <ApprovalsPage />,
   "/me/start": () => <StartPage />,
+  "/me/home-layout": () => <HomeLayoutPage />,
   "/me/activity": () => <ActivityPage />,
   "/me/chat-look": () => <ChatLookPage />,
   "/me/agent-style": () => <AgentStylePage />,
@@ -319,6 +324,9 @@ function MePage() {
       />
     ),
     // The same screens Settings opens, with Settings' icons.
+    members: (
+      <GroupedRow key="members" icon="members" label={t("members.title")} chevron onPress={() => open("/me/members")} />
+    ),
     connectors: (
       <GroupedRow
         key="connectors"
@@ -577,6 +585,15 @@ function MePage() {
                 onPress={() => open("/me/start")}
               />
             ) : null}
+            {/* What Conversas shows and in what order, kept on this phone (`useHomeLayout`). */}
+            <GroupedRow
+              key="homeLayout"
+              icon="filter"
+              label={t("mobile.homeLayout.title")}
+              {...lit("/me/home-layout")}
+              chevron
+              onPress={() => open("/me/home-layout")}
+            />
             {/* Likewise: a server from before the choice sends no `showActivity`. */}
             {org.org?.showActivity !== undefined ? (
               <GroupedRow

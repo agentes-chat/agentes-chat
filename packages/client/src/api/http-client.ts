@@ -1369,6 +1369,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       undoLink: (token) =>
         request<{ unlinked: boolean; login: string }>("/api/app/github-link-undo", { json: { token } }),
       removeSettings: () => request<GitHubAppSetup>("/api/app/github-app/settings", { method: "DELETE" }),
+      addCallback: () => request<GitHubAppSetup>("/api/app/github-app/settings/callback", { method: "POST" }),
       repositories: (orgId) => request<GitHubRepositories>(`${org(orgId)}/github/repositories`),
       access: (orgId) => request<GitHubOrgAccess>(`${org(orgId)}/github/access`),
     },
@@ -1612,6 +1613,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<MachineAccount>(`${org(orgId)}/machines/${enc(machineId)}/accounts/${enc(accountId)}`, {
           method: "PATCH",
           json: { label },
+        }),
+      retryAccount: (orgId, machineId, accountId) =>
+        request<MachineAccount>(`${org(orgId)}/machines/${enc(machineId)}/accounts/${enc(accountId)}/retry`, {
+          json: {},
         }),
       removeAccount: (orgId, machineId, accountId) =>
         request<void>(`${org(orgId)}/machines/${enc(machineId)}/accounts/${enc(accountId)}`, { method: "DELETE" }),

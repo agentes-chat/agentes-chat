@@ -624,11 +624,8 @@ html:not([data-pointer]) .consult-pair__row:focus-visible {
   color: var(--attention);
 }
 /* What each run of its routine is told, folded under its line. */
-.waitcard__prompt > summary {
-  cursor: pointer;
-}
-.waitcard__prompt > p {
-  margin: 4px 0 0;
+.waitcard__prompt p {
+  margin: 0;
   white-space: pre-wrap;
 }
 /* Under the request card's well, on its 4px grid. */
@@ -1254,6 +1251,12 @@ html:not([data-pointer]) .sidebar__user:focus-visible {
 .channel__messages .ac-msg--mentions-me:hover {
   background: color-mix(in srgb, var(--attention) 13%, transparent);
 }
+/* Its plate reaches half a turn over and under the words, as on the phone (4 past them was tight): the row's own
+   `--msg-block`, which its padding takes and the list pays back, so the words stay where they were. A bubble says
+   the mention itself. */
+.channel__messages > .ac-msg--mentions-me:not([data-look="bubbles"]) {
+  --msg-block: calc(var(--msg-turn-gap) / 2);
+}
 /* My own rows (`.ac-msg--own`): files and the thread line hang under the bubble on its right edge. */
 .ac-msg--own .artifact-cards {
   justify-content: flex-end;
@@ -1494,13 +1497,9 @@ span.work-line {
 }
 /* What a form brings of its own to a `Locked`, outside the kit's disabled looks. */
 .ac-locked:disabled :is(button, input, textarea):not([class^="ac-"], [class*=" ac-"], .ac-input-affix input),
-.ac-locked:disabled :is(.ac-recur__day, .ac-token__remove, .ac-searchfield__clear, .ac-setmore__toggle) {
+.ac-locked:disabled :is(.ac-recur__day, .ac-token__remove, .ac-searchfield__clear) {
   cursor: not-allowed;
   opacity: 0.6;
-}
-/* Above a footer's line, the add row keeps its air (last in the dialog, the list's own edge does). */
-.ac-dialog__list:is(:not(:last-child), .ac-locked:not(:last-child) > *):has(> .member-row--add:last-child) {
-  padding-bottom: 16px;
 }
 html:not([data-pointer]) .member-row--add:focus-visible {
   outline: none;
@@ -2233,8 +2232,24 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   background: none;
   box-shadow: none;
 }
-/* On a phone: pictures two to a row; a file the whole row, since its name wraps whole and half a row would take it a
-   word a line (a table's cover keeps two columns, the rest wouldn't read); alone, the whole width up to its size. */
+/* Among other files a video is a tile like a picture's: the tiles' box, its frame cut to it, so every row keeps one
+   height and the tiles line up in columns. Its own shape only when it is alone (the kit's `.ac-video--tile`). */
+.artifact-cards > .artifact-tile[data-kind="video"]:not(:only-child) {
+  width: var(--tile-w);
+}
+.artifact-cards > .artifact-tile[data-kind="video"]:not(:only-child) .ac-video--tile {
+  width: 100%;
+  max-width: none;
+}
+.artifact-cards > .artifact-tile[data-kind="video"]:not(:only-child) .ac-video--tile:not([data-full]) .ac-video__media {
+  width: 100%;
+  height: var(--tile-cover);
+  aspect-ratio: auto;
+  object-fit: cover;
+}
+/* On a phone: pictures and videos two to a row; a file the whole row, since its name wraps whole and half a row would
+   take it a word a line (a table's cover keeps two columns, the rest wouldn't read); alone, the whole width up to its
+   size. */
 @media (max-width: 640px) {
   .artifact-tile {
     --tile-w: calc(50% - 5px);
@@ -2242,6 +2257,9 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   }
   .artifact-tile:not([data-media]) {
     --tile-w: 100%;
+  }
+  .artifact-tile[data-kind="video"] {
+    --tile-w: calc(50% - 5px);
   }
   .artifact-tile--more {
     min-height: var(--control-h-md);
@@ -3030,10 +3048,6 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .chart-card__body {
   padding: 8px 16px 16px;
 }
-.chart-viewer__body.ac-dialog__body {
-  gap: 20px;
-  padding-top: 16px;
-}
 .chart-cells {
   display: block;
   image-rendering: pixelated;
@@ -3706,53 +3720,6 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   }
 }
 
-/* Selection: a glass bar fixed at the bottom of the work area, centered on it (SelectionBar hangs it from
- * `.shell__work`, beside the sidebar, so it stays put however short or long the list is). */
-.drive-selbar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 20px;
-  z-index: var(--z-floating);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: max-content;
-  max-width: calc(100% - 32px);
-  margin-inline: auto;
-  padding: 6px 6px 6px 14px;
-  border-radius: 16px;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
-  backdrop-filter: blur(18px) saturate(1.6);
-  box-shadow: var(--e3);
-}
-.drive-selbar__count {
-  margin-right: 6px;
-  font-size: 13.5px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-.drive-selbar__danger {
-  color: var(--danger);
-}
-.drive-selbar__sep {
-  width: 1px;
-  height: 22px;
-  margin: 0 4px;
-  background: var(--line2);
-}
-/* Toasts (a change's Desfazer) rise over the bar instead of covering its buttons: its 20px foot, its height (a small
-   control and 6px around it) and a gap. */
-body:has(.drive-selbar) .ac-toasts {
-  bottom: calc(20px + var(--control-h-sm) + 12px + var(--space-4));
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .drive-selbar {
-    animation: drive-in 0.3s var(--spring) both;
-  }
-}
 @keyframes drive-in {
   from {
     opacity: 0;
@@ -3775,31 +3742,6 @@ body:has(.drive-selbar) .ac-toasts {
   }
   .drive-card__kind > span {
     display: none;
-  }
-  .drive-selbar {
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    width: auto;
-    max-width: none;
-  }
-  .drive-selbar__count {
-    margin-right: auto;
-  }
-  body:has(.drive-selbar) .ac-toasts {
-    bottom: calc(12px + var(--control-h-sm) + 12px + var(--space-2) + env(safe-area-inset-bottom, 0px));
-  }
-  .drive-selbar__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  /* Its words gone to screen readers, a button is its icon in a 32 square. */
-  .drive-selbar .ac-btn:has(> .drive-selbar__label) {
-    padding-inline: calc((var(--control-h-sm) - var(--control-icon-sm)) / 2);
   }
 }
 
@@ -3847,9 +3789,6 @@ body:has(.drive-selbar) .ac-toasts {
    room over a footer's line is for a body that ends in words or fields). */
 .ac-dialog__body > .people-picker:last-child .people-picker__results {
   border-bottom: 0;
-}
-.ac-dialog__body:has(> .people-picker:last-child):has(+ .ac-dialog__foot--bar) {
-  padding-bottom: 4px;
 }
 
 /*
@@ -5327,10 +5266,8 @@ html:not([data-pointer]) .settings__link:focus-visible {
  */
 .ac-dialog.catalog {
   height: min(740px, calc(100dvh - 48px));
-  --dialog-pad: 28px;
 }
 .catalog .ac-dialog__head {
-  padding-bottom: 14px;
   /* For its title's type (30px on 33px, 24px at phone width), measured as the app's 18/24 one is (styles.css). */
   --title-cap-mid: 0.88px;
 }
@@ -5615,7 +5552,6 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
  */
 .ac-dialog.catalog-svc {
   overflow: hidden;
-  --dialog-pad: 24px;
 }
 /* Behind the head (z-index -1 inside the dialog's own stacking context): the head's icon overlaps its edge. */
 .catalog-svc .catalog-feat__sky {
@@ -5756,11 +5692,7 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
     align-self: flex-start;
     max-width: 100%;
   }
-  .ac-dialog.catalog {
-    --dialog-pad: 16px;
-  }
   .catalog .ac-dialog__head {
-    padding-bottom: 12px;
     --title-cap-mid: 0.51px;
   }
   .catalog .ac-dialog__title {
@@ -6006,17 +5938,6 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.cflow__more summary {
-  cursor: pointer;
-  color: var(--ink-muted);
-  font-size: 13px;
-  width: fit-content;
-  border-radius: var(--radius-sm);
-}
-html:not([data-pointer]) .cflow__more summary:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
 }
 .cflow__key {
   display: flex;
@@ -7226,6 +7147,95 @@ html:not([data-pointer]) .sidebar__jump:focus-visible {
   color: var(--ink);
 }
 
+/* A routine's or a reminder's message opens with its head (`MessageHead`), as on the phone: the tile as tall as the
+   name's line and beside it alone, the kind under the name, and a hairline 12 over the words. The name and the kind
+   are one line each. In the words' own column, whatever the look: a bubble's, under its name. */
+.msg-head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.msg-head .msg-head__tile {
+  border-radius: 30%;
+}
+/* Under a bubble's name it stands 6 off it, as on the phone: its tile starts at its top, with none of the room a line
+   of text keeps over its letters. */
+.ac-msg__bubble-head + .msg-head {
+  margin-top: 6px;
+}
+.msg-head__words {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.msg-head__open {
+  display: grid;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+/* The whole head opens the routine: the link's box stretched over it, the hairline's room left out. */
+.msg-head__open::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 13px;
+  border-radius: 6px;
+}
+html:not([data-pointer]) .msg-head__open:focus-visible {
+  outline: none;
+}
+html:not([data-pointer]) .msg-head__open:focus-visible::after {
+  box-shadow: var(--focus-ring);
+}
+.msg-head__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.msg-head__kind {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--faint);
+}
+/* Over the stretched link: "See the report" unfolds the report, as the tag's did. */
+.msg-head__report {
+  position: relative;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.msg-head__report:hover {
+  color: var(--ink);
+}
+html:not([data-pointer]) .msg-head__report:focus-visible {
+  outline: none;
+  border-radius: 2px;
+  box-shadow: var(--focus-ring);
+}
+/* An unfolded report under the head stands 8 over the words: its own box holds the gap, the report sets none. */
+.msg-head__unfolded {
+  margin-bottom: 8px;
+  white-space: normal;
+}
+
 .sandbox-warning {
   margin: 0;
   color: var(--ink);
@@ -7896,6 +7906,14 @@ html:not([data-pointer]) .composer-reply__close:focus-visible {
   font-size: 12.5px;
   line-height: 18px;
   color: var(--muted);
+}
+/* Its way out (an agent whose plan answers only its owner): the row's word buttons at the line's end, the hint's height. */
+.composer-hint > .ac-acts {
+  margin-inline-start: auto;
+}
+.composer-hint .ag-rc__btn {
+  min-height: 0;
+  font-size: inherit;
 }
 .composer-quote__who {
   flex: 1;
@@ -9025,9 +9043,6 @@ html:not([data-pointer]) .sky-welcome__close:focus-visible {
     /* biome-ignore lint/suspicious/noDuplicateProperties: dvh with a vh fallback for older browsers */
     height: calc(100dvh - 32px - var(--window-top));
     max-height: none;
-  }
-  .artifact-sheet--image .ac-details__body {
-    padding-top: 12px;
   }
 }
 .ac-details__body > .artifact-viewer--image {
@@ -11216,7 +11231,8 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   display: flex;
   gap: var(--space-2);
 }
-.agp-glass.ac-btn {
+.agp-glass.ac-btn,
+.agp-glass.ac-btn--glyph:hover {
   background: var(--sky-glass);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -12606,12 +12622,8 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   }
 }
 /* A learned item's technical detail, folded under its plain summary */
-.agp-mem__details > summary {
-  cursor: pointer;
-  width: fit-content;
-}
-.agp-mem__details > p {
-  margin: 4px 0 0;
+.agp-mem__details p {
+  margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -16148,7 +16160,8 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   gap: var(--space-4);
   margin-inline-start: auto;
 }
-.handed-line__state {
+.handed-line__state,
+.work-card__badge {
   flex: none;
   padding: 2px 6px;
   border-radius: 6px;
@@ -16158,28 +16171,169 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   line-height: 16px;
   font-weight: 600;
 }
-.handed-line[data-tone="waiting"] {
+:is(.handed-line, .work-card)[data-tone="waiting"] {
   --tone: var(--warn);
 }
-.handed-line[data-tone="done"] {
+:is(.handed-line, .work-card)[data-tone="done"] {
   --tone: var(--ok);
 }
-.handed-line[data-tone="failed"] {
+:is(.handed-line, .work-card)[data-tone="failed"] {
   --tone: var(--danger);
 }
-.handed-line:is([data-tone="working"], [data-tone="waiting"], [data-tone="done"], [data-tone="failed"])
-  .handed-line__state {
+:is(.handed-line, .work-card):is([data-tone="working"], [data-tone="waiting"], [data-tone="done"], [data-tone="failed"])
+  :is(.handed-line__state, .work-card__badge) {
   background: color-mix(in srgb, var(--tone) 13%, transparent);
   color: color-mix(in srgb, var(--tone) 86%, var(--ink));
 }
 [data-theme="dark"]
-  .handed-line:is([data-tone="working"], [data-tone="waiting"], [data-tone="done"], [data-tone="failed"])
-  .handed-line__state {
+  :is(.handed-line, .work-card):is(
+    [data-tone="working"],
+    [data-tone="waiting"],
+    [data-tone="done"],
+    [data-tone="failed"]
+  )
+  :is(.handed-line__state, .work-card__badge) {
   background: color-mix(in srgb, var(--tone) 26%, transparent);
   color: color-mix(in srgb, var(--tone), white 55%);
 }
 .handed-line .ac-workline__action:not(.ac-workline__action--danger) {
   color: var(--ink2);
+}
+
+/* The agent's own long work under its "Vou cuidar disso" (ADR 0121), as the phone draws it: the conversation's card
+   (the hairline and the cut corner, as the reply's tools), the agent's face with "Em segundo plano" rising to its top
+   (a face line, `.ac-captop`) and the stop square ending that line (`.ac-captail`), its state as a badge with its
+   facts and ways in under it; what it asks or its last update under a hairline, and when it says more. Its slot is the
+   body's width: a card in a slot under 420px (a phone's width, a narrow thread) keeps the face beside its title alone
+   and takes the state under them, across the card (a MediaRow), never a face owning a column beside squeezed words. */
+.work-slot {
+  container: work-card / inline-size;
+}
+.work-card {
+  --tone: var(--work-tone, var(--agent));
+  width: fit-content;
+  min-width: min(100%, 280px);
+  max-width: min(100%, var(--msg-card-w));
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: var(--radius-item) var(--radius-item) var(--radius-item) 4px;
+  background: var(--surface-raised);
+  box-shadow: var(--card-shadow);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.work-card__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "face title end"
+    "face state end";
+  align-items: start;
+  column-gap: 10px;
+}
+/* Its face leads the face line itself; in a narrow card it is a MediaRow's face box, the title on its middle. */
+.work-card__face {
+  display: contents;
+}
+.work-card__face > .ac-avatar {
+  grid-area: face;
+}
+.work-card__title {
+  grid-area: title;
+  /* Its top is `.ac-captop`'s: the rise to the face's top. */
+  margin-inline: 0;
+  margin-block-end: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+/* Each part stays whole: a narrow card takes the ways in to a line of their own, never a part cut off. */
+.work-card__state {
+  grid-area: state;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+}
+.work-card__facts {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The ways in are links, apart from the facts by a word's room rather than a dot, which would open a wrapped line; the
+   room is on the part before them, so a wrapped line starts flush. */
+.work-card__ways {
+  display: inline-flex;
+  gap: var(--space-3);
+}
+.work-card__state > :has(+ .work-card__ways) {
+  margin-inline-end: 6px;
+}
+.work-card .ac-workline__action {
+  color: var(--ink2);
+}
+/* The title's line box, so the stop square sits on that line and rises with it. */
+.work-card__end {
+  grid-area: end;
+  font-size: 15px;
+  line-height: 20px;
+}
+@container work-card (max-width: 419px) {
+  .work-card__row {
+    grid-template-areas:
+      "face title end"
+      "state state state";
+    align-items: center;
+    row-gap: 10px;
+  }
+  .work-card__face {
+    grid-area: face;
+    display: flex;
+  }
+  .work-card__row > .ac-captop {
+    margin-block-start: 0;
+  }
+  .work-card__row > .work-card__end {
+    align-self: center;
+  }
+}
+.work-card__detail {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.work-card__update,
+.work-card__question {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+/* What it asks: two lines at most, all of it on hover; Abrir thread has it whole. */
+.work-card__question {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.work-card__next {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--faint);
 }
 
 /*
@@ -16733,9 +16887,6 @@ html:not([data-pointer]) .store-back:focus-visible {
   font: 650 24px / 30px var(--font-display, var(--font-sans));
   letter-spacing: -0.01em;
 }
-.store-dialog .ac-dialog__desc {
-  margin-top: -6px;
-}
 /* A service's dialog in the store: the strip, what agents could do, what connecting changes, one under another. */
 .store-dialog__body {
   display: flex;
@@ -16933,6 +17084,12 @@ html:not([data-pointer]) .store-back:focus-visible {
 /* Two or more actions on a line take too much of it beside the words: they go under them, from their start. */
 .store-item--tall:has(> .ac-acts) > .store-item__text {
   flex-basis: 100%;
+}
+/* On a phone the next button goes under, never past the line's edge. */
+.store-item--tall > .ac-acts {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+  min-width: 0;
 }
 @media (max-width: 760px) {
   .store-page__icon .connector-icon {

@@ -57,6 +57,8 @@ describe("an account's lines", () => {
     expect(hubTitle(t, account({ named: false, mine: true, label: "Claude 2", email: "ana@example.com" }))).toBe(
       "ana@example.com",
     );
+    // Someone else's unnamed one by its maker alone: whose it is says the line under it.
+    expect(hubTitle(t, account({ named: false, mine: false, label: "Claude 2", email: null }))).toBe("Claude");
   });
 
   test("the state line: signed out, at the limit, close to it, only its owner; nothing while fine", async () => {
@@ -65,6 +67,15 @@ describe("an account's lines", () => {
       text: "Saiu da conta",
       tone: "amber",
     });
+    // Claude put it on hold: said before its usage, which no turn can change now.
+    expect(
+      hubState(
+        t,
+        "pt-BR",
+        account({ hold: { at: NOW.toISOString(), appealUrl: null }, usage: week(30) as never }),
+        NOW,
+      ),
+    ).toEqual({ text: "Em espera", tone: "danger" });
     expect(hubState(t, "pt-BR", account({ usage: week(100) as never }), NOW)?.tone).toBe("danger");
     expect(hubState(t, "pt-BR", account({ usage: week(88) as never }), NOW)).toEqual({
       text: "semana 88%",

@@ -61,8 +61,8 @@ import {
   Input,
   List,
   Locked,
-  Menu,
   MenuItem,
+  MoreMenu,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -81,7 +81,13 @@ import {
   DatabaseReconnectDialog,
   DatabaseScopeDialog,
 } from "@/components/DatabaseConnect";
-import { GitHubAppPanel, RemoveServerAppDialog, useCreateServerApp, useLinkGitHub } from "@/components/GitHubAppPanel";
+import {
+  GitHubAppPanel,
+  RemoveServerAppDialog,
+  useCallbackAdded,
+  useCreateServerApp,
+  useLinkGitHub,
+} from "@/components/GitHubAppPanel";
 import {
   MailAddressesDialog,
   MailConnectFlow,
@@ -92,6 +98,7 @@ import {
   mailChoiceName,
   mailChoices,
 } from "@/components/MailConnect";
+import { CommandBlock } from "@/components/machine-bits";
 import { type OwnerTab, OwnerTabs, PersonalOf } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
 import { useAgentsAccess } from "@/hooks/useAgentsAccess";
@@ -184,6 +191,7 @@ export function ConnectorsSection({
   const serverApp = githubApp?.setup;
   const createApp = useCreateServerApp();
   const linkGitHub = useLinkGitHub();
+  const callbackAdded = useCallbackAdded();
   const [removingApp, setRemovingApp] = useState(false);
   const [removing, setRemoving] = useState<ConnectedItem | null>(null);
   const [renaming, setRenaming] = useState<ConnectedItem | null>(null);
@@ -681,6 +689,34 @@ export function ConnectorsSection({
               ),
               action: setup.htmlUrl ? outside(setup.htmlUrl, t("githubApp.server.open")) : undefined,
             },
+            // The server's address moved since the app was made: GitHub sends nobody back here until it has this one.
+            ...(setup.callback
+              ? [
+                  {
+                    id: "callback",
+                    title: t("githubApp.callback.title"),
+                    text: (
+                      <>
+                        {t("githubApp.callback.text")}
+                        <CommandBlock command={setup.callback.url} labelled />
+                      </>
+                    ),
+                    action: (
+                      <span className="ac-acts">
+                        {setup.settingsUrl && outside(setup.settingsUrl, t("githubApp.callback.open"))}
+                        <Button
+                          size="sm"
+                          loading={callbackAdded.pending}
+                          disabled={callbackAdded.pending}
+                          onClick={() => callbackAdded.run()}
+                        >
+                          {t("githubApp.callback.done")}
+                        </Button>
+                      </span>
+                    ),
+                  },
+                ]
+              : []),
             ...(events
               ? [
                   {
@@ -775,24 +811,13 @@ export function ConnectorsSection({
               </p>
             </div>
             {current.mayChange && current.more.length > 0 && (
-              <Menu
-                align="end"
-                label={t("connectors.actionsName", { name: current.name })}
-                trigger={
-                  <Button
-                    variant="ghost"
-                    iconOnly
-                    icon="more"
-                    aria-label={t("connectors.actionsName", { name: current.name })}
-                  />
-                }
-              >
+              <MoreMenu label={t("connectors.actionsName", { name: current.name })}>
                 {current.more.map((m) => (
                   <MenuItem key={m.id} icon={m.icon} onSelect={m.run}>
                     {m.label}
                   </MenuItem>
                 ))}
-              </Menu>
+              </MoreMenu>
             )}
           </div>
           {current.mayChange ? (
@@ -937,6 +962,7 @@ export function ConnectorsSection({
       <RenameDialog item={renaming} onClose={() => setRenaming(null)} />
       <RemoveServerAppDialog open={removingApp} onClose={() => setRemovingApp(false)} />
       {createApp.dialog}
+      {linkGitHub.dialog}
       <MoveToTeamDialog item={moving} onClose={() => setMoving(null)} />
       <TakeOffDialog item={takingOff} agents={takingOff ? using(takingOff) : []} onClose={() => setTakingOff(null)} />
     </div>
@@ -1001,7 +1027,7 @@ function RenameDialog({ item, onClose }: { item: ConnectedItem | null; onClose: 
       onOpenChange={(o) => !o && onClose()}
       title={t("connectors.renameTitle", { name })}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <form
         onSubmit={(e) => {
@@ -1072,7 +1098,7 @@ function DisconnectDialog({
       title={t(theirs ? "connectors.personal.removeTitle" : "connectors.disconnectTitle", { name })}
       description={using > 0 ? t("connectors.disconnectText", { count: using }) : t("connectors.disconnectTextNone")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       {item?.viaComposio && (
         <DialogBody>
@@ -1243,7 +1269,7 @@ function TakeOffDialog({
       onOpenChange={(o) => !o && onClose()}
       title={t("connectors.personal.takeOffTitle", { name })}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogBody>
         <ul className="connected-takeoff">
@@ -1297,7 +1323,7 @@ function MoveToTeamDialog({ item, onClose }: { item: ConnectedItem | null; onClo
       title={t("connectors.personal.moveTitle", { name })}
       description={t("connectors.personal.moveText")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogFooter>
         <Button disabled={move.isPending} onClick={onClose}>

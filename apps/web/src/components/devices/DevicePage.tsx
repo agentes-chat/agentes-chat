@@ -63,6 +63,7 @@ import {
   Menu,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   ProviderLogo,
   Select,
   Switch,
@@ -75,6 +76,7 @@ import { AgentProxyCard } from "@/components/computer/AgentProxy";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { MachineAccessCards, MachineAgents, MachineFactsExtra, MachinePage } from "@/components/Machines";
 import { CommandBlock, MaintenanceHint } from "@/components/machine-bits";
+import { SignedOutLines } from "@/components/NoAi";
 import { PrefRow } from "@/components/NoticePrefs";
 import { useOrg } from "@/components/org-context";
 import { OrgMark } from "@/components/ProfilePhoto";
@@ -369,16 +371,19 @@ function ComputerPage({ machineId }: { machineId: string }) {
   if (d.machineKind === "managed") return <MachinePage machineId={machineId} />;
   const machine = machines.data?.find((m) => m.id === machineId);
   // The computer's own events patch the machines list at once (a pause, going offline): the line follows them.
+  // Reconnecting (`moving`) is the server's word for a computer just gone, never overridden with offline.
   const status: ComputerDevice["status"] =
     machine && isPaused(machine)
       ? { kind: "paused", until: machine.paused?.until ?? null }
-      : machine && !machine.online && d.status.kind !== "offline"
-        ? {
-            kind: "offline",
-            lastSeenAt: machine.lastSeenAt,
-            ...(machine.offlineCause ? { cause: machine.offlineCause } : {}),
-            ...(machine.movedAway ? { elsewhere: true as const } : {}),
-          }
+      : machine && !machine.online && d.status.kind !== "offline" && d.status.kind !== "moving"
+        ? machine.maintenance?.away
+          ? { kind: "moving", since: machine.maintenance.since, maintenance: machine.maintenance }
+          : {
+              kind: "offline",
+              lastSeenAt: machine.lastSeenAt,
+              ...(machine.offlineCause ? { cause: machine.offlineCause } : {}),
+              ...(machine.movedAway ? { elsewhere: true as const } : {}),
+            }
         : d.status;
   const owner = d.ownerUserId === me.user.id;
   const admin = can(org, "configure");
@@ -446,19 +451,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
               <span className="row dv-headacts">
                 {pausable && <PauseControl machine={pausable} paused={status.kind === "paused"} />}
                 {d.mayManage && (
-                  <Menu
-                    align="end"
-                    label={t("devices.menu", { name: d.name })}
-                    trigger={
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        iconOnly
-                        icon="more"
-                        aria-label={t("devices.menu", { name: d.name })}
-                      />
-                    }
-                  >
+                  <MoreMenu label={t("devices.menu", { name: d.name })}>
                     <MenuItem icon="edit" onSelect={() => setRenaming(target)}>
                       {t("devices.rename")}
                     </MenuItem>
@@ -466,7 +459,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
                     <MenuItem icon={host ? "block" : "trash"} danger onSelect={() => setRemoving(target)}>
                       {removeWords}
                     </MenuItem>
-                  </Menu>
+                  </MoreMenu>
                 )}
               </span>
             )
@@ -515,6 +508,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
           ) : null}
         </Disclosure>
         {machine && <MachineAgents machine={machine} />}
+        {machine && <SignedOutLines agentIds={machine.agents.map((a) => a.id)} />}
       </Card>
       {/* Who may change it: its owner and the admins. Everyone else reads. */}
       {!d.mayManage && <ReadOnlyNote userId={d.ownerUserId} />}
@@ -843,19 +837,7 @@ function PhonePage({ phoneId }: { phoneId: string }) {
           onRename={p.mayManage ? () => setRenaming(target) : undefined}
           menu={
             p.mayManage && (
-              <Menu
-                align="end"
-                label={t("devices.menu", { name: p.name })}
-                trigger={
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    iconOnly
-                    icon="more"
-                    aria-label={t("devices.menu", { name: p.name })}
-                  />
-                }
-              >
+              <MoreMenu label={t("devices.menu", { name: p.name })}>
                 <MenuItem icon="edit" onSelect={() => setRenaming(target)}>
                   {t("devices.rename")}
                 </MenuItem>
@@ -863,7 +845,7 @@ function PhonePage({ phoneId }: { phoneId: string }) {
                 <MenuItem icon="trash" danger onSelect={() => setRemoving(target)}>
                   {forgetWords}
                 </MenuItem>
-              </Menu>
+              </MoreMenu>
             )
           }
         />
