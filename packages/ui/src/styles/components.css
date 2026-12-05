@@ -2088,9 +2088,6 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
     width: auto;
     max-width: none;
   }
-  .ac-bulkbar__acts {
-    margin-inline-start: auto;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .ac-bulkbar {
