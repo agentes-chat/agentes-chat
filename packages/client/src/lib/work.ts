@@ -879,8 +879,11 @@ export function waitStep(
 ): string {
   const last = (work ?? []).findLast((w) => w.kind === "call");
   if (last?.kind === "call" && last.held) return t("chat.wait.held");
-  if (step?.said) return t("chat.wait.said", { text: step.said });
   const now = toolNow(toolItemsLive(work ?? []));
+  // A code session's call at work (ADR 0215) names itself, the command it runs or the file it reads, for as long as it
+  // runs: the words it wrote before it come back between calls. Anywhere else its words say the step.
+  const cliAtWork = now?.state === "run" && Boolean(now.cli);
+  if (step?.said && !cliAtWork) return t("chat.wait.said", { text: step.said });
   // Its subagents and workflows at work (ADR 0215): what they do, while it waits on them (the call that started them
   // still running, or over with them going on in the background).
   const busy = subagentsNow(work);
@@ -930,7 +933,20 @@ export function barStep(
   if (!calling && run.status === "running")
     return run.intent ? `${lowerFirst(run.intent, locale)}…` : `${activityVerb(t, { kind: "writing" })}…`;
   const long = now - (run.workingSince ?? run.startedAt ?? now) >= STEP_WORDS_AFTER_MS;
-  return lowerFirst(waitStep(t, run.work, long ? run.step : undefined, run.intent, locale, run.phase), locale);
+  const line = lowerFirst(waitStep(t, run.work, long ? run.step : undefined, run.intent, locale, run.phase), locale);
+  const n = stepNumber(run.work);
+  return n ? `${line} · ${t("chat.wait.stepNo", { n })}` : line;
+}
+
+/**
+ * In a code session (ADR 0215), which step the run is on: how many of its calls the block lists so far, the one at work
+ * included. Elsewhere (no call of a computer brain's own) none: the bar says what it does, not how far it got.
+ */
+export function stepNumber(work: LiveWork[] | undefined): number | null {
+  const calls = (work ?? []).filter(
+    (w): w is Extract<LiveWork, { kind: "call" }> => w.kind === "call" && (Boolean(w.cli) || listedCall(w)),
+  );
+  return calls.some((w) => w.cli) ? calls.length : null;
 }
 
 /** A call to an app that just ended keeps its mark on the face this long (`barApp`): a burst of calls reads as one. */

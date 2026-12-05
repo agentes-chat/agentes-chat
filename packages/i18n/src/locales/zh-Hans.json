@@ -19310,7 +19310,8 @@
       "thinking": "思考中…",
       "code": "正在更新代码…",
       "held": "等待审批…",
-      "said": "“{{text}}”"
+      "said": "“{{text}}”",
+      "stepNo": "第 {{n}} 步"
     },
     "consult": {
       "asking": "{{from}} 正在询问 {{to}}",

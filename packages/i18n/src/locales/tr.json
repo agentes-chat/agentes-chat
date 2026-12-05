@@ -19849,7 +19849,8 @@
       "thinking": "Düşünüyor…",
       "code": "Kodu güncelliyor…",
       "held": "Onay bekleniyor…",
-      "said": "“{{text}}”"
+      "said": "“{{text}}”",
+      "stepNo": "{{n}}. adım"
     },
     "consult": {
       "asking": "{{from}}, {{to}} ajanına soruyor",

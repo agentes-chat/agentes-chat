@@ -19239,7 +19239,8 @@
       "thinking": "생각 중…",
       "code": "코드 업데이트 중…",
       "held": "승인 대기 중…",
-      "said": "“{{text}}”"
+      "said": "“{{text}}”",
+      "stepNo": "{{n}}단계"
     },
     "consult": {
       "asking": "{{from}}이(가) {{to}}에게 묻는 중",

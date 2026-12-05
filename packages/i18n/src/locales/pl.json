@@ -21203,7 +21203,8 @@
       "thinking": "Myśli…",
       "code": "Aktualizuje kod…",
       "held": "Czeka na zatwierdzenie…",
-      "said": "„{{text}}”"
+      "said": "„{{text}}”",
+      "stepNo": "krok {{n}}"
     },
     "consult": {
       "asking": "{{from}} pyta: {{to}}",

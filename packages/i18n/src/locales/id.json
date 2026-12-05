@@ -19307,7 +19307,8 @@
       "thinking": "Berpikir…",
       "code": "Memperbarui kode…",
       "held": "Menunggu persetujuan…",
-      "said": "“{{text}}”"
+      "said": "“{{text}}”",
+      "stepNo": "langkah {{n}}"
     },
     "consult": {
       "asking": "{{from}} sedang bertanya ke {{to}}",
