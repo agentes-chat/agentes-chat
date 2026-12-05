@@ -488,8 +488,9 @@ export function createFindAgentToolSource(deps: { machines?: Pick<MachineCaller,
       }
       const on = await enabledSkills(ctx.db, ctx.orgId, agent.id);
       const text = agent.instructions.trim();
-      // Under the gateway's own cut, with room for the lines around them, so instructions saved in the app (50,000 at
-      // most) come back whole. Read here, not at load: the gateway imports this module through `consultations`.
+      // Under the gateway's own cut, with room for the lines around them. The app saves up to 50,000, so the last
+      // 2,000 can be cut: the sha256 below is still of the whole text. Read here, not at load: the gateway imports this
+      // module through `consultations`.
       const most = MAX_RESULT_CHARS - 2_000;
       const shown =
         text.length > most

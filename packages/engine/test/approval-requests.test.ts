@@ -14,6 +14,7 @@ import {
   postPersonMessage,
   removeMember,
   runRoutineNow,
+  type ToolContext,
   toolPolicy,
   updateAgent,
 } from "../src";
@@ -233,6 +234,19 @@ test("no hourly cap: every different request gets its card; an identical one sti
   await asks("A1");
   expect(await f.db.select().from(schema.approvals)).toHaveLength(8);
   expect(results.at(-1)).toContain("This same request already waits for a decision on its card");
+
+  // A retried job asks again from its own run: no fold, so the gateway finds its first request.
+  const [waiting] = await f.db.select().from(schema.approvals).where(eq(schema.approvals.title, "Refund order A2"));
+  if (!waiting?.runId) throw new Error("no approval");
+  const [tool] = await createApprovalRequestToolSource().tools({} as ToolContext);
+  const again = (runId: string) =>
+    tool?.approvers?.(
+      waiting.params,
+      { db: f.db, orgId: f.org.id, agentId: waiting.agentId, runId } as ToolContext,
+      null,
+    );
+  expect((await again(waiting.runId))?.ok).toBe(true);
+  expect((await again(crypto.randomUUID()))?.ok).toBe(false);
 
   const [first] = await f.db.select().from(schema.approvals).where(eq(schema.approvals.title, "Refund order A1"));
   if (!first) throw new Error("no approval");

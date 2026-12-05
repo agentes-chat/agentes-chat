@@ -119,6 +119,6 @@ Asked to change another agent's instructions or skills, an agent saw only a 240-
 - A routine's run (and a run its work or report woke) reads with its creator's sight (`routineCreatorOfCall`), as
   `find_agent` and the wiki do: the same `seesAgentDetails` check, its own agent included. It reads only: the
   propose tools still need a person behind the run, and the result says so.
-- The instructions come back whole up to the gateway's own cut less 2,000 characters (48,000), so any text saved in
-  the app fits. Every read also gives the length and the sha256 of the whole trimmed text, so a routine can check
-  them against a copy kept elsewhere.
+- The instructions come back whole up to the gateway's own cut less 2,000 characters (48,000); the app saves up to
+  50,000, so a longer text is cut with its length. Every read also gives the length and the sha256 of the whole
+  trimmed text, so a routine can check them against a copy kept elsewhere, cut or not.
