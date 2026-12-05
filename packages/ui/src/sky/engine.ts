@@ -253,13 +253,14 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
     if (typeof s === "number") return s;
     return Math.min(s.max, Math.round((w * h) / s.area));
   };
+  /** Fits the canvas to the host; true when its size changed (the canvas is then blank until drawn). */
   const resize = () => {
     const r = host.getBoundingClientRect();
     const o = get();
     const P = o.pixel ?? 4;
     const nw = Math.max(4, Math.ceil(r.width / P));
     const nh = Math.max(4, Math.ceil(r.height / P));
-    if (!r.width || (nw === w && nh === h && P === px && img)) return;
+    if (!r.width || (nw === w && nh === h && P === px && img)) return false;
     w = nw;
     h = nh;
     px = P;
@@ -270,6 +271,7 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
     // The agents keep their places: a new size (a scrollbar, a font arriving) never moves them about.
     refit = true;
     sky.dirty = true;
+    return true;
   };
   /** The elements' boxes in sky pixels of `r` (the host's box). */
   const boxesOf = (els: readonly (Element | null | undefined)[], r: DOMRect) => {
@@ -441,7 +443,10 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
   const observers: { disconnect(): void }[] = [];
   if (typeof ResizeObserver !== "undefined") {
     const ro = new ResizeObserver(() => {
-      resize();
+      // Setting a canvas's size clears it, and the next animation frame comes after this paint: drawn here, between
+      // layout and paint, the sky is never shown blank while its box grows (a composer getting taller, a panel
+      // dragged wider), which flickered on every step.
+      if (resize()) sky.step(0);
       wake();
     });
     ro.observe(host);
