@@ -918,20 +918,21 @@ export async function buildTeamDay(
   const newWaiting = waiting.items.some((i) => !seen.has(i.id) && !(digested && i.kind === "approval"));
   const newHeld = heldKeys.some((k) => !seen.has(k));
   const failed = stuck.some((s) => s.failed > 0);
+  const shown = [...approvalRows(digested ? [] : approvals), ...waitingRow, ...stuckRows, ...quality, ...rest].slice(
+    0,
+    MAX_DAY_ROWS,
+  );
+  // A quality row is new only where it fits: one cut off is not marked shown, and would post a card each day.
   if (
     unread === 0 &&
     closed.length === 0 &&
     !newWaiting &&
     !newHeld &&
     !failed &&
-    quality.length === 0 &&
+    !shown.some((r) => r.kind === "quality") &&
     rest.every((r) => seen.has(r.id))
   )
     return null;
-  const shown = [...approvalRows(digested ? [] : approvals), ...waitingRow, ...stuckRows, ...quality, ...rest].slice(
-    0,
-    MAX_DAY_ROWS,
-  );
   return {
     card: {
       kind: TEAM_WEEK_CARD,

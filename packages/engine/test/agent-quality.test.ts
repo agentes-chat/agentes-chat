@@ -58,6 +58,15 @@ describe("the flag", () => {
     expect(qualityFlag(week({ redoAsks: 2 }), [week({ redoAsks: 0 }), week({ redoAsks: 0 })])).toBeNull();
   });
 
+  test("cost per task is flagged only when the amount is worth a line", () => {
+    const cheap = week({ costNanoUsd: 40_000_000 });
+    expect(qualityFlag(week({ costNanoUsd: 400_000_000 }), [cheap, cheap, cheap])).toBeNull();
+    expect(qualityFlag(week({ costNanoUsd: 6_000_000_000 }), [week(), week(), week()])).toMatchObject({
+      measure: "cost",
+      fix: "settings",
+    });
+  });
+
   test("the measure furthest off its usual is the one shown", () => {
     const flag = qualityFlag(week({ redoAsks: 4, failed: 15 }), [week(), week(), week()]);
     expect(flag?.measure).toBe("failed");

@@ -88,7 +88,8 @@ const RULES: Record<
   refused: { min: 25, gap: 20, enough: (n) => n.approvalsRefused >= 2, fix: "instructions" },
   failed: { min: 20, gap: 15, enough: (n) => n.failed >= 3, fix: "settings" },
   slow: { min: 120, gap: 120, enough: (n) => n.runs >= 5, fix: "settings" },
-  cost: { min: 0, gap: 0, enough: (n) => n.tasksClosed >= 2, fix: "settings" },
+  // Nano-dollars: under $0.50 a task, or up by less than $0.25, is not worth a line.
+  cost: { min: 500_000_000, gap: 250_000_000, enough: (n) => n.tasksClosed >= 2, fix: "settings" },
 };
 
 /** The measure's usual over the weeks before (newest first), or null with too few weeks to tell. */
@@ -130,7 +131,7 @@ const REDO = [
   "\\mnochmal\\M|\\mnoch einmal\\M|\\mneu machen\\M",
   "\\mrifa(i|re|llo)\\M|\\mdi nuovo\\M|\\mriprova",
   "\\mopnieuw\\M|\\mnog een keer\\M",
-  "\\mjeszcze raz\\M|\\mod nowa\\M|\\mpopraw",
+  "\\mjeszcze raz\\M|\\mod nowa\\M|\\mpopraw(|ić|cie)\\M",
   "переделай|переделать|ещё раз|еще раз|заново",
   "tekrar yap|yeniden yap|baştan",
   "\\mulangi\\M|\\mbuat ulang\\M|\\mcoba lagi\\M",

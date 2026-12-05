@@ -30,6 +30,7 @@ import {
   NotFoundError,
   ownerDecides,
   ownsAgent,
+  ownsOrManagesAgent,
   type Proposal as ProposalRow,
   QUALITY_MEASURES,
   requirePermission,
@@ -690,8 +691,9 @@ export function memoryRoutes(deps: AppDeps) {
       const membership = await requirePermission(db, userId, orgId, "read");
       const agent = await getAgent(db, orgId, agentId);
       if (!agent) throw new NotFoundError("Agent not found");
-      if (!can(membership, "administrator") && !ownsAgent(agent, userId, membership.roleIds))
-        throw new ForbiddenError("Only the agent's owner or an admin sees this");
+      // Who sees its runs on its page: its owner, or who manages it (the web's and the phone's own gate).
+      if (!can(membership, "administrator") && !ownsOrManagesAgent(agent, userId, membership))
+        throw new ForbiddenError("Only the agent's owner or who manages it sees this");
       const perf = await agentPerformance(db, orgId, agentId);
       // Money is for who may see usage: the rest get its numbers without what it cost.
       if (can(membership, "view_usage")) return c.json(perf, 200);

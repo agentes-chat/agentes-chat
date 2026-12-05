@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { eq, schema } from "@agenteschat/db";
 import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
 let t: TestServer;
@@ -114,4 +115,16 @@ test("an agent's performance: its owner or an admin, with no model call; anyone 
   // A week of work is no usual yet: nothing is far off it.
   expect(perf.usual.redo).toBeNull();
   expect(perf.flag).toBeNull();
+
+  // A member who owns it sees its numbers, never what it cost.
+  const [ana] = await t.db.select().from(schema.users).where(eq(schema.users.email, "ana@example.com"));
+  await t.db
+    .update(schema.agents)
+    .set({ ownerUserId: ana?.id as string })
+    .where(eq(schema.agents.id, w.agentId));
+  const own = await w.member(`/agents/${w.agentId}/performance`);
+  expect(own.status).toBe(200);
+  const mine = (await own.json()) as { week: { runs: number; costNanoUsd: number }; now: { cost: unknown } };
+  expect(mine.week).toMatchObject({ runs: 1, costNanoUsd: 0 });
+  expect(mine.now.cost).toBeNull();
 });

@@ -394,4 +394,4 @@ The right hand watches how each agent works and speaks only of an outlier, never
   to its instructions (redo asks, refusals, setbacks) or its settings (failures, slowness, cost): the change itself is
   the usual `propose_instruction_change` or `propose_settings_change` card. Dismiss puts it away.
 - The agent's page (Atividade on the web, the profile on the phone) shows the same numbers as "Desempenho", to its
-  owner and admins. Cost only to who may see usage.
+  owner and who manages it (as its runs). Cost only to who may see usage.
