@@ -22,9 +22,10 @@ export const BUDGET = {
   chunk: 225,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
-   * an AI account its provider put on hold, a state of its own).
+   * an AI account its provider put on hold, a state of its own; 367: an agent's week against its usual, its card row
+   * and its page's Desempenho, ADR 0177).
    */
-  locale: 366,
+  locale: 367,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
