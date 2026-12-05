@@ -14170,6 +14170,10 @@
         "1": "Melihat tugas dan proyek",
         "2": "Membuat dan menyelesaikan tugas"
       },
+      "shortcut": {
+        "1": "Membaca story, epic, dan iterasi",
+        "2": "Membuat dan memperbarui story dan komentar"
+      },
       "figma": {
         "1": "Melihat desain, komponen, dan variabel"
       },
@@ -14498,6 +14502,7 @@
       "monday": "Board, item, dan pembaruan.",
       "clickup": "Tugas, daftar, dan dokumen.",
       "todoist": "Tugas dan proyek.",
+      "shortcut": "Story, epic, iterasi, dan dokumen.",
       "figma": "Desain, komponen, dan variabel.",
       "airtable": "Base, tabel, dan record.",
       "dropbox": "File dan folder.",

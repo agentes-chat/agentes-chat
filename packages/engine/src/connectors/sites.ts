@@ -60,6 +60,7 @@ export const CONNECTOR_SITES: Record<string, readonly string[]> = {
   monday: [".monday.com"],
   clickup: ["app.clickup.com"],
   todoist: ["app.todoist.com"],
+  shortcut: ["app.shortcut.com"],
   figma: ["figma.com"],
   airtable: ["airtable.com"],
   dropbox: ["dropbox.com"],

@@ -14772,6 +14772,10 @@
         "1": "Taken en projecten bekijken",
         "2": "Taken maken en afronden"
       },
+      "shortcut": {
+        "1": "Stories, epics en iteraties lezen",
+        "2": "Stories en reacties maken en bijwerken"
+      },
       "figma": {
         "1": "Ontwerpen, componenten en variabelen bekijken"
       },
@@ -15105,6 +15109,7 @@
       "monday": "Borden, items en updates.",
       "clickup": "Taken, lijsten en documenten.",
       "todoist": "Taken en projecten.",
+      "shortcut": "Stories, epics, iteraties en docs.",
       "figma": "Ontwerpen, componenten en variabelen.",
       "airtable": "Bases, tabellen en records.",
       "dropbox": "Bestanden en mappen.",
