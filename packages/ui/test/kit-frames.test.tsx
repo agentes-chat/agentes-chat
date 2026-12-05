@@ -9,6 +9,7 @@ import {
   ApprovalCard,
   BulkBar,
   Button,
+  Card,
   CloseButton,
   DetailsDialog,
   Dialog,
@@ -237,16 +238,18 @@ describe("Section, SettingRow and the one fold", () => {
   test("a setting row with a switch is its label; one that opens is a button with a chevron; a value before the end", () => {
     let on = false;
     render(
-      <SettingRows>
-        <SettingRow id="beep" title="Sounds" hint="Plays a sound for each new message" status="Off on this computer">
-          <Switch checked={on} onCheckedChange={(v) => (on = v)} />
-          <Button size="sm">Test</Button>
-        </SettingRow>
-        <SettingRow title="Email" status="ada@example.com" hint="Never shown on a row that opens" onOpen={() => {}} />
-        <SettingRow title="Plan" value="Team" nested>
-          <Button size="sm">Change</Button>
-        </SettingRow>
-      </SettingRows>,
+      <Card>
+        <SettingRows>
+          <SettingRow id="beep" title="Sounds" hint="Plays a sound for each new message" status="Off on this computer">
+            <Switch checked={on} onCheckedChange={(v) => (on = v)} />
+            <Button size="sm">Test</Button>
+          </SettingRow>
+          <SettingRow title="Email" status="ada@example.com" hint="Never shown on a row that opens" onOpen={() => {}} />
+          <SettingRow title="Plan" value="Team" nested>
+            <Button size="sm">Change</Button>
+          </SettingRow>
+        </SettingRows>
+      </Card>,
     );
     const [toggle, open, plan] = [...document.querySelectorAll<HTMLElement>(".ac-setrows > .ac-setrow")];
     expect(toggle?.classList.contains("ac-setrow--toggle")).toBe(true);

@@ -132,6 +132,11 @@
   gap: var(--space-1) var(--space-2);
   min-width: 0;
 }
+/* The roles stay beside the name while they keep 24 characters there, else they take the line under it. */
+.members-person__head > .members-roles {
+  flex: 1 1 auto;
+  min-width: min(100%, 24ch);
+}
 .members-person__name {
   font-weight: 600;
   text-align: start;
