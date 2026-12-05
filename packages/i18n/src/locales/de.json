@@ -8786,6 +8786,14 @@
       "label": "Schreib-Tools",
       "description": "Die Schreib-Tools nutzen. Als sensibel markierte fragen immer nach Freigabe."
     },
+    "slack_app_messages_read": {
+      "label": "Nachrichten lesen",
+      "description": "Die Kanäle des Bots auflisten und lesen, was Leute ihm geschrieben haben."
+    },
+    "slack_app_messages_write": {
+      "label": "Nachrichten senden",
+      "description": "Nachrichten als Bot in die Kanäle und Unterhaltungen senden, in denen er ist."
+    },
     "telegram_messages_read": {
       "label": "Nachrichten lesen",
       "description": "Die Chats des Bots auflisten und lesen, was Leute ihm oder dort geschrieben haben, wo er ist."
@@ -9721,6 +9729,26 @@
         "name": "Wochenrückblick",
         "text": "Freitag um 17 Uhr: Entscheidungen und offene Punkte.",
         "prompt": "Fasse die Woche zusammen: Entscheidungen, abgeschlossene Aufgaben und was noch offen ist."
+      },
+      "slackDm": {
+        "name": "Slack-Direktnachrichten beantworten",
+        "text": "Wenn jemand der Slack-App schreibt, antwortet der Agent im selben Gespräch.",
+        "prompt": "Jemand hat der Slack-App eine Direktnachricht geschickt. Antworte mit dem Slack-Tool send_message in dem Kanal und Thread, aus dem das Ereignis kam (nutze reply_thread_ts des Ereignisses). Halte dich kurz und hilfreich."
+      },
+      "slackQuestions": {
+        "name": "Fragen in einem Slack-Kanal beantworten",
+        "text": "Wenn jemand in einem Kanal schreibt, in dem die Slack-App ist, antwortet der Agent, falls es eine Frage ist, bei der er helfen kann.",
+        "prompt": "Lies die neue Nachricht im Slack-Kanal. Ist es eine Frage, die du beantworten kannst, antworte in ihrem Thread mit dem Slack-Tool send_message (nutze channel und ts des Ereignisses als thread_ts). Ist es keine Frage oder kannst du nicht helfen, tu nichts und poste nichts."
+      },
+      "slackMention": {
+        "name": "Antworten, wenn man in Slack erwähnt wird",
+        "text": "Wenn jemand die Slack-App in einem Kanal erwähnt, antwortet der Agent in diesem Thread.",
+        "prompt": "Jemand hat die Slack-App in einem Kanal erwähnt. Antworte mit dem Slack-Tool send_message in dem Thread, aus dem das Ereignis kam (nutze channel und reply_thread_ts des Ereignisses). Halte dich kurz und hilfreich."
+      },
+      "slackReaction": {
+        "name": "Auf eine Slack-Reaktion reagieren",
+        "text": "Wenn jemand auf eine Nachricht in einem Kanal reagiert, in dem die Slack-App ist, entscheidet der Agent, was zu tun ist.",
+        "prompt": "Jemand hat auf eine Slack-Nachricht reagiert (das Ereignis enthält den Namen der Reaktion, den Text der Nachricht sowie channel und ts). Ist die Reaktion white_check_mark, erstelle hier eine Aufgabe aus dieser Nachricht. Bei jeder anderen Reaktion tu nichts."
       }
     },
     "close": "Schließen",
@@ -9742,6 +9770,13 @@
       },
       "telegram": {
         "message": "Nachricht an den Telegram-Bot"
+      },
+      "slack": {
+        "message": "Nachricht an Slack (direkt oder Erwähnung)",
+        "dm": "Direktnachricht an Slack",
+        "mention": "In Slack erwähnt",
+        "channel_message": "Nachricht in einem Slack-Kanal",
+        "reaction": "Reaktion in Slack"
       }
     },
     "when": {
@@ -14902,6 +14937,10 @@
         "2": "Daten abfragen, um zu antworten",
         "3": "Ändert nie etwas"
       },
+      "slack_app": {
+        "1": "Lesen, was Leute dem Bot schreiben",
+        "2": "Nachrichten als Bot senden"
+      },
       "telegram": {
         "1": "Lesen, was Leute dem Bot schreiben",
         "2": "Nachrichten und Dateien als Bot senden",
@@ -15078,6 +15117,7 @@
       "pinterest": "Pins, Pinnwände und Statistiken auf Pinterest.",
       "reddit": "Beiträge, Kommentare und Communitys auf Reddit.",
       "whatsapp": "Nachrichten und Vorlagen von WhatsApp Business.",
+      "slack_app": "Eine eigene Slack-App: Leute schreiben ihrem Bot, und Agenten antworten in Slack.",
       "telegram": "Ein eigener Telegram-Bot: seine Chats, Gruppen und Kanäle.",
       "x": "Beiträge auf deinem X-Konto: schreiben, Erwähnungen lesen und suchen.",
       "threads": "Beiträge und Antworten auf deinem Threads-Konto.",
@@ -16230,6 +16270,13 @@
         "bitbucket": "Ein Zugriffstoken für Workspace oder Repository mit Schreibrechten für Repositorys und Pull Requests. Mit deinem eigenen API-Token gibst du deine Atlassian-E-Mail, einen Doppelpunkt und das Token ein: you@company.com:TOKEN.",
         "git": "Das Token, das der Server als Git-Passwort annimmt. Wenn er einen Benutzernamen verlangt, gib username:token ein."
       }
+    },
+    "slackApp": {
+      "token": "Bot-Token",
+      "signingSecret": "Signing-Secret",
+      "copyManifest": "App-Manifest kopieren",
+      "manifestCopied": "Manifest kopiert",
+      "steps": "1. Kopiere hier das App-Manifest. 2. Wähle auf api.slack.com/apps Create New App, From a manifest und füge es ein: Es richtet den Bot, seine Berechtigungen und die Adresse für Ereignisse ein. 3. Installiere die App und füge hier ihren Bot User OAuth Token (xoxb-…) ein, mit dem Signing Secret aus Basic Information. Der Server muss aus dem Internet erreichbar sein."
     },
     "telegram": {
       "token": "Bot-Token",

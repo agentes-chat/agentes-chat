@@ -9451,6 +9451,14 @@ export const ptBR = {
       label: "Ferramentas de escrita",
       description: "Usar as ferramentas de escrita. As marcadas como sensíveis sempre pedem aprovação.",
     },
+    slack_app_messages_read: {
+      label: "Ler mensagens",
+      description: "Listar os canais do bot e ler o que as pessoas escreveram para ele.",
+    },
+    slack_app_messages_write: {
+      label: "Enviar mensagens",
+      description: "Enviar mensagens como o bot para os canais e conversas em que ele está.",
+    },
     telegram_messages_read: {
       label: "Ler mensagens",
       description: "Listar as conversas do bot e ler o que as pessoas escreveram para ele ou onde ele está.",
@@ -10351,6 +10359,30 @@ export const ptBR = {
         prompt:
           "Abra esta página: (cole o endereço aqui). Se algo importante mudou desde a última vez, diga o que mudou.",
       },
+      slackDm: {
+        name: "Responder mensagens diretas no Slack",
+        text: "Quando alguém escreve para o app do Slack, o agente responde na mesma conversa.",
+        prompt:
+          "Alguém enviou uma mensagem direta ao app do Slack. Responda com a ferramenta send_message do Slack, no canal e na conversa de onde o evento veio (use o reply_thread_ts do evento). Seja breve e útil.",
+      },
+      slackQuestions: {
+        name: "Responder perguntas em um canal do Slack",
+        text: "Quando alguém escreve em um canal onde o app do Slack está, o agente responde se for uma pergunta que ele pode ajudar.",
+        prompt:
+          "Leia a nova mensagem do canal do Slack. Se for uma pergunta que você pode responder, responda na conversa dela com a ferramenta send_message do Slack (use o channel e o ts do evento como thread_ts). Se não for uma pergunta, ou você não puder ajudar, não faça nada e não publique.",
+      },
+      slackMention: {
+        name: "Responder quando mencionado no Slack",
+        text: "Quando alguém menciona o app do Slack em um canal, o agente responde na conversa.",
+        prompt:
+          "Alguém mencionou o app do Slack em um canal. Responda com a ferramenta send_message do Slack, na conversa de onde o evento veio (use o channel e o reply_thread_ts do evento). Seja breve e útil.",
+      },
+      slackReaction: {
+        name: "Agir numa reação do Slack",
+        text: "Quando alguém reage a uma mensagem em um canal onde o app do Slack está, o agente decide o que fazer.",
+        prompt:
+          "Alguém reagiu a uma mensagem do Slack (o evento traz o nome da reação, o texto da mensagem e seu channel e ts). Se a reação for white_check_mark, crie uma tarefa aqui a partir dessa mensagem. Para qualquer outra reação, não faça nada.",
+      },
       newTask: {
         name: "Organizar tarefas novas",
         text: "Quando criarem uma tarefa, o agente confere.",
@@ -10406,6 +10438,11 @@ export const ptBR = {
       "issue.created": "Tarefa criada no agentes",
       "deploy.succeeded": "Deploy concluído",
       "telegram.message": "Mensagem para o bot do Telegram",
+      "slack.message": "Mensagem para o Slack (direta ou menção)",
+      "slack.dm": "Mensagem direta no Slack",
+      "slack.mention": "Mencionado no Slack",
+      "slack.channel_message": "Mensagem em um canal do Slack",
+      "slack.reaction": "Reação no Slack",
     },
     when: { event: "Quando: {{event}}" },
     /** A GitHub pull request routine's filters, under its event in the form. */
@@ -15529,6 +15566,10 @@ export const ptBR = {
         ask: "Enviar mensagens sempre pede sua aprovação",
       },
       database: { "1": "Ver as tabelas", "2": "Consultar os dados para responder", "3": "Nunca altera nada" },
+      slack_app: {
+        "1": "Ler o que as pessoas escrevem para o bot",
+        "2": "Enviar mensagens como o bot",
+      },
       telegram: {
         "1": "Ler o que as pessoas escrevem para o bot",
         "2": "Enviar mensagens e arquivos como o bot",
@@ -15708,6 +15749,7 @@ export const ptBR = {
       pinterest: "Pins, pastas e métricas do Pinterest.",
       reddit: "Posts, comentários e comunidades do Reddit.",
       whatsapp: "Mensagens e modelos do WhatsApp Business.",
+      slack_app: "Um app seu do Slack: as pessoas escrevem para o bot e os agentes respondem no Slack.",
       telegram: "Um bot seu do Telegram: suas conversas, grupos e canais.",
       x: "Posts na sua conta do X: escrever, ler menções e buscar.",
       threads: "Posts e respostas na sua conta do Threads.",
@@ -16860,6 +16902,14 @@ export const ptBR = {
           "Um token de acesso do workspace ou do repositório, com escrita em repositórios e em pull requests. Com o seu próprio token de API, escreva o seu email da Atlassian, dois-pontos e o token: voce@empresa.com:TOKEN.",
         git: "O token que o servidor aceita como senha do git. Se ele pede um usuário, escreva usuario:token.",
       },
+    },
+    slackApp: {
+      token: "Token do bot",
+      signingSecret: "Segredo de assinatura (signing secret)",
+      copyManifest: "Copiar o manifest do app",
+      manifestCopied: "Manifest copiado",
+      steps:
+        "1. Copie o manifest do app aqui. 2. Em api.slack.com/apps escolha Create New App, From a manifest, e cole: ele configura o bot, as permissões e o endereço dos eventos. 3. Instale o app e cole aqui o Bot User OAuth Token (xoxb-…), com o signing secret de Basic Information. O servidor precisa estar acessível pela internet.",
     },
     telegram: {
       token: "Token do bot",
