@@ -55,7 +55,8 @@
     const el = worded(labelOrEl);
     const classes = (typeof el.className === "string" ? el.className : (el.className?.baseVal ?? ""))
       .split(/\s+/)
-      .filter((c) => c && !/^(ac-captop|ac-iconline|ac-actrow|ac-tail|is-|has-)/.test(c))
+      // A dialog's size (`ac-dialog--sm`) is its width, not what it is: a dialog keeps its name whatever its size.
+      .filter((c) => c && !/^(ac-captop|ac-iconline|ac-actrow|ac-tail|is-|has-)|^ac-dialog--(sm|md|lg|full)$/.test(c))
       .slice(0, 3);
     return el.tagName.toLowerCase() + classes.map((c) => `.${c}`).join("");
   };
@@ -892,14 +893,17 @@
         const kids = flow(el);
         for (let i = 1; i < kids.length; i++) {
           const gap = kids[i].getBoundingClientRect().top - kids[i - 1].getBoundingClientRect().bottom;
-          if (Math.abs(gap - want) > GAP_DIFF)
+          // Sections stand 24 apart wherever they are (the kit's `Section`), more than the parts of a form.
+          const sections =
+            kids[i].matches(".ac-section:not(.ac-section--divider)") && kids[i - 1].matches(".ac-section");
+          if (Math.abs(gap - (sections ? 24 : want)) > GAP_DIFF)
             out.push({
               rule: "stack",
               node: kids[i],
               el: `${sig(kids[i - 1])} + ${sig(kids[i])}`,
               box: sig(el),
               px: +gap.toFixed(1),
-              want,
+              want: sections ? 24 : want,
               text: words(kids[i]),
             });
         }
@@ -2710,7 +2714,9 @@
     closebtn(out) {
       const NAMED = /^(close|fechar|cerrar|fermer|schließen|chiudi)\b/i;
       for (const btn of document.querySelectorAll("button,[role=button]")) {
-        if (!seen(btn) || ownText(btn) || words(btn) || !btn.querySelector("svg")) continue;
+        // A toggle ("Fechar barra lateral" on the sidebar's button) opens as well as closes: not a close.
+        if (!seen(btn) || ownText(btn) || words(btn) || !btn.querySelector("svg") || btn.hasAttribute("aria-expanded"))
+          continue;
         const name = btn.getAttribute("aria-label") ?? btn.getAttribute("title") ?? "";
         if (!NAMED.test(name.trim())) continue;
         const base = { rule: "closebtn", node: btn, el: sig(btn) };

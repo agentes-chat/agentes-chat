@@ -98,9 +98,6 @@
   border-radius: var(--radius-md);
   overflow: hidden;
 }
-.ac-dialog.aa-order .plan-order + .plan-order {
-  margin-top: var(--space-3);
-}
 .ac-dialog.aa-order .plan-order__head {
   padding-bottom: var(--space-1);
 }
