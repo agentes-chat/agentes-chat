@@ -469,7 +469,7 @@ interface Result {
 
 /**
  * The screens, at one size: a channel opened cold, its thread, a DM, the Drive with its pictures' previews loading and
- * one picture opened in its details, and older messages loading.
+ * one picture opened in its details, Settings › Voice and the microphone's first press, and older messages loading.
  */
 async function screens(tab: Tab, size: (typeof SIZES)[number], app: string, ids: Awaited<ReturnType<typeof seed>>) {
   const out: Result[] = [];
@@ -500,6 +500,23 @@ async function screens(tab: Tab, size: (typeof SIZES)[number], app: string, ids:
   await measure("dm", () => tab.navigate(`${app}/org/${ids.orgId}/dm/agent/${ids.ninaId}`), shots);
   await measure("drive", () => tab.navigate(`${app}/org/${ids.orgId}/drive`), shots);
   await measure("drive-preview", () => tab.navigate(`${app}/org/${ids.orgId}/drive?artifact=${ids.pictureId}`), shots);
+  // What turns voice into text, for the server's owner (the seed's person, its first): Settings › Voice opened cold,
+  // then the microphone's first press, whose dialog opens with its choice whole.
+  await measure("voice-page", () => tab.navigate(`${app}/org/${ids.orgId}/settings/voice`), shots);
+  if (!(await tab.run<boolean>("Boolean(document.querySelector('.voice-setup'))")))
+    throw new Error("voice-page: no choice of what turns voice into text");
+  await tab.navigate(channel);
+  await tab.settle();
+  await measure(
+    "voice-dialog",
+    async () => {
+      if (!(await tab.run<boolean>("window.__shift.click('.ac-composer__mic')")))
+        throw new Error("voice-dialog: no microphone in the composer");
+    },
+    shots,
+  );
+  if (!(await tab.run<boolean>("Boolean(document.querySelector('.ac-dialog .voice-setup'))")))
+    throw new Error("voice-dialog: the microphone's first press opened no setup");
   // Older pages: back in the channel, a person wheels up to its top; the page comes later than the input's window.
   await tab.navigate(channel);
   await tab.settle();
