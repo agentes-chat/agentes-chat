@@ -3259,7 +3259,6 @@ export function RoutineDialog({
                     <Input
                       id="nr-slack-channel"
                       value={channel}
-                      placeholder="C0123ABCD"
                       maxLength={40}
                       spellCheck={false}
                       autoCapitalize="off"
