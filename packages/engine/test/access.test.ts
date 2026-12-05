@@ -13,6 +13,7 @@ import {
   ForbiddenError,
   getAgentAccess,
   grantKey,
+  listBrowserEvaluate,
   postPersonMessage,
   resolveApps,
   setAgentAccess,
@@ -268,4 +269,20 @@ test("every tool the Acesso page lists has its label and description, in English
   expect(listed.filter((name) => !BUILTIN_TOOL_INFO[name]?.description)).toEqual([]);
   expect(listed.filter((name) => !worded(en, name))).toEqual([]);
   expect(listed.filter((name) => !worded(ptBR, name))).toEqual([]);
+});
+
+test("browser_evaluate has a row on the access page only while BROWSER_EVALUATE is on", async () => {
+  f = await setup();
+  const rows = async () =>
+    (await getAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id)).builtins.flatMap((b) => b.tools.map((t) => t.name));
+  expect(await rows()).not.toContain("browser_evaluate");
+  expect((await accessMatrix(f.db, f.owner.id, f.org.id)).tools.map((t) => t.name)).not.toContain("browser_evaluate");
+  listBrowserEvaluate(true);
+  try {
+    expect(await rows()).toContain("browser_evaluate");
+    expect(await rows()).toContain("browser_do");
+  } finally {
+    listBrowserEvaluate(false);
+  }
+  expect(await rows()).not.toContain("browser_evaluate");
 });

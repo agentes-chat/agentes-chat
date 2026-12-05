@@ -22081,6 +22081,10 @@ export const en = {
       label: "Fill in a field",
       description: "Writes text into a field on the page.",
     },
+    browser_type: {
+      label: "Type text",
+      description: "Inserts text into the focused field or editor.",
+    },
     browser_select: {
       label: "Choose an option",
       description: "Picks an option in a list on the page.",
@@ -22125,6 +22129,10 @@ export const en = {
     browser_close: {
       label: "Close the browser",
       description: "Closes the agent's browser. Logins stay saved.",
+    },
+    browser_evaluate: {
+      label: "Run a script on the page",
+      description: "Runs a JavaScript expression in the current page and returns its result (editor APIs, page state).",
     },
     browser_profile: {
       label: "Switch browser profile",
@@ -22490,6 +22498,8 @@ export const en = {
         browser_read: "Read the page",
         browser_click: "Clicked",
         browser_fill: "Filled in a field",
+        browser_focus: "Focused a field",
+        browser_type: "Typed text",
         browser_select: "Picked an option",
         browser_check: "Checked an option",
         browser_press: "Pressed a key",
