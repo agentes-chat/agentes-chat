@@ -20,7 +20,6 @@ import { useToast } from "@/lib/toast";
  */
 
 const LazyConnectAiDialog = lazyDialog(() => import("./ConnectAi").then((m) => m.ConnectAiDialog));
-const LazyAddAccountDialog = lazyDialog(() => import("./ai/AddAccountDialog").then((m) => m.AddAccountDialog));
 const LazyConnectDialog = lazyDialog(() => import("./devices/ConnectDialog").then((m) => m.ConnectDialog));
 
 export interface ConnectAiRequest {
@@ -169,29 +168,19 @@ export function ConnectAiProvider({
     <ConnectAiContext.Provider value={value}>
       {children}
       <Suspense fallback={null}>
-        {request?.account ? (
-          <LazyAddAccountDialog
+        {request && (
+          <LazyConnectAiDialog
             key={request.n}
-            {...(request.start && request.start !== "key" ? { start: request.start } : {})}
+            request={request}
             poll={poll ?? false}
+            settingUp={settingUp}
             onClose={() => setRequest(null)}
-            {...(settingUp ? {} : { onPairComputer: () => setPairing(true) })}
+            onConnected={(choice) => {
+              if (request.from) void answer(request.from);
+              request.onConnected?.(choice);
+            }}
+            onPairComputer={() => setPairing(true)}
           />
-        ) : (
-          request && (
-            <LazyConnectAiDialog
-              key={request.n}
-              request={request}
-              poll={poll ?? false}
-              settingUp={settingUp}
-              onClose={() => setRequest(null)}
-              onConnected={(choice) => {
-                if (request.from) void answer(request.from);
-                request.onConnected?.(choice);
-              }}
-              onPairComputer={() => setPairing(true)}
-            />
-          )
         )}
         {pairing && <LazyConnectDialog start={PAIR_START} onClose={() => setPairing(false)} />}
       </Suspense>

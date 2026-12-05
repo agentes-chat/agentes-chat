@@ -75,6 +75,7 @@ import type { TFunction } from "i18next";
 import { type CSSProperties, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { AddAccountDialog } from "@/components/ai/AddAccountDialog";
 import { BandDialog } from "@/components/ai/BandDialog";
 import {
   AiPicker,
@@ -156,14 +157,7 @@ const footNote = (icon: IconName, text: string) => (
 /** How many names a line of who stayed without an AI says before "and N more". */
 const NAMES_TEAM = 3;
 
-export function ConnectAiDialog({
-  request,
-  poll,
-  settingUp,
-  onClose,
-  onConnected,
-  onPairComputer,
-}: {
+type ConnectAiDialogProps = {
   request: ConnectAiRequest;
   poll: number | false;
   settingUp: boolean;
@@ -171,7 +165,23 @@ export function ConnectAiDialog({
   onConnected: (choice: AiChoice) => void;
   /** Connect a computer, in place over this dialog. */
   onPairComputer: () => void;
-}) {
+};
+
+/** Connect an AI, or "Add account" (`request.account`): one more account in the same dialog's look. */
+export function ConnectAiDialog(props: ConnectAiDialogProps) {
+  const { request } = props;
+  if (!request.account) return <ConnectAiFlow {...props} />;
+  return (
+    <AddAccountDialog
+      {...(request.start && request.start !== "key" ? { start: request.start } : {})}
+      poll={props.poll}
+      onClose={props.onClose}
+      {...(props.settingUp ? {} : { onPairComputer: props.onPairComputer })}
+    />
+  );
+}
+
+function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairComputer }: ConnectAiDialogProps) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
