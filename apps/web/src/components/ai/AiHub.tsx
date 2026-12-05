@@ -208,7 +208,7 @@ export function AiAccountsTab({ keys }: { keys?: ReactNode }) {
       <div key={a.id} className="plan-row">
         <button
           type="button"
-          className="plan-row__head ac-foldrow__head"
+          className="plan-row__head ac-foldline"
           aria-haspopup="dialog"
           onClick={() => setOpen(a.id)}
         >

@@ -217,7 +217,7 @@ function AccountRow({
       <button
         type="button"
         // The kit's line of a row that opens under it: the row's room is above the line and below what it unfolds.
-        className="plan-row__head ac-foldrow__head"
+        className="plan-row__head ac-foldline"
         aria-expanded={open}
         aria-controls={body}
         onClick={() => {

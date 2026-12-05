@@ -233,7 +233,6 @@ export {
   type FilterOption,
 } from "./components/FilterChip";
 export { FilterMenu, type FilterMenuChip } from "./components/FilterMenu";
-export { FoldRow } from "./components/FoldRow";
 export { GroupHeading } from "./components/GroupHeading";
 export { type Hosting, HostingScene, type Place, PlaceScene } from "./components/HostingScene";
 export { HintLine, type HintLineProps, InfoHint, type InfoHintProps } from "./components/InfoHint";

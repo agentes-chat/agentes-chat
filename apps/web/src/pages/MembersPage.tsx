@@ -26,10 +26,10 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   Field,
   FilterBar,
   FilterChip,
-  FoldRow,
   GroupHeading,
   Input,
   List,
@@ -347,11 +347,11 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
               const budget = shown.budget && a.budgetUsedPercent !== undefined;
               const attention = shown.plan && planAttention(shown.plan.usage, meterText);
               return (
-                <FoldRow
+                <Disclosure
                   key={a.id}
                   className="members-agent"
                   face={<AgentAvatar agentId={a.id} size="md" name={a.name} />}
-                  title={
+                  summary={
                     <>
                       <b>
                         {a.name}
@@ -397,7 +397,7 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
                       </Link>
                     </Button>
                   </div>
-                </FoldRow>
+                </Disclosure>
               );
             })}
           </List>
