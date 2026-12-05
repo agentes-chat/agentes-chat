@@ -139,8 +139,6 @@ test("one agent asking another is one centred line: no hairlines, no cut words, 
   expect(value(".ac-eventpill__text", "text-overflow")).toBeUndefined();
   expect(value(".talk-line__open::after", "inset")).toBe("0");
   expect(value(".talk-line--opens .ac-eventpill__frame", "position")).toBe("relative");
-  // Under a reply it centres on the conversation, as the lines between rows do.
-  expect(value(".ac-msg__body>.talk-line", "margin-left")).toBe("calc(-1 * var(--msg-lead))");
 });
 
 test("a select's list keeps room under its last row once scrolled to the bottom", () => {

@@ -39,11 +39,6 @@ html:not([data-pointer]) .talk-line__open:focus-visible::after {
 .talk-line .ac-eventpill__mark {
   gap: var(--space-2);
 }
-/* Under a reply: centred on the conversation, as the lines between rows are, not on the words' column. */
-.ac-msg__body > .talk-line,
-.ac-msg__body > .ag-lines > .reach-talk {
-  margin-left: calc(-1 * var(--msg-lead));
-}
 /* A reply's automatic lines (team checks, who a mention didn't reach): one under the other. */
 .ag-lines {
   display: flex;

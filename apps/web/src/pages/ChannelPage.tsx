@@ -5610,8 +5610,6 @@ export const TimelineMessage = memo(function TimelineMessage({
                   inThread={!inChannel && (m.threadId ?? m.id) === (m.longWork.threadId ?? m.longWork.anchorMessageId)}
                 />
               )}
-              {/* Work this run handed over, reporting here: its lines under the reply that handed it. */}
-              {handedWorks.length > 0 && m.author.id && <HandedWorkLines works={handedWorks} askerId={m.author.id} />}
               {/* A "Responder" thread went on from here: its line (opens the panel). */}
               {threadLine &&
                 (closedByItself(threadLine.thread) ? (
@@ -5649,6 +5647,9 @@ export const TimelineMessage = memo(function TimelineMessage({
           </RequestHeadContext.Provider>
         )}
       </Message>
+      {/* Work this run handed over, reporting here: its talk lines right under the reply that handed it, across the
+          conversation as the line before a reply is (a message's own column is only as wide as what it holds). */}
+      {handedWorks.length > 0 && m.author.id && <HandedWorkLines works={handedWorks} askerId={m.author.id} />}
     </>
   );
   return helpingLook ? <MessageLookContext.Provider value={helpingLook}>{row}</MessageLookContext.Provider> : row;
