@@ -230,6 +230,7 @@ export const RESET_ERASES = [
   "skill_files",
   "skill_uses",
   "skills",
+  "slack_messages",
   "surface_deliveries",
   "surface_page_links",
   "team_action_checks",

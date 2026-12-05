@@ -9097,6 +9097,14 @@
       "label": "Outils d'écriture",
       "description": "Utiliser les outils d'écriture. Ceux marqués sensibles demandent toujours une approbation."
     },
+    "slack_app_messages_read": {
+      "label": "Lire les messages",
+      "description": "Lister les canaux du bot et lire ce que les gens lui ont écrit."
+    },
+    "slack_app_messages_write": {
+      "label": "Envoyer des messages",
+      "description": "Envoyer des messages en tant que bot dans les canaux et conversations où il se trouve."
+    },
     "telegram_messages_read": {
       "label": "Lire les messages",
       "description": "Lister les discussions du bot et lire ce qu'on lui a écrit ou là où il se trouve."
@@ -10081,6 +10089,9 @@
       },
       "telegram": {
         "message": "Message au bot Telegram"
+      },
+      "slack": {
+        "message": "Message à l'app Slack"
       }
     },
     "when": {
@@ -15440,6 +15451,10 @@
         "2": "Interroger les données pour répondre",
         "3": "Ne modifie jamais rien"
       },
+      "slack_app": {
+        "1": "Lire ce que les gens écrivent au bot",
+        "2": "Envoyer des messages en tant que bot"
+      },
       "telegram": {
         "1": "Lire ce qu'on écrit au bot",
         "2": "Envoyer des messages et des fichiers en tant que bot",
@@ -15621,6 +15636,7 @@
       "pinterest": "Épingles, tableaux et statistiques Pinterest.",
       "reddit": "Publications, commentaires et communautés Reddit.",
       "whatsapp": "Messages et modèles WhatsApp Business.",
+      "slack_app": "Une app Slack à vous : les gens écrivent à son bot et les agents répondent dans Slack.",
       "telegram": "Un bot Telegram à vous : ses discussions, groupes et canaux.",
       "x": "Les posts de votre compte X : écrire, lire les mentions et chercher.",
       "threads": "Les posts et réponses de votre compte Threads.",
@@ -16792,6 +16808,13 @@
         "bitbucket": "Un jeton d’accès de workspace ou de dépôt, avec l’écriture sur les dépôts et les pull requests. Avec votre propre jeton d’API, saisissez votre e-mail Atlassian, deux-points et le jeton : you@company.com:TOKEN.",
         "git": "Le jeton que le serveur accepte comme mot de passe git. S’il demande un nom d’utilisateur, saisissez username:token."
       }
+    },
+    "slackApp": {
+      "token": "Jeton du bot",
+      "signingSecret": "Secret de signature (signing secret)",
+      "copyManifest": "Copier le manifest de l'app",
+      "manifestCopied": "Manifest copié",
+      "steps": "1. Copiez ici le manifest de l'app. 2. Sur api.slack.com/apps, choisissez Create New App, From a manifest, et collez-le : il configure le bot, ses autorisations et l'adresse des événements. 3. Installez l'app puis collez ici son Bot User OAuth Token (xoxb-…), avec le signing secret de Basic Information. Le serveur doit être accessible depuis internet."
     },
     "telegram": {
       "token": "Jeton du bot",

@@ -8432,6 +8432,14 @@
       "label": "쓰기 도구",
       "description": "쓰기 도구를 사용해요. 민감하다고 표시된 도구는 항상 승인을 요청해요."
     },
+    "slack_app_messages_read": {
+      "label": "메시지 읽기",
+      "description": "봇의 채널을 나열하고 사람들이 봇에게 쓴 내용을 읽습니다."
+    },
+    "slack_app_messages_write": {
+      "label": "메시지 보내기",
+      "description": "봇으로서 참여 중인 채널과 대화에 메시지를 보냅니다."
+    },
     "telegram_messages_read": {
       "label": "메시지 읽기",
       "description": "봇의 채팅을 나열하고, 사람들이 봇에게 또는 봇이 있는 곳에 쓴 내용을 읽습니다."
@@ -9369,6 +9377,9 @@
       },
       "telegram": {
         "message": "텔레그램 봇에게 온 메시지"
+      },
+      "slack": {
+        "message": "Slack 앱으로 온 메시지"
       }
     },
     "when": {
@@ -14299,6 +14310,10 @@
         "2": "데이터를 조회해 답변하기",
         "3": "아무것도 변경하지 않음"
       },
+      "slack_app": {
+        "1": "사람들이 봇에게 쓴 내용 읽기",
+        "2": "봇으로 메시지 보내기"
+      },
       "telegram": {
         "1": "사람들이 봇에게 쓴 내용 읽기",
         "2": "봇으로 메시지와 파일 보내기",
@@ -14470,6 +14485,7 @@
       "pinterest": "Pinterest 핀, 보드, 분석.",
       "reddit": "Reddit 게시물, 댓글, 커뮤니티.",
       "whatsapp": "WhatsApp Business 메시지와 템플릿.",
+      "slack_app": "내 Slack 앱: 사람들이 봇에게 메시지를 보내면 에이전트가 Slack에서 답합니다.",
       "telegram": "내 텔레그램 봇: 채팅, 그룹, 채널.",
       "x": "내 X 계정의 게시물: 작성, 멘션 읽기, 검색.",
       "threads": "내 Threads 계정의 게시물과 답글.",
@@ -15601,6 +15617,13 @@
         "bitbucket": "저장소와 풀 리퀘스트 쓰기 권한이 있는 워크스페이스 또는 저장소 액세스 토큰. 본인의 API 토큰을 쓰려면 Atlassian 이메일, 콜론, 토큰 순으로 입력하세요: you@company.com:TOKEN",
         "git": "서버가 git 비밀번호로 받는 토큰입니다. 사용자 이름이 필요하면 username:token으로 입력하세요."
       }
+    },
+    "slackApp": {
+      "token": "봇 토큰",
+      "signingSecret": "서명 시크릿 (signing secret)",
+      "copyManifest": "앱 매니페스트 복사",
+      "manifestCopied": "매니페스트 복사됨",
+      "steps": "1. 여기서 앱 매니페스트를 복사하세요. 2. api.slack.com/apps에서 Create New App, From a manifest를 선택하고 붙여 넣으세요. 봇, 권한, 이벤트 주소가 설정됩니다. 3. 앱을 설치한 뒤 Bot User OAuth Token(xoxb-…)과 Basic Information의 signing secret을 여기에 붙여 넣으세요. 서버는 인터넷에서 접근할 수 있어야 합니다."
     },
     "telegram": {
       "token": "봇 토큰",
