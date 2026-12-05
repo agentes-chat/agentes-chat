@@ -1181,6 +1181,8 @@
   },
   "cover": {
     "offline": "インターネットに接続されていません · 再試行しています…",
+    "loading": "読み込み中…",
+    "servers": "サーバーを切り替え",
     "unreachable": "{{host}}に接続できません · 再試行しています…",
     "starting": "この{{device}}でagentes.chatを起動しています…",
     "migrating": "この{{device}}のagentes.chatを更新しています。1分ほどかかることがあります。",

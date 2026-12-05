@@ -3,15 +3,17 @@
  * the first screen (the server found, on top) and a company's server (every one found); using one by its address the
  * same way from both; and what's wrong with an address, with the one thing that fixes it where the app can do it.
  */
-import { connectLink, isLoopback, type ServerCheck } from "@agenteschat/client/lib/server";
+import { connectLink, isLoopback } from "@agenteschat/client/lib/server";
 import { ComputerIcon, Icon } from "@agenteschat/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost } from "../../app";
 import {
+  type AppServerCheck,
   type Candidate,
   CHECK_MS,
   type ConnectProblem,
+  checkServerOrGate,
   connectOutcome,
   type Found,
   foundServers,
@@ -41,7 +43,7 @@ export function useDiscovery(): Discovery {
   const host = useHost();
   const [looking, setLooking] = useState(true);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
-  const [checks, setChecks] = useState<(ServerCheck | null)[]>([]);
+  const [checks, setChecks] = useState<(AppServerCheck | null)[]>([]);
   const [scan, setScan] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `scan` asks for the search again
   useEffect(() => {
@@ -58,7 +60,7 @@ export function useDiscovery(): Discovery {
       await Promise.race([
         Promise.all(
           listed.map(async (c, i) => {
-            const check = await host.checkServer(c.server).catch(() => null);
+            const check = await checkServerOrGate(host, c.server).catch(() => null);
             if (live) setChecks((now) => now.map((x, j) => (j === i ? check : x)));
           }),
         ),
@@ -106,7 +108,7 @@ export function useServerUse({ local, own, onUse, onConfirm, onLink }: ServerWay
     if (!typed.ok) return setProblem({ problem: typed.problem, host: typed.host });
     setProblem(null);
     setChecking(typed.server);
-    const check = await host.checkServer(typed.server);
+    const check = await checkServerOrGate(host, typed.server);
     setChecking(null);
     const outcome = connectOutcome(typed.server, check, own);
     const claim = outcome.kind === "problem" && outcome.problem === "no-owner" ? claimHere(typed.server) : null;
