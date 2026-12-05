@@ -7,6 +7,7 @@ import {
   bridgeToolsFor,
   createChannel,
   createMissionRunToolSource,
+  createProductHelpToolSource,
   createToolGateway,
   createWebToolSource,
   grantScopes,
@@ -226,7 +227,13 @@ describe("run policy table", () => {
       expect(decide(reportWoke, tool)).not.toBe("refuse");
     }
     expect(decide(reportWoke, builtIn("search_context", "memory:read"))).toBe("allow");
-    for (const tool of [builtIn("web_search"), builtIn("web_fetch"), builtIn("react"), builtIn("ask_user")])
+    for (const tool of [
+      builtIn("web_search"),
+      builtIn("web_fetch"),
+      builtIn("product_help"),
+      builtIn("react"),
+      builtIn("ask_user"),
+    ])
       expect(decide(fromApp, tool)).toBe("allow");
     expect(decide(fromApp, app("github_create_issue", "github:issues.write"))).toBe("approve");
     expect(toolPolicy(fromApp, builtIn("create_routine", "schedule:write"))).toEqual({
@@ -787,18 +794,21 @@ describe("the gateway applies the run policy", () => {
     expect(bridged.map((t) => t.name)).toContain("permission_prompt");
   });
 
-  test("a computer brain (Codex, Claude Code) gets the web through the bridge, beside the browser", async () => {
+  test("a computer brain (Codex, Claude Code) gets the web and the help pages through the bridge, beside the browser", async () => {
     await gatewaySetup();
     const { run } = await runAs("person");
     const gateway = createToolGateway({
-      sources: [createWebToolSource({ fetch: async () => new Response(""), resolveHost: async () => [] })],
+      sources: [
+        createWebToolSource({ fetch: async () => new Response(""), resolveHost: async () => [] }),
+        createProductHelpToolSource("cloud"),
+      ],
     });
     const bridged = await bridgeToolsFor(
       { db: f.db, pubsub: f.pubsub, tools: gateway },
       { orgId: f.org.id, agentId: f.agent.id, runId: run.id, machineId: crypto.randomUUID() },
     );
     // `image_search` is the web's too (ADR 0196 §8): pictures found for a live file.
-    expect(bridged.map((t) => t.name).sort()).toEqual(["image_search", "web_fetch", "web_search"]);
+    expect(bridged.map((t) => t.name).sort()).toEqual(["image_search", "product_help", "web_fetch", "web_search"]);
   });
 
   test("the bridge lists exactly what the model loop does, why included", async () => {

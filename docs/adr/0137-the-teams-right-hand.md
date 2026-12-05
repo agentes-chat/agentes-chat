@@ -728,7 +728,8 @@ tool, answered from memory.
 
 - **`product_help` needs no scope**, like `web_search`: the pages are public, so every agent on every brain (API models,
   the computer brains through the engine's MCP bridge, the right hand, routines) has it. A person can still take it away
-  (`deny:product_help`).
+  (`deny:product_help`). A run an integration app's message started reads them unasked too, like the web (ADR 0252):
+  they hold nothing of the workspace and fetch nothing.
 - **A short map in the workspace block** (`PRODUCT_TOUR` in `context.ts`, in the cached prefix, about 260 characters): where
   people reach agents, what the sidebar opens and what Settings holds. Details stay in the pages.
 - **A new page, `overview` ("agentes.chat at a glance")**, in all 14 languages: what agentes.chat is, every sidebar
