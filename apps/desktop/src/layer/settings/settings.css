@@ -85,7 +85,9 @@
   font-size: 13px;
   line-height: 18px;
 }
+/* Its own box, so a long path wraps on its own 18px lines, not the row line's taller ones. */
 .dk-sx .dk-path {
+  display: inline-block;
   font-size: 12px;
   line-height: 18px;
   overflow-wrap: anywhere;
