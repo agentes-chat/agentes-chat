@@ -377,3 +377,27 @@ ended, nobody heard of it until a run failed, so an agent nobody messaged stayed
   name). Every other cause still follows the switch.
 - A failed run, routine or widget that already said `not_logged_in` for an agent there keeps the row from repeating it.
 - No email in this cut.
+
+## Addendum (2026-12-05): rules for every agent, and instructions that disagree
+
+People give one agent a rule that holds for the whole team ("never publish without the editor's review"), and agents'
+instructions drift apart on the same matter (one says discounts up to 10%, another up to 15%). The right hand now offers
+to settle both, under "Cuidar da equipe" (`right-hand-rules.ts`, a lane sharing the `teamWatch` switch, listed once).
+Nothing is applied before a person picks: both are proposals (`offerTextChange`, never queued for the agents' review of
+ADR 0219) on one card, `meta.actionCard` `rule_choice`, whose buttons accept a choice's rows and refuse the others.
+Applied rows keep their Desfazer.
+
+- A rule a person gave one agent (`context/rules.ts`) queues one look 15 minutes after it is stored
+  (`right_hand.rule_spread`, from `insertContextItem`). The judge (`rule_spread`, one yes/no) reads whether it names
+  nothing only that agent does. Yes, and its giver may change the workspace context: a card in their DM with the right
+  hand, "Você pediu a @leo: "…". Vale para todos os 9 agentes?" (`chat.body.rule_spread`, the count from the server),
+  with "Aplicar a todos" (the rule goes to the workspace context every agent reads, and leaves the agent's own rules
+  while applied) and "Só @leo" (refused, never offered again).
+- Once a week (`right_hand.instruction_conflicts`, only when an agent's instructions changed since the last look) the
+  summary model reads the agents' instructions for lines that disagree. A card is made only from the agents' own
+  words: each version's line found once in each of its agents' instructions, each button's words inside that line, so
+  no number on it is the model's. Picking a version writes its line in place of the others'. It goes to the first of
+  the agents' keepers, then of who configures the workspace, who may decide every row: agents kept by different people
+  get no card. A version refused once is not offered again.
+- The web (`RuleChoiceCardView`) and the phone (`SettingsCard.tsx`) draw the same card. No push, no inbox row: it waits
+  in the DM.
