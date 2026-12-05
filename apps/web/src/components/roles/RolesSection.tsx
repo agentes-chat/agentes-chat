@@ -819,7 +819,7 @@ function OwnerPage({ data, people }: { data: OrgRoles; people: Person[] }) {
       </button>
       <RoleHead cargo={null} data={data} people={people} />
       <Card aria-labelledby="owner-only">
-        <CardHeader id="owner-only" icon="lock" title={t("rolesPage.owner.title")} />
+        <CardHeader id="owner-only" title={t("rolesPage.owner.title")} />
         <SettingRows>
           {items.map((i) => (
             <SettingRow key={i.title} title={i.title} hint={i.desc} />
@@ -829,11 +829,10 @@ function OwnerPage({ data, people }: { data: OrgRoles; people: Person[] }) {
       <Card aria-labelledby="owner-people">
         <CardHeader
           id="owner-people"
-          icon="members"
           title={t("rolesPage.peopleTitle")}
           action={
             mine ? (
-              <Button size="sm" icon="plus" onClick={() => setAdding(true)}>
+              <Button size="sm" onClick={() => setAdding(true)}>
                 {t("rolesPage.ownerAdd")}
               </Button>
             ) : undefined

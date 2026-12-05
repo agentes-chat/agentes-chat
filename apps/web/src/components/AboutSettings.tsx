@@ -40,7 +40,6 @@ export function AboutSection() {
       <Card aria-labelledby="about-made">
         <CardHeader
           id="about-made"
-          icon="info"
           title={
             // One inline run: the heading lays its children out with a gap, which would part the link from its words.
             <span>
@@ -92,7 +91,6 @@ function UpdateCard({ release }: { release: ServerRelease }) {
     <Card aria-labelledby="about-update">
       <CardHeader
         id="about-update"
-        icon="download"
         title={t("settings.about.update.title", { version: release.version })}
         subtitle={<Out href={release.url}>{t("settings.about.notes")}</Out>}
       />

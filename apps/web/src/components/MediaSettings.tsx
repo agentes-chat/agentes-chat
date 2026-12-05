@@ -54,7 +54,7 @@ export function MediaSettingsSection() {
     <>
       {!editable && <p className="page__note">{t("settings.readOnly")}</p>}
       <Card aria-labelledby="media-chat">
-        <CardHeader id="media-chat" icon="sticker" title={t("settings.media.chatTitle")} />
+        <CardHeader id="media-chat" title={t("settings.media.chatTitle")} />
         <SettingRows>
           <SettingRow
             id="media-gifs"
@@ -92,7 +92,7 @@ export function MediaSettingsSection() {
       {/* The server's own GIPHY key, for its owner on a server that isn't agentes.chat's own (null to anyone else). */}
       <GifKeyCard jevMissing={!shown.agentMediaAvailable} />
       <Card aria-labelledby="media-agents">
-        <CardHeader id="media-agents" icon="agent" title={t("settings.media.agentsTitle")} />
+        <CardHeader id="media-agents" title={t("settings.media.agentsTitle")} />
         <SettingRows>
           <SettingRow
             id="media-level"

@@ -250,7 +250,7 @@ export function AgentComputersCard() {
   const list = agents.data ?? [];
   return (
     <Card aria-labelledby="sec-agent-computers">
-      <CardHeader id="sec-agent-computers" icon="agent" title={t("computers.agents.title")} />
+      <CardHeader id="sec-agent-computers" title={t("computers.agents.title")} />
       {agents.isLoading || machines.isLoading ? (
         <LoadingLine width={240} />
       ) : list.length === 0 ? (

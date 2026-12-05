@@ -604,7 +604,6 @@ function GeneralSection() {
     <Card aria-labelledby="sec-context">
       <CardHeader
         id="sec-context"
-        icon="agent"
         title={contextTitle}
         hint={{
           name: t("common.about", { label: contextTitle }),
@@ -689,7 +688,6 @@ function UsageStatisticsCard() {
     <Card aria-labelledby="sec-telemetry">
       <CardHeader
         id="sec-telemetry"
-        icon="chart"
         title={t("settings.telemetry.title")}
         action={
           <Button
@@ -752,7 +750,7 @@ function ProblemReportCard() {
   if (!useProblemReports()) return null;
   return (
     <Card aria-labelledby="sec-problem-report">
-      <CardHeader id="sec-problem-report" icon="alert" title={t("problemReport.settingsTitle")} />
+      <CardHeader id="sec-problem-report" title={t("problemReport.settingsTitle")} />
       <SettingRows>
         <SettingRow title={t("problemReport.settingsText")}>
           <ReportProblem place="settings" />
@@ -1176,7 +1174,7 @@ function UsageSection() {
       {usesApi && <ApiCard />}
       {allowed && (
         <Card aria-labelledby="sec-usage">
-          <CardHeader id="sec-usage" icon="chart" title={t("settings.usageTitle")} />
+          <CardHeader id="sec-usage" title={t("settings.usageTitle")} />
           {report.isLoading && <LoadingList count={4} avatar={false} trailing />}
           {report.isError && !report.data && <ErrorState error={report.error} onRetry={() => void report.refetch()} />}
           {report.data && (
@@ -1225,7 +1223,7 @@ function DefaultBudgetCard() {
   const dirty = saved !== undefined && amount > 0 && amount !== saved;
   return (
     <Card aria-labelledby="sec-default-budget">
-      <CardHeader id="sec-default-budget" icon="wallet" title={t("settings.defaultBudgetTitle")} />
+      <CardHeader id="sec-default-budget" title={t("settings.defaultBudgetTitle")} />
       <form
         className="row"
         style={{ gap: 12, alignItems: "flex-end" }}

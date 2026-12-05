@@ -87,12 +87,7 @@ export function ApprovalsSection() {
     <>
       {(!solo || cover) && (
         <Card aria-labelledby="cover-title">
-          <CardHeader
-            id="cover-title"
-            icon="audiencePeople"
-            title={t("approvalCover.title")}
-            subtitle={t("approvalCover.subtitle")}
-          />
+          <CardHeader id="cover-title" title={t("approvalCover.title")} subtitle={t("approvalCover.subtitle")} />
           <SettingRows>
             <SettingRow id="cover-person" title={t("approvalCover.person")}>
               <Select
@@ -167,7 +162,6 @@ export function ApprovalsSection() {
         <Card aria-labelledby="covering-title">
           <CardHeader
             id="covering-title"
-            icon="approve"
             title={t("approvalCover.coveringTitle")}
             subtitle={t("approvalCover.coveringSubtitle")}
           />
@@ -278,7 +272,6 @@ function RightHandCard({ view, name }: { view: RightHandApprovals; name: string 
     <Card aria-labelledby="rh-title">
       <CardHeader
         id="rh-title"
-        icon="agent"
         title={title}
         subtitle={view.pausedAt ? t("rightHandApprovals.paused") : t("rightHandApprovals.subtitle")}
         action={

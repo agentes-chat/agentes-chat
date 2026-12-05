@@ -552,7 +552,6 @@ function RightHandForm({ agent }: { agent: Agent }) {
         <Card aria-labelledby="rh-audience">
           <CardHeader
             id="rh-audience"
-            icon="audiencePeople"
             title={t("rightHand.settings.audience")}
             subtitle={t("rightHand.settings.audienceHelp", g)}
           />

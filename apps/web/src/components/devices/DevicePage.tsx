@@ -662,7 +662,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
       </Card>
       {d.phones.length > 0 ? (
         <Card aria-labelledby="dv-pc-phones">
-          <CardHeader id="dv-pc-phones" icon="phone" title={t("devices.phonesHere")} />
+          <CardHeader id="dv-pc-phones" title={t("devices.phonesHere")} />
           <List className="dv-list" role="list" aria-label={t("devices.phonesHere")}>
             {d.phones.map((p) => (
               <DeviceRowView
