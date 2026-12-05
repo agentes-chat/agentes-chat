@@ -60,15 +60,31 @@ const givenRule = (fx: Fixture, content = RULE) =>
     createdById: fx.owner.id,
   });
 
+/** A second agent of the workspace's own: with the right hand alone beside @dev there is no "all of them". */
+const secondAgent = (fx: Fixture) =>
+  createAgent(
+    fx.db,
+    fx.owner.id,
+    fx.org.id,
+    { name: "Mia", handle: "mia", role: "Writer", instructions: "Write posts." },
+    { model: "claude-sonnet-5-5" },
+  );
+
 const orgContext = async (fx: Fixture) =>
   (await fx.db.select().from(schema.organizations).where(eq(schema.organizations.id, fx.org.id)))[0]?.context;
 
 describe("a rule given to one agent, for every agent", () => {
   test("it is looked at after a while; when it holds for anyone, its giver gets a card, and Apply to all writes it to the workspace context", async () => {
     f = await withRightHand(0.9);
+    const alone = await givenRule(f, "Always sign as the team.");
+    await spreadRule(f.jobDeps, f.org.id, alone.id);
+    expect(await lodiMessages(f)).toHaveLength(0);
+    await secondAgent(f);
     const item = await givenRule(f);
-    const [job] = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, RULE_SPREAD_JOB));
-    expect(job?.payload).toEqual({ itemId: item.id });
+    const job = (await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, RULE_SPREAD_JOB))).find(
+      (j) => (j.payload as { itemId?: string }).itemId === item.id,
+    );
+    expect(job).toBeDefined();
     expect((job?.nextAttemptAt.getTime() ?? 0) - Date.now()).toBeGreaterThan(10 * 60_000);
 
     await spreadRule(f.jobDeps, f.org.id, item.id);
@@ -108,6 +124,7 @@ describe("a rule given to one agent, for every agent", () => {
     await f.close();
 
     f = await withRightHand(0.9);
+    await secondAgent(f);
     const first = await givenRule(f);
     await spreadRule(f.jobDeps, f.org.id, first.id);
     const id = cardOf((await lodiMessages(f))[0])?.proposalIds[0] as string;
@@ -183,8 +200,11 @@ describe("instructions that disagree", () => {
       .where(eq(schema.agents.id, leo.id));
     await checkInstructionConflicts(f.jobDeps, f.org.id);
     expect(looks).toBe(2);
-    // That version was turned down once: no card for it again.
+    // That version was turned down once: no card for it again, and no row left waiting without one.
     expect(await lodiMessages(f)).toHaveLength(0);
+    expect(
+      await f.db.select().from(schema.contextProposals).where(eq(schema.contextProposals.status, "pending")),
+    ).toHaveLength(0);
     await checkInstructionConflicts(f.jobDeps, f.org.id);
     expect(looks).toBe(2);
   });

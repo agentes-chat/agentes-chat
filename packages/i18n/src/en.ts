@@ -3909,7 +3909,6 @@ export const en = {
       skillOn: "On",
       skillOff: "Off",
     },
-    /** One card that archives or deletes several agents (`propose_remove_agents`), each with its switch. */
     /** The right hand's card of a rule for every agent, or of agents' instructions that disagree. */
     rules: {
       spreadTitle: "A rule for every agent",
@@ -3922,6 +3921,7 @@ export const en = {
       /** `label`: the words of the version picked, as the agents' instructions write them. */
       picked: "Picked: {{label}}",
     },
+    /** One card that archives or deletes several agents (`propose_remove_agents`), each with its switch. */
     remove: {
       archiveTitle_one: "Archive {{count}} agent?",
       archiveTitle_other: "Archive {{count}} agents?",

@@ -110,7 +110,8 @@ export async function spreadRule(deps: JobDeps, orgId: string, itemId: string): 
   if (!membership || !can(membership, "configure")) return;
   const lodi = await lodiFor(db, orgId, giver);
   if (!lodi) return;
-  const team = await teamOf(db, orgId);
+  // The team as Lodi counts it everywhere else: the right hand isn't one of "all N agents".
+  const team = (await teamOf(db, orgId)).filter((a) => !a.builtin);
   const agent = team.find((a) => a.id === item.agentId);
   if (!agent || team.length < 2) return;
   let wide = 0;
@@ -161,7 +162,8 @@ export async function spreadRule(deps: JobDeps, orgId: string, itemId: string): 
     },
     meta: { actionCard: card },
     push: false,
-    posted: postOnce(orgId, `rule_spread:${item.id}`),
+    // Per proposal: the same rule given to a second agent doesn't post a second card for the same change.
+    posted: postOnce(orgId, `rule_spread:${row.id}`),
     lodi,
   });
 }
@@ -196,6 +198,8 @@ const CONFLICT_SCHEMA = {
   required: ["sides"],
   additionalProperties: false,
 };
+
+const NO_CARD = new Error("no card");
 
 type TeamAgent = Awaited<ReturnType<typeof teamOf>>[number];
 interface Side {
@@ -269,33 +273,52 @@ export async function checkInstructionConflicts(deps: JobDeps, orgId: string): P
   }
   const sides = checkedSides(raw, team);
   if (!sides) return;
-  // Picking a side writes its line in place of every other side's, in each of their agents' instructions.
-  const choices: RuleChoiceCard["choices"] = [];
-  for (const side of sides) {
-    const accept: string[] = [];
-    for (const other of sides)
-      for (const a of other === side ? [] : other.agents) {
-        const next = changedText(a.instructions, side.line, other.line, false);
-        const row: Proposal | null = next
-          ? await offerTextChange(db, {
-              orgId,
-              target: "agent_instructions",
-              agentId: a.id,
-              current: a.instructions,
-              proposedText: next,
-              proposedByAgentId: lodi.id,
-              rationale: "Its instructions disagree with other agents' on the same matter.",
-            })
-          : null;
-        // Refused before: that version was turned down once, the card isn't asked again.
-        if (!row) return;
-        accept.push(row.id);
+  // The rows exist only with their card: without one (a version refused before, nobody who may decide them all) they
+  // are rolled back, or they would wait on each keeper's proposals with nothing saying why.
+  const made = await db
+    .transaction(async (tx) => {
+      const as = tx as unknown as Database;
+      // Picking a side writes its line in place of every other side's, in each of their agents' instructions.
+      const choices: RuleChoiceCard["choices"] = [];
+      for (const side of sides) {
+        const accept: string[] = [];
+        for (const other of sides)
+          for (const a of other === side ? [] : other.agents) {
+            const next = changedText(a.instructions, side.line, other.line, false);
+            const row: Proposal | null = next
+              ? await offerTextChange(as, {
+                  orgId,
+                  target: "agent_instructions",
+                  agentId: a.id,
+                  current: a.instructions,
+                  proposedText: next,
+                  proposedByAgentId: lodi.id,
+                  rationale: "Its instructions disagree with other agents' on the same matter.",
+                })
+              : null;
+            // Refused before: that version was turned down once, the card isn't asked again.
+            if (!row) throw NO_CARD;
+            accept.push(row.id);
+          }
+        choices.push({
+          key: "line",
+          accept,
+          agentIds: side.agents.map((a) => a.id),
+          label: side.label,
+          line: side.line,
+        });
       }
-    choices.push({ key: "line", accept, agentIds: side.agents.map((a) => a.id), label: side.label, line: side.line });
-  }
-  const proposalIds = choices.flatMap((c) => c.accept);
-  const reader = await conflictReader(db, orgId, sides, proposalIds);
-  if (!reader) return;
+      const proposalIds = choices.flatMap((c) => c.accept);
+      const reader = await conflictReader(as, orgId, sides, proposalIds);
+      if (!reader) throw NO_CARD;
+      return { reader, choices, proposalIds };
+    })
+    .catch((error) => {
+      if (error === NO_CARD) return null;
+      throw error;
+    });
+  if (!made) return;
+  const { reader, choices, proposalIds } = made;
   const card: RuleChoiceCard = { kind: RULE_CHOICE_CARD, forUserId: reader, proposalIds, choices };
   const locale = await personLocale(db, reader);
   const handles = sides.flatMap((s) => s.agents.map((a) => `@${a.handle}`));
