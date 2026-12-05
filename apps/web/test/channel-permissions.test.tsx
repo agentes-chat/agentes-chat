@@ -17,13 +17,16 @@ const go = async (edit?: (state: ReturnType<typeof seedState>) => void) => {
   await settle(8);
   return state;
 };
-/** The channel dialog's head ⋯, opened: its items. */
-const headMenu = async (dialog: HTMLElement) => {
-  await act(async () =>
-    fireEvent.pointerDown(within(dialog).getByRole("button", { name: "Mais opções" }), { button: 0, ctrlKey: false }),
-  );
+/** The dialog head's ⋯ (Radix: keyboard), and its menu. */
+const openMore = async (dialog: HTMLElement) => {
+  const button = within(dialog).getByRole("button", { name: "Mais opções" });
+  button.focus();
+  await act(async () => {
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.keyUp(button, { key: "Enter" });
+  });
   await settle(2);
-  return screen().getAllByRole("menuitem");
+  return screen().getByRole("menu");
 };
 const openSettings = async () => {
   await click(within(screen().getByRole("main")).getByRole("button", { name: "Configurações do canal" }));
@@ -32,7 +35,7 @@ const openSettings = async () => {
 };
 
 describe("channel permissions (ADR 0134)", () => {
-  test("who manages it gets a nav: Visão geral, Permissões, Membros; leave, archive and delete in the head's ⋯", async () => {
+  test("who manages it gets a nav: Visão geral, Permissões, Membros; leave, archive and delete in the ⋯ by the close", async () => {
     await go();
     const dialog = await openSettings();
     const nav = within(dialog).getByRole("navigation", { name: "Configurações do canal" });
@@ -43,27 +46,24 @@ describe("channel permissions (ADR 0134)", () => {
     ).toEqual(["Visão geral", "Permissões", "Membros"]);
     expect(within(nav).getByRole("button", { name: "Visão geral" }).getAttribute("aria-current")).toBe("page");
     expect(within(dialog).getByLabelText("Nome")).toBeTruthy();
-    // One ⋯ in the head holds them, only deleting in the danger tone (archiving isn't destructive).
-    const items = await headMenu(dialog);
+    const menu = await openMore(dialog);
+    const items = within(menu).getAllByRole("menuitem");
     expect(items.map((i) => i.textContent)).toEqual(["Sair do canal", "Arquivar canal", "Apagar canal"]);
-    expect(items.map((i) => i.getAttribute("data-danger") !== null || i.className.includes("danger"))).toEqual([
-      false,
-      false,
-      true,
-    ]);
+    // Only deleting is red: archiving is undone any time.
+    expect(items.map((i) => i.className.includes("danger"))).toEqual([false, false, true]);
   });
 
-  test("while archiving runs, the head's ⋯ says so and holds leave, archive and delete", async () => {
+  test("while archiving runs, the ⋯ holding leave, archive and delete can't be pressed", async () => {
     const api = createFakeApi(seedState());
     let done = () => {};
     api.chat.archive = () => new Promise<void>((resolve) => (done = resolve));
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(8);
     const dialog = await openSettings();
-    await click((await headMenu(dialog)).find((i) => i.textContent === "Arquivar canal") as HTMLElement);
+    const menu = await openMore(dialog);
+    await click(within(menu).getByRole("menuitem", { name: "Arquivar canal" }));
     await settle(2);
-    const more = within(dialog).getByRole("button", { name: "Mais opções" });
-    expect(more.getAttribute("aria-busy") === "true" || (more as HTMLButtonElement).disabled).toBe(true);
+    expect((within(dialog).getByRole("button", { name: "Mais opções" }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => done());
   });
 

@@ -21,24 +21,28 @@ const go = async (channel: string, state = seedState()) => {
   return { ...r, state };
 };
 const details = (name: string) => screen().getByRole("dialog", { name: new RegExp(`^#${name}`) });
-/** The labels of the channel dialog's head ⋯, none when it has no ⋯; the menu stays open. */
-const headItems = async (name: string) => {
-  const more = within(details(name)).queryByRole("button", { name: "Mais opções" });
-  if (!more) return [];
-  await act(async () => fireEvent.pointerDown(more, { button: 0, ctrlKey: false }));
+/** The ⋯ in the settings' head (Radix: keyboard), and its menu; null with no ⋯. */
+const menuOf = async (name: string) => {
+  const button = within(details(name)).queryByRole("button", { name: "Mais opções" });
+  if (!button) return null;
+  button.focus();
+  await act(async () => {
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.keyUp(button, { key: "Enter" });
+  });
   await settle(2);
-  return screen()
-    .getAllByRole("menuitem")
-    .map((i) => i.textContent);
+  return screen().getByRole("menu");
 };
 
 describe("who sees Apagar canal", () => {
-  test("the owner, beside Arquivar; never on #general", async () => {
+  test("the owner, in the head's ⋯ beside Arquivar; never on #general", async () => {
     await go(ENG_ID);
-    expect(await headItems("eng")).toEqual(expect.arrayContaining(["Arquivar canal", "Apagar canal"]));
+    const menu = (await menuOf("eng")) as HTMLElement;
+    expect(within(menu).getByRole("menuitem", { name: "Arquivar canal" })).toBeTruthy();
+    expect(within(menu).getByRole("menuitem", { name: "Apagar canal" })).toBeTruthy();
     cleanup();
     await go(GENERAL_ID);
-    expect(await headItems("general")).not.toContain("Apagar canal");
+    expect(await menuOf("general")).toBeNull();
   });
 
   test("whoever made the channel archives it, and only owners and admins delete it", async () => {
@@ -47,16 +51,15 @@ describe("who sees Apagar canal", () => {
     const eng = state.channels.find((c) => c.id === ENG_ID);
     if (eng) Object.assign(eng, { createdByUserId: state.me?.user.id, isMember: true });
     await go(ENG_ID, state);
-    const items = await headItems("eng");
-    expect(items).toContain("Arquivar canal");
-    expect(items).not.toContain("Apagar canal");
+    const menu = (await menuOf("eng")) as HTMLElement;
+    expect(within(menu).getByRole("menuitem", { name: "Arquivar canal" })).toBeTruthy();
+    expect(within(menu).queryByRole("menuitem", { name: "Apagar canal" })).toBeNull();
   });
 });
 
 test("the name typed to confirm, then the channel is gone and its page left", async () => {
   const { state, router } = await go(ENG_ID);
-  await headItems("eng");
-  await click(screen().getByRole("menuitem", { name: "Apagar canal" }));
+  await click(within((await menuOf("eng")) as HTMLElement).getByRole("menuitem", { name: "Apagar canal" }));
   await settle(3);
   const ask = screen().getByRole("dialog", { name: "Apagar o #eng de vez?" });
   expect(ask.textContent).toContain("arquive o canal");

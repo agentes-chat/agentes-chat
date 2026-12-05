@@ -123,7 +123,7 @@ import {
 import { firstUnreadId, opensAtLastRead, unreadThreadRootId } from "@agenteschat/client/lib/chat-look";
 import { choiceReplyLine, choiceReplyRows } from "@agenteschat/client/lib/choices";
 import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
-import { type ConsultPairItem, consultsForLine, type RelayedAnswer } from "@agenteschat/client/lib/consult-group";
+import { type ConsultPairItem, consultsForLine } from "@agenteschat/client/lib/consult-group";
 import { consultationsOf } from "@agenteschat/client/lib/consultations";
 import { deviceWaitOf, spilledText } from "@agenteschat/client/lib/devices";
 import { clearDraft, peekDraft } from "@agenteschat/client/lib/drafts";
@@ -183,6 +183,7 @@ import {
 import { leadTakesRoom, picksForMe, replyAloneKey } from "@agenteschat/client/lib/routing";
 import { ConversationSeat } from "@agenteschat/client/lib/seat-context";
 import { seenMessageId } from "@agenteschat/client/lib/seen";
+import { type TalkNotice, talkFolds, talkSides } from "@agenteschat/client/lib/talk-line";
 import { hiddenCount, tasksOf, todayStart } from "@agenteschat/client/lib/task-manager";
 import { closedByItself, hiddenByThreads, rangeCandidates, threadStartOf } from "@agenteschat/client/lib/threads";
 import { buildTimeline, lastPostedId, mergeTimeline, type TimelineItem } from "@agenteschat/client/lib/timeline";
@@ -237,7 +238,6 @@ import {
   pastedFiles,
   SavedNote,
   Segmented,
-  SettingRow,
   Skeleton,
   SkeletonConversationRows,
   SkeletonGroup,
@@ -335,7 +335,6 @@ import {
   ConsultGroupsProvider,
   ConsultHelpingTag,
   ConsultPairRow,
-  RelayQuote,
   useConsultGroups,
   useReplyConsults,
 } from "@/components/ConsultGroup";
@@ -391,7 +390,7 @@ import { NewMissionDialog } from "@/components/missions/MissionDialogs";
 import { NavToggle } from "@/components/NavDrawer";
 import { ChannelAccessChoice, channelNameError, toChannelName, toGroupName } from "@/components/NewChannelDialog";
 import { FailedRunFix, KeyGuardDialog, NoAiBanner, NoAiCard, useNoAiAutoOpen } from "@/components/NoAi";
-import { useNotificationOpener } from "@/components/NotificationOpen";
+import { JUMP_TO_MESSAGE, useNotificationOpener } from "@/components/NotificationOpen";
 import { useNewAgent } from "@/components/new-agent/new-agent-context";
 import { OpensAgent } from "@/components/OpensAgent";
 import { useOrg } from "@/components/org-context";
@@ -2356,6 +2355,19 @@ function ChannelView({
     linked.current = focusMessageId;
     jumpTo(focusMessageId);
   }, [focusMessageId]);
+  // A notification of this conversation opened while it is on screen (`JUMP_TO_MESSAGE`): to its message.
+  const jumpLatest = useRef(jumpTo);
+  jumpLatest.current = jumpTo;
+  const inPanel = Boolean(chrome?.panel);
+  useEffect(() => {
+    if (inPanel) return;
+    const jump = (e: Event) => {
+      const id = (e as CustomEvent<unknown>).detail;
+      if (typeof id === "string") jumpLatest.current(id);
+    };
+    window.addEventListener(JUMP_TO_MESSAGE, jump);
+    return () => window.removeEventListener(JUMP_TO_MESSAGE, jump);
+  }, [inPanel]);
 
   // Files for the next message: uploaded to the Drive (this channel) right away; sending waits for them.
   const [files, setFiles] = useState<PendingFile[]>([]);
@@ -3908,6 +3920,23 @@ const Timeline = memo(function Timeline({
   );
   // One stop, one pill: a stopped task's notice goes into its reply's pill while that reply (or its block) is here.
   const stops = useMemo(() => stopsOf(shownMessages, slots), [shownMessages, slots]);
+  // Agents asking one another, row after row with an agent in common: one line ("Theo and Iris asked Atlas"). A day
+  // between them, or a row that draws, breaks the run; rows that draw nothing don't.
+  const talks = useMemo(
+    () =>
+      talkFolds(
+        items.flatMap((i) =>
+          i.kind === "day"
+            ? [{ id: i.key }]
+            : i.kind !== "message" ||
+                consultGroups.relayed.has(i.message.id) ||
+                consultGroups.folds.get(i.message.id)?.fold === "hide"
+              ? []
+              : [i.message],
+        ),
+      ),
+    [items, consultGroups.relayed, consultGroups.folds],
+  );
   const rows: ReactElement<{ message?: MessageType }>[] = [];
   const afterUnshown = () => unshown.has(rows.at(-1)?.key ?? "");
   const blockRow = (slot: RunSlot) => {
@@ -3961,6 +3990,22 @@ const Timeline = memo(function Timeline({
     }
     if (item.kind !== "message") continue;
     const m = item.message;
+    if (talks.folded.has(m.id)) continue;
+    const talk = talks.groups.get(m.id);
+    if (talk) {
+      const first = talk[0] as TalkNotice;
+      rows.push(
+        <ConsultPairRow
+          key={item.key}
+          askerId={first.askerId}
+          askers={talkSides(talk).askers}
+          items={talk.map((x) => x.item)}
+          handed={first.handed}
+          messageId={m.id}
+        />,
+      );
+      continue;
+    }
     const special = threadRow(item.key, m);
     if (special) {
       rows.push(special);
@@ -3982,7 +4027,6 @@ const Timeline = memo(function Timeline({
           lastOfRun={lastByRun.get(m.agentRunId) === item.key}
           run={run}
           answer={answers.has(m.id)}
-          relay={consultGroups.relays.get(m.id)}
         />
       ) : (
         <TimelineMessage
@@ -3998,7 +4042,6 @@ const Timeline = memo(function Timeline({
           helping={m.agentRunId && !isMediaAfterReply(m.meta) ? consultGroups.helping.get(m.agentRunId) : undefined}
           run={run}
           answer={answers.has(m.id)}
-          relay={consultGroups.relays.get(m.id)}
         />
       ),
     );
@@ -4100,7 +4143,6 @@ function RunBlock({
   lastOfRun?: boolean;
   run?: RunPosition;
   answer?: boolean;
-  relay?: RelayedAnswer<MessageType>;
 }) {
   const run = useStreams((s) => (message ? undefined : s.runs[runId]));
   const last = useRef<LiveRun | undefined>(undefined);
@@ -4840,7 +4882,6 @@ export const TimelineMessage = memo(function TimelineMessage({
   readOnly = false,
   run = "solo",
   answer = false,
-  relay,
 }: {
   message: MessageType;
   grouped: boolean;
@@ -4866,8 +4907,6 @@ export const TimelineMessage = memo(function TimelineMessage({
   run?: RunPosition;
   /** The newest message, or one after my latest (`answerIds`): it shows whole however long. */
   answer?: boolean;
-  /** Another agent's words this agent passes on (`relayedAnswers`): quoted at its top, as a reply quotes. */
-  relay?: RelayedAnswer<MessageType>;
 }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
@@ -5057,10 +5096,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   );
   // Work it handed over that reports here: its line under this reply says what the pair row would.
   const handedWorks = lastOfRun && !m.local ? (m.handedWorks ?? []) : [];
-  // The question whose answer it quotes at its top (`relay`) isn't in the pair row too.
-  const paired = consults.filter(
-    (c) => !handedWorks.some((w) => w.handedBy?.consultationId === c.id) && c.id !== relay?.consultation.id,
-  );
+  const paired = consults.filter((c) => !handedWorks.some((w) => w.handedBy?.consultationId === c.id));
   const pair =
     m.author.type === "agent" && m.author.id && paired.length > 0 ? (
       <ConsultPairRow askerId={m.author.id} items={paired} />
@@ -5254,10 +5290,9 @@ export const TimelineMessage = memo(function TimelineMessage({
         bare={waiting || !bodyShown}
         cardHead={askOnly && bubbled}
         quote={
-          quoted || liveRef || relay ? (
+          quoted || liveRef ? (
             <>
               {quoted && <QuotedMessage reply={quoted} />}
-              {relay && <RelayQuote relay={relay} />}
               {liveRef && <LiveRefLine liveRef={liveRef} />}
             </>
           ) : undefined
@@ -5575,8 +5610,6 @@ export const TimelineMessage = memo(function TimelineMessage({
                   inThread={!inChannel && (m.threadId ?? m.id) === (m.longWork.threadId ?? m.longWork.anchorMessageId)}
                 />
               )}
-              {/* Work this run handed over, reporting here: its lines under the reply that handed it. */}
-              {handedWorks.length > 0 && <HandedWorkLines works={handedWorks} />}
               {/* A "Responder" thread went on from here: its line (opens the panel). */}
               {threadLine &&
                 (closedByItself(threadLine.thread) ? (
@@ -5614,6 +5647,9 @@ export const TimelineMessage = memo(function TimelineMessage({
           </RequestHeadContext.Provider>
         )}
       </Message>
+      {/* Work this run handed over, reporting here: its talk lines right under the reply that handed it, across the
+          conversation as the line before a reply is (a message's own column is only as wide as what it holds). */}
+      {handedWorks.length > 0 && m.author.id && <HandedWorkLines works={handedWorks} askerId={m.author.id} />}
     </>
   );
   return helpingLook ? <MessageLookContext.Provider value={helpingLook}>{row}</MessageLookContext.Provider> : row;
@@ -6020,28 +6056,22 @@ function ChannelDetails({
         }
         description={editable ? undefined : channel.topic || t("channel.noTopic")}
         closeLabel={t("common.close")}
-        // Leave, archive and delete: one ⋯ in the head, only deleting in the danger tone.
         actions={
-          editable &&
-          channel.name !== "general" && (
-            <MoreMenu loading={leaving.pending || archive.pending}>
+          // Leave, archive and delete in one ⋯ by the close: only deleting is red, archiving is undone any time.
+          editable && channel.name !== "general" ? (
+            <MoreMenu disabled={busy} loading={leaving.pending || archive.pending}>
               {channel.isMember && (
-                <MenuItem
-                  icon="arrowRight"
-                  disabled={busy}
-                  onSelect={() => leaving.run(channel, () => onOpenChange(false))}
-                >
+                <MenuItem icon="arrowRight" onSelect={() => leaving.run(channel, () => onOpenChange(false))}>
                   {t("channel.leave")}
                 </MenuItem>
               )}
-              <MenuItem icon="archive" disabled={busy} onSelect={archiveIt}>
+              <MenuItem icon="archive" onSelect={archiveIt}>
                 {t("channel.archive")}
               </MenuItem>
               {deletable && (
                 <MenuItem
                   icon="trash"
                   danger
-                  disabled={busy}
                   onSelect={() => {
                     saveTopic();
                     saveName();
@@ -6052,7 +6082,7 @@ function ChannelDetails({
                 </MenuItem>
               )}
             </MoreMenu>
-          )
+          ) : undefined
         }
       >
         {editable ? (
@@ -6120,32 +6150,35 @@ function ChannelDetails({
                       <SectorSelect value={channel.groupId ?? null} onChange={moveTo} />
                     </Field>
                   )}
-                  {/* Both answers on screen: a switch's off side said nothing of where agents answer instead. */}
-                  <SettingRow
-                    title={t("channel.replyWhere")}
-                    hint={t("channel.replyInThreadsHelp")}
-                    under={
-                      <Segmented
-                        block
-                        label={t("channel.replyWhere")}
-                        value={channel.replyInThreads ? "thread" : "channel"}
-                        disabled={!editable || update.isPending}
-                        onValueChange={(v) =>
-                          update.mutate(
-                            { replyInThreads: v === "thread" },
-                            {
-                              onSuccess: () => setSaved(true),
-                              onError: (e) => toast.show(errorText(t, e), "error"),
-                            },
-                          )
-                        }
-                        options={[
-                          { value: "channel", label: t("channel.replyHere") },
-                          { value: "thread", label: t("channel.replyThread") },
-                        ]}
-                      />
-                    }
-                  />
+                  {/* Both choices on screen: an off switch said nothing of where agents answer instead. */}
+                  <Field
+                    label={t("channel.agentsReply")}
+                    id="channel-edit-threads"
+                    group
+                    hint={{
+                      name: t("common.about", { label: t("channel.agentsReply") }),
+                      text: t("channel.replyInThreadsHelp"),
+                    }}
+                  >
+                    <Segmented
+                      label={t("channel.agentsReply")}
+                      value={channel.replyInThreads ? "thread" : "channel"}
+                      options={[
+                        { value: "channel", label: t("channel.replyWhere.channel") },
+                        { value: "thread", label: t("channel.replyWhere.thread") },
+                      ]}
+                      onValueChange={(where) =>
+                        update.mutate(
+                          { replyInThreads: where === "thread" },
+                          {
+                            onSuccess: () => setSaved(true),
+                            onError: (e) => toast.show(errorText(t, e), "error"),
+                          },
+                        )
+                      }
+                      disabled={!editable || update.isPending}
+                    />
+                  </Field>
                 </DialogBody>
               )}
               {section === "permissions" && (
