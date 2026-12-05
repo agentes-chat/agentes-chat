@@ -16,8 +16,8 @@ import {
   Icon,
   Input,
   Locked,
-  Menu,
   MenuItem,
+  MoreMenu,
   SettingNote,
 } from "@agenteschat/ui";
 import { type ReactNode, useRef, useState } from "react";
@@ -515,18 +515,7 @@ export function BrowserProfilesCard({ machine: m }: { machine: Machine }) {
                     </Button>
                   )}
                   {(manage || (live && drive)) && (
-                    <Menu
-                      align="end"
-                      trigger={
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          iconOnly
-                          icon="more"
-                          aria-label={t("browser.profiles.more", { name: p.name })}
-                        />
-                      }
-                    >
+                    <MoreMenu label={t("browser.profiles.more", { name: p.name })}>
                       {live && drive && (
                         <MenuItem icon="eye" onSelect={() => setOpen({ kind: "view", profile: p })}>
                           {t("browser.profiles.watch", { name: userName })}
@@ -545,7 +534,7 @@ export function BrowserProfilesCard({ machine: m }: { machine: Machine }) {
                           </MenuItem>
                         </>
                       )}
-                    </Menu>
+                    </MoreMenu>
                   )}
                 </span>
                 {refusals[p.id] && (

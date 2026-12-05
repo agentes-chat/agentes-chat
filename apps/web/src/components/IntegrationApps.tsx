@@ -17,8 +17,8 @@ import {
   Input,
   List,
   Locked,
-  Menu,
   MenuItem,
+  MoreMenu,
   Select,
   SettingNote,
 } from "@agenteschat/ui";
@@ -145,11 +145,7 @@ function RowMenu({
   const label = t("integrations.actions", { name: app.name });
   return (
     <span className="ac-captail ac-captop">
-      <Menu
-        align="end"
-        label={label}
-        trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={label} />}
-      >
+      <MoreMenu label={label}>
         <MenuItem icon="edit" onSelect={onEdit}>
           {t("integrations.edit")}
         </MenuItem>
@@ -169,7 +165,7 @@ function RowMenu({
         <MenuItem icon="trash" danger onSelect={() => onConfirm("remove")}>
           {t("integrations.remove")}
         </MenuItem>
-      </Menu>
+      </MoreMenu>
     </span>
   );
 }

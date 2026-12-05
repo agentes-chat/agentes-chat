@@ -223,7 +223,6 @@ import {
   isIdHandle,
   Locked,
   Mention,
-  Menu,
   MenuCheckboxItem,
   MenuItem,
   MenuRadioGroup,
@@ -231,6 +230,7 @@ import {
   Message,
   MessageLookContext,
   MessageText,
+  MoreMenu,
   mayTakeFocus,
   OPEN_LAYER,
   PixelSpinner,
@@ -5915,19 +5915,9 @@ function ChannelDetails({
             <span className="small muted">{agentLine(r)}</span>
           </span>
           {r.setsReply && (
-            <Menu
-              align="end"
+            <MoreMenu
               label={t("channelMembers.actions", { name: r.name })}
-              trigger={
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon="more"
-                  aria-label={t("channelMembers.actions", { name: r.name })}
-                  disabled={autoReply.isPending && autoReply.variables?.agentId === r.id}
-                />
-              }
+              disabled={autoReply.isPending && autoReply.variables?.agentId === r.id}
             >
               <MenuRadioGroup
                 label={t("channelMembers.replyHeading", agentGrammar(r.name))}
@@ -5978,7 +5968,7 @@ function ChannelDetails({
                   </MenuItem>
                 </>
               )}
-            </Menu>
+            </MoreMenu>
           )}
         </div>
       ))}
@@ -5995,23 +5985,11 @@ function ChannelDetails({
           </span>
           {/* Not on my own row: removing myself from my own list reads as a mistake. */}
           {editable && r.id !== me.user.id && (
-            <Menu
-              align="end"
-              label={t("channelMembers.actions", { name: r.name })}
-              trigger={
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon="more"
-                  aria-label={t("channelMembers.actions", { name: r.name })}
-                />
-              }
-            >
+            <MoreMenu label={t("channelMembers.actions", { name: r.name })}>
               <MenuItem icon="close" danger onSelect={() => setRemoving({ kind: "person", id: r.id, name: r.name })}>
                 {t("channelMembers.remove")}
               </MenuItem>
-            </Menu>
+            </MoreMenu>
           )}
         </div>
       ))}

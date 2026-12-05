@@ -22,9 +22,9 @@ import {
   FilterToggle,
   GroupHeading,
   Icon,
-  Menu,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   PageHeader,
   Refreshing,
   SearchField,
@@ -555,11 +555,7 @@ function ThreadRow({
               onClick={() => onAction(a)}
             />
           ))}
-          <Menu
-            align="end"
-            label={more}
-            trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={more} />}
-          >
+          <MoreMenu label={more}>
             <MenuItem icon="external" onSelect={onGo}>
               {thread.state === "archived" ? t("threads.read") : t("threads.open")}
             </MenuItem>
@@ -578,7 +574,7 @@ function ThreadRow({
             <MenuItem icon="check" onSelect={onPick}>
               {picked ? t("threads.unpick") : t("threads.pickShort")}
             </MenuItem>
-          </Menu>
+          </MoreMenu>
         </span>
       </div>
     </article>

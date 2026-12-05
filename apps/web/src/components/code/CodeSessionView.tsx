@@ -23,6 +23,7 @@ import {
   Icon,
   Menu,
   MenuItem,
+  MoreMenu,
   Popover,
   planLevel,
   planLine,
@@ -580,20 +581,7 @@ function CodeHeader({ session }: { session: CodeSession }) {
       </h1>
       <div className="code-head__r">
         <SessionPeople session={session} />
-        <Menu
-          align="end"
-          label={t("codeSessions.view.more")}
-          trigger={
-            <Button
-              size="sm"
-              variant="ghost"
-              icon="more"
-              iconOnly
-              aria-label={t("codeSessions.view.more")}
-              title={t("codeSessions.view.more")}
-            />
-          }
-        >
+        <MoreMenu label={t("codeSessions.view.more")}>
           {session.pr?.url && (
             <MenuItem icon="external" onSelect={() => window.open(session.pr?.url ?? "", "_blank", "noopener")}>
               {t("codeSessions.view.openPr", { number: session.pr.number })}
@@ -612,7 +600,7 @@ function CodeHeader({ session }: { session: CodeSession }) {
           >
             {t("codeSessions.view.close")}
           </MenuItem>
-        </Menu>
+        </MoreMenu>
       </div>
     </header>
   );

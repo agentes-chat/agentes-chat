@@ -26,8 +26,8 @@ import {
   Field,
   Input,
   Locked,
-  Menu,
   MenuItem,
+  MoreMenu,
   SettingNote,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -101,11 +101,7 @@ export function AccountMenu({
   if (!canManage && !again && !all && copies.length === 0) return null;
   return (
     <>
-      <Menu
-        align="end"
-        label={label}
-        trigger={<Button variant="ghost" size="sm" iconOnly icon="more" aria-label={label} disabled={busy} />}
-      >
+      <MoreMenu label={label} disabled={busy}>
         {canManage && (
           <MenuItem icon="edit" onSelect={() => setOpen("rename")}>
             {t("aiAccounts.page.rename")}
@@ -134,7 +130,7 @@ export function AccountMenu({
             {t("aiAccounts.page.disconnect")}
           </MenuItem>
         )}
-      </Menu>
+      </MoreMenu>
       {open === "all" && (
         <UseOnAgentsDialog
           initial={{ brain: a.kind, account: a.id, machineId: a.machineId, model: null }}

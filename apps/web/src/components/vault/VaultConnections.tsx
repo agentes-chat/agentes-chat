@@ -23,9 +23,9 @@ import {
   Input,
   List,
   Locked,
-  Menu,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   Segmented,
   Select,
   SettingNote,
@@ -344,19 +344,7 @@ function ConnectionRow({
             >
               {t("vault.connections.access")}
             </Button>
-            <Menu
-              align="end"
-              label={t("vault.connections.actionsName", { name: c.name })}
-              trigger={
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  iconOnly
-                  icon="more"
-                  aria-label={t("vault.connections.actionsName", { name: c.name })}
-                />
-              }
-            >
+            <MoreMenu label={t("vault.connections.actionsName", { name: c.name })}>
               <MenuItem icon="refresh" onSelect={onReconnect}>
                 {t("vault.connections.reconnect")}
               </MenuItem>
@@ -364,7 +352,7 @@ function ConnectionRow({
               <MenuItem icon="power" danger onSelect={onDisconnect}>
                 {t("vault.connections.disconnect")}
               </MenuItem>
-            </Menu>
+            </MoreMenu>
           </div>
         )}
       </div>

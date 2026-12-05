@@ -19,9 +19,9 @@ import {
   Icon,
   Input,
   Locked,
-  Menu,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   PageHeader,
   Textarea,
 } from "@agenteschat/ui";
@@ -171,11 +171,7 @@ function Board({
                   onAdd={() => setAdding(true)}
                 />
               )}
-              <Menu
-                label={t("widgets.menu.label")}
-                align="end"
-                trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={t("widgets.menu.label")} />}
-              >
+              <MoreMenu label={t("widgets.menu.label")}>
                 {!(isHome && onHome) && (
                   <MenuItem icon="home" onSelect={toggleHome}>
                     {onHome ? t("dashboards.stopOnHome") : t("dashboards.useOnHome")}
@@ -197,7 +193,7 @@ function Board({
                     {t("dashboards.delete.action")}
                   </MenuItem>
                 )}
-              </Menu>
+              </MoreMenu>
             </>
           }
         >

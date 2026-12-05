@@ -20,7 +20,7 @@ import {
   Icon,
   Input,
   Locked,
-  Menu,
+  MoreMenu,
   OptionList,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -514,15 +514,9 @@ function FolderMore({ folder, actions, may, onOpen }: Pick<FolderItemProps, "fol
   const { t } = useTranslation();
   const label = t("drive.folderMore", { name: folder.name });
   return (
-    <Menu
-      align="end"
-      label={label}
-      trigger={
-        <Button size="sm" variant="ghost" iconOnly icon="more" aria-label={label} title={t("artifacts.moreShort")} />
-      }
-    >
+    <MoreMenu label={label}>
       <MenuEntries entries={folderEntries(t, folder, actions, () => onOpen(folder.id), may)} />
-    </Menu>
+    </MoreMenu>
   );
 }
 

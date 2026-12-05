@@ -115,7 +115,7 @@ import {
   LimitLine,
   Locked,
   limitShown,
-  Menu,
+  MoreMenu,
   overLimit,
   PageHeader,
   RecurrencePicker,
@@ -1059,13 +1059,9 @@ function RoutineRow({
         ) : (
           <span className="routine-row__ph" aria-hidden="true" />
         )}
-        <Menu
-          align="end"
-          label={more}
-          trigger={<Button variant="ghost" size="sm" iconOnly icon="more" aria-label={more} />}
-        >
+        <MoreMenu label={more}>
           <MenuEntries entries={entries()} />
-        </Menu>
+        </MoreMenu>
       </div>
       <Dialog
         open={deleting}

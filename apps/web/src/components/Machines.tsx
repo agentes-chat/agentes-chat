@@ -51,9 +51,9 @@ import {
   Input,
   List,
   Locked,
-  Menu,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   ProviderLogo,
 } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -116,11 +116,7 @@ function MachineMenu({
   const { t } = useTranslation();
   const label = t("machines.actions", { name: m.name });
   return (
-    <Menu
-      align="end"
-      label={label}
-      trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={label} />}
-    >
+    <MoreMenu label={label}>
       <MenuItem icon="edit" onSelect={onRename}>
         {t("machines.rename")}
       </MenuItem>
@@ -133,7 +129,7 @@ function MachineMenu({
           </MenuItem>
         </>
       )}
-    </Menu>
+    </MoreMenu>
   );
 }
 
@@ -554,11 +550,7 @@ function FoldersCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r:
                     <span className="small muted">{t("machines.access.nobody")}</span>
                   )}
                   {canReduceAccess(m) && (
-                    <Menu
-                      align="end"
-                      label={label}
-                      trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={label} />}
-                    >
+                    <MoreMenu label={label}>
                       <MenuItem icon="trash" danger onSelect={() => onReduce({ kind: "folder", path: f.path })}>
                         {t("machines.access.removeAll")}
                       </MenuItem>
@@ -572,7 +564,7 @@ function FoldersCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r:
                           {t("machines.access.removeAgent", { name: nameOf(id) })}
                         </MenuItem>
                       ))}
-                    </Menu>
+                    </MoreMenu>
                   )}
                 </span>
               </div>

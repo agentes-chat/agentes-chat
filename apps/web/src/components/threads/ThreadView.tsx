@@ -15,9 +15,9 @@ import {
   cx,
   Icon,
   InlineName,
-  Menu,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
 } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -200,11 +200,7 @@ export function ThreadHeader({
         />
       </div>
       {thread.state !== "open" && <ThreadStatusChip thread={thread} />}
-      <Menu
-        align="end"
-        label={more}
-        trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={more} />}
-      >
+      <MoreMenu label={more}>
         <MenuItem
           icon="channel"
           onSelect={() => {
@@ -257,7 +253,7 @@ export function ThreadHeader({
             )}
           </>
         )}
-      </Menu>
+      </MoreMenu>
       {onClose && (
         <>
           {/* A mission's thread has a page of its own (its plan on top); any other opens right here. */}

@@ -10,10 +10,10 @@ import {
   CloseButton,
   cx,
   Icon,
-  Menu,
   MenuItem,
   MenuSeparator,
   MenuSub,
+  MoreMenu,
   Skeleton,
   useDelayed,
 } from "@agenteschat/ui";
@@ -197,20 +197,7 @@ export function LiveHeader({
                   </Button>
                 ))}
               {talk}
-              <Menu
-                align="end"
-                label={t("live.shell.more")}
-                trigger={
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    iconOnly
-                    icon="more"
-                    aria-label={t("live.shell.more")}
-                    title={t("live.shell.more")}
-                  />
-                }
-              >
+              <MoreMenu label={t("live.shell.more")}>
                 {compact && shares && (
                   <>
                     <MenuItem icon="personAdd" onSelect={onShare}>
@@ -256,7 +243,7 @@ export function LiveHeader({
                     </MenuItem>
                   </>
                 )}
-              </Menu>
+              </MoreMenu>
             </>
           )}
           {panel && (

@@ -61,8 +61,8 @@ import {
   Input,
   List,
   Locked,
-  Menu,
   MenuItem,
+  MoreMenu,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -811,24 +811,13 @@ export function ConnectorsSection({
               </p>
             </div>
             {current.mayChange && current.more.length > 0 && (
-              <Menu
-                align="end"
-                label={t("connectors.actionsName", { name: current.name })}
-                trigger={
-                  <Button
-                    variant="ghost"
-                    iconOnly
-                    icon="more"
-                    aria-label={t("connectors.actionsName", { name: current.name })}
-                  />
-                }
-              >
+              <MoreMenu label={t("connectors.actionsName", { name: current.name })}>
                 {current.more.map((m) => (
                   <MenuItem key={m.id} icon={m.icon} onSelect={m.run}>
                     {m.label}
                   </MenuItem>
                 ))}
-              </Menu>
+              </MoreMenu>
             )}
           </div>
           {current.mayChange ? (

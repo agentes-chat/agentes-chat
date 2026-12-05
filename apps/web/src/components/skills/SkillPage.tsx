@@ -38,10 +38,10 @@ import {
   Icon,
   Input,
   Locked,
-  Menu,
   MenuCheckboxItem,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   Segmented,
 } from "@agenteschat/ui";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
@@ -420,11 +420,7 @@ export function SkillPage({ id }: { id: string }) {
             {(manages || can(org, "manage_agents")) && (
               <Button onClick={() => setWho(agentIds)}>{t("skills.one.teachOther")}</Button>
             )}
-            <Menu
-              align="end"
-              label={t("agent.moreActions")}
-              trigger={<Button iconOnly icon="more" aria-label={t("agent.moreActions")} />}
-            >
+            <MoreMenu label={t("agent.moreActions")}>
               {manages && (
                 <>
                   <MenuItem icon="edit" onSelect={() => edit()}>
@@ -487,7 +483,7 @@ export function SkillPage({ id }: { id: string }) {
                   </MenuItem>
                 </>
               )}
-            </Menu>
+            </MoreMenu>
           </div>
         </div>
       </header>

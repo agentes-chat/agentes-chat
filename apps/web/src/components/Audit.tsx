@@ -35,8 +35,8 @@ import {
   EmptyState,
   GroupHeading,
   Icon,
-  Menu,
   MenuItem,
+  MoreMenu,
   Refreshing,
   Segmented,
   Select,
@@ -316,11 +316,7 @@ function AuditPanel({ row, onClose }: { row: AuditRow; onClose: () => void }) {
           </h1>
           <MetaLine where={name} parts={[whenAt(t, i18n.language, row.at)]} />
         </div>
-        <Menu
-          align="end"
-          label={t("audit.panel.more")}
-          trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={t("audit.panel.more")} />}
-        >
+        <MoreMenu label={t("audit.panel.more")}>
           <MenuItem
             icon="copy"
             onSelect={async () => {
@@ -330,7 +326,7 @@ function AuditPanel({ row, onClose }: { row: AuditRow; onClose: () => void }) {
           >
             {t("audit.panel.copyLink")}
           </MenuItem>
-        </Menu>
+        </MoreMenu>
         <CloseButton onClick={onClose} />
       </header>
 

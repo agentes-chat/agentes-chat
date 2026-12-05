@@ -19,7 +19,7 @@ import {
   Icon,
   Kbd,
   Locked,
-  Menu,
+  MoreMenu,
   modKey,
   Popover,
 } from "@agenteschat/ui";
@@ -980,12 +980,9 @@ export function WikiReader({
             <Kbd>E</Kbd>
           </Button>
         )}
-        <Menu
-          label={t("wiki.more")}
-          trigger={<Button iconOnly icon="more" aria-label={t("wiki.more")} title={t("wiki.more")} />}
-        >
+        <MoreMenu label={t("wiki.more")}>
           <MenuEntries entries={pageEntries(p)} />
-        </Menu>
+        </MoreMenu>
       </>
     );
   }

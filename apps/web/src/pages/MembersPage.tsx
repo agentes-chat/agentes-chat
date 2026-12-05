@@ -34,10 +34,10 @@ import {
   Input,
   List,
   Locked,
-  Menu,
   MenuItem,
   MenuSeparator,
   MenuSub,
+  MoreMenu,
   overLimit,
   PageHeader,
   PlanMeter,
@@ -271,20 +271,7 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
                       />
                     )}
                     {admin && (
-                      <Menu
-                        align="end"
-                        label={t("members.moreOf", { name: m.name })}
-                        trigger={
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            iconOnly
-                            icon="more"
-                            className="members-person__more"
-                            aria-label={t("members.moreOf", { name: m.name })}
-                          />
-                        }
-                      >
+                      <MoreMenu label={t("members.moreOf", { name: m.name })} className="members-person__more">
                         {gives && (
                           <MenuSub icon="shield" label={t("rolesPage.rolesCta")}>
                             <RoleChoices
@@ -306,7 +293,7 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
                         )}
                         {out && (gives || linksPassword) && <MenuSeparator />}
                         {out && <MenuEntries entries={[out]} />}
-                      </Menu>
+                      </MoreMenu>
                     )}
                   </span>
                 </div>

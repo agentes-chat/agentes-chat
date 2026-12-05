@@ -58,8 +58,8 @@ import {
   Input,
   List,
   Locked,
-  Menu,
   MenuItem,
+  MoreMenu,
   overLimit,
   PageHeader,
   ProviderLogo,
@@ -940,19 +940,7 @@ function KeysGroup() {
                       {t("settings.makeDefault")}
                     </Button>
                   )}
-                  <Menu
-                    align="end"
-                    label={t("settings.keyMore", { label: c.label })}
-                    trigger={
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        iconOnly
-                        icon="more"
-                        aria-label={t("settings.keyMore", { label: c.label })}
-                      />
-                    }
-                  >
+                  <MoreMenu label={t("settings.keyMore", { label: c.label })}>
                     {!hold && (
                       <MenuItem icon="key" onSelect={() => setDialog({ type: "rotate", cred: c })}>
                         {t("settings.rotate")}
@@ -966,7 +954,7 @@ function KeysGroup() {
                     <MenuItem icon="trash" danger onSelect={() => setDialog({ type: "remove", cred: c })}>
                       {t("settings.remove")}
                     </MenuItem>
-                  </Menu>
+                  </MoreMenu>
                 </span>
               </div>
             );

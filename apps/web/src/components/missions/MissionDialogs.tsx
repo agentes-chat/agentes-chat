@@ -27,9 +27,9 @@ import {
   Icon,
   InfoHint,
   Locked,
-  Menu,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   overLimit,
   RadioCard,
   RadioGroup,
@@ -699,19 +699,7 @@ export function ShareMissionDialog({
                           options={roleOptions}
                         />
                       </div>
-                      <Menu
-                        align="end"
-                        label={t("missions.share.more", { name: p.name })}
-                        trigger={
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            iconOnly
-                            icon="more"
-                            aria-label={t("missions.share.more", { name: p.name })}
-                          />
-                        }
-                      >
+                      <MoreMenu label={t("missions.share.more", { name: p.name })}>
                         {mission.role === "owner" && (
                           <MenuItem icon="arrowRight" onSelect={() => setHanding({ userId: p.userId, name: p.name })}>
                             {t("missions.share.handOver")}
@@ -729,7 +717,7 @@ export function ShareMissionDialog({
                         >
                           {t("missions.share.remove")}
                         </MenuItem>
-                      </Menu>
+                      </MoreMenu>
                     </>
                   ) : (
                     <span className="mi-hint">{t(`missions.share.${p.role}`)}</span>

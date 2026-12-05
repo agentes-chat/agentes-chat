@@ -19,8 +19,8 @@ import {
   Input,
   List,
   Locked,
-  Menu,
   MenuItem,
+  MoreMenu,
   OptionList,
   PixelSpinner,
   ProviderLogo,
@@ -297,15 +297,11 @@ function RowMenu({ name, label, onSelect }: { name: string; label: string; onSel
   // On the name's line, risen with it, never in the middle of the name and its facts.
   return (
     <span className="ac-captail ac-captop">
-      <Menu
-        align="end"
-        label={menu}
-        trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={menu} />}
-      >
+      <MoreMenu label={menu}>
         <MenuItem icon="block" danger onSelect={onSelect}>
           {label}
         </MenuItem>
-      </Menu>
+      </MoreMenu>
     </span>
   );
 }

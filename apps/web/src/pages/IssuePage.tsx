@@ -39,9 +39,9 @@ import {
   LimitLine,
   Locked,
   limitShown,
-  Menu,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   overLimit,
   Popover,
   SavedNote,
@@ -248,20 +248,7 @@ function IssueMore({ issue: i, onConversation }: { issue: Issue; onConversation:
   const navigate = useNavigate();
   const { ask, mayDelete } = useIssueDeleting();
   return (
-    <Menu
-      label={t("issues.moreOptions")}
-      align="end"
-      trigger={
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon="more"
-          aria-label={t("issues.moreOptions")}
-          title={t("issues.moreOptions")}
-        />
-      }
-    >
+    <MoreMenu label={t("issues.moreOptions")}>
       <MenuItem icon="message" onSelect={onConversation}>
         {t("issues.conversation.button")}
       </MenuItem>
@@ -281,7 +268,7 @@ function IssueMore({ issue: i, onConversation }: { issue: Issue; onConversation:
           </MenuItem>
         </>
       )}
-    </Menu>
+    </MoreMenu>
   );
 }
 
