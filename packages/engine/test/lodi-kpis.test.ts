@@ -136,6 +136,7 @@ describe("reading a number by rule", () => {
     expect(parseNumber("3,5")).toBe(3.5);
     expect(parseNumber("12 345")).toBe(12345);
     expect(parseNumber("41")).toBe(41);
+    expect(parseNumber("0.125")).toBe(0.125);
   });
 
   test("the number after a label in a report, with its currency or percent", () => {
@@ -146,6 +147,10 @@ describe("reading a number by rule", () => {
     expect(numberAfter(report, "pedidos")).toBeNull();
     // A label inside a longer word is no label.
     expect(numberAfter("Revendas: 9", "vendas")).toBeNull();
+    // A minus on the number is kept, a dash between words is not one.
+    expect(numberAfter("Lucro: -R$ 1.200", "lucro")).toEqual({ value: -1200, prefix: "R$" });
+    expect(numberAfter("Saldo: R$ -300", "saldo")).toEqual({ value: -300, prefix: "R$" });
+    expect(numberAfter("Vendas - 300", "vendas")).toEqual({ value: 300 });
   });
 
   test("a widget's one number, or its item by label", () => {
@@ -390,10 +395,17 @@ describe("the cards lead with them", () => {
         expect.objectContaining({ name: "Pedidos pagos", value: 467, before: null, change: null }),
       ]);
       expect(first[0]?.place).toEqual({ to: "agent", agentId: d.f.agent.id });
-      const week = await read(new Date(FRIDAY.getTime() + 7 * DAY));
+      // A clock change puts last week's slot an hour less than a week back: still last week's.
+      const week = await read(new Date(FRIDAY.getTime() + 7 * DAY - 3_600_000));
       expect(week[0]).toMatchObject({ value: 467, before: 467, change: 0 });
       const logged = await d.f.db.select().from(schema.dbQueries).where(eq(schema.dbQueries.agentId, d.f.agent.id));
       expect(logged).toHaveLength(2);
+      // The query tool turned off for every agent there: the number isn't read either.
+      await d.f.db
+        .update(schema.dbConnections)
+        .set({ offActions: ["query"] })
+        .where(eq(schema.dbConnections.id, c.id));
+      expect(await read(new Date(FRIDAY.getTime() + 14 * DAY))).toEqual([]);
     } finally {
       await d.close();
     }

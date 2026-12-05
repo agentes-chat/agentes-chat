@@ -1,10 +1,11 @@
 import { and, type Database, type Executor, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import { agentsByHandle, requireAgentManager } from "./agents";
 import { dashboardSeerSql } from "./dashboards/access";
-import { clientFor, type DatabaseDeps, dbGrants, loadDbConnection } from "./databases/connections";
+import { clientFor, type DatabaseDeps, dbGrants, isServerDatabase, loadDbConnection } from "./databases/connections";
 import { guardSql } from "./databases/guard";
 import { agentDatabasePolicies } from "./databases/policies";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
+import { parseNumber } from "./format";
 import { can, getMembership } from "./organizations";
 import { channelReaderSql } from "./task-access";
 import type { WorkspaceAction } from "./workspace-actions";
@@ -24,7 +25,8 @@ export const KPI_MAX = 3;
 export const KPI_SHARP_PCT = 20;
 /** Database readings kept per number: two weeks of daily cards and then some. */
 const READINGS_KEPT = 16;
-const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 const WEEK_MS = 7 * DAY_MS;
 /** The week before's number may be this much older than exactly a week: a day missed is still last week. */
 const BEFORE_SLACK_MS = 3 * DAY_MS;
@@ -84,29 +86,12 @@ const sameLabel = (a: string, b: string) => {
 /** A number token: thousands grouped by ".", ",", or a space, then maybe decimals; or plain digits with decimals. */
 const NUMBER_TOKEN = /\d{1,3}(?:[.,   ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/u;
 
-/**
- * A number as people write it, in any of the usual conventions: "18.400,50" and "18,400.50" are both 18400.5, "1.240"
- * and "1,240" are 1240 (a lone separator before exactly three digits groups thousands), "3,5" is 3.5.
- */
-export function parseNumber(written: string): number | null {
-  const s = written.replace(/[   ]/g, "");
-  const dot = s.lastIndexOf(".");
-  const comma = s.lastIndexOf(",");
-  let n: string;
-  if (dot >= 0 && comma >= 0) {
-    const decimal = dot > comma ? "." : ",";
-    n = s.replace(decimal === "." ? /,/g : /\./g, "").replace(",", ".");
-  } else {
-    const sep = dot >= 0 ? "." : comma >= 0 ? "," : "";
-    const parts = sep ? s.split(sep) : [s];
-    const grouped = parts.length > 2 || (parts.length === 2 && parts[1]?.length === 3);
-    n = grouped ? parts.join("") : parts.join(".");
-  }
-  const value = Number(n);
-  return Number.isFinite(value) ? value : null;
-}
-
-const CURRENCY_BEFORE = /(R\$|US\$|\$|€|£|¥|₹)\s?$/u;
+const CURRENCY = "R\\$|US\\$|\\$|€|£|¥|₹";
+const CURRENCY_BEFORE = new RegExp(`(${CURRENCY})\\s?[-−]?$`, "u");
+/** A minus touching the number or its currency ("-300", "-R$ 300", "R$ -300"), not a dash between words ("Vendas - 300"). */
+const MINUS_BEFORE = new RegExp(`(?:^|[\\s:(])[-−](?:(?:${CURRENCY})\\s?)?$|(?:${CURRENCY})\\s?[-−]$`, "u");
+/** Past this a line is no report's "label: number": reading it char by char would stall the card. */
+const LINE_MAX = 2_000;
 
 /**
  * The first number after `label` on the same line of `text` (a report's "Vendas: R$ 18.400" for "vendas"), with the
@@ -115,7 +100,9 @@ const CURRENCY_BEFORE = /(R\$|US\$|\$|€|£|¥|₹)\s?$/u;
 export function numberAfter(text: string, label: string): KpiNumber | null {
   const want = plain(label);
   if (!want) return null;
-  for (const line of text.split("\n")) {
+  for (const whole of text.split("\n")) {
+    if (!plain(whole).includes(want)) continue;
+    const line = whole.slice(0, LINE_MAX);
     // Where the label ends on this line, in the line's own characters: each one read plain, in order.
     let seen = "";
     let end = -1;
@@ -131,9 +118,11 @@ export function numberAfter(text: string, label: string): KpiNumber | null {
     const rest = line.slice(end);
     const m = NUMBER_TOKEN.exec(rest);
     if (!m || m.index > 60) continue;
-    const value = parseNumber(m[0]);
-    if (value === null) continue;
-    const before = rest.slice(Math.max(0, m.index - 4), m.index).match(CURRENCY_BEFORE)?.[1];
+    const parsed = parseNumber(m[0]);
+    if (parsed === null) continue;
+    const lead = rest.slice(Math.max(0, m.index - 6), m.index);
+    const before = lead.match(CURRENCY_BEFORE)?.[1];
+    const value = MINUS_BEFORE.test(lead) ? -parsed : parsed;
     const after = /^\s?%/.test(rest.slice(m.index + m[0].length));
     return { value, ...(before ? { prefix: before } : {}), ...(after ? { suffix: "%" } : {}) };
   }
@@ -265,16 +254,31 @@ async function databaseOf(db: Database, orgId: string, kpi: Pick<KpiRow, "source
 
 /**
  * The query's first cell now, read-only under the agent's rules there (tables, hidden columns, its time limit and
- * queries a day), logged as the agent's query. Null on any failure: a number missing this week is no reason to fail
- * the card.
+ * queries a day, the query tool still on, a whole server's databases), logged as the agent's query, while the person
+ * still manages that agent. Null on any failure: a number missing this week is no reason to fail the card.
  */
-async function databaseNow(deps: { db: Database; databases?: Omit<DatabaseDeps, "db"> }, orgId: string, kpi: KpiRow) {
+async function databaseNow(deps: { db: Database; databases?: Omit<DatabaseDeps, "db"> }, r: KpiReader, kpi: KpiRow) {
+  const orgId = r.orgId;
   if (!deps.databases?.databases || !kpi.agentId || !kpi.query) return null;
+  const agentId = kpi.agentId;
+  if (
+    !(await requireAgentManager(deps.db, r.userId, orgId, agentId).then(
+      () => true,
+      () => false,
+    ))
+  )
+    return null;
   const found = await databaseOf(deps.db, orgId, kpi);
   if (!found) return null;
   const { connection, policy } = found;
+  if (connection.offActions.includes("query")) return null;
   const database = connection.wholeServer ? (kpi.database ?? "") : connection.database;
   if (!database || (policy.databases?.length && !policy.databases.includes(database))) return null;
+  if (
+    connection.wholeServer &&
+    !(await isServerDatabase({ ...deps.databases, db: deps.db }, connection, database).catch(() => false))
+  )
+    return null;
   const g = await guardSql(kpi.query, policy, { wholeServer: connection.wholeServer });
   if (!g.ok || g.kind !== "select") return null;
   if (policy.dailyQueryCap !== null) {
@@ -316,11 +320,15 @@ async function databaseNow(deps: { db: Database; databases?: Omit<DatabaseDeps, 
   return value !== null && Number.isFinite(value) ? value : null;
 }
 
-/** The latest database reading at or before `at`, no older than the slack allows. */
+/**
+ * The latest database reading at or before `at`, no older than the slack allows. A weekly card's slot is local time,
+ * so across a clock change last week's reading sits an hour past exactly a week back: that hour counts as before.
+ */
 const readingAt = (readings: KpiRow["readings"], at: Date) =>
   [...readings]
     .reverse()
-    .find((x) => Date.parse(x.at) <= at.getTime() && Date.parse(x.at) >= at.getTime() - BEFORE_SLACK_MS)?.value ?? null;
+    .find((x) => Date.parse(x.at) <= at.getTime() + HOUR_MS && Date.parse(x.at) >= at.getTime() - BEFORE_SLACK_MS)
+    ?.value ?? null;
 
 const changeOf = (value: number, before: number | null) =>
   before === null || before === 0 ? null : Math.round(((value - before) / Math.abs(before)) * 100);
@@ -359,7 +367,7 @@ export async function readKpis(
       const then = now ? await at(db, r, kpi, weekAgo) : null;
       before = then ? then.value : null;
     } else if (kpi.sourceKind === "database") {
-      const value = await databaseNow(deps, r.orgId, kpi);
+      const value = await databaseNow(deps, r, kpi);
       if (value !== null && kpi.agentId) {
         now = { value, place: { to: "agent", agentId: kpi.agentId } };
         before = readingAt(kpi.readings, weekAgo);
@@ -447,9 +455,18 @@ async function listOf(db: Executor, orgId: string, userId: string): Promise<KpiS
   return rows.map(snapshotOf);
 }
 
+/** What reads the same number: a list named again keeps its database readings, or next week has nothing to compare. */
+const sourceKey = (k: KpiSnapshot) =>
+  JSON.stringify([k.sourceKind, k.sourceId, k.label, k.agentId, k.database, k.query]);
+
 async function replaceList(db: Executor, orgId: string, userId: string, list: KpiSnapshot[]) {
-  await db.delete(workspaceKpis).where(and(eq(workspaceKpis.orgId, orgId), eq(workspaceKpis.userId, userId)));
-  if (list.length) await db.insert(workspaceKpis).values(list.map((k) => ({ ...k, orgId, userId })));
+  const mine = and(eq(workspaceKpis.orgId, orgId), eq(workspaceKpis.userId, userId));
+  const old = await db.delete(workspaceKpis).where(mine).returning();
+  const readings = new Map(old.map((k) => [sourceKey(snapshotOf(k)), k.readings]));
+  if (list.length)
+    await db
+      .insert(workspaceKpis)
+      .values(list.map((k) => ({ ...k, orgId, userId, readings: readings.get(sourceKey(k)) ?? [] })));
 }
 
 const sameList = (a: KpiSnapshot[], b: KpiSnapshot[]) =>

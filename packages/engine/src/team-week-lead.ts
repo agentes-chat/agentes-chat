@@ -1,4 +1,5 @@
 import { modelInfo } from "@agenteschat/providers";
+import { parseNumber } from "./format";
 import type { ModelGateway } from "./gateway";
 import { NOT_FOR_PEOPLE } from "./say-now";
 
@@ -109,11 +110,8 @@ function factsOf(facts: unknown, into = { numbers: new Set<number>(), words: [] 
   return into;
 }
 
-/** A number as a sentence writes it ("1,240", "1.240", "3,5"), read as the value it says. */
-function numberOf(written: string): number {
-  if (/^\d{1,3}([., \u00a0\u202f]\d{3})+$/.test(written)) return Number(written.replace(/\D/g, ""));
-  return Number(written.replace(",", "."));
-}
+/** A number as a sentence writes it ("1,240", "1.240", "3,5", "18.400,50"), read as the value it says. */
+const numberOf = (written: string) => parseNumber(written) ?? Number.NaN;
 
 /**
  * Numbers as a sentence says them, in any script: a unit or counter right after one ("17h", "20k", "40件", "99개")
