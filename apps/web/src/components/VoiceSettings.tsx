@@ -24,12 +24,13 @@ import {
   Radio,
   RadioGroup,
   SettingNote,
+  SettingRow,
+  SettingRows,
   Switch,
 } from "@agenteschat/ui";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
-import { PrefRow } from "@/components/NoticePrefs";
 import { useOrg } from "@/components/org-context";
 import { copyText } from "@/lib/context-menu";
 import { useToast } from "@/lib/toast";
@@ -103,23 +104,21 @@ export function VoiceSettingsCard({
       : "voice.settings.noEngineAsk";
   return (
     <Card aria-label={t("voice.settings.title")}>
-      <div className="settings-rows">
-        <PrefRow
+      <SettingRows>
+        <SettingRow
           id="media-voice-on"
-          icon="mic"
-          label={t("voice.settings.on")}
+          title={t("voice.settings.on")}
           hint={available ? t("voice.settings.onHelp") : undefined}
           status={!available && t(noEngine)}
-          control={
-            <Switch
-              checked={(micAlways || available) && on}
-              onCheckedChange={onChange}
-              disabled={!editable || !(micAlways || available)}
-              aria-label={t("voice.settings.on")}
-            />
-          }
-        />
-      </div>
+        >
+          <Switch
+            checked={(micAlways || available) && on}
+            onCheckedChange={onChange}
+            disabled={!editable || !(micAlways || available)}
+            aria-label={t("voice.settings.on")}
+          />
+        </SettingRow>
+      </SettingRows>
       {view && local.data && <LocalSpeechChoice view={local.data} />}
       {view && <SpeechProviderPicker view={view} />}
     </Card>

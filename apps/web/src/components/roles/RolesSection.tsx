@@ -32,7 +32,6 @@ import {
   HintLine,
   Icon,
   type IconName,
-  InfoHint,
   List,
   Locked,
   Menu,
@@ -43,6 +42,8 @@ import {
   RoleMark,
   SavedNote,
   SearchField,
+  SettingRow,
+  SettingRows,
   TabPanel,
   Tabs,
   Tip,
@@ -825,18 +826,11 @@ function OwnerPage({ data, people }: { data: OrgRoles; people: Person[] }) {
       <RoleHead cargo={null} data={data} people={people} />
       <Card aria-labelledby="owner-only">
         <CardHeader id="owner-only" icon="lock" title={t("rolesPage.owner.title")} />
-        <div className="settings-rows">
+        <SettingRows>
           {items.map((i) => (
-            <div key={i.title} className="settings-row ac-actrow">
-              <span className="settings-row__text ac-actrow__text">
-                <span className="ac-hintline">
-                  <span className="settings-row__label">{i.title}</span>
-                  <InfoHint name={t("common.about", { label: i.title })}>{i.desc}</InfoHint>
-                </span>
-              </span>
-            </div>
+            <SettingRow key={i.title} title={i.title} hint={i.desc} />
           ))}
-        </div>
+        </SettingRows>
       </Card>
       <Card aria-labelledby="owner-people">
         <CardHeader
@@ -851,9 +845,9 @@ function OwnerPage({ data, people }: { data: OrgRoles; people: Person[] }) {
             ) : undefined
           }
         />
-        <div className="settings-rows">
+        <SettingRows>
           {owners.map((p) => (
-            <PersonRow key={p.userId} person={p} you={p.userId === me.user.id} className="settings-row">
+            <PersonRow key={p.userId} person={p} you={p.userId === me.user.id} className="ac-setrow">
               {mine && (
                 <Button
                   size="sm"
@@ -867,7 +861,7 @@ function OwnerPage({ data, people }: { data: OrgRoles; people: Person[] }) {
               )}
             </PersonRow>
           ))}
-        </div>
+        </SettingRows>
         {sole && mine && <p className="ac-card__foot">{t("rolesPage.soleOwner")}</p>}
       </Card>
       <AddPeopleDialog

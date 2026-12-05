@@ -64,6 +64,8 @@ import {
   PageHeader,
   ProviderLogo,
   SettingNote,
+  SettingRow,
+  SettingRows,
   Switch,
   TabPanel,
   Tabs,
@@ -87,7 +89,7 @@ import { WhoPicksSection } from "@/components/ai/Jev";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { ConnectorsSection } from "@/components/Connectors";
-import { DeleteWorkspaceDialog } from "@/components/DeleteWorkspace";
+import { WorkspaceDangerCard } from "@/components/DeleteWorkspace";
 import type { ConnectStart } from "@/components/devices/ConnectDialog";
 import { DevicePage } from "@/components/devices/DevicePage";
 import { DevicesSection } from "@/components/devices/DevicesSection";
@@ -115,7 +117,6 @@ import { ZoneSelect } from "@/components/ZoneSelect";
 import { useCentreCurrent } from "@/hooks/useCentreCurrent";
 import { usePersonalView } from "@/hooks/usePersonalView";
 import { useTextLimit } from "@/hooks/useTextLimit";
-import { useOpenParam } from "@/lib/open-param";
 import { useToast } from "@/lib/toast";
 import { InvitesPage } from "./InvitesPage";
 import { MembersPage } from "./MembersPage";
@@ -520,110 +521,69 @@ function GeneralSection() {
   // Personal (ADR 0159 §3): About you, the context first; the logo, which a personal workspace shows nowhere it
   // matters, stays a team's row (switching to team brings it back).
   const logoRow = !personal && (
-    <div className="settings-row ac-actrow">
-      <div className="settings-row__text ac-actrow__text">
-        <span className="settings-row__label">{t("orgLogo.label")}</span>
-      </div>
-      <div className="settings-row__control">
-        <OrgMark logo={org.logo} size={32} className="settings__org-logo" />
-        {editable && (
-          <Button size="sm" type="button" onClick={() => setLogo(true)}>
-            {org.logo ? t("orgLogo.change") : t("orgLogo.add")}
-          </Button>
-        )}
-      </div>
-    </div>
+    <SettingRow title={t("orgLogo.label")}>
+      <OrgMark logo={org.logo} size={32} className="settings__org-logo" />
+      {editable && (
+        <Button size="sm" type="button" onClick={() => setLogo(true)}>
+          {org.logo ? t("orgLogo.change") : t("orgLogo.add")}
+        </Button>
+      )}
+    </SettingRow>
   );
   const nameRow = (
-    <div className="settings-row ac-actrow">
-      <div className="settings-row__text ac-actrow__text">
-        <label className="settings-row__label" htmlFor="set-name">
-          {t(modeKey(org, "settings.name"))}
-        </label>
-      </div>
-      <div className="settings-row__control">
-        <Input
-          id="set-name"
-          spellCheck={false}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={saveName}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-          readOnly={!editable}
-        />
-      </div>
-    </div>
+    <SettingRow title={t(modeKey(org, "settings.name"))} htmlFor="set-name">
+      <Input
+        id="set-name"
+        spellCheck={false}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onBlur={saveName}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        readOnly={!editable}
+      />
+    </SettingRow>
   );
   const zoneRow = (
-    <div className="settings-row ac-actrow">
-      <div className="settings-row__text ac-actrow__text">
-        <span className="ac-hintline">
-          <span className="settings-row__label">{t("settings.timezone")}</span>
-          <InfoHint name={t("common.about", { label: t("settings.timezone") })}>{t("settings.timezoneHelp")}</InfoHint>
-        </span>
-      </div>
-      <div className="settings-row__control">
-        <ZoneSelect
-          value={timezone || "UTC"}
-          onChange={(zone) => {
-            setTimezone(zone);
-            if (zone !== settings.data?.timezone) save({ timezone: zone });
-          }}
-          disabled={!editable}
-          aria-label={t("settings.timezone")}
-        />
-      </div>
-    </div>
+    <SettingRow title={t("settings.timezone")} hint={t("settings.timezoneHelp")}>
+      <ZoneSelect
+        value={timezone || "UTC"}
+        onChange={(zone) => {
+          setTimezone(zone);
+          if (zone !== settings.data?.timezone) save({ timezone: zone });
+        }}
+        disabled={!editable}
+        aria-label={t("settings.timezone")}
+      />
+    </SettingRow>
   );
   const checkRow = (
-    <div className="settings-row ac-actrow">
-      <div className="settings-row__text ac-actrow__text">
-        <span className="ac-hintline">
-          <label className="settings-row__label" htmlFor="set-action-check">
-            {actionCheck}
-          </label>
-          <InfoHint name={t("common.about", { label: actionCheck })} id="set-action-check-hint">
-            {t(modeKey(org, "settings.actionCheckHelp"))}
-          </InfoHint>
-        </span>
-      </div>
-      <div className="settings-row__control">
-        <Switch
-          id="set-action-check"
-          checked={settings.data?.actionCheck ?? true}
-          onCheckedChange={(on) => save({ actionCheck: on })}
-          disabled={!editable || !settings.data}
-          aria-describedby="set-action-check-hint"
-        />
-      </div>
-    </div>
-  );
-  // Who the workspace is for (ADR 0159 §4): the mode it is in now and, for who configures it, the switch to the other.
+    <SettingRow title={actionCheck} hint={t(modeKey(org, "settings.actionCheckHelp"))}>
+      <Switch
+        id="set-action-check"
+        checked={settings.data?.actionCheck ?? true}
+        onCheckedChange={(on) => save({ actionCheck: on })}
+        disabled={!editable || !settings.data}
+      />
+    </SettingRow>
+  ); // Who the workspace is for (ADR 0159 §4): the mode it is in now and, for who configures it, the switch to the other.
   const modeRow = (
-    <div className="settings-row ac-actrow">
-      <div className="settings-row__text ac-actrow__text">
-        <span className="ac-hintline">
-          <span className="settings-row__label">{t("settings.mode.label")}</span>
-          <InfoHint name={t("common.about", { label: t("settings.mode.label") })}>
-            {t(personal ? "settings.mode.personalHelp" : "settings.mode.teamHelp")}
-          </InfoHint>
-        </span>
-      </div>
-      <div className="settings-row__control">
-        <span className="settings-row__value">{t(personal ? "settings.mode.personal" : "settings.mode.team")}</span>
-        {editable && (
-          <Button size="sm" type="button" onClick={() => setSwitching(true)}>
-            {t(personal ? "settings.mode.toTeam" : "settings.mode.toPersonal")}
-          </Button>
-        )}
-      </div>
-    </div>
+    <SettingRow
+      title={t("settings.mode.label")}
+      hint={t(personal ? "settings.mode.personalHelp" : "settings.mode.teamHelp")}
+      value={t(personal ? "settings.mode.personal" : "settings.mode.team")}
+    >
+      {editable && (
+        <Button size="sm" type="button" onClick={() => setSwitching(true)}>
+          {t(personal ? "settings.mode.toTeam" : "settings.mode.toPersonal")}
+        </Button>
+      )}
+    </SettingRow>
   );
   const workspaceCard = (
     <Card aria-label={t(modeKey(org, "settings.orgTitle"))}>
-      <div className="settings-rows">
+      <SettingRows>
         {personal ? zoneRow : logoRow}
         {!personal && <AccentRow />}
         {nameRow}
@@ -631,7 +591,7 @@ function GeneralSection() {
         {checkRow}
         <WorkspaceApprovalsRow />
         {modeRow}
-      </div>
+      </SettingRows>
     </Card>
   );
   const contextCard = (
@@ -698,7 +658,7 @@ function GeneralSection() {
 
       <UsageStatisticsCard />
       <ProblemReportCard />
-      {org.role === "owner" && !org.deletion && <DeleteWorkspaceCard />}
+      {org.role === "owner" && !org.deletion && <WorkspaceDangerCard org={org} />}
       <OrgLogoDialog open={logo} onClose={() => setLogo(false)} />
       <WorkspaceModeDialog
         open={switching}
@@ -707,32 +667,6 @@ function GeneralSection() {
         onSwitched={(next) => setName(next.name)}
       />
     </>
-  );
-}
-
-/**
- * Owners, at the bottom of Geral: deleting the workspace. Its dialog is kept in the address (`?delete=1`), which the
- * phone, the account's blockers and a sign-in again open.
- */
-function DeleteWorkspaceCard() {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const [open, setOpen] = useOpenParam("delete");
-  return (
-    <Card aria-labelledby="sec-delete" className="settings-danger">
-      <CardHeader
-        id="sec-delete"
-        icon="trash"
-        title={t("deleteOrg.card.title")}
-        subtitle={t("deleteOrg.card.text", { name: org.name })}
-        action={
-          <Button size="sm" variant="danger" onClick={() => setOpen(1)}>
-            {t("deleteOrg.card.button")}
-          </Button>
-        }
-      />
-      <DeleteWorkspaceDialog org={org} open={open !== null} onClose={() => setOpen(null)} />
-    </Card>
   );
 }
 
@@ -768,47 +702,32 @@ function UsageStatisticsCard() {
           </Button>
         }
       />
-      <div className="settings-rows">
-        <div className="settings-row ac-actrow">
-          <div className="settings-row__text ac-actrow__text">
-            <span className="ac-hintline">
-              <label className="settings-row__label" htmlFor="set-telemetry">
-                {t("settings.telemetry.label")}
-              </label>
-              <InfoHint name={t("common.about", { label: t("settings.telemetry.label") })} id="set-telemetry-hint">
-                {t("settings.telemetry.help")}
-              </InfoHint>
-            </span>
-            {inApp ? (
-              <span className="settings-row__status ac-actline">
-                <span id="set-telemetry-help">{t("settings.telemetry.envOffHere")}</span>
+      <SettingRows>
+        <SettingRow
+          title={t("settings.telemetry.label")}
+          hint={t("settings.telemetry.help")}
+          status={
+            inApp ? (
+              <span className="ac-actline">
+                <span>{t("settings.telemetry.envOffHere")}</span>
                 <OpenThisMacButton section="server" focus="telemetry">
                   {t("machines.thisMac.openServers")}
                 </OpenThisMacButton>
               </span>
             ) : (
-              data.envOff && (
-                <span className="settings-row__status" id="set-telemetry-help">
-                  {t(
-                    data.report.install === "desktop"
-                      ? "settings.telemetry.envOffDesktop"
-                      : "settings.telemetry.envOff",
-                  )}
-                </span>
-              )
-            )}
-          </div>
-          <div className="settings-row__control">
-            <Switch
-              id="set-telemetry"
-              checked={data.enabled && !data.envOff}
-              onCheckedChange={(on) => set.mutate(on)}
-              disabled={data.envOff || set.isPending}
-              aria-describedby={data.envOff ? "set-telemetry-hint set-telemetry-help" : "set-telemetry-hint"}
-            />
-          </div>
-        </div>
-      </div>
+              data.envOff &&
+              t(data.report.install === "desktop" ? "settings.telemetry.envOffDesktop" : "settings.telemetry.envOff")
+            )
+          }
+        >
+          <Switch
+            id="set-telemetry"
+            checked={data.enabled && !data.envOff}
+            onCheckedChange={(on) => set.mutate(on)}
+            disabled={data.envOff || set.isPending}
+          />
+        </SettingRow>
+      </SettingRows>
       <Dialog
         open={open}
         onOpenChange={setOpen}
@@ -833,16 +752,11 @@ function ProblemReportCard() {
   return (
     <Card aria-labelledby="sec-problem-report">
       <CardHeader id="sec-problem-report" icon="alert" title={t("problemReport.settingsTitle")} />
-      <div className="settings-rows">
-        <div className="settings-row ac-actrow">
-          <div className="settings-row__text ac-actrow__text">
-            <span className="settings-row__label">{t("problemReport.settingsText")}</span>
-          </div>
-          <div className="settings-row__control">
-            <ReportProblem place="settings" />
-          </div>
-        </div>
-      </div>
+      <SettingRows>
+        <SettingRow title={t("problemReport.settingsText")}>
+          <ReportProblem place="settings" />
+        </SettingRow>
+      </SettingRows>
     </Card>
   );
 }

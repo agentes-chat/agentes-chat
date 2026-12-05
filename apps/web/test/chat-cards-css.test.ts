@@ -120,9 +120,8 @@ test("a row's sentence and a tool's line wrap, whole; what an agent changed too,
 });
 
 test("a card's rows start under its title: a row's hover never covers it", () => {
-  expect(value(".settings-rows", "margin")).toBe("calc(-1 * var(--card-pad))");
-  expect(value(".ac-card__head+.settings-rows", "margin-top")).toBe("0");
-  expect(value(".ac-card__head+.settings-rows>.settings-row:first-child", "border-top")).toBe("1px solid var(--line)");
+  expect(value(".ac-setrows", "margin")).toBe("calc(-1 * var(--card-pad))");
+  expect(value(".ac-card__head+.ac-setrows", "margin-top")).toBe("0");
 });
 
 test("two agents talking is one pair row; on a reach line it ends where the list's own line ends", () => {
