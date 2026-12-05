@@ -2088,6 +2088,23 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
     width: auto;
     max-width: none;
   }
+  .ac-bulkbar__count {
+    margin-inline-end: auto;
+  }
+  /* On a phone an action with an icon is its icon in a small square, its words for screen readers only, so the bar
+     keeps to one line where it can. */
+  .ac-bulkbar .ac-btn:has(> .ac-icon) > .ac-btn__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ac-bulkbar .ac-btn:has(> .ac-icon):has(> .ac-btn__label) {
+    width: var(--control-h-sm);
+    padding-inline: 0;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .ac-bulkbar {
