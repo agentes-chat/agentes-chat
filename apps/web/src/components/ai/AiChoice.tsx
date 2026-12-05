@@ -362,7 +362,7 @@ export function AiChoiceFields({
   const autoModel = isAuto(model);
   const levels = row ? state.efforts(row, autoModel ? null : (shown?.model ?? null)) : [];
   const choices = effortChoices(row?.brain, autoModel, levels);
-  const effort = row ? effortChoiceOf(row.brain, autoModel, levels, shown?.effort) : null;
+  const effort = row ? effortChoiceOf(row.brain, autoModel, levels, shown?.effort) : state.loading ? null : AUTO;
   const effortName = (c: EffortChoice) => t(`agentPage.work.brain.efforts.${c || "none"}`);
   const effortOptions: SelectOption<string>[] = choices.map((c) => ({ value: c, label: effortName(c) }));
   const pickEffort = (v: string) => {
@@ -371,8 +371,9 @@ export function AiChoiceFields({
   };
 
   const showAccount = parts.includes("account");
-  // While the accounts load, Modelo and Esforço hold their place (read-only), so the dialog never grows under the pointer.
-  const showModel = parts.includes("model") && (models.length > 0 || state.loading);
+  // While the accounts load or before one is picked, Modelo and Esforço hold their place (read-only), so the dialog never
+  // grows under the pointer.
+  const showModel = parts.includes("model") && (models.length > 0 || !row);
   // Esforço stays beside Modelo whatever the model takes, so switching models never moves the fields.
   const showEffort = parts.includes("effort") && (showModel || levels.length > 0);
   // Nothing to show (a model of its own on a plan without a list, no levels): no empty block in the dialog's rhythm.
@@ -485,7 +486,7 @@ export function AiChoiceFields({
                 onValueChange={pickModel}
                 options={modelOptions}
                 disabled={locked || models.length === 0}
-                placeholder={t("common.loading")}
+                placeholder={state.loading ? t("common.loading") : t("brain.auto.label")}
                 labels={{
                   search: t("models.search"),
                   searchPlaceholder: t("models.search"),

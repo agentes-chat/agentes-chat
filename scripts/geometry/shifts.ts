@@ -509,6 +509,9 @@ async function screens(tab: Tab, size: (typeof SIZES)[number], app: string, ids:
   };
   await press(".team-table__pick [role=checkbox]");
   await measure("change-ai", () => press(".ac-bulkbar__acts button"), shots);
+  // The seed's agents think on a key that isn't the workspace's default: the account is picked first.
+  await press(".ac-dialog [role=combobox]");
+  await press("[role=option]", "main");
   await measure(
     "change-ai-model",
     async () => {
