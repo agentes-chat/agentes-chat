@@ -101,3 +101,17 @@ test("admins see and set the budgets: the workspace default and each agent's", a
   expect(detail.monthlyBudgetUsd).toBe(80);
   expect(detail).not.toHaveProperty("defaultBudgetUsd");
 });
+
+test("an agent's performance: its owner or an admin, with no model call; anyone else is refused", async () => {
+  const w = await workspace();
+  await w.owner(`/channels/${w.channelId}/messages`, { json: { body: "@dev status?" } });
+  await t.drain();
+  expect((await w.member(`/agents/${w.agentId}/performance`)).status).toBe(403);
+  const res = await w.owner(`/agents/${w.agentId}/performance`);
+  expect(res.status).toBe(200);
+  const perf = (await res.json()) as { week: { runs: number }; usual: Record<string, number | null>; flag: unknown };
+  expect(perf.week.runs).toBe(1);
+  // A week of work is no usual yet: nothing is far off it.
+  expect(perf.usual.redo).toBeNull();
+  expect(perf.flag).toBeNull();
+});
