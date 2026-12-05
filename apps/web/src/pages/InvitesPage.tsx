@@ -232,13 +232,13 @@ export function InviteActions() {
   const invite = useInviteDialog();
   const links = useInviteLinks(org.id);
   const make = useMakeInviteLink(org.id);
-  const [copied, copy] = useCopied();
+  const toast = useToast();
   // Nobody joins on a billing hold: the invite dialog says so, and a link would open on a refusal.
   const held = usePlanHold() !== null;
   const copyLink = async () => {
     const shown = links.data?.find((l) => l.url !== null && l.plain !== false)?.url;
     const url = shown ?? (await make.mutateAsync().catch(() => null))?.url;
-    if (url) copy("link", url);
+    if (url) await copyText(url, () => toast.show(t("common.copied")));
   };
   const copyAsked = () => {
     if (invite) invite.ask(() => void copyLink());
@@ -246,21 +246,18 @@ export function InviteActions() {
   };
   return (
     <>
-      {!held && (
-        <Button loading={make.isPending} onClick={copyAsked}>
-          <SwapLabel
-            icon="link"
-            altIcon="check"
-            label={t("members.copyInviteLink")}
-            alt={t("common.copied")}
-            showAlt={copied !== null}
-          />
-        </Button>
-      )}
       {invite && (
         <Button variant="primary" icon="plus" onClick={() => invite.open()}>
           {t("members.inviteTitle")}
         </Button>
+      )}
+      {/* The link is the second way in: behind the ⋯, beside Invite people. */}
+      {!held && (
+        <MoreMenu>
+          <MenuItem icon="link" disabled={make.isPending} onSelect={copyAsked}>
+            {t("members.copyInviteLink")}
+          </MenuItem>
+        </MoreMenu>
       )}
     </>
   );
@@ -307,19 +304,22 @@ function WaitingRequests({
   const opened = useRef<string | null>(null);
   const shown = useShown(requests);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Approve's card is drawn from `requests`, maybe a render after the list
   useEffect(() => {
     if (!focus || opened.current === focus || !list.data || !cargosLoaded) return;
-    opened.current = focus;
     const request = list.data.find((r) => r.id === focus);
+    const button = request && approveButtons.current.get(request.id);
+    // Its card may come a render after the list does: Approve is focused once it's drawn.
+    if (request && action !== "deny" && !button) return;
+    opened.current = focus;
     if (!request) return setGone(true);
     if (action === "deny") {
       setReason("");
       return setDenying(request);
     }
-    const button = approveButtons.current.get(request.id);
     button?.scrollIntoView({ block: "center" });
     button?.focus();
-  }, [focus, action, list.data, cargosLoaded]);
+  }, [focus, action, list.data, cargosLoaded, requests]);
 
   // Approving gives what the approver picks (ADR 0184 §8): a link's cargo above theirs starts out, and the row says so.
   const rolesOf = (r: JoinRequest) => roles[r.id] ?? approvalCargos(orgRoles, r.link?.roleIds ?? []).given;
