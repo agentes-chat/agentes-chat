@@ -362,8 +362,10 @@ html:not([data-pointer]) .routine-row__title:focus-visible {
 .routine-page__dot {
   color: var(--faint);
 }
-/* The state's ⓘ centres on the line's chips and words (a flex line), not on a text line's capitals. */
+/* The state's ⓘ centres on the line's chips and words (a flex line), not on a text line's capitals, its whole target
+   inside the line's gaps. */
 .routine-page__line > .ac-hint {
+  margin: 0;
   translate: none;
 }
 /* This week: the sentence beside the last seven days in pixels (RunMark), today last. */

@@ -96,18 +96,17 @@ html:not([data-pointer]) .drive-row:has(.drive-hit:focus-visible) {
   padding: 10px 6px 4px;
   min-width: 0;
 }
-/* A name wraps to two lines (a long word broken where it must): the cards of a row keep one rhythm. */
+/* A tile's name under its picture keeps one line, as a file grid's does (a narrow column would wrap it a few letters
+   a line); its row in the list view (`.drive-row__title`) says it whole. */
 .drive-card__title {
-  display: -webkit-box;
+  display: block;
   width: 100%;
   font-weight: 600;
   font-size: 14px;
   letter-spacing: -0.01em;
+  white-space: nowrap;
   overflow: hidden;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  text-overflow: ellipsis;
 }
 .drive-card__meta {
   display: flex;

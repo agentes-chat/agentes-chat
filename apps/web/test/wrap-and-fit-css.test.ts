@@ -213,8 +213,6 @@ test("titles and names in lists, panels and the inbox wrap whole; only a preview
     expect([selector, last(lists, selector, "white-space")]).toEqual([selector, undefined]);
     expect([selector, last(lists, selector, "overflow-wrap")]).toEqual([selector, "anywhere"]);
   }
-  // A card in the Drive's grid: two lines, so a row of cards keeps one rhythm.
-  expect(last(lists, ".drive-card__title", "-webkit-line-clamp")).toBe("2");
   // The previews stay one line: a thread's last message, a notification's excerpt.
   for (const preview of [".thread-row__last", ".ib-row__sub"])
     expect([preview, last(lists, preview, "text-overflow")]).toEqual([preview, "ellipsis"]);
