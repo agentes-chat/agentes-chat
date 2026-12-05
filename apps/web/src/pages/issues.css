@@ -802,8 +802,9 @@ html:not([data-pointer]) .issue-list__row:focus-visible {
     padding-inline-end: 8px;
     white-space: nowrap;
   }
-  /* The title wraps whole (it is the task's meaning). No width of its own (`width: 0`), so a long title never widens
-     its column; it fills the column through its least width. */
+  /* One line, ending in "…": the table is columns a person sizes, and its title column wrapped a long link a few
+     letters a line; the list and board views say it whole. No width of its own (`width: 0`), so a long title never
+     widens its column; it fills the column through its least width. */
   .issue-table .issue-list__title {
     grid-area: auto;
     grid-column: title;
@@ -811,7 +812,10 @@ html:not([data-pointer]) .issue-list__row:focus-visible {
     display: block;
     width: 0;
     min-width: calc(100% - 12px);
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
   /* The conversation's count stands at the title column's end: the title stops before it. */
   .issue-table .issue-list__row:has([data-fact="talk"]) > .issue-list__title {

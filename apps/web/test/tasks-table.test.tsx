@@ -307,16 +307,15 @@ describe("the table's CSS", () => {
     expect(last(declarations(table, ".issue-table > .issue-table__guide"), "background")).toBe("var(--ink)");
   });
 
-  test("columns keep their widths: the title wraps whole inside its column, every other cell cut inside its own", async () => {
+  test("columns keep their widths: the title on one line ending in “…”, every cell cut inside its column", async () => {
     const table = await wide();
     const grid = last(declarations(table, ".issue-table"), "grid-template-columns") ?? "";
     for (const column of Object.keys(ISSUE_COLUMN_WIDTHS)) expect(grid).toContain(`[${column}] var(--col-${column})`);
     expect(grid).toContain("[fill] var(--col-fill)");
     const titleCell = declarations(table, ".issue-table .issue-list__title");
-    // A task's name is meaning: it wraps, a long word broken where it must, never cut.
-    expect(last(titleCell, "white-space")).toBeUndefined();
-    expect(last(titleCell, "text-overflow")).toBeUndefined();
-    expect(last(titleCell, "overflow-wrap")).toBe("anywhere");
+    expect(last(titleCell, "white-space")).toBe("nowrap");
+    expect(last(titleCell, "text-overflow")).toBe("ellipsis");
+    expect(last(titleCell, "overflow")).toBe("hidden");
     // A long title never widens its column.
     expect(last(titleCell, "width")).toBe("0");
     const fact = declarations(table, ".issue-table .issue-card__facts > .ac-factline__fact");
