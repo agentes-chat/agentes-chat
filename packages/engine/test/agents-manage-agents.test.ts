@@ -129,6 +129,7 @@ describe("an agent manages other agents for a person who may (instructions and s
     const read = await call(owners, "read_agent", { agent: "@ops" });
     expect(read.isError).toBeFalsy();
     expect(read.content).toContain("Never deploy on Fridays.");
+    expect(read.content).toContain("A routine's run only reads this");
     expect((await call(owners, "read_agent", { agent: "@dev" })).isError).toBeFalsy();
 
     await f.db
