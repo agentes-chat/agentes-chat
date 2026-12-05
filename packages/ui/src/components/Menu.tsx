@@ -61,12 +61,15 @@ export function MoreMenu({
   loading,
   plain,
   tabIndex,
+  title,
   className,
   side,
   onClosed,
 }: {
   /** The trigger's and the menu's name ("Actions for Ada"); "More options" in the person's language by default. */
   label?: string;
+  /** The trigger's hover words when shorter than its name ("More actions" for "More actions: Fix the link"). */
+  title?: string;
   children: ReactNode;
   disabled?: boolean;
   /** What one of its entries started is still running (the trigger keeps its size). */
@@ -99,6 +102,7 @@ export function MoreMenu({
           loading={loading}
           tabIndex={tabIndex}
           aria-label={name}
+          title={title ?? name}
         />
       }
     >

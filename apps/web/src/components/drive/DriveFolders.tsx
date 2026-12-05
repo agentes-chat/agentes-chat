@@ -514,7 +514,7 @@ function FolderMore({ folder, actions, may, onOpen }: Pick<FolderItemProps, "fol
   const { t } = useTranslation();
   const label = t("drive.folderMore", { name: folder.name });
   return (
-    <MoreMenu label={label}>
+    <MoreMenu label={label} title={t("artifacts.moreShort")}>
       <MenuEntries entries={folderEntries(t, folder, actions, () => onOpen(folder.id), may)} />
     </MoreMenu>
   );

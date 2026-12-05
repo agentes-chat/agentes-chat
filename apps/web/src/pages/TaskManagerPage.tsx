@@ -880,6 +880,7 @@ function RowMenu({ label, stop, children }: { label: string; stop?: RowStop | nu
   const menu = (
     <MoreMenu
       label={`${more}: ${label}`}
+      title={more}
       onClosed={() => {
         after.current?.();
         after.current = null;
@@ -1141,7 +1142,11 @@ function ReturnRow({
       </span>
       <span className="tm-cell tm-cell--time ac-num">{soon}</span>
       <span className="tm-cell tm-cell--act">
-        <MoreMenu label={`${t("taskManager.actions.more")}: ${item.about}`} loading={canceling}>
+        <MoreMenu
+          label={`${t("taskManager.actions.more")}: ${item.about}`}
+          title={t("taskManager.actions.more")}
+          loading={canceling}
+        >
           <MenuItem icon="message" onSelect={onOpen}>
             {t("taskManager.actions.open")}
           </MenuItem>

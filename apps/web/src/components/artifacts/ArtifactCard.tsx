@@ -483,7 +483,7 @@ function TileActions({
           onClick={first.run}
         />
       )}
-      <MoreMenu label={label}>
+      <MoreMenu label={label} title={t("artifacts.moreShort")}>
         <MenuEntries entries={actions().filter((e) => !(e.kind === "item" && e.id === quick))} />
       </MoreMenu>
     </>

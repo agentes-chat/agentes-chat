@@ -290,7 +290,7 @@ export function ArtifactMoreMenu({
   const label = t("artifacts.more", { title: artifact.title });
   return (
     <>
-      <MoreMenu label={label} plain={plain}>
+      <MoreMenu label={label} title={t("artifacts.moreShort")} plain={plain}>
         <MenuEntries entries={entries(artifact, options)} />
       </MoreMenu>
       {entries.dialog}
