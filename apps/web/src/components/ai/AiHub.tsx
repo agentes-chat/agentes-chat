@@ -448,12 +448,12 @@ function AccountUse({
         </>
       )}
       {used && used.monthTokens > 0 && (
-        <p className="plan-details__facts">
+        <div className="plan-details__facts">
           {t("usageViews.monthTokens", { tokens: formatTokensShort(t, i18n.language, used.monthTokens) })}
           {money && typeof used.equivalentUsd === "number"
             ? ` · ${t("usageViews.equivalent", { amount: formatUsd(i18n.language, used.equivalentUsd) })}`
             : null}
-        </p>
+        </div>
       )}
     </>
   );
