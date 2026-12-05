@@ -1560,6 +1560,27 @@ describe("named agents, a lone agent's follow-ups and system lines", () => {
     expect(await route(none, toDev.id)).toMatchObject({ selected: [], reason: "mention_needed" });
   });
 
+  test("with no step to read the room, the responsible agent's picks stop at the hour's cap, and the decision says so", async () => {
+    f = await setup();
+    const ada = await withAda();
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: bia.id });
+    const none: RouterStrategy = {
+      name: "none",
+      decide: async () => {
+        throw new RouterSkip();
+      },
+    };
+    await leadIs(ada.id);
+    for (let i = 0; i < DEFAULT_PICKS_PER_HOUR; i++) {
+      const asked = await say(`alguém pode ver o item ${i} da lista?`, 60 - i);
+      expect((await route(none, asked.id)).selected).toEqual([ada.id]);
+    }
+    const capped = await say("e o último item, alguém pode ver?", 0);
+    expect(await route(none, capped.id)).toMatchObject({ selected: [], reason: "mention_needed" });
+    expect(await reasonOf(capped.id)).toBe("default cap");
+  });
+
   test("a default pick goes to the responsible agent, but not while it is at work here", async () => {
     f = await setup();
     const ada = await withAda();

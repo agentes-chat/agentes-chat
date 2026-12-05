@@ -1,10 +1,11 @@
 import { afterEach, expect, test } from "bun:test";
-import { schema } from "@agenteschat/db";
+import { eq, schema } from "@agenteschat/db";
 import {
   createAgent,
   createChannel,
   DEFAULT_ROUTER_POLICY,
   insertMessage,
+  type MachineStatus,
   RouterSkip,
   type RouterStrategy,
   routeMessage,
@@ -12,6 +13,7 @@ import {
   whyNoAnswerTool,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
+import { pairMachine } from "./machine-fixtures";
 
 let f: Fixture;
 afterEach(() => f?.close());
@@ -84,4 +86,31 @@ test("why_no_answer says what routing decided and each agent's way out, never th
   });
   expect((await tool.execute({ message: secret.id }, { ...ctx, triggerMessageId: hers.id })).isError).toBe(true);
   expect((await tool.execute({ message: asked.id }, { ...ctx, triggerMessageId: hers.id })).isError).toBeUndefined();
+});
+
+test("why_no_answer names an agent whose plan's sign-in ended on its computer, with the way out", async () => {
+  f = await setup();
+  const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { name: "Mac" });
+  await f.db.update(schema.agents).set({ brain: "claude_code", machineId }).where(eq(schema.agents.id, f.agent.id));
+  const asked = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    author: { type: "person", userId: f.owner.id },
+    body: "alguém pode revisar o texto?",
+  });
+  const signedOut: MachineStatus = {
+    id: machineId,
+    orgId: f.org.id,
+    name: "Mac",
+    online: true,
+    execAllowed: true,
+    os: "darwin",
+    protocol: 8,
+    executors: { claude: { version: "2.1.300", loggedIn: false }, detectedAt: new Date().toISOString() },
+  };
+  const tool = whyNoAnswerTool({ ai: { gateway: f.gateway, machines: { status: async () => signedOut } } });
+  const ctx = { db: f.db, orgId: f.org.id, runId: null, triggerMessageId: asked.id } as unknown as ToolContext;
+  const out = await tool.execute({ message: asked.id }, ctx);
+  expect(out.content).toContain("AI no_ai (not_signed_in)");
+  expect(out.content).toContain("sign its AI account in again");
 });

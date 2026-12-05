@@ -1523,7 +1523,7 @@ export async function routeMessage(
       !options.forSomeoneElse &&
       !peopleTalking &&
       !isAck(0) &&
-      !(await defaultCapReached())
+      (await underDefaultCap())
     ) {
       // A router failure is never silence (R5): the agent they talk with, else the best placed. Not when no step
       // could even try (no key, no sign-in): that stays `mention_needed`, or every message would wake one; only the
@@ -1554,6 +1554,8 @@ export async function routeMessage(
         strategy: "none",
         candidates: members.map((c) => ({ agentId: c.agentId, score: 0 })),
         selectedAgentIds: [],
+        // The rules' default pick (a failed step's, or the lead's) was past the hour's cap: what `why_no_answer` reads.
+        reason: capped ? DEFAULT_CAP : null,
         error,
       })
       .onConflictDoNothing()

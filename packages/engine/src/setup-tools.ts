@@ -491,8 +491,11 @@ const aiWords = (ai: SuggestedAi) =>
  */
 export function createSetupToolSource(deps: {
   pubsub?: PubSub;
-  /** The model gateway's key check, for the AI a proposed agent starts with. */
-  ai?: { gateway: AiStatusDeps["gateway"] };
+  /**
+   * The model gateway's key check, for the AI a proposed agent starts with; and computers' status, without which
+   * `why_no_answer` would count every agent on a plan as ready.
+   */
+  ai?: Pick<AiStatusDeps, "gateway" | "machines">;
   /** Reads the schedule of the routine a proposed agent comes with (cron needs none). */
   context?: ContextDeps;
   /** What this server connects, so a card never offers a service it can't (none: the whole catalog). */
