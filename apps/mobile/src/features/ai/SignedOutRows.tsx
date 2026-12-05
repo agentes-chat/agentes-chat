@@ -1,6 +1,6 @@
 import { useAiStatus } from "@agenteschat/client";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { agentPlan } from "@agenteschat/client/lib/no-ai";
+import { agentPlan, mayConnectAi } from "@agenteschat/client/lib/no-ai";
 import * as WebBrowser from "expo-web-browser";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,7 +16,7 @@ import { openConnectAi } from "./NoAiCard";
  */
 export function SignedOutRows({ agentIds }: { agentIds: readonly string[] }) {
   const { t } = useTranslation();
-  const { orgId } = useOrg();
+  const { orgId, org } = useOrg();
   const status = useAiStatus(orgId);
   const dir = useDirectory();
   const meId = useMeId();
@@ -39,9 +39,13 @@ export function SignedOutRows({ agentIds }: { agentIds: readonly string[] }) {
                   signedOut.via ? t("noAi.heldVia", { ...words, via: signedOut.via }) : t("noAi.heldAccount", words)
                 }
                 labelLines={3}
-                sub={t("noAi.heldSwitch")}
-                chevron
-                onPress={() => openConnectAi({ agentId, plan: agentPlan(agent) ?? undefined })}
+                {...(mayConnectAi(agent, meId, org)
+                  ? {
+                      sub: t("noAi.heldSwitch"),
+                      chevron: true,
+                      onPress: () => openConnectAi({ agentId, plan: agentPlan(agent) ?? undefined }),
+                    }
+                  : {})}
               />
               {mine && hold.appealUrl ? (
                 <GroupedRow

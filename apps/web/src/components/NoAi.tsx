@@ -555,7 +555,7 @@ export function SignedOutLines({ agentIds }: { agentIds: readonly string[] }) {
                     </a>
                   </Button>
                 )}
-                {connect && (
+                {connect && mayConnectAi(agent, me.user.id, org) && (
                   <Button size="sm" onClick={() => connect.open({ agentId, ...(plan ? { plan } : {}) })}>
                     {t("noAi.heldSwitch")}
                   </Button>
