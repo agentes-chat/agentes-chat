@@ -698,10 +698,22 @@
             const ks = style(k);
             return (k.textContent ?? "").trim() && ks.display !== "inline" && ks.float === "none";
           });
+          // A turned box (a card wiggling while the board is arranged) turns its rows with it: their screen rectangles
+          // then cross at the corners. Measured in the box's own untransformed space they stand as laid out.
+          const turned = s.transform !== "none";
+          const boxOf = (k) =>
+            turned && k.offsetParent === el
+              ? {
+                  left: k.offsetLeft,
+                  top: k.offsetTop,
+                  right: k.offsetLeft + k.offsetWidth,
+                  bottom: k.offsetTop + k.offsetHeight,
+                }
+              : k.getBoundingClientRect();
           for (let i = 0; i < kids.length; i++) {
             for (let j = i + 1; j < kids.length; j++) {
-              const a = kids[i].getBoundingClientRect();
-              const b = kids[j].getBoundingClientRect();
+              const a = boxOf(kids[i]);
+              const b = boxOf(kids[j]);
               const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
               const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
               const pulled = [kids[i], kids[j]].some(
