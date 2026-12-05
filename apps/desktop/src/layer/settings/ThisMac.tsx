@@ -315,11 +315,6 @@ export function WhoUses({
           );
         })}
         <SettingRow
-          lead={
-            <span className="dk-logo dk-logo--soft">
-              <Icon name="plus" size={20} />
-            </span>
-          }
           title={t("desktop.prefs.thisMac.otherWorkspace")}
           hint={hintFor(t, t("desktop.prefs.thisMac.otherWorkspace"), t("desktop.prefs.thisMac.otherWorkspaceDesc"))}
         >

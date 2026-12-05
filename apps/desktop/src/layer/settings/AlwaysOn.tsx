@@ -22,16 +22,6 @@ import { essentialLine, FixButton, type FixContext, ReachRows, useReach } from "
 /** The permissions' one row stands in for its three essentials. */
 type RowId = Exclude<EssentialId, "notifications" | "screen" | "disk"> | "permissions";
 
-const ICON: Record<Exclude<RowId, "reach">, IconName> = {
-  permissions: "eye",
-  launchAtLogin: "power",
-  backup: "archiveBox",
-  autoUpdate: "download",
-  awake: "bolt",
-  powerRestart: "refresh",
-  autoLogin: "key",
-};
-
 const TITLE: Record<RowId, string> = {
   permissions: "desktop.settings.essentials.permissions",
   launchAtLogin: "desktop.settings.essentials.launchAtLogin",
@@ -161,7 +151,8 @@ export function AlwaysOn({ essentials, chooseReach }: { essentials: Essentials; 
           return (
             <SettingRow
               key={id}
-              lead={id === "reach" ? <ReachLead way={local.reach ? local.way : null} /> : <Lead icon={ICON[id]} />}
+              // Only Tailscale's mark: the other rows say what they are in words.
+              lead={id === "reach" ? <ReachLead way={local.reach ? local.way : null} /> : undefined}
               title={t(TITLE[id])}
               status={line && (off && !optional ? <span className="dk-sx__warn">{line}</span> : line)}
               under={
