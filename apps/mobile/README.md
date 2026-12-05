@@ -73,7 +73,10 @@ One time:
 4. Optional: the variable `IOS_BUILD_NUMBER_BASE` (added to the run number) above the last build number in App
    Store Connect, if any.
 
-A build made by your own team needs your own bundle id: Apple gives `chat.agentes.app` to one team only.
+A build made by your own team needs your own bundle id: Apple gives `chat.agentes.app` to one team only. The
+secrets `APP_ID` (the bundle id; the share extension, the widget and the app group follow it) and, optionally,
+`APP_DISPLAY_NAME` (the name under the icon) reach only the step that makes the native project; unset, the build is
+`chat.agentes.app`, named agentes.
 
 ## Get a build on a phone with EAS
 
@@ -97,6 +100,7 @@ on expo.dev (EAS environment variables) for EAS:
 | Variable | What | Default |
 | --- | --- | --- |
 | `EXPO_PUBLIC_API_URL` | The default server. **Must be the server's `PUBLIC_URL` host** (see below). | `https://app.agentes.chat` |
+| `APP_DISPLAY_NAME` | The name under the app's icon, for a build of one's own (the iOS workflow's secret). | `agentes` |
 | `EAS_PROJECT_ID` | EAS project, for those who build with EAS. | ours (`8514d5b3-…`) |
 | `GOOGLE_SERVICES_JSON` | Path to Firebase's `google-services.json` (the Android workflow writes it from a secret): push on Android (FCM). | none |
 | `ANDROID_VERSION_CODE` | The build's version code (the Android workflow's run). | from the config |

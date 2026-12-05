@@ -17,6 +17,8 @@ name: iOS build
 #     .p8 file's text) with the Admin role, which automatic signing needs
 #   IOS_DEV_CERT_P12, IOS_DEV_CERT_PASSWORD: the development certificate with its private key (a .p12, base64) and
 #     its password. Without them a run still signs, making a certificate of its own (which piles up on the account).
+#   APP_ID, APP_DISPLAY_NAME (optional): another team's bundle id and the name under the icon, for a build that team
+#     signs; unset, chat.agentes.app named agentes.
 # Variable (optional): IOS_BUILD_NUMBER_BASE, added to the run number (above the last build in App Store Connect).
 # A secret still set to PLACEHOLDER (made so the names exist) counts as not set.
 on:
@@ -140,11 +142,14 @@ jobs:
         env:
           BASE: ${{ vars.IOS_BUILD_NUMBER_BASE }}
         run: echo "IOS_BUILD_NUMBER=$(( ${BASE:-0} + GITHUB_RUN_NUMBER ))" >> "$GITHUB_ENV"
-      # app.config.ts reads the team and the build number; the share extension takes both from the app.
+      # app.config.ts reads the team, the bundle id, the name and the build number; the share extension takes them from
+      # the app.
       - name: Native project
         working-directory: apps/mobile
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_DISPLAY_NAME: ${{ secrets.APP_DISPLAY_NAME }}
         run: |
           bunx expo prebuild --platform ios --clean --no-install
           cd ios

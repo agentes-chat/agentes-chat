@@ -5,6 +5,7 @@ import versions from "./versions.json";
  * The app's Expo config. Builds: the "Android build" and "iOS build" workflows on GitHub Actions, or EAS (see
  * README.md). The native projects are made from this file by `expo prebuild` and never committed.
  * - `EXPO_PUBLIC_API_URL`: the server the app talks to by default (production); people can pick their own.
+ * - `APP_DISPLAY_NAME`: the name under the app's icon, for a build of one's own; defaults to "agentes".
  * - `EAS_PROJECT_ID`: overrides the EAS project, for those who build with EAS; defaults to ours on expo.dev.
  * - `APP_VARIANT`: "development" | "preview" | "production" (from eas.json or the workflow), so the three install
  *   side by side.
@@ -20,6 +21,8 @@ import versions from "./versions.json";
  * (the SDK 58 config type no longer has it). Edge-to-edge on Android is likewise always on.
  */
 const variant = process.env.APP_VARIANT ?? "production";
+// Empty (a build setting left blank, a secret not set) is the default too.
+const displayName = process.env.APP_DISPLAY_NAME || "agentes";
 /**
  * The app's version in each store, raised on its own by that store's build workflow (ios.yml, android.yml: `release` =
  * fix/feature/major, as the desktop app's), so a release of one never moves the other's.
@@ -111,7 +114,7 @@ export const LEGACY_REDIRECTS = [
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: variant === "production" ? "agentes" : `agentes ${variant}`,
+  name: variant === "production" ? displayName : `${displayName} ${variant}`,
   slug: "agentes",
   scheme: "agenteschat",
   version,
