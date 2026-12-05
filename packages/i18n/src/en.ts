@@ -23242,7 +23242,7 @@ export const en = {
     /** Its computer's app is too old for the session's folder: the shell started in the agent's own. */
     agentFolder: "The terminal opened in the agent's folder. Update the computer to open it in the session's folder.",
   },
-  /** Agora (ADR 0128 addendum): the whole workspace's work in one place, a button beside "Go to…" and its list. */
+  /** Agora (ADR 0128 addendum): the whole workspace's work in one place, a button beside "Go to" and its list. */
   agora: {
     label: "Now",
     /** Its tip, one line each. */

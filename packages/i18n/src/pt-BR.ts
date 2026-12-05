@@ -23027,7 +23027,7 @@ export const ptBR = {
     failed: "Não deu para abrir o terminal",
     agentFolder: "O terminal abriu na pasta do agente. Atualize o computador para abrir na pasta da sessão.",
   },
-  /** Agora (ADR 0128 addendum): the whole workspace's work in one place, a button beside "Ir para…" and its list. */
+  /** Agora (ADR 0128 addendum): the whole workspace's work in one place, a button beside "Ir para" and its list. */
   agora: {
     label: "Agora",
     /** Its tip, one line each. */

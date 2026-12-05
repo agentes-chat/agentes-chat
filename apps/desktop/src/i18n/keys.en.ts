@@ -1319,7 +1319,7 @@ export const desktopEn = {
       onlyHere: "Only on this {{device}}",
       /** Updates' first row: this app's version. */
       version: "Version {{version}}",
-      /** The last row of Servers and accounts, beside Add a server…. */
+      /** The last row of Servers and accounts, beside Add a server. */
       otherServer: "Another server",
     },
   },

@@ -5,7 +5,7 @@
  * with the window's own session, asked again while it shows) and inviting someone from the team; while something keeps
  * reach from working, only that with its one fix (the phone and the invite would lead nowhere); off, one row with Turn
  * on, which opens the same picker; its backups (every night, with Back up now, Restore and Show in Finder under it; a
- * copy elsewhere). What is done rarely and stops it (Stop, Stop running here…, Erase and start over) is in the menu
+ * copy elsewhere). What is done rarely and stops it (Stop, Stop running it here, Erase and start over) is in the menu
  * beside Restart, each asking first. Its versions and Jev's key live in App settings › About.
  */
 import { heldWhole } from "@agenteschat/client/lib/format";
