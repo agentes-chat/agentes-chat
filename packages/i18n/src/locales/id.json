@@ -3032,6 +3032,9 @@
     "nameLabel": "Nama",
     "nameHelp": "Berubah untuk semua orang. Tautan lama tetap berfungsi.",
     "replyInThreads": "Agen membalas di utas",
+    "replyWhere": "Agen membalas",
+    "replyHere": "Di kanal",
+    "replyThread": "Di utas",
     "replyInChannel": "Agen membalas di kanal",
     "replyInThreadsHelp": "Agen yang dipanggil di kanal menjawab di utas di bawah pesan itu, dan kanal menampilkan satu baris untuk utas itu. Pekerjaan yang sudah berjalan tetap di tempatnya.",
     "nameTaken": "Sudah ada #{{name}}.",
@@ -13916,7 +13919,7 @@
       "addressesText": "Dengan siapa agen bisa berbicara lewat kotak surat ini.",
       "bandTitle_other": "{{count}} layanan untuk dihubungkan",
       "bandText": "{{names}}, dan lainnya.",
-      "appMissing": "Aplikasi server ini belum dibuat",
+      "appMissing": "Belum dibuat",
       "appEvents": "Aplikasi kekurangan event",
       "appLine": "Aplikasi server ini",
       "eventsLine": "Event"

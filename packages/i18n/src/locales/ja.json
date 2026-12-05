@@ -3032,6 +3032,9 @@
     "nameLabel": "名前",
     "nameHelp": "全員に対して変更されます。古いリンクも引き続き使えます。",
     "replyInThreads": "エージェントはスレッドで返信",
+    "replyWhere": "エージェントの返信先",
+    "replyHere": "チャンネル",
+    "replyThread": "スレッド",
     "replyInChannel": "エージェントはチャンネルで返信",
     "replyInThreadsHelp": "チャンネルで呼ばれたエージェントは、そのメッセージの下のスレッドで答え、チャンネルにはそのスレッドが1行で表示されます。進行中の作業はそのままです。",
     "nameTaken": "#{{name}}はすでにあります。",
@@ -13856,7 +13859,7 @@
       "addressesText": "エージェントがこのメールボックスでやり取りできる相手。",
       "bandTitle_other": "接続できるサービス {{count}} 件",
       "bandText": "{{names}} など。",
-      "appMissing": "このサーバーのアプリはまだ作成されていません",
+      "appMissing": "まだ作成されていません",
       "appEvents": "アプリにイベントが足りません",
       "appLine": "このサーバーのアプリ",
       "eventsLine": "イベント"

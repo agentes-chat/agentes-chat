@@ -3032,6 +3032,9 @@
     "nameLabel": "이름",
     "nameHelp": "모두에게 바뀌어요. 예전 링크도 계속 작동해요.",
     "replyInThreads": "에이전트가 스레드에서 답장",
+    "replyWhere": "에이전트 답장 위치",
+    "replyHere": "채널에서",
+    "replyThread": "스레드에서",
     "replyInChannel": "에이전트가 채널에서 답장",
     "replyInThreadsHelp": "채널에서 부른 에이전트는 그 메시지 아래 스레드에서 답하고, 채널에는 그 스레드가 한 줄로 보여요. 이미 진행 중인 작업은 그대로예요.",
     "nameTaken": "#{{name}}이(가) 이미 있어요.",
@@ -13850,7 +13853,7 @@
       "addressesText": "에이전트가 이 메일함으로 연락할 수 있는 상대예요.",
       "bandTitle_other": "연결할 수 있는 서비스 {{count}}개",
       "bandText": "{{names}} 등.",
-      "appMissing": "이 서버의 앱이 아직 만들어지지 않았어요",
+      "appMissing": "아직 만들어지지 않음",
       "appEvents": "앱에 이벤트가 빠져 있어요",
       "appLine": "이 서버의 앱",
       "eventsLine": "이벤트"

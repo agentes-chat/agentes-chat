@@ -3032,6 +3032,9 @@
     "nameLabel": "名称",
     "nameHelp": "对所有人生效。旧链接仍然有效。",
     "replyInThreads": "智能体在话题中回复",
+    "replyWhere": "智能体回复位置",
+    "replyHere": "在频道中",
+    "replyThread": "在话题中",
     "replyInChannel": "智能体在频道中回复",
     "replyInThreadsHelp": "在频道中被叫到的智能体会在该消息下的话题中回答，频道只为它显示一行。已在进行的工作保持原处。",
     "nameTaken": "已存在 #{{name}}。",
@@ -13925,7 +13928,7 @@
       "addressesText": "智能体可以通过这个邮箱联系的人。",
       "bandTitle_other": "{{count}} 个可连接的服务",
       "bandText": "{{names}} 等。",
-      "appMissing": "这个服务器的应用还没有创建",
+      "appMissing": "尚未创建",
       "appEvents": "应用缺少事件",
       "appLine": "这个服务器的应用",
       "eventsLine": "事件"

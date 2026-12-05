@@ -3392,6 +3392,9 @@
     "nameLabel": "Nazwa",
     "nameHelp": "Zmienia się dla wszystkich. Stare linki nadal działają.",
     "replyInThreads": "Agenci odpowiadają w wątkach",
+    "replyWhere": "Agenci odpowiadają",
+    "replyHere": "Na kanale",
+    "replyThread": "W wątku",
     "replyInChannel": "Agenci odpowiadają na kanale",
     "replyInThreadsHelp": "Agent wywołany na kanale odpowiada w wątku pod tą wiadomością, a kanał pokazuje dla wątku jedną linię. Praca, która już trwa, zostaje tam, gdzie jest.",
     "nameTaken": "Kanał #{{name}} już istnieje.",
@@ -15550,7 +15553,7 @@
       "bandTitle_many": "{{count}} usług do połączenia",
       "bandTitle_other": "{{count}} usługi do połączenia",
       "bandText": "{{names}} i inne.",
-      "appMissing": "Aplikacja tego serwera nie została jeszcze utworzona",
+      "appMissing": "Jeszcze nie utworzona",
       "appEvents": "Aplikacji brakuje zdarzeń",
       "appLine": "Aplikacja tego serwera",
       "eventsLine": "Zdarzenia"
