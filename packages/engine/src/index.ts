@@ -216,6 +216,7 @@ export * from "./jev-key";
 export * from "./jobs";
 export * from "./judge";
 export * from "./key-line";
+export * from "./kpis";
 export * from "./limits";
 export * from "./live";
 export * from "./live-activity";
