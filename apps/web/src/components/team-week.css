@@ -247,18 +247,17 @@ html:not([data-pointer]) button.tw__go:focus-visible {
 label.tw__mark {
   cursor: pointer;
 }
-.tw__end {
+/* What ends a row ("Less of this", Dismiss, a fix's own action), on the words' edge: beside them while they keep 24
+   characters, else on a line of their own. */
+.tw__end,
+.tw__ends {
   margin-inline-start: calc(18px + 10px);
   line-height: 20px;
 }
-/* What ends a row ("Less of this", Dismiss, a fix's own action), on the words' edge: beside them while they keep 24
-   characters, else on a line of their own. */
 .tw__ends {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-4);
-  margin-inline-start: calc(18px + 10px);
-  line-height: 20px;
 }
 /* A place to open, and its "Less of this" under its words, on their edge. */
 .tw__place > .tw__ends {
