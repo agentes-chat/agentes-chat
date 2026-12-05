@@ -38,6 +38,33 @@ export function osOfUserAgent(userAgent: string): { name: string; version?: stri
   return undefined;
 }
 
+/**
+ * The system's true version where a Chromium browser tells it (`navigator.userAgentData`, the Windows desktop app's
+ * web view included): Windows 10 or 11 (a `platformVersion` of 13 and up is 11) and macOS's own. Undefined elsewhere.
+ */
+export async function osVersionHint(): Promise<string | undefined> {
+  const data = (
+    globalThis.navigator as
+      | {
+          userAgentData?: {
+            platform?: string;
+            getHighEntropyValues?(hints: string[]): Promise<{ platformVersion?: string }>;
+          };
+        }
+      | undefined
+  )?.userAgentData;
+  if (!data?.getHighEntropyValues) return undefined;
+  try {
+    const version = (await data.getHighEntropyValues(["platformVersion"])).platformVersion ?? "";
+    const major = Number.parseInt(version, 10);
+    if (!(major > 0)) return undefined;
+    if (data.platform === "Windows") return major >= 13 ? "11" : "10";
+    return data.platform === "macOS" ? version : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** An email the report may carry as the reply address: empty is fine, it's optional. */
 export const replyAddressOk = (email: string) =>
   email.trim() === "" || (email.trim().length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()));

@@ -4,7 +4,7 @@ import { captureException, type Event, init, setContext, setTags, setUser } from
 import { reloadingForNewVersion } from "./app-version";
 import { desktopReportTags } from "./desktop";
 import { appFiles, type ErrorSdk, foreignStack, shortErrorId } from "./error-reports";
-import { reportContexts } from "./report-contexts";
+import { laterOsContext, reportContexts } from "./report-contexts";
 
 /**
  * A frame of an inline script, or of a script an extension injected into the page, names the page it ran on as its
@@ -46,7 +46,9 @@ export function startSdk(config: ErrorReportsConfig, taken: (eventId: string) =>
     integrations: (defaults) => defaults.filter((integration) => integration.name !== "BrowserSession"),
   });
   setTags(desktopReportTags());
-  for (const [name, context] of Object.entries(reportContexts(navigator.userAgent))) setContext(name, context);
+  const contexts = reportContexts(navigator.userAgent);
+  for (const [name, context] of Object.entries(contexts)) setContext(name, context);
+  void laterOsContext(contexts.os).then((os) => os && setContext("os", os));
   return {
     capture(error, eventId) {
       captureException(error, { event_id: eventId, captureContext: { tags: { error_id: shortErrorId(eventId) } } });

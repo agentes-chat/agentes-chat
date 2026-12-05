@@ -15,7 +15,7 @@ import { ErrorState } from "@/components/Loading";
 import { createI18n } from "@/i18n";
 import { createVersionWatch, reloadForNewVersion, resetVersionReload, startVersionWatch } from "@/lib/app-version";
 import { catchEarlyErrors, type ErrorSdk, foreignStack, reportError, startErrorReports } from "@/lib/error-reports";
-import { reportContexts } from "@/lib/report-contexts";
+import { laterOsContext, reportContexts } from "@/lib/report-contexts";
 import { Route as RootRoute } from "@/routes/__root";
 import { createFakeApi } from "./fake-api";
 import { renderPage, screen, settle } from "./render";
@@ -591,5 +591,28 @@ describe("where a report comes from", () => {
       os: { name: "Windows" },
       app: { app_name: "agentes.chat desktop", app_version: "1.3.0" },
     });
+  });
+
+  test("where a Chromium browser tells the system's true version, reports say it once it has", async () => {
+    const hints = (platform: string, platformVersion: string) =>
+      Object.defineProperty(navigator, "userAgentData", {
+        configurable: true,
+        value: { platform, getHighEntropyValues: async () => ({ platformVersion }) },
+      });
+    try {
+      hints("Windows", "15.0.0");
+      expect(await laterOsContext({ name: "Windows" })).toEqual({ name: "Windows", version: "11" });
+      hints("Windows", "10.0.0");
+      expect(await laterOsContext({ name: "Windows" })).toEqual({ name: "Windows", version: "10" });
+      hints("Windows", "0.3.0");
+      expect(await laterOsContext({ name: "Windows" })).toBeNull();
+      hints("macOS", "15.1.0");
+      expect(await laterOsContext({ name: "macOS" })).toEqual({ name: "macOS", version: "15.1.0" });
+      // A version already known stays, and a browser that doesn't tell changes nothing.
+      expect(await laterOsContext({ name: "macOS", version: "26.1" })).toBeNull();
+    } finally {
+      delete (navigator as { userAgentData?: unknown }).userAgentData;
+    }
+    expect(await laterOsContext({ name: "Windows" })).toBeNull();
   });
 });

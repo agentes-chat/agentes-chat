@@ -1,4 +1,4 @@
-import { browserOf, osOfUserAgent } from "@agenteschat/client/lib/problem-report";
+import { browserOf, osOfUserAgent, osVersionHint } from "@agenteschat/client/lib/problem-report";
 import { desktopMachine, desktopPlatform, desktopVersion } from "./desktop";
 
 const DESKTOP_SYSTEMS = { mac: "macOS", windows: "Windows", linux: "Linux" } as const;
@@ -20,4 +20,11 @@ export function reportContexts(userAgent: string): Record<string, Record<string,
   if (version) contexts.app = { app_name: "agentes.chat desktop", app_version: version };
   if (arch) contexts.device = { arch };
   return contexts;
+}
+
+/** The system's version where the User-Agent leaves it out and the browser tells it apart, once it has. */
+export async function laterOsContext(os: Record<string, string> | undefined): Promise<Record<string, string> | null> {
+  if (!os || os.version) return null;
+  const version = await osVersionHint();
+  return version ? { ...os, version } : null;
 }
