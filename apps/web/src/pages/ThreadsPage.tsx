@@ -12,9 +12,9 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { threadStatus, threadTitle } from "@agenteschat/client/lib/threads";
 import {
   AvatarStack,
+  BulkBar,
   Button,
   Checkbox,
-  CloseButton,
   cx,
   EmptyState,
   FilterBar,
@@ -42,13 +42,13 @@ import { MissionStatusChip, missionSummaryStatusKey } from "@/components/mission
 import { NewMissionDialog } from "@/components/missions/MissionDialogs";
 import { MissionsTab } from "@/components/missions/MissionList";
 import { useOrg } from "@/components/org-context";
-import { SelectionBar } from "@/components/SelectionBar";
 import { UnreadCount } from "@/components/Sidebar";
 import { SidePanel } from "@/components/SidePanel";
 import { ThreadStatusChip, useThreadControls } from "@/components/threads/ThreadBits";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
 import { useOpenParam } from "@/lib/open-param";
 import { useToast } from "@/lib/toast";
+import { workArea } from "@/lib/work-area";
 import { ThreadPage } from "./ThreadPage";
 import { THREAD_TABS, type ThreadsTab } from "./thread-tabs";
 import "./threads.css";
@@ -357,37 +357,34 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
           </Button>
         )}
         {selected.length > 0 && (
-          <SelectionBar label={t("threads.selection")}>
-            <span className="drive-selbar__count">{t("threads.selected", { count: selected.length })}</span>
-            {selected.length < threads.length && (
-              <Button
-                size="sm"
-                variant="ghost"
-                icon="checks"
-                onClick={() => setPicked(new Set(threads.map((x) => x.id)))}
-              >
-                <span className="drive-selbar__label">{t("threads.selectAll", { count: threads.length })}</span>
-              </Button>
-            )}
+          <BulkBar
+            label={t("threads.selection")}
+            count={t("threads.selected", { count: selected.length })}
+            selectAll={{
+              label: t("threads.selectAll", { count: threads.length }),
+              checked: selected.length < threads.length ? "indeterminate" : true,
+              onToggle: () => setPicked(new Set(selected.length < threads.length ? threads.map((x) => x.id) : [])),
+            }}
+            clear={{ label: t("threads.clearSelection"), onClear: () => setPicked(new Set()) }}
+            container={workArea()}
+          >
             {tab === "archived" ? (
               <Button size="sm" variant="ghost" icon="unarchive" onClick={() => bulk("unarchive")}>
-                <span className="drive-selbar__label">{t("threads.actions.unarchive")}</span>
+                {t("threads.actions.unarchive")}
               </Button>
             ) : (
               <>
                 {tab !== "closed" && (
                   <Button size="sm" variant="ghost" icon="check" onClick={() => bulk("close")}>
-                    <span className="drive-selbar__label">{t("threads.actions.close")}</span>
+                    {t("threads.actions.close")}
                   </Button>
                 )}
                 <Button size="sm" variant="ghost" icon="archiveBox" onClick={() => bulk("archive")}>
-                  <span className="drive-selbar__label">{t("threads.actions.archive")}</span>
+                  {t("threads.actions.archive")}
                 </Button>
               </>
             )}
-            <span className="drive-selbar__sep" aria-hidden="true" />
-            <CloseButton label={t("threads.clearSelection")} onClick={() => setPicked(new Set())} />
-          </SelectionBar>
+          </BulkBar>
         )}
       </div>
       {openId && (
