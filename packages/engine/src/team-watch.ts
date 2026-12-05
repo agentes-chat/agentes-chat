@@ -43,6 +43,7 @@ import { lastGoodRun, outsideRoutineFailure, routineResumeKey } from "./routine-
 import { ROUTINE_FATIGUE_LIMIT } from "./routine-state";
 import { resumeRoutineBySystem } from "./routines";
 import { openOrg } from "./standing";
+import { answeredSql } from "./team-week";
 import {
   agentBudgetState,
   DEFAULT_AGENT_BUDGET_NANO_USD,
@@ -297,10 +298,10 @@ export async function enqueueTeamWatches(db: Database, now: Date = new Date()): 
     },
     {
       // A person's message nobody was given to, just now, in a channel with a responsible agent (`tellNoReply`).
+      // Hourly: a day's pattern told an hour later is as useful, and room talk nobody routes is common.
       from: sql`routing_decisions rd join channels c on c.id = rd.channel_id
-        where rd.org_id = organizations.id and rd.created_at > ${ago(2 * WINDOW_MS)}
+        where rd.org_id = organizations.id and rd.created_at > ${ago(WINDOW_MS * WINDOWS_AN_HOUR)}
           and cardinality(rd.selected_agent_ids) = 0 and c.lead_agent_id is not null`,
-      fresh: sql`true`,
     },
     {
       // Nobody is reminded twice a day: the key is `saidKey(orgId, remindKey(userId, day))`, as `remindUnread` writes it.
@@ -988,9 +989,19 @@ async function tellNoReply(deps: JobDeps, orgId: string, now: Date): Promise<num
     { from: new Date(now.getTime() - DAY_MS), to: now, limit: NO_REPLY_READ },
     now,
   );
-  const messages = (found?.messages ?? []).filter(
+  const unrouted = (found?.messages ?? []).filter(
     (m) => m.authorUserId && (m.outcome === "nobody_picked" || m.outcome === "no_ai"),
   );
+  if (unrouted.length === 0) return 0;
+  // What someone else, a person included, answered is no unanswered message.
+  const answered = new Set(
+    rowsOf<{ id: string }>(
+      await db.execute(sql`select q.id from messages q where q.org_id = ${orgId}
+        and q.created_at >= ${new Date(now.getTime() - DAY_MS).toISOString()}::timestamptz
+        and q.id = any(${`{${unrouted.map((m) => m.id).join(",")}}`}::uuid[]) and ${answeredSql}`),
+    ).map((r) => r.id),
+  );
+  const messages = unrouted.filter((m) => !answered.has(m.id));
   if (messages.length === 0) return 0;
   const [decisions, leads] = await Promise.all([
     db

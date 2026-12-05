@@ -301,8 +301,15 @@ export function explainTools(deps: { ai?: Pick<AiStatusDeps, "gateway" | "machin
           : [],
       ]);
       const agent = agents[0];
-      const where =
-        place[0]?.kind === "channel" ? `#${place[0].name}` : r.target.type === "dm" ? "a DM" : "its conversation";
+      const channel = place[0]?.kind === "channel" ? place[0] : null;
+      const reads = channel ? (await readableChannelIds(db, orgId, person, [channel.id])).has(channel.id) : false;
+      const where = channel
+        ? reads
+          ? `#${channel.name}`
+          : "a channel the person who asked doesn't read"
+        : r.target.type === "dm"
+          ? "a DM"
+          : "its conversation";
       const lines = [
         `Routine "${r.name}" of ${agent ? `${agent.name} (@${agent.handle})` : "an agent that is gone"}, ${r.triggerType === "event" ? `on ${r.event ?? "an event"}` : (r.phrase ?? r.cron ?? "on a schedule")}, reports to ${where}, created by ${creator[0] ?? "someone who left"}.`,
       ];

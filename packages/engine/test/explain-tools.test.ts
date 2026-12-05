@@ -161,6 +161,23 @@ test("explain_routine tells its pause and how each last firing ended, only to wh
   expect(out.content.indexOf("failed,")).toBeLessThan(out.content.indexOf("reported"));
   expect(out.content).not.toContain("Resuma as vendas");
 
+  // A channel the person doesn't read is not named.
+  const board = await createChannel(f.db, f.owner.id, f.org.id, { name: "diretoria", visibility: "private" });
+  await f.db.insert(schema.routines).values({
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    name: "Fechamento",
+    prompt: "Feche o mês",
+    target: { type: "channel", channelId: board.id },
+    triggerType: "schedule",
+    cron: "0 9 1 * *",
+    createdByUserId: bia.id,
+  });
+  const biaAsks = asked(await said(bia.id, "e o fechamento?"));
+  const closing = await tools().routine.execute({ routine: "fechamento" }, biaAsks);
+  expect(closing.content).toContain("reports to a channel the person who asked doesn't read");
+  expect(closing.content).not.toContain("diretoria");
+
   // Two match a part of the name: it asks which. Someone the agent doesn't answer sees none.
   expect((await tools().routine.execute({ routine: "resumo" }, ctx)).content).toContain("2 routines match");
   await f.db

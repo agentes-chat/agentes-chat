@@ -1492,6 +1492,29 @@ describe("messages nobody answered (cause no_reply)", () => {
     expect(await lines()).toHaveLength(1);
   });
 
+  test("messages someone answered, a person included, are not unanswered", async () => {
+    f = await setup({ rightHand: true });
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const sales = await createChannel(f.db, f.owner.id, f.org.id, { name: "vendas" });
+    await f.db.insert(schema.channelMembers).values([
+      { orgId: f.org.id, channelId: sales.id, userId: bia.id },
+      { orgId: f.org.id, channelId: sales.id, agentId: f.agent.id, autoReply: false },
+    ]);
+    await f.db.update(schema.channels).set({ leadAgentId: f.agent.id }).where(eq(schema.channels.id, sales.id));
+    for (let i = 0; i < 2; i++) {
+      const q = await unanswered(bia.id, sales.id);
+      await insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: sales.id,
+        threadId: q.id,
+        author: { type: "person", userId: f.owner.id },
+        body: "vejo sim",
+      });
+    }
+    await runTeamWatch(f.jobDeps, f.org.id, new Date());
+    expect(await lines()).toHaveLength(0);
+  });
+
   test("the reason is the agent's state now: answering on its own, the router read them as needing nobody", async () => {
     f = await setup({ rightHand: true });
     const sales = await createChannel(f.db, f.owner.id, f.org.id, { name: "vendas" });
