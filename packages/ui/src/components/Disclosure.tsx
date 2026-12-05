@@ -7,12 +7,14 @@ import { Button } from "./Button";
  * The one fold ("Advanced", "Details"): what most people never need, behind one line as tall as a settings row that
  * opens it in place. Closed by default, every time. A native `<details>`: the keyboard, screen readers and find-in-page
  * work as they do on any page. `reset` puts "Back to defaults" inside it, under what it holds. `onOpenChange` for a
- * caller that shows more while it is open (an account's bars split by agent).
+ * caller that shows more while it is open (an account's bars split by agent); with `open` too, the caller holds its
+ * state (one fold of several open at a time).
  */
 export function Disclosure({
   summary,
   children,
   defaultOpen = false,
+  open,
   onOpenChange,
   reset,
   className,
@@ -20,6 +22,7 @@ export function Disclosure({
   summary: ReactNode;
   children: ReactNode;
   defaultOpen?: boolean;
+  open?: boolean;
   onOpenChange?: (open: boolean) => void;
   /** "Back to defaults" for what it holds. */
   reset?: { label: string; onReset: () => void; disabled?: boolean };
@@ -28,7 +31,7 @@ export function Disclosure({
   return (
     <details
       className={cx("ac-disclosure", className)}
-      open={defaultOpen || undefined}
+      open={(open ?? defaultOpen) || undefined}
       onToggle={(e) => onOpenChange?.(e.currentTarget.open)}
     >
       <summary className="ac-disclosure__summary">

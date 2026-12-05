@@ -377,8 +377,6 @@ export {
   SettingNote,
   SettingRow,
   type SettingRowProps,
-  SettingsMore,
-  SettingsSection,
 } from "./components/Settings";
 export { SettingsPath } from "./components/SettingsPath";
 export {

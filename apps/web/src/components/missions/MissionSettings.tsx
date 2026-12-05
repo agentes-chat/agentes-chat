@@ -19,12 +19,12 @@ import {
   Chip,
   CloseButton,
   DetailsDialog,
+  Disclosure,
   Icon,
   OptionList,
+  Section,
   SettingNote,
   SettingRow,
-  SettingsMore,
-  SettingsSection,
   Switch,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -181,7 +181,13 @@ function SettingsBody({
 
   return (
     <div className="mi-cfg__body">
-      <SettingsSection title={t("missions.commandApproval.label")} description={t("missions.settings.autonomy.sub")}>
+      <Section
+        title={t("missions.commandApproval.label")}
+        info={{
+          name: t("common.about", { label: t("missions.commandApproval.label") }),
+          text: t("missions.settings.autonomy.sub"),
+        }}
+      >
         {!m.canAct && <SettingNote icon="lock">{t("missions.settings.readOnly")}</SettingNote>}
         <OptionList
           aria-label={t("missions.commandApproval.label")}
@@ -205,9 +211,15 @@ function SettingsBody({
         <SettingNote icon="clock" quiet>
           {t("missions.settings.autonomy.stats", stats)}
         </SettingNote>
-      </SettingsSection>
+      </Section>
 
-      <SettingsSection title={t("missions.settings.rules.title")} description={t("missions.settings.rules.sub")}>
+      <Section
+        title={t("missions.settings.rules.title")}
+        info={{
+          name: t("common.about", { label: t("missions.settings.rules.title") }),
+          text: t("missions.settings.rules.sub"),
+        }}
+      >
         {data && data.rules.length > 0 ? (
           <ul className="ac-setlist" aria-label={t("missions.settings.rules.title")}>
             {data.rules.map((r) => {
@@ -241,9 +253,9 @@ function SettingsBody({
             {t("missions.settings.rules.emptyText")}
           </div>
         )}
-      </SettingsSection>
+      </Section>
 
-      <SettingsSection title={t("missions.settings.defaults.title", g)}>
+      <Section title={t("missions.settings.defaults.title", g)}>
         <SettingRow
           title={t("missions.settings.defaults.startWith", { value: name(mode) })}
           status={
@@ -272,17 +284,15 @@ function SettingsBody({
         {agentDefault && !isDefault && !agentDefault.canSet && (
           <SettingNote icon="lock">{t("missions.settings.defaults.cannot", g)}</SettingNote>
         )}
-      </SettingsSection>
+      </Section>
 
-      <SettingsMore
-        title={t("missions.settings.more.title")}
-        description={t("missions.settings.more.sub")}
-        open={more}
-        onOpenChange={setMore}
-      >
-        <SettingsSection
+      <Disclosure summary={t("missions.settings.more.title")} open={more} onOpenChange={setMore}>
+        <Section
           title={t("missions.settings.executor.title")}
-          description={t("missions.settings.executor.sub")}
+          info={{
+            name: t("common.about", { label: t("missions.settings.executor.title") }),
+            text: t("missions.settings.executor.sub"),
+          }}
         >
           <OptionList
             aria-label={t("missions.settings.executor.title")}
@@ -342,8 +352,8 @@ function SettingsBody({
           <SettingNote icon={started ? "lock" : "clock"}>
             {started ? t("missions.settings.executor.locked") : t("missions.settings.executor.open")}
           </SettingNote>
-        </SettingsSection>
-        <SettingsSection title={t("missions.settings.recovery.title")}>
+        </Section>
+        <Section title={t("missions.settings.recovery.title")}>
           <SettingRow
             title={t("missions.settings.recovery.label")}
             hint={{
@@ -364,8 +374,8 @@ function SettingsBody({
               }
             />
           </SettingRow>
-        </SettingsSection>
-      </SettingsMore>
+        </Section>
+      </Disclosure>
     </div>
   );
 }

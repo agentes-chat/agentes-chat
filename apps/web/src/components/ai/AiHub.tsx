@@ -45,9 +45,9 @@ import {
   ProviderLogo,
   planLevel,
   planLine,
+  Section,
   Select,
   SettingRow,
-  SettingsSection,
   Switch,
 } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
@@ -362,7 +362,7 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
       <Locked when={save.isPending}>
         <div className="ac-dialog__body">
           <AccountNotes logins={logins} />
-          <SettingsSection title={t("aiHub.detail.limits")}>
+          <Section title={t("aiHub.detail.limits")}>
             {a.usage ? (
               <PlanMeter usage={a.usage} text={text} />
             ) : (
@@ -372,8 +372,8 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
                   : t("aiAccounts.useReason.signed_out")}
               </p>
             )}
-          </SettingsSection>
-          <SettingsSection title={t("aiHub.detail.permissions")}>
+          </Section>
+          <Section title={t("aiHub.detail.permissions")}>
             {rows.map(({ which, may }) => {
               const p = a.permissions[which];
               const name = t(`aiHub.detail.${which}`);
@@ -403,7 +403,7 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
                 </SettingRow>
               );
             })}
-          </SettingsSection>
+          </Section>
         </div>
       </Locked>
       {picking && (
@@ -531,7 +531,7 @@ function OrderDialog({ hub, onClose }: { hub: AiHub; onClose: () => void }) {
         {groups.map((g) => (
           <OrderGroup key={`${g.machineId}:${g.kind}`} group={g} computer={several} />
         ))}
-        <section className="ac-setsec">
+        <Section divider>
           <SettingRow
             title={t("aiHub.order.fallback")}
             hint={{
@@ -547,7 +547,7 @@ function OrderDialog({ hub, onClose }: { hub: AiHub; onClose: () => void }) {
               onCheckedChange={(on) => fallback.mutate(on, { onError: (e) => toast.show(errorText(t, e), "error") })}
             />
           </SettingRow>
-        </section>
+        </Section>
       </div>
     </Dialog>
   );

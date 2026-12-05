@@ -624,11 +624,8 @@ html:not([data-pointer]) .consult-pair__row:focus-visible {
   color: var(--attention);
 }
 /* What each run of its routine is told, folded under its line. */
-.waitcard__prompt > summary {
-  cursor: pointer;
-}
-.waitcard__prompt > p {
-  margin: 4px 0 0;
+.waitcard__prompt p {
+  margin: 0;
   white-space: pre-wrap;
 }
 /* Under the request card's well, on its 4px grid. */
@@ -1500,7 +1497,7 @@ span.work-line {
 }
 /* What a form brings of its own to a `Locked`, outside the kit's disabled looks. */
 .ac-locked:disabled :is(button, input, textarea):not([class^="ac-"], [class*=" ac-"], .ac-input-affix input),
-.ac-locked:disabled :is(.ac-recur__day, .ac-token__remove, .ac-searchfield__clear, .ac-setmore__toggle) {
+.ac-locked:disabled :is(.ac-recur__day, .ac-token__remove, .ac-searchfield__clear) {
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -6031,17 +6028,6 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.cflow__more summary {
-  cursor: pointer;
-  color: var(--ink-muted);
-  font-size: 13px;
-  width: fit-content;
-  border-radius: var(--radius-sm);
-}
-html:not([data-pointer]) .cflow__more summary:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
 }
 .cflow__key {
   display: flex;
@@ -12729,12 +12715,8 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   }
 }
 /* A learned item's technical detail, folded under its plain summary */
-.agp-mem__details > summary {
-  cursor: pointer;
-  width: fit-content;
-}
-.agp-mem__details > p {
-  margin: 4px 0 0;
+.agp-mem__details p {
+  margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

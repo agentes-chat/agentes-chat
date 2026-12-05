@@ -32,6 +32,7 @@ import {
   Chip,
   type ChipProps,
   CloseButton,
+  Disclosure,
   EmptyState,
   GroupHeading,
   Icon,
@@ -373,11 +374,7 @@ function AuditPanel({ row, onClose }: { row: AuditRow; onClose: () => void }) {
             <KeyValues entries={changeDetails} />
           </div>
         )}
-        <details className="audit-panel__tech">
-          <summary>
-            <Icon name="chevronRight" size={14} />
-            {t("audit.panel.tech")}
-          </summary>
+        <Disclosure summary={t("audit.panel.tech")} className="audit-panel__tech">
           <dl>
             <dt>{t("audit.panel.techAction")}</dt>
             <dd>{row.action}</dd>
@@ -408,7 +405,7 @@ function AuditPanel({ row, onClose }: { row: AuditRow; onClose: () => void }) {
             <dt>{t("audit.panel.techId")}</dt>
             <dd>{row.id}</dd>
           </dl>
-        </details>
+        </Disclosure>
       </div>
 
       {(row.channel || row.approval?.status === "pending") && (

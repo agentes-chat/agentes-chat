@@ -12693,29 +12693,6 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
   font-weight: 650;
   letter-spacing: -0.015em;
 }
-.ac-setsec {
-  padding: 24px 0;
-  border-top: 1px solid var(--line);
-}
-.ac-setsec:first-child {
-  border-top: 0;
-  padding-top: 20px;
-}
-.ac-setsec__head {
-  margin-bottom: 12px;
-}
-.ac-setsec__title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-}
-.ac-setsec__desc {
-  margin: 2px 0 0;
-  font-size: 13px;
-  color: var(--muted);
-  max-width: 62ch;
-}
 /* Small text's own 13/18 line wherever it sits: a dialog's or a page's 22px line spreads a note's lines apart. */
 .ac-setnote {
   margin: 12px 0 0;
@@ -12875,73 +12852,20 @@ label.ac-setrow__title {
   max-width: 100%;
   margin-left: auto;
 }
-.ac-setmore__toggle {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  margin: -8px -12px;
-  width: calc(100% + 24px);
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  color: inherit;
-  font: inherit;
-}
-.ac-setmore__toggle:hover {
-  background: var(--plate-soft);
-}
-html:not([data-pointer]) .ac-setmore__toggle:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-.ac-setmore__text {
-  flex: 1;
-  min-width: 0;
-}
-.ac-setmore__title {
-  display: block;
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-}
-.ac-setmore__desc {
-  display: block;
-  font-size: 13px;
-  color: var(--muted);
-}
-.ac-setmore__chev {
-  color: var(--faint);
-  transition: transform 0.25s var(--out);
-}
-.ac-setmore__toggle[aria-expanded="true"] .ac-setmore__chev {
-  transform: rotate(180deg);
-}
-.ac-setmore__body > .ac-setsec:first-child {
-  border-top: 0;
-  padding-top: 24px;
-}
-.ac-setmore__body > .ac-setsec:last-child {
-  padding-bottom: 0;
-}
 @media (max-width: 760px) {
   .ac-setrow {
     align-items: flex-start;
   }
 }
-/* Enter motion for the live note and the expanded "more" body: only without reduced motion. */
+/* Enter motion for the live note: only without reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .ac-setnote--live,
-  .ac-setmore__body {
+  .ac-setnote--live {
     animation: ac-fade-up 200ms var(--out) both;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .ac-optrow,
-  .ac-optrow__lead,
-  .ac-setmore__chev {
+  .ac-optrow__lead {
     transition: none;
   }
 }

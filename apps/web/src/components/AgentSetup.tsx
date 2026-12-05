@@ -69,6 +69,7 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   Field,
   gradientOf,
   Icon,
@@ -1273,11 +1274,7 @@ function HowDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
         </Field>
       )}
       {picksModel && (
-        <details className="setup-dlg__more">
-          <summary>
-            <Icon name="chevronDown" size={16} />
-            {t("agentSetup.how.more")}
-          </summary>
+        <Disclosure summary={t("agentSetup.how.more")} className="setup-dlg__more">
           <Field
             label={t("agentSetup.how.model")}
             hint={{ name: t("common.about", { label: t("agentSetup.how.model") }), text: t("brain.auto.hint") }}
@@ -1293,7 +1290,7 @@ function HowDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
               ]}
             />
           </Field>
-        </details>
+        </Disclosure>
       )}
     </StepDialog>
   );

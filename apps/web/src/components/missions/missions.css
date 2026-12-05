@@ -1656,7 +1656,7 @@ html:not([data-pointer]) .mi-quiet:focus-visible {
 .mi-cfg__body {
   padding-bottom: 8px;
 }
-.mi-cfg__body .ac-setsec > .ac-field,
+.mi-cfg__body .ac-section > .ac-field,
 .mi-cfg__computer {
   margin-top: var(--form-gap);
 }

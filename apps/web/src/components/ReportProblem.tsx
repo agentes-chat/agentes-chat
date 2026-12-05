@@ -12,8 +12,8 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   Field,
-  Icon,
   Input,
   Skeleton,
   Textarea,
@@ -188,13 +188,9 @@ export function ReportProblemDialog({
           />
         </Field>
         {data && (
-          <details className="report-problem__all">
-            <summary>
-              <Icon name="chevronRight" size={14} />
-              {t("problemReport.showAll")}
-            </summary>
+          <Disclosure summary={t("problemReport.showAll")} className="report-problem__all">
             <pre className="report-problem__text">{problemReportCopy(data.text, note, replyTo)}</pre>
-          </details>
+          </Disclosure>
         )}
       </DialogBody>
       <DialogFooter

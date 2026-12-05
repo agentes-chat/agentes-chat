@@ -86,19 +86,6 @@
   min-width: 0;
 }
 
-/* The detail: one section rhythm, the divider in the middle of its room (20 above and under it). */
-.aa-detail .ac-dialog__body:has(> .ac-setsec) {
-  gap: 0;
-}
-.aa-detail .ac-setsec {
-  padding-block: 20px;
-}
-.aa-detail .ac-setsec:first-child {
-  padding-top: 0;
-}
-.aa-detail .ac-setsec:last-child {
-  padding-bottom: 0;
-}
 .aa-detail .ac-setrow__text {
   flex-basis: 140px;
 }
@@ -152,10 +139,6 @@
 }
 .ac-dialog.aa-order .plan-row[data-skipped] .plan-row__title {
   color: var(--ink-muted);
-}
-.ac-dialog.aa-order .ac-setsec {
-  margin-top: 20px;
-  padding: 20px 0 0;
 }
 
 @media (max-width: 560px) {
