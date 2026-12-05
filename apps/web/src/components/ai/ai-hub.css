@@ -93,10 +93,6 @@
   margin-top: var(--space-4);
 }
 
-/* Ordem de uso: a box per maker and computer, its rows numbered; no ring while a row moves (only the keys' focus). */
-.ac-dialog.aa-order .ac-dialog__body {
-  gap: 0;
-}
 .ac-dialog.aa-order .plan-order {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);

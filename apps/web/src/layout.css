@@ -1501,10 +1501,6 @@ span.work-line {
   cursor: not-allowed;
   opacity: 0.6;
 }
-/* Above a footer's line, the add row keeps its air (last in the dialog, the list's own edge does). */
-.ac-dialog__list:is(:not(:last-child), .ac-locked:not(:last-child) > *):has(> .member-row--add:last-child) {
-  padding-bottom: 16px;
-}
 html:not([data-pointer]) .member-row--add:focus-visible {
   outline: none;
   box-shadow: var(--field-ring);
@@ -3052,10 +3048,6 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .chart-card__body {
   padding: 8px 16px 16px;
 }
-.chart-viewer__body.ac-dialog__body {
-  gap: 20px;
-  padding-top: 16px;
-}
 .chart-cells {
   display: block;
   image-rendering: pixelated;
@@ -3869,9 +3861,6 @@ body:has(.drive-selbar) .ac-toasts {
    room over a footer's line is for a body that ends in words or fields). */
 .ac-dialog__body > .people-picker:last-child .people-picker__results {
   border-bottom: 0;
-}
-.ac-dialog__body:has(> .people-picker:last-child):has(+ .ac-dialog__foot--bar) {
-  padding-bottom: 4px;
 }
 
 /*
@@ -5349,10 +5338,8 @@ html:not([data-pointer]) .settings__link:focus-visible {
  */
 .ac-dialog.catalog {
   height: min(740px, calc(100dvh - 48px));
-  --dialog-pad: 28px;
 }
 .catalog .ac-dialog__head {
-  padding-bottom: 14px;
   /* For its title's type (30px on 33px, 24px at phone width), measured as the app's 18/24 one is (styles.css). */
   --title-cap-mid: 0.88px;
 }
@@ -5637,7 +5624,6 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
  */
 .ac-dialog.catalog-svc {
   overflow: hidden;
-  --dialog-pad: 24px;
 }
 /* Behind the head (z-index -1 inside the dialog's own stacking context): the head's icon overlaps its edge. */
 .catalog-svc .catalog-feat__sky {
@@ -5778,11 +5764,7 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
     align-self: flex-start;
     max-width: 100%;
   }
-  .ac-dialog.catalog {
-    --dialog-pad: 16px;
-  }
   .catalog .ac-dialog__head {
-    padding-bottom: 12px;
     --title-cap-mid: 0.51px;
   }
   .catalog .ac-dialog__title {
@@ -9133,9 +9115,6 @@ html:not([data-pointer]) .sky-welcome__close:focus-visible {
     /* biome-ignore lint/suspicious/noDuplicateProperties: dvh with a vh fallback for older browsers */
     height: calc(100dvh - 32px - var(--window-top));
     max-height: none;
-  }
-  .artifact-sheet--image .ac-details__body {
-    padding-top: 12px;
   }
 }
 .ac-details__body > .artifact-viewer--image {
@@ -16979,9 +16958,6 @@ html:not([data-pointer]) .store-back:focus-visible {
 .store-dialog .cflow__title > :last-child {
   font: 650 24px / 30px var(--font-display, var(--font-sans));
   letter-spacing: -0.01em;
-}
-.store-dialog .ac-dialog__desc {
-  margin-top: -6px;
 }
 /* A service's dialog in the store: the strip, what agents could do, what connecting changes, one under another. */
 .store-dialog__body {
