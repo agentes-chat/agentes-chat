@@ -17287,6 +17287,7 @@
       "agentNotInChannel": "Voeg de agent eerst toe aan het gesprek.",
       "githubRepoInvalid": "Schrijf elke repository als eigenaar/naam ({{repo}} is er geen).",
       "githubAuthorInvalid": "{{login}} is geen GitHub-gebruikersnaam. Controleer hoe het geschreven is.",
+      "slackChannelInvalid": "{{channel}} is geen Slack-kanaal-ID. Kopieer het uit de Info van het kanaal, zoals C0123ABCD.",
       "githubRepoNotAllowed": "De agent mag {{repo}} niet gebruiken. Voeg het toe aan de repository's van de agent, of haal het hier weg.",
       "webhookPaused": "Zet de routine aan om hem te testen.",
       "groupByInvalid": "Typ een pad zoals conversation.id, met een veldnaam tussen elke punt.",
