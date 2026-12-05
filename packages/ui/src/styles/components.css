@@ -12864,6 +12864,11 @@ label.ac-setrow__title {
 .ac-setrow--lead > .ac-setrow__text {
   flex-basis: 180px;
 }
+/* A switch or a chevron is small: it keeps the words' line down to 160px of words, at 320 too, instead of a line of its
+   own under them. */
+.ac-setrow:is(.ac-setrow--toggle, .ac-setrow--open) > .ac-setrow__text {
+  flex-basis: 160px;
+}
 /* What opens under the row: its own line, from the row's start edge, the row's full width, its parts 12 apart. */
 .ac-setrow__under {
   flex: 1 1 100%;
