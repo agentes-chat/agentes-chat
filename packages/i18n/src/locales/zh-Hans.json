@@ -19515,12 +19515,14 @@
           "notLent": "例行工作没有借出 {{keys}}",
           "computer": "电脑无法接收它的 Vault 密钥",
           "vaultOff": "此智能体的“查看 Vault”已关闭",
+          "creator": "例行工作的创建者已不再有“创建例行工作”权限",
           "vault": "Vault 没有为这次运行提供 {{keys}}"
         },
         "fix": {
           "notLent": "在例行工作的“使用的 Vault 密钥”中添加它。",
           "computer": "请确认电脑已开机，且 agentes.chat 程序是最新版本。",
           "vaultOff": "在智能体的工具中打开“查看 Vault”。",
+          "creator": "请给此人一个带有“创建例行工作”的角色。",
           "vault": "请在设置的 Vault 中确认密钥已与此智能体共享。"
         }
       },

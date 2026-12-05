@@ -24,7 +24,7 @@ import { APPROVAL_DETAIL_CHARS, actionHash } from "./tools/gateway";
 import { canonicalJson } from "./tools/json-schema";
 import { approvalsLevelOf } from "./tools/run-policy";
 import { grantedScopeKeys, isAllowed, toolAccess, VAULT_LIST_TOOL, VAULT_READ_SCOPE } from "./tools/scopes";
-import { recordVaultUse, releaseVaultKeys, type VaultDeps } from "./vault";
+import { recordVaultUse, releaseVaultKeys, type VaultDeps, vaultPersonOfRun } from "./vault";
 
 const { agentRuns, agentRunSteps, agents, approvals } = schema;
 
@@ -41,7 +41,7 @@ export interface OwnMcpWithheld {
   every?: true;
 }
 
-export type OwnMcpLeftOutReason = "app" | "not_lent" | "computer" | "vault_off" | "vault";
+export type OwnMcpLeftOutReason = "app" | "not_lent" | "computer" | "vault_off" | "creator" | "vault";
 
 type Refusal = Pick<OwnMcpWithheld, "why" | "reason">;
 
@@ -78,10 +78,12 @@ export async function ownMcpFields(
   const own = await agentOwnMcp(deps.db, turn);
   if (!own) return {};
   const withhold = async (withheld: OwnMcpWithheld[]) => {
-    // Once a run: each of its turns asks again, and people read one line per server, not one per turn.
-    if (!warm && withheld.length > 0 && !(await ownMcpNoted(deps.db, turn.runId))) {
+    // Each server once a run: each of its turns asks again, and people read one line per server, not one per turn.
+    const noted = !warm && withheld.length > 0 ? await ownMcpNoted(deps.db, turn.runId) : null;
+    const fresh = noted ? withheld.filter((w) => !noted.has(w.name)) : [];
+    if (fresh.length > 0) {
       const run = { id: turn.runId, orgId: turn.orgId };
-      await addRunStep(deps.db, run, "context", { ownMcpMissing: withheld }).catch(() => {});
+      await addRunStep(deps.db, run, "context", { ownMcpMissing: fresh }).catch(() => {});
     }
     return withheld.length > 0 ? { withheld } : {};
   };
@@ -129,10 +131,10 @@ export async function ownMcpFields(
   return { localMcp: { servers, ...(sealed ? { keyId: sealed.keyId } : {}) }, ...(await withhold(withheld)) };
 }
 
-/** Whether the run's trail already says which of these servers it left out (`ownMcpMissing`). */
+/** The servers the run's trail already says it left out (`ownMcpMissing`). */
 async function ownMcpNoted(db: Database, runId: string) {
-  const [noted] = await db
-    .select({ seq: agentRunSteps.seq })
+  const rows = await db
+    .select({ missing: sql<{ name?: unknown }[]>`${agentRunSteps.data}->'ownMcpMissing'` })
     .from(agentRunSteps)
     .where(
       and(
@@ -140,9 +142,8 @@ async function ownMcpNoted(db: Database, runId: string) {
         eq(agentRunSteps.kind, "context"),
         sql`${agentRunSteps.data}->'ownMcpMissing' is not null`,
       ),
-    )
-    .limit(1);
-  return noted !== undefined;
+    );
+  return new Set(rows.flatMap((r) => (Array.isArray(r.missing) ? r.missing.map((m) => m?.name) : [])));
 }
 
 /** The keys of `keyed` sealed for the computer, and why a server's picked keys weren't (`refused`, by server). */
@@ -175,6 +176,14 @@ async function sealKeys(
   const run = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId };
   const lent = await routineLends(deps.db, run);
   const release = (names: string[]) => releaseVaultKeys(vault, run, names, { ownMcp: true });
+  // A webhook routine's creator who may no longer manage routines gets no key: said as that, not as a missing key.
+  const refusal = async (error: unknown): Promise<Refusal> =>
+    (await vaultPersonOfRun(deps.db, run, { ownMcp: true })).creatorMayNotManageRoutines
+      ? {
+          why: "the routine's creator may no longer create routines, so its webhook runs get none of their keys",
+          reason: "creator",
+        }
+      : { why: error instanceof Error ? error.message : "its Vault keys couldn't be released", reason: "vault" };
   const released: { server: string; keys: { name: string; value: string; itemId: string }[] }[] = [];
   for (const s of keyed) {
     const names = s.keys ?? [];
@@ -186,11 +195,8 @@ async function sealKeys(
       continue;
     }
     const keys = names.length
-      ? await release(names).catch((error: unknown) => {
-          refused.set(s.name, {
-            why: error instanceof Error ? error.message : "its Vault keys couldn't be released",
-            reason: "vault",
-          });
+      ? await release(names).catch(async (error: unknown) => {
+          refused.set(s.name, await refusal(error));
           return null;
         })
       : [];

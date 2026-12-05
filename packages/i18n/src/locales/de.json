@@ -20133,12 +20133,14 @@
           "notLent": "die Routine leiht {{keys}} nicht aus",
           "computer": "der Computer konnte seine Vault-Schlüssel nicht annehmen",
           "vaultOff": "Vault sehen ist für diesen Agenten aus",
+          "creator": "der Ersteller der Routine hat Routinen erstellen nicht mehr",
           "vault": "der Vault hat {{keys}} für diesen Lauf nicht freigegeben"
         },
         "fix": {
           "notLent": "Füge ihn in der Routine unter Vault-Schlüssel, die sie nutzt, hinzu.",
           "computer": "Prüfe, ob der Computer an ist und sein agentes.chat-Programm aktuell ist.",
           "vaultOff": "Schalte Vault sehen in den Tools des Agenten ein.",
+          "creator": "Gib ihm eine Rolle mit Routinen erstellen.",
           "vault": "Prüfe unter Einstellungen, Vault, ob der Schlüssel mit diesem Agenten geteilt ist."
         }
       },

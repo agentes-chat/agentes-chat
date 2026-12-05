@@ -1712,7 +1712,12 @@ test("a routine's run loads the agent's own MCP servers with their Vault keys wh
   const refused = await fields(brunosRun);
   expect(refused?.localMcp?.servers).toEqual([]);
   expect(refused?.withheld).toEqual([
-    { name: "acme", why: expect.stringContaining("ACME_API_KEY"), reason: "vault", keys: ["ACME_API_KEY"] },
+    {
+      name: "acme",
+      why: expect.stringContaining("may no longer create routines"),
+      reason: "creator",
+      keys: ["ACME_API_KEY"],
+    },
   ]);
   const routinesRole = await createRole(f.db, f.owner.id, f.org.id, {
     name: "Routines",

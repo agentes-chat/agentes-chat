@@ -21424,12 +21424,14 @@
           "notLent": "rutyna nie użycza {{keys}}",
           "computer": "komputer nie mógł przyjąć kluczy z Vault",
           "vaultOff": "Wgląd w Vault jest wyłączony dla tego agenta",
+          "creator": "twórca rutyny nie ma już uprawnienia Tworzenie rutyn",
           "vault": "Vault nie wydał {{keys}} dla tego uruchomienia"
         },
         "fix": {
           "notLent": "Dodaj go w rutynie, w sekcji Klucze z Vault, których używa.",
           "computer": "Sprawdź, czy komputer jest włączony, a program agentes.chat zaktualizowany.",
           "vaultOff": "Włącz Wgląd w Vault w narzędziach agenta.",
+          "creator": "Nadaj tej osobie rolę z uprawnieniem Tworzenie rutyn.",
           "vault": "Sprawdź w Ustawieniach, Vault, czy klucz jest udostępniony temu agentowi."
         }
       },

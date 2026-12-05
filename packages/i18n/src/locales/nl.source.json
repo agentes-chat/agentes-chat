@@ -49510,6 +49510,9 @@
   "chat.work.leftOut.why.vaultOff": {
     "value": "See the Vault is off for this agent"
   },
+  "chat.work.leftOut.why.creator": {
+    "value": "the routine's creator no longer has Create routines"
+  },
   "chat.work.leftOut.why.vault": {
     "value": "the Vault didn't release {{keys}} for this run"
   },
@@ -49521,6 +49524,9 @@
   },
   "chat.work.leftOut.fix.vaultOff": {
     "value": "Turn on See the Vault in the agent's tools."
+  },
+  "chat.work.leftOut.fix.creator": {
+    "value": "Give them a role with Create routines."
   },
   "chat.work.leftOut.fix.vault": {
     "value": "Check in Settings, Vault that the key is shared with this agent."

@@ -20047,12 +20047,14 @@
           "notLent": "rutin {{keys}} anahtarını ödünç vermiyor",
           "computer": "bilgisayar Vault anahtarlarını alamadı",
           "vaultOff": "bu ajan için Vault'u görme kapalı",
+          "creator": "rutini oluşturan kişide artık Rutin oluşturma izni yok",
           "vault": "Vault bu çalışma için {{keys}} anahtarını vermedi"
         },
         "fix": {
           "notLent": "Rutinde Kullandığı Vault anahtarları bölümüne ekleyin.",
           "computer": "Bilgisayarın açık ve agentes.chat programının güncel olduğunu kontrol edin.",
           "vaultOff": "Ajanın araçlarında Vault'u görme özelliğini açın.",
+          "creator": "Bu kişiye Rutin oluşturma izni olan bir rol verin.",
           "vault": "Ayarlar, Vault bölümünde anahtarın bu ajanla paylaşıldığını kontrol edin."
         }
       },

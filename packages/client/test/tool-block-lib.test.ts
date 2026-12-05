@@ -966,11 +966,13 @@ describe("the agent's own MCP servers a run left out", () => {
       // Saved before the entries carried a reason: no line.
       missing(3, [{ name: "legacy", why: "…" }]),
       missing(4, [{ name: "every server of the computer's owner", why: "…", reason: "app", every: true }]),
+      missing(5, [{ name: "tracker", why: "…", reason: "creator", keys: ["TRACKER_TOKEN"] }]),
     ]);
     expect(work.leftOut.map((l) => leftOutLine(i18n.t, l))).toEqual([
       "Left out: acme (the routine doesn't lend ACME_API_KEY). Add it under Vault keys it uses in the routine.",
       "Left out: notes (See the Vault is off for this agent). Turn on See the Vault in the agent's tools.",
       "Left out: the computer owner's MCP servers (an integration app's message started this run)",
+      "Left out: tracker (the routine's creator no longer has Create routines). Give them a role with Create routines.",
     ]);
     expect(work.steps).toEqual([]);
   });

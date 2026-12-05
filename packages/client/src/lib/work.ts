@@ -117,6 +117,7 @@ const LEFT_OUT = {
   not_lent: "notLent",
   computer: "computer",
   vault_off: "vaultOff",
+  creator: "creator",
   vault: "vault",
 } as const;
 type LeftOutReason = keyof typeof LEFT_OUT;
