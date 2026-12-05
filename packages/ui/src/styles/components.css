@@ -12869,7 +12869,13 @@ label.ac-setrow__title {
   flex: none;
   display: inline-flex;
   align-items: center;
-  height: 1lh;
+  /* Browsers without the lh unit: the page's 22px line. */
+  height: 22px;
+}
+@supports (top: 1lh) {
+  .ac-setrow__lead {
+    height: 1lh;
+  }
 }
 .ac-setrow--lead > .ac-setrow__text {
   flex-basis: 180px;
@@ -12946,7 +12952,7 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
 }
 .ac-setrow--toggle :is(.ac-hint, .ac-setrow__status, .ac-setrow__end, .ac-setrow__under) {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-raised);
 }
 .ac-setrow--toggle:has(.ac-switch:disabled) .ac-setrow__hit {
   cursor: default;
