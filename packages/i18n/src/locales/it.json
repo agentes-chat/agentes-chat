@@ -1768,7 +1768,7 @@
       "leadLink": "Condividi con loro il link di invito.",
       "emails": "Email",
       "placeholder": "nome@azienda.com",
-      "more": "Altre email…",
+      "more": "Altre email",
       "emailsHint": "Ogni persona riceve un invito via email ed entra subito.",
       "invalidHelp": "Controlla le email segnate: non verranno invitate.",
       "sent": "invitato",
@@ -3942,6 +3942,10 @@
     "signedOut_female": "{{name}} non risponderà perché la sua IA è disconnessa.",
     "signedOutAccount": "{{name}} non può pensare: {{account}} è disconnesso.",
     "signedOutVia": "{{account}} è disconnesso: per ora {{name}} pensa con {{via}}.",
+    "accountOnHold": "{{name}} non risponderà: Claude ha sospeso l’account.",
+    "heldAccount": "{{name}} non può pensare: Claude ha sospeso {{account}}.",
+    "heldVia": "Claude ha sospeso {{account}}: per ora {{name}} pensa con {{via}}.",
+    "heldSwitch": "Scegli un altro account",
     "notSignedIn": {
       "claude_code": "Claude Code non ha effettuato l'accesso su questo computer. Collega un account Claude nella pagina di {{name}}.",
       "claude_code_female": "Claude Code non ha effettuato l'accesso su questo computer. Collega un account Claude nella pagina di {{name}}.",
@@ -6013,6 +6017,9 @@
       "sign_in_soon_one": "L'accesso di {{names}} termina entro 3 giorni. Accedi di nuovo prima.",
       "sign_in_soon_many": "Gli accessi di {{names}} terminano entro 3 giorni. Accedi di nuovo prima.",
       "sign_in_soon_other": "Gli accessi di {{names}} terminano entro 3 giorni. Accedi di nuovo prima.",
+      "sign_in_hold_one": "Claude ha sospeso {{names}}. Fai ricorso, o scegli un altro account per i suoi agenti.",
+      "sign_in_hold_many": "Claude ha sospeso {{names}}. Fai ricorso, o scegli altri account per i loro agenti.",
+      "sign_in_hold_other": "Claude ha sospeso {{names}}. Fai ricorso, o scegli altri account per i loro agenti.",
       "connector_one": "{{names}} va ricollegato.",
       "connector_many": "{{names}} vanno ricollegati.",
       "connector_other": "{{names}} vanno ricollegati.",
@@ -6034,6 +6041,7 @@
       "ownSignIn": "{{cli}} su {{computer}}",
       "act": {
         "sign_in": "Accedi di nuovo",
+        "held": "Vedi l’account",
         "reconnect": "Ricollega",
         "budget": "Aumenta il budget",
         "computer": "Cambia computer"
@@ -8564,7 +8572,7 @@
       "title": "Invita in {{org}}",
       "titlePersonal": "Invita qualcuno nel tuo spazio di lavoro",
       "emails": "Email",
-      "moreEmails": "Altre email…",
+      "moreEmails": "Altre email",
       "checkMarked": "Controlla le email segnate: non riceveranno l'invito.",
       "pasteHelp": "Incolla una lista, se vuoi: virgole, spazi o una per riga.",
       "leftOut": "Chi è già dentro o ha già un invito resta fuori.",
@@ -8765,9 +8773,9 @@
     "channelsHintPersonal": "Dove la persona entra subito.",
     "agents": "Agenti",
     "agentsHint": "Con chi lavora la persona. Stanno in cima alla sua lista. Un agente limitato inizia a risponderle.",
-    "addChannel": "Aggiungi un canale…",
-    "addChannelPersonal": "Aggiungi una conversazione…",
-    "addAgent": "Aggiungi un agente…",
+    "addChannel": "Aggiungi un canale",
+    "addChannelPersonal": "Aggiungi una conversazione",
+    "addAgent": "Aggiungi un agente",
     "noChannel": "Nessun canale con “{{query}}”.",
     "noChannels": "Non ci sono ancora altri canali.",
     "noAgent": "Nessun agente con “{{query}}”.",
@@ -12157,8 +12165,16 @@
     }
   },
   "aiAccounts": {
+    "held": {
+      "state": "Sospeso",
+      "note": "{{maker}} ha sospeso questo account. Fai ricorso, o scegli un altro account per i suoi agenti.",
+      "appeal": "Fai ricorso",
+      "retry": "Riprova",
+      "retried": "Il prossimo messaggio riprova questo account."
+    },
     "useReason": {
       "signed_out": "Disconnesso",
+      "held": "Sospeso",
       "owner_left": "{{owner}} ha lasciato il workspace",
       "owner_only": "Lo usa solo {{owner}}",
       "not_allowed": "Non aperto ai tuoi agenti"
@@ -12307,7 +12323,7 @@
       "disconnected": "{{label}} scollegato.",
       "useFor": "Usa anche per {{name}}",
       "useFor_female": "Usa anche per {{name}}",
-      "useForMenu": "Usa per…",
+      "useForMenu": "Usa per",
       "useAll": "Usa su tutti gli agenti",
       "useAllTitle": "Usa {{plan}} su tutti gli agenti",
       "useAllSub": "Scegli il modello che useranno con questa chiave.",
@@ -12670,6 +12686,55 @@
       "record": "Registra un messaggio",
       "ownerPhone": "Sceglilo in Impostazioni › Voce sul web o nell'app desktop. Fino ad allora, i messaggi vocali vanno come audio che tutti possono ascoltare, e gli agenti non li sentono."
     }
+  },
+  "voiceSetup": {
+    "title": "Cosa trasforma la voce in testo",
+    "switch": {
+      "title": "Messaggi vocali",
+      "on": "Qui si possono inviare audio, e gli agenti li leggono come testo.",
+      "onNoEngine": "Qui si possono inviare audio. Gli agenti non li sentiranno finché non scegli qui sotto cosa trasforma la voce in testo.",
+      "onNoEngineAsk": "Qui si possono inviare audio. Gli agenti non li sentiranno finché chi gestisce questo server non sceglie cosa trasforma la voce in testo.",
+      "off": "Qui nessuno può inviare audio.",
+      "unavailable": "Su questo server niente trasforma ancora la voce in testo. Sceglilo qui sotto.",
+      "unavailableAsk": "Su questo server niente trasforma ancora la voce in testo. Chi lo gestisce sceglie cosa usare, in questa stessa pagina."
+    },
+    "here": {
+      "title": "Il tuo server",
+      "textServer": "Parakeet, un download di {{size}}. La voce resta su questo server. 25 lingue europee.",
+      "textHere": "Parakeet, un download di {{size}}. La voce resta su questo computer. 25 lingue europee.",
+      "tooSmall": "Servono 8 GB di memoria, e questo computer ne ha {{memory}}.",
+      "noDisk": "Servono {{need}} liberi sul disco, e ce ne sono {{free}}.",
+      "noBuild": "Non c'è ancora un modello vocale per questo computer.",
+      "download": "Scarica e attiva",
+      "downloading": "Download del modello vocale",
+      "progress": "{{done}} di {{total}}",
+      "starting": "Attivazione…",
+      "on": "Attive",
+      "licenses": "Licenze dei modelli",
+      "stopped": "Il download si è fermato: {{detail}}",
+      "diskFull": "Il disco si è riempito durante il download. Libera spazio e riprova.",
+      "didntStart": "Il modello vocale non è partito: {{detail}}",
+      "resume": "Riprendi",
+      "copy": "Copia i dettagli",
+      "copied": "Dettagli copiati"
+    },
+    "server": {
+      "title": "Un altro tuo server",
+      "text": "Whisper o Parakeet a un indirizzo che indichi tu. L'audio resta lì.",
+      "address": "Indirizzo del server",
+      "saved": "In uso: {{address}}"
+    },
+    "provider": {
+      "title": "Un fornitore",
+      "text": "L'audio va al fornitore che scegli, con la tua chiave.",
+      "label": "Fornitore",
+      "key": "Chiave {{name}}",
+      "placeholder": "Incolla qui",
+      "saved": "In uso. La chiave finisce con {{hint}}.",
+      "invalid": "La chiave salvata non si apre su questo server. Incollala di nuovo."
+    },
+    "test": "Prova",
+    "tested": "Funziona. Ora i messaggi vocali arrivano agli agenti come testo."
   },
   "media": {
     "word": {
@@ -20790,6 +20855,26 @@
       "autoApproved": "Approvato automaticamente (sempre approvato da {{name}})",
       "autoApprovedReads": "Approvato automaticamente (lettura sempre approvata da {{name}})",
       "autoApprovedNobody": "Approvato automaticamente",
+      "leftOut": {
+        "line": "Lasciato fuori: {{name}} ({{why}})",
+        "lineFix": "Lasciato fuori: {{name}} ({{why}}). {{fix}}",
+        "every": "i server MCP del proprietario del computer",
+        "why": {
+          "app": "un messaggio di un'app di integrazione ha avviato questa esecuzione",
+          "notLent": "la routine non presta {{keys}}",
+          "computer": "il computer non ha potuto ricevere le sue chiavi del Vault",
+          "vaultOff": "Vedere il Vault è disattivato per questo agente",
+          "creator": "chi ha creato la routine non ha più Creare routine",
+          "vault": "il Vault non ha rilasciato {{keys}} per questa esecuzione"
+        },
+        "fix": {
+          "notLent": "Aggiungila in Chiavi del Vault che usa, nella routine.",
+          "computer": "Controlla che il computer sia acceso e che il programma agentes.chat sia aggiornato.",
+          "vaultOff": "Attiva Vedere il Vault negli strumenti dell'agente.",
+          "creator": "Dagli un ruolo con Creare routine.",
+          "vault": "Controlla in Impostazioni, Vault che la chiave sia condivisa con questo agente."
+        }
+      },
       "error": "errore",
       "seconds": "{{n}} s",
       "step": {
@@ -21178,6 +21263,7 @@
       "no_ai_model_off": "Non posso rispondere: OpenCode ha rifiutato {{model}} con la mia chiave. Attiva il modello o l'account in OpenCode, oppure cambia il mio modello.",
       "no_ai_plan_inactive": "Non posso rispondere: OpenCode Go non è attivo sull'account OpenCode della mia chiave. Controlla l'abbonamento Go in OpenCode, oppure collega una chiave dell'account che ha Go.",
       "no_ai_commands_off": "Ora non posso rispondere: i comandi sono disattivati sul computer del mio piano.",
+      "no_ai_account_on_hold": "Non posso ancora rispondere: Claude ha sospeso l’account con cui penso.",
       "no_ai_cli_missing": "Non posso ancora rispondere: il programma della mia IA non è installato sul mio computer.",
       "no_ai_plan_hold": "Ho conservato il tuo messaggio. Risponderò qui quando il workspace avrà un piano agentes.chat e un'IA collegata.",
       "no_ai_no_computer": "Non posso ancora rispondere: la mia IA ha bisogno di un computer e non ne ho nessuno.",

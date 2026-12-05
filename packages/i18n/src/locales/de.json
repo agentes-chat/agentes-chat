@@ -1698,7 +1698,7 @@
       "leadLink": "Teile den Einladungslink mit ihnen.",
       "emails": "E-Mails",
       "placeholder": "name@firma.de",
-      "more": "Weitere E-Mails…",
+      "more": "Weitere E-Mails",
       "emailsHint": "Jede Person bekommt eine Einladung per E-Mail und tritt direkt bei.",
       "invalidHelp": "Prüfe die markierten E-Mail-Adressen: Sie werden nicht eingeladen.",
       "sent": "eingeladen",
@@ -3791,6 +3791,10 @@
     "signedOut_female": "{{name}} antwortet nicht, weil ihre KI abgemeldet ist.",
     "signedOutAccount": "{{name}} kann nicht denken: {{account}} ist abgemeldet.",
     "signedOutVia": "{{account}} ist abgemeldet: {{name}} denkt vorerst mit {{via}}.",
+    "accountOnHold": "{{name}} antwortet nicht: Claude hat das Konto vorübergehend gesperrt.",
+    "heldAccount": "{{name}} kann nicht denken: Claude hat {{account}} vorübergehend gesperrt.",
+    "heldVia": "Claude hat {{account}} vorübergehend gesperrt: {{name}} denkt vorerst mit {{via}}.",
+    "heldSwitch": "Anderes Konto wählen",
     "notSignedIn": {
       "claude_code": "Claude Code ist auf diesem Computer nicht angemeldet. Verbinde ein Claude-Konto auf der Seite von {{name}}.",
       "claude_code_female": "Claude Code ist auf diesem Computer nicht angemeldet. Verbinde ein Claude-Konto auf der Seite von {{name}}.",
@@ -5821,6 +5825,8 @@
       "sign_in_other": "Die Anmeldungen von {{names}} sind abgelaufen.",
       "sign_in_soon_one": "Die Anmeldung von {{names}} endet in höchstens 3 Tagen. Melde dich vorher neu an.",
       "sign_in_soon_other": "Die Anmeldungen von {{names}} enden in höchstens 3 Tagen. Melde dich vorher neu an.",
+      "sign_in_hold_one": "Claude hat {{names}} vorübergehend gesperrt. Leg Einspruch ein oder wähl ein anderes Konto für seine Agenten.",
+      "sign_in_hold_other": "Claude hat {{names}} vorübergehend gesperrt. Leg Einspruch ein oder wähl andere Konten für ihre Agenten.",
       "connector_one": "{{names}} muss neu verbunden werden.",
       "connector_other": "{{names}} müssen neu verbunden werden.",
       "mailbox_one": "Das Postfach {{names}} muss neu verbunden werden.",
@@ -5836,6 +5842,7 @@
       "ownSignIn": "{{cli}} auf {{computer}}",
       "act": {
         "sign_in": "Erneut anmelden",
+        "held": "Konto ansehen",
         "reconnect": "Neu verbinden",
         "budget": "Budget erhöhen",
         "computer": "Computer wechseln"
@@ -8250,7 +8257,7 @@
       "title": "Zu {{org}} einladen",
       "titlePersonal": "Jemanden in deinen Workspace einladen",
       "emails": "E-Mails",
-      "moreEmails": "Weitere E-Mails…",
+      "moreEmails": "Weitere E-Mails",
       "checkMarked": "Prüfe die markierten E-Mail-Adressen: Sie bekommen keine Einladung.",
       "pasteHelp": "Füge eine Liste ein, wenn du willst: Kommas, Leerzeichen oder eine pro Zeile.",
       "leftOut": "Wer schon dabei oder schon eingeladen ist, bleibt außen vor.",
@@ -8446,9 +8453,9 @@
     "channelsHintPersonal": "Wo die Person gleich dabei ist.",
     "agents": "Agenten",
     "agentsHint": "Mit wem die Person arbeitet. Sie stehen oben in ihrer Liste. Ein eingeschränkter Agent antwortet ihr dann auch.",
-    "addChannel": "Kanal hinzufügen…",
-    "addChannelPersonal": "Gespräch hinzufügen…",
-    "addAgent": "Agenten hinzufügen…",
+    "addChannel": "Kanal hinzufügen",
+    "addChannelPersonal": "Gespräch hinzufügen",
+    "addAgent": "Agenten hinzufügen",
     "noChannel": "Kein Kanal passt zu „{{query}}“.",
     "noChannels": "Noch keine anderen Kanäle.",
     "noAgent": "Kein Agent passt zu „{{query}}“.",
@@ -11699,8 +11706,16 @@
     }
   },
   "aiAccounts": {
+    "held": {
+      "state": "Gesperrt",
+      "note": "{{maker}} hat dieses Konto vorübergehend gesperrt. Leg Einspruch ein oder wähl ein anderes Konto für seine Agenten.",
+      "appeal": "Einspruch einlegen",
+      "retry": "Erneut versuchen",
+      "retried": "Die nächste Nachricht probiert dieses Konto erneut."
+    },
     "useReason": {
       "signed_out": "Abgemeldet",
+      "held": "Gesperrt",
       "owner_left": "{{owner}} hat den Workspace verlassen",
       "owner_only": "Nur {{owner}} nutzt es",
       "not_allowed": "Nicht für deine Agenten freigegeben"
@@ -11835,7 +11850,7 @@
       "disconnectMoves_other": "{{agents}} wechseln zu {{next}}. {{computer}} meldet sich ab und löscht, was gespeichert war.",
       "disconnected": "{{label}} getrennt.",
       "useFor": "Auch für {{name}} verwenden",
-      "useForMenu": "Verwenden für…",
+      "useForMenu": "Verwenden für",
       "useAll": "Für alle Agenten verwenden",
       "useAllTitle": "{{plan}} für alle Agenten verwenden",
       "useAllSub": "Wähle das Modell, das sie mit diesem Schlüssel nutzen.",
@@ -12172,6 +12187,55 @@
       "record": "Nachricht aufnehmen",
       "ownerPhone": "Wähle es unter Einstellungen › Sprachnachrichten im Web oder in der Desktop-App. Bis dahin gehen Sprachnachrichten als Audio, das alle abspielen können, und Agenten hören sie nicht."
     }
+  },
+  "voiceSetup": {
+    "title": "Was Sprache in Text umwandelt",
+    "switch": {
+      "title": "Sprachnachrichten",
+      "on": "Hier kann man Audio senden, und Agenten lesen es als Text.",
+      "onNoEngine": "Hier kann man Audio senden. Agenten hören es erst, wenn du unten auswählst, was Sprache in Text umwandelt.",
+      "onNoEngineAsk": "Hier kann man Audio senden. Agenten hören es erst, wenn die Person, die diesen Server betreibt, auswählt, was Sprache in Text umwandelt.",
+      "off": "Hier kann niemand Audio senden.",
+      "unavailable": "Auf diesem Server wandelt noch nichts Sprache in Text um. Wähle es unten aus.",
+      "unavailableAsk": "Auf diesem Server wandelt noch nichts Sprache in Text um. Wer ihn betreibt, wählt das auf dieser Seite aus."
+    },
+    "here": {
+      "title": "Dein eigener Server",
+      "textServer": "Parakeet, ein Download von {{size}}. Die Sprache bleibt auf diesem Server. 25 europäische Sprachen.",
+      "textHere": "Parakeet, ein Download von {{size}}. Die Sprache bleibt auf diesem Computer. 25 europäische Sprachen.",
+      "tooSmall": "Braucht 8 GB Arbeitsspeicher, und dieser Computer hat {{memory}}.",
+      "noDisk": "Braucht {{need}} freien Speicherplatz, und es sind {{free}} frei.",
+      "noBuild": "Für diesen Computer gibt es noch kein Sprachmodell.",
+      "download": "Herunterladen und einschalten",
+      "downloading": "Das Sprachmodell wird heruntergeladen",
+      "progress": "{{done}} von {{total}}",
+      "starting": "Wird eingeschaltet…",
+      "on": "An",
+      "licenses": "Lizenzen der Modelle",
+      "stopped": "Der Download wurde unterbrochen: {{detail}}",
+      "diskFull": "Das Laufwerk wurde beim Download voll. Schaffe Platz und versuche es noch mal.",
+      "didntStart": "Das Sprachmodell ist nicht gestartet: {{detail}}",
+      "resume": "Fortsetzen",
+      "copy": "Details kopieren",
+      "copied": "Details kopiert"
+    },
+    "server": {
+      "title": "Ein anderer Server von dir",
+      "text": "Whisper oder Parakeet unter einer Adresse, die du angibst. Das Audio bleibt dort.",
+      "address": "Serveradresse",
+      "saved": "Aktiv: {{address}}"
+    },
+    "provider": {
+      "title": "Ein Anbieter",
+      "text": "Das Audio geht mit deinem Schlüssel an den Anbieter, den du auswählst.",
+      "label": "Anbieter",
+      "key": "{{name}}-Schlüssel",
+      "placeholder": "Hier einfügen",
+      "saved": "Aktiv. Der Schlüssel endet auf {{hint}}.",
+      "invalid": "Der gespeicherte Schlüssel lässt sich auf diesem Server nicht öffnen. Füge ihn noch mal ein."
+    },
+    "test": "Testen",
+    "tested": "Es funktioniert. Sprachnachrichten erreichen die Agenten jetzt als Text."
   },
   "media": {
     "word": {
@@ -20132,6 +20196,26 @@
       "autoApproved": "Automatisch freigegeben (immer freigegeben von {{name}})",
       "autoApprovedReads": "Automatisch freigegeben (Lesezugriff immer freigegeben von {{name}})",
       "autoApprovedNobody": "Automatisch freigegeben",
+      "leftOut": {
+        "line": "Ausgelassen: {{name}} ({{why}})",
+        "lineFix": "Ausgelassen: {{name}} ({{why}}). {{fix}}",
+        "every": "die MCP-Server des Computerbesitzers",
+        "why": {
+          "app": "eine Nachricht einer Integrations-App hat diesen Lauf gestartet",
+          "notLent": "die Routine leiht {{keys}} nicht aus",
+          "computer": "der Computer konnte seine Vault-Schlüssel nicht annehmen",
+          "vaultOff": "Vault sehen ist für diesen Agenten aus",
+          "creator": "der Ersteller der Routine hat Routinen erstellen nicht mehr",
+          "vault": "der Vault hat {{keys}} für diesen Lauf nicht freigegeben"
+        },
+        "fix": {
+          "notLent": "Füge ihn in der Routine unter Vault-Schlüssel, die sie nutzt, hinzu.",
+          "computer": "Prüfe, ob der Computer an ist und sein agentes.chat-Programm aktuell ist.",
+          "vaultOff": "Schalte Vault sehen in den Tools des Agenten ein.",
+          "creator": "Gib ihm eine Rolle mit Routinen erstellen.",
+          "vault": "Prüfe unter Einstellungen, Vault, ob der Schlüssel mit diesem Agenten geteilt ist."
+        }
+      },
       "error": "Fehler",
       "seconds": "{{n}} s",
       "step": {
@@ -20518,6 +20602,7 @@
       "no_ai_model_off": "Ich kann nicht antworten: OpenCode hat {{model}} mit meinem Schlüssel abgelehnt. Schalte das Modell oder das Konto in OpenCode ein, oder wechsle mein Modell.",
       "no_ai_plan_inactive": "Ich kann nicht antworten: OpenCode Go ist im OpenCode-Konto meines Schlüssels nicht aktiv. Prüfe das Go-Abo in OpenCode, oder verbinde einen Schlüssel des Kontos, das Go hat.",
       "no_ai_commands_off": "Ich kann gerade nicht antworten: Auf dem Computer meines Abos sind Befehle ausgeschaltet.",
+      "no_ai_account_on_hold": "Ich kann noch nicht antworten: Claude hat das Konto, mit dem ich denke, vorübergehend gesperrt.",
       "no_ai_cli_missing": "Ich kann noch nicht antworten: Das Programm meiner KI ist auf meinem Computer nicht installiert.",
       "no_ai_plan_hold": "Ich habe deine Nachricht aufgehoben. Ich antworte hier, sobald der Workspace einen agentes.chat-Tarif und eine verbundene KI hat.",
       "no_ai_no_computer": "Ich kann noch nicht antworten: Meine KI braucht einen Computer, und ich habe keinen.",
