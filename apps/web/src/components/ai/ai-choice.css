@@ -192,9 +192,8 @@
   padding: 0;
   list-style: none;
 }
-.aa-stay {
-  display: flex;
-  align-items: flex-start;
+/* `.ac-iconline` puts the face on the name's capitals; the gap is the list rows'. */
+.aa-stays > .aa-stay {
   gap: var(--space-3);
 }
 .aa-stay__text {

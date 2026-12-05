@@ -200,7 +200,7 @@ export function UseOnAgentsDialog({
                     const a = byId.get(r.agentId);
                     if (!a) return null;
                     return (
-                      <li key={a.id} className="aa-stay">
+                      <li key={a.id} className="aa-stay ac-iconline">
                         <AgentAvatar agentId={a.id} name={a.name} size="sm" />
                         <span className="aa-stay__text">
                           <span>{a.name}</span>
