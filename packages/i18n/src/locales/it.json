@@ -7573,6 +7573,7 @@
     "leftOutBy_female": "Scartato da {{name}}",
     "leftOut": "Scartato",
     "reviewLine": {
+      "noReviewLegacy": "La modifica non è stata applicata perché in quel momento non è stato possibile verificarla.",
       "noReview": "Non applicato: nessun account IA qui ha potuto valutarlo. Aggiungine uno con una chiave API in Impostazioni › IA e consumi, oppure fai la modifica tu.",
       "noAnswer": "La valutazione non ha dato una risposta su questo.",
       "leftOut": "La valutazione non ha visto motivi per applicarlo ora.",

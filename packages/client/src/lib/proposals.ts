@@ -211,6 +211,7 @@ export const namesInternals = (text: string) => INTERNAL.some((re) => re.test(te
  * (packages/engine/src/context/proposal-review.ts, `reviewLine` now): said in the reader's language instead.
  */
 const OLD_SERVER_LINES: Record<string, string> = {
+  "It couldn't be reviewed now, so it wasn't applied.": "proposals.reviewLine.noReviewLegacy",
   "Not applied: no AI account here could review it. Add one with an API key in Settings › AI and usage, or make the change yourself.":
     "proposals.reviewLine.noReview",
   "The review gave no answer.": "proposals.reviewLine.noAnswer",

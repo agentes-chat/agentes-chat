@@ -7318,6 +7318,7 @@
     "leftOutBy_female": "Niet toegepast door {{name}}",
     "leftOut": "Niet toegepast",
     "reviewLine": {
+      "noReviewLegacy": "De wijziging is niet toegepast omdat deze op dat moment niet kon worden beoordeeld.",
       "noReview": "Niet toegepast: geen enkel AI-account hier kon het beoordelen. Voeg er een toe met een API-sleutel in Instellingen › AI en gebruik, of voer de wijziging zelf door.",
       "noAnswer": "De beoordeling gaf hierover geen antwoord.",
       "leftOut": "De beoordeling zag geen reden om het nu toe te passen.",

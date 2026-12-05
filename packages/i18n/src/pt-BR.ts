@@ -7879,6 +7879,7 @@ export const ptBR = {
     leftOutBy_female: "Não aplicado pela {{name}}",
     leftOut: "Não aplicado",
     reviewLine: {
+      noReviewLegacy: "A alteração não foi aplicada porque não foi possível revisá-la naquele momento.",
       noReview:
         "Não aplicado: nenhuma conta de IA daqui pôde revisar. Adicione uma com chave de API em Configurações\u00a0›\u00a0IA e uso, ou faça a mudança por conta própria.",
       noAnswer: "A revisão não respondeu sobre isso.",

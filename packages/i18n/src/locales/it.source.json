@@ -17960,6 +17960,9 @@
   "proposals.leftOut": {
     "value": "Left out"
   },
+  "proposals.reviewLine.noReviewLegacy": {
+    "value": "It couldn't be reviewed now, so it wasn't applied."
+  },
   "proposals.reviewLine.noReview": {
     "value": "Not applied: no AI account here could review it. Add one with an API key in Settings › AI and usage, or make the change yourself."
   },

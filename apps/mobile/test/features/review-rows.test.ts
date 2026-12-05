@@ -85,5 +85,9 @@ describe("the review's why on the phone", () => {
     expect(proposalOutcome(pt, ended({ review: "Nobody in the workspace may make this change." }), "me").why).toBe(
       "Ninguém no workspace pode fazer essa mudança.",
     );
+    const legacy = ended({ review: "It couldn't be reviewed now, so it wasn't applied." });
+    expect(proposalOutcome(pt, legacy, "me").why).toBe(
+      "A alteração não foi aplicada porque não foi possível revisá-la naquele momento.",
+    );
   });
 });

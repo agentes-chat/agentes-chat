@@ -7015,6 +7015,7 @@
     "leftOutBy_female": "{{name}} 决定不应用",
     "leftOut": "未应用",
     "reviewLine": {
+      "noReviewLegacy": "当时无法审核，因此未应用更改。",
       "noReview": "未应用：这里没有能审核它的 AI 账号。请在 设置 › AI 和用量 中用 API 密钥添加一个，或自己进行这项更改。",
       "noAnswer": "审核没有就此给出答复。",
       "leftOut": "审核认为现在没有理由应用它。",

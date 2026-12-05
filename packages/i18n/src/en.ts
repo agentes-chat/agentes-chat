@@ -8017,6 +8017,7 @@ export const en = {
      * refused or didn't fit, nobody may make the change, or it couldn't be made as proposed.
      */
     reviewLine: {
+      noReviewLegacy: "It couldn't be reviewed now, so it wasn't applied.",
       noReview:
         "Not applied: no AI account here could review it. Add one with an API key in Settings\u00a0›\u00a0AI and usage, or make the change yourself.",
       noAnswer: "The review gave no answer about it.",
