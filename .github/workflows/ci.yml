@@ -176,6 +176,16 @@ jobs:
       - name: Geometry check's own test
         if: success() || failure()
         run: bun test scripts/geometry/check.test.ts
+      # The geometry baseline only shrinks (scripts/geometry/baseline-shrinks.ts): a pull request adds no entry under a
+      # rule that already existed, unless one of its commits accepts it (`geometry-accept:`).
+      - name: Geometry baseline only shrinks
+        if: (success() || failure()) && github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags --depth=500 origin "+refs/heads/$BASE:refs/remotes/origin/$BASE" "$HEAD_SHA"
+          bun scripts/geometry/baseline-shrinks.ts "origin/$BASE" "$HEAD_SHA"
       - name: Bundle budget's own test
         if: success() || failure()
         run: bun test scripts/bundle-budget.test.ts
