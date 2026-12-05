@@ -16,6 +16,7 @@ import {
   Field,
   Icon,
   type IconName,
+  Input,
   List,
   overLimit,
   PageHeader,
@@ -278,8 +279,9 @@ function MemoryView({ agent, item }: { agent: Agent; item?: string }) {
       <EditMemoryDialog
         memory={editing}
         onClose={() => setEditing(null)}
-        onSave={(text) => {
-          if (editing) action.mutate({ type: "edit", id: editing.id, text }, { onSuccess: () => setEditing(null) });
+        onSave={(text, title) => {
+          if (editing)
+            action.mutate({ type: "edit", id: editing.id, text, title }, { onSuccess: () => setEditing(null) });
         }}
       />
     </div>
@@ -293,22 +295,33 @@ function EditMemoryDialog({
 }: {
   memory: Memory | null;
   onClose: () => void;
-  onSave: (text: string) => void;
+  onSave: (text: string, title: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   const [text, setText] = useState("");
+  const [title, setTitle] = useState("");
   const limit = useTextLimit(FIELD_LIMITS.memory);
-  useEffect(() => setText(memory?.text ?? ""), [memory]);
+  useEffect(() => {
+    setText(memory?.text ?? "");
+    setTitle(memory?.summary ?? "");
+  }, [memory]);
   return (
     <Dialog
       open={memory !== null}
       onOpenChange={(open) => !open && onClose()}
       title={t("memory.editTitle", { kind: memory ? t(`memory.kindsLower.${memory.kind}`) : "" })}
       closeLabel={t("common.close")}
-      unsaved={memory !== null && text !== memory.text}
+      unsaved={memory !== null && (text !== memory.text || title !== (memory.summary ?? ""))}
       width={520}
     >
       <DialogBody>
+        <Field
+          label={t("memory.summaryLabel")}
+          id="edit-title"
+          hint={{ name: t("common.about", { label: t("memory.summaryLabel") }), text: t("memory.summaryHint") }}
+        >
+          <Input value={title} maxLength={FIELD_LIMITS.memoryTitle} onChange={(e) => setTitle(e.target.value)} />
+        </Field>
         <Field
           label={t("memory.text")}
           id="edit-text"
@@ -322,7 +335,11 @@ function EditMemoryDialog({
       </DialogBody>
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>
-        <Button variant="primary" disabled={!text.trim() || overLimit(text, limit)} onClick={() => onSave(text.trim())}>
+        <Button
+          variant="primary"
+          disabled={!text.trim() || overLimit(text, limit)}
+          onClick={() => onSave(text.trim(), title.trim())}
+        >
           {t("common.save")}
         </Button>
       </DialogFooter>

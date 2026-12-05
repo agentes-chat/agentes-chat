@@ -83,9 +83,17 @@ test("knowledge API: search, context items (add, pin, edit), reactions, correcti
       method: "PATCH",
       json: { pinned: true, text: "Builds: Buildkite." },
     })
-  ).json()) as { pinned: boolean; text: string; supersedes: string | null };
+  ).json()) as { id: string; pinned: boolean; text: string; supersedes: string | null };
   expect(pinned).toMatchObject({ pinned: true, text: "Builds: Buildkite." });
   expect(pinned.supersedes).toContain("We use Buildkite");
+  const titled = (await (
+    await api(`/memories/${pinned.id}`, { method: "PATCH", json: { title: "Which CI we use" } })
+  ).json()) as { text: string; summary: string | null; pinned: boolean };
+  expect(titled).toMatchObject({ summary: "Which CI we use", text: "Builds: Buildkite.", pinned: true });
+  const untitled = (await (await api(`/memories/${pinned.id}`, { method: "PATCH", json: { title: "" } })).json()) as {
+    summary: string | null;
+  };
+  expect(untitled.summary).toBeNull();
 
   // A recurring verified lesson → proposal (the web app's shape) → accept with adjusted text.
   await t.db

@@ -7532,6 +7532,8 @@
     "how": "Come funziona la memoria",
     "editTitle": "Modifica {{kind}}",
     "text": "Testo",
+    "summaryLabel": "Titolo",
+    "summaryHint": "Una riga semplice mostrata sopra il testo. Lasciala vuota per mostrare solo il testo.",
     "editHelp": "La versione precedente resta nella cronologia. {{source}}",
     "origin": {
       "person": "Scritto da {{name}}",

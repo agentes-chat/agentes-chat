@@ -7277,6 +7277,8 @@
     "how": "Hoe het geheugen werkt",
     "editTitle": "{{kind}} bewerken",
     "text": "Tekst",
+    "summaryLabel": "Titel",
+    "summaryHint": "Eén eenvoudige regel boven de tekst. Laat leeg om alleen de tekst te tonen.",
     "editHelp": "De vorige versie blijft in de geschiedenis. {{source}}",
     "origin": {
       "person": "Geschreven door {{name}}",
