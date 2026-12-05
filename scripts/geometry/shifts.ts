@@ -468,10 +468,17 @@ interface Result {
 }
 
 /**
- * The screens, at one size: a channel opened cold, its thread, a DM, the Drive with its pictures' previews loading and
- * one picture opened in its details, Settings › Voice and the microphone's first press, and older messages loading.
+ * The screens, at one size: a channel opened cold, its thread, a DM, Settings › Voice and the microphone's first press,
+ * and older messages loading. With `drive`, only the Drive with its pictures' previews loading and one picture opened
+ * in its details, in a tab of their own: its pictures held in the tab would slow the long channel's scroll after them.
  */
-async function screens(tab: Tab, size: (typeof SIZES)[number], app: string, ids: Awaited<ReturnType<typeof seed>>) {
+async function screens(
+  tab: Tab,
+  size: (typeof SIZES)[number],
+  app: string,
+  ids: Awaited<ReturnType<typeof seed>>,
+  drive = false,
+) {
   const out: Result[] = [];
   const shots = flagValue("--shots");
   const filmed = flagValue("--frames");
@@ -488,6 +495,15 @@ async function screens(tab: Tab, size: (typeof SIZES)[number], app: string, ids:
     out.push({ size: size.name, screen, score });
     if (shot) await tab.shot(join(shot, `${size.name}-${screen}.png`));
   };
+  if (drive) {
+    await measure("drive", () => tab.navigate(`${app}/org/${ids.orgId}/drive`), shots);
+    await measure(
+      "drive-preview",
+      () => tab.navigate(`${app}/org/${ids.orgId}/drive?artifact=${ids.pictureId}`),
+      shots,
+    );
+    return out;
+  }
   const channel = `${app}/org/${ids.orgId}/c/${ids.channelId}`;
   await measure("channel", () => tab.navigate(channel), shots);
   await measure(
@@ -498,8 +514,6 @@ async function screens(tab: Tab, size: (typeof SIZES)[number], app: string, ids:
     shots,
   );
   await measure("dm", () => tab.navigate(`${app}/org/${ids.orgId}/dm/agent/${ids.ninaId}`), shots);
-  await measure("drive", () => tab.navigate(`${app}/org/${ids.orgId}/drive`), shots);
-  await measure("drive-preview", () => tab.navigate(`${app}/org/${ids.orgId}/drive?artifact=${ids.pictureId}`), shots);
   // What turns voice into text, for the server's owner (the seed's person, its first): Settings › Voice opened cold,
   // then the microphone's first press, whose dialog opens with its choice whole.
   await measure("voice-page", () => tab.navigate(`${app}/org/${ids.orgId}/settings/voice`), shots);
@@ -632,6 +646,14 @@ async function main() {
           score = await scrolling(tab, "http://localhost:3999", ids);
         } finally {
           await tab.close();
+        }
+        if (!manualAnchor) {
+          const pictures = await openTab(browser, size, options);
+          try {
+            results.push(...(await screens(pictures, size, "http://localhost:3999", ids, true)));
+          } finally {
+            await pictures.close();
+          }
         }
         // Drawing an older page takes about half the frames the app's three screens ahead leave, and frames follow the
         // runner's CPU while the scroll goes a fixed 60 px a frame: on a busy shared runner the same commit waited at the
