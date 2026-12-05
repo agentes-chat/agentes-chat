@@ -16,7 +16,7 @@ import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { RequestDone, RequestOpen } from "@/components/RequestCard";
-import { LocalSpeechChoice, SpeechProviderPicker } from "@/components/VoiceSettings";
+import { VoiceEngine } from "@/components/VoiceSettings";
 import { inlineWords } from "@/lib/markdown";
 import { voiceSetupSeen } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
@@ -85,22 +85,22 @@ export function VoiceSetupDialog({
   const askOwner = useAskAdmins(org.id);
   const speech = useSpeechKey();
   const [ready, setReady] = useState(false);
-  const view = isOwner ? speech.data : null;
-  const local = useSpeechLocal(isOwner && open);
+  const view = isOwner ? (speech.data ?? null) : null;
+  const local = useSpeechLocal(isOwner && open && view !== null);
   if (isOwner) {
+    // Opens with its choice whole, so nothing grows under the title once it shows.
+    const loaded = !speech.isPending && (view === null || !local.isPending);
     return (
       <Dialog
-        open={open}
+        open={open && loaded}
         onOpenChange={(o) => !o && onClose()}
         title={t(ready ? "voice.setup.readyTitle" : "voice.setup.ownerTitle")}
         description={t(ready ? "voice.setup.readyText" : "voice.setup.ownerText")}
         closeLabel={t("common.close")}
-        width={600}
       >
         {!ready && view && (
           <DialogBody>
-            {local.data && <LocalSpeechChoice view={local.data} onReady={() => setReady(true)} />}
-            <SpeechProviderPicker view={view} onSaved={() => setReady(true)} />
+            <VoiceEngine view={view} local={local.data ?? null} onReady={() => setReady(true)} />
           </DialogBody>
         )}
         <DialogFooter>
@@ -123,7 +123,7 @@ export function VoiceSetupDialog({
       title={t("voice.setup.memberTitle")}
       description={name ? t("voice.setup.memberText", { name }) : t("voice.setup.memberTextNoName")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogFooter>
         {name && (

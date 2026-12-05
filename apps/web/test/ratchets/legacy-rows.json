@@ -36,7 +36,6 @@
   "apps/web/src/components/SurfaceLink.tsx": 5,
   "apps/web/src/components/team/AgentsBulk.tsx": 1,
   "apps/web/src/components/vault/VaultSection.tsx": 1,
-  "apps/web/src/components/VoiceSettings.tsx": 1,
   "apps/web/src/layout.css": 12,
   "apps/web/src/over-pages.css": 1,
   "apps/web/src/pages/agent/ApprovalsLevelCard.tsx": 1,

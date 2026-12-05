@@ -109,7 +109,6 @@
   "apps/web/src/components/vault/VaultEnvDialog.tsx": 1,
   "apps/web/src/components/vault/VaultImportDialog.tsx": 1,
   "apps/web/src/components/vault/VaultItemDialog.tsx": 2,
-  "apps/web/src/components/VoiceSetupDialog.tsx": 2,
   "apps/web/src/components/WallpaperDialog.tsx": 1,
   "apps/web/src/components/WhoSees.tsx": 1,
   "apps/web/src/components/widgets/PinToDashboard.tsx": 1,
