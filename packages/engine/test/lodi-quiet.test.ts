@@ -139,6 +139,8 @@ describe("learning from what the person does with the cards", () => {
     // Weighed down, a suggestion leaves the cards. What blocks work stays until the person taps "Less of this".
     expect(wantedKind(prefs.weights, "howto")).toBe(false);
     expect(wantedKind(prefs.weights, "stuck")).toBe(true);
+    // An agent stopped at its budget blocks work too.
+    expect(wantedKind({ budget: -3 }, "budget")).toBe(true);
     expect(wantedKind({ stuck: WEIGHT_LESS }, "stuck")).toBe(false);
 
     // A card read and acted on raises the kind applied and starts the count again.
@@ -275,6 +277,17 @@ describe("one weekly message, its numbers from the server", () => {
     );
     expect(leadFromFacts("Cerca de 3,5 mil execuções.", facts)).toBeNull();
     expect(leadFromFacts("", facts)).toBeNull();
+    // A unit or counter right after a number doesn't hide it, in any script.
+    expect(leadFromFacts("The team finished 120 runs. Agents worked 17h and saved 20k.", facts)).toBe(
+      "The team finished 120 runs.",
+    );
+    expect(leadFromFacts("今週は120回の実行が完了しました。合計99件のタスクが進みました。", facts)).toBe(
+      "今週は120回の実行が完了しました。",
+    );
+    expect(leadFromFacts("이번 주 실행 120회 완료. 작업 99개가 끝났습니다.", facts)).toBe("이번 주 실행 120회 완료.");
+    expect(leadFromFacts("本周完成了９９次运行。", facts)).toBeNull();
+    // Digits in a name from the sheet are no number it says.
+    expect(leadFromFacts("Nina2 hit her budget.", facts)).toBe("Nina2 hit her budget.");
   });
 
   test("the week's card leads with what the model wrote from the sheet, its invented numbers cut", async () => {

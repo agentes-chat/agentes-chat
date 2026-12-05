@@ -331,10 +331,10 @@ interface Window {
 }
 
 /**
- * What waits on the person or stops their agents: a card left alone never takes these off the next one, only the
- * person's own "Less of this" does.
+ * What waits on the person or stops their agents (an agent parked at its budget included): a card left alone never
+ * takes these off the next one, only the person's own "Less of this" does.
  */
-export const BLOCKING_KINDS: ReadonlySet<string> = new Set(["approvals", "waiting", "stuck"]);
+export const BLOCKING_KINDS: ReadonlySet<string> = new Set(["approvals", "waiting", "stuck", "budget"]);
 /** A kind whose weight fell this low leaves the cards it would ride on. */
 const WEIGHT_BAR = -2;
 
@@ -1569,7 +1569,12 @@ async function weekLead(
     }),
   };
   try {
-    const text = await deps.writeLead({ orgId: w.orgId, locale: await personLocale(db, w.userId), facts });
+    const text = await deps.writeLead({
+      orgId: w.orgId,
+      agentId: w.rightHandId,
+      locale: await personLocale(db, w.userId),
+      facts,
+    });
     return leadFromFacts(text, facts);
   } catch {
     return null;

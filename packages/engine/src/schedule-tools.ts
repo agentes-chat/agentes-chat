@@ -211,7 +211,7 @@ async function weeklyTwins(
   if (named.length === 0) return null;
   const read = await parseScheduleForOrg(deps, requester, ctx.orgId, phrase);
   if (!read.ok || !weekly(read.rule, read.cron)) return null;
-  return `Not created: a weekly report from you already comes there: ${named.join(", ")}. One weekly message is enough. Offer to change that one instead (update_routine for a routine), and create a second only once they said they want both, with also_new: true.`;
+  return `Not created: a weekly report from you already comes there: ${named.join(", ")}. One weekly report is enough: when this one is also a look at how the team or their agents did, offer to change that one instead (update_routine for a routine, set_team_week for the card), and create a second only once they said they want both, with also_new: true. When it is other work that happens weekly (a reminder, a task, a report on something else), it is no second report: create it now with also_new: true.`;
 }
 
 const noRequester: ToolOutput = {
@@ -743,7 +743,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           also_new: {
             type: "boolean",
             description:
-              "Only once the person said to add it although a weekly report from you already comes there (this tool names it).",
+              "True once the person said to add it although a weekly report from you already comes there (this tool names it), or when it is weekly work that is no report on how the team or their agents did.",
           },
         },
         required: ["prompt"],

@@ -18,7 +18,13 @@ export interface WeekFacts {
   rows: Record<string, unknown>[];
 }
 
-export type WeekLeadWriter = (input: { orgId: string; locale: string; facts: WeekFacts }) => Promise<string | null>;
+/** `agentId`: the right hand, whose card it is: the call's usage is its. */
+export type WeekLeadWriter = (input: {
+  orgId: string;
+  agentId: string;
+  locale: string;
+  facts: WeekFacts;
+}) => Promise<string | null>;
 
 /** The lead is a short paragraph: longer is cut at its last whole sentence. */
 export const LEAD_MAX = 600;
@@ -49,11 +55,12 @@ export function createWeekLeadWriter(deps: {
   /** The organization's small model (`smallModelFor`); null: none, no lead. */
   resolveModel(orgId: string): Promise<string | null>;
 }): WeekLeadWriter {
-  return async ({ orgId, locale, facts }) => {
+  return async ({ orgId, agentId, locale, facts }) => {
     const model = await deps.resolveModel(orgId);
     if (!model) return null;
     const result = await deps.gateway.complete({
       orgId,
+      agentId,
       kind: "summary",
       model,
       system: SYSTEM,
@@ -72,24 +79,39 @@ export function createWeekLeadWriter(deps: {
   };
 }
 
-/** Every number in the sheet, and each one's size, which a sentence may say without its sign ("2 fewer"). */
-function factNumbers(facts: unknown, into = new Set<number>()): Set<number> {
+/**
+ * Every number in the sheet, and each one's size, which a sentence may say without its sign ("2 fewer"). Its words
+ * (names, titles) go in `words`: digits inside one are no number a sentence says.
+ */
+function factsOf(facts: unknown, into = { numbers: new Set<number>(), words: [] as string[] }) {
   if (typeof facts === "number") {
-    into.add(facts);
-    into.add(Math.abs(facts));
-  } else if (Array.isArray(facts)) for (const v of facts) factNumbers(v, into);
-  else if (facts && typeof facts === "object") for (const v of Object.values(facts)) factNumbers(v, into);
+    into.numbers.add(facts);
+    into.numbers.add(Math.abs(facts));
+  } else if (typeof facts === "string") {
+    if (/\p{N}/u.test(facts)) into.words.push(facts.normalize("NFKC"));
+  } else if (Array.isArray(facts)) for (const v of facts) factsOf(v, into);
+  else if (facts && typeof facts === "object") for (const v of Object.values(facts)) factsOf(v, into);
   return into;
 }
 
 /** A number as a sentence writes it ("1,240", "1.240", "3,5"), read as the value it says. */
 function numberOf(written: string): number {
-  if (/^\d{1,3}([.,  ]\d{3})+$/.test(written)) return Number(written.replace(/\D/g, ""));
+  if (/^\d{1,3}([., \u00a0\u202f]\d{3})+$/.test(written)) return Number(written.replace(/\D/g, ""));
   return Number(written.replace(",", "."));
 }
 
-/** Numbers standing alone: not the digits inside a name ("bot2") or a word. */
-const NUMBER = /(?<![\p{L}\p{N}_])\d+(?:[.,  ]\d+)*(?![\p{L}\p{N}_])/gu;
+/**
+ * Numbers as a sentence says them, in any script: a unit or counter right after one ("17h", "20k", "40件", "99개")
+ * doesn't hide it. Digits inside a Latin, Cyrillic or Greek word ("B2B", "bot2") are part of that word.
+ */
+const NUMBER = /(?<![\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{N}_])\p{Nd}+(?:[., \u00a0\u202f]\p{Nd}+)*/gu;
+
+/** Whether every number in `sentence` is one of the sheet's, read with its names and titles taken out. */
+function holdsUp(sentence: string, known: ReturnType<typeof factsOf>) {
+  let plain = sentence.normalize("NFKC");
+  for (const word of known.words) plain = plain.split(word).join(" ");
+  return (plain.match(NUMBER) ?? []).every((n) => known.numbers.has(numberOf(n)));
+}
 
 /**
  * The lead the card shows: the model's text with every sentence that holds a number missing from `facts` cut, one
@@ -97,16 +119,14 @@ const NUMBER = /(?<![\p{L}\p{N}_])\d+(?:[.,  ]\d+)*(?![\p{L}\p{N}_])/gu;
  */
 export function leadFromFacts(text: string | null | undefined, facts: WeekFacts): string | null {
   if (!text) return null;
-  const known = factNumbers(facts);
+  const known = factsOf(facts);
+  // A sentence ends at ". " or at a full-width stop, which no space follows ("…しました。次の…").
   const sentences = text
     .replace(/\s+/g, " ")
     .trim()
-    .split(/(?<=[.!?。！？])\s+/u);
-  const kept: string[] = [];
-  for (const sentence of sentences) {
-    if ((sentence.match(NUMBER) ?? []).every((n) => known.has(numberOf(n)))) kept.push(sentence);
-  }
-  while (kept.join(" ").length > LEAD_MAX && kept.length > 1) kept.pop();
-  const lead = kept.join(" ").replace(/;/g, ",").trim();
+    .split(/(?<=[.!?] |[。！？])/u);
+  const kept = sentences.filter((s) => holdsUp(s, known));
+  while (kept.join("").trim().length > LEAD_MAX && kept.length > 1) kept.pop();
+  const lead = kept.join("").replace(/;/g, ",").trim();
   return !lead || lead.length > LEAD_MAX || NOT_FOR_PEOPLE.test(lead) ? null : lead;
 }
