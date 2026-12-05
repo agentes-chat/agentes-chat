@@ -14,6 +14,7 @@ import {
   APP_FAULT_HINT,
   type ArtifactDeps,
   agentScopeFromDb,
+  allowsPrivateEndpoints,
   approvalsLevelOf,
   asksOf,
   authorizeStream,
@@ -124,6 +125,7 @@ import {
   isAgentesCloud,
   type JobDeps,
   type Judge,
+  jevSeesImages,
   type LiveDeps,
   type MailDeps,
   type McpConnect,
@@ -138,6 +140,7 @@ import {
   platformCapJudge,
   prepareAgentCode,
   probeMcpServer,
+  publicHttpsFetch,
   publishUserEvent,
   queueBudgetEmail,
   type ResolveHost,
@@ -296,6 +299,8 @@ export function buildEngine(o: EngineOptions) {
     keyWrappers,
     envKey: config.TYPESAFE_API_KEY,
     fetch: o.jevFetch,
+    // A provider address the owner typed (ADR 0073 §11) is reached like a workspace's own endpoint (ADR 0146 §6).
+    endpointFetch: allowsPrivateEndpoints(config) ? undefined : publicHttpsFetch(),
   });
   // The small model that routes and judges on an organization's keys (ADR 0074): the deployment's own on a
   // Claude or an OpenAI key, the catalog's routing pick on the others.
@@ -327,7 +332,7 @@ export function buildEngine(o: EngineOptions) {
       ? createLlmIntentWriter({ gateway, resolveModel: (orgId) => smallModelFor({ db, gateway }, orgId, smallModels) })
       : (o.intents ?? undefined);
   // Screenshots go only to Jev's vision model: with a fake judge (tests) nothing looks at them.
-  const vision = o.judge ? undefined : () => jevKey.usable();
+  const vision = o.judge ? undefined : () => jevKey.usable() && jevSeesImages(jevKey.target());
   // Nothing is judged for a workspace on hold or suspended: Jev bills the server, not the workspace.
   context.judge = standingJudge(db, context.judge);
   // The agents' conversation layer: a fast reply on the org's cheap model while a task works or waits.

@@ -1627,6 +1627,7 @@
       "without": "O olmadan da ajanlar çalışmaya devam eder, her birini @ ile çağırırsınız.",
       "viaOpenRouter": "OpenRouter'ı tercih ederim",
       "viaTypesafe": "TypeSafe'i tercih ederim",
+      "viaOther": "Başka bir sağlayıcı",
       "later": "Sonra yaparım"
     },
     "budget": {
@@ -11520,7 +11521,55 @@
       "typesafeText": "Doğrudan TypeSafe'te bir hesap, ön ödemeli krediyle.",
       "openrouter": "OpenRouter",
       "openrouterText": "Bir OpenRouter anahtarıyla, aynı fiyata.",
-      "connected": "Anahtar zaten bağlı"
+      "connected": "Anahtar zaten bağlı",
+      "other": "Başka bir sağlayıcı",
+      "otherText": "OpenCode, Command Code, Cloudflare veya aynı API'yi konuşan bir adres."
+    },
+    "other": {
+      "provider": "Sağlayıcı",
+      "providers": {
+        "opencode": "OpenCode Zen",
+        "opencodeText": "Kullandıkça öde, ücretsiz modeller sürdükçe.",
+        "opencode-go": "OpenCode Go",
+        "opencode-goText": "OpenCode Go planınız dahilinde.",
+        "commandcode": "Command Code",
+        "commandcodeText": "Bir Command Code anahtarıyla.",
+        "cloudflare": "Cloudflare Workers AI",
+        "cloudflareText": "Clef karar modelleri.",
+        "other": "Kendi adresiniz",
+        "otherText": "TypeSafe'in System One API'sini konuşan bir ağ geçidi veya sunucu."
+      },
+      "address": "Adres",
+      "addressExample": "API'nin tabanı, model listesinin gösterdiği gibi, ör. https://gateway.example.com/v1",
+      "account": "Hesap kimliği",
+      "accountExample": "Cloudflare panelinde, Workers AI altında. 32 harf ve rakam.",
+      "key": "API anahtarı",
+      "token": "API belirteci (Workers AI Read ve Edit)",
+      "keysPage": "Anahtar oluştur",
+      "model": "Karar modeli",
+      "pickModel": "Bir model seçin",
+      "reading": "Sağlayıcının modelleri okunuyor…",
+      "typeModel": "Bu sağlayıcı burada karar modeli listelemiyor: modelin kimliğini yazın.",
+      "vision": "Ekran görüntüleri için model",
+      "visionHint": "Ajanlar bununla bir ekran görüntüsünde düğmeleri bulur. Olmadan başka bir yolla bulurlar ve görsellerdeki kutular kapalı kalır.",
+      "noVision": "Hiçbiri",
+      "readsImages": "Görselleri okur",
+      "pricePerM": "Milyon token başına {{price}} US$",
+      "price": "Fiyat (milyon giriş tokeni başına US$)",
+      "priceHint": "Yalnızca sağlayıcı her çağrının maliyetini bildirmediğinde, ay toplamı doğru olsun diye kullanılır. Boş: ücretsiz sayılır.",
+      "unpriced": "Boş: çağrılar ücretsiz sayılır.",
+      "priceInvalid": "0 ile 1000 arasında bir fiyat yazın veya boş bırakın.",
+      "endpointInvalid": "Bu adres kullanılamaz. API'nin https:// adresini kullanın veya hesap kimliğini kontrol edin.",
+      "modelInvalid": "Karar modelini seçin veya yazın.",
+      "modelRefused": "Sağlayıcı bu modeli kabul etmedi.",
+      "cloudflareFree": "Cloudflare'in ücretsiz planı günde 10.000 Neuron karşılar: Clef Flash ile yaklaşık 8.000 karar, Clef ile daha az.",
+      "save": "Kontrol et ve kaydet",
+      "keyName": "{{provider}} anahtarı",
+      "modelFact": "Model: {{model}}",
+      "line": {
+        "invalid": "{{provider}} bu anahtarı kabul etmedi. Yeni bir tane oluşturun.",
+        "no_credit": "{{provider}}, hesapta kredi kalmadığını söylüyor. Kredi geldiğinde Jev kendiliğinden devam eder."
+      }
     },
     "openRouter": {
       "create": "OpenRouter'da bir anahtar oluşturun",

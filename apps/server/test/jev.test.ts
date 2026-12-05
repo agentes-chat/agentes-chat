@@ -77,6 +77,7 @@ test("only the installation's first account reaches it: signed out 401, anyone e
     via: null,
     hint: null,
     state: "off",
+    target: null,
     month: { decisions: 0, costUsd: 0 },
   });
 });
@@ -249,4 +250,112 @@ test("an OpenRouter key, pasted or the workspace's own, calls Jev through OpenRo
     403,
   );
   expect(await (await owner("/api/app/jev")).json()).toMatchObject({ via: "openrouter", hint: "3c4d" });
+});
+
+test("another provider (ADR 0073 §11): saved with its model, its calls there, its target shown", async () => {
+  const { owner, ts } = await server();
+  const res = await owner("/api/app/jev", {
+    method: "PUT",
+    json: { apiKey: "oc_zen_key_5678", provider: "opencode", model: "jev-1.13-free", inputPrice: 0 },
+  });
+  expect(res.status).toBe(200);
+  const view = await res.json();
+  expect(view).toMatchObject({
+    source: "settings",
+    hint: "5678",
+    state: "ok",
+    target: {
+      provider: "opencode",
+      baseURL: null,
+      accountId: null,
+      model: "jev-1.13-free",
+      visionModel: null,
+      inputPrice: 0,
+    },
+  });
+  expect(ts.urls).toEqual(["https://opencode.ai/inference/systemone/v1/systemone"]);
+  expect(JSON.stringify(view)).not.toContain("oc_zen_key");
+
+  // Another model on the same key, checked there first.
+  const changed = await owner("/api/app/jev/models", {
+    method: "PUT",
+    json: { model: "jev-1.14", visionModel: "jev-1.14", inputPrice: 0.042 },
+  });
+  expect(changed.status).toBe(200);
+  expect(((await changed.json()) as { target: unknown }).target).toMatchObject({
+    provider: "opencode",
+    model: "jev-1.14",
+    visionModel: "jev-1.14",
+  });
+  expect(ts.calls.at(-1)).toBe("Bearer oc_zen_key_5678");
+});
+
+test("another provider: a model it needs, a Cloudflare account id, a public https address", async () => {
+  const { owner, ts } = await server();
+  const put = (json: Record<string, unknown>) => owner("/api/app/jev", { method: "PUT", json });
+  const code = async (json: Record<string, unknown>) => {
+    const res = await put(json);
+    return [res.status, ((await res.json()) as { error?: { code?: string } }).error?.code];
+  };
+  expect(await code({ apiKey: "cc_key_123456", provider: "commandcode" })).toEqual([422, "jev_model_invalid"]);
+  expect(
+    await code({ apiKey: "cf_token_123456", provider: "cloudflare", accountId: "x", model: "@cf/cloudflare/clef" }),
+  ).toEqual([422, "jev_endpoint_invalid"]);
+  // ALLOW_SIGNUP: strangers' workspaces would reach this server's network, so no private address and no http.
+  expect(
+    await code({ apiKey: "gw_key_123456", provider: "other", baseURL: "http://127.0.0.1:9000/v1", model: "m" }),
+  ).toEqual([422, "jev_endpoint_invalid"]);
+  expect(ts.calls).toEqual([]);
+});
+
+test("the models a provider lists: read without a key where the list is public, the saved key only where it is saved", async () => {
+  const lists: { url: string; auth: string | null }[] = [];
+  const fetch = (async (url: string, init: RequestInit) => {
+    const auth = new Headers(init.headers).get("authorization");
+    if (url.endsWith("/models")) {
+      lists.push({ url, auth });
+      return Response.json({
+        data: [
+          { id: "jev-1.14", type: "decision", name: "Jev 1.14" },
+          { id: "big-pickle", type: "chat" },
+        ],
+      });
+    }
+    return Response.json({ answers: { ok: { noul: 1 } } });
+  }) as unknown as typeof globalThis.fetch;
+  t = await createTestServer({ env: { MODEL_ENDPOINTS_PRIVATE: "true" }, jevFetch: fetch });
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const list = async (json: Record<string, unknown>) =>
+    (await owner("/api/app/jev/models/list", { json })).json() as Promise<{
+      models: { id: string; label?: string }[];
+      listed: boolean;
+    }>;
+
+  expect(await list({ provider: "opencode-go" })).toEqual({
+    models: [{ id: "jev-1.14", label: "Jev 1.14" }],
+    listed: true,
+  });
+  expect(lists.at(-1)).toEqual({ url: "https://opencode.ai/inference/go/v1/models", auth: null });
+  expect((await list({ provider: "cloudflare", accountId: "0123456789abcdef0123456789abcdef" })).models).toHaveLength(
+    3,
+  );
+  expect((await list({ provider: "commandcode" })).models.map((m) => m.id)).toEqual([
+    "typesafe/jev",
+    "typesafe/jev-1.14.0",
+  ]);
+
+  await owner("/api/app/jev", {
+    method: "PUT",
+    json: { apiKey: "gw_saved_key_1", provider: "other", baseURL: "http://gw.local/v1", model: "jev-1.14" },
+  });
+  await list({ provider: "other", baseURL: "http://gw.local/v1" });
+  expect(lists.at(-1)).toEqual({ url: "http://gw.local/v1/models", auth: "Bearer gw_saved_key_1" });
+  // Another address never gets the saved key: without one typed, its list isn't read.
+  const before = lists.length;
+  expect(await list({ provider: "other", baseURL: "http://elsewhere.local/v1" })).toEqual({
+    models: [],
+    listed: false,
+  });
+  expect(lists.length).toBe(before);
 });

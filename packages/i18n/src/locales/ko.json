@@ -1557,6 +1557,7 @@
       "without": "없어도 에이전트는 계속 일해요. 각자를 @로 부르면 돼요.",
       "viaOpenRouter": "OpenRouter를 쓸게요",
       "viaTypesafe": "TypeSafe를 쓸게요",
+      "viaOther": "다른 제공업체",
       "later": "나중에 할게요"
     },
     "budget": {
@@ -11098,7 +11099,55 @@
       "typesafeText": "TypeSafe 계정에서 선불 크레딧으로 결제해요.",
       "openrouter": "OpenRouter",
       "openrouterText": "OpenRouter 키로, 같은 가격이에요.",
-      "connected": "키가 이미 연결됨"
+      "connected": "키가 이미 연결됨",
+      "other": "다른 제공업체",
+      "otherText": "OpenCode, Command Code, Cloudflare 또는 같은 API를 쓰는 주소."
+    },
+    "other": {
+      "provider": "제공업체",
+      "providers": {
+        "opencode": "OpenCode Zen",
+        "opencodeText": "사용한 만큼 결제, 무료 모델은 제공되는 동안.",
+        "opencode-go": "OpenCode Go",
+        "opencode-goText": "OpenCode Go 요금제 안에서.",
+        "commandcode": "Command Code",
+        "commandcodeText": "Command Code 키로.",
+        "cloudflare": "Cloudflare Workers AI",
+        "cloudflareText": "Clef 판단 모델.",
+        "other": "직접 입력한 주소",
+        "otherText": "TypeSafe의 System One API를 쓰는 게이트웨이나 서버."
+      },
+      "address": "주소",
+      "addressExample": "모델 목록에 표시되는 API의 기본 주소. 예: https://gateway.example.com/v1",
+      "account": "계정 ID",
+      "accountExample": "Cloudflare 대시보드의 Workers AI에 있습니다. 영문자와 숫자 32자.",
+      "key": "API 키",
+      "token": "API 토큰(Workers AI Read 및 Edit)",
+      "keysPage": "키 만들기",
+      "model": "판단 모델",
+      "pickModel": "모델 선택",
+      "reading": "제공업체의 모델을 읽는 중…",
+      "typeModel": "이 제공업체는 여기서 판단 모델을 나열하지 않습니다. 모델 ID를 입력하세요.",
+      "vision": "스크린샷용 모델",
+      "visionHint": "에이전트는 이 모델로 스크린샷에서 버튼을 찾습니다. 없으면 다른 방법으로 찾고, 이미지의 상자 기능은 꺼진 채로 둡니다.",
+      "noVision": "없음",
+      "readsImages": "이미지 읽기",
+      "pricePerM": "100만 토큰당 US$ {{price}}",
+      "price": "가격(입력 토큰 100만 개당 US$)",
+      "priceHint": "제공업체가 호출마다 비용을 알려주지 않을 때만 이번 달 합계를 맞추려고 씁니다. 비워 두면 무료로 계산합니다.",
+      "unpriced": "비워 두면 호출이 무료로 계산됩니다.",
+      "priceInvalid": "0에서 1000 사이의 가격을 입력하거나 비워 두세요.",
+      "endpointInvalid": "이 주소는 사용할 수 없습니다. API의 https:// 주소를 쓰거나 계정 ID를 확인하세요.",
+      "modelInvalid": "판단 모델을 선택하거나 입력하세요.",
+      "modelRefused": "제공업체가 이 모델을 받아들이지 않았습니다.",
+      "cloudflareFree": "Cloudflare 무료 요금제는 하루 10,000 Neurons까지: Clef Flash로 약 8,000번 판단, Clef는 그보다 적습니다.",
+      "save": "확인하고 저장",
+      "keyName": "{{provider}} 키",
+      "modelFact": "모델 {{model}}",
+      "line": {
+        "invalid": "{{provider}}에서 이 키를 받아들이지 않았습니다. 새 키를 만드세요.",
+        "no_credit": "{{provider}}에 따르면 계정에 크레딧이 없습니다. 크레딧이 생기면 Jev가 알아서 다시 시작합니다."
+      }
     },
     "openRouter": {
       "create": "OpenRouter에서 키 만들기",
