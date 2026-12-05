@@ -17912,6 +17912,7 @@
       "agentNotInChannel": "Prima aggiungi l'agente alla conversazione.",
       "githubRepoInvalid": "Scrivi ogni repository come proprietario/nome ({{repo}} non lo è).",
       "githubAuthorInvalid": "{{login}} non è un nome utente GitHub. Controlla come è scritto.",
+      "slackChannelInvalid": "{{channel}} non è un ID di canale Slack. Copialo dalle Informazioni del canale, come C0123ABCD.",
       "githubRepoNotAllowed": "L'agente non può usare {{repo}}. Aggiungilo ai repository dell'agente o toglilo da qui.",
       "webhookPaused": "Attiva la routine per testarla.",
       "groupByInvalid": "Scrivi un percorso come conversation.id, con un nome di campo tra ogni punto.",
