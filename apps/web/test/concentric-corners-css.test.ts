@@ -13,9 +13,9 @@ const last = (selector: string, property: string) =>
     .filter(([p]) => p === property)
     .at(-1)?.[1];
 
-test("in the closed island's pill, the face and Ver are round, and the small island's Ver is as far from its end as from its top", () => {
+test("in the closed island's pill the face is round, Ver a button's house corner (never a pressable pill), as far from its end as from its top", () => {
   expect(last(".ni .ni__pill>.ni__face", "border-radius")).toBe("50%");
-  expect(last(".ni__see.ac-btn", "border-radius")).toBe("var(--radius-full)");
+  expect(last(".ni__see.ac-btn", "border-radius")).toBe("var(--control-r-sm)");
   expect(last(".ni--small .ni__see.ac-btn", "margin-right")).toBe("var(--space-1)");
   // People only were round: an agent kept its square tile against the pill's curve.
   expect(css).not.toContain(":not(.ac-avatar--agent)");

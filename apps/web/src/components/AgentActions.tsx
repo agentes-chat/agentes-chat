@@ -9,12 +9,12 @@ import {
   receiptRows,
   receiptTip,
   receiptUnder,
-  shownReceipts,
 } from "@agenteschat/client/lib/actions";
 import { managesRoutinesOf } from "@agenteschat/client/lib/audience";
 import { relativeTime, toYmd } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
+import { shownReceipts } from "@agenteschat/client/lib/shown-receipts";
 import { cx, HOVERLESS, Icon, type IconName, Popover, useMatchMedia } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";

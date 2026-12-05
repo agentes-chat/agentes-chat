@@ -6,10 +6,8 @@ import {
   type ApiRule,
   WORKSPACE_ACTION_IDS,
 } from "../api/types";
-import { actionCardOf } from "./action-cards";
 import { approveAlwaysWords, ownActionName } from "./approval-words";
 import { joinNames } from "./format";
-import { handedTasksOf } from "./issues";
 
 /** A receipt's `params.rule` when it is a rule (`freq`, `timezone`); anything else is none. */
 function ruleOf(value: unknown): ApiRule | null {
@@ -326,24 +324,6 @@ export interface ReceiptRow {
   actions: AgentAction[];
   /** Several: the different things they name, each with a change that opens it ("#58" opens that task). */
   refs: { text: string; action: AgentAction }[] | null;
-}
-
-/**
- * The changes a reply shows receipts for, the same on the web and the phone. Not what it learned or how it works
- * (`memory.*`, `skill.*`): its own words say it, and the tools card lists the call. Not what a card on the reply already
- * applied with its own Undo (a settings or workspace card), nor a task it handed on, whose chip stands for it.
- */
-export function shownReceipts(m: { actions?: readonly AgentAction[] | null; meta?: Record<string, unknown> | null }) {
-  const card = actionCardOf(m.meta)?.kind;
-  const handed = new Set(handedTasksOf(m.meta).map((h) => h.issueId));
-  return (m.actions ?? []).filter(
-    (a) =>
-      !a.kind.startsWith("memory.") &&
-      !a.kind.startsWith("skill.") &&
-      !(card === "settings_proposal" && a.kind === "agent.settings_changed") &&
-      !(card === "workspace_action" && a.kind === "workspace.changed") &&
-      !(a.kind === "issue.created" && handed.has(a.target.id)),
-  );
 }
 
 /**

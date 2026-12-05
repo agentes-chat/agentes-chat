@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentAction } from "../src/api/types";
-import { shownReceipts } from "../src/lib/actions";
 import { consultPair, consultPivot, handOffOf } from "../src/lib/consult-group";
+import { shownReceipts } from "../src/lib/shown-receipts";
 import { talkFolds, talkNoticeOf, talkSides, talkStateOfPair, talkStateOfWork } from "../src/lib/talk-line";
 
 const handOff = (askerAgentId: string, agentId: string, consultationId: string, status = "open") => ({

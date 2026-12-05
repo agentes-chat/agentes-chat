@@ -6,9 +6,9 @@ import {
   receiptPieces,
   receiptRows,
   receiptUnder,
-  shownReceipts,
 } from "@agenteschat/client/lib/actions";
 import { managesRoutinesOf } from "@agenteschat/client/lib/audience";
+import { shownReceipts } from "@agenteschat/client/lib/shown-receipts";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type GestureResponderEvent, Platform, Pressable, StyleSheet, View } from "react-native";
