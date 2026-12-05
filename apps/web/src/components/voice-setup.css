@@ -35,8 +35,10 @@
   flex: 1 1 11rem;
   min-width: 0;
 }
-.voice-setup__field {
+.voice-setup__pair > .voice-setup__field {
   flex: 2 1 16rem;
+}
+.voice-setup__field {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
