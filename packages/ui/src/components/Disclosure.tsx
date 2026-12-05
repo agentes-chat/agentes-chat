@@ -10,7 +10,7 @@ import { Button } from "./Button";
  * `onOpenChange` for a caller that shows more while it is open (an account's bars split by agent); with `open` too, the
  * caller holds its state (one fold of several open at a time).
  *
- * As a list's row (`face`, `meta` or `end`): its line is the row's (`.ac-foldline`, a MediaRow with the chevron last),
+ * As a list's row (`face`, `meta` or `end`): its line is the row's (`.ac-foldrow__head`, a MediaRow with the chevron last),
  * the summary the name. Closed, the rest is out of reach, so whatever needs the person is said on the line itself (a
  * pill, a short word). `end` goes under the name when the list is narrow.
  */
@@ -48,7 +48,7 @@ export function Disclosure({
       open={(open ?? defaultOpen) || undefined}
       onToggle={(e) => onOpenChange?.(e.currentTarget.open)}
     >
-      <summary className={cx("ac-disclosure__summary", row && "ac-foldline ac-mediarow")}>
+      <summary className={cx("ac-disclosure__summary", row && "ac-foldrow__head ac-mediarow")}>
         {row ? (
           <>
             {face && <span className="ac-mediarow__face">{face}</span>}

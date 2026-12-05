@@ -178,12 +178,12 @@ describe("Agentes", () => {
       .querySelectorAll<HTMLDetailsElement>(".ac-disclosure--row");
     expect(rows).toHaveLength(40);
     for (const row of rows) {
-      const head = row.querySelector(".ac-foldline") as HTMLElement;
+      const head = row.querySelector(".ac-foldrow__head") as HTMLElement;
       expect(row.open).toBe(false);
       expect(head.querySelector(".ac-planmeter")).toBeNull();
     }
     const said = (name: string) => {
-      const word = agentRow(name).querySelector(".ac-foldline .ac-planword");
+      const word = agentRow(name).querySelector(".ac-foldrow__head .ac-planword");
       return word ? [word.textContent, word.getAttribute("data-level")] : null;
     };
     expect(said("Folgado")).toBeNull();
@@ -191,10 +191,10 @@ describe("Agentes", () => {
     expect(said("Apertado")).toEqual(["Quase no limite", "almost"]);
     expect(said("Quase")).toEqual(["Quase no limite", "critical"]);
     expect(said("Cheio")).toEqual(["No limite", "limited"]);
-    expect(agentRow("Sem dono").querySelector(".ac-foldline")?.textContent).toBe(
+    expect(agentRow("Sem dono").querySelector(".ac-foldrow__head")?.textContent).toBe(
       "Sem donoResponsável: administradores",
     );
-    expect(agentRow("Quase").querySelector(".ac-foldline")?.textContent).toBe(
+    expect(agentRow("Quase").querySelector(".ac-foldrow__head")?.textContent).toBe(
       "Quase · SuporteResponsável: JoãoQuase no limite",
     );
   });
@@ -202,7 +202,7 @@ describe("Agentes", () => {
   test("open: the account, the bar and when it renews, and the way to the agent's page. Each row opens on its own", async () => {
     await open();
     const quase = agentRow("Quase") as HTMLDetailsElement;
-    const head = quase.querySelector(".ac-foldline") as HTMLElement;
+    const head = quase.querySelector(".ac-foldrow__head") as HTMLElement;
     expect(head.textContent).toStartWith("Quase · Suporte");
     await act(async () => fireEvent.click(head));
     expect(quase.open).toBe(true);
@@ -215,7 +215,7 @@ describe("Agentes", () => {
     );
     // No AI account: one quiet line says so over the way to its page.
     const none = agentRow("Sem conta");
-    await act(async () => fireEvent.click(none.querySelector(".ac-foldline") as HTMLElement));
+    await act(async () => fireEvent.click(none.querySelector(".ac-foldrow__head") as HTMLElement));
     expect(none.querySelector(".ac-disclosure__body")?.textContent).toBe("Sem IA conectadaVer perfil");
     // The first stays open.
     expect(quase.open).toBe(true);

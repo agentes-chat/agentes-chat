@@ -19,7 +19,7 @@ describe("Disclosure as a list row", () => {
       </Disclosure>,
     );
     const row = container.querySelector("details.ac-list__row.ac-disclosure--row") as HTMLDetailsElement;
-    const line = row.querySelector("summary.ac-foldline.ac-mediarow") as HTMLElement;
+    const line = row.querySelector("summary.ac-foldrow__head.ac-mediarow") as HTMLElement;
     expect([...line.children].map((c) => c.getAttribute("class"))).toEqual([
       "ac-mediarow__face",
       "ac-mediarow__head",
@@ -33,7 +33,7 @@ describe("Disclosure as a list row", () => {
 
   test("a plain fold keeps its one line of words", () => {
     const { container } = render(<Disclosure summary="Advanced">x</Disclosure>);
-    expect(container.querySelector(".ac-foldline")).toBeNull();
+    expect(container.querySelector(".ac-foldrow__head")).toBeNull();
     expect(container.querySelector(".ac-disclosure--row")).toBeNull();
   });
 });

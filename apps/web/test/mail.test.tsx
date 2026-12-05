@@ -99,7 +99,7 @@ const backToSettings = async () => {
 /** Others' personal connections are folded rows: each opened, so its actions are in reach. */
 const unfold = async () => {
   for (const row of document.querySelectorAll(".connected-row:not([open])"))
-    await click(row.querySelector(".ac-foldline") as Element);
+    await click(row.querySelector(".ac-foldrow__head") as Element);
 };
 
 describe("Connectors → Email", () => {
