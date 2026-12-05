@@ -14,6 +14,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { modelForTier, modelInfo } from "@agenteschat/providers";
+import { type QualityRow, qualityRows } from "./agent-quality";
 import { listApprovals } from "./approvals";
 import { DIGEST_FROM, digestWaitingOn } from "./approvals-digest";
 import { ownsAgentSql } from "./audience";
@@ -251,7 +252,12 @@ export type TeamWeekMoreRow =
    * An agent on a large model whose work is light: a settings proposal for the next model down (`from`, `to`: what
    * the proposal's line holds). Counted like `retire`.
    */
-  | { id: string; kind: "model"; agentId: string; proposalId: string; from: string; to: string };
+  | { id: string; kind: "model"; agentId: string; proposalId: string; from: string; to: string }
+  /**
+   * One measure of an agent's week far off its own usual (`agent-quality.ts`), on its owner's card once. Applied, the
+   * person asks the right hand for a change to its instructions or settings (`text`, in their language).
+   */
+  | QualityRow;
 
 export type TeamWeekHighlight =
   | { kind: "runs"; agentId: string; channelId: string; count: number }
@@ -524,8 +530,9 @@ export async function buildTeamWeek(db: Database, w: Window): Promise<BuiltCard 
   if (stats.done === 0 && stats.stuck === 0 && rows.length === 0) return null;
   // What only an administrator decides, and only their card offers. Asked after the card is known to go out: a
   // suggestion rides a card, it never posts one, and no proposal is made for a card nobody gets.
-  const moreRows = admin ? await suggestions(db, w, team, lately) : [];
-  proposalIds.push(...moreRows.map((r) => r.proposalId));
+  const changes = admin ? await suggestions(db, w, team, lately) : [];
+  proposalIds.push(...changes.map((r) => r.proposalId));
+  const moreRows: TeamWeekMoreRow[] = [...changes, ...(await qualityRows(db, w))];
   return {
     kind: TEAM_WEEK_CARD,
     forUserId: w.userId,
@@ -727,7 +734,7 @@ export function stuckCause(run: {
 }
 
 const isMoreRow = (r: TeamWeekRow | TeamWeekMoreRow): r is TeamWeekMoreRow =>
-  r.kind === "waiting" || r.kind === "stuck";
+  r.kind === "waiting" || r.kind === "stuck" || r.kind === "quality";
 
 /**
  * The day's card for this person and whether it rings, or null when nothing on it is both theirs and new (or there is
@@ -901,6 +908,7 @@ export async function buildTeamDay(
 
   const stalled = await stalledSteps(db, w, true);
   const rest: TeamWeekRow[] = [...(await provenHowTos(db, w)), ...(stalled ? [stalled] : [])];
+  const quality = await qualityRows(db, w);
 
   // Enough approvals for the summary of approvals, by its own count: that card lists them, and decides them.
   const digested =
@@ -910,12 +918,21 @@ export async function buildTeamDay(
   const newWaiting = waiting.items.some((i) => !seen.has(i.id) && !(digested && i.kind === "approval"));
   const newHeld = heldKeys.some((k) => !seen.has(k));
   const failed = stuck.some((s) => s.failed > 0);
-  if (unread === 0 && closed.length === 0 && !newWaiting && !newHeld && !failed && rest.every((r) => seen.has(r.id)))
-    return null;
-  const shown = [...approvalRows(digested ? [] : approvals), ...waitingRow, ...stuckRows, ...rest].slice(
+  const shown = [...approvalRows(digested ? [] : approvals), ...waitingRow, ...stuckRows, ...quality, ...rest].slice(
     0,
     MAX_DAY_ROWS,
   );
+  // A quality row is new only where it fits: one cut off is not marked shown, and would post a card each day.
+  if (
+    unread === 0 &&
+    closed.length === 0 &&
+    !newWaiting &&
+    !newHeld &&
+    !failed &&
+    !shown.some((r) => r.kind === "quality") &&
+    rest.every((r) => seen.has(r.id))
+  )
+    return null;
   return {
     card: {
       kind: TEAM_WEEK_CARD,
@@ -1383,7 +1400,7 @@ export async function actOnTeamWeek(
             and proposed_by_agent_id = ${message.authorAgentId}
             and rationale = ${row.kind === "retire" ? IDLE_REASON : LIGHT_WORK_REASON}`);
       } else if (row.kind === "unanswered") await setLodiPrefs(db, orgId, actorId, { muted: [row.id] });
-      else throw new ValidationError("This row is not put away alone", "team_week.no_skip");
+      else if (row.kind !== "quality") throw new ValidationError("This row is not put away alone", "team_week.no_skip");
       next.skipped = { ...card.skipped, [row.id]: stamp };
     } else if (row.kind === "routine") {
       const routine = await createRoutine(deps, actorId, orgId, {
@@ -1398,7 +1415,7 @@ export async function actOnTeamWeek(
         report: "always",
       });
       done.routineId = routine.id;
-    } else if (row.kind === "unanswered") {
+    } else if (row.kind === "unanswered" || row.kind === "quality") {
       if (!text) throw new ValidationError("Say what to ask");
       await postPersonMessage({ db, pubsub: deps.pubsub }, actorId, orgId, message.channelId, { body: text });
     } else if (row.kind === "stalled") {
