@@ -101,10 +101,14 @@ describe("GitHub's tools act as the app where it is installed (ADR 0156)", () =>
       { contents: "write" },
     ]);
     expect(appPermissionsFor("pull_request_read", "pr.read")).toEqual([
-      { pull_requests: "read", checks: "read", statuses: "read" },
+      { pull_requests: "read", checks: "read", statuses: "read", contents: "read" },
     ]);
     expect(appPermissionsFor("merge_pull_request", "pr.merge")).toEqual([
       { contents: "write", pull_requests: "write" },
+    ]);
+    // Out of draft: GitHub refuses it to a token that only reads contents.
+    expect(appPermissionsFor("update_pull_request", "pr.write")).toEqual([
+      { pull_requests: "write", contents: "write" },
     ]);
     expect(appPermissionsFor("update_pull_request_branch", "pr.write")).toEqual([
       { pull_requests: "write", contents: "write" },
