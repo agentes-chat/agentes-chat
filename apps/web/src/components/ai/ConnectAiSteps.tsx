@@ -787,7 +787,8 @@ export function useGatesWithoutAgent(orgId: string, on: boolean, poll: number | 
       machines: machines.data,
       standing: org.standing,
     });
-  return { at, edition, accounts: ai.data?.accounts };
+  const failed = (ai.isError && !ai.data) || (machines.isError && !machines.data) || (setupQ.isError && !setupQ.data);
+  return { at, edition, accounts: ai.data?.accounts, failed };
 }
 
 export type GatesWithoutAgent = ReturnType<typeof useGatesWithoutAgent>;
