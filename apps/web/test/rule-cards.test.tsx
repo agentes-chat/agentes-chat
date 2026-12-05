@@ -30,7 +30,7 @@ const DM = `dm-${LODI_ID}`;
 
 const row = (id: string, over: Partial<Proposal> = {}): Proposal => ({
   id,
-  agentId: null,
+  agentId: "",
   proposedByAgentId: LODI_ID,
   target: { type: "org_context" },
   requestedBy: null,
