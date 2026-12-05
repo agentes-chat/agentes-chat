@@ -92,7 +92,7 @@
   flex: none;
   margin-right: var(--space-2);
   border: 0;
-  border-radius: var(--control-r-sm);
+  border-radius: var(--radius-full);
   box-shadow: none;
   background: rgba(255, 255, 255, 0.12);
   color: var(--ink);

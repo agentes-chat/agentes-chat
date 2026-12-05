@@ -58,11 +58,12 @@ test("a text button has no plate and no padding: house links, and Não rodar's w
   expect(last(".ac-link--muted:hover", "color")).toBe("var(--ink)");
 });
 
-test("a pressable button is never a pill: no app sheet rounds an .ac-btn fully, but an icon-only circle", async () => {
+test("a pressable button is never a pill: no app sheet rounds an .ac-btn fully, but a circle or one nested in a capsule", async () => {
   const { readFileSync } = await import("node:fs");
   const { Glob } = await import("bun");
-  // Icon-only buttons drawn as circles over a picture (a profile's banner, the jump to the latest message).
-  const circles = new Set([".channel__latest-btn.ac-btn", ".mcard__act.ac-btn"]);
+  // Icon-only buttons drawn as circles over a picture (a profile's banner, the jump to the latest message), and the
+  // notice island's Ver, concentric inside the island's own capsule (the geometry check's `nest` rule).
+  const circles = new Set([".channel__latest-btn.ac-btn", ".mcard__act.ac-btn", ".ni__see.ac-btn"]);
   const pills: string[] = [];
   for (const file of new Glob("src/**/*.css").scanSync({ cwd: `${import.meta.dir}/..` })) {
     const text = readFileSync(`${import.meta.dir}/../${file}`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
