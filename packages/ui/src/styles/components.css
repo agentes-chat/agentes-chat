@@ -12859,14 +12859,17 @@ label.ac-setrow__title {
    so a face never owns a column beside them. */
 .ac-setrow__head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-3);
   min-width: 0;
+  font-size: 14px;
 }
+/* As tall as the title's first line, the face centred on it however the title wraps. */
 .ac-setrow__lead {
   flex: none;
   display: inline-flex;
   align-items: center;
+  height: 1lh;
 }
 .ac-setrow--lead > .ac-setrow__text {
   flex-basis: 180px;
