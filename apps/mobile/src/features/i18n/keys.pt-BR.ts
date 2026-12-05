@@ -1404,6 +1404,10 @@ export const featureKeysPtBR = {
       fullscreen: "Tela cheia",
       open: "Abrir",
       cantPlay: "Este vídeo não toca neste celular.",
+      at: "{{time}} de {{length}}",
+      playing: "Tocando",
+      paused: "Pausado",
+      ended: "Terminou",
     },
     talk: {
       hint: {
@@ -3461,6 +3465,7 @@ export const featureKeysPtBR = {
       "Depois da última conta, os agentes seguem pela chave de API do workspace, que cobra por uso. Missões nunca passam para a chave.",
     keyFallbackLocked: "Só um admin muda isto.",
     limits: "Limites",
+    usage: "Uso por agente",
     permissions: "Permissões",
     manage: "Gerenciar",
     manageSub: "Renomear, entrar de novo, excluir",

@@ -1413,7 +1413,11 @@
       "unmute": "Activar sonido",
       "fullscreen": "Pantalla completa",
       "open": "Abrir",
-      "cantPlay": "Este video no se puede reproducir en este teléfono."
+      "cantPlay": "Este video no se puede reproducir en este teléfono.",
+      "at": "{{time}} de {{length}}",
+      "playing": "Reproduciendo",
+      "paused": "En pausa",
+      "ended": "Terminado"
     },
     "talk": {
       "hint": {
@@ -3469,6 +3473,7 @@
     "keyFallbackHint": "Tras la última cuenta, los agentes siguen con la clave de API del workspace, que cobra por uso. Las misiones nunca pasan a la clave.",
     "keyFallbackLocked": "Solo un admin cambia esto.",
     "limits": "Límites",
+    "usage": "Uso por agente",
     "permissions": "Permisos",
     "manage": "Gestionar",
     "manageSub": "Renombrar, volver a iniciar sesión, quitar",

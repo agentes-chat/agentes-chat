@@ -1250,7 +1250,11 @@
       "unmute": "ミュート解除",
       "fullscreen": "全画面表示",
       "open": "開く",
-      "cantPlay": "この動画はこの端末では再生できません。"
+      "cantPlay": "この動画はこの端末では再生できません。",
+      "at": "{{length}}中{{time}}",
+      "playing": "再生中",
+      "paused": "一時停止中",
+      "ended": "再生終了"
     },
     "talk": {
       "hint": {
@@ -3205,6 +3209,7 @@
     "keyFallbackHint": "最後のアカウントの後は、ワークスペースのAPIキー(従量課金)で続けます。ミッションはキーに切り替わりません。",
     "keyFallbackLocked": "変更できるのは管理者だけです。",
     "limits": "上限",
+    "usage": "エージェント別の利用",
     "permissions": "権限",
     "manage": "管理",
     "manageSub": "名前の変更、再ログイン、削除",
