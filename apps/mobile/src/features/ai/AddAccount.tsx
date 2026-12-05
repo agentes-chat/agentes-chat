@@ -2,7 +2,7 @@ import type { AccountLoginStart, MachineAccount, MachineAccountKind } from "@age
 import { keys, useAccountLogin, useAiAccounts, useApi, useMachines } from "@agenteschat/client";
 import { accountInLine, reusableAccount, signInOf } from "@agenteschat/client/lib/ai-accounts";
 import { useStalled } from "@agenteschat/client/lib/devices";
-import { errorText, knownErrorText } from "@agenteschat/client/lib/errors";
+import { errorText } from "@agenteschat/client/lib/errors";
 import {
   beginLogin,
   freeDuplicate,
@@ -14,6 +14,7 @@ import {
   loginFailureLine,
   loginRead,
   loginReadPasses,
+  loginStartFailure,
   otherThanHint,
   SIGN_IN_STALL_MS,
 } from "@agenteschat/client/lib/machines";
@@ -211,7 +212,9 @@ function AddAccountFlow({
       return l;
     } catch (error) {
       if (!gone.current)
-        setStartFailed(knownErrorText(t, error) ?? t("agentPage.work.brain.add.startFailed", { computer }));
+        setStartFailed(
+          loginStartFailure(t, error, { brand: plan?.label ?? t(`aiAccounts.connect.${kind}`), computer }),
+        );
       return null;
     } finally {
       if (!gone.current) setStarting(false);
