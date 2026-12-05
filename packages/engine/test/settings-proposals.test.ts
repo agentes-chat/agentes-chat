@@ -1019,6 +1019,25 @@ describe("an agent asks for its own settings on the same card (request_settings_
     expect(await rules()).toEqual([{ tool: "send_outside", action: "" }]);
     await undoAgentAction(deps, f.owner.id, f.org.id, receipt?.id ?? "");
     expect(await rules()).toEqual([]);
+    // A card that names who decides (someone's own connection) is kept for good by them alone, on that card.
+    await f.db.insert(schema.approvals).values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      channelId: f.general.id,
+      threadRootId: ctx.threadRootId,
+      toolUseId: "tu_personal",
+      tool: "send_personal",
+      scope: "",
+      params: { to: "+1 555 0101" },
+      actionHash: "h2",
+      title: "Send from Bia's number",
+      expiresAt: new Date(Date.now() + 86_400_000),
+      approveAlways: { tool: "send_personal", actions: [] },
+      approvers: { userIds: [bia.id], label: "Bia Teste", requestedBy: null, requesterDecides: false, required: true },
+    });
+    const named = await ask(f, ctx, { always_approve: "send_personal", reason: "Pediu" });
+    expect(named).toMatchObject({ isError: true });
+    expect(named.content).toContain("decided by Bia Teste alone");
     // "Sempre perguntar" is absolute: Redo keeps no rule there either, and the agent is pointed at the level's own card.
     await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "always" });
     await expect(redoAgentAction(deps, f.owner.id, f.org.id, receipt?.id ?? "")).rejects.toThrow("Aprovar sempre");

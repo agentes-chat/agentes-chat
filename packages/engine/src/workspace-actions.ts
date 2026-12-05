@@ -2254,7 +2254,11 @@ const approveAlwaysAction: WorkspaceAction = {
     if (full?.approvalsLevel === "never") return `${agent.name} is set to never ask: no tool waits for approval.`;
     const tool = str(input.tool);
     const asked = await ctx.db
-      .select({ connectionId: schema.approvals.connectionId, approveAlways: schema.approvals.approveAlways })
+      .select({
+        connectionId: schema.approvals.connectionId,
+        approveAlways: schema.approvals.approveAlways,
+        approvers: schema.approvals.approvers,
+      })
       .from(schema.approvals)
       .where(
         and(
@@ -2272,6 +2276,10 @@ const approveAlwaysAction: WorkspaceAction = {
       .find((a) => a.kind && !a.kind.routineId);
     if (!latest?.kind)
       return `No approval card of ${tool} offered "Aprovar sempre" yet (a mailbox's sends and the tools whose job is asking never do). When it asks next, its card has "Aprovar sempre": tell the person to use it.`;
+    // A card that names who decides (a person's own connection) is kept for good by them alone, on its own button
+    // (`decideApproval`): an owner's or admin's rule would take their say away on every later call.
+    if (latest.approvers)
+      return `${tool}'s approval card is decided by ${latest.approvers.label || "the person it names"} alone: only they keep it for good, with "Aprovar sempre" on that card. Tell the person so.`;
     return {
       input: { agentId: agent.id, connectionId: latest.connectionId, kind: latest.kind },
       words: alwaysWords(agent.name, latest.kind),
