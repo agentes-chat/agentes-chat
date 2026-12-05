@@ -59,6 +59,7 @@ import { SET_TEAM_WEEK_TOOL } from "./team-week";
 import { OFFER_CONNECT_APP_TOOL } from "./tools/connector-first";
 import { APPROVAL_TTL_MS } from "./tools/gateway";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
+import { whyNoAnswerTool } from "./why-no-answer";
 import {
   actNow,
   changesThisRun,
@@ -1144,6 +1145,7 @@ export function createSetupToolSource(deps: {
     ...rightHandCards(deps),
     ...teamTools({ ...deps, cardsLeft, hopOf }),
     workspaceActionTool({ ...deps, cardsLeft, hopOf }),
+    whyNoAnswerTool(deps),
   ];
   return {
     name: "setup",
