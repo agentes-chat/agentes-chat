@@ -164,6 +164,7 @@ import type {
   IssueProjects,
   IssuesView,
   JevKey,
+  JevModelList,
   JoinApproval,
   JoinClaim,
   JoinRequest,
@@ -668,6 +669,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       saveJev: (input) =>
         request<JevKey>("/api/app/jev", { method: "PUT", json: typeof input === "string" ? { apiKey: input } : input }),
       checkJev: () => request<JevKey>("/api/app/jev/check", { method: "POST" }),
+      saveJevModels: (input) => request<JevKey>("/api/app/jev/models", { method: "PUT", json: input }),
+      jevModels: (input) => request<JevModelList>("/api/app/jev/models/list", { method: "POST", json: input }),
       removeJev: () => request<JevKey>("/api/app/jev", { method: "DELETE" }),
       gifKey: () => nullOn(404, () => request<GifKey>("/api/app/gif-key")),
       saveGifKey: (apiKey) => request<GifKey>("/api/app/gif-key", { method: "PUT", json: { apiKey } }),

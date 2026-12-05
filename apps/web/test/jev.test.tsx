@@ -505,4 +505,81 @@ describe("Jev through OpenRouter (ADR 0073 §9)", () => {
     await click(radio("TypeSafe"));
     expect(within(card()).getByRole("link", { name: "Abrir a TypeSafe" })).toBeTruthy();
   });
+
+  test("another provider (ADR 0073 §11): its list's decision models, the price from the list, saved with its target", async () => {
+    const { state } = await open({
+      jev: OFF,
+      jevModels: {
+        "opencode-go": {
+          listed: true,
+          models: [
+            { id: "jev-1.14", label: "Jev 1.14", images: true, inputPrice: 0.042 },
+            { id: "gemini-decision-1", label: "Gemini Decision 1" },
+          ],
+        },
+      },
+    });
+    await click(within(card()).getByRole("button", { name: "Configurar o Jev" }));
+    await click(radio("Outro provedor"));
+    const form = card().querySelector(".jev-other") as HTMLElement;
+    expect(form).toBeTruthy();
+    const save = () => within(form).getByRole("button", { name: "Verificar e salvar" });
+    expect(save().hasAttribute("disabled")).toBe(true);
+
+    // OpenCode Go: its list is read without a key.
+    await click(within(form).getByRole("combobox", { name: "Provedor" }));
+    await click(screen().getByRole("option", { name: /OpenCode Go/ }));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 450));
+    });
+    await settle(6);
+    expect(calls(state, "system.jevModels").at(-1)).toEqual([{ provider: "opencode-go" }]);
+    await click(within(form).getByRole("combobox", { name: "Modelo de decisão" }));
+    await click(screen().getByRole("option", { name: /Jev 1\.14/ }));
+    // The list's price comes with the model.
+    expect((form.querySelector("input[inputmode=decimal]") as HTMLInputElement).value).toBe("0.042");
+    await type(within(form).getByLabelText("Chave da API"), "oc_go_key_5678");
+    await click(save(), 6);
+    expect(calls(state, "system.saveJev")).toEqual([
+      [
+        {
+          apiKey: "oc_go_key_5678",
+          provider: "opencode-go",
+          model: "jev-1.14",
+          visionModel: null,
+          inputPrice: 0.042,
+        },
+      ],
+    ]);
+    expect(card().querySelector(".ac-chip")?.textContent).toBe("Ligado");
+    expect(card().textContent).toContain("Chave OpenCode Go");
+    expect(card().textContent).toContain("Modelo jev-1.14");
+  });
+
+  test("another provider with no list: the model is typed; a model it refuses is said in its words", async () => {
+    const { state } = await open({ jev: OFF });
+    await click(within(card()).getByRole("button", { name: "Configurar o Jev" }));
+    await click(radio("Outro provedor"));
+    const form = card().querySelector(".jev-other") as HTMLElement;
+    await click(within(form).getByRole("combobox", { name: "Provedor" }));
+    await click(screen().getByRole("option", { name: /Command Code/ }));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 450));
+    });
+    await settle(6);
+    // A list that came back empty: the id is typed.
+    expect(form.querySelector("input:not([type=password]):not([inputmode])")).toBeTruthy();
+    await type(within(form).getByLabelText("Modelo de decisão"), "jev-1.14");
+    // A key it refuses is said in its name, never TypeSafe's.
+    state.jevVerdicts = { cc_key_recusada: "invalid" };
+    await type(within(form).getByLabelText("Chave da API"), "cc_key_recusada");
+    await click(within(form).getByRole("button", { name: "Verificar e salvar" }), 6);
+    expect(form.textContent).toContain("Command Code não aceitou esta chave.");
+    expect(form.textContent).not.toContain("TypeSafe");
+    await type(within(form).getByLabelText("Chave da API"), "cc_key_123456");
+    await click(within(form).getByRole("button", { name: "Verificar e salvar" }), 6);
+    expect(calls(state, "system.saveJev").at(-1)).toEqual([
+      { apiKey: "cc_key_123456", provider: "commandcode", model: "jev-1.14", visionModel: null, inputPrice: null },
+    ]);
+  });
 });

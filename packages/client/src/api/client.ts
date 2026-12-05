@@ -221,6 +221,9 @@ import type {
   IssuesView,
   JevKey,
   JevKeyInput,
+  JevModelList,
+  JevTarget,
+  JevTargetInput,
   JoinApproval,
   JoinClaim,
   JoinRequest,
@@ -470,6 +473,12 @@ export interface ApiClient {
      */
     saveJev(input: JevKeyInput): Promise<JevKey>;
     checkJev(): Promise<JevKey>;
+    /** Another model on the same key and provider, checked first (`jev_model_refused`, 422). */
+    saveJevModels(input: Pick<JevTarget, "model" | "visionModel" | "inputPrice">): Promise<JevKey>;
+    /** The decision models a provider lists; the key typed, else the saved one where it is saved. */
+    jevModels(
+      input: Pick<JevTargetInput, "provider" | "baseURL" | "accountId"> & { apiKey?: string },
+    ): Promise<JevModelList>;
     removeJev(): Promise<JevKey>;
     /** The GIPHY key (ADR 0091): `null` unless I am the installation's owner on a self-hosted server. */
     gifKey(): Promise<GifKey | null>;

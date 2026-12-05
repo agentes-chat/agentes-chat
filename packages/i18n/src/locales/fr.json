@@ -1674,6 +1674,7 @@
       "without": "Sans lui, les agents continuent de travailler, et vous appelez chacun avec @.",
       "viaOpenRouter": "Je préfère OpenRouter",
       "viaTypesafe": "Je préfère TypeSafe",
+      "viaOther": "Un autre fournisseur",
       "later": "Plus tard"
     },
     "budget": {
@@ -12051,7 +12052,55 @@
       "typesafeText": "Un compte directement chez TypeSafe, avec du crédit prépayé.",
       "openrouter": "OpenRouter",
       "openrouterText": "Avec une clé OpenRouter, au même prix.",
-      "connected": "Clé déjà connectée"
+      "connected": "Clé déjà connectée",
+      "other": "Autre fournisseur",
+      "otherText": "OpenCode, Command Code, Cloudflare ou une adresse qui parle la même API."
+    },
+    "other": {
+      "provider": "Fournisseur",
+      "providers": {
+        "opencode": "OpenCode Zen",
+        "opencodeText": "Paiement à l'usage, avec des modèles gratuits tant qu'ils durent.",
+        "opencode-go": "OpenCode Go",
+        "opencode-goText": "Dans votre forfait OpenCode Go.",
+        "commandcode": "Command Code",
+        "commandcodeText": "Avec une clé Command Code.",
+        "cloudflare": "Cloudflare Workers AI",
+        "cloudflareText": "Ses modèles de décision Clef.",
+        "other": "Votre propre adresse",
+        "otherText": "Une passerelle ou un serveur qui parle l'API System One de TypeSafe."
+      },
+      "address": "Adresse",
+      "addressExample": "La base de l'API, telle que sa liste de modèles l'affiche, ex. https://gateway.example.com/v1",
+      "account": "ID du compte",
+      "accountExample": "Dans le tableau de bord Cloudflare, sous Workers AI. 32 lettres et chiffres.",
+      "key": "Clé d'API",
+      "token": "Jeton d'API (Workers AI Read et Edit)",
+      "keysPage": "Créer une clé",
+      "model": "Modèle de décision",
+      "pickModel": "Choisissez un modèle",
+      "reading": "Lecture des modèles du fournisseur…",
+      "typeModel": "Ce fournisseur ne liste aucun modèle de décision ici : saisissez l'id du modèle.",
+      "vision": "Modèle pour les captures d'écran",
+      "visionHint": "Les agents s'en servent pour trouver des boutons sur une capture d'écran. Sans lui, ils les trouvent autrement, et les cadres sur les images restent désactivés.",
+      "noVision": "Aucun",
+      "readsImages": "Lit les images",
+      "pricePerM": "{{price}} $ US par million de tokens",
+      "price": "Prix ($ US par million de tokens d'entrée)",
+      "priceHint": "Utilisé seulement quand le fournisseur n'indique pas le coût de chaque appel, pour que le total du mois soit juste. Vide : compté comme gratuit.",
+      "unpriced": "Vide : les appels comptent comme gratuits.",
+      "priceInvalid": "Saisissez un prix de 0 à 1000, ou laissez vide.",
+      "endpointInvalid": "Cette adresse ne peut pas être utilisée. Utilisez l'adresse https:// de l'API, ou vérifiez l'ID du compte.",
+      "modelInvalid": "Choisissez ou saisissez le modèle de décision.",
+      "modelRefused": "Le fournisseur n'a pas accepté ce modèle.",
+      "cloudflareFree": "Le forfait gratuit de Cloudflare couvre 10 000 Neurons par jour : environ 8 000 décisions avec Clef Flash, moins avec Clef.",
+      "save": "Vérifier et enregistrer",
+      "keyName": "Clé {{provider}}",
+      "modelFact": "Modèle {{model}}",
+      "line": {
+        "invalid": "{{provider}} n'a pas accepté cette clé. Créez-en une nouvelle.",
+        "no_credit": "{{provider}} indique que le compte n'a plus de crédit. Jev reprend tout seul dès qu'il en a."
+      }
     },
     "openRouter": {
       "create": "Créez une clé chez OpenRouter",

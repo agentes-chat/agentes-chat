@@ -1728,6 +1728,7 @@ export const en = {
       without: "Without it the agents keep working, and you call each one with @.",
       viaOpenRouter: "I'd rather use OpenRouter",
       viaTypesafe: "I'd rather use TypeSafe",
+      viaOther: "Another provider",
       later: "Do it later",
     },
     budget: {
@@ -12359,6 +12360,61 @@ export const en = {
       openrouter: "OpenRouter",
       openrouterText: "With an OpenRouter key, at the same price.",
       connected: "Key already connected",
+      other: "Another provider",
+      otherText: "OpenCode, Command Code, Cloudflare, or an address that speaks the same API.",
+    },
+    /**
+     * Jev's decisions at another provider that serves TypeSafe's System One API (ADR 0073 §11): the form under
+     * "Another provider", and the key's lines once saved.
+     */
+    other: {
+      provider: "Provider",
+      providers: {
+        opencode: "OpenCode Zen",
+        opencodeText: "Pay as you go, with free models while they last.",
+        "opencode-go": "OpenCode Go",
+        "opencode-goText": "Within your OpenCode Go plan.",
+        commandcode: "Command Code",
+        commandcodeText: "With a Command Code key.",
+        cloudflare: "Cloudflare Workers AI",
+        cloudflareText: "Its Clef decision models.",
+        other: "Your own address",
+        otherText: "A gateway or server that speaks TypeSafe's System One API.",
+      },
+      address: "Address",
+      addressExample: "The API's base, as its model list shows it, e.g. https://gateway.example.com/v1",
+      account: "Account ID",
+      accountExample: "On Cloudflare's dashboard, under Workers AI. 32 letters and digits.",
+      key: "API key",
+      token: "API token (Workers AI Read and Edit)",
+      keysPage: "Create a key",
+      model: "Decision model",
+      pickModel: "Pick a model",
+      reading: "Reading the provider's models…",
+      typeModel: "This provider lists no decision models here: type the model's id.",
+      vision: "Model for screenshots",
+      visionHint:
+        "Agents find buttons on a screenshot with it. Without one, they find them another way, and boxes on images stay off.",
+      noVision: "None",
+      readsImages: "Reads images",
+      pricePerM: "US$ {{price}} per million tokens",
+      price: "Price (US$ per million input tokens)",
+      priceHint:
+        "Used only when the provider doesn't report what each call cost, so this month's total is right. Empty: counted as free.",
+      unpriced: "Empty: calls are counted as free.",
+      priceInvalid: "Type a price from 0 to 1000, or leave it empty.",
+      endpointInvalid: "That address can't be used. Use the API's https:// address, or check the account ID.",
+      modelInvalid: "Pick or type the decision model.",
+      modelRefused: "The provider didn't accept this model.",
+      cloudflareFree:
+        "Cloudflare's free plan covers 10,000 Neurons a day: about 8,000 decisions with Clef Flash, fewer with Clef.",
+      save: "Check and save",
+      keyName: "{{provider}} key",
+      modelFact: "Model {{model}}",
+      line: {
+        invalid: "{{provider}} didn't accept this key. Create a new one.",
+        no_credit: "{{provider}} says the account is out of credit. Jev resumes by itself once it has more.",
+      },
     },
     /** Jev through OpenRouter: its steps, the workspace's own key, and the key's lines once saved. */
     openRouter: {

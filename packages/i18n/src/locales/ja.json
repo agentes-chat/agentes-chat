@@ -1536,6 +1536,7 @@
       "without": "なくてもエージェントは動き続けます。それぞれを@で呼んでください。",
       "viaOpenRouter": "OpenRouterを使う",
       "viaTypesafe": "TypeSafeを使う",
+      "viaOther": "別のプロバイダー",
       "later": "あとで"
     },
     "budget": {
@@ -11131,7 +11132,55 @@
       "typesafeText": "TypeSafeのアカウントで、前払いのクレジットを使います。",
       "openrouter": "OpenRouter",
       "openrouterText": "OpenRouterのキーで、同じ料金です。",
-      "connected": "キーは接続済み"
+      "connected": "キーは接続済み",
+      "other": "別のプロバイダー",
+      "otherText": "OpenCode、Command Code、Cloudflare、または同じ API を話すアドレス。"
+    },
+    "other": {
+      "provider": "プロバイダー",
+      "providers": {
+        "opencode": "OpenCode Zen",
+        "opencodeText": "従量課金。無料モデルは提供中のみ。",
+        "opencode-go": "OpenCode Go",
+        "opencode-goText": "OpenCode Go プランの範囲内で。",
+        "commandcode": "Command Code",
+        "commandcodeText": "Command Code のキーで。",
+        "cloudflare": "Cloudflare Workers AI",
+        "cloudflareText": "Clef の判断モデル。",
+        "other": "自分のアドレス",
+        "otherText": "TypeSafe の System One API を話すゲートウェイまたはサーバー。"
+      },
+      "address": "アドレス",
+      "addressExample": "モデル一覧に表示される API のベース。例: https://gateway.example.com/v1",
+      "account": "アカウント ID",
+      "accountExample": "Cloudflare ダッシュボードの Workers AI にあります。英数字 32 文字。",
+      "key": "API キー",
+      "token": "API トークン（Workers AI の Read と Edit）",
+      "keysPage": "キーを作成",
+      "model": "判断モデル",
+      "pickModel": "モデルを選択",
+      "reading": "プロバイダーのモデルを読み込み中…",
+      "typeModel": "このプロバイダーはここに判断モデルを一覧表示しません。モデルの ID を入力してください。",
+      "vision": "スクリーンショット用モデル",
+      "visionHint": "エージェントはこれでスクリーンショット上のボタンを見つけます。ない場合は別の方法で探し、画像上の枠はオフのままです。",
+      "noVision": "なし",
+      "readsImages": "画像を読む",
+      "pricePerM": "100 万トークンあたり US$ {{price}}",
+      "price": "料金（入力 100 万トークンあたりの US$）",
+      "priceHint": "プロバイダーが各呼び出しの費用を返さないときだけ、今月の合計を正しくするために使います。空欄: 無料として数えます。",
+      "unpriced": "空欄: 呼び出しは無料として数えます。",
+      "priceInvalid": "0〜1000 の料金を入力するか、空欄のままにしてください。",
+      "endpointInvalid": "このアドレスは使えません。API の https:// アドレスを使うか、アカウント ID を確認してください。",
+      "modelInvalid": "判断モデルを選ぶか入力してください。",
+      "modelRefused": "プロバイダーがこのモデルを受け付けませんでした。",
+      "cloudflareFree": "Cloudflare の無料プランは 1 日 10,000 Neurons まで: Clef Flash で約 8,000 回の判断、Clef ではそれより少なめです。",
+      "save": "確認して保存",
+      "keyName": "{{provider}} のキー",
+      "modelFact": "モデル {{model}}",
+      "line": {
+        "invalid": "{{provider}} がこのキーを受け付けませんでした。新しいキーを作成してください。",
+        "no_credit": "{{provider}} によるとアカウントのクレジットがありません。補充されると Jev は自動で再開します。"
+      }
     },
     "openRouter": {
       "create": "OpenRouterでキーを作成",
