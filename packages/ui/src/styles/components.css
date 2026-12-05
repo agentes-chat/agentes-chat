@@ -12683,6 +12683,10 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
 .ac-section + .ac-section {
   margin-top: var(--space-6);
 }
+/* Over a list its title is the list's heading: 8 above it, as every list heading stands. */
+.ac-section > .ac-section__head:has(+ :is(ul, ol, [role="list"], .ac-list)) {
+  margin-bottom: calc(var(--space-2) - var(--space-3));
+}
 :is(.ac-dialog__body, .ac-form, .ac-details__body, .ac-disclosure__body) > .ac-section + .ac-section {
   margin-top: calc(var(--space-6) - var(--form-gap));
 }
