@@ -12,16 +12,19 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { formatBytes } from "@agenteschat/client/lib/files";
 import { voiceSetupAsk } from "@agenteschat/client/lib/voice";
 import { Button, Dialog, DialogBody, DialogFooter, EventPillAction } from "@agenteschat/ui";
-import { useCallback, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { RequestDone, RequestOpen } from "@/components/RequestCard";
-import { VoiceEngine } from "@/components/VoiceSettings";
 import { inlineWords } from "@/lib/markdown";
 import { voiceSetupSeen } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
 
 type Answer = boolean | "tap";
+
+/** The engine picker is the whole voice settings module, so it loads when the dialog opens, not with the app. */
+const loadEngine = () => import("@/components/VoiceSettings");
+const VoiceEngine = lazy(() => loadEngine().then((m) => ({ default: m.VoiceEngine })));
 
 /**
  * The first press of the microphone where voice doesn't become text yet (`speechState` other than `ready`): the
@@ -87,9 +90,13 @@ export function VoiceSetupDialog({
   const [ready, setReady] = useState(false);
   const view = isOwner ? (speech.data ?? null) : null;
   const local = useSpeechLocal(isOwner && open && view !== null);
+  const [engine, setEngine] = useState(false);
+  useEffect(() => {
+    if (isOwner && open) void loadEngine().then(() => setEngine(true));
+  }, [isOwner, open]);
   if (isOwner) {
     // Opens with its choice whole, so nothing grows under the title once it shows.
-    const loaded = !speech.isPending && (view === null || !local.isPending);
+    const loaded = engine && !speech.isPending && (view === null || !local.isPending);
     return (
       <Dialog
         open={open && loaded}
@@ -100,7 +107,9 @@ export function VoiceSetupDialog({
       >
         {!ready && view && (
           <DialogBody>
-            <VoiceEngine view={view} local={local.data ?? null} onReady={() => setReady(true)} />
+            <Suspense fallback={null}>
+              <VoiceEngine view={view} local={local.data ?? null} onReady={() => setReady(true)} />
+            </Suspense>
           </DialogBody>
         )}
         <DialogFooter>
