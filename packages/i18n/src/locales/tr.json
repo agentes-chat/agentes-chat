@@ -14714,6 +14714,10 @@
         "1": "Görevleri ve projeleri görür",
         "2": "Görev oluşturur ve tamamlar"
       },
+      "shortcut": {
+        "1": "Hikâyeleri, epic'leri ve iterasyonları okuma",
+        "2": "Hikâye ve yorum oluşturma ve güncelleme"
+      },
       "figma": {
         "1": "Tasarımları, bileşenleri ve değişkenleri görür"
       },
@@ -15047,6 +15051,7 @@
       "monday": "Panolar, öğeler ve güncellemeler.",
       "clickup": "Görevler, listeler ve belgeler.",
       "todoist": "Görevler ve projeler.",
+      "shortcut": "Hikâyeler, epic'ler, iterasyonlar ve dokümanlar.",
       "figma": "Tasarımlar, bileşenler ve değişkenler.",
       "airtable": "Tabanlar, tablolar ve kayıtlar.",
       "dropbox": "Dosyalar ve klasörler.",

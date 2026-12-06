@@ -15354,6 +15354,10 @@
         "1": "Vedere attività e progetti",
         "2": "Creare e completare attività"
       },
+      "shortcut": {
+        "1": "Leggere storie, epic e iterazioni",
+        "2": "Creare e aggiornare storie e commenti"
+      },
       "figma": {
         "1": "Vedere design, componenti e variabili"
       },
@@ -15692,6 +15696,7 @@
       "monday": "Board, elementi e aggiornamenti.",
       "clickup": "Attività, liste e documenti.",
       "todoist": "Attività e progetti.",
+      "shortcut": "Storie, epic, iterazioni e documenti.",
       "figma": "Design, componenti e variabili.",
       "airtable": "Basi, tabelle e record.",
       "dropbox": "File e cartelle.",
