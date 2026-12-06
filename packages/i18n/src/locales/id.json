@@ -8502,6 +8502,14 @@
       "label": "Kirim pesan",
       "description": "Kirim, ubah, dan sematkan pesan dan file sebagai bot. Menghapus pesan, memblokir orang, dan tautan undangan meminta persetujuan."
     },
+    "zeplin_designs_read": {
+      "label": "Membaca desain",
+      "description": "Menampilkan proyek, styleguide, dan layar. Membaca gambar, teks, dan catatan sebuah layar, komponen, dan design token."
+    },
+    "zeplin_notes_write": {
+      "label": "Mengomentari layar",
+      "description": "Meninggalkan catatan di layar dan membalasnya. Semua orang di proyek melihatnya."
+    },
     "x_posts_read": {
       "label": "Baca postingan",
       "description": "Baca postingan dan sebutan akun, postingan menurut id, dan postingan terbaru lewat pencarian."
@@ -14456,6 +14464,10 @@
         "2": "Kirim pesan dan file sebagai bot",
         "ask": "Menghapus, memblokir, dan tautan undangan selalu meminta persetujuan Anda"
       },
+      "zeplin": {
+        "1": "Melihat layar, teks, komponen, dan design token",
+        "2": "Meninggalkan catatan di layar"
+      },
       "x": {
         "1": "Baca postingan dan sebutan akun",
         "2": "Posting dengan gambar atau video",
@@ -14623,6 +14635,7 @@
       "reddit": "Postingan, komentar, dan komunitas Reddit.",
       "whatsapp": "Pesan dan template WhatsApp Business.",
       "telegram": "Bot Telegram milik Anda: obrolan, grup, dan kanalnya.",
+      "zeplin": "Layar, catatan, komponen, dan design token.",
       "x": "Postingan di akun X Anda: menulis, membaca sebutan, dan mencari.",
       "threads": "Postingan dan balasan di akun Threads Anda.",
       "tiktok": "Profil dan video TikTok Anda, serta video yang dikirim ke draf Anda."
@@ -14896,6 +14909,14 @@
       "list_milestones": "Daftar milestone",
       "list_cycles": "Daftar siklus",
       "list_projects": "Daftar proyek",
+      "list_screen_sections": "Tampilkan bagian layar",
+      "list_screens": "Tampilkan layar",
+      "get_screen": "Lihat layar",
+      "list_notes": "Tampilkan catatan",
+      "get_design_tokens": "Lihat design token",
+      "list_components": "Tampilkan komponen",
+      "list_styleguides": "Tampilkan styleguide",
+      "add_comment": "Tambah komentar",
       "get_project": "Lihat proyek",
       "create_project": "Buat proyek",
       "update_project": "Ubah proyek",
