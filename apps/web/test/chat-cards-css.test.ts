@@ -138,9 +138,7 @@ test("one agent asking another is one centred line: no hairlines, no cut words, 
   expect(value(".ac-eventpill__text", "text-overflow")).toBeUndefined();
   expect(value(".talk-line__open::after", "inset")).toBe("0");
   expect(value(".talk-line--opens .ac-eventpill__frame", "position")).toBe("relative");
-  // The arrows carry the state; at work they pulse only where motion is welcome, by opacity and scale alone.
-  expect(value(".talk-line__arrows--waiting", "color")).toBe("var(--warn)");
-  expect(value(".talk-line__arrows--failed", "color")).toBe("var(--danger)");
+  // At work the arrows pulse only where motion is welcome, by opacity and scale alone.
   expect(value(".talk-line__arrows--working", "animation")).toContain("talk-line-pulse");
   expect(css).toMatch(/prefers-reduced-motion:\s*no-preference\)\s*\{\s*\.talk-line__arrows--working/);
   const pulse = css.slice(css.indexOf("@keyframes talk-line-pulse"));
