@@ -13,7 +13,7 @@ import {
 } from "react";
 import { channelQuery, insertChannelRef } from "../channel-refs";
 import { cx } from "../cx";
-import { composes, onScreenKeyboard } from "../device";
+import { composes, onScreenKeyboard, stripMacFunctionKeys } from "../device";
 import { searchEmoji } from "../emoji-data";
 import { EDGE_ROOM, placeOverSelection } from "../floating";
 import {
@@ -1126,10 +1126,33 @@ export function Composer({
       value={value}
       disabled={disabled}
       onChange={(e) => {
-        if (dismissed === -1 && !e.target.value.startsWith("/")) setDismissed(null);
-        onChange(e.target.value);
-        track(e.target.value, e.target.selectionStart ?? e.target.value.length);
-        notePicked(e.target.selectionStart ?? 0, e.target.selectionEnd ?? 0);
+        const raw = e.target.value;
+        // Never rewrite the field mid-composition: it would break the Korean IME's syllable. The next change strips it.
+        const next = (e.nativeEvent as InputEvent).isComposing ? raw : stripMacFunctionKeys(raw);
+        let caret = e.target.selectionStart ?? next.length;
+        if (next !== raw) {
+          const removedBefore = raw.slice(0, caret).length - stripMacFunctionKeys(raw.slice(0, caret)).length;
+          caret = Math.max(0, caret - removedBefore);
+          e.target.value = next;
+          e.target.setSelectionRange(caret, caret);
+        }
+        if (dismissed === -1 && !next.startsWith("/")) setDismissed(null);
+        onChange(next);
+        track(next, caret);
+        notePicked(caret, e.target.selectionEnd ?? caret);
+      }}
+      // An arrow key pressed while a Korean syllable is open: macOS's WebKit commits the key's own character
+      // (U+F700–U+F747) with it, inside the composition, where the change above leaves it. Strip it once it ends.
+      onCompositionEnd={(e) => {
+        const field = e.currentTarget;
+        const raw = field.value;
+        const next = stripMacFunctionKeys(raw);
+        if (next === raw) return;
+        const caret = stripMacFunctionKeys(raw.slice(0, field.selectionStart ?? raw.length)).length;
+        field.value = next;
+        field.setSelectionRange(caret, caret);
+        onChange(next);
+        track(next, caret);
       }}
       onSelect={(e) => {
         track(e.currentTarget.value, e.currentTarget.selectionStart ?? 0);
