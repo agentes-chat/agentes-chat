@@ -150,7 +150,7 @@ const panelTitle = (t: TFunction, choice: AiChoice, stage: PlanStage | null, age
 /** A footer's note: its icon on the words' first line, the footer's buttons outside it, centred with the line. */
 const footNote = (icon: IconName, text: string) => (
   <span className="ac-iconline">
-    <Icon name={icon} />
+    <Icon name={icon} size={16} tone="faint" />
     <span>{text}</span>
   </span>
 );
@@ -845,7 +845,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
     };
     const note = (text: string) => (
       <span className="ac-iconline">
-        <Icon name="info" />
+        <Icon name="info" size={16} tone="faint" />
         <span>{text}</span>
       </span>
     );
@@ -1266,7 +1266,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
     const stepping = chosen && !connected;
     const without = (
       <span className="ac-iconline">
-        <Icon name="info" />
+        <Icon name="info" size={16} tone="faint" />
         <span>{t("arrival.connect.without")}</span>
       </span>
     );
