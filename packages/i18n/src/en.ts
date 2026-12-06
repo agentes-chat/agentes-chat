@@ -6361,7 +6361,7 @@ export const en = {
     },
     warning: {
       production: "Goes to production",
-      leaves: "Leaves the company · can't be undone",
+      leaves: "Goes outside the company · can't be undone",
       leavesPersonal: "Goes to someone else · can't be undone",
       noUndo: "Can't be undone",
       revert: "Can be undone with a revert",
@@ -6857,7 +6857,7 @@ export const en = {
       production: "Production",
       irreversible: "Can't be undone",
       reversible: "Reversible",
-      external: "Leaves the company",
+      external: "Goes outside the company",
       unsent: "Nothing is sent",
       deletable: "Can be deleted",
     },
@@ -6957,7 +6957,7 @@ export const en = {
       where: "Where",
       effect: "Effect",
       effects: {
-        external: "Leaves the company",
+        external: "Goes outside the company",
         production: "Goes to production",
         unsent: "Nothing is sent",
         readsOnly: "Only reads",
