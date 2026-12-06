@@ -26,6 +26,7 @@ import { BusyJobError } from "./outbox";
 import {
   type EventMerge,
   lockBriefly,
+  MAX_QUEUED_RUNS,
   queueEventRun,
   type RoutineEventPayload,
   requeueEventRun,
@@ -594,6 +595,8 @@ async function acceptIn(
         merge: mergeWebhookCalls,
         full: (event) => callsOf(event).length >= CALLS_PER_RUN,
         line: hook.groupBy ? groupKeyOf(call, hook.groupBy) : "",
+        maxQueued: MAX_QUEUED_RUNS,
+        refuseWhenBusy: true,
       },
     );
     if (outcome === "backlogged") return null;

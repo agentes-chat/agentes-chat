@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { MailSummary } from "@agenteschat/adapters";
-import { asc, type Executor, eq, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
+import { asc, type Database, type Executor, eq, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import {
   addChannelMember,
   BusyJobError,
@@ -17,7 +17,7 @@ import {
   stopRoutineRun,
   webhookEvent,
 } from "../src";
-import { lockBriefly, MAX_QUEUED_RUNS, queueEventRun } from "../src/routine-events";
+import { lockBriefly, MAX_QUEUED_RUNS, queueEventRun, requeueEventRun } from "../src/routine-events";
 import { routineJobAlive } from "../src/routine-state";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { giveMail, imapAccount, type MailFixture, mailSetup } from "./mail-fixtures";
@@ -307,6 +307,7 @@ describe("a busy routine", () => {
       queueEventRun({ db: f.db }, routine, {
         event: { type: "github.pr_opened", summary: `PR #${n}` },
         full: () => true,
+        maxQueued: MAX_QUEUED_RUNS,
       });
     const outcomes = [];
     for (let n = 0; n < MAX_QUEUED_RUNS + 2; n++) outcomes.push((await send(n)).outcome);
@@ -320,6 +321,58 @@ describe("a busy routine", () => {
       .set({ status: "skipped", finishedAt: new Date() })
       .where(eq(schema.routineRuns.id, oldest?.id ?? ""));
     expect((await send(99)).outcome).not.toBe("backlogged");
+  });
+
+  test("only a caller that asks for the cap has its events refused: other events have nobody to see a refusal", async () => {
+    f = await setup();
+    const routine = await prRoutine();
+    for (let n = 0; n < MAX_QUEUED_RUNS + 2; n++) {
+      const { outcome } = await queueEventRun({ db: f.db }, routine, {
+        event: { type: "github.pr_opened", summary: `PR #${n}` },
+        line: `pr#${n}`,
+      });
+      expect(outcome).not.toBe("backlogged");
+    }
+    expect(await runsOf(routine.id)).toHaveLength(MAX_QUEUED_RUNS + 2);
+  });
+
+  test("a busy lock refuses only callers that come back; given-back calls and other events wait for it", async () => {
+    f = await setup();
+    const routine = await prRoutine();
+    // `f.db` as if another transaction held the routine's lock past any bound: a bounded wait gives up (55P03), an
+    // unbounded one gets the lock once its holder ends.
+    const statement = (q: SQL) =>
+      q.queryChunks.flatMap((c) => ((c as { value?: unknown }).value as string[] | undefined) ?? []).join("");
+    const held = (tx: Executor) => {
+      let bounded = false;
+      return new Proxy(tx, {
+        get: (t, p) =>
+          p === "execute"
+            ? (q: SQL) => {
+                const text = statement(q);
+                if (text.includes("lock_timeout")) bounded ||= text.includes("set_config");
+                else if (bounded && text.includes("pg_advisory_xact_lock"))
+                  return Promise.reject(Object.assign(new Error("lock timeout"), { code: "55P03" }));
+                return t.execute(q);
+              }
+            : Reflect.get(t, p),
+      });
+    };
+    const busy = {
+      transaction: <T>(run: (tx: Executor) => Promise<T>) => f.db.transaction((tx) => run(held(tx))),
+    } as unknown as Database;
+    const event = { type: "github.pr_opened", summary: "PR" };
+
+    expect(
+      await queueEventRun({ db: busy }, routine, { event, refuseWhenBusy: true }).catch((e: unknown) => e),
+    ).toBeInstanceOf(BusyJobError);
+    expect(await runsOf(routine.id)).toHaveLength(0);
+    expect((await queueEventRun({ db: busy }, routine, { event })).outcome).toBe("queued");
+    const at = new Date();
+    expect(await requeueEventRun({ db: busy }, routine, { event, at, createdAt: at, held: true })).toEqual(
+      expect.any(String),
+    );
+    expect(await runsOf(routine.id)).toHaveLength(2);
   });
 
   test("whether a run's job is alive reads the open jobs' index, never a scan of the whole outbox", async () => {

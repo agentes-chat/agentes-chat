@@ -119,7 +119,17 @@ export async function lockBriefly(tx: Executor, key: string) {
   await tx.execute(sql`set local lock_timeout to default`);
 }
 
-const lockRoutine = (tx: Executor, routineId: string) => lockBriefly(tx, `routine-event:${routineId}`);
+/** A routine's lock, waited for `ROUTINE_LOCK_WAIT_MS` at most: for a caller that comes back when refused. */
+const lockRoutineBriefly = (tx: Executor, routineId: string) => lockBriefly(tx, `routine-event:${routineId}`);
+
+/**
+ * A routine's lock, waited for as long as its holder keeps it: for what nothing would bring back if refused (the calls
+ * or emails a closed run gives back, an email already marked seen, an event from a request or a job without a dedupe
+ * key). The holders' work is a few indexed reads, and a routine's waiting runs are capped where events come fast
+ * (`MAX_QUEUED_RUNS`).
+ */
+const lockRoutine = (tx: Executor, routineId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`routine-event:${routineId}`}, 0))`);
 
 /** The job that runs a routine run (one per row). */
 export const enqueueRoutineJob = (tx: Executor, row: { id: string; orgId: string; retryAt?: string | null }) =>
@@ -257,8 +267,10 @@ async function insertRun(
 }
 
 /**
- * Runs of one routine waiting to start, at most: an event that needs one more is refused (`backlogged`), so a routine
- * whose runs take longer than its events take to come (a busy webhook) can't pile up hundreds of them.
+ * Runs of one webhook routine waiting to start, at most (`maxQueued`): a call that needs one more is refused with a 429
+ * and shown in the routine's calls, so a routine whose runs take longer than its calls take to come can't pile up
+ * hundreds of them. Other events join the waiting run of their line instead (mail, issues, a widget's asks), or
+ * would be dropped where nobody sees it (a pull request's line), so they aren't capped.
  */
 export const MAX_QUEUED_RUNS = 10;
 
@@ -288,13 +300,17 @@ export async function queueEventRun(
     full?: (event: Record<string, unknown>) => boolean;
     /** At most this many new runs of its line in a day: an event that would start one more is dropped. */
     dailyCap?: number;
+    /** At most this many runs of the routine waiting to start: an event that needs one more is `backlogged`. */
+    maxQueued?: number;
+    /** A busy lock throws `BusyJobError` after `ROUTINE_LOCK_WAIT_MS`: for a caller that comes back (`lockRoutine`). */
+    refuseWhenBusy?: boolean;
   },
 ): Promise<{ outcome: EventOutcome; runId: string | null }> {
   const merge = input.merge ?? mergeEvents;
   const key = input.dedupeKey ?? null;
   const line = input.line ?? "";
   return deps.db.transaction(async (tx) => {
-    await lockRoutine(tx, routine.id);
+    await (input.refuseWhenBusy ? lockRoutineBriefly : lockRoutine)(tx, routine.id);
     if (key) {
       const [seen] = await tx
         .select({ id: routineRuns.id })
@@ -348,13 +364,19 @@ export async function queueEventRun(
           );
         if ((made?.n ?? 0) >= input.dailyCap) return { outcome: "capped" as const, runId: null };
       }
-      const [queued] = await tx
-        .select({ n: sql<number>`count(*)::int` })
-        .from(routineRuns)
-        .where(
-          and(eq(routineRuns.routineId, routine.id), eq(routineRuns.status, "queued"), isNull(routineRuns.finishedAt)),
-        );
-      if ((queued?.n ?? 0) >= MAX_QUEUED_RUNS) return { outcome: "backlogged" as const, runId: null };
+      if (input.maxQueued !== undefined) {
+        const [queued] = await tx
+          .select({ n: sql<number>`count(*)::int` })
+          .from(routineRuns)
+          .where(
+            and(
+              eq(routineRuns.routineId, routine.id),
+              eq(routineRuns.status, "queued"),
+              isNull(routineRuns.finishedAt),
+            ),
+          );
+        if ((queued?.n ?? 0) >= input.maxQueued) return { outcome: "backlogged" as const, runId: null };
+      }
       const row = await insertRun(tx, routine, {
         at: input.at ?? new Date(),
         trigger: "event",
@@ -469,7 +491,8 @@ export async function deferEventRun(
   run: Pick<typeof routineRuns.$inferSelect, "id" | "orgId" | "routineId">,
 ): Promise<boolean> {
   return deps.db.transaction(async (tx) => {
-    await lockRoutine(tx, run.routineId);
+    // Refused, the run's job comes back (`BusyJobError`), its row as it was.
+    await lockRoutineBriefly(tx, run.routineId);
     const [taken] = await tx
       .delete(routineRuns)
       .where(and(eq(routineRuns.id, run.id), eq(routineRuns.status, "starting"), isNull(routineRuns.agentRunId)))
@@ -505,7 +528,8 @@ export async function deferEventRun(
  */
 export async function startGatheredRun(deps: { db: Database }, routineId: string): Promise<boolean> {
   return deps.db.transaction(async (tx) => {
-    await lockRoutine(tx, routineId);
+    // Refused, the reaper starts what is gathered (`reapRoutineRuns`).
+    await lockRoutineBriefly(tx, routineId);
     return (await startWaiting(tx, routineId)).length > 0;
   });
 }
