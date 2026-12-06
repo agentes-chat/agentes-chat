@@ -16,6 +16,7 @@ import Animated from "react-native-reanimated";
 import { Entering } from "@/features/auth/Entering";
 import { forgetInvite, loadPendingInvite, waitingAsk } from "@/features/auth/invite";
 import { resumesAsk } from "@/features/auth/invite-steps";
+import { GateSignIn } from "@/features/gate/GateSignIn";
 import { AfterLaunch } from "@/features/launch/after-launch";
 import { LaunchSplash } from "@/features/launch/LaunchSplash";
 import { markLaunched } from "@/features/launch/launched";
@@ -33,7 +34,9 @@ import { ServerDownPanel, useServerDown } from "@/features/server/ServerDown";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { useAnalytics } from "@/lib/analytics";
 import { startupRequestCount } from "@/lib/api";
+import { readCookie } from "@/lib/auth";
 import { catchGlobalErrors, setErrorScope, startErrorReports } from "@/lib/error-reports";
+import { useGateWanted } from "@/lib/gate";
 import { keepLastCrash } from "@/lib/last-crash";
 import { newWorkspaceDone, newWorkspaceMade, newWorkspaceShown, useNewWorkspaceAsk } from "@/lib/new-workspace";
 import { enteringShown, firstRunMounted, joinFirstOf, suspendedOf } from "@/lib/org-choice";
@@ -43,7 +46,7 @@ import { countStartupFrom, markReady } from "@/lib/perf";
 // and a scripted walk can run (`perf-watch`). Inert in store builds.
 import "@/lib/perf-bench";
 import "@/lib/perf-watch";
-import { useServer } from "@/lib/server";
+import { placeKey, useServer } from "@/lib/server";
 import { snapshotStats } from "@/lib/snapshot";
 import { AppProviders } from "@/providers/AppProviders";
 import { useOrgGate } from "@/providers/org";
@@ -137,6 +140,18 @@ function Gate() {
     else newWorkspaceShown(openOrg);
   }, [ask, server, ready, signedIn, openOrg]);
   const fresh = asking;
+
+  // A gate in front of the server turned the app away (ADR 0195 §10): its sign-in covers everything, the splash too,
+  // and once through, everything is asked again with its session.
+  const gated = useGateWanted(server);
+  const gateQueries = useQueryClient();
+  const refreshSession = session.refresh;
+  const throughGate = useCallback(() => {
+    void readCookie(placeKey()).then(() => {
+      void refreshSession();
+      void gateQueries.invalidateQueries();
+    });
+  }, [refreshSession, gateQueries]);
 
   // Opening the app: the native launch image hands over to the animated splash on its first frame (they look
   // the same), which leaves once the app is ready. The fallback hide covers a splash that never lays out.
@@ -291,6 +306,7 @@ function Gate() {
           waiting={down ? <ServerDownPanel down={down} /> : null}
         />
       ) : null}
+      {gated ? <GateSignIn server={server} onSignedIn={throughGate} /> : null}
     </NavigationThemeProvider>
   );
 }

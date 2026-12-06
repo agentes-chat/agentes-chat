@@ -43,6 +43,8 @@ struct Shown {
     generation: u64,
     /// The cover's page asked to stay (`cover_hold`): the site's paint doesn't lift it, Show it anyway does.
     held: bool,
+    /// Only a pill in the window's corner, over a gate's sign-in (`gate_pill`).
+    pill: bool,
 }
 
 /// On Linux, Tauri packs a child web view beside the site in the window's GtkBox, never over it (`add_child`'s
@@ -106,6 +108,41 @@ pub fn covering(app: &AppHandle) -> bool {
     lock(app).covering
 }
 
+/// The pill's size and its distance from the window's top right corner, in points (`gate_pill`).
+const PILL: LogicalSize<f64> = LogicalSize { width: 210.0, height: 36.0 };
+const PILL_MARGIN: f64 = 14.0;
+
+/// The window shows a gate's sign-in (gate.rs): the gate's page stays in sight, and the cover is only a pill in the
+/// window's top right corner. While the next page of the sign-in loads (`loading`: the form just sent) it says so;
+/// once the page is there it offers the app's servers (`cover_servers_menu`), since the server's own page, where the
+/// person switches servers, isn't there. A page of the server loading again brings the whole cover back (`show`).
+pub fn gate_pill(app: &AppHandle, loading: bool) {
+    {
+        let mut shown = lock(app);
+        shown.generation += 1;
+        // Loading, it counts as covering, so the page's own end (`login_page_shown`) knows; shown, nothing waits.
+        shown.covering = loading;
+        shown.pill = true;
+    }
+    let Some(cover) = app.get_webview(LABEL) else { return };
+    let _ = cover.eval(format!("window.__coverCompact?.({})", if loading { "\"loading\"" } else { "\"servers\"" }));
+    fit(app);
+    let _ = cover.show();
+}
+
+/// The window was resized: a pill keeps its size and its corner (the cover resizes with the window by itself).
+pub fn fit(app: &AppHandle) {
+    if !lock(app).pill {
+        return;
+    }
+    let (Some(cover), Some(window)) = (app.get_webview(LABEL), app.get_window(main_window::LABEL)) else { return };
+    if let Ok(size) = window_points(&window) {
+        let x = (size.width - PILL.width - PILL_MARGIN).max(0.0);
+        let _ = cover.set_position(LogicalPosition::new(x, PILL_MARGIN));
+        let _ = cover.set_size(PILL);
+    }
+}
+
 /// Covers the site now (it is loading a whole page again).
 pub fn show(app: &AppHandle) {
     cover(app, false);
@@ -120,14 +157,18 @@ fn cover(app: &AppHandle, held: bool) {
         shown.covering = true;
         // A new page: the cover's page checks it again and holds again if it must.
         shown.held = held;
+        shown.pill = false;
         was_shown
     };
     let Some(cover) = app.get_webview(LABEL) else { return };
     if !was_shown {
         let _ = cover.eval("window.__coverShown?.()");
     }
+    // Never left as the gate's pill (`gate_pill`).
+    let _ = cover.eval("window.__coverCompact?.(false)");
     // Whatever became of its size while it was hidden, it shows as large as the window.
     if let Some(Ok(size)) = app.get_window(main_window::LABEL).map(|w| window_points(&w)) {
+        let _ = cover.set_position(LogicalPosition::new(0.0, 0.0));
         let _ = cover.set_size(size);
     }
     let _ = cover.show();
@@ -163,6 +204,8 @@ pub fn hide(app: &AppHandle) {
                 return; // shown again meanwhile
             }
             shown.covering = false;
+            // Hidden with no size, a pill's `fit` must not size it again over the site.
+            shown.pill = false;
             crate::bench::cover_gone();
             let Some(cover) = &cover else { return };
             // Under the lock, so a `show` that comes now is queued after these and is never undone by them (both
@@ -216,10 +259,7 @@ pub fn page_ready(app: AppHandle, webview: tauri::Webview, site: Option<bool>) -
     if webview.label() != main_window::LABEL {
         return Err("only the site says it painted".into());
     }
-    if let Some(path) = pending_path(&app).filter(|p| p.exists()) {
-        let _marker = MARKER.lock();
-        let _ = std::fs::remove_file(path);
-    }
+    clear_pending(&app);
     if site == Some(true) {
         crate::vitals::painted();
         crate::bench::painted(&app, &webview);
@@ -228,6 +268,22 @@ pub fn page_ready(app: AppHandle, webview: tauri::Webview, site: Option<bool>) -
     // A layer that waited for the site steps aside now (a server just chosen in the first run, ADR 0265).
     crate::app_layer::site_painted(&app);
     Ok(())
+}
+
+/// The window shows a page that paints but never says so: the sign-in of a gate in front of the server (gate.rs,
+/// Cloudflare Access). The opening counts as painted (no reload, no cache cleared over the PIN typed), and the cover
+/// is the pill that offers the other servers (`gate_pill`).
+pub fn login_page_shown(app: &AppHandle) {
+    clear_pending(app);
+    gate_pill(app, false);
+}
+
+/// The window's page is on screen: the opening's marker goes.
+fn clear_pending(app: &AppHandle) {
+    if let Some(path) = pending_path(app).filter(|p| p.exists()) {
+        let _marker = MARKER.lock();
+        let _ = std::fs::remove_file(path);
+    }
 }
 
 /// The site's page finished loading (on Linux, on the graphics card, before it painted): when WebKit's own answer for
@@ -390,6 +446,20 @@ pub fn cover_server(app: AppHandle, webview: tauri::Webview) -> Result<Option<St
         return Err("only the cover asks this".into());
     }
     Ok(main_window::site(&app).map(|s| s.origin().ascii_serialization()))
+}
+
+/// The pill over a gate's sign-in (`gate_pill`): the menu bar's Servers menu, under the pointer (its choices are
+/// the menu bar's own, `menus::on_event`).
+#[tauri::command]
+pub fn cover_servers_menu(app: AppHandle, webview: tauri::Webview) -> Result<(), String> {
+    if webview.label() != LABEL {
+        return Err("only the cover asks this".into());
+    }
+    let labels = crate::menus::labels(&app);
+    let l = |key: &str| labels.get(key).map(String::as_str).unwrap_or(key).to_string();
+    let menu = crate::menus::servers_menu(&app, &l).map_err(|e| e.to_string())?;
+    let window = app.get_window(main_window::LABEL).ok_or("no window")?;
+    window.popup_menu(&menu).map_err(|e| e.to_string())
 }
 
 /// The cover's Copy details over a server other than the one here: the window's own story (the app's version, the

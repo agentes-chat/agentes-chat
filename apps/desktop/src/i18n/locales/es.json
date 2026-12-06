@@ -1196,6 +1196,8 @@
   },
   "cover": {
     "offline": "Sin conexión a internet · reintentando…",
+    "loading": "Cargando…",
+    "servers": "Cambiar de servidor",
     "unreachable": "No logramos conectar con {{host}} · reintentando…",
     "starting": "Iniciando agentes.chat en esta {{device}}…",
     "migrating": "Actualizando agentes.chat en esta {{device}}. Puede tardar un minuto.",
