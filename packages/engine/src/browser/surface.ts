@@ -524,10 +524,12 @@ export function actionCommands(
       if (!("at" in action)) return [c("scroll", action.direction, String(action.pixels))];
       // `scroll` moves the window: a list that scrolls inside the page (a chat list) moves only under the wheel.
       const [dy, dx] = WHEEL[action.direction];
-      const over = isPoint(action.at)
-        ? c("mouse", "move", px(action.at.x), px(action.at.y))
-        : c("hover", ref(action.at));
-      return [over, c("mouse", "wheel", String(dy * action.pixels), String(dx * action.pixels))];
+      if (isPoint(action.at)) {
+        const move = c("mouse", "move", px(action.at.x), px(action.at.y));
+        return [move, c("mouse", "wheel", String(dy * action.pixels), String(dx * action.pixels))];
+      }
+      const { check, arg } = element(action.at);
+      return [...check, c("hover", arg), c("mouse", "wheel", String(dy * action.pixels), String(dx * action.pixels))];
     }
     case "pause":
       return [{ command: "wait", args: [String(action.ms)], timeoutSeconds: Math.ceil(action.ms / 1000) + 5 }];
