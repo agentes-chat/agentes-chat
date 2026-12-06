@@ -6146,7 +6146,7 @@ export const ptBR = {
     },
     warning: {
       production: "Vai para produção",
-      leaves: "Sai da empresa · não dá para desfazer",
+      leaves: "Vai para fora da empresa · não dá para desfazer",
       leavesPersonal: "Sai para outra pessoa · não dá para desfazer",
       noUndo: "Não dá para desfazer",
       revert: "Dá para desfazer com um revert",
@@ -6638,7 +6638,7 @@ export const ptBR = {
       production: "Produção",
       irreversible: "Não dá para desfazer",
       reversible: "Reversível",
-      external: "Sai da empresa",
+      external: "Vai para fora da empresa",
       unsent: "Nada é enviado",
       deletable: "Dá para apagar",
     },
@@ -6743,7 +6743,7 @@ export const ptBR = {
       where: "Onde",
       effect: "Efeito",
       effects: {
-        external: "Sai da empresa",
+        external: "Vai para fora da empresa",
         production: "Vai para produção",
         unsent: "Nada é enviado",
         readsOnly: "Só lê",
