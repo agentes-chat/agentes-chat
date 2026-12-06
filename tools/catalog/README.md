@@ -61,6 +61,13 @@ export const Loading: Story = { args: { loading: true } };
   and its picture is blank.
 - Made-up names only, a fixed clock, no network. Art drawn on a canvas is seeded: the same face every time.
 - Words that can run long: tag the story `long-text` and it is also pictured in German on a phone.
+- A screen that changes between phone and desktop: tag the story `mid-width` and it is also pictured in light at 768
+  and 1024 wide.
+- Hover, keyboard focus or press: one story per look, with `parameters.pseudo` naming the elements, such as
+  `{ hover: ["#save"], focusVisible: ["#cancel"], active: ["#send"] }` (the addon `storybook-addon-pseudo-states`). It
+  copies each `:hover`, `:focus-visible`, `:active` rule into a class it puts on those elements, so the look is the
+  stylesheet's, not the browser's own focus ring. `true` in place of a list forces the state on everything in the
+  story, except under a rule that starts at `html` or `body`. A story without the parameter never loads the addon.
 - A state that draws nothing on purpose (a closed palette, an empty list): tag the story `renders-nothing`.
 
 ## A screen story
@@ -104,7 +111,7 @@ gh workflow run catalog.yml --ref <your branch> -f only='Web/Settings/**'
 ## The pictures
 
 `scripts/catalog/capture.ts` opens every story in a pinned Chrome in four modes: light and dark, 1280 wide and 390
-wide (plus German at 390 for `long-text`). Each is pictured twice. Two equal pictures give the story's hash for that
+wide (plus German at 390 for `long-text`, light at 768 and 1024 for `mid-width`). Each is pictured twice. Two equal pictures give the story's hash for that
 mode. Two that still differ after one retry mark it `unstable`. A story that throws is `broken`. A picture of one flat colour is
 `blank`. None of these fails the run on its own: the run's summary lists them.
 
