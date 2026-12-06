@@ -7034,13 +7034,11 @@ html:not([data-pointer]) .run-continue:focus-visible {
 }
 /* The agent at work a step smaller than a message's face (24, the small face), its aura with it, centred in the
    faces' column so its words keep the messages' text column. */
-.working-tail__face .ac-avatar:not(.ac-avatar--xs) {
-  width: 24px;
-  height: 24px;
-}
 .working-tail__who {
   position: relative;
   display: inline-flex;
+  width: 24px;
+  height: 24px;
 }
 /* The app it is in (`AppMark`): its logo on a small tile stuck to the face's corner, over the face. */
 .working-tail__app {
