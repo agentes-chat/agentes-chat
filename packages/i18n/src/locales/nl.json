@@ -20042,7 +20042,8 @@
       "thinking": "Denkt na…",
       "code": "Werkt de code bij…",
       "held": "Wacht op goedkeuring…",
-      "said": "‘{{text}}’"
+      "said": "‘{{text}}’",
+      "stepNo": "stap {{n}}"
     },
     "consult": {
       "asking": "{{from}} vraagt {{to}} iets",

@@ -49093,6 +49093,9 @@
   "chat.wait.said": {
     "value": "“{{text}}”"
   },
+  "chat.wait.stepNo": {
+    "value": "step {{n}}"
+  },
   "chat.consult.asking": {
     "value": "{{from}} is asking {{to}}"
   },

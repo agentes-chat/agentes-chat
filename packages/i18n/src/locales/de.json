@@ -19983,7 +19983,8 @@
       "thinking": "Denkt nach…",
       "code": "Aktualisiert den Code…",
       "held": "Wartet auf Freigabe…",
-      "said": "„{{text}}“"
+      "said": "„{{text}}“",
+      "stepNo": "Schritt {{n}}"
     },
     "consult": {
       "asking": "{{from}} fragt {{to}}",
