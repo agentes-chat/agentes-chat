@@ -136,7 +136,8 @@ slow jobs then held them, and the database connections behind them, while other 
   same instant may each fill it once.
 - **Gates that look again instead of waiting** (`tryXactLock`): a computer's room gate (`room:`, and a sign-in's
   `sign-in:`), a key's line (`key-line:`) and a parked wake's look (`inbox:`) take their advisory lock only if it is
-  free. Busy, they answer when to look again (`ROOM_BEHIND_RETRY_MS`, `KEY_LINE_SPACING_MS`, the next look after
+  free within a few looks 25 ms apart (its holders keep it for a few short queries, so a gate that only raced another
+  one goes on). Busy, they answer when to look again (`ROOM_BEHIND_RETRY_MS`, `KEY_LINE_SPACING_MS`, the next look after
   `INBOX_LOOK_MS`) instead of holding a connection while they wait.
 
 Tests: engine `outbox.test.ts` (a burst of 500 against another workspace's jobs, the pump's default cap),

@@ -135,6 +135,15 @@ describe("the computer's line", () => {
     expect(
       await roomGate(f.db, { id: Bun.randomUUIDv7(), orgId: f.org.id }, machineId, { rank: 0, since: Date.now() }),
     ).toBeNull();
+    // A gate that only raced another one, its lock free a moment later, goes on.
+    const raced = lockHeldElsewhere(f.db, `room:${machineId}`, 1);
+    try {
+      expect(
+        await roomGate(f.db, { id: Bun.randomUUIDv7(), orgId: f.org.id }, machineId, { rank: 0, since: Date.now() }),
+      ).toBeNull();
+    } finally {
+      raced();
+    }
   });
 
   test("people first, then work a person asked for lately, then agents' own, each by its wait", async () => {
