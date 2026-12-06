@@ -205,6 +205,8 @@ export interface ConnectionSecret {
   headers?: Record<string, string>;
   /** Telegram: what its webhook calls carry in `X-Telegram-Bot-Api-Secret-Token`. */
   webhookSecret?: string;
+  /** Slack app: what checks that a call to the Events API address is Slack's (`X-Slack-Signature`). */
+  signingSecret?: string;
 }
 
 export interface ConnectorDeps {
@@ -439,14 +441,23 @@ export async function createApiKeyConnection(
   deps: ConnectorDeps,
   actorId: string,
   orgId: string,
-  input: { connector: string; apiKey?: string; label?: string; personal?: boolean; serverUrl?: string },
+  input: {
+    connector: string;
+    apiKey?: string;
+    label?: string;
+    personal?: boolean;
+    serverUrl?: string;
+    signingSecret?: string;
+  },
 ) {
   await requireConnect(deps.db, actorId, orgId, input.personal === true);
   const def = connectorDefinition(input.connector);
   const serverUrl = await gitServerUrl(deps, def, input.serverUrl);
   const apiKey = input.apiKey?.trim();
   if (apiKey !== undefined && apiKey.length < 8) throw new ValidationError("apiKey looks too short");
-  const secret = apiKey ? { apiKey } : null;
+  const signingSecret = input.signingSecret?.trim();
+  if (input.connector === "slack-app" && !signingSecret) throw new ValidationError("signingSecret is required");
+  const secret = apiKey ? { apiKey, ...(signingSecret ? { signingSecret } : {}) } : null;
   const account = secret
     ? ((await nativeAccount(deps, input.connector, secret)) ??
       (await gitAccount(deps, input.connector, serverUrl, secret, input.personal === true)))

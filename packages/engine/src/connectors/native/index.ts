@@ -4,7 +4,7 @@ import { type ArtifactDeps, fileBytesOf } from "../../artifacts";
 import { UUID } from "../../authority";
 import { NotFoundError } from "../../errors";
 import { connectorBudgetLeft } from "../../limits";
-import { fireRoutineEvent } from "../../routines";
+import { fireRoutineEvent, type RoutineEvent } from "../../routines";
 import { replyThreadOf } from "../../runs";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../../tools/types";
 import { CONNECTOR_CATALOG, connectorScope, fillTitle } from "../catalog";
@@ -21,6 +21,7 @@ import {
 import { exposedToolName } from "../mcp";
 import { auditLabel, personalTool, usableConnections } from "../personal";
 import { NATIVE_SERVICES } from "./services";
+import { ingestSlackEvent, type SlackEnvelope, setSlackThinking, slackMessageText, slackSignatureOk } from "./slack";
 import { ingestTelegramUpdates, pollTelegram, type TgUpdate } from "./telegram";
 import { type NativeCall, NativeError } from "./types";
 
@@ -265,6 +266,92 @@ export async function pollTelegramBots(deps: ConnectorDeps): Promise<number> {
     }
   }
   return fired;
+}
+
+// ── Slack's events (ADR 0170's Telegram path, for Slack) ─────────────────────
+
+/**
+ * `POST /api/webhooks/slack`: a call of Slack's Events API, for every Slack app connected on this server. It is
+ * Slack's when `X-Slack-Signature` matches a connected app's signing secret (constant time, no older than five
+ * minutes); an event goes to the app of its `team_id`. Slack's one-time `url_verification` answers with its challenge.
+ * No app's secret matches: `NotFoundError`.
+ */
+export async function handleSlackWebhook(
+  deps: Pick<ConnectorDeps, "db" | "keyWrappers"> & { http?: typeof fetch },
+  headers: { timestamp: string | null; signature: string | null },
+  raw: string,
+): Promise<{ fired: number; challenge?: string }> {
+  const { timestamp, signature } = headers;
+  if (!timestamp || !signature) throw new NotFoundError("Not a call from Slack");
+  const apps = await deps.db
+    .select()
+    .from(connectorConnections)
+    .where(
+      and(
+        eq(connectorConnections.connector, "slack-app"),
+        isNull(connectorConnections.revokedAt),
+        eq(connectorConnections.status, "active"),
+      ),
+    );
+  let envelope: SlackEnvelope;
+  try {
+    envelope = JSON.parse(raw) as SlackEnvelope;
+  } catch {
+    throw new NotFoundError("Not a call from Slack");
+  }
+  let connection: ConnectorConnection | undefined;
+  for (const app of apps) {
+    if (envelope.type === "event_callback" && app.accountId !== envelope.team_id) continue;
+    const secret = await openConnectionSecret(deps.keyWrappers, app).catch(() => null);
+    if (secret?.signingSecret && slackSignatureOk(secret.signingSecret, timestamp, signature, raw)) {
+      connection = app;
+      break;
+    }
+  }
+  if (!connection) throw new NotFoundError("No Slack app is listening here");
+  if (envelope.type === "url_verification") return { fired: 0, challenge: String(envelope.challenge ?? "") };
+  const heard = await ingestSlackEvent(deps.db, connection, envelope);
+  if (!heard) return { fired: 0 };
+  // The "is thinking…" of a direct message: not waited for (Slack wants its answer within 3 seconds).
+  const secret = await openConnectionSecret(deps.keyWrappers, connection).catch(() => null);
+  if (secret) void setSlackThinking(deps.http ?? fetch, secret, heard);
+  // A reaction carries only its name: the message it was put on is what a routine reads.
+  if (heard.kind === "reaction" && secret) {
+    heard.text = (await slackMessageText(deps.http ?? fetch, secret, heard.channelId, heard.ts)) || heard.text;
+  }
+  const events: RoutineEvent[] =
+    heard.kind === "dm"
+      ? ["slack.dm", "slack.message"]
+      : heard.kind === "mention"
+        ? ["slack.mention", "slack.message"]
+        : heard.kind === "reaction"
+          ? ["slack.reaction"]
+          : ["slack.channel_message"];
+  const wrote =
+    heard.kind === "reaction" ? `reacted :${heard.reaction}: in` : heard.kind === "dm" ? "wrote to" : "wrote in";
+  let fired = 0;
+  for (const event of events) {
+    fired += await fireRoutineEvent(
+      { db: deps.db },
+      connection.orgId,
+      event,
+      {
+        summary: `${heard.sender ?? "Someone"} ${wrote} ${connection.accountLabel ?? "the app"} on Slack: ${heard.text.slice(0, 200)}`,
+        channel: heard.channelId,
+        from: heard.sender,
+        text: heard.text,
+        ts: heard.ts,
+        thread_ts: heard.threadTs,
+        ...(heard.reaction ? { reaction: heard.reaction } : {}),
+        // Where to answer: in the thread of the message (a direct message's own thread for a first message).
+        reply_thread_ts: heard.threadTs ?? heard.ts,
+      },
+      {
+        dedupeKey: `slack:${connection.id}:${heard.kind}:${heard.channelId}:${heard.ts}:${heard.sender ?? ""}:${heard.reaction ?? ""}`,
+      },
+    );
+  }
+  return { fired };
 }
 
 // ── Meta's callbacks (ADR 0170 §8) ──────────────────────────────────────────

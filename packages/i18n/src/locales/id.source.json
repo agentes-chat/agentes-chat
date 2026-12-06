@@ -21355,6 +21355,18 @@
   "scopes.custom_write.description": {
     "value": "Use the write tools. Those marked sensitive always ask for approval."
   },
+  "scopes.slack_app_messages_read.label": {
+    "value": "Read messages"
+  },
+  "scopes.slack_app_messages_read.description": {
+    "value": "List the bot's channels and read what people wrote to it."
+  },
+  "scopes.slack_app_messages_write.label": {
+    "value": "Send messages"
+  },
+  "scopes.slack_app_messages_write.description": {
+    "value": "Send messages as the bot to the channels and conversations it is in."
+  },
   "scopes.telegram_messages_read.label": {
     "value": "Read messages"
   },
@@ -23514,6 +23526,42 @@
   "routines.presets.page.prompt": {
     "value": "Open this page: (paste the address here). If something important changed since last time, say what changed."
   },
+  "routines.presets.slackDm.name": {
+    "value": "Answer Slack direct messages"
+  },
+  "routines.presets.slackDm.text": {
+    "value": "When someone writes to the Slack app, the agent answers in the same conversation."
+  },
+  "routines.presets.slackDm.prompt": {
+    "value": "Someone sent a direct message to the Slack app. Answer them with the Slack send_message tool, in the channel and thread the event came from (use the event's reply_thread_ts). Keep it short and helpful."
+  },
+  "routines.presets.slackQuestions.name": {
+    "value": "Answer questions in a Slack channel"
+  },
+  "routines.presets.slackQuestions.text": {
+    "value": "When someone writes in a channel the Slack app is in, the agent answers if it's a question it can help with."
+  },
+  "routines.presets.slackQuestions.prompt": {
+    "value": "Read the new message in the Slack channel. If it is a question you can answer, reply in its thread with the Slack send_message tool (use the event's channel and ts as thread_ts). If it is not a question, or you can't help, do nothing and don't post."
+  },
+  "routines.presets.slackMention.name": {
+    "value": "Answer when mentioned in Slack"
+  },
+  "routines.presets.slackMention.text": {
+    "value": "When someone mentions the Slack app in a channel, the agent answers in that thread."
+  },
+  "routines.presets.slackMention.prompt": {
+    "value": "Someone mentioned the Slack app in a channel. Answer them with the Slack send_message tool, in the thread the event came from (use the event's channel and reply_thread_ts). Keep it short and helpful."
+  },
+  "routines.presets.slackReaction.name": {
+    "value": "Act on a Slack reaction"
+  },
+  "routines.presets.slackReaction.text": {
+    "value": "When someone reacts to a message in a channel the Slack app is in, the agent decides what to do."
+  },
+  "routines.presets.slackReaction.prompt": {
+    "value": "Someone reacted to a Slack message (the event has the reaction's name, the message's text, and its channel and ts). If the reaction is white_check_mark, create a task here from that message. For any other reaction, do nothing."
+  },
   "routines.presets.newTask.name": {
     "value": "Sort new tasks"
   },
@@ -23612,6 +23660,21 @@
   },
   "routines.event.telegram.message": {
     "value": "Message to the Telegram bot"
+  },
+  "routines.event.slack.message": {
+    "value": "Message to Slack (direct or mention)"
+  },
+  "routines.event.slack.dm": {
+    "value": "Direct message to Slack"
+  },
+  "routines.event.slack.mention": {
+    "value": "Mentioned in Slack"
+  },
+  "routines.event.slack.channel_message": {
+    "value": "Message in a Slack channel"
+  },
+  "routines.event.slack.reaction": {
+    "value": "Reaction in Slack"
   },
   "routines.when.event": {
     "value": "When: {{event}}"
@@ -36308,6 +36371,12 @@
   "connectors.can.database.3": {
     "value": "Never changes anything"
   },
+  "connectors.can.slack_app.1": {
+    "value": "Read what people write to the bot"
+  },
+  "connectors.can.slack_app.2": {
+    "value": "Send messages as the bot"
+  },
   "connectors.can.telegram.1": {
     "value": "Read what people write to the bot"
   },
@@ -36781,6 +36850,9 @@
   },
   "connectors.descriptions.whatsapp": {
     "value": "WhatsApp Business messages and templates."
+  },
+  "connectors.descriptions.slack_app": {
+    "value": "A Slack app of yours: people message its bot, and agents answer in Slack."
   },
   "connectors.descriptions.telegram": {
     "value": "A Telegram bot of yours: its chats, groups and channels."
@@ -40081,6 +40153,21 @@
   },
   "connectFlow.git.tokenHelp.git": {
     "value": "The token the server takes as git's password. If it wants a username, type username:token."
+  },
+  "connectFlow.slackApp.token": {
+    "value": "Bot token"
+  },
+  "connectFlow.slackApp.signingSecret": {
+    "value": "Signing secret"
+  },
+  "connectFlow.slackApp.copyManifest": {
+    "value": "Copy the app manifest"
+  },
+  "connectFlow.slackApp.manifestCopied": {
+    "value": "Manifest copied"
+  },
+  "connectFlow.slackApp.steps": {
+    "value": "1. Copy the app manifest here. 2. In api.slack.com/apps choose Create New App, From a manifest, and paste it: it sets the bot, its permissions and the events address. 3. Install the app, then paste its Bot User OAuth Token (xoxb-…) here, with the signing secret from Basic Information. The server must be reachable from the internet."
   },
   "connectFlow.telegram.token": {
     "value": "Bot token"

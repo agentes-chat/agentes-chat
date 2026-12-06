@@ -8753,6 +8753,14 @@
       "label": "Yazma araçları",
       "description": "Yazma araçlarını kullanma. Hassas olarak işaretlenenler her zaman onay ister."
     },
+    "slack_app_messages_read": {
+      "label": "Mesajları oku",
+      "description": "Botun kanallarını listele ve insanların ona yazdıklarını oku."
+    },
+    "slack_app_messages_write": {
+      "label": "Mesaj gönder",
+      "description": "Botun içinde olduğu kanallara ve konuşmalara bot olarak mesaj gönder."
+    },
     "telegram_messages_read": {
       "label": "Mesajları okuma",
       "description": "Botun sohbetlerini listeler, ona veya bulunduğu yerde yazılanları okur."
@@ -9686,6 +9694,26 @@
         "name": "Hafta kapanışı",
         "text": "Cuma saat 17'de: kararlar ve açık işler.",
         "prompt": "Haftayı özetle: kararlar, kapanan görevler ve hâlâ açık olanlar."
+      },
+      "slackDm": {
+        "name": "Slack doğrudan mesajlarını yanıtla",
+        "text": "Biri Slack uygulamasına yazdığında ajan aynı konuşmada yanıt verir.",
+        "prompt": "Biri Slack uygulamasına doğrudan mesaj gönderdi. Slack'in send_message aracıyla, olayın geldiği kanalda ve konuda yanıt ver (olayın reply_thread_ts değerini kullan). Kısa ve yardımcı ol."
+      },
+      "slackQuestions": {
+        "name": "Slack kanalındaki soruları yanıtla",
+        "text": "Slack uygulamasının bulunduğu bir kanalda biri yazdığında, yardımcı olabileceği bir soruysa ajan yanıt verir.",
+        "prompt": "Slack kanalındaki yeni mesajı oku. Yanıtlayabileceğin bir soruysa, Slack'in send_message aracıyla konusunda yanıt ver (olayın channel ve ts değerlerini thread_ts olarak kullan). Soru değilse veya yardımcı olamıyorsan hiçbir şey yapma ve paylaşma."
+      },
+      "slackMention": {
+        "name": "Slack'te anıldığında yanıtla",
+        "text": "Biri bir kanalda Slack uygulamasını andığında ajan o konuda yanıt verir.",
+        "prompt": "Biri bir kanalda Slack uygulamasını andı. Slack'in send_message aracıyla, olayın geldiği konuda yanıt ver (olayın channel ve reply_thread_ts değerlerini kullan). Kısa ve yardımcı ol."
+      },
+      "slackReaction": {
+        "name": "Slack tepkisine göre davran",
+        "text": "Slack uygulamasının bulunduğu bir kanalda biri bir mesaja tepki verdiğinde ajan ne yapacağına karar verir.",
+        "prompt": "Biri bir Slack mesajına tepki verdi (olay tepkinin adını, mesajın metnini ve channel ile ts değerlerini içerir). Tepki white_check_mark ise bu mesajdan burada bir görev oluştur. Başka herhangi bir tepkide hiçbir şey yapma."
       }
     },
     "close": "Kapat",
@@ -9707,6 +9735,13 @@
       },
       "telegram": {
         "message": "Telegram botuna mesaj"
+      },
+      "slack": {
+        "message": "Slack'e mesaj (doğrudan veya anma)",
+        "dm": "Slack'te doğrudan mesaj",
+        "mention": "Slack'te anıldı",
+        "channel_message": "Slack kanalında mesaj",
+        "reaction": "Slack'te tepki"
       }
     },
     "when": {
@@ -14909,6 +14944,10 @@
         "2": "Yanıt vermek için verileri sorgular",
         "3": "Hiçbir şeyi değiştirmez"
       },
+      "slack_app": {
+        "1": "İnsanların bota yazdıklarını oku",
+        "2": "Bot olarak mesaj gönder"
+      },
       "telegram": {
         "1": "İnsanların bota yazdıklarını okuma",
         "2": "Bot olarak mesaj ve dosya gönderme",
@@ -15085,6 +15124,7 @@
       "pinterest": "Pinterest pinleri, panoları ve analizleri.",
       "reddit": "Reddit gönderileri, yorumları ve toplulukları.",
       "whatsapp": "WhatsApp Business mesajları ve şablonları.",
+      "slack_app": "Size ait bir Slack uygulaması: insanlar botuna yazar, ajanlar Slack'te yanıtlar.",
       "telegram": "Size ait bir Telegram botu: sohbetleri, grupları ve kanalları.",
       "x": "X hesabınızdaki gönderiler: yazma, bahsetmeleri okuma ve arama.",
       "threads": "Threads hesabınızdaki gönderiler ve yanıtlar.",
@@ -16239,6 +16279,13 @@
         "bitbucket": "Depolara ve pull request’lere yazma izni olan bir çalışma alanı veya depo erişim belirteci. Kendi API belirtecinizle, Atlassian e-postanızı, iki nokta üst üste ve belirteci yazın: you@company.com:TOKEN.",
         "git": "Sunucunun git parolası olarak kabul ettiği belirteç. Kullanıcı adı isterse username:token yazın."
       }
+    },
+    "slackApp": {
+      "token": "Bot belirteci",
+      "signingSecret": "İmzalama sırrı (signing secret)",
+      "copyManifest": "Uygulama manifestini kopyala",
+      "manifestCopied": "Manifest kopyalandı",
+      "steps": "1. Uygulama manifestini buradan kopyalayın. 2. api.slack.com/apps adresinde Create New App, From a manifest seçip yapıştırın: bot, izinleri ve olay adresi ayarlanır. 3. Uygulamayı yükleyin ve Bot User OAuth Token (xoxb-…) değerini, Basic Information'daki signing secret ile birlikte buraya yapıştırın. Sunucuya internetten erişilebilmelidir."
     },
     "telegram": {
       "token": "Bot token'ı",

@@ -241,6 +241,12 @@ const EVENT_WORDS: Record<RoutineEvent, string> = {
   "webhook.received": "its webhook address is called",
   "telegram.message":
     "someone writes to the workspace's Telegram bot (a private chat, or a mention or reply in a group)",
+  "slack.message": "someone writes to the workspace's Slack app (a direct message, or a mention in a channel)",
+  "slack.dm": "someone sends a direct message to the workspace's Slack app",
+  "slack.mention": "someone mentions the workspace's Slack app in a channel",
+  "slack.channel_message":
+    "someone writes in a Slack channel the workspace's Slack app is in (not a mention of it, which is slack.mention)",
+  "slack.reaction": "someone reacts with an emoji to a message in a Slack channel the workspace's Slack app is in",
 };
 
 /** The zone a routine's times are read in (schedules and one-offs have their own). */
