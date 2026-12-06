@@ -504,27 +504,13 @@ describe("git proxy", () => {
     });
     expect(await ff.text()).toContain("unpack ok");
 
-    // A rewritten history (force push): its new commits don't lead to the old tip, and GitHub says diverged.
+    // A rewritten history of its own branch (a rebased stack, `--force-with-lease`): GitHub checks the old tip it names.
     const rewritten = commitObject([a.oid], "rewritten");
     const force = await w.call("acme/app.git/git-receive-pack", {
       method: "POST",
       body: pushBody([{ old: c.oid, new: rewritten.oid, ref: "refs/heads/agentes/dev/fix" }], packOf([rewritten])),
     });
-    expect(await force.text()).toContain("not a fast-forward");
-    expect(w.github.calls.filter((x) => x.url.endsWith("git-receive-pack"))).toHaveLength(2);
-
-    // A fast-forward whose commits are deltas of each other (git's usual pack): the host doesn't know the new commits
-    // yet (compare says diverged), so only reading the deltas shows it lands on the old tip.
-    const d1 = commitObject([c.oid], `next ${"y".repeat(80)}`);
-    const d2 = commitObject([d1.oid], `next ${"y".repeat(80)} again`);
-    const deltified = await w.call("acme/app.git/git-receive-pack", {
-      method: "POST",
-      body: pushBody(
-        [{ old: c.oid, new: d2.oid, ref: "refs/heads/agentes/dev/fix" }],
-        packOf([d2, { ...d1, data: deltaOf(d2.data, d1.data), ofs: 0 }]),
-      ),
-    });
-    expect(await deltified.text()).toContain("unpack ok");
+    expect(await force.text()).toContain("unpack ok");
     expect(w.github.calls.filter((x) => x.url.endsWith("git-receive-pack"))).toHaveLength(3);
   });
 
@@ -889,6 +875,18 @@ describe("branches that aren't the agent's own", () => {
     // Rules about deleting and force pushing don't guard an update: this one goes.
     github.options.branches = { main: {}, "ana/fix": { rules: ["deletion", "non_fast_forward"] } };
     expect(await push("refs/heads/ana/fix")).toContain("unpack ok");
+    // A fast-forward whose commits are deltas of each other (git's usual pack): the host doesn't know the new commits
+    // yet (compare says diverged), so only reading the deltas shows it lands on the old tip.
+    const d1 = commitObject([b.oid], `next ${"y".repeat(80)}`);
+    const d2 = commitObject([d1.oid], `next ${"y".repeat(80)} again`);
+    const deltified = await w.call("acme/app.git/git-receive-pack", {
+      method: "POST",
+      body: pushBody(
+        [{ old: b.oid, new: d2.oid, ref: "refs/heads/ana/fix" }],
+        packOf([d2, { ...d1, data: deltaOf(d2.data, d1.data), ofs: 0 }]),
+      ),
+    });
+    expect(await deltified.text()).toContain("unpack ok");
     const rewritten = commitObject([], "rewritten");
     const force = await push("refs/heads/ana/fix", b.oid, rewritten);
     expect(force).toContain("not a fast-forward");
@@ -899,7 +897,7 @@ describe("branches that aren't the agent's own", () => {
     );
     github.options.down = true;
     expect(await push("refs/heads/ana/fix")).toContain("GitHub didn't say whether ana/fix is protected");
-    expect(receivePacks(w)).toBe(1);
+    expect(receivePacks(w)).toBe(2);
   });
 
   test("delete_branches: one card for the whole batch, Aprovar sempre keeps the tool; deleted only once a person approves", async () => {

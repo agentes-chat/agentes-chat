@@ -91,3 +91,14 @@ An agent picked seven orphan branches to delete and ran `git push origin --delet
 **Audit.** `approval.approved` carries `always` with the key; `agent.approval_rule_removed` when someone removes a rule; each tool call writes `tool.call` with its input and approval id (a partial delete is `failed`, its reason naming the branches); `git.push` gains `grants` (per ref, the approval id or the rule id); `git.push_refused` keeps the refs and reasons. No new table: the 24 h grant is the approval row itself.
 
 **Left out:** a "merged" check (the 24 h limit and update-only cover it), listing or revoking 24 h grants (they end on their own, and removing `git.write` stops every push at once), open-PR markers on the delete card, a no-card path for deleting the agent's own branches, a separate scope for deleting. **Flagged, not changed here:** GitHub's MCP writes (`push_files`, `create_or_update_file`, under `repo.write`) can commit to any branch, the default one included, with no card, though the scope text says "never to the default branch without a PR"; and the proxy refuses every force push, the agent's own branches included, so a rebased branch of its own can't be pushed.
+
+## Addendum (2026-12-01): force pushes to the agent's own branches
+
+A stack of pull requests (`gh stack`) rebases each branch on the one below and pushes them all with `--force-with-lease`. The proxy refused every force push, so an agent could build a stack only by hand.
+
+- **The agent's own branches** (`refs/heads/agentes/{handle}/…`, and its previous handles'): any update goes through, a rewritten history included. The proxy skips the fast-forward walk for them. GitHub's receive-pack updates a ref only from the old tip the push names, so `--force-with-lease` keeps its meaning: a branch that moved since the agent last fetched is refused by GitHub, not overwritten.
+- **Every other branch** stays fast-forward only, a granted one included (addendum of 2026-10-31). The refusal now says where force pushes go: `not a fast-forward (force pushes go only to agentes/{handle}/…)`.
+- **The computer** already let a force push to the agent's own prefix through (`heldPush` in `command-policy.ts` reads the prefix before the force flag). `gh stack merge` joins `gh pr merge` among the merges a person approves first.
+- The `git.write` scope text still says "no force push": it is translated copy, and it remains true of every branch a person shares.
+
+The default branch, protected branches, tags and deletes are unchanged. `gh stack submit`, `sync` and `checkout` also need `gh` signed in, which this addendum does not change.
