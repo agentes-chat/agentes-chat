@@ -32,7 +32,9 @@ desktop app (macOS, Windows and Linux) in the Desktop workflow (`.github/workflo
 
 ## Checks
 
-CI does not start by itself on a pull request: a maintainer runs it on the branch before merging. These must pass:
+Opening a pull request or pushing a new commit to it triggers [CI](.github/workflows/ci.yml).
+The files changed determine which checks run. For pull requests from forks, GitHub may ask a
+maintainer to approve the run before the checks can start.
 
 | Check | Command |
 | --- | --- |
