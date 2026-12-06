@@ -4779,7 +4779,6 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
             <AgentAvatar
               agentId={worker.id}
               name={worker.name}
-              size="fill"
               state={atWork ? (consult ? "thinking" : "writing") : consult?.yours ? "waiting" : "idle"}
             />
             {app && <WorkingApp key={app.service ?? app.app} app={app} />}

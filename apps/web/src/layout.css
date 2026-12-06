@@ -4448,10 +4448,6 @@ html:not([data-pointer]) .sidebar__org-button:focus-visible {
   flex: none;
   translate: 0 calc((22px - 100%) / 2);
 }
-/* A face's own small type would set its `lh`: it takes the link's line. */
-.settings__link > .ac-avatar:first-child {
-  line-height: inherit;
-}
 .settings__link > .ac-icon {
   color: var(--ink-muted);
 }
@@ -7034,11 +7030,13 @@ html:not([data-pointer]) .run-continue:focus-visible {
 }
 /* The agent at work a step smaller than a message's face (24, the small face), its aura with it, centred in the
    faces' column so its words keep the messages' text column. */
+.working-tail__face .ac-avatar:not(.ac-avatar--xs) {
+  width: 24px;
+  height: 24px;
+}
 .working-tail__who {
   position: relative;
   display: inline-flex;
-  width: 24px;
-  height: 24px;
 }
 /* The app it is in (`AppMark`): its logo on a small tile stuck to the face's corner, over the face. */
 .working-tail__app {
@@ -9249,7 +9247,8 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   flex: none;
 }
 /* 44px tiles: the agent canvas draws at the box's device pixels, so any whole-pixel size stays crisp. */
-.newag__role-head > .ac-avatar {
+.newag__role-face {
+  display: flex;
   width: 44px;
   height: 44px;
 }
