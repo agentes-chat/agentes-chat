@@ -12596,16 +12596,17 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
     var(--top);
 }
 .ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead > .ac-brand-stack > * + * {
-  margin-inline-start: calc(var(--space-1) - 20px);
+  /* A 20px tile, a step (4px) past the one before. */
+  margin-inline-start: calc(-1 * var(--space-4));
 }
 .ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead > .ac-brand-stack > :first-child {
-  z-index: 2;
+  z-index: var(--z-lifted);
 }
 .ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead > .ac-brand-stack > :not(:first-child) > * {
   visibility: hidden;
 }
 .ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead > .ac-brand-stack > :nth-child(2) {
-  z-index: 1;
+  z-index: var(--z-raised);
 }
 .ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead > .ac-brand-stack > :nth-child(n + 4) {
   display: none;

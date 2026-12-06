@@ -375,8 +375,8 @@ describe("the team dialog's styles", () => {
     expect(rule(".ac-optlinks--flat > .ac-optrow--link")).toContain("column-gap: var(--icon-gap)");
     expect(rule(".ac-optlinks--flat")).toContain("--optlinks-deck: calc(20px + 2 * var(--space-1))");
     const deck = ".ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead > .ac-brand-stack > *";
-    expect(rule(`${deck} + *`)).toContain("margin-inline-start: calc(var(--space-1) - 20px)");
-    expect(rule(deck.replace(/\*$/, ":first-child"))).toContain("z-index: 2");
+    expect(rule(`${deck} + *`)).toContain("margin-inline-start: calc(-1 * var(--space-4))");
+    expect(rule(deck.replace(/\*$/, ":first-child"))).toContain("z-index: var(--z-lifted)");
     const css = await stylesheet("../src/components/arrival/arrival.css");
     // One mark column on every row, as wide as the other plans' deck; no tile drawn behind a mark any more.
     expect(css).toContain(".arrival-opts.ac-optlinks--flat {\n  --optlinks-lead: var(--optlinks-deck);");
