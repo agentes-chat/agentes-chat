@@ -511,9 +511,7 @@
 .ai-strip__face[data-state="next"] {
   opacity: 0.38;
 }
-/* The face's own tile corners, so the ring follows the face. */
-.ai-strip__face[data-state="now"] {
-  border-radius: 30%;
+.ai-strip__face[data-state="now"] > .ac-avatar {
   box-shadow:
     0 0 0 2px var(--raised),
     0 0 0 4px var(--ink);

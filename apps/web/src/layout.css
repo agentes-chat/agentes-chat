@@ -4448,6 +4448,10 @@ html:not([data-pointer]) .sidebar__org-button:focus-visible {
   flex: none;
   translate: 0 calc((22px - 100%) / 2);
 }
+/* A face's own small type would set its `lh`: it takes the link's line. */
+.settings__link > .ac-avatar:first-child {
+  line-height: inherit;
+}
 .settings__link > .ac-icon {
   color: var(--ink-muted);
 }
