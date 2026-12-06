@@ -178,6 +178,9 @@ describe("geometry check", () => {
     // An ask answered before a 60 frames a second scroll reaches the top passes however many frames the runner waited.
     const early = { top: 2232, ms: 157, drawn: 59, lead: 620 };
     expect(scrollFaults({ ...still, wall: 24, asks: [early] }, false)).toEqual([]);
+    expect(scrollFaults({ ...still, wall: 24, asks: [] }, false)).toEqual([
+      "waited 24 frames at the top and never asked for older messages",
+    ]);
     expect(scrollFaults({ ...still, asks: [early, { top: 0, ms: 160, drawn: 3, lead: 0 }] }, false)).toEqual([
       "older messages asked for 0 px from the top, answered in 160 ms: the scroll reaches the top in 0 ms",
     ]);

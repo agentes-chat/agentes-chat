@@ -269,6 +269,9 @@ export interface ScrollScore {
 export function scrollFaults(score: ScrollScore, manualAnchor: boolean) {
   return [
     score.off > 0 && `rows on screen moved ${score.off} px by themselves (at most ${score.worst} px in a frame)`,
+    score.wall > 0 &&
+      !score.asks?.length &&
+      `waited ${score.wall} frames at the top and never asked for older messages`,
     ...(score.asks ?? [])
       .filter((a) => a.ms >= a.lead)
       .map(
