@@ -321,6 +321,7 @@ describe("the review's line as people read it (ADR 0219)", () => {
 
   test("the server's own lines from before read in the reader's language, on any change", () => {
     const lines: [string, string][] = [
+      ["It couldn't be reviewed now, so it wasn't applied.", "proposals.reviewLine.noReviewLegacy"],
       [
         "Not applied: no AI account here could review it. Add one with an API key in Settings › AI and usage, or make the change yourself.",
         "proposals.reviewLine.noReview",

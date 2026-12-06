@@ -6983,6 +6983,7 @@
     "leftOutBy_female": "Tidak diterapkan oleh {{name}}",
     "leftOut": "Tidak diterapkan",
     "reviewLine": {
+      "noReviewLegacy": "Perubahan tidak diterapkan karena saat itu belum dapat ditinjau.",
       "noReview": "Tidak diterapkan: tidak ada akun AI di sini yang bisa meninjaunya. Tambahkan satu dengan kunci API di Pengaturan › AI dan pemakaian, atau lakukan perubahannya sendiri.",
       "noAnswer": "Peninjauan tidak memberi jawaban soal ini.",
       "leftOut": "Peninjauan tidak melihat alasan untuk menerapkannya sekarang.",

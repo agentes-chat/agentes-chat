@@ -7541,6 +7541,7 @@
     "leftOutBy_female": "Écarté par {{name}}",
     "leftOut": "Écarté",
     "reviewLine": {
+      "noReviewLegacy": "La modification n’a pas été appliquée car elle n’a pas pu être examinée à ce moment-là.",
       "noReview": "Non appliqué : aucun compte d'IA ici n'a pu l'examiner. Ajoutez-en un avec une clé d'API dans Paramètres › IA et utilisation, ou faites le changement vous-même.",
       "noAnswer": "L'examen n'a donné aucune réponse à ce sujet.",
       "leftOut": "L'examen n'a vu aucune raison de l'appliquer maintenant.",
