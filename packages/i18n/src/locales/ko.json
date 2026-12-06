@@ -8456,6 +8456,14 @@
       "label": "쓰기 도구",
       "description": "쓰기 도구를 사용해요. 민감하다고 표시된 도구는 항상 승인을 요청해요."
     },
+    "slack_app_messages_read": {
+      "label": "메시지 읽기",
+      "description": "봇의 채널을 나열하고 사람들이 봇에게 쓴 내용을 읽습니다."
+    },
+    "slack_app_messages_write": {
+      "label": "메시지 보내기",
+      "description": "봇으로서 참여 중인 채널과 대화에 메시지를 보냅니다."
+    },
     "telegram_messages_read": {
       "label": "메시지 읽기",
       "description": "봇의 채팅을 나열하고, 사람들이 봇에게 또는 봇이 있는 곳에 쓴 내용을 읽습니다."
@@ -9334,6 +9342,31 @@
         "text": "매일 오전 9시, 바뀌었을 때만.",
         "prompt": "이 페이지를 여세요: (여기에 주소 붙여넣기). 지난번 이후 중요한 변화가 있으면 무엇이 바뀌었는지 말해 주세요."
       },
+      "slackDm": {
+        "name": "Slack 다이렉트 메시지에 답하기",
+        "text": "누군가 Slack 앱에 메시지를 보내면 에이전트가 같은 대화에서 답합니다.",
+        "prompt": "누군가 Slack 앱에 다이렉트 메시지를 보냈습니다. Slack의 send_message 도구로 이벤트가 온 채널과 스레드에 답하세요(이벤트의 reply_thread_ts 사용). 짧고 도움이 되게 답하세요."
+      },
+      "slackQuestions": {
+        "name": "Slack 채널의 질문에 답하기",
+        "text": "Slack 앱이 있는 채널에 누군가 글을 쓰면, 도울 수 있는 질문일 때 에이전트가 답합니다.",
+        "prompt": "Slack 채널의 새 메시지를 읽으세요. 답할 수 있는 질문이면 Slack의 send_message 도구로 그 스레드에 답하세요(이벤트의 channel과 ts를 thread_ts로 사용). 질문이 아니거나 도울 수 없으면 아무것도 하지 말고 게시하지 마세요."
+      },
+      "slackMention": {
+        "name": "Slack에서 멘션되면 답하기",
+        "text": "누군가 채널에서 Slack 앱을 멘션하면 에이전트가 그 스레드에서 답합니다.",
+        "prompt": "누군가 채널에서 Slack 앱을 멘션했습니다. Slack의 send_message 도구로 이벤트가 온 스레드에 답하세요(이벤트의 channel과 reply_thread_ts 사용). 짧고 도움이 되게 답하세요."
+      },
+      "slackReaction": {
+        "name": "Slack 반응에 대응하기",
+        "text": "Slack 앱이 있는 채널에서 누군가 메시지에 반응하면 에이전트가 할 일을 판단합니다.",
+        "prompt": "누군가 Slack 메시지에 반응했습니다(이벤트에는 반응 이름, 메시지 텍스트, 그 channel과 ts가 있습니다). 반응이 white_check_mark이면 그 메시지로 여기에 작업을 만드세요. 다른 반응이면 아무것도 하지 마세요."
+      },
+      "slackWelcome": {
+        "name": "Slack 채널 새 멤버 환영하기",
+        "text": "Slack 앱이 있는 채널에 누군가 들어오면 에이전트가 그 채널에서 환영합니다.",
+        "prompt": "누군가 Slack 채널에 들어왔습니다(이벤트의 from에 사용자 ID, channel에 채널 ID가 있습니다). Slack의 send_message 도구로 그 채널에 짧고 친근한 환영 메시지를 올리세요. 상대를 <@사용자 ID>로 멘션하고, 알고 있다면 채널의 용도를 한 줄로 알려 주세요."
+      },
       "newTask": {
         "name": "새 작업 정리",
         "text": "작업이 만들어지면 에이전트가 살펴봐요.",
@@ -9394,6 +9427,14 @@
       },
       "telegram": {
         "message": "텔레그램 봇에게 온 메시지"
+      },
+      "slack": {
+        "message": "Slack 메시지(다이렉트 또는 멘션)",
+        "dm": "Slack 다이렉트 메시지",
+        "mention": "Slack에서 멘션됨",
+        "channel_message": "Slack 채널의 메시지",
+        "reaction": "Slack 반응",
+        "member_joined": "누군가 Slack 채널에 들어옴"
       }
     },
     "when": {
@@ -9452,6 +9493,11 @@
       "timezone": "시간대",
       "event": "이벤트",
       "eventHelp": "{{org}}의 커넥터를 통해 들어와요. 에이전트는 이벤트를 컨텍스트로 받아요.",
+      "slackChannel": "Slack 채널",
+      "slackChannelHelp": "이 채널의 이벤트만 실행합니다. 채널 ID를 붙여 넣으세요(Slack에서 채널 이름 › 정보 맨 아래, C0123ABCD 형식). 비워 두면 앱이 있는 모든 채널.",
+      "bot": "봇",
+      "botHelp": "이 워크스페이스에는 해당 봇이 여러 개 있습니다. 선택한 봇에게 온 메시지만 시작합니다. 모든 봇: 어느 봇이든.",
+      "anyBot": "모든 봇",
       "cancel": "취소",
       "create": "루틴 만들기",
       "created": "루틴을 만들었어요.",
@@ -14385,6 +14431,10 @@
         "2": "데이터를 조회해 답변하기",
         "3": "아무것도 변경하지 않음"
       },
+      "slack_app": {
+        "1": "사람들이 봇에게 쓴 내용 읽기",
+        "2": "봇으로 메시지 보내기"
+      },
       "telegram": {
         "1": "사람들이 봇에게 쓴 내용 읽기",
         "2": "봇으로 메시지와 파일 보내기",
@@ -14556,6 +14606,7 @@
       "pinterest": "Pinterest 핀, 보드, 분석.",
       "reddit": "Reddit 게시물, 댓글, 커뮤니티.",
       "whatsapp": "WhatsApp Business 메시지와 템플릿.",
+      "slack_app": "내 Slack 앱: 사람들이 봇에게 메시지를 보내면 에이전트가 Slack에서 답합니다.",
       "telegram": "내 텔레그램 봇: 채팅, 그룹, 채널.",
       "x": "내 X 계정의 게시물: 작성, 멘션 읽기, 검색.",
       "threads": "내 Threads 계정의 게시물과 답글.",
@@ -15690,6 +15741,13 @@
         "git": "서버가 git 비밀번호로 받는 토큰입니다. 사용자 이름이 필요하면 username:token으로 입력하세요."
       }
     },
+    "slackApp": {
+      "token": "봇 토큰",
+      "signingSecret": "서명 시크릿 (signing secret)",
+      "copyManifest": "앱 매니페스트 복사",
+      "manifestCopied": "매니페스트 복사됨",
+      "steps": "1. 여기서 앱 매니페스트를 복사하세요. 2. api.slack.com/apps에서 Create New App, From a manifest를 선택하고 붙여 넣으세요. 봇, 권한, 이벤트 주소가 설정됩니다. 3. 앱을 설치한 뒤 Bot User OAuth Token(xoxb-…)과 Basic Information의 signing secret을 여기에 붙여 넣으세요. 서버는 인터넷에서 접근할 수 있어야 합니다."
+    },
     "telegram": {
       "token": "봇 토큰",
       "steps": "텔레그램에서 @BotFather를 열고 /newbot을 보낸 뒤, 이름과 “bot”으로 끝나는 사용자 이름을 정하고 받은 토큰을 여기에 붙여 넣으세요. 그룹을 읽으려면 봇을 추가하고, 채널에 게시하려면 그곳의 관리자로 지정하세요."
@@ -16609,6 +16667,8 @@
       "agentNotInChannel": "먼저 에이전트를 대화에 추가하세요.",
       "githubRepoInvalid": "각 저장소를 owner/name 형식으로 쓰세요({{repo}}는 아니에요).",
       "githubAuthorInvalid": "{{login}}은 GitHub 사용자 이름이 아니에요. 철자를 확인하세요.",
+      "slackChannelInvalid": "{{channel}}은(는) Slack 채널 ID가 아닙니다. 채널 정보에서 C0123ABCD 같은 ID를 복사하세요.",
+      "botUnknown": "그 봇 또는 Slack 앱은 더 이상 이 워크스페이스에 연결되어 있지 않습니다. 다른 것을 선택하세요.",
       "githubRepoNotAllowed": "에이전트는 {{repo}}를 쓸 수 없어요. 에이전트의 저장소에 추가하거나 여기서 빼세요.",
       "webhookPaused": "테스트하려면 루틴을 켜세요.",
       "groupByInvalid": "conversation.id처럼 점 사이마다 필드 이름이 있는 경로를 입력하세요.",

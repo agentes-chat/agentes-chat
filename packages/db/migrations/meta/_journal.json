@@ -2780,6 +2780,27 @@
       "when": 1796523522803,
       "tag": "0401_product_analytics",
       "breakpoints": true
+    },
+    {
+      "idx": 399,
+      "version": "7",
+      "when": 1796526969948,
+      "tag": "0402_slack_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 400,
+      "version": "7",
+      "when": 1796527067968,
+      "tag": "0403_routine_event_channel",
+      "breakpoints": true
+    },
+    {
+      "idx": 401,
+      "version": "7",
+      "when": 1796527107667,
+      "tag": "0404_multi_bot_connections",
+      "breakpoints": true
     }
   ]
 }

@@ -15,9 +15,10 @@ export const BUDGET = {
    * the kit's one dialog frame with its "Discard changes?" line, and the kit's words in the person's language; 790:
    * the English words of the voice setup's choices, rebuilt with one way per option; 794: with the web's own settings
    * row gone, Notifications no longer shares a chunk with the web push code the shell loads, so the bundler splits that
-   * code, the outside chat app's row and its QR code into chunks of their own, some preloaded).
+   * code, the outside chat app's row and its QR code into chunks of their own, some preloaded; 795: the Slack
+   * app connector's English words and connect form, ADR 0269).
    */
-  startJs: 794,
+  startJs: 795,
   /** The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135). */
   startCss: 119,
   /** Any one script of the app, a page's or a library's (not the diagram frame's own files). */
@@ -26,9 +27,10 @@ export const BUDGET = {
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
    * the numbers a person names to lead their right hand's weekly card, and the one question asking for them; 368: an
-   * agent's week against its usual, its card row and its page's Desempenho, ADR 0177).
+   * agent's week against its usual, its card row and its page's Desempenho, ADR 0177; 369: the Slack triggers' and
+   * templates' words, ADR 0269).
    */
-  locale: 368,
+  locale: 369,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
