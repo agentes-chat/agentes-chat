@@ -217,3 +217,29 @@ Also worth trying, each when measured:
 - Vision depends on a preview feature of Jev. It is off when the runner is older or Jev isn't configured, and everything else works without it.
 - Runner protocol 17: the Mac app needs a release for the one-round-trip path and images.
 - The same layer is the base for desktop computer use.
+
+### Typing into editors
+
+`browser_type` and a `type` step in `browser_do` insert text at the current selection. An optional
+target focuses a field first. For editors with no numbered element, use `css:<selector>`. To replace
+existing contents in one plan, use a `focus` step, `press` with the editor’s select-all shortcut, then
+`type`. CSS focus uses no click or target judge. Use a numbered element to submit or perform an
+irreversible action.
+
+Typing accepts up to 100,000 UTF-16 code units and 120,000 UTF-8 bytes per step. The server can
+split the text at a Unicode character boundary to fit the existing runner's per-command limit.
+The 10,000-character limits on `fill` and text-based waits are unchanged.
+
+### Finding editors and pasting from a file
+
+A whole-page `browser_read` ends with an "Editors" list gathered by one extra `eval` in the same batch
+(CodeMirror 5 and 6, Monaco, Ace, contenteditable regions, large or code-like textareas, same-origin
+iframes holding one of these, canvas editors as a point). At most ten entries, each with a `css:` selector
+that matched exactly one element in the page. An editor in an iframe is `css:<iframe> >>> <editor>`, one
+level deep. The list sits inside the page's untrusted block.
+
+`browser_type` and `browser_fill` take `file:<path>` as the text: the server reads that file from the
+agent's own folder with the runner's existing `read` op (relative path, no `..`; the runner refuses
+secret files), up to the same 100,000 characters, and inserts it as one edit. A `fill` over 10,000
+characters selects the field's contents and inserts. The report and trail keep `file:<path>` and the
+length, never the text. No runner change.

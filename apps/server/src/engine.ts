@@ -125,6 +125,7 @@ import {
   type JobDeps,
   type Judge,
   type LiveDeps,
+  listBrowserEvaluate,
   type MailDeps,
   type McpConnect,
   messageRouter,
@@ -467,7 +468,9 @@ export function buildEngine(o: EngineOptions) {
     publicUrl: config.PUBLIC_URL,
     errors: o.errors,
     vault,
+    evaluate: config.BROWSER_EVALUATE,
   });
+  listBrowserEvaluate(config.BROWSER_EVALUATE);
   // The workspace's cap of live background works (ADR 0121 §7).
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
   const tools = createToolGateway({
@@ -477,7 +480,11 @@ export function buildEngine(o: EngineOptions) {
       // Missing something a request needs: ask for it (an approval card) instead of failing.
       createPermissionToolSource(),
       // The agent browser asks a person for help (ADR 0040 §6).
-      createBrowserHandoffToolSource({ pubsub: adapters.pubsub, machines: { hub: machineHub } }),
+      createBrowserHandoffToolSource({
+        pubsub: adapters.pubsub,
+        machines: { hub: machineHub },
+        scripted: browserTools.scripted,
+      }),
       // The agent takes back a request for a person it no longer needs (listed while it has one open).
       createWithdrawRequestToolSource({ pubsub: adapters.pubsub }),
       // An agent that handled what another waits to answer (its plan, budget or computer) lets it go.
