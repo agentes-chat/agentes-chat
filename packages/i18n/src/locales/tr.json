@@ -8753,6 +8753,14 @@
       "label": "Yazma araçları",
       "description": "Yazma araçlarını kullanma. Hassas olarak işaretlenenler her zaman onay ister."
     },
+    "slack_app_messages_read": {
+      "label": "Mesajları oku",
+      "description": "Botun kanallarını listele ve insanların ona yazdıklarını oku."
+    },
+    "slack_app_messages_write": {
+      "label": "Mesaj gönder",
+      "description": "Botun içinde olduğu kanallara ve konuşmalara bot olarak mesaj gönder."
+    },
     "telegram_messages_read": {
       "label": "Mesajları okuma",
       "description": "Botun sohbetlerini listeler, ona veya bulunduğu yerde yazılanları okur."
@@ -9707,6 +9715,9 @@
       },
       "telegram": {
         "message": "Telegram botuna mesaj"
+      },
+      "slack": {
+        "message": "Slack uygulamasına mesaj"
       }
     },
     "when": {
@@ -14909,6 +14920,10 @@
         "2": "Yanıt vermek için verileri sorgular",
         "3": "Hiçbir şeyi değiştirmez"
       },
+      "slack_app": {
+        "1": "İnsanların bota yazdıklarını oku",
+        "2": "Bot olarak mesaj gönder"
+      },
       "telegram": {
         "1": "İnsanların bota yazdıklarını okuma",
         "2": "Bot olarak mesaj ve dosya gönderme",
@@ -15085,6 +15100,7 @@
       "pinterest": "Pinterest pinleri, panoları ve analizleri.",
       "reddit": "Reddit gönderileri, yorumları ve toplulukları.",
       "whatsapp": "WhatsApp Business mesajları ve şablonları.",
+      "slack_app": "Size ait bir Slack uygulaması: insanlar botuna yazar, ajanlar Slack'te yanıtlar.",
       "telegram": "Size ait bir Telegram botu: sohbetleri, grupları ve kanalları.",
       "x": "X hesabınızdaki gönderiler: yazma, bahsetmeleri okuma ve arama.",
       "threads": "Threads hesabınızdaki gönderiler ve yanıtlar.",
@@ -16239,6 +16255,13 @@
         "bitbucket": "Depolara ve pull request’lere yazma izni olan bir çalışma alanı veya depo erişim belirteci. Kendi API belirtecinizle, Atlassian e-postanızı, iki nokta üst üste ve belirteci yazın: you@company.com:TOKEN.",
         "git": "Sunucunun git parolası olarak kabul ettiği belirteç. Kullanıcı adı isterse username:token yazın."
       }
+    },
+    "slackApp": {
+      "token": "Bot belirteci",
+      "signingSecret": "İmzalama sırrı (signing secret)",
+      "copyManifest": "Uygulama manifestini kopyala",
+      "manifestCopied": "Manifest kopyalandı",
+      "steps": "1. Uygulama manifestini buradan kopyalayın. 2. api.slack.com/apps adresinde Create New App, From a manifest seçip yapıştırın: bot, izinleri ve olay adresi ayarlanır. 3. Uygulamayı yükleyin ve Bot User OAuth Token (xoxb-…) değerini, Basic Information'daki signing secret ile birlikte buraya yapıştırın. Sunucuya internetten erişilebilmelidir."
     },
     "telegram": {
       "token": "Bot token'ı",

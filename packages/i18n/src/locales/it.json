@@ -9135,6 +9135,14 @@
       "label": "Strumenti di scrittura",
       "description": "Usare gli strumenti di scrittura. Quelli segnati come sensibili chiedono sempre l'approvazione."
     },
+    "slack_app_messages_read": {
+      "label": "Leggere i messaggi",
+      "description": "Elencare i canali del bot e leggere ciò che le persone gli hanno scritto."
+    },
+    "slack_app_messages_write": {
+      "label": "Inviare messaggi",
+      "description": "Inviare messaggi come bot ai canali e alle conversazioni in cui si trova."
+    },
     "telegram_messages_read": {
       "label": "Leggere i messaggi",
       "description": "Elencare le chat del bot e leggere cosa gli hanno scritto o dove si trova."
@@ -10117,6 +10125,9 @@
       },
       "telegram": {
         "message": "Messaggio al bot di Telegram"
+      },
+      "slack": {
+        "message": "Messaggio all'app Slack"
       }
     },
     "when": {
@@ -15549,6 +15560,10 @@
         "2": "Interrogare i dati per rispondere",
         "3": "Non modifica mai nulla"
       },
+      "slack_app": {
+        "1": "Leggere ciò che le persone scrivono al bot",
+        "2": "Inviare messaggi come bot"
+      },
       "telegram": {
         "1": "Leggere cosa scrivono al bot",
         "2": "Inviare messaggi e file come bot",
@@ -15730,6 +15745,7 @@
       "pinterest": "Pin, bacheche e statistiche di Pinterest.",
       "reddit": "Post, commenti e community di Reddit.",
       "whatsapp": "Messaggi e modelli di WhatsApp Business.",
+      "slack_app": "Un'app Slack tua: le persone scrivono al suo bot e gli agenti rispondono su Slack.",
       "telegram": "Un tuo bot di Telegram: le sue chat, i gruppi e i canali.",
       "x": "I post del tuo account X: scrivere, leggere le menzioni e cercare.",
       "threads": "Post e risposte sul tuo account Threads.",
@@ -16903,6 +16919,13 @@
         "bitbucket": "Un token di accesso del workspace o del repository, con scrittura su repository e pull request. Con il tuo token API, scrivi la tua email Atlassian, due punti e il token: you@company.com:TOKEN.",
         "git": "Il token che il server accetta come password di git. Se chiede un nome utente, scrivi username:token."
       }
+    },
+    "slackApp": {
+      "token": "Token del bot",
+      "signingSecret": "Segreto di firma (signing secret)",
+      "copyManifest": "Copia il manifest dell'app",
+      "manifestCopied": "Manifest copiato",
+      "steps": "1. Copia qui il manifest dell'app. 2. Su api.slack.com/apps scegli Create New App, From a manifest, e incollalo: configura il bot, i suoi permessi e l'indirizzo degli eventi. 3. Installa l'app e incolla qui il suo Bot User OAuth Token (xoxb-…), con il signing secret di Basic Information. Il server deve essere raggiungibile da internet."
     },
     "telegram": {
       "token": "Token del bot",
