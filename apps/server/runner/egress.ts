@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { BlockList, isIP } from "node:net";
+import { BlockList, isIP, type Socket } from "node:net";
 import { type NetworkInterfaceInfo, networkInterfaces } from "node:os";
 import type { MachineEgress } from "@agenteschat/adapters/machine-protocol";
 import { type AgentUser, systemLauncher } from "./agent-users";
@@ -54,6 +54,68 @@ export function onOwnNetwork(
     }
   }
   return own.check(ip, family === 6 ? "ipv6" : "ipv4");
+}
+
+export const NEXT_ADDRESS_MS = 250;
+
+function interleaveFamilies(addresses: readonly string[]): string[] {
+  const first = addresses[0];
+  if (first === undefined) return [];
+  const family = isIP(first);
+  const same = addresses.filter((a) => isIP(a) === family);
+  const other = addresses.filter((a) => isIP(a) !== family);
+  const order: string[] = [];
+  for (let i = 0; i < Math.max(same.length, other.length); i++) {
+    if (same[i] !== undefined) order.push(same[i] as string);
+    if (other[i] !== undefined) order.push(other[i] as string);
+  }
+  return order;
+}
+
+export function connectFirst(
+  addresses: readonly string[],
+  port: number,
+  connect: (host: string, port: number) => Socket,
+  o: { timeoutMs: number; staggerMs?: number },
+): Promise<Socket> {
+  const order = interleaveFamilies(addresses);
+  const staggerMs = o.staggerMs ?? NEXT_ADDRESS_MS;
+  return new Promise((resolve, reject) => {
+    const pending = new Set<Socket>();
+    let next = 0;
+    let done = false;
+    let stagger: ReturnType<typeof setTimeout> | undefined;
+    const finish = (winner: Socket | null) => {
+      if (done) return;
+      done = true;
+      clearTimeout(deadline);
+      clearTimeout(stagger);
+      for (const socket of pending) if (socket !== winner) socket.destroy();
+      pending.clear();
+      if (winner) resolve(winner);
+      else reject(new Error(`No address of ${addresses.length} answered on port ${port}`));
+    };
+    const attempt = () => {
+      clearTimeout(stagger);
+      if (done) return;
+      const address = order[next++];
+      if (address === undefined) {
+        if (pending.size === 0) finish(null);
+        return;
+      }
+      const socket = connect(address, port);
+      pending.add(socket);
+      socket.once("connect", () => finish(socket));
+      socket.once("error", () => {
+        pending.delete(socket);
+        socket.destroy();
+        attempt();
+      });
+      stagger = setTimeout(attempt, staggerMs);
+    };
+    const deadline = setTimeout(() => finish(null), o.timeoutMs);
+    attempt();
+  });
 }
 
 export function parseEgress(value: unknown): MachineEgress | null {
