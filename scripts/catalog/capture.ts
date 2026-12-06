@@ -436,6 +436,11 @@ export async function capture(opts: {
       browsers.push(await launch(bin, profile));
     }
     const { product } = await (browsers[0] as Browser).send<{ product: string }>("Browser.getVersion");
+    for (const [i, b] of browsers.entries()) {
+      const info = await b.send<{ gpu: { featureStatus: Record<string, string> } }>("SystemInfo.getInfo").catch((e) => ({ gpu: { featureStatus: { failed: String(e) } } }));
+      console.error(`GPUDIAG start browser ${i}: ${JSON.stringify(info.gpu.featureStatus)}`);
+    }
+
     const take = async (tab: Tab, story: Entry, mode: Mode, resize: boolean): Promise<{ shot: Shot; png?: Buffer }> => {
       if (resize) {
         const { width, height, scale: deviceScaleFactor, touch } = mode;
@@ -521,6 +526,10 @@ export async function capture(opts: {
       }),
     );
 
+    for (const [i, b] of browsers.entries()) {
+      const info = await b.send<{ gpu: { featureStatus: Record<string, string> } }>("SystemInfo.getInfo").catch((e) => ({ gpu: { featureStatus: { failed: String(e) } } }));
+      console.error(`GPUDIAG end browser ${i}: ${JSON.stringify(info.gpu.featureStatus)}`);
+    }
     const used = [...new Map(jobs.map(({ mode }) => [mode.id, mode])).values()];
     const manifest: Manifest = {
       version: 1,
