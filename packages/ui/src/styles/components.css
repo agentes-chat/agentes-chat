@@ -12514,11 +12514,13 @@ html:not([data-pointer]) .ac-optrow--link:has(.ac-optrow__hit:focus-visible) {
  * Flat rows (`OptionLinks flat`): a box's list of ways on, no card per row, no tint and no hairlines: rows 2 apart, as
  * a menu's. The row's own box is its hover plate and its focus ring, its words `--plate-px` in, so the plate never runs
  * past the column or touches what is around the list. The leading picture bare in its own column, at its start (every
- * mark on one line, the list's edge) and centred on the title's line; the description under the title only; the
- * chevron on the whole row's middle.
+ * mark on one line, the list's edge) and centred on the title's line, the words the kit's icon gap from it; the
+ * description under the title only; the chevron on the whole row's middle. A list with a stack of makers on a row sets
+ * its column to `--optlinks-deck`, the stack's width, on every row.
  */
 .ac-optlinks--flat {
   --optlinks-lead: 20px;
+  --optlinks-deck: calc(20px + 2 * var(--space-1));
   gap: 2px;
 }
 .ac-optlinks--flat > .ac-optrow--link {
@@ -12529,7 +12531,7 @@ html:not([data-pointer]) .ac-optrow--link:has(.ac-optrow__hit:focus-visible) {
     "title side go"
     "desc . .";
   align-items: center;
-  column-gap: 12px;
+  column-gap: var(--icon-gap);
   row-gap: 1px;
   min-height: 0;
   padding: var(--row-py) var(--plate-px);
@@ -12582,6 +12584,31 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
 }
 .ac-optlinks--flat > .ac-optrow--link > .ac-optrow__text {
   display: contents;
+}
+/*
+ * A stack of makers leading a row is a deck, a mark plus two small offsets wide (`--optlinks-deck`): the first in front
+ * on the column's start, as a single mark is, each next one a step behind and further on. A tile behind shows only its
+ * edge, its mark hidden rather than cut by the one in front (the makers ask for clear space around theirs).
+ */
+.ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead > .ac-brand-stack > * {
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--top);
+}
+.ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead > .ac-brand-stack > * + * {
+  margin-inline-start: calc(var(--space-1) - 20px);
+}
+.ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead > .ac-brand-stack > :first-child {
+  z-index: 2;
+}
+.ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead > .ac-brand-stack > :not(:first-child) > * {
+  visibility: hidden;
+}
+.ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead > .ac-brand-stack > :nth-child(2) {
+  z-index: 1;
+}
+.ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead > .ac-brand-stack > :nth-child(n + 4) {
+  display: none;
 }
 .ac-optlinks--flat > .ac-optrow--link .ac-optrow__title {
   grid-area: title;

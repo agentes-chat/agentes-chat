@@ -370,9 +370,16 @@ describe("the team dialog's styles", () => {
     expect(rule(".ac-dialog__body .ac-optlinks--flat")).toContain("margin-inline: calc(-1 * var(--card-pad))");
     expect(rule(".ac-dialog__body .ac-optlinks--flat > .ac-optrow--link")).toContain("padding-inline: var(--card-pad)");
     expect(rule(".ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead")).toContain("justify-self: start");
+    // The words the kit's icon gap from their mark; a stack of makers is a deck one mark and two steps wide, the first
+    // in front, so a single mark's words sit as close as the stack's.
+    expect(rule(".ac-optlinks--flat > .ac-optrow--link")).toContain("column-gap: var(--icon-gap)");
+    expect(rule(".ac-optlinks--flat")).toContain("--optlinks-deck: calc(20px + 2 * var(--space-1))");
+    const deck = ".ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead > .ac-brand-stack > *";
+    expect(rule(`${deck} + *`)).toContain("margin-inline-start: calc(var(--space-1) - 20px)");
+    expect(rule(deck.replace(/\*$/, ":first-child"))).toContain("z-index: 2");
     const css = await stylesheet("../src/components/arrival/arrival.css");
-    // One mark column on every row, as wide as the other plans' stack; no tile drawn behind a mark any more.
-    expect(css).toContain(".arrival-opts.ac-optlinks--flat {");
+    // One mark column on every row, as wide as the other plans' deck; no tile drawn behind a mark any more.
+    expect(css).toContain(".arrival-opts.ac-optlinks--flat {\n  --optlinks-lead: var(--optlinks-deck);");
     expect(css).not.toContain(".arrival-opts__tile");
   });
 
