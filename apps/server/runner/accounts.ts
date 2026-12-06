@@ -2054,8 +2054,9 @@ export class AccountManager {
         throw new RunnerError("bad_request", "This computer already has too many accounts. Remove one first.");
       }
     }
-    // The CLI it signs in with, before anything is written: the runner may bring the Antigravity or Devin CLI itself.
-    if (kind === "antigravity" || kind === "devin") await this.opts.prepare?.(kind);
+    // The CLI it signs in with, before anything is written: the runner may bring Grok Build, the Antigravity CLI or the
+    // Devin CLI itself (ADR 0228 §6), else a computer without it could never sign in, since its turns need an account.
+    if (kind === "grok" || kind === "antigravity" || kind === "devin") await this.opts.prepare?.(kind);
     // Claude Code and the Antigravity CLI: the key the browser seals the pasted code (or a plan's key) to; the private
     // half stays in memory.
     const pair =
@@ -2172,7 +2173,8 @@ export class AccountManager {
       this.settle(login, "failed", message);
       this.logins.delete(loginId);
       await this.drop(login);
-      throw new RunnerError("internal", message);
+      // `tool_missing`: the apps say the CLI isn't on this computer, not that the computer didn't answer.
+      throw new RunnerError(missing ? "tool_missing" : "internal", message);
     }
     login.started = true;
     this.log(`account sign-in ${loginId.slice(0, 8)} (${kind}) started`);
