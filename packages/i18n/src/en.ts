@@ -1134,7 +1134,7 @@ export const en = {
       title: "What's your workspace called?",
       lead: "It's where the team and the agents talk.",
       zone: "Time zone: {{zone}}",
-      zoneChange: "change",
+      zoneChange: "Change",
       logoHelp: "A PNG with a transparent background looks best. It shows in the sidebar for everyone.",
       logoPick: "Choose the logo",
       logoChange: "Change the logo",
@@ -2546,6 +2546,8 @@ export const en = {
     phoneOpen: "Open",
     mac: "Mac app",
     macHelp: "While the app is open, even in the background",
+    /** In a browser, at the end of the Mac app's row: opens the app's download in these settings. */
+    macGet: "Download",
     on: "On",
     failed: "Couldn't save that. Try again.",
     loadFailed: "Couldn't load your choices right now.",
