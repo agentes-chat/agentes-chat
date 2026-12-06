@@ -241,6 +241,13 @@ const EVENT_WORDS: Record<RoutineEvent, string> = {
   "webhook.received": "its webhook address is called",
   "telegram.message":
     "someone writes to the workspace's Telegram bot (a private chat, or a mention or reply in a group)",
+  "slack.message": "someone writes to the workspace's Slack app (a direct message, or a mention in a channel)",
+  "slack.dm": "someone sends a direct message to the workspace's Slack app",
+  "slack.mention": "someone mentions the workspace's Slack app in a channel",
+  "slack.channel_message":
+    "someone writes in a Slack channel the workspace's Slack app is in (not a mention of it, which is slack.mention)",
+  "slack.reaction": "someone reacts with an emoji to a message in a Slack channel the workspace's Slack app is in",
+  "slack.member_joined": "someone joins a Slack channel the workspace's Slack app is in",
 };
 
 /** The zone a routine's times are read in (schedules and one-offs have their own). */
@@ -253,7 +260,8 @@ function whenText(t: RoutineTrigger) {
     return t.description.includes(zone) ? t.description : `${t.description} ${zone}`;
   }
   if (t.type === "once") return `once, ${t.description}`;
-  if (t.type === "event") return `when ${EVENT_WORDS[t.event]}`;
+  if (t.type === "event")
+    return `when ${EVENT_WORDS[t.event]}${t.channel ? ` (only in the Slack channel ${t.channel})` : ""}`;
   // Never the address itself: it is a secret, shown only in Routines.
   if (t.type === "webhook")
     return `when ${EVENT_WORDS["webhook.received"]} with ${t.methods.join(" or ")}${t.signed ? " (signed calls only)" : ""}${
@@ -477,7 +485,7 @@ async function triggerOf(ctx: ToolContext, raw: Record<string, unknown>): Promis
   }
   const event = str(raw.event) as RoutineEvent;
   if (!TOOL_EVENTS.includes(event)) throw new Error(`Say which event (event): one of ${TOOL_EVENTS.join(", ")}.`);
-  return { type: "event", event };
+  return { type: "event", event, ...(str(raw.channel).trim() ? { channel: str(raw.channel).trim() } : {}) };
 }
 
 /**
@@ -548,7 +556,7 @@ export const SCHEDULE_INPUT = {
 const TRIGGER_SCHEMA = {
   type: "object",
   description:
-    'Instead of a schedule: run when something happens. `type: "email"` with `mailbox` (its address; left out, the only one you can read), `folder` (default the inbox) and optional filters `from` (addresses or @domains), `subject` and `text` (words). `type: "webhook"`: the routine gets an address of its own that another service calls to start it, with what it sends as the run\'s data; `methods` the HTTP methods it answers (default POST; with GET the query string is the data); `group_by` a dot path into each call\'s data (`conversation.id`, `contact.id`) when calls are about separate conversations: calls with the same value there run one after another, in order, and different ones run side by side ("" turns it off: every call waits in one line). Set it only from what the calls really carry, a value every call about one conversation has. `type: "event"` with `event`.',
+    'Instead of a schedule: run when something happens. `type: "email"` with `mailbox` (its address; left out, the only one you can read), `folder` (default the inbox) and optional filters `from` (addresses or @domains), `subject` and `text` (words). `type: "webhook"`: the routine gets an address of its own that another service calls to start it, with what it sends as the run\'s data; `methods` the HTTP methods it answers (default POST; with GET the query string is the data); `group_by` a dot path into each call\'s data (`conversation.id`, `contact.id`) when calls are about separate conversations: calls with the same value there run one after another, in order, and different ones run side by side ("" turns it off: every call waits in one line). Set it only from what the calls really carry, a value every call about one conversation has. `type: "event"` with `event`; for a Slack mention, channel message, reaction or member joined, optional `channel` (a Slack channel ID like C0123ABCD) to hear only that channel.',
   properties: {
     type: { type: "string", enum: ["email", "webhook", "event"] },
     event: {
@@ -568,6 +576,7 @@ const TRIGGER_SCHEMA = {
       maxItems: HOOK_METHODS.length,
     },
     group_by: { type: "string", maxLength: 200 },
+    channel: { type: "string", maxLength: 40 },
   },
   required: ["type"],
   additionalProperties: false,

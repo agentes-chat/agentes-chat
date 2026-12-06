@@ -3716,6 +3716,7 @@ export function useConnectWithKey(orgId: string) {
       label?: string;
       personal?: boolean;
       serverUrl?: string;
+      signingSecret?: string;
     }) => api.connectors.connectWithKey(orgId, input),
     // A new connection is every agent's: their access trees change too, and so do the repositories GitHub reaches.
     onSuccess: () =>
@@ -4784,6 +4785,17 @@ export const useComposioUsage = (orgId: string, enabled = true) => {
     queryFn: () => api.connectors.composioUsage(orgId),
     enabled,
     staleTime: 60_000,
+  });
+};
+
+/** The Slack app manifest of this server, for the connect form. */
+export const useSlackAppManifest = (orgId: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.slackAppManifest(orgId),
+    queryFn: () => api.connectors.slackAppManifest(orgId),
+    enabled,
+    staleTime: 300_000,
   });
 };
 
