@@ -4801,6 +4801,12 @@
     "busy": "Lanjut dengan akun <to/> karena akun <from/> sudah menjawab percakapan sebanyak yang bisa ditanganinya sekaligus",
     "signed_out": "Lanjut dengan akun <to/> karena akun <from/> sudah keluar"
   },
+  "runJudgeFallback": {
+    "timeout": "Penilai model terlalu lama, jadi berjalan di {{model}} dengan upaya {{effort}}",
+    "error": "Penilai model gagal, jadi berjalan di {{model}} dengan upaya {{effort}}",
+    "none": "Tidak ada penilai model yang tersedia, jadi berjalan di {{model}} dengan upaya {{effort}}",
+    "topTier": "model terkuat"
+  },
   "channelRefs": {
     "list": "Kanal",
     "label": "Kanal #{{name}}",

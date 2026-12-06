@@ -19,6 +19,7 @@ import {
   autoWanted,
   type BrainPlan,
   brainModelForTier,
+  ConfidentialJudgeError,
   cheapModelForOrg,
   checkEndpoint,
   chooseAutoModel,
@@ -30,7 +31,9 @@ import {
   getAgent,
   isBrainEffortSetting,
   type Judge,
+  judgeWarning,
   keptAutoChoice,
+  listRuns,
   NEW_AGENT_DEFAULTS,
   needsAutoChoice,
   normalizeBrainModel,
@@ -39,6 +42,7 @@ import {
   updateAgent,
   updateOrgSettings,
   ValidationError,
+  warmGuess,
   withAuto,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
@@ -173,14 +177,34 @@ describe("chooseAutoModel", () => {
     expect(await chooseAutoModel(judged("medium", 0.4), { ...asked, mission: true })).toMatchObject({ effort: "high" });
   });
 
-  test("never blocks the run: a timeout, a failure or an answer off the list is medium/medium, and says why", async () => {
+  test("never blocks the run: a timeout, a failure or an answer off the list is the top tier at high effort, and says why", async () => {
     const slow: Judge = { name: "slow", ask: () => new Promise(() => {}) };
     expect(await chooseAutoModel(slow, { ...input, timeoutMs: 5 })).toEqual({
-      tier: "medium",
-      effort: "medium",
-      reason: "The judge didn't answer in time: medium tier, medium effort.",
+      tier: "large",
+      effort: "high",
+      reason: "The judge didn't answer in time: top tier, high effort.",
       source: "timeout",
     });
+    expect(fallbackChoice("none")).toMatchObject({ tier: "large", effort: "high", source: "none" });
+    // A resumed run with no record keeps the everyday model: nothing failed.
+    expect(fallbackChoice("kept")).toMatchObject({ tier: "medium", effort: "medium" });
+    expect(judgeWarning(fallbackChoice("none"), "claude-opus-5-5", "high")).toBe(
+      "No judge model available: using claude-opus-5-5 at high effort",
+    );
+    expect(judgeWarning(fallbackChoice("kept"), "claude-sonnet-5-5", "medium")).toBeNull();
+    // A confidential thread asks no judge, by design: no failure, so the everyday model and no warning.
+    const confidential: Judge = {
+      name: "confidential",
+      ask: async () => {
+        throw new ConfidentialJudgeError("auto_model");
+      },
+    };
+    const sealed = await chooseAutoModel(confidential, input);
+    expect(sealed).toMatchObject({ tier: "medium", effort: "medium", source: "kept" });
+    expect(judgeWarning(sealed, "claude-sonnet-5-5", "medium")).toBeNull();
+    // A run's CLI is warmed on the everyday model before its judge answers: a guess, never the fallback.
+    expect(warmGuess()).toMatchObject({ tier: "medium", effort: "medium" });
+    expect(judgeWarning(warmGuess(), null, null)).toBeNull();
     // Past 0.8 s the run doesn't wait for it.
     const late: Judge = { name: "late", ask: () => Bun.sleep(900).then(() => ({})) };
     expect(await chooseAutoModel(late, input)).toMatchObject({ source: "timeout" });
@@ -190,9 +214,9 @@ describe("chooseAutoModel", () => {
         throw new Error("down");
       },
     };
-    expect(await chooseAutoModel(broken, input)).toMatchObject({ tier: "medium", effort: "medium", source: "error" });
+    expect(await chooseAutoModel(broken, input)).toMatchObject({ tier: "large", effort: "high", source: "error" });
     const odd = createFakeJudge((_kind, id) => (id === "tier" ? "huge" : "low"));
-    expect(await chooseAutoModel(odd, input)).toMatchObject({ tier: "medium", effort: "medium", source: "error" });
+    expect(await chooseAutoModel(odd, input)).toMatchObject({ tier: "large", effort: "high", source: "error" });
   });
 });
 
@@ -615,7 +639,7 @@ describe("a run of an agent on Automático", () => {
     expect(await ask("@dev revisa o PR")).not.toContain("# A quick turn");
   });
 
-  test("the judge fails: the run still answers, on the medium tier with medium effort, and says why", async () => {
+  test("the judge fails: the run still answers, on the top tier with high effort, and the trail warns", async () => {
     f = await setup({
       judge: (kind) => {
         if (kind === "auto_model") throw new Error("judge down");
@@ -626,14 +650,36 @@ describe("a run of an agent on Automático", () => {
     await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { model: AUTO_MODEL });
     await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body: "@dev oi" });
     await drainOutbox(f.db, f.handlers);
-    expect(f.provider.calls[0]?.request).toMatchObject({ model: "claude-sonnet-5-5", effort: "medium" });
+    expect(f.provider.calls[0]?.request).toMatchObject({ model: "claude-opus-5-5", effort: "high" });
     const steps = await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.kind, "context"));
-    expect(steps.find((s) => s.data.autoModel)?.data.autoModel).toMatchObject({
-      tier: "medium",
-      model: "claude-sonnet-5-5",
+    const step = steps.find((s) => s.data.autoModel);
+    expect(step?.data.autoModel).toMatchObject({
+      tier: "large",
+      model: "claude-opus-5-5",
       source: "error",
-      reason: "The judge failed: medium tier, medium effort.",
+      reason: "The judge failed: top tier, high effort.",
     });
+    expect(step?.data.warning).toBe("The judge failed: using claude-opus-5-5 at high effort");
+    // The run itself keeps it, so its details and Atividade say it.
+    const [run] = await f.db.select().from(schema.agentRuns);
+    const [listed] = await listRuns(f.db, f.owner.id, f.org.id, { runId: run?.id ?? "" });
+    expect(listed?.judgeFallback).toEqual({ cause: "error", model: "claude-opus-5-5", effort: "high" });
+  });
+
+  test("no judge model at all: the top tier, and the warning says no judge model was available", async () => {
+    f = await setup({ reply: () => ({ chunks: ["Oi!"] }) });
+    f.context.judge = undefined;
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { model: AUTO_MODEL });
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body: "@dev oi" });
+    await drainOutbox(f.db, f.handlers);
+    expect(f.provider.calls[0]?.request).toMatchObject({ model: "claude-opus-5-5", effort: "high" });
+    const steps = await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.kind, "context"));
+    expect(steps.find((s) => s.data.autoModel)?.data.warning).toBe(
+      "No judge model available: using claude-opus-5-5 at high effort",
+    );
+    const [run] = await f.db.select().from(schema.agentRuns);
+    const [listed] = await listRuns(f.db, f.owner.id, f.org.id, { runId: run?.id ?? "" });
+    expect(listed?.judgeFallback).toEqual({ cause: "none", model: "claude-opus-5-5", effort: "high" });
   });
 
   test("an agent with an OpenAI key picks from OpenAI's line", async () => {
@@ -648,6 +694,10 @@ describe("a run of an agent on Automático", () => {
     await drainOutbox(f.db, f.handlers);
     expect(f.provider.calls).toHaveLength(0);
     expect(f.openaiProvider.calls[0]?.request).toMatchObject({ model: "gpt-6-luna", effort: "high" });
+    // The judge chose: no fallback on the run.
+    const [run] = await f.db.select().from(schema.agentRuns);
+    const [listed] = await listRuns(f.db, f.owner.id, f.org.id, { runId: run?.id ?? "" });
+    expect(listed?.judgeFallback).toBeNull();
   });
 
   test("a workspace whose only key is DeepSeek's: an agent without a key of its own picks from DeepSeek's line", async () => {
