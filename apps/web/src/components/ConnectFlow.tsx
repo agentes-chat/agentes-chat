@@ -33,6 +33,7 @@ import {
 import { canEditAudience, managesAgent } from "@agenteschat/client/lib/audience";
 import { composioConnectText } from "@agenteschat/client/lib/composio";
 import {
+  accountAddressOf,
   accountUnchecked,
   asksCount,
   type ConnectedItem,
@@ -56,7 +57,7 @@ import {
   keyGuideOf,
   sameServer,
 } from "@agenteschat/client/lib/custom-tools";
-import { errorText } from "@agenteschat/client/lib/errors";
+import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import { useHeldWhile } from "@agenteschat/client/lib/hold";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
@@ -315,7 +316,7 @@ function ConnectStep({
   const [label, setLabel] = useState("");
   const [apiKey, setApiKey] = useState("");
   /** A git host at an address of one's own (a company's GitLab, a git server): asked for with the key. */
-  const [address, setAddress] = useState("");
+  const [address, setAddress] = useState(item?.address ?? "");
   const [keyOpen, setKeyOpen] = useState(false);
   const [ownOpen, setOwnOpen] = useState(false);
   const [needsKey, setNeedsKey] = useState<Extract<CustomConnectStart, { status: "needs_key" }> | null>(null);
@@ -335,7 +336,9 @@ function ConnectStep({
   const byAddress = fixed !== null || def === null || def.kind === "remote_mcp";
   const askUrl = fixed === null && def === null;
   const viaComposio = item ? item.viaComposio : def?.via === "composio";
-  const canOAuth = byAddress || Boolean(def?.oauthConfigured && def.auth.includes("oauth"));
+  // Signed in at the account's own address (Zendesk): this server's app or the workspace's own client for it.
+  const accountAddress = !byAddress && !viaComposio && def?.accountAddress === true;
+  const canOAuth = byAddress || accountAddress || Boolean(def?.oauthConfigured && def.auth.includes("oauth"));
   // A one-click server the catalog lists without a key (Intercom on the Cloud) offers none, unless it answers that it
   // needs one; a service through Composio signs in there.
   // An account by address follows its catalog entry's rule too, so Reconectar doesn't bring the key back.
@@ -346,7 +349,7 @@ function ConnectStep({
   const canKey = !viaComposio && (listed === null || listed.auth.includes("api_key") || needsKey !== null);
   const canHeaders = byAddress && !viaComposio && (listed === null || savedHeaders.length > 0);
   // The workspace's own OAuth app, for a server that lets in only apps it approved: who manages connectors sets it.
-  const ownOffered = admin && byAddress && !viaComposio;
+  const ownOffered = admin && (byAddress || accountAddress) && !viaComposio;
   const headers = canHeaders ? headersToSend(headerRows, dropSaved) : undefined;
   const sendsHeaders = canHeaders && (headers ? headers.length > 0 : savedHeaders.length > 0);
   // Headers alone connect, and an account's saved ones are removed with no key: with none typed, the key's button
@@ -355,7 +358,9 @@ function ConnectStep({
     canKey &&
     (keyOpen || !canOAuth) &&
     !(canHeaders && connectsWithoutKey(headers, savedHeaders) && apiKey.trim() === "");
-  const serverUrl = fixed ?? (def?.kind === "remote_mcp" ? def.serverUrl : url.trim());
+  const typedAccount = accountAddress ? accountAddressOf(address) : null;
+  const serverUrl =
+    fixed ?? (def?.kind === "remote_mcp" ? def.serverUrl : accountAddress ? (typedAccount ?? "") : url.trim());
   const teamOnly = !personalAllowed(def?.id ?? item?.def?.id);
   const personal = mode ? Boolean(item?.ownerUserId) : !teamOnly && (scope === "personal" || !admin);
   const forWhom = !mode && !teamOnly && members > 1;
@@ -368,7 +373,7 @@ function ConnectStep({
   const viaApp = appOffered && how === "app";
   // Offered before an address is typed, so an admin sees the way exists. Read once its form opens with an https
   // address: asking takes a request to the server, about that address.
-  const ownReady = !askUrl || isServerUrl(url);
+  const ownReady = accountAddress ? typedAccount !== null : !askUrl || isServerUrl(url);
   const own = useOwnOAuthClient(org.id, serverUrl, ownOffered && ownOpen && ownReady);
   // Its form open, the dialog's main button saves the app and goes on to the sign-in.
   const ownForm = ownOffered && ownOpen && own.current.isSuccess;
@@ -436,6 +441,7 @@ function ConnectStep({
   const startOAuth = () => {
     setTouched("oauth");
     if (askUrl && !isServerUrl(url)) return;
+    if (accountAddress && !typedAccount) return;
     if (githubOrgs && access.data?.orgs) keepGithubOrgs(access.data.orgs);
     if (byAddress) {
       setRefused(null);
@@ -444,7 +450,16 @@ function ConnectStep({
         { onSuccess: byAddressResult, onError: failed },
       );
     } else if (def) {
-      oauth.mutate({ connector: def.id, returnTo: back, ...mine }, { onSuccess: (to) => navigateAway(to) });
+      oauth.mutate(
+        { connector: def.id, returnTo: back, ...mine, ...(typedAccount ? { serverUrl: typedAccount } : {}) },
+        {
+          onSuccess: (to) => navigateAway(to),
+          // No app for that address yet (the toast says so): who manages connectors adds the workspace's own here.
+          onError: (error) => {
+            if (errorCode(error) === "connector.needs_own_client" && ownOffered) setOwnOpen(true);
+          },
+        },
+      );
     }
   };
   const startApp = () => installApp.mutate(back, { onSuccess: (to) => navigateAway(to) });
@@ -507,7 +522,12 @@ function ConnectStep({
   );
   // A one-click server whose vendor's steps we know (Meta Ads, where this server has no Meta app of its own).
   const preset = catalog.data?.connectors.find((c) => c.kind === "remote_mcp" && sameServer(c.serverUrl, serverUrl));
-  const guide = preset?.id === "meta-ads" ? t("connectFlow.ownClient.guide.metaAds") : null;
+  const guide =
+    preset?.id === "meta-ads"
+      ? t("connectFlow.ownClient.guide.metaAds")
+      : accountAddress && def?.id === "zendesk"
+        ? t("connectFlow.ownClient.guide.zendesk")
+        : null;
   const keyGuide = keyGuideOf(preset?.id);
   const keyForm = (
     <form
@@ -570,6 +590,22 @@ function ConnectStep({
             <p className="muted cflow__text">{fixed}</p>
           ) : (
             <p className="muted cflow__text">{t("connectFlow.customText")}</p>
+          )}
+          {accountAddress && def && (
+            <Field
+              label={t("connectFlow.account.address", { name: connectorBrand(def) })}
+              id="cflow-account"
+              example={t("connectFlow.account.addressHelp")}
+              error={touched === "oauth" && !typedAccount ? t("connectFlow.account.addressInvalid") : undefined}
+            >
+              <Input
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="https://acme.zendesk.com"
+                inputMode="url"
+                autoComplete="off"
+              />
+            </Field>
           )}
           {askUrl && (
             <Field label={t("connectors.serverUrl")} id="cflow-url" example={t("connectFlow.urlHelp")} error={urlError}>
@@ -667,7 +703,9 @@ function ConnectStep({
               onOpenChange={(opened) => {
                 setOwnOpen(opened);
                 if (opened) setKeyOpen(false);
-                if (opened && !ownReady) document.getElementById("cflow-url")?.focus();
+                if (opened && !ownReady) {
+                  document.getElementById(accountAddress ? "cflow-account" : "cflow-url")?.focus();
+                }
               }}
             >
               {ownOpen && !ownReady && (

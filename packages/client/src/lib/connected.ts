@@ -56,6 +56,18 @@ export interface ConnectedItem {
   ownerUserId: string | null;
   /** Someone else's personal connection: the agents that hold it (the only detail its row may show). */
   agentIds: string[];
+  /** A connector signed in at the account's own address (Zendesk): that address, which Reconectar signs in at again. */
+  address?: string;
+}
+
+/**
+ * A Zendesk account's address from what a person typed (`acme`, `acme.zendesk.com` or the whole address), as the
+ * server reads it (`zendeskAddress` in the engine): `https://acme.zendesk.com`, or null.
+ */
+export function accountAddressOf(typed: string): string | null {
+  const word = typed.trim().toLowerCase().replace(/\/+$/, "");
+  const host = /^[a-z0-9][a-z0-9-]{0,62}$/.test(word) ? `${word}.zendesk.com` : word.replace(/^https:\/\//, "");
+  return /^[a-z0-9][a-z0-9-]{0,62}\.zendesk\.com$/.test(host) ? `https://${host}` : null;
 }
 
 const host = (url: string) => {
@@ -91,6 +103,7 @@ export function fromConnection(c: Connection, catalog: ConnectorDef[]): Connecte
     server: null,
     ownerUserId: c.ownerUserId ?? null,
     agentIds: c.agentIds ?? [],
+    ...(def?.accountAddress ? { address: c.serverUrl } : {}),
   };
 }
 

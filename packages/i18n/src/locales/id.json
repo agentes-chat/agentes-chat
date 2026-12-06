@@ -8502,6 +8502,14 @@
       "label": "Kirim pesan",
       "description": "Kirim, ubah, dan sematkan pesan dan file sebagai bot. Menghapus pesan, memblokir orang, dan tautan undangan meminta persetujuan."
     },
+    "zendesk_tickets_read": {
+      "label": "Membaca tiket",
+      "description": "Mencari di Zendesk dan membaca tiket, percakapannya, orang, dan organisasi."
+    },
+    "zendesk_tickets_write": {
+      "label": "Mengerjakan tiket",
+      "description": "Membuka dan mengubah tiket serta menambahkan catatan internal. Membuka tiket dan membalas pemohon secara publik meminta persetujuan."
+    },
     "x_posts_read": {
       "label": "Baca postingan",
       "description": "Baca postingan dan sebutan akun, postingan menurut id, dan postingan terbaru lewat pencarian."
@@ -14346,8 +14354,9 @@
         "ask": "Mengirim pesan selalu meminta persetujuanmu"
       },
       "zendesk": {
-        "1": "Membaca tiket dan komentar",
-        "ask": "Membuat, mengubah, dan menjawab tiket selalu meminta persetujuanmu"
+        "1": "Membaca tiket, percakapan, dan orang",
+        "2": "Mengubah tiket dan menambahkan catatan internal",
+        "ask": "Membuka tiket dan membalas pemohon selalu meminta persetujuan Anda"
       },
       "hubspot": {
         "1": "Melihat kontak, perusahaan, dan deal",
@@ -14966,6 +14975,12 @@
       "get_doc": "Baca halaman dokumentasi",
       "list_users": "Daftar orang",
       "get_user": "Lihat orang",
+      "get_ticket": "Lihat tiket",
+      "get_organization": "Lihat organisasi",
+      "create_ticket": "Buat tiket",
+      "update_ticket": "Ubah tiket",
+      "add_internal_note": "Tambahkan catatan internal",
+      "reply_to_requester": "Balas pemohon",
       "get_users": "Daftar orang",
       "list_documents": "Daftar dokumen",
       "send_message": "Kirim pesan",
@@ -15659,6 +15674,7 @@
       "askAdmin": "Admin bisa menghubungkannya dengan aplikasi milik workspace.",
       "help": "Buat aplikasi di penyedia, daftarkan URI pengalihan ini di sana, lalu tempel client ID-nya. Setiap masuk ke sana dari workspace akan memakai aplikasi Anda.",
       "guide": {
+        "zendesk": "Admin Zendesk Anda membuat klien di Pusat Admin, pada Aplikasi dan integrasi, API, Klien OAuth. Pilih Rahasia, tambahkan URI pengalihan ini, lalu tempel pengenal dan rahasianya di sini. Setiap orang tetap masuk ke Zendesk dengan akunnya sendiri.",
         "metaAds": "Di Meta for Developers, buat aplikasi dengan kasus penggunaan Marketing API. Tambahkan URI pengalihan ini ke URI pengalihan OAuth yang valid, lalu tempel App ID, dan App Secret jika aplikasi Anda memintanya."
       },
       "redirectUri": "URI pengalihan",
@@ -15755,6 +15771,11 @@
         "bitbucket": "Token akses workspace atau repositori dengan izin tulis repositori dan pull request. Dengan token API Anda sendiri, ketik email Atlassian Anda, titik dua, lalu tokennya: you@company.com:TOKEN.",
         "git": "Token yang diterima server sebagai kata sandi git. Jika server meminta nama pengguna, ketik username:token."
       }
+    },
+    "account": {
+      "address": "Alamat {{name}} Anda",
+      "addressHelp": "Seperti https://perusahaan.zendesk.com, atau cukup perusahaan.",
+      "addressInvalid": "Ketik alamat Zendesk Anda, seperti https://perusahaan.zendesk.com."
     },
     "telegram": {
       "token": "Token bot",
@@ -16506,7 +16527,9 @@
       "noOAuth": "Server MCP tersebut tidak masuk dengan OAuth, jadi tidak menerima aplikasi Anda. Hubungkan dengan kunci API.",
       "oauthDiscovery": "Server MCP tersebut masuk dengan OAuth, tetapi detail masuknya di {{host}} tidak dapat dibaca. Coba lagi dalam beberapa menit.",
       "ownClientInUse": "Masih ada akun yang masuk dengan aplikasi yang disimpan sebelumnya. Putuskan dulu, lalu ganti.",
-      "ownClientId": "Periksa client ID: satu kata, seperti yang ditampilkan penyedia."
+      "ownClientId": "Periksa client ID: satu kata, seperti yang ditampilkan penyedia.",
+      "accountAddress": "Ketik alamat akun Anda, seperti https://perusahaan.zendesk.com.",
+      "needsOwnClient": "Workspace ini belum punya aplikasi untuk alamat itu. Orang yang mengelola konektor menambahkannya di Pakai aplikasi OAuth Anda sendiri."
     },
     "wiki": {
       "githubNoNotes": "Tidak ada catatan Markdown di tautan ini.",

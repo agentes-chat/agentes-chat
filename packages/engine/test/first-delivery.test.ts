@@ -165,10 +165,11 @@ describe("keeping it", () => {
     f = await setup({ rightHand: true });
     const deps = { ...pickDeps(f), catalog: { oauthApps: {} } };
     const who = { orgId: f.org.id, userId: f.owner.id };
-    const made = await startFirstAgent(deps, who, support({ apps: ["zendesk", "stripe"] }));
-    // Zendesk connects only through Composio, which this server hasn't: never asked for; Stripe's own server is.
+    const made = await startFirstAgent(deps, who, support({ apps: ["hubspot", "zendesk", "stripe"] }));
+    // HubSpot connects only through Composio, which this server hasn't: never asked for. Stripe's own server is, and
+    // Zendesk signs in with the workspace's own client where Composio isn't set up (ADR 0170, addendum 2026-12-04).
     const agent = await agentRow(f, made.agentId);
-    expect(Object.keys((agent.setup as { apps?: object }).apps ?? {})).toEqual(["stripe"]);
+    expect(Object.keys((agent.setup as { apps?: object }).apps ?? {})).toEqual(["stripe", "zendesk"]);
   });
 
   test("going back to another area takes back the agent made a moment ago, once the new one is made", async () => {

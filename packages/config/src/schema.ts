@@ -887,6 +887,18 @@ export const envVars = {
     section: "Connectors",
     secret: true,
   },
+  CONNECTOR_ZENDESK_CLIENT_ID: {
+    schema: z.string().optional(),
+    description:
+      "Unique identifier of this server's global OAuth client at Zendesk (one Zendesk approved for every account), so people connect Zendesk by signing in at their own `https://{subdomain}.zendesk.com` (ADR 0170, addendum 2026-12-04). Set together with `CONNECTOR_ZENDESK_CLIENT_SECRET`. Redirect URL: `{PUBLIC_URL}/api/app/connectors/oauth/callback`. Without it, a workspace's admin saves the OAuth client they created in their own Zendesk (Admin Center › Apps and integrations › APIs › OAuth clients) when connecting.",
+    section: "Connectors",
+  },
+  CONNECTOR_ZENDESK_CLIENT_SECRET: {
+    schema: z.string().optional(),
+    description: "Secret of the global Zendesk OAuth client for the Zendesk connector.",
+    section: "Connectors",
+    secret: true,
+  },
   CONNECTOR_BITBUCKET_CLIENT_ID: {
     schema: z.string().optional(),
     description:

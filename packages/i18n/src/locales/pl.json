@@ -9437,6 +9437,14 @@
       "label": "Wysyłanie wiadomości",
       "description": "Wysyłanie, edytowanie i przypinanie wiadomości i plików jako bot. Usuwanie wiadomości, banowanie osób i linki zaproszeń wymagają zatwierdzenia."
     },
+    "zendesk_tickets_read": {
+      "label": "Czytanie zgłoszeń",
+      "description": "Wyszukiwanie w Zendesku i czytanie zgłoszeń, ich rozmów, osób i organizacji."
+    },
+    "zendesk_tickets_write": {
+      "label": "Praca nad zgłoszeniami",
+      "description": "Otwieranie i zmienianie zgłoszeń oraz dodawanie notatek wewnętrznych. Otwarcie zgłoszenia i publiczna odpowiedź zgłaszającemu wymagają zatwierdzenia."
+    },
     "x_posts_read": {
       "label": "Czytanie postów",
       "description": "Czytanie postów i wzmianek konta, postów po id i najnowszych postów z wyszukiwania."
@@ -15977,8 +15985,9 @@
         "ask": "Wysyłanie wiadomości zawsze prosi o twoje zatwierdzenie"
       },
       "zendesk": {
-        "1": "Czytanie zgłoszeń i komentarzy",
-        "ask": "Tworzenie, zmiana i odpowiadanie na zgłoszenia zawsze prosi o twoje zatwierdzenie"
+        "1": "Czytanie zgłoszeń, rozmów i osób",
+        "2": "Zmienianie zgłoszeń i dodawanie notatek wewnętrznych",
+        "ask": "Otwieranie zgłoszeń i odpowiadanie zgłaszającemu zawsze proszą o Twoje zatwierdzenie"
       },
       "hubspot": {
         "1": "Podgląd kontaktów, firm i transakcji",
@@ -16612,6 +16621,12 @@
       "get_doc": "Przeczytaj stronę dokumentacji",
       "list_users": "Wyświetl osoby",
       "get_user": "Zobacz osobę",
+      "get_ticket": "Zobacz zgłoszenie",
+      "get_organization": "Zobacz organizację",
+      "create_ticket": "Utwórz zgłoszenie",
+      "update_ticket": "Zmień zgłoszenie",
+      "add_internal_note": "Dodaj notatkę wewnętrzną",
+      "reply_to_requester": "Odpowiedz zgłaszającemu",
       "get_users": "Wyświetl osoby",
       "list_documents": "Wyświetl dokumenty",
       "send_message": "Wyślij wiadomość",
@@ -17350,6 +17365,7 @@
       "askAdmin": "Administrator może połączyć to aplikacją własną workspace'u.",
       "help": "Utwórz aplikację u dostawcy, zarejestruj w niej ten URI przekierowania i wklej jej identyfikator klienta. Od tej pory każde logowanie tam z workspace'u używa Twojej aplikacji.",
       "guide": {
+        "zendesk": "Administrator Twojego Zendeska tworzy klienta w Centrum administracyjnym, w sekcji Aplikacje i integracje, API, Klienci OAuth. Wybierz Poufny, dodaj ten identyfikator URI przekierowania, a potem wklej tutaj jego identyfikator i sekret. Każdy nadal loguje się do Zendeska na własne konto.",
         "metaAds": "W Meta for Developers utwórz aplikację z przypadkiem użycia Marketing API. Dodaj ten URI przekierowania do prawidłowych URI przekierowania OAuth, a następnie wklej identyfikator aplikacji oraz klucz tajny aplikacji, jeśli aplikacja go wymaga."
       },
       "redirectUri": "URI przekierowania",
@@ -17464,6 +17480,11 @@
         "bitbucket": "Token dostępu workspace’u lub repozytorium z prawem zapisu do repozytoriów i pull requestów. Przy własnym tokenie API wpisz swój e-mail Atlassian, dwukropek i token: you@company.com:TOKEN.",
         "git": "Token, który serwer przyjmuje jako hasło git. Jeśli wymaga nazwy użytkownika, wpisz username:token."
       }
+    },
+    "account": {
+      "address": "Adres Twojego {{name}}",
+      "addressHelp": "Na przykład https://firma.zendesk.com albo po prostu firma.",
+      "addressInvalid": "Wpisz adres swojego Zendeska, na przykład https://firma.zendesk.com."
     },
     "telegram": {
       "token": "Token bota",
@@ -18266,7 +18287,9 @@
       "noOAuth": "Serwer MCP nie loguje przez OAuth, więc nie przyjmie Twojej aplikacji. Połącz go kluczem API.",
       "oauthDiscovery": "Serwer MCP loguje przez OAuth, ale nie udało się odczytać jego danych logowania z {{host}}. Spróbuj ponownie za kilka minut.",
       "ownClientInUse": "Konta wciąż logują się aplikacją zapisaną wcześniej. Najpierw je odłącz, a potem ją zmień.",
-      "ownClientId": "Sprawdź identyfikator klienta: jedno słowo, tak jak pokazuje go dostawca."
+      "ownClientId": "Sprawdź identyfikator klienta: jedno słowo, tak jak pokazuje go dostawca.",
+      "accountAddress": "Wpisz adres swojego konta, na przykład https://firma.zendesk.com.",
+      "needsOwnClient": "Ten workspace nie ma jeszcze aplikacji dla tego adresu. Osoba zarządzająca konektorami dodaje ją w sekcji Użyj własnej aplikacji OAuth."
     },
     "wiki": {
       "githubNoNotes": "Pod tym linkiem nie ma notatek Markdown.",

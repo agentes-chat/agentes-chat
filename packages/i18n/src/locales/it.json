@@ -9143,6 +9143,14 @@
       "label": "Inviare messaggi",
       "description": "Inviare, modificare e fissare messaggi e file come bot. Eliminare messaggi, bannare persone e i link di invito chiedono l'approvazione."
     },
+    "zendesk_tickets_read": {
+      "label": "Leggere i ticket",
+      "description": "Cercare in Zendesk e leggere i ticket, le loro conversazioni, le persone e le organizzazioni."
+    },
+    "zendesk_tickets_write": {
+      "label": "Lavorare sui ticket",
+      "description": "Aprire e modificare ticket e aggiungere note interne. Aprire un ticket e rispondere pubblicamente al richiedente chiedono approvazione."
+    },
     "x_posts_read": {
       "label": "Leggere i post",
       "description": "Leggere i post e le menzioni dell'account, i post per id e quelli recenti tramite ricerca."
@@ -15444,8 +15452,9 @@
         "ask": "L'invio di messaggi chiede sempre la tua approvazione"
       },
       "zendesk": {
-        "1": "Leggere ticket e commenti",
-        "ask": "Creare, modificare e rispondere ai ticket chiede sempre la tua approvazione"
+        "1": "Leggere ticket, conversazioni e persone",
+        "2": "Modificare ticket e aggiungere note interne",
+        "ask": "Aprire ticket e rispondere al richiedente chiedono sempre la tua approvazione"
       },
       "hubspot": {
         "1": "Vedere contatti, aziende e trattative",
@@ -16074,6 +16083,12 @@
       "get_doc": "Leggi pagina della documentazione",
       "list_users": "Elenca persone",
       "get_user": "Vedi persona",
+      "get_ticket": "Vedi ticket",
+      "get_organization": "Vedi organizzazione",
+      "create_ticket": "Crea ticket",
+      "update_ticket": "Modifica ticket",
+      "add_internal_note": "Aggiungi nota interna",
+      "reply_to_requester": "Rispondi al richiedente",
       "get_users": "Elenca persone",
       "list_documents": "Elenca documenti",
       "send_message": "Invia messaggio",
@@ -16797,6 +16812,7 @@
       "askAdmin": "Un admin può collegarlo con l'app propria del workspace.",
       "help": "Crea un'app presso il provider, registra lì questo URI di reindirizzamento e incolla il suo ID client. Da quel momento ogni accesso lì dal workspace usa la tua app.",
       "guide": {
+        "zendesk": "Un admin del tuo Zendesk crea il client nel Centro amministrativo, in App e integrazioni, API, Client OAuth. Scegli Riservato, aggiungi questo URI di reindirizzamento e incolla qui il suo identificativo e il suo secret. Ogni persona continua ad accedere a Zendesk con il proprio account.",
         "metaAds": "In Meta for Developers, crea un'app con il caso d'uso Marketing API. Aggiungi questo URI di reindirizzamento agli URI di reindirizzamento OAuth validi, poi incolla l'ID app, e la chiave segreta dell'app se la tua app la richiede."
       },
       "redirectUri": "URI di reindirizzamento",
@@ -16903,6 +16919,11 @@
         "bitbucket": "Un token di accesso del workspace o del repository, con scrittura su repository e pull request. Con il tuo token API, scrivi la tua email Atlassian, due punti e il token: you@company.com:TOKEN.",
         "git": "Il token che il server accetta come password di git. Se chiede un nome utente, scrivi username:token."
       }
+    },
+    "account": {
+      "address": "Indirizzo del tuo {{name}}",
+      "addressHelp": "Come https://azienda.zendesk.com, o solo azienda.",
+      "addressInvalid": "Scrivi l'indirizzo del tuo Zendesk, come https://azienda.zendesk.com."
     },
     "telegram": {
       "token": "Token del bot",
@@ -17688,7 +17709,9 @@
       "noOAuth": "Il server MCP non accede con OAuth, quindi non accetta una tua app. Collegalo con una chiave API.",
       "oauthDiscovery": "Il server MCP accede con OAuth, ma non è stato possibile leggere i suoi dati di accesso su {{host}}. Riprova tra qualche minuto.",
       "ownClientInUse": "Ci sono ancora account che accedono con l'app salvata prima. Scollegali prima, poi cambiala.",
-      "ownClientId": "Controlla l'ID client: una sola parola, come lo mostra il provider."
+      "ownClientId": "Controlla l'ID client: una sola parola, come lo mostra il provider.",
+      "accountAddress": "Scrivi l'indirizzo del tuo account, come https://azienda.zendesk.com.",
+      "needsOwnClient": "Questo workspace non ha ancora un'app per quell'indirizzo. Chi gestisce i connettori la aggiunge in Usa la tua app OAuth."
     },
     "wiki": {
       "githubNoNotes": "Nessuna nota Markdown in questo link.",
