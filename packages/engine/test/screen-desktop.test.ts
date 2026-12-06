@@ -10,6 +10,7 @@ import {
   screenOverview,
 } from "../src";
 import { browserSurface } from "../src/browser/surface";
+import { desktopSurface } from "../src/desktop/surface";
 import { acted, fakeScreen, THUNAR, ticking } from "./screen-fixtures";
 
 const ids = { orgId: "o", agentId: "a", runId: "r" };
@@ -114,11 +115,8 @@ describe("desktop verbs", () => {
     const desktopOnly: ScreenAction[] = [
       { kind: "launch", app: "Files" },
       { kind: "open_file", path: "a.txt" },
-      { kind: "focus", at: { ref: "e1" } },
-      { kind: "double_click", at: { ref: "e1" } },
+      // A double click and a drag are browser verbs too (ADR 0054 addendum); a right click isn't.
       { kind: "right_click", at: { x: 10, y: 10 } },
-      { kind: "drag", from: { ref: "e1" }, to: { ref: "e2" } },
-      { kind: "type", text: "x" },
     ];
     for (const action of desktopOnly) {
       const out = await surface.perform(action, { settle: true });
@@ -247,4 +245,35 @@ describe("costly buttons on a desktop, in any language", () => {
       await resolveTarget({ judge: pick(0.8), ...ids, observation, scope: "a", target: "open it", use: "click" }),
     ).toMatchObject({ found: true, ref: "e1" });
   });
+});
+
+test("a desktop takes no css: targets: the words are looked for, and a selector never reaches its runner", async () => {
+  const acts: unknown[] = [];
+  const surface = desktopSurface({
+    link: {
+      look: async () => ({ snapshot: "", address: null, title: null, refs: {} }) as never,
+      act: async (action) => {
+        acts.push(action);
+        return {} as never;
+      },
+      capture: async () => null as never,
+      apps: async () => [],
+    },
+  });
+  for (const action of [
+    { kind: "click", at: { selector: "#a" } },
+    { kind: "select", at: { selector: "#a" }, value: "x" },
+    { kind: "drag", from: { selector: "#a" }, to: { x: 1, y: 2 } },
+  ] as ScreenAction[]) {
+    expect(await surface.perform(action, { settle: false })).toEqual({
+      ok: false,
+      error: "CSS selectors are only available in the browser",
+    });
+  }
+  expect(acts).toEqual([]);
+  // In a desktop plan, `css:` is just words: looked for by name like any other.
+  const report = await runPlan({ judge: createFakeJudge(), ...ids, surface: fakeScreen(THUNAR), scope: "a" }, [
+    { do: "click", target: "css:#a" },
+  ]);
+  expect(report.stopped?.reason).not.toContain("CSS selector");
 });
