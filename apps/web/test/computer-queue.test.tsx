@@ -729,7 +729,7 @@ test("a narrow header fits: the waiting count alone beside the computer, the nam
   // Wide: the words, no badge.
   const wide = topLevel(css);
   expect(value(wide, ".cq-btn .cq-btn__count", "display")).toBe("none");
-  expect(value(wide, ".cq-btn.ac-btn", "white-space")).toBe("nowrap");
+  expect(value(wide, ".ac-btn", "white-space")).toBe("nowrap");
   // At 390 and 360 (under 640): the words go to screen readers only, the count shows.
   const phone = atRule(css, "@media (max-width: 640px)");
   expect(value(phone, ".cq-btn .cq-btn__label", "position")).toBe("absolute");

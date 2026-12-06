@@ -116,9 +116,6 @@
 .lf-meta.wiki-meta {
   margin: var(--space-2) 0 0;
 }
-.lf-meta .ac-link {
-  font-weight: 600;
-}
 
 /* The title: reads as the page's title on one line (an ellipsis when it's longer than the page, the whole title in its
    tooltip), turns into its field under the pointer and the keys, and wraps there while it is written. */

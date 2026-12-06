@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { declarations } from "./built-css";
 
 const css = await Bun.file(join(import.meta.dir, "../src/layout.css")).text();
+const kit = await Bun.file(join(import.meta.dir, "../../../packages/ui/src/styles/components.css")).text();
 const value = (selector: string, property: string) =>
   declarations(css, selector).findLast(([p]) => p === property)?.[1];
 
@@ -112,7 +113,9 @@ test("a row's hidden hover buttons don't catch the pointer, so a drag over a row
 test("over a row's hover button the row keeps its plate, and the button lights its ink only, no square of its own", () => {
   const row = '.sidebar__row:hover > .sidebar__item:not([data-status="active"], .sidebar__item--unshown)';
   expect(value(row, "background")).toBe(value(".sidebar__item:hover", "background"));
-  expect(value(".sidebar__row-acts .ac-btn--ghost", "color")).toBe("var(--ink-muted)");
+  // Its rest ink is the kit ghost's own.
+  expect(value(".sidebar__row-acts .ac-btn--ghost", "color")).toBeUndefined();
+  expect(declarations(kit, ".ac-btn--ghost").findLast(([p]) => p === "color")?.[1]).toBe("var(--muted)");
   const lit = '.sidebar__row-acts .ac-btn--ghost:is(:hover, [data-state="open"])';
   expect([value(lit, "background"), value(lit, "color")]).toEqual(["transparent", "var(--ink)"]);
 });
