@@ -254,6 +254,9 @@ html:not([data-pointer]) .cq__open:focus-visible {
 }
 
 /* The header's "Computador · 4 aguardando": the computer and its count alone where the header is narrow. */
+.cq-btn.ac-btn {
+  white-space: nowrap;
+}
 .cq-btn .cq-btn__count {
   display: none;
 }

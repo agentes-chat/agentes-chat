@@ -12613,6 +12613,9 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
 .sidebar__row:hover > .sidebar__item:not([data-status="active"], .sidebar__item--unshown) {
   background: var(--side-hover);
 }
+.sidebar__row-acts .ac-btn--ghost {
+  color: var(--ink-muted);
+}
 .sidebar__row-acts .ac-btn--ghost:is(:hover, [data-state="open"]) {
   background: transparent;
   color: var(--ink);
