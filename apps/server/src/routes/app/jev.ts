@@ -1,9 +1,14 @@
 import {
+  allowsPrivateEndpoints,
+  cloudflareAccountOf,
   decryptCredential,
   isAgentesCloud,
+  JEV_PROVIDERS,
   type JevKey,
   type JevKeyView,
+  type JevTarget,
   jevMonth,
+  jevTargetOf,
   NotFoundError,
   pinnedOwner,
   requirePermission,
@@ -15,6 +20,53 @@ import { apiError, errorResponse } from "../../http/errors";
 import { type AppDeps, body, createAppRouter, errors, json, requireSession, security } from "./context";
 
 const tags = ["System"];
+
+const Provider = z.enum(JEV_PROVIDERS as [JevTarget["provider"], ...JevTarget["provider"][]]).openapi({
+  description:
+    "Who serves Jev's decisions (ADR 0073 §11): TypeSafe, OpenRouter, OpenCode Zen (`opencode`), OpenCode Go (`opencode-go`), Command Code, Cloudflare's Workers AI, or an address that speaks TypeSafe's System One API (`other`).",
+});
+const ModelId = z.string().trim().min(1).max(200);
+
+const Target = z
+  .object({
+    provider: Provider,
+    baseURL: z.string().nullable().openapi({ description: "The address typed for `other`. Null for the others." }),
+    accountId: z.string().nullable().openapi({ description: "Cloudflare's account id, for `cloudflare`." }),
+    model: z
+      .string()
+      .nullable()
+      .openapi({ description: "The decision model. Null: Jev's default (TypeSafe, OpenRouter)." }),
+    visionModel: z
+      .string()
+      .nullable()
+      .openapi({ description: "The model for screenshots. Null: Jev's on TypeSafe and OpenRouter, none elsewhere." }),
+    inputPrice: z
+      .number()
+      .nullable()
+      .openapi({ description: "US$ per million input tokens, when the provider reports no cost. Null: unpriced." }),
+  })
+  .openapi("JevTarget");
+
+/** The target as the owner sees it: Cloudflare's address as its account id. */
+const targetView = (t: JevTarget | null) =>
+  t && {
+    provider: t.provider,
+    baseURL: t.provider === "other" ? t.baseURL : null,
+    accountId: cloudflareAccountOf(t),
+    model: t.model,
+    visionModel: t.visionModel,
+    inputPrice: t.inputPrice,
+  };
+
+/** Who serves it, as typed: checked by `jevTargetOf`. */
+const TargetInput = {
+  provider: Provider.optional(),
+  baseURL: z.string().trim().max(500).nullish(),
+  accountId: z.string().trim().max(64).nullish(),
+  model: ModelId.nullish(),
+  visionModel: ModelId.nullish(),
+  inputPrice: z.number().min(0).max(1000).nullish(),
+};
 
 const Jev = z
   .object({
@@ -34,15 +86,32 @@ const Jev = z
     month: z
       .object({ decisions: z.number().int(), costUsd: z.number() })
       .openapi({ description: "Jev's calls this month (UTC), every workspace on the server together." }),
+    target: Target.nullable().openapi({ description: "Where its calls go and with which model. Null: no key." }),
   })
   .openapi("JevKey");
+
+const ModelList = z
+  .object({
+    models: z.array(
+      z.object({
+        id: z.string(),
+        label: z.string().optional(),
+        images: z.boolean().optional(),
+        inputPrice: z.number().optional(),
+      }),
+    ),
+    listed: z.boolean().openapi({ description: "False: the provider lists no decision models here; the id is typed." }),
+    status: z.number().int().optional().openapi({ description: "What the provider answered when its list failed." }),
+  })
+  .openapi("JevModelList");
 
 const ApiKey = z.union([
   z.object({
     apiKey: z.string().trim().min(8).max(512).openapi({
       description:
-        "A TypeSafe key, or an OpenRouter key (`sk-or-…`), checked with a tiny Jev call before it is stored. Printable ASCII with no spaces, else 422 `jev_key_invalid` before any check, like a key that is refused.",
+        "A TypeSafe key, or an OpenRouter key (`sk-or-…`), or the key of the `provider` named, checked with a tiny Jev call before it is stored. Printable ASCII with no spaces, else 422 `jev_key_invalid` before any check, like a key that is refused.",
     }),
+    ...TargetInput,
   }),
   z.object({
     orgId: z.uuid(),
@@ -50,11 +119,30 @@ const ApiKey = z.union([
       description:
         "An OpenRouter key the workspace already has (Provider keys), copied as Jev's key. Needs `manage_credentials` there; 404 for a key that isn't the workspace's, is revoked or isn't OpenRouter's.",
     }),
+    model: ModelId.nullish(),
+    visionModel: ModelId.nullish(),
   }),
 ]);
 
+const Models = z.object({
+  model: ModelId.nullable(),
+  visionModel: ModelId.nullable(),
+  inputPrice: z.number().min(0).max(1000).nullable(),
+});
+
+const ListInput = z.object({
+  provider: Provider,
+  baseURL: z.string().trim().max(500).nullish(),
+  accountId: z.string().trim().max(64).nullish(),
+  apiKey: z.string().trim().min(8).max(512).optional().openapi({
+    description: "The key typed. Absent: the saved one, only for the provider and address it is saved for.",
+  }),
+});
+
 /** Limits checking keys through this server, so it can't test keys in bulk. */
 const WRITES = { limit: 10, windowMs: 60_000 };
+/** Model lists read while choosing a provider. */
+const LISTS = { limit: 30, windowMs: 60_000 };
 
 const notFound = "404 for everyone but the installation's pinned owner (ADR 0073), and on agentes.chat itself.";
 const tooMany = { 429: errorResponse("Too many tries (`rate_limited`)") };
@@ -74,8 +162,22 @@ export function jevRoutes(deps: AppDeps) {
   const allowed = async (userId: string) => (await deps.adapters.rateLimiter.consume(`jev:${userId}`, WRITES)).allowed;
   const withMonth = async (view: JevKeyView) => {
     const month = await jevMonth(db);
-    return { ...view, month: { decisions: month.decisions, costUsd: nanoUsdToUsd(month.costNanoUsd) } };
+    return {
+      ...view,
+      target: targetView(view.target),
+      month: { decisions: month.decisions, costUsd: nanoUsdToUsd(month.costNanoUsd) },
+    };
   };
+  const net = () => ({ allowPrivate: allowsPrivateEndpoints(config) });
+  /** A refusal the owner can fix, in the API's words: a bad address, model or price, or a model the provider refused. */
+  const refusals = new Set([
+    "jev_key_invalid",
+    "jev_endpoint_invalid",
+    "jev_model_invalid",
+    "jev_price_invalid",
+    "jev_provider_invalid",
+    "jev_model_refused",
+  ]);
 
   app.openapi(
     createRoute({
@@ -116,20 +218,101 @@ export function jevRoutes(deps: AppDeps) {
       const input = c.req.valid("json");
       let apiKey: string;
       let from: { orgId: string; credentialId: string } | undefined;
-      if ("apiKey" in input) apiKey = input.apiKey;
-      else {
-        // The workspace's own OpenRouter key: its admins may already spend it, so its owner may hand it to Jev.
-        await requirePermission(db, user.id, input.orgId, "manage_credentials");
-        const keyWrappers = [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers];
-        const credential = await decryptCredential(db, keyWrappers, input.orgId, input.credentialId);
-        if (credential?.provider !== "openrouter" || credential.options?.endpoint) throw new NotFoundError();
-        apiKey = credential.apiKey;
-        from = { orgId: input.orgId, credentialId: input.credentialId };
-      }
+      let target: JevTarget | undefined;
       try {
-        return c.json(await withMonth(await jev.save(apiKey, user.id, from)), 200);
+        if ("apiKey" in input) {
+          apiKey = input.apiKey;
+          // A provider named (§11); without one, the key's prefix says, as before.
+          if (input.provider) target = await jevTargetOf({ ...input, provider: input.provider }, net());
+        } else {
+          // The workspace's own OpenRouter key: its admins may already spend it, so its owner may hand it to Jev.
+          await requirePermission(db, user.id, input.orgId, "manage_credentials");
+          const keyWrappers = [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers];
+          const credential = await decryptCredential(db, keyWrappers, input.orgId, input.credentialId);
+          if (credential?.provider !== "openrouter" || credential.options?.endpoint) throw new NotFoundError();
+          apiKey = credential.apiKey;
+          from = { orgId: input.orgId, credentialId: input.credentialId };
+          if (input.model || input.visionModel)
+            target = await jevTargetOf(
+              { provider: "openrouter", model: input.model, visionModel: input.visionModel },
+              net(),
+            );
+        }
+        return c.json(await withMonth(await jev.save(apiKey, user.id, from, target)), 200);
       } catch (error) {
-        if (error instanceof ValidationError && error.code === "jev_key_invalid") {
+        if (error instanceof ValidationError && error.code && refusals.has(error.code)) {
+          return apiError(c, 422, error.code, error.message);
+        }
+        throw error;
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/jev/models",
+      tags,
+      summary: "Change Jev's models on the same key and provider",
+      description: `${notFound} Checked with one call first: a model the provider refuses isn't stored (422 \`jev_model_refused\`). 409 \`jev_key_env\` while \`TYPESAFE_API_KEY\` is set, \`jev_key_none\` without a key.`,
+      security,
+      request: { body: body(Models) },
+      responses: {
+        200: json(Jev),
+        ...errors,
+        422: errorResponse("A model the provider refused, or that can't be one"),
+        ...tooMany,
+      },
+    }),
+    async (c) => {
+      const user = c.get("user");
+      const jev = await ownerOnly(user.id);
+      if (!(await allowed(user.id))) return apiError(c, 429, "rate_limited", "Too many tries. Wait a minute.");
+      const input = c.req.valid("json");
+      try {
+        const current = (await jev.view()).target;
+        const checked = await jevTargetOf(
+          {
+            ...input,
+            provider: current?.provider ?? "typesafe",
+            baseURL: current?.baseURL ?? null,
+            accountId: current ? cloudflareAccountOf(current) : null,
+          },
+          net(),
+        );
+        return c.json(await withMonth(await jev.setModels(user.id, checked)), 200);
+      } catch (error) {
+        if (error instanceof ValidationError && error.code && refusals.has(error.code)) {
+          return apiError(c, 422, error.code, error.message);
+        }
+        throw error;
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/jev/models/list",
+      tags,
+      summary: "The decision models a provider offers for Jev",
+      description: `${notFound} Read from the provider's own list (OpenCode's and OpenRouter's need no key). \`listed\` false: it lists none here, and the id is typed.`,
+      security,
+      request: { body: body(ListInput) },
+      responses: { 200: json(ModelList), ...errors, 422: errorResponse("An address that can't be one"), ...tooMany },
+    }),
+    async (c) => {
+      const user = c.get("user");
+      const jev = await ownerOnly(user.id);
+      // Lists are read as the owner picks a provider: a budget of their own, apart from saving keys.
+      if (!(await deps.adapters.rateLimiter.consume(`jev-list:${user.id}`, LISTS)).allowed)
+        return apiError(c, 429, "rate_limited", "Too many tries. Wait a minute.");
+      const input = c.req.valid("json");
+      try {
+        const target = await jevTargetOf(input, net(), { listing: true });
+        return c.json(await jev.models(target, input.apiKey), 200);
+      } catch (error) {
+        if (error instanceof ValidationError && error.code && refusals.has(error.code)) {
           return apiError(c, 422, error.code, error.message);
         }
         throw error;

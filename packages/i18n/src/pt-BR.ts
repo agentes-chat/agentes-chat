@@ -1682,6 +1682,7 @@ export const ptBR = {
       without: "Sem ele os agentes continuam trabalhando, e você chama cada um com @.",
       viaOpenRouter: "Prefiro o OpenRouter",
       viaTypesafe: "Prefiro a TypeSafe",
+      viaOther: "Outro provedor",
       later: "Fazer depois",
     },
     budget: {
@@ -12256,6 +12257,61 @@ export const ptBR = {
       openrouter: "OpenRouter",
       openrouterText: "Com uma chave do OpenRouter, pelo mesmo preço.",
       connected: "Chave já conectada",
+      other: "Outro provedor",
+      otherText: "OpenCode, Command Code, Cloudflare ou um endereço que fale a mesma API.",
+    },
+    /**
+     * As decisões do Jev em outro provedor que serve a API System One da TypeSafe (ADR 0073 §11): o formulário de
+     * "Outro provedor" e as linhas da chave depois de salva.
+     */
+    other: {
+      provider: "Provedor",
+      providers: {
+        opencode: "OpenCode Zen",
+        opencodeText: "Pague pelo uso, com modelos grátis enquanto durarem.",
+        "opencode-go": "OpenCode Go",
+        "opencode-goText": "Dentro do seu plano OpenCode Go.",
+        commandcode: "Command Code",
+        commandcodeText: "Com uma chave do Command Code.",
+        cloudflare: "Cloudflare Workers AI",
+        cloudflareText: "Os modelos de decisão Clef.",
+        other: "Endereço próprio",
+        otherText: "Um gateway ou servidor que fale a API System One da TypeSafe.",
+      },
+      address: "Endereço",
+      addressExample: "A base da API, como a lista de modelos mostra, ex.: https://gateway.exemplo.com/v1",
+      account: "ID da conta",
+      accountExample: "No painel da Cloudflare, em Workers AI. 32 letras e números.",
+      key: "Chave da API",
+      token: "Token da API (Workers AI Read e Edit)",
+      keysPage: "Criar uma chave",
+      model: "Modelo de decisão",
+      pickModel: "Escolha um modelo",
+      reading: "Lendo os modelos do provedor…",
+      typeModel: "Este provedor não lista modelos de decisão aqui: digite o id do modelo.",
+      vision: "Modelo para capturas de tela",
+      visionHint:
+        "Os agentes acham botões numa captura de tela com ele. Sem um, acham de outro jeito, e caixas em imagens ficam desligadas.",
+      noVision: "Nenhum",
+      readsImages: "Lê imagens",
+      pricePerM: "US$ {{price}} por milhão de tokens",
+      price: "Preço (US$ por milhão de tokens de entrada)",
+      priceHint:
+        "Usado só quando o provedor não diz quanto cada chamada custou, para o total do mês ficar certo. Vazio: contado como grátis.",
+      unpriced: "Vazio: as chamadas contam como grátis.",
+      priceInvalid: "Digite um preço de 0 a 1000, ou deixe vazio.",
+      endpointInvalid: "Esse endereço não pode ser usado. Use o endereço https:// da API, ou confira o ID da conta.",
+      modelInvalid: "Escolha ou digite o modelo de decisão.",
+      modelRefused: "O provedor não aceitou este modelo.",
+      cloudflareFree:
+        "O plano grátis da Cloudflare cobre 10.000 Neurons por dia: cerca de 8.000 decisões com o Clef Flash, menos com o Clef.",
+      save: "Verificar e salvar",
+      keyName: "Chave {{provider}}",
+      modelFact: "Modelo {{model}}",
+      line: {
+        invalid: "{{provider}} não aceitou esta chave. Crie uma nova.",
+        no_credit: "{{provider}} diz que a conta está sem crédito. O Jev volta sozinho quando houver mais.",
+      },
     },
     /** Jev through OpenRouter: its steps, the workspace's own key, and the key's lines once saved. */
     openRouter: {

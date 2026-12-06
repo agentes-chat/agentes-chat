@@ -1606,6 +1606,7 @@
       "without": "Zonder hem blijven de agents werken, en roep je elk met @.",
       "viaOpenRouter": "Liever OpenRouter",
       "viaTypesafe": "Liever TypeSafe",
+      "viaOther": "Andere aanbieder",
       "later": "Later doen"
     },
     "budget": {
@@ -11660,7 +11661,55 @@
       "typesafeText": "Een account bij TypeSafe zelf, met prepaid tegoed.",
       "openrouter": "OpenRouter",
       "openrouterText": "Met een OpenRouter-sleutel, voor dezelfde prijs.",
-      "connected": "Sleutel al gekoppeld"
+      "connected": "Sleutel al gekoppeld",
+      "other": "Andere aanbieder",
+      "otherText": "OpenCode, Command Code, Cloudflare of een adres dat dezelfde API spreekt."
+    },
+    "other": {
+      "provider": "Aanbieder",
+      "providers": {
+        "opencode": "OpenCode Zen",
+        "opencodeText": "Betalen per gebruik, met gratis modellen zolang ze er zijn.",
+        "opencode-go": "OpenCode Go",
+        "opencode-goText": "Binnen je OpenCode Go-abonnement.",
+        "commandcode": "Command Code",
+        "commandcodeText": "Met een Command Code-sleutel.",
+        "cloudflare": "Cloudflare Workers AI",
+        "cloudflareText": "De Clef-beslismodellen.",
+        "other": "Eigen adres",
+        "otherText": "Een gateway of server die de System One-API van TypeSafe spreekt."
+      },
+      "address": "Adres",
+      "addressExample": "De basis van de API, zoals de modellenlijst die toont, bijv. https://gateway.example.com/v1",
+      "account": "Account-ID",
+      "accountExample": "In het Cloudflare-dashboard, onder Workers AI. 32 letters en cijfers.",
+      "key": "API-sleutel",
+      "token": "API-token (Workers AI Read en Edit)",
+      "keysPage": "Sleutel maken",
+      "model": "Beslismodel",
+      "pickModel": "Kies een model",
+      "reading": "Modellen van de aanbieder lezen…",
+      "typeModel": "Deze aanbieder toont hier geen beslismodellen: typ het id van het model.",
+      "vision": "Model voor schermafbeeldingen",
+      "visionHint": "Agents vinden er knoppen mee op een schermafbeelding. Zonder vinden ze die op een andere manier en blijven kaders op afbeeldingen uit.",
+      "noVision": "Geen",
+      "readsImages": "Leest afbeeldingen",
+      "pricePerM": "US$ {{price}} per miljoen tokens",
+      "price": "Prijs (US$ per miljoen invoertokens)",
+      "priceHint": "Alleen gebruikt als de aanbieder niet meldt wat elke aanroep kostte, zodat het maandtotaal klopt. Leeg: geteld als gratis.",
+      "unpriced": "Leeg: aanroepen tellen als gratis.",
+      "priceInvalid": "Typ een prijs van 0 tot 1000, of laat het leeg.",
+      "endpointInvalid": "Dat adres kan niet worden gebruikt. Gebruik het https://-adres van de API, of controleer het account-ID.",
+      "modelInvalid": "Kies of typ het beslismodel.",
+      "modelRefused": "De aanbieder heeft dit model niet geaccepteerd.",
+      "cloudflareFree": "Het gratis abonnement van Cloudflare dekt 10.000 Neurons per dag: zo'n 8.000 beslissingen met Clef Flash, minder met Clef.",
+      "save": "Controleren en opslaan",
+      "keyName": "{{provider}}-sleutel",
+      "modelFact": "Model {{model}}",
+      "line": {
+        "invalid": "{{provider}} heeft deze sleutel niet geaccepteerd. Maak een nieuwe.",
+        "no_credit": "Volgens {{provider}} heeft het account geen tegoed meer. Jev gaat vanzelf verder zodra er weer tegoed is."
+      }
     },
     "openRouter": {
       "create": "Maak een sleutel aan bij OpenRouter",

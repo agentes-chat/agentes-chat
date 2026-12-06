@@ -1535,7 +1535,7 @@ describe("Jev's key, for the server's owner with none (ADR 0073 §10)", () => {
     expect(document.querySelector(".onbw__cast [data-mark='typesafe']")).toBeTruthy();
     expect(box().querySelector(".jev-why")).toBeTruthy();
     expect(box().querySelector(".onbx__help")?.textContent).toBe(
-      "Sem ele os agentes continuam trabalhando, e você chama cada um com @. Prefiro o OpenRouter",
+      "Sem ele os agentes continuam trabalhando, e você chama cada um com @. Prefiro o OpenRouter · Outro provedor",
     );
     expect(footNote()).toBe("Fazer depois");
     expect(footActs()).toEqual([expect.stringMatching(/^Ligar o Jev/)]);
@@ -1577,6 +1577,39 @@ describe("Jev's key, for the server's owner with none (ADR 0073 §10)", () => {
     await type("Cole aqui", `sk-or-v1-${"x".repeat(40)}`);
     await click(button(/^Ligar o Jev/), 16);
     expect(calls(state, "system.saveJev")).toHaveLength(1);
+    expect(heading()).toBe(TEAM_PHOTO);
+  });
+
+  test("another provider of the same API (§11): its form, saved by Ligar o Jev once a key and a model are in", async () => {
+    const state = await atAi({ ...noKey });
+    await click(button("Outro provedor"), 4);
+    const form = box().querySelector(".jev-other") as HTMLElement;
+    expect(form).toBeTruthy();
+    // The page's own button saves it: the form has none.
+    expect(within(form).queryByRole("button", { name: "Verificar e salvar" })).toBeNull();
+    expect(box().querySelector(".onbx__help")?.textContent).toBe(
+      "Sem ele os agentes continuam trabalhando, e você chama cada um com @. Prefiro a TypeSafe · Prefiro o OpenRouter",
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 450));
+    });
+    await settle(6);
+    expect((button(/^Ligar o Jev/) as HTMLButtonElement).disabled).toBe(true);
+    await type("Modelo de decisão", "jev-1.13-free");
+    await type("Chave da API", "oc_zen_key_1234");
+    expect((button(/^Ligar o Jev/) as HTMLButtonElement).disabled).toBe(false);
+    await click(button(/^Ligar o Jev/), 16);
+    expect(calls(state, "system.saveJev").map((c) => c.args)).toEqual([
+      [
+        {
+          apiKey: "oc_zen_key_1234",
+          provider: "opencode",
+          model: "jev-1.13-free",
+          visionModel: null,
+          inputPrice: null,
+        },
+      ],
+    ]);
     expect(heading()).toBe(TEAM_PHOTO);
   });
 

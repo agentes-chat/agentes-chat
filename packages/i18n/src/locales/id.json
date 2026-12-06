@@ -1536,6 +1536,7 @@
       "without": "Tanpanya agen tetap bekerja, dan kamu memanggil masing-masing dengan @.",
       "viaOpenRouter": "Saya pilih OpenRouter",
       "viaTypesafe": "Saya pilih TypeSafe",
+      "viaOther": "Penyedia lain",
       "later": "Nanti saja"
     },
     "budget": {
@@ -11187,7 +11188,55 @@
       "typesafeText": "Akun langsung di TypeSafe, dengan saldo prabayar.",
       "openrouter": "OpenRouter",
       "openrouterText": "Dengan kunci OpenRouter, harganya sama.",
-      "connected": "Kunci sudah terhubung"
+      "connected": "Kunci sudah terhubung",
+      "other": "Penyedia lain",
+      "otherText": "OpenCode, Command Code, Cloudflare, atau alamat yang memakai API yang sama."
+    },
+    "other": {
+      "provider": "Penyedia",
+      "providers": {
+        "opencode": "OpenCode Zen",
+        "opencodeText": "Bayar sesuai pemakaian, dengan model gratis selama masih ada.",
+        "opencode-go": "OpenCode Go",
+        "opencode-goText": "Dalam paket OpenCode Go Anda.",
+        "commandcode": "Command Code",
+        "commandcodeText": "Dengan kunci Command Code.",
+        "cloudflare": "Cloudflare Workers AI",
+        "cloudflareText": "Model keputusan Clef miliknya.",
+        "other": "Alamat Anda sendiri",
+        "otherText": "Gateway atau server yang memakai API System One dari TypeSafe."
+      },
+      "address": "Alamat",
+      "addressExample": "Basis API, seperti yang ditampilkan daftar modelnya, mis. https://gateway.example.com/v1",
+      "account": "ID akun",
+      "accountExample": "Di dasbor Cloudflare, di bagian Workers AI. 32 huruf dan angka.",
+      "key": "Kunci API",
+      "token": "Token API (Workers AI Read dan Edit)",
+      "keysPage": "Buat kunci",
+      "model": "Model keputusan",
+      "pickModel": "Pilih model",
+      "reading": "Membaca model penyedia…",
+      "typeModel": "Penyedia ini tidak mencantumkan model keputusan di sini: ketik id modelnya.",
+      "vision": "Model untuk tangkapan layar",
+      "visionHint": "Dengan ini agen menemukan tombol di tangkapan layar. Tanpanya, mereka mencarinya dengan cara lain, dan kotak pada gambar tetap mati.",
+      "noVision": "Tidak ada",
+      "readsImages": "Membaca gambar",
+      "pricePerM": "US$ {{price}} per sejuta token",
+      "price": "Harga (US$ per sejuta token masukan)",
+      "priceHint": "Hanya dipakai jika penyedia tidak memberi tahu biaya tiap panggilan, agar total bulan ini benar. Kosong: dihitung gratis.",
+      "unpriced": "Kosong: panggilan dihitung gratis.",
+      "priceInvalid": "Ketik harga dari 0 sampai 1000, atau biarkan kosong.",
+      "endpointInvalid": "Alamat itu tidak bisa dipakai. Gunakan alamat https:// API, atau periksa ID akun.",
+      "modelInvalid": "Pilih atau ketik model keputusan.",
+      "modelRefused": "Penyedia tidak menerima model ini.",
+      "cloudflareFree": "Paket gratis Cloudflare mencakup 10.000 Neuron per hari: sekitar 8.000 keputusan dengan Clef Flash, lebih sedikit dengan Clef.",
+      "save": "Periksa dan simpan",
+      "keyName": "Kunci {{provider}}",
+      "modelFact": "Model: {{model}}",
+      "line": {
+        "invalid": "{{provider}} tidak menerima kunci ini. Buat yang baru.",
+        "no_credit": "{{provider}} menyatakan akun kehabisan kredit. Jev lanjut sendiri setelah ada kredit lagi."
+      }
     },
     "openRouter": {
       "create": "Buat kunci di OpenRouter",

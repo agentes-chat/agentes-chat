@@ -166,6 +166,8 @@ export function createJevJudge(options: {
     }>(options.key, {
       fetch: options.fetch,
       baseURL: options.baseURL,
+      // The provider's vision model, where the owner chose another provider (ADR 0073 §11).
+      vision,
       // Images and Box questions are off unless asked for on each request.
       headers: vision ? { "TypeSafe-Danger-Zone-Images": "true" } : undefined,
       body: {
