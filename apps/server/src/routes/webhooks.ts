@@ -195,6 +195,10 @@ export function registerRoutineHooks(api: OpenAPIHono, deps: AppDeps) {
       method: c.req.method,
       query: c.req.query(),
       rawQuery: new URL(c.req.url).search.slice(1),
+    }).catch(async (error: unknown) => {
+      // A failure on our side is no bad call: counted, a database blip would refuse every workspace behind the address.
+      await admitted.good();
+      throw error;
     });
     if (answer.status !== 404 && answer.status !== 401) await admitted.good();
     if (answer.status === 405) {
