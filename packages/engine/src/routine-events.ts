@@ -11,8 +11,9 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import { isLockTimeout } from "./errors";
 import { cutText } from "./format";
-import { enqueue } from "./outbox";
+import { BusyJobError, enqueue } from "./outbox";
 import { routineJobAlive } from "./routine-state";
 
 const { routines, routineRuns, agentRuns, routineHookCalls, routineHooks, agents, machines } = schema;
@@ -99,8 +100,26 @@ const keysOf = (event: unknown) =>
     ? ((event as Record<string, unknown>).dedupeKeys as unknown[]).filter((k): k is string => typeof k === "string")
     : [];
 
-const lockRoutine = (tx: Executor, routineId: string) =>
-  tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`routine-event:${routineId}`}, 0))`);
+/** The longest a transaction waits for a routine's lock (`lockBriefly`). */
+export const ROUTINE_LOCK_WAIT_MS = 2_000;
+
+/**
+ * The transaction's advisory lock on `key`, waited for `ROUTINE_LOCK_WAIT_MS` at most, else a `BusyJobError` (a job
+ * comes back 5 to 15 seconds later). Waited for without a bound, every job and webhook call of a busy routine held a
+ * pooled connection in the queue for it, until the pool ran dry and every request of the server hung behind them.
+ */
+export async function lockBriefly(tx: Executor, key: string) {
+  await tx.execute(sql`select set_config('lock_timeout', ${`${ROUTINE_LOCK_WAIT_MS}ms`}, true)`);
+  try {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
+  } catch (error) {
+    if (isLockTimeout(error)) throw new BusyJobError(`${key} is busy`, 5_000 + Math.floor(Math.random() * 10_000));
+    throw error;
+  }
+  await tx.execute(sql`set local lock_timeout to default`);
+}
+
+const lockRoutine = (tx: Executor, routineId: string) => lockBriefly(tx, `routine-event:${routineId}`);
 
 /** The job that runs a routine run (one per row). */
 export const enqueueRoutineJob = (tx: Executor, row: { id: string; orgId: string; retryAt?: string | null }) =>
@@ -238,10 +257,16 @@ async function insertRun(
 }
 
 /**
- * What became of an event: a new run, joined to a queued one, gathered for after the one working, a repeat, or
- * dropped since its line had its day's runs (`dailyCap`).
+ * Runs of one routine waiting to start, at most: an event that needs one more is refused (`backlogged`), so a routine
+ * whose runs take longer than its events take to come (a busy webhook) can't pile up hundreds of them.
  */
-export type EventOutcome = "queued" | "merged" | "gathered" | "duplicate" | "capped";
+export const MAX_QUEUED_RUNS = 10;
+
+/**
+ * What became of an event: a new run, joined to a queued one, gathered for after the one working, a repeat,
+ * dropped since its line had its day's runs (`dailyCap`), or refused since its routine has `MAX_QUEUED_RUNS` waiting.
+ */
+export type EventOutcome = "queued" | "merged" | "gathered" | "duplicate" | "capped" | "backlogged";
 
 /**
  * An event for a routine (§6.3, §6.5): a repeat of an event it already got is dropped; else it joins
@@ -323,6 +348,13 @@ export async function queueEventRun(
           );
         if ((made?.n ?? 0) >= input.dailyCap) return { outcome: "capped" as const, runId: null };
       }
+      const [queued] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(routineRuns)
+        .where(
+          and(eq(routineRuns.routineId, routine.id), eq(routineRuns.status, "queued"), isNull(routineRuns.finishedAt)),
+        );
+      if ((queued?.n ?? 0) >= MAX_QUEUED_RUNS) return { outcome: "backlogged" as const, runId: null };
       const row = await insertRun(tx, routine, {
         at: input.at ?? new Date(),
         trigger: "event",
