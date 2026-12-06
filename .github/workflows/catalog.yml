@@ -235,7 +235,7 @@ jobs:
           jq -r '.changed[].story' catalog-out/result/diff.json | sort -u > catalog-out/again-ids.txt
           # A second take that repeats neither the first take nor main's picture is taken again, twice at most: one
           # that lands on either of two looks by the CPU's pace mostly lands on one of them by then.
-          again=(--first catalog-out/head/manifest.json --retakes 2)
+          again=(--first catalog-out/head/manifest.json --retakes 0)
           if [ -f catalog-out/base/manifest.json ]; then again+=(--base catalog-out/base/manifest.json); fi
           start=$SECONDS
           bun scripts/catalog/capture.ts --site tools/catalog/dist --out catalog-out/again \

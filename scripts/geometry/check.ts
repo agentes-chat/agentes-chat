@@ -211,6 +211,12 @@ export async function launch(bin: string, profile: string) {
       // Text advances as on every machine, not hinted to this one's pixels.
       "--font-render-hinting=none",
       "--hide-scrollbars",
+      "--run-all-compositor-stages-before-draw",
+      "--disable-checker-imaging",
+      "--disable-partial-raster",
+      "--disable-threaded-animation",
+      "--disable-threaded-scrolling",
+      "--num-raster-threads=1",
       "--no-first-run",
       "--no-sandbox",
       "about:blank",
