@@ -2171,28 +2171,6 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   color: var(--faint);
   white-space: nowrap;
 }
-/* The talk line's state word, only while it isn't done: the agent's tone at work, amber waiting on you, red failed. */
-.ac-eventpill__state {
-  align-self: baseline;
-  flex: none;
-  font-weight: 600;
-  white-space: nowrap;
-}
-/* The agent at work: its own tone where the line is set in it (`--agent-tone`, the agent's face color). */
-.ac-eventpill__state--working {
-  color: var(--agent-tone, var(--ink2));
-}
-.ac-eventpill__state--waiting {
-  color: var(--warn);
-}
-.ac-eventpill__state--failed {
-  color: var(--danger);
-}
-/* The talk line: faces overlap a little, each the line's own small size. */
-.ac-eventpill--talk .ac-eventpill__mark {
-  gap: var(--space-1);
-  color: inherit;
-}
 /* The chevron drawn at 12px, a step under the action's words. */
 .ac-eventpill__chev {
   flex: none;
@@ -12535,8 +12513,9 @@ html:not([data-pointer]) .ac-optrow--link:has(.ac-optrow__hit:focus-visible) {
 /*
  * Flat rows (`OptionLinks flat`): a box's list of ways on, no card per row, no tint and no hairlines: rows 2 apart, as
  * a menu's. The row's own box is its hover plate and its focus ring, its words `--plate-px` in, so the plate never runs
- * past the column or touches what is around the list. The leading picture bare in its own column, centred on the
- * title's line; the description under the title only; the chevron on the whole row's middle.
+ * past the column or touches what is around the list. The leading picture bare in its own column, at its start (every
+ * mark on one line, the list's edge) and centred on the title's line; the description under the title only; the
+ * chevron on the whole row's middle.
  */
 .ac-optlinks--flat {
   --optlinks-lead: 20px;
@@ -12596,7 +12575,7 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
 }
 .ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead {
   grid-area: lead;
-  justify-self: center;
+  justify-self: start;
   align-items: center;
   min-height: 22px;
   color: var(--muted);
@@ -12656,6 +12635,28 @@ html:not([data-pointer]) .ac-optlinks--flat > .ac-optrow--link:has(.ac-optrow__h
   grid-row: 1 / -1;
   align-self: center;
   margin-top: 0;
+}
+/*
+ * In a dialog (or a card in one) the rows run edge to edge: each spans the body's whole width (`--card-pad`, which
+ * the body sets to the dialog's padding), its words that far in, so the hover plate reaches both sides and a row's
+ * mark and chevron stand on the lines of the title and the footer. Square, as a plate cut by the box's sides; the
+ * keys' ring drawn inside it, since the body's scroll area clips past its edges.
+ */
+.ac-dialog__body .ac-optlinks--flat {
+  margin-inline: calc(-1 * var(--card-pad));
+}
+.ac-dialog__body .ac-optlinks--flat > .ac-optrow--link,
+.ac-dialog__body .ac-optlinks--flat > .ac-optrow--link::before {
+  border-radius: 0;
+}
+.ac-dialog__body .ac-optlinks--flat > .ac-optrow--link {
+  padding-inline: var(--card-pad);
+}
+html:not([data-pointer])
+  .ac-dialog__body
+  .ac-optlinks--flat
+  > .ac-optrow--link:has(.ac-optrow__hit:focus-visible)::before {
+  box-shadow: var(--focus-ring-inset);
 }
 .ac-optrow__more--cards {
   padding: 6px 0 0;

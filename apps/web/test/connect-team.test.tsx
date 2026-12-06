@@ -366,6 +366,10 @@ describe("the team dialog's styles", () => {
     expect(lead).toContain('"lead title side go"');
     expect(lead).toContain('". desc . ."');
     expect(rule(".ac-optlinks--flat > .ac-optrow--link")).toContain("background: none");
+    // In a dialog the rows run edge to edge, their words on the dialog's padding line, every mark at its column's start.
+    expect(rule(".ac-dialog__body .ac-optlinks--flat")).toContain("margin-inline: calc(-1 * var(--card-pad))");
+    expect(rule(".ac-dialog__body .ac-optlinks--flat > .ac-optrow--link")).toContain("padding-inline: var(--card-pad)");
+    expect(rule(".ac-optlinks--flat > .ac-optrow--link > .ac-optrow__lead")).toContain("justify-self: start");
     const css = await stylesheet("../src/components/arrival/arrival.css");
     // One mark column on every row, as wide as the other plans' stack; no tile drawn behind a mark any more.
     expect(css).toContain(".arrival-opts.ac-optlinks--flat {");
