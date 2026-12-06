@@ -1994,6 +1994,9 @@ on that computer, in its own account folder: the key is encrypted in the browser
 kept only in the folder (`provider.json`, mode 600); the server keeps its last 4 characters. Where a
 turn's requests go comes from the runner's own list of plans, not from anything a project can set.
 Each person adds them in **Settings → AI and usage**.
+For MiniMax M Plan, choose **MiniMax M4** and **Maximum** effort in the agent's AI settings.
+Automatic still defaults to MiniMax M3.1 Flash. Update the computer's runner along with the server
+so it recognizes M4 too.
 
 **One sign-in for all of your agents.** An account signed in once on a computer thinks for every agent
 you give it there, with no other sign-in (**Use for…** in **Settings → AI and usage**, or the account
