@@ -210,3 +210,14 @@ export async function ensureMessagePartitions(db: Database, monthsAhead = 2): Pr
 export function rowsOf<T>(result: unknown): T[] {
   return (Array.isArray(result) ? result : (result as { rows: T[] }).rows) as T[];
 }
+
+/**
+ * Takes the transaction's advisory lock on `key` if it is free; false when another transaction holds it. Same key space
+ * as `pg_advisory_xact_lock(hashtext(key))`, so it excludes those callers too.
+ */
+export async function tryXactLock(tx: Executor, key: string): Promise<boolean> {
+  const [row] = rowsOf<{ ok: boolean }>(
+    await tx.execute(sql`select pg_try_advisory_xact_lock(hashtext(${key})) as ok`),
+  );
+  return row?.ok === true;
+}
