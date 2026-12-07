@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { MachineRequest } from "@agenteschat/adapters";
 import {
@@ -528,12 +528,21 @@ test.skipIf(!posix)(
     // What root writes beside it stays under the closed root.
     expect(existsSync(path.join(root, "grok", `${id}.method`))).toBe(true);
     expect(statSync(path.join(root, "grok")).mode & 0o777).toBe(0o711);
+    // One made for one agent, as an older runner left it: still its agent's while a turn of that agent runs in it.
+    rmSync(path.join(root, "grok", `${id}.shared`));
     expect(await m.lendTo("grok", id, 21001)).toBe(true);
     expect(statSync(grokRoot).mode & 0o777).toBe(0o755);
     expect(existsSync(path.join(root, "grok", `${id}.lent`))).toBe(true);
     // The agent's worker finds it there.
     expect(lentAccounts(root, grokRoot).accountDir("grok", id)).toBe(dir);
     expect((await m.list()).map((a) => a.id)).toEqual([id]);
+    // Everyone's again, its clean copy made beside it there: only the old folder is left of that, closed.
+    const signIn = { key: "fake-access", refresh_token: "fake-refresh", user_id: "u1" };
+    writeFileSync(path.join(dir, "auth.json"), JSON.stringify({ "https://accounts.x.ai/sign-in": signIn }));
+    expect(await m.widen("grok", id)).toBe(true);
+    expect(readdirSync(grokRoot).sort()).toEqual([id, `${id}.old`]);
+    expect(statSync(`${dir}.old`).mode & 0o777).toBe(0o700);
+    expect(statSync(dir).mode & 0o777).toBe(0o700);
   },
 );
 

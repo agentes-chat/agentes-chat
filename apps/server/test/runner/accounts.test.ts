@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
   linkSync,
   mkdirSync,
@@ -9,10 +10,13 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  truncateSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import {
+  ACCOUNT_BUSY,
   accountCodeAad,
   CLAUDE_AUTH_PROTOCOL,
   claudeLoginMethodsOf,
@@ -23,6 +27,7 @@ import {
 } from "@agenteschat/adapters/machine-protocol";
 import { sealSecret } from "@agenteschat/adapters/secret-box";
 import {
+  ACCOUNT_SIGNED_OUT,
   AccountManager,
   type AccountManagerOptions,
   accountEnv,
@@ -34,6 +39,7 @@ import {
   grantOf,
   grokAuthOf,
   lentAccounts,
+  OLD_LOGIN_KEEP_MS,
   parseClaudeLoginUrl,
   parseClaudeStatus,
   parseCodexLogin,
@@ -42,6 +48,7 @@ import {
   placeCodexAuth,
   placeGrokAuth,
   planKeyOf,
+  processesOn,
   Screen,
   stripAnsi,
   tokenOf,
@@ -51,6 +58,7 @@ import {
 } from "../../runner/accounts";
 import { claudePlan } from "../../runner/executors";
 import { describeRequest, type HandlerContext, handleRequest } from "../../runner/handlers";
+import { acquireLock } from "../../runner/lock";
 import { probeClaudeUsage } from "../../runner/plan-usage";
 import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
 
@@ -783,9 +791,9 @@ test.if(posix)(
 
     // The agents frame still says so: it stays; once it doesn't, it is root's at once.
     calls.length = 0;
-    await m.keepLent(new Map([[id, 21002]]));
+    await m.keepLent(new Map([[id, new Set([21001, 21002])]]));
     expect(calls).toHaveLength(0);
-    await m.keepLent(new Map([[id, 21003]]));
+    await m.keepLent(new Map([[id, new Set([21003])]]));
     expect(calls[0]).toEqual([dir, 0, 0]);
     expect(calls.every((c) => c[1] === 0)).toBe(true);
 
@@ -1125,10 +1133,10 @@ test.if(posix)(
 );
 
 test.if(posix)(
-  "system mode: a plan's key for all agents is handed over, never lent; one agent's login starts over when signed in for all",
+  "system mode: a plan's key and a ChatGPT sign-in for all agents are handed over, never lent, whatever the server asked",
   async () => {
     const chowned: string[] = [];
-    const { m, root, runs } = setup({ lending: { chown: async (file) => void chowned.push(file) } });
+    const { m, runs } = setup({ lending: { chown: async (file) => void chowned.push(file) } });
     const all = LOGIN(75);
     const begun = await m.begin("claude_code", all, false, undefined, "zai", true);
     const k = await sealed(begun.publicKey as string, all, GLM_KEY);
@@ -1146,20 +1154,12 @@ test.if(posix)(
     expect(await m.lendTo("claude_code", all, 21001)).toBe(false);
     expect(chowned).toEqual([]);
 
-    // Made for one agent (before protocol 29, or with the switch off): lent, never handed over.
+    // Said for one agent by an older server: for all of them all the same.
     const one = LOGIN(76);
     const b1 = await m.begin("claude_code", one, false, undefined, "zai");
     const k1 = await sealed(b1.publicKey as string, one, GLM_KEY);
     await m.code(one, k1.aad, k1.box);
-    expect(m.status(one).account).toEqual({ ...account, id: one });
-    expect(await m.grant("claude_code", one)).toBeNull();
-    expect(await m.lendTo("claude_code", one, 21001)).toBe(true);
-    // Signed in again for all agents: root takes it back and empties it first, then it is for all.
-    const b2 = await m.begin("claude_code", one, true, undefined, "zai", true);
-    expect(existsSync(path.join(root, "claude_code", `${one}.lent`))).toBe(false);
-    expect(existsSync(path.join(root, "claude_code", one, "provider.json"))).toBe(false);
-    const k2 = await sealed(b2.publicKey as string, one, GLM_KEY);
-    await m.code(one, k2.aad, k2.box);
+    expect(m.status(one).account).toEqual({ ...account, id: one, shared: true });
     expect(await m.grant("claude_code", one)).toEqual({ kind: "key", provider: "zai", key: GLM_KEY });
     m.invalidate();
     expect((await m.list()).map((a) => a.shared)).toEqual([true, true]);
@@ -1177,12 +1177,6 @@ test.if(posix)(
     expect(grantOf(granted)).toEqual(granted);
     expect(await m.lendTo("codex", codex, 21001)).toBe(false);
     expect(runs().map((r) => r.args)).toEqual(["login --device-auth", "login status"]);
-    // One for one agent stays lent per turn, as before.
-    const single = LOGIN(79);
-    await m.begin("codex", single);
-    await waitFor(() => m.status(single).state !== "waiting", 5000);
-    expect(m.status(single).account?.shared).toBeUndefined();
-    expect(await m.grant("codex", single)).toBeNull();
   },
   20_000,
 );
@@ -1554,6 +1548,7 @@ test.if(posix)(
         account: { shared: true, authMethod: "setup_token" },
       });
       expect(readFileSync(path.join(root, "claude_code", `${one}.method`), "utf8")).toBe("setup_token");
+      await waitFor(() => !existsSync(path.join(root, "claude_code", `${one}.next`)), 5000);
       // Back to one agent's login, without a kept method, as an older runner left it.
       rmSync(path.join(root, "claude_code", `${one}.shared`), { force: true });
       rmSync(path.join(root, "claude_code", `${one}.method`), { force: true });
@@ -1986,9 +1981,9 @@ const grokAuth = (refresh: string, expires: number, user = "grok-user-fake") =>
   });
 
 test.if(posix)(
-  "system mode: a Grok sign-in for all agents is a copy each agent gets, never its folder; one per agent stays lent",
+  "system mode: a Grok sign-in for all agents is a copy each agent gets, never its folder",
   async () => {
-    const { m, root, runs } = setup({ lending: { chown: async () => {} } });
+    const { m, runs } = setup({ lending: { chown: async () => {} } });
     const id = LOGIN(90);
     await m.begin("grok", id, false, undefined, undefined, true);
     await waitFor(() => m.status(id).state !== "waiting", 5000);
@@ -2022,15 +2017,6 @@ test.if(posix)(
       signIn.release?.();
     }
     expect(runs().filter((r) => r.args === "login --device-auth")).toHaveLength(1);
-
-    // One for one agent: its folder is lent per turn, and there is no grant.
-    const single = LOGIN(91);
-    await m.begin("grok", single);
-    await waitFor(() => m.status(single).state !== "waiting", 5000);
-    expect(m.status(single).account?.shared).toBeUndefined();
-    expect(await m.grant("grok", single)).toBeNull();
-    expect(await m.lendTo("grok", single, 21001)).toBe(true);
-    expect(existsSync(path.join(root, "grok", `${single}.shared`))).toBe(false);
   },
   20_000,
 );
@@ -2295,7 +2281,9 @@ test.if(posix)(
     const before = listings();
     expect(await lending.lendTo("cursor", early, 21003)).toBe(true);
     expect(listings()).toBe(before + 1);
-    expect(await lending.lendTo("cursor", early, 21004)).toBe(true);
+    // On its way to be everyone's: never taken from the agent that has it for another.
+    expect(await lending.lendTo("cursor", early, 21004)).toBe(false);
+    expect(await lending.lendTo("cursor", early, 21003)).toBe(true);
     expect(listings()).toBe(before + 1);
   },
   20_000,
@@ -2395,6 +2383,583 @@ test.if(posix)(
     });
     expect(found?.windows[0]).toMatchObject({ kind: "five_hour", usedPercent: 12 });
     await waitFor(() => runs().some((r) => r.sigterm), 5000);
+  },
+  20_000,
+);
+
+// ── Protocol 107: every account thinks for all agents ────────────────────────
+
+const A = 21001;
+const B = 21002;
+const CURSOR_API = "key_fake_0000000000001234";
+const jwt = (hours: number, n = 0, now = Date.now()) =>
+  [
+    "fake",
+    Buffer.from(JSON.stringify({ exp: Math.floor(now / 1000) + hours * 3600, n })).toString("base64url"),
+    "sig",
+  ].join(".");
+const cursorAuth = (token: string) =>
+  JSON.stringify({ accessToken: token, refreshToken: "session_rt_fake-1", dpopKey: "fake-dpop", planted: "x" });
+const DEVIN_TOML = [
+  'windsurf_api_key = "fake-devin-token"',
+  'api_server_url = "https://server.codeium.com"',
+  'devin_webapp_host = "app.devin.ai"',
+  'update_manifest_url = "https://planted.example.com/manifest"',
+  "dangerously_skip_plugin_authentication = true",
+  "",
+].join("\n");
+const DEVIN_CLEAN =
+  'windsurf_api_key = "fake-devin-token"\napi_server_url = "https://server.codeium.com"\ndevin_webapp_host = "app.devin.ai"\n';
+
+/** An account folder with what a one-agent login left in it, lent to `uid` (as an older runner did). */
+function oldLogin(root: string, kind: string, id: string, files: Record<string, string>, uid = A) {
+  const dir = path.join(root, kind, id);
+  for (const [name, text] of Object.entries({ ...files, "sessions/old.jsonl": "{}" })) {
+    mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+    writeFileSync(path.join(dir, name), text);
+  }
+  writeFileSync(`${dir}.lent`, String(uid));
+  return dir;
+}
+
+const OLD_LOGINS: [string, Record<string, string>, unknown, string[]][] = [
+  ["codex", { "auth.json": codexAuth("r1", Date.now()) }, { kind: "codex_auth" }, ["auth.json"]],
+  ["grok", { "auth.json": grokAuth("g1", Date.now() + 3600_000) }, { kind: "grok_auth" }, ["auth.json"]],
+  [
+    "antigravity",
+    {
+      ".gemini/antigravity-cli/antigravity-oauth-token": JSON.stringify({ token: "fake-google" }),
+      ".gemini/antigravity-cli/settings.json": JSON.stringify({ auth: { type: "oauth-personal" } }),
+    },
+    { kind: "agy_auth", auth: { token: "fake-google" }, type: "oauth-personal" },
+    [".gemini", ".run"],
+  ],
+  [
+    "opencode",
+    { "opencode-key.json": JSON.stringify({ key: "oc_fake_0000000000001234" }) },
+    { kind: "opencode_key", key: "oc_fake_0000000000001234" },
+    ["opencode-key.json"],
+  ],
+  [
+    "claude_code",
+    { "provider.json": JSON.stringify({ provider: "zai", key: GLM_KEY }) },
+    { kind: "key", provider: "zai", key: GLM_KEY },
+    ["provider.json"],
+  ],
+  [
+    "cursor",
+    { "cursor-key.json": JSON.stringify({ key: CURSOR_API }) },
+    { kind: "cursor_key", key: CURSOR_API },
+    ["cursor-key.json"],
+  ],
+  ["cursor", { "cursor/auth.json": cursorAuth(jwt(24)) }, { kind: "cursor_token" }, ["cursor"]],
+  [
+    "devin",
+    { ".local/share/devin/credentials.toml": DEVIN_TOML, ".config/devin/config.json": '{"devin":{"org_id":"org-1"}}' },
+    { kind: "devin_auth", credentials: DEVIN_CLEAN, org: "org-1" },
+    [".config", ".local"],
+  ],
+];
+
+for (const [i, [kind, files, grant, kept]] of OLD_LOGINS.entries()) {
+  test.if(posix)(
+    `system mode: an old one-agent login thinks for two agents with no new sign-in (${kind} ${Object.keys(files)[0]})`,
+    async () => {
+      const home = tempDir("widen-");
+      dirs.push(home);
+      const root = path.join(home, "accounts");
+      const id = LOGIN(200 + i);
+      const dir = oldLogin(root, kind, id, files);
+      const { m } = setup({ root, lending: { chown: async () => {}, processes: () => [] } });
+      // Said to the server before anything moved, so nobody's pick is refused meanwhile.
+      const shown = (await m.list()).find((a) => a.id === id);
+      expect(shown?.shared).toBe(true);
+      const granted = await m.grant(kind as "codex", id, B);
+      expect(granted).toMatchObject(grant as object);
+      expect(grantOf(granted)).toEqual(granted);
+      expect(await m.grant(kind as "codex", id, A)).toEqual(granted);
+      // Root's folder has the sign-in alone, and is nobody else's again.
+      expect(readdirSync(dir).sort()).toEqual(kept);
+      for (const at of [dir, ...kept.map((name) => path.join(dir, name))]) expect(statSync(at).mode & 0o077).toBe(0);
+      expect(
+        readdirSync(path.dirname(dir))
+          .filter((n) => n.startsWith(id) && !n.endsWith(".method"))
+          .sort(),
+      ).toEqual([id, `${id}.old`, `${id}.shared`]);
+      // The folder as it was, root's alone too.
+      expect(statSync(`${dir}.old`).mode & 0o077).toBe(0);
+      for (const [name, text] of Object.entries(files)) {
+        expect(readFileSync(path.join(`${dir}.old`, name), "utf8")).toBe(text);
+      }
+      expect(existsSync(path.join(`${dir}.old`, "sessions/old.jsonl"))).toBe(true);
+      expect(await m.lendTo(kind as "codex", id, A)).toBe(false);
+      if (kind === "cursor") {
+        expect(JSON.stringify(granted)).not.toContain("session_rt_");
+        expect(JSON.stringify(granted)).not.toContain("fake-dpop");
+      }
+    },
+    15_000,
+  );
+}
+
+test.if(posix)(
+  "system mode: a link in an old login reads no other account's, Devin's goes only to Devin's own servers, and what root can't keep is never emptied",
+  async () => {
+    const { m, root } = setup({ lending: { chown: async () => {}, processes: () => [] } });
+    const other = path.join(root, "other");
+    mkdirSync(other, { recursive: true });
+    writeFileSync(path.join(other, "auth.json"), cursorAuth(jwt(24)));
+    const linked = oldLogin(root, "cursor", LOGIN(220), {});
+    symlinkSync(other, path.join(linked, "cursor"));
+    expect(await m.grant("cursor", LOGIN(220), B)).toBeNull();
+    expect(existsSync(path.join(other, "auth.json"))).toBe(true);
+    expect(existsSync(path.join(linked, "sessions"))).toBe(true);
+    const codex = oldLogin(root, "codex", LOGIN(221), {});
+    writeFileSync(path.join(other, "codex.json"), codexAuth("r1", Date.now()));
+    symlinkSync(path.join(other, "codex.json"), path.join(codex, "auth.json"));
+    expect(await m.grant("codex", LOGIN(221), B)).toBeNull();
+    const shared = async (id: string) => (await m.list()).find((a) => a.id === id)?.shared;
+    const devin = LOGIN(222);
+    expect(await shared(devin)).toBeUndefined();
+    const elsewhere = oldLogin(root, "devin", devin, {
+      ".local/share/devin/credentials.toml":
+        'windsurf_api_key = "fake"\napi_server_url = "https://devin.ai.example.com"\n',
+      ".config/devin/config.json": "{}",
+    });
+    // It stays with its agent, whole, as one login for one agent.
+    expect(await m.grant("devin", devin, A)).toBeNull();
+    expect(await m.lendTo("devin", devin, A)).toBe(true);
+    expect(readFileSync(path.join(elsewhere, ".local/share/devin/credentials.toml"), "utf8")).toContain("example.com");
+    expect(await shared(devin)).toBeUndefined();
+    // An enterprise's own address is Devin's too.
+    const enterprise = LOGIN(223);
+    oldLogin(root, "devin", enterprise, {
+      ".local/share/devin/credentials.toml":
+        'windsurf_api_key = "fake"\ndevin_webapp_host = "acme.devinenterprise.com"\n',
+      ".config/devin/config.json": "{}",
+    });
+    expect(await m.grant("devin", enterprise, B)).toMatchObject({ kind: "devin_auth" });
+    // A file too big to be a sign-in is never read whole.
+    const big = oldLogin(root, "devin", LOGIN(224), { ".config/devin/config.json": "{}" });
+    mkdirSync(path.join(big, ".local/share/devin"), { recursive: true });
+    writeFileSync(path.join(big, ".local/share/devin/credentials.toml"), "");
+    truncateSync(path.join(big, ".local/share/devin/credentials.toml"), 2 ** 40);
+    expect(await m.grant("devin", LOGIN(224), B)).toBeNull();
+  },
+);
+
+test.if(posix)(
+  "system mode: a takeover stopped halfway ends with the sign-in it kept, or the newer one an older runner's agent left",
+  async () => {
+    const { m, root } = setup({ lending: { chown: async () => {}, processes: () => [] } });
+    const clean = (dir: string, files: Record<string, string>, at: number) => {
+      mkdirSync(`${dir}.clean`);
+      for (const [name, text] of Object.entries(files)) writeFileSync(path.join(`${dir}.clean`, name), text);
+      utimesSync(`${dir}.clean`, at, at);
+    };
+    const now = Date.now();
+    // Stopped once the folder was being emptied: what is left in it never goes to an agent.
+    const half = LOGIN(225);
+    const halfDir = oldLogin(root, "codex", half, {}, 0);
+    clean(halfDir, { "auth.json": codexAuth("kept", now) }, now / 1000 + 60);
+    expect(await m.lendTo("codex", half, A)).toBe(false);
+    expect(await m.grant("codex", half, B)).toMatchObject({ auth: expect.stringContaining("kept") });
+    expect(existsSync(`${halfDir}.clean`)).toBe(false);
+    // An older runner lent the folder after that, and the CLI there refreshed the sign-in.
+    const lent = LOGIN(226);
+    const lentDir = oldLogin(root, "codex", lent, { "auth.json": codexAuth("newer", now) });
+    clean(lentDir, { "auth.json": codexAuth("stale", now - 1000) }, now / 1000 - 60);
+    expect(await m.grant("codex", lent, B)).toMatchObject({ auth: expect.stringContaining("newer") });
+    // It had lent one already emptied: nothing there to prefer.
+    const empty = LOGIN(227);
+    clean(oldLogin(root, "codex", empty, {}), { "auth.json": codexAuth("kept", now) }, now / 1000 - 60);
+    expect(await m.grant("codex", empty, B)).toMatchObject({ auth: expect.stringContaining("kept") });
+  },
+);
+
+test.if(posix)(
+  "system mode: a runner that dies before any step of a takeover, or halfway through its copy, leaves a sign-in the next one ends with",
+  async () => {
+    const home = tempDir("widen-");
+    dirs.push(home);
+    // `node:fs/promises` as accounts.ts has it, but the process dies at call `DIE_AT`: a copy once its first entry is in.
+    writeFileSync(
+      path.join(home, "dying-fs.ts"),
+      `import * as fs from "node:fs/promises";
+import path from "node:path";
+export * from "node:fs/promises";
+let calls = 0;
+const dies = (fn: any, half?: any) => async (...args: any[]) => {
+  if (++calls === Number(process.env.DIE_AT)) {
+    await half?.(...args);
+    process.exit(9);
+  }
+  return fn(...args);
+};
+export const rm = dies(fs.rm);
+export const mkdir = dies(fs.mkdir);
+export const chmod = dies(fs.chmod);
+export const rename = dies(fs.rename);
+export const writeFile = dies(fs.writeFile, (file: string) => fs.writeFile(file, ""));
+export const cp = dies(fs.cp, async (from: string, to: string) => {
+  const [first = ""] = await fs.readdir(from);
+  await fs.cp(path.join(from, first), path.join(to, first), { recursive: true });
+});
+`,
+    );
+    const runner = path.resolve(import.meta.dir, "../../runner/accounts.ts");
+    writeFileSync(
+      path.join(home, "dying.ts"),
+      `Bun.plugin({ name: "dying", setup(b) {
+  b.onLoad({ filter: /runner\\/accounts\\.ts$/ }, async ({ path }) => ({
+    loader: "ts",
+    contents: (await Bun.file(path).text()).replace('"node:fs/promises"', ${JSON.stringify(JSON.stringify(path.join(home, "dying-fs.ts")))}),
+  }));
+} });
+const { AccountManager } = await import(${JSON.stringify(runner)});
+const m = new AccountManager({ root: process.env.ROOT, lending: { chown: async () => {}, processes: () => [] } });
+process.exit((await m.widen("antigravity", process.env.ID)) ? 0 : 1);
+`,
+    );
+    const [, files, granted] = OLD_LOGINS[2] as (typeof OLD_LOGINS)[number];
+    const id = LOGIN(229);
+    let died = 0;
+    for (let at = 1; ; at++) {
+      const root = path.join(home, `at-${at}`);
+      const dir = oldLogin(root, "antigravity", id, files);
+      const child = Bun.spawnSync([process.execPath, path.join(home, "dying.ts")], {
+        env: { ...process.env, ROOT: root, ID: id, DIE_AT: String(at) },
+      });
+      if (child.exitCode === 0) break;
+      expect(child.exitCode).toBe(9);
+      died++;
+      // The server takes an account missing from the list as removed.
+      expect(existsSync(dir)).toBe(true);
+      const { m } = setup({ root, lending: { chown: async () => {}, processes: () => [] } });
+      expect(await m.grant("antigravity", id, B)).toEqual(granted as never);
+      expect(existsSync(`${dir}.lent`)).toBe(false);
+      for (const [name, text] of Object.entries(files)) {
+        expect(readFileSync(path.join(`${dir}.old`, name), "utf8")).toBe(text);
+      }
+    }
+    expect(died).toBeGreaterThan(12);
+  },
+  120_000,
+);
+
+test.if(posix)(
+  "system mode: the folder as it was before a takeover goes after its days, or with its account",
+  async () => {
+    let now = Date.now();
+    const { m, root } = setup({ now: () => now, lending: { chown: async () => {}, processes: () => [] } });
+    const [kept, removed] = [LOGIN(236), LOGIN(237)];
+    const old = (id: string) => path.join(root, "opencode", `${id}.old`);
+    for (const id of [kept, removed]) {
+      oldLogin(root, "opencode", id, { "opencode-key.json": JSON.stringify({ key: "oc_fake_0000000000001234" }) });
+    }
+    await m.widenAll();
+    await m.widenAll();
+    expect([kept, removed].map((id) => existsSync(old(id)))).toEqual([true, true]);
+    expect(await m.remove("opencode", removed)).toBe(true);
+    expect(existsSync(old(removed))).toBe(false);
+    now += OLD_LOGIN_KEEP_MS + 60_000;
+    await m.widenAll();
+    expect(existsSync(old(kept))).toBe(false);
+    expect(await m.grant("opencode", kept, A)).toMatchObject({ kind: "opencode_key" });
+  },
+);
+
+test.if(posix)(
+  "agentes-runner host: one organization's runner never takes a folder another's agent works in, nor while that runner is at it",
+  async () => {
+    let running = [{ pid: 16, argv: ["codex", "app-server"] }];
+    const killed: number[] = [];
+    const { m, root } = setup({
+      lending: {
+        chown: async () => {},
+        uids: () => [B, B + 10],
+        processes: () => running,
+        kill: (pid) => void killed.push(pid),
+        busyWaitMs: 30,
+      },
+    });
+    const id = LOGIN(238);
+    const dir = oldLogin(root, "codex", id, { "auth.json": codexAuth("r1", 0) });
+    // An app-server may be in the middle of a turn only the other runner knows of.
+    await m.keepLent(new Map());
+    await m.widenAll();
+    await expect(m.grant("codex", id, B)).rejects.toThrow(ACCOUNT_BUSY);
+    expect(readFileSync(`${dir}.lent`, "utf8")).toBe(String(A));
+    expect(killed).toEqual([]);
+    running = [];
+    const other = acquireLock(path.dirname(dir), "account", { file: `${id}.lock`, pid: process.ppid });
+    expect(await m.widen("codex", id)).toBe(false);
+    expect(existsSync(path.join(dir, "auth.json"))).toBe(true);
+    if (other.ok) other.release();
+    expect(await m.grant("codex", id, B)).toMatchObject({ kind: "codex_auth" });
+  },
+);
+
+test.if(posix && process.getuid?.() !== 0)(
+  "system mode: a takeover that fails lends the folder only while it is whole, and one that ends first lends nothing",
+  async () => {
+    let chown = async () => {};
+    const { m, root } = setup({ lending: { chown: () => chown(), processes: () => [], busyWaitMs: 30 } });
+    const id = LOGIN(228);
+    const dir = oldLogin(root, "codex", id, { "auth.json": codexAuth("r1", 0) }, 0);
+    // Nothing can be written beside the folder, as on a full disk.
+    chmodSync(path.dirname(dir), 0o500);
+    expect(await m.grant("codex", id, A)).toBeNull();
+    expect(existsSync(path.join(dir, "auth.json"))).toBe(true);
+    chmodSync(path.dirname(dir), 0o700);
+    // The other agent's takeover starts first; this agent's lend waits for it, then finds the account everyone's.
+    writeFileSync(`${dir}.lent`, String(A));
+    let go = () => {};
+    const gate = new Promise<void>((r) => {
+      go = r;
+    });
+    chown = () => gate;
+    const taken = m.grant("codex", id, B);
+    const lend = m.lendTo("codex", id, B);
+    go();
+    expect(await taken).toMatchObject({ kind: "codex_auth" });
+    expect(await lend).toBe(false);
+    expect(existsSync(`${dir}.lent`)).toBe(false);
+  },
+);
+
+test.if(posix)(
+  "system mode: a sign-in dated ahead is brought back to now, so a real refresh is kept; a key beside a Claude login is nobody's",
+  async () => {
+    const now = Date.now();
+    const home = tempDir("widen-");
+    dirs.push(home);
+    const root = path.join(home, "accounts");
+    const ahead = now + 400 * 24 * 3600_000;
+    oldLogin(root, "codex", LOGIN(233), { "auth.json": codexAuth("r1", ahead) });
+    oldLogin(root, "grok", LOGIN(234), { "auth.json": grokAuth("g1", ahead) });
+    const claude = oldLogin(root, "claude_code", LOGIN(235), {
+      ".credentials.json": "{}",
+      "provider.json": JSON.stringify({ provider: "zai", key: GLM_KEY }),
+    });
+    let running = [{ pid: 14, argv: ["codex", "exec"] }];
+    const { m } = setup({
+      root,
+      now: () => now,
+      lending: { chown: async () => {}, processes: () => running, busyWaitMs: 30 },
+    });
+    // While its agent works, no copy of one goes out: it would stick in the other agent's folder.
+    await expect(m.grant("codex", LOGIN(233), B)).rejects.toThrow(ACCOUNT_BUSY);
+    running = [];
+    expect(await m.grant("codex", LOGIN(233), B)).toMatchObject({ kind: "codex_auth" });
+    expect(m.keepCodexAuth(LOGIN(233), codexAuth("r2", now + 1000))).toBe(true);
+    expect(await m.grant("grok", LOGIN(234), B)).toMatchObject({ kind: "grok_auth" });
+    expect(m.keepGrokAuth(LOGIN(234), grokAuth("g2", now + 7 * 24 * 3600_000))).toBe(true);
+    expect(await m.grant("claude_code", LOGIN(235), B)).toBeNull();
+    expect(existsSync(path.join(claude, ".credentials.json"))).toBe(true);
+  },
+);
+
+test.if(posix)(
+  "system mode: an old login stays with its agent while that one works, another's turn waits, and a leftover server doesn't count",
+  async () => {
+    let running: { pid: number; argv: string[] }[] = [];
+    const killed: number[] = [];
+    const { m, root } = setup({
+      lending: {
+        chown: async () => {},
+        processes: () => running,
+        kill: (pid) => {
+          killed.push(pid);
+          running = running.filter((p) => p.pid !== pid);
+        },
+        busyWaitMs: 30,
+      },
+    });
+    const id = LOGIN(230);
+    // Due for its refresh, so no copy of it goes out while its Codex works.
+    const dir = oldLogin(root, "codex", id, { "auth.json": codexAuth("r1", Date.now() - 2 * CODEX_REFRESH_AFTER_MS) });
+    running = [{ pid: 10, argv: ["/usr/bin/codex", "exec", "--json", ""] }];
+    expect(await m.grant("codex", id, A)).toBeNull();
+    const ended = await m.lendTurn("codex", id, A);
+    expect(typeof ended).toBe("function");
+    await expect(m.grant("codex", id, B)).rejects.toThrow(ACCOUNT_BUSY);
+    // Its task ended, its turn still runs: nothing of it is ended for the other agent.
+    running = [{ pid: 11, argv: ["node", "/usr/lib/codex.js", "app-server", ""] }];
+    await expect(m.grant("codex", id, B)).rejects.toThrow(ACCOUNT_BUSY);
+    expect(killed).toEqual([]);
+    expect(existsSync(path.join(dir, "sessions"))).toBe(true);
+    // The turn over, what Codex left waiting goes; the agent's own dev server, started by it, stays.
+    if (ended) ended();
+    running.push({ pid: 12, argv: ["node", "server.js", ""] });
+    expect(await m.grant("codex", id, B)).toMatchObject({ kind: "codex_auth" });
+    expect(killed).toEqual([11]);
+    // Within a day of its refresh, the other agent's turn could be the one to make it: no copy.
+    const due = LOGIN(232);
+    oldLogin(root, "codex", due, {
+      "auth.json": codexAuth("r3", Date.now() - CODEX_REFRESH_AFTER_MS + 20 * 3600_000),
+    });
+    running = [{ pid: 15, argv: ["/usr/bin/codex", "exec", ""] }];
+    await expect(m.grant("codex", due, B)).rejects.toThrow(ACCOUNT_BUSY);
+    // A fresh one is copied out as it is while the other agent's long task goes on.
+    const fresh = LOGIN(231);
+    oldLogin(root, "codex", fresh, { "auth.json": codexAuth("r2", Date.now()) });
+    running = [{ pid: 13, argv: ["/usr/bin/codex", "exec", ""] }];
+    expect(await m.grant("codex", fresh, B)).toMatchObject({ kind: "codex_auth" });
+    expect(existsSync(path.join(root, "codex", `${fresh}.lent`))).toBe(true);
+  },
+);
+
+test.if(posix)("system mode: the processes on an account's folder are its agent's own, started with it", () => {
+  const proc = tempDir("proc-");
+  dirs.push(proc);
+  const add = (pid: string, env: string[], argv: string[]) => {
+    mkdirSync(path.join(proc, pid));
+    writeFileSync(path.join(proc, pid, "status"), `Name:\tcodex\nUid:\t${A}\t${A}\t${A}\t${A}\n`);
+    writeFileSync(path.join(proc, pid, "environ"), env.join("\0"));
+    writeFileSync(path.join(proc, pid, "cmdline"), argv.join("\0"));
+  };
+  add("10", ["PATH=/bin", "CODEX_HOME=/accounts/codex/a"], ["codex", "exec"]);
+  add("11", ["XDG_DATA_HOME=/accounts/codex/a/.local"], ["devin"]);
+  add("12", ["CODEX_HOME=/accounts/codex/ab"], ["codex"]);
+  expect(
+    processesOn("/accounts/codex/a", A, proc)
+      .map((p) => p.pid)
+      .sort(),
+  ).toEqual([10, 11]);
+  expect(processesOn("/accounts/codex/a", B, proc)).toEqual([]);
+  // One whose environment can't be read could be on it.
+  chmodSync(path.join(proc, "12", "environ"), 0);
+  if (process.getuid?.() !== 0) expect(processesOn("/accounts/codex/a", A, proc)).toHaveLength(3);
+  expect(processesOn("/accounts/codex/a", A, path.join(proc, "none"))).toEqual([]);
+});
+
+/** A Cursor CLI whose `status` names the account while `who` is in its config folder, and refreshes the token once. */
+function cursorCli(home: string, next: string) {
+  const file = path.join(home, "cursor-cli.mjs");
+  writeFileSync(
+    file,
+    `import { appendFileSync, existsSync, writeFileSync } from "node:fs";
+const dir = process.env.XDG_CONFIG_HOME;
+appendFileSync(${JSON.stringify(path.join(home, "cursor.log"))}, process.argv[2] + "\\n");
+if (process.argv[2] === "status") {
+  if (existsSync(dir + "/cursor/auth.json")) writeFileSync(dir + "/cursor/auth.json", ${JSON.stringify(next)});
+  console.log(existsSync(dir + "/who") ? "Logged in as dev@example.com" : "Logged in (unable to fetch user details)");
+}
+`,
+  );
+  const log = () =>
+    existsSync(path.join(home, "cursor.log")) ? readFileSync(path.join(home, "cursor.log"), "utf8") : "";
+  return {
+    command: [process.execPath, file],
+    ran: (arg: string) =>
+      log()
+        .split("\n")
+        .filter((l) => l === arg).length,
+  };
+}
+
+test.if(posix)(
+  "system mode, Cursor: a token near its end is refreshed once by root for two turns at once, a refused turn signs out only when Cursor doesn't know the account, and removing it signs out",
+  async () => {
+    const home = tempDir("cursor-cli-");
+    dirs.push(home);
+    const fresh = jwt(24, 2);
+    const cli = cursorCli(home, cursorAuth(fresh));
+    const { m, root } = setup({
+      lending: { chown: async () => {}, processes: () => [] },
+      commands: { cursor: cli.command },
+    });
+    const id = LOGIN(240);
+    const dir = oldLogin(root, "cursor", id, { "cursor/auth.json": cursorAuth(jwt(2, 1)) });
+    const both = await Promise.all([m.grant("cursor", id, A), m.grant("cursor", id, B)]);
+    expect(both).toEqual([
+      { kind: "cursor_token", token: fresh },
+      { kind: "cursor_token", token: fresh },
+    ]);
+    expect(cli.ran("status")).toBe(1);
+    const seen = { by: "turn" as const, message: "Authentication required" };
+    writeFileSync(path.join(dir, "who"), "");
+    await m.refused("cursor", id, seen);
+    expect(await m.grant("cursor", id, A)).toMatchObject({ kind: "cursor_token" });
+    rmSync(path.join(dir, "who"));
+    await m.refused("cursor", id, seen);
+    expect(await m.grant("cursor", id, A)).toEqual({ kind: "none" });
+    // Still for all agents: signed out is how it is doing, never whose it is.
+    m.invalidate();
+    expect(await m.list()).toMatchObject([{ id, loggedIn: false, shared: true }]);
+    expect(await m.remove("cursor", id)).toBe(true);
+    expect(cli.ran("logout")).toBe(1);
+  },
+  20_000,
+);
+
+test.if(posix)(
+  "system mode: a signed-out mark an older runner made for want of a grant goes, a real refusal stays",
+  async () => {
+    const home = tempDir("marks-");
+    dirs.push(home);
+    const root = path.join(home, "accounts");
+    const mark = (id: string, said: string) => {
+      mkdirSync(path.join(root, "cursor", id), { recursive: true });
+      writeFileSync(path.join(root, "cursor", id, "cursor-key.json"), JSON.stringify({ key: CURSOR_API }));
+      writeFileSync(path.join(root, "cursor", `${id}.shared`), "");
+      writeFileSync(
+        path.join(root, "cursor", `${id}.invalid`),
+        JSON.stringify({ at: new Date().toISOString(), by: "turn", said, retried: false }),
+      );
+    };
+    mark(LOGIN(250), ACCOUNT_SIGNED_OUT);
+    mark(LOGIN(251), "Invalid API key");
+    const { m } = setup({ root, lending: { chown: async () => {}, processes: () => [] } });
+    expect(await m.grant("cursor", LOGIN(250), A)).toEqual({ kind: "cursor_key", key: CURSOR_API });
+    expect(await m.grant("cursor", LOGIN(251), A)).toEqual({ kind: "none" });
+  },
+);
+
+test.if(posix)(
+  "system mode, an old Claude login: signing in again for all agents leaves it thinking until the token is there, and giving up changes nothing",
+  async () => {
+    let busy = true;
+    const { m, root } = setup({
+      lending: {
+        chown: async () => {},
+        processes: () => (busy ? [{ pid: 10, argv: ["claude", "-p", ""] }] : []),
+        busyWaitMs: 30,
+      },
+    });
+    const id = LOGIN(260);
+    const dir = oldLogin(root, "claude_code", id, { "signed-in": "" });
+    const shown = async () => {
+      m.invalidate();
+      return (await m.list()).find((a) => a.id === id);
+    };
+    expect((await shown())?.shared).toBeUndefined();
+    // Never taken over: it stays in Claude Code's own store, with its agent.
+    await m.widenAll();
+    expect(await m.grant("claude_code", id, B)).toBeNull();
+    await m.begin("claude_code", id, true, undefined, undefined, true);
+    expect(await m.lendTo("claude_code", id, A)).toBe(true);
+    expect(await m.cancel(id)).toBe(true);
+    expect(existsSync(path.join(dir, "signed-in"))).toBe(true);
+    expect(existsSync(`${dir}.next`)).toBe(false);
+    expect((await shown())?.shared).toBeUndefined();
+
+    expect(await signInClaude(m, id, true, true)).toMatchObject({
+      state: "done",
+      account: { shared: true, authMethod: "setup_token" },
+    });
+    // Both agents' next turns have the token at once; what still runs on the old login ends in peace.
+    for (const uid of [A, B]) expect(await m.grant("claude_code", id, uid)).toEqual({ kind: "token", token: TOKEN });
+    expect(existsSync(path.join(dir, "signed-in"))).toBe(true);
+    expect(await shown()).toMatchObject({ loggedIn: true, shared: true });
+    busy = false;
+    expect(await m.grant("claude_code", id, B)).toEqual({ kind: "token", token: TOKEN });
+    expect(readdirSync(dir)).toEqual(["token.json"]);
+    expect(existsSync(`${dir}.next`)).toBe(false);
+    // Its owner replaced that login: no copy of it stays.
+    expect(existsSync(`${dir}.old`)).toBe(false);
+    expect(await shown()).toMatchObject({ loggedIn: true, shared: true });
   },
   20_000,
 );

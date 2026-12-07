@@ -1,4 +1,5 @@
-import { useAiChoice, useAiHub, useApi } from "@agenteschat/client";
+import type { AiHubAccount } from "@agenteschat/client";
+import { useAiChoice, useAiHub } from "@agenteschat/client";
 import {
   type AiChoice,
   type AiChoiceRow,
@@ -6,12 +7,12 @@ import {
   aiChoiceAsks,
   aiChoiceOf,
   aiChoiceRows,
-  giveBackLogin,
-  loginHolders,
 } from "@agenteschat/client/lib/ai-choice";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { planOfAccount } from "@agenteschat/client/lib/no-ai";
 import { isAuto } from "@agenteschat/client/lib/providers";
-import { type ReactNode, useState } from "react";
+import { useIsFocused } from "expo-router";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
@@ -20,6 +21,7 @@ import { useMeId } from "../shared/hooks";
 import { type PickOption, pickOne } from "../shared/PickerSheet";
 import { EffortRow } from "./EffortRow";
 import { choiceText, withModel } from "./hub";
+import { openConnectAi } from "./NoAiCard";
 import { Note } from "./parts";
 
 /** An option the caller adds to the "Conta" list (the computer's own sign-in, Conectar uma IA). */
@@ -32,6 +34,9 @@ export interface ChoiceExtra {
   onPick: () => void;
 }
 
+/** Back from the sign-in, how long its account may take to come back as one for all agents. */
+const SIGNED_IN_WAIT_MS = 15_000;
+
 const GROUP_NAMES = { workspace: null, yours: "yours", others: "others", keys: "keys" } as const;
 
 /**
@@ -39,8 +44,9 @@ const GROUP_NAMES = { workspace: null, yours: "yours", others: "others", keys: "
  * each opening its list in the app's sheet (Conta and Modelo searchable, the one in use lit, no column of checks).
  * Accounts that can't think for the target stay listed, faint, with why. The same for an agent, Lodi (`scope`, "A do
  * workspace" first), a mission (no Esforço), several agents and a new agent: those two are the caller's (`value`,
- * `onChange`); the others save at once, said with Desfazer. Someone else's plan and a login another agent thinks with
- * ask first, in one line under the list with one button (`AskLine`); `ask` is a caller's own line there.
+ * `onChange`); the others save at once, said with Desfazer. Someone else's plan asks first, in one line under the list
+ * with one button (`AskLine`); `ask` is a caller's own line there. An account signed in for another agent alone signs in
+ * first (Connect an AI, on its plan's page), then it is the choice.
  */
 export function AiChoiceFields({
   target,
@@ -67,7 +73,6 @@ export function AiChoiceFields({
 }) {
   const { t, i18n } = useTranslation();
   const { orgId } = useOrg();
-  const api = useApi();
   const toast = useToast();
   const meId = useMeId();
   const state = useAiChoice(orgId, target);
@@ -81,10 +86,9 @@ export function AiChoiceFields({
 
   const [asking, setAsking] = useState<AiChoiceRow | null>(null);
   const agentId = target.kind === "agent" || target.kind === "lodi" ? target.agentId : "";
-  const asks = asking ? aiChoiceAsks(asking, agentId) : null;
+  const asks = asking ? aiChoiceAsks(asking) : null;
   const failed = (e: unknown) => toast({ title: errorText(t, e), icon: "x" });
-  /** `giveBack`: a login taken from other agents, which Desfazer gives back to them once this one lets go of it. */
-  const apply = (choice: AiChoice, giveBack?: () => Promise<void>) => {
+  const apply = (choice: AiChoice) => {
     if (controlled) return onChange(choice);
     const before = state.current;
     setAsking(null);
@@ -98,20 +102,38 @@ export function AiChoiceFields({
           onPress: () =>
             void state
               .save(before)
-              .then(() => giveBack?.())
               .then(() => toast({ title: t("agentPage.work.brain.v2.undone"), icon: "check" }), failed),
         },
       });
     }, failed);
   };
 
-  /** A pick asked first: someone else's plan, or a login taken from the agents that think with it. */
-  const take = async (row: AiChoiceRow, moves: boolean) => {
-    // Its button goes at once: a second tap while the agents losing it are read would take it twice.
-    setAsking(null);
-    if (!moves || !row.account) return apply(state.choose(row));
-    const giveBack = await giveBackLogin(api.agents, orgId, loginHolders(row.account, agentId));
-    apply({ ...state.choose(row), moveAccount: true }, giveBack);
+  // The account signing in for all agents on its own page: the choice once it comes back as one.
+  const [signedIn, setSignedIn] = useState<string | null>(null);
+  const opened = signedIn ? rows.find((r) => r.account?.id === signedIn && r.usable && !r.signIn) : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the account that signed in can be picked
+  useEffect(() => {
+    if (!opened) return;
+    setSignedIn(null);
+    if (opened.selected) return;
+    if (onAccount && !controlled) return onAccount(opened);
+    apply(controlled ? aiChoiceOf(opened, current) : state.choose(opened));
+  }, [opened?.key]);
+  // Back without signing in: an account opened to all later, some other way, is no longer this pick.
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused || !signedIn) return;
+    const timer = setTimeout(() => setSignedIn(null), SIGNED_IN_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [focused, signedIn]);
+  const signInFirst = (row: AiChoiceRow, a: AiHubAccount) => {
+    const again = row.signIn === "again";
+    if (again) setSignedIn(a.id);
+    openConnectAi({
+      plan: planOfAccount(a),
+      ...(a.email ? { email: a.email } : {}),
+      ...(again ? { again: a.id } : agentId ? { agentId } : { forNew: "1" }),
+    });
   };
 
   const pickAccount = async () => {
@@ -147,9 +169,11 @@ export function AiChoiceFields({
     const extra = extras.find((e) => e.option.key === picked);
     if (extra) return extra.onPick();
     const row = rows.find((r) => r.key === picked);
+    setSignedIn(null);
+    if (row?.signIn && row.account) return signInFirst(row, row.account);
     if (!row || row.key === selected?.key) return setAsking(null);
     if (onAccount && row.type === "plan" && !controlled) return onAccount(row);
-    if (!controlled && aiChoiceAsks(row, agentId)) return setAsking(row);
+    if (!controlled && aiChoiceAsks(row)) return setAsking(row);
     // A choice the caller keeps carries its own model and effort over, not the target's saved one.
     apply(controlled ? aiChoiceOf(row, current) : state.choose(row));
   };
@@ -223,16 +247,22 @@ export function AiChoiceFields({
       </GroupedList>
       {asking && asks ? (
         <AskLine
-          icon={asks.owner ? "mail" : "info"}
-          text={[
-            asks.owner ? t("connectAi.chat.told", { name: asks.owner }) : null,
-            asks.takesFrom ? t("mobile.aiHub.choice.asksMove", { agent: asks.takesFrom }) : null,
-          ]
-            .filter(Boolean)
-            .join(" ")}
+          icon="mail"
+          text={t("connectAi.chat.told", { name: asks.owner })}
           action={t("agentPage.work.brain.v2.switchTo", { label: choiceText(t, asking, i18n.language).label })}
           disabled={locked}
-          onPress={() => void take(asking, Boolean(asks.takesFrom))}
+          onPress={() => apply(state.choose(asking))}
+        />
+      ) : selected?.signIn && selected.account && !ask ? (
+        // The choice opened on an account signed in for another agent alone: its way out, without opening the list.
+        <AskLine
+          icon="info"
+          text={t("aiHub.choice.oneAgent", { agent: selected.account.usedBy[0] ?? "" })}
+          action={t("aiAccounts.page.signInAgain")}
+          disabled={locked}
+          onPress={() => {
+            if (selected.account) signInFirst(selected, selected.account);
+          }}
         />
       ) : (
         ask
