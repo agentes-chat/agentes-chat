@@ -1,5 +1,5 @@
 import { type AnalyticsState, createAnalytics } from "@agenteschat/analytics";
-import { createWebTracker } from "@agenteschat/analytics/web";
+import { createWebTracker, forgetWebVisitor } from "@agenteschat/analytics/web";
 import type { ApiClient, AuthConfig } from "@agenteschat/client";
 
 /**
@@ -15,8 +15,11 @@ export function settleAnalytics(
   api: ApiClient,
   cookies: NonNullable<AuthConfig["productAnalytics"]>,
 ) {
-  analytics.settle(state, () =>
-    createWebTracker({ send: api.account.track, prefix: cookies.cookiePrefix, cookieDomain: cookies.cookieDomain }),
+  const kept = { prefix: cookies.cookiePrefix, cookieDomain: cookies.cookieDomain };
+  analytics.settle(
+    state,
+    () => createWebTracker({ send: api.account.track, ...kept }),
+    () => forgetWebVisitor(kept),
   );
 }
 

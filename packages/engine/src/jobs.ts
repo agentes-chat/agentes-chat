@@ -120,7 +120,14 @@ import { enqueue, type JobHandlers, type OutboxJob, PermanentJobError } from "./
 import { checkParkedRun, EARLY_CHECK_JOB, scheduleParkedChecks } from "./parked-asks";
 import { PARTNER_WAITLIST_CONTACT_JOB, savePartnerWaitlistContact } from "./partner-waitlist";
 import { notifyPersonLimit, PERSON_LIMIT_JOB } from "./person-usage";
-import { PRODUCT_EVENT_JOB, type ProductEventPayload, sendProductEvents } from "./product-events";
+import {
+  PRODUCT_DELETE_JOB,
+  PRODUCT_EVENT_JOB,
+  type ProductDeletePayload,
+  type ProductEventPayload,
+  sendProductDelete,
+  sendProductEvents,
+} from "./product-events";
 import { deliverPush } from "./push";
 import { reachOf, settleReach } from "./reach";
 import { routineCreatorOf } from "./requester";
@@ -1202,6 +1209,9 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         { db: deps.db, sender: deps.productAnalytics },
         job.payload as unknown as ProductEventPayload,
       );
+    },
+    [PRODUCT_DELETE_JOB]: async (job) => {
+      await sendProductDelete(deps.productAnalytics, job.payload as unknown as ProductDeletePayload);
     },
     [ACCOUNT_CONTACT_JOB]: async (job) => {
       if (!deps.email) throw new PermanentJobError("no email sender configured");

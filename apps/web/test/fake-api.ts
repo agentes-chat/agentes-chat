@@ -1756,7 +1756,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       setProductAnalytics: async (on) => {
         log("account.setProductAnalytics", on);
-        if (state.me) state.me.user.productAnalytics = on;
+        if (state.me) Object.assign(state.me.user, { productAnalytics: on, productAnalyticsAsk: false });
       },
       track: async (call, body) => {
         log("account.track", { call, body });

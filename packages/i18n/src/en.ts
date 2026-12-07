@@ -1077,6 +1077,10 @@ export const en = {
        * and this is where the person hears of it and turns it off (or on again).
        */
       usage: {
+        /** Instead, where the law asks first (the EEA, the UK, Switzerland): off until they allow it. The privacy policy's link follows. */
+        ask: "To improve the app, can we record how you use it, along with your email? Never what you write.",
+        allow: "Allow",
+        deny: "Don't allow",
         on: "To improve the app, we record how you use it, along with your email. Never what you write.",
         off: "Usage data is off.",
         turnOff: "Turn off",

@@ -984,6 +984,9 @@
       "account": "Dein Konto",
       "switchNote": "Du kannst später wechseln, ohne etwas zu verlieren.",
       "usage": {
+        "ask": "Dürfen wir, um die App zu verbessern, erfassen, wie du sie nutzt, zusammen mit deiner E-⁠Mail? Nie, was du schreibst.",
+        "allow": "Erlauben",
+        "deny": "Nicht erlauben",
         "on": "Um die App zu verbessern, erfassen wir, wie du sie nutzt, zusammen mit deiner E-⁠Mail. Nie, was du schreibst.",
         "off": "Nutzungsdaten sind aus.",
         "turnOff": "Ausschalten",

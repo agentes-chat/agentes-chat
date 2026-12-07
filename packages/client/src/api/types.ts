@@ -306,7 +306,12 @@ export interface AuthConfig {
    * `account.track`) with these cookie names and domain, and shows the person's switch (`User.productAnalytics`). Null
    * or absent: nothing goes, and the app shows neither.
    */
-  productAnalytics?: { cookiePrefix: string; cookieDomain: string | null } | null;
+  productAnalytics?: {
+    cookiePrefix: string;
+    cookieDomain: string | null;
+    /** The law asks first where I am: with nobody signed in, nothing is tracked. Absent (an older server): no. */
+    asks?: boolean;
+  } | null;
   /** An outside chat surface is bridged (ADR 0187); whether I may link it is `surfaces.list().allowed`. */
   surface?: boolean;
   /** A computer's own install at an address only that computer opens: its invitation links work nowhere else. */
@@ -533,10 +538,12 @@ export interface User {
   /** Their own area, asked once during the onboarding (`WORK_AREAS`), or `skipped`; null until asked. */
   workArea?: string | null;
   /**
-   * The server sends product analytics about them where it has it (`AuthConfig.productAnalytics`): on until they turn
-   * it off. Absent (a server from before it): on.
+   * The server sends product analytics about them where it has it (`AuthConfig.productAnalytics`): what they
+   * chose, else on, but off where the law asks first. Absent (a server from before it): on.
    */
   productAnalytics?: boolean;
+  /** They didn't choose yet and the law asks first where they are: the onboarding asks. */
+  productAnalyticsAsk?: boolean;
 }
 
 /** ADR 0056 §8: `hold` pauses the agents, `suspended` closes the workspace. */

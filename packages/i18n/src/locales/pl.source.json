@@ -2427,6 +2427,15 @@
   "onboarding.flow.switchNote": {
     "value": "You can switch later without losing anything."
   },
+  "onboarding.flow.usage.ask": {
+    "value": "To improve the app, can we record how you use it, along with your email? Never what you write."
+  },
+  "onboarding.flow.usage.allow": {
+    "value": "Allow"
+  },
+  "onboarding.flow.usage.deny": {
+    "value": "Don't allow"
+  },
   "onboarding.flow.usage.on": {
     "value": "To improve the app, we record how you use it, along with your email. Never what you write."
   },

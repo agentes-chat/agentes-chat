@@ -1005,6 +1005,9 @@
       "account": "Votre compte",
       "switchNote": "Vous pourrez changer plus tard sans rien perdre.",
       "usage": {
+        "ask": "Pour améliorer l'app, pouvons-nous enregistrer la façon dont vous l'utilisez, avec votre e-⁠mail ? Jamais ce que vous écrivez.",
+        "allow": "Autoriser",
+        "deny": "Ne pas autoriser",
         "on": "Pour améliorer l'app, nous enregistrons la façon dont vous l'utilisez, avec votre e-⁠mail. Jamais ce que vous écrivez.",
         "off": "Les données d'utilisation sont désactivées.",
         "turnOff": "Désactiver",

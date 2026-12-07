@@ -595,24 +595,32 @@ export const useAuthConfig = () => useQuery(authConfigQuery(useApi()));
 
 /**
  * The person's product analytics switch (ADR 0274; the onboarding's line, the account's settings): `shown` only where
- * the server collects, `on` as `me` says it. Turning it off stops at once, before the server answers; a save that fails
- * puts it back.
+ * the server collects, `on` as `me` says it, `ask` while the law wants their yes first and they didn't answer. Turning it
+ * off stops at once, before the server answers (a save that fails puts it back); turning it on waits for the server to
+ * have their yes.
  */
 export function useAnalyticsSwitch() {
   const api = useApi();
   const qc = useQueryClient();
   const shown = Boolean(useAuthConfig().data?.productAnalytics);
-  const on = useMe().data?.user.productAnalytics !== false;
-  const put = (value: boolean) => {
+  const user = useMe().data?.user;
+  const on = user?.productAnalytics !== false;
+  const ask = user?.productAnalyticsAsk === true;
+  const put = (choice: Pick<Me["user"], "productAnalytics" | "productAnalyticsAsk">) => {
     const now = qc.getQueryData<Me>(keys.me);
-    if (now) qc.setQueryData<Me>(keys.me, { ...now, user: { ...now.user, productAnalytics: value } });
+    if (now) qc.setQueryData<Me>(keys.me, { ...now, user: { ...now.user, ...choice } });
   };
+  const chosen = (value: boolean) => put({ productAnalytics: value, productAnalyticsAsk: false });
   const save = useMutation({
     mutationFn: (value: boolean) => api.account.setProductAnalytics(value),
-    onMutate: (value) => put(value),
-    onError: (_e, value) => put(!value),
+    onMutate: (value) => {
+      if (!value) chosen(false);
+      return { productAnalytics: on, productAnalyticsAsk: ask };
+    },
+    onSuccess: (_r, value) => chosen(value),
+    onError: (_e, _value, was) => was && put(was),
   });
-  return { shown, on, set: (value: boolean) => save.mutate(value), saving: save.isPending };
+  return { shown, on, ask, set: (value: boolean) => save.mutate(value), saving: save.isPending };
 }
 
 /**
