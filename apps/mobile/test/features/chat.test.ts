@@ -978,6 +978,18 @@ describe("an agent's question (ask_user)", () => {
     expect(hidesBody(message({ id: "a2", author: { type: "agent", id: "dev" }, meta: { actionCard: connect } }))).toBe(
       false,
     );
+    // Why an agent gave no answer (`tellNoReply`): the card is only "Open", the explanation is the message's words.
+    const noReply = { kind: "open_page", forUserId: null, params: { page: "agent", agentId: "ada", why: "" } };
+    expect(
+      hidesBody(
+        message({
+          id: "a4",
+          author: { type: "agent", id: "lodi" },
+          body: "Your messages got no answer today.",
+          meta: { actionCard: noReply, bodyCode: "no_reply_mention_only" },
+        }),
+      ),
+    ).toBe(false);
     // A stretch's pause card says who stopped and why itself (ADR 0089).
     const paused = { kind: "stretch_paused", state: "paused", reason: "runs", limit: 50, agentIds: ["ada"] };
     expect(hidesBody(message({ id: "a3", author: { type: "agent", id: "dev" }, meta: { actionCard: paused } }))).toBe(
