@@ -12031,6 +12031,11 @@ export const ptBR = {
       teach: "Ensinar",
       taught: "O {{name}} agora sabe {{skill}}.",
       taught_female: "A {{name}} agora sabe {{skill}}.",
+      teachAll: "Ensinar todas",
+      teachRest_one: "Ensinar mais {{count}}",
+      teachRest_other: "Ensinar mais {{count}}",
+      taughtAll: "O {{name}} agora sabe as skills de {{repo}}.",
+      taughtAll_female: "A {{name}} agora sabe as skills de {{repo}}.",
     },
     /** "Ensinar algo novo": the person says how the work is done, the right hand writes the skill. */
     teach: {

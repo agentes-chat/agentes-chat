@@ -11787,7 +11787,13 @@
       "knows": "Ya la sabe",
       "teach": "Enseñar",
       "taught": "Ahora {{name}} sabe {{skill}}.",
-      "taught_female": "Ahora {{name}} sabe {{skill}}."
+      "taught_female": "Ahora {{name}} sabe {{skill}}.",
+      "teachAll": "Enseñar todas",
+      "teachRest_one": "Enseñar {{count}} más",
+      "teachRest_many": "Enseñar {{count}} más",
+      "teachRest_other": "Enseñar {{count}} más",
+      "taughtAll": "Ahora {{name}} sabe las habilidades de {{repo}}.",
+      "taughtAll_female": "Ahora {{name}} sabe las habilidades de {{repo}}."
     },
     "teach": {
       "ask": "¿Qué necesita saber hacer el equipo?",

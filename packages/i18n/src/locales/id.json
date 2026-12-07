@@ -10990,7 +10990,11 @@
       "knows": "Sudah tahu",
       "teach": "Ajarkan",
       "taught": "{{name}} sekarang tahu {{skill}}.",
-      "taught_female": "{{name}} sekarang tahu {{skill}}."
+      "taught_female": "{{name}} sekarang tahu {{skill}}.",
+      "teachAll": "Ajarkan semua",
+      "teachRest_other": "Ajarkan {{count}} lagi",
+      "taughtAll": "{{name}} sekarang tahu skill dari {{repo}}.",
+      "taughtAll_female": "{{name}} sekarang tahu skill dari {{repo}}."
     },
     "teach": {
       "ask": "Apa yang perlu bisa dikerjakan tim?",

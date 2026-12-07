@@ -12260,7 +12260,14 @@
       "knows": "Już zna",
       "teach": "Naucz",
       "taught": "{{name}} zna teraz {{skill}}.",
-      "taught_female": "{{name}} zna teraz {{skill}}."
+      "taught_female": "{{name}} zna teraz {{skill}}.",
+      "teachAll": "Naucz wszystkich",
+      "teachRest_one": "Naucz {{count}} więcej",
+      "teachRest_few": "Naucz {{count}} więcej",
+      "teachRest_many": "Naucz {{count}} więcej",
+      "teachRest_other": "Naucz {{count}} więcej",
+      "taughtAll": "{{name}} zna teraz umiejętności z {{repo}}.",
+      "taughtAll_female": "{{name}} zna teraz umiejętności z {{repo}}."
     },
     "teach": {
       "ask": "Co zespół musi umieć?",

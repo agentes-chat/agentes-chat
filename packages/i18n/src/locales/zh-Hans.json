@@ -10977,7 +10977,11 @@
       "knows": "已会",
       "teach": "教它",
       "taught": "{{name}} 现在会 {{skill}} 了。",
-      "taught_female": "{{name}} 现在会 {{skill}} 了。"
+      "taught_female": "{{name}} 现在会 {{skill}} 了。",
+      "teachAll": "全部教它",
+      "teachRest_other": "再教 {{count}} 个",
+      "taughtAll": "{{name}} 现在会 {{repo}} 的技能了。",
+      "taughtAll_female": "{{name}} 现在会 {{repo}} 的技能了。"
     },
     "teach": {
       "ask": "团队需要会做什么？",

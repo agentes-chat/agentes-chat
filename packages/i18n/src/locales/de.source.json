@@ -27777,6 +27777,18 @@
   "skills.page.taught": {
     "value": "{{name}} knows {{skill}} now."
   },
+  "skills.page.teachAll": {
+    "value": "Teach all"
+  },
+  "skills.page.teachRest": {
+    "value": {
+      "one": "Teach {{count}} more",
+      "other": "Teach {{count}} more"
+    }
+  },
+  "skills.page.taughtAll": {
+    "value": "{{name}} knows the skills from {{repo}} now."
+  },
   "skills.teach.ask": {
     "value": "What does the team need to know how to do?"
   },

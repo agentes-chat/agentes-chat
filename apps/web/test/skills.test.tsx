@@ -1056,6 +1056,29 @@ describe("agent skills", () => {
     expect(row("Relatório semanal").textContent).toContain("Já sabe");
   });
 
+  test("Skills for one agent: a repository's line teaches the skills of it the agent lacks in one go, undone together", async () => {
+    const { state, api } = await seeded();
+    await api.skills.importPicked(ORG_ID, "https://github.com/acme/skills", ["skills/deploy", "skills/triage"]);
+    const ids = (await api.skills.list(ORG_ID)).filter((s) => ["deploy", "triage"].includes(s.name)).map((s) => s.id);
+    await page(`?for=${ADA_ID}`, state, api);
+    const line = () => within(list()).getByRole("button", { name: "acme/skills" }).closest(".sk-row") as HTMLElement;
+    // Ada already knows Revisão de PR: the button counts the two she doesn't, with the group still closed.
+    await click(within(line()).getByRole("button", { name: "Ensinar mais 2" }));
+    await settle(6);
+    expect(calls(state, "skills.setForAgent")).toEqual([[ADA_ID, ids.map((skillId) => ({ skillId, enabled: true }))]]);
+    expect(line().textContent).toContain("Já sabe");
+    expect(within(line()).queryByRole("button", { name: /^Ensinar/ })).toBeNull();
+    const toast = screen().getByText("A Ada agora sabe as skills de acme/skills.").closest(".ac-toast") as HTMLElement;
+    await click(within(toast).getByRole("button", { name: "Desfazer" }));
+    await settle(6);
+    expect(calls(state, "skills.setForAgent").at(-1)).toEqual([
+      ADA_ID,
+      ids.map((skillId) => ({ skillId, enabled: false })),
+    ]);
+    // Undone: only those two, Revisão de PR stays known.
+    expect(within(line()).getByRole("button", { name: "Ensinar mais 2" })).toBeTruthy();
+  });
+
   test("Criar agente: optional Skills under the tools, the ones on for new agents already checked", async () => {
     const state = seedState();
     await renderApp(`/org/${ORG_ID}/agents/new`, { api: createFakeApi(state) });
