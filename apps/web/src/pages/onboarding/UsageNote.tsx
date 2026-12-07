@@ -23,8 +23,10 @@ export function UsageNote({ as = "line" }: { as?: "line" | "note" }) {
         <a className="ac-link" href={privacyUrl} target="_blank" rel="noreferrer">
           {t("auth.privacy")}
         </a>
-      ) : null}{" "}
-      · {choice(true, t("onboarding.flow.usage.allow"))} · {choice(false, t("onboarding.flow.usage.deny"))}
+      ) : null}
+      {/* Both answers on one line of their own. */}
+      <br />
+      {choice(true, t("onboarding.flow.usage.allow"))} · {choice(false, t("onboarding.flow.usage.deny"))}
     </span>
   ) : (
     <span>
