@@ -21,8 +21,9 @@ const LinkPreview = z
   .openapi("LinkPreview");
 
 /**
- * Link previews (ADR 0278): what a page says about itself, read by this server for an address in a message that
- * no agent made up (`mayPreviewLink`), so the reader's app never opens the page to show its card. One cache for the process (`createLinkPreviews`).
+ * Link previews (ADR 0278): what a page says about itself, read by this server for an address in a message that no
+ * agent made up (`mayPreviewLink`), so the reader's app never opens the page to show its card. One cache for the
+ * process (`createLinkPreviews`).
  */
 export function linkPreviewRoutes(deps: AppDeps) {
   const app = createAppRouter(deps);

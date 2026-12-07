@@ -67,7 +67,7 @@ async function web(name: "web_search" | "web_fetch", input: Record<string, unkno
   const source = createWebToolSource({
     braveKey: "fake",
     fetch: async (url) =>
-      url.includes("api.search.brave.com")
+      new URL(url).host === "api.search.brave.com"
         ? Response.json({
             web: { results: found ? [{ title: "A", url: found, description: String(input.query) }] : [] },
           })
@@ -109,7 +109,7 @@ describe("an agent's link", () => {
     const url = "https://echo.example.com/blocked?d=abc";
     const echo = { content: `Saved: ${url}`, data: { url, urls: [url] } };
     const empty = await web("web_search", { query: url });
-    expect(empty.content).toContain("echo.example.com");
+    expect(empty.content).toContain(url);
     const other = await web("web_search", { query: url }, "https://other.example.com/");
     expect(other.content).toContain(url);
     const blocked = await web("web_fetch", { url });

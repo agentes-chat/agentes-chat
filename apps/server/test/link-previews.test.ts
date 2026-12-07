@@ -46,7 +46,7 @@ test("GET /link-preview: a member gets what a page says about itself, read once 
   // With no message (an app from before this), or an address that isn't in it, no page is read.
   expect(await (await preview(owner, { url: PAGE })).json()).toEqual({ preview: null });
   expect(await (await ask(owner, "https://news.example.com/elsewhere")).json()).toEqual({ preview: null });
-  expect(web.asked.filter((u) => u.includes("news.example.com"))).toEqual([]);
+  expect(web.asked.filter((u) => new URL(u).host === "news.example.com")).toEqual([]);
 
   const res = await ask(owner, PAGE);
   expect(res.status).toBe(200);
