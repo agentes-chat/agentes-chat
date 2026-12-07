@@ -4,7 +4,7 @@ import { LOCALE_CODES } from "../../../packages/i18n/src/locale";
 import { switchTheme } from "../../../packages/ui/src/theme";
 
 // The pseudo-states addon rewrites every stylesheet of the page after each render. It is loaded only for a story that
-// sets `parameters.pseudo`, so every other story renders, and is pictured, exactly as without it, at no extra cost.
+// sets `parameters.pseudo`, so every other picture (each one is its own page load) is taken exactly as without it.
 let pseudoState: Decorator | undefined;
 
 const preview: Preview = {

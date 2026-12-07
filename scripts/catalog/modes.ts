@@ -1,7 +1,7 @@
 /**
  * The ways every story is pictured: each theme on a desktop and on a phone. A story tagged `long-text` is also pictured
  * in German on a phone, the language whose words run longest. One tagged `mid-width` is also pictured in light at 768
- * and 1024, between the phone and the desktop, where the app's breakpoints at 760 and 980 change a screen.
+ * and 1024: the tablet band (761 to 1199 wide), where the sidebar folds to its rail.
  *
  * A story tagged `fixed-size` draws a window of its own size (the desktop app's), the same picture at every width: it is
  * pictured on a desktop only, and in German there too when it is also `long-text`. A story tagged `one-theme` draws the

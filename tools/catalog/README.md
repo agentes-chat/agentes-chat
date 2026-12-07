@@ -69,6 +69,8 @@ export const Loading: Story = { args: { loading: true } };
   copies each `:hover`, `:focus-visible`, `:active` rule into a class it puts on those elements, so the look is the
   stylesheet's, not the browser's own focus ring. `true` in place of a list forces the state on everything in the
   story, except under a rule that starts at `html` or `body`. A story without the parameter never loads the addon.
+  A look that hides something until hover, written as `:not(:hover)` or `:not(:focus-within)`, cannot be forced: the
+  addon keeps the original rule beside its copy, and with no real pointer that rule still matches and still hides it.
 - A state that draws nothing on purpose (a closed palette, an empty list): tag the story `renders-nothing`.
 
 ## A screen story
