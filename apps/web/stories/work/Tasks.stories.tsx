@@ -53,8 +53,17 @@ export const NewTaskDialog: StoryObj = screen(path, {
 
 /** A card opened in the details dialog (`?open=<number>`). */
 export const TaskDetailsDialog: StoryObj = screen(`${path}?open=131`, {
+  prepare: async (api) => {
+    const task = await api.issues.get(ORG_ID, 131);
+    await api.issues.update(ORG_ID, task.id, {
+      description: "Metrics to review:\n\nMeetings\nReplies\nMessages\n\n**Review the results weekly.**",
+    });
+  },
   play: async () => {
-    await expect(await page().findByRole("dialog", {}, { timeout: 5000 })).toBeVisible();
+    const dialog = await page().findByRole("dialog", {}, { timeout: 5000 });
+    const metrics = await within(dialog).findByText(/Meetings\s+Replies\s+Messages/);
+    await expect(metrics.innerText).toBe("Meetings\nReplies\nMessages");
+    await expect(within(dialog).getByText("Review the results weekly.", { selector: "strong" })).toBeVisible();
   },
 });
 
