@@ -231,7 +231,7 @@ export function linkPill(href: string): LinkPill | null {
 
 /**
  * A bare address of any other site, as a pill: a few words, the site as people say it and the part of the path that
- * names the page.
+ * names the page. No host: web and phone load nothing from a site an agent may have written (ADR 0278 §8).
  */
 export interface SitePill {
   text: string;

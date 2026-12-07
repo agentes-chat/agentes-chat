@@ -52,6 +52,7 @@ describe("a bare link of any other site", () => {
     expect(sitePill("https://pt.wikipedia.org/wiki/Rio_de_Janeiro")).toEqual({
       text: "pt.wikipedia.org/…/Rio_de_Janeiro",
     });
+    // Words alone: with no host, neither app's pill has a site to load an icon from.
     expect(sitePill("https://www.example.com")).toEqual({ text: "example.com" });
     expect(sitePill("https://example.com/blog")?.text).toBe("example.com/blog");
     // An id names nothing a person reads: the first piece instead.
