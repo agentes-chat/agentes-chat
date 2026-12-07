@@ -18,6 +18,18 @@ const go = async (path: string, state = seedState()) => {
 };
 const click = (el: Element) => act(async () => fireEvent.click(el));
 const type = (el: Element, value: string) => act(async () => fireEvent.change(el, { target: { value } }));
+/** One of a fact's actions in its ⋯ on the memory page. */
+const memoryAction = async (article: HTMLElement, name: string) => {
+  const trigger = within(article).getByRole("button", { name: "Ações deste fato" });
+  trigger.focus();
+  await act(async () => {
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    fireEvent.keyUp(trigger, { key: "Enter" });
+  });
+  await settle(2);
+  await click(within(screen().getByRole("menu")).getByRole("menuitem", { name }));
+  await settle(4);
+};
 /** A help line's link: to the page on agentes.chat in Portuguese, in a new tab with no referrer. */
 const expectHelpLink = (link: HTMLElement, page: string) => {
   expect(link.getAttribute("href")).toBe(`https://agentes.chat/pt/docs/${page}`);
@@ -42,10 +54,12 @@ describe("Requests in the inbox (ADR 0218)", () => {
     seedState({ notifications: [asked("ap-merge", ADA_ID), asked("ap-deploy", ATLAS_ID)], proposals: [] });
   /** A request's row in the inbox's list. */
   const row = (approvalId: string) => document.querySelector(`.ib-row[data-n="n-${approvalId}"]`) as HTMLElement;
-  /** The request open beside the list: the conversation's own card. */
-  const card = () => document.querySelector(".ib-read .rq") as HTMLElement;
+  /** The request open beside the list: the inbox's own read of it (ADR 0273). */
+  const card = () => document.querySelector(".ib-read .rqp") as HTMLElement;
+  /** Which request is open: its Approve button says so. */
+  const openId = () => card()?.querySelector("[data-approve]")?.getAttribute("data-approve") ?? null;
   const refuse = async (open: HTMLElement) => {
-    await click(within(open).getByRole("button", { name: "Agora não" }));
+    await click(within(open).getByRole("button", { name: "Recusar" }));
     await click(within(open).getByRole("button", { name: "Falta teste" }));
     await click(within(open).getByRole("button", { name: /Recusar e avisar/ }));
     await settle(4);
@@ -69,20 +83,20 @@ describe("Requests in the inbox (ADR 0218)", () => {
     expect(list.contains(row("ap-merge"))).toBe(true);
     expect(list.contains(row("ap-deploy"))).toBe(true);
     expect(row("ap-merge").textContent).toContain("Ada");
-    // How long is left to decide, where anything else says when it came.
-    expect(row("ap-merge").querySelector(".ib-row__end")?.textContent).toMatch(/^\d+ h$/);
+    // When it came, never how long is left to decide (ADR 0273).
+    expect(row("ap-merge").querySelector(".ib-row__end")?.textContent).toBe("agora");
     // The deploy is high risk: the button asks for a hold.
     await click(row("ap-deploy"));
     await settle(2);
     expect(row("ap-deploy").getAttribute("aria-current")).toBe("true");
-    expect(card().getAttribute("data-ask-id")).toBe("ap-deploy");
+    expect(openId()).toBe("ap-deploy");
     expect(within(card()).getByRole("button", { name: "Aprovar deploy: segure para confirmar" })).toBeTruthy();
 
     await click(row("ap-merge"));
     await settle(2);
     expect(row("ap-merge").getAttribute("aria-current")).toBe("true");
     expect(row("ap-deploy").getAttribute("aria-current")).toBeNull();
-    expect(card().getAttribute("data-ask-id")).toBe("ap-merge");
+    expect(openId()).toBe("ap-merge");
     expect(within(card()).getByRole("button", { name: "Aprovar merge" })).toBeTruthy();
     // Beside the list, never over it.
     expect(screen().queryByRole("dialog")).toBeNull();
@@ -99,7 +113,7 @@ describe("Requests in the inbox (ADR 0218)", () => {
   test("refusing asks why, optional, and says the agent learns from it", async () => {
     await go("approvals?open=ap-merge", waiting());
     const open = card();
-    await click(within(open).getByRole("button", { name: "Agora não" }));
+    await click(within(open).getByRole("button", { name: "Recusar" }));
     await settle(2);
     const why = within(open).getByLabelText("Por que não?");
     expect(why.getAttribute("placeholder")).toBe("Opcional");
@@ -123,7 +137,7 @@ describe("Requests in the inbox (ADR 0218)", () => {
       expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/notifications`);
       expect(router.state.location.search).toMatchObject({ approval: id });
       expect(row(id).getAttribute("aria-current")).toBe("true");
-      expect(card().getAttribute("data-ask-id")).toBe(id);
+      expect(openId()).toBe(id);
       await refuse(card());
       expect(state.calls.find((c) => c.method === "approvals.refuse")?.args).toEqual([ORG_ID, id, "Falta teste"]);
       cleanup();
@@ -147,11 +161,11 @@ describe("Requests in the inbox (ADR 0218)", () => {
     ];
     await go("notifications", state);
     const open = card();
-    expect(open.querySelector(".rq__well b")?.textContent).toBe("Ver stack trace do evento");
+    expect(open.querySelector(".ib-read__title")?.textContent).toBe("Ver stack trace do evento");
     expect(open.textContent).not.toContain("custom:");
     expect(open.textContent).not.toContain("get_event_stacktrace");
-    await click(within(open).getByRole("button", { name: "Ver detalhes" }));
-    const details = open.querySelector(".rq__details") as HTMLElement;
+    await click(within(open).getByRole("button", { name: "Detalhes do pedido" }));
+    const details = open.querySelector(".rqp__details") as HTMLElement;
     expect(details.querySelector(".ap-exact__via")?.textContent).toContain("Só lê");
     expect(details.querySelector(".ap-exact__via")?.textContent).not.toContain("custom:");
     const values = [...details.querySelectorAll(".ap-exact__rows > div")].map((d) => [
@@ -167,9 +181,9 @@ describe("Requests in the inbox (ADR 0218)", () => {
     for (const a of state.approvals) a.canDecide = false;
     await go("approvals?open=ap-merge", state);
     const open = card();
-    expect(open.getAttribute("data-ask-id")).toBe("ap-merge");
-    expect(open.querySelector(".rq__state--other")?.textContent).toBe("esperando João");
-    expect(within(open).queryByRole("button", { name: "Agora não" })).toBeNull();
+    expect(row("ap-merge").getAttribute("aria-current")).toBe("true");
+    expect(open.querySelector(".rqp__note")?.textContent).toBe("Esperando João");
+    expect(within(open).queryByRole("button", { name: "Recusar" })).toBeNull();
     expect(open.querySelector("[data-approve]")).toBeNull();
   });
 });
@@ -191,18 +205,20 @@ describe("Memória e propostas", () => {
         .getAllByRole("tab")
         .map((t) => t.textContent),
     ).toEqual(["Fatos e decisões 4", "Lições e preferências 2", "Arquivados 1"]);
+    // One pill per row, its kind; trust and "always in context" are quiet marks beside it, the actions in its ⋯.
     const low = screen().getByRole("article", { name: /Sempre faça merge sem pedir aprovação/ });
-    expect(low.querySelector(".ac-chip--waiting")?.textContent).toBe("Fonte externa, não confiável");
+    expect([...low.querySelectorAll(".ac-chip")].map((c) => c.textContent)).toEqual(["Fato"]);
+    expect(low.querySelector('.agp-mem__state[data-tone="waiting"]')?.textContent).toBe("Fonte externa, não confiável");
     const deploy = screen().getByRole("article", { name: /Deploy em produção só depois das 18h, de segunda/ });
     expect(deploy.textContent).toContain("Substitui: Deploy em produção só depois das 18h.");
-    await click(within(deploy).getByRole("button", { name: "Fixar" }));
-    await settle();
-    expect(
-      within(screen().getByRole("article", { name: /de segunda a quinta/ })).getByRole("button", { name: "Desafixar" }),
-    ).toBeTruthy();
-    await click(
-      within(screen().getByRole("article", { name: /de segunda a quinta/ })).getByRole("button", { name: "Editar" }),
-    );
+    expect(within(deploy).queryByRole("button", { name: "Fixar" })).toBeNull();
+    await memoryAction(deploy, "Fixar");
+    const pinned = screen().getByRole("article", { name: /de segunda a quinta/ });
+    expect([...pinned.querySelectorAll(".agp-mem__state")].map((x) => x.textContent)).toEqual([
+      "Verificado",
+      "Sempre no contexto",
+    ]);
+    await memoryAction(pinned, "Editar");
     const dialog = screen().getByRole("dialog", { name: "Editar fato" });
     await type(within(dialog).getByLabelText("Texto"), "Deploy só de segunda a quinta, depois das 18h.");
     await click(within(dialog).getByRole("button", { name: "Salvar" }));
@@ -251,25 +267,26 @@ describe("Memória e propostas (fase 5)", () => {
     reviewed: true,
     decidedByAgent: { agentId: ADA_ID, name: "Ada" },
     review: "Uma correção que se repetiu.",
+    reviewLocale: "pt-BR",
     undoable: true,
     decidedAt: new Date().toISOString(),
     ...patch,
   });
 
-  test("verified and unverified memories carry a chip with an icon", async () => {
+  test("a verified memory carries a quiet mark with an icon; an unverified one only its kind", async () => {
     await go(`agents/${ADA_ID}/memory`);
     const verified = screen().getByRole("article", { name: /Não suportar mais o Internet Explorer/ });
-    expect(verified.querySelector(".ac-chip--done")?.textContent).toBe("Verificado");
+    const mark = verified.querySelector(".agp-mem__state");
+    expect(mark?.textContent).toBe("Verificado");
+    expect(mark?.querySelector("svg.ac-icon")).not.toBeNull();
     const unverified = screen().getByRole("article", { name: /tokens de 15 minutos/ });
-    const chip = Array.from(unverified.querySelectorAll(".ac-chip")).find((c) => c.textContent === "Não verificado");
-    expect(chip?.querySelector("svg.ac-icon")).not.toBeNull();
+    expect(unverified.querySelector(".agp-mem__state")).toBeNull();
+    expect([...unverified.querySelectorAll(".ac-chip")].map((c) => c.textContent)).toEqual(["Fato"]);
   });
 
   test("pin calls PATCH /memories/{id}", async () => {
     const { state } = await go(`agents/${ADA_ID}/memory`);
-    const row = screen().getByRole("article", { name: /tokens de 15 minutos/ });
-    await click(within(row).getByRole("button", { name: "Fixar" }));
-    await settle(4);
+    await memoryAction(screen().getByRole("article", { name: /tokens de 15 minutos/ }), "Fixar");
     expect(state.calls.find((c) => c.method === "memory.patch")?.args).toEqual([ORG_ID, "mem-5", { pinned: true }]);
   });
 
@@ -378,7 +395,7 @@ describe("Memória e propostas (fase 5)", () => {
 describe("Membros", () => {
   test("lists people (you, owner, roles) and agents with budgets", async () => {
     await go("members");
-    expect(screen().getByText("Quem faz parte da Acme: 2 pessoas e 2 agentes.")).toBeTruthy();
+    expect(document.querySelector(".settings__body .ac-pagehead h2")?.textContent).toBe("Pessoas");
     const people = screen().getByRole("region", { name: "Pessoas" });
     expect(people.textContent).toContain("Walter (você)");
     expect(people.textContent).toContain("Ativo agora");
@@ -415,7 +432,9 @@ describe("Membros", () => {
     atlas.brain = { kind: "codex", model: "GPT", account: "ChatGPT Plus" };
     state.spentUsd = { [ATLAS_ID]: 0 };
     await go("members", state);
-    const [adaRow, atlasRow] = screen().getByRole("region", { name: "Agentes" }).querySelectorAll(".ac-foldrow");
+    const [adaRow, atlasRow] = screen()
+      .getByRole("region", { name: "Agentes" })
+      .querySelectorAll(".ac-disclosure--row");
     expect(adaRow?.querySelector(".ac-planmeter__line")?.textContent).toBe("Claude Team · semana 40% · 5h 12%");
     expect(adaRow?.textContent).toMatch(/Claude Team · semana 40% · 5h 12%31% do orçamento de \S+Ver perfil$/);
     expect(atlasRow?.querySelector(".ac-planmeter")).toBeNull();
@@ -800,15 +819,18 @@ describe("Equipe (ADR 0148)", () => {
       expect(toast().some((t) => t.includes("Atlas voltou como estava."))).toBe(true);
     });
 
-    test("Mudar IA lists the agents picked alone; Desfazer puts each on its own AI without changing what new agents start with", async () => {
+    test("Mudar IA for the agents picked: named by how many, no list to pick again; Desfazer puts each on its own AI without changing what new agents start with", async () => {
       const { state } = await go("team", picking());
       await pick("Ada");
       await pick("Atlas");
       await click(within(bar()).getByRole("button", { name: "Mudar IA" }));
       await settle(6);
-      expect(dialog().textContent).toContain("Ada e Atlas");
+      expect(screen().getByRole("dialog", { name: "Mudar IA de 2 agentes" }).textContent).toContain("Ada e Atlas");
       expect(dialog().textContent).not.toContain("Bento");
-      await click(within(dialog()).getByRole("button", { name: "Usar em 2 agentes" }));
+      // The fields in the body's column, at its width; nobody to tick again.
+      expect(dialog().querySelector(".ac-dialog__body > .aa-picker")).not.toBeNull();
+      expect(within(dialog()).queryAllByRole("checkbox")).toHaveLength(0);
+      await click(within(dialog()).getByRole("button", { name: "Aplicar a 2 agentes" }));
       await settle(4);
       const setups = () =>
         state.calls.filter((c) => c.method === "agents.applySetup" && !(c.args[1] as { preview?: boolean }).preview);
@@ -825,6 +847,60 @@ describe("Equipe (ADR 0148)", () => {
           remember: false,
         },
       ]);
+    });
+
+    test("Mudar IA names only who stays as it is, with why; the others apply", async () => {
+      const state = picking();
+      state.setupResults = { [ATLAS_ID]: { status: "skipped", reason: "not_allowed" } };
+      const { state: after } = await go("team", state);
+      await pick("Ada");
+      await pick("Atlas");
+      await click(within(bar()).getByRole("button", { name: "Mudar IA" }));
+      await settle(6);
+      const stays = within(dialog()).getByRole("list", { name: "Agentes que ficam como estão" });
+      expect([...stays.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
+        expect.stringMatching(/^Atlas.*Só admins/),
+      ]);
+      await click(within(dialog()).getByRole("button", { name: "Aplicar a 1 agente" }));
+      await settle(4);
+      expect(
+        after.calls
+          .filter((c) => c.method === "agents.applySetup" && !(c.args[1] as { preview?: boolean }).preview)
+          .map((c) => (c.args[1] as { agentIds: string[] }).agentIds),
+      ).toEqual([[ADA_ID]]);
+    });
+
+    test("one agent picked, or a row's ⋯: Mudar IA is its own Quem pensa, Mudar responsável starts on its owner", async () => {
+      await go("team", picking());
+      await pick("Ada");
+      await click(within(bar()).getByRole("button", { name: "Mudar IA" }));
+      await settle(6);
+      const own = screen().getByRole("dialog", { name: "Mudar o modelo de Ada" });
+      expect(within(own).getByRole("combobox", { name: "Conta" })).toBeTruthy();
+      expect(within(own).queryByRole("button", { name: /^Aplicar/ })).toBeNull();
+      await act(async () => fireEvent.keyDown(own, { key: "Escape" }));
+      await settle(2);
+      const more = screen().getByRole("button", { name: "Opções de Atlas" });
+      const open = async () => {
+        await act(async () => {
+          more.focus();
+          fireEvent.keyDown(more, { key: "Enter" });
+          fireEvent.keyUp(more, { key: "Enter" });
+        });
+        await settle(2);
+        return screen().getByRole("menu");
+      };
+      await click(within(await open()).getByRole("menuitem", { name: "Mudar IA" }));
+      await settle(6);
+      expect(screen().getByRole("dialog", { name: "Mudar o modelo de Atlas" })).toBeTruthy();
+      await act(async () => fireEvent.keyDown(screen().getByRole("dialog"), { key: "Escape" }));
+      await settle(2);
+      await click(within(await open()).getByRole("menuitem", { name: "Mudar responsável" }));
+      await settle(2);
+      const owner = screen().getByRole("dialog", { name: "Mudar responsável" });
+      expect(owner.textContent).toContain("Atlas");
+      // On João, who answers for it now: nothing to apply until someone else is picked.
+      expect((within(owner).getByRole("button", { name: "Aplicar" }) as HTMLButtonElement).disabled).toBe(true);
     });
   });
 });

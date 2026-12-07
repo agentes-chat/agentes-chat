@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { BrowserHandoff, ComputerSetup } from "@agenteschat/client";
 import {
   type AgentComputerFacts,
@@ -8,6 +10,12 @@ import {
   liveSubLine,
 } from "@agenteschat/client/lib/agent-computer";
 import {
+  ownMcpAddable,
+  ownMcpKeyChoices,
+  ownMcpLocked,
+  ownMcpPicks,
+  ownMcpServerStatus,
+  ownMcpToolsLine,
   type SetupView,
   setupEta,
   setupNoticeStatusKey,
@@ -119,6 +127,77 @@ describe("the agent's computer on the phone: its words by edition", () => {
     }
     expect(at(resources["pt-BR"].translation, "agentComputer.button")).toBe("Computador");
     expect(at(resources["pt-BR"].translation, "agentComputer.title")).toBe("Computador do {{name}}");
+  });
+});
+
+describe("Tool servers on the phone, as on the web", () => {
+  const src = (...p: string[]) => readFileSync(join(import.meta.dir, "..", "..", "src", "features", ...p), "utf8");
+
+  test("a screen of its own, opened from the profile's Can use beside the approvals level, with the web's words", () => {
+    expect(src("agents", "AgentEditScreen.tsx")).not.toContain("OwnMcpSection");
+    expect(src("agents", "AgentProfileScreen.tsx")).toContain("openAgentTools(id)");
+    const screen = src("agents", "AgentToolServersScreen.tsx");
+    for (const call of [
+      "ownMcpLocked(value)",
+      "ownMcpAddable(value)",
+      "ownMcpKeyChoices(value, server)",
+      "ownMcpPicks(",
+    ]) {
+      expect(screen).toContain(call);
+    }
+    for (const key of ["title", "add", "remove", "runsOn", "ready", "chooseTools", "toolsHint", "advanced", "linked"]) {
+      expect(at(resources["pt-BR"].translation, `agentPage.toolServers.${key}`)).toBeString();
+    }
+    expect(ownMcpLocked({ on: false, blocked: "sign_in" })).toBe(true);
+    // Saved on before its sign-in changed: it still goes off.
+    expect(ownMcpLocked({ on: true, blocked: "sign_in" })).toBe(false);
+  });
+
+  test("only what it uses shows; the others wait in Add; keys only by the names the server reads", () => {
+    const notes = {
+      name: "notes",
+      type: "stdio" as const,
+      needs: ["NOTES_API_TOKEN"],
+      optional: ["NOTES_REGION"],
+      on: true,
+      keys: [],
+      auto: ["NOTES_API_TOKEN"],
+      missing: [],
+      hidden: ["delete_all"],
+      tools: ["search", "delete_all"],
+    };
+    const tracker = { name: "tracker", type: "http" as const, on: false, keys: [] };
+    const view = (canAdd: boolean) => ({
+      on: true,
+      blocked: null,
+      canAdd,
+      vaultKeys: ["NOTES_API_TOKEN", "NOTES_REGION", "OTHER_TOKEN"],
+      servers: [notes, tracker],
+    });
+    expect(ownMcpAddable(view(true)).map((s) => s.name)).toEqual(["tracker"]);
+    expect(ownMcpAddable(view(false))).toEqual([]);
+    // Linked by name already; another key with a name the server never reads isn't offered.
+    expect(ownMcpKeyChoices(view(true), notes)).toEqual(["NOTES_REGION"]);
+    expect(ownMcpKeyChoices(view(false), notes)).toEqual([]);
+    // A change keeps the other servers' keys and hidden tools.
+    expect(ownMcpPicks([notes, tracker], "tracker", { on: true })).toEqual([
+      { name: "notes", hidden: ["delete_all"] },
+      { name: "tracker" },
+    ]);
+    expect(ownMcpPicks([notes, tracker], "notes", { hidden: [] })).toEqual([{ name: "notes" }]);
+  });
+
+  test("one status line in plain words: where it runs, then ready or the keys it needs", async () => {
+    const en = await translator("en");
+    const notes = { name: "notes", type: "stdio" as const, on: true, keys: [], missing: ["NOTES_API_TOKEN"] };
+    expect(ownMcpServerStatus(en, notes, "Mac mini")).toBe("Runs on Mac mini · Needs 1 key: NOTES_API_TOKEN");
+    expect(ownMcpServerStatus(en, { ...notes, missing: ["A_TOKEN", "B_TOKEN"] }, "Mac mini")).toBe(
+      "Runs on Mac mini · Needs 2 keys: A_TOKEN, B_TOKEN",
+    );
+    expect(ownMcpServerStatus(en, { ...notes, type: "http", missing: [] }, "Mac mini")).toBe("Online service · Ready");
+    expect(ownMcpToolsLine(en, { ...notes, tools: ["a", "b", "c"], hidden: ["b"] })).toBe("2 of 3 tools");
+    expect(ownMcpToolsLine(en, { ...notes, tools: ["a", "b"] })).toBe("All 2 tools");
+    expect(ownMcpToolsLine(en, notes)).toBe("");
   });
 });
 
@@ -275,8 +354,9 @@ describe("the profile's Computador entry on the phone", () => {
     );
     expect(entryLine(t, entryState(waiting(), NOW), words)).toBe("Sendo preparado · faltam uns 6 min");
     expect(entryLine(t, entryState(waiting({ held: true }), NOW), words)).toBe("Em pausa por enquanto");
+    // What it asks, never the time it has left (ADR 0273).
     expect(entryLine(t, entryState(facts({ handoff: request() }), NOW), words)).toBe(
-      "Precisa de você · Entrar no gov.br · 4 min",
+      "Precisa de você · Entrar no gov.br",
     );
     // The phone hears no run here: at work, it says only that.
     expect(entryLine(t, entryState(facts({ working: true }), NOW), words)).toBe("Trabalhando");

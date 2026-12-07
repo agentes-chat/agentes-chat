@@ -9,7 +9,7 @@ import {
   fileReach,
 } from "../../artifacts";
 import { UUID } from "../../authority";
-import { NotFoundError } from "../../errors";
+import { NotFoundError, TooManyError } from "../../errors";
 import { cutText } from "../../format";
 import { connectorBudgetLeft } from "../../limits";
 import { fireRoutineEvent } from "../../routines";
@@ -256,7 +256,10 @@ async function fireTelegramRoutines(
  * `X-Telegram-Bot-Api-Secret-Token` (compared in constant time). Unknown connection or wrong secret: `NotFoundError`.
  */
 export async function handleTelegramWebhook(
-  deps: Pick<ConnectorDeps, "db" | "keyWrappers">,
+  deps: Pick<ConnectorDeps, "db" | "keyWrappers"> & {
+    /** The workspace's webhook budget, checked once the bot is known: false refuses with `TooManyError`. */
+    admit?: (orgId: string) => Promise<boolean>;
+  },
   connectionId: string,
   given: string | null,
   raw: string,
@@ -281,6 +284,9 @@ export async function handleTelegramWebhook(
     given.length === expected.length &&
     timingSafeEqual(Buffer.from(given), Buffer.from(expected));
   if (!connection || !same) throw new NotFoundError("No Telegram bot is listening here");
+  if (deps.admit && !(await deps.admit(connection.orgId))) {
+    throw new TooManyError("Too many calls. Try again in a minute.");
+  }
   const update = JSON.parse(raw) as TgUpdate;
   const heard = await ingestTelegramUpdates(deps.db, connection, [update]);
   return { fired: await fireTelegramRoutines(deps.db, connection, heard) };

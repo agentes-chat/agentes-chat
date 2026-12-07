@@ -169,11 +169,13 @@ describe("artifact cards in the chat", () => {
 });
 
 describe("a tile's actions", () => {
-  test("Download and More sit over the cover: Download saves it, More has the right click's other actions", async () => {
+  test("Open and More sit over the cover: Open does what the cover does, More has Download and the right click's other actions", async () => {
     await openChannel();
     const doc = card("Relatório de incidente: checkout");
     const acts = doc.querySelector(".artifact-tile__acts") as HTMLElement;
-    await click(within(acts).getByRole("button", { name: "Baixar" }));
+    expect(within(acts).queryByRole("button", { name: "Baixar" })).toBeNull();
+    expect(within(acts).getByRole("button", { name: "Abrir" })).toBeTruthy();
+    await pick(acts, "Mais ações: Relatório de incidente: checkout", "Baixar");
     await settle(2);
     // A document downloads as Word (ADR 0200).
     expect(saved.at(-1)?.name).toMatch(/\.docx$/);
@@ -875,10 +877,10 @@ describe("Drive", () => {
     const bar = () => screen().getByRole("toolbar", { name: "Seleção" });
     expect(bar().textContent).toContain("3 selecionados");
     expect(boxes().map((b) => b.getAttribute("aria-checked"))).toEqual(["true", "true", "true", "false", "false"]);
-    await click(within(bar()).getByRole("button", { name: "Selecionar os 5" }));
+    await click(within(bar()).getByRole("checkbox", { name: "Selecionar os 5" }));
     expect(bar().textContent).toContain("5 selecionados");
-    // Everything picked: the button goes.
-    expect(within(bar()).queryByRole("button", { name: "Selecionar os 5" })).toBeNull();
+    // Everything picked: the box is checked.
+    expect(within(bar()).getByRole("checkbox", { name: "Selecionar os 5" }).getAttribute("aria-checked")).toBe("true");
   });
 
   test("the list's head checkbox: all, some (a dash) and none", async () => {

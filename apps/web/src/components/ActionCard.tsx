@@ -53,7 +53,7 @@ import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { holdersOf } from "@agenteschat/client/lib/roles";
 import { connectorName } from "@agenteschat/client/lib/scopes";
 import { SKILL_UPDATE_TOAST } from "@agenteschat/client/lib/skills";
-import { Button, EventPillAction, Icon } from "@agenteschat/ui";
+import { Button, Disclosure, EventPillAction, Icon } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -71,18 +71,12 @@ import { MailIcon } from "@/components/MailConnect";
 import { useNewAgent } from "@/components/new-agent/new-agent-context";
 import { useOrg } from "@/components/org-context";
 import { PersonLimitCardView } from "@/components/PeopleUsage";
-import {
-  type RequestAnswer,
-  RequestCard,
-  RequestDone,
-  RequestFuse,
-  RequestOpen,
-  useExpired,
-} from "@/components/RequestCard";
+import { type RequestAnswer, RequestCard, RequestDone, RequestOpen, useExpired } from "@/components/RequestCard";
 import { ApprovalsCardView } from "@/components/RightHandApprovalsCard";
 import {
   MemberChangesCardView,
   OpenPageCardView,
+  RuleChoiceCardView,
   SettingsProposalCardView,
   WorkspaceActionCardView,
 } from "@/components/RightHandCards";
@@ -101,10 +95,6 @@ import { inPlaceClick } from "@/lib/navigate";
 import { proposedRoutineWhen } from "@/lib/recurrence";
 import { STORAGE_KEYS, sessionStore } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
-import { expiryText } from "@/pages/ApprovalsPage";
-
-/** The whole time a proposal has (a day when its message doesn't say): the fuse burns down over it. */
-const DAY_MS = 24 * 3_600_000;
 
 /** "Criar agente" in the card's review, loaded when it opens. */
 
@@ -125,16 +115,10 @@ export function ActionCard({ message }: { message: Message }) {
   const card = actionCardOf(message.meta);
   if (!card) return null;
   if (card.kind === "agent_proposal")
-    return (
-      <AgentProposalCardView
-        messageId={message.id}
-        proposerId={message.author.id}
-        sentAt={message.createdAt}
-        card={card}
-      />
-    );
+    return <AgentProposalCardView messageId={message.id} proposerId={message.author.id} card={card} />;
   if (card.kind === "team_proposal") return <TeamPlanCardView message={message} card={card} />;
   if (card.kind === "settings_proposal") return <SettingsProposalCardView message={message} card={card} />;
+  if (card.kind === "rule_choice") return <RuleChoiceCardView message={message} card={card} />;
   if (card.kind === "approvals") return <ApprovalsCardView message={message} card={card} />;
   if (card.kind === "member_changes") return <MemberChangesCardView message={message} card={card} />;
   if (card.kind === "open_page") return <OpenPageCardView card={card} />;
@@ -592,13 +576,10 @@ function InviteCardView({ card, morphKey }: { card: InviteCard; morphKey: string
 export function AgentProposalCardView({
   messageId,
   proposerId,
-  sentAt,
   card,
 }: {
   messageId: string;
   proposerId: string | null;
-  /** When the card was posted: the fuse burns from it to the expiry. */
-  sentAt: string;
   card: AgentProposalCard;
 }) {
   const { t, i18n } = useTranslation();
@@ -713,120 +694,113 @@ export function AgentProposalCardView({
         )}
     </div>
   );
-  const end = Date.parse(card.expiresAt);
-  const span = Math.max(1, end - Date.parse(sentAt) || DAY_MS);
   return (
-    <>
-      <RequestCard
-        id={messageId}
-        kind="agent"
-        agent={agent}
-        label={title}
-        mine={decides}
-        waitingFor={t(asks && !card.askedAt ? "rightHand.card.onlyCreators" : "proposals.waitingAdmin")}
-        answer={answer}
-        lead={(byRightHand && delegate?.reason) || why || title}
-        object={{
-          logo: <AgentAvatar name={draft.name} appearance={lookOf(draft)} size="md" />,
-          title: draft.name,
-          // The AI comes last: where the line runs out, it is what gives way.
-          detail: [`@${draft.handle}`, draft.role, suggestedAiText(t, draft.ai)].filter(Boolean).join(" · "),
-        }}
-        body={
-          (open && delegated) || lines.length > 0 || after ? (
-            <>
-              {open && <DelegateNote d={delegate} />}
-              {lines.length > 0 && <ProposalLines lines={lines} draft={draft} />}
-              {after}
-            </>
-          ) : undefined
-        }
-        actions={
-          !open ? undefined : decides ? (
-            <>
-              <Button
-                size="sm"
-                variant="primary"
-                loading={create.isPending}
-                disabled={deny.isPending}
-                icon={test ? "bolt" : undefined}
-                onClick={() =>
-                  create.mutate(
-                    { messageId, test },
-                    {
-                      // Nothing to think with yet (the clicker's accounts decide, not the suggestion): it is
-                      // created all the same, and Connect opens for it. Tried: its DM, the task in the composer.
-                      onSuccess: ({ agent: made, ai, testChannelId }) => {
-                        if (ai === "none") connect?.open({ agentId: made.id, agentIds: [made.id] });
-                        else if (testChannelId) {
-                          if (firstTask) setDraftFor(`agent:${made.id}`, firstTask);
-                          void navigate({
-                            to: "/org/$orgId/dm/agent/$agentId",
-                            params: { orgId: org.id, agentId: made.id },
-                          });
-                        }
-                      },
-                      onError: failed,
-                    },
-                  )
-                }
-              >
-                {test ? t("rightHand.card.createTest") : t("newAgent.create", { name: draft.name })}
-              </Button>
-              {newAgent && (
-                // The new agent's dialog filled in with the draft, the proposal beside it (ADR 0081, ADR 0164).
-                <Button
-                  size="sm"
-                  disabled={busy}
-                  onClick={() =>
-                    newAgent.open({
-                      proposal: {
-                        messageId,
-                        card,
-                        proposerId,
-                        proposerName: proposer,
-                        ...(firstTask ? { firstTask } : {}),
-                      },
-                    })
-                  }
-                >
-                  {t(rightHand ? "rightHand.card.editFirst" : "actionCard.agentProposal.review")}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant={rightHand ? "ghost" : undefined}
-                loading={deny.isPending}
-                disabled={create.isPending}
-                onClick={() => deny.mutate(messageId, { onError: failed })}
-              >
-                {t(rightHand ? "rightHand.card.dismiss" : "approval.refuse")}
-              </Button>
-            </>
-          ) : sent ? (
-            <span className="rq__sent ac-iconline">
-              <Icon name="arrowUp" size={14} />
-              <span>{sent}</span>
-            </span>
-          ) : asks ? (
+    <RequestCard
+      id={messageId}
+      kind="agent"
+      agent={agent}
+      label={title}
+      mine={decides}
+      waitingFor={t(asks && !card.askedAt ? "rightHand.card.onlyCreators" : "proposals.waitingAdmin")}
+      answer={answer}
+      lead={(byRightHand && delegate?.reason) || why || title}
+      object={{
+        logo: <AgentAvatar name={draft.name} appearance={lookOf(draft)} size="md" />,
+        title: draft.name,
+        // The AI comes last: where the line runs out, it is what gives way.
+        detail: [`@${draft.handle}`, draft.role, suggestedAiText(t, draft.ai)].filter(Boolean).join(" · "),
+      }}
+      body={
+        (open && delegated) || lines.length > 0 || after ? (
+          <>
+            {open && <DelegateNote d={delegate} />}
+            {lines.length > 0 && <ProposalLines lines={lines} draft={draft} />}
+            {after}
+          </>
+        ) : undefined
+      }
+      actions={
+        !open ? undefined : decides ? (
+          <>
             <Button
               size="sm"
               variant="primary"
-              icon="arrowUp"
-              loading={ask.isPending}
-              onClick={() => ask.mutate(messageId, { onError: failed })}
+              loading={create.isPending}
+              disabled={deny.isPending}
+              icon={test ? "bolt" : undefined}
+              onClick={() =>
+                create.mutate(
+                  { messageId, test },
+                  {
+                    // Nothing to think with yet (the clicker's accounts decide, not the suggestion): it is
+                    // created all the same, and Connect opens for it. Tried: its DM, the task in the composer.
+                    onSuccess: ({ agent: made, ai, testChannelId }) => {
+                      if (ai === "none") connect?.open({ agentId: made.id, agentIds: [made.id] });
+                      else if (testChannelId) {
+                        if (firstTask) setDraftFor(`agent:${made.id}`, firstTask);
+                        void navigate({
+                          to: "/org/$orgId/dm/agent/$agentId",
+                          params: { orgId: org.id, agentId: made.id },
+                        });
+                      }
+                    },
+                    onError: failed,
+                  },
+                )
+              }
             >
-              {t("rightHand.card.askAdmin")}
+              {test ? t("rightHand.card.createTest") : t("newAgent.create", { name: draft.name })}
             </Button>
-          ) : undefined
-        }
-        end={
-          open && <RequestFuse left={Math.max(0, end - Date.now()) / span} agent={agent} text={expiryText(t, card)} />
-        }
-        what={draft.name}
-        locked={busy || ask.isPending}
-      />
-    </>
+            {newAgent && (
+              // The new agent's dialog filled in with the draft, the proposal beside it (ADR 0081, ADR 0164).
+              <Button
+                size="sm"
+                disabled={busy}
+                onClick={() =>
+                  newAgent.open({
+                    proposal: {
+                      messageId,
+                      card,
+                      proposerId,
+                      proposerName: proposer,
+                      ...(firstTask ? { firstTask } : {}),
+                    },
+                  })
+                }
+              >
+                {t(rightHand ? "rightHand.card.editFirst" : "actionCard.agentProposal.review")}
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant={rightHand ? "ghost" : undefined}
+              loading={deny.isPending}
+              disabled={create.isPending}
+              onClick={() => deny.mutate(messageId, { onError: failed })}
+            >
+              {t(rightHand ? "rightHand.card.dismiss" : "approval.refuse")}
+            </Button>
+          </>
+        ) : sent ? (
+          <span className="rq__sent ac-iconline">
+            <Icon name="arrowUp" size={14} />
+            <span>{sent}</span>
+          </span>
+        ) : asks ? (
+          <Button
+            size="sm"
+            variant="primary"
+            icon="arrowUp"
+            loading={ask.isPending}
+            onClick={() => ask.mutate(messageId, { onError: failed })}
+          >
+            {t("rightHand.card.askAdmin")}
+          </Button>
+        ) : undefined
+      }
+      what={draft.name}
+      locked={busy || ask.isPending}
+    />
   );
 }
 
@@ -896,10 +870,9 @@ function ProposalLines({ lines, draft }: { lines: ProposalLine[]; draft: AgentDr
                 <span className="waitcard__needs"> · {t("actionCard.agentProposal.routineNotMade")}</span>
               )}
               {l.kind === "routine" && draft.routine && (
-                <details className="waitcard__prompt">
-                  <summary className="small muted">{t("routines.form.what")}</summary>
+                <Disclosure summary={t("routines.form.what")} className="waitcard__prompt">
                   <p className="small">{draft.routine.prompt}</p>
-                </details>
+                </Disclosure>
               )}
             </span>
           </li>

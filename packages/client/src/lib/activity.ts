@@ -29,6 +29,7 @@ export type ActivityKind =
   | "checkingCalendar"
   | "schedulingEvent"
   | "askingQuestion"
+  | "askingLocation"
   | "reacting"
   | "sendingGif"
   | "sendingSticker"
@@ -203,6 +204,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   list_artifacts: "readingDrive",
   create_artifact: "writingDrive",
   update_artifact: "writingDrive",
+  move_files: "writingDrive",
   // Live files (ADR 0196 §6): the file's own page shows where the agent works; the bar says it is in the Drive.
   read_spreadsheet: "readingDrive",
   read_presentation: "readingDrive",
@@ -220,15 +222,19 @@ const BUILTIN: Record<string, ActivityKind> = {
   search_context: "searchingMemory",
   expand: "searchingMemory",
   get_summary: "searchingMemory",
+  notebook_read: "searchingMemory",
+  product_help: "readingWiki",
   remember: "updatingMemory",
   forget: "updatingMemory",
   update_memory: "updatingMemory",
   save_how_to: "updatingMemory",
+  notebook_write: "updatingMemory",
   propose_instruction_change: "updatingMemory",
   list_events: "checkingCalendar",
   find_free_time: "checkingCalendar",
   propose_event: "schedulingEvent",
   ask_user: "askingQuestion",
+  ask_location: "askingLocation",
   react: "reacting",
   // A GIF or the agent's sticker (ADR 0091): the message itself shows it, the block says it was sent.
   send_gif: "sendingGif",
@@ -243,6 +249,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   upload_file: "exportingFile",
   import_file: "importingFile",
   share_artifact: "fetchingFile",
+  send_file_to_url: "exportingFile",
   // Scheduling from the chat.
   schedule_reminder: "schedulingReminder",
   create_routine: "creatingRoutine",
@@ -308,6 +315,9 @@ const BUILTIN: Record<string, ActivityKind> = {
   ignore_usage_limit: "updatingWork",
   find_agent: "findingAgent",
   read_agent: "findingAgent",
+  why_no_answer: "findingAgent",
+  explain_agent: "findingAgent",
+  explain_routine: "listingRoutines",
   // The right hand's look at the team: its tasks, open and stuck, and what waits.
   team_status: "listingTasks",
   cancel_follow_up: "cancelingFollowUp",
