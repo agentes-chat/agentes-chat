@@ -1,5 +1,5 @@
 {
-  "id": "a966daa9-68ab-40fb-a45a-cbd699e20084",
+  "id": "c5ea6655-5e59-4495-a8ea-7d13a37569a6",
   "prevId": "5794075d-da52-4417-b020-b46ba2f5ff66",
   "version": "7",
   "dialect": "postgresql",
@@ -19031,6 +19031,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'question'"
+        },
         "requested_for_user_id": {
           "name": "requested_for_user_id",
           "type": "text",
@@ -19048,6 +19055,12 @@
         "answer": {
           "name": "answer",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "shared_location": {
+          "name": "shared_location",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
@@ -22424,28 +22437,6 @@
           "method": "btree",
           "with": {}
         },
-        "outbox_pending_kind_idx": {
-          "name": "outbox_pending_kind_idx",
-          "columns": [
-            {
-              "expression": "kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "next_attempt_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"outbox\".\"status\" = 'pending'",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
-        },
         "outbox_leased_idx": {
           "name": "outbox_leased_idx",
           "columns": [
@@ -22522,22 +22513,6 @@
           "method": "btree",
           "with": {}
         },
-        "outbox_email_created_idx": {
-          "name": "outbox_email_created_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"outbox\".\"kind\" = 'email.send'",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
-        },
         "outbox_open_dedupe2_idx": {
           "name": "outbox_open_dedupe2_idx",
           "columns": [
@@ -22551,6 +22526,22 @@
           ],
           "isUnique": false,
           "where": "\"outbox\".\"status\" in ('pending', 'processing')",
+          "concurrently": true,
+          "method": "btree",
+          "with": {}
+        },
+        "outbox_email_created_idx": {
+          "name": "outbox_email_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"outbox\".\"kind\" = 'email.send'",
           "concurrently": true,
           "method": "btree",
           "with": {}
@@ -25499,28 +25490,6 @@
           ],
           "isUnique": false,
           "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "audit_log_run_action_idx": {
-          "name": "audit_log_run_action_idx",
-          "columns": [
-            {
-              "expression": "run_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "action",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"audit_log\".\"run_id\" is not null",
-          "concurrently": true,
           "method": "btree",
           "with": {}
         }
