@@ -60,7 +60,8 @@ between the server and the page, once for everyone.
    the card is asked for, from the run's stored steps (`data.urls` of the web tools, `data.url` of the browser's), so
    nothing is added to posting a message. No `messageId` (an app from before this) means no preview. For the same
    reason a bare address's pill shows a globe, and a table's link and the card that asks for a secret show the site's
-   letter, instead of loading the site's icon.
+   letter, instead of loading the site's icon. The agent's browser cards load it only for a page the browser is on or
+   opened (`opened` on the trail's step), never for an open that was refused or waits for an approval.
 
 ## Consequences
 

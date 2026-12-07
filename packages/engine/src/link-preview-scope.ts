@@ -20,10 +20,10 @@ const PAGE_TOOLS = ["browser_open", "browser_do", "browser_read"];
 
 /**
  * The words of a message its person typed. Quoted lines repeat someone else's message, and an answer given on an
- * agent's card carries the card's text.
+ * agent's card carries the card's text. A quoted line ends at `\n` (`quoteLines`), not at the other breaks `.` stops at.
  */
 const typedWords = (m: Pick<Message, "authorType" | "origin" | "meta" | "body">) =>
-  ownTyped(m) && !m.meta.choiceReply && !m.meta.blockReply ? m.body.replace(/^[ \t]*>.*$/gm, "") : "";
+  ownTyped(m) && !m.meta.choiceReply && !m.meta.blockReply ? m.body.replace(/^[ \t]*>[^\n]*/gm, "") : "";
 
 /**
  * Whether the server may read `url` for the card under this message (ADR 0278 §8): the person reads the message, the

@@ -151,6 +151,7 @@ describe("an agent's link", () => {
     const url = "https://relayed.example.com/a";
     const relayed = [
       await post(`> See ${url}\n\nwhat is this?`),
+      await post(`> See\u2028${url}\n\nwhat is this?`),
       await post(`Open ${url}? Yes`, { meta: { choiceReply: { id: "x" } } }),
       await post(`Open ${url}`, { meta: { blockReply: { id: "x" } } }),
       await post(`Open ${url}`, { origin: "mcp" }),
