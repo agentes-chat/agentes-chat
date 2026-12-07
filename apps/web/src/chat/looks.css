@@ -336,7 +336,9 @@
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__text:has(+ .ac-eventpill) {
   border-bottom-left-radius: 4px;
 }
-.ac-msg[data-look="bubbles"] .ac-msg__body > :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open) {
+.ac-msg[data-look="bubbles"]
+  .ac-msg__body
+  > :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open) {
   width: auto;
   max-width: var(--bubble-w, 76%);
   align-items: var(--tab-side, flex-start);
@@ -347,7 +349,9 @@
 .ac-msg.ac-msg[data-look="bubbles"] .ac-msg__body > .ac-msg__text + .ac-eventpill {
   margin-top: 1px;
 }
-.ac-msg[data-look="bubbles"] :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open) > .ac-eventpill__frame {
+.ac-msg[data-look="bubbles"]
+  :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open)
+  > .ac-eventpill__frame {
   --tab-h: 28px;
   --tab-r: 12px;
   min-height: var(--tab-h);
@@ -357,20 +361,28 @@
   background: color-mix(in srgb, var(--msg-bubble), var(--ink) 3%);
   font-size: 13px;
 }
-.ac-msg[data-look="bubbles"] :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open) .ac-eventpill__main {
+.ac-msg[data-look="bubbles"]
+  :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open)
+  .ac-eventpill__main {
   padding-block: 5px;
 }
-.ac-msg[data-look="bubbles"] :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open) .ac-eventpill__action {
+.ac-msg[data-look="bubbles"]
+  :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open)
+  .ac-eventpill__action {
   min-height: calc(var(--tab-h) - 2 * var(--space-1));
   border-radius: calc(var(--tab-r) - var(--space-1));
   font-size: 12.5px;
   color: var(--ink);
 }
-.ac-msg[data-look="bubbles"] :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open) .ac-eventpill__action:hover:not(:disabled) {
+.ac-msg[data-look="bubbles"]
+  :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open)
+  .ac-eventpill__action:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 /* Tinted at rest, its plate is what keeps the room from the end: its words a step further in. */
-.ac-msg[data-look="bubbles"] :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open) .ac-eventpill__action--primary {
+.ac-msg[data-look="bubbles"]
+  :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open)
+  .ac-eventpill__action--primary {
   padding-inline: var(--space-2);
   margin-inline: 0;
   background: color-mix(in srgb, var(--attention) 12%, transparent);
