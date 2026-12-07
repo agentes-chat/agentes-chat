@@ -5539,7 +5539,11 @@
       "question": "Sordu",
       "location": "Konumunuzu istedi",
       "browser": "Tarayıcıda size ihtiyacı vardı",
-      "desktop": "Bilgisayarda size ihtiyacı vardı"
+      "desktop": "Bilgisayarda size ihtiyacı vardı",
+      "proposal": "Bir değişiklik önerdi",
+      "agent": "Yeni bir ajan önerdi",
+      "team": "Bir ekip önerdi",
+      "code": "Bir kod oturumu önerdi"
     },
     "kindDoneOther": {
       "approval": "Onay istedi",

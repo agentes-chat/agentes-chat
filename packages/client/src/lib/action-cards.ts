@@ -281,7 +281,8 @@ function ruleChoiceCardOf(raw: object): RuleChoiceCard | null {
             accept: strings(c.accept),
             agentIds: strings(c.agentIds),
             label: typeof c.label === "string" ? c.label : "",
-            line: typeof c.line === "string" ? c.line : "",
+            // Read on its own, out of the list it stands in.
+            line: typeof c.line === "string" ? c.line.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "") : "",
           },
         ]
       : [],

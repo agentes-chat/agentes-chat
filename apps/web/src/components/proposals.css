@@ -54,6 +54,27 @@
 .rq .proposal-row {
   padding: 8px 0;
 }
+/* Its faces and names on the card's own columns. */
+.rq .proposal-row.ac-mediarow {
+  --mediarow-face: var(--rq-mark);
+}
+/* What an agent's instructions say (a rule card): who, then their line. As wide as its words: the card is a bubble. */
+.rq--ask .proposal-rows {
+  container-type: normal;
+}
+.proposal-row__who {
+  --who-face: var(--rq-mark);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-1);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.proposal-row__who .ac-avatar {
+  margin-inline: 0 var(--space-2);
+}
 .rq .proposal-row + .proposal-row {
   border-top: 1px solid var(--line);
 }
