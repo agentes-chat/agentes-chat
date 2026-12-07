@@ -1,5 +1,5 @@
 {
-  "id": "d1b6343d-43ab-424b-bf02-6eda9657d575",
+  "id": "e804e338-e19a-4889-a819-de67f81fbd12",
   "prevId": "a966daa9-68ab-40fb-a45a-cbd699e20084",
   "version": "7",
   "dialect": "postgresql",
@@ -2533,12 +2533,6 @@
         },
         "product_analytics": {
           "name": "product_analytics",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "product_analytics_ask": {
-          "name": "product_analytics_ask",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -22443,28 +22437,6 @@
           "method": "btree",
           "with": {}
         },
-        "outbox_pending_kind_idx": {
-          "name": "outbox_pending_kind_idx",
-          "columns": [
-            {
-              "expression": "kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "next_attempt_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"outbox\".\"status\" = 'pending'",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
-        },
         "outbox_leased_idx": {
           "name": "outbox_leased_idx",
           "columns": [
@@ -22570,6 +22542,28 @@
           ],
           "isUnique": false,
           "where": "\"outbox\".\"kind\" = 'email.send'",
+          "concurrently": true,
+          "method": "btree",
+          "with": {}
+        },
+        "outbox_pending_kind_idx": {
+          "name": "outbox_pending_kind_idx",
+          "columns": [
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "next_attempt_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"outbox\".\"status\" = 'pending'",
           "concurrently": true,
           "method": "btree",
           "with": {}

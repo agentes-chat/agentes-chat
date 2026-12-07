@@ -17,7 +17,7 @@
   events `packages/engine/src/product-events.ts` (`productEvent`, `firstIn`, `sendProductEvents`, jobs
   `product_analytics.track` and `product_analytics.delete`); config `packages/config/src/schema.ts` (`ANALYTICS_API_URL`, `ANALYTICS_API_KEY`,
   `ANALYTICS_COOKIE_PREFIX`, `ANALYTICS_COOKIE_DOMAIN`) and `index.ts` (`productAnalyticsOf`); column
-  `users.product_analytics` and `product_analytics_ask` (migrations 0401, 0405); who is asked first
+  `users.product_analytics` and `product_analytics_ask` (migrations 0401, 0406); who is asked first
   `apps/server/src/http/consent-region.ts` (`asksFirst`); tests `packages/analytics/test/*`, `apps/mobile/test/screen-path.test.ts`,
   `packages/adapters/test/product-analytics.test.ts`, `packages/engine/test/product-events.test.ts`,
   `apps/server/test/product-analytics.test.ts`, `packages/config/src/index.test.ts`
