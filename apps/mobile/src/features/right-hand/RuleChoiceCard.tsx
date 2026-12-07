@@ -1,5 +1,10 @@
 import { type Message, useCardProposals, useDecideProposals } from "@agenteschat/client";
-import { type RuleChoiceCard, ruleChoiceDecision, ruleChoicePicked } from "@agenteschat/client/lib/action-cards";
+import {
+  type RuleChoiceCard,
+  ruleChoiceDecision,
+  ruleChoicePicked,
+  ruleChoiceQuestion,
+} from "@agenteschat/client/lib/action-cards";
 import { joinNames } from "@agenteschat/client/lib/format";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -13,8 +18,8 @@ import { AgentFace } from "../shared/Face";
 import { useDirectory, useMeId, useWhen } from "../shared/hooks";
 
 /**
- * The right hand's card of a rule for every agent, or of agents' instructions that disagree (it says so, asks which
- * holds and shows what each agent's say), as on the web: a question with a button per choice for the person it is for,
+ * The right hand's card of a rule for every agent, or of agents' instructions that disagree (with what each
+ * agent's say), as on the web: a question with a button per choice for the person it is for,
  * nothing applied before they pick. Picked, how it ended and Undo.
  */
 export function RuleChoiceView({ message: m, card }: { message: Message; card: RuleChoiceCard }) {
@@ -102,11 +107,7 @@ export function RuleChoiceView({ message: m, card }: { message: Message; card: R
       waitsFor={pending && mine ? "you" : null}
       answer={answer}
       marked={conflict}
-      lead={
-        conflict
-          ? t("chat.body.rule_conflict", { agents: names(card.choices.flatMap((c) => c.agentIds)) })
-          : t("rightHand.rules.spreadTitle")
-      }
+      lead={ruleChoiceQuestion(t, m, card, names(card.choices.flatMap((c) => c.agentIds)))}
       body={
         conflict ? (
           <View style={styles.lines}>

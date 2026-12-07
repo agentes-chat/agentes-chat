@@ -44,6 +44,7 @@ import {
   rolesAfter,
   ruleChoiceDecision,
   ruleChoicePicked,
+  ruleChoiceQuestion,
   type SettingsProposalCard,
 } from "@agenteschat/client/lib/action-cards";
 import { APP_PAGES, appPagePath } from "@agenteschat/client/lib/app-pages";
@@ -96,8 +97,8 @@ export function SettingsProposalCardView({ message, card }: { message: Message; 
 }
 
 /**
- * The right hand's card of a rule for every agent, or of agents' instructions that disagree (it says so, asks which
- * holds and shows what each agent's say): a question with a button per choice for the person it is for, nothing
+ * The right hand's card of a rule for every agent, or of agents' instructions that disagree (with what each
+ * agent's say): a question with a button per choice for the person it is for, nothing
  * applied before they pick. Picked, how it ended and Undo while what it applied can go back.
  */
 export function RuleChoiceCardView({ message, card }: { message: Message; card: RuleChoiceCard }) {
@@ -160,9 +161,7 @@ export function RuleChoiceCardView({ message, card }: { message: Message; card: 
       label={label}
       mine={mine}
       answer={answer}
-      lead={
-        conflict ? t("chat.body.rule_conflict", { agents: names(card.choices.flatMap((c) => c.agentIds)) }) : undefined
-      }
+      lead={ruleChoiceQuestion(t, message, card, names(card.choices.flatMap((c) => c.agentIds)))}
       body={
         conflict && (
           <ul className="proposal-rows">

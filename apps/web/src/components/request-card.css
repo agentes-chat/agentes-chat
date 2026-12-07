@@ -45,6 +45,11 @@
   /* The words beside a mark or a face: one column down the card, from the first line's face to how it ended. */
   --rq-mark: 22px;
   --rq-words: calc(var(--rq-mark) + var(--space-2));
+  /* The column of the mark of how it ended: its own 16, or the face's or mark's over it. */
+  --rq-end: 16px;
+}
+.rq:has(> .rq__head > .rq__face, > .rq__well > .rq__logo, .proposal-row) {
+  --rq-end: var(--rq-mark);
 }
 [data-theme="dark"] .rq {
   --card-sky-opacity: 0.4;
@@ -67,6 +72,10 @@
 .ac-msg:not([data-faces="false"]) .rq__face,
 .ib-read .rq__face {
   display: none;
+}
+:is(.ac-msg:not([data-faces="false"]), .ib-read) .rq:not(:has(> .rq__well > .rq__logo, .proposal-row)),
+.rq .rq__item {
+  --rq-end: 16px;
 }
 /* A close at the line's end (a choice card's ×): its 32 square centred on the 22 line without making it taller, its ×
    on the card's padding line (`.ac-acts`). */
@@ -769,7 +778,10 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 /* What it says under that line and what can still be done about it, on the words' edge (past the mark). */
 .rq__result-note,
 .rq__result-acts {
-  padding-inline-start: calc(16px + var(--icon-gap));
+  padding-inline-start: calc(var(--rq-end) + var(--icon-gap));
+}
+.rq__result-line > .rq__result-mark {
+  margin-inline: calc((var(--rq-end) - 16px) / 2);
 }
 .rq__result-note {
   font-size: var(--text-sm);
@@ -785,12 +797,10 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   row-gap: var(--space-2);
   margin-top: var(--space-1);
 }
-/* Under what it is about with its mark, or rows with faces, the result's mark takes their column: its words start on theirs. */
-.rq:has(> .rq__well > .rq__logo, .proposal-row) .rq__result-mark {
-  margin-inline: calc((var(--rq-mark) - 16px) / 2);
-}
-.rq:has(> .rq__well > .rq__logo, .proposal-row) :is(.rq__result-note, .rq__result-acts) {
-  padding-inline-start: var(--rq-words);
+/* A ghost at the card's end reads as a line of text: its button's air stands in for the room over and under it. */
+:not(.rq__item) > .rq__result > .rq__result-acts:has(.ac-btn--ghost) {
+  margin-top: 0;
+  margin-bottom: calc(-1 * var(--space-1));
 }
 /* When it runs or ran, under the pill on its words' edge (past the mark), quiet. */
 .rq-done__note {

@@ -57,7 +57,7 @@ const row = (id: string, over: Partial<Proposal> = {}): Proposal => ({
   ...over,
 });
 
-const withCard = (state: FakeState, rows: Proposal[], card: Record<string, unknown>, body: string) => {
+const withCard = (state: FakeState, rows: Proposal[], card: Record<string, unknown>, body: string, meta = {}) => {
   withRightHand(state);
   seedDm(state, { type: "agent", id: LODI_ID });
   state.proposals.push(...rows);
@@ -69,7 +69,7 @@ const withCard = (state: FakeState, rows: Proposal[], card: Record<string, unkno
     body,
     mentionedAgentIds: [],
     agentRunId: null,
-    meta: { actionCard: { kind: "rule_choice", forUserId: "u-walter", ...card } },
+    meta: { actionCard: { kind: "rule_choice", forUserId: "u-walter", ...card }, ...meta },
     createdAt: new Date(Date.now() - 60_000).toISOString(),
   };
   state.messages.push(message);
@@ -97,10 +97,14 @@ const ending = (c: HTMLElement) => c.querySelector(".rq__result-text")?.textCont
 
 describe("a rule for every agent", () => {
   test("Aplicar a todos accepts the row as the viewer; Só Ada refuses it", async () => {
-    const { state } = await go(withCard(seedState(), [row("r1")], spread, "Vale para todos?"));
-    // The rule itself and whom it was told are only in the message's words: they show above the card.
-    expect(document.querySelector('[data-message-id="m-rule"]')?.textContent).toContain("Vale para todos?");
+    const meta = { bodyCode: "rule_spread", bodyParams: { agent: "@ada", rule: "Responda em português.", total: 2 } };
+    const { state } = await go(withCard(seedState(), [row("r1")], spread, "Should that hold for all?", meta));
     const card = screen().getByRole("group", { name: "Uma regra para todos os agentes" });
+    // The card asks it whole, by the agent's name: the message's words aren't repeated above it.
+    expect(card.querySelector(".rq__lead")?.textContent).toBe(
+      "Você pediu a Ada: “Responda em português.”. Vale para todos os 2 agentes?",
+    );
+    expect(document.querySelector('[data-message-id="m-rule"]')?.textContent?.split("Você pediu").length).toBe(2);
     expect(within(card).getByRole("button", { name: "Só Ada" })).toBeTruthy();
     await click(within(card).getByRole("button", { name: "Aplicar a todos" }));
     expect(state.calls.filter((c) => c.method.startsWith("proposals.")).map((c) => [c.method, c.args[1]])).toEqual([

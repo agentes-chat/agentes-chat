@@ -740,7 +740,7 @@ export function AskCard({
             {answer ? (
               // Decided: how it ended, who did it and when, on one line in its state's color, where the buttons were.
               <Animated.View entering={reduced ? undefined : ANSWER_IN}>
-                <AskResult answer={answer} column={marked} />
+                <AskResult answer={answer} column={marked || (face && !headless)} />
               </Animated.View>
             ) : waits && !foot ? (
               // Someone else decides: who, where the buttons would be, at the card's left as the rest of its words.
@@ -828,7 +828,7 @@ export function WhereLine({ where, mark }: { where: string; mark?: ReactNode }) 
  * (green when it went through, red when a person refused or declined it, quiet when it was canceled or ran out), then
  * the time it ended when the answer has one; a quiet line under them (the reason, when one approved ahead goes out),
  * then what can still be done about it. Every request card (`AskCard`) and each request on a card of several say it the
- * same way. `column`: under what it is about with its mark, its own mark in that mark's column.
+ * same way. `column`: under a face or what it is about with its mark, its own mark in their column.
  */
 export function AskResult({ answer, column = false }: { answer: AskAnswer; column?: boolean }) {
   const c = useColors();
