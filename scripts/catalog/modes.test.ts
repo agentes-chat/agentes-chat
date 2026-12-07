@@ -8,6 +8,9 @@ test("every story gets the four modes; a tag adds its own, and only its own", ()
   expect(ids(["long-text"])).toEqual([...ids([]), "de-390"]);
   expect(ids(["mid-width"])).toEqual([...ids([]), "light-768", "light-1024"]);
   expect(ids(["mid-width", "long-text", "autodocs"])).toEqual([...ids([]), "de-390", "light-768", "light-1024"]);
+  expect(ids(["mid-width", "one-theme"])).toEqual(["light-1280", "light-390", "light-768", "light-1024"]);
+  // A fixed-size story is the same picture at every width.
+  expect(ids(["mid-width", "fixed-size"])).toEqual(["light-1280", "dark-1280"]);
 });
 
 test("the middle widths are desktop pages in light, each a size of its own", () => {
