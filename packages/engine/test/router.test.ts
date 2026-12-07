@@ -19,6 +19,7 @@ import {
   ROUTER_QUIET_MS,
   ROUTER_SLICE,
   RouterOutputError,
+  RouterSkip,
   type RouterStrategy,
   type RoutingCandidate,
   type RoutingInput,
@@ -31,7 +32,6 @@ import {
   WHY_LEAD_CALLED,
   WHY_YOU_WERE_CALLED,
 } from "../src";
-import { TYPING_GRACE_MS, typingLogFor } from "../src/burst";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -1043,28 +1043,62 @@ describe("what the router reads, and a person's messages in a row", () => {
     expect(thread.reduce((n, l) => n + l.body.length, 0)).toBeLessThanOrEqual(ROUTER_SLICE.chars);
   });
 
-  test("two messages within 2 s get one decision, on both, once the person stops", async () => {
-    f = await setup();
-    const { strategy, inputs } = judge();
+  test("'o build quebrou' then 'de novo' a moment later: decided at once, one run and one answer that read both", async () => {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let called = () => {};
+    const firstCall = new Promise<void>((resolve) => {
+      called = resolve;
+    });
+    const requests: string[] = [];
+    f = await setup({
+      reply: (req, call) => {
+        requests.push(JSON.stringify(req.messages));
+        if (call > 1) return { chunks: ["Rodei de novo: o build passou."] };
+        called();
+        return { chunks: ["Oi! Em que posso ajudar?"], hold: released };
+      },
+    });
+    const inputs: RoutingInput[] = [];
+    const strategy: RouterStrategy = {
+      name: "sure",
+      async decide(input) {
+        inputs.push(input);
+        return { agents: [{ agentId: f.agent.id, score: 0.95 }], needsAgent: 0.95 };
+      },
+    };
     const handlers = createJobHandlers({
       ...f.jobDeps,
-      router: { enabled: true, model: "claude-haiku-5-5", strategy, quietMs: 600 },
+      router: { enabled: true, model: "claude-haiku-5-5", strategy, quietMs: ROUTER_QUIET_MS },
     });
     const events = f.listen(f.general.id);
-    await post("o build quebrou");
+    const first = await post("o build quebrou");
     const draining = drainOutbox(f.db, handlers);
-    await Bun.sleep(150);
+    // Routed and thinking before the person's next message: nothing waited for it.
+    const late = Bun.sleep(1000).then(() => Promise.reject(new Error("the first model call waited")));
+    await Promise.race([firstCall, late]);
     const second = await post("de novo");
+    release();
     await draining;
     await drainOutbox(f.db, handlers);
-    expect(inputs.map((i) => i.message.body)).toEqual(["o build quebrou\nde novo"]);
-    // Ana is alone here with Dev: what she writes to the room is for it.
-    expect(inputs[0]?.aloneWith).toBe("dev");
+    expect(inputs.map((i) => i.message.body)).toEqual(["o build quebrou"]);
     const decisions = await f.db.select().from(schema.routingDecisions);
-    expect(decisions.map((d) => d.messageId)).toEqual([second.id]);
-    // The receipt is under the last message only.
-    const routed = events.filter((e) => e.type === "message.routed") as unknown as { messageId: string }[];
-    expect(routed.map((e) => e.messageId)).toEqual([second.id]);
+    expect(decisions.map((d) => d.messageId)).toEqual([first.id]);
+    // The follow-up joined the run (the floor), which read it before answering once.
+    const runs = await f.db.select().from(schema.agentRuns);
+    expect(runs.map((r) => [r.agentId, r.trigger, r.triggerMessageId, r.status])).toEqual([
+      [f.agent.id, "router", first.id, "done"],
+    ]);
+    expect(runs[0]?.pendingMessageIds).toEqual([]);
+    expect(requests.at(-1)).toContain("de novo");
+    const read = events.filter((e) => e.type === "agent.run.read") as unknown as { messageIds: string[] }[];
+    expect(read.flatMap((e) => e.messageIds)).toContain(second.id);
+    const said = (await listMessages(f.db, f.owner.id, f.org.id, f.general.id)).filter(
+      (m) => m.author.type === "agent",
+    );
+    expect(said.map((m) => m.body)).toEqual(["Rodei de novo: o build passou."]);
   });
 
   test("long messages, then a question right after them: every step reads the question", async () => {
@@ -1350,13 +1384,16 @@ describe("named agents, a lone agent's follow-ups and system lines", () => {
     return ada;
   }
 
-  test("naming exactly one agent, with no typing since, skips the quiet wait; anything else waits it", async () => {
+  test("a person's message is decided at once, typing or not; their next message already here decides for both", async () => {
     f = await setup();
-    await withAda();
-    const log = typingLogFor(f.pubsub);
-    expect(log).toBeDefined();
-    const timed = async (body: string, typing = false) => {
-      const m = await say(body);
+    const ada = await withAda();
+    const sure = quiet({ agents: [{ agentId: ada.id, score: 0.95 }], needsAgent: 0.95 }).strategy;
+    const handlers = createJobHandlers({
+      ...f.jobDeps,
+      router: { enabled: true, model: "claude-haiku-5-5", strategy: sure, quietMs: ROUTER_QUIET_MS },
+    });
+    const decided = async (body: string, typing = false) => {
+      const m = await post(body);
       if (typing)
         await f.pubsub.publish(typingTopic, {
           type: "user.typing",
@@ -1365,26 +1402,25 @@ describe("named agents, a lone agent's follow-ups and system lines", () => {
           userId: f.owner.id,
           ttlMs: 6000,
         });
-      await route(quiet().strategy, m.id, { quietMs: ROUTER_QUIET_MS, quietByTyping: true, pubsub: f.pubsub });
-      // From the message's own time, which the router's wait counts from: on a slow machine the insert before the
-      // call takes tens of milliseconds, which a clock started after it would take off the wait.
-      return Date.now() - m.createdAt.getTime();
+      await drainOutbox(f.db, handlers, { skipKinds: ["agent_run.execute"] });
+      // Its run done, the next message is the router's again (not the floor's).
+      await f.db.update(schema.agentRuns).set({ status: "done" });
+      return Date.now() - new Date(m.createdAt).getTime();
     };
-    expect(await timed("ada, como vai a campanha")).toBeLessThan(TYPING_GRACE_MS - 200);
-    expect(await timed("alguém viu a campanha")).toBeGreaterThanOrEqual(TYPING_GRACE_MS - 50);
-    expect(await timed("ada e dev, a campanha")).toBeGreaterThanOrEqual(TYPING_GRACE_MS - 50);
-    // Still typing after it: more is on its way, so the whole window.
-    expect(await timed("ada, olha isso", true)).toBeGreaterThanOrEqual(ROUTER_QUIET_MS - 300);
+    // From the message's own time: what the router took, the insert's jobs and its own reads included. A wait would be
+    // the quiet window at least (or the typing's 6 s): under it is at once, however busy the machine (a fixed 400 ms
+    // failed on a loaded CI runner at 573).
+    expect(await decided("alguém viu a campanha")).toBeLessThan(ROUTER_QUIET_MS);
+    expect(await decided("ada, olha isso", true)).toBeLessThan(ROUTER_QUIET_MS);
+    const execute = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
+    expect(execute).toHaveLength(2);
+    for (const job of execute) expect(Number(job.payload.routerMs)).toBeLessThan(ROUTER_QUIET_MS);
     // Not waited for, the person's next message already here still decides for both.
     const first = await say("ada, olha isso", 1);
     await say("o relatório de ontem");
-    const res = await route(quiet().strategy, first.id, {
-      quietMs: ROUTER_QUIET_MS,
-      quietByTyping: true,
-      pubsub: f.pubsub,
-    });
+    const res = await route(quiet().strategy, first.id, { quietMs: ROUTER_QUIET_MS });
     expect(res.skipped).toBe("continued");
-  }, 20_000);
+  });
 
   test("a message naming several agents and no person goes to each of them, unless it speaks to one", async () => {
     f = await setup();
@@ -1499,6 +1535,52 @@ describe("named agents, a lone agent's follow-ups and system lines", () => {
     await leadIs(ada.id);
     const again = await byAgent(ada.id, "dev, e os de abril, você revisa?", 0);
     expect((await route(step.strategy, again.id)).skipped).toBe("lead_spoke");
+  });
+
+  test("with no step to read the room (AI plans only), what is said to it goes to the responsible agent", async () => {
+    f = await setup();
+    const ada = await withAda();
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: bia.id });
+    const none: RouterStrategy = {
+      name: "none",
+      decide: async () => {
+        throw new RouterSkip();
+      },
+    };
+    const before = await say("alguém sabe quando vence o certificado do site?", 50);
+    expect(await route(none, before.id)).toMatchObject({ selected: [], reason: "mention_needed" });
+    await leadIs(ada.id);
+    const room = await say("e o domínio, alguém sabe quando vence?", 40);
+    expect((await route(none, room.id)).selected).toEqual([ada.id]);
+    expect(await reasonOf(room.id)).toBe("lead; default");
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.status, "queued"));
+    // An ok, or what names another agent, still needs an @.
+    const thanks = await say("valeu", 30);
+    expect(await route(none, thanks.id)).toMatchObject({ selected: [], reason: "mention_needed" });
+    const toDev = await say("dev, quando foi o último deploy?", 20);
+    expect(await route(none, toDev.id)).toMatchObject({ selected: [], reason: "mention_needed" });
+  });
+
+  test("with no step to read the room, the responsible agent's picks stop at the hour's cap, and the decision says so", async () => {
+    f = await setup();
+    const ada = await withAda();
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: bia.id });
+    const none: RouterStrategy = {
+      name: "none",
+      decide: async () => {
+        throw new RouterSkip();
+      },
+    };
+    await leadIs(ada.id);
+    for (let i = 0; i < DEFAULT_PICKS_PER_HOUR; i++) {
+      const asked = await say(`alguém pode ver o item ${i} da lista?`, 60 - i);
+      expect((await route(none, asked.id)).selected).toEqual([ada.id]);
+    }
+    const capped = await say("e o último item, alguém pode ver?", 0);
+    expect(await route(none, capped.id)).toMatchObject({ selected: [], reason: "mention_needed" });
+    expect(await reasonOf(capped.id)).toBe("default cap");
   });
 
   test("a default pick goes to the responsible agent, but not while it is at work here", async () => {

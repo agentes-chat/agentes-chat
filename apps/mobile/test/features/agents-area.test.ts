@@ -32,9 +32,13 @@ describe("Agents", () => {
   });
 
   test("a message's mentions and a new @ read every agent, unlisted ones too: they still name it and hold its @", () => {
-    for (const file of ["chat/EventLine.tsx", "chat/MessageRow.tsx"])
-      expect(src(file)).toContain("agentsByAnyHandle([...dir.agentById.values()])");
-    expect(src("chat/MessageSpans.tsx")).toContain("mentionTint(handle, [...agentById.values()], scheme)");
+    expect(src("chat/EventLine.tsx")).toContain("agentsByAnyHandle([...dir.agentById.values()])");
+    // A row's fold of a message between agents finds them among every agent, once per directory.
+    expect(src("chat/MessageRow.tsx")).toContain("rowTalkOf(m, t, language, names, dir.agentById)");
+    expect(src("chat/row-text.ts")).toContain("const byHandle = agentsByHandleIn(agentById);");
+    // A text's mention finds every agent by its handles once per directory (`agentsByHandleIn`), unlisted ones too.
+    expect(src("chat/MessageSpans.tsx")).toContain("mentionTintIn(handle, agentsByHandleIn(agentById), scheme)");
+    expect(src("chat/logic.ts")).toContain("const made = agentsByAnyHandle([...agentById.values()]);");
     for (const file of ["agents/AgentEditScreen.tsx", "agents/NewAgentScreen.tsx"])
       expect(src(file)).toContain("takenHandles([...dir.agentById.values()],");
   });
@@ -64,12 +68,13 @@ describe("an agent's profile", () => {
     expect(screen.indexOf("{forYou.data ? (")).toBeLessThan(screen.indexOf("mobile.intentAgents.did.empty"));
   });
 
-  test("Chat opens a conversation it knows at once, else spins and takes no second tap", () => {
+  test("the message field and Ask for access open a conversation it knows at once, else wait and take no second tap", () => {
     const screen = src("agents/AgentProfileScreen.tsx");
     expect(screen).toContain("if (opening) return;");
     expect(screen).toContain("const known = dms.data?.find(");
     expect(screen).toMatch(/if \(known\) \{\s+router\.push\(chatHref\(known\.channelId\)\);/);
-    expect(screen.match(/loading=\{opening\}/g)).toHaveLength(2);
+    expect(screen.match(/loading=\{opening\}/g)).toHaveLength(1);
+    expect(screen).toContain("busy={opening}");
     expect(screen).toContain(".finally(() => setOpening(false));");
   });
 
@@ -138,7 +143,8 @@ describe("saving forms", () => {
     // One toast for the result, one for a failure.
     expect(setup.match(/toast\(\{/g)).toHaveLength(2);
     expect(setup).toContain('...(rest.length > 0 ? { subtitle: rest.join(" ") } : {}),');
-    expect(setup).toMatch(/loading=\{busy\}\s+disabled=\{chosen\.length === 0\}/);
+    // It waits too while the preview of another AI is on its way.
+    expect(setup).toMatch(/loading=\{busy\}\s+disabled=\{chosen\.length === 0 \|\| preview\.isPlaceholderData\}/);
   });
 
   test("a device code's Copied says Copy again after a moment, with a tap of success; Start spins in place", () => {
@@ -152,12 +158,12 @@ describe("saving forms", () => {
   });
 
   test("Next goes on to the next field, the keyboard up between them", () => {
+    // The new agent's card: Next on its name goes on to what it will do (its @ follows the name, ADR 0164).
     const create = src("agents/NewAgentScreen.tsx");
     expect(create).toMatch(
-      /returnKeyType="next"\s+submitBehavior="submit"\s+onSubmitEditing=\{\(\) => \{\s+toHandle\.current = true;\s+nameDone\(\);/,
+      /returnKeyType="next"\s+submitBehavior="submit"\s+onSubmitEditing=\{\(\) => \{\s+nameDone\(\);\s+whatField\.current\?\.focus\(\);/,
     );
-    expect(create).toContain("handleField.current?.focus();");
-    expect(create).toContain("ref={handleField}");
+    expect(create).toContain("ref={whatField}");
     expect(src("agents/HandleInput.tsx")).toContain("ref={ref}");
     const suggest = src("members/SuggestPerson.tsx");
     expect(suggest).toMatch(/returnKeyType="next"\s+submitBehavior="submit"/);
@@ -177,9 +183,13 @@ describe("members", () => {
     expect(src("members/JoinRequestsScreen.tsx")).toContain("<LoadFailed");
   });
 
-  test("Remove and Leave confirm at once: what goes with the person is read as the row's menu opens", () => {
+  test("Remove and Leave confirm at once: what goes with the person is read as the finger lands on the row's menu", () => {
     const page = src("members/MembersPage.tsx");
-    expect(page).toContain("if (removes) void qc.prefetchQuery(removalQuery(api, orgId, m.userId));");
+    expect(page).toContain(
+      "const willOpen = useLatest((m: Person) => void qc.prefetchQuery(removalQuery(api, orgId, m.userId)));",
+    );
+    expect(page).toContain("...(removable ? { onOpen: () => onOpen(m) } : {}),");
+    expect(src("../ui/Grouped.tsx")).toContain("{...(actions.onOpen ? { onTouchStart: actions.onOpen } : {})}");
     expect(page).toContain("preview = await qc.fetchQuery(removalQuery(api, orgId, m.userId));");
     expect(page).not.toContain("staleTime: 0");
   });
@@ -270,8 +280,13 @@ describe("the agents' pages on the phone's standards", () => {
     expect(imp).not.toContain("<Toggle");
     const create = src("agents/NewAgentScreen.tsx");
     expect(create).toMatch(/label=\{t\("approval\.refuse"\)\}\s+danger/);
-    // Back and Continue pinned under the step's scroll in the app's bottom bar, as a settings page's one action.
-    expect(create).toContain("<BottomBar bottom={insets.bottom}>");
+    // Back and Continue pinned under the step's scroll in the app's bottom bar, as a settings page's one action. The
+    // keyboard's padding raises it by the keyboard's whole height (measured where the view sits, under Android's opaque
+    // bar): Android's snackbar keeps over it there too.
+    expect(create).toContain(
+      '<KeyboardAvoidingView behavior="padding" automaticOffset={Platform.OS === "android"} style={styles.fill}>',
+    );
+    expect(create).toContain("<BottomBar bottom={insets.bottom} ridesKeyboard>");
     expect(src("agents/LookPicker.tsx")).not.toContain("export function LookPicker(");
     // The fields are only ever rows of a grouped list: no loose bordered look-alike left behind.
     for (const field of ["agents/RoleInput.tsx", "agents/HandleInput.tsx"])

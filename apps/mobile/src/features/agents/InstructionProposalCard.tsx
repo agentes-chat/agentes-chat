@@ -1,4 +1,12 @@
-import { keys, type Message, type Proposal, useCardProposals, useUndoProposal } from "@agenteschat/client";
+import {
+  keys,
+  type Message,
+  type Proposal,
+  useApplyProposal,
+  useCardProposals,
+  useUndoProposal,
+} from "@agenteschat/client";
+import { upperFirst } from "@agenteschat/client/lib/format";
 import {
   appLabel,
   type ChangedLine,
@@ -49,7 +57,7 @@ export function InstructionProposalCard({ ids }: { ids: string[] }) {
 
 /** The card for rows already read (the history of agents' improvements reads them all at once, not one per card). */
 export function ProposalRowsCard({ id, rows }: { id: string; rows: Proposal[] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory();
   const when = useWhen();
@@ -87,17 +95,10 @@ export function ProposalRowsCard({ id, rows }: { id: string; rows: Proposal[] })
               <Text variant="footnote" tone="muted">
                 {outcome.words}
               </Text>
-              {outcome.why ? (
-                <Text variant="footnote" tone="faint">
-                  {outcome.why}
-                </Text>
-              ) : null}
+              <ReviewWhy why={outcome.why} />
+              {/* Under the words, at their start: never beside them (`row`). */}
+              {p.undoable ? <UndoProposal id={p.id} row /> : p.applicable ? <ApplyProposal id={p.id} row /> : null}
             </View>
-            {p.undoable ? (
-              <View style={styles.line}>
-                <UndoProposal id={p.id} row />
-              </View>
-            ) : null}
           </View>
         );
       })}
@@ -119,7 +120,11 @@ export function ProposalRowsCard({ id, rows }: { id: string; rows: Proposal[] })
           words: single.words,
           time: single.at ? when.short(single.at) : undefined,
           note: single.why,
-          actions: only.undoable ? <UndoProposal id={only.id} /> : null,
+          actions: only.undoable ? (
+            <UndoProposal id={only.id} />
+          ) : only.applicable ? (
+            <ApplyProposal id={only.id} />
+          ) : null,
         }
       : null;
   return (
@@ -135,7 +140,8 @@ export function ProposalRowsCard({ id, rows }: { id: string; rows: Proposal[] })
         only
           ? {
               tile: <IconTile name={only.target.type === "agent_access" ? "bolt" : "file"} size={20} bare />,
-              title: proposalTarget(t, only, agentName, org ?? orgName),
+              // Written to follow "propõe ·", lowercase in most languages: a title starts with a capital.
+              title: upperFirst(proposalTarget(t, only, agentName, org ?? orgName), i18n.language),
               detail:
                 only.target.type === "agent_role"
                   ? t("proposals.roleLine", { from: only.before, to: only.after })
@@ -160,8 +166,23 @@ export function ProposalRowsCard({ id, rows }: { id: string; rows: Proposal[] })
 }
 
 /**
+ * A row's review line under how it ended, at most `WHY_LINES` lines: the whole of it shows with the change alone (its
+ * card in Agent improvements, where the line is the card's note).
+ */
+export const WHY_LINES = 3;
+
+export function ReviewWhy({ why }: { why: string | null }) {
+  return why ? (
+    <Text variant="footnote" tone="faint" numberOfLines={WHY_LINES}>
+      {why}
+    </Text>
+  ) : null;
+}
+
+/**
  * Undo on a change that was applied (ADR 0219), by whoever may make it: the row comes back undone, and the agents are
- * read again (what it put back). `row`: the word at a row's side, as a list's; else the card's ghost button.
+ * read again (what it put back). `row`: the word under a row's words, at their start (`styles.under`); else the card's
+ * ghost button.
  */
 export function UndoProposal({ id, row = false }: { id: string; row?: boolean }) {
   const { t } = useTranslation();
@@ -175,9 +196,36 @@ export function UndoProposal({ id, row = false }: { id: string; row?: boolean })
       onError: failed,
     });
   return row ? (
-    <RowAction strong label={t("teamWeek.undo")} disabled={undo.isPending} onPress={onPress} />
+    <View style={styles.under}>
+      <RowAction strong label={t("teamWeek.undo")} disabled={undo.isPending} onPress={onPress} />
+    </View>
   ) : (
     <Button variant="ghost" size="card" label={t("rightHand.card.undo")} loading={undo.isPending} onPress={onPress} />
+  );
+}
+
+/**
+ * "Apply anyway" on a change the agent's review left out, by whoever may make it: applied as them, the row then reads
+ * applied by them. `row`: the word under a row's words, at their start (`styles.under`); else the card's ghost button.
+ */
+export function ApplyProposal({ id, row = false }: { id: string; row?: boolean }) {
+  const { t } = useTranslation();
+  const { orgId } = useOrg();
+  const failed = useFailed();
+  const apply = useApplyProposal(orgId);
+  const onPress = () => apply.mutate(id, { onError: failed });
+  return row ? (
+    <View style={styles.under}>
+      <RowAction strong label={t("proposals.applyAnyway")} disabled={apply.isPending} onPress={onPress} />
+    </View>
+  ) : (
+    <Button
+      variant="ghost"
+      size="card"
+      label={t("proposals.applyAnyway")}
+      loading={apply.isPending}
+      onPress={onPress}
+    />
   );
 }
 
@@ -230,9 +278,14 @@ function SettingChange({ p }: { p: Proposal }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  /** A row's first line, as tall as its Undo: the face, the name and Undo sit centered on it. */
+  /** A row's first line: the face and the name sit centered on it. */
   line: { minHeight: 28, justifyContent: "center" },
   fill: { flex: 1, minWidth: 0, gap: 4 },
   bold: { fontWeight: "600" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  /**
+   * A row's action under its words, at their start: its word's ink on their edge (RowAction pads the word 4 each side).
+   * Beside them it took half the row, and a long why wrapped every two or three words.
+   */
+  under: { alignSelf: "flex-start", marginLeft: -4 },
 });

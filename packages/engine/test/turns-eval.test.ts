@@ -125,10 +125,17 @@ const size = (r: ModelRequest) =>
  * promise, a running command, a rule to save), where a result no call of this turn made came from, no list of what's
  * missing and the other ways in after a closed one add 165 (50,741; 51,188 on the Cloud), and `say_now` once more for a
  * message that corrects or adds to the task (ADR 0207 addendum of 2026-11-24) adds 63 (50,804; 51,251 on the Cloud), and
- * a progress line per new phase of long work (ADR 0207 addendum of 2026-11-24b) adds 42 (50,846; 51,293 on the Cloud);
- * the ceiling leaves a little room above them.
+ * a progress line per new phase of long work (ADR 0207 addendum of 2026-11-24b) adds 42 (50,846; 51,293 on the Cloud),
+ * and work set out in steps being the agent's to finish (its line in "# How you work") adds 271 (51,564 on the Cloud),
+ * and code for a platform the agent can't run (its line in "# How you work", `write_file`'s syntax check and `append`)
+ * adds 389 (51,953 on the Cloud), and a connected app's tools before its site in the browser adds 112 (52,065 on the
+ * Cloud), and the chart line naming a bar's columns and stacks and drawing the style asked for adds about 400 (52,464
+ * on the Cloud), and the short map of the app every agent reads (`PRODUCT_TOUR`) adds 291 (52,755 on the Cloud), and
+ * that a rule or memory never stops an approval card, only "Aprovar sempre" or the level a person applies
+ * (`STOP_ASKING_LINE`, and a word of it on `remember`), adds about 300 (53,052 on the Cloud); the ceiling leaves a
+ * little room above them.
  */
-const OI_CEILING_CHARS = 51_350;
+const OI_CEILING_CHARS = 53_110;
 
 test("a DM 'oi' stays under the size ceiling", async () => {
   const [request] = await play(TURNS.find((t) => t.id === "greet-dm") as ScriptedTurn);

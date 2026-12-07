@@ -22,6 +22,7 @@ import { isAgentOnlyDm, personAgentDmKey } from "../dms";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { type Judge, triesToChangePermissions } from "../judge";
 import { can, getMembership, type Membership, requirePermission } from "../organizations";
+import { enqueue } from "../outbox";
 import { hasContact } from "../outside";
 import { isRightHandId, rightHandId } from "../right-hand";
 import { enqueueIndex, userVisibleChannels } from "../search";
@@ -237,12 +238,39 @@ export const howToSql = () =>
   sql`(${contextItems.kind} = 'note' and ${HOW_TO_WORD} = any(string_to_array(${contextItems.subjectKey}, ' ')))`;
 
 /** A text's words: lower case, accents and punctuation removed. */
-const wordList = (text: string) =>
+export const wordList = (text: string) =>
   text
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
     .match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** `text`'s words appear in `within` side by side, in order: case, accents, punctuation and markdown don't count. */
+export function saysWords(within: string, text: string) {
+  const words = wordList(text).join(" ");
+  return words.length > 0 && ` ${wordList(within).join(" ")} `.includes(` ${words} `);
+}
+
+/**
+ * `text` is whole sentences of `within` (`saysWords`, starting and ending where a sentence, a clause after a colon or
+ * a line does): a part of a sentence could leave out the words that change what it says ("não mande …").
+ */
+export function saysSentences(within: string, text: string) {
+  const words = wordList(text).join(" ");
+  if (!words) return false;
+  const parts = within
+    .split(/[.!?;:\n。！？；：]+/u)
+    .map((p) => wordList(p).join(" "))
+    .filter(Boolean);
+  return parts.some((_, i) => {
+    let run = "";
+    for (const part of parts.slice(i)) {
+      run = run ? `${run} ${part}` : part;
+      if (run.length >= words.length) return run === words;
+    }
+    return false;
+  });
+}
 
 /** Subject key: its words, once each, sorted. */
 export function normalizeSubject(subject: string) {
@@ -368,8 +396,22 @@ export async function insertContextItem(tx: Executor, input: NewContextItem): Pr
   await enqueueIndex(tx, { orgId: input.orgId, kind: "context_item", sourceId: row.id });
   caches.contextPresence.delete(`${input.orgId}:`);
   if (row.kind === "rule" && row.agentId) caches.contextPresence.delete(rulesPresenceKey(row.orgId, row.agentId));
+  // A person's rule for one agent may hold for every agent: the right hand looks once the conversation moved on.
+  if (row.kind === "rule" && row.agentId && row.createdByKind === "person" && row.scopeType !== "person")
+    await enqueue(tx, {
+      orgId: row.orgId,
+      kind: RULE_SPREAD_JOB,
+      payload: { itemId: row.id },
+      dedupeKey: `${RULE_SPREAD_JOB}:${row.id}`,
+      runAt: new Date(Date.now() + RULE_SPREAD_DELAY_MS),
+      maxAttempts: 3,
+    });
   return row;
 }
+
+/** The right hand's look at a new rule (`right-hand-rules.ts`), queued with it. */
+export const RULE_SPREAD_JOB = "right_hand.rule_spread";
+const RULE_SPREAD_DELAY_MS = 15 * 60_000;
 
 /** Replaces `old` by a new version (history kept: `superseded_by`, archived). */
 export async function supersede(tx: Executor, old: ContextItem, next: NewContextItem): Promise<ContextItem> {

@@ -288,6 +288,8 @@ suggests one and makes the change as before.
   It is listed only for those agents, in runs a person can answer, and hidden in a session (`CODE_SESSION_HIDDEN_TOOLS`);
   "How you work" says when to use it only where it applies (`CODE_SESSION_LINE`). It talks, it doesn't work: it isn't
   a step of the reply's work, and a run that only suggested hasn't started the change.
+  "How you work" asks for it before `work_in_background`; a run that moved itself to the background first still
+  answers the person's request, so it may suggest, and its report carries the card where they asked.
 - The suggestion rides on the agent's reply (`meta.codeSuggestion`, as a mission's link does): the project, the title,
   the words of the message the run answered and who wrote them. The apps draw it as the chat's request card, kind
   `code` ("Sugere uma sessão de código"), with "Ver o pedido" opening those words, "Abrir sessão" and "Fazer aqui".
@@ -320,6 +322,24 @@ goes out as them: the commits are authored with their name and the host's no-rep
 branch is pushed with their token, and the pull request is opened with it. Their token stays on the server; the
 agent's computer gets a name and an address for that turn. A host refusing their token, a run nobody asked for or a
 person with no account there: the workspace's connection, as before (ADR 0227 §5).
+
+### 14. The plan pinned on top, as a mission's (addendum 2026-12-02)
+
+People follow a mission's progress by its plan's boxes. A session shows the same: the plan its CLI keeps (Claude Code's
+`TodoWrite`, Grok's `todo_write`, the whole list each time) is the session's, in the mission plan's words (`todo`,
+`doing`, `done`; a cancelled item leaves it), pinned over the conversation with the mission's look: whose plan, how
+far (the mission's strip), and its boxes. It folds to that one line. On the phone it stands where an open mission's
+card does, with the mission screen's steps. A session whose brain keeps no such list shows no plan.
+
+The executor keeps each list as its call lands, in order, on the session's row (`code_sessions.plan`, migration
+`0388_code_session_plan`); the same list again writes nothing, and a change tells the session's people
+(`code_session.updated`), so the plan moves live.
+
+Code: engine `cli-tools.ts` (`cliPlanOf`), `code-sessions.ts` (`recordCodeSessionPlan`, the view's `plan`),
+`executor.ts` (`keepPlan`); server `routes/app/code-sessions.ts`; client `code/types.ts` (`CodeSessionPlan`); web
+`components/code/CodePlan.tsx`, `missions/MissionBits.tsx` (`PlanBoxes`, shared with the mission's plan card),
+`code.css`; phone `features/coding/PlanCard.tsx`, `missions/PlanSteps.tsx` (shared with the mission screen),
+`chat/ChatScreen.tsx`.
 
 ## Consequences
 

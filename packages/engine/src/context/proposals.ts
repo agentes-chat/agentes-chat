@@ -50,6 +50,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { publishAgentsChanged, publishUserEvent } from "../events";
 import { cutText } from "../format";
 import type { Judge } from "../judge";
+import { ownTypedSql } from "../message-origin";
 import { notify, resolveNotifications } from "../notifications";
 import { can, type Membership, requirePermission } from "../organizations";
 import { enqueue } from "../outbox";
@@ -82,6 +83,7 @@ import {
   checkPermissionText,
   consolidateItem,
   getContextItems,
+  isQuote,
   itemVisibleIn,
   itemWords,
   REFUSED_CHANGE,
@@ -142,8 +144,9 @@ export async function queueSettle(
 }
 
 /**
- * The message that started the run, when `userId` wrote it: the person's own words for a change they asked for. Null
- * for a notice, a colleague's message or anything an agent wrote.
+ * The message that started the run, when `userId` typed it in our apps (`ownTyped`, ADR 0250): the person's own words
+ * for a change they asked for, with the names of the files it attached. Null for a notice, a colleague's message, anything an agent wrote, and what was posted
+ * with a token, by an AI app or through a bridge (someone else's words may be in it).
  */
 export async function askedWords(
   db: Database,
@@ -152,17 +155,22 @@ export async function askedWords(
 ): Promise<string | null> {
   if (!userId || !ctx.triggerMessageId) return null;
   const [m] = await db
-    .select({ body: messages.body })
+    .select({ body: messages.body, meta: messages.meta })
     .from(messages)
     .where(
       and(
         eq(messages.orgId, ctx.orgId),
         eq(messages.id, ctx.triggerMessageId),
-        eq(messages.authorType, "person"),
+        ownTypedSql(),
         eq(messages.authorUserId, userId),
       ),
     );
-  return m?.body ?? null;
+  if (!m) return null;
+  // What the message attached is part of the request ("install this skill" with its .zip): its files by name.
+  const files = Array.isArray(m.meta?.artifacts)
+    ? (m.meta.artifacts as { title?: unknown }[]).map((a) => a.title).filter((t): t is string => typeof t === "string")
+    : [];
+  return files.length > 0 ? `${m.body}\n(Attached: ${files.join(", ")})` : m.body;
 }
 
 /** The reason of a proposal whose agent gave none. */
@@ -207,6 +215,11 @@ export function isPromotable(item: ContextItem) {
   // Untrusted content and unverified lessons are never promoted (memory poisoning, echo chambers).
   if (item.trust !== "high" || !item.verified) return false;
   if (!["lesson", "preference", "decision", "fact"].includes(item.kind)) return false;
+  // A person's exact words (ADR 0167) are evidence for memory, never an instruction: pasted whole they'd be one long
+  // bullet of whatever they said.
+  if (isQuote(item)) return false;
+  // A fact about the work is what an agent remembers, not how it behaves: only the workspace's goes to its context.
+  if (item.kind === "fact" && item.agentId) return false;
   return (
     item.recurrence >= PROMOTION.minRecurrence ||
     (item.confidence >= PROMOTION.minConfidence && item.relevance >= PROMOTION.minRelevance)
@@ -328,6 +341,49 @@ export async function proposeFromItem(
   // The review rewrites the lesson as one short rule and applies it, or leaves it in memory (ADR 0219).
   await queueSettle(db, item.orgId, [proposal.id], "memory");
   return proposal;
+}
+
+/**
+ * A text change the right hand offers on its own card (`right-hand-rules.ts`): it waits for a person to pick it
+ * there and is never reviewed (no `queueSettle`). Returns the open row of the same change when there is one, and null
+ * when it was refused before, changes nothing or would make the text too long.
+ */
+export async function offerTextChange(
+  db: Database,
+  input: {
+    orgId: string;
+    target: "org_context" | "agent_instructions";
+    agentId: string | null;
+    current: string;
+    proposedText: string;
+    proposedByAgentId: string;
+    rationale: string;
+    itemIds?: string[];
+  },
+): Promise<Proposal | null> {
+  const { current, proposedText } = input;
+  const max = input.target === "org_context" ? TEXT_MAX.context : TEXT_MAX.instructions;
+  if (proposedText === current || proposedText.length > max) return null;
+  const row = {
+    orgId: input.orgId,
+    target: input.target,
+    agentId: input.agentId,
+    baseHash: sha256(current),
+    proposedText,
+    diff: lineDiff(current, proposedText),
+  };
+  const same = await sameChange(db, row, ["pending", "rejected"]);
+  if (same) return same.status === "pending" ? same : null;
+  const [p] = await db
+    .insert(contextProposals)
+    .values({
+      ...row,
+      proposedByAgentId: input.proposedByAgentId,
+      rationale: input.rationale,
+      itemIds: input.itemIds ?? [],
+    })
+    .returning();
+  return p ?? null;
 }
 
 /** Each person's one inbox row for the proposals waiting on them: it stays until none does. */
@@ -481,6 +537,13 @@ async function unsentHidden(db: Database, actorId: string, p: Proposal) {
   return !card || !(await userVisibleChannels(db, p.orgId, actorId)).includes(card.channelId);
 }
 
+/**
+ * Left out by the review (ADR 0219), and so still a person's to apply: a lesson stays in memory instead, a person's
+ * own refusal stands, and deleting an agent can't be put back, so that stays a delete made on the agent's page.
+ */
+export const leftOutByReview = (p: Pick<Proposal, "status" | "decidedByUserId" | "review" | "itemIds" | "settings">) =>
+  p.status === "rejected" && !p.decidedByUserId && !!p.review && p.itemIds.length === 0 && !deletes(p);
+
 async function mayDecide(db: Database, actorId: string, p: Proposal, known?: Membership, byReview = false) {
   const membership = known ?? (await requirePermission(db, actorId, p.orgId, "read"));
   // The review applies a row as someone who may make it, whether or not the person who asked sent it on (ADR 0219).
@@ -543,7 +606,7 @@ export async function listProposals(
   const shown = await proposalsShown(db, actorId, membership, all);
   const rows = can(membership, "review_memory") ? shown : await proposalsVisible(db, actorId, orgId, shown);
   const outdated = await outdatedIds(db, orgId, rows);
-  const out: (Proposal & { canDecide: boolean; undoable: boolean })[] = [];
+  const out: (Proposal & { canDecide: boolean; undoable: boolean; applicable: boolean })[] = [];
   // Who may put a change back depends on what kind of change it is and on which agent, not on the row: the history's
   // 200 rows ask once per kind (a settings row's lines differ, so each asks).
   const mayUndo = new Map<string, Promise<boolean>>();
@@ -560,22 +623,27 @@ export async function listProposals(
   for (const r of rows) {
     if (r.status === "pending" && (await unsentHidden(db, actorId, r))) continue;
     // What was applied may be put back by whoever may make it (ADR 0219); a deleted agent can't come back.
+    // Also what the review left out: whoever may make it applies it themselves.
     let undoable = false;
-    if (r.status === "accepted" && !deletes(r)) {
+    let applicable = false;
+    if ((r.status === "accepted" && !deletes(r)) || leftOutByReview(r)) {
       const key = undoKey(r);
       if (!mayUndo.has(key))
         mayUndo.set(
           key,
           mayDecide(db, actorId, r, membership, true).catch(() => false),
         );
-      undoable = await (mayUndo.get(key) as Promise<boolean>);
+      const may = await (mayUndo.get(key) as Promise<boolean>);
+      if (r.status === "accepted") undoable = may;
+      else applicable = may;
     }
-    if (outdated.has(r.id)) out.push({ ...r, status: "stale", canDecide: false, undoable: false });
+    if (outdated.has(r.id)) out.push({ ...r, status: "stale", canDecide: false, undoable: false, applicable: false });
     else
       out.push({
         ...r,
         canDecide: r.status === "pending" && (await mayDecide(db, actorId, r, membership)),
         undoable,
+        applicable,
       });
   }
   return out;
@@ -648,9 +716,10 @@ export async function decideProposal(
     deletion?: Omit<AgentDeletionDeps, "db" | "pubsub">;
     /**
      * Decided by the review (ADR 0219): `actorId` is who it is applied as, `agentId` the agent that applied it (null:
-     * a workspace-wide lesson no agent holds), `why` the review's line.
+     * a workspace-wide lesson no agent holds), `why` the review's line and `locale` the language it wrote it in for
+     * people (`reviewLanguage`).
      */
-    review?: { agentId: string | null; why: string | null };
+    review?: { agentId: string | null; why: string | null; locale?: string | null };
   } = {},
 ): Promise<Proposal> {
   const [p] = await db
@@ -659,9 +728,11 @@ export async function decideProposal(
     .where(and(eq(contextProposals.id, proposalId), eq(contextProposals.orgId, orgId)));
   if (!p) throw new NotFoundError("Proposal not found");
   const review = options.review;
-  if (!(await mayDecide(db, actorId, p, undefined, !!review)))
+  // What the review left out, whoever may make it still applies from its card.
+  const reapply = !review && decision === "accept" && leftOutByReview(p);
+  if (!(await mayDecide(db, actorId, p, undefined, !!review || reapply)))
     throw new ForbiddenError("Only the agent's owner or an admin can decide this");
-  if (p.status !== "pending") throw new ConflictError("This proposal was already decided");
+  if (p.status !== "pending" && !reapply) throw new ConflictError("This proposal was already decided");
   if (options.finalText !== undefined && isAgentSetting(p))
     throw new ValidationError("Only instructions and the workspace context can be edited before accepting");
   // A person may adjust the text before accepting; it still can't carry secrets or permission rules.
@@ -720,10 +791,11 @@ export async function decideProposal(
         decidedByUserId: review ? null : actorId,
         decidedByAgentId: review?.agentId ?? null,
         review: review?.why ?? null,
+        reviewLocale: review?.why ? (review.locale ?? null) : null,
         decidedAt: new Date(),
         ...(status === "accepted" ? { proposedText: finalText } : {}),
       })
-      .where(and(eq(contextProposals.id, proposalId), eq(contextProposals.status, "pending")))
+      .where(and(eq(contextProposals.id, proposalId), eq(contextProposals.status, p.status)))
       .returning();
     // Someone decided it while this waited for the agent: their decision stands.
     if (!row) throw new ConflictError("This proposal was already decided");
@@ -1165,7 +1237,7 @@ async function cardResult(db: Executor, proposerId: string, rows: Proposal[], vi
     reviewedAccepted &&
       `Applied after review: ${reviewedAccepted}. It is in effect now, even if your instructions above still show the old text (this notice wins until they refresh): say it is done in a line, without checking it.`,
     reviewedLeft &&
-      `Left out after review, not applied: ${reviewedLeft}. Don't propose it again unless someone asks; if a person asked for it, tell them why in a line.`,
+      `Left out after review, not applied: ${reviewedLeft}. Don't propose it again unless someone asks; if a person asked for it, tell them why in a line, and that whoever may make the change can apply it themselves from its card ("Apply anyway"), after a look at the change.`,
     accepted.lines &&
       `${accepted.who} accepted: ${accepted.lines}. It is already applied and in effect now, even if your instructions above still show the old text (this notice wins until they refresh): don't propose or check it, say so here in a line.`,
     refused.lines && `${refused.who} refused: ${refused.lines}. Don't propose it again unless someone asks.`,
@@ -1621,18 +1693,27 @@ export async function actingPerson(db: Database, p: Proposal): Promise<string | 
 }
 
 /**
- * The review left a change out (ADR 0219): it is not applied, its why stays on it, and the agent that proposed it in a
- * conversation hears why. A memory lesson stays in memory, never proposed again (`proposedAt`).
+ * The review left a change out (ADR 0219): it is not applied, its why stays on it, in `locale` for the people who read
+ * it (`reviewLanguage`), and the agent that proposed it in a conversation hears why. A memory lesson stays in memory,
+ * never proposed again (`proposedAt`). `cause`: what refused it in the server's own words, for the audit log alone.
  */
 export async function declineByAgent(
   deps: { db: Database; pubsub?: PubSub },
   p: Proposal,
   agentId: string | null,
   why: string,
+  locale: string | null = null,
+  cause?: string,
 ) {
   const [row] = await deps.db
     .update(contextProposals)
-    .set({ status: "rejected", decidedByAgentId: agentId, review: cutText(why, 500), decidedAt: new Date() })
+    .set({
+      status: "rejected",
+      decidedByAgentId: agentId,
+      review: cutText(why, 500),
+      reviewLocale: locale,
+      decidedAt: new Date(),
+    })
     .where(and(eq(contextProposals.id, p.id), eq(contextProposals.status, "pending")))
     .returning();
   if (!row) return;
@@ -1641,7 +1722,7 @@ export async function declineByAgent(
     actor: agentId ? { type: "agent", id: agentId } : { type: "system", id: null },
     action: "proposal.left_out",
     target: p.agentId ? { type: "agent", id: p.agentId } : { type: "organization", id: p.orgId },
-    details: { proposalId: p.id, target: p.target, review: row.review },
+    details: { proposalId: p.id, target: p.target, review: row.review, ...(cause ? { cause } : {}) },
   });
   await tellProposer(deps, row).catch(() => {});
   await settled(deps, row).catch(() => {});

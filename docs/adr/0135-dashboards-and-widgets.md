@@ -21,19 +21,23 @@ people than asked.
 ## Decision
 
 1. **A widget is a block, the agent that looks after it and a routine that redoes it in place.** Its data is a
-   `WidgetSpec` of one of six kinds: `kpi` (one number with its move, a note and a small trend), `goal` (progress to a
-   goal), `bars`, `line`, `list` (rows with a word each, `ok` or `warn`) and `text` (a few sentences). The spec is data
-   only, checked by one function every package shares (`validateWidgetSpec` in `@agenteschat/ui/widgets/spec`): the
-   kind's fields, text trimmed and clipped at a word's end, numbers finite, one value per label, at most 24 points,
-   8 rows, 6 sentences; a `note` is one short sentence of at most 140 characters (§17).
+   `WidgetSpec` of one of twelve kinds (§21): `kpi` (one number with its move, a note and a small trend), `stats` (two
+   to four numbers of one subject side by side), `goal` (progress to a goal), `bars`, `rank` (a ranking with bars lying
+   down), `line`, `days` (a number per day over weeks, as pixels), `status` (services and their last checks),
+   `funnel` (steps that lose people on the way), `share` (parts of a whole), `list` (rows with a word each, `ok` or
+   `warn`) and `text` (a few sentences). The spec is data only, checked by one function every package shares
+   (`validateWidgetSpec` in `@agenteschat/ui/widgets/spec`): the kind's fields, text trimmed and clipped at a word's
+   end, numbers finite, one value per label, at most 24 points, 8 rows, 6 sentences, half a year of days; a `note` is
+   one short sentence on one line, at most 72 characters, 28 on a 1-column card (§17).
    The person asks for a kind or `auto` (the agent picks). A chat chart reads as a widget (`chartBlockToWidgetSpec`:
    `number` → kpi, `bar` and `pie` → bars, `line` → line). Big numbers use the app's sans font, bold, tabular figures;
    charts are the chat's own drawing (a clean stroke in the agent's deep tone over a 2-pixel dither in its light tone).
-2. **A dashboard is a board of widgets.** Four columns on the web, two on the phone; a widget is S (1×1), M (2×1) or L
-   (2×2), and its place is one order on the board (`position`), packed by the grid. "Organize" drags to reorder and
+2. **A dashboard is a board of widgets.** Four columns on the web, two on the phone; a widget is S (one column), M (two)
+   or L (two, its charts drawn taller), and its place is one order on the board (`position`), packed by the grid as a
+   mosaic (§21): every card as tall as what it holds, never stretched to its row. "Organize" drags to reorder and
    changes sizes; the phone shows a 2-wide widget across the row. A board holds at most 24 widgets; a workspace at most
    200 boards (people's home boards apart).
-3. **Where a widget comes from.** "+ Widget" (beside "Organize", one pill in the board's head): the dialog is the
+3. **Where a widget comes from.** "+ Widget" (beside "Organize", small buttons in the page header: Início's and a board's): the dialog is the
    widget itself, and the card is the form. What to follow is written in its body (with three suggestions per agent,
    asked once a day of the workspace's cheap model from the agent's role and the connections it may read); the
    agent's face in its footer opens a dialog of the agents the person can talk to (each with its role and the
@@ -79,7 +83,7 @@ people than asked.
    `run.continue_forbidden`, and `wait.canContinue` says which), and any other wait is refused with its cause and when
    it picks up (`widget.waiting`, 409). Beside the cause, the one thing that ends it sooner, for who may do it: a higher
    budget (admins), another model for a model's own limit (its owner and admins), or its computer opened. A refresh
-   isn't long work by kind, so it pauses near the limit only once it grew long (ADR 0118, addendum of 2026-11-11). Each
+   is never long work, whatever its size, so it never pauses near the limit (ADR 0118, addendum of 2026-11-23). Each
    update or failure is kept with what it showed (`dashboard_widget_updates`, the latest 20), shown in the widget's
    panel. When the alert is on and the agent says its condition was met, the person who set the alert hears it in
    "Waiting on you" (`widget_alert`, waiting, one row per widget merging while open); never in the chat. A widget that
@@ -135,7 +139,8 @@ people than asked.
 13. **Live.** Ids only go out (`dashboard.changed`, `dashboard.widget` with the widget's status): a private or home
     board's events to its owner alone, any other's to the workspace, and a change that took a board away from people
     to everyone; the apps fetch what they may see again.
-14. **On the web.** Home shows "My Home" as the mural (§9) with Organize and "+" (a new widget) in its header; a
+14. **On the web.** Home shows "My Home" as the mural (§9) under no title of its own (the greeting is the page's one):
+    Organize, "+" (a new widget) and "Painéis" (Dashboards) sit in Início's page header; a
     board has no add tile of its own. "Dashboards" is always in the sidebar's "More" menu, like the task manager (no
     fixed row; the open page shows under "More" while you are on it), and in ⌘K; it opens the Dashboards page: "My
     Home", then the boards grouped "Workspace", "Your roles" and "Only yours", each with a dithered thumbnail of its
@@ -146,13 +151,22 @@ people than asked.
     what the agent reads), its latest updates, remove, and a composer to ask its agent for a change. Removing a
     widget, from anywhere, asks first: its routine stops and its history goes. Charts in messages get "Pin".
 15. **On the phone.** Dashboards open from the home screen: at the top of Chats, what Início shows (My Home, or the
-    board chosen for it, §18) heads a strip of its widgets, small and side by side, that scrolls sideways (with none
-    yet, one card asks for a widget), and "See all" at its end pushes the list, `/dashboards`. The tab bar is unchanged (Chats, Threads,
+    board chosen for it, §18) heads a strip of its widgets side by side, each at its size (a small one takes one
+    column, a medium or large one two, as on a board), that scrolls sideways (with none
+    yet, one card asks for a widget), and at its end "Add" (for who edits that board) beside "See all", which pushes the list, `/dashboards`. The tab bar is unchanged (Chats, Threads,
     Agents, Activity and Search): a sixth tab would push search out of Android's bar, which holds five at most. The
     list shows "My Home" first, then the same groups. Everything is a pushed screen with a back button, never a sheet:
     the list, a board (two columns, a 2-wide widget across the row), a widget (big, how it updates, history, remove,
-    ask for a change), a new widget (preview on top, text and suggestions, agent, format, schedule, alert, board),
+    ask for a change), a new widget (the card on top holds only its title and the ask with its suggestions; agent,
+    format, size, schedule, alert and board are rows under it, each a finger's target, and Test, then Add, sit at the
+    screen's foot over the keyboard: a form squeezed inside the card left 24-point controls on a phone),
     share and a new board.
+    A strip card is 152 points tall and breathes 16 all round, 8 under its title. Its text has four roles: the title a
+    label (13 semibold); what it shows leads (the number, a line's last value with its unit, a summary's first sentence
+    at 17 semibold); text at 15 (a list's rows, a summary's other sentences, quieter); the detail at 13 (the change
+    semibold, notes and times quieter). Sentences show only whole: one that doesn't fit isn't drawn and stays on the
+    widget's screen. A chart's unit is a word (at the title line's end on the strip), never a tag. Updating, waiting
+    and a failure are a mark beside a number or a goal's share, else at the title line's end.
 16. **Test before creating.** "+ Widget" asks the agent first and creates after: "Test" makes a draft
     (`dashboard_widgets.draft`) that its agent builds at once with real data, through the same refresh run as any
     widget (`update_widget`, a history row, failure reasons, its cost recorded); the card shows it building in place,
@@ -169,12 +183,14 @@ people than asked.
     (ADR 0053 §10): its routine's firing and its run take a person's slots, never the background ones, since its creator
     watches the preview. Pinning a chart needs no test: its data is already real. Agents' `create_widget` is unchanged.
 17. **Who names a widget, and notes that fit.** The ask is never the title. The agent names the widget on its first
-    build (a draft's test included): `update_widget` requires a short `title` then (at most 40 characters, sentence
-    case, in the person's language, no period at the end) and refuses a longer one rather than cutting it; it may rename
+    build (a draft's test included): `update_widget` requires a short `title` then (at most 20 characters, so a small
+    card on the phone shows it whole; sentence case, in the person's language, no period at the end) and refuses a longer one rather than cutting it; it may rename
     it again only on a change request, and never once a person named it (`dashboard_widgets.title_set_by_user`: a title
     given on create, a different title on confirm, or Rename). Until it is named the apps show a generic "New widget".
-    A `note` longer than one short sentence (140 characters) is a tool error the agent fixes; the apps clamp a note to
-    two lines with an ellipsis instead of cutting characters, and text the server keeps is clipped only at a word's end.
+    A `note` is what the agent says about the data, on one line of the card's foot beside its name: longer than its
+    card allows (72 characters, 28 on a 1-column card: `noteLimitFor`, the refresh run is told which) is a tool error
+    the agent fixes, never cut. A card narrowed later ends it in "…" and shows it whole on hover and in the panel;
+    text the server keeps is clipped only at a word's end.
 18. **A board on Início.** "Use on Home" in any board's menu shows that board on the person's Início instead of My
     Home, for them alone (`organization_members.home_dashboard_id`, `PUT …/dashboards/home-choice`); seeing the board
     is enough, since Início only shows it. The fixed tiles stay (they are My Home's), the board's widgets follow them,
@@ -186,7 +202,9 @@ people than asked.
     under the same access check, so a draft's is its creator's alone) carries `step`: the tool call its run is in (the
     name, the connected app's label and service, when it started; never the input), null between calls. The apps say it
     in the chat's own words for a call, never a tool's name, with the time it has taken and a Stop that deletes the
-    draft and keeps the ask; the draft's poll and its events refresh it. The run starts with what it needs in hand:
+    draft and keeps the ask; the draft's poll and its events refresh it. A board's list carries the same `step` on
+    each widget being built or updated, so a card's foot says it after the agent's name ("Atlas reading GitHub").
+    The run starts with what it needs in hand:
     on Claude Code, whose ToolSearch holds our tools back by default, the bridge's list marks `update_widget`, the web
     and the connected apps' reads (60 at most) to be listed from the first round (`widgetUpFront`), and its prompt
     forbids arithmetic and waiting in a shell.
@@ -220,6 +238,39 @@ people than asked.
     A widget's run that reaches its end without `update_widget` taking its data is told once, in the same run, that
     only that call reaches the widget (ADR 0097's one extra turn of a routine); still without it, it fails as
     `no_update`.
+21. **The card (2026-12).** Every card has the same parts in the same places, on the web and the phone: the small
+    title with when its data was read in its corner (the card's buttons take that corner under the pointer, the time
+    gone first); how a number moved on its own line; a chart's unit as a quiet word; a number's trend edge to edge,
+    as tall as the card's free height (no empty band between the number and its line), its dither faded out 10 over
+    the foot; and the agent's foot, one line on the card itself under a hairline, last on every card: its face, its
+    name and its note. The face has the same room over, under and beside it, the foot's height kept (16 on the web,
+    14 on a phone's board, 12 on its strip). Every line's dither, the chat's charts' too, starts in the line's own
+    cell, solid a few cells deep, and is cut on the curve, so it meets the stroke with no gap and no steps; a widget's
+    last point is a square ringed in the card's color. "Ask for a change" names its agent in the field's own chip.
+    The time, the numbers and the bars' ends close on one edge. Building or updating, a light in the agent's tone runs round the card's
+    edge and the foot says what the agent is doing (`step`, else building/updating), its face in its aura (ADR 0084 §25); a
+    first build shows the agent's dither wave, an update keeps the last data readable and only its trend breathes.
+    Under the pointer the card stays put and its agent, on its own with no tile, peeks over the top edge. A board is a mosaic: each card as
+    tall as what it holds up to a cap (then "See more"), heights in steps of 24 so cards that nearly match side by
+    side share one foot line and a taller card is taller by a step at least. The newer kinds draw in the agent's
+    tones: `stats` (each number with its move and trend), `rank` (fixed columns, so every bar starts and ends at the
+    same x), `days` (a column per week, months and weekdays in the reader's language, today outlined), `status` (one
+    grid for every row, the checks as ticks, the state in words in the attention tone), `funnel` (each step's bar the
+    first step's width: those who got there full, those that step lost light; its number at the edge, the share that
+    went on beside its name) and `share` (one bar cut in the agent's dither, densest first, and a legend in percent).
+22. **The agent comments on its data (2026-12).** The foot of §21 goes: what the agent says is a balloon right after
+    the block, in the chat's bubble tone (the ink at 6% on the card, 10% on dark), its face in its small tile inside
+    (16), one line ending in "…" with the whole sentence on hover (the panel shows it whole). Under a number it sits
+    right under it and how it moved, its corner by the number tight, and the trend runs after it edge to edge down to
+    the card's bottom, so a number's card is a step shorter (252 for 276 on the web); after any other block it closes
+    the card. Its name is read to a screen reader before its words, not shown: the face says who. Building or updating,
+    the balloon says the step. With nothing to say, its face and name close the card; a failure or a wait says why in
+    the same place, and no card has a hairline over its foot. On the phone the same balloon closes a board's card and
+    the strip's (16 both). The charts are lighter: the dither's cell is 1 point (2 before), its tones a step nearer the
+    card, solid 2 cells under the line and then thinning, near and far tones mixed on one threshold, out by the
+    bottom; the line is 1.5 on a card (1.8 in the chat, 2.25 big), the bars' tile 1 px and their edge 1. On the phone a trend that closes the card (under the balloon, or on a card with no foot of the agent's) runs into
+    the card's bottom edge with its dither held solid the last two rows and its end columns filled, so no empty band
+    is left under it; only over the agent at rest does it end 6 over it, thinned out by then.
 
 ## Consequences
 

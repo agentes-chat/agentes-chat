@@ -22,6 +22,7 @@ import {
   lockedByOwner,
   lockedText,
   newestUsage,
+  nextAccountOf,
   offersSignInAgain,
   orderAccounts,
   orderDrop,
@@ -37,6 +38,8 @@ import {
   planWordOf,
   removableLogins,
   reusableAccount,
+  shownLabel,
+  signedOutWhy,
   signInNote,
   signInOf,
   signInPlan,
@@ -458,6 +461,12 @@ describe("the computers' own sign-ins", () => {
     // To an admin on the computer its owner connected, always: only that person sees what its CLIs report.
     expect(ownSignInListed({ ...theirs, canUsePlans: false }, undefined, "codex")).toBe(true);
     expect(ownSignInListed({ ...nobodys, canUsePlans: false }, undefined, "codex")).toBe(false);
+    // Account-only brains (Antigravity / Gemini, Grok) never offer a computer's own sign-in (web and mobile).
+    for (const kind of ["antigravity", "grok"] as const) {
+      expect(ownSignInReady(theirs, computer({ own: { [kind]: { plan: "pro" } } }), kind)).toBe(false);
+      expect(ownSignInListed({ ...theirs, canUsePlans: false }, undefined, kind)).toBe(false);
+      expect(ownSignInListed({ ...theirs, brain: kind, account: null }, undefined, kind)).toBe(false);
+    }
   });
 
   test("the plan's word", () => {
@@ -502,8 +511,13 @@ describe("the computers' own sign-ins", () => {
     expect(unnamedAccount(own)).toBe(false);
     // An older server that doesn't say: the automatic name, read as such.
     expect(accountTitle(t, { ...own, named: undefined })).toBe("ana@acme.com");
-    // Someone else's (no email for the viewer) and a key account keep their name with the plan.
-    expect(accountTitle(t, { ...own, mine: false, email: null })).toBe("Claude 2 · Team");
+    // Someone else's (no email for the viewer) and a key account keep their name with the plan, an automatic one
+    // without its number.
+    expect(accountTitle(t, { ...own, mine: false, email: null })).toBe("Claude · Team");
+    expect(accountTitle(t, { ...named, mine: false, email: null })).toBe("Trabalho · Team");
+    expect(shownLabel({ label: "Claude 2", named: false })).toBe("Claude");
+    expect(shownLabel({ label: "Projeto 2", named: true })).toBe("Projeto 2");
+    expect(shownLabel({ label: "Claude 2" })).toBe("Claude 2");
     expect(accountSub({ ...own, mine: false, email: null })).toBeUndefined();
     const key = { ...own, label: "GLM Coding", plan: null, provider: "zai", keyHint: "MnOp", email: null };
     expect(accountTitle(t, key)).toBe("GLM Coding");
@@ -872,6 +886,30 @@ describe("an account's sign-ins, read from every login of it", () => {
     expect(signInNote(t, fine, false)).toBeNull();
     expect(againLogin(fine)?.id).toBe("d1");
   });
+
+  test("signed out by a refusal the computer saw: when and why, the CLI's words where its owner may read them", () => {
+    const at = "2026-12-04T12:00:00Z";
+    const now = new Date("2026-12-04T12:30:00Z");
+    const said = { at, httpStatus: 401, said: "OAuth token has been revoked." };
+    const [out] = groupPlans([team("e1", { usedBy: ["Ada"], status: "signed_out", signedOut: said })]);
+    if (!out) throw new Error("group");
+    const note = signInNote(t, out, false, "en");
+    expect(note?.state).toBe("out");
+    expect(note?.text).toStartWith("aiAccounts.page.signedOutWhy(");
+    expect(signedOutWhy(t, "en", { signedOut: said }, now)).toStartWith("aiAccounts.page.signedOutWhy(format.todayAt(");
+    expect(note?.text).toEndWith(",OAuth token has been revoked)");
+    expect(signedOutWhy(t, "en", { signedOut: { ...said, said: null } }, now)).toEndWith(
+      ",aiAccounts.page.refusedReasonHttp(401))",
+    );
+    expect(signedOutWhy(t, "en", { signedOut: { at, httpStatus: null, said: null } }, now)).toEndWith(
+      ",aiAccounts.page.refusedReason)",
+    );
+    expect(signedOutWhy(t, "en", { signedOut: null })).toBeNull();
+    // A key's refusal says to replace the key, never to sign in again.
+    const [key] = groupPlans([login("k2", { status: "signed_out", keyHint: "AbCd", signedOut: said })]);
+    if (!key) throw new Error("group");
+    expect(signInNote(t, key, true, "en")).toEqual({ state: "out", text: "aiAccounts.page.keyRefused" });
+  });
 });
 
 test("an order row of an account signed in once per agent shows its newest reading, not its first login's", () => {
@@ -879,4 +917,31 @@ test("an order row of an account signed in once per agent shows its newest readi
   const fresh = usage("2026-11-02T10:00:00Z", 20);
   expect(newestUsage([{ usage: old }, { usage: null }, { usage: fresh }])).toBe(fresh);
   expect(newestUsage([{ usage: null }])).toBeNull();
+});
+
+test("nextAccountOf: where a removed account's agents go, as the server picks it", () => {
+  const gemini = (id: string, over: Partial<MachineAccount & { machineId: string }> = {}) =>
+    login(id, {
+      kind: "antigravity",
+      provider: null,
+      keyHint: null,
+      shared: true,
+      email: `${id}@example.com`,
+      ...over,
+    });
+  const gone = [gemini("a")];
+  const others = [
+    gemini("out", { status: "signed_out" }),
+    gemini("one", { shared: false }),
+    gemini("theirs", { ownerId: "u_bo" }),
+    gemini("elsewhere", { machineId: "m2" }),
+    login("claude", { shared: true }),
+  ];
+  expect(nextAccountOf(gone, [...gone, ...others])).toBeNull();
+  // First in the order of use, the unplaced after.
+  const all = [...gone, ...others, gemini("b"), gemini("c", { useOrder: 0 })];
+  expect(nextAccountOf(gone, all)?.id).toBe("c");
+  expect(nextAccountOf(gone, all.slice(0, -1))?.id).toBe("b");
+  // Nobody's account goes nowhere.
+  expect(nextAccountOf([gemini("x", { ownerId: null })], all)).toBeNull();
 });

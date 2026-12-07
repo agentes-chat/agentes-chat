@@ -17,6 +17,7 @@ import {
   rowsOf,
   schema,
   sql,
+  untimedTransaction,
 } from "@agenteschat/db";
 import { type AppLocale, appLocale, isAppLocale, LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { enqueueAccountContact } from "./account-contacts";
@@ -59,6 +60,7 @@ import { addressDomain } from "./mail/text";
 import { recordOperatorEvent } from "./operator-events";
 import { enqueue } from "./outbox";
 import { memberKeysSql, memberRankSql, type Permission, resolvePermissions } from "./permissions";
+import { firstIn, productEvent } from "./product-events";
 import { ensureRightHand, followOwner } from "./right-hand";
 import { queueWelcome } from "./right-hand-welcome";
 import { addMemberRolesInTx, createDefaultRoles, givableRoleIds, rolesStillThere, stillGivableRoleIds } from "./roles";
@@ -314,7 +316,7 @@ export async function createOrganization(
 ) {
   if (input.mode !== undefined && !isWorkspaceMode(input.mode))
     throw new ValidationError(`mode must be one of ${WORKSPACE_MODES.join(", ")}`);
-  return db.transaction(async (tx) => {
+  const made = await db.transaction(async (tx) => {
     // One create at a time per person, checked after the lock: two at once would both start waiting for a plan. A
     // deletion of the account waits for this workspace, or this finds the account gone (a cached session cookie
     // outlives it).
@@ -370,7 +372,11 @@ export async function createOrganization(
     await ensureRightHand(tx, organization.id);
     const [general] = await tx
       .insert(channels)
-      .values({ orgId: organization.id, name: "general", createdByUserId: userId })
+      .values({
+        orgId: organization.id,
+        name: "general",
+        createdByUserId: userId,
+      })
       .returning();
     if (!general) throw new Error("channel insert returned nothing");
     await tx.insert(channelMembers).values({ orgId: organization.id, channelId: general.id, userId });
@@ -382,6 +388,15 @@ export async function createOrganization(
     });
     return { organization, general, existing: false };
   });
+  // Product analytics: a new workspace (not the onboarding's own one found again), by what it is for.
+  if (!made.existing)
+    await productEvent(db, {
+      orgId: made.organization.id,
+      userId,
+      event: "workspace_created",
+      props: { mode: input.mode ?? "team" },
+    });
+  return made;
 }
 
 /** The onboarding's steps, in order: a workspace's only moves forward through them. */
@@ -647,6 +662,40 @@ export async function hasPassword(db: Database, userId: string): Promise<boolean
     )
     .limit(1);
   return row !== undefined;
+}
+
+/** The providers the account is linked to (Google, GitHub, Apple). */
+export async function linkedSignIns(db: Database, userId: string): Promise<SignInProvider[]> {
+  const rows = await db.select({ providerId: accounts.providerId }).from(accounts).where(eq(accounts.userId, userId));
+  return rows.map((r) => r.providerId).filter((id): id is SignInProvider => SIGN_IN_PROVIDERS.has(id));
+}
+
+/**
+ * Unlinks a provider, never the account's last way in (`sign_in.last`): a password, or another provider this server
+ * signs in with (`signsIn`). A GitHub account linked through the GitHub App doesn't sign in where GitHub sign-in is off,
+ * so it never counts as the way left.
+ */
+export async function unlinkSignIn(
+  db: Database,
+  userId: string,
+  provider: SignInProvider,
+  signsIn: (provider: SignInProvider) => boolean,
+) {
+  await db.transaction(async (tx) => {
+    const rows = await tx
+      .select({ providerId: accounts.providerId, password: accounts.password })
+      .from(accounts)
+      .where(eq(accounts.userId, userId))
+      .for("update");
+    if (!rows.some((r) => r.providerId === provider)) throw new NotFoundError("Not linked", "sign_in.not_linked");
+    const left = rows.some((r) =>
+      r.providerId === "credential"
+        ? r.password !== null
+        : r.providerId !== provider && SIGN_IN_PROVIDERS.has(r.providerId) && signsIn(r.providerId as SignInProvider),
+    );
+    if (!left) throw new ConflictError("This is the only way this account signs in", "sign_in.last");
+    await tx.delete(accounts).where(and(eq(accounts.userId, userId), eq(accounts.providerId, provider)));
+  });
 }
 
 /**
@@ -942,7 +991,16 @@ export async function setMyWorkArea(db: Database, userId: string, area: string) 
 }
 
 /**
- * The person's name and photo as saved, their language and whether it follows each device's, and their area.
+ * Whether this server sends product analytics about the person (`ANALYTICS_API_URL`, ADR 0274): turned off or on again
+ * by the person, in the onboarding or under Settings › Your account. About the person, on every device.
+ */
+export async function setMyProductAnalytics(db: Database, userId: string, on: boolean) {
+  await db.update(users).set({ productAnalytics: on }).where(eq(users.id, userId));
+}
+
+/**
+ * The person's name and photo as saved, their language and whether it follows each device's, their area and whether
+ * their browsers send product analytics.
  */
 export async function myAccount(db: Database, userId: string) {
   const [row] = await db
@@ -952,8 +1010,10 @@ export async function myAccount(db: Database, userId: string) {
       locale: users.locale,
       localeAuto: users.localeAuto,
       workArea: users.workArea,
+      productAnalytics: users.productAnalytics,
       deletionDueAt: users.deletionDueAt,
       deletionRequestedAt: users.deletionRequestedAt,
+      emailUndelivered: users.emailUndelivered,
     })
     .from(users)
     .where(eq(users.id, userId));
@@ -965,6 +1025,8 @@ export async function myAccount(db: Database, userId: string) {
     locale: row?.locale ?? null,
     localeAuto: row?.localeAuto ?? true,
     workArea: row?.workArea ?? null,
+    productAnalytics: row?.productAnalytics ?? true,
+    emailUndelivered: row?.emailUndelivered ?? null,
   };
 }
 
@@ -1344,6 +1406,7 @@ async function takeOut(
       await tx
         .delete(organizationMembers)
         .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, targetUserId)));
+      await enqueueAccountContact(tx, targetUserId);
       // Leaving the organization also leaves its channels.
       await tx
         .delete(channelMembers)
@@ -1531,8 +1594,8 @@ async function takeOut(
   }
   // Their routines pause at once and their work stops; the agents' owners hear it (ADR 0053 §6.2).
   // Loaded here: the routine engine builds on this module.
-  const { pauseRoutinesOfCreator } = await import("./routine-firing");
-  await pauseRoutinesOfCreator({ db, pubsub: options.pubsub }, orgId, targetUserId).catch(() => 0);
+  const { pauseRoutinesOf } = await import("./routine-firing");
+  await pauseRoutinesOf({ db, pubsub: options.pubsub }, orgId, { creatorUserId: targetUserId }).catch(() => 0);
 }
 
 /** A deleted workspace's files leave platform storage (`purgeOrgFiles`). */
@@ -1584,7 +1647,8 @@ export async function deleteAccount(
   const { dropPersonalConnections, forgetConnectionCaches } = await import("./connectors/connections");
   const { removeSeat } = await import("./right-hand-seats");
   const { wakeAgentsBrainWaits } = await import("./usage-pause");
-  const done = await db.transaction(async (tx) => {
+  // Untimed: the user row's delete sets null or deletes every row that names them, their messages included.
+  const done = await untimedTransaction(db, async (tx) => {
     // First, as creating a workspace does: one made in another tab meanwhile is in the plan below and closes with them.
     await lockWorkspacesOf(tx, userId);
     if (options.whenDue) {
@@ -1840,6 +1904,8 @@ export async function sendInvitation(
     tokenHash: sha256(token),
     invitedByUserId: input.invitedBy,
     expiresAt: new Date(now.getTime() + INVITATION_TTL_DAYS * 86_400_000),
+    // Its email goes again: whether this one is delivered is the `email.send` job's to say.
+    undelivered: null,
   };
   const [invitation] = existing
     ? await db.update(organizationInvitations).set(fresh).where(eq(organizationInvitations.id, existing.id)).returning()
@@ -1873,6 +1939,15 @@ export async function sendInvitation(
       ...(input.fromRequest ? { fromRequest: true } : {}),
     },
   });
+  // Product analytics: a new invitation (not one sent again), by role and whether someone asked to join first.
+  if (!existing && !input.resent)
+    await productEvent(db, {
+      orgId: input.orgId,
+      userId: input.invitedBy,
+      event: "invitation_sent",
+      props: { via: input.fromRequest ? "request" : "email", role: invitation.role },
+      first: { event: "first_invitation_sent", is: firstIn.invitation(input.orgId) },
+    });
   /** `token` goes in the link and is never stored. */
   return { invitation, token };
 }
@@ -2089,6 +2164,13 @@ export async function inviteLink(
       .returning();
     if (!link) throw new Error("invite link insert returned nothing");
     await recordOperatorEvent(tx, { type: "invitation.created", orgId, userId: actorId, data: { link: true } });
+    await productEvent(tx, {
+      orgId,
+      userId: actorId,
+      event: "invitation_sent",
+      props: { via: "link" },
+      first: { event: "first_invitation_sent", is: firstIn.invitation(orgId) },
+    });
     return { link, token, made: true };
   });
 }
@@ -2487,6 +2569,51 @@ export async function holdsInvitation(
 }
 
 /**
+ * The email invitations that wait for this account, with the link that accepts each: neither accepted nor expired,
+ * into an open workspace with room that it isn't in. Only for a confirmed address: anyone can sign up with an address that isn't
+ * theirs. An invitation whose token isn't derived from its id (made before ADR 0090) has no link to give, so none.
+ */
+export async function waitingInvitations(
+  db: Executor,
+  secret: string,
+  user: { id: string; email: string },
+  now = new Date(),
+) {
+  const rows = await db
+    .select({
+      id: organizationInvitations.id,
+      orgId: organizations.id,
+      orgName: organizations.name,
+      tokenHash: organizationInvitations.tokenHash,
+    })
+    .from(organizationInvitations)
+    .innerJoin(organizations, eq(organizations.id, organizationInvitations.orgId))
+    .leftJoin(
+      organizationMembers,
+      and(eq(organizationMembers.orgId, organizationInvitations.orgId), eq(organizationMembers.userId, user.id)),
+    )
+    .where(
+      and(
+        eq(organizationInvitations.email, user.email.trim().toLowerCase()),
+        isNull(organizationInvitations.acceptedAt),
+        gt(organizationInvitations.expiresAt, now),
+        isNull(organizationMembers.userId),
+        openOrg,
+      ),
+    )
+    .orderBy(desc(organizationInvitations.createdAt));
+  const waiting = [];
+  for (const row of rows) {
+    const token = invitationToken(secret, row.id);
+    // A full workspace takes nobody: opening its invitation would only say so, over and over.
+    if (sha256(token) === row.tokenHash && !(await seatsFull(db, row.orgId))) {
+      waiting.push({ orgId: row.orgId, orgName: row.orgName, token });
+    }
+  }
+  return waiting;
+}
+
+/**
  * A request's page key once it signs in no one (ADR 0090): kept so the page that holds the key still finds its request
  * and reads `closed`. Marked, not only hashed again: no key's hash can equal it, so even someone who saw the live hash
  * can't hand it in as a key.
@@ -2527,6 +2654,17 @@ export async function joinOrganization(
   await addMemberRolesInTx(tx, orgId, userId, roleIds);
   // The right hand greets who is new here, once: its job's key is spent for good, so a rejoin gets none.
   if (!member) await queueWelcome(tx, orgId, userId);
+  if (!member) await enqueueAccountContact(tx, userId);
+  // Product analytics, under the person who joined: once per person and workspace (a rejoin isn't a new member).
+  if (!member)
+    await productEvent(tx, {
+      orgId,
+      userId,
+      event: "member_joined",
+      props: { role, outside: Boolean(outsideOf) },
+      once: `${orgId}:${userId}`,
+      first: { event: "first_member_joined", is: firstIn.member(orgId) },
+    });
   // Nothing a closed request kept stays (ADR 0090): the password it chose goes, and the page's key is spent, so that
   // page reads it closed and signs in no one.
   const closing = await tx
@@ -2688,7 +2826,8 @@ export async function inviteMany(
 
 /**
  * Sends an invitation again with a fresh 7-day expiry. With `secret` its link stays the same (ADR 0090); without,
- * a new token replaces it and the old link stops working.
+ * a new token replaces it and the old link stops working. `unsuppress`: the last email went nowhere because the mail
+ * provider stopped mailing the address, so the one sent now asks it to mail the address again first.
  */
 export async function resendInvitation(
   db: Database,
@@ -2709,7 +2848,7 @@ export async function resendInvitation(
   // Its roles go again, expired or not: the ones still there, when the sender may give them (ADR 0085). So do its
   // channels and agents, as far as the sender may give them now (ADR 0184).
   const roleIds = await givableRoleIds(db, actor, orgId, await rolesStillThere(db, orgId, existing.roleIds));
-  return sendInvitation(db, {
+  const sent = await sendInvitation(db, {
     orgId,
     email: existing.email,
     role: existing.role,
@@ -2723,6 +2862,7 @@ export async function resendInvitation(
     invitationId,
     resent: true,
   });
+  return { ...sent, unsuppress: existing.undelivered === "suppressed" };
 }
 
 /**
@@ -2753,6 +2893,7 @@ export async function listInvitationsWithStatus(
       channelIds: i.channelIds,
       agentIds: i.agentIds,
       status: i.expiresAt > now ? ("pending" as const) : ("expired" as const),
+      undelivered: i.undelivered,
       expiresAt: i.expiresAt,
       createdAt: i.createdAt,
       invitedByUserId: i.invitedByUserId,

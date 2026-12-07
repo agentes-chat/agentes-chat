@@ -1,4 +1,5 @@
 import { and, eq, inArray, isNull, or, schema, sql } from "@agenteschat/db";
+import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
 import { type AgentActionParams, recordAgentActions } from "./agent-actions";
 import { routineRow, routineSnapshot } from "./agent-undo";
 import { agentsByHandle, currentHandles, getAgentCached } from "./agents";
@@ -6,13 +7,17 @@ import { decidesAgentApprovals } from "./approval-rules";
 import { cancelAheadApproval, cancelableAhead } from "./approvals";
 import { canTalkTo, NO_OWNER, OWNER_COLUMNS, speakerFor } from "./audience";
 import { runAuthorityById } from "./authority";
+import { channelNameIs, typedChannelName } from "./channels";
 import { cardPlace } from "./consultations";
 import { getChannelCached } from "./context";
 import { schedulesOf } from "./context/summaries";
+import { personAgentDmKey } from "./dms";
 import { ForbiddenError } from "./errors";
 import { cutText, stringsOf } from "./format";
 import { watchesFor } from "./mail/watches";
+import { relayedRefusal, relayedRequest } from "./requester";
 import { isRightHand } from "./right-hand";
+import { readLodiPrefs } from "./right-hand-prefs";
 import { ROUTINE_REPORT, routineReportOf } from "./routine-brief";
 import { HOOK_METHODS, routineHookKeys } from "./routine-hooks";
 import { vaultAction, vaultKeyOf } from "./routine-keys";
@@ -25,6 +30,7 @@ import {
   listOrgRoutines,
   listReminders,
   missingEventSource,
+  parseScheduleForOrg,
   ROUTINE_EVENTS,
   type RoutineDeps,
   type RoutineEvent,
@@ -83,7 +89,7 @@ async function conversationOf(ctx: ToolContext) {
  * the agent's part, checked when the routine is saved.
  */
 async function channelTarget(ctx: ToolContext, requester: string, raw: string) {
-  const name = raw.trim().replace(/^#/, "").toLowerCase();
+  const name = typedChannelName(raw);
   const { channels, channelMembers } = schema;
   const [channel] = await ctx.db
     .select({ id: channels.id, name: channels.name })
@@ -92,7 +98,7 @@ async function channelTarget(ctx: ToolContext, requester: string, raw: string) {
     .where(
       and(
         eq(channels.orgId, ctx.orgId),
-        eq(channels.name, name),
+        channelNameIs(name),
         eq(channels.kind, "channel"),
         isNull(channels.archivedAt),
         eq(channelMembers.userId, requester),
@@ -159,6 +165,55 @@ async function sameRoutine(
   );
 }
 
+/** A cron that runs on some days of each week ("0 17 * * 5"). */
+const WEEKLY_CRON = /^\S+\s+\S+\s+\*\s+\*\s+(?!\*$)\S+$/;
+
+/**
+ * Before the right hand adds a weekly report of its own, the weekly reports it already sends where this one would
+ * report: its active weekly routines there, and its weekly card when that place is this person's DM with it. Null when
+ * there is none or the new one isn't weekly. One weekly message is enough: it offers to change the one there.
+ */
+async function weeklyTwins(
+  ctx: ToolContext,
+  deps: RoutineDeps,
+  requester: string,
+  channelId: string,
+  phrase: string,
+): Promise<string | null> {
+  const [dm] = await ctx.db
+    .select({ id: schema.channels.id })
+    .from(schema.channels)
+    .where(
+      and(eq(schema.channels.orgId, ctx.orgId), eq(schema.channels.dmKey, personAgentDmKey(requester, ctx.agentId))),
+    );
+  const inDm = dm?.id === channelId;
+  const { routines } = schema;
+  const twins = await ctx.db
+    .select({ id: routines.id, name: routines.name, rule: routines.rule, cron: routines.cron })
+    .from(routines)
+    .where(
+      and(
+        eq(routines.orgId, ctx.orgId),
+        eq(routines.agentId, ctx.agentId),
+        eq(routines.active, true),
+        isNull(routines.deletedAt),
+        or(
+          sql`${routines.target}->>'channelId' = ${channelId}`,
+          inDm ? and(sql`${routines.target}->>'type' = 'dm'`, eq(routines.createdByUserId, requester)) : sql`false`,
+        ),
+      ),
+    );
+  const weekly = (rule: unknown, cron: string | null) =>
+    (rule as { freq?: unknown } | null)?.freq === "weekly" || (!rule && !!cron && WEEKLY_CRON.test(cron.trim()));
+  const named = twins.filter((r) => weekly(r.rule, r.cron)).map((r) => `routine ${r.id} "${r.name}"`);
+  const { prefs, admin } = inDm ? await readLodiPrefs(ctx.db, ctx.orgId, requester) : { prefs: null, admin: false };
+  if (prefs && admin && !prefs.weekOff) named.push(`your built-in weekly card (set_team_week moves or stops it)`);
+  if (named.length === 0) return null;
+  const read = await parseScheduleForOrg(deps, requester, ctx.orgId, phrase);
+  if (!read.ok || !weekly(read.rule, read.cron)) return null;
+  return `Not created: a weekly report from you already comes there: ${named.join(", ")}. One weekly report is enough: when this one is also a look at how the team or their agents did, offer to change that one instead (update_routine for a routine, set_team_week for the card), and create a second only once they said they want both, with also_new: true. When it is other work that happens weekly (a reminder, a task, a report on something else), it is no second report: create it now with also_new: true.`;
+}
+
 const noRequester: ToolOutput = {
   content:
     "Only a person's request can schedule or change routines and reminders, and no person is behind this run (a routine's report or an agent's own message started it). To come back to this work yourself within a day, use follow_up.",
@@ -177,6 +232,9 @@ const TOOL_EVENTS: readonly RoutineEvent[] = ROUTINE_EVENTS.filter(
 const EVENT_WORDS: Record<RoutineEvent, string> = {
   "sentry.issue_created": "a new error comes in from Sentry",
   "github.pr_opened": "a pull request is opened on GitHub",
+  "github.pr_updated": "new commits are pushed to a pull request on GitHub",
+  "github.pr_comment": "someone comments on a pull request on GitHub",
+  "github.pr_closed": "a pull request is merged or closed on GitHub",
   "issue.created": "a task is created here",
   "deploy.succeeded": "a deploy succeeds",
   "email.received": "new mail arrives",
@@ -605,7 +663,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
     {
       name: "schedule_reminder",
       description:
-        'Schedule a one-off reminder in this conversation: at that time you post "Reminder: …" mentioning the person (the app shows it as a reminder in their language). `when` is what the person said, in their words and language ("amanhã às 9h", "tomorrow at 9am", "in 2 hours"), read in their time zone, or ISO 8601. Write `message` in the person\'s language. Set ask_agent when, at that time, you should do something (not just remind); for a connected app\'s action then (a post, a message to send), use schedule_action instead, so the person approves it now and not at that time. If the time is ambiguous, ask with ask_user first.',
+        'Schedule a one-off reminder in this conversation: at that time you post "Reminder: …" mentioning the person (the app shows it as a reminder in their language). `when` is what the person said, in their words and language ("amanhã às 9h", "tomorrow at 9am", "in 2 hours"), read in their time zone, or ISO 8601. Write `message` in the person\'s language so it reads right on any day: it shows in Routines and in the calendar before that time, so name the day and date instead of words like today or tomorrow ("Friday, Mar 6: dentist at 3pm", not "Tomorrow: dentist"). Set ask_agent when, at that time, you should do something (not just remind); for a connected app\'s action then (a post, a message to send), use schedule_action instead, so the person approves it now and not at that time. If the time is ambiguous, ask with ask_user first.',
       scope: SCHEDULE_SCOPE,
       inputSchema: {
         type: "object",
@@ -670,7 +728,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
         properties: {
           schedule: SCHEDULE_INPUT,
           trigger: TRIGGER_SCHEMA,
-          prompt: { type: "string", minLength: 1, maxLength: 10_000 },
+          prompt: { type: "string", minLength: 1, maxLength: ROUTINE_PROMPT_MAX },
           title: { type: "string", maxLength: 120 },
           channel: { type: "string", maxLength: 100, description: "Report in this channel instead of here" },
           report: REPORT_SCHEMA,
@@ -682,6 +740,11 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           },
           own_actions: OWN_ACTIONS_SCHEMA,
           keys: KEYS_SCHEMA,
+          also_new: {
+            type: "boolean",
+            description:
+              "True once the person said to add it although a weekly report from you already comes there (this tool names it), or when it is weekly work that is no report on how the team or their agents did.",
+          },
         },
         required: ["prompt"],
         additionalProperties: false,
@@ -690,6 +753,8 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
         try {
           const requester = await requesterOf(ctx);
           if (!requester) return noRequester;
+          // A routine is standing work, run again and again (ADR 0250): never set up from words relayed in.
+          if (await relayedRequest(ctx)) return relayedRefusal();
           const hasSchedule = Boolean(str(input.schedule).trim());
           const rawTrigger = input.trigger as Record<string, unknown> | undefined;
           if (hasSchedule === Boolean(rawTrigger)) {
@@ -720,6 +785,16 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
               data: { routine: { id: existing.id }, existing: true },
             };
           }
+          // The right hand's own weekly report: one weekly message per place, never a second by accident.
+          const twins =
+            performer.id === ctx.agentId &&
+            trigger.type === "schedule" &&
+            trigger.phrase &&
+            input.also_new !== true &&
+            isRightHand(await getAgentCached(ctx.db, ctx.orgId, ctx.agentId))
+              ? await weeklyTwins(ctx, routineDeps(ctx), requester, conv.channelId, trigger.phrase)
+              : null;
+          if (twins) return { content: twins };
           const routine = await createRoutine(routineDeps(ctx), requester, ctx.orgId, {
             name: str(input.title) || undefined,
             agentId: performer.id,
@@ -869,7 +944,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
         properties: {
           id: { type: "string", minLength: 36, maxLength: 36 },
           channel: { type: "string", maxLength: 100 },
-          prompt: { type: "string", minLength: 1, maxLength: 10_000 },
+          prompt: { type: "string", minLength: 1, maxLength: ROUTINE_PROMPT_MAX },
           schedule: SCHEDULE_INPUT,
           trigger: TRIGGER_SCHEMA,
           title: { type: "string", minLength: 1, maxLength: 120 },
@@ -886,6 +961,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
         try {
           const requester = await requesterOf(ctx);
           if (!requester) return noRequester;
+          if (await relayedRequest(ctx)) return relayedRefusal();
           const id = str(input.id);
           const own = await ownRoutine(ctx, id, true);
           if (!own.row) return { content: own.error, isError: true };

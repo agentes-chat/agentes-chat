@@ -42,10 +42,10 @@ import { isAgentOnlyDm, openDm } from "./dms";
 import { markdownToDocx } from "./docx";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishListChanged } from "./events";
-import { MODEL_FILE_READ_BYTES, type ModelFile, readForModel, tooBigToReadNote, transcriptKey } from "./file-reader";
+import { MODEL_FILE_READ_BYTES, type ModelFile, openForModel, tooBigToReadNote, transcriptKey } from "./file-reader";
 import { FontError, fontMediaType, readFont, sniffFont } from "./fonts/sfnt";
 import { formatBytes, tableToCsv } from "./format";
-import { imageSize, pictureSize } from "./image-size";
+import { imageSize, pictureSize, videoSize } from "./image-size";
 import { originOfActor } from "./live/access";
 import { type FileConversationSummary, fileConversationSummaries } from "./live/conversation";
 import { documentExport } from "./live/document-export";
@@ -194,7 +194,7 @@ export type ArtifactContent =
   | LiveContent;
 
 /**
- * One question of a choice card (ADR 0124): its options are shown as A, B, C…, and after them "Outra resposta", a
+ * One question of a choice card (ADR 0124): its options are shown as 1, 2, 3…, and after them "Outra resposta", a
  * written answer (picked as the index past the last option).
  */
 export interface ChoiceQuestion {
@@ -210,15 +210,13 @@ export interface ChoiceQuestion {
 const OTHER_OPTION =
   /^(?:outr[ao]|other|otr[ao])(?:\s+(?:op[cç][aã]o|resposta|coisa|option|answer|opci[oó]n|respuesta))?(?:\s*\(.*\))?[\s.…:!?]*$/iu;
 
-/** A choice card as text, for the model and for search: each question with its lettered options. */
+/** A choice card as text, for the model and for search: each question with its numbered options. */
 export function choicesText(questions: ChoiceQuestion[]): string {
   return questions
     .map((q, i) =>
       [
         questions.length > 1 ? `${i + 1}. ${q.question}` : q.question,
-        ...q.options.map(
-          (o, j) => `${String.fromCharCode(65 + j)}. ${o.label}${o.description ? ` (${o.description})` : ""}`,
-        ),
+        ...q.options.map((o, j) => `${j + 1}) ${o.label}${o.description ? ` (${o.description})` : ""}`),
       ].join("\n"),
     )
     .join("\n\n");
@@ -1349,8 +1347,8 @@ async function writeBlob(deps: ArtifactDeps, orgId: string, artifactId: string, 
   // loser's put overwrites the winner's committed bytes, leaving the row's size and sha not matching disk.
   const key = `${location.prefix}artifacts/${artifactId}/v${version}-${Bun.randomUUIDv7()}`;
   await location.store.put(key, body, { contentType });
-  // A picture keeps its size, so a conversation draws its box before it loads.
-  const size = stored.fileName !== undefined && stored.fileName !== null ? imageSize(body) : null;
+  // A picture or a video keeps its size, so a conversation draws its box before it loads.
+  const size = stored.fileName !== undefined && stored.fileName !== null ? (imageSize(body) ?? videoSize(body)) : null;
   return {
     storageConfigId: location.storageConfigId,
     key,
@@ -2157,7 +2155,7 @@ export async function fileForModel(
   const name = v.fileName ?? "file";
   if (v.size > MODEL_FILE_READ_BYTES) return { note: tooBigToReadNote(name, v.contentType, v.size) };
   const { body } = await readVersion(deps, a, v);
-  const read = readForModel({ name, contentType: v.contentType, bytes: body });
+  const read = await openForModel({ name, contentType: v.contentType, bytes: body });
   return read.audio ? audioForModel(deps, a, v, body) : read;
 }
 

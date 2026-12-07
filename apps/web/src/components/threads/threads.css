@@ -7,16 +7,6 @@
  */
 
 /* ── In the channel ────────────────────────────────────────────────────── */
-.msg--context::before {
-  content: "";
-  position: absolute;
-  left: 4px;
-  top: 8px;
-  bottom: 8px;
-  width: 2px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--ink) 18%, transparent);
-}
 .thread-marker {
   flex-wrap: wrap;
   gap: 6px 8px;
@@ -102,6 +92,12 @@ html:not([data-pointer]) .thread-marker__open:focus-visible {
 }
 .thread-closed--quiet {
   box-shadow: none;
+}
+/* Under its root message, in the place of the replies' line: the message's own column, not the timeline's indent. */
+.thread-closed--under {
+  align-self: flex-start;
+  max-width: 100%;
+  margin-inline: 0;
 }
 .thread-closed__text {
   min-width: 0;
@@ -263,7 +259,6 @@ html:not([data-pointer]) .pins-pop__item:has(> .thread-pop__row:focus-visible) {
 /* A row of several asked agents: one choice each, between the dialog's head and the chosen exchange, on its sides. */
 .consult-dialog__choice {
   flex: none;
-  width: auto;
   margin: 0 var(--dialog-pad) var(--space-1);
 }
 /* The answer on its own, when the consulted agent's words in the DM are left out: under the messages, at their text. */
@@ -328,20 +323,19 @@ html:not([data-pointer]) .pins-pop__item:has(> .thread-pop__row:focus-visible) {
     text-overflow: ellipsis;
   }
 }
+/* The title is meaning: it wraps whole, a long word broken where it must, never cut. */
 .thread-title__text,
 .thread-title__button {
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
-/* A box of its own: a phone's title is a block, where words left inline run past the panel's edge with no "…". */
 .thread-title__text {
   display: block;
 }
-/* Capped at the title's width: a phone's title is a block, where the button wouldn't shrink and its "…" wouldn't show. */
+/* Capped at the title's width: a phone's title is a block, where the button would run past the panel's edge. */
 .thread-title__button {
   max-width: 100%;
+  text-align: start;
   margin: 0 -4px;
   padding: 0 4px;
   border: 0;
@@ -828,6 +822,28 @@ html:not([data-pointer]) .thsel-cap__handle:focus-visible,
   }
 }
 
+/* The message a thread belongs to, while that thread is open beside it and 700ms after it closes (a color fade, kept
+   under reduced motion), never a mark on its edge. In bubbles the bubble is the plate, as on hover: it goes a step
+   deeper (an ink veil over whatever its color) and the row stays clear, no box around the bubble. In the other looks
+   the row takes the soft plate. */
+.channel__messages .ac-msg:has(.thread-line) {
+  transition:
+    background-color 0.12s,
+    box-shadow var(--dur-base) ease 520ms;
+}
+.channel__messages .ac-msg:not([data-look="bubbles"]):has(.thread-line[aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 100vmax var(--plate-soft);
+  transition-delay: 0s;
+}
+.channel__messages .ac-msg[data-look="bubbles"]:has(.thread-line) .ac-msg__text {
+  transition:
+    filter 0.12s,
+    box-shadow var(--dur-base) ease 520ms;
+}
+.channel__messages .ac-msg[data-look="bubbles"]:has(.thread-line[aria-pressed="true"]) .ac-msg__text {
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--ink) 7%, transparent);
+  transition-delay: 0s;
+}
 /*
  * A "Responder" thread under its message: no card, one
  * line that lights on hover: who is in it, "N respostas", what it needs, when. Pressed while the
@@ -940,18 +956,19 @@ html:not([data-pointer]) .thread-line:focus-visible {
 
 /*
  * Every side pane (`SidePanel`: a thread, search, an agent's page, a task's conversation or steps, Auditoria's details,
- * a DM's side on a narrow window): a card floating 10px in from the window's top, right and bottom, over a scrim that
- * dims the whole window, the sidebar included. It is `fixed` to the window, so its widths come from the window too.
+ * a DM's side on a narrow window): a card floating 8px in from the window's right and bottom, its top on the sheet's
+ * top line (`--sheet-top`, under the desktop app's bar by `--shell-top`), over a scrim that dims the whole window, the
+ * sidebar included. It is `fixed` to the window, so its widths come from the window too.
  * The thread view inside is the same as its page (header, messages, composer). Phones: the whole screen, no scrim.
  * The geometry guard's `floating` rule (scripts/geometry/rules.js) measures both.
  */
 .thread-panel {
   position: fixed;
   z-index: var(--z-dialog);
-  top: 10px;
-  right: 10px;
-  bottom: 10px;
-  width: min(640px, calc(100vw - 20px));
+  top: calc(var(--shell-top, 0px) + var(--sheet-top));
+  right: var(--space-2);
+  bottom: var(--space-2);
+  width: min(640px, calc(100vw - 16px));
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -990,12 +1007,12 @@ html:not([data-pointer]) .thread-line:focus-visible {
 }
 @media (max-width: 1100px) {
   .thread-panel {
-    width: min(560px, calc(100vw - 20px));
+    width: min(560px, calc(100vw - 16px));
   }
 }
 @media (max-width: 860px) {
   .thread-panel {
-    inset: 0;
+    inset: var(--window-top) 0 0;
     width: auto;
     border-radius: 0;
     box-shadow: none;
@@ -1030,7 +1047,7 @@ html:not([data-pointer]) .thread-line:focus-visible {
 }
 /* The agent's page needs more room than a thread: wider, and its narrow rules follow this width. */
 .thread-panel--wide {
-  width: min(900px, calc(100vw - 20px));
+  width: min(900px, calc(100vw - 16px));
   container: agp-side / inline-size;
 }
 @media (max-width: 860px) {
@@ -1102,6 +1119,74 @@ html:not([data-pointer]) .thread-line:focus-visible {
 .thread-panel[data-leaving],
 .thread-panel__scrim[data-leaving] {
   pointer-events: none;
+}
+/* Landing (`data-landing`, SidePanel): its header, its last rows top to bottom and its composer rise 6px in turn, 35ms
+   apart, and rows that load meanwhile (a thread's replies) rise in too instead of popping. A list in any pane the same.
+   Reduced motion: they fade in. */
+@media (prefers-reduced-motion: no-preference) {
+  .thread-panel[data-landing] > .thread-panel__chat > :first-child,
+  .thread-panel[data-landing] .channel__messages > *,
+  .thread-panel[data-landing] .channel__composer,
+  .thread-panel[data-landing] .ac-list > * {
+    animation: ac-msg-enter var(--dur-base) var(--out) backwards;
+  }
+  .thread-panel[data-landing] .channel__messages > :nth-last-child(8) {
+    animation-delay: 35ms;
+  }
+  .thread-panel[data-landing] .channel__messages > :nth-last-child(7) {
+    animation-delay: 70ms;
+  }
+  .thread-panel[data-landing] .channel__messages > :nth-last-child(6) {
+    animation-delay: 105ms;
+  }
+  .thread-panel[data-landing] .channel__messages > :nth-last-child(5) {
+    animation-delay: 140ms;
+  }
+  .thread-panel[data-landing] .channel__messages > :nth-last-child(4) {
+    animation-delay: 175ms;
+  }
+  .thread-panel[data-landing] .channel__messages > :nth-last-child(3) {
+    animation-delay: 210ms;
+  }
+  .thread-panel[data-landing] .channel__messages > :nth-last-child(2) {
+    animation-delay: 245ms;
+  }
+  .thread-panel[data-landing] .channel__messages > :nth-last-child(1) {
+    animation-delay: 280ms;
+  }
+  .thread-panel[data-landing] .channel__composer {
+    animation-delay: 140ms;
+  }
+  .thread-panel[data-landing] .ac-list > :nth-child(2) {
+    animation-delay: 35ms;
+  }
+  .thread-panel[data-landing] .ac-list > :nth-child(3) {
+    animation-delay: 70ms;
+  }
+  .thread-panel[data-landing] .ac-list > :nth-child(4) {
+    animation-delay: 105ms;
+  }
+  .thread-panel[data-landing] .ac-list > :nth-child(5) {
+    animation-delay: 140ms;
+  }
+  .thread-panel[data-landing] .ac-list > :nth-child(6) {
+    animation-delay: 175ms;
+  }
+  .thread-panel[data-landing] .ac-list > :nth-child(7) {
+    animation-delay: 210ms;
+  }
+  .thread-panel[data-landing] .ac-list > :nth-child(8) {
+    animation-delay: 245ms;
+  }
+  .thread-panel[data-landing] .ac-list > :nth-child(n + 9) {
+    animation-delay: 280ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thread-panel[data-landing] .channel__messages > *,
+  .thread-panel[data-landing] .ac-list > * {
+    animation: ac-fade-in 120ms ease-out;
+  }
 }
 @keyframes thread-panel-in {
   from {

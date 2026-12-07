@@ -359,8 +359,13 @@ describe("the AI it suggests", () => {
     const FREE = "0193aaaa-0000-4000-8000-000000000002";
     const BIAS = "0193aaaa-0000-4000-8000-000000000003";
     await account(USED, "Claude Max", f.owner.id);
-    await account(FREE, "ChatGPT Plus", f.owner.id, "codex");
+    await account(FREE, "ChatGPT 2", f.owner.id, "codex");
     await account(BIAS, "Claude da Bia", bia.id);
+    // The card and the agent's words name it for anyone: never its automatic name or its email.
+    await f.db
+      .update(schema.machineAccounts)
+      .set({ plan: "plus", email: "ana@example.com" })
+      .where(eq(schema.machineAccounts.id, FREE));
     await f.db
       .update(schema.agents)
       .set({ brain: "claude_code", machineId, brainAccountId: USED })
@@ -371,12 +376,12 @@ describe("the AI it suggests", () => {
       brain: "codex",
       machineId,
       accountId: FREE,
-      label: "ChatGPT Plus",
+      label: "ChatGPT · Plus",
     });
     // On the card, for the person behind the run.
     const ctx = await runFor(f, f.owner.id, "cria um agente");
     const out = await propose(f, ctx, ADA);
-    expect(out.content).toContain("Suggested AI: ChatGPT Plus");
+    expect(out.content).toContain("Suggested AI: ChatGPT · Plus");
     const id = (out.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
     expect((await cardOf(f, id)).params.draft.ai).toMatchObject({ kind: "account", accountId: FREE });
     // Reviewed by another admin: suggested for them (the account thinks only for its owner's agents).
@@ -631,6 +636,16 @@ describe("one request, one card: channels, mailboxes and a routine", () => {
         access: "act",
       },
     });
+  });
+
+  test("a proposed routine takes instructions as long as one made by hand", async () => {
+    f = await setup();
+    const ctx = await runFor(f, f.owner.id, "cria um agente que checa meus emails todo dia meio dia");
+    const prompt = `Regras:\n${"r".repeat(20_000)}`;
+    const out = await propose(f, ctx, { ...CAIO, routine: { ...NOON, prompt } });
+    expect(out.isError).toBeUndefined();
+    const id = (out.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
+    expect((await cardOf(f, id)).params.draft).toMatchObject({ routine: { prompt } });
   });
 
   test("what it can't name is refused with everything it can, so the next call is right", async () => {

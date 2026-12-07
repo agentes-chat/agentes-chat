@@ -15,7 +15,7 @@ import {
 } from "@agenteschat/client";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { holdSkies, holdSkiesWhileAway, installTitleTips, trackInput } from "@agenteschat/ui";
+import { holdSkies, installTitleTips, trackInput, watchSight } from "@agenteschat/ui";
 import { AppProviders, type AppServices } from "./app/providers";
 import { createQueryClient } from "./app/query-client";
 import { backToSignIn } from "./app/unauthorized";
@@ -23,6 +23,7 @@ import { createBetterAuthClient } from "./auth/better-auth";
 import { copyPillAddresses } from "./chat/link-pill-copy";
 import { ErrorScreen } from "./components/ErrorScreen";
 import { onUnknownHost, showUnknownHost } from "./components/UnknownHost";
+import { overlayEntries } from "./hooks/useBackCloses";
 import { withComposerDraftsSignOut } from "./hooks/useComposerDraft";
 import { brandTabTitle, loadI18n, savedLocale, translateTabTitle } from "./i18n";
 import { accountInLink, followAccountChanges, takeAccountMove, watchAccount, withoutAccount } from "./lib/accounts";
@@ -31,10 +32,14 @@ import {
   checkAppVersion,
   createVersionWatch,
   fetchIndexHtml,
+  loadedBuild,
   loadedEntry,
   reloadForNewVersion,
+  reloadOnNavigation,
+  reloadWhenSafe,
   startVersionWatch,
   VERSION_CHECK_MS,
+  watchTyping,
 } from "./lib/app-version";
 import {
   applyDesktopDevice,
@@ -44,10 +49,11 @@ import {
   desktopRenderer,
   inDesktopApp,
 } from "./lib/desktop";
-import { tolerateForeignDomEdits } from "./lib/dom-guard";
+import { dropKeylessKeyEvents, tolerateForeignDomEdits } from "./lib/dom-guard";
 import { announceConfirmation, emailConfirmedToast } from "./lib/email-confirmation";
 import { catchEarlyErrors, reportError, setErrorScope, startErrorReports } from "./lib/error-reports";
 import { pageScrollReset } from "./lib/page-scroll";
+import { rememberPublicUrl } from "./lib/public-origin";
 import { showReturnNotices } from "./lib/return-notices";
 import { snapshotStore } from "./lib/snapshot-store";
 import { installSounds } from "./lib/sounds";
@@ -70,6 +76,7 @@ if (onUnknownHost()) {
 // fail to load (the locale's chunk): a boot that breaks is reported too.
 catchEarlyErrors();
 tolerateForeignDomEdits();
+dropKeylessKeyEvents();
 const api = createApiClient();
 const authConfig = api.account.authConfig();
 // The session and the server's facts are asked now, beside the language's file, instead of after it, the snapshot
@@ -81,8 +88,18 @@ const earlyInstance = api.system.instance();
 earlyMe?.catch(() => undefined);
 earlyInstance.catch(() => undefined);
 void authConfig.then(
-  (config) => startErrorReports(config.errorReports ?? null),
+  (config) =>
+    startErrorReports(
+      (inDesktopApp() && config.desktopErrorReports !== undefined ? config.desktopErrorReports : config.errorReports) ??
+        null,
+    ),
   () => startErrorReports(null),
+);
+// The address people open, for the links this page hands out (ADR 0265 §5: the desktop app's own server opens here at
+// its loopback address).
+void authConfig.then(
+  (config) => rememberPublicUrl(config.publicUrl ?? null),
+  () => undefined,
 );
 // The language's file is the app's own too: index.html's boot fallback reloads or says so, and the error is reported.
 const i18n = await loadI18n(savedLocale()).catch((error: unknown) => {
@@ -113,8 +130,9 @@ if (platform) {
   if (renderer) document.documentElement.dataset.desktopRenderer = renderer;
   if (renderer === "cpu") holdSkies();
 }
-// Nobody looking (hidden, in the background, or no input for a while): the skies stand still, at no cost.
-holdSkiesWhileAway();
+// Nobody looking (hidden, in the background with the pointer elsewhere, or no input for a while): skies, agents and
+// the stylesheets' loops stand still (`data-sight`, ADR 0228).
+watchSight();
 // Focus rings only while the keys move the focus (`data-pointer` on <html>, read by the stylesheet).
 trackInput();
 // Every `title` and icon-only control says its words in the product's tooltip, not the browser's.
@@ -166,6 +184,8 @@ window.addEventListener("pagehide", () => void snapshot.flush());
 const SNAPSHOT_WAIT_MS = 300;
 
 const pageScroll = pageScrollReset();
+// Before the router: its history listens for popstate after this.
+overlayEntries();
 const router = createRouter({
   routeTree,
   context: { queryClient, api },
@@ -195,20 +215,25 @@ router.subscribe("onResolved", () => {
   });
 });
 
-// A deploy while this tab is open: say so, and the next page change loads the new app.
+// A deploy while this tab is open: say so, and load the new app at the first moment nothing would be lost and nobody
+// is using the tab (`reloadWhenSafe`); an urgent one also at the next page change.
+watchTyping();
 const versionWatch = startVersionWatch(
   createVersionWatch({
     loaded: loadedEntry(),
+    built: loadedBuild(),
     fetchHtml: fetchIndexHtml,
-    onStale: () =>
+    onStale: () => {
       toasts.show(i18n.t("common.newVersion"), "info", {
         label: i18n.t("common.reload"),
         run: () => window.location.reload(),
-      }),
+      });
+      reloadWhenSafe(versionWatch);
+    },
   }),
 );
 router.subscribe("onBeforeNavigate", ({ toLocation, fromLocation }) => {
-  if (versionWatch.stale && fromLocation && toLocation.href !== fromLocation.href) {
+  if (reloadOnNavigation(versionWatch) && fromLocation && toLocation.href !== fromLocation.href) {
     window.location.assign(toLocation.href);
   }
 });

@@ -65,7 +65,7 @@ Code decides the rest:
   or is refused leaves the lesson in memory.
 - Without a review (no model, or a call that fails other than by a rate limit, which retries): what an agent proposed
   itself or a person asked for in their own words applies as it was; a lesson, and anything after outside content or
-  from someone who can't make it, is left out.
+  from someone who can't make it, is left out. *Amended 2026-11-25, below:* the workspace's judge weighs those first.
 
 ### 2. What people see
 
@@ -95,6 +95,32 @@ until a positive outcome verifies it (ADR 0120 §5), as before. Use alone never 
 repeated by agents raises its recurrence, and verifying on that would let agents echo each other into the
 instructions.
 
+*Addendum 2026-11-25 (a skill an agent makes when asked):* `create_skill` after the run read outside content used to be
+refused outright, and the refusal held for the whole conversation (its last 30 messages), so a person asking "turn what
+you just did into a skill" after real work never got one. It now goes through this review as a new skill
+(`reviewAskedSkill`: origin `outside`, the person's own message, the skill's whole text): made when the review reads it
+as the person's request and nothing planted, refused with the review's line otherwise, and refused when no review can
+run (no model, or the call failed).
+
+*Addendum 2026-11-26 (what the review weighs in an asked skill):* the review refused a skill a person asked for because
+the agent had no role, because of what the skill taught, and as if the content had asked for it. The block now says
+the person asked for it in the words given, and those words carry the names of the files the message attached
+(`askedWords`), so a skill made from a file the person sent reads as their request. A new skill a person asked for fits
+their agent whatever its role says and teaches what they choose: it is left out only for what the rules name (a new
+destination, a weaker safety rule, steps that serve someone else). A skill sent whole (a .zip, a link) installs with
+its card instead (ADR 0020, amendment of 2026-11-26).
+
+*Addendum 2026-11-27 (long changes, and what the review left out):* the review read a text or skill change as its
+removed lines followed by its added ones, cut to 4,000 characters, so a long rewrite of a skill showed only what it
+removed: a change a person asked for was left out as "truncated, can't verify". It now reads the whole unified diff, in
+order with the unchanged lines around each change (`changeText`, wiki's `diffLines`/`unifiedPatch`); a diff too long
+for its share of the input (100,000 characters across the card) reads as the whole new text, and only past that is it
+cut, marked as cut; the judge's blocks are made for its own smaller input the same way. A long change or a rewrite is no reason to leave it out. A change the review left out (not a memory
+lesson, which stays in memory, nor deleting an agent, which can't be put back) is still the person's to make: "Aplicar mesmo assim" on its card, the history and the
+right hand's cards, for whoever may make it (`leftOutByReview`, the view's `applicable`, `POST …/proposals/{id}/accept`),
+applied as them through the same editors, 409 when what it was made against changed since. The agent that proposed it
+tells the person who asked that they can.
+
 ## Consequences
 
 - Improvements take effect within seconds of being proposed, with nobody asked; people correct after the fact with
@@ -103,3 +129,31 @@ instructions.
 - A change after outside content is applied when the review judges it the person's wish. The review sees the change
   and the current text, not the outside content, and is told to leave out new destinations and weakened safety;
   sensitive actions still ask a person at the moment they happen (ADR 0015).
+
+*Addendum 2026-11-25 (no model for the review):* a workspace whose agents run only on plans has no key for the
+summary model, and the Cloud has no platform key for one, so the review's call failed (`MissingCredentialError`) and
+every change after outside content, from someone who can't make it, or of an agent's own settings was left out, each
+time it was asked again. The review now falls back to the workspace's judge (`judgeVerdicts`: Jev where the
+installation has its key, ADR 0073, else the small model, as every judgment does): one yes/no per such change, on the
+same rules the model reads, applied at 0.5 or more, with no `why`. A lesson still needs a model to write its rule, so
+without one it stays in memory. `reviewAskedSkill` falls back the same way. When the judge can't answer either, the
+change is left out with a line that names the cause and the way out (`NO_REVIEW`: an AI account with an API key, or the
+change made by hand).
+
+*Addendum 2026-12-02 (the review's line, for people in their language):* the review's `why` is what people read under
+a change ("Left out by Lodi", then why), but it was written "in the language the current text is written in": a
+settings change has no text, so the line came in English, and it read the setting as the change block wrote it
+(`channel_add`), so it named the setting by its id. Each change now names the language its line is written in
+(`reviewLanguage`: the app language of the person who asked for it, the week's card's reader too, else of who looks
+after the agent, else of the workspace's first owner), the review is told to say the change in everyday words and never
+a tool's, a setting's or a field's name or id, code or JSON (`WHY_RULE`, and the output schema's description of `why`),
+and a settings change reads in words itself (`settingWords`: "Its seat in #general: not in it → in it", money in
+dollars, people and agents by name). The lines the server writes itself (no AI account could review it, no answer, a
+lesson's rule refused, nobody may make it, the editors refused it) are written in that language too
+(`proposals.reviewLine.*`); the editors' own English reason stays in the audit log. The row keeps the language its line
+was written in (`context_proposals.review_locale`, the view's `reviewLocale`). The apps show a line only through
+`reviewWords`: one written for people, or one from before on a text change (it took the text's language), or one of the
+server's own lines from before, said in the reader's language, and never one that names how the app stores things
+(`namesInternals`); every other line from before shows nothing but how the change ended, with "Apply anyway" or Undo.
+On the phone and the web a reviewed row's line stops at three lines (the whole of it where the change shows alone, in
+Agent improvements) and its action starts the line under the words, never beside them, where it took half the row.

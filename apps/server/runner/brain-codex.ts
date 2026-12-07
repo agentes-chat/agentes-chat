@@ -9,10 +9,12 @@ import {
   type AgentScope,
   type BrainEffort,
   type BrainSpeed,
+  type BrainTurnTimings,
   type CodexSandbox,
   isAccountId,
   isBrainEffort,
   isContextTokens,
+  type ProviderFailureCause,
 } from "@agenteschat/adapters/machine-protocol";
 import {
   ACCOUNT_MISSING_MESSAGE,
@@ -33,6 +35,7 @@ import {
   WINDOWS_SANDBOX_MESSAGE,
   windowsCodexSandbox,
 } from "./codex-windows";
+import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
 import { cachedCodexVersion, codexRefusal, envValue } from "./executors";
@@ -40,6 +43,7 @@ import { CODEX_MCP_ENV, CODEX_MCP_SERVER, codexWritableRoots } from "./mcp";
 import { isInside, resolveForAgent } from "./paths";
 import type { Spawn } from "./scope-gate";
 import { agentSecrets } from "./secrets";
+import { turnZoneEnv } from "./turn-zone";
 
 /**
  * The Codex branch of `brain.turn` (ADR 0032, ADR 0029 "Codex"): one agent
@@ -121,8 +125,18 @@ export type CodexBrainEvent =
       lastContext?: number;
     }
   | { type: "limit"; resetsAt?: string }
-  | { type: "done"; text: string; session?: { id: string } }
-  | { type: "error"; code: string; message: string; retryable?: boolean; worked?: boolean }
+  | { type: "done"; text: string; session?: { id: string }; timings?: BrainTurnTimings }
+  | {
+      type: "error";
+      code: string;
+      message: string;
+      retryable?: boolean;
+      worked?: boolean;
+      /** Protocol 50: why the provider refused it, and its HTTP status (`MachineEvent`'s). */
+      cause?: ProviderFailureCause;
+      httpStatus?: number;
+      timings?: BrainTurnTimings;
+    }
   /** Protocol 15 (app-server only): messages handed with `brain.steer` that the turn read. */
   | { type: "steer_read"; uuids: string[] }
   /** App-server only: the answer of a Codex turn an urgent message ended, posted as it comes (`answers: "each"`). */
@@ -135,6 +149,8 @@ export type CodexBrainEvent =
 export interface CodexBrainTurnRequest {
   runId: string;
   kind: "codex";
+  /** The zone of the turn's "Now" (`turnZoneEnv`). */
+  timeZone?: string;
   session: { id: string; resume: boolean };
   /** Relative to the agent's folder. */
   cwd?: string;
@@ -800,6 +816,8 @@ export interface CodexTurnOptions {
   workDir: string;
   emit: (event: CodexBrainEvent) => void;
   signal: AbortSignal;
+  /** For the turn's timings: whether an app-server already open runs it (`codex exec` never is). */
+  warm?: (warm: boolean) => void;
   /** How to start `agentes-runner mcp` (runtime + script); the stdio bridge. */
   mcpCommand?: string[];
   /** The daemon's MCP socket and the runner home (stdio bridge env). */
@@ -1003,9 +1021,11 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
   }
 
   let stderr = "";
+
+  const stderrText = new ConsoleDecoder();
   child.stderr?.on("data", (c: Buffer) => {
     // Never a failure by itself (the person's own MCP servers log here); kept for a bad exit.
-    stderr = (stderr + c.toString("utf8")).slice(-2000);
+    stderr = (stderr + stderrText.write(c)).slice(-2000);
   });
   const lines = createInterface({ input: child.stdout as NonNullable<ChildProcess["stdout"]> });
   // A `chat` turn that used a tool of Codex's own ends there: nothing after it is passed on.
@@ -1128,7 +1148,7 @@ const threadStores = new Map<string, CodexThreads>();
 export async function handleCodexBrainTurn(
   ctx: CodexBrainContext,
   req: CodexBrainTurnRequest,
-  scope: { signal: AbortSignal; emit: (event: CodexBrainEvent) => void },
+  scope: { signal: AbortSignal; emit: (event: CodexBrainEvent) => void; warm?: (warm: boolean) => void },
 ): Promise<void> {
   if (!ctx.exec) {
     throw new RunnerError(
@@ -1212,9 +1232,11 @@ export async function handleCodexBrainTurn(
         workDir: path.join(ctx.runnerHome, "brain", "turns", req.runId),
         emit: scope.emit,
         signal: scope.signal,
+        ...(scope.warm ? { warm: scope.warm } : {}),
         runnerHome: ctx.runnerHome,
         ...(ctx.mcp ? { mcpCommand: ctx.mcp.command, socketPath: ctx.mcp.socketPath } : {}),
-        ...(secrets ? { env: secrets.env, redact: secrets.redact, redactHold: secrets.hold } : {}),
+        env: { ...secrets?.env, ...turnZoneEnv(req.timeZone) },
+        ...(secrets ? { redact: secrets.redact, redactHold: secrets.hold } : {}),
         ...(ctx.codexVersion ? { codexVersion: ctx.codexVersion } : {}),
         ...(ctx.bin ? { bin: ctx.bin } : {}),
         ...(ctx.app ? { app: ctx.app } : {}),

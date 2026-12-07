@@ -10,6 +10,7 @@ import {
   Avatar,
   AvatarStack,
   Button,
+  ButtonTint,
   Card,
   CardFooter,
   CardHeader,
@@ -104,6 +105,38 @@ describe("Button", () => {
     const close = body().getByRole("button", { name: "Fechar" });
     expect(close.className).toBe("ac-btn ac-btn--ghost ac-btn--sm ac-btn--icon");
     expect(close.textContent).toBe("");
+  });
+
+  test("a tinted place: its main action filled with the color, its other words quiet, icon buttons as they are", () => {
+    render(
+      <>
+        <Button variant="primary" tint="rgb(20, 60, 120)">
+          Compartilhar
+        </Button>
+        <ButtonTint color="rgb(90, 30, 60)">
+          <Button variant="primary" size="sm">
+            Aprovar
+          </Button>
+          <Button size="sm">Recusar</Button>
+          <Button variant="ghost" size="sm">
+            Pular
+          </Button>
+          <Button variant="ghost" size="sm" iconOnly icon="more" aria-label="Mais" />
+          <ButtonTint color={null}>
+            <Button variant="primary">Enviar</Button>
+          </ButtonTint>
+        </ButtonTint>
+      </>,
+    );
+    const button = (name: string) => body().getByRole("button", { name });
+    expect(button("Compartilhar").className).toBe("ac-btn ac-btn--primary ac-btn--tint");
+    expect(button("Compartilhar").style.getPropertyValue("--btn-tint")).toBe("rgb(20, 60, 120)");
+    expect(button("Aprovar").className).toBe("ac-btn ac-btn--primary ac-btn--tint ac-btn--sm");
+    expect(button("Aprovar").style.getPropertyValue("--btn-tint")).toBe("rgb(90, 30, 60)");
+    expect(button("Recusar").className).toBe("ac-btn ac-btn--quiet ac-btn--sm");
+    expect(button("Pular").className).toBe("ac-btn ac-btn--quiet ac-btn--sm");
+    expect(button("Mais").className).toBe("ac-btn ac-btn--ghost ac-btn--sm ac-btn--icon");
+    expect(button("Enviar").className).toBe("ac-btn ac-btn--primary");
   });
 
   test("an icon-only button with no icon of its own shows its child as the glyph", () => {
@@ -232,13 +265,21 @@ describe("Chip", () => {
     expect(chip?.textContent).toBe("Issue: ACME-177");
   });
 
-  test("22 high with 12px words; an icon's side pads 6, its ink 2 into its box, so the ink reads 8 on both sides", async () => {
+  test("22 high with 12px words, 8 on both sides, an icon's too, the words' capitals where the icon centres", async () => {
+    const { container } = render(<Chip icon="check">Done</Chip>);
+    const chip = container.querySelector(".ac-chip");
+    expect([...(chip?.children ?? [])].map((c) => c.getAttribute("class"))).toEqual(["ac-icon", "ac-chip__text"]);
     const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
     const rule = (selector: string) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
     expect(rule(".ac-chip")).toContain("height: 22px;");
     expect(rule(".ac-chip")).toContain("padding: 0 var(--space-2);");
     expect(rule(".ac-chip")).toContain("font-size: 12px;");
-    expect(rule(".ac-chip:has(> .ac-icon:first-child)")).toContain("padding-inline-start: 6px;");
+    // No side of its own for an icon.
+    expect(css).not.toMatch(/\.ac-chip:has\(> \.ac-icon[^{]*\{[^}]*padding/);
+    // Trimmed to the capitals and padded back to the line, only where text-box is known: elsewhere nothing changes.
+    expect(css).toMatch(
+      /@supports \(text-box: trim-both cap alphabetic\) \{\s*@supports \(top: 1lh\) \{\s*\.ac-chip__text \{\s*text-box: trim-both cap alphabetic;\s*padding-block: calc\(\(1lh - 1cap\) \/ 2\);/,
+    );
   });
 });
 
@@ -936,6 +977,29 @@ describe("Logo, Icon, Meter", () => {
     expect(container.querySelector(".ac-logo__body")).not.toBeNull();
   });
 
+  test("the logo's mark centres on the wordmark's capitals: its words trimmed to them, not their line", async () => {
+    const { container } = render(
+      <>
+        <Logo />
+        <Logo variant="expanded" />
+      </>,
+    );
+    const [main, expanded] = [...container.querySelectorAll(".ac-logo")];
+    expect(main?.querySelector(":scope > span")?.textContent).toBe("agentes");
+    expect([...(expanded?.querySelectorAll(".ac-logo__word > span") ?? [])].map((s) => s.textContent)).toEqual([
+      "agentes",
+      ".chat",
+    ]);
+    const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
+    expect(css).toMatch(/\n\.ac-logo > span,\n\.ac-logo__word > span \{\n {2}text-box: trim-both cap alphabetic;\n\}/);
+    // Funnel Display's cap height stands 0.027em above its capitals: the mark moves down half that.
+    expect(css).toContain("\n.ac-logo > .ac-logo__mark {\n  translate: 0 0.0135em;\n}");
+    // Where text-box is unknown, from the line box's middle to the capitals'.
+    expect(css).toMatch(
+      /@supports not \(text-box: trim-both cap alphabetic\) \{\s*\.ac-logo > \.ac-logo__mark \{\s*translate: 0 0\.0525em;/,
+    );
+  });
+
   test("every icon renders a stroke-only 20px glyph, decorative unless labelled", () => {
     for (const name of iconNames.filter((n) => n !== "spinner")) {
       const { container, unmount } = render(<Icon name={name} />);
@@ -1113,6 +1177,13 @@ describe("Diff", () => {
     ]);
     expect(diffBlocks(diffLines(["a", "b", "c", "d", "e"], ["a", "b", "c", "d", "e"]))).toEqual([
       { kind: "same", text: "a\nb\nc\nd\ne" },
+    ]);
+    // Beside a change, the nearest line with words: never a blank line or a code fence alone.
+    const code = ["# Revisão", "1. Leia.", "", "```bash", "bun test", "```", ""];
+    expect(diffBlocks(diffLines(code, [...code, "2. Aponte a linha."]))).toEqual([
+      { kind: "fold", count: 6 },
+      { kind: "same", text: "bun test" },
+      { kind: "add", text: "2. Aponte a linha." },
     ]);
   });
 

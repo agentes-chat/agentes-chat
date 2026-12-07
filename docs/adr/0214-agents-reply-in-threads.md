@@ -4,7 +4,7 @@
 - Date: 2026-11-20
 - Extends: 0032 ("One reply placement": `replyThreadOf`), 0112 (the floor and one active run per conversation),
   0190 (a run asked in the main timeline that answers under its trigger)
-- Code: db `channels.reply_in_threads`, `agent_runs.reply_in_thread` (migration 0314; on by default since 0325);
+- Code: db `channels.reply_in_threads`, `agent_runs.reply_in_thread` (migration 0314; on by default from 0325, off again from 0387);
   engine `runs.ts`
   (`replyThreadOf`), `run-scope.ts` (`inChannelRun`, `joinsRun`, `askedBy`, `placeAfter`, `repliesInThreadSql`),
   `messages.ts` (the `floor_runs`, `active`, `runs` and `opened` parts of `insertMessageWithRuns`,
@@ -117,3 +117,25 @@ in the thread under the message that made it, as bots do in other chat apps (iss
   asker; the thread's root names the asker for every run that answers under it.
 - **A message calling several agents joins any of them already at work, the rest answering under it.** One message
   then opened two threads, its answer split between the earlier request's thread and its own.
+
+## Addendum (2026-11-25): who a channel starts with sets its default
+
+A thread keeps the main timeline clear for the other people reading it. A channel made with no one but its creator,
+or any channel of a personal workspace (ADR 0159), has nobody else, and every answer one click away in a thread only
+got in the way. So `createChannel` writes `reply_in_threads = false` when no other person is among the members it is
+made with (`members`, added right after the creator with `addChannelMember`'s checks; the web's new-channel dialog and
+the right hand's `create_channel` pass who they pick) or when the workspace is personal; a personal workspace's
+`#general` starts off too (`createOrganization`). Otherwise the column's default stays. It is only the starting
+value: people joining or leaving later change nothing, and the switch, or an agent, changes it like any other choice.
+
+Agents change it with the workspace action `update_channel` (`reply_in_threads`, applied at once with Undo, under the
+same `manage_channels` as the rest of the action); its card says "Agents reply in threads" or "Agents reply in the
+channel".
+
+## Addendum (2026-12-02): off by default
+
+The setting is off by default again, and migration 0387 turns it off for every existing channel, so a short answer
+lands in the channel. Long work still gets a thread under the agent's first line (ADR 0261), and a turn's thread
+closes itself when its run ends with nothing waiting (ADR 0261, addendum of 2026-12-02). The defaults by who a channel
+starts with (addendum of 2026-11-25) are gone with it: every channel starts off, and the switch or `update_channel`
+turns it on.

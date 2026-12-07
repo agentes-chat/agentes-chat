@@ -296,9 +296,8 @@ describe("the connectors store: one page", () => {
     // The strip: how it connects, who uses it.
     const strip = [...notion.querySelectorAll(".store-strip > div")].map((d) => d.textContent);
     expect(strip).toEqual(["Como conectaUm clique", "Quem usaTodos os agentes"]);
-    // What connecting changes, under its own heading.
-    expect(within(notion).getByRole("heading", { level: 4, name: "Depois de conectar" })).toBeTruthy();
-    expect(notion.textContent).toContain("Ao conectar, todos os agentes podem usar. Dá para ajustar depois.");
+    // The strip already says who uses it: nothing under it says it again.
+    expect(within(notion).queryByRole("heading", { level: 4, name: "Depois de conectar" })).toBeNull();
     // Its × closes it, the store under it; another line opens its own.
     await backToList();
     expect(document.querySelector(".store-dialog")).toBeNull();
@@ -399,14 +398,13 @@ describe("the connectors store: one page", () => {
       await backToList();
       return text;
     };
-    const everyone = "Ao conectar, todos os agentes podem usar. Dá para ajustar depois.";
-    expect(await detail("Notion")).toContain(everyone);
+    const after = "Depois de conectar";
+    expect(await detail("Notion")).not.toContain(after);
     expect(await detail("GitHub")).toContain("Substitui o login atual. Quem usa continua igual.");
     expect(await detail("Zapier")).toContain("Cada conta tem quem usa e níveis próprios.");
     const database = await detail("Banco de dados");
-    expect(database).toContain("Nenhum agente usa até você escolher.");
     expect(database).toContain("Você escolhe depois");
-    expect(database).not.toContain(everyone);
+    expect(database).not.toContain(after);
 
     // A new sign-in for the catalog connector: step 1 says who uses it stays.
     const flow = () => screen().getAllByRole("dialog").at(-1) as HTMLElement;
@@ -414,14 +412,14 @@ describe("the connectors store: one page", () => {
     await settle(2);
     expect(screen().getByRole("dialog", { name: "Reconectar GitHub" })).toBe(flow());
     expect(flow().textContent).toContain("Substitui o login atual. Quem usa continua igual.");
-    expect(flow().textContent).not.toContain("todos os agentes podem usar");
+    expect(flow().textContent).not.toContain("Todos os agentes vão poder usar.");
     await click(within(flow()).getByRole("button", { name: "Cancelar" }));
     await settle(2);
 
     // By address: the note follows the address typed (a server already connected takes another account).
     await searchStore(storeRoot(), "");
     await byAddress();
-    expect(flow().textContent).toContain("Ao conectar, todos os agentes podem usar. Dá para ajustar depois.");
+    expect(flow().textContent).toContain("Todos os agentes vão poder usar.");
     await type(within(flow()).getByLabelText("Endereço do servidor MCP"), "https://oauth.zapier.example/mcp");
     // No account here was named by its provider, so step 1 can't tell accounts apart and asks for one not yet here.
     expect(flow().textContent).toContain(
@@ -457,7 +455,7 @@ describe("the connect flow: conectar → conectado; Ajustar → o que faz → qu
     expect(flow().textContent).toContain("Conectar Linear");
     const steps = within(flow()).getByRole("list", { name: "Passos" });
     expect(within(steps).getAllByRole("listitem")[0]?.getAttribute("aria-current")).toBe("step");
-    expect(flow().textContent).toContain("Ao conectar, todos os agentes podem usar. Dá para ajustar depois.");
+    expect(flow().textContent).toContain("Todos os agentes vão poder usar.");
 
     await click(within(flow()).getByRole("button", { name: "Continuar no Linear" }));
     await settle(4);
@@ -635,6 +633,39 @@ describe("the connect flow: conectar → conectado; Ajustar → o que faz → qu
     });
   });
 
+  test("by address, an admin sees 'Usar seu próprio app OAuth' before typing the address; it asks for an https one, then reads that one", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    const read = api.customConnectors.ownClient;
+    const reads: string[] = [];
+    api.customConnectors.ownClient = async (orgId, serverUrl) => {
+      reads.push(serverUrl);
+      return read(orgId, serverUrl);
+    };
+    await open(state, api);
+    await byAddress();
+    const flow = screen().getByRole("dialog", { name: "Conectar servidor MCP" });
+    const address = within(flow).getByLabelText("Endereço do servidor MCP");
+    const ownMore = [...flow.querySelectorAll("details.cflow__more")].find(
+      (d) => d.querySelector("summary")?.textContent === "Usar seu próprio app OAuth",
+    );
+    expect(ownMore).toBeTruthy();
+    await click(ownMore?.querySelector("summary") as Element);
+    await settle(2);
+    expect(ownMore?.textContent).toContain("Primeiro, informe o endereço https do servidor.");
+    expect(document.activeElement).toBe(address);
+    await type(address, "ftp://inseguro");
+    await settle(2);
+    expect(reads).toEqual([]);
+    await type(address, "https://oauth.suporte.example.com");
+    await settle(4);
+    expect(ownMore?.textContent).not.toContain("Primeiro, informe o endereço https do servidor.");
+    expect(within(flow).getByLabelText("ID do cliente")).toBeTruthy();
+    await type(address, "https://mcp.outro.example.com/mcp");
+    await settle(4);
+    expect(reads).toEqual(["https://oauth.suporte.example.com", "https://mcp.outro.example.com/mcp"]);
+  });
+
   test("a one-click server the catalog lists without a key (Intercom on the Cloud) offers no API key", async () => {
     const state = seedState({ connections: [] });
     const api = createFakeApi(state);
@@ -793,7 +824,7 @@ describe("the connect flow: conectar → conectado; Ajustar → o que faz → qu
     await click(within(flow()).getByText("Conectar com uma chave de API"));
     await type(within(flow()).getByLabelText("Chave de API"), "ghp_abcdef123456");
     const shown = note();
-    expect(shown).toContain("Ao conectar, todos os agentes podem usar.");
+    expect(shown).toContain("Todos os agentes vão poder usar.");
     await click(within(flow()).getByRole("button", { name: "Conectar com a chave" }));
     // The list is read again while the key is still being answered.
     await act(async () => services.queryClient.invalidateQueries({ queryKey: keys.connections(ORG_ID) }));
@@ -900,7 +931,7 @@ describe("the connect flow: conectar → conectado; Ajustar → o que faz → qu
     await byAddress();
     const flow = () => screen().getAllByRole("dialog").at(-1) as HTMLElement;
     expect(screen().getByRole("dialog", { name: "Conectar servidor MCP" })).toBeTruthy();
-    await type(within(flow()).getByLabelText("Endereço do servidor MCP"), "http://inseguro");
+    await type(within(flow()).getByLabelText("Endereço do servidor MCP"), "ftp://inseguro");
     await click(within(flow()).getByRole("button", { name: "Conectar" }));
     expect(flow().textContent).toContain("Use um endereço que comece com https://.");
     await type(within(flow()).getByLabelText("Endereço do servidor MCP"), "https://oauth.suporte.example.com");
@@ -982,7 +1013,7 @@ describe("the connect flow: conectar → conectado; Ajustar → o que faz → qu
     const api = createFakeApi(state);
     await renderApp(`/org/${ORG_ID}/settings/connectors`, { api });
     await settle(8);
-    expect(document.querySelector(".settings__body .ac-pagehead h2")?.textContent).toBe("Conectores e MCPs");
+    expect(document.querySelector(".settings__body .ac-pagehead h2")?.textContent).toBe("Conectores");
     // No section of its own: one list, and the way in by address under it.
     expect(screen().queryByRole("region", { name: "MCPs" })).toBeNull();
     expect(document.querySelector(".store-foot")?.textContent).toBe(
@@ -1162,7 +1193,7 @@ describe("several accounts of one service", () => {
       second.id,
       "Zapier Loja",
     ]);
-    expect(document.body.textContent).toContain("Agora se chama Zapier Loja.");
+    expect(document.body.textContent).not.toContain("Agora se chama Zapier Loja.");
     // Its page takes the new name.
     const page = document.querySelector(".store-page") as HTMLElement;
     expect(page.querySelector(".store-page__title h3")?.textContent).toBe("Zapier Loja");

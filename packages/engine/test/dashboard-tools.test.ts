@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { PubSub } from "@agenteschat/adapters";
-import { type Database, eq, schema, sql } from "@agenteschat/db";
+import { type Database, eq, schema } from "@agenteschat/db";
 import { type ModelRequest, systemText } from "@agenteschat/providers";
 import type { FakeReply } from "@agenteschat/providers/testing";
+import { WIDGET_LIMITS } from "@agenteschat/ui/widgets/spec";
 import {
   createDashboard,
   createDashboardToolSource,
@@ -243,6 +244,35 @@ describe("create_widget", () => {
     expect(results.some((r) => r.includes("It shows your data now"))).toBe(true);
   });
 
+  test("a note is one line of its card: a small card's shorter limit is said and the agent writes again", async () => {
+    const results: string[] = [];
+    const note = "Duas assinaturas anuais viraram mensais na quinta";
+    await setupAgent((req) => {
+      const said = JSON.stringify(req.messages.at(-1)?.content);
+      if (!said.includes("receita")) return [];
+      return [
+        {
+          name: "create_widget",
+          input: { title: "MRR", prompt: "MRR em reais", schedule: "day", data: { kind: "kpi", value: 54737, note } },
+        },
+        {
+          name: "create_widget",
+          input: {
+            title: "MRR",
+            prompt: "MRR em reais",
+            schedule: "day",
+            size: "m",
+            data: { kind: "kpi", value: 54737, note },
+          },
+        },
+      ];
+    }, results);
+    await ask("põe a receita no meu início");
+    // A number starts small: one column, 28 letters on the line; two columns take the same note.
+    expect(results.some((r) => r.includes(`at most ${WIDGET_LIMITS.noteSmall} characters`))).toBe(true);
+    expect((await widgets()).map((w) => [w.w, (w.spec as { note?: string } | null)?.note])).toEqual([[2, note]]);
+  });
+
   test("without a board, it goes on the person's Home; a board they can't edit is refused", async () => {
     const results: string[] = [];
     let other = "";
@@ -326,56 +356,6 @@ describe("create_widget", () => {
     expect(its?.createdByUserId).toBe(f.owner.id);
   });
 
-  test("the backfill names the person whose message started the run; the rest stay unnamed, a Home's too", async () => {
-    let boardId = "";
-    await setupAgent((req) =>
-      JSON.stringify(req.messages).includes("vendas")
-        ? [
-            {
-              name: "create_widget",
-              input: { dashboard_id: boardId, title: "Vendas", prompt: "Vendas de hoje", schedule: "day", data: KPI },
-            },
-          ]
-        : [],
-    );
-    const bia = await addMember(f.db, f.org.id, "member", "bia");
-    const shared = await createDashboard(dash(), bia.id, f.org.id, {
-      title: "Loja",
-      audience: "workspace",
-      editPolicy: "viewers",
-    });
-    boardId = shared.id;
-    const [home] = await f.db
-      .insert(schema.dashboards)
-      .values({ orgId: f.org.id, kind: "home", title: "", ownerUserId: bia.id })
-      .returning();
-    await ask("quero as vendas no painel Loja");
-    const [asked] = await widgets();
-    expect(asked?.dashboardId).toBe(shared.id);
-    const row = (dashboardId: string) => ({
-      orgId: f.org.id,
-      dashboardId,
-      agentId: f.agent.id,
-      title: "Pedidos",
-      createdByRunId: Bun.randomUUIDv7(),
-    });
-    // Made by runs that are gone: one on a person's Home, one on a board many people use.
-    const [onHome] = await f.db
-      .insert(schema.dashboardWidgets)
-      .values(row(home?.id ?? ""))
-      .returning();
-    const [onShared] = await f.db.insert(schema.dashboardWidgets).values(row(shared.id)).returning();
-    await f.db.update(schema.dashboardWidgets).set({ createdByUserId: null });
-    const text = await Bun.file(
-      new URL("../../db/migrations/0257_widget_creator_backfill.sql", import.meta.url).pathname,
-    ).text();
-    for (const statement of text.split("--> statement-breakpoint")) await f.db.execute(sql.raw(statement));
-    const by = new Map((await widgets()).map((w) => [w.id, w.createdByUserId]));
-    expect(by.get(asked?.id ?? "")).toBe(f.owner.id);
-    expect(by.get(onHome?.id ?? "")).toBeNull();
-    expect(by.get(onShared?.id ?? "")).toBeNull();
-  });
-
   test("invalid data is refused with what to fix", async () => {
     const goal = { title: "Meta", prompt: "Meta do mês", schedule: "manual", data: { kind: "goal" } };
     const results = await setupAgent((req) =>
@@ -425,6 +405,40 @@ describe("share_dashboard and list_dashboards", () => {
     await ask("quais painéis eu tenho?");
     expect(results.at(-1)).toContain(boardId);
     expect(results.at(-1)).toContain("Home has no widgets yet");
+  });
+
+  test("list_dashboards says why each failing widget fails", async () => {
+    const results = await setupAgent((req) =>
+      JSON.stringify(req.messages).includes("painéis") ? [{ name: "list_dashboards", input: {} }] : [],
+    );
+    const board = await createDashboard(dash(), f.owner.id, f.org.id, {
+      title: "Metas",
+      audience: "private",
+      editPolicy: "owner",
+    });
+    const widget = (title: string, failureCode: string, failureDetail: string | null = null) => ({
+      orgId: f.org.id,
+      dashboardId: board.id,
+      agentId: f.agent.id,
+      title,
+      status: "failed",
+      failureCode,
+      failureDetail,
+    });
+    await f.db
+      .insert(schema.dashboardWidgets)
+      .values([
+        widget("Vendas", "agent_reported", "O relatório de exemplo veio vazio."),
+        widget("Leads", "no_update"),
+        widget("Caixa", "failing", "O site example.com respondeu 503."),
+      ]);
+    await ask("quais painéis eu tenho?");
+    const listed = results.at(-1) ?? "";
+    expect(listed).toContain("Vendas (only when someone asks, failing: «O relatório de exemplo veio vazio.»)");
+    expect(listed).toContain("Leads (only when someone asks, failing (no_update))");
+    expect(listed).toContain(
+      "Caixa (only when someone asks, failing: «O site example.com respondeu 503.»; stopped after failing in a row, until a person clicks Resolve)",
+    );
   });
 
   test("who edits: by roles on create; share_dashboard changes it at once, alone, never a request", async () => {

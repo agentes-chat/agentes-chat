@@ -19,11 +19,13 @@ import {
   type AgentRun,
   type ArtifactDeps,
   addChannelMember,
+  CHANNEL_JOINED_JOB,
   type ContextDeps,
   createAgent,
   createAgentGifPoster,
   createArtifactToolSource,
   createAskAgentToolSource,
+  createAskLocationToolSource,
   createAskUserToolSource,
   createBlobStoreResolver,
   createBlockToolSource,
@@ -190,6 +192,8 @@ export async function setup(
     contextTools?: boolean;
     /** Add the built-in `ask_user` tool. */
     askUser?: boolean;
+    /** Add the built-in `ask_location` tool (ADR 0277). */
+    askLocation?: boolean;
     /** Add the built-in `request_permission` tool. */
     permissionTools?: boolean;
     /** Add the built-in `ask_agent` tool. */
@@ -258,7 +262,7 @@ export async function setup(
      * own stickers only.
      */
     gifs?: GifProvider | null;
-    /** How long a run started on a person's message waits for their next one (`waitForBurst`). None: no wait. */
+    /** The unit of how long a run holds its first model call while the person types (`waitWhileTyping`). None: never. */
     quietMs?: number;
     /** Add long work's tools (work_in_background, post_update, steer_work, stop_work; ADR 0121). */
     workTools?: boolean;
@@ -365,6 +369,7 @@ export async function setup(
     ...(options.askUser
       ? [createAskUserToolSource({ judge: context.judge, tools: (): ToolGateway | undefined => tools })]
       : []),
+    ...(options.askLocation ? [createAskLocationToolSource()] : []),
     ...(options.permissionTools ? [createPermissionToolSource()] : []),
     ...(options.askAgent
       ? [
@@ -401,6 +406,7 @@ export async function setup(
             blobs: artifactDeps.blobs,
             pubsub,
             judge: context.judge,
+            context,
             ...(sandboxDeps ? { computer: sandboxDeps } : {}),
           }),
         ]
@@ -448,6 +454,8 @@ export async function setup(
     ...(options.brains ? { brains: options.brains } : {}),
   };
   const handlers = createJobHandlers(jobDeps);
+  // The workspace as it starts: its agents' joins aren't news, so no test meets their lines' jobs.
+  await db.delete(schema.outbox).where(eq(schema.outbox.kind, CHANNEL_JOINED_JOB));
 
   /** Records every event published to a channel. */
   const listen = (channelId: string) => {

@@ -7,7 +7,6 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
-  RefreshControl,
   StyleSheet,
   type TextInputProps,
   View,
@@ -16,8 +15,21 @@ import {
 import { KeyboardAwareScrollView, KeyboardController, KeyboardStickyView } from "react-native-keyboard-controller";
 import { LayoutAnimationConfig } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, GroupedList, GroupedRow, type HeaderAction, type IconName, Locked, Text, useToast } from "@/ui";
-import { KeyboardBar, TOOLBAR_HEIGHT } from "@/ui/auth/AuthScaffold";
+import {
+  Button,
+  GroupedList,
+  GroupedRow,
+  type HeaderAction,
+  type IconName,
+  Locked,
+  RefreshControl,
+  Text,
+  useToast,
+} from "@/ui";
+import { DRAG_DISMISS, KeyboardBar, TOOLBAR_HEIGHT } from "@/ui/auth/AuthScaffold";
+import { NavBarScrim, useScrolledBar } from "@/ui/navigation";
+import { usePane, useReadableSide } from "@/ui/pane";
+import { ToastKeyboardLift } from "@/ui/Toast";
 import { useColors, useNow, usePullRefresh } from "../shared/hooks";
 import { showActionSheet } from "../shared/PickerSheet";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
@@ -36,13 +48,17 @@ const COPIED_MS = 1800;
 /** Between a focused field and the keyboard when the page scrolls it into view. */
 const FIELD_CLEARANCE = 24;
 
+const ANDROID = Platform.OS === "android";
+
 /**
  * A settings screen: the native bar (back, the title, a line under it, a word that saves on the right) over the
- * grouped gray, which scrolls under it. A focused field scrolls clear of the keyboard on both systems (the keyboard
- * library's scroll view: with its provider on, Android no longer resizes the window by itself), and a drag down the
- * page takes the keyboard with it. `largeTitle`: a list of places to go (the workspace's settings, Skills, the audit)
- * takes the pushed lists' large title instead (`PushedLargeTitle`, as Drive and Connectors), with no word in the bar
- * and no form under it. `onRefresh`: a list read from the server is read again on a pull.
+ * grouped gray, which scrolls under it (on Android the bar takes the bars' tone once it does, `useScrolledBar`, and
+ * with nothing docked at the foot the three-button navigation keeps its band, `NavBarScrim`). A focused field scrolls
+ * clear of the keyboard on both systems (the keyboard library's scroll view: with its provider on, Android no longer
+ * resizes the window by itself), and a drag down the page takes the keyboard with it. `largeTitle`: a list of places
+ * to go (the workspace's settings, Skills, the audit) takes the pushed lists' large title instead (`PushedLargeTitle`,
+ * as Drive and Connectors), with no word in the bar and no form under it. `onRefresh`: a list read from the server is
+ * read again on a pull.
  */
 export function SettingsPage(props: SettingsPageProps) {
   return props.largeTitle ? <LargeTitlePage {...props} /> : <CompactPage {...props} />;
@@ -57,13 +73,19 @@ interface SettingsPageProps {
   right?: ReactNode;
   /** The bar's buttons as the system's own (Convites' "+", a "…" menu): `PushedHeader`'s `actions`. */
   actions?: HeaderAction[];
-  /** The action's word is saving: a spinner in its place, the page locked under it. */
+  /**
+   * The action's word is saving, the page locked under it: on Android the word's button keeps its place, with its own
+   * spinner; on iOS, and on a page with no word, a spinner in the word's place.
+   */
   busy?: boolean;
   /** The page's form is sending: its controls are off, the page still scrolls. */
   locked?: boolean;
   /** The workspace is being deleted and this page would change it (`settingsFrozen`): greyed out, as on the web. */
   frozen?: boolean;
-  /** A form of several fields: the system's bar over the keyboard (‹ › between them, Done), the page clear of it. */
+  /**
+   * A form of several fields: on iOS the system's bar over the keyboard (‹ › between them, Done), the page clear of
+   * it; Android has no such bar, its keyboard's action key walks the fields (`NEXT_FIELD`) and closes on the last.
+   */
   toolbar?: boolean;
   /** The page's one main action, docked under it ("Done" at the end of a guide); it rides over the keyboard. */
   bottom?: ReactNode;
@@ -129,11 +151,17 @@ function CompactPage({
 }: SettingsPageProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const side = useReadableSide();
   const refreshControl = usePageRefresh(onRefresh);
+  // In a pane (ADR 0212) the bar is the pane's: no navigator's bar to tone.
+  const onScroll = useScrolledBar(usePane() === null);
   // The docked action rides over the keyboard (over the system's bar too, with a form's ‹ ›): what it covers there
   // (its height less the home indicator's room, which drops behind the keyboard) is kept clear of a focused field.
   const [dockHeight, setDockHeight] = useState(0);
   const toolbarRoom = toolbar ? TOOLBAR_HEIGHT : 0;
+  // With the keyboard up, what of the docked action drops behind it: the home indicator's room, less the ‹ › bar it
+  // stands on with a form's. It rises by the keyboard's height less this.
+  const behind = insets.bottom - toolbarRoom;
   const docked = bottom ? Math.max(0, dockHeight - insets.bottom) : 0;
   const bar = toolbarRoom + docked;
   return (
@@ -143,26 +171,33 @@ function CompactPage({
         subtitle={subtitle}
         solid={false}
         grouped
-        {...(busy
-          ? { right: <ActivityIndicator color={c.muted} /> }
-          : action
-            ? { action }
-            : actions
-              ? { actions }
-              : right
-                ? { right }
-                : {})}
+        {...(busy && action && ANDROID
+          ? { action: { ...action, busy: true } }
+          : busy
+            ? { right: <ActivityIndicator color={c.muted} /> }
+            : action
+              ? { action }
+              : actions
+                ? { actions }
+                : right
+                  ? { right }
+                  : {})}
       />
       <KeyboardAwareScrollView
         style={styles.fill}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
+        keyboardDismissMode={DRAG_DISMISS}
         bottomOffset={bar + FIELD_CLEARANCE}
         extraKeyboardSpace={toolbarRoom}
+        {...(onScroll ? { onScroll } : {})}
         {...(refreshControl ? { refreshControl } : {})}
         // A docked action holds the home indicator's room itself.
-        contentContainerStyle={[styles.body, { paddingBottom: bottom ? 24 : 24 + insets.bottom }]}
+        // On a large screen the form keeps to the readable column (ADR 0212).
+        contentContainerStyle={[
+          styles.body,
+          { paddingHorizontal: BODY_SIDE + side, paddingBottom: bottom ? 24 : 24 + insets.bottom },
+        ]}
       >
         {/* What is there as the screen opens doesn't fade in; what loads while it is watched does (`Loaded`). */}
         <Locked when={locked || busy || frozen} readable={frozen && !locked && !busy}>
@@ -170,13 +205,17 @@ function CompactPage({
         </Locked>
       </KeyboardAwareScrollView>
       {bottom ? (
-        <KeyboardStickyView
-          offset={{ opened: insets.bottom - toolbarRoom }}
-          onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}
-        >
-          <BottomBar bottom={insets.bottom}>{bottom}</BottomBar>
+        <KeyboardStickyView offset={{ opened: behind }} onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}>
+          {/* Android: the snackbar keeps over the action as it rises, the keyboard's height less `behind`. */}
+          <ToastKeyboardLift lift={behind}>
+            <BottomBar bottom={insets.bottom} ridesKeyboard>
+              {bottom}
+            </BottomBar>
+          </ToastKeyboardLift>
         </KeyboardStickyView>
-      ) : null}
+      ) : (
+        <NavBarScrim color={c.grouped} />
+      )}
       {toolbar ? <KeyboardBar /> : null}
     </View>
   );
@@ -333,8 +372,11 @@ export function confirmAction({
   ]);
 }
 
-/** "Prefiro no Terminal" under a one-click button (the web's fold): the same switch as a command, shown on a tap. */
-export function TerminalFallback({ command }: { command: string | null }) {
+/**
+ * "Prefiro no Terminal" under a one-click button (the web's fold): the same switch as a command, shown on a tap.
+ * `label` names the fold where the command is the way without the app ("Sem o app lá? Use o Terminal").
+ */
+export function TerminalFallback({ command, label }: { command: string | null; label?: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   if (!command) return null;
@@ -342,7 +384,11 @@ export function TerminalFallback({ command }: { command: string | null }) {
     <>
       <Gap />
       <GroupedList>
-        <GroupedRow icon="code" label={t("machines.access.preferTerminal")} onPress={() => setOpen((o) => !o)} />
+        <GroupedRow
+          icon="code"
+          label={label ?? t("machines.access.preferTerminal")}
+          onPress={() => setOpen((o) => !o)}
+        />
       </GroupedList>
       {open ? (
         <>
@@ -356,9 +402,19 @@ export function TerminalFallback({ command }: { command: string | null }) {
 
 /**
  * A terminal command (or anything to paste), in mono (it is code), and Copiar under it; `copiedTitle`: the toast
- * ("Comando copiado. Cole no Terminal…" by default).
+ * ("Comando copiado. Cole no Terminal…" by default), which `copyText` shows only where the system doesn't confirm a copy
+ * itself (Android 13 and later do). `sensitive`: a token or a secret, kept out of Android's preview of the copy and out
+ * of the keyboard's clipboard suggestions.
  */
-export function CommandBlock({ command, copiedTitle }: { command: string; copiedTitle?: string }) {
+export function CommandBlock({
+  command,
+  copiedTitle,
+  sensitive = false,
+}: {
+  command: string;
+  copiedTitle?: string;
+  sensitive?: boolean;
+}) {
   const { t } = useTranslation();
   const c = useColors();
   const toast = useToast();
@@ -379,11 +435,13 @@ export function CommandBlock({ command, copiedTitle }: { command: string; copied
         icon={copied ? "check" : "copy"}
         label={copied ? t("common.copied") : t("common.copy")}
         onPress={() =>
-          void copyText(command).then((ok) => {
+          void copyText(command, {
+            sensitive,
+            confirm: () => toast({ title: copiedTitle ?? t("machines.commandCopied"), icon: "copy" }),
+          }).then((ok) => {
             if (!ok) return;
             successHaptic();
             setCopied(true);
-            toast({ title: copiedTitle ?? t("machines.commandCopied"), icon: "copy" });
           })
         }
       />
@@ -392,30 +450,52 @@ export function CommandBlock({ command, copiedTitle }: { command: string; copied
 }
 
 /** How far something went (a copy of files): a sunken track, the part done in ink. */
-export function Meter({ value, max, label }: { value: number; max: number; label: string }) {
+/** `segments`: `value` split into pieces from the left, each in its color, a hairline of track between them. */
+export function Meter({
+  value,
+  max,
+  label,
+  segments,
+}: {
+  value: number;
+  max: number;
+  label: string;
+  segments?: readonly { key: string; value: number; color: string }[];
+}) {
   const c = useColors();
-  const share = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  const share = (n: number) => (max > 0 ? Math.min(1, Math.max(0, n / max)) : 0);
   return (
     <View
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max, now: value }}
-      style={[styles.track, { backgroundColor: c.sunken }]}
+      style={[styles.track, segments?.length ? styles.segs : null, { backgroundColor: c.sunken }]}
     >
-      <View style={[styles.done, { width: `${share * 100}%`, backgroundColor: c.ink }]} />
+      {segments?.length ? (
+        segments.map((s) => (
+          <View key={s.key} style={[styles.seg, { width: `${share(s.value) * 100}%`, backgroundColor: s.color }]} />
+        ))
+      ) : (
+        <View style={[styles.done, { width: `${share(value) * 100}%`, backgroundColor: c.ink }]} />
+      )}
     </View>
   );
 }
 
+/** A form page's sides on a phone (the readable column's margins add to them on a large screen). */
+const BODY_SIDE = 16;
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  body: { paddingHorizontal: 16, paddingTop: 4 },
+  body: { paddingHorizontal: BODY_SIDE, paddingTop: 4 },
   gap: { height: 14 },
   command: { paddingHorizontal: 14, paddingVertical: 12 },
   mono: { fontFamily: MONO, fontSize: 13, lineHeight: 19 },
   track: { height: 6, borderRadius: 999, overflow: "hidden" },
   done: { height: 6, borderRadius: 999 },
+  segs: { flexDirection: "row", gap: 1 },
+  seg: { height: 6 },
   uploading: {
     position: "absolute",
     top: 0,

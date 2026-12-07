@@ -27,7 +27,9 @@ import {
   reasoningNotes,
   shellScript,
 } from "./brain-codex";
+import { exitWithin, YIELD_EXIT_MS } from "./brain-route";
 import { type CodexWindowsSandbox, codexLaunch, codexWindowsConfig } from "./codex-windows";
+import { ConsoleDecoder } from "./console-text";
 import { killTree } from "./exec";
 import { envValue } from "./executors";
 import {
@@ -289,9 +291,9 @@ export class CodexAppClient {
     });
     events.on("exit", () => this.markExit());
     this.child.stdin?.on("error", () => {});
-    this.child.stderr?.setEncoding("utf8");
-    this.child.stderr?.on("data", (chunk: string) => {
-      this.stderr = (this.stderr + chunk).slice(-STDERR_KEEP);
+    const decoder = new ConsoleDecoder();
+    this.child.stderr?.on("data", (chunk: Buffer) => {
+      this.stderr = (this.stderr + decoder.write(chunk)).slice(-STDERR_KEEP);
     });
     if (this.child.stdout) {
       const rl = createInterface({ input: this.child.stdout, crlfDelay: Number.POSITIVE_INFINITY });
@@ -857,6 +859,18 @@ export class CodexAppServers implements CodexAppRunner {
     return [...this.turns.values()].includes(account);
   }
 
+  /**
+   * A person waits on a route of that sign-in (`brain.route` with `yieldIdle`): the app-servers kept idle on it close,
+   * and the route waits for them to exit (at most `YIELD_EXIT_MS`). True while one still holds the sign-in: a turn, or
+   * one that didn't exit in time.
+   */
+  async yieldIdle(account: string | null): Promise<boolean> {
+    const idle = [...this.live.values()].filter((l) => l.account === account && !l.client.exited && !l.busy);
+    for (const l of idle) this.drop(l);
+    const gone = await Promise.all(idle.map((l) => exitWithin(l.client, YIELD_EXIT_MS)));
+    return this.holds(account) || gone.includes(false);
+  }
+
   /** The process of an agent's session (tests). */
   process(agentId: string, sessionId: string, account?: string): CodexAppClient | undefined {
     return this.live.get(`${agentId}:${codexThreadKey(sessionId, account)}`)?.client;
@@ -904,6 +918,7 @@ export class CodexAppServers implements CodexAppRunner {
     exec: () => Promise<void>,
   ): Promise<void> {
     const viaExec = async () => {
+      opts.warm?.(false);
       this.execRuns.set(input.runId, input.account?.id ?? null);
       try {
         await exec();
@@ -970,6 +985,7 @@ export class CodexAppServers implements CodexAppRunner {
       this.drop(live);
       live = undefined;
     }
+    opts.warm?.(live !== undefined);
     if (!live) {
       const agent = input.agentId ?? "";
       const lru = this.alive(agent) >= this.max ? this.lruIdle(agent) : undefined;

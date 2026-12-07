@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
+import { afterEach, describe, expect, jest, setSystemTime, test } from "bun:test";
 import type {
   Agent,
   AgentBrain,
@@ -11,6 +11,7 @@ import type {
 } from "@agenteschat/client";
 import { ApiError, applyMachineEvent, keys } from "@agenteschat/client";
 import { LOGIN_RECONNECT_MS } from "@agenteschat/client/lib/machines";
+import { CATCH_UP_MS } from "@agenteschat/client/lib/no-ai";
 import { LOGIN_PER_AGENT } from "@agenteschat/client/lib/plans";
 import { en } from "@agenteschat/i18n";
 import { icons } from "@agenteschat/ui";
@@ -257,6 +258,72 @@ describe("Conectar uma IA: one picker, plans first", () => {
     }
   });
 
+  test("a plan that doesn't run on the computer's system says so in its row, before it is picked", async () => {
+    const opt = (kind: AgentBrain["options"][number]["kind"], off = false) => ({
+      kind,
+      available: !off,
+      models: [],
+      defaultModel: null,
+      ...(off ? { reason: "system" as const } : {}),
+    });
+    const { dialog } = await connect({
+      computers: [{ ...MAC, name: "Desktop", os: "windows" }],
+      brain: {
+        computer: { machineId: "machine_1", name: "Desktop", online: true, os: "windows" },
+        options: [
+          opt("claude_code"),
+          opt("codex"),
+          opt("cursor", true),
+          opt("opencode"),
+          opt("grok", true),
+          opt("antigravity", true),
+        ],
+      },
+    });
+    const rows = await openAiSelect(dialog);
+    // The ones that run there first; the others last, under a heading that names the system. Every row one line.
+    expect(rows.map((o) => o.textContent).slice(-3)).toEqual(["Gemini", "Grok", "Cursor"]);
+    const off = screen().getByRole("group", { name: "Ainda não rodam no Windows" });
+    expect(
+      within(off)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Gemini", "Grok", "Cursor"]);
+    expect(rows.some((o) => o.querySelector(".ac-menu__desc"))).toBe(false);
+    await closeAiSelect();
+  });
+
+  test("the team's plan cards say which plans don't run on the computer's system, folded or not", async () => {
+    const opt = (kind: AgentBrain["options"][number]["kind"], off = false) => ({
+      kind,
+      available: !off,
+      models: [],
+      defaultModel: null,
+      ...(off ? { reason: "system" as const } : {}),
+    });
+    const { dialog } = await connect({
+      crew: true,
+      computers: [{ ...MAC, name: "Desktop", os: "windows" }],
+      brain: {
+        computer: { machineId: "machine_1", name: "Desktop", online: true, os: "windows" },
+        options: [
+          opt("claude_code"),
+          opt("codex"),
+          opt("cursor", true),
+          opt("opencode"),
+          opt("grok", true),
+          opt("antigravity", true),
+        ],
+      },
+    });
+    const row = (name: RegExp) => within(dialog).getByRole("button", { name }).closest(".ac-optrow") as HTMLElement;
+    expect(shownText(row(/^Outro plano/))).toContain("Gemini, Grok e Cursor ainda não rodam no Windows");
+    await click(within(dialog).getByRole("button", { name: /^Outro plano/ }));
+    for (const name of ["Gemini", "Grok", "Cursor"])
+      expect(shownText(row(new RegExp(`^${name}`)))).toBe(`${name}Ainda não roda no Windows`);
+    expect(shownText(row(/^Claude/))).not.toContain("Windows");
+  });
+
   test("Settings › AI accounts opens the same picker: a plan or a key, then one select with Claude chosen and its sign-in", async () => {
     const { dialog } = await connect();
     const group = within(dialog).getByRole("group", { name: "Qual IA eles vão usar?" });
@@ -276,6 +343,7 @@ describe("Conectar uma IA: one picker, plans first", () => {
       "Gemini",
       "Grok",
       "Cursor",
+      "Devin",
       "OpenCode",
       "GLM Coding",
       "Kimi Code",
@@ -288,6 +356,7 @@ describe("Conectar uma IA: one picker, plans first", () => {
       "gemini",
       "grok",
       "cursor",
+      "devin",
       "opencode",
       "zai",
       "kimi",
@@ -298,7 +367,9 @@ describe("Conectar uma IA: one picker, plans first", () => {
     const panel = within(dialog).getByRole("region", { name: "Seu plano do Claude" });
     // Right under the select: nothing comes between a choice and its steps.
     expect(select.closest(".ac-select")?.nextElementSibling).toBe(panel);
-    expect(panel.textContent).toContain("Pro, Max, Ultra, Team ou Enterprise");
+    // Named alone: no plans under its name (`planTiers`).
+    expect(panel.querySelector(".ai-panel__sub")).toBeNull();
+    expect(panel.textContent).not.toContain("Pro, Max");
     expect(within(panel).getByRole("button", { name: "Entrar com Claude" })).toBeTruthy();
     // The sign-in step is its title, its ⓘ and its button: the title names the account, the button the sign-in,
     // and the ⓘ says what to do on the wrong account and where the account stays. Its one step takes no number.
@@ -467,7 +538,7 @@ describe("Conectar uma IA: one picker, plans first", () => {
     await settle(4);
     expect(calls(state, "machines.beginAccountLogin")).toHaveLength(0);
     const panel = within(dialog).getByRole("region", { name: "Seu plano do ChatGPT" });
-    expect(panel.textContent).toContain("Plus, Pro, Business ou Enterprise");
+    expect(panel.textContent).not.toContain("Plus, Pro, Business");
     expect(panel.textContent).toContain("Permita o login com código no ChatGPT");
     expect(within(panel).getByRole("link", { name: "Abrir as configurações do ChatGPT" }).getAttribute("href")).toBe(
       "https://chatgpt.com/#settings/Security",
@@ -1045,7 +1116,32 @@ describe("Conectar uma IA: one picker, plans first", () => {
     expect(calls(state, "machines.checkClis")).toHaveLength(1);
   });
 
-  test("on a Windows PC: OpenCode that won't start says what it printed; Gemini says why it can't run there, the key beside", async () => {
+  test("Codex only for root on a computer whose agents are users of their own: why, and the install for all of them", async () => {
+    const options = fakeAgentBrain(ADA_ID).options.map((o) =>
+      o.kind === "codex" ? { ...o, available: false, reason: "cant_start" as const } : o,
+    );
+    const name = "srv-1";
+    const { dialog, choose, state } = await connect({
+      machine: {
+        os: "linux",
+        name,
+        mode: "system",
+        cliInstall: true,
+        cliErrors: { codex: "home_only" },
+        cliFetchable: ["claude", "codex"],
+      },
+      brain: { computer: { machineId: "machine_1", name, online: true }, options },
+    });
+    await choose("ChatGPT");
+    const panel = within(dialog).getByRole("region", { name: "Seu plano do ChatGPT" });
+    expect(panel.textContent).toContain("O Codex está instalado só para o root no srv-1, onde os agentes não chegam.");
+    expect(panel.textContent).not.toContain("home_only");
+    await click(within(panel).getByRole("button", { name: "Instalar o Codex para mim" }));
+    await settle(4);
+    expect(calls(state, "machines.cliInstall").map((c) => c.args.at(-1))).toContain("start");
+  });
+
+  test("on a Windows PC: OpenCode that won't start says what it printed", async () => {
     const said = "Error: Cannot find module 'opencode-windows-x64/package.json'";
     const name = "Estudio-PC";
     const { dialog, choose, state } = await connect({
@@ -1055,7 +1151,6 @@ describe("Conectar uma IA: one picker, plans first", () => {
         options: [
           ...fakeAgentBrain(ADA_ID).options,
           { kind: "opencode", available: false, reason: "cant_start", models: [], defaultModel: null },
-          { kind: "antigravity", available: false, reason: "system", models: [], defaultModel: null },
         ],
       },
     });
@@ -1065,13 +1160,24 @@ describe("Conectar uma IA: one picker, plans first", () => {
     await click(within(dialog).getByRole("button", { name: "Já instalei, verificar de novo" }));
     await settle(4);
     expect(calls(state, "machines.checkClis")).toHaveLength(1);
-    await choose("Gemini");
-    const gemini = within(dialog).getByRole("region", { name: "Seu plano do Gemini" });
-    expect(gemini.textContent).toContain(
-      "no Windows, o Antigravity CLI guarda o login do Google no Gerenciador de Credenciais",
-    );
-    expect(gemini.textContent).not.toContain("ainda não roda no sistema");
-    expect(within(gemini).getByRole("button", { name: "Usar uma chave de API agora" })).toBeTruthy();
+  });
+
+  test("Gemini on a Windows PC (ADR 0143): its sign-in says plainly that the computer uses one Gemini account at a time", async () => {
+    const one = "No Windows, um computador usa uma conta do Gemini por vez.";
+    const geminiOption = { kind: "antigravity" as const, available: true, models: [], defaultModel: null };
+    const open = async (os: string) => {
+      cleanup();
+      const { dialog, choose } = await connect({
+        computers: [{ ...MAC, brains: { claude_code: true, codex: true, antigravity: true } }],
+        machine: { os },
+        brain: { options: [...fakeAgentBrain(ADA_ID).options, geminiOption] },
+      });
+      await choose("Gemini");
+      await settle(4);
+      return shownText(within(dialog).getByRole("region", { name: "Seu plano do Gemini" }));
+    };
+    expect(await open("windows")).toContain(one);
+    expect(await open("darwin")).not.toContain(one);
   });
 
   test("a plan whose program is off on its computer: the cause alone, then one way out by whose computer it is", async () => {
@@ -1134,7 +1240,16 @@ describe("Conectar uma IA: one picker, plans first", () => {
     api.machines.computerSetup = () => new Promise(() => {});
     await renderApp(`/org/${ORG_ID}/settings/keys`, { api });
     await settle(6);
-    await click(screen().getByRole("button", { name: "Adicionar conta" }));
+    // What it opens on waits for that answer, then shows anyway after `CATCH_UP_MS`.
+    jest.useFakeTimers();
+    try {
+      await act(async () => fireEvent.click(screen().getByRole("button", { name: "Adicionar conta" })));
+      expect(screen().queryByRole("dialog", { name: "Conectar uma IA" })).toBeNull();
+      await act(async () => jest.advanceTimersByTime(CATCH_UP_MS));
+    } finally {
+      jest.useRealTimers();
+    }
+    await settle(3);
     const dialog = screen().getByRole("dialog", { name: "Conectar uma IA" });
     expect(within(dialog).queryByRole("button", { name: "Conectar um computador" })).toBeNull();
     expect(dialog.textContent).not.toMatch(/Conecte um seu|computador conectado/);
@@ -1257,7 +1372,7 @@ describe("Conectar uma IA: one picker, plans first", () => {
     expect(panel.textContent).not.toContain("sendo instalado");
   });
 
-  test("on the Cloud, a program that never arrived: no promise of an install, and a key is the way on", async () => {
+  test("on the Cloud, a program that never arrived: not installed, on our side, and a key is the way on", async () => {
     const options = fakeAgentBrain(ADA_ID).options.map((o) =>
       o.kind === "codex" ? { ...o, available: false, reason: "not_installed" as const } : o,
     );
@@ -1268,7 +1383,9 @@ describe("Conectar uma IA: one picker, plans first", () => {
     });
     await choose("ChatGPT");
     const panel = within(dialog).getByRole("region", { name: "Seu plano do ChatGPT" });
-    expect(panel.textContent).toContain("não vai mudar sozinho");
+    expect(panel.textContent).toContain(
+      "O Codex não está instalado no Computador da Acme. Isso é do nosso lado, não do seu plano.",
+    );
     expect(panel.textContent).not.toContain("sendo instalado");
     expect(within(panel).getByRole("button", { name: "Usar uma chave de API agora" })).toBeTruthy();
   });
@@ -1671,33 +1788,21 @@ describe("Atende outras pessoas, in the plan's panel", () => {
 });
 
 describe("All agents: one plan for the team, a login per agent", () => {
-  test("the team's first screen: whom on one line, the AIs as the list, a plan asking one login per agent says so", async () => {
+  test("the team's first screen: whom on one line, the AIs as the list, one line each; the footer's note and Not now", async () => {
     const { dialog } = await connect({ crew: true });
     expect(inBand(dialog)).toBe(true);
     expect(shownText(dialog)).toContain("Conectar uma IA para o time");
     const line = dialog.querySelector(".arrival-forline") as HTMLElement;
     expect(line.querySelectorAll(".ac-avatar")).toHaveLength(3);
     expect(shownText(line)).toBe("3 agentes sem IAEscolher");
-    // No tabs and no select: the AIs are the list. On the MacBook each agent signs in to Claude on its own.
+    // No tabs and no select: the AIs are the list, a name each and nothing beside it. A plan that signs in once per
+    // agent there says so on its steps, one agent at a time.
     expect(dialog.querySelector(".ai-picker")).toBeNull();
-    const tag = (name: RegExp) =>
-      within(dialog).getByRole("button", { name }).closest(".ac-optrow")?.querySelector(".ac-optrow__side");
-    expect(tag(/^Claude/)?.textContent).toBe("Um login por agente");
-    expect(tag(/^ChatGPT/)?.textContent).toBe("Um login por agente");
-    // The footer: the quiet note at its start, "Not now" at its end.
-    expect(shownText(dialog.querySelector(".ac-dialog__foot") as HTMLElement)).toBe(
-      "Sem uma IA, os agentes não respondem.Agora não",
-    );
-    cleanup();
-    // Where one sign-in thinks for all of them, nothing to warn about.
-    const SHARING: AiComputer = { ...MAC, shares: { claude_code: true, codex: true, key: true } };
-    const shared = await connect({ crew: true, computers: [SHARING] });
-    expect(
-      within(shared.dialog)
-        .getByRole("button", { name: /^Claude/ })
-        .closest(".ac-optrow")
-        ?.querySelector(".ac-optrow__side"),
-    ).toBeNull();
+    expect(dialog.querySelector(".arrival-opts .ac-optrow__side, .arrival-opts .ac-optrow__desc")).toBeNull();
+    // The footer: the quiet note at its start, "Not now" at its end, a plain button.
+    const foot = dialog.querySelector(".ac-dialog__foot") as HTMLElement;
+    expect(shownText(foot)).toBe("Sem uma IA, os agentes não respondem.Agora não");
+    expect(within(foot).getByRole("button", { name: "Agora não" }).classList.contains("ac-btn--ghost")).toBe(false);
   });
 
   test("Choose: one row per agent, all checked; the footer counts them, and the plan's steps are for those kept", async () => {
@@ -2149,7 +2254,11 @@ describe("All agents: one plan for the team, a login per agent", () => {
       machineId: "machine_1",
       computer: "MacBook",
     };
-    const { state, dialog, choose } = await connect({ accounts: [gpt] });
+    const { state, dialog, choose } = await connect({
+      accounts: [gpt],
+      // With an account already there, Settings' Add account is one more account: an agent's Connect offers the old one.
+      path: `/org/${ORG_ID}/settings/keys?connect=ai`,
+    });
     await choose("ChatGPT");
     const panel = within(dialog).getByRole("region", { name: "Seu plano do ChatGPT" });
     expect(panel.textContent).toContain(
@@ -2175,7 +2284,11 @@ describe("All agents: one plan for the team, a login per agent", () => {
       machineId: "machine_1",
       computer: "MacBook",
     };
-    const { state, dialog, choose } = await connect({ accounts: [gpt] });
+    const { state, dialog, choose } = await connect({
+      accounts: [gpt],
+      // With an account already there, Settings' Add account is one more account: an agent's Connect offers the old one.
+      path: `/org/${ORG_ID}/settings/keys?connect=ai`,
+    });
     await choose("ChatGPT");
     const panel = within(dialog).getByRole("region", { name: "Seu plano do ChatGPT" });
     expect(panel.textContent).toContain("Você já tem walt@acme.com aqui. Entre de novo nela, ou use outra conta.");
@@ -2199,7 +2312,11 @@ describe("All agents: one plan for the team, a login per agent", () => {
       machineId: "machine_1",
       computer: "MacBook",
     };
-    const { state, dialog, choose } = await connect({ accounts: [gpt] });
+    const { state, dialog, choose } = await connect({
+      accounts: [gpt],
+      // With an account already there, Settings' Add account is one more account: an agent's Connect offers the old one.
+      path: `/org/${ORG_ID}/settings/keys?connect=ai`,
+    });
     await choose("ChatGPT");
     const panel = within(dialog).getByRole("region", { name: "Seu plano do ChatGPT" });
     expect(panel.textContent).not.toContain("Você já tem ChatGPT aqui");
@@ -2225,7 +2342,7 @@ describe("All agents: one plan for the team, a login per agent", () => {
     expect([...panel.querySelectorAll("input")].map((i) => i.getAttribute("aria-label"))).toEqual(["Código do Claude"]);
   });
 
-  test("signing in again as another account: the account stays, both addresses said, Try again signs in to it once more", async () => {
+  test("signing in again as another account: the account stays, both addresses said, Usar offered, Try again signs in to it once more", async () => {
     const out = { ...claudeMax, status: "signed_out" as const, email: "walt@acme.com" };
     const pessoal = { ...claudeMax, id: "acct_pessoal", label: "Pessoal", email: "walt@gmail.com" };
     for (const duplicate of [{ label: "Pessoal", account: pessoal }, undefined]) {
@@ -2243,8 +2360,9 @@ describe("All agents: one plan for the team, a login per agent", () => {
         "O Claude entrou como walt@gmail.com, não como walt@acme.com. Saia na página do Claude e tente de novo.",
       );
       expect(calls(state, "agents.setBrain")).toHaveLength(0);
-      // One the person already connected, free, may think for Ada instead; an account of its own isn't connected.
-      expect(within(dialog).queryByRole("button", { name: "Usar walt@gmail.com" }) !== null).toBe(Boolean(duplicate));
+      // One the person already connected, free, may think for Ada instead; an account of its own is kept for the
+      // account's agents.
+      expect(within(dialog).getByRole("button", { name: "Usar walt@gmail.com" })).toBeTruthy();
       await click(within(dialog).getByRole("button", { name: "Tentar de novo" }));
       await withPopup(() => click(within(dialog).getByRole("button", { name: "Entrar com Claude" })));
       await settle(6);

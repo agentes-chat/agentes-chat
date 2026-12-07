@@ -25,6 +25,8 @@ export interface ToolContext {
   orgId: string;
   agentId: string;
   runId: string;
+  /** A source of tools that took past `SLOW_TOOL_SOURCE_MS` to list them (a connected server listing its own). */
+  slowSource?(source: string, ms: number): void;
   channelId: string;
   threadRootId: string;
   triggerMessageId: string;
@@ -96,8 +98,11 @@ export interface ToolOutput {
   costNanoUsd?: number;
   /** Ground truth this call produced (tests passed, PR merged…), recorded by the gateway. */
   outcome?: { kind: OutcomeKind; subject?: string; summary?: string; details?: Record<string, unknown> };
-  /** Built-in `ask_user` only: suspend the run until a person answers this question (its `why` is the gateway's). */
-  waitForAnswer?: { text: string; choices: string[] | null; requestedForUserId: string | null };
+  /**
+   * Built-in `ask_user` and `ask_location` only: suspend the run until a person answers this question (its `why` is
+   * the gateway's). `kind: "location"`: the person shares their location instead (ADR 0277).
+   */
+  waitForAnswer?: { text: string; choices: string[] | null; requestedForUserId: string | null; kind?: "location" };
   /** `request_secret` only: suspend the run until the person answers this request (ADR 0027). */
   waitForSecret?: { requestId: string };
   /** `schedule_action` only: suspend the run until a person decides this approval (`prepareAhead` made it). */
@@ -161,6 +166,11 @@ export interface ToolDefinition {
    */
   unasked?: boolean;
   /**
+   * Set by the gateway's listing, never by a source: a person kept "Aprovar sempre" for the whole tool, so a call opens
+   * no card (`coveringRules`, read again at the call).
+   */
+  alwaysApproved?: boolean;
+  /**
    * Set by the gateway for one call, never by a source: every action this call runs opens a pull request, so it is
    * judged as a connected app's own tool for that (`opensPullRequest`).
    */
@@ -203,6 +213,12 @@ export interface ToolDefinition {
    * `MCP_CALLER_IDENTITY`. Unset: anyone's (a custom server by address, a connections broker, a mailbox, a database).
    */
   server?: "catalog" | "vouched";
+  /**
+   * A server connected by address: what it said in `initialize` on how to use it (MCP's `instructions`), the same
+   * text on each of that connection's tools. Third-party text: a run granted any of them reads it once, in the
+   * outside envelope (`serverInstructionsPrompt`).
+   */
+  serverInstructions?: string;
   /** A mission's tool (agent mode, ADR 0029): its approvals are bound to that mission too. */
   missionId?: string;
   /**

@@ -40,8 +40,8 @@ describe("finding the settings", () => {
     await click(within(menu).getByRole("menuitem", { name: /^Conectores/ }));
     await settle(6);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/connectors`);
-    // The section's own title (the connectors card has a "Conectores" heading too).
-    expect(document.querySelector(".settings__body .ac-pagehead h2")?.textContent).toBe("Conectores e MCPs");
+    // The entry's title, first in the page, its tabs under it.
+    expect(document.querySelector(".settings__body .ac-pagehead h2")?.textContent).toBe("Conectores");
   });
 
   test("the workspace menu lists my workspaces (this one marked) and a digit opens an option", async () => {
@@ -89,22 +89,25 @@ describe("finding the settings", () => {
     ]);
   });
 
-  test("the account card is one button, no gear beside it (settings open from its menu and the workspace's)", async () => {
+  test("the account card is one button, no gear beside it (settings open from its menu, the workspace's and the column's)", async () => {
     await go("issues");
+    const foot = document.querySelector(".sidebar__foot") as HTMLElement;
+    expect(within(foot).queryByRole("link", { name: "Configurações" })).toBeNull();
+    // The one gear in the sidebar is the tool column's, under Agora (ADR 0260).
     const nav = screen().getByRole("navigation", { name: "Navegação do workspace" });
-    expect(within(nav).queryByRole("link", { name: "Configurações" })).toBeNull();
+    const gears = within(nav).getAllByRole("link", { name: "Configurações" });
+    expect(gears.map((g) => g.closest(".sidebar__col") !== null)).toEqual([true]);
   });
 
   test("every section has its own URL, with the sub-nav marking it", async () => {
-    // Each with the entry of the list that holds it.
+    // Each with the entry of the list that holds it, whose name titles the page, its tabs under it.
     const sections: [string, string, string][] = [
       ["account", "Sua conta", "account"],
-      ["general", "Geral", "general"],
-      ["members", "Membros", "members"],
-      ["invites", "Convites", "members"],
-      ["access", "Agentes e acesso", "connectors"],
-      ["connectors", "Conectores e MCPs", "connectors"],
-      ["skills", "Skills", "connectors"],
+      ["general", "Workspace", "general"],
+      ["members", "Pessoas", "members"],
+      ["invites", "Pessoas", "members"],
+      ["access", "Conectores", "connectors"],
+      ["connectors", "Conectores", "connectors"],
       ["storage", "Armazenamento", "storage"],
       ["devices", "Dispositivos", "devices"],
       ["usage", "IA e uso", "usage"],
@@ -156,6 +159,34 @@ describe("finding the settings", () => {
         .getAttribute("href"),
     ).toBe("https://git.example.com/fork");
     expect(screen().getByText("Copyright © 2026 AGENTESCHAT, LLC e colaboradores")).toBeTruthy();
+  });
+
+  test("a newer server release: who configures the workspace gets its upgrade and one notice, a member neither", async () => {
+    const release = { version: "0.1.19", url: "https://github.com/agentes-chat/agentes-chat/releases/tag/v0.1.19" };
+    const state = seedState({ authConfig: { cloud: false } });
+    state.instance = { version: "0.1.18" };
+    state.serverRelease = release;
+    await go("settings/about", state);
+    expect(screen().getByRole("heading", { level: 2, name: "Atualize para a 0.1.19" })).toBeTruthy();
+    expect(screen().getByRole("link", { name: "Saiu a 0.1.19" }).getAttribute("href")).toBe(release.url);
+    const commands = [...document.querySelectorAll(".about-update .machine-command code")].map((c) => c.textContent);
+    expect(commands).toEqual([
+      "curl -fsSLO https://raw.githubusercontent.com/agentes-chat/agentes-chat/v0.1.19/docker-compose.yml\ndocker compose pull\ndocker compose up -d",
+      "~/.agentes/app/0.1.19/bin/agentes-server service install --data ~/.agentes",
+    ]);
+    expect(screen().getByText("Saiu o agentes.chat 0.1.19 para este servidor")).toBeTruthy();
+    expect(state.serverReleaseAsked).toBeGreaterThan(0);
+    cleanup();
+
+    const member = seedState({ authConfig: { cloud: false } });
+    if (member.me?.organizations[0]) member.me.organizations[0].role = "member";
+    member.instance = { version: "0.1.18" };
+    member.serverRelease = release;
+    await go("settings/about", member);
+    expect(screen().getByText("0.1.18")).toBeTruthy();
+    expect(screen().queryByRole("heading", { level: 2, name: "Atualize para a 0.1.19" })).toBeNull();
+    // Nothing asked of GitHub for whoever can't act on it.
+    expect(member.serverReleaseAsked ?? 0).toBe(0);
   });
 
   test("Sobre o agentes.chat only on a self-hosted server: agentes.chat Cloud lists it nowhere, its link opens Sua conta", async () => {
@@ -238,6 +269,28 @@ describe("finding the settings", () => {
     expect(screen().getByText("Perfil salvo.")).toBeTruthy();
   });
 
+  test("Usar o fuso do workspace: the locked selector shows the workspace's zone, not my own, and saving clears mine", async () => {
+    const state = seedState();
+    const me = state.members.find((m) => m.userId === state.me?.user.id);
+    if (me) me.timezone = "Europe/Lisbon";
+    await go("settings/account", state);
+    await click(screen().getByRole("button", { name: /^Perfil/ }));
+    await settle(2);
+    const dialog = screen().getByRole("dialog", { name: "Seu perfil neste workspace" });
+    const zone = () => within(dialog).getByRole("combobox", { name: "Fuso horário" });
+    const useOrg = () => within(dialog).getByRole("checkbox", { name: "Usar o fuso do workspace" });
+    expect(zone().textContent).toContain("Lisboa");
+    await click(useOrg());
+    expect(zone().textContent).toContain("Horário de Brasília");
+    await click(useOrg());
+    expect(zone().textContent).toContain("Lisboa");
+    await click(useOrg());
+    await click(within(dialog).getByRole("button", { name: "Salvar" }));
+    await settle(4);
+    expect(state.calls.find((c) => c.method === "orgs.updateMe")?.args.at(-1)).toMatchObject({ timezone: null });
+    (globalThis as { geometrySnapshot?: () => void }).geometrySnapshot?.();
+  });
+
   test("Fuso horário in Sua conta says my zone in words under its name, as the selector does, never its id", async () => {
     for (const [zone, words] of [
       ["Europe/Lisbon", "Lisboa"],
@@ -249,7 +302,7 @@ describe("finding the settings", () => {
       await go("settings/account", state);
       const item = screen().getByRole("button", { name: /^Fuso horário/ });
       // On a line of its own, as Perfil's: a long name ("Los Angeles (Pacífico dos EUA)") has the row's width.
-      const line = item.querySelector(".settings-row__status")?.textContent;
+      const line = item.querySelector(".ac-setrow__status")?.textContent;
       expect({ zone, line }).toEqual({ zone, line: words });
       cleanup();
     }

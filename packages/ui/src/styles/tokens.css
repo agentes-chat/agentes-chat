@@ -1,4 +1,4 @@
-/* Copied from docs/design/design-system/tokens.css (a test keeps them in sync). Do not edit here. */
+/* The one source of the tokens: `@agenteschat/tokens` is generated from it (`bun run tokens` in packages/tokens). */
 /* agentes — design system 2026-10 (spec: docs/design/refresh-2026-10.md) */
 :root,
 [data-theme="light"] {
@@ -48,7 +48,7 @@
   --raised: #1c1c1b;
   --raised-2: #242423;
   --sunken: #0a0a09;
-  /* Three columns, two steps: both sidebars a step under the chat (Discord's split). */
+  /* Three columns, two steps: both sidebars a step under the chat, so the conversation reads as the surface on top. */
   --side: #0b0d11;
   --pane: #181817;
   --side-hover: color-mix(in srgb, var(--ink) 6%, var(--side));
@@ -113,10 +113,14 @@
   --out: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* A side panel's slide (the phone's sheet curve). */
   --drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  /* Durations: fast for presses, menus and exits, base for dialogs, toasts and arrivals, panel for a panel's slide. */
+  /* What moves or resizes while it stays on screen (a card's height, the page gliding under a notice). */
+  --move: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Durations: fast for presses, menus and exits, base for dialogs, toasts and arrivals, panel for a panel's slide,
+     morph for a card or row changing size in place. */
   --dur-fast: 140ms;
   --dur-base: 180ms;
   --dur-panel: 240ms;
+  --dur-morph: 260ms;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -130,6 +134,16 @@
      between them sits as far from it on each side: one line 36, with a 24 face 40, with a 32 control 48 (12 on touch,
      in the kit). */
   --row-py: var(--space-2);
+  /* A row whose own box is its hover plate (an option row, a section's head): its words this far in from the plate's
+     edge, so the plate never runs past the row. */
+  --plate-px: var(--space-3);
+  /* Dialogs: one inset for every edge, and one width per kind (a confirm, a form or list, a wide editor). */
+  --dialog-pad: var(--space-6);
+  --dialog-sm: 440px;
+  --dialog-md: 600px;
+  --dialog-lg: 960px;
+  /* Every card under a message (a receipt, the tools, an approval, a file, a voice message): one width. */
+  --msg-card-w: 640px;
   /* The least a button with a plate stands from the edges of its row or card. */
   --action-clear: 8px;
   /* Between an icon and the words it leads (a button's, a pill's, a card's): measured from the glyph's box. */

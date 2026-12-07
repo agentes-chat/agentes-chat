@@ -1,12 +1,14 @@
 import { type LinkPill, linkPillLabel, linkPillText } from "@agenteschat/client/lib/link-pills";
 import { Image } from "expo-image";
-import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet } from "react-native";
 import { serverUrl } from "@/lib/server";
 import { Icon, type IconName } from "@/ui";
+import { os } from "@/ui/Text";
+import { weightOn, weights } from "@/ui/type-scale";
 import { openPage } from "../ai/parts";
 import { brandOf, iconUri } from "../connectors/logic";
 import { useColors } from "../shared/hooks";
+import { useRowEnv } from "./row-env";
 
 const KIND_ICON: Record<NonNullable<LinkPill["kind"]>, IconName> = {
   pull: "gitPull",
@@ -19,7 +21,7 @@ const KIND_ICON: Record<NonNullable<LinkPill["kind"]>, IconName> = {
  * a tap opens the page, as any link. The message sheet's "Copiar texto" copies the message as written, address and all.
  */
 export function LinkPillText({ href, pill }: { href: string; pill: LinkPill }) {
-  const { t } = useTranslation();
+  const { t } = useRowEnv();
   const c = useColors();
   const uri = iconUri(serverUrl(), pill.iconUrl);
   return (
@@ -52,6 +54,8 @@ export function LinkPillText({ href, pill }: { href: string; pill: LinkPill }) {
 }
 
 const styles = StyleSheet.create({
-  pill: { fontWeight: "600", borderRadius: 4 },
+  // Raw text in the message's paragraph, which the kit's `Text` doesn't reach: semibold on iOS, Material's medium on
+  // Android.
+  pill: { fontWeight: weightOn(os, weights.semibold), borderRadius: 4 },
   mark: { width: 14, height: 14 },
 });

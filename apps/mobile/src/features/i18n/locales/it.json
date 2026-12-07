@@ -4,23 +4,17 @@
     "send": "Invia"
   },
   "categories": {
-    "title": "Categorie",
-    "where": "Dove appare #{{channel}}",
-    "whereHelp": "Cambia per tutti. Chi partecipa al canale resta lo stesso.",
-    "create": "Crea",
-    "endOfList": "Va in fondo all'elenco per tutti.",
-    "channelCount_one": "{{count}} canale",
-    "channelCount_many": "{{count}} canali",
-    "channelCount_other": "{{count}} canali",
-    "none": "Ancora nessuna categoria.",
-    "manageHint": "Ordine, nomi ed eliminazione",
-    "deleteTitle": "Eliminare {{name}}?",
-    "order": "Posizione nell'elenco",
     "up": "Sposta su",
     "down": "Sposta giù",
-    "position": "{{at}} di {{count}}.",
-    "channelPosition": "{{at}} di {{count}}.",
-    "itsChannels": "Canali"
+    "channelPosition": "{{at}} di {{count}}."
+  },
+  "sections": {
+    "title": "Sezione",
+    "where": "Dove sta #{{channel}} per te",
+    "whereHelp": "Cambia solo la tua lista. Ognuno ordina le proprie sezioni.",
+    "none": "Nessuna sezione",
+    "order": "Posto nella sezione",
+    "tooLong": "Usa al massimo 40 caratteri."
   },
   "blocks": {
     "send": "Invia",
@@ -73,6 +67,19 @@
     "more": "Vedi tutte le {{count}} righe",
     "gone": "Questo codice non è più aperto."
   },
+  "table": {
+    "label_one": "Tabella · {{count}} riga",
+    "label_many": "Tabella · {{count}} righe",
+    "label_other": "Tabella · {{count}} righe",
+    "title": "Tabella",
+    "rows_one": "{{count}} riga",
+    "rows_many": "{{count}} righe",
+    "rows_other": "{{count}} righe",
+    "copy": "Copia la tabella",
+    "copied": "Tabella copiata",
+    "more": "Vedi tutte le {{count}} righe",
+    "gone": "Questa tabella non è più aperta."
+  },
   "time": {
     "today": "Oggi",
     "yesterday": "Ieri",
@@ -99,11 +106,14 @@
   },
   "tabs": {
     "chats": "Chat",
-    "threads": "Thread",
     "agents": "Agenti",
     "activity": "In arrivo",
     "search": "Cerca",
     "withCount": "{{label}}, {{count}}"
+  },
+  "dock": {
+    "goTo": "Vai a",
+    "goToWaiting": "{{label}}, {{waiting}}"
   },
   "home": {
     "greeting": {
@@ -122,11 +132,10 @@
     "directChat": "Chat diretta"
   },
   "approval": {
+    "cancelAheadTitle": "Annullare questa azione programmata?",
+    "cancelAheadText": "Non viene eseguita all’ora prevista. Per farla più tardi, approvala di nuovo quando l’agente lo chiede.",
     "asksIn": "chiede la tua approvazione · #{{channel}}",
     "asksYou": "chiede la tua approvazione",
-    "expiresIn_one": "scade tra {{count}} min",
-    "expiresIn_many": "scade tra {{count}} min",
-    "expiresIn_other": "scade tra {{count}} min",
     "refuse": "Rifiuta",
     "approve": "Approva",
     "hold": "Tieni premuto per approvare",
@@ -144,7 +153,23 @@
       "request": "La richiesta",
       "why": "Perché",
       "service": "Servizio",
-      "nextTime": "La prossima volta"
+      "nextTime": "La prossima volta",
+      "asks": "{{name}} chiede la tua approvazione",
+      "asksOther": "{{name}} chiede un'approvazione",
+      "asked": "{{name}} ha chiesto la tua approvazione",
+      "askedOther": "{{name}} ha chiesto un'approvazione",
+      "wholeEmail": "Vedi l'email intera",
+      "emailTitle": "L'email",
+      "whenAsks": "Quando {{name}} chiede",
+      "nextOnes": "Vale per le prossime richieste.",
+      "nextOnesLikeWorkspace": "Come lo spazio di lavoro. Vale per le prossime richieste."
+    },
+    "fromMailbox": "da {{from}}",
+    "details": {
+      "does": "Cosa farà {{name}}",
+      "exact": "Solo questa volta e con questi valori. La chiamata esatta: `{{call}}`",
+      "from": "Da dove arriva",
+      "asked": "Richiesta"
     },
     "whyPlaceholderF": "Perché? Facoltativo, ma {{name}} impara da questo",
     "whyPlaceholderM": "Perché? Facoltativo, ma {{name}} impara da questo",
@@ -193,11 +218,11 @@
       "text": "Potrebbe essere offline o fuori dalla tua rete. Le chat compaiono da sole appena torna disponibile.",
       "kept": "Mostra quello che era già nell'app."
     },
-    "pinned": "Fissati",
+    "favorites": "Preferiti",
     "recent": "Recenti",
     "view": {
       "title": "Mostra le conversazioni",
-      "sectors": "Settori",
+      "sections": "Sezioni",
       "dms": "Messaggi diretti",
       "channels": "Canali"
     },
@@ -284,7 +309,7 @@
   },
   "new": {
     "title": "Nuovo",
-    "chat": "Chatta con…",
+    "chat": "Chatta con",
     "name": "Nome",
     "channelFine": "Per un team o un argomento.",
     "channelPersonal": "Conversazione di gruppo",
@@ -336,12 +361,16 @@
     "recording": "Registrazione",
     "discard": "Elimina",
     "send": "Invia",
-    "seeAll": "Vedi tutto"
+    "seeAll": "Vedi tutto",
+    "nowPlaying": "Messaggio vocale",
+    "nowPlayingFile": "Audio"
   },
   "chat": {
+    "followUpCancelTitle": "Annullare il seguito di {{name}} {{when}}?",
     "someone": "Qualcuno",
     "handedTo": "Passato a {{name}}",
     "handedTo_female": "Passato a {{name}}",
+    "inBackground": "In background",
     "pairAsked": "{{from}} ha chiesto",
     "messageTo": "Scrivi a {{name}}",
     "messageIn": "Scrivi in {{channel}}",
@@ -438,6 +467,11 @@
       "answeredByYou": "Hai risposto: {{answer}}",
       "taken": "A questa domanda è già stata data risposta o è stata chiusa.",
       "closed": "Chiusa senza risposta."
+    },
+    "location": {
+      "denied": "La posizione non è stata consentita. Tocca Condividi per consentirla.",
+      "blocked": "L'accesso alla posizione è disattivato. Attivalo in Impostazioni.",
+      "off": "La localizzazione è disattivata su questo dispositivo. Attivala per condividere."
     },
     "approvalPreview": "Richiesta da approvare",
     "reactionLabel": "{{emoji}} {{count}}",
@@ -603,7 +637,7 @@
       "tonight": "Stasera",
       "tomorrowMorning": "Domani mattina"
     },
-    "custom": "Scegli un orario…",
+    "custom": "Scegli un orario",
     "tomorrow": "Domani",
     "todayAt": "Oggi, {{time}}",
     "tomorrowAt": "Domani, {{time}}",
@@ -791,8 +825,7 @@
     "section": {
       "missions": "Missioni",
       "threads": "Thread"
-    },
-    "splitEmpty": "I tuoi thread si aprono qui."
+    }
   },
   "agents": {
     "title": "Agenti",
@@ -840,11 +873,6 @@
     "keepEditing": "Continua a modificare"
   },
   "newAgent": {
-    "identityQuestion": "Chi è l'agente?",
-    "identityLead": "Il nome, come chiamarlo in chat e il volto.",
-    "handleMention": "Menziona @{{handle}} per chiamarlo.",
-    "handleFromName": "In chat: @{{handle}}. Viene dal nome. Puoi cambiarlo.",
-    "handleFromNameEmpty": "Il suo @ in chat viene dal nome.",
     "planHint": "Oppure collega il tuo piano di IA: così {{name}} pensa con quello, senza consumare la chiave.",
     "partly": "L'agente è stato creato, ma una parte di ciò che porta il suo ruolo non è andata a buon fine. Sistemala nel suo profilo.",
     "import": {
@@ -872,6 +900,7 @@
   },
   "agent": {
     "talk": "Chatta",
+    "responsible": "Responsabile",
     "task": "Attività",
     "owner": "proprietario: {{name}}",
     "cantTalk": "Questo agente non lavora con te.",
@@ -971,6 +1000,8 @@
       "admin_ask_channel_agent": "{{names}} ti chiede di aggiungere {{agent}} a #{{label}}",
       "admin_ask_create_agents": "{{names}} chiede di poter creare agenti",
       "admin_ask_webhook": "{{names}} ti chiede di configurare il webhook di {{service}} per le routine",
+      "admin_ask_voice": "{{names}} ti chiede di attivare i messaggi vocali",
+      "admin_ask_connector": "{{names}} ti chiede di collegare {{service}}",
       "routine_paused_one": "Routine in pausa",
       "routine_paused_many": "Routine in pausa",
       "routine_paused_other": "Routine in pausa",
@@ -1070,6 +1101,12 @@
       "computer_no_chrome_one": "Un computer ha bisogno di Google Chrome. Scaricalo da google.com/chrome",
       "computer_no_chrome_many": "Alcuni computer hanno bisogno di Google Chrome. Scaricalo da google.com/chrome",
       "computer_no_chrome_other": "Alcuni computer hanno bisogno di Google Chrome. Scaricalo da google.com/chrome",
+      "computer_down_one": "Un computer non risponde",
+      "computer_down_many": "Un computer non risponde",
+      "computer_down_other": "Un computer non risponde",
+      "computer_back_one": "Un computer è di nuovo disponibile",
+      "computer_back_many": "Un computer è di nuovo disponibile",
+      "computer_back_other": "Un computer è di nuovo disponibile",
       "app_created_one": "Un'app di IA ha creato qualcosa per te",
       "app_created_many": "Un'app di IA ha creato qualcosa per te",
       "app_created_other": "Un'app di IA ha creato qualcosa per te"
@@ -1087,8 +1124,9 @@
     "title": "Cerca",
     "short": "Cerca",
     "recent": "Recenti",
-    "placeholder": "Cerca chat, agenti, messaggi",
+    "placeholder": "Cerca persone, agenti, messaggi",
     "actions": "Azioni",
+    "people": "Persone",
     "agents": "Agenti",
     "conversations": "Chat",
     "messages": "Messaggi",
@@ -1140,6 +1178,7 @@
       "notifications": "avvisi, push, badge",
       "approvals": "approva, delega",
       "start": "apri, home, prima schermata",
+      "homeLayout": "home, sezioni, nascondi, ordine, widget, preferiti",
       "activity": "strumenti, cosa hanno fatto gli agenti",
       "chatLook": "fumetti, messaggi, conversazione",
       "wallpaper": "sfondo, foto",
@@ -1166,6 +1205,21 @@
       "import": "esporta, importa, migra",
       "audit": "registro, cronologia"
     }
+  },
+  "homeLayout": {
+    "title": "Personalizza Chat",
+    "top": "In alto",
+    "field": "Campo di {{name}}",
+    "fieldHint": "Per scrivere a {{name}} sotto il titolo",
+    "parts": "Cosa appare",
+    "widgetsHint": "I widget dei tuoi agenti",
+    "always": "Sempre",
+    "hint": "Tieni premuta la maniglia e trascina per cambiare l’ordine. L’elenco delle chat appare sempre. Vale per questo telefono.",
+    "reset": "Ripristina predefinito",
+    "move": "Sposta {{name}}",
+    "hide": "Nascondi da Chat",
+    "hidden": "{{name}} non è più in Chat",
+    "options": "Opzioni di {{name}}"
   },
   "me": {
     "title": "Tu",
@@ -1213,7 +1267,6 @@
     "issuesWithMe_one": "{{count}} con te",
     "issuesWithMe_many": "{{count}} con te",
     "issuesWithMe_other": "{{count}} con te",
-    "drive": "Drive",
     "connectors": "Connettori e MCP",
     "preferences": "Preferenze",
     "editProfile": "Modifica profilo",
@@ -1259,14 +1312,21 @@
     "teamServerFoot": "Non esci da nessun workspace: il server del tuo team entra nella tua lista, con il tuo account lì.",
     "workspacesHoldHint": "Tieni premuto per cambiare spazio di lavoro",
     "workspacesSheetFoot": "Resti connesso a tutti. Le notifiche di ciascuno ti arrivano qui.",
-    "addWorkspaceTeamShort": "Entra nel server del tuo team",
+    "addWorkspaceTeamShort": "Accedi a un server",
     "addWorkspaceTeamSubShort": "Indirizzo o codice QR del computer",
     "addWorkspaceFoot": "Non esci da nessuno spazio di lavoro.",
-    "addAccount": "Accedi a un altro account",
-    "addAccountSub": "Su {{host}}, senza uscire da questo",
+    "addAccount": "Aggiungi un altro account",
+    "addAccountSub": "L'accesso di un'altra persona su {{host}}, accanto al tuo",
     "accountNoWorkspace": "Ancora nessuno spazio di lavoro",
-    "teamServerLeadShort": "Quello che il tuo team apre nel browser.",
-    "teamServerQuestion": "Qual è l'indirizzo del tuo team?",
+    "teamServerLeadShort": "Lo stesso che apri nel browser.",
+    "teamServerQuestion": "Qual è l'indirizzo del server?",
+    "computerSignIn": {
+      "title": "Accedi su un computer",
+      "stepOpen": "Sul computer, apri {{server}}.",
+      "stepCode": "Scegli {{ask}} nella pagina di accesso e scrivi questo codice.",
+      "stepLink": "Mandati questo link e aprilo sul computer.",
+      "share": "Condividi il link"
+    },
     "account": {
       "title": "Account",
       "save": "OK",
@@ -1275,8 +1335,6 @@
       "fromCamera": "Scatta una foto",
       "removePhoto": "Rimuovi foto",
       "noCamera": "Nessun accesso alla fotocamera",
-      "photoSaved": "Foto salvata",
-      "photoRemoved": "Foto rimossa",
       "photoFailed": "Non è stato possibile caricare la foto",
       "photoTooBig": "La foto è troppo grande. Provane un'altra.",
       "name": "Nome",
@@ -1364,7 +1422,11 @@
       "unmute": "Attiva audio",
       "fullscreen": "Schermo intero",
       "open": "Apri",
-      "cantPlay": "Questo video non può essere riprodotto su questo telefono."
+      "cantPlay": "Questo video non può essere riprodotto su questo telefono.",
+      "at": "{{time}} di {{length}}",
+      "playing": "In riproduzione",
+      "paused": "In pausa",
+      "ended": "Terminato"
     },
     "talk": {
       "hint": {
@@ -1397,7 +1459,7 @@
       "canceled": "Annullate"
     },
     "columnEmpty": "Niente qui per ora.",
-    "commentHere": "Commenta…",
+    "commentHere": "Commenta",
     "state": {
       "running": "Al lavoro",
       "waiting": "Ti aspetta",
@@ -1439,7 +1501,9 @@
       "priority": "Priorità",
       "assignee": "Chi la fa",
       "cancel": "Annulla attività",
-      "canceled": "#{{number}} annullata"
+      "canceled": "#{{number}} annullata",
+      "cancelTitle": "Annullare l’attività #{{number}}?",
+      "cancelText": "Esce dalle attività aperte. Potrai riaprirla in seguito."
     },
     "nobody": "Nessuno",
     "you": "Tu",
@@ -1577,13 +1641,46 @@
     "create": "Crea",
     "when": {
       "custom": "A modo tuo",
-      "write": "Scrivilo a modo tuo…",
+      "write": "Scrivilo a modo tuo",
       "day": "Giorno",
       "monthDay": "Giorno {{day}}",
       "lastDay": "Ultimo giorno"
     }
   },
+  "calendar": {
+    "proposalBy": "Proposta di {{name}}",
+    "confirm": "Conferma",
+    "due": "scadenza",
+    "allDay": "tutto il giorno",
+    "until": "fino alle {{time}}",
+    "nothingThatDay": "Niente in programma.",
+    "after": "Dopo",
+    "showWeek": "Mostra solo la settimana",
+    "showMonth": "Mostra il mese",
+    "day": "Giorno",
+    "time": "Orario",
+    "repeats": "Si ripete",
+    "going": "Partecipi?",
+    "participantsCount": "Partecipanti · {{count}}",
+    "timeRange": "Dalle {{from}} alle {{to}}",
+    "dayRange": "Dal {{from}} al {{to}}",
+    "noAnswer": "non ha ancora risposto",
+    "agentPrepares": "Prepara un riassunto prima",
+    "task": "Attività",
+    "conversation": "Conversazione",
+    "deleteEvent": "Elimina evento",
+    "deleteAsk": "Eliminare questo evento?",
+    "starts": "Inizia",
+    "ends": "Finisce",
+    "noRepeat": "Non si ripete",
+    "addPeople": "Aggiungi persona o agente"
+  },
   "coding": {
+    "removeTitle": "Togliere {{name}} dalla sessione?",
+    "removeText": "Non vede più la sessione né la sua conversazione. Per richiamarla, scrivi @ e il nome nella conversazione.",
+    "removeConfirm": "Togli dalla sessione",
+    "leaveTitle": "Uscire dalla sessione?",
+    "leaveText": "Sparisce dalla tua lista. Per tornare, qualcuno della sessione deve chiamarti.",
     "pill": "{{who}}. Vedi il codice",
     "seeChanges": "Vedi le modifiche",
     "project": "Progetto",
@@ -1608,9 +1705,26 @@
   "taskManager": {
     "loadFailed": "Impossibile caricare le attività.",
     "gone": "Questa attività non c'è più.",
-    "quiet": "Niente in corso",
-    "doneToday_one": "{{count}} completata oggi",
-    "doneToday_other": "{{count}} completate oggi",
+    "title": "In corso",
+    "sections": {
+      "you": "In attesa di te",
+      "working": "Al lavoro",
+      "later": "Più tardi"
+    },
+    "computerBusy": "{{name}} è occupato.",
+    "wantsOk": "Vuole il tuo ok",
+    "asked": "Ti ha fatto una domanda",
+    "routine": "Routine",
+    "asks": "Cosa chiede {{name}}",
+    "approveNote": "{{name}} prosegue appena approvi.",
+    "answer": "Rispondi nella conversazione",
+    "progress": "Avanzamento",
+    "allSteps_one": "Vedi il passaggio",
+    "allSteps_many": "Vedi tutti i {{count}} passaggi",
+    "allSteps_other": "Vedi tutti i {{count}} passaggi",
+    "stopAll_one": "Ferma l’attività",
+    "stopAll_many": "Ferma le {{count}} attività",
+    "stopAll_other": "Ferma le {{count}} attività",
     "request": "Richiesta",
     "stopTitle": "Fermare “{{title}}”?",
     "stopBody": "{{name}} si ferma subito e racconta nella conversazione cosa ha fatto finora."
@@ -1747,7 +1861,6 @@
       "forgotten": "Dimenticato"
     },
     "thinks": "Pensa con",
-    "asksApproval": "Chiede la tua approvazione",
     "uses": {
       "title": "Cosa può usare",
       "title_female": "Cosa può usare",
@@ -2047,8 +2160,9 @@
       "shareNote": "Condividere un telefono non condivide mai {{host}}.",
       "showHow": "Mostrami come",
       "name": "Nome",
-      "renamed": "Ora si chiama {{name}}",
       "stop": "Ferma {{name}}",
+      "stopTitle": "Fermare {{name}} su {{device}}?",
+      "stopText": "Quello che ci sta girando si ferma ora. Potrai chiederlo di nuovo più tardi.",
       "stopped": "{{device}} è tornato da {{name}}",
       "forget": "Dimentica questo telefono",
       "forgetTitle": "Dimenticare {{name}}?",
@@ -2198,10 +2312,12 @@
       "tool_request": "{{names}} ti chiede di attivare {{tool}} sul tuo {{device}}",
       "cli_request": "{{names}} ti chiede di installare {{tool}} sul tuo {{device}}",
       "folder_request": "{{names}} ti chiede la cartella {{path}} sul tuo {{device}}",
+      "internet_shared": "Ora gli agenti aprono i siti web tramite la connessione internet di {{device}}",
       "allowOnce": "Consenti una volta",
       "always": "Consenti sempre a {{name}}",
       "no": "No",
-      "stop": "Ferma"
+      "stop": "Ferma",
+      "stopTitle": "Smettere di usare {{device}}?"
     },
     "wait": {
       "waiting": "In attesa di {{device}}",
@@ -2408,6 +2524,8 @@
     "failed": "Non è stato possibile salvare. Riprova."
   },
   "ai": {
+    "dontRunTitle": "Non eseguire questa richiesta?",
+    "dontRunText": "Viene annullata e non verrà eseguita quando il limite tornerà.",
     "yourPlan": "Il tuo piano di IA",
     "plansSub": "Claude, ChatGPT, Gemini, GLM e altri",
     "plansFoot": "Gli agenti pensano con il tuo piano, senza bisogno di una chiave API. L'accesso avviene sul computer dell'agente.",
@@ -2442,7 +2560,7 @@
     "stepOf": "{{step}} di {{total}}"
   },
   "crash": {
-    "title": "Qualcosa è andato storto in questa schermata",
+    "text": "Riprova per continuare.",
     "retry": "Riprova"
   },
   "notFound": {
@@ -2479,7 +2597,37 @@
     },
     "machine": {
       "toolsHow": "Tocca uno strumento attivo per disattivarlo. Per riattivarlo: sul computer stesso, o qui da chi lo ha collegato.",
-      "toolsHowOwner": "Tocca uno strumento per attivarlo o disattivarlo."
+      "toolsHowOwner": "Tocca uno strumento per attivarlo o disattivarlo.",
+      "agents": "Agenti",
+      "seeScreen": "Vedi schermo",
+      "specs": "{{cpus}} CPU · {{memoryGb}} GB · {{diskGb}} GB di disco",
+      "folders": "Cartelle",
+      "toolsOn_one": "{{count}} attivo",
+      "toolsOn_many": "{{count}} attivi",
+      "toolsOn_other": "{{count}} attivi",
+      "toolsNone": "Nessuno attivo",
+      "proxyOn": "Attivo",
+      "proxyWorkspace": "Dello spazio di lavoro",
+      "proxyNone": "Nessuno",
+      "proxyNow": "Ora",
+      "proxyNoneLabel": "Nessun proxy",
+      "proxyWorks": "Funziona bene",
+      "proxyFailed": "Non ha funzionato",
+      "proxyTesting": "Test in corso…",
+      "proxyRemove": "Rimuovi proxy",
+      "tasksRoom": "{{running}} in corso · c'è posto per altri {{more}}",
+      "tasksFull": "{{running}} in corso · pieno per ora",
+      "helpTeam": "Aiutare il team",
+      "helpOffWorkspace": "Disattivato per lo spazio di lavoro",
+      "lendInternet": "Prestare la sua connessione",
+      "lendOnly": "Usare solo questa connessione",
+      "wifiNear": "Sulla stessa Wi-Fi",
+      "pauseOutdated": "Aggiorna la sua app per metterlo in pausa",
+      "browserAny": "Qualsiasi sito",
+      "browserOnly": "Solo {{sites}}",
+      "browserHelping": "Una persona ha il controllo",
+      "version": "Versione",
+      "disk": "Disco"
     },
     "import": {
       "preparing": "Preparazione del file…",
@@ -2917,13 +3065,36 @@
       "titlePlaceholder": "Un nome breve per il widget",
       "titleSaved": "Titolo salvato"
     },
+    "example": {
+      "stats1": "Visitatori",
+      "stats2": "Visualizzazioni",
+      "stats3": "Sessioni",
+      "rank1": "Diretto",
+      "rank2": "Ricerca",
+      "rank3": "Social",
+      "rank4": "Email",
+      "rank5": "Annunci",
+      "status1": "Sito",
+      "status2": "Accesso",
+      "status3": "Pagamenti",
+      "statusSlow": "lento da 10 min",
+      "funnel1": "Visitato",
+      "funnel2": "Iscritti",
+      "funnel3": "Provato",
+      "funnel4": "Pagato",
+      "share1": "Team",
+      "share2": "Personale",
+      "share3": "Azienda",
+      "share4": "Gratis"
+    },
     "formatAuto": "{{name}} sceglie il migliore",
     "newWidget": {
-      "alerts": "Avvisa",
       "realData": "Dati reali",
       "editAsk": "Cambia la richiesta",
       "asked": "“{{ask}}”",
-      "autoFormat": "Formato automatico"
+      "testReal": "Prova con dati reali",
+      "addHome": "Aggiungi alla Home",
+      "addTo": "Aggiungi a {{where}}"
     },
     "agentPick": {
       "search": "Cerca agenti",
@@ -3341,6 +3512,7 @@
     "keyFallbackHint": "Dopo l'ultimo account, gli agenti continuano con la chiave API del workspace, che si paga a consumo. Le missioni non passano mai alla chiave.",
     "keyFallbackLocked": "Solo un admin può cambiarlo.",
     "limits": "Limiti",
+    "usage": "Utilizzo per agente",
     "permissions": "Permessi",
     "manage": "Gestire",
     "manageSub": "Rinominare, accedere di nuovo, rimuovere",
@@ -3356,8 +3528,8 @@
       "ownerOf": "Solo {{name}}",
       "admins": "Tu e gli admin",
       "adminsOf": "{{name}} e gli admin",
-      "roles": "Ruoli…",
-      "people": "Persone…",
+      "roles": "Ruoli",
+      "people": "Persone",
       "everyone": "Tutti",
       "agentOwner": "Solo il proprietario dell'agente",
       "rolesCount_one": "{{count}} ruolo",
@@ -3381,7 +3553,8 @@
       "workspaceSub": "Chiave API del workspace",
       "key": "Chiave API",
       "keyDefault": "predefinita del workspace",
-      "api": "API"
+      "api": "API",
+      "asksMove": "{{agent}} smette di usarlo."
     },
     "missionAi": "IA",
     "missionLocked": "Chi fa il lavoro si sceglie prima di Avvia. Il modello si può cambiare in qualsiasi momento."

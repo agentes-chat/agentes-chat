@@ -337,6 +337,14 @@ describe("the form", () => {
     expect(draftChanges(r, { ...d, kind: "event" }, saved)).toEqual({
       trigger: { type: "event", event: "sentry.issue_created" },
     });
+    // A GitHub pull request routine sends its filters, and its filters alone count as a change of its trigger.
+    const pr = routine({ id: "pr", trigger: { type: "event", event: "github.pr_comment", github: d.github } });
+    const prDraft = draftOf(pr, SP, today);
+    expect(draftChanges(pr, prDraft, saved)).toEqual({});
+    const narrowed = { ...prDraft.github, repos: ["octo-org/app"], maxRunsPerPr: 2 };
+    expect(draftChanges(pr, { ...prDraft, github: narrowed }, saved)).toEqual({
+      trigger: { type: "event", event: "github.pr_comment", github: narrowed },
+    });
     // A prompt the viewer can't see is never sent.
     const hidden = routine({ id: "h", prompt: null });
     expect(draftChanges(hidden, draftOf(hidden, SP, today), saved)).toEqual({});
@@ -661,6 +669,15 @@ describe("Rotinas on the phone, as the web reads them", () => {
     // Labels over their fields are the kit's stacked field.
     expect(form).toContain("<GroupedField stacked");
     expect(form).not.toContain("function StackedField");
+  });
+
+  test("phone parity: a webhook run's calls on its line, and the service's own secret pasted", () => {
+    expect(read("RoutineScreen.tsx")).toContain("useRoutineRunCalls(orgId, r.id, open ? x.id : null)");
+    expect(read("RoutineScreen.tsx")).toContain("runCallText(c)");
+    const card = read("WebhookCard.tsx");
+    expect(card).toContain('t("routines.webhook.pasteSecret")');
+    expect(card).toContain("{ paste: value.trim() }");
+    expect(card).toContain("secureTextEntry");
   });
 
   test("a routine's screen: the system's menu in its bar, its actions as rows, its state in words", () => {

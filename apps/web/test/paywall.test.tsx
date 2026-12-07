@@ -100,6 +100,10 @@ describe("the wall", () => {
     expect(document.querySelector(".noai-banner")).toBeNull();
     await click(about, 2);
     expect(screen().getByRole("tooltip").textContent).toContain("O plano traz o computador dos agentes");
+    // A computer of one's own connected to the workspace isn't the free way: that is one's own server.
+    expect(screen().getByRole("tooltip").textContent).toContain(
+      "Um computador seu conectado aqui não substitui o plano. Rodar o agentes.chat no seu próprio servidor ou computador é grátis.",
+    );
   });
 
   test("a key saved before reads as ready and changes nothing: no answer starts, the wall stays", async () => {
@@ -277,6 +281,7 @@ describe("what stays out of reach on a hold", () => {
   test("Membros offers no invitation link that would open on a refusal", async () => {
     await open(held(seedState()), "members");
     expect(screen().queryByRole("button", { name: "Copiar link de convite" })).toBeNull();
+    expect(document.querySelector(".settings__head-acts")?.querySelector('[aria-label="Mais opções"]')).toBeNull();
   });
 
   test("an agent's page says neither Sem IA nor Conectar", async () => {

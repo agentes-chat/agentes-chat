@@ -21,7 +21,7 @@ import {
 } from "@agenteschat/providers";
 import { recordAudit } from "./audit";
 import { caches } from "./cache";
-import { openSecret, sealSecret } from "./crypto";
+import { openSecret, SealedValueError, sealSecret } from "./crypto";
 import {
   cleanEndpointModels,
   ENDPOINT_NO_KEY,
@@ -31,9 +31,17 @@ import {
   loadEndpointModels,
   type StoredEndpoint,
 } from "./endpoints";
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
+import {
+  ConflictError,
+  ForbiddenError,
+  MissingCredentialError,
+  NotFoundError,
+  UNREADABLE_KEY,
+  ValidationError,
+} from "./errors";
 import type { KeyCheck, ModelGateway } from "./gateway";
 import { requirePermission } from "./organizations";
+import { firstIn, productEvent } from "./product-events";
 import { orgModelProvider } from "./router";
 import { billingHold } from "./standing";
 
@@ -275,6 +283,15 @@ export async function createCredential(
     void ensureOpenRouterModels();
   }
   await passed?.record(row.id);
+  // Product analytics: a new key (not the same one saved again), by its provider.
+  if (!same)
+    await productEvent(db, {
+      orgId,
+      userId: actorId,
+      event: "ai_account_connected",
+      props: { kind: "api_key", provider: input.provider },
+      first: { event: "first_ai_account_connected", is: firstIn.aiAccount(orgId) },
+    });
   return {
     ...summary(row),
     isDefault:
@@ -627,7 +644,11 @@ export async function decryptCredential(
     keyWrappers,
     { ciphertext: row.secretCiphertext, wrappedDataKey: row.wrappedDataKey, kekId: row.kekId },
     aadFor(orgId, row.id),
-  );
+  ).catch((error) => {
+    // Permanent: a retry opens it no better, so the run fails at once saying what to do.
+    if (error instanceof SealedValueError) throw new MissingCredentialError(UNREADABLE_KEY);
+    throw error;
+  });
   return {
     provider: row.provider as ProviderId,
     apiKey,

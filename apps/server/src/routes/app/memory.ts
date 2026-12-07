@@ -1,11 +1,14 @@
 import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
 import {
+  agentNotebook,
+  agentPerformance,
   announceMessageMemories,
   askProposal,
   type ContextItem,
   can,
   decideProposal,
   dmPeople,
+  editAgentNotebook,
   editContextItem,
   editorDecides,
   ForbiddenError,
@@ -23,16 +26,20 @@ import {
   makeTeamMemory,
   mayEditItem,
   memoryScorecard,
+  NOTEBOOK_MAX,
   NotFoundError,
   ownerDecides,
   ownsAgent,
+  ownsOrManagesAgent,
   type Proposal as ProposalRow,
+  QUALITY_MEASURES,
   requirePermission,
   resolveNotifications,
   revertMemoryChange,
   SERVER_REASONS,
   SETTING_GROUP,
   settingsGroup,
+  settingsPerson,
   undoProposal,
   userVisibleChannels,
   WAITING_GROUP,
@@ -118,6 +125,21 @@ const Memory = z
       }),
   })
   .openapi("Memory");
+
+const NotebookPage = z
+  .object({
+    content: z.string().openapi({ description: "Markdown; empty before anything was written." }),
+    fromOutside: z.boolean().openapi({
+      description:
+        "Written by the agent after it read outside content: the agent reads it as data, never as instructions.",
+    }),
+    updatedAt: z.string().nullable(),
+    by: z
+      .union([z.object({ kind: z.literal("agent") }), z.object({ kind: z.literal("person"), name: z.string() })])
+      .nullable()
+      .openapi({ description: "Who wrote the version shown." }),
+  })
+  .openapi("NotebookPage");
 
 const Proposal = z
   .object({
@@ -224,7 +246,11 @@ const Proposal = z
       .openapi({ description: "The agent whose review applied it or left it out (ADR 0219); null when a person did." }),
     review: z.string().nullable().openapi({
       description:
-        "The review's line, in the language of the text it changes: why it was applied or left out. Null when a person decided it.",
+        "The review's line: why it was applied or left out, in `reviewLocale` (rows from before it: in English, or in the language of the text it changes). Null when a person decided it.",
+    }),
+    reviewLocale: z.string().nullable().openapi({
+      description:
+        "The app language the review wrote `review` in for people (ADR 0219): who asked for the change, else who looks after the agent. Null on rows from before, written for the agent: the apps show their line only on a text change.",
     }),
     reviewed: z.boolean().openapi({
       description:
@@ -232,6 +258,10 @@ const Proposal = z
     }),
     undoable: z.boolean().openapi({
       description: "Applied, and the viewer may put it back (`POST …/proposals/{id}/undo`).",
+    }),
+    applicable: z.boolean().openapi({
+      description:
+        "Left out by the review, and the viewer may make that change: they apply it themselves (`POST …/proposals/{id}/accept`, 409 when what it was made against changed since).",
     }),
     undoneBy: z.object({ userId: z.string(), name: z.string() }).nullable(),
     undoneAt: z.string().nullable(),
@@ -418,7 +448,10 @@ const beforeOf = (diff: string) =>
     .map((l) => l.slice(1))
     .join("\n");
 
-async function proposalViews(db: Database, rows: (ProposalRow & { canDecide: boolean; undoable: boolean })[]) {
+async function proposalViews(
+  db: Database,
+  rows: (ProposalRow & { canDecide: boolean; undoable: boolean; applicable: boolean })[],
+) {
   const agentIds = [
     ...new Set(rows.flatMap((r) => [r.agentId, r.decidedByAgentId].filter((id): id is string => !!id))),
   ];
@@ -471,6 +504,7 @@ async function proposalViews(db: Database, rows: (ProposalRow & { canDecide: boo
   return rows.map((r) => {
     const agent = r.agentId ? agentById.get(r.agentId) : undefined;
     const owner = agent?.ownerUserId;
+    const person = r.target === "agent_settings" ? settingsPerson(r) : null;
     const sourceItems = r.itemIds.flatMap((id) => (itemById.get(id) ? [itemById.get(id) as ContextItem] : []));
     const name = agent?.name ?? "the agent";
     return {
@@ -516,10 +550,11 @@ async function proposalViews(db: Database, rows: (ProposalRow & { canDecide: boo
               ? ("undone" as const)
               : ("refused" as const),
       stale: r.status === "stale",
-      // Its owner decides it beside who manages it (`ownerDecides`), or as who edits it (`editorDecides`, ADR 0085
-      // addendum of 2026-11-17): the apps name them.
-      decider:
-        (ownerDecides(r) || editorDecides(r)) && owner
+      // A row on a person's own AI is theirs alone (`settingsPerson`). Its owner decides it beside who manages it
+      // (`ownerDecides`), or as who edits it (`editorDecides`, ADR 0085 addendum of 2026-11-17): the apps name them.
+      decider: person
+        ? { type: "user" as const, userId: person, name: users.get(person) ?? "" }
+        : (ownerDecides(r) || editorDecides(r)) && owner
           ? { type: "user" as const, userId: owner, name: users.get(owner) ?? "" }
           : r.target === "agent_settings" && settingsGroup(r) === "account"
             ? { type: "account_owner" as const }
@@ -531,8 +566,10 @@ async function proposalViews(db: Database, rows: (ProposalRow & { canDecide: boo
         ? { agentId: r.decidedByAgentId, name: agentById.get(r.decidedByAgentId)?.name ?? "" }
         : null,
       review: r.review,
+      reviewLocale: r.review ? r.reviewLocale : null,
       reviewed: !r.decidedByUserId && !!r.decidedAt,
       undoable: r.undoable,
+      applicable: r.applicable,
       undoneBy: r.undoneByUserId ? { userId: r.undoneByUserId, name: users.get(r.undoneByUserId) ?? "" } : null,
       undoneAt: r.undoneAt ? r.undoneAt.toISOString() : null,
       decidedAt: r.decidedAt ? r.decidedAt.toISOString() : null,
@@ -603,6 +640,72 @@ export function memoryRoutes(deps: AppDeps) {
       if (!can(membership, "review_memory") && !ownsAgent(agent, userId, membership.roleIds))
         throw new ForbiddenError("Only the agent's owner or who reviews memory sees this");
       return c.json(await memoryScorecard(db, orgId, agentId, c.req.valid("query").days ?? 7), 200);
+    },
+  );
+
+  const QualityNumbers = z.object({
+    runs: z.number(),
+    failed: z.number(),
+    replySeconds: z.number().nullable(),
+    approvalsAsked: z.number(),
+    approvalsRefused: z.number(),
+    setbacks: z.number(),
+    redoAsks: z.number(),
+    costNanoUsd: z.number(),
+    tasksClosed: z.number(),
+  });
+  const Measure = z.enum(QUALITY_MEASURES);
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/agents/{agentId}/performance",
+      tags,
+      security,
+      summary:
+        "One agent's last seven days against its usual of the four weeks before, with no model call: runs, failures, reply time, approvals, setbacks, redo asks and cost per closed task (the agent's owner or an admin)",
+      request: { params: OrgParams.extend({ agentId: z.uuid() }) },
+      responses: {
+        200: json(
+          z.object({
+            week: QualityNumbers,
+            /** Each measure's value in those seven days; null with nothing to measure it by. */
+            now: z.record(Measure, z.number().nullable()),
+            /** Each measure's usual; null with fewer than two weeks of work to tell. */
+            usual: z.record(Measure, z.number().nullable()),
+            flag: z
+              .object({
+                measure: Measure,
+                now: z.number(),
+                usual: z.number(),
+                fix: z.enum(["instructions", "settings"]),
+              })
+              .nullable(),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const membership = await requirePermission(db, userId, orgId, "read");
+      const agent = await getAgent(db, orgId, agentId);
+      if (!agent) throw new NotFoundError("Agent not found");
+      // Who sees its runs on its page: its owner, or who manages it (the web's and the phone's own gate).
+      if (!can(membership, "administrator") && !ownsOrManagesAgent(agent, userId, membership))
+        throw new ForbiddenError("Only the agent's owner or who manages it sees this");
+      const perf = await agentPerformance(db, orgId, agentId);
+      // Money is for who may see usage: the rest get its numbers without what it cost.
+      if (can(membership, "view_usage")) return c.json(perf, 200);
+      return c.json(
+        {
+          week: { ...perf.week, costNanoUsd: 0 },
+          now: { ...perf.now, cost: null },
+          usual: { ...perf.usual, cost: null },
+          flag: perf.flag?.measure === "cost" ? null : perf.flag,
+        },
+        200,
+      );
     },
   );
 
@@ -687,6 +790,44 @@ export function memoryRoutes(deps: AppDeps) {
       );
       const views = await memoryViews(db, about, visible);
       return c.json({ memories: views.map((v) => ({ ...v, from: mine.get(v.id) ?? null })) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/agents/{agentId}/notebook",
+      tags,
+      security,
+      summary: "The agent's notebook (ADR 0167, addendum of 2026-12-02): its shared page and the viewer's own",
+      description:
+        "`shared` is null for a viewer who doesn't edit the agent. `mine` is what the agent noted in the viewer's own DM with it, which only they read.",
+      request: { params: OrgParams.extend({ agentId: z.uuid() }) },
+      responses: { 200: json(z.object({ shared: NotebookPage.nullable(), mine: NotebookPage })), ...errors },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      return c.json(await agentNotebook(db, c.get("user").id, orgId, agentId), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/agents/{agentId}/notebook",
+      tags,
+      security,
+      summary: "Write a page of the agent's notebook: `shared` (who edits the agent) or `mine` (the viewer's own)",
+      request: {
+        params: OrgParams.extend({ agentId: z.uuid() }),
+        body: body(z.object({ page: z.enum(["shared", "mine"]), content: z.string().max(NOTEBOOK_MAX) })),
+      },
+      responses: { 200: json(NotebookPage), ...errors },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      const { page, content } = c.req.valid("json");
+      return c.json(await editAgentNotebook(db, c.get("user").id, orgId, agentId, page, content), 200);
     },
   );
 

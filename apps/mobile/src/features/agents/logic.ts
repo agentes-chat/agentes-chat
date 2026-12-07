@@ -21,10 +21,12 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { planLabel, planOfAccount } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isOutOfOffice } from "@agenteschat/client/lib/presence";
+import { reviewWords } from "@agenteschat/client/lib/proposals";
 import { isAuto, providerLabel } from "@agenteschat/client/lib/providers";
 import { splitPinned } from "@agenteschat/client/lib/sidebar-view";
 import { type WorkItem, workByAgent } from "@agenteschat/client/lib/working";
 import type { TFunction } from "i18next";
+import { latestFirst } from "../chats/logic";
 import { daysAgo, previewOf } from "../shared/logic";
 
 /**
@@ -136,7 +138,7 @@ export function teamLines(
         if (a.computer === undefined) return 1;
         if (b.computer === undefined) return -1;
       }
-      if (a.at && b.at) return b.at.localeCompare(a.at);
+      if (a.at && b.at) return latestFirst(a.at, b.at);
       if (a.at) return -1;
       if (b.at) return 1;
       return a.agent.name.localeCompare(b.agent.name);
@@ -303,7 +305,7 @@ export function memoryOrigin(m: Pick<Memory, "from" | "origin" | "editedByUserId
 export function knownAboutMe(list: Memory[] | undefined): Memory[] {
   return (list ?? [])
     .filter((m) => !m.archived)
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || latestFirst(a.updatedAt, b.updatedAt));
 }
 
 /**
@@ -513,7 +515,10 @@ export interface ProposalOutcome {
   applied: boolean;
   /** "Reviewing…", or how it ended and who did it ("Applied by Lodi", "Undone by you"). */
   words: string;
-  /** The review's line: why it was applied or left out, in the language of the text it changed. */
+  /**
+   * The review's line: why it was applied or left out, as people read it (`reviewWords`): never one written for the
+   * agent or naming how the app stores a setting.
+   */
   why: string | null;
   /** When it ended, or was put back. */
   at: string | null;
@@ -528,11 +533,21 @@ export function proposalOutcome(
   t: TFunction,
   p: Pick<
     Proposal,
-    "status" | "stale" | "decidedBy" | "decidedByAgent" | "reviewed" | "review" | "undoneBy" | "undoneAt" | "decidedAt"
+    | "status"
+    | "stale"
+    | "decidedBy"
+    | "decidedByAgent"
+    | "reviewed"
+    | "review"
+    | "reviewLocale"
+    | "target"
+    | "undoneBy"
+    | "undoneAt"
+    | "decidedAt"
   >,
   meId: string | null,
 ): ProposalOutcome {
-  const why = p.review || null;
+  const why = reviewWords(t, p);
   const ended = (words: string, applied = false, at = p.decidedAt): ProposalOutcome => ({
     reviewing: false,
     applied,

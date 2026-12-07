@@ -68,6 +68,11 @@ export const extraIcons = {
   ],
   /** Sidebar: Criar agente. */
   plus: [["path", { d: "M10 4.5v11M4.5 10h11" }]],
+  /** The composer's "+" menu: call an agent (puts an "@" in the text). */
+  at: [
+    ["circle", { cx: "10", cy: "10", r: "2.75" }],
+    ["path", { d: "M12.75 7.25v3.45a2.05 2.05 0 0 0 4.1 0V10a6.85 6.85 0 1 0-2.7 5.45" }],
+  ],
   /** The stages of a task, a circle that fills as the work goes (to do, doing, review, done). */
   stageTodo: [["circle", { cx: "10", cy: "10", r: "6.75" }]],
   stageProgress: [
@@ -113,7 +118,7 @@ export const extraIcons = {
     ["circle", { cx: "13", cy: "6", r: "2" }],
     ["circle", { cx: "7", cy: "14", r: "2" }],
   ],
-  /** A channel's settings (the header and the open channel's row, like Discord's): a cog with its hole. */
+  /** A channel's settings (the header and the open channel's row): a cog with its hole. */
   cog: [
     [
       "path",
@@ -595,9 +600,15 @@ export const extraIcons = {
     ["path", { d: "M11.5 3.5h5v5M16.5 3.5 9.5 10.5M15 11.5v4a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h4" }],
   ],
   /** Threads: a thread (a speech box with a line). */
+  /** Its ink centred on the box (drawn 0.75 lower than it was, so it lines up with the tools beside it). */
   thread: [
-    ["path", { d: "M3.5 4h13v7.5H9l-3.5 3v-3h-2z" }],
-    ["path", { d: "M7.5 7.75h5" }],
+    ["path", { d: "M3.5 4.75h13v7.5H9l-3.5 3v-3h-2z" }],
+    ["path", { d: "M7.5 8.5h5" }],
+  ],
+  /** Não lidas (ADR 0260): lines of a list and a dot for what is new. */
+  unreads: [
+    ["path", { d: "M3.5 5.5h13M3.5 10h13M3.5 14.5h7" }],
+    ["circle", { cx: "15", cy: "14.5", r: "1.6" }],
   ],
   /** Threads: "Tirar do canal" (out of the conversation, into the thread). */
   move: [["path", { d: "M3.5 10h9M9 6l4 4-4 4M16.5 4v12" }]],
@@ -762,4 +773,6 @@ export const extraIcons = {
   corners: [["path", { d: "M4 16V9a5 5 0 0 1 5-5h7" }]],
   /** A comment pinned to a spot: a speech bubble with its tail at the spot. */
   comment: [["path", { d: "M10 3.5a6 6 0 0 1 0 12H4.5V10a6.5 6.5 0 0 1 5.5-6.5z" }]],
+  /** Agora: what the agents are doing now, a line of activity. `pathLength` lets it draw itself (agora.css). */
+  activity: [["path", { d: "M2.5 10h3.5l2-5 4 10 2-5h3.5", pathLength: "1" }]],
 } satisfies Record<string, IconShape[]>;

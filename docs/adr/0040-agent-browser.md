@@ -124,6 +124,8 @@ A person watching can also **take over** on their own, while the agent may use i
 
 **Addendum (2026-11-03).** The hand-off is how the agent goes on, not a last resort: `browser_ask_person` is described as handing the person the step only they can do (sign in, scan a QR code with their phone, type a code sent to them, solve a captcha, confirm on their phone), after opening the page and getting to that step, and never a reason to stop or to say it can't. The browser guidance says the same, and a service with no connector but a web version is used in the browser, the person signing in (ADR 0097, addendum 2026-11-03).
 
+**Addendum (2026-11-18).** A passkey prompt no longer hangs. A headless Chrome has no authenticator and no prompt a person could see or cancel, so a page's `navigator.credentials.get()` waited forever (Google's `/signin/challenge/pk`, ChatGPT's `mfa-challenge`: "Verifying your identity…") and the site never offered its other methods. Every tab now gets a virtual authenticator that never consents (CDP `WebAuthn.enable` without Chrome's UI, then `WebAuthn.addVirtualAuthenticator` with `isUserConsenting: false`), sent by the runner's one browser-level DevTools socket as it attaches each tab (`apps/server/runner/browser-traffic.ts`): `get()` and `create()` fail at once with `NotAllowedError`, so the site falls back, and no passkey can be enrolled on a key that would vanish with this browser. That socket is the one that must stay open, since Chrome drops a session's authenticators when it detaches. `browser_ask_person` tells the agent to ask the person for another way to sign in when a site wants a passkey or a security key.
+
 ### 7. Live view: `agent-browser`'s JPEG stream, in memory
 
 - The runner opens the session's local stream only while someone watches and forwards frames over its machine socket, with the active tab's address and title. The server relays them to the viewers' sockets in memory: nothing written to Postgres, nothing stored.
@@ -270,6 +272,17 @@ A click on something that opens a new window (`window.open`: a "Continue with Go
 - What each session gets is unchanged (network events, the password guard's pause, the page size, the auto-attach under it), and so is what the guard waits for: a page that opens while a password is guarded is paused once it is attached, which neither way does before its first request.
 - The counter is attached once Chrome told of the targets it has and answered for each: a first command still waits for that.
 - The same click now takes 0.8 s.
+
+### 21. AltGr characters, and copying out of the page (2026-12-02)
+
+On a Windows keyboard whose `@` (or `€ [ ] { } \ | ~`) is on AltGr, nothing was typed: Windows reports AltGr as Ctrl+Alt, so `keyboardEvents` sent the key as a Ctrl+Alt chord, and `press` gives a chord with Control no text. The same went for a character made with Option alone on the person's Mac (`@` on several European Mac layouts). And Ctrl+C in the page copied only into the agent computer's clipboard: nothing brought it back to the person, as the desktop's copy does (ADR 0058 §16).
+
+- **AltGr and Option:** a one-character key with the AltGraph modifier on, or with Option alone (no Ctrl or ⌘) when the person is on a Mac, goes as text (`Input.insertText`), not as keys. A Ctrl+Alt shortcut without AltGraph, and Alt+letter off a Mac, stay chords.
+- **Copy and cut:** C or X with Control or Meta and no Alt (`copiesSelection`, one in `@agenteschat/adapters`, its mirror in `@agenteschat/client`). Before the keys go, the runner reads the page's selection over the same path as other input (CDP `Runtime.evaluate`): the focused field's selected text, else the page's selection, through shadow roots and same-origin frames, never a password field's, at most 256 Ki UTF-16 units. A cut would clear it, so it is read first. The keys still go to the page as before, so the agent's own clipboard and the page's copy handlers keep working.
+- It comes back as `copied` in the `browser.input` answer (empty when nothing was selected; absent from an older runner, so the protocol stays the same), and the server sends the view `{"type":"browser.copied","agentId","text"}`.
+- **Web:** the person's clipboard write starts inside the keydown with a promised `ClipboardItem` (Safari allows no later write), as the desktop's copy does (`copyBack`, shared), resolved by the `browser.copied` that follows within 2 s. Written, a toast says it was copied. A browser that refuses the write gets a toast with the text and a Copiar button, whose click is a gesture of its own.
+- **Phone:** the keys row has Copiar beside Colar. It sends Ctrl+C (the runner reads the selection for Control and Meta alike), and the text goes to the phone's clipboard. Nothing selected is said.
+- The noVNC desktop takeover needed no change: Xvnc acts on keysyms (§16 of ADR 0058), noVNC folds Windows' fake Ctrl into AltGr itself, and the replayed key carries the character the person's own layout made.
 
 ## Order
 

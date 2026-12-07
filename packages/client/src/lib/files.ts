@@ -1,4 +1,5 @@
 import { SKILL_ASSET_BYTES, SKILL_TEXT_BYTES, SKILL_ZIP_BYTES } from "@agenteschat/tokens/skills";
+import { numberFormat } from "./format";
 
 /** Same limit as the server (`ARTIFACT_LIMITS.fileBytes`): 50 MB per file version. */
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
@@ -236,7 +237,8 @@ export function formatBytes(locale: string, bytes: number) {
   const digits = i === 0 || value >= 10 ? 0 : 1;
   // Rounded here too: the phone's engine (Hermes on iOS) drops `maximumFractionDigits` for a unit and wrote 38,882 MB.
   const rounded = Math.round(value * 10 ** digits) / 10 ** digits;
-  return new Intl.NumberFormat(locale, {
+  // A kept formatter (`numberFormat`): file rows call this on every render, and a new one asks the platform's ICU.
+  return numberFormat(locale, {
     style: "unit",
     unit: units[i],
     // English's short byte is "byte" whatever the count ("820 byte"): the long one is plural where it should be.
@@ -249,8 +251,9 @@ export function formatBytes(locale: string, bytes: number) {
 export const fitsUpload = (file: { size: number }) => file.size <= MAX_UPLOAD_BYTES;
 
 /**
- * A picture's width over its height, when the server read both (`width`/`height` on the file's content or on its ref
- * in a message), kept between 1:4 and 4:1: a lone picture in a conversation takes that shape before it loads.
+ * A picture's or a video's width over its height, when the server read both (`width`/`height` on the file's content or
+ * on its ref in a message), kept between 1:4 and 4:1: a lone picture and every video in a conversation take that shape
+ * before they load.
  */
 export const pictureRatio = (size: { width?: number; height?: number } | null | undefined) =>
   size?.width && size.height && size.width > 0 && size.height > 0

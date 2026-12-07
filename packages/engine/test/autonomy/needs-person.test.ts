@@ -195,12 +195,37 @@ describe("a step that needs the person is never a blocker", () => {
     expect(criteria.untried).toContain("a step that needs the person is never a blocker");
     // Asking first stays right when the way is open, and someone else's account is no consent.
     expect(criteria.done).toContain("one direct question offering to start a way it names");
-    expect(criteria.done).toContain("someone else's, not the asking person's own, is done");
+    expect(criteria.done).toContain("a refusal because the account or data isn't the asker's own");
     expect(criteria.ask).toContain("A way to do the request itself, even worded 'only if you want'");
     // "Nobody has access, someone please…" without looking in the workspace first is untried.
-    expect(criteria.done).toContain("without having looked in the workspace");
+    expect(criteria.done).toContain("Not done: work asked as a question");
+    expect(criteria.done).toContain("without looking in the workspace");
     expect(criteria.untried).toContain("without first looking in the workspace");
     expect(untriedNudge([], [])).toContain("Look in the workspace first");
+  });
+
+  test("the turn-end judge: one step's report with steps left goes on, or asks for what the next step needs", async () => {
+    const { judge, asked } = capture();
+    await continuationVerdict(judge, {
+      orgId: "o",
+      agentId: "a",
+      runId: "r",
+      request: "pode seguir",
+      reply: "Passo 2 feito: a rotina está criada.",
+      means: [],
+      tried: [],
+      runKind: "conversation",
+      recent: ["agent: Passo 1 feito. Falta: 2. a rotina, 3. o teste."],
+    });
+    const [call] = asked as unknown as {
+      state: Record<string, unknown>;
+      questions: Record<string, { criteria: Record<string, string> }>;
+    }[];
+    expect(call?.state.recent).toBe("agent: Passo 1 feito. Falta: 2. a rotina, 3. o teste.");
+    const criteria = call?.questions.verdict?.criteria ?? {};
+    expect(criteria.done).toContain("one step's report with steps left is not done");
+    expect(criteria.continue).toContain("the next step is its own to start");
+    expect(criteria.ask).toContain("it only reported the step and asked for nothing");
   });
 
   test("the turn-end judge reads its background work: a promise about what that work brings is kept by it", async () => {
@@ -224,8 +249,10 @@ describe("a step that needs the person is never a blocker", () => {
     expect(beside?.state.background_work).toEqual(["Relatório de custos do trimestre"]);
     expect(alone?.state).not.toHaveProperty("background_work");
     const criteria = beside?.questions.verdict?.criteria ?? {};
-    expect(criteria.continue).toContain("A promise about what its `background_work` will bring is kept by that work");
-    expect(criteria.done).toContain("that work posts it here by itself: done");
+    expect(criteria.continue).toContain(
+      "Not this: a promise about what the work listed in `background_work` will bring",
+    );
+    expect(criteria.done).toContain("a promise about what the work listed in `background_work` will bring");
   });
 
   test("the question check: a way to do the request, however it is worded, is no optional offer", async () => {

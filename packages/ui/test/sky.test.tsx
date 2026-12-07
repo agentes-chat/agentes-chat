@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { setupDom } from "../testing/dom";
 import { canvasPage } from "../testing/frames";
 
@@ -11,7 +11,6 @@ import {
   EmptyState,
   EYE,
   glowTones,
-  holdSkiesWhileAway,
   mix,
   PixelSky,
   parseColor,
@@ -25,6 +24,7 @@ import {
   softTones,
   spriteTone,
   startSky,
+  watchSight,
 } from "../src";
 import { CLEAR_PX } from "../src/sky/engine";
 import { type CalmZone, lightToward, opaque, placeSprite, riseColumn, spriteNear } from "../src/sky/math";
@@ -182,7 +182,7 @@ describe("the sky's loop", () => {
 
   test("held while nobody looks: no input for a while stills every sky, and the first input moves them again", async () => {
     const page = await skyPage(false);
-    const stop = holdSkiesWhileAway(40);
+    const stop = watchSight(40);
     try {
       page.frames(500);
       expect(skiesHeld()).toBe(false);
@@ -257,6 +257,25 @@ describe("the sky's loop", () => {
       page.frames(1000);
       expect(page.draws()).toBe(3);
     } finally {
+      page.close();
+    }
+  });
+
+  test("behind a full-screen menu: no motion, but asked again (a theme, redrawSkies), it draws that once", async () => {
+    const page = await skyPage(false);
+    const root = document.documentElement;
+    try {
+      page.frames(100);
+      root.dataset.menuOverlay = "";
+      page.frames(100);
+      const held = page.draws();
+      page.frames(1000);
+      expect(page.draws()).toBe(held);
+      redrawSkies();
+      page.frames(1000);
+      expect(page.draws()).toBe(held + 1);
+    } finally {
+      delete root.dataset.menuOverlay;
       page.close();
     }
   });
@@ -438,6 +457,57 @@ describe("pixel agents and what stands on the sky", () => {
         page.frames(100);
         page.close();
       }
+    }
+  });
+
+  /** A field that drifts with time: a sky's time shows in its pixels. */
+  const drift = { base: (u: number, _v: number, t: number) => (Math.sin(u * 9 + t) + 1) / 2, near: 0.5 };
+
+  test("with reduced motion a sky is the same picture on every load and at a new size, whatever else drew random numbers", async () => {
+    const load = async (others: number) => {
+      for (let i = 0; i < others; i++) Math.random();
+      const page = await faceSky(true, drift);
+      try {
+        const first = page.image()?.pixels;
+        for (let i = 0; i < others; i++) Math.random();
+        // Taller: room for more, placed from the sky's own numbers too.
+        page.resize(400, 320);
+        page.frames(200);
+        return [first, page.image()?.pixels];
+      } finally {
+        page.done();
+      }
+    };
+    const one = await load(3);
+    expect(one[0]?.length).toBe(100 * 60);
+    expect(one[1]?.length).toBe(100 * 80);
+    expect(await load(11)).toEqual(one);
+  });
+
+  test("still, a sky takes no number from Math.random; moving, it takes them as before and its field drifts", async () => {
+    const random = spyOn(Math, "random");
+    try {
+      const still = await faceSky(true, drift);
+      random.mockClear();
+      still.resize(400, 320);
+      redrawSkies();
+      still.frames(200);
+      expect(random).not.toHaveBeenCalled();
+      still.done();
+      random.mockClear();
+      random.mockImplementation(seeded(7));
+      const moving = await faceSky(false, drift);
+      try {
+        // Moving, every number comes from Math.random: a change in this count is a change in what a moving sky shows.
+        expect(random).toHaveBeenCalledTimes(904);
+        const before = moving.image()?.pixels;
+        moving.frames(500);
+        expect(moving.image()?.pixels).not.toEqual(before);
+      } finally {
+        moving.done();
+      }
+    } finally {
+      random.mockRestore();
     }
   });
 

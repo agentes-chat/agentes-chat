@@ -378,7 +378,7 @@ export function widgetWaitOf(raw: unknown): WidgetWait | null {
 /**
  * A wait in the reader's words, on the widget and when Update now can't go sooner: "Waiting for Theo's plan to reset
  * at 13:00", "Waiting for Theo's budget to renew on December 1", its model's own limit as the brain card says it,
- * "Waiting for room on Theo's computer", "Waiting for Theo's AI provider, next try at 13:05".
+ * "Waiting for room on Theo's computer", "Waiting for Theo's AI to answer, next try at 13:05".
  */
 export function widgetWaitText(t: TFunction, locale: string, wait: WidgetWait, name: string, now = new Date()) {
   const when = (iso: string) => usageWhen(t, locale, iso, now);
@@ -417,6 +417,16 @@ export const WIDGET_STILL_MS = 45_000;
  * The building card's step line, in the chat's own words for a call ("Consultando o Stripe", "Pesquisando na web"),
  * never a tool's name; "Pensando" between calls, and its own words for the call that hands the data in.
  */
+/**
+ * What a widget's agent is doing now, to follow its name in the card's foot ("reading GitHub", "Atlas reading
+ * GitHub"); null between calls (it is thinking) and for its last call (the card says it is updating).
+ */
+export function widgetStepActivity(t: TFunction, step: WidgetStep | null | undefined): string | null {
+  if (!step?.tool) return null;
+  if (step.tool === "update_widget" && !step.connector) return null;
+  return activityVerb(t, toolActivity(step.tool, step.connector, null, { service: step.service }));
+}
+
 export function widgetStepWords(t: TFunction, step: WidgetStep | null | undefined, locale?: string): string {
   if (!step?.tool) return t("dashboards.newWidget.thinking");
   if (step.tool === "update_widget" && !step.connector) return t("dashboards.newWidget.finishing");

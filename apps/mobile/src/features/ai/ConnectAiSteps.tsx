@@ -31,6 +31,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   brainTool,
   CLI_GIT_MISSING,
+  CLI_HOME_ONLY,
   cliCommandWayOut,
   cliInstallFailure,
   cliOneClick,
@@ -58,7 +59,9 @@ import {
   planLabel,
   planMark,
   planOfAccount,
+  planOffSystem,
   planPickText,
+  planTiers,
 } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { geminiPersonal, isPlanId, planOf, providerFitsChoice, signInProviderOf } from "@agenteschat/client/lib/plans";
@@ -264,6 +267,8 @@ export interface ConnectAiFlowProps {
    * to, for the agents they create (`onAccount` once it's in).
    */
   bare?: boolean;
+  /** With `bare`: one more account ("Add another"), a new sign-in even where one of that plan is already there. */
+  more?: boolean;
   onAccount?: () => void;
   /** Someone else's agent the flow is for, to an admin: its owner's accounts shown locked, and the workspace's keys. */
   theirs?: { id: string; name: string };
@@ -500,7 +505,8 @@ export function ConnectAiPage(props: ConnectAiFlowProps) {
         onHave={pickHave}
       />
     );
-  if (view.page === "plans") return <Plans onPlan={toPlan} dims={dims} />;
+  if (view.page === "plans")
+    return <Plans onPlan={toPlan} dims={dims} offSystem={(choice) => planOffSystem(t, gateAt(choice))} />;
   // The makers are a choice for the key's page under them: picking one goes back to it.
   if (view.page === "makers") return <Makers form={props.keyForm} onDone={() => goBack()} />;
   if (view.page === "plan")
@@ -686,14 +692,24 @@ function AllHave({
 }
 
 /** The plans, the most used first, with a search: what each is sold as under its name. Picking one pushes its page. */
-function Plans({ onPlan, dims }: { onPlan: (choice: PlanChoice) => void; dims: (choice: PlanChoice) => boolean }) {
+function Plans({
+  onPlan,
+  dims,
+  offSystem,
+}: {
+  onPlan: (choice: PlanChoice) => void;
+  dims: (choice: PlanChoice) => boolean;
+  /** The computer's system where a plan doesn't run there (`planOffSystem`): its row says so before it is picked. */
+  offSystem: (choice: PlanChoice) => string | null;
+}) {
   const { t } = useTranslation();
   return (
     <PickList
       options={PLAN_CHOICES.map((c) => ({
         value: c,
         label: planLabel(t, c),
-        description: t(`connectAi.plan.${c}.tiers`),
+        // One line a plan, as the web's choices: only a fact that changes the pick goes under its name.
+        ...(offSystem(c) ? { description: t("connectAi.offSystem", { system: offSystem(c) }) } : {}),
         mark: planMark(c),
         off: dims(c),
         keywords: planPickText(t, c),
@@ -740,20 +756,22 @@ function Makers({ form, onDone }: { form: ConnectKey; onDone: () => void }) {
  * A page's head under the bar that names it: the option's mark, big, and what it covers ("Pro, Max, Ultra…"). The
  * name itself is the bar's title, never drawn twice.
  */
-function Hero({ mark, sub }: { mark: ReactNode; sub: string }) {
+function Hero({ mark, sub }: { mark: ReactNode; sub: string | null }) {
   return (
     <View style={styles.hero}>
       {mark}
-      <Text variant="subhead" tone="muted" style={styles.center}>
-        {sub}
-      </Text>
+      {sub && (
+        <Text variant="subhead" tone="muted" style={styles.center}>
+          {sub}
+        </Text>
+      )}
     </View>
   );
 }
 
 /**
- * The web's `CliMissing` on the phone: Claude Code or Codex isn't on a computer someone connected, or won't start
- * there. Whoever connected it installs it from here (it runs on the computer), anyone else asks them, anyone looks
+ * The web's `CliMissing` on the phone: Claude Code or Codex isn't on a computer someone connected, won't start there,
+ * or is too old for agentes.chat (its installer brings the newest: "Update"). Whoever connected it installs it from here (it runs on the computer), anyone else asks them, anyone looks
  * again. The page's own "Use an API key now" stays under it.
  */
 function CliMissingCard({
@@ -765,7 +783,7 @@ function CliMissingCard({
   machine: Machine;
   kind: MachineAccountKind;
   computer: string;
-  reason: "not_installed" | "cant_start";
+  reason: "not_installed" | "cant_start" | "cli_outdated";
 }) {
   const { t } = useTranslation();
   const { orgId } = useAiOrg();
@@ -781,7 +799,10 @@ function CliMissingCard({
   const install = run.install;
   const running = install?.state === "running";
   const pending = run.start.isPending || run.cancel.isPending || run.ask.isPending || check.isPending;
-  const broken = reason === "cant_start" ? (machine.cliErrors?.[cli] ?? "") : null;
+  const said = reason === "cant_start" ? (machine.cliErrors?.[cli] ?? "") : null;
+  // Only root starts it (system mode): to the agents it isn't there, so its install is the way on, not its error.
+  const homeOnly = said === CLI_HOME_ONLY;
+  const broken = homeOnly ? null : said;
   const gitMissing =
     (install?.state === "failed" && install.cause === "git_missing") ||
     (broken === CLI_GIT_MISSING && install?.state !== "failed");
@@ -795,14 +816,18 @@ function CliMissingCard({
           ? broken
             ? t("connectAi.cli.cantStart", { ...words, message: broken })
             : t("brain.reasons.cant_start", words)
-          : checked
-            ? t("connectAi.cli.checked", words)
-            : oneClick?.kind === "outdated"
-              ? t("common.joinSentences", {
-                  a: t("connectAi.cli.missing", words),
-                  b: t("connectAi.cli.outdated", { computer }),
-                })
-              : t("connectAi.cli.missing", words)));
+          : homeOnly
+            ? t("brain.reasons.home_only", words)
+            : reason === "cli_outdated"
+              ? t("brain.reasons.cli_outdated", words)
+              : checked
+                ? t("connectAi.cli.checked", words)
+                : oneClick?.kind === "outdated"
+                  ? t("common.joinSentences", {
+                      a: t("connectAi.cli.missing", words),
+                      b: t("connectAi.cli.outdated", { computer }),
+                    })
+                  : t("connectAi.cli.missing", words)));
   const failedBefore = install?.state === "failed" || install?.state === "canceled";
   const actions = running ? (
     <Button
@@ -819,7 +844,11 @@ function CliMissingCard({
         <Button
           size="sm"
           variant={gitMissing ? "secondary" : "primary"}
-          label={failedBefore ? t("common.retry") : t("connectAi.cli.install", { program })}
+          label={
+            failedBefore
+              ? t("common.retry")
+              : t(reason === "cli_outdated" ? "connectAi.cli.update" : "connectAi.cli.install", { program })
+          }
           disabled={pending}
           loading={run.start.isPending}
           onPress={() => run.start.mutate(undefined, { onError: fail })}
@@ -859,6 +888,7 @@ function CliMissingCard({
     install?.state !== "failed" &&
     broken === null &&
     !checked &&
+    reason !== "cli_outdated" &&
     oneClick?.kind !== "outdated";
   const why = plain && cli === "claude" && (machine.os === "windows" || machine.os === "darwin");
   return (
@@ -884,7 +914,7 @@ function CliCommandCard({
   machine: Machine;
   kind: MachineAccountKind;
   computer: string;
-  reason: "not_installed" | "cant_start";
+  reason: "not_installed" | "cant_start" | "cli_outdated";
 }) {
   const { t } = useTranslation();
   const { orgId } = useAiOrg();
@@ -1069,7 +1099,7 @@ function PlanPage(
   }
   return (
     <View>
-      <Hero mark={<ProviderLogo id={planMark(choice)} size="hero" />} sub={t(`connectAi.plan.${choice}.tiers`)} />
+      <Hero mark={<ProviderLogo id={planMark(choice)} size="hero" />} sub={planTiers(t, choice)} />
       {locked ? (
         <Note icon="lock" inset>
           {locked}
@@ -1083,6 +1113,7 @@ function PlanPage(
           onComputer={props.onComputer}
           onDone={() => props.onAccount?.()}
           {...(again ? { again } : {})}
+          {...(props.more ? { more: true } : {})}
         />
       ) : agent ? (
         <>
@@ -1141,6 +1172,7 @@ function PlanWithoutAgent({
   onComputer,
   onDone,
   again,
+  more = false,
 }: {
   choice: PlanChoice;
   gates: GatesWithoutAgent;
@@ -1151,6 +1183,8 @@ function PlanWithoutAgent({
   onDone: () => void;
   /** Settings' Sign in again (`ConnectAiFlowProps.again`): that login, on the computer it lives on. */
   again?: { id: string; email: string | null };
+  /** "Add another" (`ConnectAiFlowProps.more`): always a new sign-in. */
+  more?: boolean;
 }) {
   const { t } = useTranslation();
   const { orgId, org } = useAiOrg();
@@ -1161,7 +1195,7 @@ function PlanWithoutAgent({
   const againAccount = again ? gates.accounts?.find((a) => a.id === again.id) : undefined;
   // An account of this plan they already have (their agents deleted) thinks for the next one: no second sign-in.
   // Signing one in again is never that.
-  const has = added ?? (again ? undefined : freePlanAccount(gates.accounts, choice));
+  const has = added ?? (again || more ? undefined : freePlanAccount(gates.accounts, choice));
   const cloud = gates.edition === "cloud";
   const managed = machines.data?.find((m) => m.kind === "managed");
   const name = cloud ? computerName(t, org?.name ?? "", managed, isPersonal(org)) : (computer?.name ?? "");
@@ -1211,6 +1245,7 @@ function PlanWithoutAgent({
               ? { provider: signInProviderOf(againAccount?.provider) }
               : {})}
           {...(again ? { again: again.id, email: again.email } : {})}
+          {...(more ? { fresh: true } : {})}
           local={computer?.mine}
           ready={gate.state === "ready"}
           onAdded={(a) => {
@@ -1220,7 +1255,7 @@ function PlanWithoutAgent({
           onSigningIn={setSigningIn}
         />
       ) : null}
-      {steps ? (
+      {steps && !more ? (
         <Note icon="info" inset>
           {t("connectAi.forNewAgentsHint")}
         </Note>
@@ -1552,7 +1587,7 @@ function GateWait({
     );
   } else if (
     gate.state === "unsupported" &&
-    (gate.reason === "not_installed" || gate.reason === "cant_start") &&
+    (gate.reason === "not_installed" || gate.reason === "cant_start" || gate.reason === "cli_outdated") &&
     !hold &&
     installableCli(kind) &&
     row &&
@@ -1561,7 +1596,7 @@ function GateWait({
     wait = <CliMissingCard machine={row} kind={kind} computer={computer} reason={gate.reason} />;
   } else if (
     gate.state === "unsupported" &&
-    (gate.reason === "not_installed" || gate.reason === "cant_start") &&
+    (gate.reason === "not_installed" || gate.reason === "cant_start" || gate.reason === "cli_outdated") &&
     !hold &&
     row &&
     cliCommandWayOut(t, kind, row, gate.reason, computer)

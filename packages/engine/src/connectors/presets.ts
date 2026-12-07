@@ -55,6 +55,11 @@ export interface McpPreset {
   /** The vendor hasn't approved agentes.chat yet: listed greyed out ("Em breve"), not connectable in one click. */
   soon?: true;
   /**
+   * The vendor's server takes only an app the workspace made there (ADR 0016's own client), so it isn't one click:
+   * the Composio way goes first when this server has Composio, and the server stays the way without it.
+   */
+  ownAppOnly?: true;
+  /**
    * The Cloud offers OAuth only, no API key: the vendor's terms forbid an app asking its users for their token
    * (Intercom: "Never ask users for their Access Tokens", developers.intercom.com, Authentication). Self-hosted, a
    * workspace connects its own data, which is what those tokens are for, so the key stays.
@@ -143,7 +148,7 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     id: "drive",
     category: "docs",
     label: "Google Drive",
-    description: "Google Drive files and folders: search, read, create and share.",
+    description: "Google Drive files and folders: search, read, create, upload and share.",
     icon: "drive",
     serverUrl: composioToolkitUrl("googledrive"),
     // One billed call names the account: its Google address.
@@ -163,6 +168,7 @@ export const MCP_PRESETS: readonly McpPreset[] = [
         "GOOGLEDRIVE_DOWNLOAD_FILE",
         "GOOGLEDRIVE_EXPORT_GOOGLE_WORKSPACE_FILE",
         "GOOGLEDRIVE_CREATE_FILE_FROM_TEXT",
+        "GOOGLEDRIVE_UPLOAD_FILE",
         "GOOGLEDRIVE_CREATE_FOLDER",
         "GOOGLEDRIVE_MOVE_FILE",
         "GOOGLEDRIVE_CREATE_COMMENT",
@@ -231,7 +237,7 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     id: "onedrive",
     category: "docs",
     label: "OneDrive",
-    description: "OneDrive files and folders (Microsoft 365).",
+    description: "OneDrive files and folders (Microsoft 365): search, read, create and upload.",
     icon: "onedrive",
     serverUrl: composioToolkitUrl("one_drive"),
     composio: {
@@ -246,6 +252,7 @@ export const MCP_PRESETS: readonly McpPreset[] = [
         "ONE_DRIVE_GET_ITEM",
         "ONE_DRIVE_DOWNLOAD_FILE",
         "ONE_DRIVE_ONEDRIVE_CREATE_TEXT_FILE",
+        "ONE_DRIVE_ONEDRIVE_UPLOAD_FILE",
         "ONE_DRIVE_ONEDRIVE_CREATE_FOLDER",
         "ONE_DRIVE_MOVE_ITEM",
         "ONE_DRIVE_COPY_ITEM",
@@ -636,6 +643,14 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     serverUrl: "https://mcp.prisma.io/mcp",
   },
   {
+    id: "planetscale",
+    category: "dev",
+    label: "PlanetScale",
+    description: "PlanetScale databases, branches, schema, queries and Insights.",
+    icon: "planetscale",
+    serverUrl: "https://mcp.pscale.dev/mcp/planetscale",
+  },
+  {
     id: "netlify",
     category: "dev",
     label: "Netlify",
@@ -667,6 +682,47 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     description: "Datadog logs, metrics, monitors and incidents (US1 site).",
     icon: "datadog",
     serverUrl: "https://mcp.datadoghq.com/api/unstable/mcp-server/mcp",
+  },
+  {
+    id: "datadog-us3",
+    category: "dev",
+    label: "Datadog (US3)",
+    description: "Datadog logs, metrics, monitors and incidents (US3 site, us3.datadoghq.com).",
+    icon: "datadog",
+    // Each Datadog site has its own server, and an account signs in only at its own site's (checked 2026-11-25).
+    serverUrl: "https://mcp.us3.datadoghq.com/api/unstable/mcp-server/mcp",
+  },
+  {
+    id: "datadog-us5",
+    category: "dev",
+    label: "Datadog (US5)",
+    description: "Datadog logs, metrics, monitors and incidents (US5 site, us5.datadoghq.com).",
+    icon: "datadog",
+    serverUrl: "https://mcp.us5.datadoghq.com/api/unstable/mcp-server/mcp",
+  },
+  {
+    id: "datadog-eu",
+    category: "dev",
+    label: "Datadog (EU)",
+    description: "Datadog logs, metrics, monitors and incidents (EU site, app.datadoghq.eu).",
+    icon: "datadog",
+    serverUrl: "https://mcp.datadoghq.eu/api/unstable/mcp-server/mcp",
+  },
+  {
+    id: "datadog-ap1",
+    category: "dev",
+    label: "Datadog (AP1)",
+    description: "Datadog logs, metrics, monitors and incidents (AP1 site, ap1.datadoghq.com).",
+    icon: "datadog",
+    serverUrl: "https://mcp.ap1.datadoghq.com/api/unstable/mcp-server/mcp",
+  },
+  {
+    id: "datadog-ap2",
+    category: "dev",
+    label: "Datadog (AP2)",
+    description: "Datadog logs, metrics, monitors and incidents (AP2 site, ap2.datadoghq.com).",
+    icon: "datadog",
+    serverUrl: "https://mcp.ap2.datadoghq.com/api/unstable/mcp-server/mcp",
   },
   {
     id: "grafana",
@@ -996,9 +1052,48 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     label: "Meta Ads",
     description: "Meta (Facebook and Instagram) ad campaigns and results.",
     icon: "meta",
-    // Meta takes only apps a business made in Meta for Developers: without this server's own Meta app (the native
-    // connector, ADR 0170), an admin pastes theirs (`setOwnOAuthClient`).
+    // Meta's server takes only apps a business made in Meta for Developers. Without this server's own Meta app (the
+    // native connector, ADR 0170) it connects through Composio's own Meta app when this server has Composio, else an
+    // admin pastes theirs (`setOwnOAuthClient`).
     serverUrl: "https://mcp.facebook.com/ads",
+    ownAppOnly: true,
+    account: { tool: "METAADS_GET_USER", args: { fields: "id,name" }, id: ["id"], name: "name" },
+    // Creating and editing campaigns, ad sets and ads can turn them on or change a budget (their `status` and budget
+    // arguments), so those ask, as turning one on does; deleting asks by its words.
+    composio: {
+      toolkit: "metaads",
+      version: "20261204_00",
+      auth: "managed",
+      actions: [
+        "METAADS_GET_AD_ACCOUNTS",
+        "METAADS_LIST_CAMPAIGNS",
+        "METAADS_READ_ADSETS",
+        "METAADS_LIST_ADS",
+        "METAADS_LIST_AD_CREATIVES",
+        "METAADS_GET_INSIGHTS",
+        "METAADS_LIST_LEADS",
+        "METAADS_LIST_CUSTOM_AUDIENCES",
+        "METAADS_LIST_PROMOTABLE_PAGES",
+        "METAADS_LIST_TARGETING_SEARCH",
+        "METAADS_UPLOAD_AD_IMAGE",
+        "METAADS_CREATE_AD_CREATIVE",
+        "METAADS_CREATE_CAMPAIGN",
+        "METAADS_CREATE_AD_SET",
+        "METAADS_CREATE_AD",
+        "METAADS_UPDATE_CAMPAIGN",
+        "METAADS_UPDATE_AD_SET_TARGETING",
+        "METAADS_RENAME_AD_OBJECT",
+        "METAADS_SET_AD_OBJECT_STATUS",
+        "METAADS_DELETE_AD_OBJECT",
+      ],
+      ask: [
+        "METAADS_CREATE_CAMPAIGN",
+        "METAADS_CREATE_AD_SET",
+        "METAADS_CREATE_AD",
+        "METAADS_UPDATE_CAMPAIGN",
+        "METAADS_SET_AD_OBJECT_STATUS",
+      ],
+    },
   },
   {
     id: "klaviyo",

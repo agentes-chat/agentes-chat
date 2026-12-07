@@ -4,6 +4,7 @@ import type {
   GifProvider,
   MailAdapters,
   Presence,
+  ProductAnalyticsSender,
   PushSender,
   SearchIndexResolver,
   SearchKind,
@@ -12,6 +13,7 @@ import type {
 import { and, count, eq, inArray, isNull, ne, queryTrace, schema, sql } from "@agenteschat/db";
 import { ACCOUNT_CONTACT_JOB, saveAccountContact } from "./account-contacts";
 import { AGENT_MEDIA_JOB, enqueueAgentMedia, maybeSendAgentMedia } from "./agent-media";
+import { AGENT_QUALITY_JOB, measureAgentQuality } from "./agent-quality";
 import { ACCOUNT_OPENED_JOB } from "./ai-accounts/serves";
 import { aiConnectIntent, type ConnectIntent } from "./ai-intent";
 import { orgHasAi } from "./ai-status";
@@ -25,7 +27,9 @@ import { type BrakeReport, brakeWakes, callableAgents, LATER_JOB, notCallableWhy
 import { HANDOFF_REMIND_JOB, remindBrowserHandoff } from "./browser/handoff";
 import { typingLogFor } from "./burst";
 import { CHANNEL_DELETE_JOB, purgeChannel } from "./channel-deletion";
+import { announceJoins, CHANNEL_JOINED_JOB } from "./channel-joins";
 import { tellChannelLead } from "./channel-lead";
+import { COMPUTER_DOWN_JOB, noticeComputerDown } from "./computer-down";
 import { crowdedAgents, publishQueueChanged } from "./computer-queue";
 import { forgetComposioAccount } from "./connectors/composio";
 import { CONNECTOR_FORGET_JOB, type ConnectorDeps } from "./connectors/connections";
@@ -40,6 +44,7 @@ import { SETTLE_JOB, type SettleOrigin } from "./context/proposals";
 import { REFLECT_DEFAULTS, reflectThread } from "./context/reflect";
 import { judgeOf, summaryModelReady } from "./context/summaries";
 import { reportDroppedMentions, tellWakeSkipped } from "./continuation";
+import type { DatabaseDeps } from "./databases/connections";
 import { DEVICE_WAIT_EXPIRED_JOB, expireDeviceWait } from "./device-waits";
 import {
   deferMentionReport,
@@ -54,6 +59,7 @@ import {
 } from "./dispatch";
 import { isAgentOnlyDm } from "./dms";
 import {
+  deliverQueuedEmail,
   type EmailArt,
   PLAN_WAITING_JOB,
   queueAccountOpenedEmail,
@@ -61,10 +67,9 @@ import {
   queuePlanOpenedEmail,
   queuePlanWaiting,
   sendPlanWaitingEmail,
-  sendQueuedEmail,
 } from "./email";
 import { forgetCodeEmail } from "./email-codes";
-import { type DecidedBy, publishListChanged, publishRouted } from "./events";
+import { type DecidedBy, publishAgentsChanged, publishListChanged, publishRouted } from "./events";
 import { executeRun, type RunExecutorDeps } from "./executor";
 import {
   FEEDBACK_FILE_PURGE_JOB,
@@ -75,12 +80,14 @@ import {
   relayQueuedFeedback,
   sendQueuedFeedback,
 } from "./feedback";
+import { fireFirstDeliveries } from "./first-delivery";
 import { FOLLOW_UP_JOB, wakeFollowUp } from "./follow-through";
 import { cutText } from "./format";
 import type { GitHubAppAccess } from "./git/github-call";
 import { GITHUB_EVENT_JOB, type GitHubAppEvent, handleGitHubAppEvent } from "./git/github-events";
+import { GITHUB_ROUTINE_JOB, type GitHubPrEvent, handleGitHubRoutineEvent } from "./git/github-routines";
 import { FILE_JOIN_REQUEST_JOB, fileJoinRequest } from "./invite-requests";
-import { announceTaskConversation } from "./issues";
+import { announceTaskConversation, startWaitingTasks, TASK_AFTER_JOB } from "./issues";
 import type { JevKey, JevKeySource } from "./jev-key";
 import { DEEP_MENTION_THRESHOLD, DEEP_WAKE_HOP, MENTION_WAKE_THRESHOLD, mentionNeedsNothing } from "./judge";
 import { platformCapReached, platformCapRouter } from "./limits";
@@ -113,6 +120,7 @@ import { enqueue, type JobHandlers, type OutboxJob, PermanentJobError } from "./
 import { checkParkedRun, EARLY_CHECK_JOB, scheduleParkedChecks } from "./parked-asks";
 import { PARTNER_WAITLIST_CONTACT_JOB, savePartnerWaitlistContact } from "./partner-waitlist";
 import { notifyPersonLimit, PERSON_LIMIT_JOB } from "./person-usage";
+import { PRODUCT_EVENT_JOB, type ProductEventPayload, sendProductEvents } from "./product-events";
 import { deliverPush } from "./push";
 import { reachOf, settleReach } from "./reach";
 import { routineCreatorOf } from "./requester";
@@ -133,16 +141,24 @@ import { type AgentRun, NO_AI } from "./runs";
 import type { SandboxDeps } from "./sandbox";
 import { indexSource, reindexOrg } from "./search";
 import { activateDeliveredSecret, discardClosedSecret } from "./secrets";
+import { describeSkill, SKILL_DESCRIBE_JOB } from "./skill-library";
 import { runSkillUpdates, SKILL_UPDATES_JOB } from "./skill-updates";
 import type { SkillDeps } from "./skills";
-import { TEAM_HELLO_JOB } from "./standing";
+import { FIRST_DELIVERY_JOB, TEAM_HELLO_JOB } from "./standing";
 import { ROUTE_RELEASED_JOB } from "./steering";
 import { purgeOrgFiles, purgeUserFiles, runMigration, type StorageDeps } from "./storage";
 import { postStretchCard, STRETCH_JOB, type StretchHold } from "./stretch";
 import { forgetReplyWords } from "./support-requests";
 import { fallBack, queueSurfaceDelivery, SURFACE_FALLBACK_JOB } from "./surfaces/deliveries";
 import { sayTeamHello } from "./team-templates";
-import { postTeamWeek, TEAM_DAY_JOB, TEAM_WEEK_JOB } from "./team-week";
+import {
+  postTeamWeek,
+  TEAM_DAY_JOB,
+  TEAM_WEEK_JOB,
+  tellWeeklyCheckStopped,
+  WEEKLY_CHECK_STOPPED_JOB,
+} from "./team-week";
+import { createWeekLeadWriter } from "./team-week-lead";
 import { isAgentesCloud } from "./telemetry";
 import { assessThread } from "./thread-assess";
 import { runVaultSync, VAULT_SYNC_JOB, type VaultDeps } from "./vault";
@@ -191,6 +207,8 @@ export interface JobDeps extends RunExecutorDeps {
   emailArt?: EmailArt;
   /** Push to the phone app (job `push.send`); absent = push off. */
   push?: PushSender | null;
+  /** Product analytics' collector (job `product_analytics.track`, ADR 0274); absent = none. */
+  productAnalytics?: ProductAnalyticsSender | null;
   /** Web Push to browsers (job `push.send`, ADR 0071); absent = off. */
   webPush?: WebPushSender | null;
   /** This server sends email: a deleted account is told (job `account.delete`). */
@@ -224,6 +242,8 @@ export interface JobDeps extends RunExecutorDeps {
   };
   /** Drive (routines' reports, polls). */
   artifacts?: ArtifactDeps;
+  /** People's databases (ADR 0039): the right hand's cards read the numbers people named there. Absent: not read. */
+  databases?: Omit<DatabaseDeps, "db">;
   /** Live files this process hosts (ADR 0196): the image job places pictures on canvases through them (ADR 0197). */
   live?: LiveDocs;
   /** Agents' computers: the hub and public URL missions use. */
@@ -249,10 +269,8 @@ export interface JobDeps extends RunExecutorDeps {
      * on the Cloud (`isAgentesCloud`), where Jev is ours. Absent: no plan step.
      */
     plans?: { hub: Pick<MachineCaller, "call" | "status">; publicUrl: string };
-    /** How long a person's message waits for their next one (`ROUTER_QUIET_MS` on a server); absent: no wait. */
+    /** A person's messages this close are one request to the router (`ROUTER_QUIET_MS` on a server). */
     quietMs?: number;
-    /** The wait ends early when the person isn't typing (token-trim B11). */
-    quietByTyping?: boolean;
   };
 }
 
@@ -315,7 +333,6 @@ export function messageRouter(deps: JobDeps): RouterDeps | null {
     outOfOffice: (orgId, ids) => outOfOfficeIds(deps.db, orgId, ids),
     routing: { jev: () => jevPicks(jev?.key), smallModel, plans },
     quietMs: router.quietMs,
-    quietByTyping: router.quietByTyping,
     pubsub: deps.pubsub,
     // Jev bills the platform: past the workspace's platform AI for the month, its own small model picks, else only
     // @mentions start agents.
@@ -332,9 +349,15 @@ async function jevPicks(key: JevKeySource | undefined): Promise<boolean> {
 
 /** Every outbox job kind the core knows. Modules can add more through the server's worker options. */
 export function createJobHandlers(deps: JobDeps): JobHandlers {
-  // Listening from now on, so typing sent while a run reads its context (before its quiet window) counts.
-  if (deps.quietByTyping || deps.router?.quietByTyping) typingLogFor(deps.pubsub);
+  // Listening from now on, so typing sent while a run reads its context (before its first model call) counts.
+  if (deps.quietMs) typingLogFor(deps.pubsub);
   const routing = messageRouter(deps);
+  // The week's card's lead, by the workspace's small model (the router's, also when routing is off).
+  const weekLead = createWeekLeadWriter({
+    gateway: deps.gateway,
+    resolveModel: (orgId) =>
+      smallModelFor(deps, orgId, deps.router ? { anthropic: deps.router.model, ...deps.router.cheapModels } : {}),
+  });
 
   // An agent's @mention is credit or a reference: it wakes the other agent only when it plainly asks it something.
   const mentionThreshold = deps.router?.mentionThreshold ?? MENTION_WAKE_THRESHOLD;
@@ -612,11 +635,12 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     // time once its worktree was ready (`codeAgentSql`) or gets it when the worktree becomes ready; never the router's.
     if (where?.kind === "code") return;
     if (!routing) return routed("none", [], []);
-    // In a mission's thread only its owner and deciders make the agent work (the router included).
-    if (message.threadId && message.authorUserId) {
+    // In a mission's thread only its owner and deciders make the agent work (the router included); an integration
+    // app is neither (ADR 0251).
+    if (message.threadId && (message.authorUserId || message.authorType === "app")) {
       const mission = await missionOfThread(deps.db, message.orgId, message.threadId);
       if (mission && ["proposed", "active", "paused", "awaiting_close"].includes(mission.status)) {
-        const role = await missionRole(deps.db, mission, message.authorUserId);
+        const role = message.authorUserId ? await missionRole(deps.db, mission, message.authorUserId) : "none";
         if (role !== "owner" && role !== "decide") return routed("none", [], [], "mission_read_only");
       }
     }
@@ -701,7 +725,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           if (role === "owner" || role === "decide") await reactivateMission(missions, waiting, "message");
         }
       }
-      if (message.authorType !== "person") {
+      // A person's message and an integration app's (ADR 0251) go on below; this is an agent's.
+      if (message.authorType === "agent") {
         // Between agents only (`ask_agent`, ADR 0034): the consultation runs are started by the tool.
         if (where && isAgentOnlyDm(where)) return;
         // A notice is for its own agent (`deliverNotice` starts or joins its run), a no-AI card says why
@@ -968,7 +993,11 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     [LEARN_JOB]: async (job) => {
       if (!deps.context) return;
-      const res = await learnRun(deps.context, { orgId: orgOf(job), runId: String(job.payload.runId) });
+      const res = await learnRun(deps.context, {
+        orgId: orgOf(job),
+        runId: String(job.payload.runId),
+        signal: String(job.payload.signal ?? ""),
+      });
       // Its run went on after the turn that queued it: the outbox's backoff brings it back once the run ends.
       if (res.skipped === "running") throw Object.assign(new Error("its run is still going"), { retryable: true });
       if (res.saved.length > 0) await publishListChanged(deps.pubsub, orgOf(job), "memory");
@@ -1103,16 +1132,25 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       };
       try {
         if (!deps.email) throw new PermanentJobError("no email sender configured");
-        await sendQueuedEmail(deps.email, job.payload, deps.emailArt);
+        await deliverQueuedEmail(deps.db, deps.email, job, deps.emailArt, deps.log);
       } catch (error) {
         if (ctx.finalAttempt || error instanceof PermanentJobError) await forget();
         throw error;
       }
       await forget();
     },
+    // Who joined a channel, in one line there, and at most one welcome with room (ADR 0090, "Joining says so").
+    [CHANNEL_JOINED_JOB]: async (job) => {
+      const by = job.payload.byUserId;
+      await announceJoins(deps, orgOf(job), String(job.payload.channelId), typeof by === "string" ? by : null);
+    },
     // The team says hi in #general once it can work (ADR 0162).
     [TEAM_HELLO_JOB]: async (job) => {
       await sayTeamHello(deps, orgOf(job), job.payload);
+    },
+    // The first deliveries that can fire now (ADR 0264 addendum): the plan, the AI and the computer all there.
+    [FIRST_DELIVERY_JOB]: async (job) => {
+      await fireFirstDeliveries(deps, orgOf(job));
     },
     [FEEDBACK_JOB]: async (job) => {
       if (isFeedbackRelay((job.payload.feedback as Feedback | undefined)?.to)) {
@@ -1158,6 +1196,13 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       if (!deps.email) throw new PermanentJobError("no email sender configured");
       await savePartnerWaitlistContact(deps.db, deps.email, String(job.payload.entryId));
     },
+    // Product analytics (`product-events.ts`, ADR 0274): sent only while the person allows it.
+    [PRODUCT_EVENT_JOB]: async (job) => {
+      await sendProductEvents(
+        { db: deps.db, sender: deps.productAnalytics },
+        job.payload as unknown as ProductEventPayload,
+      );
+    },
     [ACCOUNT_CONTACT_JOB]: async (job) => {
       if (!deps.email) throw new PermanentJobError("no email sender configured");
       await saveAccountContact(deps.db, deps.email, {
@@ -1175,6 +1220,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       // A slot on that computer is free: queued mission items may start (ADR 0044). The one walk of the
       // machine's queue per task end (also kicked for a resumed item queued with this job, its own id).
       await afterMachineTaskEnded(missions, String(job.payload.taskId)).catch(() => 0);
+    },
+    // The runner's connection had no room for a queued task's start (`TASK_BUSY_RETRY_MS`): its queue tries again.
+    "machine.queue_retry": async (job) => {
+      await startQueuedMissionTasks(missions, String(job.payload.machineId)).catch(() => 0);
     },
     // The `.agentes/` files of a mission changed (debounced): written to its machine.
     "mission.sync_files": async (job) => {
@@ -1208,11 +1257,17 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         statusOnly: job.payload.statusOnly === true,
       });
     },
+    // A computer still away a while after its socket closed: who configures the workspace hears it (ADR 0241).
+    [COMPUTER_DOWN_JOB]: async (job) => {
+      // A job queued with `stage: "email"` before computer notices stopped mailing is one more "down" check.
+      await noticeComputerDown({ db: deps.db, pubsub: deps.pubsub }, String(job.payload.machineId));
+    },
     // A computer in standby wanted awake a grace ago: still asleep, people see it down (ADR 0161).
     [WAKE_OVERDUE_JOB]: async (job) => {
       await wakeOverdue({ db: deps.db, pubsub: deps.pubsub }, String(job.payload.machineId));
     },
-    // A task start cut by a drop, once it can't still be underway: the agent's journal on its computer settles it.
+    // A task start cut by a drop (or taken from the queue before a restart), once it can't still be underway: the
+    // agent's journal on its computer settles it.
     "machine.task_start_check": async (job) => {
       const hub = missions.hub;
       if (!hub) return;
@@ -1225,6 +1280,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           startQueued: (machineId) => startQueuedMissionTasks(missions, machineId),
         },
         String(job.payload.taskId),
+        typeof job.payload.claimedAt === "string" ? job.payload.claimedAt : undefined,
       );
     },
     // A request to join through an invitation link, filed apart from the ask's reply (ADR 0068).
@@ -1241,10 +1297,21 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     // The right hand's cards: the week's, and the day's under its own kind (`TEAM_DAY_JOB`).
     [TEAM_WEEK_JOB]: async (job) => {
-      await postTeamWeek({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), job.payload);
+      await postTeamWeek(
+        { db: deps.db, pubsub: deps.pubsub, writeLead: weekLead, databases: deps.databases },
+        orgOf(job),
+        job.payload,
+      );
+    },
+    [WEEKLY_CHECK_STOPPED_JOB]: async (job) => {
+      await tellWeeklyCheckStopped({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), job.payload);
     },
     [TEAM_DAY_JOB]: async (job) => {
-      await postTeamWeek({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), job.payload);
+      await postTeamWeek({ db: deps.db, pubsub: deps.pubsub, databases: deps.databases }, orgOf(job), job.payload);
+    },
+    // Each agent's week against its usual, for its owner's next card.
+    [AGENT_QUALITY_JOB]: async (job) => {
+      await measureAgentQuality(deps.db, orgOf(job), job.payload);
     },
     // What else the right hand does by itself: each lane's own jobs (`right-hand-lane.ts`).
     ...lodiLaneHandlers(deps),
@@ -1287,7 +1354,13 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     // The Live Activity of a person's agents at work, on their iPhones (ADR 0210): sent when what it shows changed.
     [LIVE_ACTIVITY_JOB]: async (job) => {
-      await runLiveActivityJob({ db: deps.db, push: deps.push }, job);
+      await runLiveActivityJob({ db: deps.db, push: deps.push, log: deps.log }, job);
+    },
+    // A skill's name, line and icon for people, after it is installed or made (or its name or "when to use" changed).
+    [SKILL_DESCRIBE_JOB]: async (job) => {
+      if (!deps.context) return;
+      await describeSkill(deps.context, orgOf(job), String(job.payload.skillId));
+      await publishAgentsChanged(deps.pubsub, orgOf(job));
     },
     // A workspace's skills that update by themselves from their links, once a day.
     [SKILL_UPDATES_JOB]: async (job) => {
@@ -1328,9 +1401,21 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     [AUTONOMY_REPORT_JOB]: async (job) => {
       await queueAutonomyEmail(deps.db, job.payload, { router: deps.router?.enabled ?? false });
     },
+    // A task done or its pull request merged: the tasks waiting on it start ("Depois de").
+    [TASK_AFTER_JOB]: async (job) => {
+      await startWaitingTasks({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), String(job.payload.issueId));
+    },
     // What happened on GitHub to an item an agent worked on, or naming the app (ADR 0156).
     [GITHUB_EVENT_JOB]: async (job) => {
       await handleGitHubAppEvent({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), job.payload.event as GitHubAppEvent);
+    },
+    // A pull request event for the workspace's GitHub routines, from a webhook or the poller.
+    [GITHUB_ROUTINE_JOB]: async (job) => {
+      await handleGitHubRoutineEvent(
+        { db: deps.db, github: deps.githubApp, connectors: deps.connectors },
+        orgOf(job),
+        job.payload.event as GitHubPrEvent,
+      );
     },
   };
   // A waiting run whose ask may have just been handled here checks early (`parked-asks.ts`). After the routing, not

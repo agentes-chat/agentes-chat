@@ -7,6 +7,7 @@ import {
   chooseOrg,
   enteringShown,
   firstRunMounted,
+  joinFirstOf,
   openOrgs,
   pushOpens,
   serverDownOf,
@@ -24,7 +25,7 @@ import {
   readPushData,
   systemToken,
 } from "../src/lib/push-payload";
-import { connectPlan, currentServer, savedServer } from "../src/lib/server-choice";
+import { connectPlan, currentServer, movedSaved, savedServer } from "../src/lib/server-choice";
 import { createSocketFactory } from "../src/lib/socket";
 import { ICON_NAMES } from "../src/ui/icons.data";
 
@@ -248,6 +249,16 @@ test("the first run: kept, hidden, under an invitation's screen once mounted; ne
   expect(firstRunMounted(false, false, true)).toBe(false);
 });
 
+test("a waiting invitation opens before the first run; going back from it opens the first run", () => {
+  expect(joinFirstOf(true, "inv-a", null)).toBe("inv-a");
+  // Back from it: nothing set up is under it, so the first run, not an empty screen.
+  expect(joinFirstOf(true, "inv-a", "inv-a")).toBeNull();
+  // Another invitation still opens.
+  expect(joinFirstOf(true, "inv-b", "inv-a")).toBe("inv-b");
+  // A workspace already, or a new one asked for.
+  expect(joinFirstOf(false, "inv-a", null)).toBeNull();
+});
+
 test("signing in never leaves a blank screen, and the passage never covers the sign-in", () => {
   const signedIn = { signedIn: true, launching: false, welcoming: false, ready: true, accepting: false };
   expect(enteringShown(signedIn)).toBe(false);
@@ -314,6 +325,30 @@ describe("person photo", () => {
 });
 
 describe("choosing a server", () => {
+  test("a server that moved to another port of its name keeps every place, session and account on it", () => {
+    const old = "https://box.tail1234.ts.net:8443";
+    const now = "https://box.tail1234.ts.net";
+    const other = "https://chat.example.com";
+    const moved = movedSaved(
+      {
+        place: `${old}#a1`,
+        signedIn: [old, `${old}#a1`, other],
+        prefixes: { [old]: "p0", [`${old}#a1`]: "p1", [other]: "p2" },
+        accounts: { [`${old}#a1`]: { id: "u1" }, [other]: { id: "u2" } },
+      },
+      old,
+      now,
+    );
+    expect(moved).toEqual({
+      place: `${now}#a1`,
+      signedIn: [now, `${now}#a1`, other],
+      prefixes: { [now]: "p0", [`${now}#a1`]: "p1", [other]: "p2" },
+      accounts: { [`${now}#a1`]: { id: "u1" }, [other]: { id: "u2" } },
+    });
+    // A server whose address only starts like the old one stays where it is.
+    expect(movedSaved({ place: `${old}0`, signedIn: [], prefixes: {}, accounts: {} }, old, now).place).toBe(`${old}0`);
+  });
+
   const cloud = "https://app.agentes.chat";
   const box = "https://box.tail1234.ts.net";
 

@@ -191,7 +191,7 @@ describe("the toggle", () => {
 });
 
 describe("what the viewer sees", () => {
-  test("at work, heard here: the word under its name wears the face's badge, in the face's blue", async () => {
+  test("at work, heard here: its face wears its aura, the word under its name stands alone", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
     const state = seedState();
     state.agentStatuses = [{ agentId: ADA_ID, presence: "online", status: null, activeAt: null }];
@@ -215,10 +215,9 @@ describe("what the viewer sees", () => {
     await openDm({ state });
     const status = (side() as HTMLElement).querySelector("p.dm-side__status") as HTMLElement;
     expect(status.textContent).toBe("Trabalhando agora");
-    expect(status.querySelector(".ac-presence")?.getAttribute("data-presence")).toBe("working");
-    // The kit gives the working badge its blue on faces only: this line takes it too.
-    const css = await Bun.file(new URL("../src/components/agents/agent-sidebar.css", import.meta.url)).text();
-    expect(css).toMatch(/\.dm-side__status \.ac-presence\[data-presence="working"\] \{\s*--presence: var\(--agent\);/);
+    // One sign (ADR 0084 §26): the aura on its face, no "working" badge beside the word.
+    expect(status.querySelector(".ac-presence")).toBeNull();
+    expect((side() as HTMLElement).querySelector(".dm-side__face .ac-avatar--running .ac-aura")).not.toBeNull();
   });
 
   test("whoever may watch: the picture, Assumir o controle, the eye", async () => {
@@ -349,6 +348,39 @@ describe("what the viewer sees", () => {
     const switches = within(rows).getAllByRole("switch") as HTMLButtonElement[];
     expect(switches.map((s) => s.disabled)).toEqual([false, true, false]);
     expect(within(rows).getByRole("link", { name: "Ver todas" }).getAttribute("href")).toContain("/routines");
+  });
+
+  test("routines: a one-off that already fired is past and left out, count included; one still ahead stays", async () => {
+    widthIs(DM_SIDE_WIDE_QUERY);
+    const once = (at: string) => ({ type: "once" as const, at, timezone: "America/Sao_Paulo", description: "" });
+    await openDm({
+      prepare: async (api) => {
+        const before = (await api.routines.list(ORG_ID)).filter((r) => r.agentId === ADA_ID);
+        const list = api.routines.list;
+        for (const name of ["Bom dia", "Dentista", "Reunião de sexta"])
+          await api.routines.create(ORG_ID, {
+            name,
+            agentId: ADA_ID,
+            prompt: name,
+            target: { type: "channel", channelId: ENG_ID },
+            trigger: { type: "schedule", phrase: "toda segunda às 9h" },
+          } as never);
+        for (const r of before) await api.routines.remove(ORG_ID, r.id);
+        const day = 86_400_000;
+        api.routines.list = async (orgId) =>
+          (await list(orgId)).map((r) =>
+            r.name === "Dentista"
+              ? { ...r, trigger: once(new Date(Date.now() - day).toISOString()), active: false, nextRunAt: null }
+              : r.name === "Reunião de sexta"
+                ? { ...r, trigger: once(new Date(Date.now() + 2 * day).toISOString()) }
+                : r,
+          );
+      },
+    });
+    const rows = section("Rotinas") as HTMLElement;
+    expect(rows.querySelector(".ac-grouphead__count")?.textContent).toBe("2");
+    expect(rows.textContent).toContain("Reunião de sexta");
+    expect(rows.textContent).not.toContain("Dentista");
   });
 
   test("como pensa and the recent tasks: model, owner, this month; the agent's latest tasks", async () => {

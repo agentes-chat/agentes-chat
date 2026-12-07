@@ -1,21 +1,20 @@
-import { type HTMLAttributes, useLayoutEffect, useRef } from "react";
+import { type HTMLAttributes, type ReactNode, useLayoutEffect, useRef } from "react";
 import type { Expression } from "../agent/engine.js";
-import { addLiveAgent, drawLive, type LiveAgent } from "../agent/live";
+import { addLiveAgent, drawLive, type LiveAgent, wakeLiveAgents } from "../agent/live";
 import { cx } from "../cx";
 import { initialsOf } from "../names";
 import { recipeOfUrl } from "../person/engine.js";
 import { canDrawPortraits, PersonPortrait } from "../person/PersonPortrait";
 import { type AgentAppearance, appearanceStyle } from "./AgentLook";
+import { AgentAura } from "./Aura";
 import { type BadgePresence, PresenceBadge } from "./PresenceBadge";
 
 export type AvatarKind = "person" | "agent";
 
 /**
- * The agent symbol's state: `idle` blinks now and then, `thinking` looks
- * around (with a halo), `writing` has dash eyes (with a halo), `waiting`
- * looks up at you (waiting on a person's decision, no halo). The halo shows
- * only without the tile (`xs`, `xl`): in a tile the moving face says it. `sleeping` has closed eyes and a pixel zz
- * (paused until its plan or budget is back, no halo).
+ * The agent symbol's state: `idle` blinks now and then, `thinking` looks around and `writing` has dash eyes, both at
+ * work in its aura (`AgentAura`); `waiting` looks up at you (waiting on a person's decision) and `sleeping` has closed
+ * eyes and a pixel zz (paused until its plan or budget is back), neither with an aura.
  */
 export type AgentState = "idle" | "thinking" | "writing" | "waiting" | "sleeping";
 
@@ -24,10 +23,10 @@ export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
   /** Display name; initials are derived from it unless `initials` is given. */
   name: string;
   initials?: string;
-  /** 18 (receipts), 24, 36 (default), 56 or 112px (the customizer preview). */
-  size?: "xs" | "sm" | "md" | "lg" | "xl";
+  /** 18 (receipts), 24, 36 (default), 56 or 112px (the customizer preview), or `fill`: the box around it. */
+  size?: "xs" | "sm" | "md" | "lg" | "xl" | "fill";
   imageUrl?: string | null;
-  /** Agent is executing: the halo (same as `state="thinking"` unless `state` says otherwise). */
+  /** Agent is executing: its aura (same as `state="thinking"` unless `state` says otherwise). */
   running?: boolean;
   /** The living agent symbol's state (agents only). */
   state?: AgentState;
@@ -40,6 +39,11 @@ export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
   presence?: BadgePresence | null;
   /** The presence in words, on hover over the badge ("Ocupado"). */
   presenceLabel?: string;
+  /**
+   * A count on the corner in the presence badge's place, which it hides while shown (the sidebar's unread). Inside the
+   * face, which screen readers skip: the words beside the face say it.
+   */
+  badge?: ReactNode;
   /** Set when no visible name is next to the avatar: exposes `name` to screen readers. */
   labelled?: boolean;
   /** A held expression (agents only), e.g. "happy" for a moment of joy. */
@@ -106,11 +110,14 @@ function AgentBody({
       stop();
     };
   }, []);
-  // The loop stands still with reduced motion: a new look (or face) is drawn at once.
+  // The loop stands still (reduced motion, nothing moving): a new look (or face) is drawn at once, and an agent that
+  // starts working starts the loop.
   const { color, eyes, accessory } = look.current;
   // biome-ignore lint/correctness/useExhaustiveDependencies: redraw when what is drawn changes
   useLayoutEffect(() => {
-    if (live.current) drawLive(live.current, typeof performance === "object" ? performance.now() / 1000 : 0);
+    if (!live.current) return;
+    drawLive(live.current, typeof performance === "object" ? performance.now() / 1000 : 0);
+    wakeLiveAgents();
   }, [color, eyes, accessory, state, expression, framed]);
   return <canvas className="ac-avatar__canvas" ref={canvas} />;
 }
@@ -122,7 +129,8 @@ function AgentBody({
  * symbol from the agent engine standing in their own pixel sky: the dithered
  * body with the cut corner, white eyes and a pixel accessory, turning its
  * head, blinking and now and then making a face (see `state` and
- * `expression`). Unframed (`xs`, `xl`), the agent stands on its own.
+ * `expression`). Unframed (`xs`, `xl`), the agent stands on its own. At work (`thinking`, `writing`) it wears its aura
+ * behind it, the one sign of an agent at work everywhere.
  */
 export function Avatar({
   kind = "person",
@@ -135,6 +143,7 @@ export function Avatar({
   appearance,
   presence,
   presenceLabel,
+  badge,
   labelled,
   expression,
   reactionKey,
@@ -147,6 +156,7 @@ export function Avatar({
   const a11y = labelled ? ({ role: "img", "aria-label": name } as const) : ({ "aria-hidden": true } as const);
   const agent = kind === "agent";
   const mood: AgentState = state ?? (running ? "thinking" : "idle");
+  const working = agent && (mood === "thinking" || mood === "writing");
   // A photo that is a drawn portrait (ADR 0166) is drawn here from its recipe, crisp at this size.
   const portrait = !agent && imageUrl && canDrawPortraits() ? recipeOfUrl(imageUrl) : null;
   return (
@@ -156,7 +166,7 @@ export function Avatar({
         kind === "agent" && "ac-avatar--agent",
         size !== "md" && `ac-avatar--${size}`,
         tile && "ac-avatar--framed",
-        agent && mood !== "idle" && mood !== "waiting" && mood !== "sleeping" && "ac-avatar--running",
+        working && "ac-avatar--running",
         agent && mood !== "idle" && `ac-avatar--${mood}`,
         className,
       )}
@@ -170,6 +180,7 @@ export function Avatar({
       style={agent ? { ...appearanceStyle(appearance), ...style } : style}
       {...rest}
     >
+      {working && <AgentAura color={appearance?.color} />}
       {agent ? (
         <AgentBody
           appearance={appearance}
@@ -186,11 +197,15 @@ export function Avatar({
       ) : (
         <span className="ac-avatar__initials">{initials ?? initialsOf(name)}</span>
       )}
-      {presence && (
-        // Pixels of 1 px on the small faces, 1.5 px from the profile cards' 56 px up.
-        <span className="ac-avatar__badge" title={presenceLabel}>
-          <PresenceBadge presence={presence} size={size === "lg" || size === "xl" ? "lg" : "sm"} />
-        </span>
+      {badge ? (
+        <span className="ac-avatar__badge ac-avatar__badge--count">{badge}</span>
+      ) : (
+        presence && (
+          // Pixels of 1 px on the small faces, 1.5 px from the profile cards' 56 px up.
+          <span className="ac-avatar__badge" title={presenceLabel}>
+            <PresenceBadge presence={presence} size={size === "lg" || size === "xl" ? "lg" : "sm"} />
+          </span>
+        )
       )}
     </span>
   );

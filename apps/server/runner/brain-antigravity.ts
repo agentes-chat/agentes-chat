@@ -20,15 +20,17 @@ import {
 import { AGY_CHAT_AGENT, prepareAgyHome } from "./agy-home";
 import { LIMIT_TEXT } from "./brain";
 import { type CodexBrainEvent, CodexThreads, chatFolder, codexProfileOf, codexThreadKey } from "./brain-codex";
-import { cursorPrompt } from "./brain-cursor";
+import { cursorPrompt, promptMaxOn } from "./brain-cursor";
+import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
-import { AGY_BIN, resolveCommand } from "./executors";
+import { AGY_BIN, cliSpawn } from "./executors";
 import { CODEX_MCP_ENV, CODEX_MCP_SERVER, redactDeep } from "./mcp";
 import { resolveForAgent } from "./paths";
 import { resetFromWords } from "./plan-usage";
 import type { Spawn } from "./scope-gate";
 import { agentSecrets } from "./secrets";
+import { turnZoneEnv } from "./turn-zone";
 
 /**
  * The Antigravity branch of `brain.turn` (protocol 44, ADR 0143): one agent turn as one run of Google's Antigravity
@@ -67,6 +69,8 @@ const KILL_GRACE_MS = 5000;
 export interface AntigravityBrainTurnRequest {
   runId: string;
   kind: "antigravity";
+  /** The zone of the turn's "Now" (`turnZoneEnv`). */
+  timeZone?: string;
   session: { id: string; resume: boolean };
   cwd?: string;
   model?: string;
@@ -92,6 +96,16 @@ export const AGY_RUN_ENV = "AGENTES_MCP_RUN";
  */
 const OURS = new RegExp(`^(?:mcp[_.:/-]{1,2})?${CODEX_MCP_SERVER}(?:__|[_.:/-])[\\w.-]+$`);
 export const isOurAgyTool = (name: unknown) => typeof name === "string" && OURS.test(name);
+
+/**
+ * A tool step calling our MCP server: directly by name, or via Antigravity CLI 1.5.x's lazy MCP wrapper
+ * `call_mcp_tool` targeting our server alone (`parameters.ServerName === CODEX_MCP_SERVER`).
+ */
+export function isOurAgyToolCall(name: unknown, info?: Record<string, unknown> | null): boolean {
+  if (isOurAgyTool(name)) return true;
+  if (name !== "call_mcp_tool" || !info || !isRecord(info.parameters)) return false;
+  return info.parameters.ServerName === CODEX_MCP_SERVER;
+}
 
 /**
  * `--effort`: low, medium or high (`xhigh` and `max` as high: not every model has the extra level); a slug that names
@@ -128,14 +142,19 @@ export function antigravityTurnArgs(input: {
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
- * A `chat` turn's guard (protocol 44), line by line: `init` must list our server's tools alone, nothing may come
- * before it, and no step may be a tool that isn't ours or a subagent. Null when the line is fine.
+ * A `chat` turn's guard (protocol 44), line by line: `init` must either confirm our locked chat agent or list our
+ * server's tools alone, nothing may come before it, and no step may be a tool that isn't ours or a subagent. Null
+ * when the line is fine.
  */
 export function antigravityChatBreach(ev: Record<string, unknown>, sawInit: boolean): string | null {
   const stop = (why: string) => `${why}, so the turn stopped.`;
   if (ev.event === "init") {
-    const tools = isRecord(ev.init) ? ev.init.tools : undefined;
+    const init = isRecord(ev.init) ? ev.init : undefined;
+    const tools = init?.tools;
     if (!Array.isArray(tools)) return "The Antigravity CLI didn't list its tools, so the turn stopped before it began.";
+    // Antigravity CLI 1.5.x lists its static built-in catalog in `init.tools` even when `--agent agenteschat-chat`
+    // strips built-in tools from the prompt; require the locked agent name and keep guarding every tool step below.
+    if (init?.agent === AGY_CHAT_AGENT) return null;
     const theirs = tools.filter((t) => !isOurAgyTool(t)).map((t) => String(t).slice(0, 64));
     if (theirs.length === 0) return null;
     return `The Antigravity CLI offers tools of its own here (${theirs.slice(0, 8).join(", ")}), so the turn stopped before it could use them.`;
@@ -144,9 +163,9 @@ export function antigravityChatBreach(ev: Record<string, unknown>, sawInit: bool
   if (ev.event !== "step_update") return null;
   const step = isRecord(ev.step_update) ? ev.step_update : {};
   if (step.subagent_info !== undefined) return stop("The Antigravity CLI started another agent");
-  const info = isRecord(step.tool_info) ? step.tool_info : {};
-  const name = step.tool_name ?? info.name;
-  if ((step.step_type === "tool" || name !== undefined) && !isOurAgyTool(name)) {
+  const info = isRecord(step.tool_info) ? step.tool_info : null;
+  const name = step.tool_name ?? info?.name;
+  if ((step.step_type === "tool" || name !== undefined) && !isOurAgyToolCall(name, info)) {
     return stop(`The Antigravity CLI used a tool of its own (${String(name ?? "unknown").slice(0, 64)})`);
   }
   return null;
@@ -178,11 +197,21 @@ export function parseAgyError(stderr: string): { message: string; limit: boolean
 }
 
 const AGY_LIMIT = /quota|rate.?limit|usage limit|resource.?exhausted|weekly limit|five.?hour limit|out of credits/i;
-/** The CLI can't sign in (signed out, a refused token, no license). */
+/** The CLI can't sign in (signed out, a refused token). */
 export const AGY_AUTH =
-  /auth(?:entication)? required|not (?:authenticated|logged in|signed in)|unauthenticated|unauthori[sz]ed|\b401\b|invalid (?:token|credentials|grant)|license/i;
+  /auth(?:entication)? required|not (?:authenticated|logged in|signed in)|unauthenticated|unauthori[sz]ed|\b401\b|invalid (?:token|credentials|grant)/i;
+/**
+ * Signed in, but the Google account's plan doesn't include the CLI (no license, not entitled or eligible). Never a
+ * sign-out: one would mark the account signed out on the computer, and signing in again with it ends the same way.
+ */
+export const AGY_NO_PLAN =
+  /licen[cs]e|entitle(?:d|ment)|(?:not |in)eligible|(?:doesn't|does not|don't|do not) have (?:an? )?(?:valid |active )?(?:subscription|plan)/i;
 
-/** How a turn that went wrong ends: `limit` then `plan_limit`, `not_logged_in`, or `antigravity_failed`. */
+/**
+ * How a turn that went wrong ends: `limit` then `plan_limit`; a plan without the CLI (`AGY_NO_PLAN`) as Google's refusal
+ * of the account (`antigravity_failed`, cause `account_disabled`, 403), not retried; `not_logged_in`; or
+ * `antigravity_failed`.
+ */
 export function antigravityProblem(
   problem: string,
   o: { worked?: boolean; limit?: boolean; auth?: boolean; now?: number } = {},
@@ -192,6 +221,18 @@ export function antigravityProblem(
     return [
       { type: "limit", ...(resetsAt ? { resetsAt } : {}) },
       { type: "error", code: "plan_limit", message: problem, retryable: true, worked: o.worked ?? false },
+    ];
+  }
+  if (AGY_NO_PLAN.test(problem)) {
+    return [
+      {
+        type: "error",
+        code: "antigravity_failed",
+        message: problem,
+        retryable: false,
+        cause: "account_disabled",
+        httpStatus: 403,
+      },
     ];
   }
   if (o.auth || AGY_AUTH.test(problem))
@@ -246,10 +287,8 @@ export interface AntigravityTurnOptions {
 export async function runAntigravityTurn(input: AntigravityTurnInput, opts: AntigravityTurnOptions): Promise<void> {
   const fail = (code: string, message: string, retryable?: boolean) =>
     opts.emit({ type: "error", code, message, ...(retryable ? { retryable } : {}) });
-  // On Windows the CLI keeps its sign-in in the one Credential Manager of the computer's user (ADR 0143).
-  if ((opts.platform ?? process.platform) === "win32") {
-    return fail("unsupported", "Gemini plans don't think on Windows computers yet.");
-  }
+  // Windows too, one Gemini account a computer there (ADR 0143 §3).
+  const platform = opts.platform ?? process.platform;
   try {
     prepareAgyHome(input.account.home, opts.mcpCommand);
     if (input.chat) {
@@ -273,7 +312,7 @@ export async function runAntigravityTurn(input: AntigravityTurnInput, opts: Anti
     ...(opts.socketPath ? { [CODEX_MCP_ENV[1]]: opts.socketPath } : {}),
     ...(opts.runnerHome ? { [CODEX_MCP_ENV[2]]: opts.runnerHome } : {}),
   };
-  const env = accountEnv("antigravity", input.account.home, base);
+  const env = accountEnv("antigravity", input.account.home, base, platform);
   const clean = (text: string) => (opts.redact ? opts.redact(text) : text);
   const hold = opts.redact ? (opts.redactHold ?? 0) : 0;
 
@@ -281,7 +320,7 @@ export async function runAntigravityTurn(input: AntigravityTurnInput, opts: Anti
   for (let attempt = 0; ; attempt++) {
     const chat = opts.chats.get(chatKey);
     const args = antigravityTurnArgs({
-      prompt: cursorPrompt(input.system, input.prompt, !chat),
+      prompt: cursorPrompt(input.system, input.prompt, !chat, promptMaxOn(platform)),
       ...(chat ? { chat } : {}),
       ...(input.model ? { model: input.model } : {}),
       ...(input.effort ? { effort: input.effort } : {}),
@@ -290,18 +329,23 @@ export async function runAntigravityTurn(input: AntigravityTurnInput, opts: Anti
     });
     let child: ChildProcess;
     try {
-      child = (opts.spawn ?? spawn)(resolveCommand(opts.bin ?? AGY_BIN, env.PATH), args, {
+      // Not its own group on Windows: there that opens a console, and `killTree` follows the tree anyway.
+      const run = cliSpawn([opts.bin ?? AGY_BIN], args, env.PATH, platform);
+      child = (opts.spawn ?? spawn)(run.file, run.args, {
         cwd: input.cwd,
-        env,
+        env: run.env ? { ...env, ...run.env } : env,
         stdio: ["ignore", "pipe", "pipe"],
-        detached: true,
+        detached: platform !== "win32",
+        windowsHide: true,
+        ...(run.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
       });
     } catch (err) {
       return fail("antigravity_failed", err instanceof Error ? err.message : String(err));
     }
     let stderr = "";
+    const stderrText = new ConsoleDecoder();
     child.stderr?.on("data", (c: Buffer) => {
-      stderr = (stderr + c.toString("utf8")).slice(-4000);
+      stderr = (stderr + stderrText.write(c)).slice(-4000);
     });
     let tail = "";
     let streamed = false;
@@ -373,7 +417,7 @@ export async function runAntigravityTurn(input: AntigravityTurnInput, opts: Anti
       const name = typeof step.tool_name === "string" ? step.tool_name : String(info.name ?? "tool");
       worked = true;
       // Our bridge's calls: the engine ran them.
-      if (isOurAgyTool(name)) return;
+      if (isOurAgyToolCall(name, info)) return;
       flush("", true);
       const error = isRecord(info.error) ? info.error : null;
       const output = error ? String(error.message ?? error.type ?? "failed") : String(info.output ?? "");
@@ -572,7 +616,8 @@ export async function handleAntigravityBrainTurn(
         signal: scope.signal,
         runnerHome: ctx.runnerHome,
         ...(ctx.mcp ? { mcpCommand: ctx.mcp.command, socketPath: ctx.mcp.socketPath } : {}),
-        ...(secrets ? { env: secrets.env, redact: secrets.redact, redactHold: secrets.hold } : {}),
+        env: { ...secrets?.env, ...turnZoneEnv(req.timeZone) },
+        ...(secrets ? { redact: secrets.redact, redactHold: secrets.hold } : {}),
         ...(ctx.bin ? { bin: ctx.bin } : {}),
         ...(ctx.spawn ? { spawn: ctx.spawn } : {}),
         ...(ctx.platform ? { platform: ctx.platform } : {}),

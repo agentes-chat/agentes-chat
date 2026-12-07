@@ -1,5 +1,6 @@
 import type { AgentBrain, AgentBrainInput, BrainKind, MachineAccount, MachineAccountKind } from "@agenteschat/client";
 import { useAgents, useAiChoice, useAiStatus, useApi, useSetComputerTarget, useUpdateAgent } from "@agenteschat/client";
+import { CLI_OF_BRAIN } from "@agenteschat/client/lib/activity";
 import type { BrainScreen } from "@agenteschat/client/lib/agent-edit";
 import { accountInLine } from "@agenteschat/client/lib/ai-accounts";
 import type { AiChoiceRow, AiChoice as AiChoiceValue } from "@agenteschat/client/lib/ai-choice";
@@ -25,6 +26,7 @@ import { geminiPersonal, isPlanId, signInProviderOf } from "@agenteschat/client/
 import { AUTO, isAuto, modelOnKey } from "@agenteschat/client/lib/providers";
 import {
   Button,
+  CloseButton,
   cx,
   Dialog,
   DialogBody,
@@ -43,12 +45,14 @@ import { NO_COMPUTER } from "@/components/AgentComputer";
 import { DEFAULT_KEY } from "@/components/AgentFields";
 import { AddAccount, OpenPage } from "@/components/ai/AddAccountFlow";
 import { type AiChoiceExtra, AiChoiceFields } from "@/components/ai/AiChoice";
+import { CliFetchLine } from "@/components/ai/CliFetchLine";
 import { CliMissing } from "@/components/ai/CliMissing";
 import { PlanHold } from "@/components/ai/plan-hold";
 import { UseOnAgentsDialog } from "@/components/ai/UseOnAgents";
 import { TeamScene, useDawn } from "@/components/arrival/TeamScene";
 import { useConnectAi } from "@/components/connect-ai-context";
 import { ToolOffWayOut } from "@/components/devices/ToolOneClick";
+import { FootNote } from "@/components/FootNote";
 import { useOrg } from "@/components/org-context";
 import { useWidenAsk } from "@/components/ReachLines";
 import { ToolsOffHereNote, useIsThisMac } from "@/components/ThisMac";
@@ -121,7 +125,14 @@ interface Adding {
 const ADD_FIRST: readonly PlanChoice[] = ["claude", "chatgpt", "gemini"];
 const ADD_MORE = PLAN_CHOICES.filter((c) => !ADD_FIRST.includes(c));
 /** The accounts that sign in on their maker's page in the browser (a key's plan takes the key pasted instead). */
-const BROWSER_SIGN_IN: readonly MachineAccountKind[] = ["claude_code", "codex", "antigravity", "cursor", "grok"];
+const BROWSER_SIGN_IN: readonly MachineAccountKind[] = [
+  "claude_code",
+  "codex",
+  "antigravity",
+  "cursor",
+  "grok",
+  "devin",
+];
 
 /**
  * `at`: a screen to open on (a link's): "Mais opções" or "Adicionar conta" past the first one, which "back" leads to;
@@ -657,11 +668,12 @@ function BrainFlow({
       : null;
   const offOn = work.machines.data?.find((x) => x.id === view.computer?.machineId) ?? null;
   const offTool = offBrain && offOn && offOn.kind !== "managed" ? brainTool(offBrain) : null;
-  // Its CLI not on its computer, or there and failing to start: installed from here, or looked for again.
+  // Its CLI not on its computer, there and failing to start, or too old: installed (or updated) from here, or looked
+  // for again.
   const missingReason = view.brain !== "model" ? view.options.find((o) => o.kind === view.brain)?.reason : undefined;
   const missingCli =
     view.brain !== "model" &&
-    (missingReason === "not_installed" || missingReason === "cant_start") &&
+    (missingReason === "not_installed" || missingReason === "cant_start" || missingReason === "cli_outdated") &&
     offOn &&
     offOn.kind !== "managed" &&
     (installableCli(view.brain) || cliCommandWayOut(t, view.brain, offOn, missingReason, offOn.name))
@@ -813,6 +825,7 @@ function BrainFlow({
             disabled={busy || !can("brain")}
           />
           {accountNotes()}
+          {offOn && view.brain !== "model" && <CliFetchLine machine={offOn} cli={CLI_OF_BRAIN[view.brain]} />}
           {!empty && <AiChoiceFields state={choice} parts={["model", "effort"]} disabled={busy || !can("brain")} />}
           {modelLimit && (
             <SettingNote icon="alert" live>
@@ -969,7 +982,6 @@ function BrainFlow({
             fresh
             {...(provider ? { provider } : {})}
             email={acc?.email}
-            local={view.ownSignIn}
             onAdded={signedIn}
             onUse={signedIn}
             onSigningIn={setSigningIn}
@@ -1061,12 +1073,7 @@ function BrainFlow({
   const rowSaid = (r: BrainRow) => (r.account ? accountInLine(t, r.account) : r.title);
   /** The footer, always the same: a quiet note at its start, the main action at its end. */
   const footer = (o: { note?: ReactNode; icon?: IconName; second?: ReactNode; main?: ReactNode }) => {
-    const note = o.note ? (
-      <span className="ac-iconline">
-        <Icon name={o.icon ?? "info"} />
-        <span>{o.note}</span>
-      </span>
-    ) : null;
+    const note = o.note ? <FootNote icon={o.icon ?? "info"}>{o.note}</FootNote> : null;
     return (
       <DialogFooter
         key={screen}
@@ -1186,7 +1193,6 @@ function BrainFlow({
       onOpenChange={(o) => !o && onClose()}
       title={title}
       closeLabel={t("common.close")}
-      width={520}
       bare
       className="arrival arrival-chat bd"
     >
@@ -1224,15 +1230,7 @@ function BrainFlow({
             </>
           )}
         </TeamScene>
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon="close"
-          className="arrival-hero__close"
-          aria-label={t("common.close")}
-          onClick={onClose}
-        />
+        <CloseButton glass className="arrival-hero__close" onClick={onClose} />
       </div>
       <div className="bd-glide" ref={glide}>
         {/* The screen takes the focus as it comes: named by its title, so a screen reader says where it is (the drawn

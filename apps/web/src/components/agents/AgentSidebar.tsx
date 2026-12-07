@@ -33,7 +33,16 @@ import { agentFaceWord } from "@agenteschat/client/lib/presence";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { siteHost } from "@agenteschat/client/lib/secret-requests";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
-import { Button, ComputerPortrait, GroupHeading, Icon, InfoHint, PresenceBadge, Switch } from "@agenteschat/ui";
+import {
+  Button,
+  CloseButton,
+  ComputerPortrait,
+  GroupHeading,
+  Icon,
+  InfoHint,
+  PresenceBadge,
+  Switch,
+} from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -56,7 +65,7 @@ import { useNow } from "@/hooks/useNow";
 import { agentLine, useAgentPresence } from "@/hooks/usePresence";
 import { useWindowActive } from "@/hooks/useWindowActive";
 import { useToast } from "@/lib/toast";
-import { hasFired, routineTitle, useRoutineControls, useWhen } from "@/pages/RoutinesPage";
+import { hasFired, isDoneOnce, routineTitle, useRoutineControls, useWhen } from "@/pages/RoutinesPage";
 import { useStreams } from "@/realtime/context";
 import "./agent-sidebar.css";
 
@@ -133,15 +142,7 @@ function FloatingSide({ onClose, children }: { onClose: () => void; children: Re
   useEscClose(onClose);
   return (
     <SidePanel className="dm-side dm-side--float" label={t("agentSide.label")} onClose={onClose}>
-      <Button
-        size="sm"
-        iconOnly
-        icon="close"
-        className="agp-glass dm-side__close"
-        aria-label={t("common.close")}
-        title={t("common.close")}
-        onClick={onClose}
-      />
+      <CloseButton className="agp-glass dm-side__close" onClick={onClose} />
       <div className="dm-side__scroll">{children}</div>
     </SidePanel>
   );
@@ -187,8 +188,10 @@ function AgentHead({ agent }: { agent: Agent }) {
   const { t, i18n } = useTranslation();
   const shown = useAgentPresence(agent.id);
   const busy = useStreams((s) => agentStateIn(s, agent.id) !== "idle");
+  // At work here or anywhere: its face wears its aura, the one sign of it (ADR 0084 §26).
+  const working = busy || shown?.presence === "working";
   const line = agentLine(t, shown?.line ?? null, i18n.language);
-  const word = busy ? t("team.workingNow") : shown ? agentFaceWord(t, shown.presence) : null;
+  const word = working ? t("team.workingNow") : shown ? agentFaceWord(t, shown.presence) : null;
   // The right hand's one role name, as the sidebar and its DM's header say it.
   const role = isRightHand(agent) ? t("rightHand.labelCapitalized") : agent.role || `@${agent.handle}`;
   return (
@@ -198,7 +201,7 @@ function AgentHead({ agent }: { agent: Agent }) {
       </div>
       <span className="dm-side__face">
         <OpensAgent agentId={agent.id}>
-          <AgentAvatar agentId={agent.id} name={agent.name} size="lg" />
+          <AgentAvatar agentId={agent.id} name={agent.name} size="lg" running={working} />
         </OpensAgent>
       </span>
       <h2 className="dm-side__name">{agent.name}</h2>
@@ -208,8 +211,8 @@ function AgentHead({ agent }: { agent: Agent }) {
       ) : (
         word && (
           <p className="dm-side__status">
-            {/* The face's own badge, as beside its face everywhere: at work its dots, offline its outline. */}
-            <PresenceBadge presence={busy ? "working" : (shown?.presence ?? "offline")} ring={false} />
+            {/* The face's own badge, as beside its face everywhere (offline its outline); at work, the aura says it. */}
+            {!working && <PresenceBadge presence={shown?.presence ?? "offline"} ring={false} />}
             {word}
           </p>
         )
@@ -387,7 +390,8 @@ function RoutinesSection({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const routines = useRoutines(org.id);
-  const mine = (routines.data ?? []).filter((r) => r.agentId === agent.id);
+  // A one-off that already fired and finished is past: it stays in Routines, under its done ones, not here.
+  const mine = (routines.data ?? []).filter((r) => r.agentId === agent.id && !isDoneOnce(r));
   if (mine.length === 0) return null;
   return (
     <Section

@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, asc, type Database, desc, type Executor, eq, inArray, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, desc, type Executor, eq, inArray, or, rowsOf, schema, sql } from "@agenteschat/db";
 import { textOf } from "@agenteschat/providers";
 import { announceAgentStatus } from "./agent-status";
 import { publishApproval } from "./approvals";
@@ -13,7 +13,7 @@ import { queueLiveActivityRun } from "./live-activity-queue";
 import { getMessage, insertMessage, messageView } from "./messages";
 import { enqueue, jobsOfRun } from "./outbox";
 import { closeRoutineRun } from "./routine-ledger";
-import { releaseInbox } from "./run-inbox";
+import { releaseInbox, returnInFlight } from "./run-inbox";
 import { runState } from "./run-state";
 import { revokeRunToolTokens } from "./run-tool-tokens";
 import {
@@ -148,8 +148,9 @@ export async function recoverStaleRuns(
     });
     out.requeued.push(run.id);
   }
-  // Waiting on its plan or budget past its time with no job left to wake it (that job failed or was lost): it would
-  // wait forever, and Rotinas and the agent's status would say so. Woken now; still limited, it parks again.
+  // Waiting on its plan or budget past its time, or for room on a busy computer, with no job left to wake it (that job
+  // failed or was lost): it would wait forever, and Rotinas and the agent's status would say so. Woken now; still
+  // limited or busy, it parks again with a new job.
   const overdue = await db
     .select({
       id: agentRuns.id,
@@ -160,9 +161,17 @@ export async function recoverStaleRuns(
     .where(
       and(
         eq(agentRuns.status, "waiting_input"),
-        inArray(sql<string>`${runState}->'waitingForBrain'->>'code'`, [...USAGE_WAIT_CODES]),
         sql`${runState}->'waitingForBrain'->>'waitId' is not null`,
-        sql`(${runState}->'waitingForBrain'->>'until')::timestamptz < ${cutoff.toISOString()}::timestamptz`,
+        or(
+          and(
+            inArray(sql<string>`${runState}->'waitingForBrain'->>'code'`, [...USAGE_WAIT_CODES]),
+            sql`(${runState}->'waitingForBrain'->>'until')::timestamptz < ${cutoff.toISOString()}::timestamptz`,
+          ),
+          and(
+            sql`${runState}->'waitingForBrain'->>'code' = 'busy'`,
+            sql`${agentRuns.updatedAt} < ${cutoff.toISOString()}::timestamptz`,
+          ),
+        ),
         sql`not ${liveJob}`,
       ),
     )
@@ -221,6 +230,8 @@ async function claimStale(tx: Executor, runId: string, at: SweepTime) {
 async function resume(db: Database, run: AgentRun, at: SweepTime, ran: string[]) {
   return db.transaction(async (tx) => {
     if (!(await claimStale(tx, run.id, at))) return false;
+    // Handed to the dead turn at a tool boundary and never confirmed: read again by the run that goes on.
+    await returnInFlight(tx, run.id);
     if (thinksOnComputer(run)) {
       // The orphaned turn may still run on the computer: its tokens die now, so it can't keep calling our
       // tools while the turn is sent again (with a new token).
@@ -289,6 +300,8 @@ async function failInterrupted(deps: RecoveryDeps, run: AgentRun, at: SweepTime)
     if (!(await claimStale(tx, run.id, at))) return null;
     const failed = await transitionRun(tx, run.id, "running", "failed", { error: INTERRUPTED_BY_RESTART });
     if (!failed) return null;
+    // Handed to the dead turn at a tool boundary and never confirmed: handed on below with the rest.
+    await returnInFlight(tx, run.id);
     // A running run's open requests mostly come from the step that was cut, whose cards were never posted: nobody can
     // answer them. A secret's card may be up, though (a run with two asks, one already answered): it says so at once.
     const closedApprovals = await tx

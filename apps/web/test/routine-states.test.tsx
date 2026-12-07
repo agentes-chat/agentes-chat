@@ -541,6 +541,27 @@ describe("Rotinas: a routine's details", () => {
     expect(panel.textContent).not.toContain("Roda 24 vezes");
   });
 
+  test("in line behind another routine of its agent: its line says which one it waits for", async () => {
+    const queued = {
+      ...busy,
+      recentRuns: [
+        {
+          id: "rr-q",
+          at: new Date().toISOString(),
+          status: "queued" as const,
+          code: "waiting_routine",
+          codeParams: { routine: "Fechamento" },
+          summary: "",
+          brain: null,
+          link: null,
+          finishedAt: null,
+        },
+      ],
+    };
+    await open([queued], runs);
+    expect(card("Revisar PRs").textContent).toContain("Na fila: espera a rotina Fechamento terminar");
+  });
+
   test("running: Parar stops it quietly", async () => {
     const { calls } = await open([busy], runs);
     await click(within(card("Revisar PRs")).getByRole("button", { name: "Parar Revisar PRs" }));
@@ -734,6 +755,8 @@ describe("Approval cards: why, and asked while nobody watched", () => {
     // Where it came from is with the rest of the action, behind "Ver detalhes".
     await act(async () => fireEvent.click(within(group).getByRole("button", { name: "Ver detalhes" })));
     const text = group.textContent ?? "";
+    // The agent's why first, as its message, then the action it asks for, then the routine that asked (ADR 0273;
+    // ADR 0277: the words before what they ask for).
     const why = text.indexOf("O PR #42 corrige o login");
     const action = text.indexOf("Fazer um merge");
     const origin = text.indexOf("rotina «Revisar PRs»");
@@ -785,7 +808,7 @@ describe("Chat: what a routine found", () => {
     const row = screen()
       .getAllByRole("article")
       .find((a) => a.textContent?.includes("Achei 3 erros novos")) as HTMLElement;
-    const tag = within(row).getByRole("link", { name: "Rotina «Sentry diário»" });
+    const tag = within(row).getByRole("link", { name: "Sentry diário" });
     // A new tab still lands on Rotinas with the routine open; a click opens it here, over the conversation.
     expect(tag.getAttribute("href")).toContain("open=rt-s");
     await click(tag);
@@ -832,7 +855,7 @@ describe("Chat: what a routine found", () => {
     const { api } = withRoutines([routine({ id: "rt-bd", name: "Resumo da manhã" })], runs, state);
     const { router } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(6);
-    await click(screen().getByRole("link", { name: "Rotina «Resumo da manhã»" }));
+    await click(screen().getByRole("link", { name: "Resumo da manhã" }));
     await settle(4);
     const dialog = screen().getByRole("dialog", { name: "Resumo da manhã" });
     await runsTab(dialog);

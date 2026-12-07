@@ -13,6 +13,7 @@ import {
   rowsOf,
   schema,
   sql,
+  tryXactLock,
 } from "@agenteschat/db";
 import { audienceSql } from "./audience";
 import { feedingBrief, messageRoot, personOfMessage, routinePostRun, runAuthorityById } from "./authority";
@@ -291,14 +292,15 @@ export async function startOrJoinRun(
 
 /**
  * A parked wake looks again (`INBOX_JOB`): it starts or joins its agent's run in its conversation, or, the agent still
- * in line, waits for the next look. One agent's looks go one at a time, so wakes for one conversation share a run. A
- * note or question waiting so is answered by that run, and doesn't expire while it waits.
+ * in line, waits for the next look. One agent's looks go one at a time, so wakes for one conversation share a run; a
+ * look that finds another one under way waits for the next look too (its `retryAt`), holding no connection meanwhile.
+ * A note or question waiting so is answered by that run, and doesn't expire while it waits.
  */
 export async function deliverParked(
   db: Database,
   orgId: string,
   input: { messageId: string; agentId: string; trigger: RunTrigger; look: number; since?: number },
-) {
+): Promise<{ retryAt: number } | undefined> {
   const message = await getMessage(db, orgId, input.messageId);
   if (!message || message.deletedAt) return;
   // Archived, out of the conversation or, for a mention, out of the reach of whom it acts for since it parked: the
@@ -311,8 +313,20 @@ export async function deliverParked(
     input.trigger === "mention" ? { requesterUserId: await mentionRequester(db, message) } : {},
   );
   if (!still) return;
-  await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`inbox:${input.agentId}`}))`);
+  return db.transaction(async (tx) => {
+    if (!(await tryXactLock(tx, `inbox:${input.agentId}`))) {
+      const retryAt = Date.now() + INBOX_LOOK_MS;
+      const look = input.look + 1;
+      await enqueue(tx, {
+        orgId,
+        kind: INBOX_JOB,
+        payload: { ...input, look, since: input.since ?? Date.now() },
+        dedupeKey: `${INBOX_JOB}:${input.agentId}:${message.id}:${look}`,
+        runAt: new Date(retryAt),
+      });
+      await takeConsultation(tx, { orgId, messageId: message.id, agentId: input.agentId }, null);
+      return { retryAt };
+    }
     const out = await startOrJoinRun(tx, message, input.agentId, input.trigger, {
       park: input.look + 1,
       parkedSince: input.since ?? Date.now(),
@@ -322,6 +336,7 @@ export async function deliverParked(
       { orgId, messageId: message.id, agentId: input.agentId },
       out ? ("created" in out ? out.created.id : out.joined) : null,
     );
+    return undefined;
   });
 }
 
@@ -551,7 +566,9 @@ export async function mayJoin(
   const behind = await runAuthorityById(tx, message.orgId, runId);
   if (root.kind === "person") return behind.personId === root.personId;
   if (root.kind === "agent") return behind.personId === null;
-  if (behind.kind !== "unattended" || behind.reason === "agent") return false;
+  // An integration app's message joins only a run that answers that same app (ADR 0251).
+  if (root.kind === "app") return behind.kind === "unattended" && behind.appId === root.appId;
+  if (behind.kind !== "unattended" || behind.reason === "agent" || behind.reason === "app") return false;
   const brief = await feedingBrief(tx, message.orgId, root);
   return !brief || !behind.brief || brief.routineId === behind.brief.routineId;
 }

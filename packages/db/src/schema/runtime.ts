@@ -20,6 +20,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { agents, providerCredentials } from "./agents";
+import { users } from "./auth";
 import { connectorConnections } from "./connectors";
 import { machines } from "./machines";
 import { missions } from "./missions";
@@ -62,6 +63,9 @@ export const outbox = pgTable(
   },
   (t) => [
     index("outbox_due_idx").on(t.nextAttemptAt).where(sql`${t.status} = 'pending'`),
+    // A lane's due jobs (`claimWhere` filters by kind), without reading the other lanes' pending rows. Built
+    // concurrently.
+    index("outbox_pending_kind_idx").on(t.kind, t.nextAttemptAt).where(sql`${t.status} = 'pending'`).concurrently(),
     index("outbox_leased_idx").on(t.lockedUntil).where(sql`${t.status} = 'processing'`),
     // The operator's job list, newest first. With the id: a transaction's jobs share one time, and a page's cursor
     // has to land among them. Built concurrently, as any index of this table has to be: every job the server queues
@@ -78,6 +82,12 @@ export const outbox = pgTable(
     // thousand rows among millions of finished ones, which a lookup by payload otherwise scans.
     index("outbox_open_message_idx")
       .on(t.kind, sql`(${t.payload}->>'messageId')`)
+      .where(sql`${t.status} in ('pending', 'processing')`)
+      .concurrently(),
+    // Open jobs by their key's start: whether a routine run's job is still alive (`routineJobAlive`), a byte range of
+    // this index. A handful among millions of finished rows.
+    index("outbox_open_dedupe2_idx")
+      .on(t.dedupeKey.op("text_pattern_ops"))
       .where(sql`${t.status} in ('pending', 'processing')`)
       .concurrently(),
     // Emails by when they were queued: the daily sweeps of their words and codes, and the operator's list of them.
@@ -114,6 +124,13 @@ export const agentRunStatusEnum = pgEnum("agent_run_status", [
 ]);
 /** `forum` is unused since the forum was removed (migration 0216); dropping it would rewrite `agent_runs`. */
 export const agentRunTriggerEnum = pgEnum("agent_run_trigger", ["mention", "router", "dm", "forum"]);
+/** The triggers a run has: no row is `forum` since migration 0216. */
+export const RUN_TRIGGERS = [
+  "mention",
+  "router",
+  "dm",
+] as const satisfies readonly (typeof agentRunTriggerEnum.enumValues)[number][];
+export type RunTrigger = (typeof RUN_TRIGGERS)[number];
 
 export const agentRuns = pgTable(
   "agent_runs",
@@ -132,7 +149,7 @@ export const agentRuns = pgTable(
      * `reply_in_threads` when the run was created, so turning it off or on never moves a run (ADR 0214).
      */
     replyInThread: boolean().notNull().default(false),
-    trigger: agentRunTriggerEnum().notNull(),
+    trigger: agentRunTriggerEnum().$type<RunTrigger>().notNull(),
     /** Hop of the reply this run will post (trigger hop + 1). */
     hop: integer().notNull(),
     /**
@@ -410,6 +427,26 @@ export const agentRunSteps = pgTable(
     // The task list's count of a run's tool calls and its latest one, without reading the run's other steps.
     index("agent_run_steps_tool_call_run_idx").on(t.runId, t.seq).where(sql`${t.kind} = 'tool_call'`),
   ],
+);
+
+/**
+ * What a person's message asked for (ADR 0254), as Jev read it when its first run started: `chat`, `question`,
+ * `lookup`, `action`, `task` or `project` (`ASK_KINDS`), with the chance of that kind. The operator's time per task
+ * reads it; its times come from the runs and messages of the ask's stretch. One row per ask (a message is partitioned,
+ * so no foreign key to it); none where Jev wasn't asked or didn't answer.
+ */
+export const askKinds = pgTable(
+  "ask_kinds",
+  {
+    messageId: uuid().primaryKey(),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    kind: text().notNull(),
+    p: real().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.orgId, t.createdAt)],
 );
 
 /** `image`: pictures made through the gateway (ADR 0197), billed like an agent's own calls when an agent asked. */
@@ -716,6 +753,11 @@ export const approvals = pgTable(
     decidedForUserId: text(),
     /** Canceled because the agent asked the same action again in a later turn: the newer request. */
     supersededById: uuid(),
+    /**
+     * The other runs' requests its run was told were already waiting in its conversation when it started (`heldHere`,
+     * ADR 0182 addendum of 2026-11-24): once approved, it runs only after these settle. Emptied by "Rodar este agora".
+     */
+    afterIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -986,10 +1028,18 @@ export const agentQuestions = pgTable(
     toolUseId: text().notNull(),
     text: text().notNull(),
     choices: text().array(),
+    /** `location`: the agent asked for the person's location (`ask_location`, ADR 0277); `question`: `ask_user`. */
+    kind: text().$type<"question" | "location">().notNull().default("question"),
     /** The one person it is for: only they answer it, and it waits on nobody else. Null: anyone in the conversation. */
     requestedForUserId: text(),
     status: agentQuestionStatusEnum().notNull().default("open"),
+    /** What the agent reads. For a location, the point itself: never shown on the card (ADR 0277). */
     answer: text(),
+    /**
+     * A shared location as its card shows it (ADR 0277): the place the person's device named, kept only where the
+     * asker alone reads, and whether the point was approximate.
+     */
+    sharedLocation: jsonb().$type<{ address: string | null; approximate: boolean }>(),
     answeredByUserId: text(),
     answeredAt: timestamp({ withTimezone: true }),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
@@ -1046,6 +1096,11 @@ export const agentConsultations = pgTable(
     kind: agentConsultationKindEnum().notNull().default("question"),
     /** Once closed, what came of it; while open, what came back so far from agents its run handed part to. */
     answer: text(),
+    /**
+     * How it closed, for people (`ConsultationCloseReason` in the engine): `answer` is written for the agent that
+     * asked, in English, so the apps word it from this. Null while open and on rows closed before the column.
+     */
+    closeReason: text(),
     answeredAt: timestamp({ withTimezone: true }),
     /** The sender heard what came of it, or there was nothing worth telling it (a note's acknowledgement). */
     reportedAt: timestamp({ withTimezone: true }),
@@ -1354,6 +1409,38 @@ export const machineAccessRequests = pgTable(
     foreignKey({ columns: [t.orgId, t.agentId], foreignColumns: [agents.orgId, agents.id] }).onDelete("cascade"),
     index().on(t.machineId, t.status),
     index().on(t.orgId, t.agentId, t.createdAt),
+  ],
+);
+
+/**
+ * A person asks to talk to an agent whose "Quem pode falar" leaves them out, from their message that named it. Who
+ * owns or manages the agent decides under that message (or from the inbox): `once` runs the agent on that message
+ * alone, `always` follows their adding the person to its audience, `denied` keeps it quiet. One per message and agent.
+ */
+export const agentTalkAsks = pgTable(
+  "agent_talk_asks",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid().notNull(),
+    agentId: uuid().notNull(),
+    channelId: uuid().notNull(),
+    /** The person's message that named the agent (no foreign key: `messages` is partitioned). */
+    messageId: uuid().notNull(),
+    requesterUserId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** `pending`, `once`, `always` or `denied`. */
+    status: text().notNull().default("pending"),
+    decidedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    decidedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.orgId, t.agentId], foreignColumns: [agents.orgId, agents.id] }).onDelete("cascade"),
+    unique().on(t.messageId, t.agentId),
+    index().on(t.orgId, t.channelId),
   ],
 );
 

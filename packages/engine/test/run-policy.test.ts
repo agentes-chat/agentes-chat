@@ -7,6 +7,7 @@ import {
   bridgeToolsFor,
   createChannel,
   createMissionRunToolSource,
+  createProductHelpToolSource,
   createToolGateway,
   createWebToolSource,
   grantScopes,
@@ -88,6 +89,8 @@ describe("run policy table", () => {
     // Rewriting a skill is a change, whatever its scope is called.
     expect(toolKind(builtIn("update_skill", "skills:read"))).toEqual({ kind: "internal", area: "skills" });
     expect(toolKind(builtIn("load_skill", "skills:read")).kind).toBe("read");
+    // The help pages need no scope and only read: a routine may look something up too.
+    expect(toolKind(builtIn("product_help")).kind).toBe("read");
     // The computer's own background task is code work; the mission's (no scope) is the mission's.
     expect(toolKind(builtIn("start_task", "sandbox:run"))).toEqual({ kind: "internal", area: "code" });
     expect(toolKind(builtIn("start_task")).kind).toBe("mission");
@@ -203,6 +206,40 @@ describe("run policy table", () => {
         expect(toolPolicy(who, builtIn("start_task"))).toEqual({ action: "refuse", reason: REFUSALS.fedMission });
       }
     }
+  });
+
+  test("a run an app's message started reads only the web unasked: the workspace's data asks a person (ADR 0252)", () => {
+    const fromApp: RunAuthority = { kind: "unattended", personId: null, reason: "app", appId: "app_1" };
+    const askFirst = [
+      builtIn("search_context", "memory:read"),
+      builtIn("list_issues", "issues:read"),
+      builtIn("read_file"),
+      builtIn("get_context"),
+      app("github_list_issues", "github:issues.read"),
+      builtIn("browser_open", "browser:use"),
+      builtIn("create_issue", "issues:write"),
+      builtIn("tell_agent"),
+      builtIn("ask_agent"),
+    ];
+    for (const tool of askFirst) {
+      expect(decide(fromApp, tool)).toBe("approve");
+      // What a routine read woke the same run: these stay its own.
+      expect(decide(reportWoke, tool)).not.toBe("refuse");
+    }
+    expect(decide(reportWoke, builtIn("search_context", "memory:read"))).toBe("allow");
+    for (const tool of [
+      builtIn("web_search"),
+      builtIn("web_fetch"),
+      builtIn("product_help"),
+      builtIn("react"),
+      builtIn("ask_user"),
+    ])
+      expect(decide(fromApp, tool)).toBe("allow");
+    expect(decide(fromApp, app("github_create_issue", "github:issues.write"))).toBe("approve");
+    expect(toolPolicy(fromApp, builtIn("create_routine", "schedule:write"))).toEqual({
+      action: "refuse",
+      reason: REFUSALS.fedElsewhere,
+    });
   });
 
   test("the computer's own permission prompt is listed for every run; a mission's tools never for a routine", () => {
@@ -757,18 +794,21 @@ describe("the gateway applies the run policy", () => {
     expect(bridged.map((t) => t.name)).toContain("permission_prompt");
   });
 
-  test("a computer brain (Codex, Claude Code) gets the web through the bridge, beside the browser", async () => {
+  test("a computer brain (Codex, Claude Code) gets the web and the help pages through the bridge, beside the browser", async () => {
     await gatewaySetup();
     const { run } = await runAs("person");
     const gateway = createToolGateway({
-      sources: [createWebToolSource({ fetch: async () => new Response(""), resolveHost: async () => [] })],
+      sources: [
+        createWebToolSource({ fetch: async () => new Response(""), resolveHost: async () => [] }),
+        createProductHelpToolSource("cloud"),
+      ],
     });
     const bridged = await bridgeToolsFor(
       { db: f.db, pubsub: f.pubsub, tools: gateway },
       { orgId: f.org.id, agentId: f.agent.id, runId: run.id, machineId: crypto.randomUUID() },
     );
     // `image_search` is the web's too (ADR 0196 §8): pictures found for a live file.
-    expect(bridged.map((t) => t.name).sort()).toEqual(["image_search", "web_fetch", "web_search"]);
+    expect(bridged.map((t) => t.name).sort()).toEqual(["image_search", "product_help", "web_fetch", "web_search"]);
   });
 
   test("the bridge lists exactly what the model loop does, why included", async () => {

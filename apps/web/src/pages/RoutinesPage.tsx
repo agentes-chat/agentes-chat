@@ -1,5 +1,6 @@
 import type {
   Agent,
+  GitHubRoutineFilter,
   Routine,
   RoutineEvent,
   RoutineHookCall,
@@ -21,6 +22,7 @@ import {
   useRoutineAction,
   useRoutineHook,
   useRoutineHookAction,
+  useRoutineRunCalls,
   useRoutineRuns,
   useRoutines,
   useRuleDescribe,
@@ -28,7 +30,6 @@ import {
 } from "@agenteschat/client";
 import { approvalTitle, ownActionName, routineVaultKey, splitOwnActions } from "@agenteschat/client/lib/approval-words";
 import { createsRoutinesFor, managesAgent } from "@agenteschat/client/lib/audience";
-import type { RunStatus } from "@agenteschat/client/lib/calendar";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { formatBytes } from "@agenteschat/client/lib/files";
@@ -46,6 +47,7 @@ import {
 } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
+import { githubFilterOf, isGitHubPrEvent, sameGitHubFilter } from "@agenteschat/client/lib/routine-github";
 import {
   blankLeft,
   ownWords,
@@ -53,6 +55,7 @@ import {
   templateRule,
 } from "@agenteschat/client/lib/routine-templates";
 import {
+  atWorkWords,
   busyOnComputer,
   eventWebhook,
   healthWords,
@@ -60,6 +63,7 @@ import {
   isStoppable,
   pausedFix,
   type RoutineFix,
+  type RunStatus,
   routineChannelOf,
   routineStateTime,
   routineStateWords,
@@ -75,6 +79,7 @@ import {
   type Words,
   whereItRuns,
 } from "@agenteschat/client/lib/routine-view";
+import { runCallText } from "@agenteschat/client/lib/routine-webhooks";
 import {
   browserTimezone,
   GROUP_BY_EXAMPLE,
@@ -89,6 +94,7 @@ import {
   Button,
   CheckboxPill,
   Chip,
+  CloseButton,
   cx,
   DetailsDialog,
   DetailsSection,
@@ -109,7 +115,7 @@ import {
   LimitLine,
   Locked,
   limitShown,
-  Menu,
+  MoreMenu,
   overLimit,
   PageHeader,
   RecurrencePicker,
@@ -137,7 +143,7 @@ import type { TFunction } from "i18next";
 import { type CSSProperties, type ReactNode, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FoldedBody } from "@/chat/FoldedBody";
-import { AgentAvatar, AgentSpinner } from "@/components/AgentAvatar";
+import { AgentAvatar } from "@/components/AgentAvatar";
 import { CancelAhead } from "@/components/ApprovalItem";
 import { AskAgentButton } from "@/components/AskAgentButton";
 import { useActors } from "@/components/actors";
@@ -155,7 +161,8 @@ import { EditInPlace, useFocusAtEnd, useSavedFlash, useSent } from "@/components
 import { cleanFilter, type EmailTriggerDraft, EmailTriggerFields, emailWhen, INBOX } from "@/components/EmailTrigger";
 import { EventWebhookSetup } from "@/components/EventWebhookSetup";
 import { useActorFilterOptions, useFilterCopy } from "@/components/filters";
-import { ErrorState, LoadingCards, LoadingList } from "@/components/Loading";
+import { GitHubRoutineFilters } from "@/components/GitHubRoutineFilters";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { SwitchComputerDialog } from "@/components/MachineOutages";
 import { CommandBlock } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
@@ -179,6 +186,9 @@ import "./routines.css";
 export const ROUTINE_EVENTS: RoutineEvent[] = [
   "sentry.issue_created",
   "github.pr_opened",
+  "github.pr_updated",
+  "github.pr_comment",
+  "github.pr_closed",
   "issue.created",
   "deploy.succeeded",
   "telegram.message",
@@ -401,7 +411,7 @@ export function RoutinesPage() {
             )
           }
         />
-        {routines.isLoading && <LoadingCards count={3} />}
+        {routines.isLoading && <LoadingList count={3} />}
         {routines.isError && !routines.data && (
           <ErrorState error={routines.error} onRetry={() => void routines.refetch()} />
         )}
@@ -589,10 +599,11 @@ function everyMinutes(t: TFunction, cron: string) {
 /** The runs as words, for the strip's label and the horizon's tooltips. */
 function useRunWords() {
   const { t, i18n } = useTranslation();
+  const say = useSay();
   return {
     status: (s: RunStatus) => t(`routines.statusWord.${s}`),
     caption: (r: Routine, now: Date) => {
-      if (isRunning(r)) return t("routines.runningNow");
+      if (isRunning(r)) return say(atWorkWords(r));
       // The finished runs (one at work is the strip's own "running").
       const runs = runPixels(r.recentRuns.length > 0 ? r.recentRuns : r.lastRun ? [r.lastRun] : []);
       const last = runs[0];
@@ -621,8 +632,9 @@ function useRunWords() {
 /** "Próxima em 10 min" (within a day), else "Próxima sex 16 out, 10:00". */
 function useNextText() {
   const { t, i18n } = useTranslation();
+  const say = useSay();
   return (r: Routine, now: Date) => {
-    if (isRunning(r)) return t("routines.runningNow");
+    if (isRunning(r)) return say(atWorkWords(r));
     if (hasFired(r))
       return r.lastRun
         ? t("routines.firedAt", { when: whenAt(t, i18n.language, r.lastRun.at) })
@@ -712,7 +724,10 @@ export function useRoutineControls(r: Routine) {
   };
 }
 
-/** The state as a chip ("Pausada: o agente não está mais no canal", "Falhando (3 seguidas)"…). */
+/**
+ * The state as a chip ("Pausada: o agente não está mais no canal", "Falhando (3 seguidas)"…). Running, its words alone:
+ * the agent's face beside it wears its aura (ADR 0084 §26).
+ */
 function RoutineStateChip({ routine: r, className }: { routine: Routine; className?: string }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
@@ -720,12 +735,7 @@ function RoutineStateChip({ routine: r, className }: { routine: Routine; classNa
   const names = useNamesComputers(org.id);
   const state = routineStateWords(r, routineStateTime(t, i18n.language, r), names);
   return (
-    <Chip
-      icon={state.icon}
-      tone={state.tone}
-      className={className}
-      lead={r.state === "running" ? <AgentSpinner agentId={r.agentId} /> : undefined}
-    >
+    <Chip icon={r.state === "running" ? undefined : state.icon} tone={state.tone} className={className}>
       {say(state)}
     </Chip>
   );
@@ -741,15 +751,10 @@ function UsagePausedNote({ routine: r }: { routine: Routine }) {
   const controls = useRoutineControls(r);
   const blocked = usageContinueBlock(r);
   const reason = blocked ? t(`routines.usagePause.${blocked}`) : null;
-  if (!usageContinueOffered(r))
-    return (
-      <div className="routine-details__usage-pause">
-        <p className="small muted">{t("routines.usagePause.lineLimit")}</p>
-      </div>
-    );
+  // What it means is the state's ⓘ in the head: here only the way to go on now.
+  if (!usageContinueOffered(r)) return null;
   return (
     <div className="routine-details__usage-pause">
-      <p className="small muted">{t("routines.usagePause.line")}</p>
       <span className="routine-details__usage-pause-acts">
         <Button
           size="sm"
@@ -811,7 +816,7 @@ function RowRuns({ routine: r, running, onOpenRuns }: { routine: Routine; runnin
     const took = x?.finishedAt ? formatDuration(t, Date.parse(x.finishedAt) - Date.parse(x.at)) : null;
     const head = [x && capitalize(whenAt(t, i18n.language, x.at), i18n.language), took].filter(Boolean).join(" · ");
     const how =
-      i < 0 || !x ? t("routines.runningNow") : say(runOutcome(x, (id) => actors.dir.memberById.get(id)?.name ?? null));
+      i < 0 || !x ? say(atWorkWords(r)) : say(runOutcome(x, (id) => actors.dir.memberById.get(id)?.name ?? null));
     return {
       label: head ? `${head}: ${how}` : how,
       tip: (
@@ -976,7 +981,7 @@ function RoutineRow({
       }}
     >
       <span className="routine-row__who">
-        {actors.avatar(agent, "sm")}
+        <AgentAvatar agentId={r.agentId} name={actors.name(agent)} size="sm" running={running} />
         {/* Its agent, for a screen reader: the face says it to the eye. */}
         <span className="ac-visually-hidden">{actors.name(agent)}</span>
       </span>
@@ -1049,13 +1054,9 @@ function RoutineRow({
         ) : (
           <span className="routine-row__ph" aria-hidden="true" />
         )}
-        <Menu
-          align="end"
-          label={more}
-          trigger={<Button variant="ghost" size="sm" iconOnly icon="more" aria-label={more} />}
-        >
+        <MoreMenu label={more}>
           <MenuEntries entries={entries()} />
-        </Menu>
+        </MoreMenu>
       </div>
       <Dialog
         open={deleting}
@@ -1066,7 +1067,7 @@ function RoutineRow({
           b: t("common.cantUndo"),
         })}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => setDeleting(false)}>{t("common.cancel")}</Button>
@@ -1308,7 +1309,7 @@ function RoutineHorizon({
         title={t("routines.horizon.title", { count: hours })}
         description={sub}
         closeLabel={t("common.close")}
-        width={920}
+        size="lg"
       >
         <DialogBody>
           <div className="routines-horizon routines-horizon--plain">
@@ -1387,7 +1388,7 @@ function RoutineDetails({
   const runs = useRoutineRuns(org.id, r.id);
   const itsAgent = actors.dir.agentById.get(r.agentId);
   const moves = managesAgent(itsAgent);
-  const when = useWhen();
+  const nextText = useNextText();
   const say = useSay();
   const outages = useMachineOutages(org.id, r.state === "waiting_computer");
   const [switching, setSwitching] = useState(false);
@@ -1431,6 +1432,8 @@ function RoutineDetails({
   const busy = r.active ? busyOnComputer(r.brain, perDay, { selfHost, namesComputer }) : null;
   const list = runs.data ?? r.recentRuns;
   const creator = r.createdByUserId ? actors.name({ type: "person", id: r.createdByUserId }) : null;
+  // Its state chip already says paused or at work.
+  const headNext = (r.active || fired) && !isRunning(r) ? nextText(r, now) : "";
   return (
     <DetailsDialog
       open
@@ -1440,12 +1443,8 @@ function RoutineDetails({
       size="lg"
       fill
       titleHidden
-      eyebrow={
-        <>
-          {t("routines.panel.eyebrow")}
-          <SavedNote shown={saved} label={t("common.saved")} className="issue-details__saved" />
-        </>
-      }
+      // No kind word over its name: the bar holds only the moment's "Salvo".
+      eyebrow={<SavedNote shown={saved} label={t("common.saved")} className="issue-details__saved" />}
       title={title}
       // Esc in a text being edited in place saves it and stays: the dialog closes on the next Esc.
       onEscapeKeyDown={(e) => {
@@ -1494,14 +1493,24 @@ function RoutineDetails({
               ·
             </span>
             {done ? <Chip icon="check">{t("routines.panel.state.done")}</Chip> : <RoutineStateChip routine={r} />}
-            <span className="routine-page__dot" aria-hidden="true">
-              ·
-            </span>
-            <span className="muted">{when(r)}</span>
+            {r.state === "usage_paused" && (
+              <InfoHint name={t("routines.panel.waitingWhy")}>
+                {t(usageContinueOffered(r) ? "routines.usagePause.line" : "routines.usagePause.lineLimit")}
+              </InfoHint>
+            )}
+            {/* When it runs is the schedule field's own words below: here, only when it runs next. */}
+            {headNext && (
+              <>
+                <span className="routine-page__dot" aria-hidden="true">
+                  ·
+                </span>
+                <span className="muted">{headNext}</span>
+              </>
+            )}
           </span>
           <RoutineWeek routine={r} runs={list} now={now} />
         </header>
-        <RoutineStrip routine={r} now={now} runsOn={runsOn} usageText={usageText} onSaved={flashSaved} />
+        <RoutineStrip routine={r} runsOn={runsOn} usageText={usageText} onSaved={flashSaved} />
         {r.state === "usage_paused" && <UsagePausedNote routine={r} />}
         {outage && outages.data && (
           <SwitchComputerDialog open={switching} onOpenChange={setSwitching} outage={outage} data={outages.data} />
@@ -1559,17 +1568,22 @@ function RoutineDetails({
                 </p>
               )}
             </DetailsSection>
-            {r.trigger.type === "event" && eventWebhook(r.trigger.event) && !done && (
-              <DetailsSection title={t("routines.form.event")}>
-                <EventWebhookSetup provider={eventWebhook(r.trigger.event) ?? "github"} />
-              </DetailsSection>
-            )}
+            {r.trigger.type === "event" &&
+              eventWebhook(r.trigger.event) &&
+              !done &&
+              (!isGitHubPrEvent(r.trigger.event) || r.state === "needs_webhook") && (
+                <DetailsSection title={t("routines.form.event")}>
+                  <EventWebhookSetup provider={eventWebhook(r.trigger.event) ?? "github"} />
+                </DetailsSection>
+              )}
             {r.trigger.type === "webhook" && (
               <DetailsSection title={t("routines.form.kind.webhook")}>
                 {r.canManage ? (
                   <WebhookPanel routine={r} runs={list} />
                 ) : (
-                  <p className="small muted">{t("routines.webhook.hidden")}</p>
+                  <p className="small muted">
+                    {t("common.joinSentences", { a: t("routines.webhook.hidden"), b: t("routines.webhook.nobody") })}
+                  </p>
                 )}
               </DetailsSection>
             )}
@@ -1816,13 +1830,11 @@ function RoutineWeek({ routine: r, runs, now }: { routine: Routine; runs: Routin
  */
 function RoutineStrip({
   routine: r,
-  now,
   runsOn,
   usageText,
   onSaved,
 }: {
   routine: Routine;
-  now: Date;
   runsOn: string | null;
   usageText: string | null;
   onSaved: () => void;
@@ -1836,7 +1848,6 @@ function RoutineStrip({
   const targetLabel = useTargetLabel();
   const whereHint = useWhereHint();
   const when = useWhen();
-  const nextText = useNextText();
   const [part, setPart] = useState<RoutinePart | null>(null);
   const manage = r.canManage;
   // A widget's routine is paused or resumed here; its agent, schedule and target change from its widget.
@@ -2061,14 +2072,11 @@ function RoutineStrip({
           </Link>
         )}
       </div>
-      {(!isDoneOnce(r) || usageText) && (
+      {usageText && (
         <p className="routine-props__line">
-          {!isDoneOnce(r) && <span>{nextText(r, now)}</span>}
-          {usageText && (
-            <span>
-              {t("routines.panel.usage")}: {usageText}
-            </span>
-          )}
+          <span>
+            {t("routines.panel.usage")}: {usageText}
+          </span>
         </p>
       )}
       {edits && part && <RoutineDialog open routine={r} part={part} onSaved={onSaved} onClose={() => setPart(null)} />}
@@ -2109,9 +2117,56 @@ function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) 
           </div>
         )}
         <RunChatLink run={x} />
+        {r.canManage && x.calls ? <RunCalls routine={r} run={x} count={x.calls} /> : null}
       </div>
       <time dateTime={x.at}>{whenAt(t, i18n.language, x.at)}</time>
     </li>
+  );
+}
+
+/** A webhook run's calls as they were kept, for who manages the routine: read when opened. */
+function RunCalls({ routine: r, run: x, count }: { routine: Routine; run: RoutineRun; count: number }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const [open, setOpen] = useState(false);
+  const calls = useRoutineRunCalls(org.id, r.id, open ? x.id : null);
+  return (
+    <div className="routine-run-calls">
+      <button
+        type="button"
+        className="ac-link ac-link--muted routine-run-calls__toggle"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {t(open ? "routines.runCalls.hide" : "routines.runCalls.show", { n: count })}
+      </button>
+      {open &&
+        (calls.isError ? (
+          <ErrorState error={calls.error} onRetry={() => void calls.refetch()} />
+        ) : !calls.data ? (
+          <LoadingList count={1} avatar={false} />
+        ) : (
+          <ol className="routine-run-calls__list">
+            {calls.data.map((c) => {
+              const text = runCallText(c);
+              return (
+                <li key={c.n} className="routine-run-calls__item">
+                  <span className="small muted">
+                    {[
+                      `${c.method} ${whenAt(t, i18n.language, c.at)}`,
+                      formatBytes(i18n.language, c.bytes),
+                      ...(c.test ? [t("routines.webhook.callTest")] : []),
+                      ...(c.cut ? [t("routines.runCalls.cut")] : []),
+                      ...(c.binary ? [t("routines.runCalls.binary")] : []),
+                    ].join(" · ")}
+                  </span>
+                  {text && <CommandBlock command={text} copied={t("routines.runCalls.copied")} />}
+                </li>
+              );
+            })}
+          </ol>
+        ))}
+    </div>
   );
 }
 
@@ -2154,6 +2209,7 @@ function WebhookPanel({ routine: r, runs }: { routine: Routine; runs: RoutineRun
   const action = useRoutineHookAction(org.id, r.id);
   const [secret, setSecret] = useState<string | null>(null);
   const [asking, setAsking] = useState<"address" | "secret" | "unsign" | null>(null);
+  const [pasting, setPasting] = useState(false);
   const data = hook.data;
   if (!data) {
     return hook.isError ? (
@@ -2175,6 +2231,7 @@ function WebhookPanel({ routine: r, runs }: { routine: Routine; runs: RoutineRun
     });
   return (
     <div className="routine-hook">
+      <p className="small muted">{t("routines.webhook.nobody")}</p>
       <div className="routine-hook__part">
         <span className="ac-hintline">
           <span className="ac-field__label">{t("routines.webhook.address")}</span>
@@ -2235,12 +2292,24 @@ function WebhookPanel({ routine: r, runs }: { routine: Routine; runs: RoutineRun
             >
               {t(data.signed ? "routines.webhook.newSecret" : "routines.webhook.addSecret")}
             </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setPasting(!pasting)}>
+              {t("routines.webhook.pasteSecret")}
+            </Button>
             {data.signed && (
               <Button type="button" size="sm" variant="ghost" onClick={() => setAsking("unsign")}>
                 {t("routines.webhook.removeSecret")}
               </Button>
             )}
           </div>
+        )}
+        {pasting && (
+          <HookPasteSecret
+            routine={r}
+            onDone={() => {
+              setPasting(false);
+              setSecret(null);
+            }}
+          />
         )}
       </div>
       <HookMethods routine={r} methods={data.methods} />
@@ -2382,6 +2451,58 @@ function HookGroupBy({ routine: r, groupBy }: { routine: Routine; groupBy: strin
         {groupBy ? t("routines.webhook.groupByOn", { path: groupBy }) : t("routines.webhook.groupByOff")}
       </p>
     </div>
+  );
+}
+
+/**
+ * The service's own signing secret (Linear makes its own), pasted in place of ours: from then on its signed calls
+ * get through. Never shown back.
+ */
+function HookPasteSecret({ routine: r, onDone }: { routine: Routine; onDone: () => void }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const action = useRoutineHookAction(org.id, r.id);
+  const [value, setValue] = useState("");
+  const id = `hook-paste-${r.id}`;
+  return (
+    <form
+      className="routine-hook__part"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!value.trim() || action.isPending) return;
+        action.mutate(
+          { paste: value.trim() },
+          {
+            onSuccess: () => {
+              toast.show(t("routines.webhook.secretPasted"));
+              onDone();
+            },
+            onError: (error) => toast.show(errorText(t, error), "error"),
+          },
+        );
+      }}
+    >
+      <label className="ac-field__label" htmlFor={id}>
+        {t("routines.webhook.pasteLabel")}
+      </label>
+      <div className="routine-hook__group">
+        <Input
+          id={id}
+          type="password"
+          value={value}
+          maxLength={512}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          disabled={action.isPending}
+          onChange={(e) => setValue(e.target.value)}
+        />
+        <Button type="submit" loading={action.isPending} disabled={!value.trim()}>
+          {t("common.save")}
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -2558,6 +2679,12 @@ function RoutineDialog({
   const [event, setEvent] = useState<RoutineEvent>(
     routine?.trigger.type === "event" ? routine.trigger.event : "sentry.issue_created",
   );
+  // A GitHub pull request event's filters, and whether the typed runs-a-day is a number it takes.
+  const [github, setGithub] = useState<GitHubRoutineFilter>(() =>
+    githubFilterOf(routine?.trigger.type === "event" ? routine.trigger.github : null),
+  );
+  const [capOk, setCapOk] = useState(true);
+  const githubEvent = kind === "event" && isGitHubPrEvent(event);
   // When it posts.
   const [report, setReport] = useState<RoutineReport>(routine?.report ?? "when_new");
   const say = useSay();
@@ -2615,7 +2742,7 @@ function RoutineDialog({
   const phraseFailed = phraseTyped && typed.length > 0 && parsed.data?.ok === false;
   const shownZone = zone;
   const scheduleOk =
-    kind === "event" ||
+    (kind === "event" && (!githubEvent || capOk)) ||
     kind === "webhook" ||
     (kind === "connector"
       ? Boolean(connector.connectionId)
@@ -2649,7 +2776,7 @@ function RoutineDialog({
         : kind === "email"
           ? emailTrigger()
           : kind === "event"
-            ? { type: "event", event }
+            ? { type: "event", event, ...(githubEvent ? { github } : {}) }
             : once
               ? {
                   type: "once",
@@ -2687,7 +2814,9 @@ function RoutineDialog({
                   filter: cleanFilter(r.trigger.filter ?? {}),
                 })
             : kind === "event"
-              ? r.trigger.type !== "event" || r.trigger.event !== event
+              ? r.trigger.type !== "event" ||
+                r.trigger.event !== event ||
+                (githubEvent && !sameGitHubFilter(github, githubFilterOf(r.trigger.github)))
               : once
                 ? r.trigger.type !== "once" ||
                   JSON.stringify(trigger()) !== JSON.stringify({ type: "once", at: r.trigger.at, timezone: savedZone })
@@ -2809,7 +2938,6 @@ function RoutineDialog({
       title={part ? t(part === "when" ? "routines.panel.when" : "routines.panel.where") : t("routines.new")}
       closeLabel={t("common.close")}
       unsaved={unsaved}
-      width={560}
     >
       <form
         style={{ display: "contents" }}
@@ -2990,7 +3118,11 @@ function RoutineDialog({
                     />
                   </Field>
                 )}
-                {kind === "event" && eventWebhook(event) && (
+                {githubEvent && (
+                  <GitHubRoutineFilters event={event} value={github} onChange={setGithub} onCapValid={setCapOk} />
+                )}
+                {/* A pull request's events also come without a webhook: its page shows the setup when none reaches. */}
+                {kind === "event" && eventWebhook(event) && !githubEvent && (
                   <EventWebhookSetup provider={eventWebhook(event) ?? "github"} />
                 )}
                 {busy && (
@@ -3058,7 +3190,7 @@ function RoutineDialog({
         onOpenChange={(o) => !o && setReplacing(undefined)}
         title={t("routines.presets.replaceTitle")}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => setReplacing(undefined)}>{t("common.cancel")}</Button>
@@ -3111,12 +3243,8 @@ function OwnActions({
           <li key={name} title={name}>
             {ownActionName(t, name)}
             {routine?.canManage && (
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon="close"
-                aria-label={t("routines.ownActions.remove", { action: ownActionName(t, name) })}
+              <CloseButton
+                label={t("routines.ownActions.remove", { action: ownActionName(t, name) })}
                 onClick={() =>
                   action.mutate({
                     type: "update",
@@ -3149,12 +3277,8 @@ function VaultKeys({ routine }: { routine: Routine }) {
           <li key={key}>
             <code>{key}</code>
             {routine.canManage && (
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon="close"
-                aria-label={t("routines.vaultKeys.remove", { key })}
+              <CloseButton
+                label={t("routines.vaultKeys.remove", { key })}
                 onClick={() =>
                   action.mutate({
                     type: "update",

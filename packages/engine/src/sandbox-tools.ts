@@ -46,7 +46,8 @@ import { autoComputer, deviceRoster, devicesForRequester, rosterFacts, secretsMa
 import { ToolOffError } from "./errors";
 import { publishChannelEvent } from "./events";
 import { copyToComputer } from "./file-pulls";
-import { readForModel } from "./file-reader";
+import { openForModel } from "./file-reader";
+import { syntaxError } from "./file-syntax";
 import { clockOf, cutText, formatBytes, textOfBytes } from "./format";
 import { mergeReposOfCall } from "./git/repos";
 import { fullMachinePath, pathInOwnFolder, requestFolderAccess } from "./machine-access";
@@ -88,6 +89,7 @@ import {
   MachineDroppedError,
   MachineOfflineError,
   MachinePausedError,
+  maintenancePhrase,
   pausedMessage,
   REMOVED_COMPUTER_MESSAGE,
 } from "./machines";
@@ -124,6 +126,7 @@ import {
   truncateOutput,
   withSandbox,
 } from "./sandbox";
+import { SANDBOX_FILES_SCOPE } from "./sandbox-scope";
 import { friendlyLabel, requestSecretTool } from "./secret-request-tool";
 import { MAKE_KEY_TOOL, REQUEST_SECRET_TOOL, secretFilePaths } from "./secrets";
 import { agentSkillByName, type SkillDeps, skillFilesOf, skillFilesOver, skillFolderFiles } from "./skills";
@@ -383,6 +386,14 @@ const RUNNERS = {
   bash: { ext: "sh", bin: "bash" },
 } as const;
 type Language = keyof typeof RUNNERS;
+/** What a computer's Activity says `run_code` ran, in place of its temporary script's command: language and first line. */
+export const runLabel = (lang: Language, code: string) => {
+  const line = code
+    .split("\n")
+    .map((l) => l.trim())
+    .find((l) => l && !l.startsWith("#!"));
+  return line ? `${lang}: ${line.slice(0, 120)}` : lang;
+};
 
 const SCRIPT_RUNNERS: Record<string, string> = {
   py: "python3",
@@ -475,12 +486,12 @@ export function computerSentence(info: ComputerInfo) {
   return [
     info.managed
       ? `Runs on "${info.name}"${os ? ` (${os})` : ""}, this workspace's own computer, always on: a real machine, not an isolated sandbox. It has its own internet and installed tools; commands run in your folder there as your own user.`
-      : `Runs on the connected computer "${info.name}"${os ? ` (${os})` : ""}: a real machine people connected, not an isolated sandbox. It has its own internet and installed tools; commands run in its workspace folder as the user that runs the runner.`,
+      : `Runs on the connected computer "${info.name}"${os ? ` (${os})` : ""}: a real machine people connected, not an isolated sandbox. It has its own internet and installed tools; commands run in its workspace folder as the user agentes.chat runs as there.`,
     info.online
       ? "It is online now."
       : info.managed
         ? "It isn't answering right now: calls fail until it is back (usually within minutes); tell the people."
-        : "It is offline now: calls fail until its owner starts the runner; tell the people.",
+        : "It is offline now: calls fail until its owner starts agentes.chat there again; tell the people.",
     info.paused
       ? `${pausedMessage(info.name, info.paused.until, info.paused.timezone)} Tell the people when they ask for work there.`
       : "",
@@ -924,7 +935,7 @@ export function createSandboxToolSource(
   ): ToolDefinition[] => [
     {
       name: "run_code",
-      description: `Run Python, Node.js or bash code. ${computerSentence(computerInfo)}${computerInfo.kind === "machine" && computerInfo.execAllowed && sessionId ? ` ${claudeCodeSentence(sessionId, tasksOn(computerInfo), computerInfo.managed)}` : ""}${computerInfo.kind === "machine" && computerInfo.execAllowed && !tasksOn(computerInfo) ? ` Its runner is too old for background tasks. ${runnerUpdateWay({ kind: computerInfo.managed ? "managed" : null })}` : ""} Returns exit code, stdout and stderr. Default timeout ${execTimeout} s, at most ${maxTimeout} s.${deps.vault ? " With `keys`, saved Vault keys (their variable names, from vault_list) are set as environment variables of this one command only: use them as `$NAME` (bash) or `os.environ` / `process.env`, never print them (output shows them as [secret:NAME]). A routine's own run uses the keys its creator allowed and asks a person for any other; a run started by what a routine read gets none." : ""}`,
+      description: `Run Python, Node.js or bash code. ${computerSentence(computerInfo)}${computerInfo.kind === "machine" && computerInfo.execAllowed && sessionId ? ` ${claudeCodeSentence(sessionId, tasksOn(computerInfo), computerInfo.managed)}` : ""}${computerInfo.kind === "machine" && computerInfo.execAllowed && !tasksOn(computerInfo) ? ` Its agentes.chat program is too old for background tasks. ${runnerUpdateWay({ kind: computerInfo.managed ? "managed" : null })}` : ""} Returns exit code, stdout and stderr. Default timeout ${execTimeout} s, at most ${maxTimeout} s.${deps.vault ? " With `keys`, saved Vault keys (their variable names, from vault_list) are set as environment variables of this one command only: use them as `$NAME` (bash) or `os.environ` / `process.env`, never print them (output shows them as [secret:NAME]). A routine's own run uses the keys its creator allowed and asks a person for any other; a run started by what a routine read gets none." : ""}`,
       scope: SANDBOX_SCOPE,
       readsOutside: true,
       sensitive: requireApproval,
@@ -977,7 +988,9 @@ export function createSandboxToolSource(
           const result = await run(
             ctx,
             async (computer) => {
-              await computer.provider.writeFile(computer.id, file, new TextEncoder().encode(str(input.code)));
+              await computer.provider.writeFile(computer.id, file, new TextEncoder().encode(str(input.code)), {
+                internal: true,
+              });
               if (names.length > 0 && !(await secretsMayGo(ctx, computer.machineId)))
                 throw new VaultRefusal(
                   "not_allowed",
@@ -991,6 +1004,7 @@ export function createSandboxToolSource(
                 const at = sessionFolder(ctx, computer);
                 r = await execLive(ctx, computer, {
                   command: scriptCommand(runner.bin, at ? posix.relative(at, file) : file),
+                  label: runLabel(lang, str(input.code)),
                   ...(at ? { cwd: at } : {}),
                   timeoutSeconds: timeout,
                   ...(ctx.approved ? { approved: true } : {}),
@@ -1040,7 +1054,7 @@ export function createSandboxToolSource(
         try {
           const others = devices ? await devicesForRequester(ctx, str(input.computer)) : null;
           if (others?.only) return others.only;
-          const target = await agentComputerInfo(deps, ctx.orgId, ctx.agentId);
+          const target = await agentComputerInfo(deps, ctx.orgId, ctx.agentId, null, ctx);
           const more = others?.text ? `\n\n${others.text}` : "";
           if (target.kind !== "none") {
             if (target.kind === "removed") return { content: `${computerSentence(target)}${more}`, isError: !more };
@@ -1053,8 +1067,8 @@ export function createSandboxToolSource(
                     ? "Linux"
                     : "unknown OS";
             const where = target.managed
-              ? `You are on "${target.name}", this workspace's own computer (${os}), always on: ${target.online ? "answering now" : "not answering right now (it usually comes back within minutes; tell the people)"}.`
-              : `You are on the connected computer "${target.name}" (${os}), ${target.online ? "online" : "offline (ask its owner to start the runner)"}.`;
+              ? `You are on "${target.name}", this workspace's own computer (${os}), always on: ${target.maintenance ? `${target.online ? "answering, and " : ""}${maintenancePhrase(target.maintenance)} (tell the people so, never that it is offline)` : target.online ? "answering now" : "not answering right now (it usually comes back within minutes; tell the people)"}.`
+              : `You are on the connected computer "${target.name}" (${os}), ${target.online ? "online" : "offline (ask its owner to start agentes.chat there)"}.`;
             return {
               content: `${where} Paths are relative to its workspace folder. Commands: ${target.execAllowed ? "allowed" : "turned off (files and uploads only)"}. Network: the machine's own.${more}`,
               data: {
@@ -1080,11 +1094,17 @@ export function createSandboxToolSource(
     },
     {
       name: "write_file",
-      description: "Write a text file in your computer's workspace (creates folders; overwrites).",
-      scope: SANDBOX_SCOPE,
+      description:
+        "Write a text file in your computer's workspace (creates folders; overwrites). Checks the syntax of JavaScript, TypeScript, JSON, YAML and TOML files. Write a long file in parts with append.",
+      scope: SANDBOX_FILES_SCOPE,
       inputSchema: {
         type: "object",
-        properties: { path: pathProp, content: { type: "string", maxLength: 1_000_000 }, ...computerProp(devices) },
+        properties: {
+          path: pathProp,
+          content: { type: "string", maxLength: 1_000_000 },
+          append: { type: "boolean", description: "Add to the end of the file" },
+          ...computerProp(devices),
+        },
         required: ["path", "content"],
         additionalProperties: false,
       },
@@ -1098,12 +1118,28 @@ export function createSandboxToolSource(
               const at = sessionFolder(ctx, c);
               const path = toolPath(str(input.path), computerInfo, at);
               if (!path || path === at) throw new Error("path is required");
-              await c.provider.writeFile(c.id, path, data);
-              return shownPath(path, at);
+              const before = input.append === true ? await c.provider.readFile(c.id, path) : null;
+              // The runner reads a saved key's value back as its placeholder: writing that back would lose the key.
+              if (before && textOfBytes(before)?.includes("[secret:"))
+                throw new Error(
+                  `${shownPath(path, at)} holds a saved key, which reads back hidden, so adding to it this way would lose the key. Add to it with a command instead.`,
+                );
+              const whole = before ? Buffer.concat([before, data]) : data;
+              await c.provider.writeFile(c.id, path, whole);
+              return { shown: shownPath(path, at), whole };
             },
             input,
           );
-          return { content: `Wrote ${wrote} (${data.byteLength} bytes).` };
+          const broken = await syntaxError(wrote.shown, textOfBytes(wrote.whole) ?? "");
+          const check = broken
+            ? ` It doesn't parse as ${broken.format} yet (${broken.error}). Fix it before you hand it over; while parts are still to come, check again after the last one.`
+            : "";
+          return {
+            content:
+              wrote.whole === data
+                ? `Wrote ${wrote.shown} (${data.byteLength} bytes).${check}`
+                : `Added ${data.byteLength} bytes to ${wrote.shown} (${wrote.whole.byteLength} bytes now).${check}`,
+          };
         } catch (error) {
           return failed(error, ctx.codeSession?.place?.cwd);
         }
@@ -1112,7 +1148,7 @@ export function createSandboxToolSource(
     {
       name: "read_file",
       description: "Read a text file from your computer's workspace.",
-      scope: SANDBOX_SCOPE,
+      scope: SANDBOX_FILES_SCOPE,
       readsOutside: true,
       inputSchema: {
         type: "object",
@@ -1139,7 +1175,7 @@ export function createSandboxToolSource(
           const text = textOfBytes(data.slice(0, SANDBOX_LIMITS.maxFileBytes));
           if (text === null) {
             // A picture, a PDF, an Office file or a zip: shown or read out the way read_artifact does.
-            const opened = readForModel({ name, contentType: "application/octet-stream", bytes: data });
+            const opened = await openForModel({ name, contentType: "application/octet-stream", bytes: data });
             if (!opened.images && opened.text === undefined) return { content: binaryFileNote(name, data) };
             const body =
               opened.text === undefined
@@ -1162,7 +1198,7 @@ export function createSandboxToolSource(
     {
       name: "review_media",
       description: `Watch a video or listen to a recording, on your computer (\`path\`) or in the Drive (\`artifact_id\`): frames spread across all of it are shown to you in order with their times, and what is said comes as a transcript in timed stretches. Use it before judging, approving or describing any video or audio, instead of a few screenshots. For a closer look, call it again on a stretch (\`from_seconds\`, \`to_seconds\`) with more frames. Up to ${REVIEW_FRAMES_MAX} frames and ${REVIEW_AUDIO_SECONDS / 60} minutes of speech per call.`,
-      scope: SANDBOX_SCOPE,
+      scope: SANDBOX_FILES_SCOPE,
       readsOutside: true,
       inputSchema: {
         type: "object",
@@ -1317,7 +1353,7 @@ export function createSandboxToolSource(
     {
       name: "list_files",
       description: "List files in your computer's workspace (or a folder of it); they persist across conversations.",
-      scope: SANDBOX_SCOPE,
+      scope: SANDBOX_FILES_SCOPE,
       inputSchema: {
         type: "object",
         properties: { path: { type: "string", maxLength: 300 }, ...computerProp(devices) },
@@ -1417,7 +1453,7 @@ export function createSandboxToolSource(
     },
     {
       name: "upload_file",
-      description: `Share a file from your computer in this conversation: it goes to the Drive as is and is attached to your reply, so people in the channel or chat see it. Send or attach any file this way (an image, a screenshot, a PDF, a zip, Office files, anything), up to ${ARTIFACT_LIMITS.fileBytes / 1024 / 1024} MB; a folder goes as a .zip. The bytes go straight to the Drive and never through you. With artifact_id, saves a new version of that uploaded file (not of an image, a video or a recording, which have no versions: share a new one without artifact_id). The path is relative to your workspace; a file elsewhere on the machine must be copied into the workspace first (run_code, e.g. \`cp ~/x/report.pdf .\`). To turn a text file into a native document, table, page or diagram, use export_file instead.`,
+      description: `Share a file from your computer in this conversation: it goes to the Drive as is and is attached to your reply, so people in the channel or chat see it. Send or attach any file this way (an image, a screenshot, a PDF, a zip, Office files, anything), up to ${ARTIFACT_LIMITS.fileBytes / 1024 / 1024} MB; a folder goes as a .zip. The bytes go straight to the Drive and never through you. With artifact_id, saves a new version of that uploaded file (not of an image, a video or a recording, which have no versions: share a new one without artifact_id). The path is relative to your workspace; a file elsewhere on the machine must be copied into the workspace first (run_code, e.g. \`cp ~/x/report.pdf .\`). To turn a text file into a native document, table, page or diagram, use export_file instead. To file it in the Drive without posting it (organizing, archiving), set folder or shared_drive: filing never attaches the file to your reply unless you also set post.`,
       scope: SANDBOX_SCOPE,
       inputSchema: {
         type: "object",
@@ -1429,6 +1465,11 @@ export function createSandboxToolSource(
           note: { type: "string", maxLength: 500 },
           shared_drive: SHARED_DRIVE_INPUT,
           folder: FOLDER_INPUT,
+          post: {
+            type: "boolean",
+            description:
+              "Attach the file to your reply so people see it here. Default true, and false when folder or shared_drive is set (filing quietly).",
+          },
           ...computerProp(devices),
         },
         required: ["path"],
@@ -1469,9 +1510,11 @@ export function createSandboxToolSource(
           );
           const done = await uploadedFile(deps.db, row);
           if (!done) return { content: `Failed: ${row.error ?? "the upload did not finish"}`, isError: true };
+          const filing = input.shared_drive === true || Boolean(str(input.folder).trim());
+          const post = typeof input.post === "boolean" ? input.post : !filing;
           return {
-            content: `Uploaded ${path} as "${done.title}" (file, ${formatBytes(done.size)}), artifact ${done.id}, version ${done.version}. ${await fileLanded(deps.artifacts, ctx, done.id, input.shared_drive, input.folder)}`,
-            data: { artifact: { id: done.id, version: done.version, title: done.title } },
+            content: `Uploaded ${path} as "${done.title}" (file, ${formatBytes(done.size)}), artifact ${done.id}, version ${done.version}. ${await fileLanded(deps.artifacts, ctx, done.id, input.shared_drive, input.folder)}${post ? "" : " Not attached to your reply."}`,
+            ...(post ? { data: { artifact: { id: done.id, version: done.version, title: done.title } } } : {}),
           };
         } catch (error) {
           return failed(error);
@@ -1812,7 +1855,7 @@ export function createSandboxToolSource(
             return { content: `Not started: ${error.message}`, isError: true, data: { code: "task.no_sign_in" } };
           }
           if (error instanceof MachineRequestError && error.code === "no_slot") {
-            return { content: `Not started: ${error.message}.`, isError: true, data: { code: "task.no_slot" } };
+            return { content: `Not started: ${error.message}`, isError: true, data: { code: "task.no_slot" } };
           }
           if (error instanceof MachineRequestError && error.code === "not_allowed") {
             return {
@@ -1979,7 +2022,7 @@ export function createSandboxToolSource(
     description: info.managed
       ? `Nobody can allow folders on "${info.name}": this only says so.`
       : `Ask the owner of the connected computer "${info.name}" to let you use a folder outside your own folder (a project, documents). They answer on that computer; only they can allow it. Give its absolute path and a short reason in the people's language. Returns at once: if it is already allowed you can use it now; otherwise you are woken in this conversation when they answer, so tell the people you asked and end your turn (don't retry or wait).`,
-    scope: SANDBOX_SCOPE,
+    scope: SANDBOX_FILES_SCOPE,
     inputSchema: {
       type: "object",
       properties: {
@@ -2171,6 +2214,7 @@ export function createSandboxToolSource(
       const keys = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
       const granted =
         keys.has(grantKey(null, SANDBOX_SCOPE)) ||
+        keys.has(grantKey(null, SANDBOX_FILES_SCOPE)) ||
         [
           "run_code",
           "run_skill_script",
@@ -2207,6 +2251,7 @@ export function createSandboxToolSource(
         ctx.orgId,
         ctx.agentId,
         mission ? { machineId: mission.machineId } : place ? { machineId: place.machineId } : null,
+        ctx,
       );
       const { others: devices } = rosterFacts(
         await deviceRoster(ctx.db, ctx.orgId),

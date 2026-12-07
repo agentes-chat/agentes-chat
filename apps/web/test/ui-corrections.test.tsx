@@ -69,6 +69,17 @@ describe("a message that mentions me", () => {
     const me = ".channel__messages .ac-msg--mentions-me";
     expect(value(css, me, "box-shadow")).toBeUndefined();
     expect(value(css, me, "background")).toContain("var(--attention) 9%");
+    // Its plate reaches half a turn over and under the words (the row's own block, paid back by the list), and on a
+    // narrow screen it stands 6 off the edges while its words keep their place.
+    const plate = '.channel__messages > .ac-msg--mentions-me:not([data-look="bubbles"])';
+    expect(value(css, plate, "--msg-block")).toBe("calc(var(--msg-turn-gap) / 2)");
+    const narrow = atRule(
+      await Bun.file(join(ROOT, "apps/web/src/responsive.css")).text(),
+      "@media (max-width: 760px)",
+    );
+    expect(value(narrow, plate, "margin-inline")).toBe("6px");
+    expect(value(narrow, plate, "--msg-inline")).toBe("6px");
+    expect(value(narrow, ".channel__messages .ac-msg", "--msg-inline")).toBe("12px");
     expect(value(css, ".ac-mention", "padding")).toBe("0 4px");
     expect(value(css, ".ac-mention", "border-radius")).toBe("var(--radius-sm)");
     expect(value(css, ".ac-mention--me", "color")).toBe("var(--attention)");
@@ -358,10 +369,15 @@ describe("the agent page's cards and the chat's", () => {
     const css = await sheet("apps/web/src/layout.css");
     expect(value(css, ".agp-card.ac-card", "--agp-card-py")).toBe("12px");
     expect(value(css, ".agp-card.ac-card", "padding-block")).toBe("var(--agp-card-py)");
-    // Only a head with a button (32px) reaches into the padding; a title alone (22px) stays 12px in.
+    // Only a head with a button (32px) reaches into the padding; a title alone (22px) stays 12px in, and so does a
+    // title with a quiet line under it, which sits at the head's top.
     expect(declarations(css, ".agp-card>.ac-card__head:first-child")).toEqual([]);
     expect(
-      value(css, ".agp-card>.ac-card__head:first-child:has(.ac-card__action :is(.ac-btn, .ac-seg))", "margin-block"),
+      value(
+        css,
+        ".agp-card>.ac-card__head:first-child:not(:has(.ac-card__sub)):has(.ac-card__action :is(.ac-btn, .ac-seg))",
+        "margin-block",
+      ),
     ).toBe("calc(var(--action-clear) - var(--agp-card-py)) calc(-1 * var(--space-1))");
     // The foot reaches the card's bottom edge (12px), not past it (--card-pad is 16px).
     expect(value(css, ".agp-card>.ac-card__foot", "margin-bottom")).toBe("-12px");
@@ -601,5 +617,15 @@ describe("ghost buttons on a dark or agent-colored surface", () => {
     const tapped = ".brw-mf:has(.brw-mf__now:hover > .brw-mf__hist) .brw-mf__over:not(.is-pinned)";
     expect(value(touch, tapped, "visibility")).toBe("hidden");
     expect(value(touch, tapped, "opacity")).toBe("0");
+  });
+});
+
+describe("a routine's head", () => {
+  test("no chevron; its tile on the name's line, 6 under a bubble's name as on the phone", async () => {
+    const css = await sheet("apps/web/src/layout.css");
+    expect(css).not.toContain("msg-head__chevron");
+    expect(value(css, ".msg-head", "gap")).toBe("8px");
+    expect(value(css, ".msg-head .msg-head__tile", "margin-top")).toBeUndefined();
+    expect(value(css, ".ac-msg__bubble-head + .msg-head", "margin-top")).toBe("6px");
   });
 });

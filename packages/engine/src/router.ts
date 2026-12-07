@@ -25,18 +25,19 @@ import {
   routerModelOf,
 } from "@agenteschat/providers";
 import { audienceSql } from "./audience";
-import { TYPING_GRACE_MS, typesInApp, typingLogFor } from "./burst";
 import { caches } from "./cache";
 import { summarizeGrants } from "./capabilities";
 import { isConfidential } from "./confidential";
-import { quotedLine } from "./context";
+import { quotedLine, quotesLine } from "./context";
 import { addAgentReaction, isValidReaction, normalizeReaction } from "./context/feedback";
 import { createAgentRuns, requesterOf } from "./dispatch";
 import { type DecidedBy, MENTION_NEEDED } from "./events";
 import { cutText, hasQuestionMark, wordCount } from "./format";
 import type { ModelGateway } from "./gateway";
+import { appAuthorOf } from "./integrations/author";
 import { PLATFORM_CAP } from "./limits";
 import type { MachineCaller } from "./machine-hub";
+import { wakeForRuns } from "./machine-wake";
 import { AGENT_CHIME_IN_MAX_HOP, getMessage, type Message, type ReplyRef } from "./messages";
 import { agentOnlyNoticeSql } from "./notices";
 import { LEAD } from "./reply-policy";
@@ -697,14 +698,12 @@ export interface RouterDeps {
    */
   outOfOffice?(orgId: string, agentIds: string[]): Promise<Set<string>>;
   /**
-   * How long a person's message waits for their next one before the router decides (`ROUTER_QUIET_MS` on a
-   * server). Absent or 0: no wait, and each message is decided alone.
+   * How close a person's messages are to be one request (`ROUTER_QUIET_MS` on a server): their next one already here
+   * decides for both, and one decided reads those right before it. Never a wait. Absent or 0: each is decided alone.
    */
   quietMs?: number;
   /** Where an agent's reaction to a person's social message shows live (`RoutingResult.social`). */
   pubsub?: PubSub;
-  /** The quiet window ends early when the person isn't typing (`typingLogFor` on `pubsub`, token-trim B11). */
-  quietByTyping?: boolean;
 }
 
 /**
@@ -718,8 +717,8 @@ export const ROUTER_SLICE = { messages: 12, maxAgeMs: 30 * 60_000, charsPerMessa
 export const ROUTER_MESSAGE_CHARS = 4000;
 
 /**
- * How long the router waits for a person's next message (`RouterDeps.quietMs`): one thing said in a few
- * messages ("boa tarde walter", "como esta hoje") gets one decision, on the last of them.
+ * A person's messages this close are one thing said in a few ("boa tarde walter", "como esta hoje"), read together
+ * (`RouterDeps.quietMs`). Nothing waits for it.
  */
 export const ROUTER_QUIET_MS = 2500;
 
@@ -785,9 +784,9 @@ export { AGENT_CHIME_IN_MAX_HOP };
  * (ADR 0034): the author is never a candidate, at most one agent is picked,
  * only a clear pick (`AGENT_CHIME_IN_SCORE`), and never from an answer to an
  * answer (`AGENT_CHIME_IN_MAX_HOP`). One decision per message (unique),
- * stored with every score. A person's message first waits `quietMs` for
- * their next one; when it comes and the router decides on it too
- * (`routable`), that one decides for both (`continued`). The agent a
+ * stored with every score. A person's message is decided at once; when their
+ * next one, within `quietMs`, is already here and the router decides on it
+ * too (`routable`), that one decides for both (`continued`). The agent a
  * person's message speaks to (`addressee`) answers it, addressed, over who
  * spoke last, and over the agent replied to once the router picks it. One
  * that speaks to no agent in particular goes to the agent the person last
@@ -803,7 +802,9 @@ export { AGENT_CHIME_IN_MAX_HOP };
  * alone with it, R3 the agent of the author's own previous exchange when the
  * message names no other person. Else nobody (`mention_needed`), stored
  * with every candidate and what failed. Nothing is retried through the outbox.
- * With no AI in the organization (`hasAi`) nothing is asked: `no_ai`.
+ * With no AI in the organization (`hasAi`) nothing is asked: `no_ai`. Past its platform AI for the month with no
+ * small model of its own, no step is asked either: those rules, and the agent the person talks with (in a thread, the
+ * last agent that spoke there), decide; else `platform_cap`.
  */
 export async function routeMessage(
   deps: RouterDeps,
@@ -828,11 +829,15 @@ export async function routeMessage(
   // Waiting for its first plan: a person's message reaches the candidates, to be kept for after it (`no_ai`).
   const waitsForPlan = (await billingHold(db, input.orgId)) === "payment";
   if (refusal && !waitsForPlan) return paused;
-  const message = await getMessage(db, input.orgId, input.messageId);
-  if (!message) return { runs: [], skipped: "message_missing" };
+  const stored = await getMessage(db, input.orgId, input.messageId);
+  if (!stored) return { runs: [], skipped: "message_missing" };
+  // An integration app's message (ADR 0251) is routed as a person's, with the app as its author here (`app:<id>`,
+  // never a user id): its own earlier messages are its talk, nobody else's are, and nobody is behind it.
+  const app = stored.authorType === "app" ? appAuthorOf(stored.meta) : null;
+  const message = app ? { ...stored, authorUserId: `app:${app.id}` } : stored;
   if (waitsForPlan && message.authorType !== "person") return paused;
   const byAgent = message.authorType === "agent" && message.authorAgentId !== null;
-  if (message.authorType !== "person" && !byAgent) return { runs: [], skipped: "not_a_person" };
+  if (message.authorType !== "person" && !byAgent && !app) return { runs: [], skipped: "not_a_person" };
   if (byAgent && SYSTEM_LINE_META.some((k) => k in message.meta)) return { runs: [], skipped: "system_line" };
   if (message.mentionedAgentIds.length > 0) return { runs: [], skipped: "has_mentions" };
   if (message.hop >= deps.policy.maxHops) return { runs: [], skipped: "hop_limit" };
@@ -848,7 +853,7 @@ export async function routeMessage(
       }
     : deps.policy;
   // The person behind it (`authority.ts`): the author, or for an agent's message the person behind its run.
-  const personId = byAgent ? await requesterOf(db, message) : message.authorUserId;
+  const personId = byAgent ? await requesterOf(db, message) : app ? null : message.authorUserId;
   const [already] = await db
     .select({ id: routingDecisions.id })
     .from(routingDecisions)
@@ -939,42 +944,17 @@ export async function routeMessage(
   // never misses a key). Stored as `no_ai`, which "Responder agora" routes again once an AI is connected.
   if (waitsForPlan) return { ...(await unrouted(NO_AI, KEPT_ON_HOLD)), held: true };
   if (deps.hasAi && !(await deps.hasAi(message.orgId))) return unrouted(NO_AI);
-  // Past the workspace's platform AI for the month, its own small model still picks (the chain skips Jev).
-  if (
-    (await deps.platformCapReached?.(message.orgId)) &&
-    !(await deps.routing?.smallModel(message.orgId).catch(() => null))
-  )
-    return unrouted(PLATFORM_CAP);
+  // Past the workspace's platform AI for the month, its own small model still picks (the chain skips Jev). With none,
+  // no step reads the message, but the rules in code still answer it (a reply to an agent, the one agent here, a
+  // follow-up): they cost nothing, and the agents think on their own plans.
+  const platformCapped =
+    (await deps.platformCapReached?.(message.orgId)) === true &&
+    !(await deps.routing?.smallModel(message.orgId).catch(() => null));
+  if (platformCapped && byAgent) return unrouted(PLATFORM_CAP);
   const quietMs = byAgent ? 0 : (deps.quietMs ?? 0);
-  if (quietMs > 0) {
-    const end = message.createdAt.getTime() + quietMs;
-    // Token-trim B11: past a short grace, the rest of the window only while the person is typing here.
-    const log =
-      deps.quietByTyping && deps.pubsub && message.authorUserId && typesInApp(message)
-        ? typingLogFor(deps.pubsub)
-        : null;
-    const from = message.createdAt.getTime();
-    const typed = () =>
-      (log?.lastTyped({
-        channelId: message.channelId,
-        threadId: message.threadId ?? null,
-        userId: message.authorUserId as string,
-      }) ?? Number.NEGATIVE_INFINITY) >= from;
-    // Naming exactly one agent, with no typing since: the person said who it is for and nothing more is coming.
-    const namesOneAgent =
-      log !== null && namesIn(message.body, candidates.map(agentNameable), message.authorUserId).length === 1;
-    if (!namesOneAgent || typed()) {
-      const grace = from + Math.min(TYPING_GRACE_MS, quietMs);
-      // ponytail: the wait holds a worker slot; a delayed job of its own if routing ever runs short of slots.
-      if (log && grace > Date.now()) await Bun.sleep(grace - Date.now());
-      if (!log || typed()) {
-        const wait = end - Date.now();
-        if (wait > 0) await Bun.sleep(wait);
-      }
-    }
-    // Not waited for, a next message already here (a busy queue) still decides for both.
-    if (await continuedSoon(db, message, quietMs)) return { runs: [], skipped: "continued" };
-  }
+  // Decided at once, never waited on (ADR 0112): what the person adds next joins the run this starts. Only their next
+  // message already here (a busy queue) decides for both.
+  if (quietMs > 0 && (await continuedSoon(db, message, quietMs))) return { runs: [], skipped: "continued" };
   // What each one can reach, by name ("Sentry"): a question about an app goes to who has it. A person's own
   // connection is never named: the router's reason is read by the whole conversation.
   const [granted, connections] = await Promise.all([
@@ -1037,7 +1017,9 @@ export async function routeMessage(
         userName: users.name,
         agentHandle: agents.handle,
         authorAgentId: messages.authorAgentId,
-        authorUserId: messages.authorUserId,
+        // An app's as the router names its author (above).
+        authorUserId: sql<string | null>`case when ${messages.authorType} = 'app'
+          then 'app:' || (${messages.meta} -> 'app' ->> 'id') else ${messages.authorUserId} end`,
         mentionedAgentIds: messages.mentionedAgentIds,
         mentionedUserIds: messages.mentionedUserIds,
         routable,
@@ -1095,14 +1077,16 @@ export async function routeMessage(
     candidates = candidates.filter((c) => !spoke.has(c.agentId));
     if (candidates.length === 0) return { runs: [], skipped: "no_candidates" };
   }
-  const [author] = message.authorUserId
-    ? await db.select({ name: users.name }).from(users).where(eq(users.id, message.authorUserId))
-    : message.authorAgentId
-      ? await db
-          .select({ name: sql<string>`'@' || ${agents.handle}` })
-          .from(agents)
-          .where(eq(agents.id, message.authorAgentId))
-      : [];
+  const [author] = app
+    ? [{ name: app.name }]
+    : message.authorUserId
+      ? await db.select({ name: users.name }).from(users).where(eq(users.id, message.authorUserId))
+      : message.authorAgentId
+        ? await db
+            .select({ name: sql<string>`'@' || ${agents.handle}` })
+            .from(agents)
+            .where(eq(agents.id, message.authorAgentId))
+        : [];
 
   // The person's messages right before this one, here, each within the quiet period of the next and one the
   // router decides on itself (`routable`): decided with it, as one message (their own jobs stopped as `continued`).
@@ -1257,7 +1241,7 @@ export async function routeMessage(
         answeredBy = m.authorAgentId;
       }
       if (m.authorUserId !== message.authorUserId) continue;
-      // `continuedSoon`'s test: the next message here is theirs, one the router decides on, within the quiet wait.
+      // `continuedSoon`'s test: the next message here is theirs, one the router decides on, within `quietMs`.
       const continued =
         m.routable &&
         after?.authorUserId === m.authorUserId &&
@@ -1307,7 +1291,7 @@ export async function routeMessage(
   // reads, the message takes what it needs; the lines before it, cut like the slice's, fill the rest, newest
   // first, a line break each.
   const ownLine = {
-    body: `${isConfidential(message.meta) ? "" : quotedLine(message.meta)}${message.body}`,
+    body: `${isConfidential(message.meta) ? "" : `${quotedLine(message.meta)}${quotesLine(message.meta)}`}${message.body}`,
     names: namesOf(message).map((n) => n.label),
   };
   const runLines = run.map(lineOf);
@@ -1462,6 +1446,7 @@ export async function routeMessage(
   let result: RoutingResult | null = null;
   let failures: string[] = [];
   try {
+    if (platformCapped) throw new RouterSkip(PLATFORM_CAP);
     result = await deps.strategy.decide({
       orgId: message.orgId,
       channel,
@@ -1496,13 +1481,36 @@ export async function routeMessage(
   }
   // Nothing could read it: rules in code, for a person's message only.
   if (!result && !byAgent) {
+    // With no step to read it (the month's platform AI used up), a message with words in a conversation with an agent
+    // goes on with it: the agent the person talks with, else in a thread the last agent that spoke there.
+    const goesOn =
+      platformCapped && !namesPerson && !peopleTalking && !options.forSomeoneElse && /[\p{L}\p{N}]/u.test(saidText)
+        ? (talkingWith ??
+          (message.threadId
+            ? (conversation.find((m) => m.authorAgentId && candidateIds.has(m.authorAgentId))?.authorAgentId ?? null)
+            : null))
+        : null;
     const rule: { rule: Extract<DecidedBy, { step: "rule" }>["rule"]; agentId: string } | null = repliedAgentId
       ? { rule: "reply", agentId: repliedAgentId }
       : onlyAgentId
         ? { rule: "only_agent", agentId: onlyAgentId }
         : fromOwn && !namesPerson && !options.forSomeoneElse
           ? { rule: "follow_up", agentId: fromOwn }
-          : null;
+          : goesOn
+            ? { rule: "follow_up", agentId: goesOn }
+            : null;
+    // With no step at all (a workspace signed in to AI plans only), the channel's responsible agent still takes what a
+    // person says to the room: setting one is the opt-in to wake it. Not what names a person or another agent, nor a
+    // reply in another person's thread.
+    const roomLead =
+      leadAgentId &&
+      candidateIds.has(leadAgentId) &&
+      !namesPerson &&
+      !forPeople &&
+      !otherPerson(root?.authorUserId) &&
+      address.every((n) => n.id === leadAgentId)
+        ? leadAgentId
+        : null;
     if (rule) {
       result = {
         agents: [{ agentId: rule.agentId, score: 1 }],
@@ -1511,17 +1519,18 @@ export async function routeMessage(
         decidedBy: { step: "rule", rule: rule.rule },
       };
     } else if (
-      failures.length > 0 &&
+      (failures.length > 0 || roomLead) &&
       !options.forSomeoneElse &&
       !peopleTalking &&
       !isAck(0) &&
-      !(await defaultCapReached())
+      (await underDefaultCap())
     ) {
       // A router failure is never silence (R5): the agent they talk with, else the best placed. Not when no step
-      // could even try (no key, no sign-in): that stays `mention_needed`, or every message would wake one.
-      const agentId = talkingWith ?? bestPlaced(() => 0);
+      // could even try (no key, no sign-in): that stays `mention_needed`, or every message would wake one; only the
+      // channel's lead takes it then.
+      const agentId = failures.length > 0 ? (talkingWith ?? bestPlaced(() => 0)) : roomLead;
       if (agentId) {
-        fallback = talkingWith ? "talk" : "best";
+        fallback = agentId === talkingWith ? "talk" : "best";
         mayPass = true;
         result = {
           agents: [{ agentId, score: 1 }],
@@ -1533,6 +1542,7 @@ export async function routeMessage(
     }
   }
   const error = failures.length > 0 ? failures.join("; ").slice(0, 500) : null;
+  if (!result && platformCapped) return unrouted(PLATFORM_CAP);
   if (!result) {
     // Stored with every candidate, so the receipt and its reason survive a reload.
     const stored = await db
@@ -1544,6 +1554,8 @@ export async function routeMessage(
         strategy: "none",
         candidates: members.map((c) => ({ agentId: c.agentId, score: 0 })),
         selectedAgentIds: [],
+        // The rules' default pick (a failed step's, or the lead's) was past the hour's cap: what `why_no_answer` reads.
+        reason: capped ? DEFAULT_CAP : null,
         error,
       })
       .onConflictDoNothing()
@@ -1825,6 +1837,11 @@ export async function routeMessage(
     });
   });
   if (!runs) return { runs: [], skipped: "already_routed" };
+  void wakeForRuns(
+    db,
+    input.orgId,
+    runs.map((r) => r.agentId),
+  );
   const reacted = chosen.length === 0 ? await reactToSocial(decided, heldBack ? (only ?? null) : null) : undefined;
   return {
     runs,

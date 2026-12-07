@@ -2,6 +2,7 @@ import type { Agent, Channel } from "@agenteschat/client";
 import {
   useArchiveChannel,
   useDms,
+  useDuplicateChannel,
   useMarkChannelRead,
   useMuteChannel,
   usePeople,
@@ -10,19 +11,21 @@ import {
 } from "@agenteschat/client";
 import { hidesAgentPage } from "@agenteschat/client/lib/agent-facts";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
-import { editsAgent, managesAgent, opensDm } from "@agenteschat/client/lib/audience";
+import { editsAgent, managesAgent, startsDm } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { leavesChannel, managesChannel } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { leaves, removes } from "@agenteschat/client/lib/roles";
+import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useMyRoleIds } from "@/hooks/useMyRoleIds";
-import { useSidebarPins } from "@/hooks/useSidebarPins";
+import { useSidebarFavorites } from "@/hooks/useSidebarPins";
 import { requestChannelDetails } from "@/lib/channel-details";
 import { copyText, type MenuEntry } from "@/lib/context-menu";
+import { publicOrigin } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
 import { useLiveStore } from "@/realtime/context";
 import { useOpenAgentPanel } from "./agent-panel-context";
@@ -37,7 +40,8 @@ import { isStoppable, useStopRun } from "./StopRun";
  * "…": a channel, an agent, a person. Each lists only what the app does and what the viewer may do.
  */
 
-const linkTo = (path: string) => `${window.location.origin}${path}`;
+// The address people open, also from the desktop app's own server at its loopback address (ADR 0265 §5).
+const linkTo = (path: string) => `${publicOrigin()}${path}`;
 
 /** An archived channel back as it was (the archive's Desfazer, Canais arquivados' Restaurar): it opens again. */
 export function useRestoreChannel() {
@@ -53,7 +57,7 @@ export function useRestoreChannel() {
     onDone?.();
     void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: org.id, channelId: channel.id } });
     void unarchive.mutateAsync(channel.id).then(
-      () => toast.show(t("channel.restored", { channel: channel.name })),
+      () => toast.show(t(modeKey(org, "channel.restored"), { channel: channel.name })),
       () => undefined,
     );
   };
@@ -77,7 +81,7 @@ export function useArchiveChannelWithUndo() {
       void navigate({ to: "/org/$orgId", params: { orgId: org.id } });
     void archive.mutateAsync(channel.id).then(
       () =>
-        toast.show(t("channel.archived", { channel: channel.name }), "info", {
+        toast.show(t(modeKey(org, "channel.archived"), { channel: channel.name }), "info", {
           label: t("channelCategories.undo"),
           run: () => restore.run(channel),
         }),
@@ -161,7 +165,7 @@ function useMention() {
 
 /**
  * A channel (sidebar row, channel header): mark read, its details (edit for who manages it), `extra` (the sidebar's
- * Mover para… and Nova categoria), copy link, archive.
+ * Mudar de setor), copy link, archive.
  */
 export function useChannelMenu() {
   const { t } = useTranslation();
@@ -172,11 +176,13 @@ export function useChannelMenu() {
   const mute = useMuteChannel(org.id);
   const archive = useArchiveChannelWithUndo();
   const leave = useLeaveChannelWithUndo();
-  const pins = useSidebarPins();
+  const favorites = useSidebarFavorites();
+  const duplicate = useDuplicateChannel(org.id);
   return (c: Channel, extra: MenuEntry[] = []): MenuEntry[] => {
     const manages = managesChannel(c, me.user.id, org);
     return [
-      { kind: "header", label: `#${c.name}` },
+      // A personal workspace's group conversation goes by its name as written (ADR 0159).
+      { kind: "header", label: isPersonal(org) ? c.name : `#${c.name}` },
       ...markRead(c.id, c.unreadCount ?? 0),
       // Muted, it never looks unread to me (a mention of me still counts).
       ...(c.isMember
@@ -204,7 +210,28 @@ export function useChannelMenu() {
           void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: org.id, channelId: c.id } });
         },
       },
-      ...(c.isMember ? [pins.entry("channels", c.id)] : []),
+      // A new channel with its settings, people and agents, never its messages; it opens on its details to rename it.
+      ...(manages
+        ? ([
+            {
+              kind: "item",
+              id: "duplicate",
+              label: t("channel.duplicate"),
+              icon: "copy",
+              run: () =>
+                duplicate.mutate(c.id, {
+                  onSuccess: ({ channel: copy, left }) => {
+                    const said = t(modeKey(org, "channel.duplicated"), { channel: copy.name });
+                    toast.show(left > 0 ? `${said} ${t("channel.duplicatedLeft", { count: left })}` : said);
+                    requestChannelDetails(copy.id);
+                    void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: org.id, channelId: copy.id } });
+                  },
+                  onError: (e) => toast.show(errorText(t, e), "error"),
+                }),
+            },
+          ] satisfies MenuEntry[])
+        : []),
+      ...(c.isMember || c.visibility === "public" ? [favorites.entry("channel", c.id)] : []),
       ...extra,
       { kind: "separator" },
       {
@@ -237,7 +264,7 @@ export function useChannelMenu() {
 }
 
 /**
- * An agent (sidebar row, its face or name in a message, its card's ⋯): talk (where its DM opens for me, `opensDm`), its
+ * An agent (sidebar row, its face or name in a message, its card's ⋯): talk (where its DM opens for me, `startsDm`), its
  * profile, its computer (`openComputer`, where the caller knows this person may open it), mention, copy @, mark its DM
  * read, edit (who edits it), its link, stop while it works, its id.
  */
@@ -254,7 +281,7 @@ export function useAgentMenu() {
   const copyHandle = useCopyHandle();
   const copyId = useCopyId();
   const mention = useMention();
-  const pins = useSidebarPins();
+  const favorites = useSidebarFavorites();
   const myRoleIds = useMyRoleIds();
   const dir = useDirectory(org.id);
   /** `extra`: the sidebar row's own items (Mudar de grupo), after Fixar no topo. */
@@ -283,9 +310,9 @@ export function useAgentMenu() {
       });
     return [
       { kind: "header", label: a.name },
-      // Its DM only where the server opens it: someone's private agent, or one I only edit, would refuse it (ADR 0085
-      // addendum of 2026-11-17).
-      ...(opensDm(a)
+      // Its DM only where the server opens it for me to write: someone's private agent, or one I only edit, would refuse
+      // it (ADR 0085 addendum of 2026-11-17), and so would my roles without `dm_agents`.
+      ...(startsDm(org, a)
         ? ([
             {
               kind: "item",
@@ -321,7 +348,7 @@ export function useAgentMenu() {
           ] satisfies MenuEntry[])
         : []),
       // The right hand has its own row on top of the sidebar.
-      ...(isRightHand(a) ? [] : [pins.entry("agents", a.id)]),
+      ...(isRightHand(a) ? [] : [favorites.entry("agent", a.id)]),
       ...mention(a.handle),
       ...copyHandle(a.handle),
       ...markRead(dm?.channelId, dm?.unread ?? 0),
@@ -382,7 +409,7 @@ export function usePersonMenu() {
   const copyHandle = useCopyHandle();
   const copyId = useCopyId();
   const mention = useMention();
-  const pins = useSidebarPins();
+  const favorites = useSidebarFavorites();
   const viewer = { role: org.role, rank: org.rank, userId: me.user.id, permissions: org.permissions };
   return (p: { userId: string; name: string; handle?: string | null }, openCard?: () => void): MenuEntry[] => {
     const dm = dms?.find((d) => d.with.id === p.userId);
@@ -409,7 +436,7 @@ export function usePersonMenu() {
             { kind: "item", id: "profile", label: t("profile.viewProfile"), icon: "person", run: openCard },
           ] satisfies MenuEntry[])
         : []),
-      ...(mine ? [] : [pins.entry("people", p.userId)]),
+      ...(mine ? [] : [favorites.entry("person", p.userId)]),
       ...mention(handle),
       ...copyHandle(handle),
       ...markRead(dm?.channelId, dm?.unread ?? 0),

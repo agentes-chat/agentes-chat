@@ -27,6 +27,7 @@ import {
   connectCustomServer,
   connectorListing,
   createConnectorToolSource,
+  createFileArtifact,
   createToolGateway,
   ForbiddenError,
   handleComposioWebhook,
@@ -71,6 +72,24 @@ async function world(options: { cap?: number } = {}) {
     tool("GOOGLEDRIVE_DOWNLOAD_FILE", ["readOnlyHint"]),
     tool("GOOGLEDRIVE_EXPORT_GOOGLE_WORKSPACE_FILE", ["readOnlyHint"]),
     tool("GOOGLEDRIVE_CREATE_FILE_FROM_TEXT"),
+    {
+      slug: "GOOGLEDRIVE_UPLOAD_FILE",
+      description: "GOOGLEDRIVE_UPLOAD_FILE (fake)",
+      inputSchema: {
+        type: "object",
+        properties: {
+          file_to_upload: {
+            type: "object",
+            file_uploadable: true,
+            properties: { name: { type: "string" }, mimetype: { type: "string" }, s3key: { type: "string" } },
+            required: ["name", "mimetype", "s3key"],
+          },
+          folder_to_upload_to: { type: "string" },
+        },
+        required: ["file_to_upload"],
+      },
+      tags: [],
+    },
     tool("GOOGLEDRIVE_CREATE_FOLDER"),
     tool("GOOGLEDRIVE_MOVE_FILE"),
     tool("GOOGLEDRIVE_CREATE_COMMENT"),
@@ -152,7 +171,7 @@ const call = (gateway: ReturnType<typeof createToolGateway>, ctx: ToolContext, n
   gateway.invoke(ctx, { toolUseId: `call-${++seq}`, name, input: input as Record<string, unknown> });
 
 describe("the entries", () => {
-  test("23 services, each once: explicit actions under one prefix, names that never collide, no meta tool", () => {
+  test("24 services, each once: explicit actions under one prefix, names that never collide, no meta tool", () => {
     const ways = MCP_PRESETS.filter((p) => p.composio);
     expect(ways.map((p) => p.id).sort()).toEqual(
       [
@@ -169,6 +188,7 @@ describe("the entries", () => {
         "instagram",
         "intercom",
         "linkedin",
+        "meta-ads",
         "microsoft-teams",
         "onedrive",
         "pinterest",
@@ -232,6 +252,20 @@ describe("the entries", () => {
     expect(social.map((id) => [id, mcpPreset(id)?.category])).toEqual(social.map((id) => [id, "social"]));
   });
 
+  test("Meta Ads: reads go on their own; what can spend asks every time, deleting asks", () => {
+    const way = mcpPreset("meta-ads")?.composio;
+    if (!way) throw new Error("no Composio way for Meta Ads");
+    expect(way.actions.filter((a) => composioMcpTool(way, tool(a)).destructiveHint === true)).toEqual([
+      "METAADS_CREATE_CAMPAIGN",
+      "METAADS_CREATE_AD_SET",
+      "METAADS_CREATE_AD",
+      "METAADS_UPDATE_CAMPAIGN",
+      "METAADS_SET_AD_OBJECT_STATUS",
+      "METAADS_DELETE_AD_OBJECT",
+    ]);
+    expect(composioToolName(way, "METAADS_GET_INSIGHTS")).toBe("get_insights");
+  });
+
   test("Instagram's publish step and a LinkedIn link share are posts: plain writes, while any other publish or share asks", () => {
     expect(
       [
@@ -274,6 +308,9 @@ describe("the entries", () => {
     });
     expect(entry(without, "asana")?.via).toBeUndefined();
     expect(entry(without, "linear")).toMatchObject({ available: true, serverUrl: "https://mcp.linear.app/mcp" });
+    // Meta's server takes only the workspace's own app: it stays the way only without Composio.
+    expect(entry(without, "meta-ads")).toMatchObject({ available: true, serverUrl: "https://mcp.facebook.com/ads" });
+    expect(entry(without, "meta-ads")?.via).toBeUndefined();
 
     const withKey = connectorListing({ oauthApps: {}, composio: { client: createFakeComposioClient().client } });
     expect(entry(withKey, "drive")).toMatchObject({ available: true, via: "composio", auth: ["oauth"] });
@@ -283,6 +320,14 @@ describe("the entries", () => {
       via: "composio",
       serverUrl: composioToolkitUrl("asana"),
     });
+    expect(entry(withKey, "meta-ads")).toMatchObject({
+      available: true,
+      soon: false,
+      via: "composio",
+      auth: ["oauth"],
+      serverUrl: composioToolkitUrl("metaads"),
+    });
+    expect(entry(withKey, "linear")).toMatchObject({ serverUrl: "https://mcp.linear.app/mcp" });
     // Still Em breve: Composio has no toolkit for Mercado Pago, and would connect Vercel only with a pasted key.
     for (const id of ["mercadopago", "vercel"]) {
       expect(entry(withKey, id)).toMatchObject({ available: false, soon: true });
@@ -562,6 +607,54 @@ describe("tools through Composio", () => {
     expect(inside.output.content).toContain("couldn't be downloaded");
     expect(inside.output.content).not.toContain("intranet.corp");
     expect(w.fake.state.fetched).toEqual(["https://files.example/r1", "https://files.example/n1"]);
+  });
+
+  test("an .xlsx from the Drive uploads as it is: the agent names the Drive file, Composio gets its bytes", async () => {
+    const w = await world();
+    await w.connect("ana@acme.com");
+    const gateway = createToolGateway({
+      sources: [createConnectorToolSource({ ...w.deps, artifacts: f.artifactDeps })],
+    });
+    const ctx = await runOf(f);
+    // What agents see: a Drive file's id, never Composio's storage key.
+    const listed = (await gateway.list(ctx)).find((t) => t.name === "google_drive_upload_file");
+    expect(listed?.inputSchema.properties).toMatchObject({ file_to_upload: { type: "string" } });
+    const data = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]);
+    const xlsx = await createFileArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+      title: "Consolidado",
+      name: "consolidado.xlsx",
+      bytes: data,
+      channelId: f.general.id,
+    });
+    const out = await call(gateway, ctx, "google_drive_upload_file", { file_to_upload: `file ${xlsx.id}` });
+    if (out.type !== "result") throw new Error(`expected a result, got ${out.type}`);
+    expect(out.output.isError).toBe(false);
+    expect(w.fake.state.uploads).toMatchObject([
+      {
+        toolkit: "googledrive",
+        slug: "GOOGLEDRIVE_UPLOAD_FILE",
+        name: "consolidado.xlsx",
+        mimetype: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      },
+    ]);
+    expect(w.fake.state.uploads[0]?.data).toEqual(data);
+    expect(w.fake.state.executions.at(-1)).toMatchObject({
+      slug: "GOOGLEDRIVE_UPLOAD_FILE",
+      args: {
+        file_to_upload: {
+          name: "consolidado.xlsx",
+          mimetype: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          s3key: "uploads/1/consolidado.xlsx",
+        },
+      },
+    });
+    // A path on the computer, or anything that isn't a Drive file: said plainly, nothing sent.
+    const path = await call(gateway, ctx, "google_drive_upload_file", {
+      file_to_upload: "/workspace/out/relatorio.docx",
+    });
+    if (path.type !== "result") throw new Error(`expected a result, got ${path.type}`);
+    expect(path.output).toMatchObject({ isError: true, content: expect.stringContaining("upload_file") });
+    expect(w.fake.state.uploads).toHaveLength(1);
   });
 
   test("a link anywhere in a file, under any key, is fetched only off our own network", async () => {

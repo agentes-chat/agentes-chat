@@ -86,17 +86,21 @@ describe("buttons in the rows show what they do", () => {
     expect(line).toContain('blocked: { fontWeight: "600" },');
   });
 
-  test("a hand-off still out has Ver on its line under the reply, opening the two agents' talk as the working line's", () => {
+  test("a hand-off under the reply is its talk line, opening the two agents' talk", () => {
     const line = src("features/chat/WorkLine.tsx");
     const handed = between(line, "export function HandedWorkLines(", "export function IssueWorkLine(");
-    expect(handed).toContain("talk && !workIsOver(w) ? () => router.push(consultationHref(talk, message.channelId))");
-    expect(line).toContain('if (onSee) all.push({ key: "see", rank: 1, label: t("run.strip.see"), onPress: onSee });');
+    expect(handed).toContain("<AgentTalkLine");
+    expect(handed).toContain("state={talkStateOfWork(w, meId)}");
+    expect(handed).toContain("talk ? () => router.push(consultationHref(talk, message.channelId)) : undefined");
+    // Two or more that failed for one reason are one line (`handedRows`), its tap lists them.
+    expect(handed).toContain("handedRows(t, works)");
   });
 
   test("letting someone talk to an agent can't be tapped twice while it saves", () => {
     const reach = src("features/chat/ReachLines.tsx");
     const allow = between(reach, "export function AllowTalkAction(", "export function LetMeTalkButton(");
-    expect(allow).toContain("disabled={save.busy || save.done}");
+    expect(allow).toContain("const disabled = save.busy || save.done;");
+    expect(allow).toContain("if (save.busy || save.done) return;");
   });
 });
 

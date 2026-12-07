@@ -1,9 +1,10 @@
 import type { PlanUsage } from "@agenteschat/adapters";
-import { and, type Executor, eq, isNull, ne, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, isNull, ne, notInArray, schema, sql } from "@agenteschat/db";
 import { isAutoModel } from "@agenteschat/providers";
 import { autoPlanModel, claudeCodeModel, NEXT_ACCOUNT_KINDS, planOf } from "@agenteschat/providers/plans";
 import type { Agent } from "./agents";
 import { accountOrderSql, chainWhereSql } from "./ai-accounts/chain";
+import { accountDisplayName, accountNameColumns } from "./ai-accounts/name";
 import { type BrainPlan, computerBrainUnavailable, NO_AI_CODES, planIsOwners, storedPlanUsage } from "./brains/select";
 import type { BrainAccount, BrainSession } from "./brains/types";
 import { machineRule, mayUseDevice } from "./devices";
@@ -24,7 +25,8 @@ export interface SpillRecord {
   toName?: string;
 }
 
-export type SpillCause = "full" | "away";
+/** "chosen": its owner chose a computer of theirs for their agents' work (`spill_first`), and it was free. */
+export type SpillCause = "full" | "away" | "chosen";
 
 /**
  * How long an agent's ask, a routine or long work waits in its computer's line before it looks for another computer
@@ -49,12 +51,7 @@ export async function spillPlan(
   const [status, row] = await Promise.all([
     deps.machines.status(machineId).catch(() => null),
     deps.db
-      .select({
-        id: machineAccounts.id,
-        label: machineAccounts.label,
-        status: machineAccounts.status,
-        provider: machineAccounts.provider,
-      })
+      .select({ id: machineAccounts.id, status: machineAccounts.status, ...accountNameColumns })
       .from(machineAccounts)
       .where(
         and(
@@ -62,6 +59,7 @@ export async function spillPlan(
           eq(machineAccounts.machineId, machineId),
           eq(machineAccounts.kind, plan.kind),
           eq(machineAccounts.status, "active"),
+          isNull(machineAccounts.providerHold),
           eq(machineAccounts.createdBy, agent.ownerUserId ?? ""),
         ),
       )
@@ -69,7 +67,12 @@ export async function spillPlan(
       .then(([r]) => r),
   ]);
   const account: BrainAccount | undefined = row
-    ? { id: row.id, label: row.label, status: "active", ...(row.provider ? { provider: row.provider } : {}) }
+    ? {
+        id: row.id,
+        label: accountDisplayName(row),
+        status: "active",
+        ...(row.provider ? { provider: row.provider } : {}),
+      }
     : undefined;
   const usage = await storedPlanUsage(deps.db, agent.orgId, machineId, plan.kind, account?.id).catch(() => null);
   const model =
@@ -114,10 +117,10 @@ export interface AccountSwitch {
   from: { id: string; name: string };
   to: { id: string; name: string };
   /**
-   * What moved it: its plan's limit, the pause line (99%) of long work, the paid extra usage it would go into, or its
-   * sign-in thinking for all the runs it takes at once (`busy`).
+   * What moved it: its plan's limit, the pause line (99%) of long work, the paid extra usage it would go into, its
+   * sign-in thinking for all the runs it takes at once (`busy`), or its sign-in ended (`signed_out`).
    */
-  cause: "limit" | "line" | "extra" | "busy";
+  cause: "limit" | "line" | "extra" | "busy" | "signed_out";
 }
 
 /** Where `nextAccountPlan` landed: the plan on the next account, else how many accounts are all limited and the first reset. */
@@ -133,7 +136,7 @@ const sameSeat = (a: SeatRow, b: SeatRow) =>
     a.email.toLowerCase() === b.email?.toLowerCase() &&
     (!a.providerOrgId || !b.providerOrgId || a.providerOrgId === b.providerOrgId));
 
-type ChainAgent = Pick<Agent, "id" | "orgId" | "ownerUserId" | "brainAccountPinned" | "builtin">;
+type ChainAgent = Pick<Agent, "orgId" | "ownerUserId" | "brainAccountPinned" | "builtin">;
 
 /**
  * The accounts on `machineId` of `kind` a run of `agent` may go on with at its plan's limit (ADR 0041 §6,
@@ -193,8 +196,7 @@ export async function nextAccountPlan(
     deps.db
       .select({
         id: machineAccounts.id,
-        label: machineAccounts.label,
-        email: machineAccounts.email,
+        ...accountNameColumns,
         providerOrgId: machineAccounts.providerOrgId,
         createdBy: machineAccounts.createdBy,
         ownerName: schema.users.name,
@@ -216,7 +218,7 @@ export async function nextAccountPlan(
   const chain: SeatRow[] = [];
   let earliest: number | null = null;
   for (const r of rows) {
-    const account: BrainAccount = { id: r.id, label: r.label, status: "active" };
+    const account: BrainAccount = { id: r.id, label: accountDisplayName(r), status: "active" };
     const usage = (r.usage as PlanUsage | null) ?? null;
     const model = isAutoModel(plan.model) ? autoPlanModel(undefined, plan.model, usage) : plan.model;
     const why = computerBrainUnavailable(plan.kind, machineId, status, now, account, true, usage, model);
@@ -264,14 +266,14 @@ export async function movedAccountPlan(
   const machineId = plan.session?.machineId;
   if (!machineId || plan.kind === "model") return null;
   const [row] = await deps.db
-    .select({ id: machineAccounts.id, label: machineAccounts.label, status: machineAccounts.status })
+    .select({ id: machineAccounts.id, status: machineAccounts.status, ...accountNameColumns })
     .from(machineAccounts)
     .innerJoin(schema.organizationMembers, ownerIsMember)
     .where(and(eq(machineAccounts.id, accountId), chainWhere(agent, plan.kind, machineId, forPerson, [], asker)));
   if (!row) return null;
   const account: BrainAccount = {
     id: row.id,
-    label: row.label,
+    label: accountDisplayName(row),
     status: row.status === "active" ? "active" : "signed_out",
   };
   const [status, usage] = await Promise.all([
@@ -315,6 +317,19 @@ const spillable = (orgId: string, home: string) =>
       and coalesce(w.state, w.transcript)->'waitingForBrain'->>'code' = 'busy')`,
   );
 
+/** The computers `owner` chose for their agents' work (`spill_first`), free to take a turn now. */
+const chosenBy = (owner: string) => and(eq(machines.spillFirst, true), eq(machines.pairedByUserId, owner));
+
+/** Whether `owner` has a computer for their agents' work free now (`spillTarget` with `chosen`): worth a look. */
+export async function chosenComputerFree(db: Executor, orgId: string, owner: string, home: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: machines.id })
+    .from(machines)
+    .where(and(spillable(orgId, home), chosenBy(owner)))
+    .limit(1);
+  return row !== undefined;
+}
+
 /** Whether a turn waiting behind others on `home` may find another computer (`spillTarget`): worth a look now. */
 export async function spillMayHelp(db: Executor, orgId: string, home: string): Promise<boolean> {
   const [row] = await db.select({ id: machines.id }).from(machines).where(spillable(orgId, home)).limit(1);
@@ -334,16 +349,22 @@ export async function spillTarget(
   plan: BrainPlan,
   personId: string | null,
   session: { id: string },
+  /** Only a computer its owner chose for their agents' work (`chosenBy`). */
+  chosen = false,
+  /** Computers this run couldn't think on already (`Transcript.spillRefused`). */
+  refused: readonly string[] = [],
 ): Promise<{ machineId: string; name: string; homeName: string | null; plan: BrainPlan } | null> {
   const home = plan.session?.machineId;
   const owner = agent.ownerUserId;
-  if (!home) return null;
+  if (!home || (chosen && !owner)) return null;
   const candidates = await deps.db
     .select()
     .from(machines)
     .where(
       and(
         spillable(agent.orgId, home),
+        chosen && owner ? chosenBy(owner) : undefined,
+        refused.length > 0 ? notInArray(machines.id, [...refused]) : undefined,
         owner
           ? sql`(${machines.belongsToWorkspace} or ${machines.pairedByUserId} = ${owner})`
           : eq(machines.belongsToWorkspace, true),

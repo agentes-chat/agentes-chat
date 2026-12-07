@@ -45,7 +45,17 @@ import {
   outcomeText,
   personalAllowed,
 } from "@agenteschat/client/lib/connected";
-import { humanize, isHttpsUrl, sameServer } from "@agenteschat/client/lib/custom-tools";
+import {
+  humanize,
+  instructionsSave,
+  instructionsView,
+  isHttpsUrl,
+  isServerUrl,
+  KEY_GUIDES,
+  type KeyGuideId,
+  keyGuideOf,
+  sameServer,
+} from "@agenteschat/client/lib/custom-tools";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useHeldWhile } from "@agenteschat/client/lib/hold";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -74,9 +84,12 @@ import {
   Alert,
   Button,
   Chip,
+  CloseButton,
+  codeAndBold,
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   Field,
   HintLine,
   Icon,
@@ -84,15 +97,19 @@ import {
   Locked,
   OptionList,
   Segmented,
+  SettingRow,
   Skeleton,
+  Switch,
 } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
+import { FoldedBody } from "@/chat/FoldedBody";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
+import { offerTaken, RoutineOfferRow, useRoutineOffer, useStartRoutine } from "@/components/ConnectRoutine";
 import { FlowTitle } from "@/components/FlowTitle";
 import { LoadingList, useStepText } from "@/components/Loading";
 import { CommandBlock } from "@/components/machine-bits";
@@ -194,7 +211,6 @@ export function ConnectFlow({
         </FlowTitle>
       }
       closeLabel={t("common.close")}
-      width={620}
       className="cflow"
     >
       {at !== null && (
@@ -350,8 +366,10 @@ function ConnectStep({
   const appOffered =
     def?.id === "github" && !viaComposio && !mode && !accountOnly && !personal && githubApp.data?.installable === true;
   const viaApp = appOffered && how === "app";
-  // Read once its form opens: asking takes a request to the server.
-  const own = useOwnOAuthClient(org.id, serverUrl, ownOffered && ownOpen);
+  // Offered before an address is typed, so an admin sees the way exists. Read once its form opens with an https
+  // address: asking takes a request to the server, about that address.
+  const ownReady = !askUrl || isServerUrl(url);
+  const own = useOwnOAuthClient(org.id, serverUrl, ownOffered && ownOpen && ownReady);
   // Its form open, the dialog's main button saves the app and goes on to the sign-in.
   const ownForm = ownOffered && ownOpen && own.current.isSuccess;
   const busy = connect.isPending || withKey.isPending || oauth.isPending || installApp.isPending || own.save.isPending;
@@ -376,7 +394,7 @@ function ConnectStep({
     t("connectFlow.almost"),
   ]);
 
-  const urlError = touched && askUrl && !isHttpsUrl(url) ? t("connectors.serverUrlInvalid") : undefined;
+  const urlError = touched && askUrl && !isServerUrl(url) ? t("connectors.serverUrlInvalid") : undefined;
   const keyError = touched === "key" && apiKey.trim().length < 8 ? t("connectors.apiKeyInvalid") : undefined;
 
   const done = (next: ConnectedItem, outcome: ConnectOutcome) => {
@@ -417,7 +435,7 @@ function ConnectStep({
   const access = useGithubAccess(org.id, githubOrgs);
   const startOAuth = () => {
     setTouched("oauth");
-    if (askUrl && !isHttpsUrl(url)) return;
+    if (askUrl && !isServerUrl(url)) return;
     if (githubOrgs && access.data?.orgs) keepGithubOrgs(access.data.orgs);
     if (byAddress) {
       setRefused(null);
@@ -437,7 +455,7 @@ function ConnectStep({
       : undefined;
   const submitKey = () => {
     setTouched("key");
-    if ((askUrl && !isHttpsUrl(url)) || apiKey.trim().length < 8 || addressError) return;
+    if ((askUrl && !isServerUrl(url)) || apiKey.trim().length < 8 || addressError) return;
     if (byAddress) {
       setRefused(null);
       connect.mutate(
@@ -490,6 +508,7 @@ function ConnectStep({
   // A one-click server whose vendor's steps we know (Meta Ads, where this server has no Meta app of its own).
   const preset = catalog.data?.connectors.find((c) => c.kind === "remote_mcp" && sameServer(c.serverUrl, serverUrl));
   const guide = preset?.id === "meta-ads" ? t("connectFlow.ownClient.guide.metaAds") : null;
+  const keyGuide = keyGuideOf(preset?.id);
   const keyForm = (
     <form
       className="cflow__key"
@@ -500,6 +519,7 @@ function ConnectStep({
       }}
     >
       {!(notApproved && ownOffered) && needsKeyAlert}
+      {keyGuide && preset && <KeyGuide id={keyGuide} name={preset.label} />}
       {def?.address && gitHost && (
         <Field
           label={t("connectFlow.git.address")}
@@ -546,9 +566,7 @@ function ConnectStep({
               {/* X wants the account owner's express consent before agents post for them: connecting after this is it. */}
               {def.id === "x" && <span className="cflow__said">{t("connectFlow.x.consent")}</span>}
             </p>
-          ) : viaComposio ? (
-            <p className="muted cflow__text">{t("connectors.composio.via")}</p>
-          ) : fixed ? (
+          ) : viaComposio ? null : fixed ? (
             <p className="muted cflow__text">{fixed}</p>
           ) : (
             <p className="muted cflow__text">{t("connectFlow.customText")}</p>
@@ -606,28 +624,27 @@ function ConnectStep({
             />
           )}
           {!viaApp && canOAuth && canKey && (
-            <details
+            <Disclosure
+              summary={t("connectFlow.withKey")}
               className="cflow__more"
               open={keyOpen}
-              onToggle={(e) => {
-                const opened = (e.currentTarget as HTMLDetailsElement).open;
+              onOpenChange={(opened) => {
                 setKeyOpen(opened);
                 // One way in at a time: the dialog's main button is that way's.
                 if (opened) setOwnOpen(false);
               }}
             >
-              <summary>{t("connectFlow.withKey")}</summary>
               {keyForm}
-            </details>
+            </Disclosure>
           )}
           {!viaApp && !canOAuth && canKey && keyForm}
           {!viaApp && canHeaders && (
-            <details
+            <Disclosure
+              summary={t("connectFlow.headers.title")}
               className="cflow__more"
               open={headersOpen}
-              onToggle={(e) => setHeadersOpen((e.currentTarget as HTMLDetailsElement).open)}
+              onOpenChange={setHeadersOpen}
             >
-              <summary>{t("connectFlow.headers.title")}</summary>
               <HeaderRows
                 rows={headerRows}
                 saved={savedHeaders}
@@ -640,20 +657,25 @@ function ConnectStep({
                   setRefused(null);
                 }}
               />
-            </details>
+            </Disclosure>
           )}
-          {!viaApp && ownOffered && serverUrl !== "" && (askUrl ? isHttpsUrl(url) : true) && (
-            <details
+          {!viaApp && ownOffered && (
+            <Disclosure
+              summary={t("connectFlow.ownClient.title")}
               className="cflow__more"
               open={ownOpen}
-              onToggle={(e) => {
-                const opened = (e.currentTarget as HTMLDetailsElement).open;
+              onOpenChange={(opened) => {
                 setOwnOpen(opened);
                 if (opened) setKeyOpen(false);
+                if (opened && !ownReady) document.getElementById("cflow-url")?.focus();
               }}
             >
-              <summary>{t("connectFlow.ownClient.title")}</summary>
-              {ownOpen && (
+              {ownOpen && !ownReady && (
+                <div className="cflow__key">
+                  <p className="small muted">{t("connectFlow.ownClient.addressFirst")}</p>
+                </div>
+              )}
+              {ownOpen && ownReady && (
                 <OwnClient
                   own={own}
                   guide={guide}
@@ -662,7 +684,7 @@ function ConnectStep({
                   onSaved={startOAuth}
                 />
               )}
-            </details>
+            </Disclosure>
           )}
         </DialogBody>
       </Locked>
@@ -989,11 +1011,8 @@ function HeaderRows({
                     invalid={wrong?.field === "value"}
                     onChange={(e) => set(row.id, { value: e.target.value })}
                   />
-                  <Button
-                    variant="ghost"
-                    iconOnly
-                    icon="close"
-                    aria-label={t("connectFlow.headers.remove", { n: i + 1 })}
+                  <CloseButton
+                    label={t("connectFlow.headers.remove", { n: i + 1 })}
                     onClick={() => {
                       removed.current = true;
                       onChange(
@@ -1113,42 +1132,58 @@ function GithubOrgs() {
 /**
  * The end of connecting: who can use it and how many actions ask, in a sentence, with "Pronto". A server whose tools
  * no one gave a level yet says so instead, and "Continuar" saves the levels we suggest: agents get none before that.
- * Tools that couldn't be read are said too, as their step under "Ajustar" says them.
+ * Tools that couldn't be read are said too, as their step under Adjust says them. An app that brings a routine
+ * (ADR 0242) shows it on under that, and Done makes it.
  */
 function DoneStep({ item, onAdjust, onClose }: { item: ConnectedItem; onAdjust: () => void; onClose: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const { save } = useCustomServerAction(org.id);
   const waiting = item.pending > 0 ? item.server : null;
+  const agents = useAgents(org.id);
+  // Every agent uses a catalog app once it is connected; a server still waiting for its tools brings nothing yet.
+  const offer = useRoutineOffer(waiting ? null : item.def?.id, agents.data, agents.isPending);
+  const startRoutine = useStartRoutine();
   return (
     <ConnectedDone
       text={item.ownerUserId ? t("connectors.personal.done") : connectedSummary(t, item)}
       busy={save.isPending}
       onAdjust={onAdjust}
-      onClose={onClose}
+      onClose={() => {
+        if (offerTaken(offer)) startRoutine(offer);
+        onClose();
+      }}
       primary={
-        waiting && (
-          <Button
-            variant="primary"
-            disabled={save.isPending}
-            loading={save.isPending}
-            onClick={() =>
-              save.mutate(
-                {
-                  id: waiting.id,
-                  label: waiting.label,
-                  tools: reviewDecisions(reviewToolsOf(t, waiting), {}, new Set()),
-                },
-                { onSuccess: onClose },
-              )
-            }
-          >
-            {t("connectFlow.next")}
+        // Done waits for the routine's line to load: pressed now, it would make nothing.
+        offer.loading && !waiting ? (
+          <Button variant="primary" loading>
+            {t("connectFlow.done.ok")}
           </Button>
+        ) : (
+          waiting && (
+            <Button
+              variant="primary"
+              disabled={save.isPending}
+              loading={save.isPending}
+              onClick={() =>
+                save.mutate(
+                  {
+                    id: waiting.id,
+                    label: waiting.label,
+                    tools: reviewDecisions(reviewToolsOf(t, waiting), {}, new Set()),
+                  },
+                  { onSuccess: onClose },
+                )
+              }
+            >
+              {t("connectFlow.next")}
+            </Button>
+          )
         )
       }
     >
       {item.toolsError && <Alert>{t("toolReview.unreadable", { reason: item.toolsError })}</Alert>}
+      <RoutineOfferRow offer={offer} />
     </ConnectedDone>
   );
 }
@@ -1215,6 +1250,40 @@ function catalogReviewTools(t: TFunction, item: ConnectedItem): ReviewTool[] {
 }
 
 /**
+ * A server by address's own instructions (MCP's `instructions`, ADR 0016 addendum of 2026-11-22): a setting whose
+ * switch says whether agents get them, saved with the step's Continuar, then the text as agents read it, as written
+ * (outside words: nothing in them made a link or a chip), in a well, folded as a long text on a page is (`FoldedBody`).
+ * A server that sends none says so, with no switch.
+ */
+function ServerInstructions({
+  server,
+  on,
+  onChange,
+}: {
+  server: CustomServer;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const view = instructionsView(t, i18n.language, server, on);
+  if (view.kind === "hidden") return null;
+  if (view.kind === "none") return <SettingRow title={view.title} status={view.status} />;
+  return (
+    <section className="cflow-notes" aria-label={view.title} data-off={view.faded ? true : undefined}>
+      <SettingRow
+        title={view.title}
+        hint={{ name: t("common.about", { label: view.title }), text: view.hint }}
+        status={view.status}
+        htmlFor="cflow-notes-use"
+      >
+        <Switch id="cflow-notes-use" checked={on} onCheckedChange={onChange} />
+      </SettingRow>
+      <FoldedBody body={view.text} plain />
+    </section>
+  );
+}
+
+/**
  * Step 2: "Revise o que o agente pode fazer sozinho".
  * Servers by address: every tool comes classified; the person settles the
  * ones the name can't decide and changes what they want. Ours: read-only, by scope.
@@ -1242,6 +1311,10 @@ function ToolsStep({
   const [labelError, setLabelError] = useState<string | null>(null);
   const tools = server ? reviewToolsOf(t, server) : [];
   const [state, setState] = useState<ToolReviewState>({ levels: {}, decided: new Set() });
+  // Saved with Continuar, beside the tools' levels. An older server leaves it out: on.
+  // Kept from when the step opened: fresher data must not move it under the draft.
+  const [startedOn] = useState(item.server?.useInstructions ?? true);
+  const [useInstructions, setUseInstructions] = useState(startedOn);
   const next = (saved?: CustomServer) => onNext(saved ? fromServer(saved, catalog.data?.connectors ?? []) : item);
   const name = itemName(t, item);
 
@@ -1275,7 +1348,12 @@ function ToolsStep({
       }
     }
     save.mutate(
-      { id: server.id, label: named, tools: reviewDecisions(tools, state.levels, state.decided) },
+      {
+        id: server.id,
+        label: named,
+        tools: reviewDecisions(tools, state.levels, state.decided),
+        ...instructionsSave(server, useInstructions, startedOn),
+      },
       { onSuccess: (saved) => next(saved) },
     );
   };
@@ -1328,6 +1406,7 @@ function ToolsStep({
           ) : (
             <ToolReview name={name} tools={tools} state={state} onChange={setState} onMoved={(m) => toast.show(m)} />
           )}
+          <ServerInstructions server={server} on={useInstructions} onChange={setUseInstructions} />
         </DialogBody>
       </Locked>
       <DialogFooter bar note={reviewNote(t, tools, state)}>
@@ -1476,5 +1555,24 @@ function WhoStep({ item, onBack, onClose }: { item: ConnectedItem; onBack: () =>
         </Button>
       </DialogFooter>
     </>
+  );
+}
+
+/** How to make the key at the vendor, step by step, and a link to where the steps start. */
+function KeyGuide({ id, name }: { id: KeyGuideId; name: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="mail-howto">
+      <b>{t("connectFlow.keyGuide.title")}</b>
+      <ol className="mail-howto__steps small">
+        {(["1", "2", "3", "4"] as const).map((n) => (
+          <li key={n}>{codeAndBold(t(`connectFlow.keyGuide.${id}.${n}`))}</li>
+        ))}
+      </ol>
+      <a className="ac-link small mail-howto__link" href={KEY_GUIDES[id]} target="_blank" rel="noreferrer noopener">
+        <Icon name="external" size={14} />
+        {t("connectFlow.keyGuide.open", { name })}
+      </a>
+    </div>
   );
 }

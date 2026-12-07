@@ -11,30 +11,23 @@ import {
   type ConsultPairItem,
   consultLineKey,
   consultPair,
+  consultReasonText,
   firstOfRun,
   openableConsultation,
   pairItemOf,
 } from "@agenteschat/client/lib/consult-group";
-import { consultSubject, consultTimeText, withoutRelayLine } from "@agenteschat/client/lib/consultations";
-import { namesText } from "@agenteschat/client/lib/format";
 import type { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { talkStateOfPair } from "@agenteschat/client/lib/talk-line";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
-import { Icon, Text, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
-import { withAlpha } from "@/ui/palette";
-import { RADIUS } from "@/ui/radius";
 import { consultationHref } from "../links/logic";
-import { AgentFace } from "../shared/Face";
-import { useColors, useNow, useOrgId } from "../shared/hooks";
-import { agentLook } from "../shared/logic";
+import { useNow, useOrgId } from "../shared/hooks";
 import { usePresenceOf } from "../status/hooks";
-import { nameInk } from "./logic";
+import { AgentTalkLine } from "./AgentTalkLine";
 import { sameItems, useRowConsultsPart, useRowDirectory } from "./row-data";
-import { WaitMark } from "./WaitMark";
 
 /** A question's state in words, on the conversation's screen ("A Iris espera uma aprovação"). */
 export const consultLineLabel = (
@@ -107,145 +100,46 @@ export function useConsultById(channelId: string, id: string | undefined): RunCo
 }
 
 /**
- * The questions a reply's agent asked other agents first, quoted at the top of the reply (as a reply quotes a
- * message): the consulted agent's face and its name in its color with how it went ("· levou 58 s", "· perguntando
- * 12 s" in blue), the question's subject in up to two lines, and a chevron, on a plate a step off the bubble (no
- * colored bar at its left edge); a tap opens the two agents' conversation,
- * read only (`ConsultationScreen`). Several asked: the first agent's color and face, "Atlas e mais 2". `alone`: with no
- * reply to sit in (an answer farther up, a hand-off on a reach line), the quote stands on its own and says who asked
- * ("Theo perguntou").
+ * Questions an agent asked other agents (`ask_agent`) or work it handed them (`tell_agent`), as the one talk line
+ * (`AgentTalkLine`), the web's `ConsultPairRow`: "Theo ⇄ Atlas", a state word only while it isn't done. Right before
+ * the reply of the run that asked, for an answer whose reply is farther up or not here, for another agent's request in
+ * a DM (`handed`: no state word until it ends), for a hand-off on a reach line, and for talk rows folded together
+ * (`askers`: each row's asker). A tap opens the two agents' conversation, read only (`ConsultationScreen`).
  */
-export function ConsultQuote({
+export function ConsultPairRow({
   askerId,
+  askers,
   channelId,
   items,
-  alone = false,
+  handed = false,
 }: {
   askerId: string;
+  askers?: readonly string[];
   channelId: string;
   items: readonly ConsultPairItem[];
-  alone?: boolean;
+  handed?: boolean;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const dir = useRowDirectory();
-  const c = useColors();
-  const { scheme } = useTheme();
   const live = items.some((x) => x.status === "open");
   const now = useNow(live ? OPEN_TICK_MS : STILL_TICK_MS);
   const presence = usePresenceOf();
   const only = items.length === 1 && items[0]?.status === "open" ? items[0] : undefined;
   const mine = only ? handoffAsk(presence.agent(only.consultedAgentId)?.work, only.consultedRunId) : null;
-  const pair = consultPair(items, now, askerId, mine);
+  const several = askers && askers.length > 1;
+  const pair = consultPair(items, now, several ? undefined : askerId, handed ? null : mine);
   if (!pair) return null;
-  const tone =
-    pair.tone === "live" ? c.agent : pair.tone === "bad" ? c.warn : pair.tone === "you" ? c.amberInk : c.faint;
-  const nameOf = (id: string) => dir.agentById.get(id)?.name ?? t("mobile.chat.someone");
-  const firstId = pair.faces[0]?.agentId ?? askerId;
-  const color = agentLook(dir.agentById.get(firstId)).color;
-  const ink = nameInk(color, scheme === "dark");
-  const names = pair.faces.map((f) => nameOf(f.agentId));
-  const to = names.length === 1 ? (names[0] ?? "") : namesText(t, names, 1);
-  const opened = items.find((x) => x.id === pair.opens) ?? items[0];
-  const subject = consultSubject(opened?.question);
-  const question = withoutRelayLine(opened?.question ?? "").trim();
   const opens = openableConsultation(pair.opens);
   const ids = items.map((x) => x.id);
-  const how = [
-    pair.word ? t(pair.word.key, pair.word.values) : null,
-    pair.seconds !== null ? consultTimeText(t, i18n.language, live, pair.seconds) : null,
-  ]
-    .filter(Boolean)
-    // Two facts, told apart as every line's: "1 of 2 · 2.1 h".
-    .join(" · ");
+  const opened = items.find((x) => x.id === pair.opens) ?? items[0];
+  const from = dir.agentById.get(opened?.agentId ?? askerId)?.name ?? t("mobile.chat.someone");
   return (
-    <Pressable
-      onPress={() => {
-        if (opens) router.push(consultationHref(opens, channelId, ids));
-      }}
-      disabled={!opens}
-      accessibilityRole="button"
-      accessibilityLabel={[alone ? t("mobile.chat.pairAsked", { from: nameOf(askerId) }) : null, to, how, subject]
-        .filter(Boolean)
-        .join(", ")}
-      accessibilityHint={question || undefined}
-      style={({ pressed }) => [
-        quote.box,
-        { backgroundColor: withAlpha(c.ink, pressed ? 0.09 : 0.05) },
-        alone && quote.alone,
-      ]}
-    >
-      <View style={quote.inner}>
-        <View style={quote.head}>
-          {alone ? (
-            <>
-              <Text variant="small" tone="ink2" numberOfLines={1} style={quote.asker}>
-                {nameOf(askerId)}
-              </Text>
-              {pair.tone === "you" ? (
-                <WaitMark size={8} />
-              ) : (
-                <Icon name="swap" size={12} color={pair.tone === "live" ? c.agent : c.faint} />
-              )}
-            </>
-          ) : null}
-          <View style={quote.faces}>
-            {pair.faces.slice(0, 3).map((f, i) => (
-              <View key={f.agentId} style={[i > 0 && [quote.stacked, { borderColor: c.bg }], f.off && quote.off]}>
-                <AgentFace
-                  agentId={f.agentId}
-                  size={QUOTE_FACE}
-                  live={false}
-                  mode={pair.tone === "live" && !f.off ? "think" : "idle"}
-                />
-              </View>
-            ))}
-          </View>
-          <Text variant="small" numberOfLines={1} style={[quote.name, { color: ink }]}>
-            {to}
-          </Text>
-          {how ? (
-            <Text variant="footnote" numberOfLines={1} style={[quote.how, { color: tone }]}>
-              {`· ${how}`}
-            </Text>
-          ) : null}
-        </View>
-        {subject ? (
-          <Text variant="footnote" tone="muted" numberOfLines={2}>
-            {subject}
-          </Text>
-        ) : null}
-      </View>
-      {opens ? <Icon name="right" size={15} color={c.faint} /> : null}
-    </Pressable>
+    <AgentTalkLine
+      askers={askers ?? [askerId]}
+      asked={pair.faces.map((f) => f.agentId)}
+      state={handed && live ? null : talkStateOfPair(pair)}
+      onOpen={opens ? () => router.push(consultationHref(opens, channelId, ids)) : undefined}
+      hint={opened ? consultReasonText(t, opened, from) : null}
+    />
   );
 }
-
-/** The quote's faces. */
-const QUOTE_FACE = 16;
-
-const quote = StyleSheet.create({
-  // The words' column, a step off the bubble's own fill, the chevron at its right.
-  box: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 2,
-    marginBottom: 8,
-    // The plates' room and the scale's item corner, as a quote in the words.
-    paddingVertical: 10,
-    paddingLeft: 12,
-    paddingRight: 10,
-    borderRadius: RADIUS.md,
-    overflow: "hidden",
-  },
-  // On its own (no reply here): as wide as a bubble's words, under the conversation's quiet lines' inset.
-  alone: { marginTop: 0, marginBottom: 0, alignSelf: "flex-start", maxWidth: "100%" },
-  inner: { flex: 1, minWidth: 0, gap: 1 },
-  head: { flexDirection: "row", alignItems: "center", gap: 5 },
-  asker: { fontWeight: "600", flexShrink: 1 },
-  faces: { flexDirection: "row", alignItems: "center" },
-  stacked: { marginLeft: -5, borderLeftWidth: 1.5, borderRadius: 5 },
-  off: { opacity: 0.45 },
-  name: { fontWeight: "600", flexShrink: 1 },
-  how: { flexShrink: 0 },
-});

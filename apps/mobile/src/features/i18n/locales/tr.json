@@ -4,22 +4,17 @@
     "send": "Gönder"
   },
   "categories": {
-    "title": "Kategoriler",
-    "where": "#{{channel}} kanalının göründüğü yer",
-    "whereHelp": "Herkes için değişir. Kanala kimlerin katıldığı aynı kalır.",
-    "create": "Oluştur",
-    "endOfList": "Herkes için listenin sonuna eklenir.",
-    "channelCount_one": "{{count}} kanal",
-    "channelCount_other": "{{count}} kanal",
-    "none": "Henüz kategori yok.",
-    "manageHint": "Sıra, adlar ve silme",
-    "deleteTitle": "{{name}} silinsin mi?",
-    "order": "Listedeki yeri",
     "up": "Yukarı taşı",
     "down": "Aşağı taşı",
-    "position": "{{at}} / {{count}}.",
-    "channelPosition": "{{at}} / {{count}}.",
-    "itsChannels": "Kanallar"
+    "channelPosition": "{{at}} / {{count}}."
+  },
+  "sections": {
+    "title": "Bölüm",
+    "where": "#{{channel}} senin listende nerede",
+    "whereHelp": "Yalnızca senin listen değişir. Herkes kendi bölümlerini düzenler.",
+    "none": "Bölüm yok",
+    "order": "Bölümdeki yeri",
+    "tooLong": "En fazla 40 karakter kullan."
   },
   "blocks": {
     "send": "Gönder",
@@ -71,6 +66,17 @@
     "more": "{{count}} satırın tümünü gör",
     "gone": "Bu kod artık açık değil."
   },
+  "table": {
+    "label_one": "Tablo · {{count}} satır",
+    "label_other": "Tablo · {{count}} satır",
+    "title": "Tablo",
+    "rows_one": "{{count}} satır",
+    "rows_other": "{{count}} satır",
+    "copy": "Tabloyu kopyala",
+    "copied": "Tablo kopyalandı",
+    "more": "{{count}} satırın tümünü gör",
+    "gone": "Bu tablo artık açık değil."
+  },
   "time": {
     "today": "Bugün",
     "yesterday": "Dün",
@@ -94,11 +100,14 @@
   },
   "tabs": {
     "chats": "Sohbetler",
-    "threads": "İleti dizileri",
     "agents": "Ajanlar",
     "activity": "Gelen kutusu",
     "search": "Ara",
     "withCount": "{{label}}, {{count}}"
+  },
+  "dock": {
+    "goTo": "Git",
+    "goToWaiting": "{{label}}, {{waiting}}"
   },
   "home": {
     "greeting": {
@@ -117,10 +126,10 @@
     "directChat": "Doğrudan sohbet"
   },
   "approval": {
+    "cancelAheadTitle": "Bu planlanmış işlem iptal edilsin mi?",
+    "cancelAheadText": "Planlanan saatte çalışmaz. Daha sonra yapmak için ajan istediğinde yeniden onayla.",
     "asksIn": "onayınızı istiyor · #{{channel}}",
     "asksYou": "onayınızı istiyor",
-    "expiresIn_one": "{{count}} dk içinde sona eriyor",
-    "expiresIn_other": "{{count}} dk içinde sona eriyor",
     "refuse": "Reddet",
     "approve": "Onayla",
     "hold": "Onaylamak için basılı tutun",
@@ -138,7 +147,23 @@
       "request": "Ne istiyor",
       "why": "Neden",
       "service": "Hizmet",
-      "nextTime": "Bir dahaki sefere"
+      "nextTime": "Bir dahaki sefere",
+      "asks": "{{name}} onayınızı istiyor",
+      "asksOther": "{{name}} onay istiyor",
+      "asked": "{{name}} onayınızı istedi",
+      "askedOther": "{{name}} onay istedi",
+      "wholeEmail": "E-postanın tamamını gör",
+      "emailTitle": "E-posta",
+      "whenAsks": "{{name}} ne zaman sorar",
+      "nextOnes": "Sonraki istekler için geçerli.",
+      "nextOnesLikeWorkspace": "Çalışma alanıyla aynı. Sonraki istekler için geçerli."
+    },
+    "fromMailbox": "gönderen: {{from}}",
+    "details": {
+      "does": "{{name}} ne yapacak",
+      "exact": "Yalnızca bu sefer ve bu değerlerle. Tam çağrı: `{{call}}`",
+      "from": "Nereden geldi",
+      "asked": "İstendi"
     },
     "whyPlaceholderF": "Neden? İsteğe bağlı ama {{name}} bundan öğrenir",
     "whyPlaceholderM": "Neden? İsteğe bağlı ama {{name}} bundan öğrenir",
@@ -187,11 +212,11 @@
       "text": "Sunucu kapalı ya da ağınızın dışında olabilir. Tekrar açıldığında sohbetleriniz kendiliğinden görünür.",
       "kept": "Uygulamada zaten olanlar gösteriliyor."
     },
-    "pinned": "Sabitlenenler",
+    "favorites": "Favoriler",
     "recent": "Son sohbetler",
     "view": {
       "title": "Sohbetleri göster",
-      "sectors": "Bölümler",
+      "sections": "Bölümler",
       "dms": "Doğrudan mesajlar",
       "channels": "Kanallar"
     },
@@ -275,7 +300,7 @@
   },
   "new": {
     "title": "Yeni",
-    "chat": "Şununla sohbet…",
+    "chat": "Şununla sohbet",
     "name": "Ad",
     "channelFine": "Bir ekip ya da konu için.",
     "channelPersonal": "Grup sohbeti",
@@ -327,12 +352,16 @@
     "recording": "Kayıt yapılıyor",
     "discard": "Sil",
     "send": "Gönder",
-    "seeAll": "Tümünü gör"
+    "seeAll": "Tümünü gör",
+    "nowPlaying": "Sesli mesaj",
+    "nowPlayingFile": "Ses"
   },
   "chat": {
+    "followUpCancelTitle": "{{name}} adlı ajanın {{when}} takibi iptal edilsin mi?",
     "someone": "Biri",
     "handedTo": "{{name}} adlı ajana devredildi",
     "handedTo_female": "{{name}} adlı ajana devredildi",
+    "inBackground": "Arka planda",
     "pairAsked": "{{from}} sordu",
     "messageTo": "{{name}} kişisine mesaj",
     "messageIn": "{{channel}} kanalına mesaj",
@@ -422,6 +451,11 @@
       "answeredByYou": "Yanıtınız: {{answer}}",
       "taken": "Bu soru zaten yanıtlandı ya da kapatıldı.",
       "closed": "Yanıtsız kapatıldı."
+    },
+    "location": {
+      "denied": "Konuma izin verilmedi. İzin vermek için Paylaş'a dokunun.",
+      "blocked": "Konum erişimi kapalı. Ayarlar'dan açın.",
+      "off": "Bu cihazda konum kapalı. Paylaşmak için açın."
     },
     "approvalPreview": "Onay isteği",
     "reactionLabel": "{{emoji}} {{count}}",
@@ -587,7 +621,7 @@
       "tonight": "Bu akşam",
       "tomorrowMorning": "Yarın sabah"
     },
-    "custom": "Saat seçin…",
+    "custom": "Saat seçin",
     "tomorrow": "Yarın",
     "todayAt": "Bugün, {{time}}",
     "tomorrowAt": "Yarın, {{time}}",
@@ -768,8 +802,7 @@
     "section": {
       "missions": "Misyonlar",
       "threads": "İleti dizileri"
-    },
-    "splitEmpty": "İleti dizilerin burada açılır."
+    }
   },
   "agents": {
     "title": "Ajanlar",
@@ -816,11 +849,6 @@
     "keepEditing": "Düzenlemeye devam et"
   },
   "newAgent": {
-    "identityQuestion": "Ajan kim?",
-    "identityLead": "Adı, sohbette ona nasıl seslenileceği ve yüzü.",
-    "handleMention": "Çağırmak için @{{handle}} yazın.",
-    "handleFromName": "Sohbette: @{{handle}}. Ajanın adından gelir. Değiştirebilirsiniz.",
-    "handleFromNameEmpty": "Sohbetteki @ adı, ajanın adından gelir.",
     "planHint": "Ya da yapay zeka planınızı bağlayın: {{name}} anahtarı harcamadan onunla düşünür.",
     "partly": "Ajan oluşturuldu ama rolünün getirdiklerinin bir kısmı eklenemedi. Profilinden düzenleyin.",
     "import": {
@@ -847,6 +875,7 @@
   },
   "agent": {
     "talk": "Sohbet et",
+    "responsible": "Sorumlu",
     "task": "Görev",
     "owner": "sorumlu: {{name}}",
     "cantTalk": "Bu ajan sizinle çalışmıyor.",
@@ -927,6 +956,8 @@
       "admin_ask_channel_agent": "{{names}}, {{agent}} ajanını #{{label}} kanalına eklemenizi istiyor",
       "admin_ask_create_agents": "{{names}}, ajan oluşturabilmek istiyor",
       "admin_ask_webhook": "{{names}}, rutinler için {{service}} webhook'unu kurmanızı istiyor",
+      "admin_ask_voice": "{{names}}, sesli mesajları açmanızı istiyor",
+      "admin_ask_connector": "{{names}}, {{service}} bağlamanı istiyor",
       "routine_paused_one": "Rutin duraklatıldı",
       "routine_paused_other": "Rutin duraklatıldı",
       "routine_stalled_one": "Rutin bilgisayarı bekliyor",
@@ -995,6 +1026,10 @@
       "computer_disk_full_other": "Bir bilgisayarın diski neredeyse dolu",
       "computer_no_chrome_one": "Bir bilgisayarın Google Chrome'a ihtiyacı var. google.com/chrome adresinden indirin",
       "computer_no_chrome_other": "Bilgisayarların Google Chrome'a ihtiyacı var. google.com/chrome adresinden indirin",
+      "computer_down_one": "Bir bilgisayar yanıt vermiyor",
+      "computer_down_other": "Bir bilgisayar yanıt vermiyor",
+      "computer_back_one": "Bir bilgisayar geri geldi",
+      "computer_back_other": "Bir bilgisayar geri geldi",
       "app_created_one": "Bir yapay zeka uygulaması sizin için bir şeyler oluşturdu",
       "app_created_other": "Bir yapay zeka uygulaması sizin için bir şeyler oluşturdu"
     },
@@ -1011,8 +1046,9 @@
     "title": "Ara",
     "short": "Ara",
     "recent": "Son kullanılanlar",
-    "placeholder": "Sohbet, ajan, mesaj arayın",
+    "placeholder": "Kişi, ajan, mesaj arayın",
     "actions": "İşlemler",
+    "people": "Kişiler",
     "agents": "Ajanlar",
     "conversations": "Sohbetler",
     "messages": "Mesajlar",
@@ -1064,6 +1100,7 @@
       "notifications": "uyarılar, push, rozetler",
       "approvals": "onayla, devret",
       "start": "aç, ana sayfa, ilk ekran",
+      "homeLayout": "ana sayfa, bölümler, gizle, sıra, widget, favoriler",
       "activity": "araçlar, ajanların yaptıkları",
       "chatLook": "balonlar, mesajlar, sohbet",
       "wallpaper": "arka plan, duvar kağıdı, fotoğraf",
@@ -1090,6 +1127,21 @@
       "import": "dışa aktar, içe aktar, taşı",
       "audit": "kayıt, geçmiş"
     }
+  },
+  "homeLayout": {
+    "title": "Sohbetleri özelleştir",
+    "top": "En üstte",
+    "field": "{{name}} alanı",
+    "fieldHint": "Başlığın altından {{name}} ile konuşmak için",
+    "parts": "Görünenler",
+    "widgetsHint": "Ajanlarınızın widget'ları",
+    "always": "Her zaman",
+    "hint": "Sırayı değiştirmek için tutamacı basılı tutup sürükleyin. Sohbet listesi her zaman görünür. Bu telefon için geçerlidir.",
+    "reset": "Varsayılana dön",
+    "move": "{{name}} öğesini taşı",
+    "hide": "Sohbetlerde gizle",
+    "hidden": "{{name}} artık Sohbetlerde değil",
+    "options": "{{name}} seçenekleri"
   },
   "me": {
     "title": "Siz",
@@ -1135,7 +1187,6 @@
     "issues": "Görevler",
     "issuesWithMe_one": "{{count}} tanesi sizde",
     "issuesWithMe_other": "{{count}} tanesi sizde",
-    "drive": "Drive",
     "connectors": "Bağlayıcılar ve MCP'ler",
     "preferences": "Tercihler",
     "editProfile": "Profili düzenle",
@@ -1181,14 +1232,21 @@
     "teamServerFoot": "Hiçbir çalışma alanından çıkmazsın: ekibinin sunucusu oradaki hesabınla listene eklenir.",
     "workspacesHoldHint": "Çalışma alanını değiştirmek için basılı tutun",
     "workspacesSheetFoot": "Hepsinde oturumunuz açık kalır. Her birinin bildirimleri buraya gelir.",
-    "addWorkspaceTeamShort": "Ekibinizin sunucusuna katıl",
+    "addWorkspaceTeamShort": "Bir sunucuya giriş yap",
     "addWorkspaceTeamSubShort": "Adres veya bilgisayardaki QR kod",
     "addWorkspaceFoot": "Hiçbir çalışma alanından çıkmazsınız.",
-    "addAccount": "Başka bir hesapla giriş yap",
-    "addAccountSub": "{{host}} üzerinde, bu hesaptan çıkmadan",
+    "addAccount": "Başka bir hesap ekle",
+    "addAccountSub": "Başka birinin {{host}} üzerindeki girişi, sizinkinin yanında",
     "accountNoWorkspace": "Henüz çalışma alanı yok",
-    "teamServerLeadShort": "Ekibinizin tarayıcıda açtığı adres.",
-    "teamServerQuestion": "Ekibinizin adresi nedir?",
+    "teamServerLeadShort": "Tarayıcıda açtığınızla aynı.",
+    "teamServerQuestion": "Sunucunun adresi nedir?",
+    "computerSignIn": {
+      "title": "Bilgisayarda oturum aç",
+      "stepOpen": "Bilgisayarda {{server}} adresini açın.",
+      "stepCode": "Giriş sayfasında {{ask}} seçeneğini seçip bu kodu yazın.",
+      "stepLink": "Bu bağlantıyı kendinize gönderip bilgisayarda açın.",
+      "share": "Bağlantıyı paylaş"
+    },
     "account": {
       "title": "Hesap",
       "save": "Tamam",
@@ -1197,8 +1255,6 @@
       "fromCamera": "Fotoğraf çek",
       "removePhoto": "Fotoğrafı kaldır",
       "noCamera": "Kamera erişimi yok",
-      "photoSaved": "Fotoğraf kaydedildi",
-      "photoRemoved": "Fotoğraf kaldırıldı",
       "photoFailed": "Fotoğraf yüklenemedi",
       "photoTooBig": "Bu fotoğraf çok büyük. Başka birini deneyin.",
       "name": "Ad",
@@ -1286,7 +1342,11 @@
       "unmute": "Sesi aç",
       "fullscreen": "Tam ekran",
       "open": "Aç",
-      "cantPlay": "Bu video bu telefonda oynatılamıyor."
+      "cantPlay": "Bu video bu telefonda oynatılamıyor.",
+      "at": "{{time}} / {{length}}",
+      "playing": "Oynatılıyor",
+      "paused": "Duraklatıldı",
+      "ended": "Bitti"
     },
     "talk": {
       "hint": {
@@ -1319,7 +1379,7 @@
       "canceled": "İptal edildi"
     },
     "columnEmpty": "Şimdilik burada bir şey yok.",
-    "commentHere": "Yorum yazın…",
+    "commentHere": "Yorum yazın",
     "state": {
       "running": "Çalışıyor",
       "waiting": "Sizi bekliyor",
@@ -1360,7 +1420,9 @@
       "priority": "Öncelik",
       "assignee": "Kim yapacak",
       "cancel": "Görevi iptal et",
-      "canceled": "#{{number}} iptal edildi"
+      "canceled": "#{{number}} iptal edildi",
+      "cancelTitle": "#{{number}} numaralı görev iptal edilsin mi?",
+      "cancelText": "Açık görevlerden çıkar. Daha sonra yeniden açabilirsin."
     },
     "nobody": "Kimse",
     "you": "Siz",
@@ -1493,13 +1555,46 @@
     "create": "Oluştur",
     "when": {
       "custom": "Size özel",
-      "write": "Kendiniz yazın…",
+      "write": "Kendiniz yazın",
       "day": "Gün",
       "monthDay": "Ayın {{day}}. günü",
       "lastDay": "Ayın son günü"
     }
   },
+  "calendar": {
+    "proposalBy": "{{name}} adlı ajanın önerisi",
+    "confirm": "Onayla",
+    "due": "son tarih",
+    "allDay": "tüm gün",
+    "until": "{{time}} saatine kadar",
+    "nothingThatDay": "Planlanan bir şey yok.",
+    "after": "Sonra",
+    "showWeek": "Yalnızca haftayı göster",
+    "showMonth": "Ayı göster",
+    "day": "Gün",
+    "time": "Saat",
+    "repeats": "Tekrarlanır",
+    "going": "Katılıyor musun?",
+    "participantsCount": "Katılımcılar · {{count}}",
+    "timeRange": "{{from}} - {{to}}",
+    "dayRange": "{{from}} - {{to}}",
+    "noAnswer": "henüz yanıt yok",
+    "agentPrepares": "Öncesinde bir özet hazırlar",
+    "task": "Görev",
+    "conversation": "Sohbet",
+    "deleteEvent": "Etkinliği sil",
+    "deleteAsk": "Bu etkinlik silinsin mi?",
+    "starts": "Başlar",
+    "ends": "Biter",
+    "noRepeat": "Tekrarlanmaz",
+    "addPeople": "Kişi veya ajan ekle"
+  },
   "coding": {
+    "removeTitle": "{{name}} oturumdan çıkarılsın mı?",
+    "removeText": "Oturumu ve sohbetini artık görmez. Tekrar çağırmak için sohbete @ ve adını yaz.",
+    "removeConfirm": "Oturumdan çıkar",
+    "leaveTitle": "Oturumdan ayrılınsın mı?",
+    "leaveText": "Listenden kaybolur. Geri dönmek için oturumdaki birinin seni çağırması gerekir.",
     "pill": "{{who}}. Kodu gör",
     "seeChanges": "Değişiklikleri gör",
     "project": "Proje",
@@ -1524,9 +1619,24 @@
   "taskManager": {
     "loadFailed": "Görevler yüklenemedi.",
     "gone": "Bu görev artık burada değil.",
-    "quiet": "Devam eden bir şey yok",
-    "doneToday_one": "Bugün {{count}} tane tamamlandı",
-    "doneToday_other": "Bugün {{count}} tane tamamlandı",
+    "title": "Devam ediyor",
+    "sections": {
+      "you": "Seni bekliyor",
+      "working": "Çalışıyor",
+      "later": "Daha sonra"
+    },
+    "computerBusy": "{{name}} meşgul.",
+    "wantsOk": "Onayını bekliyor",
+    "asked": "Sana bir soru sordu",
+    "routine": "Rutin",
+    "asks": "{{name}} adlı ajanın isteği",
+    "approveNote": "Onayladığın anda {{name}} devam eder.",
+    "answer": "Sohbette yanıtla",
+    "progress": "İlerleme",
+    "allSteps_one": "Adımı gör",
+    "allSteps_other": "{{count}} adımın hepsini gör",
+    "stopAll_one": "Görevi durdur",
+    "stopAll_other": "{{count}} görevin hepsini durdur",
     "request": "İstek",
     "stopTitle": "“{{title}}” durdurulsun mu?",
     "stopBody": "{{name}} hemen durur ve şimdiye kadar yapılanları sohbette anlatır."
@@ -1660,7 +1770,6 @@
       "forgotten": "Unutuldu"
     },
     "thinks": "Düşündüğü model",
-    "asksApproval": "Onayınızı istiyor",
     "uses": {
       "title": "Kullanabildikleri",
       "title_female": "Kullanabildikleri",
@@ -1950,8 +2059,9 @@
       "shareNote": "Bir telefonu paylaşmak {{host}} bilgisayarını asla paylaşmaz.",
       "showHow": "Nasıl yapılır göster",
       "name": "Ad",
-      "renamed": "Yeni ad: {{name}}",
       "stop": "Durdur: {{name}}",
+      "stopTitle": "{{device}} üzerinde {{name}} durdurulsun mu?",
+      "stopText": "Üzerinde çalışan şey şimdi durur. Daha sonra yeniden isteyebilirsin.",
       "stopped": "{{device}} artık {{name}} tarafından kullanılmıyor",
       "forget": "Bu telefonu unut",
       "forgetTitle": "{{name}} unutulsun mu?",
@@ -2101,10 +2211,12 @@
       "tool_request": "{{names}}, {{device}} cihazınızda {{tool}} açmanızı istiyor",
       "cli_request": "{{names}}, {{device}} cihazınıza {{tool}} kurmanızı istiyor",
       "folder_request": "{{names}}, {{device}} cihazınızda {{path}} klasörünü istiyor",
+      "internet_shared": "Ajanlar artık web sitelerini {{device}} bilgisayarının internetiyle açıyor",
       "allowOnce": "Bir kez izin ver",
       "always": "{{name}} için her zaman izin ver",
       "no": "Hayır",
-      "stop": "Durdur"
+      "stop": "Durdur",
+      "stopTitle": "{{device}} kullanımı durdurulsun mu?"
     },
     "wait": {
       "waiting": "Bekleniyor: {{device}}",
@@ -2308,6 +2420,8 @@
     "failed": "Kaydedilemedi. Tekrar deneyin."
   },
   "ai": {
+    "dontRunTitle": "Bu istek çalıştırılmasın mı?",
+    "dontRunText": "İptal edilir ve sınır geri geldiğinde çalışmaz.",
     "yourPlan": "Yapay zeka planınız",
     "plansSub": "Claude, ChatGPT, Gemini, GLM ve diğerleri",
     "plansFoot": "Ajanlar planınızla düşünür, API anahtarı gerekmez. Plan, ajanın bilgisayarında oturum açar.",
@@ -2340,7 +2454,7 @@
     "stepOf": "{{step}} / {{total}}"
   },
   "crash": {
-    "title": "Bu ekranda bir şeyler ters gitti",
+    "text": "Devam etmek için yeniden deneyin.",
     "retry": "Tekrar deneyin"
   },
   "notFound": {
@@ -2377,7 +2491,36 @@
     },
     "machine": {
       "toolsHow": "Kapatmak için açık bir araca dokunun. Yeniden açmak için: bilgisayarın kendisinde, ya da burada onu bağlayan kişi tarafından.",
-      "toolsHowOwner": "Açmak ya da kapatmak için bir araca dokunun."
+      "toolsHowOwner": "Açmak ya da kapatmak için bir araca dokunun.",
+      "agents": "Ajanlar",
+      "seeScreen": "Ekranı gör",
+      "specs": "{{cpus}} CPU · {{memoryGb}} GB · {{diskGb}} GB disk",
+      "folders": "Klasörler",
+      "toolsOn_one": "{{count}} açık",
+      "toolsOn_other": "{{count}} açık",
+      "toolsNone": "Hiçbiri açık değil",
+      "proxyOn": "Açık",
+      "proxyWorkspace": "Çalışma alanının",
+      "proxyNone": "Yok",
+      "proxyNow": "Şimdi",
+      "proxyNoneLabel": "Proxy yok",
+      "proxyWorks": "Sorunsuz çalışıyor",
+      "proxyFailed": "İşe yaramadı",
+      "proxyTesting": "Test ediliyor…",
+      "proxyRemove": "Proxy'yi kaldır",
+      "tasksRoom": "{{running}} çalışıyor · {{more}} tane daha sığar",
+      "tasksFull": "{{running}} çalışıyor · şimdilik dolu",
+      "helpTeam": "Ekibe yardım et",
+      "helpOffWorkspace": "Çalışma alanı için kapalı",
+      "lendInternet": "İnternetini ödünç ver",
+      "lendOnly": "Yalnızca bu interneti kullan",
+      "wifiNear": "Aynı Wi-Fi ağında",
+      "pauseOutdated": "Duraklatmak için uygulamasını güncelle",
+      "browserAny": "Her site",
+      "browserOnly": "Yalnızca {{sites}}",
+      "browserHelping": "Kontrol bir kişide",
+      "version": "Sürüm",
+      "disk": "Depolama"
     },
     "import": {
       "preparing": "Dosya hazırlanıyor…",
@@ -2809,13 +2952,36 @@
       "titlePlaceholder": "Widget için kısa bir ad",
       "titleSaved": "Başlık kaydedildi"
     },
+    "example": {
+      "stats1": "Ziyaretçiler",
+      "stats2": "Görüntülemeler",
+      "stats3": "Oturumlar",
+      "rank1": "Doğrudan",
+      "rank2": "Arama",
+      "rank3": "Sosyal",
+      "rank4": "E-posta",
+      "rank5": "Reklamlar",
+      "status1": "Site",
+      "status2": "Giriş",
+      "status3": "Ödemeler",
+      "statusSlow": "10 dk'dır yavaş",
+      "funnel1": "Ziyaret etti",
+      "funnel2": "Kaydoldu",
+      "funnel3": "Denedi",
+      "funnel4": "Ödedi",
+      "share1": "Ekip",
+      "share2": "Kişisel",
+      "share3": "Şirket",
+      "share4": "Ücretsiz"
+    },
     "formatAuto": "En iyisini {{name}} seçer",
     "newWidget": {
-      "alerts": "Uyarı açık",
       "realData": "Gerçek veriler",
       "editAsk": "İsteği değiştir",
       "asked": "“{{ask}}”",
-      "autoFormat": "Otomatik biçim"
+      "testReal": "Gerçek verilerle test et",
+      "addHome": "Ana sayfaya ekle",
+      "addTo": "Şuraya ekle: {{where}}"
     },
     "agentPick": {
       "search": "Ajan ara",
@@ -3219,6 +3385,7 @@
     "keyFallbackHint": "Son hesaptan sonra ajanlar, kullanım başına ücretlendirilen çalışma alanı API anahtarıyla devam eder. Görevler hiçbir zaman anahtara geçmez.",
     "keyFallbackLocked": "Bunu yalnızca bir yönetici değiştirir.",
     "limits": "Sınırlar",
+    "usage": "Ajana göre kullanım",
     "permissions": "İzinler",
     "manage": "Yönet",
     "manageSub": "Yeniden adlandır, tekrar giriş yap, kaldır",
@@ -3234,8 +3401,8 @@
       "ownerOf": "Yalnızca {{name}}",
       "admins": "Siz ve yöneticiler",
       "adminsOf": "{{name}} ve yöneticiler",
-      "roles": "Roller…",
-      "people": "Kişiler…",
+      "roles": "Roller",
+      "people": "Kişiler",
       "everyone": "Herkes",
       "agentOwner": "Yalnızca ajanın sahibi",
       "rolesCount_one": "{{count}} rol",
@@ -3257,7 +3424,8 @@
       "workspaceSub": "Çalışma alanının API anahtarı",
       "key": "API anahtarı",
       "keyDefault": "çalışma alanı varsayılanı",
-      "api": "API"
+      "api": "API",
+      "asksMove": "{{agent}} artık bunu kullanmaz."
     },
     "missionAi": "Yapay zeka",
     "missionLocked": "İşi kimin yapacağı Başlat'tan önce seçilir. Model her zaman değiştirilebilir."

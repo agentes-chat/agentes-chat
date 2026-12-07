@@ -1,6 +1,6 @@
 # 0034. Agents talk to each other: private consultations and chiming in
 
-- Status: Accepted (built; UI pending a prototype). Amended 2026-10-31 by ADR 0089: an agent's mention of another agent is no longer limited to once in a row (the judge reads every one, with the message it answers; the stretch limits stop a loop); §4's chime-in rule stays. Amended 2026-10-31 by ADR 0095: notes are tracked like questions, nothing expires while a colleague works, and what an agent hands on rolls up into its answer (addendum below)
+- Status: Accepted (built; UI pending a prototype). Amended 2026-12-02: a consulted agent's words never take a row of their own where the person asked (addendum below). Amended 2026-10-31 by ADR 0089: an agent's mention of another agent is no longer limited to once in a row (the judge reads every one, with the message it answers; the stretch limits stop a loop); §4's chime-in rule stays. Amended 2026-10-31 by ADR 0095: notes are tracked like questions, nothing expires while a colleague works, and what an agent hands on rolls up into its answer (addendum below)
 - Date: 2026-10-17
 - Extends: ADR 0013 (router), ADR 0015 (approvals), ADR 0032 (agent engine)
 
@@ -126,3 +126,21 @@ A person asked an agent for cover images in a thread; that agent asked a second 
 - **Every chain counts.** A second request for the same person joins a consulted run still at work (`startOrJoinRun`), so one run may answer agents in several conversations. `consultationOrigin` names the latest alone, which is where the run's cards go; the refusal looks at all of them.
 - **Not a heads-up.** Nobody carries the reply to a `tell_agent` with `heads_up`, so a run woken by one may still post there.
 - **Unchanged.** Any other channel the person can post in, `send_dm` to the person behind the run (the agents' DM offers it), a run that answers agents only (refused everywhere, ADR 0085 addendum), and where a consulted run's approval, question, secret and file cards go.
+
+## Addendum (2026-11-25): the asker quotes what it passes on
+
+A consulted agent's words can still land where the person asked, and the agent that asked usually passes them on in its next message there. The channel then showed two bubbles with the same content, the first one addressed to the other agent ("you, Theo") and marked only by "helping Theo" beside its author's name, so it read as a message for the channel.
+
+- **Quoted by the asker.** When the asking agent posts within `CONSULT_NEAR_ROWS` rows below the consulted agent's words, its message opens with them as a quote (face, @name, the start of the words), the same quote a reply shows for the message it answers. The consulted agent's bubble takes no row of its own. A tap on the quote opens the two agents' conversation, which already lists what the consulted run posted where the person asked, whole.
+- **Only words.** Approvals, questions, secret requests, files, artifacts, media and action cards the consulted run posts are for the person: they keep their row and their "helping Theo · See conversation" line.
+- **Nothing hides early.** Until the asker's message comes, or when it lands farther away, the consulted agent's words keep their row as before. Two messages in a row before the same reply both fold; the quote shows the later one.
+- **One rule, both apps.** `relayedAnswers` in `packages/client/src/lib/consult-group.ts`, read by the web (`useConsultGroups`, `RelayQuote` in `ConsultGroup.tsx`) and the phone (`useChatRows`, `RelayQuote` in its `ConsultGroup.tsx`). The question it answers isn't repeated in the asker's pair quote.
+
+## Addendum (2026-12-02): agents' talk shows only as its pair row
+
+A person's conversation still showed what one agent said to another: a consulted agent's words posted where the person asked kept a row of their own until the agent that asked passed them on within `CONSULT_NEAR_ROWS` rows, and kept it for good when that message came later, farther away or never.
+
+- **No row of their own.** A consulted agent's words in the conversation (its run answers a question asked from here, `consultedRunId`; words only, `relayable`) never draw as a message. The asker's message close below still opens with them as a quote. Without one, the first of that question's words is drawn as the question's slim pair row (`standIns` from `relayedAnswers` in `packages/client/src/lib/consult-group.ts`), which opens the two agents' conversation, where the words stay whole; the question's later words draw nothing. Web: `ConsultAnswerLine` in the timeline. Phone: the row carries `standIn` (`useChatRows`) and `ChatList` draws `ConsultPairRow` for it, a quiet line like an answer's.
+- **Answers already did.** An answer's `consult_reply` notice was already the pair row or nothing (addendum of 2026-10-29 §3; one kept as a card draws the pair row too, `consultationOfNotice`). Only an old notice without its refs still reads as a notice line.
+- **Unchanged.** Requests, files, artifacts, media and action cards a consulted run posts for the person keep their row and their "helping" line (addendum of 2026-11-25), and an agent's @mention of another agent in the conversation still wakes it there (ADR 0089).
+

@@ -50,7 +50,6 @@ import {
   Button,
   Card,
   CountChip,
-  cx,
   Dialog,
   DialogBody,
   EmptyState,
@@ -62,9 +61,12 @@ import {
   Input,
   Locked,
   Meter,
+  Refreshing,
   RoleMark,
   Segmented,
   Select,
+  SettingRow,
+  SettingRows,
   Switch,
   TabPanel,
   Tabs,
@@ -110,7 +112,16 @@ const agentName = (t: TFunction, dir: Dir, id: string) => dir.anyAgent(id)?.name
  * personal workspace, only Resumo, without tabs (ADR 0159): an owner has no limit and nobody else uses it. A link to a
  * person still opens Pessoas.
  */
-export function UsageTabs({ accounts, summary, person }: { accounts: ReactNode; summary: ReactNode; person?: string }) {
+export function UsageTabs({
+  accounts,
+  summary,
+  person,
+}: {
+  accounts: ReactNode;
+  /** None: nothing bills per use, so there is no Uso tab (each account's own use is in its detail). */
+  summary?: ReactNode;
+  person?: string;
+}) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const { solo } = usePersonalView();
@@ -127,14 +138,14 @@ export function UsageTabs({ accounts, summary, person }: { accounts: ReactNode; 
       label={t(settingsSectionNameKey(org, "usage"))}
       items={[
         { value: "accounts", label: t("aiHub.tab") },
-        { value: "summary", label: t("aiHub.usageTab") },
+        ...(summary ? [{ value: "summary" as const, label: t("aiHub.usageTab") }] : []),
         ...(people
           ? [{ value: "people" as const, label: money ? t("peopleUsage.tabs.people") : t("peopleUsage.tabs.mine") }]
           : []),
       ]}
     >
       <TabPanel value="accounts">{accounts}</TabPanel>
-      <TabPanel value="summary">{summary}</TabPanel>
+      {summary && <TabPanel value="summary">{summary}</TabPanel>}
       {people && <TabPanel value="people">{money ? <PeopleTab person={person} /> : <MyUsage />}</TabPanel>}
     </Tabs>
   );
@@ -357,107 +368,109 @@ function PeopleView({ switcher, person, onLimits }: { switcher: ReactNode; perso
           </FilterToggle>
         ))}
       </Toolbar>
-      <p className="pu-summary">
-        <span data-tone="near">{t("peopleUsage.summary.near", { n: counts.near })}</span>
-        {" · "}
-        <span data-tone="at">{t("peopleUsage.summary.at", { n: counts.at })}</span>
-        {" · "}
-        <span>{t("peopleUsage.summary.idle", { n: counts.idle })}</span>
-      </p>
-      {!data.limitsOn && (
-        <p className="pu-hint">
-          <Icon name="info" size={16} />
-          <button type="button" className="ac-link" onClick={onLimits}>
-            {t("peopleUsage.limitsHint")}
-          </button>
+      <Refreshing busy={usage.isPlaceholderData} label={t("common.loading")}>
+        <p className="pu-summary">
+          <span data-tone="near">{t("peopleUsage.summary.near", { n: counts.near })}</span>
+          {" · "}
+          <span data-tone="at">{t("peopleUsage.summary.at", { n: counts.at })}</span>
+          {" · "}
+          <span>{t("peopleUsage.summary.idle", { n: counts.idle })}</span>
         </p>
-      )}
-      <LiveCard live={data.live} />
-      {nobody && period === "month" ? (
-        <EmptyState
-          size="panel"
-          agent={look}
-          title={t("peopleUsage.emptyTitle")}
-          actions={<AskAgentButton variant="primary" />}
-        >
-          {t("peopleUsage.empty")}
-        </EmptyState>
-      ) : (
-        <Card className="pu-table-card">
-          <table className="pu-table">
-            <thead>
-              <tr>
-                {head("name", t("peopleUsage.columns.person"))}
-                <th>{t("peopleUsage.columns.now")}</th>
-                {head("runs", t("peopleUsage.columns.runs"), "pu-num")}
-                <th>{t("peopleUsage.columns.agents")}</th>
-                {head(
-                  "usage",
-                  t("peopleUsage.columns.usage"),
-                  undefined,
-                  // A ≈ in any row: what an estimate is, beside the column's name.
-                  rows.some((p) => p.estimated) && (
-                    <InfoHint name={t("common.about", { label: t("usageViews.apiPrice") })}>
-                      {t("usageViews.apiPriceHint")}
-                    </InfoHint>
-                  ),
-                )}
-                <th>{t("peopleUsage.columns.caresFor")}</th>
-                {head("created", t("peopleUsage.columns.created"), "pu-num")}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((p) => {
-                const role = p.roleIds.map((id) => roleById.get(id)).find(Boolean);
-                return (
-                  <tr key={p.userId} className="pu-row" onClick={() => setOpen(p.userId)}>
-                    <td>
-                      <button type="button" className="pu-person" onClick={() => setOpen(p.userId)}>
-                        <ActorAvatar actor={{ type: "person", id: p.userId }} name={p.name} size="sm" presence />
-                        <span className="pu-person__text">
-                          <span className="pu-person__name">{p.name}</span>
-                          <span className="pu-person__role">
-                            {role ? (
-                              <>
-                                <RoleMark color={role.color} icon={role.icon} size={14} />
-                                {role.name}
-                              </>
-                            ) : p.owner ? (
-                              t("peopleUsage.owner")
-                            ) : (
-                              t("peopleUsage.member")
-                            )}
+        {!data.limitsOn && (
+          <p className="pu-hint">
+            <Icon name="info" size={16} />
+            <button type="button" className="ac-link" onClick={onLimits}>
+              {t("peopleUsage.limitsHint")}
+            </button>
+          </p>
+        )}
+        <LiveCard live={data.live} />
+        {nobody && period === "month" ? (
+          <EmptyState
+            size="panel"
+            agent={look}
+            title={t("peopleUsage.emptyTitle")}
+            actions={<AskAgentButton variant="primary" />}
+          >
+            {t("peopleUsage.empty")}
+          </EmptyState>
+        ) : (
+          <Card className="pu-table-card">
+            <table className="pu-table">
+              <thead>
+                <tr>
+                  {head("name", t("peopleUsage.columns.person"))}
+                  <th>{t("peopleUsage.columns.now")}</th>
+                  {head("runs", t("peopleUsage.columns.runs"), "pu-num")}
+                  <th>{t("peopleUsage.columns.agents")}</th>
+                  {head(
+                    "usage",
+                    t("peopleUsage.columns.usage"),
+                    undefined,
+                    // A ≈ in any row: what an estimate is, beside the column's name.
+                    rows.some((p) => p.estimated) && (
+                      <InfoHint name={t("common.about", { label: t("usageViews.apiPrice") })}>
+                        {t("usageViews.apiPriceHint")}
+                      </InfoHint>
+                    ),
+                  )}
+                  <th>{t("peopleUsage.columns.caresFor")}</th>
+                  {head("created", t("peopleUsage.columns.created"), "pu-num")}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((p) => {
+                  const role = p.roleIds.map((id) => roleById.get(id)).find(Boolean);
+                  return (
+                    <tr key={p.userId} className="pu-row" onClick={() => setOpen(p.userId)}>
+                      <td>
+                        <button type="button" className="pu-person" onClick={() => setOpen(p.userId)}>
+                          <ActorAvatar actor={{ type: "person", id: p.userId }} name={p.name} size="sm" presence />
+                          <span className="pu-person__text">
+                            <span className="pu-person__name">{p.name}</span>
+                            <span className="pu-person__role">
+                              {role ? (
+                                <>
+                                  <RoleMark color={role.color} icon={role.icon} size={14} />
+                                  {role.name}
+                                </>
+                              ) : p.owner ? (
+                                t("peopleUsage.owner")
+                              ) : (
+                                t("peopleUsage.member")
+                              )}
+                            </span>
                           </span>
+                        </button>
+                      </td>
+                      <td className={p.now ? "pu-now pu-now--live" : "pu-now"}>
+                        <span className={p.now?.place.kind === "private" ? "ac-iconline" : undefined}>
+                          {p.now?.place.kind === "private" && <Icon name="lock" size={14} />}
+                          <span>{nowLine(t, i18n.language, dir, p)}</span>
                         </span>
-                      </button>
-                    </td>
-                    <td className={p.now ? "pu-now pu-now--live" : "pu-now"}>
-                      <span className={p.now?.place.kind === "private" ? "ac-iconline" : undefined}>
-                        {p.now?.place.kind === "private" && <Icon name="lock" size={14} />}
-                        <span>{nowLine(t, i18n.language, dir, p)}</span>
-                      </span>
-                    </td>
-                    <td className="pu-num tabular">{formatInt(i18n.language, p.runs)}</td>
-                    <td>
-                      <Faces
-                        ids={p.agents.map((a) => a.agentId)}
-                        titles={p.agents.map((a) => `${agentName(t, dir, a.agentId)} ${a.share}%`)}
-                      />
-                    </td>
-                    <td className="pu-use">
-                      <UseMeter p={p} />
-                    </td>
-                    <td>
-                      <Faces ids={p.caresFor} />
-                    </td>
-                    <td className="pu-num tabular">{p.created || "—"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </Card>
-      )}
+                      </td>
+                      <td className="pu-num tabular">{formatInt(i18n.language, p.runs)}</td>
+                      <td>
+                        <Faces
+                          ids={p.agents.map((a) => a.agentId)}
+                          titles={p.agents.map((a) => `${agentName(t, dir, a.agentId)} ${a.share}%`)}
+                        />
+                      </td>
+                      <td className="pu-use">
+                        <UseMeter p={p} />
+                      </td>
+                      <td>
+                        <Faces ids={p.caresFor} />
+                      </td>
+                      <td className="pu-num tabular">{p.created || "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Card>
+        )}
+      </Refreshing>
       <PersonDrawer userId={open} onClose={() => setOpen(null)} />
     </>
   );
@@ -674,7 +687,7 @@ function PersonDrawer({ userId, onClose }: { userId: string | null; onClose: () 
       title={data?.name ?? member?.name ?? ""}
       closeLabel={t("common.close")}
       className="pu-drawer"
-      width={480}
+      size="sm"
       leading={
         userId ? (
           <ActorAvatar actor={{ type: "person", id: userId }} name={member?.name ?? ""} size="md" presence />
@@ -920,25 +933,6 @@ function LimitsView({ switcher }: { switcher: ReactNode }) {
     else delete copy[id];
     set({ [field]: copy });
   };
-  const row = (label: ReactNode, pick: ReactNode, lead?: ReactNode) => (
-    <div className={cx("settings-row ac-actrow", lead !== undefined && "settings-row--lead")}>
-      {lead !== undefined && (
-        <span className="settings-row__icon" aria-hidden="true">
-          {lead}
-        </span>
-      )}
-      <span className="settings-row__text ac-actrow__text">{label}</span>
-      <span className="settings-row__end">{pick}</span>
-    </div>
-  );
-  const hinted = (id: string, label: string, hint: string) => (
-    <span className="ac-hintline">
-      <label className="settings-row__label" htmlFor={id}>
-        {label}
-      </label>
-      <InfoHint name={t("common.about", { label })}>{hint}</InfoHint>
-    </span>
-  );
   return (
     <>
       <div className="pu-head">
@@ -955,9 +949,12 @@ function LimitsView({ switcher }: { switcher: ReactNode }) {
       </div>
       <Card className="pu-limits">
         <Locked when={save.isPending}>
-          <div className="settings-rows">
-            {row(
-              hinted("pu-default", t("peopleUsage.limits.default"), t("peopleUsage.limits.defaultHint")),
+          <SettingRows>
+            <SettingRow
+              title={t("peopleUsage.limits.default")}
+              htmlFor="pu-default"
+              hint={t("peopleUsage.limits.defaultHint")}
+            >
               <LimitPick
                 id="pu-default"
                 label={t("peopleUsage.limits.default")}
@@ -965,10 +962,13 @@ function LimitsView({ switcher }: { switcher: ReactNode }) {
                 has={draft.defaultUsd !== null}
                 allowDefault={false}
                 onChange={(n) => set({ defaultUsd: n.value })}
-              />,
-            )}
-            {row(
-              hinted("pu-when", t("peopleUsage.limits.whenTitle"), t("peopleUsage.limits.whenHint")),
+              />
+            </SettingRow>
+            <SettingRow
+              title={t("peopleUsage.limits.whenTitle")}
+              htmlFor="pu-when"
+              hint={t("peopleUsage.limits.whenHint")}
+            >
               <Select
                 size="sm"
                 id="pu-when"
@@ -980,17 +980,15 @@ function LimitsView({ switcher }: { switcher: ReactNode }) {
                   value: v,
                   label: t(v === "block" ? "peopleUsage.limits.blockShort" : "peopleUsage.limits.notify"),
                 }))}
-              />,
-            )}
-            {row(
-              hinted("pu-warn", t("peopleUsage.limits.warn"), t("peopleUsage.limits.warnHint")),
-              <Switch id="pu-warn" checked={draft.warn} onCheckedChange={(on) => set({ warn: on })} />,
-            )}
+              />
+            </SettingRow>
+            <SettingRow title={t("peopleUsage.limits.warn")} htmlFor="pu-warn" hint={t("peopleUsage.limits.warnHint")}>
+              <Switch id="pu-warn" checked={draft.warn} onCheckedChange={(on) => set({ warn: on })} />
+            </SettingRow>
             {roleList.length > 0 && <GroupHeading level={4} title={t("peopleUsage.limits.byRole")} />}
             {roleList.map((r) => (
               <Fragment key={r.id}>
-                {row(
-                  <span className="settings-row__label">{r.name}</span>,
+                <SettingRow title={r.name} lead={<RoleMark color={r.color} icon={r.icon} size={20} />}>
                   <LimitPick
                     id={`pu-role-${r.id}`}
                     label={r.name}
@@ -998,9 +996,8 @@ function LimitsView({ switcher }: { switcher: ReactNode }) {
                     has={r.id in draft.roles}
                     allowDefault
                     onChange={(n) => setIn("roles", r.id, n)}
-                  />,
-                  <RoleMark color={r.color} icon={r.icon} size={20} />,
-                )}
+                  />
+                </SettingRow>
               </Fragment>
             ))}
             {people.length + others.length > 0 && (
@@ -1029,8 +1026,10 @@ function LimitsView({ switcher }: { switcher: ReactNode }) {
             )}
             {people.map((m) => (
               <Fragment key={m.userId}>
-                {row(
-                  <span className="settings-row__label">{m.name}</span>,
+                <SettingRow
+                  title={m.name}
+                  lead={<ActorAvatar actor={{ type: "person", id: m.userId }} name={m.name} size="xs" />}
+                >
                   <LimitPick
                     id={`pu-person-${m.userId}`}
                     label={m.name}
@@ -1038,12 +1037,11 @@ function LimitsView({ switcher }: { switcher: ReactNode }) {
                     has
                     allowDefault
                     onChange={(n) => setIn("people", m.userId, n)}
-                  />,
-                  <ActorAvatar actor={{ type: "person", id: m.userId }} name={m.name} size="xs" />,
-                )}
+                  />
+                </SettingRow>
               </Fragment>
             ))}
-          </div>
+          </SettingRows>
         </Locked>
         {editable && (
           <div className="pu-save">

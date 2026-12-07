@@ -14,14 +14,14 @@ import { artifactPlace } from "@agenteschat/client/lib/drive";
 import { joinNames } from "@agenteschat/client/lib/format";
 import type { OpenTarget } from "@agenteschat/client/lib/notifications";
 import { Icon } from "@agenteschat/ui";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useMaybeArtifactViewer } from "@/components/artifacts/viewer-context";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { TYPED_VALUES } from "@/i18n";
-import { openLivePage } from "./open";
+import { useOpenLive } from "./open";
 import { aboutParts, aboutWords, revealOnOpen, useFileTalk } from "./talk";
 import "./talk.css";
 
@@ -78,7 +78,7 @@ export function LiveQuoteBar({
 export function LiveRefLine({ liveRef }: { liveRef: LiveRef }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const navigate = useNavigate();
+  const openLive = useOpenLive();
   const api = useApi();
   const talk = useFileTalk();
   const viewer = useMaybeArtifactViewer();
@@ -92,7 +92,7 @@ export function LiveRefLine({ liveRef }: { liveRef: LiveRef }) {
     if (liveRef.selection) revealOnOpen(liveRef.artifactId, liveRef.selection);
     // A picture, a video or a PDF opens in the viewer with its comments, at this one (ADR 0208).
     if (viewer && isMediaKind(liveRef.kind)) viewer.open(liveRef.artifactId, undefined, undefined, {});
-    else openLivePage(navigate, org.id, liveRef.artifactId);
+    else openLive(liveRef.artifactId);
   };
   return (
     <button
@@ -146,7 +146,12 @@ export function useMadeFrom(artifact: Artifact | null | undefined): MadeFrom | n
     if (aud.kind === "channel") place = t("live.shell.meta.inChannel", { channel: aud.name });
     else if (aud.kind === "dm") {
       if (aud.between?.length) {
-        place = t("live.shell.meta.between", { names: joinNames(aud.between.map(dir.authorName), t) });
+        place = t("live.shell.meta.between", {
+          names: joinNames(
+            aud.between.map((a) => dir.authorName(a)),
+            t,
+          ),
+        });
       } else {
         // The DM's other side as its maker sees it: the agent made it in the DM with me, so it's my conversation.
         const other: ArtifactAuthor | null =

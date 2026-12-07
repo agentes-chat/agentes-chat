@@ -412,6 +412,8 @@ export interface CodeSessionView {
   local: boolean;
   pr: { number: number; url: string | null } | null;
   stat: { files: number; added: number; removed: number; at: string | null };
+  /** The plan its CLI keeps, pinned on top of the session (§14); null until it keeps one. */
+  plan: schema.CodeSessionPlan | null;
   /** What it is doing now, for the list: preparing, failed, working (a live run), waiting (on this person), idle. */
   work: "preparing" | "failed" | "working" | "waiting" | "idle";
   createdBy: string | null;
@@ -459,6 +461,7 @@ function viewOf(
     local: isLocalSession(row),
     pr: row.prNumber ? { number: row.prNumber, url: row.prUrl } : null,
     stat: { files: row.files, added: row.added, removed: row.removed, at: row.statAt?.toISOString() ?? null },
+    plan: row.plan ?? null,
     work,
     createdBy: row.createdBy,
     createdAt: row.createdAt.toISOString(),
@@ -651,7 +654,7 @@ export async function createCodeSession(
   const agent = await getAgentCached(deps.db, orgId, input.agentId);
   if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
   // A session is the agent's work for whoever opens it: only someone it answers opens one (`canTalkTo`).
-  if (!canTalkTo(agent, userId, speakerOf(membership))) throw await audienceError(deps.db, agent);
+  if (!canTalkTo(agent, userId, speakerOf(membership))) throw await audienceError(deps.db, agent, userId);
   if (!agent.machineId)
     throw new ValidationError("This agent has no computer", "code_session.no_computer", { agent: agent.name });
   if (!(await worksInSessions(deps.db, agent)))
@@ -1343,6 +1346,21 @@ export async function codeSessionOnBranch(
   return row ?? null;
 }
 
+/**
+ * Keeps the plan its CLI wrote in the session whose conversation is `channelId` (§14): the whole list each time, as
+ * the CLI sends it. The same list again changes nothing.
+ */
+export async function recordCodeSessionPlan(
+  deps: Pick<CodeSessionDeps, "db" | "pubsub">,
+  orgId: string,
+  channelId: string,
+  items: schema.CodeSessionPlanItem[],
+) {
+  const row = await codeSessionOfChannel(deps.db, orgId, channelId);
+  if (!row || row.archivedAt || JSON.stringify(row.plan?.items ?? null) === JSON.stringify(items)) return row;
+  return setSession(deps, row, { plan: { items, at: new Date().toISOString() } });
+}
+
 /** Records the pull request opened from the session's branch (the agent's `open_pull_request`, or GitHub's event). */
 export async function recordCodeSessionPr(
   deps: Pick<CodeSessionDeps, "db" | "pubsub">,
@@ -1721,7 +1739,7 @@ export async function saveCodeSessionFile(
   // A save is a change the person could ask the agent for: someone it doesn't answer reads the session, no more.
   const writer = await getAgentCached(deps.db, row.orgId, row.agentId);
   if (writer && !canTalkTo(writer, userId, speakerOf(await getMembership(deps.db, userId, orgId))))
-    throw await audienceError(deps.db, writer);
+    throw await audienceError(deps.db, writer, userId);
   const { path, content } = input;
   if (!codeFilePathOk(path))
     throw new ValidationError("A path inside the worktree is needed", "code_session.file_path");

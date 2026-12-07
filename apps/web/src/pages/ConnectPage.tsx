@@ -1,6 +1,7 @@
 import type { Machine } from "@agenteschat/client";
-import { ApiError, useConfirmDevice, useDenyDevice, useMachineDevice, useMe } from "@agenteschat/client";
+import { ApiError, useAuthConfig, useConfirmDevice, useDenyDevice, useMachineDevice, useMe } from "@agenteschat/client";
 import { workspaceLabel, workspaceNotes } from "@agenteschat/client/lib/deletion";
+import { joinLends, lendsInternet, shareInternetHint } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { computerKind, formatUserCode, locationText } from "@agenteschat/client/lib/machines";
@@ -15,16 +16,16 @@ import {
   Input,
   Locked,
   Select,
+  SettingRow,
   Switch,
 } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CenteredLayout } from "@/components/AuthLayout";
-import { useUpdateComputer } from "@/components/devices/queries";
+import { useDevices, useUpdateComputer } from "@/components/devices/queries";
 import { LoadingLine } from "@/components/Loading";
 import { osOf } from "@/components/machine-bits";
-import { PrefRow } from "@/components/NoticePrefs";
 
 /** A code the server no longer knows: expired, used, denied or never made. */
 export const isGoneCode = (error: unknown) =>
@@ -47,6 +48,7 @@ type Outcome =
 export function ConnectPage({ code }: { code: string }) {
   const { t, i18n } = useTranslation();
   const me = useMe();
+  const auth = useAuthConfig();
   const device = useMachineDevice(code);
   const confirm = useConfirmDevice();
   const deny = useDenyDevice();
@@ -56,10 +58,20 @@ export function ConnectPage({ code }: { code: string }) {
   const [name, setName] = useState("");
   /** "Help when the team's computer is full or away" (`spill.own`): on, as a new computer's is, unless turned off here. */
   const [help, setHelp] = useState(true);
+  /**
+   * Its internet for the computers that borrow it (ADR 0237): as the server starts it unless changed here. This page
+   * confirms Terminal installs (the app confirms its own), and where the server lends one on Linux is a server box,
+   * which borrows instead (`joinLends`). Null: left as it starts.
+   */
+  const [lendSet, setLend] = useState<boolean | null>(null);
+  const list = useDevices(orgId ?? "", false, !!orgId).data;
+  const lends = lendsInternet(list);
   const [outcome, setOutcome] = useState<Outcome>(null);
   const [expired, setExpired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const request = device.data;
+  const lendDefault = joinLends(list, request?.os ?? "");
+  const lend = lendSet ?? lendDefault;
   const reconnect =
     request?.reconnect && orgs.some((o) => o.id === request.reconnect?.orgId) ? request.reconnect : null;
 
@@ -208,7 +220,12 @@ export function ConnectPage({ code }: { code: string }) {
                 onSuccess: (machine) => {
                   // A new computer's switch, said either way: on, it starts installing the CLIs their agents need
                   // there. A reconnected one keeps what its owner chose.
-                  if (!reconnect) spill.mutate({ id: machine.id, spill: { own: help } });
+                  if (!reconnect)
+                    spill.mutate({
+                      id: machine.id,
+                      spill: { own: help },
+                      ...(lends && lend !== lendDefault ? { shareInternet: lend } : {}),
+                    });
                   setOutcome({
                     kind: "confirmed",
                     machine,
@@ -245,6 +262,12 @@ export function ConnectPage({ code }: { code: string }) {
             </span>
           </div>
           <Alert tone="neutral">{t("connect.warning")}</Alert>
+          {/* One runner connection serves one workspace: confirming it in another takes it from the one it is in. */}
+          {request.connected && request.connected.orgId !== (reconnect?.orgId ?? orgId) && (
+            <Alert tone="neutral" icon="computer">
+              {t("connect.movesAway")}
+            </Alert>
+          )}
           {reconnect ? (
             <p className="small muted" style={{ margin: 0 }}>
               {t("connect.reconnectIn", { org: reconnect.orgName })}
@@ -273,13 +296,18 @@ export function ConnectPage({ code }: { code: string }) {
               >
                 <Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
               </Field>
-              <PrefRow
-                id="connect-spill"
-                icon="bolt"
-                label={t("devices.spillOwn")}
-                hint={t("devices.spillOwnHint")}
-                control={<Switch checked={help} onCheckedChange={setHelp} />}
-              />
+              <SettingRow id="connect-spill" title={t("devices.spillOwn")} hint={t("devices.spillOwnHint")}>
+                <Switch checked={help} onCheckedChange={setHelp} />
+              </SettingRow>
+              {lends && (
+                <SettingRow
+                  id="connect-internet"
+                  title={t("devices.shareInternet")}
+                  hint={shareInternetHint(t, auth.data)}
+                >
+                  <Switch checked={lend} onCheckedChange={setLend} />
+                </SettingRow>
+              )}
             </Locked>
           )}
           {error && <Alert>{error}</Alert>}
