@@ -38063,6 +38063,21 @@
   "toolNames.label.move_file_or_folder": {
     "value": "Move file"
   },
+  "toolNames.label.update_file_put": {
+    "value": "Rename file"
+  },
+  "toolNames.label.upload_update_file": {
+    "value": "Upload a new version of a file"
+  },
+  "toolNames.label.trash_file": {
+    "value": "Move file to the trash"
+  },
+  "toolNames.label.untrash_file": {
+    "value": "Restore file from the trash"
+  },
+  "toolNames.label.google_drive_delete_folder_or_file_action": {
+    "value": "Delete file for good"
+  },
   "toolNames.label.copy_item": {
     "value": "Copy file"
   },
