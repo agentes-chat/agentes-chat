@@ -170,7 +170,9 @@ export function RuleChoiceCardView({ message, card }: { message: Message; card: 
               <li key={c.line} className="proposal-row">
                 <span className="proposal-row__who">
                   {c.agentIds.map((id) => (
-                    <ActorWho key={id} actor={{ type: "agent", id }} name={nameOf(id)} size="sm" />
+                    <span key={id}>
+                      <ActorWho actor={{ type: "agent", id }} name={nameOf(id)} size="sm" />
+                    </span>
                   ))}
                 </span>
                 <span className="proposal-change">{inlineWords(c.line, "rule")}</span>

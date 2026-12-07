@@ -369,7 +369,9 @@
 .rq__wt small {
   overflow-wrap: anywhere;
 }
-.rq__wt b {
+/* The thing it is about, and who says each line (a rule card's agents). */
+.rq__wt b,
+.proposal-row__who {
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
@@ -566,15 +568,6 @@ html:not([data-pointer]) .rq__more:focus-visible {
  * main action a capsule in that color, the others (Decline, Refuse, Skip) their words alone, all 30 tall at their
  * words' width from the card's left, 8 apart. The look is the kit's Button; the ⋯ beside them keeps its own.
  */
-/* A choice in an agent's own words (a rule card's version) can be longer than a narrow card: it wraps, never cut. */
-.rq__foot > .ac-btn--tint {
-  height: auto;
-  min-height: 30px;
-  padding-block: 5px;
-  border-radius: 15px;
-  line-height: 20px;
-  white-space: normal;
-}
 /* On a phone a lone button with nothing else to press takes the footer's width (rule 23), the time left under it at
    the end. One main button beside ghosts (Depois, or a waiting card's Lembrar depois and Concluído after it) grows into
    their row and they keep their place there; two main buttons keep their widths. An agent asking a person keeps its
