@@ -132,7 +132,7 @@ test("toTurns: a line the server posted in the agent's name reads as its own, wi
     "[You posted the message above on your own: your daily summary card ('Resumo do dia'), on its schedule. It is yours: asked about it, explain it; never say you didn't send it.]",
   );
   expect(turns[3]?.content).toBe("I'll write less often.");
-  expect(String(turns[4]?.content)).toContain("you slowed your daily summary down by yourself: 3 in a row went unread");
+  expect(String(turns[4]?.content)).toContain("your daily summary slowed down a step by itself after 3 in a row went unread");
   expect(String(turns[4]?.content)).toEndWith("[Ana]: what daily summaries?");
   expect(turns[5]?.content).toBe("The card.");
   expect(turns[6]?.content).toBe("[Ana]: ok");

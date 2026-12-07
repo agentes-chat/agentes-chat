@@ -105,7 +105,7 @@ export async function postFromLodi(
 const AUTO_POSTS: Record<string, string> = {
   // Mirrors `judgeCards` (IGNORED_TO_SLOW, PACES) and `set_team_week`'s `as_before`.
   lodi_slowed:
-    "you slowed your daily summary down by yourself: 3 in a row went unread or with nothing done on them, so it comes every two days now, then weekly, while what needs them still comes that day. 'Keep it daily' (set_team_week as_before) puts it back to daily for good; set_team_week also moves or stops it",
+    "your daily summary slowed down a step by itself after 3 in a row went unread or with nothing done on them (daily, then every two days, then weekly); what needs them still comes that day. 'Keep it daily' (set_team_week as_before) puts it back to daily for good; set_team_week also moves or stops it",
   weekly_check_stopped:
     "you stopped their weekly check routine, since your weekly card does its job now; they may ask for it back",
   weekly_check_stoppedDaily:

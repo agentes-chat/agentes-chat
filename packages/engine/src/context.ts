@@ -3022,8 +3022,9 @@ export function toTurns(
       if (last && last.role === role) last.parts.push({ id: m.id, text });
       else turns.push({ role, parts: [{ id: m.id, text }] });
     }
-    // Its own sticker or GIF, the files it attached, that the server posted it in its name, someone undoing (or redoing) what this reply did, or its
-    // mention missing an agent that wasn't here: news for the agent, on the people's side.
+    // Its own sticker or GIF, the files it attached, that the server posted it in its name, someone undoing (or
+    // redoing) what this reply did, or its mention missing an agent that wasn't here: news for the agent, on the
+    // people's side.
     const news = own
       ? [
           media ? ownMediaNote(media, names) : "",
