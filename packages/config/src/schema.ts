@@ -248,7 +248,7 @@ export const envVars = {
   DATABASE_STATEMENT_TIMEOUT_MS: {
     schema: z.coerce.number().int().min(0).default(60_000),
     description:
-      "Longest a statement of the server's connections may run before Postgres cancels it with an error, so a stuck query gives its connection back instead of holding it. The few that may rightly take longer (deleting a workspace or a channel, one-off upgrades) lift it for themselves; migrations run on a connection of their own, without it. 0: no limit (the database's own setting).",
+      "Longest a statement of the server's connections may run before Postgres cancels it with an error, so a stuck query gives its connection back instead of holding it. The few that may rightly take longer (deleting or resetting a workspace, deleting a channel or an account, one-off upgrades) lift it for themselves; migrations run on a connection of their own, without it. 0: no limit (the database's own setting).",
     section: "Database",
   },
   DATABASE_LOCK_TIMEOUT_MS: {
