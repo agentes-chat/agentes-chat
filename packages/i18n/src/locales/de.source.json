@@ -16993,9 +16993,6 @@
   "agentPage.overview.nextRun": {
     "value": "next: {{when}}"
   },
-  "agentPage.overview.paused": {
-    "value": "paused"
-  },
   "agentPage.overview.spentOf": {
     "value": "{{spent}} of {{limit}} in {{month}}"
   },
@@ -19323,10 +19320,10 @@
     "value": "Connect {{plan}}"
   },
   "newAgent.brainPick.connectText": {
-    "value": "Needs a {{plan}} key. You add it right after creating the agent."
+    "value": "Needs a key for {{plan}}. You add it right after creating the agent."
   },
   "newAgent.brainPick.needsKey": {
-    "value": "Needs a {{plan}} key"
+    "value": "Needs a key for {{plan}}"
   },
   "newAgent.brainPick.other": {
     "value": "Choose another"
@@ -19476,7 +19473,7 @@
     "value": "Create another agent"
   },
   "newAgent.adminsOnly": {
-    "value": "Only admins and owners create agents. Ask a {{org}} admin."
+    "value": "Only admins and owners create agents. Ask an admin of {{org}}."
   },
   "newAgent.adminsOnlyKeeper": {
     "value": "Ask {{keeper}} to let you create agents."
@@ -19728,7 +19725,7 @@
     "value": "In the chat: @{{handle}} · {{role}}"
   },
   "newAgentCard.handleTaken": {
-    "value": "In the chat: @{{handle}} · there's already a {{name}} here"
+    "value": "In the chat: @{{handle}} · another {{name}} is already here"
   },
   "newAgentCard.handleBlank": {
     "value": "Its @ for the chat comes from the name"
@@ -28721,7 +28718,7 @@
     "value": "{{plan}} key"
   },
   "aiAccounts.add.keyShape": {
-    "value": "That doesn't look like a {{plan}} key. Copy the whole key."
+    "value": "That doesn't look like a key for {{plan}}. Copy the whole key."
   },
   "aiAccounts.add.keySafe": {
     "value": "The key goes encrypted to {{computer}} and stays only there."
@@ -29676,10 +29673,10 @@
     "value": "On the server's computer"
   },
   "voice.local.textHere": {
-    "value": "Parakeet, a {{size}} download. Voice stays on this computer. 25 European languages."
+    "value": "Parakeet, {{size}} to download. Voice stays on this computer. 25 European languages."
   },
   "voice.local.textServer": {
-    "value": "Parakeet, a {{size}} download. Voice stays on this server. 25 European languages."
+    "value": "Parakeet, {{size}} to download. Voice stays on this server. 25 European languages."
   },
   "voice.local.download": {
     "value": "Download and turn on"
@@ -29811,10 +29808,10 @@
     "value": "Your own server"
   },
   "voiceSetup.here.textServer": {
-    "value": "Parakeet, a {{size}} download. Voice stays on this server. 25 European languages."
+    "value": "Parakeet, {{size}} to download. Voice stays on this server. 25 European languages."
   },
   "voiceSetup.here.textHere": {
-    "value": "Parakeet, a {{size}} download. Voice stays on this computer. 25 European languages."
+    "value": "Parakeet, {{size}} to download. Voice stays on this computer. 25 European languages."
   },
   "voiceSetup.here.tooSmall": {
     "value": "Needs 8 GB of memory, and this computer has {{memory}}."
