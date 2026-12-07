@@ -1,4 +1,4 @@
-import { useApi, useAuthConfig, useMe } from "@agenteschat/client";
+import { useAnalyticsPerson, useApi, useAuthConfig } from "@agenteschat/client";
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 
@@ -22,16 +22,12 @@ const viewPath = (fullPath: string) => fullPath.replace(/\/+$/, "") || "/";
  */
 export function useAnalytics() {
   const api = useApi();
-  const cookies = useAuthConfig().data?.productAnalytics ?? null;
-  const me = useMe();
-  const user = me.data?.user;
+  const cookies = useAuthConfig().data?.analytics ?? null;
   // Nothing is decided until `me` answered: calls made meanwhile wait (`createAnalytics`).
-  const personId = me.isPending ? undefined : (user?.id ?? null);
-  const allows = user?.productAnalytics !== false;
+  const { personId, allows, unasked } = useAnalyticsPerson();
   const prefix = cookies?.cookiePrefix;
   const domain = cookies?.cookieDomain ?? null;
   const asks = cookies?.asks === true;
-  const unasked = user?.productAnalyticsAsk === true;
   useEffect(() => {
     if (!prefix || personId === undefined) return;
     let gone = false;

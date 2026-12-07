@@ -5,7 +5,7 @@ import {
   type NativeKey,
   type NativeStorage,
 } from "@agenteschat/analytics/native";
-import { type ApiClient, useApi, useAuthConfig, useMe } from "@agenteschat/client";
+import { type ApiClient, useAnalyticsPerson, useApi, useAuthConfig } from "@agenteschat/client";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import { useGlobalSearchParams, useSegments } from "expo-router";
@@ -62,13 +62,9 @@ export function useAnalytics() {
     api = current;
   }, [current]);
   const config = useAuthConfig().data;
-  const collects = config ? Boolean(config.productAnalytics) : undefined;
-  const asks = config?.productAnalytics?.asks === true;
-  const me = useMe();
-  const user = me.data?.user;
-  const personId = me.isPending ? undefined : (user?.id ?? null);
-  const allows = user?.productAnalytics !== false;
-  const unasked = user?.productAnalyticsAsk === true;
+  const collects = config ? Boolean(config.analytics) : undefined;
+  const asks = config?.analytics?.asks === true;
+  const { personId, allows, unasked } = useAnalyticsPerson();
   useEffect(() => {
     if (collects === undefined || personId === undefined) return;
     const person = personId ? { id: personId, allows, unasked } : null;

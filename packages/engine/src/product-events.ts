@@ -277,12 +277,15 @@ export async function enqueueAnalyticsDelete(tx: Executor, userId: string) {
   await enqueue(tx, { orgId: null, kind: PRODUCT_DELETE_JOB, payload: { ...payload }, maxAttempts: DELETE_ATTEMPTS });
 }
 
-/** The `PRODUCT_DELETE_JOB` handler: one `delete` call, refused and retried as the events are. */
+/**
+ * The `PRODUCT_DELETE_JOB` handler: one `delete` call. Unlike an event it isn't dropped when the collector refuses it (a
+ * wrong key, a collector switched off or from before `delete`) or when none is set any more: the job tries again.
+ */
 export async function sendProductDelete(
   sender: ProductAnalyticsSender | null | undefined,
   payload: ProductDeletePayload,
 ): Promise<void> {
-  await sender?.send([
+  const answer = await sender?.send([
     {
       type: "delete",
       messageId: payload.id,
@@ -291,4 +294,5 @@ export async function sendProductDelete(
       context: { traits: { email: payload.email }, library: { name: ANALYTICS_LIBRARY } },
     },
   ]);
+  if (answer !== "sent") throw new Error(`product analytics: a delete didn't go (${answer ?? "no collector"})`);
 }

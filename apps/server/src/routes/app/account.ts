@@ -218,7 +218,7 @@ const Me = z
       }),
       productAnalytics: z.boolean().openapi({
         description:
-          "Their apps track product analytics where the server collects it (`auth-config`'s `productAnalytics`): what they chose (`PUT /me/product-analytics`), else on, but off where the law asks first.",
+          "Their apps track product analytics where the server collects it (`auth-config`'s `analytics`): what they chose (`PUT /me/product-analytics`), else on, but off where the law asks first.",
       }),
       productAnalyticsAsk: z.boolean().openapi({
         description:
@@ -494,7 +494,7 @@ export function accountRoutes(deps: AppDeps) {
                 description:
                   "The same for the phone app (`SENTRY_MOBILE_DSN`, else `SENTRY_WEB_DSN`); `release` is the server's, the app files its reports under its own.",
               }),
-            productAnalytics: z
+            analytics: z
               .object({
                 cookiePrefix: z.string(),
                 cookieDomain: z.string().nullable(),
@@ -563,7 +563,7 @@ export function accountRoutes(deps: AppDeps) {
           desktopErrorReports: reportsTo(config.SENTRY_DESKTOP_DSN ?? config.SENTRY_WEB_DSN),
           mobileErrorReports: reportsTo(config.SENTRY_MOBILE_DSN ?? config.SENTRY_WEB_DSN),
           // Whether it is on and the cookies' names, never where it goes nor its key: the apps send to this server alone.
-          productAnalytics: analytics && {
+          analytics: analytics && {
             cookiePrefix: analytics.cookiePrefix,
             cookieDomain: analytics.cookieDomain,
             asks: asksFirst(c.req.raw.headers),
@@ -1024,7 +1024,7 @@ export function accountRoutes(deps: AppDeps) {
       security,
       summary: "Turn product analytics off or on",
       description:
-        "Whether this server collects product analytics about you where it has it (`auth-config`'s `productAnalytics`): the screens you open and a few things you do in the apps and the workspaces, under your account's id, with its e-mail and language. Until you choose, it is on, but off where the law asks first; the choice follows the account on every device.",
+        "Whether this server collects product analytics about you where it has it (`auth-config`'s `analytics`): the screens you open and a few things you do in the apps and the workspaces, under your account's id, with its e-mail and language. Until you choose, it is on, but off where the law asks first; the choice follows the account on every device.",
       request: { body: body(z.object({ on: z.boolean() })) },
       responses: { 204: noContent[204], ...errors },
     }),

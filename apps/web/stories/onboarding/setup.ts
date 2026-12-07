@@ -86,7 +86,7 @@ export const newcomer = (cloud = false) => {
 export const usageNoted = (ask: boolean) => {
   const state = newcomer();
   state.authConfig = {
-    productAnalytics: { cookiePrefix: "pa_", cookieDomain: null, asks: ask },
+    analytics: { cookiePrefix: "pa_", cookieDomain: null, asks: ask },
     privacyUrl: "https://example.com/privacy",
   };
   if (state.me) Object.assign(state.me.user, { productAnalytics: !ask, productAnalyticsAsk: ask });

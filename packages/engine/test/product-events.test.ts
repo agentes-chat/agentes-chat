@@ -280,4 +280,7 @@ test("a deleted account: the collector is told to delete the person, whatever th
   // The collector out of reach: the job fails, for a retry.
   const down = { ...sender, send: () => Promise.reject(new Error("down")) };
   await expect(sendProductDelete(down, payload)).rejects.toThrow("down");
+  // Refused, or no collector for now: an event would be dropped, a deletion isn't.
+  await expect(sendProductDelete({ ...sender, send: async () => "refused" }, payload)).rejects.toThrow("refused");
+  await expect(sendProductDelete(null, payload)).rejects.toThrow("no collector");
 });

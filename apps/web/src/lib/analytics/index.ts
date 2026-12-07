@@ -13,7 +13,7 @@ export const analytics = createAnalytics();
 export function settleAnalytics(
   state: AnalyticsState,
   api: ApiClient,
-  cookies: NonNullable<AuthConfig["productAnalytics"]>,
+  cookies: Omit<NonNullable<AuthConfig["analytics"]>, "asks">,
 ) {
   const kept = { prefix: cookies.cookiePrefix, cookieDomain: cookies.cookieDomain };
   analytics.settle(

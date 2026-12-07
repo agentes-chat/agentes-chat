@@ -9,7 +9,7 @@ afterEach(() => {
   return t.close();
 });
 
-type AuthConfig = { productAnalytics: { cookiePrefix: string; cookieDomain: string | null; asks: boolean } | null };
+type AuthConfig = { analytics: { cookiePrefix: string; cookieDomain: string | null; asks: boolean } | null };
 type Me = { user: { id: string; email: string; productAnalytics: boolean; productAnalyticsAsk: boolean } };
 
 const COLLECTOR = {
@@ -51,12 +51,12 @@ const VIEW = {
 
 test("auth-config says whether the server collects and the cookies' names, never where nor its key", async () => {
   t = await createTestServer();
-  expect(((await (await browser(t)("/api/app/auth-config")).json()) as AuthConfig).productAnalytics).toBeNull();
+  expect(((await (await browser(t)("/api/app/auth-config")).json()) as AuthConfig).analytics).toBeNull();
   await t.close();
 
   t = await createTestServer({ env: { ...COLLECTOR, ANALYTICS_COOKIE_DOMAIN: ".example.com" } });
   const text = await (await browser(t)("/api/app/auth-config")).text();
-  expect((JSON.parse(text) as AuthConfig).productAnalytics).toEqual({
+  expect((JSON.parse(text) as AuthConfig).analytics).toEqual({
     cookiePrefix: "pa_",
     cookieDomain: ".example.com",
     asks: true,

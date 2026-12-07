@@ -593,6 +593,25 @@ function onQueryEvent(cache: QueryCache, hash: string, types: readonly QueryEven
 }
 export const useAuthConfig = () => useQuery(authConfigQuery(useApi()));
 
+/** When this app started: a `me` from before it is the device's snapshot (`snapshot.ts`), not the server's answer. */
+const STARTED_AT = Date.now();
+
+/**
+ * Who the apps' trackers run for (ADR 0274), as the server said since this app started: the snapshot's `me` may be from
+ * before they turned it off elsewhere, or from a place where nobody asks first. `personId` undefined: not known yet
+ * (the server didn't answer); null: nobody is signed in.
+ */
+export function useAnalyticsPerson() {
+  const { data, dataUpdatedAt } = useMe();
+  const known = data !== undefined && dataUpdatedAt >= STARTED_AT;
+  const user = data?.user;
+  return {
+    personId: known ? (user?.id ?? null) : undefined,
+    allows: user?.productAnalytics !== false,
+    unasked: user?.productAnalyticsAsk === true,
+  };
+}
+
 /**
  * The person's product analytics switch (ADR 0274; the onboarding's line, the account's settings): `shown` only where
  * the server collects, `on` as `me` says it, `ask` while the law wants their yes first and they didn't answer. Turning it
@@ -602,7 +621,7 @@ export const useAuthConfig = () => useQuery(authConfigQuery(useApi()));
 export function useAnalyticsSwitch() {
   const api = useApi();
   const qc = useQueryClient();
-  const shown = Boolean(useAuthConfig().data?.productAnalytics);
+  const shown = Boolean(useAuthConfig().data?.analytics);
   const user = useMe().data?.user;
   const on = user?.productAnalytics !== false;
   const ask = user?.productAnalyticsAsk === true;

@@ -322,7 +322,7 @@ describe("what the workspace is for, first (ADR 0159)", () => {
     const state = newcomer(false);
     state.authConfig = {
       ...state.authConfig,
-      productAnalytics: { cookiePrefix: "pa_", cookieDomain: null, asks: true },
+      analytics: { cookiePrefix: "pa_", cookieDomain: null, asks: true },
       privacyUrl: "https://example.com/privacy",
     };
     if (state.me) Object.assign(state.me.user, { productAnalytics: false, productAnalyticsAsk: true });

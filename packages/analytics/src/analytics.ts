@@ -5,7 +5,7 @@ import type { Tracker } from "./tracker";
 const EARLY_MAX = 50;
 
 /**
- * What an app knows to decide: whether its server collects (`auth-config`'s `productAnalytics`), and who is signed in
+ * What an app knows to decide: whether its server collects (`auth-config`'s `analytics`), and who is signed in
  * with whether they allow it (`me`'s `productAnalytics`). Undefined: not known yet.
  */
 export interface AnalyticsState {
