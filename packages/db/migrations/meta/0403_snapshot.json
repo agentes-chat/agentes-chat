@@ -1,6 +1,6 @@
 {
   "id": "a966daa9-68ab-40fb-a45a-cbd699e20084",
-  "prevId": "6a589f69-3a4d-4207-aac2-e13a2414ae53",
+  "prevId": "5794075d-da52-4417-b020-b46ba2f5ff66",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -22534,6 +22534,23 @@
           ],
           "isUnique": false,
           "where": "\"outbox\".\"kind\" = 'email.send'",
+          "concurrently": true,
+          "method": "btree",
+          "with": {}
+        },
+        "outbox_open_dedupe2_idx": {
+          "name": "outbox_open_dedupe2_idx",
+          "columns": [
+            {
+              "expression": "dedupe_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"outbox\".\"status\" in ('pending', 'processing')",
           "concurrently": true,
           "method": "btree",
           "with": {}
