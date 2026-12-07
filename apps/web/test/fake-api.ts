@@ -4070,8 +4070,8 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     },
     // Link previews (ADR 0278): the card a test set for the address, else none, like a page with no title.
     links: {
-      preview: async (orgId, url) => {
-        log("links.preview", orgId, url);
+      preview: async (orgId, url, messageId) => {
+        log("links.preview", orgId, url, messageId);
         const preview = state.linkPreviews?.[url];
         return { preview: preview ? structuredClone(preview) : null };
       },
