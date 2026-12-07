@@ -1826,6 +1826,8 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   height: var(--who-face, 1.15em);
   vertical-align: calc(var(--cap-top) - var(--cap-mid) - var(--who-face, 1.15em) / 2);
   margin-inline: 0.2em var(--who-gap, 0.4em);
+  /* A line that hangs its wrapped words past the face (a negative indent) never moves what is drawn in it. */
+  text-indent: 0;
 }
 .ac-who[data-lead] > .ac-avatar {
   margin-inline-start: 0;

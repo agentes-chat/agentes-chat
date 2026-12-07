@@ -74,9 +74,6 @@
   padding-inline-start: var(--rq-words);
   text-indent: calc(-1 * var(--rq-words));
 }
-.proposal-row__who .ac-avatar {
-  text-indent: 0;
-}
 .rq .proposal-row + .proposal-row {
   border-top: 1px solid var(--line);
 }
