@@ -275,7 +275,7 @@ export function viewTitle(locale: AppLocale, subject: ViewSubject): string {
   if (subject.kind === "task") return `#${subject.number} ${subject.title}`;
   if (subject.kind === "plan") return serverText(locale, "surface.view.title.plan", { org: subject.orgName });
   if (subject.kind === "secret") return serverText(locale, "surface.view.title.secret", { title: subject.title });
-  if (subject.kind === "connect_ai") return serverText(locale, "surface.view.title.connectAi");
+  if (subject.kind === "connect_ai") return serverText(locale, "connectAi.title.any");
   if (subject.kind === "connect") return serverText(locale, "surface.view.title.connect", { name: subject.label });
   if (subject.kind === "approval") {
     return serverText(locale, "surface.view.title.approval", { title: approvalTitleIn(locale, subject.approval) });

@@ -2705,7 +2705,6 @@
         "board": "Görevler",
         "plan": "{{org}} için plan",
         "secret": "{{title}} değerini gizlice gir",
-        "connectAi": "Bir yapay zekâ bağla",
         "connect": "{{name}} bağla",
         "approval": "Onayla ya da reddet: {{title}}",
         "approvalSealed": "Bir isteği onayla ya da reddet"
@@ -2775,21 +2774,14 @@
         "forAgents": "{{agents}} bununla düşünecek. Yapay zekâ planınla giriş yap ya da bir API anahtarı ekle.",
         "way": "Nasıl bağlanır",
         "plan": "Yapay zekâ planım",
-        "key": "API anahtarı",
-        "claude": "Claude ile giriş yap",
-        "chatgpt": "ChatGPT ile giriş yap",
         "claudeOpen": "Claude girişini aç",
-        "claudeCode": "Claude'un gösterdiği kodu yapıştır",
         "codeEmpty": "Önce kodu yapıştır.",
         "chatgptOpen": "ChatGPT sayfasını aç",
-        "chatgptCode": "Bu kodu ChatGPT sayfasına yaz",
         "waiting": "Girişin bitmesi bekleniyor",
         "failed": "Giriş tamamlanmadı. Yeniden dene.",
         "provider": "Anahtar kimin",
-        "keyLabel": "Anahtar",
         "keyEmpty": "Önce anahtarı yapıştır.",
-        "keyNote": "Sağlayıcısında denenir, sonra kilitli tutulur. Asla sohbetten geçmez.",
-        "done": "Yapay zekâ bağlandı"
+        "keyNote": "Sağlayıcısında denenir, sonra kilitli tutulur. Asla sohbetten geçmez."
       },
       "connect": {
         "lead": {
@@ -2797,21 +2789,14 @@
           "team": "Tüm ekip için. Ajanlar izinleri içinde kullanır."
         },
         "signIn": "{{name}} hesabına giriş yap",
-        "finishing": "{{name}} bağlanıyor",
         "failed": "{{name}} girişi tamamlanmadı. Yeniden dene.",
         "notYet": "{{name}} henüz bağlı değil. Yeniden dene.",
-        "done": "{{name}} bağlandı",
         "database": {
-          "lead": "Bağlantı dizesini yapıştır. Önce denenir ve kilitli tutulur. Asla sohbetten geçmez.",
-          "label": "Bağlantı dizesi",
-          "empty": "Önce bağlantı dizesini yapıştır.",
-          "connect": "Bağla"
+          "empty": "Önce bağlantı dizesini yapıştır."
         }
       },
       "approval": {
-        "lead": "Bir ajan cevabını bekliyor",
-        "approved": "Onaylandı",
-        "refused": "Reddedildi"
+        "lead": "Bir ajan cevabını bekliyor"
       },
       "screen": {
         "hint": "Taşımak için sürükleyin. Tıklamak için dokunun. Sürüklemek için basılı tutun. Kaydırmak için iki parmak.",

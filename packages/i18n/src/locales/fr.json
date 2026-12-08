@@ -2803,7 +2803,6 @@
         "board": "Tâches",
         "plan": "Offre pour {{org}}",
         "secret": "Saisir {{title}} en privé",
-        "connectAi": "Connecter une IA",
         "connect": "Connecter {{name}}",
         "approval": "Approuver ou refuser : {{title}}",
         "approvalSealed": "Approuver ou refuser une demande"
@@ -2873,21 +2872,14 @@
         "forAgents": "{{agents}} pensera avec. Connecte-toi avec ton forfait IA ou ajoute une clé d'API.",
         "way": "Comment connecter",
         "plan": "Mon forfait IA",
-        "key": "Clé d'API",
-        "claude": "Se connecter avec Claude",
-        "chatgpt": "Se connecter avec ChatGPT",
         "claudeOpen": "Ouvrir la connexion de Claude",
-        "claudeCode": "Colle le code que Claude affiche",
         "codeEmpty": "Colle d'abord le code.",
         "chatgptOpen": "Ouvrir la page de ChatGPT",
-        "chatgptCode": "Saisis ce code sur la page de ChatGPT",
         "waiting": "En attente de la fin de la connexion",
         "failed": "La connexion n'a pas abouti. Réessaie.",
         "provider": "À qui est la clé",
-        "keyLabel": "Clé",
         "keyEmpty": "Colle d'abord la clé.",
-        "keyNote": "Elle est testée auprès de son fournisseur, puis gardée sous clé. Elle ne passe jamais par la conversation.",
-        "done": "IA connectée"
+        "keyNote": "Elle est testée auprès de son fournisseur, puis gardée sous clé. Elle ne passe jamais par la conversation."
       },
       "connect": {
         "lead": {
@@ -2895,21 +2887,14 @@
           "team": "Pour toute l'équipe. Les agents l'utilisent selon leurs permissions."
         },
         "signIn": "Se connecter à {{name}}",
-        "finishing": "Connexion de {{name}}",
         "failed": "La connexion à {{name}} n'a pas abouti. Réessaie.",
         "notYet": "{{name}} n'est pas encore connecté. Réessaie.",
-        "done": "{{name}} connecté",
         "database": {
-          "lead": "Colle sa chaîne de connexion. Elle est testée d'abord et gardée sous clé. Elle ne passe jamais par la conversation.",
-          "label": "Chaîne de connexion",
-          "empty": "Colle d'abord la chaîne de connexion.",
-          "connect": "Connecter"
+          "empty": "Colle d'abord la chaîne de connexion."
         }
       },
       "approval": {
-        "lead": "Un agent attend ta réponse",
-        "approved": "Approuvé",
-        "refused": "Refusé"
+        "lead": "Un agent attend ta réponse"
       },
       "screen": {
         "hint": "Faites glisser pour déplacer. Touchez pour cliquer. Maintenez pour faire glisser. Deux doigts pour faire défiler.",

@@ -2990,8 +2990,6 @@ export const en = {
         plan: "Plan for {{org}}",
         /** A page to type a password or key that never goes through the chat. {{title}} is its name in the Vault. */
         secret: "Type {{title}} privately",
-        /** A page to connect an AI plan or an API key to the workspace. */
-        connectAi: "Connect an AI",
         /** A page to sign in to an app, a mailbox or a database. {{name}} is the app's name. */
         connect: "Connect {{name}}",
         /** A page to approve or refuse an agent's request. {{title}} is what the agent wants to do. */
@@ -3090,23 +3088,14 @@ export const en = {
         /** The switch between a plan's sign-in and a key. */
         way: "How to connect",
         plan: "My AI plan",
-        key: "API key",
-        claude: "Sign in with Claude",
-        chatgpt: "Sign in with ChatGPT",
         claudeOpen: "Open Claude's sign-in",
-        /** The field under it: the code Claude's page shows once signed in. */
-        claudeCode: "Paste the code Claude shows",
         codeEmpty: "Paste the code first.",
         chatgptOpen: "Open ChatGPT's page",
-        /** Above a one-time code to type on ChatGPT's page. */
-        chatgptCode: "Type this code on ChatGPT's page",
         waiting: "Waiting for the sign-in to finish",
         failed: "The sign-in didn't finish. Try again.",
         provider: "Whose key",
-        keyLabel: "Key",
         keyEmpty: "Paste the key first.",
         keyNote: "It is checked with its provider, then kept locked. It never goes through the chat.",
-        done: "AI connected",
       },
       /** The page to connect an app, a mailbox or a database, opened from the outside chat. {{name}} is its name. */
       connect: {
@@ -3115,22 +3104,15 @@ export const en = {
           team: "For the whole team. Agents use it within their permissions.",
         },
         signIn: "Sign in to {{name}}",
-        finishing: "Connecting {{name}}",
         failed: "The sign-in to {{name}} didn't finish. Try again.",
         notYet: "{{name}} isn't connected yet. Try again.",
-        done: "{{name}} connected",
         database: {
-          lead: "Paste its connection string. It is tested first and kept locked. It never goes through the chat.",
-          label: "Connection string",
           empty: "Paste the connection string first.",
-          connect: "Connect",
         },
       },
       /** The page to decide an agent's request, opened from the outside chat. */
       approval: {
         lead: "An agent waits for your answer",
-        approved: "Approved",
-        refused: "Refused",
       },
       screen: {
         /** Under the trackpad: its four gestures. */

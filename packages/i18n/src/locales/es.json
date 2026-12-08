@@ -2798,7 +2798,6 @@
         "board": "Tareas",
         "plan": "Plan de {{org}}",
         "secret": "Escribe {{title}} en privado",
-        "connectAi": "Conectar una IA",
         "connect": "Conectar {{name}}",
         "approval": "Aprobar o rechazar: {{title}}",
         "approvalSealed": "Aprobar o rechazar una solicitud"
@@ -2868,21 +2867,14 @@
         "forAgents": "{{agents}} pensará con ella. Inicia sesión con tu plan de IA o añade una clave de API.",
         "way": "Cómo conectar",
         "plan": "Mi plan de IA",
-        "key": "Clave de API",
-        "claude": "Iniciar sesión con Claude",
-        "chatgpt": "Iniciar sesión con ChatGPT",
         "claudeOpen": "Abrir el inicio de sesión de Claude",
-        "claudeCode": "Pega el código que muestra Claude",
         "codeEmpty": "Pega el código primero.",
         "chatgptOpen": "Abrir la página de ChatGPT",
-        "chatgptCode": "Escribe este código en la página de ChatGPT",
         "waiting": "Esperando a que termine el inicio de sesión",
         "failed": "El inicio de sesión no terminó. Inténtalo de nuevo.",
         "provider": "De quién es la clave",
-        "keyLabel": "Clave",
         "keyEmpty": "Pega la clave primero.",
-        "keyNote": "Se prueba con su proveedor y se guarda bajo llave. Nunca pasa por el chat.",
-        "done": "IA conectada"
+        "keyNote": "Se prueba con su proveedor y se guarda bajo llave. Nunca pasa por el chat."
       },
       "connect": {
         "lead": {
@@ -2890,21 +2882,14 @@
           "team": "Para todo el equipo. Los agentes la usan dentro de sus permisos."
         },
         "signIn": "Iniciar sesión en {{name}}",
-        "finishing": "Conectando {{name}}",
         "failed": "El inicio de sesión en {{name}} no terminó. Inténtalo de nuevo.",
         "notYet": "{{name}} todavía no está conectado. Inténtalo de nuevo.",
-        "done": "{{name}} conectado",
         "database": {
-          "lead": "Pega la cadena de conexión. Se prueba primero y se guarda bajo llave. Nunca pasa por el chat.",
-          "label": "Cadena de conexión",
-          "empty": "Pega la cadena de conexión primero.",
-          "connect": "Conectar"
+          "empty": "Pega la cadena de conexión primero."
         }
       },
       "approval": {
-        "lead": "Un agente espera tu respuesta",
-        "approved": "Aprobado",
-        "refused": "Rechazado"
+        "lead": "Un agente espera tu respuesta"
       },
       "screen": {
         "hint": "Arrastra para mover. Toca para hacer clic. Mantén pulsado para arrastrar. Dos dedos para desplazarte.",

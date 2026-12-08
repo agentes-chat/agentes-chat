@@ -6715,9 +6715,6 @@
   "surface.view.title.secret": {
     "value": "Type {{title}} privately"
   },
-  "surface.view.title.connectAi": {
-    "value": "Connect an AI"
-  },
   "surface.view.title.connect": {
     "value": "Connect {{name}}"
   },
@@ -6841,29 +6838,14 @@
   "surface.view.connectAi.plan": {
     "value": "My AI plan"
   },
-  "surface.view.connectAi.key": {
-    "value": "API key"
-  },
-  "surface.view.connectAi.claude": {
-    "value": "Sign in with Claude"
-  },
-  "surface.view.connectAi.chatgpt": {
-    "value": "Sign in with ChatGPT"
-  },
   "surface.view.connectAi.claudeOpen": {
     "value": "Open Claude's sign-in"
-  },
-  "surface.view.connectAi.claudeCode": {
-    "value": "Paste the code Claude shows"
   },
   "surface.view.connectAi.codeEmpty": {
     "value": "Paste the code first."
   },
   "surface.view.connectAi.chatgptOpen": {
     "value": "Open ChatGPT's page"
-  },
-  "surface.view.connectAi.chatgptCode": {
-    "value": "Type this code on ChatGPT's page"
   },
   "surface.view.connectAi.waiting": {
     "value": "Waiting for the sign-in to finish"
@@ -6874,17 +6856,11 @@
   "surface.view.connectAi.provider": {
     "value": "Whose key"
   },
-  "surface.view.connectAi.keyLabel": {
-    "value": "Key"
-  },
   "surface.view.connectAi.keyEmpty": {
     "value": "Paste the key first."
   },
   "surface.view.connectAi.keyNote": {
     "value": "It is checked with its provider, then kept locked. It never goes through the chat."
-  },
-  "surface.view.connectAi.done": {
-    "value": "AI connected"
   },
   "surface.view.connect.lead.personal": {
     "value": "Your own connection. Your agents use it when you ask them."
@@ -6895,38 +6871,17 @@
   "surface.view.connect.signIn": {
     "value": "Sign in to {{name}}"
   },
-  "surface.view.connect.finishing": {
-    "value": "Connecting {{name}}"
-  },
   "surface.view.connect.failed": {
     "value": "The sign-in to {{name}} didn't finish. Try again."
   },
   "surface.view.connect.notYet": {
     "value": "{{name}} isn't connected yet. Try again."
   },
-  "surface.view.connect.done": {
-    "value": "{{name}} connected"
-  },
-  "surface.view.connect.database.lead": {
-    "value": "Paste its connection string. It is tested first and kept locked. It never goes through the chat."
-  },
-  "surface.view.connect.database.label": {
-    "value": "Connection string"
-  },
   "surface.view.connect.database.empty": {
     "value": "Paste the connection string first."
   },
-  "surface.view.connect.database.connect": {
-    "value": "Connect"
-  },
   "surface.view.approval.lead": {
     "value": "An agent waits for your answer"
-  },
-  "surface.view.approval.approved": {
-    "value": "Approved"
-  },
-  "surface.view.approval.refused": {
-    "value": "Refused"
   },
   "surface.view.screen.hint": {
     "value": "Drag to move. Tap to click. Hold to drag. Two fingers to scroll."

@@ -50,7 +50,7 @@ export function ConnectView({ api, onError }: { api: ViewApi; onError: (error: u
       </Said>
     );
   }
-  if (done) return <ConnectedSaid title={t("surface.view.connect.done", { name: data.label })} data={data} />;
+  if (done) return <ConnectedSaid title={t("connectFlow.done.title", { name: data.label })} data={data} />;
   return <ConnectForm api={api} data={data} back={back} onDone={() => setDone(true)} onError={onError} />;
 }
 
@@ -98,7 +98,7 @@ function ConnectForm({
     finish(returned);
   }, [returned, finish]);
 
-  if (complete.isPending) return <Said title={t("surface.view.connect.finishing", { name })} busy />;
+  if (complete.isPending) return <Said title={t("connectAi.popup.title", { name })} busy />;
   const lead = data.personal ? t("surface.view.connect.lead.personal") : t("surface.view.connect.lead.team");
   if (data.way === "database") return <DatabaseForm api={api} data={data} onDone={onDone} onError={onError} />;
   return (
@@ -147,9 +147,9 @@ function DatabaseForm({
     connect.mutate(url.trim(), { onSettled: () => connect.reset() });
   };
   return (
-    <Said title={t("surface.view.title.connect", { name: data.label })} lead={t("surface.view.connect.database.lead")}>
+    <Said title={t("surface.view.title.connect", { name: data.label })} lead={t("database.urlHelp")}>
       <form className="sv-secret" onSubmit={submit} noValidate>
-        <Field label={t("surface.view.connect.database.label")} error={problem ?? undefined}>
+        <Field label={t("database.url")} error={problem ?? undefined}>
           <Input
             type="password"
             autoComplete="off"
@@ -163,7 +163,7 @@ function DatabaseForm({
           />
         </Field>
         <Button type="submit" variant="primary" size="lg" block loading={connect.isPending}>
-          {t("surface.view.connect.database.connect")}
+          {t("database.connect")}
         </Button>
       </form>
     </Said>

@@ -2614,7 +2614,6 @@
         "board": "任务",
         "plan": "{{org}} 的套餐",
         "secret": "私密输入 {{title}}",
-        "connectAi": "连接 AI",
         "connect": "连接 {{name}}",
         "approval": "批准或拒绝：{{title}}",
         "approvalSealed": "批准或拒绝一项请求"
@@ -2684,21 +2683,14 @@
         "forAgents": "{{agents}} 会用它思考。用你的 AI 套餐登录，或添加一个 API 密钥。",
         "way": "连接方式",
         "plan": "我的 AI 套餐",
-        "key": "API 密钥",
-        "claude": "用 Claude 登录",
-        "chatgpt": "用 ChatGPT 登录",
         "claudeOpen": "打开 Claude 登录页",
-        "claudeCode": "粘贴 Claude 显示的代码",
         "codeEmpty": "请先粘贴代码。",
         "chatgptOpen": "打开 ChatGPT 页面",
-        "chatgptCode": "在 ChatGPT 页面输入这个代码",
         "waiting": "正在等待登录完成",
         "failed": "登录没有完成。请再试一次。",
         "provider": "这是谁的密钥",
-        "keyLabel": "密钥",
         "keyEmpty": "请先粘贴密钥。",
-        "keyNote": "它会先由提供方验证，再加密保存。它从不经过聊天。",
-        "done": "AI 已连接"
+        "keyNote": "它会先由提供方验证，再加密保存。它从不经过聊天。"
       },
       "connect": {
         "lead": {
@@ -2706,21 +2698,14 @@
           "team": "供整个团队使用。代理在各自的权限内使用。"
         },
         "signIn": "登录 {{name}}",
-        "finishing": "正在连接 {{name}}",
         "failed": "{{name}} 的登录没有完成。请再试一次。",
         "notYet": "{{name}} 还没有连接。请再试一次。",
-        "done": "{{name}} 已连接",
         "database": {
-          "lead": "粘贴连接字符串。它会先经过测试，再加密保存。它从不经过聊天。",
-          "label": "连接字符串",
-          "empty": "请先粘贴连接字符串。",
-          "connect": "连接"
+          "empty": "请先粘贴连接字符串。"
         }
       },
       "approval": {
-        "lead": "有代理在等你的答复",
-        "approved": "已批准",
-        "refused": "已拒绝"
+        "lead": "有代理在等你的答复"
       },
       "screen": {
         "hint": "拖动以移动。轻点以点击。按住以拖拽。双指滚动。",

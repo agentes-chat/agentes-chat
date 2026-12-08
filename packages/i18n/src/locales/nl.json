@@ -2710,7 +2710,6 @@
         "board": "Taken",
         "plan": "Abonnement voor {{org}}",
         "secret": "Typ {{title}} privé",
-        "connectAi": "Een AI koppelen",
         "connect": "{{name}} koppelen",
         "approval": "Goedkeuren of weigeren: {{title}}",
         "approvalSealed": "Een verzoek goedkeuren of weigeren"
@@ -2780,21 +2779,14 @@
         "forAgents": "{{agents}} denkt ermee. Log in met je AI-abonnement of voeg een API-sleutel toe.",
         "way": "Hoe koppelen",
         "plan": "Mijn AI-abonnement",
-        "key": "API-sleutel",
-        "claude": "Inloggen met Claude",
-        "chatgpt": "Inloggen met ChatGPT",
         "claudeOpen": "Claudes inlogpagina openen",
-        "claudeCode": "Plak de code die Claude toont",
         "codeEmpty": "Plak eerst de code.",
         "chatgptOpen": "ChatGPT-pagina openen",
-        "chatgptCode": "Typ deze code op de pagina van ChatGPT",
         "waiting": "Wachten tot het inloggen klaar is",
         "failed": "Het inloggen is niet afgerond. Probeer het opnieuw.",
         "provider": "Van wie is de sleutel",
-        "keyLabel": "Sleutel",
         "keyEmpty": "Plak eerst de sleutel.",
-        "keyNote": "Hij wordt bij de aanbieder gecontroleerd en daarna achter slot bewaard. Hij gaat nooit via de chat.",
-        "done": "AI gekoppeld"
+        "keyNote": "Hij wordt bij de aanbieder gecontroleerd en daarna achter slot bewaard. Hij gaat nooit via de chat."
       },
       "connect": {
         "lead": {
@@ -2802,21 +2794,14 @@
           "team": "Voor het hele team. Agents gebruiken hem binnen hun rechten."
         },
         "signIn": "Inloggen bij {{name}}",
-        "finishing": "{{name}} wordt gekoppeld",
         "failed": "Het inloggen bij {{name}} is niet afgerond. Probeer het opnieuw.",
         "notYet": "{{name}} is nog niet gekoppeld. Probeer het opnieuw.",
-        "done": "{{name}} gekoppeld",
         "database": {
-          "lead": "Plak de verbindingsstring. Hij wordt eerst getest en achter slot bewaard. Hij gaat nooit via de chat.",
-          "label": "Verbindingsstring",
-          "empty": "Plak eerst de verbindingsstring.",
-          "connect": "Koppelen"
+          "empty": "Plak eerst de verbindingsstring."
         }
       },
       "approval": {
-        "lead": "Een agent wacht op je antwoord",
-        "approved": "Goedgekeurd",
-        "refused": "Geweigerd"
+        "lead": "Een agent wacht op je antwoord"
       },
       "screen": {
         "hint": "Sleep om te bewegen. Tik om te klikken. Houd vast om te slepen. Twee vingers om te scrollen.",

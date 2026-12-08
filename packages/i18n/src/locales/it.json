@@ -2798,7 +2798,6 @@
         "board": "Attività",
         "plan": "Piano per {{org}}",
         "secret": "Digita {{title}} in privato",
-        "connectAi": "Collega un'IA",
         "connect": "Collega {{name}}",
         "approval": "Approva o rifiuta: {{title}}",
         "approvalSealed": "Approva o rifiuta una richiesta"
@@ -2868,21 +2867,14 @@
         "forAgents": "{{agents}} ci penserà. Accedi con il tuo piano IA o aggiungi una chiave API.",
         "way": "Come collegare",
         "plan": "Il mio piano IA",
-        "key": "Chiave API",
-        "claude": "Accedi con Claude",
-        "chatgpt": "Accedi con ChatGPT",
         "claudeOpen": "Apri l'accesso di Claude",
-        "claudeCode": "Incolla il codice che mostra Claude",
         "codeEmpty": "Prima incolla il codice.",
         "chatgptOpen": "Apri la pagina di ChatGPT",
-        "chatgptCode": "Scrivi questo codice nella pagina di ChatGPT",
         "waiting": "In attesa che l'accesso finisca",
         "failed": "L'accesso non è andato a buon fine. Riprova.",
         "provider": "Di chi è la chiave",
-        "keyLabel": "Chiave",
         "keyEmpty": "Prima incolla la chiave.",
-        "keyNote": "Viene verificata con il suo fornitore e poi custodita sotto chiave. Non passa mai dalla chat.",
-        "done": "IA collegata"
+        "keyNote": "Viene verificata con il suo fornitore e poi custodita sotto chiave. Non passa mai dalla chat."
       },
       "connect": {
         "lead": {
@@ -2890,21 +2882,14 @@
           "team": "Per tutto il team. Gli agenti la usano nei limiti dei loro permessi."
         },
         "signIn": "Accedi a {{name}}",
-        "finishing": "Collegamento di {{name}}",
         "failed": "L'accesso a {{name}} non è andato a buon fine. Riprova.",
         "notYet": "{{name}} non è ancora collegato. Riprova.",
-        "done": "{{name}} collegato",
         "database": {
-          "lead": "Incolla la stringa di connessione. Viene prima testata e custodita sotto chiave. Non passa mai dalla chat.",
-          "label": "Stringa di connessione",
-          "empty": "Prima incolla la stringa di connessione.",
-          "connect": "Collega"
+          "empty": "Prima incolla la stringa di connessione."
         }
       },
       "approval": {
-        "lead": "Un agente aspetta la tua risposta",
-        "approved": "Approvato",
-        "refused": "Rifiutato"
+        "lead": "Un agente aspetta la tua risposta"
       },
       "screen": {
         "hint": "Trascina per muovere. Tocca per fare clic. Tieni premuto per trascinare. Due dita per scorrere.",

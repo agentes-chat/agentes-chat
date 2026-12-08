@@ -39,7 +39,7 @@ export function ApprovalView({ api, onError }: { api: ViewApi; onError: (error: 
   }
   if (decided) {
     return (
-      <Said title={t(decided === "approve" ? "surface.view.approval.approved" : "surface.view.approval.refused")}>
+      <Said title={t(decided === "approve" ? "approvals.status.approved" : "approvals.status.refused")}>
         {data.backUrl && data.surface ? (
           <Button variant="primary" size="lg" block onClick={() => navigateAway(data.backUrl)}>
             {t("surface.view.secret.back", { surface: data.surface })}

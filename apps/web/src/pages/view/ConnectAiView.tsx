@@ -49,7 +49,7 @@ export function ConnectAiView({
       </Said>
     );
   }
-  if (done) return <ConnectedSaid title={t("surface.view.connectAi.done")} data={data} />;
+  if (done) return <ConnectedSaid title={t("onboarding.celebrate.aiDoneAny")} data={data} />;
   return <ConnectAiForm api={api} orgId={orgId} data={data} onDone={() => setDone(true)} onError={onError} />;
 }
 
@@ -90,7 +90,7 @@ function ConnectAiForm({
     ? t("surface.view.connectAi.forAgents", { agents: data.agents.join(", ") })
     : t("surface.view.connectAi.lead");
   return (
-    <Said title={t("surface.view.title.connectAi")} lead={lead}>
+    <Said title={t("connectAi.title.any")} lead={lead}>
       <div className="sv-secret">
         {data.canKey && (
           <Segmented<Way>
@@ -100,7 +100,7 @@ function ConnectAiForm({
             block
             options={[
               { value: "plan", label: t("surface.view.connectAi.plan") },
-              { value: "key", label: t("surface.view.connectAi.key") },
+              { value: "key", label: t("connectAi.key.title") },
             ]}
           />
         )}
@@ -193,7 +193,9 @@ function PlanSignIn({
               disabled={begin.isPending}
               onClick={() => begin.mutate(kind)}
             >
-              {t(kind === "codex" ? "surface.view.connectAi.chatgpt" : "surface.view.connectAi.claude")}
+              {t(
+                kind === "codex" ? "agentPage.work.brain.add.open.codex" : "agentPage.work.brain.add.open.claude_code",
+              )}
             </Button>
           ))}
         </div>
@@ -204,7 +206,7 @@ function PlanSignIn({
   if (login.userCode) {
     return (
       <>
-        <p className="sv-secret__note">{t("surface.view.connectAi.chatgptCode")}</p>
+        <p className="sv-secret__note">{t("agentPage.work.brain.add.deviceCodeText")}</p>
         <p className="sv-connect__code tabular">{login.userCode}</p>
         <Button variant="primary" size="lg" block onClick={open}>
           {t("surface.view.connectAi.chatgptOpen")}
@@ -224,7 +226,7 @@ function PlanSignIn({
       <Button type="button" size="lg" block onClick={open}>
         {t("surface.view.connectAi.claudeOpen")}
       </Button>
-      <Field label={t("surface.view.connectAi.claudeCode")} error={problem ?? undefined}>
+      <Field label={t("agentPage.work.brain.add.stepTwo")} error={problem ?? undefined}>
         <Input
           type="password"
           autoComplete="off"
@@ -287,7 +289,7 @@ function KeyForm({
           options={PROVIDERS.map((p) => ({ value: p.id, label: p.label }))}
         />
       </Field>
-      <Field label={t("surface.view.connectAi.keyLabel")} error={problem ?? undefined}>
+      <Field label={t("vault.kind.key")} error={problem ?? undefined}>
         <Input
           type="password"
           autoComplete="off"

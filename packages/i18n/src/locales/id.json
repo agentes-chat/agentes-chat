@@ -2614,7 +2614,6 @@
         "board": "Tugas",
         "plan": "Paket untuk {{org}}",
         "secret": "Ketik {{title}} secara pribadi",
-        "connectAi": "Hubungkan AI",
         "connect": "Hubungkan {{name}}",
         "approval": "Setujui atau tolak: {{title}}",
         "approvalSealed": "Setujui atau tolak permintaan"
@@ -2684,21 +2683,14 @@
         "forAgents": "{{agents}} akan berpikir dengannya. Masuk dengan paket AI-mu, atau tambahkan kunci API.",
         "way": "Cara menghubungkan",
         "plan": "Paket AI-ku",
-        "key": "Kunci API",
-        "claude": "Masuk dengan Claude",
-        "chatgpt": "Masuk dengan ChatGPT",
         "claudeOpen": "Buka halaman masuk Claude",
-        "claudeCode": "Tempel kode yang ditampilkan Claude",
         "codeEmpty": "Tempel kodenya dulu.",
         "chatgptOpen": "Buka halaman ChatGPT",
-        "chatgptCode": "Ketik kode ini di halaman ChatGPT",
         "waiting": "Menunggu proses masuk selesai",
         "failed": "Proses masuk tidak selesai. Coba lagi.",
         "provider": "Kunci milik siapa",
-        "keyLabel": "Kunci",
         "keyEmpty": "Tempel kuncinya dulu.",
-        "keyNote": "Kunci dicek ke penyedianya, lalu disimpan terkunci. Kunci tidak pernah lewat chat.",
-        "done": "AI terhubung"
+        "keyNote": "Kunci dicek ke penyedianya, lalu disimpan terkunci. Kunci tidak pernah lewat chat."
       },
       "connect": {
         "lead": {
@@ -2706,21 +2698,14 @@
           "team": "Untuk seluruh tim. Agen memakainya sesuai izin mereka."
         },
         "signIn": "Masuk ke {{name}}",
-        "finishing": "Menghubungkan {{name}}",
         "failed": "Proses masuk ke {{name}} tidak selesai. Coba lagi.",
         "notYet": "{{name}} belum terhubung. Coba lagi.",
-        "done": "{{name}} terhubung",
         "database": {
-          "lead": "Tempel string koneksinya. String ini dites dulu dan disimpan terkunci. Tidak pernah lewat chat.",
-          "label": "String koneksi",
-          "empty": "Tempel string koneksinya dulu.",
-          "connect": "Hubungkan"
+          "empty": "Tempel string koneksinya dulu."
         }
       },
       "approval": {
-        "lead": "Ada agen yang menunggu jawabanmu",
-        "approved": "Disetujui",
-        "refused": "Ditolak"
+        "lead": "Ada agen yang menunggu jawabanmu"
       },
       "screen": {
         "hint": "Geser untuk memindahkan. Ketuk untuk mengeklik. Tahan untuk menyeret. Dua jari untuk menggulir.",
