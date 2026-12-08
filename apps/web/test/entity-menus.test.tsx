@@ -123,6 +123,7 @@ describe("a channel", () => {
     await go();
     await rightClick(screen().getByRole("heading", { level: 1, name: "eng" }));
     expect(items()).toEqual([
+      "Marcar como não lida",
       "Silenciar canal",
       "Editar canal",
       "Duplicar canal",
@@ -156,6 +157,7 @@ describe("an agent", () => {
       "Ver perfil",
       "Adicionar aos favoritos",
       "Copiar @ada",
+      "Marcar como não lida",
       "Editar agente",
       "Copiar link",
       "Copiar ID",
@@ -185,6 +187,7 @@ describe("a person", () => {
       "Mensagem direta",
       "Adicionar aos favoritos",
       "Copiar @joao",
+      "Marcar como não lida",
       "Remover do workspace",
       "Copiar ID",
     ]);

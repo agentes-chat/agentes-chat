@@ -8789,6 +8789,8 @@ export type UnreadEvent =
       mentioned?: boolean;
     }
   | { type: "channel.read"; channelId: string; userId: string; lastReadAt: string }
+  /** I marked a conversation unread (on another device): the lists read again, nothing clears. */
+  | { type: "channel.unread"; channelId: string; lastReadAt: string }
   | { type: "channel.muted"; channelId: string; muted: boolean }
   | { type: "thread.read"; threadId: string; channelId: string; lastReadAt: string }
   /** I read or wrote somewhere, on any device: "Continuar de onde parou" reads again. */
