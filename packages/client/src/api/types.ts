@@ -3955,9 +3955,9 @@ export interface LinkPreview {
   description: string | null;
   /** `og:site_name`, or the oEmbed provider's name. */
   siteName: string | null;
-  /** https only, absolute: loaded from its site, as `SiteIcon` loads a favicon. */
+  /** https only, absolute: loaded from its site (ADR 0278 §7). */
   image: string | null;
-  /** The page's declared icon, https only, absolute; null: none declared (`/favicon.ico` may still be there). */
+  /** The page's declared icon, https only, absolute; null: none declared. The apps show `SiteIcon` (§9), never this. */
   icon: string | null;
 }
 
