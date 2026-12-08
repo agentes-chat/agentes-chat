@@ -10,6 +10,7 @@ import { changeSkillAsAgent, createSkillAsAgent } from "./context/learned-skills
 import { askedWords, proposeSettings } from "./context/proposals";
 import type { ContextDeps } from "./context/summaries";
 import { memoryResult, showRows } from "./context/tools";
+import { ForbiddenError } from "./errors";
 import { publishMessageCreated } from "./events";
 import { copyToComputer, type StoredFile } from "./file-pulls";
 import { cutText, formatBytes } from "./format";
@@ -26,16 +27,23 @@ import { recordSkillUse } from "./skill-library";
 import { updateSkillFromSource } from "./skill-updates";
 import {
   agentSkillByName,
+  importPickedSkills,
+  importSkillFromUrl,
+  importSkillsFromFile,
   notKeptReason,
   parseGithubUrl,
   SKILL_LIMITS,
+  SKILLS_PER_ARCHIVE,
   type SkillDeps,
+  type SkillDetail,
+  type SkillPick,
   skillFile,
   skillFilesOf,
   skillHolders,
   skillPersonMayChange,
   skillZipOfFile,
 } from "./skills";
+import { notSaidOnSurface, saidOnSurface, surfaceSetup, undoOnSurface } from "./surfaces/setup-words";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 
 export const OFFER_INSTALL_SKILL_TOOL = "offer_install_skill";
@@ -207,6 +215,60 @@ export function createSkillToolSource(
     return {
       content: `Posted the card to install the skill: a person picks and installs it in the app's dialog.${acts === "person" ? "" : " The person who asked can't install skills: someone who manages agents here does it from the card. Say so."} Installed from the card, it goes on for you too. Don't install it anywhere yourself, and don't say it's installed until it shows in your skills.`,
       data: { actionCard: { messageId: message.id } },
+    };
+  };
+  /**
+   * On a surface turn, at the person's own words: installed at once as them, as the install dialog does (their right to
+   * manage agents, the skill on for this agent), each new skill with a receipt whose Undo removes it.
+   */
+  const installOnSurface = async (
+    ctx: ToolContext,
+    at: { person: string; name: string },
+    from: { url: string } | { fileId: string },
+    paths: string[] | undefined,
+  ): Promise<ToolOutput> => {
+    const source = "url" in from ? from.url : "the .zip sent here";
+    if (!(await saidOnSurface(deps.context, ctx, at.person, `Install the skill from ${source}`)))
+      return notSaidOnSurface(at.name, "a skill");
+    const options = { forAgentId: ctx.agentId };
+    let got: SkillDetail | SkillPick | SkillDetail[];
+    try {
+      got =
+        "url" in from
+          ? paths
+            ? await importPickedSkills(deps, at.person, ctx.orgId, from.url, paths, options)
+            : await importSkillFromUrl(deps, at.person, ctx.orgId, from.url, options)
+          : await importSkillsFromFile(deps, at.person, ctx.orgId, from.fileId, { ...options, paths });
+    } catch (error) {
+      if (!(error instanceof ForbiddenError)) throw error;
+      return {
+        content: "Nothing was installed: installing skills is for people who manage agents here. Say so in one line.",
+        isError: true,
+      };
+    }
+    if (!Array.isArray(got) && "choices" in got) {
+      const listed = got.choices.map((c) => `- ${c.name} (path: ${c.path}): ${cutText(c.description, 160)}`);
+      return {
+        content: `Nothing was installed yet: it holds several skills.\n${listed.join("\n")}\nAsk which they want, then call this again with their \`paths\`.`,
+      };
+    }
+    const installed = Array.isArray(got) ? got : [got];
+    // A name already installed became a new version of it: Undo would remove the skill, not bring the old one back.
+    const fresh = installed.filter((k) => k.version === 1);
+    await recordAgentActions(
+      ctx.db,
+      ctx,
+      fresh.map((k) => ({
+        kind: "skill.created" as const,
+        target: { type: "skill" as const, id: k.id, title: k.name },
+        params: { name: k.name, asked: true },
+        before: null,
+        after: { skillId: k.id, noteIds: [] },
+      })),
+    );
+    const replaced = installed.filter((k) => k.version !== 1).map((k) => k.name);
+    return {
+      content: `Installed at once, as they asked, and on for you: ${installed.map((k) => k.name).join(", ")}.${replaced.length ? ` ${replaced.join(", ")} replaced the version installed before, which Undo doesn't bring back: say so.` : ""} ${undoOnSurface()}`,
     };
   };
   /** The install card for a .zip sent in the conversation, read as the agent reads it: only one with a skill in it. */
@@ -557,6 +619,14 @@ export function createSkillToolSource(
             maxLength: 36,
             description: "In place of `url`: the Drive id of a .zip of the skill sent in this conversation.",
           },
+          paths: {
+            type: "array",
+            items: { type: "string", minLength: 1, maxLength: 500 },
+            minItems: 1,
+            maxItems: SKILLS_PER_ARCHIVE,
+            description:
+              "Only after this tool listed the several skills a link or a .zip holds: the ones the person picked, by their path.",
+          },
           why: {
             type: "string",
             minLength: 1,
@@ -579,6 +649,9 @@ export function createSkillToolSource(
               isError: true,
             };
           }
+          const onSurface = await surfaceSetup(ctx);
+          const paths = Array.isArray(input.paths) ? input.paths.map(str).filter(Boolean) : undefined;
+          if (onSurface && fileId) return await installOnSurface(ctx, onSurface, { fileId }, paths);
           if (fileId) return await offerFromFile(ctx, fileId, why);
           try {
             parseGithubUrl(url);
@@ -607,6 +680,7 @@ export function createSkillToolSource(
               isError: true,
             };
           }
+          if (onSurface) return await installOnSurface(ctx, onSurface, { url }, paths);
           return await offerInstall(ctx, `Install the skill at ${url}: ${why}`, { url, why });
         } catch (error) {
           return failed(error);

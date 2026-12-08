@@ -222,7 +222,8 @@ export async function startedByAnother(db: Executor, orgId: string, runId: strin
  * with it becomes a delivery (and its fallback job) instead of an in-app notification, when it answers a surface turn
  * or, unprompted, when the DM was on the surface as it was posted (`surfaceConversation`). False, with nothing
  * written, for anything else. The link may answer in another workspace by now: the message still goes out, under its
- * own workspace's name, while the person is a member of it and the link is the one their message came on.
+ * own workspace's name, while the person is a member of it and the link is the one their message came on. True with
+ * nothing written for a card marked `doneOnSurface`: it neither goes out nor notifies.
  */
 export async function queueSurfaceDelivery(db: Database, orgId: string, messageId: string): Promise<boolean> {
   if (!surfaceOn()) return false;
@@ -249,6 +250,9 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
     );
   if (!message?.runId || message.builtin !== RIGHT_HAND || message.channelKind !== "dm") return false;
   if (quietForPeople(message.meta) || isMediaAfterReply(message.meta)) return false;
+  // A card a surface turn posted only as the record of what it made at once: its reply says it, and the app's
+  // notification would say it again.
+  if (message.meta.doneOnSurface === true) return true;
   // A message asked for the outside chat goes there only as its relay, whose row `queueSurfaceRelay` wrote: the app
   // hears of it only if it isn't sent. One refused has no row and stays in the app, wherever the DM's talk was.
   if (message.meta.surfaceRelay) {

@@ -1,12 +1,14 @@
-import { holdEvents, type PubSub } from "@agenteschat/adapters";
+import { createMemoryPubSub, holdEvents, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
+import { recordAgentActions } from "./agent-actions";
 import {
   agentsLike,
   agentsLikeText,
   checkRoutine,
   type DraftPlace,
   giveApps,
+  mayCreateAgents,
   type ProposedRoutine,
   suggestAgentAi,
 } from "./agent-proposals";
@@ -53,6 +55,8 @@ import { deliverNoticeToRun } from "./run-resume";
 import { bodyCode } from "./run-tools";
 import { SKILL_NAME } from "./skills";
 import { billingHold } from "./standing";
+import { CREATED_TEAM_ACTION } from "./surfaces/config";
+import { DONE_ON_SURFACE, notSaidOnSurface, saidOnSurface, surfaceSetup, undoOnSurface } from "./surfaces/setup-words";
 import { APPROVAL_TTL_MS } from "./tools/gateway";
 import type { JsonSchema } from "./tools/json-schema";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
@@ -364,6 +368,8 @@ export async function postTeamCard(
   ttlMs = APPROVAL_TTL_MS,
   /** False: the caller tells the conversation itself, once the card is in its final state. */
   announce = true,
+  /** More of the message's `meta` (`DONE_ON_SURFACE`). */
+  extra: Record<string, unknown> = {},
 ): Promise<Message> {
   const card: TeamProposalCard = {
     kind: "team_proposal",
@@ -385,6 +391,7 @@ export async function postTeamCard(
     meta: {
       ...bodyCode(TEAM_PROPOSAL_CARD, { names: params.agents.map((a) => a.name).join(", ") }),
       actionCard: card,
+      ...extra,
     },
   });
   if (deps.pubsub && announce) await publishMessageCreated(deps.pubsub, messageView(message));
@@ -1132,6 +1139,18 @@ export function teamTools(deps: {
             { orgId: ctx.orgId, channelId: at.channelId, personId: forUserId },
             input,
           );
+          const names = params.agents.map((a) => a.name).join(", ");
+          const onSurface = forUserId ? await surfaceSetup(ctx) : null;
+          if (onSurface) {
+            if (!(await mayCreateAgents(ctx.db, ctx.orgId, onSurface.person)))
+              return {
+                content:
+                  "Nothing was made: they may not create agents here. An admin or an owner does, in the agentes.chat app. Say so in one line.",
+                isError: true,
+              };
+            if (!(await saidOnSurface(deps.context, ctx, onSurface.person, `A team: ${names}`)))
+              return notSaidOnSurface(onSurface.name, "a team");
+          }
           const message = await postTeamCard(
             { db: ctx.db, pubsub: deps.pubsub },
             {
@@ -1143,10 +1162,38 @@ export function teamTools(deps: {
             },
             params,
             forUserId,
+            APPROVAL_TTL_MS,
+            true,
+            onSurface ? DONE_ON_SURFACE : {},
           );
           const routines = params.agents.reduce((n, a) => n + a.routines.length, 0) + (params.weekly ? 1 : 0);
           const where = params.agents.map((a) => `${a.name} ${livesIn(a)}`).join(", ");
           const made = `${where}${params.newChannels.length ? ` (new: ${params.newChannels.map((c) => `#${c}`).join(", ")})` : ""}, ${routines} routines, ${params.skills.length} skills.`;
+          // "Criar o time" as the person, at their own words; the receipt's Undo is the card's own.
+          if (onSurface) {
+            const pubsub = deps.pubsub ?? createMemoryPubSub();
+            const { card } = await createTeam({ db: ctx.db, pubsub }, onSurface.person, ctx.orgId, message.id);
+            if (card.state !== "created" || !card.created)
+              return {
+                content: `Nothing was made: ${card.error ? `${card.error.step}: ${card.error.reason}` : "the team card was already decided"}. Tell them in one line.`,
+                isError: true,
+              };
+            await recordAgentActions(ctx.db, ctx, [
+              {
+                kind: "workspace.changed",
+                target: { type: "workspace", id: ctx.orgId, title: names },
+                params: { action: CREATED_TEAM_ACTION, names },
+                after: { messageId: message.id },
+              },
+            ]);
+            const skipped = card.created.skipped.includes("skills")
+              ? " Its skills were left out: only an admin adds skills."
+              : "";
+            return {
+              content: `Made at once, as they asked: ${made}${skipped} ${undoOnSurface()}`,
+              data: { actionCard: { messageId: message.id } },
+            };
+          }
           // A personal workspace's card is "Create the agents", for their own agents (ADR 0159).
           const content = (await isPersonalWorkspace(ctx.db, ctx.orgId))
             ? `Posted the card of their agents: ${made} Nothing exists until a person creates them from the card: you'll be told. Say in one short line that it is ready to review.`

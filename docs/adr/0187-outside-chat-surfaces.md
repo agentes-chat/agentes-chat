@@ -167,6 +167,16 @@ the app.
   once, and what asks a person there asks them (ADR 0226, amended 2026-12-07, which replaced the wider refusals this
   section first had: anything needing a person's approval, tools that send, delete or pay, tools about roles, budgets
   or money, routines that post elsewhere, and work that runs apart from the turn).
+- Setting things up by words (amended 2026-12-08): on the surface's own turn, `propose_agent`, `propose_team`,
+  `offer_invites`, `offer_install_skill` and `propose_member_changes` are not refused. When the person asked in their
+  own words (`askedFor`), each makes it at once as that person, through the function the card's button calls and under
+  their rights: the proposal's "Criar", "Criar o time", the invite card's send (the app's invite rules), the install
+  dialog's import, the people card's roles. A card it posts as the record of that carries `meta.doneOnSurface` and is
+  neither sent to the surface nor notified. Each gets an Undo receipt (`workspace.changed` with `create_agent`,
+  `create_team` or `invite_people`, or `skill.created`). The reply says what was done and that replying "undo" within
+  the receipts' window takes it back, and `undo_last_change` (the right hand's, where a surface is on) undoes the
+  newest such reply's receipts, or the quoted one's, as "Desfazer tudo" does. Ownership and removal stay with the
+  People screen's own confirmation. An agent asked or told by the turn still answers in words.
 - A forwarded message steered into a running turn makes that run one that read outside content (ADR 0117), as it
   would if it had started the run.
 - The right hand deciding cards for the person (ADR 0139) never acts on a surface conversation: every one is with the
