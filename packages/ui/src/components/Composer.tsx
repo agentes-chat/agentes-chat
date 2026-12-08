@@ -34,7 +34,7 @@ import { dragsFiles, pastedFiles, transferFiles } from "../transfer";
 import { typeInto } from "../type-into";
 import { Button } from "./Button";
 import { type EmojiPickerLabels, EmojiPickerPopover, type PickerTab } from "./EmojiPicker";
-import { useAutoGrow, useLocked, useStillDefaultText } from "./Field";
+import { textHeight, useAutoGrow, useLocked, useStillDefaultText } from "./Field";
 import { modKey } from "./Kbd";
 import { Menu, MenuItem } from "./Menu";
 import { PixelStop } from "./PixelMarks";
@@ -612,20 +612,12 @@ function useOneLinePlaceholder(ref: RefObject<HTMLTextAreaElement | null>, place
 }
 
 /**
- * Whether the box's text stays on one line (`oneLine`, its border-box height) at `width` px: the box itself is laid out
- * at that width and put back. A canvas can't stand in for it: it knows neither the app's font-size-adjust nor its font
+ * Whether the box's text stays on one line (`oneLine`, its border-box height) at `width` px: a hidden copy of the box is
+ * laid out at that width (`textHeight`), the box itself never, so the page around it doesn't move. A canvas can't stand in for it: it knows neither the app's font-size-adjust nor its font
  * features, so it measured the words narrower than the box draws them.
  */
 function oneLineAt(el: HTMLTextAreaElement, width: number, oneLine: number): boolean {
-  const { width: w, height: h, boxSizing: b } = el.style;
-  el.style.boxSizing = "border-box";
-  el.style.width = `${width}px`;
-  el.style.height = "auto";
-  const fits = el.scrollHeight + el.offsetHeight - el.clientHeight <= oneLine;
-  el.style.boxSizing = b;
-  el.style.width = w;
-  el.style.height = h;
-  return fits;
+  return textHeight(el, width) <= oneLine;
 }
 
 /**
