@@ -217,15 +217,41 @@ describe("a page for the Vault", () => {
       await f.db.delete(surfaceDeliveries);
       return page.draft?.replaces;
     };
-    expect(await save("in-1", VALUE)).toBe(false);
+    expect(await save("in-1", VALUE)).toEqual({ personal: false, team: false });
     const [first] = await f.db.select().from(vaultItems);
     // Asked again for another agent too (an injected turn could ask that): the page replaces, and access stays.
-    expect(await save("in-2", "sk-test-FAKE-newer-9876543210", ["dev"])).toBe(true);
+    expect(await save("in-2", "sk-test-FAKE-newer-9876543210", ["dev"])).toEqual({ personal: true, team: false });
     const items = await f.db.select().from(vaultItems);
     expect(items).toHaveLength(1);
     expect(items[0]?.agentIds).toEqual(first?.agentIds ?? []);
     expect(items[0]?.agentIds).not.toContain(f.agent.id);
     expect(await openItemValue(vaultDeps(), items[0] as (typeof items)[number])).toBe("sk-test-FAKE-newer-9876543210");
+  });
+
+  test("the page says which scope's saved value a save replaces, for the scope picked on it", async () => {
+    await start();
+    await link();
+    const page = async (inboundId: string) => {
+      const { delivery } = await asked({ kind: "key", keyName: "SHARED_TOKEN" }, inboundId);
+      await f.db.delete(surfaceDeliveries);
+      const opened = await openSurfaceView(f.db, tokenOf(delivery?.views[0]?.url ?? ""));
+      const session = await surfaceViewSession(f.db, opened.session);
+      return { opened, session, shown: await viewSecretPage(f.db, session) };
+    };
+    const first = await page("in-1");
+    expect(first.shown.draft).toMatchObject({ scope: "personal", replaces: { personal: false, team: false } });
+    await saveViewSecret(vaultDeps(), first.opened.session, first.session, { value: VALUE, scope: "team" });
+    await f.db.delete(surfaceDeliveries);
+    // Asked for their own again: switching to the team's on the page replaces the team's value, and the page knows.
+    const second = await page("in-2");
+    expect(second.shown.draft).toMatchObject({ scope: "personal", replaces: { personal: false, team: true } });
+    await saveViewSecret(vaultDeps(), second.opened.session, second.session, {
+      value: "sk-test-FAKE-newer-9876543210",
+      scope: "team",
+    });
+    const items = await f.db.select().from(vaultItems);
+    expect(items).toHaveLength(1);
+    expect(items[0]?.ownerUserId).toBeNull();
   });
 
   test("two answers sent at once on one page: one is saved, the other finds the page gone", async () => {

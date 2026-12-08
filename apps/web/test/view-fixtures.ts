@@ -184,7 +184,7 @@ export const SECRET_FOR_VAULT: ViewSecret = {
     scope: "personal",
     canTeam: true,
     agents: ["Ada", "Atlas"],
-    replaces: false,
+    replaces: { personal: false, team: false },
   },
   request: null,
   agent: null,

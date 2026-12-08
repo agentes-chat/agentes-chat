@@ -668,10 +668,10 @@ export interface SurfaceViewSecret {
         /** The agents that may use it, by name. */
         agents: string[];
         /**
-         * Saving replaces a value already in the Vault (the same key name, or the same login with the draft's
-         * username, in the draft's scope), whose access stays as it is.
+         * Per scope the page may pick: saving there replaces a value already in the Vault (the same key name, or the
+         * same login with the draft's username), whose access stays as it is.
          */
-        replaces: boolean;
+        replaces: Record<"personal" | "team", boolean>;
       })
     | null;
   /** The agent's request the page answers. */
@@ -702,14 +702,16 @@ export async function viewSecretPage(db: Database, session: SurfaceViewSession):
   if (draft) {
     const membership = await getMembership(db, session.userId, session.orgId);
     const { draftItem } = await import("./secret-view");
-    const ownerUserId = draft.scope === "personal" ? session.userId : null;
     const { agentIds, ...rest } = draft;
+    const canTeam = Boolean(membership && can(membership, "manage_credentials"));
+    const saved = (ownerUserId: string | null) =>
+      draftItem(db, session.orgId, ownerUserId, draft, draft.username).then(Boolean);
     return {
       draft: {
         ...rest,
-        canTeam: Boolean(membership && can(membership, "manage_credentials")),
+        canTeam,
         agents: await namesOf(agentIds),
-        replaces: Boolean(await draftItem(db, session.orgId, ownerUserId, draft, draft.username)),
+        replaces: { personal: await saved(session.userId), team: canTeam && (await saved(null)) },
       },
       request: null,
       agent: null,
