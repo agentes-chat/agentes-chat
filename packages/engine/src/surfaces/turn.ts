@@ -66,10 +66,5 @@ export async function surfaceRefusal(ctx: ToolContext, tool: Pick<ToolDefinition
   const turn =
     (await surfaceOfRun(ctx.db, ctx.orgId, ctx.runId)) ?? (await surfaceTurnBehind(ctx.db, ctx.orgId, ctx.runId));
   if (!turn) return null;
-  const [person] = await ctx.db
-    .select({ name: schema.users.name })
-    .from(schema.users)
-    .where(eq(schema.users.id, turn.userId));
-  const who = person?.name ?? "the person";
-  return `${surface.name} can't show this card. Say it in words instead, or tell ${who} in one line that it is done in the agentes.chat app. Don't try another way.`;
+  return `${surface.name} can't show this card. Say it in words instead, or tell them in one line that it is done in the agentes.chat app. Don't try another way.`;
 }

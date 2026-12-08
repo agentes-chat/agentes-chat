@@ -14,6 +14,7 @@ import { takeFragmentParam } from "@/lib/fragment";
 import { PlanView } from "./PlanView";
 import { Said } from "./Said";
 import { ScreenView } from "./ScreenView";
+import { SecretView } from "./SecretView";
 import { BoardView, TaskView } from "./TaskViews";
 import "./view.css";
 
@@ -125,8 +126,9 @@ export function ViewPage({ task, paid = false }: { task?: string; paid?: boolean
     );
   }
   if (!view || !api || !session) return <Said title={t("surface.view.opening")} busy />;
-  // A plan's page is one step, in the sign-in screen's look: no bar.
+  // A plan's page and a secret's are one step each, in the sign-in screen's look: no bar.
   if (view.kind === "plan") return <PlanView api={api} paid={paid} onError={failed} />;
+  if (view.kind === "secret") return <SecretView api={api} orgId={view.orgId} onError={failed} />;
 
   return (
     <div className="sv" data-view={view.kind}>

@@ -215,8 +215,8 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["screen", "board", "task", "plan"],
-            "description": "`screen`: an agent's live screen. `board`: the workspace's tasks. `task`: one task. `plan`: where the workspace's plan is chosen and paid for, while it waits for one (only with `plans=true` on a delivery)."
+            "enum": ["screen", "board", "task", "plan", "secret"],
+            "description": "`screen`: an agent's live screen. `board`: the workspace's tasks. `task`: one task. `plan`: where the workspace's plan is chosen and paid for, while it waits for one (only with `plans=true` on a delivery). `secret` (only with `secrets=true`): a field where the person types a password or key, which goes into the Vault or to the agent that asked for it and never through the chat. Label its button as a private way to type, never with the view's words alone."
           },
           "title": {
             "type": "string",
@@ -521,6 +521,11 @@
           },
           "account": {
             "$ref": "#/components/schemas/SurfaceSpeaker"
+          },
+          "keyHidden": {
+            "type": "boolean",
+            "enum": [true],
+            "description": "A key in `text` was taken out before core kept the message. Keep nothing of the text either (no digest, no copy): the person's own chat still shows it. Absent: none was."
           }
         },
         "required": ["status", "messageId", "voiceAsFile", "orgId", "orgName", "locale", "workspaces", "accounts"]
@@ -799,7 +804,7 @@
             "items": {
               "$ref": "#/components/schemas/SurfaceViewLink"
             },
-            "description": "Only on a reply the right hand sent a page with, or on a `planHold` card (only with `plans=true`). Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link opens once, within 10 minutes of this listing, and only for this person: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none."
+            "description": "Only on a reply the right hand sent a page with, on a `planHold` card (only with `plans=true`), or on an agent's request for a secret (only with `secrets=true`). Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link opens once, within 10 minutes of this listing, and only for this person: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none."
           },
           "planHold": {
             "type": "boolean",
@@ -1613,6 +1618,18 @@
             "required": false,
             "description": "`true`: a `planHold` card carries the `plan` view for someone who may pay. Without it, no view of that kind is listed.",
             "name": "plans",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "default": "false",
+              "description": "`true`: list `secret` views. An agent's request for a secret then goes out with its `secret` view and `card` null, in place of a link to the app. Without it, no view of that kind is listed and such a request goes out as any card."
+            },
+            "required": false,
+            "description": "`true`: list `secret` views. An agent's request for a secret then goes out with its `secret` view and `card` null, in place of a link to the app. Without it, no view of that kind is listed and such a request goes out as any card.",
+            "name": "secrets",
             "in": "query"
           }
         ],

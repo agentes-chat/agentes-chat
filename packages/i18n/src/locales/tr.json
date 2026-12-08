@@ -2702,7 +2702,8 @@
       "title": {
         "screen": "{{name}} ekranı",
         "board": "Görevler",
-        "plan": "{{org}} için plan"
+        "plan": "{{org}} için plan",
+        "secret": "{{title}} değerini gizlice gir"
       },
       "closes": "{{time}} saatinde kapanır",
       "opening": "Sayfa açılıyor",
@@ -2738,6 +2739,26 @@
         "back": "{{surface}} uygulamasına dön",
         "has": "{{org}} zaten bir plana sahip.",
         "paidNoSession": "Ödeme alındı. Sohbete dönebilirsiniz."
+      },
+      "secret": {
+        "lead": {
+          "vault": "Doğrudan Vault'a gider, asla sohbetten geçmez. Ajanlar onu görmeden kullanır.",
+          "request": "{{agent}} bunu istedi. Doğrudan onun bilgisayarına gider, asla sohbetten geçmez."
+        },
+        "usedBy": "Kullananlar: {{agents}}",
+        "scope": {
+          "personal": "Yalnızca ben",
+          "team": "Ekibim"
+        },
+        "keep": "Vault'a da kaydet",
+        "save": "Kaydet",
+        "send": "Gönder",
+        "notNow": "Şimdi değil",
+        "done": {
+          "saved": "Vault'a kaydedildi",
+          "sent": "Gönderildi: {{agent}}"
+        },
+        "back": "{{surface}} uygulamasına dön"
       },
       "screen": {
         "hint": "Taşımak için sürükleyin. Tıklamak için dokunun. Sürüklemek için basılı tutun. Kaydırmak için iki parmak.",
@@ -20697,6 +20718,7 @@
       "surfacePlanHoldAsk": "Mesajını sakladım. Bir sahip ya da yönetici uygulamada {{org}} için plan seçtiğinde burada yanıtlayacağım.",
       "surfacePlanStarted": "{{org}} hazır.",
       "surfacePlanNoAi": "Uygulamada {{org}} için bir yapay zekâ bağla, burada yanıtlayayım: {{url}}",
+      "surfaceSecretSaved": "{{title}} Vault'a kaydedildi. Değer bu sohbetten hiç geçmedi.",
       "done": "Bitti.",
       "no_reply": "Yapay zeka yanıt yazmadan sırasını bitirdi. Değiştirdikleri aşağıda. Yanıtını yeniden isteyin.",
       "no_reply_limit": "Yapay zeka yanıt yazmadan önce çıktı sınırına ulaştı. Değiştirdikleri aşağıda. Yanıtını yeniden isteyin.",

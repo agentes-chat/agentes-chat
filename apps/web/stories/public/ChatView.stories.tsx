@@ -2,7 +2,7 @@ import type { SurfaceViewKind } from "@agenteschat/client/lib/surface-view";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
-import { screenOf, TASK, VIEW_TOKEN, viewOf, viewState } from "../../test/view-fixtures";
+import { SECRET_FOR_REQUEST, screenOf, TASK, VIEW_TOKEN, viewOf, viewState } from "../../test/view-fixtures";
 import { screen } from "../app";
 import { press } from "../plays";
 
@@ -85,6 +85,12 @@ export const PlanReady: StoryObj = page(
   { plan: { orgName: "Acme", held: false, surface: "Example Chat", backUrl: "https://chat.example.com/open?text=" } },
   "/v?paid=1",
 );
+
+/** A password or key typed for the Vault, never through the chat: the field, who may use it, theirs or the team's. */
+export const SecretForVault: StoryObj = page("secret");
+
+/** An agent asked for a site's password: sealed here to its computer, and kept in the Vault unless unticked. */
+export const SecretForRequest: StoryObj = page("secret", { secret: SECRET_FOR_REQUEST });
 
 /** The link is past its ten minutes. */
 export const LinkRanOut: StoryObj = screen("/v", {

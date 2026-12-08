@@ -164,7 +164,7 @@ const View = z
   .object({
     kind: z.enum(SURFACE_VIEW_KINDS).openapi({
       description:
-        "`screen`: an agent's live screen. `board`: the workspace's tasks. `task`: one task. `plan`: where the workspace's plan is chosen and paid for, while it waits for one (only with `plans=true` on a delivery).",
+        "`screen`: an agent's live screen. `board`: the workspace's tasks. `task`: one task. `plan`: where the workspace's plan is chosen and paid for, while it waits for one (only with `plans=true` on a delivery). `secret` (only with `secrets=true`): a field where the person types a password or key, which goes into the Vault or to the agent that asked for it and never through the chat. Label its button as a private way to type, never with the view's words alone.",
     }),
     title: z.string().openapi({ description: "The view's name in the person's language: the button's label." }),
     url: z.string().openapi({
@@ -251,6 +251,10 @@ const Posted = z
     locale: z.string(),
     workspaces: WorkspaceCount,
     ...amongAccounts,
+    keyHidden: z.literal(true).optional().openapi({
+      description:
+        "A key in `text` was taken out before core kept the message. Keep nothing of the text either (no digest, no copy): the person's own chat still shows it. Absent: none was.",
+    }),
   })
   .openapi("SurfacePosted");
 
@@ -382,7 +386,7 @@ const Delivery = z
     // Views (ADR 0187 §12): links to pages of core's own, sent with a reply.
     views: z.array(View).optional().openapi({
       description:
-        "Only on a reply the right hand sent a page with, or on a `planHold` card (only with `plans=true`). Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link opens once, within 10 minutes of this listing, and only for this person: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none.",
+        "Only on a reply the right hand sent a page with, on a `planHold` card (only with `plans=true`), or on an agent's request for a secret (only with `secrets=true`). Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link opens once, within 10 minutes of this listing, and only for this person: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none.",
     }),
     planHold: z.boolean().openapi({
       description:
@@ -924,17 +928,22 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
             description:
               "`true`: a `planHold` card carries the `plan` view for someone who may pay. Without it, no view of that kind is listed.",
           }),
+          secrets: z.enum(["true", "false"]).default("false").openapi({
+            description:
+              "`true`: list `secret` views. An agent's request for a secret then goes out with its `secret` view and `card` null, in place of a link to the app. Without it, no view of that kind is listed and such a request goes out as any card.",
+          }),
         }),
       },
       responses: { 200: json(z.object({ deliveries: z.array(Delivery) }).openapi("SurfaceDeliveries")), ...errors },
     }),
     async (c) => {
-      const { limit, nudges, unprompted, reactions, plans } = c.req.valid("query");
+      const { limit, nudges, unprompted, reactions, plans, secrets } = c.req.valid("query");
       const listed = await listSurfaceDeliveries(deliveryDeps(), limit, {
         nudges: nudges === "true",
         unprompted: unprompted === "true",
         reactions: reactions === "true",
         plans: plans === "true",
+        secrets: secrets === "true",
       });
       // `approval`, `views` and `relay` are left out, not null or empty, where there is none: a service from before them
       // reads the rest as it did.

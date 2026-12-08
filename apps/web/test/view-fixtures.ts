@@ -1,5 +1,12 @@
 import type { DesktopStatus } from "@agenteschat/client";
-import type { SurfaceView, ViewActor, ViewBoard, ViewScreen, ViewTask } from "@agenteschat/client/lib/surface-view";
+import type {
+  SurfaceView,
+  ViewActor,
+  ViewBoard,
+  ViewScreen,
+  ViewSecret,
+  ViewTask,
+} from "@agenteschat/client/lib/surface-view";
 import { ADA_ID, type FakeState, NOW, ORG_ID } from "./fake-api";
 
 /** What the pages opened from an outside chat show, for the tests and the stories: Acme's board, a task, Ada's screen. */
@@ -20,12 +27,14 @@ export const viewOf = (kind: SurfaceView["kind"], over: Partial<SurfaceView> = {
         ? "#131 Fix the sign-in on Safari"
         : kind === "plan"
           ? "Plan for Acme"
-          : "Tasks",
+          : kind === "secret"
+            ? "Type OpenAI key privately"
+            : "Tasks",
   agentId: kind === "screen" ? ADA_ID : null,
   agentName: kind === "screen" ? "Ada" : null,
   taskId: kind === "task" ? "00000000-0000-4000-8000-000000000131" : null,
-  expiresAt: at(kind === "screen" || kind === "plan" ? 30 : 60),
-  closesInMs: (kind === "screen" || kind === "plan" ? 30 : 60) * 60_000,
+  expiresAt: at(kind === "secret" ? 10 : kind === "screen" || kind === "plan" ? 30 : 60),
+  closesInMs: (kind === "secret" ? 10 : kind === "screen" || kind === "plan" ? 30 : 60) * 60_000,
   locale: "en",
   surface: "Example Chat",
   ...over,
@@ -162,6 +171,56 @@ export const screenOf = (over: Partial<DesktopStatus> = {}): ViewScreen => ({
   status: { ...STATUS, ...over },
 });
 
+const BACK = { surface: "Example Chat", backUrl: "https://chat.example.com/open?text=" };
+
+/** A secret view's page that saves a key in the Vault, for Ada and Atlas. */
+export const SECRET_FOR_VAULT: ViewSecret = {
+  draft: {
+    kind: "key",
+    title: "OpenAI key",
+    website: null,
+    username: null,
+    keyName: "MY_OPENAI_API_KEY",
+    scope: "personal",
+    canTeam: true,
+    agents: ["Ada", "Atlas"],
+  },
+  request: null,
+  agent: null,
+  ...BACK,
+};
+
+/** A secret view's page that answers Ada's request for a site's password. */
+export const SECRET_FOR_REQUEST: ViewSecret = {
+  draft: null,
+  request: {
+    id: "00000000-0000-4000-8000-00000000a5c1",
+    agentId: ADA_ID,
+    channelId: "00000000-0000-4000-8000-00000000c4a1",
+    threadId: null,
+    messageId: null,
+    requestedForUserId: "u-walter",
+    name: "ACME_PASSWORD",
+    label: "Acme admin",
+    purpose: "Sign in to export the report",
+    target: { kind: "site", site: "https://acme.example.com" },
+    site: "https://acme.example.com",
+    machineId: null,
+    publicKey: "BPAKE0000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    status: "pending",
+    expiresAt: at(15),
+    deliveredAt: null,
+    removed: false,
+    endReason: null,
+    supersededBy: null,
+    replaces: false,
+    username: "walter@acme.example.com",
+    codeDigits: null,
+  },
+  agent: "Ada",
+  ...BACK,
+};
+
 /** The fake server's page for a link: the view, and what it reads. */
 export const viewState = (
   kind: SurfaceView["kind"],
@@ -175,5 +234,6 @@ export const viewState = (
   ...(kind === "plan"
     ? { plan: { orgName: "Acme", held: true, surface: "Example Chat", backUrl: "https://chat.example.com/open?text=" } }
     : {}),
+  ...(kind === "secret" ? { secret: SECRET_FOR_VAULT } : {}),
   ...over,
 });

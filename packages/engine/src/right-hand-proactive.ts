@@ -120,6 +120,9 @@ const AUTO_POSTS: Record<string, string> = {
   // `confirmLink`'s line to an account whose sender was linked to another account too.
   surfaceShared:
     "an automatic notice that the chat app they linked was linked to another agentes.chat account too. Their own link works as before, and they end it under Settings, Notifications if that wasn't them. You don't know which account it is",
+  // `tellSurfaceSecretSaved`'s line, after a value typed on a secret view's page went into the Vault.
+  surfaceSecretSaved:
+    "an automatic notice that they typed a value on the private page you sent and it was saved in the Vault under that name. You never see it: use it by name",
   welcome_member: "your welcome when they joined",
   welcome_member_agent: "your welcome when they joined",
 };

@@ -407,3 +407,22 @@ test("after a switch, a message goes to the workspace the link answers in, and q
   const inAcme = await f.db.select({ id: messages.id }).from(messages).where(eq(messages.orgId, f.org.id));
   expect(inAcme.map((r) => r.id)).toEqual([first.messageId ?? ""]);
 });
+
+test("a key pasted in the chat is taken out before the message is kept, and the answer says so", async () => {
+  await link();
+  // Made-up, joined at run time: a scanner reads a literal of this shape as a real key.
+  const key = ["sk", "proj", "4fG7hJ2kL9mN1pQ5rS8tU3vW6xY0zA2bC4dE7fG9hJ1kL3mN5pQ"].join("-");
+  const posted = await post({ text: `guarda essa ${key} no cofre` });
+  expect(posted.keyHidden).toBe(true);
+  const m = await messageOf(posted.messageId);
+  expect(m.body).toBe("guarda essa ••• no cofre");
+  expect(m.meta.keyHidden).toEqual({ name: "MY_OPENAI_API_KEY" });
+  const everything = JSON.stringify(await f.db.select().from(messages));
+  expect(everything).not.toContain(key);
+
+  const plain = await post({ text: "a sk-learn question" });
+  expect(plain.keyHidden).toBeUndefined();
+  const kept = await messageOf(plain.messageId);
+  expect(kept.body).toBe("a sk-learn question");
+  expect(kept.meta.keyHidden).toBeUndefined();
+});

@@ -7,7 +7,15 @@ import { type LodiPrefs, lodiPrefsOf } from "../lib/right-hand-prefs";
 import { browserTimezone } from "../lib/routines";
 import { CLOUD_SERVER, withoutTrailingSlashes } from "../lib/server";
 import { fetchServerRelease } from "../lib/server-release";
-import type { SurfaceView, ViewBoard, ViewPlan, ViewScreen, ViewTask } from "../lib/surface-view";
+import type {
+  SurfaceView,
+  ViewBoard,
+  ViewPlan,
+  ViewScreen,
+  ViewSecret,
+  ViewSecretValue,
+  ViewTask,
+} from "../lib/surface-view";
 import { type UnreadThreads, unreadThreadsOf } from "../lib/unread";
 import { createLiveApi } from "../live/api";
 import { consultSeeds } from "../realtime/consults";
@@ -737,6 +745,15 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       plan: (session) => request<ViewPlan>("/api/app/view/plan", viewSession(session)),
       billingLink: (session) =>
         request<{ url: string }>("/api/app/view/billing-link", { json: {}, ...viewSession(session) }),
+      secret: (session) => request<ViewSecret>("/api/app/view/secret", viewSession(session)),
+      saveSecret: (session, input: ViewSecretValue) =>
+        request<{ title: string; keyHint: string | null }>("/api/app/view/secret/vault", {
+          json: input,
+          ...viewSession(session),
+        }),
+      answerSecret: (session, input) =>
+        request<{ saved: boolean }>("/api/app/view/secret/answer", { json: input, ...viewSession(session) }),
+      declineSecret: (session) => request<void>("/api/app/view/secret/decline", { json: {}, ...viewSession(session) }),
     },
     surfaces: {
       list: () => request<SurfaceLinks>("/api/app/me/surface-links"),

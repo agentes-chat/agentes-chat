@@ -132,7 +132,14 @@ import { type LodiPrefs, lodiPrefsOf } from "@agenteschat/client/lib/right-hand-
 import { grants, rowMax, SUMMARY_ORDER, withRowHolders } from "@agenteschat/client/lib/roles";
 import type { ServerRelease } from "@agenteschat/client/lib/server-release";
 import { sidebarItemOrder, sidebarSections } from "@agenteschat/client/lib/sidebar-items";
-import type { SurfaceView, ViewBoard, ViewPlan, ViewScreen, ViewTask } from "@agenteschat/client/lib/surface-view";
+import type {
+  SurfaceView,
+  ViewBoard,
+  ViewPlan,
+  ViewScreen,
+  ViewSecret,
+  ViewTask,
+} from "@agenteschat/client/lib/surface-view";
 import { driveFolder, isSecretFile } from "@agenteschat/ui/names";
 import { createFakeAccess } from "./fakes/access";
 import { createFakeApps, type FakeApps } from "./fakes/apps";
@@ -243,6 +250,8 @@ export interface FakeState {
     screen?: ViewScreen;
     /** A plan view's workspace; `billingLink` is what its button leaves for. */
     plan?: ViewPlan;
+    /** A secret view's page; each of its sends ends the page, as the server's does. */
+    secret?: ViewSecret;
     /** The link was opened before. */
     opened?: boolean;
     ended?: boolean;
@@ -1931,6 +1940,30 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           if (!plan) throw new ApiError(403, "view.not_allowed", "This page shows no plan");
           if (!plan.held) throw new ApiError(409, "billing.not_held", "This workspace has its plan already");
           return { url: "https://billing.example.com/link?t=v2.test" };
+        },
+        secret: async (session) => {
+          log("views.secret");
+          const secret = page(session).secret;
+          if (!secret) throw new ApiError(403, "view.not_allowed", "This page takes no secret");
+          return secret;
+        },
+        saveSecret: async (session, input) => {
+          log("views.saveSecret", { ...input, value: "<typed>" });
+          const v = page(session);
+          if (!v.secret?.draft) throw new ApiError(403, "view.not_allowed", "This page takes no secret");
+          v.ended = true;
+          return { title: v.secret.draft.title, keyHint: null };
+        },
+        answerSecret: async (session, input) => {
+          log("views.answerSecret", { keep: Boolean(input.keep) });
+          const v = page(session);
+          if (!v.secret?.request) throw new ApiError(403, "view.not_allowed", "This page takes no secret");
+          v.ended = true;
+          return { saved: Boolean(input.keep) };
+        },
+        declineSecret: async (session) => {
+          log("views.declineSecret");
+          page(session).ended = true;
         },
       };
     })(),

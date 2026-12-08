@@ -388,6 +388,33 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
     says "payment": an operator lifts the same hold by hand. The job runs once every process's cached standing (5 s)
     has seen the lift, so the answer it restarts never meets the hold again. A card still waiting to be listed once the
     hold lifted is dropped.
+- *Amended 2026-12-08: typing a secret from the chat.* A fifth view, `secret`, is a page with one field where the
+  person types a password or key that never goes through the chat. It does not depend on the chat app's own forms.
+  The value is in the page's field, one TLS request body and the sealed row alone: never in a message, a tool's
+  arguments or result, a prompt, a job, an audit line, an event, the chat app's thread or the service's tables. It
+  opens within 10 minutes, once, and stays usable 10 minutes. Each answer ends its session (`endSurfaceView`), so a
+  page takes one. No table of its own: grants and sessions stay rows of `verifications`. Code: engine
+  `surfaces/views.ts` (grant, subject, `secretViewLinks`, `viewSecretPage`) and `surfaces/secret-view.ts` (the
+  sends); server `GET /api/app/view/secret`, `POST /view/secret/vault`, `/answer`, `/decline` (30 sends per 10
+  minutes per IP); web `pages/view/SecretView.tsx`.
+  - *For the Vault.* The right hand asks with `send_view_link { view: "secret", secret: { kind, title?, website?,
+    username?, keyName?, scope?, agents? } }` when the person wants to keep one or a task needs one. What is saved
+    is checked then by the Vault's own rules (an https site, a variable name), the agents by handle (default: the
+    right hand), and the team's falls back to their own for someone without `manage_credentials`, which the result
+    says. The grant holds that draft and never a value. The page saves it as that person (`createVaultItem`, or
+    `updateVaultItem` for the same key name or login, adding the draft's agents), and the right hand then says on the
+    surface that it is saved, by name (`surfaceSecretSaved`). It does not wake: the next message carries on.
+  - *For an agent's request.* A `request_secret` card a surface delivery carries goes out with a `secret` view and
+    `card: null`, in place of the link to the app, while the request waits on that person (`secretViewLinks`). The
+    page seals the value to the agent's computer as the app's card does (ADR 0027) and, by default where the card
+    would offer it, also keeps it in the Vault for that agent (ADR 0144 §6). "Not now" declines it.
+  - The service lists `secret` views only with `GET /deliveries?secrets=true`: an older one can't read the kind, and
+    gets the card and its link as before.
+  - *A key pasted anyway.* `POST /messages` takes a key-shaped token out of the text before the message is kept
+    (`looksLikeApiKey`, the composers' own detector, now in `@agenteschat/providers/key-shapes`): it is kept as "•••",
+    with `meta.keyHidden.name`, and the answer says `keyHidden: true`, so the service keeps nothing of the text either.
+    The model reads a line that says so and offers the page. Passwords in plain words, and secrets in a voice note's
+    words, have only the prompt's rule: never repeat or use one, offer the page, suggest deleting the message.
 
 ### 13. A message to a teammate's chat, asked for in so many words
 Added 2026-12-08. A person who tells the right hand to reach a teammate on the surface ("send it to her <surface>")

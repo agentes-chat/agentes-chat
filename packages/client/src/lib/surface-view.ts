@@ -1,13 +1,13 @@
 import type { HttpApi } from "../api/client";
 import { ApiError } from "../api/http";
-import type { DesktopStatus, IssueActivity, IssuePriority, IssueStatus } from "../api/types";
+import type { DesktopStatus, IssueActivity, IssuePriority, IssueStatus, SecretBox, SecretRequest } from "../api/types";
 
 /*
  * A page opened from a link in an outside chat (the server's `/api/app/view/*`): what it shows and how it asks for
  * it. No sign-in: the link's token is traded once for a secret the page keeps and sends as a bearer.
  */
 
-export type SurfaceViewKind = "screen" | "board" | "task" | "plan";
+export type SurfaceViewKind = "screen" | "board" | "task" | "plan" | "secret";
 
 export interface SurfaceView {
   kind: SurfaceViewKind;
@@ -85,6 +85,35 @@ export interface ViewPlan {
   backUrl: string;
 }
 
+/** A secret view's page: what it saves in the Vault, or the agent's request it answers. */
+export interface ViewSecret {
+  draft: {
+    kind: "login" | "key";
+    title: string;
+    website: string | null;
+    username: string | null;
+    keyName: string | null;
+    scope: "personal" | "team";
+    /** The person may keep it as the team's. */
+    canTeam: boolean;
+    /** The agents that may use it, by name. */
+    agents: string[];
+  } | null;
+  request: SecretRequest | null;
+  /** The agent that asked, by name. */
+  agent: string | null;
+  surface: string;
+  /** Opens the outside chat with nothing typed. */
+  backUrl: string;
+}
+
+/** The value typed on a secret view's page, with the username and scope it shows. */
+export interface ViewSecretValue {
+  value: string;
+  username?: string;
+  scope?: "personal" | "team";
+}
+
 export interface ViewScreen {
   /** The person the page is for. */
   me: string;
@@ -111,6 +140,10 @@ export function viewApiOf(views: HttpApi["views"], session: string) {
     screen: () => views.screen(session),
     plan: () => views.plan(session),
     billingLink: () => views.billingLink(session),
+    secret: () => views.secret(session),
+    saveSecret: (input: ViewSecretValue) => views.saveSecret(session, input),
+    answerSecret: (input: { box: SecretBox; keep?: ViewSecretValue }) => views.answerSecret(session, input),
+    declineSecret: () => views.declineSecret(session),
     takeover: () => views.takeover(session),
     done: () => views.done(session),
   };

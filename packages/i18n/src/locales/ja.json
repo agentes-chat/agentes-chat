@@ -2611,7 +2611,8 @@
       "title": {
         "screen": "{{name}}の画面",
         "board": "タスク",
-        "plan": "{{org}}のプラン"
+        "plan": "{{org}}のプラン",
+        "secret": "{{title}}を非公開で入力"
       },
       "closes": "{{time}}に閉じます",
       "opening": "ページを開いています",
@@ -2647,6 +2648,26 @@
         "back": "{{surface}}に戻る",
         "has": "{{org}}にはすでにプランがあります。",
         "paidNoSession": "お支払いを受け付けました。チャットに戻れます。"
+      },
+      "secret": {
+        "lead": {
+          "vault": "チャットを通らず、Vaultに直接保存されます。エージェントは値を見ずに使います。",
+          "request": "{{agent}}が求めています。チャットを通らず、そのコンピューターに直接届きます。"
+        },
+        "usedBy": "使うエージェント: {{agents}}",
+        "scope": {
+          "personal": "自分だけ",
+          "team": "チーム"
+        },
+        "keep": "Vaultにも保存",
+        "save": "保存",
+        "send": "送信",
+        "notNow": "今はしない",
+        "done": {
+          "saved": "Vaultに保存しました",
+          "sent": "{{agent}}に送信しました"
+        },
+        "back": "{{surface}}に戻る"
       },
       "screen": {
         "hint": "ドラッグで移動。タップでクリック。長押しでドラッグ。2本指でスクロール。",
@@ -20088,6 +20109,7 @@
       "surfacePlanHoldAsk": "メッセージは預かっています。オーナーか管理者がアプリで{{org}}のプランを選んだら、ここで返信します。",
       "surfacePlanStarted": "{{org}}の準備ができました。",
       "surfacePlanNoAi": "アプリで{{org}}にAIを接続すると、ここで返信します: {{url}}",
+      "surfaceSecretSaved": "{{title}}をVaultに保存しました。値はこのチャットを通っていません。",
       "done": "完了しました。",
       "no_reply": "AIが返信を書かずにターンを終えました。変更した内容は下にあります。もう一度回答を求めてください。",
       "no_reply_limit": "AIが返信を書く前に出力の上限に達しました。変更した内容は下にあります。もう一度回答を求めてください。",

@@ -2611,7 +2611,8 @@
       "title": {
         "screen": "{{name}} 的屏幕",
         "board": "任务",
-        "plan": "{{org}} 的套餐"
+        "plan": "{{org}} 的套餐",
+        "secret": "私密输入 {{title}}"
       },
       "closes": "{{time}} 关闭",
       "opening": "正在打开页面",
@@ -2647,6 +2648,26 @@
         "back": "返回 {{surface}}",
         "has": "{{org}} 已经有套餐了。",
         "paidNoSession": "已收到付款。现在可以回到聊天了。"
+      },
+      "secret": {
+        "lead": {
+          "vault": "直接保存到 Vault，不经过聊天。智能体使用它但看不到它。",
+          "request": "{{agent}} 请求了它。直接发送到它的电脑，不经过聊天。"
+        },
+        "usedBy": "使用者：{{agents}}",
+        "scope": {
+          "personal": "仅我自己",
+          "team": "我的团队"
+        },
+        "keep": "同时保存到 Vault",
+        "save": "保存",
+        "send": "发送",
+        "notNow": "暂不",
+        "done": {
+          "saved": "已保存到 Vault",
+          "sent": "已发送给 {{agent}}"
+        },
+        "back": "返回 {{surface}}"
       },
       "screen": {
         "hint": "拖动以移动。轻点以点击。按住以拖拽。双指滚动。",
@@ -20164,6 +20185,7 @@
       "surfacePlanHoldAsk": "你的消息我先留着了。等所有者或管理员在应用里为 {{org}} 选好套餐，我就在这里回复你。",
       "surfacePlanStarted": "{{org}} 已准备就绪。",
       "surfacePlanNoAi": "在应用里为 {{org}} 连接一个 AI，我就在这里回复你：{{url}}",
+      "surfaceSecretSaved": "已将 {{title}} 保存到 Vault。这个值从未经过此对话。",
       "done": "完成。",
       "no_reply": "AI 结束了这一轮，但没有写回复。它所做的更改在下方。请再次向它要回复。",
       "no_reply_limit": "AI 在写回复前就达到了输出上限。它所做的更改在下方。请再次向它要回复。",

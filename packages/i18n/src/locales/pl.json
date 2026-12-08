@@ -2888,7 +2888,8 @@
       "title": {
         "screen": "Ekran agenta {{name}}",
         "board": "Zadania",
-        "plan": "Plan dla {{org}}"
+        "plan": "Plan dla {{org}}",
+        "secret": "Wpisz {{title}} poufnie"
       },
       "closes": "Zamknie się o {{time}}",
       "opening": "Otwieranie strony",
@@ -2924,6 +2925,26 @@
         "back": "Wróć do {{surface}}",
         "has": "{{org}} ma już plan.",
         "paidNoSession": "Płatność otrzymana. Możesz wrócić do czatu."
+      },
+      "secret": {
+        "lead": {
+          "vault": "Trafia prosto do Vault, nigdy przez czat. Agenci używają tego, nie widząc wartości.",
+          "request": "Poprosił o to {{agent}}. Trafia prosto na jego komputer, nigdy przez czat."
+        },
+        "usedBy": "Używa: {{agents}}",
+        "scope": {
+          "personal": "Tylko ja",
+          "team": "Mój zespół"
+        },
+        "keep": "Zapisz też w Vault",
+        "save": "Zapisz",
+        "send": "Wyślij",
+        "notNow": "Nie teraz",
+        "done": {
+          "saved": "Zapisano w Vault",
+          "sent": "Wysłano: {{agent}}"
+        },
+        "back": "Wróć do {{surface}}"
       },
       "screen": {
         "hint": "Przeciągnij, aby przesunąć. Dotknij, aby kliknąć. Przytrzymaj, aby przeciągnąć. Dwa palce, aby przewinąć.",
@@ -22079,6 +22100,7 @@
       "surfacePlanHoldAsk": "Twoja wiadomość czeka. Odpowiem tutaj, gdy właściciel lub admin wybierze plan dla {{org}} w aplikacji.",
       "surfacePlanStarted": "{{org}} jest gotowe.",
       "surfacePlanNoAi": "Połącz AI z {{org}} w aplikacji, a odpowiem tutaj: {{url}}",
+      "surfaceSecretSaved": "Zapisano {{title}} w Vault. Wartość nie przeszła przez ten czat.",
       "done": "Gotowe.",
       "no_reply": "AI zakończyło swoją turę bez napisania odpowiedzi. To, co zmieniło, jest poniżej. Poproś ponownie o odpowiedź.",
       "no_reply_limit": "AI osiągnęło limit wyjścia przed napisaniem odpowiedzi. To, co zmieniło, jest poniżej. Poproś ponownie o odpowiedź.",

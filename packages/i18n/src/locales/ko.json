@@ -2611,7 +2611,8 @@
       "title": {
         "screen": "{{name}}의 화면",
         "board": "작업",
-        "plan": "{{org}} 플랜"
+        "plan": "{{org}} 플랜",
+        "secret": "{{title}} 비공개로 입력"
       },
       "closes": "{{time}}에 닫힙니다",
       "opening": "페이지를 여는 중",
@@ -2647,6 +2648,26 @@
         "back": "{{surface}}로 돌아가기",
         "has": "{{org}}에는 이미 플랜이 있습니다.",
         "paidNoSession": "결제가 완료됐어요. 이제 채팅으로 돌아가도 됩니다."
+      },
+      "secret": {
+        "lead": {
+          "vault": "대화를 거치지 않고 Vault에 바로 저장돼요. 에이전트는 값을 보지 않고 사용해요.",
+          "request": "{{agent}}이(가) 요청했어요. 대화를 거치지 않고 그 컴퓨터로 바로 가요."
+        },
+        "usedBy": "사용: {{agents}}",
+        "scope": {
+          "personal": "나만",
+          "team": "내 팀"
+        },
+        "keep": "Vault에도 저장",
+        "save": "저장",
+        "send": "보내기",
+        "notNow": "나중에",
+        "done": {
+          "saved": "Vault에 저장됨",
+          "sent": "{{agent}}에게 보냄"
+        },
+        "back": "{{surface}}로 돌아가기"
       },
       "screen": {
         "hint": "드래그하여 이동. 탭하여 클릭. 길게 눌러 드래그. 두 손가락으로 스크롤.",
@@ -20080,6 +20101,7 @@
       "surfacePlanHoldAsk": "메시지를 보관해 두었어요. 소유자나 관리자가 앱에서 {{org}}의 플랜을 고르면 여기서 답할게요.",
       "surfacePlanStarted": "{{org}} 준비가 끝났어요.",
       "surfacePlanNoAi": "앱에서 {{org}}에 AI를 연결하면 여기서 답할게요: {{url}}",
+      "surfaceSecretSaved": "{{title}}을(를) Vault에 저장했어요. 값은 이 대화를 거치지 않았어요.",
       "done": "완료했어요.",
       "no_reply": "AI가 답장을 쓰지 않고 차례를 끝냈어요. 바뀐 내용은 아래에 있어요. 답을 다시 요청하세요.",
       "no_reply_limit": "AI가 답장을 쓰기 전에 출력 한도에 도달했어요. 바뀐 내용은 아래에 있어요. 답을 다시 요청하세요.",

@@ -1,38 +1,42 @@
-import { and, asc, type Database, type Executor, eq, gt, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, type Executor, eq, gt, inArray, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { agentsByHandle } from "../agents";
 import { randomToken, sha256 } from "../crypto";
 import { requireDesktopAccess } from "../desktop";
-import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { getIssue } from "../issues";
 import { publicPageLink } from "../message-links";
-import { getMembership, requireActiveMembership, requirePermission } from "../organizations";
+import { can, getMembership, requireActiveMembership, requirePermission } from "../organizations";
 import { personLocale } from "../requester";
 import { isRightHand } from "../right-hand";
+import type { SecretRequestView } from "../secrets";
 import { billingHold } from "../standing";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
+import { VAULT_LIMITS, type VaultScope } from "../vault/service";
 import { SEND_VIEW_LINK_TOOL, surfaceAllowed, surfaceOn } from "./config";
 import { startedByAnother, surfaceConversation, surfaceOfRun } from "./deliveries";
 
 /**
  * Pages of ours that open from a link in the outside chat, each built for one view (ADR 0187 §12): an agent's live
- * screen, the board of tasks, one task, and the workspace's way to a plan while it waits for one. The right hand asks
- * for the first three with `send_view_link` on a turn that came from the surface; the plan view is minted by core
- * alone, on a billing hold (`planViewLinks`). A link is minted when the reply's delivery is listed, for the linked
- * person alone, and its token is the proof: no sign-in. The page trades the token once for a session it keeps in its tab, and every request of that
- * session checks again the link, the membership and what the person may see.
+ * screen, the board of tasks, one task, the workspace's way to a plan while it waits for one, and a field to type a
+ * secret in. The right hand asks for the screen, the board, a task and a secret for the Vault with `send_view_link` on
+ * a turn that came from the surface; the plan view is minted by core alone, on a billing hold (`planViewLinks`), and
+ * a secret view for an agent's request by its card's delivery (`secretViewLinks`). A link is minted when the reply's
+ * delivery is listed, for the linked person alone, and its token is the proof: no sign-in. The page trades the token
+ * once for a session it keeps in its tab, and every request of that session checks again the link, the membership and
+ * what the person may see.
  *
  * ponytail: the link, its opened mark and the session are rows of `verifications`, like link codes. A table of their
  * own when views need listing, or closing from somewhere else.
  */
 
-const { verifications, surfaceLinks, surfaceDeliveries, users, agents, agentRunSteps } = schema;
+const { verifications, surfaceLinks, surfaceDeliveries, users, agents, agentRunSteps, secretRequests } = schema;
 
-export const SURFACE_VIEW_KINDS = ["screen", "board", "task", "plan"] as const;
+export const SURFACE_VIEW_KINDS = ["screen", "board", "task", "plan", "secret"] as const;
 export type SurfaceViewKind = (typeof SURFACE_VIEW_KINDS)[number];
 /** The views the right hand may ask for. Never `plan`: only a billing hold makes one. */
-const ASKED_VIEW_KINDS = ["screen", "board", "task"] as const satisfies readonly SurfaceViewKind[];
+const ASKED_VIEW_KINDS = ["screen", "board", "task", "secret"] as const satisfies readonly SurfaceViewKind[];
 
 /** How long a link waits for its first open. A chat keeps a sent button forever: the short wait makes an old one safe. */
 export const VIEW_FIRST_OPEN_MS = 10 * 60_000;
@@ -42,6 +46,7 @@ export const VIEW_OPEN_MS: Record<SurfaceViewKind, number> = {
   task: 60 * 60_000,
   screen: 30 * 60_000,
   plan: 30 * 60_000,
+  secret: 10 * 60_000,
 };
 /** Taking control on a screen's page closes it this long after, at the latest. */
 export const VIEW_CONTROL_MS = 15 * 60_000;
@@ -62,6 +67,22 @@ interface ViewGrant {
   orgId: string;
   /** A screen's session after "Take control". */
   control?: true;
+  /** A secret view for the Vault: what is saved, never its value. Absent on one that answers an agent's request. */
+  draft?: SecretDraft;
+}
+
+/** What a secret view saves in the Vault, checked when the right hand asked for it. Never a value. */
+export interface SecretDraft {
+  kind: "login" | "key";
+  title: string;
+  /** A login's site (https origin) and the username to keep with it. */
+  website: string | null;
+  username: string | null;
+  /** A key's variable name. */
+  keyName: string | null;
+  scope: VaultScope;
+  /** The agents that may use it. */
+  agentIds: string[];
 }
 
 export interface SurfaceViewSession extends ViewGrant {
@@ -74,7 +95,9 @@ type ViewSubject =
   | { kind: "screen"; agentId: string; name: string }
   | { kind: "board" }
   | { kind: "task"; number: number; title: string }
-  | { kind: "plan"; orgName: string };
+  | { kind: "plan"; orgName: string }
+  /** `requestId`: the agent's request it answers; null for one that saves to the Vault. */
+  | { kind: "secret"; title: string; requestId: string | null };
 
 const gone = () => new NotFoundError("This link ran out. Ask for a new one in the chat.", "view.gone");
 
@@ -100,9 +123,10 @@ const storedGrant = (value: string | undefined): ViewGrant | null => {
  */
 async function subjectOf(
   db: Database,
-  grant: Pick<ViewGrant, "kind" | "targetId" | "userId" | "orgId">,
+  grant: Pick<ViewGrant, "kind" | "targetId" | "userId" | "orgId" | "draft">,
 ): Promise<ViewSubject> {
   if (grant.kind === "board") return { kind: "board" };
+  if (grant.kind === "secret") return secretSubject(db, grant);
   if (grant.kind === "plan") {
     const membership = await requirePermission(db, grant.userId, grant.orgId, "manage_billing");
     return { kind: "plan", orgName: membership.orgName };
@@ -118,6 +142,34 @@ async function subjectOf(
     .where(and(eq(agents.orgId, grant.orgId), eq(agents.id, grant.targetId)));
   if (!agent) throw new NotFoundError();
   return { kind: "screen", agentId: grant.targetId, name: agent.name };
+}
+
+/**
+ * A secret view's subject: for the Vault, a team item still takes `manage_credentials`; for an agent's request, it is
+ * still this person's and still waits for an answer.
+ */
+async function secretSubject(
+  db: Database,
+  grant: Pick<ViewGrant, "targetId" | "userId" | "orgId" | "draft">,
+): Promise<ViewSubject> {
+  const { draft } = grant;
+  if (draft) {
+    if (
+      draft.scope === "team" &&
+      !can(await requireActiveMembership(db, grant.userId, grant.orgId), "manage_credentials")
+    )
+      throw new ForbiddenError();
+    return { kind: "secret", title: draft.title, requestId: null };
+  }
+  // Imported on use, as the Vault's code is: the request's module reaches the agents' computers.
+  const { secretLabelOf, secretRequestView } = await import("../secrets");
+  const [row] = await db
+    .select()
+    .from(secretRequests)
+    .where(and(eq(secretRequests.orgId, grant.orgId), eq(secretRequests.id, grant.targetId)));
+  if (!row || row.requestedForUserId !== grant.userId || secretRequestView(row).status !== "pending")
+    throw new NotFoundError();
+  return { kind: "secret", title: secretLabelOf(row), requestId: row.id };
 }
 
 /**
@@ -155,6 +207,7 @@ export function viewTitle(locale: AppLocale, subject: ViewSubject): string {
   if (subject.kind === "screen") return serverText(locale, "surface.view.title.screen", { name: subject.name });
   if (subject.kind === "task") return `#${subject.number} ${subject.title}`;
   if (subject.kind === "plan") return serverText(locale, "surface.view.title.plan", { org: subject.orgName });
+  if (subject.kind === "secret") return serverText(locale, "surface.view.title.secret", { title: subject.title });
   return serverText(locale, "surface.view.title.board");
 }
 
@@ -190,6 +243,7 @@ async function requestView(input: Record<string, unknown>, ctx: ToolContext): Pr
   const kind = input.view as (typeof ASKED_VIEW_KINDS)[number];
   if (!ASKED_VIEW_KINDS.includes(kind)) return refused(`Pick a view: ${ASKED_VIEW_KINDS.join(", ")}.`);
   let targetId = ctx.orgId;
+  if (kind === "secret") return requestSecretView(input, ctx, { surface, reader, refused });
   if (kind === "screen") {
     const named = await agentsByHandle(ctx.db, ctx.orgId, [input.agent]);
     const agent = named.rows[0];
@@ -221,6 +275,65 @@ async function requestView(input: Record<string, unknown>, ctx: ToolContext): Pr
 }
 
 /**
+ * A secret view for the Vault: what the person types there is saved as the login or key `input.secret` describes,
+ * checked here by the Vault's own rules, so the page only takes a value. A team item falls back to a personal one for
+ * someone who can't manage credentials.
+ */
+async function requestSecretView(
+  input: Record<string, unknown>,
+  ctx: ToolContext,
+  {
+    surface,
+    reader,
+    refused,
+  }: {
+    surface: { name: string };
+    reader: { userId: string; linkId: string };
+    refused: (content: string) => ToolOutput;
+  },
+): Promise<ToolOutput> {
+  const asked = (input.secret ?? {}) as Record<string, unknown>;
+  const { cleanKeyName, cleanKind, cleanScope, cleanText, cleanWebsite } = await import("../vault/items");
+  let draft: SecretDraft;
+  let personalOnly = false;
+  try {
+    const kind = cleanKind(asked.kind);
+    if (kind === "contact") return refused("A contact is saved with vault_save: this page is for a password or a key.");
+    const website = kind === "login" ? cleanWebsite(str(asked.website)) : null;
+    const keyName = kind === "key" ? cleanKeyName(str(asked.keyName)) : null;
+    const username =
+      kind === "login" ? cleanText(str(asked.username), VAULT_LIMITS.username, "username") || null : null;
+    const title =
+      cleanText(str(asked.title), VAULT_LIMITS.title, "title") || (website ? new URL(website).host : (keyName ?? ""));
+    let scope = cleanScope(asked.scope ?? "personal");
+    const membership = await getMembership(ctx.db, reader.userId, ctx.orgId);
+    if (scope === "team" && !(membership && can(membership, "manage_credentials"))) {
+      scope = "personal";
+      personalOnly = true;
+    }
+    const handles = Array.isArray(asked.agents) ? asked.agents : [];
+    const named = await agentsByHandle(ctx.db, ctx.orgId, handles);
+    if (named.missing.length > 0)
+      return refused(`No agent here goes by ${named.missing.map((h) => `@${h}`).join(", ")}.`);
+    const agentIds = handles.length > 0 ? named.rows.map((r) => r.id) : [ctx.agentId];
+    draft = { kind, title, website, username, keyName, scope, agentIds };
+  } catch (error) {
+    if (error instanceof ValidationError) return refused(`${error.message}. Fix it and call again.`);
+    throw error;
+  }
+  const grant: ViewGrant = { kind: "secret", targetId: ctx.orgId, orgId: ctx.orgId, ...reader, draft };
+  if (!(await standing(ctx.db, grant)))
+    return refused("They can't open this from there right now. Say so in one line.");
+  const fallback = personalOnly
+    ? " They can't manage the team's credentials, so it is saved as theirs alone: say so in a few words."
+    : "";
+  return {
+    content: `A button to type ${draft.title} goes with your reply on ${surface.name}. It opens a page for them alone, once, for ${VIEW_OPEN_MS.secret / 60_000} minutes. The value goes straight into the Vault and never reaches you or this chat. A line here says when it is saved.${fallback} Say in one line what to tap, and never ask for the value in the chat.`,
+    data: { surfaceView: grant },
+  };
+}
+
+/**
  * `send_view_link`, the right hand's alone and only where a surface is on: it asks for a link to one page of ours to
  * go out with its reply. Nothing is minted here and the model never reads a link, so none can end up in its words.
  */
@@ -228,7 +341,7 @@ export function createSurfaceViewToolSource(): ToolSource {
   const tool: ToolDefinition = {
     name: SEND_VIEW_LINK_TOOL,
     description:
-      "Send the person a link that opens one page of ours inside the outside chat they are reading you on, with no sign-in: an agent's live screen (where they may also take control of it), the board of the workspace's tasks, or one task. Use it when they ask to see, watch or open any of these, or to take control of an agent's computer. The link goes with your next reply as a button, works once and only for them, and closes by itself. Only for a conversation they read on the outside chat: in the app it sends nothing.",
+      "Send the person a link that opens one page of ours inside the outside chat they are reading you on, with no sign-in: an agent's live screen (where they may also take control of it), the board of the workspace's tasks, or one task. Use it when they ask to see, watch or open any of these, or to take control of an agent's computer. With view secret it opens a field where they type a password or key that goes straight into the Vault, never through the chat: use it whenever they want to save one, or a task needs one. The link goes with your next reply as a button, works once and only for them, and closes by itself. Only for a conversation they read on the outside chat: in the app it sends nothing.",
     scope: "",
     inputSchema: {
       type: "object",
@@ -237,10 +350,50 @@ export function createSurfaceViewToolSource(): ToolSource {
           type: "string",
           enum: [...ASKED_VIEW_KINDS],
           description:
-            "screen: an agent's live screen, with Take control on it. board: the workspace's tasks. task: one task.",
+            "screen: an agent's live screen, with Take control on it. board: the workspace's tasks. task: one task. secret: a field to type a password or key into the Vault.",
         },
         agent: { type: "string", minLength: 1, maxLength: 64, description: "With `screen`: the agent's @handle." },
         task: { type: "integer", minimum: 1, description: "With `task`: the task's number." },
+        secret: {
+          type: "object",
+          description: "With `secret`: what is saved. Never the value: they type it on the page.",
+          properties: {
+            kind: {
+              type: "string",
+              enum: ["login", "key"],
+              description: "login: a site's password. key: an API key or token.",
+            },
+            title: {
+              type: "string",
+              maxLength: VAULT_LIMITS.title,
+              description: "Its name in the Vault. Default: the site, or the key's name.",
+            },
+            website: { type: "string", maxLength: VAULT_LIMITS.website, description: "A login's site, https." },
+            username: {
+              type: "string",
+              maxLength: VAULT_LIMITS.username,
+              description: "A login's username, when known.",
+            },
+            keyName: {
+              type: "string",
+              maxLength: 64,
+              description: "A key's variable name, capitals, digits and _ (like GITHUB_TOKEN).",
+            },
+            scope: {
+              type: "string",
+              enum: ["personal", "team"],
+              description: "personal (default): theirs alone. team: the workspace's.",
+            },
+            agents: {
+              type: "array",
+              items: { type: "string", minLength: 1, maxLength: 64 },
+              maxItems: 20,
+              description: "@handles of the agents that may use it. Default: you.",
+            },
+          },
+          required: ["kind"],
+          additionalProperties: false,
+        },
       },
       required: ["view"],
       additionalProperties: false,
@@ -312,11 +465,18 @@ export async function viewLinksOf(
   message: { id: string; agentRunId: string | null },
   link: { id: string; userId: string },
   locale: AppLocale,
+  /** `secrets`: the service shows a secret view (an older one can't read its kind). */
+  options: { secrets?: boolean } = {},
 ): Promise<SurfaceViewLink[]> {
   const asked = (await askedBefore(db, orgId, message)).filter(
-    (g) => g.linkId === link.id && g.userId === link.userId && g.orgId === orgId,
+    (g) =>
+      g.linkId === link.id &&
+      g.userId === link.userId &&
+      g.orgId === orgId &&
+      (g.kind !== "secret" || options.secrets === true),
   );
-  const unique = asked.filter((g, i) => asked.findIndex((o) => o.kind === g.kind && o.targetId === g.targetId) === i);
+  const what = (g: ViewGrant) => `${g.kind}:${g.targetId}:${g.draft?.keyName ?? g.draft?.website ?? ""}`;
+  const unique = asked.filter((g, i) => asked.findIndex((o) => what(o) === what(g)) === i);
   const out: SurfaceViewLink[] = [];
   for (const { control: _, ...grant } of unique.slice(0, VIEWS_PER_REPLY)) {
     const subject = await standing(db, grant);
@@ -351,6 +511,22 @@ export async function planViewLinks(
 ): Promise<SurfaceViewLink[]> {
   if ((await billingHold(db, orgId)) === null) return [];
   const grant: ViewGrant = { kind: "plan", targetId: orgId, userId: link.userId, linkId: link.id, orgId };
+  const subject = await standing(db, grant);
+  return subject ? [await mint(db, grant, viewTitle(locale, subject))] : [];
+}
+
+/**
+ * The secret view for an agent's request, minted now: one link while the request still waits on the linked person,
+ * none otherwise. The page seals the value to the agent's computer, as the app's card does.
+ */
+export async function secretViewLinks(
+  db: Database,
+  orgId: string,
+  link: { id: string; userId: string },
+  requestId: string,
+  locale: AppLocale,
+): Promise<SurfaceViewLink[]> {
+  const grant: ViewGrant = { kind: "secret", targetId: requestId, userId: link.userId, linkId: link.id, orgId };
   const subject = await standing(db, grant);
   return subject ? [await mint(db, grant, viewTitle(locale, subject))] : [];
 }
@@ -496,4 +672,69 @@ export async function viewPlan(db: Database, session: SurfaceViewSession): Promi
     surface: surface?.name ?? "",
     backUrl: surface?.openUrl.replace("{text}", "") ?? "",
   };
+}
+
+/** What a secret view's page shows: what is saved (or the agent's request it answers), and the way back to the chat. */
+export interface SurfaceViewSecret {
+  /** Saving to the Vault: what, where it is kept and who may use it. Null on a page that answers a request. */
+  draft:
+    | (Omit<SecretDraft, "agentIds"> & {
+        /** The person may keep it as the team's (`manage_credentials`). */
+        canTeam: boolean;
+        /** The agents that may use it, by name. */
+        agents: string[];
+      })
+    | null;
+  /** The agent's request the page answers. */
+  request: SecretRequestView | null;
+  /** The agent that asked, by name. */
+  agent: string | null;
+  surface: string;
+  /** Opens the outside chat with nothing typed. */
+  backUrl: string;
+}
+
+export async function viewSecretPage(db: Database, session: SurfaceViewSession): Promise<SurfaceViewSecret> {
+  if (session.subject.kind !== "secret") throw new ForbiddenError("This page takes no secret", "view.not_allowed");
+  const surface = surfaceOn();
+  const back = { surface: surface?.name ?? "", backUrl: surface?.openUrl.replace("{text}", "") ?? "" };
+  const namesOf = async (ids: string[]) =>
+    ids.length === 0
+      ? []
+      : (
+          await db
+            .select({ id: agents.id, name: agents.name })
+            .from(agents)
+            .where(and(eq(agents.orgId, session.orgId), inArray(agents.id, ids)))
+        )
+          .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+          .map((a) => a.name);
+  const { draft } = session;
+  if (draft) {
+    const membership = await getMembership(db, session.userId, session.orgId);
+    const { agentIds, ...rest } = draft;
+    return {
+      draft: {
+        ...rest,
+        canTeam: Boolean(membership && can(membership, "manage_credentials")),
+        agents: await namesOf(agentIds),
+      },
+      request: null,
+      agent: null,
+      ...back,
+    };
+  }
+  const { secretRequestView } = await import("../secrets");
+  const [row] = await db
+    .select()
+    .from(secretRequests)
+    .where(and(eq(secretRequests.orgId, session.orgId), eq(secretRequests.id, session.targetId)));
+  if (!row) throw gone();
+  const [agent] = await namesOf([row.agentId]);
+  return { draft: null, request: secretRequestView(row), agent: agent ?? null, ...back };
+}
+
+/** Ends a page's session: a secret view's page takes one answer. */
+export async function endSurfaceView(db: Executor, secret: string): Promise<void> {
+  await db.delete(verifications).where(eq(verifications.identifier, sessionId(secret)));
 }

@@ -2986,6 +2986,8 @@ export const en = {
         board: "Tasks",
         /** {{org}} is the workspace's name. */
         plan: "Plan for {{org}}",
+        /** A page to type a password or key that never goes through the chat. {{title}} is its name in the Vault. */
+        secret: "Type {{title}} privately",
       },
       /** In the page's bar: when it stops working. {{time}} is a time of day. */
       closes: "Closes at {{time}}",
@@ -3033,6 +3035,34 @@ export const en = {
         has: "{{org}} already has a plan.",
         /** Back from paying in a browser that no longer holds the page. */
         paidNoSession: "Payment received. You can go back to the chat.",
+      },
+      /**
+       * The secret view: a field to type a password or key, opened from the outside chat. It goes into the Vault, or
+       * to the computer of the agent that asked for it, never through the chat.
+       */
+      secret: {
+        lead: {
+          vault: "It goes straight into the Vault, never through the chat. Agents use it without seeing it.",
+          /** {{agent}} is the agent that asked for it. */
+          request: "{{agent}} asked for it. It goes straight to its computer, never through the chat.",
+        },
+        /** {{agents}} names the agents that may use it. */
+        usedBy: "Used by {{agents}}",
+        scope: {
+          personal: "Only me",
+          team: "My team",
+        },
+        keep: "Also save in the Vault",
+        save: "Save",
+        send: "Send",
+        notNow: "Not now",
+        done: {
+          saved: "Saved in the Vault",
+          /** {{agent}} is the agent that asked for it. */
+          sent: "Sent to {{agent}}",
+        },
+        /** {{surface}} is the chat app's name. */
+        back: "Back to {{surface}}",
       },
       screen: {
         /** Under the trackpad: its four gestures. */
@@ -22091,6 +22121,11 @@ export const en = {
       surfacePlanStarted: "{{org}} is ready.",
       /** On an outside chat: the plan started, but the workspace has no AI to answer with. {{url}} opens the app. */
       surfacePlanNoAi: "Connect an AI to {{org}} in the app and I'll answer here: {{url}}",
+      /**
+       * On an outside chat: what the person typed on the secret view's page was saved in the Vault. {{title}} is its
+       * name there.
+       */
+      surfaceSecretSaved: "Saved {{title}} in the Vault. The value never went through this chat.",
       /** Older messages only: a run no longer stands in for a reply the model didn't write. */
       done: "Done.",
       /** What a run changed, when the model wrote no reply (its last call ended with no words). */

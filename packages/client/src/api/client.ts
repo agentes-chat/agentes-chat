@@ -8,7 +8,15 @@ import type { OnboardingStepId } from "../lib/onboarding";
 import type { LegacyPrefsPatch, LodiPrefs, LodiPrefsPatch } from "../lib/right-hand-prefs";
 import type { Seat } from "../lib/seat";
 import type { ServerRelease } from "../lib/server-release";
-import type { SurfaceView, ViewBoard, ViewPlan, ViewScreen, ViewTask } from "../lib/surface-view";
+import type {
+  SurfaceView,
+  ViewBoard,
+  ViewPlan,
+  ViewScreen,
+  ViewSecret,
+  ViewSecretValue,
+  ViewTask,
+} from "../lib/surface-view";
 import type { TeamWeekAct } from "../lib/team-week";
 import type { UnreadThreads } from "../lib/unread";
 import type { Wallpaper } from "../lib/wallpaper";
@@ -619,6 +627,13 @@ export interface ApiClient {
      * billing service, `billing.not_held` (409) once the workspace has its plan.
      */
     billingLink(session: string): Promise<{ url: string }>;
+    secret(session: string): Promise<ViewSecret>;
+    /** Saves what was typed in the Vault, and ends the page. */
+    saveSecret(session: string, input: ViewSecretValue): Promise<{ title: string; keyHint: string | null }>;
+    /** Sends the sealed value to the agent's computer, with `keep` also to the Vault, and ends the page. */
+    answerSecret(session: string, input: { box: SecretBox; keep?: ViewSecretValue }): Promise<{ saved: boolean }>;
+    /** Not now: an agent's request goes on without it. Ends the page. */
+    declineSecret(session: string): Promise<void>;
   };
   /** Linking an outside chat surface to my account (ADR 0187). Per person, not per organization. */
   surfaces: {

@@ -44,7 +44,9 @@ const reply = (req: ModelRequest) => {
         ? { view: "board" }
         : last.includes("mostra o plano")
           ? { view: "plan" }
-          : null;
+          : last.includes("guarda a chave")
+            ? { view: "secret", secret: { kind: "key", title: "Stripe", keyName: "STRIPE_TEST_KEY" } }
+            : null;
   return view ? { chunks: [], toolUses: [{ name: SEND_VIEW_LINK_TOOL, input: view }] } : { chunks: ["ok"] };
 };
 
@@ -403,6 +405,10 @@ test("the app's OpenAPI document names the page's routes, each behind the page's
     "/app/view/screen",
     "/app/view/screen/done",
     "/app/view/screen/takeover",
+    "/app/view/secret",
+    "/app/view/secret/answer",
+    "/app/view/secret/decline",
+    "/app/view/secret/vault",
     "/app/view/tasks/{taskId}",
   ]);
   expect(doc.components.securitySchemes.viewSession).toMatchObject({ type: "http", scheme: "bearer" });
@@ -410,4 +416,83 @@ test("the app's OpenAPI document names the page's routes, each behind the page's
     const [operation] = Object.values(doc.paths[path] ?? {});
     expect([path, operation?.security]).toEqual([path, path.endsWith("/open") ? undefined : [{ viewSession: [] }]]);
   }
+});
+
+test("a secret's page: listed only with secrets=true, saved once to the Vault, and the value in no answer or error", async () => {
+  const VALUE = "sk_test_FAKE_view_value_0123456789";
+  const posted = await bridge("/messages", {
+    form: { externalId: SENDER, inboundId: `in-${++inbound}`, text: "guarda a chave" },
+  });
+  expect(posted.status).toBe(201);
+  await t.drain();
+  const older = (await (await bridge("/deliveries")).json()) as { deliveries: Listed[] };
+  expect(older.deliveries[0] && "views" in older.deliveries[0]).toBe(false);
+  const { deliveries } = (await (await bridge("/deliveries?secrets=true")).json()) as { deliveries: Listed[] };
+  await bridge("/deliveries/taken", { json: { sent: deliveries.map((d) => d.id), unsent: [] } });
+  expect(deliveries[0]?.views?.map((v) => [v.kind, v.title])).toEqual([["secret", "Digite Stripe em sigilo"]]);
+  const res = await page("/open", { json: { token: tokenOf(deliveries[0]?.views?.[0]?.url) } });
+  const { session, view } = (await res.json()) as { session: string; view: { kind: string; closesInMs: number } };
+  expect(view.kind).toBe("secret");
+  expect(view.closesInMs).toBeLessThanOrEqual(10 * 60_000);
+
+  const read = (await (await page("/secret", { session })).json()) as Record<string, unknown>;
+  expect(read).toMatchObject({
+    draft: { kind: "key", title: "Stripe", keyName: "STRIPE_TEST_KEY", scope: "personal", canTeam: true },
+    request: null,
+    surface: "Example Chat",
+  });
+  // Another page's reads and sends are refused here, and this page's on another.
+  expect(await codeOf(await page("/plan", { session }))).toEqual([403, "view.not_allowed"]);
+  expect(await codeOf(await page("/screen", { session }))).toEqual([403, "view.not_allowed"]);
+  const box = { v: 1, epk: "e", iv: "i", ct: "c" };
+  expect(await codeOf(await page("/secret/answer", { session, json: { box } }))).toEqual([403, "view.not_allowed"]);
+  const board = await opened("mostra o quadro");
+  expect(await codeOf(await page("/secret", { session: board.session }))).toEqual([403, "view.not_allowed"]);
+  expect(await codeOf(await page("/secret/vault", { session: board.session, json: { value: VALUE } }))).toEqual([
+    403,
+    "view.not_allowed",
+  ]);
+
+  // Refused, the page stays open, and the refusal never repeats what was typed.
+  const tooLong = await page("/secret/vault", { session, json: { value: `${VALUE}x`.repeat(1000) } });
+  expect(tooLong.status).toBe(400);
+  expect(await tooLong.text()).not.toContain(VALUE);
+
+  const saved = await page("/secret/vault", { session, json: { value: VALUE } });
+  expect(saved.status).toBe(200);
+  const body = await saved.text();
+  expect(JSON.parse(body)).toEqual({ title: "Stripe", keyHint: "6789" });
+  expect(body).not.toContain(VALUE);
+  const again = await page("/secret/vault", { session, json: { value: VALUE } });
+  expect(await codeOf(again)).toEqual([404, "view.gone"]);
+
+  const [item] = await t.db.select().from(schema.vaultItems).where(eq(schema.vaultItems.keyName, "STRIPE_TEST_KEY"));
+  expect(item?.title).toBe("Stripe");
+  const stored = JSON.stringify(
+    await Promise.all(
+      [
+        schema.messages,
+        schema.agentRunSteps,
+        schema.surfaceDeliveries,
+        schema.outbox,
+        schema.auditLog,
+        schema.verifications,
+      ].map((table) => t.db.select().from(table)),
+    ),
+  );
+  expect(stored).not.toContain(VALUE);
+  // The right hand says it is saved, where the person is.
+  const { deliveries: after } = (await (await bridge("/deliveries?secrets=true")).json()) as { deliveries: Listed[] };
+  expect(after.map((d) => d.text)).toContain("Salvei Stripe no Cofre. O valor não passou por esta conversa.");
+  await bridge("/deliveries/taken", { json: { sent: after.map((d) => d.id), unsent: [] } });
+});
+
+test("a pasted key: the bridge's answer says it was taken out, and leaves the field out when none was", async () => {
+  const key = ["sk", "proj", "4fG7hJ2kL9mN1pQ5rS8tU3vW6xY0zA2bC4dE7fG9hJ1kL3mN5pQ"].join("-");
+  const hidden = await bridge("/messages", { form: { externalId: SENDER, inboundId: `in-${++inbound}`, text: key } });
+  expect(((await hidden.json()) as { keyHidden?: boolean }).keyHidden).toBe(true);
+  const plain = await bridge("/messages", { form: { externalId: SENDER, inboundId: `in-${++inbound}`, text: "oi" } });
+  expect("keyHidden" in ((await plain.json()) as object)).toBe(false);
+  await t.drain();
+  await t.db.delete(schema.surfaceDeliveries);
 });

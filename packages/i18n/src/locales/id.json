@@ -2611,7 +2611,8 @@
       "title": {
         "screen": "Layar {{name}}",
         "board": "Tugas",
-        "plan": "Paket untuk {{org}}"
+        "plan": "Paket untuk {{org}}",
+        "secret": "Ketik {{title}} secara pribadi"
       },
       "closes": "Ditutup pukul {{time}}",
       "opening": "Membuka halaman",
@@ -2647,6 +2648,26 @@
         "back": "Kembali ke {{surface}}",
         "has": "{{org}} sudah punya paket.",
         "paidNoSession": "Pembayaran diterima. Kamu bisa kembali ke chat."
+      },
+      "secret": {
+        "lead": {
+          "vault": "Langsung masuk ke Vault, tidak pernah lewat obrolan. Agen memakainya tanpa melihatnya.",
+          "request": "{{agent}} memintanya. Langsung ke komputernya, tidak pernah lewat obrolan."
+        },
+        "usedBy": "Dipakai oleh {{agents}}",
+        "scope": {
+          "personal": "Hanya saya",
+          "team": "Tim saya"
+        },
+        "keep": "Simpan juga di Vault",
+        "save": "Simpan",
+        "send": "Kirim",
+        "notNow": "Nanti saja",
+        "done": {
+          "saved": "Tersimpan di Vault",
+          "sent": "Terkirim ke {{agent}}"
+        },
+        "back": "Kembali ke {{surface}}"
       },
       "screen": {
         "hint": "Geser untuk memindahkan. Ketuk untuk mengeklik. Tahan untuk menyeret. Dua jari untuk menggulir.",
@@ -20148,6 +20169,7 @@
       "surfacePlanHoldAsk": "Pesanmu aku simpan. Aku jawab di sini setelah pemilik atau admin memberi {{org}} paket di aplikasi.",
       "surfacePlanStarted": "{{org}} sudah siap.",
       "surfacePlanNoAi": "Hubungkan AI ke {{org}} di aplikasi dan aku jawab di sini: {{url}}",
+      "surfaceSecretSaved": "{{title}} tersimpan di Vault. Nilainya tidak pernah lewat obrolan ini.",
       "done": "Selesai.",
       "no_reply": "AI mengakhiri gilirannya tanpa menulis balasan. Yang diubahnya ada di bawah. Minta lagi jawabannya.",
       "no_reply_limit": "AI mencapai batas keluarannya sebelum menulis balasan. Yang diubahnya ada di bawah. Minta lagi jawabannya.",

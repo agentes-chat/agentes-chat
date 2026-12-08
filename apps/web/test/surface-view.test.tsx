@@ -10,7 +10,7 @@ import { setNavigateAway } from "@/lib/navigate";
 import { createFakeApi, FAKE_VIEW_SESSION, type FakeState, seedState } from "./fake-api";
 import { fakeSockets } from "./fake-socket";
 import { renderApp, screen, settle, showIn } from "./render";
-import { screenOf, TASK, VIEW_TOKEN, viewOf, viewState } from "./view-fixtures";
+import { SECRET_FOR_REQUEST, SECRET_FOR_VAULT, screenOf, TASK, VIEW_TOKEN, viewOf, viewState } from "./view-fixtures";
 
 /** A person's socket to the screen, as the page opens it: its address and the subprotocols it named. */
 class ScreenSocket {
@@ -323,4 +323,83 @@ test("back from paying in a tab that lost its page: the payment still reads as r
   expect(
     screen().getByRole("heading", { level: 1, name: "Pagamento recebido. Você já pode voltar para a conversa." }),
   ).toBeTruthy();
+});
+
+/** A real P-256 key, as an agent's computer makes for its request, so the page's seal is the real one. */
+async function computerKey() {
+  const pair = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+    "deriveBits",
+  ])) as CryptoKeyPair;
+  const raw = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+  return btoa(String.fromCharCode(...raw));
+}
+
+const typeIn = async (el: Element, value: string) => {
+  await act(async () => fireEvent.change(el, { target: { value } }));
+  await settle(2);
+};
+
+test("a secret's page for the Vault: one password field, saved once, cleared, then the way back to the chat", async () => {
+  const left: string[] = [];
+  setNavigateAway((url) => left.push(url));
+  const { state } = await open(viewState("secret"));
+  expect(screen().getByRole("heading", { level: 1, name: "Type OpenAI key privately" })).toBeTruthy();
+  expect(text()).toContain("It goes straight into the Vault, never through the chat.");
+  expect(text()).toContain("Used by Ada, Atlas");
+  // A key: a password field the phone never offers to keep, and the team switch for someone who may.
+  const field = document.querySelector("input[type=password]") as HTMLInputElement;
+  expect(field.getAttribute("autocomplete")).toBe("off");
+  expect(screen().getByRole("radio", { name: "My team" })).toBeTruthy();
+  await click(screen().getByRole("button", { name: "Save" }));
+  expect(calls(state, "views.saveSecret")).toEqual([]);
+  expect(text()).toContain("Type the value");
+  await typeIn(field, "sk-test-FAKE-0000");
+  await click(screen().getByRole("button", { name: "Save" }));
+  expect(calls(state, "views.saveSecret")).toEqual([[{ value: "<typed>", scope: "personal" }]]);
+  expect(screen().getByRole("heading", { level: 1, name: "Saved in the Vault" })).toBeTruthy();
+  expect(document.querySelector("input")).toBeNull();
+  expect(text()).not.toContain("sk-test-FAKE-0000");
+  await click(screen().getByRole("button", { name: "Back to Example Chat" }));
+  expect(left).toEqual(["https://chat.example.com/open?text="]);
+});
+
+test("a secret's page for an agent's request: sealed to its computer, kept in the Vault by default, or declined", async () => {
+  const request = {
+    ...SECRET_FOR_REQUEST,
+    request: {
+      ...(SECRET_FOR_REQUEST.request as NonNullable<typeof SECRET_FOR_REQUEST.request>),
+      publicKey: await computerKey(),
+    },
+  };
+  const view = viewState("secret", { view: viewOf("secret", { title: "Type Acme admin privately" }), secret: request });
+  const { state } = await open(view);
+  expect(text()).toContain("Ada asked for it. It goes straight to its computer, never through the chat.");
+  const field = document.querySelector("input[type=password]") as HTMLInputElement;
+  // A site's password: the phone's password manager may fill it.
+  expect(field.getAttribute("autocomplete")).toBe("current-password");
+  expect(screen().queryByRole("radio")).toBeNull();
+  expect(
+    (screen().getByRole("checkbox", { name: "Also save in the Vault" }) as HTMLElement).getAttribute("aria-checked"),
+  ).toBe("true");
+  await typeIn(field, "acme-Password-77");
+  await click(screen().getByRole("button", { name: "Send" }));
+  await settle(6);
+  expect(calls(state, "views.answerSecret")).toEqual([[{ keep: true }]]);
+  expect(screen().getByRole("heading", { level: 1, name: "Sent to Ada" })).toBeTruthy();
+
+  cleanup();
+  window.sessionStorage.clear();
+  const left: string[] = [];
+  setNavigateAway((url) => left.push(url));
+  // A new link to the same request: the first page ended with its answer.
+  const again = await open({ ...view, opened: false, ended: false });
+  await click(screen().getByRole("button", { name: "Not now" }));
+  expect(calls(again.state, "views.declineSecret")).toHaveLength(1);
+  expect(left).toEqual(["https://chat.example.com/open?text="]);
+});
+
+test("the Vault's page offers no team switch to someone who can't manage credentials", async () => {
+  const draft = { ...(SECRET_FOR_VAULT.draft as NonNullable<typeof SECRET_FOR_VAULT.draft>), canTeam: false };
+  await open(viewState("secret", { secret: { ...SECRET_FOR_VAULT, draft } }));
+  expect(screen().queryByRole("radio")).toBeNull();
 });

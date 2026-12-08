@@ -412,6 +412,7 @@ export * from "./surfaces/nudge";
 export * from "./surfaces/pictures";
 export * from "./surfaces/reactions";
 export * from "./surfaces/relay";
+export * from "./surfaces/secret-view";
 export * from "./surfaces/turn";
 export * from "./surfaces/view-data";
 export * from "./surfaces/views";

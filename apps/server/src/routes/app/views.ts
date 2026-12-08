@@ -1,5 +1,7 @@
 import {
+  answerViewSecret,
   billingHold,
+  declineViewSecret,
   desktopStatus,
   finishHandoff,
   type HandoffDeps,
@@ -8,11 +10,13 @@ import {
   NotFoundError,
   openSurfaceView,
   SURFACE_VIEW_KINDS,
+  saveViewSecret,
   startTakeover,
   surfaceViewInfo,
   surfaceViewSession,
   viewBoard,
   viewPlan,
+  viewSecretPage,
   viewTask,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -20,8 +24,10 @@ import type { Context } from "hono";
 import { requestLimitIp } from "../../http/client-ip";
 import { apiError, errorResponse } from "../../http/errors";
 import { BrowserHandoff } from "./browser";
-import { type AppDeps, body, createAppRouter, errors, json } from "./context";
+import { type AppDeps, body, createAppRouter, errors, json, noContent } from "./context";
 import { DesktopStatus } from "./desktop";
+import { SecretBox, SecretRequest } from "./secrets";
+import { SecretToVaultInput, vaultCall, vaultDepsOf } from "./vault";
 
 const tags = ["Views"];
 
@@ -30,6 +36,8 @@ const tags = ["Views"];
 const OPENS_PER_IP = { limit: 300, windowMs: 10 * 60_000 };
 /** A screen's page alone reads its state 120 times in this window. */
 const READS_PER_IP = { limit: 12_000, windowMs: 10 * 60_000 };
+/** A secret view's page sends once: this leaves room for a carrier's many phones, never for guessing. */
+const SECRETS_PER_IP = { limit: 30, windowMs: 10 * 60_000 };
 
 const Status = z.enum(["todo", "in_progress", "in_review", "done", "canceled"]);
 const Secret = z.string().regex(/^[A-Za-z0-9_-]{20,200}$/);
@@ -128,6 +136,30 @@ const Plan = z
     backUrl: z.string().openapi({ description: "Opens the outside chat with nothing typed." }),
   })
   .openapi("SurfaceViewPlan");
+
+const SecretPage = z
+  .object({
+    draft: z
+      .object({
+        kind: z.enum(["login", "key"]),
+        title: z.string(),
+        website: z.string().nullable(),
+        username: z.string().nullable(),
+        keyName: z.string().nullable(),
+        scope: z.enum(["personal", "team"]),
+        canTeam: z.boolean().openapi({ description: "The person may keep it as the team's." }),
+        agents: z.array(z.string()).openapi({ description: "The agents that may use it, by name." }),
+      })
+      .nullable()
+      .openapi({ description: "Saving to the Vault: what is kept. Null on a page that answers an agent's request." }),
+    request: SecretRequest.nullable().openapi({ description: "The agent's request the page answers." }),
+    agent: z.string().nullable().openapi({ description: "The agent that asked, by name." }),
+    surface: z.string().openapi({ description: "The outside chat's name." }),
+    backUrl: z.string().openapi({ description: "Opens the outside chat with nothing typed." }),
+  })
+  .openapi("SurfaceViewSecret");
+
+const SecretInput = SecretToVaultInput.pick({ value: true, username: true, scope: true }).partial({ scope: true });
 
 const Screen = z
   .object({
@@ -288,6 +320,111 @@ export function viewRoutes(deps: AppDeps) {
         from: "surface",
       });
       return c.json({ url: link.url }, 200);
+    },
+  );
+
+  // A secret view's page (ADR 0187 §12): the value is in the request's body alone, never in an answer or an error.
+  const secretSends = async (c: Context) => limited(c, "view-secret", SECRETS_PER_IP);
+  const notASecret = (c: Context) => apiError(c, 403, "view.not_allowed", "This page takes no secret");
+  const secretPageOf = async (c: Context) => {
+    const view = await surfaceViewSession(db, secretOf(c));
+    return view.kind === "secret" ? view : null;
+  };
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/view/secret",
+      tags,
+      ...session,
+      summary: "A secret view's page: what it saves in the Vault, or the agent's request it answers",
+      responses: { ...errors, 200: json(SecretPage), 404: gone },
+    }),
+    async (c) => {
+      const view = await secretPageOf(c);
+      if (!view) return notASecret(c);
+      return c.json(await viewSecretPage(db, view), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/view/secret/vault",
+      tags,
+      ...session,
+      summary: "From a page for the Vault: save the value typed there, then the page closes",
+      description:
+        "As the linked person, by the Vault's own rules: the login or key the page names, theirs or (with `manage_credentials`) the team's. The same key name or login saved again gets the new value. The page's session ends with it, and the right hand says in the outside chat that it is saved, by name. The value is in this body alone: no answer, error, message, job or audit line carries it. 30 sends per 10 minutes per IP address.",
+      request: { body: body(SecretInput) },
+      responses: {
+        ...errors,
+        200: json(z.object({ title: z.string(), keyHint: z.string().nullable() })),
+        404: gone,
+        429: errorResponse("Too many tries (`rate_limited`)"),
+      },
+    }),
+    async (c) => {
+      if (await secretSends(c)) return slowDown(c);
+      const secret = secretOf(c);
+      const view = await secretPageOf(c);
+      if (!view?.draft) return notASecret(c);
+      return c.json(await vaultCall(saveViewSecret(vaultDepsOf(deps), secret, view, c.req.valid("json"))), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/view/secret/answer",
+      tags,
+      ...session,
+      summary: "From an agent's request's page: send the sealed value to its computer, and keep it in the Vault",
+      description:
+        "`box` is sealed in the browser to the request's key, as from the app's card (ADR 0027): the agent's run goes on. With `keep`, the value is also kept in the Vault for that agent (ADR 0144); `saved` says whether it was. The page's session ends with it. 30 sends per 10 minutes per IP address.",
+      request: { body: body(z.object({ box: SecretBox, keep: SecretInput.optional() })) },
+      responses: {
+        ...errors,
+        200: json(z.object({ saved: z.boolean() })),
+        404: gone,
+        429: errorResponse("Too many tries (`rate_limited`)"),
+      },
+    }),
+    async (c) => {
+      if (await secretSends(c)) return slowDown(c);
+      const secret = secretOf(c);
+      const view = await secretPageOf(c);
+      if (!view || view.draft) return notASecret(c);
+      const sandbox = deps.extras?.sandbox;
+      if (!sandbox) throw new NotFoundError("Agent computers are not available on this server");
+      const answered = await answerViewSecret(
+        { vault: vaultDepsOf(deps), sandbox: { ...sandbox, pubsub: adapters.pubsub } },
+        secret,
+        view,
+        c.req.valid("json"),
+      );
+      deps.wakeWorkers?.();
+      return c.json(answered, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/view/secret/decline",
+      tags,
+      ...session,
+      summary: "Not now: an agent's request goes on without it, and the page closes",
+      request: { body: body(z.object({})) },
+      responses: { ...errors, 204: noContent[204], 404: gone },
+    }),
+    async (c) => {
+      const secret = secretOf(c);
+      const view = await secretPageOf(c);
+      if (!view) return notASecret(c);
+      await declineViewSecret({ db, pubsub: adapters.pubsub, sandbox: deps.extras?.sandbox ?? null }, secret, view);
+      deps.wakeWorkers?.();
+      return c.body(null, 204);
     },
   );
 

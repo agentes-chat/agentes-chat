@@ -2800,7 +2800,8 @@
       "title": {
         "screen": "Écran de {{name}}",
         "board": "Tâches",
-        "plan": "Offre pour {{org}}"
+        "plan": "Offre pour {{org}}",
+        "secret": "Saisir {{title}} en privé"
       },
       "closes": "Ferme à {{time}}",
       "opening": "Ouverture de la page",
@@ -2836,6 +2837,26 @@
         "back": "Retour à {{surface}}",
         "has": "{{org}} a déjà une offre.",
         "paidNoSession": "Paiement reçu. Vous pouvez revenir à la conversation."
+      },
+      "secret": {
+        "lead": {
+          "vault": "Il va directement dans le Vault, jamais par le chat. Les agents l'utilisent sans le voir.",
+          "request": "{{agent}} l'a demandé. Il va directement sur son ordinateur, jamais par le chat."
+        },
+        "usedBy": "Utilisé par {{agents}}",
+        "scope": {
+          "personal": "Moi seul",
+          "team": "Mon équipe"
+        },
+        "keep": "Enregistrer aussi dans le Vault",
+        "save": "Enregistrer",
+        "send": "Envoyer",
+        "notNow": "Pas maintenant",
+        "done": {
+          "saved": "Enregistré dans le Vault",
+          "sent": "Envoyé à {{agent}}"
+        },
+        "back": "Retour à {{surface}}"
       },
       "screen": {
         "hint": "Faites glisser pour déplacer. Touchez pour cliquer. Maintenez pour faire glisser. Deux doigts pour faire défiler.",
@@ -21428,6 +21449,7 @@
       "surfacePlanHoldAsk": "J'ai gardé ton message. Je te réponds ici dès qu'un propriétaire ou un admin donne une offre à {{org}} dans l'app.",
       "surfacePlanStarted": "{{org}} est prêt.",
       "surfacePlanNoAi": "Connecte une IA à {{org}} dans l'app et je te réponds ici : {{url}}",
+      "surfaceSecretSaved": "{{title}} est enregistré dans le Vault. La valeur n'est jamais passée par ce chat.",
       "done": "C'est fait.",
       "no_reply": "L'IA a terminé son tour sans écrire de réponse. Ce qu'elle a modifié est ci-dessous. Redemandez-lui sa réponse.",
       "no_reply_limit": "L'IA a atteint sa limite de sortie avant d'écrire une réponse. Ce qu'elle a modifié est ci-dessous. Redemandez-lui sa réponse.",
