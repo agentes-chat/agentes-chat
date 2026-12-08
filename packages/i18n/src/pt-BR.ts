@@ -21044,6 +21044,8 @@ export const ptBR = {
       held: "Esperando aprovação…",
       /** The agent's own words for its step (what it wrote before the call), quoted. */
       said: "“{{text}}”",
+      /** In a code session (ADR 0215): which of the run's calls is the one now, after its line ("Rodando · bun test… · passo 4"). */
+      stepNo: "passo {{n}}",
     },
     /** The working line while an agent asks another one (names come in bold). */
     consult: {
