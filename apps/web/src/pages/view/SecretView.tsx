@@ -160,7 +160,7 @@ function SecretForm({
     .filter(Boolean)
     .join(" · ");
   // Typing another username saves a login of its own, so the line holds only for the one the draft names.
-  const replaces = Boolean(draft?.replaces) && (!login || username.trim() === (draft?.username ?? ""));
+  const replaces = Boolean(draft?.replaces[scope]) && (!login || username.trim() === (draft?.username ?? ""));
   return (
     <Said title={t("surface.view.title.secret", { title })} lead={lead}>
       <form className="sv-secret" onSubmit={submit} noValidate>

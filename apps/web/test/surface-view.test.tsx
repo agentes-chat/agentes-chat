@@ -412,12 +412,27 @@ test("a page that replaces a saved value says so instead of who may use it, unti
     website: "https://acme.example.com",
     username: "ada@example.com",
     keyName: null,
-    replaces: true,
+    replaces: { personal: true, team: false },
   };
   await open(viewState("secret", { secret: { ...SECRET_FOR_VAULT, draft } }));
   expect(text()).toContain("This replaces the one already in the Vault. Who can use it stays the same.");
   expect(text()).not.toContain("Used by");
   await typeIn(screen().getByRole("textbox", { name: "Username" }) as HTMLInputElement, "other@example.com");
+  expect(text()).not.toContain("This replaces");
+  expect(text()).toContain("Used by Ada, Atlas");
+});
+
+test("switching to the team's says it replaces the team's saved value, and switching back says who may use it", async () => {
+  const draft = {
+    ...(SECRET_FOR_VAULT.draft as NonNullable<typeof SECRET_FOR_VAULT.draft>),
+    replaces: { personal: false, team: true },
+  };
+  await open(viewState("secret", { secret: { ...SECRET_FOR_VAULT, draft } }));
+  expect(text()).not.toContain("This replaces");
+  await click(screen().getByRole("radio", { name: "My team" }));
+  expect(text()).toContain("This replaces the one already in the Vault. Who can use it stays the same.");
+  expect(text()).not.toContain("Used by");
+  await click(screen().getByRole("radio", { name: "Only me" }));
   expect(text()).not.toContain("This replaces");
   expect(text()).toContain("Used by Ada, Atlas");
 });

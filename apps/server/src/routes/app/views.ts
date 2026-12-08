@@ -184,9 +184,9 @@ const SecretPage = z
         scope: z.enum(["personal", "team"]),
         canTeam: z.boolean().openapi({ description: "The person may keep it as the team's." }),
         agents: z.array(z.string()).openapi({ description: "The agents that may use it, by name." }),
-        replaces: z
-          .boolean()
-          .openapi({ description: "Saving replaces a value already in the Vault, whose access stays as it is." }),
+        replaces: z.object({ personal: z.boolean(), team: z.boolean() }).openapi({
+          description: "Per scope: saving there replaces a value already in the Vault, whose access stays as it is.",
+        }),
       })
       .nullable()
       .openapi({ description: "Saving to the Vault: what is kept. Null on a page that answers an agent's request." }),

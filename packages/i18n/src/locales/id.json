@@ -3077,7 +3077,7 @@
     "reactions": "Reaksi",
     "reactionCount": "{{name}}, {{count}}",
     "loadingOlder": "Memuat pesan sebelumnya…",
-    "routineTag": "Rutinitas «{{name}}»",
+    "routineTag": "Rutinitas “{{name}}”",
     "routineTagTip": "Buka rutinitas",
     "routineReport": "Lihat laporan",
     "routineReportHide": "Sembunyikan laporan",
@@ -5513,11 +5513,11 @@
     "waitingAdmin": "Menunggu admin",
     "reasonLine": "Alasan: {{reason}}",
     "origin": {
-      "routine": "Diminta oleh rutinitas «{{name}}» saat tidak ada yang memantau",
+      "routine": "Diminta oleh rutinitas “{{name}}” saat tidak ada yang memantau",
       "unattended": "Diminta saat tidak ada yang memantau"
     },
     "originShort": {
-      "routine": "rutinitas «{{name}}»",
+      "routine": "rutinitas “{{name}}”",
       "unattended": "tidak ada yang memantau"
     },
     "said": "<b>{{name}}:</b> “{{text}}”",
@@ -6555,6 +6555,8 @@
           "added": "Akun ditambahkan. {{name}} sekarang berpikir dengan {{account}}.",
           "alsoUses_other": "{{names}} juga berpikir dengan {{account}}.",
           "alsoSwitch": "Ganti juga",
+          "idleToo_other": "{{names}} juga belum punya AI.",
+          "idleUse": "Pakai juga",
           "signedOut": "{{account}} keluar dari {{brand}}. {{name}} tidak akan menjawab sampai kamu masuk lagi atau memilih akun lain.",
           "empty": "{{name}} belum punya akun AI untuk berpikir."
         }
@@ -6987,7 +6989,6 @@
       "channels": "Kanal",
       "computer": "Komputer",
       "danger": "Arsipkan atau hapus",
-      "keySafe": "Kunci tetap terenkripsi di server. Tidak ada yang bisa melihatnya.",
       "spentOf": "terpakai di {{month}}, dari {{amount}}",
       "spentOfDefault": "terpakai di {{month}}, dari {{amount}} (default ruang kerja)",
       "used": "dari anggaran agen terpakai di {{month}}",
@@ -14279,7 +14280,9 @@
       "marketing": "Pemasaran",
       "automation": "Otomatisasi",
       "social": "Media sosial",
-      "email": "Email"
+      "email": "Email",
+      "messaging": "Perpesanan",
+      "appStores": "Toko aplikasi"
     },
     "emptyCategory": "Belum ada konektor di kategori ini",
     "soon": "Segera",
@@ -19780,7 +19783,7 @@
     "unshown": "Pesan ini tidak bisa ditampilkan",
     "unshownPart": "Sebagian pesan ini tidak bisa ditampilkan",
     "notice": {
-      "routineHandoff": "Rutinitas «{{routine}}» mengirim laporan",
+      "routineHandoff": "Rutinitas “{{routine}}” mengirim laporan",
       "routineHandoffAnon": "Sebuah rutinitas mengirim laporan",
       "consultReply": "{{from}} sudah menjawab",
       "consultReplyAnon": "Agen lain sudah menjawab",
@@ -19808,8 +19811,8 @@
         "merged": "{{who}} menggabungkan PR #{{number}} ({{repo}}) di GitHub",
         "closed": "{{who}} menutup PR #{{number}} ({{repo}}) di GitHub",
         "closedIssue": "{{who}} menutup issue #{{number}} ({{repo}}) di GitHub",
-        "checkFailed": "Pemeriksaan «{{check}}» tidak lolos di PR #{{number}} ({{repo}}) di GitHub",
-        "checkFailedCommit": "Pemeriksaan «{{check}}» tidak lolos di commit {{commit}} ({{repo}}) di GitHub",
+        "checkFailed": "Pemeriksaan “{{check}}” tidak lolos di PR #{{number}} ({{repo}}) di GitHub",
+        "checkFailedCommit": "Pemeriksaan “{{check}}” tidak lolos di commit {{commit}} ({{repo}}) di GitHub",
         "ask": "Minta balasan",
         "asked": "{{asker}} meminta {{name}} membalas {{who}} di GitHub"
       },
@@ -21903,7 +21906,7 @@
     },
     "where": {
       "dm": "Pesan langsung",
-      "routine": "Rutinitas «{{name}}»",
+      "routine": "Rutinitas “{{name}}”",
       "background": "Di latar belakang",
       "here": "Percakapan ini"
     },
@@ -21945,8 +21948,7 @@
       "failed": "Tidak bisa selesai",
       "returnCanceled": "Tindak lanjut dibatalkan",
       "returnCanceledYou": "Kamu membatalkan tindak lanjut",
-      "returnCanceledBy": "Tindak lanjut dibatalkan oleh {{name}}",
-      "none": "Belum ada yang selesai hari ini."
+      "returnCanceledBy": "Tindak lanjut dibatalkan oleh {{name}}"
     },
     "empty": {
       "title": "Tidak ada agen yang bekerja sekarang",
@@ -21963,7 +21965,7 @@
     "stopped": {
       "line": "Kamu menghentikan {{agent}}",
       "lineBy": "{{name}} menghentikan {{agent}}",
-      "reason": "Alasan: «{{reason}}»",
+      "reason": "Alasan: “{{reason}}”",
       "sayWhy": "Beri alasan",
       "whyPlaceholder": "Mau kasih alasan? (opsional)",
       "send": "Kirim"
@@ -24713,6 +24715,239 @@
         "YEAR": "Tahun dari sebuah tanggal",
         "YEARFRAC": "Bagian tahun di antara dua tanggal"
       }
+    }
+  },
+  "plugins": {
+    "kind": {
+      "plugin": "Plugin",
+      "mcp": "MCP"
+    },
+    "whoOne": "Hanya agen yang kamu pilih",
+    "canTitle": "Yang akan bisa dilakukan {{name}}",
+    "needsTitle": "Yang kamu perlukan",
+    "on": "Di",
+    "agentLabel": "Agen",
+    "install": "Pasang di {{name}}",
+    "noAgents": "Buat agen dulu",
+    "whatsapp": {
+      "name": "WhatsApp",
+      "text": "Agen membaca, mencari, dan membalas chat WhatsApp-mu, dan hanya mengirim dengan persetujuanmu.",
+      "how": "Dengan memindai kode, dalam satu menit",
+      "asks": "Mengirim menanyakan kamu",
+      "can": {
+        "1": "Membaca dan mencari chat dan grupmu",
+        "2": "Mengunduh foto, audio, dan file yang masuk",
+        "3": "Menemukan yang masih menunggu jawaban",
+        "ask": "Mengirim pesan selalu meminta persetujuanmu"
+      },
+      "needs": "Ponsel dengan WhatsApp-mu, untuk memindai kode. Agen tetap terhubung sebagai perangkat tertaut, seperti WhatsApp Web.",
+      "notice": {
+        "title": "Bukan aplikasi resmi WhatsApp",
+        "text": "WhatsApp bisa mengeluarkan atau bahkan memblokir nomor yang memakai program seperti ini.",
+        "other": "Lihat WhatsApp Business, yang resmi"
+      },
+      "done": "{{name}} kini membaca WhatsApp {{account}}. Chat terbaru masuk dalam beberapa menit, dan mengirim menanyakan kamu."
+    },
+    "xApi": {
+      "name": "X API",
+      "text": "Semua fitur X untuk satu agen: postingan, DM, daftar, markah, dan metrik.",
+      "how": "Dengan aplikasi X milik timmu",
+      "asks": "Memposting menanyakan kamu",
+      "can": {
+        "1": "Membaca postingan, sebutan, daftar, dan markah",
+        "2": "Mencari postingan dan profil",
+        "3": "Melihat metrik postinganmu",
+        "ask": "Memposting, membalas, mengikuti, dan mengirim DM selalu meminta persetujuanmu"
+      },
+      "needs": "Akun developer X dengan aplikasi yang dibuat di sana. Kamu menempelkan kunci aplikasi itu dan masuk ke akun X yang akan dipakai agen.",
+      "notice": {
+        "title": "Memakai kredit akun X-mu",
+        "text": "X menagih setiap pembacaan dan setiap postingan ke akun developer-mu, terpisah dari agentes.chat.",
+        "other": "Lihat konektor X, dengan penggunaan sudah termasuk"
+      },
+      "done": "{{name}} memakai X sebagai {{account}}, dengan kredit aplikasimu. Memposting, membalas, dan mengirim DM menanyakan kamu."
+    },
+    "telegram": {
+      "name": "Telegram",
+      "text": "Bot milikmu sendiri di Telegram: siapa pun yang mengirim pesan ke bot itu berbicara dengan agen.",
+      "how": "Dengan bot milikmu sendiri",
+      "asks": "Membalas menanyakan kamu",
+      "can": {
+        "1": "Membaca pesan yang masuk ke bot, dari orang dan dari grup tempat bot berada",
+        "2": "Melihat foto, audio, dan file yang dikirim orang",
+        "ask": "Membalas dan mengirim pesan selalu meminta persetujuanmu"
+      },
+      "needs": "Bot yang dibuat dengan @BotFather, langsung di Telegram. Hanya butuh satu menit, dan layar berikutnya menunjukkan caranya.",
+      "done": "{{account}} kini terhubung dengan {{name}}. Siapa pun yang mengirim pesan ke bot itu menjadi chat di sini, dan balasannya menanyakan kamu."
+    },
+    "appStoreConnect": {
+      "name": "App Store Connect",
+      "text": "Agen mengurus aplikasi Apple-mu: build, TestFlight, ulasan, dan pengiriman untuk ditinjau.",
+      "how": "Dengan kunci API Apple",
+      "asks": "Mengirim dan merilis menanyakan kamu",
+      "can": {
+        "1": "Melihat aplikasi, build, TestFlight, dan status peninjauan",
+        "2": "Membaca rating, ulasan, dan masukan dari penguji",
+        "ask": "Mengirim untuk ditinjau, merilis, dan apa pun yang mengubah toko selalu meminta persetujuanmu"
+      },
+      "needs": "Kunci API App Store Connect: file .p8, ID kuncinya, dan ID penerbit. Admin akun membuatnya di Users and Access › Integrations.",
+      "done": "{{name}} bisa melihat aplikasimu: {{account}}. Mengirim untuk ditinjau dan merilis menanyakan kamu."
+    },
+    "googlePlay": {
+      "name": "Google Play Console",
+      "text": "Agen mengurus aplikasi Android-mu: rilis, pengujian, ulasan, dan peluncuran bertahap.",
+      "how": "Dengan akun layanan",
+      "asks": "Setiap rilis menanyakan kamu",
+      "can": {
+        "1": "Melihat rilis, jalur pengujian, ulasan, crash, dan ANR",
+        "2": "Membaca dan mencari ulasan",
+        "ask": "Merilis ke jalur mana pun, mengubah peluncuran bertahap, dan membalas ulasan selalu meminta persetujuanmu"
+      },
+      "needs": "Akun layanan Google Cloud dengan kunci JSON-nya, yang diundang di Play Console. Layar berikutnya menunjukkan alamat yang perlu diundang.",
+      "done": "{{name}} bisa melihat aplikasimu: {{account}}. Setiap rilis menanyakan kamu."
+    },
+    "flow": {
+      "title": "{{plugin}} di {{name}}",
+      "doneTitle": "{{plugin}} terhubung",
+      "stepOf": "Langkah {{n}} dari {{total}} · {{step}}",
+      "step": {
+        "program": "Memasang di komputer",
+        "configure": "Menyimpan kunci",
+        "scan": "Membuat kode",
+        "signIn": "Masuk ke akun",
+        "ask": "Menunggu akses",
+        "check": "Memeriksa akun"
+      },
+      "goesOn": "Prosesnya berlanjut sendiri. Kamu bisa menutup jendela ini.",
+      "codeSoon": "Kode muncul di sini dalam beberapa detik.",
+      "whenScanned": "Prosesnya berlanjut sendiri setelah ponsel memindai kode.",
+      "whenAccepted": "Prosesnya berlanjut sendiri setelah ponsel menerimanya.",
+      "whenAllowed": "Prosesnya berlanjut sendiri setelah kamu mengizinkannya di halaman layanan.",
+      "whenInvited": "Prosesnya berlanjut sendiri setelah undangan diterima.",
+      "whenApiOn": "Prosesnya berlanjut sendiri setelah API diaktifkan.",
+      "continue": "Lanjutkan",
+      "connect": "Hubungkan",
+      "tryAgain": "Coba lagi",
+      "done": "Selesai",
+      "said": "Pesan dari program",
+      "lockVault": "Kunci tetap di Vault, dan hanya server yang memakainya.",
+      "lockComputer": "Kunci tetap di Vault dan dikirim ke komputer {{name}} sebagai rahasia: hanya program yang membacanya.",
+      "chooseFile": "Pilih file",
+      "changeFile": "Ganti",
+      "fileLabel": "{{label}} ({{ext}})",
+      "theComputer": "Komputer"
+    },
+    "whatsappFlow": {
+      "meanwhile": "Sementara itu, di ponsel:",
+      "step1": "Buka WhatsApp di ponsel.",
+      "step2": "Ketuk <b>Perangkat tertaut</b>, di Setelan atau menu ⋮.",
+      "step3": "Ketuk <b>Tautkan perangkat</b> dan arahkan kamera ke kode.",
+      "qr": "Kode untuk dipindai dengan WhatsApp",
+      "byPhone": "Tautkan dengan nomor telepon saja",
+      "phoneText": "Untuk saat WhatsApp ada di ponsel ini juga, atau tidak ada kamera.",
+      "phoneLabel": "Nomor WhatsApp",
+      "phonePlaceholder": "+62 812 3456 7890",
+      "makeCode": "Dapatkan kode",
+      "codeLabel": "Kode untuk diketik di ponsel",
+      "codeStep1": "Di WhatsApp, buka <b>Perangkat tertaut</b> › <b>Tautkan perangkat</b>.",
+      "codeStep2": "Ketuk <b>Tautkan dengan nomor telepon saja</b> lalu ketik kode ini.",
+      "backToQr": "Kembali ke kode",
+      "expired": "Kode sudah kedaluwarsa.",
+      "newCode": "Dapatkan kode lain",
+      "linked": "Tertaut. Mengambil chat terbaru…"
+    },
+    "xFlow": {
+      "text": "Di X Developer Console, buat aplikasi, tambahkan alamat kembali ini ke aplikasi itu, lalu tempel kuncinya. Kunci itu disimpan di Vault. X menagih penggunaannya ke kredit aplikasi itu.",
+      "callback": "URI callback",
+      "clientId": "ID klien",
+      "clientSecret": "Rahasia klien",
+      "continue": "Lanjutkan di X",
+      "openX": "Buka X",
+      "signInText": "Masuk ke X dengan akun yang akan dipakai agen, lalu izinkan aplikasinya.",
+      "expired": "Halaman masuk sudah kedaluwarsa.",
+      "again": "Masuk lagi"
+    },
+    "telegramFlow": {
+      "text": "Buat bot langsung di Telegram, lalu tempel di sini token yang dikirim @BotFather.",
+      "step1": "Di Telegram, buka <b>@BotFather</b> dan kirim <b>/newbot</b>.",
+      "step2": "Pilih nama dan nama pengguna bot (harus diakhiri <b>bot</b>).",
+      "step3": "Salin token yang dikirimnya dan tempel di sini.",
+      "open": "Buka @BotFather",
+      "token": "Token bot",
+      "link": "Tautan bot"
+    },
+    "ascFlow": {
+      "text": "Di App Store Connect, buka <b>Users and Access › Integrations</b>, buat kunci API dengan akses <b>App Manager</b>, lalu unduh filenya. Apple hanya mengizinkan file ini diunduh sekali.",
+      "issuerId": "ID Penerbit",
+      "keyId": "ID Kunci",
+      "file": "File kunci"
+    },
+    "playFlow": {
+      "text": "Di Google Cloud, buat akun layanan, aktifkan Google Play Android Developer API, lalu unduh kuncinya dalam format JSON.",
+      "file": "Kunci akun layanan",
+      "invite": "Undang alamat ini di Play Console",
+      "inviteHow": "Di <b>Pengguna dan izin › Undang pengguna baru</b>, dengan akses ke aplikasi yang akan diurus {{name}}.",
+      "inviteHow_female": "Di <b>Pengguna dan izin › Undang pengguna baru</b>, dengan akses ke aplikasi yang akan diurus {{name}}.",
+      "waiting": "Menunggu undangan. {{name}} memeriksanya sendiri.",
+      "waitingApi": "Menunggu API. {{name}} memeriksanya sendiri.",
+      "apiText": "Satu langkah lagi: aktifkan Google Play Developer Reporting API di proyek akun layanan.",
+      "openApi": "Buka di Google Cloud"
+    },
+    "state": {
+      "ready": "Sudah terbaru",
+      "installing": "Memasang",
+      "waiting": "Menunggumu",
+      "failed": "Pemasangan berhenti"
+    },
+    "settings": {
+      "title": "Plugin",
+      "computerLabel": "Komputer",
+      "versionLabel": "Versi",
+      "resume": "Lanjutkan",
+      "reconnect": "Hubungkan lagi",
+      "remove": "Hapus",
+      "removeName": "Hapus {{plugin}} dari {{name}}",
+      "removeTitle": "Hapus {{plugin}} dari {{name}}?",
+      "removeText": "Program dihapus dari komputer, akun dikeluarkan, dan kuncinya dihapus dari Vault.",
+      "removed": "{{plugin}} dihapus dari {{name}}."
+    },
+    "error": {
+      "not_found": "Plugin ini sudah tidak ada di sini.",
+      "field_missing": "Isi semua kolom.",
+      "field_wrong": "Salah satu kolom sepertinya tidak benar. Periksa lalu coba lagi.",
+      "file_wrong": "File itu bukan kunci yang diminta.",
+      "file_too_large": "File itu terlalu besar untuk menjadi kunci yang diminta.",
+      "phone_wrong": "Nomor itu sepertinya tidak benar. Tulis dengan kode negara.",
+      "right_hand": "Plugin dipasang di agen tim, bukan di tangan kanan seseorang.",
+      "installed": "Agen ini sudah punya plugin ini.",
+      "no_computers": "Belum ada komputer untuk agen di sini.",
+      "no_computer": "Agen ini belum punya komputer. Hubungkan satu di Pengaturan › Komputer.",
+      "computer_offline": "{{computer}} mati. Nyalakan lalu coba lagi.",
+      "computer_paused": "{{computer}} sedang dijeda.",
+      "computer_slow": "{{computer}} terlalu lama menjawab.",
+      "commands_off": "{{computer}} tidak menjalankan perintah. Aktifkan di pengaturan komputer.",
+      "unsupported_os": "Plugin berjalan di komputer Linux dan macOS.",
+      "computer_update": "{{computer}} perlu diperbarui agar bisa menerima plugin.",
+      "computer_taken": "{{agent}} sudah punya plugin ini di {{computer}}. Di sana para agen berbagi satu pengguna, jadi setiap plugin hanya bisa dipasang di satu agen.",
+      "no_vault": "Vault tidak tersedia di sini.",
+      "no_connectors": "Konektor tidak tersedia di sini.",
+      "telegram_taken": "Ruang kerja ini sudah punya bot Telegram yang terhubung.",
+      "token_refused": "Telegram menolak token itu. Periksa lalu tempel lagi.",
+      "configure_refused": "Program menolak kunci itu. Periksa yang kamu isi lalu coba lagi.",
+      "keys_gone": "Kuncinya sudah tidak ada di Vault. Pasang lagi.",
+      "not_waiting": "Proses ini sudah tidak menunggu itu lagi.",
+      "program_unsupported": "Komputer ini tidak bisa menjalankan program itu: tidak ada versinya untuk sistem komputer ini.",
+      "program_no_downloader": "Komputer tidak bisa mengunduh program: pasang curl, lalu coba lagi.",
+      "program_download": "Unduhan program tidak selesai. Periksa internet komputer lalu coba lagi.",
+      "program_checksum": "File yang diunduh tidak cocok dengan versi yang diperiksa, jadi tidak dipasang.",
+      "program_unpack": "Komputer tidak bisa membuka file program.",
+      "program_runs": "Program sudah terpasang, tapi tidak bisa dijalankan di komputer.",
+      "program_failed": "Pemasangan program berhenti di tengah jalan.",
+      "check_failed": "Akun tidak merespons. Periksa kunci dan aksesnya lalu coba lagi.",
+      "signin_failed": "Proses masuk tidak selesai.",
+      "signin_refused": "Proses masuk ditolak di halaman layanan.",
+      "signed_out": "Akun sudah keluar: masuk lagi.",
+      "failed": "Terjadi kesalahan saat pemasangan."
     }
   }
 }

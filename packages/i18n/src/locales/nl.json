@@ -3199,7 +3199,7 @@
     "reactions": "Reacties",
     "reactionCount": "{{name}}, {{count}}",
     "loadingOlder": "Eerdere berichten laden…",
-    "routineTag": "Routine «{{name}}»",
+    "routineTag": "Routine “{{name}}”",
     "routineTagTip": "Routine openen",
     "routineReport": "Rapport bekijken",
     "routineReportHide": "Rapport verbergen",
@@ -5725,11 +5725,11 @@
     "waitingAdmin": "Wacht op een beheerder",
     "reasonLine": "Reden: {{reason}}",
     "origin": {
-      "routine": "Gevraagd door de routine «{{name}}» terwijl niemand meekeek",
+      "routine": "Gevraagd door de routine “{{name}}” terwijl niemand meekeek",
       "unattended": "Gevraagd terwijl niemand meekeek"
     },
     "originShort": {
-      "routine": "routine «{{name}}»",
+      "routine": "routine “{{name}}”",
       "unattended": "niemand keek mee"
     },
     "said": "<b>{{name}}:</b> “{{text}}”",
@@ -6835,6 +6835,9 @@
           "alsoUses_one": "{{names}} denkt ook met {{account}}.",
           "alsoUses_other": "{{names}} denken ook met {{account}}.",
           "alsoSwitch": "Ook wisselen",
+          "idleToo_one": "{{names}} heeft ook geen AI.",
+          "idleToo_other": "{{names}} hebben ook geen AI.",
+          "idleUse": "Ook gebruiken",
           "signedOut": "{{account}} is uitgelogd bij {{brand}}. {{name}} antwoordt niet tot je opnieuw inlogt of een ander account kiest.",
           "empty": "{{name}} heeft nog geen AI-account om mee te denken."
         }
@@ -7293,7 +7296,6 @@
       "channels": "Kanalen",
       "computer": "Computer",
       "danger": "Archiveren of verwijderen",
-      "keySafe": "De sleutel blijft versleuteld op de server. Niemand ziet hem.",
       "spentOf": "uitgegeven in {{month}}, van {{amount}}",
       "spentOfDefault": "uitgegeven in {{month}}, van {{amount}} (standaard van de werkruimte)",
       "used": "van het budget van de agent gebruikt in {{month}}",
@@ -14887,7 +14889,9 @@
       "marketing": "Marketing",
       "automation": "Automatisering",
       "social": "Sociale media",
-      "email": "E-mail"
+      "email": "E-mail",
+      "messaging": "Berichten",
+      "appStores": "Appstores"
     },
     "emptyCategory": "Nog geen connectors in deze categorie",
     "soon": "Binnenkort",
@@ -20486,7 +20490,7 @@
     "unshown": "Dit bericht kon niet getoond worden",
     "unshownPart": "Een deel van dit bericht kon niet getoond worden",
     "notice": {
-      "routineHandoff": "Routine «{{routine}}» leverde een rapport",
+      "routineHandoff": "Routine “{{routine}}” leverde een rapport",
       "routineHandoffAnon": "Een routine leverde een rapport",
       "consultReply": "{{from}} heeft geantwoord",
       "consultReplyAnon": "Een andere agent heeft geantwoord",
@@ -20516,8 +20520,8 @@
         "merged": "{{who}} heeft PR #{{number}} ({{repo}}) gemerged op GitHub",
         "closed": "{{who}} sloot PR #{{number}} ({{repo}}) op GitHub",
         "closedIssue": "{{who}} sloot issue #{{number}} ({{repo}}) op GitHub",
-        "checkFailed": "De controle «{{check}}» is niet geslaagd bij PR #{{number}} ({{repo}}) op GitHub",
-        "checkFailedCommit": "De controle «{{check}}» is niet geslaagd bij commit {{commit}} ({{repo}}) op GitHub",
+        "checkFailed": "De controle “{{check}}” is niet geslaagd bij PR #{{number}} ({{repo}}) op GitHub",
+        "checkFailedCommit": "De controle “{{check}}” is niet geslaagd bij commit {{commit}} ({{repo}}) op GitHub",
         "ask": "Vraag om antwoord",
         "asked": "{{asker}} vroeg {{name}} om {{who}} op GitHub te antwoorden"
       },
@@ -22705,7 +22709,7 @@
     },
     "where": {
       "dm": "Direct bericht",
-      "routine": "Routine «{{name}}»",
+      "routine": "Routine “{{name}}”",
       "background": "Op de achtergrond",
       "here": "Dit gesprek"
     },
@@ -22750,8 +22754,7 @@
       "failed": "Niet afgemaakt",
       "returnCanceled": "Opvolging geannuleerd",
       "returnCanceledYou": "Je hebt de opvolging geannuleerd",
-      "returnCanceledBy": "Opvolging geannuleerd door {{name}}",
-      "none": "Vandaag is er nog niets afgelopen."
+      "returnCanceledBy": "Opvolging geannuleerd door {{name}}"
     },
     "empty": {
       "title": "Er werkt nu geen agent",
@@ -22770,7 +22773,7 @@
     "stopped": {
       "line": "Je hebt {{agent}} gestopt",
       "lineBy": "{{name}} heeft {{agent}} gestopt",
-      "reason": "Reden: «{{reason}}»",
+      "reason": "Reden: “{{reason}}”",
       "sayWhy": "Zeg waarom",
       "whyPlaceholder": "Wil je zeggen waarom? (optioneel)",
       "send": "Versturen"
@@ -25564,6 +25567,239 @@
         "YEAR": "Het jaar van een datum",
         "YEARFRAC": "Het deel van een jaar tussen twee datums"
       }
+    }
+  },
+  "plugins": {
+    "kind": {
+      "plugin": "Plugin",
+      "mcp": "MCP"
+    },
+    "whoOne": "Alleen de agent die je kiest",
+    "canTitle": "Wat {{name}} kan doen",
+    "needsTitle": "Wat je nodig hebt",
+    "on": "Op",
+    "agentLabel": "Agent",
+    "install": "Installeren op {{name}}",
+    "noAgents": "Maak eerst een agent",
+    "whatsapp": {
+      "name": "WhatsApp",
+      "text": "Een agent leest, doorzoekt en beantwoordt je WhatsApp-chats, en verstuurt alleen met jouw akkoord.",
+      "how": "Door een code te scannen, in een minuut",
+      "asks": "Versturen gaat via jou",
+      "can": {
+        "1": "Je chats en groepen lezen en doorzoeken",
+        "2": "Binnengekomen foto's, audio en bestanden downloaden",
+        "3": "Vinden wat nog op antwoord wacht",
+        "ask": "Een bericht versturen vraagt altijd om je goedkeuring"
+      },
+      "needs": "De telefoon met je WhatsApp, om een code te scannen. De agent blijft verbonden als gekoppeld apparaat, net als WhatsApp Web.",
+      "notice": {
+        "title": "Geen officiële WhatsApp-app",
+        "text": "WhatsApp kan nummers die zulke programma's gebruiken uitloggen of zelfs blokkeren.",
+        "other": "Bekijk WhatsApp Business, de officiële"
+      },
+      "done": "{{name}} leest de WhatsApp van {{account}}. Recente chats komen binnen een paar minuten binnen, en versturen gaat via jou."
+    },
+    "xApi": {
+      "name": "X API",
+      "text": "Heel X voor één agent: posts, DM's, lijsten, bladwijzers en statistieken.",
+      "how": "Met de eigen X-app van je team",
+      "asks": "Plaatsen gaat via jou",
+      "can": {
+        "1": "Posts, vermeldingen, lijsten en bladwijzers lezen",
+        "2": "Posts en profielen zoeken",
+        "3": "De statistieken van je posts bekijken",
+        "ask": "Plaatsen, reageren, volgen en DM's sturen vragen altijd om je goedkeuring"
+      },
+      "needs": "Een X-ontwikkelaarsaccount met een app die je daar hebt gemaakt. Je plakt de sleutels van de app en logt in op het X-account dat de agent gaat gebruiken.",
+      "notice": {
+        "title": "Gebruikt de tegoeden van je X-account",
+        "text": "X rekent elke leesactie en elke post af op je ontwikkelaarsaccount, los van agentes.chat.",
+        "other": "Bekijk de X-connector, met gebruik inbegrepen"
+      },
+      "done": "{{name}} gebruikt X als {{account}}, op de tegoeden van je app. Plaatsen, reageren en DM's sturen gaan via jou."
+    },
+    "telegram": {
+      "name": "Telegram",
+      "text": "Je eigen bot op Telegram: wie hem een bericht stuurt, praat met de agent.",
+      "how": "Met je eigen bot",
+      "asks": "Antwoorden gaat via jou",
+      "can": {
+        "1": "Lezen wat bij de bot binnenkomt, van mensen en uit de groepen waar hij in zit",
+        "2": "De foto's, audio en bestanden zien die mensen sturen",
+        "ask": "Antwoorden en berichten sturen vragen altijd om je goedkeuring"
+      },
+      "needs": "Een bot gemaakt met @BotFather, in Telegram zelf. Het duurt een minuut, en het volgende scherm laat zien hoe.",
+      "done": "{{account}} praat met {{name}}. Wie hem een bericht stuurt, wordt hier een chat, en antwoorden gaan via jou."
+    },
+    "appStoreConnect": {
+      "name": "App Store Connect",
+      "text": "Een agent zorgt voor je Apple-apps: builds, TestFlight, reviews en inzendingen.",
+      "how": "Met een Apple API-sleutel",
+      "asks": "Indienen en publiceren gaan via jou",
+      "can": {
+        "1": "Apps, builds, TestFlight en de stand van de review bekijken",
+        "2": "Beoordelingen, reviews en feedback van testers lezen",
+        "ask": "Indienen voor review, publiceren en alles wat de store verandert, vragen altijd om je goedkeuring"
+      },
+      "needs": "Een App Store Connect API-sleutel: het .p8-bestand, de sleutel-ID en de uitgever-ID. Een Admin van het account maakt hem aan in Gebruikers en toegang › Integraties.",
+      "done": "{{name}} ziet je apps: {{account}}. Indienen voor review en publiceren gaan via jou."
+    },
+    "googlePlay": {
+      "name": "Google Play Console",
+      "text": "Een agent zorgt voor je Android-apps: releases, tests, reviews en uitrol.",
+      "how": "Met een serviceaccount",
+      "asks": "Elke release gaat via jou",
+      "can": {
+        "1": "Releases, testtracks, reviews, crashes en ANR's bekijken",
+        "2": "Reviews lezen en doorzoeken",
+        "ask": "Releasen naar een track, een gefaseerde uitrol wijzigen en op reviews reageren vragen altijd om je goedkeuring"
+      },
+      "needs": "Een Google Cloud-serviceaccount met de JSON-sleutel, uitgenodigd in Play Console. De volgende schermen tonen het adres dat je moet uitnodigen.",
+      "done": "{{name}} ziet je apps: {{account}}. Elke release gaat via jou."
+    },
+    "flow": {
+      "title": "{{plugin}} op {{name}}",
+      "doneTitle": "{{plugin}} gekoppeld",
+      "stepOf": "Stap {{n}} van {{total}} · {{step}}",
+      "step": {
+        "program": "Installeren op de computer",
+        "configure": "Sleutel opslaan",
+        "scan": "Code maken",
+        "signIn": "Inloggen",
+        "ask": "Wachten op toegang",
+        "check": "Account controleren"
+      },
+      "goesOn": "Het gaat vanzelf verder. Je kunt dit venster sluiten.",
+      "codeSoon": "De code verschijnt hier binnen een paar seconden.",
+      "whenScanned": "Het gaat vanzelf verder zodra de telefoon de code scant.",
+      "whenAccepted": "Het gaat vanzelf verder zodra de telefoon het accepteert.",
+      "whenAllowed": "Het gaat vanzelf verder zodra je het toestaat op de pagina van de dienst.",
+      "whenInvited": "Het gaat vanzelf verder zodra de uitnodiging binnen is.",
+      "whenApiOn": "Het gaat vanzelf verder zodra de API aanstaat.",
+      "continue": "Doorgaan",
+      "connect": "Koppelen",
+      "tryAgain": "Opnieuw proberen",
+      "done": "Klaar",
+      "said": "Wat het programma zei",
+      "lockVault": "De sleutel blijft in de Vault, en alleen de server gebruikt hem.",
+      "lockComputer": "De sleutel blijft in de Vault en gaat als geheim naar de computer van {{name}}: alleen het programma leest hem.",
+      "chooseFile": "Bestand kiezen",
+      "changeFile": "Wijzigen",
+      "fileLabel": "{{label}} ({{ext}})",
+      "theComputer": "De computer"
+    },
+    "whatsappFlow": {
+      "meanwhile": "Ondertussen op de telefoon:",
+      "step1": "Open WhatsApp op de telefoon.",
+      "step2": "Tik op <b>Gekoppelde apparaten</b>, in Instellingen of het ⋮-menu.",
+      "step3": "Tik op <b>Apparaat koppelen</b> en richt de camera op de code.",
+      "qr": "Code om te scannen met WhatsApp",
+      "byPhone": "Koppelen met telefoonnummer",
+      "phoneText": "Voor als WhatsApp op deze telefoon zelf staat, of als er geen camera is.",
+      "phoneLabel": "WhatsApp-nummer",
+      "phonePlaceholder": "+31 6 12345678",
+      "makeCode": "Code ophalen",
+      "codeLabel": "Code om op de telefoon in te typen",
+      "codeStep1": "Open in WhatsApp <b>Gekoppelde apparaten</b> › <b>Apparaat koppelen</b>.",
+      "codeStep2": "Tik op <b>Koppelen met telefoonnummer</b> en typ deze code.",
+      "backToQr": "Terug naar de code",
+      "expired": "De code is verlopen.",
+      "newCode": "Nieuwe code ophalen",
+      "linked": "Gekoppeld. Recente chats worden opgehaald…"
+    },
+    "xFlow": {
+      "text": "Maak in de X Developer Console een app, voeg dit terugkeeradres eraan toe en plak de sleutels. Ze blijven in de Vault. X rekent het gebruik af op de tegoeden van die app.",
+      "callback": "Callback-URI",
+      "clientId": "Client-ID",
+      "clientSecret": "Clientgeheim",
+      "continue": "Doorgaan op X",
+      "openX": "X openen",
+      "signInText": "Log in op X met het account dat de agent gaat gebruiken en sta de app toe.",
+      "expired": "De inlogpagina is verlopen.",
+      "again": "Opnieuw inloggen"
+    },
+    "telegramFlow": {
+      "text": "Maak de bot in Telegram zelf en plak hier het token dat @BotFather stuurt.",
+      "step1": "Open in Telegram <b>@BotFather</b> en stuur <b>/newbot</b>.",
+      "step2": "Kies de naam en gebruikersnaam van de bot (die eindigt op <b>bot</b>).",
+      "step3": "Kopieer het token dat hij stuurt en plak het hier.",
+      "open": "@BotFather openen",
+      "token": "Bottoken",
+      "link": "De link van de bot"
+    },
+    "ascFlow": {
+      "text": "Open in App Store Connect <b>Gebruikers en toegang › Integraties</b>, maak een API-sleutel met toegang <b>App Manager</b> en download het bestand. Apple laat je het maar één keer downloaden.",
+      "issuerId": "Uitgever-ID",
+      "keyId": "Sleutel-ID",
+      "file": "Sleutelbestand"
+    },
+    "playFlow": {
+      "text": "Maak in Google Cloud een serviceaccount, zet de Google Play Android Developer API aan en download de sleutel als JSON.",
+      "file": "Sleutel van het serviceaccount",
+      "invite": "Nodig dit adres uit in Play Console",
+      "inviteHow": "In <b>Gebruikers en rechten › Nieuwe gebruikers uitnodigen</b>, met toegang tot de apps waar {{name}} voor gaat zorgen.",
+      "inviteHow_female": "In <b>Gebruikers en rechten › Nieuwe gebruikers uitnodigen</b>, met toegang tot de apps waar {{name}} voor gaat zorgen.",
+      "waiting": "Wachten op de uitnodiging. {{name}} controleert het zelf.",
+      "waitingApi": "Wachten op de API. {{name}} controleert het zelf.",
+      "apiText": "Nog één stap: zet de Google Play Developer Reporting API aan in het project van het serviceaccount.",
+      "openApi": "Openen in Google Cloud"
+    },
+    "state": {
+      "ready": "Bijgewerkt",
+      "installing": "Bezig met installeren",
+      "waiting": "Wacht op jou",
+      "failed": "De installatie is gestopt"
+    },
+    "settings": {
+      "title": "Plugins",
+      "computerLabel": "Computer",
+      "versionLabel": "Versie",
+      "resume": "Doorgaan",
+      "reconnect": "Opnieuw koppelen",
+      "remove": "Verwijderen",
+      "removeName": "{{plugin}} verwijderen van {{name}}",
+      "removeTitle": "{{plugin}} verwijderen van {{name}}?",
+      "removeText": "Het programma gaat van de computer, het account wordt uitgelogd en de sleutels gaan uit de Vault.",
+      "removed": "{{plugin}} verwijderd van {{name}}."
+    },
+    "error": {
+      "not_found": "Deze plugin is er niet meer.",
+      "field_missing": "Vul alle velden in.",
+      "field_wrong": "Een van de velden lijkt niet te kloppen. Controleer het en probeer het opnieuw.",
+      "file_wrong": "Dat bestand is niet de gevraagde sleutel.",
+      "file_too_large": "Dat bestand is te groot om de gevraagde sleutel te zijn.",
+      "phone_wrong": "Dat nummer lijkt niet te kloppen. Vul het in met de landcode.",
+      "right_hand": "Plugins gaan op de agents van het team, niet op iemands rechterhand.",
+      "installed": "Deze agent heeft deze plugin al.",
+      "no_computers": "Hier zijn geen computers voor agents.",
+      "no_computer": "Deze agent heeft nog geen computer. Koppel er een in Instellingen › Computers.",
+      "computer_offline": "{{computer}} staat uit. Zet hem aan en probeer het opnieuw.",
+      "computer_paused": "{{computer}} is gepauzeerd.",
+      "computer_slow": "{{computer}} deed er te lang over om te antwoorden.",
+      "commands_off": "{{computer}} voert geen opdrachten uit. Zet dat aan in de instellingen van de computer.",
+      "unsupported_os": "Plugins werken op Linux- en macOS-computers.",
+      "computer_update": "{{computer}} heeft een update nodig om plugins te kunnen krijgen.",
+      "computer_taken": "{{agent}} heeft deze plugin al op {{computer}}. Agents delen daar één gebruiker, dus elke plugin kan maar op één agent.",
+      "no_vault": "De Vault is hier niet beschikbaar.",
+      "no_connectors": "Connectors zijn hier niet beschikbaar.",
+      "telegram_taken": "Deze werkruimte heeft al een Telegram-bot gekoppeld.",
+      "token_refused": "Telegram heeft dat token geweigerd. Controleer het en plak het opnieuw.",
+      "configure_refused": "Het programma heeft de sleutel geweigerd. Controleer wat je hebt ingevuld en probeer het opnieuw.",
+      "keys_gone": "De sleutels zijn uit de Vault verdwenen. Installeer hem opnieuw.",
+      "not_waiting": "Daar wordt niet meer op gewacht.",
+      "program_unsupported": "Deze computer kan het programma niet draaien: er is geen versie voor zijn systeem.",
+      "program_no_downloader": "De computer kan het programma niet downloaden: installeer curl en probeer het opnieuw.",
+      "program_download": "De download van het programma is niet afgerond. Controleer de internetverbinding van de computer en probeer het opnieuw.",
+      "program_checksum": "Het gedownloade bestand kwam niet overeen met de gecontroleerde versie, dus het is niet geïnstalleerd.",
+      "program_unpack": "De computer kon het bestand van het programma niet openen.",
+      "program_runs": "Het programma is geïnstalleerd, maar start niet op de computer.",
+      "program_failed": "De installatie van het programma is halverwege gestopt.",
+      "check_failed": "Het account reageerde niet. Controleer de sleutel en de toegang en probeer het opnieuw.",
+      "signin_failed": "Het inloggen is niet afgerond.",
+      "signin_refused": "Het inloggen is geweigerd op de pagina van de dienst.",
+      "signed_out": "Het account is uitgelogd: log opnieuw in.",
+      "failed": "Er ging iets mis bij de installatie."
     }
   }
 }

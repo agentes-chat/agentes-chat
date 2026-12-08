@@ -72,6 +72,7 @@ import { handoffGuidance, noticeForOthers, noticeText } from "./notices";
 import { openRequestsBlock, openRequestsOf } from "./open-requests";
 import { parkedOnBlock } from "./parked-asks";
 import { peopleHere, peoplePrompt } from "./people-here";
+import { pluginsContext } from "./plugins/context";
 import { reachNote, reachOf } from "./reach";
 import {
   answersForEveryone,
@@ -915,6 +916,11 @@ export async function buildRunContext(
       ? heldSecretsOf(db, run.orgId, agent.id, threadInfo.missionMachineId).catch(() => [])
       : Promise.resolve([])
     : heldSecretsOf(db, run.orgId, agent.id, agent.machineId).catch(() => []);
+  // The plugins set up for it on its computer (ADR 0280): how to use each. Not in a mission's thread, on another computer.
+  const plugins =
+    options.toolsAvailable && !threadInfo?.missionId
+      ? pluginsContext(db, run.orgId, agent.id).catch(() => null)
+      : Promise.resolve(null);
   // People's own devices it may name (bring your own devices), only with the computer's tools.
   const otherDevices = options.toolsAvailable
     ? deviceRoster(db, run.orgId)
@@ -1639,6 +1645,7 @@ export async function buildRunContext(
         )
       : []),
     ...(await heldSecrets.then((rows) => (rows.length > 0 ? [{ text: heldSecretsText(rows) }] : []))),
+    ...(await plugins.then((text) => (text ? [{ text }] : []))),
     ...(otherDevices
       ? await otherDevices.then((d) =>
           d && (d.computers.length > 0 || d.phones.length > 0) ? [{ text: devicesText(d) }] : [],

@@ -1343,7 +1343,7 @@ function ChannelView({
     [t],
   );
   useChannelRealtime(org.id, channel.id, readable);
-  useNoAiAutoOpen(channel.id, isMember);
+  useNoAiAutoOpen(channel.id, isMember, chrome?.panel ? outerPanel : openAgentPanel);
 
   const channelAgents = useMemo(
     () =>
@@ -1487,6 +1487,12 @@ function ChannelView({
   const [gap, setGap] = useState(false);
   const [newerLoading, setNewerLoading] = useState(false);
   const anchor = useRef<{ row: HTMLElement; top: number } | null>(null);
+  /** Keeps what's on screen where it is as older rows land: the list moves down by what lands above its first row. */
+  const keepPlace = () => {
+    const el = scroller.current;
+    const row = el?.querySelector<HTMLElement>(".ac-msg");
+    if (el && row) anchor.current = { row, top: topInList(el, row) };
+  };
   const loadOlder = (limit = OLDER_PAGE) => {
     // A thread view loads its whole conversation at once.
     if (thread || olderState !== "idle" || !messages.data) return;
@@ -1499,10 +1505,7 @@ function ChannelView({
     api.chat
       .messages(org.id, channel.id, { before: oldest.createdAt, limit, onCards: cardsInto(qc, org.id) })
       .then((page) => {
-        // Keep what's on screen where it is: the list moves down by what lands above the oldest row it holds.
-        const el = scroller.current;
-        const row = el?.querySelector<HTMLElement>(".ac-msg");
-        if (el && row) anchor.current = { row, top: topInList(el, row) };
+        keepPlace();
         // Drawn in slices: fifty rows in one task would hold the page still while the person scrolls on.
         startTransition(() => {
           setOlder((prev) => {
@@ -1518,6 +1521,8 @@ function ChannelView({
   };
   /** Shows the page around a message: joined to the latest page when they meet, apart (`gap`) when not. */
   const showAround = (page: MessageType[]) => {
+    // Asked before the latest page landed, it can land after that page brought the message on screen: above it.
+    keepPlace();
     const start = channelMessages.data?.[0]?.createdAt;
     const joins = !start || (page.at(-1)?.createdAt ?? "") >= start;
     const kept = joins && start ? page.filter((m) => m.createdAt < start) : page;
@@ -1578,7 +1583,9 @@ function ChannelView({
   // The channel's messages: only what was said in the channel (agents asked there answer there).
   const channelList = useMemo(() => {
     if (thread) return null;
-    const top = gap ? older : [...older, ...(channelMessages.data ?? [])];
+    // By id: the page around a message was cut where the latest page started then, and the latest page read again
+    // can start further back (the snapshot's newest 50 replaced by the server's page), over that page's end.
+    const top = gap ? older : mergeTimeline([...older, ...(channelMessages.data ?? [])], []);
     const hidden = hiddenByThreads(threadList, top);
     // My replies from the panel wait in the channel's page until sent: they belong to the thread.
     const visible = top.filter((m) => !m.threadId && !hidden(m));
@@ -2296,8 +2303,12 @@ function ChannelView({
   const [around, setAround] = useState<{ id: string; done: boolean } | null>(null);
   const jumping = useRef(false);
   const found = focusTarget ? timeline.some((i) => i.kind === "message" && i.message.id === focusTarget) : false;
+  // Opened at a message the rows don't hold yet (a saved copy's newest 50, a latest page short of it): they wait as the
+  // skeleton, then show landed at it, never first somewhere else to jump from. A jump from here keeps them.
+  const seeking = serverRead && !focusDone && !found && !jumping.current;
+  // Before paint: the rows show at the message in the frame they first draw.
   // biome-ignore lint/correctness/useExhaustiveDependencies: steps while the timeline grows
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (focusDone || !focusTarget || !serverRead) return;
     if (found) {
       setFocusDone(true);
@@ -3203,7 +3214,7 @@ function ChannelView({
                             <div className="channel__spacer" aria-hidden="true" />
                             {chrome?.top}
                             {!introPending && startLoaded && chrome?.intro}
-                            {(messages.isLoading || introPending) && <LoadingConversation />}
+                            {(messages.isLoading || introPending || seeking) && <LoadingConversation />}
                             {messages.isError && !messages.data && (
                               <ErrorState error={messages.error} onRetry={() => void messages.refetch()} />
                             )}
@@ -3273,9 +3284,9 @@ function ChannelView({
                             ) : (
                               <>
                                 <Timeline
-                                  items={repliesPending || introPending ? NO_ROWS : timeline}
+                                  items={repliesPending || introPending || seeking ? NO_ROWS : timeline}
                                   // Held rows aren't its first load: counted then, they would all enter as new ones.
-                                  ready={serverRead && !repliesPending && !introPending}
+                                  ready={serverRead && !repliesPending && !introPending && !seeking}
                                   slots={gap ? NO_SLOTS : slots}
                                   runKeys={runKeys.current}
                                   divider={divider}
