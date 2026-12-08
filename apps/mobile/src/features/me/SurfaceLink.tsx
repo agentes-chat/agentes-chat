@@ -8,7 +8,7 @@ import {
   useMintSurfaceCode,
   useRemoveSurfaceLink,
   useSetSurfaceNudge,
-  useSetSurfacePin,
+  useSetSurfaceWorkspace,
   useSurfaceLinks,
 } from "@agenteschat/client";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
@@ -18,14 +18,15 @@ import {
   DAY_HOURS,
   hourLabel,
   LINK_POLL_MS,
+  linkConfirmReady,
+  linkDigits,
   NUDGE_AFTER_HOURS,
   newlyLinked,
-  pinChosen,
-  pinDigits,
-  pinMismatch,
   type SurfaceRow,
   surfaceMarkUrl,
   surfaceRowOf,
+  surfaceWorkspaceChoice,
+  surfaceWorkspacesOf,
 } from "@agenteschat/client/lib/surface-links";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -49,26 +50,27 @@ import {
   quietHoursText,
   surfaceRowText,
   surfaceSenderText,
+  surfaceWorkspaceText,
 } from "./surface";
 
 /**
  * The outside chat surface's row in Notificações (ADR 0187), only where this account may link it: none opens the
- * sheet, pending opens it at the confirm, active shows the sender with Unlink, and a row under it to choose the PIN
- * (ADR 0226), which only the signed-in app can do.
+ * sheet, pending opens it at the confirm, active shows the sender with Unlink, then the workspace that answers there
+ * (for someone in several).
  */
 export function SurfaceLinkRow() {
   const { t } = useTranslation();
   const toast = useToast();
-  const { orgId } = useOrg();
+  const { orgId, orgs } = useOrg();
   const links = useSurfaceLinks();
   const agents = useAgents(orgId);
   const remove = useRemoveSurfaceLink();
   const [open, setOpen] = useState(false);
-  const [pinOpen, setPinOpen] = useState(false);
   // The server sends no event when a pending link runs out, so the clock drops it, quickly while the sheet is open.
   const now = useNow(open ? 5_000 : 60_000);
   const row = surfaceRowOf(links.data, now);
   if (row.kind === "hidden") return null;
+  const workspaces = surfaceWorkspacesOf(links.data, orgs);
   const assistant = rightHandName(agents.data);
   const text = surfaceRowText(t, row, assistant);
   const unlink = (link: SurfaceLink) =>
@@ -101,111 +103,54 @@ export function SurfaceLinkRow() {
             ? { remove: { label: t("surface.row.unlink"), onPress: () => unlink(row.link) } }
             : { chevron: true, onPress: () => setOpen(true) })}
         />
-        {row.kind === "active" ? (
-          <GroupedRow
-            icon="lock"
-            label={row.link.pinSet ? t("surface.pin.change") : t("surface.pin.set")}
-            chevron
-            onPress={() => setPinOpen(true)}
-          />
+        {row.kind === "active" && surfaceWorkspaceChoice(row.link, workspaces) ? (
+          <WorkspaceRow link={row.link} surface={row.surface} workspaces={workspaces} />
         ) : null}
         {row.kind === "active" && (
           <NudgeRows link={row.link} surface={row.surface} assistant={assistant ?? t("rightHand.labelCapitalized")} />
         )}
       </GroupedList>
       <SurfaceLinkSheet open={open} onClose={() => setOpen(false)} row={row} />
-      <SurfacePinSheet
-        open={pinOpen}
-        onClose={() => setPinOpen(false)}
-        linkId={row.kind === "active" ? row.link.id : null}
-        surface={row.surface}
-      />
     </>
   );
 }
 
-/** Choosing the PIN, typed twice: the signed-in app is what lets it be chosen; a link from the chat never can. */
-function SurfacePinSheet({
-  open,
-  onClose,
-  linkId,
+/**
+ * The workspace that answers on the linked surface, as on the web: picked in the app's sheet and saved at once, among
+ * the workspaces whose assistant may talk to the person.
+ */
+function WorkspaceRow({
+  link,
   surface,
+  workspaces,
 }: {
-  open: boolean;
-  onClose: () => void;
-  linkId: string | null;
+  link: SurfaceLink;
   surface: string;
+  workspaces: { orgId: string; name: string }[];
 }) {
   const { t } = useTranslation();
-  const c = useColors();
   const toast = useToast();
-  const save = useSetSurfacePin();
-  const [pin, setPin] = useState("");
-  const [again, setAgain] = useState("");
-  const error = pinMismatch(pin, again) ? t("surface.page.mismatch") : save.isError ? errorText(t, save.error) : null;
-  const field = (value: string, set: (v: string) => void, label: string) => (
-    <View style={[styles.pin, { backgroundColor: c.sunken, borderColor: c.line }]}>
-      <TextInput
-        value={value}
-        onChangeText={(v) => set(pinDigits(v))}
-        placeholder={label}
-        placeholderTextColor={c.faint}
-        accessibilityLabel={label}
-        keyboardType="number-pad"
-        secureTextEntry
-        textContentType="none"
-        autoComplete="off"
-        maxLength={6}
-        editable={!save.isPending}
-        style={[styles.pinInput, { color: c.ink }]}
-      />
-    </View>
-  );
+  const save = useSetSurfaceWorkspace();
+  const title = t("surface.workspace.title");
+  const pick = async () => {
+    const picked = await pickOne({
+      title,
+      value: link.orgId,
+      options: workspaces.map((w) => ({ key: w.orgId, label: w.name })),
+    });
+    if (!picked || picked === link.orgId) return;
+    save.mutate({ linkId: link.id, orgId: picked }, { onError: (e) => toast({ title: errorText(t, e), icon: "x" }) });
+  };
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      onGone={() => {
-        setPin("");
-        setAgain("");
-        save.reset();
-      }}
-    >
-      <View style={styles.col}>
-        <Text variant="title">{t("surface.pin.title", { surface })}</Text>
-        <Text variant="body" tone="muted">
-          {t("surface.pin.text", { surface })}
-        </Text>
-        {field(pin, setPin, t("surface.page.choosePin"))}
-        {field(again, setAgain, t("surface.page.repeatPin"))}
-        {error ? (
-          <Text variant="small" tone="danger" accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
-        <Button
-          variant="primary"
-          wide
-          label={t("surface.pin.save")}
-          loading={save.isPending}
-          disabled={!linkId || !pinChosen(pin, again)}
-          onPress={() =>
-            linkId &&
-            save.mutate(
-              { linkId, pin },
-              {
-                onSuccess: () => {
-                  haptics.success();
-                  toast({ title: t("surface.pinReset.done"), icon: "check" });
-                  onClose();
-                },
-                onError: () => haptics.warning(),
-              },
-            )
-          }
-        />
-      </View>
-    </Sheet>
+    <GroupedRow
+      icon="reply"
+      label={title}
+      value={surfaceWorkspaceText(t, link, workspaces)}
+      hint={{ name: t("common.about", { label: title }), text: t("surface.workspace.hint", { surface }) }}
+      menu
+      disabled={save.isPending}
+      onPress={() => void pick()}
+    />
   );
 }
 
@@ -276,7 +221,9 @@ function NudgeRows({ link, surface, assistant }: { link: SurfaceLink; surface: s
 /**
  * Linking, two steps in one sheet: "Open <surface>" with the code under it (renewed before it runs out), waiting for
  * the surface to bring it back; then the sender to confirm, with the consent line right over Confirm. The live event
- * moves it on, and so do a read every few seconds while it waits and one when the app comes back to the front.
+ * moves it on, and so do a read every few seconds while it waits and one when the app comes back to the front. A
+ * sender who asked from the surface instead opens straight on the confirm, which then takes the two digits the chat
+ * there shows.
  */
 function SurfaceLinkSheet({
   open,
@@ -489,9 +436,10 @@ function ConfirmStep({
   const c = useColors();
   const confirm = useConfirmSurfaceLink();
   const remove = useRemoveSurfaceLink();
+  const [digits, setDigits] = useState("");
   const yes = () => {
     setError(null);
-    confirm.mutate(link.id, {
+    confirm.mutate(link.asked ? { linkId: link.id, digits } : { linkId: link.id }, {
       onSuccess: (done) => {
         haptics.success();
         onLinked(done);
@@ -524,7 +472,7 @@ function ConfirmStep({
       <Text variant="title">{t("surface.link.confirmTitle", { surface })}</Text>
       <View style={[styles.sender, { backgroundColor: c.sunken }]}>
         <Text variant="small" tone="muted">
-          {t("surface.link.sentBy")}
+          {link.asked ? t("surface.link.askedBy") : t("surface.link.sentBy")}
         </Text>
         {sender.display ? (
           <Text variant="body" selectable style={styles.strong}>
@@ -538,8 +486,30 @@ function ConfirmStep({
         ) : null}
       </View>
       <Text variant="body" tone="muted">
-        {t("surface.link.onlyYou")}
+        {link.asked ? t("surface.link.onlyIfAsked", { surface }) : t("surface.link.onlyYou")}
       </Text>
+      {link.asked ? (
+        <>
+          <View style={[styles.digits, { backgroundColor: c.sunken, borderColor: c.line }]}>
+            <TextInput
+              value={digits}
+              onChangeText={(v) => setDigits(linkDigits(v))}
+              placeholder={t("surface.link.digits")}
+              placeholderTextColor={c.faint}
+              accessibilityLabel={t("surface.link.digits")}
+              keyboardType="number-pad"
+              textContentType="none"
+              autoComplete="off"
+              maxLength={2}
+              editable={!confirm.isPending}
+              style={[styles.digitsInput, { color: c.ink }]}
+            />
+          </View>
+          <Text variant="small" tone="muted">
+            {t("surface.link.digitsHint", { surface })}
+          </Text>
+        </>
+      ) : null}
       {error ? (
         <Text variant="small" tone="danger" accessibilityLiveRegion="polite">
           {error}
@@ -557,7 +527,7 @@ function ConfirmStep({
         wide
         label={t("surface.link.confirm")}
         loading={confirm.isPending}
-        disabled={!assistant || remove.isPending}
+        disabled={!assistant || remove.isPending || !linkConfirmReady(link, digits)}
         onPress={yes}
       />
       <Button
@@ -579,6 +549,6 @@ const styles = StyleSheet.create({
   making: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48 },
   sender: { borderRadius: 14, padding: 16, gap: 4 },
   strong: { fontWeight: "600" },
-  pin: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14 },
-  pinInput: { fontSize: 22, letterSpacing: 6, minHeight: 48 },
+  digits: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14 },
+  digitsInput: { fontSize: 22, letterSpacing: 6, minHeight: 48 },
 });

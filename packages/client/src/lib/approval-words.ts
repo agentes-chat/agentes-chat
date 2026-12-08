@@ -381,29 +381,36 @@ export const approvalLetterTo = (t: TFunction, letter: NonNullable<ReturnType<ty
  * (`long`) show every one, whole: what is deeper as it is sent (JSON), and one sent empty (`""`, null, an empty list),
  * which may erase something, as an empty text.
  */
-export function approvalValues(
-  approval: Pick<Approval, "params" | "connector" | "email"> & Partial<Pick<Approval, "tool">>,
-  {
-    max = Number.POSITIVE_INFINITY,
-    long = false,
-    locale,
-  }: {
-    max?: number;
-    long?: boolean;
-    /** Numbers in the locale's format ("97.000"); grouped from five digits, so a year or an id stays as is. */
-    locale?: string;
-  } = {},
-): [string, string][] {
+export const approvalValues = (approval: ValuedApproval, options: ValueOptions = {}): [string, string][] =>
+  readValues(approval, options).values;
+
+type ValuedApproval = Pick<Approval, "params" | "connector" | "email"> & Partial<Pick<Approval, "tool">>;
+interface ValueOptions {
+  max?: number;
+  long?: boolean;
+  /** Numbers in the locale's format ("97.000"); grouped from five digits, so a year or an id stays as is. */
+  locale?: string;
+}
+
+/**
+ * `approvalValues`, and whether its long form says every value the call holds in words (`whole`): a list that holds
+ * objects and anything deeper than one level into an object are only there as JSON.
+ */
+function readValues(
+  approval: ValuedApproval,
+  { max = Number.POSITIVE_INFINITY, long = false, locale }: ValueOptions,
+): { values: [string, string][]; whole: boolean } {
   // Grouped from five digits by hand: Hermes reads `useGrouping` as a boolean, so "min2" would group a year.
   const formatNumber = locale
     ? (v: number) =>
         new Intl.NumberFormat(locale, { maximumFractionDigits: 4, useGrouping: Math.abs(v) >= 10000 }).format(v)
     : null;
   // An email is said by its sentence and its letter; its fields aren't values.
-  if (approval.email) return [];
+  if (approval.email) return { values: [], whole: true };
   const ran = innerTool(approval);
   const letter = !long && approvalLetter(approval);
   const out: [string, string][] = [];
+  let whole = true;
   const plain = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
   const walk = (obj: Record<string, unknown>, top: boolean, inside = "") => {
     for (const [k, v] of Object.entries(obj)) {
@@ -417,13 +424,45 @@ export function approvalValues(
         // A list of names (the branches to delete) is one value; on a card it is cut, never left out.
         const text = sentText(v.map(String).join(", "));
         out.push([label, long || text.length <= 60 ? text : `${text.slice(0, 59)}…`]);
-      } else if (top && v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0)
+      } else if (top && v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0) {
         walk(v as Record<string, unknown>, false, ran && k === "arguments" ? "" : `${label} › `);
-      else if (long) out.push([label, v && Object.keys(v).length > 0 ? sentText(JSON.stringify(v)) : ""]);
+      } else {
+        const filled = Boolean(v && Object.keys(v).length > 0);
+        if (filled) whole = false;
+        if (long) out.push([label, filled ? sentText(JSON.stringify(v)) : ""]);
+      }
     }
   };
   walk(approval.params ?? {}, true);
-  return out.slice(0, max);
+  return { values: out.slice(0, max), whole };
+}
+
+/**
+ * Everything the approved action runs with, a line each, for where its card can't be drawn (an outside chat): an
+ * email by its mailbox, every recipient, its subject and its text, anything else by its values in full (`approvalValues`),
+ * each on one line whatever breaks it holds. `whole` is false when a value has no words, so the lines alone don't say
+ * what would happen.
+ */
+export function approvalLines(t: TFunction, approval: ValuedApproval): { lines: string[]; whole: boolean } {
+  const tt = t as unknown as Tt;
+  const line = (label: string, value: string) =>
+    tt("approval.valueLine", {
+      label,
+      value: sentText(value).replace(/\s*[\n\r\v\f\x85\u2028\u2029]\s*/g, " ↵ ") || tt("agentPage.empty"),
+    });
+  const mail = approval.email;
+  if (!mail) {
+    const { values, whole } = readValues(approval, { long: true });
+    return { lines: values.map(([label, value]) => line(label, value)), whole };
+  }
+  const recipients = (["to", "cc", "bcc"] as const).flatMap((field) =>
+    mail[field].length > 0 ? [line(tt(`approval.email.${field}`), mail[field].join(", "))] : [],
+  );
+  const from = line(tt("approval.email.from"), mail.from || mail.mailbox);
+  const subject = line(tt("approval.email.subject"), mail.subject || tt("approval.email.noSubject"));
+  const text = sentText(mail.body.trim());
+  // A reply or a forward also sends the message it answers, whose text the preview doesn't hold.
+  return { lines: [from, ...recipients, subject, ...(text ? [text] : [])], whole: !mail.original };
 }
 
 /** Articles in an action's slug (`GITHUB_CREATE_AN_ISSUE_COMMENT`) that only make its words longer. */

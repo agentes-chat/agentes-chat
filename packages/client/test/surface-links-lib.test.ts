@@ -11,13 +11,13 @@ import { rightHandName } from "../src/lib/right-hand";
 import {
   CODE_TTL_MS,
   codeDeadline,
+  linkConfirmReady,
+  linkDigits,
   newlyLinked,
-  PIN_SHAPE,
-  pinChosen,
-  pinDigits,
-  pinMismatch,
   surfaceRowOf,
   surfaceViaName,
+  surfaceWorkspaceChoice,
+  surfaceWorkspacesOf,
 } from "../src/lib/surface-links";
 import { appVia, surfaceVia } from "../src/lib/via";
 
@@ -33,7 +33,6 @@ const link = (extra: Partial<SurfaceLink> = {}): SurfaceLink => ({
   createdAt: "2026-01-10T11:00:00Z",
   confirmedAt: "2026-01-10T11:01:00Z",
   expiresAt: null,
-  pinSet: false,
   ...extra,
 });
 const pending = (expiresAt: string) => link({ id: "p1", status: "pending", confirmedAt: null, expiresAt });
@@ -107,8 +106,6 @@ test("every refusal of linking says its cause in the person's words", () => {
     "surface.taken": en.errors.surface.taken,
     "surface.undo_gone": en.errors.surface.undoGone,
     "surface.code_gone": en.errors.surface.codeGone,
-    "surface.pin_unset": en.errors.surface.pinUnset,
-    "surface.email_unverified": en.errors.surface.emailUnverified,
   };
   for (const [code, line] of Object.entries(lines)) expect(errorText(t.t, new ApiError(409, code, "x"))).toBe(line);
 });
@@ -146,14 +143,38 @@ test("the right hand's name, null while the agents load or when there is none", 
   ).toBe("Iris");
 });
 
-test("a PIN field keeps six digits; choosing one takes the same six twice", () => {
-  expect(pinDigits("48 2-9a13 77")).toBe("482913");
-  expect(PIN_SHAPE.test("482913")).toBe(true);
-  expect(PIN_SHAPE.test("48291")).toBe(false);
-  expect(pinChosen("482913", "482913")).toBe(true);
-  expect(pinChosen("482913", "482914")).toBe(false);
-  expect(pinChosen("48291", "48291")).toBe(false);
-  // Said only once the second is whole, never while it is still being typed.
-  expect(pinMismatch("482913", "4829")).toBe(false);
-  expect(pinMismatch("482913", "482914")).toBe(true);
+test("the workspace that answers is offered only where there is another one to pick", () => {
+  const two = [{ orgId: "o1" }, { orgId: "o2" }];
+  expect(surfaceWorkspaceChoice(link(), [{ orgId: "o1" }])).toBe(false);
+  expect(surfaceWorkspaceChoice(link(), two)).toBe(true);
+  // The workspace that answered is gone, or no longer one of the person's: the one left is offered.
+  expect(surfaceWorkspaceChoice(link({ orgId: null }), [{ orgId: "o1" }])).toBe(true);
+  expect(surfaceWorkspaceChoice(link({ orgId: "gone" }), [{ orgId: "o1" }])).toBe(true);
+  expect(surfaceWorkspaceChoice(link({ orgId: null }), [])).toBe(false);
+});
+
+test("the workspaces offered are the ones the server says can answer; an older server's answer offers every one", () => {
+  const orgs = [
+    { id: "o1", name: "Acme" },
+    { id: "o2", name: "Northwind" },
+  ];
+  const reachable = [{ orgId: "o1", name: "Acme" }];
+  expect(surfaceWorkspacesOf(answer([link()], { workspaces: reachable }), orgs)).toEqual(reachable);
+  // In two workspaces, answered in one: nothing to choose.
+  expect(surfaceWorkspaceChoice(link(), surfaceWorkspacesOf(answer([link()], { workspaces: reachable }), orgs))).toBe(
+    false,
+  );
+  expect(surfaceWorkspacesOf(answer([link()]), orgs)).toEqual([...reachable, { orgId: "o2", name: "Northwind" }]);
+  expect(surfaceWorkspacesOf(undefined, orgs)).toHaveLength(2);
+});
+
+test("a link asked for from the surface waits for both digits its chat shows; one made by a code waits for none", () => {
+  expect(linkDigits(" 4a 27")).toBe("42");
+  expect(linkDigits("7")).toBe("7");
+  expect(linkConfirmReady({ asked: true }, "")).toBe(false);
+  expect(linkConfirmReady({ asked: true }, "4")).toBe(false);
+  expect(linkConfirmReady({ asked: true }, "42")).toBe(true);
+  expect(linkConfirmReady({ asked: false }, "")).toBe(true);
+  // A server from before it says nothing of how the link was made.
+  expect(linkConfirmReady({}, "")).toBe(true);
 });

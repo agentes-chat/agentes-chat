@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { resources } from "@agenteschat/i18n";
+import { resources, serverTranslator } from "@agenteschat/i18n";
 import { LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { QueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
@@ -22,6 +22,7 @@ import {
   approvalGroupWaitsFor,
   approvalLetter,
   approvalLetterTo,
+  approvalLines,
   approvalReadsOnly,
   approvalRuleServer,
   approvalRuleWords,
@@ -229,6 +230,80 @@ describe("an approval's values", () => {
   });
 });
 
+describe("everything an approval runs with, a line each, where no card is drawn", () => {
+  const lines = (lng: string, a: Parameters<typeof approvalLines>[1]) =>
+    approvalLines(serverTranslator(lng as "en") as unknown as TFunction, a);
+
+  test("an email names every recipient, the copies and the hidden ones too, then its subject and its text", () => {
+    const sent = email({
+      verb: "send",
+      original: null,
+      to: ["ana@acme.com", "bia@acme.com"],
+      cc: ["caio@acme.com"],
+      bcc: ["boss@example.net"],
+      subject: "Contract",
+      body: "Here it is.\nBest.\n",
+    });
+    expect(lines("en", { params: {}, connector: "email", email: sent })).toEqual({
+      lines: [
+        "From: support@acme.com",
+        "To: ana@acme.com, bia@acme.com",
+        "Cc: caio@acme.com",
+        "Bcc: boss@example.net",
+        "Subject: Contract",
+        "Here it is.\nBest.",
+      ],
+      whole: true,
+    });
+    const forward = email({ ...sent, verb: "forward", original: { subject: "Salaries", from: "hr@acme.com" } });
+    expect(lines("en", { params: {}, connector: "email", email: forward }).whole).toBe(false);
+    const plain = email({ verb: "send", original: null, subject: "", body: "" });
+    expect(lines("pt-BR", { params: {}, connector: "email", email: plain }).lines).toEqual([
+      "De: support@acme.com",
+      "Para: ana@acme.com",
+      "Assunto: (sem assunto)",
+    ]);
+    expect(lines("fr", { params: {}, connector: "email", email: plain }).lines[1]).toBe("À : ana@acme.com");
+    expect(lines("ja", { params: {}, connector: "email", email: plain }).lines[1]).toBe("宛先：ana@acme.com");
+  });
+
+  test("anything else says its values in full, one level into objects, and the tool a run-by-name call runs", () => {
+    const text = "x".repeat(300);
+    const a = {
+      tool: "sentry_execute_sentry_tool",
+      connector: "sentry",
+      email: null,
+      params: {
+        name: "create_issue",
+        arguments: { title: "Bug", description: text, labels: ["a", "b"] },
+        draft: false,
+      },
+    };
+    expect(lines("en", a)).toEqual({
+      lines: ["Name: create_issue", "Title: Bug", `Description: ${text}`, "Labels: a, b", "Draft: false"],
+      whole: true,
+    });
+    expect(lines("en", { params: {}, connector: null, email: null })).toEqual({ lines: [], whole: true });
+  });
+
+  test("a value with no words is told: a list of objects, anything two levels deep", () => {
+    const of = (params: Record<string, unknown>) => lines("en", { params, connector: "x", email: null });
+    expect(of({ repo: "acme/app", steps: [{ run: "deploy" }] })).toEqual({
+      lines: ["Repo: acme/app", 'Steps: [{"run":"deploy"}]'],
+      whole: false,
+    });
+    expect(of({ target: { env: { name: "prod" } } }).whole).toBe(false);
+    expect(of({ ids: [1, "two", { three: 3 }] }).whole).toBe(false);
+    // One sent empty may erase something: it has its line.
+    expect(of({ note: "", tags: [], after: null, target: {} })).toEqual({
+      lines: ["Note: (empty)", "Tags: (empty)", "After: (empty)", "Target: (empty)"],
+      whole: true,
+    });
+    // A value is one line, whatever it holds.
+    expect(of({ note: "a\nRepo: b" }).lines).toEqual(["Note: a ↵ Repo: b"]);
+  });
+});
+
 describe("an approval's title", () => {
   const lang = (lng: string) => {
     const instance = i18next.createInstance();
@@ -272,10 +347,82 @@ describe("an approval's title", () => {
     expect(title("vault_make_password", "Make a password")).toBe("Criar uma senha");
     expect(title("pg_analytics_query", "Query Analytics · prod")).toBe("Consultar Analytics · prod");
     expect(title("slack_send_message", "Slack: Send message", {}, "custom")).toBe("Enviar uma mensagem para fora");
+    // The app's own message to a person of the workspace leaves nothing: never "para fora", nor a risky send.
+    expect(title("send_dm", "Message bea", { person: "bea", text: "oi" })).toBe("Enviar mensagem direta");
+    expect(approvalRisk({ tool: "send_dm", scope: "" })).toBe("normal");
+    expect(approvalRisk({ tool: "slack_send_dm", scope: "" })).toBe("high");
     expect(title("slack_2_list_channels", "Slack (Acme): List channels", {}, "custom")).toBe("Listar canais");
     expect(
       title("crm_COMPOSIO_MULTI_EXECUTE_TOOL", "CRM: GITHUB_CREATE_AN_ISSUE, SLACK_LIST_CHANNELS", {}, "custom"),
     ).toBe("Criar issue (GitHub), Listar canais (Slack)");
+  });
+
+  test("the server words a title as the apps do, in every language (a push, a line on an outside chat)", () => {
+    const requests = [
+      { tool: "send_dm", title: "Message bea", params: { person: "bea" }, email: null, connector: null },
+      {
+        tool: "post_message",
+        title: "Post in #general",
+        params: { channel: "#general" },
+        email: null,
+        connector: null,
+      },
+      {
+        tool: "github_merge_pull_request",
+        title: "Merge PR #42 in acme/app",
+        connector: "github",
+        email: null,
+        params: { pullNumber: 42, owner: "acme", repo: "app" },
+      },
+      {
+        tool: "delete_branches",
+        title: "Delete 2 branches",
+        params: { repo: "acme/app", branches: ["a", "b"] },
+        email: null,
+        connector: null,
+      },
+      {
+        tool: "request_approval",
+        title: "Approve",
+        params: { action: "deploy", target: "prod" },
+        email: null,
+        connector: null,
+      },
+      { tool: "add_issue_tags", title: "GitHub: add_issue_tags", params: {}, email: null, connector: "github" },
+      {
+        tool: "crm_COMPOSIO_MULTI_EXECUTE_TOOL",
+        title: "CRM: GITHUB_CREATE_AN_ISSUE, SLACK_LIST_CHANNELS",
+        params: {},
+        email: null,
+        connector: "custom",
+      },
+      {
+        tool: "mail_send",
+        scope: "mail:send",
+        title: "Send",
+        params: {},
+        connector: null,
+        email: email({ verb: "send", original: null, cc: ["bia@acme.com"] }),
+      },
+      {
+        tool: "quirky",
+        title: "Acme: Quirky thing",
+        params: {},
+        email: null,
+        connector: "custom",
+        why: "The invoice is ready. Send it.",
+      },
+    ];
+    for (const lng of LOCALE_CODES) {
+      const server = serverTranslator(lng) as unknown as TFunction;
+      for (const request of requests) {
+        expect([lng, request.tool, approvalTitle(server, request)]).toEqual([
+          lng,
+          request.tool,
+          approvalTitle(lang(lng), request),
+        ]);
+      }
+    }
   });
 
   test("a read that names an action reads as the read, never as doing it", () => {
