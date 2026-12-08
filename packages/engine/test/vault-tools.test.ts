@@ -446,7 +446,7 @@ test("a saved login is typed by the browser, sealed to a one-use key of the agen
   const typed = v.computer.calls
     .flatMap((c) => (c.op === "browser.batch" ? c.commands : c.op === "browser.act" ? [c] : []))
     .find((c) => c.command === "agentes:type_vault");
-  expect(typed?.args.slice(0, 2)).toEqual(["@e2", "exact:https://acme.example"]);
+  expect(typed?.args.slice(0, 2)).toEqual(["@e2", "site:acme.example"]);
   // The value went only inside the box: never in a request, a result or a step.
   expect(JSON.stringify(v.computer.calls)).not.toContain(PASSWORD);
   expect(out.content).not.toContain(PASSWORD);
