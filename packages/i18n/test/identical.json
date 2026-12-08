@@ -1,6 +1,7 @@
 {
   "app": {
     "pt-BR": [
+      "artifacts.versionShort",
       "surface.approval.branch",
       "surface.approval.pullRequest",
       "rightHand.place.online",
@@ -369,9 +370,11 @@
       "widgets.kinds.rank",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "codeSessions.summary.offline"
     ],
     "es": [
+      "artifacts.versionShort",
       "surface.approval.pullRequest",
       "surface.nudge.hours",
       "aiHub.modes.roles",
@@ -687,6 +690,7 @@
       "routines.github.pathsPlaceholder"
     ],
     "fr": [
+      "artifacts.versionShort",
       "surface.approval.pullRequest",
       "devices.threads",
       "agentPage.facts.budget",
@@ -1242,9 +1246,13 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "codeSessions.tabs.conversationN",
+      "codeSessions.tabs.newConversation"
     ],
     "de": [
+      "artifacts.versionShort",
+      "artifacts.sentIn",
       "surface.approval.text",
       "surface.approval.name",
       "surface.approval.branch",
@@ -1785,9 +1793,13 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "codeSessions.summary.offline",
+      "codeSessions.tabs.screenshot"
     ],
     "it": [
+      "artifacts.versionShort",
+      "artifacts.sentIn",
       "surface.approval.branch",
       "surface.approval.repository",
       "surface.approval.pullRequest",
@@ -2219,9 +2231,13 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "codeSessions.summary.offline",
+      "codeSessions.tabs.screenshot"
     ],
     "nl": [
+      "artifacts.versionShort",
+      "artifacts.sentIn",
       "surface.approval.branch",
       "surface.approval.repository",
       "surface.approval.pullRequest",
@@ -2937,9 +2953,12 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "codeSessions.summary.offline",
+      "codeSessions.tabs.screenshot"
     ],
     "ja": [
+      "artifacts.versionShort",
       "live.sheet.args.k",
       "live.sheet.args.x",
       "live.slides.link.placeholder",
@@ -3136,6 +3155,7 @@
       "routines.github.pathsPlaceholder"
     ],
     "ko": [
+      "artifacts.versionShort",
       "live.sheet.args.k",
       "live.sheet.args.x",
       "live.slides.link.placeholder",
@@ -3325,6 +3345,7 @@
       "routines.github.pathsPlaceholder"
     ],
     "zh-Hans": [
+      "artifacts.versionShort",
       "channel.tooLong.fileName",
       "devices.system.android",
       "devices.system.ios",
@@ -3503,6 +3524,7 @@
       "routines.github.pathsPlaceholder"
     ],
     "id": [
+      "artifacts.versionShort",
       "surface.approval.branch",
       "surface.approval.pullRequest",
       "rightHand.place.online",
@@ -3868,9 +3890,11 @@
       "composer.add.tipEmoji",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "codeSessions.summary.offline"
     ],
     "tr": [
+      "artifacts.versionShort",
       "surface.approval.pullRequest",
       "live.canvas.inspector.model",
       "live.canvas.sizes.short.s",
@@ -4107,6 +4131,7 @@
       "routines.github.pathsPlaceholder"
     ],
     "pl": [
+      "artifacts.versionShort",
       "surface.approval.pullRequest",
       "rightHand.place.online",
       "drive.folder",
@@ -4468,9 +4493,11 @@
       "composer.add.tipAgent",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "codeSessions.summary.offline"
     ],
     "ru": [
+      "artifacts.versionShort",
       "live.canvas.sizes.short.s",
       "live.canvas.sizes.short.m",
       "live.canvas.sizes.short.l",
