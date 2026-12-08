@@ -132,7 +132,7 @@ import { type LodiPrefs, lodiPrefsOf } from "@agenteschat/client/lib/right-hand-
 import { grants, rowMax, SUMMARY_ORDER, withRowHolders } from "@agenteschat/client/lib/roles";
 import type { ServerRelease } from "@agenteschat/client/lib/server-release";
 import { sidebarItemOrder, sidebarSections } from "@agenteschat/client/lib/sidebar-items";
-import type { SurfaceView, ViewBoard, ViewScreen, ViewTask } from "@agenteschat/client/lib/surface-view";
+import type { SurfaceView, ViewBoard, ViewPlan, ViewScreen, ViewTask } from "@agenteschat/client/lib/surface-view";
 import { driveFolder, isSecretFile } from "@agenteschat/ui/names";
 import { createFakeAccess } from "./fakes/access";
 import { createFakeApps, type FakeApps } from "./fakes/apps";
@@ -241,6 +241,8 @@ export interface FakeState {
     board?: ViewBoard;
     tasks?: ViewTask[];
     screen?: ViewScreen;
+    /** A plan view's workspace; `billingLink` is what its button leaves for. */
+    plan?: ViewPlan;
     /** The link was opened before. */
     opened?: boolean;
     ended?: boolean;
@@ -1916,6 +1918,19 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           if (v.screen)
             v.screen = { ...v.screen, status: { ...v.screen.status, handoff: null, controllerUserId: null } };
           return { handoff };
+        },
+        plan: async (session) => {
+          log("views.plan");
+          const plan = page(session).plan;
+          if (!plan) throw new ApiError(403, "view.not_allowed", "This page shows no plan");
+          return plan;
+        },
+        billingLink: async (session) => {
+          log("views.billingLink");
+          const plan = page(session).plan;
+          if (!plan) throw new ApiError(403, "view.not_allowed", "This page shows no plan");
+          if (!plan.held) throw new ApiError(409, "billing.not_held", "This workspace has its plan already");
+          return { url: "https://billing.example.com/link?t=v2.test" };
         },
       };
     })(),

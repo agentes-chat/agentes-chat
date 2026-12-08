@@ -2794,7 +2794,8 @@
     "view": {
       "title": {
         "screen": "Schermo di {{name}}",
-        "board": "Attività"
+        "board": "Attività",
+        "plan": "Piano per {{org}}"
       },
       "closes": "Si chiude alle {{time}}",
       "opening": "Apertura della pagina",
@@ -2818,6 +2819,18 @@
       },
       "task": {
         "all": "Tutte le attività"
+      },
+      "plan": {
+        "lead": "Scegli un piano per {{org}}. Paghi sulla nostra pagina di fatturazione e torni qui.",
+        "choose": "Scegli un piano",
+        "paid": {
+          "title": "Pagamento ricevuto",
+          "waiting": "Avvio di {{org}}",
+          "ready": "{{org}} è pronto. Ti rispondo su {{surface}}."
+        },
+        "back": "Torna a {{surface}}",
+        "has": "{{org}} ha già un piano.",
+        "paidNoSession": "Pagamento ricevuto. Puoi tornare alla chat."
       },
       "screen": {
         "hint": "Trascina per muovere. Tocca per fare clic. Tieni premuto per trascinare. Due dita per scorrere.",
@@ -21426,6 +21439,10 @@
       "surfaceShared": "Il tuo {{surface}} è appena stato collegato anche a un altro account agentes.chat. Il tuo collegamento funziona come prima. Se non sei stato tu, scollegalo nelle Impostazioni.",
       "surfaceRelay": "{{name}} mi ha chiesto di dirti:",
       "surfaceVoiceDropped": "Non sono riuscito a capire quel vocale. Puoi rimandarlo o scriverlo?",
+      "surfacePlanHold": "Ho tenuto il tuo messaggio. Scegli un piano per {{org}} e ti rispondo proprio qui.",
+      "surfacePlanHoldAsk": "Ho tenuto il tuo messaggio. Ti rispondo qui appena un proprietario o un admin dà un piano a {{org}} nell'app.",
+      "surfacePlanStarted": "Pagamento ricevuto. {{org}} è pronto.",
+      "surfacePlanNoAi": "Pagamento ricevuto. Collega un'IA a {{org}} nell'app e ti rispondo qui: {{url}}",
       "done": "Fatto.",
       "no_reply": "L'IA ha chiuso il suo turno senza scrivere una risposta. Quello che ha cambiato è qui sotto. Chiedile di nuovo la risposta.",
       "no_reply_limit": "L'IA ha raggiunto il suo limite di output prima di scrivere una risposta. Quello che ha cambiato è qui sotto. Chiedile di nuovo la risposta.",

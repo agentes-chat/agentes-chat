@@ -2794,7 +2794,8 @@
     "view": {
       "title": {
         "screen": "Pantalla de {{name}}",
-        "board": "Tareas"
+        "board": "Tareas",
+        "plan": "Plan de {{org}}"
       },
       "closes": "Se cierra a las {{time}}",
       "opening": "Abriendo la página",
@@ -2818,6 +2819,18 @@
       },
       "task": {
         "all": "Todas las tareas"
+      },
+      "plan": {
+        "lead": "Elige un plan para {{org}}. Pagas en nuestra página de facturación y vuelves aquí.",
+        "choose": "Elegir un plan",
+        "paid": {
+          "title": "Pago recibido",
+          "waiting": "Iniciando {{org}}",
+          "ready": "{{org}} está listo. Te respondo en {{surface}}."
+        },
+        "back": "Volver a {{surface}}",
+        "has": "{{org}} ya tiene un plan.",
+        "paidNoSession": "Pago recibido. Ya puedes volver al chat."
       },
       "screen": {
         "hint": "Arrastra para mover. Toca para hacer clic. Mantén pulsado para arrastrar. Dos dedos para desplazarte.",
@@ -21319,6 +21332,10 @@
       "surfaceShared": "Tu {{surface}} acaba de vincularse también a otra cuenta de agentes.chat. Tu vínculo sigue como antes. Si no fuiste tú, desvincúlalo en Configuración.",
       "surfaceRelay": "{{name}} me pidió que te dijera:",
       "surfaceVoiceDropped": "No pude entender esa nota de voz. ¿Puedes enviarla de nuevo o escribirlo?",
+      "surfacePlanHold": "Guardé tu mensaje. Elige un plan para {{org}} y te respondo aquí mismo.",
+      "surfacePlanHoldAsk": "Guardé tu mensaje. Te respondo aquí en cuanto un propietario o admin le dé un plan a {{org}} en la app.",
+      "surfacePlanStarted": "Pago recibido. {{org}} está listo.",
+      "surfacePlanNoAi": "Pago recibido. Conecta una IA a {{org}} en la app y te respondo aquí: {{url}}",
       "done": "Listo.",
       "no_reply": "La IA terminó su turno sin escribir una respuesta. Lo que cambió está abajo. Pídele de nuevo la respuesta.",
       "no_reply_limit": "La IA llegó a su límite de salida antes de escribir una respuesta. Lo que cambió está abajo. Pídele de nuevo la respuesta.",

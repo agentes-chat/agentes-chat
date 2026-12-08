@@ -2701,7 +2701,8 @@
     "view": {
       "title": {
         "screen": "{{name}} ekranı",
-        "board": "Görevler"
+        "board": "Görevler",
+        "plan": "{{org}} için plan"
       },
       "closes": "{{time}} saatinde kapanır",
       "opening": "Sayfa açılıyor",
@@ -2725,6 +2726,18 @@
       },
       "task": {
         "all": "Tüm görevler"
+      },
+      "plan": {
+        "lead": "{{org}} için bir plan seçin. Ödemeyi faturalama sayfamızda yapıp buraya dönersiniz.",
+        "choose": "Plan seç",
+        "paid": {
+          "title": "Ödeme alındı",
+          "waiting": "{{org}} başlatılıyor",
+          "ready": "{{org}} hazır. Size {{surface}} üzerinden yanıt vereceğim."
+        },
+        "back": "{{surface}} uygulamasına dön",
+        "has": "{{org}} zaten bir plana sahip.",
+        "paidNoSession": "Ödeme alındı. Sohbete dönebilirsiniz."
       },
       "screen": {
         "hint": "Taşımak için sürükleyin. Tıklamak için dokunun. Sürüklemek için basılı tutun. Kaydırmak için iki parmak.",
@@ -20680,6 +20693,10 @@
       "surfaceShared": "{{surface}} az önce başka bir agentes.chat hesabına da bağlandı. Senin bağlantın eskisi gibi çalışıyor. Sen değilsen bağlantını Ayarlar'dan kaldır.",
       "surfaceRelay": "{{name}} sana şunu söylememi istedi:",
       "surfaceVoiceDropped": "O sesli mesajı anlayamadım. Tekrar gönderebilir ya da yazabilir misin?",
+      "surfacePlanHold": "Mesajını sakladım. {{org}} için bir plan seç, hemen burada yanıtlayayım.",
+      "surfacePlanHoldAsk": "Mesajını sakladım. Bir sahip ya da yönetici uygulamada {{org}} için plan seçtiğinde burada yanıtlayacağım.",
+      "surfacePlanStarted": "Ödeme alındı. {{org}} hazır.",
+      "surfacePlanNoAi": "Ödeme alındı. Uygulamada {{org}} için bir yapay zekâ bağla, burada yanıtlayayım: {{url}}",
       "done": "Bitti.",
       "no_reply": "Yapay zeka yanıt yazmadan sırasını bitirdi. Değiştirdikleri aşağıda. Yanıtını yeniden isteyin.",
       "no_reply_limit": "Yapay zeka yanıt yazmadan önce çıktı sınırına ulaştı. Değiştirdikleri aşağıda. Yanıtını yeniden isteyin.",

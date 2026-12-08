@@ -2849,6 +2849,7 @@ export const ptBR = {
       title: {
         screen: "Tela de {{name}}",
         board: "Tarefas",
+        plan: "Plano de {{org}}",
       },
       closes: "Fecha às {{time}}",
       opening: "Abrindo a página",
@@ -2872,6 +2873,18 @@ export const ptBR = {
       },
       task: {
         all: "Todas as tarefas",
+      },
+      plan: {
+        lead: "Escolha um plano para {{org}}. Você paga na nossa página de cobrança e volta para cá.",
+        choose: "Escolher um plano",
+        paid: {
+          title: "Pagamento recebido",
+          waiting: "Preparando {{org}}",
+          ready: "Tudo pronto em {{org}}. Vou te responder no {{surface}}.",
+        },
+        back: "Voltar ao {{surface}}",
+        has: "{{org}} já tem um plano.",
+        paidNoSession: "Pagamento recebido. Você já pode voltar para a conversa.",
       },
       screen: {
         hint: "Arraste para mover. Toque para clicar. Segure para arrastar. Dois dedos para rolar.",
@@ -21681,6 +21694,11 @@ export const ptBR = {
         "Seu {{surface}} acaba de ser vinculado a outra conta do agentes.chat também. Seu vínculo continua como antes. Se não foi você, desvincule em Configurações.",
       surfaceRelay: "{{name}} pediu para eu te dizer:",
       surfaceVoiceDropped: "Não consegui entender esse áudio. Pode mandar de novo ou escrever?",
+      surfacePlanHold: "Guardei sua mensagem. Escolha um plano para {{org}} e eu respondo aqui mesmo.",
+      surfacePlanHoldAsk:
+        "Guardei sua mensagem. Respondo aqui assim que um dono ou admin escolher um plano para {{org}} no app.",
+      surfacePlanStarted: "Pagamento recebido. Tudo pronto em {{org}}.",
+      surfacePlanNoAi: "Pagamento recebido. Conecte uma IA a {{org}} no app e eu respondo aqui: {{url}}",
       done: "Pronto.",
       no_reply:
         "A IA terminou a vez dela sem escrever uma resposta. O que ela mudou está abaixo. Peça de novo a resposta.",

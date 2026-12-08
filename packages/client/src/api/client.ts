@@ -8,7 +8,7 @@ import type { OnboardingStepId } from "../lib/onboarding";
 import type { LegacyPrefsPatch, LodiPrefs, LodiPrefsPatch } from "../lib/right-hand-prefs";
 import type { Seat } from "../lib/seat";
 import type { ServerRelease } from "../lib/server-release";
-import type { SurfaceView, ViewBoard, ViewScreen, ViewTask } from "../lib/surface-view";
+import type { SurfaceView, ViewBoard, ViewPlan, ViewScreen, ViewTask } from "../lib/surface-view";
 import type { TeamWeekAct } from "../lib/team-week";
 import type { UnreadThreads } from "../lib/unread";
 import type { Wallpaper } from "../lib/wallpaper";
@@ -613,6 +613,12 @@ export interface ApiClient {
     takeover(session: string): Promise<{ handoff: BrowserHandoff; view: SurfaceView }>;
     /** Hands the screen back; `handoff` null when the person held none. */
     done(session: string): Promise<{ handoff: BrowserHandoff | null }>;
+    plan(session: string): Promise<ViewPlan>;
+    /**
+     * A plan view's link to the billing service, which sends the person back to `/v`. `billing.off` (404) with no
+     * billing service, `billing.not_held` (409) once the workspace has its plan.
+     */
+    billingLink(session: string): Promise<{ url: string }>;
   };
   /** Linking an outside chat surface to my account (ADR 0187). Per person, not per organization. */
   surfaces: {

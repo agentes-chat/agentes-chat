@@ -29,13 +29,14 @@ import { getApproval } from "../approvals";
 import { type ArtifactDeps, artifactFile, cleanFileName } from "../artifacts";
 import { runAuthorityById } from "../authority";
 import { markChannelRead } from "../dms";
-import { ForbiddenError, NotFoundError } from "../errors";
+import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { isMediaAfterReply, mediaOf } from "../media";
-import { messageLink } from "../message-links";
+import { messageLink, publicPageLink } from "../message-links";
 import { inMillisecondOf, postedBySql, readMarkFor } from "../message-place";
 import { fileIdsOf } from "../messages";
+import type { AnswerNowDeps } from "../no-ai";
 import { notifyMessage, quietForPeople, waitsOnPerson } from "../notification-producers";
-import { getMembership } from "../organizations";
+import { can, getMembership, type Membership } from "../organizations";
 import { enqueue } from "../outbox";
 import { personLocale, routineCreatorOf } from "../requester";
 import { RIGHT_HAND } from "../right-hand";
@@ -124,6 +125,11 @@ export interface SurfaceDeliveryView {
    * the linked person, once, with no sign-in. Minted as the delivery is listed.
    */
   views: SurfaceViewLink[];
+  /**
+   * The right hand's card that it kept the person's message while the workspace waits for its plan (a billing hold).
+   * Its `text` says so, and carries the plan view in `views` for someone who may pay (only with `plans=true`).
+   */
+  planHold: boolean;
   /** A nudge's counts as listed (ADR 0234): what waits unread in the workspace, and how much of it blocks someone. */
   nudge: { unread: number; waiting: number } | null;
   /** A relay's requester, by the name the workspace knows them by. */
@@ -334,13 +340,111 @@ export async function tellSurfaceVoiceDropped(
   if (!surface || clip.via.kind !== "surface") return;
   const link = await activeLinkOf(deps.db, clip.userId);
   if (!link || link.id !== clip.via.linkId) return;
-  const id = await postFromLodi(deps, clip.orgId, clip.userId, { bodyCode: "surfaceVoiceDropped", push: false });
+  await tellOnSurface(deps, clip.orgId, link, { bodyCode: "surfaceVoiceDropped", push: false });
+}
+
+/** A line of the right hand on the surface that answers no message (`insertReply` with no `inReplyTo`). */
+async function tellOnSurface(
+  deps: { db: Database; pubsub?: PubSub },
+  orgId: string,
+  link: { id: string; userId: string },
+  post: Parameters<typeof postFromLodi>[3],
+) {
+  const id = await postFromLodi(deps, orgId, link.userId, post);
   if (!id) return;
   const [message] = await deps.db
     .select({ id: messages.id, createdAt: messages.createdAt })
     .from(messages)
-    .where(and(eq(messages.orgId, clip.orgId), eq(messages.id, id)));
-  if (message) await insertReply(deps.db, { orgId: clip.orgId, linkId: link.id, message, inReplyTo: null });
+    .where(and(eq(messages.orgId, orgId), eq(messages.id, id)));
+  if (message) await insertReply(deps.db, { orgId, linkId: link.id, message, inReplyTo: null });
+}
+
+/**
+ * Job `surface.plan_started` (`SURFACE_PLAN_JOB`): a billing hold lifted. Each person linked on the surface to this
+ * workspace hears that its first plan started (`first`), and the message they kept there is answered: their newest
+ * `plan_hold` card restarts its runs (`answerNow`), whose reply goes out quoting it. With still no AI to answer, the
+ * line says to connect one instead. A later lift (a plan paid again) only answers.
+ */
+export async function surfacePlanStarted(
+  deps: AnswerNowDeps & {
+    db: Database;
+    pubsub?: PubSub;
+    log?: { warn(message: string, data?: Record<string, unknown>): void };
+  },
+  orgId: string,
+  first: boolean,
+): Promise<void> {
+  const surface = surfaceOn();
+  if (!surface) return;
+  const { db } = deps;
+  const links = await db
+    .select({ id: surfaceLinks.id, userId: surfaceLinks.userId })
+    .from(surfaceLinks)
+    .where(and(eq(surfaceLinks.orgId, orgId), eq(surfaceLinks.surface, surface.id), eq(surfaceLinks.status, "active")));
+  const since = new Date(Date.now() - SURFACE_DELIVERY_KEEP_MS);
+  const { answerNow } = await import("../no-ai");
+  for (const link of links) {
+    const membership = await getMembership(db, link.userId, orgId);
+    if (!membership) continue;
+    const org = { org: membership.orgName };
+    if (first) {
+      await tellOnSurface(deps, orgId, link, {
+        bodyCode: "surfacePlanStarted",
+        bodyParams: org,
+        push: false,
+        posted: async (tx, lodiId) => {
+          const [said] = await tx
+            .select({ id: messages.id })
+            .from(messages)
+            .where(
+              and(
+                eq(messages.orgId, orgId),
+                eq(messages.authorAgentId, lodiId),
+                gt(messages.createdAt, since),
+                sql`${messages.meta}->>'bodyCode' = 'surfacePlanStarted'`,
+                sql`${messages.channelId} in (select ${channelMembers.channelId} from ${channelMembers} where ${channelMembers.orgId} = ${orgId} and ${channelMembers.userId} = ${link.userId})`,
+              ),
+            )
+            .limit(1);
+          return Boolean(said);
+        },
+      });
+    }
+    const [card] = await db
+      .select({ id: messages.id })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.orgId, orgId),
+          eq(messages.authorType, "agent"),
+          isNull(messages.deletedAt),
+          gt(messages.createdAt, since),
+          sql`${messages.meta}->'noAi'->>'reason' = 'plan_hold'`,
+          sql`${messages.meta}->'noAi'->>'forUserId' = ${link.userId}`,
+        ),
+      )
+      .orderBy(desc(messages.createdAt))
+      .limit(1);
+    if (!card) continue;
+    try {
+      await answerNow(deps, link.userId, orgId, card.id);
+    } catch (error) {
+      if (error instanceof ConflictError && error.code === "ai.still_missing") {
+        const url = publicPageLink(`/org/${orgId}`);
+        await tellOnSurface(deps, orgId, link, {
+          bodyCode: "surfacePlanNoAi",
+          bodyParams: { ...org, url },
+          push: false,
+        });
+        continue;
+      }
+      deps.log?.warn("surface: the kept message was not answered after the plan", {
+        orgId,
+        linkId: link.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
 }
 
 type Closed = Pick<
@@ -439,7 +543,7 @@ export async function listSurfaceDeliveries(
    * Nudges go only to a service that asks for them: an older one can't read their kind. Unprompted replies too: one
    * that doesn't ask can't tell them from answers, and would send them to someone who told it to stop.
    */
-  options: { nudges?: boolean; unprompted?: boolean; reactions?: boolean } = {},
+  options: { nudges?: boolean; unprompted?: boolean; reactions?: boolean; plans?: boolean } = {},
 ): Promise<SurfaceDeliveryView[]> {
   const { db } = deps;
   if (!surfaceOn()) return [];
@@ -526,7 +630,10 @@ export async function listSurfaceDeliveries(
       message
         ? {
             ...base,
-            ...(await contentOf(db, row.orgId, message, link, base.locale)),
+            ...(await contentOf(db, row.orgId, message, link, base.locale, {
+              membership,
+              plans: options.plans === true,
+            })),
             ...(relay ? { kind: "relay" as const, relay } : {}),
           }
         : { ...base, ...NO_CONTENT },
@@ -544,6 +651,7 @@ const NO_CONTENT = {
   approval: null,
   choices: null,
   views: [],
+  planHold: false,
   nudge: null,
   relay: null,
 };
@@ -718,6 +826,8 @@ async function contentOf(
   m: StoredMessage,
   link: { id: string; userId: string },
   locale: AppLocale,
+  /** `plans`: the service shows the plan view (an older one can't read its kind). */
+  hold: { membership: Membership; plans: boolean },
 ) {
   const { artifacts, artifactVersions, agentQuestions } = schema;
   const ids = fileIdsOf(m.meta);
@@ -769,9 +879,17 @@ async function contentOf(
       : null;
   const offer = approval?.offer;
   const offered = offer ? await firstOffer(db, m, offer.hash).catch(() => false) : false;
+  // Imported on use: `views.ts` imports this file, and the screens and tasks it reads import far more.
+  const views = await import("./views");
+  // The card's own body says "a plan and an AI connected" in English: here it says what the person can do about it.
+  const planHold = (meta.noAi as { reason?: unknown } | undefined)?.reason === "plan_hold";
+  const mayPay = planHold && can(hold.membership, "manage_billing");
+  const org = { org: hold.membership.orgName };
   return {
     messageId: m.id,
-    text: approval?.text ?? charts.text,
+    text: planHold
+      ? serverText(locale, mayPay ? "chat.body.surfacePlanHold" : "chat.body.surfacePlanHoldAsk", org)
+      : (approval?.text ?? charts.text),
     files: [...files, ...charts.files.map(({ body: _, ...file }) => file)],
     media: media
       ? media.kind === "gif"
@@ -781,8 +899,11 @@ async function contentOf(
     card: cardKind ? { kind: cardKind, url: messageLink(orgId, m) } : null,
     approval: offer && offered ? { id: offer.id, title: offer.title } : null,
     choices: question?.choices?.length ? question.choices : null,
-    // Imported on use: `views.ts` imports this file, and the screens and tasks it reads import far more.
-    views: await (await import("./views")).viewLinksOf(db, orgId, m, link, locale),
+    views:
+      mayPay && hold.plans
+        ? await views.planViewLinks(db, orgId, link, locale)
+        : await views.viewLinksOf(db, orgId, m, link, locale),
+    planHold,
     nudge: null,
     relay: null,
   };

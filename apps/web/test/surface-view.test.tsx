@@ -6,6 +6,7 @@ setupDom();
 import type { SocketFactory } from "@agenteschat/client";
 import { LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { act, cleanup, fireEvent } from "@testing-library/react";
+import { setNavigateAway } from "@/lib/navigate";
 import { createFakeApi, FAKE_VIEW_SESSION, type FakeState, seedState } from "./fake-api";
 import { fakeSockets } from "./fake-socket";
 import { renderApp, screen, settle, showIn } from "./render";
@@ -281,4 +282,45 @@ test("the page's own words exist in each of the 14 languages", async () => {
     seen.add(title);
   }
   expect(seen.size).toBe(14);
+});
+
+test("a plan's page: one button mints the billing link on the click and leaves for it", async () => {
+  const left: string[] = [];
+  setNavigateAway((url) => left.push(url));
+  const { state } = await open(viewState("plan"));
+  expect(screen().getByRole("heading", { level: 1, name: "Plan for Acme" })).toBeTruthy();
+  expect(text()).toContain("Choose a plan for Acme. You pay on our billing page and come back here.");
+  // Nothing is minted before the click: a link opens once and lasts minutes.
+  expect(calls(state, "views.billingLink")).toEqual([]);
+  await click(screen().getByRole("button", { name: "Choose a plan" }));
+  expect(calls(state, "views.billingLink")).toHaveLength(1);
+  expect(left.map((url) => new URL(url).origin)).toEqual(["https://billing.example.com"]);
+});
+
+test("back from paying, the page waits for the plan to start, then leads back to the chat", async () => {
+  const left: string[] = [];
+  setNavigateAway((url) => left.push(url));
+  const view = viewState("plan");
+  await open(view);
+  cleanup();
+  // The billing service sends the person back to `/v?paid=1`: the tab's session goes on.
+  const { state, app } = await open({ ...view, opened: true }, { token: null, search: "?paid=1" });
+  expect(screen().getByRole("heading", { level: 1, name: "Payment received" })).toBeTruthy();
+  expect(text()).toContain("Starting Acme");
+  expect(screen().queryByRole("button")).toBeNull();
+  if (state.view?.plan) state.view.plan = { ...state.view.plan, held: false };
+  await act(async () => {
+    await app.services.queryClient.refetchQueries({ queryKey: ["surface-view", "data"] });
+  });
+  await settle(6);
+  expect(text()).toContain("Acme is ready. I'll answer you in Example Chat.");
+  await click(screen().getByRole("button", { name: "Back to Example Chat" }));
+  expect(left).toEqual(["https://chat.example.com/open?text="]);
+});
+
+test("back from paying in a tab that lost its page: the payment still reads as received, in the app's language", async () => {
+  await open(undefined, { token: null, search: "?paid=1" });
+  expect(
+    screen().getByRole("heading", { level: 1, name: "Pagamento recebido. Você já pode voltar para a conversa." }),
+  ).toBeTruthy();
 });

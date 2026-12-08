@@ -2887,7 +2887,8 @@
     "view": {
       "title": {
         "screen": "Ekran agenta {{name}}",
-        "board": "Zadania"
+        "board": "Zadania",
+        "plan": "Plan dla {{org}}"
       },
       "closes": "Zamknie się o {{time}}",
       "opening": "Otwieranie strony",
@@ -2911,6 +2912,18 @@
       },
       "task": {
         "all": "Wszystkie zadania"
+      },
+      "plan": {
+        "lead": "Wybierz plan dla {{org}}. Płacisz na naszej stronie rozliczeń i wracasz tutaj.",
+        "choose": "Wybierz plan",
+        "paid": {
+          "title": "Płatność otrzymana",
+          "waiting": "Uruchamiamy {{org}}",
+          "ready": "{{org}} jest gotowe. Odpowiem ci w {{surface}}."
+        },
+        "back": "Wróć do {{surface}}",
+        "has": "{{org}} ma już plan.",
+        "paidNoSession": "Płatność otrzymana. Możesz wrócić do czatu."
       },
       "screen": {
         "hint": "Przeciągnij, aby przesunąć. Dotknij, aby kliknąć. Przytrzymaj, aby przeciągnąć. Dwa palce, aby przewinąć.",
@@ -22062,6 +22075,10 @@
       "surfaceShared": "{{surface}}, z którego piszesz, właśnie połączono też z innym kontem agentes.chat. Twoje połączenie działa jak dotąd. Jeśli to nie Ty, odłącz je w Ustawieniach.",
       "surfaceRelay": "{{name}} prosi o przekazanie:",
       "surfaceVoiceDropped": "Nie udało mi się zrozumieć tej wiadomości głosowej. Wyślesz ją jeszcze raz albo napiszesz?",
+      "surfacePlanHold": "Twoja wiadomość czeka. Wybierz plan dla {{org}}, a odpowiem od razu tutaj.",
+      "surfacePlanHoldAsk": "Twoja wiadomość czeka. Odpowiem tutaj, gdy właściciel lub admin wybierze plan dla {{org}} w aplikacji.",
+      "surfacePlanStarted": "Płatność otrzymana. {{org}} jest gotowe.",
+      "surfacePlanNoAi": "Płatność otrzymana. Połącz AI z {{org}} w aplikacji, a odpowiem tutaj: {{url}}",
       "done": "Gotowe.",
       "no_reply": "AI zakończyło swoją turę bez napisania odpowiedzi. To, co zmieniło, jest poniżej. Poproś ponownie o odpowiedź.",
       "no_reply_limit": "AI osiągnęło limit wyjścia przed napisaniem odpowiedzi. To, co zmieniło, jest poniżej. Poproś ponownie o odpowiedź.",

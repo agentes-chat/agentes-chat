@@ -187,11 +187,18 @@
           },
           "ready": {
             "type": "boolean",
-            "description": "False while the workspace waits for its plan: its assistant can't answer yet. Say that the account is ready and that its workspace is set up in the app, with `appUrl`."
+            "description": "False while the workspace waits for its plan: its assistant can't answer yet. Say that the account is ready, and send `views` when there is one: the person chooses a plan there. With none, say that its workspace is set up in the app, with `appUrl`."
           },
           "appUrl": {
             "type": "string",
             "description": "Where the person signs in with their address."
+          },
+          "views": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurfaceViewLink"
+            },
+            "description": "With `ready` false, while the workspace waits on its billing hold: one `plan` view, where the person chooses a plan and pays on the billing service's page, then comes back to it. Send it as a link button. Empty otherwise."
           },
           "accounts": {
             "type": "integer",
@@ -201,7 +208,26 @@
             "$ref": "#/components/schemas/SurfaceSpeaker"
           }
         },
-        "required": ["linkId", "orgId", "orgName", "locale", "ready", "appUrl", "accounts"]
+        "required": ["linkId", "orgId", "orgName", "locale", "ready", "appUrl", "views", "accounts"]
+      },
+      "SurfaceViewLink": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["screen", "board", "task", "plan"],
+            "description": "`screen`: an agent's live screen. `board`: the workspace's tasks. `task`: one task. `plan`: where the workspace's plan is chosen and paid for, while it waits for one (only with `plans=true` on a delivery)."
+          },
+          "title": {
+            "type": "string",
+            "description": "The view's name in the person's language: the button's label."
+          },
+          "url": {
+            "type": "string",
+            "description": "Opens the page in the chat app's own browser, with no sign-in. Its secret is the part after `#`: never fetch, shorten, log or preview it."
+          }
+        },
+        "required": ["kind", "title", "url"]
       },
       "SurfaceSpeaker": {
         "allOf": [
@@ -771,25 +797,13 @@
           "views": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "enum": ["screen", "board", "task"],
-                  "description": "`screen`: an agent's live screen. `board`: the workspace's tasks. `task`: one task."
-                },
-                "title": {
-                  "type": "string",
-                  "description": "The view's name in the person's language: the button's label."
-                },
-                "url": {
-                  "type": "string",
-                  "description": "Opens the page in the chat app's own browser, with no sign-in. Its secret is the part after `#`: never fetch, shorten, log or preview it."
-                }
-              },
-              "required": ["kind", "title", "url"]
+              "$ref": "#/components/schemas/SurfaceViewLink"
             },
-            "description": "Only on a reply the right hand sent a page with. Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link opens once, within 10 minutes of this listing, and only for this person: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none."
+            "description": "Only on a reply the right hand sent a page with, or on a `planHold` card (only with `plans=true`). Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link opens once, within 10 minutes of this listing, and only for this person: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none."
+          },
+          "planHold": {
+            "type": "boolean",
+            "description": "The right hand kept the person's message while the workspace waits for its plan (a billing hold): `text` says so in their language. With `plans=true`, someone who may pay gets the `plan` view in `views`. It is about billing, not use: never hold it back for the workspace's allowance."
           },
           "nudge": {
             "type": ["object", "null"],
@@ -851,6 +865,7 @@
           "media",
           "card",
           "choices",
+          "planHold",
           "nudge"
         ]
       },
@@ -1586,6 +1601,18 @@
             "required": false,
             "description": "`true`: list `reaction` deliveries too. Without it none is listed, and none falls back to the app: a reaction is never a notice there.",
             "name": "reactions",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "default": "false",
+              "description": "`true`: a `planHold` card carries the `plan` view for someone who may pay. Without it, no view of that kind is listed."
+            },
+            "required": false,
+            "description": "`true`: a `planHold` card carries the `plan` view for someone who may pay. Without it, no view of that kind is listed.",
+            "name": "plans",
             "in": "query"
           }
         ],

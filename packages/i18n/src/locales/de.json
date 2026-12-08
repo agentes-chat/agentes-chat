@@ -2709,7 +2709,8 @@
     "view": {
       "title": {
         "screen": "Bildschirm von {{name}}",
-        "board": "Aufgaben"
+        "board": "Aufgaben",
+        "plan": "Plan für {{org}}"
       },
       "closes": "Schließt um {{time}}",
       "opening": "Seite wird geöffnet",
@@ -2733,6 +2734,18 @@
       },
       "task": {
         "all": "Alle Aufgaben"
+      },
+      "plan": {
+        "lead": "Wähle einen Plan für {{org}}. Du bezahlst auf unserer Abrechnungsseite und kommst dann hierher zurück.",
+        "choose": "Plan wählen",
+        "paid": {
+          "title": "Zahlung erhalten",
+          "waiting": "{{org}} wird gestartet",
+          "ready": "{{org}} ist bereit. Ich antworte dir in {{surface}}."
+        },
+        "back": "Zurück zu {{surface}}",
+        "has": "{{org}} hat schon einen Plan.",
+        "paidNoSession": "Zahlung erhalten. Du kannst jetzt zurück zum Chat."
       },
       "screen": {
         "hint": "Ziehen zum Bewegen. Tippen zum Klicken. Halten zum Ziehen. Zwei Finger zum Scrollen.",
@@ -20766,6 +20779,10 @@
       "surfaceShared": "Dein {{surface}} wurde gerade auch mit einem anderen agentes.chat-Konto verknüpft. Deine eigene Verknüpfung funktioniert wie bisher. Wenn du das nicht warst, heb sie in den Einstellungen auf.",
       "surfaceRelay": "{{name}} hat mich gebeten, dir zu sagen:",
       "surfaceVoiceDropped": "Ich konnte die Sprachnachricht nicht verstehen. Kannst du sie noch mal schicken oder es schreiben?",
+      "surfacePlanHold": "Ich habe deine Nachricht behalten. Wähle einen Plan für {{org}}, dann antworte ich direkt hier.",
+      "surfacePlanHoldAsk": "Ich habe deine Nachricht behalten. Ich antworte hier, sobald ein Owner oder Admin {{org}} in der App einen Plan gibt.",
+      "surfacePlanStarted": "Zahlung erhalten. {{org}} ist bereit.",
+      "surfacePlanNoAi": "Zahlung erhalten. Verbinde in der App eine KI mit {{org}}, dann antworte ich hier: {{url}}",
       "done": "Fertig.",
       "no_reply": "Die KI hat ihren Zug beendet, ohne eine Antwort zu schreiben. Was sie geändert hat, steht unten. Frag noch einmal nach ihrer Antwort.",
       "no_reply_limit": "Die KI hat ihr Ausgabelimit erreicht, bevor sie eine Antwort geschrieben hat. Was sie geändert hat, steht unten. Frag noch einmal nach ihrer Antwort.",

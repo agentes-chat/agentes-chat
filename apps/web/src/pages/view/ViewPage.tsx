@@ -4,15 +4,15 @@ import { type SurfaceView, type ViewEnd, viewApiOf, viewEnd } from "@agenteschat
 import { Button } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
-import { AgentAvatar } from "@/components/AgentAvatar";
-import { AuthFrame } from "@/components/AuthLayout";
 import { type LocaleCode, setLocale } from "@/i18n";
 import { takeFragmentParam } from "@/lib/fragment";
 // In this page's chunk, not one of its own: a chunk that reaches only part of a shared chunk splits it and grows the
 // app's first load. noVNC still loads apart, when a screen first shows (`ScreenView`).
+import { PlanView } from "./PlanView";
+import { Said } from "./Said";
 import { ScreenView } from "./ScreenView";
 import { BoardView, TaskView } from "./TaskViews";
 import "./view.css";
@@ -62,9 +62,10 @@ async function openPage(
   }
 }
 
-/** The `/v` route's page, its task from the address. */
+/** The `/v` route's page, its task from the address, and `paid` when the billing service sent the person back. */
 export function ViewRoutePage() {
-  return <ViewPage task={useSearch({ from: "/v" }).task} />;
+  const { task, paid } = useSearch({ from: "/v" });
+  return <ViewPage task={task} paid={paid} />;
 }
 
 /**
@@ -72,7 +73,7 @@ export function ViewRoutePage() {
  * slim bar that says whose it is and when it closes, and nothing that leads anywhere else. No sign-in: the link's
  * token, read from after the `#` and taken out of the address at once, is traded for the session this tab keeps.
  */
-export function ViewPage({ task }: { task?: string }) {
+export function ViewPage({ task, paid = false }: { task?: string; paid?: boolean }) {
   const { t, i18n } = useTranslation();
   const [token] = useState(() => takeFragmentParam("t"));
   const qc = useQueryClient();
@@ -111,6 +112,8 @@ export function ViewPage({ task }: { task?: string }) {
   }, [ended, qc]);
 
   const end = ended ?? (opened.isError ? viewEnd(opened.error, false) : null);
+  // Back from paying in a tab that no longer holds its page: the payment still counts.
+  if (end && paid) return <Said title={t("surface.view.plan.paidNoSession")} />;
   if (end) return <Ended end={end} surface={view?.surface ?? ""} />;
   if (opened.isError) {
     return (
@@ -122,6 +125,8 @@ export function ViewPage({ task }: { task?: string }) {
     );
   }
   if (!view || !api || !session) return <Said title={t("surface.view.opening")} busy />;
+  // A plan's page is one step, in the sign-in screen's look: no bar.
+  if (view.kind === "plan") return <PlanView api={api} paid={paid} onError={failed} />;
 
   return (
     <div className="sv" data-view={view.kind}>
@@ -152,24 +157,6 @@ function ViewBar({ view }: { view: SurfaceView }) {
         </span>
       </p>
     </header>
-  );
-}
-
-/** A plain line in the sign-in screen's calm look: opening, ended, or a load that failed. */
-function Said({ title, lead, busy, children }: { title: string; lead?: string; busy?: boolean; children?: ReactNode }) {
-  return (
-    <AuthFrame languages={false}>
-      <div className="auth__form">
-        <header className="auth__ask">
-          <AgentAvatar name="agentes.chat" size="lg" state={busy ? "writing" : undefined} />
-          <div className="auth__bubble" key={title} aria-live="polite">
-            <h1 className="auth__title">{title}</h1>
-            {lead && <p className="auth__lead">{lead}</p>}
-          </div>
-        </header>
-        {children && <div className="auth__step">{children}</div>}
-      </div>
-    </AuthFrame>
   );
 }
 

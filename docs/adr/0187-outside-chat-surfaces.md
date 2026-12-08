@@ -330,6 +330,8 @@ sign-in by code: the code proves the address once, with the rules of every email
 - Its workspace is the onboarding's (`newWorkspace`, shared with `POST /organizations`), personal, named after the
   person, its onboarding left open for the app. Where new workspaces wait for a plan (ADR 0079) the account and its
   link are made all the same, and the answer says `ready: false` with the app's address.
+  *Amended 2026-12-08:* with that, the answer carries `views`: one `plan` view (§12), so the person can pay from the
+  chat. Empty when the workspace is ready, or waits for anything but a billing hold.
 - The sender is linked at once, with no step in the app: they proved the mailbox and the chat together. The "linked"
   email with its undo goes to the address, the sender's other accounts hear of it, and §10's rule of who is current
   holds.
@@ -367,6 +369,22 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
 - Whoever opens the link first is taken for its person. What limits a link passed on is its one use, its 10 minutes
   and the page's closing time. A stolen bridge token reads links as it reads replies, so it can open these pages as a
   linked person.
+- *Amended 2026-12-08: paying from the chat.* A workspace on a billing hold (ADR 0079) gets a fourth view, `plan`,
+  which core mints by itself and the right hand never asks for (`send_view_link` offers only the other three).
+  Nothing is paid inside the chat app: the page has one button that mints the billing link with `from: "surface"`
+  (`POST /api/app/view/billing-link`), whose `return` is `/v`. The billing service's own page takes the plan and
+  Checkout, then sends the person back to `/v?paid=1` in the same tab, whose session says the payment arrived and asks
+  `GET /api/app/view/plan` every 2 seconds until the hold lifts. It opens only for someone who may pay
+  (`manage_billing`), stays usable 30 minutes, answers `billing.off` on a server with no billing service and
+  `billing.not_held` once the plan started. A self-hosted server never writes a billing hold, so it never mints one.
+  - The kept message's card (`plan_hold`, from a surface turn) is a delivery with `planHold: true`, its `text` in the
+    person's language: "choose a plan" for who may pay, "an owner or admin" for anyone else. It carries the plan view
+    only with `GET /deliveries?plans=true`, since an older service can't read the kind. Every message from the chat on
+    a hold gets its card, past the in-app rule of one every 6 hours: its button lasts 10 minutes, and a person who
+    missed it would otherwise hear nothing.
+  - When the hold lifts (`setBillingHold(null)`), the job `surface.plan_started` (one attempt) tells each linked person
+    of that workspace "Payment received" for its first plan, and answers their newest kept message (`answerNow`), whose
+    reply goes out quoting it. With no AI to answer, the line says to connect one in the app instead.
 
 ### 13. A message to a teammate's chat, asked for in so many words
 Added 2026-12-08. A person who tells the right hand to reach a teammate on the surface ("send it to her <surface>")

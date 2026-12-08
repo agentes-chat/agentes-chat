@@ -2610,7 +2610,8 @@
     "view": {
       "title": {
         "screen": "{{name}} 的屏幕",
-        "board": "任务"
+        "board": "任务",
+        "plan": "{{org}} 的套餐"
       },
       "closes": "{{time}} 关闭",
       "opening": "正在打开页面",
@@ -2634,6 +2635,18 @@
       },
       "task": {
         "all": "全部任务"
+      },
+      "plan": {
+        "lead": "为 {{org}} 选择一个套餐。在我们的账单页面付款后会回到这里。",
+        "choose": "选择套餐",
+        "paid": {
+          "title": "已收到付款",
+          "waiting": "正在启动 {{org}}",
+          "ready": "{{org}} 已准备就绪。我会在 {{surface}} 中回复你。"
+        },
+        "back": "返回 {{surface}}",
+        "has": "{{org}} 已经有套餐了。",
+        "paidNoSession": "已收到付款。现在可以回到聊天了。"
       },
       "screen": {
         "hint": "拖动以移动。轻点以点击。按住以拖拽。双指滚动。",
@@ -20147,6 +20160,10 @@
       "surfaceShared": "你的 {{surface}} 刚刚又关联到了另一个 agentes.chat 账号。你自己的关联照常可用。如果不是你，请在设置中解除关联。",
       "surfaceRelay": "{{name}} 让我转告你：",
       "surfaceVoiceDropped": "我没听清那条语音消息。可以再发一次，或者打字告诉我吗？",
+      "surfacePlanHold": "你的消息我先留着了。为 {{org}} 选择一个套餐，我就在这里回复你。",
+      "surfacePlanHoldAsk": "你的消息我先留着了。等所有者或管理员在应用里为 {{org}} 选好套餐，我就在这里回复你。",
+      "surfacePlanStarted": "已收到付款。{{org}} 已准备就绪。",
+      "surfacePlanNoAi": "已收到付款。在应用里为 {{org}} 连接一个 AI，我就在这里回复你：{{url}}",
       "done": "完成。",
       "no_reply": "AI 结束了这一轮，但没有写回复。它所做的更改在下方。请再次向它要回复。",
       "no_reply_limit": "AI 在写回复前就达到了输出上限。它所做的更改在下方。请再次向它要回复。",

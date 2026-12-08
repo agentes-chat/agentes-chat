@@ -2984,6 +2984,8 @@ export const en = {
       title: {
         screen: "{{name}}'s screen",
         board: "Tasks",
+        /** {{org}} is the workspace's name. */
+        plan: "Plan for {{org}}",
       },
       /** In the page's bar: when it stops working. {{time}} is a time of day. */
       closes: "Closes at {{time}}",
@@ -3011,6 +3013,26 @@ export const en = {
       task: {
         /** Back from one task to the board. */
         all: "All tasks",
+      },
+      /**
+       * The plan view: where a workspace that waits for its plan gets one, from the outside chat. The button opens the
+       * billing service's page, which sends the person back here once they paid. {{org}} is the workspace's name.
+       */
+      plan: {
+        lead: "Choose a plan for {{org}}. You pay on our billing page and come back here.",
+        /** The button. Short: it is also the chat's button label. */
+        choose: "Choose a plan",
+        paid: {
+          title: "Payment received",
+          /** While the workspace starts, after paying. */
+          waiting: "Starting {{org}}",
+          /** {{surface}} is the chat app's name. */
+          ready: "{{org}} is ready. I'll answer you in {{surface}}.",
+        },
+        back: "Back to {{surface}}",
+        has: "{{org}} already has a plan.",
+        /** Back from paying in a browser that no longer holds the page. */
+        paidNoSession: "Payment received. You can go back to the chat.",
       },
       screen: {
         /** Under the trackpad: its four gestures. */
@@ -22057,6 +22079,18 @@ export const en = {
       surfaceRelay: "{{name}} asked me to tell you:",
       /** A voice note sent from an outside chat surface had no words to post; the line goes back out there. */
       surfaceVoiceDropped: "I couldn't make out that voice note. Could you send it again, or type it?",
+      /**
+       * On an outside chat, the right hand kept a message while the workspace waits for its plan. For someone who may
+       * pay: a "Choose a plan" button goes with it. {{org}} is the workspace's name.
+       */
+      surfacePlanHold: "I kept your message. Choose a plan for {{org}} and I'll answer it right here.",
+      /** The same, for someone who may not pay. */
+      surfacePlanHoldAsk:
+        "I kept your message. I'll answer it here once an owner or admin gives {{org}} a plan in the app.",
+      /** On an outside chat: the workspace's first plan was paid for. */
+      surfacePlanStarted: "Payment received. {{org}} is ready.",
+      /** On an outside chat: the plan was paid for, but the workspace has no AI to answer with. {{url}} opens the app. */
+      surfacePlanNoAi: "Payment received. Connect an AI to {{org}} in the app and I'll answer here: {{url}}",
       /** Older messages only: a run no longer stands in for a reply the model didn't write. */
       done: "Done.",
       /** What a run changed, when the model wrote no reply (its last call ended with no words). */

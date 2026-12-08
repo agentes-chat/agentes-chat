@@ -1,8 +1,10 @@
 import {
+  billingHold,
   desktopStatus,
   finishHandoff,
   type HandoffDeps,
   markViewControl,
+  mintBillingLink,
   NotFoundError,
   openSurfaceView,
   SURFACE_VIEW_KINDS,
@@ -10,6 +12,7 @@ import {
   surfaceViewInfo,
   surfaceViewSession,
   viewBoard,
+  viewPlan,
   viewTask,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -114,6 +117,17 @@ const Task = BoardTask.extend({
   files: z.array(z.object({ id: z.uuid(), title: z.string() })),
   messages: z.array(z.object({ id: z.uuid(), author: Actor.nullable(), body: z.string(), createdAt: z.string() })),
 }).openapi("SurfaceViewTask");
+
+const Plan = z
+  .object({
+    orgName: z.string(),
+    held: z.boolean().openapi({
+      description: "The workspace still waits for its plan. Back from paying, the page checks again until it doesn't.",
+    }),
+    surface: z.string().openapi({ description: "The outside chat's name." }),
+    backUrl: z.string().openapi({ description: "Opens the outside chat with nothing typed." }),
+  })
+  .openapi("SurfaceViewPlan");
 
 const Screen = z
   .object({
@@ -226,6 +240,54 @@ export function viewRoutes(deps: AppDeps) {
     async (c) => {
       const { taskId } = c.req.valid("param");
       return c.json(await viewTask(db, await surfaceViewSession(db, secretOf(c)), taskId), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/view/plan",
+      tags,
+      ...session,
+      summary: "A plan view's workspace, and whether it still waits for its plan",
+      responses: { ...errors, 200: json(Plan), 404: gone },
+    }),
+    async (c) => c.json(await viewPlan(db, await surfaceViewSession(db, secretOf(c))), 200),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/view/billing-link",
+      tags,
+      ...session,
+      summary: "From a plan view: the signed link to the billing service's page, where the plan is chosen and paid for",
+      description:
+        "The same link as `POST /organizations/{orgId}/billing-link`, as the linked person, for 5 minutes and once. The billing service sends the person back to `/v`, where this tab's session says the payment arrived. 404 `billing.off` when this server has no billing service; 409 `billing.not_held` once the workspace has its plan.",
+      request: { body: body(z.object({})) },
+      responses: {
+        ...errors,
+        200: json(z.object({ url: z.string() })),
+        404: errorResponse("`view.gone`, or `billing.off`: this server has no billing service"),
+        409: errorResponse("The workspace has its plan already (`billing.not_held`)"),
+      },
+    }),
+    async (c) => {
+      const view = await surfaceViewSession(db, secretOf(c));
+      if (view.kind !== "plan") return apiError(c, 403, "view.not_allowed", "This page shows no plan");
+      const { BILLING_URL, BILLING_LINK_SECRET } = deps.config;
+      if (!BILLING_URL || !BILLING_LINK_SECRET)
+        return apiError(c, 404, "billing.off", "This server has no billing service");
+      if ((await billingHold(db, view.orgId)) === null)
+        return apiError(c, 409, "billing.not_held", "This workspace has its plan already");
+      const link = await mintBillingLink(db, {
+        secret: BILLING_LINK_SECRET,
+        baseUrl: BILLING_URL,
+        userId: view.userId,
+        orgId: view.orgId,
+        from: "surface",
+      });
+      return c.json({ url: link.url }, 200);
     },
   );
 

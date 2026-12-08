@@ -2799,7 +2799,8 @@
     "view": {
       "title": {
         "screen": "Écran de {{name}}",
-        "board": "Tâches"
+        "board": "Tâches",
+        "plan": "Offre pour {{org}}"
       },
       "closes": "Ferme à {{time}}",
       "opening": "Ouverture de la page",
@@ -2823,6 +2824,18 @@
       },
       "task": {
         "all": "Toutes les tâches"
+      },
+      "plan": {
+        "lead": "Choisissez une offre pour {{org}}. Vous payez sur notre page de facturation, puis vous revenez ici.",
+        "choose": "Choisir une offre",
+        "paid": {
+          "title": "Paiement reçu",
+          "waiting": "Démarrage de {{org}}",
+          "ready": "{{org}} est prêt. Je vous réponds dans {{surface}}."
+        },
+        "back": "Retour à {{surface}}",
+        "has": "{{org}} a déjà une offre.",
+        "paidNoSession": "Paiement reçu. Vous pouvez revenir à la conversation."
       },
       "screen": {
         "hint": "Faites glisser pour déplacer. Touchez pour cliquer. Maintenez pour faire glisser. Deux doigts pour faire défiler.",
@@ -21411,6 +21424,10 @@
       "surfaceShared": "Ton {{surface}} vient aussi d'être lié à un autre compte agentes.chat. Ton lien fonctionne comme avant. Si ce n'était pas toi, délie-le dans les Paramètres.",
       "surfaceRelay": "{{name}} m'a demandé de te dire :",
       "surfaceVoiceDropped": "Je n'ai pas compris ce message vocal. Tu peux le renvoyer ou l'écrire ?",
+      "surfacePlanHold": "J'ai gardé ton message. Choisis une offre pour {{org}} et je te réponds ici même.",
+      "surfacePlanHoldAsk": "J'ai gardé ton message. Je te réponds ici dès qu'un propriétaire ou un admin donne une offre à {{org}} dans l'app.",
+      "surfacePlanStarted": "Paiement reçu. {{org}} est prêt.",
+      "surfacePlanNoAi": "Paiement reçu. Connecte une IA à {{org}} dans l'app et je te réponds ici : {{url}}",
       "done": "C'est fait.",
       "no_reply": "L'IA a terminé son tour sans écrire de réponse. Ce qu'elle a modifié est ci-dessous. Redemandez-lui sa réponse.",
       "no_reply_limit": "L'IA a atteint sa limite de sortie avant d'écrire une réponse. Ce qu'elle a modifié est ci-dessous. Redemandez-lui sa réponse.",

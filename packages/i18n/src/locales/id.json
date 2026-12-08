@@ -2610,7 +2610,8 @@
     "view": {
       "title": {
         "screen": "Layar {{name}}",
-        "board": "Tugas"
+        "board": "Tugas",
+        "plan": "Paket untuk {{org}}"
       },
       "closes": "Ditutup pukul {{time}}",
       "opening": "Membuka halaman",
@@ -2634,6 +2635,18 @@
       },
       "task": {
         "all": "Semua tugas"
+      },
+      "plan": {
+        "lead": "Pilih paket untuk {{org}}. Kamu bayar di halaman tagihan kami lalu kembali ke sini.",
+        "choose": "Pilih paket",
+        "paid": {
+          "title": "Pembayaran diterima",
+          "waiting": "Menyiapkan {{org}}",
+          "ready": "{{org}} sudah siap. Aku akan menjawabmu di {{surface}}."
+        },
+        "back": "Kembali ke {{surface}}",
+        "has": "{{org}} sudah punya paket.",
+        "paidNoSession": "Pembayaran diterima. Kamu bisa kembali ke chat."
       },
       "screen": {
         "hint": "Geser untuk memindahkan. Ketuk untuk mengeklik. Tahan untuk menyeret. Dua jari untuk menggulir.",
@@ -20131,6 +20144,10 @@
       "surfaceShared": "{{surface}} kamu baru saja ditautkan ke akun agentes.chat lain juga. Tautanmu sendiri tetap berfungsi seperti biasa. Kalau bukan kamu, putuskan tautannya di Pengaturan.",
       "surfaceRelay": "{{name}} memintaku menyampaikan ini:",
       "surfaceVoiceDropped": "Aku tidak bisa menangkap pesan suara itu. Bisa kirim lagi atau ketik saja?",
+      "surfacePlanHold": "Pesanmu aku simpan. Pilih paket untuk {{org}} dan aku jawab langsung di sini.",
+      "surfacePlanHoldAsk": "Pesanmu aku simpan. Aku jawab di sini setelah pemilik atau admin memberi {{org}} paket di aplikasi.",
+      "surfacePlanStarted": "Pembayaran diterima. {{org}} sudah siap.",
+      "surfacePlanNoAi": "Pembayaran diterima. Hubungkan AI ke {{org}} di aplikasi dan aku jawab di sini: {{url}}",
       "done": "Selesai.",
       "no_reply": "AI mengakhiri gilirannya tanpa menulis balasan. Yang diubahnya ada di bawah. Minta lagi jawabannya.",
       "no_reply_limit": "AI mencapai batas keluarannya sebelum menulis balasan. Yang diubahnya ada di bawah. Minta lagi jawabannya.",

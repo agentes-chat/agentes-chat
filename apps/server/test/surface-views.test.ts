@@ -3,8 +3,10 @@ import { and, eq, schema } from "@agenteschat/db";
 import {
   DESKTOP_SCOPE,
   grantScopes,
+  openLinkToken,
   SEND_VIEW_LINK_TOOL,
   SURFACE_PREFIX,
+  setBillingHold,
   setSurface,
   sha256,
   surfaceFromConfig,
@@ -40,7 +42,9 @@ const reply = (req: ModelRequest) => {
       ? { view: "task", task: 1 }
       : last.includes("mostra o quadro")
         ? { view: "board" }
-        : null;
+        : last.includes("mostra o plano")
+          ? { view: "plan" }
+          : null;
   return view ? { chunks: [], toolUses: [{ name: SEND_VIEW_LINK_TOOL, input: view }] } : { chunks: ["ok"] };
 };
 
@@ -314,6 +318,76 @@ test("the screen's socket opens with the page's secret for its own agent alone, 
   await page("/screen/done", { session, json: {} });
 });
 
+test("the right hand never sends a plan view: only a billing hold makes one", async () => {
+  const [delivery] = await ask("mostra o plano");
+  expect(delivery?.text).toBe("Aqui está.");
+  expect(delivery && "views" in delivery).toBe(false);
+});
+
+test("on a billing hold the chat's card carries the plan view with plans=true, and its page opens the billing service back to /v", async () => {
+  const SECRET = "b".repeat(32);
+  const config = t.config as { BILLING_URL?: string; BILLING_LINK_SECRET?: string };
+  Object.assign(config, { BILLING_URL: "https://billing.example.com", BILLING_LINK_SECRET: SECRET });
+  const standing = { db: t.db, pubsub: t.adapters.pubsub };
+  const board = await opened("mostra o quadro");
+  try {
+    await setBillingHold(standing, org.orgId, "payment");
+    const posted = await bridge("/messages", {
+      form: { externalId: SENDER, inboundId: `in-${++inbound}`, text: "oi" },
+    });
+    expect(posted.status).toBe(201);
+    await t.drain();
+    type Card = Listed & { planHold: boolean };
+    // A service that doesn't ask for plans gets the card with no view of a kind it can't read.
+    const old = (await (await bridge("/deliveries")).json()) as { deliveries: Card[] };
+    expect(old.deliveries.map((d) => [d.planHold, d.text, d.views])).toEqual([
+      [true, "Guardei sua mensagem. Escolha um plano para Acme e eu respondo aqui mesmo.", undefined],
+    ]);
+    const { deliveries } = (await (await bridge("/deliveries?plans=true")).json()) as { deliveries: Card[] };
+    const [card] = deliveries;
+    expect(card?.views?.map((v) => [v.kind, v.title])).toEqual([["plan", "Plano de Acme"]]);
+    await bridge("/deliveries/taken", { json: { sent: deliveries.map((d) => d.id), unsent: [] } });
+
+    const res = await page("/open", { json: { token: tokenOf(card?.views?.[0]?.url) } });
+    const { session, view } = (await res.json()) as { session: string; view: Record<string, unknown> };
+    expect(view).toMatchObject({ kind: "plan", title: "Plano de Acme", orgName: "Acme", agentId: null, taskId: null });
+    expect(Date.parse(String(view.expiresAt)) - Date.now()).toBeLessThanOrEqual(30 * 60_000);
+    expect(await (await page("/plan", { session })).json()).toEqual({
+      orgName: "Acme",
+      held: true,
+      surface: "Example Chat",
+      backUrl: "https://chat.example.com/open?text=",
+    });
+    expect(await codeOf(await page("/screen", { session }))).toEqual([403, "view.not_allowed"]);
+
+    const link = (await (await page("/billing-link", { session, json: {} })).json()) as { url: string };
+    expect(link.url).toMatch(/^https:\/\/billing\.example\.com\/link\?t=v2\./);
+    expect(openLinkToken(SECRET, new URL(link.url).searchParams.get("t") ?? "")).toMatchObject({
+      orgId: org.orgId,
+      from: "surface",
+      return: "/v",
+    });
+    // A board's page gets no billing link, and a server with no billing service none at all.
+    expect(await codeOf(await page("/billing-link", { session: board.session, json: {} }))).toEqual([
+      403,
+      "view.not_allowed",
+    ]);
+    config.BILLING_URL = undefined;
+    expect(await codeOf(await page("/billing-link", { session, json: {} }))).toEqual([404, "billing.off"]);
+    config.BILLING_URL = "https://billing.example.com";
+
+    // Paid: the page sees it, and mints no other link.
+    await setBillingHold(standing, org.orgId, null);
+    expect(await (await page("/plan", { session })).json()).toMatchObject({ held: false });
+    expect(await codeOf(await page("/billing-link", { session, json: {} }))).toEqual([409, "billing.not_held"]);
+  } finally {
+    Object.assign(config, { BILLING_URL: undefined, BILLING_LINK_SECRET: undefined });
+    await setBillingHold(standing, org.orgId, null);
+    await t.drain();
+    await t.db.delete(schema.surfaceDeliveries);
+  }
+});
+
 test("the app's OpenAPI document names the page's routes, each behind the page's secret but the trade", async () => {
   const doc = (await (await t.app.request("/api/openapi.json")).json()) as {
     paths: Record<string, Record<string, { security?: unknown[] }>>;
@@ -321,9 +395,11 @@ test("the app's OpenAPI document names the page's routes, each behind the page's
   };
   const paths = Object.keys(doc.paths).filter((p) => p.startsWith("/app/view/"));
   expect(paths.sort()).toEqual([
+    "/app/view/billing-link",
     "/app/view/board",
     "/app/view/me",
     "/app/view/open",
+    "/app/view/plan",
     "/app/view/screen",
     "/app/view/screen/done",
     "/app/view/screen/takeover",

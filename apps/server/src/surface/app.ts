@@ -12,6 +12,7 @@ import {
   MAX_MESSAGE_ATTACHMENTS,
   MAX_MESSAGE_LENGTH,
   memoryJudging,
+  planViewLinks,
   postFromSurface,
   reactFromSurface,
   requestLink,
@@ -158,6 +159,20 @@ const amongOf = <T extends { account: (z.infer<typeof Account> & { current: bool
   account,
   ...rest
 }: T) => (account ? { ...rest, account } : rest);
+// Views (ADR 0187 §12): links to pages of core's own.
+const View = z
+  .object({
+    kind: z.enum(SURFACE_VIEW_KINDS).openapi({
+      description:
+        "`screen`: an agent's live screen. `board`: the workspace's tasks. `task`: one task. `plan`: where the workspace's plan is chosen and paid for, while it waits for one (only with `plans=true` on a delivery).",
+    }),
+    title: z.string().openapi({ description: "The view's name in the person's language: the button's label." }),
+    url: z.string().openapi({
+      description:
+        "Opens the page in the chat app's own browser, with no sign-in. Its secret is the part after `#`: never fetch, shorten, log or preview it.",
+    }),
+  })
+  .openapi("SurfaceViewLink");
 const SignedUp = z
   .object({
     linkId: z.uuid(),
@@ -166,9 +181,13 @@ const SignedUp = z
     locale: z.string().openapi({ description: "The new account's app language, for the service's own words." }),
     ready: z.boolean().openapi({
       description:
-        "False while the workspace waits for its plan: its assistant can't answer yet. Say that the account is ready and that its workspace is set up in the app, with `appUrl`.",
+        "False while the workspace waits for its plan: its assistant can't answer yet. Say that the account is ready, and send `views` when there is one: the person chooses a plan there. With none, say that its workspace is set up in the app, with `appUrl`.",
     }),
     appUrl: z.string().openapi({ description: "Where the person signs in with their address." }),
+    views: z.array(View).openapi({
+      description:
+        "With `ready` false, while the workspace waits on its billing hold: one `plan` view, where the person chooses a plan and pays on the billing service's page, then comes back to it. Send it as a link button. Empty otherwise.",
+    }),
     ...amongAccounts,
   })
   .openapi("SurfaceSignedUp");
@@ -361,24 +380,14 @@ const Delivery = z
       }),
     choices: z.array(z.string()).nullable().openapi({ description: "A question's choices, to list in words." }),
     // Views (ADR 0187 §12): links to pages of core's own, sent with a reply.
-    views: z
-      .array(
-        z.object({
-          kind: z.enum(SURFACE_VIEW_KINDS).openapi({
-            description: "`screen`: an agent's live screen. `board`: the workspace's tasks. `task`: one task.",
-          }),
-          title: z.string().openapi({ description: "The view's name in the person's language: the button's label." }),
-          url: z.string().openapi({
-            description:
-              "Opens the page in the chat app's own browser, with no sign-in. Its secret is the part after `#`: never fetch, shorten, log or preview it.",
-          }),
-        }),
-      )
-      .optional()
-      .openapi({
-        description:
-          "Only on a reply the right hand sent a page with. Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link opens once, within 10 minutes of this listing, and only for this person: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none.",
-      }),
+    views: z.array(View).optional().openapi({
+      description:
+        "Only on a reply the right hand sent a page with, or on a `planHold` card (only with `plans=true`). Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link opens once, within 10 minutes of this listing, and only for this person: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none.",
+    }),
+    planHold: z.boolean().openapi({
+      description:
+        "The right hand kept the person's message while the workspace waits for its plan (a billing hold): `text` says so in their language. With `plans=true`, someone who may pay gets the `plan` view in `views`. It is about billing, not use: never hold it back for the workspace's allowance.",
+    }),
     nudge: z
       .object({
         unread: z.number().int().openapi({ description: "What waits unread in `orgName` now." }),
@@ -663,7 +672,9 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
       );
       Object.assign(audit, { linkId: link.id, userId: link.userId, orgId: link.orgId });
       deps.wakeWorkers?.();
-      return c.json(amongOf({ linkId: link.id, orgId: link.orgId, appUrl: config.PUBLIC_URL, ...made }), 201);
+      // An older service drops the field it doesn't know.
+      const views = made.ready ? [] : await planViewLinks(db, link.orgId, link, made.locale);
+      return c.json(amongOf({ linkId: link.id, orgId: link.orgId, appUrl: config.PUBLIC_URL, ...made, views }), 201);
     },
   );
 
@@ -909,16 +920,21 @@ export function createSurfaceApp(deps: AppDeps, token: string, version: string) 
             description:
               "`true`: list `reaction` deliveries too. Without it none is listed, and none falls back to the app: a reaction is never a notice there.",
           }),
+          plans: z.enum(["true", "false"]).default("false").openapi({
+            description:
+              "`true`: a `planHold` card carries the `plan` view for someone who may pay. Without it, no view of that kind is listed.",
+          }),
         }),
       },
       responses: { 200: json(z.object({ deliveries: z.array(Delivery) }).openapi("SurfaceDeliveries")), ...errors },
     }),
     async (c) => {
-      const { limit, nudges, unprompted, reactions } = c.req.valid("query");
+      const { limit, nudges, unprompted, reactions, plans } = c.req.valid("query");
       const listed = await listSurfaceDeliveries(deliveryDeps(), limit, {
         nudges: nudges === "true",
         unprompted: unprompted === "true",
         reactions: reactions === "true",
+        plans: plans === "true",
       });
       // `approval`, `views` and `relay` are left out, not null or empty, where there is none: a service from before them
       // reads the rest as it did.
