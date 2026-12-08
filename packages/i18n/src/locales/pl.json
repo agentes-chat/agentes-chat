@@ -3384,7 +3384,7 @@
     "reactions": "Reakcje",
     "reactionCount": "{{name}}, {{count}}",
     "loadingOlder": "Wczytywanie wcześniejszych wiadomości…",
-    "routineTag": "Rutyna «{{name}}»",
+    "routineTag": "Rutyna „{{name}}”",
     "routineTagTip": "Otwórz rutynę",
     "routineReport": "Zobacz raport",
     "routineReportHide": "Ukryj raport",
@@ -6076,11 +6076,11 @@
     "waitingAdmin": "Czeka na administratora",
     "reasonLine": "Powód: {{reason}}",
     "origin": {
-      "routine": "Prośba od rutyny «{{name}}», gdy nikt nie patrzył",
+      "routine": "Prośba od rutyny „{{name}}”, gdy nikt nie patrzył",
       "unattended": "Prośba, gdy nikt nie patrzył"
     },
     "originShort": {
-      "routine": "rutyna «{{name}}»",
+      "routine": "rutyna „{{name}}”",
       "unattended": "nikt nie patrzył"
     },
     "said": "<b>{{name}}:</b> „{{text}}”",
@@ -7278,6 +7278,11 @@
           "alsoUses_many": "{{names}} też myślą z kontem {{account}}.",
           "alsoUses_other": "{{names}} też myślą z kontem {{account}}.",
           "alsoSwitch": "Zmień też",
+          "idleToo_one": "{{names}} też nie ma AI.",
+          "idleToo_few": "{{names}} też nie mają AI.",
+          "idleToo_many": "{{names}} też nie mają AI.",
+          "idleToo_other": "{{names}} też nie mają AI.",
+          "idleUse": "Użyj też",
           "signedOut": "Konto {{account}} wylogowało się z {{brand}}. {{name}} nie odpowie, dopóki nie zalogujesz się ponownie albo nie wybierzesz innego konta.",
           "empty": "{{name}} nie ma jeszcze konta AI do myślenia."
         }
@@ -7769,7 +7774,6 @@
       "channels": "Kanały",
       "computer": "Komputer",
       "danger": "Archiwizacja lub usuwanie",
-      "keySafe": "Klucz pozostaje zaszyfrowany na serwerze. Nikt go nie widzi.",
       "spentOf": "wydano w {{month}}, z {{amount}}",
       "spentOfDefault": "wydano w {{month}}, z {{amount}} (domyślny dla przestrzeni roboczej)",
       "used": "budżetu agenta wykorzystano w {{month}}",
@@ -15875,7 +15879,9 @@
       "marketing": "Marketing",
       "automation": "Automatyzacja",
       "social": "Media społecznościowe",
-      "email": "E-mail"
+      "email": "E-mail",
+      "messaging": "Komunikatory",
+      "appStores": "Sklepy z aplikacjami"
     },
     "emptyCategory": "W tej kategorii nie ma jeszcze konektorów",
     "soon": "Wkrótce",
@@ -21660,7 +21666,7 @@
     "unshown": "Nie udało się wyświetlić tej wiadomości",
     "unshownPart": "Nie udało się wyświetlić części tej wiadomości",
     "notice": {
-      "routineHandoff": "Rutyna «{{routine}}» dostarczyła raport",
+      "routineHandoff": "Rutyna „{{routine}}” dostarczyła raport",
       "routineHandoffAnon": "Rutyna dostarczyła raport",
       "consultReply": "Odpowiedź od: {{from}}",
       "consultReplyAnon": "Odpowiedź od innego agenta",
@@ -21694,8 +21700,8 @@
         "merged": "PR #{{number}} ({{repo}}) scalony w GitHub przez {{who}}",
         "closed": "PR #{{number}} ({{repo}}) zamknięty w GitHub przez {{who}}",
         "closedIssue": "Issue #{{number}} ({{repo}}) zamknięte w GitHub przez {{who}}",
-        "checkFailed": "Kontrola «{{check}}» nie przeszła dla PR #{{number}} ({{repo}}) w GitHub",
-        "checkFailedCommit": "Kontrola «{{check}}» nie przeszła dla commita {{commit}} ({{repo}}) w GitHub",
+        "checkFailed": "Kontrola „{{check}}” nie przeszła dla PR #{{number}} ({{repo}}) w GitHub",
+        "checkFailedCommit": "Kontrola „{{check}}” nie przeszła dla commita {{commit}} ({{repo}}) w GitHub",
         "ask": "Poproś o odpowiedź",
         "asked": "{{asker}} poprosił(a) {{name}} o odpowiedź dla {{who}} w GitHub"
       },
@@ -23906,7 +23912,7 @@
     },
     "where": {
       "dm": "Wiadomość bezpośrednia",
-      "routine": "Rutyna «{{name}}»",
+      "routine": "Rutyna „{{name}}”",
       "background": "W tle",
       "here": "Ta rozmowa"
     },
@@ -23957,8 +23963,7 @@
       "failed": "Nie udało się skończyć",
       "returnCanceled": "Follow-up anulowany",
       "returnCanceledYou": "Anulowano follow-up",
-      "returnCanceledBy": "Follow-up anulowany przez: {{name}}",
-      "none": "Dzisiaj nic się jeszcze nie zakończyło."
+      "returnCanceledBy": "Follow-up anulowany przez: {{name}}"
     },
     "empty": {
       "title": "Żaden agent teraz nie pracuje",
@@ -23981,7 +23986,7 @@
     "stopped": {
       "line": "Zatrzymałeś(-aś) agenta {{agent}}",
       "lineBy": "{{name}} zatrzymał(a) agenta {{agent}}",
-      "reason": "Powód: «{{reason}}»",
+      "reason": "Powód: „{{reason}}”",
       "sayWhy": "Podaj powód",
       "whyPlaceholder": "Chcesz podać powód? (opcjonalnie)",
       "send": "Wyślij"
@@ -26861,6 +26866,246 @@
         "YEAR": "Rok z daty",
         "YEARFRAC": "Część roku między dwiema datami"
       }
+    }
+  },
+  "plugins": {
+    "kind": {
+      "plugin": "Wtyczka",
+      "mcp": "MCP"
+    },
+    "whoOne": "Tylko wybrany przez ciebie agent",
+    "canTitle": "Co będzie mógł robić {{name}}",
+    "canTitle_female": "Co będzie mogła robić {{name}}",
+    "needsTitle": "Będziesz potrzebować",
+    "on": "Dla",
+    "agentLabel": "Agent",
+    "install": "Zainstaluj dla agenta {{name}}",
+    "install_female": "Zainstaluj dla agentki {{name}}",
+    "noAgents": "Najpierw utwórz agenta",
+    "whatsapp": {
+      "name": "WhatsApp",
+      "text": "Agent czyta, przeszukuje i odpowiada na twoje czaty w WhatsAppie, a wysyła tylko za twoją zgodą.",
+      "how": "Skanując kod, w minutę",
+      "asks": "Wysyłanie pyta ciebie",
+      "can": {
+        "1": "Czytać i przeszukiwać twoje czaty i grupy",
+        "2": "Pobierać zdjęcia, nagrania audio i pliki, które przyszły",
+        "3": "Znajdować to, co wciąż czeka na odpowiedź",
+        "ask": "Wysłanie wiadomości zawsze wymaga twojego zatwierdzenia"
+      },
+      "needs": "Telefon z twoim WhatsAppem, żeby zeskanować kod. Agent działa jako połączone urządzenie, tak jak WhatsApp Web.",
+      "notice": {
+        "title": "To nie jest oficjalna aplikacja WhatsApp",
+        "text": "WhatsApp może wylogować, a nawet zablokować numery, które używają takich programów.",
+        "other": "Zobacz WhatsApp Business, oficjalną aplikację"
+      },
+      "done": "{{name}} czyta już WhatsApp konta {{account}}. Ostatnie czaty pojawią się w ciągu kilku minut, a wysyłanie pyta ciebie."
+    },
+    "xApi": {
+      "name": "X API",
+      "text": "Cały X dla jednego agenta: posty, wiadomości prywatne, listy, zakładki i statystyki.",
+      "how": "Z własną aplikacją twojego zespołu w X",
+      "asks": "Publikowanie pyta ciebie",
+      "can": {
+        "1": "Czytać posty, wzmianki, listy i zakładki",
+        "2": "Wyszukiwać posty i profile",
+        "3": "Widzieć statystyki twoich postów",
+        "ask": "Publikowanie, odpowiadanie, obserwowanie i wysyłanie wiadomości prywatnych zawsze wymaga twojego zatwierdzenia"
+      },
+      "needs": "Konto dewelopera X z utworzoną tam aplikacją. Wklejasz klucze aplikacji i logujesz się na konto X, którego będzie używać agent.",
+      "notice": {
+        "title": "Korzysta z kredytów twojego konta X",
+        "text": "X nalicza każdy odczyt i każdy post na twoje konto dewelopera, osobno od agentes.chat.",
+        "other": "Zobacz konektor X z wliczonym użyciem"
+      },
+      "done": "{{name}} używa X jako {{account}}, z kredytów waszej aplikacji. Publikowanie, odpowiadanie i wiadomości prywatne pytają ciebie."
+    },
+    "telegram": {
+      "name": "Telegram",
+      "text": "Twój własny bot na Telegramie: kto do niego pisze, rozmawia z agentem.",
+      "how": "Z własnym botem",
+      "asks": "Odpowiadanie pyta ciebie",
+      "can": {
+        "1": "Czytać to, co trafia do bota, od osób i z grup, w których jest",
+        "2": "Widzieć zdjęcia, nagrania audio i pliki, które wysyłają ludzie",
+        "ask": "Odpowiadanie i wysyłanie wiadomości zawsze wymaga twojego zatwierdzenia"
+      },
+      "needs": "Bot utworzony przez @BotFather, w samym Telegramie. To zajmuje minutę, a następny ekran pokazuje jak.",
+      "done": "{{name}} obsługuje już {{account}}. Każda osoba, która do niego napisze, staje się tu czatem, a odpowiedzi pytają ciebie."
+    },
+    "appStoreConnect": {
+      "name": "App Store Connect",
+      "text": "Agent dba o twoje aplikacje Apple: buildy, TestFlight, recenzje i zgłoszenia do weryfikacji.",
+      "how": "Z kluczem API od Apple",
+      "asks": "Wysyłanie i publikowanie pytają ciebie",
+      "can": {
+        "1": "Widzieć aplikacje, buildy, TestFlight i stan weryfikacji",
+        "2": "Czytać oceny, recenzje i to, co przysyłają testerzy",
+        "ask": "Wysyłanie do weryfikacji, publikowanie i wszystko inne, co zmienia sklep, zawsze wymaga twojego zatwierdzenia"
+      },
+      "needs": "Klucz API App Store Connect: plik .p8, jego ID klucza i ID wystawcy. Tworzy go administrator konta w Users and Access › Integrations.",
+      "done": "{{name}} widzi twoje aplikacje: {{account}}. Wysyłanie do weryfikacji i publikowanie pytają ciebie."
+    },
+    "googlePlay": {
+      "name": "Google Play Console",
+      "text": "Agent dba o twoje aplikacje na Androida: wersje, testy, recenzje i wdrożenia.",
+      "how": "Z kontem usługi",
+      "asks": "Każda wersja pyta ciebie",
+      "can": {
+        "1": "Widzieć wersje, ścieżki testowe, recenzje, awarie i błędy ANR",
+        "2": "Czytać i przeszukiwać recenzje",
+        "ask": "Publikowanie na dowolnej ścieżce, zmiana wdrażania etapowego i odpowiadanie na recenzje zawsze wymagają twojego zatwierdzenia"
+      },
+      "needs": "Konto usługi Google Cloud z kluczem JSON, zaproszone w Play Console. Następne ekrany pokażą adres do zaproszenia.",
+      "done": "{{name}} widzi twoje aplikacje: {{account}}. Każda wersja pyta ciebie."
+    },
+    "flow": {
+      "title": "{{plugin}} dla agenta {{name}}",
+      "title_female": "{{plugin}} dla agentki {{name}}",
+      "doneTitle": "Połączono: {{plugin}}",
+      "stepOf": "Krok {{n}} z {{total}} · {{step}}",
+      "step": {
+        "program": "Instalowanie na komputerze",
+        "configure": "Zapisywanie klucza",
+        "scan": "Generowanie kodu",
+        "signIn": "Logowanie",
+        "ask": "Czekanie na dostęp",
+        "check": "Sprawdzanie konta"
+      },
+      "goesOn": "Dalej pójdzie samo. Możesz zamknąć to okno.",
+      "codeSoon": "Kod pojawi się tu za kilka sekund.",
+      "whenScanned": "Pójdzie dalej samo, gdy telefon zeskanuje kod.",
+      "whenAccepted": "Pójdzie dalej samo, gdy telefon to zaakceptuje.",
+      "whenAllowed": "Pójdzie dalej samo, gdy zezwolisz na to na stronie usługi.",
+      "whenInvited": "Pójdzie dalej samo, gdy przyjdzie zaproszenie.",
+      "whenApiOn": "Pójdzie dalej samo, gdy API zostanie włączone.",
+      "continue": "Kontynuuj",
+      "connect": "Połącz",
+      "tryAgain": "Spróbuj ponownie",
+      "done": "Gotowe",
+      "said": "Co zgłosił program",
+      "lockVault": "Klucz zostaje w Vault i używa go tylko serwer.",
+      "lockComputer": "Klucz zostaje w Vault i trafia na komputer agenta {{name}} jako sekret: czyta go tylko program.",
+      "lockComputer_female": "Klucz zostaje w Vault i trafia na komputer agentki {{name}} jako sekret: czyta go tylko program.",
+      "chooseFile": "Wybierz plik",
+      "changeFile": "Zmień",
+      "fileLabel": "{{label}} ({{ext}})",
+      "theComputer": "Komputer"
+    },
+    "whatsappFlow": {
+      "meanwhile": "W tym czasie na telefonie:",
+      "step1": "Otwórz WhatsApp na telefonie.",
+      "step2": "Stuknij <b>Połączone urządzenia</b> w Ustawieniach lub w menu ⋮.",
+      "step3": "Stuknij <b>Połącz urządzenie</b> i skieruj aparat na kod.",
+      "qr": "Kod do zeskanowania w WhatsAppie",
+      "byPhone": "Połącz za pomocą numeru telefonu",
+      "phoneText": "Gdy WhatsApp jest na tym samym telefonie albo nie ma aparatu.",
+      "phoneLabel": "Numer WhatsApp",
+      "phonePlaceholder": "+48 512 345 678",
+      "makeCode": "Wygeneruj kod",
+      "codeLabel": "Kod do wpisania na telefonie",
+      "codeStep1": "W WhatsAppie otwórz <b>Połączone urządzenia</b> › <b>Połącz urządzenie</b>.",
+      "codeStep2": "Stuknij <b>Połącz za pomocą numeru telefonu</b> i wpisz ten kod.",
+      "backToQr": "Wróć do kodu",
+      "expired": "Kod wygasł.",
+      "newCode": "Wygeneruj nowy kod",
+      "linked": "Połączono. Pobieranie ostatnich czatów…"
+    },
+    "xFlow": {
+      "text": "W X Developer Console utwórz aplikację, dodaj do niej ten adres zwrotny i wklej jej klucze. Zostają w Vault. X nalicza użycie z kredytów tej aplikacji.",
+      "callback": "URI przekierowania",
+      "clientId": "ID klienta",
+      "clientSecret": "Sekret klienta",
+      "continue": "Kontynuuj w X",
+      "openX": "Otwórz X",
+      "signInText": "Zaloguj się w X na konto, którego będzie używać agent, i zezwól aplikacji na dostęp.",
+      "expired": "Strona logowania wygasła.",
+      "again": "Zaloguj się ponownie"
+    },
+    "telegramFlow": {
+      "text": "Utwórz bota w samym Telegramie i wklej tu token, który wyśle @BotFather.",
+      "step1": "W Telegramie otwórz <b>@BotFather</b> i wyślij <b>/newbot</b>.",
+      "step2": "Wybierz nazwę i nazwę użytkownika bota (kończy się na <b>bot</b>).",
+      "step3": "Skopiuj token, który wyśle, i wklej go tutaj.",
+      "open": "Otwórz @BotFather",
+      "token": "Token bota",
+      "link": "Link do bota"
+    },
+    "ascFlow": {
+      "text": "W App Store Connect otwórz <b>Users and Access › Integrations</b>, utwórz klucz API z dostępem <b>App Manager</b> i pobierz jego plik. Apple pozwala pobrać go tylko raz.",
+      "issuerId": "ID wystawcy",
+      "keyId": "ID klucza",
+      "file": "Plik klucza"
+    },
+    "playFlow": {
+      "text": "W Google Cloud utwórz konto usługi, włącz Google Play Android Developer API i pobierz jego klucz jako JSON.",
+      "file": "Klucz konta usługi",
+      "invite": "Zaproś ten adres w Play Console",
+      "inviteHow": "W <b>Użytkownicy i uprawnienia › Zaproś nowych użytkowników</b>, z dostępem do aplikacji, którymi zajmie się {{name}}.",
+      "inviteHow_female": "W <b>Użytkownicy i uprawnienia › Zaproś nowych użytkowników</b>, z dostępem do aplikacji, którymi zajmie się {{name}}.",
+      "waiting": "Czekamy na zaproszenie. {{name}} sprawdza to samodzielnie.",
+      "waitingApi": "Czekamy na API. {{name}} sprawdza to samodzielnie.",
+      "apiText": "Jeszcze jeden krok: włącz Google Play Developer Reporting API w projekcie konta usługi.",
+      "openApi": "Otwórz w Google Cloud"
+    },
+    "state": {
+      "ready": "Aktualne",
+      "installing": "Instalowanie",
+      "waiting": "Czeka na ciebie",
+      "failed": "Instalacja została przerwana"
+    },
+    "settings": {
+      "title": "Wtyczki",
+      "computerLabel": "Komputer",
+      "versionLabel": "Wersja",
+      "resume": "Kontynuuj",
+      "reconnect": "Połącz ponownie",
+      "remove": "Usuń",
+      "removeName": "Usuń {{plugin}} z agenta {{name}}",
+      "removeName_female": "Usuń {{plugin}} z agentki {{name}}",
+      "removeTitle": "Usunąć {{plugin}} z agenta {{name}}?",
+      "removeTitle_female": "Usunąć {{plugin}} z agentki {{name}}?",
+      "removeText": "Program zostanie usunięty z komputera, konto wylogowane, a jego klucze usunięte z Vault.",
+      "removed": "Usunięto {{plugin}} z agenta {{name}}.",
+      "removed_female": "Usunięto {{plugin}} z agentki {{name}}."
+    },
+    "error": {
+      "not_found": "Tej wtyczki już tu nie ma.",
+      "field_missing": "Wypełnij wszystkie pola.",
+      "field_wrong": "Jedno z pól wygląda na niepoprawne. Sprawdź je i spróbuj ponownie.",
+      "file_wrong": "Ten plik nie jest wymaganym kluczem.",
+      "file_too_large": "Ten plik jest za duży, żeby być wymaganym kluczem.",
+      "phone_wrong": "Ten numer wygląda na niepoprawny. Wpisz go z kodem kraju.",
+      "right_hand": "Wtyczki trafiają do agentów zespołu, a nie do czyjejś prawej ręki.",
+      "installed": "Ten agent ma już tę wtyczkę.",
+      "no_computers": "Tutaj nie ma komputerów dla agentów.",
+      "no_computer": "Ten agent nie ma jeszcze komputera. Podłącz go w Ustawienia › Komputery.",
+      "computer_offline": "{{computer}} jest wyłączony. Włącz go i spróbuj ponownie.",
+      "computer_paused": "{{computer}} jest wstrzymany.",
+      "computer_slow": "{{computer}} zbyt długo nie odpowiadał.",
+      "commands_off": "{{computer}} nie uruchamia poleceń. Włącz to w ustawieniach komputera.",
+      "unsupported_os": "Wtyczki działają na komputerach z Linuxem i macOS.",
+      "computer_update": "{{computer}} wymaga aktualizacji, żeby przyjmować wtyczki.",
+      "computer_taken": "{{agent}} ma już tę wtyczkę na komputerze {{computer}}. Agenci dzielą tam jednego użytkownika, więc każda wtyczka może być tylko u jednego z nich.",
+      "no_vault": "Vault nie jest tu dostępny.",
+      "no_connectors": "Konektory nie są tu dostępne.",
+      "telegram_taken": "Ta przestrzeń robocza ma już połączonego bota Telegram.",
+      "token_refused": "Telegram odrzucił ten token. Sprawdź go i wklej ponownie.",
+      "configure_refused": "Program odrzucił klucz. Sprawdź wpisane dane i spróbuj ponownie.",
+      "keys_gone": "Klucze zniknęły z Vault. Zainstaluj ponownie.",
+      "not_waiting": "Instalacja już na to nie czeka.",
+      "program_unsupported": "Ten komputer nie może uruchomić programu: nie ma jego wersji dla tego systemu.",
+      "program_no_downloader": "Komputer nie może pobrać programu: zainstaluj curl i spróbuj ponownie.",
+      "program_download": "Pobieranie programu się nie zakończyło. Sprawdź internet na komputerze i spróbuj ponownie.",
+      "program_checksum": "Pobrany plik nie zgadzał się ze sprawdzoną wersją, więc nie został zainstalowany.",
+      "program_unpack": "Komputer nie mógł otworzyć pliku programu.",
+      "program_runs": "Program został zainstalowany, ale nie uruchamia się na komputerze.",
+      "program_failed": "Instalacja programu zatrzymała się w połowie.",
+      "check_failed": "Konto nie odpowiedziało. Sprawdź klucz i jego dostęp i spróbuj ponownie.",
+      "signin_failed": "Logowanie się nie zakończyło.",
+      "signin_refused": "Logowanie zostało odrzucone na stronie usługi.",
+      "signed_out": "Konto zostało wylogowane: zaloguj się ponownie.",
+      "failed": "Coś poszło nie tak podczas instalacji."
     }
   }
 }

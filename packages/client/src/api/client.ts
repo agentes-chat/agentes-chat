@@ -25,6 +25,7 @@ import type { WikiAccess } from "../lib/wiki";
 import type { WorkAreaAnswer } from "../lib/work-area";
 import type { LiveApi } from "../live/api";
 import type { LiveRefInput } from "../live/types";
+import type { PluginCatalog, PluginInstall, PluginInstallInput } from "../plugins/types";
 import type {
   SecretToVaultInput,
   VaultAccess,
@@ -2572,6 +2573,21 @@ export interface ApiClient {
     setDefault(orgId: string, agentId: string, profileId: string | null): Promise<void>;
     /** "Pedir mais um perfil": the people who grant profiles hear of it. */
     request(orgId: string, agentId: string): Promise<void>;
+  };
+  /**
+   * Plugins (ADR 0280): programs set up on one agent's computer from the connector store. Installing and removing take
+   * managing the agent and the connectors. Optional so older fakes type-check (`createHttpApi` has it).
+   */
+  plugins?: {
+    catalog(orgId: string): Promise<PluginCatalog>;
+    /** Every agent's. */
+    list(orgId: string): Promise<PluginInstall[]>;
+    /** One install, as its flow polls it. */
+    get(orgId: string, id: string): Promise<PluginInstall>;
+    /** 409 `plugin.*` and 400 `plugin.field_*`/`plugin.file_*` are the flow's to say. */
+    install(orgId: string, input: PluginInstallInput): Promise<PluginInstall>;
+    restart(orgId: string, id: string, input?: { phone?: string }): Promise<PluginInstall>;
+    remove(orgId: string, id: string): Promise<void>;
   };
   /**
    * The Vault (ADR 0144): logins, keys and contacts agents use without seeing a password or a key. No answer carries
