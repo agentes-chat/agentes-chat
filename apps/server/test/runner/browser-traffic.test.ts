@@ -529,6 +529,22 @@ test("a Chrome that can't be reached again: the guard isn't ready and says why; 
   expect(r.sockets).toHaveLength(1);
 });
 
+test("a connection that opened where Chrome is slow to tell of its tabs is slow, not down: Chrome isn't restarted for it", async () => {
+  const r = reconnecting();
+  const cdp = r.sockets[0] as FakeCdp;
+  cdp.onopen?.();
+  const unanswered = r.c.guard(["hunter2-busy chrome"], 60_000, () => {}, 100);
+  expect(await unanswered.ready).toBe(false);
+  expect(unanswered.failure()).toEqual({ why: "slow" });
+  // Told of a tab, whose attach Chrome doesn't answer in time: the same.
+  cdp.event("Target.targetCreated", { targetInfo: { targetId: "t-page-1", type: "page", url: "" } });
+  cdp.reply(cdp.sent[0]?.id ?? 0);
+  const attaching = r.c.guard(["hunter2-busy chrome"], 60_000, () => {}, 100);
+  expect(await attaching.ready).toBe(false);
+  expect(attaching.failure()).toEqual({ why: "slow" });
+  r.c.close();
+});
+
 test("a socket that opens but where Chrome tells of no tab isn't a guard: nothing would be paused", async () => {
   const r = reconnecting();
   r.open([]);

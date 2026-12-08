@@ -4660,8 +4660,9 @@ export class BrowserManager {
    * releases it when the fill is refused.
    */
   private async guardBeforeTyping(session: Session, value: string): Promise<{ release(): void } | BrowserAnswer> {
-    const counter = session.chrome ? this.counters.get(session.chrome) : undefined;
-    if (!counter) return NO_GUARD;
+    const chrome = session.chrome;
+    const counter = chrome ? this.counters.get(chrome) : undefined;
+    if (!chrome || !counter) return NO_GUARD;
     const guard = counter.guard([value], GET_GUARD_MS, () => {
       session.guardBlocked = true;
       this.opts.log(`the browser of ${session.name} stopped a page sending a typed password in an address`);
@@ -4672,8 +4673,8 @@ export class BrowserManager {
     this.opts.log(
       `the browser of ${session.name}: a password wasn't typed, its guard wasn't ready (${[failure?.why, failure?.detail].filter(Boolean).join(", ")})`,
     );
-    const chrome = session.chrome;
-    if (failure?.why !== "down" || !chrome) return refused("unguarded", UNGUARDED);
+    // Only the Chrome this guard was for: one started meanwhile (moved to a desktop, started again) isn't restarted.
+    if (failure?.why !== "down" || session.chrome !== chrome) return refused("unguarded", UNGUARDED);
     const onDesktop = chrome.display !== undefined;
     await this.ensureOwnChrome(session.agent, session, onDesktop, session.allowed ?? [], false, undefined, true);
     return refused("browser_restarted", BROWSER_RESTARTED);

@@ -128,9 +128,9 @@ interface Guard {
 }
 
 /**
- * Why a guard isn't ready. `down`: the connection to Chrome closed and couldn't be made again in time; `slow`: Chrome
- * didn't answer in time; `refused`: a target still there can't be paused. `detail` is for the log: the target's type
- * and Chrome's error, never an address.
+ * Why a guard isn't ready. `down`: the connection to Chrome closed and couldn't be made again in time, or Chrome has
+ * no tab; `slow`: Chrome didn't answer in time over an open connection; `refused`: a target still there can't be
+ * paused. `detail` is for the log: the target's type and Chrome's error, never an address.
  */
 export interface GuardFailure {
   why: "down" | "slow" | "refused";
@@ -531,7 +531,8 @@ export function countChromeTraffic(
       if (!isAttached()) await within(attached);
       // With no tab or frame of ours attached, nothing would be paused.
       if (!isAttached() || framed.size === 0) {
-        if (Date.now() >= deadline) return { why: "down" };
+        // A connection that opened, where Chrome hasn't told of its targets yet, is a busy Chrome: not restarted.
+        if (Date.now() >= deadline) return { why: socket && connectedAt > 0 && !isAttached() ? "slow" : "down" };
         await within(new Promise((r) => setTimeout(r, GUARD_RECONNECT_MS)));
         continue;
       }
