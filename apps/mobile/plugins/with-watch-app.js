@@ -15,7 +15,8 @@ const { withDangerousMod, withXcodeProject } = require("expo/config-plugins");
  * Their Info.plist and entitlements are written here, from the app's version, build number and bundle id, so a store
  * build and a preview build each carry their own. The two share a keychain group (`<bundle id>.watch`): the session the
  * iPhone hands over (WatchConnectivity, modules/watch-link) and the last snapshot, which the complications draw.
- * Signing is the iPhone app's: automatic, with the team from APPLE_TEAM_ID.
+ * Signing is the iPhone app's: automatic, with the team from APPLE_TEAM_ID. EAS signs with its own profiles instead,
+ * one per target it is told about, so the two are listed for it too (`withWatchEas`).
  */
 const APP = "AgentesWatch";
 const WIDGETS = "AgentesWatchWidgets";
@@ -410,4 +411,36 @@ const withWatchTargets = (config) =>
     return cfg;
   });
 
-module.exports = (config) => withWatchTargets(withWatchFiles(config));
+/**
+ * The two targets in EAS's list of app extensions (`extra.eas.build.experimental.ios.appExtensions`), where expo-widgets
+ * and the share extension list theirs. An EAS build signs only the targets on that list, each with a profile it makes
+ * for that bundle id; one left off keeps a signature of its own and the archive fails with "Embedded binary is not
+ * signed with the same certificate as the parent app". The complications sit inside the watch app, so that is their
+ * parent. Their shared keychain group needs no capability on the App ID, so they ask for no entitlements here.
+ */
+function withWatchEas(config) {
+  const bundle = config.ios?.bundleIdentifier ?? "chat.agentes.app";
+  config.extra ??= {};
+  config.extra.eas ??= {};
+  config.extra.eas.build ??= {};
+  config.extra.eas.build.experimental ??= {};
+  config.extra.eas.build.experimental.ios ??= {};
+  config.extra.eas.build.experimental.ios.appExtensions ??= [];
+  const list = config.extra.eas.build.experimental.ios.appExtensions;
+  const targets = [
+    { targetName: APP, bundleIdentifier: `${bundle}.watchkitapp`, parentBundleIdentifier: bundle, entitlements: {} },
+    {
+      targetName: WIDGETS,
+      bundleIdentifier: `${bundle}.watchkitapp.widgets`,
+      parentBundleIdentifier: `${bundle}.watchkitapp`,
+      entitlements: {},
+    },
+  ];
+  for (const target of targets) {
+    if (!list.some((e) => e.targetName === target.targetName)) list.push(target);
+  }
+  return config;
+}
+
+module.exports = (config) => withWatchTargets(withWatchFiles(withWatchEas(config)));
+module.exports.withWatchEas = withWatchEas;
