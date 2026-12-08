@@ -252,6 +252,8 @@ export interface FakeState {
     plan?: ViewPlan;
     /** A secret view's page; each of its sends ends the page, as the server's does. */
     secret?: ViewSecret;
+    /** Keeping an answered request's value in the Vault fails, after it reached the agent. */
+    vaultFails?: boolean;
     /** The link was opened before. */
     opened?: boolean;
     ended?: boolean;
@@ -1959,7 +1961,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           const v = page(session);
           if (!v.secret?.request) throw new ApiError(403, "view.not_allowed", "This page takes no secret");
           v.ended = true;
-          return { saved: Boolean(input.keep) };
+          return { saved: Boolean(input.keep) && !v.vaultFails };
         },
         declineSecret: async (session) => {
           log("views.declineSecret");

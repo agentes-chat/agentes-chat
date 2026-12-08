@@ -2655,6 +2655,7 @@
           "request": "{{agent}} memintanya. Langsung ke komputernya, tidak pernah lewat obrolan."
         },
         "usedBy": "Dipakai oleh {{agents}}",
+        "replaces": "Ini menggantikan yang sudah ada di Vault. Siapa yang boleh memakainya tetap sama.",
         "scope": {
           "personal": "Hanya saya",
           "team": "Tim saya"
@@ -2665,7 +2666,8 @@
         "notNow": "Nanti saja",
         "done": {
           "saved": "Tersimpan di Vault",
-          "sent": "Terkirim ke {{agent}}"
+          "sent": "Terkirim ke {{agent}}",
+          "notSaved": "Tidak tersimpan di Vault."
         },
         "back": "Kembali ke {{surface}}"
       },

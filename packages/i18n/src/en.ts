@@ -3048,6 +3048,8 @@ export const en = {
         },
         /** {{agents}} names the agents that may use it. */
         usedBy: "Used by {{agents}}",
+        /** Saving replaces a value already in the Vault under the same name, or the same login. */
+        replaces: "This replaces the one already in the Vault. Who can use it stays the same.",
         scope: {
           personal: "Only me",
           team: "My team",
@@ -3060,6 +3062,8 @@ export const en = {
           saved: "Saved in the Vault",
           /** {{agent}} is the agent that asked for it. */
           sent: "Sent to {{agent}}",
+          /** Under "Sent to {{agent}}": the agent has it, but keeping it in the Vault too failed. */
+          notSaved: "It wasn't saved in the Vault.",
         },
         /** {{surface}} is the chat app's name. */
         back: "Back to {{surface}}",

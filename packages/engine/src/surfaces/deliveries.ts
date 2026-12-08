@@ -217,6 +217,27 @@ export async function surfaceConversation(
   return { userId: latest.userId, linkId: via.linkId };
 }
 
+/**
+ * The linked person who reads what a run posts on the surface: the one whose surface message it answers, or, for what
+ * it posts later by itself, the one whose conversation here is on the surface now, unless another member started the
+ * run. Null for any other run.
+ */
+export async function surfaceReaderOfRun(
+  db: Executor,
+  orgId: string,
+  runId: string,
+  channelId: string,
+): Promise<{ userId: string; linkId: string } | null> {
+  const turn = await surfaceOfRun(db, orgId, runId);
+  if (turn) return turn;
+  // Every message posted so far counts: the newest id there can be stands for "now".
+  const now = { id: "ffffffff-ffff-ffff-ffff-ffffffffffff", channelId, createdAt: new Date() };
+  const place = await surfaceConversation(db, orgId, now);
+  // As `queueSurfaceDelivery` keeps it: what a run another member started posts here stays in the app.
+  if (!place || (await startedByAnother(db, orgId, runId, place.userId))) return null;
+  return place;
+}
+
 /** Whether a person other than `userId` started the run, or created the routine it runs for. */
 export async function startedByAnother(db: Executor, orgId: string, runId: string, userId: string): Promise<boolean> {
   const authority = await runAuthorityById(db, orgId, runId);

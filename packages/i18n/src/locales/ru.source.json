@@ -6778,6 +6778,9 @@
   "surface.view.secret.usedBy": {
     "value": "Used by {{agents}}"
   },
+  "surface.view.secret.replaces": {
+    "value": "This replaces the one already in the Vault. Who can use it stays the same."
+  },
   "surface.view.secret.scope.personal": {
     "value": "Only me"
   },
@@ -6801,6 +6804,9 @@
   },
   "surface.view.secret.done.sent": {
     "value": "Sent to {{agent}}"
+  },
+  "surface.view.secret.done.notSaved": {
+    "value": "It wasn't saved in the Vault."
   },
   "surface.view.secret.back": {
     "value": "Back to {{surface}}"

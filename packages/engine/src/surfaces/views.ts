@@ -15,7 +15,7 @@ import { billingHold } from "../standing";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { VAULT_LIMITS, type VaultScope } from "../vault/service";
 import { SEND_VIEW_LINK_TOOL, surfaceAllowed, surfaceOn } from "./config";
-import { startedByAnother, surfaceConversation, surfaceOfRun } from "./deliveries";
+import { surfaceReaderOfRun } from "./deliveries";
 
 /**
  * Pages of ours that open from a link in the outside chat, each built for one view (ADR 0187 §12): an agent's live
@@ -99,7 +99,7 @@ type ViewSubject =
   /** `requestId`: the agent's request it answers; null for one that saves to the Vault. */
   | { kind: "secret"; title: string; requestId: string | null };
 
-const gone = () => new NotFoundError("This link ran out. Ask for a new one in the chat.", "view.gone");
+export const viewGone = () => new NotFoundError("This link ran out. Ask for a new one in the chat.", "view.gone");
 
 const grantOf = (stored: unknown): ViewGrant | null => {
   const v = (stored ?? {}) as Partial<ViewGrant>;
@@ -213,28 +213,12 @@ export function viewTitle(locale: AppLocale, subject: ViewSubject): string {
 
 // ── Asked for by the right hand ───────────────────────────────────────────────
 
-/**
- * The linked person a run of the right hand may send a view link to: the one whose surface message it answers, or,
- * for what it posts later by itself, the one whose conversation here is on the surface now, unless another member
- * started the run. Null for any other run.
- */
-async function viewReader(ctx: ToolContext): Promise<{ userId: string; linkId: string } | null> {
-  const turn = await surfaceOfRun(ctx.db, ctx.orgId, ctx.runId);
-  if (turn) return turn;
-  // Every message posted so far counts: the newest id there can be stands for "now".
-  const now = { id: "ffffffff-ffff-ffff-ffff-ffffffffffff", channelId: ctx.channelId, createdAt: new Date() };
-  const place = await surfaceConversation(ctx.db, ctx.orgId, now);
-  // As `queueSurfaceDelivery` keeps it: what a run another member started posts here stays in the app.
-  if (!place || (await startedByAnother(ctx.db, ctx.orgId, ctx.runId, place.userId))) return null;
-  return place;
-}
-
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
 async function requestView(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutput> {
   const surface = surfaceOn();
   const refused = (content: string): ToolOutput => ({ content, isError: true });
-  const reader = surface ? await viewReader(ctx) : null;
+  const reader = surface ? await surfaceReaderOfRun(ctx.db, ctx.orgId, ctx.runId, ctx.channelId) : null;
   if (!surface || !reader) {
     return refused(
       "Nobody reads this conversation on an outside chat right now, so no link is sent. In the app the person opens the screen, the board or the task themselves: say where it is.",
@@ -609,12 +593,12 @@ export async function openSurfaceView(
     if (before) {
       throw new ConflictError("This link was already opened. Ask for a new one in the chat.", "view.opened");
     }
-    throw gone();
+    throw viewGone();
   }
   const subject = await standing(db, opened.grant);
   if (!subject) {
     await db.delete(verifications).where(eq(verifications.identifier, sessionId(secret)));
-    throw gone();
+    throw viewGone();
   }
   return { session: secret, view: await infoOf(db, { ...opened.grant, expiresAt: opened.expiresAt, subject }) };
 }
@@ -630,7 +614,7 @@ export async function surfaceViewSession(db: Database, secret: string): Promise<
     .where(and(eq(verifications.identifier, sessionId(secret)), gt(verifications.expiresAt, new Date())));
   const grant = storedGrant(row?.value);
   const subject = grant ? await standing(db, grant) : null;
-  if (!row || !grant || !subject) throw gone();
+  if (!row || !grant || !subject) throw viewGone();
   return { ...grant, expiresAt: row.expiresAt, subject };
 }
 
@@ -683,6 +667,11 @@ export interface SurfaceViewSecret {
         canTeam: boolean;
         /** The agents that may use it, by name. */
         agents: string[];
+        /**
+         * Saving replaces a value already in the Vault (the same key name, or the same login with the draft's
+         * username, in the draft's scope), whose access stays as it is.
+         */
+        replaces: boolean;
       })
     | null;
   /** The agent's request the page answers. */
@@ -712,12 +701,15 @@ export async function viewSecretPage(db: Database, session: SurfaceViewSession):
   const { draft } = session;
   if (draft) {
     const membership = await getMembership(db, session.userId, session.orgId);
+    const { draftItem } = await import("./secret-view");
+    const ownerUserId = draft.scope === "personal" ? session.userId : null;
     const { agentIds, ...rest } = draft;
     return {
       draft: {
         ...rest,
         canTeam: Boolean(membership && can(membership, "manage_credentials")),
         agents: await namesOf(agentIds),
+        replaces: Boolean(await draftItem(db, session.orgId, ownerUserId, draft, draft.username)),
       },
       request: null,
       agent: null,
@@ -729,12 +721,19 @@ export async function viewSecretPage(db: Database, session: SurfaceViewSession):
     .select()
     .from(secretRequests)
     .where(and(eq(secretRequests.orgId, session.orgId), eq(secretRequests.id, session.targetId)));
-  if (!row) throw gone();
+  if (!row) throw viewGone();
   const [agent] = await namesOf([row.agentId]);
   return { draft: null, request: secretRequestView(row), agent: agent ?? null, ...back };
 }
 
-/** Ends a page's session: a secret view's page takes one answer. */
-export async function endSurfaceView(db: Executor, secret: string): Promise<void> {
-  await db.delete(verifications).where(eq(verifications.identifier, sessionId(secret)));
+/**
+ * Ends a page's session: a secret view's page takes one answer. False when it had already ended, so a write made under
+ * the same transaction can be the only one: a second answer waits on this row, then finds it gone.
+ */
+export async function endSurfaceView(db: Executor, secret: string): Promise<boolean> {
+  const ended = await db
+    .delete(verifications)
+    .where(and(eq(verifications.identifier, sessionId(secret)), gt(verifications.expiresAt, new Date())))
+    .returning({ id: verifications.id });
+  return ended.length > 0;
 }

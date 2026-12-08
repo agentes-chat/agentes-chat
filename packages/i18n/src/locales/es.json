@@ -2839,6 +2839,7 @@
           "request": "{{agent}} lo pidió. Va directo a su computadora, nunca por el chat."
         },
         "usedBy": "Lo usa {{agents}}",
+        "replaces": "Esto reemplaza el que ya está en el Vault. Quién puede usarlo no cambia.",
         "scope": {
           "personal": "Solo yo",
           "team": "Mi equipo"
@@ -2849,7 +2850,8 @@
         "notNow": "Ahora no",
         "done": {
           "saved": "Guardado en el Vault",
-          "sent": "Enviado a {{agent}}"
+          "sent": "Enviado a {{agent}}",
+          "notSaved": "No se guardó en el Vault."
         },
         "back": "Volver a {{surface}}"
       },

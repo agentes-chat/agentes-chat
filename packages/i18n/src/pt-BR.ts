@@ -2893,6 +2893,7 @@ export const ptBR = {
           request: "{{agent}} pediu. Vai direto para o computador dele, nunca pela conversa.",
         },
         usedBy: "Usado por {{agents}}",
+        replaces: "Isto substitui o que já está no Cofre. Quem pode usar continua igual.",
         scope: {
           personal: "Só eu",
           team: "Minha equipe",
@@ -2904,6 +2905,7 @@ export const ptBR = {
         done: {
           saved: "Salvo no Cofre",
           sent: "Enviado para {{agent}}",
+          notSaved: "Não foi salvo no Cofre.",
         },
         back: "Voltar ao {{surface}}",
       },

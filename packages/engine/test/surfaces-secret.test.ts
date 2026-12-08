@@ -201,22 +201,46 @@ describe("a page for the Vault", () => {
     expect(JSON.stringify(await f.db.select().from(vaultItems))).not.toContain(VALUE);
   });
 
-  test("saving the same key again replaces its value", async () => {
+  test("saving the same key again replaces its value, says so, and grants no agent the first save didn't", async () => {
     await start();
     await link();
-    const save = async (inboundId: string, value: string) => {
-      const { delivery } = await asked({ kind: "key", keyName: "MY_OPENAI_API_KEY" }, inboundId);
+    const save = async (inboundId: string, value: string, agents?: string[]) => {
+      const { delivery } = await asked(
+        { kind: "key", keyName: "MY_OPENAI_API_KEY", ...(agents ? { agents } : {}) },
+        inboundId,
+      );
       await f.db.delete(surfaceDeliveries);
       const opened = await openSurfaceView(f.db, tokenOf(delivery?.views[0]?.url ?? ""));
       const session = await surfaceViewSession(f.db, opened.session);
+      const page = await viewSecretPage(f.db, session);
       await saveViewSecret(vaultDeps(), opened.session, session, { value });
       await f.db.delete(surfaceDeliveries);
+      return page.draft?.replaces;
     };
-    await save("in-1", VALUE);
-    await save("in-2", "sk-test-FAKE-newer-9876543210");
+    expect(await save("in-1", VALUE)).toBe(false);
+    const [first] = await f.db.select().from(vaultItems);
+    // Asked again for another agent too (an injected turn could ask that): the page replaces, and access stays.
+    expect(await save("in-2", "sk-test-FAKE-newer-9876543210", ["dev"])).toBe(true);
     const items = await f.db.select().from(vaultItems);
     expect(items).toHaveLength(1);
+    expect(items[0]?.agentIds).toEqual(first?.agentIds ?? []);
+    expect(items[0]?.agentIds).not.toContain(f.agent.id);
     expect(await openItemValue(vaultDeps(), items[0] as (typeof items)[number])).toBe("sk-test-FAKE-newer-9876543210");
+  });
+
+  test("two answers sent at once on one page: one is saved, the other finds the page gone", async () => {
+    await start();
+    await link();
+    const { delivery } = await asked({ kind: "key", keyName: "MY_OPENAI_API_KEY" });
+    const opened = await openSurfaceView(f.db, tokenOf(delivery?.views[0]?.url ?? ""));
+    const session = await surfaceViewSession(f.db, opened.session);
+    const both = await Promise.all(
+      [VALUE, "sk-test-FAKE-second-1111111111"].map((value) =>
+        codeOf(saveViewSecret(vaultDeps(), opened.session, session, { value })),
+      ),
+    );
+    expect(both.sort()).toEqual(["ok", "view.gone"]);
+    expect(await f.db.select().from(vaultItems)).toHaveLength(1);
   });
 });
 

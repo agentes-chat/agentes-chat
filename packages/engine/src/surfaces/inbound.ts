@@ -189,6 +189,7 @@ export async function postFromSurface(deps: SurfaceInboundDeps, input: SurfacePo
           attachments,
           replyTo: await replyInDm(db, orgId, dm.id, input.replyTo),
           via,
+          keyHidden: found ? { name: found.name } : null,
         });
         await seen();
         return answer("queued", null);

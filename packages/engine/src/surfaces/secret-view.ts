@@ -1,14 +1,14 @@
 import type { PubSub } from "@agenteschat/adapters";
-import type { Database } from "@agenteschat/db";
+import type { Database, Executor } from "@agenteschat/db";
 import { ForbiddenError } from "../errors";
+import { publishVaultChanged } from "../events";
 import type { SandboxDeps } from "../sandbox";
 import { declineSecret, deliverSecret } from "../secrets";
-import { accessView } from "../vault/access";
 import { createVaultItem, keyWithName, sameLogin, updateVaultItem } from "../vault/items";
 import { saveSecretRequestToVault } from "../vault/requests";
 import type { VaultDeps, VaultScope } from "../vault/service";
 import { tellSurfaceSecretSaved } from "./deliveries";
-import { endSurfaceView, type SurfaceViewSession } from "./views";
+import { endSurfaceView, type SecretDraft, type SurfaceViewSession, viewGone } from "./views";
 
 /**
  * What a secret view's page (ADR 0187 §12) does with the value typed there: it goes into the Vault, sealed as every
@@ -28,6 +28,21 @@ export interface ViewSecretInput {
   scope?: VaultScope;
 }
 
+/**
+ * The built-in item a draft names in a scope, which saving replaces: the key of the same name, or the login for the
+ * same site and username.
+ */
+export const draftItem = (
+  db: Executor,
+  orgId: string,
+  ownerUserId: string | null,
+  draft: SecretDraft,
+  username: string | null,
+) =>
+  draft.kind === "key"
+    ? keyWithName(db, orgId, ownerUserId, draft.keyName ?? "")
+    : sameLogin(db, orgId, ownerUserId, draft.website ?? "", username);
+
 /** Saves the value typed on a page asked for the Vault, as the login or key its draft names. Never returns it. */
 export async function saveViewSecret(
   deps: VaultDeps,
@@ -37,35 +52,29 @@ export async function saveViewSecret(
 ): Promise<{ title: string; keyHint: string | null }> {
   const { draft } = session;
   if (!draft) throw notAllowed();
-  const { db } = deps;
   const { userId, orgId } = session;
   const scope = input.scope ?? draft.scope;
   const ownerUserId = scope === "personal" ? userId : null;
   const username = input.username !== undefined ? input.username.trim() || null : draft.username;
-  // Saving the same key name, or the same login, again replaces its value, as the request card's save does.
-  const existing =
-    draft.kind === "key"
-      ? await keyWithName(db, orgId, ownerUserId, draft.keyName ?? "")
-      : await sameLogin(db, orgId, ownerUserId, draft.website ?? "", username);
-  const item = existing
-    ? await updateVaultItem(deps, userId, orgId, existing.id, {
-        secret: input.value,
-        access: {
-          ...accessView(existing, existing.ownerUserId),
-          agentIds: [...new Set([...existing.agentIds, ...draft.agentIds])],
-        },
-      })
-    : await createVaultItem(deps, userId, orgId, {
-        kind: draft.kind,
-        scope,
-        title: draft.title,
-        ...(draft.website ? { website: draft.website } : {}),
-        ...(username ? { username } : {}),
-        ...(draft.keyName ? { keyName: draft.keyName } : {}),
-        secret: input.value,
-        access: { everyone: scope === "team", roleIds: [], userIds: [], allAgents: false, agentIds: draft.agentIds },
-      });
-  await endSurfaceView(db, secret);
+  const item = await deps.db.transaction(async (tx) => {
+    if (!(await endSurfaceView(tx, secret))) throw viewGone();
+    // Published once committed, below: a client told sooner could read the Vault as it was.
+    const d = { ...deps, db: tx, pubsub: undefined };
+    const existing = await draftItem(tx, orgId, ownerUserId, draft, username);
+    // Replacing a saved value keeps who may use it: the page says it replaces, and grants nobody new.
+    if (existing) return updateVaultItem(d, userId, orgId, existing.id, { secret: input.value });
+    return createVaultItem(d, userId, orgId, {
+      kind: draft.kind,
+      scope,
+      title: draft.title,
+      ...(draft.website ? { website: draft.website } : {}),
+      ...(username ? { username } : {}),
+      ...(draft.keyName ? { keyName: draft.keyName } : {}),
+      secret: input.value,
+      access: { everyone: scope === "team", roleIds: [], userIds: [], allAgents: false, agentIds: draft.agentIds },
+    });
+  });
+  await publishVaultChanged(deps.pubsub, orgId);
   await tellSurfaceSecretSaved(deps, orgId, { id: session.linkId, userId }, item.title);
   return { title: item.title, keyHint: item.keyHint };
 }

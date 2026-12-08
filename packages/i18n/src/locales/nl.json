@@ -2751,6 +2751,7 @@
           "request": "{{agent}} vroeg erom. Het gaat rechtstreeks naar zijn computer, nooit via de chat."
         },
         "usedBy": "Gebruikt door {{agents}}",
+        "replaces": "Dit vervangt de waarde die al in de Vault staat. Wie hem mag gebruiken, blijft hetzelfde.",
         "scope": {
           "personal": "Alleen ik",
           "team": "Mijn team"
@@ -2761,7 +2762,8 @@
         "notNow": "Niet nu",
         "done": {
           "saved": "Opgeslagen in de Vault",
-          "sent": "Gestuurd naar {{agent}}"
+          "sent": "Gestuurd naar {{agent}}",
+          "notSaved": "Niet in de Vault opgeslagen."
         },
         "back": "Terug naar {{surface}}"
       },

@@ -128,7 +128,8 @@ export function ViewPage({ task, paid = false }: { task?: string; paid?: boolean
   if (!view || !api || !session) return <Said title={t("surface.view.opening")} busy />;
   // A plan's page and a secret's are one step each, in the sign-in screen's look: no bar.
   if (view.kind === "plan") return <PlanView api={api} paid={paid} onError={failed} />;
-  if (view.kind === "secret") return <SecretView api={api} orgId={view.orgId} onError={failed} />;
+  if (view.kind === "secret")
+    return <SecretView api={api} orgId={view.orgId} orgName={view.orgName} onError={failed} />;
 
   return (
     <div className="sv" data-view={view.kind}>

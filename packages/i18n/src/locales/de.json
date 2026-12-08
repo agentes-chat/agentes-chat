@@ -2754,6 +2754,7 @@
           "request": "{{agent}} hat danach gefragt. Es geht direkt auf seinen Computer, nie durch den Chat."
         },
         "usedBy": "Genutzt von {{agents}}",
+        "replaces": "Das ersetzt den Wert, der schon im Vault ist. Wer ihn nutzen darf, bleibt gleich.",
         "scope": {
           "personal": "Nur ich",
           "team": "Mein Team"
@@ -2764,7 +2765,8 @@
         "notNow": "Jetzt nicht",
         "done": {
           "saved": "Im Vault gespeichert",
-          "sent": "An {{agent}} gesendet"
+          "sent": "An {{agent}} gesendet",
+          "notSaved": "Nicht im Vault gespeichert."
         },
         "back": "Zurück zu {{surface}}"
       },

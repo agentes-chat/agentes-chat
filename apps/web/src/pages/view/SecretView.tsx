@@ -1,4 +1,5 @@
 import { ApiError } from "@agenteschat/client";
+import { hostOf } from "@agenteschat/client/lib/import/shared";
 import { sealSecret, secretAad } from "@agenteschat/client/lib/secret-box";
 import { secretValueProblem } from "@agenteschat/client/lib/secret-requests";
 import type { ViewApi, ViewSecret, ViewSecretValue } from "@agenteschat/client/lib/surface-view";
@@ -21,16 +22,19 @@ type Scope = "personal" | "team";
 export function SecretView({
   api,
   orgId,
+  orgName,
   onError,
 }: {
   api: ViewApi;
   /** The workspace the request is bound to, in the sealed box's AAD. */
   orgId: string;
+  /** Whose Vault or agent it goes to, for a person in several workspaces. */
+  orgName: string;
   onError: (error: unknown) => void;
 }) {
   const { t } = useTranslation();
   const page = useQuery({ queryKey: ["surface-view", "data", "secret"], queryFn: api.secret, retry: false });
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<Done | null>(null);
   const { error } = page;
   useEffect(() => {
     if (error) onError(error);
@@ -40,7 +44,7 @@ export function SecretView({
   if (done && data) {
     const back = data.backUrl && data.surface;
     return (
-      <Said title={done}>
+      <Said title={done.title} lead={done.lead}>
         {back ? (
           <Button variant="primary" size="lg" block onClick={() => navigateAway(data.backUrl)}>
             {t("surface.view.secret.back", { surface: data.surface })}
@@ -59,20 +63,27 @@ export function SecretView({
       </Said>
     );
   }
-  return <SecretForm api={api} orgId={orgId} data={data} onDone={setDone} onError={onError} />;
+  return <SecretForm api={api} orgId={orgId} orgName={orgName} data={data} onDone={setDone} onError={onError} />;
+}
+
+interface Done {
+  title: string;
+  lead?: string;
 }
 
 function SecretForm({
   api,
   orgId,
+  orgName,
   data,
   onDone,
   onError,
 }: {
   api: ViewApi;
   orgId: string;
+  orgName: string;
   data: ViewSecret;
-  onDone: (title: string) => void;
+  onDone: (done: Done) => void;
   onError: (error: unknown) => void;
 }) {
   const { t } = useTranslation();
@@ -97,17 +108,19 @@ function SecretForm({
   const send = useMutation({
     meta: { silent: true },
     gcTime: 0,
-    mutationFn: async (typed: string): Promise<string> => {
+    mutationFn: async (typed: string): Promise<Done> => {
       const kept: ViewSecretValue = { value: typed, ...(login ? { username } : {}), scope };
       if (draft) {
         await api.saveSecret(kept);
-        return t("surface.view.secret.done.saved");
+        return { title: t("surface.view.secret.done.saved") };
       }
       if (!request?.publicKey) throw new ApiError(404, "view.gone", "");
       const aad = secretAad({ requestId: request.id, orgId, name: request.name, target: request.target });
       const box = await sealSecret(request.publicKey, typed, aad);
-      await api.answerSecret({ box, ...(savable && keep ? { keep: kept } : {}) });
-      return t("surface.view.secret.done.sent", { agent });
+      const keeps = savable && keep;
+      const { saved } = await api.answerSecret({ box, ...(keeps ? { keep: kept } : {}) });
+      const title = t("surface.view.secret.done.sent", { agent });
+      return keeps && !saved ? { title, lead: t("surface.view.secret.done.notSaved") } : { title };
     },
     onSuccess: (said) => {
       setValue("");
@@ -135,12 +148,23 @@ function SecretForm({
     send.mutate(value, { onSettled: () => send.reset() });
   };
 
-  const lead = draft ? t("surface.view.secret.lead.vault") : t("surface.view.secret.lead.request", { agent });
+  // A request leads with the agent's own words, as the app's card does, and says who asked under the form.
+  const lead = draft ? t("surface.view.secret.lead.vault") : request?.purpose || undefined;
   const valueLabel = login ? t("vault.field.password") : t("vault.field.value");
+  // Which workspace, and where it will be typed: the site, or the file on the agent's computer.
+  const where = [
+    orgName,
+    hostOf(draft?.website ?? request?.site ?? ""),
+    request?.target.kind === "file" ? request.target.path : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  // Typing another username saves a login of its own, so the line holds only for the one the draft names.
+  const replaces = Boolean(draft?.replaces) && (!login || username.trim() === (draft?.username ?? ""));
   return (
     <Said title={t("surface.view.title.secret", { title })} lead={lead}>
       <form className="sv-secret" onSubmit={submit} noValidate>
-        {draft?.website && <p className="sv-secret__site">{new URL(draft.website).host}</p>}
+        {where && <p className="sv-secret__site">{where}</p>}
         {login && (
           <Field label={t("vault.field.username")}>
             <Input
@@ -191,9 +215,15 @@ function SecretForm({
             ]}
           />
         )}
-        {draft && draft.agents.length > 0 && (
-          <p className="sv-secret__note">{t("surface.view.secret.usedBy", { agents: draft.agents.join(", ") })}</p>
+        {replaces ? (
+          <p className="sv-secret__note">{t("surface.view.secret.replaces")}</p>
+        ) : (
+          draft &&
+          draft.agents.length > 0 && (
+            <p className="sv-secret__note">{t("surface.view.secret.usedBy", { agents: draft.agents.join(", ") })}</p>
+          )
         )}
+        {request && <p className="sv-secret__note">{t("surface.view.secret.lead.request", { agent })}</p>}
         {savable && (
           <div className="sv-secret__keep">
             <Checkbox id={keepId} checked={keep} disabled={busy} onCheckedChange={setKeep} />

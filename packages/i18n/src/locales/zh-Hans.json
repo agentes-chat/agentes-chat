@@ -2655,6 +2655,7 @@
           "request": "{{agent}} 请求了它。直接发送到它的电脑，不经过聊天。"
         },
         "usedBy": "使用者：{{agents}}",
+        "replaces": "这会替换 Vault 中已有的值。谁可以使用它保持不变。",
         "scope": {
           "personal": "仅我自己",
           "team": "我的团队"
@@ -2665,7 +2666,8 @@
         "notNow": "暂不",
         "done": {
           "saved": "已保存到 Vault",
-          "sent": "已发送给 {{agent}}"
+          "sent": "已发送给 {{agent}}",
+          "notSaved": "没有保存到 Vault。"
         },
         "back": "返回 {{surface}}"
       },

@@ -2746,6 +2746,7 @@
           "request": "{{agent}} bunu istedi. Doğrudan onun bilgisayarına gider, asla sohbetten geçmez."
         },
         "usedBy": "Kullananlar: {{agents}}",
+        "replaces": "Bu, Vault'taki mevcut değerin yerine geçer. Kimin kullanabileceği aynı kalır.",
         "scope": {
           "personal": "Yalnızca ben",
           "team": "Ekibim"
@@ -2756,7 +2757,8 @@
         "notNow": "Şimdi değil",
         "done": {
           "saved": "Vault'a kaydedildi",
-          "sent": "Gönderildi: {{agent}}"
+          "sent": "Gönderildi: {{agent}}",
+          "notSaved": "Vault'a kaydedilmedi."
         },
         "back": "{{surface}} uygulamasına dön"
       },

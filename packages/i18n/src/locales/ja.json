@@ -2655,6 +2655,7 @@
           "request": "{{agent}}が求めています。チャットを通らず、そのコンピューターに直接届きます。"
         },
         "usedBy": "使うエージェント: {{agents}}",
+        "replaces": "Vaultにすでにあるものを置き換えます。使える人は変わりません。",
         "scope": {
           "personal": "自分だけ",
           "team": "チーム"
@@ -2665,7 +2666,8 @@
         "notNow": "今はしない",
         "done": {
           "saved": "Vaultに保存しました",
-          "sent": "{{agent}}に送信しました"
+          "sent": "{{agent}}に送信しました",
+          "notSaved": "Vaultには保存されませんでした。"
         },
         "back": "{{surface}}に戻る"
       },

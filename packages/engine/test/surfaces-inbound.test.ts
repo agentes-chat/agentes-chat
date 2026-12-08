@@ -426,3 +426,29 @@ test("a key pasted in the chat is taken out before the message is kept, and the 
   expect(kept.body).toBe("a sk-learn question");
   expect(kept.meta.keyHidden).toBeUndefined();
 });
+
+test("a key in a voice note's caption is taken out too, and its message says so once posted", async () => {
+  await link();
+  const key = ["sk", "proj", "4fG7hJ2kL9mN1pQ5rS8tU3vW6xY0zA2bC4dE7fG9hJ1kL3mN5pQ"].join("-");
+  const v = voiceDeps();
+  const posted = await post(
+    {
+      inboundId: "voice-key",
+      text: `guarda ${key}`,
+      voice: { type: "audio/ogg", bytes: bytes(4000), durationMs: 2500 },
+    },
+    { voice: v },
+  );
+  expect(posted).toMatchObject({ status: "queued", keyHidden: true });
+  const [clip] = await f.db.select().from(voiceClips).where(eq(voiceClips.userId, f.owner.id));
+  expect(JSON.stringify(clip)).not.toContain(key);
+  await transcribeVoiceClip(v, clip?.id ?? "", { finalAttempt: false });
+  const [sent] = await f.db
+    .select()
+    .from(voiceClips)
+    .where(eq(voiceClips.id, clip?.id ?? ""));
+  const m = await messageOf(sent?.messageId ?? null);
+  expect(m.body).toStartWith("guarda •••");
+  expect(m.meta.keyHidden).toEqual({ name: "MY_OPENAI_API_KEY" });
+  expect(m.meta.via).not.toHaveProperty("keyHidden");
+});

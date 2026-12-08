@@ -98,6 +98,8 @@ export interface ViewSecret {
     canTeam: boolean;
     /** The agents that may use it, by name. */
     agents: string[];
+    /** Saving replaces a value already in the Vault, with the draft's username; its access stays as it is. */
+    replaces: boolean;
   } | null;
   request: SecretRequest | null;
   /** The agent that asked, by name. */

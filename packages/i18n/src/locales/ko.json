@@ -2655,6 +2655,7 @@
           "request": "{{agent}}이(가) 요청했어요. 대화를 거치지 않고 그 컴퓨터로 바로 가요."
         },
         "usedBy": "사용: {{agents}}",
+        "replaces": "Vault에 이미 있는 값을 바꿉니다. 사용할 수 있는 대상은 그대로입니다.",
         "scope": {
           "personal": "나만",
           "team": "내 팀"
@@ -2665,7 +2666,8 @@
         "notNow": "나중에",
         "done": {
           "saved": "Vault에 저장됨",
-          "sent": "{{agent}}에게 보냄"
+          "sent": "{{agent}}에게 보냄",
+          "notSaved": "Vault에는 저장되지 않았어요."
         },
         "back": "{{surface}}로 돌아가기"
       },

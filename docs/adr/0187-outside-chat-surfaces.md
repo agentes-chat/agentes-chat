@@ -393,7 +393,9 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
   The value is in the page's field, one TLS request body and the sealed row alone: never in a message, a tool's
   arguments or result, a prompt, a job, an audit line, an event, the chat app's thread or the service's tables. It
   opens within 10 minutes, once, and stays usable 10 minutes. Each answer ends its session (`endSurfaceView`), so a
-  page takes one. No table of its own: grants and sessions stay rows of `verifications`. Code: engine
+  page takes one: a Vault save deletes the session first, in the same transaction as its write, so a second answer
+  sent at once waits on that row and finds it gone. The page names the workspace, and for a request the agent's
+  purpose and the site or file it goes to, as the app's card does. No table of its own: grants and sessions stay rows of `verifications`. Code: engine
   `surfaces/views.ts` (grant, subject, `secretViewLinks`, `viewSecretPage`) and `surfaces/secret-view.ts` (the
   sends); server `GET /api/app/view/secret`, `POST /view/secret/vault`, `/answer`, `/decline` (30 sends per 10
   minutes per IP); web `pages/view/SecretView.tsx`.
@@ -402,7 +404,8 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
     is checked then by the Vault's own rules (an https site, a variable name), the agents by handle (default: the
     right hand), and the team's falls back to their own for someone without `manage_credentials`, which the result
     says. The grant holds that draft and never a value. The page saves it as that person (`createVaultItem`, or
-    `updateVaultItem` for the same key name or login, adding the draft's agents), and the right hand then says on the
+    `updateVaultItem` for the same key name or login, which changes the value alone and keeps who may use it; the page
+    says it replaces one, `replaces`), and the right hand then says on the
     surface that it is saved, by name (`surfaceSecretSaved`). It does not wake: the next message carries on.
   - *For an agent's request.* A `request_secret` card a surface delivery carries goes out with a `secret` view and
     `card: null`, in place of the link to the app, while the request waits on that person (`secretViewLinks`). The
@@ -412,7 +415,8 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
     gets the card and its link as before.
   - *A key pasted anyway.* `POST /messages` takes a key-shaped token out of the text before the message is kept
     (`looksLikeApiKey`, the composers' own detector, now in `@agenteschat/providers/key-shapes`): it is kept as "•••",
-    with `meta.keyHidden.name`, and the answer says `keyHidden: true`, so the service keeps nothing of the text either.
+    with `meta.keyHidden.name` (a voice note's caption too, carried in the clip's `via` until it is posted), and the
+    answer says `keyHidden: true`, so the service keeps nothing of the text either.
     The model reads a line that says so and offers the page. Passwords in plain words, and secrets in a voice note's
     words, have only the prompt's rule: never repeat or use one, offer the page, suggest deleting the message.
 

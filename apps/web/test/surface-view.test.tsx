@@ -346,6 +346,8 @@ test("a secret's page for the Vault: one password field, saved once, cleared, th
   expect(screen().getByRole("heading", { level: 1, name: "Type OpenAI key privately" })).toBeTruthy();
   expect(text()).toContain("It goes straight into the Vault, never through the chat.");
   expect(text()).toContain("Used by Ada, Atlas");
+  // Whose Vault: the workspace by name.
+  expect(text()).toContain("Acme");
   // A key: a password field the phone never offers to keep, and the team switch for someone who may.
   const field = document.querySelector("input[type=password]") as HTMLInputElement;
   expect(field.getAttribute("autocomplete")).toBe("off");
@@ -372,8 +374,11 @@ test("a secret's page for an agent's request: sealed to its computer, kept in th
     },
   };
   const view = viewState("secret", { view: viewOf("secret", { title: "Type Acme admin privately" }), secret: request });
-  const { state } = await open(view);
+  const { state } = await open({ ...view, vaultFails: true });
   expect(text()).toContain("Ada asked for it. It goes straight to its computer, never through the chat.");
+  // As the app's card: the agent's own words, the workspace, and the site it will be typed on.
+  expect(text()).toContain("Sign in to export the report");
+  expect(text()).toContain("Acme · acme.example.com");
   const field = document.querySelector("input[type=password]") as HTMLInputElement;
   // A site's password: the phone's password manager may fill it.
   expect(field.getAttribute("autocomplete")).toBe("current-password");
@@ -386,6 +391,8 @@ test("a secret's page for an agent's request: sealed to its computer, kept in th
   await settle(6);
   expect(calls(state, "views.answerSecret")).toEqual([[{ keep: true }]]);
   expect(screen().getByRole("heading", { level: 1, name: "Sent to Ada" })).toBeTruthy();
+  // The agent has it, but the Vault didn't keep it: the page says so.
+  expect(text()).toContain("It wasn't saved in the Vault.");
 
   cleanup();
   window.sessionStorage.clear();
@@ -396,6 +403,23 @@ test("a secret's page for an agent's request: sealed to its computer, kept in th
   await click(screen().getByRole("button", { name: "Not now" }));
   expect(calls(again.state, "views.declineSecret")).toHaveLength(1);
   expect(left).toEqual(["https://chat.example.com/open?text="]);
+});
+
+test("a page that replaces a saved value says so instead of who may use it, until another username is typed", async () => {
+  const draft = {
+    ...(SECRET_FOR_VAULT.draft as NonNullable<typeof SECRET_FOR_VAULT.draft>),
+    kind: "login" as const,
+    website: "https://acme.example.com",
+    username: "ada@example.com",
+    keyName: null,
+    replaces: true,
+  };
+  await open(viewState("secret", { secret: { ...SECRET_FOR_VAULT, draft } }));
+  expect(text()).toContain("This replaces the one already in the Vault. Who can use it stays the same.");
+  expect(text()).not.toContain("Used by");
+  await typeIn(screen().getByRole("textbox", { name: "Username" }) as HTMLInputElement, "other@example.com");
+  expect(text()).not.toContain("This replaces");
+  expect(text()).toContain("Used by Ada, Atlas");
 });
 
 test("the Vault's page offers no team switch to someone who can't manage credentials", async () => {
