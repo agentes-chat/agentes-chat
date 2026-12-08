@@ -71,6 +71,7 @@ import { notebookPrompt } from "./notebook";
 import { handoffGuidance, noticeForOthers, noticeText } from "./notices";
 import { openRequestsBlock, openRequestsOf } from "./open-requests";
 import { parkedOnBlock } from "./parked-asks";
+import { peopleHere, peoplePrompt } from "./people-here";
 import { reachNote, reachOf } from "./reach";
 import {
   answersForEveryone,
@@ -1082,7 +1083,7 @@ export async function buildRunContext(
     channel.kind === "dm" && !agentsDm && !background && !options.routine && trigger.authorUserId
       ? handedFor(db, run.orgId, agent.id, trigger.authorUserId).catch(() => [])
       : Promise.resolve([]);
-  const [names, members, zone, talks, personLines, origins, handedRows] = await Promise.all([
+  const [names, members, zone, talks, personLines, origins, handedRows, people] = await Promise.all([
     authorNames(db, history),
     caches.channelMembers.getOrLoad(`${run.orgId}:${run.channelId}`, () =>
       db
@@ -1133,6 +1134,7 @@ export async function buildRunContext(
     personNotes(db, run, trigger.authorUserId, { language: !background, style: !agentsDm }),
     originNotes(db, run.orgId, agent.id, run.channelId, history, trigger.authorUserId),
     handedHere,
+    options.team ? peopleHere(db, run.orgId, agent.id) : [],
   ]);
   // One statement, three parts: what agents already did in this thread (or DM, or code session, where the CLIs' own
   // calls of work count too, ADR 0215 §7), this agent's own work in other conversations the requester is in, and,
@@ -1344,6 +1346,7 @@ export async function buildRunContext(
           teamRows.filter((a) => a.id === agent.id || findsAgent(a, requester, viaAgent(talks))),
           agent.id,
         ),
+        peoplePrompt(people),
       ]
         .filter(Boolean)
         .join("\n\n")

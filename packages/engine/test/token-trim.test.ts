@@ -647,7 +647,13 @@ const ruleLines = (t: BrainTurn) =>
     ...new Set(
       `${t.system}\n${conversationOf(t)}`
         .split("\n")
-        .map((l) => l.replace(/^#+ /, "").trim())
+        // The day a DM last had a message ("# People here") is today's: the snapshot holds a stand-in.
+        .map((l) =>
+          l
+            .replace(/^#+ /, "")
+            .replace(/last message \d{4}-\d{2}-\d{2}/g, "last message <day>")
+            .trim(),
+        )
         // Where those sections come from (the line that names them, the choices line's own heading), not a rule.
         .filter(
           (l) =>
