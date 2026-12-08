@@ -245,6 +245,12 @@
   "tabs.withCount": {
     "value": "{{label}}, {{count}}"
   },
+  "dock.goTo": {
+    "value": "Go to"
+  },
+  "dock.goToWaiting": {
+    "value": "{{label}}, {{waiting}}"
+  },
   "home.greeting.morning": {
     "value": "Good morning, {{name}}"
   },
@@ -286,12 +292,6 @@
   },
   "approval.asksYou": {
     "value": "asks for your approval"
-  },
-  "approval.expiresIn": {
-    "value": {
-      "one": "expires in {{count}} min",
-      "other": "expires in {{count}} min"
-    }
   },
   "approval.refuse": {
     "value": "Decline"
@@ -343,6 +343,48 @@
   },
   "approval.sheet.nextTime": {
     "value": "Next time"
+  },
+  "approval.sheet.asks": {
+    "value": "{{name}} asks for your approval"
+  },
+  "approval.sheet.asksOther": {
+    "value": "{{name}} asks for approval"
+  },
+  "approval.sheet.asked": {
+    "value": "{{name}} asked for your approval"
+  },
+  "approval.sheet.askedOther": {
+    "value": "{{name}} asked for approval"
+  },
+  "approval.sheet.wholeEmail": {
+    "value": "See the whole email"
+  },
+  "approval.sheet.emailTitle": {
+    "value": "The email"
+  },
+  "approval.sheet.whenAsks": {
+    "value": "When {{name}} asks"
+  },
+  "approval.sheet.nextOnes": {
+    "value": "Applies to the next requests."
+  },
+  "approval.sheet.nextOnesLikeWorkspace": {
+    "value": "Same as the workspace. Applies to the next requests."
+  },
+  "approval.fromMailbox": {
+    "value": "from {{from}}"
+  },
+  "approval.details.does": {
+    "value": "What {{name}} will do"
+  },
+  "approval.details.exact": {
+    "value": "Only this once and with these values. The exact call: `{{call}}`"
+  },
+  "approval.details.from": {
+    "value": "Where it came from"
+  },
+  "approval.details.asked": {
+    "value": "Asked"
   },
   "approval.whyPlaceholderF": {
     "value": "Why? Optional, but {{name}} learns from it"
@@ -654,7 +696,7 @@
     "value": "New"
   },
   "new.chat": {
-    "value": "Chat with…"
+    "value": "Chat with"
   },
   "new.name": {
     "value": "Name"
@@ -1054,6 +1096,15 @@
   "chat.question.closed": {
     "value": "Closed without an answer."
   },
+  "chat.location.denied": {
+    "value": "Location wasn't allowed. Tap Share to allow it."
+  },
+  "chat.location.blocked": {
+    "value": "Location access is off. Turn it on in Settings."
+  },
+  "chat.location.off": {
+    "value": "Location is off on this device. Turn it on to share."
+  },
   "chat.approvalPreview": {
     "value": "Request to approve"
   },
@@ -1391,7 +1442,7 @@
     "value": "Tomorrow morning"
   },
   "remind.custom": {
-    "value": "Pick a time…"
+    "value": "Pick a time"
   },
   "remind.tomorrow": {
     "value": "Tomorrow"
@@ -1960,21 +2011,6 @@
   "agentEdit.keepEditing": {
     "value": "Keep editing"
   },
-  "newAgent.identityQuestion": {
-    "value": "Who is the agent?"
-  },
-  "newAgent.identityLead": {
-    "value": "Its name, how to call it in the chat, and its face."
-  },
-  "newAgent.handleMention": {
-    "value": "Mention @{{handle}} to call it."
-  },
-  "newAgent.handleFromName": {
-    "value": "In the chat: @{{handle}}. It comes from the name. You can change it."
-  },
-  "newAgent.handleFromNameEmpty": {
-    "value": "Its @ in the chat comes from the name."
-  },
   "newAgent.planHint": {
     "value": "Or connect your AI plan: {{name}} then thinks with it, without spending the key.",
     "female": "Or connect your AI plan: {{name}} then thinks with it, without spending the key."
@@ -2511,10 +2547,13 @@
     "value": "Recent"
   },
   "find.placeholder": {
-    "value": "Search chats, agents, messages"
+    "value": "Search people, agents, messages"
   },
   "find.actions": {
     "value": "Actions"
+  },
+  "find.people": {
+    "value": "People"
   },
   "find.agents": {
     "value": "Agents"
@@ -2630,6 +2669,9 @@
   "settingsSearch.words.start": {
     "value": "open, home, first screen"
   },
+  "settingsSearch.words.homeLayout": {
+    "value": "home, sections, hide, order, widgets, favorites"
+  },
   "settingsSearch.words.activity": {
     "value": "tools, what agents did"
   },
@@ -2704,6 +2746,45 @@
   },
   "settingsSearch.words.audit": {
     "value": "log, history"
+  },
+  "homeLayout.title": {
+    "value": "Customize Chats"
+  },
+  "homeLayout.top": {
+    "value": "At the top"
+  },
+  "homeLayout.field": {
+    "value": "{{name}}'s field"
+  },
+  "homeLayout.fieldHint": {
+    "value": "To talk to {{name}} under the title"
+  },
+  "homeLayout.parts": {
+    "value": "What shows"
+  },
+  "homeLayout.widgetsHint": {
+    "value": "Your agents' widgets"
+  },
+  "homeLayout.always": {
+    "value": "Always"
+  },
+  "homeLayout.hint": {
+    "value": "Hold the handle and drag to change the order. The list of chats always shows. Applies to this phone."
+  },
+  "homeLayout.reset": {
+    "value": "Back to default"
+  },
+  "homeLayout.move": {
+    "value": "Move {{name}}"
+  },
+  "homeLayout.hide": {
+    "value": "Hide from Chats"
+  },
+  "homeLayout.hidden": {
+    "value": "{{name}} is off Chats"
+  },
+  "homeLayout.options": {
+    "value": "{{name}} options"
   },
   "me.title": {
     "value": "You"
@@ -2964,7 +3045,7 @@
     "value": "You stay signed in to all of them. Each one's notices reach you here."
   },
   "me.addWorkspaceTeamShort": {
-    "value": "Join your team's server"
+    "value": "Sign in to a server"
   },
   "me.addWorkspaceTeamSubShort": {
     "value": "Address or the computer's QR code"
@@ -2973,19 +3054,34 @@
     "value": "You don't leave any workspace."
   },
   "me.addAccount": {
-    "value": "Sign in to another account"
+    "value": "Add another account"
   },
   "me.addAccountSub": {
-    "value": "On {{host}}, without leaving this one"
+    "value": "Someone else's sign-in on {{host}}, next to yours"
   },
   "me.accountNoWorkspace": {
     "value": "No workspace yet"
   },
   "me.teamServerLeadShort": {
-    "value": "What your team opens in the browser."
+    "value": "The one you open in the browser."
   },
   "me.teamServerQuestion": {
-    "value": "What's your team's address?"
+    "value": "What's the server's address?"
+  },
+  "me.computerSignIn.title": {
+    "value": "Sign in on a computer"
+  },
+  "me.computerSignIn.stepOpen": {
+    "value": "On the computer, open {{server}}."
+  },
+  "me.computerSignIn.stepCode": {
+    "value": "Choose {{ask}} on its sign-in page and type this code."
+  },
+  "me.computerSignIn.stepLink": {
+    "value": "Send yourself this link and open it on the computer."
+  },
+  "me.computerSignIn.share": {
+    "value": "Share the link"
   },
   "me.account.title": {
     "value": "Account"
@@ -3007,12 +3103,6 @@
   },
   "me.account.noCamera": {
     "value": "No access to the camera"
-  },
-  "me.account.photoSaved": {
-    "value": "Photo saved"
-  },
-  "me.account.photoRemoved": {
-    "value": "Photo removed"
   },
   "me.account.photoFailed": {
     "value": "Couldn't upload the photo"
@@ -3242,6 +3332,18 @@
   "files.video.cantPlay": {
     "value": "This video can't play on this phone."
   },
+  "files.video.at": {
+    "value": "{{time}} of {{length}}"
+  },
+  "files.video.playing": {
+    "value": "Playing"
+  },
+  "files.video.paused": {
+    "value": "Paused"
+  },
+  "files.video.ended": {
+    "value": "Ended"
+  },
   "files.talk.hint.pdf": {
     "value": "Touch and hold the page to mark a point"
   },
@@ -3306,7 +3408,7 @@
     "value": "Nothing here for now."
   },
   "issues.commentHere": {
-    "value": "Comment…"
+    "value": "Comment"
   },
   "issues.state.running": {
     "value": "Working"
@@ -3749,7 +3851,7 @@
     "value": "Your own way"
   },
   "routines.when.write": {
-    "value": "Write it your way…"
+    "value": "Write it your way"
   },
   "routines.when.day": {
     "value": "Day"
@@ -4259,9 +4361,6 @@
   },
   "intentAgents.thinks": {
     "value": "Thinks with"
-  },
-  "intentAgents.asksApproval": {
-    "value": "Asks your approval"
   },
   "intentAgents.uses.title": {
     "value": "What he can use",
@@ -4963,9 +5062,6 @@
   "devices.page.name": {
     "value": "Name"
   },
-  "devices.page.renamed": {
-    "value": "Renamed to {{name}}"
-  },
   "devices.page.stop": {
     "value": "Stop {{name}}"
   },
@@ -5596,12 +5692,12 @@
   },
   "connectors.page.toolsAsk": {
     "value": {
-      "one": "{{count}} asks for approval",
-      "other": "{{count}} ask for approval"
+      "one": "{{count}} needs approval",
+      "other": "{{count}} need approval"
     }
   },
   "connectors.page.toolsAskNone": {
-    "value": "none asks for approval"
+    "value": "none needs approval"
   },
   "connectors.page.toolsLater": {
     "value": "once connected"
@@ -6042,6 +6138,93 @@
   },
   "settings.machine.toolsHowOwner": {
     "value": "Tap a tool to turn it on or off."
+  },
+  "settings.machine.agents": {
+    "value": "Agents"
+  },
+  "settings.machine.seeScreen": {
+    "value": "View screen"
+  },
+  "settings.machine.specs": {
+    "value": "{{cpus}} CPUs · {{memoryGb}} GB · {{diskGb}} GB disk"
+  },
+  "settings.machine.folders": {
+    "value": "Folders"
+  },
+  "settings.machine.toolsOn": {
+    "value": {
+      "one": "{{count}} on",
+      "other": "{{count}} on"
+    }
+  },
+  "settings.machine.toolsNone": {
+    "value": "None on"
+  },
+  "settings.machine.proxyOn": {
+    "value": "On"
+  },
+  "settings.machine.proxyWorkspace": {
+    "value": "Workspace's"
+  },
+  "settings.machine.proxyNone": {
+    "value": "None"
+  },
+  "settings.machine.proxyNow": {
+    "value": "Now"
+  },
+  "settings.machine.proxyNoneLabel": {
+    "value": "No proxy"
+  },
+  "settings.machine.proxyWorks": {
+    "value": "It works"
+  },
+  "settings.machine.proxyFailed": {
+    "value": "It didn't work"
+  },
+  "settings.machine.proxyTesting": {
+    "value": "Testing…"
+  },
+  "settings.machine.proxyRemove": {
+    "value": "Remove proxy"
+  },
+  "settings.machine.tasksRoom": {
+    "value": "{{running}} running · room for {{more}} more"
+  },
+  "settings.machine.tasksFull": {
+    "value": "{{running}} running · full for now"
+  },
+  "settings.machine.helpTeam": {
+    "value": "Help the team"
+  },
+  "settings.machine.helpOffWorkspace": {
+    "value": "Off for the workspace"
+  },
+  "settings.machine.lendInternet": {
+    "value": "Lend its internet"
+  },
+  "settings.machine.lendOnly": {
+    "value": "Use only this internet"
+  },
+  "settings.machine.wifiNear": {
+    "value": "On the same Wi-Fi"
+  },
+  "settings.machine.pauseOutdated": {
+    "value": "Update its app to pause it"
+  },
+  "settings.machine.browserAny": {
+    "value": "Any site"
+  },
+  "settings.machine.browserOnly": {
+    "value": "Only {{sites}}"
+  },
+  "settings.machine.browserHelping": {
+    "value": "A person is in control"
+  },
+  "settings.machine.version": {
+    "value": "Version"
+  },
+  "settings.machine.disk": {
+    "value": "Disk"
   },
   "settings.import.preparing": {
     "value": "Preparing the file…"
@@ -7085,6 +7268,66 @@
   "dashboards.widget.titleSaved": {
     "value": "Title saved"
   },
+  "dashboards.example.stats1": {
+    "value": "Visitors"
+  },
+  "dashboards.example.stats2": {
+    "value": "Views"
+  },
+  "dashboards.example.stats3": {
+    "value": "Sessions"
+  },
+  "dashboards.example.rank1": {
+    "value": "Direct"
+  },
+  "dashboards.example.rank2": {
+    "value": "Search"
+  },
+  "dashboards.example.rank3": {
+    "value": "Social"
+  },
+  "dashboards.example.rank4": {
+    "value": "Email"
+  },
+  "dashboards.example.rank5": {
+    "value": "Ads"
+  },
+  "dashboards.example.status1": {
+    "value": "Website"
+  },
+  "dashboards.example.status2": {
+    "value": "Login"
+  },
+  "dashboards.example.status3": {
+    "value": "Payments"
+  },
+  "dashboards.example.statusSlow": {
+    "value": "slow for 10 min"
+  },
+  "dashboards.example.funnel1": {
+    "value": "Visited"
+  },
+  "dashboards.example.funnel2": {
+    "value": "Signed up"
+  },
+  "dashboards.example.funnel3": {
+    "value": "Tried it"
+  },
+  "dashboards.example.funnel4": {
+    "value": "Paid"
+  },
+  "dashboards.example.share1": {
+    "value": "Team"
+  },
+  "dashboards.example.share2": {
+    "value": "Personal"
+  },
+  "dashboards.example.share3": {
+    "value": "Company"
+  },
+  "dashboards.example.share4": {
+    "value": "Free"
+  },
   "dashboards.formatAuto": {
     "value": "{{name}} picks the best one"
   },
@@ -8006,6 +8249,9 @@
   "aiHub.limits": {
     "value": "Limits"
   },
+  "aiHub.usage": {
+    "value": "Usage by agent"
+  },
   "aiHub.permissions": {
     "value": "Permissions"
   },
@@ -8049,10 +8295,10 @@
     "value": "{{name}} and admins"
   },
   "aiHub.audience.roles": {
-    "value": "Roles…"
+    "value": "Roles"
   },
   "aiHub.audience.people": {
-    "value": "People…"
+    "value": "People"
   },
   "aiHub.audience.everyone": {
     "value": "Everyone"

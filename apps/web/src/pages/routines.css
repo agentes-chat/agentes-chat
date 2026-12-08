@@ -66,6 +66,7 @@
 }
 .routines-horizon__scale {
   position: relative;
+  container-type: inline-size;
   height: 18px;
   font-size: 11px;
   color: var(--faint);
@@ -80,6 +81,12 @@
 .routines-horizon__scale span.is-day {
   font-weight: 650;
   color: var(--ink2);
+}
+/* Eight 3-hourly times need about 60px each ("12:00 PM"): narrower, every 6 hours. */
+@container (max-width: 480px) {
+  .routines-horizon__scale span.is-minor {
+    display: none;
+  }
 }
 .routines-horizon__lane {
   display: contents;
@@ -279,10 +286,8 @@ html:not([data-pointer]) .routines-horizon__label:focus-visible {
   font-size: 14.5px;
   letter-spacing: -0.01em;
   text-align: left;
-  /* One line: a long name ends in "…" and its tooltip says it whole. */
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  /* A name is meaning: it wraps whole, a long word broken where it must. */
+  overflow-wrap: anywhere;
   cursor: pointer;
   border-radius: 4px;
 }
@@ -363,6 +368,12 @@ html:not([data-pointer]) .routine-row__title:focus-visible {
 }
 .routine-page__dot {
   color: var(--faint);
+}
+/* The state's ⓘ centres on the line's chips and words (a flex line), not on a text line's capitals, its whole target
+   inside the line's gaps. */
+.routine-page__line > .ac-hint {
+  margin: 0;
+  translate: none;
 }
 /* This week: the sentence beside the last seven days in pixels (RunMark), today last. */
 .routine-week {

@@ -235,15 +235,25 @@ const settingUp = (
   if (opts.area) madeFor(state, opts.area);
   return state;
 };
-/** The billing service's public plan list; `null`: it can't be read. */
-const plans = (list: unknown | null) => {
-  globalThis.fetch = (async () =>
-    list === null
+/**
+ * The billing service: its public plan list (`null`: it can't be read), and what it takes off for the workspace
+ * (`offer`, at `/offer.json`, answered with `offerStatus`). Returns what the browser asked it, and with which cookies.
+ */
+const plans = (list: unknown | null, offer: unknown = null, offerStatus = 200) => {
+  const asked: { url: string; credentials: RequestCredentials | undefined }[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    asked.push({ url, credentials: init?.credentials });
+    const asksOffer = url.includes("/offer.json");
+    const body = asksOffer ? { offer } : list;
+    return body === null
       ? new Response("", { status: 404 })
-      : new Response(JSON.stringify(list), {
-          status: 200,
+      : new Response(JSON.stringify(body), {
+          status: asksOffer ? offerStatus : 200,
           headers: { "content-type": "application/json" },
-        })) as unknown as typeof fetch;
+        });
+  }) as unknown as typeof fetch;
+  return asked;
 };
 const PLANS = {
   recommended: "team",
@@ -308,6 +318,26 @@ const refocus = async () => {
 };
 
 describe("what the workspace is for, first (ADR 0159)", () => {
+  test("where the law asks first, product analytics is a question, and its answer is kept", async () => {
+    const state = newcomer(false);
+    state.authConfig = {
+      ...state.authConfig,
+      analytics: { cookiePrefix: "pa_", cookieDomain: null, asks: true },
+      privacyUrl: "https://example.com/privacy",
+    };
+    if (state.me) Object.assign(state.me.user, { productAnalytics: false, productAnalyticsAsk: true });
+    await open(state, "/onboarding", 10);
+    const note = () => document.querySelector(".onb-usage")?.textContent;
+    expect(note()).toBe(
+      "Para melhorar o app, podemos registrar como você o usa, junto com o seu e-\u2060mail? Nunca o que você escreve. Política de privacidadePermitir · Não permitir",
+    );
+    await click(button("Não permitir"));
+    expect(note()).toBe("Registro de uso desativado. · Ativar");
+    await click(button("Ativar"));
+    expect(note()).toContain("registramos como você o usa");
+    expect(calls(state, "account.setProductAnalytics").map((c) => c.args[0])).toEqual([false, true]);
+  });
+
   test("two answers that say what each view is, a note that it can change, step 1 of 5 on agentes.chat Cloud (of 4 for me)", async () => {
     await open(newcomer(true), "/onboarding", 10);
     expect(heading()).toBe(PURPOSE);
@@ -382,7 +412,7 @@ describe("a team's workspace named before it exists (ADR 0162)", () => {
     expect(nameField().getAttribute("spellcheck")).toBe("false");
     // No logo yet: the name's letter, and the way to pick one.
     expect(button("Escolher o logo").textContent).toBe("A");
-    expect(document.querySelector(".onb__zone")?.textContent).toMatch(/^Fuso horário: .+ · trocar$/);
+    expect(document.querySelector(".onb__zone")?.textContent).toMatch(/^Fuso horário: .+ · Trocar$/);
     expect(calls(state, "orgs.create")).toEqual([]);
     // An empty name makes nothing.
     await type("Nome", "  ");
@@ -407,7 +437,7 @@ describe("a team's workspace named before it exists (ADR 0162)", () => {
     await type("Nome", "Acme Clínicas");
 
     // Another zone: "change" opens the selector in place.
-    await click(button("trocar"), 4);
+    await click(button("Trocar"), 4);
     const zoneBox = screen().getByRole("combobox", { name: "Fuso horário" });
     await click(zoneBox, 2);
     const search = screen().getByRole("combobox", { name: "Buscar fuso" });
@@ -611,6 +641,18 @@ describe("the work its first agent does (ADR 0264)", () => {
     expect(screen().queryByRole("dialog")).toBeNull();
     expect(place()).toBe("Acme Clínicas · horário de Brasília · Trocar");
     expect(heading()).toBe(AREAS);
+  });
+
+  test("the footer's zone keeps its own case in every language, and its Change starts with a capital", async () => {
+    const state = settingUp();
+    const { services } = await open(state);
+    const place = () => document.querySelector(".onb-place-line")?.textContent;
+    await showIn(services, "en");
+    expect(place()).toBe("Acme · Brasília time · Change");
+    await showIn(services, "de");
+    expect(place()).toMatch(/^Acme · [A-ZÄÖÜ].* · Ändern$/);
+    await showIn(services, "pt-BR");
+    expect(place()).toMatch(/^Acme · .*[Bb]rasília.* · Trocar$/);
   });
 
   test("Ask your AI opens one dialog: your AI and the agents of another app, each a group of flat rows", async () => {
@@ -1281,6 +1323,47 @@ describe("the plan (agentes.chat Cloud, ADR 0079)", () => {
     expect(footActs()).toEqual([expect.stringMatching(/^Assinar o plano Pessoal/)]);
   });
 
+  test("what the billing service takes off for this workspace: the plan's own price struck before the lowered one, a green chip says how much and for how long, the fine line that Checkout applies it", async () => {
+    const asked = plans(PLANS, { discount_percent: 10, months: 12, prices: { personal: "$26.10", team: "$44.10" } });
+    const state = settingUp({ held: true, step: "agents", area: "support" });
+    await open(state);
+    expect(box().querySelector(".onb-offer__price")?.textContent).toBe("antes $49$44.10por mês");
+    expect(box().querySelector(".onb-offer__price s")?.textContent).toBe("antes $49");
+    expect(box().querySelector(".onb-offer__name .ac-chip--saving")?.textContent).toBe("−10% por 12 meses");
+    expect(box().querySelector(".onb-offer__fine")?.textContent).toBe(
+      "Agentes sem limite e até 10 pessoas. Cancele em um clique. O\u00a0desconto é aplicado no pagamento.",
+    );
+    // At the address this server seals for the workspace, with the browser's cookies: the link the person came by is
+    // the billing service's to know. The plan list stays a public read.
+    expect(calls(state, "orgs.billingOffer").map((c) => c.args)).toEqual([[ORG_ID]]);
+    expect(asked.filter((a) => a.url.includes("/offer.json"))).toEqual([
+      { url: `https://billing.example.com/offer.json?t=sealed-${ORG_ID}&locale=pt-BR`, credentials: "include" },
+    ]);
+    expect(asked.find((a) => a.url.includes("/plans.json"))?.credentials).toBeUndefined();
+    // The same Checkout as without it: the billing service applies the discount there.
+    expect(footActs()).toEqual([expect.stringMatching(/^Assinar o plano Equipe/)]);
+    await click(button(/^Assinar o plano Equipe/), 6);
+    expect(calls(state, "orgs.billingLink").map((c) => c.args)).toEqual([[ORG_ID, "onboarding", "team"]]);
+  });
+
+  test("nothing taken off (none offered, 0%, no price for this plan, or a failed answer): the plan's own price, no chip, no word of it", async () => {
+    for (const [offer, status] of [
+      [null, 200],
+      [{ discount_percent: 0, months: 12, prices: { team: "$49" } }, 200],
+      [{ discount_percent: 10, months: 12, prices: { personal: "$26.10" } }, 200],
+      [{ discount_percent: 10, months: 12, prices: { team: "$44.10" } }, 500],
+    ] as const) {
+      plans(PLANS, offer, status);
+      await open(settingUp({ held: true, step: "agents", area: "support" }));
+      expect(box().querySelector(".onb-offer__price")?.textContent).toBe("$49por mês");
+      expect(box().querySelector(".onb-offer .ac-chip")).toBeNull();
+      expect(box().querySelector(".onb-offer__fine")?.textContent).toBe(
+        "Agentes sem limite e até 10 pessoas. Cancele em um clique.",
+      );
+      cleanup();
+    }
+  });
+
   test("with no plan data, the plan named generically; an agent of no work delivers in general words", async () => {
     plans(null);
     const state = settingUp({ held: true, step: "agents", area: "support" });
@@ -1457,6 +1540,8 @@ describe("the AI step, shown once even where the agents already think", () => {
     expect(calls(state, "orgs.saveOnboarding").map((c) => c.args)).toEqual([[ORG_ID, { step: "ai" }]]);
     expect(heading()).toBe(TEAM_PHOTO);
     expect(photoRows()[0]?.text).toBe("IA conectada (concluído)");
+    // No billing service: the server is never asked what a referral takes off.
+    expect(calls(state, "orgs.billingOffer")).toEqual([]);
   });
 });
 
@@ -1825,7 +1910,7 @@ describe("the worst case, measured by CI's geometry in German and Russian too", 
     await click(button(/^Continuar/), 8);
     expect(heading()).toBe(NAME);
     await type("Nome", LONG);
-    await click(button("trocar"), 4);
+    await click(button("Trocar"), 4);
     await languages(first.services);
     cleanup();
 
@@ -1885,6 +1970,20 @@ describe("the worst case, measured by CI's geometry in German and Russian too", 
     plans(PLANS);
     const r = await open(state);
     expect(heading()).toBe("Os seus agentes começam com o Rui");
+    await languages(r.services);
+  });
+
+  test("the plan with a discount, with the long names and a long plan", async () => {
+    const state = long(settingUp({ held: true, step: "agents", area: "support" }));
+    plans(
+      {
+        recommended: "team",
+        plans: [{ key: "team", name: "Equipe Profissional Ilimitada Plus", price: "US$ 12.490,00", people: 1284 }],
+      },
+      { discount_percent: 30, months: 12, prices: { team: "US$ 8.743,00" } },
+    );
+    const r = await open(state);
+    expect(box().querySelector(".onb-offer__name .ac-chip")?.textContent).toBe("−30% por 12 meses");
     await languages(r.services);
   });
 

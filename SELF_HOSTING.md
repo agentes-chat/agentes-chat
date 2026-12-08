@@ -163,7 +163,7 @@ one's container (Caddy or Tailscale), which `docker compose up` alone would leav
    **Connected**.
 2. Install the agentes.chat app.
 3. Point the phone's camera at a QR code for your instance. The setup prints one at the end; in the
-   web app, **Open on your phone** (**Abrir no celular** in Portuguese) in **Settings › Your account**
+   web app, **Open on another device › Phone** (**Abrir em outro dispositivo › Celular** in Portuguese) in **Settings › Your account**
    shows one that also signs you in. Or, on the app's sign-in screen, tap the server line
    (**Server: agentes.chat · Change**, or **Servidor: agentes.chat · Trocar**), then
    **Scan QR code** (**Escanear QR code**), or type the address and tap **Use this server**
@@ -177,6 +177,12 @@ If the app can't reach the server, open the Tailscale app, check that it's conne
 The QR code is a link, `agenteschat://connect?server=<the address, URL-encoded>`, the one the setup
 prints as **App**. The web app's adds `&token=<a one-time sign-in>`, which works once, within 3
 minutes, for whoever scans it: show it to your own phone only.
+
+To sign in on another computer without a password, open **Settings › Your account › Open on another
+device › Computer** on a device where you are signed in (or **Sign in on a computer** in the phone
+app's account page). Type its 8-character code at **Have a code?** on the other computer's sign-in
+page, or open its link there. It works once, within 3 minutes, and shows in your inbox and the
+audit log.
 
 </details>
 
@@ -669,6 +675,10 @@ here; the phone, the team and the links the site hands out use the address for p
   app again). Its files come with the app and update with it; the previous version and a copy of the
   database stay in `~/.agentes`, and an update that doesn't answer within 3 minutes goes back to them by
   itself, and stays there until the next version.
+- **Replacing the app by hand** (a new download or package over the old one): quit it first. A new app
+  stops a server an older one left running in `~/.agentes` (one ended without quitting) before it starts
+  its own, and an app replaced in its place while it was open (same file or bundle) restarts on the new
+  version the next time you open it.
 - **Only its own answer counts.** Other programs and accounts on this computer can listen on its port,
   so the app trusts the server only once its own process answers there (it names itself in
   `~/.agentes/server.json`, which only you can write). Until then nothing of yours goes to that port: not
@@ -859,8 +869,12 @@ internet instead, and need it public:
 - Routines started by a GitHub or Sentry webhook (the address the routine shows, `/api/webhooks/…`).
 - Routines started by a webhook of their own (the address on the routine's page, `/api/hooks/…`).
 - A GitHub App's events (`/api/github-app/webhook`): what people write on the pull requests, issues and discussions
-  agents worked on, or that name the app, wakes the agent. Without them agents don't hear GitHub, and the GitHub
-  panel in **Settings → Connectors** checks the installations with GitHub when it opens.
+  agents worked on, or that name the app, wakes the agent at once. Without them (a private network, or an app with no
+  webhook secret) the server reads GitHub every minute instead, on the repositories agents worked on in the last 30
+  days and those of open code sessions (at most 25 per installation): comments, reviews on pull requests agents
+  opened, merges and closes, and items opened naming the app. Mentions of the app on other repositories, a failed
+  check on an agent's branch, discussions and review requests aren't heard then. The GitHub panel in
+  **Settings → Connectors** says so, and checks the installations with GitHub when it opens.
 - Composio's events (`/api/webhooks/composio`, with `COMPOSIO_API_KEY`): new mail for routines, and connector
   accounts that expired.
 - A Telegram bot's messages arrive at `/api/webhooks/telegram/…` when the internet reaches the instance; otherwise the
@@ -962,9 +976,32 @@ OUTBOUND_ALLOW_HOSTS=*.tail1234.ts.net
 Restart the server after changing them. Name the narrowest range and suffix you can: anyone who can make a name
 under an allowed suffix can point it at your network. Every request is checked again when it connects, so a name
 that changes after it was saved can't move it onto an address you didn't allow. Loopback (`127.0.0.1`, `::1`,
-`localhost`), link-local and cloud metadata addresses (`169.254.169.254`, `fd00:ec2::254`, `100.100.100.200`) stay
-refused whatever you set. An address refused for this shows in the server's log as
+`localhost`; a custom MCP server excepted, below), link-local and cloud metadata addresses (`169.254.169.254`,
+`fd00:ec2::254`, `100.100.100.200`) stay refused whatever you set. An address refused for this shows in the server's log as
 `outbound address refused: private network`, with its host. agentes.chat Cloud ignores both settings.
+
+A custom MCP server on a listed host or range may also be plain `http://` (`http://192.168.1.20:8080/mcp`), and so
+may its sign-in. `http://` never reaches a public address, where a key would cross the internet in clear text.
+For an MCP server on this same machine, list it exactly: `localhost` in `OUTBOUND_ALLOW_HOSTS`, or `127.0.0.1`
+or `::1` alone in `OUTBOUND_ALLOW_CIDRS` (a range, even `0.0.0.0/0`, never opens loopback); only custom MCP
+servers get through, nothing else a workspace types. In Docker, `localhost` is the container: list the host's LAN
+address, or `host.docker.internal`, instead. Listing loopback opens every port on this machine, the agentes.chat
+server included, to everyone who can add a custom MCP server (admins, and members where personal connectors are
+allowed; with `ALLOW_SIGNUP=true`, strangers; with the desktop app's server, your own computer), so do it only with
+sign-up closed. A LAN address listed alone is narrower.
+
+**MCP servers on the computer you connected.** An MCP server that runs as a local program (stdio) on a computer
+you connected, or listens on its `localhost`, is never reached by this server. Its agents' Claude Code can load it
+there instead: on the agent's page, **Settings → (its name)'s PC → Use your MCP servers**. Add the server on that
+computer with user scope (`claude mcp add --scope user mytool -- node server.js`; the default local scope holds only
+in the folder where you ran it, never the agent's), then turn it on for the agent. Only whoever connected the
+computer turns a server on; anyone who manages the agent turns it off. Each of its tools asks in the chat as the
+agent's approvals say, and "Always approve" keeps one tool. A program-type server can also get Vault keys, which only
+that server receives, in its own environment. Where agents don't work as their own users, a determined command of an
+agent can still read another process's environment, so give keys there only to agents you trust. It works with a
+saved account too (what the servers read then reaches that account's plan), needs an up-to-date agentes.chat program
+there, and doesn't work where each agent runs as its own user. A project's `.mcp.json` and `.claude/settings*.json`,
+and your own `~/.claude/settings.json`, never load.
 
 **Sign-up.** The first account is allowed unless an owner link or the desktop app's owner key holds
 it (below). After it, with `ALLOW_SIGNUP=false` (the default), only invited people get in: invited by
@@ -1040,7 +1077,8 @@ them the service doesn't show as connectable.
 **Services through Composio (optional).** Google Drive, Google Calendar, Sheets and Docs, Slack,
 Microsoft Teams, OneDrive, HubSpot, Salesforce, Zendesk, Instagram, Facebook Pages, LinkedIn, YouTube,
 Pinterest, Reddit and WhatsApp Business have no server that connects to us directly;
-Asana, Figma, Canva, Intercom, Dropbox and Square have one that doesn't let us in yet. With `COMPOSIO_API_KEY`
+Asana, Figma, Canva, Intercom, Dropbox and Square have one that doesn't let us in yet; Meta Ads has one that takes
+only an app of your own, and goes through Composio first (unless you set its app above). With `COMPOSIO_API_KEY`
 set to the key of a project of yours at https://composio.dev, they connect through it: people sign in on
 Composio's page with Composio's own app (in English, and the service's consent screen says "Composio"),
 with no key to paste. Without it they don't show in **Add connector**, and the ones waiting on their
@@ -1347,19 +1385,21 @@ party only when you turn that service on:
 | TypeSafe Jev | `TYPESAFE_API_KEY`, or the key the owner adds in **Settings → AI and usage** (the variable wins). Either way it is your own key, so TypeSafe bills your account; with an OpenRouter key (`sk-or-…`) the same requests go through OpenRouter, which passes them on to TypeSafe and bills your OpenRouter account. | To pick which agent answers a message nobody @mentioned: the channel's name and topic, the message (up to 4,000 characters), recent messages (up to 800 each), and the name, role, description and tools of the channel's agents. To pick an agent's model or the tools it loads: its name, role and instructions (up to 1,500 characters), the message (up to 2,000) and recent messages (up to 400 each). Also the messages and memory items it is asked to judge (a request to stop, a hand-off, a permission change, whether to archive a memory), a long run's task and latest words with the tool calls and the start of the results it may set aside, a mission's commands it is asked to rate with the mission's goal and current step, the names and descriptions of a connector's tools, and, when a message meets no AI connected, that message (up to 4,000 characters), to tell whether it asks to connect one. On agents' computers, what is on the screen it is asked to look at: the page's address, its text and a screenshot. Without it, a small model on one of the organization's API keys picks and judges instead, each person's own plan picks for their own messages on a server that had a workspace before 2026-11-18, and simple rules do the rest. Some memory and tool decisions go back to what they did before Jev, nothing guesses what to connect, and nothing is read from images. |
 | Voyage AI, DeepInfra, OpenAI or another embeddings server | `EMBEDDINGS_PROVIDER=voyage` with `VOYAGE_API_KEY`, or `EMBEDDINGS_PROVIDER=openai` with `EMBEDDINGS_URL` | The text of what `EMBEDDINGS_KINDS` lists (memory items by default) as it is indexed, up to 8,000 characters each, and search queries. The `embeddings` profile keeps them on this machine. Without one, search is full-text only. |
 | Web search for agents | Always on: DuckDuckGo's HTML page with no key, unless `BRAVE_SEARCH_API_KEY` (Brave Search) or `SEARXNG_URL` (your own SearXNG) is set; an agent with a browser on its computer searches there instead (Google, then Bing or DuckDuckGo) | The words an agent searches for (`web_search`). `web_fetch` opens the public pages an agent asks for, from this server: never an internal or private address. |
+| Websites' icons | Always on | Each website whose icon the apps show beside a link, a login or a browser: by its registrable domain alone (`example.com`, never the page), once and then about once a day while people look at it, its own front page and icon files, from this server. Only for a site a person typed or saved, one an agent's search found or its browser opened, or a well-known one (a list built in). For a well-known site that turns the server away, DuckDuckGo's icon service (`icons.duckduckgo.com`) gets its domain instead. The apps load the icons from this server only. Offline, the apps show the site's letter. |
 | Composio | `COMPOSIO_API_KEY` | Gmail and Outlook mailboxes for agents, and the services connected through it (Google Drive, Calendar, Sheets and Docs, Slack, Microsoft Teams, OneDrive, HubSpot, Salesforce, Zendesk, Asana, Figma, Canva, Intercom, Dropbox, Square, Instagram, Facebook, LinkedIn, YouTube, Pinterest, Reddit and WhatsApp Business): Composio holds those connections, and what agents read or write there passes through it, files included. IMAP mailboxes and the other connectors connect directly. |
 | MillionSend or Resend | `MILLIONSEND_API_KEY` | Each email the app sends: recipients, subject and body, links included. `SMTP_URL` uses your own mail server instead. |
 | agentes.chat push relay | A phone signed in to the instance: an Android phone unless `FIREBASE_SERVICE_ACCOUNT` is set, an iPhone unless `APNS_KEY` is, neither when `PUSH_SENDER` is `direct` or `off` | Once, to register the instance: its version. Then, for each push to that phone: its push token (FCM's or Apple's; for an iPhone also the app's bundle id), a title (up to 80 characters), a line of text (up to 180) and what the notification opens (ids of the workspace, conversation or request), which the relay passes to Firebase Cloud Messaging or to Apple without keeping them. |
 | Firebase Cloud Messaging (Google) | An Android phone signed in to the instance (through the relay above, or directly with `FIREBASE_SERVICE_ACCOUNT`) | For each push to that phone: its FCM token, the title, the line of text and what the notification opens. Directly, also a request signed with the service account's key, for an access token. |
 | Apple Push Notification service | An iPhone signed in to the instance (through the relay above, or directly with `APNS_KEY`) | For each push to that iPhone: its device token, the app's bundle id, the title, the line of text and what the notification opens. Directly, each request also carries a token signed with the APNs key. |
 | Your browser's push service (Google, Mozilla, Apple, Microsoft) | Someone turns on **Notifications in this browser** (`WEB_PUSH=off` hides it) | For each push to that browser: the notification encrypted to that browser (RFC 8291), which the push service can't read, the instance's public key, and a contact for the instance: `PUBLIC_URL` when it is a public https address, else the `EMAIL_FROM` address, else agentes.chat's site. |
-| A Sentry-compatible server you choose | `SENTRY_DSN`, `SENTRY_WEB_DSN`, `SENTRY_MOBILE_DSN` | Error reports, below. |
+| A Sentry-compatible server you choose | `SENTRY_DSN`, `SENTRY_WEB_DSN`, `SENTRY_DESKTOP_DSN`, `SENTRY_MOBILE_DSN` | Error reports, below. |
 | Tailscale | `COMPOSE_PROFILES=tailscale`, or the desktop app's **Reach it from your phone and teammates** | Its coordination server keeps the server's name, tailnet addresses and public keys, as for any device in your tailnet. Connections are encrypted end to end (WireGuard), through Tailscale's relays when no direct path exists; with Funnel, visitors' connections pass through Tailscale's servers, still encrypted to this server. The HTTPS certificate comes from Let's Encrypt, which publishes the server's name in the public Certificate Transparency log. |
 
 **Error reports (optional).** With `SENTRY_DSN` (a project's DSN on a Sentry-compatible server), the
 server reports its unexpected errors: crashes, requests that fail with a 500, background jobs that fail,
 socket handlers that fail, and a boot that fails. With `SENTRY_WEB_DSN`, the web app and the desktop app
-report theirs, and a page that breaks shows the code of its report. The phone app reports its own to
+report theirs, and a page that breaks shows the code of its report; with `SENTRY_DESKTOP_DSN`, the desktop app
+reports to a project of its own. The phone app reports its own to
 `SENTRY_MOBILE_DSN`, else to `SENTRY_WEB_DSN`, including a view of an agent's screen that never opens. A report holds the error and its
 stack, the version (`APP_VERSION`, else the server's own), `SENTRY_ENVIRONMENT`, the route as a pattern
 (`/api/app/organizations/:orgId/channels`), the request id, the HTTP method and status, a job's kind and
@@ -1411,8 +1451,9 @@ There are two ways to set the app up:
   `GITHUB_APP_CLIENT_SECRET` and, with a webhook, `GITHUB_APP_WEBHOOK_SECRET`. Register it with:
   - Callback URL `{PUBLIC_URL}/api/app/github-app/callback`, with **Request user authorization (OAuth) during
     installation** on.
-  - Webhook URL `{PUBLIC_URL}/api/github-app/webhook`, optional: without it, agents don't hear what happens on
-    GitHub, and the GitHub panel checks the installations with GitHub when it opens. Subscribe it to Issues, Issue
+  - Webhook URL `{PUBLIC_URL}/api/github-app/webhook`, optional: without it, the server reads GitHub every minute
+    on the repositories agents worked on (see "What needs a public URL"), and the GitHub panel checks the
+    installations with GitHub when it opens. Subscribe it to Issues, Issue
     comment, Pull request, Pull request review, Pull request review comment, Pull request review thread, Discussion,
     Discussion comment and Check run (an app made from Settings has them; one made before shows its owner which to
     tick, with its page on GitHub).
@@ -2024,8 +2065,8 @@ on its own.
 Migrations run when the new version starts, so that is the whole upgrade for a small instance. The
 compose file runs `ghcr.io/agentes-chat/agentes:latest`, the latest release, for amd64 and arm64;
 `:1.2.3` and `:1.2` tags exist alongside it, and `:edge` is built from every push to `main` that
-passes CI. To hold a version, set `AGENTES_IMAGE` in `.env` to a version tag or a digest
-(`ghcr.io/agentes-chat/agentes@sha256:…`), and keep that version's compose file. This prints the digest you have:
+passes CI, which also tags it `:sha-<full commit>`. To hold a version, set `AGENTES_IMAGE` in `.env`
+to a version tag or a digest (`ghcr.io/agentes-chat/agentes@sha256:…`), and keep that version's compose file. This prints the digest you have:
 
 ```sh
 docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/agentes-chat/agentes:latest

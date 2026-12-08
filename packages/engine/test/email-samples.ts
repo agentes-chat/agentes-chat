@@ -336,6 +336,23 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     newEmail: "ana.souza@example.com",
     url: `${APP}/email-undo?token=Hk2dQ9xWm4Lp7Rt1Vb8Nc3Zs6Yf0Ja5Ue`,
   },
+  /** A GitHub account linked to the account: "This wasn't me". */
+  "github_linked.en": {
+    kind: "github_linked",
+    locale: "en",
+    login: "ana-gh",
+    at: "2026-12-03T14:05:00.000Z",
+    timeZone: "America/New_York",
+    url: `${APP}/email-undo?kind=github&token=Hk2dQ9xWm4Lp7Rt1Vb8Nc3Zs6Yf0Ja5Ue`,
+  },
+  "github_linked.pt-BR": {
+    kind: "github_linked",
+    locale: "pt-BR",
+    login: "ana-gh",
+    at: "2026-12-03T14:05:00.000Z",
+    timeZone: "America/Sao_Paulo",
+    url: `${APP}/email-undo?kind=github&token=Hk2dQ9xWm4Lp7Rt1Vb8Nc3Zs6Yf0Ja5Ue`,
+  },
   /** An outside chat surface linked: "Not you? Unlink it". */
   "surface_linked.en": {
     kind: "surface_linked",
@@ -368,33 +385,20 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     display: "5511900000001",
     url: APP,
   },
-  /** "Email me a link" or "Forgot your PIN?" on the confirm page (ADR 0226). */
-  "surface_pin_reset.en": {
-    kind: "surface_pin_reset",
+  /** A sender asked, from the surface, to link the account: the button opens the app's settings on the confirm step. */
+  "surface_request.en": {
+    kind: "surface_request",
     locale: "en",
     surface: "Example Chat",
-    url: `${APP}/email-undo?kind=surface-pin&token=Pq4dQ9xWm4Lp7Rt1Vb8Nc3Zs6Yf0Ja5Ue`,
+    display: "12025550123",
+    url: `${APP}/org/${ORG}/settings/notifications?link=1`,
   },
-  "surface_pin_reset.pt-BR": {
-    kind: "surface_pin_reset",
+  "surface_request.pt-BR": {
+    kind: "surface_request",
     locale: "pt-BR",
     surface: "Example Chat",
-    url: `${APP}/email-undo?kind=surface-pin&token=Pq4dQ9xWm4Lp7Rt1Vb8Nc3Zs6Yf0Ja5Ue`,
-  },
-  /** Three wrong PINs on the confirm page: the second lock, an hour (ADR 0226). */
-  "surface_pin_locked.en": {
-    kind: "surface_pin_locked",
-    locale: "en",
-    surface: "Example Chat",
-    step: 1,
-    url: `${APP}/org/${ORG}/settings/notifications`,
-  },
-  "surface_pin_locked.pt-BR": {
-    kind: "surface_pin_locked",
-    locale: "pt-BR",
-    surface: "Example Chat",
-    step: 1,
-    url: `${APP}/org/${ORG}/settings/notifications`,
+    display: "5511900000001",
+    url: `${APP}/org/${ORG}/settings/notifications?link=1`,
   },
   /** To an owner: a button to restore it. */
   "workspace_deleting-owner.en": {

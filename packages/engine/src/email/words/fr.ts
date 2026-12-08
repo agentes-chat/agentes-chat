@@ -676,6 +676,21 @@ export const words: EmailWords = {
       },
     },
   },
+  githubLinked: {
+    subject: "Un compte GitHub a été associé à votre compte agentes.chat",
+    preheader: "Si ce n’était pas vous, vous pouvez le dissocier pendant 7 jours.",
+    headline: "Un compte GitHub a été associé",
+    body: (login, day, time) => [
+      "Le compte GitHub ",
+      { b: login },
+      ` a été associé à votre compte le ${day} à ${time}. Ses commentaires sur GitHub réveillent désormais des agents en votre nom.`,
+    ],
+    notYou:
+      "Ce n’était pas vous ? Appuyez sur le bouton sous 7 jours. Le compte GitHub est dissocié et toutes les sessions de votre compte sont fermées.",
+    button: "Ce n’était pas moi",
+    small: "Si c’était vous, il n’y a rien à faire.",
+    why: "Vous recevez cet e-mail car un compte GitHub a été associé à votre compte agentes.chat.",
+  },
   surface: {
     linked: {
       subject: (surface) => `${surface} a été lié à ton compte agentes.chat`,
@@ -702,27 +717,18 @@ export const words: EmailWords = {
       why: (surface) => `Tu reçois cet e-mail parce que ${surface} était lié à ton compte agentes.chat.`,
       picture: "Ton assistant, plus sur ton téléphone",
     },
-    pinReset: {
-      subject: (surface) => `Choisis ton code PIN ${surface}`,
-      preheader: "Choisis le code PIN qui approuve les actions depuis ton app de chat.",
-      headline: (surface) => `Choisis ton code PIN ${surface}`,
-      body: (surface) =>
-        `Quelqu'un a demandé un lien pour choisir le code PIN que tu utilises pour approuver des actions depuis ${surface}. Si c'était toi, choisis-le sur la page que ce bouton ouvre.`,
-      button: "Choisir mon code PIN",
+    request: {
+      subject: (surface) => `Quelqu'un a demandé à lier ${surface} à ton compte agentes.chat`,
+      preheader: "Confirme dans l'app seulement si tu viens de le demander.",
+      headline: (surface) => `Lier ${surface} à ton compte ?`,
+      body: (surface, display) => [{ b: display }, ` sur ${surface} a demandé à parler à ton assistant en ton nom.`],
+      onlyYou: (surface) =>
+        `Confirme seulement si c'est toi et que tu es sur ${surface} en ce moment. La conversation là-bas affiche deux chiffres. Saisis-les dans l'app pour le lier.`,
+      button: "Ouvrir l'app pour confirmer",
       small:
-        "Le lien fonctionne une fois, pendant une heure. Si ce n'était pas toi, ignore cet e-mail. Rien ne change.",
-      why: (surface) => `Tu reçois cet e-mail parce que ${surface} est lié à ton compte agentes.chat.`,
-    },
-    pinLocked: {
-      subject: (surface) => `Ton code PIN ${surface} est bloqué`,
-      preheader: "Trois codes PIN incorrects d'affilée. Approuver depuis ton app de chat est en pause pour l'instant.",
-      headline: (surface) => `Ton code PIN ${surface} est bloqué`,
-      body: (surface, time) =>
-        `Quelqu'un a saisi un code PIN incorrect trois fois d'affilée pour approuver une action depuis ${surface}. Approuver depuis ${surface} est en pause pendant ${time}.`,
-      lockedFor: ["15 minutes", "1 heure", "24 heures"],
-      small: (surface) =>
-        `Si c'était toi, réessaie plus tard. Sinon, dissocie ${surface} dans tes réglages de notifications, pour que personne ne puisse approuver depuis là.`,
-      button: "Ouvrir les réglages de notifications",
+        "La demande est valable 10 minutes, avec un seul essai. Si ce n'était pas toi, ignore cet e-mail. Rien n'est lié.",
+      why: (surface) =>
+        `Tu reçois cet e-mail parce que quelqu'un sur ${surface} a demandé à lier ton compte agentes.chat.`,
     },
   },
   supportReply: {

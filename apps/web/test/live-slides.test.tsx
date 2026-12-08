@@ -155,7 +155,8 @@ describe("slides", () => {
     await act(async () => fireEvent.keyDown(thumbs()[2] as HTMLElement, { key: "Delete" }));
     expect(slideIdsOf(doc())).not.toContain(added);
     expect(thumbs()).toHaveLength(3);
-    expect(await screen().findByText("Slide excluído")).toBeTruthy();
+    // The rail losing it is the answer: no toast says so.
+    expect(screen().queryByText("Slide excluído")).toBeNull();
 
     // Undo brings the slide back, then puts it back where it was.
     await act(async () => tool("Desfazer")?.click());
@@ -237,8 +238,8 @@ describe("slides", () => {
     await act(async () => screen().getByRole("option", { name: "Inter" }).click());
     expect(title()?.style?.font).toBe("inter");
 
-    const aa = tool("Estilo do texto");
-    if (!aa) throw new Error("no text style menu");
+    const aa = tool("Formatação do texto");
+    if (!aa) throw new Error("no text formatting menu");
     aa.focus();
     await act(async () => {
       fireEvent.keyDown(aa, { key: "Enter" });

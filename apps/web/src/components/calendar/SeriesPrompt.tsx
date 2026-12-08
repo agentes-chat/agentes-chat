@@ -20,9 +20,9 @@ export function SeriesPrompt({
       open={open}
       onOpenChange={(o) => !o && onCancel()}
       title={action === "edit" ? t("calendar.series.editTitle") : t("calendar.series.deleteTitle")}
-      description={t("calendar.series.body")}
+      description={action === "edit" ? t("calendar.series.body") : t("calendar.series.deleteBody")}
       closeLabel={t("common.close")}
-      width={420}
+      size="sm"
     >
       <DialogBody className="cal-series">
         {(["this", "following", "all"] as const).map((scope) => (

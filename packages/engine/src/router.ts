@@ -28,7 +28,7 @@ import { audienceSql } from "./audience";
 import { caches } from "./cache";
 import { summarizeGrants } from "./capabilities";
 import { isConfidential } from "./confidential";
-import { quotedLine } from "./context";
+import { quotedLine, quotesLine } from "./context";
 import { addAgentReaction, isValidReaction, normalizeReaction } from "./context/feedback";
 import { createAgentRuns, requesterOf } from "./dispatch";
 import { type DecidedBy, MENTION_NEEDED } from "./events";
@@ -37,6 +37,7 @@ import type { ModelGateway } from "./gateway";
 import { appAuthorOf } from "./integrations/author";
 import { PLATFORM_CAP } from "./limits";
 import type { MachineCaller } from "./machine-hub";
+import { wakeForRuns } from "./machine-wake";
 import { AGENT_CHIME_IN_MAX_HOP, getMessage, type Message, type ReplyRef } from "./messages";
 import { agentOnlyNoticeSql } from "./notices";
 import { LEAD } from "./reply-policy";
@@ -1290,7 +1291,7 @@ export async function routeMessage(
   // reads, the message takes what it needs; the lines before it, cut like the slice's, fill the rest, newest
   // first, a line break each.
   const ownLine = {
-    body: `${isConfidential(message.meta) ? "" : quotedLine(message.meta)}${message.body}`,
+    body: `${isConfidential(message.meta) ? "" : `${quotedLine(message.meta)}${quotesLine(message.meta)}`}${message.body}`,
     names: namesOf(message).map((n) => n.label),
   };
   const runLines = run.map(lineOf);
@@ -1498,6 +1499,18 @@ export async function routeMessage(
           : goesOn
             ? { rule: "follow_up", agentId: goesOn }
             : null;
+    // With no step at all (a workspace signed in to AI plans only), the channel's responsible agent still takes what a
+    // person says to the room: setting one is the opt-in to wake it. Not what names a person or another agent, nor a
+    // reply in another person's thread.
+    const roomLead =
+      leadAgentId &&
+      candidateIds.has(leadAgentId) &&
+      !namesPerson &&
+      !forPeople &&
+      !otherPerson(root?.authorUserId) &&
+      address.every((n) => n.id === leadAgentId)
+        ? leadAgentId
+        : null;
     if (rule) {
       result = {
         agents: [{ agentId: rule.agentId, score: 1 }],
@@ -1506,17 +1519,18 @@ export async function routeMessage(
         decidedBy: { step: "rule", rule: rule.rule },
       };
     } else if (
-      failures.length > 0 &&
+      (failures.length > 0 || roomLead) &&
       !options.forSomeoneElse &&
       !peopleTalking &&
       !isAck(0) &&
-      !(await defaultCapReached())
+      (await underDefaultCap())
     ) {
       // A router failure is never silence (R5): the agent they talk with, else the best placed. Not when no step
-      // could even try (no key, no sign-in): that stays `mention_needed`, or every message would wake one.
-      const agentId = talkingWith ?? bestPlaced(() => 0);
+      // could even try (no key, no sign-in): that stays `mention_needed`, or every message would wake one; only the
+      // channel's lead takes it then.
+      const agentId = failures.length > 0 ? (talkingWith ?? bestPlaced(() => 0)) : roomLead;
       if (agentId) {
-        fallback = talkingWith ? "talk" : "best";
+        fallback = agentId === talkingWith ? "talk" : "best";
         mayPass = true;
         result = {
           agents: [{ agentId, score: 1 }],
@@ -1540,6 +1554,8 @@ export async function routeMessage(
         strategy: "none",
         candidates: members.map((c) => ({ agentId: c.agentId, score: 0 })),
         selectedAgentIds: [],
+        // The rules' default pick (a failed step's, or the lead's) was past the hour's cap: what `why_no_answer` reads.
+        reason: capped ? DEFAULT_CAP : null,
         error,
       })
       .onConflictDoNothing()
@@ -1821,6 +1837,11 @@ export async function routeMessage(
     });
   });
   if (!runs) return { runs: [], skipped: "already_routed" };
+  void wakeForRuns(
+    db,
+    input.orgId,
+    runs.map((r) => r.agentId),
+  );
   const reacted = chosen.length === 0 ? await reactToSocial(decided, heldBack ? (only ?? null) : null) : undefined;
   return {
     runs,

@@ -37,7 +37,8 @@ describe("the keyboard waits for a tap", () => {
   });
 
   test("Uso's budget field goes away with a drag down the page", () => {
-    expect(src("usage/UsageScreen.tsx")).toContain('keyboardDismissMode="interactive"');
+    // With the finger on iOS, as the drag starts on Android (React Native reads "interactive" as "none" there).
+    expect(src("usage/UsageScreen.tsx")).toContain("keyboardDismissMode={DRAG_DISMISS}");
   });
 });
 
@@ -118,9 +119,9 @@ describe("the standard pieces", () => {
   test("where an agent merges: the search first under the title, what the switches do under them, an empty page said", () => {
     const merge = src("agents/MergeReposSection.tsx");
     const screen = merge.slice(merge.indexOf("export function MergeReposScreen("));
-    expect(screen.indexOf("<SearchField")).toBeLessThan(screen.indexOf('t("repos.merge.dialogDesc")'));
+    expect(screen.indexOf("<SearchField")).toBeLessThan(screen.indexOf('t("repos.merge.dialogDesc", g)'));
     expect(screen).toContain(
-      '<EmptyState icon="code" title={t("repos.none")} subtitle={t("repos.merge.dialogDesc")} />',
+      '<EmptyState icon="code" title={t("repos.none")} subtitle={t("repos.merge.dialogDesc", g)} />',
     );
   });
 
@@ -143,7 +144,7 @@ describe("the standard pieces", () => {
 test("a person's See my usage opens Uso on their own month, where the label says it goes", () => {
   expect(src("usage/people.tsx")).toContain('router.push({ pathname: "/usage", params: { view: "people" } })');
   expect(src("usage/UsageScreen.tsx")).toContain('useState<"summary" | "people">(initialView)');
-  const route = readFileSync(new URL("../../app/(app)/(main)/usage.tsx", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../../app/(app)/(main,sheet)/usage.tsx", import.meta.url), "utf8");
   expect(route).toContain('<UsageScreen initialView={view === "people" ? "people" : "summary"} />');
 });
 

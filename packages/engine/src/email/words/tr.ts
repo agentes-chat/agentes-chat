@@ -650,6 +650,20 @@ export const words: EmailWords = {
       },
     },
   },
+  githubLinked: {
+    subject: "agentes.chat hesabınıza bir GitHub hesabı bağlandı",
+    preheader: "Siz değilseniz 7 gün boyunca bağlantıyı kaldırabilirsiniz.",
+    headline: "Bir GitHub hesabı bağlandı",
+    body: (login, day, time) => [
+      { b: login },
+      ` GitHub hesabı ${day} ${time} tarihinde hesabınıza bağlandı. Bu hesabın GitHub'daki yorumları artık sizin adınıza ajanları uyandırıyor.`,
+    ],
+    notYou:
+      "Siz değil miydiniz? 7 gün içinde düğmeye basın. GitHub hesabının bağlantısı kaldırılır ve hesabınızın tüm oturumları kapatılır.",
+    button: "Bu ben değildim",
+    small: "Bunu siz yaptıysanız bir şey yapmanıza gerek yok.",
+    why: "Bu e-postayı, agentes.chat hesabınıza bir GitHub hesabı bağlandığı için aldınız.",
+  },
   surface: {
     linked: {
       subject: (surface) => `${surface} agentes.chat hesabına bağlandı`,
@@ -676,26 +690,17 @@ export const words: EmailWords = {
       why: (surface) => `Bu e-postayı ${surface} agentes.chat hesabına bağlı olduğu için aldın.`,
       picture: "Asistanın, artık telefonunda değil",
     },
-    pinReset: {
-      subject: (surface) => `${surface} PIN'ini seç`,
-      preheader: "Sohbet uygulamandan işlemleri onaylayan PIN'i seç.",
-      headline: (surface) => `${surface} PIN'ini seç`,
-      body: (surface) =>
-        `${surface} üzerinden işlemleri onaylamak için kullandığın PIN'i seçmek üzere bir bağlantı istendi. Sen istediysen, bu düğmenin açtığı sayfada seç.`,
-      button: "PIN'imi seç",
-      small: "Bağlantı bir saat boyunca bir kez çalışır. Sen değilsen bu e-postayı yok say. Hiçbir şey değişmez.",
-      why: (surface) => `Bu e-postayı ${surface} agentes.chat hesabına bağlı olduğu için aldın.`,
-    },
-    pinLocked: {
-      subject: (surface) => `${surface} PIN'in kilitlendi`,
-      preheader: "Üst üste üç yanlış PIN. Sohbet uygulamandan onaylama şimdilik duraklatıldı.",
-      headline: (surface) => `${surface} PIN'in kilitlendi`,
-      body: (surface, time) =>
-        `Biri ${surface} üzerinden bir işlemi onaylamak için üst üste üç kez yanlış PIN girdi. ${surface} üzerinden onaylama ${time} boyunca duraklatıldı.`,
-      lockedFor: ["15 dakika", "1 saat", "24 saat"],
-      small: (surface) =>
-        `Sen girdiysen daha sonra tekrar dene. Sen değilsen, kimse oradan onaylayamasın diye bildirim ayarlarından ${surface} bağlantısını kaldır.`,
-      button: "Bildirim ayarlarını aç",
+    request: {
+      subject: (surface) => `Biri ${surface} ile agentes.chat hesabını bağlamak istedi`,
+      preheader: "Uygulamada yalnızca az önce sen istediysen onayla.",
+      headline: (surface) => `${surface} hesabına bağlansın mı?`,
+      body: (surface, display) => [{ b: display }, ` (${surface}) senin adına asistanınla konuşmak istedi.`],
+      onlyYou: (surface) =>
+        `Yalnızca bu sensen ve şu anda ${surface} açıksa onayla. Oradaki sohbette iki rakam görünür. Bağlamak için bu rakamları uygulamaya yaz.`,
+      button: "Onaylamak için uygulamayı aç",
+      small:
+        "İstek 10 dakika geçerlidir ve tek deneme hakkı vardır. Sen değilsen bu e-postayı yok say. Hiçbir şey bağlanmaz.",
+      why: (surface) => `Bu e-postayı, biri ${surface} üzerinden agentes.chat hesabını bağlamak istediği için aldın.`,
     },
   },
   supportReply: {

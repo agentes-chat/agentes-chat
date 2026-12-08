@@ -1,5 +1,5 @@
 {
-  "id": "dea841c6-cb8d-4fe9-ae80-2c7a2a6dbe80",
+  "id": "7edc0c28-fea8-4603-8d9f-da17466df45b",
   "prevId": "99abff30-9c5a-4fbf-bd61-55bea62ba80f",
   "version": "7",
   "dialect": "postgresql",
@@ -6564,18 +6564,18 @@
           "notNull": true,
           "default": false
         },
-        "redirect_uris": {
-          "name": "redirect_uris",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "redirect_uris": {
+          "name": "redirect_uris",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -6725,12 +6725,6 @@
           "notNull": true,
           "default": false
         },
-        "redirect_uri": {
-          "name": "redirect_uri",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "expires_at": {
           "name": "expires_at",
           "type": "timestamp with time zone",
@@ -6749,6 +6743,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "redirect_uri": {
+          "name": "redirect_uri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -17278,6 +17278,88 @@
       },
       "isRLSEnabled": false
     },
+    "public.live_activity_channels": {
+      "name": "live_activity_channels",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "app_id": {
+          "name": "app_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "apns_sandbox": {
+          "name": "apns_sandbox",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "relay_instance_id": {
+          "name": "relay_instance_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "close_at": {
+          "name": "close_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "live_activity_channels_close_at_index": {
+          "name": "live_activity_channels_close_at_index",
+          "columns": [
+            {
+              "expression": "close_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "live_activity_channels_relay_instance_id_index": {
+          "name": "live_activity_channels_relay_instance_id_index",
+          "columns": [
+            {
+              "expression": "relay_instance_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.live_activity_devices": {
       "name": "live_activity_devices",
       "schema": "",
@@ -17317,6 +17399,19 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "channel_id": {
+          "name": "channel_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "broadcast": {
+          "name": "broadcast",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "widgets_dir": {
           "name": "widgets_dir",
@@ -31215,18 +31310,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'graphite'"
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "github_repo": {
-          "name": "github_repo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "archived_at": {
           "name": "archived_at",

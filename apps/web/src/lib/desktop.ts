@@ -4,6 +4,7 @@ import { firstName } from "@agenteschat/client/lib/format";
 import { noticeLine } from "@agenteschat/client/lib/island";
 import { mediaWord } from "@agenteschat/client/lib/media";
 import { openTarget, targetPath } from "@agenteschat/client/lib/notifications";
+import { setWindowSeen } from "@agenteschat/ui";
 import type { i18n as I18n, TFunction } from "i18next";
 import { useEffect } from "react";
 import type { DesktopServerWorkspaces } from "./workspaces";
@@ -38,10 +39,33 @@ export function desktopRenderer(): "gpu" | "cpu" | null {
   return platform === "linux" ? "cpu" : "gpu";
 }
 
+/**
+ * Whether the app's window can be seen, where its page isn't told (Windows' WebView2 stays visible minimized, covered
+ * or in the tray, ADR 0228): the app says it through `window.__agentesSeen` (`seen` in `window.__agentesDesktop`,
+ * seen.rs). Windows apps from before don't: there a window without the focus counts as out of sight.
+ */
+export function followWindowSeen() {
+  if (desktopPlatform() !== "windows") return;
+  const app = window as { __agentesDesktop?: { seen?: unknown }; __agentesSeen?: (seen: boolean) => void };
+  if (app.__agentesDesktop?.seen === true) app.__agentesSeen = setWindowSeen;
+  else setWindowSeen(false);
+}
+
 /** The desktop app's own version ("1.4.0"), or null outside it. */
 export function desktopVersion(): string | null {
   const version = (window as { __agentesDesktop?: { version?: unknown } }).__agentesDesktop?.version;
   return inDesktopApp() && typeof version === "string" && version ? version : null;
+}
+
+/**
+ * The system's version (`15.1`, on a Mac only) and the chip the desktop app runs on (`aarch64`), for the error
+ * reports; apps from before say neither.
+ */
+export function desktopMachine(): { osVersion?: string; arch?: string } {
+  if (!inDesktopApp()) return {};
+  const app = (window as { __agentesDesktop?: { osVersion?: unknown; arch?: unknown } }).__agentesDesktop;
+  const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
+  return { osVersion: text(app?.osVersion), arch: text(app?.arch) };
 }
 
 /** How the desktop app draws on this computer, for the error reports' tags (`desktop_*`); nothing outside the app. */
@@ -163,6 +187,9 @@ export const oauthReturnPath = (path: string) => (takesConnectorReturn() ? `desk
 
 /** A mailbox's return in that link: `state=mail`, `code=connected|failed` (packages/engine oauth-return.ts). */
 export const DESKTOP_MAIL_STATE = "mail";
+
+/** A GitHub App return in that link: `state=github_app`, `code=installed|created` or `error=` (packages/engine oauth-return.ts). */
+export const DESKTOP_GITHUB_APP_STATE = "github_app";
 
 /** The window opens this in the browser instead of loading it (main_window.rs). */
 export const BROWSER_SIGN_IN_PATH = "/desktop/sign-in";

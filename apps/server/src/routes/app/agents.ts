@@ -7,6 +7,7 @@ import {
   agentRights,
   agentStatuses,
   agentView,
+  aiBeforeOwnerChange,
   allowsPrivateEndpoints,
   applyAgentSetup,
   archiveAgent,
@@ -109,6 +110,7 @@ import {
   AgentBrakes,
   AgentEditors,
   AgentSetup,
+  AgentSetupBefore,
   AgentSetupResult,
   ApprovalsLevel,
   BrainEffortSetting,
@@ -750,6 +752,7 @@ export function agentRoutes(deps: AppDeps) {
                     "plans_not_yours",
                     "runner_outdated",
                     "plan_tools",
+                    "account_on_hold",
                   ])
                   .optional(),
                 own: z.enum(["claude_code", "codex", "cursor", "opencode", "grok", "antigravity", "devin"]).optional(),
@@ -768,6 +771,23 @@ export function agentRoutes(deps: AppDeps) {
                   description:
                     "Its state for background work (a routine, a widget's build) where that differs from `state`: the right hand's thinks with the workspace's own AI, nobody's.",
                 }),
+                signedOut: z
+                  .object({
+                    accountId: z.string(),
+                    label: z.string(),
+                    machineId: z.uuid(),
+                    ownerUserId: z.string().nullable(),
+                    via: z.string().optional(),
+                    hold: z.object({ appealUrl: z.string().optional() }).optional().openapi({
+                      description:
+                        "Not signed out: its provider put it on hold (`account_on_hold`), with the provider's appeal link when its CLI printed one.",
+                    }),
+                  })
+                  .optional()
+                  .openapi({
+                    description:
+                      "Its own account is signed out (`not_signed_in` on an account, not the computer's own sign-in): which, on which computer and whose, who signs it in again. `via`: the account its runs go on with meanwhile (then `ready`); absent when it is pinned to its account or no other account can.",
+                  }),
               }),
             ),
             routing: z.object({
@@ -1576,7 +1596,17 @@ export function agentRoutes(deps: AppDeps) {
           }),
         ),
       },
-      responses: { 200: json(Agent), ...errors },
+      responses: {
+        200: json(
+          Agent.extend({
+            aiBefore: AgentSetupBefore.optional().openapi({
+              description:
+                "A new owner moved its AI (a plan thinks only for its owner's agents, ADR 0059 §3): what it thought with before, as a setup (`POST …/agent-setup`, `remember: false`) that puts it back once its owner is back.",
+            }),
+          }),
+        ),
+        ...errors,
+      },
     }),
     async (c) => {
       const { orgId, agentId } = c.req.valid("param");
@@ -1597,6 +1627,8 @@ export function agentRoutes(deps: AppDeps) {
         monthlyBudgetNanoUsd: budget(monthlyBudgetUsd),
       };
       const actor = c.get("user").id;
+      const newOwner = rest.ownerUserId !== undefined || rest.ownerRoleId !== undefined;
+      const was = newOwner ? await getAgent(db, orgId, agentId) : null;
       // Every part is decided against the agent as it is, then all are saved together (`editAgent`): narrowing who
       // talks to it never refuses the rest of the same change.
       const agent = await editAgent({ db, pubsub: adapters.pubsub }, actor, orgId, agentId, {
@@ -1610,14 +1642,11 @@ export function agentRoutes(deps: AppDeps) {
       // owner may take its plan away.
       if (
         agent.machineId &&
-        (rest.name !== undefined ||
-          rest.handle !== undefined ||
-          appearance !== undefined ||
-          rest.ownerUserId !== undefined ||
-          rest.ownerRoleId !== undefined)
+        (rest.name !== undefined || rest.handle !== undefined || appearance !== undefined || newOwner)
       ) {
         await publishMachineAgentsChanged(adapters.pubsub, orgId);
       }
+      const aiBefore = was ? aiBeforeOwnerChange(was, agent) : null;
       const [seesCost, brains, viewer, old] = await Promise.all([
         canViewCost(db, actor, orgId),
         agentBrainLines(db, actor, orgId, [agent]),
@@ -1628,6 +1657,7 @@ export function agentRoutes(deps: AppDeps) {
         {
           ...toAgent(agent, actor, seesCost, undefined, brains.get(agent.id), viewer),
           previousHandles: old.get(agent.id) ?? [],
+          ...(aiBefore ? { aiBefore } : {}),
         },
         200,
       );
@@ -2105,6 +2135,9 @@ export function agentRoutes(deps: AppDeps) {
             setup: AgentSetup,
             agentIds: z.array(z.uuid()).min(1).max(SETUP_AGENTS_MAX),
             preview: z.boolean().optional(),
+            remember: z.boolean().optional().openapi({
+              description: "False: what new agents start with stays as it is (an undo putting agents back).",
+            }),
           }),
         ),
       },
