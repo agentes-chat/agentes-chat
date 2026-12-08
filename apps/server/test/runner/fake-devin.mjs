@@ -8,6 +8,9 @@
 // says decides the turn: by default a paragraph, a call to our bridge, a shell command of its own that asks
 // permission (`Exec(ls)`) and the answer, with tokens. "OUTSIDE": an edit outside the folder that asks
 // (`Write(/etc/fake)`); "LIMIT": the plan's weekly quota; "AUTH": a refused sign-in; "SILENT": no answer at all.
+// "STALL": a paragraph and a call to our bridge, then nothing until `session/cancel` (the CLI hanging after a tool's
+// result); the session's next prompt gets the answer. "STALL_TWICE" hangs again then; "STALL_FORGET" loses the session
+// when canceled. "EMPTY": the same call, then the model ends its turn with nothing in it; the next prompt, the answer.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -143,13 +146,49 @@ const configOptions = (mode) => [
   { id: "model", category: "model", type: "select", currentValue: "swe-2-high", options: [{ value: "swe-2-high" }] },
 ];
 
+// A prompt left hanging, per session: `session/cancel` ends it as `cancelled`, as the CLI does.
+const stalled = new Map();
+
 async function prompt(id, params) {
   const sid = params.sessionId;
   const text = params.prompt?.[0]?.text ?? "";
+  // A session's first prompt decides its turn, the prompt that picks it up after a stop included.
+  const first = sessions[sid].prompts[0] ?? text;
+  const again = sessions[sid].prompts.length > 0;
   sessions[sid].prompts.push(text);
   saveSessions();
   log({ method: "session/prompt", text, model: sessions[sid].model });
   if (text.includes("SILENT")) return;
+  if (/STALL|EMPTY/.test(first)) {
+    if (again && !first.includes("STALL_TWICE")) {
+      update(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "All done." } });
+      return send({
+        jsonrpc: "2.0",
+        id,
+        result: { stopReason: "end_turn", usage: { inputTokens: 20, outputTokens: 2 } },
+      });
+    }
+    if (!again) {
+      update(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Working." } });
+      update(sid, {
+        sessionUpdate: "tool_call",
+        toolCallId: "call_ours",
+        title: "Calling post_message from agenteschat_agentes",
+        rawInput: { body: "hi" },
+        _meta: { "cognition.ai/toolName": "mcp__agenteschat_agentes__post_message" },
+      });
+      update(sid, { sessionUpdate: "tool_call_update", toolCallId: "call_ours", status: "completed" });
+    }
+    if (first.includes("EMPTY")) {
+      return send({
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32603, message: "Internal error: The model ended its turn without a response" },
+      });
+    }
+    stalled.set(sid, id);
+    return;
+  }
   if (text.includes("LIMIT")) {
     return send({
       jsonrpc: "2.0",
@@ -281,7 +320,16 @@ process.stdin.on("data", (chunk) => {
     } else if (m.method === "session/prompt") {
       void prompt(m.id, m.params);
     } else if (m.method === "session/cancel") {
-      // nothing runs on its own
+      const sid = m.params?.sessionId;
+      const held = stalled.get(sid);
+      if (held !== undefined) {
+        stalled.delete(sid);
+        if ((sessions[sid]?.prompts[0] ?? "").includes("STALL_FORGET")) {
+          delete sessions[sid];
+          saveSessions();
+        }
+        send({ jsonrpc: "2.0", id: held, result: { stopReason: "cancelled" } });
+      }
     } else if (m.id !== undefined) {
       send({ jsonrpc: "2.0", id: m.id, error: { code: -32601, message: `Method not found: ${m.method}` } });
     }

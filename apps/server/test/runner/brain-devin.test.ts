@@ -6,6 +6,7 @@ import { devinVariant, devinVariantOf } from "@agenteschat/providers/plans";
 import { accountEnv, parseDevinLoginUrl, parseDevinStatus, parseDevinWho } from "../../runner/accounts";
 import { type CodexBrainEvent, CodexThreads } from "../../runner/brain-codex";
 import {
+  DEVIN_RESUME_PROMPT,
   DevinTurnReader,
   devinChatBreach,
   devinMode,
@@ -482,6 +483,123 @@ test.skipIf(!posix)(
         retryable: true,
       },
     ]);
+  },
+  20_000,
+);
+
+// ── A turn that stops short, picked up once ─────────────────────────────────────
+
+/** What a stopped turn's fake sends between its processes: its starts, prompts, loads and cancels. */
+function processesOf(file: string) {
+  const log = logOf(file);
+  return {
+    starts: log.filter((l) => l.start).length,
+    created: log.filter((l) => l.method === "session/new").length,
+    loaded: log.filter((l) => l.method === "session/load").map((l) => l.params?.sessionId),
+    canceled: log.filter((l) => l.method === "session/cancel").map((l) => l.params?.sessionId),
+    prompts: log.filter((l) => l.method === "session/prompt" && l.text !== undefined).map((l) => l.text),
+  };
+}
+
+test.skipIf(!posix)(
+  "silent after a tool's result: the stuck CLI is canceled, a new one loads the same session and is asked for the rest, once",
+  async () => {
+    const t = turnSetup();
+    await runDevinTurn({ ...t.input, prompt: "STALL" }, { ...t.opts, silenceMs: 300, exitGraceMs: 500 });
+    expect(processesOf(t.log)).toEqual({
+      starts: 2,
+      created: 1,
+      loaded: ["fake-1"],
+      canceled: ["fake-1"],
+      prompts: ["You are Dev.\n\nSTALL", DEVIN_RESUME_PROMPT],
+    });
+    // One answer, after the first process's text: nothing of the stop goes out.
+    expect(t.events).toEqual([
+      { type: "text_delta", text: "Working." },
+      { type: "text_delta", text: "\n\nAll done." },
+      { type: "usage", input: 20, output: 2, source: "plan", model: "swe-2" },
+      { type: "done", text: "All done.", session: { id: SESSION } },
+    ]);
+    // The session is still the turn's: the next one loads it.
+    await runDevinTurn({ ...t.input, prompt: "and now?" }, t.opts);
+    expect(processesOf(t.log).loaded).toEqual(["fake-1", "fake-1"]);
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "the model ending its turn empty after a tool's result is picked up the same way",
+  async () => {
+    const t = turnSetup();
+    await runDevinTurn({ ...t.input, prompt: "EMPTY" }, { ...t.opts, exitGraceMs: 500 });
+    expect(processesOf(t.log)).toMatchObject({
+      starts: 2,
+      created: 1,
+      loaded: ["fake-1"],
+      canceled: [],
+      prompts: ["You are Dev.\n\nEMPTY", DEVIN_RESUME_PROMPT],
+    });
+    expect(t.events.at(-1)).toEqual({ type: "done", text: "All done.", session: { id: SESSION } });
+    expect(t.events.some((e) => e.type === "error")).toBe(false);
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "picked up, it stops short again: the turn fails, with no third go",
+  async () => {
+    const t = turnSetup();
+    await runDevinTurn({ ...t.input, prompt: "STALL_TWICE" }, { ...t.opts, silenceMs: 300, exitGraceMs: 500 });
+    expect(processesOf(t.log)).toMatchObject({ starts: 2, created: 1, canceled: ["fake-1", "fake-1"] });
+    expect(t.events.filter((e) => e.type === "error")).toEqual([
+      {
+        type: "error",
+        code: "devin_failed",
+        message:
+          "The Devin CLI said nothing for 1 minutes with no tool running, again after the turn was resumed, so the turn stopped.",
+        retryable: true,
+      },
+    ]);
+    expect(t.events.some((e) => e.type === "done")).toBe(false);
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "a session that can't be loaded again isn't started over (it would make the tools again): the stop goes out",
+  async () => {
+    const t = turnSetup();
+    await runDevinTurn({ ...t.input, prompt: "STALL_FORGET" }, { ...t.opts, silenceMs: 300, exitGraceMs: 500 });
+    expect(processesOf(t.log)).toMatchObject({
+      starts: 2,
+      created: 1,
+      loaded: ["fake-1"],
+      prompts: ["You are Dev.\n\nSTALL_FORGET"],
+    });
+    expect(t.events.at(-1)).toEqual({
+      type: "error",
+      code: "devin_failed",
+      message: "The Devin CLI said nothing for 1 minutes with no tool running, so the turn stopped.",
+      retryable: true,
+    });
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "a turn canceled while the CLI hangs is canceled, never picked up",
+  async () => {
+    const t = turnSetup();
+    const stop = new AbortController();
+    // Once it hangs: asked, and a while with nothing.
+    const asked = setInterval(() => {
+      if (processesOf(t.log).prompts.length === 0) return;
+      clearInterval(asked);
+      setTimeout(() => stop.abort(), 200);
+    }, 25);
+    await runDevinTurn({ ...t.input, prompt: "STALL" }, { ...t.opts, signal: stop.signal, exitGraceMs: 500 });
+    expect(processesOf(t.log)).toMatchObject({ starts: 1, canceled: ["fake-1"] });
+    expect(t.events.at(-1)).toEqual({ type: "error", code: "canceled", message: "The turn was canceled." });
   },
   20_000,
 );
