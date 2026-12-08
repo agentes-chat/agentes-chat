@@ -32,6 +32,7 @@ import {
   VIEW_FIRST_OPEN_MS,
   VIEW_LINK_MS,
   VIEW_OPEN_MS,
+  VIEW_SESSIONS_PER_LINK,
   viewBoard,
   viewLinksOf,
   viewTask,
@@ -281,6 +282,29 @@ describe("opening a link", () => {
     } finally {
       setSystemTime();
     }
+  });
+
+  test("a link keeps so many pages open at once: one more open ends its oldest, and its last opens stay on its row", async () => {
+    await start();
+    await link();
+    const [view] = await asked();
+    const token = tokenOf(view?.url ?? "");
+    const sessions: string[] = [];
+    for (let i = 0; i <= VIEW_SESSIONS_PER_LINK; i++) sessions.push((await openSurfaceView(f.db, token)).session);
+    expect(await codeOf(surfaceViewSession(f.db, sessions[0] ?? ""))).toBe("view.gone");
+    for (const session of sessions.slice(1)) expect(await codeOf(surfaceViewSession(f.db, session))).toBe("ok");
+    const live = await f.db
+      .select()
+      .from(verifications)
+      .where(like(verifications.identifier, "surface-view-session:%"));
+    expect(live).toHaveLength(VIEW_SESSIONS_PER_LINK);
+    const [row] = await f.db.select().from(verifications).where(like(verifications.identifier, "surface-view:%"));
+    const record = JSON.parse(row?.value ?? "{}") as { opened: { at: string; session: string }[]; opens: number };
+    expect(record.opens).toBe(VIEW_SESSIONS_PER_LINK + 1);
+    expect(record.opened.map((o) => o.session).sort()).toEqual(live.map((s) => s.id).sort());
+    expect(record.opened.every((o) => Math.abs(Date.parse(o.at) - Date.now()) < 60_000)).toBe(true);
+    // What the row keeps of its opens never reaches a session's grant.
+    expect(live.every((s) => !s.value.includes("opened"))).toBe(true);
   });
 
   test("the daily pruning drops what ran out, never a link that still opens", async () => {

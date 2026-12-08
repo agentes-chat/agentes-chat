@@ -1,4 +1,4 @@
-import { and, asc, type Database, type Executor, eq, gt, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, type Executor, eq, gt, inArray, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { agentsByHandle } from "../agents";
@@ -51,6 +51,11 @@ export const VIEW_OPEN_MS = 30 * 60_000;
 export const VIEW_CONTROL_MS = 15 * 60_000;
 /** Links one reply carries at most. */
 export const VIEWS_PER_REPLY = 3;
+/**
+ * Pages one link that opens again keeps open at once: an open past it ends that link's oldest page, so whoever taps
+ * now gets in and a link that leaked grows no more than this many sessions. Its last opens are kept as many.
+ */
+export const VIEW_SESSIONS_PER_LINK = 20;
 
 const linkId = (token: string) => `surface-view:${sha256(token)}`;
 const openedId = (token: string) => `surface-view-opened:${sha256(token)}`;
@@ -66,6 +71,15 @@ interface ViewGrant {
   orgId: string;
   /** A screen's session after "Take control". */
   control?: true;
+}
+
+/**
+ * A link row of a kind that opens again: its grant, its last opens (`VIEW_SESSIONS_PER_LINK` of them, oldest first,
+ * each with the session row it made) and how many there were in all.
+ */
+interface ViewLinkRecord extends ViewGrant {
+  opened?: { at: string; session: string }[];
+  opens?: number;
 }
 
 export interface SurfaceViewSession extends ViewGrant {
@@ -381,7 +395,8 @@ async function infoOf(db: Database, session: SurfaceViewSession): Promise<Surfac
 
 /**
  * The page trades its link's token for a session: the secret it then sends with every request, kept only hashed. A
- * link of a `VIEW_LINK_MS` kind trades again until it ends, each session ending with it. Any other link trades once:
+ * link of a `VIEW_LINK_MS` kind trades again until it ends, each session ending with it or when the link's
+ * `VIEW_SESSIONS_PER_LINK` later opens push it out, and each open is kept on the link's row. Any other link trades once:
  * `view.opened` after (while its page could still be open). `view.gone` for one that ran out, never existed, or whose
  * person lost what it shows.
  */
@@ -393,15 +408,26 @@ export async function openSurfaceView(
   const secret = randomToken(32);
   const live = and(eq(verifications.identifier, linkId(token)), gt(verifications.expiresAt, at));
   const opened = await db.transaction(async (tx) => {
+    // Locked: two opens at once each keep their session in the link's list, and the cap counts both.
     const [row] = await tx
-      .select({ value: verifications.value, expiresAt: verifications.expiresAt })
+      .select({ id: verifications.id, value: verifications.value, expiresAt: verifications.expiresAt })
       .from(verifications)
-      .where(live);
-    const grant = storedGrant(row?.value);
-    if (!row || !grant) return null;
+      .where(live)
+      .for("update");
+    const stored = storedGrant(row?.value) as ViewLinkRecord | null;
+    if (!row || !stored) return null;
+    const { opened: earlier = [], opens = 0, ...grant } = stored;
     const session = { id: Bun.randomUUIDv7(), identifier: sessionId(secret), value: JSON.stringify(grant) };
     if (VIEW_LINK_MS[grant.kind]) {
+      const last = [...earlier, { at: at.toISOString(), session: session.id }];
+      const ended = last.splice(0, Math.max(0, last.length - VIEW_SESSIONS_PER_LINK)).map((o) => o.session);
+      if (ended.length > 0) await tx.delete(verifications).where(inArray(verifications.id, ended));
       await tx.insert(verifications).values({ ...session, expiresAt: row.expiresAt });
+      const record: ViewLinkRecord = { ...grant, opened: last, opens: opens + 1 };
+      await tx
+        .update(verifications)
+        .set({ value: JSON.stringify(record), updatedAt: at })
+        .where(eq(verifications.id, row.id));
       return { grant, expiresAt: row.expiresAt };
     }
     // Spent by whichever open deletes it first.

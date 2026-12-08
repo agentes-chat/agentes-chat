@@ -48,8 +48,10 @@ async function openPage(
 ): Promise<{ session: string; view: SurfaceView }> {
   const held = kept();
   if (held && (!token || held.token === token)) {
+    // Only a session that ended lets the link trade again: any other failure (no network) is said as it is, since a
+    // link that opens once would answer "already opened".
     const view = await views.me(held.session).catch((error: unknown) => {
-      if (!token) throw error;
+      if (!token || !(error instanceof ApiError && error.code === "view.gone")) throw error;
       return null;
     });
     if (view) return { session: held.session, view };

@@ -355,6 +355,12 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
   often as its person likes for 48 hours from being sent: each open is a session of its own that ends with the link,
   and the same link tapped again in the tab that holds a session goes on with it. These only show what the person
   sees in the app, and a link that opened once within 10 minutes made people ask for a new one each time they looked.
+  Such a link keeps at most 20 sessions at once (`VIEW_SESSIONS_PER_LINK`): one more open ends its oldest, so whoever
+  taps now gets in and a leaked link grows no more rows than that. Its row keeps its last 20 opens (when, and the
+  session each made) and how many there were in all, so reuse can be seen.
+  Such a link works from any device the address reaches until it expires: a forward, a screenshot, a shared screen,
+  or browser history synced to the person's other devices, which may record the address with its token before the
+  page takes it out. That is why only kinds that show what the person already sees in the app may open again.
   Any other kind opens once, within 10 minutes, and its page stays 30 minutes, a second try answering `view.opened`.
   So does a screen's, since its page can take control of the agent's computer, and a forwarded link that opened again
   would give that control to whoever has it, as its person, again after each 15-minute close. So must any kind that
