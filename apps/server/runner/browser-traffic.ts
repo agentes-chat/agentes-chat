@@ -602,14 +602,16 @@ export function countChromeTraffic(
       answers.delete(msg.id);
       const ack = acks.get(msg.id);
       acks.delete(msg.id);
-      ack?.(
-        msg.error === undefined
-          ? null
-          : isObject(msg.error) && typeof msg.error.message === "string"
-            ? msg.error.message.slice(0, 200)
-            : "error",
-      );
-      if (then && isObject(msg.result)) then(msg.result);
+      if (typeof ack === "function") {
+        ack(
+          msg.error === undefined
+            ? null
+            : isObject(msg.error) && typeof msg.error.message === "string"
+              ? msg.error.message.slice(0, 200)
+              : "error",
+        );
+      }
+      if (typeof then === "function" && isObject(msg.result)) then(msg.result);
       return;
     }
     const p = isObject(msg.params) ? msg.params : {};
