@@ -697,9 +697,17 @@ export function buildEngine(o: EngineOptions) {
       await missionHooks.online?.(machineId);
       await deviceWaits.online(machineId).catch(() => undefined);
       // Code sessions whose worktree waited for this computer (ADR 0215) are prepared now.
-      await ensureCodeSessionsOn({ db, pubsub: adapters.pubsub, hub: machineHub, git: sandbox.git }, machineId).catch(
-        () => undefined,
-      );
+      const app = githubApp.current();
+      await ensureCodeSessionsOn(
+        {
+          db,
+          pubsub: adapters.pubsub,
+          hub: machineHub,
+          git: sandbox.git,
+          github: app ? { app, http: githubAppAccess.http } : null,
+        },
+        machineId,
+      ).catch(() => undefined);
     },
     phonesChanged: deviceWaits.phonesChanged,
   };

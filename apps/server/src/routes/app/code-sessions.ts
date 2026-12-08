@@ -27,6 +27,7 @@ import {
   saveCodeSessionFile,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
+import { githubAccess, githubAppOf } from "../github-app";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
 const tags = ["Code"];
@@ -331,13 +332,19 @@ export function codeSessionRoutes(deps: AppDeps) {
   const { db, adapters } = deps;
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
-  const sessions = (): CodeSessionDeps => ({
-    db,
-    pubsub: adapters.pubsub,
-    hub: deps.extras?.sandbox?.machines?.hub ?? null,
-    git: deps.extras?.sandbox?.git ?? null,
-    ...(deps.log ? { log: deps.log } : {}),
-  });
+  const sessions = (): CodeSessionDeps => {
+    // The clone fetches straight from GitHub where the app is installed (as a chat turn's does), so a computer that
+    // can't reach our public address still clones.
+    const githubApp = githubAppOf(deps);
+    return {
+      db,
+      pubsub: adapters.pubsub,
+      hub: deps.extras?.sandbox?.machines?.hub ?? null,
+      git: deps.extras?.sandbox?.git ?? null,
+      github: githubApp ? { app: githubApp, http: githubAccess(deps).http } : null,
+      ...(deps.log ? { log: deps.log } : {}),
+    };
+  };
   // A session opened by `userId`: its request goes in as their own message, through the chat's path.
   const openingAs = (userId: string, orgId: string) => ({
     ...sessions(),

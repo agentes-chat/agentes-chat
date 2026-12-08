@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { generateKeyPairSync } from "node:crypto";
 import { MACHINE_PROTOCOL_VERSION, type ServerFrame, TERMINAL_GROUP_PROTOCOL } from "@agenteschat/adapters";
 import { and, eq, schema, sql } from "@agenteschat/db";
 import {
@@ -74,8 +75,11 @@ const userIdOf = async (email: string) =>
   (await (t as TestServer).db.select().from(schema.users).where(eq(schema.users.email, email)))[0]?.id ?? "";
 
 /** The owner's workspace with @dev, and Bia and Ana, two members. */
-async function world() {
-  const server = await createTestServer({ env: { ALLOW_SIGNUP: "true" } });
+async function world(options: { env?: Record<string, string>; http?: typeof fetch } = {}) {
+  const server = await createTestServer({
+    env: { ALLOW_SIGNUP: "true", ...options.env },
+    ...(options.http ? { http: options.http } : {}),
+  });
   t = server;
   const owner = browser(server);
   await signUp(owner, "owner@example.com");
@@ -628,4 +632,123 @@ test("the session's own read carries its phones, its writer, its conversations a
   expect(((await (await owner(`/code-sessions/${s.id}`)).json()) as { savesOnClose: boolean }).savesOnClose).toBe(
     false,
   );
+});
+
+/** Our GitHub App, configured the way a host does it, and GitHub minting the installation token it asks for. */
+const APP_ENV = {
+  GITHUB_APP_ID: "123",
+  GITHUB_APP_PRIVATE_KEY: Buffer.from(
+    generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs1", format: "pem" }).toString(),
+  ).toString("base64"),
+  GITHUB_APP_SLUG: "agentes-chat",
+  GITHUB_APP_CLIENT_ID: "Iv1.client",
+  GITHUB_APP_CLIENT_SECRET: "client-secret",
+  GITHUB_APP_WEBHOOK_SECRET: "hook-secret",
+};
+const APP_TOKEN = `ghs_123_eyJhbGciOiJSUzI1NiJ9.${"e".repeat(420)}.${"s-ig_".repeat(16)}`;
+const gitHubWithApp = (async (input: string | URL | Request) => {
+  const url = String(input);
+  if (/\/repos\/acme\/[^/]+\/installation$/.test(url)) return Response.json({ id: 9 });
+  if (url.endsWith("/app/installations/9/access_tokens"))
+    return Response.json({ token: APP_TOKEN, expires_at: new Date(Date.now() + 3600_000).toISOString() });
+  return new Response("unexpected", { status: 500 });
+}) as unknown as typeof fetch;
+
+type Sync = Extract<Request, { op: "git.sync" }>;
+const syncsOf = (asked: Request[]) => asked.filter((r): r is Sync => r.op === "git.sync");
+
+/** A computer's answers while a session's checkout and worktree are made: the repository cloned, the worktree ready. */
+const cloning: Answer = (frame) => {
+  if (frame.op === "git.sync")
+    return {
+      repos: (frame as Sync).repos.map((r) => ({
+        repo: r.repo,
+        dir: r.dir,
+        status: "cloned",
+        branch: "main",
+        defaultBranch: "main",
+        head: "abc1234",
+      })),
+    };
+  if (frame.op === "mission.worktree") {
+    const { path, branch } = frame as Request & { path: string; branch: string };
+    return {
+      path,
+      branch,
+      baseBranch: "main",
+      baseSha: "0123456789abcdef0123456789abcdef01234567",
+      created: true,
+      dirty: false,
+      setupCommand: null,
+      copied: [],
+    };
+  }
+  return {};
+};
+
+/**
+ * The workspace's GitHub connection with @dev allowed to read through it, our App installed on `acme`, and a computer
+ * for @dev whose runner is not connected yet.
+ */
+async function githubWorld() {
+  const w = await world({ env: APP_ENV, http: gitHubWithApp });
+  const created = await w.api(w.owner)("/connectors", { json: { connector: "github", apiKey: "ghp_secret_123456" } });
+  expect(created.status).toBe(201);
+  const { id: connectionId } = (await created.json()) as { id: string };
+  await w.server.db
+    .insert(schema.agentScopes)
+    .values({ orgId: w.org.orgId, agentId: w.org.agentId, connectionId, scope: "github:git.read" });
+  await w.server.db
+    .insert(schema.githubAppInstallations)
+    .values({ orgId: w.org.orgId, installationId: 9, accountLogin: "acme", accountType: "Organization" });
+  const paired = await pairComputer(w.server, w.api(w.owner), { ...RUNNER, exec: true }, { name: "Box" });
+  await w.server.db
+    .update(schema.agents)
+    .set({ machineId: paired.machineId })
+    .where(eq(schema.agents.id, w.org.agentId));
+  const runner = fakeRunner(w.server, cloning);
+  return { ...w, paired, runner };
+}
+
+const until = async (check: () => boolean | Promise<boolean>, what: string) => {
+  for (let i = 0; i < 200; i++) {
+    if (await check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  throw new Error(`timed out waiting for ${what}`);
+};
+
+const stateOf = async (id: string) =>
+  (await (t as TestServer).db.select().from(schema.codeSessions).where(eq(schema.codeSessions.id, id)))[0]
+    ?.worktreeState;
+
+test("a session retried clones from GitHub with the app's token, as a chat turn does", async () => {
+  const w = await githubWorld();
+  await w.runner.hello(w.paired.token);
+  const session = await codeSession(w, w.paired.machineId);
+  await setSession(session.id, {
+    worktreeState: "failed",
+    worktreeError: "The folder repos/acme/rockets doesn't exist",
+  });
+
+  const retried = await w.api(w.owner)(`/code-sessions/${session.id}/retry`, { method: "POST", json: {} });
+  expect(retried.status).toBe(200);
+  await until(async () => (await stateOf(session.id)) === "ready", "the worktree");
+
+  const [sync] = syncsOf(w.runner.asked);
+  expect(sync?.repos).toEqual([{ repo: "acme/rockets", dir: "repos/acme/rockets", clone: true, github: APP_TOKEN }]);
+  // The proxy credential still comes along: the checkout pushes there.
+  expect(sync?.proxy.base).toContain(`/api/git/${w.org.orgId}/`);
+});
+
+test("a session waiting for its computer clones the same way once the computer is online", async () => {
+  const w = await githubWorld();
+  const session = await codeSession(w, w.paired.machineId);
+  await setSession(session.id, { worktreeState: "preparing" });
+  expect(syncsOf(w.runner.asked)).toHaveLength(0);
+
+  await w.runner.hello(w.paired.token);
+  await until(async () => (await stateOf(session.id)) === "ready", "the worktree");
+
+  expect(syncsOf(w.runner.asked)[0]?.repos[0]?.github).toBe(APP_TOKEN);
 });
