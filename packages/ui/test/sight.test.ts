@@ -3,7 +3,7 @@ import { setupDom } from "../testing/dom";
 
 setupDom();
 
-import { onSight, type Sight, setWindowSeen, sight, watchSight } from "../src";
+import { onSight, outOfSight, type Sight, setWindowSeen, sight, watchSight } from "../src";
 
 let hidden = false;
 let focused = true;
@@ -68,8 +68,10 @@ test("a window that can't be seen is hidden, unless it has the focus or the poin
   expect(sight()).toBe("present");
   document.body.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, relatedTarget: null }));
   expect(sight()).toBe("hidden");
+  expect(outOfSight()).toBe(true);
   setWindowSeen(true);
   expect(sight()).toBe("away");
+  expect(outOfSight()).toBe(false);
 });
 
 test("no input for a while is idle, and the first input is present again", async () => {

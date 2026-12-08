@@ -26,6 +26,12 @@ const listeners = new Set<(sight: Sight) => void>();
 
 export const sight = (): Sight => current;
 
+/**
+ * Nobody can see the page: what draws on a timer of its own skips its frames. The page's visibility too, for pages
+ * that don't run `watchSight` (the desktop app's own windows).
+ */
+export const outOfSight = () => current === "hidden" || (typeof document !== "undefined" && document.hidden);
+
 /** Calls `cb` on each change; returns the unsubscribe. */
 export function onSight(cb: (sight: Sight) => void): () => void {
   listeners.add(cb);

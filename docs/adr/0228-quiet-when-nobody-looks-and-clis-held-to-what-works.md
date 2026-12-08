@@ -77,6 +77,8 @@ window is out of sight. A reaction's face always plays to its end: cut short, it
   `window.__agentesDesktop`). A Windows app from before says nothing, and there a window without the focus still counts
   as out of sight, as it did. Linux: WebKitGTK knows minimized and hidden; nothing says a window is covered, so there
   an agent at work keeps moving. Painted in software, Linux's loops still run once.
+  What draws on a timer of its own (the pixel spinner, run strips, engine and computer portraits, stickers) skips
+  its frames while `outOfSight()`, so the Windows signal stops them too, not only the page's visibility.
 - **Cost.** The agents' loop waits on a timer between its frames instead of asking for every frame of the screen, at
   every `sight`. While `away` a face is drawn about 12 times a second and the light over the words at work, a repaint a
   frame, takes 24 steps a second (`--shine-ease`); the ring is a transform on the compositor.
