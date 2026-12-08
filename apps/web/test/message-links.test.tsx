@@ -3,6 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
+import { keys } from "@agenteschat/client";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { messageLink } from "@/components/MessageMore";
@@ -163,6 +164,37 @@ describe("a link to a message far back", () => {
   const row = (id: string) => document.querySelector(`[data-message-id="${id}"]`);
   const toLatest = () =>
     document.querySelector(".channel__latest-btn[aria-label='Ir para as mensagens mais recentes']") as HTMLElement;
+  /**
+   * #general's newest 50 as the snapshot restores them, read again once the conversation opens: `open` goes to a
+   * message, and the latest page and the page around it each wait until released.
+   */
+  async function fromSavedCopy() {
+    const api = createFakeApi(longChannel(300));
+    const real = api.chat.messages;
+    const around = Promise.withResolvers<void>();
+    const latest = Promise.withResolvers<void>();
+    api.chat.messages = async (orgId, channelId, options = {}) => {
+      const page = !options.threadId && !options.around && !options.before && !options.after;
+      if (channelId === GENERAL_ID && options.around) await around.promise;
+      if (channelId === GENERAL_ID && page) await latest.promise;
+      return real(orgId, channelId, options);
+    };
+    const { services, router } = await renderApp(`/org/${ORG_ID}/issues`, { api });
+    const key = keys.messages(ORG_ID, GENERAL_ID);
+    services.queryClient.setQueryData(key, await real(ORG_ID, GENERAL_ID, { limit: 50 }));
+    await services.queryClient.invalidateQueries({ queryKey: key, refetchType: "none" });
+    const open = async (m: string) => {
+      await act(() =>
+        router.navigate({
+          to: "/org/$orgId/c/$channelId",
+          params: { orgId: ORG_ID, channelId: GENERAL_ID },
+          search: { m },
+        }),
+      );
+      await settle(10);
+    };
+    return { around, latest, open };
+  }
 
   test("older than every page the list could load: it opens at it, lit, read around it by id", async () => {
     const state = longChannel(6000);
@@ -224,6 +256,57 @@ describe("a link to a message far back", () => {
     );
     expect(document.body.textContent).not.toContain("para trás");
     expect(row("far-299")).not.toBeNull();
+  });
+
+  test("opened from the saved copy of the newest 50, it waits for the message, then shows each message once", async () => {
+    const { around, latest, open } = await fromSavedCopy();
+    await open("far-230");
+    const shown = () =>
+      [...document.querySelectorAll(".channel__messages [data-message-id]")].map((r) =>
+        r.getAttribute("data-message-id"),
+      );
+    // Not the saved rows from their top, to jump from once the message is in: the skeleton.
+    expect(shown()).toEqual([]);
+    expect(screen().getByRole("status", { name: "Carregando mensagens" })).toBeTruthy();
+    await act(async () => around.resolve());
+    await settle(10);
+    expect(row("far-230")?.classList.contains("ac-msg--focus")).toBe(true);
+    // The server's latest page lands last, starting 50 before the saved copy.
+    await act(async () => latest.resolve());
+    await settle(10);
+    expect(shown()).toContain("far-230");
+    expect(shown().filter((id) => id === "far-210")).toHaveLength(1);
+    expect(shown().length).toBe(new Set(shown()).size);
+  });
+
+  test("the latest page brings it first: the page around it lands above it, and it stays where it stood", async () => {
+    const { around, latest, open } = await fromSavedCopy();
+    // happy-dom has no layout: each message 40 px under the one before it, the list scrolled by its scrollTop. It
+    // stays at its very top, where Chromium doesn't anchor (and Safari never does).
+    const proto = HTMLElement.prototype as { getBoundingClientRect(): DOMRect };
+    const layout = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = function (this: HTMLElement) {
+      const list = this.closest<HTMLElement>(".channel__messages");
+      if (!list || !this.classList.contains("ac-msg")) return layout.call(this);
+      const top = [...list.querySelectorAll(".ac-msg")].indexOf(this) * 40 - list.scrollTop;
+      return { top, bottom: top + 40, height: 40, left: 0, right: 800, width: 800 } as DOMRect;
+    };
+    try {
+      await open("far-230");
+      // The server's latest page lands first, and brings it: lit, 30 messages above it.
+      await act(async () => latest.resolve());
+      await settle(10);
+      expect(row("far-230")?.classList.contains("ac-msg--focus")).toBe(true);
+      expect(row("far-199")).toBeNull();
+      const stood = row("far-230")?.getBoundingClientRect().top;
+      // The page around it, asked from the saved copy, lands last: 70 messages above it.
+      await act(async () => around.resolve());
+      await settle(10);
+      expect(row("far-199")).not.toBeNull();
+      expect(row("far-230")?.getBoundingClientRect().top).toBe(stood as number);
+    } finally {
+      delete (proto as Partial<typeof proto>).getBoundingClientRect;
+    }
   });
 });
 

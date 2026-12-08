@@ -332,6 +332,7 @@ export * from "./pins";
 export * from "./plan-models";
 export * from "./plan-move";
 export * from "./plan-usage";
+export * from "./plugins";
 export * from "./problem-report";
 export * from "./process-vitals";
 export * from "./product-events";

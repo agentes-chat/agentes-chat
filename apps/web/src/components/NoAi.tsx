@@ -35,7 +35,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useOpenAgentPanel } from "@/components/agent-panel-context";
+import { brainLinkFor, useAgentBrainOpener, useAnswerOnceConnected } from "@/components/agent-brain-opener";
+import type { AgentPanelOpener } from "@/components/agent-panel-context";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { useOpenBilling } from "@/components/BillingLinkButton";
 import { type ConnectAiRequest, useConnectAi } from "@/components/connect-ai-context";
@@ -60,9 +61,10 @@ const VaultNewDialog = lazyDialog(() => import("@/components/vault/VaultNewDialo
 
 /**
  * Above the composer: this DM's agent has no AI, or (anywhere with agents) the organization has none, its ⓘ saying
- * it can also be asked for in the chat. Everyone sees it; the dialog says what each person may connect. The DM's agent
- * alone with no AI: its own "Quem pensa", in the panel beside the conversation, on its account list ("Adicionar conta" at
- * its foot); with others of the person's agents waiting too, Connect, which signs in once for all of them.
+ * it can also be asked for in the chat. Everyone sees it; the dialog says what each person may connect. The DM's agent,
+ * for who owns or manages it: its own "Who thinks", in the panel beside the conversation, on its account list
+ * ("Add account" at its foot), the one place an account is added for it. The right hand, or someone else's agent:
+ * Connect, which says who connects it.
  */
 export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgentId?: string }) {
   const { t } = useTranslation();
@@ -70,7 +72,7 @@ export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgen
   const dir = useDirectory(org.id);
   const status = useAiStatus(org.id);
   const connect = useConnectAi();
-  const openPanel = useOpenAgentPanel();
+  const brainOf = useAgentBrainOpener();
   const held = usePlanHold() !== null;
   // On a billing hold an AI comes after the plan: the agent's card and the hold's banner say so.
   if (!status.data || !connect || held) return null;
@@ -78,11 +80,7 @@ export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgen
     if (aiStateOf(status.data, dmAgentId) !== "no_ai") return null;
     const agent = dir.agentById.get(dmAgentId);
     const name = agent?.name ?? t("channel.unknownAgent");
-    // The person's other agents with no AI, the right hand aside: one sign-in can serve them all.
-    const alone = !status.data.agents.some((a) => {
-      const other = a.agentId !== dmAgentId ? dir.agentById.get(a.agentId) : undefined;
-      return a.state === "no_ai" && ownsAgentMe(other, me.user.id) && !isRightHand(other);
-    });
+    const toBrain = brainOf(dmAgentId, "switch");
     return (
       <div className="noai-banner ac-actline" role="status">
         <span className="noai-banner__text ac-iconline">
@@ -90,14 +88,7 @@ export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgen
           <b>{t(noAiStatusKey(status.data, dmAgentId), agentGrammar(name))}</b>
         </span>
         {mayConnectAi(agent, me.user.id, org) && (
-          <Button
-            size="sm"
-            onClick={() =>
-              openPanel && alone
-                ? openPanel(dmAgentId, "settings", "brain:switch")
-                : connect.open({ agentId: dmAgentId, chat: true })
-            }
-          >
+          <Button size="sm" onClick={toBrain ?? (() => connect.open({ agentId: dmAgentId, chat: true }))}>
             {t("noAi.action")}
           </Button>
         )}
@@ -107,9 +98,11 @@ export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgen
   if (status.data.any || agentIds.length === 0) return null;
   const action = t("noAi.banner.orgAction");
   // The workspace has no AI at all: Connect for the whole team, whoever is in the channel (ADR 0160, "For the whole
-  // team"). Only someone else's agent alone in it opens its own dialog, which says who connects it.
+  // team"). Only someone else's agent alone in it opens its own dialog: its "Who thinks" for who manages it, else
+  // Connect, which says who connects it.
   const lone = agentIds.length === 1 ? dir.agentById.get(agentIds[0] ?? "") : undefined;
   const theirs = lone !== undefined && !ownsAgentMe(lone, me.user.id) && !isRightHand(lone);
+  const toBrain = theirs ? brainOf(lone.id, "switch") : null;
   return (
     <div className="noai-banner ac-actline" role="status">
       <span className="noai-banner__text ac-iconline">
@@ -125,7 +118,7 @@ export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgen
           <b>{t("noAi.banner.org")}</b>
         )}
       </span>
-      <Button size="sm" onClick={() => connect.open(theirs ? { agentId: lone.id } : {})}>
+      <Button size="sm" onClick={toBrain ?? (() => connect.open(theirs ? { agentId: lone.id } : {}))}>
         {action}
       </Button>
     </div>
@@ -134,8 +127,10 @@ export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgen
 
 /**
  * The agent's pill in the conversation (`meta.noAi`): it won't answer, waiting for the viewer with "Connect" at the
- * step the message asked for, or for whoever may connect (a quiet mark and who that is, under it). Once its agent has
- * an AI, a decided request's pill with "Answer now" (it answers by itself when connected from here).
+ * step the message asked for, or for whoever may connect (a quiet mark and who that is, under it). "Connect" opens the
+ * agent's own "Who thinks" for who owns or manages it (Add account, its API key, or its own account to sign in again),
+ * else Connect. Once its agent has an AI, a decided request's pill with "Answer now" (it answers by itself when
+ * connected from here).
  */
 export function NoAiCard({ message }: { message: Message }) {
   const { t } = useTranslation();
@@ -143,8 +138,10 @@ export function NoAiCard({ message }: { message: Message }) {
   const dir = useDirectory(org.id);
   const status = useAiStatus(org.id);
   const connect = useConnectAi();
+  const brainOf = useAgentBrainOpener();
   const hold = usePlanHold();
   const card = noAiCardOf(message.meta);
+  useAnswerOnceConnected(message.id, card?.agentId);
   if (!card) return null;
   if (card.standIn) return <StandInLine agentId={card.agentId} standIn={card.standIn} />;
   // Any card on a billing hold is the wall: a Connect or a key from before it leads nowhere until the plan.
@@ -202,6 +199,12 @@ export function NoAiCard({ message }: { message: Message }) {
       </RequestDone>
     );
   const mine = connect !== null && mayConnectAi(agent, me.user.id, org);
+  // Its own account signed out: "Who thinks" signs it in again from its first screen.
+  const toBrain = brainOf(
+    card.agentId,
+    card.intent !== "api_key" && again ? "model" : brainLinkFor(card.intent, card.provider),
+    message.id,
+  );
   return (
     <RequestOpen
       mine={mine}
@@ -212,14 +215,16 @@ export function NoAiCard({ message }: { message: Message }) {
         connect && mine ? (
           <EventPillAction
             primary
-            onClick={() =>
-              connect.open({
-                intent: card.intent,
-                provider: card.provider,
-                agentId: card.agentId,
-                from: message.id,
-                ...(plan ? { plan } : {}),
-              })
+            onClick={
+              toBrain ??
+              (() =>
+                connect.open({
+                  intent: card.intent,
+                  provider: card.provider,
+                  agentId: card.agentId,
+                  from: message.id,
+                  ...(plan ? { plan } : {}),
+                }))
             }
           >
             {t(again ? "agentPage.work.brain.signInAgain" : "noAi.action")}
@@ -460,14 +465,15 @@ function PlanLineCard({
 }
 
 /**
- * Beside a failed run's reason: the one thing that fixes it, for who can do it, a key (the Connect dialog), another
- * model or another account ("Quem pensa" on that screen).
+ * Beside a failed run's reason: the one thing that fixes it, for who can do it, a key, another model or another account
+ * ("Who thinks" on that screen; a key for an agent the person doesn't manage, the Connect dialog).
  */
 export function FailedRunFix({ code, agentId }: { code: string | undefined; agentId: string }) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const connect = useConnectAi();
+  const brainOf = useAgentBrainOpener();
   const held = usePlanHold() !== null;
   const agent = dir.agentById.get(agentId);
   const fix = failedRunFix(code, {
@@ -477,7 +483,7 @@ export function FailedRunFix({ code, agentId }: { code: string | undefined; agen
   });
   if (fix === "useKey" && connect)
     return (
-      <Button size="sm" onClick={() => connect.open({ agentId, intent: "api_key" })}>
+      <Button size="sm" onClick={brainOf(agentId, "key") ?? (() => connect.open({ agentId, intent: "api_key" }))}>
         {t("noAi.rightHand.useKey")}
       </Button>
     );
@@ -494,12 +500,16 @@ export function FailedRunFix({ code, agentId }: { code: string | undefined; agen
   );
 }
 
-/** "Sem IA" by an agent's name (its page, its profile card); it opens Connect. */
+/**
+ * "No AI" by an agent's name (its page, its profile card): it opens the agent's "Who thinks" on its account list for
+ * who owns or manages it, else Connect.
+ */
 export function NoAiChip({ agentId }: { agentId: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const status = useAiStatus(org.id);
   const connect = useConnectAi();
+  const brainOf = useAgentBrainOpener();
   const held = usePlanHold() !== null;
   if (held || aiStateOf(status.data, agentId) !== "no_ai") return null;
   const chip = (
@@ -509,7 +519,11 @@ export function NoAiChip({ agentId }: { agentId: string }) {
   );
   if (!connect) return chip;
   return (
-    <button type="button" className="noai-chip" onClick={() => connect.open({ agentId })}>
+    <button
+      type="button"
+      className="noai-chip"
+      onClick={brainOf(agentId, "switch") ?? (() => connect.open({ agentId }))}
+    >
       {chip}
     </button>
   );
@@ -518,7 +532,8 @@ export function NoAiChip({ agentId }: { agentId: string }) {
 /**
  * The agents of `agentIds` whose own account is signed out or held by its provider (`signedOut` of their AI status), on
  * an agent's page and on its computer's: it can't think, or another account thinks for it meanwhile. Whose account it
- * is signs it in again from here, or appeals a hold; a held one's agent can be given another account.
+ * is signs it in again from here, or appeals a hold; a held one's agent can be given another account. Both in the
+ * agent's own "Who thinks" for whoever may change it there (its first screen signs in again, its list switches).
  */
 export function SignedOutLines({ agentIds }: { agentIds: readonly string[] }) {
   const { t } = useTranslation();
@@ -526,6 +541,7 @@ export function SignedOutLines({ agentIds }: { agentIds: readonly string[] }) {
   const dir = useDirectory(org.id);
   const status = useAiStatus(org.id);
   const connect = useConnectAi();
+  const brainOf = useAgentBrainOpener();
   const rows = (status.data?.agents ?? []).filter((a) => a.signedOut && agentIds.includes(a.agentId));
   if (rows.length === 0) return null;
   return (
@@ -556,7 +572,10 @@ export function SignedOutLines({ agentIds }: { agentIds: readonly string[] }) {
                   </Button>
                 )}
                 {connect && mayConnectAi(agent, me.user.id, org) && (
-                  <Button size="sm" onClick={() => connect.open({ agentId, ...(plan ? { plan } : {}) })}>
+                  <Button
+                    size="sm"
+                    onClick={brainOf(agentId, "switch") ?? (() => connect.open({ agentId, ...(plan ? { plan } : {}) }))}
+                  >
                     {t("noAi.heldSwitch")}
                   </Button>
                 )}
@@ -574,7 +593,10 @@ export function SignedOutLines({ agentIds }: { agentIds: readonly string[] }) {
               </b>
             </span>
             {connect && mine && (
-              <Button size="sm" onClick={() => connect.open({ agentId, ...(plan ? { plan } : {}) })}>
+              <Button
+                size="sm"
+                onClick={brainOf(agentId, "model") ?? (() => connect.open({ agentId, ...(plan ? { plan } : {}) }))}
+              >
                 {t("agentPage.work.brain.signInAgain")}
               </Button>
             )}
@@ -676,11 +698,14 @@ export function KeyGuardDialog({
 /**
  * The Connect dialog opens by itself where Jev was sure the person asked to connect an AI: at that step,
  * for the message's author only, once per message in this tab, in a window they're looking at, and never
- * over another dialog. Live events only, so a reload or another tab never opens it again.
+ * over another dialog. Live events only, so a reload or another tab never opens it again. For an agent the person
+ * owns or manages, its own "Who thinks" opens instead in the conversation's panel (`openPanel`), as the card's
+ * "Connect" does; never a page of its own by itself.
  */
-export function useNoAiAutoOpen(channelId: string, enabled: boolean) {
+export function useNoAiAutoOpen(channelId: string, enabled: boolean, openPanel: AgentPanelOpener | null) {
   const { org, me } = useOrg();
   const connect = useConnectAi();
+  const brainOf = useAgentBrainOpener(openPanel);
   const qc = useQueryClient();
   const authorOf = (messageId: string) => {
     for (const [, list] of qc.getQueriesData<Message[]>({ queryKey: ["org", org.id, "channel", channelId] })) {
@@ -708,6 +733,9 @@ export function useNoAiAutoOpen(channelId: string, enabled: boolean) {
     const key = `${STORAGE_KEYS.noAiOpened}.${target.id}`;
     if (sessionStore.get(key)) return;
     sessionStore.set(key, "1");
-    connect.open({ ...target.request, auto: true });
+    const { intent, provider, agentId, from } = target.request;
+    const toBrain = openPanel ? brainOf(agentId, brainLinkFor(intent, provider), from) : null;
+    if (toBrain) toBrain();
+    else connect.open({ ...target.request, auto: true });
   });
 }
