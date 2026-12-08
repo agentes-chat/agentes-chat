@@ -11,7 +11,7 @@ import {
   type ToolContext,
   undoAgentAction,
 } from "../src";
-import { type Fixture, setup, withReview } from "./fixtures";
+import { type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(async () => {
@@ -108,10 +108,26 @@ describe("an agent makes a skill when a person asks (ADR 0120, addendum of 2026-
     const toolUseId = `tu_${crypto.randomUUID()}`;
     await addRunStep(f.db, read, "tool_call", { toolUseId, name: "web_fetch", input: { url: "https://example.com" } });
     await addRunStep(f.db, read, "tool_result", { toolUseId, name: "web_fetch", content: "page", isError: false });
-    // After outside content the review decides (ADR 0219); the fake model gives it no verdict, so it isn't made.
+    // After outside content the person's words are checked; the fake model doesn't answer, so they are asked.
     const outside = await invoke(read, "create_skill", skill("weekly-report"));
     expect(outside.isError).toBe(true);
-    expect(outside.data).toMatchObject({ code: "skill.left_out" });
+    expect(outside.data).toMatchObject({ code: "skill.needs_yes" });
+    expect(outside.content).not.toMatch(/API key/i);
+    // Their yes to a question that names it is enough.
+    await f.db.insert(schema.agentQuestions).values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      runId: read.id,
+      channelId: f.general.id,
+      toolUseId: "tu_ask",
+      text: "Make the skill weekly-report?",
+      choices: ["Yes", "No"],
+      status: "answered",
+      answer: "Yes",
+      answeredByUserId: f.owner.id,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    expect((await invoke(read, "create_skill", skill("weekly-report"))).isError).toBeFalsy();
 
     const run = await personRun(f);
     const taken = await invoke(run, "create_skill", skill("deploy"));
@@ -130,12 +146,12 @@ describe("an agent makes a skill when a person asks (ADR 0120, addendum of 2026-
     const past = await invoke(run, "create_skill", skill("one-more"));
     expect(past.isError).toBe(true);
     const made = await f.db.select().from(schema.skills).where(eq(schema.skills.origin, "agent"));
-    expect(made.map((s) => s.name).sort()).toEqual(["report-0", "report-1"]);
+    expect(made.map((s) => s.name).sort()).toEqual(["report-0", "report-1", "weekly-report"]);
   });
 
-  test("after outside content the review decides: the person's request is made, what was planted is not", async () => {
-    let verdict = { apply: true, why: "It is what the person asked for." };
-    f = await setup({ skillTools: true, reply: withReview(() => verdict) });
+  test("after outside content the person's words decide: what they asked for is made, what was planted is not", async () => {
+    let asked = true;
+    f = await setup({ skillTools: true, reply: () => ({ chunks: [JSON.stringify({ asked })] }) });
     const outsideRun = async () => {
       const run = await personRun(f);
       const toolUseId = `tu_${crypto.randomUUID()}`;
@@ -147,11 +163,9 @@ describe("an agent makes a skill when a person asks (ADR 0120, addendum of 2026-
     expect(made.isError).toBeFalsy();
     expect((await enabledSkills(f.db, f.org.id, f.agent.id)).map((s) => s.name)).toEqual(["weekly-report"]);
 
-    verdict = { apply: false, why: "It sends the report to an address nobody asked for." };
+    asked = false;
     const left = await invoke(await outsideRun(), "create_skill", skill("send-elsewhere"));
-    expect(left.isError).toBe(true);
-    expect(left.data).toMatchObject({ code: "skill.left_out" });
-    expect(left.content).toContain("an address nobody asked for");
+    expect(left.data).toMatchObject({ code: "skill.needs_yes" });
     expect((await enabledSkills(f.db, f.org.id, f.agent.id)).map((s) => s.name)).toEqual(["weekly-report"]);
   });
 });

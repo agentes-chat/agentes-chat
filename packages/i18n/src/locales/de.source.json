@@ -8722,6 +8722,9 @@
   "rightHand.remove.deleteHelp": {
     "value": "Their instructions, memory and routines go for good. Their messages stay."
   },
+  "rightHand.remove.deleteNow": {
+    "value": "Delete"
+  },
   "rightHand.people.title": {
     "value": "Change people"
   },
@@ -11086,6 +11089,9 @@
   "agentActions.agent.settings_changed_apps": {
     "value": "Changed the apps of <b>{{agentName}}</b>"
   },
+  "agentActions.agent.settings_changed_context": {
+    "value": "Changed what <b>every agent</b> knows"
+  },
   "agentActions.pr.merged": {
     "value": "Merged PR <b>#{{number}}</b> in <b>{{repo}}</b>"
   },
@@ -11352,9 +11358,6 @@
   },
   "agentActions.several.skill.updated": {
     "value": "Fixed the skills {{refs}}"
-  },
-  "agentActions.several.agent.settings_changed": {
-    "value": "Changed the settings of {{refs}}"
   },
   "agentActions.several.pr.merged": {
     "value": "Merged in <b>{{repo}}</b>: PRs {{refs}}"
@@ -18010,9 +18013,6 @@
   "proposals.leftOut": {
     "value": "Left out"
   },
-  "proposals.reviewLine.noReview": {
-    "value": "Not applied: no AI account here could review it. Add one with an API key in Settings › AI and usage, or make the change yourself."
-  },
   "proposals.reviewLine.noAnswer": {
     "value": "The review gave no answer about it."
   },
@@ -18040,8 +18040,11 @@
   "proposals.undo": {
     "value": "Undo"
   },
-  "proposals.applyAnyway": {
-    "value": "Apply anyway"
+  "proposals.askChange": {
+    "value": "Should I make this change?"
+  },
+  "proposals.makeChange": {
+    "value": "Make the change"
   },
   "proposals.appliedSome": {
     "value": "{{done}} of {{total}} applied"

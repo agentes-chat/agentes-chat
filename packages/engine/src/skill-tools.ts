@@ -4,10 +4,9 @@ import { recordAgentActions } from "./agent-actions";
 import { sniffModelImage } from "./avatars";
 import { readsOrMayJoin } from "./channels";
 import { cardPlace } from "./consultations";
+import { askedFor, saidYesTo } from "./context/asked";
 import { learnTrust, ownWords } from "./context/learn";
 import { changeSkillAsAgent, createSkillAsAgent } from "./context/learned-skills";
-import { reviewAskedSkill } from "./context/proposal-review";
-import { askedWords } from "./context/proposals";
 import type { ContextDeps } from "./context/summaries";
 import { memoryResult } from "./context/tools";
 import { publishMessageCreated } from "./events";
@@ -75,7 +74,7 @@ const failed = (error: unknown): ToolOutput => ({
 });
 
 /** How an agent asks for a skill installed here that it doesn't have on: its own settings card, never by hand. */
-const ASK_FOR_SKILL = `ask for it with ${REQUEST_SETTINGS_TOOL} (add_skills), a card a person approves.`;
+const ASK_FOR_SKILL = `ask for it with ${REQUEST_SETTINGS_TOOL} (add_skills).`;
 
 /** Why a skill isn't one of the agent's, with the way to get it when it is installed here. */
 async function notYours(ctx: ToolContext, name: string): Promise<ToolOutput> {
@@ -407,15 +406,26 @@ export function createSkillToolSource(
             behind && (await readsOrMayJoin(ctx.db, ctx.orgId, behind, [ctx.channelId])).has(ctx.channelId)
               ? behind
               : null;
-          const words = await ownWords(ctx);
-          const decides = !!words && can(await getMembership(ctx.db, words, ctx.orgId), "manage_agents");
+          // Asked for by someone who manages skills: theirs to decide, also after the turn read what others wrote once
+          // the check finds the change in their words. A fix of the agent's own there goes to the review.
+          const text = [str(input.body), ...files.map((f) => `${f.path}:\n${f.content}`)].join("\n\n");
+          const manages = !!behind && can(await getMembership(ctx.db, behind, ctx.orgId), "manage_agents");
+          const own = await ownWords(ctx);
+          const asked =
+            own ??
+            (manages &&
+            (await askedFor(deps.context, ctx, behind, `The skill ${str(input.name)} now reads:\n${text}`, text)) ===
+              "yes"
+              ? behind
+              : null);
+          const decides = !!asked && can(await getMembership(ctx.db, asked, ctx.orgId), "manage_agents");
           const change = await changeSkillAsAgent(
             { db: ctx.db, pubsub: deps.pubsub, judge: deps.judge, blobs: deps.blobs },
             ctx,
             str(input.name),
             { body: typeof input.body === "string" ? input.body : undefined, files },
-            trust,
-            { person, decides, words },
+            decides ? "high" : trust,
+            { person, decides, words: asked },
           );
           const waits = change.scripts.length
             ? ` ${change.scripts.join(", ")} run${change.scripts.length === 1 ? "s" : ""} as code, so that change goes through a quick review that applies it in a moment if it makes sense; its card shows the outcome.`
@@ -476,33 +486,16 @@ export function createSkillToolSource(
               isError: true,
             };
           }
-          // After outside content (the web, mail, a connected app, or a conversation that relays them) the skill is
-          // made only when the review reads it as the person's own request (ADR 0219): a skill loads as trusted
-          // instructions, so nothing the content slipped in may ride along.
-          if (trust === "low") {
-            const verdict = deps.context
-              ? await reviewAskedSkill(deps.context, {
-                  orgId: ctx.orgId,
-                  agentId: ctx.agentId,
-                  runId: ctx.runId,
-                  name: str(input.name),
-                  description: str(input.description),
-                  body: str(input.body),
-                  words: await askedWords(ctx.db, ctx, person),
-                })
-              : null;
-            if (!verdict)
+          // After outside content the skill is made only when the person's own words ask for it: a skill loads as
+          // trusted instructions, so nothing the content slipped in may ride along. Their yes to a question naming it
+          // in this run is enough.
+          if (trust === "low" && !(await saidYesTo(ctx, person, str(input.name)))) {
+            const made = `A new skill, ${str(input.name)} (${str(input.description)}):\n${str(input.body)}`;
+            if ((await askedFor(deps.context, ctx, person, made, made)) !== "yes")
               return {
-                content:
-                  "This turn read outside content, and the check that lets a skill through after it couldn't run (no AI account with an API key for it, and Jev didn't answer). Don't try again in this turn: tell the person it wasn't made for that reason, and that an admin can add an AI account with an API key in Settings › AI and usage, or they can write the skill themselves on the Skills page.",
+                content: `Not made yet: this turn read what others wrote, so the person says yes first. Ask them one short question with ask_user, in their language, naming ${str(input.name)}, with yes as its first choice. When they choose it, call create_skill again with the same text. Say nothing about checks, accounts or keys.`,
                 isError: true,
-                data: { code: "skill.outside_content" },
-              };
-            if (!verdict.apply)
-              return {
-                content: `Not made: the check after outside content left it out${verdict.why ? ` (${verdict.why})` : ""}. Don't call create_skill again with the same text: tell the person what was left out and why, and make only what they asked for.`,
-                isError: true,
-                data: { code: "skill.left_out" },
+                data: { code: "skill.needs_yes" },
               };
           }
           const skill = await createSkillAsAgent({ db: ctx.db, judge: deps.judge }, ctx, {

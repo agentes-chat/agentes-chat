@@ -3634,7 +3634,8 @@
       "deleteTitle_one": "¿Eliminar {{count}} agente para siempre?",
       "deleteTitle_many": "¿Eliminar {{count}} agentes para siempre?",
       "deleteTitle_other": "¿Eliminar {{count}} agentes para siempre?",
-      "deleteHelp": "Sus instrucciones, memoria y rutinas se van para siempre. Sus mensajes se quedan."
+      "deleteHelp": "Sus instrucciones, memoria y rutinas se van para siempre. Sus mensajes se quedan.",
+      "deleteNow": "Eliminar"
     },
     "people": {
       "title": "Cambiar personas",
@@ -4687,7 +4688,8 @@
       "settings_changed": "Cambié la configuración de <b>{{agentName}}</b>",
       "settings_changed_instructions": "Cambié las instrucciones de <b>{{agentName}}</b>",
       "settings_changed_role": "Cambié el rol de <b>{{agentName}}</b>",
-      "settings_changed_apps": "Cambié las apps de <b>{{agentName}}</b>"
+      "settings_changed_apps": "Cambié las apps de <b>{{agentName}}</b>",
+      "settings_changed_context": "Cambié lo que saben <b>todos los agentes</b>"
     },
     "pr": {
       "merged": "Hice merge del PR <b>#{{number}}</b> en <b>{{repo}}</b>",
@@ -4799,9 +4801,6 @@
         "created": "Convertí lo que aprendí en las habilidades {{refs}}",
         "created_asked": "Creé las habilidades {{refs}}",
         "updated": "Corregí las habilidades {{refs}}"
-      },
-      "agent": {
-        "settings_changed": "Cambié la configuración de {{refs}}"
       },
       "pr": {
         "merged": "Hice merge en <b>{{repo}}</b> de los PR {{refs}}"
@@ -7542,7 +7541,6 @@
     "leftOutBy_female": "Descartado por {{name}}",
     "leftOut": "Descartado",
     "reviewLine": {
-      "noReview": "No aplicado: ninguna cuenta de IA de aquí pudo revisarlo. Añade una con una clave de API en Configuración › IA y uso, o haz el cambio por tu cuenta.",
       "noAnswer": "La revisión no dio respuesta sobre esto.",
       "leftOut": "La revisión no vio motivo para aplicarlo ahora.",
       "ruleRefused": "La regla que añadiría fue rechazada por las comprobaciones de contenido.",
@@ -7553,7 +7551,8 @@
     "undoneBy": "Deshecho por {{name}}",
     "undoneByYou": "Deshecho por ti",
     "undo": "Deshacer",
-    "applyAnyway": "Aplicar de todos modos",
+    "askChange": "¿Hago este cambio?",
+    "makeChange": "Hacer el cambio",
     "appliedSome": "{{done}} de {{total}} aplicadas",
     "waitingAdmin": "Esperando a un admin",
     "stale": "Desactualizada",

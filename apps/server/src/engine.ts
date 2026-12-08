@@ -368,6 +368,8 @@ export function buildEngine(o: EngineOptions) {
     errors: o.errors,
     keyWrappers,
   });
+  // The plans signed in on people's computers check a change where no key or judge can.
+  context.plans = machineHub;
   // Live files (ADR 0196): the documents this process hosts, for people's sockets and for agents' tools, which may run
   // in any process. A change crosses processes through the database and pub/sub, so it names this one (`replicaId`).
   const liveDeps: LiveDeps = {

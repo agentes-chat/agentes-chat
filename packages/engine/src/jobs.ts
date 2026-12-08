@@ -35,6 +35,7 @@ import { forgetComposioAccount } from "./connectors/composio";
 import { CONNECTOR_FORGET_JOB, type ConnectorDeps } from "./connectors/connections";
 import { startNoteRun } from "./consultations";
 import { getChannelCached } from "./context";
+import { ASKED_JOB, settleAskedLater } from "./context/asked";
 import { consolidateOrg } from "./context/consolidate";
 import { applyReactionFeedback } from "./context/feedback";
 import { LEARN_JOB, learnRun } from "./context/learn";
@@ -1028,6 +1029,18 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       );
       if (res.applied.length > 0) await publishListChanged(deps.pubsub, orgOf(job), "memory");
     },
+    // A change a person asked for, checked once the turn that held the only plan that can check it ended.
+    [ASKED_JOB]: (job) =>
+      settleAskedLater(
+        {
+          db: deps.db,
+          pubsub: deps.pubsub,
+          judge: deps.context?.judge,
+          blobs: deps.artifacts?.blobs,
+          context: deps.context,
+        },
+        job,
+      ),
     // A reply a while ago: the thread's title and "resolved?" suggestion, unless a newer reply came.
     "threads.assess": async (job) => {
       if (!deps.context) return;

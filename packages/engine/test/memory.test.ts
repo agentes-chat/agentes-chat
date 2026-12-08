@@ -1145,7 +1145,7 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
         roles: [{ agent: "@ada", role: "Revisora" }],
         access: [{ agent: "@ada", app: "browser:use", on: false }],
       });
-      expect(out.content).toContain("Applied 3 of it at once");
+      expect(out.content).toContain("Done: it is in effect");
       expect(out.data?.memoryUpdate).toBeUndefined();
       expect(await agentRow(ada.id)).toMatchObject({ role: "Revisora" });
       expect((await agentRow(ada.id))?.instructions).toContain("Responda em português.");
@@ -1253,7 +1253,7 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
       expect((await receipts())[0]?.undoneAt).toBeNull();
     });
 
-    test("what they can't decide stays on a card, the org context included", async () => {
+    test("what they can't decide stays on a card; the org context changes at once for who configures it", async () => {
       f = await setup();
       const ada = await teammate("ada", { instructions: "Seja breve.", ownerUserId: f.owner.id });
       const member = await addMember(f.db, f.org.id, "member");
@@ -1269,7 +1269,9 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
         target: "org_context",
         change: "Somos uma padaria.",
       });
-      expect(context.data?.memoryUpdate?.action).toBe("proposed");
+      expect(context.data?.memoryUpdate).toBeUndefined();
+      const [org] = await f.db.select().from(schema.organizations).where(eq(schema.organizations.id, f.org.id));
+      expect(org?.context).toContain("Somos uma padaria.");
     });
   });
 
@@ -1360,7 +1362,7 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
       change: "Seja breve.",
       replaces: "Seja breve.",
     });
-    expect(same).toEqual({ proposals: [], applied: [], skipped: ["@ada's instructions already says this."] });
+    expect(same).toEqual({ proposals: [], skipped: ["@ada's instructions already says this."] });
   });
 
   test("the judge reads the lines a card puts in and takes out, not a swap's fragment", async () => {
@@ -1398,8 +1400,8 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
       change: "Responder em português.",
       roles: [{ agent: "@ada", role: "Revisora" }],
     });
-    expect(out.content).toContain("2 changes go through a quick review that applies each one that makes sense");
-    expect(out.content).toContain("Say it is being applied, not that it waits for anyone.");
+    expect(out.content).toContain("They can't change themselves: a quick review makes it");
+    expect(out.content).toContain("not that it is done");
     const [review, ...more] = await queuedReviews(f);
     expect(more).toEqual([]);
     expect(review?.origin).toBe("asked_other");
@@ -1815,11 +1817,12 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
         .select()
         .from(schema.agentRuns)
         .where(and(eq(schema.agentRuns.agentId, f.agent.id), eq(schema.agentRuns.status, "queued")));
-    /** Proposes, then posts the reply that shows the card, as the run does at its end. */
+    /** Proposes, then posts the reply that shows the card, as the run does at its end, with its rows still open. */
     const proposeOnCard = async (input: Record<string, unknown>) => {
       const ctx = await runOn("person");
       await propose(ctx, input);
-      const ids = (await rows()).filter((r) => r.status === "pending").map((r) => r.id);
+      await f.db.update(schema.contextProposals).set({ status: "pending", review: null, decidedAt: null });
+      const ids = (await rows()).map((r) => r.id);
       await insertMessage(f.db, {
         orgId: f.org.id,
         channelId: ctx.channelId,
@@ -1949,7 +1952,7 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
       } = await proposeFor({ target: "agent_instructions", agentIds: [ada.id], change: "Sempre em português." });
       expect(await decide(row?.id ?? "")).toMatchObject({ status: "accepted" });
       await propose(await runOn("person"), { target: "my_instructions", change: "Outra regra." });
-      const open = (await rows()).find((r) => r.status === "pending");
+      const open = (await rows()).find((r) => r.status === "rejected");
       expect(await decide(open?.id ?? "")).toMatchObject({ status: "accepted" });
       expect(await notices()).toEqual([]);
     });
