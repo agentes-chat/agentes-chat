@@ -197,7 +197,7 @@ test("an old session of this browser ending never leads the page to the sign-in"
   await oldSessionEnds(gone.app);
   expect(gone.app.router.state.location.pathname).toBe("/v");
   expect(screen().getByRole("heading", { name: "Este link expirou" })).toBeTruthy();
-  expect(text()).toContain("Links de tarefas funcionam por 2 dias, e os de uma tela por 1 dia.");
+  expect(text()).toContain("Links de tarefas funcionam por 2 dias, e os de uma tela por 10 minutos.");
   expect(text()).not.toContain("Sua sessão terminou");
 });
 
@@ -219,7 +219,7 @@ test("a page whose person lost what it shows says it closed, and where to ask fo
   });
   await settle(6);
   expect(screen().getByRole("heading", { name: "Esta página fechou" })).toBeTruthy();
-  expect(text()).toContain("Toque no link de novo no Example Chat, ou peça um novo lá.");
+  expect(text()).toContain("Peça um novo no Example Chat.");
   expect(document.querySelector(".sv-col")).toBeNull();
 });
 

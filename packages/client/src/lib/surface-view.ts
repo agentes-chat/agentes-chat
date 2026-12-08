@@ -4,7 +4,7 @@ import type { DesktopStatus, IssueActivity, IssuePriority, IssueStatus } from ".
 
 /*
  * A page opened from a link in an outside chat (the server's `/api/app/view/*`): what it shows and how it asks for
- * it. No sign-in: the link's token is traded once for a secret the page keeps and sends as a bearer.
+ * it. No sign-in: the link's token is traded for a secret the page keeps and sends as a bearer.
  */
 
 export type SurfaceViewKind = "screen" | "board" | "task";

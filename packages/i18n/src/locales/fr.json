@@ -2806,7 +2806,7 @@
       "opening": "Ouverture de la page",
       "gone": {
         "title": "Ce lien a expiré",
-        "lead": "Les liens vers des tâches fonctionnent 2 jours, et ceux vers un écran 1 jour. Demandez-en un nouveau dans la conversation."
+        "lead": "Les liens vers des tâches fonctionnent 2 jours, et ceux vers un écran 10 minutes. Demandez-en un nouveau dans la conversation."
       },
       "opened": {
         "title": "Ce lien a déjà été ouvert",
@@ -2814,7 +2814,7 @@
       },
       "closed": {
         "title": "Cette page s'est fermée",
-        "lead": "Touchez à nouveau le lien dans {{surface}}, ou demandez-en un nouveau."
+        "lead": "Demandez un nouveau lien dans {{surface}}."
       },
       "failed": {
         "title": "Cette page ne s'est pas chargée"

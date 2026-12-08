@@ -6719,7 +6719,7 @@
     "value": "This link ran out"
   },
   "surface.view.gone.lead": {
-    "value": "Links to tasks work for 2 days, and links to a screen for 1 day. Ask for a new one in the chat."
+    "value": "Links to tasks work for 2 days, and links to a screen for 10 minutes. Ask for a new one in the chat."
   },
   "surface.view.opened.title": {
     "value": "This link was already opened"
@@ -6731,7 +6731,7 @@
     "value": "This page closed"
   },
   "surface.view.closed.lead": {
-    "value": "Tap its link in {{surface}} again, or ask for a new one there."
+    "value": "Ask for a new one in {{surface}}."
   },
   "surface.view.failed.title": {
     "value": "This page didn't load"

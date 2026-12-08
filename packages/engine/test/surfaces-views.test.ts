@@ -283,26 +283,6 @@ describe("opening a link", () => {
     }
   });
 
-  test("a screen's link lasts 24 hours, and a kind left out of VIEW_LINK_MS opens once, within its ten minutes", async () => {
-    expect(VIEW_LINK_MS).toEqual({ board: 48 * 60 * 60_000, task: 48 * 60 * 60_000, screen: 24 * 60 * 60_000 });
-    const kept = VIEW_LINK_MS.board;
-    delete VIEW_LINK_MS.board;
-    try {
-      await start();
-      await link();
-      const [view] = await asked();
-      const token = tokenOf(view?.url ?? "");
-      const [row] = await f.db.select().from(verifications).where(like(verifications.identifier, "surface-view:%"));
-      expect((row?.expiresAt.getTime() ?? 0) - Date.now()).toBeLessThanOrEqual(VIEW_FIRST_OPEN_MS);
-      const opened = await openSurfaceView(f.db, token);
-      expect(Date.parse(opened.view.expiresAt) - Date.now()).toBeGreaterThan(VIEW_OPEN_MS - 5_000);
-      expect(await codeOf(openSurfaceView(f.db, token))).toBe("view.opened");
-      expect((await surfaceViewInfo(f.db, opened.session)).kind).toBe("board");
-    } finally {
-      VIEW_LINK_MS.board = kept;
-    }
-  });
-
   test("the daily pruning drops what ran out, never a link that still opens", async () => {
     await start();
     await link();
@@ -450,17 +430,21 @@ describe("an agent's screen", () => {
     await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: DESKTOP_SCOPE }]);
   }
 
-  test("the page is the agent's, for a person who may watch it, and taking control closes it sooner", async () => {
+  test("the page is the agent's, its link opens once within ten minutes, and taking control closes it sooner", async () => {
     await start({ view: "screen", agent: "@dev" }, { machines: true });
     await withScreen();
     await link();
     const [view] = await asked();
     expect([view?.kind, view?.title]).toEqual(["screen", "Tela de Dev"]);
-    const opened = await openSurfaceView(f.db, tokenOf(view?.url ?? ""));
+    const token = tokenOf(view?.url ?? "");
+    const [row] = await f.db.select().from(verifications).where(like(verifications.identifier, "surface-view:%"));
+    expect((row?.expiresAt.getTime() ?? 0) - Date.now()).toBeLessThanOrEqual(VIEW_FIRST_OPEN_MS);
+    const opened = await openSurfaceView(f.db, token);
     expect(opened.view).toMatchObject({ kind: "screen", agentId: f.agent.id, agentName: "Dev", control: false });
     const before = Date.parse(opened.view.expiresAt);
-    // Its link's 24 hours.
-    expect(before - Date.now()).toBeGreaterThan((VIEW_LINK_MS.screen ?? 0) - 5_000);
+    expect(before - Date.now()).toBeGreaterThan(VIEW_OPEN_MS - 5_000);
+    // Its page can take control, so a forwarded link never opens a second one.
+    expect(await codeOf(openSurfaceView(f.db, token))).toBe("view.opened");
 
     const taken = await markViewControl(f.db, opened.session);
     expect(taken.control).toBe(true);

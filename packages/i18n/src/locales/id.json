@@ -2617,7 +2617,7 @@
       "opening": "Membuka halaman",
       "gone": {
         "title": "Tautan ini sudah kedaluwarsa",
-        "lead": "Tautan ke tugas berlaku 2 hari, dan tautan ke layar 1 hari. Minta yang baru di chat."
+        "lead": "Tautan ke tugas berlaku 2 hari, dan tautan ke layar 10 menit. Minta yang baru di chat."
       },
       "opened": {
         "title": "Tautan ini sudah pernah dibuka",
@@ -2625,7 +2625,7 @@
       },
       "closed": {
         "title": "Halaman ini sudah ditutup",
-        "lead": "Ketuk lagi tautannya di {{surface}}, atau minta yang baru di sana."
+        "lead": "Minta tautan baru di {{surface}}."
       },
       "failed": {
         "title": "Halaman ini gagal dimuat"

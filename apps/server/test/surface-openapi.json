@@ -789,7 +789,7 @@
               },
               "required": ["kind", "title", "url"]
             },
-            "description": "Only on a reply the right hand sent a page with. Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link to a board or a task opens as often as needed for 48 hours from this listing, and one to a screen for 24 hours, only for this person: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none."
+            "description": "Only on a reply the right hand sent a page with. Show each as a link button of your chat app under `text` (`title` as its label), or as a line with `title` and `url` where it has none. A link to a board or a task opens as often as needed for 48 hours from this listing, and one to a screen once, within 10 minutes. Each opens as this person for whoever has it: send it to nobody else, and never keep it. A delivery listed again carries new links. Absent: none."
           },
           "nudge": {
             "type": ["object", "null"],

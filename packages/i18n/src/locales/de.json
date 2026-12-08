@@ -2716,7 +2716,7 @@
       "opening": "Seite wird geöffnet",
       "gone": {
         "title": "Dieser Link ist abgelaufen",
-        "lead": "Links zu Aufgaben funktionieren 2 Tage, Links zu einem Bildschirm 1 Tag. Bitte im Chat um einen neuen."
+        "lead": "Links zu Aufgaben funktionieren 2 Tage, Links zu einem Bildschirm 10 Minuten. Bitte im Chat um einen neuen."
       },
       "opened": {
         "title": "Dieser Link wurde schon geöffnet",
@@ -2724,7 +2724,7 @@
       },
       "closed": {
         "title": "Diese Seite wurde geschlossen",
-        "lead": "Tippe in {{surface}} noch einmal auf den Link oder bitte dort um einen neuen."
+        "lead": "Bitte in {{surface}} um einen neuen Link."
       },
       "failed": {
         "title": "Diese Seite wurde nicht geladen"

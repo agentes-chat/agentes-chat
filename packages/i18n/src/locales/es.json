@@ -2801,7 +2801,7 @@
       "opening": "Abriendo la página",
       "gone": {
         "title": "Este enlace caducó",
-        "lead": "Los enlaces a tareas funcionan 2 días, y los de una pantalla 1 día. Pide uno nuevo en el chat."
+        "lead": "Los enlaces a tareas funcionan 2 días, y los de una pantalla 10 minutos. Pide uno nuevo en el chat."
       },
       "opened": {
         "title": "Este enlace ya se abrió",
@@ -2809,7 +2809,7 @@
       },
       "closed": {
         "title": "Esta página se cerró",
-        "lead": "Toca de nuevo el enlace en {{surface}} o pide uno nuevo allí."
+        "lead": "Pide un enlace nuevo en {{surface}}."
       },
       "failed": {
         "title": "Esta página no cargó"

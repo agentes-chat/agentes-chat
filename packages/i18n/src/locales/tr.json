@@ -2708,7 +2708,7 @@
       "opening": "Sayfa açılıyor",
       "gone": {
         "title": "Bu bağlantının süresi doldu",
-        "lead": "Görev bağlantıları 2 gün, ekran bağlantıları 1 gün çalışır. Sohbette yenisini isteyin."
+        "lead": "Görev bağlantıları 2 gün, ekran bağlantıları 10 dakika çalışır. Sohbette yenisini isteyin."
       },
       "opened": {
         "title": "Bu bağlantı zaten açıldı",
@@ -2716,7 +2716,7 @@
       },
       "closed": {
         "title": "Bu sayfa kapandı",
-        "lead": "{{surface}} üzerindeki bağlantıya yeniden dokunun ya da yenisini isteyin."
+        "lead": "{{surface}} üzerinden yeni bir bağlantı isteyin."
       },
       "failed": {
         "title": "Bu sayfa yüklenmedi"

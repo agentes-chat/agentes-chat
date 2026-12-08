@@ -352,13 +352,14 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
   sends as a bearer, never as a cookie, which a chat app's browser may not keep. Both are kept only hashed, as rows of
   `verifications`.
 - How long a link lasts goes by its kind (`VIEW_LINK_MS`, amended 2026-12-08). A board's or a task's link opens as
-  often as its person likes for 48 hours from being sent, a screen's for 24: each open is a session of its own that
-  ends with the link, and the same link tapped again in the tab that holds a session goes on with it. These only show
-  what the person sees in the app, and a link that opened once within 10 minutes made people ask for a new one each
-  time they looked. Taking control still closes a screen's page 15 minutes after, and the link opens it again, to
-  watch. Any other kind opens once, within 10 minutes, and its page stays 30 minutes, a second try answering
-  `view.opened`: so must any kind that moves money, reveals or takes a secret, decides an approval or connects an
-  account, and a kind left out of `VIEW_LINK_MS` gets this by default. The bar says until when the page works.
+  often as its person likes for 48 hours from being sent: each open is a session of its own that ends with the link,
+  and the same link tapped again in the tab that holds a session goes on with it. These only show what the person
+  sees in the app, and a link that opened once within 10 minutes made people ask for a new one each time they looked.
+  Any other kind opens once, within 10 minutes, and its page stays 30 minutes, a second try answering `view.opened`.
+  So does a screen's, since its page can take control of the agent's computer, and a forwarded link that opened again
+  would give that control to whoever has it, as its person, again after each 15-minute close. So must any kind that
+  moves money, reveals or takes a secret, decides an approval or connects an account, and a kind left out of
+  `VIEW_LINK_MS` gets this by default. The bar says until when the page works.
 - The page needs no session of the app. A session of the app that ended in the same browser (its saved snapshot
   finding none behind it) never sends `/v` to the sign-in: the web app's 401 answer (`backToSignIn`) leaves that page
   alone and only forgets what the old session held.
@@ -374,7 +375,7 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
 - Only an agent's desktop has a page. An agent with a browser and no desktop, and a person whose roles give the
   browser alone, use the app.
 - Whoever has the link is taken for its person. What limits a link passed on is its time (48 hours for a board or a
-  task, 24 for a screen, one use within 10 minutes for any other kind), and every request checking again the link,
+  task, one use within 10 minutes for a screen or any other kind), and every request checking again the link,
   the membership and what its person may see. A stolen bridge token reads links as it reads replies, so it can open these pages as a
   linked person.
 

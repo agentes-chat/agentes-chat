@@ -2993,17 +2993,17 @@ export const en = {
       /** The link is past its time, its person lost what it shows, or it never was one. */
       gone: {
         title: "This link ran out",
-        lead: "Links to tasks work for 2 days, and links to a screen for 1 day. Ask for a new one in the chat.",
+        lead: "Links to tasks work for 2 days, and links to a screen for 10 minutes. Ask for a new one in the chat.",
       },
       /** A link of a kind that opens once, opened before. */
       opened: {
         title: "This link was already opened",
         lead: "A link opens once. Ask for a new one in the chat.",
       },
-      /** The page was open and its time ended. Its link may still open it. {{surface}} is the chat app's name. */
+      /** The page was open and its time ended, or its person lost what it shows. {{surface}} is the chat app's name. */
       closed: {
         title: "This page closed",
-        lead: "Tap its link in {{surface}} again, or ask for a new one there.",
+        lead: "Ask for a new one in {{surface}}.",
       },
       failed: {
         title: "This page didn't load",

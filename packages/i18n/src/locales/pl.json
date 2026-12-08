@@ -2894,7 +2894,7 @@
       "opening": "Otwieranie strony",
       "gone": {
         "title": "Ten link wygasł",
-        "lead": "Linki do zadań działają 2 dni, a linki do ekranu 1 dzień. Poproś o nowy na czacie."
+        "lead": "Linki do zadań działają 2 dni, a linki do ekranu 10 minut. Poproś o nowy na czacie."
       },
       "opened": {
         "title": "Ten link został już otwarty",
@@ -2902,7 +2902,7 @@
       },
       "closed": {
         "title": "Ta strona została zamknięta",
-        "lead": "Stuknij ponownie link w {{surface}} albo poproś tam o nowy."
+        "lead": "Poproś o nowy link w {{surface}}."
       },
       "failed": {
         "title": "Ta strona się nie wczytała"

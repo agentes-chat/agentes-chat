@@ -121,7 +121,7 @@ export interface SurfaceDeliveryView {
   choices: string[] | null;
   /**
    * Links to pages of ours the right hand asked to send with this reply (`send_view_link`): each opens one view for
-   * the linked person, once, with no sign-in. Minted as the delivery is listed.
+   * the linked person, with no sign-in. Minted as the delivery is listed.
    */
   views: SurfaceViewLink[];
   /** A nudge's counts as listed (ADR 0234): what waits unread in the workspace, and how much of it blocks someone. */
