@@ -467,11 +467,15 @@ export function mentionsByName(
   });
 }
 
+/** Markdown's own characters: a name holding one would be read as formatting or a link where it lands. */
+const MARKUP = /[*_~`[\]<>|\\]/;
+
 /**
  * A text for an outside chat, where a mention is no chip: each `@handle` of a person or agent among `members` as their
  * name. A person's handle is theirs over an agent's. The @ stays where a name would mislead: a name two of `members`
- * share (ignoring case), a handle nobody holds or one with no name, the mention of everyone, and code and links. The
- * bounds are `parseMentionHandles`'s, so emails stay whole and what follows the handle (`@nick's`, `@nick.`) stays.
+ * share (ignoring case and accents' encoding), a name with Markdown's characters, a handle nobody holds or one with no
+ * name, the mention of everyone, and code and links. The bounds are `parseMentionHandles`'s, so emails stay whole and
+ * what follows the handle (`@nick's`, `@nick.`) stays.
  */
 export function mentionsAsNames(
   body: string,
@@ -493,7 +497,7 @@ export function mentionsAsNames(
   return body.replace(mention, (whole, before: string | undefined, handle: string | undefined) => {
     if (handle === undefined || isEveryoneWord(handle)) return whole;
     const name = nameOf.get(handle.toLowerCase());
-    return name && holders.get(key(name)) === 1 ? `${before}${name}` : whole;
+    return name && holders.get(key(name)) === 1 && !MARKUP.test(name) ? `${before}${name}` : whole;
   });
 }
 

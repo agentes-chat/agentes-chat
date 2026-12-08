@@ -147,5 +147,12 @@ test("outside chats: a handle becomes its holder's name, with the @ kept where a
   );
   expect(mentionsAsNames("@everyone @todos", [...members, person("Todos", "todos")])).toBe("@everyone @todos");
   // A person's handle is theirs over an agent's.
-  expect(mentionsAsNames("@nick", [agent("Bot", "nick"), nick])).toBe("Nick");
+  expect(mentionsAsNames("@nick", [nick, agent("Bot", "nick")])).toBe("Nick");
+  // Accents written either way are one name.
+  expect(mentionsAsNames("@erica", [person("Érica", "erica"), person("érica".normalize("NFD"), "erica-2")])).toBe(
+    "@erica",
+  );
+  // Markdown's characters in a name would turn into formatting or a link.
+  for (const name of ["Bot *x*", "Bot`", "Nick [QA]", "a_b"])
+    expect(mentionsAsNames("@bot", [agent(name, "bot")])).toBe("@bot");
 });
