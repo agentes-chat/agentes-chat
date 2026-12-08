@@ -50,7 +50,9 @@ export type ApprovalEffect = "external" | "production" | "unsent" | "readsOnly";
 /** Whether it can be undone. */
 export type ApprovalUndo = "irreversible" | "reversible" | "deletable";
 
-export function approvalEffects(a: Pick<Approval, "tool" | "scope" | "params" | "connector">): {
+export function approvalEffects(
+  a: Pick<Approval, "tool" | "scope" | "params" | "connector"> & Partial<Pick<Approval, "title">>,
+): {
   effect: ApprovalEffect | null;
   undo: ApprovalUndo | null;
 } {

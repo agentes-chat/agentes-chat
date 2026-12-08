@@ -8,7 +8,7 @@ import { formatShortDate, formatTime, isUuid, lowerFirst, relativeDay } from "./
 import { agentGrammar } from "./grammar";
 import { sentLine, sentText } from "./text";
 import { catalogLabel, labelIsName, toolKey } from "./tool-labels";
-import { firstVerb, partsOf, toolName } from "./tool-review";
+import { firstVerb, nameWords, partsOf, toolName } from "./tool-review";
 
 /**
  * An approval in the person's words, the same on the web and the phone: its title, what the agent wants
@@ -50,19 +50,26 @@ const GITHUB_TITLES = new Set([
 /** What `request_approval` was asked for (mission tools): `approval.titles.request_approval.*`. */
 const ASKED_ACTIONS = new Set(["merge", "deploy", "rollback"]);
 
-/**
- * A connection's tools start with its id, or for a server connected by address (`custom:…`) its name in a word:
- * "Slack (Acme): Send" → `slack`, `slack_2`.
- */
-function connectionPrefix(approval: Pick<Approval, "title"> & Partial<Pick<Approval, "connector">>) {
-  const named = serviceKey(approval.title.split(": ")[0] ?? "").replace(/[^a-z0-9_]/g, "");
-  return approval.connector && !approval.connector.startsWith("custom") ? approval.connector : named;
-}
+/** What a connection's name starts its tools with; mirrors engine `connectors/connections.ts` `toolPrefixOf`. */
+const prefixOf = (label: string) =>
+  label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "")
+    .slice(0, 24);
 
-/** The tool's own name, without what its connection adds: `slack_2_SLACK_SEND_MESSAGE` → `SEND_MESSAGE`. */
-function ownToolName(approval: Pick<Approval, "tool" | "title"> & Partial<Pick<Approval, "connector">>) {
-  const prefix = connectionPrefix(approval);
-  return prefix ? approval.tool.replace(new RegExp(`^(?:${prefix}(?:_\\d+)?_)+`, "i"), "") : approval.tool;
+/**
+ * The tool's own name, without what its connection adds: `slack_2_SLACK_SEND_MESSAGE` → `SEND_MESSAGE`. A connection's
+ * tools start with its id, or for a server connected by address (`custom:…`) its name in a word: "Supabase (read-only)"
+ * → `supabase_read_only`, "Slack (Acme)" (a later account) → `slack`, `slack_2`.
+ */
+function ownToolName(approval: Pick<Approval, "tool"> & Partial<Pick<Approval, "title" | "connector">>) {
+  const label = approval.title?.split(": ")[0] ?? "";
+  const prefix =
+    approval.connector && !approval.connector.startsWith("custom")
+      ? approval.connector
+      : [prefixOf(label), prefixOf(serviceKey(label))].filter(Boolean).join("|");
+  return prefix ? approval.tool.replace(new RegExp(`^(?:(?:${prefix})(?:_\\d+)?_)+`, "i"), "") : approval.tool;
 }
 
 const say = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
@@ -194,7 +201,7 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
     return (t as unknown as Tt)(words.key, words.values);
   }
   const inner = innerTool(approval);
-  if (inner) return toolName(t, partsOf(inner), inner);
+  if (inner) return toolName(t, doneParts(inner, false) ?? AS_WRITTEN, inner);
   const p = approval.params ?? {};
   if (OWN_TITLES.has(plainGitTool(approval.tool)))
     return t(`approval.titles.${plainGitTool(approval.tool)}`, {
@@ -230,8 +237,7 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
   const github = githubObjectTitle(t, own, p);
   if (github) return github;
   // A database's question: the server's title is the connection's name after "Query".
-  if (/^pg_[a-z0-9_]+_query$/.test(approval.tool))
-    return t("approval.titles.pg_query", { target: approval.title.replace(/^Query /, "") });
+  if (isPgQuery(approval)) return t("approval.titles.pg_query", { target: approval.title.replace(/^Query /, "") });
   // Composio's executor: the server's title lists the actions it would run ("Slack: SLACK_SEND_MESSAGE, …").
   const said = approval.title.slice(approval.title.indexOf(": ") + 2);
   if (/^[A-Z0-9_]+(, [A-Z0-9_]+)*$/.test(said))
@@ -239,16 +245,16 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
       .split(", ")
       .map((slug) => actionName(t, slug))
       .join(", ");
-  // A name that starts with one verb and ends in a word that reads ("delete_list", "update_view") does the first.
-  const parts = partsOf(own, null, looks(partsOf(own).verb));
-  // The action is guessed from any word of the name: a read that names one ("list_merge_requests") is still a read.
-  const action = approvalAction({ tool: approval.tool, scope: approval.scope ?? "" });
-  if (action !== "other" && !looks(parts.verb)) return t(`approval.titles.action.${action}`);
+  const parts = doneParts(own, READ_SCOPE.test(approval.scope ?? ""));
+  // The action is guessed from any word of the tool's own name (never its connection's: Dropbox drops nothing, Resend
+  // sends nothing): a read that names one ("list_merge_requests") is still a read.
+  const action = approvalAction({ tool: own, scope: approval.scope ?? "" });
+  if (action !== "other" && parts && !looks(parts.verb)) return t(`approval.titles.action.${action}`);
   // A custom server's tool someone named on its review keeps that name (the server's title says it after the colon).
   const named = approval.title.includes(": ") ? said : "";
   if (approval.connector?.startsWith("custom") && named && !labelIsName(named, own)) return null;
   // A common tool by the catalog's words, a verb in its name or not ("Gerar imagem", not "Higgsfield: Generate image").
-  return catalogLabel(t, own) ?? (parts.verb ? toolName(t, parts, own) : null);
+  return catalogLabel(t, own) ?? (!parts || parts.verb ? toolName(t, parts ?? AS_WRITTEN, own) : null);
 }
 
 /**
@@ -309,8 +315,37 @@ const READ_VERBS = new Set([
 ]);
 const looks = (verb: string | null) => verb !== null && READ_VERBS.has(verb);
 
-/** A tool's name says it only looks: its verb reads, and no verb that changes something comes first. */
-const readsByName = (name: string) => looks(partsOf(name).verb) && looks(firstVerb(name));
+/** A scope that only reads: a server's by address (`custom:…:read`), a catalog connector's (`github:issues.read`). */
+const READ_SCOPE = /[:.]read$/;
+
+/** A question to one of the workspace's databases (`pg_<slug>_query`), never a connected server's tool named like it. */
+const isPgQuery = (a: Pick<Approval, "tool"> & Partial<Pick<Approval, "connector">>) =>
+  !a.connector && /^pg_[a-z0-9_]+_query$/.test(a.tool);
+
+/** A name said in its own order, no word of it read as the verb. */
+const AS_WRITTEN = { verb: null, words: [] };
+
+/** Reading verbs that never name a thing, as "list", "view", "read" or "search" may. */
+const ONLY_READS = new Set(["get", "fetch", "find", "describe"]);
+
+/**
+ * `partsOf` for a call that asks: a name whose reading word comes after another verb ("delete_list",
+ * "bulk_update_view") does what its first verb says. Null when that word may as well be the thing the call changes
+ * ("wipe_list", "mark_as_read") and its scope doesn't say it reads (`reads`): the name stays as written.
+ */
+function doneParts(own: string, reads: boolean): Pick<ReturnType<typeof partsOf>, "verb" | "words"> | null {
+  const parts = partsOf(own);
+  if (!parts.verb || !looks(parts.verb)) return parts;
+  const all = nameWords(own);
+  if (looks(all[0] ?? null)) return partsOf(own, null, true);
+  const verb = firstVerb(own);
+  if (looks(verb)) return reads || ONLY_READS.has(parts.verb) ? parts : null;
+  return { verb, words: all.filter((_, i) => i !== all.indexOf(verb ?? "")) };
+}
+
+/** A tool's own name says it only looks: the verb it is read by does, and it does nothing more ("get_or_create"). */
+const readsByName = (own: string) =>
+  looks(doneParts(own, false)?.verb ?? null) && !nameWords(own).some((w) => w === "and" || w === "or");
 
 /**
  * What it will do, said after "Ada quer …": the title's own words (`approvalTitle`) with a lower-case start, never the
@@ -330,9 +365,15 @@ export function approvalDoing(
 }
 
 /** It only looks: asked under a read scope, or by its tool's name (`readsByName`). */
-export function approvalReadsOnly(approval: Pick<Approval, "tool" | "scope" | "params" | "connector">) {
-  if (approval.scope.endsWith(":read")) return true;
-  return readsByName(innerTool(approval) ?? approval.tool);
+export function approvalReadsOnly(
+  approval: Pick<Approval, "tool" | "scope" | "params" | "connector"> & Partial<Pick<Approval, "title">>,
+) {
+  if (READ_SCOPE.test(approval.scope) || isPgQuery(approval)) return true;
+  const inner = innerTool(approval);
+  if (inner) return readsByName(inner);
+  // A connection renamed since: its tools still start with its old name, which says nothing about what they do.
+  const own = ownToolName(approval);
+  return !(approval.connector && own === approval.tool) && readsByName(own);
 }
 
 /** Where a connector's send or reply call carries the message's text. */

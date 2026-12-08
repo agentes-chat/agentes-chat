@@ -187,7 +187,7 @@ export function runKeys(runs: readonly Approval[][]): string[] {
   return runs.map((run) => {
     const [first] = run;
     if (!first || run.length < 2) return first?.id ?? "";
-    const kind = kindOf(first);
+    const kind = kindOf(first) + titleKey(first);
     const n = seen.get(kind) ?? 0;
     seen.set(kind, n + 1);
     return `${kind}#${n}`;

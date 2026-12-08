@@ -809,6 +809,59 @@ describe("a request reads as the tool that will run", () => {
     expect(approvalReadsOnly(reads)).toBe(true);
   });
 
+  test("a word that may be the thing it changes never makes it a read", () => {
+    const of = (own: string, scope = call.scope) => {
+      const a = { ...call, tool: `crm_${own}`, scope, title: `Crm: ${own.replaceAll("_", " ")}`, params: {} };
+      return [approvalTitle(en, a), approvalReadsOnly(a)];
+    };
+    expect(of("mark_as_read")).toEqual(["Mark as read", false]);
+    expect(of("wipe_list")).toEqual(["Wipe list", false]);
+    expect(of("wipe_list_items")).toEqual(["Wipe list items", false]);
+    expect(of("batch_update_view")).toEqual(["Update batch view", false]);
+    expect(of("bulk_delete_list")).toEqual(["Delete data", false]);
+    expect(of("list_delete")).toEqual(["Delete data", false]);
+    expect(of("find_or_create_contact")).toEqual(["Find or create contact", false]);
+    expect(of("widgets_get")).toEqual(["Get widgets", true]);
+    expect(of("widgets_list", "custom:c1:read")).toEqual(["List widgets", true]);
+  });
+
+  test("its connection's name says nothing about what it does", () => {
+    const of = (label: string, tool: string) => {
+      const a = { ...call, tool, title: `${label}: Any`, params: {}, connector: "custom:c1" };
+      return [approvalTitle(en, { ...a, connector: label.toLowerCase() }), approvalReadsOnly(a)];
+    };
+    expect(of("Dropbox", "dropbox_create_folder")).toEqual(["Create folder", false]);
+    expect(of("Resend", "resend_create_segment")).toEqual(["Create segment", false]);
+    expect(approvalReadsOnly({ ...call, tool: "search_console_submit_sitemap", title: "Search Console: X" })).toBe(
+      false,
+    );
+    // Renamed since: the old name still starts its tools.
+    expect(approvalReadsOnly({ ...call, tool: "search_console_submit_sitemap", title: "Google: X" })).toBe(false);
+    // A server called PG is not one of the workspace's databases.
+    expect(approvalTitle(en, { ...call, tool: "pg_delete_query", title: "PG: Delete query" })).toBe("Delete data");
+  });
+
+  test("a merge request is a thing; accepting one merges", () => {
+    const of = (own: string) => {
+      const a = { ...call, tool: `gitlab_${own}`, title: `GitLab: ${own.replaceAll("_", " ")}`, params: {} };
+      return [approvalTitle(en, a), approvalRisk(a)];
+    };
+    expect(of("create_merge_request")).toEqual(["Open merge request", "normal"]);
+    expect(of("delete_merge_request")).toEqual(["Delete data", "high"]);
+    expect(of("accept_merge_request")).toEqual(["Merge", "normal"]);
+  });
+
+  test("Composio's executor is as risky as the riskiest action it runs", () => {
+    const run = (...slugs: string[]) =>
+      approvalRisk({
+        ...call,
+        tool: "composio_COMPOSIO_MULTI_EXECUTE_TOOL",
+        params: { tools: slugs.map((tool_slug) => ({ tool_slug })) },
+      });
+    expect(run("GITHUB_CREATE_AN_ISSUE")).toBe("normal");
+    expect(run("GITHUB_MERGE_A_PULL_REQUEST", "NOTION_DELETE_BLOCK")).toBe("high");
+  });
+
   test("an issue's title carries the number its tool takes; a title stays on one line", () => {
     const close = {
       ...call,
