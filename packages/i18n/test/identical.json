@@ -369,7 +369,8 @@
       "widgets.kinds.rank",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "projectsPage.columns.status"
     ],
     "es": [
       "surface.approval.pullRequest",
@@ -1231,6 +1232,8 @@
       "connectors.names.datadog_ap2",
       "onboarding.areas.list.marketing.title",
       "onboarding.areas.list.marketing.role",
+      "issues.projects.description",
+      "projectsPage.columns.actions",
       "machines.maintenance.short.host_maintenance",
       "machines.maintenance.short.other",
       "unreads.conversations",
@@ -1785,7 +1788,9 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "projectsPage.columns.repository",
+      "projectsPage.columns.status"
     ],
     "it": [
       "surface.approval.branch",
@@ -2219,7 +2224,8 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "projectsPage.columns.repository"
     ],
     "nl": [
       "surface.approval.branch",
@@ -2937,7 +2943,10 @@
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
       "routines.github.pathsPlaceholder",
-      "channel.routineKind"
+      "channel.routineKind",
+      "projectsPage.columns.repository",
+      "projectsPage.columns.status",
+      "projectsPage.columns.project"
     ],
     "ja": [
       "live.sheet.args.k",
@@ -3868,7 +3877,8 @@
       "composer.add.tipEmoji",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "projectsPage.columns.status"
     ],
     "tr": [
       "surface.approval.pullRequest",
@@ -4468,7 +4478,8 @@
       "composer.add.tipAgent",
       "routines.github.reposPlaceholder",
       "routines.github.authorsPlaceholder",
-      "routines.github.pathsPlaceholder"
+      "routines.github.pathsPlaceholder",
+      "projectsPage.columns.status"
     ],
     "ru": [
       "live.canvas.sizes.short.s",
