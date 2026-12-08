@@ -377,6 +377,7 @@ import type {
   StorageMigration,
   StorageTestResult,
   SuggestedAi,
+  SupportChatIdentity,
   SurfaceLink,
   SurfaceLinkCode,
   SurfaceLinks,
@@ -528,6 +529,8 @@ export interface ApiClient {
      * opened from, where the service sends me back.
      */
     referralsLink(returnTo?: string): Promise<{ url: string; expiresAt: string }>;
+    /** Who I am to the support chat (`AuthConfig.supportChat`); `support_chat.off` 404 on a server without one. */
+    supportChatIdentity(): Promise<SupportChatIdentity>;
     /**
      * Whether the e-mail has an account and how it signs in (rate limited: `rate_limited` 429). `access`: the
      * early-access link's token, when the page has one. `humanCheck`: the bot check's token, when the server has one

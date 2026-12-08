@@ -13,14 +13,14 @@ import {
 import { dayLabel, joinNames, namesText } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { buildTimeline } from "@agenteschat/client/lib/timeline";
-import { AvatarStack, Button, cx, DayDivider, Dialog, DialogFooter, Icon, Segmented } from "@agenteschat/ui";
+import { Button, cx, DayDivider, Dialog, DialogFooter, Icon, Segmented } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Fragment, type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { anchorsScroll } from "@/chat/anchor";
 import { MessageBody } from "@/chat/MessageBody";
-import { AgentAvatar } from "@/components/AgentAvatar";
+import { AgentAvatar, AgentWho } from "@/components/AgentAvatar";
 import { consultLineLabel } from "@/components/ConsultGroup";
 import { type ChannelActions, ChannelActionsContext } from "@/components/channel-actions";
 import { ErrorState, LoadingConversation } from "@/components/Loading";
@@ -115,6 +115,10 @@ export function ConsultationDialog({
   const nameOf = (id: string) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent");
   const state = c ? consultLineState(c, now) : null;
   const reason = c ? consultReasonText(t, c, from.name) : null;
+  // Each face right before its own name, as on the line that opened it ("[face] Theo ⇄ [face] Iris"); the one asked
+  // wears its aura while at work (ADR 0084 §26).
+  const who = (agent: { id: string } | undefined, name: string, at: ConsultLineState | null = null) =>
+    agent ? <AgentWho agentId={agent.id} name={name} state={faceState(at)} /> : name;
   // The cards keep their buttons (a question answers in its own field); nothing else acts
   // here: no reply, no thread, no quote (the messages live in the agents' DM). Stable: rows don't redraw for it.
   const latest = useRef({ onTalk, onAnswer });
@@ -158,15 +162,19 @@ export function ConsultationDialog({
         onOpenChange={(open) => !open && onClose()}
         title={
           <span className="consult-title">
-            {several ? (head?.name ?? from.name) : from.name}
+            {several ? who(head, head?.name ?? from.name) : who(asker, from.name)}
             <Icon name="swap" size={16} label={t("newAgent.and")} inline />
             {several
-              ? namesText(
-                  t,
-                  choices.map((ch) => nameOf(ch.agentId)),
-                  1,
+              ? who(
+                  dir.agentById.get(choices[0]?.agentId ?? ""),
+                  namesText(
+                    t,
+                    choices.map((ch) => nameOf(ch.agentId)),
+                    1,
+                  ),
+                  choices[0]?.state,
                 )
-              : to.name}
+              : who(consulted, to.name, state)}
           </span>
         }
         subtitle={
@@ -176,33 +184,6 @@ export function ConsultationDialog({
             }
             parts={list && list.length > 0 ? [t("chat.consultPanel.messages", { count: list.length })] : []}
           />
-        }
-        leading={
-          c && (
-            <AvatarStack>
-              <AgentAvatar
-                agentId={several ? (askerOf ?? c.agentId) : c.agentId}
-                size="sm"
-                name={from.name}
-                state="idle"
-              />
-              {several ? (
-                choices
-                  .slice(0, 3)
-                  .map((ch) => (
-                    <AgentAvatar
-                      key={ch.agentId}
-                      agentId={ch.agentId}
-                      size="sm"
-                      name={nameOf(ch.agentId)}
-                      state={faceState(ch.state)}
-                    />
-                  ))
-              ) : (
-                <AgentAvatar agentId={c.consultedAgentId} size="sm" name={to.name} state={faceState(state)} />
-              )}
-            </AvatarStack>
-          )
         }
         closeLabel={t("common.close")}
         className="consult-dialog"

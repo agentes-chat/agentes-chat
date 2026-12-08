@@ -91,16 +91,18 @@ describe("agents it asked first: the one talk line, before the reply", () => {
   test("live: the working line carries the pair, the one asking and the one asked, while the turn works", () => {
     const live = source("LiveRows.tsx");
     expect(live).not.toContain("useRunConsults");
+    // Its two lines say both, whoever does the work leading with its face; no two small faces with an arrow between.
     expect(
       ascending(
         at(live, [
-          "if (asking && e.consult === asking)",
-          '<AgentFace agentId={e.id} size={18} framed mode="idle" />',
-          "agentId={asking.to}",
-          'mode={asking.yours || asking.wait ? "idle" : "think"}',
+          "const talk = consultLines(t, i18n.language, entries, now);",
+          "const worker = talk ? talk.worker :",
+          "const faces = talk ? [] : barFaces(entries).filter((e) => e !== lead);",
+          "<TalkWords lines={talk} reduced={reduced} />",
         ]),
       ),
     ).toBe(true);
+    expect(live).not.toContain("e.consult === asking");
   });
 
   test("the talk card: 'Theo › Atlas', the question and its state, opening their conversation", () => {

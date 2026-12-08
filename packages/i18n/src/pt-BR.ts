@@ -3474,7 +3474,21 @@ export const ptBR = {
       passed: "Não respondeu",
       reacted: "Reagiu",
     },
-    failedShort: "Não conseguiu responder",
+    /** A failed run on the line under the message (`runFailureParts`): who, in the failure's color, then why. */
+    failedWho: "{{agent}} não conseguiu responder",
+    failedWhy: "{{agent}} não conseguiu responder:",
+    refusedWhy: "{{agent}} não respondeu:",
+    /** The reason in a few words where the line's action is the fix ("Change model", "Use an API key"). */
+    why: {
+      provider_model_unavailable: "modelo indisponível no {{provider}}",
+      model_unlisted: "a OpenRouter não oferece mais {{model}}",
+      empty_reply: "a IA terminou sem escrever uma resposta",
+      empty_reply_limit: "a IA chegou ao limite de saída antes de responder",
+      account_missing: "a conta escolhida não está mais no computador",
+      provider_no_credit: "sem crédito no {{provider}}",
+      provider_invalid_key: "chave recusada pelo {{provider}}",
+      credential_unreadable: "a chave salva não abre",
+    },
     popoverTitle: "Agentes",
     /** The receipt popover's last line: when the message went out (touch screens have no hover time). */
     sentToday: "Enviada hoje às {{time}}",
@@ -3839,7 +3853,16 @@ export const ptBR = {
       each: "Um por um",
     },
     /** Its "Abrir" card (`offer_open_page`): one of the app's screens. */
-    open: { open: "Abrir", web: "Abrir no site", notAllowed: "Você não tem acesso a esta tela" },
+    open: {
+      open: "Abrir",
+      notAllowed: "Você não tem acesso a esta tela",
+      screen: "Abrir “{{screen}}”",
+      screenWeb: "Abrir “{{screen}}” no site",
+      agent: "Abrir a página do {{name}}",
+      agent_female: "Abrir a página da {{name}}",
+      channel: "Abrir #{{channel}}",
+      suggests: "{{agent}} sugere que você abra esta tela.",
+    },
     action: {
       title: "Mudança no workspace",
       only: "Só quem pode fazer essa mudança aplica",
@@ -5247,7 +5270,10 @@ export const ptBR = {
     offline: "Offline",
     /** An agent out of office (ADR 0084 §12): its plan or budget ran out until a reset. */
     out: "Fora do escritório",
-    /** An agent's face (ADR 0084 addendum of 2026-11-13): free, at work, or waiting on you. Never a person's. */
+    /**
+     * An agent's face (ADR 0084 addendum of 2026-11-13): free, at work, or waiting on you. Never a person's face, but
+     * `available` is also the line under the name of a person online who wrote none (§30).
+     */
     available: "Disponível",
     working: "Trabalhando",
     waiting: "Esperando você",
@@ -24992,6 +25018,11 @@ export const ptBR = {
       without: "Sem uma IA, os agentes não respondem.",
       later: "Agora não",
     },
+  },
+  /** Chat with us: the support chat a server may offer (`AuthConfig.supportChat`). */
+  supportChat: {
+    open: "Fale com a gente",
+    failed: "O chat não abriu",
   },
   /** The feedback form behind the Beta mark (ADR 0160): what the person writes goes by email. */
   feedback: {

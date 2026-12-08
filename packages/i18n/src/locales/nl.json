@@ -3307,7 +3307,19 @@
       "passed": "Niet geantwoord",
       "reacted": "Reageerde"
     },
-    "failedShort": "Kon niet antwoorden",
+    "failedWho": "{{agent}} kon niet antwoorden",
+    "failedWhy": "{{agent}} kon niet antwoorden:",
+    "refusedWhy": "{{agent}} antwoordde niet:",
+    "why": {
+      "provider_model_unavailable": "model niet beschikbaar bij {{provider}}",
+      "model_unlisted": "OpenRouter biedt {{model}} niet meer aan",
+      "empty_reply": "de AI stopte zonder een antwoord te schrijven",
+      "empty_reply_limit": "de AI bereikte zijn uitvoerlimiet vóór het antwoord",
+      "account_missing": "het gekozen account staat niet meer op de computer",
+      "provider_no_credit": "geen tegoed meer bij {{provider}}",
+      "provider_invalid_key": "sleutel geweigerd door {{provider}}",
+      "credential_unreadable": "de opgeslagen sleutel gaat niet open"
+    },
     "popoverTitle": "Agents",
     "sentToday": "Vandaag om {{time}} verzonden",
     "sentYesterday": "Gisteren om {{time}} verzonden",
@@ -3590,8 +3602,12 @@
     },
     "open": {
       "open": "Openen",
-      "web": "Openen op de website",
-      "notAllowed": "Je hebt geen toegang tot dit scherm"
+      "notAllowed": "Je hebt geen toegang tot dit scherm",
+      "screen": "“{{screen}}” openen",
+      "screenWeb": "“{{screen}}” openen op de website",
+      "agent": "Pagina van {{name}} openen",
+      "channel": "#{{channel}} openen",
+      "suggests": "{{agent}} stelt voor dat je dit scherm opent."
     },
     "action": {
       "title": "Wijziging in de werkruimte",
@@ -23918,6 +23934,10 @@
       "without": "Zonder AI antwoorden de agents niet.",
       "later": "Niet nu"
     }
+  },
+  "supportChat": {
+    "open": "Chat met ons",
+    "failed": "De chat ging niet open"
   },
   "feedback": {
     "mark": "Beta",

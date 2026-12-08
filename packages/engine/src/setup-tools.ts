@@ -1623,7 +1623,13 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
           },
           agent: { type: "string", minLength: 1, maxLength: 64, description: "With `agent`: its @handle." },
           channel: { type: "string", minLength: 1, maxLength: 81, description: "With `channel`: its name." },
-          why: { type: "string", minLength: 1, maxLength: 300, description: "One short line on the card." },
+          why: {
+            type: "string",
+            minLength: 1,
+            maxLength: 300,
+            description:
+              "The card's first line, above a button that names the screen: the step this person takes there, one sentence addressed to them in their language (\"Add a payment method so your plan renews\"), never the screen's name alone.",
+          },
         },
         required: ["page", "why"],
         additionalProperties: false,

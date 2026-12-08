@@ -3299,7 +3299,19 @@
       "passed": "Yanıtlamadı",
       "reacted": "Tepki verdi"
     },
-    "failedShort": "Yanıtlayamadı",
+    "failedWho": "{{agent}} yanıt veremedi",
+    "failedWhy": "{{agent}} yanıt veremedi:",
+    "refusedWhy": "{{agent}} yanıt vermedi:",
+    "why": {
+      "provider_model_unavailable": "model {{provider}} üzerinde kullanılamıyor",
+      "model_unlisted": "OpenRouter artık {{model}} sunmuyor",
+      "empty_reply": "yapay zekâ yanıt yazmadan bitirdi",
+      "empty_reply_limit": "yapay zekâ yanıt vermeden çıktı sınırına ulaştı",
+      "account_missing": "seçilen hesap artık bilgisayarda değil",
+      "provider_no_credit": "{{provider}} hesabında kredi kalmadı",
+      "provider_invalid_key": "anahtar {{provider}} tarafından reddedildi",
+      "credential_unreadable": "kayıtlı anahtar açılamıyor"
+    },
     "popoverTitle": "Ajanlar",
     "sentToday": "Gönderildi: bugün {{time}}",
     "sentYesterday": "Gönderildi: dün {{time}}",
@@ -3582,8 +3594,12 @@
     },
     "open": {
       "open": "Aç",
-      "web": "Sitede aç",
-      "notAllowed": "Bu ekrana erişiminiz yok"
+      "notAllowed": "Bu ekrana erişiminiz yok",
+      "screen": "“{{screen}}” ekranını aç",
+      "screenWeb": "“{{screen}}” ekranını sitede aç",
+      "agent": "{{name}} ajanının sayfasını aç",
+      "channel": "#{{channel}} kanalını aç",
+      "suggests": "{{agent}} bu ekranı açmanızı öneriyor."
     },
     "action": {
       "title": "Çalışma alanında değişiklik",
@@ -23652,6 +23668,10 @@
       "without": "Yapay zeka olmadan ajanlar yanıt vermez.",
       "later": "Şimdi değil"
     }
+  },
+  "supportChat": {
+    "open": "Bizimle sohbet et",
+    "failed": "Sohbet açılmadı"
   },
   "feedback": {
     "mark": "Beta",

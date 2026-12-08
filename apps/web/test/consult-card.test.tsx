@@ -314,6 +314,9 @@ describe("the working line while an agent asks another", () => {
     const clock = typingBar().querySelector(".ac-typing__clock") as HTMLElement;
     expect(clock.className).toContain("ac-num");
     expect(clock.textContent).toMatch(/^\d+:\d\d$/);
+    // Right after the words, as a hand-off's time is ("… · 0:41"), never alone at the line's far end.
+    expect(clock.previousElementSibling?.classList.contains("ac-typing__text")).toBe(true);
+    expect(clock.classList.contains("ac-typing__elapsed")).toBe(true);
     // Both faces open the pill: no pixel orbit beside them.
     expect(typingBar().querySelector(".ac-pixspin")).toBeNull();
     await push(socket, { type: "agent.consulted", ...run, consultedAgentId: ATLAS_ID, status: "answered" });

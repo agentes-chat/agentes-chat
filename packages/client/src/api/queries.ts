@@ -594,6 +594,16 @@ function onQueryEvent(cache: QueryCache, hash: string, types: readonly QueryEven
 }
 export const useAuthConfig = () => useQuery(authConfigQuery(useApi()));
 
+/** Who I am to the support chat (`AuthConfig.supportChat`), read once per session: it only changes with who I am. */
+export function useSupportChatIdentity() {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.supportChatIdentity,
+    queryFn: () => api.account.supportChatIdentity(),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
 /** When this app started: a `me` from before it is the device's snapshot (`snapshot.ts`), not the server's answer. */
 const STARTED_AT = Date.now();
 

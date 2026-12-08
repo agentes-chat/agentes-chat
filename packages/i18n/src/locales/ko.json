@@ -3163,7 +3163,19 @@
       "passed": "답하지 않음",
       "reacted": "반응함"
     },
-    "failedShort": "답하지 못했어요",
+    "failedWho": "{{agent}}이(가) 답하지 못했어요",
+    "failedWhy": "{{agent}}이(가) 답하지 못했어요:",
+    "refusedWhy": "{{agent}}이(가) 답하지 않았어요:",
+    "why": {
+      "provider_model_unavailable": "{{provider}}에서 이 모델을 쓸 수 없어요",
+      "model_unlisted": "OpenRouter가 더 이상 {{model}}을(를) 제공하지 않아요",
+      "empty_reply": "AI가 답을 쓰지 않고 끝냈어요",
+      "empty_reply_limit": "AI가 답하기 전에 출력 한도에 닿았어요",
+      "account_missing": "고른 계정이 더 이상 컴퓨터에 없어요",
+      "provider_no_credit": "{{provider}}에 크레딧이 없어요",
+      "provider_invalid_key": "{{provider}}이(가) 키를 거부했어요",
+      "credential_unreadable": "저장된 키를 열 수 없어요"
+    },
     "popoverTitle": "에이전트",
     "sentToday": "오늘 {{time}}에 보냄",
     "sentYesterday": "어제 {{time}}에 보냄",
@@ -3443,8 +3455,12 @@
     },
     "open": {
       "open": "열기",
-      "web": "사이트에서 열기",
-      "notAllowed": "이 화면에 접근할 수 없어요"
+      "notAllowed": "이 화면에 접근할 수 없어요",
+      "screen": "“{{screen}}” 열기",
+      "screenWeb": "사이트에서 “{{screen}}” 열기",
+      "agent": "{{name}} 페이지 열기",
+      "channel": "#{{channel}} 열기",
+      "suggests": "{{agent}}이(가) 이 화면을 열어 보라고 제안해요."
     },
     "action": {
       "title": "워크스페이스 변경",
@@ -22974,6 +22990,10 @@
       "without": "AI가 없으면 에이전트가 답하지 않아요.",
       "later": "나중에"
     }
+  },
+  "supportChat": {
+    "open": "채팅으로 문의",
+    "failed": "채팅을 열지 못했어요"
   },
   "feedback": {
     "mark": "Beta",

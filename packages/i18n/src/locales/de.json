@@ -3307,7 +3307,19 @@
       "passed": "Nicht geantwortet",
       "reacted": "Hat reagiert"
     },
-    "failedShort": "Konnte nicht antworten",
+    "failedWho": "{{agent}} konnte nicht antworten",
+    "failedWhy": "{{agent}} konnte nicht antworten:",
+    "refusedWhy": "{{agent}} hat nicht geantwortet:",
+    "why": {
+      "provider_model_unavailable": "Modell bei {{provider}} nicht verfügbar",
+      "model_unlisted": "OpenRouter bietet {{model}} nicht mehr an",
+      "empty_reply": "die KI hat ohne Antwort aufgehört",
+      "empty_reply_limit": "die KI hat ihr Ausgabelimit vor der Antwort erreicht",
+      "account_missing": "das gewählte Konto ist nicht mehr auf dem Computer",
+      "provider_no_credit": "kein Guthaben mehr bei {{provider}}",
+      "provider_invalid_key": "Schlüssel von {{provider}} abgelehnt",
+      "credential_unreadable": "der gespeicherte Schlüssel lässt sich nicht öffnen"
+    },
     "popoverTitle": "Agenten",
     "sentToday": "Heute um {{time}} gesendet",
     "sentYesterday": "Gestern um {{time}} gesendet",
@@ -3594,8 +3606,12 @@
     },
     "open": {
       "open": "Öffnen",
-      "web": "Auf der Website öffnen",
-      "notAllowed": "Du hast keinen Zugriff auf diese Seite"
+      "notAllowed": "Du hast keinen Zugriff auf diese Seite",
+      "screen": "„{{screen}}“ öffnen",
+      "screenWeb": "„{{screen}}“ auf der Website öffnen",
+      "agent": "Seite von {{name}} öffnen",
+      "channel": "#{{channel}} öffnen",
+      "suggests": "{{agent}} schlägt vor, dass du diese Seite öffnest."
     },
     "action": {
       "title": "Änderung im Workspace",
@@ -23739,6 +23755,10 @@
       "without": "Ohne KI antworten die Agenten nicht.",
       "later": "Nicht jetzt"
     }
+  },
+  "supportChat": {
+    "open": "Chat mit uns",
+    "failed": "Der Chat hat sich nicht geöffnet"
   },
   "feedback": {
     "mark": "Beta",

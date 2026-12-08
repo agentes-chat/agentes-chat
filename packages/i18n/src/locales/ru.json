@@ -3577,7 +3577,19 @@
       "passed": "Не ответил(а)",
       "reacted": "Отреагировал(а)"
     },
-    "failedShort": "Не смог ответить",
+    "failedWho": "{{agent}} не смог ответить",
+    "failedWhy": "{{agent}} не смог ответить:",
+    "refusedWhy": "{{agent}} не ответил:",
+    "why": {
+      "provider_model_unavailable": "модель недоступна у провайдера {{provider}}",
+      "model_unlisted": "OpenRouter больше не предлагает {{model}}",
+      "empty_reply": "ИИ закончил, не написав ответа",
+      "empty_reply_limit": "ИИ достиг лимита вывода до ответа",
+      "account_missing": "выбранного аккаунта больше нет на компьютере",
+      "provider_no_credit": "на счёте {{provider}} нет средств",
+      "provider_invalid_key": "ключ отклонён провайдером {{provider}}",
+      "credential_unreadable": "сохранённый ключ не открывается"
+    },
     "popoverTitle": "Агенты",
     "sentToday": "Отправлено сегодня в {{time}}",
     "sentYesterday": "Отправлено вчера в {{time}}",
@@ -3874,8 +3886,12 @@
     },
     "open": {
       "open": "Открыть",
-      "web": "Открыть на сайте",
-      "notAllowed": "У вас нет доступа к этому экрану"
+      "notAllowed": "У вас нет доступа к этому экрану",
+      "screen": "Открыть «{{screen}}»",
+      "screenWeb": "Открыть «{{screen}}» на сайте",
+      "agent": "Открыть страницу агента {{name}}",
+      "channel": "Открыть #{{channel}}",
+      "suggests": "{{agent}} предлагает открыть этот экран."
     },
     "action": {
       "title": "Изменение в рабочем пространстве",
@@ -25133,6 +25149,10 @@
       "without": "Без ИИ агенты не отвечают.",
       "later": "Не сейчас"
     }
+  },
+  "supportChat": {
+    "open": "Чат с нами",
+    "failed": "Чат не открылся"
   },
   "feedback": {
     "mark": "Beta",

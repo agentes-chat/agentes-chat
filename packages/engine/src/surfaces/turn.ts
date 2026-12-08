@@ -1,5 +1,5 @@
 import { and, desc, type Executor, eq, schema } from "@agenteschat/db";
-import { ASK_CHOICES_TOOL, SHOW_BLOCK_TOOL, START_POLL_TOOL } from "../blocks";
+import { SHOW_BLOCK_TOOL } from "../blocks";
 import { MAX_HANDOFF_LINKS } from "../stretch";
 import type { ToolContext, ToolDefinition } from "../tools/types";
 import { surfaceOn } from "./config";
@@ -8,13 +8,12 @@ import { surfaceOfRun } from "./deliveries";
 /**
  * What a surface turn (ADR 0187) may not do. Only what the surface can't carry: a card, whose buttons and fields are
  * the app's. Everything else follows the rules of a turn typed in the app (ADR 0226): what runs at once there runs at
- * once here, and what asks a person there asks them here.
+ * once here, and what asks a person there asks them here. A question with a few options, a vote and an event to confirm
+ * go out with options to tap (`surfaces/questions.ts`), so `ask_choices`, `start_poll` and `propose_event` run here.
  */
 
 const CARD_TOOLS = new Set([
   SHOW_BLOCK_TOOL,
-  START_POLL_TOOL,
-  ASK_CHOICES_TOOL,
   "offer_connect_ai",
   "propose_agent",
   "propose_remove_agents",

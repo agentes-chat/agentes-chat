@@ -45,15 +45,16 @@ const LINK = "0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b";
 const ON_SURFACE = "reads this conversation on Example Chat right now, not in agentes.chat";
 
 describe("surfaceRefuses: only what the surface can't carry, a card", () => {
-  test.each(["show_block", "start_poll", "ask_choices", "propose_agent", "offer_answers", "propose_team"])(
-    "%s is refused",
-    (name) => {
-      expect(surfaceRefuses({ name })).toBe(true);
-    },
-  );
+  test.each(["show_block", "propose_agent", "offer_answers", "propose_team"])("%s is refused", (name) => {
+    expect(surfaceRefuses({ name })).toBe(true);
+  });
 
   // What the app does at once or asks about by its own rules: no class of its own on a surface turn.
   test.each([
+    // Their options go out to tap (`surfaces/questions.ts`).
+    "ask_choices",
+    "start_poll",
+    "propose_event",
     "send_dm",
     "send_email",
     "vault_delete",
@@ -590,7 +591,9 @@ describe("the turn's context", () => {
     const line = onSurface.system.find((b) => b.text.includes(ON_SURFACE));
     expect(line?.turn).toBe(true);
     expect(line?.text).toContain(`${f.owner.name} reads this conversation on Example Chat right now`);
-    expect(line?.text).toContain("No cards, blocks, polls or choices: ask in words.");
+    expect(line?.text).toContain(
+      `No cards or blocks. A question with 2 to 10 options (ask_choices with one question, or ask_user with choices), a vote of one pick each (start_poll) and an event to confirm (propose_event) arrive with options ${f.owner.name} taps. A choice card of several questions can't be tapped: ask one at a time.`,
+    );
     expect(line?.text).toContain(
       "asks in so many words to reach a teammate on Example Chat, send_dm with outside_chat sends it to their linked Example Chat chat too",
     );

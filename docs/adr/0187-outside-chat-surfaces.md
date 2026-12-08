@@ -492,6 +492,28 @@ of a message from the surface, in its `meta.via.inboundId`.
 - What the agent reads: on a surface turn, the turn's line says a reaction it adds with `react` to the person's message
   from the surface shows there too (§6).
 
+### 15. Questions answered with a tap
+A question with a few options goes out as options to tap, and the tap is the person's own answer, as in the app.
+Nothing new is stored.
+- What counts (`surfaces/questions.ts`): an `ask_user` question with choices, a choice card of one question
+  (`ask_choices`), a vote (`start_poll`) and an event proposal (`propose_event`), with 2 to 10 options, still open, and
+  for this person (the question's addressee or anyone, the event's requester, one who has not voted). `ask_choices` and
+  `start_poll` are no longer refused on a surface turn. A choice card of several questions is not one: it goes as any
+  card, and the turn's line asks the model for one question at a time. Nor is a vote that takes several options: a tap
+  is one option, which would replace the person's earlier ones.
+- Listed on the reply as `question { id, title, options[{ id, title }] }`. `id` is the message that asks, so an answer
+  is checked against the delivery that carried it. An event's `title` is the card's line in the person's language with
+  its start and end in their zone and who it invites, as the app's card shows them, and its options are the app's own
+  two buttons, `confirm` and `dismiss`. The other options' ids are their places, `0` to `9`. An event proposal's
+  `text` is that line too, as an approval's is.
+- `POST /questions/{questionId}/answer { externalId, option }`: only for a question listed to one of the sender's links
+  in a delivery not reported unsent nor fallen back to the app, answered as that link's account by the app's own call
+  (`answerQuestion`, `answerChoices`, `votePoll`, `confirmCalendarProposal`, `dismissCalendarProposal`) with its checks,
+  20 a minute a person. A tapped choice card's reply carries the surface's `via` as typed words do, so the run it
+  starts answers on the surface (§3). `already_answered` and `closed` change nothing. Anything else is `surface.question_gone`, one
+  answer for each case.
+- Typed words still answer as before: they are the person's message (§3).
+
 ### Later
 What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. ADR 0226 settled the confirmation: there is none of its own. A surface turn follows the app's approval rules, and a few simple approvals the person may decide are decided on the surface with two buttons, the rest in the app. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4). The third is a message a teammate asked the right hand, in so many words, to send there (§13).
 

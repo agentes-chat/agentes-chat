@@ -48,6 +48,7 @@ import { surfaceOn } from "./config";
 import { accountAmong, activeLinkOf, type SurfaceSpeaker, surfaceWorkspaces } from "./links";
 import { SURFACE_WINDOW_MS, unreadFor } from "./nudge";
 import { chartOfFile, chartPng, surfaceCharts } from "./pictures";
+import type { SurfaceQuestion } from "./questions";
 import { surfaceReactionOn } from "./reactions";
 import type { SurfaceViewLink } from "./views";
 
@@ -122,6 +123,8 @@ export interface SurfaceDeliveryView {
    */
   approval: { id: string; title: string } | null;
   choices: string[] | null;
+  /** The question the person may answer with a tap (`surfaceQuestionOf`); null for any other reply. */
+  question: SurfaceQuestion | null;
   /**
    * Links to pages of ours the right hand asked to send with this reply (`send_view_link`): each opens one view for
    * the linked person, once, with no sign-in. Minted as the delivery is listed.
@@ -639,7 +642,7 @@ export async function listSurfaceDeliveries(
       message
         ? {
             ...base,
-            ...(await contentOf(db, row.orgId, message, link, base.locale, {
+            ...(await contentOf(deps, row.orgId, message, link, base.locale, {
               membership,
               plans: options.plans === true,
             })),
@@ -659,6 +662,7 @@ const NO_CONTENT = {
   card: null,
   approval: null,
   choices: null,
+  question: null,
   views: [],
   planHold: false,
   nudge: null,
@@ -832,7 +836,7 @@ export async function offeredOnSurface(
  * approval the person may decide from the surface.
  */
 async function contentOf(
-  db: Database,
+  { db, artifacts: artifactDeps }: DeliveryDeps,
   orgId: string,
   m: StoredMessage,
   link: { id: string; userId: string },
@@ -877,7 +881,7 @@ async function contentOf(
             | undefined) ??
           // A document, table, diff or the like has no bytes to send: the person opens it in the app.
           (attached.some((a) => a.kind !== "file") ? "artifact" : null));
-  const [question] =
+  const [asked] =
     typeof meta.questionId === "string"
       ? await db
           .select({ choices: agentQuestions.choices })
@@ -890,6 +894,15 @@ async function contentOf(
       : null;
   const offer = approval?.offer;
   const offered = offer ? await firstOffer(db, m, offer.hash).catch(() => false) : false;
+  // Like an approval's, an event proposal's stored body is the server's line in English, which the apps never show.
+  const proposal = meta.calendarProposal as { title?: unknown } | undefined;
+  const proposed =
+    typeof proposal?.title === "string"
+      ? serverText(locale, "chat.body.calendar_proposal", { title: proposal.title })
+      : null;
+  // Imported on use, as `views.ts` below: it reads the calendar and the blocks, which import far more.
+  const { surfaceQuestionOf } = await import("./questions");
+  const question = await surfaceQuestionOf({ db, artifacts: artifactDeps }, orgId, m, link.userId, locale);
   // Imported on use: `views.ts` imports this file, and the screens and tasks it reads import far more.
   const views = await import("./views");
   // The card's own body says "a plan and an AI connected" in English: here it says what the person can do about it.
@@ -900,7 +913,7 @@ async function contentOf(
     messageId: m.id,
     text: planHold
       ? serverText(locale, mayPay ? "chat.body.surfacePlanHold" : "chat.body.surfacePlanHoldAsk", org)
-      : await withMentionNames(db, orgId, approval?.text ?? charts.text),
+      : await withMentionNames(db, orgId, approval?.text ?? proposed ?? charts.text),
     files: [...files, ...charts.files.map(({ body: _, ...file }) => file)],
     media: media
       ? media.kind === "gif"
@@ -909,7 +922,8 @@ async function contentOf(
       : null,
     card: cardKind ? { kind: cardKind, url: messageLink(orgId, m) } : null,
     approval: offer && offered ? { id: offer.id, title: offer.title } : null,
-    choices: question?.choices?.length ? question.choices : null,
+    choices: asked?.choices?.length ? asked.choices : null,
+    question,
     views:
       mayPay && hold.plans
         ? await views.planViewLinks(db, orgId, link, locale)

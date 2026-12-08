@@ -3445,7 +3445,19 @@
       "passed": "N'a pas répondu",
       "reacted": "A réagi"
     },
-    "failedShort": "N'a pas pu répondre",
+    "failedWho": "{{agent}} n'a pas pu répondre",
+    "failedWhy": "{{agent}} n'a pas pu répondre :",
+    "refusedWhy": "{{agent}} n'a pas répondu :",
+    "why": {
+      "provider_model_unavailable": "modèle indisponible chez {{provider}}",
+      "model_unlisted": "OpenRouter ne propose plus {{model}}",
+      "empty_reply": "l'IA a terminé sans écrire de réponse",
+      "empty_reply_limit": "l'IA a atteint sa limite de sortie avant de répondre",
+      "account_missing": "le compte choisi n'est plus sur l'ordinateur",
+      "provider_no_credit": "plus de crédit chez {{provider}}",
+      "provider_invalid_key": "clé refusée par {{provider}}",
+      "credential_unreadable": "la clé enregistrée ne s'ouvre pas"
+    },
     "popoverTitle": "Agents",
     "sentToday": "Envoyé aujourd’hui à {{time}}",
     "sentYesterday": "Envoyé hier à {{time}}",
@@ -3739,8 +3751,12 @@
     },
     "open": {
       "open": "Ouvrir",
-      "web": "Ouvrir sur le site",
-      "notAllowed": "Vous n'avez pas accès à cet écran"
+      "notAllowed": "Vous n'avez pas accès à cet écran",
+      "screen": "Ouvrir « {{screen}} »",
+      "screenWeb": "Ouvrir « {{screen}} » sur le site",
+      "agent": "Ouvrir la page de {{name}}",
+      "channel": "Ouvrir #{{channel}}",
+      "suggests": "{{agent}} vous suggère d'ouvrir cet écran."
     },
     "action": {
       "title": "Modification dans l'espace de travail",
@@ -24543,6 +24559,10 @@
       "without": "Sans IA, les agents ne répondent pas.",
       "later": "Pas maintenant"
     }
+  },
+  "supportChat": {
+    "open": "Discuter avec nous",
+    "failed": "Le chat ne s'est pas ouvert"
   },
   "feedback": {
     "mark": "Beta",
