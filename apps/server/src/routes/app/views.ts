@@ -135,7 +135,7 @@ export function viewSecret(headers: Headers): string | null {
 
 /**
  * Pages opened from a link in the outside chat (ADR 0187 §12): public, with no sign-in. `POST /view/open` trades the
- * link's token, once, for a secret the page keeps in its tab and sends as a bearer; every other route reads only what
+ * link's token for a secret the page keeps in its tab and sends as a bearer; every other route reads only what
  * that page's view shows, as the linked person, by the app's own rules checked again on each call.
  */
 export function viewRoutes(deps: AppDeps) {
@@ -169,9 +169,9 @@ export function viewRoutes(deps: AppDeps) {
       method: "post",
       path: "/view/open",
       tags,
-      summary: "Trade a view link's token for the page's session, once",
+      summary: "Trade a view link's token for the page's session",
       description:
-        "Public. The token is the part of the link after `#t=`, which a browser never sends by itself: only the page posts it, so a chat app's link preview, which only fetches the address, opens nothing. A link opens within 10 minutes of being sent, once: a second try answers 409 `view.opened`. The page then stays usable for its view's time (a screen 30 minutes, a board or a task 60) and keeps `session` in its tab's own storage. 300 tries per 10 minutes per IP address.",
+        "Public. The token is the part of the link after `#t=`, which a browser never sends by itself: only the page posts it, so a chat app's link preview, which only fetches the address, opens nothing. A link to a board or a task opens as often as needed for 48 hours from being sent, one to a screen for 24 hours, and each page's session ends with its link. A kind that opens once opens within 10 minutes of being sent, and a second try answers 409 `view.opened`. The page keeps `session` in its tab's own storage. 300 tries per 10 minutes per IP address.",
       request: { body: body(z.object({ token: Secret })) },
       responses: {
         ...errors,

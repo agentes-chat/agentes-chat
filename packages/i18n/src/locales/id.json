@@ -2613,11 +2613,11 @@
         "screen": "Layar {{name}}",
         "board": "Tugas"
       },
-      "closes": "Ditutup pukul {{time}}",
+      "closes": "Berlaku sampai {{when}}",
       "opening": "Membuka halaman",
       "gone": {
         "title": "Tautan ini sudah kedaluwarsa",
-        "lead": "Tautan hanya bisa dibuka sekali, dalam 10 menit. Minta yang baru di chat."
+        "lead": "Tautan ke tugas berlaku 2 hari, dan tautan ke layar 1 hari. Minta yang baru di chat."
       },
       "opened": {
         "title": "Tautan ini sudah pernah dibuka",
@@ -2625,7 +2625,7 @@
       },
       "closed": {
         "title": "Halaman ini sudah ditutup",
-        "lead": "Minta tautan baru di {{surface}}."
+        "lead": "Ketuk lagi tautannya di {{surface}}, atau minta yang baru di sana."
       },
       "failed": {
         "title": "Halaman ini gagal dimuat"

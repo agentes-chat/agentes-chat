@@ -2852,11 +2852,11 @@ export const ptBR = {
         screen: "Tela de {{name}}",
         board: "Tarefas",
       },
-      closes: "Fecha às {{time}}",
+      closes: "Funciona até {{when}}",
       opening: "Abrindo a página",
       gone: {
         title: "Este link expirou",
-        lead: "Um link abre uma vez, em até 10 minutos. Peça um novo na conversa.",
+        lead: "Links de tarefas funcionam por 2 dias, e os de uma tela por 1 dia. Peça um novo na conversa.",
       },
       opened: {
         title: "Este link já foi aberto",
@@ -2864,7 +2864,7 @@ export const ptBR = {
       },
       closed: {
         title: "Esta página fechou",
-        lead: "Peça um novo link no {{surface}}.",
+        lead: "Toque no link de novo no {{surface}}, ou peça um novo lá.",
       },
       failed: {
         title: "Esta página não carregou",

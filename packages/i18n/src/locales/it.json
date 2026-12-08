@@ -2797,11 +2797,11 @@
         "screen": "Schermo di {{name}}",
         "board": "Attività"
       },
-      "closes": "Si chiude alle {{time}}",
+      "closes": "Funziona fino a {{when}}",
       "opening": "Apertura della pagina",
       "gone": {
         "title": "Questo link è scaduto",
-        "lead": "Un link si apre una volta sola, entro 10 minuti. Chiedine uno nuovo nella chat."
+        "lead": "I link alle attività funzionano per 2 giorni, quelli a uno schermo per 1 giorno. Chiedine uno nuovo nella chat."
       },
       "opened": {
         "title": "Questo link è già stato aperto",
@@ -2809,7 +2809,7 @@
       },
       "closed": {
         "title": "Questa pagina si è chiusa",
-        "lead": "Chiedi un nuovo link in {{surface}}."
+        "lead": "Tocca di nuovo il link in {{surface}} o chiedine uno nuovo lì."
       },
       "failed": {
         "title": "Questa pagina non si è caricata"

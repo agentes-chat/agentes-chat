@@ -2704,11 +2704,11 @@
         "screen": "{{name}} ekranı",
         "board": "Görevler"
       },
-      "closes": "{{time}} saatinde kapanır",
+      "closes": "{{when}} saatine kadar çalışır",
       "opening": "Sayfa açılıyor",
       "gone": {
         "title": "Bu bağlantının süresi doldu",
-        "lead": "Bir bağlantı 10 dakika içinde, bir kez açılır. Sohbette yenisini isteyin."
+        "lead": "Görev bağlantıları 2 gün, ekran bağlantıları 1 gün çalışır. Sohbette yenisini isteyin."
       },
       "opened": {
         "title": "Bu bağlantı zaten açıldı",
@@ -2716,7 +2716,7 @@
       },
       "closed": {
         "title": "Bu sayfa kapandı",
-        "lead": "{{surface}} üzerinden yeni bir bağlantı isteyin."
+        "lead": "{{surface}} üzerindeki bağlantıya yeniden dokunun ya da yenisini isteyin."
       },
       "failed": {
         "title": "Bu sayfa yüklenmedi"

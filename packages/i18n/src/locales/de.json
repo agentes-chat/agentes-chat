@@ -2712,11 +2712,11 @@
         "screen": "Bildschirm von {{name}}",
         "board": "Aufgaben"
       },
-      "closes": "Schließt um {{time}}",
+      "closes": "Funktioniert bis {{when}}",
       "opening": "Seite wird geöffnet",
       "gone": {
         "title": "Dieser Link ist abgelaufen",
-        "lead": "Ein Link öffnet sich einmal, innerhalb von 10 Minuten. Bitte im Chat um einen neuen."
+        "lead": "Links zu Aufgaben funktionieren 2 Tage, Links zu einem Bildschirm 1 Tag. Bitte im Chat um einen neuen."
       },
       "opened": {
         "title": "Dieser Link wurde schon geöffnet",
@@ -2724,7 +2724,7 @@
       },
       "closed": {
         "title": "Diese Seite wurde geschlossen",
-        "lead": "Bitte in {{surface}} um einen neuen Link."
+        "lead": "Tippe in {{surface}} noch einmal auf den Link oder bitte dort um einen neuen."
       },
       "failed": {
         "title": "Diese Seite wurde nicht geladen"

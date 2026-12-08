@@ -2709,11 +2709,11 @@
         "screen": "Scherm van {{name}}",
         "board": "Taken"
       },
-      "closes": "Sluit om {{time}}",
+      "closes": "Werkt tot {{when}}",
       "opening": "Pagina wordt geopend",
       "gone": {
         "title": "Deze link is verlopen",
-        "lead": "Een link opent één keer, binnen 10 minuten. Vraag in de chat om een nieuwe."
+        "lead": "Links naar taken werken 2 dagen, links naar een scherm 1 dag. Vraag in de chat om een nieuwe."
       },
       "opened": {
         "title": "Deze link is al geopend",
@@ -2721,7 +2721,7 @@
       },
       "closed": {
         "title": "Deze pagina is gesloten",
-        "lead": "Vraag in {{surface}} om een nieuwe link."
+        "lead": "Tik opnieuw op de link in {{surface}}, of vraag daar om een nieuwe."
       },
       "failed": {
         "title": "Deze pagina is niet geladen"

@@ -6710,7 +6710,7 @@
     "value": "Tasks"
   },
   "surface.view.closes": {
-    "value": "Closes at {{time}}"
+    "value": "Works until {{when}}"
   },
   "surface.view.opening": {
     "value": "Opening the page"
@@ -6719,7 +6719,7 @@
     "value": "This link ran out"
   },
   "surface.view.gone.lead": {
-    "value": "A link opens once, within 10 minutes. Ask for a new one in the chat."
+    "value": "Links to tasks work for 2 days, and links to a screen for 1 day. Ask for a new one in the chat."
   },
   "surface.view.opened.title": {
     "value": "This link was already opened"
@@ -6731,7 +6731,7 @@
     "value": "This page closed"
   },
   "surface.view.closed.lead": {
-    "value": "Ask for a new link in {{surface}}."
+    "value": "Tap its link in {{surface}} again, or ask for a new one there."
   },
   "surface.view.failed.title": {
     "value": "This page didn't load"

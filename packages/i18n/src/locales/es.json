@@ -2797,11 +2797,11 @@
         "screen": "Pantalla de {{name}}",
         "board": "Tareas"
       },
-      "closes": "Se cierra a las {{time}}",
+      "closes": "Funciona hasta {{when}}",
       "opening": "Abriendo la página",
       "gone": {
         "title": "Este enlace caducó",
-        "lead": "Un enlace se abre una vez, en un máximo de 10 minutos. Pide uno nuevo en el chat."
+        "lead": "Los enlaces a tareas funcionan 2 días, y los de una pantalla 1 día. Pide uno nuevo en el chat."
       },
       "opened": {
         "title": "Este enlace ya se abrió",
@@ -2809,7 +2809,7 @@
       },
       "closed": {
         "title": "Esta página se cerró",
-        "lead": "Pide un enlace nuevo en {{surface}}."
+        "lead": "Toca de nuevo el enlace en {{surface}} o pide uno nuevo allí."
       },
       "failed": {
         "title": "Esta página no cargó"

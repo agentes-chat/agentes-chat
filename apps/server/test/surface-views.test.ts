@@ -138,12 +138,13 @@ const page = (path: string, init: { json?: unknown; session?: string; origin?: s
   });
 const codeOf = async (res: Response) => [res.status, ((await res.json()) as { error?: { code?: string } }).error?.code];
 
-/** A link for `text`, opened: the page's session. */
+/** A link for `text`, opened: the page's session, and the link's token. */
 async function opened(text: string, externalId = SENDER) {
   const [delivery] = await ask(text, externalId);
-  const res = await page("/open", { json: { token: tokenOf(delivery?.views?.[0]?.url) } });
+  const token = tokenOf(delivery?.views?.[0]?.url);
+  const res = await page("/open", { json: { token } });
   if (res.status !== 200) throw new Error(`open failed: ${res.status} ${await res.text()}`);
-  return (await res.json()) as { session: string; view: Record<string, unknown> };
+  return { ...((await res.json()) as { session: string; view: Record<string, unknown> }), token };
 }
 
 test("a reply the right hand sent a page with carries `views`; any other has no such field", async () => {
@@ -156,7 +157,7 @@ test("a reply the right hand sent a page with carries `views`; any other has no 
   expect(delivery?.views?.[0]?.url).toMatch(/^http:\/\/localhost:3000\/v#t=[A-Za-z0-9_-]{40,}$/);
 });
 
-test("the token is traded once, by a post from our own page: no cookie, nothing kept, and a plain fetch opens nothing", async () => {
+test("the token is traded by a post from our own page, again while it lasts: no cookie, nothing kept, and a plain fetch opens nothing", async () => {
   const [delivery] = await ask("mostra o quadro");
   const token = tokenOf(delivery?.views?.[0]?.url);
   // What a preview robot does: it fetches the address, which never holds what follows the `#`.
@@ -189,7 +190,12 @@ test("the token is traded once, by a post from our own page: no cookie, nothing 
   });
   expect(session).not.toBe(token);
 
-  expect(await codeOf(await page("/open", { json: { token } }))).toEqual([409, "view.opened"]);
+  // A board's link opens again, with no sign-in and no cookie, each time a page of its own.
+  const again = await page("/open", { json: { token } });
+  expect(again.status).toBe(200);
+  expect(again.headers.getSetCookie()).toEqual([]);
+  expect(((await again.json()) as { session: string }).session).not.toBe(session);
+  expect((await page("/me", { session })).status).toBe(200);
   expect(await codeOf(await page("/open", { json: { token: "x".repeat(43) } }))).toEqual([404, "view.gone"]);
 });
 
@@ -219,10 +225,10 @@ test("the board and its tasks read as the person; a board's page shows no screen
   expect(await codeOf(await page("/screen/takeover", { session, json: {} }))).toEqual([403, "view.not_allowed"]);
 });
 
-test("a person who left the workspace gets the expired answer on the page's next read", async () => {
+test("a person who left the workspace gets the expired answer on the page's next read, and from the link again", async () => {
   const bea = await joinByInvitation(t, owner, org.orgId, "bea@example.com", { role: "member" });
   await linkSender(bea, "sender-bea");
-  const { session } = await opened("mostra o quadro", "sender-bea");
+  const { session, token } = await opened("mostra o quadro", "sender-bea");
   expect((await page("/board", { session })).status).toBe(200);
   const [member] = await t.db.select().from(schema.users).where(eq(schema.users.email, "bea@example.com"));
   await t.db
@@ -232,6 +238,7 @@ test("a person who left the workspace gets the expired answer on the page's next
     );
   expect(await codeOf(await page("/board", { session }))).toEqual([404, "view.gone"]);
   expect(await codeOf(await page("/me", { session }))).toEqual([404, "view.gone"]);
+  expect(await codeOf(await page("/open", { json: { token } }))).toEqual([404, "view.gone"]);
 });
 
 test("taking control from the page is the app's own take over, with its checks, and the page then closes sooner", async () => {
