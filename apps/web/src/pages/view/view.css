@@ -345,6 +345,7 @@ html:not([data-pointer]) .sv-card:focus-visible {
 .sv-connect__code {
   margin: 0;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: var(--text-h2);
   letter-spacing: 0.08em;
   text-align: center;

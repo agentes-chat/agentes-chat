@@ -155,7 +155,7 @@ function DatabaseForm({
             autoComplete="off"
             spellCheck={false}
             value={url}
-            placeholder="postgres://"
+            placeholder={t("database.urlPlaceholder")}
             invalid={Boolean(problem)}
             disabled={connect.isPending}
             onChange={(e) => setUrl(e.target.value)}
