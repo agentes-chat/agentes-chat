@@ -18,8 +18,17 @@ import {
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
-const { agentQuestions, agentRuns, calendarEvents, choiceAnswers, messages, pollVotes, polls, surfaceDeliveries } =
-  schema;
+const {
+  agentQuestions,
+  agentRuns,
+  calendarEvents,
+  calendarProposals,
+  choiceAnswers,
+  messages,
+  pollVotes,
+  polls,
+  surfaceDeliveries,
+} = schema;
 
 let f: Fixture;
 beforeEach(async () => {
@@ -352,4 +361,31 @@ test("an event to confirm: in the person's language, confirmed by the one who as
   expect(events.map((e) => e.title)).toEqual(["Team sync"]);
   expect(await answer(cardMessage.id, "dismiss")).toBe("already_answered");
   expect(proposed.title).toBe("Team sync");
+});
+
+test("an event someone else asked for is not the linked admin's to decide from the chat", async () => {
+  const linkId = await link();
+  const run = await turn(linkId);
+  await proposeCalendarEvent(
+    { db: f.db, pubsub: f.pubsub },
+    {
+      orgId: f.org.id,
+      agentId: (await lodi()).id,
+      runId: run.id,
+      channelId: run.channelId,
+      threadRootId: run.threadRootId,
+      triggerMessageId: run.triggerMessageId,
+    },
+    { title: "Team sync", start: "2030-03-04T15:00:00Z", end: "2030-03-04T15:30:00Z", participants: [] },
+  );
+  const other = await addMember(f.db, f.org.id, "member", "Bruno");
+  await f.db.update(calendarProposals).set({ requesterUserId: other.id });
+  const [cardMessage] = await f.db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.orgId, f.org.id), eq(messages.body, "Event proposal: Team sync")));
+  if (!cardMessage) throw new Error("no card");
+  expect(await queueSurfaceDelivery(f.db, f.org.id, cardMessage.id)).toBe(true);
+  expect(await codeOf(answer(cardMessage.id, "confirm"))).toBe("surface.question_gone");
+  expect(await f.db.select().from(calendarEvents).where(eq(calendarEvents.orgId, f.org.id))).toEqual([]);
 });

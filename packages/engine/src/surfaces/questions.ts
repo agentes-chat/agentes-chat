@@ -243,22 +243,34 @@ export async function answerSurfaceQuestion(
         await answerQuestion(deps, userId, orgId, q.id, { choice });
       } catch (error) {
         if (!(error instanceof ConflictError)) throw error;
-        return done(q.status === "answered" || q.status === "dismissed" ? "already_answered" : "closed");
+        // Read again: an answer given another way at the same moment is one, not a question that ran out.
+        const [now] = await db
+          .select({ status: agentQuestions.status })
+          .from(agentQuestions)
+          .where(eq(agentQuestions.id, q.id));
+        return done(now?.status === "answered" || now?.status === "dismissed" ? "already_answered" : "closed");
       }
       return done("answered");
     }
     if (asked.kind === "event") {
       const decision = input.option === "confirm" || input.option === "dismiss" ? input.option : null;
       if (!decision) throw new ValidationError("No such option", "surface.no_option");
+      const proposalOf = async () => {
+        const [p] = await db
+          .select()
+          .from(calendarProposals)
+          .where(and(eq(calendarProposals.orgId, orgId), eq(calendarProposals.id, asked.id)));
+        return p;
+      };
+      // Only the one who asked decides from the chat, as only they are offered it (`surfaceQuestionOf`): the app also
+      // lets an admin decide, which a delivery of someone else's proposal to an admin's link would otherwise allow.
+      if ((await proposalOf())?.requesterUserId !== userId) throw gone();
       try {
         if (decision === "confirm") await confirmCalendarProposal(deps, userId, orgId, asked.id);
         else await dismissCalendarProposal(deps, userId, orgId, asked.id);
       } catch (error) {
         if (!(error instanceof ValidationError)) throw error;
-        const [p] = await db
-          .select()
-          .from(calendarProposals)
-          .where(and(eq(calendarProposals.orgId, orgId), eq(calendarProposals.id, asked.id)));
+        const p = await proposalOf();
         if (!p || p.status === "pending") throw error;
         return done("already_answered");
       }
