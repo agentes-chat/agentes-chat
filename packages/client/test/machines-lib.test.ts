@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { ApiError } from "../src/api/http";
 import { keys } from "../src/api/keys";
 import type { AccountLoginStatus, AppNotification, Machine, MachineAccount } from "../src/api/types";
@@ -46,6 +47,7 @@ import {
   loginFailureLine,
   loginRead,
   loginReadPasses,
+  loginStartFailure,
   machineReasonText,
   normalizeUserCode,
   oneClickTerminal,
@@ -597,6 +599,17 @@ describe("the shared folder (ADR 0115)", () => {
     // An older runner sends no code, a newer one may send one this app doesn't know: the plain line.
     for (const code of [undefined, null, "", "something_new", "toString"]) {
       expect(loginFailureLine(code)).toEqual({ key: `${add}.failed`, detail: false });
+    }
+  });
+
+  test("a sign-in that didn't start says the CLI isn't installed when that's why, else that the computer didn't answer", () => {
+    const t = ((key: string, o?: { brand?: string; computer?: string }) =>
+      [key, o?.brand, o?.computer].filter(Boolean).join(" ")) as unknown as TFunction;
+    const words = { brand: "Grok", computer: "Dell" };
+    const missing = new ApiError(503, "machine.tool_missing", "Grok Build is not installed on this computer.");
+    expect(loginStartFailure(t, missing, words)).toBe("agentPage.work.brain.add.why.not_installed Grok Dell");
+    for (const error of [new ApiError(503, "machine.internal", "It broke"), new Error("no answer")]) {
+      expect(loginStartFailure(t, error, words)).toBe("agentPage.work.brain.add.startFailed Dell");
     }
   });
 
