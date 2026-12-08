@@ -23,7 +23,7 @@ import { listApprovals } from "./approvals";
 import { createChannel, listChannels, namesChannel, typedChannelName } from "./channels";
 import { findMember } from "./chat-tools";
 import { CONNECTOR_CATALOG } from "./connectors/catalog";
-import { connectorListing, type ServerCatalog } from "./connectors/listing";
+import { connectorListing, type ServerCatalog, signsInByOAuth } from "./connectors/listing";
 import type { ServerProbe } from "./connectors/oauth-mcp";
 import { MCP_PRESETS, presetForServer } from "./connectors/presets";
 import { CONNECTOR_NAMES } from "./connectors/sites";
@@ -1049,7 +1049,8 @@ export function createSetupToolSource(deps: {
             const { surfaceConnectView } = await import("./surfaces/views");
             const personal = acts !== "person" && own;
             const app = { connector: known.id, label: known.label, personal };
-            const onSurface = await surfaceConnectView(ctx, { kind: "connect", app });
+            const byKey = !signsInByOAuth(known.id, deps.catalog?.oauthApps);
+            const onSurface = await surfaceConnectView(ctx, { kind: "connect", app, byKey });
             if (onSurface) return onSurface;
           }
           const full = await cardsLeft(ctx, true);

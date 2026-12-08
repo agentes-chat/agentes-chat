@@ -2854,6 +2854,7 @@ export const ptBR = {
         connectAi: "Conectar uma IA",
         connect: "Conectar {{name}}",
         approval: "Aprovar ou recusar: {{title}}",
+        approvalSealed: "Aprovar ou recusar um pedido",
       },
       closes: "Fecha às {{time}}",
       opening: "Abrindo a página",

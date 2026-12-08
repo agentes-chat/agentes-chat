@@ -2799,7 +2799,8 @@
         "secret": "Digita {{title}} in privato",
         "connectAi": "Collega un'IA",
         "connect": "Collega {{name}}",
-        "approval": "Approva o rifiuta: {{title}}"
+        "approval": "Approva o rifiuta: {{title}}",
+        "approvalSealed": "Approva o rifiuta una richiesta"
       },
       "closes": "Si chiude alle {{time}}",
       "opening": "Apertura della pagina",

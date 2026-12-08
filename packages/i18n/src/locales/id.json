@@ -2615,7 +2615,8 @@
         "secret": "Ketik {{title}} secara pribadi",
         "connectAi": "Hubungkan AI",
         "connect": "Hubungkan {{name}}",
-        "approval": "Setujui atau tolak: {{title}}"
+        "approval": "Setujui atau tolak: {{title}}",
+        "approvalSealed": "Setujui atau tolak permintaan"
       },
       "closes": "Ditutup pukul {{time}}",
       "opening": "Membuka halaman",

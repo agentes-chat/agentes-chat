@@ -2615,7 +2615,8 @@
         "secret": "{{title}}を非公開で入力",
         "connectAi": "AIを接続",
         "connect": "{{name}}を接続",
-        "approval": "承認または却下：{{title}}"
+        "approval": "承認または却下：{{title}}",
+        "approvalSealed": "リクエストを承認または却下"
       },
       "closes": "{{time}}に閉じます",
       "opening": "ページを開いています",

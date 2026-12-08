@@ -2799,7 +2799,8 @@
         "secret": "Escribe {{title}} en privado",
         "connectAi": "Conectar una IA",
         "connect": "Conectar {{name}}",
-        "approval": "Aprobar o rechazar: {{title}}"
+        "approval": "Aprobar o rechazar: {{title}}",
+        "approvalSealed": "Aprobar o rechazar una solicitud"
       },
       "closes": "Se cierra a las {{time}}",
       "opening": "Abriendo la página",

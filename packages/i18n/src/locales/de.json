@@ -2714,7 +2714,8 @@
         "secret": "{{title}} vertraulich eingeben",
         "connectAi": "Eine KI verbinden",
         "connect": "{{name}} verbinden",
-        "approval": "Freigeben oder ablehnen: {{title}}"
+        "approval": "Freigeben oder ablehnen: {{title}}",
+        "approvalSealed": "Eine Anfrage freigeben oder ablehnen"
       },
       "closes": "Schließt um {{time}}",
       "opening": "Seite wird geöffnet",

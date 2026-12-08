@@ -2615,7 +2615,8 @@
         "secret": "{{title}} 비공개로 입력",
         "connectAi": "AI 연결",
         "connect": "{{name}} 연결",
-        "approval": "승인 또는 거절: {{title}}"
+        "approval": "승인 또는 거절: {{title}}",
+        "approvalSealed": "요청 승인 또는 거절"
       },
       "closes": "{{time}}에 닫힙니다",
       "opening": "페이지를 여는 중",

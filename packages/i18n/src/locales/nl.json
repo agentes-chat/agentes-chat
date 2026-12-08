@@ -2711,7 +2711,8 @@
         "secret": "Typ {{title}} privé",
         "connectAi": "Een AI koppelen",
         "connect": "{{name}} koppelen",
-        "approval": "Goedkeuren of weigeren: {{title}}"
+        "approval": "Goedkeuren of weigeren: {{title}}",
+        "approvalSealed": "Een verzoek goedkeuren of weigeren"
       },
       "closes": "Sluit om {{time}}",
       "opening": "Pagina wordt geopend",

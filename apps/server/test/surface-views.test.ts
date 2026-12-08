@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  approvalViewLinks,
   DESKTOP_SCOPE,
   grantScopes,
   openLinkToken,
@@ -584,12 +585,17 @@ test("a connect page: the provider's return lands on /v with what it sent, finis
     "view.not_allowed",
   ]);
 
-  // A state this page didn't start, or one started for the app, finishes nothing here.
+  // A state this page didn't start, one started for the app, the desktop app or the phone app, or someone else's
+  // from a page of theirs, finishes nothing here.
   const state = "view-state-".padEnd(43, "z");
   const [user] = await t.db
     .select({ id: schema.users.id })
     .from(schema.users)
     .where(eq(schema.users.email, "ana@example.com"));
+  const [other] = await t.db
+    .insert(schema.users)
+    .values({ id: crypto.randomUUID(), name: "Cleo", email: "cleo-state@example.com" })
+    .returning();
   const started = {
     orgId: org.orgId,
     connector: "linear",
@@ -601,10 +607,21 @@ test("a connect page: the provider's return lands on /v with what it sent, finis
     expiresAt: new Date(Date.now() + 600_000),
   };
   await t.db.insert(schema.oauthStates).values({ ...started, returnTo: "/settings" });
-  expect(await codeOf(await page("/connect/complete", { session, json: { state, code: "c0de" } }))).toEqual([
-    404,
-    "not_found",
-  ]);
+  const refusedAs = async (set: { returnTo: string; userId?: string }) => {
+    await t.db
+      .update(schema.oauthStates)
+      .set(set)
+      .where(eq(schema.oauthStates.stateHash, sha256(state)));
+    return codeOf(await page("/connect/complete", { session, json: { state, code: "c0de" } }));
+  };
+  expect(await refusedAs({ returnTo: "/settings" })).toEqual([404, "not_found"]);
+  expect(await refusedAs({ returnTo: "desktop:/settings" })).toEqual([404, "not_found"]);
+  expect(await refusedAs({ returnTo: "app:connectors" })).toEqual([404, "not_found"]);
+  expect(await refusedAs({ returnTo: "view:", userId: other?.id ?? "" })).toEqual([404, "not_found"]);
+  await t.db
+    .update(schema.oauthStates)
+    .set({ userId: user?.id ?? "" })
+    .where(eq(schema.oauthStates.stateHash, sha256(state)));
   await t.db
     .update(schema.oauthStates)
     .set({ returnTo: "view:" })
@@ -615,4 +632,63 @@ test("a connect page: the provider's return lands on /v with what it sent, finis
   expect(back.headers.get("location")).toBe(`http://localhost:3000/v#oauth_state=${state}&oauth_code=c0de%2Fx`);
   const refused = await t.app.request(`/api/app/connectors/oauth/callback?state=${state}&error=access_denied`);
   expect(refused.headers.get("location")).toBe("http://localhost:3000/v#oauth_error=access_denied");
+});
+
+test("a connect_ai page's plan sign-in: nothing to read or answer before one begins, and as many as the app allows", async () => {
+  const [delivery] = await askPages("conecta uma ia");
+  const res = await page("/open", { json: { token: tokenOf(delivery?.views?.[0]?.url) } });
+  const { session } = (await res.json()) as { session: string };
+  expect(await codeOf(await page("/connect-ai/sign-in", { session }))).toEqual([403, "view.not_allowed"]);
+  const box = { v: 1, epk: "e", iv: "i", ct: "c" };
+  expect(await codeOf(await page("/connect-ai/sign-in/code", { session, json: { box } }))).toEqual([
+    403,
+    "view.not_allowed",
+  ]);
+  // Each try starts the provider's CLI on a computer: the same 10 per person the app allows.
+  const tries: number[] = [];
+  for (let i = 0; i < 11; i++)
+    tries.push((await page("/connect-ai/sign-in", { session, json: { kind: "codex" } })).status);
+  // No computer can take it here (409), until the eleventh.
+  expect(tries).toEqual([...Array(10).fill(409), 429]);
+});
+
+test("an approval page shows the request and takes one decision, as the linked person", async () => {
+  const [linked] = await t.db
+    .select()
+    .from(schema.surfaceLinks)
+    .where(and(eq(schema.surfaceLinks.externalId, SENDER), eq(schema.surfaceLinks.status, "active")));
+  const [asked] = await t.db
+    .insert(schema.approvals)
+    .values({
+      orgId: org.orgId,
+      agentId: org.agentId,
+      channelId: org.channelId,
+      threadRootId: crypto.randomUUID(),
+      toolUseId: `tu_${crypto.randomUUID()}`,
+      tool: "fixture_deploy",
+      scope: "",
+      params: { target: "staging" },
+      actionHash: crypto.randomUUID(),
+      title: "Deploy to staging",
+      expiresAt: new Date(Date.now() + 3_600_000),
+    })
+    .returning();
+  if (!linked || !asked) throw new Error("no link or approval");
+  const [view] = await approvalViewLinks(t.db, org.orgId, linked, asked.id, "en");
+  const res = await page("/open", { json: { token: tokenOf(view?.url) } });
+  const { session } = (await res.json()) as { session: string };
+  const shown = (await (await page("/approval", { session })).json()) as {
+    approval: { id: string; canDecide: boolean };
+  };
+  expect([shown.approval.id, shown.approval.canDecide]).toEqual([asked.id, true]);
+  expect(await codeOf(await page("/connect", { session }))).toEqual([403, "view.not_allowed"]);
+
+  const decided = await page("/approval/decide", { session, json: { decision: "refuse" } });
+  expect([decided.status, await decided.json()]).toEqual([200, { status: "refused" }]);
+  const [row] = await t.db.select().from(schema.approvals).where(eq(schema.approvals.id, asked.id));
+  expect([row?.status, row?.decidedByUserId]).toEqual(["refused", linked.userId]);
+  expect(await codeOf(await page("/approval/decide", { session, json: { decision: "approve" } }))).toEqual([
+    404,
+    "view.gone",
+  ]);
 });

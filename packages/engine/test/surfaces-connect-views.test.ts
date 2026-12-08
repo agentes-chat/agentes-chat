@@ -3,6 +3,7 @@ import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import {
+  addChannelMember,
   approvalViewLinks,
   claimLink,
   confirmLink,
@@ -11,6 +12,7 @@ import {
   decideViewApproval,
   drainOutbox,
   finishConnectView,
+  getApproval,
   insertMessage,
   listSurfaceDeliveries,
   lodiFor,
@@ -50,6 +52,9 @@ const reply = (req: ModelRequest) => {
   }
   if (last.includes("conecta o linear")) {
     return { chunks: [], toolUses: [{ name: "offer_connect_app", input: { app: "Linear", why: "Para as tarefas." } }] };
+  }
+  if (last.includes("conecta o telegram")) {
+    return { chunks: [], toolUses: [{ name: "offer_connect_app", input: { app: "Telegram", why: "Para avisar." } }] };
   }
   if (last.includes("conecta o banco")) {
     return { chunks: [], toolUses: [{ name: "offer_connect_app", input: { app: "postgres", why: "Para ler." } }] };
@@ -157,6 +162,18 @@ describe("connect pages asked on a surface turn", () => {
     const mine = (await list()).find((d) => d.externalId === "sender-bea");
     const page = await open(mine?.views[0]?.url ?? "");
     expect(page.view.app).toMatchObject({ connector: "linear", personal: true });
+  });
+
+  test("an app that connects with a key alone gets no page it can't finish: the reply says where it is typed", async () => {
+    await start();
+    await link();
+    await fromSurface("conecta o telegram", "in-1");
+    const [result] = await results("offer_connect_app");
+    expect(result?.isError).toBe(true);
+    expect(result?.content).toContain("Telegram connects with a key");
+    const cards = (await f.db.select().from(schema.messages)).filter((m) => m.meta.actionCard);
+    expect(cards).toEqual([]);
+    expect((await list()).flatMap((d) => d.views)).toEqual([]);
   });
 
   test("a database takes its connection string on a connect page, the team's: refused for a member", async () => {
@@ -285,8 +302,12 @@ describe("approval pages", () => {
     const { asked } = await waiting();
     const [delivery] = await list();
     const page = await open(delivery?.views[0]?.url ?? "");
+    // Bea reads the channel it was asked in, and may not decide it.
     const bea = await addMember(f.db, f.org.id, "member", "bea");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bea.id });
+    await f.db.update(approvals).set({ channelId: f.general.id }).where(eq(approvals.id, asked.id));
     const beaLink = await link(bea.id, "sender-bea");
+    expect(await getApproval(f.db, bea.id, f.org.id, asked.id)).toMatchObject({ status: "pending", canDecide: false });
     expect(await approvalViewLinks(f.db, f.org.id, { id: beaLink, userId: bea.id }, asked.id, "en")).toEqual([]);
     await f.db.update(approvals).set({ status: "refused" }).where(eq(approvals.id, asked.id));
     expect(await codeOf(surfaceViewSession(f.db, page.secret))).toBe("view.gone");
@@ -315,5 +336,20 @@ describe("approval pages", () => {
       .values({ orgId: f.org.id, linkId, kind: "nudge", messageId: null, messageCreatedAt: null });
     const plain = (await list({ nudges: true })).filter((d) => d.kind === "nudge");
     expect(plain.every((d) => d.views.length === 0)).toBe(true);
+  });
+
+  test("a request asked in a confidential thread goes on a nudge with no word of its title", async () => {
+    const { linkId } = await waiting();
+    await f.db.delete(surfaceDeliveries);
+    // As `notifyApproval` keeps one from a confidential thread (ADR 0190).
+    await f.db
+      .update(notifications)
+      .set({ latest: { title: "", text: "" }, createdAt: new Date(Date.now() - 3_600_000) });
+    await f.db
+      .insert(surfaceDeliveries)
+      .values({ orgId: f.org.id, linkId, kind: "nudge", messageId: null, messageCreatedAt: null });
+    const [nudge] = await list({ pages: true, nudges: true });
+    expect(nudge?.views.map((v) => [v.kind, v.title])).toEqual([["approval", "Aprovar ou recusar um pedido"]]);
+    expect(JSON.stringify(nudge)).not.toContain("Deploy to prod");
   });
 });

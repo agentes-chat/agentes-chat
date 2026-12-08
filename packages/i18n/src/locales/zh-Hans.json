@@ -2615,7 +2615,8 @@
         "secret": "私密输入 {{title}}",
         "connectAi": "连接 AI",
         "connect": "连接 {{name}}",
-        "approval": "批准或拒绝：{{title}}"
+        "approval": "批准或拒绝：{{title}}",
+        "approvalSealed": "批准或拒绝一项请求"
       },
       "closes": "{{time}} 关闭",
       "opening": "正在打开页面",

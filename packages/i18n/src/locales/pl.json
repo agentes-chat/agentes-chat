@@ -2892,7 +2892,8 @@
         "secret": "Wpisz {{title}} poufnie",
         "connectAi": "Połącz AI",
         "connect": "Połącz {{name}}",
-        "approval": "Zatwierdź lub odrzuć: {{title}}"
+        "approval": "Zatwierdź lub odrzuć: {{title}}",
+        "approvalSealed": "Zatwierdź lub odrzuć prośbę"
       },
       "closes": "Zamknie się o {{time}}",
       "opening": "Otwieranie strony",

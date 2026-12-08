@@ -396,12 +396,20 @@ async function requestSecretView(
  */
 export async function surfaceConnectView(
   ctx: ToolContext,
-  view: { kind: "connect_ai"; ai: ConnectAiDraft } | { kind: "connect"; app: ConnectDraft },
+  /** `byKey`: the app connects with a key alone, which no page of ours takes. */
+  view: { kind: "connect_ai"; ai: ConnectAiDraft } | { kind: "connect"; app: ConnectDraft; byKey?: boolean },
 ): Promise<ToolOutput | null> {
   const surface = surfaceOn();
   const reader = surface ? await surfaceReaderOfRun(ctx.db, ctx.orgId, ctx.runId, ctx.channelId) : null;
   if (!surface || !reader) return null;
-  const grant: ViewGrant = { ...view, targetId: ctx.orgId, orgId: ctx.orgId, ...reader };
+  if (view.kind === "connect" && view.byKey) {
+    return {
+      content: `${view.app.label} connects with a key, typed in the agentes.chat app (Settings, Connectors and MCPs), never in this chat. Say so in one line.`,
+      isError: true,
+    };
+  }
+  const asked = view.kind === "connect" ? { kind: view.kind, app: view.app } : view;
+  const grant: ViewGrant = { ...asked, targetId: ctx.orgId, orgId: ctx.orgId, ...reader };
   if (!(await standing(ctx.db, grant))) {
     return {
       content:
@@ -653,7 +661,12 @@ export async function waitingViewLinks(
   const kinds = [...(options.pages ? ["approval"] : []), ...(options.secrets ? ["secret_request"] : [])];
   if (kinds.length === 0) return [];
   const rows = await db
-    .select({ kind: notifications.kind, groupKey: notifications.groupKey, source: notifications.source })
+    .select({
+      kind: notifications.kind,
+      groupKey: notifications.groupKey,
+      source: notifications.source,
+      latest: notifications.latest,
+    })
     .from(notifications)
     .where(
       and(
@@ -683,7 +696,17 @@ export async function waitingViewLinks(
             }
           : null;
     const subject = grant ? await standing(db, grant).catch(() => null) : null;
-    if (grant && subject) out.push(await mint(db, grant, viewTitle(locale, subject)));
+    if (!grant || !subject) continue;
+    // A request asked in a confidential thread (ADR 0190) keeps no title on its notification: none leaves for the
+    // chat app either.
+    const sealed = row.kind === "approval" && !row.latest.title;
+    out.push(
+      await mint(
+        db,
+        grant,
+        sealed ? serverText(locale, "surface.view.title.approvalSealed") : viewTitle(locale, subject),
+      ),
+    );
   }
   return out;
 }

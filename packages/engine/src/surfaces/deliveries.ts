@@ -969,10 +969,10 @@ async function contentOf(
     hold.secrets && typeof meta.secretRequestId === "string"
       ? await views.secretViewLinks(db, orgId, link, meta.secretRequestId, locale)
       : [];
-  // An approval the surface has no buttons for: a page with the app's card, decided there by the same rules.
+  // A page with the app's card, decided there by the same rules: the surface may yet decline to draw the buttons.
   const pageViews = [
     ...secretViews,
-    ...(hold.pages && typeof meta.approvalId === "string" && !(offer && offered)
+    ...(hold.pages && typeof meta.approvalId === "string"
       ? await views.approvalViewLinks(db, orgId, link, meta.approvalId, locale)
       : []),
   ];

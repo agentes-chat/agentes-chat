@@ -21,11 +21,13 @@ import {
   memoryJudging,
   mintBillingLink,
   NotFoundError,
+  offersCatalog,
   openSurfaceView,
   peekOAuthState,
   SURFACE_VIEW_KINDS,
   type SurfaceViewSession,
   saveViewSecret,
+  signsInByOAuth,
   startComposioConnect,
   startOAuth,
   startTakeover,
@@ -589,7 +591,7 @@ export function viewRoutes(deps: AppDeps) {
       ...session,
       summary: "From a connect_ai page: begin a Claude or ChatGPT plan's sign-in on the workspace's computer",
       description:
-        "As `POST …/machines/{machineId}/account-logins`, as the linked person, on the computer of the first agent offered, else the first of the workspace's they may use: the account is theirs. The page then reads and answers that sign-in alone; beginning another replaces it. 409 `view.no_computer` where there is none. 30 sends per 10 minutes per IP address.",
+        "As `POST …/machines/{machineId}/account-logins`, as the linked person, on the computer of the first agent offered, else the first of the workspace's they may use: the account is theirs. The page then reads and answers that sign-in alone; beginning another replaces it. 409 `view.no_computer` where there is none. 30 sends per 10 minutes per IP address, and as the app, 10 sign-ins per 15 minutes per person.",
       request: { body: body(z.object({ kind: z.enum(VIEW_SIGN_IN_KINDS) })) },
       responses: {
         ...errors,
@@ -603,6 +605,12 @@ export function viewRoutes(deps: AppDeps) {
       if (await sends(c)) return slowDown(c);
       const page = await pageOf(c, "connect_ai");
       if (!page) return notThis(c);
+      // Each one starts the provider's CLI on the computer: the app's own limit per person (`machine-accounts.ts`).
+      const limit = await adapters.rateLimiter.consume(`account-login:${page.view.userId}`, {
+        limit: 10,
+        windowMs: 15 * 60_000,
+      });
+      if (!limit.allowed) return apiError(c, 429, "rate_limited", "Too many sign-ins started. Try again later.");
       return c.json(await beginViewSignIn(hubDeps(), page.secret, page.view, c.req.valid("json").kind), 201);
     },
   );
@@ -696,9 +704,13 @@ export function viewRoutes(deps: AppDeps) {
         await updateViewSession(db, page.secret, { ...page.view, mailAccountId: started.accountId });
         return c.json({ url: started.redirectUrl, connected: false }, 200);
       }
-      const preset = mcpPreset(app_.connector);
+      // A service in both lists connects as the app's store lists it: our connector once this server has its OAuth app.
+      const preset = offersCatalog(app_.connector, custom.oauthApps) ? null : mcpPreset(app_.connector);
       if (!preset) {
         if (!(app_.connector in CONNECTOR_CATALOG)) return notThis(c);
+        if (!signsInByOAuth(app_.connector, custom.oauthApps)) {
+          return apiError(c, 422, "view.needs_key", "It connects with a key, in the app");
+        }
         const { authorizeUrl } = await startOAuth(custom, userId, orgId, app_.connector, {
           personal: app_.personal,
           returnTo: VIEW_OAUTH_RETURN,

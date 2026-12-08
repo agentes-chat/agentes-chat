@@ -2994,6 +2994,8 @@ export const en = {
         connect: "Connect {{name}}",
         /** A page to approve or refuse an agent's request. {{title}} is what the agent wants to do. */
         approval: "Approve or refuse: {{title}}",
+        /** The same page, for a request asked in a confidential conversation: its title stays in the app. */
+        approvalSealed: "Approve or refuse a request",
       },
       /** In the page's bar: when it stops working. {{time}} is a time of day. */
       closes: "Closes at {{time}}",

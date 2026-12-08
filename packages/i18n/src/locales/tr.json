@@ -2706,7 +2706,8 @@
         "secret": "{{title}} değerini gizlice gir",
         "connectAi": "Bir yapay zekâ bağla",
         "connect": "{{name}} bağla",
-        "approval": "Onayla ya da reddet: {{title}}"
+        "approval": "Onayla ya da reddet: {{title}}",
+        "approvalSealed": "Bir isteği onayla ya da reddet"
       },
       "closes": "{{time}} saatinde kapanır",
       "opening": "Sayfa açılıyor",

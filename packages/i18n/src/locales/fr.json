@@ -2804,7 +2804,8 @@
         "secret": "Saisir {{title}} en privé",
         "connectAi": "Connecter une IA",
         "connect": "Connecter {{name}}",
-        "approval": "Approuver ou refuser : {{title}}"
+        "approval": "Approuver ou refuser : {{title}}",
+        "approvalSealed": "Approuver ou refuser une demande"
       },
       "closes": "Ferme à {{time}}",
       "opening": "Ouverture de la page",
