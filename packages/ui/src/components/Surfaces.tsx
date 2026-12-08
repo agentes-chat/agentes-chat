@@ -9,7 +9,7 @@ import {
 } from "react";
 import { type StickerMood, WAVE_SECONDS } from "../agent/stickers";
 import { cx } from "../cx";
-import { Icon, type IconName } from "../icons/Icon";
+import { Icon, type IconName, type IconTone } from "../icons/Icon";
 import type { MeterSegment } from "../plan-state";
 import type { AgentAppearance } from "./AgentLook";
 import { AgentSticker } from "./AgentSticker";
@@ -226,11 +226,14 @@ export function EmptyState({
 export function Alert({
   tone = "danger",
   icon = "alert",
+  iconTone,
   children,
   className,
 }: {
   tone?: "danger" | "neutral";
   icon?: IconName;
+  /** The icon's own tone on a neutral notice: `warn` for what to know before going on. */
+  iconTone?: IconTone;
   children: ReactNode;
   className?: string;
 }) {
@@ -239,7 +242,7 @@ export function Alert({
       role={tone === "danger" ? "alert" : "status"}
       className={cx("ac-alert ac-iconline", tone === "neutral" && "ac-alert--neutral", className)}
     >
-      <Icon name={icon} />
+      <Icon name={icon} tone={iconTone} />
       <span>{children}</span>
     </p>
   );
@@ -345,10 +348,26 @@ export function OptionCard({
   );
 }
 
-/** Step bars + "Passo 2 de 4 · Contexto": `current` (from 1) is the step under way, the ones before it are done. */
-export function Steps({ current, total, label }: { current: number; total: number; label: ReactNode }) {
+/**
+ * Step bars + "Passo 2 de 4 · Contexto": `current` (from 1) is the step under way, the ones before it are done.
+ * `centered`: the words centre under the bars and may run wider than them before they wrap (a wait in a square).
+ */
+export function Steps({
+  current,
+  total,
+  label,
+  centered,
+}: {
+  current: number;
+  total: number;
+  label: ReactNode;
+  centered?: boolean;
+}) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <div
+      className={centered ? "ac-steps-block--centered" : undefined}
+      style={{ display: "flex", flexDirection: "column", gap: 8 }}
+    >
       <div className="ac-steps" aria-hidden="true">
         {Array.from({ length: total }, (_, i) => (
           <span

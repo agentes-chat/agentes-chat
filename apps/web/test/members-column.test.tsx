@@ -102,6 +102,21 @@ describe("the members column", () => {
     expect(body.querySelector(":scope > .channel__col .channel__composer")).toBeTruthy();
   });
 
+  test("open as the page first draws, it stands there however early that is; pressed, it glides in", async () => {
+    widthIs(DESKTOP_QUERY);
+    // The page drawn 100 ms after it began to load.
+    const early = spyOn(performance, "now").mockReturnValue(100);
+    try {
+      await open();
+    } finally {
+      early.mockRestore();
+    }
+    expect(column()?.hasAttribute("data-entering")).toBe(false);
+    await act(async () => fireEvent.click(toggle()));
+    await act(async () => fireEvent.click(toggle()));
+    expect(column()?.hasAttribute("data-entering")).toBe(true);
+  });
+
   test("a personal workspace starts it closed on a desktop; opening it is remembered (ADR 0159)", async () => {
     widthIs(DESKTOP_QUERY);
     const personal = () => {
