@@ -9498,6 +9498,14 @@
       "label": "Wysyłanie wiadomości",
       "description": "Wysyłanie, edytowanie i przypinanie wiadomości i plików jako bot. Usuwanie wiadomości, banowanie osób i linki zaproszeń wymagają zatwierdzenia."
     },
+    "zeplin_designs_read": {
+      "label": "Czytanie projektów",
+      "description": "Wyświetlanie projektów, styleguide'ów i ekranów. Czytanie obrazu, tekstów i notatek ekranu, komponentów i tokenów projektowych."
+    },
+    "zeplin_notes_write": {
+      "label": "Komentowanie ekranów",
+      "description": "Zostawianie notatek na ekranach i odpowiadanie na nie. Widzą je wszyscy w projekcie."
+    },
     "x_posts_read": {
       "label": "Czytanie postów",
       "description": "Czytanie postów i wzmianek konta, postów po id i najnowszych postów z wyszukiwania."
@@ -16255,6 +16263,10 @@
         "2": "Wysyłanie wiadomości i plików jako bot",
         "ask": "Usuwanie, banowanie i linki zaproszeń zawsze proszą o Twoje zatwierdzenie"
       },
+      "zeplin": {
+        "1": "Przeglądanie ekranów, tekstów, komponentów i tokenów projektowych",
+        "2": "Zostawianie notatek na ekranach"
+      },
       "x": {
         "1": "Czytanie postów i wzmianek konta",
         "2": "Publikowanie ze zdjęciami lub filmem",
@@ -16437,6 +16449,7 @@
       "reddit": "Posty, komentarze i społeczności na Reddicie.",
       "whatsapp": "Wiadomości i szablony WhatsApp Business.",
       "telegram": "Twój bot w Telegramie: jego czaty, grupy i kanały.",
+      "zeplin": "Ekrany, notatki, komponenty i tokeny projektowe.",
       "x": "Posty na Twoim koncie X: pisanie, czytanie wzmianek i wyszukiwanie.",
       "threads": "Posty i odpowiedzi na Twoim koncie Threads.",
       "tiktok": "Twój profil i filmy w TikToku oraz filmy wysłane do wersji roboczych."
@@ -16710,6 +16723,14 @@
       "list_milestones": "Wyświetl kamienie milowe",
       "list_cycles": "Wyświetl cykle",
       "list_projects": "Wyświetl projekty",
+      "list_screen_sections": "Pokaż sekcje ekranów",
+      "list_screens": "Pokaż ekrany",
+      "get_screen": "Zobacz ekran",
+      "list_notes": "Pokaż notatki",
+      "get_design_tokens": "Zobacz tokeny projektowe",
+      "list_components": "Pokaż komponenty",
+      "list_styleguides": "Pokaż styleguide'y",
+      "add_comment": "Dodaj komentarz",
       "get_project": "Zobacz projekt",
       "create_project": "Utwórz projekt",
       "update_project": "Zaktualizuj projekt",

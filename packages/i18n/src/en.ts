@@ -9722,6 +9722,15 @@ export const en = {
       description:
         "Send, edit and pin messages and files as the bot. Deleting messages, banning people and invite links ask for approval.",
     },
+    zeplin_designs_read: {
+      label: "Read designs",
+      description:
+        "List projects, styleguides and screens. Read a screen's picture, texts and notes, components and design tokens.",
+    },
+    zeplin_notes_write: {
+      label: "Comment on screens",
+      description: "Leave notes on screens and answer them. Everyone in the project sees them.",
+    },
     x_posts_read: {
       label: "Read posts",
       description: "Read the account's posts and mentions, posts by id and recent posts by search.",
@@ -16023,6 +16032,7 @@ export const en = {
         "2": "Send messages and files as the bot",
         ask: "Deleting, banning and invite links always ask for your approval",
       },
+      zeplin: { "1": "See screens, texts, components and design tokens", "2": "Leave notes on screens" },
       x: {
         "1": "Read the account's posts and mentions",
         "2": "Post with pictures or a video",
@@ -16202,6 +16212,7 @@ export const en = {
       reddit: "Reddit posts, comments and communities.",
       whatsapp: "WhatsApp Business messages and templates.",
       telegram: "A Telegram bot of yours: its chats, groups and channels.",
+      zeplin: "Screens, notes, components and design tokens.",
       x: "Posts on your X account: write, read mentions and search.",
       threads: "Posts and replies on your Threads account.",
       tiktok: "Your TikTok profile and videos, and videos sent to your drafts.",
@@ -16488,6 +16499,14 @@ export const en = {
       list_milestones: "List milestones",
       list_cycles: "List cycles",
       list_projects: "List projects",
+      list_screen_sections: "List screen sections",
+      list_screens: "List screens",
+      get_screen: "See screen",
+      list_notes: "List notes",
+      get_design_tokens: "See design tokens",
+      list_components: "List components",
+      list_styleguides: "List styleguides",
+      add_comment: "Add comment",
       get_project: "See project",
       create_project: "Create project",
       update_project: "Change project",

@@ -8911,6 +8911,14 @@
       "label": "Berichten sturen",
       "description": "Berichten en bestanden als de bot sturen, bewerken en vastzetten. Berichten verwijderen, mensen verbannen en uitnodigingslinks vragen om goedkeuring."
     },
+    "zeplin_designs_read": {
+      "label": "Ontwerpen lezen",
+      "description": "Projecten, styleguides en schermen tonen. De afbeelding, teksten en notities van een scherm, componenten en design tokens lezen."
+    },
+    "zeplin_notes_write": {
+      "label": "Reageren op schermen",
+      "description": "Notities op schermen achterlaten en beantwoorden. Iedereen in het project ziet ze."
+    },
     "x_posts_read": {
       "label": "Posts lezen",
       "description": "De posts en vermeldingen van het account lezen, posts op id en recente posts via zoeken."
@@ -15217,6 +15225,10 @@
         "2": "Berichten en bestanden als de bot sturen",
         "ask": "Verwijderen, verbannen en uitnodigingslinks vragen altijd om je goedkeuring"
       },
+      "zeplin": {
+        "1": "Schermen, teksten, componenten en design tokens bekijken",
+        "2": "Notities op schermen achterlaten"
+      },
       "x": {
         "1": "Posts en vermeldingen van het account lezen",
         "2": "Posten met afbeeldingen of een video",
@@ -15389,6 +15401,7 @@
       "reddit": "Posts, reacties en community's op Reddit.",
       "whatsapp": "Berichten en sjablonen van WhatsApp Business.",
       "telegram": "Een eigen Telegram-bot: zijn chats, groepen en kanalen.",
+      "zeplin": "Schermen, notities, componenten en design tokens.",
       "x": "Posts op je X-account: schrijven, vermeldingen lezen en zoeken.",
       "threads": "Posts en reacties op je Threads-account.",
       "tiktok": "Je TikTok-profiel en video's, en video's naar je concepten."
@@ -15662,6 +15675,14 @@
       "list_milestones": "Milestones weergeven",
       "list_cycles": "Cycli weergeven",
       "list_projects": "Projecten weergeven",
+      "list_screen_sections": "Schermsecties tonen",
+      "list_screens": "Schermen tonen",
+      "get_screen": "Scherm bekijken",
+      "list_notes": "Notities tonen",
+      "get_design_tokens": "Design tokens bekijken",
+      "list_components": "Componenten tonen",
+      "list_styleguides": "Styleguides tonen",
+      "add_comment": "Reactie toevoegen",
       "get_project": "Project bekijken",
       "create_project": "Project maken",
       "update_project": "Project bijwerken",

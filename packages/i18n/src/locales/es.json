@@ -9134,6 +9134,14 @@
       "label": "Enviar mensajes",
       "description": "Enviar, editar y fijar mensajes y archivos como el bot. Borrar mensajes, expulsar personas y los enlaces de invitación piden aprobación."
     },
+    "zeplin_designs_read": {
+      "label": "Leer diseños",
+      "description": "Listar proyectos, styleguides y pantallas. Leer la imagen, los textos y las notas de una pantalla, los componentes y los tokens de diseño."
+    },
+    "zeplin_notes_write": {
+      "label": "Comentar en pantallas",
+      "description": "Dejar notas en las pantallas y responderlas. Todos en el proyecto las ven."
+    },
     "x_posts_read": {
       "label": "Leer publicaciones",
       "description": "Leer las publicaciones y menciones de la cuenta, publicaciones por id y recientes por búsqueda."
@@ -15617,6 +15625,10 @@
         "2": "Enviar mensajes y archivos como el bot",
         "ask": "Borrar, expulsar y los enlaces de invitación siempre piden tu aprobación"
       },
+      "zeplin": {
+        "1": "Ver pantallas, textos, componentes y tokens de diseño",
+        "2": "Dejar notas en las pantallas"
+      },
       "x": {
         "1": "Leer las publicaciones y menciones de la cuenta",
         "2": "Publicar con fotos o un video",
@@ -15794,6 +15806,7 @@
       "reddit": "Publicaciones, comentarios y comunidades de Reddit.",
       "whatsapp": "Mensajes y plantillas de WhatsApp Business.",
       "telegram": "Un bot tuyo de Telegram: sus chats, grupos y canales.",
+      "zeplin": "Pantallas, notas, componentes y tokens de diseño.",
       "x": "Publicaciones en tu cuenta de X: escribir, leer menciones y buscar.",
       "threads": "Publicaciones y respuestas en tu cuenta de Threads.",
       "tiktok": "Tu perfil y videos de TikTok, y videos enviados a tus borradores."
@@ -16067,6 +16080,14 @@
       "list_milestones": "Listar hitos",
       "list_cycles": "Listar ciclos",
       "list_projects": "Listar proyectos",
+      "list_screen_sections": "Listar secciones de pantallas",
+      "list_screens": "Listar pantallas",
+      "get_screen": "Ver pantalla",
+      "list_notes": "Listar notas",
+      "get_design_tokens": "Ver tokens de diseño",
+      "list_components": "Listar componentes",
+      "list_styleguides": "Listar styleguides",
+      "add_comment": "Añadir comentario",
       "get_project": "Ver proyecto",
       "create_project": "Crear proyecto",
       "update_project": "Actualizar proyecto",
