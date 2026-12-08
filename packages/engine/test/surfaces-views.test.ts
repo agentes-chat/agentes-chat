@@ -298,7 +298,9 @@ describe("opening a link", () => {
       .from(verifications)
       .where(like(verifications.identifier, "surface-view-session:%"));
     expect(live).toHaveLength(VIEW_SESSIONS_PER_LINK);
-    const [row] = await f.db.select().from(verifications).where(like(verifications.identifier, "surface-view:%"));
+    const rows = await f.db.select().from(verifications).where(like(verifications.identifier, "surface-view:%"));
+    expect(rows).toHaveLength(1);
+    const [row] = rows;
     const record = JSON.parse(row?.value ?? "{}") as { opened: { at: string; session: string }[]; opens: number };
     expect(record.opens).toBe(VIEW_SESSIONS_PER_LINK + 1);
     expect(record.opened.map((o) => o.session).sort()).toEqual(live.map((s) => s.id).sort());
