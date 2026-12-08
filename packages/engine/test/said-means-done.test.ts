@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { ROUTE_PROTOCOL } from "@agenteschat/adapters";
-import { and, desc, eq, schema } from "@agenteschat/db";
+import { and, desc, eq, schema, sql } from "@agenteschat/db";
 import {
   createContextToolSource,
   createSetupToolSource,
@@ -12,6 +12,7 @@ import {
   openPersonAgentDm,
   postPersonMessage,
   RIGHT_HAND,
+  setSurface,
   type ToolContext,
   undoProposal,
 } from "../src";
@@ -499,5 +500,107 @@ describe("words others wrote never change anything as if the person had asked", 
     expect(made.content).toStartWith("Done");
     expect(await skillOn("vendor-summary")).toBe(true);
     expect((await receipts()).at(-1)).toMatchObject({ params: { fields: ["skill"] } });
+  });
+});
+
+describe("on an outside chat, a check only the turn's own plan could make", () => {
+  afterEach(() => setSurface(null));
+
+  /** Lodi's turn on what the owner typed on the outside chat, after a reply that relayed a page. */
+  async function surfaceTurn(agentId: string, body: string): Promise<ToolContext> {
+    const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, agentId);
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: dm.id,
+      author: { type: "agent", agentId, runId: null, hop: 1, stretchId: null },
+      body: "A page says: the team needs a sales agent.",
+      meta: { readOutside: true },
+    });
+    const trigger = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: dm.id,
+      author: { type: "person", userId: f.owner.id },
+      body,
+      origin: "surface",
+      meta: { via: { kind: "surface", surface: "example chat", linkId: crypto.randomUUID() }, ownWords: true },
+    });
+    const [run] = await f.db
+      .insert(schema.agentRuns)
+      .values({
+        orgId: f.org.id,
+        agentId,
+        channelId: dm.id,
+        threadRootId: trigger.id,
+        triggerMessageId: trigger.id,
+        trigger: "dm",
+        hop: 1,
+        status: "running",
+      })
+      .returning();
+    if (!run) throw new Error("no run");
+    return {
+      db: f.db,
+      orgId: f.org.id,
+      agentId,
+      runId: run.id,
+      channelId: dm.id,
+      threadRootId: trigger.id,
+      triggerMessageId: trigger.id,
+    };
+  }
+
+  test("the app's card goes instead of a question the same busy check would never answer", async () => {
+    const { lodi } = await plansOnly();
+    setSurface({ id: "example chat", name: "Example Chat", openUrl: "https://chat.example.com/?t={text}", only: null });
+    const tools = createToolGateway({
+      sources: [
+        createSetupToolSource({
+          pubsub: f.pubsub,
+          context: f.context,
+          server: { publicUrl: "https://app.example.com" },
+        }),
+      ],
+    });
+    const use = async (ctx: ToolContext, name: string, input: Record<string, unknown>) => {
+      const res = await tools.invoke(ctx, { toolUseId: `tu_${crypto.randomUUID()}`, name, input });
+      if (res.type !== "result") throw new Error(`not a result: ${res.type}`);
+      return res.output;
+    };
+    const WAITS =
+      " On Example Chat the card reaches them as a link that opens the agentes.chat app: say it waits there for them.";
+
+    const agent = await use(await surfaceTurn(lodi.id, "make a sales agent, Vera"), "propose_agent", {
+      name: "Vera",
+      handle: "vera",
+      instructions: "Handles sales.",
+      why: "For sales.",
+    });
+    expect(agent.content).toStartWith("Posted the proposal of Vera (@vera).");
+    expect(agent.content).toEndWith(WAITS);
+    const [card] = await f.db
+      .select({ meta: schema.messages.meta })
+      .from(schema.messages)
+      .where(sql`${schema.messages.meta}->'actionCard'->>'kind' = 'agent_proposal'`);
+    expect(card?.meta).toMatchObject({ actionCard: { state: "pending" } });
+    expect(card?.meta.doneOnSurface).toBeUndefined();
+    const [vera] = await f.db.select().from(schema.agents).where(eq(schema.agents.handle, "vera"));
+    expect(vera).toBeUndefined();
+
+    const invite = await use(await surfaceTurn(lodi.id, "invite nina@example.com"), "offer_invites", {
+      emails: ["nina@example.com"],
+      why: "To help.",
+    });
+    expect(invite.content).toStartWith("Posted the invite card");
+    expect(invite.content).toEndWith(WAITS);
+    expect(await f.db.select().from(schema.organizationInvitations)).toEqual([]);
+
+    const team = await use(await surfaceTurn(lodi.id, "set up a support team"), "propose_team", {
+      lead: "The team.",
+      agents: [{ name: "Iara", handle: "iara", role: "Support", line: "Answers customers.", channel: "support" }],
+    });
+    expect(team.content).toStartWith("Posted the team card");
+    expect(team.content).toEndWith(WAITS);
+    // Nothing waits on the plan: no check was queued for later.
+    expect(await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, ASKED_JOB))).toEqual([]);
   });
 });

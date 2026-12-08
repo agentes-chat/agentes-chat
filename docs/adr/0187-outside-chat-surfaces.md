@@ -176,7 +176,12 @@ the app.
   `create_team` or `invite_people`, or `skill.created`). The reply says what was done and that replying "undo" within
   the receipts' window takes it back, and `undo_last_change` (the right hand's, where a surface is on) undoes the
   newest such reply's receipts, or the quoted one's, as "Desfazer tudo" does. Ownership and removal stay with the
-  People screen's own confirmation. An agent asked or told by the turn still answers in words.
+  People screen's own confirmation. An agent asked or told by the turn still answers in words. Invitations sent this way count
+  toward the turn's `MAX_ACTIONS_PER_RUN`, as `workspace_action`'s changes do. When the check of their words can only
+  run on the plan this turn holds (`askedFor` "busy"), asking them again would wait on it again: an agent's, a team's,
+  an invitation's or a skill's card goes as in the app and reaches them as a link, and people's roles wait for the
+  turn to end, as in the app. An invitation the app refuses them goes to whoever may invite, as "Pedir a quem
+  pode" does.
 - A forwarded message steered into a running turn makes that run one that read outside content (ADR 0117), as it
   would if it had started the run.
 - The right hand deciding cards for the person (ADR 0139) never acts on a surface conversation: every one is with the

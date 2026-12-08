@@ -43,7 +43,7 @@ import {
   skillPersonMayChange,
   skillZipOfFile,
 } from "./skills";
-import { notSaidOnSurface, saidOnSurface, surfaceSetup, undoOnSurface } from "./surfaces/setup-words";
+import { notSaidOnSurface, surfaceSetup, undoOnSurface, waitsInApp } from "./surfaces/setup-words";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 
 export const OFFER_INSTALL_SKILL_TOOL = "offer_install_skill";
@@ -219,17 +219,28 @@ export function createSkillToolSource(
   };
   /**
    * On a surface turn, at the person's own words: installed at once as them, as the install dialog does (their right to
-   * manage agents, the skill on for this agent), each new skill with a receipt whose Undo removes it.
+   * manage agents, the skill on for this agent), each new skill with a receipt whose Undo removes it. `card`: the
+   * app's install card, for when the check of their words waits on the plan this turn holds.
    */
   const installOnSurface = async (
     ctx: ToolContext,
     at: { person: string; name: string },
     from: { url: string } | { fileId: string },
     paths: string[] | undefined,
+    card: () => Promise<ToolOutput>,
   ): Promise<ToolOutput> => {
+    if (!can(await getMembership(ctx.db, at.person, ctx.orgId), "manage_agents"))
+      return {
+        content: "Nothing was installed: installing skills is for people who manage agents here. Say so in one line.",
+        isError: true,
+      };
     const source = "url" in from ? from.url : "the .zip sent here";
-    if (!(await saidOnSurface(deps.context, ctx, at.person, `Install the skill from ${source}`)))
-      return notSaidOnSurface(at.name, "a skill");
+    const asked = await askedFor(deps.context, ctx, at.person, `Install the skill from ${source}`);
+    if (asked === "no") return notSaidOnSurface(at.name, "a skill");
+    if (asked === "busy") {
+      const out = await card();
+      return out.isError ? out : { ...out, content: `${out.content}${waitsInApp(at.name)}` };
+    }
     const options = { forAgentId: ctx.agentId };
     let got: SkillDetail | SkillPick | SkillDetail[];
     try {
@@ -240,11 +251,9 @@ export function createSkillToolSource(
             : await importSkillFromUrl(deps, at.person, ctx.orgId, from.url, options)
           : await importSkillsFromFile(deps, at.person, ctx.orgId, from.fileId, { ...options, paths });
     } catch (error) {
+      // Their right to manage agents was checked above: this is the link or the file refusing them.
       if (!(error instanceof ForbiddenError)) throw error;
-      return {
-        content: "Nothing was installed: installing skills is for people who manage agents here. Say so in one line.",
-        isError: true,
-      };
+      return { content: `Nothing was installed: ${error.message}. Say so in one line.`, isError: true };
     }
     if (!Array.isArray(got) && "choices" in got) {
       const listed = got.choices.map((c) => `- ${c.name} (path: ${c.path}): ${cutText(c.description, 160)}`);
@@ -651,7 +660,8 @@ export function createSkillToolSource(
           }
           const onSurface = await surfaceSetup(ctx);
           const paths = Array.isArray(input.paths) ? input.paths.map(str).filter(Boolean) : undefined;
-          if (onSurface && fileId) return await installOnSurface(ctx, onSurface, { fileId }, paths);
+          if (onSurface && fileId)
+            return await installOnSurface(ctx, onSurface, { fileId }, paths, () => offerFromFile(ctx, fileId, why));
           if (fileId) return await offerFromFile(ctx, fileId, why);
           try {
             parseGithubUrl(url);
@@ -680,7 +690,10 @@ export function createSkillToolSource(
               isError: true,
             };
           }
-          if (onSurface) return await installOnSurface(ctx, onSurface, { url }, paths);
+          if (onSurface)
+            return await installOnSurface(ctx, onSurface, { url }, paths, () =>
+              offerInstall(ctx, `Install the skill at ${url}: ${why}`, { url, why }),
+            );
           return await offerInstall(ctx, `Install the skill at ${url}: ${why}`, { url, why });
         } catch (error) {
           return failed(error);

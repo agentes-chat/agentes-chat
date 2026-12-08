@@ -52,7 +52,7 @@ import { REPORT_SCHEMA, SCHEDULE_INPUT } from "./schedule-tools";
 import type { WantedLine } from "./settings-proposals";
 import { speechOwnerIn } from "./speech-settings";
 import { CREATED_AGENT_ACTION } from "./surfaces/config";
-import { DONE_ON_SURFACE, notSaidOnSurface, saidOnSurface, surfaceSetup, undoOnSurface } from "./surfaces/setup-words";
+import { DONE_ON_SURFACE, notSaidOnSurface, surfaceSetup, undoOnSurface, waitsInApp } from "./surfaces/setup-words";
 import { noAgentText } from "./team";
 import { OFFER_ANSWERS_TOOL, PROPOSE_TEAM_SCHEMA_PERSONAL, PROPOSE_TEAM_TOOL, teamTools } from "./team-proposals";
 import { SET_TEAM_WEEK_TOOL } from "./team-week";
@@ -62,6 +62,7 @@ import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tool
 import { whyNoAnswerTool } from "./why-no-answer";
 import {
   actNow,
+  askWorkspaceAction,
   changesThisRun,
   INVITE_ACTION,
   MAX_ACTIONS_PER_RUN,
@@ -844,16 +845,16 @@ export function createSetupToolSource(deps: {
           const like = input.also_new === true ? [] : await agentsLike(ctx.db, ctx.orgId, [input], forUserId);
           if (like.length > 0) return { content: agentsLikeText(like, PROPOSE_AGENT_TOOL) };
           const onSurface = forUserId ? await surfaceSetup(ctx) : null;
-          if (
-            onSurface &&
-            !(await saidOnSurface(
-              deps.context,
-              ctx,
-              onSurface.person,
-              `A new agent, ${str(input.name)} (@${str(input.handle).replace(/^@/, "")}): ${why}`,
-            ))
-          )
-            return notSaidOnSurface(onSurface.name, "a new agent");
+          const asked = onSurface
+            ? await askedFor(
+                deps.context,
+                ctx,
+                onSurface.person,
+                `A new agent, ${str(input.name)} (@${str(input.handle).replace(/^@/, "")}): ${why}`,
+              )
+            : null;
+          if (onSurface && asked === "no") return notSaidOnSurface(onSurface.name, "a new agent");
+          const makeNow = asked === "yes" ? onSurface : null;
           // The right hand's card goes to whoever may create agents when the person who asked can't ("Pedir a um admin").
           const rightHand = isRightHand(await getAgentCached(ctx.db, ctx.orgId, ctx.agentId));
           if (!rightHand && !(await deciderCanOpen(ctx.db, ctx.orgId, at.channelId))) {
@@ -890,18 +891,18 @@ export function createSetupToolSource(deps: {
             meta: {
               ...bodyCode(AGENT_PROPOSAL_CARD, { name: draft.name }),
               actionCard: card,
-              ...(onSurface ? DONE_ON_SURFACE : {}),
+              ...(makeNow ? DONE_ON_SURFACE : {}),
             },
           });
           if (deps.pubsub) await publishMessageCreated(deps.pubsub, messageView(message));
           await supersedeOlderProposals({ db: ctx.db, pubsub: deps.pubsub }, message, draft.handle);
-          if (onSurface) return await createOnSurface(ctx, onSurface.person, message.id);
+          if (makeNow) return await createOnSurface(ctx, makeNow.person, message.id);
           await queueRightHandLook(ctx.db, ctx.orgId, message.id, forUserId);
           const asks = rightHand
             ? " The person who asked can't create agents: the card lets them send it to an admin or owner, who creates it."
             : " The person who asked can't create agents: an admin or owner reviews it.";
           return {
-            content: `Posted the proposal of ${draft.name} (@${draft.handle}). A person creates it from the card, in one click or after reviewing it: nothing exists until they do, and you'll be told what they decided and what it got.${(await mayCreateAgents(ctx.db, ctx.orgId, forUserId)) ? "" : asks}${draft.routine ? ` Its routine «${draft.routine.name}» runs: ${draft.routine.description}.` : ""} Suggested AI: ${aiWords(draft.ai)}.`,
+            content: `Posted the proposal of ${draft.name} (@${draft.handle}). A person creates it from the card, in one click or after reviewing it: nothing exists until they do, and you'll be told what they decided and what it got.${(await mayCreateAgents(ctx.db, ctx.orgId, forUserId)) ? "" : asks}${draft.routine ? ` Its routine «${draft.routine.name}» runs: ${draft.routine.description}.` : ""} Suggested AI: ${aiWords(draft.ai)}.${onSurface ? waitsInApp(onSurface.name) : ""}`,
             data: { agentProposal: { messageId: message.id } },
           };
         } catch (error) {
@@ -1226,7 +1227,7 @@ function inviteInput(input: Record<string, unknown>): { why: string; emails: str
 }
 
 const RIGHT_HAND_INVITES_PERSONAL =
-  "Offer to invite someone the person trusts (family, a partner, someone who helps them) to this workspace with a card in this conversation that lists every address: a person who may invite sends them with one tap on the card, as themselves. You send nothing. Use it when they ask to invite or add someone by email, never on your own.";
+  "Offer to invite someone the person trusts (family, a partner, someone who helps them) to this workspace with a card in this conversation that lists every address: a person who may invite sends them with one tap on the card, as themselves. You send nothing, except on an outside chat, where no card shows: there they are sent at once when the person asked in their own words, with Undo. Use it when they ask to invite or add someone by email, never on your own.";
 
 /**
  * The right hand's `offer_invites`: the catalog's invite card (`INVITE_ACTION`), with every address and role on it,
@@ -1236,7 +1237,7 @@ function rightHandInvites(deps: { pubsub?: PubSub; server?: ServerLinks; context
   return {
     name: OFFER_INVITES_TOOL,
     description:
-      "Offer to invite people to the workspace with a card in this conversation that lists every address and the roles each gets (`roles`, only when the person named them). A person who may invite sends them with one tap on the card, as themselves, and one who can't sends the card on to whoever may. You send nothing. Use it when someone asks to invite or add people by email.",
+      "Offer to invite people to the workspace with a card in this conversation that lists every address and the roles each gets (`roles`, only when the person named them). A person who may invite sends them with one tap on the card, as themselves, and one who can't sends the card on to whoever may. You send nothing, except on an outside chat, where no card shows: there they are sent at once when the person asked in their own words, with Undo. Use it when someone asks to invite or add people by email.",
     scope: SETUP_SCOPE,
     inputSchema: {
       type: "object",
@@ -1263,15 +1264,38 @@ function rightHandInvites(deps: { pubsub?: PubSub; server?: ServerLinks; context
         const resolved = await a.resolve(ctx, person, { emails: asked.emails, roles: input.roles ?? [] });
         if (typeof resolved === "string") return { content: resolved, isError: true };
         const onSurface = await surfaceSetup(ctx);
-        if (onSurface) {
-          const roles = resolved.words.roles ? ` (roles: ${resolved.words.roles})` : "";
-          if (!(await saidOnSurface(deps.context, ctx, person, `Invite ${resolved.words.emails}${roles}`)))
-            return notSaidOnSurface(onSurface.name, "an invitation");
+        const roles = resolved.words.roles ? ` (roles: ${resolved.words.roles})` : "";
+        const said = onSurface
+          ? await askedFor(deps.context, ctx, person, `Invite ${resolved.words.emails}${roles}`)
+          : null;
+        if (onSurface && said === "no") return notSaidOnSurface(onSurface.name, "an invitation");
+        if (onSurface && said === "yes") {
+          // Each call emails people outside the workspace: one turn sends at most what `workspace_action` may change.
+          if ((await changesThisRun(ctx)) >= MAX_ACTIONS_PER_RUN)
+            return { content: `You already made ${MAX_ACTIONS_PER_RUN} changes in this turn.`, isError: true };
           // The invite card's own run, as the person: their right to invite, the workspace's sign-up rules and
           // who is already in it or invited decide, as on the card.
           const done = await actNow(deps, ctx, person, a, resolved.input, { undo: true });
-          if ("refused" in done)
-            return { content: `Nobody was invited: ${done.refused} Say so in one line.`, isError: true };
+          if ("refused" in done) {
+            // As the card's "Pedir a quem pode": it goes to whoever may invite, and stays off the chat.
+            const out = await offerWorkspaceAction(
+              { ...deps, cardsLeft, hopOf },
+              ctx,
+              person,
+              a,
+              resolved,
+              asked.why,
+              done.refused,
+              DONE_ON_SURFACE,
+            );
+            const messageId = (out.data as { actionCard?: { messageId?: string } } | undefined)?.actionCard?.messageId;
+            if (out.isError || !messageId)
+              return { content: `Nobody was invited: ${done.refused} Say so in one line.`, isError: true };
+            await askWorkspaceAction({ db: ctx.db, pubsub: deps.pubsub }, person, ctx.orgId, messageId);
+            return {
+              content: `Nobody was invited yet: ${done.refused} It went to whoever may invite (an admin or an owner), who sends it from the agentes.chat app. Say so in one line.`,
+            };
+          }
           const left = [
             done.words.already_member ? `already in the workspace: ${done.words.already_member}` : "",
             done.own?.already_invited ? `already invited: ${done.own.already_invited}` : "",
@@ -1282,7 +1306,8 @@ function rightHandInvites(deps: { pubsub?: PubSub; server?: ServerLinks; context
           };
         }
         const out = await offerWorkspaceAction({ ...deps, cardsLeft, hopOf }, ctx, person, a, resolved, asked.why);
-        return { ...out, content: out.content.replace(`Posted a card to ${INVITE_ACTION}`, "Posted the invite card") };
+        const content = out.content.replace(`Posted a card to ${INVITE_ACTION}`, "Posted the invite card");
+        return { ...out, content: `${content}${onSurface && !out.isError ? waitsInApp(onSurface.name) : ""}` };
       } catch (error) {
         return failed(error);
       }
@@ -1534,7 +1559,7 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
               content: applied.length && !later.length ? `${now}${undo || " Say it is done."}` : `${now}${undo}`,
             };
           // No card there: ownership and removal keep the People screen's own confirmation, and roles the person
-          // may not give stay with whoever may.
+          // may not give are theirs to ask an admin or an owner for.
           if (onSurface) {
             const left = rows.map((r) =>
               "remove" in r
@@ -1544,7 +1569,7 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
                   : `${r.name}'s roles`,
             );
             return {
-              content: `${now ? `${now} ` : ""}Not changed: ${left.join("; ")}. Owners and removals are confirmed in the agentes.chat app's People screen, and roles they can't give are given by whoever may. Say so in one line.${undo}`,
+              content: `${now ? `${now} ` : ""}Not changed: ${left.join("; ")}. Owners and removals are confirmed in the agentes.chat app's People screen, and roles they can't give are for them to ask an admin or an owner, who gives them there. Nobody was asked yet. Say so in one line.${undo}`,
             };
           }
           const at = await cardPlace(ctx);

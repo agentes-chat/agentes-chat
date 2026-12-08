@@ -11,6 +11,7 @@ import {
   insertMessage,
   linkRunActions,
   lodiFor,
+  MAX_ACTIONS_PER_RUN,
   memberRoleIds,
   openPersonAgentDm,
   queueSurfaceDelivery,
@@ -464,6 +465,62 @@ describe("setting things up by words: made at once as the person, and undone by 
     expect(left).toEqual([{ email: "caio@example.com" }]);
   });
 
+  test("invitations count toward the turn's cap on changes made at once", async () => {
+    const run = await runOn(await said("convida a nina@example.com", "surface", OWN));
+    await f.db.insert(schema.agentActions).values(
+      Array.from({ length: MAX_ACTIONS_PER_RUN }, () => ({
+        orgId: f.org.id,
+        runId: run.id,
+        agentId: run.agentId,
+        channelId: run.channelId,
+        kind: "workspace.changed",
+        targetType: "person",
+        targetId: f.owner.id,
+        undoableUntil: new Date(),
+      })),
+    );
+    const out = await use(run, "offer_invites", { emails: ["nina@example.com"], why: "Para ajudar." });
+    expect(out).toMatchObject({
+      isError: true,
+      content: `You already made ${MAX_ACTIONS_PER_RUN} changes in this turn.`,
+    });
+    expect(await f.db.select().from(schema.organizationInvitations)).toEqual([]);
+  });
+
+  test("invitations the app refuses them go to whoever may invite, and the card stays off the chat", async () => {
+    const bea = await addMember(f.db, f.org.id, "member", "bea");
+    await everyoneWithout(f.db, f.org.id, "invite_people");
+    const lodiDm = await openPersonAgentDm(f.db, f.org.id, bea.id, (await lodi()).id);
+    const trigger = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: lodiDm.id,
+      author: { type: "person", userId: bea.id },
+      body: "convida a nina@example.com",
+      origin: "surface",
+      meta: { via: { kind: "surface", surface: "example chat", linkId: LINK }, ownWords: true },
+    });
+    const out = await use(await runOn(trigger), "offer_invites", { emails: ["nina@example.com"], why: "Ajuda." });
+    expect(out.content).toStartWith("Nobody was invited yet:");
+    expect(out.content).toContain("It went to whoever may invite (an admin or an owner)");
+    expect(await f.db.select().from(schema.organizationInvitations)).toEqual([]);
+    const [card] = await f.db
+      .select()
+      .from(schema.messages)
+      .where(
+        and(
+          eq(schema.messages.orgId, f.org.id),
+          sql`${schema.messages.meta}->'actionCard'->>'kind' = 'workspace_action'`,
+        ),
+      );
+    expect(card?.meta).toMatchObject({
+      doneOnSurface: true,
+      actionCard: { state: "pending", forUserId: bea.id, params: { refused: true } },
+    });
+    expect((card?.meta.actionCard as { askedAt?: string } | undefined)?.askedAt).toBeString();
+    expect(await queueSurfaceDelivery(f.db, f.org.id, card?.id ?? "")).toBe(true);
+    expect(await f.db.select().from(schema.surfaceDeliveries)).toEqual([]);
+  });
+
   test("a team: created by the person, and undo is the card's own", async () => {
     const run = await runOn(await said("monta um time de atendimento", "surface", OWN));
     const out = await use(run, "propose_team", {
@@ -554,7 +611,7 @@ describe("the turn's context", () => {
       `Everything else you may do in the app you may do from there, the same way: what you would do at once you do at once, with no extra confirmation because the message came from Example Chat. When an act asks for an approval, call the tool as usual: a request you make in this turn that ${f.owner.name} may decide reaches them there. Most arrive as a link to decide in the app, and a few simple ones, asked one at a time, with buttons to approve or refuse. Never promise buttons. Any other waits in the app: one that someone else decides, one an agent you handed work makes, one you make later by yourself. Say which in one line, and never ask ${f.owner.name} for a code, a password or a link to confirm anything.`,
     );
     expect(line?.text).toContain(
-      `Setting things up has no card there either: when ${f.owner.name} asks in their own words for a new agent or a team, to invite people, to install a skill or to change someone's roles, the tool makes it at once as ${f.owner.name}, under ${f.owner.name}'s own rights. Then say in one line what was done and that replying "undo" within 5 minutes takes it back. When ${f.owner.name} says undo, in any language, call undo_last_change.`,
+      `Setting things up has no card there either: when they ask in their own words for a new agent or a team, to invite people, to install a skill or to change someone's roles, the tool makes it at once as them, under their own rights. Then say in one line what was done and that replying "undo" within 5 minutes takes it back. When they say undo, in any language, call undo_last_change.`,
     );
     expect(line?.text).not.toMatch(/\bPIN\b/);
     expect(systemText(inApp.system)).not.toContain(ON_SURFACE);

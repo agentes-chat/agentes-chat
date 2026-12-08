@@ -2,8 +2,6 @@ import type { PubSub } from "@agenteschat/adapters";
 import { and, desc, eq, gt, isNotNull, isNull, schema } from "@agenteschat/db";
 import { describeAction, UNDO_WINDOW_MS } from "../agent-actions";
 import { undoMessageActions } from "../agent-undo";
-import { askedFor } from "../context/asked";
-import type { ContextDeps } from "../context/summaries";
 import type { ReplyRef } from "../messages";
 import { isRightHand } from "../right-hand";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
@@ -30,19 +28,18 @@ export async function surfaceSetup(ctx: ToolContext): Promise<{ person: string; 
   return turn ? { person: turn.userId, name: surface.name } : null;
 }
 
-/** Whether the person asked for `change` in their own words (`askedFor`): only then is it made at once. */
-export const saidOnSurface = async (
-  context: ContextDeps | undefined,
-  ctx: ToolContext,
-  person: string,
-  change: string,
-) => (await askedFor(context, ctx, person, change)) === "yes";
-
 /** Nothing done: the person didn't ask for it in their own words. */
 export const notSaidOnSurface = (surface: string, what: string): ToolOutput => ({
   content: `Nothing was done: on ${surface} ${what} is made at once only when the person asks for it in their own words. Ask them in one line whether to go ahead, and call this again once they say yes.`,
   isError: true,
 });
+
+/**
+ * What the tool adds when the check of the person's words waits on the plan this very turn holds (`askedFor` "busy"):
+ * asking them again would wait on it again, so the card goes as in the app and reaches them as a link.
+ */
+export const waitsInApp = (surface: string) =>
+  ` On ${surface} the card reaches them as a link that opens the agentes.chat app: say it waits there for them.`;
 
 /** Read when called: this module and the receipts' own import each other. */
 const undoMinutes = () => UNDO_WINDOW_MS / 60_000;

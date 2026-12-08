@@ -1559,7 +1559,7 @@ async function knownAddresses(db: Database, orgId: string, emails: string[]) {
 
 const invitePeopleAction: WorkspaceAction = {
   id: INVITE_ACTION,
-  does: "Invite people to the workspace by email, each with the roles named (none: plain members). Always a card that lists every address and role: nobody is invited until someone who may invite sends it from there.",
+  does: "Invite people to the workspace by email, each with the roles named (none: plain members). Always a card that lists every address and role: nobody is invited until someone who may invite sends it from there. On an outside chat, where no card shows, offer_invites sends them at once when the person asked in their own words.",
   input: {
     type: "object",
     properties: {
@@ -1579,7 +1579,8 @@ const invitePeopleAction: WorkspaceAction = {
     required: ["emails"],
     additionalProperties: false,
   },
-  // Invitations go out by email and people get in: always a card someone reads and sends.
+  // Invitations go out by email and people get in: always a card someone reads and sends. An outside chat's turn,
+  // where no card shows, sends them at once on the person's own words instead (`offer_invites`, with Undo).
   mode: "card",
   needs: "invite_people",
   mustBeRead: true,
@@ -2623,6 +2624,8 @@ export async function offerWorkspaceAction(
   resolved: { input: Input; words: Record<string, string> },
   why: string,
   refused = "",
+  /** More of the card message's `meta` (`DONE_ON_SURFACE`). */
+  extra: Record<string, unknown> = {},
 ): Promise<ToolOutput> {
   const may = !refused && mayDo(await getMembership(ctx.db, person, ctx.orgId), a);
   const full = await deps.cardsLeft(ctx, a.id === INVITE_ACTION);
@@ -2645,7 +2648,7 @@ export async function offerWorkspaceAction(
     decidedByUserId: null,
     decidedAt: null,
   };
-  const message = await postActionCard(deps, ctx, at, card);
+  const message = await postActionCard(deps, ctx, at, card, extra);
   return {
     content: `Posted a card to ${a.id} (${describe(resolved.words)}). ${
       may
@@ -2667,13 +2670,14 @@ async function postActionCard(
   ctx: ToolContext,
   at: { channelId: string; threadId: string | null },
   card: WorkspaceActionCard,
+  extra: Record<string, unknown> = {},
 ) {
   const message = await insertMessage(ctx.db, {
     orgId: ctx.orgId,
     ...at,
     author: { type: "agent", agentId: ctx.agentId, runId: ctx.runId, hop: await deps.hopOf(ctx) },
     body: `Proposed ${card.params.action} (${describe(card.params.words)})${card.params.why ? `: ${card.params.why}` : ""}`,
-    meta: { ...bodyCode(WORKSPACE_ACTION_CARD), actionCard: card },
+    meta: { ...bodyCode(WORKSPACE_ACTION_CARD), actionCard: card, ...extra },
   });
   if (deps.pubsub) await publishMessageCreated(deps.pubsub, messageView(message));
   return message.id;

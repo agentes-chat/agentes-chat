@@ -37,6 +37,7 @@ import {
   unarchiveChannel,
 } from "./channels";
 import { cardPlace, NO_PERSON_READS } from "./consultations";
+import { askedFor } from "./context/asked";
 import type { ContextDeps } from "./context/summaries";
 import { publishDelivery } from "./delivery";
 import { openPersonAgentDm, personAgentDmKey } from "./dms";
@@ -56,7 +57,7 @@ import { bodyCode } from "./run-tools";
 import { SKILL_NAME } from "./skills";
 import { billingHold } from "./standing";
 import { CREATED_TEAM_ACTION } from "./surfaces/config";
-import { DONE_ON_SURFACE, notSaidOnSurface, saidOnSurface, surfaceSetup, undoOnSurface } from "./surfaces/setup-words";
+import { DONE_ON_SURFACE, notSaidOnSurface, surfaceSetup, undoOnSurface, waitsInApp } from "./surfaces/setup-words";
 import { APPROVAL_TTL_MS } from "./tools/gateway";
 import type { JsonSchema } from "./tools/json-schema";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
@@ -1141,16 +1142,15 @@ export function teamTools(deps: {
           );
           const names = params.agents.map((a) => a.name).join(", ");
           const onSurface = forUserId ? await surfaceSetup(ctx) : null;
-          if (onSurface) {
-            if (!(await mayCreateAgents(ctx.db, ctx.orgId, onSurface.person)))
-              return {
-                content:
-                  "Nothing was made: they may not create agents here. An admin or an owner does, in the agentes.chat app. Say so in one line.",
-                isError: true,
-              };
-            if (!(await saidOnSurface(deps.context, ctx, onSurface.person, `A team: ${names}`)))
-              return notSaidOnSurface(onSurface.name, "a team");
-          }
+          if (onSurface && !(await mayCreateAgents(ctx.db, ctx.orgId, onSurface.person)))
+            return {
+              content:
+                "Nothing was made: they may not create agents here. They can ask an admin or an owner, who creates it in the agentes.chat app. Nobody was asked yet. Say so in one line.",
+              isError: true,
+            };
+          const asked = onSurface ? await askedFor(deps.context, ctx, onSurface.person, `A team: ${names}`) : null;
+          if (onSurface && asked === "no") return notSaidOnSurface(onSurface.name, "a team");
+          const makeNow = asked === "yes" ? onSurface : null;
           const message = await postTeamCard(
             { db: ctx.db, pubsub: deps.pubsub },
             {
@@ -1164,15 +1164,15 @@ export function teamTools(deps: {
             forUserId,
             APPROVAL_TTL_MS,
             true,
-            onSurface ? DONE_ON_SURFACE : {},
+            makeNow ? DONE_ON_SURFACE : {},
           );
           const routines = params.agents.reduce((n, a) => n + a.routines.length, 0) + (params.weekly ? 1 : 0);
           const where = params.agents.map((a) => `${a.name} ${livesIn(a)}`).join(", ");
           const made = `${where}${params.newChannels.length ? ` (new: ${params.newChannels.map((c) => `#${c}`).join(", ")})` : ""}, ${routines} routines, ${params.skills.length} skills.`;
           // "Criar o time" as the person, at their own words; the receipt's Undo is the card's own.
-          if (onSurface) {
+          if (makeNow) {
             const pubsub = deps.pubsub ?? createMemoryPubSub();
-            const { card } = await createTeam({ db: ctx.db, pubsub }, onSurface.person, ctx.orgId, message.id);
+            const { card } = await createTeam({ db: ctx.db, pubsub }, makeNow.person, ctx.orgId, message.id);
             if (card.state !== "created" || !card.created)
               return {
                 content: `Nothing was made: ${card.error ? `${card.error.step}: ${card.error.reason}` : "the team card was already decided"}. Tell them in one line.`,
@@ -1198,7 +1198,10 @@ export function teamTools(deps: {
           const content = (await isPersonalWorkspace(ctx.db, ctx.orgId))
             ? `Posted the card of their agents: ${made} Nothing exists until a person creates them from the card: you'll be told. Say in one short line that it is ready to review.`
             : `Posted the team card: ${made} Nothing exists until a person clicks 'Criar o time': you'll be told. Say in one short line that it is ready to review.`;
-          return { content, data: { actionCard: { messageId: message.id } } };
+          return {
+            content: `${content}${onSurface ? waitsInApp(onSurface.name) : ""}`,
+            data: { actionCard: { messageId: message.id } },
+          };
         } catch (error) {
           return failed(error);
         }
