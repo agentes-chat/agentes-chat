@@ -463,7 +463,8 @@ Nothing new is stored.
   (`ask_choices`), a vote (`start_poll`) and an event proposal (`propose_event`), with 2 to 10 options, still open, and
   for this person (the question's addressee or anyone, the event's requester, one who has not voted). `ask_choices` and
   `start_poll` are no longer refused on a surface turn. A choice card of several questions is not one: it goes as any
-  card, and the turn's line asks the model for one question at a time.
+  card, and the turn's line asks the model for one question at a time. Nor is a vote that takes several options: a tap
+  is one option, which would replace the person's earlier ones.
 - Listed on the reply as `question { id, title, options[{ id, title }] }`. `id` is the message that asks, so an answer
   is checked against the delivery that carried it. An event's `title` is the card's line in the person's language with
   its day and time in their zone, and its options are the app's own two buttons, `confirm` and `dismiss`. The other
@@ -471,7 +472,8 @@ Nothing new is stored.
 - `POST /questions/{questionId}/answer { externalId, option }`: only for a question listed to one of the sender's links
   in a delivery not reported unsent nor fallen back to the app, answered as that link's account by the app's own call
   (`answerQuestion`, `answerChoices`, `votePoll`, `confirmCalendarProposal`, `dismissCalendarProposal`) with its checks,
-  20 a minute a person. `already_answered` and `closed` change nothing. Anything else is `surface.question_gone`, one
+  20 a minute a person. A tapped choice card's reply carries the surface's `via` as typed words do, so the run it
+  starts answers on the surface (§3). `already_answered` and `closed` change nothing. Anything else is `surface.question_gone`, one
   answer for each case.
 - Typed words still answer as before: they are the person's message (§3).
 

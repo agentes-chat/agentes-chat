@@ -118,7 +118,8 @@ export async function surfaceQuestionOf(
       if ((await getChoices(artifactDeps, userId, orgId, asked.id)).answer) return null;
       return { title: only.question, options: indexed(only.options.map((o) => o.label)) };
     }
-    if (card.content.kind === "poll") {
+    // A vote of several options takes them in one call, which one tap can't make: it goes as words and its card.
+    if (card.content.kind === "poll" && !card.content.multiple) {
       const poll = await getPoll(artifactDeps, userId, orgId, asked.id);
       const voted = poll.votes.some((v) => v.userId === userId);
       if (poll.closedAt || new Date(poll.closesAt) <= new Date() || voted) return null;
@@ -162,7 +163,8 @@ export async function answerSurfaceQuestion(
   input: { externalId: string; questionId: string; option: string },
 ): Promise<{ outcome: SurfaceAnswerOutcome; orgId: string; link: SurfaceLinkRow }> {
   const { db } = deps;
-  if (!surfaceOn()) throw new NotFoundError("This sender is not linked", "surface.unlinked");
+  const surface = surfaceOn();
+  if (!surface) throw new NotFoundError("This sender is not linked", "surface.unlinked");
   const links = await senderLinks(db, input.externalId);
   if (links.length === 0) throw new NotFoundError("This sender is not linked", "surface.unlinked");
   const [row] = await db
@@ -219,7 +221,7 @@ export async function answerSurfaceQuestion(
         await answerQuestion(deps, userId, orgId, q.id, { choice });
       } catch (error) {
         if (!(error instanceof ConflictError)) throw error;
-        return done(q.status === "open" ? "closed" : "already_answered");
+        return done(q.status === "answered" || q.status === "dismissed" ? "already_answered" : "closed");
       }
       return done("answered");
     }
@@ -231,7 +233,10 @@ export async function answerSurfaceQuestion(
         else await dismissCalendarProposal(deps, userId, orgId, asked.id);
       } catch (error) {
         if (!(error instanceof ValidationError)) throw error;
-        const [p] = await db.select().from(calendarProposals).where(eq(calendarProposals.id, asked.id));
+        const [p] = await db
+          .select()
+          .from(calendarProposals)
+          .where(and(eq(calendarProposals.orgId, orgId), eq(calendarProposals.id, asked.id)));
         if (!p || p.status === "pending") throw error;
         return done("already_answered");
       }
@@ -246,6 +251,8 @@ export async function answerSurfaceQuestion(
       try {
         await answerChoices({ ...deps, ...artifactDeps }, userId, orgId, asked.id, {
           picks: [pick(input.option, only.options.length)],
+          // A surface message, so the run it starts answers on the surface (`surfaceOfRun`).
+          via: { kind: "surface", surface: surface.id, linkId: link.id },
         });
       } catch (error) {
         if (error instanceof ConflictError && error.code === "choices.answered") return done("already_answered");
@@ -253,7 +260,7 @@ export async function answerSurfaceQuestion(
       }
       return done("answered");
     }
-    if (card.content.kind !== "poll") throw gone();
+    if (card.content.kind !== "poll" || card.content.multiple) throw gone();
     try {
       await votePoll(artifactDeps, userId, orgId, asked.id, [pick(input.option, card.content.options.length)]);
     } catch (error) {

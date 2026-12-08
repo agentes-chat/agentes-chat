@@ -155,6 +155,14 @@ test("a question with choices goes out to tap, and a tap answers it as the perso
   expect(await answer(m.id, "0")).toBe("already_answered");
 });
 
+test("a tap on a question that ran out says closed, not already answered", async () => {
+  const linkId = await link();
+  const run = await turn(linkId);
+  const { q, m } = await questionOn(run, ["PDF", "Sheet"]);
+  await f.db.update(agentQuestions).set({ status: "expired" }).where(eq(agentQuestions.id, q.id));
+  expect(await answer(m.id, "0")).toBe("closed");
+});
+
 test("no tap for a question with no choices, one for someone else, or one already answered", async () => {
   const bea = await addMember(f.db, f.org.id, "member", "bea");
   const linkId = await link();
@@ -223,7 +231,44 @@ test("a choice card of one question: a tap is the person's own reply, as the car
     .offset(1);
   expect(reply?.body).toBe("What now? Wait a day");
   expect(reply?.meta.choiceReply).toMatchObject({ id: a.id });
+  expect(reply?.meta.via).toEqual({ kind: "surface", surface: "example chat", linkId });
   expect(await answer(m.id, "0")).toBe("already_answered");
+
+  // The run the reply starts answers on the surface, as one a typed message starts does.
+  const [replyRow] = await f.db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(eq(messages.orgId, f.org.id), eq(messages.body, "What now? Wait a day")));
+  const [next] = await f.db
+    .insert(agentRuns)
+    .values({
+      orgId: f.org.id,
+      agentId: (await lodi()).id,
+      channelId: run.channelId,
+      threadRootId: replyRow?.id ?? "",
+      triggerMessageId: replyRow?.id ?? "",
+      trigger: "dm",
+      hop: 1,
+      status: "running",
+    })
+    .returning();
+  if (!next) throw new Error("no run");
+  await post(next, "Waiting a day, then.", {});
+});
+
+test("a vote of several options goes as words and its card: one tap would replace the other picks", async () => {
+  const linkId = await link();
+  const run = await turn(linkId);
+  const { a, m } = await card(run, {
+    title: "Toppings?",
+    content: { kind: "poll", question: "Toppings?", options: ["Olives", "Basil"], multiple: true },
+  });
+  await f.db
+    .insert(polls)
+    .values({ artifactId: a.id, orgId: f.org.id, runId: run.id, closesAt: new Date(Date.now() + 3_600_000) });
+  const [d] = await listed();
+  expect(d?.question).toBeNull();
+  expect(await codeOf(answer(m.id, "0"))).toBe("surface.question_gone");
 });
 
 test("a vote: a tap marks the person's option, and a closed vote takes none", async () => {

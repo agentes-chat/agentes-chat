@@ -305,7 +305,7 @@ describe("the turn's context", () => {
     expect(line?.turn).toBe(true);
     expect(line?.text).toContain(`${f.owner.name} reads this conversation on Example Chat right now`);
     expect(line?.text).toContain(
-      `No cards or blocks. A question with 2 to 10 options (ask_choices with one question, or ask_user with choices), a vote (start_poll) and an event to confirm (propose_event) arrive with options ${f.owner.name} taps. A choice card of several questions can't be tapped: ask one at a time.`,
+      `No cards or blocks. A question with 2 to 10 options (ask_choices with one question, or ask_user with choices), a vote of one pick each (start_poll) and an event to confirm (propose_event) arrive with options ${f.owner.name} taps. A choice card of several questions can't be tapped: ask one at a time.`,
     );
     expect(line?.text).toContain(
       "asks in so many words to reach a teammate on Example Chat, send_dm with outside_chat sends it to their linked Example Chat chat too",
