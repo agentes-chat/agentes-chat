@@ -252,7 +252,6 @@ describe("releasing a login", () => {
       scope: "personal",
       title: steer,
       website: "https://mail.example.com",
-      match: "exact",
       match: "site",
       secret: "mail-pw-1234",
     });
