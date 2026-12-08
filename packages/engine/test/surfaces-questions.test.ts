@@ -290,6 +290,24 @@ test("a vote: a tap marks the person's option, and a closed vote takes none", as
   expect(await answer(m.id, "0")).toBe("closed");
 });
 
+test("a vote of two people: a second tap from an older list leaves the person's vote as it was", async () => {
+  const linkId = await link();
+  const run = await turn(linkId);
+  const other = await addMember(f.db, f.org.id, "member", "Bruno");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: run.channelId, userId: other.id });
+  const { a, m } = await card(run, {
+    title: "Lunch?",
+    content: { kind: "poll", question: "Lunch?", options: ["Pizza", "Salad", "Soup"], multiple: false },
+  });
+  await f.db
+    .insert(polls)
+    .values({ artifactId: a.id, orgId: f.org.id, runId: run.id, closesAt: new Date(Date.now() + 3_600_000) });
+  expect(await answer(m.id, "2")).toBe("answered");
+  expect(await answer(m.id, "0")).toBe("already_answered");
+  const votes = await f.db.select().from(pollVotes).where(eq(pollVotes.artifactId, a.id));
+  expect(votes.map((v) => [v.userId, v.option])).toEqual([[f.owner.id, 2]]);
+});
+
 test("an event to confirm: in the person's language, confirmed by the one who asked", async () => {
   const linkId = await link();
   const run = await turn(linkId);
@@ -303,7 +321,15 @@ test("an event to confirm: in the person's language, confirmed by the one who as
       threadRootId: run.threadRootId,
       triggerMessageId: run.triggerMessageId,
     },
-    { title: "Team sync", start: "2030-03-04T15:00:00Z", end: "2030-03-04T15:30:00Z", participants: [] },
+    {
+      title: "Team sync",
+      start: "2030-03-04T15:00:00Z",
+      end: "2030-03-04T15:30:00Z",
+      participants: [
+        { type: "person", id: (await addMember(f.db, f.org.id, "member", "Bruno")).id },
+        { type: "agent", id: f.agent.id },
+      ],
+    },
   );
   const [cardMessage] = await f.db
     .select()
@@ -314,7 +340,8 @@ test("an event to confirm: in the person's language, confirmed by the one who as
   const [d] = await listed();
   expect(d?.text).toBe("Proposta de evento: Team sync");
   expect(d?.question?.title.split("\n")[0]).toBe("Proposta de evento: Team sync");
-  expect(d?.question?.title).toContain("2030");
+  // All the app's card shows before "Confirmar e convidar": the start, the end and who is invited.
+  expect(d?.question?.title.split("\n")[1]).toMatch(/2030.*15:00.*15:30.* · Bruno e Dev$/);
   expect(d?.question?.options).toEqual([
     { id: "confirm", title: "Confirmar e convidar" },
     { id: "dismiss", title: "Outro horário" },

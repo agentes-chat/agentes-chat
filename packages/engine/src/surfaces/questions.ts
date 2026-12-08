@@ -1,10 +1,11 @@
 import { type PubSub, type RateLimiter, retryInSeconds } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, isNull, or, schema } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
+import { formatList } from "@agenteschat/i18n/format";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { type ArtifactDeps, getArtifact } from "../artifacts";
 import { answerChoices, getChoices, getPoll, votePoll } from "../blocks";
-import { confirmCalendarProposal, dismissCalendarProposal, formatWhen } from "../calendar";
+import { confirmCalendarProposal, dismissCalendarProposal, formatSlot } from "../calendar";
 import { zoneOf } from "../context";
 import { ConflictError, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "../errors";
 import { inMillisecondOf } from "../message-place";
@@ -30,7 +31,7 @@ export const SURFACE_QUESTION_OPTIONS = 10;
 /** Taps a person may send a minute, as many as the messages they may post (`postFromSurface`). */
 const ANSWERS_PER_MINUTE = { limit: 20, windowMs: 60_000 };
 
-const { agentQuestions, artifacts, calendarProposals, messages, surfaceDeliveries } = schema;
+const { agentQuestions, agents, artifacts, calendarProposals, messages, surfaceDeliveries, users } = schema;
 
 type Asked = { kind: "question" | "choices" | "poll" | "event"; id: string };
 
@@ -100,9 +101,30 @@ export async function surfaceQuestionOf(
         .from(calendarProposals)
         .where(and(eq(calendarProposals.orgId, orgId), eq(calendarProposals.id, asked.id)));
       if (p?.status !== "pending" || p.requesterUserId !== userId) return null;
-      const when = formatWhen(p.startAt, await zoneOf(db, orgId, userId), locale);
+      // The button confirms and invites: the chat shows all the app's card does, the end and who is invited.
+      const when = formatSlot(p.startAt, p.endAt, await zoneOf(db, orgId, userId), locale);
+      const invited = p.participants;
+      const ids = (type: string) => invited.filter((a) => a.type === type).map((a) => a.id);
+      const [people, bots] = await Promise.all([
+        ids("person").length
+          ? db
+              .select({ id: users.id, name: users.name })
+              .from(users)
+              .where(inArray(users.id, ids("person")))
+          : [],
+        ids("agent").length
+          ? db
+              .select({ id: agents.id, name: agents.name })
+              .from(agents)
+              .where(and(eq(agents.orgId, orgId), inArray(agents.id, ids("agent"))))
+          : [],
+      ]);
+      const names = invited.flatMap((a) => [...people, ...bots].find((r) => r.id === a.id)?.name ?? []);
+      const detail = names.length
+        ? serverText(locale, "calendar.proposalDetail", { when, people: formatList(locale, names) })
+        : when;
       return {
-        title: `${serverText(locale, "chat.body.calendar_proposal", { title: p.title })}\n${when}`,
+        title: `${serverText(locale, "chat.body.calendar_proposal", { title: p.title })}\n${detail}`,
         options: [
           { id: "confirm", title: serverText(locale, "calendar.confirm") },
           { id: "dismiss", title: serverText(locale, "calendar.otherTime") },
@@ -261,6 +283,9 @@ export async function answerSurfaceQuestion(
       return done("answered");
     }
     if (card.content.kind !== "poll" || card.content.multiple) throw gone();
+    // `votePoll` replaces a vote: a tap from an older list, after the person voted, would change it.
+    const poll = await getPoll(artifactDeps, userId, orgId, asked.id);
+    if (!poll.closedAt && poll.votes.some((v) => v.userId === userId)) return done("already_answered");
     try {
       await votePoll(artifactDeps, userId, orgId, asked.id, [pick(input.option, card.content.options.length)]);
     } catch (error) {

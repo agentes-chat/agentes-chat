@@ -467,8 +467,9 @@ Nothing new is stored.
   is one option, which would replace the person's earlier ones.
 - Listed on the reply as `question { id, title, options[{ id, title }] }`. `id` is the message that asks, so an answer
   is checked against the delivery that carried it. An event's `title` is the card's line in the person's language with
-  its day and time in their zone, and its options are the app's own two buttons, `confirm` and `dismiss`. The other
-  options' ids are their places, `0` to `9`. An event proposal's `text` is that line too, as an approval's is.
+  its start and end in their zone and who it invites, as the app's card shows them, and its options are the app's own
+  two buttons, `confirm` and `dismiss`. The other options' ids are their places, `0` to `9`. An event proposal's
+  `text` is that line too, as an approval's is.
 - `POST /questions/{questionId}/answer { externalId, option }`: only for a question listed to one of the sender's links
   in a delivery not reported unsent nor fallen back to the app, answered as that link's account by the app's own call
   (`answerQuestion`, `answerChoices`, `votePoll`, `confirmCalendarProposal`, `dismissCalendarProposal`) with its checks,
