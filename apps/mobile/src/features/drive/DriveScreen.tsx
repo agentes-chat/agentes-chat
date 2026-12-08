@@ -1,22 +1,29 @@
 import { type Artifact, isLiveFileKind, LIVE_PRESENCE_BATCH, useArtifacts, useLivePresence } from "@agenteschat/client";
 import { folderChildren, folderTrail } from "@agenteschat/client/lib/drive";
 import { can } from "@agenteschat/client/lib/permissions";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useContext, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshControl, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import {
   Button,
   EmptyState,
+  FAB_ROOM,
+  Fab,
   Filters,
+  type HeaderAction,
   type HeaderMenuItem,
+  LargeTitleScreen,
+  RefreshControl,
+  Refreshing,
   SCREEN_X,
   SearchField,
   SectionHeader,
   SkeletonList,
   useReducedMotion,
 } from "@/ui";
+import { SearchSlot } from "@/ui/searchSlot";
 import { noteCardsScrolled } from "../files/pdf-preview";
 import { LIVE_ICON, LIVE_KINDS_MADE, LIVE_SF } from "../live-files/routes";
 import { useCreateLive } from "../live-files/shared/useCreateLive";
@@ -26,13 +33,14 @@ import { useOrgId, usePullRefresh, useWhen } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { useLatest } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
+import { FAB_HERE, openNew, useTabHeader } from "../shared/tabHeader";
 import { DriveCard, driveRef, UploadingCard } from "./DriveCard";
 import { FolderPath, FolderRows, useFolderActions } from "./folders";
 import {
   DRIVE_TYPES,
   type DriveDaySection,
   type DriveType,
-  driveFilters,
+  driveListFilters,
   driveSections,
   driveView,
   gridRows,
@@ -57,11 +65,16 @@ const monthFormat = (locale: string, withYear: boolean) => {
 };
 
 /**
- * Drive, pushed from Você: the search, the type chips (Tudo, Documentos, Planilhas, Apresentações, Quadros, Imagens,
- * Tabelas, Diffs), and everything the person can see grouped by day (Hoje, Esta semana, then by month) in a two-column
- * grid of real previews, with the faces of who is in each live file now, and a file sent from the phone. "+" makes a
- * spreadsheet, a presentation or a canvas (ADR 0196 §9) or sends a file. A card opens the file as every file opens.
+ * Drive: the search, the type chips (Tudo, Documentos, Planilhas, Apresentações, Quadros, Imagens, Tabelas, Diffs), and
+ * everything the person can see grouped by day (Hoje, Esta semana, then by month) in a two-column grid of real
+ * previews, with the faces of who is in each live file now, and a file sent from the phone. "+" makes a spreadsheet, a
+ * presentation or a canvas (ADR 0196 §9), a folder, or sends a file (at the top level on Android, the FAB over the
+ * list instead of the bar's "+"). A card opens the file as every file opens.
  * `highlightId`: the item "Ver no Drive" came from, outlined.
+ *
+ * The top level is a tab's root (ADR 0035, addendum of 2026-11-29): under the tab's large title with the workspace's
+ * mark (it opens Você), its "+" the Drive's own for who may add files and else the tabs' "New". A folder (`folderId`)
+ * is a screen pushed over the tabs (`folder/[id]`), its name as the title and the system's back to where it was opened.
  *
  * A chip narrows the list on the server to the kinds that can hold its type (`driveFilters`); an uploaded file is one
  * kind there whatever it holds, so the phone keeps the files its name says are of the type, and reads the server's
@@ -89,10 +102,8 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
   const [shown, setShown] = useState(PAGE);
   const search = useDeferredValue(q.trim());
   const browsing = search === "" && type === "all";
-  const filters = useMemo(
-    () => ({ ...driveFilters(search, type), ...(browsing ? { folderId } : {}) }),
-    [search, type, browsing, folderId],
-  );
+  // The top level's first list is also read ahead on the docked iPhone, by the same key (`DRIVE_TOP`).
+  const filters = useMemo(() => driveListFilters(search, type, folderId), [search, type, folderId]);
   const arrange = useFolderActions();
   const trail = folderTrail(arrange.folders, folderId);
   const here = trail.at(-1) ?? null;
@@ -171,38 +182,35 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
   // shows when the screen opens doesn't fade card by card.
   const reduced = useReducedMotion();
   const fade = reduced ? {} : { entering: FadeIn.duration(160), exiting: FadeOut.duration(120) };
-  return (
-    <PushedLargeTitle
-      title={here?.name ?? t("mobile.drive.title")}
-      {...(mayUpload
-        ? {
-            actions: [
-              {
-                icon: "plus",
-                sf: "plus",
-                label: t("live.kinds.newMenu"),
-                disabled: uploader.busy || maker.busy !== null,
-                menu: newItems,
-                // Android: the same choices in the app's list (iOS opens the menu from the button itself).
-                onPress: () => chooseAction(t("live.kinds.newMenu"), newItems, t("mobile.common.cancel")),
-              },
-            ],
-          }
-        : {})}
-      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
-      // The grid draws every card at once: a PDF's card downloads its first page only once it comes in sight.
-      onScrollEnd={noteCardsScrolled}
-    >
+  const header = useTabHeader();
+  const add: HeaderAction | null = mayUpload
+    ? {
+        icon: "plus",
+        sf: "plus",
+        label: t("live.kinds.newMenu"),
+        disabled: uploader.busy || maker.busy !== null,
+        menu: newItems,
+        // Android: the same choices in the app's list (iOS opens the menu from the button itself), from the bar's "+"
+        // in a folder and from the FAB at the top level.
+        onPress: () => chooseAction(t("live.kinds.newMenu"), newItems, t("mobile.common.cancel")),
+      }
+    : null;
+  const toolbarSearch = useContext(SearchSlot) !== null;
+  const content = (
+    <>
       {here ? <FolderPath trail={trail} /> : null}
-      <View style={styles.search}>
-        <SearchField
-          value={q}
-          onChangeText={setQ}
-          placeholder={t("mobile.drive.search")}
-          accessibilityLabel={t("mobile.drive.search")}
-          returnKeyType="search"
-        />
-      </View>
+      {/* At the root on the iPhone's toolbar its search field is the toolbar's (`SearchSlot`): no second field here. */}
+      {toolbarSearch ? null : (
+        <View style={styles.search}>
+          <SearchField
+            value={q}
+            onChangeText={setQ}
+            placeholder={t("mobile.drive.search")}
+            accessibilityLabel={t("mobile.drive.search")}
+            returnKeyType="search"
+          />
+        </View>
+      )}
       <Filters
         items={DRIVE_TYPES.map((k) => ({ key: k, label: t(`mobile.drive.type.${k}`) }))}
         value={type}
@@ -244,57 +252,98 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
           onPress={uploader.pick}
         />
       ) : (
-        <Animated.View {...fade}>
-          <LayoutAnimationConfig skipEntering>
-            {/* A file on its way in holds a card's place above the days, so a large one shows it's going. */}
-            {uploader.uploading !== null ? (
-              <Animated.View {...fade} style={[styles.row, styles.uploading]}>
-                <UploadingCard name={uploader.uploading} />
-                <View style={styles.spacer} />
-              </Animated.View>
-            ) : null}
-            {sections.map((s) => (
-              <Animated.View key={s.key} {...fade}>
-                <SectionHeader title={label(s)} count={s.items.length} />
-                <View style={styles.grid}>
-                  {gridRows(s.items).map((row) => (
-                    <View key={row.map((a) => a.id).join(":")} style={styles.row}>
-                      {row.map((a) => (
-                        <DriveCard
-                          key={a.id}
-                          artifact={a}
-                          highlighted={a.id === highlightId}
-                          siblings={shownRefs}
-                          onLongPress={fileMenu}
-                          present={presence.data?.[a.id]}
-                        />
-                      ))}
-                      {row.length === 1 ? <View style={styles.spacer} /> : null}
-                    </View>
-                  ))}
+        <Refreshing busy={list.isPlaceholderData} label={t("common.loading")}>
+          <Animated.View {...fade}>
+            <LayoutAnimationConfig skipEntering>
+              {/* A file on its way in holds a card's place above the days, so a large one shows it's going. */}
+              {uploader.uploading !== null ? (
+                <Animated.View {...fade} style={[styles.row, styles.uploading]}>
+                  <UploadingCard name={uploader.uploading} />
+                  <View style={styles.spacer} />
+                </Animated.View>
+              ) : null}
+              {sections.map((s) => (
+                <Animated.View key={s.key} {...fade}>
+                  <SectionHeader title={label(s)} count={s.items.length} />
+                  <View style={styles.grid}>
+                    {gridRows(s.items).map((row) => (
+                      <View key={row.map((a) => a.id).join(":")} style={styles.row}>
+                        {row.map((a) => (
+                          <DriveCard
+                            key={a.id}
+                            artifact={a}
+                            highlighted={a.id === highlightId}
+                            siblings={shownRefs}
+                            onLongPress={fileMenu}
+                            present={presence.data?.[a.id]}
+                          />
+                        ))}
+                        {row.length === 1 ? <View style={styles.spacer} /> : null}
+                      </View>
+                    ))}
+                  </View>
+                </Animated.View>
+              ))}
+              {visible < matches.length || hasNextPage ? (
+                // Centred across the screen inside its margins (a button keeps to its own width at the row's start).
+                <View style={styles.more}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    label={t("mobile.drive.more")}
+                    loading={list.isFetchingNextPage}
+                    onPress={() => {
+                      setShown((n) => n + PAGE);
+                      // A page that failed is asked for again only when the person asks for more.
+                      if (list.isFetchNextPageError) void fetchNextPage();
+                    }}
+                  />
                 </View>
-              </Animated.View>
-            ))}
-            {visible < matches.length || hasNextPage ? (
-              // Centred across the screen inside its margins (a button keeps to its own width at the row's start).
-              <View style={styles.more}>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  label={t("mobile.drive.more")}
-                  loading={list.isFetchingNextPage}
-                  onPress={() => {
-                    setShown((n) => n + PAGE);
-                    // A page that failed is asked for again only when the person asks for more.
-                    if (list.isFetchNextPageError) void fetchNextPage();
-                  }}
-                />
-              </View>
-            ) : null}
-          </LayoutAnimationConfig>
-        </Animated.View>
+              ) : null}
+            </LayoutAnimationConfig>
+          </Animated.View>
+        </Refreshing>
       )}
-    </PushedLargeTitle>
+    </>
+  );
+  // The grid draws every card at once: a PDF's card downloads its first page only once it comes in sight, so both
+  // frames say when the scroll comes to rest.
+  if (folderId)
+    return (
+      <PushedLargeTitle
+        title={here?.name ?? t("mobile.drive.title")}
+        {...(add ? { actions: [add] } : {})}
+        refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
+        onScrollEnd={noteCardsScrolled}
+      >
+        {content}
+      </PushedLargeTitle>
+    );
+  return (
+    <LargeTitleScreen
+      title={t("mobile.drive.title")}
+      left={header.left}
+      actions={add && !FAB_HERE ? [add] : header.actions}
+      pull={pull}
+      // Android: the workspace's mark ends the bar, where Material 3 puts a bar's avatar (`useTabHeader`).
+      trail={header.trail}
+      onScrollEnd={noteCardsScrolled}
+      // Android: the FAB over the list's foot creates (the Drive's own choices, else the tabs' "Novo"), in the screen's
+      // fixed layer over its foot; the grid keeps its room at its end.
+      {...(FAB_HERE
+        ? {
+            bottomInset: FAB_ROOM,
+            pastEnd: () =>
+              add ? (
+                <Fab icon="plus" label={add.label} disabled={add.disabled} onPress={add.onPress} />
+              ) : (
+                <Fab icon="plus" label={t("mobile.new.title")} onPress={openNew} />
+              ),
+          }
+        : {})}
+    >
+      {content}
+    </LargeTitleScreen>
   );
 }
 

@@ -33,6 +33,12 @@ afterEach(() => {
 });
 
 const COLUMN_KEY = `${STORAGE_KEYS.membersColumn}.u-walter.${ORG_ID}`;
+/** A group's heading as read: its name, then its count apart ("Dono 1"). */
+const headText = (head: Element | null | undefined) =>
+  [...(head?.querySelector(".ac-grouphead__title")?.childNodes ?? [])]
+    .map((n) => n.textContent)
+    .filter(Boolean)
+    .join(" ");
 const toggle = () => screen().getByRole("button", { name: "Membros do canal (4)" });
 const column = () => screen().queryByRole("complementary", { name: "Membros de #eng" });
 const sheet = () => screen().queryByRole("dialog", { name: "Membros de #eng" });
@@ -68,7 +74,17 @@ describe("the members column", () => {
     expect(toggle().getAttribute("aria-pressed")).toBe("false");
   });
 
-  test("under the channel's header: the header spans the chat and the column, which starts below it", async () => {
+  test("its own header: its title, and a × that closes it as the toggle does", async () => {
+    widthIs(DESKTOP_QUERY);
+    await open();
+    const head = column()?.querySelector(":scope > .side-col__head") as HTMLElement;
+    expect(within(head).getByRole("heading", { level: 2 }).textContent).toBe("Detalhes");
+    await act(async () => fireEvent.click(within(head).getByRole("button", { name: "Fechar" })));
+    expect(column()).toBeNull();
+    expect(localStorage.getItem(COLUMN_KEY)).toBe("0");
+  });
+
+  test("a sheet of its own beside the conversation's page, whose header stays over the chat", async () => {
     widthIs(DESKTOP_QUERY);
     await open();
     const main = screen().getByRole("main");
@@ -77,7 +93,10 @@ describe("the members column", () => {
     const body = header.nextElementSibling as HTMLElement;
     expect(body.classList.contains("channel__body")).toBe(true);
     expect(body.firstElementChild?.classList.contains("channel__col")).toBe(true);
-    expect(body.lastElementChild).toBe(column());
+    // On the work's sheet, after the page: the two stand side by side (side-column.css).
+    expect(body.querySelector(".members-side")).toBeNull();
+    expect(main.parentElement?.classList.contains("shell__pages")).toBe(true);
+    expect(main.nextElementSibling === column()).toBe(true);
     // The messages and the composer stay in the chat's column, not under the members.
     expect(body.querySelector(":scope > .channel__col .channel__messages")).toBeTruthy();
     expect(body.querySelector(":scope > .channel__col .channel__composer")).toBeTruthy();
@@ -114,18 +133,27 @@ describe("the members column", () => {
     expect(localStorage.getItem(COLUMN_KEY)).toBe("1");
   });
 
-  test("groups: the owner with the crown, the hoisted Admin, the agents, then offline; you, and the agents' lines", async () => {
+  test("groups: the owner, the hoisted Admin, the agents, then offline; you, and the agents' lines", async () => {
     widthIs(DESKTOP_QUERY);
     const state = seedState();
     state.online.add("u-joao");
     const { sockets } = await open(state);
     const side = column() as HTMLElement;
-    const heads = [...side.querySelectorAll(".members-side__head")].map((h) => h.textContent);
-    expect(heads).toEqual(["Dono — 1", "Admin — 1", "Agentes — 2"]);
+    // Under the column's Membros section, which folds: its count is everyone's, each group's heading its own.
+    const members = within(side).getByRole("region", { name: "Membros" });
+    expect(members.querySelector(".side-sec__count")?.textContent).toBe("4");
+    expect(
+      within(members)
+        .getByRole("button", { name: /^Membros/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    const heads = [...side.querySelectorAll(".members-side__head")].map(headText);
+    expect(heads).toEqual(["Dono 1", "Admin 1", "Agentes 2"]);
     // The owner's and each role's group carry their mark.
     expect(side.querySelectorAll(".members-side__head .ac-rolemark")).toHaveLength(2);
+    // In the owner's group its heading says it: no crown on the row too.
     const owner = within(side).getByRole("region", { name: "Dono" });
-    expect(within(owner).getByRole("img", { name: "Dono do workspace" })).toBeTruthy();
+    expect(within(owner).queryByRole("img", { name: "Dono do workspace" })).toBeNull();
     expect(owner.textContent).toContain("você");
     expect(within(side).getByRole("region", { name: "Admin" }).textContent).toContain("João");
     const agents = within(side).getByRole("region", { name: "Agentes" });
@@ -151,14 +179,15 @@ describe("the members column", () => {
     const ada = row(column() as HTMLElement, "Ada") as HTMLElement;
     // Named "Perfil de Ada", described by all it shows (presence, line, chips).
     expect(ada.getAttribute("aria-label")).toBe("Perfil de Ada");
-    // What it does here: its face wears the orbit, labelled, and the row's title; the row keeps its height.
-    expect(ada.querySelector(".ac-orbit > .ac-avatar")).not.toBeNull();
+    // What it does here: its face wears its aura, labelled, and the row's title; the row keeps its height.
+    expect(ada.querySelector(".ac-avatar--running > .ac-aura")).not.toBeNull();
     expect(ada.querySelector(".members-side__text .ac-visually-hidden")?.textContent).toBe("pensando");
     expect(ada.querySelector(".ac-pixspin")).toBeNull();
     expect(document.getElementById(ada.getAttribute("aria-describedby") ?? "")?.getAttribute("title")).toContain(
       "pensando",
     );
-    expect(ada.querySelector("[data-busy] .sidebar__trail")).toBeTruthy();
+    // Only its face says it works (ADR 0260 §7): no light behind the row, which read as the row chosen.
+    expect(ada.querySelector(".sidebar__trail")).toBeNull();
     // ↑/↓ between the rows.
     const rows = [...(column() as HTMLElement).querySelectorAll<HTMLElement>(".members-side__row")];
     rows[0]?.focus();
@@ -286,7 +315,7 @@ describe("the members column", () => {
     expect(within(side).queryByRole("region", { name: "Agentes" })).toBeNull();
     const offline = within(side).getByRole("region", { name: "Offline" });
     expect(offline.hasAttribute("data-off")).toBe(true);
-    expect(offline.querySelector(".members-side__head")?.textContent).toBe("Offline — 3");
+    expect(headText(offline.querySelector(".members-side__head"))).toBe("Offline 3");
     // By name with the people there.
     expect([...offline.querySelectorAll(".members-side__label")].map((l) => l.textContent)).toEqual([
       "Ada",

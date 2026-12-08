@@ -42,7 +42,7 @@ describe("receipt on the right of the header line", () => {
 });
 
 describe("sidebar: no agent twice", () => {
-  test("an agent's DM is its row under Agentes, with its unread; 'Mensagens diretas' lists the people", async () => {
+  test("an agent's DM is its one row, with its unread; 'Mensagens diretas' lists people and agents together", async () => {
     const state = seedState();
     seedDm(state, { type: "agent", id: ADA_ID }, { ago: 1, unread: 3 });
     seedDm(state, { type: "person", id: "u-joao" }, { ago: 5, unread: 1 });
@@ -53,9 +53,14 @@ describe("sidebar: no agent twice", () => {
       .filter((l) => l.textContent?.includes("Ada"));
     expect(adaLinks).toHaveLength(1);
     expect(adaLinks[0]?.getAttribute("href")).toBe(`/org/${ORG_ID}/dm/agent/${ADA_ID}`);
-    expect(within(adaLinks[0] as HTMLElement).getByLabelText("3 mensagens não lidas").textContent).toBe("3");
+    expect(within(adaLinks[0] as HTMLElement).getByText("3 mensagens não lidas")).toBeTruthy();
+    expect(adaLinks[0]?.querySelector(".sidebar__face-count")?.textContent).toBe("3");
     const dmsGroup = within(nav()).getByText("Mensagens diretas").closest(".sidebar__group") as HTMLElement;
-    expect([...dmsGroup.querySelectorAll("a .sidebar__item-label")].map((l) => l.textContent)).toEqual(["João"]);
+    expect([...dmsGroup.querySelectorAll("a .sidebar__item-label")].map((l) => l.textContent)).toEqual([
+      "Ada",
+      "João",
+      "Atlas",
+    ]);
   });
 });
 
@@ -483,9 +488,9 @@ describe("agent questions (ask_user)", () => {
     const done = screen().getByRole("group", { name: "Pergunta de Ada" });
     expect(done.classList.contains("rq--ended")).toBe(true);
     expect(done.querySelector(".rq__lead")?.textContent).toBe("Faço o deploy agora ou depois das 18h?");
-    expect(done.querySelector(".rq__answer-text")?.textContent).toBe("Você respondeu: Depois das 18h");
+    expect(done.querySelector(".rq__result-text")?.textContent).toBe("Você respondeu: Depois das 18h");
     expect(within(done).queryByRole("button")).toBeNull();
-    expect(done.querySelector(".rq-done__mark[data-done]")).not.toBeNull();
+    expect(done.querySelector(".rq__result-mark[data-done]")).not.toBeNull();
     expect(done.querySelector("b")?.textContent).toBe("Depois das 18h");
     expect(done.closest("article")?.textContent).toContain("Faço o deploy agora ou depois das 18h?");
     expect(state.calls.find((c) => c.method === "questions.answer")?.args).toEqual([

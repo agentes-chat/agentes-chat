@@ -5,6 +5,7 @@ import {
   envVars,
   loadConfig,
   mcpCallerIdentity,
+  productAnalyticsOf,
   redactConfig,
   referralsLinkSecret,
   testConfig,
@@ -48,12 +49,18 @@ describe("loadConfig", () => {
     expect(unset.OUTBOUND_ALLOW_CIDRS).toEqual([]);
     const set = loadConfig({
       ...valid,
-      OUTBOUND_ALLOW_HOSTS: " *.Tail1234.ts.net , nas.example.com,",
-      OUTBOUND_ALLOW_CIDRS: "100.64.0.0/10, fd7a:115c:a1e0::/48,192.168.1.20",
+      OUTBOUND_ALLOW_HOSTS: " *.Tail1234.ts.net , nas.example.com,LocalHost",
+      OUTBOUND_ALLOW_CIDRS: "100.64.0.0/10, fd7a:115c:a1e0::/48,192.168.1.20,127.0.0.1,::1",
     });
-    expect(set.OUTBOUND_ALLOW_HOSTS).toEqual(["*.tail1234.ts.net", "nas.example.com"]);
-    expect(set.OUTBOUND_ALLOW_CIDRS).toEqual(["100.64.0.0/10", "fd7a:115c:a1e0::/48", "192.168.1.20"]);
-    for (const hosts of ["*", "*.net*", "10.0.0.5", "https://nas.example.com", "*.com"])
+    expect(set.OUTBOUND_ALLOW_HOSTS).toEqual(["*.tail1234.ts.net", "nas.example.com", "localhost"]);
+    expect(set.OUTBOUND_ALLOW_CIDRS).toEqual([
+      "100.64.0.0/10",
+      "fd7a:115c:a1e0::/48",
+      "192.168.1.20",
+      "127.0.0.1",
+      "::1",
+    ]);
+    for (const hosts of ["*", "*.net*", "10.0.0.5", "https://nas.example.com", "*.com", "intranet", "*.localhost"])
       expect(() => loadConfig({ ...valid, OUTBOUND_ALLOW_HOSTS: hosts })).toThrow(/OUTBOUND_ALLOW_HOSTS/);
     for (const cidrs of ["100.64.0.0/33", "fd7a::/129", "tailnet", "100.64.0.0/", "10.0.0.0/8x"])
       expect(() => loadConfig({ ...valid, OUTBOUND_ALLOW_CIDRS: cidrs })).toThrow(/OUTBOUND_ALLOW_CIDRS/);
@@ -343,6 +350,39 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ ...valid, TELEMETRY: "sometimes" })).toThrow(/TELEMETRY/);
     expect(loadConfig(valid).INSTALL_MODE).toBeUndefined();
     expect(() => loadConfig({ ...valid, INSTALL_MODE: "kubernetes" })).toThrow(/INSTALL_MODE/);
+  });
+
+  test("product analytics: off unless a collector is named, its key redacted, and a key alone refused", () => {
+    expect(loadConfig(valid).ANALYTICS_API_URL).toBeUndefined();
+    expect(productAnalyticsOf(loadConfig(valid))).toBeNull();
+    const on = loadConfig({
+      ...valid,
+      ANALYTICS_API_URL: "https://collector.example/v1/analytics",
+      ANALYTICS_API_KEY: "collector-key",
+      ANALYTICS_COOKIE_PREFIX: "site_",
+      ANALYTICS_COOKIE_DOMAIN: ".example.com",
+    });
+    expect(productAnalyticsOf(on)).toEqual({
+      url: "https://collector.example/v1/analytics",
+      key: "collector-key",
+      cookiePrefix: "site_",
+      cookieDomain: ".example.com",
+    });
+    expect(redactConfig(on).ANALYTICS_API_KEY).toBe("********");
+    expect(productAnalyticsOf(loadConfig({ ...valid, ANALYTICS_API_URL: "https://collector.example" }))).toEqual({
+      url: "https://collector.example",
+      key: null,
+      cookiePrefix: "pa_",
+      cookieDomain: null,
+    });
+    expect(() => loadConfig({ ...valid, ANALYTICS_API_KEY: "collector-key" })).toThrow(/need ANALYTICS_API_URL/);
+    expect(() => loadConfig({ ...valid, ANALYTICS_COOKIE_DOMAIN: ".example.com" })).toThrow(/need ANALYTICS_API_URL/);
+    expect(() => loadConfig({ ...valid, ANALYTICS_API_URL: "not an address" })).toThrow(/ANALYTICS_API_URL/);
+    const collector = { ...valid, ANALYTICS_API_URL: "https://collector.example" };
+    expect(() => loadConfig({ ...collector, ANALYTICS_COOKIE_PREFIX: "a b" })).toThrow(/ANALYTICS_COOKIE_PREFIX/);
+    expect(() => loadConfig({ ...collector, ANALYTICS_COOKIE_DOMAIN: "example.com; path=/" })).toThrow(
+      /ANALYTICS_COOKIE_DOMAIN/,
+    );
   });
 
   test("the bot check's two keys go together, and unset there is none", () => {

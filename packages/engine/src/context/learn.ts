@@ -23,7 +23,7 @@ import { callLine, type LearnSignal, type RunCall, runCalls } from "../continuat
 import { cutText, cutTextEnd } from "../format";
 import { ownTyped } from "../message-origin";
 import { enqueue } from "../outbox";
-import { runReadOutsideById } from "../outside";
+import { conversationHasOthers, runItselfReadOutside, runReadOutsideById } from "../outside";
 import { lineLocale, personBehindCall, typedPersonBehindCall } from "../requester";
 import { isRightHand } from "../right-hand";
 import { lodiPrefsOf } from "../right-hand-prefs";
@@ -146,11 +146,15 @@ export const readsOutside = (c: RunCall) =>
  * a conversation relaying any of these: `runReadOutside`, ADR 0117). Everything else stays low: data, never shared,
  * never promoted.
  */
-export async function learnTrust(ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId"> & { db: Database }) {
+export async function learnTrust(
+  ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId"> & { db: Database },
+  conversation = true,
+) {
+  const readOutside = conversation ? runReadOutsideById : runItselfReadOutside;
   const [person, calls, relayed] = await Promise.all([
     typedPersonBehindCall(ctx),
     ctx.runId ? runCalls(ctx.db, { id: ctx.runId, orgId: ctx.orgId }) : Promise.resolve([] as RunCall[]),
-    ctx.runId ? runReadOutsideById(ctx.db, ctx.orgId, ctx.runId) : Promise.resolve(false),
+    ctx.runId ? readOutside(ctx.db, ctx.orgId, ctx.runId) : Promise.resolve(false),
   ]);
   const outside = relayed || calls.some(readsOutside);
   return { trust: person && !outside ? ("high" as const) : ("low" as const), person, outside };
@@ -171,6 +175,19 @@ const OTHERS_WORDS = new Set([
   "search_wiki",
   "read_wiki_page",
   "ask_agent",
+  "read_conversation",
+  "search_context",
+  "read_artifact",
+  "read_document",
+  "read_file",
+  "read_spreadsheet",
+  "read_presentation",
+  "read_canvas",
+  "read_call",
+  "notebook_read",
+  "list_tasks",
+  "task_status",
+  "list_events",
 ]);
 
 /** A teammate's instructions this run read (`read_agent`) that someone besides `person` may have written. */
@@ -194,14 +211,20 @@ async function readOthersInstructions(db: Database, orgId: string, person: strin
 /**
  * The person whose own words this run answers, when it may act on them with no card (ADR 0092 §5, amended): it is high
  * trust, the message that started it is theirs (not a colleague's or a notice's), nobody else wrote into it or answered
- * it while it worked, and it read nothing others wrote (`OTHERS_WORDS`). Null otherwise. Only says whose words: what
+ * it while it worked, it read nothing others wrote (`OTHERS_WORDS`), and its conversation holds only their words and
+ * the agent's own (`conversationHasOthers`). Null otherwise. Only says whose words: what
  * that person may decide is the caller's to check.
+ *
+ * `conversation: false` for a card the person still confirms themselves: what the conversation relayed before their
+ * message doesn't count, since every agent reply after one outside read carries the mark and would keep the card away
+ * for good. The run's own outside reads, its trigger and anyone else writing into it still do.
  */
 export async function ownWords(
-  ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId"> & { db: Database },
+  ctx: Pick<ToolContext, "orgId" | "agentId" | "runId" | "triggerMessageId"> & { db: Database },
+  conversation = true,
 ): Promise<string | null> {
   if (!ctx.runId) return null;
-  const { trust, person } = await learnTrust(ctx);
+  const { trust, person } = await learnTrust(ctx, conversation);
   if (trust !== "high" || !person) return null;
   const [trigger] = await ctx.db
     .select({
@@ -222,6 +245,7 @@ export async function ownWords(
     .where(and(eq(agentQuestions.runId, ctx.runId), ne(agentQuestions.answeredByUserId, person)))
     .limit(1);
   if (answered) return null;
+  if (conversation && (await conversationHasOthers(ctx.db, ctx, person, ctx.agentId))) return null;
   return (await steeredByOthers(ctx.db, ctx.orgId, person, [ctx.runId])) ? null : person;
 }
 

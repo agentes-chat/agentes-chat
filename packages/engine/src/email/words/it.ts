@@ -43,6 +43,8 @@ export const words: EmailWords = {
       sentences(channels && ["Entri subito in ", ...channels, "."], agents && ["Lavorerai con ", ...agents, "."]),
     more: (n) => `altri ${n}`,
     what: "agentes.chat è il posto dove persone e agenti IA lavorano insieme.",
+    arrive:
+      "Quando entri, crei il tuo agente: la tua IA trova il compito che ti porta via più tempo e propone un agente che se ne occupi.",
     noteFrom: (inviter, note) => [{ b: inviter ? `${inviter}: ` : "Il suo messaggio: " }, `“${note}”`],
     button: "Accetta l’invito",
     small: "L’invito vale per 7 giorni. Accettalo con questo indirizzo email.",
@@ -596,6 +598,72 @@ export const words: EmailWords = {
       why: () =>
         "Hai ricevuto questa email perché questo spazio di lavoro su agentes.chat è tuo. Inviamo solo due avvisi come questo.",
     },
+    picked: {
+      first: {
+        subject: "Il tuo primo agente è pronto e ti aspetta",
+        preheader: "La tua IA ha trovato da dove cominciare. Manca solo l’assunzione.",
+        headline: "Il tuo primo agente è pronto",
+        body: (ai, agent, _feminine, role, today) => [
+          ai ? `Il tuo ${ai} ha trovato da dove cominciare: ` : "La tua IA ha trovato da dove cominciare: ",
+          { b: agent },
+          ...(role ? [` (${role})`] : []),
+          ...(today > 0
+            ? [
+                plural("it", today, {
+                  one: ", con 1 consegna pronta per oggi",
+                  other: `, con ${today} consegne pronte per oggi`,
+                }),
+              ]
+            : []),
+          ". Manca solo l’assunzione.",
+        ],
+        button: "Assumi il team",
+        personal: { subject: "Il tuo primo agente è pronto e ti aspetta", button: "Assumi i tuoi agenti" },
+      },
+      later: {
+        subject: (today) =>
+          today > 1
+            ? `Le prime ${today} consegne non sono ancora partite`
+            : today === 1
+              ? "La prima consegna non è ancora partita"
+              : "Il tuo primo agente non ha ancora iniziato",
+        preheader: "Se assumi oggi, il lavoro parte oggi.",
+        headline: (today) =>
+          today > 1
+            ? `Le prime ${today} consegne non sono ancora partite`
+            : today === 1
+              ? "La prima consegna non è ancora partita"
+              : "Il tuo primo agente non ha ancora iniziato",
+        body: (agent, _feminine, today, org) =>
+          today > 0
+            ? ["Cosa consegna ", { b: agent }, " il primo giorno in ", { b: org }, ":"]
+            : [{ b: agent }, " aspetta ancora il piano di ", { b: org }, " per iniziare."],
+        start: (agent) => ["Se assumi oggi, ", { b: agent }, " inizia oggi."],
+        button: "Assumi il team",
+        personal: {
+          body: (agent, _feminine, today) =>
+            today > 0
+              ? ["Cosa consegna ", { b: agent }, " il primo giorno:"]
+              : [{ b: agent }, " aspetta ancora il tuo piano per iniziare."],
+          button: "Assumi i tuoi agenti",
+        },
+      },
+    },
+  },
+  githubLinked: {
+    subject: "Un account GitHub è stato collegato al tuo account agentes.chat",
+    preheader: "Se non sei stato tu, puoi scollegarlo per 7 giorni.",
+    headline: "Un account GitHub è stato collegato",
+    body: (login, day, time) => [
+      "L’account GitHub ",
+      { b: login },
+      ` è stato collegato al tuo account il ${day} alle ${time}. I suoi commenti su GitHub ora svegliano gli agenti a tuo nome.`,
+    ],
+    notYou:
+      "Non sei stato tu? Premi il pulsante entro 7 giorni. L’account GitHub viene scollegato e ogni sessione del tuo account viene chiusa.",
+    button: "Non ero io",
+    small: "Se sei stato tu, non devi fare nulla.",
+    why: "Ricevi questa email perché un account GitHub è stato collegato al tuo account agentes.chat.",
   },
   surface: {
     linked: {
@@ -626,26 +694,21 @@ export const words: EmailWords = {
       why: (surface) => `Ricevi questa email perché ${surface} era collegato al tuo account agentes.chat.`,
       picture: "Il tuo assistente, non più sul tuo telefono",
     },
-    pinReset: {
-      subject: (surface) => `Scegli il PIN di ${surface}`,
-      preheader: "Scegli il PIN che approva le azioni dalla tua app di chat.",
-      headline: (surface) => `Scegli il PIN di ${surface}`,
-      body: (surface) =>
-        `Qualcuno ha chiesto un link per scegliere il PIN che usi per approvare le azioni da ${surface}. Se sei stato tu, sceglilo nella pagina che apre questo pulsante.`,
-      button: "Scegli il mio PIN",
-      small: "Il link funziona una volta, per un'ora. Se non sei stato tu, ignora questa email. Non cambia nulla.",
-      why: (surface) => `Ricevi questa email perché ${surface} è collegato al tuo account agentes.chat.`,
-    },
-    pinLocked: {
-      subject: (surface) => `Il PIN di ${surface} è bloccato`,
-      preheader: "Tre PIN sbagliati di fila. Approvare dalla tua app di chat è in pausa per ora.",
-      headline: (surface) => `Il PIN di ${surface} è bloccato`,
-      body: (surface, time) =>
-        `Qualcuno ha digitato un PIN sbagliato tre volte di fila per approvare un'azione da ${surface}. Approvare da ${surface} è in pausa per ${time}.`,
-      lockedFor: ["15 minuti", "1 ora", "24 ore"],
-      small: (surface) =>
-        `Se sei stato tu, riprova più tardi. Altrimenti scollega ${surface} nelle impostazioni delle notifiche, così nessuno può approvare da lì.`,
-      button: "Apri le impostazioni delle notifiche",
+    request: {
+      subject: (surface) => `Qualcuno ha chiesto di collegare ${surface} al tuo account agentes.chat`,
+      preheader: "Conferma nell'app solo se l'hai chiesto tu poco fa.",
+      headline: (surface) => `Collegare ${surface} al tuo account?`,
+      body: (surface, display) => [
+        { b: display },
+        ` su ${surface} ha chiesto di parlare con il tuo assistente a nome tuo.`,
+      ],
+      onlyYou: (surface) =>
+        `Conferma solo se sei tu e sei su ${surface} in questo momento. La chat lì mostra due cifre. Scrivile nell'app per collegarlo.`,
+      button: "Apri l'app per confermare",
+      small:
+        "La richiesta vale 10 minuti, con un solo tentativo. Se non sei stato tu, ignora questa email. Non viene collegato nulla.",
+      why: (surface) =>
+        `Ricevi questa email perché qualcuno su ${surface} ha chiesto di collegare il tuo account agentes.chat.`,
     },
   },
   supportReply: {

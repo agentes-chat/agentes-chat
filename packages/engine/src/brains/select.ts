@@ -4,6 +4,7 @@ import {
   type BrainEffort,
   CODEX_WINDOWS_PROTOCOL,
   CURSOR_PROTOCOL,
+  DEVIN_PROTOCOL,
   GROK_PROTOCOL,
   GROK_WINDOWS_PROTOCOL,
   isBrainEffort,
@@ -25,13 +26,14 @@ import {
 } from "@agenteschat/providers/plans";
 import { planFull, planState } from "@agenteschat/ui/plan-state";
 import type { Agent } from "../agents";
+import { accountDisplayName, accountNameColumns } from "../ai-accounts/name";
 import { replyRefusal } from "../ai-accounts/reply";
 import { accountServes } from "../ai-accounts/serves";
 import { fetchesCli } from "../cli-fetch";
 import type { CodeSessionContext } from "../code-sessions";
 import type { ModelGateway } from "../gateway";
 import type { MachineStatus } from "../machine-hub";
-import { pausedMessage } from "../machines";
+import { lentOfflineText, lentOnlyOffline, maintenanceWords, pausedMessage } from "../machines";
 import { missionTurnFor } from "../missions-engine";
 import {
   isRightHand,
@@ -54,7 +56,16 @@ import {
 } from "./claude-code";
 import { BRAIN_NAMES, BRAIN_PLAN_NAMES, type BrainAccount, type BrainKind, type BrainSession } from "./types";
 
-const KINDS: readonly BrainKind[] = ["model", "claude_code", "codex", "cursor", "opencode", "grok", "antigravity"];
+const KINDS: readonly BrainKind[] = [
+  "model",
+  "claude_code",
+  "codex",
+  "cursor",
+  "opencode",
+  "grok",
+  "antigravity",
+  "devin",
+];
 const kindOf = (v: unknown): BrainKind => (KINDS.includes(v as BrainKind) ? (v as BrainKind) : "model");
 
 /** A mission's choice for a run in its thread (`missionTurnFor`). */
@@ -149,15 +160,18 @@ export function clearPlanLimits() {
  * When the binding window of a stored reading resets (ms): the latest reset of its full windows, else (a refusal
  * known only from its words, no window full) the first window reset after the reading, while it is still ahead.
  * Later windows didn't refuse anything: once that first reset passed, a turn asks the plan again. Null: none known.
+ * A window whose stored reset had already passed when the plan refused started again since, at a time nobody read:
+ * its next reset, maybe the first of all, is unknown, so the plan's is too. Skipping it would pick a later window's
+ * (a week away for a 5-hour window read before its last reset), and every run on the plan would wait for that one.
  */
 export function bindingReset(usage: PlanUsage | null | undefined, now = Date.now()): number | null {
   if (!usage) return null;
   const { until } = planState(usage, now);
   if (until) return Date.parse(until);
   const at = Date.parse(usage.at);
-  const first = Math.min(
-    ...usage.windows.map((w) => (w.resetsAt ? Date.parse(w.resetsAt) : Number.NaN)).filter((r) => r > at),
-  );
+  const resets = usage.windows.flatMap((w) => (w.resetsAt ? [Date.parse(w.resetsAt)] : []));
+  if (resets.some((r) => r <= at)) return null;
+  const first = Math.min(...resets.filter((r) => r > at));
   return first > now && Number.isFinite(first) ? first : null;
 }
 
@@ -351,6 +365,11 @@ export interface BrainUnavailability {
   resetsAt?: string;
   /** A `plan_limit` that is one model's (`refusalScope`), not the account's. */
   scope?: ModelScope;
+  /**
+   * `lent_offline` (ADR 0237, amendment 2026-11-27 c): the computer whose internet its agents use only, offline. The
+   * run waits for that one, not for its own computer.
+   */
+  lent?: { machineId: string; name: string };
 }
 
 /**
@@ -426,7 +445,14 @@ export function computerBrainUnavailable(
     return { code: e.code, message: e.message, ...(e.code === "machine_paused" ? pausedUntil : {}) };
   }
   if (!status?.online) {
-    return { code: "machine_offline", message: `${name}${status ? ` on ${status.name}` : ""} is offline.` };
+    const away = status?.maintenance?.away ? status.maintenance : null;
+    return {
+      code: "machine_offline",
+      message:
+        away && status
+          ? maintenanceWords(status.name, away)
+          : `${name}${status ? ` on ${status.name}` : ""} is offline.`,
+    };
   }
   if (status.paused) {
     return {
@@ -435,7 +461,7 @@ export function computerBrainUnavailable(
       ...pausedUntil,
     };
   }
-  if (kind === "cursor" || kind === "opencode" || kind === "grok" || kind === "antigravity") {
+  if (kind === "cursor" || kind === "opencode" || kind === "grok" || kind === "antigravity" || kind === "devin") {
     const off = toolOff(status, kind);
     if (off) return off;
     if (
@@ -445,11 +471,12 @@ export function computerBrainUnavailable(
         opencode: OPENCODE_PROTOCOL,
         grok: GROK_PROTOCOL,
         antigravity: ANTIGRAVITY_PROTOCOL,
+        devin: DEVIN_PROTOCOL,
       }[kind]
     ) {
       return {
         code: "runner_outdated",
-        message: `The runner on ${status.name} is too old for ${name} agents. ${runnerUpdateWay(status)}`,
+        message: `The agentes.chat program on ${status.name} is too old for ${name} agents. ${runnerUpdateWay(status)}`,
       };
     }
     // On Windows a runner before `OPENCODE_ACP_PROTOCOL` refuses every OpenCode turn, one before
@@ -458,7 +485,7 @@ export function computerBrainUnavailable(
     if (status.os === "windows" && status.protocol < windowsProtocol) {
       return {
         code: "runner_outdated",
-        message: `The runner on ${status.name} is too old for ${name} agents on Windows. ${runnerUpdateWay(status)}`,
+        message: `The agentes.chat program on ${status.name} is too old for ${name} agents on Windows. ${runnerUpdateWay(status)}`,
       };
     }
     if (status.executors?.detectedAt && !status.executors[kind] && !fetchesCli(status, kind)) {
@@ -475,7 +502,7 @@ export function computerBrainUnavailable(
   if (status.protocol < BRAIN_PROTOCOL || (windows && status.protocol < CODEX_WINDOWS_PROTOCOL)) {
     return {
       code: "runner_outdated",
-      message: `The runner on ${status.name} is too old for Codex agents${windows ? " on Windows" : ""}. ${runnerUpdateWay(status)}`,
+      message: `The agentes.chat program on ${status.name} is too old for Codex agents${windows ? " on Windows" : ""}. ${runnerUpdateWay(status)}`,
     };
   }
   const codex = status.executors?.codex;
@@ -509,6 +536,7 @@ export const UNAVAILABLE_CODES: ReadonlySet<string> = new Set([
   "opencode_missing",
   "grok_missing",
   "antigravity_missing",
+  "devin_missing",
   // Its CLI at a version agentes.chat holds back (`cliOutdated`): the run waits for it to be updated there.
   "cli_outdated",
   "plan_limit",
@@ -516,6 +544,7 @@ export const UNAVAILABLE_CODES: ReadonlySet<string> = new Set([
   "plan_not_shared",
   "plan_unattended",
   "tools_not_locked",
+  "lent_offline",
 ]);
 
 /**
@@ -526,12 +555,23 @@ export const NO_AI_CODES: ReadonlySet<string> = new Set([
   "no_computer",
   "cli_missing",
   "not_logged_in",
+  "account_on_hold",
   "codex_missing",
   "cursor_missing",
   "opencode_missing",
   "grok_missing",
   "antigravity_missing",
+  "devin_missing",
 ]);
+
+/** `lent_offline` while the computer `orgId`'s agents use only the internet of is offline (`lentOnlyOffline`). */
+async function lentUnavailable(
+  deps: Parameters<typeof lentOnlyOffline>[0],
+  orgId: string,
+): Promise<BrainUnavailability | null> {
+  const lent = await lentOnlyOffline(deps, orgId).catch(() => null);
+  return lent ? { code: "lent_offline", message: lentOfflineText(lent.name), lent } : null;
+}
 
 /** What the engine runs a turn with. */
 export interface BrainPlan {
@@ -590,10 +630,9 @@ export async function brainAccountFor(
   const [row] = await db
     .select({
       id: machineAccounts.id,
-      label: machineAccounts.label,
       status: machineAccounts.status,
-      kind: machineAccounts.kind,
-      provider: machineAccounts.provider,
+      hold: machineAccounts.providerHold,
+      ...accountNameColumns,
     })
     .from(machineAccounts)
     .where(
@@ -607,9 +646,10 @@ export async function brainAccountFor(
   // A sign-in still in progress or an account being removed can't think: as good as signed out.
   return {
     id: row.id,
-    label: row.label,
+    label: accountDisplayName(row),
     status: row.status === "active" ? "active" : "signed_out",
     ...(row.provider ? { provider: row.provider } : {}),
+    ...(row.hold ? { hold: row.hold.appealUrl ? { appealUrl: row.hold.appealUrl } : {} } : {}),
   };
 }
 
@@ -702,13 +742,22 @@ async function sessionFor(
   conversation: string,
   machineId: string,
   accountId: string | null,
-  options: { fresh?: boolean; promptKey?: string; peek?: boolean },
+  options: { fresh?: boolean; promptKey?: string; promptParts?: Record<string, string>; peek?: boolean },
   now: Date,
-): Promise<{ id: string; resume: boolean }> {
+): Promise<{
+  id: string;
+  resume: boolean;
+  partsRead?: string | null;
+  refreshRead?: string[];
+  notPickedUp?: string[];
+}> {
   if (run.brainSessionId) {
     return { id: run.brainSessionId, resume: await sessionUsed(db, run, kind, run.brainSessionId) };
   }
   let id: string | null = null;
+  let partsRead: string | null = null;
+  let refreshRead: string[] = [];
+  let notPickedUp: string[] | undefined;
   if (!options.fresh && !run.background) {
     const { agentRuns, agentRunSteps, usageRecords, messages } = schema;
     const [last] = await db
@@ -731,6 +780,14 @@ async function sessionFor(
           (select max(u.input_tokens + u.cache_read_tokens + u.cache_write_tokens)
             from ${usageRecords} u where u.run_id = "agent_runs"."id" and u.provider = ${kind}), 0)`.mapWith(Number),
         promptKey: sql<string | null>`${runState}->>'promptKey'`,
+        // Not in `state`: read on this one row only.
+        partsRead: sql<string | null>`${agentRuns.transcript}->>'sessionParts'`,
+        promptParts: sql<Record<string, string> | null>`${agentRuns.transcript}->'promptParts'`,
+        refreshRead: sql<
+          string[]
+        >`jsonb_path_query_array(${agentRuns.transcript}->'system', '$[*] ? (@.refresh == true).text')::text`.mapWith(
+          (v: string | null) => (v ? (JSON.parse(v) as string[]) : []),
+        ),
       })
       .from(agentRuns)
       .where(
@@ -768,21 +825,29 @@ async function sessionFor(
       )
       .orderBy(desc(agentRuns.createdAt))
       .limit(1);
-    if (
-      last?.sessionId &&
-      now.getTime() - last.at.getTime() < SESSION_IDLE_MS &&
-      last.input < SESSION_MAX_INPUT_TOKENS &&
-      // A live session keeps the system prompt it started with: after an edit to the instructions (or anything
-      // else `promptKey` covers) a new one starts, with the conversation so far in its first prompt.
-      (options.promptKey === undefined || last.promptKey === options.promptKey)
-    ) {
+    const recent = last?.sessionId && now.getTime() - last.at.getTime() < SESSION_IDLE_MS;
+    // A live session keeps the system prompt it started with: after an edit to the instructions (or anything
+    // else `promptKey` covers) a new one starts, with the conversation so far in its first prompt.
+    const samePrompt = options.promptKey === undefined || last?.promptKey === options.promptKey;
+    if (recent && last.input < SESSION_MAX_INPUT_TOKENS && samePrompt) {
       id = last.sessionId;
+      partsRead = last.partsRead;
+      refreshRead = last.refreshRead;
+    } else if (recent) {
+      const was = last.promptParts ?? {};
+      const parts = Object.entries(options.promptParts ?? {}).flatMap(([k, v]) => (was[k] === v ? [] : [k]));
+      notPickedUp = [
+        ...(last.input >= SESSION_MAX_INPUT_TOKENS ? ["size"] : []),
+        ...(samePrompt ? [] : parts.length > 0 && last.promptParts ? parts : ["prompt"]),
+      ];
     }
   }
   const sessionId = id ?? brainSessionId(agent.id, `${conversation}:${run.id}`, kind);
   if (!options.peek)
     await db.update(schema.agentRuns).set({ brainSessionId: sessionId }).where(eq(schema.agentRuns.id, run.id));
-  return { id: sessionId, resume: id ? await sessionUsed(db, run, kind, sessionId) : false };
+  return id
+    ? { id: sessionId, resume: await sessionUsed(db, run, kind, sessionId), partsRead, refreshRead }
+    : { id: sessionId, resume: false, ...(notPickedUp ? { notPickedUp } : {}) };
 }
 
 /**
@@ -812,14 +877,19 @@ export async function resolveBrain(
     fresh?: boolean;
     now?: Date;
     promptKey?: string;
+    /** `promptKey` by its parts (`Transcript.promptParts`): a session it can't pick up says which changed. */
+    promptParts?: Record<string, string>;
     thinker?: Agent;
     peek?: boolean;
     codeSession?: CodeSessionContext | null;
+    /** The right hand's person, for a run with no row yet (a warm start while they type); else read from the run. */
+    person?: string | null;
   } = {},
 ): Promise<BrainPlan> {
   const mission: MissionTurn | null = await missionTurnFor(deps.db, run).catch(() => null);
   // The right hand: the AI of the person whose DM this is, else the workspace's; on a plan, its computer and owner.
-  const person = await rightHandPerson(deps.db, given, run);
+  const person =
+    options.person !== undefined && isRightHand(given) ? options.person : await rightHandPerson(deps.db, given, run);
   const agent = options.thinker ?? (await thinkingAgent(deps.db, given, person));
   const kind = brainFor(agent, run, mission);
   const base = mission ? { missionId: mission.missionId } : {};
@@ -832,6 +902,9 @@ export async function resolveBrain(
   // session: its own agent's turn runs there (an agent called in, or a mission's thread, keeps its own).
   const place = mission?.session ? null : (options.codeSession?.place ?? null);
   const machineId = mission?.session?.machineId ?? place?.machineId ?? agent.machineId ?? null;
+  // Read alongside, so no turn waits for it: kept only where that computer borrows a person's internet.
+  const lent =
+    machineId && deps.machines ? lentUnavailable({ db: deps.db, machines: deps.machines }, agent.orgId) : null;
   const [status, account] = await Promise.all([
     machineId && deps.machines ? deps.machines.status(machineId).catch(() => null) : null,
     brainAccountFor(deps.db, agent, kind, machineId),
@@ -847,7 +920,7 @@ export async function resolveBrain(
   const effort = brainEffortFor(agent, kind);
   const unavailable =
     (isRightHand(agent) && (agent.brainAccountId || agent.machineId)
-      ? await rightHandPlanRefusal(deps.db, agent, run, status)
+      ? await rightHandPlanRefusal(agent, person, status)
       : null) ??
     (account && !isRightHand(agent) ? await replyRefusal(deps.db, agent, account.id, run) : null) ??
     (machineId && !deps.machines
@@ -862,14 +935,17 @@ export async function resolveBrain(
           usage,
           // "Automático" runs another model where the one it maps to is held (`autoPlanModel`).
           isAutoModel(runs) ? autoPlanModel(account?.provider, runs, usage) : runs,
-        ));
+        )) ??
+    // Its computer's agents use only a person's computer's internet, offline now: its CLI can't reach its AI.
+    (status?.kind === "managed" || status?.kind === "host" ? await lent : null);
   // The right hand's plan can't think now: another plan or the workspace's key thinks for it (ADR 0137 §7, amended
   // 2026-11-15). Not while its computer is coming back (`computerBackSoon` waits for it, as `agentAiState` says):
   // one in standby, which the run wakes, or one gone less than the outage grace (a server restart, its runner redialing).
-  const gone = status?.lastSeenAt ? Date.now() - Date.parse(status.lastSeenAt) : Number.POSITIVE_INFINITY;
   const backSoon =
     status?.standby ||
-    (unavailable?.code === "machine_offline" && gone < (await import("../machine-tasks")).TASK_OFFLINE_GRACE_MS);
+    (unavailable?.code === "machine_offline" &&
+      !!status &&
+      Date.now() < (await import("../machines")).reconnectEnds(status));
   // At its account's limit, the next account of the person it answers goes first (ADR 0041 §6, the executor's move):
   // nothing stands in while one has room.
   const movesOn =

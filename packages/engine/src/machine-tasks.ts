@@ -32,6 +32,7 @@ import {
   type MachineRow,
   machineOnline,
   publishMachineStatus,
+  shownReconnecting,
 } from "./machines";
 
 import { getMessage, insertMessage, type Message, messageView } from "./messages";
@@ -318,8 +319,8 @@ export class RunnerOutdatedError extends Error {
   ) {
     super(
       missions
-        ? `The runner on the computer ${machineName} is too old for missions. ${runnerUpdateWay(computer)}`
-        : `The runner on the computer ${machineName} is too old for background tasks (until then use run_code). ${runnerUpdateWay(computer)}`,
+        ? `The agentes.chat program on the computer ${machineName} is too old for missions. ${runnerUpdateWay(computer)}`
+        : `The agentes.chat program on the computer ${machineName} is too old for background tasks (until then use run_code). ${runnerUpdateWay(computer)}`,
     );
     this.name = "RunnerOutdatedError";
   }
@@ -366,8 +367,8 @@ export async function taskSignIn(
   if (!account && machine.pairedByUserId === null) {
     if (own) {
       throw refuse(
-        `The runner on ${machine.name} is too old to sign tasks in with your ${plan} account.`,
-        "the computer's runner needs an update before tasks can use your account, so try again later",
+        `The agentes.chat program on ${machine.name} is too old to sign tasks in with your ${plan} account.`,
+        "agentes.chat on the computer needs an update before tasks can use your account, so try again later",
       );
     }
     const other = input.executor === "codex" ? "claude" : "codex";
@@ -384,6 +385,12 @@ export async function taskSignIn(
     throw refuse(
       `${cli} on ${machine.name} would think with a plan that isn't your owner's (a plan thinks only for its owner's agents).`,
       `your owner can connect a ${plan} account of their own on your page`,
+    );
+  }
+  if (account?.hold) {
+    throw refuse(
+      `${plan} put your account "${account.label}" on ${machine.name} on hold, so ${cli} can't sign in for this task.`,
+      "your owner can choose another account on your page, or the account's owner can appeal",
     );
   }
   if (account?.status === "signed_out") {
@@ -1145,6 +1152,18 @@ export async function interruptOfflineMachineTasks(
 ) {
   const machine = await getMachineById(deps.db, machineId);
   if (!machine || machineOnline(machine)) return [];
+  const reconnecting = shownReconnecting(machine);
+  // Still reconnecting (cut off by our own stop, it counts from this server's start): the apps hear when that ends.
+  if (options.statusOnly && reconnecting?.eta) {
+    await enqueue(deps.db, {
+      orgId: machine.orgId,
+      kind: "machine.tasks_offline",
+      payload: { machineId, statusOnly: true },
+      dedupeKey: `machine.tasks_offline:${machineId}:status:${reconnecting.eta}`,
+      runAt: new Date(reconnecting.eta),
+    });
+    return [];
+  }
   // Away past the grace: open apps look again, and it is an outage now (`listMachineOutages`).
   await publishMachineStatus(deps.pubsub, machine.orgId, machineId, false).catch(() => undefined);
   if (options.statusOnly) return [];

@@ -10,6 +10,7 @@ import {
 } from "@agenteschat/adapters/secret-box";
 import { originOf } from "./browser";
 import { coAuthorEnv, coAuthorHooks, coAuthorLines, commitAuthorEnv } from "./co-authors";
+import { egressProxyEnv } from "./egress-relay";
 import { errnoCode, RunnerError } from "./errors";
 import { touchesGitInternals } from "./git-guard";
 import { agentFolderName, isInside, normalizeRequestPath, resolveInWorkspace } from "./paths";
@@ -27,7 +28,7 @@ import { runnerVault } from "./vault";
 interface Stored {
   name: string;
   /** `site`: only the agent browser types it, on that site; never a command's environment. */
-  target: { kind: "env" } | { kind: "file"; path: string } | { kind: "site"; site: string };
+  target: { kind: "env" } | { kind: "file"; path: string } | { kind: "site"; site: string; code?: true };
   value: string;
   deliveredAt: string;
   requestId?: string;
@@ -190,7 +191,7 @@ function targetOf(raw: Stored["target"] | undefined): Stored["target"] {
   const site = String(raw.site);
   if (originOf(site) !== site)
     throw new RunnerError("bad_request", "A site secret's site must be its origin (https://host)");
-  return { kind: "site", site };
+  return raw.code === true ? { kind: "site", site, code: true } : { kind: "site", site };
 }
 
 /** `agentes-secret|v1|<request>|<org>|<name>|<target>`: the server's AAD must name this request, secret and target. */
@@ -470,6 +471,7 @@ async function installLocked(
     runnerVault.putSite(dir, {
       name: req.name,
       site: target.site,
+      ...(target.code ? { code: true as const } : {}),
       value: req.value,
       requestId: req.requestId,
       order: req.order,
@@ -538,7 +540,7 @@ export async function activatedSecret(
     action: "install",
     requestId,
     name: site.name,
-    target: { kind: "site", site: site.site },
+    target: site.code ? { kind: "site", site: site.site, code: true } : { kind: "site", site: site.site },
     value: site.value,
     order: site.order,
   };
@@ -574,8 +576,10 @@ export async function agentSecrets(root: string | undefined, agent: AgentScope |
   const lines = coAuthorLines(agent);
   const hooks = root && lines.length > 0 ? coAuthorHooks(path.join(path.dirname(root), "git-hooks")) : null;
   const author = commitAuthorEnv(agent);
-  if (values.length === 0 && !hooks && Object.keys(author).length === 0) return null;
-  const env: Record<string, string> = {};
+  // ADR 0237: while this computer borrows a person's internet, the agent's programs go out through its proxy.
+  const proxy = egressProxyEnv();
+  if (values.length === 0 && !hooks && Object.keys(author).length === 0 && Object.keys(proxy).length === 0) return null;
+  const env: Record<string, string> = { ...proxy };
   // One kept before its name was reserved still never reaches the env.
   for (const s of secrets) if (s.target.kind === "env" && !isReservedSecretName(s.name)) env[s.name] = s.value;
   if (hooks) Object.assign(env, coAuthorEnv(lines, hooks, { ...process.env, ...env }));
@@ -606,13 +610,13 @@ export async function secretValue(
   root: string | undefined,
   agent: AgentScope,
   name: string,
-): Promise<{ value: string; site: string | null } | null> {
+): Promise<{ value: string; site: string | null; code?: true } | null> {
   if (!root) return null;
   const dir = dirOf(root, agent);
   purgeSoon(dir);
   // A site's password: in memory only (ADR 0144).
   const site = runnerVault.site(dir, name);
-  if (site?.value) return { value: site.value, site: site.site };
+  if (site?.value) return { value: site.value, site: site.site, ...(site.code ? { code: true as const } : {}) };
   const secrets = await readStore(dir).catch(() => [] as Stored[]);
   const held = secrets.filter((s) => s.name === name).at(-1);
   return held ? { value: held.value, site: null } : null;

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isFeminineName } from "@agenteschat/i18n/format";
 import { type AppLocale, localeInfo } from "@agenteschat/i18n/locale";
 /**
  * At most `max` UTF-16 units of `text`, never half of a pair (an emoji) at the end: Postgres refuses jsonb that
@@ -51,6 +52,12 @@ export const plainWords = (s: string) =>
 
 /** "Ana's", for the English the agents read. */
 export const possessive = (name: string) => `${name}'s`;
+
+/** An agent's grammatical gender as the apps' copy reads it from the name ("o Lodi", "a Ada"), so its replies agree. */
+export const genderLine = (name: string) =>
+  isFeminineName(name)
+    ? `In languages with grammatical gender you are feminine ("a ${name}", "ela", "pronta").`
+    : `In languages with grammatical gender you are masculine ("o ${name}", "ele", "pronto").`;
 
 /** "in 3 h", "in 2 days": how soon `at` comes, for the English the agents read. */
 export function fromNow(at: Date, now = Date.now()) {
@@ -179,6 +186,9 @@ export function clockOf(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
+/** A coordinate as an SVG the server writes holds it: two decimals at most, no trailing zeros. */
+export const svgNumber = (v: number) => String(Math.round(v * 100) / 100);
+
 /** `2.3 MB`, `12 KB`, `512 bytes`, `50.0 GB`: sizes in the English agents read. */
 export function formatBytes(n: number) {
   if (n < 1024) return `${n} bytes`;
@@ -306,3 +316,123 @@ export const inertJson = <T>(value: T): T =>
 /** Whole seconds from an ISO time to `now`, never negative; null when there is no readable time. */
 export const secondsBefore = (now: Date, at: string | null | undefined) =>
   at && Number.isFinite(Date.parse(at)) ? Math.max(0, Math.round((now.getTime() - Date.parse(at)) / 1000)) : null;
+
+/**
+ * Markdown longer than `max` as consecutive parts of at most `max` characters, cut between paragraphs, never inside a
+ * fenced code block unless the block alone is longer: then between its lines, each part closing the fence and the next
+ * opening it again as it was opened. A line longer than a part is cut at a space, else anywhere (never inside an
+ * emoji). Text within `max` comes back whole.
+ */
+export function splitMarkdown(text: string, max: number): string[] {
+  if (text.length <= max) return [text];
+  const parts: string[] = [];
+  let part = "";
+  for (const block of markdownBlocks(text))
+    for (const piece of fitBlock(block, max)) {
+      if (part && part.length + 2 + piece.length <= max) part += `\n\n${piece}`;
+      else {
+        if (part) parts.push(part);
+        part = piece;
+      }
+    }
+  if (part) parts.push(part);
+  return parts;
+}
+
+// Any indent: a fence in a nested list item sits deeper than CommonMark's three spaces. A backtick fence's info string
+// holds no backtick ("```x``` and more" is inline code).
+const FENCE_OPEN = /^\s*(`{3,}(?!.*`)|~{3,})/;
+
+/** Markdown's paragraphs and fenced code blocks, in order; a fence nobody closed runs to the end. */
+function markdownBlocks(text: string) {
+  const blocks: { lines: string[]; fence?: { open: string; close: string } }[] = [];
+  let lines: string[] = [];
+  const flush = () => {
+    if (lines.length > 0) blocks.push({ lines });
+    lines = [];
+  };
+  const all = text.split("\n");
+  for (let i = 0; i < all.length; i++) {
+    const line = all[i] as string;
+    const marker = FENCE_OPEN.exec(line)?.[1];
+    if (marker) {
+      flush();
+      const body: string[] = [];
+      let close = marker;
+      for (i++; i < all.length; i++) {
+        const t = (all[i] as string).trim();
+        if (t.length >= marker.length && t === marker.charAt(0).repeat(t.length)) {
+          close = all[i] as string;
+          break;
+        }
+        body.push(all[i] as string);
+      }
+      blocks.push({ lines: body, fence: { open: line, close } });
+    } else if (line.trim() === "") flush();
+    else lines.push(line);
+  }
+  flush();
+  return blocks;
+}
+
+/** A block as pieces of at most `max` characters: whole when it fits, else cut between its lines. */
+function fitBlock(block: { lines: string[]; fence?: { open: string; close: string } }, max: number): string[] {
+  const { fence } = block;
+  const whole = fence ? [fence.open, ...block.lines, fence.close].join("\n") : block.lines.join("\n");
+  if (whole.length <= max) return [whole];
+  const room = fence ? max - fence.open.length - fence.close.length - 2 : max;
+  // A fence line that leaves little room is cut like text: the parts must stay within `max`.
+  if (!fence || room < max / 2) return packLines(fence ? whole.split("\n") : block.lines, max);
+  return packLines(block.lines, room).map((c) => `${fence.open}\n${c}\n${fence.close}`);
+}
+
+function packLines(lines: string[], room: number): string[] {
+  const chunks: string[] = [];
+  let chunk: string | null = null;
+  for (const line of lines)
+    for (const piece of cutLine(line, room)) {
+      if (chunk !== null && chunk.length + 1 + piece.length <= room) chunk += `\n${piece}`;
+      else {
+        if (chunk !== null) chunks.push(chunk);
+        chunk = piece;
+      }
+    }
+  if (chunk !== null) chunks.push(chunk);
+  return chunks;
+}
+
+function cutLine(line: string, room: number): string[] {
+  const out: string[] = [];
+  let rest = line;
+  while (rest.length > room) {
+    const space = rest.lastIndexOf(" ", room);
+    const cut = space >= room / 2 ? space : room > 1 && /[\uD800-\uDBFF]/.test(rest.charAt(room - 1)) ? room - 1 : room;
+    out.push(rest.slice(0, cut));
+    rest = rest.slice(space === cut ? cut + 1 : cut);
+  }
+  out.push(rest);
+  return out;
+}
+
+/**
+ * A number as people write it, in any of the usual conventions: "18.400,50" and "18,400.50" are both 18400.5, "1.240"
+ * and "1,240" are 1240 (a lone separator before exactly three digits groups thousands), "3,5" is 3.5.
+ */
+export function parseNumber(written: string): number | null {
+  const s = written.replace(/[   ]/g, "");
+  const dot = s.lastIndexOf(".");
+  const comma = s.lastIndexOf(",");
+  let n: string;
+  if (dot >= 0 && comma >= 0) {
+    const decimal = dot > comma ? "." : ",";
+    n = s.replace(decimal === "." ? /,/g : /\./g, "").replace(",", ".");
+  } else {
+    const sep = dot >= 0 ? "." : comma >= 0 ? "," : "";
+    const parts = sep ? s.split(sep) : [s];
+    // A group of thousands never starts with a 0: "0.125" is a fraction.
+    const grouped = parts[0] !== "0" && (parts.length > 2 || (parts.length === 2 && parts[1]?.length === 3));
+    n = grouped ? parts.join("") : parts.join(".");
+  }
+  const value = Number(n);
+  return Number.isFinite(value) ? value : null;
+}

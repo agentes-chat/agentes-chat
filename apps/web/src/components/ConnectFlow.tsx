@@ -50,6 +50,10 @@ import {
   instructionsSave,
   instructionsView,
   isHttpsUrl,
+  isServerUrl,
+  KEY_GUIDES,
+  type KeyGuideId,
+  keyGuideOf,
   sameServer,
 } from "@agenteschat/client/lib/custom-tools";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -80,9 +84,12 @@ import {
   Alert,
   Button,
   Chip,
+  CloseButton,
+  codeAndBold,
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   Field,
   HintLine,
   Icon,
@@ -204,7 +211,6 @@ export function ConnectFlow({
         </FlowTitle>
       }
       closeLabel={t("common.close")}
-      width={620}
       className="cflow"
     >
       {at !== null && (
@@ -362,7 +368,7 @@ function ConnectStep({
   const viaApp = appOffered && how === "app";
   // Offered before an address is typed, so an admin sees the way exists. Read once its form opens with an https
   // address: asking takes a request to the server, about that address.
-  const ownReady = !askUrl || isHttpsUrl(url);
+  const ownReady = !askUrl || isServerUrl(url);
   const own = useOwnOAuthClient(org.id, serverUrl, ownOffered && ownOpen && ownReady);
   // Its form open, the dialog's main button saves the app and goes on to the sign-in.
   const ownForm = ownOffered && ownOpen && own.current.isSuccess;
@@ -388,7 +394,7 @@ function ConnectStep({
     t("connectFlow.almost"),
   ]);
 
-  const urlError = touched && askUrl && !isHttpsUrl(url) ? t("connectors.serverUrlInvalid") : undefined;
+  const urlError = touched && askUrl && !isServerUrl(url) ? t("connectors.serverUrlInvalid") : undefined;
   const keyError = touched === "key" && apiKey.trim().length < 8 ? t("connectors.apiKeyInvalid") : undefined;
 
   const done = (next: ConnectedItem, outcome: ConnectOutcome) => {
@@ -429,7 +435,7 @@ function ConnectStep({
   const access = useGithubAccess(org.id, githubOrgs);
   const startOAuth = () => {
     setTouched("oauth");
-    if (askUrl && !isHttpsUrl(url)) return;
+    if (askUrl && !isServerUrl(url)) return;
     if (githubOrgs && access.data?.orgs) keepGithubOrgs(access.data.orgs);
     if (byAddress) {
       setRefused(null);
@@ -449,7 +455,7 @@ function ConnectStep({
       : undefined;
   const submitKey = () => {
     setTouched("key");
-    if ((askUrl && !isHttpsUrl(url)) || apiKey.trim().length < 8 || addressError) return;
+    if ((askUrl && !isServerUrl(url)) || apiKey.trim().length < 8 || addressError) return;
     if (byAddress) {
       setRefused(null);
       connect.mutate(
@@ -502,6 +508,7 @@ function ConnectStep({
   // A one-click server whose vendor's steps we know (Meta Ads, where this server has no Meta app of its own).
   const preset = catalog.data?.connectors.find((c) => c.kind === "remote_mcp" && sameServer(c.serverUrl, serverUrl));
   const guide = preset?.id === "meta-ads" ? t("connectFlow.ownClient.guide.metaAds") : null;
+  const keyGuide = keyGuideOf(preset?.id);
   const keyForm = (
     <form
       className="cflow__key"
@@ -512,6 +519,7 @@ function ConnectStep({
       }}
     >
       {!(notApproved && ownOffered) && needsKeyAlert}
+      {keyGuide && preset && <KeyGuide id={keyGuide} name={preset.label} />}
       {def?.address && gitHost && (
         <Field
           label={t("connectFlow.git.address")}
@@ -558,9 +566,7 @@ function ConnectStep({
               {/* X wants the account owner's express consent before agents post for them: connecting after this is it. */}
               {def.id === "x" && <span className="cflow__said">{t("connectFlow.x.consent")}</span>}
             </p>
-          ) : viaComposio ? (
-            <p className="muted cflow__text">{t("connectors.composio.via")}</p>
-          ) : fixed ? (
+          ) : viaComposio ? null : fixed ? (
             <p className="muted cflow__text">{fixed}</p>
           ) : (
             <p className="muted cflow__text">{t("connectFlow.customText")}</p>
@@ -618,28 +624,27 @@ function ConnectStep({
             />
           )}
           {!viaApp && canOAuth && canKey && (
-            <details
+            <Disclosure
+              summary={t("connectFlow.withKey")}
               className="cflow__more"
               open={keyOpen}
-              onToggle={(e) => {
-                const opened = (e.currentTarget as HTMLDetailsElement).open;
+              onOpenChange={(opened) => {
                 setKeyOpen(opened);
                 // One way in at a time: the dialog's main button is that way's.
                 if (opened) setOwnOpen(false);
               }}
             >
-              <summary>{t("connectFlow.withKey")}</summary>
               {keyForm}
-            </details>
+            </Disclosure>
           )}
           {!viaApp && !canOAuth && canKey && keyForm}
           {!viaApp && canHeaders && (
-            <details
+            <Disclosure
+              summary={t("connectFlow.headers.title")}
               className="cflow__more"
               open={headersOpen}
-              onToggle={(e) => setHeadersOpen((e.currentTarget as HTMLDetailsElement).open)}
+              onOpenChange={setHeadersOpen}
             >
-              <summary>{t("connectFlow.headers.title")}</summary>
               <HeaderRows
                 rows={headerRows}
                 saved={savedHeaders}
@@ -652,20 +657,19 @@ function ConnectStep({
                   setRefused(null);
                 }}
               />
-            </details>
+            </Disclosure>
           )}
           {!viaApp && ownOffered && (
-            <details
+            <Disclosure
+              summary={t("connectFlow.ownClient.title")}
               className="cflow__more"
               open={ownOpen}
-              onToggle={(e) => {
-                const opened = (e.currentTarget as HTMLDetailsElement).open;
+              onOpenChange={(opened) => {
                 setOwnOpen(opened);
                 if (opened) setKeyOpen(false);
                 if (opened && !ownReady) document.getElementById("cflow-url")?.focus();
               }}
             >
-              <summary>{t("connectFlow.ownClient.title")}</summary>
               {ownOpen && !ownReady && (
                 <div className="cflow__key">
                   <p className="small muted">{t("connectFlow.ownClient.addressFirst")}</p>
@@ -680,7 +684,7 @@ function ConnectStep({
                   onSaved={startOAuth}
                 />
               )}
-            </details>
+            </Disclosure>
           )}
         </DialogBody>
       </Locked>
@@ -1007,11 +1011,8 @@ function HeaderRows({
                     invalid={wrong?.field === "value"}
                     onChange={(e) => set(row.id, { value: e.target.value })}
                   />
-                  <Button
-                    variant="ghost"
-                    iconOnly
-                    icon="close"
-                    aria-label={t("connectFlow.headers.remove", { n: i + 1 })}
+                  <CloseButton
+                    label={t("connectFlow.headers.remove", { n: i + 1 })}
                     onClick={() => {
                       removed.current = true;
                       onChange(
@@ -1554,5 +1555,24 @@ function WhoStep({ item, onBack, onClose }: { item: ConnectedItem; onBack: () =>
         </Button>
       </DialogFooter>
     </>
+  );
+}
+
+/** How to make the key at the vendor, step by step, and a link to where the steps start. */
+function KeyGuide({ id, name }: { id: KeyGuideId; name: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="mail-howto">
+      <b>{t("connectFlow.keyGuide.title")}</b>
+      <ol className="mail-howto__steps small">
+        {(["1", "2", "3", "4"] as const).map((n) => (
+          <li key={n}>{codeAndBold(t(`connectFlow.keyGuide.${id}.${n}`))}</li>
+        ))}
+      </ol>
+      <a className="ac-link small mail-howto__link" href={KEY_GUIDES[id]} target="_blank" rel="noreferrer noopener">
+        <Icon name="external" size={14} />
+        {t("connectFlow.keyGuide.open", { name })}
+      </a>
+    </div>
   );
 }

@@ -1,12 +1,15 @@
-import { type LinkPill, linkPillLabel, linkPillText } from "@agenteschat/client/lib/link-pills";
+import { type LinkPill, linkPillLabel, linkPillText, type SitePill } from "@agenteschat/client/lib/link-pills";
 import { Image } from "expo-image";
-import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet } from "react-native";
 import { serverUrl } from "@/lib/server";
 import { Icon, type IconName } from "@/ui";
-import { openPage } from "../ai/parts";
+import { os } from "@/ui/Text";
+import { weightOn, weights } from "@/ui/type-scale";
 import { brandOf, iconUri } from "../connectors/logic";
+import { openLink } from "../links/open-link";
 import { useColors } from "../shared/hooks";
+import { SiteIcon } from "../shared/SiteIcon";
+import { useRowEnv } from "./row-env";
 
 const KIND_ICON: Record<NonNullable<LinkPill["kind"]>, IconName> = {
   pull: "gitPull",
@@ -19,7 +22,7 @@ const KIND_ICON: Record<NonNullable<LinkPill["kind"]>, IconName> = {
  * a tap opens the page, as any link. The message sheet's "Copiar texto" copies the message as written, address and all.
  */
 export function LinkPillText({ href, pill }: { href: string; pill: LinkPill }) {
-  const { t } = useTranslation();
+  const { t } = useRowEnv();
   const c = useColors();
   const uri = iconUri(serverUrl(), pill.iconUrl);
   return (
@@ -27,7 +30,7 @@ export function LinkPillText({ href, pill }: { href: string; pill: LinkPill }) {
       accessibilityRole="link"
       accessibilityLabel={linkPillLabel(t, pill)}
       accessibilityHint={href}
-      onPress={() => openPage(href)}
+      onPress={() => openLink(href)}
       style={[styles.pill, { backgroundColor: c.sunken, color: c.ink }]}
     >
       {uri ? (
@@ -51,7 +54,32 @@ export function LinkPillText({ href, pill }: { href: string; pill: LinkPill }) {
   );
 }
 
+/**
+ * A bare address of any other site (`sitePill`), drawn as a known service's pill: the site's icon as the server keeps it
+ * (a globe without one) and a few words ("tiktok.com/@trips/…"); a tap opens the page in the in-app browser's sheet. The
+ * full address is its hint and stays in "Copiar texto".
+ */
+export function SitePillText({ href, pill }: { href: string; pill: SitePill }) {
+  const c = useColors();
+  return (
+    <RNText
+      accessibilityRole="link"
+      accessibilityLabel={pill.text}
+      accessibilityHint={href}
+      onPress={() => openLink(href)}
+      style={[styles.pill, styles.site, { backgroundColor: c.sunken, color: c.ink }]}
+    >
+      <SiteIcon host={new URL(href).hostname} size={14} fallback={<Icon name="globe" size={14} color={c.muted} />} />{" "}
+      {pill.text}
+    </RNText>
+  );
+}
+
 const styles = StyleSheet.create({
-  pill: { fontWeight: "600", borderRadius: 4 },
+  // Raw text in the message's paragraph, which the kit's `Text` doesn't reach: semibold on iOS, Material's medium on
+  // Android.
+  pill: { fontWeight: weightOn(os, weights.semibold), borderRadius: 4 },
   mark: { width: 14, height: 14 },
+  // A site's few words are an address, not a name: the words' own weight.
+  site: { fontWeight: "400" },
 });

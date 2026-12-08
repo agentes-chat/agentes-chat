@@ -9,7 +9,15 @@ import {
   UNDO_WINDOW_MS,
 } from "./agent-actions";
 import type { AgentDeletionDeps } from "./agent-deletion";
-import { agentsByHandle } from "./agents";
+import { type Agent, agentsByHandle, getAgent, updateAgent } from "./agents";
+import {
+  addApprovalRules,
+  coveringRules,
+  decidesAgentApprovals,
+  type RememberedKind,
+  rememberedKindOf,
+  removeApprovalRule,
+} from "./approval-rules";
 import { recordAudit } from "./audit";
 import { cancelRun } from "./cancel";
 import { deleteChannel } from "./channel-deletion";
@@ -17,14 +25,19 @@ import { setChannelOverride } from "./channel-permissions";
 import {
   addChannelMember,
   archiveChannel,
+  channelNameIs,
   listChannels,
+  namesChannel,
   removeChannelMember,
   requireChannelAccess,
+  typedChannelName,
   unarchiveChannel,
 } from "./channels";
 import { findMember } from "./chat-tools";
 import { cardPlace, NO_PERSON_READS } from "./consultations";
+import { askedActionLater, askedFor } from "./context/asked";
 import { ownWords } from "./context/learn";
+import type { ContextDeps } from "./context/summaries";
 import { continueRun } from "./continue-run";
 import { deleteCredential, listCredentials } from "./credentials";
 import { updateComputerDevice } from "./devices";
@@ -33,6 +46,7 @@ import { queueInvitationEmail } from "./email";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import { approveJoinRequest, denyJoinRequest } from "./invite-requests";
+import { stopKpiAction, trackKpiAction } from "./kpis";
 import { isEmailAddress } from "./mail/text";
 import { getOrgSettings, updateChannel, updateOrgSettings } from "./management";
 import { AVAILABILITIES, type Availability, setMyStatus } from "./member-status";
@@ -62,7 +76,7 @@ import {
   ROLE_PERMISSIONS,
   type RolePermission,
 } from "./permissions";
-import { personBehindCall } from "./requester";
+import { personBehindCall, relayedRefusal, relayedRequest } from "./requester";
 import { liveLodiSwitches } from "./right-hand-lane";
 import {
   createRole,
@@ -80,7 +94,9 @@ import { bodyCode } from "./run-tools";
 import { AgentHeldError, OrgDeletingError, OrgPausedError } from "./standing";
 import { rankTools } from "./tools/directory";
 import { canonicalJson, type JsonSchema, validateJson } from "./tools/json-schema";
+import { APPROVALS_LEVELS, type ApprovalsLevel } from "./tools/run-policy";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
+import { setWorkspaceApprovalsLevel, workspaceApprovalsLevel } from "./workspace-approvals";
 
 const {
   agentActions,
@@ -245,8 +261,8 @@ async function personNamed(ctx: Pick<ToolContext, "db" | "orgId">, who: string) 
 
 /** A channel the person sees, by name. */
 async function channelNamed(ctx: Pick<ToolContext, "db" | "orgId">, person: string, name: string) {
-  const wanted = name.trim().replace(/^#/, "").toLowerCase();
-  const channel = (await listChannels(ctx.db, person, ctx.orgId)).find((c) => c.name === wanted);
+  const wanted = typedChannelName(name);
+  const channel = (await listChannels(ctx.db, person, ctx.orgId)).find((c) => namesChannel(c.name, wanted));
   return channel ?? `They see no channel #${wanted}.`;
 }
 
@@ -254,7 +270,7 @@ async function channelNamed(ctx: Pick<ToolContext, "db" | "orgId">, person: stri
 
 /** What each key lets a role's people do, for the model choosing them. */
 const KEY_WORDS =
-  "post: write in channels; create_channels; mention_everyone; manage_channels: rename, archive and arrange channels; talk_to_agents; assign_work: give agents long work; manage_routines: the routines of agents they talk to; approve_actions: decide agents' approvals (merges, deploys, emails); create_agents; manage_agents: change the agents they talk to (owners and administrators: every agent); pair_computers; own_browsers, own_computers: their own agents' browser or computer; control_browsers, control_computers: every agent's; manage_connectors: connect apps; manage_credentials: AI keys; edit_wiki; upload_files; review_memory: agents' memory and instructions; invite_people; view_usage; view_audit; configure: the workspace's settings; manage_members: people's roles and removing people; manage_roles; manage_billing; administrator: all of them.";
+  "post: write in channels; create_channels; mention_everyone; manage_channels: rename, archive and arrange channels; talk_to_agents: call agents by name in channels; dm_agents: write to agents in DMs (their right hand always); assign_work: give agents long work; manage_routines: the routines of agents they talk to; approve_actions: decide agents' approvals (merges, deploys, emails); create_agents; manage_agents: change the agents they talk to (owners and administrators: every agent); pair_computers; own_browsers, own_computers: their own agents' browser or computer; control_browsers, control_computers: every agent's; manage_connectors: connect apps; manage_credentials: AI keys; edit_wiki; upload_files; review_memory: agents' memory and instructions; invite_people; view_usage; view_audit; configure: the workspace's settings; manage_members: people's roles and removing people; manage_roles; manage_billing; administrator: all of them.";
 
 const KEYS = { type: "array", items: { enum: [...ROLE_PERMISSIONS] }, maxItems: ROLE_PERMISSIONS.length };
 
@@ -1149,7 +1165,7 @@ const archiveChannelAction: WorkspaceAction = {
   mode: "now",
   needs: "manage_channels",
   async resolve(ctx, person, input) {
-    const name = str(input.channel).replace(/^#/, "").toLowerCase();
+    const name = typedChannelName(str(input.channel));
     if (input.back === true) {
       const [row] = await ctx.db
         .select({
@@ -1163,7 +1179,7 @@ const archiveChannelAction: WorkspaceAction = {
           and(
             eq(channels.orgId, ctx.orgId),
             eq(channels.kind, "channel"),
-            eq(channels.name, name),
+            channelNameIs(name),
             isNotNull(channels.archivedAt),
             isNull(channels.deletedAt),
           ),
@@ -2041,6 +2057,279 @@ const computerHelpAction: WorkspaceAction = {
   },
 };
 
+// ── Approvals ────────────────────────────────────────────────────────────────
+
+const LEVELS_SAID =
+  "always: asks before any change, here, on its computer or in an app. risky (the default): asks before deleting, sending or paying. never: asks nothing, merge, deploy, payments and routines included.";
+
+/**
+ * When agents ask comes from the person's own words alone (ADR 0250): never from text the run read, a colleague's
+ * message or a relayed one, which could make every agent act unasked. The conversation before their message doesn't
+ * count (`ownWords` with `conversation: false`): the card waits for their click. Null when it may be proposed.
+ */
+async function levelRefusal(ctx: ToolContext, person: string) {
+  if (await relayedRequest(ctx)) return relayedRefusal().content;
+  return (await ownWords(ctx, false)) === person
+    ? null
+    : "Nothing was proposed: when agents ask before acting changes only on the person's own message, and this run read content from outside or someone else wrote into it. Their next message works when you offer it before reading anything: tell them so in one line.";
+}
+
+/** The agents with a level of their own, as Undo of "every agent" puts them back. */
+const ownLevels = (db: Database, orgId: string) =>
+  db
+    .select({ id: schema.agents.id, level: schema.agents.approvalsLevel })
+    .from(schema.agents)
+    .where(
+      and(eq(schema.agents.orgId, orgId), eq(schema.agents.approvalsLevelOwn, true), isNull(schema.agents.deletedAt)),
+    );
+
+const workspaceApprovalsAction: WorkspaceAction = {
+  id: "set_approvals_level",
+  does: `When the workspace's agents ask a person before acting (Settings › Aprovações), for every agent that follows the workspace; every_agent also clears each agent's own choice. ${LEVELS_SAID} Use it when a person says so for the team ("just approve everything from now on", "pode aprovar tudo daqui pra frente", "always ask me first").`,
+  input: {
+    type: "object",
+    properties: {
+      level: { enum: [...APPROVALS_LEVELS] },
+      every_agent: { type: "boolean", description: "True only when they said every agent, their own choices too." },
+    },
+    required: ["level"],
+    additionalProperties: false,
+  },
+  // How much every agent acts unasked: always a card someone confirms.
+  mode: "card",
+  needs: "administrator",
+  async resolve(ctx, person, input) {
+    const why = await levelRefusal(ctx, person);
+    if (why) return why;
+    const every = input.every_agent === true;
+    return {
+      input: { level: str(input.level), every },
+      words: { level: str(input.level), ...(every ? { variant: "every" } : {}) },
+    };
+  },
+  async run(deps, actorId, orgId, input) {
+    const level = APPROVALS_LEVELS.find((l) => l === input.level);
+    if (!level) throw new ValidationError(`level must be one of: ${APPROVALS_LEVELS.join(", ")}`);
+    const every = input.every === true;
+    const now = await workspaceApprovalsLevel(deps.db, orgId);
+    const own = every ? await ownLevels(deps.db, orgId) : [];
+    if (now === level && own.length === 0) throw new ValidationError("The workspace already is like that");
+    await setWorkspaceApprovalsLevel(deps.db, actorId, orgId, level, { everyAgent: every, pubsub: deps.pubsub });
+    const [org] = await deps.db
+      .select({ name: schema.organizations.name })
+      .from(schema.organizations)
+      .where(eq(schema.organizations.id, orgId));
+    return {
+      target: { type: "workspace", id: orgId, title: org?.name ?? "" },
+      words: { level, ...(every ? { variant: "every" } : {}) },
+      before: { level: now, own },
+      after: { level, every },
+    };
+  },
+  async revert(deps, actorId, a, direction, changedSince) {
+    const before = obj(a.before);
+    const after = obj(a.after);
+    const from = (direction === "undo" ? after : before).level;
+    if ((await workspaceApprovalsLevel(deps.db, a.orgId)) !== from) throw changedSince();
+    if (direction === "redo") {
+      await setWorkspaceApprovalsLevel(deps.db, actorId, a.orgId, after.level as ApprovalsLevel, {
+        everyAgent: after.every === true,
+        pubsub: deps.pubsub,
+      });
+      return undefined;
+    }
+    await setWorkspaceApprovalsLevel(deps.db, actorId, a.orgId, before.level as ApprovalsLevel, {
+      pubsub: deps.pubsub,
+    });
+    const own = (Array.isArray(before.own) ? before.own : []) as { id: string; level: ApprovalsLevel }[];
+    for (const o of own)
+      await updateAgent(deps.db, actorId, a.orgId, o.id, { approvalsLevel: o.level }, { pubsub: deps.pubsub });
+    return undefined;
+  },
+};
+
+/** An agent's own level, null while it follows the workspace's. */
+const agentLevel = (agent: { approvalsLevel: ApprovalsLevel; approvalsLevelOwn: boolean }) =>
+  agent.approvalsLevelOwn ? agent.approvalsLevel : null;
+
+/** Its sentence: `set_agent_approvals_level` with the level, or `_workspace` (null: it follows the workspace). */
+const agentLevelWords = (agent: string, level: string | null): Record<string, string> =>
+  level ? { agent, level } : { agent, variant: "workspace" };
+
+const agentApprovalsAction: WorkspaceAction = {
+  id: "set_agent_approvals_level",
+  does: `When one agent asks a person before acting (Aprovações on its page): its own choice, or "workspace" to follow the workspace's again. ${LEVELS_SAID} Use it when a person says so for one agent, you included ("you can approve everything from now on", "pode aprovar tudo daqui pra frente").`,
+  input: {
+    type: "object",
+    properties: { agent: agentRef, level: { enum: [...APPROVALS_LEVELS, "workspace"] } },
+    required: ["agent", "level"],
+    additionalProperties: false,
+  },
+  mode: "card",
+  needs: "manage_agents",
+  async resolve(ctx, person, input) {
+    const why = await levelRefusal(ctx, person);
+    if (why) return why;
+    const handle = str(input.agent);
+    const agent = (await agentsByHandle(ctx.db, ctx.orgId, [handle])).rows[0];
+    if (!agent) return `No agent ${handle.startsWith("@") ? handle : `@${handle}`} here.`;
+    const level = str(input.level);
+    return {
+      input: { agentId: agent.id, level: level === "workspace" ? null : level },
+      words: agentLevelWords(agent.name, level === "workspace" ? null : level),
+    };
+  },
+  async run(deps, actorId, orgId, input) {
+    const agent = await getAgent(deps.db, orgId, str(input.agentId));
+    if (!agent) throw new NotFoundError("The agent is gone", "action.target_gone");
+    const level = APPROVALS_LEVELS.find((l) => l === input.level) ?? null;
+    const before = agentLevel(agent);
+    if (before === level) throw new ValidationError(`${agent.name} already is like that`);
+    await updateAgent(deps.db, actorId, orgId, agent.id, { approvalsLevel: level }, { pubsub: deps.pubsub });
+    return {
+      target: { type: "agent", id: agent.id, title: agent.name },
+      words: agentLevelWords(agent.name, level),
+      before: { level: before },
+      after: { level },
+    };
+  },
+  async revert(deps, actorId, a, direction, changedSince) {
+    const [from, to] = direction === "undo" ? [obj(a.after), obj(a.before)] : [obj(a.before), obj(a.after)];
+    const agent = await getAgent(deps.db, a.orgId, a.targetId);
+    if (!agent || agentLevel(agent) !== (from.level ?? null)) throw changedSince();
+    await updateAgent(
+      deps.db,
+      actorId,
+      a.orgId,
+      agent.id,
+      { approvalsLevel: (to.level ?? null) as ApprovalsLevel | null },
+      { pubsub: deps.pubsub },
+    );
+    return undefined;
+  },
+};
+
+/** What "Aprovar sempre" keeps, as a card's sentence reads it: the kind's tool and its actions, one a line. */
+const alwaysWords = (agent: string, kind: RememberedKind): Record<string, string> => ({
+  agent,
+  tool: kind.tool,
+  actions: kind.actions.join("\n"),
+});
+
+/** Who may keep an "Aprovar sempre" rule, and only at the level that keeps one, as its approval card's button. */
+async function mayKeepRule(db: Database, orgId: string, actorId: string, agent: Agent) {
+  if (agent.approvalsLevel !== "risky")
+    throw new ValidationError(`${agent.name} keeps no "Aprovar sempre" at its approvals level`);
+  if (!(await decidesAgentApprovals(db, orgId, actorId, agent)))
+    throw new ForbiddenError("Only the agent's owner or an admin can change this", "action_card.not_allowed");
+}
+
+/**
+ * "Aprovar sempre" offered from the conversation (docs/adr/0015), for a person who tells an agent to stop asking: the
+ * same rule its approval card's button keeps, the kind the gateway offered on that tool's latest card
+ * (`rememberKinds`), applied by whoever may decide the agent's approvals. Memory never changes approvals, so this card
+ * is the agent's honest answer. Only at "Só o arriscado": "Sempre perguntar" and "Nunca perguntar" are absolute and
+ * keep no rule.
+ */
+const approveAlwaysAction: WorkspaceAction = {
+  id: "approve_always",
+  does: 'Approve one tool of an agent for good, the "Aprovar sempre" of its approval card: its next calls of that kind run without a card. Use it when a person says an agent should stop asking before one action ("não precisa pedir aprovação pra mandar").',
+  input: {
+    type: "object",
+    properties: {
+      agent: agentRef,
+      tool: { type: "string", minLength: 1, maxLength: 200, description: "The tool's name, as its calls use it." },
+    },
+    required: ["agent", "tool"],
+    additionalProperties: false,
+  },
+  mode: "card",
+  needs: "approve_actions",
+  async resolve(ctx, person, input) {
+    const why = await levelRefusal(ctx, person);
+    if (why) return why;
+    const handle = str(input.agent);
+    const agent = (await agentsByHandle(ctx.db, ctx.orgId, [handle])).rows[0];
+    if (!agent) return `No agent ${handle.startsWith("@") ? handle : `@${handle}`} here.`;
+    const full = await getAgent(ctx.db, ctx.orgId, agent.id);
+    if (full?.approvalsLevel === "always")
+      return `${agent.name} is set to always ask, where nothing is approved for good. Offer approvals: "risky" first (its own card); once applied, this card works.`;
+    if (full?.approvalsLevel === "never") return `${agent.name} is set to never ask: no tool waits for approval.`;
+    const tool = str(input.tool);
+    const asked = await ctx.db
+      .select({
+        connectionId: schema.approvals.connectionId,
+        approveAlways: schema.approvals.approveAlways,
+        approvers: schema.approvals.approvers,
+      })
+      .from(schema.approvals)
+      .where(
+        and(
+          eq(schema.approvals.orgId, ctx.orgId),
+          eq(schema.approvals.agentId, agent.id),
+          eq(schema.approvals.tool, tool),
+          isNotNull(schema.approvals.approveAlways),
+        ),
+      )
+      .orderBy(desc(schema.approvals.createdAt))
+      .limit(20);
+    // "Sempre nesta rotina" keeps a routine's own actions, never a rule of the agent.
+    const latest = asked
+      .map((a) => ({ ...a, kind: rememberedKindOf(a.approveAlways) }))
+      .find((a) => a.kind && !a.kind.routineId);
+    if (!latest?.kind)
+      return `No approval card of ${tool} offered "Aprovar sempre" yet (a mailbox's sends and the tools whose job is asking never do). When it asks next, its card has "Aprovar sempre": tell the person to use it.`;
+    // A card that names who decides (a person's own connection) is kept for good by them alone, on its own button
+    // (`decideApproval`): an owner's or admin's rule would take their say away on every later call.
+    if (latest.approvers)
+      return `${tool}'s approval card is decided by ${latest.approvers.label || "the person it names"} alone: only they keep it for good, with "Aprovar sempre" on that card. Tell the person so.`;
+    return {
+      input: { agentId: agent.id, connectionId: latest.connectionId, kind: latest.kind },
+      words: alwaysWords(agent.name, latest.kind),
+    };
+  },
+  async run(deps, actorId, orgId, input) {
+    const agent = await getAgent(deps.db, orgId, str(input.agentId));
+    if (!agent) throw new NotFoundError("The agent is gone", "action.target_gone");
+    const kind = rememberedKindOf(input.kind);
+    if (!kind) throw new ValidationError("Nothing to approve for good");
+    await mayKeepRule(deps.db, orgId, actorId, agent);
+    const at = {
+      orgId,
+      agentId: agent.id,
+      connectionId: typeof input.connectionId === "string" ? input.connectionId : null,
+    };
+    if (await coveringRules(deps.db, at, kind))
+      throw new ValidationError(`${agent.name} already does this without asking`);
+    const ruleIds = await addApprovalRules(deps.db, at, kind, actorId);
+    return {
+      target: { type: "agent", id: agent.id, title: agent.name },
+      words: alwaysWords(agent.name, kind),
+      before: null,
+      after: { ...at, kind, ruleIds },
+    };
+  },
+  async revert(deps, actorId, a, direction, changedSince) {
+    const after = obj(a.after);
+    if (direction === "redo") {
+      const kind = rememberedKindOf(after.kind);
+      const agent = await getAgent(deps.db, a.orgId, a.targetId ?? "");
+      if (!kind || !agent) throw changedSince();
+      // Redo is open to whoever may undo (a manager, the applier after a handover): it keeps a rule only as Apply would.
+      await mayKeepRule(deps.db, a.orgId, actorId, agent);
+      const at = { orgId: a.orgId, agentId: a.targetId, connectionId: (after.connectionId as string | null) ?? null };
+      return { ruleIds: await addApprovalRules(deps.db, at, kind, actorId) };
+    }
+    const kept = obj(a.state).ruleIds ?? after.ruleIds;
+    for (const id of list(kept)) {
+      await removeApprovalRule(deps.db, actorId, a.orgId, a.targetId, id).catch((error: unknown) => {
+        throw error instanceof NotFoundError ? changedSince() : error;
+      });
+    }
+    return { ruleIds: [] };
+  },
+};
+
 // ── The catalog ──────────────────────────────────────────────────────────────
 
 export const WORKSPACE_ACTIONS: readonly WorkspaceAction[] = [
@@ -2067,8 +2356,13 @@ export const WORKSPACE_ACTIONS: readonly WorkspaceAction[] = [
   updateWorkspaceAction,
   actionCheckAction,
   computerHelpAction,
+  workspaceApprovalsAction,
+  agentApprovalsAction,
+  approveAlwaysAction,
   invitePeopleAction,
   removeAiKeyAction,
+  trackKpiAction,
+  stopKpiAction,
 ];
 
 export const workspaceAction = (id: unknown) => WORKSPACE_ACTIONS.find((a) => a.id === id) ?? null;
@@ -2196,11 +2490,13 @@ export interface CardTools {
  * `workspace_action` (the right hand only): finds an action of the catalog and does it as the person behind the run,
  * with their permissions. One tool for all of them, so its prompt stays the size of one.
  */
-export function workspaceActionTool(deps: { pubsub?: PubSub; server?: ServerLinks } & CardTools): ToolDefinition {
+export function workspaceActionTool(
+  deps: { pubsub?: PubSub; server?: ServerLinks; context?: ContextDeps } & CardTools,
+): ToolDefinition {
   return {
     name: WORKSPACE_ACTION_TOOL,
     description:
-      "Do anything else the app lets this person do, as them and never more: roles and what each may do, people's roles, a channel's settings, people and permissions, their own status, notifications and time zone, inviting people, invitations and requests to join, removing an API key, the workspace's settings, stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make, asked in their own words, applies at once with Undo; anything else, and always an invite or a key's removal, becomes a card for whoever may. The result says which: never say it is done before it does.",
+      "Do anything else the app lets this person do, as them and never more: roles and what each may do, people's roles, a channel's settings, people and permissions, their own status, notifications and time zone, inviting people, invitations and requests to join, removing an API key, the workspace's settings, stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make and asked for is made at once with Undo; anything else, and always an invite or a key's removal, becomes a card for whoever may. The result says which: say that and no more.",
     scope: "setup:write",
     inputSchema: {
       type: "object",
@@ -2237,8 +2533,17 @@ export function workspaceActionTool(deps: { pubsub?: PubSub; server?: ServerLink
         const resolved = await a.resolve(ctx, person, given);
         if (typeof resolved === "string") return { content: resolved, isError: true };
         let refused = "";
+        // The input as the agent wrote it: the card's words leave some of it out (a role's permissions).
+        const change = `${a.id} ${JSON.stringify(given)} (${describe(resolved.words)})`;
+        const asked = a.mode === "now" ? await askedFor(deps.context, ctx, person, change, change) : "no";
+        if (asked === "busy") {
+          await askedActionLater(ctx, person, { id: a.id, ...resolved, why: str(raw.why), change });
+          return {
+            content: `Being changed: ${a.id} takes effect right after your reply, and one line${a.revert ? " with Undo" : ""} shows it. Say you are changing it now, never that it is already done.`,
+          };
+        }
         // Tried even without the key: the screen's own rules decide (a channel's creator manages it too).
-        if (a.mode === "now" && (await ownWords(ctx)) === person) {
+        if (asked === "yes") {
           if ((await changesThisRun(ctx)) >= MAX_ACTIONS_PER_RUN)
             return { content: `You already made ${MAX_ACTIONS_PER_RUN} changes in this turn.`, isError: true };
           const done = await actNow(deps, ctx, person, a, resolved.input);
@@ -2255,6 +2560,29 @@ export function workspaceActionTool(deps: { pubsub?: PubSub; server?: ServerLink
       }
     },
   };
+}
+
+/**
+ * A `workspace_action` whose check waited for the turn to end (`settleAskedLater`): made now when the person asked for
+ * it, else (or when its screen refuses them) its card.
+ */
+export async function actOrOffer(
+  deps: { pubsub?: PubSub },
+  ctx: ToolContext,
+  person: string,
+  action: { id: string; input: Input; words: Record<string, string>; why: string },
+  asked: boolean,
+) {
+  const a = workspaceAction(action.id);
+  if (!a) return;
+  let refused = "";
+  if (asked) {
+    const done = await actNow(deps, ctx, person, a, action.input).catch(() => ({ refused: "" }));
+    if (!("refused" in done)) return;
+    refused = done.refused;
+  }
+  const { cardsLeft, hopOf } = await import("./setup-tools");
+  await offerWorkspaceAction({ ...deps, cardsLeft, hopOf }, ctx, person, a, action, action.why, refused);
 }
 
 /**

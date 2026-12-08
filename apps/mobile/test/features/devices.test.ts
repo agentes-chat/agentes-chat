@@ -6,6 +6,7 @@ import { placeOf, subtitleOf } from "../../src/features/activity/logic";
 import {
   androidStage,
   audienceText,
+  computerPortrait,
   connectKindOf,
   deviceHref,
   deviceNoticeOf,
@@ -72,6 +73,12 @@ describe("a device's state, as its chip and the words after it", async () => {
     const dropped = statusView(t, { kind: "offline", lastSeenAt: AT, cause: "dropped" }, when);
     expect(dropped.label).toBe("Offline");
     expect(dropped.line).toStartWith("connection dropped at ");
+  });
+  test("a computer just gone reads Reconnecting, back by itself, with the spinner, never offline", () => {
+    const maintenance = { kind: "reconnecting", since: AT, eta: null, detail: null, away: true };
+    const v = statusView(t, { kind: "moving", since: AT, maintenance }, when);
+    expect([v.label, v.icon, v.line]).toEqual(["Reconnecting", "spin", "Reconnecting… back in a few minutes"]);
+    expect(computerPortrait({ os: "darwin", status: { kind: "moving", since: AT, maintenance } }).state).toBe("online");
   });
 });
 
@@ -304,4 +311,14 @@ test("a folder an agent waits for on my computer: its card says No from here, ne
   expect(card).toContain('label={t("devices.notice.no")}');
   expect(card).toContain("refuse.mutate(");
   expect(card).not.toMatch(/allow/i);
+});
+
+test("a simulator's screen: Start or Shut down from the shared choice, its toast, the computer's refusal in words", () => {
+  const source = readFileSync(join(import.meta.dir, "../../src/features/devices/PhoneScreen.tsx"), "utf8");
+  expect(source).toContain("const powers = powerChoice(p);");
+  expect(source).toContain("api.devices.powerPhone(orgId, v.id, v.on)");
+  expect(source).toContain('t(powers === "start" ? "devices.power.start" : "devices.power.stop")');
+  expect(source).toContain("disabled={power.isPending}");
+  expect(source).toContain('t(on ? "devices.power.starting" : "devices.power.stopped", { name: p.name })');
+  expect(source).toMatch(/onError: \(err\) => toast\(\{ title: errorText\(t, err\)/);
 });

@@ -171,10 +171,11 @@ describe("timeline", () => {
     expect(runAround("mid", true, true)).toBe("solo");
   });
 
-  test("my row takes its place in the run: the bubble's corners and the time under the run's last", async () => {
+  test("my row takes its place in the run: one bubble shape, the time under the run's last", async () => {
     expect(chatScreenSource()).toContain("run={runPosition(item.grouped, item.continued ?? false)}");
     const row = await source("features/chat/MessageRow.tsx");
-    expect(row).toContain("BUBBLE_RUN[run]");
+    expect(row).toContain("MY_BUBBLE_CORNERS,");
+    expect(row).toContain("THEIR_BUBBLE_CORNERS,");
     expect(row).toContain('(run === "end" || run === "solo")');
   });
 
@@ -367,7 +368,7 @@ describe("working line", () => {
     expect(activitySentence(t, workingEntries([], [], name, typing("u1"), personName))).toBe("Marina está digitando…");
   });
 
-  test("someone recording a voice message joins the line as on the web: last, with their own mark and faces", async () => {
+  test("someone recording a voice message joins the people's sentence as on the web: last, after who types", async () => {
     const [pt, en] = await Promise.all([translator("pt-BR"), translator("en")]);
     const people: Record<string, string> = { u1: "Marina", u2: "Rui", u3: "Gabi" };
     const personName = (id: string) => people[id];
@@ -394,9 +395,14 @@ describe("working line", () => {
   test("the line draws the bars where the dots are, each verb with its own mark beside the other, nothing empty before them", async () => {
     const lines = await source("features/chat/LiveRows.tsx");
     const line = lines.slice(lines.indexOf("export function WorkingLine("), lines.indexOf("type LinePiece"));
-    expect(line).toContain(
-      "{lead || !someoneTypes(entries) || bothAtIt(entries) ? null : <TypingDots color={c.muted} />}",
-    );
+    // The agents' line holds agents alone: no dots, no person's face, nobody typing beside them.
+    expect(line).not.toContain("TypingDots");
+    expect(line).not.toContain("typing");
+    expect(line).toContain("const entries = workingEntries(runs, consults, agentName);");
+    // People typing or recording are their own line above the composer: their mark and words, no faces.
+    const typers = lines.slice(lines.indexOf("export function TypingLine("), lines.indexOf("// The phrase turns"));
+    expect(typers).toContain("{someoneTypes(entries) && !bothAtIt(entries) ? <TypingDots color={c.muted} /> : null}");
+    expect(typers).not.toContain("Face");
     // A bare line on the conversation's ground: no glass pill, no band sweeping behind it, the faces' plates the
     // ground's own color.
     expect(line).not.toContain("<Dither");
@@ -408,8 +414,8 @@ describe("working line", () => {
     expect(askLines).not.toContain("glassSolid");
     expect(askLines).not.toContain("<Sky");
     expect(line).toContain("{faces.length > 0 ? (");
-    expect(line).toContain('faces={{ typing: groupFaces("typing"), voice: groupFaces("recordingVoice") }}');
     const words = lines.slice(lines.indexOf("function BarWords("), lines.indexOf("function TypingDots("));
+    expect(words).not.toContain("faces");
     expect(words).toContain("<RecordingBars color={c.muted} />");
     expect(words).toContain("<TypingDots color={c.muted} />");
     // Short of room, the second group takes a line of its own: every verb stays whole.
@@ -418,6 +424,25 @@ describe("working line", () => {
     const bars = lines.slice(lines.indexOf("function RecordingBars("), lines.indexOf("function TypingDots("));
     expect(bars).toContain("reduced ? still :");
     expect(lines).toContain("bar: { width: 3, height: 12, borderRadius: 1.5, opacity: 0.7 },");
+  });
+
+  test("opening any conversation tells the server, as the web does: its agent gets ready", async () => {
+    const data = (await source("features/chat/screen/useChatData.ts")).replace(/\s+/g, " ");
+    expect(data).toContain("if (focused && readable) connection?.sendOpen(channelId, threadId);");
+  });
+
+  test("the field focused and an agent picked after @ tell the server, as the web does: its computer may wake", async () => {
+    const data = (await source("features/chat/screen/useChatData.ts")).replace(/\s+/g, " ");
+    expect(data).toContain("connection?.sendIntent(channelId, threadId, signal, agentId)");
+    const send = (await source("features/chat/screen/useChatSend.tsx")).replace(/\s+/g, " ");
+    expect(send).toContain('onAgent={(agentId) => sendIntent("mention", agentId)}');
+    expect(send).toContain('const onFocusField = useCallback(() => sendIntent("focus"), [sendIntent]);');
+    const dock = (await source("features/chat/screen/ChatDock.tsx")).replace(/\s+/g, " ");
+    expect(dock).toContain("onFocusField={onFocusField}");
+    const picker = (await source("features/chat/MentionPicker.tsx")).replace(/\s+/g, " ");
+    expect(picker).toContain('if (o.type === "agent") onAgent?.(o.id); pick(o.handle);');
+    const field = (await source("ui/Composer.tsx")).replace(/\s+/g, " ");
+    expect(field).toContain("setFocused(true); onFocusField?.();");
   });
 
   test("the phone tells the conversation while it records (held or hands free, not paused) and while the take uploads", async () => {
@@ -578,12 +603,13 @@ describe("working line", () => {
     const atlas = run({ runId: "s", agentId: "atlas" });
     expect(barWords(en, workingEntries([ada], [], name), markName)[0]).toBe(markName("Ada"));
     expect(barWords(en, workingEntries([ada, atlas], [], name))[0]).toBe("Ada and Atlas are working…");
-    // Whoever does the work leads it with its face and its rings (`OrbitFace`, not the pixel orbit); the stack's small
-    // faces are the others.
+    // Whoever does the work leads it with its face in its aura (`AgentFace` at work, not the pixel orbit); the stack's
+    // small faces are the others.
     const lines = await source("features/chat/LiveRows.tsx");
     const line = lines.slice(lines.indexOf("export function WorkingLine("), lines.indexOf("type LinePiece"));
-    expect(line).toContain("const faces = barFaces(entries).filter((e) => e !== lead);");
-    expect(line).toContain("<OrbitFace ");
+    expect(line).toContain("const faces = talk ? [] : barFaces(entries).filter((e) => e !== lead);");
+    expect(line).toContain("const leadFace = talk ? TALK_FACE : LEAD_FACE;");
+    expect(line).toContain("auraSize={leadFace}");
     expect(line).not.toContain("PixelOrbit");
   });
 
@@ -601,17 +627,20 @@ describe("working line", () => {
     expect(awayRun(both, [ada, atlas])).toBeUndefined();
     expect(lineStops(both, [ada, atlas], () => true)).toEqual([]);
     // The step takes its own width, so its time follows the words instead of floating after a fixed gap; short of room
-    // it gives way first. The name is never cut: no line cap, no width cap, it wraps.
+    // it gives way first. The name keeps its width on one line (up to half the line, then "…"): a share of the step's
+    // shrinking wrapped it onto a second line and back as the step turned.
     const lines = await source("features/chat/LiveRows.tsx");
     expect(lines).toContain("barStep: { flexShrink: 1000, minWidth: 0 },");
-    expect(lines).toContain("awayName: { flexShrink: 1 },");
+    expect(lines).toContain('awayName: { flexShrink: 0, maxWidth: "50%" },');
     const away = lines.slice(lines.indexOf("function AwayStep("), lines.indexOf("const TURN"));
-    expect(away.slice(0, away.indexOf("{name}"))).not.toContain("numberOfLines");
+    expect(away.slice(0, away.indexOf("{name}"))).toContain("numberOfLines={1}");
     // No "Ver": no row to go back to while it works. "Parar", the word, is the one stop: the composer keeps only its send.
     const line = lines.slice(lines.indexOf("export function WorkingLine("), lines.indexOf("type LinePiece"));
     expect(line).not.toContain("seeable");
     expect(line).toContain("const stopHere = stop?.runs ?? [];");
-    expect(line).toContain('<LineStop runs={stopHere} onStop={stop.onStop} place="word" />');
+    expect(line).toContain(
+      '<LineStop runs={stopHere} onStop={stop.onStop} place="word" variant={talk ? "small" : "caption"} />',
+    );
     const screen = chatScreenSource();
     expect(screen).toContain("const busy = busyRuns.length > 0;");
     expect(screen).toContain("const working = useMemo<ComposerWorking | null>(() => (busy ? {} : null), [busy]);");
@@ -952,6 +981,37 @@ describe("an agent's question (ask_user)", () => {
     expect(hidesBody(message({ id: "a2", author: { type: "agent", id: "dev" }, meta: { actionCard: connect } }))).toBe(
       false,
     );
+    // Why an agent gave no answer (`tellNoReply`): the card is only "Open", the explanation is the message's words.
+    const noReply = { kind: "open_page", forUserId: null, params: { page: "agent", agentId: "ada", why: "" } };
+    expect(
+      hidesBody(
+        message({
+          id: "a4",
+          author: { type: "agent", id: "lodi" },
+          body: "Your messages got no answer today.",
+          meta: { actionCard: noReply, bodyCode: "no_reply_mention_only" },
+        }),
+      ),
+    ).toBe(false);
+    // An Open card with its own line says it all: its fallback ("Open a screen") isn't printed above it.
+    const opens = { ...noReply, params: { page: "roles", why: "Os cargos." } };
+    expect(hidesBody(message({ id: "a5", author: { type: "agent", id: "lodi" }, meta: { actionCard: opens } }))).toBe(
+      true,
+    );
+    // A rule card asks its question whole, for one rule as for instructions that disagree.
+    const rule = (key: string) => ({
+      kind: "rule_choice",
+      forUserId: null,
+      proposalIds: ["p1"],
+      choices: [
+        { key, accept: ["p1"], agentIds: [] },
+        { key: key === "line" ? "line" : "just", accept: [], agentIds: ["ada"] },
+      ],
+    });
+    const ruleRow = (key: string) =>
+      message({ id: "a6", author: { type: "agent", id: "lodi" }, meta: { actionCard: rule(key) } });
+    expect(hidesBody(ruleRow("all"))).toBe(true);
+    expect(hidesBody(ruleRow("line"))).toBe(true);
     // A stretch's pause card says who stopped and why itself (ADR 0089).
     const paused = { kind: "stretch_paused", state: "paused", reason: "runs", limit: 50, agentIds: ["ada"] };
     expect(hidesBody(message({ id: "a3", author: { type: "agent", id: "dev" }, meta: { actionCard: paused } }))).toBe(
@@ -1297,14 +1357,19 @@ describe("automatic lines (notices) and fast replies", () => {
     expect(aboutFits(600, 0, 180)).toBe(false);
   });
 
-  test("the dock's line measures its sentence off the line, so a name never gives way to her words; 44 points to touch", async () => {
+  test("the dock's line measures its sentence off the line, so a name never gives way to her words; a finger's target to touch", async () => {
     const src = await source("features/chat/Returns.tsx");
     // The visible sentence shrinks its name to make room: measured there, her words would stay once shown (a canceled
     // return's next one would read "… retorna às 00:50 · …"). An unseen copy, out of the row, says its own width.
     expect(src).toContain("<View style={styles.said}>{pieces}</View>");
     expect(src).toMatch(/style=\{\[styles\.said, styles\.measure\]\}[^>]*onLayout=\{\(e\) => setSaid\(/);
     expect(src.match(/setSaid\(/g)?.length).toBe(1);
-    expect(src).toContain("hitSlop={{ top: 8, bottom: 8 }}");
+    // The 28-point line grown to a finger's target (`TOUCH`): 8 above and below for iOS's 44, as before, and 10 for
+    // Android's 48, the whole of its dock's row.
+    expect(src).toContain("hitSlop={{ top: (TOUCH - 28) / 2, bottom: (TOUCH - 28) / 2 }}");
+    expect(await source("ui/rhythm.ts")).toContain(
+      "export const TOUCH_OF: Readonly<Record<OS, number>> = { ios: 44, android: 48 };",
+    );
   });
 
   test("a wait's result names the agent that waited, and opens nothing written for the agent", () => {

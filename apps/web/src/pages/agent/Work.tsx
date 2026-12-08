@@ -18,6 +18,13 @@ import { ownSignInName } from "@agenteschat/client/lib/ai-accounts";
 import { effortOf } from "@agenteschat/client/lib/brain-advanced";
 import { computerNameOf, setupPortrait, WORKSPACE_COMPUTER_KIND } from "@agenteschat/client/lib/computer";
 import {
+  LEGACY_MOVE,
+  maintenanceLine,
+  maintenanceNamed,
+  maintenanceOf,
+  maintenanceShort,
+} from "@agenteschat/client/lib/computer-maintenance";
+import {
   allowsInApp,
   commandInReason,
   computerKind,
@@ -58,6 +65,7 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NO_COMPUTER, useNoComputer } from "@/components/AgentComputer";
 import { usePlanHold } from "@/components/ai/plan-hold";
+import { SiteIcon } from "@/components/browser/SiteIcon";
 import { useConnectAi } from "@/components/connect-ai-context";
 import { ToolOffWayOut, useToolOneClick } from "@/components/devices/ToolOneClick";
 import { CommandBlock } from "@/components/machine-bits";
@@ -319,9 +327,11 @@ export function WorkCard({
       {machine && !machine.online && kind !== "model" && (
         <SettingNote icon="pause">
           {machineRow?.moving
-            ? t("machines.moving.named", {
-                computer: computerNameOf(t, org.name, machine.name, isPersonal(org)),
-              })
+            ? maintenanceNamed(
+                t,
+                maintenanceOf(machineRow) ?? LEGACY_MOVE,
+                computerNameOf(t, org.name, machine.name, isPersonal(org)),
+              )
             : edition === "cloud"
               ? t("agentPage.work.offlineCloud", {
                   ...g,
@@ -342,8 +352,7 @@ export function WorkCard({
 
 /**
  * The agent may use apps on its desktop, and its Linux computer says what that still lacks there (ADR 0062):
- * the computer's own words, with the command in them to copy. Mac and Windows computers never have it, which
- * their own page says.
+ * the computer's own words, with the command in them to copy. Mac and Windows computers never have it.
  */
 function DesktopUseNote({ machine: m }: { machine: Machine }) {
   const { t } = useTranslation();
@@ -429,6 +438,8 @@ export function BrowserSteps({ computer, machineId }: { computer: string; machin
       </p>
     </div>
   );
+  // The app's menu item on that computer names it by its kind: "This Mac settings", "This PC settings" (ADR 0265).
+  const device = row ? { device: t(`machines.thisMac.device.${computerKind(row.os)}`) } : {};
   const bar = (hit?: boolean) => (
     <div className="brw-mbar">
       <span />
@@ -457,13 +468,13 @@ export function BrowserSteps({ computer, machineId }: { computer: string; machin
               <div className="brw-mmenu">
                 <span>{t("agentPage.work.steps.menuOpen")}</span>
                 <hr />
-                <span data-hl>{t("agentPage.work.steps.menuPrefs")}</span>
+                <span data-hl>{t("agentPage.work.steps.menuPrefs", device)}</span>
                 <span>{t("agentPage.work.steps.menuPause")}</span>
                 <hr />
                 <span>{t("agentPage.work.steps.menuQuit")}</span>
               </div>
             </>,
-            t("agentPage.work.steps.two"),
+            t("agentPage.work.steps.two", device),
           )}
           {step(
             3,
@@ -606,14 +617,16 @@ function ComputerForm({ onClose }: { onClose: () => void }) {
       ...(brain !== "model" && !has(id, brain)
         ? [t("agentPage.work.computer.alsoBrain", { brain: t(`brain.card.${brain}`) })]
         : []),
-      ...(m && !m.online ? [m.moving ? t("machines.moving.line") : t("agentPage.work.computer.alsoOffline", g)] : []),
+      ...(m && !m.online
+        ? [m.moving ? maintenanceLine(t, maintenanceOf(m) ?? LEGACY_MOVE) : t("agentPage.work.computer.alsoOffline", g)]
+        : []),
     ];
   };
   const status = (m: Machine) =>
     m.online
       ? t("agentPage.work.computer.online")
       : m.moving
-        ? t("machines.moving.short")
+        ? maintenanceShort(t, maintenanceOf(m) ?? LEGACY_MOVE)
         : t("agentPage.work.computer.offline");
   const chosen = pickable.find((m) => m.id === choice);
   const use = async () => {
@@ -659,7 +672,6 @@ function ComputerForm({ onClose }: { onClose: () => void }) {
       title={t("agentPage.work.computer.title", g)}
       description={t("agentPage.work.computer.sub", g)}
       closeLabel={t("common.close")}
-      width={640}
       className="agp-wdlg"
     >
       <Locked when={busy}>
@@ -848,7 +860,6 @@ function BrowserForm({ onClose }: { onClose: () => void }) {
       title={t("agentPage.work.browserDialog.title", g)}
       description={t("agentPage.work.browserDialog.sub")}
       closeLabel={t("common.close")}
-      width={720}
       className="agp-wdlg"
     >
       <Locked when={busy}>
@@ -887,7 +898,7 @@ function BrowserForm({ onClose }: { onClose: () => void }) {
               <div className="brw-sites">
                 {sites.map((d) => (
                   <span key={d} className="brw-site">
-                    <Icon name="globe" size={14} />
+                    <SiteIcon host={d.replace(/^\*\./, "")} fallback={<Icon name="globe" size={14} />} />
                     {d}
                     <button
                       type="button"

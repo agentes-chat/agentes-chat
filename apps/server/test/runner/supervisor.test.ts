@@ -21,6 +21,8 @@ import {
   type RunnerFrame,
   type ServerFrame,
   SHARED_LOGIN_OFF,
+  SHARED_LOGIN_SETTLE_MS,
+  SHARED_LOGIN_STARTING,
 } from "@agenteschat/adapters/machine-protocol";
 import { sealSecret, secretAad, vaultAad } from "@agenteschat/adapters/secret-box";
 import { AccountBrains, type AccountBrainsOptions } from "../../runner/account-brains";
@@ -2878,7 +2880,7 @@ test.if(posix)(
 );
 
 /** A system-mode daemon of Ana's with the login's switch on, its self-check answered by the test. */
-function sharedLoginDaemon() {
+function sharedLoginDaemon(over: Partial<ConstructorParameters<typeof RunnerDaemon>[0]> = {}) {
   const home = newHome();
   const ws = tempDir("root-ws-");
   dirs.push(ws);
@@ -2929,6 +2931,7 @@ function sharedLoginDaemon() {
       carry: () => {},
     },
     selfCheck: () => new Promise((resolve) => checks.push(resolve)),
+    ...over,
   });
   const hellos = () => sockets.flatMap((s) => s.of("hello")) as { claudeLoginMethods?: string[] }[];
   const lists = (method: boolean) =>
@@ -3032,6 +3035,38 @@ test.if(posix)(
       expect(keep).toHaveBeenLastCalledWith(SHARED_LOGIN, undefined, ANA.id);
     } finally {
       keep.mockRestore();
+      await d.daemon.stop();
+    }
+  },
+  20_000,
+);
+
+test.if(posix)(
+  "just started, a turn on the shared login waits for the first check, and is told to come back while it settles",
+  async () => {
+    let now = 1_000_000;
+    const d = sharedLoginDaemon({ now: () => now });
+    const state = () => d.daemon.accounts.cliSharedState(SHARED_LOGIN);
+    const recheck = () => (d.daemon as unknown as { recheckSharedLogin(): Promise<void> }).recheckSharedLogin();
+    d.daemon.start();
+    try {
+      await waitFor(() => d.checks.length === 1);
+      expect(state()).toBe("starting");
+      // A turn's recheck waits for the check under way, and asks no other.
+      let waited = false;
+      const turn = recheck().then(() => {
+        waited = true;
+      });
+      await Bun.sleep(20);
+      expect(waited).toBe(false);
+      d.checks[0]?.("The Claude CLI didn't start as the sign-in's user");
+      await turn;
+      expect(d.checks).toHaveLength(1);
+      // Failed at a busy moment just after the start: still settling, then off once the window is over.
+      expect(state()).toBe("starting");
+      now += SHARED_LOGIN_SETTLE_MS;
+      expect(state()).toBe("off");
+    } finally {
       await d.daemon.stop();
     }
   },
@@ -3353,13 +3388,15 @@ test("the launch line: the agent's launcher, then this runner's worker with the 
   ]);
 });
 
-test.if(posix)("a worker's home: its agent's own, in a folder nobody else can list", () => {
+test.if(posix)("a worker's home: its agent's own, in a folder only root writes to", () => {
   const base = path.join(tempDir("worker-homes-"), "agents");
   dirs.push(path.dirname(base));
   const me: AgentUser = { id: ANA.id, user: "ag-a1b2c3d4", uid: process.getuid?.() ?? 0 };
   const dir = workerHome(base, me);
   expect(dir).toBe(path.join(base, "ag-a1b2c3d4"));
-  expect(statSync(base).mode & 0o777).toBe(0o711);
+  // Grok Build's sandbox binds every folder above its `GROK_HOME` and its turn's folder, both in this home: under a
+  // 0711 folder bubblewrap stops at "Can't mkdir parents for <home>: Permission denied".
+  expect(statSync(base).mode & 0o777).toBe(0o755);
   expect(statSync(dir).mode & 0o777).toBe(0o700);
   expect(statSync(dir).uid).toBe(me.uid);
   expect(workerHome(base, me)).toBe(dir);
@@ -4214,7 +4251,7 @@ function hosted(t: ReturnType<typeof setup>, over: Partial<AccountBrainsOptions>
   const stores = tempDir("stores-");
   dirs.push(stores);
   const log = path.join(stores, "spawns.log");
-  const state: { now: "ready" | "deferred" | "off" | "signed_out" } = { now: "ready" };
+  const state: { now: "ready" | "starting" | "deferred" | "off" | "signed_out" } = { now: "ready" };
   const usage: unknown[][] = [];
   const refused: string[] = [];
   const store = path.join(stores, SHARED_LOGIN);
@@ -4294,6 +4331,45 @@ test.if(posix)("a turn on a shared CLI login runs in root: its worker serves it,
 });
 
 test.if(posix)(
+  "a warm start on a shared CLI login starts its CLI in root, and the turn there takes it; the worker gets no request",
+  async () => {
+    const t = setup();
+    const h = hosted(t);
+    t.sup.boot();
+    t.sup.attach();
+    const first = handleRequest(h.ctx, hostedTurn(), scope().scope);
+    await waitFor(() => t.workers.length === 1);
+    const ana = t.last(ANA.id);
+    ana.hello();
+    const stop = answersAsWorker(ana, "/home/ag-a1b2c3d4/ana-a1b2c3d4");
+    await first;
+    const next = "0193aaaa-0000-7000-8000-0000000000f2";
+    const warm = (await handleRequest(
+      h.ctx,
+      {
+        op: "brain.warm",
+        kind: "claude_code",
+        session: { id: next, resume: false },
+        cwd: "",
+        account: SHARED_LOGIN,
+        agent: ANA,
+      } as unknown as MachineRequest,
+      scope().scope,
+    )) as { open: boolean; started: boolean };
+    expect(warm).toEqual({ open: true, started: true });
+    const out = (await handleRequest(
+      h.ctx,
+      hostedTurn({ runId: "run-00000002", session: { id: next, resume: false }, prompt: "there" }),
+      scope().scope,
+    )) as { final: { type: string; timings?: { warm?: boolean } } };
+    stop();
+    expect(out.final).toMatchObject({ type: "done", timings: { warm: true } });
+    expect(ana.of("request")).toHaveLength(0);
+    h.brains.brains.close();
+  },
+);
+
+test.if(posix)(
   "a self-check that waited for an agent's user: the turn makes this agent's, asks the check again, then runs",
   async () => {
     const t = setup();
@@ -4333,6 +4409,25 @@ test.if(posix)(
     expect(off.final).toEqual({ type: "error", code: "unsupported", message: SHARED_LOGIN_OFF, retryable: true });
     expect(rechecks).toBe(2);
     waits.brains.brains.close();
+
+    // Still settling after the check (the runner just restarted): the server is told to come back, not that it is off.
+    const t3 = setup();
+    const settling = hosted(t3, { recheck: async () => void rechecks++ });
+    t3.sup.boot();
+    t3.sup.attach();
+    settling.state.now = "starting";
+    const later = handleRequest(settling.ctx, hostedTurn(), scope().scope);
+    await waitFor(() => t3.workers.length === 1);
+    t3.last(ANA.id).hello();
+    const back = (await later) as { final: unknown };
+    expect(back.final).toEqual({
+      type: "error",
+      code: "unsupported",
+      message: SHARED_LOGIN_STARTING,
+      retryable: true,
+    });
+    expect(rechecks).toBe(3);
+    settling.brains.brains.close();
   },
 );
 

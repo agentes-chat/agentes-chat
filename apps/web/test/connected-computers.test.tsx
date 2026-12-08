@@ -210,6 +210,7 @@ describe("uploaded files in the Drive", () => {
         return Promise.reject(Object.assign(new Error("no"), { name: "NotSupportedError" }));
       }
       pause() {}
+      addEventListener() {}
       removeAttribute() {}
     } as unknown as typeof Audio;
     try {
@@ -678,7 +679,10 @@ describe("Configurações → Dispositivos (self-host)", () => {
     let menu = await openMenu(within(row("Notebook")).getByRole("button", { name: "Ações de Notebook" }));
     await click(within(menu).getByRole("menuitem", { name: "Renomear" }));
     const rename = screen().getByRole("dialog", { name: "Renomear o dispositivo" });
+    const saveRename = within(rename).getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
+    expect(saveRename.disabled).toBe(true);
     await type(within(rename).getByLabelText("Nome"), "Notebook do Walter");
+    expect(saveRename.disabled).toBe(false);
     await click(within(rename).getByRole("button", { name: "Salvar" }));
     await settle(4);
     expect(state.calls.find((c) => c.method === "devices.updateComputer")?.args).toEqual([
@@ -772,10 +776,44 @@ describe("an agent's folder request in the chat (ADR 0036 §8)", () => {
     await settle(10);
     const ask = document.querySelector('[data-message-id="m-ask"]') as HTMLElement;
     expect(ask.textContent).toContain("Ada pediu a pasta loja-v5 no MacBook do Walter. Esperando a resposta lá.");
-    expect(ask.querySelector(".machine-command__code")?.textContent).toBe(params.command);
+    // The command is the way without the app: folded.
+    const fold = ask.querySelector("details");
+    expect(fold?.open).toBe(false);
+    expect(fold?.querySelector("summary")?.textContent).toBe("Sem o app lá? Use o Terminal");
+    expect(fold?.querySelector(".machine-command__code")?.textContent).toBe(params.command);
     const ok = document.querySelector('[data-message-id="m-ok"]') as HTMLElement;
     expect(ok.textContent).toContain("Liberado: Ada já pode usar loja-v5 no MacBook do Walter");
     expect(ok.querySelector(".machine-command__code")).toBeNull();
+  });
+
+  test("a computer the agentes.chat app runs: Liberar no computador opens the request there, and no command", async () => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    const m = fakeMachinesOf.get(api)?.pair({ name: "MacBook do Walter", os: "darwin", folderPick: true }) as Machine;
+    const base = state.messages[0] as (typeof state.messages)[number];
+    state.messages.push({
+      ...base,
+      id: "m-ask",
+      threadId: null,
+      author: { type: "agent", id: ADA_ID },
+      body: "Ada asked for a folder.",
+      mentionedAgentIds: [],
+      meta: {
+        bodyCode: "machine_access_requested",
+        bodyParams: params,
+        machineAccess: { machineId: m.id, requestId: "0193aaaa-bbbb-7ccc-8ddd-eeeeffff0001" },
+      },
+      createdAt: new Date().toISOString(),
+    });
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(10);
+    const ask = document.querySelector('[data-message-id="m-ask"]') as HTMLElement;
+    expect(ask.querySelector(".machine-command__code")).toBeNull();
+    await act(async () => fireEvent.click(within(ask).getByRole("button", { name: "Liberar no computador" })));
+    await settle(4);
+    expect(state.calls.filter((c) => c.method === "machines.askFolder").map((c) => c.args)).toEqual([
+      [ORG_ID, m.id, { requestId: "0193aaaa-bbbb-7ccc-8ddd-eeeeffff0001" }],
+    ]);
   });
 
   test("the notice codes the chat knows", () => {
@@ -825,11 +863,27 @@ describe("the computer page: pause, folders and tools (ADR 0036)", () => {
 
   test("its facts start at the card's edge, under the portrait, whatever the portrait's width", async () => {
     await open();
-    expect(document.querySelector(".ac-card > .dv-facts")?.textContent).toContain("macOS");
+    expect(document.querySelector(".ac-card > details.ac-disclosure .dv-facts")?.textContent).toContain("macOS");
     const css = await Bun.file(new URL("../src/layout.css", import.meta.url).pathname).text();
     expect(css).toContain("\n.machine-page__facts {\n  display: flex;");
     // No indent past a portrait: a tower is half as wide as a laptop.
     expect(css).not.toMatch(/\.machine-page__facts\s*\{[^}]*padding/);
+  });
+
+  test("the Cloud's computer, Renomear computador: Salvar waits until the name is a new one", async () => {
+    const { state, m } = await open({ kind: "managed" });
+    const menu = await openMenu(screen().getByRole("button", { name: "Ações de MacBook do Walter" }));
+    await click(within(menu).getByRole("menuitem", { name: "Renomear" }));
+    const dialog = screen().getByRole("dialog", { name: "Renomear computador" });
+    const save = within(dialog).getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    await type(within(dialog).getByRole("textbox"), " MacBook do Walter ");
+    expect(save.disabled).toBe(true);
+    await type(within(dialog).getByRole("textbox"), "Mac do escritório");
+    expect(save.disabled).toBe(false);
+    await click(save);
+    await settle(4);
+    expect(state.calls.find((c) => c.method === "machines.rename")?.args).toEqual([ORG_ID, m.id, "Mac do escritório"]);
   });
 
   test("the pause set on the machine shows and goes away live", async () => {
@@ -945,14 +999,43 @@ describe("the computer page: pause, folders and tools (ADR 0036)", () => {
     expect(reduceCalls(state)).toEqual([[ORG_ID, m.id, { disableTool: "claude" }]]);
     expect((tools.querySelector('[data-tool="claude"]') as HTMLElement).textContent).toContain("Desligado");
 
-    // To grant: on the computer (the app), the terminal command as a fallback; no grant button.
+    // An app too old to pick a folder from here: on the computer (the app), the terminal command folded as the way
+    // without it; no grant button.
     expect(screen().queryByRole("button", { name: /^(Liberar|Ligar)/ })).toBeNull();
     const grant = screen().getByRole("region", { name: "Para liberar mais" });
-    expect(grant.textContent).toContain("abra o app do agentes.chat nele (Preferências → Pastas).");
-    expect(grant.textContent).toContain("Sem o app? No terminal do computador:");
-    expect(grant.querySelector(".machine-command__code")?.textContent).toBe(
+    expect(grant.textContent).toContain(
+      "abra o app do agentes.chat nele (Configurações\u00a0›\u00a0Este Mac\u00a0›\u00a0Pastas e ferramentas).",
+    );
+    const fold = grant.querySelector("details");
+    expect(fold?.open).toBe(false);
+    expect(fold?.querySelector("summary")?.textContent).toBe("Sem o app lá? Use o Terminal");
+    expect(fold?.querySelector(".machine-command__code")?.textContent).toBe(
       "agentes-runner folders allow <pasta> --agent <agente>",
     );
+  });
+
+  test("Liberar uma pasta: the app on the computer opens its folder picker there, and the card waits for the folder", async () => {
+    const { state, m, machines, socket } = await open({ folderPick: true });
+    const grant = screen().getByRole("region", { name: "Para liberar mais" });
+    expect(grant.textContent).toContain("O app do agentes.chat abre a escolha de pasta no");
+    // The command is for a computer without the app: none here.
+    expect(grant.querySelector("details")).toBeNull();
+    expect(grant.textContent).not.toContain("agentes-runner");
+    await click(within(grant).getByRole("button", { name: "Liberar uma pasta" }));
+    await settle(4);
+    expect(state.calls.filter((c) => c.method === "machines.askFolder").map((c) => c.args)).toEqual([
+      [ORG_ID, m.id, {}],
+    ]);
+    expect(within(grant).getByRole("status").textContent).toBe(`Esperando a escolha da pasta no ${m.name}`);
+    // The person there picks a folder already allowed (DOCS, for nobody yet): its agents change, not the count.
+    const folders = [
+      { path: LOJA, agents: [ADA_ID] },
+      { path: DOCS, agents: [ADA_ID] },
+    ];
+    machines.patch(m.id, { access: { ...(m.access as NonNullable<Machine["access"]>), folders } });
+    await act(async () => socket.push(orgEvent({ type: "machine.updated", machineId: m.id, access: true })));
+    await settle(4);
+    expect(within(grant).queryByRole("status")).toBeNull();
   });
 
   test("a Windows computer: what holds Codex there joins its ⓘ when it is less than MXC, never as a line", async () => {
@@ -1037,7 +1120,7 @@ describe("the computer page: pause, folders and tools (ADR 0036)", () => {
       return screen().getByRole("region", { name: "Para liberar mais" }).textContent;
     };
     expect(await grantText({ os: "windows", name: "PC da Ana" })).toContain(
-      "abra o app do agentes.chat nele (Preferências → Pastas).Sem o app? No terminal do computador:",
+      "abra o app do agentes.chat nele (Configurações\u00a0›\u00a0Este PC\u00a0›\u00a0Pastas e ferramentas).Sem o app lá? Use o Terminal",
     );
     const linux = await grantText({ os: "linux", name: "Servidor", mode: "system" });
     expect(linux).toContain("Liberar é no próprio computador, no Terminal dele, como administrador:");
@@ -1231,8 +1314,10 @@ describe("realtime: machines and agent computers", () => {
     expect(applyMachineEvent(qc, ORG_ID, { type: "machine.status", machineId: "m1", online: false } as never)).toBe(
       true,
     );
-    expect(qc.getQueryData<Machine[]>(keys.machines(ORG_ID))?.[0]?.online).toBe(false);
-    expect(qc.getQueryData<AgentComputer>(keys.computer(ORG_ID, ADA_ID))?.target).toMatchObject({ online: false });
+    // Gone: the server says whether it is reconnecting or offline, so both are asked again, never patched offline.
+    expect(qc.getQueryState(keys.machines(ORG_ID))?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(keys.computer(ORG_ID, ADA_ID))?.isInvalidated).toBe(true);
+    expect(qc.getQueryData<AgentComputer>(keys.computer(ORG_ID, ADA_ID))?.target).toMatchObject({ online: true });
     applyMachineEvent(qc, ORG_ID, { type: "machine.updated", machineId: "m1", name: "Sala 2" } as never);
     expect(qc.getQueryData<Machine[]>(keys.machines(ORG_ID))?.[0]?.name).toBe("Sala 2");
     expect(qc.getQueryData<AgentComputer>(keys.computer(ORG_ID, ADA_ID))?.target).toMatchObject({ name: "Sala 2" });
@@ -1290,7 +1375,7 @@ describe("realtime: machines and agent computers", () => {
 });
 
 describe("file helpers", () => {
-  test("previews only raster images, PDF and video", () => {
+  test("previews only raster images, PDF, video and HTML pages", () => {
     expect(previewKind("image/png")).toBe("image");
     expect(previewKind("video/mp4")).toBe("video");
     expect(previewKind("video/quicktime")).toBe("video");
@@ -1298,7 +1383,12 @@ describe("file helpers", () => {
     expect(previewKind("image/jpeg; charset=binary")).toBe("image");
     expect(previewKind("application/pdf")).toBe("pdf");
     expect(previewKind("image/svg+xml")).toBeNull();
-    expect(previewKind("text/html")).toBeNull();
+    expect(previewKind("text/html")).toBe("page");
+    expect(previewKind("text/html; charset=utf-8")).toBe("page");
+    // A generic type: the name says it is a page.
+    expect(previewKind("application/octet-stream", "painel.html")).toBe("page");
+    expect(previewKind("text/plain", "painel.HTM")).toBe("page");
+    expect(previewKind("text/plain", "notas.txt")).toBeNull();
     expect(previewKind("application/octet-stream")).toBeNull();
   });
 
