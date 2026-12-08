@@ -52,7 +52,7 @@ import { teamMemoryForPrompt } from "./context/tools";
 import { sha256 } from "./crypto";
 import { widgetRunContext } from "./dashboards/refresh-context";
 import { deviceRoster, osName, switchesOff } from "./device-resolve";
-import { isAgentOnlyDm } from "./dms";
+import { isAgentOnlyDm, personAgentDmKey } from "./dms";
 import { cutText, stringsOf } from "./format";
 import { githubRoutineEventText, isGitHubPrEvent } from "./git/github-routines";
 import { type AppAuthor, appAuthorOf } from "./integrations/author";
@@ -1134,7 +1134,17 @@ export async function buildRunContext(
     personNotes(db, run, trigger.authorUserId, { language: !background, style: !agentsDm }),
     originNotes(db, run.orgId, agent.id, run.channelId, history, trigger.authorUserId),
     handedHere,
-    options.team ? peopleHere(db, run.orgId, agent.id) : [],
+    // Whom the agent DMed for someone is marked only where that person reads the run alone: their own DM with it.
+    options.team
+      ? peopleHere(
+          db,
+          run.orgId,
+          agent.id,
+          trigger.authorUserId && channel.dmKey === personAgentDmKey(trigger.authorUserId, agent.id)
+            ? trigger.authorUserId
+            : null,
+        )
+      : [],
   ]);
   // One statement, three parts: what agents already did in this thread (or DM, or code session, where the CLIs' own
   // calls of work count too, ADR 0215 §7), this agent's own work in other conversations the requester is in, and,

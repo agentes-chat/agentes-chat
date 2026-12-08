@@ -133,10 +133,10 @@ const size = (r: ModelRequest) =>
  * on the Cloud), and the short map of the app every agent reads (`PRODUCT_TOUR`) adds 291 (52,755 on the Cloud), and
  * that a rule or memory never stops an approval card, only "Aprovar sempre" or the level a person applies
  * (`STOP_ASKING_LINE`, and a word of it on `remember`), adds about 300 (53,052 on the Cloud), and "# People here" (the
- * workspace's people by name and @handle, those the agent has a DM with marked, and who a "her" or "him" is) adds 271
- * for the one person of this workspace (53,288 on the Cloud); the ceiling leaves a little room above them.
+ * workspace's people by name and @handle, those the agent DMed for this person marked, and who a "her" or "him" is)
+ * adds 237 for the one person of this workspace (53,254 on the Cloud); the ceiling leaves a little room above them.
  */
-const OI_CEILING_CHARS = 53_381;
+const OI_CEILING_CHARS = 53_347;
 
 test("a DM 'oi' stays under the size ceiling", async () => {
   const [request] = await play(TURNS.find((t) => t.id === "greet-dm") as ScriptedTurn);

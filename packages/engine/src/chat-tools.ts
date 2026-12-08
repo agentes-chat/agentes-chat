@@ -151,6 +151,12 @@ export async function findMember(
   const first = (p: { name: string }) => plainName(firstName(p.name));
   const named = people.filter((p) => first(p) === q);
   if (named.length > 0) return named;
+  // An agent's name finds nobody by another spelling or a start: "Lodi" (an agent) never DMs "Lodiana".
+  const agents = await ctx.db
+    .select({ name: schema.agents.name, handle: schema.agents.handle })
+    .from(schema.agents)
+    .where(eq(schema.agents.orgId, ctx.orgId));
+  if (agents.some((a) => plainName(a.handle) === q || plainName(firstName(a.name)) === q)) return [];
   const sounds = people.filter((p) => looseName(firstName(p.name)) === loose);
   if (sounds.length > 0 || q.length < 4) return sounds;
   return people.filter((p) => first(p).startsWith(q));
