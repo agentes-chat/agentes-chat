@@ -11,6 +11,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  like,
   lt,
   ne,
   not,
@@ -26,6 +27,7 @@ import { workspaceSky } from "@agenteschat/ui/sky/accent";
 import { approvalTitleIn } from "../approval-wording";
 import { getApproval } from "../approvals";
 import { type ArtifactDeps, artifactFile, cleanFileName } from "../artifacts";
+import { runAuthorityById } from "../authority";
 import { markChannelRead } from "../dms";
 import { ForbiddenError, NotFoundError } from "../errors";
 import { isMediaAfterReply, mediaOf } from "../media";
@@ -35,14 +37,16 @@ import { fileIdsOf } from "../messages";
 import { notifyMessage, quietForPeople, waitsOnPerson } from "../notification-producers";
 import { getMembership } from "../organizations";
 import { enqueue } from "../outbox";
-import { personLocale } from "../requester";
+import { personLocale, routineCreatorOf } from "../requester";
 import { RIGHT_HAND } from "../right-hand";
 import { lodiFor, postFromLodi } from "../right-hand-proactive";
 import { surfaceApprovalText } from "./approval-offer";
 import { surfaceOn } from "./config";
-import { activeLinkOf, surfaceWorkspaces } from "./links";
+import { accountAmong, activeLinkOf, type SurfaceSpeaker, surfaceWorkspaces } from "./links";
 import { SURFACE_WINDOW_MS, unreadFor } from "./nudge";
 import { chartOfFile, chartPng, surfaceCharts } from "./pictures";
+import { surfaceReactionOn } from "./reactions";
+import type { SurfaceViewLink } from "./views";
 
 /**
  * What the right hand posts that goes out on the outside chat surface (ADR 0187) instead of an in-app notification:
@@ -62,6 +66,7 @@ const {
   channels,
   channelMembers,
   approvals,
+  verifications,
 } = schema;
 
 export const SURFACE_FALLBACK_MS = 5 * 60_000;
@@ -75,7 +80,11 @@ type CardKind = "question" | "approval" | "secret" | "block" | "poll" | "choices
 
 export interface SurfaceDeliveryView {
   id: string;
-  kind: "reply" | "linked" | "nudge";
+  /**
+   * `relay`: a reply row whose message the right hand sent a teammate when asked to reach their chat (§13).
+   * `reaction`: an agent reacted to the person's own message from the surface (`messageId`).
+   */
+  kind: "reply" | "linked" | "nudge" | "relay" | "reaction";
   linkId: string;
   externalId: string;
   /** The workspace the delivery is from, which a reply's may no longer be the one the link answers in. */
@@ -83,6 +92,13 @@ export interface SurfaceDeliveryView {
   orgName: string;
   /** How many workspaces the account can be answered in: past one, the service heads its message with `orgName`. */
   workspaces: number;
+  /**
+   * How many accounts the sender is linked to, and this delivery's account among them (null with one): past one, the
+   * service names the account beside the workspace, since a delivery may come from an account the sender isn't
+   * talking to now.
+   */
+  accounts: number;
+  account: SurfaceSpeaker | null;
   locale: string;
   createdAt: string;
   messageId: string | null;
@@ -103,8 +119,20 @@ export interface SurfaceDeliveryView {
    */
   approval: { id: string; title: string } | null;
   choices: string[] | null;
+  /**
+   * Links to pages of ours the right hand asked to send with this reply (`send_view_link`): each opens one view for
+   * the linked person, once, with no sign-in. Minted as the delivery is listed.
+   */
+  views: SurfaceViewLink[];
   /** A nudge's counts as listed (ADR 0234): what waits unread in the workspace, and how much of it blocks someone. */
   nudge: { unread: number; waiting: number } | null;
+  /** A relay's requester, by the name the workspace knows them by. */
+  relay: { from: string } | null;
+  /**
+   * A reaction's emoji as the agents' reaction on the person's message (`messageId`) is now, null when taken away, and
+   * the service's own id that message was posted with, when core has it.
+   */
+  reaction?: { emoji: string | null; inboundId: string | null };
 }
 
 /**
@@ -182,6 +210,13 @@ export async function surfaceConversation(
   return { userId: latest.userId, linkId: via.linkId };
 }
 
+/** Whether a person other than `userId` started the run, or created the routine it runs for. */
+export async function startedByAnother(db: Executor, orgId: string, runId: string, userId: string): Promise<boolean> {
+  const authority = await runAuthorityById(db, orgId, runId);
+  const starter = authority.personId ?? routineCreatorOf(authority);
+  return Boolean(starter && starter !== userId);
+}
+
 /**
  * Called by the message's `notifications.message` job: what a run of the right hand posts in the linked person's DM
  * with it becomes a delivery (and its fallback job) instead of an in-app notification, when it answers a surface turn
@@ -214,12 +249,24 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
     );
   if (!message?.runId || message.builtin !== RIGHT_HAND || message.channelKind !== "dm") return false;
   if (quietForPeople(message.meta) || isMediaAfterReply(message.meta)) return false;
+  // A message asked for the outside chat goes there only as its relay, whose row `queueSurfaceRelay` wrote: the app
+  // hears of it only if it isn't sent. One refused has no row and stays in the app, wherever the DM's talk was.
+  if (message.meta.surfaceRelay) {
+    const [row] = await db
+      .select({ id: surfaceDeliveries.id })
+      .from(surfaceDeliveries)
+      .where(and(eq(surfaceDeliveries.kind, "reply"), eq(surfaceDeliveries.messageId, message.id)));
+    return Boolean(row);
+  }
   const turn = await surfaceOfRun(db, orgId, message.runId);
   // Unprompted, a card stays in the app: a request that waits on the person keeps its own notice there, and an
   // action card or a no-AI line would arrive as words whose buttons the surface can't show.
   const card = waitsOnPerson(message.meta) || Boolean(message.meta.actionCard || message.meta.noAi);
   const place = turn ?? (card ? null : await surfaceConversation(db, orgId, message));
   if (!place) return false;
+  // Unprompted, never what a run another member started posts: their request reaches this chat only as a relay, with
+  // its rules and limits (`queueSurfaceRelay`). A run of this person's own, or one nobody is behind, goes as before.
+  if (!turn && (await startedByAnother(db, orgId, message.runId, place.userId))) return false;
   const [member] = await db
     .select({ id: channelMembers.id })
     .from(channelMembers)
@@ -245,10 +292,10 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
  * null for what answers no message: an unprompted one, which a run posted, or the line about a dropped voice note,
  * which none did. `listSurfaceDeliveries` tells the two apart by that.
  */
-async function insertReply(
+export async function insertReply(
   tx: Executor,
   input: { orgId: string; linkId: string; message: { id: string; createdAt: Date }; inReplyTo: string | null },
-) {
+): Promise<string | null> {
   const [row] = await tx
     .insert(surfaceDeliveries)
     .values({
@@ -264,7 +311,7 @@ async function insertReply(
       where: sql`${surfaceDeliveries.kind} = 'reply'`,
     })
     .returning({ id: surfaceDeliveries.id });
-  if (!row) return;
+  if (!row) return null;
   await enqueue(tx, {
     orgId: input.orgId,
     kind: SURFACE_FALLBACK_JOB,
@@ -272,6 +319,7 @@ async function insertReply(
     runAt: new Date(Date.now() + SURFACE_FALLBACK_MS),
     dedupeKey: `surface.fallback:${row.id}`,
   });
+  return row.id;
 }
 
 /**
@@ -326,12 +374,20 @@ async function notifyInApp(deps: DeliveryDeps, rows: Closed[]) {
   }
 }
 
-/** The surface showed the reply: the DM reads as read up to it, never moving the mark back. */
+/**
+ * The surface showed the reply: the DM reads as read up to it, never moving the mark back. A relay stays unread: its
+ * `sent` may be only the notice that it waits, and it has no other mark in the app.
+ */
 async function markSent(deps: DeliveryDeps, rows: Closed[]) {
   for (const row of rows) {
     if (row.kind !== "reply" || !row.messageId || !row.messageCreatedAt || !row.linkId) continue;
     const [place] = await deps.db
-      .select({ channelId: messages.channelId, userId: surfaceLinks.userId, readAt: schema.channelReads.lastReadAt })
+      .select({
+        channelId: messages.channelId,
+        userId: surfaceLinks.userId,
+        readAt: schema.channelReads.lastReadAt,
+        meta: messages.meta,
+      })
       .from(messages)
       .innerJoin(surfaceLinks, eq(surfaceLinks.id, row.linkId))
       .leftJoin(
@@ -346,7 +402,7 @@ async function markSent(deps: DeliveryDeps, rows: Closed[]) {
         ),
       );
     const mark = readMarkFor({ id: row.messageId, createdAt: row.messageCreatedAt });
-    if (!place || (place.readAt && place.readAt >= mark)) continue;
+    if (!place || place.meta.surfaceRelay || (place.readAt && place.readAt >= mark)) continue;
     try {
       await markChannelRead(deps.db, place.userId, row.orgId, place.channelId, mark, deps.pubsub);
     } catch (error) {
@@ -383,7 +439,7 @@ export async function listSurfaceDeliveries(
    * Nudges go only to a service that asks for them: an older one can't read their kind. Unprompted replies too: one
    * that doesn't ask can't tell them from answers, and would send them to someone who told it to stop.
    */
-  options: { nudges?: boolean; unprompted?: boolean } = {},
+  options: { nudges?: boolean; unprompted?: boolean; reactions?: boolean } = {},
 ): Promise<SurfaceDeliveryView[]> {
   const { db } = deps;
   if (!surfaceOn()) return [];
@@ -396,6 +452,8 @@ export async function listSurfaceDeliveries(
         isNull(surfaceDeliveries.takenAt),
         gt(surfaceDeliveries.createdAt, openSince()),
         options.nudges ? undefined : ne(surfaceDeliveries.kind, "nudge"),
+        // Reactions too: an older service would read one as a reply and send the person's own words back.
+        options.reactions ? undefined : ne(surfaceDeliveries.kind, "reaction"),
         // Left out before the limit counts: however many wait, they never keep the answers behind them unlisted.
         options.unprompted ? undefined : not(unpromptedRow),
       ),
@@ -433,6 +491,7 @@ export async function listSurfaceDeliveries(
       orgId: row.orgId,
       orgName: membership.orgName,
       workspaces: await workspacesOf(link.userId),
+      ...(await accountAmong(db, link)),
       locale: await personLocale(db, link.userId),
       createdAt: row.createdAt.toISOString(),
       inReplyTo: row.inReplyTo,
@@ -447,9 +506,29 @@ export async function listSurfaceDeliveries(
       out.push({ ...base, ...NO_CONTENT, nudge: waits });
       continue;
     }
+    if (row.kind === "reaction") {
+      if (!message || message.deletedAt) {
+        await close(db, [row.id], "dropped");
+        continue;
+      }
+      const emoji = await surfaceReactionOn(db, row.orgId, message.id);
+      const inboundId = (message.meta.via as { inboundId?: unknown } | undefined)?.inboundId;
+      out.push({
+        ...base,
+        ...NO_CONTENT,
+        messageId: message.id,
+        reaction: { emoji, inboundId: typeof inboundId === "string" ? inboundId : null },
+      });
+      continue;
+    }
+    const relay = unprompted && message ? relayOf(message.meta.surfaceRelay) : null;
     out.push(
       message
-        ? { ...base, ...(await contentOf(db, row.orgId, message, link, base.locale)) }
+        ? {
+            ...base,
+            ...(await contentOf(db, row.orgId, message, link, base.locale)),
+            ...(relay ? { kind: "relay" as const, relay } : {}),
+          }
         : { ...base, ...NO_CONTENT },
     );
   }
@@ -464,7 +543,15 @@ const NO_CONTENT = {
   card: null,
   approval: null,
   choices: null,
+  views: [],
   nudge: null,
+  relay: null,
+};
+
+/** Who asked for a relay (`meta.surfaceRelay`), by the name its message's line carries; null for any other message. */
+const relayOf = (mark: unknown): { from: string } | null => {
+  const name = (mark as { name?: unknown } | undefined)?.name;
+  return typeof name === "string" ? { from: name } : null;
 };
 
 async function messageOf(db: Executor, orgId: string, id: string, createdAt: Date | null) {
@@ -625,7 +712,13 @@ export async function offeredOnSurface(
  * A reply as the service sends it: its words, its files, its GIF or sticker, where its card opens in the app, and the
  * approval the person may decide from the surface.
  */
-async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { userId: string }, locale: AppLocale) {
+async function contentOf(
+  db: Database,
+  orgId: string,
+  m: StoredMessage,
+  link: { id: string; userId: string },
+  locale: AppLocale,
+) {
   const { artifacts, artifactVersions, agentQuestions } = schema;
   const ids = fileIdsOf(m.meta);
   const attached = ids.length
@@ -688,7 +781,10 @@ async function contentOf(db: Database, orgId: string, m: StoredMessage, link: { 
     card: cardKind ? { kind: cardKind, url: messageLink(orgId, m) } : null,
     approval: offer && offered ? { id: offer.id, title: offer.title } : null,
     choices: question?.choices?.length ? question.choices : null,
+    // Imported on use: `views.ts` imports this file, and the screens and tasks it reads import far more.
+    views: await (await import("./views")).viewLinksOf(db, orgId, m, link, locale),
     nudge: null,
+    relay: null,
   };
 }
 
@@ -771,7 +867,10 @@ export async function deliveryFile(deps: DeliveryDeps, deliveryId: string, artif
   }
 }
 
-/** Deliveries after `SURFACE_DELIVERY_KEEP_MS`, bridge call records after 90 days. Returns the rows deleted. */
+/**
+ * Deliveries after `SURFACE_DELIVERY_KEEP_MS`, bridge call records after 90 days, and what ran out of view links: each
+ * listing of a waiting reply mints its own (`views.ts`), most of them never sent. Returns the rows deleted.
+ */
 export async function pruneSurfaceRows(db: Executor): Promise<number> {
   const now = Date.now();
   const deliveries = await db
@@ -782,5 +881,9 @@ export async function pruneSurfaceRows(db: Executor): Promise<number> {
     .delete(surfaceCalls)
     .where(lt(surfaceCalls.at, new Date(now - SURFACE_CALL_KEEP_MS)))
     .returning({ id: surfaceCalls.id });
-  return deliveries.length + calls.length;
+  const views = await db
+    .delete(verifications)
+    .where(and(like(verifications.identifier, "surface-view%"), lt(verifications.expiresAt, new Date(now))))
+    .returning({ id: verifications.id });
+  return deliveries.length + calls.length + views.length;
 }

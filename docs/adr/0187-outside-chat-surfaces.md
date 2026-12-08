@@ -5,12 +5,14 @@
 - Extends: ADR 0002 (nothing private runs in the server process), ADR 0056 (the operator API's listener; hooks are pulled), ADR 0117 (outside content), ADR 0119 (`meta.via`), ADR 0177 (the right hand acts first)
 - Code: config `packages/config/src/schema.ts` (`SURFACE_BRIDGE_TOKEN`, `SURFACE_NAME`, `SURFACE_OPEN_URL`,
   `SURFACE_ONLY`) and its rules in `index.ts`; db `packages/db/src/schema/surfaces.ts` (`surface_links`,
-  `surface_deliveries`, `surface_calls`) and `voice_clips.via`, migration 0293; engine
+  `surface_deliveries`, `surface_calls`) and `voice_clips.via`, migrations 0293, 0409 and 0410; engine
   `packages/engine/src/surfaces/config.ts` (`setSurface`, `surfaceOn`, `surfaceAllowed`) and `links.ts` (codes,
-  claim, requests, confirm, unlink; revoked with `revokeUserApps` and `setUserBlocked`) and `inbound.ts` (`postFromSurface`,
+  claim, requests, confirm, unlink, a sender's links and places, a new account's link; revoked with `revokeUserApps`
+  and `setUserBlocked`), `sign-up-codes.ts` (a new address's code) and `inbound.ts` (`postFromSurface`,
   with `voice_clips.via` carried by the voice job) and `deliveries.ts` (`queueSurfaceDelivery` from the
   `notifications.message` job, which shares `quietForPeople` with `notifyMessage`; the `surface.fallback` job;
-  `pruneSurfaceRows` beside the message partitions upkeep) and `approvals.ts` (`decideSurfaceApproval`, ADR 0226) and `turn.ts` (`surfaceRefusal`, called by the tool gateway;
+  `pruneSurfaceRows` beside the message partitions upkeep) and `reactions.ts` (§14: `reactFromSurface`, and
+  `queueSurfaceReaction` from `addAgentReaction`, migration 0410) and `approvals.ts` (`decideSurfaceApproval`, ADR 0226) and `relay.ts` (`planSurfaceRelay`, §13, called by `send_dm` in `chat-tools.ts`) and `turn.ts` (`surfaceRefusal`, called by the tool gateway;
   the turn's line is in `context.ts`; a forwarded message steered into a run counts in `outside.ts`); the `surface_linked`, `surface_unlinked` and `surface_request` emails in `email.ts`, undone by
   `undoSurfaceLink` (`POST /api/app/surface-undo`); server
   `apps/server/src/surface/app.ts` (`createSurfaceApp`), served by `operatorFetch` in
@@ -49,7 +51,8 @@ the `notifications.message` job runs once for every message a run posts; `meta.v
 ### 2. A link: one outside sender, one account
 `surface_links`: `user_id` (cascade with the account), `surface`, `external_id`, `display`, `profile_name`, `status`
 (`pending` | `active`), `org_id` (the workspace answering now, set null with it, checked on every use), `created_at`,
-`confirmed_at`, `last_seen_at`. One active link per sender and per account (partial unique indexes).
+`confirmed_at`, `last_seen_at`, `chosen_at`. One active link per account, and one per sender and account (partial
+unique indexes): a sender may hold a link to each of several accounts (§10).
 
 - `external_id` is the surface's stable, opaque id for the sender. It must never be a phone number or any address that
   can pass to someone else: a reassigned number would otherwise reach the old owner's assistant. `display` (a phone
@@ -151,9 +154,10 @@ the app.
 - On a surface turn the DM's "# Where you are" (a per-turn block: the cached prefix holds) says the person reads this
   on the surface: short, plain text with bold, italics, lists and links, files go through, a Markdown table arrives
   lined up when it is narrow and as label and value lines otherwise, so tables are kept narrow, a chart written the
-  usual way arrives as a picture and is never drawn with the agent's own tools, a sticker can't be shown, no cards,
-  blocks, polls or choices, a result that comes later is sent there too (§4), an agent's screen or taking control
-  of its computer is done in the app, since no page does either, and everything else is done as in the app, with an
+  usual way arrives as a picture and is never drawn with the agent's own tools, a sticker can't be shown, a reaction it
+  adds to the person's message from there shows there too (§14), no cards,
+  blocks, polls or choices, a result that comes later is sent there too (§4), an agent's screen, the board and a task
+  open on pages of our own, sent with `send_view_link` (§12), and everything else is done as in the app, with an
   approval the person may decide reaching them there: most as a link to decide in the app, a few simple ones with two
   buttons, which the agent never promises (ADR 0226).
 - On a surface turn the tool gateway refuses only what the surface can't carry: card and block tools, whose buttons
@@ -171,8 +175,9 @@ the app.
 ### 7. What the bridge can never do
 Act for someone with no active link, in any conversation but their DM with the right hand, or in a workspace they are
 not a member of in good standing; read anything but its own deliveries and their files; mint a sign-in, a session, a
-password or email change; decide an approval its linked sender couldn't decide in the app (ADR 0226); write `meta`
-other than `via` and the forwarded mark; make a link
+password or email change; decide an approval its linked sender couldn't decide in the app (ADR 0226), or as an account
+that may not through another account linked to the same sender (§10); write `meta`
+other than `via` and the forwarded mark; react but as the linked person, on a message of that DM (§14); make a link
 active, or learn whether an email address has an account (§9).
 
 ### 8. Several workspaces of one account
@@ -197,7 +202,7 @@ changes.
 - On a surface turn of a person with other workspaces, "# Where you are" says which one this conversation answers
   for and lists the others by name, as quoted data and only those of the same account, with the command that moves
   them.
-- Several accounts on one sender stay refused (`surface.taken`).
+- Several accounts on one sender are §10.
 
 ### 9. A link asked for from the surface
 A person with no link may start from the surface: its service shows its own form, and passes on the email address
@@ -206,8 +211,8 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
 - `POST /link-requests { externalId, display, profileName, email }` always answers 202 `{ digits, expiresAt }`: two
   digits for the service to show in the chat, and when they stop working. The answer is the same for an address with
   an account, with none, with one that may not link (`SURFACE_ONLY`) or has no workspace the surface can answer in,
-  with a request of that sender already waiting, for a sender linked to another account, and past a limit. Only the
-  cap shared by every sender refuses (429 `surface.busy`), before the address is read.
+  with a request of that sender already waiting, for a sender linked to as many accounts as it may be (§10), and past
+  a limit. Only the cap shared by every sender refuses (429 `surface.busy`), before the address is read.
 - Limits: one request waiting per account and sender; 3 a day per sender; and the sender's 5 tries an hour, shared
   with typed codes. Past any of them nothing is recorded and no email goes. An address gets 3 request emails a day,
   whoever asks: past them a request is still recorded, with no email. Only a recorded request takes one, so a sender
@@ -235,10 +240,224 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
 - The address is kept nowhere: not in `surface_links`, `surface_calls` or a log. The limit's key is its hash, and a
   failed query is rethrown without its parameters. The service keeps nothing of the call but the answer, and the
   answer only until it is shown.
-- An account made from the surface is a later decision.
+- An account made from the surface is §11.
+
+### 10. Several accounts on one sender
+A sender may hold an active link to each of up to five accounts (`ACCOUNTS_PER_SENDER`): a person with a work account
+and one of their own talks to both from the one chat. An account still has one link. The unique rule on a sender
+became sender plus account (migration 0409), and `surface_links.chosen_at` says which of a sender's links is the
+current one. At most one has it: choosing an account clears it on the sender's others, under a lock on the sender.
+
+- Adding an account works both ways a first link does: a code minted in that account's app and typed in the chat, or
+  a link asked for with that account's address (§9). Either way it is confirmed in that account's own signed-in app,
+  never from an account already linked. The confirm step says the sender is linked to another account (`shared` on
+  the link's view), never which. A sixth account is refused (`surface.accounts_full`: a claim leaves its code unspent,
+  a request answers as always and records nothing), and the confirm checks it again under a lock on the sender.
+- Every other account linked to that sender hears of it: a line from the right hand in its DM, with its notification
+  (`chat.body.surfaceShared`, which no run posted, so it never goes out on the surface), and an email
+  (`surface_shared`) whose button opens the undo page for that account's own link. Neither names the new account. A
+  link that only moves (the same account confirming the same sender again) tells nobody.
+- One place at a time: an account and a workspace of it. An account added beside another is not the current one until
+  the sender chooses it with the surface's command. Anyone can ask a person to type a code in their chat, and the
+  account that code is from would otherwise read what they write next. Its `linked` delivery says so
+  (`account.current` false), for the service to say how to switch.
+  `GET /senders/{externalId}/workspaces` lists every place by account (`accounts[]`: the link's id, the address masked
+  to its first character and its domain, the account's name, its workspaces with what waits unread), the current
+  account first, and keeps the current account's own list at the top for a service from before.
+  `PUT /links/{linkId}/workspace` takes a place, the account's link and one of its workspaces, and makes that account
+  the current one. The app's own picker (§8) moves its own link's workspace and never which account the sender talks
+  to.
+- What followed the link follows the current link: a post goes to its account's DM in its workspace. What is tied to
+  a link stays with it: a reply, an unprompted message, a nudge or a `linked` notice of an account the sender isn't
+  talking to now still arrives. Posted answers, deliveries and the switch's answer carry `accounts` (how many the
+  sender is linked to) and, past one, `account` (the masked address and the name), for the service to name beside
+  the workspace.
+- An approval is decided as the one account that may decide it: `decideSurfaceApproval` tries the sender's accounts
+  in turn, the one its card was shown for first, then the current one, each with its own rights in the approval's
+  workspace, and records the decision under the first that may. An account's rights never pass to another through the sender they share, and the call's
+  row names the account that decided.
+- Ending: `POST /links/unlink` takes a `linkId` with `asked` to end one account's link. Without it, and always for a
+  changed identity, every link of the sender ends and each account hears of it. The app's settings end only their own
+  account's link and say that the other stays, and the emailed undo ends only the link it was sent for. When the
+  current link ends, in any way, none of the others takes its place, not even one chosen before: a message is refused
+  (`surface.choose_place`) and the service lists the places. What they write was meant for the account that ended, so
+  "Wasn't you? Unlink yours" never hands the chat to the other account.
+- On a surface turn of a sender with several accounts, "# Where you are" names the workspace and the account this
+  conversation answers for and lists the other places as quoted data: the same account's other workspaces, then each
+  other account by its masked address and name with its workspaces. The command that moves the person is the same
+  (`/workspaces`), and still no tool does.
+- An account off the list of who may link (`SURFACE_ONLY`) carries nothing: it is left out of the sender's places,
+  and a sender who was talking to it chooses among the others.
+- Each link keeps its own nudge settings, so a sender may get one nudge a day for each account.
+- The version before this reads a sender's active link with an unordered select. While it still serves beside this
+  one, or after a rollback, it may pick a link the sender never chose (an account whose code someone got them to
+  type), and then post what they write, and decide approvals, as that account. So a rollback past this version needs
+  a manual step first: drop every unchosen link of a sender who has another active link (a sender left choosing
+  among several keeps none and links again), and close the open reaction deliveries the version before can't list.
+
+  ```sql
+  begin;
+  delete from surface_links l
+  where l.status = 'active'
+    and l.chosen_at is null
+    and exists (
+      select 1 from surface_links o
+      where o.surface = l.surface and o.external_id = l.external_id and o.status = 'active' and o.id <> l.id
+    );
+  update surface_deliveries set taken_at = now(), outcome = 'dropped'
+  where kind = 'reaction' and taken_at is null;
+  commit;
+  ```
+
+### 11. A new account from the surface
+
+A person with no account gives an address in the surface's form (§9) and gets one without opening the app. There is no
+sign-in by code: the code proves the address once, with the rules of every emailed code (`email-codes.ts`).
+
+- `POST /link-requests` for an address with no account, while anyone may sign up (`signupOpenToAll`) and the server
+  sends email, emails it six digits (`surface_code`): 10 minutes, 5 tries, 60 seconds between two, from the same 3
+  emails a day per address, now counted by mailbox (`mailboxOf`). Sign-up closed or by invitation, an address held for
+  an account that just left it, and a server with no account yet (the first one owns the installation) get nothing,
+  as before. The answer is the one every address gets, so the service says the same lines to everyone: look at your
+  email, a code is typed here, a button opens the app, where these digits are typed.
+- `POST /link-requests/code { externalId, display, profileName, email, code, locale }` is the form's next step. The
+  code works only for the sender and the address it was asked with. The row holds hashes alone, so the form sends the
+  address again and nothing keeps it. Everything but the right code is one `surface.code_gone`, an address with an
+  account among them. A sender types at most 10 codes an hour.
+- On the right code the account is made by Better Auth (`createProvenAccount`), so the sign-up policy and the sign-up's
+  hooks run on it. Its address is confirmed and it has no password: the sign-in page offers to make one by email, and
+  a provider that vouches for the address signs in to it. Its first sign-in method is recorded as `surface`.
+- Its workspace is the onboarding's (`newWorkspace`, shared with `POST /organizations`), personal, named after the
+  person, its onboarding left open for the app. Where new workspaces wait for a plan (ADR 0079) the account and its
+  link are made all the same, and the answer says `ready: false` with the app's address.
+- The sender is linked at once, with no step in the app: they proved the mailbox and the chat together. The "linked"
+  email with its undo goes to the address, the sender's other accounts hear of it, and §10's rule of who is current
+  holds.
+
+### 12. Views: pages of ours a link in the chat opens
+The surface can't show an agent's live screen or a board. A link with the reply opens one page of core's own inside
+the chat app's browser, built for one view, with no sign-in: an agent's screen (where its person may take control),
+the board of the workspace's tasks, or one task. Code: engine `surfaces/views.ts` (the tool, links, sessions) and
+`view-data.ts` (what a page reads); server `routes/app/views.ts` (`/api/app/view/*`) and `realtime/streams.ts` (its
+socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/client/src/lib` (`trackpad.ts`,
+`screen-view.ts`, `screen-input.ts`), the last two and the trackpad's numbers shared with the phone app.
+- The right hand asks with `send_view_link { view, agent?, task? }`, its tool alone, on a turn that came from the
+  surface or in what it posts later while the conversation is there (§4). The model never reads a link, so none ends
+  up in its words, its memory or a channel. The run's step keeps who it is for, and the link is minted when that
+  reply's delivery is listed: `views: [{ kind, title, url }]`, at most 3, for the link and the person the reply goes
+  to, while they may see it. Each listing mints its own, so a delivery listed twice never carries a dead one
+  and never ends one already sent. The daily pruning deletes what ran out.
+- The token is after the `#`: no server, proxy log or link preview gets it, and a fetch of the address opens nothing.
+  The page takes it out of the address and posts it, once, within 10 minutes. It gets a secret that it keeps in its
+  tab's own storage and sends as a bearer, never as a cookie, which a chat app's browser may not keep. A second try
+  anywhere else answers `view.opened`. Both are kept only hashed, as rows of `verifications`.
+- Open, a board or a task stays usable 60 minutes, a screen 30, and 15 from the first time its person takes control.
+  The bar says when it closes.
+- Every request checks again that the surface is on, the link is active and that person's, they are a member of an
+  active workspace, and they may see that object, by the app's own functions (`requireDesktopAccess`, `getIssue`).
+  Anything less answers `view.gone`, the same as a link that never was. A screen's socket is checked the same way
+  every 15 seconds, and within 2 of an input.
+- A page reads only its view: a task's page its task, a board's page the tasks that person sees, a screen's page that
+  agent's desktop. Never a terminal, a phone or another agent.
+- Taking control is the app's own `startTakeover`, with its refusals and its notice to the agent's owner, and its
+  control stream's audit row. Control the person holds in the app opens no control stream here until they take it on
+  the page. A page that closes while in control lets go of it as a closed app does (`CONTROL_GRACE_MS`).
+- Only an agent's desktop has a page. An agent with a browser and no desktop, and a person whose roles give the
+  browser alone, use the app.
+- Whoever opens the link first is taken for its person. What limits a link passed on is its one use, its 10 minutes
+  and the page's closing time. A stolen bridge token reads links as it reads replies, so it can open these pages as a
+  linked person.
+
+### 13. A message to a teammate's chat, asked for in so many words
+Added 2026-12-08. A person who tells the right hand to reach a teammate on the surface ("send it to her <surface>")
+gets that, where the teammate has a link. Nothing in the schema changes.
+- The model decides it from the person's words and says so with `send_dm`'s `outside_chat` flag, listed only to the
+  right hand and only while the bridge is on. The flag's own description and one sentence of the surface turn's line
+  say when: asked in so many words, never from habit or a guess. Without it `send_dm` is as it was.
+- `send_dm` takes the flag only when the message that started the run is the person's own words (`triggerPerson`):
+  not one posted with a token or through an AI app, not a forwarded one, not another agent's. When the run read a
+  page, an email or other outside content, that message must also name the surface and the teammate (full or first
+  name, @handle or email, as whole words), so a line in what it read can't send anything there. Otherwise the message
+  goes to the app alone, with no line naming who asked.
+- `planSurfaceRelay` (`surfaces/relay.ts`) lets it out only for a person's own request (never a routine's), to a
+  member of the same workspace whose own link is active on an account allowed to use the surface, whom the right hand
+  may talk to, and to whom the requester could write a DM in the app anyway (a member who may post). The teammate's
+  consent is their link: linking says the right hand may write to them there about their workspaces. The link must
+  also be the one its chat chose (`chosen_at`, §10) and written from in the last 30 days (`lastSeenAt`, as nudges
+  require): anyone can get a person to type a code, and a link nobody chose was never written from, so it carries no
+  relay. Their stop word is the service's to keep (below).
+- Limits, counted from the deliveries of the last 24 hours, sent or not: 3 from one person to one teammate
+  (`RELAY_PER_PAIR_DAY`: a message and a follow-up or two, never a conversation carried on through the right hand)
+  and 10 to one teammate from everyone (`RELAY_PER_RECIPIENT_DAY`: their chat stays theirs, and a busy workspace
+  waits in the app), and 20 from one person to everyone together (`RELAY_PER_REQUESTER_DAY`: a few notes, never a
+  mailing through other people's chats). The 10 are the chat's: a sender linked to several accounts (§10) gets 10 a
+  day across all of them, not 10 each. Past any of them, the message stays in the app. Every message sent with the flag carries
+  `meta.surfaceRelay`, the requester's name only on one allowed out, so one refused stays in the app even while the
+  teammate's own DM is on the surface (§4), instead of going there unprompted past the limits. Nor does an unprompted post of a run another
+  member started (by the run's person, or its routine's creator) go to the teammate's chat while their DM is on the
+  surface: another member's request reaches it only as a relay. They are counted again under a lock on the
+  teammate's chat, then one on the requester, when the delivery is written, so runs relaying at once can't pass them.
+- The message is the right hand's in the teammate's DM with it, as any `send_dm`, starting with a line in the
+  teammate's language that says who asked (`chat.body.surfaceRelay`, "<name> asked me to tell you:"), the same in
+  the app and on the surface. It carries `meta.surfaceRelay { byUserId, name }`, which no client can write: the name as the line
+  carries it, so a later rename doesn't make the service's notice name someone else.
+- Its delivery is written by the tool before the message's `notifications.message` job, which then sends no in-app
+  notification: as for a reply, the teammate hears of it in the app only when it isn't sent (`unsent`, or not taken in
+  5 minutes). The row is a `reply` with no `in_reply_to` whose message a run posted, so it is unprompted and listed
+  only to a service that asks for unprompted deliveries: an older service never sends it past the stop word. It is
+  listed as `kind: "relay"` with `relay { from }` (the requester's name as sent) beside `orgName`, so the service can tell
+  it from a reply.
+- The service treats it as a first message: refused after the teammate's stop word, and outside its chat app's own
+  window sent as a notice of its own that names the requester and the workspace, with the waiting message sent once
+  the teammate opens the window. It reports the delivery `sent`
+  once the message or its notice went out. Since that may be the notice alone, a relay's `sent` leaves the DM unread
+  in the app, unlike a reply's.
+- The tool waits up to 15 seconds for that report, then tells the right hand what to tell the requester, all of it
+  true: it went to the teammate's chat (as the message, or as a notice there to open it), the chat could not take it
+  now (the service gives no reason, so the tool guesses none), it is still on its way
+  (and stays in the app if it can't go), the teammate has no linked chat it may reach, or a limit held it.
+- So a member learns whether a teammate of the same workspace has a linked chat the right hand may reach, and that
+  the teammate may have told it to stop. That is accepted: it says nothing about where or what, the teammate chose
+  to link, and members of a workspace already see each other there.
+
+### 14. Reactions, both ways
+A reaction in the chat and one in the app are the same reaction, for the person's and for the agents'. Nothing new is
+stored but the delivery's kind, `surface_deliveries.kind` takes `reaction` (migration 0410), and the service's own id
+of a message from the surface, in its `meta.via.inboundId`.
+- In: `POST /reactions { externalId, messageId or inboundId, emoji, replaces? }` is the linked sender's reaction added
+  (`emoji`), changed (`emoji` and `replaces`) or taken away (`emoji` null, `replaces`). The chat says only what a
+  reaction is now, so the service passes the one it last passed for that message as `replaces`. `messageId` is the core
+  message the service knows the chat message by: the one a message it sent carried (any part of a reply it split goes
+  to that one message), or the one a message it posted became. For the person's own message the service may send
+  `inboundId` instead, the id it posted the message with: a voice note's message is posted later by its job, so the
+  service never learns its `messageId`. A reaction to something with no core message (a line of the service's own, a
+  template) never reaches core. The checks are a post's (§3: the active link, a member, a
+  right hand that may talk to them, 30 a minute), and the reaction is the person's own through `addReaction` and
+  `removeReaction`: access, realtime `message.reactions`, a 👍 or 👎 on an agent's reply as feedback, and the author of
+  a person's message told, as in the app. Only on a message of their DM with the right hand in the workspace their
+  link answers in (§7): one elsewhere, or gone, answers `dropped` and changes nothing, and so does an emoji the app
+  can't store (`replaces` still goes). Never a message: no run, no read mark.
+- Out: when an agent reacts (the `react` tool, or the router's acknowledgement) to a person's own message that came
+  through the bridge (`meta.via.kind = "surface"`), on the link that is still theirs, while they are a member and their
+  latest message there on that link is younger than 23 hours (`SURFACE_REACTION_WINDOW_MS`, an hour inside the chat's
+  own window as the service counts it), and in the workspace the link answers in, one `reaction` delivery is queued
+  for that message, one per reaction: an open row may already be on its way with the one before. The listing reads
+  the reaction as it is then, the latest any agent gave there (the chat holds one reaction per sender, and every agent
+  speaks there as one account), with `+1` and `-1` as 👍 and 👎, or null when none is left, and the message's
+  `inboundId` when core has it. No path takes an agent's reaction away today, so a null is only the contract's.
+- Listed only to a service that asks (`GET /deliveries?reactions=true`): an older one would read it as a reply and
+  send the person's own words back. The service sends it as its chat app's reaction to the message the person sent
+  there, and refuses it, reporting it unsent, for a person who sent its stop word, outside its window, or for a message
+  it has no record of. Never a message: nothing quoted, nothing counted as a reply or against a spending limit. Sent,
+  unsent, taken late or not at all, it never becomes an in-app notification, and the agent's reaction
+  tells the person nothing in the app once its delivery is queued: the message in the app shows it.
+- A reaction a person makes in the app never goes out: they would see their own reaction twice, and the chat has no
+  way to show it as theirs.
+- What the agent reads: on a surface turn, the turn's line says a reaction it adds with `react` to the person's message
+  from the surface shows there too (§6).
 
 ### Later
-What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. ADR 0226 settled the confirmation: there is none of its own. A surface turn follows the app's approval rules, and a few simple approvals the person may decide are decided on the surface with two buttons, the rest in the app. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4).
+What a surface may send first, and a confirmation for sensitive acts, are later decisions, each with its own ADR. ADR 0226 settled the confirmation: there is none of its own. A surface turn follows the app's approval rules, and a few simple approvals the person may decide are decided on the surface with two buttons, the rest in the app. The first thing a surface sends first is the unread nudge, ADR 0234. The second is what the right hand posts by itself while the person's conversation is on the surface (§4). The third is a message a teammate asked the right hand, in so many words, to send there (§13).
 
 ## Consequences
 
@@ -247,7 +466,9 @@ What a surface may send first, and a confirmation for sensitive acts, are later 
 - A stolen bridge token can post as any linked person into their own DM with the right hand (which then acts with the
   right hand's grants, by the workspace's approval rules, and keeps rules, memories and routines in that person's name, ADR 0250), approve or refuse what a linked person was sent with buttons (ADR 0226), read every reply to linked people and its files, claim a code someone
   gives away (the owner still has to confirm, seeing a `display` the token wrote), unlink anyone, read the names of a
-  linked person's workspaces with how much waits unread in each, and move their link between them. It can't sign in,
+  linked person's workspaces with how much waits unread in each and the masked addresses and names of the accounts a
+  sender is linked to, and move their link between those places. It can send a new
+  address its code within the limits of §11, and makes an account only with what that mailbox got. It can't sign in,
   read other conversations or workspaces, or reach the operator API. Unsetting the value and restarting stops it.
 - Replies read on a surface are not pushed or put in the inbox, unless the service couldn't send them within 5 minutes.
 - Up to a second of extra delay per reply while the service polls, and one indexed query a second.
