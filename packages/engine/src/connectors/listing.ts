@@ -52,6 +52,7 @@ export const CONNECTOR_BRANDS: Record<string, { file: string; color: string | nu
   netlify: { file: "netlify", color: "#00C7B7" },
   vercel: { file: "vercel", color: null },
   railway: { file: "railway", color: null },
+  floo: { file: "floo", color: null },
   datadog: { file: "datadog", color: "#632CA6" },
   grafana: { file: "grafana", color: "#F46800" },
   postman: { file: "postman", color: "#FF6C37" },
