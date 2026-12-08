@@ -434,14 +434,19 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
     a mailbox's `from=view`): the callback puts what the provider sent in the fragment of `/v`, and the tab that holds
     the page's session finishes with `POST /view/connect/complete` (the state must be one this page started, for this
     person and workspace). A database takes its connection string on the page (`createDatabaseConnection`, tested
-    first). A server by address alone, or one that needs a key, stays a card in the app.
-  - `approval` (15 minutes): an approval the surface has no buttons for goes out with this page and `card: null`
-    while its linked person may decide it (`getApproval`'s `canDecide`, pending). The page shows the request as the
+    first). The page is sent only for one that signs in here (`signsInByOAuth`): a server by address alone stays a
+    card in the app, and for one that takes a key alone the right hand says it is typed in the app. A service in both
+    lists (Linear, Sentry, Meta Ads) connects as the app's store lists it.
+  - `approval` (15 minutes): an approval card goes out with this page and `card: null` while its linked person may
+    decide it (`getApproval`'s `canDecide`, pending), beside its buttons too: the service may decline to draw them,
+    and sends the page only then. The page shows the request as the
     app's card does and decides it with `decideApproval` as that account, kept as decided on the surface.
   - A nudge carries a page for each request that waits on the person (approvals, and agents' requests for a secret),
-    oldest first, at most 3 (`waitingViewLinks`).
+    oldest first, at most 3 (`waitingViewLinks`). An approval from a confidential thread (ADR 0190) keeps no title
+    on its notification, and its page is titled "Approve or refuse a request".
   - When a page connected something, the right hand says so on the surface (`surfaceConnected`). The service lists
-    these views only with `GET /deliveries?pages=true`. Code: engine `surfaces/views.ts`, `surfaces/connect-views.ts`;
+    these views only with `GET /deliveries?pages=true`, so the service ships first: a core that offers these pages
+    to a service that doesn't ask for them would have the right hand point at a button that never arrives. Code: engine `surfaces/views.ts`, `surfaces/connect-views.ts`;
     server `/api/app/view/connect-ai*`, `/view/connect*`, `/view/approval*`; web `pages/view/ConnectAiView.tsx`,
     `ConnectView.tsx`, `ApprovalView.tsx`.
 
