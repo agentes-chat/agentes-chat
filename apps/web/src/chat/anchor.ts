@@ -28,9 +28,22 @@ export function anchorShift(rows: readonly RowResize[], scrollTop: number): numb
   return shift;
 }
 
+/**
+ * WebKit (Safari, the desktop app on macOS, iPhones) without Chromium in its user agent. Recent WebKit says it
+ * supports `overflow-anchor`, but rows drawn late (`content-visibility`) above the screen still push what the person
+ * reads down by hundreds of pixels as they scroll up: a scroll log from the macOS app showed it. Its word is not taken.
+ */
+const isWebKit = () =>
+  typeof navigator !== "undefined" &&
+  /AppleWebKit/.test(navigator.userAgent) &&
+  !/Chrome|Chromium|CriOS|Edg|OPR/.test(navigator.userAgent);
+
 /** The browser keeps the list's place itself (scroll anchoring). */
 export const anchorsScroll = () =>
-  typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("overflow-anchor", "auto");
+  !isWebKit() &&
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("overflow-anchor", "auto");
 
 /**
  * Scroll anchoring keeps the first row on screen where it is. A row the browser never drew stands at its placeholder's
