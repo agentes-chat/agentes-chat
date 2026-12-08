@@ -4,6 +4,7 @@ import {
   CO_AUTHOR_CASE_PROTOCOL,
   createFakeErrorReporter,
   listenResumedTopic,
+  MACHINE_CLOSE,
   MACHINE_PROTOCOL_VERSION,
   orgTopic,
   type PubSub,
@@ -42,6 +43,7 @@ import {
   machineAgents,
   NotFoundError,
   offlineCause,
+  PRE_HELLO_BYTES,
   postPersonMessage,
   receiveMachineUpload,
   reconnectEnds,
@@ -1212,6 +1214,44 @@ describe("hub", () => {
     const [migrated] = await f.db.select().from(schema.machines);
     expect(migrated).toMatchObject({ kind: "host", name: "vps-new", hostname: "vps-new" });
     await hostRunner.disconnect();
+  });
+
+  test("a frame too large to be a hello is refused unread; after the welcome a runner's frames are read whole", async () => {
+    f = await setup({ machines: true });
+    const hub = f.machineHub as MachineHub;
+    const paired = await pair();
+    // The right token, but past the cap: never parsed, so never checked.
+    const padded = fakeRunner(hub);
+    await padded.hello(paired.token, { pad: "x".repeat(PRE_HELLO_BYTES) });
+    expect(padded.sent).toEqual([{ type: "refused", reason: "invalid_token", message: expect.any(String) }]);
+    expect(padded.closed()).toMatchObject({ code: MACHINE_CLOSE.badFrame });
+    // The same as a binary frame.
+    const binary = fakeRunner(hub);
+    const hello = { type: "hello", token: paired.token, ...RUNNER, exec: true, pad: "x".repeat(PRE_HELLO_BYTES) };
+    await hub.message(binary.conn, new TextEncoder().encode(JSON.stringify(hello)));
+    expect(binary.sent).toEqual([{ type: "refused", reason: "invalid_token", message: expect.any(String) }]);
+    expect(binary.closed()).toMatchObject({ code: MACHINE_CLOSE.badFrame });
+    const [row] = await f.db.select().from(schema.machines);
+    expect(row).toMatchObject({ online: false, connectedReplica: null });
+
+    // A hello under the cap, with an app's own additions, is read as before; then large frames are read whole.
+    const big = "y".repeat(PRE_HELLO_BYTES * 2);
+    const runner = fakeRunner(hub, {
+      exec(_req, out) {
+        out("stdout", big);
+        return { exitCode: 0, stdout: "", stderr: "" };
+      },
+    });
+    await runner.hello(paired.token, { pad: "x".repeat(PRE_HELLO_BYTES / 2) });
+    expect(runner.sent[0]).toMatchObject({ type: "welcome", machineId: paired.machineId });
+    const chunks: string[] = [];
+    await hub.call(
+      paired.machineId,
+      { op: "exec", command: "cat big", timeoutSeconds: 5, stream: true },
+      { onOutput: (_s, c) => chunks.push(c) },
+    );
+    expect(chunks.join("")).toBe(big);
+    await runner.disconnect();
   });
 
   test("requests, live output, cancel, errors; a second runner replaces the first; delete closes it", async () => {
