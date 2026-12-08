@@ -2,7 +2,6 @@ import type { Agent } from "@agenteschat/client";
 import {
   browserOnlyWhy,
   controlledBy,
-  handoffTimeLeft,
   isWaitingHandoff,
   useBrowserHandoffMutations,
   useMachineOutages,
@@ -254,7 +253,7 @@ export function ComputerDialog({ agent, open, onClose }: { agent: Agent; open: b
         </>
       }
       closeLabel={t("common.close")}
-      width={1280}
+      size="full"
       className={cx(
         "cmp-dialog",
         full && "is-full",
@@ -356,9 +355,10 @@ export function ComputerStage({
   const openTools = () => goTo({ tab: "access" });
   const choose = () => goTo({ tab: "settings", sec: "computer" });
 
-  // Under a cover the screen opens from by itself, the screen's line: the screen opens where its cover was. The covers
-  // that stay until someone acts take its room.
-  const notice = <ScreenNotice name={agent.name} />;
+  // Under a cover the screen opens from by itself, the screen's line, its words already there (where its internet goes
+  // out): the screen opens where its cover was, and the row under it is never an empty band. The covers that stay
+  // until someone acts take its room.
+  const notice = <ScreenNotice name={agent.name} machine={machine} />;
   let body: ReactNode;
   let steps: ReactNode = null;
   if (!f || !view.ready) {
@@ -446,13 +446,11 @@ export function ComputerStage({
                   ? t("agentComputer.ask.banner", {
                       ...g,
                       ask: waiting.instructions,
-                      time: handoffTimeLeft(t, waiting, now) ?? "",
                     })
                   : t("agentComputer.ask.bannerOther", {
                       ...g,
                       person: person(waiting.requestedForUserId),
                       ask: waiting.instructions,
-                      time: handoffTimeLeft(t, waiting, now) ?? "",
                     })
               }
               action={
@@ -616,7 +614,9 @@ export function ComputerStage({
             color={color}
             icon="globe"
             text={t("agentComputer.state.browserOff", { ...g, computer })}
-            help={browserOneClick ? undefined : t("browser.machine.offHelp")}
+            help={
+              browserOneClick ? undefined : t("browser.machine.offHelp", { device: t("machines.thisMac.device.mac") })
+            }
             action={browserOneClick && machine ? <MachineToolButton machine={machine} tool="browser" /> : undefined}
           />
         </Stage>

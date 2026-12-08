@@ -240,7 +240,13 @@ describe("the computer dialog, Cloud: the workspace's own computer", () => {
     // The wait takes the screen's box with its line's room.
     expect(box().querySelector(".cmp-body > .cmp-prep + .cmp-steps-row")).toBeTruthy();
     // The computer is made, Ada is on it and its screen shows.
-    const m = t.machines.pair({ name: "Computador da Acme", kind: "managed", os: "other" });
+    const m = t.machines.pair({
+      name: "Computador da Acme",
+      kind: "managed",
+      os: "other",
+      online: true,
+      egress: { ip: "203.0.113.7", at: new Date().toISOString() },
+    });
     await t.api.sandbox.setTarget(ORG_ID, ADA_ID, m.id);
     t.fake.desktops.set(ADA_ID, RUNNING);
     await act(async () =>
@@ -254,8 +260,9 @@ describe("the computer dialog, Cloud: the workspace's own computer", () => {
     // The cover says it; the head says nothing over it.
     expect(sub()).toBe("");
     expect(box().textContent?.match(/Pronto/g)).toHaveLength(1);
-    // The Pronto leads to the screen: the screen's line keeps its room under it, so the screen opens where it was.
-    expect(box().querySelector(".cmp-body > .cmp-stage + .dsk-line")?.textContent).toBe("");
+    // The Pronto leads to the screen: the screen's line keeps its room under it, so the screen opens where it was, and
+    // already says what the screen's will (where its internet goes out), never an empty band.
+    expect(box().querySelector(".cmp-body > .cmp-stage + .dsk-line")?.textContent).toContain("203.0.113.7");
     await act(async () => new Promise((r) => setTimeout(r, 1600)));
     await settle(8);
     // Opening, then the screen: no step of the person's.
@@ -466,7 +473,7 @@ describe("the computer dialog, live", () => {
     const t = await dialog({ handoff: screenAsk() });
     const banner = box().querySelector(".cmp-banner") as HTMLElement;
     expect(banner.dataset.tone).toBe("warn");
-    expect(banner.textContent).toContain("A Ada precisa de você: “Entrar no banco com o token da empresa” · 4 min");
+    expect(banner.textContent).toContain("A Ada precisa de você: “Entrar no banco com o token da empresa”");
     // Who asks and what: the banner's alone, its line beside a button.
     expect(sub()).not.toMatch(/precisa de você|pediu/);
     expect(box().querySelector(":scope > .cmp-body > .cmp-banner > .ac-btn")?.textContent).toBe("Ajudar");
@@ -743,7 +750,7 @@ describe("the computer dialog, self-host", () => {
     });
     expect(box().textContent).toContain("O navegador da Ada está desligado no Mac mini");
     expect(box().textContent).toContain(
-      "Quem conectou o computador liga aqui ou no app do agentes.chat nele: Preferências → Ferramentas.",
+      "Quem conectou o computador liga aqui ou no app do agentes.chat nele: Configurações\u00a0›\u00a0Este Mac\u00a0›\u00a0Pastas e ferramentas.",
     );
     expect(box().textContent).not.toContain("A tela da Ada não pode ser mostrada agora");
   });

@@ -359,6 +359,7 @@
 }
 .code-block__sig {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 22px;
   font-weight: 700;
   line-height: 40px;
@@ -495,6 +496,13 @@
   resize: none;
   outline: none;
 }
+/* Two rows tall: its hint wraps onto the second row where the kit keeps a composer's to one line with "…". */
+.code-start .code-start__text:placeholder-shown {
+  white-space: pre-wrap;
+}
+.code-start .code-start__text::placeholder {
+  white-space: normal;
+}
 .code-start__opts {
   display: flex;
   align-items: center;
@@ -502,9 +510,10 @@
   gap: 6px;
   padding-top: 8px;
 }
+/* Whole beside the pickers, or on a line of its own under them (a phone): never cut while it fits a line. */
 .code-start__hint {
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 auto;
+  max-width: calc(100% - 8px);
   margin-left: 8px;
   overflow: hidden;
   color: var(--faint);
@@ -623,6 +632,48 @@
 }
 .code-status__limit:is([data-level="critical"], [data-level="limited"]) {
   color: var(--danger);
+}
+/* The plan its CLI keeps (ADR 0215 §14), pinned over the conversation: one line that folds, its boxes under it. */
+.code-plan {
+  flex: none;
+  margin: var(--space-2) var(--space-2) 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+}
+.code-plan__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h-md);
+  cursor: pointer;
+  list-style: none;
+  font-size: 13.5px;
+}
+.code-plan__head::-webkit-details-marker {
+  display: none;
+}
+.code-plan__title {
+  color: var(--ink);
+  font-weight: 600;
+}
+.code-plan__count {
+  color: var(--muted);
+}
+.code-plan__fold {
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.code-plan:not([open]) .code-plan__fold {
+  transform: rotate(-90deg);
+}
+.code-plan > .mi-plan__list {
+  max-height: 30vh;
+  margin: 0;
+  padding-bottom: var(--space-3);
+  overflow-y: auto;
 }
 .code-failed {
   flex: none;
@@ -823,6 +874,7 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open, .code
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
 }
 .code-ftab__n {
   flex: none;
@@ -1367,6 +1419,7 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open, .code
   overflow: hidden;
   color: var(--ink2);
   font: 600 12.5px / 18px var(--font-mono);
+  font-variant-ligatures: none;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1439,7 +1492,6 @@ html:not([data-pointer]) .code-tree__row:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring-inset);
 }
-.code-vcs__row > .ac-icon,
 .code-tree__row > .ac-icon {
   flex: none;
   color: var(--faint);
@@ -1480,6 +1532,7 @@ html:not([data-pointer]) .code-tree__row:focus-visible {
   width: 14px;
   color: var(--warn);
   font: 700 11.5px / 1 var(--font-mono);
+  font-variant-ligatures: none;
   text-align: center;
 }
 .code-vcs__letter[data-status="added"],
@@ -1550,6 +1603,7 @@ html:not([data-pointer]) .code-tree__row:focus-visible {
   flex: none;
   color: var(--faint);
   font: 12px / 18px var(--font-mono);
+  font-variant-ligatures: none;
 }
 .code-vcs__when {
   flex: none;
@@ -1571,6 +1625,7 @@ html:not([data-pointer]) .code-tree__row:focus-visible {
   overflow: hidden;
   color: var(--ink);
   font: 600 12.5px / 18px var(--font-mono);
+  font-variant-ligatures: none;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1650,11 +1705,6 @@ html:not([data-pointer]) .code-tree__row:focus-visible {
   top: 12px;
   right: 12px;
   z-index: 1;
-  color: #fff;
-}
-.code-beta__close:hover {
-  background: #ffffff2e;
-  color: #fff;
 }
 .code-beta__lede {
   padding: 20px var(--dialog-pad) 8px;
@@ -1691,6 +1741,7 @@ html:not([data-pointer]) .code-tree__row:focus-visible {
   flex: none;
   width: 10px;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-weight: 700;
 }
 .code-beta__diff li[data-kind="add"] {
@@ -1709,6 +1760,7 @@ html:not([data-pointer]) .code-tree__row:focus-visible {
 }
 .code-beta__count {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: var(--text-sm);
 }
 @media (prefers-reduced-motion: no-preference) {

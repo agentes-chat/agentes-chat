@@ -101,6 +101,9 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "onboarding.celebrate.lead",
   ],
   selfhost: [
+    // The column's Settings menu names this computer "This server" only on the server the app runs here
+    // (`useLocalServerHere`, Sidebar.tsx `SettingsTile`).
+    "sidebarColumn.settingsServer",
     // Settings › About's newer release and computers ahead: self-hosted servers only (`useServerUpdate`).
     "settings.about.update.",
     "settings.about.computersAhead_one",
@@ -124,6 +127,8 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "aiAccounts.connect.noComputer",
     // A connector of ours whose developer app this server lacks: the listing marks it off the Cloud only (`needsApp`).
     "connectors.needsApp",
+    // The server's own GitHub App lacks its callback URL: an app made from Settings, which the Cloud never has.
+    "githubApp.callback.",
     "brain.reasons.no_computer",
     "browser.inCard.noComputer",
     "browser.live.noComputer",
@@ -153,6 +158,7 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "onboarding.import.aiApp.private",
     // A desktop app's or terminal install's server at its own computer's address (`phone.local_only`).
     "openOnPhone.localOnly",
+    "openOnPhone.localOnlyComputer",
     "openOnPhone.stepTailscale",
     // The same server where people invite (`auth-config.localOnly`).
     "invites.localOnly",
@@ -195,6 +201,8 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "voice.local.",
     // The right hand's card to turn voice on: it asks only where voice doesn't become text (never on the Cloud).
     "voice.offer.askOwner",
+    // What turns voice into text, and Settings › Voice: only a self-hosted server shows them (ADR 0100).
+    "voiceSetup.",
     // Deleting: computers people connected, and the person who set up the server, only a self-hosted server has.
     "deleteOrg.goes.computers",
     "deleteAccount.computers_one",
@@ -216,6 +224,9 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     // the admins' line about it only where `ownerCreates` (false on agentes.chat, ADR 0156).
     "githubApp.server.",
     "githubApp.ownerHint",
+    // Agents check GitHub every minute only where GitHub's webhook can't reach the server (`githubPolls`: no webhook
+    // secret, or a private address), never on agentes.chat.
+    "githubApp.polled",
     // The same app as a line of Settings › Connectors: listed only where `setup` is there (its owner, off agentes.chat).
     "connectors.store.appMissing",
     "connectors.store.appLine",
@@ -242,11 +253,6 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     // An address never confirmed holds anything back only where the server sends e-mail (`emailConfirmation`).
     "auth.confirm.",
     "errors.org.createUnconfirmed",
-    // A link to choose the PIN is emailed only where the server sends email (ADR 0226).
-    "surface.page.emailed",
-    "surface.page.emailMe",
-    "surface.page.setFirstLeadEmail",
-    "errors.surface.emailUnverified",
   ],
   apiKey: [],
   // A message nobody mentions still gets an agent: routing.mine (the chip and its help line), routing.by (Settings),
@@ -272,7 +278,6 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "appIcon.hintMac",
     "desktop.prefs.updates.",
     "desktop.server.reveal",
-    "desktop.cover.tailnetUp",
     // The install guide: the Mac's steps and its Finder scenes show only in the Mac guide, and the download page's
     // "why it asks" names the Mac with Windows beside it.
     "install.mac.",
@@ -306,6 +311,8 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "mobile.devices.iphone.wifi.",
     // The iPhone setup window opens only on a Mac.
     "desktop.iphone.checkingStall",
+    // "Get this computer ready" names the menu bar only on a Mac (ReadySheet.tsx); Windows and Linux say the app's icon.
+    "desktop.sheets.ready.foldersDescMac",
   ],
 };
 

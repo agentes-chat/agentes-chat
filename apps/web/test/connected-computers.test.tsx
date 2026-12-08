@@ -210,6 +210,7 @@ describe("uploaded files in the Drive", () => {
         return Promise.reject(Object.assign(new Error("no"), { name: "NotSupportedError" }));
       }
       pause() {}
+      addEventListener() {}
       removeAttribute() {}
     } as unknown as typeof Audio;
     try {
@@ -678,7 +679,10 @@ describe("Configurações → Dispositivos (self-host)", () => {
     let menu = await openMenu(within(row("Notebook")).getByRole("button", { name: "Ações de Notebook" }));
     await click(within(menu).getByRole("menuitem", { name: "Renomear" }));
     const rename = screen().getByRole("dialog", { name: "Renomear o dispositivo" });
+    const saveRename = within(rename).getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
+    expect(saveRename.disabled).toBe(true);
     await type(within(rename).getByLabelText("Nome"), "Notebook do Walter");
+    expect(saveRename.disabled).toBe(false);
     await click(within(rename).getByRole("button", { name: "Salvar" }));
     await settle(4);
     expect(state.calls.find((c) => c.method === "devices.updateComputer")?.args).toEqual([
@@ -866,6 +870,22 @@ describe("the computer page: pause, folders and tools (ADR 0036)", () => {
     expect(css).not.toMatch(/\.machine-page__facts\s*\{[^}]*padding/);
   });
 
+  test("the Cloud's computer, Renomear computador: Salvar waits until the name is a new one", async () => {
+    const { state, m } = await open({ kind: "managed" });
+    const menu = await openMenu(screen().getByRole("button", { name: "Ações de MacBook do Walter" }));
+    await click(within(menu).getByRole("menuitem", { name: "Renomear" }));
+    const dialog = screen().getByRole("dialog", { name: "Renomear computador" });
+    const save = within(dialog).getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    await type(within(dialog).getByRole("textbox"), " MacBook do Walter ");
+    expect(save.disabled).toBe(true);
+    await type(within(dialog).getByRole("textbox"), "Mac do escritório");
+    expect(save.disabled).toBe(false);
+    await click(save);
+    await settle(4);
+    expect(state.calls.find((c) => c.method === "machines.rename")?.args).toEqual([ORG_ID, m.id, "Mac do escritório"]);
+  });
+
   test("the pause set on the machine shows and goes away live", async () => {
     const { m, socket } = await open();
     const head = screen().getByRole("region", { name: "MacBook do Walter" });
@@ -983,7 +1003,9 @@ describe("the computer page: pause, folders and tools (ADR 0036)", () => {
     // without it; no grant button.
     expect(screen().queryByRole("button", { name: /^(Liberar|Ligar)/ })).toBeNull();
     const grant = screen().getByRole("region", { name: "Para liberar mais" });
-    expect(grant.textContent).toContain("abra o app do agentes.chat nele (Preferências → Pastas).");
+    expect(grant.textContent).toContain(
+      "abra o app do agentes.chat nele (Configurações\u00a0›\u00a0Este Mac\u00a0›\u00a0Pastas e ferramentas).",
+    );
     const fold = grant.querySelector("details");
     expect(fold?.open).toBe(false);
     expect(fold?.querySelector("summary")?.textContent).toBe("Sem o app lá? Use o Terminal");
@@ -1098,7 +1120,7 @@ describe("the computer page: pause, folders and tools (ADR 0036)", () => {
       return screen().getByRole("region", { name: "Para liberar mais" }).textContent;
     };
     expect(await grantText({ os: "windows", name: "PC da Ana" })).toContain(
-      "abra o app do agentes.chat nele (Preferências → Pastas).Sem o app lá? Use o Terminal",
+      "abra o app do agentes.chat nele (Configurações\u00a0›\u00a0Este PC\u00a0›\u00a0Pastas e ferramentas).Sem o app lá? Use o Terminal",
     );
     const linux = await grantText({ os: "linux", name: "Servidor", mode: "system" });
     expect(linux).toContain("Liberar é no próprio computador, no Terminal dele, como administrador:");
@@ -1292,8 +1314,10 @@ describe("realtime: machines and agent computers", () => {
     expect(applyMachineEvent(qc, ORG_ID, { type: "machine.status", machineId: "m1", online: false } as never)).toBe(
       true,
     );
-    expect(qc.getQueryData<Machine[]>(keys.machines(ORG_ID))?.[0]?.online).toBe(false);
-    expect(qc.getQueryData<AgentComputer>(keys.computer(ORG_ID, ADA_ID))?.target).toMatchObject({ online: false });
+    // Gone: the server says whether it is reconnecting or offline, so both are asked again, never patched offline.
+    expect(qc.getQueryState(keys.machines(ORG_ID))?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(keys.computer(ORG_ID, ADA_ID))?.isInvalidated).toBe(true);
+    expect(qc.getQueryData<AgentComputer>(keys.computer(ORG_ID, ADA_ID))?.target).toMatchObject({ online: true });
     applyMachineEvent(qc, ORG_ID, { type: "machine.updated", machineId: "m1", name: "Sala 2" } as never);
     expect(qc.getQueryData<Machine[]>(keys.machines(ORG_ID))?.[0]?.name).toBe("Sala 2");
     expect(qc.getQueryData<AgentComputer>(keys.computer(ORG_ID, ADA_ID))?.target).toMatchObject({ name: "Sala 2" });
@@ -1351,7 +1375,7 @@ describe("realtime: machines and agent computers", () => {
 });
 
 describe("file helpers", () => {
-  test("previews only raster images, PDF and video", () => {
+  test("previews only raster images, PDF, video and HTML pages", () => {
     expect(previewKind("image/png")).toBe("image");
     expect(previewKind("video/mp4")).toBe("video");
     expect(previewKind("video/quicktime")).toBe("video");
@@ -1359,7 +1383,12 @@ describe("file helpers", () => {
     expect(previewKind("image/jpeg; charset=binary")).toBe("image");
     expect(previewKind("application/pdf")).toBe("pdf");
     expect(previewKind("image/svg+xml")).toBeNull();
-    expect(previewKind("text/html")).toBeNull();
+    expect(previewKind("text/html")).toBe("page");
+    expect(previewKind("text/html; charset=utf-8")).toBe("page");
+    // A generic type: the name says it is a page.
+    expect(previewKind("application/octet-stream", "painel.html")).toBe("page");
+    expect(previewKind("text/plain", "painel.HTM")).toBe("page");
+    expect(previewKind("text/plain", "notas.txt")).toBeNull();
     expect(previewKind("application/octet-stream")).toBeNull();
   });
 

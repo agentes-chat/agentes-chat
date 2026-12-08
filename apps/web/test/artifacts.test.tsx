@@ -169,11 +169,13 @@ describe("artifact cards in the chat", () => {
 });
 
 describe("a tile's actions", () => {
-  test("Download and More sit over the cover: Download saves it, More has the right click's other actions", async () => {
+  test("Open and More sit over the cover: Open does what the cover does, More has Download and the right click's other actions", async () => {
     await openChannel();
     const doc = card("Relatório de incidente: checkout");
     const acts = doc.querySelector(".artifact-tile__acts") as HTMLElement;
-    await click(within(acts).getByRole("button", { name: "Baixar" }));
+    expect(within(acts).queryByRole("button", { name: "Baixar" })).toBeNull();
+    expect(within(acts).getByRole("button", { name: "Abrir" })).toBeTruthy();
+    await pick(acts, "Mais ações: Relatório de incidente: checkout", "Baixar");
     await settle(2);
     // A document downloads as Word (ADR 0200).
     expect(saved.at(-1)?.name).toMatch(/\.docx$/);
@@ -269,6 +271,49 @@ describe("a picture's tile", () => {
         value: { writeText: async (v: string) => void copied.push(v) },
       });
     }
+  });
+});
+
+describe("an HTML file", () => {
+  test("its tile draws the page without running it; the viewer opens it as an agent's page", async () => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    // Past the text the server keeps with a file (40,000 characters): read from the download.
+    const source = `<h1 id="hero">Painel de vendas</h1>${"<p>linha</p>".repeat(4000)}`;
+    const page = await api.artifacts.upload(ORG_ID, new File([source], "painel.html", { type: "text/html" }), {
+      channelId: ENG_ID,
+    });
+    state.messages.push({
+      id: "m-page",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: ATLAS_ID },
+      body: "O protótipo.",
+      mentionedAgentIds: [],
+      agentRunId: "r-page",
+      meta: { artifacts: [{ id: page.id, version: 1 }] },
+      createdAt: new Date().toISOString(),
+    });
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(8);
+    const tile = card("painel.html");
+    expect(within(tile).getByRole("img", { name: "Página interativa. Abra para ver." })).toBeTruthy();
+    // On its tile the page is drawn and nothing in it runs: a sandbox with no flags.
+    const thumb = tile.querySelector("iframe") as HTMLIFrameElement;
+    expect(thumb.getAttribute("sandbox")).toBe("");
+    expect(thumb.getAttribute("tabindex")).toBe("-1");
+
+    // Opened, it runs as an agent's page does.
+    const dialog = await openCard("painel.html");
+    await settle(3);
+    expect(within(dialog).queryByText("Sem prévia para este tipo de arquivo. Baixe para abrir.")).toBeNull();
+    const frame = dialog.querySelector("iframe.artifact-html") as HTMLIFrameElement;
+    expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
+    expect(frame.getAttribute("sandbox")).not.toContain("allow-same-origin");
+    expect(frame.getAttribute("src")).toMatch(/^(blob:|data:text\/html)/);
+    expect(frame.getAttribute("title")).toBe("Página: painel.html");
+    // The page is never inlined into our DOM.
+    expect(document.getElementById("hero")).toBeNull();
   });
 });
 
@@ -684,6 +729,24 @@ describe("Drive", () => {
     expect(screen().getByRole("button", { name: `Canal: #${home?.name}` })).toBeTruthy();
   });
 
+  test("a conversation's See all: ?in= opens the Drive on that channel's files, or a DM's, each with its chip", async () => {
+    const api = createFakeApi(seedState(), { seed: true });
+    const home = (await api.artifacts.list(ORG_ID))[0]?.channelId ?? "";
+    const channel = (await api.chat.channels(ORG_ID)).find((c) => c.id === home);
+    await goDrive({ api, path: `?in=${home}` });
+    expect(names().length).toBeGreaterThan(0);
+    expect(screen().getByRole("button", { name: `Canal: #${channel?.name}` })).toBeTruthy();
+    cleanup();
+    // A DM isn't a channel to pick in the menu: its chip names who it is with.
+    const dmApi = createFakeApi(seedState(), { seed: true });
+    const dm = (await dmApi.dms.open(ORG_ID, { agentId: ATLAS_ID })).channelId;
+    const content = { kind: "document" as const, markdown: "x" };
+    await dmApi.artifacts.create(ORG_ID, { title: "Notas da DM", channelId: dm, content });
+    await goDrive({ api: dmApi, path: `?in=${dm}` });
+    expect(names()).toEqual(["Notas da DM"]);
+    expect(screen().getByRole("button", { name: "Mensagem direta: Atlas" })).toBeTruthy();
+  });
+
   // The worst case for CI's geometry check (the capture keeps each of these screens): German words, a long channel,
   // a chip for every kind of filter, the filter menu open, then Japanese. One toolbar, on two rows only where one
   // can't hold it.
@@ -778,6 +841,32 @@ describe("Drive", () => {
     await keyDown("Escape");
     await settle(2);
     expect(screen().queryByRole("dialog", { name: "Organograma do time" })).toBeNull();
+  });
+
+  test("the viewer's ⋯ has no Compartilhar: the button beside it is the one", async () => {
+    await goDrive();
+    const items = async (scope: HTMLElement, trigger: string) => {
+      const button = within(scope).getByRole("button", { name: trigger });
+      button.focus();
+      await act(async () => {
+        fireEvent.keyDown(button, { key: "Enter" });
+        fireEvent.keyUp(button, { key: "Enter" });
+      });
+      await act(() => new Promise((r) => setTimeout(r, 0)));
+      const names = within(screen().getByRole("menu"))
+        .getAllByRole("menuitem")
+        .map((m) => m.textContent);
+      await keyDown("Escape");
+      await settle(2);
+      return names;
+    };
+    await click(card("Organograma do time"));
+    await settle(6);
+    const viewer = screen().getByRole("dialog", { name: "Organograma do time" });
+    expect(within(viewer).getByRole("button", { name: "Compartilhar" })).toBeTruthy();
+    const entries = await items(viewer, "Mais ações: Organograma do time");
+    expect(entries).toContain("Copiar link");
+    expect(entries).not.toContain("Compartilhar");
   });
 
   /** A file Atlas left in its DM with me, and one in the Drive only. */
@@ -875,10 +964,10 @@ describe("Drive", () => {
     const bar = () => screen().getByRole("toolbar", { name: "Seleção" });
     expect(bar().textContent).toContain("3 selecionados");
     expect(boxes().map((b) => b.getAttribute("aria-checked"))).toEqual(["true", "true", "true", "false", "false"]);
-    await click(within(bar()).getByRole("button", { name: "Selecionar os 5" }));
+    await click(within(bar()).getByRole("checkbox", { name: "Selecionar os 5" }));
     expect(bar().textContent).toContain("5 selecionados");
-    // Everything picked: the button goes.
-    expect(within(bar()).queryByRole("button", { name: "Selecionar os 5" })).toBeNull();
+    // Everything picked: the box is checked.
+    expect(within(bar()).getByRole("checkbox", { name: "Selecionar os 5" }).getAttribute("aria-checked")).toBe("true");
   });
 
   test("the list's head checkbox: all, some (a dash) and none", async () => {
@@ -1108,6 +1197,24 @@ describe("html shim", () => {
     expect(PAGE_CSP).toContain("default-src 'none'");
     expect(PAGE_CSP).not.toContain("http");
   });
+
+  test("with scripts off the page is drawn, nothing runs, and the frame stays past the wait for a start", async () => {
+    const create = URL.createObjectURL;
+    const revoke = URL.revokeObjectURL;
+    URL.createObjectURL = () => "blob:file-page";
+    URL.revokeObjectURL = () => undefined;
+    try {
+      const { container } = render(<HtmlFrame html="<h1>x</h1>" title="card" thumbnail scripts={false} />);
+      await settle(1);
+      expect(container.querySelector("iframe")?.getAttribute("sandbox")).toBe("");
+      // Such a page never says it started: it isn't taken for one the browser refused (READY_MS, 4 s).
+      await act(() => new Promise((r) => setTimeout(r, 4500)));
+      expect(container.querySelector("iframe")?.getAttribute("src")).toBe("blob:file-page");
+    } finally {
+      URL.createObjectURL = create;
+      URL.revokeObjectURL = revoke;
+    }
+  }, 15_000);
 
   test("the card's frame loads the page behind the policy", async () => {
     const pages: Blob[] = [];

@@ -609,6 +609,21 @@ export const words: EmailWords = {
       },
     },
   },
+  githubLinked: {
+    subject: "agentes.chat 계정에 GitHub 계정이 연결됐어요",
+    preheader: "본인이 아니라면 7일 동안 연결을 해제할 수 있어요.",
+    headline: "GitHub 계정이 연결됐어요",
+    body: (login, day, time) => [
+      "GitHub 계정 ",
+      { b: login },
+      `이(가) ${day} ${time}에 내 계정에 연결됐어요. 이제 이 계정이 GitHub에 남긴 댓글이 나로서 에이전트를 깨워요.`,
+    ],
+    notYou:
+      "본인이 아닌가요? 7일 안에 버튼을 눌러 주세요. GitHub 계정 연결이 해제되고 내 계정의 모든 세션이 로그아웃돼요.",
+    button: "제가 아니에요",
+    small: "본인이 연결했다면 아무것도 하지 않아도 돼요.",
+    why: "agentes.chat 계정에 GitHub 계정이 연결됐기 때문에 이 메일을 보내 드렸어요.",
+  },
   surface: {
     linked: {
       subject: (surface) => `${surface}이(가) agentes.chat 계정에 연결되었습니다`,
@@ -635,27 +650,20 @@ export const words: EmailWords = {
       why: (surface) => `${surface}이(가) agentes.chat 계정에 연결되어 있었기 때문에 이 이메일을 보내드립니다.`,
       picture: "더 이상 휴대폰에 없는 어시스턴트",
     },
-    pinReset: {
-      subject: (surface) => `${surface} PIN 설정`,
-      preheader: "채팅 앱에서 작업을 승인할 때 쓰는 PIN을 정하세요.",
-      headline: (surface) => `${surface} PIN 설정`,
-      body: (surface) =>
-        `${surface}에서 작업을 승인할 때 쓰는 PIN을 정하는 링크 요청이 있었습니다. 본인이라면 이 버튼으로 열리는 페이지에서 정하세요.`,
-      button: "내 PIN 정하기",
+    request: {
+      subject: (surface) => `${surface}을(를) agentes.chat 계정에 연결해 달라는 요청이 왔습니다`,
+      preheader: "방금 직접 요청한 경우에만 앱에서 확인하세요.",
+      headline: (surface) => `${surface}을(를) 계정에 연결할까요?`,
+      body: (surface, display) => [
+        { b: display },
+        `(${surface})이(가) 본인 이름으로 어시스턴트와 대화할 수 있게 해 달라고 요청했습니다.`,
+      ],
+      onlyYou: (surface) =>
+        `본인이 맞고 지금 ${surface}을(를) 보고 있을 때만 확인하세요. 그곳 채팅에 두 자리 숫자가 표시됩니다. 앱에 그 숫자를 입력하면 연결됩니다.`,
+      button: "앱을 열어 확인하기",
       small:
-        "이 링크는 한 시간 동안 한 번만 작동합니다. 본인이 아니라면 이 이메일을 무시하세요. 아무것도 바뀌지 않습니다.",
-      why: (surface) => `${surface}이(가) agentes.chat 계정에 연결되어 있기 때문에 이 이메일을 보내드립니다.`,
-    },
-    pinLocked: {
-      subject: (surface) => `${surface} PIN이 잠겼습니다`,
-      preheader: "PIN을 세 번 연속 잘못 입력했습니다. 채팅 앱에서의 승인이 잠시 멈췄습니다.",
-      headline: (surface) => `${surface} PIN이 잠겼습니다`,
-      body: (surface, time) =>
-        `누군가 ${surface}에서 작업을 승인하려고 잘못된 PIN을 세 번 연속 입력했습니다. ${surface}에서의 승인은 ${time} 동안 멈춥니다.`,
-      lockedFor: ["15분", "1시간", "24시간"],
-      small: (surface) =>
-        `본인이었다면 나중에 다시 시도하세요. 본인이 아니라면 알림 설정에서 ${surface} 연결을 해제해 아무도 그곳에서 승인할 수 없게 하세요.`,
-      button: "알림 설정 열기",
+        "요청은 10분 동안 유효하며 한 번만 시도할 수 있습니다. 본인이 아니라면 이 이메일을 무시하세요. 아무것도 연결되지 않습니다.",
+      why: (surface) => `${surface}에서 누군가 agentes.chat 계정 연결을 요청해서 이 이메일을 보냅니다.`,
     },
   },
   supportReply: {

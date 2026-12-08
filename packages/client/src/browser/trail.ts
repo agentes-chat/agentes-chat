@@ -13,6 +13,8 @@ export interface BrowserTrailStep {
   detail: string | null;
   at: string;
   failed: boolean;
+  /** An open its browser ran: not one refused, or waiting for an approval. */
+  opened?: true;
   /** The shared browser profile it ran in, by its name then (ADR 0110); null: the agent's own browser. */
   profileName?: string | null;
 }
@@ -43,6 +45,7 @@ export function screenTrailOf(meta: unknown, screen: ScreenKind): BrowserTrailSt
             detail: typeof s.detail === "string" && s.detail ? s.detail : null,
             at: s.at,
             failed: s.failed === true,
+            ...(s.opened === true ? { opened: true as const } : {}),
             ...(typeof s.profileName === "string" && s.profileName ? { profileName: s.profileName } : {}),
           },
         ]

@@ -9,6 +9,7 @@ import {
   appBadgeCount,
   buildConversations,
   closedUnread,
+  favoritesFirst,
   hiddenAgentIds,
   homeViewOf,
   isListedThread,
@@ -42,7 +43,6 @@ import {
   waitingCount,
   waitingInThreads,
   waitingItems,
-  waitingMinutes,
   waitingStack,
   waitingVerbKey,
 } from "../../src/features/chats/waiting";
@@ -135,7 +135,7 @@ describe("the list", () => {
   });
 });
 
-describe("a personal workspace's group conversations by their agents (ADR 0159, amendment of 2026-11-26)", () => {
+describe("a channel's face: who is in it (ADR 0159, amendments of 2026-11-26 and 2026-11-29)", () => {
   const rows = (personal: boolean, c: Partial<Channel>) =>
     buildConversations({ channels: [{ ...channel("c1", "Viagem pra Lisboa"), ...c }], dms: [], threads: [], personal });
   const face = (personal: boolean, c: Partial<Channel>) => {
@@ -144,13 +144,30 @@ describe("a personal workspace's group conversations by their agents (ADR 0159, 
   };
 
   test("a server that lists the channel's agents: they are its face, with how many it has", () => {
-    expect(face(true, { agentIds: ["a1", "a2"], agentCount: 5 })).toEqual({ agentIds: ["a1", "a2"], count: 5 });
-    expect(face(true, { agentIds: [], agentCount: 0 })).toEqual({ agentIds: [], count: 0 });
+    expect(face(true, { agentIds: ["a1", "a2"], agentCount: 5 })).toEqual({
+      agentIds: ["a1", "a2"],
+      personIds: [],
+      count: 5,
+    });
+    expect(face(true, { agentIds: [], agentCount: 0 })).toEqual({ agentIds: [], personIds: [], count: 0 });
   });
 
-  test("an older server (no agentIds) or a team's workspace: a channel with its #", () => {
+  test("a team's channel too, its people after its agents: never a #", () => {
+    expect(face(false, { agentIds: ["a1"], agentCount: 1, personIds: ["p1", "p2"], personCount: 3 })).toEqual({
+      agentIds: ["a1"],
+      personIds: ["p1", "p2"],
+      count: 4,
+    });
+    expect(face(false, { agentIds: [], agentCount: 0, personIds: ["p1"], personCount: 1 })).toEqual({
+      agentIds: [],
+      personIds: ["p1"],
+      count: 1,
+    });
+  });
+
+  test("an older server (no agentIds): no face, the quiet tile", () => {
     expect(face(true, {})).toBeUndefined();
-    expect(face(false, { agentIds: ["a1"], agentCount: 1 })).toBeUndefined();
+    expect(face(false, {})).toBeUndefined();
   });
 });
 
@@ -369,8 +386,13 @@ describe("the home's Recentes", () => {
       { id: "a-B", canTalk: true },
     ];
     const dms = [dm("d0", "A", 1, 5), dm("d1", "B", 0, 9), person("p1", "Ana", 1)];
-    const member: OrgSummary = { id: "o1", name: "Acme", role: "member", permissions: ["read", "talk_to_agents"] };
-    const manager: OrgSummary = { ...member, permissions: ["read", "talk_to_agents", "manage_agents"] };
+    const member: OrgSummary = {
+      id: "o1",
+      name: "Acme",
+      role: "member",
+      permissions: ["read", "talk_to_agents", "dm_agents"],
+    };
+    const manager: OrgSummary = { ...member, permissions: ["read", "talk_to_agents", "dm_agents", "manage_agents"] };
     const hiddenOf = { member: hiddenAgentIds(member, forMember), manager: hiddenAgentIds(manager, forManager) };
     expect([...hiddenOf.member]).toEqual(["a-A"]);
     expect([...hiddenOf.manager]).toEqual([]);
@@ -444,6 +466,14 @@ describe("the home's Recentes", () => {
     expect(toggleCollapsed(parseCollapsed(raw, null), "b1", null)).toEqual(["a1"]);
     expect(parseCollapsed('["a1",2,null]', null)).toEqual(["a1"]);
   });
+
+  test("with Favoritos' strip hidden, the favorites lead Recentes in their order by activity, then the rest", () => {
+    const recent = recentRows(rows);
+    // Ana (a person), the channel and E are favorites; a key for a conversation that isn't listed changes nothing.
+    const keys = favoritesFirst(recent, ["channel:c1", "agent:a-E", "person:u-Ana", "agent:a-Z"]).map((r) => r.key);
+    expect(keys).toEqual(["d:p1", "d:d4", "c:c1", "d:d0", "d:d1", "d:d2", "d:d3", "d:d5", "d:d6"]);
+    expect(favoritesFirst(recent, []).map((r) => r.key)).toEqual(recent.map((r) => r.key));
+  });
 });
 
 describe("the Esperando você strip", () => {
@@ -494,10 +524,6 @@ describe("the Esperando você strip", () => {
       "mobile.chats.wait.verb.question",
     ]);
     expect(waitingChipKey("question")).toBe("mobile.chats.wait.chip.question");
-  });
-
-  test("'expira em' only for a request, in minutes", () => {
-    expect(items.map((i) => waitingMinutes(i, now))).toEqual([46, null, null]);
   });
 
   test("the copies behind show only while more waits; 'e mais N' and the next agents' faces", () => {

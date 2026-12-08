@@ -12,6 +12,7 @@ import { gitHostOf, tokenOfSecret } from "../git/hosts";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
 import { can, requireChangePermission, requirePermission } from "../organizations";
 import { enqueue } from "../outbox";
+import { firstIn, productEvent } from "../product-events";
 import { CONNECTOR_ALL } from "../tools/scopes";
 import { CONNECTOR_CATALOG, type ConnectorDefinition } from "./catalog";
 import { type ComposioConnectors, completeComposioOAuth, forgetComposioAccount } from "./composio";
@@ -213,6 +214,17 @@ export interface ConnectorDeps {
   oauthApps?: OAuthApps;
   /** Public base URL, for the OAuth redirect URI. */
   publicUrl: string;
+  /**
+   * The server's own loopback origin, beside `publicUrl` (a native server, ADR 0265 §5): the clients it registers
+   * with MCP servers can also return there (RFC 8252). Null or absent: none.
+   */
+  loopbackUrl?: string | null;
+  /**
+   * The sign-in being started was asked at `loopbackUrl` (the window on the computer that runs the server, whose own
+   * browser may not reach `publicUrl`): an MCP server's client registered with it returns there. Env-configured apps
+   * (`oauthApps`) and Composio always return to `publicUrl`.
+   */
+  atLoopback?: boolean;
   /** Injected in tests; real network otherwise. */
   http?: typeof fetch;
   /** DNS for the SSRF guard (tests: fake). */
@@ -236,6 +248,15 @@ const stateAad = (orgId: string, id: string) => `oauth-state|${orgId}|${id}`;
 export const OAUTH_STATE_TTL_MS = 10 * 60_000;
 export const oauthRedirectUri = (publicUrl: string) =>
   `${publicUrl.replace(/\/$/, "")}/api/app/connectors/oauth/callback`;
+
+/**
+ * The return addresses a client registered with an MCP server's authorization server lists: `publicUrl`'s callback
+ * first, then the loopback one where the server has it (ADR 0265 §5).
+ */
+export const oauthRedirectUris = (deps: Pick<ConnectorDeps, "publicUrl" | "loopbackUrl">) => [
+  oauthRedirectUri(deps.publicUrl),
+  ...(deps.loopbackUrl ? [oauthRedirectUri(deps.loopbackUrl)] : []),
+];
 
 export function connectorDefinition(id: string): ConnectorDefinition {
   const def = CONNECTOR_CATALOG[id];
@@ -398,6 +419,15 @@ async function storeConnection(
     };
   });
   if (!input.connector.startsWith("custom:")) deps.onConnected?.(stored.connection);
+  // Product analytics: a new app, not the same one again.
+  if (stored.outcome === "connected")
+    await productEvent(deps.db, {
+      orgId: input.orgId,
+      userId: input.actorId,
+      event: "connector_connected",
+      props: { app: input.connector, auth: input.authType, personal: owner !== null },
+      first: { event: "first_connector_connected", is: firstIn.connector(input.orgId) },
+    });
   return stored;
 }
 
@@ -857,6 +887,14 @@ export async function syncGitHubAppConnection(
       details: { connector: def.id, label: row.label, auth: GITHUB_APP_AUTH },
     });
     await grantToEveryAgent(tx, orgId, actor.id, row);
+    // Product analytics, in the install's transaction: the team's GitHub through the app.
+    await productEvent(tx, {
+      orgId,
+      userId: actor.id,
+      event: "connector_connected",
+      props: { app: def.id, auth: GITHUB_APP_AUTH, personal: false },
+      first: { event: "first_connector_connected", is: firstIn.connector(orgId) },
+    });
   } else return;
   caches.connections.delete(`${orgId}:active`);
   caches.scopes.deletePrefix(`${orgId}:`);
@@ -979,9 +1017,11 @@ export const clientRefused = (error: unknown) => error === "invalid_client" || e
 /**
  * The fetch for a token endpoint an authorization server's metadata named (MCP OAuth), where a built-in connector's
  * fixed one goes straight: checked and pinned at every exchange and refresh, and a redirect is never followed, so
- * the form (the code, the refresh token, the client's secret) only goes to a public address.
+ * the form (the code, the refresh token, the client's secret) only goes to a public address, or to one on the
+ * operator's lists (`localMcp`, as the MCP server it signs in to).
  */
-const namedTokenFetch = (deps: ConnectorDeps) => deps.http ?? outboundFetch({ resolveHost: deps.resolveHost });
+const namedTokenFetch = (deps: ConnectorDeps) =>
+  deps.http ?? outboundFetch({ resolveHost: deps.resolveHost, localMcp: true });
 
 /** `ownApp`: the connector, when the client is this server's own OAuth app for it (`oauthApps`). */
 async function tokenRequest(
@@ -1422,7 +1462,8 @@ async function completeMcpOAuth(
     {
       grant_type: "authorization_code",
       code,
-      redirect_uri: oauthRedirectUri(deps.publicUrl),
+      // The one the authorization was asked with (RFC 6749 §4.1.3).
+      redirect_uri: row.redirectUri ?? oauthRedirectUri(deps.publicUrl),
       code_verifier: verifier,
       ...(row.resource ? { resource: row.resource } : {}),
       ...auth.form,

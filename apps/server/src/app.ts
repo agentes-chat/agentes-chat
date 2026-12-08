@@ -1,3 +1,4 @@
+import { StorageError } from "@agenteschat/adapters";
 import {
   hostLook,
   isAgentesCloud,
@@ -21,6 +22,7 @@ import { apiBodyLimit } from "./http/body-limit";
 import { compressJson } from "./http/compress";
 import { errorPages, isPageRequest } from "./http/error-page";
 import { apiError, domainErrorResponse, routeOf, validationHook } from "./http/errors";
+import { isLoopbackHost } from "./http/native-hosts";
 import { busyResponse } from "./load-shed";
 import { createLogger, type Logger, loggedPath } from "./logger";
 import { ownHosts } from "./operator/hosts";
@@ -62,6 +64,7 @@ import { inviteRoutes } from "./routes/app/invites";
 import { issueRoutes } from "./routes/app/issues";
 import { jevRoutes } from "./routes/app/jev";
 import { knowledgeRoutes } from "./routes/app/knowledge";
+import { linkPreviewRoutes } from "./routes/app/link-previews";
 import { liveRoutes } from "./routes/app/live";
 import { machineAccountRoutes } from "./routes/app/machine-accounts";
 import { mailRoutes } from "./routes/app/mail";
@@ -87,6 +90,7 @@ import { telemetryRoutes } from "./routes/app/telemetry";
 import { threadRoutes } from "./routes/app/threads";
 import { thumbRoutes } from "./routes/app/thumbs";
 import { toolLabelRoutes } from "./routes/app/tool-labels";
+import { trackerRoutes } from "./routes/app/tracker";
 import { vaultRoutes } from "./routes/app/vault";
 import { speechKeyRoutes, voiceRoutes } from "./routes/app/voice";
 import { waitingRoutes } from "./routes/app/waiting";
@@ -107,6 +111,7 @@ import { registerIntegrationApi } from "./routes/integration-api";
 import { machineAppRoutes, registerMachinePublicRoutes } from "./routes/machines";
 import { type AppsRouteOptions, registerAppsRoot, registerOauthRoutes } from "./routes/oauth";
 import { pushRelayRoutes } from "./routes/push-relay";
+import { registerSiteIcons } from "./routes/site-icons";
 import { registerWaitlist } from "./routes/waitlist";
 import { registerRoutineHooks, registerWebhookReceiver, webhookAdminRoutes } from "./routes/webhooks";
 
@@ -147,7 +152,8 @@ export interface AppOptions {
  * - `/api/git/*`          git proxy for agents' computers (their own credential, ADR 0024)
  * - `/api/machines/*`     connected computers' runner: device-code connection, uploads, install.sh, a connect link's info (ADR 0025, 0036)
  * - `/api/desktop/*`      public: the desktop app's latest build and its download (ADR 0036)
- * - `/api/native/*`       public: the packages that run agentes.chat without Docker, for the installer (ADR 0060)
+ * - `/api/native/*`       public: the packages that run agentes.chat without Docker, for the installer (ADR 0060);
+ *                         `/api/native/here-id` is answered in front of the app by a native server only (ADR 0265 §4)
  * - `/api/hooks/*`        public: a webhook routine's own address (its chosen methods, ADR 0106)
  * - `/api/waitlist`       public: join the waiting list and confirm the email (the landing page, only with LANDING_URL)
  * - `/api/partners/waitlist` public: join the partner program's waiting list (the landing page, only with LANDING_URL)
@@ -191,9 +197,9 @@ export function createApp(options: AppOptions) {
   });
 
   if (options.services) {
-    const { auth, config, db } = options.services;
+    const { auth, db } = options.services;
     const handleAuth = authHandler(auth, db);
-    const serverError = signInPageUrl(config.PUBLIC_URL, { error: "server_error" });
+    const serverError = signInPageUrl({ error: "server_error" });
     api.on(["GET", "POST"], "/auth/*", async (c) => {
       const res = await handleAuth(c.req.raw);
       // A browser's own navigation that failed on our side (an OAuth callback): the sign-in page says so, never an
@@ -219,6 +225,9 @@ export function createApp(options: AppOptions) {
     api.route("/app", agentRoutes(deps));
     api.route("/app", chatRoutes(deps));
     api.route("/app", gifRoutes(deps));
+    // Link previews (ADR 0278): the card under an address in a message, read by this server.
+    api.route("/app", linkPreviewRoutes(deps));
+    registerSiteIcons(api, deps);
     api.route("/app", actionRoutes(deps));
     api.route("/app", channelRoutes(deps));
     api.route("/app", approvalRoutes(deps));
@@ -275,6 +284,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", firstAgentRoutes(deps));
     api.route("/app", dashboardRoutes(deps));
     api.route("/app", telemetryRoutes(deps));
+    api.route("/app", trackerRoutes(deps));
     api.route("/app", problemReportRoutes(deps));
     api.route("/app", jevRoutes(deps));
     api.route("/app", feedbackRoutes(deps));
@@ -367,11 +377,15 @@ export function createApp(options: AppOptions) {
     }
     const mapped = domainErrorResponse(error, c);
     if (mapped) return mapped;
+    // The file storage failing on its own side (after the adapter's tries again) is ours to report, the person's
+    // to try again: the apps say that, not "something went wrong".
+    const storageDown =
+      error instanceof StorageError && (error.code === "network" || (error.status ?? 0) >= 500 || error.status === 429);
     log.error("unhandled error", {
       method: c.req.method,
       path: loggedPath(c.req.path),
       route: routeOf(c),
-      status: 500,
+      status: storageDown ? 503 : 500,
       requestId: c.get("requestId"),
       orgId: c.req.param("orgId"),
       userId: (c.var as { user?: { id: string } }).user?.id,
@@ -380,6 +394,9 @@ export function createApp(options: AppOptions) {
     });
     // Reported like any failure, but the apps can say what's wrong and who fixes it.
     if (error instanceof MisconfiguredError) return apiError(c, 500, error.code, error.message, error.params);
+    if (storageDown) {
+      return apiError(c, 503, "storage.unavailable", "The file storage didn't answer. Try again in a moment");
+    }
     return apiError(c, 500, "internal_error", "Something went wrong on our side");
   });
   // Ties a request's failure in the log to its report, and to what the client saw (`X-Request-Id`).
@@ -401,7 +418,10 @@ export function createApp(options: AppOptions) {
     const h = c.res.headers;
     if (!h.has("x-frame-options")) h.set("x-frame-options", "DENY");
     if (!h.has("content-security-policy")) h.set("content-security-policy", APP_CSP);
-    if (httpsPublicUrl && !h.has("strict-transport-security")) h.set("strict-transport-security", "max-age=63072000");
+    // Never on a loopback address: a native server's own window opens it over http there (ADR 0265 §5).
+    if (httpsPublicUrl && !h.has("strict-transport-security") && !isLoopbackHost(c.req.header("host"))) {
+      h.set("strict-transport-security", "max-age=63072000");
+    }
   });
   // A CDN in front may cache by the path's extension, whatever the type: without this, a private
   // answer at a path that ends like a file (a skill's `data.csv`) would be served to anyone asking.
@@ -410,7 +430,7 @@ export function createApp(options: AppOptions) {
     if (!c.res.headers.has("cache-control")) c.res.headers.set("cache-control", "no-store");
   });
   // A link a person opens in a browser that the API refuses: our page, never the JSON on screen (ADR 0157).
-  app.use("/api/*", errorPages(options.services?.config.PUBLIC_URL));
+  app.use("/api/*", errorPages());
   // A late event loop or slow database: the apps' reads wait for a calmer moment (or, behind a proxy, another
   // process); writes carry on. A full socket count turns new sockets away only.
   const overloaded = options.overloaded;

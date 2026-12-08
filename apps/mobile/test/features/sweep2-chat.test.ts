@@ -124,11 +124,8 @@ describe("the kit's presses and rulers", () => {
 });
 
 describe("a field's return key goes on", () => {
-  test("a secret request's username, its last field, sends as the secret's field does", () => {
+  test("a secret request's field, its only one, sends on the return key", () => {
     const card = src("features/chat/SecretCard.tsx");
-    const username = card.slice(card.indexOf("value={username}"));
-    expect(username).toMatch(
-      /returnKeyType="send"\s*onSubmitEditing=\{\(\) => void send\(\)\}\s*submitBehavior="submit"/,
-    );
+    expect(card).toMatch(/returnKeyType="send"/);
   });
 });

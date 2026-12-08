@@ -12,6 +12,7 @@ import type { Judge } from "../judge";
 import { oneLine } from "../mail/text";
 import { assertPublicHttpsUrl } from "../net-guard";
 import { can, requirePermission } from "../organizations";
+import { firstIn, productEvent } from "../product-events";
 import { isAgentesCloud } from "../telemetry";
 import { neutralizeUntrusted } from "../untrusted";
 import {
@@ -40,6 +41,7 @@ import {
   noteRefusedSignIn,
   OAUTH_STATE_TTL_MS,
   oauthRedirectUri,
+  oauthRedirectUris,
   openConnectionSecret,
   prefixService,
   secretHeaders,
@@ -691,6 +693,18 @@ export async function storeCustomConnection(
       }
       caches.connections.delete(`${input.orgId}:active`);
       caches.scopes.deletePrefix(`${input.orgId}:`);
+      // Product analytics: the app by its preset or Composio's service, never the address someone typed.
+      await productEvent(deps.db, {
+        orgId: input.orgId,
+        userId: input.actorId,
+        event: "connector_connected",
+        props: {
+          app: presetForServer(input.serverUrl)?.id ?? composioToolkitOf(input.serverUrl) ?? "custom",
+          auth: input.composio ? "composio" : input.authType,
+          personal: owner !== null,
+        },
+        first: { event: "first_connector_connected", is: firstIn.connector(input.orgId) },
+      });
       return { connection: done.row, outcome };
     } catch (error) {
       // Another connect took the same tool prefix a moment ago: the next number is free.
@@ -939,7 +953,7 @@ export async function connectCustomServer(
     if (input.headers?.length) throw signInOnly();
     return beginComposioConnect(deps, actorId, orgId, { ...input, personal });
   }
-  const url = await assertPublicHttpsUrl(input.serverUrl.trim(), deps.resolveHost);
+  const url = await assertPublicHttpsUrl(input.serverUrl.trim(), deps.resolveHost, { localMcp: true });
   // Composio's address spelled another way is still Composio's: nothing is sent or kept there.
   if (composioToolkitTyped(url)) throw signInOnly();
   // Checked before anyone signs in for nothing.
@@ -1036,15 +1050,21 @@ export async function beginMcpOAuth(
 ): Promise<Exclude<CustomConnectStart, { status: "connected" }>> {
   const meta = await authServerMetadata(deps, input.issuer);
   if (!meta) throw discoveryFailed(input.issuer);
-  const redirectUri = oauthRedirectUri(deps.publicUrl);
   // Worked out again each time: a client still in use keeps the scope it was registered with, maybe without
   // offline_access.
   const asked = oauthScope(meta, input.scopes);
-  const client = await ensureOAuthClient(deps, orgId, input.issuer, meta, { redirectUri, scope: asked });
+  const client = await ensureOAuthClient(deps, orgId, input.issuer, meta, {
+    redirectUris: oauthRedirectUris(deps),
+    scope: asked,
+  });
   if (client && "notApproved" in client) {
     return { status: "needs_key", reason: "not_approved", ...(client.detail ? { detail: client.detail } : {}) };
   }
   if (!client) return { status: "needs_key" };
+  // Started at the server's loopback origin (ADR 0265 §5): back there when its client was registered with it, since
+  // this computer's own browser may not reach `PUBLIC_URL`; else `PUBLIC_URL`'s, as everywhere else.
+  const loopback = deps.atLoopback && deps.loopbackUrl ? oauthRedirectUri(deps.loopbackUrl) : null;
+  const redirectUri = loopback && client.redirectUris?.includes(loopback) ? loopback : oauthRedirectUri(deps.publicUrl);
   // An admin's own app asks for the scopes they typed, when they typed any.
   const scope = (client.providedByPerson && client.scope) || asked;
   const state = randomToken(32);
@@ -1071,6 +1091,7 @@ export async function beginMcpOAuth(
     label: input.label ?? null,
     connectionId: input.connectionId ?? null,
     personal: input.personal === true,
+    redirectUri: redirectUri === loopback ? loopback : null,
     expiresAt: new Date((deps.now?.() ?? new Date()).getTime() + OAUTH_STATE_TTL_MS),
   });
   const url = new URL(client.authorizationEndpoint);

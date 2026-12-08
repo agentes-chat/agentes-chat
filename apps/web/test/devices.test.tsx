@@ -312,7 +312,7 @@ describe("Settings › Devices", () => {
     expect(screen().getByText("Busy · 9 running")).toBeTruthy();
     expect(
       screen().getByText(
-        "No room for another task right now: 1.4 GB of memory free. The next one starts when one ends.",
+        "No room for another task right now: 1.4 GB of memory free. Another can start once a running task ends or is canceled.",
       ),
     ).toBeTruthy();
     expect(screen().getByText("Automatic · 9 running · full for now")).toBeTruthy();
@@ -722,10 +722,11 @@ describe("Connect a device", () => {
     expect(screen().getByRole("dialog", { name: "Galaxy S24 is connected" })).toBeTruthy();
   });
 
-  test("over Wi-Fi in the app on that very Mac: a Local Network failure opens that setting", async () => {
+  test("over Wi-Fi on that very Mac: Local Network is asked as pairing starts, and from its failure", async () => {
     const win = window as { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown };
     const asked: Record<string, unknown>[] = [];
-    win.__agentesDesktop = { version: "0.8.6", platform: "mac" };
+    win.__agentesDesktop = { version: "0.20.0", platform: "mac", settings: 1 };
+    localStorage.removeItem("agentes.thisMac.localNetworkAsked");
     win.__TAURI_INTERNALS__ = {
       invoke: async (cmd: string, args: { request?: Record<string, unknown> }) => {
         if (cmd !== "this_mac" || !args.request) return {};
@@ -740,14 +741,27 @@ describe("Connect a device", () => {
       await click(screen().getByRole("button", { name: "Connect a device" }));
       await click(screen().getByRole("button", { name: /Android phone/ }));
       const dialog = screen().getByRole("dialog", { name: "Connect an Android phone" });
+      const localNetwork = () => asked.filter((r) => r.kind === "localNetwork");
+      expect(localNetwork()).toEqual([]);
+      // Just in time (ADR 0265): the system's question as Wi-Fi pairing starts on this very Mac, once.
       await click(within(dialog).getByRole("radio", { name: "Over Wi-Fi" }));
+      await settle(4);
+      expect(localNetwork()).toEqual([{ kind: "localNetwork" }]);
+      // The next start asks no more: after the system's question, the app would open System Settings.
+      // The cable's option carries its "Recommended" note in its name.
+      await click(within(dialog).getByRole("radio", { name: /^With a cable/ }));
+      await click(within(dialog).getByRole("radio", { name: "Over Wi-Fi" }));
+      await settle(4);
+      expect(localNetwork()).toHaveLength(1);
       devices.setPairing({ state: "failed", reason: "same_wifi" });
       await act(async () => {
         await services.queryClient.invalidateQueries({ queryKey: ["wifi-pair-state"] });
       });
       await refetch(services);
+      expect(localNetwork()).toHaveLength(1);
       await click(within(dialog).getByRole("button", { name: "Open Local Network" }));
-      expect(asked).toContainEqual({ kind: "privacy", pane: "network" });
+      expect(localNetwork()).toHaveLength(2);
+      expect(asked.some((r) => r.kind === "privacy")).toBe(false);
       // A cause that setting has nothing to do with gets no such button.
       devices.setPairing({ state: "failed", reason: "refused" });
       await act(async () => {
@@ -758,6 +772,7 @@ describe("Connect a device", () => {
     } finally {
       delete win.__agentesDesktop;
       delete win.__TAURI_INTERNALS__;
+      localStorage.removeItem("agentes.thisMac.localNetworkAsked");
     }
   });
 
@@ -1261,7 +1276,7 @@ describe("A device's page", () => {
 
   test("an iPhone follows its Mac", async () => {
     await open(`/org/${ORG_ID}/settings/devices/phones/${IPHONE}`);
-    expect(document.querySelector(".settings-rows")?.textContent).toContain("Same as Sam's MacBook Pro");
+    expect(document.querySelector(".ac-setrows")?.textContent).toContain("Same as Sam's MacBook Pro");
   });
 
   test("a brought computer offline for a known cause: plain words, the command only under Technical details", async () => {
@@ -1337,6 +1352,42 @@ describe("A device's page", () => {
     expect(line?.textContent).toContain("Restarting… back in about 2 min");
     expect(document.body.textContent).toContain("Restarting");
     expect(document.body.textContent).toContain("It stopped answering, so we restarted it automatically.");
+    expect(document.body.textContent).toContain("Messages to its agents wait and go on by themselves when it's back.");
+    expect(line?.textContent).not.toMatch(/offline/i);
+    (globalThis as { geometrySnapshot?: () => void }).geometrySnapshot?.();
+  });
+
+  test("a brought computer just gone: Reconnecting on its row and page, back by itself, never offline", async () => {
+    const name = "Ana Beatriz Figueiredo's iMac Pro in the third floor design studio";
+    const reconnecting = (devices: NonNullable<ReturnType<typeof fakeDevicesOf.get>>) => {
+      const list = acmeDevices();
+      const imac = list.devices.find((d) => d.id === IMAC);
+      if (!imac) throw new Error("fixture");
+      const since = new Date(Date.now() - 20_000).toISOString();
+      const maintenance = {
+        kind: "reconnecting",
+        since,
+        eta: new Date(Date.now() + 100_000).toISOString(),
+        detail: null,
+        away: true,
+      };
+      imac.name = name;
+      imac.status = { kind: "moving", since, maintenance };
+      imac.maintenance = maintenance;
+      devices.set(list);
+    };
+    await open(`/org/${ORG_ID}/settings/devices`, reconnecting);
+    const row = [...document.querySelectorAll(".dv-row")].find((r) => r.textContent?.includes(name));
+    expect(row?.textContent).toContain("Reconnecting");
+    expect(row?.textContent).toContain("back in about 2 min");
+    expect(row?.textContent).not.toMatch(/offline/i);
+    (globalThis as { geometrySnapshot?: () => void }).geometrySnapshot?.();
+    cleanup();
+
+    await open(`/org/${ORG_ID}/settings/devices/${IMAC}`, reconnecting);
+    const line = document.querySelector(".dv-statusline__text");
+    expect(line?.textContent).toContain("Reconnecting… back in about 2 min");
+    expect(document.body.textContent).toContain("Its connection dropped for a moment. It comes back by itself.");
     expect(document.body.textContent).toContain("Messages to its agents wait and go on by themselves when it's back.");
     expect(line?.textContent).not.toMatch(/offline/i);
     (globalThis as { geometrySnapshot?: () => void }).geometrySnapshot?.();
@@ -1422,7 +1473,7 @@ describe("A device's page", () => {
     });
     const only = screen().getByRole("switch", { name: "Use only this computer's internet" });
     expect(only.getAttribute("aria-checked")).toBe("false");
-    expect(only.closest(".settings-row")?.classList.contains("settings-row--nested")).toBe(true);
+    expect(only.closest(".ac-setrow")?.classList.contains("ac-setrow--nested")).toBe(true);
     await click(only);
     await settle(4);
     expect(
@@ -1511,7 +1562,7 @@ describe("A device's page", () => {
 
   test("an admin turns every computer's help off for the workspace from the devices list", async () => {
     const { state } = await open(`/org/${ORG_ID}/settings/devices`);
-    const all = screen().getByRole("switch", { name: "Computers help when the team's is full or away" });
+    const all = screen().getByRole("switch", { name: "Computers help when the team's computer is full or away" });
     expect(all.getAttribute("aria-checked")).toBe("true");
     await click(all);
     await settle(4);

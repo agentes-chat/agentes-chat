@@ -13,7 +13,7 @@ import {
 } from "@agenteschat/client";
 import { maintenanceOf } from "@agenteschat/client/lib/computer-maintenance";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { clockAt, joinNames, relativeTime } from "@agenteschat/client/lib/format";
+import { clockAt, joinNames, newName, relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   allowedFolders,
@@ -51,9 +51,9 @@ import {
   Input,
   List,
   Locked,
-  Menu,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   ProviderLogo,
 } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -65,8 +65,9 @@ import { useOpenComputer } from "@/components/computer/open";
 import { MachineToolButton, useToolOneClick } from "@/components/devices/ToolOneClick";
 import { HelpLink } from "@/components/HelpLink";
 import { ErrorState, LoadingList } from "@/components/Loading";
+import { SignedOutLines } from "@/components/NoAi";
 import { useOrg } from "@/components/org-context";
-import { OpenPrefsButton, ToolsOffHereNote, useIsThisMac } from "@/components/ThisMac";
+import { OpenThisMacButton, ToolsOffHereNote, useIsThisMac } from "@/components/ThisMac";
 import { useToast } from "@/lib/toast";
 import { BrowserProfilesCard } from "./browser/BrowserProfiles";
 import { MachineBrowserCard } from "./browser/MachineBrowserCard";
@@ -115,11 +116,7 @@ function MachineMenu({
   const { t } = useTranslation();
   const label = t("machines.actions", { name: m.name });
   return (
-    <Menu
-      align="end"
-      label={label}
-      trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={label} />}
-    >
+    <MoreMenu label={label}>
       <MenuItem icon="edit" onSelect={onRename}>
         {t("machines.rename")}
       </MenuItem>
@@ -132,7 +129,7 @@ function MachineMenu({
           </MenuItem>
         </>
       )}
-    </Menu>
+    </MoreMenu>
   );
 }
 
@@ -243,7 +240,6 @@ function HostOffRow() {
 function RenameDialog({ machine, onClose }: { machine: Machine | null; onClose: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const toast = useToast();
   const action = useMachineAction(org.id);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -251,14 +247,14 @@ function RenameDialog({ machine, onClose }: { machine: Machine | null; onClose: 
     setName(machine?.name ?? "");
     setError(null);
   }, [machine]);
-  const clean = name.trim();
+  const clean = newName(name, machine?.name);
   return (
     <Dialog
       open={machine !== null}
       onOpenChange={(o) => !o && onClose()}
       title={t("machines.renameTitle")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <form
         onSubmit={(e) => {
@@ -267,10 +263,7 @@ function RenameDialog({ machine, onClose }: { machine: Machine | null; onClose: 
           action.mutate(
             { machineId: machine.id, action: "rename", name: clean },
             {
-              onSuccess: () => {
-                toast.show(t("machines.renamed", { name: clean }));
-                onClose();
-              },
+              onSuccess: onClose,
               onError: (err) => setError(errorText(t, err)),
             },
           );
@@ -317,7 +310,7 @@ function RemoveDialog({
       title={host ? t("machines.host.stopTitle") : t("machines.removeTitle", { name: machine?.name ?? "" })}
       description={host ? t("machines.host.stopText") : t("machines.removeText")}
       closeLabel={t("common.close")}
-      width={460}
+      size="sm"
     >
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>
@@ -443,7 +436,7 @@ function ReduceDialog({ machine, reduce, onClose }: { machine: Machine; reduce: 
       title={title}
       description={text}
       closeLabel={t("common.close")}
-      width={460}
+      size="sm"
     >
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>
@@ -491,7 +484,9 @@ function FoldersCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r:
           <p className="small muted" style={{ margin: 0, flex: 1, minWidth: 200 }}>
             {t("machines.thisMac.noReport")}
           </p>
-          <OpenPrefsButton tab="updates">{t("machines.thisMac.update")}</OpenPrefsButton>
+          <OpenThisMacButton section="overview" focus="updates">
+            {t("machines.thisMac.update")}
+          </OpenThisMacButton>
         </div>
       ) : !access ? (
         // The server only shows the folders to admins and whoever connected it.
@@ -555,11 +550,7 @@ function FoldersCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r:
                     <span className="small muted">{t("machines.access.nobody")}</span>
                   )}
                   {canReduceAccess(m) && (
-                    <Menu
-                      align="end"
-                      label={label}
-                      trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={label} />}
-                    >
+                    <MoreMenu label={label}>
                       <MenuItem icon="trash" danger onSelect={() => onReduce({ kind: "folder", path: f.path })}>
                         {t("machines.access.removeAll")}
                       </MenuItem>
@@ -573,7 +564,7 @@ function FoldersCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r:
                           {t("machines.access.removeAgent", { name: nameOf(id) })}
                         </MenuItem>
                       ))}
-                    </Menu>
+                    </MoreMenu>
                   )}
                 </span>
               </div>
@@ -669,7 +660,7 @@ function ToolsCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r: R
 function GrantCard({ machine: m }: { machine: Machine }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  // In the app, on this very Mac: straight to Preferences → Pastas (ADR 0036).
+  // In the app, on this very computer: straight to its Folders and tools (ADR 0036, ADR 0265).
   const here = useIsThisMac(org.id, m.id);
   const path = t("machines.access.pathPlaceholder");
   const agent = t("machines.access.agentPlaceholder");
@@ -685,7 +676,7 @@ function GrantCard({ machine: m }: { machine: Machine }) {
           <p className="small" style={{ margin: 0, flex: 1, minWidth: 200 }}>
             {t("machines.thisMac.grantHere")}
           </p>
-          <OpenPrefsButton tab="folders">{t("machines.thisMac.openFolders")}</OpenPrefsButton>
+          <OpenThisMacButton section="folders">{t("machines.thisMac.openFolders")}</OpenThisMacButton>
         </div>
       ) : m.canManage && m.folderPick ? (
         <AskFolder machine={m} />
@@ -693,7 +684,7 @@ function GrantCard({ machine: m }: { machine: Machine }) {
         <>
           <p className="small" style={{ margin: 0 }}>
             {app
-              ? t("machines.access.grantText")
+              ? t("machines.access.grantText", { device: t(`machines.thisMac.device.${computerKind(m.os)}`) })
               : system
                 ? t("machines.access.grantTextAdmin")
                 : t("machines.access.grantTextTerminal")}
@@ -1018,6 +1009,7 @@ export function MachinePage({ machineId }: { machineId: string }) {
           </Disclosure>
         )}
         <MachineAgents machine={m} />
+        <SignedOutLines agentIds={m.agents.map((a) => a.id)} />
       </Card>
       {/* Nobody in the workspace changes what its own computer allows, admins included. */}
       {!m.canManage && !managed && (

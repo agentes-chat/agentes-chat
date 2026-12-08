@@ -27,7 +27,7 @@ const click = async (el: Element) => {
 const nav = () => document.getElementById("app-nav") as HTMLElement;
 /** The column's tiles (ADR 0260), by name: a tile says it in its label, before what its dot means. */
 const rows = () =>
-  [...nav().querySelectorAll(".sidebar__col > a.sidebar__tile")].map(
+  [...nav().querySelectorAll(".sidebar__col > a.sidebar__tile:not(.sidebar__settings)")].map(
     (l) => l.getAttribute("aria-label")?.split(",")[0],
   );
 /** The tools in the column, in order (More keeps the rest), under Início, which always heads it. */
@@ -87,7 +87,7 @@ describe("the tools on top", () => {
     expect(column.getAttribute("data-tip-side")).toBe("right");
     const tile = within(column).getByRole("link", { name: /^Tarefas/ });
     expect(tile.querySelector(".sidebar__item-label")).toBeNull();
-    expect(within(column).getByRole("button", { name: "Ir para…" }).getAttribute("aria-keyshortcuts")).toContain(
+    expect(within(column).getByRole("button", { name: "Ir para" }).getAttribute("aria-keyshortcuts")).toContain(
       "Control+K",
     );
     await click(within(nav()).getByRole("button", { name: "Minimizar barra lateral" }));
@@ -96,10 +96,23 @@ describe("the tools on top", () => {
     await click(within(nav()).getByRole("button", { name: "Expandir barra lateral" }));
   });
 
+  test("Threads counts only what waits on me in red; followed threads with unread replies are a dot alone", async () => {
+    const threads = () => within(nav()).getByRole("link", { name: /^Threads/ });
+    await go({ ...seedState(), unreadThreads: 7 });
+    expect(threads().getAttribute("data-mark")).toBe("dot");
+    expect(threads().querySelector(".sidebar__tile-dot")).toBeTruthy();
+    expect(threads().querySelector(".sidebar__tile-count")).toBeNull();
+    cleanup();
+    await go({ ...seedState(), unreadThreads: 7, waitingThreads: 2 });
+    expect(threads().getAttribute("data-mark")).toBe("you");
+    expect(threads().querySelector(".sidebar__tile-count")?.textContent).toBe("2");
+    expect(threads().getAttribute("aria-label")).toContain("2 para você");
+  });
+
   test("↑ and ↓ move between the column's tiles, Home and End to its ends", async () => {
     await go();
     const column = within(nav()).getByRole("toolbar", { name: "Ferramentas" });
-    const search = within(column).getByRole("button", { name: "Ir para…" });
+    const search = within(column).getByRole("button", { name: "Ir para" });
     search.focus();
     await act(async () => fireEvent.keyDown(search, { key: "ArrowDown" }));
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Início");
@@ -263,7 +276,7 @@ describe("the tools on top", () => {
     };
     await go(waiting());
     const row = (name: string) =>
-      [...nav().querySelectorAll(".sidebar__col > a.sidebar__tile")].find(
+      [...nav().querySelectorAll(".sidebar__col > a.sidebar__tile:not(.sidebar__settings)")].find(
         (a) => a.getAttribute("aria-label")?.split(",")[0] === name,
       );
     expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
@@ -343,7 +356,7 @@ describe("the tools on top", () => {
     const toolOrder = (state: State) =>
       state.calls.filter((c) => c.method === "orgs.setSidebarToolOrder").map((c) => c.args[1]);
     const tool = (name: string) =>
-      [...nav().querySelectorAll(".sidebar__col > a.sidebar__tile")].find(
+      [...nav().querySelectorAll(".sidebar__col > a.sidebar__tile:not(.sidebar__settings)")].find(
         (a) => a.getAttribute("aria-label")?.split(",")[0] === name,
       ) as HTMLElement;
     const dataTransfer = { setData: () => {}, getData: () => "", effectAllowed: "", dropEffect: "" };

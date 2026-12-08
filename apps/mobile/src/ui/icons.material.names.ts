@@ -14,7 +14,7 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   bell: "notifications",
   search: "search",
   plus: "add",
-  send: "arrow_upward",
+  send: "send",
   back: "arrow_back",
   more: "more_vert",
   check: "check",
@@ -34,6 +34,7 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   sound: "volume_up",
   target: "adjust",
   list: "format_list_bulleted",
+  filter: "filter_list",
   reply: "chat",
   copy: "content_copy",
   link: "link",
@@ -139,11 +140,11 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   heading: "format_size",
 };
 
-/** The tab bar's glyphs on Android (`tabGlyphs.ts`): Agentes keeps our agent. */
+/** The tab bar's glyphs on Android (`tabGlyphs.ts`): Agentes keeps our agent; the Drive is the folder (as `drive`). */
 export const TAB_MATERIAL = {
   chats: "forum",
-  threads: "chat",
+  drive: "folder",
   agents: null,
-  activity: "notifications",
+  activity: "inbox",
   search: "search",
 } as const;

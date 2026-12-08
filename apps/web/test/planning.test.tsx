@@ -521,7 +521,7 @@ describe("Issue detail", () => {
     );
   });
 
-  test("at every width the fields are one strip under who made it, in the order Projeto, Coluna, Responsável, Prioridade, Prazo, Quem vê", async () => {
+  test("at every width the fields are one strip under who made it, in the order Projeto, Coluna, Responsável, Prioridade, Prazo, Depois de, Quem vê", async () => {
     await go("issues/131");
     // No side column, however wide the window.
     expect(screen().queryByRole("complementary", { name: "Detalhes da tarefa" })).toBeNull();
@@ -537,6 +537,7 @@ describe("Issue detail", () => {
       "Responsável",
       "Prioridade",
       "Prazo",
+      "Depois de uma tarefa",
       "Quem vê",
     ]);
     // A face in Responsável, the stage's mark in Coluna, the priority's in Prioridade.
@@ -863,6 +864,20 @@ describe("Rotinas", () => {
     const horizon = screen().getByRole("region", { name: "Próximas horas" });
     const labels = () => [...horizon.querySelectorAll<HTMLButtonElement>(".routines-horizon__label")];
     const names = labels().map((b) => b.querySelector("b")?.textContent ?? "");
+    // Its times every 3 hours; those between the 6-hourly ones give way where they'd run into each other (a phone).
+    const times = [...horizon.querySelectorAll<HTMLElement>(".routines-horizon__scale span")];
+    expect(times.length).toBeGreaterThan(0);
+    for (const time of times)
+      expect(time.classList.contains("is-minor")).toBe(
+        !/^(00|06|12|18):00$/.test(time.textContent ?? "") && !time.classList.contains("is-day"),
+      );
+    const css = (await Bun.file(new URL("../src/pages/routines.css", import.meta.url).pathname).text()).replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
+    );
+    expect(css).toMatch(
+      /@container \(max-width: 480px\) \{\s*\.routines-horizon__scale span\.is-minor \{\s*display: none;/,
+    );
     // An agent with several routines has one lane, and no more lanes than the page shows at once.
     expect(names.length).toBeGreaterThan(0);
     expect(names.length).toBeLessThanOrEqual(5);

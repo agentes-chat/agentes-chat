@@ -27,7 +27,8 @@ import { pinTarget } from "../logic";
 import { channelMembersHrefs } from "../members";
 import { PinsSheet } from "../PinsSheet";
 import { ReturnsSheet } from "../Returns";
-import { ChannelOptions, MessageActions, ThreadOptions } from "../sheets";
+import type { SelectingStore } from "../selecting";
+import { ChannelOptions, type ChannelOptionsOf, MessageActions, ThreadOptions, type ThreadOptionsOf } from "../sheets";
 import { NATIVE_MENU } from "./constants";
 import { useLatest } from "./hooks";
 import type { Row } from "./rows";
@@ -61,6 +62,7 @@ export function useConversationActions({
   personDm,
   leavePlace,
   onReply,
+  selecting,
   openNewMission,
   openRemind,
   follow,
@@ -87,6 +89,8 @@ export function useConversationActions({
   personDm: string | null;
   leavePlace: () => void;
   onReply: (m: Message) => void;
+  /** The message whose words are open to select, in place ("Select text"). */
+  selecting: SelectingStore;
   openNewMission: (goal?: string, homeThreadId?: string | null) => void;
   openRemind: (input?: { text?: string; message?: Message }) => void;
   follow: Pick<FollowEnd, "aimAt" | "letGo" | "listRef" | "shownRows" | "toEnd">;
@@ -138,6 +142,9 @@ export function useConversationActions({
   // (Android) list the same actions. What it calls keeps its identity, reading the screen as it is when called.
   const onMission = useLatest((goal: string, rootId: string) => openNewMission(goal, rootId));
   const onRemind = useLatest((message: Message) => openRemind({ message }));
+  // "Select text": its words open in place to select, and the bar over the field copies or quotes the passage
+  // (`SelectingWords`, `SelectingBar`).
+  const onSelectText = useLatest((m: Message) => selecting.start(m.id));
   // The app's own sheet only where the platform has no menu of its own: on iOS a hold is the system's.
   const openActions = useLatest((m: Message) =>
     sheet.open(
@@ -149,6 +156,7 @@ export function useConversationActions({
         onMission={onMission}
         onRemind={onRemind}
         onReply={canReply ? onReply : undefined}
+        onSelectText={canReply ? onSelectText : undefined}
       />,
     ),
   );
@@ -326,14 +334,34 @@ export function useConversationActions({
     router.push(channelMembersHrefs.list(channelId));
   };
 
-  const openOptions = () =>
+  // What the conversation's options are about: its sheet ("…" on Android and in a pane, the pill of a thread or of a
+  // person's DM) and the system's menu "…" opens from iOS's bar (`ChatHeader`) list the same rows from it
+  // (`useThreadOptionRows`, `useChannelOptionRows`).
+  const options: ConversationOptionsOf =
     info && isThread
+      ? { kind: "thread", thread: info, mission, onMission: () => openNewMission("", info.id), onPins: openPins }
+      : {
+          kind: "conversation",
+          channelId,
+          agentId: dmAgentId,
+          onPins: openPins,
+          onMembers:
+            channel && !dm
+              ? () => {
+                  sheet.close();
+                  openMembers();
+                }
+              : undefined,
+          onSearch: dm && searchPlace ? openSearch : undefined,
+        };
+  const openOptions = () =>
+    options.kind === "thread"
       ? sheet.open(
           <ThreadOptions
-            thread={info}
-            mission={mission}
-            onMission={() => openNewMission("", info.id)}
-            onPins={openPins}
+            thread={options.thread}
+            mission={options.mission}
+            onMission={options.onMission}
+            onPins={options.onPins}
           />,
         )
       : sheet.open(
@@ -348,21 +376,14 @@ export function useConversationActions({
                   <Face who={{ type: dm.with.type, id: dm.with.id }} size={36} live={false} />
                 </OpensAgent>
               ) : (
-                <ChannelTile />
+                <ChannelTile channelId={channelId} />
               )
             }
             agentId={dmAgentId}
             about={personDm ? <PersonStatusCard userId={personDm} /> : undefined}
             onPins={openPins}
-            onMembers={
-              channel && !dm
-                ? () => {
-                    sheet.close();
-                    openMembers();
-                  }
-                : undefined
-            }
-            onSearch={dm && searchPlace ? openSearch : undefined}
+            onMembers={options.onMembers}
+            onSearch={options.onSearch}
           />,
         );
   const opener = useChatOpener();
@@ -395,12 +416,14 @@ export function useConversationActions({
     onMission,
     onQuote,
     onRemind,
+    onSelectText,
     openBrowserLine,
     openMembers,
     openOptions,
     openPins,
     openReturns,
     openSearch,
+    options,
     returnLine,
     rowsRef,
     searchPlace,
@@ -411,6 +434,11 @@ export function useConversationActions({
 }
 
 export type ConversationActions = ReturnType<typeof useConversationActions>;
+
+/** A conversation's options (`openOptions`, iOS's "…" menu): a thread's or a mission's, else its channel's or DM's. */
+export type ConversationOptionsOf =
+  | ({ kind: "thread" } & ThreadOptionsOf)
+  | ({ kind: "conversation" } & ChannelOptionsOf);
 
 /**
  * The conversation's options (`ChannelOptions`), with how the person of a DM appears under its name (`person`), read

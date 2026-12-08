@@ -1,4 +1,6 @@
 import { UNDOABLE_TOOLS } from "./agent-actions";
+import { NOTEBOOK_GUIDANCE } from "./notebook";
+import { productHelpGuidance } from "./product-help";
 import {
   type DirectoryRole,
   deferrableGroups,
@@ -206,6 +208,8 @@ export function describeCapabilities(
         `- When something took figuring out (several tries, a new API, a script), save how you did it with \`save_how_to\` before you answer${names.has("run_code") ? ", and keep a script you will run again in `scripts/` in your folder (in the shared folder instead, when your computer has one, if other agents will use it)" : ""}. Next time, find it there and reuse it.`,
       );
     }
+    if (names.has("notebook_write")) lines.push(NOTEBOOK_GUIDANCE);
+    if (names.has("product_help")) lines.push(productHelpGuidance(names.has("offer_open_page")));
     if (names.has("update_skill")) {
       lines.push(
         "- A skill you used was wrong, missed a step or hit a pitfall: fix it with `update_skill` before your turn ends, in its language (only skills you used).",
@@ -220,7 +224,7 @@ export function describeCapabilities(
     } else if (make) lines.push(`- ${make}Never a repository or your CLI's own skills folder (~/.claude/skills…).`);
     if (names.has("request_settings_change")) {
       lines.push(
-        "- A skill, a channel, approvals or another setting of your own you lack: ask with `request_settings_change`, a card a person approves. Never steps by hand, never a can't.",
+        "- A skill, a channel, approvals or another setting of your own you lack: `request_settings_change`. Never steps by hand, never a can't.",
       );
     }
     if (loaded.has("share_artifact")) {

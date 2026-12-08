@@ -653,6 +653,21 @@ export const words: EmailWords = {
       },
     },
   },
+  githubLinked: {
+    subject: "Se vinculó una cuenta de GitHub a tu cuenta de agentes.chat",
+    preheader: "Si no fuiste tú, puedes desvincularla durante 7 días.",
+    headline: "Se vinculó una cuenta de GitHub",
+    body: (login, day, time) => [
+      "La cuenta de GitHub ",
+      { b: login },
+      ` se vinculó a tu cuenta el ${day} a las ${time}. Sus comentarios en GitHub ahora despiertan agentes como si fueran tuyos.`,
+    ],
+    notYou:
+      "¿No fuiste tú? Pulsa el botón en un plazo de 7 días. La cuenta de GitHub se desvincula y se cierran todas las sesiones de tu cuenta.",
+    button: "No fui yo",
+    small: "Si fuiste tú, no tienes que hacer nada.",
+    why: "Recibiste este correo porque se vinculó una cuenta de GitHub a tu cuenta de agentes.chat.",
+  },
   surface: {
     linked: {
       subject: (surface) => `${surface} se vinculó a tu cuenta de agentes.chat`,
@@ -679,26 +694,17 @@ export const words: EmailWords = {
       why: (surface) => `Recibiste este correo porque ${surface} estaba vinculado a tu cuenta de agentes.chat.`,
       picture: "Tu asistente, ya no en tu teléfono",
     },
-    pinReset: {
-      subject: (surface) => `Elige tu PIN de ${surface}`,
-      preheader: "Elige el PIN que aprueba acciones desde tu app de chat.",
-      headline: (surface) => `Elige tu PIN de ${surface}`,
-      body: (surface) =>
-        `Alguien pidió un enlace para elegir el PIN que usas para aprobar acciones desde ${surface}. Si fuiste tú, elígelo en la página que abre este botón.`,
-      button: "Elegir mi PIN",
-      small: "El enlace funciona una vez, durante una hora. Si no fuiste tú, ignora este correo. No cambia nada.",
-      why: (surface) => `Recibiste este correo porque ${surface} está vinculado a tu cuenta de agentes.chat.`,
-    },
-    pinLocked: {
-      subject: (surface) => `Tu PIN de ${surface} está bloqueado`,
-      preheader: "Tres PIN incorrectos seguidos. Aprobar desde tu app de chat está en pausa por ahora.",
-      headline: (surface) => `Tu PIN de ${surface} está bloqueado`,
-      body: (surface, time) =>
-        `Alguien escribió un PIN incorrecto tres veces seguidas para aprobar una acción desde ${surface}. Aprobar desde ${surface} queda en pausa durante ${time}.`,
-      lockedFor: ["15 minutos", "1 hora", "24 horas"],
-      small: (surface) =>
-        `Si fuiste tú, vuelve a intentarlo más tarde. Si no, desvincula ${surface} en tus ajustes de notificaciones para que nadie pueda aprobar desde ahí.`,
-      button: "Abrir ajustes de notificaciones",
+    request: {
+      subject: (surface) => `Alguien pidió vincular ${surface} a tu cuenta de agentes.chat`,
+      preheader: "Confírmalo en la app solo si lo pediste tú hace un momento.",
+      headline: (surface) => `¿Vincular ${surface} a tu cuenta?`,
+      body: (surface, display) => [{ b: display }, ` en ${surface} pidió hablar con tu asistente en tu nombre.`],
+      onlyYou: (surface) =>
+        `Confirma solo si eres tú y estás en ${surface} ahora mismo. El chat de allí muestra dos dígitos. Escríbelos en la app para vincularlo.`,
+      button: "Abrir la app para confirmar",
+      small:
+        "La solicitud vale 10 minutos, con un solo intento. Si no fuiste tú, ignora este correo. No se vincula nada.",
+      why: (surface) => `Recibiste este correo porque alguien en ${surface} pidió vincular tu cuenta de agentes.chat.`,
     },
   },
   supportReply: {

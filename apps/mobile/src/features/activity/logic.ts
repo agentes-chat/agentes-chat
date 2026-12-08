@@ -1,6 +1,6 @@
 import type { AppNotification, MediaKind, NotificationActor, Routine } from "@agenteschat/client";
 import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
-import { namesText } from "@agenteschat/client/lib/format";
+import { daysBetween, namesText, upperFirst } from "@agenteschat/client/lib/format";
 import { upcomingRoutines } from "@agenteschat/client/lib/home";
 import { mediaKindOf } from "@agenteschat/client/lib/media";
 import { askersOf, runFailedGroupOf } from "@agenteschat/client/lib/notifications";
@@ -132,6 +132,34 @@ export function subtitleOf(
   return written(l) || word || (l.text ?? l.title ?? "");
 }
 
+/** Stands in for the name in an approval's sentence, so the row can set it on a line of its own. */
+const NAME = "\u2063name\u2063";
+
+/**
+ * An approval as the inbox says it once the request is known (ADR 0273): what the agent wants to do ("Ada wants to
+ * update the description of PR #128", `notifications.what.approvalDoing`), split as the inbox's rows draw a sentence
+ * that opens with who did it: the name as the row's title, "Wants to update …" opening the line under it. A language
+ * whose sentence doesn't open with the name keeps it whole as the title (`action` empty). `whole`: read aloud.
+ */
+export function approvalDoingLine(
+  t: TFunction,
+  name: string,
+  doing: string,
+  locale: string,
+): { title: string; action: string; whole: string } {
+  const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
+  // The name is marked to be set apart; the string's own tags only say where it goes.
+  const sentence = tt("notifications.what.approvalDoing", {
+    name: NAME,
+    doing,
+    interpolation: { escapeValue: false },
+  }).replace(/<\/?b>/g, "");
+  const [before = "", after = ""] = sentence.split(NAME);
+  const whole = sentence.split(NAME).join(name);
+  if (name && before.trim() === "") return { title: name, action: upperFirst(after.trim(), locale), whole };
+  return { title: whole, action: "", whole };
+}
+
 /** Where it happened ("#produto", the thread's title, the mission's name); a device's notice names it already. */
 export const placeOf = (n: AppNotification) => (isDeviceNotice(n.kind) ? "" : (n.source.label ?? ""));
 
@@ -188,9 +216,9 @@ export const nextRoutine = <T extends Pick<Routine, "active" | "nextRunAt">>(
   now = Date.now(),
 ) => upcomingRoutines(routines, now, 1)[0] ?? null;
 
-/** How "when" is said for the next event: today, tomorrow, or a later day. */
-export function upcomingDay(iso: string, now = new Date()): "today" | "tomorrow" | "later" {
-  const days = -daysAgo(iso, now);
+/** How "when" is said for the next event: today, tomorrow, or a later day (in `timeZone`'s days when given). */
+export function upcomingDay(iso: string, now = new Date(), timeZone?: string): "today" | "tomorrow" | "later" {
+  const days = -daysBetween(iso, now, timeZone);
   if (days <= 0) return "today";
   return days === 1 ? "tomorrow" : "later";
 }

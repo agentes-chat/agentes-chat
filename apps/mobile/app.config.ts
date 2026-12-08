@@ -98,13 +98,15 @@ const projectId = process.env.EAS_PROJECT_ID ?? "8514d5b3-87e0-4980-89a0-4c692f6
 const CAMERA_USE = "To take pictures for your conversations and scan QR codes.";
 
 /**
- * Paths the app no longer has (the old Início and Conversas routes), sent to Conversas (`/`) so a stale link,
- * notification or restored URL never lands on "not found". expo-router applies these to deep links and to
- * in-app navigation alike. (`/search` is the search tab again.)
+ * Paths the app no longer has, sent where they live now so a stale link, notification or restored URL never lands on
+ * "not found": the old Início and Conversas routes to Conversas (`/`), the old Threads tab (`agenteschat://threads`)
+ * to its list, pushed over the tabs (the Drive took its tab: ADR 0035, addendum of 2026-11-29). expo-router applies
+ * these to deep links and to in-app navigation alike. (`/search` is the search tab again.)
  */
 export const LEGACY_REDIRECTS = [
   { source: "/chats", destination: "/" },
   { source: "/home", destination: "/" },
+  { source: "/threads", destination: "/conversations/threads" },
 ];
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
@@ -235,6 +237,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Play), release builds without unused resources.
     "./plugins/with-android-baseline-profile",
     "./plugins/with-android-shrink-resources",
+    // What Android draws itself (a field's cursor and handles, a system dialog) in the app's ink, and no translucent
+    // strip over the tab bar with three-button navigation.
+    "./plugins/with-android-theme",
     [
       // The two brand fonts are part of the app (iOS's UIAppFonts, Android's assets/fonts), so the first screen draws
       // with them without loading them first. Each system finds them by another name: iOS by the font's own
@@ -266,6 +271,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         microphonePermission: "To record voice messages in your conversations.",
         recordAudioAndroid: true,
         enableBackgroundPlayback: true,
+      },
+    ],
+    [
+      // An agent's location request (ADR 0277): the point is read once, while the app is open, only when the person
+      // taps Share on the request. While in use only: no Always texts, no motion, no temporary full accuracy, no
+      // background location or location service on Android (the plugin's defaults leave those off).
+      "expo-location",
+      {
+        locationWhenInUsePermission: "To share your location with an agent, only when you tap Share on its request.",
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        motionUsagePermission: false,
+        locationFullAccuracyPermission: false,
       },
     ],
     // A video in the viewer goes on with the app away, in the system's controls (Now Playing, the media notification);
@@ -317,6 +335,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     apiUrl,
     variant,
+    // The Xcode an iOS build was made with ("1620", "16C5032a"), for its error reports: expo-constants writes the
+    // config the app reads in one of the build's Xcode phases, where Xcode sets these; absent anywhere else.
+    ...(process.env.XCODE_VERSION_ACTUAL
+      ? { xcode: { version: process.env.XCODE_VERSION_ACTUAL, build: process.env.XCODE_PRODUCT_BUILD_VERSION } }
+      : {}),
     ...(projectId ? { eas: { projectId } } : {}),
   },
   runtimeVersion: { policy: "appVersion" },

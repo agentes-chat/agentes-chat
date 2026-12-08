@@ -13,6 +13,7 @@ import { formatBytes } from "@agenteschat/client/lib/files";
 import { formatTokensShort, formatUsd, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
+import { isGitHubPrEvent } from "@agenteschat/client/lib/routine-github";
 import {
   busyOnComputer,
   eventWebhook,
@@ -35,7 +36,7 @@ import {
 import { runCallText } from "@agenteschat/client/lib/routine-webhooks";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
@@ -48,6 +49,7 @@ import {
   Icon,
   type IconName,
   LineIcon,
+  RefreshControl,
   SCREEN_X,
   SkeletonList,
   Text,
@@ -95,6 +97,7 @@ import {
   mailTrouble,
   routineTitle,
   targetIcon,
+  zoneOf,
 } from "./logic";
 import { RoutineRunBars } from "./parts";
 import { nextLabel } from "./rule";
@@ -402,7 +405,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
                 </Text>
               ) : nexts.length > 0 && !done ? (
                 <Text variant="footnote" tone="ink2">
-                  {`${t("routines.form.next")}: ${nexts.map((iso) => nextLabel(i18n.language, iso)).join(" · ")}`}
+                  {`${t("routines.form.next")}: ${nexts.map((iso) => nextLabel(i18n.language, iso, zoneOf(r))).join(" · ")}`}
                 </Text>
               ) : null}
               {next ? (
@@ -422,7 +425,10 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
             </Block>
           </Section>
 
-          {r.trigger.type === "event" && eventWebhook(r.trigger.event) && !done ? (
+          {r.trigger.type === "event" &&
+          eventWebhook(r.trigger.event) &&
+          !done &&
+          (!isGitHubPrEvent(r.trigger.event) || r.state === "needs_webhook") ? (
             <EventWebhookSetup provider={eventWebhook(r.trigger.event) ?? "github"} />
           ) : null}
           {r.trigger.type === "webhook" ? (
@@ -431,7 +437,9 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
             ) : (
               <>
                 <GroupedHeader>{t("routines.form.kind.webhook")}</GroupedHeader>
-                <GroupedFooter>{t("routines.webhook.hidden")}</GroupedFooter>
+                <GroupedFooter>
+                  {t("common.joinSentences", { a: t("routines.webhook.hidden"), b: t("routines.webhook.nobody") })}
+                </GroupedFooter>
               </>
             )
           ) : null}
@@ -440,7 +448,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
             <>
               <Section title={t("routines.panel.ahead")}>
                 {r.ahead.map((a) => (
-                  <AheadItem key={a.id} action={a} />
+                  <AheadItem key={a.id} action={a} zone={zoneOf(r)} />
                 ))}
               </Section>
               <GroupedFooter>{t("routines.ahead.hint")}</GroupedFooter>
@@ -555,7 +563,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
               {nexts[0] && !done
                 ? t("common.joinSentences", {
                     a: t("routines.noRuns"),
-                    b: t("routines.panel.firstRun", { when: nextLabel(i18n.language, nexts[0]) }),
+                    b: t("routines.panel.firstRun", { when: nextLabel(i18n.language, nexts[0], zoneOf(r)) }),
                   })
                 : t("routines.noRuns")}
             </GroupedFooter>
@@ -585,7 +593,7 @@ function Block({ children }: { children: ReactNode }) {
  * An action prepared for one of its runs (`schedule_action`): what it does and when, opening its request; the "×"
  * withdraws it (it won't run) for whoever may.
  */
-function AheadItem({ action: a }: { action: RoutineAhead }) {
+function AheadItem({ action: a, zone }: { action: RoutineAhead; zone: string }) {
   const { t, i18n } = useTranslation();
   const cancel = useCancelAhead();
   const title = approvalTitleText(t, { ...a, email: null });
@@ -595,7 +603,7 @@ function AheadItem({ action: a }: { action: RoutineAhead }) {
       label={title}
       labelLines={2}
       sub={t(a.status === "approved" ? "routines.ahead.approved" : "routines.ahead.pending", {
-        when: nextLabel(i18n.language, a.runAt),
+        when: nextLabel(i18n.language, a.runAt, zone),
       })}
       onPress={() => router.push(`/approval/${a.id}`)}
       {...(a.canCancel && !cancel.pending

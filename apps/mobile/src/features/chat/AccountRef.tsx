@@ -1,5 +1,5 @@
 import { type RunAccount, type RunAccountSwitch, useAccountOrder } from "@agenteschat/client";
-import { accountCardFacts, accountInOrder, accountMark, accountTitle } from "@agenteschat/client/lib/ai-accounts";
+import { accountCardFacts, accountInOrder, accountMark, runAccountName } from "@agenteschat/client/lib/ai-accounts";
 import { Trans, useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet } from "react-native";
 import { ProviderLogo, Text } from "@/ui";
@@ -16,16 +16,19 @@ export function AccountRefText({ account }: { account: RunAccount }) {
   const { t } = useTranslation();
   const c = useColors();
   const sheet = useSheetIfAny();
+  const order = useAccountOrder(useOrgId());
+  const found = accountInOrder(order.data?.groups, account.id);
+  const name = runAccountName(t, account, found);
   const open = () => sheet?.open(<AccountCardSheet account={account} />);
   return (
     <RNText
       accessibilityRole="button"
-      accessibilityLabel={t("accountRef.label", { name: account.name })}
-      accessibilityHint={t("accountRef.card", { name: account.name })}
+      accessibilityLabel={t("accountRef.label", { name })}
+      accessibilityHint={t("accountRef.card", { name })}
       {...(sheet ? { onPress: open } : {})}
       style={[styles.ref, { color: c.ink }]}
     >
-      {account.name}
+      {name}
     </RNText>
   );
 }
@@ -35,18 +38,17 @@ function AccountCardSheet({ account }: { account: RunAccount }) {
   const orgId = useOrgId();
   const order = useAccountOrder(orgId);
   const found = accountInOrder(order.data?.groups, account.id);
+  const name = runAccountName(t, account, found);
   if (!found) {
-    return (
-      <SheetTitle title={account.name} subtitle={order.isPending ? t("channelRefs.loading") : t("accountRef.gone")} />
-    );
+    return <SheetTitle title={name} subtitle={order.isPending ? t("channelRefs.loading") : t("accountRef.gone")} />;
   }
   const a = found.account;
   return (
     <>
       <SheetTitle
         leading={<ProviderLogo id={accountMark(a)} size="sm" />}
-        title={accountTitle(t, a)}
-        subtitle={accountCardFacts(t, a, found.computer).join(" · ")}
+        title={name}
+        subtitle={accountCardFacts(t, a, found.computer, name).join(" · ")}
       />
       {a.usage ? <PlanMeter usage={a.usage} compact /> : null}
     </>

@@ -86,11 +86,9 @@ const ProvisioningInput = z.object({
       "With `preparing`: what the computer is doing within `step` (ordering, wiping, starting, booting, updating, restarting, network, firewall, apps, connecting); ignored otherwise. Any word is kept: the apps say one they have no words for as its step.",
   }),
   reason: z
-    .enum([...PROVISIONING_REASONS, "approval"])
+    .enum(PROVISIONING_REASONS)
     .optional()
-    .openapi({
-      description: "With `waiting`: capacity; ignored otherwise. `approval`, from an older client, reads as capacity.",
-    }),
+    .openapi({ description: "With `waiting`: capacity; ignored otherwise." }),
   expectedReadyAt: z.iso
     .datetime({ offset: true })
     .refine((at) => Date.parse(at) <= Date.now() + MAX_AHEAD_MS, "At most 7 days ahead")
@@ -98,15 +96,6 @@ const ProvisioningInput = z.object({
     .openapi({
       description:
         "With `preparing`: when the computer should be ready, at most 7 days ahead; ignored otherwise. A wait counts down to the earliest time it was told: a later one, or a report without one, leaves it as it is, so people see the wait run over.",
-    }),
-  etaSeconds: z
-    .number()
-    .int()
-    .min(0)
-    .max(MAX_AHEAD_MS / 1000)
-    .optional()
-    .openapi({
-      description: "From an older client, in place of `expectedReadyAt`: read as that many seconds from now.",
     }),
   specs: Specs.optional().openapi({ description: "Kept from before when absent." }),
 });
@@ -148,6 +137,10 @@ const Machine = z
       description:
         "`lastUsedAt` without its people's visit: the latest of the workspace's runs and this computer's tasks of the last 7 days and the last time something wanted it. A wake on a guess (`machine.wake_wanted` with `why: intent`) not followed by any of these is no use of it. Null for every other computer, or when nothing says.",
     }),
+    routineDueAt: z.string().nullable().openapi({
+      description:
+        "When the workspace's computer is next needed by a routine: the soonest firing of an active scheduled or one-time routine (reminders left out) of an agent that works on it, its spread past the slot included. Pausing, editing or deleting a routine changes it at once; a slot just past stays until it fires, within minutes. Have the computer awake by then. Null for every other computer, or when none is due.",
+    }),
     orgId: z.uuid(),
     executors: z.array(z.object({ name: z.string(), version: z.string().nullable() })).openapi({
       description:
@@ -182,6 +175,7 @@ const machineJson = (m: NonNullable<Awaited<ReturnType<typeof operatorMachine>>>
   lastSeenAt: iso(m.lastSeenAt),
   lastUsedAt: iso(m.lastUsedAt),
   workedAt: iso(m.workedAt),
+  routineDueAt: iso(m.routineDueAt),
   deletedAt: iso(m.deletedAt),
   accounts: m.accounts.map((a) => ({
     ...a,

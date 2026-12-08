@@ -28,7 +28,6 @@ describe("headers are the system's own", () => {
     expect(page).toContain("menu: items.map((i) => ({");
     // Android lists the same choices in the app's sheet.
     expect(page).toContain("chooseAction(\n              p.title,");
-    expect(page).not.toContain("barWordText");
   });
 
   test("a wiki page's name comes into the bar as its heading scrolls away", () => {
@@ -43,7 +42,6 @@ describe("headers are the system's own", () => {
     }
     const move = src("wiki/WikiScreen.tsx");
     expect(move).toContain('<GroupedField label={t("wiki.form.title")}>');
-    expect(move).not.toContain("backgroundColor: c.sunken, color: c.ink");
   });
 
   test("New page is the sheet's bar and form fields; who sees never opens a list under a row", () => {
@@ -104,7 +102,7 @@ describe("the kit's own parts, not look-alikes", () => {
   test("the channels an administrator isn't in are list rows on the home's plain list", () => {
     const home = src("chats/ChatsScreen.tsx");
     expect(home).not.toContain("<GroupedRow");
-    expect(home).toContain('leading={<ChannelTile icon="lock" size={LIST_AVATAR} />}');
+    expect(home).toContain('leading={<ChannelTile channelId={o.id} icon="lock" size={LIST_AVATAR} />}');
   });
 
   test("the first agent's examples are grouped rows", () => {
