@@ -75,6 +75,21 @@ describe("an action approved ahead, in the conversation", () => {
     ]);
     expect(screen().getByRole("status").textContent).toContain("Cancelado. A ação não vai rodar.");
   });
+
+  test("its time reads in its routine's zone, as on the routine's page, whatever the device's clock", async () => {
+    const state = withAhead("approved");
+    const base = createFakeApi(state);
+    const tokyo = {
+      id: "rt-post",
+      trigger: { type: "once", at: RUN_AT, timezone: "Asia/Tokyo" },
+    } as unknown as Routine;
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, {
+      api: { ...base, routines: { ...base.routines, list: async () => [tokyo] } },
+    });
+    await settle(4);
+    const card = screen().getByRole("group", { name: "Aprovação concluída" });
+    expect(card.textContent).toContain(`Agendado para ${nextLabel("pt-BR", RUN_AT, "Asia/Tokyo")}`);
+  });
 });
 
 describe("actions approved ahead, on one shared card", () => {
@@ -133,7 +148,8 @@ describe("an action approved ahead, in the inbox", () => {
   const review = async (state: ReturnType<typeof seedState>) => {
     await renderApp(`/org/${ORG_ID}/approvals?open=ap-merge`, { api: createFakeApi(state) });
     await settle(8);
-    const card = document.querySelector(".ib-read .rq") as HTMLElement;
+    // The inbox reads one request on its own layout (ADR 0273).
+    const card = document.querySelector(".ib-read .rqp") as HTMLElement;
     expect(card.textContent).toContain(SHOWN);
     return card;
   };
@@ -152,7 +168,7 @@ describe("an action approved ahead, in the inbox", () => {
 
   test("the open request says it approves a future action, with its decision", async () => {
     const card = await review(withAhead("pending", waiting()));
-    expect(card.querySelector(".ap-ask__ahead")?.textContent).toBe(
+    expect(card.querySelector(".rqp__ahead")?.textContent).toBe(
       `Aprova uma ação futura: roda sozinha ${WHEN}, sem pedir de novo`,
     );
     expect(card.querySelector("[data-approve]")?.getAttribute("data-approve")).toBe("ap-merge");
@@ -172,7 +188,7 @@ describe("an action approved ahead, in the inbox", () => {
 
   test("approved but not done by its run in time, it says so under how it ended", async () => {
     const card = await review(withAhead("lapsed"));
-    expect(card.getAttribute("aria-label")).toBe("Pedido expirado");
+    expect(card.querySelector(".rqp__outcome > span")?.textContent).toBe("Expirou");
     expect(card.textContent).toContain("Aprovada, mas não rodou a tempo. Nada foi feito.");
   });
 });
@@ -242,7 +258,8 @@ describe("an action approved ahead, on its routine's page", () => {
     const panel = screen().getByRole("dialog", { name: "Post de lançamento" });
     const section = within(panel).getByText("Preparado para depois").closest("section") as HTMLElement;
     expect(section.textContent).toContain(SHOWN);
-    expect(section.textContent).toContain(`Aprovada · roda ${WHEN}`);
+    // On its routine's page, in the routine's zone like the rest of its times.
+    expect(section.textContent).toContain(`Aprovada · roda ${nextLabel("pt-BR", RUN_AT, "America/Sao_Paulo")}`);
     // A ghost at the row's end, in an actions row: its word on the box's padding line, as the tile's on the left.
     const cancel = within(section).getByRole("button", { name: "Cancelar" });
     expect(cancel.parentElement?.classList.contains("ac-acts")).toBe(true);

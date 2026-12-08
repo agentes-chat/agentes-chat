@@ -18,7 +18,7 @@
       "default": "./src/agent/engine.js"
     },
     "./agent/look": "./src/components/AgentLook.ts",
-    "./agent/orbit": "./src/agent/orbit-rings.ts",
+    "./agent/aura": "./src/agent/aura.ts",
     "./agent/stickers": "./src/agent/stickers.ts",
     "./brain/portrait": {
       "types": "./src/brain/portrait.d.ts",
@@ -32,6 +32,7 @@
     "./icons/data": "./src/icons/data.ts",
     "./presence/badge": "./src/presence/badge.ts",
     "./sfx": "./src/sfx/synth.ts",
+    "./voice/bars": "./src/components/voice-bars.ts",
     "./sky/engine": "./src/sky/engine.ts",
     "./sky/math": "./src/sky/math.ts",
     "./sky/forming": "./src/sky/forming.ts",
@@ -45,6 +46,7 @@
     "./agent-talk": "./src/agent-talk.ts",
     "./bounded-map": "./src/bounded-map.ts",
     "./channel-refs": "./src/channel-refs.ts",
+    "./chart-block": "./src/chart-block.ts",
     "./diff": "./src/diff.ts",
     "./format": "./src/format.ts",
     "./markdown": "./src/markdown.ts",

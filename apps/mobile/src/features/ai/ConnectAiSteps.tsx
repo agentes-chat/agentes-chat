@@ -61,6 +61,7 @@ import {
   planOfAccount,
   planOffSystem,
   planPickText,
+  planTiers,
 } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { geminiPersonal, isPlanId, planOf, providerFitsChoice, signInProviderOf } from "@agenteschat/client/lib/plans";
@@ -266,6 +267,8 @@ export interface ConnectAiFlowProps {
    * to, for the agents they create (`onAccount` once it's in).
    */
   bare?: boolean;
+  /** With `bare`: one more account ("Add another"), a new sign-in even where one of that plan is already there. */
+  more?: boolean;
   onAccount?: () => void;
   /** Someone else's agent the flow is for, to an admin: its owner's accounts shown locked, and the workspace's keys. */
   theirs?: { id: string; name: string };
@@ -705,7 +708,8 @@ function Plans({
       options={PLAN_CHOICES.map((c) => ({
         value: c,
         label: planLabel(t, c),
-        description: offSystem(c) ? t("connectAi.offSystem", { system: offSystem(c) }) : t(`connectAi.plan.${c}.tiers`),
+        // One line a plan, as the web's choices: only a fact that changes the pick goes under its name.
+        ...(offSystem(c) ? { description: t("connectAi.offSystem", { system: offSystem(c) }) } : {}),
         mark: planMark(c),
         off: dims(c),
         keywords: planPickText(t, c),
@@ -752,13 +756,15 @@ function Makers({ form, onDone }: { form: ConnectKey; onDone: () => void }) {
  * A page's head under the bar that names it: the option's mark, big, and what it covers ("Pro, Max, Ultra…"). The
  * name itself is the bar's title, never drawn twice.
  */
-function Hero({ mark, sub }: { mark: ReactNode; sub: string }) {
+function Hero({ mark, sub }: { mark: ReactNode; sub: string | null }) {
   return (
     <View style={styles.hero}>
       {mark}
-      <Text variant="subhead" tone="muted" style={styles.center}>
-        {sub}
-      </Text>
+      {sub && (
+        <Text variant="subhead" tone="muted" style={styles.center}>
+          {sub}
+        </Text>
+      )}
     </View>
   );
 }
@@ -1093,7 +1099,7 @@ function PlanPage(
   }
   return (
     <View>
-      <Hero mark={<ProviderLogo id={planMark(choice)} size="hero" />} sub={t(`connectAi.plan.${choice}.tiers`)} />
+      <Hero mark={<ProviderLogo id={planMark(choice)} size="hero" />} sub={planTiers(t, choice)} />
       {locked ? (
         <Note icon="lock" inset>
           {locked}
@@ -1107,6 +1113,7 @@ function PlanPage(
           onComputer={props.onComputer}
           onDone={() => props.onAccount?.()}
           {...(again ? { again } : {})}
+          {...(props.more ? { more: true } : {})}
         />
       ) : agent ? (
         <>
@@ -1165,6 +1172,7 @@ function PlanWithoutAgent({
   onComputer,
   onDone,
   again,
+  more = false,
 }: {
   choice: PlanChoice;
   gates: GatesWithoutAgent;
@@ -1175,6 +1183,8 @@ function PlanWithoutAgent({
   onDone: () => void;
   /** Settings' Sign in again (`ConnectAiFlowProps.again`): that login, on the computer it lives on. */
   again?: { id: string; email: string | null };
+  /** "Add another" (`ConnectAiFlowProps.more`): always a new sign-in. */
+  more?: boolean;
 }) {
   const { t } = useTranslation();
   const { orgId, org } = useAiOrg();
@@ -1185,7 +1195,7 @@ function PlanWithoutAgent({
   const againAccount = again ? gates.accounts?.find((a) => a.id === again.id) : undefined;
   // An account of this plan they already have (their agents deleted) thinks for the next one: no second sign-in.
   // Signing one in again is never that.
-  const has = added ?? (again ? undefined : freePlanAccount(gates.accounts, choice));
+  const has = added ?? (again || more ? undefined : freePlanAccount(gates.accounts, choice));
   const cloud = gates.edition === "cloud";
   const managed = machines.data?.find((m) => m.kind === "managed");
   const name = cloud ? computerName(t, org?.name ?? "", managed, isPersonal(org)) : (computer?.name ?? "");
@@ -1235,6 +1245,7 @@ function PlanWithoutAgent({
               ? { provider: signInProviderOf(againAccount?.provider) }
               : {})}
           {...(again ? { again: again.id, email: again.email } : {})}
+          {...(more ? { fresh: true } : {})}
           local={computer?.mine}
           ready={gate.state === "ready"}
           onAdded={(a) => {
@@ -1244,7 +1255,7 @@ function PlanWithoutAgent({
           onSigningIn={setSigningIn}
         />
       ) : null}
-      {steps ? (
+      {steps && !more ? (
         <Note icon="info" inset>
           {t("connectAi.forNewAgentsHint")}
         </Note>

@@ -27,7 +27,17 @@ import { widgetHref } from "../links/logic";
 import { chooseAction } from "../settings/parts";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { copyText, errorHaptic, successHaptic } from "../shared/parts";
-import { everyMinutes, isInbox, isRunning, nextLine, RUN_SLOTS, routineTitle, runCaption, toastParts } from "./logic";
+import {
+  everyMinutes,
+  isInbox,
+  isRunning,
+  nextLine,
+  RUN_SLOTS,
+  routineTitle,
+  runCaption,
+  toastParts,
+  zoneOf,
+} from "./logic";
 import { fromApiRule, nextLabel, ruleSentence } from "./rule";
 
 /** Rotinas' words and actions, shared by the list, a routine's screen and the form. */
@@ -124,7 +134,7 @@ export function useNextText() {
             when: n.m ? t("routines.hoursMinutes", { h: n.h, m: n.m }) : t("format.inHours", { count: n.h }),
           });
         case "at":
-          return t("routines.next", { when: nextLabel(i18n.language, n.iso) });
+          return t("routines.next", { when: nextLabel(i18n.language, n.iso, zoneOf(r)) });
       }
     },
     [t, i18n.language, say],
@@ -333,9 +343,10 @@ export function useRoutineMenu(r: Routine, onDeleted?: () => void): HeaderAction
       },
     );
   const hookUrl = routineHookUrl(r);
+  // The copy's word is copyText's to say (Android 13 and later say it themselves); a refusal is said everywhere.
   const copyWebhook = async () => {
-    const ok = await copyText(hookUrl ?? "");
-    toast(ok ? { title: t("routines.webhookCopied") } : { title: t("mobile.app.failed"), icon: "x" });
+    const ok = await copyText(hookUrl ?? "", { confirm: () => toast({ title: t("routines.webhookCopied") }) });
+    if (!ok) toast({ title: t("mobile.app.failed"), icon: "x" });
   };
   const items: HeaderMenuItem[] = [];
   // A widget's routine is changed from its widget (ADR 0135): "Open widget" stands for Edit, and it isn't duplicated.

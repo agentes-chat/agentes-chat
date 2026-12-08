@@ -1,4 +1,4 @@
-import type { ErrorReporter, PubSub } from "@agenteschat/adapters";
+import type { ErrorReporter, PubSub, PushSender } from "@agenteschat/adapters";
 import { type Database, ensureMessagePartitions } from "@agenteschat/db";
 import {
   type ArtifactDeps,
@@ -13,6 +13,7 @@ import {
   enqueueAccountContacts,
   enqueueAutonomyReport,
   enqueueConsolidations,
+  enqueueFirstDeliveryChecks,
   enqueueIdleReflections,
   enqueueOverdueAccountDeletions,
   enqueueOverdueDeletions,
@@ -30,6 +31,7 @@ import {
   expireSecretRequests,
   type FeedbackFileDeps,
   fireDueRoutines,
+  type GitHubPollDeps,
   isHandback,
   type JobHandlers,
   LANE_SLOW_FOR_MS,
@@ -42,6 +44,7 @@ import {
   type MailDeps,
   type OutboxJob,
   onceOnDatabase,
+  pollGitHub,
   pollMailWatches,
   pollTelegramBots,
   postAutonomyDigests,
@@ -69,9 +72,11 @@ import {
   refreshNativeTokens,
   refreshPlanModels,
   releaseJobs,
+  type SiteIcons,
   sweepEndedInboxes,
   sweepExpiredVoice,
   sweepFeedbackFiles,
+  sweepLiveActivityChannels,
   sweepSupportRequests,
   sweepWidgetDrafts,
   type VoiceDeps,
@@ -137,12 +142,16 @@ export interface WorkerDeps {
   feedbackFiles?: FeedbackFileDeps;
   /** Voice recordings (deleting them past their retention, ADR 0100). */
   voice?: VoiceDeps;
+  /** Websites' icons (ADR 0278 §9), looked at again once a day, spread over it. */
+  siteIcons?: SiteIcons;
   /** Approval reminder emails. */
   approvalDigest?: { publicUrl: string; afterHours: number };
   /** People's mailboxes (ADR 0038): IMAP polling for routines, and Composio account checks. */
   mail?: { deps: MailDeps; pollSeconds: number };
   /** Connectors of our own (ADR 0170): Telegram bots without a webhook are polled. */
   connectors?: ConnectorDeps;
+  /** The server's GitHub App: polled when GitHub's webhook doesn't reach the server (ADR 0156 addendum of 2026-12-02). */
+  github?: GitHubPollDeps;
   /** The agent browser's live view (ADR 0040): expired handoffs are told to its viewers. */
   browserLive?: BrowserLive;
   /** Connected computers: plans stuck at their limit are read again there (`recheckStuckPlans`). */
@@ -162,9 +171,15 @@ export interface WorkerDeps {
     memoryBytes?: number;
     skipKinds?: string[];
     startupRamp?: { perSecond: number; forMs: number };
+    maxPerWorkspace?: number;
   };
   /** Error reports (ADR 0104): phones whose setup stays stuck on one step go there, one each. */
   errors?: ErrorReporter;
+  /**
+   * Live Activities' broadcast channels (ADR 0210 addendum of 2026-12-01), closed when their time comes: this server's
+   * own through `push`, the ones its push relay opened for installations through `relay`.
+   */
+  liveActivityChannels?: { push?: PushSender | null; relay?: PushSender | null };
   /** The database is the built-in one (one process): the alarms advise what fits it. */
   builtInDatabase?: boolean;
   /**
@@ -225,6 +240,9 @@ export async function runBootTasks(
 /** Pub/sub topic that wakes every instance's outbox worker (cross-replica, over LISTEN/NOTIFY). */
 export const WAKE_TOPIC = "system:outbox-wake";
 
+/** Sites looked at at once by the daily look, which leaves room for the ones someone just named. */
+const SITE_ICON_SWEEP_RUNNING = 4;
+
 /** How often each background job runs. */
 export const WORKER_INTERVALS_MS = {
   outbox: 1_000,
@@ -239,6 +257,10 @@ export const WORKER_INTERVALS_MS = {
   consolidation: 3600_000,
   /** Often enough that the routines of one minute fire as the ramp their offsets make (`fireDueRoutines`). */
   routines: 5_000,
+  /** Websites' icons whose daily look is due: a few hundred at a time on a big server. */
+  siteIcons: 5 * 60_000,
+  /** Websites' icons past their row cap: hourly, so someone naming sites by the thousand can't grow the table for long. */
+  siteIconsPrune: 3600_000,
   /** Snoozed notifications whose time came back to the inbox. */
   notifications: 30_000,
   /** Runs whose worker died (deploy, crash): also once at boot. */
@@ -255,6 +277,8 @@ export const WORKER_INTERVALS_MS = {
   mailPoll: 30_000,
   /** Telegram bots on a server the internet doesn't reach: `getUpdates` (ADR 0170 §5). */
   telegramPoll: 30_000,
+  /** GitHub on a server its webhook doesn't reach (ADR 0156 addendum of 2026-12-02). */
+  githubPoll: 60_000,
   /** Long-lived tokens of our own connectors renewed before they end (Threads). */
   connectorTokens: 12 * 3600_000,
   /** What Telegram bots heard past 30 days. */
@@ -269,6 +293,8 @@ export const WORKER_INTERVALS_MS = {
   apps: 3600_000,
   /** People due a nudge on the outside chat surface (ADR 0234): their delay is in whole hours. */
   surfaceNudges: 15 * 60_000,
+  /** Live Activities' broadcast channels whose time came are closed at Apple (ADR 0210 addendum of 2026-12-01). */
+  liveActivityChannels: 5 * 60_000,
   /** Alerts the autonomy brakes held as noise, posted as one digest per agent and conversation (ADR 0131 §5). */
   autonomyDigest: 10 * 60_000,
   /** Widget tests nobody confirmed within a day go, with their routines (ADR 0135 §16). */
@@ -288,6 +314,11 @@ export const WORKER_INTERVALS_MS = {
   planRechecks: 60_000,
   /** Phones whose setup sat on one step for 10 minutes, each reported once (`claimStuckPhoneSetups`). */
   phoneSetups: 60_000,
+  /**
+   * First deliveries still waiting for their plan, AI or computer (ADR 0264 addendum): each workspace's look is queued at
+   * most once per its window (`firstDeliveryWindowMs`), 15 s while a delivery is new.
+   */
+  firstDeliveries: 15_000,
 };
 
 /**
@@ -426,6 +457,40 @@ export function startWorkers(deps: WorkerDeps) {
     },
     bootDelay,
   );
+  const icons = deps.siteIcons;
+  if (icons) {
+    every(
+      "siteIcons",
+      WORKER_INTERVALS_MS.siteIcons,
+      async () => {
+        if (await sweepsHere(db, deps.role)) await icons.runDue(SITE_ICON_SWEEP_RUNNING);
+      },
+      bootDelay,
+    );
+    every(
+      "siteIconsPrune",
+      WORKER_INTERVALS_MS.siteIconsPrune,
+      async () => {
+        if (!(await sweepsHere(db, deps.role))) return;
+        const pruned = await icons.prune();
+        if (pruned > 0) log.info("pruned site icons", { pruned });
+      },
+      bootDelay,
+    );
+  }
+  const channelSenders = deps.liveActivityChannels;
+  if (channelSenders) {
+    every(
+      "liveActivityChannels",
+      WORKER_INTERVALS_MS.liveActivityChannels,
+      async () => {
+        if (!(await sweepsHere(db, deps.role))) return;
+        const closed = await sweepLiveActivityChannels({ db, ...channelSenders });
+        if (closed > 0) log.info("closed Live Activity channels", { closed });
+      },
+      bootDelay,
+    );
+  }
   // Next months' message partitions (the boot made this one), and what the server keeps only a while.
   daily("partitions", async () => {
     const created = await ensureMessagePartitions(db);
@@ -544,6 +609,12 @@ export function startWorkers(deps: WorkerDeps) {
       if (renewed > 0) log.info("connector tokens renewed", { renewed });
     });
   }
+  const github = deps.github;
+  if (github) {
+    every("githubPoll", WORKER_INTERVALS_MS.githubPoll, async () => {
+      if ((await pollGitHub(github)) > 0) void ticks.get("outbox")?.();
+    });
+  }
   every("telegramPurge", WORKER_INTERVALS_MS.telegramPurge, () => purgeTelegramUpdates(db));
 
   every("wikiPurge", WORKER_INTERVALS_MS.wikiPurge, async () => {
@@ -588,6 +659,11 @@ export function startWorkers(deps: WorkerDeps) {
 
   every("rightHand", WORKER_INTERVALS_MS.rightHand, async () => {
     if ((await enqueueRightHandChecks(db)) > 0) void ticks.get("outbox")?.();
+  });
+
+  every("firstDeliveries", WORKER_INTERVALS_MS.firstDeliveries, async () => {
+    if (!(await sweepsHere(db, deps.role))) return;
+    if ((await enqueueFirstDeliveryChecks(db)) > 0) void ticks.get("outbox")?.();
   });
 
   every("routines", WORKER_INTERVALS_MS.routines, async () => {

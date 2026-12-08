@@ -14,6 +14,7 @@ import type {
 import {
   keys,
   useAgentRepos,
+  useAskMachineFolder,
   useMachines,
   useMission,
   useMissionAct,
@@ -53,6 +54,7 @@ import {
   Button,
   Checkbox,
   Chip,
+  CloseButton,
   EventPill,
   EventPillAction,
   EventPillMore,
@@ -72,10 +74,10 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { FoldedBody } from "@/chat/FoldedBody";
-import { ActorAvatar, AgentAvatar, AgentSpinner } from "@/components/AgentAvatar";
+import { ActorAvatar, AgentAvatar, WorkingFace } from "@/components/AgentAvatar";
 import { ArtifactCard } from "@/components/artifacts/ArtifactCard";
 import { useChannelActions } from "@/components/channel-actions";
-import { CommandBlock, MachineIcon } from "@/components/machine-bits";
+import { MachineIcon, TerminalFallback } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { ShowRequestsButton, useIsThisMac } from "@/components/ThisMac";
 import { useNamesComputers } from "@/components/WorkspaceComputer";
@@ -89,6 +91,7 @@ import {
   executorOptions,
   MissionHead,
   MissionStatusChip,
+  PlanBoxes,
   useMissionPanel,
 } from "./MissionBits";
 import { BlockedCommands } from "./MissionCommandCard";
@@ -235,20 +238,11 @@ export function MissionPlanCard({ plan: meta }: { plan: MissionPlanMeta }) {
           <Skeleton width="45%" />
         </div>
       ) : items.length > 0 ? (
-        <ul className="mi-plan__list">
-          {items.slice(0, PLAN_SHOWN).map((i) => (
-            <li key={i.id}>
-              <span className={i.status === "done" ? "mi-box mi-box--on" : "mi-box"} aria-hidden="true">
-                {i.status === "done" && <Icon name="check" size={14} />}
-              </span>
-              {i.title}
-            </li>
-          ))}
-        </ul>
+        <PlanBoxes items={items.slice(0, PLAN_SHOWN)} />
       ) : waitPlan ? (
         <div className="mi-plan__drafting" role="status">
           <p>
-            <AgentSpinner agentId={m?.agentId} />
+            <WorkingFace agentId={m?.agentId} />
             {names
               ? t("missions.plan.drafting", { executor, computer, context: xg.context })
               : t("missions.plan.draftingNoComputer", { executor, context: xg.context })}
@@ -1187,10 +1181,16 @@ export function TaskNoticeLine({ message }: { message: Message }) {
   const dir = useDirectory(org.id);
   const notice = taskNoticeOf(message.meta);
   // A folder request to this very Mac (agentes for Mac): answered in the menu bar, one click away (ADR 0036).
-  const asked = (message.meta as { machineAccess?: { machineId?: unknown } } | null)?.machineAccess?.machineId;
+  const access = (message.meta as { machineAccess?: { machineId?: unknown; requestId?: unknown } } | null)
+    ?.machineAccess;
+  const asked = access?.machineId;
   const here = useIsThisMac(org.id, typeof asked === "string" ? asked : "");
+  const computer = useMachines(org.id).data?.find((m) => m.id === asked);
   // A note from before the workspace's own computer stopped taking requests: nobody can run its command there.
-  const managed = useMachines(org.id).data?.some((m) => m.id === asked && m.kind === "managed");
+  const managed = computer?.kind === "managed";
+  // Where the agentes.chat app runs it: the request opens there for whoever manages it, and no command at all.
+  const requestId = typeof access?.requestId === "string" ? access.requestId : null;
+  const onComputer = computer?.folderPick && computer.canManage && requestId ? computer : null;
   if (!notice) return null;
   // A folder request (ADR 0036 §8): the server sends `path` and `computer`; the agent is the note's author.
   const author =
@@ -1219,10 +1219,14 @@ export function TaskNoticeLine({ message }: { message: Message }) {
               <ShowRequestsButton />
             </span>
           )}
-          {notice.code === "machine_access_requested" && p.command && !here && !managed && (
+          {notice.code === "machine_access_requested" && !here && onComputer && requestId && (
+            <span className="mi-evt__act">
+              <ShowOnComputerButton machineId={onComputer.id} machine={onComputer.name} requestId={requestId} />
+            </span>
+          )}
+          {notice.code === "machine_access_requested" && p.command && !here && !managed && !computer?.folderPick && (
             <span className="mi-evt__command">
-              <span className="small muted">{t("missions.notice.access_command")}</span>
-              <CommandBlock command={p.command} />
+              <TerminalFallback command={p.command} label={t("machines.access.grantTerminalMore")} />
             </span>
           )}
         </>
@@ -1236,6 +1240,40 @@ export function TaskNoticeLine({ message }: { message: Message }) {
         defaultValue: message.body,
       })}
     </EventPill>
+  );
+}
+
+/** "Liberar no computador" under an agent's folder request: it opens there, in the agentes.chat app, to be answered. */
+function ShowOnComputerButton({
+  machineId,
+  machine,
+  requestId,
+}: {
+  machineId: string;
+  machine: string;
+  requestId: string;
+}) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const show = useAskMachineFolder(org.id);
+  return (
+    <Button
+      size="sm"
+      icon="computer"
+      loading={show.isPending}
+      onClick={() =>
+        show.mutate(
+          { machineId, requestId },
+          {
+            onSuccess: () => toast.show(t("devices.notice.folderShown", { deviceName: machine })),
+            onError: (err) => toast.show(errorText(t, err), "error"),
+          },
+        )
+      }
+    >
+      {t("devices.notice.folderOnComputer")}
+    </Button>
   );
 }
 
@@ -1435,7 +1473,7 @@ export function MissionEphemeral({
       <div className="mi-ephemeral__head">
         <Icon name={kind === "summary" ? "layers" : "document"} size={16} />
         <b>{t(`missions.ephemeral.${kind}`)}</b>
-        <Button size="sm" variant="ghost" iconOnly icon="close" aria-label={t("common.close")} onClick={onClose} />
+        <CloseButton onClick={onClose} />
       </div>
       {kind === "summary" ? (
         summary.data ? (
@@ -1520,7 +1558,7 @@ export function MissionSetupCard({ setup, threadId }: { setup: MissionSetupMeta;
       )}
       {state === "preparing" ? (
         <p className="mi-hint mi-setup__now ac-iconline">
-          <AgentSpinner agentId={m?.agentId} />
+          <WorkingFace agentId={m?.agentId} />
           {t("missions.setup.preparing")}
         </p>
       ) : state === "ready" ? (

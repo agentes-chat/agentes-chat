@@ -143,8 +143,6 @@
 }
 .nac-review__why {
   margin: 0;
-  padding: 1px 0 1px 12px;
-  box-shadow: inset 2px 0 0 var(--line2);
   color: var(--ink);
   font-size: 16px;
   line-height: 23px;
@@ -295,8 +293,10 @@
   border-radius: 6px;
   cursor: text;
 }
+/* As wide as its name, up to the bubble's line: a longer name scrolls inside it. */
 .nac__name {
   min-width: 3.2ch;
+  max-width: 100%;
   margin: 0 -3px;
   padding: 0 3px;
   color: var(--ink);
@@ -503,12 +503,6 @@
   gap: 6px;
 }
 
-/* "Outro app": the catalog as rows, its starting point's apps on top (AppsPickerDialog). */
-.nac-pick .ac-dialog__body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
 .nac-pick__group {
   display: flex;
   flex-direction: column;

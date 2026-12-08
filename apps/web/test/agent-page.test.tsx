@@ -545,7 +545,10 @@ describe("agent page: inline editing and the save bar", () => {
     const card = box.closest("section") as HTMLElement;
     expect(card.getAttribute("data-changed")).toBe("true");
     expect(card.textContent).toContain("Alterado");
-    await click(within(card).getByRole("button", { name: "Ver o que mudou" }));
+    const see = within(card).getByRole("button", { name: "Ver o que mudou" });
+    // On the count's line right under the box, above where the save bar floats.
+    expect(see.closest(".newag__ta-meta")).not.toBeNull();
+    await click(see);
     expect(within(card).getByRole("group", { name: "O que mudou nas instruções" }).textContent).toContain(
       "Abre PRs pequenos.",
     );
@@ -858,6 +861,45 @@ describe("agent page: memory and proposals", () => {
     expect(card.closest(".agp-cols")).toBe(link.closest(".agp-cols"));
   });
 
+  test("Caderno: the page every conversation of it reads, edited in place, and what it noted in my DM", async () => {
+    const state = seedState();
+    const page = (content: string, fromOutside = false) => ({
+      content,
+      fromOutside,
+      updatedAt: NOW.toISOString(),
+      by: { kind: "agent" as const },
+    });
+    state.notebooks = {
+      [ADA_ID]: {
+        shared: page("**Agora:** a migração do faturamento, passo 2 de 4.", true),
+        mine: page("Prefere respostas curtas."),
+      },
+    };
+    await go("?tab=memory", state);
+    const card = screen().getByRole("region", { name: "Caderno" });
+    expect(card.querySelector("strong")?.textContent).toBe("Agora:");
+    expect(card.textContent).toContain("Escrito depois de ler conteúdo de fora");
+    expect(card.textContent).toContain("Escrito pela Ada");
+    expect(within(card).getByRole("heading", { name: "Da sua DM, só você vê" })).toBeTruthy();
+    expect(card.textContent).toContain("Prefere respostas curtas.");
+    await click(within(card).getAllByRole("button", { name: "Editar" })[0] as HTMLElement);
+    const area = within(card).getByRole("textbox", { name: "Caderno" });
+    await type(area, "Agora: o relatório do trimestre.");
+    await click(within(card).getByRole("button", { name: "Salvar" }));
+    expect(state.notebooks?.[ADA_ID]?.shared?.content).toBe("Agora: o relatório do trimestre.");
+    expect(card.textContent).toContain("Editado por Ana");
+    expect(card.textContent).not.toContain("Escrito depois de ler conteúdo de fora");
+  });
+
+  test("no Caderno card when there is nothing it may show", async () => {
+    const state = seedState();
+    state.notebooks = {
+      [ADA_ID]: { shared: null, mine: { content: "", fromOutside: false, updatedAt: null, by: null } },
+    };
+    await go("?tab=memory", state);
+    expect(screen().queryByRole("region", { name: "Caderno" })).toBeNull();
+  });
+
   test("what it knows: kinds and search", async () => {
     await go("?tab=memory");
     const kinds = screen().getByRole("radiogroup", { name: "Tipo" });
@@ -983,6 +1025,16 @@ describe("agent page: activity", () => {
     ...over,
   });
 
+  test("Desempenho: the last 7 days against its usual, the measure far off it in words", async () => {
+    await go("?tab=activity", seedState());
+    const card = await screen().findByRole("region", { name: "Desempenho" });
+    expect(card.textContent).toContain("23 execuções concluídas nos últimos 7 dias");
+    const off = within(card).getByText("Pedidos para refazer").closest("li");
+    expect(off?.textContent).toContain("O normal é 1 por semana. Muito fora do normal");
+    expect(off?.querySelector(".agp-li__tail")?.getAttribute("data-tone")).toBe("warn");
+    expect(within(card).getByText("Tempo de uma execução típica").closest("li")?.textContent).toContain("2 min");
+  });
+
   test("what started a run reads as words: no list or bold marks", async () => {
     const state = seedState();
     state.runs.push(extra({ id: "run-md", what: "- **Verificado:** o login\n- **Mudou:** nada" }));
@@ -1028,6 +1080,48 @@ describe("agent page: activity", () => {
     expect(runs.textContent).toContain("Mostrando 1 de 1.");
     // Admins see what the month cost.
     expect(document.body.textContent).toContain("US$\u00a012,30");
+  });
+});
+
+describe("agent page: Run code on a computer brain (ADR 0252 addendum)", () => {
+  const LOCKED =
+    "Desligado: pensa no computador, mas age só pelas ferramentas do agentes.chat, sem terminal nem arquivos.";
+  const runCodeRow = () =>
+    screen().getByRole("radiogroup", { name: "Nível em Rodar código" }).closest("li") as HTMLElement;
+  /** The agent page with "Rodar código" in its tree, off. */
+  const open = async (state = seedState()) => {
+    const api = createFakeApi(state);
+    const get = api.access.get;
+    api.access.get = async (...args) => {
+      const tree = await get(...args);
+      const run = { name: "run_code", label: "Rodar código", description: "", connectionId: null };
+      return {
+        ...tree,
+        builtins: [
+          ...tree.builtins,
+          {
+            scope: "sandbox:run",
+            label: "Rodar código",
+            state: "off",
+            tools: [{ ...run, scope: "sandbox:run", state: "off" }],
+          },
+        ],
+      } as typeof tree;
+    };
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
+    await settle(8);
+  };
+
+  test("an agent that thinks with a coding CLI says what turning Run code off does; a model agent doesn't", async () => {
+    const state = seedState();
+    const ada = state.agents.find((a) => a.id === ADA_ID);
+    if (ada) ada.brain = { kind: "claude_code", model: "Sonnet" };
+    await open(state);
+    expect(runCodeRow().textContent).toContain(LOCKED);
+    cleanup();
+
+    await open();
+    expect(runCodeRow().textContent).not.toContain(LOCKED);
   });
 });
 
@@ -1087,7 +1181,11 @@ describe("agent page rules", () => {
     expect(runMatches(run, "failed", "", { where: "#eng", routine: false })).toBe(true);
     expect(runMatches(run, "routines", "", { where: "#eng", routine: false })).toBe(false);
     expect(runMatches(run, "all", "eng", { where: "#eng", routine: false })).toBe(true);
-    expect(lineChanges("a\nb", "a\nc\nb")).toEqual({ added: 1, removed: 0 });
+    expect(lineChanges("a\nb", "a\nc\nb")).toEqual({ changed: 0, added: 1, removed: 0 });
+    // An edited line is one changed line, not one added and one removed.
+    expect(lineChanges("Be brief.", "Be brief and kind.")).toEqual({ changed: 1, added: 0, removed: 0 });
+    expect(lineChanges("a\nb", "x\ny\nz")).toEqual({ changed: 2, added: 1, removed: 0 });
+    expect(lineChanges("a\nb\nc", "x")).toEqual({ changed: 1, added: 0, removed: 2 });
     expect(agentSearch({ tab: "memory", sec: "nope" })).toEqual({ tab: "memory", sec: undefined });
     // The old "Modelo e chave" anchor lands on "Quem pensa".
     expect(agentSearch({ tab: "settings", sec: "model" })).toEqual({ tab: "settings", sec: "brain" });

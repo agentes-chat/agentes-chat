@@ -11,6 +11,7 @@
   "license": "AGPL-3.0-only",
   "dependencies": {
     "@agenteschat/adapters": "workspace:*",
+    "@agenteschat/analytics": "workspace:*",
     "@agenteschat/client": "workspace:*",
     "@agenteschat/i18n": "workspace:*",
     "@agenteschat/live": "workspace:*",
@@ -19,7 +20,7 @@
     "@better-auth/expo": "^1.7.10",
     "@expo/metro-runtime": "~58.0.14",
     "@expo/ui": "~58.0.29",
-    "@legendapp/list": "3.7.3",
+    "@legendapp/list": "3.9.2",
     "@lodev09/react-native-true-sheet": "4.1.0",
     "@noble/ciphers": "^2.4.0",
     "@noble/curves": "^2.4.0",
@@ -47,6 +48,7 @@
     "expo-linear-gradient": "~58.0.3",
     "expo-linking": "~58.0.13",
     "expo-localization": "~58.0.4",
+    "expo-location": "~58.0.17",
     "expo-media-library": "~58.0.10",
     "expo-network": "~58.0.3",
     "expo-notifications": "~58.1.5",
@@ -68,6 +70,8 @@
     "react-native": "0.88.0",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-keyboard-controller": "1.22.9",
+    "react-native-mmkv": "4.3.2",
+    "react-native-nitro-modules": "0.37.2",
     "react-native-pager-view": "9.0.7",
     "react-native-pdf-light": "3.2.1",
     "react-native-reanimated": "4.7.1",
@@ -93,6 +97,12 @@
           "react-native-screens"
         ]
       }
+    }
+  },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS": true,
+      "USE_COMMIT_HOOK_ONLY_FOR_REACT_COMMITS": true
     }
   }
 }

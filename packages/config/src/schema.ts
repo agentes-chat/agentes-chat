@@ -35,6 +35,7 @@ export interface EnvVarDefinition {
     | "Operator"
     | "Chat surfaces"
     | "Usage report"
+    | "Product analytics"
     | "Observability";
   /** Example value for docs. Never a real secret. */
   example?: string;
@@ -78,9 +79,12 @@ const commaList = (ok: (entry: string) => boolean, message: string, normalize = 
     .refine((entries) => entries.every(ok), message);
 
 const HOST_LABELS = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
-/** A host name, or `*.` and a suffix of two labels or more (never a whole top-level domain). */
+/**
+ * A host name, or `*.` and a suffix of two labels or more (never a whole top-level domain). `localhost` is the one
+ * single label: it lets a custom MCP server on this machine through.
+ */
 const allowedHost = (entry: string) =>
-  !isIP(entry) && HOST_LABELS.test(entry.startsWith("*.") ? entry.slice(2) : entry);
+  entry === "localhost" || (!isIP(entry) && HOST_LABELS.test(entry.startsWith("*.") ? entry.slice(2) : entry));
 /** An IPv4 or IPv6 address, alone or with a prefix length in range. */
 const allowedRange = (entry: string) => {
   const [address = "", bits, ...rest] = entry.split("/");
@@ -216,6 +220,12 @@ export const envVars = {
       "At most this many jobs at once in one process, however far the slots could grow. While jobs wait for a slot (a burst of routines, a busy hour), the slots double every 30 seconds from `OUTBOX_MAX_IN_FLIGHT`: agents' runs as far as half the process's memory holds them (about 4 MB each while they wait), quick jobs to 4 per database connection (`DATABASE_POOL_MAX`); they shrink back once nothing waits. After a restart, agents' runs already waiting start as a ramp over the first minute, not all at once. Unset (default): 8 jobs per database connection (160 with 20). Set it to `OUTBOX_MAX_IN_FLIGHT` to keep the slots fixed. With the built-in database they never grow.",
     section: "Server",
   },
+  OUTBOX_MAX_PER_WORKSPACE: {
+    schema: z.coerce.number().int().min(1).optional(),
+    description:
+      "At most this many jobs of one workspace at once in each lane (quick jobs, agents' runs, routines), across every process, while another workspace has jobs waiting or running in that lane: one workspace's burst can't take every slot before the others' jobs come in. A workspace alone in a lane takes every slot. Unset (default): a quarter of the lane's slots in each process, at least 2, growing with the slots.",
+    section: "Server",
+  },
   SERVER_ROLE: {
     schema: z.enum(["all", "worker"]).default("all"),
     description:
@@ -239,6 +249,24 @@ export const envVars = {
     schema: z.coerce.number().int().min(1).default(20),
     description:
       "Maximum number of open connections per agentes.chat process, shared by its HTTP requests and its jobs (`OUTBOX_MAX_IN_FLIGHT`). Give it at least one per 4 job slots (12 for the default 48): below that the server warns as it starts. Keep it, times the number of processes, under the database's `max_connections`.",
+    section: "Database",
+  },
+  DATABASE_STATEMENT_TIMEOUT_MS: {
+    schema: z.coerce.number().int().min(0).default(60_000),
+    description:
+      "Longest a statement of the server's connections may run before Postgres cancels it with an error, so a stuck query gives its connection back instead of holding it. The few that may rightly take longer (deleting or resetting a workspace, deleting a channel or an account, one-off upgrades) lift it for themselves; migrations run on a connection of their own, without it. 0: no limit (the database's own setting).",
+    section: "Database",
+  },
+  DATABASE_LOCK_TIMEOUT_MS: {
+    schema: z.coerce.number().int().min(0).default(10_000),
+    description:
+      "Longest a statement of the server's connections waits for a lock (a row, a table, an advisory lock) before it fails, so requests piling up behind one held lock end instead of taking every connection. 0: no limit (the database's own setting).",
+    section: "Database",
+  },
+  DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS: {
+    schema: z.coerce.number().int().min(0).default(60_000),
+    description:
+      "Longest one of the server's connections may sit idle inside an open transaction: Postgres then ends that session, releasing its locks. 0: no limit (the database's own setting).",
     section: "Database",
   },
   RUN_MIGRATIONS_ON_BOOT: {
@@ -451,9 +479,9 @@ export const envVars = {
     section: "Agents",
   },
   SCREEN_JUDGMENTS: {
-    schema: z.enum(["full", "small", "shadow"]).default("full"),
+    schema: z.enum(["full", "small", "shadow"]).default("small"),
     description:
-      "What an agent's screen checks and finds send the judge. `full` (default): the whole page, up to 60k characters. `small`: what matters of a long page (its top, what changed, the lines with the check's words), and no judgment when the quoted words a check names are on the screen. `shadow`: both at once; `full` decides, `small` is only compared, and each judgment writes a `screen judgment shadow` log line (a warning when they disagree) with both decisions and sizes, never the page's text. `shadow` asks the judge twice. Applies to `SCREEN_JUDGMENTS_ORGS`.",
+      "What an agent's screen checks and finds send the judge. `small` (default): what matters of a long page (its top, what changed, the lines with the check's words), and no judgment when the quoted words a check names are on the screen. `full`: the whole page, up to 60k characters. `shadow`: both at once; `full` decides, `small` is only compared, and each judgment writes a `screen judgment shadow` log line (a warning when they disagree) with both decisions and sizes, never the page's text. `shadow` asks the judge twice. Applies to `SCREEN_JUDGMENTS_ORGS`.",
     section: "Agents",
   },
   SCREEN_JUDGMENTS_ORGS: {
@@ -492,7 +520,7 @@ export const envVars = {
   AGENT_MAX_OUTPUT_TOKENS: {
     schema: z.coerce.number().int().min(256).max(128_000).optional(),
     description:
-      "Upper bound on tokens an agent may generate in one model call, thinking included. Unset: 64,000 on models whose limit is known (up to 128,000 at maximum effort), 16,000 on the rest. The agent's monthly budget is still reserved before each call.",
+      "Upper bound on tokens an agent may generate in one model call, thinking included. Unset: 64,000 (up to 128,000 at maximum effort), within the model's own limit: known, read from its provider's model list, or learned when the provider refuses a larger request. A reply cut at the limit goes on in the next call. The agent's monthly budget is still reserved before each call.",
     section: "Agents",
   },
   CLAUDE_PLAN_CONCURRENCY: {
@@ -571,16 +599,22 @@ export const envVars = {
       (host) => host.toLowerCase(),
     ),
     description:
-      "Comma-separated host names, or `*.` suffixes, that addresses a workspace types (custom MCP servers and their sign-in, its own bucket, a database, a mail server, a password manager, the pages its agents read) may reach on a private network, such as a Tailscale tailnet or a LAN, whatever they resolve to, checked again at every connection. Loopback and cloud metadata addresses stay refused, and agentes.chat Cloud ignores it. Name a narrow suffix: everyone who can make a name under it can point it at your network. Unset: none.",
+      "Comma-separated host names, or `*.` suffixes, that addresses a workspace types (custom MCP servers and their sign-in, its own bucket, a database, a mail server, a password manager, the pages its agents read) may reach on a private network, such as a Tailscale tailnet or a LAN, whatever they resolve to, checked again at every connection. A custom MCP server (and its sign-in) on a listed host may also use http://, and `localhost` here lets one on this machine through; every other loopback and cloud metadata address stays refused, and agentes.chat Cloud ignores it. Listing loopback opens every port on this machine (this server included) to everyone who can add a custom MCP server, so do it only with sign-up closed; a LAN address listed alone is narrower. Name a narrow suffix: everyone who can make a name under it can point it at your network. Unset: none.",
     section: "Security",
     example: "*.tail1234.ts.net,nas.example.com",
   },
   OUTBOUND_ALLOW_CIDRS: {
     schema: commaList(allowedRange, "must be IP addresses or CIDR ranges such as 100.64.0.0/10, comma-separated"),
     description:
-      "Comma-separated IP ranges (CIDR) or addresses that addresses a workspace types may reach, as with `OUTBOUND_ALLOW_HOSTS`: Tailscale's are `100.64.0.0/10` and `fd7a:115c:a1e0::/48`. Loopback, link-local and cloud metadata addresses stay refused even inside a range, and agentes.chat Cloud ignores it. Unset: none.",
+      "Comma-separated IP ranges (CIDR) or addresses that addresses a workspace types may reach, as with `OUTBOUND_ALLOW_HOSTS`: Tailscale's are `100.64.0.0/10` and `fd7a:115c:a1e0::/48`. A custom MCP server (and its sign-in) in a listed range may also use http://, and `127.0.0.1` or `::1` written here alone (not inside a range) lets one on this machine through. Other loopback, link-local and cloud metadata addresses stay refused even inside a range, and agentes.chat Cloud ignores it. Listing loopback opens every port on this machine (this server included) to everyone who can add a custom MCP server, so do it only with sign-up closed; a LAN address listed alone is narrower. Unset: none.",
     section: "Security",
     example: "100.64.0.0/10,fd7a:115c:a1e0::/48",
+  },
+  WEBHOOK_LIMIT_PER_WORKSPACE: {
+    schema: z.coerce.number().int().min(0).default(1200),
+    description:
+      "Calls a minute one workspace's incoming webhooks (its Telegram bots) may take, counted once the call's workspace is known, so one busy workspace can't take the whole server's share. 0 = no limit.",
+    section: "Security",
   },
   SUMMARY_MODEL: {
     schema: modelId.default("claude-haiku-5-5"),
@@ -1432,7 +1466,7 @@ export const envVars = {
   REFERRALS_URL: {
     schema: z.url({ protocol: /^https$/ }).optional(),
     description:
-      "Your referral service's address (ADR 0192). Signed-in people get Refer and earn in their menu, and `/refer`, which open it signed in as them. Needs `REFERRALS_LINK_SECRET`, or `BILLING_LINK_SECRET` when this server also has a billing service, to seal the link. Unset (default): no referrals anywhere.",
+      "Your referral service's address (ADR 0192). Signed-in people get Affiliates in their menu, and `/refer`, which open it signed in as them. Needs `REFERRALS_LINK_SECRET`, or `BILLING_LINK_SECRET` when this server also has a billing service, to seal the link. Unset (default): no referrals anywhere.",
     section: "Operator",
     example: "https://refer.example.com",
   },
@@ -1465,6 +1499,12 @@ export const envVars = {
       "Where workspaces get their computer. `off` (default): people connect their own computers. `external`: from a provisioner you run (ADR 0056 §10): every workspace without a ready computer is a request it reads on the operator API, its people see the computer being prepared, and it hands the computer a single-use code to connect with. People may still connect computers of their own under Settings › Devices: agents use them when they name them, but always live on the workspace's computer. Needs `OPERATOR_API_TOKEN`; can't be set with `HOST_COMPUTER_TOKEN`.",
     section: "Operator",
   },
+  WAKE_AT_RUN_START: {
+    schema: z.stringbool().default(false),
+    description:
+      "Asks a workspace's computer in standby to wake as soon as a person's message, an integration's post or the router's pick starts a run of an agent that thinks on it (a command-line brain), instead of once the run's job is picked up and its context built, so the wake overlaps them. Not for an agent that thinks with the API, one on hold, or a workspace that can't work. Off (default): the run asks when it lines up for the computer. Only matters with `MACHINE_PROVISIONING=external`.",
+    section: "Operator",
+  },
   TELEMETRY: {
     schema: z
       .stringbool()
@@ -1491,6 +1531,37 @@ export const envVars = {
       "How this server was installed, as the usage report says it: `docker`, `native` or `desktop`. The desktop app sets it, and `agentes-server` (no Docker) when it isn't set. Unset: `docker` inside a container, else `native`.",
     section: "Usage report",
   },
+  ANALYTICS_API_URL: {
+    schema: z.url().optional(),
+    description:
+      "Where product analytics goes: a collector this server forwards to, never the apps. It takes two things by `POST`: the apps' tracker calls at `<url>/t/<call>` (`e` a page or screen view, `ce` an event, `i` the signed-in person, `b` a view's duration, `h` a visit coming back; JSON bodies as `@agenteschat/analytics` defines them, forwarded at once as each app sends them to this server), and what happens inside the workspaces at `<url>` itself (a JSON batch in the Segment spec's shape, `{ batch: [...] }` of `identify` and `track` calls, and a `delete` for a person whose account is deleted, from the job queue). Views are routes' templates (`/org/$orgId/c/$channelId`), events come from a closed list with ids, counts and choices, and a signed-in person is said by account id, e-mail and language; never a name or anything anyone writes. On by default for each person; the onboarding says so, and each person turns it off there or under Settings › Your account. In the EEA, the UK and Switzerland, and wherever the country isn't known (it is read from Cloudflare's `CF-IPCountry`), it is off until the person allows it. Unset (default): nothing is sent, and the apps neither track nor show the switch.",
+    section: "Product analytics",
+  },
+  ANALYTICS_API_KEY: {
+    schema: z.string().min(1).max(500).optional(),
+    description:
+      "The collector's key (`ANALYTICS_API_URL`), sent as `Authorization: Bearer <key>`. This server's alone: no app ever gets it.",
+    section: "Product analytics",
+    secret: true,
+  },
+  ANALYTICS_COOKIE_PREFIX: {
+    schema: z
+      .string()
+      .regex(/^[A-Za-z0-9_]{1,16}$/)
+      .default("pa_"),
+    description:
+      "The prefix of the web tracker's cookies and stored keys: `<prefix>vid` (the visitor, a year), `<prefix>sid` and `<prefix>sts` (the session, half an hour without anything), `<prefix>ref` and `<prefix>utm` (where the visit came from and its campaign). With `ANALYTICS_COOKIE_DOMAIN`, a website on that domain whose tracker uses the same names shares its visitor with the app, so a visit before sign-up joins the account.",
+    section: "Product analytics",
+  },
+  ANALYTICS_COOKIE_DOMAIN: {
+    schema: z
+      .string()
+      .regex(/^\.?[a-z0-9-]+(\.[a-z0-9-]+)+$/)
+      .optional(),
+    description:
+      "The parent domain the web tracker's cookies go on (`.example.com`), shared with a website there. Unset: the browser's own storage, for this server's site alone.",
+    section: "Product analytics",
+  },
   LOG_LEVEL: {
     schema: z.enum(["debug", "info", "warn", "error"]).default("info"),
     description: "Minimum log level written to stdout.",
@@ -1513,7 +1584,7 @@ export const envVars = {
   SENTRY_WEB_DSN: {
     schema: z.string().regex(DSN, DSN_MESSAGE).optional(),
     description:
-      "The same for the web and desktop apps: every browser that opens this server gets this DSN (a browser DSN is public by design) and reports its own errors there. Unset (default): browsers report nothing and load no reporting code.",
+      "The same for the web app (and the desktop app, without `SENTRY_DESKTOP_DSN`): every browser that opens this server gets this DSN (a browser DSN is public by design) and reports its own errors there. Unset (default): browsers report nothing and load no reporting code.",
     section: "Observability",
     example: "https://<key>@errors.example.com/2",
   },
@@ -1523,6 +1594,13 @@ export const envVars = {
       "The same for the phone app, so its reports land in a project of their own. Unset (default): the phone app reports where `SENTRY_WEB_DSN` says, and nowhere without it.",
     section: "Observability",
     example: "https://<key>@errors.example.com/3",
+  },
+  SENTRY_DESKTOP_DSN: {
+    schema: z.string().regex(DSN, DSN_MESSAGE).optional(),
+    description:
+      "The same for the desktop app, so its reports land in a project of their own. Unset (default): the desktop app reports where `SENTRY_WEB_DSN` says, and nowhere without it.",
+    section: "Observability",
+    example: "https://<key>@errors.example.com/4",
   },
   SENTRY_ENVIRONMENT: {
     schema: z.string().min(1).max(64).default("production"),

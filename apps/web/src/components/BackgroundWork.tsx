@@ -5,23 +5,27 @@ import { upperFirst } from "@agenteschat/client/lib/format";
 import { heldBack } from "@agenteschat/client/lib/issues";
 import {
   handedLine,
-  workIsOver,
+  handedRows,
+  nextUpdateLine,
   workLine,
   workPlanProgress,
   workWaitsOnPerson,
 } from "@agenteschat/client/lib/long-work";
 import { can } from "@agenteschat/client/lib/permissions";
-import { type AgentColor, agentGradient, PixelSpinner, WorkLine, WorkLineAction, WorkPlan } from "@agenteschat/ui";
+import { talkStateOfWork } from "@agenteschat/client/lib/talk-line";
+import { agentGradient, WorkLine, WorkLineAction, WorkPlan } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import type { CSSProperties, ReactNode } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { type CSSProperties, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
+import { AgentTalkLine } from "@/chat/AgentTalkLine";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useChannelActions } from "@/components/channel-actions";
 import { useNow } from "@/components/missions/MissionBits";
 import { useOrg } from "@/components/org-context";
 import { colorOf } from "@/components/Sky";
+import { StopTaskButton } from "@/components/tasks/TaskBits";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 
@@ -59,111 +63,75 @@ function useWorkLine(work: WorkView, inUpdatesThread = false) {
     inUpdatesThread,
   };
   const view = workLine(t, work, context);
-  return { view, handed: () => handedLine(t, work, context), agent, stop, t };
-}
-
-/** The delegate in the hand-off's words: its face, then its name in ink (an `.ac-who`, as "helping Ada" draws it). */
-function HandedWho({ agentId, talk, children }: { agentId: string; talk?: string; children?: ReactNode }) {
-  const name = typeof children === "string" ? children : "";
-  return (
-    <span className="ac-who handed-line__who" data-handoff={talk}>
-      <AgentAvatar agentId={agentId} name={name} state="idle" size="xs" />
-      <b>{children}</b>
-    </span>
-  );
-}
-
-/** The line's mark, by its tone: the agent's pixel orbit while it works, a check once done, a wait's small square. */
-function HandedMark({ tone, color }: { tone: string; color?: AgentColor }) {
-  if (tone === "working") return <PixelSpinner size={14} color={color} />;
-  if (tone === "done")
-    return (
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-        <path d="m2.5 6.2 2.3 2.3 4.7-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-    );
-  if (tone === "failed")
-    return (
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-        <path d="M6 2.5v4.2M6 9.2v.1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-    );
-  return <span className="handed-line__dot" />;
+  return { view, handed: () => handedLine(t, work, context), agent, stop, t, now };
 }
 
 /**
- * Under the reply of the agent that handed work over, a quiet line on the reply's text (no plate, so no edge to miss
- * the bubble's): "Handed to [Atlas] Atlas · [Working] step 3 of 5 · 2 min · See · Stop". The state is a badge
- * in the delegate's colour while it works, amber while it waits, green once done; See (the two agents' talk, as the
- * bar's) and Stop while it isn't over, See result once done. Its updates and report are the delegate's own messages
- * right below. `data-handoff` lets the bar above the composer leave it out while it is on screen.
+ * Under the reply of the agent that handed work over (`askerId`): one talk line per hand-off ("Ada ⇄ Atlas", a
+ * state word only until it is done), and two or more that failed for one reason as one line ("Ada ⇄ Atlas and
+ * Rio", red, why in its tip) that opens each one's line under it. Their end is said here alone: the helper's own
+ * report and the answer's notice give way to it (`handedReportsShown`, `consultNoticeFolds`).
  */
-export function HandedWorkLine({ work }: { work: WorkView }) {
-  const { i18n } = useTranslation();
+export function HandedWorkLines({ works, askerId }: { works: readonly WorkView[]; askerId: string }) {
+  const { t } = useTranslation();
+  return handedRows(t, works).map((row) =>
+    row.kind === "one" ? (
+      <HandedWorkLine key={row.work.id} work={row.work} askerId={askerId} />
+    ) : (
+      <HandedFailedLine key={row.works[0]?.id} works={row.works} text={row.text} askerId={askerId} />
+    ),
+  );
+}
+
+function HandedFailedLine({ works, text, askerId }: { works: WorkView[]; text: string; askerId: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <AgentTalkLine
+      askers={[askerId]}
+      asked={works.map((w) => w.agentId)}
+      state={{ key: "chat.consultPair.notFinished", tone: "failed" }}
+      tip={text}
+      expanded={open}
+      onOpen={() => setOpen((o) => !o)}
+      below={open ? works.map((w) => <HandedWorkLine key={w.id} work={w} askerId={askerId} />) : undefined}
+    />
+  );
+}
+
+/**
+ * One hand-off as the one talk line: "Ada ⇄ Atlas", and while it isn't done, its state word in the delegate's
+ * colour at work, amber when it waits on the reader, red when it failed (the reason in its tip). A click opens the two
+ * agents' conversation (what was handed, how it ended, Stop while it runs); with no conversation of its own, its result.
+ * `data-handoff` lets the bar above the composer leave it out while it is on screen.
+ */
+export function HandedWorkLine({ work, askerId }: { work: WorkView; askerId: string }) {
   const actions = useChannelActions();
-  const { handed, agent, stop, t } = useWorkLine(work, true);
+  const { me } = useOrg();
+  const { handed } = useWorkLine(work, true);
   const h = handed();
-  const name = agent?.name ?? t("channel.unknownAgent");
   const talk = work.handedBy?.consultationId;
-  const seeTalk = talk && !workIsOver(work) && actions?.openConsultation ? actions.openConsultation : undefined;
   // The report's copy is posted in the thread the work was handed from (`homeThreadId`), never a row of the timeline:
   // a jump there finds no such row. That thread opens at it, as the phone's line does.
   const seeResult = (messageId: string) => {
     if (work.homeThreadId && actions?.openThread) actions.openThread(work.homeThreadId, messageId);
     else actions?.jumpTo?.(messageId);
   };
-  const color = agent ? colorOf(agent) : undefined;
-  const links = [
-    h.result && (
-      <WorkLineAction key="result" onClick={() => seeResult(h.result?.messageId as string)}>
-        {h.result.label}
-      </WorkLineAction>
-    ),
-    seeTalk && talk && (
-      <WorkLineAction key="see" onClick={() => seeTalk(talk)}>
-        {t("run.strip.see")}
-      </WorkLineAction>
-    ),
-    h.stop && (
-      <WorkLineAction key="stop" danger disabled={stop.isPending} onClick={() => stop.mutate(h.stop?.runId as string)}>
-        {t("work.stop")}
-      </WorkLineAction>
-    ),
-  ].filter(Boolean);
+  const result = h.result?.messageId;
+  const open =
+    talk && actions?.openConsultation
+      ? () => actions.openConsultation?.(talk)
+      : result
+        ? () => seeResult(result)
+        : undefined;
   return (
-    <div
-      className="handed-line"
-      data-tone={h.tone}
-      role="status"
-      style={color ? ({ "--work-tone": agentGradient(color)[1] } as CSSProperties) : undefined}
-    >
-      <span className="handed-line__mark" aria-hidden="true">
-        <HandedMark tone={h.tone} color={color} />
-      </span>
-      <p className="handed-line__text">
-        <Trans
-          i18nKey="work.handed.lead"
-          values={{ name }}
-          components={[<HandedWho key="who" agentId={work.agentId} talk={talk} />]}
-        />
-        <span className="handed-line__keep">
-          {" · "}
-          <span className="handed-line__state">{upperFirst(h.state, i18n.language)}</span>
-          {h.facts.length > 0 && (
-            <>
-              {" "}
-              <span className="handed-line__facts">{h.facts.join(" · ")}</span>
-            </>
-          )}
-        </span>
-        {links.map((link) => (
-          <span key={(link as { key: string }).key} className="handed-line__keep">
-            {" · "}
-            {link}
-          </span>
-        ))}
-      </p>
-    </div>
+    <AgentTalkLine
+      askers={[work.handedBy?.agentId ?? askerId]}
+      asked={[work.agentId]}
+      state={talkStateOfWork(work, me.user.id)}
+      tip={h.why || null}
+      onOpen={open}
+      handoff={talk}
+    />
   );
 }
 
@@ -187,51 +155,97 @@ export function MessageWorkLine({
   return <AnchorLine work={work} threaded={Boolean(threaded)} inThread={Boolean(inThread)} />;
 }
 
+/**
+ * The agent's own long work under its "Vou cuidar disso", as the phone draws it: the conversation's card (the hairline
+ * and the cut corner, as the reply's tools) with the agent's face (in its aura while it works), "Em segundo plano" on
+ * its top with the stop square at that line's end, its state as a badge with its facts and its ways in ("Trabalhando
+ * 2 min  Tarefa #5") under it; under a hairline, what it asks or its last update, and when it says more. Its slot is
+ * the body's width, which a narrow card reads.
+ */
 function AnchorLine({ work, threaded, inThread }: { work: WorkView; threaded: boolean; inThread: boolean }) {
   const { org } = useOrg();
+  const { i18n } = useTranslation();
   const navigate = useNavigate();
   const actions = useChannelActions();
-  const { view, stop, t } = useWorkLine(work, inThread);
+  const { view, handed, agent, stop, t, now } = useWorkLine(work, inThread);
+  const state = handed();
+  const working = state.tone === "working";
+  const color = agent ? colorOf(agent) : undefined;
+  const next = working ? nextUpdateLine(t, work, now, i18n.language) : null;
+  const question = view.question?.text ?? null;
+  const ways = [
+    view.threadId && (!threaded || workWaitsOnPerson(work)) && actions?.openThread && (
+      <WorkLineAction
+        key="thread"
+        onClick={() => actions.openThread?.(view.threadId as string, view.question?.messageId ?? undefined)}
+      >
+        {t("work.openThread")}
+      </WorkLineAction>
+    ),
+    view.task && (
+      <WorkLineAction
+        key="task"
+        onClick={() =>
+          void navigate({
+            to: "/org/$orgId/issues/$number",
+            params: { orgId: org.id, number: String(view.task?.number) },
+          })
+        }
+      >
+        {view.task.label}
+      </WorkLineAction>
+    ),
+    view.result && (
+      <WorkLineAction key="result" onClick={() => actions?.jumpTo?.(view.result?.messageId as string)}>
+        {view.result.label}
+      </WorkLineAction>
+    ),
+  ].filter(Boolean);
+  const facts = [state.why, ...state.facts].filter(Boolean).join(" · ");
   return (
-    <WorkLine
-      tone={view.tone}
-      text={view.text}
-      update={view.update}
-      question={view.question?.text}
-      actions={
-        <>
-          {view.threadId && (!threaded || workWaitsOnPerson(work)) && actions?.openThread && (
-            <WorkLineAction
-              onClick={() => actions.openThread?.(view.threadId as string, view.question?.messageId ?? undefined)}
-            >
-              {t("work.openThread")}
-            </WorkLineAction>
-          )}
-          {view.task && (
-            <WorkLineAction
-              onClick={() =>
-                void navigate({
-                  to: "/org/$orgId/issues/$number",
-                  params: { orgId: org.id, number: String(view.task?.number) },
-                })
-              }
-            >
-              {view.task.label}
-            </WorkLineAction>
-          )}
-          {view.result && (
-            <WorkLineAction onClick={() => actions?.jumpTo?.(view.result?.messageId as string)}>
-              {view.result.label}
-            </WorkLineAction>
-          )}
+    <div className="work-slot">
+      <div
+        className="work-card"
+        data-tone={state.tone}
+        role="status"
+        style={color ? ({ "--work-tone": agentGradient(color)[1] } as CSSProperties) : undefined}
+      >
+        <div className="work-card__row">
+          <span className="work-card__face">
+            <AgentAvatar agentId={work.agentId} name={agent?.name ?? ""} running={working} />
+          </span>
+          <p className="work-card__title ac-captop">{t("work.working")}</p>
+          <p className="work-card__state">
+            <span className="work-card__badge">{upperFirst(state.state, i18n.language)}</span>
+            {facts && <span className="work-card__facts">{facts}</span>}
+            {ways.length > 0 && <span className="work-card__ways">{ways}</span>}
+          </p>
           {view.stop && (
-            <WorkLineAction danger disabled={stop.isPending} onClick={() => stop.mutate(view.stop?.runId as string)}>
-              {t("work.stop")}
-            </WorkLineAction>
+            <span className="work-card__end ac-captail ac-captop">
+              <StopTaskButton
+                compact
+                label={t("work.stop")}
+                title={work.title}
+                stopping={stop.isPending}
+                onClick={() => stop.mutate(view.stop?.runId as string)}
+              />
+            </span>
           )}
-        </>
-      }
-    />
+        </div>
+        {(question || view.update || next) && (
+          <div className="work-card__detail">
+            {question ? (
+              <p className="work-card__question" title={question}>
+                {question}
+              </p>
+            ) : view.update ? (
+              <p className="work-card__update">{view.update}</p>
+            ) : null}
+            {next && <p className="work-card__next">{next}</p>}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 

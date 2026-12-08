@@ -34,6 +34,8 @@ import {
   gateDims,
   gateLine,
   gateRechecks,
+  HOST_CONNECT_WAIT_MS,
+  hostConnecting,
   isStandInLine,
   keptCardState,
   kindOf,
@@ -42,6 +44,7 @@ import {
   noAiCardOf,
   noAiCardShown,
   noAiLineKey,
+  noAiLockedLine,
   noAiReceiptLine,
   noAiStatusKey,
   onlyOwnerReplies,
@@ -132,6 +135,17 @@ const MAC: AiComputer = {
 
 const gate = (patch: Partial<Parameters<typeof planGate>[0]> = {}) =>
   planGate({ choice: "claude", edition: "selfhost", setup: null, brain: brain(), computer: MAC, ...patch });
+
+test("noAiLockedLine: who connects an agent's AI names its owner, or the role that owns it, or the admins", () => {
+  expect(noAiLockedLine(enT, { name: "Leo" }, "Ana Souza")).toBe(
+    "Who connects Leo's AI: an admin, with an API key, or Ana, with their own plan.",
+  );
+  expect(noAiLockedLine(enT, { name: "Leo", ownerRoleId: "r1" }, "Support Team")).toBe(
+    "Who connects Leo's AI: an admin or whoever holds Support Team.",
+  );
+  // A role not loaded yet, or no owner: the admins.
+  expect(noAiLockedLine(enT, { name: "Leo", ownerRoleId: "r1" }, undefined)).toBe("Only an admin can connect an AI.");
+});
 
 describe("planGate: what a plan's panel can do now", () => {
   test("the Cloud's computer on its way (preparing, a capacity wait, a problem) waits in place, before anything loads", () => {
@@ -351,13 +365,18 @@ describe("the Cloud's plan gate tells the truth", () => {
     expect(late).toEqual({ state: "unsupported", reason: "not_installed", overdue: true });
     expect(gateRechecks(late, "cloud")).toBe(false);
     const line = cloudLine(late);
-    expect(line?.text).toContain("won't change by itself");
+    // Missing there is ours to install: said as such, never as the person's plan or as something on its way.
+    expect(line?.text).toContain("isn't installed on Acme");
+    expect(line?.text).toContain("on our side");
     expect(line?.text).not.toContain("being installed");
     expect(line?.rechecks).toBe(false);
+    expect(cloudLine({ state: "unsupported", reason: "cant_start", overdue: true })?.text).toContain(
+      "won't change by itself",
+    );
   });
 
   test("every plan's program gets the same honest line", () => {
-    for (const kind of ["claude_code", "codex", "cursor", "opencode", "grok", "antigravity"] as const) {
+    for (const kind of ["claude_code", "codex", "cursor", "opencode", "grok", "antigravity", "devin"] as const) {
       const line = cloudLine({ state: "unsupported", reason: "not_installed", overdue: true }, kind);
       expect(line?.text).toContain("Acme");
       expect(line?.text).toContain("API key");
@@ -375,7 +394,7 @@ describe("the Cloud's plan gate tells the truth", () => {
   test("a computer away moving to another server says so, never to use an API key for now", () => {
     const moving = { lastSeenAt: new Date(NOW - CLOUD_AWAY_MS - 60_000).toISOString(), moving: true };
     const line = cloudLine({ state: "offline" }, "claude_code", moving);
-    expect(line?.text).toBe("Acme is moving to a new server… back in a few minutes");
+    expect(line?.text).toBe("Acme: Moving to a new server… back in a few minutes");
   });
 
   function cloudLine(
@@ -455,6 +474,25 @@ describe("planGateWithoutAgent: a plan connected before its owner has any agent"
   });
 });
 
+describe("hostConnecting: the server's own computer added with a new workspace", () => {
+  const NOW = Date.parse("2026-11-26T12:00:00Z");
+  const offline: PlanGate = { state: "offline" };
+  const host = { kind: "host" as const, lastSeenAt: null, createdAt: new Date(NOW - 10_000).toISOString() };
+
+  test("offline before its runner's first sync: connecting, not a computer to wait for or replace with a key", () => {
+    expect(hostConnecting(offline, host, NOW)).toBe(true);
+  });
+
+  test("only the server's own, never seen, and only while the runner's sync may still come", () => {
+    expect(hostConnecting({ state: "ready" }, host, NOW)).toBe(false);
+    expect(hostConnecting(offline, { ...host, kind: "connected" }, NOW)).toBe(false);
+    expect(hostConnecting(offline, { ...host, lastSeenAt: new Date(NOW - 60_000).toISOString() }, NOW)).toBe(false);
+    const old = { ...host, createdAt: new Date(NOW - HOST_CONNECT_WAIT_MS).toISOString() };
+    expect(hostConnecting(offline, old, NOW)).toBe(false);
+    expect(hostConnecting(offline, undefined, NOW)).toBe(false);
+  });
+});
+
 describe("freePlanAccount: a plan account of theirs that thinks for one more agent", () => {
   const account = (over: Partial<MachineAccount> = {}): MachineAccount => ({
     id: "a1",
@@ -504,6 +542,15 @@ describe("defaultChoice: what the picker opens on", () => {
     expect(defaultChoice({ ownsAgents: true, mayAddKey: true, claudeGate: { state: "missing" } })).toBe("key");
   });
 
+  test("undecided while Claude's gate loads, where the gate decides it: the picker waits instead of flipping", () => {
+    const loading: PlanGate = { state: "loading" };
+    expect(defaultChoice({ ownsAgents: true, mayAddKey: true, claudeGate: loading })).toBeNull();
+    expect(defaultChoice({ ownsAgents: true, mayAddKey: true, claudeGate: loading, plan: "chatgpt" })).toBeNull();
+    // Decided without the gate: an intent, or a key for someone with no agent.
+    expect(defaultChoice({ intent: "claude", ownsAgents: true, mayAddKey: true, claudeGate: loading })).toBe("claude");
+    expect(defaultChoice({ ownsAgents: false, mayAddKey: true, claudeGate: loading })).toBe("key");
+  });
+
   test("Claude otherwise, even while its computer is prepared or the person may not add keys", () => {
     expect(defaultChoice({ ownsAgents: false, mayAddKey: false, claudeGate: ready })).toBe("claude");
     expect(
@@ -541,13 +588,14 @@ describe("the agent a plan starts on, and the order of the plans", () => {
     expect(firstAgent([], () => false)).toBeUndefined();
   });
 
-  test("Claude, ChatGPT, Gemini, Grok, Cursor, OpenCode, then the coding plans; ChatGPT signs in through Codex, the others through their own CLIs", () => {
+  test("Claude, ChatGPT, Gemini, Grok, Cursor, Devin, OpenCode, then the coding plans; ChatGPT signs in through Codex, the others through their own CLIs", () => {
     expect(PLAN_CHOICES).toEqual([
       "claude",
       "chatgpt",
       "gemini",
       "grok",
       "cursor",
+      "devin",
       "zen",
       "zai",
       "kimi",
@@ -560,6 +608,7 @@ describe("the agent a plan starts on, and the order of the plans", () => {
       "antigravity",
       "grok",
       "cursor",
+      "devin",
       "opencode",
       "claude_code",
       "claude_code",
@@ -609,15 +658,24 @@ describe("All agents: one login per agent, the key pasted once", () => {
     expect(set("zai", [{ id: "ada" }, { id: "bo" }])).toEqual([]);
   });
 
-  test("one sign-in for all of them where the computer says so: ChatGPT's, Gemini's and Grok's too", () => {
-    // Where each agent is its own OS user, Claude's, ChatGPT's, Gemini's and Grok's sign-ins and plans' keys think for
-    // all of them.
-    expect(SHARED_SIGN_INS).toEqual({ claude_code: true, codex: true, antigravity: true, grok: true, key: true });
+  test("one sign-in for all of them where the computer says so: ChatGPT's, Gemini's, Grok's and OpenCode's too", () => {
+    // Where each agent is its own OS user, Claude's, ChatGPT's, Gemini's and Grok's sign-ins and plans' and OpenCode's
+    // keys think for all of them.
+    expect(SHARED_SIGN_INS).toEqual({
+      claude_code: true,
+      codex: true,
+      antigravity: true,
+      grok: true,
+      opencode: true,
+      key: true,
+    });
     const sharing = { shares: { claude_code: true, codex: true, key: true } };
     expect(signsInOnce("chatgpt", sharing)).toBe(true);
     expect(signsInOnce("gemini", sharing)).toBe(false);
     expect(signsInOnce("grok", sharing)).toBe(false);
     expect(signsInOnce("grok", { shares: { ...sharing.shares, grok: true } })).toBe(true);
+    expect(signsInOnce("zen", sharing)).toBe(false);
+    expect(signsInOnce("zen", { shares: { ...sharing.shares, opencode: true } })).toBe(true);
     expect(signsInOnce("gemini", { shares: { ...sharing.shares, antigravity: true } })).toBe(true);
     expect(signsInOnce("zai", { shares: { claude_code: true, codex: false, key: false } })).toBe(false);
     expect(signsInOnce("claude", undefined)).toBe(false);
@@ -968,6 +1026,11 @@ describe("a card says the real cause, not that the agent has no AI", () => {
     expect(connectsPlanFor({ ownerUserId: "u-joao", builtin: "right_hand" }, "u-bia")).toBe(true);
     expect(connectsPlanFor(undefined, "u-bia")).toBe(false);
     expect(connectsPlanFor(joaos, null)).toBe(false);
+    // An agent a role answers for: whoever holds the role connects it, as the server says (`owns`).
+    const support = { ownerUserId: null, ownerRoleId: "r-support", owns: true };
+    expect(connectsPlanFor(support, "u-bia")).toBe(true);
+    expect(mayConnectAi(support, "u-bia", { permissions: [] })).toBe(true);
+    expect(connectsPlanFor({ ...support, owns: false }, "u-bia")).toBe(false);
   });
 
   test("Connect is for who can: the agent's owner, who manages it or keys, nobody else", () => {
@@ -1005,6 +1068,11 @@ describe("a card says the real cause, not that the agent has no AI", () => {
     );
     expect(noAiLineKey(card("no_key") as NoAiCard)).toBe("noAi.agent");
     expect(noAiLineKey(card("not_signed_in") as NoAiCard)).toBe("noAi.signedOut");
+    // Claude put its account on hold: the card says so, and Connect picks another account.
+    expect(card("account_on_hold")?.missing).toBe("account_on_hold");
+    expect(pt(noAiLineKey(card("account_on_hold") as NoAiCard), { name: "Ada" })).toBe(
+      "Ada não vai responder: o Claude colocou a conta em\u00a0espera.",
+    );
     const status = (reason: AiStatus["agents"][number]["reason"]) =>
       noAiStatusKey({ any: true, agents: [{ agentId: "a", state: "no_ai", reason }] }, "a");
     expect(status("cli_missing")).toBe("noAi.cliMissing");
@@ -1228,6 +1296,10 @@ describe("noAiReceiptLine", () => {
       connect: true,
     });
     expect(say({ code: "plan_not_shared" })?.connect).toBe(true);
+    expect(say({ code: "account_on_hold" })).toEqual({
+      text: enT("noAi.accountOnHold", { name: "Lodi" }),
+      connect: true,
+    });
   });
 
   test("no AI at all, no reason, or one it can't word: the plain line", () => {

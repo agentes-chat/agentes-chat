@@ -11,6 +11,7 @@ import type {
   AgentProposalCard,
   AgentQuestion,
   AgentSecret,
+  AgentSetup,
   AgentSetupResult,
   AgentStatus,
   AiStatus,
@@ -38,6 +39,9 @@ import type {
   EmailChange,
   EndpointCheck,
   FeedbackOffer,
+  FirstAgentRest,
+  FirstAgents,
+  FirstDeliveryRow,
   ForeignMailbox,
   FormerAgent,
   Gif,
@@ -59,6 +63,8 @@ import type {
   JoinApproval,
   JoinClaim,
   JoinRequest,
+  LinkPreview,
+  LocalSpeech,
   Me,
   Member,
   MemberPresence,
@@ -69,6 +75,7 @@ import type {
   ModelTier,
   MySuggestion,
   NewAgentSetup,
+  NotebookPage,
   OrgRole,
   OrgSettings,
   OrgStanding,
@@ -81,6 +88,7 @@ import type {
   ProblemReportPreview,
   Proposal,
   ReactionCount,
+  RecentPlace,
   RightHandApprovals,
   Role,
   RoleMailLoss,
@@ -95,12 +103,13 @@ import type {
   SidebarItems,
   SidebarSection,
   SidebarView,
+  SignInMethod,
   SignInOptions,
   SpeechKey,
   StoragePlatform,
   StorageUsage,
   SurfaceLink,
-  SurfacePage,
+  TalkAsk,
   TaskManagerView,
   TaskSteps,
   TeamProposalCard,
@@ -117,8 +126,10 @@ import { ISSUES_VIEW_DEFAULT } from "@agenteschat/client/lib/issues-view";
 import { freeHandle, takenHandles } from "@agenteschat/client/lib/new-agent";
 import { stepIndex } from "@agenteschat/client/lib/onboarding";
 import type { PlanModel } from "@agenteschat/client/lib/plans";
+import { RIGHT_HAND_DEFAULT } from "@agenteschat/client/lib/right-hand";
 import { type LodiPrefs, lodiPrefsOf } from "@agenteschat/client/lib/right-hand-prefs";
 import { grants, rowMax, SUMMARY_ORDER, withRowHolders } from "@agenteschat/client/lib/roles";
+import type { ServerRelease } from "@agenteschat/client/lib/server-release";
 import { sidebarItemOrder, sidebarSections } from "@agenteschat/client/lib/sidebar-items";
 import { driveFolder, isSecretFile } from "@agenteschat/ui/names";
 import { createFakeAccess } from "./fakes/access";
@@ -201,6 +212,9 @@ function fakePlanAccount(money: boolean): PlanAccountUsage {
   };
 }
 
+const EMPTY_PAGE: NotebookPage = { content: "", fromOutside: false, updatedAt: null, by: null };
+const NO_NOTEBOOK = { shared: EMPTY_PAGE, mine: EMPTY_PAGE };
+
 export interface FakeState {
   me: Me | null;
   /** "Ver modelos de time" (`agents.teamTemplates`; default none). */
@@ -221,14 +235,15 @@ export interface FakeState {
     name: string;
     allowed?: boolean;
     links: SurfaceLink[];
+    /** The workspaces the link can answer in; unset: the answer names none, as an older server's. */
+    workspaces?: { orgId: string; name: string }[];
+    /** What confirming an `asked` link takes; other digits end it (`surface.digits_wrong`). */
+    digits?: string;
     mintError?: ApiError;
     confirmError?: ApiError;
     removeError?: ApiError;
+    workspaceError?: ApiError;
     undo?: { unlinked: boolean; display: string | null } | ApiError;
-    /** The page a link sent on the surface opens; the decision's answer replaces it, or `decideError` is thrown. */
-    page?: SurfacePage | ApiError;
-    decideError?: ApiError;
-    pinReset?: ApiError;
   };
   /** Another workspace's agents, by its id (default: `agents`, whatever the workspace). */
   agentsOf?: Record<string, Agent[]>;
@@ -236,6 +251,8 @@ export interface FakeState {
   signInOptions?: SignInOptions;
   /** The server `account.phoneSignIn` names (default: https://app.agentes.chat). */
   phoneServer?: string;
+  /** `account.phoneSignIn` refuses with this. */
+  phoneSignInError?: ApiError;
   /** Questions someone else answered on the server (this tab still shows them open). */
   answeredElsewhere?: Set<string>;
   /** Answers to questions wait for this before the server replies (a slow network). */
@@ -244,8 +261,12 @@ export interface FakeState {
   deviceAccounts?: DeviceAccount[];
   /** Threads I follow with an unread reply (`reads.unreadThreads`). */
   unreadThreads?: number;
+  /** Threads waiting on me (`reads.unreadThreads`'s `waiting`). */
+  waitingThreads?: number;
   /** Tasks whose conversation has a reply I haven't read (`reads.unreadTasks`). */
   unreadTasks?: UnreadTask[];
+  /** Where I was, on any device (`recents.list`; default none). */
+  recents?: RecentPlace[];
   /** Secrets on agents' computers, by agent id (`secrets.list`). */
   agentSecrets?: Record<string, AgentSecret[]>;
   members: Member[];
@@ -287,9 +308,13 @@ export interface FakeState {
   connections: Connection[];
   /**
    * GitHub App installations bound to the org and the server's app (`githubApp.info`); undefined = none, app not
-   * installable. `uninstallRefused`: GitHub doesn't confirm a removal's uninstall.
+   * installable. `uninstallRefused`: GitHub doesn't confirm a removal's uninstall. `callbackMissing`: this server's
+   * callback URL, which the app lacks on GitHub, so linking is refused (`github_app.callback_missing`).
    */
-  githubApp?: GitHubAppInfo & { uninstallRefused?: boolean };
+  githubApp?: GitHubAppInfo & { uninstallRefused?: boolean; callbackMissing?: string };
+  /** Sua conta › Formas de entrar (`GET /me/sign-ins`), and the server's refusal to unlink one. */
+  signIns?: SignInMethod[];
+  signInRefusal?: Error;
   githubAccess?: { orgs: string[] | null; manageUrl: string | null };
   /** The workspace's Composio calls this month (default: none counted, no cap). */
   composioUsage?: ComposioUsage;
@@ -315,6 +340,15 @@ export interface FakeState {
   githubFiles?: Record<string, { path: string; text: string }[]>;
   /** Each item an applied import brought, as the server keeps them (`imports.sources`). */
   imported?: { app: string; ref: string; kind: ImportItemKind }[];
+  /** My newest first-agent proposal (`firstAgents.latest`, ADR 0264): none until a test seeds one or pastes one. */
+  firstAgents?: FirstAgents | null;
+  /**
+   * My first delivery (`firstAgents.delivery`, ADR 0264 addendum): kept disarmed by `start`, armed by `keepDelivery`; a
+   * test fires it by setting `firedAt`.
+   */
+  firstDelivery?: FirstDeliveryRow | null;
+  /** What my onboarding import left for later (`firstAgents.rest`): kept by `adopt`, cleared by `dropRest`. */
+  firstAgentRest?: FirstAgentRest | null;
   online: Set<string>;
   /** People's chosen availability and line (`orgs.setStatus`); unset = auto, nothing written. */
   statuses?: Map<string, { availability: Availability; status: MemberStatus | null }>;
@@ -334,6 +368,8 @@ export interface FakeState {
   /** The workspace's approvals level (ADR 0173); unset: `risky`. */
   approvalsLevel?: "always" | "risky" | "never";
   memories: Memory[];
+  /** Agents' notebooks by agent id; none: both pages empty, the shared one editable. */
+  notebooks?: Record<string, { shared: NotebookPage | null; mine: NotebookPage }>;
   proposals: Proposal[];
   reactions: Record<string, ReactionCount[]>;
   autoReply: Record<string, boolean>;
@@ -372,14 +408,20 @@ export interface FakeState {
   gifResults?: Gif[];
   /** Make `gifs.search` fail with this error (`gifs.off`…). */
   gifsError?: ApiError;
+  /** What `links.preview` answers by address (ADR 0278); an address not here has no card. */
+  linkPreviews?: Record<string, LinkPreview>;
   /** What agents did outside (search kind `action`), as the search returns it. */
   teamActions?: SearchHit[];
   /** My inbox (`notifications.*`); empty unless a test fills it. */
   notifications?: AppNotification[];
+  /** "Pedir para falar" asks (`notifications.talkAsks`), as the server lists them to me. */
+  talkAsks?: TalkAsk[];
   /** `actions.undo`/`redo`/`undoMessage` fail for these receipt ids with this error (`action.changed_since`…). */
   actionErrors?: Record<string, ApiError>;
   /** Set by `createFakeApi`: `chat.post` with `openThread` marks the thread (the threads fake). */
   openThread?: (orgId: string, threadId: string, at: string) => Promise<void>;
+  /** Set by `createFakeApi`: the server closing a thread by itself (the threads fake). */
+  closeThreadByItself?: (orgId: string, threadId: string) => Promise<void>;
   /** Set by `createFakeApi`: the Drive an import copies the agents' files into (the artifacts fake). */
   drive?: ApiClient["artifacts"];
   /** Make `chat.post` fail (optimistic send tests): `true` is the server refusing it, or this error. */
@@ -406,10 +448,19 @@ export interface FakeState {
   edition?: Edition;
   /** Overrides `system.instance` (default: agentes.chat Cloud). */
   instance?: Partial<Instance>;
+  /** `system.serverRelease`: the newest server release on GitHub (default: none found). */
+  serverRelease?: ServerRelease | null;
+  /** How many times the app asked for it. */
+  serverReleaseAsked?: number;
   /** `agents.brainMachines`: the computers a new agent could think on ("Criar agente"); unset = none. */
   brainMachines?: BrainMachine[];
   /** `agents.newAgentSetup`: what a new agent starts thinking with; unset = none ("Automático"). */
   newAgentSetup?: NewAgentSetup | null;
+  /**
+   * `agents.update`, per agent: a new owner moves its AI (their plan isn't theirs), as the backend sends it to the API
+   * and says what it thought with before (`aiBefore`); once.
+   */
+  ownerMoves?: Record<string, AgentSetup>;
   /** `agents.applySetup`, per agent: what the setup does to it; unset = it takes it. */
   setupResults?: Record<string, Omit<AgentSetupResult, "agentId">>;
   /** `system.telemetry`: the usage report's switch; unset = I'm not the installation's owner (null). */
@@ -430,6 +481,8 @@ export interface FakeState {
    * (null). Saving one makes GIFs available here (`media.gifsAvailable`), removing it takes them away.
    */
   gifKey?: GifKey;
+  /** `system.speechLocal` for the installation's owner (with `speechKey`): unset = not offered here. */
+  speechLocal?: LocalSpeech;
   /** `system.speechKey`: unset = I'm not the installation's owner on a self-hosted server (null). */
   speechKey?: SpeechKey;
   /** The keys a provider refuses when `system.saveSpeechKey` tries them (422, nothing kept). */
@@ -555,6 +608,7 @@ export function seedRoles(): OrgRole[] {
         "post",
         "create_channels",
         "talk_to_agents",
+        "dm_agents",
         "view_all_agents",
         "assign_work",
         "pair_computers",
@@ -594,9 +648,10 @@ const PERMISSION_AREAS = [
   },
   {
     id: "agents",
-    use: ["talk_to_agents", "view_all_agents", "assign_work", "manage_routines"],
+    use: ["talk_to_agents", "dm_agents", "view_all_agents", "assign_work", "manage_routines"],
     keys: [
       "talk_to_agents",
+      "dm_agents",
       "view_all_agents",
       "assign_work",
       "manage_routines",
@@ -706,6 +761,8 @@ export const OPENROUTER_KEY: Credential = {
 type MediaSetting =
   | "voiceMessages"
   | "voiceAvailable"
+  | "speechState"
+  | "speechOwner"
   | "gifs"
   | "gifRating"
   | "agentStickers"
@@ -733,6 +790,10 @@ function mediaSettings(state: FakeState): Pick<OrgSettings, MediaSetting> {
     agentMedia: state.media?.agentMedia ?? "sometimes",
     voiceMessages: state.media?.voiceMessages ?? true,
     voiceAvailable: state.media?.voiceAvailable ?? false,
+    // Unset: a server older than `speechState`, whose microphone shows only with an engine.
+    ...(state.media?.speechState
+      ? { speechState: state.media.speechState, speechOwner: state.media.speechOwner ?? null }
+      : {}),
     gifsAvailable: state.media?.gifsAvailable ?? true,
     agentMediaAvailable: state.media?.agentMediaAvailable ?? true,
   };
@@ -745,7 +806,7 @@ function mediaSettings(state: FakeState): Pick<OrgSettings, MediaSetting> {
  */
 export const LODI_ID = "00000000-0000-4000-8000-0000000000a9";
 
-/** The workspace's right hand (ADR 0137), as the server makes it: Lodi, teal, owned by the workspace owner. */
+/** The workspace's right hand (ADR 0137), as the server makes it: Lodi, its default look, owned by the workspace owner. */
 export function withRightHand(state: FakeState, extra: Partial<Agent> = {}) {
   state.agents.push({
     id: LODI_ID,
@@ -758,7 +819,7 @@ export function withRightHand(state: FakeState, extra: Partial<Agent> = {}) {
     hasCredential: true,
     monthlyBudgetUsd: null,
     createdAt: NOW.toISOString(),
-    appearance: { color: "teal", eyes: "happy", accessory: "headset" },
+    appearance: { ...RIGHT_HAND_DEFAULT.appearance },
     builtin: "right_hand",
     ...extra,
   });
@@ -1403,7 +1464,13 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     return {
       ...d,
       lastMessage: last
-        ? { id: last.id, body: last.body, createdAt: last.createdAt, authorType: last.author.type }
+        ? {
+            id: last.id,
+            body: last.body,
+            createdAt: last.createdAt,
+            authorType: last.author.type,
+            mine: last.author.type === "person" && last.author.id === state.me?.user.id,
+          }
         : null,
       unread: d.unread ?? 0,
     };
@@ -1506,6 +1573,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
   return {
     system: {
       health: async () => ({ status: "ok", version: "test", edition: state.edition ?? "cloud" }),
+      serverRelease: async () => {
+        state.serverReleaseAsked = (state.serverReleaseAsked ?? 0) + 1;
+        return state.serverRelease ?? null;
+      },
       instance: async () => ({
         name: "agentes.chat",
         version: "test",
@@ -1637,6 +1708,20 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         state.media = { ...state.media, voiceAvailable: false };
         return state.speechKey;
       },
+      speechLocal: async () => (state.speechKey ? (state.speechLocal ?? null) : null),
+      installSpeechLocal: async () => {
+        log("system.installSpeechLocal");
+        if (!state.speechLocal) throw new ApiError(404, "not_found", "Not found");
+        state.speechLocal = { ...state.speechLocal, status: { state: "ready" } };
+        state.media = { ...state.media, speechState: "ready" };
+        return state.speechLocal;
+      },
+      removeSpeechLocal: async () => {
+        log("system.removeSpeechLocal");
+        if (!state.speechLocal) throw new ApiError(404, "not_found", "Not found");
+        state.speechLocal = { ...state.speechLocal, status: { state: "off" } };
+        return state.speechLocal;
+      },
     },
     voice: {
       allowed: async () => ({ allowed: state.voiceAllowed ?? true }),
@@ -1670,9 +1755,25 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("account.setWorkArea", area);
         if (state.me) state.me.user.workArea = area;
       },
+      setProductAnalytics: async (on) => {
+        log("account.setProductAnalytics", on);
+        if (state.me) Object.assign(state.me.user, { productAnalytics: on, productAnalyticsAsk: false });
+      },
+      track: async (call, body) => {
+        log("account.track", { call, body });
+        return null;
+      },
       addPassword: async (password) => {
         log("account.addPassword", { password });
         if (state.me) state.me.user.hasPassword = true;
+      },
+      signIns: async () => ({ providers: state.signIns ?? [] }),
+      unlinkSignIn: async (provider) => {
+        log("account.unlinkSignIn", provider);
+        if (state.signInRefusal) throw state.signInRefusal;
+        state.signIns = (state.signIns ?? []).map((p) =>
+          p.id === provider ? { ...p, linked: false, login: null } : p,
+        );
       },
       deletionCode: async () => {
         log("account.deletionCode");
@@ -1724,8 +1825,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       phoneSignIn: async () => {
         log("account.phoneSignIn");
+        if (state.phoneSignInError) throw state.phoneSignInError;
         return {
           token: `tok-${state.calls.filter((c) => c.method === "account.phoneSignIn").length}`,
+          code: "ABCD-EFGH",
           server: state.phoneServer ?? "https://app.agentes.chat",
           expiresIn: 180,
         };
@@ -1736,7 +1839,12 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("surfaces.list");
         const sf = state.surface;
         return sf
-          ? { surface: { name: sf.name }, allowed: sf.allowed ?? true, links: sf.links }
+          ? {
+              surface: { name: sf.name },
+              allowed: sf.allowed ?? true,
+              links: sf.links,
+              ...(sf.workspaces ? { workspaces: sf.workspaces } : {}),
+            }
           : { surface: null, allowed: false, links: [] };
       },
       mintCode: async (orgId) => {
@@ -1752,13 +1860,23 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
         };
       },
-      confirm: async (linkId) => {
-        log("surfaces.confirm", linkId);
+      confirm: async (linkId, digits) => {
+        log("surfaces.confirm", linkId, ...(digits === undefined ? [] : [digits]));
         const sf = state.surface;
         const link = sf?.links.find((l) => l.id === linkId && l.status === "pending");
         if (sf?.confirmError) throw sf.confirmError;
         if (!sf || !link) throw new ApiError(404, "surface.link_gone", "This link is no longer waiting");
-        const active = { ...link, status: "active" as const, confirmedAt: new Date().toISOString(), expiresAt: null };
+        if (link.asked && digits !== sf.digits) {
+          sf.links = sf.links.filter((l) => l.id !== linkId);
+          throw new ApiError(403, "surface.digits_wrong", "Wrong digits: the request is canceled");
+        }
+        const active = {
+          ...link,
+          status: "active" as const,
+          confirmedAt: new Date().toISOString(),
+          expiresAt: null,
+          asked: false,
+        };
         sf.links = [active];
         return active;
       },
@@ -1768,6 +1886,16 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (sf?.removeError) throw sf.removeError;
         if (!sf?.links.some((l) => l.id === linkId)) throw new ApiError(404, "surface.link_gone", "This link is gone");
         sf.links = sf.links.filter((l) => l.id !== linkId);
+      },
+      setWorkspace: async (linkId, orgId) => {
+        log("surfaces.setWorkspace", linkId, orgId);
+        const sf = state.surface;
+        const link = sf?.links.find((l) => l.id === linkId && l.status === "active");
+        if (sf?.workspaceError) throw sf.workspaceError;
+        if (!link) throw new ApiError(404, "surface.link_gone", "This link is gone");
+        link.orgId = orgId;
+        link.orgName = state.me?.organizations.find((o) => o.id === orgId)?.name ?? null;
+        return link;
       },
       setNudge: async (linkId, input) => {
         log("surfaces.setNudge", linkId, input);
@@ -1782,42 +1910,6 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (!undo) throw new ApiError(404, "surface.undo_gone", "This link expired or was already used");
         if (undo instanceof ApiError) throw undo;
         return { ...undo, surface: state.surface?.name ?? "" };
-      },
-      openPage: async (token) => {
-        log("surfaces.openPage", token);
-        const page = state.surface?.page;
-        if (!page) throw new ApiError(404, "surface.page_gone", "This link ran out");
-        if (page instanceof ApiError) throw page;
-        return page;
-      },
-      decidePage: async (token, decision, pin) => {
-        log("surfaces.decidePage", { token, decision, pin });
-        const sf = state.surface;
-        if (sf?.decideError) throw sf.decideError;
-        const page = sf?.page;
-        if (!sf || !page || page instanceof ApiError || !page.approval) {
-          throw new ApiError(404, "surface.page_gone", "This link ran out");
-        }
-        sf.page = {
-          ...page,
-          pin: { ...page.pin, set: true, lockedUntil: null },
-          approval: { ...page.approval, status: decision === "approve" ? "approved" : "refused" },
-        };
-        return sf.page;
-      },
-      emailPin: async (token) => {
-        log("surfaces.emailPin", token);
-      },
-      pinFromEmail: async (token, pin) => {
-        log("surfaces.pinFromEmail", { token, pin });
-        if (state.surface?.pinReset) throw state.surface.pinReset;
-        return { surface: state.surface?.name ?? "" };
-      },
-      setPin: async (linkId, pin) => {
-        log("surfaces.setPin", { linkId, pin });
-        const sf = state.surface;
-        if (!sf?.links.some((l) => l.id === linkId)) throw new ApiError(404, "surface.link_gone", "This link is gone");
-        sf.links = sf.links.map((l) => (l.id === linkId ? { ...l, pinSet: true } : l));
       },
     },
     push: {
@@ -2105,8 +2197,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         state.sidebarToolOrder = order ? [...order] : undefined;
         return [...(order ?? sidebarItemOrder(personalOrg(orgId)))];
       },
-      sidebarView: async () =>
-        structuredClone(state.sidebarView ?? { agentSort: "workspace", showAllAgents: false, pins: null }),
+      sidebarView: async () => structuredClone(state.sidebarView ?? { agentSort: "workspace", pins: null }),
       setSidebarView: async (orgId, view) => {
         log("orgs.setSidebarView", orgId, view);
         state.sidebarView = structuredClone(view);
@@ -2153,6 +2244,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("orgs.billingLink", orgId, from, ...(plan ? [plan] : []));
         if (state.billingLinkError) throw state.billingLinkError;
         return { url: `https://billing.example.com/link?t=${from}`, expiresAt: NOW.toISOString() };
+      },
+      billingOffer: async (orgId) => {
+        log("orgs.billingOffer", orgId);
+        return { url: `https://billing.example.com/offer.json?t=sealed-${orgId}`, expiresAt: NOW.toISOString() };
       },
       movePlan: async (orgId, to) => {
         log("orgs.movePlan", orgId, to);
@@ -2250,11 +2345,12 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("orgs.updateSettings", orgId, input);
         // A switch of mode (ADR 0159), with the name it may bring: `me` says them at once, as the server's.
         const { mode, name } = input;
-        if (mode !== undefined && state.me) {
-          const named = name ? { name } : {};
+        // A new name (the onboarding's Trocar, Settings) is the workspace's everywhere, as the server's.
+        if ((mode !== undefined || name) && state.me) {
+          const changed = { ...(mode !== undefined ? { mode } : {}), ...(name ? { name } : {}) };
           state.me = {
             ...state.me,
-            organizations: state.me.organizations.map((o) => (o.id === orgId ? { ...o, mode, ...named } : o)),
+            organizations: state.me.organizations.map((o) => (o.id === orgId ? { ...o, ...changed } : o)),
           };
         }
         if (input.context !== undefined) state.context = input.context;
@@ -2516,6 +2612,22 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
     },
     agents: {
+      performance: async () => ({
+        week: {
+          runs: 23,
+          failed: 1,
+          replySeconds: 95,
+          approvalsAsked: 4,
+          approvalsRefused: 0,
+          setbacks: 0,
+          redoAsks: 7,
+          costNanoUsd: seesCost() ? 9_000_000_000 : 0,
+          tasksClosed: 6,
+        },
+        now: { redo: 7, failed: 4, slow: 95, refused: 0, setbacks: 0, cost: seesCost() ? 1_500_000_000 : null },
+        usual: { redo: 1, failed: 5, slow: 80, refused: 0, setbacks: 0, cost: seesCost() ? 1_200_000_000 : null },
+        flag: { measure: "redo", now: 7, usual: 1, fix: "instructions" },
+      }),
       planUsage: async (_orgId, agentId) => {
         const money = seesCost();
         const account = fakePlanAccount(money);
@@ -2862,6 +2974,13 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         Object.assign(agent, fields);
         // "Who can edit" (ADR 0085 addendum of 2026-11-17): the whole lists, after the owner it has now.
         if (editors) agent.editors = savedEditors(editors, agent.ownerUserId);
+        const aiBefore =
+          input.ownerUserId !== undefined || input.ownerRoleId !== undefined ? state.ownerMoves?.[agentId] : undefined;
+        if (aiBefore) {
+          delete state.ownerMoves?.[agentId];
+          agent.brain = { kind: "model", model: null };
+          return { ...agent, ...withRights(agent, true), aiBefore };
+        }
         return { ...agent, ...withRights(agent, true) };
       },
       confirmSetup: async (orgId, agentId, step) => {
@@ -3139,6 +3258,19 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           if (!input.preview && result.status === "applied") {
             const b = brainOf(agentId);
             const s = input.setup;
+            // As the backend: what it thought with before, a setup that puts it back.
+            const model = state.agents.find((a) => a.id === agentId)?.model ?? "auto";
+            result.before =
+              b.brain === "model"
+                ? { brain: "model", model, key: null, contextTokens: b.contextTokens ?? null }
+                : {
+                    brain: b.brain,
+                    model: b.model,
+                    machineId: b.computer?.machineId ?? null,
+                    account: b.account,
+                    effort: b.effort,
+                    contextTokens: b.contextTokens ?? null,
+                  };
             brains.set(agentId, {
               ...b,
               brain: s.brain,
@@ -3377,11 +3509,243 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         return { status: "created", artifactId: created.id, title, folder };
       },
     },
+    // Like the backend (ADR 0264): my newest proposal, a pasted answer kept as one, a pick that makes one agent once.
+    firstAgents: {
+      latest: async (orgId) => {
+        log("firstAgents.latest", orgId);
+        return structuredClone(state.firstAgents ?? null);
+      },
+      paste: async (orgId, input) => {
+        log("firstAgents.paste", orgId, input);
+        const colors = ["teal", "violet", "amber"];
+        const proposal: FirstAgents = {
+          id: id("first-agents"),
+          about: input.about ?? null,
+          source: "paste",
+          options: input.options.map((o, i) => ({
+            name: o.name,
+            handle: o.handle ?? (o.name.toLowerCase().replace(/[^a-z0-9]+/g, "") || `agent-${i + 1}`),
+            role: o.role,
+            why: o.why,
+            tasks: o.tasks,
+            apps: (o.apps ?? []).map((label) => ({ key: null, label })),
+            routine: o.routine
+              ? {
+                  title: o.routine.title,
+                  schedule: o.routine.schedule,
+                  prompt: o.routine.prompt,
+                  cron: o.routine.cron ?? null,
+                  timezone: o.routine.cron ? "America/Sao_Paulo" : null,
+                }
+              : null,
+            today: o.today ?? [],
+            instructions: o.instructions ?? "",
+            appearance: { color: colors[i % colors.length] ?? "teal", eyes: "happy", accessory: "none" },
+          })),
+          picked: null,
+          agentId: null,
+          createdAt: new Date().toISOString(),
+        };
+        state.firstAgents = proposal;
+        return structuredClone(proposal);
+      },
+      // `replace`, as the backend: my pending first agent from the onboarding takes the new one's place.
+      pick: async (orgId, proposalId, index, replace) => {
+        log("firstAgents.pick", orgId, proposalId, index, ...(replace ? [replace] : []));
+        const proposal = state.firstAgents;
+        if (!proposal || proposal.id !== proposalId) {
+          throw new ApiError(404, "first_agents.not_found", "Proposal not found");
+        }
+        const option = proposal.options[index];
+        if (!option) throw new ApiError(400, "first_agents.no_option", "Pick one of the options");
+        const mine = state.me ? withPermissions(state.me).organizations.find((o) => o.id === orgId) : undefined;
+        if (!mine?.permissions?.includes("create_agents")) {
+          throw new ApiError(403, "create_agents_required", "Ask an admin to create agents");
+        }
+        // Picked again: the same agent.
+        const made = proposal.agentId ? state.agents.find((a) => a.id === proposal.agentId) : undefined;
+        if (made) {
+          const entry = Object.entries(state.channelMembers).find(([, ms]) => ms.some((m) => m.id === made.id));
+          return { agentId: made.id, handle: made.handle, channelId: entry?.[0] ?? "" };
+        }
+        const pending = state.firstDelivery;
+        if (replace && pending && !pending.firedAt && pending.area !== null && pending.agentId === replace)
+          state.agents = state.agents.filter((a) => a.id !== replace);
+        const taken = new Set(state.agents.map((a) => a.handle));
+        let handle = option.handle;
+        for (let i = 2; taken.has(handle); i++) handle = `${option.handle}${i}`;
+        const agentId = id("agent");
+        state.agents.push({
+          id: agentId,
+          name: option.name,
+          handle,
+          role: option.role,
+          instructions: option.instructions,
+          model: "claude-sonnet-5-5",
+          ownerUserId: state.me?.user.id ?? null,
+          hasCredential: false,
+          monthlyBudgetUsd: null,
+          createdAt: new Date().toISOString(),
+          audience: { mode: "everyone", userIds: [] },
+          appearance: option.appearance,
+        });
+        const me = { type: "person" as const, id: state.me?.user.id ?? "" };
+        const agent = { type: "agent" as const, id: agentId };
+        // Its own channel in a team's workspace; in a personal one it lives in my DM with it.
+        let channelId: string;
+        if (personalOrg(orgId)) {
+          channelId = `dm-${agentId}`;
+          state.dms.push({ channelId, with: { ...agent, name: option.name, handle }, unread: 0 });
+        } else {
+          channelId = id("chan");
+          state.channels.push({
+            id: channelId,
+            name: handle,
+            topic: option.role,
+            visibility: "public",
+            isMember: true,
+            createdAt: new Date().toISOString(),
+            groupId: null,
+          });
+        }
+        state.channelMembers[channelId] = [me, agent];
+        proposal.picked = index;
+        proposal.agentId = agentId;
+        // Like the backend: the agent picked is my first delivery's, unless one already went.
+        if (!state.firstDelivery?.firedAt)
+          state.firstDelivery = {
+            agentId,
+            area: "ask",
+            task: option.today[0] ?? option.tasks[0] ?? "",
+            armedAt: null,
+            firedAt: null,
+            runId: null,
+            rest: null,
+          };
+        return { agentId, handle, channelId };
+      },
+      // Like the backend: one agent as me, no routine, its first delivery kept disarmed; `replace` takes my pending one's
+      // place.
+      start: async (orgId, input) => {
+        log("firstAgents.start", orgId, input);
+        const mine = state.me ? withPermissions(state.me).organizations.find((o) => o.id === orgId) : undefined;
+        if (!mine?.permissions?.includes("create_agents")) {
+          throw new ApiError(403, "create_agents_required", "Ask an admin to create agents");
+        }
+        const pending = state.firstDelivery;
+        if (input.replace && pending && !pending.firedAt && pending.area !== null && pending.agentId === input.replace)
+          state.agents = state.agents.filter((a) => a.id !== input.replace);
+        const base = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "") || "agent";
+        const taken = new Set(state.agents.map((a) => a.handle));
+        let handle = base;
+        for (let i = 2; taken.has(handle); i++) handle = `${base}${i}`;
+        const agentId = id("agent");
+        state.agents.push({
+          id: agentId,
+          name: input.name,
+          handle,
+          role: input.role ?? "",
+          instructions: input.instructions ?? "",
+          model: "claude-sonnet-5-5",
+          ownerUserId: state.me?.user.id ?? null,
+          hasCredential: false,
+          monthlyBudgetUsd: null,
+          createdAt: new Date().toISOString(),
+          audience: { mode: "everyone", userIds: [] },
+          appearance: input.appearance ?? { color: "teal", eyes: "happy", accessory: "none" },
+        });
+        const me = { type: "person" as const, id: state.me?.user.id ?? "" };
+        const agent = { type: "agent" as const, id: agentId };
+        let channelId: string;
+        if (personalOrg(orgId)) {
+          channelId = `dm-${agentId}`;
+          state.dms.push({ channelId, with: { ...agent, name: input.name, handle }, unread: 0 });
+        } else {
+          channelId = id("chan");
+          state.channels.push({
+            id: channelId,
+            name: handle,
+            topic: input.role ?? "",
+            visibility: "public",
+            isMember: true,
+            createdAt: new Date().toISOString(),
+            groupId: null,
+          });
+        }
+        state.channelMembers[channelId] = [me, agent];
+        if (!pending?.firedAt)
+          state.firstDelivery = {
+            agentId,
+            area: input.area,
+            task: input.task ?? "",
+            armedAt: null,
+            firedAt: null,
+            runId: null,
+            rest: null,
+          };
+        return { agentId, handle, channelId };
+      },
+      // Like the backend: an agent my import brought becomes my first agent (area `import`); `replace` takes my pending
+      // one's place.
+      adopt: async (orgId, input) => {
+        log("firstAgents.adopt", orgId, input);
+        const agent = state.agents.find((a) => a.id === input.agentId);
+        if (!agent) throw new ApiError(404, "first_delivery.no_agent", "Agent not found");
+        const pending = state.firstDelivery;
+        if (input.replace && pending && !pending.firedAt && pending.area !== null && pending.agentId === input.replace)
+          state.agents = state.agents.filter((a) => a.id !== input.replace);
+        if (!pending?.firedAt) {
+          state.firstDelivery = {
+            agentId: agent.id,
+            area: "import",
+            task: "",
+            armedAt: null,
+            firedAt: null,
+            runId: null,
+            rest: input.rest ? { app: input.rest.app, names: input.rest.names } : null,
+          };
+          state.firstAgentRest = input.rest ? structuredClone(input.rest) : null;
+        }
+        const entry = Object.entries(state.channelMembers).find(([, ms]) => ms.some((m) => m.id === agent.id));
+        return { agentId: agent.id, handle: agent.handle, channelId: entry?.[0] ?? `dm-${agent.id}` };
+      },
+      rest: async (orgId) => {
+        log("firstAgents.rest", orgId);
+        return state.firstAgentRest ? structuredClone(state.firstAgentRest) : null;
+      },
+      dropRest: async (orgId) => {
+        log("firstAgents.dropRest", orgId);
+        state.firstAgentRest = null;
+        if (state.firstDelivery) state.firstDelivery.rest = null;
+      },
+      delivery: async (orgId) => {
+        log("firstAgents.delivery", orgId);
+        const kept = state.firstDelivery;
+        return kept && state.agents.some((a) => a.id === kept.agentId) ? structuredClone(kept) : null;
+      },
+      keepDelivery: async (orgId, agentId) => {
+        log("firstAgents.keepDelivery", orgId, agentId);
+        if (!state.agents.some((a) => a.id === agentId))
+          throw new ApiError(404, "first_delivery.no_agent", "Agent not found");
+        // Like the backend: my waiting one of this agent is armed as it is; another agent takes its place, armed.
+        const kept = state.firstDelivery;
+        const armedAt = new Date().toISOString();
+        if (kept && !kept.firedAt && kept.agentId === agentId) kept.armedAt = armedAt;
+        else if (!kept?.firedAt)
+          state.firstDelivery = { agentId, area: null, task: "", armedAt, firedAt: null, runId: null, rest: null };
+        return structuredClone(state.firstDelivery as FirstDeliveryRow);
+      },
+    },
     chat: {
-      channels: async () => state.channels,
+      // Each with its first agents and how many it has, as the server lists them (a group conversation's face).
+      channels: async () =>
+        state.channels.map((c) => {
+          const agents = (state.channelMembers[c.id] ?? []).filter((m) => m.type === "agent").map((m) => m.id);
+          return { ...c, agentIds: agents.slice(0, 4), agentCount: agents.length };
+        }),
       createChannel: async (orgId, input) => {
         log("chat.createChannel", orgId, input);
-        if (state.channels.some((c) => c.name === input.name))
+        if (state.channels.some((c) => c.name.toLowerCase() === input.name.toLowerCase()))
           throw new ApiError(409, "conflict", `#${input.name} already exists`);
         const channel: Channel = {
           id: id("chan"),
@@ -3462,6 +3826,15 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         state.archivedChannels = (state.archivedChannels ?? []).filter((c) => c.id !== channelId);
       },
       archived: async () => state.archivedChannels ?? [],
+      duplicate: async (orgId, channelId) => {
+        log("chat.duplicate", orgId, channelId);
+        const c = state.channels.find((x) => x.id === channelId);
+        if (!c) throw new ApiError(404, "not_found", "Channel not found");
+        const channel: Channel = { ...c, id: id("chan"), name: `${c.name}-2`, isMember: true };
+        state.channels.push(channel);
+        state.channelMembers[channel.id] = [...(state.channelMembers[channelId] ?? [])];
+        return { channel, left: 0 };
+      },
       leave: async (orgId, channelId) => {
         log("chat.leave", orgId, channelId);
         const c = state.channels.find((x) => x.id === channelId);
@@ -3685,6 +4058,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         };
       },
     },
+    // Link previews (ADR 0278): the card a test set for the address, else none, like a page with no title.
+    links: {
+      preview: async (orgId, url, messageId) => {
+        log("links.preview", orgId, url, messageId);
+        const preview = state.linkPreviews?.[url];
+        return { preview: preview ? structuredClone(preview) : null };
+      },
+    },
     approvals: {
       list: async (_orgId, filter = {}) => {
         log("approvals.list", filter);
@@ -3820,6 +4201,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     },
     connectors: {
       catalog: async () => CATALOG,
+      toolLabels: async (orgId, locale, keys) => {
+        log("connectors.toolLabels", orgId, locale, keys);
+        return {};
+      },
       // As the backend: the team's and the viewer's own; everyone's with `others`.
       list: async (_orgId, options) =>
         structuredClone(
@@ -3887,7 +4272,11 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           },
         ),
       info: async () => {
-        const { uninstallRefused: _, ...info } = state.githubApp ?? { installable: false, installations: [] };
+        const {
+          uninstallRefused: _,
+          callbackMissing: __,
+          ...info
+        } = state.githubApp ?? { installable: false, installations: [] };
         return structuredClone(info);
       },
       install: async (orgId, returnTo) => {
@@ -3904,14 +4293,32 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           state.githubApp.installations = state.githubApp.installations.filter((i) => i.id !== installId);
         return { uninstalled: !state.githubApp?.uninstallRefused };
       },
-      startManifest: async (returnTo) => {
-        log("githubApp.startManifest", returnTo);
+      startLink: async (returnTo, handover) => {
+        log("githubApp.startLink", returnTo, handover);
+        const url = state.githubApp?.callbackMissing;
+        if (url) throw new ApiError(409, "github_app.callback_missing", "Add the callback URL first", { url });
+        return "https://chat.example.com/api/app/github-app/link/start?state=l";
+      },
+      undoLink: async (token) => {
+        log("githubApp.undoLink", token);
+        return { unlinked: true, login: "ana-gh" };
+      },
+      startManifest: async (returnTo, handover, owner) => {
+        log("githubApp.startManifest", returnTo, handover, ...(owner ? [owner] : []));
         return "https://chat.example.com/api/app/github-app/manifest/start?state=s";
       },
       removeSettings: async () => {
         log("githubApp.removeSettings");
         const setup = { source: null, slug: null, htmlUrl: null, state: "off" as const, canCreate: true };
         if (state.githubApp) state.githubApp = { ...state.githubApp, installable: false, setup };
+        return setup;
+      },
+      addCallback: async () => {
+        log("githubApp.addCallback");
+        const app = state.githubApp;
+        if (!app?.setup) throw new ApiError(404, "not_found", "Not found");
+        const { callback: _, ...setup } = app.setup;
+        state.githubApp = { ...app, setup, callbackMissing: undefined };
         return setup;
       },
       repositories: async () =>
@@ -3990,6 +4397,21 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       revert: async (orgId, id) => {
         log("memory.revert", orgId, id);
       },
+      notebook: async (_orgId, agentId) => structuredClone(state.notebooks?.[agentId] ?? NO_NOTEBOOK),
+      saveNotebook: async (orgId, agentId, page, content) => {
+        log("memory.saveNotebook", orgId, agentId, page, content);
+        const saved = {
+          content,
+          fromOutside: false,
+          updatedAt: new Date().toISOString(),
+          by: { kind: "person" as const, name: "Ana" },
+        };
+        state.notebooks = {
+          ...state.notebooks,
+          [agentId]: { ...(state.notebooks?.[agentId] ?? NO_NOTEBOOK), [page]: saved },
+        };
+        return saved;
+      },
     },
     dms: {
       list: async () => state.dms.map(dmRow),
@@ -4029,8 +4451,17 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (c) c.muted = muted;
       },
       markThreadRead: async (orgId, threadId) => log("reads.markThreadRead", orgId, threadId),
-      unreadThreads: async () => state.unreadThreads ?? 0,
+      unreadThreads: async () => ({ count: state.unreadThreads ?? 0, waiting: state.waitingThreads ?? 0 }),
+      markAllThreadsRead: async (orgId) => {
+        log("reads.markAllThreadsRead", orgId);
+        const n = state.unreadThreads ?? 0;
+        state.unreadThreads = 0;
+        return n;
+      },
       unreadTasks: async () => structuredClone(state.unreadTasks ?? []),
+    },
+    recents: {
+      list: async () => structuredClone(state.recents ?? []),
     },
     questions: {
       // Same rules as the server: the choice must be one of the options; answering twice is 409.
@@ -4062,6 +4493,22 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           answer: null,
           answeredByUserId: state.me?.user.id ?? null,
           dismissed: true,
+        });
+        return structuredClone(q);
+      },
+      // A location request (ADR 0277): only a location question, once; the card keeps the place the device named.
+      shareLocation: async (orgId, questionId, input) => {
+        log("questions.shareLocation", orgId, questionId, input);
+        const msg = state.messages.find((m) => (m.meta?.question as AgentQuestion | undefined)?.id === questionId);
+        const q = msg?.meta?.question as AgentQuestion | undefined;
+        if (!q) throw new ApiError(404, "not_found", "Question not found");
+        if (q.kind !== "location") throw new ApiError(400, "validation", "This question doesn't ask for a location");
+        if (q.status === "answered") throw new ApiError(409, "conflict", "This request was already answered");
+        Object.assign(q, {
+          status: "answered",
+          answer: null,
+          answeredByUserId: state.me?.user.id ?? null,
+          sharedLocation: { address: input.address ?? null, approximate: input.approximate === true },
         });
         return structuredClone(q);
       },
@@ -4123,6 +4570,11 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           decidedBy: { userId: state.me?.user.id ?? "", name: state.me?.user.name ?? "" },
           decidedAt: new Date().toISOString(),
           canDecide: false,
+          // Applied by a person now, as the server answers: no review's word on it, nothing left to apply.
+          reviewed: false,
+          decidedByAgent: null,
+          review: null,
+          applicable: false,
         });
         return structuredClone(p);
       },
@@ -4375,7 +4827,9 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     },
   };
   const threads = createFakeThreads(ctx, (method, ...args) => state.calls.push({ method, args }));
+  const missions = createFakeMissions(ctx, (method, ...args) => state.calls.push({ method, args }));
   state.openThread = threads.openByReply;
+  state.closeThreadByItself = threads.closeByItself;
   const machines = createFakeMachines(ctx, (method, ...args) => state.calls.push({ method, args }));
   const devices = createFakeDevices(
     (method, ...args) => state.calls.push({ method, args }),
@@ -4433,12 +4887,40 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
           state.notifications ??= [];
           return state.notifications;
         },
+        get talkAsks() {
+          return state.talkAsks;
+        },
+        set talkAsks(asks) {
+          state.talkAsks = asks;
+        },
+        newTalkAsk: (input) => ({
+          channelId: state.messages.find((m) => m.id === input.messageId)?.channelId ?? "",
+          requesterUserId: state.me?.user.id ?? "",
+          sentTo: [state.agents.find((a) => a.id === input.agentId)?.ownerUserId ?? ""].filter(Boolean),
+        }),
       },
       (method, ...args) => state.calls.push({ method, args }),
     ),
     wiki: createFakeWiki(ctx, (method, ...args) => state.calls.push({ method, args })),
-    threads,
-    missions: createFakeMissions(ctx, (method, ...args) => state.calls.push({ method, args })),
+    threads: {
+      ...threads,
+      // Like the server, a thread names the mission in it.
+      get: async (orgId, threadId) => {
+        const thread = await threads.get(orgId, threadId);
+        if (thread.mission) return thread;
+        const m = await missions.ofThread(orgId, threadId).catch(() => null);
+        if (!m) return thread;
+        const mission = {
+          id: m.id,
+          agentId: m.agentId,
+          status: m.status,
+          planDone: m.plan.done,
+          planTotal: m.plan.total,
+        };
+        return { ...thread, mission: { ...mission, waitingYou: m.plan.waiting } };
+      },
+    },
+    missions,
     skills: createFakeSkills(
       ctx,
       (method, ...args) => state.calls.push({ method, args }),
@@ -4747,6 +5229,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
           local: !s.repo.includes("/"),
           pr: null,
           stat: { files: 0, added: 0, removed: 0, at: null },
+          plan: null,
           work: "preparing" as const,
           createdBy: state.me?.user.id ?? null,
           createdAt: now,

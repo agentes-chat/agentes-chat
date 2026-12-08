@@ -597,7 +597,9 @@ describe("a task's number and title on one row; its conversation on the card", (
     const screen = await read("issues/IssuesScreen.tsx");
     const row = screen.slice(screen.indexOf("function TaskRow("), screen.indexOf("function Board("));
     expect(row).toContain("useCardState(i)");
-    expect(row).toContain("<StateWords issue={i} state={state} words={words} />");
+    expect(row).toContain("<StateWords state={state} words={words} />");
+    // At work, who has it says so by the face in its aura, the words alone after it (ADR 0084 §26).
+    expect(row).toContain("<AssigneeFace issue={i} size={20} live={live} ring={c.bg} running={running} />");
     expect(row).not.toContain("mobile.issues.waitsYou");
     // The app's list row and its own title (no bold title of a size of its own), two lines at most, its marks left out.
     expect(row).toContain("<ListRow");
@@ -767,7 +769,7 @@ describe("the Drive past what loaded", () => {
     const screen = readFileSync(join(import.meta.dir, "../../src/features/drive/DriveScreen.tsx"), "utf8");
     expect(screen).toContain("if (looking) void fetchNextPage();");
     expect(screen).toContain("visible < matches.length || hasNextPage");
-    expect(screen).toContain("onPress={() => {\n                    setShown((n) => n + PAGE);");
+    expect(screen).toMatch(/onPress=\{\(\) => \{\n\s+setShown\(\(n\) => n \+ PAGE\);/);
   });
 });
 
