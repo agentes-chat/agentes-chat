@@ -6950,6 +6950,10 @@
           "alsoUses_many": "{{names}} también piensan con {{account}}.",
           "alsoUses_other": "{{names}} también piensan con {{account}}.",
           "alsoSwitch": "Cambiar también",
+          "idleToo_one": "{{names}} tampoco tiene IA.",
+          "idleToo_many": "{{names}} tampoco tienen IA.",
+          "idleToo_other": "{{names}} tampoco tienen IA.",
+          "idleUse": "Usar también",
           "signedOut": "{{account}} cerró sesión en {{brand}}. {{name}} no responderá hasta que vuelvas a iniciar sesión o elijas otra cuenta.",
           "empty": "{{name}} todavía no tiene una cuenta de IA para pensar."
         }
@@ -7412,7 +7416,6 @@
       "channels": "Canales",
       "computer": "Computadora",
       "danger": "Archivar o eliminar",
-      "keySafe": "La clave queda cifrada en el servidor. Nadie la ve.",
       "spentOf": "gastado en {{month}}, de {{amount}}",
       "spentOfDefault": "gastado en {{month}}, de {{amount}} (predeterminado del espacio de trabajo)",
       "used": "del presupuesto del agente usado en {{month}}",
@@ -15201,7 +15204,9 @@
       "marketing": "Marketing",
       "automation": "Automatización",
       "social": "Redes sociales",
-      "email": "Correo"
+      "email": "Correo",
+      "messaging": "Mensajería",
+      "appStores": "Tiendas de apps"
     },
     "emptyCategory": "Todavía no hay conectores en esta categoría",
     "soon": "Pronto",
@@ -23115,8 +23120,7 @@
       "failed": "No pudo terminar",
       "returnCanceled": "Seguimiento cancelado",
       "returnCanceledYou": "Cancelaste el seguimiento",
-      "returnCanceledBy": "Seguimiento cancelado por {{name}}",
-      "none": "Todavía no terminó nada hoy."
+      "returnCanceledBy": "Seguimiento cancelado por {{name}}"
     },
     "empty": {
       "title": "Ningún agente está trabajando ahora",
@@ -25963,6 +25967,239 @@
         "YEAR": "El año de una fecha",
         "YEARFRAC": "La fracción de año entre dos fechas"
       }
+    }
+  },
+  "plugins": {
+    "kind": {
+      "plugin": "Plugin",
+      "mcp": "MCP"
+    },
+    "whoOne": "Solo el agente que elijas",
+    "canTitle": "Lo que podrá hacer {{name}}",
+    "needsTitle": "Vas a necesitar",
+    "on": "En",
+    "agentLabel": "Agente",
+    "install": "Instalar en {{name}}",
+    "noAgents": "Primero crea un agente",
+    "whatsapp": {
+      "name": "WhatsApp",
+      "text": "Un agente lee, busca y responde tus chats de WhatsApp, y solo envía con tu aprobación.",
+      "how": "Escaneando un código, en un minuto",
+      "asks": "Enviar te pregunta",
+      "can": {
+        "1": "Leer y buscar tus chats y grupos",
+        "2": "Descargar las fotos, audios y archivos que llegaron",
+        "3": "Encontrar lo que aún espera respuesta",
+        "ask": "Enviar un mensaje siempre pide tu aprobación"
+      },
+      "needs": "El teléfono con tu WhatsApp, para escanear un código. El agente queda conectado como un dispositivo vinculado, igual que WhatsApp Web.",
+      "notice": {
+        "title": "No es una app oficial de WhatsApp",
+        "text": "WhatsApp puede cerrar la sesión o incluso bloquear los números que usan programas así.",
+        "other": "Ver WhatsApp Business, el oficial"
+      },
+      "done": "{{name}} ya lee el WhatsApp de {{account}}. Los chats recientes llegan en unos minutos, y enviar te pregunta."
+    },
+    "xApi": {
+      "name": "X API",
+      "text": "Todo X para un agente: posts, mensajes directos, listas, guardados y métricas.",
+      "how": "Con la app de tu equipo en X",
+      "asks": "Publicar te pregunta",
+      "can": {
+        "1": "Leer posts, menciones, listas y guardados",
+        "2": "Buscar posts y perfiles",
+        "3": "Ver las métricas de tus posts",
+        "ask": "Publicar, responder, seguir y enviar mensajes directos siempre piden tu aprobación"
+      },
+      "needs": "Una cuenta de desarrollador de X con una app creada ahí. Pegas las claves de la app e inicias sesión en la cuenta de X que usará el agente.",
+      "notice": {
+        "title": "Usa los créditos de tu cuenta de X",
+        "text": "X cobra cada lectura y cada post a tu cuenta de desarrollador, aparte de agentes.chat.",
+        "other": "Ver el conector de X, con uso incluido"
+      },
+      "done": "{{name}} usa X como {{account}}, con los créditos de tu app. Publicar, responder y enviar mensajes directos te preguntan."
+    },
+    "telegram": {
+      "name": "Telegram",
+      "text": "Un bot tuyo en Telegram: quien le escribe habla con el agente.",
+      "how": "Con un bot tuyo",
+      "asks": "Responder te pregunta",
+      "can": {
+        "1": "Leer lo que le llega al bot, de personas y de los grupos donde está",
+        "2": "Ver las fotos, audios y archivos que le envían",
+        "ask": "Responder y enviar mensajes siempre piden tu aprobación"
+      },
+      "needs": "Un bot creado con @BotFather, en el propio Telegram. Toma un minuto, y la siguiente pantalla muestra cómo.",
+      "done": "{{account}} ya habla con {{name}}. Quien le escriba se convierte en un chat aquí, y las respuestas te preguntan."
+    },
+    "appStoreConnect": {
+      "name": "App Store Connect",
+      "text": "Un agente se encarga de tus apps de Apple: builds, TestFlight, reseñas y envíos a revisión.",
+      "how": "Con una clave de API de Apple",
+      "asks": "Enviar y publicar te preguntan",
+      "can": {
+        "1": "Ver apps, builds, TestFlight y cómo va la revisión",
+        "2": "Leer calificaciones, reseñas y lo que envían los testers",
+        "ask": "Enviar a revisión, publicar y todo lo demás que cambia la tienda siempre piden tu aprobación"
+      },
+      "needs": "Una clave de API de App Store Connect: el archivo .p8, su ID de clave y el ID del emisor. La crea un Admin de la cuenta en Usuarios y acceso › Integraciones.",
+      "done": "{{name}} ve tus apps: {{account}}. Enviar a revisión y publicar te preguntan."
+    },
+    "googlePlay": {
+      "name": "Google Play Console",
+      "text": "Un agente se encarga de tus apps de Android: versiones, pruebas, reseñas y lanzamientos.",
+      "how": "Con una cuenta de servicio",
+      "asks": "Cada versión te pregunta",
+      "can": {
+        "1": "Ver versiones, segmentos de prueba, reseñas, fallos y ANR",
+        "2": "Leer y buscar reseñas",
+        "ask": "Lanzar en cualquier segmento, cambiar un lanzamiento gradual y responder reseñas siempre piden tu aprobación"
+      },
+      "needs": "Una cuenta de servicio de Google Cloud con su clave JSON, invitada en Play Console. Las siguientes pantallas muestran la dirección que hay que invitar.",
+      "done": "{{name}} ve tus apps: {{account}}. Cada versión te pregunta."
+    },
+    "flow": {
+      "title": "{{plugin}} en {{name}}",
+      "doneTitle": "{{plugin}} conectado",
+      "stepOf": "Paso {{n}} de {{total}} · {{step}}",
+      "step": {
+        "program": "Instalando en la computadora",
+        "configure": "Guardando la clave",
+        "scan": "Generando el código",
+        "signIn": "Iniciando sesión",
+        "ask": "Esperando el acceso",
+        "check": "Revisando la cuenta"
+      },
+      "goesOn": "Sigue por sí solo. Puedes cerrar esta ventana.",
+      "codeSoon": "El código aparece aquí en unos segundos.",
+      "whenScanned": "Sigue por sí solo cuando el teléfono escanee el código.",
+      "whenAccepted": "Sigue por sí solo cuando el teléfono lo acepte.",
+      "whenAllowed": "Sigue por sí solo cuando lo permitas en la página del servicio.",
+      "whenInvited": "Sigue por sí solo cuando llegue la invitación.",
+      "whenApiOn": "Sigue por sí solo cuando la API esté activada.",
+      "continue": "Continuar",
+      "connect": "Conectar",
+      "tryAgain": "Intentar de nuevo",
+      "done": "Listo",
+      "said": "Lo que dijo el programa",
+      "lockVault": "La clave queda en el Vault y solo el servidor la usa.",
+      "lockComputer": "La clave queda en el Vault y va a la computadora de {{name}} como secreto: solo el programa la lee.",
+      "chooseFile": "Elegir archivo",
+      "changeFile": "Cambiar",
+      "fileLabel": "{{label}} ({{ext}})",
+      "theComputer": "La computadora"
+    },
+    "whatsappFlow": {
+      "meanwhile": "Mientras tanto, en el teléfono:",
+      "step1": "Abre WhatsApp en el teléfono.",
+      "step2": "Toca <b>Dispositivos vinculados</b>, en Ajustes o en el menú ⋮.",
+      "step3": "Toca <b>Vincular un dispositivo</b> y apunta la cámara al código.",
+      "qr": "Código para escanear con WhatsApp",
+      "byPhone": "Vincular con el número de teléfono",
+      "phoneText": "Para cuando WhatsApp está en este mismo teléfono, o no hay cámara.",
+      "phoneLabel": "Número de WhatsApp",
+      "phonePlaceholder": "+52 55 1234 5678",
+      "makeCode": "Obtener el código",
+      "codeLabel": "Código para escribir en el teléfono",
+      "codeStep1": "En WhatsApp, abre <b>Dispositivos vinculados</b> › <b>Vincular un dispositivo</b>.",
+      "codeStep2": "Toca <b>Vincular con el número de teléfono</b> y escribe este código.",
+      "backToQr": "Volver al código",
+      "expired": "El código venció.",
+      "newCode": "Obtener otro código",
+      "linked": "Vinculado. Trayendo los chats recientes…"
+    },
+    "xFlow": {
+      "text": "En la X Developer Console, crea una app, agrégale esta dirección de retorno y pega sus claves. Quedan en el Vault. X cobra el uso a los créditos de esa app.",
+      "callback": "URI de redirección",
+      "clientId": "ID de cliente",
+      "clientSecret": "Secreto de cliente",
+      "continue": "Continuar en X",
+      "openX": "Abrir X",
+      "signInText": "Inicia sesión en X con la cuenta que usará el agente y autoriza la app.",
+      "expired": "La página de inicio de sesión venció.",
+      "again": "Iniciar sesión de nuevo"
+    },
+    "telegramFlow": {
+      "text": "Crea el bot en el propio Telegram y pega aquí el token que te envíe @BotFather.",
+      "step1": "En Telegram, abre <b>@BotFather</b> y envía <b>/newbot</b>.",
+      "step2": "Elige el nombre y el nombre de usuario del bot (termina en <b>bot</b>).",
+      "step3": "Copia el token que te envía y pégalo aquí.",
+      "open": "Abrir @BotFather",
+      "token": "Token del bot",
+      "link": "El enlace del bot"
+    },
+    "ascFlow": {
+      "text": "En App Store Connect, abre <b>Usuarios y acceso › Integraciones</b>, crea una clave de API con acceso <b>App Manager</b> y descarga su archivo. Apple solo te deja descargarlo una vez.",
+      "issuerId": "ID del emisor",
+      "keyId": "ID de clave",
+      "file": "Archivo de la clave"
+    },
+    "playFlow": {
+      "text": "En Google Cloud, crea una cuenta de servicio, activa la Google Play Android Developer API y descarga su clave en JSON.",
+      "file": "Clave de la cuenta de servicio",
+      "invite": "Invita esta dirección en Play Console",
+      "inviteHow": "En <b>Usuarios y permisos › Invitar a usuarios nuevos</b>, con acceso a las apps de las que se encargará {{name}}.",
+      "inviteHow_female": "En <b>Usuarios y permisos › Invitar a usuarios nuevos</b>, con acceso a las apps de las que se encargará {{name}}.",
+      "waiting": "Esperando la invitación. {{name}} lo revisa por su cuenta.",
+      "waitingApi": "Esperando la API. {{name}} lo revisa por su cuenta.",
+      "apiText": "Falta un paso: activar la Google Play Developer Reporting API en el proyecto de la cuenta de servicio.",
+      "openApi": "Abrir en Google Cloud"
+    },
+    "state": {
+      "ready": "Al día",
+      "installing": "Instalando",
+      "waiting": "Esperándote",
+      "failed": "La instalación se detuvo"
+    },
+    "settings": {
+      "title": "Plugins",
+      "computerLabel": "Computadora",
+      "versionLabel": "Versión",
+      "resume": "Continuar",
+      "reconnect": "Conectar de nuevo",
+      "remove": "Quitar",
+      "removeName": "Quitar {{plugin}} de {{name}}",
+      "removeTitle": "¿Quitar {{plugin}} de {{name}}?",
+      "removeText": "El programa sale de la computadora, se cierra la sesión de la cuenta y sus claves salen del Vault.",
+      "removed": "{{plugin}} se quitó de {{name}}."
+    },
+    "error": {
+      "not_found": "Este plugin ya no está aquí.",
+      "field_missing": "Completa todos los campos.",
+      "field_wrong": "Uno de los campos no parece correcto. Revísalo e intenta de nuevo.",
+      "file_wrong": "Ese archivo no es la clave que se pidió.",
+      "file_too_large": "Ese archivo es demasiado grande para ser la clave que se pidió.",
+      "phone_wrong": "Ese número no parece correcto. Escríbelo con el código de país.",
+      "right_hand": "Los plugins van en los agentes del equipo, no en la mano derecha de alguien.",
+      "installed": "Este agente ya tiene este plugin.",
+      "no_computers": "Aquí no hay computadoras para los agentes.",
+      "no_computer": "Este agente aún no tiene una computadora. Conecta una en Configuración › Computadoras.",
+      "computer_offline": "{{computer}} está apagada. Enciéndela e intenta de nuevo.",
+      "computer_paused": "{{computer}} está en pausa.",
+      "computer_slow": "{{computer}} tardó demasiado en responder.",
+      "commands_off": "{{computer}} no ejecuta comandos. Actívalo en la configuración de la computadora.",
+      "unsupported_os": "Los plugins funcionan en computadoras con Linux y macOS.",
+      "computer_update": "{{computer}} necesita una actualización para recibir plugins.",
+      "computer_taken": "{{agent}} ya tiene este plugin en {{computer}}. Ahí los agentes comparten un mismo usuario, así que cada plugin va en uno solo.",
+      "no_vault": "El Vault no está disponible aquí.",
+      "no_connectors": "Los conectores no están disponibles aquí.",
+      "telegram_taken": "Este espacio de trabajo ya tiene un bot de Telegram conectado.",
+      "token_refused": "Telegram rechazó ese token. Revísalo y pégalo de nuevo.",
+      "configure_refused": "El programa rechazó la clave. Revisa lo que escribiste e intenta de nuevo.",
+      "keys_gone": "Las claves salieron del Vault. Instálalo de nuevo.",
+      "not_waiting": "Ya no está esperando eso.",
+      "program_unsupported": "Esta computadora no puede ejecutar el programa: no hay una versión para su sistema.",
+      "program_no_downloader": "La computadora no puede descargar el programa: instala curl y vuelve a intentarlo.",
+      "program_download": "La descarga del programa no terminó. Revisa la conexión a internet de la computadora e intenta de nuevo.",
+      "program_checksum": "El archivo descargado no coincidió con la versión verificada, así que no se instaló.",
+      "program_unpack": "La computadora no pudo abrir el archivo del programa.",
+      "program_runs": "El programa se instaló, pero no arranca en la computadora.",
+      "program_failed": "La instalación del programa se detuvo a la mitad.",
+      "check_failed": "La cuenta no respondió. Revisa la clave y su acceso e intenta de nuevo.",
+      "signin_failed": "El inicio de sesión no terminó.",
+      "signin_refused": "Se rechazó el inicio de sesión en la página del servicio.",
+      "signed_out": "La cuenta cerró sesión: inicia sesión de nuevo.",
+      "failed": "Algo salió mal en la instalación."
     }
   }
 }
