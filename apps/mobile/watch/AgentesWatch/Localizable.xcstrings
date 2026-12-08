@@ -32,6 +32,36 @@
         }
       }
     },
+    "%@: %@": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%lld files": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld arquivos"
+          }
+        }
+      }
+    },
+    "1 file": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 arquivo"
+          }
+        }
+      }
+    },
     "Already decided": {
       "localizations": {
         "pt-BR": {
@@ -112,6 +142,16 @@
         }
       }
     },
+    "Away": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausente"
+          }
+        }
+      }
+    },
     "Back at %@": {
       "localizations": {
         "pt-BR": {
@@ -122,12 +162,32 @@
         }
       }
     },
+    "Busy": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocupado"
+          }
+        }
+      }
+    },
     "Can't reach the server": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Sem conexão com o servidor"
+          }
+        }
+      }
+    },
+    "Chats": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversas"
           }
         }
       }
@@ -162,12 +222,32 @@
         }
       }
     },
+    "GIF": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF"
+          }
+        }
+      }
+    },
     "Hold to approve": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Segure para aprovar"
+          }
+        }
+      }
+    },
+    "Message": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensagem"
           }
         }
       }
@@ -192,6 +272,16 @@
         }
       }
     },
+    "New message": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nova mensagem"
+          }
+        }
+      }
+    },
     "No agents to talk to yet": {
       "localizations": {
         "pt-BR": {
@@ -212,12 +302,42 @@
         }
       }
     },
+    "Offline": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        }
+      }
+    },
+    "Online": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online"
+          }
+        }
+      }
+    },
     "Open agentes.chat on your iPhone and sign in. The watch comes in with it.": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Abra o agentes.chat no iPhone e entre na sua conta. O relógio entra junto."
+          }
+        }
+      }
+    },
+    "Out of office": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fora do escritório"
           }
         }
       }
@@ -342,6 +462,16 @@
         }
       }
     },
+    "Sticker": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Figurinha"
+          }
+        }
+      }
+    },
     "Talk": {
       "localizations": {
         "pt-BR": {
@@ -402,6 +532,16 @@
         }
       }
     },
+    "Voice message": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensagem de voz"
+          }
+        }
+      }
+    },
     "Waiting on an approval": {
       "localizations": {
         "pt-BR": {
@@ -438,6 +578,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trabalhando nisso…"
+          }
+        }
+      }
+    },
+    "You: %@": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você: %@"
           }
         }
       }

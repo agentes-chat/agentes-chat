@@ -704,6 +704,7 @@ describe("a pull request's run, from main's code", () => {
         url: "https://github.com/acme/app/pull/7",
         draft: false,
       },
+      body: "Rounder.",
       commit: "head2222abc",
       kit: true,
       manifest,
@@ -720,6 +721,23 @@ describe("a pull request's run, from main's code", () => {
     ]);
     expect(calls.some((c) => c.url.includes("/comments"))).toBe(false);
     expect(lines.at(-1)).toContain("didn't opt in");
+  });
+
+  test.each([
+    ["whole", "Rounder.", "Rounder."],
+    ["cut to the first 20,000 characters, all the site keeps", "x".repeat(20_001), "x".repeat(20_000)],
+    ["left out when empty", "", undefined],
+    ["left out when there is none", null, undefined],
+  ])("the description goes to the site with the run: %s", async (_, body, sent) => {
+    const { fetch, calls } = fakeFetch({
+      ...HELD,
+      "POST /api/ci/runs": () => ({ state: "waiting", url: "https://pictures.example.com/pr/7", waiting: true }),
+      ...github(),
+    });
+    await fromMain({ ...run, pr: pull(body) }, { ...SITE, ...GH }, fetch, () => {}, RUN);
+    const posted = calls.find((c) => c.url.endsWith("/api/ci/runs"))?.body as Record<string, unknown>;
+    expect(posted.body).toBe(sent);
+    expect("body" in posted).toBe(sent !== undefined);
   });
 
   test("opted in by a Pictures line: both statuses with the same words, and one comment, with no picture in it", async () => {

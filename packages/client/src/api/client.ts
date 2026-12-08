@@ -43,6 +43,7 @@ import type {
   AccountLoginStatus,
   AccountOrderGroup,
   AccountPermissions,
+  AccountReleaseResult,
   ActiveRun,
   AdminAsk,
   Agent,
@@ -1540,6 +1541,16 @@ export interface ApiClient {
      * such agent.
      */
     takeBackPlan(orgId: string, accountId: string, agentId?: string): Promise<{ agentIds: string[] }>;
+    /**
+     * An account's "Agentes": takes these agents off it, each where it would go were the account removed (`preview`:
+     * where, nothing changed).
+     */
+    releaseAccountAgents(
+      orgId: string,
+      accountId: string,
+      agentIds: readonly string[],
+      preview?: boolean,
+    ): Promise<{ results: AccountReleaseResult[] }>;
     /** Who the viewer's plan thinks for (ADR 0059 §3): everyone in the workspace, or only them. */
     setAccountServes(
       orgId: string,

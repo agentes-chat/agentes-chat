@@ -7082,6 +7082,27 @@
     "undo": "元に戻す",
     "askChange": "この変更をしますか？",
     "makeChange": "変更する",
+    "line": {
+      "proposedInstructions": "<b>{{agentName}}</b>の指示の変更を提案しました",
+      "proposedRole": "<b>{{agentName}}</b>の役割の変更を提案しました",
+      "proposedApps": "<b>{{agentName}}</b>のアプリの変更を提案しました",
+      "proposedSettings": "<b>{{agentName}}</b>の設定の変更を提案しました",
+      "proposedContext": "<b>すべてのエージェント</b>が知っていることの変更を提案しました",
+      "proposedSkill": "スキル<b>{{name}}</b>の修正を提案しました",
+      "proposedChanges": "<b>{{agentName}}</b>への変更を提案しました",
+      "askInstructions": "<b>{{agentName}}</b>の指示を変更しますか？",
+      "askRole": "<b>{{agentName}}</b>の役割を変更しますか？",
+      "askApps": "<b>{{agentName}}</b>のアプリを変更しますか？",
+      "askSettings": "<b>{{agentName}}</b>の設定を変更しますか？",
+      "askContext": "<b>すべてのエージェント</b>が知っていることを変更しますか？",
+      "askSkill": "スキル<b>{{name}}</b>を修正しますか？",
+      "askChanges": "<b>{{agentName}}</b>への変更をしますか？",
+      "askDelete": "<b>{{agentName}}</b>を完全に削除しますか？",
+      "madeChanges": "<b>{{agentName}}</b>への変更をしました",
+      "leftOut": "見送り：{{why}}",
+      "stale": "古い提案：先に本文が変わりました",
+      "staleAgent": "古い提案：先にエージェントが変わりました"
+    },
     "appliedSome": "{{total}}件中{{done}}件を適用",
     "waitingAdmin": "管理者の対応待ち",
     "stale": "古い提案",
@@ -11272,24 +11293,33 @@
     "detail": {
       "limits": "上限",
       "noLimits": "上限はまだ読み取られていません。",
-      "permissions": "権限",
       "saved": "権限を保存しました。",
       "more": "{{name}}のその他の操作",
-      "manage": "管理",
-      "manageLine": "名前の変更、再サインイン、削除",
+      "agents": "エージェント",
+      "agentsNone": "なし",
+      "usage": "使用量",
+      "shareWeek": "週の{{share}}",
+      "shareOf": "{{window}}の{{share}}",
+      "movesTo": "{{name}}に移ります",
+      "movesOwn": "コンピューターのアカウントに移ります",
+      "movesApi": "APIキーに移ります",
+      "leaves": "このアカウントから外れます",
+      "cantMove": "このエージェントは外せません",
+      "saveChanges_other": "{{count}}件の変更を保存",
+      "agentsSaved_other": "{{count}}体のエージェントを変更しました。",
+      "manage": "管理できる人",
       "manageHint": "このアカウントの名前変更、再サインイン、削除、これらの権限の変更ができる人。",
-      "use": "エージェントで使う",
-      "useLine": "「考える担当」で選ぶ",
+      "use": "エージェントを設定できる人",
       "useHint": "このアカウントで考えられるエージェントの所有者。",
-      "reply": "全員に応答",
-      "replyLine": "エージェントが話す相手",
+      "reply": "エージェントが応答する相手",
       "replyHint": "このアカウントのエージェントが、自分の所有者以外に応答する相手。",
       "claudeTerms": "Claudeの規約では、個人プランは一人のものです。共有はグレーゾーンです。",
       "pickRoles": "これらのロールを持つ人。",
       "pickPeople": "アカウントの所有者に加えて。",
       "searchRoles": "ロールを検索",
       "searchPeople": "メンバーを検索",
-      "nobody": "選べる人がいません。"
+      "nobody": "選べる人がいません。",
+      "pickAgain": "変更"
     },
     "modes": {
       "owner": "あなただけ",
@@ -13449,7 +13479,6 @@
     "rendering": "描画中…",
     "showDiagram": "図を表示",
     "htmlFrame": "ページ: {{title}}",
-    "htmlNote": "このページは隔離された環境で動作し、あなたのアカウントにはアクセスできません。",
     "htmlFailed": "このブラウザではページを開けませんでした。ダウンロードして別の場所で開いてください。",
     "htmlError": "ページでエラーが発生しました: {{message}}",
     "markdownSource": "Markdownテキスト"
@@ -16434,15 +16463,19 @@
       "mark": "マーク",
       "markOff": "マークをやめる：クリックでまたファイルを動かせます",
       "markOn": "マーク：クリックで点や範囲にコメントします",
+      "markOffPage": "マークをやめる：クリックでまたページを操作できます",
+      "markOnPage": "マーク：クリックでページの要素にコメントします",
       "hint": {
         "image": "クリックでポイントを付ける、またはドラッグで範囲を指定",
         "video": "動画をクリックしてこの場面にコメント、またはドラッグで範囲を指定",
-        "pdf": "ページをクリックしてポイントを付ける、またはドラッグで範囲を指定"
+        "pdf": "ページをクリックしてポイントを付ける、またはドラッグで範囲を指定",
+        "page": "ページの要素をクリックしてコメント"
       },
       "line": {
         "image_other": "画像のコメント{{count}}件",
         "video_other": "動画のコメント{{count}}件",
-        "pdf_other": "PDFのコメント{{count}}件"
+        "pdf_other": "PDFのコメント{{count}}件",
+        "page_other": "ページのコメント{{count}}件"
       },
       "empty": {
         "title": "まだコメントはありません",
@@ -16450,14 +16483,16 @@
         "ask": {
           "image": "画像にコメントするか、{{names}}を@で呼んでレビューを頼みましょう。",
           "video": "動画にコメントするか、{{names}}を@で呼んでレビューを頼みましょう。",
-          "pdf": "PDFにコメントするか、{{names}}を@で呼んでレビューを頼みましょう。"
+          "pdf": "PDFにコメントするか、{{names}}を@で呼んでレビューを頼みましょう。",
+          "page": "ページにコメントするか、{{names}}を@で呼んでレビューを頼みましょう。"
         },
         "another": "ほかのエージェント"
       },
       "write": {
         "image": "画像について書く…",
         "video": "動画について書く…",
-        "pdf": "PDFについて書く…"
+        "pdf": "PDFについて書く…",
+        "page": "ページについて書く…"
       }
     },
     "zoom": {
@@ -23618,7 +23653,8 @@
         "file": "ファイルの会話",
         "image": "画像の会話",
         "video": "動画の会話",
-        "pdf": "PDFの会話"
+        "pdf": "PDFの会話",
+        "page": "ページの会話"
       },
       "placeholder": {
         "canvas": "このキャンバスについて書く · @でエージェントを呼ぶ",
@@ -23628,7 +23664,8 @@
         "file": "このファイルについて書く · @でエージェントを呼ぶ",
         "image": "この画像について書く · @でエージェントを呼ぶ",
         "video": "この動画について書く · @でエージェントを呼ぶ",
-        "pdf": "このPDFについて書く · @でエージェントを呼ぶ"
+        "pdf": "このPDFについて書く · @でエージェントを呼ぶ",
+        "page": "このページについて書く · @でエージェントを呼ぶ"
       },
       "this": {
         "canvas": "このキャンバス",
@@ -23637,7 +23674,8 @@
         "document": "このドキュメント",
         "image": "この画像",
         "video": "この動画",
-        "pdf": "このPDF"
+        "pdf": "このPDF",
+        "page": "このページ"
       },
       "origin": {
         "from": "<0>{{name}}</0>が<1>{{place}}</1>で{{what}}を作成しました",
@@ -23657,21 +23695,26 @@
         "imagePoint": "画像のポイント{{n}}について",
         "videoAt": "動画の{{time}}について",
         "pdfPage": "PDFの{{page}}ページについて",
+        "pageElement": "ページの要素{{n}}について",
         "image": "画像について",
         "video": "動画について",
-        "pdf": "PDFについて"
+        "pdf": "PDFについて",
+        "page": "ページについて"
       },
       "what": {
         "area": "範囲{{n}}",
         "point": "ポイント{{n}}",
         "anArea": "ある範囲",
         "aPoint": "あるポイント",
+        "element": "要素{{n}}",
+        "anElement": "ある要素",
         "page": "{{page}}ページ"
       },
       "where": {
         "image": "画像上",
         "video": "動画内",
-        "pdf": "PDF内"
+        "pdf": "PDF内",
+        "page": "ページ上"
       },
       "drop": "選択範囲を送らない",
       "aboutLine": "ファイルで{{what}}（{{where}}）を表示",

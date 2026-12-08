@@ -73,3 +73,34 @@ waits on the person) and the approval routes. The watch should read those, not a
   ("approve always" stays on the phone and the web).
 - The faces are a second port of the engine (after the phone's Skia one): a change to `engine.js` has to be carried to
   `apps/mobile/watch/Shared/AgentFace.swift` too.
+
+## Amendment of 2026-12-08: people, conversations, workspaces, and a strip that lands in the middle
+
+- **Workspaces.** The first page's strip goes workspace by workspace: the one where a request waits on the person
+  first, then where someone wrote them, then where agents work, then the rest in the person's order. With several
+  workspaces, the name under the face in the middle carries its workspace's mark (its logo, else its initial on its
+  accent) and name, and crossing into another workspace taps a little stronger than the next face does. Rows of
+  requests and works carry the mark too, conversations the mark and name, and "Talk to" has a section per workspace.
+  `orgs` in `GET /api/app/watch` carries each workspace's `logo` and `accent`.
+- **People.** `people` lists, per workspace (at most 24), everyone else with their photo (an app path, read with the
+  session, or a sign-in provider's address, read without it), their presence as everyone sees it (a hidden person
+  reads as offline; the presence adapter says who is connected), their written status, their DM with the person, its
+  unread count and, while unread, their last message. On the strip, after the agents waiting and before the ones at
+  work, come the people who wrote the person; after the agents, the ones here or who have a DM with them. A person is
+  their photo or initial on a neutral tile with the pixel presence badge (ADR 0084); the sky behind them is neutral
+  (agents are the ones with color); the balloon is their unread message, else their status, else where they are; a
+  tap opens the DM, opening it on the server the first time.
+- **Conversations.** `chats` lists the person's DMs and the channels they are in (at most 20), unread first, then the
+  latest, with the last message as the lists word it. A page of its own, after the requests, shows them like
+  notifications, unread as a count and a dot in the conversation's light (never a pill). A conversation opens with
+  its latest 20 messages (`GET /api/app/watch/chats/{orgId}/{channelId}`, `watchChatOf`: only what the chat shows
+  people, words in markdown cut at 1,200 characters, who wrote each), is marked read while open through the chat's
+  route (`POST …/channels/{id}/read`, only when something new came), reads again every 4 seconds, and is answered
+  with the system's text input through the chat's route. Files and threads stay on the phone: a message says how
+  many files it carries.
+- **The strip lands in the middle.** A swipe comes to rest a whole cell from the strip's start (`CellSnap`, a custom
+  scroll target behavior), with the room at both ends inside the content, so the face that lands is exactly in the
+  middle whatever the scroll view does with margins. The view-aligned behavior with content margins left faces off
+  center on the device.
+- The read now holds each workspace's members, channels and DMs too: heavier than before, still one read every few
+  seconds while the app is in front.

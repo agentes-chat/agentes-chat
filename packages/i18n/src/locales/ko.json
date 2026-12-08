@@ -7080,6 +7080,27 @@
     "undo": "되돌리기",
     "askChange": "이렇게 변경할까요?",
     "makeChange": "변경하기",
+    "line": {
+      "proposedInstructions": "<b>{{agentName}}</b>의 지침 변경을 제안했어요",
+      "proposedRole": "<b>{{agentName}}</b>의 역할 변경을 제안했어요",
+      "proposedApps": "<b>{{agentName}}</b>의 앱 변경을 제안했어요",
+      "proposedSettings": "<b>{{agentName}}</b>의 설정 변경을 제안했어요",
+      "proposedContext": "<b>모든 에이전트</b>가 아는 내용의 변경을 제안했어요",
+      "proposedSkill": "스킬 <b>{{name}}</b>의 수정을 제안했어요",
+      "proposedChanges": "<b>{{agentName}}</b>에 대한 변경을 제안했어요",
+      "askInstructions": "<b>{{agentName}}</b>의 지침을 변경할까요?",
+      "askRole": "<b>{{agentName}}</b>의 역할을 변경할까요?",
+      "askApps": "<b>{{agentName}}</b>의 앱을 변경할까요?",
+      "askSettings": "<b>{{agentName}}</b>의 설정을 변경할까요?",
+      "askContext": "<b>모든 에이전트</b>가 아는 내용을 바꿀까요?",
+      "askSkill": "스킬 <b>{{name}}</b>을(를) 수정할까요?",
+      "askChanges": "<b>{{agentName}}</b>에 대한 변경을 할까요?",
+      "askDelete": "<b>{{agentName}}</b>을(를) 영구 삭제할까요?",
+      "madeChanges": "<b>{{agentName}}</b>에 대한 변경을 했어요",
+      "leftOut": "적용 안 됨: {{why}}",
+      "stale": "만료됨: 텍스트가 먼저 바뀌었어요",
+      "staleAgent": "만료됨: 에이전트가 먼저 바뀌었어요"
+    },
     "appliedSome": "{{total}}개 중 {{done}}개 적용됨",
     "waitingAdmin": "관리자 대기 중",
     "stale": "만료됨",
@@ -11266,24 +11287,33 @@
     "detail": {
       "limits": "한도",
       "noLimits": "아직 한도를 읽지 못했습니다.",
-      "permissions": "권한",
       "saved": "권한을 저장했습니다.",
       "more": "{{name}} 더 보기",
-      "manage": "관리",
-      "manageLine": "이름 바꾸기, 다시 로그인, 삭제",
+      "agents": "에이전트",
+      "agentsNone": "없음",
+      "usage": "사용량",
+      "shareWeek": "주간 {{share}}",
+      "shareOf": "{{window}} 중 {{share}}",
+      "movesTo": "{{name}}(으)로 옮겨요",
+      "movesOwn": "컴퓨터의 계정으로 옮겨요",
+      "movesApi": "API 키로 옮겨요",
+      "leaves": "이 계정에서 빠져요",
+      "cantMove": "이 에이전트는 뺄 수 없어요",
+      "saveChanges_other": "변경 {{count}}개 저장",
+      "agentsSaved_other": "에이전트 {{count}}개가 바뀌었어요.",
+      "manage": "관리하는 사람",
       "manageHint": "이 계정의 이름을 바꾸고, 다시 로그인하고, 삭제하고, 이 권한을 바꿀 수 있는 사람.",
-      "use": "에이전트에서 사용",
-      "useLine": "생각하는 주체에서 선택",
+      "use": "에이전트를 둘 수 있는 사람",
       "useHint": "이 계정으로 생각할 수 있는 에이전트의 소유자.",
-      "reply": "모두에게 응답",
-      "replyLine": "에이전트가 대화하는 상대",
+      "reply": "에이전트가 응답하는 사람",
       "replyHint": "이 계정의 에이전트가 자기 소유자 외에 응답하는 상대.",
       "claudeTerms": "Claude 약관상 개인 플랜은 한 사람의 것입니다. 공유는 회색 지대입니다.",
       "pickRoles": "이 역할을 가진 사람.",
       "pickPeople": "계정 소유자 외에.",
       "searchRoles": "역할 검색",
       "searchPeople": "사람 검색",
-      "nobody": "고를 사람이 없습니다."
+      "nobody": "고를 사람이 없습니다.",
+      "pickAgain": "변경"
     },
     "modes": {
       "owner": "나만",
@@ -13443,7 +13473,6 @@
     "rendering": "그리는 중…",
     "showDiagram": "다이어그램 보기",
     "htmlFrame": "페이지: {{title}}",
-    "htmlNote": "이 페이지는 격리된 상태로 실행되며 내 계정에 접근할 수 없어요.",
     "htmlFailed": "이 브라우저에서 페이지가 열리지 않았어요. 다운로드해서 다른 곳에서 여세요.",
     "htmlError": "페이지에 오류가 발생했어요: {{message}}",
     "markdownSource": "Markdown 텍스트"
@@ -16428,15 +16457,19 @@
       "mark": "표시",
       "markOff": "표시 끄기: 클릭하면 다시 파일이 움직입니다",
       "markOn": "표시: 클릭하면 한 지점이나 영역에 댓글을 답니다",
+      "markOffPage": "표시 끄기: 클릭하면 다시 페이지를 쓸 수 있습니다",
+      "markOnPage": "표시: 클릭하면 페이지의 요소에 댓글을 답니다",
       "hint": {
         "image": "클릭해서 지점을 표시하거나 드래그해서 영역을 표시하세요",
         "video": "동영상을 클릭해서 이 장면에 댓글을 달거나 드래그해서 영역을 표시하세요",
-        "pdf": "페이지를 클릭해서 지점을 표시하거나 드래그해서 영역을 표시하세요"
+        "pdf": "페이지를 클릭해서 지점을 표시하거나 드래그해서 영역을 표시하세요",
+        "page": "페이지의 요소를 클릭해서 댓글을 다세요"
       },
       "line": {
         "image_other": "이미지 댓글 {{count}}개",
         "video_other": "동영상 댓글 {{count}}개",
-        "pdf_other": "PDF 댓글 {{count}}개"
+        "pdf_other": "PDF 댓글 {{count}}개",
+        "page_other": "페이지 댓글 {{count}}개"
       },
       "empty": {
         "title": "아직 댓글이 없습니다",
@@ -16444,14 +16477,16 @@
         "ask": {
           "image": "이미지에 댓글을 남기거나, @로 불러 검토를 맡기세요: {{names}}.",
           "video": "동영상에 댓글을 남기거나, @로 불러 검토를 맡기세요: {{names}}.",
-          "pdf": "PDF에 댓글을 남기거나, @로 불러 검토를 맡기세요: {{names}}."
+          "pdf": "PDF에 댓글을 남기거나, @로 불러 검토를 맡기세요: {{names}}.",
+          "page": "페이지에 댓글을 남기거나, @로 불러 검토를 맡기세요: {{names}}."
         },
         "another": "다른 에이전트"
       },
       "write": {
         "image": "이미지에 대해 쓰기…",
         "video": "동영상에 대해 쓰기…",
-        "pdf": "PDF에 대해 쓰기…"
+        "pdf": "PDF에 대해 쓰기…",
+        "page": "페이지에 대해 쓰기…"
       }
     },
     "zoom": {
@@ -23610,7 +23645,8 @@
         "file": "파일 대화",
         "image": "이미지 대화",
         "video": "동영상 대화",
-        "pdf": "PDF 대화"
+        "pdf": "PDF 대화",
+        "page": "페이지 대화"
       },
       "placeholder": {
         "canvas": "이 캔버스에 대해 써 보세요 · @로 에이전트 부르기",
@@ -23620,7 +23656,8 @@
         "file": "이 파일에 대해 써 보세요 · @로 에이전트 부르기",
         "image": "이 이미지에 대해 써 보세요 · @로 에이전트 부르기",
         "video": "이 동영상에 대해 써 보세요 · @로 에이전트 부르기",
-        "pdf": "이 PDF에 대해 써 보세요 · @로 에이전트 부르기"
+        "pdf": "이 PDF에 대해 써 보세요 · @로 에이전트 부르기",
+        "page": "이 페이지에 대해 써 보세요 · @로 에이전트 부르기"
       },
       "this": {
         "canvas": "이 캔버스",
@@ -23629,7 +23666,8 @@
         "document": "이 문서",
         "image": "이 이미지",
         "video": "이 동영상",
-        "pdf": "이 PDF"
+        "pdf": "이 PDF",
+        "page": "이 페이지"
       },
       "origin": {
         "from": "<0>{{name}}</0>이(가) <1>{{place}}</1>에서 {{what}}을(를) 만들었어요",
@@ -23649,21 +23687,26 @@
         "imagePoint": "이미지의 지점 {{n}}에 대해",
         "videoAt": "동영상의 {{time}} 장면에 대해",
         "pdfPage": "PDF {{page}}페이지에 대해",
+        "pageElement": "페이지의 요소 {{n}}에 대해",
         "image": "이미지에 대해",
         "video": "동영상에 대해",
-        "pdf": "PDF에 대해"
+        "pdf": "PDF에 대해",
+        "page": "페이지에 대해"
       },
       "what": {
         "area": "영역 {{n}}",
         "point": "지점 {{n}}",
         "anArea": "한 영역",
         "aPoint": "한 지점",
+        "element": "요소 {{n}}",
+        "anElement": "한 요소",
         "page": "{{page}}페이지"
       },
       "where": {
         "image": "이미지에서",
         "video": "동영상에서",
-        "pdf": "PDF에서"
+        "pdf": "PDF에서",
+        "page": "페이지에서"
       },
       "drop": "선택 영역 보내지 않기",
       "aboutLine": "파일에서 {{what}}({{where}}) 보기",
