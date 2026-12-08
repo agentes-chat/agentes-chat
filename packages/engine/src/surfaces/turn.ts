@@ -34,6 +34,9 @@ const CARD_TOOLS = new Set([
 /** Whether the tool shows a card, which a surface can't. */
 export const surfaceRefuses = (tool: Pick<ToolDefinition, "name">) => CARD_TOOLS.has(tool.name);
 
+/** Card tools that, on the surface turn itself, send a page of ours with the reply instead (`surfaceConnectView`). */
+const PAGE_TOOLS = new Set(["offer_connect_ai", "offer_connect_app"]);
+
 /**
  * The surface turn behind a run: its own, or the one of the run that asked or told it, up the chain of questions and
  * notes between agents. An agent handed work from a surface turn answers in words too: the right hand passes on what it
@@ -63,8 +66,9 @@ async function surfaceTurnBehind(db: Executor, orgId: string, runId: string) {
 export async function surfaceRefusal(ctx: ToolContext, tool: Pick<ToolDefinition, "name">): Promise<string | null> {
   const surface = surfaceOn();
   if (!surface || !surfaceRefuses(tool)) return null;
-  const turn =
-    (await surfaceOfRun(ctx.db, ctx.orgId, ctx.runId)) ?? (await surfaceTurnBehind(ctx.db, ctx.orgId, ctx.runId));
+  const own = await surfaceOfRun(ctx.db, ctx.orgId, ctx.runId);
+  if (own && PAGE_TOOLS.has(tool.name)) return null;
+  const turn = own ?? (await surfaceTurnBehind(ctx.db, ctx.orgId, ctx.runId));
   if (!turn) return null;
   return `${surface.name} can't show this card. Say it in words instead, or tell them in one line that it is done in the agentes.chat app. Don't try another way.`;
 }

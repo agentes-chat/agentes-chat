@@ -342,3 +342,19 @@ html:not([data-pointer]) .sv-card:focus-visible {
   flex-direction: column;
   gap: var(--space-2);
 }
+.sv-connect__code {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-h2);
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: var(--ink);
+}
+.sv-approval__change {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--ink2);
+}

@@ -134,7 +134,10 @@ import type { ServerRelease } from "@agenteschat/client/lib/server-release";
 import { sidebarItemOrder, sidebarSections } from "@agenteschat/client/lib/sidebar-items";
 import type {
   SurfaceView,
+  ViewApproval,
   ViewBoard,
+  ViewConnect,
+  ViewConnectAi,
   ViewPlan,
   ViewScreen,
   ViewSecret,
@@ -254,6 +257,12 @@ export interface FakeState {
     secret?: ViewSecret;
     /** Keeping an answered request's value in the Vault fails, after it reached the agent. */
     vaultFails?: boolean;
+    /** A connect_ai page's; a plan's sign-in on it is done by its second read. */
+    connectAi?: ViewConnectAi;
+    /** A connect page's; `startConnect` leaves for its provider's page. */
+    connect?: ViewConnect;
+    /** An approval page's; its decision ends the page. */
+    approval?: ViewApproval;
     /** The link was opened before. */
     opened?: boolean;
     ended?: boolean;
@@ -1376,6 +1385,8 @@ export const CATALOG: ConnectorCatalog = {
 
 let n = 0;
 const id = (prefix: string) => `${prefix}-${++n}`;
+/** A connect_ai page's sign-in: how many times its status was read. */
+let signInReads = 0;
 
 /** Served by the in-memory fakes in `test/fakes` (same shapes as the server). */
 type FakedParts =
@@ -1966,6 +1977,73 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         declineSecret: async (session) => {
           log("views.declineSecret");
           page(session).ended = true;
+        },
+        connectAi: async (session) => {
+          log("views.connectAi");
+          const connectAi = page(session).connectAi;
+          if (!connectAi) throw new ApiError(403, "view.not_allowed", "This page connects no AI");
+          return connectAi;
+        },
+        saveKey: async (session, input) => {
+          log("views.saveKey", { provider: input.provider, apiKey: "<typed>" });
+          page(session).ended = true;
+          return { keyHint: input.apiKey.slice(-4) };
+        },
+        beginSignIn: async (session, kind) => {
+          log("views.beginSignIn", kind);
+          page(session);
+          signInReads = 0;
+          return {
+            loginId: "login-view",
+            kind,
+            url: kind === "codex" ? "https://auth.example.com/device" : "https://claude.example.com/oauth",
+            ...(kind === "codex" ? { userCode: "ABCD-1234" } : { publicKey: "fake-public-key-for-tests" }),
+            expiresAt: new Date(NOW.getTime() + 600_000).toISOString(),
+          };
+        },
+        sendSignInCode: async (session) => {
+          log("views.sendSignInCode");
+          page(session);
+        },
+        signInStatus: async (session) => {
+          log("views.signInStatus");
+          const v = page(session);
+          signInReads += 1;
+          if (signInReads < 2) return { state: "waiting" };
+          v.ended = true;
+          return { state: "done", moved: [], notMoved: [] };
+        },
+        connect: async (session) => {
+          log("views.connect");
+          const connect = page(session).connect;
+          if (!connect) throw new ApiError(403, "view.not_allowed", "This page connects no app");
+          return connect;
+        },
+        startConnect: async (session) => {
+          log("views.startConnect");
+          page(session);
+          return { url: "https://provider.example.com/authorize", connected: false };
+        },
+        completeConnect: async (session, input) => {
+          log("views.completeConnect", "mail" in input ? "mail" : "oauth");
+          page(session).ended = true;
+          return { connected: true };
+        },
+        connectDatabase: async (session) => {
+          log("views.connectDatabase", "<typed>");
+          page(session).ended = true;
+          return { label: "Postgres" };
+        },
+        approval: async (session) => {
+          log("views.approval");
+          const approval = page(session).approval;
+          if (!approval) throw new ApiError(403, "view.not_allowed", "This page decides nothing");
+          return approval;
+        },
+        decide: async (session, input) => {
+          log("views.decide", input.decision);
+          page(session).ended = true;
+          return { status: input.decision === "approve" ? "approved" : "refused" };
         },
       };
     })(),

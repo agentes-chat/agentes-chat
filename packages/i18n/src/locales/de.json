@@ -2711,7 +2711,10 @@
         "screen": "Bildschirm von {{name}}",
         "board": "Aufgaben",
         "plan": "Plan für {{org}}",
-        "secret": "{{title}} vertraulich eingeben"
+        "secret": "{{title}} vertraulich eingeben",
+        "connectAi": "Eine KI verbinden",
+        "connect": "{{name}} verbinden",
+        "approval": "Freigeben oder ablehnen: {{title}}"
       },
       "closes": "Schließt um {{time}}",
       "opening": "Seite wird geöffnet",
@@ -2769,6 +2772,52 @@
           "notSaved": "Nicht im Vault gespeichert."
         },
         "back": "Zurück zu {{surface}}"
+      },
+      "connected": {
+        "lead": "Du kannst jetzt zurück zum Chat."
+      },
+      "connectAi": {
+        "lead": "Melde dich mit deinem KI-Abo an oder füge einen API-Schlüssel hinzu.",
+        "forAgents": "{{agents}} denkt damit. Melde dich mit deinem KI-Abo an oder füge einen API-Schlüssel hinzu.",
+        "way": "So verbinden",
+        "plan": "Mein KI-Abo",
+        "key": "API-Schlüssel",
+        "claude": "Mit Claude anmelden",
+        "chatgpt": "Mit ChatGPT anmelden",
+        "claudeOpen": "Claude-Anmeldung öffnen",
+        "claudeCode": "Füge den Code ein, den Claude zeigt",
+        "codeEmpty": "Füge zuerst den Code ein.",
+        "chatgptOpen": "ChatGPT-Seite öffnen",
+        "chatgptCode": "Gib diesen Code auf der ChatGPT-Seite ein",
+        "waiting": "Warte, bis die Anmeldung fertig ist",
+        "failed": "Die Anmeldung wurde nicht abgeschlossen. Versuch es noch einmal.",
+        "provider": "Wessen Schlüssel",
+        "keyLabel": "Schlüssel",
+        "keyEmpty": "Füge zuerst den Schlüssel ein.",
+        "keyNote": "Er wird beim Anbieter geprüft und dann verschlossen aufbewahrt. Er geht nie durch den Chat.",
+        "done": "KI verbunden"
+      },
+      "connect": {
+        "lead": {
+          "personal": "Deine eigene Verbindung. Deine Agenten nutzen sie, wenn du sie darum bittest.",
+          "team": "Für das ganze Team. Agenten nutzen sie im Rahmen ihrer Rechte."
+        },
+        "signIn": "Bei {{name}} anmelden",
+        "finishing": "{{name}} wird verbunden",
+        "failed": "Die Anmeldung bei {{name}} wurde nicht abgeschlossen. Versuch es noch einmal.",
+        "notYet": "{{name}} ist noch nicht verbunden. Versuch es noch einmal.",
+        "done": "{{name}} verbunden",
+        "database": {
+          "lead": "Füge den Verbindungsstring ein. Er wird zuerst getestet und verschlossen aufbewahrt. Er geht nie durch den Chat.",
+          "label": "Verbindungsstring",
+          "empty": "Füge zuerst den Verbindungsstring ein.",
+          "connect": "Verbinden"
+        }
+      },
+      "approval": {
+        "lead": "Ein Agent wartet auf deine Antwort",
+        "approved": "Freigegeben",
+        "refused": "Abgelehnt"
       },
       "screen": {
         "hint": "Ziehen zum Bewegen. Tippen zum Klicken. Halten zum Ziehen. Zwei Finger zum Scrollen.",
@@ -20807,6 +20856,7 @@
       "surfacePlanStarted": "{{org}} ist bereit.",
       "surfacePlanNoAi": "Verbinde in der App eine KI mit {{org}}, dann antworte ich hier: {{url}}",
       "surfaceSecretSaved": "{{title}} ist im Vault gespeichert. Der Wert ging nie durch diesen Chat.",
+      "surfaceConnected": "{{name}} ist verbunden. Nichts, was du dort eingegeben hast, ging durch diesen Chat.",
       "done": "Fertig.",
       "no_reply": "Die KI hat ihren Zug beendet, ohne eine Antwort zu schreiben. Was sie geändert hat, steht unten. Frag noch einmal nach ihrer Antwort.",
       "no_reply_limit": "Die KI hat ihr Ausgabelimit erreicht, bevor sie eine Antwort geschrieben hat. Was sie geändert hat, steht unten. Frag noch einmal nach ihrer Antwort.",

@@ -56,7 +56,7 @@ const LoginParams = MachineParams.extend({ loginId: z.uuid() });
 const AccountParams = MachineParams.extend({ accountId: z.uuid() });
 const PlanParams = OrgParams.extend({ accountId: z.uuid() });
 
-const AccountLogin = z
+export const AccountLogin = z
   .object({
     loginId: z.uuid(),
     kind: AccountKind,
@@ -73,7 +73,7 @@ const AccountLogin = z
   })
   .openapi("AccountLogin");
 
-const AccountLoginStatus = z
+export const AccountLoginStatus = z
   .object({
     state: z.enum(["waiting", "done", "failed", "expired"]),
     account: MachineAccount.optional().openapi({ description: "Once `done`: the account, stored." }),

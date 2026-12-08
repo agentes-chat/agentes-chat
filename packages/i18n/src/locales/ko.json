@@ -2612,7 +2612,10 @@
         "screen": "{{name}}의 화면",
         "board": "작업",
         "plan": "{{org}} 플랜",
-        "secret": "{{title}} 비공개로 입력"
+        "secret": "{{title}} 비공개로 입력",
+        "connectAi": "AI 연결",
+        "connect": "{{name}} 연결",
+        "approval": "승인 또는 거절: {{title}}"
       },
       "closes": "{{time}}에 닫힙니다",
       "opening": "페이지를 여는 중",
@@ -2670,6 +2673,52 @@
           "notSaved": "Vault에는 저장되지 않았어요."
         },
         "back": "{{surface}}로 돌아가기"
+      },
+      "connected": {
+        "lead": "이제 채팅으로 돌아가도 돼요."
+      },
+      "connectAi": {
+        "lead": "AI 플랜으로 로그인하거나 API 키를 추가하세요.",
+        "forAgents": "{{agents}}이(가) 이걸로 생각해요. AI 플랜으로 로그인하거나 API 키를 추가하세요.",
+        "way": "연결 방법",
+        "plan": "내 AI 플랜",
+        "key": "API 키",
+        "claude": "Claude로 로그인",
+        "chatgpt": "ChatGPT로 로그인",
+        "claudeOpen": "Claude 로그인 열기",
+        "claudeCode": "Claude가 보여 주는 코드를 붙여 넣으세요",
+        "codeEmpty": "먼저 코드를 붙여 넣으세요.",
+        "chatgptOpen": "ChatGPT 페이지 열기",
+        "chatgptCode": "ChatGPT 페이지에 이 코드를 입력하세요",
+        "waiting": "로그인이 끝나기를 기다리는 중",
+        "failed": "로그인이 끝나지 않았어요. 다시 시도하세요.",
+        "provider": "누구의 키인가요",
+        "keyLabel": "키",
+        "keyEmpty": "먼저 키를 붙여 넣으세요.",
+        "keyNote": "제공업체에서 확인한 뒤 잠가서 보관해요. 채팅을 거치지 않아요.",
+        "done": "AI 연결됨"
+      },
+      "connect": {
+        "lead": {
+          "personal": "나만의 연결이에요. 요청하면 내 에이전트가 사용해요.",
+          "team": "팀 전체용이에요. 에이전트는 권한 안에서 사용해요."
+        },
+        "signIn": "{{name}}에 로그인",
+        "finishing": "{{name}} 연결 중",
+        "failed": "{{name}} 로그인이 끝나지 않았어요. 다시 시도하세요.",
+        "notYet": "{{name}}이(가) 아직 연결되지 않았어요. 다시 시도하세요.",
+        "done": "{{name}} 연결됨",
+        "database": {
+          "lead": "연결 문자열을 붙여 넣으세요. 먼저 테스트한 뒤 잠가서 보관해요. 채팅을 거치지 않아요.",
+          "label": "연결 문자열",
+          "empty": "먼저 연결 문자열을 붙여 넣으세요.",
+          "connect": "연결"
+        }
+      },
+      "approval": {
+        "lead": "에이전트가 답을 기다리고 있어요",
+        "approved": "승인됨",
+        "refused": "거절됨"
       },
       "screen": {
         "hint": "드래그하여 이동. 탭하여 클릭. 길게 눌러 드래그. 두 손가락으로 스크롤.",
@@ -20104,6 +20153,7 @@
       "surfacePlanStarted": "{{org}} 준비가 끝났어요.",
       "surfacePlanNoAi": "앱에서 {{org}}에 AI를 연결하면 여기서 답할게요: {{url}}",
       "surfaceSecretSaved": "{{title}}을(를) Vault에 저장했어요. 값은 이 대화를 거치지 않았어요.",
+      "surfaceConnected": "{{name}}이(가) 연결됐어요. 거기서 입력한 내용은 이 채팅을 거치지 않았어요.",
       "done": "완료했어요.",
       "no_reply": "AI가 답장을 쓰지 않고 차례를 끝냈어요. 바뀐 내용은 아래에 있어요. 답을 다시 요청하세요.",
       "no_reply_limit": "AI가 답장을 쓰기 전에 출력 한도에 도달했어요. 바뀐 내용은 아래에 있어요. 답을 다시 요청하세요.",

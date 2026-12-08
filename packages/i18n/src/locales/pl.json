@@ -2889,7 +2889,10 @@
         "screen": "Ekran agenta {{name}}",
         "board": "Zadania",
         "plan": "Plan dla {{org}}",
-        "secret": "Wpisz {{title}} poufnie"
+        "secret": "Wpisz {{title}} poufnie",
+        "connectAi": "Połącz AI",
+        "connect": "Połącz {{name}}",
+        "approval": "Zatwierdź lub odrzuć: {{title}}"
       },
       "closes": "Zamknie się o {{time}}",
       "opening": "Otwieranie strony",
@@ -2947,6 +2950,52 @@
           "notSaved": "Nie zapisano w Vault."
         },
         "back": "Wróć do {{surface}}"
+      },
+      "connected": {
+        "lead": "Możesz już wrócić do czatu."
+      },
+      "connectAi": {
+        "lead": "Zaloguj się swoim planem AI albo dodaj klucz API.",
+        "forAgents": "{{agents}} będzie z nim myśleć. Zaloguj się swoim planem AI albo dodaj klucz API.",
+        "way": "Jak połączyć",
+        "plan": "Mój plan AI",
+        "key": "Klucz API",
+        "claude": "Zaloguj się przez Claude",
+        "chatgpt": "Zaloguj się przez ChatGPT",
+        "claudeOpen": "Otwórz logowanie Claude",
+        "claudeCode": "Wklej kod, który pokazuje Claude",
+        "codeEmpty": "Najpierw wklej kod.",
+        "chatgptOpen": "Otwórz stronę ChatGPT",
+        "chatgptCode": "Wpisz ten kod na stronie ChatGPT",
+        "waiting": "Czekam, aż logowanie się skończy",
+        "failed": "Logowanie się nie skończyło. Spróbuj ponownie.",
+        "provider": "Czyj to klucz",
+        "keyLabel": "Klucz",
+        "keyEmpty": "Najpierw wklej klucz.",
+        "keyNote": "Jest sprawdzany u dostawcy, a potem trzymany pod kluczem. Nigdy nie przechodzi przez czat.",
+        "done": "AI połączone"
+      },
+      "connect": {
+        "lead": {
+          "personal": "Twoje własne połączenie. Twoi agenci używają go, gdy ich poprosisz.",
+          "team": "Dla całego zespołu. Agenci używają go w ramach swoich uprawnień."
+        },
+        "signIn": "Zaloguj się do {{name}}",
+        "finishing": "Łączę {{name}}",
+        "failed": "Logowanie do {{name}} się nie skończyło. Spróbuj ponownie.",
+        "notYet": "{{name}} nie jest jeszcze połączone. Spróbuj ponownie.",
+        "done": "Połączono {{name}}",
+        "database": {
+          "lead": "Wklej ciąg połączenia. Najpierw jest testowany i trzymany pod kluczem. Nigdy nie przechodzi przez czat.",
+          "label": "Ciąg połączenia",
+          "empty": "Najpierw wklej ciąg połączenia.",
+          "connect": "Połącz"
+        }
+      },
+      "approval": {
+        "lead": "Agent czeka na twoją odpowiedź",
+        "approved": "Zatwierdzono",
+        "refused": "Odrzucono"
       },
       "screen": {
         "hint": "Przeciągnij, aby przesunąć. Dotknij, aby kliknąć. Przytrzymaj, aby przeciągnąć. Dwa palce, aby przewinąć.",
@@ -22103,6 +22152,7 @@
       "surfacePlanStarted": "{{org}} jest gotowe.",
       "surfacePlanNoAi": "Połącz AI z {{org}} w aplikacji, a odpowiem tutaj: {{url}}",
       "surfaceSecretSaved": "Zapisano {{title}} w Vault. Wartość nie przeszła przez ten czat.",
+      "surfaceConnected": "Połączono {{name}}. Nic z tego, co tam wpisano, nie przeszło przez ten czat.",
       "done": "Gotowe.",
       "no_reply": "AI zakończyło swoją turę bez napisania odpowiedzi. To, co zmieniło, jest poniżej. Poproś ponownie o odpowiedź.",
       "no_reply_limit": "AI osiągnęło limit wyjścia przed napisaniem odpowiedzi. To, co zmieniło, jest poniżej. Poproś ponownie o odpowiedź.",

@@ -5,16 +5,23 @@ import type { CodeApi } from "../code/api";
 import type { DashboardsApi } from "../dashboards/api";
 import type { ChatPrefs } from "../lib/chat-look";
 import type { OnboardingStepId } from "../lib/onboarding";
+import type { ProviderId } from "../lib/providers";
 import type { LegacyPrefsPatch, LodiPrefs, LodiPrefsPatch } from "../lib/right-hand-prefs";
 import type { Seat } from "../lib/seat";
 import type { ServerRelease } from "../lib/server-release";
 import type {
   SurfaceView,
+  ViewApproval,
   ViewBoard,
+  ViewConnect,
+  ViewConnectAi,
+  ViewConnectReturn,
   ViewPlan,
   ViewScreen,
   ViewSecret,
   ViewSecretValue,
+  ViewSignInKind,
+  ViewSignInStatus,
   ViewTask,
 } from "../lib/surface-view";
 import type { TeamWeekAct } from "../lib/team-week";
@@ -634,6 +641,24 @@ export interface ApiClient {
     answerSecret(session: string, input: { box: SecretBox; keep?: ViewSecretValue }): Promise<{ saved: boolean }>;
     /** Not now: an agent's request goes on without it. Ends the page. */
     declineSecret(session: string): Promise<void>;
+    connectAi(session: string): Promise<ViewConnectAi>;
+    /** Adds the workspace's API key, checked with its provider first, and ends the page. */
+    saveKey(session: string, input: { provider: ProviderId; apiKey: string }): Promise<{ keyHint: string }>;
+    /** Begins a plan's sign-in on the workspace's computer. `view.no_computer` (409) where there is none. */
+    beginSignIn(session: string, kind: ViewSignInKind): Promise<AccountLoginStart>;
+    sendSignInCode(session: string, box: SecretBox): Promise<void>;
+    /** Once `done`, the agents offered think with it and the page ends. */
+    signInStatus(session: string): Promise<ViewSignInStatus>;
+    connect(session: string): Promise<ViewConnect>;
+    /** The app's own sign-in to open in this tab; `connected` when it needed none (the page ends). */
+    startConnect(session: string): Promise<{ url: string | null; connected: boolean }>;
+    /** Back from the provider: finishes connecting, and ends the page. */
+    completeConnect(session: string, input: ViewConnectReturn): Promise<{ connected: boolean }>;
+    /** Connects a database by its connection string; a failed test is a 422 with why. Ends the page. */
+    connectDatabase(session: string, url: string): Promise<{ label: string }>;
+    approval(session: string): Promise<ViewApproval>;
+    /** Approves or refuses the page's request, and ends the page. */
+    decide(session: string, input: { decision: "approve" | "refuse"; reason?: string }): Promise<{ status: string }>;
   };
   /** Linking an outside chat surface to my account (ADR 0187). Per person, not per organization. */
   surfaces: {

@@ -2612,7 +2612,10 @@
         "screen": "{{name}}の画面",
         "board": "タスク",
         "plan": "{{org}}のプラン",
-        "secret": "{{title}}を非公開で入力"
+        "secret": "{{title}}を非公開で入力",
+        "connectAi": "AIを接続",
+        "connect": "{{name}}を接続",
+        "approval": "承認または却下：{{title}}"
       },
       "closes": "{{time}}に閉じます",
       "opening": "ページを開いています",
@@ -2670,6 +2673,52 @@
           "notSaved": "Vaultには保存されませんでした。"
         },
         "back": "{{surface}}に戻る"
+      },
+      "connected": {
+        "lead": "チャットに戻れます。"
+      },
+      "connectAi": {
+        "lead": "AIプランでサインインするか、APIキーを追加してください。",
+        "forAgents": "{{agents}}がこれで考えます。AIプランでサインインするか、APIキーを追加してください。",
+        "way": "接続方法",
+        "plan": "自分のAIプラン",
+        "key": "APIキー",
+        "claude": "Claudeでサインイン",
+        "chatgpt": "ChatGPTでサインイン",
+        "claudeOpen": "Claudeのサインインを開く",
+        "claudeCode": "Claudeに表示されたコードを貼り付け",
+        "codeEmpty": "先にコードを貼り付けてください。",
+        "chatgptOpen": "ChatGPTのページを開く",
+        "chatgptCode": "このコードをChatGPTのページに入力",
+        "waiting": "サインインの完了を待っています",
+        "failed": "サインインが完了しませんでした。もう一度お試しください。",
+        "provider": "誰のキーか",
+        "keyLabel": "キー",
+        "keyEmpty": "先にキーを貼り付けてください。",
+        "keyNote": "提供元で確認してから、鍵をかけて保管します。チャットを通ることはありません。",
+        "done": "AIを接続しました"
+      },
+      "connect": {
+        "lead": {
+          "personal": "あなた専用の接続です。頼んだときにあなたのエージェントが使います。",
+          "team": "チーム全体用です。エージェントは権限の範囲で使います。"
+        },
+        "signIn": "{{name}}にサインイン",
+        "finishing": "{{name}}を接続中",
+        "failed": "{{name}}へのサインインが完了しませんでした。もう一度お試しください。",
+        "notYet": "{{name}}はまだ接続されていません。もう一度お試しください。",
+        "done": "{{name}}を接続しました",
+        "database": {
+          "lead": "接続文字列を貼り付けてください。先にテストして、鍵をかけて保管します。チャットを通ることはありません。",
+          "label": "接続文字列",
+          "empty": "先に接続文字列を貼り付けてください。",
+          "connect": "接続"
+        }
+      },
+      "approval": {
+        "lead": "エージェントが返事を待っています",
+        "approved": "承認しました",
+        "refused": "却下しました"
       },
       "screen": {
         "hint": "ドラッグで移動。タップでクリック。長押しでドラッグ。2本指でスクロール。",
@@ -20112,6 +20161,7 @@
       "surfacePlanStarted": "{{org}}の準備ができました。",
       "surfacePlanNoAi": "アプリで{{org}}にAIを接続すると、ここで返信します: {{url}}",
       "surfaceSecretSaved": "{{title}}をVaultに保存しました。値はこのチャットを通っていません。",
+      "surfaceConnected": "{{name}}を接続しました。そこで入力した内容はこのチャットを通っていません。",
       "done": "完了しました。",
       "no_reply": "AIが返信を書かずにターンを終えました。変更した内容は下にあります。もう一度回答を求めてください。",
       "no_reply_limit": "AIが返信を書く前に出力の上限に達しました。変更した内容は下にあります。もう一度回答を求めてください。",

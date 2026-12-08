@@ -405,6 +405,7 @@ export * from "./support-requests";
 export * from "./surfaces/approval-offer";
 export * from "./surfaces/approvals";
 export * from "./surfaces/config";
+export * from "./surfaces/connect-views";
 export * from "./surfaces/deliveries";
 export * from "./surfaces/inbound";
 export * from "./surfaces/links";

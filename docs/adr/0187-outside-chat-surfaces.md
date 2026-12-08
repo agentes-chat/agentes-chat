@@ -419,6 +419,31 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
     answer says `keyHidden: true`, so the service keeps nothing of the text either.
     The model reads a line that says so and offers the page. Passwords in plain words, and secrets in a voice note's
     words, have only the prompt's rule: never repeat or use one, offer the page, suggest deleting the message.
+- *Amended 2026-12-08: connecting and deciding from the chat.* Three more views open what the app shows as a card,
+  each decided on the page as the linked person by the app's own rules, single use and short-lived like the others
+  (open within 10 minutes, once; a page that connects or decides ends its session):
+  - `connect_ai` (30 minutes): `offer_connect_ai` on the surface turn itself sends this page instead of being refused.
+    The page signs in a Claude or ChatGPT plan through the CLI on the computer of the first agent offered, else the
+    first of the workspace's the person may use (`POST …/account-logins` as that person; Claude's code sealed in the
+    browser to the computer's key), and moves the agents offered onto the account (`PUT …/brain`, their own rights).
+    Or it adds the workspace's API key (`createCredential`, `manage_credentials`, checked with the provider first; the
+    first key becomes the default). The key is in one request body and the sealed row alone.
+  - `connect` (15 minutes): `offer_connect_app` on the surface turn sends this page for a catalog connector or a
+    one-click server (a member's own where they can't connect it for the team), and for Gmail, Outlook or a Postgres
+    database named in words. The page starts the app's own sign-in with its return set to `/v` (`returnTo: "view:"`,
+    a mailbox's `from=view`): the callback puts what the provider sent in the fragment of `/v`, and the tab that holds
+    the page's session finishes with `POST /view/connect/complete` (the state must be one this page started, for this
+    person and workspace). A database takes its connection string on the page (`createDatabaseConnection`, tested
+    first). A server by address alone, or one that needs a key, stays a card in the app.
+  - `approval` (15 minutes): an approval the surface has no buttons for goes out with this page and `card: null`
+    while its linked person may decide it (`getApproval`'s `canDecide`, pending). The page shows the request as the
+    app's card does and decides it with `decideApproval` as that account, kept as decided on the surface.
+  - A nudge carries a page for each request that waits on the person (approvals, and agents' requests for a secret),
+    oldest first, at most 3 (`waitingViewLinks`).
+  - When a page connected something, the right hand says so on the surface (`surfaceConnected`). The service lists
+    these views only with `GET /deliveries?pages=true`. Code: engine `surfaces/views.ts`, `surfaces/connect-views.ts`;
+    server `/api/app/view/connect-ai*`, `/view/connect*`, `/view/approval*`; web `pages/view/ConnectAiView.tsx`,
+    `ConnectView.tsx`, `ApprovalView.tsx`.
 
 ### 13. A message to a teammate's chat, asked for in so many words
 Added 2026-12-08. A person who tells the right hand to reach a teammate on the surface ("send it to her <surface>")

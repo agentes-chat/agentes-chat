@@ -369,18 +369,35 @@ export async function tellSurfaceVoiceDropped(
  * A value typed on a secret view's page went into the Vault: the right hand says so where the person is, by the
  * item's name alone. Nothing when the link the page came from ended meanwhile.
  */
-export async function tellSurfaceSecretSaved(
+export const tellSurfaceSecretSaved = (
   deps: { db: Database; pubsub?: PubSub },
   orgId: string,
   link: { id: string; userId: string },
   title: string,
+) => tellOnActiveLink(deps, orgId, link, "surfaceSecretSaved", { title });
+
+/** A connect page of the surface (ADR 0187 §12) connected `name`: the right hand says so where the person reads it. */
+export const tellSurfaceConnected = (
+  deps: { db: Database; pubsub?: PubSub },
+  orgId: string,
+  link: { id: string; userId: string },
+  name: string,
+) => tellOnActiveLink(deps, orgId, link, "surfaceConnected", { name });
+
+/** A line of the right hand on the surface, while the link it is for is still active. */
+async function tellOnActiveLink(
+  deps: { db: Database; pubsub?: PubSub },
+  orgId: string,
+  link: { id: string; userId: string },
+  bodyCode: string,
+  bodyParams: Record<string, string>,
 ): Promise<void> {
   const [active] = await deps.db
     .select({ id: surfaceLinks.id })
     .from(surfaceLinks)
     .where(and(eq(surfaceLinks.id, link.id), eq(surfaceLinks.userId, link.userId), eq(surfaceLinks.status, "active")));
   if (!active || !surfaceOn()) return;
-  await tellOnSurface(deps, orgId, link, { bodyCode: "surfaceSecretSaved", bodyParams: { title }, push: false });
+  await tellOnSurface(deps, orgId, link, { bodyCode, bodyParams, push: false });
 }
 
 /** A line of the right hand on the surface that answers no message (`insertReply` with no `inReplyTo`). */
@@ -583,7 +600,15 @@ export async function listSurfaceDeliveries(
    * Nudges go only to a service that asks for them: an older one can't read their kind. Unprompted replies too: one
    * that doesn't ask can't tell them from answers, and would send them to someone who told it to stop.
    */
-  options: { nudges?: boolean; unprompted?: boolean; reactions?: boolean; plans?: boolean; secrets?: boolean } = {},
+  options: {
+    nudges?: boolean;
+    unprompted?: boolean;
+    reactions?: boolean;
+    plans?: boolean;
+    secrets?: boolean;
+    /** The service shows the `connect_ai`, `connect` and `approval` views (`PAGE_VIEW_KINDS`). */
+    pages?: boolean;
+  } = {},
 ): Promise<SurfaceDeliveryView[]> {
   const { db } = deps;
   if (!surfaceOn()) return [];
@@ -650,7 +675,11 @@ export async function listSurfaceDeliveries(
         await close(db, [row.id], "dropped");
         continue;
       }
-      out.push({ ...base, ...NO_CONTENT, nudge: waits });
+      // What blocks someone goes with the nudge as its page, so it is answered where it is read.
+      const pages = { secrets: options.secrets === true, pages: options.pages === true };
+      const { waitingViewLinks } = await import("./views");
+      const views = waits.waiting > 0 ? await waitingViewLinks(db, row.orgId, link, base.locale, pages) : [];
+      out.push({ ...base, ...NO_CONTENT, views, nudge: waits });
       continue;
     }
     if (row.kind === "reaction") {
@@ -677,6 +706,7 @@ export async function listSurfaceDeliveries(
               membership,
               plans: options.plans === true,
               secrets: options.secrets === true,
+              pages: options.pages === true,
             })),
             ...(relay ? { kind: "relay" as const, relay } : {}),
           }
@@ -872,8 +902,11 @@ async function contentOf(
   m: StoredMessage,
   link: { id: string; userId: string },
   locale: AppLocale,
-  /** `plans`, `secrets`: the service shows the plan view, the secret view (an older one can't read their kind). */
-  hold: { membership: Membership; plans: boolean; secrets: boolean },
+  /**
+   * `plans`, `secrets`, `pages`: the service shows the plan view, the secret view, the `PAGE_VIEW_KINDS` (an older one
+   * can't read their kind).
+   */
+  hold: { membership: Membership; plans: boolean; secrets: boolean; pages: boolean },
 ) {
   const { artifacts, artifactVersions, agentQuestions } = schema;
   const ids = fileIdsOf(m.meta);
@@ -936,6 +969,13 @@ async function contentOf(
     hold.secrets && typeof meta.secretRequestId === "string"
       ? await views.secretViewLinks(db, orgId, link, meta.secretRequestId, locale)
       : [];
+  // An approval the surface has no buttons for: a page with the app's card, decided there by the same rules.
+  const pageViews = [
+    ...secretViews,
+    ...(hold.pages && typeof meta.approvalId === "string" && !(offer && offered)
+      ? await views.approvalViewLinks(db, orgId, link, meta.approvalId, locale)
+      : []),
+  ];
   return {
     messageId: m.id,
     text: planHold
@@ -947,15 +987,15 @@ async function contentOf(
         ? { kind: "gif" as const, id: media.id, title: media.title }
         : { kind: "sticker" as const, mood: media.mood }
       : null,
-    card: cardKind && secretViews.length === 0 ? { kind: cardKind, url: messageLink(orgId, m) } : null,
+    card: cardKind && pageViews.length === 0 ? { kind: cardKind, url: messageLink(orgId, m) } : null,
     approval: offer && offered ? { id: offer.id, title: offer.title } : null,
     choices: question?.choices?.length ? question.choices : null,
     views:
       mayPay && hold.plans
         ? await views.planViewLinks(db, orgId, link, locale)
-        : secretViews.length > 0
-          ? secretViews
-          : await views.viewLinksOf(db, orgId, m, link, locale, { secrets: hold.secrets }),
+        : pageViews.length > 0
+          ? pageViews
+          : await views.viewLinksOf(db, orgId, m, link, locale, { secrets: hold.secrets, pages: hold.pages }),
     planHold,
     nudge: null,
     relay: null,

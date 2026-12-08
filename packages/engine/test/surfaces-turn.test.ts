@@ -328,7 +328,7 @@ describe("the turn's context", () => {
       expect(line?.text).toContain(said);
     }
     expect(line?.text).toContain(
-      `Everything else you may do in the app you may do from there, the same way: what you would do at once you do at once, with no extra confirmation because the message came from Example Chat. When an act asks for an approval, call the tool as usual: a request you make in this turn that they may decide reaches them there. Most arrive as a link to decide in the app, and a few simple ones, asked one at a time, with buttons to approve or refuse. Never promise buttons. Any other waits in the app: one that someone else decides, one an agent you handed work makes, one you make later by yourself. Say which in one line.`,
+      `Everything else you may do in the app you may do from there, the same way: what you would do at once you do at once, with no extra confirmation because the message came from Example Chat. When an act asks for an approval, call the tool as usual: a request you make in this turn that they may decide reaches them there. A few simple ones, asked one at a time, come with buttons to approve or refuse, and the rest with a button to a page of ours where they decide it. Never promise buttons. Any other waits in the app: one that someone else decides, one an agent you handed work makes, one you make later by yourself, until it reaches them in a reminder. Say which in one line.`,
     );
     expect(line?.text).not.toMatch(/\bPIN\b/);
     expect(systemText(inApp.system)).not.toContain(ON_SURFACE);

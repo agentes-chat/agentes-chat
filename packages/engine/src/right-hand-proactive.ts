@@ -123,6 +123,9 @@ const AUTO_POSTS: Record<string, string> = {
   // `tellSurfaceSecretSaved`'s line, after a value typed on a secret view's page went into the Vault.
   surfaceSecretSaved:
     "an automatic notice that they typed a value on the private page you sent and it was saved in the Vault under that name. You never see it: use it by name",
+  // `tellSurfaceConnected`'s line, after a connect page sent on the outside chat connected an AI, an app or a database.
+  surfaceConnected:
+    "an automatic notice that they connected it on the private page you sent. Go on with what needed it, and never ask for what they typed there",
   welcome_member: "your welcome when they joined",
   welcome_member_agent: "your welcome when they joined",
 };

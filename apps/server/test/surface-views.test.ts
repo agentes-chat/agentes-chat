@@ -47,6 +47,13 @@ const reply = (req: ModelRequest) => {
           : last.includes("guarda a chave")
             ? { view: "secret", secret: { kind: "key", title: "Stripe", keyName: "STRIPE_TEST_KEY" } }
             : null;
+  if (last.includes("conecta uma ia")) {
+    const input = { what: "api_key", provider: "openai", why: "Para pensar." };
+    return { chunks: [], toolUses: [{ name: "offer_connect_ai", input }] };
+  }
+  if (last.includes("conecta o linear")) {
+    return { chunks: [], toolUses: [{ name: "offer_connect_app", input: { app: "Linear", why: "Para as tarefas." } }] };
+  }
   return view ? { chunks: [], toolUses: [{ name: SEND_VIEW_LINK_TOOL, input: view }] } : { chunks: ["ok"] };
 };
 
@@ -397,8 +404,18 @@ test("the app's OpenAPI document names the page's routes, each behind the page's
   };
   const paths = Object.keys(doc.paths).filter((p) => p.startsWith("/app/view/"));
   expect(paths.sort()).toEqual([
+    "/app/view/approval",
+    "/app/view/approval/decide",
     "/app/view/billing-link",
     "/app/view/board",
+    "/app/view/connect",
+    "/app/view/connect-ai",
+    "/app/view/connect-ai/key",
+    "/app/view/connect-ai/sign-in",
+    "/app/view/connect-ai/sign-in/code",
+    "/app/view/connect/complete",
+    "/app/view/connect/database",
+    "/app/view/connect/start",
     "/app/view/me",
     "/app/view/open",
     "/app/view/plan",
@@ -495,4 +512,107 @@ test("a pasted key: the bridge's answer says it was taken out, and leaves the fi
   expect("keyHidden" in ((await plain.json()) as object)).toBe(false);
   await t.drain();
   await t.db.delete(schema.surfaceDeliveries);
+});
+
+/** A surface turn's deliveries listed as a service that shows the connect and approval pages, each closed as sent. */
+async function askPages(text: string): Promise<Listed[]> {
+  const posted = await bridge("/messages", { form: { externalId: SENDER, inboundId: `in-${++inbound}`, text } });
+  if (posted.status !== 201) throw new Error(`post failed: ${posted.status} ${await posted.text()}`);
+  await t.drain();
+  const older = (await (await bridge("/deliveries")).json()) as { deliveries: Listed[] };
+  expect(older.deliveries.every((d) => !("views" in d))).toBe(true);
+  const { deliveries } = (await (await bridge("/deliveries?pages=true")).json()) as { deliveries: Listed[] };
+  await bridge("/deliveries/taken", { json: { sent: deliveries.map((d) => d.id), unsent: [] } });
+  return deliveries;
+}
+
+test("a connect_ai page: listed only with pages=true, its key checked and kept, never in an answer or a row", async () => {
+  const KEY = `sk-proj-${"FAKEFAKE".repeat(6)}`;
+  const [delivery] = await askPages("conecta uma ia");
+  expect(delivery?.views?.map((v) => [v.kind, v.title])).toEqual([["connect_ai", "Conectar uma IA"]]);
+  const res = await page("/open", { json: { token: tokenOf(delivery?.views?.[0]?.url) } });
+  const { session } = (await res.json()) as { session: string };
+  expect(await (await page("/connect-ai", { session })).json()).toMatchObject({
+    what: "api_key",
+    provider: "openai",
+    canKey: true,
+    surface: "Example Chat",
+  });
+  expect(await codeOf(await page("/secret", { session }))).toEqual([403, "view.not_allowed"]);
+  expect(await codeOf(await page("/connect", { session }))).toEqual([403, "view.not_allowed"]);
+
+  const saved = await page("/connect-ai/key", { session, json: { provider: "openai", apiKey: KEY } });
+  const body = await saved.text();
+  expect([saved.status, body]).toEqual([200, JSON.stringify({ provider: "openai", keyHint: KEY.slice(-4) })]);
+  expect(await codeOf(await page("/connect-ai/key", { session, json: { provider: "openai", apiKey: KEY } }))).toEqual([
+    404,
+    "view.gone",
+  ]);
+  const [credential] = await t.db
+    .select()
+    .from(schema.providerCredentials)
+    .where(and(eq(schema.providerCredentials.orgId, org.orgId), eq(schema.providerCredentials.provider, "openai")));
+  expect(credential?.keyHint).toBe(KEY.slice(-4));
+  const stored = JSON.stringify(
+    await Promise.all(
+      [schema.messages, schema.agentRunSteps, schema.outbox, schema.auditLog, schema.verifications].map((table) =>
+        t.db.select().from(table),
+      ),
+    ),
+  );
+  expect(stored).not.toContain(KEY);
+  const { deliveries: after } = (await (await bridge("/deliveries?pages=true")).json()) as { deliveries: Listed[] };
+  expect(after.map((d) => d.text)).toContain(
+    "OpenAI está conectado. Nada do que você digitou lá passou por esta conversa.",
+  );
+  await bridge("/deliveries/taken", { json: { sent: after.map((d) => d.id), unsent: [] } });
+});
+
+test("a connect page: the provider's return lands on /v with what it sent, finished only by the page that started it", async () => {
+  const [delivery] = await askPages("conecta o linear");
+  expect(delivery?.views?.map((v) => v.kind)).toEqual(["connect"]);
+  const res = await page("/open", { json: { token: tokenOf(delivery?.views?.[0]?.url) } });
+  const { session } = (await res.json()) as { session: string };
+  expect(await (await page("/connect", { session })).json()).toMatchObject({
+    connector: "linear",
+    label: "Linear",
+    personal: false,
+    way: "oauth",
+  });
+  expect(await codeOf(await page("/connect/database", { session, json: { url: "postgres://x" } }))).toEqual([
+    403,
+    "view.not_allowed",
+  ]);
+
+  // A state this page didn't start, or one started for the app, finishes nothing here.
+  const state = "view-state-".padEnd(43, "z");
+  const [user] = await t.db
+    .select({ id: schema.users.id })
+    .from(schema.users)
+    .where(eq(schema.users.email, "ana@example.com"));
+  const started = {
+    orgId: org.orgId,
+    connector: "linear",
+    userId: user?.id ?? "",
+    stateHash: sha256(state),
+    verifierCiphertext: "x",
+    wrappedDataKey: "x",
+    kekId: "x",
+    expiresAt: new Date(Date.now() + 600_000),
+  };
+  await t.db.insert(schema.oauthStates).values({ ...started, returnTo: "/settings" });
+  expect(await codeOf(await page("/connect/complete", { session, json: { state, code: "c0de" } }))).toEqual([
+    404,
+    "not_found",
+  ]);
+  await t.db
+    .update(schema.oauthStates)
+    .set({ returnTo: "view:" })
+    .where(eq(schema.oauthStates.stateHash, sha256(state)));
+  // The provider's return: the code goes to the page in the fragment, which reaches no server.
+  const back = await t.app.request(`/api/app/connectors/oauth/callback?state=${state}&code=c0de%2Fx`);
+  expect(back.status).toBe(302);
+  expect(back.headers.get("location")).toBe(`http://localhost:3000/v#oauth_state=${state}&oauth_code=c0de%2Fx`);
+  const refused = await t.app.request(`/api/app/connectors/oauth/callback?state=${state}&error=access_denied`);
+  expect(refused.headers.get("location")).toBe("http://localhost:3000/v#oauth_error=access_denied");
 });

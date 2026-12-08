@@ -71,10 +71,10 @@ afterEach(() => {
 const calls = (state: FakeState, method: string) => state.calls.filter((c) => c.method === method).map((c) => c.args);
 
 /** The page as the chat app's browser opens it: signed out, the link's token after the `#`. */
-async function open(view: FakeState["view"], options: { token?: string | null; search?: string } = {}) {
+async function open(view: FakeState["view"], options: { token?: string | null; search?: string; hash?: string } = {}) {
   const state = seedState({ me: null, ...(view ? { view } : {}) });
   const token = options.token === undefined ? VIEW_TOKEN : options.token;
-  window.location.hash = token ? `#t=${token}` : "";
+  window.location.hash = options.hash ?? (token ? `#t=${token}` : "");
   const screens: ScreenSocket[] = [];
   const realtime = fakeSockets();
   const createSocket: SocketFactory = (url, protocols) => {
@@ -426,4 +426,87 @@ test("the Vault's page offers no team switch to someone who can't manage credent
   const draft = { ...(SECRET_FOR_VAULT.draft as NonNullable<typeof SECRET_FOR_VAULT.draft>), canTeam: false };
   await open(viewState("secret", { secret: { ...SECRET_FOR_VAULT, draft } }));
   expect(screen().queryByRole("radio")).toBeNull();
+});
+
+const BACK = { surface: "Example Chat", backUrl: "https://chat.example.com/open?text=" };
+
+test("a connect_ai page: a key is saved once, never shown, then the way back to the chat", async () => {
+  const left: string[] = [];
+  setNavigateAway((url) => left.push(url));
+  const { state } = await open(
+    viewState("connect_ai", {
+      view: viewOf("connect_ai", { title: "Connect an AI" }),
+      connectAi: { what: "api_key", provider: "openai", canKey: true, agents: ["Ada"], ...BACK },
+    }),
+  );
+  expect(screen().getByRole("heading", { level: 1, name: "Connect an AI" })).toBeTruthy();
+  expect(text()).toContain("Ada will think with it.");
+  // Offered as a key, so the key's form leads.
+  const field = document.querySelector("input[type=password]") as HTMLInputElement;
+  expect(field.getAttribute("autocomplete")).toBe("off");
+  await click(screen().getByRole("button", { name: "Save" }));
+  expect(calls(state, "views.saveKey")).toEqual([]);
+  expect(text()).toContain("Paste the key first.");
+  await typeIn(field, "sk-test-FAKE-0000000000000000");
+  await click(screen().getByRole("button", { name: "Save" }));
+  expect(calls(state, "views.saveKey")).toEqual([[{ provider: "openai", apiKey: "<typed>" }]]);
+  expect(screen().getByRole("heading", { level: 1, name: "AI connected" })).toBeTruthy();
+  expect(text()).not.toContain("sk-test-FAKE");
+  await click(screen().getByRole("button", { name: "Back to Example Chat" }));
+  expect(left).toEqual(["https://chat.example.com/open?text="]);
+});
+
+test("a connect_ai page signs in to ChatGPT with its one-time code, and closes once the computer is signed in", async () => {
+  const { state, app } = await open(
+    viewState("connect_ai", {
+      view: viewOf("connect_ai", { title: "Connect an AI" }),
+      connectAi: { what: "chatgpt", provider: null, canKey: false, agents: [], ...BACK },
+    }),
+  );
+  // No key for someone who can't add the workspace's: only the plans, ChatGPT first as offered.
+  expect(screen().queryByRole("radio", { name: "API key" })).toBeNull();
+  const buttons = screen()
+    .getAllByRole("button")
+    .map((b) => b.textContent);
+  expect(buttons).toEqual(["Sign in with ChatGPT", "Sign in with Claude"]);
+  await click(screen().getByRole("button", { name: "Sign in with ChatGPT" }));
+  expect(calls(state, "views.beginSignIn")).toEqual([["codex"]]);
+  expect(text()).toContain("ABCD-1234");
+  await act(async () => {
+    await app.services.queryClient.refetchQueries({ queryKey: ["surface-view", "data", "sign-in"] });
+  });
+  await settle(6);
+  expect(screen().getByRole("heading", { level: 1, name: "AI connected" })).toBeTruthy();
+});
+
+test("a connect page leaves for the app's sign-in, and back from it finishes with the page's session", async () => {
+  const left: string[] = [];
+  setNavigateAway((url) => left.push(url));
+  const connect = { connector: "linear", label: "Linear", personal: true, way: "oauth" as const, ...BACK };
+  const first = await open(viewState("connect", { view: viewOf("connect", { title: "Connect Linear" }), connect }));
+  expect(screen().getByRole("heading", { level: 1, name: "Connect Linear" })).toBeTruthy();
+  expect(text()).toContain("Your own connection.");
+  await click(screen().getByRole("button", { name: "Sign in to Linear" }));
+  expect(calls(first.state, "views.startConnect")).toHaveLength(1);
+  expect(left).toEqual(["https://provider.example.com/authorize"]);
+  cleanup();
+
+  // Back from the provider: the same tab, its session kept, what the provider sent in the fragment.
+  const { state } = await open(
+    viewState("connect", { view: viewOf("connect", { title: "Connect Linear" }), connect, opened: true }),
+    { token: null, hash: `#oauth_state=state-${"s".repeat(20)}&oauth_code=${encodeURIComponent("code/with+marks")}` },
+  );
+  expect(calls(state, "views.completeConnect")).toEqual([["oauth"]]);
+  expect(window.location.hash).toBe("");
+  expect(screen().getByRole("heading", { level: 1, name: "Linear connected" })).toBeTruthy();
+});
+
+test("an approval page shows the request as the app's card does, and takes one decision", async () => {
+  const { state } = await open(viewState("approval"));
+  expect(screen().getByRole("heading", { level: 1, name: "An agent waits for your answer" })).toBeTruthy();
+  expect(text()).toContain("Ada");
+  expect(text()).toContain("The release passed every check.");
+  await click(screen().getByRole("button", { name: "Approve" }));
+  expect(calls(state, "views.decide")).toEqual([["approve"]]);
+  expect(screen().getByRole("heading", { level: 1, name: "Approved" })).toBeTruthy();
 });

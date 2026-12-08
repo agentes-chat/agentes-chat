@@ -1,7 +1,9 @@
-import { and, asc, type Database, type Executor, eq, gt, inArray, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, type Executor, eq, gt, inArray, isNull, or, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { agentsByHandle } from "../agents";
+import { approvalTitleIn } from "../approval-wording";
+import { type ApprovalView, getApproval } from "../approvals";
 import { randomToken, sha256 } from "../crypto";
 import { requireDesktopAccess } from "../desktop";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
@@ -22,7 +24,10 @@ import { surfaceReaderOfRun } from "./deliveries";
  * screen, the board of tasks, one task, the workspace's way to a plan while it waits for one, and a field to type a
  * secret in. The right hand asks for the screen, the board, a task and a secret for the Vault with `send_view_link` on
  * a turn that came from the surface; the plan view is minted by core alone, on a billing hold (`planViewLinks`), and
- * a secret view for an agent's request by its card's delivery (`secretViewLinks`). A link is minted when the reply's
+ * a secret view for an agent's request by its card's delivery (`secretViewLinks`). Three more open what the app would
+ * show as a card: `connect_ai` (a key, or a plan's sign-in) and `connect` (an app's own sign-in, a mailbox, a
+ * database), asked with `offer_connect_ai` and `offer_connect_app` on a surface turn (`surfaceConnectView`), and
+ * `approval`, one waiting request decided on the page (`approvalViewLinks`). A link is minted when the reply's
  * delivery is listed, for the linked person alone, and its token is the proof: no sign-in. The page trades the token
  * once for a session it keeps in its tab, and every request of that session checks again the link, the membership and
  * what the person may see.
@@ -31,10 +36,25 @@ import { surfaceReaderOfRun } from "./deliveries";
  * own when views need listing, or closing from somewhere else.
  */
 
-const { verifications, surfaceLinks, surfaceDeliveries, users, agents, agentRunSteps, secretRequests } = schema;
+const { verifications, surfaceLinks, surfaceDeliveries, users, agents, agentRunSteps, secretRequests, notifications } =
+  schema;
 
-export const SURFACE_VIEW_KINDS = ["screen", "board", "task", "plan", "secret"] as const;
+export const SURFACE_VIEW_KINDS = [
+  "screen",
+  "board",
+  "task",
+  "plan",
+  "secret",
+  "connect_ai",
+  "connect",
+  "approval",
+] as const;
 export type SurfaceViewKind = (typeof SURFACE_VIEW_KINDS)[number];
+/** Listed only to a service that asks for them (`pages`): an older one can't read their kind. */
+export const PAGE_VIEW_KINDS = ["connect_ai", "connect", "approval"] as const satisfies readonly SurfaceViewKind[];
+const isPageKind = (kind: SurfaceViewKind) => (PAGE_VIEW_KINDS as readonly string[]).includes(kind);
+/** The tools whose result may carry a view for the reply: the card tools send one in place of their card. */
+const VIEW_TOOLS = [SEND_VIEW_LINK_TOOL, "offer_connect_ai", "offer_connect_app"];
 /** The views the right hand may ask for. Never `plan`: only a billing hold makes one. */
 const ASKED_VIEW_KINDS = ["screen", "board", "task", "secret"] as const satisfies readonly SurfaceViewKind[];
 
@@ -47,6 +67,10 @@ export const VIEW_OPEN_MS: Record<SurfaceViewKind, number> = {
   screen: 30 * 60_000,
   plan: 30 * 60_000,
   secret: 10 * 60_000,
+  // A plan's sign-in goes to the provider's page and back.
+  connect_ai: 30 * 60_000,
+  connect: 15 * 60_000,
+  approval: 15 * 60_000,
 };
 /** Taking control on a screen's page closes it this long after, at the latest. */
 export const VIEW_CONTROL_MS = 15 * 60_000;
@@ -69,6 +93,33 @@ interface ViewGrant {
   control?: true;
   /** A secret view for the Vault: what is saved, never its value. Absent on one that answers an agent's request. */
   draft?: SecretDraft;
+  /** A `connect_ai` view: what the right hand offered. */
+  ai?: ConnectAiDraft;
+  /** A `connect` view: the app it connects. */
+  app?: ConnectDraft;
+  /** A `connect_ai` page's plan sign-in, once begun: the only one the page reads or answers. */
+  signIn?: { machineId: string; loginId: string };
+  /** A `connect` page's mailbox, once its sign-in began: the only one the page may say is connected. */
+  mailAccountId?: string;
+}
+
+/** What a `connect_ai` view offers, as `offer_connect_ai` was asked. */
+export interface ConnectAiDraft {
+  /** The way it leads with: a Claude plan, a ChatGPT plan, an API key; null for any. */
+  what: "claude" | "chatgpt" | "api_key" | null;
+  /** With `api_key`: whose key. */
+  provider: string | null;
+  /** The agents that think with a plan once it is signed in. */
+  agentIds: string[];
+}
+
+/** What a `connect` view connects: a catalog connector or one-click server, a mailbox, or a database. */
+export interface ConnectDraft {
+  /** A catalog or preset id, `gmail` or `outlook` for a mailbox, `database` for a Postgres database. */
+  connector: string;
+  label: string;
+  /** The person's own connection; a team's takes `manage_connectors`. */
+  personal: boolean;
 }
 
 /** What a secret view saves in the Vault, checked when the right hand asked for it. Never a value. */
@@ -97,7 +148,10 @@ type ViewSubject =
   | { kind: "task"; number: number; title: string }
   | { kind: "plan"; orgName: string }
   /** `requestId`: the agent's request it answers; null for one that saves to the Vault. */
-  | { kind: "secret"; title: string; requestId: string | null };
+  | { kind: "secret"; title: string; requestId: string | null }
+  | { kind: "connect_ai" }
+  | { kind: "connect"; label: string }
+  | { kind: "approval"; approval: ApprovalView };
 
 export const viewGone = () => new NotFoundError("This link ran out. Ask for a new one in the chat.", "view.gone");
 
@@ -119,13 +173,26 @@ const storedGrant = (value: string | undefined): ViewGrant | null => {
 /**
  * What the person may see of a view's object now, by the app's own rule for it: the agent's screen
  * (`requireDesktopAccess`), the task (`getIssue`), the board (a member), the plan (`manage_billing`, as the billing
- * link's own rule). Throws what the app's route would.
+ * link's own rule), a connection for the team (`manage_connectors`), a request to decide (`getApproval`'s
+ * `canDecide`, while it waits). Throws what the app's route would.
  */
 async function subjectOf(
   db: Database,
-  grant: Pick<ViewGrant, "kind" | "targetId" | "userId" | "orgId" | "draft">,
+  grant: Pick<ViewGrant, "kind" | "targetId" | "userId" | "orgId" | "draft" | "app">,
 ): Promise<ViewSubject> {
   if (grant.kind === "board") return { kind: "board" };
+  // Any member signs in their own plan; adding a key is checked when one is sent (`manage_credentials`).
+  if (grant.kind === "connect_ai") return { kind: "connect_ai" };
+  if (grant.kind === "connect") {
+    if (!grant.app) throw new NotFoundError();
+    if (!grant.app.personal) await requirePermission(db, grant.userId, grant.orgId, "manage_connectors");
+    return { kind: "connect", label: grant.app.label };
+  }
+  if (grant.kind === "approval") {
+    const approval = await getApproval(db, grant.userId, grant.orgId, grant.targetId);
+    if (approval.status !== "pending" || !approval.canDecide) throw new NotFoundError();
+    return { kind: "approval", approval };
+  }
   if (grant.kind === "secret") return secretSubject(db, grant);
   if (grant.kind === "plan") {
     const membership = await requirePermission(db, grant.userId, grant.orgId, "manage_billing");
@@ -208,6 +275,11 @@ export function viewTitle(locale: AppLocale, subject: ViewSubject): string {
   if (subject.kind === "task") return `#${subject.number} ${subject.title}`;
   if (subject.kind === "plan") return serverText(locale, "surface.view.title.plan", { org: subject.orgName });
   if (subject.kind === "secret") return serverText(locale, "surface.view.title.secret", { title: subject.title });
+  if (subject.kind === "connect_ai") return serverText(locale, "surface.view.title.connectAi");
+  if (subject.kind === "connect") return serverText(locale, "surface.view.title.connect", { name: subject.label });
+  if (subject.kind === "approval") {
+    return serverText(locale, "surface.view.title.approval", { title: approvalTitleIn(locale, subject.approval) });
+  }
   return serverText(locale, "surface.view.title.board");
 }
 
@@ -318,6 +390,40 @@ async function requestSecretView(
 }
 
 /**
+ * A card tool on a surface turn (`offer_connect_ai`, `offer_connect_app`): instead of a card the surface can't show,
+ * a page of ours goes with the reply, where the person does what the card's dialog would. Null when nobody reads the
+ * run on a surface now: the tool posts its card as in the app.
+ */
+export async function surfaceConnectView(
+  ctx: ToolContext,
+  view: { kind: "connect_ai"; ai: ConnectAiDraft } | { kind: "connect"; app: ConnectDraft },
+): Promise<ToolOutput | null> {
+  const surface = surfaceOn();
+  const reader = surface ? await surfaceReaderOfRun(ctx.db, ctx.orgId, ctx.runId, ctx.channelId) : null;
+  if (!surface || !reader) return null;
+  const grant: ViewGrant = { ...view, targetId: ctx.orgId, orgId: ctx.orgId, ...reader };
+  if (!(await standing(ctx.db, grant))) {
+    return {
+      content:
+        view.kind === "connect"
+          ? `Connecting ${view.app.label} for the whole team is for admins, and they can't. Say so in one line, and offer to ask an admin.`
+          : "They can't open this from there right now. Say so in one line.",
+      isError: true,
+    };
+  }
+  const what =
+    view.kind === "connect_ai"
+      ? "they sign in with their AI plan or add an API key"
+      : view.app.connector === "database"
+        ? "they type the database's connection string"
+        : `they sign in to ${view.app.label}`;
+  return {
+    content: `A button goes with your reply on ${surface.name}: it opens a page of ours for them alone, once, for ${VIEW_OPEN_MS[view.kind] / 60_000} minutes, where ${what}. Nothing typed there passes through you or this chat, and a line here says when it is connected. Say in one line what to tap. Never ask for a key, password or code in the chat.`,
+    data: { surfaceView: grant },
+  };
+}
+
+/**
  * `send_view_link`, the right hand's alone and only where a surface is on: it asks for a link to one page of ours to
  * go out with its reply. Nothing is minted here and the model never reads a link, so none can end up in its words.
  */
@@ -419,7 +525,7 @@ async function askedBefore(
         eq(agentRunSteps.orgId, orgId),
         eq(agentRunSteps.runId, message.agentRunId),
         eq(agentRunSteps.kind, "tool_result"),
-        sql`${agentRunSteps.data}->>'name' = ${SEND_VIEW_LINK_TOOL}`,
+        or(...VIEW_TOOLS.map((name) => sql`${agentRunSteps.data}->>'name' = ${name}`)),
         sql`${agentRunSteps.data}->'data' ? 'surfaceView'`,
         sql`${agentRunSteps.seq} < ${posted}`,
         sql`${agentRunSteps.seq} > coalesce((select max(p.seq) from ${agentRunSteps} p where p.run_id = ${message.agentRunId} and p.kind = 'message' and p.seq < ${posted} and exists (select 1 from ${surfaceDeliveries} d where d.kind = 'reply' and d.message_id = (p.data->>'messageId')::uuid)), -1)`,
@@ -449,17 +555,19 @@ export async function viewLinksOf(
   message: { id: string; agentRunId: string | null },
   link: { id: string; userId: string },
   locale: AppLocale,
-  /** `secrets`: the service shows a secret view (an older one can't read its kind). */
-  options: { secrets?: boolean } = {},
+  /** `secrets`, `pages`: the service shows a secret view, the `PAGE_VIEW_KINDS` (an older one can't read them). */
+  options: { secrets?: boolean; pages?: boolean } = {},
 ): Promise<SurfaceViewLink[]> {
   const asked = (await askedBefore(db, orgId, message)).filter(
     (g) =>
       g.linkId === link.id &&
       g.userId === link.userId &&
       g.orgId === orgId &&
-      (g.kind !== "secret" || options.secrets === true),
+      (g.kind !== "secret" || options.secrets === true) &&
+      (!isPageKind(g.kind) || options.pages === true),
   );
-  const what = (g: ViewGrant) => `${g.kind}:${g.targetId}:${g.draft?.keyName ?? g.draft?.website ?? ""}`;
+  const what = (g: ViewGrant) =>
+    `${g.kind}:${g.targetId}:${g.draft?.keyName ?? g.draft?.website ?? g.app?.connector ?? ""}`;
   const unique = asked.filter((g, i) => asked.findIndex((o) => what(o) === what(g)) === i);
   const out: SurfaceViewLink[] = [];
   for (const { control: _, ...grant } of unique.slice(0, VIEWS_PER_REPLY)) {
@@ -513,6 +621,71 @@ export async function secretViewLinks(
   const grant: ViewGrant = { kind: "secret", targetId: requestId, userId: link.userId, linkId: link.id, orgId };
   const subject = await standing(db, grant);
   return subject ? [await mint(db, grant, viewTitle(locale, subject))] : [];
+}
+
+/**
+ * The approval view for one request, minted now: one link while it waits and the linked person may decide it, none
+ * otherwise.
+ */
+export async function approvalViewLinks(
+  db: Database,
+  orgId: string,
+  link: { id: string; userId: string },
+  approvalId: string,
+  locale: AppLocale,
+): Promise<SurfaceViewLink[]> {
+  const grant: ViewGrant = { kind: "approval", targetId: approvalId, userId: link.userId, linkId: link.id, orgId };
+  const subject = await standing(db, grant);
+  return subject ? [await mint(db, grant, viewTitle(locale, subject))] : [];
+}
+
+/**
+ * For a nudge: a page for each request that waits on the linked person in the workspace (an approval they decide, an
+ * agent's request for a secret), oldest first and at most `VIEWS_PER_REPLY`, so the nudge is answered where it is read.
+ */
+export async function waitingViewLinks(
+  db: Database,
+  orgId: string,
+  link: { id: string; userId: string },
+  locale: AppLocale,
+  options: { secrets: boolean; pages: boolean },
+): Promise<SurfaceViewLink[]> {
+  const kinds = [...(options.pages ? ["approval"] : []), ...(options.secrets ? ["secret_request"] : [])];
+  if (kinds.length === 0) return [];
+  const rows = await db
+    .select({ kind: notifications.kind, groupKey: notifications.groupKey, source: notifications.source })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.orgId, orgId),
+        eq(notifications.userId, link.userId),
+        eq(notifications.waiting, true),
+        isNull(notifications.doneAt),
+        inArray(notifications.kind, kinds),
+      ),
+    )
+    .orderBy(asc(notifications.createdAt))
+    .limit(VIEWS_PER_REPLY * 3);
+  const out: SurfaceViewLink[] = [];
+  for (const row of rows) {
+    if (out.length >= VIEWS_PER_REPLY) break;
+    const approvalId = row.kind === "approval" ? row.source.approvalId : null;
+    const grant: ViewGrant | null =
+      typeof approvalId === "string"
+        ? { kind: "approval", targetId: approvalId, userId: link.userId, linkId: link.id, orgId }
+        : row.kind === "secret_request"
+          ? {
+              kind: "secret",
+              targetId: row.groupKey.slice("secret_request:".length),
+              userId: link.userId,
+              linkId: link.id,
+              orgId,
+            }
+          : null;
+    const subject = grant ? await standing(db, grant).catch(() => null) : null;
+    if (grant && subject) out.push(await mint(db, grant, viewTitle(locale, subject)));
+  }
+  return out;
 }
 
 // ── Opened by the page ────────────────────────────────────────────────────────
@@ -736,4 +909,91 @@ export async function endSurfaceView(db: Executor, secret: string): Promise<bool
     .where(and(eq(verifications.identifier, sessionId(secret)), gt(verifications.expiresAt, new Date())))
     .returning({ id: verifications.id });
   return ended.length > 0;
+}
+
+/** Keeps a change to a page's grant (a sign-in it began) on its session, which closes when it would have. */
+export async function updateViewSession(db: Executor, secret: string, session: SurfaceViewSession): Promise<void> {
+  const { expiresAt: _, subject: __, ...grant } = session;
+  await db
+    .update(verifications)
+    .set({ value: JSON.stringify(grant) })
+    .where(and(eq(verifications.identifier, sessionId(secret)), gt(verifications.expiresAt, new Date())));
+}
+
+const backTo = () => {
+  const surface = surfaceOn();
+  return { surface: surface?.name ?? "", backUrl: surface?.openUrl.replace("{text}", "") ?? "" };
+};
+
+/** The agents' names in the order of their ids. */
+async function agentNames(db: Database, orgId: string, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const rows = await db
+    .select({ id: agents.id, name: agents.name })
+    .from(agents)
+    .where(and(eq(agents.orgId, orgId), inArray(agents.id, ids)));
+  return rows.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)).map((a) => a.name);
+}
+
+/** What a `connect_ai` page shows: the way offered first, what the person may do, and the way back to the chat. */
+export interface SurfaceViewConnectAi {
+  what: ConnectAiDraft["what"];
+  provider: string | null;
+  /** The person may add the workspace's API key (`manage_credentials`). */
+  canKey: boolean;
+  /** The agents that think with a plan once signed in, by name. */
+  agents: string[];
+  surface: string;
+  backUrl: string;
+}
+
+export async function viewConnectAiPage(db: Database, session: SurfaceViewSession): Promise<SurfaceViewConnectAi> {
+  if (session.kind !== "connect_ai") throw new ForbiddenError("This page connects no AI", "view.not_allowed");
+  const membership = await getMembership(db, session.userId, session.orgId);
+  const ai = session.ai ?? { what: null, provider: null, agentIds: [] };
+  return {
+    what: ai.what,
+    provider: ai.provider,
+    canKey: Boolean(membership && can(membership, "manage_credentials")),
+    agents: await agentNames(db, session.orgId, ai.agentIds),
+    ...backTo(),
+  };
+}
+
+/** What a `connect` page shows: the app, whose connection it makes, and the way back to the chat. */
+export interface SurfaceViewConnect {
+  connector: string;
+  label: string;
+  personal: boolean;
+  /** `oauth`: the app's own sign-in; `database`: a connection string typed on the page. */
+  way: "oauth" | "database";
+  surface: string;
+  backUrl: string;
+}
+
+export function viewConnectPage(session: SurfaceViewSession): SurfaceViewConnect {
+  const { app } = session;
+  if (session.kind !== "connect" || !app) throw new ForbiddenError("This page connects no app", "view.not_allowed");
+  return {
+    connector: app.connector,
+    label: app.label,
+    personal: app.personal,
+    way: app.connector === "database" ? "database" : "oauth",
+    ...backTo(),
+  };
+}
+
+/** What an approval page shows: the request as the app's card reads it, the agent that asked, the way back. */
+export interface SurfaceViewApproval {
+  approval: ApprovalView;
+  agent: string | null;
+  surface: string;
+  backUrl: string;
+}
+
+export async function viewApprovalPage(db: Database, session: SurfaceViewSession): Promise<SurfaceViewApproval> {
+  if (session.subject.kind !== "approval") throw new ForbiddenError("This page decides nothing", "view.not_allowed");
+  const { approval } = session.subject;
+  const [agent] = await agentNames(db, session.orgId, [approval.agentId]);
+  return { approval, agent: agent ?? null, ...backTo() };
 }

@@ -2708,7 +2708,10 @@
         "screen": "Scherm van {{name}}",
         "board": "Taken",
         "plan": "Abonnement voor {{org}}",
-        "secret": "Typ {{title}} privé"
+        "secret": "Typ {{title}} privé",
+        "connectAi": "Een AI koppelen",
+        "connect": "{{name}} koppelen",
+        "approval": "Goedkeuren of weigeren: {{title}}"
       },
       "closes": "Sluit om {{time}}",
       "opening": "Pagina wordt geopend",
@@ -2766,6 +2769,52 @@
           "notSaved": "Niet in de Vault opgeslagen."
         },
         "back": "Terug naar {{surface}}"
+      },
+      "connected": {
+        "lead": "Je kunt nu terug naar de chat."
+      },
+      "connectAi": {
+        "lead": "Log in met je AI-abonnement of voeg een API-sleutel toe.",
+        "forAgents": "{{agents}} denkt ermee. Log in met je AI-abonnement of voeg een API-sleutel toe.",
+        "way": "Hoe koppelen",
+        "plan": "Mijn AI-abonnement",
+        "key": "API-sleutel",
+        "claude": "Inloggen met Claude",
+        "chatgpt": "Inloggen met ChatGPT",
+        "claudeOpen": "Claudes inlogpagina openen",
+        "claudeCode": "Plak de code die Claude toont",
+        "codeEmpty": "Plak eerst de code.",
+        "chatgptOpen": "ChatGPT-pagina openen",
+        "chatgptCode": "Typ deze code op de pagina van ChatGPT",
+        "waiting": "Wachten tot het inloggen klaar is",
+        "failed": "Het inloggen is niet afgerond. Probeer het opnieuw.",
+        "provider": "Van wie is de sleutel",
+        "keyLabel": "Sleutel",
+        "keyEmpty": "Plak eerst de sleutel.",
+        "keyNote": "Hij wordt bij de aanbieder gecontroleerd en daarna achter slot bewaard. Hij gaat nooit via de chat.",
+        "done": "AI gekoppeld"
+      },
+      "connect": {
+        "lead": {
+          "personal": "Je eigen koppeling. Je agents gebruiken hem als je erom vraagt.",
+          "team": "Voor het hele team. Agents gebruiken hem binnen hun rechten."
+        },
+        "signIn": "Inloggen bij {{name}}",
+        "finishing": "{{name}} wordt gekoppeld",
+        "failed": "Het inloggen bij {{name}} is niet afgerond. Probeer het opnieuw.",
+        "notYet": "{{name}} is nog niet gekoppeld. Probeer het opnieuw.",
+        "done": "{{name}} gekoppeld",
+        "database": {
+          "lead": "Plak de verbindingsstring. Hij wordt eerst getest en achter slot bewaard. Hij gaat nooit via de chat.",
+          "label": "Verbindingsstring",
+          "empty": "Plak eerst de verbindingsstring.",
+          "connect": "Koppelen"
+        }
+      },
+      "approval": {
+        "lead": "Een agent wacht op je antwoord",
+        "approved": "Goedgekeurd",
+        "refused": "Geweigerd"
       },
       "screen": {
         "hint": "Sleep om te bewegen. Tik om te klikken. Houd vast om te slepen. Twee vingers om te scrollen.",
@@ -20879,6 +20928,7 @@
       "surfacePlanStarted": "{{org}} is klaar.",
       "surfacePlanNoAi": "Koppel in de app een AI aan {{org}} en ik antwoord hier: {{url}}",
       "surfaceSecretSaved": "{{title}} staat in de Vault. De waarde ging nooit via deze chat.",
+      "surfaceConnected": "{{name}} is gekoppeld. Niets wat je daar typte, ging via deze chat.",
       "done": "Klaar.",
       "no_reply": "De AI beëindigde zijn beurt zonder een antwoord te schrijven. Wat hij veranderde staat hieronder. Vraag opnieuw om zijn antwoord.",
       "no_reply_limit": "De AI bereikte zijn uitvoerlimiet voordat hij een antwoord schreef. Wat hij veranderde staat hieronder. Vraag opnieuw om zijn antwoord.",

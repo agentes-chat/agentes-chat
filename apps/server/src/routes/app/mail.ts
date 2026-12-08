@@ -113,6 +113,15 @@ const AccountParams = OrgParams.extend({ accountId: z.uuid() });
 /** Composio's return needs no session. Per address, far above a person connecting mailboxes. */
 const CALLBACK_PER_IP = { limit: 30, windowMs: 10 * 60_000 };
 
+/** What connecting and reading a mailbox takes on this server. */
+export const mailDepsOf = (deps: AppDeps): MailDeps => ({
+  db: deps.db,
+  keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
+  mail: deps.adapters.mail,
+  publicUrl: deps.config.PUBLIC_URL,
+  resolveHost: deps.extras?.resolveHost,
+});
+
 /**
  * People's mailboxes for agents (ADR 0038): the org connects Gmail/Outlook
  * (Composio) or any IMAP mailbox once; each agent gets a level and a policy
@@ -122,13 +131,7 @@ export function mailRoutes(deps: AppDeps, log: Logger) {
   const { db, config, adapters } = deps;
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
-  const mailDeps: MailDeps = {
-    db,
-    keyWrappers: [adapters.keyWrapper, ...adapters.legacyKeyWrappers],
-    mail: adapters.mail,
-    publicUrl: config.PUBLIC_URL,
-    resolveHost: deps.extras?.resolveHost,
-  };
+  const mailDeps = mailDepsOf(deps);
 
   app.openapi(
     createRoute({
@@ -252,9 +255,12 @@ export function mailRoutes(deps: AppDeps, log: Logger) {
       tags,
       summary: "Where Composio sends the person back (browser navigation, no session needed)",
       description:
-        "Reads the connected account, then redirects to the connectors screen with `mail=connected` or `mail=failed`, and `account=<id>`. Started on the onboarding (`from=onboarding`): to `/onboarding` with the same query; on a member's welcome page (`from=welcome`): to `/welcome/<orgId>`. Started in the desktop app (`from=desktop`): to the browser page `/desktop/back` instead, carrying in its fragment the app's link (`agenteschat://desktop/connectors/oauth?org=…&state=mail&code=connected|failed`), which opens the connectors screen in the app's window.",
+        "Reads the connected account, then redirects to the connectors screen with `mail=connected` or `mail=failed`, and `account=<id>`. Started on the onboarding (`from=onboarding`): to `/onboarding` with the same query; on a member's welcome page (`from=welcome`): to `/welcome/<orgId>`; on a connect page of the outside chat (`from=view`): to `/v` with `mail=connected|failed` in its fragment. Started in the desktop app (`from=desktop`): to the browser page `/desktop/back` instead, carrying in its fragment the app's link (`agenteschat://desktop/connectors/oauth?org=…&state=mail&code=connected|failed`), which opens the connectors screen in the app's window.",
       request: {
-        query: z.object({ account: z.uuid(), from: z.enum(["desktop", "onboarding", "welcome"]).optional() }),
+        query: z.object({
+          account: z.uuid(),
+          from: z.enum(["desktop", "onboarding", "welcome", "view"]).optional(),
+        }),
       },
       responses: {
         302: { description: "Back to the web app, or to the desktop app" },
@@ -275,6 +281,8 @@ export function mailRoutes(deps: AppDeps, log: Logger) {
       // The person is in the app's window, which is signed in. This browser may not be.
       if (from === "desktop")
         return c.redirect(desktopBackPage(base, desktopMailRedirect(r?.orgId, r?.ok === true)), 302);
+      // A connect page of the outside chat: its tab, which holds the page, says how it went.
+      if (from === "view") return c.redirect(`${base}/v#mail=${r?.ok ? "connected" : "failed"}`, 302);
       const account = `account=${encodeURIComponent(accountId)}`;
       const mail = `mail=${r?.ok ? "connected" : "failed"}&${account}`;
       // Connected on the way in (ADR 0264 addendum): back to the step it was connected from.

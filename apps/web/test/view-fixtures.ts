@@ -1,8 +1,11 @@
-import type { DesktopStatus } from "@agenteschat/client";
+import type { Approval, DesktopStatus } from "@agenteschat/client";
 import type {
   SurfaceView,
   ViewActor,
+  ViewApproval,
   ViewBoard,
+  ViewConnect,
+  ViewConnectAi,
   ViewScreen,
   ViewSecret,
   ViewTask,
@@ -29,7 +32,13 @@ export const viewOf = (kind: SurfaceView["kind"], over: Partial<SurfaceView> = {
           ? "Plan for Acme"
           : kind === "secret"
             ? "Type OpenAI key privately"
-            : "Tasks",
+            : kind === "connect_ai"
+              ? "Connect an AI"
+              : kind === "connect"
+                ? "Connect Linear"
+                : kind === "approval"
+                  ? "Approve or refuse: Deploy to prod"
+                  : "Tasks",
   agentId: kind === "screen" ? ADA_ID : null,
   agentName: kind === "screen" ? "Ada" : null,
   taskId: kind === "task" ? "00000000-0000-4000-8000-000000000131" : null,
@@ -222,6 +231,55 @@ export const SECRET_FOR_REQUEST: ViewSecret = {
   ...BACK,
 };
 
+/** A connect_ai page offered for Ada and Atlas, to someone who may also add the workspace's key. */
+export const CONNECT_AI: ViewConnectAi = {
+  what: null,
+  provider: null,
+  canKey: true,
+  agents: ["Ada", "Atlas"],
+  ...BACK,
+};
+
+/** A connect page for the team's Linear. */
+export const CONNECT_LINEAR: ViewConnect = {
+  connector: "linear",
+  label: "Linear",
+  personal: false,
+  way: "oauth",
+  ...BACK,
+};
+
+/** A connect page for a database, whose connection string is typed on it. */
+export const CONNECT_DATABASE: ViewConnect = {
+  connector: "database",
+  label: "Postgres",
+  personal: false,
+  way: "database",
+  ...BACK,
+};
+
+/** Ada's request to deploy, waiting on the person, as its approval page shows it. */
+export const APPROVAL: ViewApproval = {
+  approval: {
+    id: "00000000-0000-4000-8000-0000000000b1",
+    agentId: ADA_ID,
+    tool: "deploy_app",
+    scope: "",
+    title: "Deploy to prod",
+    detail: "",
+    params: { target: "prod" },
+    kind: "deploy_app",
+    titleParams: {},
+    status: "pending",
+    why: "The release passed every check.",
+    connector: null,
+    email: null,
+    canDecide: true,
+  } as unknown as Approval,
+  agent: "Ada",
+  ...BACK,
+};
+
 /** The fake server's page for a link: the view, and what it reads. */
 export const viewState = (
   kind: SurfaceView["kind"],
@@ -236,5 +294,8 @@ export const viewState = (
     ? { plan: { orgName: "Acme", held: true, surface: "Example Chat", backUrl: "https://chat.example.com/open?text=" } }
     : {}),
   ...(kind === "secret" ? { secret: SECRET_FOR_VAULT } : {}),
+  ...(kind === "connect_ai" ? { connectAi: CONNECT_AI } : {}),
+  ...(kind === "connect" ? { connect: CONNECT_LINEAR } : {}),
+  ...(kind === "approval" ? { approval: APPROVAL } : {}),
   ...over,
 });

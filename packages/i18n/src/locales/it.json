@@ -2796,7 +2796,10 @@
         "screen": "Schermo di {{name}}",
         "board": "Attività",
         "plan": "Piano per {{org}}",
-        "secret": "Digita {{title}} in privato"
+        "secret": "Digita {{title}} in privato",
+        "connectAi": "Collega un'IA",
+        "connect": "Collega {{name}}",
+        "approval": "Approva o rifiuta: {{title}}"
       },
       "closes": "Si chiude alle {{time}}",
       "opening": "Apertura della pagina",
@@ -2854,6 +2857,52 @@
           "notSaved": "Non è stato salvato nel Vault."
         },
         "back": "Torna a {{surface}}"
+      },
+      "connected": {
+        "lead": "Ora puoi tornare alla chat."
+      },
+      "connectAi": {
+        "lead": "Accedi con il tuo piano IA o aggiungi una chiave API.",
+        "forAgents": "{{agents}} ci penserà. Accedi con il tuo piano IA o aggiungi una chiave API.",
+        "way": "Come collegare",
+        "plan": "Il mio piano IA",
+        "key": "Chiave API",
+        "claude": "Accedi con Claude",
+        "chatgpt": "Accedi con ChatGPT",
+        "claudeOpen": "Apri l'accesso di Claude",
+        "claudeCode": "Incolla il codice che mostra Claude",
+        "codeEmpty": "Prima incolla il codice.",
+        "chatgptOpen": "Apri la pagina di ChatGPT",
+        "chatgptCode": "Scrivi questo codice nella pagina di ChatGPT",
+        "waiting": "In attesa che l'accesso finisca",
+        "failed": "L'accesso non è andato a buon fine. Riprova.",
+        "provider": "Di chi è la chiave",
+        "keyLabel": "Chiave",
+        "keyEmpty": "Prima incolla la chiave.",
+        "keyNote": "Viene verificata con il suo fornitore e poi custodita sotto chiave. Non passa mai dalla chat.",
+        "done": "IA collegata"
+      },
+      "connect": {
+        "lead": {
+          "personal": "La tua connessione. I tuoi agenti la usano quando glielo chiedi.",
+          "team": "Per tutto il team. Gli agenti la usano nei limiti dei loro permessi."
+        },
+        "signIn": "Accedi a {{name}}",
+        "finishing": "Collegamento di {{name}}",
+        "failed": "L'accesso a {{name}} non è andato a buon fine. Riprova.",
+        "notYet": "{{name}} non è ancora collegato. Riprova.",
+        "done": "{{name}} collegato",
+        "database": {
+          "lead": "Incolla la stringa di connessione. Viene prima testata e custodita sotto chiave. Non passa mai dalla chat.",
+          "label": "Stringa di connessione",
+          "empty": "Prima incolla la stringa di connessione.",
+          "connect": "Collega"
+        }
+      },
+      "approval": {
+        "lead": "Un agente aspetta la tua risposta",
+        "approved": "Approvato",
+        "refused": "Rifiutato"
       },
       "screen": {
         "hint": "Trascina per muovere. Tocca per fare clic. Tieni premuto per trascinare. Due dita per scorrere.",
@@ -21467,6 +21516,7 @@
       "surfacePlanStarted": "{{org}} è pronto.",
       "surfacePlanNoAi": "Collega un'IA a {{org}} nell'app e ti rispondo qui: {{url}}",
       "surfaceSecretSaved": "Ho salvato {{title}} nel Vault. Il valore non è mai passato da questa chat.",
+      "surfaceConnected": "{{name}} è collegato. Niente di quello che hai scritto lì è passato da questa chat.",
       "done": "Fatto.",
       "no_reply": "L'IA ha chiuso il suo turno senza scrivere una risposta. Quello che ha cambiato è qui sotto. Chiedile di nuovo la risposta.",
       "no_reply_limit": "L'IA ha raggiunto il suo limite di output prima di scrivere una risposta. Quello che ha cambiato è qui sotto. Chiedile di nuovo la risposta.",
