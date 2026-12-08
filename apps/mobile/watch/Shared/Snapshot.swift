@@ -11,16 +11,124 @@ struct WatchSnapshot: Codable, Equatable {
   var now: [WatchItem]
   var team: [WatchAgent]
   var orgs: [WatchOrg]
+  /// The other people in each workspace, whoever wrote to you first.
+  var people: [WatchPerson] = []
+  /// Your conversations, unread first.
+  var chats: [WatchChat] = []
+
+  enum CodingKeys: String, CodingKey { case v, at, now, team, orgs, people, chats }
 
   static let empty = WatchSnapshot(v: 1, at: 0, now: [], team: [], orgs: [])
 
   var waiting: [WatchItem] { now.filter { $0.isRequest } }
   var working: [WatchItem] { now.filter { !$0.isRequest } }
+
+  func org(_ id: String) -> WatchOrg? { orgs.first { $0.id == id } }
+  /// A workspace's name only matters when there are several.
+  var manyOrgs: Bool { orgs.count > 1 }
+}
+
+extension WatchSnapshot {
+  /// A snapshot kept by an older build has no people or conversations yet: they read as none.
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    v = try c.decode(Int.self, forKey: .v)
+    at = try c.decode(Double.self, forKey: .at)
+    now = try c.decode([WatchItem].self, forKey: .now)
+    team = try c.decode([WatchAgent].self, forKey: .team)
+    orgs = try c.decode([WatchOrg].self, forKey: .orgs)
+    people = try c.decodeIfPresent([WatchPerson].self, forKey: .people) ?? []
+    chats = try c.decodeIfPresent([WatchChat].self, forKey: .chats) ?? []
+  }
 }
 
 struct WatchOrg: Codable, Equatable, Hashable {
   var id: String
   var name: String
+  /// Its logo, an app path read with the session; nil: its initial.
+  var logo: String? = nil
+  /// Its accent ("#rrggbb"), the initial's tile; nil: neutral.
+  var accent: String? = nil
+}
+
+/// Someone else in a workspace: their photo or initial, whether they are here, and what they last wrote you.
+struct WatchPerson: Codable, Equatable, Hashable, Identifiable {
+  var id: String
+  var orgId: String
+  var name: String
+  var photo: String?
+  /// "online", "away", "busy", "out" (of office) or "offline".
+  var presence: String
+  /// What they wrote about what they do, the emoji first.
+  var status: String?
+  /// Your DM with them, once there is one.
+  var dmId: String?
+  var unread: Int
+  /// Their last message to you, while unread.
+  var line: String?
+  var lastAt: Double?
+}
+
+/// A conversation: a channel you are in, or a DM.
+struct WatchChat: Codable, Equatable, Hashable, Identifiable {
+  struct With: Codable, Equatable, Hashable {
+    /// "person" or "agent".
+    var type: String
+    var id: String
+    var look: AgentLook?
+    var photo: String?
+  }
+  struct Last: Codable, Equatable, Hashable {
+    /// Who wrote it; empty when you did.
+    var author: String
+    var mine: Bool
+    var text: String
+    /// "gif", "sticker" or "voice", sent with no words.
+    var media: String?
+    var at: Double
+  }
+  var id: String
+  var orgId: String
+  /// "channel" or "dm".
+  var kind: String
+  var name: String
+  var with: With?
+  var unread: Int
+  var mentions: Int
+  var muted: Bool
+  var last: Last?
+
+  var fresh: Bool { unread > 0 && !muted }
+}
+
+/// A message, as the watch reads a conversation (`GET /api/app/watch/chats/…`).
+struct WatchMessage: Codable, Equatable, Hashable, Identifiable {
+  struct Author: Codable, Equatable, Hashable {
+    /// "person", "agent" or "app".
+    var type: String
+    var id: String?
+    var name: String
+    var look: AgentLook?
+    var photo: String?
+  }
+  var id: String
+  var author: Author
+  var mine: Bool
+  /// Markdown.
+  var text: String
+  var media: String?
+  var files: Int
+  var at: Double
+
+  var date: Date { Date(timeIntervalSince1970: at / 1000) }
+}
+
+struct WatchChatThread: Codable, Equatable {
+  var id: String
+  var orgId: String
+  var kind: String
+  var name: String
+  var messages: [WatchMessage]
 }
 
 struct WatchApproval: Codable, Equatable, Hashable {
@@ -146,10 +254,57 @@ struct WatchAPI {
 
   /// The person's conversation with an agent, opened if it isn't yet.
   func conversation(orgId: String, agentId: String) async throws -> String {
+    try await openDm(orgId: orgId, body: ["agentId": agentId])
+  }
+
+  /// The person's DM with someone else, opened if it isn't yet.
+  func conversation(orgId: String, userId: String) async throws -> String {
+    try await openDm(orgId: orgId, body: ["userId": userId])
+  }
+
+  private func openDm(orgId: String, body: [String: Any]) async throws -> String {
     struct Opened: Decodable { var channelId: String }
-    let data = try await request("/organizations/\(orgId)/dms", method: "POST", body: ["agentId": agentId])
+    let data = try await request("/organizations/\(orgId)/dms", method: "POST", body: body)
     return try JSONDecoder().decode(Opened.self, from: data).channelId
   }
+
+  /// One conversation as the wrist reads it: its latest messages, with who wrote each.
+  func chat(orgId: String, channelId: String) async throws -> WatchChatThread {
+    try JSONDecoder().decode(WatchChatThread.self, from: try await request("/watch/chats/\(orgId)/\(channelId)"))
+  }
+
+  /// Read up to now, as opening it on the phone.
+  func markRead(orgId: String, channelId: String) async throws {
+    _ = try await request("/organizations/\(orgId)/channels/\(channelId)/read", method: "POST", body: [:])
+  }
+
+  /// A photo or a logo. The server's own files (a path, or its own address) go with the session; a sign-in
+  /// provider's photo goes as it is, never with the cookie.
+  func image(_ address: String) async throws -> Data {
+    let clean = String(address.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first ?? "")
+    let ours: Bool
+    let url: URL?
+    if clean.hasPrefix("/"), !clean.hasPrefix("//") {
+      ours = true
+      url = URL(string: session.server + clean)
+    } else {
+      url = URL(string: clean)
+      ours = url.map { $0.scheme == "https" && origin($0) == URL(string: session.server).map(origin) } ?? false
+    }
+    guard let url, url.scheme == "https" || ours else { throw WatchError.server(0) }
+    var req = URLRequest(url: url)
+    if ours {
+      req.setValue(session.cookie, forHTTPHeaderField: "Cookie")
+      req.setValue("mobile", forHTTPHeaderField: "X-Agentes-Client")
+    }
+    let (data, response) = try await Self.urlSession.data(for: req)
+    guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else {
+      throw WatchError.server((response as? HTTPURLResponse)?.statusCode ?? 0)
+    }
+    return data
+  }
+
+  private func origin(_ url: URL) -> String { "\(url.scheme ?? "")://\(url.host ?? ""):\(url.port ?? 0)" }
 
   func send(orgId: String, channelId: String, text: String) async throws -> ChatMessage {
     let data = try await request("/organizations/\(orgId)/channels/\(channelId)/messages", method: "POST", body: ["body": text])

@@ -1,6 +1,8 @@
 import Foundation
+import ImageIO
 import Observation
 import SwiftUI
+import UIKit
 import WatchKit
 import WidgetKit
 
@@ -21,8 +23,20 @@ struct Talk: Equatable {
   var phase: Phase = .idle
 }
 
+/// A conversation open on the wrist: its latest messages, and what you sent that hasn't come back yet.
+struct ChatState: Equatable {
+  var thread: WatchChatThread?
+  /// The last read failed (the messages already there stay).
+  var failed = false
+  /// Sent from the wrist, shown at the end until the conversation has it.
+  var sending: [String] = []
+  var sendFailed = false
+  /// The last message marked read from the wrist.
+  var readUpTo: String?
+}
+
 /// What the app shows and does (ADR 0279): the snapshot, read every few seconds while the app is in front and kept
-/// for the complications; deciding an approval; talking to an agent.
+/// for the complications; deciding an approval; talking to an agent; reading a conversation and answering it.
 @Observable
 @MainActor
 final class WatchStore {
@@ -38,8 +52,15 @@ final class WatchStore {
   /// Shown with sample data (screenshots in a debug build).
   var demo = false
 
+  /// Conversations opened on the wrist, by channel.
+  var chats: [String: ChatState] = [:]
+  /// Photos and logos, by address: drawn at once the next time.
+  var images: [String: UIImage] = [:]
+
   private var poller: Task<Void, Never>?
   private var channels: [String: String] = [:]
+  /// Asked for while a screen draws: kept out of what the screens follow.
+  @ObservationIgnored private var loadingImages: Set<String> = []
 
   init() {
     #if DEBUG
@@ -92,7 +113,7 @@ final class WatchStore {
       let next = try await api.snapshot()
       reachable = true
       loaded = true
-      if next.now != snapshot.now || next.team != snapshot.team || next.orgs != snapshot.orgs {
+      if next != snapshot {
         let before = Set(snapshot.waiting.map(\.id))
         withAnimation(.snappy) { snapshot = next }
         WatchKeychain.snapshot = next
@@ -130,6 +151,109 @@ final class WatchStore {
       Task { await refresh() }
       return true
     } catch {
+      return false
+    }
+  }
+
+  // MARK: Photos and logos
+
+  /// Loads a photo or a logo once; nil until it has come (and when it can't), so the initial shows meanwhile.
+  func image(_ address: String?) -> UIImage? {
+    guard let address, !address.isEmpty else { return nil }
+    if let hit = images[address] { return hit }
+    guard !demo, let api, !loadingImages.contains(address) else { return nil }
+    loadingImages.insert(address)
+    Task {
+      if let data = try? await api.image(address), let image = Self.thumbnail(data, pixels: 120) {
+        images[address] = image
+      }
+    }
+    return nil
+  }
+
+  /// A photo read small (ImageIO): a wrist never draws one bigger than a face.
+  nonisolated static func thumbnail(_ data: Data, pixels: Int) -> UIImage? {
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceThumbnailMaxPixelSize: pixels,
+    ]
+    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+      return UIImage(data: data)
+    }
+    return UIImage(cgImage: image)
+  }
+
+  // MARK: Conversations
+
+  /// Your DM with someone, opened on the server the first time.
+  func dm(with person: WatchPerson) async -> String? {
+    if let id = person.dmId { return id }
+    let key = "\(person.orgId):\(person.id)"
+    if let known = channels[key] { return known }
+    if demo { return "demo:\(person.id)" }
+    guard let api, let id = try? await api.conversation(orgId: person.orgId, userId: person.id) else { return nil }
+    channels[key] = id
+    return id
+  }
+
+  /// Reads a conversation's latest messages; with `markRead` (it is on screen), marks what came read, as the phone does
+  /// while a conversation is open.
+  func loadChat(orgId: String, channelId: String, markRead: Bool = false) async {
+    if demo {
+      #if DEBUG
+        if chats[channelId]?.thread == nil { chats[channelId] = ChatState(thread: Demo.thread(channelId)) }
+      #endif
+      return
+    }
+    guard let api else { return }
+    do {
+      let thread = try await api.chat(orgId: orgId, channelId: channelId)
+      var state = chats[channelId] ?? ChatState()
+      // What was sent leaves the end once the conversation has it.
+      let said = Set(thread.messages.filter(\.mine).map(\.text))
+      state.sending.removeAll { said.contains($0) }
+      state.thread = thread
+      state.failed = false
+      let newest = thread.messages.last?.id
+      let unread = markRead && newest != nil && newest != state.readUpTo
+      if unread { state.readUpTo = newest }
+      if chats[channelId] != state { withAnimation(.snappy) { chats[channelId] = state } }
+      if unread {
+        try? await api.markRead(orgId: orgId, channelId: channelId)
+        if let i = snapshot.chats.firstIndex(where: { $0.id == channelId }) { snapshot.chats[i].unread = 0 }
+        for i in snapshot.people.indices where snapshot.people[i].dmId == channelId {
+          snapshot.people[i].unread = 0
+          snapshot.people[i].line = nil
+        }
+      }
+    } catch {
+      chats[channelId, default: ChatState()].failed = true
+    }
+  }
+
+  /// Answers a conversation from the wrist; true when the server took it.
+  @discardableResult
+  func reply(_ text: String, orgId: String, channelId: String) async -> Bool {
+    let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !words.isEmpty else { return false }
+    withAnimation(.snappy) {
+      chats[channelId, default: ChatState()].sending.append(words)
+      chats[channelId]?.sendFailed = false
+    }
+    if demo { return true }
+    guard let api else { return false }
+    do {
+      _ = try await api.send(orgId: orgId, channelId: channelId, text: words)
+      WKInterfaceDevice.current().play(.click)
+      await loadChat(orgId: orgId, channelId: channelId)
+      return true
+    } catch {
+      withAnimation(.snappy) {
+        chats[channelId]?.sending.removeAll { $0 == words }
+        chats[channelId]?.sendFailed = true
+      }
       return false
     }
   }
