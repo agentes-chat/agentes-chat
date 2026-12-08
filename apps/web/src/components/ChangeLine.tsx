@@ -36,7 +36,7 @@ function ChangeEnd({ p }: { p: Proposal }) {
     <>
       {!text && <SettingChange p={p} />}
       {(text || p.undoable) && (
-        <span className="ag-rc__acts">
+        <span className="ac-acts">
           {text && (
             <Button variant="link" aria-expanded={open} onClick={() => setOpen(!open)}>
               {t("ask.seeChange")}
