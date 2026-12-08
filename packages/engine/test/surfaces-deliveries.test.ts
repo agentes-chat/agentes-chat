@@ -310,6 +310,26 @@ test("the listed view: text, files, a GIF, a question's card with its choices, a
   expect(await listSurfaceDeliveries(deps(), 1)).toHaveLength(1);
 });
 
+test("the listed text names the workspace's people by name, not handle; a name two share keeps its @", async () => {
+  const { id: linkId } = await link();
+  for (const [name, handle] of [
+    ["Nick", "nick"],
+    ["Bea", "bea"],
+    ["bea", "bea-2"],
+  ] as const) {
+    const user = await addMember(f.db, f.org.id, "member", name);
+    await f.db
+      .update(schema.organizationMembers)
+      .set({ handle })
+      .where(and(eq(schema.organizationMembers.orgId, f.org.id), eq(schema.organizationMembers.userId, user.id)));
+  }
+  const run = await runOn(await said("ask Nick", { via: linkId }));
+  const answer = await reply(run, "Pedi ao @nick para abrir o example.com, e à @bea também.");
+  expect(await queueSurfaceDelivery(f.db, f.org.id, answer.id)).toBe(true);
+  const [listed] = await listSurfaceDeliveries(deps(), 50);
+  expect(listed?.text).toBe("Pedi ao Nick para abrir o example.com, e à @bea também.");
+});
+
 test("listed after the link ended: closed as fallback and notified in the app; after the person left: dropped", async () => {
   const view = await link();
   const run = await runOn(await said("hi", { via: view.id }));
