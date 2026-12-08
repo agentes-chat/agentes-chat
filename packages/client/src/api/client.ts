@@ -1315,8 +1315,15 @@ export interface ApiClient {
       orgId: string,
       input: { connector: string; apiKey: string; label?: string; personal?: boolean; serverUrl?: string },
     ): Promise<Connection>;
-    /** Returns the provider URL to open; the server redirects back to `returnTo`. `personal`: the person's own. */
-    startOAuth(orgId: string, connector: string, input: { returnTo: string; personal?: boolean }): Promise<string>;
+    /**
+     * Returns the provider URL to open; the server redirects back to `returnTo`. `personal`: the person's own.
+     * `serverUrl`: the account's own address, for a connector that signs in there (`accountAddress`).
+     */
+    startOAuth(
+      orgId: string,
+      connector: string,
+      input: { returnTo: string; personal?: boolean; serverUrl?: string },
+    ): Promise<string>;
     /** The workspace's Composio calls this month and its cap (any member). */
     composioUsage(orgId: string): Promise<ComposioUsage>;
     /**

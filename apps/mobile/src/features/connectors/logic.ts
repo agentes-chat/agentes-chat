@@ -172,6 +172,8 @@ export type ConnectHow = "signIn" | "key" | "either";
 export function connectHow(def: ConnectorDef): ConnectHow {
   // A vendor's official server: its own sign-in (or a key when it asks for one).
   if (def.kind === "remote_mcp") return "signIn";
+  // Signed in at the account's own address (Zendesk): this server's app or the workspace's own client for it.
+  if (def.accountAddress) return "signIn";
   const signIn = def.oauthConfigured && def.auth.includes("oauth");
   const key = def.auth.includes("api_key");
   return signIn && key ? "either" : signIn ? "signIn" : "key";

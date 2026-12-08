@@ -144,6 +144,10 @@ const CatalogEntry = z
     address: z.enum(["optional", "required"]).optional().openapi({
       description: "A git host at an address of one's own: the connect form asks for it or offers it",
     }),
+    accountAddress: z.literal(true).optional().openapi({
+      description:
+        "Signs in at the account's own address (Zendesk's `https://{subdomain}.zendesk.com`), which `oauth/start` takes as `serverUrl`: with this server's app when `oauthConfigured`, else with the workspace's own OAuth client for that address (`connector-oauth-clients`).",
+    }),
     via: z.literal("composio").optional().openapi({
       description:
         "Connects through Composio (ADR 0107): its page signs in. Unavailable when this server has no `COMPOSIO_API_KEY`.",
@@ -377,6 +381,10 @@ export function connectorRoutes(deps: AppDeps) {
         body: body(
           z.object({
             personal: Personal,
+            serverUrl: z.string().max(300).optional().openapi({
+              description:
+                "The account's own address, for a connector that signs in there (`accountAddress`): `https://acme.zendesk.com`. Missing or not one of the vendor's: a 400 `connector.account_address`. With neither this server's app nor the workspace's own client for it: a 400 `connector.needs_own_client`.",
+            }),
             returnTo: z.string().max(500).optional().openapi({
               description:
                 'Path to land on afterwards; "app:connectors" from the phone app, "desktop:" + the path from the desktop app\'s window (the callback hands the code back to the app, which finishes with `oauth/complete`).',
