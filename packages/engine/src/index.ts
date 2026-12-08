@@ -414,6 +414,7 @@ export * from "./surfaces/inbound";
 export * from "./surfaces/links";
 export * from "./surfaces/nudge";
 export * from "./surfaces/pictures";
+export * from "./surfaces/questions";
 export * from "./surfaces/reactions";
 export * from "./surfaces/relay";
 export * from "./surfaces/turn";
