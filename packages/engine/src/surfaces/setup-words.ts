@@ -1,7 +1,6 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, desc, eq, gt, isNotNull, isNull, schema } from "@agenteschat/db";
 import { describeAction, UNDO_WINDOW_MS } from "../agent-actions";
-import { undoMessageActions } from "../agent-undo";
 import type { ReplyRef } from "../messages";
 import { isRightHand } from "../right-hand";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
@@ -88,6 +87,8 @@ async function undoLast(deps: { pubsub?: PubSub }, ctx: ToolContext): Promise<To
       content: `Nothing is left to undo: Undo lasts ${undoMinutes()} minutes after a change, once. Say so in one line, and offer to change it back if they want.`,
     };
   try {
+    // Loaded here: agent-undo reaches setup-tools and team-proposals, which import this module.
+    const { undoMessageActions } = await import("../agent-undo");
     const result = await undoMessageActions(
       { db: ctx.db, pubsub: deps.pubsub },
       turn.userId,

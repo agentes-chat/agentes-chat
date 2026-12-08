@@ -235,7 +235,13 @@ export function createSkillToolSource(
         isError: true,
       };
     const source = "url" in from ? from.url : "the .zip sent here";
-    const asked = await askedFor(deps.context, ctx, at.person, `Install the skill from ${source}`);
+    const asked = await askedFor(
+      deps.context,
+      ctx,
+      at.person,
+      `Install the skill from ${source}`,
+      "url" in from ? from.url : "",
+    );
     if (asked === "no") return notSaidOnSurface(at.name, "a skill");
     if (asked === "busy") {
       const out = await card();

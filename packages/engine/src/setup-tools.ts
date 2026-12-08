@@ -1266,7 +1266,13 @@ function rightHandInvites(deps: { pubsub?: PubSub; server?: ServerLinks; context
         const onSurface = await surfaceSetup(ctx);
         const roles = resolved.words.roles ? ` (roles: ${resolved.words.roles})` : "";
         const said = onSurface
-          ? await askedFor(deps.context, ctx, person, `Invite ${resolved.words.emails}${roles}`)
+          ? await askedFor(
+              deps.context,
+              ctx,
+              person,
+              `Invite ${resolved.words.emails}${roles}`,
+              resolved.words.emails ?? "",
+            )
           : null;
         if (onSurface && said === "no") return notSaidOnSurface(onSurface.name, "an invitation");
         if (onSurface && said === "yes") {
