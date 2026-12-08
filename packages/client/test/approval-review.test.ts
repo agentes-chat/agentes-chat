@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import type { ApprovalEmail, RunStep } from "../src/index";
-import { approvalEffects, approvalTarget, approvalText, stepsAround } from "../src/lib/approval-review";
+import type { Approval, ApprovalEmail, RunStep } from "../src/index";
+import {
+  approvalDetail,
+  approvalEffects,
+  approvalTarget,
+  approvalText,
+  stepsAround,
+  whereOnCard,
+} from "../src/lib/approval-review";
 
 const email: ApprovalEmail = {
   verb: "send",
@@ -59,9 +66,59 @@ describe("where a request acts", () => {
   });
 });
 
+describe("a request's line under its title", () => {
+  type Line = Pick<Approval, "detail" | "tool" | "params" | "connector" | "email">;
+  const github = (params: Record<string, unknown>): Line => ({
+    tool: "github_update_pull_request",
+    connector: "github",
+    detail: `github.update_pull_request · ${Object.entries(params)
+      .map(([k, v]) => `${k}=${String(v)}`)
+      .join(" · ")}`,
+    params,
+    email: null,
+  });
+
+  test("a connector's says where it acts in words, the card's own rule: the place, else its service's name", () => {
+    const rename = github({ owner: "acme", repo: "loja", pull_number: 131, title: "Corrige o total por região" });
+    expect(approvalDetail(rename, { title: "Renomear o PR #131", service: "GitHub" })).toBe("acme/loja");
+    expect(whereOnCard("acme/loja", "Renomear o PR #131", { kind: "connector", name: "GitHub", logo: true })).toEqual({
+      card: "acme/loja",
+      marked: true,
+    });
+    // A place its title already says, or none: its service's name. A list that draws each one's mark beside it may
+    // leave the name out.
+    expect(approvalDetail(rename, { title: "Renomear o PR #131 em acme/loja", service: "GitHub" })).toBe("GitHub");
+    const goal = { ...github({ month: "2026-12" }), tool: "goal_upsert", connector: "panel" };
+    expect(approvalDetail(goal, { title: "Atualizar a meta", service: "Painel" })).toBe("Painel");
+    expect(approvalDetail(goal)).toBe("");
+  });
+
+  test("never the values it runs with: neither labeled in words nor as the call wrote them", () => {
+    const values = github({ owner: "acme", repo: "loja", pull_number: 131, title: "Corrige o total por região" });
+    for (const line of [approvalDetail(values), approvalDetail(values, { service: "GitHub" })]) {
+      expect(line).not.toContain(": ");
+      expect(line).not.toContain("=");
+      expect(line).not.toContain("131");
+    }
+    // A call whose connection went, from a server the app doesn't know by name: nothing rather than its values.
+    const gone = { ...github({ month: "2026-11" }), detail: "panel.goal_upsert · month=2026-11", connector: null };
+    expect(approvalDetail({ ...gone, tool: "goal_upsert" })).toBe("");
+  });
+
+  test("an email says to whom and its subject; any other tool keeps its own line", () => {
+    expect(approvalDetail({ tool: "send_email", connector: null, detail: "From: x\nTo: y", params: {}, email })).toBe(
+      "ana@acme.com · Re: Question",
+    );
+    const own = (tool: string, detail: string): Line => ({ tool, detail, params: {}, connector: null, email: null });
+    expect(approvalDetail(own("run_code", "import pandas as pd"))).toBe("import pandas as pd");
+    // A text that happens to hold "x=y" after its first word is still a text.
+    expect(approvalDetail(own("post_message", "Deploy · env=prod sai hoje"))).toBe("Deploy · env=prod sai hoje");
+  });
+});
+
 describe("what a request does to the outside", () => {
   const of = (tool: string, scope: string, params: Record<string, unknown> = {}, connector: string | null = null) =>
-    approvalEffects({ tool, scope, params, connector });
+    approvalEffects({ tool, scope, params, connector, title: "Linear: Any" });
 
   test("a send leaves the company for good; a publish leaves it", () => {
     expect(of("send_email", "mail:send")).toEqual({ effect: "external", undo: "irreversible" });
@@ -85,7 +142,7 @@ describe("what a request does to the outside", () => {
   });
 
   test("a read only reads, also through a connector", () => {
-    expect(of("get_issue", "custom:conn-linear:approval", {}, "custom:conn-linear")).toEqual({
+    expect(of("linear_get_issue", "custom:conn-linear:approval", {}, "custom:conn-linear")).toEqual({
       effect: "readsOnly",
       undo: null,
     });

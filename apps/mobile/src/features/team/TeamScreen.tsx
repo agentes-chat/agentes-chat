@@ -19,14 +19,16 @@ import {
   supervisorOf,
 } from "@agenteschat/client/lib/team-views";
 import { useTranslation } from "react-i18next";
-import { RefreshControl, StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Disclosure,
   EmptyState,
   Icon,
+  LIST_AVATAR,
   ListRow,
   PressScale,
+  RefreshControl,
   RoleMark,
   RowPressable,
   SCREEN_X,
@@ -37,6 +39,7 @@ import {
   weights,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { chatHref } from "../links/logic";
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
@@ -237,7 +240,7 @@ function TeamBody({
             <ListRow
               key={s.key}
               divider={i > 0}
-              leading={<Tile icon="members" size={52} />}
+              leading={<Tile icon="members" size={LIST_AVATAR} />}
               title={s.title ?? ""}
               sub={who || t("team.sectors.nobody")}
               subLines={1}
@@ -276,7 +279,8 @@ function OrgChart({
 }) {
   const { t } = useTranslation();
   const c = useColors();
-  const { width } = useWindowDimensions();
+  // The width they lay out in: the readable column on a large screen (ADR 0212), the pane's in a split.
+  const width = useContentWidth() - 2 * useReadableSide();
   const wide = columns.length > 2;
   const column = wide ? SCROLL_COLUMN : Math.floor((width - SCREEN_X * 2 - COLUMN_GAP) / 2);
   const stem = { backgroundColor: c.line2 };
@@ -410,7 +414,8 @@ function ChannelCard({
   const { t } = useTranslation();
   const c = useColors();
   const surface = useSurface();
-  const { width } = useWindowDimensions();
+  // The width they lay out in: the readable column on a large screen (ADR 0212), the pane's in a split.
+  const width = useContentWidth() - 2 * useReadableSide();
   const more = agents.length - CHANNEL_FACES;
   return (
     // A card answers a press as every card of the app: it eases down under the finger (`PressScale`).

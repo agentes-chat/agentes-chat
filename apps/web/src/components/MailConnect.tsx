@@ -41,6 +41,7 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   Field,
   HintLine,
   Icon,
@@ -60,6 +61,7 @@ import { AgentAvatar } from "@/components/AgentAvatar";
 import { ConnectedRow } from "@/components/ConnectedRow";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { offerTaken, RoutineOfferRow, useRoutineOffer, useStartRoutine } from "@/components/ConnectRoutine";
+import { useConnectHere } from "@/components/connect-here";
 import { FlowTitle } from "@/components/FlowTitle";
 import { LoadingList, useStepText } from "@/components/Loading";
 import { MailRulesPanel } from "@/components/MailRules";
@@ -148,7 +150,6 @@ export function MailConnectFlow({
       onOpenChange={(o) => !o && onClose()}
       title={<FlowTitle tile={<MailIcon choice={choice} size="lg" />}>{title}</FlowTitle>}
       closeLabel={t("common.close")}
-      width={620}
       className="cflow"
     >
       <ol className="cflow__steps" aria-label={t("connectFlow.steps")}>
@@ -207,6 +208,7 @@ function OAuthStep({ provider, onClose }: { provider: "gmail" | "outlook"; onClo
   const { t } = useTranslation();
   const { org } = useOrg();
   const { connectComposio } = useMailAction(org.id);
+  const back = useConnectHere().mailBack;
   const company = t(`mail.company.${provider}`);
   return (
     <>
@@ -224,7 +226,7 @@ function OAuthStep({ provider, onClose }: { provider: "gmail" | "outlook"; onClo
           loading={connectComposio.isPending}
           onClick={() =>
             connectComposio.mutate(
-              { provider, desktop: takesConnectorReturn() },
+              { provider, desktop: takesConnectorReturn(), ...(back ? { back } : {}) },
               { onSuccess: (started) => navigateAway(started.redirectUrl) },
             )
           }
@@ -425,12 +427,12 @@ export function ImapStep({
             <span>{t("mail.dedicated")}</span>
           </p>
           {choice === "other" && (
-            <details
+            <Disclosure
+              summary={t("mail.advanced")}
               className="cflow__more"
               open={advanced || custom}
-              onToggle={(e) => setAdvanced((e.currentTarget as HTMLDetailsElement).open)}
+              onOpenChange={setAdvanced}
             >
-              <summary>{t("mail.advanced")}</summary>
               <div className="cflow__key">
                 <Field
                   label={t("mail.username")}
@@ -461,7 +463,7 @@ export function ImapStep({
                   </>
                 )}
               </div>
-            </details>
+            </Disclosure>
           )}
           <MailForWhom />
           {error && (
@@ -609,7 +611,6 @@ export function MailAddressesDialog({ account, onClose }: { account: MailAccount
         <InfoHint name={t("common.about", { label: t("mail.addresses.button") })}>{t("mail.addresses.lead")}</InfoHint>
       }
       closeLabel={t("common.close")}
-      width={520}
     >
       {account && <AddressesDialogBody key={account.id} account={account} onClose={onClose} />}
     </Dialog>
@@ -758,7 +759,9 @@ function WhoStep({
     if (may.gives) return LEVELS;
     return may.removes ? LEVELS.slice(0, LEVELS.indexOf(current(a.id)) + 1) : [current(a.id)];
   };
-  const [who, setWho] = useState<Record<string, Level>>({});
+  // Opened for one agent (the onboarding's, ADR 0264): it may write here from the start, as its work needs drafts.
+  const forAgent = useConnectHere().agentId;
+  const [who, setWho] = useState<Record<string, Level>>(() => (forAgent ? { [forAgent]: "write" } : {}));
   const levelOf = (agentId: string) => who[agentId] ?? current(agentId);
   const levelLabel = (l: Level) => t(`access.level.${l}`);
   const granted = list.filter((a) => levelOf(a.id) !== "none");
@@ -910,14 +913,17 @@ function RulesStep({
       <Locked when={save.isPending}>
         <DialogBody className="cflow__body">
           <p className="muted cflow__text">{t("mail.rulesLead", { name: account.address })}</p>
+          {/* Which agent's rules show: a switch, not a form's choice, so a wrapper keeps the body from filling it. */}
           {agents.length > 1 && (
-            <Segmented
-              size="sm"
-              label={t("mail.rulesAgent")}
-              value={agentId}
-              onValueChange={setAgentId}
-              options={agents.map((a) => ({ value: a.id, label: a.name }))}
-            />
+            <div>
+              <Segmented
+                size="sm"
+                label={t("mail.rulesAgent")}
+                value={agentId}
+                onValueChange={setAgentId}
+                options={agents.map((a) => ({ value: a.id, label: a.name }))}
+              />
+            </div>
           )}
           {agent && (
             <AgentRules
@@ -1092,7 +1098,7 @@ export function MailReconnectDialog({ account, onClose }: { account: MailAccount
       title={t("mail.reconnectTitle", { address: account?.address ?? "" })}
       description={t("mail.reconnectText")}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
     >
       <form
         style={{ display: "contents" }}
@@ -1153,7 +1159,7 @@ export function MailDisconnectDialog({ account, onClose }: { account: MailAccoun
       title={t(theirs ? "connectors.personal.removeTitle" : "connectors.disconnectTitle", { name })}
       description={using > 0 ? t("connectors.disconnectText", { count: using }) : t("connectors.disconnectTextNone")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>

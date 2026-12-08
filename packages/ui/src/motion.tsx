@@ -41,6 +41,8 @@ const sizedByCss = (el: Element) =>
 export function glideHeight(el: HTMLElement, from: number, ms: number = durations.morph): number {
   const running = glides.get(el);
   let start = from;
+  // Read before the cancel, which leaves its time unresolved: a new animation set to that throws (Chromium, WebKit).
+  const at = running?.anim.currentTime ?? null;
   if (running) {
     start = el.getBoundingClientRect().height;
     running.anim.cancel();
@@ -54,7 +56,7 @@ export function glideHeight(el: HTMLElement, from: number, ms: number = duration
   const same = running && Math.abs(running.to - to) < 0.5 ? running : null;
   const base = same ?? { from: start, ms };
   const anim = el.animate(frames(base.from, to), { duration: base.ms, easing: MOVE });
-  if (same) anim.currentTime = same.anim.currentTime;
+  if (same && at !== null) anim.currentTime = at;
   glides.set(el, { anim, from: base.from, to, ms: base.ms });
   const end = () => {
     if (glides.get(el)?.anim === anim) glides.delete(el);
@@ -131,6 +133,12 @@ export function crossFade(el: HTMLElement, old: HTMLElement) {
   out.addEventListener("finish", done);
   out.addEventListener("cancel", done);
 }
+
+/**
+ * A scroll's behaviour: smooth, or at once under reduced motion. A smooth scroll is motion too, and one still under way
+ * leaves the page somewhere else a moment later.
+ */
+export const scrollMotion = (): ScrollBehavior => (prefersReducedMotion() ? "auto" : "smooth");
 
 /** `.ac-arrive`'s place in a sequence: it starts `ms` after the click, one place at a time. */
 export const arriveAfter = (ms: number) => ({ "--arrive-delay": `${ms}ms` }) as CSSProperties;

@@ -26,6 +26,7 @@ import { geminiPersonal, isPlanId, signInProviderOf } from "@agenteschat/client/
 import { AUTO, isAuto, modelOnKey } from "@agenteschat/client/lib/providers";
 import {
   Button,
+  CloseButton,
   cx,
   Dialog,
   DialogBody,
@@ -51,6 +52,7 @@ import { UseOnAgentsDialog } from "@/components/ai/UseOnAgents";
 import { TeamScene, useDawn } from "@/components/arrival/TeamScene";
 import { useConnectAi } from "@/components/connect-ai-context";
 import { ToolOffWayOut } from "@/components/devices/ToolOneClick";
+import { FootNote } from "@/components/FootNote";
 import { useOrg } from "@/components/org-context";
 import { useWidenAsk } from "@/components/ReachLines";
 import { ToolsOffHereNote, useIsThisMac } from "@/components/ThisMac";
@@ -123,7 +125,14 @@ interface Adding {
 const ADD_FIRST: readonly PlanChoice[] = ["claude", "chatgpt", "gemini"];
 const ADD_MORE = PLAN_CHOICES.filter((c) => !ADD_FIRST.includes(c));
 /** The accounts that sign in on their maker's page in the browser (a key's plan takes the key pasted instead). */
-const BROWSER_SIGN_IN: readonly MachineAccountKind[] = ["claude_code", "codex", "antigravity", "cursor", "grok"];
+const BROWSER_SIGN_IN: readonly MachineAccountKind[] = [
+  "claude_code",
+  "codex",
+  "antigravity",
+  "cursor",
+  "grok",
+  "devin",
+];
 
 /**
  * `at`: a screen to open on (a link's): "Mais opções" or "Adicionar conta" past the first one, which "back" leads to;
@@ -973,7 +982,6 @@ function BrainFlow({
             fresh
             {...(provider ? { provider } : {})}
             email={acc?.email}
-            local={view.ownSignIn}
             onAdded={signedIn}
             onUse={signedIn}
             onSigningIn={setSigningIn}
@@ -1065,12 +1073,7 @@ function BrainFlow({
   const rowSaid = (r: BrainRow) => (r.account ? accountInLine(t, r.account) : r.title);
   /** The footer, always the same: a quiet note at its start, the main action at its end. */
   const footer = (o: { note?: ReactNode; icon?: IconName; second?: ReactNode; main?: ReactNode }) => {
-    const note = o.note ? (
-      <span className="ac-iconline">
-        <Icon name={o.icon ?? "info"} />
-        <span>{o.note}</span>
-      </span>
-    ) : null;
+    const note = o.note ? <FootNote icon={o.icon ?? "info"}>{o.note}</FootNote> : null;
     return (
       <DialogFooter
         key={screen}
@@ -1190,7 +1193,6 @@ function BrainFlow({
       onOpenChange={(o) => !o && onClose()}
       title={title}
       closeLabel={t("common.close")}
-      width={520}
       bare
       className="arrival arrival-chat bd"
     >
@@ -1228,15 +1230,7 @@ function BrainFlow({
             </>
           )}
         </TeamScene>
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon="close"
-          className="arrival-hero__close"
-          aria-label={t("common.close")}
-          onClick={onClose}
-        />
+        <CloseButton glass className="arrival-hero__close" onClick={onClose} />
       </div>
       <div className="bd-glide" ref={glide}>
         {/* The screen takes the focus as it comes: named by its title, so a screen reader says where it is (the drawn

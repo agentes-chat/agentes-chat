@@ -36,17 +36,6 @@ test("'Falar com o Theo' hands '@theo ' to that conversation's composer, once", 
   expect(currentComposerRequest()).toBeNull();
 });
 
-test("the agents' talk quoted in a reply: its head on one line, the subject in up to two, the time never cut", () => {
-  const group = readFileSync(join(import.meta.dir, "../../src/features/chat/ConsultGroup.tsx"), "utf8");
-  const quoted = group.slice(group.indexOf("export function ConsultQuote("));
-  // The head: the agent asked and how it went, on one line; the name gives way, the time never.
-  expect(quoted).toContain('name: { fontWeight: "600", flexShrink: 1 },');
-  expect(quoted).toContain("how: { flexShrink: 0 },");
-  expect(quoted).toContain("{`· $" + "{how}`}");
-  // The question's subject in up to two lines under it: what supports a card's title (13 under the names' 15).
-  expect(quoted).toContain('<Text variant="footnote" tone="muted" numberOfLines={2}>');
-});
-
 test("two agents' conversation is a sheet over the one that asked, as the web's dialog", () => {
   const layout = readFileSync(join(import.meta.dir, "../../app/(app)/_layout.tsx"), "utf8");
   expect(layout).toContain('<Sheet.Screen name="consultation/[id]" options={full} />');
@@ -57,6 +46,11 @@ test("two agents' conversation is a sheet over the one that asked, as the web's 
   expect(screen).toContain("consultChoices(items");
   expect(screen).toContain("t(consultChoiceKey(ch.state, ch.item))");
   expect(screen).toContain("<Segmented");
+  // In the look of a conversation of two (the direct conversations', bubbles by default), as the chat it opened from,
+  // with each agent's name and face over its words (a channel's look was lines).
+  expect(screen).toContain("const twoLook = useConversationLook(true);");
+  expect(screen).toContain("const look = useMemo(() => ({ ...twoLook, names: true, faces: true }), [twoLook]);");
+  expect(screen).not.toContain("useConversationLook(false)");
 });
 
 test("the composer names whom it writes to in its placeholder only: no face in an agent's field", () => {
@@ -66,15 +60,16 @@ test("the composer names whom it writes to in its placeholder only: no face in a
   for (const screen of [chatScreenSource(), agentScreen]) expect(screen).not.toMatch(/\bface[=:]\s*[{<]<?AgentFace/);
 });
 
-test("an agent's reply that passes on another agent's words quotes them, and their bubble folds away", () => {
-  const relay = readFileSync(join(import.meta.dir, "../../src/features/chat/RelayQuote.tsx"), "utf8");
-  // The same plate as the pair's quote, opening the two agents' conversation.
-  expect(relay).toContain("style={({ pressed }) => [quote.box,");
-  expect(relay).toContain("router.push(consultationHref(consultation.id, channelId))");
+test("an agent's reply that passes on another agent's words quotes nothing: their bubble folds away", () => {
   const rows = readFileSync(join(import.meta.dir, "../../src/features/chat/screen/useChatRows.ts"), "utf8");
   expect(rows).toContain("relayedAnswers(");
   expect(rows).toContain("relays.relayed.has(m.id)");
+  // Words no message of the asker passes on: the question's talk line in their place, never a message row.
+  expect(rows).toContain("if (standIn) return { ...row, standIn, grouped: false };");
+  expect(rows).toContain("relays.standIns.has(prev.message.id)");
+  const list = readFileSync(join(import.meta.dir, "../../src/features/chat/screen/ChatList.tsx"), "utf8");
+  expect(list).toContain("askerId={item.standIn.agentId}");
   const row = readFileSync(join(import.meta.dir, "../../src/features/chat/MessageRow.tsx"), "utf8");
-  expect(row).toContain("<RelayQuote relay={relay} channelId={m.channelId} />");
-  expect(row).toContain("c.id !== relay?.consultation.id");
+  expect(row).not.toContain("RelayQuote");
+  expect(row).not.toContain("relay?.consultation");
 });

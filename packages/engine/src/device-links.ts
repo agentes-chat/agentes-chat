@@ -16,6 +16,7 @@ import {
   type DeviceStartInput,
   normalizeUserCode,
   startDeviceCode,
+  suggestedName,
   USER_CODE_ALPHABET,
 } from "./machine-device";
 import { sha256Hex } from "./machines";
@@ -55,8 +56,8 @@ export interface ConnectLinkState {
 
 const nowOf = (deps: { now?: () => Date }) => deps.now?.() ?? new Date();
 
-/** Uniform over the unambiguous alphabet, shown as `ABCD-EFGH`. */
-function generateConnectCode() {
+/** Uniform over the unambiguous alphabet, shown as `ABCD-EFGH` (also the typed sign-in code, `auth.ts`). */
+export function generateConnectCode() {
   let code = "";
   for (let i = 0; i < CONNECT_CODE_LENGTH; i++) code += USER_CODE_ALPHABET[randomInt(USER_CODE_ALPHABET.length)];
   return `${code.slice(0, 4)}-${code.slice(4)}`;
@@ -167,6 +168,9 @@ export async function startLinkedDeviceCode(
     .from(machineDeviceCodes)
     .where(eq(machineDeviceCodes.deviceCodeHash, sha256Hex(started.deviceCode)));
   if (!request) throw new Error("device code insert not found");
+  // Only the link's maker lets it join, and connects it: it is named for them.
+  request.name = await suggestedName(deps.db, request, link.createdByUserId);
+  await deps.db.update(machineDeviceCodes).set({ name: request.name }).where(eq(machineDeviceCodes.id, request.id));
   const [claimed] = await deps.db
     .update(machineConnectLinks)
     .set({ usedAt: now, deviceCodeId: request.id })

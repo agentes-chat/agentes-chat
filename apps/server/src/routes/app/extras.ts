@@ -10,11 +10,13 @@ import type {
   LiveDeps,
   LiveDocs,
   LiveImages,
+  LocalSpeech,
   McpConnect,
   ModelGateway,
   ResolveHost,
   RouterDeps,
   SandboxDeps,
+  SiteIcons,
   SpeechSettings,
   StorageDeps,
   StreamBroker,
@@ -34,6 +36,8 @@ export interface AppExtras {
   mcpConnect?: McpConnect;
   /** DNS for the SSRF guard on URLs people type (tests: fake). */
   resolveHost?: ResolveHost;
+  /** Websites' icons (ADR 0278 §9): the engine's own; absent: one made for the routes. */
+  siteIcons?: SiteIcons;
   /** Query embeddings for search (the Model Gateway's `embed`, which records usage). */
   embed?: ModelGateway["embed"];
   /** Context deps (cheap-model calls such as schedule parsing). */
@@ -71,6 +75,8 @@ export interface AppExtras {
   githubApp?: GitHubAppSettings;
   /** Speech engines and what voice messages need (ADR 0100); absent: no voice messages. */
   speech?: SpeechSettings;
+  /** The helper on this computer its owner may set up (`speech-local.ts`); absent: not offered here. */
+  speechLocal?: LocalSpeech | null;
   voice?: VoiceDeps;
   /** Live files (ADR 0196): the documents this process hosts; absent: their routes answer 500. */
   live?: LiveDocs;

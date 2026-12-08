@@ -110,6 +110,7 @@ export function hsvToHex(h: number, s: number, v: number): string;
 export function luminance(hex: string): number;
 export function contrastOf(a: string, b: string): number;
 export function mentionTone(color?: AgentColorName | string, dark?: boolean): { background: string; ink: string };
+export function actionTone(color?: AgentColorName | string | SkyPair): string;
 export function customGradient(hex: string): [string, string];
 export function nearestPreset(color: string): AgentColorName;
 export function pickerStart(color?: string): string;
@@ -144,6 +145,8 @@ export const ACCESSORY_CHECK: Record<string, [string, string]>;
 export const ACCESSORIES: Record<AccessoryName, { ox: number; oy: number; rows: string[] }>;
 export const ACCESSORY_NAMES: ["none", ...AccessoryName[]];
 export const ACCESSORY_REACH: { top: number; left: number; right: number; bottom: number };
+/** How far one accessory reaches above the body, in body fractions (0 for none): room for what sits over it. */
+export function accessoryTop(name?: string): number;
 export function drawAccessory(
   ctx: Ctx2D,
   s: number,

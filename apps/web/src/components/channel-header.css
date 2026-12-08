@@ -5,6 +5,14 @@
   padding-top: 8px;
   padding-bottom: 8px;
 }
+/* A conversation's own header, a channel's or a DM's, stands as tall in both (a DM's face and its line, the glyphs with
+   12 over and under them), so moving between them never moves the conversation, and the column's header beside it
+   (`SideHead`) keeps one height. A panel's header (`.thread-head`) keeps its own. */
+@media (min-width: 761px) {
+  .shell__main--chat > .channel__header:not(.thread-head) {
+    min-height: calc(var(--control-h-md) + 2 * var(--space-3));
+  }
+}
 /* A channel's or a DM's name and the header's glyphs (`.channel__acts`) are an action line: the glyphs share the
    name's row while the name keeps one line there, else they go under it as one group. Glyphs beside a name and its
    line centre on them. */
@@ -55,10 +63,15 @@
   content: "";
   height: 30px;
 }
+/* Its one line decides whether it fits (its size), and on the hidden line it takes the box's width, cut there instead
+   of running past the box's edge: that "…" never shows, only a topic that fits whole does. */
 .channel__head-text .channel__topic > span {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   line-height: 30px;
   white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--muted);
 }
 /* The header's glyphs: 32 boxes 8 apart at every width, the last one's ink on the header's padding line. */
@@ -68,8 +81,8 @@
   align-items: center;
   gap: var(--space-2);
 }
-/* No plate on hover, pressed or open: the icon's own color says it, as Discord's header does. Its target grows to 44
-   past the box, 4 to each side, so two boxes 8 apart never share one (`::after`). */
+/* Hover, pressed or open: the plate every icon button takes, and the icon brightens. Its target grows to 44 past the
+   box, 4 to each side, so two boxes 8 apart never share one (`::after`). */
 .channel__icon.ac-btn {
   position: relative;
   width: var(--control-h-sm);
@@ -88,12 +101,11 @@
 .channel__acts > .channel__icon.ac-btn:last-child {
   margin-right: calc((20px - var(--control-h-sm)) / 2);
 }
-.channel__icon.ac-btn,
 .channel__icon.ac-btn:hover,
 .channel__icon.ac-btn:active,
 .channel__icon.ac-btn[aria-pressed="true"],
 .channel__icon.ac-btn[aria-expanded="true"] {
-  background: none;
+  background: var(--plate);
   box-shadow: none;
 }
 .channel__icon.ac-btn > .ac-icon {

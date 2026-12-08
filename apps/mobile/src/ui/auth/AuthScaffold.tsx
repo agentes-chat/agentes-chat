@@ -1,7 +1,7 @@
 import type { Expression } from "@agenteschat/ui/agent/engine";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { KeyboardAwareScrollView, KeyboardToolbar } from "react-native-keyboard-controller";
 import Animated, { Easing, FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,18 +22,26 @@ const SKY = { normal: 130, low: 88 } as const;
 /** The agent over the sky's bottom edge, its feet on the text below. */
 const AGENT = 96;
 const AGENT_OVERLAP = 8;
-/** The system bar over the keyboard (`KeyboardToolbar`), as tall as the library draws it. */
-export const TOOLBAR_HEIGHT = 42;
+/** The bar over the keyboard (`KeyboardBar`), as tall as the library draws it; none on Android. */
+export const TOOLBAR_HEIGHT = Platform.OS === "ios" ? 42 : 0;
 /** Between a focused field and the keyboard (or the bar over it) when the page scrolls it into view. */
 const FIELD_CLEARANCE = 16;
+/**
+ * A form's drag down that puts the keyboard away: with the finger on iOS ("interactive"); on Android, where React
+ * Native treats "interactive" as "none" and the keyboard stayed up under a scrolled form, as the drag starts.
+ */
+export const DRAG_DISMISS = Platform.OS === "ios" ? "interactive" : "on-drag";
 
 /**
- * The system's bar over the keyboard: ‹ › between a form's fields (`arrows`) and Done, so the keyboard walks the form
- * instead of closing and reopening on each field, and a keyboard with no return key (a number pad) still closes.
- * Outside any keyboard-avoiding view: it follows the keyboard itself, so it is never lifted twice.
+ * iOS's bar over the keyboard: ‹ › between a form's fields (`arrows`) and Done, so the keyboard walks the form instead
+ * of closing and reopening on each field, and a keyboard with no return key (a number pad) still closes. Outside any
+ * keyboard-avoiding view: it follows the keyboard itself, so it is never lifted twice. Android has no bar over its
+ * keyboard: the keyboard's own action key does this there (a field's `returnKeyType` "next" to the next field, "done"
+ * on the last), so nothing is drawn.
  */
 export function KeyboardBar({ arrows = true }: { arrows?: boolean }) {
   const { t } = useTranslation();
+  if (Platform.OS !== "ios") return null;
   return (
     <KeyboardToolbar>
       {arrows ? <KeyboardToolbar.Prev /> : null}
@@ -79,8 +87,9 @@ export interface AuthScaffoldProps {
   /** The sky of this server (day on the Cloud, dusk on a team's own) instead of the app's: where a connection leads. */
   skyHost?: string;
   /**
-   * Several fields on one screen (name, password, a note): the system's bar over the keyboard with ‹ › between them
-   * and Pronto, so the keyboard walks the form instead of closing and reopening on each field.
+   * Several fields on one screen (name, password, a note): on iOS the bar over the keyboard with ‹ › between them and
+   * Pronto, so the keyboard walks the form instead of closing and reopening on each field; on Android the fields' own
+   * return keys do (`KeyboardBar`).
    */
   toolbar?: boolean;
   /**
@@ -129,7 +138,7 @@ export function AuthScaffold({
         extraKeyboardSpace={bar}
         keyboardShouldPersistTaps="handled"
         // A drag down the screen takes the keyboard down with the finger, as the system's own forms do.
-        keyboardDismissMode="interactive"
+        keyboardDismissMode={DRAG_DISMISS}
         contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 16 }}
       >
         <View

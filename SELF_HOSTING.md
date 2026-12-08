@@ -163,7 +163,7 @@ one's container (Caddy or Tailscale), which `docker compose up` alone would leav
    **Connected**.
 2. Install the agentes.chat app.
 3. Point the phone's camera at a QR code for your instance. The setup prints one at the end; in the
-   web app, **Open on your phone** (**Abrir no celular** in Portuguese) in **Settings › Your account**
+   web app, **Open on another device › Phone** (**Abrir em outro dispositivo › Celular** in Portuguese) in **Settings › Your account**
    shows one that also signs you in. Or, on the app's sign-in screen, tap the server line
    (**Server: agentes.chat · Change**, or **Servidor: agentes.chat · Trocar**), then
    **Scan QR code** (**Escanear QR code**), or type the address and tap **Use this server**
@@ -177,6 +177,12 @@ If the app can't reach the server, open the Tailscale app, check that it's conne
 The QR code is a link, `agenteschat://connect?server=<the address, URL-encoded>`, the one the setup
 prints as **App**. The web app's adds `&token=<a one-time sign-in>`, which works once, within 3
 minutes, for whoever scans it: show it to your own phone only.
+
+To sign in on another computer without a password, open **Settings › Your account › Open on another
+device › Computer** on a device where you are signed in (or **Sign in on a computer** in the phone
+app's account page). Type its 8-character code at **Have a code?** on the other computer's sign-in
+page, or open its link there. It works once, within 3 minutes, and shows in your inbox and the
+audit log.
 
 </details>
 
@@ -193,8 +199,9 @@ build isn't notarized by Apple yet and the Windows installer isn't signed, so th
 **System Settings › Privacy & Security › Open Anyway**, right after you try to open it; Windows: **More info ›
 Run anyway**). `/download` shows each step with pictures. Then:
 
-1. On its first screen, under **Sign in to agentes.chat**, click **Use your own server**, then
-   **Connect to my server**.
+1. On its first screen, under **Other ways to use it**, click **Sign in to my company's server**. A
+   server found on this computer or on your tailnet shows on top of that first screen, with its own
+   button.
 2. Type your address (`https://agentes.<your-tailnet>.ts.net`), or click **Use** next to one the app
    found: it looks on this computer and, when Tailscale is connected, on your tailnet. Plain http works
    only for an instance on the same computer (`http://127.0.0.1:…`), which the app then opens at the
@@ -202,15 +209,15 @@ Run anyway**). `/download` shows each step with pictures. Then:
 3. Sign in, as in the browser. The link the setup prints at the end (`agenteschat://connect?…`) does
    steps 1 and 2 for you; the app shows the address in large type and asks before it connects.
 
-**Servers** in the app's Preferences (and its menus) switches between instances; each keeps its own
-sign-in.
+The site's workspace switcher (and the app's menus) switches between instances; each keeps its own
+sign-in. The servers the app opens are also listed in **Settings › This Mac › App settings**.
 
 - **Agents on that computer:** in the instance's onboarding or **Settings › Devices**, click **Use
   this Mac** (**Use this PC** on Windows, **Use this computer** on Linux). The app asks first, in its
   own dialog naming the instance and the organization. Its agents start with commands, the browser and
   Claude Code or Codex when the computer has them, and no folders of yours. Commands are on by
-  default. Turn them off in the app's **Preferences › Tools**, where each workspace on the computer
-  has its own switch. Folders are added in **Preferences › Folders**. The app pairs a computer
+  default. Turn them off in the app's **Settings › This Mac › Folders and tools**, where each workspace
+  on the computer has its own switch. Folders are added there too. The app pairs a computer
   with agentes.chat Cloud the same way. Until you pair it,
   nothing of the computer is used. The app never offers the computer that runs the instance: its agents
   work there through the instance itself (This server as the agents' computer, below).
@@ -223,6 +230,84 @@ your browser or the app's window: the request names the system and, like any req
 another site, carries this instance's address (its `Origin` header) and the browser's IP. The app asks
 agentes.chat for its own updates when it starts and every 6 hours, naming its system and processor (its
 version too, when it installs one). On Linux the AppImage updates itself; a deb downloads the new deb.
+
+</details>
+
+<details>
+<summary><b>Agents use a person's internet</b></summary>
+
+Some sites answer only visitors from their own country, or treat a datacenter address as a robot. When your
+instance runs on a VPS and you use it from the desktop app on your own computer, the agents can open websites
+through that computer's internet instead: your home address and location, as if you opened them yourself.
+
+**Who lends.** Each person's connected computer (the desktop app's **Use this Mac/PC**, or a runner they paired)
+shows **Agents use this computer's internet** on its page in Settings › Devices, in the desktop app's Preferences
+and on the phone. It is on by default; only the person who connected it turns it on, and an admin may turn it off.
+The owners of computers paired before this existed hear it once in the inbox, with **Turn off**. Among the
+computers that lend and are online, those the desktop app runs come first, then the one turned on last carries the
+traffic ("In use now" on its page).
+
+**Who borrows.**
+
+- This server's own computer (This server as the agents' computer, below): its agents' browsers and programs, and
+  the server's own reads of web pages for agents (`web_fetch` and the DuckDuckGo search page).
+- A server: a runner installed from the terminal on Linux (on the VPS itself, or another box in a server room). Its
+  switch starts off, so it borrows with nothing for you to set; one paired before this turns off the next time it
+  connects, unless its owner had turned it on. Turned on, it lends like anyone's computer (after the desktop app's).
+- A computer marked the workspace's whose own switch is off.
+- A person's own computer that doesn't lend doesn't borrow, and a computer that lends never goes out through
+  another, nor through itself.
+
+The borrowing computer's page then says "Agents use the internet of Ana's laptop (Ana)".
+
+**What goes through it.** TCP connections to any port but 25 (mail servers), of agents' browsers and of their
+programs (the commands they run, their coding CLIs and tasks) that use proxy settings, started after it began: the
+runner hands them `HTTPS_PROXY`, `ALL_PROXY` and `NODE_USE_ENV_PROXY=1` toward a proxy of its own on `127.0.0.1`,
+and Chrome its `--proxy-server` flag. Browsers, git over HTTPS, curl and most CLIs follow them; OpenSSH (an SSH
+`git push`), database clients and other programs that ignore them go out the usual way, and so do name lookups and
+all UDP. A lending computer on an app older than this carries ports 80 and 443 alone. Never
+this server's own calls (the database, email, model providers, MCP servers and connectors, updates), never the AI
+CLIs' model and sign-in services (`NO_PROXY`), never private, local or this computer's addresses, and never the
+search service you set (Brave, SearXNG). The lending computer resolves each name itself and refuses non-public
+addresses and its own networks, at most 256 connections at once, with no daily cap. With nothing lending online, a
+refusal or a lending computer that doesn't answer, connections go out the usual way (and stay that way for a
+minute before asking again). A runner that runs with a proxy of its own (`HTTPS_PROXY` in its environment), or
+whose agents run in a network of their own (a `networkLauncher` or `networkMark`), keeps it, and its agents get
+nothing from this.
+
+**Use only this computer's internet.** Under the switch, while it lends, its owner may turn this on (an admin may turn
+it off). Then only that computer carries the workspace's agents' connections, the AI CLIs' services included, and
+nothing goes the usual way: while it is offline the proxy fails every connection, the agents have no internet, their
+coding CLIs can't reach their AI (the run waits for that computer and says why), and `web_fetch` says so. Programs
+that ignore proxy settings still go out their own way: on a self-hosted server it is a preference, not a fence.
+
+**Good to know.**
+
+- The lent bytes pass through your server, between the two computers' connections to it; nothing goes to
+  agentes.chat. Both computers must reach the same server process (one replica, or sticky connections).
+- The proxy settings are cooperative: a program that ignores them goes out its usual way. They are not a security
+  boundary. On a computer where agents run as the computer's own user, any local program can use the runner's
+  proxy (only for public web addresses, through this workspace's lending computer); where each agent is its own
+  user, only that workspace's agents reach it.
+- A computer needs an app new enough: a lending one the agentes.chat desktop app or runner from the version that
+  lends, a borrowing one from the version that borrows; older ones keep their usual way.
+- To stop it, turn the switch off on every computer that lends.
+
+</details>
+
+<details>
+<summary><b>A proxy of your own for agents</b></summary>
+
+Settings › Devices has **Proxy for agents**: an HTTP, HTTPS or SOCKS5 address (`socks5://user:password@host:1080`)
+that every computer's agents use, and each computer's page can set its own, which wins there. It comes first: a
+computer's proxy, else the workspace's, then a person's lent internet, then the usual way. While one is set, agents'
+browsers and programs go through it alone, so a proxy that is down makes their websites fail until it is back or
+removed; nothing falls back to your server's address. **Test** makes one request through it from your server and
+shows the address and country agents come out at. The address is stored encrypted and never shown again (only its
+host and port); the runner keeps it in memory and tells agents' programs only its own `127.0.0.1` proxy, as above,
+with the same `NO_PROXY` list. Agents can also save one from the chat ("use the proxy socks5://… for the browser"):
+their card saves it with one click, and the password is then hidden in that message. The proxy's host must be a
+public address, unless you allowed its range for outbound connections.
 
 </details>
 
@@ -556,56 +641,81 @@ It listens on this computer only (`127.0.0.1`), and answers only at its own addr
 `localhost`, it sends the browser there). To reach it from your phone or a teammate's computer, put it
 on your tailnet with `tailscale serve` (on this computer:
 `tailscale serve --bg --https=443 http://127.0.0.1:4310`) and set `PUBLIC_URL` in `~/.agentes/.env` to
-the `https://…ts.net` address it prints, then start it again. The desktop app does both with one
-switch.
+the `https://…ts.net` address it prints, then start it again. The desktop app does both for you, through
+the Tailscale you installed, or uses an address of your own instead (below).
 
-**From the desktop app** (macOS, Windows and Linux). On its first screen, click **Use your own server**,
-then **Run agentes.chat on this Mac** (this PC on Windows, this computer on Linux). On Windows the folder is
-`%USERPROFILE%\.agentes`. Your name comes from this computer; type
-your email (your team sees it). **Reach it from your phone and teammates** puts it on your tailnet
-(off; you can turn it on later), and **Send anonymous usage statistics** is on (it writes `TELEMETRY`
-in `~/.agentes/.env`). **Start agentes.chat** then prepares the folder and the database (the first time
-takes a little longer), starts it, creates your owner account, makes this computer your agents'
-computer and opens agentes.chat, signed in.
+**From the desktop app** (macOS, Windows and Linux). On its first screen, under **Other ways to use it**,
+click **Run free on this Mac** (this PC on Windows, this computer on Linux). On Windows the folder is
+`%USERPROFILE%\.agentes`. Three steps, all in the app's one window:
+
+1. **Who will be the owner?** Your name and email (your team sees it). **Send anonymous usage
+   statistics** is on (it writes `TELEMETRY` in `~/.agentes/.env`).
+2. **Where will you use it?** Only on this computer, or also on your phone and with your team. You can
+   change it any time in **Settings › This Mac › Server on this Mac**.
+3. **How do the phone and the team get here?** (only with the second) The app carries no network
+   software of its own; pick one:
+   - **Tailscale**, installed from Tailscale's own download page (on a Mac its standalone download: the
+     App Store one can't share). The app reads the Tailscale on this computer; when it is missing or
+     signed out, the step says what to do and waits, with no time limit, until it is connected. Then
+     it shares the server on your tailnet with `tailscale serve` over HTTPS (never Funnel). Already
+     connected, this step is skipped.
+   - **An address of your own**: a tunnel or proxy running on this computer that leads to
+     `http://127.0.0.1:<PORT>` (the step shows the port, with Copy). It must be `https://`, with no
+     path. The app checks that it leads to this very server before and after moving `PUBLIC_URL` to
+     it, and says why when it doesn't (not https, doesn't open, another server, an error).
+
+It then prepares the folder and the database (the first time takes a little longer), starts it,
+creates your owner account, makes this computer your agents' computer and opens agentes.chat, signed
+in; with the phone and the team, it ends with the phone's QR code. The window on this computer always
+opens it at `http://127.0.0.1:<PORT>`, so an outage of Tailscale or of your tunnel never locks you out
+here; the phone, the team and the links the site hands out use the address for people (`PUBLIC_URL`).
 
 - **It runs inside the app.** It starts with the app (Open at login turns on), starts again by itself
   if it stops, and stops when you quit the app (which asks first: nobody can use it until you open the
   app again). Its files come with the app and update with it; the previous version and a copy of the
   database stay in `~/.agentes`, and an update that doesn't answer within 3 minutes goes back to them by
   itself, and stays there until the next version.
+- **Replacing the app by hand** (a new download or package over the old one): quit it first. A new app
+  stops a server an older one left running in `~/.agentes` (one ended without quitting) before it starts
+  its own, and an app replaced in its place while it was open (same file or bundle) restarts on the new
+  version the next time you open it.
 - **Only its own answer counts.** Other programs and accounts on this computer can listen on its port,
   so the app trusts the server only once its own process answers there (it names itself in
   `~/.agentes/server.json`, which only you can write). Until then nothing of yours goes to that port: not
   your sign-in, not this computer's token, not your agents' connections (they pause while it is down).
-  If something else holds the port when it starts, it moves to a free one. With reach on, Tailscale
-  shares it only while it runs.
+  If something else holds the port when it starts, it moves to a free one. With reach on through
+  Tailscale, Tailscale shares it only while it runs.
 - **Agents with Commands on can reach everything on this Mac**, the server's data in `~/.agentes`
-  included. Commands are on by default. Turn them off in the app's **Preferences › Tools**.
+  included. Commands are on by default. Turn them off in the app's **Settings › This Mac › Folders and
+  tools**.
 - **No password:** the app signs you in, and on its sign-in screen **Continue on this Mac** does it again
   whenever your session ends, for as long as your account exists. For a browser on another device, add one in
   **Settings › Your account**, **Add a password**.
 - **When the owner deletes their account** (**Settings › Your account**), it goes for good 7 days later,
   with the workspaces only they were in; before then, signing in and pressing **Restore account** brings it
-  back. After that, with no account left, the app opens its welcome window on the account step to make a new
+  back. After that, with no account left, the app opens its first run on the owner step to make a new
   owner. With other accounts left, **Continue on this Mac** signs no one in, and each person signs in with
   their own email.
-- **Preferences › Servers › agentes.chat on this Mac:** reach (Tailscale needs HTTPS turned on for your
-  tailnet, which **Turn it on** opens; on Linux, connect Tailscale with `sudo tailscale up`, and run
-  `sudo tailscale set --operator=$USER` once), the phone's QR code, usage statistics, **Back up now**
-  (`~/.agentes/backups/agentes-<date>.tar.gz`, with the database, the files and `.env`), Restart, Stop,
-  and **Stop running it here…**, which keeps its data and stops its agents here; **Start it here** there
-  brings both back.
+- **Settings › This Mac › Server on this Mac:** Restart; **Reach from anywhere**, its address for
+  people with Copy and the way it goes, **Change** to pick the other way and **Turn off** (through
+  Tailscale, HTTPS must be on for your tailnet, which **Open Tailscale's page** opens; on Linux, connect
+  Tailscale with `sudo tailscale up`, and run `sudo tailscale set --operator=$USER` once; while
+  something keeps people from it, that row says what and its one fix, and the app checks it every
+  minute); the phone's QR code and inviting your team while people can reach it; the nightly backup
+  and a copy elsewhere; **Back up now** (`~/.agentes/backups/agentes-<date>.tar.gz`, with the database,
+  the files and `.env`), Stop, and **Stop running it here…**, which keeps its data and stops its agents
+  here; **Start it here** there brings both back. Usage statistics are in **App settings**.
 - **Erase and start over…**, beside it: stops it, moves `~/.agentes` whole to
   `~/agentes.chat erased <YYYY-MM-DD>` (a number after it when that name is taken), deletes its agents'
   homes for this computer in `~/.agentes-runner/orgs`, forgets its addresses and their sign-ins in the
-  app, and opens the welcome window for a new setup with a new owner. Its workspaces go for everyone; the
+  app, and opens the first run for a new setup with a new owner. Its workspaces go for everyone; the
   agents' files in `~/agentes` stay. Only for the folder the app made, never a terminal install's.
   To bring it back: quit the app, move a newer `~/.agentes` out of the way, rename the erased folder to
   `~/.agentes`, and set it up on this computer again. It starts with its workspaces and its owner (the
   owner key is in the folder); its agents' homes are gone, so they sign in again.
 - **The Trash removes nothing.** All of the above lives outside the app, so trashing it leaves every folder
   and doesn't stop a running app. To remove it entirely, in this order: turn off **Open at login**
-  (**Preferences › General**), quit the app (**Quit agentes.chat**: on a Mac in the agentes.chat menu or
+  (**Settings › This Mac › App settings**), quit the app (**Quit agentes.chat**: on a Mac in the agentes.chat menu or
   ⌘Q, on Windows and Linux from its icon by the clock; **Quit** if it asks; closing the window only hides
   it), delete the app, stop a server you installed in `~/.agentes` from the terminal with its own
   `~/.agentes/app/<version>/bin/agentes-server service uninstall` (quitting the app doesn't stop it), then
@@ -759,8 +869,12 @@ internet instead, and need it public:
 - Routines started by a GitHub or Sentry webhook (the address the routine shows, `/api/webhooks/…`).
 - Routines started by a webhook of their own (the address on the routine's page, `/api/hooks/…`).
 - A GitHub App's events (`/api/github-app/webhook`): what people write on the pull requests, issues and discussions
-  agents worked on, or that name the app, wakes the agent. Without them agents don't hear GitHub, and the GitHub
-  panel in **Settings → Connectors** checks the installations with GitHub when it opens.
+  agents worked on, or that name the app, wakes the agent at once. Without them (a private network, or an app with no
+  webhook secret) the server reads GitHub every minute instead, on the repositories agents worked on in the last 30
+  days and those of open code sessions (at most 25 per installation): comments, reviews on pull requests agents
+  opened, merges and closes, and items opened naming the app. Mentions of the app on other repositories, a failed
+  check on an agent's branch, discussions and review requests aren't heard then. The GitHub panel in
+  **Settings → Connectors** says so, and checks the installations with GitHub when it opens.
 - Composio's events (`/api/webhooks/composio`, with `COMPOSIO_API_KEY`): new mail for routines, and connector
   accounts that expired.
 - A Telegram bot's messages arrive at `/api/webhooks/telegram/…` when the internet reaches the instance; otherwise the
@@ -862,9 +976,32 @@ OUTBOUND_ALLOW_HOSTS=*.tail1234.ts.net
 Restart the server after changing them. Name the narrowest range and suffix you can: anyone who can make a name
 under an allowed suffix can point it at your network. Every request is checked again when it connects, so a name
 that changes after it was saved can't move it onto an address you didn't allow. Loopback (`127.0.0.1`, `::1`,
-`localhost`), link-local and cloud metadata addresses (`169.254.169.254`, `fd00:ec2::254`, `100.100.100.200`) stay
-refused whatever you set. An address refused for this shows in the server's log as
+`localhost`; a custom MCP server excepted, below), link-local and cloud metadata addresses (`169.254.169.254`,
+`fd00:ec2::254`, `100.100.100.200`) stay refused whatever you set. An address refused for this shows in the server's log as
 `outbound address refused: private network`, with its host. agentes.chat Cloud ignores both settings.
+
+A custom MCP server on a listed host or range may also be plain `http://` (`http://192.168.1.20:8080/mcp`), and so
+may its sign-in. `http://` never reaches a public address, where a key would cross the internet in clear text.
+For an MCP server on this same machine, list it exactly: `localhost` in `OUTBOUND_ALLOW_HOSTS`, or `127.0.0.1`
+or `::1` alone in `OUTBOUND_ALLOW_CIDRS` (a range, even `0.0.0.0/0`, never opens loopback); only custom MCP
+servers get through, nothing else a workspace types. In Docker, `localhost` is the container: list the host's LAN
+address, or `host.docker.internal`, instead. Listing loopback opens every port on this machine, the agentes.chat
+server included, to everyone who can add a custom MCP server (admins, and members where personal connectors are
+allowed; with `ALLOW_SIGNUP=true`, strangers; with the desktop app's server, your own computer), so do it only with
+sign-up closed. A LAN address listed alone is narrower.
+
+**MCP servers on the computer you connected.** An MCP server that runs as a local program (stdio) on a computer
+you connected, or listens on its `localhost`, is never reached by this server. Its agents' Claude Code can load it
+there instead: on the agent's page, **Settings → (its name)'s PC → Use your MCP servers**. Add the server on that
+computer with user scope (`claude mcp add --scope user mytool -- node server.js`; the default local scope holds only
+in the folder where you ran it, never the agent's), then turn it on for the agent. Only whoever connected the
+computer turns a server on; anyone who manages the agent turns it off. Each of its tools asks in the chat as the
+agent's approvals say, and "Always approve" keeps one tool. A program-type server can also get Vault keys, which only
+that server receives, in its own environment. Where agents don't work as their own users, a determined command of an
+agent can still read another process's environment, so give keys there only to agents you trust. It works with a
+saved account too (what the servers read then reaches that account's plan), needs an up-to-date agentes.chat program
+there, and doesn't work where each agent runs as its own user. A project's `.mcp.json` and `.claude/settings*.json`,
+and your own `~/.claude/settings.json`, never load.
 
 **Sign-up.** The first account is allowed unless an owner link or the desktop app's owner key holds
 it (below). After it, with `ALLOW_SIGNUP=false` (the default), only invited people get in: invited by
@@ -906,7 +1043,9 @@ apps, removes the ways to sign in added since the change and clears the password
 one). Nobody can sign up with that address meanwhile. Without email the address changes at once, with no code or link,
 except one a sign-in provider confirmed, which needs email to change.
 
-**Voice messages.** People hold the microphone and send audio; agents read its words, and the audio's words stay hidden until someone opens them on that message. The microphone shows only with a speech engine. As the server's owner, pick a provider and paste its key in **Settings**, or set it in the environment: `ASSEMBLYAI_API_KEY`, `ELEVENLABS_API_KEY`, `SONIOX_API_KEY`, `GROQ_API_KEY`, `OPENAI_SPEECH_API_KEY` or `DEEPINFRA_API_KEY`, with `SPEECH_ENGINES` for the order they are tried. With any of these, the audio goes to that provider to become text. DeepInfra is the cheapest of them, with the same Whisper as Groq. `LOCAL_SPEECH_URL` points at a server of your own that speaks the OpenAI format (Speaches, a local Whisper or Parakeet), and the audio stays with you: `LOCAL_SPEECH_API_KEY` if it asks for a key, and `LOCAL_SPEECH_WARM=on` if it loads its model on demand and can start when someone presses the microphone (`POST <LOCAL_SPEECH_URL>/warm`). Every request to it names the workspace in `X-Agentes-Org`, and one that takes more than half a minute plus twice the recording goes to the next engine. A self-hosted server has no limit on minutes. Engines hear the language in the audio: the app's language goes only to Soniox, as a hint.
+**Voice messages.** People hold the microphone and send audio; agents read its words, and the audio's words stay hidden until someone opens them on that message. The microphone shows with no engine too: a recording then goes as audio people play, and agents are told they can't hear it. As the server's owner, download the speech model to this computer in **Settings › Voice** (below), or pick a provider and paste its key there, or set it in the environment: `ASSEMBLYAI_API_KEY`, `ELEVENLABS_API_KEY`, `SONIOX_API_KEY`, `GROQ_API_KEY`, `OPENAI_SPEECH_API_KEY` or `DEEPINFRA_API_KEY`, with `SPEECH_ENGINES` for the order they are tried. With any of these, the audio goes to that provider to become text. DeepInfra is the cheapest of them, with the same Whisper as Groq. `LOCAL_SPEECH_URL` points at a server of your own that speaks the OpenAI format (Speaches, a local Whisper or Parakeet), and the audio stays with you: `LOCAL_SPEECH_API_KEY` if it asks for a key, and `LOCAL_SPEECH_WARM=on` if it loads its model on demand and can start when someone presses the microphone (`POST <LOCAL_SPEECH_URL>/warm`). Every request to it names the workspace in `X-Agentes-Org`, and one that takes more than half a minute plus twice the recording goes to the next engine. A self-hosted server has no limit on minutes. Engines hear the language in the audio: the app's language goes only to Soniox, as a hint.
+
+**Voice messages on this computer, from Settings.** On a computer with 8 GB of memory and 2 GB free (a container's limit counts), **Settings › Voice › Download and turn on** fetches `agentes-speech` (`tools/speech-helper`, Parakeet and Whisper tiny on sherpa-onnx, about 740 MB) from this project's GitHub release, checks every file's sha256, and runs it on 127.0.0.1 as the `local` engine: no Docker service and no Python. It keeps its files beside `FILES_DIR` (`~/.agentes/speech`, or the `speech-local` volume at `/data/speech`), resumes a stopped download, frees its memory after 10 idle minutes and starts again once if it stops. Its models' licenses are in `tools/speech-helper/NOTICE` (Parakeet: CC BY 4.0).
 
 **Voice messages on this machine.** The `speech` profile runs NVIDIA's Parakeet on this server, as agentes.chat's Cloud does: add `speech` to `COMPOSE_PROFILES` and set `LOCAL_SPEECH_URL=http://speech:8000/v1`, then `docker compose up -d`. The first pull is about 1 GB, its models included; once it has started, it needs no internet, and its network reaches only the app. Parakeet knows 25 European languages and picks the one spoken, once a language guess gives them together at least `SPEECH_LANGUAGE_MIN` (0.7); another language, an unsure guess, a recording it hears no words in, or one that arrives when every worker is taken, goes to the next engine at once, so give it one: `SPEECH_ENGINES=local,deepinfra` with `DEEPINFRA_API_KEY`, for example. Without one, a recording in another language goes out as audio with no words, and a busy server's wait for the job's retries; `SPEECH_LANGUAGE_MIN=0` then gives Parakeet every recording, unsure ones included. By default it takes up to 4 CPUs and 4 GB of memory (`SPEECH_CPUS`, `SPEECH_MEMORY`; Docker refuses more CPUs than the machine has, so set `SPEECH_CPUS=2` on a 2-CPU server), runs 2 recordings at once on 2 threads each (`SPEECH_WORKERS`, `SPEECH_THREADS`) and lets 4 more wait up to 3 seconds each (`SPEECH_QUEUE`, `SPEECH_WAIT_SECONDS`); a short note takes a few seconds. `LOCAL_SPEECH_API_KEY`, when set, is the key both sides use. The service runs `ghcr.io/agentes-chat/speech`, published with each release under the app's tags, and `AGENTES_SPEECH_IMAGE` holds a version; from a checkout, `docker build -t agentes-speech:local deploy/speech` builds it (downloading the models from Hugging Face), with `AGENTES_SPEECH_IMAGE=agentes-speech:local`.
 
@@ -938,7 +1077,8 @@ them the service doesn't show as connectable.
 **Services through Composio (optional).** Google Drive, Google Calendar, Sheets and Docs, Slack,
 Microsoft Teams, OneDrive, HubSpot, Salesforce, Zendesk, Instagram, Facebook Pages, LinkedIn, YouTube,
 Pinterest, Reddit and WhatsApp Business have no server that connects to us directly;
-Asana, Figma, Canva, Intercom, Dropbox and Square have one that doesn't let us in yet. With `COMPOSIO_API_KEY`
+Asana, Figma, Canva, Intercom, Dropbox and Square have one that doesn't let us in yet; Meta Ads has one that takes
+only an app of your own, and goes through Composio first (unless you set its app above). With `COMPOSIO_API_KEY`
 set to the key of a project of yours at https://composio.dev, they connect through it: people sign in on
 Composio's page with Composio's own app (in English, and the service's consent screen says "Composio"),
 with no key to paste. Without it they don't show in **Add connector**, and the ones waiting on their
@@ -1171,8 +1311,8 @@ either way:
 answering, an agent's run that failed, the desktop app's server that won't start) and in **Settings → General**,
 **Send a report** shows a report in full, then sends it to the agentes.chat team only when someone presses **Send**,
 so it goes even with `TELEMETRY=off`. The server posts it as JSON to `PROBLEM_REPORT_URL`
-(`https://telemetry.agentes.chat/v1/problem-report`); the desktop app posts its own (its cover and Preferences →
-Activity) when the server is down or out of reach. Set `PROBLEM_REPORT_URL=off` and the button only copies the
+(`https://telemetry.agentes.chat/v1/problem-report`); the desktop app posts its own (its cover and Settings →
+This Mac → Activity) when the server is down or out of reach. Set `PROBLEM_REPORT_URL=off` and the button only copies the
 report. A report holds:
 
 | Field | What it is |
@@ -1214,6 +1354,14 @@ one, `https://app.agentes.chat/api/desktop/update` (its version and package type
 for its newest version from the browser (Connect a computer, above, says what that request carries).
 The instance itself downloads nothing from agentes.chat.
 
+**Newer releases.** For whoever configures a workspace, **Settings › About** (and the phone's About screen)
+asks GitHub for this repository's releases (`https://api.github.com/repos/agentes-chat/agentes-chat/releases`)
+from the browser or the phone, never from the instance, at most every 6 hours. It carries no cookie and no
+referrer, but, like any request a page makes to another site, it carries this instance's address (its
+`Origin` header) and the browser's IP. A newer release shows there with the upgrade commands (Upgrades, below)
+and, once per release, as a notice. It also says when the program on some of the workspace's computers is
+newer than the instance: those computers keep working, and what's new in them comes with the instance's update.
+
 **Help pages.** The app's help links ("How computers work", "About this computer") open the public docs at
 `https://agentes.chat/docs`, in the reader's language (`/pt/docs`, `/zh/docs`, `/fr/docs`…), the same pages for
 every server. They open in a new tab with no referrer and carry only the page, the language and the section, never
@@ -1237,19 +1385,21 @@ party only when you turn that service on:
 | TypeSafe Jev | `TYPESAFE_API_KEY`, or the key the owner adds in **Settings → AI and usage** (the variable wins). Either way it is your own key, so TypeSafe bills your account; with an OpenRouter key (`sk-or-…`) the same requests go through OpenRouter, which passes them on to TypeSafe and bills your OpenRouter account. | To pick which agent answers a message nobody @mentioned: the channel's name and topic, the message (up to 4,000 characters), recent messages (up to 800 each), and the name, role, description and tools of the channel's agents. To pick an agent's model or the tools it loads: its name, role and instructions (up to 1,500 characters), the message (up to 2,000) and recent messages (up to 400 each). Also the messages and memory items it is asked to judge (a request to stop, a hand-off, a permission change, whether to archive a memory), a long run's task and latest words with the tool calls and the start of the results it may set aside, a mission's commands it is asked to rate with the mission's goal and current step, the names and descriptions of a connector's tools, and, when a message meets no AI connected, that message (up to 4,000 characters), to tell whether it asks to connect one. On agents' computers, what is on the screen it is asked to look at: the page's address, its text and a screenshot. Without it, a small model on one of the organization's API keys picks and judges instead, each person's own plan picks for their own messages on a server that had a workspace before 2026-11-18, and simple rules do the rest. Some memory and tool decisions go back to what they did before Jev, nothing guesses what to connect, and nothing is read from images. |
 | Voyage AI, DeepInfra, OpenAI or another embeddings server | `EMBEDDINGS_PROVIDER=voyage` with `VOYAGE_API_KEY`, or `EMBEDDINGS_PROVIDER=openai` with `EMBEDDINGS_URL` | The text of what `EMBEDDINGS_KINDS` lists (memory items by default) as it is indexed, up to 8,000 characters each, and search queries. The `embeddings` profile keeps them on this machine. Without one, search is full-text only. |
 | Web search for agents | Always on: DuckDuckGo's HTML page with no key, unless `BRAVE_SEARCH_API_KEY` (Brave Search) or `SEARXNG_URL` (your own SearXNG) is set; an agent with a browser on its computer searches there instead (Google, then Bing or DuckDuckGo) | The words an agent searches for (`web_search`). `web_fetch` opens the public pages an agent asks for, from this server: never an internal or private address. |
+| Websites' icons | Always on | Each website whose icon the apps show beside a link, a login or a browser: by its registrable domain alone (`example.com`, never the page), once and then about once a day while people look at it, its own front page and icon files, from this server. Only for a site a person typed or saved, one an agent's search found or its browser opened, or a well-known one (a list built in). For a well-known site that turns the server away, DuckDuckGo's icon service (`icons.duckduckgo.com`) gets its domain instead. The apps load the icons from this server only. Offline, the apps show the site's letter. |
 | Composio | `COMPOSIO_API_KEY` | Gmail and Outlook mailboxes for agents, and the services connected through it (Google Drive, Calendar, Sheets and Docs, Slack, Microsoft Teams, OneDrive, HubSpot, Salesforce, Zendesk, Asana, Figma, Canva, Intercom, Dropbox, Square, Instagram, Facebook, LinkedIn, YouTube, Pinterest, Reddit and WhatsApp Business): Composio holds those connections, and what agents read or write there passes through it, files included. IMAP mailboxes and the other connectors connect directly. |
 | MillionSend or Resend | `MILLIONSEND_API_KEY` | Each email the app sends: recipients, subject and body, links included. `SMTP_URL` uses your own mail server instead. |
 | agentes.chat push relay | A phone signed in to the instance: an Android phone unless `FIREBASE_SERVICE_ACCOUNT` is set, an iPhone unless `APNS_KEY` is, neither when `PUSH_SENDER` is `direct` or `off` | Once, to register the instance: its version. Then, for each push to that phone: its push token (FCM's or Apple's; for an iPhone also the app's bundle id), a title (up to 80 characters), a line of text (up to 180) and what the notification opens (ids of the workspace, conversation or request), which the relay passes to Firebase Cloud Messaging or to Apple without keeping them. |
 | Firebase Cloud Messaging (Google) | An Android phone signed in to the instance (through the relay above, or directly with `FIREBASE_SERVICE_ACCOUNT`) | For each push to that phone: its FCM token, the title, the line of text and what the notification opens. Directly, also a request signed with the service account's key, for an access token. |
 | Apple Push Notification service | An iPhone signed in to the instance (through the relay above, or directly with `APNS_KEY`) | For each push to that iPhone: its device token, the app's bundle id, the title, the line of text and what the notification opens. Directly, each request also carries a token signed with the APNs key. |
 | Your browser's push service (Google, Mozilla, Apple, Microsoft) | Someone turns on **Notifications in this browser** (`WEB_PUSH=off` hides it) | For each push to that browser: the notification encrypted to that browser (RFC 8291), which the push service can't read, the instance's public key, and a contact for the instance: `PUBLIC_URL` when it is a public https address, else the `EMAIL_FROM` address, else agentes.chat's site. |
-| A Sentry-compatible server you choose | `SENTRY_DSN`, `SENTRY_WEB_DSN`, `SENTRY_MOBILE_DSN` | Error reports, below. |
+| A Sentry-compatible server you choose | `SENTRY_DSN`, `SENTRY_WEB_DSN`, `SENTRY_DESKTOP_DSN`, `SENTRY_MOBILE_DSN` | Error reports, below. |
 | Tailscale | `COMPOSE_PROFILES=tailscale`, or the desktop app's **Reach it from your phone and teammates** | Its coordination server keeps the server's name, tailnet addresses and public keys, as for any device in your tailnet. Connections are encrypted end to end (WireGuard), through Tailscale's relays when no direct path exists; with Funnel, visitors' connections pass through Tailscale's servers, still encrypted to this server. The HTTPS certificate comes from Let's Encrypt, which publishes the server's name in the public Certificate Transparency log. |
 
 **Error reports (optional).** With `SENTRY_DSN` (a project's DSN on a Sentry-compatible server), the
 server reports its unexpected errors: crashes, requests that fail with a 500, background jobs that fail,
 socket handlers that fail, and a boot that fails. With `SENTRY_WEB_DSN`, the web app and the desktop app
-report theirs, and a page that breaks shows the code of its report. The phone app reports its own to
+report theirs, and a page that breaks shows the code of its report; with `SENTRY_DESKTOP_DSN`, the desktop app
+reports to a project of its own. The phone app reports its own to
 `SENTRY_MOBILE_DSN`, else to `SENTRY_WEB_DSN`, including a view of an agent's screen that never opens. A report holds the error and its
 stack, the version (`APP_VERSION`, else the server's own), `SENTRY_ENVIRONMENT`, the route as a pattern
 (`/api/app/organizations/:orgId/channels`), the request id, the HTTP method and status, a job's kind and
@@ -1301,8 +1451,9 @@ There are two ways to set the app up:
   `GITHUB_APP_CLIENT_SECRET` and, with a webhook, `GITHUB_APP_WEBHOOK_SECRET`. Register it with:
   - Callback URL `{PUBLIC_URL}/api/app/github-app/callback`, with **Request user authorization (OAuth) during
     installation** on.
-  - Webhook URL `{PUBLIC_URL}/api/github-app/webhook`, optional: without it, agents don't hear what happens on
-    GitHub, and the GitHub panel checks the installations with GitHub when it opens. Subscribe it to Issues, Issue
+  - Webhook URL `{PUBLIC_URL}/api/github-app/webhook`, optional: without it, the server reads GitHub every minute
+    on the repositories agents worked on (see "What needs a public URL"), and the GitHub panel checks the
+    installations with GitHub when it opens. Subscribe it to Issues, Issue
     comment, Pull request, Pull request review, Pull request review comment, Pull request review thread, Discussion,
     Discussion comment and Check run (an app made from Settings has them; one made before shows its owner which to
     tick, with its page on GitHub).
@@ -1369,7 +1520,7 @@ no commands) and `--no-service`.
 That computer runs the commands agents execute, the browser they drive (the computer's own Google
 Chrome, which must be installed there: get it from google.com/chrome; it keeps itself up to date, and
 each agent uses a profile of its own, never yours), and Claude Code, Codex, Cursor's, OpenCode's, xAI's Grok
-Build or Google's Antigravity CLI when an agent thinks with a subscription signed in there (OpenCode's free models need no sign-in at all).
+Build, Google's Antigravity CLI or Cognition's Devin CLI when an agent thinks with a subscription signed in there (OpenCode's free models need no sign-in at all).
 Install the ones you want on that computer, as the user that runs the runner: Cursor's with
 `curl https://cursor.com/install -fsS | bash` (it lands in `~/.local/bin`, which the runner looks in
 even when its service's PATH lacks it), OpenCode's with `npm install -g opencode-ai@1.19.5`, Grok Build with
@@ -1379,7 +1530,10 @@ bubblewrap, `sudo apt install -y bubblewrap`, or Grok Build refuses to start and
 Antigravity CLI with
 `curl -fsSL https://antigravity.google/cli/install.sh | bash` (`agy` in `~/.local/bin`; Gemini accounts sign in on Linux
 and macOS computers, not Windows yet, each in a folder of its own (on a Mac, with a keychain of its own there), and a personal Google plan used this way is against Google's terms for
-consumer plans: Gemini Enterprise or an API key avoids that). A runner in system mode (each agent
+consumer plans: Gemini Enterprise or an API key avoids that), and the Devin CLI with
+`curl -fsSL https://cli.devin.ai/install.sh | bash` (`devin` in `~/.local/bin`; the installer ends with Devin's own
+setup, which you may skip; Devin accounts sign in on Linux and macOS computers, each in a folder of its own, and think
+with the models of the person's Devin plan, ADR 0253). A runner in system mode (each agent
 its own system user) needs the CLI where every agent's user can run it, not in one user's home: install it
 under a shared folder and link it into `/usr/local/bin`, for example
 `sudo env HOME=/opt/cursor sh -c 'curl https://cursor.com/install -fsS | bash'`, then
@@ -1390,15 +1544,18 @@ extracted to `/usr/local/bin/opencode`; Grok Build with
 `sudo chmod -R a+rX /opt/grok` and `sudo ln -sf /opt/grok/.local/bin/grok /usr/local/bin/grok`. Grok's installer
 also makes `~/.local/bin/agent`, Cursor's name: where both are installed, link Cursor's `agent` last. The Antigravity
 CLI the same way: `sudo env HOME=/opt/agy sh -c 'curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --skip-path'`,
-then `sudo chmod -R a+rX /opt/agy` and `sudo ln -sf /opt/agy/.local/bin/agy /usr/local/bin/agy`.
+then `sudo chmod -R a+rX /opt/agy` and `sudo ln -sf /opt/agy/.local/bin/agy /usr/local/bin/agy`. The Devin CLI too:
+`sudo env HOME=/opt/devin sh -c 'curl -fsSL https://cli.devin.ai/install.sh | bash'`, then
+`sudo chmod -R a+rX /opt/devin` and `sudo ln -sf /opt/devin/.local/bin/devin /usr/local/bin/devin`; there a Devin
+account signs in once per agent.
 One installed in root's own `~/.local/bin` there, or anywhere else an agent's user can't run it, is out of the
 agents' reach: the computer checks each CLI as its agents' users and the apps say so, with the line that installs it
 for all of them or an Install button. Where no agent reaches a copy at all, the runner installs its own pinned build
 for them once an account of that CLI is on the computer (in `/opt/agentes-runner/clis`, linked from `/usr/local/bin`
-unless something is already there). Agents never use a sign-in made in a terminal: Gemini, Grok and the other plans
+unless something is already there). Agents never use a sign-in made in a terminal: Gemini, Grok, Devin and the other plans
 sign in from the apps (Settings, AI and usage), once for all of their owner's agents.
 Commands run as the user that runs the runner, so give it a dedicated user or a VM.
-`agentes-runner tools disable commands` (or `claude`, `codex`, `cursor`, `opencode`, `grok` or `antigravity`) turns a capability off on that
+`agentes-runner tools disable commands` (or `claude`, `codex`, `cursor`, `opencode`, `grok`, `antigravity` or `devin`) turns a capability off on that
 computer, and `agentes-runner folders allow <path>` shares a folder besides the agents' own.
 
 Ubuntu 24.04 and later block unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns = 1`),
@@ -1908,8 +2065,8 @@ on its own.
 Migrations run when the new version starts, so that is the whole upgrade for a small instance. The
 compose file runs `ghcr.io/agentes-chat/agentes:latest`, the latest release, for amd64 and arm64;
 `:1.2.3` and `:1.2` tags exist alongside it, and `:edge` is built from every push to `main` that
-passes CI. To hold a version, set `AGENTES_IMAGE` in `.env` to a version tag or a digest
-(`ghcr.io/agentes-chat/agentes@sha256:…`), and keep that version's compose file. This prints the digest you have:
+passes CI, which also tags it `:sha-<full commit>`. To hold a version, set `AGENTES_IMAGE` in `.env`
+to a version tag or a digest (`ghcr.io/agentes-chat/agentes@sha256:…`), and keep that version's compose file. This prints the digest you have:
 
 ```sh
 docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/agentes-chat/agentes:latest

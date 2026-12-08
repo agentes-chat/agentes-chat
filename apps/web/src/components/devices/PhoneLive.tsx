@@ -71,6 +71,7 @@ export function PhoneLive({ phone: p, host }: { phone: PhoneDevice; host: string
   useEffect(() => {
     if (!p.mayUse || away) return;
     let done = false;
+    let pictured = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     // A new stream (control taken, given back) shows nothing of its own until its first picture: an iPhone's test
     // helper starts in several seconds, and input before then would go nowhere.
@@ -91,6 +92,7 @@ export function PhoneLive({ phone: p, host }: { phone: PhoneDevice; host: string
             }
             canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
             attempts.current = 0;
+            pictured = true;
             setShown(true);
             setView("live");
           }
@@ -104,7 +106,9 @@ export function PhoneLive({ phone: p, host }: { phone: PhoneDevice; host: string
     socket.onclose = (ev) => {
       if (done) return;
       socketRef.current = null;
-      const next = phoneCloseState(ev.code, (ev as { reason?: string }).reason ?? "");
+      const next = phoneCloseState(ev.code, (ev as { reason?: string }).reason ?? "", {
+        opening: mode === "control" && !pictured,
+      });
       // A watcher meets these only when the phone itself can't be used: opening again at once would loop.
       if (next.control && mode === "control") {
         toast.show(
@@ -203,7 +207,6 @@ export function PhoneLive({ phone: p, host }: { phone: PhoneDevice; host: string
     <Card aria-labelledby="dv-screen-title">
       <CardHeader
         id="dv-screen-title"
-        icon="phone"
         title={t("devices.screen.title")}
         hint={mode === "control" ? { name: t("devices.screen.title"), text: t("devices.screen.yoursHint") } : undefined}
         action={
@@ -213,7 +216,6 @@ export function PhoneLive({ phone: p, host }: { phone: PhoneDevice; host: string
               size="sm"
               variant="ghost"
               iconOnly
-              icon={full ? "fullscreenExit" : "fullscreen"}
               aria-label={full ? t("devices.screen.fullExit") : t("common.fullScreen")}
               onClick={toggleFull}
               disabled={!shown}

@@ -65,6 +65,8 @@ export const strings: Partial<PushStrings> = {
   deviceJoinRequestBody: "Tik om toe te laten of te weigeren.",
   waitingTitle: "Er wacht iets op je",
   openBody: "Tik om te openen.",
+  cutBody: "Gestopt voordat het klaar was. Vraag het opnieuw om verder te gaan.",
+  movedBody: "Dit duurt even, dus ik ga op de achtergrond verder.",
   sentGif: "Heeft een GIF gestuurd",
   sentSticker: "Heeft een sticker gestuurd",
   sentVoice: "Heeft een spraakbericht gestuurd",
@@ -82,6 +84,8 @@ export const strings: Partial<PushStrings> = {
   deviceAccessTitle: (a, p, d) =>
     p ? `${a} (voor ${p}) vraagt om je ${d} te gebruiken` : `${a} vraagt om je ${d} te gebruiken`,
   deviceAccessBody: "Tik om één keer of altijd toe te staan, of om nee te zeggen.",
+  talkRequestTitle: (p, a) => `${p} wil met ${a} praten`,
+  talkRequestBody: "Sta het deze keer toe, altijd, of nu niet.",
   deviceToolTitle: (a, d) => `${a} vraagt je een tool aan te zetten op je ${d}`,
   deviceToolBody: "Tik om hem met één klik aan te zetten.",
   deviceCliTitle: (a, d) => `${a} vraagt je een programma te installeren op je ${d}`,
@@ -89,11 +93,13 @@ export const strings: Partial<PushStrings> = {
   deviceFolderTitle: (a, f, d) => (f ? `${a} vraagt om ${f} op je ${d}` : `${a} vraagt om een map op je ${d}`),
   deviceFolderBody: "Sta het toe in de app op die computer.",
   adminAskTitle: (a, what, l) =>
-    what === "channel_agent"
-      ? `${a} vraagt je een agent toe te voegen aan #${l}`
-      : what === "create_agents"
-        ? `${a} vraagt om agents te mogen maken`
-        : `${a} vraagt je de ${l}-webhook voor routines in te stellen`,
+    what === "voice"
+      ? `${a} vraagt je spraakberichten aan te zetten`
+      : what === "channel_agent"
+        ? `${a} vraagt je een agent toe te voegen aan #${l}`
+        : what === "create_agents"
+          ? `${a} vraagt om agents te mogen maken`
+          : `${a} vraagt je de ${l}-webhook voor routines in te stellen`,
   deviceWaitingTitle: (p, d) => `De agent van ${p} wacht op je ${d}`,
   deviceWaitingBody: "Hij begint zodra die terug is.",
   teamWeekReady: "De week van je team staat klaar",

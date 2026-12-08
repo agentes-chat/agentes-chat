@@ -3,6 +3,7 @@ import { brandLook } from "@agenteschat/client/lib/brand-look";
 import { personalAllowed } from "@agenteschat/client/lib/connected";
 import { connectorDescription, connectorName, scopeText } from "@agenteschat/client/lib/scopes";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -20,10 +21,10 @@ import {
   SideScroll,
   SkeletonList,
   Text,
+  useFontScale,
   useTheme,
 } from "@/ui";
-import { CoverParallax, useCoverScroll } from "@/ui/cover";
-import { router } from "@/ui/navigation";
+import { CoverBarBackdrop, CoverParallax, useCoverScroll } from "@/ui/cover";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory } from "../shared/hooks";
@@ -32,7 +33,7 @@ import { SheetHostProvider } from "../shared/SheetHost";
 import { BrandArt } from "./BrandArt";
 import { openConnection } from "./ConnectionScreen";
 import { ConnectorIcon } from "./ConnectorIcon";
-import { openService, ShelfRow, useGallery } from "./ConnectorsScreen";
+import { openCategory, openService, ShelfRow, useGallery } from "./ConnectorsScreen";
 import { ConnectSheet } from "./ConnectSheet";
 import { capabilityLines, categoryIcon, connectionOf, galleryTiles, relatedServices, serviceFacts } from "./logic";
 
@@ -42,6 +43,8 @@ const SKY = 300;
 const MARK = 100;
 /** One column of the facts that slide sideways. */
 const FACT = 108;
+/** The height of a fact's icon or number at the default text size; it grows with the text. */
+const FACT_VALUE = 26;
 
 /**
  * A service of the catalog on a page of its own, pushed from its row in Conectores (or a category's, a search's, its
@@ -127,8 +130,10 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
   const users = (existing?.agentIds ?? []).filter((a) => dir.agentById.has(a));
   const connect = () => sheet.open(<ConnectSheet def={def} personal={personal} fromPage />);
   // The art moves with the page as every cover does: slower as it scrolls up, stretched into a pull down (never a
-  // still band that leaves the page's gray above it).
+  // still band that leaves the page's gray above it). Once the art has gone from under the bar, the bar becomes its
+  // own: the system draws that on iOS 26, the page elsewhere (`CoverBarBackdrop`), as on You and an agent's page.
   const { y, onScroll } = useCoverScroll();
+  const headerHeight = useHeaderHeight();
 
   return (
     <View style={[styles.fill, { backgroundColor: c.grouped }]}>
@@ -290,16 +295,13 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
             onOpen={(d) => openService(d.id, personal)}
             {...(def.category
               ? {
-                  onAll: () =>
-                    router.push({
-                      pathname: "/connectors/category",
-                      params: { c: def.category, ...(personal ? { personal: "1" } : {}) },
-                    }),
+                  onAll: () => openCategory(def.category ?? "", personal),
                 }
               : {})}
           />
         ) : null}
       </Animated.ScrollView>
+      <CoverBarBackdrop y={y} from={SKY - headerHeight - 24} to={SKY - headerHeight} height={headerHeight} />
     </View>
   );
 }
@@ -319,6 +321,8 @@ function Fact({
   divider?: boolean;
 }) {
   const { colors: c } = useTheme();
+  // The number grows with the text size: its box with it, so it never runs over the caption above or below.
+  const valueHeight = FACT_VALUE * useFontScale();
   return (
     <View
       style={[styles.fact, divider && [styles.factLine, { borderLeftColor: c.separator }]]}
@@ -328,7 +332,7 @@ function Fact({
       <Text variant="caption" tone="faint" numberOfLines={1}>
         {label}
       </Text>
-      <View style={styles.factValue}>
+      <View style={[styles.factValue, { height: valueHeight }]}>
         {value ? (
           <Text variant="title2" tone="muted">
             {value}
@@ -369,7 +373,7 @@ const styles = StyleSheet.create({
   },
   fact: { width: FACT, alignItems: "center", gap: 3, paddingHorizontal: 4 },
   factLine: { borderLeftWidth: StyleSheet.hairlineWidth },
-  factValue: { height: 26, alignItems: "center", justifyContent: "center" },
+  factValue: { alignItems: "center", justifyContent: "center" },
   // The grouped lists at the screen's sides, under the strip.
   groups: { paddingHorizontal: 16, paddingTop: 10 },
 });

@@ -47,6 +47,8 @@ export const words: EmailWords = {
     ],
     more: (n) => `ほか${n}件`,
     what: "agentes.chat は、人と AI エージェントが一緒に働く場所です。",
+    arrive:
+      "参加すると、自分のエージェントを作ります。あなたの AI が、いちばん時間を取られている作業を見つけて、それを任せるエージェントを提案します。",
     noteFrom: (inviter, note) => [{ b: inviter ? `${inviter}: ` : "メッセージ: " }, `「${note}」`],
     button: "招待を承諾",
     small: "招待の有効期限は7日間です。このメールアドレスで承諾してください。",
@@ -587,6 +589,63 @@ export const words: EmailWords = {
       why: () =>
         "agentes.chatのこのワークスペースはあなたのものであるため、このメールをお送りしています。このお知らせは2回だけです。",
     },
+    picked: {
+      first: {
+        subject: "最初のエージェントの準備ができました",
+        preheader: "AI がどこから始めるかを見つけました。あとは採用するだけです。",
+        headline: "最初のエージェントの準備ができました",
+        body: (ai, agent, _feminine, role, today) => [
+          `${ai ?? "AI"} がどこから始めるかを見つけました。`,
+          { b: agent },
+          ...(role ? [`（${role}）`] : []),
+          today > 0 ? `が、今日すぐに${today}件の成果を出せます。` : "が待っています。",
+          "あとは採用するだけです。",
+        ],
+        button: "チームを採用する",
+        personal: { subject: "最初のエージェントの準備ができました", button: "エージェントを採用する" },
+      },
+      later: {
+        subject: (today) =>
+          today > 1
+            ? `最初の${today}件の成果がまだ始まっていません`
+            : today === 1
+              ? "最初の成果がまだ始まっていません"
+              : "最初のエージェントがまだ始まっていません",
+        preheader: "今日採用すれば、今日から仕事が始まります。",
+        headline: (today) =>
+          today > 1
+            ? `最初の${today}件の成果がまだ始まっていません`
+            : today === 1
+              ? "最初の成果がまだ始まっていません"
+              : "最初のエージェントがまだ始まっていません",
+        body: (agent, _feminine, today, org) =>
+          today > 0
+            ? [{ b: agent }, "が", { b: org }, "で初日に届けるもの："]
+            : [{ b: agent }, "は、", { b: org }, "のプランが始まるのを待っています。"],
+        start: (agent) => ["今日採用すれば、", { b: agent }, "は今日から始めます。"],
+        button: "チームを採用する",
+        personal: {
+          body: (agent, _feminine, today) =>
+            today > 0 ? [{ b: agent }, "が初日に届けるもの："] : [{ b: agent }, "は、プランが始まるのを待っています。"],
+          button: "エージェントを採用する",
+        },
+      },
+    },
+  },
+  githubLinked: {
+    subject: "agentes.chat アカウントに GitHub アカウントが連携されました",
+    preheader: "心当たりがなければ、7 日間は連携を解除できます。",
+    headline: "GitHub アカウントが連携されました",
+    body: (login, day, time) => [
+      "GitHub アカウント ",
+      { b: login },
+      `が ${day} ${time} にあなたのアカウントに連携されました。このアカウントの GitHub 上のコメントで、あなたとしてエージェントが動き出します。`,
+    ],
+    notYou:
+      "心当たりがない場合は、7 日以内にボタンを押してください。GitHub アカウントの連携が解除され、あなたのアカウントのすべてのセッションがサインアウトされます。",
+    button: "自分ではありません",
+    small: "ご自身で連携した場合は、何もする必要はありません。",
+    why: "agentes.chat アカウントに GitHub アカウントが連携されたため、このメールをお送りしています。",
   },
   surface: {
     linked: {
@@ -615,27 +674,21 @@ export const words: EmailWords = {
       why: (surface) => `${surface} が agentes.chat アカウントに連携されていたため、このメールをお送りしています。`,
       picture: "スマートフォンからは外れたアシスタント",
     },
-    pinReset: {
-      subject: (surface) => `${surface} の PIN を設定`,
-      preheader: "チャットアプリから操作を承認するための PIN を設定してください。",
-      headline: (surface) => `${surface} の PIN を設定`,
-      body: (surface) =>
-        `${surface} から操作を承認するときに使う PIN を設定するためのリンクが依頼されました。ご本人の場合は、このボタンで開くページで設定してください。`,
-      button: "PIN を設定",
+    request: {
+      subject: (surface) => `${surface} を agentes.chat アカウントに連携するリクエストが届きました`,
+      preheader: "たった今ご自身で依頼した場合にのみ、アプリで確認してください。",
+      headline: (surface) => `${surface} をアカウントに連携しますか？`,
+      body: (surface, display) => [
+        { b: display },
+        `（${surface}）が、あなたとしてアシスタントと話せるよう依頼しました。`,
+      ],
+      onlyYou: (surface) =>
+        `ご自身であり、いま ${surface} を開いている場合にのみ確認してください。そちらのチャットに 2 桁の数字が表示されています。アプリでその数字を入力すると連携されます。`,
+      button: "アプリを開いて確認",
       small:
-        "このリンクは 1 時間以内に 1 回だけ使えます。心当たりがなければ、このメールは無視してください。何も変わりません。",
-      why: (surface) => `${surface} が agentes.chat アカウントに連携されているため、このメールをお送りしています。`,
-    },
-    pinLocked: {
-      subject: (surface) => `${surface} の PIN がロックされました`,
-      preheader: "PIN が 3 回続けて間違っていました。チャットアプリからの承認は一時停止中です。",
-      headline: (surface) => `${surface} の PIN がロックされました`,
-      body: (surface, time) =>
-        `${surface} から操作を承認しようとして、間違った PIN が 3 回続けて入力されました。${surface} からの承認は ${time}の間、停止されます。`,
-      lockedFor: ["15 分", "1 時間", "24 時間"],
-      small: (surface) =>
-        `ご本人の場合は、しばらくしてからもう一度お試しください。心当たりがない場合は、通知設定で ${surface} の連携を解除してください。そこから誰も承認できなくなります。`,
-      button: "通知設定を開く",
+        "このリクエストは 10 分間有効で、入力できるのは 1 回だけです。心当たりがなければ、このメールは無視してください。何も連携されません。",
+      why: (surface) =>
+        `${surface} でどなたかが agentes.chat アカウントの連携を依頼したため、このメールをお送りしています。`,
     },
   },
   supportReply: {

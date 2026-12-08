@@ -41,6 +41,7 @@ export {
   EventPillText,
 } from "./EventPill";
 export { CLICK_IN, FADE_IN, FADE_OUT, RISE_IN } from "./entrances";
+export { FAB_MARGIN, FAB_ROOM, FAB_SIZE, Fab, type FabProps } from "./Fab";
 export { type Fact, FactStrip } from "./FactStrip";
 export { type FilterItem, Filters, type FiltersProps } from "./Filters";
 export {
@@ -69,10 +70,11 @@ export {
   HeaderCapsule,
   type HeaderMenuItem,
   type SFSymbolName,
+  SheetClose,
   useHeaderActionOptions,
 } from "./headerActions";
 export { Icon, type IconName, type IconProps, type IconWeight } from "./Icon";
-export { ICON_BUTTON_SIZE, IconButton, type IconButtonProps, usePlateEdge } from "./IconButton";
+export { ICON_BUTTON_SIZE, IconButton, type IconButtonProps } from "./IconButton";
 export { IconTile } from "./IconTile";
 export { InfoHint, type InfoHintOptions } from "./InfoHint";
 export { ICON_NAMES } from "./icons.data";
@@ -107,10 +109,12 @@ export { PRESS_IN, PRESS_OUT, PressScale, type PressScaleProps, ROW_PRESS_DELAY 
 export { ProviderLogo, type ProviderLogoProps, ProviderQuad, ProviderStack } from "./ProviderLogo";
 export { PULL_TINT, PullOrbit } from "./PullOrbit";
 export { type BadgePresence, badgeCell } from "./presence-badge";
+export { RefreshControl } from "./RefreshControl";
 export { RoleMark } from "./RoleMark";
 export { Row, type RowProps } from "./Row";
 export { ROW_CARD_INSET, RowAction } from "./RowAction";
 export { CheckMark, Disclosure, MenuMark, ROW_MARK } from "./RowMarks";
+export { RowMenu, type RowMenuItem, type RowMenuProps } from "./RowMenu";
 export { ROW_OUT_MS, RowPressable, type RowPressableProps } from "./RowPressable";
 export { type Corners, corners, insetCorners, RADIUS } from "./radius";
 export {
@@ -143,7 +147,7 @@ export { SheetBar, type SheetBarProps } from "./SheetBar";
 export { SheetScreen, type SheetScreenProps } from "./SheetScreen";
 export { SheetSurface } from "./SheetSurface";
 export { SideScroll, type SideScrollProps } from "./SideScroll";
-export { SkeletonList, SkeletonOver, SkeletonRow, useFirstLoad, usePulse } from "./Skeleton";
+export { Refreshing, SkeletonList, SkeletonOver, SkeletonRow, useFirstLoad, usePulse } from "./Skeleton";
 export { type SwipeAction, SwipeRow } from "./SwipeRow";
 export { searchCancelVisible, searchShowsResults } from "./searchMode";
 export { Tag } from "./Tag";
@@ -177,4 +181,11 @@ export {
   weights,
 } from "./theme";
 export { BAR_TITLE_FROM, BAR_TITLE_TO, TITLE_GONE, titleSnap } from "./title-snap";
+export {
+  AfterTransition,
+  TRANSITION_MAX_MS,
+  useRevealCount,
+  useScreenRows,
+  useTransitionDone,
+} from "./transition";
 export { CHROME_MAX_SCALE, countStyle, type TypeStyle, typeScale } from "./type-scale";

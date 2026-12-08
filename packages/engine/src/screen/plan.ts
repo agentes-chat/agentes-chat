@@ -350,6 +350,8 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
   const before = deps.before ?? screen;
   let stopped: PlanReport["stopped"];
   let dismissedOnce = false;
+  /** The step just run typed at a bare point found on the image: where the text went isn't known. */
+  let typedAtSpot = false;
 
   const look = async () => {
     screen = await deps.surface.observe();
@@ -477,6 +479,9 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
       return;
     }
     const deadline = now() + ms;
+    // What changed since the judge last looked goes to it: on a long page it may be far from the condition's words.
+    // Since the wait began would keep growing on a busy page and crowd out the lines that answer the condition.
+    let since = screen;
     let checked: string | null = null;
     let failures = 0;
     for (;;) {
@@ -489,13 +494,17 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
         }
         // The judge only looks again when the screen changed.
         const digest = screenDigest(current);
+        since ??= current;
         if (until && digest !== checked) {
+          const changes = diffObservations(since, current);
           const r = await onImage(
-            await checkCondition({ ...ids, condition: until, observation: current }),
+            await checkCondition({ ...ids, condition: until, observation: current, changes }),
             until,
             current,
+            changes,
           );
           checked = digest;
+          since = current;
           if (r.met === true) {
             report.note = `"${until}" is true`;
             return;
@@ -696,6 +705,7 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
     }
     if (!out.ok) throw new ActFailed(out.error);
     describe(found);
+    typedAtSpot = (step.do === "fill" || step.do === "type") && found.some((f) => "x" in f.at);
     if (out.typed) report.typed = out.typed;
     await lookAfter(out.observation);
   }
@@ -708,6 +718,17 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
       if (deps.signal?.aborted) throw new Stop("stopped");
       const held = await deps.hold?.();
       if (held) throw new Stop(held);
+      const afterSpot = typedAtSpot;
+      // A wait, a read or more typing with no target leaves the text where it went.
+      if (step.do !== "wait" && step.do !== "read" && !(step.do === "type" && !step.target?.trim())) {
+        typedAtSpot = false;
+      }
+      // A search typed at a point can land in a chat's message box: Enter would send it there.
+      if (afterSpot && step.do === "press" && /enter|return/i.test(step.key ?? "")) {
+        throw new Stop(
+          `the text before went into a spot found only on the ${noun} image, not a named field: read the ${noun} to check where it went, then press ${step.key?.trim()} in its own step`,
+        );
+      }
       const prior: ScreenObservation | null = screen;
       await runStep(step, report);
       // The action went through; what follows only checks it.

@@ -11,6 +11,7 @@ import type { Judge } from "./judge";
 import type { MachineHub } from "./machine-hub";
 import { notifyAgentHold, notifyOrgStanding, resolveAgentHold } from "./notification-producers";
 import { enqueue } from "./outbox";
+import { productEvent, productEventsOn } from "./product-events";
 import { RIGHT_HAND } from "./right-hand";
 import { unlinkAllFor } from "./surfaces/links";
 import { isAgentesCloud } from "./telemetry";
@@ -261,6 +262,17 @@ export const heldOrg = sql<boolean>`(${organizations.standing} = 'suspended' or 
 /** A workspace that waits for its first plan: a person owns one at a time (ADR 0079 §2). */
 export const waitsForPlan = (s: WorkspaceStanding) => isBillingHold(s) && s.reason === "payment" && !s.deletionDueAt;
 
+/**
+ * `workRefusal`, sparing a workspace that only waits for its first plan: its onboarding connects the person's own AI
+ * app and takes the first agents it proposes before Checkout (ADR 0119 addendum of 2026-11-26, ADR 0264). Every other
+ * refusal stands: a suspension, a deletion, an unpaid or ended plan, any hold that isn't billing's.
+ */
+export function workRefusalBeforePlan(
+  standing: WorkspaceStanding | undefined,
+): OrgPausedError | OrgDeletingError | null {
+  return standing && waitsForPlan(standing) ? null : workRefusal(standing);
+}
+
 /** A workspace's standing, cached 5 s per process. An unknown id reads as active: what needs the row fails on its own. */
 export async function orgStanding(db: Executor, orgId: string): Promise<WorkspaceStanding> {
   return (await caches.standing.getOrLoad(`${orgId}:`, async () => {
@@ -367,8 +379,15 @@ export async function setOrgStanding(
 export const TEAM_HELLO_JOB = "team.hello";
 
 /**
+ * Looks whether a workspace's first deliveries can fire now (`fireFirstDeliveries` in first-delivery.ts, ADR 0264
+ * addendum). Kept here beside the hello so lifting a billing hold queues it without importing the onboarding.
+ */
+export const FIRST_DELIVERY_JOB = "first_delivery.check";
+
+/**
  * Puts the billing service's hold on a workspace, moves it to another code, or lifts it (`null`), through the same
- * write as `setOrgStanding`. Lifting the first plan's hold queues the team's hello. A suspension or any other hold is never replaced nor lifted from here: `applied` false,
+ * write as `setOrgStanding`. Lifting the first plan's hold queues the team's hello; lifting any of them looks at the
+ * first deliveries waiting (`FIRST_DELIVERY_JOB`). A suspension or any other hold is never replaced nor lifted from here: `applied` false,
  * as when it is already so. Null when there is no such workspace.
  */
 export async function setBillingHold(
@@ -388,6 +407,9 @@ export async function setBillingHold(
         payload: { how: "paid" },
         dedupeKey: `${TEAM_HELLO_JOB}:${orgId}`,
       });
+    // The work its people's first deliveries waited for can start now (the first plan, above all): looked at at once,
+    // not at the sweep's next turn.
+    if (written && hold === null) await enqueue(tx, { orgId, kind: FIRST_DELIVERY_JOB, payload: {}, maxAttempts: 3 });
     return { before, written };
   });
   if (!done) return null;
@@ -395,6 +417,16 @@ export async function setBillingHold(
   // A first plan is a start, not a return: the person paying just saw it, and nobody else is in yet to tell.
   const firstPlan = hold === null && done.before.reason === "payment";
   await standingWritten(deps, orgId, done.written, { notify: !firstPlan });
+  // Product analytics: the workspace's first plan, under the owner who made it (the billing service is who lifts it).
+  if (firstPlan && productEventsOn()) {
+    const [owner] = await deps.db
+      .select({ userId: schema.organizationMembers.userId })
+      .from(schema.organizationMembers)
+      .where(and(eq(schema.organizationMembers.orgId, orgId), eq(schema.organizationMembers.role, "owner")))
+      .orderBy(schema.organizationMembers.createdAt)
+      .limit(1);
+    await productEvent(deps.db, { orgId, userId: owner?.userId, event: "plan_started", once: orgId });
+  }
   return { applied: true, standing: done.written.after };
 }
 

@@ -20,6 +20,7 @@ import {
   listSkills,
   NotFoundError,
   parseSkillMarkdown,
+  proposeSkillRewrite,
   publishAgentsChanged,
   reopenSkillUpdate,
   restoreSkill,
@@ -30,6 +31,7 @@ import {
   type SkillDeps,
   saveDraftedSkill,
   saveSkill,
+  saveSkillText,
   setAgentLearnsSkills,
   setAgentSkills,
   setSkillAgentsImprove,
@@ -574,7 +576,11 @@ export function skillRoutes(deps: AppDeps) {
   });
 
   const unavailable = () =>
-    new ValidationError("No AI model can write skills on this server.", "skill.draft_unavailable");
+    new ValidationError(
+      "This server has no AI set up to write skills: connect a plan or an API key.",
+      "skill.draft_no_ai",
+    );
+  const plans = () => deps.extras?.sandbox?.machines?.hub;
   app.openapi(
     createRoute({
       method: "post",
@@ -583,7 +589,7 @@ export function skillRoutes(deps: AppDeps) {
       security,
       summary: "Write a skill from a person's words (nothing saved)",
       description:
-        "The workspace's summary model writes a skill (name, title, line, when to use, steps, icon) from how the person says the task is done, or makes `change` to `draft`. It says which apps it uses that the chosen agents don't have yet.",
+        "A model writes a skill (name, title, line, when to use, steps, icon) from how the person says the task is done, or makes `change` to `draft`: the workspace's summary model, else any model a workspace key reaches (the chosen agents' own included), else a plan: the person's own, else one the chosen agents think with. It says which apps it uses that the chosen agents don't have yet. 400 `skill.draft_no_ai`: no key and no plan online to write it; `skill.draft_unavailable`: each plan was busy with a turn; `skill.draft_plan_failed`: each plan failed to answer.",
       request: {
         params: OrgParams,
         body: body(
@@ -603,7 +609,8 @@ export function skillRoutes(deps: AppDeps) {
     async (c) => {
       const context = deps.extras?.context;
       if (!context) throw unavailable();
-      return c.json(await draftSkill(context, c.get("user").id, c.req.valid("param").orgId, c.req.valid("json")), 200);
+      const { orgId } = c.req.valid("param");
+      return c.json(await draftSkill(context, c.get("user").id, orgId, c.req.valid("json"), plans()), 200);
     },
   );
   app.openapi(
@@ -661,9 +668,76 @@ export function skillRoutes(deps: AppDeps) {
       if (!context) throw unavailable();
       const { orgId, skillId } = c.req.valid("param");
       return c.json(
-        await rewriteSkill(context, skills(), c.get("user").id, orgId, skillId, c.req.valid("json").words),
+        await rewriteSkill(context, skills(), c.get("user").id, orgId, skillId, c.req.valid("json").words, plans()),
         200,
       );
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/skills/{skillId}/proposal",
+      tags,
+      security,
+      summary: "A change to a skill written as the person asks in words, to read before applying (nothing is saved)",
+      request: { params: SkillParams, body: body(z.object({ words: z.string().min(1).max(2000) })) },
+      responses: {
+        200: json(
+          z.object({
+            description: z.string(),
+            body: z.string(),
+            version: z.number().int().openapi({ description: "The version it was written on." }),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const context = deps.extras?.context;
+      if (!context) throw unavailable();
+      const { orgId, skillId } = c.req.valid("param");
+      return c.json(
+        await proposeSkillRewrite(
+          context,
+          skills(),
+          c.get("user").id,
+          orgId,
+          skillId,
+          c.req.valid("json").words,
+          plans(),
+        ),
+        200,
+      );
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/skills/{skillId}/text",
+      tags,
+      security,
+      summary: "A skill's new text as a new version, with undo (refused with 409 when it changed past `version`)",
+      request: {
+        params: SkillParams,
+        body: body(
+          z.object({
+            description: z.string().max(1024),
+            body: z.string().max(200_000),
+            version: z.number().int().min(1),
+            words: z
+              .string()
+              .max(2000)
+              .optional()
+              .openapi({ description: "What the person asked, when this is a proposal they applied." }),
+          }),
+        ),
+      },
+      responses: { 200: json(SkillDetail), ...errors },
+    }),
+    async (c) => {
+      const { orgId, skillId } = c.req.valid("param");
+      return c.json(await saveSkillText(skills(), c.get("user").id, orgId, skillId, c.req.valid("json")), 200);
     },
   );
 

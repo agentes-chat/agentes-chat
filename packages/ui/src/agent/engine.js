@@ -157,6 +157,17 @@ export function mentionTone(color, dark = false) {
 }
 
 /**
+ * An agent's own fill for its main action on a request card ("Approve", "Share"): the deep tone of its sky's gradient,
+ * pushed toward black in 5% steps until white words on it pass WCAG AA (4.5:1). The same in both themes.
+ */
+export function actionTone(color) {
+  const [, deep] = gradientOf(color);
+  let tone = deep;
+  for (let k = 0.05; k <= 1 && contrastOf(tone, "#ffffff") < 4.5; k += 0.05) tone = mixHex(deep, "#000000", k);
+  return tone;
+}
+
+/**
  * A custom color's [top, bottom], built like the presets: the bottom is the color itself, its lightness held
  * between graphite's and a level where the white eyes and text still read (luminance ≤ 0.28, about 3:1 against
  * white, which also keeps it off a dark theme's background); the top is the same hue 26 points lighter.
@@ -748,6 +759,16 @@ export const ACCESSORY_NAMES = ["none", ...Object.keys(ACCESSORIES)];
 
 /** How far an accessory reaches past the body, in body fractions: room to leave around a drawn agent. */
 export const ACCESSORY_REACH = { top: 9 / 16, left: 1 / 16, right: 2 / 16, bottom: 7 / 16 };
+
+/**
+ * How far one accessory reaches above the body, in body fractions, with the row the head's parallax may lift it (as
+ * `ACCESSORY_REACH.top` leaves for the tallest): 0 for none or one that stays on the body. Whatever sits over a drawn
+ * agent (a bubble it says) starts above it, so a cap or a headset is never under it.
+ */
+export function accessoryTop(name) {
+  const a = ACCESSORIES[name];
+  return a && a.oy < 0 ? (1 - a.oy) / 16 : 0;
+}
 
 /**
  * Draws an accessory on a body of side `s` in the body's own space (inside

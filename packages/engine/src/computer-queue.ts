@@ -11,13 +11,14 @@ import {
   type SQL,
   schema,
   sql,
+  tryXactLock,
 } from "@agenteschat/db";
 import { managesAgentSql, ownsAgentSql } from "./audience";
 import type { BrainPlan } from "./brains/select";
 import { TtlCache } from "./cache";
 import { NotFoundError } from "./errors";
 import { publishOrgEvent } from "./events";
-import { getMachine, shownMoving } from "./machines";
+import { getMachine, type ShownMaintenance, shownMaintenance, shownMoving } from "./machines";
 import { requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { runState } from "./run-state";
@@ -240,7 +241,9 @@ export async function roomGate(
   const rank = place.rank === 2 && place.since < now - ROOM_RANK_AGE_MS ? 1 : place.rank;
   let clear = false;
   const behind = await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`room:${machineId}`}))`);
+    // Another run is at this computer's gate now: look again soon rather than hold a connection waiting for it.
+    if (!(await tryXactLock(tx, `room:${machineId}`)))
+      return { retryAt: now + ROOM_BEHIND_RETRY_MS, cause: "line" as const };
     const [ahead] = await tx
       .select({ id: agentRuns.id })
       .from(agentRuns)
@@ -256,8 +259,8 @@ export async function roomGate(
       .limit(1);
     if (ahead) return { retryAt: now + ROOM_BEHIND_RETRY_MS, cause: "line" as const };
     if (signIn) {
-      if (!ownSignIn(signIn.key))
-        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`sign-in:${signIn.key}`}))`);
+      if (!ownSignIn(signIn.key) && !(await tryXactLock(tx, `sign-in:${signIn.key}`)))
+        return { retryAt: now + ROOM_BEHIND_RETRY_MS, cause: "sign_in" as const };
       const [taken] = await tx
         .select({ n: sql<number>`count(*)::int` })
         .from(agentRuns)
@@ -373,8 +376,10 @@ export interface QueueWaiting extends QueueAccess {
 export interface ComputerQueue {
   machineId: string;
   name: string;
-  /** It is away moving to another server: the line waits for it, and its dialog says so. */
+  /** It is away for what we do to it (a move, a restart…): the line waits for it, and its dialog says so. */
   moving: boolean;
+  /** What we do to it (`shownMaintenance`). */
+  maintenance: ShownMaintenance | null;
   working: QueueWorking[];
   waiting: QueueWaiting[];
 }
@@ -623,6 +628,7 @@ export async function computerQueue(
     machineId,
     name: machine.name,
     moving: shownMoving(machine),
+    maintenance: shownMaintenance(machine),
     working: working.map((r, i) => ({
       runId: r.runId,
       agentId: r.agentId,
