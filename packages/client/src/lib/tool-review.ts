@@ -152,6 +152,9 @@ export function partsOf(name: string, prefix: string | null = null, verbFirst = 
   return { verb, words: rest, subject: rest[0] ? singular(rest[0]) : "other" };
 }
 
+/** The first verb a name holds, wherever it is: `trello_delete_list` deletes, though `partsOf` reads its last word. */
+export const firstVerb = (name: string) => words(name).find((w) => VERBS.has(w)) ?? null;
+
 /** Verbs whose object reads in the plural ("Listar campanhas"). */
 const MANY = new Set(["list", "search", "add", "assign", "export", "sync"]);
 

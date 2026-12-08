@@ -20,11 +20,26 @@ const MAIL_ACTION: Record<string, ApprovalAction> = {
   "mail:read": "other",
 };
 
-/** The verb of the action, from the tool and scope the agent asked for. */
-export function approvalAction(a: Pick<Approval, "tool" | "scope">): ApprovalAction {
+/**
+ * The connectors' tools that run another of their tools by name (`{ name, arguments }`), as their servers name them.
+ * Only these: on any other tool `name` is a value like the rest, and says nothing about what runs.
+ */
+const RUNS_BY_NAME = /(^|_)execute_sentry_tool$/;
+
+type CalledTool = Partial<Pick<Approval, "tool" | "params" | "connector">>;
+
+/** The tool a connector's run-by-name call (`RUNS_BY_NAME`) will run; null for any other call. */
+export function innerTool(a: CalledTool): string | null {
+  const name = a.params?.name;
+  if (!a.connector || !RUNS_BY_NAME.test(a.tool ?? "")) return null;
+  return typeof name === "string" && /^[a-z][a-z0-9_]*$/i.test(name) ? name : null;
+}
+
+/** The verb of the action, from the tool and scope the agent asked for (and the tool a run-by-name call runs). */
+export function approvalAction(a: Pick<Approval, "tool" | "scope"> & CalledTool): ApprovalAction {
   const mail = MAIL_ACTION[a.scope];
   if (mail) return mail;
-  const text = `${a.tool} ${a.scope}`.toLowerCase();
+  const text = `${a.tool} ${innerTool(a) ?? ""} ${a.scope}`.toLowerCase();
   if (text.includes("merge")) return "merge";
   if (text.includes("rollback")) return "rollback";
   if (text.includes("deploy") || text.includes("workflow") || text.includes("actions.run")) return "deploy";
@@ -35,7 +50,7 @@ export function approvalAction(a: Pick<Approval, "tool" | "scope">): ApprovalAct
 }
 
 /** Production, can't be undone, or leaves the company: approving takes a hold. A draft stays in the mailbox. */
-export function approvalRisk(a: Pick<Approval, "tool" | "scope">): "high" | "normal" {
+export function approvalRisk(a: Pick<Approval, "tool" | "scope"> & CalledTool): "high" | "normal" {
   const action = approvalAction(a);
   return action === "deploy" || action === "rollback" || action === "delete" || action === "send" ? "high" : "normal";
 }

@@ -2,12 +2,13 @@ import type { TFunction } from "i18next";
 import type { Approval, ApprovalCoverView, ApprovalRule, CardDelegate } from "../api/types";
 import { serviceKey } from "./activity";
 import type { AgentOwnerLike } from "./agent-owner";
-import { aheadPhase, approvalAction, emailTitleWords, sqlReadsTarget } from "./approval-kind";
+import { aheadPhase, approvalAction, emailTitleWords, innerTool, sqlReadsTarget } from "./approval-kind";
 import { humanize } from "./custom-tools";
 import { formatShortDate, formatTime, isUuid, lowerFirst, relativeDay } from "./format";
 import { agentGrammar } from "./grammar";
+import { sentLine, sentText } from "./text";
 import { catalogLabel, labelIsName, toolKey } from "./tool-labels";
-import { partsOf, toolName } from "./tool-review";
+import { firstVerb, partsOf, toolName } from "./tool-review";
 
 /**
  * An approval in the person's words, the same on the web and the phone: its title, what the agent wants
@@ -76,7 +77,7 @@ const say = (v: unknown) => (typeof v === "string" || typeof v === "number" ? St
  */
 export function approvalTitle(t: TFunction, approval: TitledApproval): string {
   const title = wordedTitle(t, approval) ?? approval.title;
-  return namesAction(t, title) ? title : (carriedTitle(t, approval, true) ?? title);
+  return sentLine(namesAction(t, title) ? title : (carriedTitle(t, approval, true) ?? title));
 }
 
 /** The longest title a request's own words make (its details, its why): a card's two lines at most. */
@@ -136,9 +137,12 @@ function carriedTitle(t: TFunction, approval: TitledApproval, why: boolean): str
   return reason || null;
 }
 
-/** A pull request's or an issue's number, as GitHub's tools name it. */
-const numberOf = (p: Record<string, unknown>) =>
-  p.pullNumber ?? p.pull_number ?? p.issue_number ?? p.issueNumber ?? p.number ?? null;
+/** A pull request's or an issue's number, as GitHub's tools name it: the tool's own input before any other. */
+const numberOf = (p: Record<string, unknown>, own: string) => {
+  const pull = p.pullNumber ?? p.pull_number;
+  const issue = p.issue_number ?? p.issueNumber;
+  return (own.includes("issue") ? (issue ?? pull) : (pull ?? issue)) ?? p.number ?? null;
+};
 
 /** A title the person typed, short enough for a card's line. */
 const quoted = (v: unknown) => {
@@ -152,7 +156,7 @@ const quoted = (v: unknown) => {
  * request by its title. Null for any other tool, or when the values don't say enough.
  */
 function githubObjectTitle(t: TFunction, own: string, p: Record<string, unknown>): string | null {
-  const number = say(numberOf(p));
+  const number = say(numberOf(p, own));
   const tt = t as unknown as Tt;
   const edit = own === "update_pull_request" ? "pull" : own === "update_issue" ? "issue" : null;
   if (edit && number) {
@@ -218,7 +222,7 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
   const own = ownToolName(approval);
   if (GITHUB_TITLES.has(own) && p.owner && p.repo)
     return t(`approval.titles.github.${own}`, {
-      number: say(numberOf(p)),
+      number: say(numberOf(p, own)),
       method: say(p.method),
       repo: `${say(p.owner)}/${say(p.repo)}`,
       defaultValue: approval.title,
@@ -235,10 +239,11 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
       .split(", ")
       .map((slug) => actionName(t, slug))
       .join(", ");
-  const parts = partsOf(own);
+  // A name that starts with one verb and ends in a word that reads ("delete_list", "update_view") does the first.
+  const parts = partsOf(own, null, looks(partsOf(own).verb));
   // The action is guessed from any word of the name: a read that names one ("list_merge_requests") is still a read.
   const action = approvalAction({ tool: approval.tool, scope: approval.scope ?? "" });
-  if (action !== "other" && !(parts.verb && READ_VERBS.has(parts.verb))) return t(`approval.titles.action.${action}`);
+  if (action !== "other" && !looks(parts.verb)) return t(`approval.titles.action.${action}`);
   // A custom server's tool someone named on its review keeps that name (the server's title says it after the colon).
   const named = approval.title.includes(": ") ? said : "";
   if (approval.connector?.startsWith("custom") && named && !labelIsName(named, own)) return null;
@@ -302,13 +307,10 @@ const READ_VERBS = new Set([
   "preview",
   "lookup",
 ]);
+const looks = (verb: string | null) => verb !== null && READ_VERBS.has(verb);
 
-/** A connector tool that runs another one by name (`{ name, arguments }`): that tool's name, when it reads as one. */
-function innerTool(approval: Pick<Approval, "params"> & Partial<Pick<Approval, "connector">>): string | null {
-  const name = approval.params?.name;
-  if (!approval.connector || typeof name !== "string" || !/^[a-z][a-z0-9_]*$/i.test(name)) return null;
-  return partsOf(name).verb ? name : null;
-}
+/** A tool's name says it only looks: its verb reads, and no verb that changes something comes first. */
+const readsByName = (name: string) => looks(partsOf(name).verb) && looks(firstVerb(name));
 
 /**
  * What it will do, said after "Ada quer …": the title's own words (`approvalTitle`) with a lower-case start, never the
@@ -324,14 +326,13 @@ export function approvalDoing(
   const worded = wordedTitle(t, approval);
   const carried = namesAction(t, worded ?? approval.title) ? null : carriedTitle(t, approval, false);
   // "Ver …" → "ver …"; an acronym ("PR #42") stays.
-  return lowerFirst(carried ?? worded ?? toolName(t, partsOf(approval.tool), approval.tool), locale);
+  return lowerFirst(sentLine(carried ?? worded ?? toolName(t, partsOf(approval.tool), approval.tool)), locale);
 }
 
-/** It only looks: asked under a read scope, or its tool's name starts with a reading verb. */
+/** It only looks: asked under a read scope, or by its tool's name (`readsByName`). */
 export function approvalReadsOnly(approval: Pick<Approval, "tool" | "scope" | "params" | "connector">) {
   if (approval.scope.endsWith(":read")) return true;
-  const verb = partsOf(innerTool(approval) ?? approval.tool).verb;
-  return verb !== null && READ_VERBS.has(verb);
+  return readsByName(innerTool(approval) ?? approval.tool);
 }
 
 /** Where a connector's send or reply call carries the message's text. */
@@ -347,9 +348,10 @@ export function approvalLetter(
   approval: Pick<Approval, "params" | "connector" | "email"> & Partial<Pick<Approval, "tool">>,
 ): { subject: string; body: string; to: string; reply: boolean } | null {
   if (approval.email || !approval.connector) return null;
-  const name = innerTool(approval) ?? approval.tool ?? "";
+  const ran = innerTool(approval);
+  const name = ran ?? approval.tool ?? "";
   if (!LETTER_VERB.test(name)) return null;
-  const inner = approval.params?.arguments;
+  const inner = ran ? approval.params?.arguments : null;
   const params = (inner && typeof inner === "object" && !Array.isArray(inner) ? inner : approval.params) as Record<
     string,
     unknown
@@ -359,7 +361,12 @@ export function approvalLetter(
   if (!key) return null;
   const body = key === "html" ? text(params[key]).replace(/<[^>]+>/g, " ") : text(params[key]);
   const to = Array.isArray(params.to) ? params.to.filter((v) => typeof v === "string").join(", ") : text(params.to);
-  return { subject: text(params.subject), body: body.replace(/[ \t]+/g, " ").trim(), to, reply: /reply/i.test(name) };
+  return {
+    subject: sentLine(text(params.subject)),
+    body: sentText(body.replace(/[ \t]+/g, " ").trim()),
+    to: sentLine(to),
+    reply: /reply/i.test(name),
+  };
 }
 
 /** Who a connector's message goes to, in words: its addresses, or the sender of the message it answers. */
@@ -367,10 +374,12 @@ export const approvalLetterTo = (t: TFunction, letter: NonNullable<ReturnType<ty
   letter.to ? t("approval.email.toList", { to: letter.to }) : letter.reply ? t("approval.email.toSender") : "";
 
 /**
- * Its values in words, label and value ("Issue id", "ACME-177"), one level into objects, without the inner
- * tool's name. Lists keep them short (`long: false`, at most `max`): without ids (a UUID says nothing to a person) and,
+ * Its values in words, label and value ("Issue id", "ACME-177"), one level into objects: a value inside one says
+ * which ("Filter › Status"), except a run-by-name call's `arguments`, which are the values of the tool it runs. Lists
+ * keep them short (`long: false`, at most `max`): without ids (a UUID says nothing to a person) and,
  * for a message (`approvalLetter`), without its subject, recipients and text, which its card shows as the message. The details
- * show every one.
+ * (`long`) show every one, whole: what is deeper as it is sent (JSON), and one sent empty (`""`, null, an empty list),
+ * which may erase something, as an empty text.
  */
 export function approvalValues(
   approval: Pick<Approval, "params" | "connector" | "email"> & Partial<Pick<Approval, "tool">>,
@@ -392,22 +401,25 @@ export function approvalValues(
     : null;
   // An email is said by its sentence and its letter; its fields aren't values.
   if (approval.email) return [];
-  const skip = innerTool(approval) ? "name" : null;
+  const ran = innerTool(approval);
   const letter = !long && approvalLetter(approval);
   const out: [string, string][] = [];
   const plain = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
-  const walk = (obj: Record<string, unknown>, top: boolean) => {
+  const walk = (obj: Record<string, unknown>, top: boolean, inside = "") => {
     for (const [k, v] of Object.entries(obj)) {
-      if (top && k === skip) continue;
+      if (top && ran && k === "name" && !long) continue;
+      const label = inside + sentLine(humanize(k));
       if (letter && (k === "subject" || k === "to" || (BODY_KEYS as readonly string[]).includes(k))) continue;
       if (plain(v)) {
-        const text = typeof v === "number" && formatNumber ? formatNumber(v) : String(v).trim();
-        if (text && (long || (text.length <= 60 && !isUuid(text)))) out.push([humanize(k), text]);
+        const text = typeof v === "number" && formatNumber ? formatNumber(v) : sentText(String(v).trim());
+        if (long || (text && text.length <= 60 && !isUuid(text))) out.push([label, text]);
       } else if (Array.isArray(v) && v.length > 0 && v.every(plain)) {
         // A list of names (the branches to delete) is one value; on a card it is cut, never left out.
-        const text = v.map(String).join(", ");
-        out.push([humanize(k), long || text.length <= 60 ? text : `${text.slice(0, 59)}…`]);
-      } else if (top && v && typeof v === "object" && !Array.isArray(v)) walk(v as Record<string, unknown>, false);
+        const text = sentText(v.map(String).join(", "));
+        out.push([label, long || text.length <= 60 ? text : `${text.slice(0, 59)}…`]);
+      } else if (top && v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0)
+        walk(v as Record<string, unknown>, false, ran && k === "arguments" ? "" : `${label} › `);
+      else if (long) out.push([label, v && Object.keys(v).length > 0 ? sentText(JSON.stringify(v)) : ""]);
     }
   };
   walk(approval.params ?? {}, true);
