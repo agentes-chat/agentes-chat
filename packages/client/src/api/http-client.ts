@@ -124,6 +124,8 @@ import type {
   EmailChange,
   EndpointCheck,
   EndpointModel,
+  ExternalAgent,
+  ExternalAgentWithToken,
   FeedbackFile,
   FeedbackOffer,
   FileConversationRef,
@@ -1690,6 +1692,20 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       newWebhookSecret: (orgId, appId) =>
         request<IntegrationAppSecrets>(`${org(orgId)}/integration-apps/${enc(appId)}/webhook-secret`, { json: {} }),
       remove: (orgId, appId) => request<void>(`${org(orgId)}/integration-apps/${enc(appId)}`, { method: "DELETE" }),
+    },
+    externalAgents: {
+      list: (orgId) => request<{ mcpUrl: string; externalAgents: ExternalAgent[] }>(`${org(orgId)}/external-agents`),
+      create: (orgId, input) => request<ExternalAgentWithToken>(`${org(orgId)}/external-agents`, { json: input }),
+      setWebhook: (orgId, agentId, input) =>
+        request<ExternalAgent>(`${org(orgId)}/external-agents/${enc(agentId)}/webhook`, { method: "PUT", json: input }),
+      newToken: (orgId, agentId) =>
+        request<ExternalAgentWithToken>(`${org(orgId)}/external-agents/${enc(agentId)}/token`, { json: {} }),
+      revokeToken: (orgId, agentId) =>
+        request<ExternalAgent>(`${org(orgId)}/external-agents/${enc(agentId)}/token`, { method: "DELETE" }),
+      disconnect: (orgId, agentId, grantId) =>
+        request<ExternalAgent>(`${org(orgId)}/external-agents/${enc(agentId)}/connections/${enc(grantId)}`, {
+          method: "DELETE",
+        }),
     },
     skills: {
       list: async (orgId) => (await request<{ skills: Skill[] }>(`${org(orgId)}/skills`)).skills,

@@ -166,6 +166,9 @@ import type {
   EndpointCheck,
   EndpointModel,
   EndpointStyle,
+  ExternalAgent,
+  ExternalAgentInput,
+  ExternalAgentWithToken,
   FeedbackFile,
   FeedbackInput,
   FeedbackOffer,
@@ -2670,6 +2673,22 @@ export interface ApiClient {
     revokeToken(orgId: string, appId: string): Promise<IntegrationApp>;
     newWebhookSecret(orgId: string, appId: string): Promise<IntegrationAppSecrets>;
     remove(orgId: string, appId: string): Promise<void>;
+  };
+  /**
+   * External agents (ADR 0281), for who manages agents: agents whose brain lives outside, connected through `/mcp`.
+   * Their own token (`agx_…`) shows once, in the answer that made it; a webhook's key never comes back.
+   */
+  externalAgents: {
+    list(orgId: string): Promise<{ mcpUrl: string; externalAgents: ExternalAgent[] }>;
+    create(orgId: string, input: ExternalAgentInput): Promise<ExternalAgentWithToken>;
+    setWebhook(
+      orgId: string,
+      agentId: string,
+      input: { webhookUrl?: string | null; webhookKey?: string | null },
+    ): Promise<ExternalAgent>;
+    newToken(orgId: string, agentId: string): Promise<ExternalAgentWithToken>;
+    revokeToken(orgId: string, agentId: string): Promise<ExternalAgent>;
+    disconnect(orgId: string, agentId: string, grantId: string): Promise<ExternalAgent>;
   };
   /** "Lembrar": one-off reminders in conversations (also routines in Rotinas). */
   reminders?: {
