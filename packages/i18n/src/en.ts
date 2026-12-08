@@ -22087,10 +22087,10 @@ export const en = {
       /** The same, for someone who may not pay. */
       surfacePlanHoldAsk:
         "I kept your message. I'll answer it here once an owner or admin gives {{org}} a plan in the app.",
-      /** On an outside chat: the workspace's first plan was paid for. */
-      surfacePlanStarted: "Payment received. {{org}} is ready.",
-      /** On an outside chat: the plan was paid for, but the workspace has no AI to answer with. {{url}} opens the app. */
-      surfacePlanNoAi: "Payment received. Connect an AI to {{org}} in the app and I'll answer here: {{url}}",
+      /** On an outside chat: the workspace's first plan started (paid, or an operator lifted the hold). */
+      surfacePlanStarted: "{{org}} is ready.",
+      /** On an outside chat: the plan started, but the workspace has no AI to answer with. {{url}} opens the app. */
+      surfacePlanNoAi: "Connect an AI to {{org}} in the app and I'll answer here: {{url}}",
       /** Older messages only: a run no longer stands in for a reply the model didn't write. */
       done: "Done.",
       /** What a run changed, when the model wrote no reply (its last call ended with no words). */

@@ -4,7 +4,7 @@ import { en } from "@agenteschat/i18n/en";
 import { enqueueAccountContact } from "./account-contacts";
 import { recordAudit } from "./audit";
 import { profileIdOfKey } from "./browser/profiles";
-import { caches } from "./cache";
+import { caches, STANDING_CACHE_MS } from "./cache";
 import { ForbiddenError } from "./errors";
 import { publishOrgEvent } from "./events";
 import type { Judge } from "./judge";
@@ -417,13 +417,15 @@ export async function setBillingHold(
     // The work its people's first deliveries waited for can start now (the first plan, above all): looked at at once,
     // not at the sweep's next turn.
     if (written && hold === null) await enqueue(tx, { orgId, kind: FIRST_DELIVERY_JOB, payload: {}, maxAttempts: 3 });
-    // Once: a line said twice is worse than none, and the page they paid on already said it.
+    // Once: a line said twice is worse than none, and the page they paid on already said it. Run only once every
+    // process's cached standing has seen the lift, or the answer it restarts meets the hold again.
     if (written && hold === null && surfaceOn())
       await enqueue(tx, {
         orgId,
         kind: SURFACE_PLAN_JOB,
         payload: { first: before.reason === "payment" },
         maxAttempts: 1,
+        runAt: new Date(Date.now() + STANDING_CACHE_MS + 1_000),
       });
     return { before, written };
   });

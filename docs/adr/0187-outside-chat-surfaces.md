@@ -383,8 +383,11 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
     a hold gets its card, past the in-app rule of one every 6 hours: its button lasts 10 minutes, and a person who
     missed it would otherwise hear nothing.
   - When the hold lifts (`setBillingHold(null)`), the job `surface.plan_started` (one attempt) tells each linked person
-    of that workspace "Payment received" for its first plan, and answers their newest kept message (`answerNow`), whose
-    reply goes out quoting it. With no AI to answer, the line says to connect one in the app instead.
+    of that workspace that it is ready for its first plan, and answers their newest kept message (`answerNow`), whose
+    reply goes out quoting it. With no AI to answer, the line says to connect one in the app instead. The line never
+    says "payment": an operator lifts the same hold by hand. The job runs once every process's cached standing (5 s)
+    has seen the lift, so the answer it restarts never meets the hold again. A card still waiting to be listed once the
+    hold lifted is dropped.
 
 ### 13. A message to a teammate's chat, asked for in so many words
 Added 2026-12-08. A person who tells the right hand to reach a teammate on the surface ("send it to her <surface>")

@@ -21697,8 +21697,8 @@ export const ptBR = {
       surfacePlanHold: "Guardei sua mensagem. Escolha um plano para {{org}} e eu respondo aqui mesmo.",
       surfacePlanHoldAsk:
         "Guardei sua mensagem. Respondo aqui assim que um dono ou admin escolher um plano para {{org}} no app.",
-      surfacePlanStarted: "Pagamento recebido. Tudo pronto em {{org}}.",
-      surfacePlanNoAi: "Pagamento recebido. Conecte uma IA a {{org}} no app e eu respondo aqui: {{url}}",
+      surfacePlanStarted: "Tudo pronto em {{org}}.",
+      surfacePlanNoAi: "Conecte uma IA a {{org}} no app e eu respondo aqui: {{url}}",
       done: "Pronto.",
       no_reply:
         "A IA terminou a vez dela sem escrever uma resposta. O que ela mudou está abaixo. Peça de novo a resposta.",

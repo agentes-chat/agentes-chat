@@ -41,6 +41,7 @@ import { enqueue } from "../outbox";
 import { personLocale, routineCreatorOf } from "../requester";
 import { RIGHT_HAND } from "../right-hand";
 import { lodiFor, postFromLodi } from "../right-hand-proactive";
+import { billingHold } from "../standing";
 import { surfaceApprovalText } from "./approval-offer";
 import { surfaceOn } from "./config";
 import { accountAmong, activeLinkOf, type SurfaceSpeaker, surfaceWorkspaces } from "./links";
@@ -579,7 +580,10 @@ export async function listSurfaceDeliveries(
     const membership = await getMembership(db, link.userId, row.orgId);
     const message = row.messageId ? await messageOf(db, row.orgId, row.messageId, row.messageCreatedAt) : null;
     const gone = row.kind === "reply" && (!message || message.deletedAt);
-    if (!membership || gone || !(await lodiFor(db, row.orgId, link.userId))) {
+    // A "choose a plan" card listed after the hold lifted says what is no longer so: the message it kept is answered
+    // by `surfacePlanStarted` instead.
+    const stale = message !== null && isPlanHoldCard(message) && (await billingHold(db, row.orgId)) === null;
+    if (!membership || gone || stale || !(await lodiFor(db, row.orgId, link.userId))) {
       await close(db, [row.id], "dropped");
       continue;
     }
@@ -677,6 +681,8 @@ async function messageOf(db: Executor, orgId: string, id: string, createdAt: Dat
 }
 
 type StoredMessage = NonNullable<Awaited<ReturnType<typeof messageOf>>>;
+
+const isPlanHoldCard = (m: StoredMessage) => (m.meta.noAi as { reason?: unknown } | undefined)?.reason === "plan_hold";
 
 /** The tones the apps draw an agent's charts in: its own color, or the workspace's for one with none. */
 async function chartTone(db: Executor, orgId: string, agentId: string | null): Promise<SkyPair> {
@@ -882,7 +888,7 @@ async function contentOf(
   // Imported on use: `views.ts` imports this file, and the screens and tasks it reads import far more.
   const views = await import("./views");
   // The card's own body says "a plan and an AI connected" in English: here it says what the person can do about it.
-  const planHold = (meta.noAi as { reason?: unknown } | undefined)?.reason === "plan_hold";
+  const planHold = isPlanHoldCard(m);
   const mayPay = planHold && can(hold.membership, "manage_billing");
   const org = { org: hold.membership.orgName };
   return {

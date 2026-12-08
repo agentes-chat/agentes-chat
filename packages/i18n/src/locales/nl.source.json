@@ -51241,10 +51241,10 @@
     "value": "I kept your message. I'll answer it here once an owner or admin gives {{org}} a plan in the app."
   },
   "chat.body.surfacePlanStarted": {
-    "value": "Payment received. {{org}} is ready."
+    "value": "{{org}} is ready."
   },
   "chat.body.surfacePlanNoAi": {
-    "value": "Payment received. Connect an AI to {{org}} in the app and I'll answer here: {{url}}"
+    "value": "Connect an AI to {{org}} in the app and I'll answer here: {{url}}"
   },
   "chat.body.done": {
     "value": "Done."

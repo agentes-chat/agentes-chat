@@ -14,6 +14,7 @@ import {
   surfacePlanStarted,
   takeDeliveries,
 } from "../src";
+import { STANDING_CACHE_MS } from "../src/cache";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 const { surfaceDeliveries, outbox, users } = schema;
@@ -107,10 +108,13 @@ test("paying: the chat hears the plan started, and the message it kept is answer
   const kept = await say("What's on today?");
   await listed(true);
   await hold(null);
+  // Not before every process's cached standing has seen the lift, or the answer would meet the hold again.
   await drainOutbox(f.db, f.handlers);
+  expect(await listed(true)).toEqual([]);
+  await drainOutbox(f.db, f.handlers, { now: new Date(Date.now() + STANDING_CACHE_MS + 1_500) });
   const out = await listed(true);
   expect(out.map((d) => [d.text, d.inReplyTo, d.planHold])).toEqual([
-    [`Pagamento recebido. Tudo pronto em ${f.org.name}.`, null, false],
+    [`Tudo pronto em ${f.org.name}.`, null, false],
     [expect.stringContaining("What's on today?"), kept, false],
   ]);
   // Once: the job is never tried again.
@@ -129,10 +133,18 @@ test("paying with no AI to answer: the line says to connect one in the app", asy
   await surfacePlanStarted({ ...f.jobDeps, gateway: noAi }, f.org.id, false);
   const out = await listed(true);
   expect(out.map((d) => [d.text, d.inReplyTo])).toEqual([
-    [
-      `Pagamento recebido. Conecte uma IA a ${f.org.name} no app e eu respondo aqui: http://localhost:3000/org/${f.org.id}`,
-      null,
-    ],
+    [`Conecte uma IA a ${f.org.name} no app e eu respondo aqui: http://localhost:3000/org/${f.org.id}`, null],
+  ]);
+});
+
+test("a card still waiting when the hold lifts is dropped: it would ask for a plan the workspace already has", async () => {
+  await link();
+  await hold("payment");
+  await say("Oi");
+  await hold(null);
+  expect(await listed(true)).toEqual([]);
+  expect(await f.db.select({ outcome: surfaceDeliveries.outcome }).from(surfaceDeliveries)).toEqual([
+    { outcome: "dropped" },
   ]);
 });
 
