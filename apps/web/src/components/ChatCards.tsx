@@ -1050,7 +1050,7 @@ export function SecretCard({
         // how it travels or that it's encrypted (ADR 0273).
         // The site's mark at the text's size before where it's typed; no icon beside the title.
         heading={{
-          mark: host ? <SiteIcon host={host} letterOnly /> : undefined,
+          mark: host ? <SiteIcon host={host} /> : undefined,
           title: label,
           where:
             [

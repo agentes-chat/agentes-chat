@@ -152,6 +152,7 @@ import {
   resolveSummaryModel,
   type SandboxDeps,
   type ScheduleReader,
+  type SiteIcons,
   type SkillDeps,
   type StorageDeps,
   setLiveExporter,
@@ -201,6 +202,8 @@ export interface EngineOptions {
    * its first model call while they type (`ROUTER_QUIET_MS`).
    */
   routerQuietMs?: number;
+  /** Websites' icons (ADR 0278 §9); absent (tests): a message's sites are left alone. */
+  siteIcons?: SiteIcons;
   /** Tests: a fake judge (no model calls for "is this a stop?" and the like). */
   judge?: Judge;
   /** Tests: a fake writer of the working line's first words, or null for none (no model call at a run's start). */
@@ -957,6 +960,7 @@ export function buildEngine(o: EngineOptions) {
     // External Vault sources synced every few minutes (ADR 0144).
     vault,
     mail: adapters.mail,
+    siteIcons: o.siteIcons,
     // An agent's GIF after a light reply (ADR 0091): none without the server's GIF provider.
     gifs: adapters.gifs ?? null,
     log: o.log,
