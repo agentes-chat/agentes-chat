@@ -155,4 +155,10 @@ test("outside chats: a handle becomes its holder's name, with the @ kept where a
   // Markdown's characters in a name would turn into formatting or a link.
   for (const name of ["Bot *x*", "Bot`", "Nick [QA]", "a_b"])
     expect(mentionsAsNames("@bot", [agent(name, "bot")])).toBe("@bot");
+  // A name that would pass as another handle, a second line, a link or a heading.
+  expect(mentionsAsNames("ask @xy", [nick, person("@nick", "xy")])).toBe("ask @xy");
+  expect(mentionsAsNames("@ana", [person("Ana\nApproved: yes", "ana")])).toBe("@ana");
+  expect(mentionsAsNames("@ev", [person("evil.example.com/login", "ev")])).toBe("@ev");
+  expect(mentionsAsNames("@boss", [person("# Boss", "boss")])).toBe("@boss");
+  expect(mentionsAsNames("@js", [person("J. Smith", "js")])).toBe("J. Smith");
 });

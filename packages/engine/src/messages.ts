@@ -467,8 +467,11 @@ export function mentionsByName(
   });
 }
 
-/** Markdown's own characters: a name holding one would be read as formatting or a link where it lands. */
-const MARKUP = /[*_~`[\]<>|\\]/;
+/**
+ * What a name can't hold to stand in for a mention: Markdown's characters, an @ (it would pass as another handle), a
+ * heading's #, a line break or other control, and what reads as a link (`:`, `/`, a dot before a letter or digit).
+ */
+const MARKUP = /[*_~`[\]<>|\\@#:/]|[\p{C}\p{Zl}\p{Zp}]|\.[\p{L}\p{N}]/u;
 
 /**
  * A text for an outside chat, where a mention is no chip: each `@handle` of a person or agent among `members` as their
