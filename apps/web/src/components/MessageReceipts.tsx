@@ -22,6 +22,7 @@ import { AvatarStack, HintLine, Icon, type IconName, PixelSpinner, Popover } fro
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
+import { brainLinkFor, useAgentBrainOpener, useAnswerOnceConnected } from "@/components/agent-brain-opener";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { useOpenBilling } from "@/components/BillingLinkButton";
 import { FanOutStrip } from "@/components/ComputerQueue";
@@ -161,6 +162,11 @@ export function MessageReceipts({ message, part }: { message: Message; part: "ch
   const view = receiptView(receipt);
   const status = view.status;
   const aiStatus = useAiStatus(org.id, status?.kind === "no_ai").data;
+  // The one agent with no AI it waited on: Connect opens that agent's "Who thinks", and the message is answered once it
+  // thinks.
+  const only = status?.kind === "no_ai" && status.agents.length === 1 ? status.agents[0] : undefined;
+  const brainOf = useAgentBrainOpener();
+  useAnswerOnceConnected(message.id, only);
   // One agent failed: while its failed row is in the conversation the row says why; once it's closed (its ×, a
   // reload), this line does.
   const failedAgent = status?.kind === "failed" && status.agents.length === 1 ? status.agents[0] : undefined;
@@ -212,7 +218,6 @@ export function MessageReceipts({ message, part }: { message: Message; part: "ch
   const names = (ids: string[]) => joinNames(ids.map(name), t);
   const failure = failedAgent && !rowSaysWhy ? receipt?.failures?.[failedAgent] : undefined;
   const failedWhy = failedAgent && failure ? runFailureLine(t, name(failedAgent), failure, i18n.language) : null;
-  const only = status?.kind === "no_ai" && status.agents.length === 1 ? status.agents[0] : undefined;
   const mayConnect = mayConnectAi(only ? dir.agentById.get(only) : null, me.user.id, org);
   // Every plan here serves only someone else: the agent's card has the way out, so the line only says whose.
   const notYours = plansNotYoursOf(aiStatus, only);
@@ -413,13 +418,15 @@ export function MessageReceipts({ message, part }: { message: Message; part: "ch
                 <button
                   type="button"
                   className="ac-receipt__action"
-                  onClick={() =>
-                    connect.open({
-                      intent: receipt?.noAi?.intent,
-                      provider: receipt?.noAi?.provider,
-                      agentId: status.agents.length === 1 ? status.agents[0] : undefined,
-                      from: message.id,
-                    })
+                  onClick={
+                    brainOf(only, brainLinkFor(receipt?.noAi?.intent, receipt?.noAi?.provider), message.id) ??
+                    (() =>
+                      connect.open({
+                        intent: receipt?.noAi?.intent,
+                        provider: receipt?.noAi?.provider,
+                        agentId: only,
+                        from: message.id,
+                      }))
                   }
                 >
                   {t("noAi.action")}

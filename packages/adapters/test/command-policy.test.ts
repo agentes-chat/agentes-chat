@@ -1532,3 +1532,125 @@ describe("githubRepo", () => {
     },
   );
 });
+
+describe("plugins (ADR 0280)", () => {
+  const agentScope = { cwd: "/home/dev/agentes/dev", folders: ["/home/dev/agentes/dev"], home: "/home/dev" };
+  const named = (command: string) => deniedMessage("Bash", { command }, ASK_AGAIN);
+  const onDenyList = (command: string) => MISSION_DENY_RULES.some((r) => ruleMatches(r, "Bash", { command }));
+  /** Claude Code's own Read rules, as the read tools' test above reads them. */
+  const readDenied = (file: string) =>
+    SECRET_READ_DENY_RULES.some((rule) => {
+      const glob = /^Read\((.*)\)$/.exec(rule)?.[1] ?? "";
+      const parts = glob.split("**").map((p) => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*"));
+      return new RegExp(`^${parts.join(".*")}$`).test(file);
+    });
+
+  test("the plugins' folders and the programs' own stores are secret to every read", () => {
+    for (const dir of [
+      ".agentes-plugins/whatsapp",
+      ".agentes-plugins/app-store-connect",
+      ".local/state/wacli",
+      ".wacli",
+      ".xurl",
+      ".asc",
+      ".gplay",
+    ]) {
+      for (const file of [`/home/dev/${dir}/session.db`, `~/${dir}/session.db`]) {
+        expect([file, secretRead("Read", { file_path: file }, agentScope)]).toEqual([file, true]);
+        expect([file, secretRead("Bash", { command: `cat ${file}` }, agentScope)]).toEqual([file, true]);
+        expect([file, readOnlyCall("Bash", { command: `ls ${file}` }, agentScope)]).toEqual([file, false]);
+        expect([file, localVerdict("Bash", { command: `sqlite3 ${file} .dump` }, agentScope, "work")]).toEqual([
+          file,
+          { behavior: "deny", message: expect.stringContaining(SECRET_MESSAGE), code: "secret" },
+        ]);
+      }
+      expect(secretRead("Grep", { pattern: "token", path: `~/${dir}` }, agentScope)).toBe(true);
+      expect(secretRead("Glob", { pattern: "*", path: `/home/dev/${dir}` }, agentScope)).toBe(true);
+      expect([dir, readDenied(`~/${dir}/session.db`)]).toEqual([dir, true]);
+      // Claude Code's own rules stop a shell read too, where a mission's settings allow `Bash(cat *)`.
+      for (const command of [`cat ~/${dir}/session.db`, `cat /home/dev/${dir}/session.db`]) {
+        expect([command, SECRET_BASH_DENY_RULES.some((r) => ruleMatches(r, "Bash", { command }))]).toEqual([
+          command,
+          true,
+        ]);
+      }
+    }
+    // The program itself is the agent's to run and look at: its folder holds no key.
+    const program = "/home/dev/.local/share/agentes-plugins/bin/wacli";
+    expect(secretRead("Read", { file_path: program }, agentScope)).toBe(false);
+    expect(readOnlyCall("Bash", { command: "ls ~/.local/share/agentes-plugins/bin" }, agentScope)).toBe(true);
+    expect(readDenied("~/.local/share/agentes-plugins/bin/wacli")).toBe(false);
+  });
+
+  test("an App Store Connect key file (*.p8) is a secret key file anywhere", () => {
+    for (const file of ["AuthKey_2X9R4HXF34.p8", "/home/dev/Downloads/AuthKey_2X9R4HXF34.p8", "keys/acme.p8"]) {
+      expect([file, secretRead("Read", { file_path: file }, agentScope)]).toEqual([file, true]);
+      expect([file, secretRead("Bash", { command: `cat ${file}` }, agentScope)]).toEqual([file, true]);
+    }
+    expect(secretRead("Glob", { pattern: "**/*.p8" }, agentScope)).toBe(true);
+    expect(readDenied("~/AuthKey_2X9R4HXF34.p8")).toBe(true);
+    expect(readDenied("repos/acme/app/AuthKey_2X9R4HXF34.p8")).toBe(true);
+    // A name that only ends like one isn't.
+    expect(secretRead("Read", { file_path: "notes/p8.md" }, agentScope)).toBe(false);
+  });
+
+  test("a write that reaches outside asks a person first, typed by name or by the path the agent is told", () => {
+    const whatsapp = approvalMessage("This sends a WhatsApp message or changes the WhatsApp account", ASK_AGAIN);
+    const x = approvalMessage("This posts, deletes or changes something on X", ASK_AGAIN);
+    const asc = approvalMessage("This changes something in App Store Connect", ASK_AGAIN);
+    const gplay = approvalMessage("This changes something in Google Play Console", ASK_AGAIN);
+    const bin = "~/.local/share/agentes-plugins/bin";
+    const run = "~/.local/share/agentes-plugins/run";
+    for (const [command, kind] of [
+      ['wacli send text --to 5511999990000 --message "Hi Nico"', whatsapp],
+      [`${bin}/wacli send file --to "Acme team" --file report.pdf`, whatsapp],
+      ['/home/dev/.local/share/agentes-plugins/bin/wacli --json send text --to 5511 --message "ok"', whatsapp],
+      ["wacli groups leave 1203630@g.us", whatsapp],
+      ["wacli auth logout", whatsapp],
+      [`xurl -X POST /2/tweets -d '{"text":"Launch day"}'`, x],
+      [`${bin}/xurl -X DELETE /2/tweets/1790000000000000000`, x],
+      ["xurl media upload launch.png", x],
+      ["xurl post 'Launch day'", x],
+      ["asc submit create --app 123 --version 2.0 --confirm", asc],
+      [`${run}/asc reviews respond --review 9 --response "Thanks, Nico"`, asc],
+      ["asc versions update --app 123 --version 2.0 --release-type MANUAL", asc],
+      ["gplay release --package com.acme.rockets --track production --bundle app.aab", gplay],
+      [`${bin}/gplay tracks update --package com.acme.rockets --track beta`, gplay],
+      ["gplay reviews reply --package com.acme.rockets --review 1 --text Thanks", gplay],
+    ] as const) {
+      expect([command, named(command)]).toEqual([command, kind]);
+      // Claude Code's own deny list holds it too, so a mission never runs it (it asks through our prompt tool).
+      expect([command, onDenyList(command)]).toEqual([command, true]);
+      expect([command, localVerdict("Bash", { command }, agentScope, "work", ASK_AGAIN)]).toEqual([
+        command,
+        { behavior: "deny", message: kind, code: "never" },
+      ]);
+    }
+  });
+
+  test("what only reads stays the agent's own to run", () => {
+    const bin = "~/.local/share/agentes-plugins/bin";
+    for (const command of [
+      "wacli sync --idle-exit 20s",
+      "wacli --json chats list --limit 20",
+      `${bin}/wacli --json messages list --chat "Acme team" --limit 30`,
+      'wacli --json messages search "invoice"',
+      "xurl /2/users/me",
+      'xurl "/2/tweets/search/recent?query=acme&max_results=10"',
+      "asc apps list --output json",
+      "~/.local/share/agentes-plugins/run/asc builds list --app 123 --output json",
+      "gplay apps list --output json",
+      `${bin}/gplay tracks list --package com.acme.rockets`,
+    ]) {
+      expect([command, named(command)]).toEqual([command, null]);
+      expect([command, onDenyList(command)]).toEqual([command, false]);
+    }
+  });
+
+  test("xurl's tokens are never printed: refused like any secret, never asked", () => {
+    for (const command of ["xurl token", "xurl auth status token", "~/.local/share/agentes-plugins/bin/xurl token"]) {
+      expect([command, named(command)]).toEqual([command, SECRET_MESSAGE]);
+      expect(localVerdict("Bash", { command }, agentScope, "work")).toMatchObject({ behavior: "deny", code: "secret" });
+    }
+  });
+});
