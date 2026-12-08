@@ -1,17 +1,23 @@
 import { expect, test } from "bun:test";
 import {
+  brainTopic,
   CODEX_FOLDER_PROTOCOL,
   CODEX_WINDOWS_PROTOCOL,
   CONTEXT_LIMIT_PROTOCOL,
+  createMemoryPubSub,
   GROK_WINDOWS_PROTOCOL,
+  HELD_TURN_PROTOCOL,
   MACHINE_PROTOCOL_VERSION,
+  type MachineRequest,
   OPENCODE_ACP_PROTOCOL,
+  type WireBrainEvent,
 } from "@agenteschat/adapters";
 import {
   type BrainTurnRequest,
   CodexBrain,
   type ComputerBrainLink,
   GrokBrain,
+  hubBrainLink,
   OpencodeBrain,
 } from "../src/brains/codex";
 import { computerPrompt } from "../src/brains/prompt";
@@ -163,7 +169,7 @@ test("a first turn sends the context and the conversation; events pass through; 
       { type: "tool_call", id: "i1", name: "shell", input: { command: "npm test" }, executed: { content: "ok" } },
       { type: "usage", input: 100, output: 5, source: "plan" },
       { type: "text_delta", text: "Tests pass." },
-      { type: "done", text: "Tests pass.", session: { id: "whatever" } },
+      { type: "done", text: "Tests pass.", session: { id: "whatever" }, timings: { warm: true, firstEventMs: 420 } },
     ],
   });
   const brain = new CodexBrain({
@@ -174,7 +180,13 @@ test("a first turn sends the context and the conversation; events pass through; 
   expect(brain.kind).toBe("codex");
   const events = await collect(brain.run(turn({ model: "gpt-5.5" }), io()));
   expect(events.map((e) => e.type)).toEqual(["tool_call", "usage", "text_delta", "done"]);
-  expect(events[3]).toEqual({ type: "done", text: "Tests pass.", session: { id: SESSION } });
+  // The runner's timings stay on it, for the run's profile.
+  expect(events[3]).toEqual({
+    type: "done",
+    text: "Tests pass.",
+    session: { id: SESSION },
+    timings: { warm: true, firstEventMs: 420 },
+  });
   expect(l.sent[0]).toMatchObject({
     kind: "codex",
     session: { id: SESSION, resume: false },
@@ -452,4 +464,44 @@ test("a runner before CODEX_FOLDER_PROTOCOL: the turn stays in the agent's folde
     sent: { cwd: "repos/acme/app", system: `You are Dev.\n\n${code.prompt}` },
     prepared: 1,
   });
+});
+
+test("Codex, Antigravity and the rest: a turn the link cut mid-way is taken over on the computer, not failed", async () => {
+  const pubsub = createMemoryPubSub();
+  const runId = turn().runId;
+  const calls: MachineRequest[] = [];
+  let online = true;
+  const hub = {
+    status: async () => ({ online, protocol: HELD_TURN_PROTOCOL, lastSeenAt: new Date().toISOString() }) as never,
+    call: async (_machineId: string, request: MachineRequest) => {
+      calls.push(request);
+      const say = (event: WireBrainEvent) =>
+        pubsub.publish(brainTopic(runId), { type: "brain.event", machineId: "m1", event });
+      if (calls.length === 1) {
+        await say({ type: "text_delta", text: "On it" });
+        online = false;
+        setTimeout(() => (online = true), 200);
+        throw new MachineDroppedError("mac");
+      }
+      await say({ type: "done", text: "On it: done." });
+      await pubsub.publish(brainTopic(runId), { type: "brain.done", machineId: "m1" });
+      return { runId, final: { type: "done", text: "On it: done." } } as never;
+    },
+  };
+  const events: unknown[] = [];
+  await hubBrainLink({ hub, pubsub, finalGraceMs: 20, heldTurnWaitMs: 2_000 }).turn(
+    "m1",
+    {
+      runId,
+      kind: "codex",
+      session: { id: SESSION, resume: true },
+      cwd: "",
+      system: "",
+      prompt: "hi",
+      mcp: { token: "t" },
+    },
+    { signal: new AbortController().signal, onEvent: (e) => events.push(e) },
+  );
+  expect(events.at(-1)).toEqual(expect.objectContaining({ type: "done", text: "On it: done." }));
+  expect(calls.map((r) => (r as { reattach?: boolean }).reattach === true)).toEqual([false, true]);
 });

@@ -34,15 +34,17 @@ const COMPUTER: AiComputer = {
   mine: true,
   canAdd: true,
   keys: true,
-  brains: { claude_code: true, codex: true, cursor: true, opencode: true, grok: true, antigravity: true },
+  brains: { claude_code: true, codex: true, cursor: true, opencode: true, grok: true, antigravity: true, devin: true },
 };
 
-const EVERY_PROGRAM = (["claude_code", "codex", "cursor", "opencode", "grok", "antigravity"] as const).map((kind) => ({
-  kind,
-  available: true,
-  models: [],
-  defaultModel: null,
-}));
+const EVERY_PROGRAM = (["claude_code", "codex", "cursor", "opencode", "grok", "antigravity", "devin"] as const).map(
+  (kind) => ({
+    kind,
+    available: true,
+    models: [],
+    defaultModel: null,
+  }),
+);
 const NO_COMPUTER = { computer: null, machines: [] };
 
 const click = async (el: Element) => {
@@ -115,6 +117,7 @@ const CARD: Partial<Record<PlanChoice, string>> = {
   cursor: "Cursor",
   grok: "Grok",
   gemini: "Gemini",
+  devin: "Devin",
   zen: "Começar grátis",
 };
 
@@ -309,10 +312,11 @@ describe("what a plan's panel never says on the Cloud", () => {
     expect(shownText(await panel({ options: off("not_installed") }))).toMatch(INSTALLING);
   });
 
-  test("the same CLI long after the computer was ready: nothing says it's coming", async () => {
+  test("the same CLI long after the computer was ready: nothing says it's coming, and it's on our side", async () => {
     const box = await panel({ options: off("not_installed") }, undefined, { state: "ready", since: null });
     expect(shownText(box)).not.toMatch(INSTALLING);
-    expect(shownText(box)).toContain("não vai mudar sozinho");
+    expect(shownText(box)).toContain("não está instalado");
+    expect(shownText(box)).toContain("do nosso lado");
   });
 
   test("a computer that never reached the agent: nobody connects one on the Cloud, so no such button", async () => {

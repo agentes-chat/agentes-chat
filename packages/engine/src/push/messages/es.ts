@@ -65,6 +65,8 @@ export const strings: Partial<PushStrings> = {
   deviceJoinRequestBody: "Toca para aceptar o rechazar.",
   waitingTitle: "Algo te está esperando",
   openBody: "Toca para abrir.",
+  cutBody: "Se detuvo antes de terminar. Vuelve a pedirlo para continuar.",
+  movedBody: "Esto va a tardar, así que sigo en segundo plano.",
   sentGif: "Envió un GIF",
   sentSticker: "Envió un sticker",
   sentVoice: "Envió un mensaje de voz",
@@ -81,6 +83,8 @@ export const strings: Partial<PushStrings> = {
   deviceInUseBody: "Toca para detenerlo.",
   deviceAccessTitle: (a, p, d) => (p ? `${a} (para ${p}) pide usar tu ${d}` : `${a} pide usar tu ${d}`),
   deviceAccessBody: "Toca para permitir una vez, siempre, o decir que no.",
+  talkRequestTitle: (p, a) => `${p} quiere hablar con ${a}`,
+  talkRequestBody: "Deja que responda esta vez, siempre, o ahora no.",
   deviceToolTitle: (a, d) => `${a} te pide activar una herramienta en tu ${d}`,
   deviceToolBody: "Toca para activarla con un clic.",
   deviceCliTitle: (a, d) => `${a} te pide instalar un programa en tu ${d}`,
@@ -88,11 +92,13 @@ export const strings: Partial<PushStrings> = {
   deviceFolderTitle: (a, f, d) => (f ? `${a} pide ${f} en tu ${d}` : `${a} pide una carpeta en tu ${d}`),
   deviceFolderBody: "Permítelo en la app de ese ordenador.",
   adminAskTitle: (a, what, l) =>
-    what === "channel_agent"
-      ? `${a} te pide añadir un agente a #${l}`
-      : what === "create_agents"
-        ? `${a} pide poder crear agentes`
-        : `${a} te pide configurar el webhook de ${l} para rutinas`,
+    what === "voice"
+      ? `${a} te pide activar los mensajes de voz`
+      : what === "channel_agent"
+        ? `${a} te pide añadir un agente a #${l}`
+        : what === "create_agents"
+          ? `${a} pide poder crear agentes`
+          : `${a} te pide configurar el webhook de ${l} para rutinas`,
   deviceWaitingTitle: (p, d) => `El agente de ${p} está esperando tu ${d}`,
   deviceWaitingBody: "Empieza cuando vuelva.",
   teamWeekReady: "Tu semana del equipo está lista",

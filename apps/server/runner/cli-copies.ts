@@ -57,6 +57,7 @@ export const CLI_COMMAND: Readonly<Record<PinCli, string>> = {
   opencode: "opencode",
   grok: "grok",
   antigravity: "agy",
+  devin: "devin",
   git: GIT_BASH_PICK,
 };
 
@@ -79,6 +80,7 @@ export const CLI_OF_BRAIN: Readonly<Record<string, PinCli>> = {
   opencode: "opencode",
   grok: "grok",
   antigravity: "antigravity",
+  devin: "devin",
 };
 
 /** A download, its unpacking and their checks take at most this long (a slow line, a few hundred MB). */
@@ -450,7 +452,7 @@ export class CliCopies {
 export function unpackCommand(
   archive: string,
   into: string,
-  build: CliBuild,
+  build: Pick<CliBuild, "archive" | "strip">,
   platform: NodeJS.Platform = process.platform,
   env: NodeJS.ProcessEnv = process.env,
 ): [string, string[]] {
@@ -463,7 +465,8 @@ export function unpackCommand(
   return [tar, [build.archive === "zip" ? "-xf" : "-xzf", archive, "-C", into, ...strip]];
 }
 
-function unpack(archive: string, into: string, build: CliBuild): Promise<void> {
+/** `archive` unpacked into `into` (`unpackCommand`); rejects with why it couldn't be. */
+export function unpack(archive: string, into: string, build: Pick<CliBuild, "archive" | "strip">): Promise<void> {
   const [file, args] = unpackCommand(archive, into, build);
   return new Promise((done, fail) =>
     execFile(file, args as string[], { timeout: FETCH_MS, windowsHide: true }, (err) =>
@@ -495,6 +498,7 @@ const NAMES: Record<PinCli, string> = {
   opencode: "OpenCode",
   grok: "Grok Build",
   antigravity: "the Antigravity CLI",
+  devin: "the Devin CLI",
   git: "Git for Windows",
 };
 const cliName = (cli: PinCli) => NAMES[cli];

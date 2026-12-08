@@ -27,6 +27,7 @@ import { audienceSql, notifyBlocked } from "./audience";
 import { postRefusal, requireChannelAccess } from "./channels";
 import { admitCodeMembers, codeAgentSql } from "./code-sessions";
 import { CONFIDENTIAL_STUB, confidentialThreadSql, threadIsConfidential, unsealed } from "./confidential";
+import { requireDmWriter } from "./dms";
 import { ConflictError, NotFoundError, ValidationError } from "./errors";
 import {
   type DecidedBy,
@@ -34,9 +35,10 @@ import {
   MENTION_NEEDED,
   publishChannelEvent,
   publishMessageCreated,
+  publishPlaceVisited,
   publishUserEvent,
 } from "./events";
-import { cutText, inertLinks } from "./format";
+import { cutText, inertLinks, splitMarkdown } from "./format";
 import { pictureSize } from "./image-size";
 import {
   appAuthorOf,
@@ -46,7 +48,15 @@ import {
 } from "./integrations/author";
 import { type EveryoneAnswer, everyoneShape, type Judge, personMentionAddressees } from "./judge";
 import { PLATFORM_CAP } from "./limits";
-import { admitFileAgents, type LiveAskSelection, type LiveRef, liveRefFor, liveRefOf } from "./live/conversation";
+import {
+  admitFileAgents,
+  fileOfConversation,
+  type LiveAskSelection,
+  type LiveRef,
+  liveRefFor,
+  liveRefOf,
+} from "./live/conversation";
+import { wakeForRuns } from "./machine-wake";
 import { isMediaAfterReply, isStickerMood, type MessageMedia, mediaOf, mediaSettings, type StickerMood } from "./media";
 import { type MessageMemory, memoriesFor } from "./message-memories";
 import { readableBody, voiceOf } from "./message-preview";
@@ -95,9 +105,13 @@ const { messages, agents, channelMembers, channels, agentRuns, outbox, agentQues
 
 export type Message = typeof messages.$inferSelect;
 
+/** A message just written: an agent's text longer than one message also wrote `before` ahead of it (`insertLongAgentMessage`). */
+export type PostedMessage = Message & { before?: Message[] };
+
 /**
  * The longest message, in characters. The whole text is indexed for search as one `tsvector`, which Postgres caps at
- * 1 MB: 100,000 characters of short distinct words stay near 0.6 MB. Longer texts go as a file.
+ * 1 MB: 100,000 characters of short distinct words stay near 0.6 MB. A person's longer text goes as a file; an agent's
+ * as several messages (`insertLongAgentMessage`).
  * Mirrored in packages/client/src/lib/message-length.ts.
  */
 export const MAX_MESSAGE_LENGTH = 100_000;
@@ -142,6 +156,8 @@ export interface MessageView {
   handedWorks?: WorkView[];
   /** `meta.liveRef` as the chat reads it (ADR 0199): the live file the message is about and what was selected in it. */
   liveRef?: LiveRef;
+  /** Only as just written: the parts of an agent's text too long for one message, posted ahead of this, its last. */
+  before?: MessageView[];
   createdAt: string;
 }
 
@@ -213,10 +229,11 @@ export interface MessageUsage {
 }
 
 /** A message as the people who read its conversation see it: a sealed one with its words (`unsealed`, ADR 0190). */
-export const messageView = (stored: Message): MessageView => {
+export const messageView = (stored: PostedMessage): MessageView => {
   const m = unsealed(stored);
   const liveRef = liveRefOf(m.meta);
   return {
+    ...(stored.before?.length ? { before: stored.before.map(messageView) } : {}),
     id: m.id,
     channelId: m.channelId,
     threadId: m.threadId,
@@ -675,7 +692,7 @@ export async function pruneMessageClientIds(db: Executor, olderThanMs = MESSAGE_
  * channel; an agent never mentions itself. No permission checks: callers
  * (`postPersonMessage`, the run executor) do them.
  */
-export async function insertMessage(tx: Executor, input: NewMessage): Promise<Message> {
+export async function insertMessage(tx: Executor, input: NewMessage): Promise<PostedMessage> {
   return (await insertMessageWithRuns(tx, input, { startRuns: false })).message;
 }
 
@@ -724,6 +741,59 @@ const parseUuidArray = (v: string[] | string | null) =>
 const parseJson = <T>(v: T | string | null, fallback: T): T =>
   typeof v === "string" ? (JSON.parse(v) as T) : (v ?? fallback);
 
+/** What shows once with a reply (its files, a GIF, its work, its checks, whom it missed): on a long one's last part. */
+const LAST_PART_META = [
+  "artifacts",
+  "media",
+  "work",
+  "teamChecks",
+  "unreachedAgents",
+  "unreachedPeople",
+  "memoryUpdates",
+  "feedbackOffer",
+];
+
+/**
+ * An agent's text longer than one message (a long reply, a cut one that went on, a CLI's, a post tool's): consecutive
+ * messages in the same place, cut between paragraphs and never inside a code block (`splitMarkdown`), each written as
+ * any message is, a quote on the first. Not a file: this needs only the database, the words read in the chat as any
+ * reply, and the agent reads them back in its context the same way. Returns the last, carrying the others (`before`)
+ * for the apps to hear first (`publishMessageCreated`).
+ */
+async function insertLongAgentMessage(
+  tx: Executor,
+  input: NewMessage,
+  body: string,
+  options: Parameters<typeof insertMessageWithRuns>[2],
+): ReturnType<typeof insertMessageWithRuns> {
+  const parts = splitMarkdown(body, MAX_MESSAGE_LENGTH);
+  // Apart by a millisecond each, so no page of the conversation cuts between equal times.
+  const at = (input.createdAt ?? new Date()).getTime();
+  const { replyTo, ...meta } = input.meta ?? {};
+  const ahead = Object.fromEntries(Object.entries(meta).filter(([key]) => !LAST_PART_META.includes(key)));
+  const before: Message[] = [];
+  for (const [i, part] of parts.entries()) {
+    const last = i === parts.length - 1;
+    const out = await insertMessageWithRuns(
+      tx,
+      {
+        ...input,
+        body: part,
+        meta: { ...(last ? meta : ahead), ...(i === 0 && replyTo !== undefined ? { replyTo } : {}) },
+        createdAt: new Date(at + i),
+      },
+      {
+        ...options,
+        part: { first: i === 0 && (options.part?.first ?? true), last: last && (options.part?.last ?? true) },
+      },
+    );
+    before.push(...(out.message.before ?? []));
+    if (last) return { ...out, message: { ...out.message, before } };
+    before.push(out.message);
+  }
+  throw new Error("splitMarkdown returned no part");
+}
+
 /**
  * Writes a message in ONE statement (the database may be far away): thread
  * check, mention resolution (active agents that are members of the
@@ -740,9 +810,13 @@ export async function insertMessageWithRuns(
    * `deliver: false`: a person's message written on their behalf (a routine's trigger) answers no open
    * question and joins no run in progress; only the runs its caller starts read it.
    */
-  options: { startRuns: boolean; deliver?: boolean },
+  /**
+   * `part`: one of an agent's long text's messages (`insertLongAgentMessage`): only the first notifies and only the
+   * last is routed and assessed, so the reply rings and routes once; a part's own mentions still do both.
+   */
+  options: { startRuns: boolean; deliver?: boolean; part?: { first: boolean; last: boolean } },
 ): Promise<{
-  message: Message;
+  message: PostedMessage;
   /** `replyInThread`: it answers under the message (ADR 0214). */
   runs: { id: string; agentId: string; replyInThread: boolean }[];
   blocked: string[];
@@ -769,6 +843,10 @@ export async function insertMessageWithRuns(
   // The sticker or GIF an agent adds after its own reply is silent (ADR 0091 §4): it notifies nobody, and a thread
   // waits for the reply's own assessment.
   const silent = isMediaAfterReply(input.meta);
+  const notFirst = options.part ? !options.part.first : false;
+  const notLast = options.part ? !options.part.last : false;
+  if (body.length > MAX_MESSAGE_LENGTH && input.author.type === "agent")
+    return insertLongAgentMessage(tx, input, body, options);
   if (body.length > MAX_MESSAGE_LENGTH)
     throw new ValidationError(`Message is longer than ${MAX_MESSAGE_LENGTH} characters`, "message.too_long", {
       length: body.length,
@@ -809,8 +887,11 @@ export async function insertMessageWithRuns(
   const answers = deliver && person;
   // Agents the person only referenced (`classifyAddressees`): mentioned, but no run and no steering.
   const referenced = `{${(person ? referencedOf(input.meta ?? {}) : []).filter((v) => UUID.test(v)).join(",")}}`;
-  // A quote reply to an agent's message is for that agent (`replyRefFor` wrote it, never the client).
-  const quoted = person ? (input.meta?.replyTo as ReplyRef | undefined)?.author : undefined;
+  // A quote reply to an agent's message is for that agent (`replyRefFor` wrote it, never the client), and so is a
+  // message quoting only that agent's words (`quoteRefsFor`).
+  const quoted = person
+    ? ((input.meta?.replyTo as ReplyRef | undefined)?.author ?? soleQuotedAuthor(input.meta))
+    : undefined;
   const quotedAgentId = quoted?.type === "agent" && quoted.id && UUID.test(quoted.id) ? quoted.id : null;
   /**
    * SQL: the message is for another agent than `agent`: it doesn't mention it, and mentions others or quotes another
@@ -1159,10 +1240,11 @@ export async function insertMessageWithRuns(
           where ${threads}.opened_by_reply_at is null
         returning id
       ), reopened as (
-        -- A person replying in a closed thread reopens it (one indexed update; no row = nothing to do). A GIF or a
-        -- sticker alone doesn't, like a reaction.
+        -- A person replying in a closed thread reopens it (one indexed update; no row = nothing to do), and so does
+        -- an agent's reply in one that closed by itself when its run ended (closed by nobody). A GIF or a sticker
+        -- alone doesn't, like a reaction.
         update ${threads} t set state = 'open', closed_by = null, closed_at = null, updated_at = now()
-        where ${person}::boolean and not ${mediaOnly}::boolean and ${threadId}::uuid is not null
+        where (${person}::boolean or t.closed_by is null) and not ${mediaOnly}::boolean and ${threadId}::uuid is not null
           and t.org_id = ${input.orgId}::uuid
           and t.root_message_id = ${threadId}::uuid and t.state = 'closed' and exists (select 1 from m)
         returning t.id
@@ -1195,16 +1277,16 @@ export async function insertMessageWithRuns(
           -- An agent's message without a mention goes to the router too: another agent may chime in (ADR 0034).
           -- A GIF or a sticker alone goes to nobody, an agent's silent one after its reply included (ADR 0091).
           where not ${mediaOnly}::boolean and (m.author_type = 'person' or cardinality(m.mentioned_agent_ids) > 0
-            or m.hop < ${AGENT_CHIME_IN_MAX_HOP})
+            or (m.hop < ${AGENT_CHIME_IN_MAX_HOP} and not ${notLast}::boolean))
         union all
         -- In-app notifications: people mentioned, a reply in a thread, a person's DM, an agent's answer to whoever
         -- is behind its run (ADR 0071), a routine's report (it may have no mention and no run).
         select gen_random_uuid(), ${input.orgId}::uuid, 'notifications.message', jsonb_build_object('messageId', m.id),
           'notifications.message:' || m.id, 4 from m
-          where not ${silent}::boolean and (cardinality(m.mentioned_user_ids) > 0 or m.thread_id is not null
+          where not ${silent}::boolean and (cardinality(m.mentioned_user_ids) > 0 or (not ${notFirst}::boolean and (m.thread_id is not null
             or m.agent_run_id is not null or m.meta -> 'routine' is not null
             or (m.author_type = 'person' and exists (
-              select 1 from ${channels} dc where dc.id = ${input.channelId}::uuid and dc.kind = 'dm')))
+              select 1 from ${channels} dc where dc.id = ${input.channelId}::uuid and dc.kind = 'dm')))))
         union all
         -- An agent's message where an integration app reads, for the app's webhook (ADR 0251). Notices and a
         -- confidential thread's words never leave.
@@ -1225,7 +1307,7 @@ export async function insertMessageWithRuns(
         select gen_random_uuid(), ${input.orgId}::uuid, 'threads.assess',
           jsonb_build_object('threadRootId', m.thread_id, 'messageId', m.id), 'threads.assess:' || m.id, 2,
           now() + ${THREAD_ASSESS_DELAY_MS / 1000}::int * interval '1 second'
-        from m where m.thread_id is not null and not ${silent}::boolean
+        from m where m.thread_id is not null and not ${silent}::boolean and not ${notLast}::boolean
         on conflict do nothing
         returning id
       )
@@ -1389,6 +1471,11 @@ export async function postPersonMessage(
      * with the file's kind and title. Only that conversation's own file (`message.live_ref` otherwise).
      */
     liveRef?: { artifactId: string; selection?: LiveAskSelection } | null;
+    /**
+     * "Citar": the passages quoted in `body`, in order, each with the message (of this conversation, as `replyTo`) or
+     * this conversation's file it came from. Stored as `meta.quotes` (`quoteRefsFor`).
+     */
+    quotes?: { text: string; messageId?: string | null; artifactId?: string | null }[];
     /** How it reached the server (ADR 0250): `app` by default, for what the person typed in our own apps. */
     origin?: "app" | "mcp" | "surface";
   },
@@ -1399,6 +1486,7 @@ export async function postPersonMessage(
   const closed = closedRefusal(membership.standing);
   if (closed) throw closed;
   if (!can(membership, "post")) throw postRefusal(workspace);
+  await requireDmWriter(deps.db, orgId, membership, channel);
   // A task's conversation (ADR 0145): an agent mentioned there that sees the task joins it, so the mention wakes it,
   // and so does the task's agent, which answers what names nobody there (`taskAgentSql`).
   if (channel.kind === "task") {
@@ -1431,9 +1519,10 @@ export async function postPersonMessage(
   const resent = clientId ? await sentWithClientId(deps.db, orgId, userId, clientId) : null;
   if (resent) return resendView(deps, orgId, resent);
   const judged = { orgId, channelId, userId, body: input.body, threadId: input.threadId };
-  const [replyTo, files, media, addressees, everyone] = await Promise.all([
-    // Quote, files and media: checked and resolved here, so the run's context reads them from the meta (no query there).
+  const [replyTo, quotes, files, media, addressees, everyone] = await Promise.all([
+    // Quotes, files and media: checked and resolved here, so the run's context reads them from the meta (no query there).
     input.replyTo ? replyRefFor(deps.db, orgId, channelId, input.replyTo, input.threadId) : null,
+    input.quotes?.length ? quoteRefsFor(deps.db, orgId, channel, input.quotes, input.threadId) : null,
     input.attachments?.length ? attachmentRefsFor(deps.db, userId, orgId, channelId, input.attachments) : null,
     input.media ? resolveMedia(deps, orgId, input.media) : null,
     // Several agents mentioned: who is asked to act now, who is only referenced (no run for those).
@@ -1443,11 +1532,12 @@ export async function postPersonMessage(
   ]);
   const referencedIds = [...new Set([...(addressees?.referenced ?? []), ...(everyone?.referenced ?? [])])];
   const meta =
-    replyTo || files || media || referencedIds.length > 0 || everyone || liveRef
+    replyTo || quotes?.length || files || media || referencedIds.length > 0 || everyone || liveRef
       ? {
           ...(input.meta ?? {}),
           ...(liveRef ? { liveRef } : {}),
           ...(replyTo ? { replyTo } : {}),
+          ...(quotes?.length ? { quotes } : {}),
           ...(files ? { artifacts: files } : {}),
           ...(media ? { media } : {}),
           ...(referencedIds.length > 0 ? { referencedAgentIds: referencedIds } : {}),
@@ -1479,9 +1569,20 @@ export async function postPersonMessage(
     { startRuns: true },
   );
   if (duplicate) return resendView(deps, orgId, message);
+  void wakeForRuns(
+    deps.db,
+    orgId,
+    runs.map((r) => r.agentId),
+  );
   const [view] = (await withWikiLinks(deps.db, orgId, [messageView(message)])) as [MessageView];
   // Right after the commit, before any routing: the sender's optimistic copy reconciles by `clientId`.
   await publishMessageCreated(deps.pubsub, view);
+  // Where I wrote is my newest place (`GET …/recents`): my other devices hear it. Off the send's path.
+  void publishPlaceVisited(deps.pubsub, orgId, userId, {
+    channelId,
+    threadId: message.threadId,
+    at: message.createdAt,
+  });
   // One decision per message: the named agents' when there are several, else the mention of everyone's.
   const decision = addressees ?? (message.meta.mentionsEveryone === true ? everyone : null);
   if (decision) await recordAddressees(deps.db, message, decision);
@@ -1853,18 +1954,9 @@ async function resolveMedia(
   return { kind: "sticker", agentId: agent.id, mood: input.mood };
 }
 
-/**
- * The quoted message (one statement, with its author's name): a live message of this channel and, from a thread, of
- * that thread. The main timeline stays open to the channel: it shows the agents' replies, which live in their threads.
- */
-async function replyRefFor(
-  db: Database,
-  orgId: string,
-  channelId: string,
-  messageId: string,
-  threadId?: string | null,
-): Promise<ReplyRef> {
-  const [row] = await db
+/** Quoted messages (one statement, with their authors' names), by id. */
+async function quotedRows(db: Database, orgId: string, ids: string[]) {
+  return db
     .select({
       id: messages.id,
       channelId: messages.channelId,
@@ -1881,24 +1973,126 @@ async function replyRefFor(
     .from(messages)
     .leftJoin(schema.users, eq(schema.users.id, messages.authorUserId))
     .leftJoin(agents, eq(agents.id, messages.authorAgentId))
-    .where(and(eq(messages.id, messageId), eq(messages.orgId, orgId)));
-  const elsewhere = threadId && row?.id !== threadId && row?.threadId !== threadId;
-  if (!row || row.deletedAt || row.channelId !== channelId || elsewhere) {
+    .where(and(inArray(messages.id, ids), eq(messages.orgId, orgId)));
+}
+type QuotedRow = Awaited<ReturnType<typeof quotedRows>>[number];
+
+/**
+ * A message one here may quote: live, of this channel and, from a thread, of that thread. The main timeline stays open
+ * to the channel: it shows the agents' replies, which live in their threads.
+ */
+const quotableHere = (row: QuotedRow | undefined, channelId: string, threadId?: string | null): row is QuotedRow =>
+  Boolean(row) &&
+  !row?.deletedAt &&
+  row?.channelId === channelId &&
+  !(threadId && row?.id !== threadId && row?.threadId !== threadId);
+
+const quotedAuthor = (row: QuotedRow) => ({
+  author: { type: row.authorType, id: authorIdOf(row) },
+  authorName:
+    (row.authorType === "person"
+      ? row.userName
+      : row.authorType === "app"
+        ? appAuthorOf(row.meta)?.name
+        : row.agentName) ?? "",
+});
+
+/** The quoted message of a quote reply (`quotableHere`), as `meta.replyTo` keeps it. */
+async function replyRefFor(
+  db: Database,
+  orgId: string,
+  channelId: string,
+  messageId: string,
+  threadId?: string | null,
+): Promise<ReplyRef> {
+  const [row] = await quotedRows(db, orgId, [messageId]);
+  if (!quotableHere(row, channelId, threadId)) {
     throw new ValidationError("replyTo must be a message of this conversation", "message.reply_not_found");
   }
-  const person = row.authorType === "person";
   const media = mediaOf(row.meta);
   const voice = voiceOf(row.meta);
   return {
     messageId: row.id,
     threadId: row.threadId,
-    author: { type: row.authorType, id: authorIdOf(row) },
-    authorName: (person ? row.userName : row.authorType === "app" ? appAuthorOf(row.meta)?.name : row.agentName) ?? "",
+    ...quotedAuthor(row),
     // A file with no words is quoted by its name, so people and agents still see what is answered.
     excerpt: replyExcerpt(readableBody(row.body, row.meta) || fileNameOf(row.meta)),
     // A voice message with typed text is quoted by that text (`readableBody`), else named as one.
     ...(voice ? (voice.text ? {} : { mediaKind: "voice" as const }) : media ? { mediaKind: media.kind } : {}),
   };
+}
+
+/** `meta.quotes` ("Citar"): the passages a message quotes, in order, each with where it came from. */
+export interface QuoteRef {
+  text: string;
+  source:
+    | {
+        kind: "message";
+        messageId: string;
+        threadId: string | null;
+        author: ReplyRef["author"];
+        authorName: string;
+      }
+    | { kind: "file"; artifactId: string; title: string };
+}
+
+/** The most quotes one message carries, and characters per quote (the apps' `MAX_QUOTES`, `QUOTE_CHARS`). */
+export const MAX_MESSAGE_QUOTES = 20;
+export const QUOTE_TEXT_CHARS = 1000;
+
+/** Words alone, for "is this passage in that message": its marks, spaces and case don't count. */
+const bareWords = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+/**
+ * The sources of the passages quoted in a message, checked: a message one may quote here (`quotableHere`) whose words
+ * hold the passage, or this conversation's own file (a live file's conversation, ADR 0199). A passage whose source
+ * doesn't check out stays in the words, with no source: what the person wrote goes as written.
+ */
+async function quoteRefsFor(
+  db: Database,
+  orgId: string,
+  channel: { id: string; kind: string },
+  raw: { text: string; messageId?: string | null; artifactId?: string | null }[],
+  threadId?: string | null,
+): Promise<QuoteRef[]> {
+  const asked = raw
+    .slice(0, MAX_MESSAGE_QUOTES)
+    .map((q) => ({ ...q, text: q.text.trim().slice(0, QUOTE_TEXT_CHARS) }))
+    .filter((q) => q.text);
+  const ids = [...new Set(asked.flatMap((q) => (q.messageId ? [q.messageId] : [])))];
+  const [rows, file] = await Promise.all([
+    ids.length > 0 ? quotedRows(db, orgId, ids) : [],
+    channel.kind === "file" && asked.some((q) => q.artifactId) ? fileOfConversation(db, orgId, channel.id) : null,
+  ]);
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return asked.flatMap((q): QuoteRef[] => {
+    if (q.messageId) {
+      const row = byId.get(q.messageId);
+      if (!quotableHere(row, channel.id, threadId)) return [];
+      // As the apps show it (a link by its words) or as written.
+      const words = readableBody(row.body, row.meta);
+      const said = bareWords(q.text);
+      if (![plainLine(words), words].some((w) => bareWords(w).includes(said))) return [];
+      return [
+        { text: q.text, source: { kind: "message", messageId: row.id, threadId: row.threadId, ...quotedAuthor(row) } },
+      ];
+    }
+    if (q.artifactId && file && file.id === q.artifactId) {
+      return [{ text: q.text, source: { kind: "file", artifactId: file.id, title: file.title } }];
+    }
+    return [];
+  });
+}
+
+/**
+ * The one author every quoted message of `meta.quotes` has, when they all have the same: a message quoting only an
+ * agent's words is for that agent, as a quote reply is.
+ */
+function soleQuotedAuthor(meta: Record<string, unknown> | undefined): ReplyRef["author"] | undefined {
+  const quotes = (Array.isArray(meta?.quotes) ? meta.quotes : []) as QuoteRef[];
+  const authors = quotes.flatMap((q) => (q.source.kind === "message" ? [q.source.author] : []));
+  const first = authors[0];
+  return first && authors.every((a) => a.type === first.type && a.id === first.id) ? first : undefined;
 }
 
 const fileNameOf = (meta: Record<string, unknown>) => {

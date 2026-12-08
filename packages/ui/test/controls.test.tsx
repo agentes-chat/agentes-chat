@@ -348,6 +348,44 @@ describe("Tabs", () => {
       HTMLElement.prototype.getBoundingClientRect = native;
     }
   });
+
+  test("what follows the tabs goes in the strip's end, where it stays in view", () => {
+    render(
+      <Tabs
+        value="a"
+        onValueChange={() => {}}
+        label="Faixa"
+        items={[{ value: "a", label: "a" }]}
+        after={<button type="button">Mais</button>}
+      >
+        {null}
+      </Tabs>,
+    );
+    const end = body().getByRole("tablist", { name: "Faixa" }).lastElementChild as HTMLElement;
+    expect(end.className).toBe("ac-tabs__end");
+    expect(end.textContent).toBe("Mais");
+  });
+
+  test("a strip wider than its box marks the side with more to see, as it slides", () => {
+    render(
+      <Tabs
+        value="a"
+        onValueChange={() => {}}
+        label="Faixa"
+        items={["a", "b", "c"].map((v) => ({ value: v, label: v }))}
+      >
+        {null}
+      </Tabs>,
+    );
+    const list = body().getByRole("tablist", { name: "Faixa" });
+    Object.defineProperty(list, "clientWidth", { value: 200, configurable: true });
+    Object.defineProperty(list, "scrollWidth", { value: 450, configurable: true });
+    list.dispatchEvent(new Event("scroll"));
+    expect([list.dataset.fadeStart, list.dataset.fadeEnd]).toEqual(["false", "true"]);
+    list.scrollLeft = 250;
+    list.dispatchEvent(new Event("scroll"));
+    expect([list.dataset.fadeStart, list.dataset.fadeEnd]).toEqual(["true", "false"]);
+  });
 });
 
 describe("PickerHeading", () => {
@@ -359,6 +397,8 @@ describe("PickerHeading", () => {
     const rule = (selector: string) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
     expect(rule(".ac-picker-head")).toContain("flex-direction: column;");
     expect(rule(".ac-picker-head")).toContain("gap: var(--space-1);");
+    // A list heading: 8 over its list's first line, as much as over the heading.
+    expect(rule(".ac-picker-head")).toContain("padding-block: var(--space-2);");
   });
 });
 

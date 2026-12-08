@@ -16,9 +16,12 @@ import {
   machinePause,
   mayBeHome,
   type PlanDropped,
+  type ShownMaintenance,
   setAgentComputerTarget,
+  shownMaintenance,
   shownMoving,
   shownOnline,
+  shownReconnecting,
 } from "./machines";
 import { missionTurnFor } from "./missions-engine";
 import { requirePermission } from "./organizations";
@@ -52,8 +55,10 @@ export interface MachineOutage {
   managed: boolean;
   /** ISO: the last sign of life. */
   offlineSince: string;
-  /** The workspace's own computer is away moving to another server (`shownMoving`): it comes back by itself. */
+  /** The workspace's own computer is away for what we do to it (`shownMoving`): it comes back by itself. */
   moving: boolean;
+  /** What we do to it (`shownMaintenance`), which the apps say instead of offline. */
+  maintenance: ShownMaintenance | null;
   agents: OutageAgent[];
   /** Runs of these agents waiting for this computer. */
   waitingRuns: number;
@@ -211,7 +216,9 @@ export async function listMachineOutages(
     if (list.size === 0) continue;
     // Just gone (our own restart, a blip, its runner dialing again): not an outage yet, unless a run already
     // said it waits for it. The grace's end tells open apps to look again (`interruptOfflineMachineTasks`).
-    const fresh = now.getTime() - (m.lastSeenAt ?? m.updatedAt).getTime() < TASK_OFFLINE_GRACE_MS;
+    const fresh =
+      shownReconnecting(m, now) !== null ||
+      now.getTime() - (m.lastSeenAt ?? m.updatedAt).getTime() < TASK_OFFLINE_GRACE_MS;
     if (fresh && !waiting.some((r) => r.machineId === m.id && r.code !== "machine_dropped" && !r.quiet)) continue;
     const order = (id: string) => byId.get(id)?.createdAt.getTime() ?? 0;
     outages.push({
@@ -221,6 +228,7 @@ export async function listMachineOutages(
       managed: m.kind === "managed",
       offlineSince: (m.lastSeenAt ?? m.updatedAt).toISOString(),
       moving: shownMoving(m, now),
+      maintenance: shownMaintenance(m, now),
       agents: [...list.values()].sort((a, b) => order(a.agentId) - order(b.agentId)),
       waitingRuns,
     });

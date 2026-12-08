@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import { AGENT_GRADIENTS, bodyTones, gradientOf, mixHex, spriteGrid } from "../agent/engine.js";
 import { cx } from "../cx";
+import { outOfSight } from "../sight";
 import { PAINT_ATTRS } from "../theme";
 import type { AgentColor, AgentEyes } from "./AgentLook";
 import { Tip } from "./Tip";
@@ -26,6 +27,9 @@ export const CELL = 2;
 
 export const reduced = () =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches === true;
+
+/** The pixel art's clock in seconds: 0 with reduced motion, so a still art shows its first frame on every load. */
+export const artTime = (still = reduced()) => (still ? 0 : performance.now() / 1000);
 
 /** A color token as "#rrggbb" (the mixer reads six digits: "#fff" would come out blue). */
 export function token(el: Element, name: string, fallback: string) {
@@ -117,11 +121,12 @@ export function useCanvas(
     const canvas = ref.current;
     const ctx = canvas?.getContext?.("2d");
     if (!canvas || !ctx) return;
-    const paint = () => fn.current(ctx, canvas, performance.now() / 1000);
+    const still = reduced();
+    const paint = () => fn.current(ctx, canvas, artTime(still));
     paint();
-    if (!moving || reduced()) return;
+    if (!moving || still) return;
     const timer = setInterval(() => {
-      if (!document.hidden && canvas.isConnected) paint();
+      if (!outOfSight() && canvas.isConnected) paint();
     }, 80);
     return () => clearInterval(timer);
   });
@@ -129,7 +134,7 @@ export function useCanvas(
     const canvas = ref.current;
     const ctx = canvas?.getContext?.("2d");
     if (!canvas || !ctx || typeof MutationObserver === "undefined") return;
-    const theme = new MutationObserver(() => fn.current(ctx, canvas, performance.now() / 1000));
+    const theme = new MutationObserver(() => fn.current(ctx, canvas, artTime()));
     theme.observe(document.documentElement, { attributes: true, attributeFilter: PAINT_ATTRS });
     return () => theme.disconnect();
   }, []);
@@ -579,48 +584,6 @@ export function CriteriaPixels({
   );
 }
 
-/**
- * An agent at work: a thin dithered sweep along the bottom of whatever holds
- * it (give the holder `position: relative`), in the agent's light tones.
- * `waiting` holds still and dim (it waits on a person).
- */
-export function WorkSweep({
-  color = "sky",
-  waiting = false,
-  className,
-}: {
-  color?: AgentColor;
-  waiting?: boolean;
-  className?: string;
-}) {
-  const ref = useCanvas((ctx, canvas, t) => {
-    const w = Math.max(8, Math.round(canvas.clientWidth / CELL) || 120);
-    if (canvas.width !== w) canvas.width = w;
-    if (canvas.height !== 2) canvas.height = 2;
-    const surface = token(canvas, "--raised", "#ffffff");
-    const [top, bottom] = gradientOf(color);
-    const pal = [
-      surface,
-      mixHex(surface, top, 0.2),
-      mixHex(surface, top, 0.45),
-      mixHex(surface, bottom, 0.55),
-      mixHex(top, bottom, 0.5),
-    ];
-    const last = pal.length - 1;
-    const c = ((t * 0.45) % 1.6) - 0.3;
-    for (let y = 0; y < 2; y++)
-      for (let x = 0; x < w; x++) {
-        const u = x / w;
-        const f = waiting ? 0.2 + 0.08 * Math.sin(u * 30) : 0.1 + 0.85 * Math.exp(-((u - c) * (u - c)) / 0.02);
-        const s = Math.max(0, Math.min(1, f)) * last;
-        const b = Math.floor(s);
-        ctx.fillStyle = pal[Math.min(last, s - b > (BAYER[((y & 3) << 2) | (x & 3)] ?? 0.5) ? b + 1 : b)] ?? surface;
-        ctx.fillRect(x, y, 1, 1);
-      }
-  }, !waiting);
-  return <canvas ref={ref} className={cx("ac-work-sweep", className)} />;
-}
-
 /** A plan cell's side in canvas pixels (square), and the gap between cells. */
 export const STRIP_CELL = 7;
 export const STRIP_GAP = 2;
@@ -737,57 +700,6 @@ export function PlanStrip({
       )}
     </span>
   );
-}
-
-/**
- * A request's fuse: a pixel line along the bottom of
- * its holder (`position: relative`) that burns down to the deadline. What is
- * left (`left`, 0–1) is in the agent's tones with a flickering edge; the
- * spent part is a sparse dotted trail.
- */
-export function ExpiryFuse({
-  left,
-  color = "sky",
-  className,
-}: {
-  left: number;
-  color?: AgentColor;
-  className?: string;
-}) {
-  const rem = Math.max(0, Math.min(1, left));
-  const ref = useCanvas((ctx, canvas, t) => {
-    const w = Math.max(8, Math.round(canvas.clientWidth / CELL) || 120);
-    if (canvas.width !== w) canvas.width = w;
-    if (canvas.height !== 2) canvas.height = 2;
-    const surface = token(canvas, "--raised", "#ffffff");
-    const [top, bottom] = gradientOf(color);
-    const pal = [
-      surface,
-      mixHex(surface, top, 0.14),
-      mixHex(surface, top, 0.3),
-      mixHex(surface, top, 0.5),
-      mixHex(surface, bottom, 0.55),
-      mixHex(top, bottom, 0.5),
-      mixHex(top, "#ffffff", 0.5),
-    ];
-    const last = pal.length - 1;
-    for (let y = 0; y < 2; y++)
-      for (let x = 0; x < w; x++) {
-        const u = x / w;
-        let f: number;
-        if (u > rem) f = x % 3 === 0 ? 0.12 : 0;
-        else {
-          const d = rem - u;
-          const edge = Math.exp(-(d * d) / 0.0006) * (0.75 + 0.25 * Math.sin(t * 9 + u * 40));
-          f = Math.min(1, 0.38 + 0.1 * Math.sin(t * 1.4 - u * 18) + edge);
-        }
-        const s = Math.max(0, Math.min(1, f)) * last;
-        const b = Math.floor(s);
-        ctx.fillStyle = pal[Math.min(last, s - b > (BAYER[((y & 3) << 2) | (x & 3)] ?? 0.5) ? b + 1 : b)] ?? surface;
-        ctx.fillRect(x, y, 1, 1);
-      }
-  }, rem > 0);
-  return <canvas ref={ref} className={cx("ac-work-sweep", "ac-expiry-fuse", className)} />;
 }
 
 /**

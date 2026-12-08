@@ -1,3 +1,4 @@
+import type { ApiClient } from "../api/client";
 import type { Message, ThreadInfo, ThreadStartMeta } from "../api/types";
 import { clockHour } from "./format";
 import { plainLine } from "./markdown";
@@ -219,24 +220,6 @@ export function selectionOf(list: Message[], ctx: ThreadInfo["context"]): RangeS
 // ── What the channel shows ─────────────────────────────────────────────────
 
 /**
- * Messages of this channel that are the context of a thread (still in the
- * channel): they get the quiet mark in the gutter. `list` is the channel's
- * top-level timeline, oldest first.
- */
-export function contextMarks(threads: ThreadInfo[], list: Message[], channelId: string): Set<string> {
-  const marks = new Set<string>();
-  const top = rangeCandidates(list);
-  for (const t of threads) {
-    const ctx = t.context;
-    if (!ctx || ctx.moved || ctx.channelId !== channelId || t.state === "archived") continue;
-    const sel = selectionOf(top, ctx);
-    if (!sel) continue;
-    for (const m of selectionInfo(top, sel).included) marks.add(m.id);
-  }
-  return marks;
-}
-
-/**
  * What the channel hides because of threads: the replies of closed and
  * archived threads (a closed one is one line; an archived one isn't shown),
  * archived roots, and the replies of threads made from a range (those live in
@@ -249,6 +232,12 @@ export function hiddenByThreads(threads: ThreadInfo[], list: Message[]) {
   return (m: Message) =>
     archived.has(m.id) || Boolean(m.threadId && (collapsed.has(m.threadId) || fromRange.has(m.threadId)));
 }
+
+/**
+ * Closed by itself when the run that answered there ended with nothing waiting (ADR 0261 addendum of 2026-12-02), not
+ * by a person: its first message stays in the channel with the closed line under it, and any reply reopens it.
+ */
+export const closedByItself = (t: Pick<ThreadInfo, "state" | "closedBy">) => t.state === "closed" && !t.closedBy;
 
 /** The chip a thread shows: what it waits on or how it is, never a colored dot. */
 export type ThreadStatus = "needsYou" | "working" | "open" | "closed" | "archived";
@@ -267,3 +256,43 @@ export function threadStatus(t: Pick<ThreadInfo, "state" | "working" | "needsYou
  */
 export const threadMessageCount = (t: Pick<ThreadInfo, "replyCount" | "context">) =>
   !t.context ? t.replyCount + 1 : t.context.moved ? t.replyCount : t.context.count + t.replyCount;
+
+/**
+ * Where a thread opens: a channel's or a DM's in its conversation, at its root, with the thread in the panel beside
+ * it; a mission's (its plan on top), a task's and a file's on a screen of their own.
+ */
+export const opensInConversation = (t: Pick<ThreadInfo, "channelKind" | "mission">) =>
+  (t.channelKind === "channel" || t.channelKind === "dm") && !t.mission;
+
+/**
+ * The message a thread's conversation opens at, beside the thread: its root, or the first message of its range while
+ * the range is still there; none for an archived one, which the conversation no longer shows.
+ */
+export function threadAnchor(t: Pick<ThreadInfo, "id" | "channelId" | "state" | "context">): string | null {
+  if (t.state === "archived") return null;
+  const ctx = t.context;
+  return ctx && !ctx.moved && ctx.channelId === t.channelId ? ctx.firstMessageId : t.id;
+}
+
+/**
+ * Work still on in a thread: a run at it, or one waiting on an approval, an answer, its computer or a place in line.
+ * The same runs the task manager lists, so closing or archiving asks about all of them: a thread never closes while
+ * its task stays on there unless the person chose that.
+ */
+export const hasThreadWork = (t: Pick<ThreadInfo, "working" | "wait">) => t.working || Boolean(t.wait);
+
+/** Stops the agent runs still on in these threads (the chat's "Parar"), before "Parar e fechar" closes them. */
+export async function stopThreadWork(
+  api: Pick<ApiClient, "agents">,
+  orgId: string,
+  threads: Pick<ThreadInfo, "id" | "channelId" | "working" | "wait">[],
+) {
+  for (const thread of threads.filter(hasThreadWork)) {
+    const runs = (await api.agents.activeRuns(orgId, thread.channelId).catch(() => null)) ?? [];
+    await Promise.all(
+      runs
+        .filter((r) => r.threadId === thread.id)
+        .map((r) => api.agents.cancelRun(orgId, r.runId).catch(() => undefined)),
+    );
+  }
+}

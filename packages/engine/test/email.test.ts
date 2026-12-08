@@ -76,6 +76,8 @@ function poisoned(t: EmailTemplate, value = SENTINEL): EmailTemplate {
   for (const side of ["was", "now"]) if (o[side]) o[side] = { ...(o[side] as object), names: [value] };
   for (const list of ["topStalls", "topNoise"])
     if (Array.isArray(o[list])) o[list] = (o[list] as object[]).map((w) => ({ ...w, name: value }));
+  // A first agent as the person's AI proposed it (ADR 0264): its name, role and first day are typed words too.
+  if (o.picked) o.picked = { ...(o.picked as object), agentName: value, role: value, today: [value] };
   return o as EmailTemplate;
 }
 
@@ -139,10 +141,10 @@ describe("every email, in both languages", () => {
       email_change_code: true,
       email_change_link: true,
       email_changed: true,
+      github_linked: true,
       surface_linked: true,
       surface_unlinked: true,
-      surface_pin_reset: true,
-      surface_pin_locked: true,
+      surface_request: true,
       workspace_deleting: true,
       workspace_restored: true,
       account_deleted: true,
@@ -183,19 +185,18 @@ describe("the look", () => {
 
   test("the button is the app's primary at its large size, in layers a client can drop one by one", () => {
     const { html } = renderEmail(EMAIL_SAMPLES["join_request.en"] as EmailTemplate, art);
-    const lift =
-      "inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.18),0 6px 14px -6px rgba(0,0,0,.45)";
-    // The flat fill and the lift inline; the gradient only where a client reads the colour scheme.
-    expect(html).toContain(`background-color:#151514;border:1px solid #151514;border-radius:14px;box-shadow:${lift}`);
+    // The flat fill inline, with no shadow, as the app's; the gradient only where a client reads the colour scheme.
+    expect(html).toContain("background-color:#151514;border:1px solid #151514;border-radius:14px;color:#fbfbfa");
+    expect(html).not.toContain("box-shadow");
     expect(html).toContain(
-      "@media (prefers-color-scheme:light){.btn{background-image:linear-gradient(180deg,#3e3e3d 0%,#151514 100%)!important}}",
+      "@media (prefers-color-scheme:light){.btn{background-image:linear-gradient(180deg,#2f2f2e 0%,#151514 100%)!important}}",
     );
     expect(html).not.toMatch(/style="[^"]*background-image/);
     expect(html).toContain("font-size:15px;line-height:20px;font-weight:600;text-decoration:none;padding:13px 15px");
     // Dark: the flat bone wherever our dark applies, and the bone gradient in a block of its own after Outlook's hooks.
     expect(html).toContain(".btn{background:#efefec!important;color:#0f0f0e!important;border-color:#efefec!important}");
     const gradient =
-      "<style>\n@media (prefers-color-scheme:dark){.btn{background-image:linear-gradient(180deg,#c7c7c4 0%,#efefec 100%)!important}}\n</style>";
+      "<style>\n@media (prefers-color-scheme:dark){.btn{background-image:linear-gradient(180deg,#efefec 0%,#d9d9d6 100%)!important}}\n</style>";
     expect(html.indexOf(gradient)).toBeGreaterThan(html.lastIndexOf("[data-ogsb] "));
     // Classic Outlook: its spacers in em at the 15 px label, both labels raised alike, no exact line height on a link.
     expect(html).toContain('<i style="mso-font-width:107%;mso-text-raise:187%" hidden>&emsp;</i>');
@@ -214,19 +215,23 @@ describe("the look", () => {
     const css = readFileSync(`${styles}/components.css`, "utf8");
     const at = css.lastIndexOf(".ac-btn--primary {");
     const primary = css.slice(at, css.indexOf("}", at));
-    expect(primary).toContain(
-      "linear-gradient(180deg, color-mix(in srgb, var(--ink) 82%, var(--bg)) 0%, var(--ink) 100%)",
+    expect(primary).toContain("background: var(--b1-face) var(--b1-ground);");
+    expect(primary).toContain("box-shadow: none;");
+    expect(css).toMatch(
+      /\[data-theme="light"\] \{[^}]*--b1-face: linear-gradient\(180deg, color-mix\(in srgb, var\(--ink\) 89%, #fff\) 0%, var\(--ink\) 100%\);/,
     );
-    for (const layer of [
-      "inset 0 1px 0 var(--b1-light)",
-      "inset 0 -1px 0 rgba(0, 0, 0, 0.3)",
-      "0 1px 2px rgba(0, 0, 0, 0.18)",
-      "0 6px 14px -6px rgba(0, 0, 0, 0.45)",
-    ])
-      expect(primary).toContain(layer);
-    expect(css).toMatch(/\[data-theme="light"\] \{[^}]*--b1-light: rgba\(255, 255, 255, 0\.18\);/);
+    expect(css).toMatch(
+      /\[data-theme="dark"\] \{[^}]*--b1-face: linear-gradient\(180deg, var\(--ink\) 0%, color-mix\(in srgb, var\(--ink\) 90%, var\(--bg\)\) 100%\);/,
+    );
     const tokens = readFileSync(`${styles}/tokens.css`, "utf8");
-    for (const lg of ["--control-h-lg: 48px", "--control-r-lg: 14px", "--control-px-lg: 16px", "--control-fs-lg: 15px"])
+    for (const lg of [
+      "--control-h-lg: 48px",
+      "--control-r-lg: var(--radius-lg)",
+      "--radius-lg: 14px",
+      "--control-px-lg: var(--space-4)",
+      "--space-4: 16px",
+      "--control-fs-lg: 15px",
+    ])
       expect(tokens).toContain(lg);
   });
 
@@ -281,9 +286,9 @@ describe("the look", () => {
       // With it, the table could squeeze a fact's label mid-word to make room for a long value.
       expect(html).not.toMatch(/<td class="mu[^>]*word-break/);
     }
-    // Paragraphs, facts (first row and the rest), people's names and details, a note (a denial's reason), and the
-    // footer.
-    expect(holders.size).toBe(7);
+    // Paragraphs, facts (first row and the rest), people's names and details, a note (a denial's reason), the
+    // footer, and steps (a first agent's first day, ADR 0264).
+    expect(holders.size).toBe(8);
   });
 
   test("an expired invitation link's request names nobody and still reads", () => {
@@ -400,15 +405,13 @@ describe("the look", () => {
         html.indexOf('\n</td></tr>\n<tr><td style="padding:24px 0 0">'),
       );
       const last = card.slice(card.lastIndexOf("\n") + 1);
-      // 2 px under a line of text; 6 px under the button for its shadow, 4 in dark, where the shadow doesn't show.
+      // 2 px under a line of text; 4 under the button, which ends on its own edge (no shadow), in both designs.
       expect({ id, last }).toEqual({
         id,
-        last: expect.stringMatching(
-          /^<p class="mu" style="margin:0 0 2px;|^<table class="end-btn" [^>]*"margin:8px 0 6px">/,
-        ),
+        last: expect.stringMatching(/^<p class="mu" style="margin:0 0 2px;|^<table [^>]*"margin:8px 0 4px">/),
       });
     }
-    expect(renderEmail(verify, art).html).toContain(".end-btn{margin-bottom:4px!important}");
+    expect(renderEmail(verify, art).html).not.toContain("end-btn");
     // Between blocks the room stays as it was.
     expect(renderEmail(EMAIL_SAMPLES["join_request.en"] as EmailTemplate, art).html).toContain(
       '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px">',
@@ -530,6 +533,8 @@ describe("the picture over the headline", () => {
       "join_answer-joined.en": [...faces("graphite"), "agent-rose-dots-flower.png 36×46"],
       "join_answer-invited.en": ONBOARDING,
       "plan_waiting.pt-BR": ONBOARDING,
+      "plan_waiting-picked.en": ONBOARDING,
+      "plan_waiting-picked-later.pt-BR": ONBOARDING,
     };
     for (const [id, sample] of Object.entries(EMAIL_SAMPLES)) {
       const expected = id.startsWith("computer_ready")
@@ -551,16 +556,16 @@ describe("the picture over the headline", () => {
   test("the surface emails: the assistant beside a phone in a well, its screen on when linked and off when unlinked", () => {
     const linked = EMAIL_SAMPLES["surface_linked.en"] as Extract<EmailTemplate, { kind: "surface_linked" }>;
     const unlinked = EMAIL_SAMPLES["surface_unlinked.en"] as Extract<EmailTemplate, { kind: "surface_unlinked" }>;
-    const assistant = "agent-teal-happy-headset.png 36×46";
-    const [theoWhole = "", , liaWhole = ""] = ONBOARDING;
+    const assistant = "agent-sky-round-headset.png 36×46";
+    const [, , liaWhole = "", atlasWhole = ""] = ONBOARDING;
     expect(scene(linked)).toEqual([
-      theoWhole,
+      atlasWhole,
       assistant,
       "phone.png 58×84 Your assistant, now on your phone too",
       liaWhole,
     ]);
     expect(scene(unlinked)).toEqual([
-      theoWhole,
+      atlasWhole,
       assistant,
       "phone-off.png 58×84 Your assistant, no longer on your phone",
       liaWhole,
@@ -849,8 +854,10 @@ describe("outbox delivery", () => {
 
   test("a job queued with a template since removed sends nothing", async () => {
     const sender = createFakeEmailSender();
-    const template = { kind: "computer_down", locale: "en", name: "pc", url: "u" } as unknown as EmailTemplate;
-    await sendQueuedEmail(sender, { key: "k", to: ["a@b.c"], template }, art);
+    for (const kind of ["computer_down", "surface_pin_reset", "surface_pin_locked"]) {
+      const template = { kind, locale: "en", name: "pc", url: "u" } as unknown as EmailTemplate;
+      await sendQueuedEmail(sender, { key: "k", to: ["a@b.c"], template }, art);
+    }
     expect(sender.sent).toEqual([]);
   });
 
@@ -962,5 +969,52 @@ describe("outbox delivery", () => {
     const payload = job?.payload as { template: EmailTemplate } | undefined;
     const text = payload ? renderEmail(payload.template, art).text : "";
     expect(text).toContain(`(${inviterEmail.replace(/([.@])/g, `$1${BREAK}`)}) convidou você para entrar na`);
+  });
+});
+
+describe("a first agent from the person's own AI (ADR 0264)", () => {
+  const sample = (id: string) => EMAIL_SAMPLES[id] as EmailTemplate;
+
+  test("a team's invitation says joining starts with their own agent; a personal one doesn't", () => {
+    expect(renderEmail(sample("invitation.en"), art).text).toContain(
+      "When you join, you create your own agent: your AI finds the task that takes most of your time and proposes an agent for it.",
+    );
+    expect(renderEmail(sample("invitation.pt-BR"), art).text).toContain(
+      "Ao entrar, você cria o seu agente: a sua IA acha a tarefa que mais toma o seu tempo e propõe um agente para ela.",
+    );
+    const personal = renderEmail({ ...sample("invitation.en"), personal: true } as EmailTemplate, art).text;
+    expect(personal).not.toContain("When you join");
+  });
+
+  test("the plan-waiting emails speak of the agent it proposed: ready first, then its first day's deliveries", () => {
+    const first = renderEmail(sample("plan_waiting-picked.en"), art);
+    expect(first.subject).toBe("Your first agent is ready and waiting for you");
+    expect(first.text).toContain(
+      "Your Claude found where to start: Iara, for billing, with 2 deliveries ready for today. All that's left is to hire.",
+    );
+    const later = renderEmail(sample("plan_waiting-picked-later.pt-BR"), art);
+    expect(later.subject).toBe("As 2 primeiras entregas ainda não começaram");
+    expect(later.text).toContain("O que o Caio entrega no primeiro dia na Padaria Souza:");
+    expect(later.text).toContain("A lista de quem está atrasado");
+    expect(later.text).toContain("Contratando hoje, o Caio começa hoje.");
+    // A name read as feminine agrees, a role that reads as a name keeps its capital, an AI nobody knows is "your AI".
+    const ada = renderEmail(
+      {
+        ...sample("plan_waiting-picked.en"),
+        locale: "pt-BR",
+        picked: { agentName: "Ada", role: "SEO", today: [] },
+      } as EmailTemplate,
+      art,
+    );
+    expect(ada.text).toContain("A sua IA achou por onde começar: a Ada, para SEO. Só falta contratar.");
+    const none = renderEmail(
+      {
+        ...sample("plan_waiting-picked-later.pt-BR"),
+        picked: { agentName: "Ada", role: "SEO", today: [], later: true },
+      } as EmailTemplate,
+      art,
+    );
+    expect(none.subject).toBe("O seu primeiro agente ainda não começou");
+    expect(none.text).toContain("A Ada ainda espera o plano da Padaria Souza para começar.");
   });
 });

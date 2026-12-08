@@ -1,6 +1,7 @@
 import type { DeviceJoinRequest } from "@agenteschat/client";
-import { defaultLinkAudience, joinFacts } from "@agenteschat/client/lib/devices";
+import { defaultLinkAudience, joinFacts, joinLends } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { newName } from "@agenteschat/client/lib/format";
 import { computerKind } from "@agenteschat/client/lib/machines";
 import {
   Button,
@@ -44,14 +45,14 @@ export function RenameDeviceDialog({
     setValue(name);
     setError(null);
   }, [open, name]);
-  const clean = value.trim();
+  const clean = newName(value, name);
   return (
     <Dialog
       open={open}
       onOpenChange={(o) => !o && onClose()}
       title={t("devices.renameTitle")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <form
         onSubmit={(e) => {
@@ -122,7 +123,7 @@ export function RemoveDeviceDialog({
             : t(phone ? "devices.forgetText" : "devices.removeText")
       }
       closeLabel={t("common.close")}
-      width={460}
+      size="sm"
     >
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>
@@ -161,8 +162,8 @@ export function JoinRequestForm({
   const toast = useToast();
   const approve = useApproveRequest(org.id);
   const deny = useDenyRequest(org.id);
-  // A workspace with its own computer: it will open websites through this one's internet too (ADR 0237).
-  const lends = useDevices(org.id).data?.devices.some((d) => d.machineKind === "managed") === true;
+  // Where computers lend their internet, this one will too, but a server box (ADR 0237).
+  const lends = joinLends(useDevices(org.id).data, request.os);
   const [name, setName] = useState(request.name);
   const busy = approve.isPending || deny.isPending;
   const clean = name.trim();
@@ -238,7 +239,6 @@ export function JoinRequestDialog({ request, onClose }: { request: DeviceJoinReq
             : ""
       }
       closeLabel={t("common.close")}
-      width={520}
     >
       {joined ? (
         <Joined joined={joined} server={false} onClose={onClose} />

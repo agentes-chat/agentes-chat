@@ -65,6 +65,8 @@ export const strings: Partial<PushStrings> = {
   deviceJoinRequestBody: "Dotknij, żeby wpuścić albo odmówić.",
   waitingTitle: "Coś na ciebie czeka",
   openBody: "Dotknij, żeby otworzyć.",
+  cutBody: "Przerwane przed zakończeniem. Poproś ponownie, żeby kontynuować.",
+  movedBody: "To trochę potrwa, więc będę kontynuować w tle.",
   sentGif: "Wysłano GIF-a",
   sentSticker: "Wysłano naklejkę",
   sentVoice: "Wysłano wiadomość głosową",
@@ -83,6 +85,8 @@ export const strings: Partial<PushStrings> = {
   deviceAccessTitle: (a, p, d) =>
     p ? `${a} (dla ${p}) prosi o dostęp do twojego urządzenia ${d}` : `${a} prosi o dostęp do twojego urządzenia ${d}`,
   deviceAccessBody: "Dotknij, żeby zezwolić raz, zawsze albo odmówić.",
+  talkRequestTitle: (p, a) => `${p} chce porozmawiać z ${a}`,
+  talkRequestBody: "Pozwól odpowiedzieć tym razem, zawsze albo nie teraz.",
   deviceToolTitle: (a, d) => `${a} prosi o włączenie narzędzia na Twoim ${d}`,
   deviceToolBody: "Dotknij, żeby włączyć jednym kliknięciem.",
   deviceCliTitle: (a, d) => `${a} prosi o zainstalowanie programu na Twoim ${d}`,
@@ -90,11 +94,13 @@ export const strings: Partial<PushStrings> = {
   deviceFolderTitle: (a, f, d) => (f ? `${a} prosi o ${f} na ${d}` : `${a} prosi o folder na ${d}`),
   deviceFolderBody: "Zezwól w aplikacji na tym komputerze.",
   adminAskTitle: (a, what, l) =>
-    what === "channel_agent"
-      ? `${a} prosi o dodanie agenta do #${l}`
-      : what === "create_agents"
-        ? `${a} prosi o możliwość tworzenia agentów`
-        : `${a} prosi o skonfigurowanie webhooka ${l} dla rutyn`,
+    what === "voice"
+      ? `${a} prosi o włączenie wiadomości głosowych`
+      : what === "channel_agent"
+        ? `${a} prosi o dodanie agenta do #${l}`
+        : what === "create_agents"
+          ? `${a} prosi o możliwość tworzenia agentów`
+          : `${a} prosi o skonfigurowanie webhooka ${l} dla rutyn`,
   deviceWaitingTitle: (p, d) => `Agent dla ${p} czeka na twoje urządzenie ${d}`,
   deviceWaitingBody: "Zacznie, gdy urządzenie wróci.",
   teamWeekReady: "Tydzień twojego zespołu jest gotowy",

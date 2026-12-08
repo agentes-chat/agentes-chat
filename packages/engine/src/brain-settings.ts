@@ -11,6 +11,7 @@ import {
   CLI_COPIES_PROTOCOL,
   CODEX_WINDOWS_PROTOCOL,
   CURSOR_PROTOCOL,
+  DEVIN_PROTOCOL,
   GROK_PROTOCOL,
   GROK_WINDOWS_PROTOCOL,
   isBrainEffort,
@@ -56,6 +57,7 @@ import {
   antigravityBaseModel,
   claudeCodeModel,
   cliVersionAtLeast,
+  DEVIN_MODELS,
   GROK_BUILD_MODELS,
   isAntigravityGemini,
   isPlanModelId,
@@ -66,7 +68,13 @@ import {
   speedFits,
 } from "@agenteschat/providers/plans";
 import { type Agent, getAgent, rememberAgentSetup, setupOfAgent } from "./agents";
-import { accountServes, accountsServing } from "./ai-accounts/serves";
+import {
+  accountAudienceAllows,
+  accountPermissionsOf,
+  accountPersonOf,
+  accountServes,
+  accountsServing,
+} from "./ai-accounts/serves";
 import {
   type AgentAudience,
   answersOthers,
@@ -85,6 +93,8 @@ import { fetchesCli } from "./cli-fetch";
 import { defaultCredentials, providerKeyOf } from "./credentials";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import {
+  accountDisplayName,
+  accountNameColumns,
   defaultAccountLabel,
   forgetAgents,
   getListedAccount,
@@ -106,6 +116,7 @@ import {
   mayBeHome,
   publishMachineAgentsChanged,
   shownOnline,
+  shownReachable,
 } from "./machines";
 import {
   agentMissionApproval,
@@ -126,7 +137,7 @@ import { can, getMembership, requirePermission } from "./organizations";
 import { isRightHand, personalBrain, personalModel } from "./right-hand";
 import { orgModelProvider } from "./router";
 import { readRefusal } from "./standing";
-import { paysExtraUsage, wakeAgentsBrainWaits } from "./usage-pause";
+import { agentsWaitingOn, paysExtraUsage, wakeAgentsBrainWaits, wakeAgentUsageWaits } from "./usage-pause";
 
 /*
  * "Quem pensa" (ADR 0032 §5): the brain an agent thinks with and its model,
@@ -144,6 +155,7 @@ export const BRAIN_KINDS: readonly BrainKind[] = [
   "opencode",
   "grok",
   "antigravity",
+  "devin",
 ];
 export const isBrainKind = (v: unknown): v is BrainKind =>
   typeof v === "string" && (BRAIN_KINDS as readonly string[]).includes(v);
@@ -169,8 +181,42 @@ export interface BrainModelOption {
    * when the CLI didn't say.
    */
   inPlan?: boolean;
-  /** OpenCode (ADR 0132): a model of OpenCode's free tier (no key, no cost). */
+  /** OpenCode (ADR 0132): a model of OpenCode's free tier (no key, no cost). Devin (ADR 0253): one its plan serves at no cost. */
   free?: boolean;
+  /** Devin (ADR 0253): the effort levels its variants run at (absent: every level). */
+  efforts?: BrainEffort[];
+  /** Devin: it has a faster variant, which Velocidade's "Rápida" runs. */
+  fast?: boolean;
+}
+
+/**
+ * The Devin CLI's models (ADR 0253): the families its accounts listed on the agent's computer (`devin models list`),
+ * else `DEVIN_MODELS`; each runs at the level the agent's effort names, on the variant the runner picks. Its levels as
+ * the apps' efforts (`none` and `minimal` aren't offered: low is the least), its window, whether the plan serves it at
+ * no cost, and whether Velocidade has a faster variant to run.
+ */
+export function devinModels(
+  listed: readonly {
+    id: string;
+    label?: string;
+    free?: boolean;
+    efforts?: string[];
+    fast?: boolean;
+    contextWindow?: number;
+  }[] = [],
+): BrainModelOption[] {
+  return (listed.length ? listed : DEVIN_MODELS).map((m) => {
+    const efforts = "efforts" in m && Array.isArray(m.efforts) ? m.efforts.filter(isBrainEffort) : [];
+    const window = "contextWindow" in m && typeof m.contextWindow === "number" ? m.contextWindow : 0;
+    return {
+      value: m.id,
+      label: m.label || m.id,
+      ...(m.free ? { free: true } : {}),
+      ...(efforts.length ? { efforts } : {}),
+      ...("fast" in m && m.fast ? { fast: true } : {}),
+      ...(window > 0 ? { contextWindow: window } : {}),
+    };
+  });
 }
 
 /**
@@ -317,12 +363,20 @@ function modelChoices(kind: BrainKind, machine?: { executors?: schema.MachineExe
   if (kind === "grok") return grokModels(machine?.executors?.grok?.models);
   if (kind === "antigravity")
     return antigravityModels(machine?.executors?.antigravity?.models, machine?.executors?.antigravity?.version);
+  if (kind === "devin") return devinModels(machine?.executors?.devin?.models);
   return [];
 }
 
-/** What a computer brain runs with when nobody chose a model (Cursor, OpenCode, Grok, Antigravity: its CLI's own default, null). */
+/** What a computer brain runs with when nobody chose a model (Cursor, OpenCode, Grok, Antigravity, Devin: its CLI's own default, null). */
 export function defaultBrainModel(kind: BrainKind): string | null {
-  if (kind === "model" || kind === "cursor" || kind === "opencode" || kind === "grok" || kind === "antigravity")
+  if (
+    kind === "model" ||
+    kind === "cursor" ||
+    kind === "opencode" ||
+    kind === "grok" ||
+    kind === "antigravity" ||
+    kind === "devin"
+  )
     return null;
   const options = brainModelOptions(kind);
   return (options.find((o) => o.recommended) ?? options[0])?.value ?? (kind === "codex" ? "gpt-6.2-sol" : "sonnet");
@@ -344,6 +398,9 @@ const ONE_MAKER: Partial<Record<BrainKind, string>> = {
   antigravity: "gemini",
   grok: "xai",
 };
+/** The CLI that runs a maker's models alone (`ONE_MAKER` read backwards): null for a maker none does. */
+export const brainOfMaker = (maker: string) =>
+  (Object.entries(ONE_MAKER).find(([, m]) => m === maker)?.[0] as ComputerBrainKind | undefined) ?? null;
 /** The plan a maker's models think on, for the refusal's words. */
 const PLAN_OF_MAKER: Record<string, string> = { anthropic: "Claude", openai: "ChatGPT", gemini: "Gemini", xai: "Grok" };
 
@@ -465,6 +522,7 @@ type MachineLike = Parameters<typeof machineExecutors>[0] & {
       opencode?: boolean;
       grok?: boolean;
       antigravity?: boolean;
+      devin?: boolean;
     };
   } | null;
 } & Parameters<typeof machineOnline>[0];
@@ -538,6 +596,7 @@ export function brainOptions(machine: MachineLike | null, { chat = false } = {})
     cliOption(machine, "opencode"),
     cliOption(machine, "grok"),
     cliOption(machine, "antigravity"),
+    cliOption(machine, "devin"),
   ];
 }
 
@@ -545,7 +604,10 @@ export function brainOptions(machine: MachineLike | null, { chat = false } = {})
  * Cursor (ADR 0114, runner protocol 36) or OpenCode (ADR 0132, protocol 39): the runner's protocol, its switch (or
  * Codex's on a runner before it) and its CLI found there.
  */
-function cliOption(machine: MachineLike | null, kind: "cursor" | "opencode" | "grok" | "antigravity"): BrainOption {
+function cliOption(
+  machine: MachineLike | null,
+  kind: "cursor" | "opencode" | "grok" | "antigravity" | "devin",
+): BrainOption {
   const tools = machine?.access?.tools;
   let reason: BrainUnavailable | undefined;
   if (!machine) reason = "no_computer";
@@ -557,6 +619,7 @@ function cliOption(machine: MachineLike | null, kind: "cursor" | "opencode" | "g
       opencode: OPENCODE_PROTOCOL,
       grok: GROK_PROTOCOL,
       antigravity: ANTIGRAVITY_PROTOCOL,
+      devin: DEVIN_PROTOCOL,
     }[kind]
   )
     reason = "runner_old";
@@ -706,6 +769,12 @@ interface BrainAccounts {
 const NO_ACCOUNTS: BrainAccounts = { accounts: [], canManageAccounts: false, accountsSupported: false };
 
 /**
+ * Whose plans may think for the agent: its owner's, or with no one person as its owner (none, or a role several hold),
+ * the plans that serve whoever is choosing.
+ */
+const planPersonOf = (agent: Pick<Agent, "ownerUserId">, userId: string) => agent.ownerUserId ?? userId;
+
+/**
  * The accounts on the agent's computer it may think with: its owner's, every one that serves the whole workspace
  * (ADR 0059 §3), and the one it uses; and whether the caller adds one there for it (`manages`: who manages the agent).
  */
@@ -713,9 +782,10 @@ async function brainAccounts(
   db: Database,
   userId: string,
   orgId: string,
-  agent: Pick<Agent, "ownerUserId" | "brainAccountId" | "builtin">,
+  agent: Pick<Agent, "ownerUserId" | "ownerRoleId" | "brainAccountId" | "builtin">,
   machine: Pick<MachineRow, "id" | "protocol" | "pairedByUserId" | "kind"> | null,
   manages = false,
+  roleIds: readonly string[] = [],
 ): Promise<BrainAccounts> {
   if (!machine) return NO_ACCOUNTS;
   const supported = machine.protocol >= ACCOUNTS_PROTOCOL;
@@ -724,7 +794,7 @@ async function brainAccounts(
     accountsServing(
       db,
       orgId,
-      agent.ownerUserId,
+      planPersonOf(agent, userId),
       accounts.map((a) => a.id),
     ),
     agent.brainAccountId
@@ -739,7 +809,7 @@ async function brainAccounts(
     accounts: accounts
       .filter((a) => serving.has(a.id) || a.id === agent.brainAccountId)
       .map((a) => ({ ...a, usable: serving.has(a.id) })),
-    canManageAccounts: supported && (manages || agent.ownerUserId === userId) && mayAddAccounts(machine, userId),
+    canManageAccounts: supported && (manages || ownsAgent(agent, userId, roleIds)) && mayAddAccounts(machine, userId),
     accountsSupported: supported,
   };
 }
@@ -813,7 +883,7 @@ async function candidateMachines(
         (admin || m.kind !== "connected" || m.pairedByUserId === userId || m.id === current) &&
         (mayBeHome(m) || m.id === current),
     )
-    .map((m) => ({ machineId: m.id, name: m.name, online: shownOnline(m), os: m.os, options: brainOptions(m) }));
+    .map((m) => ({ machineId: m.id, name: m.name, online: shownReachable(m), os: m.os, options: brainOptions(m) }));
 }
 
 async function agentMachine(db: Database, orgId: string, machineId: string | null) {
@@ -828,6 +898,8 @@ function view(
   machines: BrainMachineOptions[],
   accounts: BrainAccounts,
   userId: string,
+  roleIds: readonly string[] = [],
+  admin = false,
 ): AgentBrainView {
   const brain = brainOf(agent.brain);
   const { replyOwnerOnly, ...listed } = accounts;
@@ -855,7 +927,9 @@ function view(
     onlyOwner: isRightHand(agent)
       ? !agent.planForOthers
       : !answersOthers(audienceOf(agent), agent.ownerUserId) || (brain !== "model" && replyOwnerOnly === true),
-    canUsePlans: agent.ownerUserId === userId,
+    // The plan's person (`planPersonOf`) is the caller when the agent has no one person as its owner: then an admin
+    // outside its owner role signs their own plan in for it too, as `nextBrainAccount` lets them.
+    canUsePlans: planPersonOf(agent, userId) === userId && (admin || ownsAgent(agent, userId, roleIds)),
     // Every plan that serves the workspace is listed for whoever chooses (ADR 0059 §3): no permission lends one.
     canUseOthersPlans: true,
     ownSignIn: Boolean(machine?.pairedByUserId) && machine?.pairedByUserId === agent.ownerUserId,
@@ -1009,14 +1083,17 @@ async function setPersonalBrain(
   const from = current
     ? { brain: current.brain, model: current.brainModel, account: current.brainAccountId, effort: current.brainEffort }
     : null;
-  const audit = (to: unknown) =>
-    recordAudit(db, {
+  // Their DM's runs parked on a plan (its limit, its computer) go on with the new choice now, not at the old plan's reset.
+  const audit = async (to: unknown) => {
+    await recordAudit(db, {
       orgId,
       actor: { type: "person", id: userId },
       action: "agent.brain",
       target: { type: "agent", id: agent.id },
       details: { scope: "mine", from, to },
     });
+    await wakeAgentUsageWaits(db, orgId, agent.id, { person: userId }).catch(() => null);
+  };
   // A model or effort alone on the computer's own sign-in stays on it: that row has no account to keep.
   const onSignIn =
     input.account === undefined &&
@@ -1250,13 +1327,14 @@ export async function getAgentBrain(
   const access = await agentBrainAccess(deps.db, userId, orgId, agentId, scope);
   if (access.scope === "mine") return personalView(deps.db, userId, orgId, access.agent);
   const { admin } = access;
+  const { roleIds } = access.membership;
   const agent = await settingsAgent(deps.db, access.agent, userId);
   const machineLook = agentMachine(deps.db, orgId, agent.machineId);
   const { providerCredentials } = schema;
   const [machine, machines, accounts, keys, inUse] = await Promise.all([
     machineLook,
     candidateMachines(deps.db, userId, orgId, admin, agent.machineId),
-    machineLook.then((m) => brainAccounts(deps.db, userId, orgId, agent, m, admin)),
+    machineLook.then((m) => brainAccounts(deps.db, userId, orgId, agent, m, admin, roleIds)),
     deps.db
       .select({ id: providerCredentials.id, provider: providerCredentials.provider })
       .from(providerCredentials)
@@ -1264,7 +1342,7 @@ export async function getAgentBrain(
     brainOf(agent.brain) === "model" ? keyInUse(deps.db, agent) : null,
   ]);
   return {
-    ...view(agent, machine, machines, accounts, userId),
+    ...view(agent, machine, machines, accounts, userId, roleIds, admin),
     keys,
     keyId: inUse?.id ?? null,
     ...(access.scope ? { workspaceAi: await workspaceAi(deps.db, access.agent, userId) } : {}),
@@ -1361,6 +1439,7 @@ export async function setAgentBrain(
 ): Promise<AgentBrainView> {
   const access = await agentBrainAccess(deps.db, userId, orgId, agentId, input.scope);
   const { admin, membership } = access;
+  const { roleIds } = membership;
   if (access.scope === "mine") return setPersonalBrain(deps, userId, orgId, access.agent, input);
   const rightHand = isRightHand(access.agent);
   const agent = await settingsAgent(deps.db, access.agent, userId, input.account);
@@ -1409,6 +1488,7 @@ export async function setAgentBrain(
   const next = await nextBrainAccount(deps.db, userId, orgId, agent, brain, changed, machine, input.account, {
     move: input.moveAccount === true,
     admin,
+    roleIds,
   });
   const account = next.id;
   // On a plan the right hand thinks with an account, never a computer's own sign-in: that names its computer.
@@ -1475,7 +1555,7 @@ export async function setAgentBrain(
         ),
       );
   }
-  const accounts = await brainAccounts(deps.db, userId, orgId, agent, machine, admin);
+  const accounts = await brainAccounts(deps.db, userId, orgId, agent, machine, admin, roleIds);
   const thinks =
     changed ||
     model !== agent.brainModel ||
@@ -1485,7 +1565,7 @@ export async function setAgentBrain(
     contextTokens !== agent.contextTokens ||
     planForOthers !== agent.planForOthers ||
     pinned !== agent.brainAccountPinned;
-  if (!thinks && !audience) return view(agent, machine, machines, accounts, userId);
+  if (!thinks && !audience) return view(agent, machine, machines, accounts, userId, roleIds, admin);
   const { row, released } = await deps.db.transaction(async (tx) => {
     // A login made for one agent thinks for one: the check is taken again under its row's lock, so two agents
     // picking it at once can't both have it.
@@ -1650,9 +1730,9 @@ export async function setAgentBrain(
   const shownMachine = shown.machineId === machine?.id ? machine : await agentMachine(deps.db, orgId, shown.machineId);
   const fresh =
     account !== agent.brainAccountId || shownMachine !== machine
-      ? await brainAccounts(deps.db, userId, orgId, shown, shownMachine, admin)
+      ? await brainAccounts(deps.db, userId, orgId, shown, shownMachine, admin, roleIds)
       : accounts;
-  return view(shown, shownMachine, machines, fresh, userId);
+  return view(shown, shownMachine, machines, fresh, userId, roleIds, admin);
 }
 
 /**
@@ -1667,12 +1747,12 @@ async function nextBrainAccount(
   db: Database,
   userId: string,
   orgId: string,
-  agent: Pick<Agent, "id" | "brainAccountId" | "ownerUserId">,
+  agent: Pick<Agent, "id" | "brainAccountId" | "ownerUserId" | "ownerRoleId">,
   brain: BrainKind,
   changed: boolean,
   machine: MachineRow | null,
   input: unknown,
-  options: { move: boolean; admin: boolean },
+  options: { move: boolean; admin: boolean; roleIds?: readonly string[] },
 ): Promise<{ id: string | null; lent?: boolean; from?: { accountId: string; agentId: string } }> {
   const kept = changed ? null : agent.brainAccountId;
   if (input === undefined) {
@@ -1693,10 +1773,10 @@ async function nextBrainAccount(
     });
   }
   if (wanted === kept) return { id: kept };
-  const owner = agent.ownerUserId;
-  const chooses = options.admin || owner === userId;
+  const chooses = options.admin || ownsAgent(agent, userId, options.roleIds ?? []);
+  const owner = planPersonOf(agent, userId);
   if (wanted === null) {
-    if (machine && !(chooses && owner !== null && machine.pairedByUserId === owner)) {
+    if (machine && !(chooses && machine.pairedByUserId === owner)) {
       throw new ForbiddenError(
         "The computer's own sign-in thinks only for the agents of whoever connected that computer",
         "account.not_owner",
@@ -1711,7 +1791,7 @@ async function nextBrainAccount(
     });
   }
   const lent = row.createdBy !== owner;
-  if (!chooses || owner === null || !(await accountServes(db, orgId, row.id, owner))) {
+  if (!chooses || !(await accountServes(db, orgId, row.id, owner))) {
     throw new ForbiddenError("This plan thinks only for its owner's agents", "account.not_owner");
   }
   // Made for all of its owner's agents there (protocol 29): it thinks for this one too.
@@ -1799,8 +1879,12 @@ export async function takeBackPlan(
         )
         .returning({ userId: schema.rightHandBrains.userId })
     : [];
-  // Their right hand's user lets the sign-in go now, not at the next change (`machineAgents`).
-  if (personal.length > 0) await publishMachineAgentsChanged(deps.pubsub, orgId);
+  // Their right hand's user lets the sign-in go now, not at the next change (`machineAgents`), and what waited on
+  // the plan's limit goes on with what they think with now.
+  if (personal.length > 0) {
+    await publishMachineAgentsChanged(deps.pubsub, orgId);
+    await wakeAgentsBrainWaits(deps, orgId, await agentsWaitingOn(deps.db, orgId, [accountId]));
+  }
   for (const p of personal) {
     await recordAudit(deps.db, {
       orgId,
@@ -2029,6 +2113,12 @@ export interface AgentBrainSummary {
   speed?: "fast";
   /** An API brain on Automático: the maker its models come from (`agentBrainLines`), whose logo the app shows. */
   maker?: string;
+  /**
+   * Its plan's "Atender todos" leaves the viewer out (`replyAllowsSql`), so the apps say so before they send: whose
+   * plan it is (null: nobody's), and whether the viewer may open it to everyone (`canReplyAll`: the plan's owner or an
+   * administrator; only then its `accountId`).
+   */
+  planOwnerOnly?: { ownerUserId: string | null; canOpen: boolean; accountId?: string };
 }
 
 /**
@@ -2080,7 +2170,7 @@ export async function agentBrainSummaries(
     ),
   ];
   const [membership, machines, accounts] = await Promise.all([
-    computerIds.length ? getMembership(db, viewerId, orgId) : Promise.resolve(null),
+    computerIds.length || accountIds.length ? getMembership(db, viewerId, orgId) : Promise.resolve(null),
     computerIds.length
       ? db
           .select({
@@ -2097,9 +2187,18 @@ export async function agentBrainSummaries(
       ? db
           .select({
             id: schema.machineAccounts.id,
-            label: schema.machineAccounts.label,
-            provider: schema.machineAccounts.provider,
+            ...accountNameColumns,
             usage: schema.machineAccounts.usage,
+            createdBy: schema.machineAccounts.createdBy,
+            manageMode: schema.machineAccounts.manageMode,
+            manageUserIds: schema.machineAccounts.manageUserIds,
+            manageRoleIds: schema.machineAccounts.manageRoleIds,
+            useMode: schema.machineAccounts.useMode,
+            useUserIds: schema.machineAccounts.useUserIds,
+            useRoleIds: schema.machineAccounts.useRoleIds,
+            replyMode: schema.machineAccounts.replyMode,
+            replyUserIds: schema.machineAccounts.replyUserIds,
+            replyRoleIds: schema.machineAccounts.replyRoleIds,
           })
           .from(schema.machineAccounts)
           .where(and(eq(schema.machineAccounts.orgId, orgId), inArray(schema.machineAccounts.id, accountIds)))
@@ -2108,6 +2207,7 @@ export async function agentBrainSummaries(
   const live = new Map(machines.filter((m) => !m.deletedAt).map((m) => [m.id, m]));
   const accountById = new Map(accounts.map((r) => [r.id, r]));
   const reads = membership !== null && !readRefusal(membership.standing);
+  const person = membership ? accountPersonOf(viewerId, membership) : null;
   for (const given of agents) {
     const a = { ...given, ownerRoleId: given.ownerRoleId ?? null };
     const kind = brainOf(a.brain);
@@ -2128,7 +2228,14 @@ export async function agentBrainSummaries(
             usage: machine.executors?.ownUsage?.[kind],
           }
         : null;
-    const plan = row ? { account: row.label, usage: row.usage ?? undefined } : own;
+    const plan = row ? { account: accountDisplayName(row, viewerId), usage: row.usage ?? undefined } : own;
+    const keptOut =
+      row &&
+      person &&
+      !isRightHand(a) &&
+      !ownsAgent(a, viewerId, person.roleIds) &&
+      !accountAudienceAllows(accountPermissionsOf(row).reply, person);
+    const canOpen = Boolean(person && (row?.createdBy === viewerId || person.admin));
     out.set(a.id, {
       kind,
       model: brainModelLabel(kind, a.brainModel, provider),
@@ -2140,6 +2247,9 @@ export async function agentBrainSummaries(
       !isRightHand(a) &&
       speedFits({ kind, provider: row?.provider, model: a.brainModel })
         ? { speed: "fast" as const }
+        : {}),
+      ...(keptOut
+        ? { planOwnerOnly: { ownerUserId: row.createdBy, canOpen, ...(canOpen ? { accountId: row.id } : {}) } }
         : {}),
     });
   }
@@ -2172,6 +2282,7 @@ export interface AiComputer {
     opencode: boolean;
     grok: boolean;
     antigravity: boolean;
+    devin: boolean;
     key: boolean;
   };
   /** Why a CLI of `brains` can't think there, as `brainOptions` says it. */
@@ -2184,6 +2295,7 @@ export interface AiComputer {
     opencode: boolean;
     grok: boolean;
     antigravity: boolean;
+    devin: boolean;
   };
   /**
    * "Conta deste computador": each CLI's own sign-in there, on a computer the caller connected (it is theirs, and
@@ -2233,7 +2345,7 @@ export async function listAiAccounts(deps: BrainDeps, userId: string, orgId: str
       return {
         machineId: m.id,
         name: m.name,
-        online: shownOnline(m),
+        online: shownReachable(m),
         os: m.os,
         mine: m.pairedByUserId === userId,
         canAdd: mayAddAccounts(m, userId) && m.protocol >= ACCOUNTS_PROTOCOL,
@@ -2245,6 +2357,7 @@ export async function listAiAccounts(deps: BrainDeps, userId: string, orgId: str
           opencode: sharesSignIns(m, "opencode"),
           grok: sharesSignIns(m, "grok"),
           antigravity: sharesSignIns(m, "antigravity"),
+          devin: sharesSignIns(m, "devin"),
           key: sharesSignIns(m, "key"),
         },
         off: Object.fromEntries(options.flatMap((o) => (o.reason ? [[o.kind, o.reason]] : []))),
@@ -2255,6 +2368,7 @@ export async function listAiAccounts(deps: BrainDeps, userId: string, orgId: str
           opencode: can("opencode"),
           grok: can("grok"),
           antigravity: can("antigravity"),
+          devin: can("devin"),
         },
         own: m.pairedByUserId === userId ? ownSignIns(m.executors, can) : {},
       };

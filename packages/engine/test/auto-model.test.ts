@@ -107,6 +107,26 @@ describe("chooseAutoModel", () => {
     }
   });
 
+  test("content for publication and redoing rejected work are the large tier, never the medium one", async () => {
+    const judge = createFakeJudge((_kind, id) => (id === "tier" ? "large" : "high"));
+    await chooseAutoModel(judge, { ...input, mission: false, message: "não gostei, refaz o roteiro do vídeo" });
+    const questions = judge.calls[0]?.questions as Record<
+      string,
+      { instructions: string; criteria: Record<string, string> }
+    >;
+    const tier = questions.tier?.criteria;
+    for (const words of [
+      "writing or revising content for publication or for a client",
+      "redoing work the person rejected",
+    ]) {
+      expect(tier?.large).toContain(words);
+      expect(tier?.medium).toContain(`Never ${words}`);
+      expect(tier?.small).not.toContain(words);
+    }
+    expect(questions.tier?.instructions).toContain("redoing rejected work usually need more");
+    expect(questions.effort?.criteria.high).toContain("the person rejected an earlier result");
+  });
+
   test("the small tier only when the judge is sure, and never in a mission: else medium", async () => {
     const unsure = (p: number): Judge => ({
       name: "unsure",
@@ -130,6 +150,27 @@ describe("chooseAutoModel", () => {
     expect(
       keptAutoChoice(floored, { updatedAt: new Date(now - 60_000), autoModel: { tier: "large", effort: "high" } }, now),
     ).toMatchObject({ tier: "large", source: "conversation" });
+  });
+
+  test("high effort below the large tier only when the judge is sure, where a person waits: else medium", async () => {
+    const judged = (tier: "small" | "medium" | "large", p?: number): Judge => ({
+      name: "judged",
+      ask: async () => ({
+        tier: { choice: tier, probabilities: { [tier]: 0.9 } },
+        effort: { choice: "high", ...(p === undefined ? {} : { probabilities: { high: p, medium: 1 - p } }) },
+      }),
+    });
+    const asked = { ...input, mission: false, message: "corrige o teste que está falhando" };
+    const unsure = await chooseAutoModel(judged("medium", 0.55), asked);
+    expect(unsure).toMatchObject({ tier: "medium", effort: "medium", source: "judge" });
+    expect(unsure.reason).toBe("Everyday work (90%); medium effort (high not sure enough (55%)).");
+    expect(await chooseAutoModel(judged("medium", 0.6), asked)).toMatchObject({ effort: "high" });
+    // A judge that gives no probabilities is taken at its word.
+    expect(await chooseAutoModel(judged("medium"), asked)).toMatchObject({ effort: "high" });
+    // Hard work, a routine nobody waits on and a mission's plan keep the judge's pick.
+    expect(await chooseAutoModel(judged("large", 0.4), asked)).toMatchObject({ tier: "large", effort: "high" });
+    expect(await chooseAutoModel(judged("medium", 0.4), { ...asked, routine: true })).toMatchObject({ effort: "high" });
+    expect(await chooseAutoModel(judged("medium", 0.4), { ...asked, mission: true })).toMatchObject({ effort: "high" });
   });
 
   test("never blocks the run: a timeout, a failure or an answer off the list is medium/medium, and says why", async () => {

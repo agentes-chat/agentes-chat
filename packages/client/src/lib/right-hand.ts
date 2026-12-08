@@ -11,7 +11,9 @@ import type {
   Memory,
   Message,
   Model,
+  RightHandPlace,
 } from "../api/types";
+import { upperFirst } from "./format";
 import { agentGrammar } from "./grammar";
 import { keyName, keyThinks, modelOnKey, providerLabel, savedKeyReach } from "./providers";
 import { answerAfter } from "./team-plan";
@@ -193,9 +195,6 @@ export function savedKeyLine(t: TFunction, saved: SavedKey, key: Credential) {
   return t(saved.kind === "made" ? "connectAi.key.savedMade" : "connectAi.key.savedOther", { other: saved.other });
 }
 
-/** Its one-time "Novo" is per person and workspace (`seenList` entries), gone once its DM opened. */
-export const rightHandSeenKey = (userId: string, orgId: string) => `${userId}.${orgId}`;
-
 /**
  * Whether this is the person's first visit to the right hand's DM, so it waves under its greeting (ADR 0137 §6):
  * they never read it, on any device. Unknown (undefined) while their DMs load or before it is one of them.
@@ -212,6 +211,31 @@ export const rightHandOf = <A extends Pick<Agent, "builtin">>(agents: readonly A
 export const rightHandName = (agents: readonly Pick<Agent, "builtin" | "name">[] | undefined) =>
   (agents && rightHandOf(agents)?.name) ?? null;
 
+/** The sentences that name the right hand in {{assistant}}. */
+export type RightHandSentence =
+  | "surface.link.consent"
+  | "surface.link.title"
+  | "surface.link.doneText"
+  | "surface.row.hint"
+  | "surface.row.none"
+  | "surface.row.unlinkText"
+  | "surface.nudge.hint";
+
+/**
+ * A sentence that names the right hand: by `name`, else the generic words in lower case, capitalized only where the
+ * translation starts the sentence with them (where {{assistant}} stands differs by language).
+ */
+export function rightHandSays(
+  t: TFunction,
+  key: RightHandSentence,
+  name: string | null,
+  vars: Record<string, string> = {},
+) {
+  const generic = t("rightHand.label");
+  const text = t(key, { ...vars, assistant: name ?? generic });
+  return name === null && text.startsWith(generic) ? upperFirst(text) : text;
+}
+
 /** The agents a scene of the team shows: the right hand in front (second in the row), then the others, four at most. */
 export function sceneTeam<A extends { id: string }>(agents: readonly A[], lead: A | undefined): A[] {
   const rest = agents.filter((a) => a.id !== lead?.id).slice(0, lead ? 3 : 4);
@@ -225,7 +249,7 @@ export function sceneTeam<A extends { id: string }>(agents: readonly A[], lead: 
  */
 export const RIGHT_HAND_DEFAULT = {
   name: "Lodi",
-  appearance: { color: "teal", eyes: "happy", accessory: "headset" },
+  appearance: { color: "sky", eyes: "round", accessory: "headset" },
 } as const;
 
 /** Where its name comes from ("lodestar") is told only while it keeps that name: a renamed one has another story. */
@@ -394,3 +418,35 @@ export const RIGHT_HAND_POWERS = [
   { id: "asYou", grants: ["drive:read", "wiki:read", "issues:read"] },
   { id: "mentions", grants: [] },
 ] as const;
+
+/**
+ * Where the viewer's own right hand works, as its "Computador" row reads it (ADR 0175, amendment of 2026-12-02): the
+ * computer of theirs it works on (`own`, null on the workspace's), the computers they may pick (`choices`, none when
+ * their role can't), and the row's line: why it went back to the workspace's, that their computer is offline, or what
+ * working there means. `line` null: the row says what it says of the workspace's computer.
+ */
+export function rightHandPlaceFacts(place: RightHandPlace | undefined) {
+  if (!place) return null;
+  const now = place.current;
+  const own = now?.own ? (place.computers.find((m) => m.machineId === now.machineId) ?? null) : null;
+  const choices = place.canPick ? place.computers : [];
+  const line = place.fallback
+    ? {
+        key: place.fallback.reason === "role" ? ("rightHand.place.role" as const) : ("rightHand.place.gone" as const),
+        computer: place.fallback.name ?? "",
+      }
+    : own && !own.online
+      ? { key: "rightHand.place.offlineLine" as const, computer: own.name }
+      : own
+        ? { key: "rightHand.place.own" as const, computer: own.name }
+        : null;
+  return { own, choices, value: now?.machineId ?? null, workspace: place.workspace, line };
+}
+
+/** What a computer of theirs says under its name in the picker: whether it's online, and who else may use it. */
+export const placeAudienceKey = (audience: RightHandPlace["computers"][number]["audience"]) =>
+  audience === "owner"
+    ? ("rightHand.place.onlyYou" as const)
+    : audience === "people"
+      ? ("rightHand.place.people" as const)
+      : ("rightHand.place.everyone" as const);

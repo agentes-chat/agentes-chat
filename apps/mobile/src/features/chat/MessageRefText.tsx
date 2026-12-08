@@ -1,15 +1,17 @@
 import { useMessageCard } from "@agenteschat/client";
 import { type MessageLink, messageRefLabel } from "@agenteschat/client/lib/message-links";
 import type { Href } from "expo-router";
-import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet } from "react-native";
 import { serverUrl } from "@/lib/server";
 import { useOrg } from "@/providers/org";
 import { Icon } from "@/ui";
 import { router } from "@/ui/navigation";
+import { os } from "@/ui/Text";
+import { weightOn, weights } from "@/ui/type-scale";
 import { messageRefHref } from "../links/app-links";
 import { useColors } from "../shared/hooks";
 import { messageRefWords } from "./logic";
+import { useRowEnv } from "./row-env";
 
 /**
  * A message's link in a message (the web's `MessageRef`): "#general › 💬", "@Ana › 💬" in a DM, "#general › Thread ›
@@ -17,7 +19,7 @@ import { messageRefWords } from "./logic";
  * acesso" that names nothing of its place.
  */
 export function MessageRefText({ link }: { link: MessageLink }) {
-  const { t } = useTranslation();
+  const { t } = useRowEnv();
   const c = useColors();
   const { orgId } = useOrg();
   const card = useMessageCard(link.orgId, link.messageId);
@@ -49,5 +51,7 @@ export function MessageRefText({ link }: { link: MessageLink }) {
 }
 
 const styles = StyleSheet.create({
-  ref: { fontWeight: "600", borderRadius: 4 },
+  // Raw text in the message's paragraph, which the kit's `Text` doesn't reach: semibold on iOS, Material's medium on
+  // Android.
+  ref: { fontWeight: weightOn(os, weights.semibold), borderRadius: 4 },
 });

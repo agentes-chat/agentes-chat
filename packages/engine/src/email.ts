@@ -5,6 +5,7 @@ import {
   and,
   asc,
   type Database,
+  desc,
   type Executor,
   eq,
   inArray,
@@ -14,11 +15,12 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
-import { formatMoneyUsd } from "@agenteschat/i18n/format";
+import { formatMoneyUsd, isFeminineName } from "@agenteschat/i18n/format";
 import { appLocale, localeInfo } from "@agenteschat/i18n/locale";
 import { deepMerge } from "@agenteschat/i18n/tree";
 import { nanoUsdToUsd } from "@agenteschat/providers";
 import { z } from "zod";
+import { accountDisplayName, accountNameColumns } from "./ai-accounts/name";
 import type { AccountAudienceMode } from "./ai-accounts/serves";
 import { notifiedIds } from "./approvals";
 import { agentOwnerIds } from "./audience";
@@ -41,6 +43,7 @@ import {
   type Text,
 } from "./email/layout";
 import { type Words, wordsFor } from "./email/words";
+import type { FirstAgentOption } from "./first-agents";
 import { dayAndTime } from "./format";
 import { adminIds } from "./gateway";
 import { publicHostAddress, type ResolveHost, resolveHostDns } from "./net-guard";
@@ -53,7 +56,17 @@ import { isPersonalWorkspace } from "./workspace-mode";
 
 export { EMAIL_DARK_HEAD, EMAIL_PICTURES, type EmailArt, type EmailLocale } from "./email/layout";
 
-const { users, organizations, organizationInvitations, agents, approvals, channels, orgRoles } = schema;
+const {
+  users,
+  organizations,
+  organizationInvitations,
+  agents,
+  approvals,
+  appGrants,
+  channels,
+  firstAgentProposals,
+  orgRoles,
+} = schema;
 
 /**
  * The sender's name when `EMAIL_FROM` is unset: the name on the logo and in the subjects. The self-host setup
@@ -67,6 +80,19 @@ export const defaultEmailFrom = (publicUrl: string) => `${SENDER_NAME} <ping@${n
 /** A stored or chosen language as an email locale: any registry language ("pt-PT" reads pt-BR), else English. */
 export const emailLocale = (value: unknown): EmailLocale =>
   (typeof value === "string" ? appLocale([value], true) : null) ?? "en";
+
+/** The first agent a `plan_waiting` email speaks of, picked from what a person's own AI proposed (ADR 0264). */
+export interface PlanWaitingPick {
+  /** Its name and role as the AI proposed them: typed words, inert in the body only. */
+  agentName: string;
+  role: string;
+  /** What it delivers on its first day, as proposed (up to 3, typed words too). */
+  today: string[];
+  /** The AI that proposed it, by its app's verified mark ("Claude"); left out when pasted or unknown. */
+  ai?: string;
+  /** The second reminder, on the third day: what hasn't started yet. */
+  later?: true;
+}
 
 /**
  * Transactional emails in pt-BR or English (`locale`, the recipient's; jobs
@@ -198,6 +224,11 @@ export type EmailTemplate =
    */
   | { kind: "email_changed"; locale: EmailLocale; email: string; newEmail: string; url: string }
   /**
+   * A GitHub account, `login`, was linked to the account at `at` (ISO), shown in the reader's `timeZone`: `url` is "This
+   * wasn't me", a page whose button unlinks it for 7 days (`GITHUB_UNDO_MS`).
+   */
+  | { kind: "github_linked"; locale: EmailLocale; login: string; at: string; timeZone: string; url: string }
+  /**
    * An outside chat surface was linked to the account (ADR 0187): `display` is how the surface shows the sender, `url`
    * the undo page that unlinks it, for 7 days.
    */
@@ -209,15 +240,13 @@ export type EmailTemplate =
       orgName: string;
       url: string;
     } & Beside)
+  /**
+   * A sender on the surface asked to link the account (`requestLink`): `display` is how the surface shows them, `url`
+   * the app's settings on the confirm step, where the signed-in person types the digits the chat shows.
+   */
+  | ({ kind: "surface_request"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
   /** The surface unlinked the account because the sender's identity there changed. `url`: the server, for the pictures. */
   | ({ kind: "surface_unlinked"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
-  /**
-   * "Email me a link" or "Forgot your PIN?" on a page the surface linked to (ADR 0226): `url` is the page that chooses
-   * the PIN, once, for an hour.
-   */
-  | ({ kind: "surface_pin_reset"; locale: EmailLocale; surface: string; url: string } & Beside)
-  /** Three wrong PINs locked approving from the surface; `step` 0, 1, 2: for 15 minutes, an hour, a day. `url`: settings. */
-  | ({ kind: "surface_pin_locked"; locale: EmailLocale; surface: string; step: 0 | 1 | 2; url: string } & Beside)
   /**
    * Double opt-in for the landing page's waiting list, in the language they
    * joined in. `email` is the address being confirmed (absent in jobs queued
@@ -321,7 +350,10 @@ export type EmailTemplate =
       url: string;
       personal?: true;
     }
-  /** A team or a kept message waits for the workspace's first plan (ADR 0079 §6), to whoever can pay. */
+  /**
+   * A team or a kept message waits for the workspace's first plan (ADR 0079 §6), to whoever can pay. `picked`: its
+   * first agent came from what a person's own AI proposed (ADR 0264), and the email speaks of it instead of the counts.
+   */
   | {
       kind: "plan_waiting";
       locale: EmailLocale;
@@ -332,6 +364,7 @@ export type EmailTemplate =
       crew?: Look[];
       url: string;
       personal?: true;
+      picked?: PlanWaitingPick;
     }
   /** An AI app or a personal token got access to the person's account in a workspace (ADR 0119), to that person. */
   | { kind: "app_connected"; locale: EmailLocale; appName: string; orgName: string; url: string; personal?: true }
@@ -485,9 +518,9 @@ export async function emailAssistant(db: Executor, orgId: string | null): Promis
 
 /** The surface emails' stage: the assistant beside the phone, between two of the onboarding's agents. */
 const surfaceCrew = (assistant: Look | undefined): Look[] => {
-  // Lia, not Ada: Ada's green and headphones read as the teal, headset assistant's twin beside it.
-  const [theo, , lia] = ONBOARDING_CREW;
-  return [theo, assistant ?? ASSISTANT_LOOK, lia];
+  // Atlas and Lia: Theo's indigo and Ada's headphones read as the blue, headset assistant's twin beside it.
+  const [, , lia, atlas] = ONBOARDING_CREW;
+  return [atlas, assistant ?? ASSISTANT_LOOK, lia];
 };
 
 /** How many agents a picture shows: two on each side of the computer still fit a 320 px phone. */
@@ -550,6 +583,22 @@ export const modeStamp = async (db: Executor, orgId: string): Promise<{ personal
  */
 const inMode = <G extends { personal: object }>(group: G, personal: boolean | undefined): G =>
   personal ? deepMerge(group, group.personal) : group;
+
+/**
+ * A role inside a sentence ("for billing"): lower case, unless it reads as an acronym ("SEO"). German keeps it as
+ * written: its nouns start with a capital.
+ */
+function roleInSentence(role: string, lang: string) {
+  const r = role.trim();
+  if (lang === "de") return r;
+  const second = r.charAt(1);
+  return second && second === second.toLocaleLowerCase(lang) && second !== second.toLocaleUpperCase(lang)
+    ? r.charAt(0).toLocaleLowerCase(lang) + r.slice(1)
+    : r;
+}
+
+/** A first day's delivery as proposed, shown whole: the engine keeps at most 200 characters (`firstAgentsInput`). */
+const TODAY_SHOWN = 200;
 
 const LINE_BREAKS = new Set(["\n", "\r", "\u2028", "\u2029"]);
 
@@ -656,6 +705,8 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
             ? [{ note: c.noteFrom(inertText(t.inviterName), inertText(t.note, INVITE_NOTE_SHOWN)) }]
             : []),
           { p: c.what },
+          // A team's invitation only: a personal one says only whose space it is (ADR 0159).
+          ...(t.personal ? [] : [{ p: c.arrive }]),
           { button: c.button, url: t.url },
           { small: c.small },
           fallback(t.url),
@@ -962,6 +1013,23 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.why,
       );
     }
+    case "github_linked": {
+      const c = w.githubLinked;
+      const { day, time } = dayAndTime(new Date(t.at), t.timeZone, lang);
+      return doc(
+        c.subject,
+        c.preheader,
+        c.headline,
+        [
+          { p: c.body(inertText(t.login), day, time) },
+          { note: c.notYou },
+          { button: c.button, url: t.url },
+          { small: c.small },
+          fallback(t.url),
+        ],
+        c.why,
+      );
+    }
     case "surface_linked": {
       const c = w.surface.linked;
       return doc(
@@ -979,6 +1047,23 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         { crew: surfaceCrew(t.assistant), phone: { alt: c.picture, on: true } },
       );
     }
+    case "surface_request": {
+      const c = w.surface.request;
+      return doc(
+        c.subject(t.surface),
+        c.preheader,
+        c.headline(t.surface),
+        [
+          { p: c.body(t.surface, inertSender(t.display)) },
+          { note: c.onlyYou(t.surface) },
+          { button: c.button, url: t.url },
+          { small: c.small },
+          fallback(t.url),
+        ],
+        c.why(t.surface),
+        { crew: surfaceCrew(t.assistant), phone: { alt: w.surface.linked.picture, on: true } },
+      );
+    }
     case "surface_unlinked": {
       const c = w.surface.unlinked;
       return doc(
@@ -988,32 +1073,6 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         [{ p: c.body(t.surface, inertSender(t.display)) }, { small: c.small }],
         c.why(t.surface),
         { crew: surfaceCrew(t.assistant), phone: { alt: c.picture, on: false } },
-      );
-    }
-    case "surface_pin_reset": {
-      const c = w.surface.pinReset;
-      return doc(
-        c.subject(t.surface),
-        c.preheader,
-        c.headline(t.surface),
-        [{ p: c.body(t.surface) }, { button: c.button, url: t.url }, { small: c.small }, fallback(t.url)],
-        c.why(t.surface),
-        { crew: surfaceCrew(t.assistant), phone: { alt: w.surface.linked.picture, on: true } },
-      );
-    }
-    case "surface_pin_locked": {
-      const c = w.surface.pinLocked;
-      return doc(
-        c.subject(t.surface),
-        c.preheader,
-        c.headline(t.surface),
-        [
-          { p: c.body(t.surface, c.lockedFor[t.step]) },
-          { button: c.button, url: t.url },
-          { small: c.small(t.surface) },
-        ],
-        w.surface.pinReset.why(t.surface),
-        { crew: surfaceCrew(t.assistant), phone: { alt: w.surface.linked.picture, on: true } },
       );
     }
     case "autonomy_report": {
@@ -1183,13 +1242,50 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
     case "plan_waiting": {
       const c = inMode(w.planWaiting, t.personal);
       const org = inertText(t.orgName);
+      const scene = { crew: crewOr(t.crew) };
+      const p = t.picked;
+      if (p?.agentName) {
+        // The agent's name, its role and its first day are typed words: only in the body, made inert (ADR 0069).
+        const agent = inertText(p.agentName);
+        const feminine = isFeminineName(p.agentName);
+        const today = p.today
+          .map((item) => inertText(item, TODAY_SHOWN))
+          .filter(Boolean)
+          .slice(0, 3);
+        if (p.later) {
+          const l = inMode(c.picked.later, t.personal);
+          return doc(
+            l.subject(today.length),
+            l.preheader,
+            l.headline(today.length),
+            [
+              { p: l.body(agent, feminine, today.length, org) },
+              ...(today.length > 0 ? [{ steps: today.map((item): [string, string] => [item, ""]) }] : []),
+              { p: l.start(agent, feminine) },
+              { button: l.button, url: t.url },
+            ],
+            c.why(org),
+            scene,
+          );
+        }
+        const f = inMode(c.picked.first, t.personal);
+        const role = inertText(roleInSentence(p.role, lang));
+        return doc(
+          f.subject,
+          f.preheader,
+          f.headline,
+          [{ p: f.body(p.ai ?? null, agent, feminine, role, today.length) }, { button: f.button, url: t.url }],
+          c.why(org),
+          scene,
+        );
+      }
       return doc(
         c.subject,
         c.preheader,
         c.headline,
         [{ p: c.body(t.agents, t.channels, t.routines) }, { button: c.button, url: t.url }],
         c.why(org),
-        { crew: crewOr(t.crew) },
+        scene,
       );
     }
     case "account_deleting": {
@@ -1352,10 +1448,46 @@ export async function queuePlanWaiting(db: Executor, orgId: string) {
   }
 }
 
+/** The AI a first agent's proposal came from, by its app's verified mark: the assistants people ask, not an editor. */
+const AI_OF_MARK: Record<string, string> = { claude: "Claude", openai: "ChatGPT" };
+
+/**
+ * The workspace's first agent, when it was picked from what a person's own AI proposed (ADR 0264): the option's name,
+ * role and first day, and the AI that proposed it when its app is one we know. Null when the first agent came another
+ * way (made by hand, imported) or there is none.
+ */
+async function pickedFirstAgent(db: Database, orgId: string): Promise<PlanWaitingPick | null> {
+  const [first] = await db
+    .select({ id: agents.id })
+    .from(agents)
+    .where(and(eq(agents.orgId, orgId), isNull(agents.archivedAt), isNull(agents.builtin)))
+    .orderBy(asc(agents.createdAt), asc(agents.id))
+    .limit(1);
+  if (!first) return null;
+  const [row] = await db
+    .select({ options: firstAgentProposals.options, picked: firstAgentProposals.picked, mark: appGrants.brand })
+    .from(firstAgentProposals)
+    .leftJoin(appGrants, eq(appGrants.id, firstAgentProposals.grantId))
+    .where(and(eq(firstAgentProposals.orgId, orgId), eq(firstAgentProposals.agentId, first.id)))
+    .orderBy(desc(firstAgentProposals.createdAt))
+    .limit(1);
+  if (!row || row.picked === null) return null;
+  const option = (row.options as unknown as Partial<FirstAgentOption>[])[row.picked];
+  if (!option?.name) return null;
+  const ai = row.mark ? AI_OF_MARK[row.mark] : undefined;
+  return {
+    agentName: option.name,
+    role: option.role ?? "",
+    today: (option.today ?? []).slice(0, 3),
+    ...(ai ? { ai } : {}),
+  };
+}
+
 /**
  * Job `plan.waiting`: while the workspace still waits for its first plan, what is ready for it, to whoever can pay at
  * a confirmed address. The link is the billing page, which no phone app claims: a phone opens the website, the one
- * place it can pay (ADR 0079 §6).
+ * place it can pay (ADR 0079 §6). A first agent picked from what a person's own AI proposed (ADR 0264) is what the two
+ * speak of: the first says it is ready, the one on the third day lists its first day's deliveries.
  */
 export async function sendPlanWaitingEmail(db: Database, publicUrl: string, orgId: string, step: unknown) {
   if ((await billingHold(db, orgId)) !== "payment") return;
@@ -1368,7 +1500,7 @@ export async function sendPlanWaitingEmail(db: Database, publicUrl: string, orgI
     .from(users)
     .where(and(inArray(users.id, payers), eq(users.emailVerified, true)));
   const count = sql<number>`count(*)::int`;
-  const [[agentCount], [channelCount], [routineCount], crew] = await Promise.all([
+  const [[agentCount], [channelCount], [routineCount], crew, picked] = await Promise.all([
     db
       .select({ n: count })
       .from(agents)
@@ -1384,12 +1516,14 @@ export async function sendPlanWaitingEmail(db: Database, publicUrl: string, orgI
       .from(schema.routines)
       .where(and(eq(schema.routines.orgId, orgId), isNull(schema.routines.deletedAt))),
     emailCrew(db, orgId),
+    pickedFirstAgent(db, orgId),
   ]);
   const mode = await modeStamp(db, orgId);
   const groups = emailsByLocale(
     people.map((p) => ({ email: p.email, locale: emailLocale(p.locale) })),
     `plan-waiting:${orgId}:${String(step)}`,
   );
+  const later = Number(step) > 0;
   for (const group of groups) {
     await queueEmail(db, {
       orgId,
@@ -1404,11 +1538,15 @@ export async function sendPlanWaitingEmail(db: Database, publicUrl: string, orgI
         routines: routineCount?.n ?? 0,
         crew,
         url: `${publicUrl.replace(/\/$/, "")}/org/${orgId}/settings/billing`,
+        ...(picked ? { picked: later ? { ...picked, later: true as const } : picked } : {}),
         ...mode,
       },
     });
   }
 }
+
+/** Kinds no template renders anymore, which a job queued before their removal may still carry. */
+const REMOVED_TEMPLATES: ReadonlySet<string> = new Set(["computer_down", "surface_pin_reset", "surface_pin_locked"]);
 
 /** Job `email.send`. Retries on transient provider errors; permanent ones fail the job. */
 export async function sendQueuedEmail(sender: EmailSender, payload: Record<string, unknown>, art?: EmailArt) {
@@ -1417,8 +1555,9 @@ export async function sendQueuedEmail(sender: EmailSender, payload: Record<strin
   const template = payload.template as EmailTemplate;
   // A reply whose words are gone was sent, or given up: its job run again (a lease lost after the send) sends nothing.
   if (template.kind === "support_reply" && !template.reply && template.text === undefined) return;
-  // A template since removed (the computer notices, ADR 0241): a job queued before that sends nothing.
-  if ((template.kind as string) === "computer_down") return;
+  // A template since removed (the computer notices, ADR 0241, the surface's PIN): a job queued before that sends
+  // nothing.
+  if (REMOVED_TEMPLATES.has(template.kind)) return;
   const { subject, html, text, inline } = renderEmail(template, art);
   await sender
     .send({
@@ -1685,10 +1824,7 @@ export async function queueAccountOpenedEmail(
   const to = payload.to as typeof from;
   const [account] = await db
     .select({
-      label: schema.machineAccounts.label,
-      kind: schema.machineAccounts.kind,
-      provider: schema.machineAccounts.provider,
-      ownerId: schema.machineAccounts.createdBy,
+      ...accountNameColumns,
       mode: right === "use" ? schema.machineAccounts.useMode : schema.machineAccounts.replyMode,
     })
     .from(schema.machineAccounts)
@@ -1726,7 +1862,7 @@ export async function queueAccountOpenedEmail(
       locale: emailLocale(owner.locale),
       orgName: org.name,
       byName: actor.name,
-      account: account.label,
+      account: accountDisplayName(account, owner.id),
       plan: planName(account.kind as BrainKind, account.provider ?? undefined),
       right,
       was: names(from),
