@@ -63,6 +63,13 @@ const ConsentView = z.object({
       createdAt: z.string().optional(),
       deletion: z.object({ dueAt: z.string() }).optional(),
       current: z.boolean(),
+      externalAgents: z
+        .array(z.object({ id: z.uuid(), name: z.string(), handle: z.string() }))
+        .optional()
+        .openapi({
+          description:
+            "The external agents here the person manages (ADR 0281): the app may connect as one of them instead of as the person. Absent: none.",
+        }),
     }),
   ),
 });
@@ -154,11 +161,16 @@ export function appRoutes(deps: AppDeps) {
       security,
       summary: "Allow or deny the app",
       description:
-        "Answers once. `allow` needs `orgId` (a workspace of yours that isn't paused) and `access` (`write` by default: reads and sends tasks; `read`: only reads; `manage`: also creates and edits agents, routines and skills and writes wiki pages, when the app asked for it). Either way `redirectTo` is where the browser goes, back in the app (with `error=access_denied` on deny); go there once. 403 `not_member`, 409 `workspace_paused` or `request_used`, 410 `request_expired`.",
+        "Answers once. `allow` needs `orgId` (a workspace of yours that isn't paused) and `access` (`write` by default: reads and sends tasks; `read`: only reads; `manage`: also creates and edits agents, routines and skills and writes wiki pages, when the app asked for it). With `agentId` (one of the workspace's `externalAgents`) the app connects as that external agent (ADR 0281), never as the person: its own tools and events, at most `write`. Either way `redirectTo` is where the browser goes, back in the app (with `error=access_denied` on deny); go there once. 403 `not_member` or `external_agent.not_managed`, 409 `workspace_paused` or `request_used`, 410 `request_expired`.",
       request: {
         params: RequestParams,
         body: body(
-          z.object({ decision: z.enum(["allow", "deny"]), orgId: z.uuid().optional(), access: Access.optional() }),
+          z.object({
+            decision: z.enum(["allow", "deny"]),
+            orgId: z.uuid().optional(),
+            access: Access.optional(),
+            agentId: z.uuid().optional(),
+          }),
         ),
       },
       responses: { 200: json(z.object({ redirectTo: z.string() })), 410: errorResponse("Expired"), ...errors },

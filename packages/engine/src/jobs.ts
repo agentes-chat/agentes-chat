@@ -72,6 +72,7 @@ import {
 import { forgetCodeEmail } from "./email-codes";
 import { type DecidedBy, publishAgentsChanged, publishListChanged, publishRouted } from "./events";
 import { executeRun, type RunExecutorDeps } from "./executor";
+import { handOffExternalRun, wakeExternalInThread } from "./external-agents/wakes";
 import {
   FEEDBACK_FILE_PURGE_JOB,
   FEEDBACK_JOB,
@@ -710,6 +711,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       if (isMediaAfterReply(message.meta) || isMediaOnly(message)) return;
       // A routine's trigger: its background run is already started; nobody else is routed (routines.ts).
       if (message.meta.background) return;
+      // A reply in a thread an external agent takes part in wakes it (ADR 0281); the router never picks one.
+      await wakeExternalInThread(deps.db, message);
       const routed = (
         strategy: "mention" | "dm" | "router" | "none",
         seenBy: string[],
@@ -888,6 +891,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       await routePersonMessage(message, await getChannelCached(deps.db, message.orgId, message.channelId), { except });
     },
     "agent_run.execute": async (job, ctx) => {
+      // An external agent (ADR 0281) thinks outside: its run hands off to a wake at once, no model call.
+      if (await handOffExternalRun({ db: deps.db, pubsub: deps.pubsub }, String(job.payload.runId))) return;
       // Counted per run (statements per stage go into the run profile).
       const wait = typeof job.payload.wait === "string" ? job.payload.wait : undefined;
       // It went to the front of its computer's line (`frontOfLine`): told here, once its move is committed.

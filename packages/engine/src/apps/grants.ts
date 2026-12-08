@@ -188,6 +188,8 @@ export async function listApps(
       and(
         eq(appGrants.orgId, orgId),
         isNull(appGrants.revokedAt),
+        // A connection as an external agent shows on that agent's settings (ADR 0281), not as the person's app.
+        isNull(appGrants.agentId),
         options.all ? undefined : eq(appGrants.userId, userId),
         // A personal token past its date is gone from the list (its row is purged later).
         or(eq(appGrants.kind, "oauth"), isNull(appTokens.expiresAt), gt(appTokens.expiresAt, new Date())),

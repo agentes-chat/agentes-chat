@@ -108,9 +108,12 @@ import {
   createWorkspaceToolSource,
   createWorkToolSource,
   DevinBrain,
+  deliverExternalWebhook,
   deliverToApp,
+  deliverWakeEvent,
   deviceWaitHooks,
   type EmailArt,
+  EXTERNAL_WEBHOOK_JOB,
   emailArtAt,
   ensureCodeSessionsOn,
   envSpeechEngines,
@@ -129,6 +132,7 @@ import {
   type Judge,
   type LiveDeps,
   type MailDeps,
+  MCP_EVENT_DELIVERY_JOB,
   type McpConnect,
   messageRouter,
   missionTurnPermissions,
@@ -236,6 +240,8 @@ export interface EngineOptions {
   errors?: ErrorReporter;
   /** Tests: where integration apps' webhooks are sent (default: `outboundFetch`). */
   integrationFetch?: typeof fetch;
+  /** Tests: where external agents' wakes are sent, MCP events and webhooks (default: `outboundFetch`). */
+  externalFetch?: typeof fetch;
 }
 
 /**
@@ -1034,6 +1040,19 @@ export function buildEngine(o: EngineOptions) {
   handlers[INTEGRATION_DELIVERY_JOB] = async (job) => {
     if (!job.orgId) return;
     await deliverToApp(integrationDelivery, job.orgId, String(job.payload.appId), String(job.payload.messageId));
+  };
+  // An external agent's wakes (ADR 0281): to its MCP event subscriptions and its outgoing webhook.
+  const externalDelivery = {
+    db,
+    keyWrappers,
+    fetch: o.externalFetch ?? outboundFetch({ resolveHost: o.resolveHost }),
+    publicUrl: config.PUBLIC_URL,
+  };
+  handlers[MCP_EVENT_DELIVERY_JOB] = async (job) => {
+    await deliverWakeEvent(externalDelivery, String(job.payload.subscriptionId), String(job.payload.wakeId));
+  };
+  handlers[EXTERNAL_WEBHOOK_JOB] = async (job) => {
+    await deliverExternalWebhook(externalDelivery, String(job.payload.agentId), String(job.payload.wakeId));
   };
   // A failing block of one of the right hand's lanes is left out of its prompt: it shows here.
   reportLodiLaneErrors((lane, error) => {

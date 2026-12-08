@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, type Database, type Executor, eq, gt, inArray, isNull, ne, schema } from "@agenteschat/db";
+import { managesAgent } from "../audience";
 import { recordAudit } from "../audit";
 import { sha256 } from "../crypto";
 import { emailLocale, modeStamp, queueEmail } from "../email";
@@ -29,7 +30,7 @@ import {
   randomBase62,
 } from "./urls";
 
-const { oauthAppRequests, oauthAppClients, appGrants, appTokens, users } = schema;
+const { agents, oauthAppRequests, oauthAppClients, appGrants, appTokens, users } = schema;
 
 /**
  * This server's own OAuth 2.1 authorization server for AI apps (ADR 0119 §1): authorization code with PKCE (S256
@@ -128,6 +129,11 @@ export interface ConsentView {
     current: boolean;
     createdAt?: string;
     deletion?: { dueAt: string };
+    /**
+     * The external agents here the person manages (ADR 0281): the app may connect as one of them instead of as the
+     * person. Absent when there are none.
+     */
+    externalAgents?: { id: string; name: string; handle: string }[];
   }[];
 }
 
@@ -141,6 +147,11 @@ export async function consentView(deps: OauthDeps, userId: string, requestId: st
   if (!account) throw new ForbiddenError("Sign in to continue");
   const { cursor: _cursor, ...identity } = appIdentity(client, request.redirectUri, new URL(deps.publicUrl).hostname);
   const memberships = await listMemberships(deps.db, userId);
+  const external = await managedExternalAgents(
+    deps.db,
+    userId,
+    memberships.map((m) => m.orgId),
+  );
   return {
     request: {
       id: request.id,
@@ -158,8 +169,57 @@ export async function consentView(deps: OauthDeps, userId: string, requestId: st
       current: i === 0,
       createdAt: m.orgCreatedAt?.toISOString(),
       ...(m.standing?.deletionDueAt ? { deletion: { dueAt: m.standing.deletionDueAt.toISOString() } } : {}),
+      ...(external.get(m.orgId)?.length ? { externalAgents: external.get(m.orgId) } : {}),
     })),
   };
+}
+
+/** The external agents (ADR 0281) each of these workspaces has that the person manages, by workspace. */
+async function managedExternalAgents(db: Database, userId: string, orgIds: string[]) {
+  const out = new Map<string, { id: string; name: string; handle: string }[]>();
+  if (orgIds.length === 0) return out;
+  const rows = await db
+    .select()
+    .from(agents)
+    .where(
+      and(
+        inArray(agents.orgId, orgIds),
+        eq(agents.external, true),
+        isNull(agents.archivedAt),
+        isNull(agents.deletedAt),
+      ),
+    );
+  for (const orgId of new Set(rows.map((r) => r.orgId))) {
+    const membership = await getMembership(db, userId, orgId);
+    if (!membership) continue;
+    out.set(
+      orgId,
+      rows
+        .filter((r) => r.orgId === orgId && managesAgent(r, userId, membership))
+        .map((r) => ({ id: r.id, name: r.name, handle: r.handle })),
+    );
+  }
+  return out;
+}
+
+/** An external agent the person may connect an app as: here, not archived, and theirs to manage. */
+async function connectableAgent(db: Executor, userId: string, orgId: string, agentId: string) {
+  const [agent] = await db
+    .select()
+    .from(agents)
+    .where(
+      and(
+        eq(agents.orgId, orgId),
+        eq(agents.id, agentId),
+        eq(agents.external, true),
+        isNull(agents.archivedAt),
+        isNull(agents.deletedAt),
+      ),
+    );
+  const membership = agent ? await getMembership(db, userId, orgId) : null;
+  if (!agent || !membership || !managesAgent(agent, userId, membership))
+    throw new ForbiddenError("You can't connect an app as this agent", "external_agent.not_managed");
+  return agent;
 }
 
 const codeOrTokenHash = (value: string) => sha256(value);
@@ -173,7 +233,13 @@ export async function decideConsent(
   deps: OauthDeps,
   userId: string,
   requestId: string,
-  input: { decision: "allow" | "deny"; orgId?: string; access?: AppAccess },
+  input: {
+    decision: "allow" | "deny";
+    orgId?: string;
+    access?: AppAccess;
+    /** Connect as this external agent (ADR 0281), not as the person: its tools and events, at most `write`. */
+    agentId?: string;
+  },
 ): Promise<{ redirectTo: string; grantId?: string; created?: boolean }> {
   const { db, publicUrl } = deps;
   const { issuer } = appsUrls(publicUrl);
@@ -194,8 +260,10 @@ export async function decideConsent(
   if (!membership) throw new ForbiddenError("You are not a member of this workspace", "not_member");
   if (workRefusalBeforePlan(membership.standing))
     throw new ConflictError("This workspace is paused", "workspace_paused");
-  const allowed = appScopesFor(input.access ?? "write");
-  const scopes = (request.scopes as AppScope[]).filter((s) => allowed.includes(s));
+  const agent = input.agentId ? await connectableAgent(db, userId, input.orgId, input.agentId) : null;
+  // An agent's connection reads and posts as it: never `manage`.
+  const allowed = appScopesFor(agent && input.access === "manage" ? "write" : (input.access ?? "write"));
+  const scopes = (request.scopes as AppScope[]).filter((s) => allowed.includes(s) && (!agent || s !== "manage"));
   const identity = appIdentity(client, request.redirectUri, new URL(publicUrl).hostname);
   const code = randomBase62(43);
   const result = await db.transaction(async (tx) => {
@@ -205,6 +273,7 @@ export async function decideConsent(
         decidedAt: new Date(),
         userId,
         orgId: input.orgId,
+        agentId: agent?.id ?? null,
         scopes,
         codeHash: codeOrTokenHash(code),
         codeExpiresAt: new Date(Date.now() + APP_LIMITS.codeMs),
@@ -221,6 +290,7 @@ export async function decideConsent(
           eq(appGrants.orgId, input.orgId as string),
           eq(appGrants.clientId, client.id),
           eq(appGrants.kind, "oauth"),
+          agent ? eq(appGrants.agentId, agent.id) : isNull(appGrants.agentId),
         ),
       );
     const display = {
@@ -238,7 +308,14 @@ export async function decideConsent(
       ? await tx.update(appGrants).set(display).where(eq(appGrants.id, before.id)).returning()
       : await tx
           .insert(appGrants)
-          .values({ orgId: input.orgId as string, userId, kind: "oauth", clientId: client.id, ...display })
+          .values({
+            orgId: input.orgId as string,
+            userId,
+            kind: "oauth",
+            clientId: client.id,
+            agentId: agent?.id ?? null,
+            ...display,
+          })
           .returning();
     if (!grant) throw new Error("grant not stored");
     const created = !before || before.revokedAt !== null;
@@ -252,7 +329,13 @@ export async function decideConsent(
         actor: { type: "person", id: userId },
         action: created ? "apps.connected" : "apps.scopes_changed",
         target: { type: "app_grant", id: grant.id },
-        details: { app: grant.displayName, kind: grant.displayKind, host: grant.displayHost, scopes: grant.scopes },
+        details: {
+          app: grant.displayName,
+          kind: grant.displayKind,
+          host: grant.displayHost,
+          scopes: grant.scopes,
+          ...(agent ? { agentId: agent.id, agent: agent.name } : {}),
+        },
       });
       await queueReceipt(
         tx,
@@ -448,6 +531,7 @@ export async function exchangeCode(deps: OauthDeps, form: Record<string, string 
         eq(appGrants.orgId, request.orgId),
         eq(appGrants.clientId, request.clientId),
         eq(appGrants.kind, "oauth"),
+        request.agentId ? eq(appGrants.agentId, request.agentId) : isNull(appGrants.agentId),
       ),
     );
   if (!grant || !(await grantUsable(db, grant))) return tokenError("invalid_grant", "Authorize the app again");
