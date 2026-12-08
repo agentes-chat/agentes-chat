@@ -496,6 +496,8 @@ export async function reportPull(
           ...namedOf(suite),
           repo,
           pr: { number: pr.number, title: pr.title, author: pr.user.login, url: pr.html_url, draft: !!pr.draft },
+          // The review site shows what the description says of each story, and keeps its first 20,000 characters.
+          ...(pr.body ? { body: pr.body.slice(0, 20_000) } : {}),
           commit: pr.head.sha,
           kit,
           manifest,

@@ -7564,6 +7564,17 @@ export interface AccountAudience {
   roleIds: string[];
 }
 
+/** Where an agent taken off an account thinks then (`POST …/ai-accounts/{id}/release`). */
+export type AccountReleaseTo = { kind: "account"; accountId: string; name: string } | { kind: "own" } | { kind: "api" };
+
+/** One agent of an account's "Agentes" taken off it: `moved` (in a preview, would be) and where, or why it stays. */
+export interface AccountReleaseResult {
+  agentId: string;
+  status: "moved" | "skipped";
+  reason?: "not_allowed" | "not_on_account";
+  to?: AccountReleaseTo;
+}
+
 /**
  * An AI account's permissions. `manage` ("Gerenciar": rename, sign in again, remove), `use` ("Usar em agentes": whose
  * agents, by the agent's owner, and whose Lodi may think with it) and `reply` ("Atender todos": whom an agent on it

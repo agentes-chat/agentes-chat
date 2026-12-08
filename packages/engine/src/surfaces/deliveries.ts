@@ -16,6 +16,7 @@ import {
   ne,
   not,
   or,
+  rowsOf,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -33,7 +34,7 @@ import { ForbiddenError, NotFoundError } from "../errors";
 import { isMediaAfterReply, mediaOf } from "../media";
 import { messageLink } from "../message-links";
 import { inMillisecondOf, postedBySql, readMarkFor } from "../message-place";
-import { fileIdsOf } from "../messages";
+import { fileIdsOf, mentionsAsNames, parseMentionHandles } from "../messages";
 import { notifyMessage, quietForPeople, waitsOnPerson } from "../notification-producers";
 import { getMembership } from "../organizations";
 import { enqueue } from "../outbox";
@@ -225,7 +226,8 @@ export async function startedByAnother(db: Executor, orgId: string, runId: strin
  * with it becomes a delivery (and its fallback job) instead of an in-app notification, when it answers a surface turn
  * or, unprompted, when the DM was on the surface as it was posted (`surfaceConversation`). False, with nothing
  * written, for anything else. The link may answer in another workspace by now: the message still goes out, under its
- * own workspace's name, while the person is a member of it and the link is the one their message came on.
+ * own workspace's name, while the person is a member of it and the link is the one their message came on. True with
+ * nothing written for a card marked `doneOnSurface`: it neither goes out nor notifies.
  */
 export async function queueSurfaceDelivery(db: Database, orgId: string, messageId: string): Promise<boolean> {
   if (!surfaceOn()) return false;
@@ -252,6 +254,9 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
     );
   if (!message?.runId || message.builtin !== RIGHT_HAND || message.channelKind !== "dm") return false;
   if (quietForPeople(message.meta) || isMediaAfterReply(message.meta)) return false;
+  // A card a surface turn posted only as the record of what it made at once: its reply says it, and the app's
+  // notification would say it again.
+  if (message.meta.doneOnSurface === true) return true;
   // A message asked for the outside chat goes there only as its relay, whose row `queueSurfaceRelay` wrote: the app
   // hears of it only if it isn't sent. One refused has no row and stays in the app, wherever the DM's talk was.
   if (message.meta.surfaceRelay) {
@@ -784,7 +789,7 @@ async function contentOf(
   const question = await surfaceQuestionOf({ db, artifacts: artifactDeps }, orgId, m, link.userId, locale);
   return {
     messageId: m.id,
-    text: approval?.text ?? proposed ?? charts.text,
+    text: await withMentionNames(db, orgId, approval?.text ?? proposed ?? charts.text),
     files: [...files, ...charts.files.map(({ body: _, ...file }) => file)],
     media: media
       ? media.kind === "gif"
@@ -800,6 +805,20 @@ async function contentOf(
     nudge: null,
     relay: null,
   };
+}
+
+/** `mentionsAsNames` for a delivery's text, over the workspace's people and agents. */
+async function withMentionNames(db: Executor, orgId: string, text: string): Promise<string> {
+  if (parseMentionHandles(text).length === 0) return text;
+  // Every name, and the twins are counted in JS: under a C collation SQL's lower() leaves accented letters' case alone.
+  // ponytail: one row per member for each delivery that has a handle; narrow it if a workspace's size calls for it.
+  const members = rowsOf<{ name: string | null; handle: string | null; person: boolean }>(
+    await db.execute(sql`select om.handle, u.name, true as person from ${schema.organizationMembers} om
+        join ${schema.users} u on u.id = om.user_id where om.org_id = ${orgId}::uuid
+      union all
+      select a.handle, a.name, false from ${agents} a where a.org_id = ${orgId}::uuid and a.archived_at is null`),
+  );
+  return mentionsAsNames(text, members);
 }
 
 /**

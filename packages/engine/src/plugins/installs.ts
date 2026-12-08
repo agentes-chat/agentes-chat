@@ -404,7 +404,7 @@ export async function installPlugin(
         keyNames[field.id] = keyName;
       }
     } catch (error) {
-      await dropVaultItems(deps, orgId, vaultItemIds);
+      await dropVaultItems(deps, actorId, orgId, vaultItemIds);
       throw error;
     }
   }
@@ -449,7 +449,7 @@ export async function installPlugin(
       return (await viewsOf(db, [ready]))[0] as PluginInstallView;
     } catch (error) {
       // Nothing of a refused bot stays: its key and the install go.
-      await dropVaultItems(deps, orgId, row.vaultItemIds);
+      await dropVaultItems(deps, actorId, orgId, row.vaultItemIds);
       await db.delete(agentPlugins).where(eq(agentPlugins.id, row.id));
       throw error;
     }
@@ -482,11 +482,33 @@ async function freeKeyName(db: Database, orgId: string, ownerUserId: string | nu
   throw new ConflictError("No free key name", "plugin.no_key_name");
 }
 
-/** Removes the Vault keys an install saved (they were saved for it alone). */
-async function dropVaultItems(deps: Pick<PluginDeps, "db" | "pubsub">, orgId: string, ids: readonly string[]) {
+/**
+ * Removes the Vault keys an install saved (they were saved for it alone), with the audit line the Vault's own delete
+ * writes (ADR 0144): a key leaving the Vault is always on record, whoever took it out.
+ */
+async function dropVaultItems(
+  deps: Pick<PluginDeps, "db" | "pubsub">,
+  actorId: string,
+  orgId: string,
+  ids: readonly string[],
+) {
   if (ids.length === 0) return;
-  await deps.db.delete(vaultItems).where(and(eq(vaultItems.orgId, orgId), inArray(vaultItems.id, [...ids])));
-  await publishVaultChanged(deps.pubsub, orgId);
+  const gone = await deps.db.transaction(async (tx) => {
+    const rows = await tx
+      .delete(vaultItems)
+      .where(and(eq(vaultItems.orgId, orgId), inArray(vaultItems.id, [...ids])))
+      .returning({ id: vaultItems.id });
+    if (rows.length > 0)
+      await recordAudit(tx, {
+        orgId,
+        actor: { type: "person", id: actorId },
+        action: "vault.items_deleted",
+        target: { type: "vault", id: null },
+        details: { count: rows.length, ids: rows.slice(0, 20).map((r) => r.id) },
+      });
+    return rows.length;
+  });
+  if (gone > 0) await publishVaultChanged(deps.pubsub, orgId);
 }
 
 // ── Telegram: the native connector, for one agent ────────────────
@@ -1155,7 +1177,7 @@ async function undoInstall(deps: PluginDeps, actorId: string, row: Row, opts: { 
       () => undefined,
     );
   }
-  await dropVaultItems(deps, row.orgId, row.vaultItemIds);
+  await dropVaultItems(deps, actorId, row.orgId, row.vaultItemIds);
   if (row.connectionId) {
     const connectionId = row.connectionId;
     // The bot's webhook goes only where the connectors are wired; the connection goes either way.

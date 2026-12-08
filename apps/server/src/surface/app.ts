@@ -330,7 +330,7 @@ const Delivery = z
     }),
     text: z.string().openapi({
       description:
-        "The message's Markdown as stored. For an approval's card, the request in one line in the person's language.",
+        "The message's Markdown, with each `@handle` of a person or agent in the workspace written as their name (no chip outside the app). The `@handle` stays for a name two of them share or one holding Markdown's characters, a handle nobody holds, the mention of everyone, and in code, links and emails. For an approval's card, the request in one line in the person's language.",
     }),
     files: z.array(
       z.object({ id: z.uuid(), name: z.string(), contentType: z.string(), size: z.number().int() }).openapi({

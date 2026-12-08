@@ -341,6 +341,9 @@ the default branch, which is all it checks out. `scripts/catalog/from-main.ts` t
   instead: they run the pull request's code, so that token must be able to store pictures and nothing else, or a pull
   request could take it and word its own status. No secret is named `PICTURES_TOKEN`: a branch whose own copy of the
   workflow still reports a run reads that name, and with it unset sends nothing;
+- sends the description with that run as `body`, cut to its first 20,000 characters (all the site keeps), and no
+  `body` when the description is empty: the site shows on each changed story what the author wrote about it. An edit
+  of the description reports the run again, with the description as it is then;
 - writes the status `Pictures` and the comment when the author opted in, linked to the site's page or else to its job
   summary, which says which of main's runs it compared with. The comment and the job summary show every story name
   as code, and only a comment of `github-actions[bot]` is ever edited or read back.

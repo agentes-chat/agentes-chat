@@ -34,6 +34,18 @@ const CARD_TOOLS = new Set([
 export const surfaceRefuses = (tool: Pick<ToolDefinition, "name">) => CARD_TOOLS.has(tool.name);
 
 /**
+ * Card tools that, on the surface's own turn, make what the person asked for in their own words at once instead, with
+ * Undo (`surfaces/setup-words.ts`). An agent the turn asked or told still can't: it answers in words.
+ */
+export const SET_UP_BY_WORDS = new Set([
+  "propose_agent",
+  "propose_team",
+  "offer_invites",
+  "offer_install_skill",
+  "propose_member_changes",
+]);
+
+/**
  * The surface turn behind a run: its own, or the one of the run that asked or told it, up the chain of questions and
  * notes between agents. An agent handed work from a surface turn answers in words too: the right hand passes on what it
  * says, and a card of its own would stay where the person isn't reading.
@@ -62,8 +74,9 @@ async function surfaceTurnBehind(db: Executor, orgId: string, runId: string) {
 export async function surfaceRefusal(ctx: ToolContext, tool: Pick<ToolDefinition, "name">): Promise<string | null> {
   const surface = surfaceOn();
   if (!surface || !surfaceRefuses(tool)) return null;
-  const turn =
-    (await surfaceOfRun(ctx.db, ctx.orgId, ctx.runId)) ?? (await surfaceTurnBehind(ctx.db, ctx.orgId, ctx.runId));
+  const own = await surfaceOfRun(ctx.db, ctx.orgId, ctx.runId);
+  if (own && SET_UP_BY_WORDS.has(tool.name)) return null;
+  const turn = own ?? (await surfaceTurnBehind(ctx.db, ctx.orgId, ctx.runId));
   if (!turn) return null;
   const [person] = await ctx.db
     .select({ name: schema.users.name })

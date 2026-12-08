@@ -419,6 +419,7 @@ export * from "./surfaces/pictures";
 export * from "./surfaces/questions";
 export * from "./surfaces/reactions";
 export * from "./surfaces/relay";
+export * from "./surfaces/setup-words";
 export * from "./surfaces/turn";
 export * from "./surfaces/view-data";
 export * from "./surfaces/views";

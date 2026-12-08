@@ -590,6 +590,20 @@ describe("one pull request's result", () => {
     expect(await reportOne(pull(7, { head: own, body: "Pictures: none" }), head, io)).toBeNull();
     expect(sent.filter((s) => !s.call.startsWith("GET"))).toEqual([]);
   });
+
+  test("the run goes to the review site with the description as the pull request was read, an edit's own", async () => {
+    const { io, sent } = setup(
+      answers({
+        "POST /api/ci/blobs/missing": { missing: [] },
+        "POST /api/ci/runs": { state: "none", url: "https://pictures.example.com/pr/7", waiting: false },
+      }),
+      steady,
+    );
+    const env = { ...io.env, PICTURES_URL: "https://pictures.example.com", PICTURES_TOKEN: "test-token-not-real" };
+    const body = "- **Button.** Square corners. Round ones now. Pictures: Kit/Actions/Button";
+    await reportOne(pull(7, { head: own, body }), head, { ...io, env });
+    expect(sent.find((s) => s.call === "POST /api/ci/runs")?.body).toMatchObject({ body });
+  });
 });
 
 describe("catalog-report.yml", () => {

@@ -7109,6 +7109,27 @@
     "undo": "撤销",
     "askChange": "要进行这项更改吗？",
     "makeChange": "进行更改",
+    "line": {
+      "proposedInstructions": "提议更改 <b>{{agentName}}</b> 的指令",
+      "proposedRole": "提议更改 <b>{{agentName}}</b> 的角色",
+      "proposedApps": "提议更改 <b>{{agentName}}</b> 的应用",
+      "proposedSettings": "提议更改 <b>{{agentName}}</b> 的设置",
+      "proposedContext": "提议更改<b>所有智能体</b>了解的内容",
+      "proposedSkill": "提议修正技能 <b>{{name}}</b>",
+      "proposedChanges": "提议为 <b>{{agentName}}</b> 做一些更改",
+      "askInstructions": "要更改 <b>{{agentName}}</b> 的指令吗？",
+      "askRole": "要更改 <b>{{agentName}}</b> 的角色吗？",
+      "askApps": "要更改 <b>{{agentName}}</b> 的应用吗？",
+      "askSettings": "要更改 <b>{{agentName}}</b> 的设置吗？",
+      "askContext": "要更改<b>所有智能体</b>了解的内容吗？",
+      "askSkill": "要修正技能 <b>{{name}}</b> 吗？",
+      "askChanges": "要为 <b>{{agentName}}</b> 做这些更改吗？",
+      "askDelete": "要永久删除 <b>{{agentName}}</b> 吗？",
+      "madeChanges": "为 <b>{{agentName}}</b> 做了一些更改",
+      "leftOut": "未应用：{{why}}",
+      "stale": "已过时：文本先改了",
+      "staleAgent": "已过时：智能体先改了"
+    },
     "appliedSome": "已应用 {{done}}/{{total}}",
     "waitingAdmin": "等待管理员",
     "stale": "已过时",
@@ -11302,24 +11323,33 @@
     "detail": {
       "limits": "上限",
       "noLimits": "尚未读取上限。",
-      "permissions": "权限",
       "saved": "权限已保存。",
       "more": "{{name}} 的更多操作",
-      "manage": "管理",
-      "manageLine": "重命名、重新登录、移除",
+      "agents": "智能体",
+      "agentsNone": "无",
+      "usage": "用量",
+      "shareWeek": "本周的 {{share}}",
+      "shareOf": "{{window}}的 {{share}}",
+      "movesTo": "改用 {{name}}",
+      "movesOwn": "改用这台电脑的账号",
+      "movesApi": "改用 API 密钥",
+      "leaves": "离开此账号",
+      "cantMove": "你不能移除这个智能体",
+      "saveChanges_other": "保存 {{count}} 项更改",
+      "agentsSaved_other": "{{count}} 个智能体已更改。",
+      "manage": "谁可以管理",
       "manageHint": "谁可以重命名此账号、重新登录、移除它并更改这些权限。",
-      "use": "用于智能体",
-      "useLine": "在“由谁思考”中选择",
+      "use": "谁可以添加智能体",
       "useHint": "谁的智能体可以用此账号思考。",
-      "reply": "回复所有人",
-      "replyLine": "智能体与谁交谈",
+      "reply": "智能体回复谁",
       "replyHint": "此账号上的智能体除了自己的所有者之外还回复谁。",
       "claudeTerms": "根据 Claude 的条款，个人套餐归一个人所有。共享属于灰色地带。",
       "pickRoles": "拥有这些角色的人。",
       "pickPeople": "除账号所有者之外。",
       "searchRoles": "搜索角色",
       "searchPeople": "搜索成员",
-      "nobody": "没有可选择的人。"
+      "nobody": "没有可选择的人。",
+      "pickAgain": "更改"
     },
     "modes": {
       "owner": "仅你",
@@ -13509,7 +13539,6 @@
     "rendering": "正在绘制…",
     "showDiagram": "显示图表",
     "htmlFrame": "页面：{{title}}",
-    "htmlNote": "页面在隔离环境中运行，无法访问你的账号。",
     "htmlFailed": "页面无法在这个浏览器中打开。下载后可在其他地方打开。",
     "htmlError": "页面出错：{{message}}",
     "markdownSource": "Markdown 文本"
@@ -16490,15 +16519,19 @@
       "mark": "标记",
       "markOff": "停止标记：点击重新用于移动文件",
       "markOn": "标记：点击即可评论某个点或某个区域",
+      "markOffPage": "停止标记：点击重新用于操作页面",
+      "markOnPage": "标记：点击即可评论页面上的某个元素",
       "hint": {
         "image": "点击标记一个位置，或拖动框选一个区域",
         "video": "点击视频评论此刻，或拖动框选一个区域",
-        "pdf": "点击页面标记一个位置，或拖动框选一个区域"
+        "pdf": "点击页面标记一个位置，或拖动框选一个区域",
+        "page": "点击页面上的元素即可评论"
       },
       "line": {
         "image_other": "图片上有 {{count}} 条评论",
         "video_other": "视频中有 {{count}} 条评论",
-        "pdf_other": "PDF 中有 {{count}} 条评论"
+        "pdf_other": "PDF 中有 {{count}} 条评论",
+        "page_other": "页面上有 {{count}} 条评论"
       },
       "empty": {
         "title": "还没有评论",
@@ -16506,14 +16539,16 @@
         "ask": {
           "image": "在图片上评论，或用 @ 叫 {{names}} 来看看。",
           "video": "在视频上评论，或用 @ 叫 {{names}} 来看看。",
-          "pdf": "在 PDF 上评论，或用 @ 叫 {{names}} 来看看。"
+          "pdf": "在 PDF 上评论，或用 @ 叫 {{names}} 来看看。",
+          "page": "在页面上评论，或用 @ 叫 {{names}} 来看看。"
         },
         "another": "其他智能体"
       },
       "write": {
         "image": "聊聊这张图片…",
         "video": "聊聊这个视频…",
-        "pdf": "聊聊这份 PDF…"
+        "pdf": "聊聊这份 PDF…",
+        "page": "聊聊这个页面…"
       }
     },
     "zoom": {
@@ -23784,7 +23819,8 @@
         "file": "文件对话",
         "image": "图片对话",
         "video": "视频对话",
-        "pdf": "PDF 对话"
+        "pdf": "PDF 对话",
+        "page": "页面对话"
       },
       "placeholder": {
         "canvas": "聊聊这块白板 · 用 @ 呼叫智能体",
@@ -23794,7 +23830,8 @@
         "file": "聊聊这个文件 · 用 @ 呼叫智能体",
         "image": "聊聊这张图片 · 用 @ 呼叫智能体",
         "video": "聊聊这个视频 · 用 @ 呼叫智能体",
-        "pdf": "聊聊这份 PDF · 用 @ 呼叫智能体"
+        "pdf": "聊聊这份 PDF · 用 @ 呼叫智能体",
+        "page": "聊聊这个页面 · 用 @ 呼叫智能体"
       },
       "this": {
         "canvas": "这块白板",
@@ -23803,7 +23840,8 @@
         "document": "这份文档",
         "image": "这张图片",
         "video": "这个视频",
-        "pdf": "这份 PDF"
+        "pdf": "这份 PDF",
+        "page": "这个页面"
       },
       "origin": {
         "from": "<0>{{name}}</0> 从<1>{{place}}</1>创建了{{what}}",
@@ -23823,21 +23861,26 @@
         "imagePoint": "关于图片上的位置 {{n}}",
         "videoAt": "关于视频的 {{time}} 处",
         "pdfPage": "关于 PDF 第 {{page}} 页",
+        "pageElement": "关于页面上的元素 {{n}}",
         "image": "关于图片",
         "video": "关于视频",
-        "pdf": "关于 PDF"
+        "pdf": "关于 PDF",
+        "page": "关于页面"
       },
       "what": {
         "area": "区域 {{n}}",
         "point": "位置 {{n}}",
         "anArea": "一个区域",
         "aPoint": "一个位置",
+        "element": "元素 {{n}}",
+        "anElement": "一个元素",
         "page": "第 {{page}} 页"
       },
       "where": {
         "image": "图片上",
         "video": "视频中",
-        "pdf": "PDF 中"
+        "pdf": "PDF 中",
+        "page": "页面上"
       },
       "drop": "不发送选中的内容",
       "aboutLine": "在文件中显示{{what}}（{{where}}）",
