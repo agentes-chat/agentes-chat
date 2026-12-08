@@ -21,7 +21,7 @@ import { agentApps, deletes, type ReceiptLine } from "../settings-proposals";
 import { keyedModel } from "../skill-library";
 import { approvalsLevelOf } from "../tools/run-policy";
 import type { ToolContext, ToolOutput } from "../tools/types";
-import { saysWords, wordList } from "./items";
+import { wordList } from "./items";
 import { ownWords } from "./learn";
 import { changeText, reviewLanguage, reviewLine, settingNames, settingWords } from "./proposal-review";
 import {
@@ -36,7 +36,7 @@ import {
 } from "./proposals";
 import { type ContextDeps, judgeOf } from "./summaries";
 
-const { agentQuestions, agentRuns, agents, messages, organizations, orgRoles, users } = schema;
+const { agentQuestions, agentRuns, agents, messages, organizations, orgRoles, skills, users } = schema;
 
 /*
  * Said means done (ADR 0092 §5, amendment of 2026-12-07): a change a person who may make it asks for in their own
@@ -62,11 +62,19 @@ export interface AskedDeps {
 
 // ── What the person said ─────────────────────────────────────────────────────
 
-/** `typed`: their own words. `before`: the agent's message a short reply ("yes, do it") answers. */
+/**
+ * `typed`: their own words. `before`: the agent's message a short reply ("yes, do it") answers. `earlier`: what they
+ * typed just before in the conversation ("use the template I sent"), whose links count as theirs.
+ */
 export interface Said {
   typed: string;
   before: string;
+  earlier?: string;
 }
+
+/** How many of the person's own messages before this one `earlier` holds. */
+const EARLIER_MESSAGES = 10;
+const EARLIER_CHARS = 4000;
 
 /** A reply this short says nothing by itself: what it answers is read with it. */
 const SHORT_REPLY_WORDS = 8;
@@ -163,7 +171,30 @@ export async function typedFor(ctx: Ctx, person: string): Promise<Said | null> {
   ].join("\n\n");
   if (!typed.trim()) return null;
   const short = rootMessageId === ctx.triggerMessageId && wordList(typed).length <= SHORT_REPLY_WORDS;
-  return { typed, before: short ? (await answeredProposal(ctx)).body : "" };
+  const earlier = await ctx.db
+    .select({ body: messages.body })
+    .from(messages)
+    .where(
+      and(
+        theirs,
+        eq(messages.channelId, ctx.channelId),
+        isNull(messages.deletedAt),
+        lt(messages.createdAt, root?.createdAt ?? new Date()),
+      ),
+    )
+    .orderBy(desc(messages.createdAt))
+    .limit(EARLIER_MESSAGES);
+  return {
+    typed,
+    before: short ? (await answeredProposal(ctx)).body : "",
+    earlier: cutText(
+      earlier
+        .reverse()
+        .map((m) => m.body)
+        .join("\n\n"),
+      EARLIER_CHARS,
+    ),
+  };
 }
 
 // ── The check ────────────────────────────────────────────────────────────────
@@ -216,9 +247,11 @@ export async function checkAsked(
   const team = await deps.db.select({ handle: agents.handle }).from(agents).where(eq(agents.orgId, q.orgId));
   // A teammate is no destination: the person rarely types its handle.
   const known = `${q.had ?? ""}\n${team.map((a) => a.handle).join(" ")}`;
-  if (unaskedDestination(q.adds, `${q.said.typed}\n${known}`)) return "no";
+  const earlier = q.said.earlier ?? "";
+  if (unaskedDestination(q.adds, `${q.said.typed}\n${earlier}\n${known}`)) return "no";
   const before = cutText(q.said.before, 2000);
   const prompt = [
+    ...(earlier ? [`What they typed before, only to know what they refer to: """${earlier}"""`] : []),
     `What the person typed: """${q.said.typed}"""`,
     ...(before ? [`What it answers: """${before}"""`] : []),
     `The change:\n"""${q.change}"""`,
@@ -290,12 +323,18 @@ async function changeOf(db: Database, orgId: string, selfId: string, rows: Propo
     let what: string;
     if (p.target === "agent_settings") {
       const lines: string[] = [];
-      for (const l of p.settings ?? [])
+      for (const l of p.settings ?? []) {
         lines.push(
           l.field === "audience"
             ? `Who may talk to it: ${await audienceWords(db, orgId, l.to)}`
             : settingWords(l, names),
         );
+        const made = l.field === "skill" && l.to === true ? await agentMadeSkill(db, orgId, l.skillId) : null;
+        if (made) {
+          lines.push(`The skill reads:\n${made}`);
+          adds.push(made);
+        }
+      }
       what = lines.join("\n");
     } else if (p.target === "agent_access")
       what = (p.access ?? []).map((l) => `${l.on ? "Turn on" : "Turn off"} the app ${l.label}`).join("\n");
@@ -314,6 +353,16 @@ async function changeOf(db: Database, orgId: string, selfId: string, rows: Propo
     blocks.push(`${whose}\n${what}`);
   }
   return { change: blocks.join("\n\n"), adds: adds.join("\n"), had: had.join("\n") };
+}
+
+/** The text of a skill an agent wrote (`create_skill`), which loads as instructions: null for one a person made. */
+async function agentMadeSkill(db: Database, orgId: string, skillId: string | undefined) {
+  if (!skillId) return null;
+  const [s] = await db
+    .select({ description: skills.description, body: skills.body })
+    .from(skills)
+    .where(and(eq(skills.orgId, orgId), eq(skills.id, skillId), eq(skills.origin, "agent")));
+  return s ? `${s.description}\n${s.body}` : null;
 }
 
 /** Who an audience lets in, by name: "some people" would let anyone ride along with who the person named. */
@@ -356,22 +405,6 @@ export async function askedFor(
 ): Promise<Asked> {
   if (ctx.approved || (await ownWords(ctx)) === person) return "yes";
   return checkAsked(deps, { ...ctx, person, said: await typedFor(ctx, person), change, adds });
-}
-
-/** The person chose the first answer, the yes, of a question of this run that names `what` (`ask_user`). */
-export async function saidYesTo(ctx: Ctx, person: string, what: string) {
-  const rows = await ctx.db
-    .select({ text: agentQuestions.text, choices: agentQuestions.choices, answer: agentQuestions.answer })
-    .from(agentQuestions)
-    .where(
-      and(
-        eq(agentQuestions.orgId, ctx.orgId),
-        eq(agentQuestions.runId, ctx.runId),
-        eq(agentQuestions.status, "answered"),
-        eq(agentQuestions.answeredByUserId, person),
-      ),
-    );
-  return rows.some((q) => !!q.choices?.length && q.answer === q.choices[0] && saysWords(q.text, what));
 }
 
 // ── Making it ────────────────────────────────────────────────────────────────
@@ -450,7 +483,7 @@ async function makeRows(deps: AskedDeps, ctx: Ctx, person: string, rows: Proposa
 }
 
 /** Leaves a row for the person's one tap (`leftOutByReview`), telling no agent: the caller's answer already does. */
-async function leave(deps: AskedDeps, p: Proposal, line: "leftOut" | "notApplied", cause?: string) {
+async function leave(deps: AskedDeps, p: Proposal, line: "waits" | "notApplied", cause?: string) {
   const locale = await reviewLanguage(deps.db, p);
   await declineByAgent(deps, p, p.proposedByAgentId, reviewLine(locale, line), locale, cause, true);
 }
@@ -462,7 +495,7 @@ async function leave(deps: AskedDeps, p: Proposal, line: "leftOut" | "notApplied
 async function settleAsked(deps: AskedDeps, ctx: Ctx, person: string, rows: Proposal[]) {
   // "Always ask" asks, whoever wrote what (ADR 0173): these tools' own question stands in for the approval card.
   if (!ctx.approved && (await approvalsLevelOf(ctx.db, ctx.orgId, ctx.agentId)) === "always") {
-    for (const p of rows) await leave(deps, p, "leftOut");
+    for (const p of rows) await leave(deps, p, "waits");
     return { state: "asks" as const, failed: [] };
   }
   const sure = ctx.approved || ((await ownWords(ctx)) === person && !rows.some((p) => raisesItself(p, ctx.agentId)));
@@ -480,7 +513,7 @@ async function settleAsked(deps: AskedDeps, ctx: Ctx, person: string, rows: Prop
     });
     return { state: "soon" as const, failed: [] };
   }
-  for (const p of rows) await leave(deps, p, "leftOut");
+  for (const p of rows) await leave(deps, p, "waits");
   return { state: "asks" as const, failed: [] };
 }
 
@@ -593,9 +626,9 @@ async function postRows(
 // ── After the turn ───────────────────────────────────────────────────────────
 
 const POLL_MS = 3000;
-const MAX_POLL_MS = 60_000;
+const MAX_POLL_MS = 15_000;
 /** A plan other turns keep busy this long after the turn ended: the person is asked instead. */
-const GIVE_UP_MS = 5 * 60_000;
+const GIVE_UP_MS = 15 * 60_000;
 
 /** A skill the agent turned on for itself: the work it was doing needs it, so it is woken once it has it. */
 const waitsOnIt = (p: Proposal) =>
@@ -683,7 +716,7 @@ export async function settleAskedLater(deps: AskedDeps, job: Pick<OutboxJob, "or
       if (delivered) await publishDelivery(deps.pubsub, delivered).catch(() => {});
     }
   } else {
-    for (const p of rows) await leave(deps, p, "leftOut");
+    for (const p of rows) await leave(deps, p, "waits");
     const at = await cardPlace(ctx);
     const ids = rows.map((p) => p.id);
     if (at) await postRows(deps, ctx, at, person, ids);

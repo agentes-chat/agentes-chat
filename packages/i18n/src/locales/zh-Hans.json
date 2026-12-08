@@ -7067,7 +7067,8 @@
       "ruleRefused": "它要添加的规则被内容检查拒绝了。",
       "noRule": "这条经验没有形成适合当前指令的规则。",
       "nobodyMay": "工作区里没有人可以做这项更改。",
-      "notApplied": "无法按提议的方式应用。"
+      "notApplied": "无法按提议的方式应用。",
+      "waits": "等待提出请求的人确认。"
     },
     "undoneBy": "已由 {{name}} 撤销",
     "undoneByYou": "已由你撤销",

@@ -7623,7 +7623,8 @@
       "ruleRefused": "La regola che aggiungerebbe è stata rifiutata dai controlli sui contenuti.",
       "noRule": "La lezione non è diventata una regola adatta alle istruzioni attuali.",
       "nobodyMay": "Nessuno nello spazio di lavoro può fare questa modifica.",
-      "notApplied": "Non è stato possibile applicarlo come proposto."
+      "notApplied": "Non è stato possibile applicarlo come proposto.",
+      "waits": "Aspetta l’OK di chi l’ha chiesto."
     },
     "undoneBy": "Annullato da {{name}}",
     "undoneByYou": "Annullato da te",

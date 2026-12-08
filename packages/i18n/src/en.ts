@@ -8133,6 +8133,7 @@ export const en = {
       noRule: "The lesson didn't make a rule that fits the current instructions.",
       nobodyMay: "Nobody in the workspace may make this change.",
       notApplied: "It couldn't be applied as proposed.",
+      waits: "Waits for the OK of the person who asked.",
     },
     undoneBy: "Undone by {{name}}",
     undoneByYou: "Undone by you",

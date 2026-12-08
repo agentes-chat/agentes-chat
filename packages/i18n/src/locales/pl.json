@@ -7891,7 +7891,8 @@
       "ruleRefused": "Reguła, którą by to dodało, została odrzucona przez kontrole treści.",
       "noRule": "Z tej lekcji nie powstała reguła pasująca do obecnych instrukcji.",
       "nobodyMay": "Nikt w przestrzeni roboczej nie może wprowadzić tej zmiany.",
-      "notApplied": "Nie udało się tego zastosować w zaproponowanej formie."
+      "notApplied": "Nie udało się tego zastosować w zaproponowanej formie.",
+      "waits": "Czeka na zgodę osoby, która o to prosiła."
     },
     "undoneBy": "Cofnięte przez: {{name}}",
     "undoneByYou": "Cofnięte przez ciebie",

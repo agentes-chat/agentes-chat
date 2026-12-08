@@ -1256,6 +1256,15 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
     test("what they can't decide stays on a card; the org context changes at once for who configures it", async () => {
       f = await setup();
       const ada = await teammate("ada", { instructions: "Seja breve.", ownerUserId: f.owner.id });
+      // First: once a colleague wrote in the conversation, the owner's words are checked, not taken as theirs.
+      const context = await propose(await runOn("person", f.owner.id, true), {
+        target: "org_context",
+        change: "Somos uma padaria.",
+      });
+      expect(context.data?.memoryUpdate).toBeUndefined();
+      const [org] = await f.db.select().from(schema.organizations).where(eq(schema.organizations.id, f.org.id));
+      expect(org?.context).toContain("Somos uma padaria.");
+
       const member = await addMember(f.db, f.org.id, "member");
       const out = await propose(await runOn("person", member.id, true), {
         target: "agents",
@@ -1264,14 +1273,6 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
       });
       expect(out.data?.memoryUpdate?.action).toBe("proposed");
       expect((await agentRow(ada.id))?.instructions).toBe("Seja breve.");
-
-      const context = await propose(await runOn("person", f.owner.id, true), {
-        target: "org_context",
-        change: "Somos uma padaria.",
-      });
-      expect(context.data?.memoryUpdate).toBeUndefined();
-      const [org] = await f.db.select().from(schema.organizations).where(eq(schema.organizations.id, f.org.id));
-      expect(org?.context).toContain("Somos uma padaria.");
     });
   });
 

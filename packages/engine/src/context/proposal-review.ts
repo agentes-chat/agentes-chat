@@ -169,9 +169,9 @@ const NO_WORDS = { why: "", rule: "", replaces: "" };
 /**
  * The review's line when the server writes it itself, in the language people read it in (`reviewLanguage`):
  * `noAnswer` (the model's answer left it out), `leftOut` (left out with no why), `ruleRefused` and `noRule` (a lesson's rule), `nobodyMay`, and
- * `notApplied` (the editors refused it as proposed).
+ * `notApplied` (the editors refused it as proposed), `waits` (a change the person asked for, waiting for their one tap).
  */
-export type ReviewLine = "noAnswer" | "leftOut" | "ruleRefused" | "noRule" | "nobodyMay" | "notApplied";
+export type ReviewLine = "noAnswer" | "leftOut" | "ruleRefused" | "noRule" | "nobodyMay" | "notApplied" | "waits";
 export const reviewLine = (locale: AppLocale, line: ReviewLine) => serverText(locale, `proposals.reviewLine.${line}`);
 
 /**

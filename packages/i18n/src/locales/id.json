@@ -7052,7 +7052,8 @@
       "ruleRefused": "Aturan yang akan ditambahkannya ditolak oleh pemeriksaan konten.",
       "noRule": "Pelajaran ini tidak menghasilkan aturan yang cocok dengan instruksi saat ini.",
       "nobodyMay": "Tidak ada orang di ruang kerja yang boleh membuat perubahan ini.",
-      "notApplied": "Tidak bisa diterapkan seperti yang diusulkan."
+      "notApplied": "Tidak bisa diterapkan seperti yang diusulkan.",
+      "waits": "Menunggu OK dari orang yang meminta."
     },
     "undoneBy": "Diurungkan oleh {{name}}",
     "undoneByYou": "Diurungkan olehmu",

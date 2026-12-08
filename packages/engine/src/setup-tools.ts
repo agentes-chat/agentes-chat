@@ -28,7 +28,7 @@ import type { ServerProbe } from "./connectors/oauth-mcp";
 import { MCP_PRESETS, presetForServer } from "./connectors/presets";
 import { CONNECTOR_NAMES } from "./connectors/sites";
 import { cardPlace, NO_PERSON_READS } from "./consultations";
-import { askedFor, settleRequested } from "./context/asked";
+import { askedActionLater, askedFor, settleRequested } from "./context/asked";
 import { askedWords, proposeSettings } from "./context/proposals";
 import type { ContextDeps } from "./context/summaries";
 import { showRows } from "./context/tools";
@@ -1367,6 +1367,7 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
           if (!forUserId) return { content: "Only a person's request can propose changing people.", isError: true };
           const changes = (Array.isArray(input.changes) ? input.changes : []) as Record<string, unknown>[];
           const rows: MemberChangeRow[] = [];
+          const roleWords = new Map<MemberChangeRow, string>();
           for (const change of changes) {
             const found = await findMember(ctx, str(change.person), { includeBlocked: true });
             if (found.length !== 1)
@@ -1386,7 +1387,18 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
               if (typeof add === "string") return { content: add, isError: true };
               const take = await rolesByName(ctx, names(change.remove_roles));
               if (typeof take === "string") return { content: take, isError: true };
-              if (add.length || take.length) rows.push({ ...who, addRoleIds: add, removeRoleIds: take });
+              if (add.length || take.length) {
+                const row = { ...who, addRoleIds: add, removeRoleIds: take };
+                rows.push(row);
+                // "+ Marketing, − Vendas", as the card and its receipt say it.
+                roleWords.set(
+                  row,
+                  [
+                    ...names(change.add_roles).map((n) => `+ ${n}`),
+                    ...names(change.remove_roles).map((n) => `− ${n}`),
+                  ].join(", "),
+                );
+              }
             }
           }
           if (rows.length === 0)
@@ -1395,13 +1407,27 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
           // 2026-11-07); ownership and removal stay on the card, with the members screen's own confirmation.
           const applied: string[] = [];
           const giving = workspaceAction("set_member_roles");
-          const given = JSON.stringify(changes);
-          const roleRows = rows.some((r) => "addRoleIds" in r);
-          if (
-            giving &&
-            roleRows &&
-            (await askedFor(deps.context, ctx, forUserId, `People: ${given}`, given)) === "yes"
-          ) {
+          // The people as found (`findMember`), not as the agent named them: an email it wrote is no new address.
+          const given = [...roleWords].map(([r, change]) => `${r.name}: ${change}`).join("\n");
+          const asked =
+            giving && roleWords.size > 0
+              ? await askedFor(deps.context, ctx, forUserId, `People's roles:\n${given}`)
+              : "no";
+          const later: string[] = [];
+          if (giving && asked === "busy")
+            for (const [r, change] of roleWords) {
+              if (!("addRoleIds" in r)) continue;
+              await askedActionLater(ctx, forUserId, {
+                id: giving.id,
+                input: { userId: r.userId, name: r.name, add: r.addRoleIds, remove: r.removeRoleIds },
+                words: { name: r.name, change },
+                why: str(input.why),
+                change: `${giving.id}: ${r.name}: ${change}`,
+              });
+              later.push(`${r.name} (${change})`);
+              rows.splice(rows.indexOf(r), 1);
+            }
+          if (giving && asked === "yes") {
             for (const r of [...rows]) {
               if (!("addRoleIds" in r)) continue;
               // The turn's cap on changes made at once (`workspace_action`'s too): the rest waits on the card.
@@ -1417,8 +1443,15 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
               rows.splice(rows.indexOf(r), 1);
             }
           }
-          const now = applied.length ? `Applied at once, with Undo under your reply: ${applied.join("; ")}.` : "";
-          if (rows.length === 0) return { content: `${now} Say it is done.` };
+          const now = [
+            ...(applied.length ? [`Applied at once, with Undo under your reply: ${applied.join("; ")}.`] : []),
+            ...(later.length
+              ? [
+                  `Being changed: ${later.join("; ")} take effect right after your reply, with one line and Undo. Say you are changing it now, never that it is already done.`,
+                ]
+              : []),
+          ].join(" ");
+          if (rows.length === 0) return { content: applied.length && !later.length ? `${now} Say it is done.` : now };
           const at = await cardPlace(ctx);
           if (!at) return NOBODY_READS;
           const full = await cardsLeft(ctx);

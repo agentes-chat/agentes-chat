@@ -7331,7 +7331,8 @@
       "ruleRefused": "Die Regel, die es hinzufügen würde, wurde von den Inhaltsprüfungen abgelehnt.",
       "noRule": "Aus der Lektion wurde keine Regel, die zu den aktuellen Anweisungen passt.",
       "nobodyMay": "Niemand im Workspace darf diese Änderung vornehmen.",
-      "notApplied": "Es ließ sich nicht wie vorgeschlagen anwenden."
+      "notApplied": "Es ließ sich nicht wie vorgeschlagen anwenden.",
+      "waits": "Wartet auf das OK der Person, die gefragt hat."
     },
     "undoneBy": "Von {{name}} rückgängig gemacht",
     "undoneByYou": "Von dir rückgängig gemacht",

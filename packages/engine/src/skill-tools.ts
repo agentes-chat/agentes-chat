@@ -4,11 +4,12 @@ import { recordAgentActions } from "./agent-actions";
 import { sniffModelImage } from "./avatars";
 import { readsOrMayJoin } from "./channels";
 import { cardPlace } from "./consultations";
-import { askedFor, saidYesTo } from "./context/asked";
+import { askedFor, settleRequested } from "./context/asked";
 import { learnTrust, ownWords } from "./context/learn";
 import { changeSkillAsAgent, createSkillAsAgent } from "./context/learned-skills";
+import { askedWords, proposeSettings } from "./context/proposals";
 import type { ContextDeps } from "./context/summaries";
-import { memoryResult } from "./context/tools";
+import { memoryResult, showRows } from "./context/tools";
 import { publishMessageCreated } from "./events";
 import { copyToComputer, type StoredFile } from "./file-pulls";
 import { cutText, formatBytes } from "./format";
@@ -478,7 +479,7 @@ export function createSkillToolSource(
       describe: (input) => ({ title: `Create the skill ${str(input.name)}` }),
       async execute(input, ctx) {
         try {
-          const { trust, person } = await learnTrust(ctx);
+          const { person } = await learnTrust(ctx);
           if (!person) {
             return {
               content:
@@ -486,24 +487,33 @@ export function createSkillToolSource(
               isError: true,
             };
           }
-          // After outside content the skill is made only when the person's own words ask for it: a skill loads as
-          // trusted instructions, so nothing the content slipped in may ride along. Their yes to a question naming it
-          // in this run is enough.
-          if (trust === "low" && !(await saidYesTo(ctx, person, str(input.name)))) {
-            const made = `A new skill, ${str(input.name)} (${str(input.description)}):\n${str(input.body)}`;
-            if ((await askedFor(deps.context, ctx, person, made, made)) !== "yes")
-              return {
-                content: `Not made yet: this turn read what others wrote, so the person says yes first. Ask them one short question with ask_user, in their language, naming ${str(input.name)}, with yes as its first choice. When they choose it, call create_skill again with the same text. Say nothing about checks, accounts or keys.`,
-                isError: true,
-                data: { code: "skill.needs_yes" },
-              };
-          }
+          // A skill loads as trusted instructions: when the turn read what others wrote, it is made off and turning it
+          // on is checked against the person's own words like any setting (`settleRequested`): on with Undo when they
+          // asked for it, else one question.
+          const on = (await ownWords(ctx)) === person;
           const skill = await createSkillAsAgent({ db: ctx.db, judge: deps.judge }, ctx, {
             name: str(input.name),
             description: str(input.description),
             body: str(input.body),
             person,
+            on,
           });
+          if (!on) {
+            const { proposals } = await proposeSettings(
+              { db: ctx.db },
+              {
+                orgId: ctx.orgId,
+                agentId: ctx.agentId,
+                targets: [{ agentId: ctx.agentId, lines: [{ field: "skill", skillId: skill.id, to: true }] }],
+                rationale: str(input.description),
+                requesterId: person,
+              },
+            );
+            const words = await askedWords(ctx.db, ctx, person);
+            const asked = { db: ctx.db, pubsub: deps.pubsub, judge: deps.judge, context: deps.context };
+            const settled = await settleRequested(asked, ctx, person, proposals, words);
+            return await showRows(deps, ctx, person, { ...settled, text: skill.name });
+          }
           return {
             content: skill.ownerUserId
               ? `Created the skill ${skill.name}, the personal skill of the person who asked: you use it only when they ask. It shows in their Skills under Personal, where they undo it. Load it with load_skill when a task matches.`
