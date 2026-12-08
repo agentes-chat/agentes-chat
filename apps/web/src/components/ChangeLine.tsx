@@ -36,16 +36,16 @@ function ChangeEnd({ p }: { p: Proposal }) {
     <>
       {!text && <SettingChange p={p} />}
       {(text || p.undoable) && (
-        <span className="ag-rc__extra ac-acts">
+        <span className="ag-rc__acts">
           {text && (
-            <button type="button" className="ag-rc__btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <Button variant="link" aria-expanded={open} onClick={() => setOpen(!open)}>
               {t("ask.seeChange")}
-            </button>
+            </Button>
           )}
           {p.undoable && (
-            <button type="button" className="ag-rc__btn" disabled={undo.isPending} onClick={() => undo.mutate(p.id)}>
+            <Button variant="link" loading={undo.isPending} onClick={() => undo.mutate(p.id)}>
               {t("proposals.undo")}
-            </button>
+            </Button>
           )}
         </span>
       )}
