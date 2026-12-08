@@ -442,7 +442,10 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         crate::cover::opening(app);
     }
     #[cfg(target_os = "macos")]
-    follow_lights(app);
+    {
+        follow_lights(app);
+        keep_function_keys(app);
+    }
     fit_page(app);
     Ok(())
 }
@@ -781,6 +784,114 @@ unsafe fn follow_layout(button: *mut objc2::runtime::AnyObject) {
     };
     unsafe { AnyObject::set_class(&*button, sub) };
 }
+
+/// An arrow key the page left unhandled (the caret already at the field's edge) never becomes a character.
+///
+/// The site and its cover are child web views (`add_child`, Tauri's `unstable` feature), placed straight on tao's
+/// content view. WebKit sends a key the page didn't use back up the responder chain, to that view, whose `keyDown:`
+/// runs `interpretKeyEvents:`, and the input method then inserts the key's own character: for an arrow key a
+/// private-use one (U+F700–U+F8FF, `NSUpArrowFunctionKey`…) that the field shows as a crossed box. A single web view
+/// sits in wry's `WryWebViewParent`, whose `keyDown:` only offers the key to the menu, so that one never did this
+/// (wry#769 fixed the same leak before wry's objc2 rewrite; tauri#5685). Here the content view gets a subclass whose
+/// `keyDown:` drops a function key while a web view inside it holds the focus; anything else goes on to tao.
+#[cfg(target_os = "macos")]
+fn keep_function_keys(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        use objc2::msg_send;
+        use objc2::runtime::AnyObject;
+        let Some(window) = handle.get_window(LABEL) else { return };
+        let Ok(ns) = window.ns_window() else { return };
+        let ns = ns as *mut AnyObject;
+        if ns.is_null() {
+            return;
+        }
+        // SAFETY: on the main thread, `ns` is this window's live NSWindow and its content view is tao's view.
+        unsafe {
+            let content: *mut AnyObject = msg_send![ns, contentView];
+            if !content.is_null() {
+                drop_bounced_function_keys(content);
+            }
+        }
+    });
+}
+
+/// The content view's own subclass for `keep_function_keys`.
+///
+/// SAFETY: `view` is the window's live content view, on the main thread. The subclass adds no ivars and overrides
+/// only `keyDown:`, calling its superclass's for every key it keeps.
+#[cfg(target_os = "macos")]
+unsafe fn drop_bounced_function_keys(view: *mut objc2::runtime::AnyObject) {
+    use objc2::runtime::{AnyClass, AnyObject, ClassBuilder, Sel};
+    use objc2::{msg_send, sel};
+    use std::ffi::CString;
+
+    unsafe extern "C-unwind" fn key_down(this: *mut AnyObject, _: Sel, event: *mut AnyObject) {
+        let Some(this) = (unsafe { this.as_ref() }) else { return };
+        if !event.is_null() && unsafe { bounced_function_key(this, event) } {
+            return;
+        }
+        let Some(superclass) = this.class().superclass() else { return };
+        let _: () = unsafe { msg_send![super(this, superclass), keyDown: event] };
+    }
+
+    let class = unsafe { &*view }.class();
+    let class_name = class.name().to_string_lossy();
+    if class_name.starts_with(KEEPING_KEYS) {
+        return;
+    }
+    let Ok(name) = CString::new(format!("{KEEPING_KEYS}{class_name}")) else { return };
+    let sub = match AnyClass::get(&name) {
+        Some(sub) => sub,
+        None => {
+            let Some(mut builder) = ClassBuilder::new(&name, class) else { return };
+            unsafe {
+                builder.add_method(
+                    sel!(keyDown:),
+                    key_down as unsafe extern "C-unwind" fn(*mut AnyObject, Sel, *mut AnyObject),
+                );
+            }
+            builder.register()
+        }
+    };
+    unsafe { AnyObject::set_class(&*view, sub) };
+}
+
+/// A function key (its character in AppKit's private-use range) come back from a web view inside `view` that holds the
+/// focus: the page had its turn and didn't use it.
+///
+/// SAFETY: on the main thread, `view` a live view and `event` a live key event.
+#[cfg(target_os = "macos")]
+unsafe fn bounced_function_key(view: &objc2::runtime::AnyObject, event: *mut objc2::runtime::AnyObject) -> bool {
+    use objc2::runtime::AnyObject;
+    use objc2::{class, msg_send};
+    let chars: *mut AnyObject = unsafe { msg_send![event, charactersIgnoringModifiers] };
+    if chars.is_null() {
+        return false;
+    }
+    let len: usize = unsafe { msg_send![chars, length] };
+    if len != 1 {
+        return false;
+    }
+    let ch: u16 = unsafe { msg_send![chars, characterAtIndex: 0usize] };
+    if !(0xF700..=0xF8FF).contains(&ch) {
+        return false;
+    }
+    let window: *mut AnyObject = unsafe { msg_send![view, window] };
+    if window.is_null() {
+        return false;
+    }
+    let focused: *mut AnyObject = unsafe { msg_send![window, firstResponder] };
+    if focused.is_null() || std::ptr::eq(focused, view) {
+        return false;
+    }
+    let is_view: bool = unsafe { msg_send![focused, isKindOfClass: class!(NSView)] };
+    is_view && unsafe { msg_send![focused, isDescendantOf: view] }
+}
+
+/// The prefix of the content view's own subclass (`drop_bounced_function_keys`).
+#[cfg(target_os = "macos")]
+const KEEPING_KEYS: &str = "AgentesKeepingKeys";
 
 /// Where `place_lights` last put this button, if anywhere.
 #[cfg(target_os = "macos")]
