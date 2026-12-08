@@ -41,7 +41,8 @@ function iconsOver(pages: Record<string, (init?: RequestInit) => Response | Prom
     db: f.db,
     now: () => clock.at,
     random: () => 0.5,
-    resolveHost: async (host) => (host.endsWith("inside.example.net") ? ["10.1.2.3"] : ["93.184.216.34"]),
+    resolveHost: async (host) =>
+      host === "inside.example.net" || host.endsWith(".inside.example.net") ? ["10.1.2.3"] : ["93.184.216.34"],
     http: (async (url: string, init?: RequestInit) => {
       asked.push(url);
       return (await pages[url]?.(init)) ?? new Response("not here", { status: 404 });
@@ -98,7 +99,6 @@ describe("finding an icon", () => {
     const { icons, asked, name } = iconsOver({ "https://shop.example.net/favicon.ico": () => png() });
     await name("10.0.0.1", "localhost", "printer.local", "db.internal");
     expect(asked).toEqual([]);
-    const inside = iconsOver({});
     // example.net's own name is public here; its icon's file points inside.
     const leads = iconsOver({
       "https://example.net/": () => page(`<link rel="icon" href="https://inside.example.net/i.png">`),
@@ -108,7 +108,6 @@ describe("finding an icon", () => {
     await leads.name("example.net");
     expect(leads.asked.filter((u) => u.includes("inside"))).toEqual([]);
     expect(await leads.icons.icon("example.net")).toBe("none");
-    expect(inside.asked).toEqual([]);
     expect(await icons.icon("shop.example.net")).toBe("unknown");
   });
 
