@@ -478,34 +478,6 @@ function readValues(
   return { values: out.slice(0, max), whole };
 }
 
-/**
- * Everything the approved action runs with, a line each, for where its card can't be drawn (an outside chat): an
- * email by its mailbox, every recipient, its subject and its text, anything else by its values in full (`approvalValues`),
- * each on one line whatever breaks it holds. `whole` is false when a value has no words, so the lines alone don't say
- * what would happen.
- */
-export function approvalLines(t: TFunction, approval: ValuedApproval): { lines: string[]; whole: boolean } {
-  const tt = t as unknown as Tt;
-  const line = (label: string, value: string) =>
-    tt("approval.valueLine", {
-      label,
-      value: sentText(value).replace(/\s*[\n\r\v\f\x85\u2028\u2029]\s*/g, " ↵ ") || tt("agentPage.empty"),
-    });
-  const mail = approval.email;
-  if (!mail) {
-    const { values, whole } = readValues(approval, { long: true });
-    return { lines: values.map(([label, value]) => line(label, value)), whole };
-  }
-  const recipients = (["to", "cc", "bcc"] as const).flatMap((field) =>
-    mail[field].length > 0 ? [line(tt(`approval.email.${field}`), mail[field].join(", "))] : [],
-  );
-  const from = line(tt("approval.email.from"), mail.from || mail.mailbox);
-  const subject = line(tt("approval.email.subject"), mail.subject || tt("approval.email.noSubject"));
-  const text = sentText(mail.body.trim());
-  // A reply or a forward also sends the message it answers, whose text the preview doesn't hold.
-  return { lines: [from, ...recipients, subject, ...(text ? [text] : [])], whole: !mail.original };
-}
-
 /** Articles in an action's slug (`GITHUB_CREATE_AN_ISSUE_COMMENT`) that only make its words longer. */
 const SLUG_ARTICLES = new Set(["a", "an", "the"]);
 

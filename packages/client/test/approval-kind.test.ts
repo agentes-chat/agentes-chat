@@ -22,7 +22,6 @@ import {
   approvalGroupWaitsFor,
   approvalLetter,
   approvalLetterTo,
-  approvalLines,
   approvalReadsOnly,
   approvalRuleServer,
   approvalRuleWords,
@@ -227,80 +226,6 @@ describe("an approval's values", () => {
       ["Filter › Range", '{"from":1}'],
       ["File", "x\\u{202e}gpj.exe"],
     ]);
-  });
-});
-
-describe("everything an approval runs with, a line each, where no card is drawn", () => {
-  const lines = (lng: string, a: Parameters<typeof approvalLines>[1]) =>
-    approvalLines(serverTranslator(lng as "en") as unknown as TFunction, a);
-
-  test("an email names every recipient, the copies and the hidden ones too, then its subject and its text", () => {
-    const sent = email({
-      verb: "send",
-      original: null,
-      to: ["ana@acme.com", "bia@acme.com"],
-      cc: ["caio@acme.com"],
-      bcc: ["boss@example.net"],
-      subject: "Contract",
-      body: "Here it is.\nBest.\n",
-    });
-    expect(lines("en", { params: {}, connector: "email", email: sent })).toEqual({
-      lines: [
-        "From: support@acme.com",
-        "To: ana@acme.com, bia@acme.com",
-        "Cc: caio@acme.com",
-        "Bcc: boss@example.net",
-        "Subject: Contract",
-        "Here it is.\nBest.",
-      ],
-      whole: true,
-    });
-    const forward = email({ ...sent, verb: "forward", original: { subject: "Salaries", from: "hr@acme.com" } });
-    expect(lines("en", { params: {}, connector: "email", email: forward }).whole).toBe(false);
-    const plain = email({ verb: "send", original: null, subject: "", body: "" });
-    expect(lines("pt-BR", { params: {}, connector: "email", email: plain }).lines).toEqual([
-      "De: support@acme.com",
-      "Para: ana@acme.com",
-      "Assunto: (sem assunto)",
-    ]);
-    expect(lines("fr", { params: {}, connector: "email", email: plain }).lines[1]).toBe("À : ana@acme.com");
-    expect(lines("ja", { params: {}, connector: "email", email: plain }).lines[1]).toBe("宛先：ana@acme.com");
-  });
-
-  test("anything else says its values in full, one level into objects, and the tool a run-by-name call runs", () => {
-    const text = "x".repeat(300);
-    const a = {
-      tool: "sentry_execute_sentry_tool",
-      connector: "sentry",
-      email: null,
-      params: {
-        name: "create_issue",
-        arguments: { title: "Bug", description: text, labels: ["a", "b"] },
-        draft: false,
-      },
-    };
-    expect(lines("en", a)).toEqual({
-      lines: ["Name: create_issue", "Title: Bug", `Description: ${text}`, "Labels: a, b", "Draft: false"],
-      whole: true,
-    });
-    expect(lines("en", { params: {}, connector: null, email: null })).toEqual({ lines: [], whole: true });
-  });
-
-  test("a value with no words is told: a list of objects, anything two levels deep", () => {
-    const of = (params: Record<string, unknown>) => lines("en", { params, connector: "x", email: null });
-    expect(of({ repo: "acme/app", steps: [{ run: "deploy" }] })).toEqual({
-      lines: ["Repo: acme/app", 'Steps: [{"run":"deploy"}]'],
-      whole: false,
-    });
-    expect(of({ target: { env: { name: "prod" } } }).whole).toBe(false);
-    expect(of({ ids: [1, "two", { three: 3 }] }).whole).toBe(false);
-    // One sent empty may erase something: it has its line.
-    expect(of({ note: "", tags: [], after: null, target: {} })).toEqual({
-      lines: ["Note: (empty)", "Tags: (empty)", "After: (empty)", "Target: (empty)"],
-      whole: true,
-    });
-    // A value is one line, whatever it holds.
-    expect(of({ note: "a\nRepo: b" }).lines).toEqual(["Note: a ↵ Repo: b"]);
   });
 });
 

@@ -9,6 +9,7 @@ import {
   useDecideApproval,
   useDecideApprovals,
   usePostMessage,
+  useRoutineZone,
   useRun,
   useRunApprovalNow,
 } from "@agenteschat/client";
@@ -1044,6 +1045,7 @@ function DecisionBar({
 }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
+  const zone = useRoutineZone(org.id, a.routineId);
   const dir = useDirectory(org.id);
   const agent = dir.agentById.get(a.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
@@ -1085,7 +1087,7 @@ function DecisionBar({
     approvalRisk(a) === "high"
       ? t("approvals.holdNote")
       : a.runAt
-        ? t("approvals.clickNoteAhead", { when: nextLabel(i18n.language, a.runAt) })
+        ? t("approvals.clickNoteAhead", { when: nextLabel(i18n.language, a.runAt, zone) })
         : t("approvals.review.grants", { name, doing: approvalDoing(t, a, i18n.language) });
   return (
     <div className={cx("ap-bar ap-bar--acts ac-tailrow", floating && "ap-bar--float")}>
@@ -1262,6 +1264,7 @@ function ApprovalDetails({
 function Outcome({ approval: a, agent }: { approval: Approval; agent: Agent | undefined }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
+  const zone = useRoutineZone(org.id, a.routineId);
   const dir = useDirectory(org.id);
   const [returned, setReturned] = useState(false);
   const name = agent?.name ?? t("channel.unknownAgent");
@@ -1303,7 +1306,7 @@ function Outcome({ approval: a, agent }: { approval: Approval; agent: Agent | un
                 : p === "scheduled"
                   ? [
                       "calendar",
-                      a.runAt ? t("approval.ahead.scheduled", { when: nextLabel(i18n.language, a.runAt) }) : "",
+                      a.runAt ? t("approval.ahead.scheduled", { when: nextLabel(i18n.language, a.runAt, zone) }) : "",
                       approvedBy,
                     ]
                   : p === "expired"
