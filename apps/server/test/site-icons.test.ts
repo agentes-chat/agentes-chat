@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { eq, schema } from "@agenteschat/db";
 import { browser, createTestServer, signUp, type TestServer } from "./harness";
 
 // ADR 0278 §9: one address per site for everyone, kept by every cache on the way; the server asks a site only for a
@@ -67,4 +68,18 @@ test("GET /api/site-icons/<domain>.webp: a picture for everyone, a day in every 
   expect((await icon(anyone, "x.com", { "if-none-match": `W/${etag}` })).status).toBe(304);
   // Only x.com itself was ever asked, by its domain.
   expect(new Set(web.asked.map((u) => new URL(u).hostname))).toEqual(new Set(["x.com", "www.x.com"]));
+
+  // A site someone named once, resting since: looked at by a signed-in reader (an agent's link to it), it is served
+  // and stays resting, so its site never learns the link was read.
+  const long = new Date(Date.now() - 40 * 24 * 3600_000);
+  const image = Buffer.from(await (await icon(anyone, "x.com")).arrayBuffer()).toString("base64");
+  await t.db
+    .insert(schema.siteIcons)
+    .values({ domain: "resting-example.com", image, checkedAt: long, wantedAt: long, dueAt: null });
+  const asked = web.asked.length;
+  expect((await icon(person, "resting-example.com")).status).toBe(200);
+  await Bun.sleep(50);
+  expect(web.asked).toHaveLength(asked);
+  const [row] = await t.db.select().from(schema.siteIcons).where(eq(schema.siteIcons.domain, "resting-example.com"));
+  expect([row?.dueAt, row?.wantedAt]).toEqual([null, long]);
 });

@@ -259,6 +259,8 @@ export const WORKER_INTERVALS_MS = {
   routines: 5_000,
   /** Websites' icons whose daily look is due: a few hundred at a time on a big server. */
   siteIcons: 5 * 60_000,
+  /** Websites' icons past their row cap: hourly, so someone naming sites by the thousand can't grow the table for long. */
+  siteIconsPrune: 3600_000,
   /** Snoozed notifications whose time came back to the inbox. */
   notifications: 30_000,
   /** Runs whose worker died (deploy, crash): also once at boot. */
@@ -465,10 +467,16 @@ export function startWorkers(deps: WorkerDeps) {
       },
       bootDelay,
     );
-    daily("siteIconsPrune", async () => {
-      const pruned = await icons.prune();
-      if (pruned > 0) log.info("pruned site icons", { pruned });
-    });
+    every(
+      "siteIconsPrune",
+      WORKER_INTERVALS_MS.siteIconsPrune,
+      async () => {
+        if (!(await sweepsHere(db, deps.role))) return;
+        const pruned = await icons.prune();
+        if (pruned > 0) log.info("pruned site icons", { pruned });
+      },
+      bootDelay,
+    );
   }
   const channelSenders = deps.liveActivityChannels;
   if (channelSenders) {

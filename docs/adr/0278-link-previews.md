@@ -96,7 +96,9 @@ Code: `packages/adapters/src/site-domain.ts` (`siteDomain`, `siteIconPath`), `pa
      agent's browser, a link whose card a person opened. Besides those, a well-known site (`KNOWN_SITES`, about 1,300
      names of companies and institutions nobody can register again) is asked the first time someone signed in sees
      it. Any other link an agent wrote shows its letter or the globe, and the server never asks its site anything: an
-     agent can't make it contact a domain of its choosing by writing it.
+     agent can't make it contact a domain of its choosing by writing it. Views never name any other site, even one
+     already in the table: otherwise an agent's link to a resting site (named once, from any workspace) would wake it
+     when read, or keep it asked daily, and so tell that site someone read the link, and when.
    - **From the site itself.** Its front page (`https://<domain>/`, then `www.`) through `getFollowing` (every hop
      checked by the outbound guard, at most 4 redirects, 12 s for the whole look), the icons its head names (raster
      ones near 64 px first, an SVG never, one for dark tabs never), then `/favicon.ico`. Only for a well-known site
@@ -110,13 +112,13 @@ Code: `packages/adapters/src/site-domain.ts` (`siteDomain`, `siteIconPath`), `pa
    - **Kept in Postgres, for everyone.** `site_icons` has one row per domain: the picture, where it came from with its
      ETag and Last-Modified, the misses in a row, when it was last looked at, when it is due, and when it was last
      named. No `org_id`: it says nothing of who named it. At most 50,000 rows (about 125 MB), the latest named kept;
-     a row nobody named or looked at in 180 days goes (the daily sweep).
+     a row nobody named in 180 days goes (an hourly sweep, so naming sites by the thousand can't grow it for long).
    - **Refreshed once a day, in the background.** A named site is due a day after its last look, spread ±15% so sites
      named together drift apart; a sweep every 5 minutes takes the due ones (4 at a time; a newly named site starts at
      once, up to 8 per process). The next look asks the kept file again with `If-None-Match`/`If-Modified-Since` (one
      look in seven reads the page again). A site that fails keeps its old icon. A site with none is asked again after
-     1 day, then 2, 4, 8, up to 30. A site nobody named or looked at in 30 days isn't looked at again until someone
-     does. Whoever takes a site's turn moves its due time ahead in the same statement (`for update skip locked`), so
+     1 day, then 2, 4, 8, up to 30. A site nobody named in 30 days (for a well-known one, looked at) isn't looked at
+     again until someone does; its icon is still served until its row goes. Whoever takes a site's turn moves its due time ahead in the same statement (`for update skip locked`), so
      one process asks one site at a time, however many replicas and people ask.
    - **Cached on every layer.** The answer is a plain picture with no cookie and nothing personal:
      `Cache-Control: public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800`, an ETag (304 when it

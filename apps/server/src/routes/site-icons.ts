@@ -36,9 +36,10 @@ export function registerSiteIcons(api: OpenAPIHono, deps: AppDeps): void {
     const ip = requestLimitIp(headers, deps.config.TRUSTED_PROXIES);
     if (!(await pictures.consume(ip, PICTURES_PER_IP)).allowed) return apiError(c, 429, "rate_limited", "Slow down");
     const icon = await icons.icon(domain);
-    // A view keeps a site it already has fresh. Only a signed-in person's starts one, and only a well-known one: any
-    // other is named by what people do (`SiteIcons.name`), never by a link on a screen.
-    if (icon !== "unknown" || (icons.wellKnown(domain) && (await sessionUser(deps.auth, headers)))) {
+    // Only a well-known site is named by a view, and only a signed-in person's view starts one. Any other site's looks
+    // never depend on views: a link an agent wrote would otherwise wake a site resting in the table, or keep it asked
+    // daily, and so tell the site someone read the link. Those are named by what people do (`SiteIcons.name`).
+    if (icons.wellKnown(domain) && (icon !== "unknown" || (await sessionUser(deps.auth, headers)))) {
       void icons.name([domain]);
     }
     if (icon === "none") return none(AN_HOUR);
