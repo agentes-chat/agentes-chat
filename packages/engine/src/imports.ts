@@ -1,8 +1,9 @@
-import type { BlobStoreResolver, PubSub } from "@agenteschat/adapters";
+import type { BlobStore, BlobStoreResolver, PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, isNull, like, or, schema, sql } from "@agenteschat/db";
 import { isCustomModel, isKnownModel, isOpenRouterModel } from "@agenteschat/providers";
 import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
 import { driveFolder, isIdHandle, isSecretFile } from "@agenteschat/ui/names";
+import { setAgentImage } from "./agent-image";
 import { createAgent, freeHandle, HANDLE_PATTERN, updateAgent } from "./agents";
 import { type AgentAppearance, setAgentAppearance, validateAppearance } from "./appearance";
 import { ARTIFACT_LIMITS, type ArtifactDeps, createFileArtifact } from "./artifacts";
@@ -53,7 +54,8 @@ export interface BundleAgent {
   role: string;
   instructions: string;
   model: string | null;
-  appearance: { color?: string; eyes?: string; accessory?: string };
+  /** `image`: its own picture (ADR 0282) as a `data:` URL, drawn again here as the upload of one is. */
+  appearance: { color?: string; eyes?: string; accessory?: string; image?: string };
   skills: string[];
   /**
    * How much it asks, from the source's approval mode: set when it is made, never changed by a later import, and
@@ -222,6 +224,8 @@ type Work =
       instructions: string;
       model: string | null;
       look: AgentAppearance | null;
+      /** Its own picture: what `setAgentImage` takes. */
+      image: { imageBase64: string; contentType: string } | null;
       skills: string[];
       approvals?: "always" | "never";
     }
@@ -276,11 +280,23 @@ export function handleFromName(name: string, role: string, instructions: string)
 function lookOf(input: BundleAgent["appearance"] | undefined, trimmed: string[]): AgentAppearance | null {
   if (!input || (!input.color && !input.eyes && !input.accessory)) return null;
   try {
-    return validateAppearance({ color: "sky", eyes: "round", ...input });
+    const { image: _, ...drawn } = input;
+    return validateAppearance({ color: "sky", eyes: "round", ...drawn });
   } catch {
     trimmed.push("appearance");
     return null;
   }
+}
+
+/** A bundle agent's picture (`data:image/…;base64,…`) as an upload; one of another kind is dropped (and reported). */
+function imageOf(input: BundleAgent["appearance"] | undefined, trimmed: string[]) {
+  if (!input?.image) return null;
+  const m = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(input.image);
+  if (!m?.[1] || !m[2]) {
+    trimmed.push("appearance.image");
+    return null;
+  }
+  return { contentType: m[1], imageBase64: m[2] };
 }
 
 /**
@@ -404,8 +420,9 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
     const role = fit(a.role.trim(), FIELD.role, "role", trimmed);
     const instructions = fit(a.instructions.trim(), FIELD.instructions, "instructions", trimmed);
     const look = lookOf(a.appearance, trimmed);
+    const image = imageOf(a.appearance, trimmed);
     const wanted = a.handle.trim().replace(/^@/, "").toLowerCase();
-    return { trimmed, name, role, instructions, look, wanted, secretLike: secret(name, role, instructions) };
+    return { trimmed, name, role, instructions, look, image, wanted, secretLike: secret(name, role, instructions) };
   };
   // Every agent is read first, picked or not, so the handle a new one gets never depends on the pick.
   const read = new Map<string, ReturnType<typeof readAgent>>();
@@ -463,7 +480,7 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
       skip(item, "invalid");
       continue;
     }
-    const { trimmed, name, role, instructions, look } = r;
+    const { trimmed, name, role, instructions, look, image } = r;
     const approvals =
       step.action === "create" && (wantedApprovals === "always" || (wantedApprovals === "never" && state.manageAgents))
         ? wantedApprovals
@@ -475,7 +492,7 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
       ...(handle !== r.wanted ? { renamedTo: handle } : {}),
       ...(approvals ? { approvals } : {}),
       trimmed,
-      work: { kind: "agent", name, handle, role, instructions, model, look, skills: a.skills, approvals },
+      work: { kind: "agent", name, handle, role, instructions, model, look, image, skills: a.skills, approvals },
     });
   }
 
@@ -718,6 +735,8 @@ export interface ImportDeps {
   db: Database;
   /** Skills keep their files in the blob store. */
   blobs: BlobStoreResolver;
+  /** Where agents' own images go (the platform's store, `setAgentImage`); without it a bundle's pictures stay out. */
+  images?: BlobStore;
   pubsub: PubSub;
   /** An update that moves a connector routine (ADR 0130) to a schedule takes its webhook back at the provider. */
   connectors?: ConnectorTriggerDeps;
@@ -852,6 +871,11 @@ export async function applyImport(
         } else await updateAgent(db, actorId, orgId, agentId, fields, { pubsub });
         await remember(item, agentId);
         if (work.look) await setAgentAppearance(db, actorId, orgId, agentId, work.look, { pubsub });
+        // A picture we can't read leaves the agent with its drawn look: the rest of it is in.
+        if (work.image && deps.images)
+          await setAgentImage({ db, blobs: deps.images, pubsub }, actorId, orgId, agentId, work.image).catch(
+            () => undefined,
+          );
         return;
       }
       case "channel": {

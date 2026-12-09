@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { crc32, deflateSync } from "node:zlib";
 import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
 let t: TestServer;
@@ -18,6 +19,32 @@ async function outsider(email: string) {
 const JPEG = new Uint8Array([
   0xff, 0xd8, 0xff, 0xe1, 0x00, 0x08, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00, 0xff, 0xda, 0x00, 0x02, 0x01, 0xff, 0xd9,
 ]);
+
+/** A real 8×8 PNG (Bun draws an agent's image again on upload, so it must decode). */
+function tinyPng() {
+  const side = 8;
+  const raw = Buffer.alloc(side * (side * 4 + 1));
+  for (let y = 0; y < side; y++)
+    for (let x = 0; x < side; x++) raw.set([30, 140, 220, 255], y * (side * 4 + 1) + 1 + x * 4);
+  const chunk = (type: string, data: Buffer) => {
+    const out = Buffer.alloc(data.length + 12);
+    out.writeUInt32BE(data.length, 0);
+    out.write(type, 4, "latin1");
+    data.copy(out, 8);
+    out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
+    return out;
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(side, 0);
+  head.writeUInt32BE(side, 4);
+  head.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", head),
+    chunk("IDAT", deflateSync(raw)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
 
 test("photo: upload, serve to org members only, on the members list, remove", async () => {
   const owner = browser(t);
@@ -108,4 +135,46 @@ test("agent appearance: on the list and detail, allow-list enforced", async () =
 
   const reset = await api(`/agents/${agentId}`, { method: "PATCH", json: { appearance: null } });
   expect(await reset.json()).toMatchObject({ appearance: null });
+});
+
+test("agent image: set, on the list, served to members only, kept across look changes, removed", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, agentId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}${path}`, init);
+  const image = { imageBase64: tinyPng().toString("base64"), contentType: "image/png" };
+
+  expect(
+    (await api(`/agents/${agentId}/image`, { method: "PUT", json: { ...image, contentType: "image/gif" } })).status,
+  ).toBe(400);
+  const put = await api(`/agents/${agentId}/image`, { method: "PUT", json: image });
+  expect(put.status).toBe(200);
+  const { appearance } = (await put.json()) as { appearance: { image: string } };
+  expect(appearance.image).toStartWith(`/api/app/agent-images/${orgId}/${agentId}/`);
+
+  const list = (await (await api("/agents")).json()) as { agents: { id: string; appearance: { image?: string } }[] };
+  expect(list.agents.find((a) => a.id === agentId)?.appearance.image).toBe(appearance.image);
+
+  const served = await owner(appearance.image);
+  expect(served.status).toBe(200);
+  expect(served.headers.get("content-type")).toBe("image/webp");
+  const stranger = await outsider("stranger@example.com");
+  expect((await stranger(appearance.image)).status).toBe(404);
+  expect((await t.app.request(appearance.image)).status).toBe(401);
+  expect(
+    (await stranger(`/api/app/organizations/${orgId}/agents/${agentId}/image`, { method: "PUT", json: image })).status,
+  ).toBe(403);
+
+  // The drawn look changes under it; an image sent there is ignored.
+  const look = { color: "violet", eyes: "sleepy", accessory: "crown" };
+  const patched = await api(`/agents/${agentId}`, {
+    method: "PATCH",
+    json: { appearance: { ...look, image: "/api/app/agent-images/x/y/0000000000000000.webp" } },
+  });
+  expect(await patched.json()).toMatchObject({ appearance: { ...look, image: appearance.image } });
+
+  const removed = await api(`/agents/${agentId}/image`, { method: "DELETE" });
+  expect(await removed.json()).toEqual({ appearance: look });
+  expect((await owner(appearance.image)).status).toBe(404);
 });

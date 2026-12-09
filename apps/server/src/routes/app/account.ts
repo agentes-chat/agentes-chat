@@ -6,6 +6,7 @@ import {
   acceptInvitation,
   accountDeletionPlan,
   adoptDeviceZone,
+  agentImageFile,
   announceMembers,
   announceProfile,
   avatarFile,
@@ -403,6 +404,7 @@ export function accountRoutes(deps: AppDeps) {
     "/avatars/*",
     "/wallpapers/*",
     "/org-logos/*",
+    "/agent-images/*",
     "/organizations",
     "/organizations/*",
     "/invitations/:token/accept",
@@ -1646,6 +1648,19 @@ export function accountRoutes(deps: AppDeps) {
         { db, blobs: deps.adapters.platformBlobs },
         c.get("user").id,
         c.req.param("orgId"),
+        c.req.param("file"),
+      ),
+    ),
+  );
+
+  // An agent's own image (ADR 0282), for its workspace's members.
+  app.get("/agent-images/:orgId/:agentId/:file", async (c) =>
+    imageFile(
+      await agentImageFile(
+        { db, blobs: deps.adapters.platformBlobs },
+        c.get("user").id,
+        c.req.param("orgId"),
+        c.req.param("agentId"),
         c.req.param("file"),
       ),
     ),

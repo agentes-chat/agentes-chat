@@ -1,4 +1,6 @@
+import type { BlobStore } from "@agenteschat/adapters";
 import { and, arrayContained, asc, type Database, desc, eq, inArray, isNull, ne, or, schema } from "@agenteschat/db";
+import { agentImageData } from "./agent-image";
 import { managesAgent } from "./audience";
 import { type BundleRoutine, type BundleRule, IMPORT_LIMITS, type MigrationBundle, NOTE_KINDS } from "./imports";
 import { requirePermission } from "./organizations";
@@ -21,6 +23,12 @@ export function skillMarkdown(s: {
 }
 
 type RoutineRow = typeof routines.$inferSelect;
+
+/** An agent's look as a bundle carries it: the drawn parts, and its image's bytes in place of this server's address. */
+function lookOut(look: (typeof agents.$inferSelect)["appearance"], picture: Uint8Array | undefined) {
+  const { image: _, ...drawn } = look ?? {};
+  return picture ? { ...drawn, image: `data:image/webp;base64,${Buffer.from(picture).toString("base64")}` } : drawn;
+}
 
 /** Why a routine stays behind, in the bundle's `leftOut`. */
 type RoutineLeftOut =
@@ -93,9 +101,15 @@ function bundleRoutine(r: RoutineRow, publicChannels: Set<string>, dms: Set<stri
  * each one that stays listed with why;
  * memory everyone here can see, up to the import limit, most relevant
  * first. Never credentials, connections or their tokens, computers, runs,
- * usage, audit or messages.
+ * usage, audit or messages. An agent's own image (ADR 0282) rides in its look as a `data:` URL when `images` (the
+ * platform's store) is given.
  */
-export async function exportBundle(db: Database, actorId: string, orgId: string): Promise<MigrationBundle> {
+export async function exportBundle(
+  db: Database,
+  actorId: string,
+  orgId: string,
+  images?: BlobStore,
+): Promise<MigrationBundle> {
   const membership = await requirePermission(db, actorId, orgId, "manage_agents");
   const [org] = await db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, orgId));
   const [allAgents, skillRows, channelRows] = await Promise.all([
@@ -234,6 +248,12 @@ export async function exportBundle(db: Database, actorId: string, orgId: string)
         reason: "skill_file",
       });
   }
+  const pictures = new Map<string, Uint8Array>();
+  if (images)
+    for (const a of agentRows) {
+      const bytes = await agentImageData(images, orgId, a.id, a.appearance?.image).catch(() => null);
+      if (bytes) pictures.set(a.id, bytes);
+    }
   return {
     format: "agenteschat.bundle",
     version: 1,
@@ -246,7 +266,7 @@ export async function exportBundle(db: Database, actorId: string, orgId: string)
       role: a.role,
       instructions: a.instructions,
       model: a.model,
-      appearance: a.appearance ?? {},
+      appearance: lookOut(a.appearance, pictures.get(a.id)),
       skills: skillsOn.filter((s) => s.agentId === a.id).map((s) => s.skillId),
     })),
     skills: skillRows.map((s) => ({ key: s.id, markdown: skillMarkdown(s) })),

@@ -39,7 +39,15 @@ export interface AgentAppearance {
   color: (typeof AGENT_LOOK.colors)[number] | `#${string}`;
   eyes: (typeof AGENT_LOOK.eyes)[number];
   accessory: (typeof AGENT_LOOK.accessories)[number];
+  /**
+   * Its own image's address (ADR 0282), set and removed only by `setAgentImage`/`removeAgentImage`: the apps show it
+   * instead of the drawn look, which stays for what draws only one (its stickers, the emails).
+   */
+  image?: string;
 }
+
+/** The look of an agent that never picked one, as the apps draw it: what an image is kept beside when it has none. */
+export const DEFAULT_LOOK: AgentAppearance = { color: "sky", eyes: "round", accessory: "none" };
 
 /** A look as it is sent, checked by `validateAppearance`. */
 export interface AppearanceInput {
@@ -66,9 +74,10 @@ export function validateAppearance(input: AppearanceInput): AgentAppearance {
 }
 
 /**
- * Changes an agent's look (`appearance` on PATCH/POST …/agents). Its owner or who manages it (`ownsOrManagesAgent`,
- * ADR 0085 addendum of 2026-11-17); `checked`: the caller already decided that (`editAgent`, `createAgent`). Audited.
- * `null` goes back to the default look.
+ * Changes an agent's drawn look (`appearance` on PATCH/POST …/agents). Its image, when it has one, stays: only its own
+ * calls change it (`setAgentImage`, ADR 0282), so an image sent here is ignored. Its owner or who manages it
+ * (`ownsOrManagesAgent`, ADR 0085 addendum of 2026-11-17); `checked`: the caller already decided that (`editAgent`,
+ * `createAgent`). Audited. `null` goes back to the default drawn look.
  */
 export async function setAgentAppearance(
   db: Database,
@@ -87,7 +96,9 @@ export async function setAgentAppearance(
   if (!options.checked && !ownsOrManagesAgent(agent, actorId, membership)) {
     throw new ForbiddenError("Only the agent's owner or an admin can change its look");
   }
-  const look = appearance === null ? null : validateAppearance(appearance);
+  const image = agent.appearance?.image;
+  const drawn = appearance === null ? null : validateAppearance(appearance);
+  const look = image ? { ...(drawn ?? DEFAULT_LOOK), image } : drawn;
   const [updated] = await db
     .update(agents)
     .set({ appearance: look, updatedAt: new Date() })

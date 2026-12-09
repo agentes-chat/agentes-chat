@@ -97,6 +97,10 @@ const Bundle = z
             color: z.string().max(40).optional(),
             eyes: z.string().max(40).optional(),
             accessory: z.string().max(40).optional(),
+            image: z.string().max(3_000_000).optional().openapi({
+              description:
+                "Its own image (ADR 0282) as a `data:image/png|jpeg|webp;base64,` URL, up to 2 MB: set as the agent's image, drawn again as an upload is.",
+            }),
           }),
           skills: z.array(Key).max(IMPORT_LIMITS.skills),
           approvals: z.enum(["always", "never"]).optional().openapi({
@@ -345,6 +349,7 @@ export function agentImportRoutes(deps: AppDeps) {
         {
           db: deps.db,
           blobs,
+          images: deps.adapters.platformBlobs,
           pubsub: deps.adapters.pubsub,
           connectors: routineConnectorDeps(deps),
           hooks: hookConfig(deps.config),
@@ -440,7 +445,8 @@ export function agentImportRoutes(deps: AppDeps) {
       responses: { 200: json(Bundle), ...errors },
     }),
     async (c) => {
-      const bundle = await exportBundle(deps.db, c.get("user").id, c.req.valid("param").orgId);
+      const { orgId } = c.req.valid("param");
+      const bundle = await exportBundle(deps.db, c.get("user").id, orgId, deps.adapters.platformBlobs);
       const day = new Date().toISOString().slice(0, 10);
       return c.json(bundle, 200, { "content-disposition": attachmentDisposition(`agentes-chat-${day}.json`) });
     },
