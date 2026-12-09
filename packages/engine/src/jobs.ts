@@ -318,7 +318,7 @@ export function messageRouter(deps: JobDeps): RouterDeps | null {
                 await deps.gateway.recordExternalUsage({
                   orgId: u.orgId,
                   kind: "router",
-                  provider: "typesafe",
+                  provider: u.provider,
                   model: u.model,
                   requestedModel: "route",
                   inputTokens: u.inputTokens,
