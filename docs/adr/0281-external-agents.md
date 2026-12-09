@@ -219,21 +219,28 @@ fetch of §3 are unchanged.
   ChatGPT (§4's flow, checked 2026-12-08) and Grok Bot (a bearer webhook) are listed; Hermes Agent, OpenClaw and Devin
   are entries not yet checked against their services, never listed, and refused by id (`external_agent.template`). A
   template only presets the form (`template` is kept on the row): its body is copied, its mode chosen.
-- **A body template** is JSON whose placeholders (`{{agent}}`, the handle, `{{wake_id}}`, `{{message_id}}`,
-  `{{snippet}}`, the wake's `untrusted_snippet`, `{{mcp_url}}`, `{{instructions}}`) sit inside JSON strings and are
-  filled JSON-escaped, so a message's words never close a string or add a field. Saved only when it is at most 4,096
-  characters, names only those placeholders, none outside a string, and is a JSON object once filled
-  (`external_agent.webhook_body`). Without one the body is §3's.
+- **A body template** is a JSON object whose placeholders (`{{agent}}`, the handle, `{{wake_id}}`, `{{message_id}}`,
+  `{{snippet}}`, the wake's `untrusted_snippet`, `{{mcp_url}}`, `{{instructions}}`) sit inside its string values. It is
+  parsed first, filled only inside those values and written out again (`JSON.stringify`), never filled as text: a
+  message's words never close a string, add a field or meet an escape half-written around them, and a property name is
+  never filled (it could land on a fixed one). Saved only when it is at most 4,096 characters, parses as a JSON object,
+  names only those placeholders (also once its own escapes are read), none in a property name, and, filled with the
+  longest values each placeholder can take, is at most 16,384 bytes (`external_agent.webhook_body`). The catalog's
+  bodies go through the same check. A body past 16,384 bytes once filled, or a template that no longer parses, sends
+  nothing: the delivery is final and its settings show `body_too_large` or `body_invalid`. Without one the body is
+  §3's.
 - **"Manual / generic"**, always offered beside them, shows the raw pieces: the MCP address, how the agent signs in,
   the wake's JSON Schema (`wakeJsonSchema`, public at `/api/external-agents/wake.schema.json`: the `agent.wake`
   payload with `test`), and every webhook field (address, mode, key or header, body).
 - **Webhook authentication** (`external_agents.webhook_auth`): `bearer` (§3, the default), `hmac` (Standard Webhooks:
   the server makes a `whsec_` secret of 32 random bytes, returned once; each request carries `webhook-id` (the wake's
   id), `webhook-timestamp` and `webhook-signature`; `POST …/webhook/secret` makes a new one, the old one signing beside
-  it for 24 hours, `webhook_previous_*`, one `v1,` signature each), or `header` (a header name and a pasted value: the
+  it for 24 hours, `webhook_previous_*`, one `v1,` signature each, every one over the request's one timestamp, as an
+  MCP event's are), or `header` (a header name and a pasted value: the
   name an RFC 9110 token of at most 64 characters, never `Host`, `Content-Length`, `Content-Type`,
   `Transfer-Encoding`, `Connection`, `Cookie`, a hop-by-hop header, `Proxy-Authorization`, `Expect`, a `webhook-`
-  header or this server's `x-agentes-` ones, `external_agent.webhook_header`). Every secret is sealed with the
+  header or any `x-agentes-` one, the server's own prefix, `external_agent.webhook_header`). A key's last four
+  characters are shown only when it is at least 12 long. Every secret is sealed with the
   workspace's key and bound, in the associated data, to the origin, the mode and (for `header`) the lower-cased header
   name; a bearer key's associated data is §1's unchanged, so keys saved before this still open. A new origin, mode or
   header name needs a new key (`bearer`, `header`) or makes a new secret (`hmac`, with no overlap: the old one never
@@ -241,12 +248,17 @@ fetch of §3 are unchanged.
   (`external_agent.webhook_set` with `auth`, the header's name and whether the key changed, never a secret).
 - **"Send test wake"** (`POST …/test-wake`, `sendTestWake`): a sample wake (`test: true`, made-up ids, a snippet that
   says it is a test, `x-agentes-test: 1`, no inbox row) sent once through the same request building, signing and
-  `callbackFetch` as a real one, to the webhook and to every live, verified, active `agent.wake` subscription that
-  §3's admission still accepts. Refused while the workspace is paused or the agent held (read fresh,
-  `external_agent.held`), with nowhere to send it (`external_agent.no_delivery`), past 5 a minute per agent
-  (`external_agent.test_wake_limit`), and for anyone who can't manage the agent. The answer is each transport's host
-  and status code or §3's category, never the receiver's body; nothing is recorded on the webhook or the
-  subscriptions, whose status stays the real wakes'.
+  `callbackFetch` as a real one, to the webhook and to every live, verified, active `agent.wake` subscription. As a
+  real delivery, each request is prepared first (its secret opened, signed) and who may receive it is checked last,
+  right before its send: the agent's standing read fresh (`held`), the webhook still the one it was prepared from
+  (`changed`), a subscription still admitted by §3's admission, read-only (a test deletes nothing it finds; a
+  subscription not admitted is left out of the answer). Refused at once while the workspace is paused or the agent held
+  (`external_agent.held`), with nowhere to send it (`external_agent.no_delivery`), past 5 clicks a minute per agent
+  (`external_agent.test_wake_limit`), and for anyone who can't manage the agent. What a click fans out to is charged
+  per outbound request: at most 30 test requests a minute from one workspace and 10 to one destination host from it,
+  whichever of its agents they are for (a refused one answers `rate_limited`), and at most 4 at once per click
+  (`TEST_WAKE_BUDGET`). The answer is each transport's host and status code or §3's category, never the receiver's
+  body; nothing is recorded on the webhook or the subscriptions, whose status stays the real wakes'.
 - **Older servers.** A server with this ADR but not this section reads only `webhook_key_*` with the bearer associated
   data: a `hmac` or `header` secret doesn't open there (its associated data names the mode), so its wakes fail without
   a send and wait in the inbox, and nothing is ever sent to another origin. (ADR 0283 §16 expected the older server to
