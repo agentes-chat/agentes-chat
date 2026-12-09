@@ -2850,6 +2850,20 @@
       "when": 1796717460353,
       "tag": "0411_agent_plugins",
       "breakpoints": true
+    },
+    {
+      "idx": 412,
+      "version": "7",
+      "when": 1796788346395,
+      "tag": "0412_personal_agents",
+      "breakpoints": true
+    },
+    {
+      "idx": 413,
+      "version": "7",
+      "when": 1796788355226,
+      "tag": "0413_personal_agent_handles",
+      "breakpoints": true
     }
   ]
 }
