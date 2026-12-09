@@ -480,12 +480,13 @@ describe("what the viewer sees", () => {
     const rows = [...files.querySelectorAll<HTMLButtonElement>("button.side-row")];
     const titles = rows.map((r) => r.querySelector(".side-row__title")?.textContent);
     expect(titles).toEqual(["Resumo", "Orçamento", "Faltas"]);
-    // Its name on one line with when it last changed at its end, who changed it (the viewer: "Você") under it; its
-    // kind's mark before it, the whole name on hover.
+    // Its name on one line with when it last changed at its end, who changed it (the viewer: "Você") under it; the
+    // file itself in small before it (the Drive's preview, a face's size), the whole name on hover.
     expect(rows[0]?.querySelector(".side-row__line > .side-row__title + time.side-row__time")).toBeTruthy();
     expect(rows[0]?.querySelector(".side-row__sub")?.textContent).toBe("Você");
     expect(rows[0]?.getAttribute("title")).toBe("Resumo");
-    expect(rows[0]?.querySelector(".ac-kindmark")).toBeTruthy();
+    expect(rows[0]?.querySelector(":scope > .drive-pv.drive-pv--xs")).toBeTruthy();
+    expect(rows[0]?.querySelector(".ac-kindmark")).toBeNull();
     const all = within(files).getByRole("link", { name: "Ver todos" }).getAttribute("href") ?? "";
     expect(all).toContain("/drive");
     expect(all).toContain(`in=${dm}`);

@@ -52339,7 +52339,13 @@
     "value": "{{org}} is ready."
   },
   "chat.body.surfacePlanNoAi": {
+    "value": "Connect an AI to {{org}} and I'll answer here."
+  },
+  "chat.body.surfacePlanNoAiApp": {
     "value": "Connect an AI to {{org}} in the app and I'll answer here: {{url}}"
+  },
+  "chat.body.surfaceAnswerAgain": {
+    "value": "I couldn't answer your earlier message. Send it again and I'll answer here."
   },
   "chat.body.surfaceSecretSaved": {
     "value": "Saved {{title}} in the Vault. The value never went through this chat."

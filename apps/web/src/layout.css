@@ -3144,6 +3144,23 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   width: 54px;
   border-radius: 8px;
 }
+/* A face's size and shape (a side column's row): square, a hairline over what it shows so a white page or a pale
+   image keeps its edge on the column. */
+.drive-pv--xs {
+  flex: none;
+  width: var(--name-face, 32px);
+  aspect-ratio: 1;
+  border-radius: 6px;
+}
+.drive-pv--xs::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-lifted);
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent);
+  pointer-events: none;
+}
 .drive-pv > img {
   position: absolute;
   inset: 0;
@@ -3397,7 +3414,8 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   letter-spacing: 0.04em;
   color: var(--ink2);
 }
-.drive-pv--sm .drive-pv__tag {
+.drive-pv:is(.drive-pv--sm, .drive-pv--xs) .drive-pv__tag,
+.drive-pv--xs .drive-pv__ext {
   display: none;
 }
 /* An audio file's card: a smaller type tile above the player, the player over the card's hit area (no isolation, so

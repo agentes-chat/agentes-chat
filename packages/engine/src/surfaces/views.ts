@@ -120,6 +120,8 @@ interface ViewGrant {
   app?: ConnectDraft;
   /** A `connect_ai` page's plan sign-in, once begun: the only one the page reads or answers. */
   signIn?: { machineId: string; loginId: string };
+  /** A `connect_ai` page core offered for a no-AI card: connecting there answers that card (`SURFACE_ANSWER_JOB`). */
+  answers?: string;
   /** A `connect` page's mailbox, once its sign-in began: the only one the page may say is connected. */
   mailAccountId?: string;
 }
@@ -674,6 +676,38 @@ export async function planViewLinks(
   const grant: ViewGrant = { kind: "plan", targetId: orgId, userId: link.userId, linkId: link.id, orgId };
   const subject = await standing(db, grant);
   return subject ? [await mint(db, grant, viewTitle(locale, subject))] : [];
+}
+
+/**
+ * The `connect_ai` view a no-AI card offers on the surface, minted now: it opens on the way the card's message asked
+ * for (`intent`, `provider`), its plan sign-in thinks for `agentId`, and connecting there answers the message the
+ * card kept (`answers`). None while the person may not open it, or could do nothing there: no key to add
+ * (`manage_credentials`) and no computer to sign a plan in on.
+ */
+export async function connectAiViewLinks(
+  db: Database,
+  orgId: string,
+  link: { id: string; userId: string },
+  card: { id: string; agentId: string; intent?: unknown; provider?: unknown },
+  locale: AppLocale,
+): Promise<SurfaceViewLink[]> {
+  const what = card.intent === "claude" || card.intent === "chatgpt" || card.intent === "api_key" ? card.intent : null;
+  const provider = what === "api_key" && typeof card.provider === "string" ? card.provider : null;
+  const grant: ViewGrant = {
+    kind: "connect_ai",
+    targetId: orgId,
+    userId: link.userId,
+    linkId: link.id,
+    orgId,
+    ai: { what, provider, agentIds: [card.agentId] },
+    answers: card.id,
+  };
+  const subject = await standing(db, grant);
+  if (!subject) return [];
+  const membership = await getMembership(db, link.userId, orgId);
+  const { signInMachine } = await import("./connect-views");
+  if (!membership || (!can(membership, "manage_credentials") && !(await signInMachine(db, grant)))) return [];
+  return [await mint(db, grant, viewTitle(locale, subject))];
 }
 
 /**

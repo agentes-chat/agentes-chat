@@ -159,7 +159,14 @@ import { ROUTE_RELEASED_JOB } from "./steering";
 import { purgeOrgFiles, purgeUserFiles, runMigration, type StorageDeps } from "./storage";
 import { postStretchCard, STRETCH_JOB, type StretchHold } from "./stretch";
 import { forgetReplyWords } from "./support-requests";
-import { fallBack, queueSurfaceDelivery, SURFACE_FALLBACK_JOB, surfacePlanStarted } from "./surfaces/deliveries";
+import {
+  fallBack,
+  queueSurfaceDelivery,
+  SURFACE_ANSWER_JOB,
+  SURFACE_FALLBACK_JOB,
+  surfaceAnswerKept,
+  surfacePlanStarted,
+} from "./surfaces/deliveries";
 import { sayTeamHello } from "./team-templates";
 import {
   postTeamWeek,
@@ -1180,6 +1187,11 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     // A billing hold lifted: the outside chat hears it and its kept messages are answered (ADR 0187 §11).
     [SURFACE_PLAN_JOB]: async (job) => {
       await surfacePlanStarted({ ...deps, router: messageRouter(deps) }, orgOf(job), job.payload.first === true);
+    },
+    // A connect page of the outside chat connected an AI: the message its no-AI card kept is answered there.
+    [SURFACE_ANSWER_JOB]: async (job) => {
+      const { linkId, userId, cardId } = job.payload as { linkId: string; userId: string; cardId: string };
+      await surfaceAnswerKept({ ...deps, router: messageRouter(deps) }, orgOf(job), { linkId, userId, cardId });
     },
     [FEEDBACK_JOB]: async (job) => {
       if (isFeedbackRelay((job.payload.feedback as Feedback | undefined)?.to)) {

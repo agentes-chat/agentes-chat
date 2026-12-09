@@ -84,7 +84,7 @@ export function AgentSidebar({
         )}
         {isRightHand(agent) && (
           // Each person's DM with the right hand thinks with their own AI (ADR 0137 §11): the header has no model.
-          <Section id="thinks" icon="sparkle" title={t("agentSide.thinks")} hint={mineHint}>
+          <Section id="thinks" title={t("agentSide.thinks")} hint={mineHint}>
             <RightHandMineRow agent={agent} />
           </Section>
         )}
@@ -169,7 +169,7 @@ function ComputerSection({ agent }: { agent: Agent }) {
   // The right hand's computer is the workspace's own, never chosen: where there is none, why, and the way to one.
   if (noneForHand && view.ready) {
     return (
-      <Section id="computer" icon="computer" title={t("agentComputer.button")}>
+      <Section id="computer" title={t("agentComputer.button")}>
         <ComputerCover
           kind={f ? entryKind(f.edition, view.machine) : WORKSPACE_COMPUTER_KIND}
           agent={agent}
@@ -182,7 +182,7 @@ function ComputerSection({ agent }: { agent: Agent }) {
   // Its place is kept: the sections under it are faster, and would jump down when it comes.
   if (!view.ready || !f) {
     return (
-      <Section id="computer" icon="computer" title={t("agentComputer.button")}>
+      <Section id="computer" title={t("agentComputer.button")}>
         <div className="dm-side__noscreen" />
       </Section>
     );
@@ -271,7 +271,7 @@ function ComputerSection({ agent }: { agent: Agent }) {
   // with no picture kept, the frame with the agent on its sky instead, dimmed as a kept picture would be.
   if (!picture && !shows && state.kind !== "offline") {
     return (
-      <Section id="computer" icon="computer" title={t("agentComputer.button")}>
+      <Section id="computer" title={t("agentComputer.button")}>
         <ComputerCover
           kind={entryKind(f.edition, view.machine)}
           dimmed={!RESTS_DARK.has(state.kind)}
@@ -310,7 +310,7 @@ function ComputerSection({ agent }: { agent: Agent }) {
       watch
     );
   return (
-    <Section id="computer" icon="computer" title={t("agentComputer.button")}>
+    <Section id="computer" title={t("agentComputer.button")}>
       <div className="dm-side__frame">
         {/* A press on the picture opens it as Assistir does, the way in a keyboard and a screen reader take. */}
         <button
@@ -415,7 +415,6 @@ function RoutinesSection({ agent }: { agent: Agent }) {
   return (
     <Section
       id="routines"
-      icon="routines"
       title={t("agentPage.overview.routines")}
       count={mine.length}
       action={
@@ -477,12 +476,7 @@ function UsageSection({ agent }: { agent: Agent }) {
       ? t("agentSide.spentOf", { spent: formatUsd(i18n.language, spent), limit: usd(t, i18n.language, limit) })
       : formatPercent(i18n.language, used);
   return (
-    <Section
-      id="usage"
-      icon="chart"
-      title={t("agentSide.usage")}
-      action={<span className="side-sec__value ac-num">{value}</span>}
-    >
+    <Section id="usage" title={t("agentSide.usage")} action={<span className="side-sec__value ac-num">{value}</span>}>
       <Meter value={used} max={100} label={t("agentSide.usage")} />
     </Section>
   );

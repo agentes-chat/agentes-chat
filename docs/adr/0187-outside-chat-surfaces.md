@@ -430,7 +430,10 @@ socket); web `pages/view/*` at `/v`; the trackpad and its camera in `packages/cl
     missed it would otherwise hear nothing.
   - When the hold lifts (`setBillingHold(null)`), the job `surface.plan_started` (one attempt) tells each linked person
     of that workspace that it is ready for its first plan, and answers their newest kept message (`answerNow`), whose
-    reply goes out quoting it. With no AI to answer, the line says to connect one in the app instead. The line never
+    reply goes out quoting it. With no AI to answer, the line says to connect one, with a `connect_ai` page for the
+    right hand (`GET /deliveries?pages=true`; an older service gets the app's link instead). Connecting on that page
+    answers the kept message (job `surface.answer_kept`). A no-AI card on a turn from the chat (no key, or an AI
+    account signed out) carries the same page and goes out for every message, as a hold's card does. The line never
     says "payment": an operator lifts the same hold by hand. The job runs once every process's cached standing (5 s)
     has seen the lift, so the answer it restarts never meets the hold again. A card still waiting to be listed once the
     hold lifted is dropped.

@@ -166,12 +166,14 @@ export async function postNoAiCard(
       }
     : given;
   const threadId = replyThreadOf(run);
-  // A kept message from the outside chat gets its card every time: there it is the only way to the plan, and its
-  // view link is short-lived (`planViewLinks`), so a missed one is never 6 hours of silence.
+  // A message from the outside chat gets its card every time when its way out is a plan or an AI to connect: there
+  // the card is the only way to them, and its view link is short-lived (`planViewLinks`, `connectAiViewLinks`), so a
+  // missed one is never 6 hours of silence.
+  const { surfaceNoAiReason, surfaceOfRun } = await import("./surfaces/deliveries");
   const everyTime =
-    reason === "plan_hold" &&
+    (reason === "plan_hold" || surfaceNoAiReason({ reason, own }) !== null) &&
     !brief &&
-    (await (await import("./surfaces/deliveries")).surfaceOfRun(db, run.orgId, run.id)) !== null;
+    (await surfaceOfRun(db, run.orgId, run.id)) !== null;
   const posted = everyTime ? [] : await cardsPosted(db, run, threadId);
   if (posted.includes(run.agentId)) return null;
   const orgHasNoAi = !everyTime && !(await orgHasAi(deps, run.orgId));
