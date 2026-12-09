@@ -7001,18 +7001,6 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
   height: 18px;
   border-radius: 4px;
 }
-.ac-toolpx-spark {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  image-rendering: pixelated;
-}
-.ac-toolpx-ask {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  image-rendering: pixelated;
-}
 .ac-toolpx-agent {
   display: block;
   flex: none;

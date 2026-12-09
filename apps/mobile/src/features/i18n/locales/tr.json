@@ -2248,10 +2248,6 @@
     "mcps": "MCP'ler",
     "mcpsNone": "Adresiyle bağladığınız MCP sunucuları burada görünür.",
     "addMcp": "MCP ekle",
-    "waitLine_one": "{{count}} araç sizi bekliyor",
-    "waitLine_other": "{{count}} araç sizi bekliyor",
-    "toolsWait_one": "{{count}} tanesi sizi bekliyor",
-    "toolsWait_other": "{{count}} tanesi sizi bekliyor",
     "connectedState": "Bağlı",
     "connected": "Bağlı",
     "seeAll": "Tümünü gör",
@@ -2336,11 +2332,13 @@
     },
     "review": {
       "stepAbout": "Neler yapabilir",
-      "saving": "Kaydediliyor…",
       "saveFailed": "{{name}} araçları kaydedilemedi. Tekrar deneyin.",
       "refreshing": "Aranıyor…",
       "refreshFailed": "Araçlar yeniden aranamadı. Tekrar deneyin.",
-      "waiting": "Ajanlar kullanmadan önce bir yöneticinin bu sunucunun araçlarını incelemesi gerekiyor."
+      "all": "Tümü",
+      "newHelp": "Yeniler, siz seçene kadar onay ister.",
+      "instructionsOn": "Açık",
+      "instructionsOff": "Kapalı"
     }
   },
   "invite": {

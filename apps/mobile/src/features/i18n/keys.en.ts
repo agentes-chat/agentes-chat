@@ -2489,12 +2489,6 @@ export const featureKeysEn = {
     mcps: "MCPs",
     mcpsNone: "MCP servers you connect by their address show up here.",
     addMcp: "Add MCP",
-    /** The amber line under the connected row: a service's tools wait on the person ("· <service>" follows). */
-    waitLine_one: "{{count}} tool needs you",
-    waitLine_other: "{{count}} tools need you",
-    /** Under "Tools" on a connection's screen, in amber. */
-    toolsWait_one: "{{count}} needs you",
-    toolsWait_other: "{{count}} need you",
     /** Under the account's address on a connection's screen. */
     connectedState: "Connected",
     connected: "Connected",
@@ -2591,11 +2585,16 @@ export const featureKeysEn = {
     },
     review: {
       stepAbout: "What it can do",
-      saving: "Saving…",
       saveFailed: "Couldn't save {{name}}'s tools. Try again.",
       refreshing: "Looking…",
       refreshFailed: "Couldn't look for the tools again. Try again.",
-      waiting: "An admin needs to review this server's tools before agents use them.",
+      /** The filter's first segment over a connection's tools: every tool. */
+      all: "All",
+      /** Under the tools when some are "New": what that means. */
+      newHelp: "New ones ask for approval until you choose.",
+      /** The value of "Server instructions" on Tools: whether agents get them. */
+      instructionsOn: "On",
+      instructionsOff: "Off",
     },
   },
   invite: {

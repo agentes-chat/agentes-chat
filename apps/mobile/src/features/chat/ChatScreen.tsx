@@ -1,4 +1,4 @@
-import { isMediaKind, MESSAGES_PAGE, useAiStatus, useApi, useCodeSession } from "@agenteschat/client";
+import { isMediaKind, useAiStatus, useApi, useCodeSession } from "@agenteschat/client";
 import { workIsOver } from "@agenteschat/client/lib/long-work";
 import { pinsIn } from "@agenteschat/client/lib/pins";
 import { CodeConversation } from "@agenteschat/client/lib/work-context";
@@ -210,6 +210,7 @@ function Chat({
   const data = useChatData({ channelId, threadId, orgId, meId, api, dir });
   const {
     admin,
+    atStart,
     backdrop,
     canStop,
     channel,
@@ -232,7 +233,6 @@ function Chat({
     member,
     mission,
     notices,
-    olderDone,
     olderFailed,
     org,
     peeking,
@@ -696,8 +696,6 @@ function Chat({
   // is one, already holds that room). iOS's automatic inset made keyboard moves land short at the end.
   const hasPin = pinned !== null || codePlan !== null;
   band.current = { top: hasPin ? 0 : headerHeight, lift };
-  // The conversation's first message is loaded (a thread loads whole): what sits above it can show.
-  const atStart = isThread || olderDone || (top.data?.length ?? 0) < MESSAGES_PAGE;
   const listPad = useMemo(
     () => (hasPin ? styles.listPad : [styles.listPad, { paddingTop: headerHeight + 8 }]),
     [hasPin, headerHeight],

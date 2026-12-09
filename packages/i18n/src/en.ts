@@ -4043,6 +4043,14 @@ export const en = {
       group: "Department",
       reports_to: "Reports to",
       skill: "{{name}} skill",
+      handle: "In chat",
+      /** A role that answers for the agent instead of a person. */
+      owner_role: "Owner",
+      /** "Quem pode editar" on the agent's page. */
+      editors: "Who can edit",
+      /** Stickers and GIFs after a light reply. */
+      media_replies: "GIFs and stickers",
+      learns_skills: "Learns on its own",
     },
     value: {
       lookDefault: "The default look",
@@ -4183,6 +4191,8 @@ export const en = {
       set_agent_approvals_level_workspace: "Make <b>{{agent}}</b> follow the workspace's approvals",
       /** "Aprovar sempre" from the conversation: `actions`, what it covers, as the approval card's button says it. */
       approve_always: "Always approve <b>{{actions}}</b> for <b>{{agent}}</b>",
+      /** Takes an "Aprovar sempre" back: `actions`, what it covered. */
+      approve_always_off: "Ask again before <b>{{actions}}</b> for <b>{{agent}}</b>",
       /** `emails`: every address on the card, in a list ("ana@example.com, bia@example.com"). */
       invite_people: "Invite <b>{{emails}}</b> to the workspace.",
       /** Under it: the roles every address gets ("Sales and Support"). `count`: how many roles. */
@@ -5418,6 +5428,7 @@ export const en = {
       changed_set_agent_approvals_level: "Set <b>{{agent}}</b>'s approvals to <b>{{level}}</b>",
       changed_set_agent_approvals_level_workspace: "<b>{{agent}}</b> follows the workspace's approvals again",
       changed_approve_always: "<b>{{agent}}</b> does <b>{{actions}}</b> without asking",
+      changed_approve_always_off: "<b>{{agent}}</b> asks again before <b>{{actions}}</b>",
       /** `invited`: the addresses that got an invitation, in a list. */
       changed_invite_people: "Invited <b>{{invited}}</b> to the workspace",
       changed_remove_ai_key: "Deleted the API key <b>{{name}}</b>",
@@ -12852,6 +12863,12 @@ export const en = {
       fallbackHint:
         "Off: agents wait for the first plan to renew. On: they go on with the workspace's API key, which is paid per use. A mission never does.",
     },
+    /** A ChatGPT plan's switch in its detail: go on into its credits once its Codex limit is used up (off by default). */
+    credits: {
+      label: "Use ChatGPT credits after the limit",
+      hint: "When the plan's Codex limit is used up, agents keep working on its ChatGPT credits. If Automatic Reload is on in ChatGPT, this may charge the card on file. Off: they wait for the limit to reset.",
+      ownerOnly: "Only the person who connected it can change this.",
+    },
     detail: {
       limits: "Limits",
       noLimits: "No limits read yet.",
@@ -13141,6 +13158,17 @@ export const en = {
       almost: "Almost at the limit",
       limited: "At the limit",
       limitedUntil: "At the limit until {{when}}",
+      /** The plan's windows are full and its agents go on into what its owner pays there: ChatGPT's credits, Claude's extra usage. */
+      paid: {
+        credits: "Using credits",
+        extra: "Using extra usage",
+      },
+      /** A ChatGPT plan's row of credits in its meter: how many are left, "Unlimited", or "Available" when only that is known. */
+      credits: {
+        name: "Credits",
+        unlimited: "Unlimited",
+        some: "Available",
+      },
       updated: "Updated {{ago}}",
       /** Mid-line, after the windows: "week 40% · 5h 12% · updated 51 min ago". */
       ago: "updated {{ago}}",
@@ -16424,14 +16452,9 @@ export const en = {
     active: "Active",
     /** A server by address whose tools couldn't be read last time: agents have none from it now. */
     noToolsNow: "No tools right now",
-    notReviewed: "Waiting for review",
-    toReview_one: "{{count}} new tool to review",
-    toReview_other: "{{count}} new tools to review",
     usedBy_one: "{{count}} of {{total}} agents",
     usedBy_other: "{{count}} of {{total}} agents",
     usedByNone: "No agents yet",
-    review: "Review",
-    reviewName: "Review {{name}}",
     who: "Who uses it",
     whoName: "Who uses {{name}}",
     tools: "Tools",
@@ -17489,8 +17512,8 @@ export const en = {
   },
   toolReview: {
     title: "Review what the agent can do on its own",
-    lead_one: "We sorted the {{count}} tool of {{name}}. Check only what needs you.",
-    lead_other: "We sorted the {{count}} tools of {{name}}. Check only what needs you.",
+    lead_one: "We sorted the {{count}} tool of {{name}}. What we couldn't tell asks for your approval.",
+    lead_other: "We sorted the {{count}} tools of {{name}}. What we couldn't tell asks for your approval.",
     catalogLead: "The {{name}} tools agents can get. Anything sensitive always asks for approval.",
     all_one: "The {{count}} tool, by subject",
     all_other: "All {{count}} tools, by subject",
@@ -17500,15 +17523,11 @@ export const en = {
     noTools: "The server didn't offer any tools.",
     unreadable: "Couldn't read the connector's tools: {{reason}}",
     refresh: "Look for new tools",
-    decideTitle: "Need your decision · {{count}}",
-    decideHelp: "Their names don't say what they do. Confirm the suggestion or pick another.",
-    acceptAll: "Accept the suggestions",
-    accepted_one: "{{count}} suggestion accepted",
-    accepted_other: "{{count}} suggestions accepted",
-    suggestion: "Suggestion: <b>{{level}}</b> ({{reason}})",
-    ok: "OK",
-    confirm: "Confirm {{name}}",
-    moved: "“{{name}}” moved to {{subject}}",
+    /** A tool whose level we weren't sure of and nobody set yet: it came in asking for approval. */
+    new: "New",
+    /** How many "New" tools a subject has, after its summary. */
+    newCount_one: "{{count}} new",
+    newCount_other: "{{count}} new",
     levelOf: "Level of {{name}}",
     otherSubject: "Other",
     short: { read: "Looks", write: "Changes", approval: "Approval", off: "Off" },
@@ -17519,7 +17538,6 @@ export const en = {
       approval: "Asks your approval: asks in the chat first",
       off: "Off: agents don't get it",
     },
-    one: { read: "only looks", write: "changes things", approval: "asks for approval", off: "off" },
     many: {
       read_one: "{{count}} only looks",
       read_other: "{{count}} only look",
@@ -17543,12 +17561,8 @@ export const en = {
     subjectCount_one: "{{count}} tool",
     subjectCount_other: "{{count}} tools",
     subjectHits: "{{hits}} of {{count}} tools",
-    doneTitle: "Done. All reviewed.",
+    doneTitle: "Done. It's already working.",
     doneSub: "The agent knows what it can do on its own in {{name}}.",
-    review_one: "Review the suggestion",
-    review_other: "Review the {{count}} suggestions",
-    missing_one: "{{count}} decision left. If you continue, the suggestion applies.",
-    missing_other: "{{count}} decisions left. If you continue, the suggestions apply.",
     later: "You can change all of this later.",
     sensitive: "Sensitive action: it can only ask for approval or be off.",
     reason: {
@@ -17726,8 +17740,6 @@ export const en = {
     done: {
       title: "{{name}} connected",
       everyone: "Every agent can use it.",
-      /** A server by address whose tools no one gave a level yet: "Continue" saves the ones we suggest. */
-      waiting: "Agents get the tools only when you continue, at the levels we suggest.",
       asks_one: "{{count}} action asks for approval in the chat.",
       asks_other: "{{count}} actions ask for approval in the chat.",
       adjust: "Adjust",
@@ -18383,6 +18395,8 @@ export const en = {
       digitsWrong:
         "Those weren't the right digits, so the request was canceled. Ask again from the chat app, or make a code here.",
       digitsNeeded: "Type the two digits the chat app shows you, then confirm.",
+      digitsShared:
+        "Another request was waiting with the same digits, so the requests were canceled. Ask again from the chat app, or make a code here.",
     },
     wallpaper: {
       notYours: "That photo isn't yours.",
@@ -21272,7 +21286,14 @@ export const en = {
     defaultBudgetHelp:
       "Agents without a budget of their own use this one. Change an agent's own budget on its page. Admins see amounts, members see percentages.",
     usageTotal: "{{amount}} in total since {{since}}",
-    kinds: { agent: "Agents", router: "Router", embedding: "Search", summary: "Summaries", image: "Images" },
+    kinds: {
+      agent: "Agents",
+      router: "Router",
+      embedding: "Search",
+      summary: "Summaries",
+      image: "Images",
+      video: "Videos",
+    },
     usageCalls_one: "{{count}} call",
     usageCalls_other: "{{count}} calls",
     usageHidden: "Only admins see the workspace's usage.",
@@ -22164,6 +22185,7 @@ export const en = {
         browsing: "Used the browser",
         pcFiles: "Worked on the PC files",
         creatingImage: "Made an image",
+        creatingVideo: "Started a video",
         exportingFile: "Saved a file to the Drive",
         importingFile: "Brought a file from the Drive",
         runningSkillScript: "Ran a script of the skill {{app}}",
@@ -22291,6 +22313,7 @@ export const en = {
       browsing: "using the browser",
       pcFiles: "working with the PC's files",
       creatingImage: "making an image",
+      creatingVideo: "starting a video",
       exportingFile: "saving a file to Drive",
       importingFile: "bringing a file from Drive",
       runningSkillScript: "running a script from the skill {{app}}",
@@ -22559,6 +22582,8 @@ export const en = {
       plan_inactive_wait:
         "OpenCode Go isn't active on this key's OpenCode account, so none of its models answer. Check the Go subscription in OpenCode, or connect a key from the account that has it.",
       budget_wait: "My budget for the month ran out. I'll go on {{when}}, or sooner if an admin raises it.",
+      /** After a note that the plan hit its limit and when it resets. */
+      usage_credits_ended: "The {{plan}} credits ran out too.",
       usage_wait_canceled: "Canceled. It won't run when the limit is back.",
       usage_wait_archived: "It won't run: the agent was archived.",
       usage_wait_closed_solved: "I didn't answer: {{name}} already took care of it.",
@@ -22849,6 +22874,11 @@ export const en = {
       label: "Generate images",
       description:
         "Makes images with the workspace's image AI, in the conversation or on a canvas. Paid from its budget.",
+    },
+    generate_video: {
+      label: "Generate videos",
+      description:
+        "Makes short video clips with the workspace's video AI, posted in the conversation. Paid from its budget.",
     },
     list_issues: {
       label: "View tasks",
@@ -24567,6 +24597,9 @@ export const en = {
     kindWords: { went: "{{pct}} went on", fewer: "fewer", more: "more" },
     failure: {
       resolve: "Resolve",
+      /** A failed widget's card, in its agent's balloon on one line (the reason is on the widget's screen). */
+      said: "I couldn't update this",
+      saidNoAi: "I need an AI to update this",
       agent_reported: "{{detail}}",
       no_update: "The last update ended without data.",
       error: "The last update failed.",

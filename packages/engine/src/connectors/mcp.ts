@@ -625,8 +625,8 @@ export function createConnectorToolSource(
   }
 
   /**
-   * A custom server's tools that an admin classified (hidden until then; `off`
-   * never shows). `approval` and sensitive tools ask a person for every call;
+   * A custom server's tools at the level they work at (they come in with one,
+   * ADR 0016 addendum of 2026-12-09; `off` never shows). `approval` and sensitive tools ask a person for every call;
    * `write` tools run on their own and each call goes to the audit log.
    * Composio's executor says which actions each call runs: reads go as the
    * server's reads, and "Aprovar sempre" covers its other actions one by one;

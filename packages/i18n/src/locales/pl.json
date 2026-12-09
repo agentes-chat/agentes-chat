@@ -3869,7 +3869,12 @@
       "look": "Wygląd",
       "group": "Dział",
       "reports_to": "Podlega",
-      "skill": "Umiejętność {{name}}"
+      "skill": "Umiejętność {{name}}",
+      "handle": "Na czacie",
+      "owner_role": "Opiekun",
+      "editors": "Kto może edytować",
+      "media_replies": "GIF-y i naklejki",
+      "learns_skills": "Uczy się sam"
     },
     "value": {
       "lookDefault": "Domyślny wygląd",
@@ -3996,6 +4001,7 @@
       "set_agent_approvals_level": "Ustaw zatwierdzenia <b>{{agent}}</b> na <b>{{level}}</b>",
       "set_agent_approvals_level_workspace": "Niech <b>{{agent}}</b> stosuje zatwierdzenia workspace",
       "approve_always": "Zawsze zatwierdzaj <b>{{actions}}</b> dla <b>{{agent}}</b>",
+      "approve_always_off": "Znowu pytaj przed <b>{{actions}}</b> dla <b>{{agent}}</b>",
       "invite_people": "Zaproś <b>{{emails}}</b> do przestrzeni roboczej.",
       "invite_roles_one": "Z rolą {{roles}}.",
       "invite_roles_few": "Z rolami {{roles}}.",
@@ -5121,6 +5127,7 @@
       "changed_set_agent_approvals_level": "Ustawiono zatwierdzenia <b>{{agent}}</b> na <b>{{level}}</b>",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> znów stosuje zatwierdzenia workspace",
       "changed_approve_always": "<b>{{agent}}</b> wykonuje <b>{{actions}}</b> bez pytania",
+      "changed_approve_always_off": "<b>{{agent}}</b> znowu pyta przed <b>{{actions}}</b>",
       "changed_invite_people": "Zaproszono <b>{{invited}}</b> do przestrzeni roboczej",
       "changed_remove_ai_key": "Usunięto klucz API <b>{{name}}</b>",
       "changed_track_kpi": "Twoja karta tygodniowa zaczyna się teraz od <b>{{names}}</b>",
@@ -12878,6 +12885,11 @@
       "fallback": "Kontynuuj z kluczem API, gdy wszystkie plany osiągną limit",
       "fallbackHint": "Wyłączone: agenci czekają, aż pierwszy plan się odnowi. Włączone: kontynuują z kluczem API przestrzeni roboczej, płatnym za użycie. Misja nigdy."
     },
+    "credits": {
+      "label": "Używaj kredytów ChatGPT po limicie",
+      "hint": "Gdy limit Codex w planie się wyczerpie, agenci pracują dalej na kredytach ChatGPT. Jeśli Automatic Reload jest włączone w ChatGPT, zapisana karta może zostać obciążona. Wyłączone: czekają na odnowienie limitu.",
+      "ownerOnly": "Zmienić to może tylko osoba, która to połączyła."
+    },
     "detail": {
       "limits": "Limity",
       "noLimits": "Limity nie zostały jeszcze odczytane.",
@@ -13160,6 +13172,15 @@
       "almost": "Prawie u limitu",
       "limited": "Limit osiągnięty",
       "limitedUntil": "Limit osiągnięty do {{when}}",
+      "paid": {
+        "credits": "Używa kredytów",
+        "extra": "Używa dodatkowego użycia"
+      },
+      "credits": {
+        "name": "Kredyty",
+        "unlimited": "Bez limitu",
+        "some": "Dostępne"
+      },
       "updated": "Zaktualizowano {{ago}}",
       "ago": "zaktualizowano {{ago}}",
       "stale": "stare dane, zaktualizowano {{ago}}",
@@ -16599,18 +16620,11 @@
     "toolsCount_other": "{{count}} narzędzia",
     "active": "Aktywny",
     "noToolsNow": "Na razie bez narzędzi",
-    "notReviewed": "Czeka na przegląd",
-    "toReview_one": "{{count}} nowe narzędzie do przejrzenia",
-    "toReview_few": "{{count}} nowe narzędzia do przejrzenia",
-    "toReview_many": "{{count}} nowych narzędzi do przejrzenia",
-    "toReview_other": "{{count}} nowego narzędzia do przejrzenia",
     "usedBy_one": "{{count}} z {{total}} agentów",
     "usedBy_few": "{{count}} z {{total}} agentów",
     "usedBy_many": "{{count}} z {{total}} agentów",
     "usedBy_other": "{{count}} z {{total}} agentów",
     "usedByNone": "Nie ma jeszcze agentów",
-    "review": "Przejrzyj",
-    "reviewName": "Przejrzyj {{name}}",
     "who": "Kto używa",
     "whoName": "Kto używa {{name}}",
     "tools": "Narzędzia",
@@ -17635,10 +17649,10 @@
   },
   "toolReview": {
     "title": "Sprawdź, co agent może robić sam",
-    "lead_one": "Posortowaliśmy {{count}} narzędzie {{name}}. Sprawdź tylko to, co wymaga ciebie.",
-    "lead_few": "Posortowaliśmy {{count}} narzędzia {{name}}. Sprawdź tylko to, co wymaga ciebie.",
-    "lead_many": "Posortowaliśmy {{count}} narzędzi {{name}}. Sprawdź tylko to, co wymaga ciebie.",
-    "lead_other": "Posortowaliśmy {{count}} narzędzia {{name}}. Sprawdź tylko to, co wymaga ciebie.",
+    "lead_one": "Posortowaliśmy {{count}} narzędzie {{name}}. To, czego nie umieliśmy ocenić, prosi o twoje zatwierdzenie.",
+    "lead_few": "Posortowaliśmy {{count}} narzędzia {{name}}. To, czego nie umieliśmy ocenić, prosi o twoje zatwierdzenie.",
+    "lead_many": "Posortowaliśmy {{count}} narzędzi {{name}}. To, czego nie umieliśmy ocenić, prosi o twoje zatwierdzenie.",
+    "lead_other": "Posortowaliśmy {{count}} narzędzia {{name}}. To, czego nie umieliśmy ocenić, prosi o twoje zatwierdzenie.",
     "catalogLead": "Narzędzia {{name}}, które mogą dostać agenci. Wszystko, co wrażliwe, zawsze prosi o zatwierdzenie.",
     "all_one": "{{count}} narzędzie według tematu",
     "all_few": "Wszystkie {{count}} narzędzia według tematu",
@@ -17650,17 +17664,11 @@
     "noTools": "Serwer nie udostępnił żadnych narzędzi.",
     "unreadable": "Nie udało się odczytać narzędzi konektora: {{reason}}",
     "refresh": "Poszukaj nowych narzędzi",
-    "decideTitle": "Potrzebna twoja decyzja · {{count}}",
-    "decideHelp": "Ich nazwy nie mówią, co robią. Potwierdź sugestię albo wybierz inną.",
-    "acceptAll": "Zaakceptuj sugestie",
-    "accepted_one": "Zaakceptowano {{count}} sugestię",
-    "accepted_few": "Zaakceptowano {{count}} sugestie",
-    "accepted_many": "Zaakceptowano {{count}} sugestii",
-    "accepted_other": "Zaakceptowano {{count}} sugestie",
-    "suggestion": "Sugestia: <b>{{level}}</b> ({{reason}})",
-    "ok": "OK",
-    "confirm": "Potwierdź {{name}}",
-    "moved": "„{{name}}” przeniesione do: {{subject}}",
+    "new": "Nowe",
+    "newCount_one": "{{count}} nowe",
+    "newCount_few": "{{count}} nowe",
+    "newCount_many": "{{count}} nowych",
+    "newCount_other": "{{count}} nowe",
     "levelOf": "Poziom: {{name}}",
     "otherSubject": "Inne",
     "short": {
@@ -17680,12 +17688,6 @@
       "write": "Zmienia rzeczy: tworzy i edytuje bez pytania",
       "approval": "Prosi o twoje zatwierdzenie: najpierw pyta na czacie",
       "off": "Wyłączone: agenci go nie dostają"
-    },
-    "one": {
-      "read": "tylko patrzy",
-      "write": "zmienia rzeczy",
-      "approval": "prosi o zatwierdzenie",
-      "off": "wyłączone"
     },
     "many": {
       "read_one": "{{count}} tylko patrzy",
@@ -17728,16 +17730,8 @@
     "subjectCount_many": "{{count}} narzędzi",
     "subjectCount_other": "{{count}} narzędzia",
     "subjectHits": "{{hits}} z {{count}} narzędzi",
-    "doneTitle": "Gotowe. Wszystko sprawdzone.",
+    "doneTitle": "Gotowe. Już działa.",
     "doneSub": "Agent wie, co może robić sam w {{name}}.",
-    "review_one": "Sprawdź sugestię",
-    "review_few": "Sprawdź {{count}} sugestie",
-    "review_many": "Sprawdź {{count}} sugestii",
-    "review_other": "Sprawdź {{count}} sugestie",
-    "missing_one": "Została {{count}} decyzja. Jeśli przejdziesz dalej, zostanie zastosowana sugestia.",
-    "missing_few": "Zostały {{count}} decyzje. Jeśli przejdziesz dalej, zostaną zastosowane sugestie.",
-    "missing_many": "Zostało {{count}} decyzji. Jeśli przejdziesz dalej, zostaną zastosowane sugestie.",
-    "missing_other": "Zostały {{count}} decyzje. Jeśli przejdziesz dalej, zostaną zastosowane sugestie.",
     "later": "Wszystko to możesz później zmienić.",
     "sensitive": "Akcja wrażliwa: może tylko prosić o zatwierdzenie albo być wyłączona.",
     "reason": {
@@ -17906,7 +17900,6 @@
     "done": {
       "title": "Połączono z {{name}}",
       "everyone": "Każdy agent może z niego korzystać.",
-      "waiting": "Agenci dostaną narzędzia dopiero, gdy przejdziesz dalej, na poziomach, które sugerujemy.",
       "asks_one": "{{count}} akcja prosi o zatwierdzenie na czacie.",
       "asks_few": "{{count}} akcje proszą o zatwierdzenie na czacie.",
       "asks_many": "{{count}} akcji prosi o zatwierdzenie na czacie.",
@@ -18638,7 +18631,8 @@
       "undoGone": "Ten link do cofnięcia został już użyty albo wygasł. Odłącz zamiast tego w ustawieniach powiadomień.",
       "codeGone": "Ten kod jest błędny, już użyty albo wygasł po 10 minutach. Utwórz nowy kod i wyślij go ponownie.",
       "digitsWrong": "To nie były właściwe cyfry, więc prośba została anulowana. Poproś ponownie z aplikacji czatu albo utwórz kod tutaj.",
-      "digitsNeeded": "Wpisz dwie cyfry, które pokazuje aplikacja czatu, a potem potwierdź."
+      "digitsNeeded": "Wpisz dwie cyfry, które pokazuje aplikacja czatu, a potem potwierdź.",
+      "digitsShared": "Inna prośba czekała z tymi samymi cyframi, więc prośby zostały anulowane. Poproś ponownie z aplikacji czatu albo utwórz kod tutaj."
     },
     "wallpaper": {
       "notYours": "To zdjęcie nie jest twoje.",
@@ -21270,7 +21264,8 @@
       "router": "Router",
       "embedding": "Wyszukiwanie",
       "summary": "Podsumowania",
-      "image": "Obrazy"
+      "image": "Obrazy",
+      "video": "Wideo"
     },
     "usageCalls_one": "{{count}} wywołanie",
     "usageCalls_few": "{{count}} wywołania",
@@ -22106,6 +22101,7 @@
         "browsing": "Użyto przeglądarki",
         "pcFiles": "Pracowano na plikach komputera",
         "creatingImage": "Utworzono obraz",
+        "creatingVideo": "Rozpoczęto wideo",
         "exportingFile": "Zapisano plik na Drive",
         "importingFile": "Pobrano plik z Drive",
         "runningSkillScript": "Uruchomiono skrypt umiejętności {{app}}",
@@ -22232,6 +22228,7 @@
       "browsing": "korzystanie z przeglądarki",
       "pcFiles": "praca na plikach komputera",
       "creatingImage": "tworzenie obrazu",
+      "creatingVideo": "rozpoczynanie wideo",
       "exportingFile": "zapisywanie pliku na Drive",
       "importingFile": "pobieranie pliku z Drive",
       "runningSkillScript": "uruchamianie skryptu umiejętności {{app}}",
@@ -22444,6 +22441,7 @@
       "plan_model_off_wait": "OpenCode odrzucił {{model}} z tym kluczem: model albo konto jest tam wyłączone. Włącz je w OpenCode albo zmień model agenta {{agent}}.",
       "plan_inactive_wait": "OpenCode Go nie jest aktywny na koncie OpenCode tego klucza, więc żaden z jego modeli nie odpowiada. Sprawdź subskrypcję Go w OpenCode albo podłącz klucz z konta, które ma Go.",
       "budget_wait": "Skończył mi się budżet na ten miesiąc. Będę kontynuować {{when}} albo wcześniej, jeśli administrator go zwiększy.",
+      "usage_credits_ended": "Kredyty {{plan}} też się skończyły.",
       "usage_wait_canceled": "Anulowano. Nie uruchomi się, gdy limit się odnowi.",
       "usage_wait_archived": "Nie uruchomi się: agent został zarchiwizowany.",
       "usage_wait_closed_solved": "Nie odpowiedziałem: {{name}} już się tym zajął.",
@@ -22693,6 +22691,10 @@
     "generate_image": {
       "label": "Generuj obrazy",
       "description": "Tworzy obrazy za pomocą AI do obrazów z przestrzeni roboczej, w rozmowie lub na tablicy. Koszt idzie z budżetu agenta."
+    },
+    "generate_video": {
+      "label": "Tworzenie wideo",
+      "description": "Tworzy krótkie klipy wideo za pomocą AI do wideo z przestrzeni roboczej, publikowane w rozmowie. Opłacane z jego budżetu."
     },
     "list_issues": {
       "label": "Zobacz zadania",
@@ -24394,6 +24396,8 @@
     },
     "failure": {
       "resolve": "Rozwiąż",
+      "said": "Nie udało mi się tego zaktualizować",
+      "saidNoAi": "Potrzebuję AI, żeby to zaktualizować",
       "agent_reported": "{{detail}}",
       "no_update": "Ostatnia aktualizacja skończyła się bez danych.",
       "error": "Ostatnia aktualizacja się nie powiodła.",

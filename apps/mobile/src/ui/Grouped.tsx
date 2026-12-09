@@ -458,8 +458,12 @@ interface RowProps {
    * unless it comes with `valueLeading`.
    */
   value?: string;
-  /** The value in the color of what it says (an invitation's answer: "vai" green, "não vai" red), not faint. */
-  valueTone?: "ok" | "danger";
+  /**
+   * The value in the color of what it says (an invitation's answer: "vai" green, "não vai" red), not faint: `amber`
+   * for what waits on a person first (a tool that asks for approval), `ink` for what acts on its own (a tool that
+   * changes things).
+   */
+  valueTone?: "ok" | "danger" | "amber" | "ink";
   /** A short fact about the value, after it on its line ("Pela API"); a sentence goes in `sub`. */
   valueNote?: string;
   /** Drawn just before the value (a picked agent's face, a format's glyph). */
@@ -641,7 +645,16 @@ function Row({
             : labelTone === "quiet"
               ? quiet
               : c.ink;
-  const valueColor = valueTone === "ok" ? c.ok : valueTone === "danger" ? c.danger : quiet;
+  const valueColor =
+    valueTone === "ok"
+      ? c.ok
+      : valueTone === "danger"
+        ? c.danger
+        : valueTone === "amber"
+          ? c.amberInk
+          : valueTone === "ink"
+            ? c.ink2
+            : quiet;
   // Android: what the row is set to is its summary under the label (Material's supporting text, as a setting's), its
   // note after it on that line; a value drawn with a picture (`valueLeading`: a face, a count) stays with it at the end.
   const summary = ANDROID && !valueLeading ? [value, valueNote].filter(Boolean).join(" · ") : "";

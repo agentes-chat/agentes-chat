@@ -1101,8 +1101,9 @@ describe("meeting the first agent and connecting its apps (ADR 0264, ADR 0242)",
     await renderApp(`/onboarding?connected=custom:${made.server.id}&outcome=connected`, { api });
     await settle(20);
     expect(heading()).toBe("Caio, do financeiro");
-    // The connect flow reopens on that server's confirmation.
-    expect(screen().getByRole("dialog", { name: "Stripe conectado" })).toBeTruthy();
+    // The connect flow reopens on that server's confirmation; its tools came in working, so it ends on Pronto.
+    const done = screen().getByRole("dialog", { name: "Stripe conectado" });
+    await click(within(done).getByRole("button", { name: "Pronto" }));
     // Its row says Connected, as for a catalog connection.
     expect(appRows()[0]).toMatchObject({ name: "Stripe", end: "Conectado" });
     expect(continueOff()).toBe(false);

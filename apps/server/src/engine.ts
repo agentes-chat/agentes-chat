@@ -103,6 +103,7 @@ import {
   createToolGateway,
   createUsageToolSource,
   createVaultToolSource,
+  createVideos,
   createWebhookCallToolSource,
   createWebToolSource,
   createWikiToolSource,
@@ -402,6 +403,8 @@ export function buildEngine(o: EngineOptions) {
     wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
     log: o.log,
   });
+  // Clips agents make (ADR 0293): handed to their provider by `generate_video`, followed by the `video.check` job.
+  const videos = createVideos({ db, artifacts, gateway, pubsub: adapters.pubsub, log: o.log });
   const workspaceComputer =
     config.MACHINE_PROVISIONING === "external" ? { billing: Boolean(config.BILLING_URL) } : undefined;
   const sandbox: SandboxDeps = {
@@ -559,6 +562,7 @@ export function buildEngine(o: EngineOptions) {
         artifacts,
         live,
         images,
+        videos,
         web: { resolveHost: o.resolveHost },
         // A canvas's screens are laid out by the agent's own browser when it has one (ADR 0276).
         screens: browserTools.screens,

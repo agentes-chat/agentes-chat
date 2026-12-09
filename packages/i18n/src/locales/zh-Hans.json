@@ -3452,7 +3452,12 @@
       "look": "外观",
       "group": "部门",
       "reports_to": "汇报对象",
-      "skill": "技能 {{name}}"
+      "skill": "技能 {{name}}",
+      "handle": "在聊天中",
+      "owner_role": "负责人",
+      "editors": "谁可以编辑",
+      "media_replies": "GIF 和贴纸",
+      "learns_skills": "自己学习"
     },
     "value": {
       "lookDefault": "默认外观",
@@ -3561,6 +3566,7 @@
       "set_agent_approvals_level": "将 <b>{{agent}}</b> 的审批设为<b>{{level}}</b>",
       "set_agent_approvals_level_workspace": "让 <b>{{agent}}</b> 跟随工作区的审批",
       "approve_always": "始终批准 <b>{{agent}}</b> 的<b>{{actions}}</b>",
+      "approve_always_off": "<b>{{agent}}</b> 在 <b>{{actions}}</b> 前重新请求批准",
       "invite_people": "邀请 <b>{{emails}}</b> 加入工作区。",
       "invite_roles_other": "角色为 {{roles}}。",
       "invite_people_sent_other": "已向 <b>{{emails}}</b> 发送邀请。",
@@ -4592,6 +4598,7 @@
       "changed_set_agent_approvals_level": "已将 <b>{{agent}}</b> 的审批设为<b>{{level}}</b>",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> 重新跟随工作区的审批",
       "changed_approve_always": "<b>{{agent}}</b> 无需询问即可执行<b>{{actions}}</b>",
+      "changed_approve_always_off": "<b>{{agent}}</b> 在 <b>{{actions}}</b> 前会重新请求批准",
       "changed_invite_people": "邀请了 <b>{{invited}}</b> 加入工作区",
       "changed_remove_ai_key": "删除了 API 密钥 <b>{{name}}</b>",
       "changed_track_kpi": "你的每周卡片现在以 <b>{{names}}</b> 开头",
@@ -11565,6 +11572,11 @@
       "fallback": "所有套餐都达到上限时继续使用 API 密钥",
       "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。"
     },
+    "credits": {
+      "label": "达到上限后使用 ChatGPT 额度",
+      "hint": "套餐的 Codex 上限用完后，智能体会继续使用 ChatGPT 额度。如果 ChatGPT 中开启了 Automatic Reload，可能会从已绑定的卡扣费。关闭：它们会等到上限重置。",
+      "ownerOnly": "只有连接它的人可以更改。"
+    },
     "detail": {
       "limits": "上限",
       "noLimits": "尚未读取上限。",
@@ -11808,6 +11820,15 @@
       "almost": "即将达到限额",
       "limited": "已达限额",
       "limitedUntil": "已达限额，直到 {{when}}",
+      "paid": {
+        "credits": "正在使用积分",
+        "extra": "正在使用额外用量"
+      },
+      "credits": {
+        "name": "积分",
+        "unlimited": "无限",
+        "some": "可用"
+      },
       "updated": "{{ago}}更新",
       "ago": "{{ago}}更新",
       "stale": "数据较旧，{{ago}}更新",
@@ -14941,12 +14962,8 @@
     "toolsCount_other": "{{count}} 个工具",
     "active": "已启用",
     "noToolsNow": "暂时没有工具",
-    "notReviewed": "等待审核",
-    "toReview_other": "{{count}} 个新工具待审核",
     "usedBy_other": "{{total}} 个智能体中的 {{count}} 个",
     "usedByNone": "还没有智能体",
-    "review": "审核",
-    "reviewName": "审核 {{name}}",
     "who": "谁在使用",
     "whoName": "谁在使用 {{name}}",
     "tools": "工具",
@@ -15965,7 +15982,7 @@
   },
   "toolReview": {
     "title": "检查智能体可以自行做什么",
-    "lead_other": "我们已为 {{name}} 的 {{count}} 个工具分好类。只需检查需要你决定的部分。",
+    "lead_other": "我们已为 {{name}} 的 {{count}} 个工具分好类。无法判断的会先请你审批。",
     "catalogLead": "智能体可以获得的 {{name}} 工具。任何敏感操作都始终需要审批。",
     "all_other": "全部 {{count}} 个工具，按主题分类",
     "search": "搜索工具",
@@ -15974,14 +15991,8 @@
     "noTools": "服务器没有提供任何工具。",
     "unreadable": "无法读取连接器的工具：{{reason}}",
     "refresh": "查找新工具",
-    "decideTitle": "需要你决定 · {{count}}",
-    "decideHelp": "从名称看不出它们做什么。请确认建议或选择其他级别。",
-    "acceptAll": "接受建议",
-    "accepted_other": "已接受 {{count}} 条建议",
-    "suggestion": "建议：<b>{{level}}</b>（{{reason}}）",
-    "ok": "确定",
-    "confirm": "确认 {{name}}",
-    "moved": "“{{name}}”已移到{{subject}}",
+    "new": "新",
+    "newCount_other": "新增 {{count}} 个",
     "levelOf": "{{name}} 的级别",
     "otherSubject": "其他",
     "short": {
@@ -16002,12 +16013,6 @@
       "approval": "需要你审批：先在聊天中询问",
       "off": "关闭：智能体无法使用"
     },
-    "one": {
-      "read": "只查看",
-      "write": "会修改内容",
-      "approval": "需要审批",
-      "off": "关闭"
-    },
     "many": {
       "read_other": "{{count}} 个只查看",
       "write_other": "{{count}} 个会修改",
@@ -16022,10 +16027,8 @@
     },
     "subjectCount_other": "{{count}} 个工具",
     "subjectHits": "{{count}} 个工具中的 {{hits}} 个",
-    "doneTitle": "完成，已全部检查。",
+    "doneTitle": "完成，已经可以用了。",
     "doneSub": "智能体已经知道它在 {{name}} 中可以自行做什么。",
-    "review_other": "检查这 {{count}} 条建议",
-    "missing_other": "还有 {{count}} 项待决定。如果继续，将采用建议。",
     "later": "这些之后都可以修改。",
     "sensitive": "敏感操作：只能设为需要审批或关闭。",
     "reason": {
@@ -16176,7 +16179,6 @@
     "done": {
       "title": "{{name}} 已连接",
       "everyone": "所有智能体都可以使用。",
-      "waiting": "继续后，智能体才会按我们建议的权限级别获得这些工具。",
       "asks_other": "{{count}} 项操作会在聊天中请求审批。",
       "adjust": "调整",
       "ok": "完成"
@@ -16851,7 +16853,8 @@
       "undoGone": "此撤销链接已被使用或已过期。请改在通知设置中取消关联。",
       "codeGone": "此代码错误、已被使用或已在 10 分钟后过期。请生成新代码并重新发送。",
       "digitsWrong": "数字不正确，请求已取消。请在聊天应用中重新发起请求，或在这里生成代码。",
-      "digitsNeeded": "输入聊天应用显示的两位数字，然后确认。"
+      "digitsNeeded": "输入聊天应用显示的两位数字，然后确认。",
+      "digitsShared": "另一个请求的数字与此相同，请求已全部取消。请在聊天应用中重新发起请求，或在这里生成代码。"
     },
     "wallpaper": {
       "notYours": "这张照片不是你的。",
@@ -19380,7 +19383,8 @@
       "router": "路由器",
       "embedding": "搜索",
       "summary": "摘要",
-      "image": "图片"
+      "image": "图片",
+      "video": "视频"
     },
     "usageCalls_other": "{{count}} 次调用",
     "usageHidden": "只有管理员能看到工作区的用量。",
@@ -20158,6 +20162,7 @@
         "browsing": "使用了浏览器",
         "pcFiles": "处理了电脑上的文件",
         "creatingImage": "生成了一张图片",
+        "creatingVideo": "开始制作一段视频",
         "exportingFile": "把文件保存到了 Drive",
         "importingFile": "从 Drive 获取了文件",
         "runningSkillScript": "运行了技能 {{app}} 的脚本",
@@ -20284,6 +20289,7 @@
       "browsing": "使用浏览器",
       "pcFiles": "处理电脑上的文件",
       "creatingImage": "生成图片",
+      "creatingVideo": "开始制作视频",
       "exportingFile": "把文件保存到 Drive",
       "importingFile": "从 Drive 获取文件",
       "runningSkillScript": "运行技能 {{app}} 的脚本",
@@ -20493,6 +20499,7 @@
       "plan_model_off_wait": "OpenCode 拒绝了用这个密钥调用 {{model}}：该模型或账号在那里已关闭。请在 OpenCode 中开启，或更换 {{agent}} 的模型。",
       "plan_inactive_wait": "这个密钥所属的 OpenCode 账号没有启用 OpenCode Go，所以它的模型都不会回复。请在 OpenCode 中检查 Go 订阅，或连接拥有 Go 的账号的密钥。",
       "budget_wait": "我本月的预算用完了。我会在{{when}}继续，如果管理员提高预算会更早。",
+      "usage_credits_ended": "{{plan}} 的积分也用完了。",
       "usage_wait_canceled": "已取消。限额重置后不会运行。",
       "usage_wait_archived": "不会运行：该智能体已归档。",
       "usage_wait_closed_solved": "我没有回复：{{name}} 已经处理好了。",
@@ -20733,6 +20740,10 @@
     "generate_image": {
       "label": "生成图片",
       "description": "用工作区的图片 AI 在对话中或白板上生成图片。费用计入智能体的预算。"
+    },
+    "generate_video": {
+      "label": "生成视频",
+      "description": "用工作区的视频 AI 制作短视频片段，并发布在对话中。费用计入智能体的预算。"
     },
     "list_issues": {
       "label": "查看任务",
@@ -22372,6 +22383,8 @@
     },
     "failure": {
       "resolve": "解决",
+      "said": "我没能更新这个",
+      "saidNoAi": "我需要一个 AI 才能更新这个",
       "agent_reported": "{{detail}}",
       "no_update": "上次更新结束时没有数据。",
       "error": "上次更新失败了。",

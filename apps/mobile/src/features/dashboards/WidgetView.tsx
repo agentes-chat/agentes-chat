@@ -39,7 +39,7 @@ import { AgentFace } from "../shared/Face";
 import { useSurface } from "../shared/parts";
 import { CellImage } from "./cell-image";
 import { DitherShape } from "./Dither";
-import { useAgentLook, useWidgetAiWay, useWidgetWords } from "./hooks";
+import { useAgentLook, useWidgetWords } from "./hooks";
 import { noteOf } from "./kinds";
 import { LoadingEdge } from "./LoadingEdge";
 import {
@@ -69,7 +69,7 @@ import { Days, Funnel, Rank, Share, Stats, Status } from "./WidgetKinds";
  * number); a note is a muted caption under a hairline. A number's trend (and a bare line on a board) runs edge to
  * edge along the card's bottom. Text has four roles: the title a label (13 semibold); what the card shows leads (the
  * number, a summary's first sentence at 17 semibold); then text at 15 and the detail at 13. While the agent builds it, a dither sweep; while it updates, the last data stays,
- * dimmed; when it failed, dimmed with the reason under it.
+ * dimmed; when it failed, dimmed, its agent saying why in its balloon (ADR 0135 §22).
  */
 
 /** The card's corners: three round ones and the design system's cut one (bottom left). */
@@ -184,12 +184,13 @@ export const WidgetBody = memo(function WidgetBody({
           {t("widgets.needsAi.body", { name: look.name })}
         </Text>
       );
+    // On a card its agent's balloon says it failed (ADR 0135 §22): the empty data says nothing more.
     if (status === "failed")
-      return (
+      return showNote ? (
         <Text variant="footnote" tone="faint">
           {t("widgets.status.failed")}
         </Text>
-      );
+      ) : null;
     return (
       <BuildingSweep
         color={look.color}
@@ -1043,8 +1044,9 @@ export function useWidgetSurface() {
  * and the agent's word on it (ADR 0135 §22): what it says about the widget in a balloon with its face, no name, on one
  * line (whole on the widget's own screen), right under a number (its corner tight there) and closing the card under
  * any other data. A trend runs after it, edge to edge, to the card's bottom. With nothing to say the agent rests at the
- * card's foot (its face and name; on the strip, when the data was read), no hairline; what a refresh waits for, or a
- * failure, in the same place. While the agent builds or updates it, a light runs round the card's edge and the
+ * card's foot (its face and name; on the strip, when the data was read), no hairline; what a refresh waits for in the
+ * same place. A failure is the agent's word too, one short line: that it couldn't update (or needs an AI for it); why is
+ * its screen's history. While the agent builds or updates it, a light runs round the card's edge and the
  * balloon says the call it is in, the face in its aura; the data it had stays legible. The card has the design
  * system's cut corner and a soft surface, neutral (the agent's tones are only in the data). `head` replaces the title
  * line, `above` goes between it and the data, `body` replaces the data and `footer` the agent's word (New widget's
@@ -1102,15 +1104,20 @@ export function WidgetCard({
   // The agent's word: on every card but the ones that bring their own (`footer`), and those that want none (`null`).
   const agentFoot = footer === undefined;
   const working = agentFoot && !waits && (status === "building" || status === "updating");
+  // A failure in its agent's words (ADR 0135 §22): one short line, on a card and on the widget's own screen alike,
+  // never the reason's paragraph (its screen's history says why, beside Resolve or Connect).
+  const couldnt = t(w.needsAi ? "widgets.failure.saidNoAi" : "widgets.failure.said");
   // What it says, in its balloon: the call it is in while it builds or updates (the step worded as the web's balloon
-  // says it), else its note; nothing while a refresh waits or after a failure (the foot at rest says those).
+  // says it), that it couldn't update after a failure, else its note; nothing while a refresh waits (the foot at rest says it).
   const said =
-    !agentFoot || waits || status === "failed"
+    !agentFoot || waits
       ? ""
-      : working
-        ? (widgetStepActivity(t, w.step) ??
-          t(status === "building" ? "widgets.doing.building" : "widgets.doing.updating"))
-        : noteOf(w.spec);
+      : status === "failed"
+        ? couldnt
+        : working
+          ? (widgetStepActivity(t, w.step) ??
+            t(status === "building" ? "widgets.doing.building" : "widgets.doing.updating"))
+          : noteOf(w.spec);
   const shownBody =
     body !== undefined ? (
       body
@@ -1300,15 +1307,7 @@ export function WidgetCard({
           ) : null}
           {trend}
           {said ? null : (
-            <RestFoot
-              widget={w}
-              status={status}
-              waits={waits}
-              compact={compact}
-              whole={!onPress}
-              padX={padX}
-              time={footTime}
-            />
+            <RestFoot widget={w} waits={waits} compact={compact} whole={!onPress} padX={padX} time={footTime} />
           )}
         </View>
       ) : (
@@ -1342,13 +1341,6 @@ export function WidgetCard({
       {content}
     </PressScale>
   );
-}
-
-/** "Needs an AI · Connect", Connect only for whoever may connect it (`useWidgetAiWay`): its screen has both. */
-function NeedsAiFootWords({ agentId }: { agentId: string }) {
-  const { t } = useTranslation();
-  const way = useWidgetAiWay(agentId);
-  return way && "connect" in way ? `${t("widgets.needsAi.short")} · ${t("noAi.action")}` : t("widgets.needsAi.short");
 }
 
 /**
@@ -1401,12 +1393,11 @@ function SayBalloon({
 /**
  * The agent at rest at the card's foot, when it has nothing to say about the widget (ADR 0135 §22), no hairline over
  * it: its face and its name on a board; on the strip, which names no one, its face and when the data was read
- * (`time`). What a refresh waits for, or why it failed and Resolve, in the same place, on one line too (whole on the
- * widget's own screen, `whole`).
+ * (`time`). What a refresh waits for in the same place, on one line too (whole on the widget's own screen, `whole`).
+ * A failure isn't said here: the agent says it in its balloon.
  */
 function RestFoot({
   widget: w,
-  status,
   waits,
   compact,
   whole,
@@ -1414,14 +1405,12 @@ function RestFoot({
   time,
 }: {
   widget: WidgetCardData;
-  status: WidgetStatus;
   waits: boolean;
   compact: boolean;
   whole: boolean;
   padX: number;
   time: string;
 }) {
-  const { t } = useTranslation();
   const { colors: c } = useTheme();
   const look = useAgentLook(w.agentId);
   const words = useWidgetWords();
@@ -1433,20 +1422,6 @@ function RestFoot({
         <LineIcon variant="caption" name="pause" size={13} color={c.muted} />
         <Text variant="caption" tone="muted" numberOfLines={lines} style={styles.grow}>
           {words.wait(w)}
-        </Text>
-      </View>
-    );
-  }
-  if (status === "failed") {
-    return (
-      <View style={box}>
-        <LineIcon variant="caption" name={w.needsAi ? "bolt" : "info"} size={13} color={c.warn} />
-        <Text variant="caption" numberOfLines={lines} style={[styles.grow, { color: c.warn }]}>
-          {w.needsAi ? (
-            <NeedsAiFootWords agentId={w.agentId} />
-          ) : (
-            `${t("widgets.status.failed")} · ${t("widgets.failure.resolve")}`
-          )}
         </Text>
       </View>
     );

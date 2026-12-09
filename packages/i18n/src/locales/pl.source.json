@@ -8890,6 +8890,21 @@
   "rightHand.field.skill": {
     "value": "{{name}} skill"
   },
+  "rightHand.field.handle": {
+    "value": "In chat"
+  },
+  "rightHand.field.owner_role": {
+    "value": "Owner"
+  },
+  "rightHand.field.editors": {
+    "value": "Who can edit"
+  },
+  "rightHand.field.media_replies": {
+    "value": "GIFs and stickers"
+  },
+  "rightHand.field.learns_skills": {
+    "value": "Learns on its own"
+  },
   "rightHand.value.lookDefault": {
     "value": "The default look"
   },
@@ -9183,6 +9198,9 @@
   },
   "rightHand.action.approve_always": {
     "value": "Always approve <b>{{actions}}</b> for <b>{{agent}}</b>"
+  },
+  "rightHand.action.approve_always_off": {
+    "value": "Ask again before <b>{{actions}}</b> for <b>{{agent}}</b>"
   },
   "rightHand.action.invite_people": {
     "value": "Invite <b>{{emails}}</b> to the workspace."
@@ -11709,6 +11727,9 @@
   },
   "agentActions.workspace.changed_approve_always": {
     "value": "<b>{{agent}}</b> does <b>{{actions}}</b> without asking"
+  },
+  "agentActions.workspace.changed_approve_always_off": {
+    "value": "<b>{{agent}}</b> asks again before <b>{{actions}}</b>"
   },
   "agentActions.workspace.changed_invite_people": {
     "value": "Invited <b>{{invited}}</b> to the workspace"
@@ -29231,6 +29252,15 @@
   "aiHub.order.fallbackHint": {
     "value": "Off: agents wait for the first plan to renew. On: they go on with the workspace's API key, which is paid per use. A mission never does."
   },
+  "aiHub.credits.label": {
+    "value": "Use ChatGPT credits after the limit"
+  },
+  "aiHub.credits.hint": {
+    "value": "When the plan's Codex limit is used up, agents keep working on its ChatGPT credits. If Automatic Reload is on in ChatGPT, this may charge the card on file. Off: they wait for the limit to reset."
+  },
+  "aiHub.credits.ownerOnly": {
+    "value": "Only the person who connected it can change this."
+  },
   "aiHub.detail.limits": {
     "value": "Limits"
   },
@@ -29847,6 +29877,21 @@
   },
   "aiAccounts.usage.limitedUntil": {
     "value": "At the limit until {{when}}"
+  },
+  "aiAccounts.usage.paid.credits": {
+    "value": "Using credits"
+  },
+  "aiAccounts.usage.paid.extra": {
+    "value": "Using extra usage"
+  },
+  "aiAccounts.usage.credits.name": {
+    "value": "Credits"
+  },
+  "aiAccounts.usage.credits.unlimited": {
+    "value": "Unlimited"
+  },
+  "aiAccounts.usage.credits.some": {
+    "value": "Available"
   },
   "aiAccounts.usage.updated": {
     "value": "Updated {{ago}}"
@@ -37544,15 +37589,6 @@
   "connectors.noToolsNow": {
     "value": "No tools right now"
   },
-  "connectors.notReviewed": {
-    "value": "Waiting for review"
-  },
-  "connectors.toReview": {
-    "value": {
-      "one": "{{count}} new tool to review",
-      "other": "{{count}} new tools to review"
-    }
-  },
   "connectors.usedBy": {
     "value": {
       "one": "{{count}} of {{total}} agents",
@@ -37561,12 +37597,6 @@
   },
   "connectors.usedByNone": {
     "value": "No agents yet"
-  },
-  "connectors.review": {
-    "value": "Review"
-  },
-  "connectors.reviewName": {
-    "value": "Review {{name}}"
   },
   "connectors.who": {
     "value": "Who uses it"
@@ -40576,8 +40606,8 @@
   },
   "toolReview.lead": {
     "value": {
-      "one": "We sorted the {{count}} tool of {{name}}. Check only what needs you.",
-      "other": "We sorted the {{count}} tools of {{name}}. Check only what needs you."
+      "one": "We sorted the {{count}} tool of {{name}}. What we couldn't tell asks for your approval.",
+      "other": "We sorted the {{count}} tools of {{name}}. What we couldn't tell asks for your approval."
     }
   },
   "toolReview.catalogLead": {
@@ -40607,32 +40637,14 @@
   "toolReview.refresh": {
     "value": "Look for new tools"
   },
-  "toolReview.decideTitle": {
-    "value": "Need your decision · {{count}}"
+  "toolReview.new": {
+    "value": "New"
   },
-  "toolReview.decideHelp": {
-    "value": "Their names don't say what they do. Confirm the suggestion or pick another."
-  },
-  "toolReview.acceptAll": {
-    "value": "Accept the suggestions"
-  },
-  "toolReview.accepted": {
+  "toolReview.newCount": {
     "value": {
-      "one": "{{count}} suggestion accepted",
-      "other": "{{count}} suggestions accepted"
+      "one": "{{count}} new",
+      "other": "{{count}} new"
     }
-  },
-  "toolReview.suggestion": {
-    "value": "Suggestion: <b>{{level}}</b> ({{reason}})"
-  },
-  "toolReview.ok": {
-    "value": "OK"
-  },
-  "toolReview.confirm": {
-    "value": "Confirm {{name}}"
-  },
-  "toolReview.moved": {
-    "value": "“{{name}}” moved to {{subject}}"
   },
   "toolReview.levelOf": {
     "value": "Level of {{name}}"
@@ -40675,18 +40687,6 @@
   },
   "toolReview.help.off": {
     "value": "Off: agents don't get it"
-  },
-  "toolReview.one.read": {
-    "value": "only looks"
-  },
-  "toolReview.one.write": {
-    "value": "changes things"
-  },
-  "toolReview.one.approval": {
-    "value": "asks for approval"
-  },
-  "toolReview.one.off": {
-    "value": "off"
   },
   "toolReview.many.read": {
     "value": {
@@ -40746,22 +40746,10 @@
     "value": "{{hits}} of {{count}} tools"
   },
   "toolReview.doneTitle": {
-    "value": "Done. All reviewed."
+    "value": "Done. It's already working."
   },
   "toolReview.doneSub": {
     "value": "The agent knows what it can do on its own in {{name}}."
-  },
-  "toolReview.review": {
-    "value": {
-      "one": "Review the suggestion",
-      "other": "Review the {{count}} suggestions"
-    }
-  },
-  "toolReview.missing": {
-    "value": {
-      "one": "{{count}} decision left. If you continue, the suggestion applies.",
-      "other": "{{count}} decisions left. If you continue, the suggestions apply."
-    }
   },
   "toolReview.later": {
     "value": "You can change all of this later."
@@ -41161,9 +41149,6 @@
   },
   "connectFlow.done.everyone": {
     "value": "Every agent can use it."
-  },
-  "connectFlow.done.waiting": {
-    "value": "Agents get the tools only when you continue, at the levels we suggest."
   },
   "connectFlow.done.asks": {
     "value": {
@@ -42766,6 +42751,9 @@
   },
   "errors.surface.digitsNeeded": {
     "value": "Type the two digits the chat app shows you, then confirm."
+  },
+  "errors.surface.digitsShared": {
+    "value": "Another request was waiting with the same digits, so the requests were canceled. Ask again from the chat app, or make a code here."
   },
   "errors.wallpaper.notYours": {
     "value": "That photo isn't yours."
@@ -49246,6 +49234,9 @@
   "settings.kinds.image": {
     "value": "Images"
   },
+  "settings.kinds.video": {
+    "value": "Videos"
+  },
   "settings.usageCalls": {
     "value": {
       "one": "{{count}} call",
@@ -51141,6 +51132,9 @@
   "chat.work.step.creatingImage": {
     "value": "Made an image"
   },
+  "chat.work.step.creatingVideo": {
+    "value": "Started a video"
+  },
   "chat.work.step.exportingFile": {
     "value": "Saved a file to the Drive"
   },
@@ -51509,6 +51503,9 @@
   },
   "chat.activity.creatingImage": {
     "value": "making an image"
+  },
+  "chat.activity.creatingVideo": {
+    "value": "starting a video"
   },
   "chat.activity.exportingFile": {
     "value": "saving a file to Drive"
@@ -52113,6 +52110,9 @@
   "chat.body.budget_wait": {
     "value": "My budget for the month ran out. I'll go on {{when}}, or sooner if an admin raises it."
   },
+  "chat.body.usage_credits_ended": {
+    "value": "The {{plan}} credits ran out too."
+  },
   "chat.body.usage_wait_canceled": {
     "value": "Canceled. It won't run when the limit is back."
   },
@@ -52613,6 +52613,12 @@
   },
   "builtinTools.generate_image.description": {
     "value": "Makes images with the workspace's image AI, in the conversation or on a canvas. Paid from its budget."
+  },
+  "builtinTools.generate_video.label": {
+    "value": "Generate videos"
+  },
+  "builtinTools.generate_video.description": {
+    "value": "Makes short video clips with the workspace's video AI, posted in the conversation. Paid from its budget."
   },
   "builtinTools.list_issues.label": {
     "value": "View tasks"
@@ -56116,6 +56122,12 @@
   },
   "widgets.failure.resolve": {
     "value": "Resolve"
+  },
+  "widgets.failure.said": {
+    "value": "I couldn't update this"
+  },
+  "widgets.failure.saidNoAi": {
+    "value": "I need an AI to update this"
   },
   "widgets.failure.agent_reported": {
     "value": "{{detail}}"

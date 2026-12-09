@@ -3598,7 +3598,12 @@
       "look": "Aussehen",
       "group": "Abteilung",
       "reports_to": "Berichtet an",
-      "skill": "Skill {{name}}"
+      "skill": "Skill {{name}}",
+      "handle": "Im Chat",
+      "owner_role": "Verantwortlich",
+      "editors": "Wer bearbeiten darf",
+      "media_replies": "GIFs und Sticker",
+      "learns_skills": "Lernt selbstständig"
     },
     "value": {
       "lookDefault": "Das Standardaussehen",
@@ -3713,6 +3718,7 @@
       "set_agent_approvals_level": "Freigaben von <b>{{agent}}</b> auf <b>{{level}}</b> setzen",
       "set_agent_approvals_level_workspace": "<b>{{agent}}</b> wieder den Freigaben des Workspace folgen lassen",
       "approve_always": "<b>{{actions}}</b> für <b>{{agent}}</b> immer freigeben",
+      "approve_always_off": "Vor <b>{{actions}}</b> für <b>{{agent}}</b> wieder fragen",
       "invite_people": "<b>{{emails}}</b> in den Workspace einladen.",
       "invite_roles_one": "Mit der Rolle {{roles}}.",
       "invite_roles_other": "Mit den Rollen {{roles}}.",
@@ -4791,6 +4797,7 @@
       "changed_set_agent_approvals_level": "Freigaben von <b>{{agent}}</b> auf <b>{{level}}</b> gesetzt",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> folgt wieder den Freigaben des Workspace",
       "changed_approve_always": "<b>{{agent}}</b> macht <b>{{actions}}</b> ohne zu fragen",
+      "changed_approve_always_off": "<b>{{agent}}</b> fragt vor <b>{{actions}}</b> wieder nach",
       "changed_invite_people": "<b>{{invited}}</b> in den Workspace eingeladen",
       "changed_remove_ai_key": "API-Schlüssel <b>{{name}}</b> gelöscht",
       "changed_track_kpi": "Deine Wochenkarte beginnt jetzt mit <b>{{names}}</b>",
@@ -12013,6 +12020,11 @@
       "fallback": "Mit dem API-Schlüssel weitermachen, wenn alle Abos am Limit sind",
       "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie."
     },
+    "credits": {
+      "label": "ChatGPT-Guthaben nach dem Limit nutzen",
+      "hint": "Wenn das Codex-Limit des Abos aufgebraucht ist, arbeiten die Agenten mit dem ChatGPT-Guthaben weiter. Ist Automatic Reload in ChatGPT aktiviert, kann das die hinterlegte Karte belasten. Aus: Sie warten, bis sich das Limit erneuert.",
+      "ownerOnly": "Nur die Person, die es verbunden hat, kann das ändern."
+    },
     "detail": {
       "limits": "Limits",
       "noLimits": "Noch keine Limits gelesen.",
@@ -12261,6 +12273,15 @@
       "almost": "Fast am Limit",
       "limited": "Am Limit",
       "limitedUntil": "Am Limit bis {{when}}",
+      "paid": {
+        "credits": "Guthaben wird genutzt",
+        "extra": "Zusatznutzung läuft"
+      },
+      "credits": {
+        "name": "Guthaben",
+        "unlimited": "Unbegrenzt",
+        "some": "Verfügbar"
+      },
       "updated": "Aktualisiert {{ago}}",
       "ago": "aktualisiert {{ago}}",
       "stale": "alte Zahlen, aktualisiert {{ago}}",
@@ -15482,14 +15503,9 @@
     "toolsCount_other": "{{count}} Tools",
     "active": "Aktiv",
     "noToolsNow": "Gerade keine Tools",
-    "notReviewed": "Wartet auf Prüfung",
-    "toReview_one": "{{count}} neues Tool zu prüfen",
-    "toReview_other": "{{count}} neue Tools zu prüfen",
     "usedBy_one": "{{count}} von {{total}} Agenten",
     "usedBy_other": "{{count}} von {{total}} Agenten",
     "usedByNone": "Noch keine Agenten",
-    "review": "Prüfen",
-    "reviewName": "{{name}} prüfen",
     "who": "Wer ihn nutzt",
     "whoName": "Wer {{name}} nutzt",
     "tools": "Tools",
@@ -16510,8 +16526,8 @@
   },
   "toolReview": {
     "title": "Prüfe, was der Agent selbst tun darf",
-    "lead_one": "Wir haben das {{count}} Tool von {{name}} eingeordnet. Prüfe nur, was dich braucht.",
-    "lead_other": "Wir haben die {{count}} Tools von {{name}} eingeordnet. Prüfe nur, was dich braucht.",
+    "lead_one": "Wir haben das {{count}} Tool von {{name}} eingeordnet. Was wir nicht erkennen konnten, fragt nach deiner Freigabe.",
+    "lead_other": "Wir haben die {{count}} Tools von {{name}} eingeordnet. Was wir nicht erkennen konnten, fragt nach deiner Freigabe.",
     "catalogLead": "Die Tools von {{name}}, die Agenten bekommen können. Alles Sensible fragt immer nach Freigabe.",
     "all_one": "Das {{count}} Tool, nach Thema",
     "all_other": "Alle {{count}} Tools, nach Thema",
@@ -16521,15 +16537,9 @@
     "noTools": "Der Server hat keine Tools angeboten.",
     "unreadable": "Die Tools des Connectors konnten nicht gelesen werden: {{reason}}",
     "refresh": "Nach neuen Tools suchen",
-    "decideTitle": "Brauchen deine Entscheidung · {{count}}",
-    "decideHelp": "Ihre Namen verraten nicht, was sie tun. Bestätige den Vorschlag oder wähle etwas anderes.",
-    "acceptAll": "Vorschläge annehmen",
-    "accepted_one": "{{count}} Vorschlag angenommen",
-    "accepted_other": "{{count}} Vorschläge angenommen",
-    "suggestion": "Vorschlag: <b>{{level}}</b> ({{reason}})",
-    "ok": "OK",
-    "confirm": "{{name}} bestätigen",
-    "moved": "„{{name}}“ nach {{subject}} verschoben",
+    "new": "Neu",
+    "newCount_one": "{{count}} neues",
+    "newCount_other": "{{count}} neue",
     "levelOf": "Stufe von {{name}}",
     "otherSubject": "Sonstiges",
     "short": {
@@ -16549,12 +16559,6 @@
       "write": "Ändert Dinge: erstellt und bearbeitet ohne zu fragen",
       "approval": "Fragt nach deiner Freigabe: fragt zuerst im Chat",
       "off": "Aus: Agenten bekommen es nicht"
-    },
-    "one": {
-      "read": "schaut nur",
-      "write": "ändert Dinge",
-      "approval": "fragt nach Freigabe",
-      "off": "aus"
     },
     "many": {
       "read_one": "{{count}} schaut nur",
@@ -16579,12 +16583,8 @@
     "subjectCount_one": "{{count}} Tool",
     "subjectCount_other": "{{count}} Tools",
     "subjectHits": "{{hits}} von {{count}} Tools",
-    "doneTitle": "Fertig. Alles geprüft.",
+    "doneTitle": "Fertig. Es funktioniert schon.",
     "doneSub": "Der Agent weiß, was er in {{name}} selbst tun darf.",
-    "review_one": "Vorschlag prüfen",
-    "review_other": "Die {{count}} Vorschläge prüfen",
-    "missing_one": "{{count}} Entscheidung offen. Wenn du weitermachst, gilt der Vorschlag.",
-    "missing_other": "{{count}} Entscheidungen offen. Wenn du weitermachst, gelten die Vorschläge.",
     "later": "Du kannst das alles später ändern.",
     "sensitive": "Sensible Aktion: Sie kann nur nach Freigabe fragen oder aus sein.",
     "reason": {
@@ -16741,7 +16741,6 @@
     "done": {
       "title": "{{name}} verbunden",
       "everyone": "Jeder Agent kann ihn nutzen.",
-      "waiting": "Agenten bekommen die Tools erst, wenn du fortfährst, mit den Stufen, die wir vorschlagen.",
       "asks_one": "{{count}} Aktion fragt im Chat nach Freigabe.",
       "asks_other": "{{count}} Aktionen fragen im Chat nach Freigabe.",
       "adjust": "Anpassen",
@@ -17435,7 +17434,8 @@
       "undoGone": "Dieser Rückgängig-Link wurde schon benutzt oder ist abgelaufen. Heb die Verknüpfung stattdessen in deinen Benachrichtigungseinstellungen auf.",
       "codeGone": "Dieser Code ist falsch, schon benutzt oder nach 10 Minuten abgelaufen. Erstelle einen neuen Code und sende ihn noch einmal.",
       "digitsWrong": "Das waren nicht die richtigen Ziffern, deshalb wurde die Anfrage abgebrochen. Frag in der Chat-App noch einmal an oder erstelle hier einen Code.",
-      "digitsNeeded": "Gib die zwei Ziffern ein, die die Chat-App dir zeigt, und bestätige dann."
+      "digitsNeeded": "Gib die zwei Ziffern ein, die die Chat-App dir zeigt, und bestätige dann.",
+      "digitsShared": "Eine andere Anfrage wartete mit denselben Ziffern, deshalb wurden die Anfragen abgebrochen. Frag in der Chat-App noch einmal an oder erstelle hier einen Code."
     },
     "wallpaper": {
       "notYours": "Dieses Foto gehört nicht dir.",
@@ -19998,7 +19998,8 @@
       "router": "Router",
       "embedding": "Suche",
       "summary": "Zusammenfassungen",
-      "image": "Bilder"
+      "image": "Bilder",
+      "video": "Videos"
     },
     "usageCalls_one": "{{count}} Aufruf",
     "usageCalls_other": "{{count}} Aufrufe",
@@ -20789,6 +20790,7 @@
         "browsing": "Den Browser genutzt",
         "pcFiles": "An den Dateien auf dem PC gearbeitet",
         "creatingImage": "Ein Bild erstellt",
+        "creatingVideo": "Ein Video gestartet",
         "exportingFile": "Eine Datei in Drive gespeichert",
         "importingFile": "Eine Datei aus Drive geholt",
         "runningSkillScript": "Ein Skript des Skills {{app}} ausgeführt",
@@ -20915,6 +20917,7 @@
       "browsing": "Nutzen des Browsers",
       "pcFiles": "Arbeiten mit den Dateien des PCs",
       "creatingImage": "Erstellen eines Bildes",
+      "creatingVideo": "Starten eines Videos",
       "exportingFile": "Speichern einer Datei in Drive",
       "importingFile": "Holen einer Datei aus Drive",
       "runningSkillScript": "Ausführen eines Skripts des Skills {{app}}",
@@ -21124,6 +21127,7 @@
       "plan_model_off_wait": "OpenCode hat {{model}} mit diesem Schlüssel abgelehnt: Das Modell oder das Konto ist dort ausgeschaltet. Schalte es in OpenCode ein oder wechsle das Modell von {{agent}}.",
       "plan_inactive_wait": "OpenCode Go ist im OpenCode-Konto dieses Schlüssels nicht aktiv, daher antwortet keines seiner Modelle. Prüfe das Go-Abo in OpenCode, oder verbinde einen Schlüssel des Kontos, das Go hat.",
       "budget_wait": "Mein Monatsbudget ist aufgebraucht. Ich mache {{when}} weiter, oder früher, wenn ein Admin es erhöht.",
+      "usage_credits_ended": "Das {{plan}}-Guthaben ist auch aufgebraucht.",
       "usage_wait_canceled": "Abgebrochen. Es läuft nicht, wenn das Limit zurückgesetzt ist.",
       "usage_wait_archived": "Es läuft nicht: Der Agent wurde archiviert.",
       "usage_wait_closed_solved": "Ich habe nicht geantwortet: {{name}} hat sich schon darum gekümmert.",
@@ -21367,6 +21371,10 @@
     "generate_image": {
       "label": "Bilder erstellen",
       "description": "Erstellt Bilder mit der Bild-KI des Workspace, in der Unterhaltung oder auf einem Whiteboard. Wird aus seinem Budget bezahlt."
+    },
+    "generate_video": {
+      "label": "Videos erstellen",
+      "description": "Erstellt kurze Videoclips mit der Video-KI des Workspace, gepostet in der Unterhaltung. Wird aus seinem Budget bezahlt."
     },
     "list_issues": {
       "label": "Aufgaben ansehen",
@@ -22933,6 +22941,8 @@
     },
     "failure": {
       "resolve": "Beheben",
+      "said": "Ich konnte das nicht aktualisieren",
+      "saidNoAi": "Ich brauche eine KI, um das zu aktualisieren",
       "agent_reported": "{{detail}}",
       "no_update": "Die letzte Aktualisierung endete ohne Daten.",
       "error": "Die letzte Aktualisierung ist fehlgeschlagen.",

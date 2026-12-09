@@ -3453,7 +3453,12 @@
       "look": "見た目",
       "group": "部署",
       "reports_to": "報告先",
-      "skill": "スキル「{{name}}」"
+      "skill": "スキル「{{name}}」",
+      "handle": "チャットでの名前",
+      "owner_role": "責任者",
+      "editors": "編集できる人",
+      "media_replies": "GIFとステッカー",
+      "learns_skills": "自分で覚える"
     },
     "value": {
       "lookDefault": "標準の見た目",
@@ -3562,6 +3567,7 @@
       "set_agent_approvals_level": "<b>{{agent}}</b>の承認を<b>{{level}}</b>にする",
       "set_agent_approvals_level_workspace": "<b>{{agent}}</b>をワークスペースの承認に従わせる",
       "approve_always": "<b>{{agent}}</b>の<b>{{actions}}</b>を常に承認",
+      "approve_always_off": "<b>{{agent}}</b>の<b>{{actions}}</b>の前に再び承認を求める",
       "invite_people": "<b>{{emails}}</b>をワークスペースに招待します。",
       "invite_roles_other": "{{roles}}のロールで招待します。",
       "invite_people_sent_other": "<b>{{emails}}</b>に招待を送信しました。",
@@ -4592,6 +4598,7 @@
       "changed_set_agent_approvals_level": "<b>{{agent}}</b>の承認を<b>{{level}}</b>にしました",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b>は再びワークスペースの承認に従います",
       "changed_approve_always": "<b>{{agent}}</b>は<b>{{actions}}</b>を確認なしで実行します",
+      "changed_approve_always_off": "<b>{{agent}}</b>は<b>{{actions}}</b>の前に再び確認します",
       "changed_invite_people": "<b>{{invited}}</b>をワークスペースに招待しました",
       "changed_remove_ai_key": "APIキー<b>{{name}}</b>を削除しました",
       "changed_track_kpi": "週次カードの冒頭に<b>{{names}}</b>を表示するようにしました",
@@ -11522,6 +11529,11 @@
       "fallback": "すべてのプランが上限に達したらAPIキーで続ける",
       "fallbackHint": "オフ: エージェントは最初のプランの更新を待ちます。オン: 従量課金のワークスペースのAPIキーで続けます。ミッションでは続けません。"
     },
+    "credits": {
+      "label": "上限後にChatGPTクレジットを使う",
+      "hint": "プランのCodexの上限に達すると、エージェントはChatGPTクレジットで作業を続けます。ChatGPTでAutomatic Reloadがオンの場合、登録済みのカードに請求されることがあります。オフ: 上限のリセットを待ちます。",
+      "ownerOnly": "接続した人だけが変更できます。"
+    },
     "detail": {
       "limits": "上限",
       "noLimits": "上限はまだ読み取られていません。",
@@ -11756,6 +11768,15 @@
       "almost": "まもなく上限",
       "limited": "上限に達しました",
       "limitedUntil": "{{when}}まで上限に達しています",
+      "paid": {
+        "credits": "クレジットを使用中",
+        "extra": "追加使用量を使用中"
+      },
+      "credits": {
+        "name": "クレジット",
+        "unlimited": "無制限",
+        "some": "残りあり"
+      },
       "updated": "{{ago}}に更新",
       "ago": "{{ago}}に更新",
       "stale": "古い数値・{{ago}}に更新",
@@ -14872,12 +14893,8 @@
     "toolsCount_other": "{{count}}個のツール",
     "active": "有効",
     "noToolsNow": "今はツールなし",
-    "notReviewed": "確認待ち",
-    "toReview_other": "確認が必要な新しいツールが{{count}}個",
     "usedBy_other": "{{total}}体中{{count}}体のエージェント",
     "usedByNone": "エージェントはまだいません",
-    "review": "確認",
-    "reviewName": "{{name}}を確認",
     "who": "使う人",
     "whoName": "{{name}}を使う人",
     "tools": "ツール",
@@ -15896,7 +15913,7 @@
   },
   "toolReview": {
     "title": "エージェントが自分でできることを確認",
-    "lead_other": "{{name}}の{{count}}個のツールを分類しました。あなたの判断が必要なものだけ確認してください。",
+    "lead_other": "{{name}}の{{count}}個のツールを分類しました。判断できなかったものは、あなたの承認を求めます。",
     "catalogLead": "エージェントが使える{{name}}のツール。重要なものは必ず承認を求めます。",
     "all_other": "{{count}}個のツールすべて（分野別）",
     "search": "ツールを検索",
@@ -15905,14 +15922,8 @@
     "noTools": "サーバーからツールが提供されませんでした。",
     "unreadable": "コネクタのツールを読み込めませんでした: {{reason}}",
     "refresh": "新しいツールを探す",
-    "decideTitle": "あなたの判断が必要 · {{count}}",
-    "decideHelp": "名前だけでは何をするかわかりません。提案を確認するか、別のものを選んでください。",
-    "acceptAll": "提案を承認",
-    "accepted_other": "{{count}}件の提案を承認しました",
-    "suggestion": "提案: <b>{{level}}</b>（{{reason}}）",
-    "ok": "OK",
-    "confirm": "{{name}}を確認",
-    "moved": "「{{name}}」を{{subject}}に移動しました",
+    "new": "新規",
+    "newCount_other": "新規{{count}}個",
     "levelOf": "{{name}}のレベル",
     "otherSubject": "その他",
     "short": {
@@ -15933,12 +15944,6 @@
       "approval": "あなたの承認を求める: 先にチャットで確認します",
       "off": "オフ: エージェントは使えません"
     },
-    "one": {
-      "read": "閲覧のみ",
-      "write": "変更する",
-      "approval": "承認を求める",
-      "off": "オフ"
-    },
     "many": {
       "read_other": "{{count}}個が閲覧のみ",
       "write_other": "{{count}}個が変更する",
@@ -15953,10 +15958,8 @@
     },
     "subjectCount_other": "{{count}}個のツール",
     "subjectHits": "{{count}}個中{{hits}}個のツール",
-    "doneTitle": "完了しました。すべて確認済みです。",
+    "doneTitle": "完了しました。もう使えます。",
     "doneSub": "エージェントは{{name}}で自分ができることを把握しました。",
-    "review_other": "{{count}}件の提案を確認",
-    "missing_other": "残りの判断は{{count}}件です。続けると提案が適用されます。",
     "later": "これらはすべてあとから変更できます。",
     "sensitive": "重要な操作: 承認を求めるか、オフにするかのどちらかです。",
     "reason": {
@@ -16107,7 +16110,6 @@
     "done": {
       "title": "{{name}}を接続しました",
       "everyone": "すべてのエージェントが使えます。",
-      "waiting": "続けると、提案したレベルでエージェントがツールを使えるようになります。それまでは使えません。",
       "asks_other": "{{count}}件の操作は、チャットで承認を求めます。",
       "adjust": "調整",
       "ok": "完了"
@@ -16782,7 +16784,8 @@
       "undoGone": "この取り消しリンクは使用済みか、期限切れです。通知の設定から連携を解除してください。",
       "codeGone": "このコードは間違っているか、使用済みか、10分で期限切れになりました。新しいコードを作って、もう一度送ってください。",
       "digitsWrong": "数字が正しくなかったため、依頼は取り消されました。チャットアプリからもう一度依頼するか、ここでコードを作成してください。",
-      "digitsNeeded": "チャットアプリに表示された2桁の数字を入力してから、確認してください。"
+      "digitsNeeded": "チャットアプリに表示された2桁の数字を入力してから、確認してください。",
+      "digitsShared": "同じ数字の依頼がほかにも待っていたため、依頼は取り消されました。チャットアプリからもう一度依頼するか、ここでコードを作成してください。"
     },
     "wallpaper": {
       "notYours": "その写真はあなたのものではありません。",
@@ -19311,7 +19314,8 @@
       "router": "ルーター",
       "embedding": "検索",
       "summary": "要約",
-      "image": "画像"
+      "image": "画像",
+      "video": "動画"
     },
     "usageCalls_other": "{{count}}回の呼び出し",
     "usageHidden": "ワークスペースの使用量は管理者だけが閲覧できます。",
@@ -20083,6 +20087,7 @@
         "browsing": "ブラウザを使いました",
         "pcFiles": "PCのファイルで作業しました",
         "creatingImage": "画像を作成しました",
+        "creatingVideo": "動画の作成を開始しました",
         "exportingFile": "Driveにファイルを保存しました",
         "importingFile": "Driveからファイルを取り込みました",
         "runningSkillScript": "スキル{{app}}のスクリプトを実行しました",
@@ -20209,6 +20214,7 @@
       "browsing": "ブラウザを使用中",
       "pcFiles": "PCのファイルで作業中",
       "creatingImage": "画像を作成中",
+      "creatingVideo": "動画を開始中",
       "exportingFile": "Driveにファイルを保存中",
       "importingFile": "Driveからファイルを取り込み中",
       "runningSkillScript": "スキル{{app}}のスクリプトを実行中",
@@ -20417,6 +20423,7 @@
       "plan_model_off_wait": "OpenCodeがこのキーでの{{model}}を拒否しました。モデルかアカウントがOpenCodeでオフになっています。OpenCodeでオンにするか、{{agent}}のモデルを変えてください。",
       "plan_inactive_wait": "このキーのOpenCodeアカウントでOpenCode Goが有効になっていないため、どのモデルも応答しません。OpenCodeでGoのサブスクリプションを確認するか、Goがあるアカウントのキーを接続してください。",
       "budget_wait": "今月の予算を使い切りました。{{when}}に再開します。管理者が予算を引き上げればもっと早く再開します。",
+      "usage_credits_ended": "{{plan}}のクレジットもなくなりました。",
       "usage_wait_canceled": "キャンセルしました。上限がリセットされても実行されません。",
       "usage_wait_archived": "実行されません。エージェントがアーカイブされました。",
       "usage_wait_closed_solved": "返信しませんでした。{{name}}がすでに対応済みです。",
@@ -20657,6 +20664,10 @@
     "generate_image": {
       "label": "画像を生成",
       "description": "ワークスペースの画像AIで、会話やキャンバスに画像を作成します。費用はその予算から支払われます。"
+    },
+    "generate_video": {
+      "label": "動画を生成",
+      "description": "ワークスペースの動画AIで短い動画クリップを作成し、会話に投稿します。費用はその予算から支払われます。"
     },
     "list_issues": {
       "label": "タスクを見る",
@@ -22189,6 +22200,8 @@
     },
     "failure": {
       "resolve": "解決",
+      "said": "更新できませんでした",
+      "saidNoAi": "更新するにはAIが必要です",
       "agent_reported": "{{detail}}",
       "no_update": "前回の更新はデータなしで終わりました。",
       "error": "前回の更新に失敗しました。",

@@ -3586,7 +3586,12 @@
       "look": "Görünüm",
       "group": "Departman",
       "reports_to": "Rapor verdiği",
-      "skill": "{{name}} becerisi"
+      "skill": "{{name}} becerisi",
+      "handle": "Sohbette",
+      "owner_role": "Sorumlu",
+      "editors": "Kimler düzenleyebilir",
+      "media_replies": "GIF'ler ve çıkartmalar",
+      "learns_skills": "Kendi kendine öğrenir"
     },
     "value": {
       "lookDefault": "Varsayılan görünüm",
@@ -3701,6 +3706,7 @@
       "set_agent_approvals_level": "<b>{{agent}}</b> onaylarını <b>{{level}}</b> yap",
       "set_agent_approvals_level_workspace": "<b>{{agent}}</b> workspace onaylarına uysun",
       "approve_always": "<b>{{agent}}</b> için <b>{{actions}}</b> her zaman onayla",
+      "approve_always_off": "<b>{{agent}}</b> için <b>{{actions}}</b> öncesinde yeniden onay iste",
       "invite_people": "Çalışma alanına davet et: <b>{{emails}}</b>.",
       "invite_roles_one": "{{roles}} rolüyle.",
       "invite_roles_other": "{{roles}} rolleriyle.",
@@ -4761,6 +4767,7 @@
       "changed_set_agent_approvals_level": "<b>{{agent}}</b> onaylarını <b>{{level}}</b> yaptım",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> yeniden workspace onaylarına uyuyor",
       "changed_approve_always": "<b>{{agent}}</b>, <b>{{actions}}</b> işlemini sormadan yapıyor",
+      "changed_approve_always_off": "<b>{{agent}}</b>, <b>{{actions}}</b> öncesinde yeniden onay istiyor",
       "changed_invite_people": "Çalışma alanına davet ettim: <b>{{invited}}</b>",
       "changed_remove_ai_key": "<b>{{name}}</b> API anahtarını sildim",
       "changed_track_kpi": "Haftalık kartınız artık <b>{{names}}</b> ile başlıyor",
@@ -11942,6 +11949,11 @@
       "fallback": "Tüm planlar sınıra gelince API anahtarıyla devam et",
       "fallbackHint": "Kapalı: ajanlar ilk planın yenilenmesini bekler. Açık: kullanım başına ödenen çalışma alanı API anahtarıyla devam ederler. Bir görev asla devam etmez."
     },
+    "credits": {
+      "label": "Limitten sonra ChatGPT kredilerini kullan",
+      "hint": "Planın Codex limiti dolduğunda ajanlar ChatGPT kredileriyle çalışmaya devam eder. ChatGPT'de Automatic Reload açıksa kayıtlı karttan ödeme alınabilir. Kapalı: limitin yenilenmesini beklerler.",
+      "ownerOnly": "Bunu yalnızca bağlayan kişi değiştirebilir."
+    },
     "detail": {
       "limits": "Sınırlar",
       "noLimits": "Sınırlar henüz okunmadı.",
@@ -12189,6 +12201,15 @@
       "almost": "Sınıra yakın",
       "limited": "Sınırda",
       "limitedUntil": "Sınırda · bitiş: {{when}}",
+      "paid": {
+        "credits": "Krediler kullanılıyor",
+        "extra": "Ek kullanım sürüyor"
+      },
+      "credits": {
+        "name": "Krediler",
+        "unlimited": "Sınırsız",
+        "some": "Var"
+      },
       "updated": "Güncellendi: {{ago}}",
       "ago": "güncellendi: {{ago}}",
       "stale": "eski veriler, güncellendi: {{ago}}",
@@ -15402,14 +15423,9 @@
     "toolsCount_other": "{{count}} araç",
     "active": "Etkin",
     "noToolsNow": "Şu an araç yok",
-    "notReviewed": "İnceleme bekliyor",
-    "toReview_one": "İncelenecek {{count}} yeni araç",
-    "toReview_other": "İncelenecek {{count}} yeni araç",
     "usedBy_one": "{{total}} ajandan {{count}} tanesi",
     "usedBy_other": "{{total}} ajandan {{count}} tanesi",
     "usedByNone": "Henüz ajan yok",
-    "review": "İncele",
-    "reviewName": "İncele: {{name}}",
     "who": "Kim kullanır",
     "whoName": "{{name}} kimler kullanır",
     "tools": "Araçlar",
@@ -16430,8 +16446,8 @@
   },
   "toolReview": {
     "title": "Ajanın kendi başına neler yapabileceğini inceleyin",
-    "lead_one": "{{name}} içindeki {{count}} aracı sınıflandırdık. Yalnızca size ihtiyaç duyanları kontrol edin.",
-    "lead_other": "{{name}} içindeki {{count}} aracı sınıflandırdık. Yalnızca size ihtiyaç duyanları kontrol edin.",
+    "lead_one": "{{name}} içindeki {{count}} aracı sınıflandırdık. Emin olamadıklarımız sizden onay ister.",
+    "lead_other": "{{name}} içindeki {{count}} aracı sınıflandırdık. Emin olamadıklarımız sizden onay ister.",
     "catalogLead": "Ajanların alabileceği {{name}} araçları. Hassas olan her şey her zaman onay ister.",
     "all_one": "{{count}} araç, konuya göre",
     "all_other": "{{count}} aracın tümü, konuya göre",
@@ -16441,15 +16457,9 @@
     "noTools": "Sunucu hiç araç sunmadı.",
     "unreadable": "Bağlayıcının araçları okunamadı: {{reason}}",
     "refresh": "Yeni araçları ara",
-    "decideTitle": "Kararınız gerekiyor · {{count}}",
-    "decideHelp": "Adları ne yaptıklarını söylemiyor. Öneriyi onaylayın ya da başka birini seçin.",
-    "acceptAll": "Önerileri kabul et",
-    "accepted_one": "{{count}} öneri kabul edildi",
-    "accepted_other": "{{count}} öneri kabul edildi",
-    "suggestion": "Öneri: <b>{{level}}</b> ({{reason}})",
-    "ok": "Tamam",
-    "confirm": "{{name}} onayla",
-    "moved": "“{{name}}”, {{subject}} konusuna taşındı",
+    "new": "Yeni",
+    "newCount_one": "{{count}} yeni",
+    "newCount_other": "{{count}} yeni",
     "levelOf": "{{name}} düzeyi",
     "otherSubject": "Diğer",
     "short": {
@@ -16469,12 +16479,6 @@
       "write": "Bir şeyleri değiştirir: sormadan oluşturur ve düzenler",
       "approval": "Onayınızı ister: önce sohbette sorar",
       "off": "Kapalı: ajanlar bunu almaz"
-    },
-    "one": {
-      "read": "yalnızca bakar",
-      "write": "bir şeyleri değiştirir",
-      "approval": "onay ister",
-      "off": "kapalı"
     },
     "many": {
       "read_one": "{{count}} yalnızca bakar",
@@ -16499,12 +16503,8 @@
     "subjectCount_one": "{{count}} araç",
     "subjectCount_other": "{{count}} araç",
     "subjectHits": "{{count}} araçtan {{hits}} tanesi",
-    "doneTitle": "Bitti. Her şey incelendi.",
+    "doneTitle": "Bitti. Şimdiden çalışıyor.",
     "doneSub": "Ajan, {{name}} içinde kendi başına neler yapabileceğini biliyor.",
-    "review_one": "Öneriyi inceleyin",
-    "review_other": "{{count}} öneriyi inceleyin",
-    "missing_one": "{{count}} karar kaldı. Devam ederseniz öneri uygulanır.",
-    "missing_other": "{{count}} karar kaldı. Devam ederseniz öneriler uygulanır.",
     "later": "Bunların hepsini daha sonra değiştirebilirsiniz.",
     "sensitive": "Hassas eylem: yalnızca onay isteyebilir ya da kapalı olabilir.",
     "reason": {
@@ -16661,7 +16661,6 @@
     "done": {
       "title": "{{name}} bağlandı",
       "everyone": "Her ajan kullanabilir.",
-      "waiting": "Ajanlar araçları ancak siz devam ettiğinizde, önerdiğimiz seviyelerle alır.",
       "asks_one": "{{count}} işlem sohbette onay ister.",
       "asks_other": "{{count}} işlem sohbette onay ister.",
       "adjust": "Ayarla",
@@ -17355,7 +17354,8 @@
       "undoGone": "Bu geri alma bağlantısı zaten kullanılmış ya da süresi dolmuş. Bunun yerine bildirim ayarlarınızdan bağlantıyı kaldırın.",
       "codeGone": "Bu kod yanlış, kullanılmış ya da 10 dakika sonra süresi dolmuş. Yeni bir kod oluşturup tekrar gönderin.",
       "digitsWrong": "Rakamlar doğru değildi, bu yüzden istek iptal edildi. Sohbet uygulamasından yeniden isteyin ya da burada bir kod oluşturun.",
-      "digitsNeeded": "Sohbet uygulamasının gösterdiği iki rakamı yazın, sonra onaylayın."
+      "digitsNeeded": "Sohbet uygulamasının gösterdiği iki rakamı yazın, sonra onaylayın.",
+      "digitsShared": "Aynı rakamlarla bekleyen başka bir istek vardı, bu yüzden istekler iptal edildi. Sohbet uygulamasından yeniden isteyin ya da burada bir kod oluşturun."
     },
     "wallpaper": {
       "notYours": "Bu fotoğraf sizin değil.",
@@ -19918,7 +19918,8 @@
       "router": "Yönlendirici",
       "embedding": "Arama",
       "summary": "Özetler",
-      "image": "Görseller"
+      "image": "Görseller",
+      "video": "Videolar"
     },
     "usageCalls_one": "{{count}} çağrı",
     "usageCalls_other": "{{count}} çağrı",
@@ -20703,6 +20704,7 @@
         "browsing": "Tarayıcıyı kullandı",
         "pcFiles": "Bilgisayardaki dosyalarla çalıştı",
         "creatingImage": "Bir görsel oluşturdu",
+        "creatingVideo": "Bir video başlattı",
         "exportingFile": "Drive'a bir dosya kaydetti",
         "importingFile": "Drive'dan bir dosya getirdi",
         "runningSkillScript": "{{app}} becerisinin bir betiğini çalıştırdı",
@@ -20829,6 +20831,7 @@
       "browsing": "tarayıcıyı kullanıyor",
       "pcFiles": "bilgisayardaki dosyalarla çalışıyor",
       "creatingImage": "görsel oluşturuyor",
+      "creatingVideo": "video başlatıyor",
       "exportingFile": "Drive'a dosya kaydediyor",
       "importingFile": "Drive'dan dosya getiriyor",
       "runningSkillScript": "{{app}} becerisinden bir betik çalıştırıyor",
@@ -21038,6 +21041,7 @@
       "plan_model_off_wait": "OpenCode bu anahtarla {{model}} modelini reddetti: model ya da hesap orada kapalı. OpenCode'da açın veya {{agent}} adlı ajanın modelini değiştirin.",
       "plan_inactive_wait": "OpenCode Go bu anahtarın OpenCode hesabında etkin değil, bu yüzden modellerinin hiçbiri yanıt vermiyor. Go aboneliğini OpenCode'da kontrol edin veya Go'su olan hesabın anahtarını bağlayın.",
       "budget_wait": "Bu ayki bütçem bitti. {{when}} devam edeceğim, bir yönetici artırırsa daha erken.",
+      "usage_credits_ended": "{{plan}} kredileri de bitti.",
       "usage_wait_canceled": "İptal edildi. Sınır sıfırlanınca çalışmayacak.",
       "usage_wait_archived": "Çalışmayacak: ajan arşivlendi.",
       "usage_wait_closed_solved": "Yanıt vermedim: {{name}} bununla zaten ilgilendi.",
@@ -21281,6 +21285,10 @@
     "generate_image": {
       "label": "Görsel oluştur",
       "description": "Çalışma alanının görsel yapay zekasıyla sohbette veya bir tuvalde görseller oluşturur. Ajanın bütçesinden ödenir."
+    },
+    "generate_video": {
+      "label": "Video oluşturma",
+      "description": "Çalışma alanının video yapay zekasıyla kısa video klipler oluşturur ve sohbette paylaşır. Bütçesinden ödenir."
     },
     "list_issues": {
       "label": "Görevleri gör",
@@ -22847,6 +22855,8 @@
     },
     "failure": {
       "resolve": "Çöz",
+      "said": "Bunu güncelleyemedim",
+      "saidNoAi": "Bunu güncellemek için bir yapay zekaya ihtiyacım var",
       "agent_reported": "{{detail}}",
       "no_update": "Son güncelleme veri olmadan bitti.",
       "error": "Son güncelleme başarısız oldu.",

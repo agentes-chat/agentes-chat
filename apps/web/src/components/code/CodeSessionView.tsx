@@ -30,7 +30,6 @@ import {
   mayTakeFocus,
   Notice,
   Popover,
-  planLevel,
   planLine,
   ResizeHandle,
 } from "@agenteschat/ui";
@@ -405,7 +404,7 @@ function AgentStatus({ session }: { session: CodeSession }) {
           meter?.line ? (
             <span
               className="code-status__limit"
-              data-level={planLevel(meter.top?.used ?? 0, meter.state === "limited")}
+              data-level={meter.level}
               title={[meter.title, meter.alert].filter(Boolean).join(" · ")}
             >
               {meter.line}

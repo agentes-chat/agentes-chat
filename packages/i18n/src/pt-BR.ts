@@ -3843,6 +3843,11 @@ export const ptBR = {
       group: "Setor",
       reports_to: "Responde a",
       skill: "Skill {{name}}",
+      handle: "No chat",
+      owner_role: "Responsável",
+      editors: "Quem pode editar",
+      media_replies: "GIFs e figurinhas",
+      learns_skills: "Aprende sozinho",
     },
     value: {
       anAgent: "Um agente",
@@ -3968,6 +3973,7 @@ export const ptBR = {
       set_agent_approvals_level_workspace: "Fazer <b>{{agent}}</b> seguir as aprovações do workspace",
       /** "Aprovar sempre" from the conversation: `actions`, what it covers, as the approval card's button says it. */
       approve_always: "Aprovar sempre <b>{{actions}}</b> de <b>{{agent}}</b>",
+      approve_always_off: "Voltar a pedir aprovação antes de <b>{{actions}}</b> de <b>{{agent}}</b>",
       invite_people: "Convidar <b>{{emails}}</b> para o workspace.",
       /** Under it: the roles every address gets ("Vendas e Suporte"). `count`: how many roles. */
       invite_roles_one: "Com o cargo {{roles}}.",
@@ -5184,6 +5190,7 @@ export const ptBR = {
       changed_set_agent_approvals_level: "Mudei as aprovações de <b>{{agent}}</b> para <b>{{level}}</b>",
       changed_set_agent_approvals_level_workspace: "<b>{{agent}}</b> voltou a seguir as aprovações do workspace",
       changed_approve_always: "<b>{{agent}}</b> faz <b>{{actions}}</b> sem pedir aprovação",
+      changed_approve_always_off: "<b>{{agent}}</b> volta a pedir aprovação antes de <b>{{actions}}</b>",
       changed_invite_people: "Convidei <b>{{invited}}</b> para o workspace",
       changed_remove_ai_key: "Apaguei a chave de API <b>{{name}}</b>",
       changed_track_kpi: "Seu cartão semanal agora abre com <b>{{names}}</b>",
@@ -12681,6 +12688,12 @@ export const ptBR = {
       fallbackHint:
         "Desligado: os agentes esperam o primeiro plano renovar. Ligado: eles seguem com a chave de API do workspace, paga por uso. Uma missão nunca segue.",
     },
+    /** A ChatGPT plan's switch in its detail: go on into its credits once its Codex limit is used up (off by default). */
+    credits: {
+      label: "Usar créditos do ChatGPT após o limite",
+      hint: "Quando o limite do Codex do plano acabar, os agentes continuam trabalhando com os créditos do ChatGPT. Se o Automatic Reload estiver ligado no ChatGPT, isso pode cobrar no cartão cadastrado. Desligado: eles esperam o limite renovar.",
+      ownerOnly: "Só quem conectou pode mudar isso.",
+    },
     detail: {
       limits: "Limites",
       noLimits: "Os limites ainda não foram lidos.",
@@ -12980,6 +12993,17 @@ export const ptBR = {
       almost: "Quase no limite",
       limited: "No limite",
       limitedUntil: "No limite até {{when}}",
+      /** The plan's windows are full and its agents go on into what its owner pays there: ChatGPT's credits, Claude's extra usage. */
+      paid: {
+        credits: "Usando os créditos",
+        extra: "Usando o uso extra",
+      },
+      /** A ChatGPT plan's row of credits in its meter: how many are left, "Unlimited", or "Available" when only that is known. */
+      credits: {
+        name: "Créditos",
+        unlimited: "Ilimitados",
+        some: "Disponíveis",
+      },
       updated: "Atualizado {{ago}}",
       ago: "atualizado {{ago}}",
       stale: "números antigos, atualizados {{ago}}",
@@ -16250,14 +16274,9 @@ export const ptBR = {
     toolsCount_other: "{{count}} ferramentas",
     active: "Ativo",
     noToolsNow: "Sem ferramentas agora",
-    notReviewed: "Aguardando revisão",
-    toReview_one: "{{count}} ferramenta nova para revisar",
-    toReview_other: "{{count}} ferramentas novas para revisar",
     usedBy_one: "{{count}} de {{total}} agentes",
     usedBy_other: "{{count}} de {{total}} agentes",
     usedByNone: "Nenhum agente ainda",
-    review: "Revisar",
-    reviewName: "Revisar {{name}}",
     who: "Quem usa",
     whoName: "Quem usa {{name}}",
     tools: "Ferramentas",
@@ -17284,8 +17303,8 @@ export const ptBR = {
   },
   toolReview: {
     title: "Revise o que o agente pode fazer sozinho",
-    lead_one: "Classificamos a {{count}} ferramenta do {{name}}. Confira só o que precisa de você.",
-    lead_other: "Classificamos as {{count}} ferramentas do {{name}}. Confira só o que precisa de você.",
+    lead_one: "Classificamos a {{count}} ferramenta do {{name}}. O que não deu para saber pede sua aprovação.",
+    lead_other: "Classificamos as {{count}} ferramentas do {{name}}. O que não deu para saber pede sua aprovação.",
     catalogLead: "As ferramentas do {{name}} que os agentes podem receber. O que é sensível sempre pede aprovação.",
     all_one: "A {{count}} ferramenta, por assunto",
     all_other: "Todas as {{count}} ferramentas, por assunto",
@@ -17295,15 +17314,11 @@ export const ptBR = {
     noTools: "O servidor não ofereceu nenhuma ferramenta.",
     unreadable: "Não deu para ler as ferramentas do conector: {{reason}}",
     refresh: "Buscar ferramentas novas",
-    decideTitle: "Precisam da sua decisão · {{count}}",
-    decideHelp: "O nome não diz o que fazem. Confirme a sugestão ou escolha outra.",
-    acceptAll: "Aceitar as sugestões",
-    accepted_one: "{{count}} sugestão aceita",
-    accepted_other: "{{count}} sugestões aceitas",
-    suggestion: "Sugestão: <b>{{level}}</b> ({{reason}})",
-    ok: "OK",
-    confirm: "Confirmar {{name}}",
-    moved: "“{{name}}” foi para {{subject}}",
+    /** A tool whose level we weren't sure of and nobody set yet: it came in asking for approval. */
+    new: "Nova",
+    /** How many "Nova" tools a subject has, after its summary. */
+    newCount_one: "{{count}} nova",
+    newCount_other: "{{count}} novas",
     levelOf: "Nível de {{name}}",
     otherSubject: "Outras",
     short: { read: "Consulta", write: "Muda", approval: "Aprovação", off: "Desligada" },
@@ -17314,7 +17329,6 @@ export const ptBR = {
       approval: "Pede sua aprovação: pergunta no chat antes",
       off: "Desligada: os agentes não recebem",
     },
-    one: { read: "só consulta", write: "muda coisas", approval: "pede aprovação", off: "desligada" },
     many: {
       read_one: "{{count}} consulta",
       read_other: "{{count}} consultam",
@@ -17338,12 +17352,8 @@ export const ptBR = {
     subjectCount_one: "{{count}} ferramenta",
     subjectCount_other: "{{count}} ferramentas",
     subjectHits: "{{hits}} de {{count}} ferramentas",
-    doneTitle: "Pronto. Tudo revisado.",
+    doneTitle: "Pronto. Já está funcionando.",
     doneSub: "O agente já sabe o que pode fazer sozinho no {{name}}.",
-    review_one: "Rever a sugestão",
-    review_other: "Rever as {{count}} sugestões",
-    missing_one: "Falta {{count}} decisão. Se continuar, vale a sugestão.",
-    missing_other: "Faltam {{count}} decisões. Se continuar, valem as sugestões.",
     later: "Dá para mudar tudo isso depois.",
     sensitive: "Ação sensível: só pode pedir aprovação ou ficar desligada.",
     reason: {
@@ -17505,8 +17515,6 @@ export const ptBR = {
     done: {
       title: "{{name}} conectado",
       everyone: "Todos os agentes podem usar.",
-      /** A server by address whose tools no one gave a level yet: "Continuar" saves the ones we suggest. */
-      waiting: "Os agentes só recebem as ferramentas quando você continuar, nos níveis que sugerimos.",
       asks_one: "{{count}} ação pede aprovação no chat.",
       asks_other: "{{count}} ações pedem aprovação no chat.",
       adjust: "Ajustar",
@@ -18160,6 +18168,8 @@ export const ptBR = {
       digitsWrong:
         "Esses não eram os dígitos certos, então o pedido foi cancelado. Peça de novo pelo app de chat ou gere um código aqui.",
       digitsNeeded: "Digite os dois dígitos que o app de chat mostra e confirme.",
+      digitsShared:
+        "Outro pedido esperava com os mesmos dígitos, então os pedidos foram cancelados. Peça de novo pelo app de chat ou gere um código aqui.",
     },
     wallpaper: {
       notYours: "Essa foto não é sua.",
@@ -20877,7 +20887,14 @@ export const ptBR = {
     defaultBudgetHelp:
       "Agentes sem orçamento próprio usam este. O de cada agente muda na página dele. Admins veem valores e membros veem porcentagens.",
     usageTotal: "{{amount}} no total desde {{since}}",
-    kinds: { agent: "Agentes", router: "Roteador", embedding: "Busca", summary: "Resumos", image: "Imagens" },
+    kinds: {
+      agent: "Agentes",
+      router: "Roteador",
+      embedding: "Busca",
+      summary: "Resumos",
+      image: "Imagens",
+      video: "Vídeos",
+    },
     usageCalls_one: "{{count}} chamada",
     usageCalls_other: "{{count}} chamadas",
     usageHidden: "Só admins veem o uso do workspace.",
@@ -21772,6 +21789,7 @@ export const ptBR = {
         browsing: "Usou o navegador",
         pcFiles: "Mexeu nos arquivos do PC",
         creatingImage: "Criou uma imagem",
+        creatingVideo: "Começou um vídeo",
         exportingFile: "Salvou um arquivo no Drive",
         importingFile: "Trouxe um arquivo do Drive",
         runningSkillScript: "Rodou um script da skill {{app}}",
@@ -21898,6 +21916,7 @@ export const ptBR = {
       browsing: "usando o navegador",
       pcFiles: "mexendo nos arquivos do PC",
       creatingImage: "criando uma imagem",
+      creatingVideo: "começando um vídeo",
       exportingFile: "salvando um arquivo no Drive",
       importingFile: "trazendo um arquivo do Drive",
       runningSkillScript: "rodando um script da skill {{app}}",
@@ -22149,6 +22168,8 @@ export const ptBR = {
       plan_inactive_wait:
         "O OpenCode Go não está ativo na conta do OpenCode desta chave, então nenhum modelo dele responde. Confira a assinatura do Go no OpenCode, ou conecte uma chave da conta que tem o Go.",
       budget_wait: "Meu orçamento do mês acabou. Continuo {{when}}, ou antes se um admin aumentar o limite.",
+      /** After a note that the plan hit its limit and when it resets. */
+      usage_credits_ended: "Os créditos do {{plan}} também acabaram.",
       usage_wait_canceled: "Cancelado. Não vai rodar quando o limite voltar.",
       usage_wait_archived: "Não vai rodar: o agente foi arquivado.",
       usage_wait_closed_solved: "Não respondi: {{name}} já cuidou disso.",
@@ -22418,6 +22439,11 @@ export const ptBR = {
       label: "Gerar imagens",
       description:
         "Cria imagens com a IA de imagens do workspace, na conversa ou num quadro. Sai do orçamento do agente.",
+    },
+    generate_video: {
+      label: "Gerar vídeos",
+      description:
+        "Cria clipes curtos de vídeo com a IA de vídeo do workspace, postados na conversa. Sai do orçamento do agente.",
     },
     list_issues: {
       label: "Ver tarefas",
@@ -24210,6 +24236,9 @@ export const ptBR = {
     kindWords: { went: "{{pct}} seguiram", fewer: "menos", more: "mais" },
     failure: {
       resolve: "Resolver",
+      /** A failed widget's card, in its agent's balloon on one line (the reason is on the widget's screen). */
+      said: "Não consegui atualizar",
+      saidNoAi: "Preciso de uma IA para atualizar",
       agent_reported: "{{detail}}",
       no_update: "A última atualização terminou sem dados.",
       error: "A última atualização falhou.",

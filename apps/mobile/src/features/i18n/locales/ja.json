@@ -2142,8 +2142,6 @@
     "mcps": "MCP",
     "mcpsNone": "アドレスで接続したMCPサーバーがここに表示されます。",
     "addMcp": "MCPを追加",
-    "waitLine_other": "{{count}}個のツールがあなたの対応待ち",
-    "toolsWait_other": "{{count}}個があなたの対応待ち",
     "connectedState": "接続済み",
     "connected": "接続済み",
     "seeAll": "すべて表示",
@@ -2226,11 +2224,13 @@
     },
     "review": {
       "stepAbout": "できること",
-      "saving": "保存中…",
       "saveFailed": "{{name}}のツールを保存できませんでした。もう一度お試しください。",
       "refreshing": "確認中…",
       "refreshFailed": "ツールをもう一度確認できませんでした。もう一度お試しください。",
-      "waiting": "エージェントが使う前に、管理者がこのサーバーのツールを確認する必要があります。"
+      "all": "すべて",
+      "newHelp": "新規のツールは、あなたが選ぶまで承認を求めます。",
+      "instructionsOn": "オン",
+      "instructionsOff": "オフ"
     }
   },
   "invite": {
