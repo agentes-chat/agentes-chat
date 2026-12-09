@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { TFunction } from "i18next";
 import type { AgentBrain } from "../src/api/types";
+import { aiChoiceEfforts } from "../src/lib/ai-choice";
 import {
   brainLine,
   engineOfBrain,
@@ -27,7 +28,7 @@ import {
   shownEffort,
   viewSpeedFits,
 } from "../src/lib/brain-advanced";
-import { modelInput, modelRows } from "../src/lib/brain-picker";
+import { CODEX_DEFAULT_MODEL, modelInput, modelRows } from "../src/lib/brain-picker";
 import { autoContextLine } from "../src/lib/context-limits";
 
 describe("the engine an agent thinks with", () => {
@@ -331,4 +332,7 @@ test("Codex keeps the CLI model default separate from choosing GPT-6.2 Sol expli
   expect(cliDefault?.value).not.toBe("gpt-6.2-sol");
   expect(modelInput(cliDefault?.value ?? "missing", { brain, options })).toEqual({ model: null });
   expect(modelInput("gpt-6.2-sol", { brain, options })).toEqual({ model: "gpt-6.2-sol" });
+  const row = { brain, type: "brain", key: "codex", group: "yours", usable: true, selected: true } as const;
+  expect(aiChoiceEfforts(row, CODEX_DEFAULT_MODEL, options)).toEqual(["low", "medium", "high"]);
+  expect(aiChoiceEfforts(row, "gpt-6.2-sol", options)).toContain("ultra");
 });

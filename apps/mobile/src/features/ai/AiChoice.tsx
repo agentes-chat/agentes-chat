@@ -9,7 +9,7 @@ import {
   giveBackLogin,
   loginHolders,
 } from "@agenteschat/client/lib/ai-choice";
-import { CODEX_DEFAULT_MODEL, modelChoiceValue } from "@agenteschat/client/lib/brain-picker";
+import { CODEX_DEFAULT_MODEL } from "@agenteschat/client/lib/brain-picker";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { isAuto } from "@agenteschat/client/lib/providers";
 import { type ReactNode, useState } from "react";
@@ -181,8 +181,7 @@ export function AiChoiceFields({
   };
 
   const autoModel = !model || isAuto(model.value);
-  const efforts =
-    active && target.kind !== "mission" ? state.efforts(active, autoModel ? null : modelChoiceValue(model.value)) : [];
+  const efforts = active && target.kind !== "mission" ? state.efforts(active, autoModel ? null : model.value) : [];
 
   const account = selected ? choiceText(t, selected, i18n.language) : null;
   // Codex on a Windows computer without MXC: what its own sandbox holds there, behind Conta's ⓘ.
