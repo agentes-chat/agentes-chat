@@ -4,11 +4,13 @@ import {
   boolean,
   date,
   doublePrecision,
+  foreignKey,
   index,
   integer,
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -353,6 +355,29 @@ export const routineHooks = pgTable("routine_hooks", {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * The channels an in-chat trigger listens to (ADR 0284): one row per routine and channel, so a message or a reaction
+ * finds the routines watching its channel by index instead of reading every routine. `kind` is `message`
+ * (`chat.message`) or `reaction` (`chat.reaction`). The trigger's filters stay on the routine (`event_filter`).
+ */
+export const routineChatWatches = pgTable(
+  "routine_chat_watches",
+  {
+    orgId: uuid().notNull(),
+    routineId: uuid()
+      .notNull()
+      .references(() => routines.id, { onDelete: "cascade" }),
+    channelId: uuid().notNull(),
+    kind: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.routineId, t.channelId] }),
+    foreignKey({ columns: [t.orgId, t.channelId], foreignColumns: [channels.orgId, channels.id] }).onDelete("cascade"),
+    index().on(t.orgId, t.channelId, t.kind),
+  ],
+);
 
 /**
  * The calls a routine's address answered (the latest show on its page), with their idempotency keys: a call repeated

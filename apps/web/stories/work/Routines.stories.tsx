@@ -39,3 +39,17 @@ export const RoutineDetails: StoryObj = screen(path, {
     await expect(await page().findByRole("dialog", {}, { timeout: 5000 })).toBeVisible();
   },
 });
+
+/** A new routine on a message in a channel (ADR 0284): its channels, filters and last week's count. */
+export const NewRoutineOnChatMessage: StoryObj = screen(path, {
+  play: async () => {
+    const [button] = await page().findAllByRole("button", { name: "New routine" }, { timeout: 5000 });
+    await userEvent.click(button as HTMLElement);
+    const dialog = within(await page().findByRole("dialog", {}, { timeout: 5000 }));
+    await userEvent.click(await dialog.findByRole("radio", { name: "Event" }));
+    await userEvent.click(await dialog.findByRole("combobox", { name: "Event" }));
+    await userEvent.click(await page().findByRole("option", { name: "Message in a channel" }, { timeout: 5000 }));
+    await userEvent.click(await dialog.findByRole("checkbox", { name: "#eng" }, { timeout: 5000 }));
+    await expect(await dialog.findByText("Would have fired once last week.", {}, { timeout: 5000 })).toBeVisible();
+  },
+});

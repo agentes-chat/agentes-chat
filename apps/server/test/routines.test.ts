@@ -125,3 +125,44 @@ test("the schedule parsers need org membership even when a timezone is given", a
   });
   expect(r.status).toBe(401);
 });
+
+test("in-chat triggers (ADR 0284): last week's count, a routine on a channel's messages, a regular expression refused", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, channelId, agentId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}${path}`, init);
+  await api(`/channels/${channelId}/messages`, { json: { body: "incidente no checkout" } });
+  await api(`/channels/${channelId}/messages`, { json: { body: "almoço?" } });
+  const preview = await api("/routines/chat-preview", {
+    json: { agentId, event: "chat.message", chat: { channelIds: [channelId], contains: ["incidente"] } },
+  });
+  expect(await preview.json()).toEqual({ count: 1, scanned: 2, truncated: false });
+
+  const refused = await api("/routines", {
+    json: {
+      agentId,
+      prompt: "Abra uma tarefa.",
+      target: { type: "dm" },
+      trigger: { type: "event", event: "chat.message", chat: { channelIds: [channelId], regex: "(a+)+" } },
+    },
+  });
+  expect(refused.status).toBe(400);
+  expect(await refused.json()).toMatchObject({ error: { code: "routine.chat_regex_unsafe" } });
+
+  const created = await api("/routines", {
+    json: {
+      agentId,
+      prompt: "Abra uma tarefa.",
+      target: { type: "dm" },
+      trigger: { type: "event", event: "chat.message", chat: { channelIds: [channelId], contains: ["incidente"] } },
+    },
+  });
+  expect(created.status).toBe(201);
+  const routine = (await created.json()) as { id: string; trigger: { chat?: { channelIds: string[] } } };
+  expect(routine.trigger.chat?.channelIds).toEqual([channelId]);
+  await api(`/channels/${channelId}/messages`, { json: { body: "outro incidente agora" } });
+  await t.drain();
+  const runs = (await (await api(`/routines/${routine.id}/runs`)).json()) as { runs: unknown[] };
+  expect(runs.runs).toHaveLength(1);
+});

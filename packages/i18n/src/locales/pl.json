@@ -10509,6 +10509,10 @@
       },
       "telegram": {
         "message": "Wiadomość do bota w Telegramie"
+      },
+      "chat": {
+        "message": "Wiadomość na kanale",
+        "reaction": "Reakcja na kanale"
       }
     },
     "when": {
@@ -10538,6 +10542,47 @@
       "cap": "Uruchomienia na pull request dziennie",
       "capExample": "Najwyżej tyle. Od 1 do {{max}}.",
       "capInvalid": "Wybierz liczbę całkowitą od 1 do {{max}}."
+    },
+    "chat": {
+      "title": "Które wiadomości na czacie",
+      "channels": "Kanały",
+      "channelsHint": "Kanały, w których jesteś ty i agent, do {{max}}. Nigdy DM.",
+      "authors": "Napisane przez",
+      "reactedBy": "Reakcje od",
+      "author": {
+        "person": "Ludzie",
+        "agent": "Inni agenci",
+        "app": "Aplikacje",
+        "any": "Każdy"
+      },
+      "people": "Tylko te osoby",
+      "peopleSearch": "Szukaj członków",
+      "peopleHint": "Nikt nie wybrany: każdy z rodzaju powyżej.",
+      "contains": "Zawiera jedno z tych słów",
+      "containsExample": "Oddziel przecinkami. Wielkość liter i akcenty nie mają znaczenia. Puste: każda wiadomość.",
+      "containsPlaceholder": "pilne, awaria",
+      "wordInvalid": "Każde słowo krótsze niż {{max}} znaków.",
+      "startsWith": "Zaczyna się od",
+      "regex": "Wyrażenie regularne",
+      "regexExample": "Opcjonalne. Najwyżej {{max}} znaków.",
+      "regexProblem": {
+        "too_long": "Najwyżej {{max}} znaków.",
+        "invalid": "To wyrażenie regularne jest nieprawidłowe.",
+        "unsafe": "Powtórzenie w powtórzeniu albo odwołanie wstecz może utknąć na długiej wiadomości. Napisz je bez tego."
+      },
+      "mentions": "Wspomina",
+      "mentionsSearch": "Szukaj osób i agentów",
+      "mentionsAgent": "Wspomina agenta tej rutyny",
+      "emojis": "Emoji",
+      "emojisExample": "Jedno lub więcej, np. 👍 albo 🚀.",
+      "emojisInvalid": "Wpisz emoji, np. 👍.",
+      "onAgentMessages": "Tylko na wiadomościach agenta tej rutyny",
+      "preview_one": "W zeszłym tygodniu uruchomiłaby się raz.",
+      "preview_few": "W zeszłym tygodniu uruchomiłaby się {{count}} razy.",
+      "preview_many": "W zeszłym tygodniu uruchomiłaby się {{count}} razy.",
+      "preview_other": "W zeszłym tygodniu uruchomiłaby się {{count}} razy.",
+      "previewNeeds": "Wybierz kanały, a dla reakcji emoji, żeby zobaczyć, ile razy uruchomiłaby się w zeszłym tygodniu.",
+      "previewLoading": "Liczę wiadomości z zeszłego tygodnia."
     },
     "form": {
       "active": "Aktywna: działa według harmonogramu",
@@ -18665,6 +18710,9 @@
       "githubRepoInvalid": "Wpisz każde repozytorium jako właściciel/nazwa ({{repo}} nim nie jest).",
       "githubAuthorInvalid": "{{login}} to nie nazwa użytkownika GitHub. Sprawdź pisownię.",
       "githubRepoNotAllowed": "Agent nie może używać {{repo}}. Dodaj je do repozytoriów agenta albo usuń stąd.",
+      "chatChannelNotAllowed": "Rutyna słucha tylko kanałów, w których są jej agent i jej twórca, nigdy DM.",
+      "chatChannelFull": "{{max}} rutyn już słucha tego kanału. Najpierw wstrzymaj albo usuń jedną z nich.",
+      "chatWorkspaceFull": "Ta przestrzeń robocza słucha już {{max}} kanałów w rutynach. Najpierw usuń kanał z jednej z nich.",
       "webhookPaused": "Włącz rutynę, żeby ją przetestować.",
       "groupByInvalid": "Wpisz ścieżkę taką jak conversation.id, z nazwą pola między każdą kropką.",
       "continueExtraOff": "Okno tego planu jest wykorzystane, a długa praca tego agenta nie korzysta z płatnego dodatkowego użycia planu. Agent wznowi pracę po resecie.",

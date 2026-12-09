@@ -89,6 +89,15 @@ import {
   routineAccessOf,
   routineReportOf,
 } from "./routine-brief";
+import {
+  type ChatEventName,
+  type ChatTriggerFilter,
+  chatFilterOf,
+  checkChatTrigger,
+  isChatEvent,
+  normalizeChatFilter,
+  syncChatWatches,
+} from "./routine-chat";
 import { enqueueRoutineJob, queueEventRun, startGatheredRun, wakeHeldRuns } from "./routine-events";
 import {
   claimRoutineRun,
@@ -187,6 +196,10 @@ export const ROUTINE_EVENTS = [
   "webhook.received",
   /** A message to the workspace's Telegram bot: a private chat with it, or one that mentions or answers it (ADR 0170). */
   "telegram.message",
+  /** A message posted in a channel the routine listens to (ADR 0284: its `chat` filters, `routine_chat_watches`). */
+  "chat.message",
+  /** A reaction added in a channel the routine listens to (ADR 0284). */
+  "chat.reaction",
 ] as const;
 export type RoutineEvent = (typeof ROUTINE_EVENTS)[number];
 /**
@@ -242,8 +255,11 @@ export type RoutineTrigger =
       /** The structured form (always present when it can be derived; null for exotic cron). */
       rule: ScheduleRule | null;
     }
-  /** `github`: a pull request event's filters (`GitHubRoutineFilter`), the defaults filled in. */
-  | { type: "event"; event: RoutineEvent; github?: GitHubRoutineFilter }
+  /**
+   * `github`: a pull request event's filters (`GitHubRoutineFilter`), the defaults filled in. `chat`: an in-chat
+   * event's (ADR 0284).
+   */
+  | { type: "event"; event: RoutineEvent; github?: GitHubRoutineFilter; chat?: ChatTriggerFilter }
   /** A one-off (reminders): fires once at `at`, then the routine is done (inactive). */
   | { type: "once"; at: string; timezone: string; description: string }
   /**
@@ -425,8 +441,8 @@ export type RoutineTriggerInput =
       rule?: Omit<ScheduleRule, "freq"> & { freq: ScheduleRule["freq"] | "once" };
       timezone?: string;
     }
-  /** `github`: a pull request event's filters; left out, the defaults. */
-  | { type: "event"; event: RoutineEvent; github?: Partial<GitHubRoutineFilter> }
+  /** `github`: a pull request event's filters; left out, the defaults. `chat`: an in-chat event's (required for one). */
+  | { type: "event"; event: RoutineEvent; github?: Partial<GitHubRoutineFilter>; chat?: Partial<ChatTriggerFilter> }
   /** Once, at this moment (ISO 8601). */
   | { type: "once"; at: string; timezone?: string }
   /** New mail in a mailbox the routine's agent can read; `folder` default the inbox. */
@@ -545,6 +561,7 @@ function triggerOf(
   }
   if (r.triggerType === "event") {
     const event = (r.event ?? "issue.created") as RoutineEvent;
+    if (isChatEvent(event)) return { type: "event", event, chat: chatFilterOf(r.eventFilter) };
     return isGitHubPrEvent(event)
       ? { type: "event", event, github: githubFilterOf(r.eventFilter) }
       : { type: "event", event };
@@ -1361,7 +1378,9 @@ async function resolveTrigger(
     throw new ValidationError("Unknown event", "routine.unknown_event");
   const eventFilter = isGitHubPrEvent(trigger.event)
     ? (normalizeGitHubFilter(trigger.github ?? {}) as unknown as Record<string, unknown>)
-    : null;
+    : isChatEvent(trigger.event)
+      ? (normalizeChatFilter(trigger.chat ?? {}, trigger.event) as unknown as Record<string, unknown>)
+      : null;
   return {
     ...none,
     triggerType: "event",
@@ -1509,6 +1528,13 @@ async function requireActionApprover(db: Database, actorId: string, orgId: strin
   );
 }
 
+/** An in-chat trigger's event and filter, from a resolved trigger or a stored routine; null for any other trigger. */
+const chatTriggerOf = (t: {
+  event: string | null;
+  eventFilter: Record<string, unknown> | null;
+}): { event: ChatEventName; filter: ChatTriggerFilter } | null =>
+  isChatEvent(t.event) ? { event: t.event, filter: chatFilterOf(t.eventFilter) } : null;
+
 const emailWatch = (t: Extract<RoutineTriggerInput, { type: "email" }>) => ({
   accountId: t.accountId,
   folder: t.folder?.trim() || "INBOX",
@@ -1535,7 +1561,10 @@ export async function createRoutine(
   if (!input.paused && startsRuns(trigger.triggerType, input.target)) await checkRoutineCap(db, orgId, agent.id);
   if (input.trigger.type === "email") await checkWatchable(db, orgId, agent.id, input.trigger.accountId, actorId);
   if (input.trigger.type === "connector") await checkConnectorTrigger(db, orgId, agent.id, input.trigger, actorId);
-  if (trigger.eventFilter) await checkGitHubFilter(db, orgId, agent.id, githubFilterOf(trigger.eventFilter));
+  if (trigger.eventFilter && isGitHubPrEvent(trigger.event))
+    await checkGitHubFilter(db, orgId, agent.id, githubFilterOf(trigger.eventFilter));
+  const chat = chatTriggerOf(trigger);
+  if (chat) await checkChatTrigger(db, orgId, { agentId: agent.id, creatorId: actorId, filter: chat.filter });
   const hooks = input.trigger.type === "webhook" || input.trigger.type === "connector" ? hooksOf(deps) : null;
   const ownActions = ownActionsOf(input.ownActions ?? []);
   if (ownActions.length > 0) await requireActionApprover(db, actorId, orgId, agent);
@@ -1557,6 +1586,7 @@ export async function createRoutine(
     })
     .returning();
   if (!row) throw new Error("routine insert returned nothing");
+  if (chat) await syncChatWatches(db, row, chat);
   if (input.trigger.type === "email") await syncMailWatch(deps, row, emailWatch(input.trigger));
   // A connector's provider posts its events: its address answers POST whatever a webhook trigger had chosen.
   if (hooks)
@@ -1883,8 +1913,20 @@ export async function updateRoutine(
   }
   // A GitHub routine's repositories must be its agent's.
   const eventFilter = patch.trigger !== undefined ? set.eventFilter : current.eventFilter;
-  if (eventFilter && (patch.trigger !== undefined || set.agentId)) {
+  const event = patch.trigger !== undefined ? set.event : current.event;
+  if (eventFilter && isGitHubPrEvent(event) && (patch.trigger !== undefined || set.agentId)) {
     await checkGitHubFilter(db, orgId, agentId, githubFilterOf(eventFilter));
+  }
+  // An in-chat trigger hears only channels its agent and its creator read, within the limits (ADR 0284).
+  const chat = chatTriggerOf({ event: event ?? null, eventFilter: eventFilter ?? null });
+  const hadChat = isChatEvent(current.event);
+  if (chat && (patch.trigger !== undefined || set.agentId)) {
+    await checkChatTrigger(db, orgId, {
+      agentId,
+      creatorId: current.createdByUserId,
+      filter: chat.filter,
+      routineId: current.id,
+    });
   }
   // A mail routine's agent must be able to read the mailbox it watches.
   const watched = await watchesOf(db, [current.id]);
@@ -1975,6 +2017,7 @@ export async function updateRoutine(
         : { methods: DEFAULT_HOOK_METHODS },
     );
   if (connectorTrigger || hadConnector) await syncConnector(deps, row, connectorTrigger);
+  if (patch.trigger !== undefined && (chat || hadChat)) await syncChatWatches(db, row, chat);
   // Pausing also stops its work in progress (§6.7); resuming clears why it paused itself.
   if (patch.active === false && current.active) {
     await haltRoutineRuns(deps, orgId, row.id, { code: "paused", byUserId: actorId });
@@ -2043,6 +2086,8 @@ async function dropRoutine(deps: RoutineDeps, actorId: string, current: RoutineR
   // A mail routine's watch (and its Composio trigger) goes with it.
   await syncMailWatch(deps, current, null);
   await syncConnector(deps, current, null);
+  // Its channels' watches free their places (ADR 0284 §Limits).
+  await syncChatWatches(deps.db, current, null);
   await recordAudit(deps.db, {
     orgId,
     actor: { type: "person", id: actorId },
@@ -2074,6 +2119,9 @@ export async function duplicateRoutine(
   if (!canTalkTo(agent, actorId, await speakerFor(db, orgId, actorId))) throw await audienceError(db, agent, actorId);
   // Whoever copies it becomes its creator: they must be able to post where it reports.
   await checkTarget(db, orgId, agent.id, targetOf(current), actorId);
+  // An in-chat trigger's copy hears only what its new creator reads, and takes places of its own (ADR 0284).
+  const chat = chatTriggerOf(current);
+  if (chat) await checkChatTrigger(db, orgId, { agentId: agent.id, creatorId: actorId, filter: chat.filter });
   const { id: _id, createdAt: _c, updatedAt: _u, lastRunAt: _l, deletedAt: _d, ...copy } = current;
   const [row] = await db
     .insert(routines)
@@ -2098,6 +2146,7 @@ export async function duplicateRoutine(
   // A connector routine's copy waits on the same event (paused: no webhook at the provider until it's turned on).
   const connector = await connectorOf(db, current.id);
   if (connector) await syncConnector(deps, row, connector);
+  if (chat) await syncChatWatches(db, row, chat);
   await recordAudit(db, {
     orgId,
     actor: { type: "person", id: actorId },

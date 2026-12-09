@@ -378,7 +378,9 @@
       "plugins.googlePlay.name",
       "plugins.kind.plugin",
       "plugins.settings.title",
-      "codeSessions.summary.offline"
+      "codeSessions.summary.offline",
+      "routines.chat.author.app",
+      "routines.chat.emojis"
     ],
     "es": [
       "artifacts.versionShort",
@@ -701,7 +703,9 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.kind.plugin",
-      "plugins.settings.title"
+      "plugins.settings.title",
+      "routines.chat.author.app",
+      "routines.chat.emojis"
     ],
     "fr": [
       "aiHub.detail.agents",
@@ -1272,7 +1276,9 @@
       "plugins.agentLabel",
       "plugins.settings.versionLabel",
       "codeSessions.tabs.conversationN",
-      "codeSessions.tabs.newConversation"
+      "codeSessions.tabs.newConversation",
+      "routines.chat.author.app",
+      "routines.chat.emojis"
     ],
     "de": [
       "artifacts.versionShort",
@@ -1830,7 +1836,9 @@
       "plugins.settings.versionLabel",
       "codeSessions.summary.offline",
       "codeSessions.tabs.screenshot",
-      "live.conversation.what.element"
+      "live.conversation.what.element",
+      "routines.chat.author.app",
+      "routines.chat.emojis"
     ],
     "it": [
       "artifacts.versionShort",
@@ -3008,7 +3016,8 @@
       "plugins.settings.computerLabel",
       "codeSessions.summary.offline",
       "codeSessions.tabs.screenshot",
-      "live.conversation.what.element"
+      "live.conversation.what.element",
+      "routines.chat.author.app"
     ],
     "ja": [
       "artifacts.versionShort",

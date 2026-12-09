@@ -123,6 +123,8 @@ import type {
   ChannelInput,
   ChannelMember,
   ChannelOverride,
+  ChatRoutineFilter,
+  ChatRoutinePreview,
   Choices,
   ClientVitalsReport,
   CliFetch,
@@ -324,6 +326,7 @@ import type {
   RoleMailLoss,
   RosterMember,
   Routine,
+  RoutineEvent,
   RoutineHook,
   RoutineInput,
   RoutinePatch,
@@ -2052,6 +2055,11 @@ export interface ApiClient {
     parseRule(orgId: string, phrase: string, timezone?: string): Promise<RuleInfo>;
     /** A rule → its description, cron and next 5 runs (the picker's sentence). */
     describeRule(orgId: string, rule: ApiRule): Promise<RuleInfo>;
+    /** How many times an in-chat trigger would have fired over the last week (ADR 0284). */
+    chatPreview(
+      orgId: string,
+      input: { agentId: string; event: RoutineEvent; chat: Partial<ChatRoutineFilter> },
+    ): Promise<ChatRoutinePreview>;
     /** Only the changed fields; the answer has the new `nextRunAt`. */
     update(orgId: string, id: string, patch: RoutinePatch): Promise<Routine>;
     /** Soft delete: it stops running and leaves the list. */

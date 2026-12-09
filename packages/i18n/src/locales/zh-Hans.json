@@ -9520,6 +9520,10 @@
       },
       "telegram": {
         "message": "发给 Telegram 机器人的消息"
+      },
+      "chat": {
+        "message": "频道中的消息",
+        "reaction": "频道中的回应"
       }
     },
     "when": {
@@ -9549,6 +9553,44 @@
       "cap": "每个拉取请求每天的运行次数",
       "capExample": "最多这么多次。1 到 {{max}}。",
       "capInvalid": "请选择 1 到 {{max}} 之间的整数。"
+    },
+    "chat": {
+      "title": "聊天里的哪些消息",
+      "channels": "频道",
+      "channelsHint": "你和智能体都在的频道，最多 {{max}} 个。从不包括私信。",
+      "authors": "发送者",
+      "reactedBy": "回应者",
+      "author": {
+        "person": "人",
+        "agent": "其他智能体",
+        "app": "应用",
+        "any": "任何人"
+      },
+      "people": "只限这些人",
+      "peopleSearch": "搜索成员",
+      "peopleHint": "不选人：上面那类的任何人。",
+      "contains": "包含以下任一词",
+      "containsExample": "用逗号分隔。不区分大小写和重音。留空：任何消息。",
+      "containsPlaceholder": "紧急, 故障",
+      "wordInvalid": "每个词不超过 {{max}} 个字符。",
+      "startsWith": "开头是",
+      "regex": "正则表达式",
+      "regexExample": "可选。最多 {{max}} 个字符。",
+      "regexProblem": {
+        "too_long": "最多 {{max}} 个字符。",
+        "invalid": "这个正则表达式无效。",
+        "unsafe": "重复里再套重复，或反向引用，遇到长消息可能卡住。请不用它们来写。"
+      },
+      "mentions": "提及",
+      "mentionsSearch": "搜索人和智能体",
+      "mentionsAgent": "提及这个例程的智能体",
+      "emojis": "表情",
+      "emojisExample": "一个或多个，比如 👍 或 🚀。",
+      "emojisInvalid": "请输入表情，比如 👍。",
+      "onAgentMessages": "只在这个例程的智能体的消息上",
+      "preview_other": "上周会触发 {{count}} 次。",
+      "previewNeeds": "选好频道（回应还要选表情），就能看到上周会触发几次。",
+      "previewLoading": "正在统计上周的消息。"
     },
     "form": {
       "active": "运行中：按计划运行",
@@ -16887,6 +16929,9 @@
       "githubRepoInvalid": "请按 owner/name 的格式填写每个仓库（{{repo}} 不是）。",
       "githubAuthorInvalid": "{{login}} 不是 GitHub 用户名。请检查拼写。",
       "githubRepoNotAllowed": "智能体不能使用 {{repo}}。请把它加入智能体的仓库，或从这里移除。",
+      "chatChannelNotAllowed": "例程只监听其智能体和创建者都在的频道，从不包括私信。",
+      "chatChannelFull": "已有 {{max}} 个例程在监听这个频道。请先暂停或删除其中一个。",
+      "chatWorkspaceFull": "这个工作区已在例程中监听 {{max}} 个频道。请先从其中一个移除频道。",
       "webhookPaused": "请开启例行工作后再测试。",
       "groupByInvalid": "请输入类似 conversation.id 的路径，每个点之间都要有字段名。",
       "continueExtraOff": "这个套餐的时间窗口额度已用完，而这个智能体的长时间工作不使用套餐的付费额外用量。会在额度重置后继续。",

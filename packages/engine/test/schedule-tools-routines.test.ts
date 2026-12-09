@@ -136,6 +136,46 @@ describe("schedule tools: routines", () => {
     expect(receipt?.params).not.toHaveProperty("schedule");
   });
 
+  test("create_routine on a message in a channel: channels by name, never a DM, its filters kept", async () => {
+    f = await setup();
+    const ctx = await runContext(f);
+    const call = await tools(f, ctx);
+    const out = await call("create_routine", {
+      prompt: "Abra uma tarefa para cada incidente.",
+      trigger: {
+        type: "event",
+        event: "chat.message",
+        channels: ["#general"],
+        contains: ["incidente"],
+        mentions_you: true,
+      },
+    });
+    expect(out.isError).toBeFalsy();
+    expect(out.content).toContain("when people post in 1 channel containing");
+    const id = (out.data?.routine as { id: string } | undefined)?.id ?? "";
+    expect(await routineOf(id)).toMatchObject({
+      triggerType: "event",
+      event: "chat.message",
+      eventFilter: { channelIds: [f.general.id], contains: ["incidente"], mentions: { ownAgent: true } },
+    });
+    const watches = await f.db
+      .select()
+      .from(schema.routineChatWatches)
+      .where(eq(schema.routineChatWatches.routineId, id));
+    expect(watches.map((w) => [w.channelId, w.kind])).toEqual([[f.general.id, "message"]]);
+    const nowhere = await call("create_routine", {
+      prompt: "x",
+      trigger: { type: "event", event: "chat.message", channels: ["#nada"] },
+    });
+    expect(nowhere.isError).toBe(true);
+    expect(nowhere.content).toContain("No channel named #nada");
+    const unsafe = await call("create_routine", {
+      prompt: "x",
+      trigger: { type: "event", event: "chat.message", channels: ["general"], regex: "(a+)+" },
+    });
+    expect(unsafe.isError).toBe(true);
+  });
+
   test("create_routine with a webhook trigger: the routine gets an address the agent never sees or writes", async () => {
     f = await setup();
     const ctx = await runContext(f);

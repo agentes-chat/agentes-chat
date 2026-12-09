@@ -8,6 +8,7 @@ import type { Judge } from "../judge";
 import { getMessage, groupReactions } from "../messages";
 import { notifyReaction } from "../notification-producers";
 import { enqueue } from "../outbox";
+import { queueChatReaction } from "../routine-chat";
 import { queueSurfaceReaction } from "../surfaces/reactions";
 import type { Approval } from "../tools/gateway";
 import {
@@ -154,6 +155,10 @@ export async function addReaction(
     if (inserted.length > 0 && message.authorType === "agent" && (reaction === "+1" || reaction === "-1")) {
       await enqueue(tx, { orgId, kind: "context.feedback", payload: { messageId, reaction } });
     }
+    // A channel's reaction routines (ADR 0284) match it in their job.
+    if (inserted.length > 0) {
+      await queueChatReaction(tx, { orgId, channelId: message.channelId, messageId, reaction, userId });
+    }
     return inserted.length > 0;
   });
   const reactions = await listReactions(db, orgId, messageId);
@@ -217,7 +222,8 @@ export async function addAgentReaction(
   db: Database,
   input: { orgId: string; agentId: string; messageId: string; reaction: string },
   pubsub?: PubSub,
-  options: { notify?: boolean } = {},
+  /** `runId`: the run that reacted (its hop and its chain decide whether a reaction routine may hear it, ADR 0284). */
+  options: { notify?: boolean; runId?: string } = {},
 ) {
   const message = await getMessage(db, input.orgId, input.messageId);
   if (!message || message.deletedAt) throw new NotFoundError("Message not found");
@@ -227,6 +233,16 @@ export async function addAgentReaction(
     .values({ orgId: input.orgId, messageId: input.messageId, agentId: input.agentId, reaction: input.reaction })
     .onConflictDoNothing()
     .returning({ messageId: messageReactions.messageId });
+  if (inserted.length > 0) {
+    await queueChatReaction(db, {
+      orgId: input.orgId,
+      channelId: message.channelId,
+      messageId: input.messageId,
+      reaction: input.reaction,
+      agentId: input.agentId,
+      runId: options.runId ?? null,
+    });
+  }
   const reactions = await listReactions(db, input.orgId, input.messageId);
   await publishChannelEvent(pubsub, {
     type: "message.reactions",
