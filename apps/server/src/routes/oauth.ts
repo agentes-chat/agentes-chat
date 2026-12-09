@@ -30,7 +30,7 @@ import { requestLimitIp } from "../http/client-ip";
 import { actionCardDeps } from "./app/actions";
 import { disconnectConnection } from "./app/connectors";
 import { customDepsOf } from "./app/connectors-custom";
-import type { AppDeps } from "./app/context";
+import { type AppDeps, hookConfig, routineConnectorDeps, routineHookDeps } from "./app/context";
 import { integrationDepsOf } from "./app/integration-apps";
 import { mailDepsOf } from "./app/mail";
 import { pluginDepsOf } from "./app/plugins";
@@ -274,6 +274,17 @@ function mcpHandler(deps: AppDeps, version: string) {
       gifs: deps.adapters.gifs,
       context: deps.extras?.context,
       blobs: deps.extras?.artifacts?.blobs,
+      routines: {
+        db: deps.db,
+        pubsub: deps.adapters.pubsub,
+        context: deps.extras?.context,
+        mail: deps.adapters.mail,
+        hooks: hookConfig(deps.config),
+        connectors: routineConnectorDeps(deps),
+      },
+      routineHooks: routineHookDeps(deps),
+      artifacts: deps.extras?.artifacts,
+      hub: deps.extras?.sandbox?.machines?.hub ?? null,
       wakeWorkers: deps.wakeWorkers,
       report: (error, context) => deps.log?.error("mcp tool failed", { ...context, error }),
       onRefused: (error) => deps.log?.warn("mcp request refused", { error }),

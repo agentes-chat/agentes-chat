@@ -55,7 +55,7 @@ import type { AppsAreaDeps } from "./areas";
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, AppToolError, cleanUntrusted, type RegisterTool } from "./tools";
 import { appsUrls } from "./urls";
-import { AGENT_REF, appWrites, ID, int, KEY, list, need, text } from "./writes";
+import { AGENT_REF, appWrites, type Done, ID, int, KEY, list, need, text } from "./writes";
 
 /**
  * Connectors, MCP servers, mailboxes, browser profiles, integration apps and the Vault's names on `/mcp` (ADR 0119
@@ -64,8 +64,12 @@ import { AGENT_REF, appWrites, ID, int, KEY, list, need, text } from "./writes";
  * the same key answers `secret: null`.
  */
 
-export const CONNECTOR_READ_TOOL_NAMES = ["read_connectors", "read_vault"] as const;
-export const CONNECTOR_TOOL_NAMES = ["read_connectors", "connect", "connector_tools", "read_vault"] as const;
+export const APP_CONNECTOR_TOOLS = {
+  read_connectors: "read",
+  connect: "manage",
+  connector_tools: "manage",
+  read_vault: "read",
+} as const;
 
 const CONNECT = [
   "api_key",
@@ -116,12 +120,12 @@ const CONFIRMED = new Set<string>([
 ]);
 const MAIL_ACTIONS = z.enum(["search", "read", "folders", "draft", "organize", "send", "reply", "forward", "delete"]);
 
-/** A shown-once secret, for the audit and a repeat: gone, with where a new one comes from. */
-const withoutSecret = (out: Record<string, unknown>, field: string, regenerate: string) => ({
-  ...out,
-  [field]: null,
-  shown_once: false,
-  regenerate,
+/** What a connection tool did, as `once` keeps it: its id is the audit's target and comes back in the answer. */
+type Ran = { id?: string | null; out: Record<string, unknown>; unkept?: Record<string, unknown>; secret?: string };
+const done = ({ id, out, ...rest }: Ran): Done => ({
+  target: { type: "connection", id: id ?? null },
+  result: id ? { id, ...out } : out,
+  ...rest,
 });
 
 export function registerConnectorTools(deps: AppsToolDeps, p: AppPrincipal, tool: RegisterTool) {
@@ -332,11 +336,16 @@ export function registerConnectorTools(deps: AppsToolDeps, p: AppPrincipal, tool
         };
       };
       // An error goes back to the app and may be logged: what was sent in comes out of its words first.
-      return w.once("connection", a, args.idempotency_key, run).catch((error: unknown) => {
-        if (error instanceof Error) error.message = hidden(error.message);
-        throw error;
-      });
-      async function run() {
+      return w
+        .once(`connection.${a}`, args.idempotency_key, async () => {
+          await w.allow();
+          return done(await run());
+        })
+        .catch((error: unknown) => {
+          if (error instanceof Error) error.message = hidden(error.message);
+          throw error;
+        });
+      async function run(): Promise<Ran> {
         switch (a) {
           case "api_key": {
             const ids = await agentIds();
@@ -503,27 +512,19 @@ export function registerConnectorTools(deps: AppsToolDeps, p: AppPrincipal, tool
                   })
                 : await updateIntegrationApp(x.integrations, p.userId, p.orgId, need(a, "app_id", args.app_id), fields);
             const token = "token" in r ? r.token : null;
-            const out = {
-              app: r.app,
-              token,
-              webhook_secret: r.webhookSecret ?? null,
-              shown_once: Boolean(token || r.webhookSecret),
-            };
             return {
               id: r.app.id,
-              out,
-              summary: { ...withoutSecret(out, "token", "integration_token"), webhook_secret: null },
+              out: { app: r.app },
+              unkept: { token, webhook_secret: r.webhookSecret ?? null, shown_once: Boolean(token || r.webhookSecret) },
             };
           }
           case "integration_token": {
             const r = await rotateIntegrationToken(x.integrations, p.userId, p.orgId, need(a, "app_id", args.app_id));
-            const out = { app: r.app, secret: r.token, shown_once: true };
-            return { id: r.app.id, out, summary: withoutSecret(out, "secret", "integration_token") };
+            return { id: r.app.id, out: { app: r.app }, secret: r.token };
           }
           case "integration_secret": {
             const r = await rotateWebhookSecret(x.integrations, p.userId, p.orgId, need(a, "app_id", args.app_id));
-            const out = { app: r.app, secret: r.webhookSecret, shown_once: true };
-            return { id: r.app.id, out, summary: withoutSecret(out, "secret", "integration_secret") };
+            return { id: r.app.id, out: { app: r.app }, secret: r.webhookSecret };
           }
           case "integration_revoke_token": {
             const id = need(a, "app_id", args.app_id);
@@ -572,16 +573,17 @@ export function registerConnectorTools(deps: AppsToolDeps, p: AppPrincipal, tool
     },
     async (args) => {
       const x = area();
-      return w.once("connection", `tools_${args.action}`, args.idempotency_key, async () => {
+      return w.once(`connection.tools_${args.action}`, args.idempotency_key, async () => {
+        await w.allow();
         if (args.action === "accept_suggestion") {
           const r = await acceptCustomSuggestion(x.custom, p.userId, p.orgId, args.server_id);
-          return {
+          return done({
             id: args.server_id,
             out: {
               tools: r.server.tools.map((t) => ({ name: t.name, class: t.level })),
               agents_without_access: r.agentsWithoutAccess,
             },
-          };
+          });
         }
         const [server] = (await listCustomServers(deps.db, p.userId, p.orgId, { others: true })).filter(
           (s) => s.id === args.server_id,
@@ -600,7 +602,10 @@ export function registerConnectorTools(deps: AppsToolDeps, p: AppPrincipal, tool
             return t.access ? [{ name: t.name, access: t.access, label: t.label, confirmed: false }] : [];
           }),
         });
-        return { id: args.server_id, out: { tools: saved.tools.map((t) => ({ name: t.name, class: t.access })) } };
+        return done({
+          id: args.server_id,
+          out: { tools: saved.tools.map((t) => ({ name: t.name, class: t.access })) },
+        });
       });
     },
   );

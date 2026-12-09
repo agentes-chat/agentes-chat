@@ -1,12 +1,11 @@
-import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
 import { z } from "zod";
 import { listAgents } from "../agents";
 import { listsAgentTo } from "../audience";
 import { recordAudit } from "../audit";
-import { createChannel, listChannels } from "../channels";
-import { ConflictError, ValidationError } from "../errors";
+import { listChannels } from "../channels";
+import { ValidationError } from "../errors";
 import { getMembership } from "../organizations";
-import { createRoutine, listRoutines } from "../routines";
+import { listRoutines } from "../routines";
 import {
   listSkills,
   parseSkillMarkdown,
@@ -27,16 +26,7 @@ import { AGENT_REF, appWrites, KEY } from "./writes";
  * person's own; each creation is audited with the app's name, rate-limited, keyed for retries and told to the person.
  */
 
-export const APP_MANAGE_TOOL_NAMES = [
-  "import_summary",
-  "list_skills",
-  "create_skill",
-  "update_skill",
-  "create_routine",
-  "create_channel",
-] as const;
-
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const APP_MANAGE_TOOL_NAMES = ["import_summary", "list_skills", "create_skill", "update_skill"] as const;
 
 export function registerManageTools(deps: AppsToolDeps, p: AppPrincipal, tool: RegisterTool) {
   const issuer = appsUrls(deps.publicUrl).issuer;
@@ -208,105 +198,6 @@ export function registerManageTools(deps: AppsToolDeps, p: AppPrincipal, tool: R
         },
       });
       return { id: found.id, name: skill.name, version: skill.version, url: `${base}/settings/skills` };
-    },
-  );
-
-  tool(
-    "create_routine",
-    {
-      scope: "manage",
-      title: "Create a routine",
-      description: `Creates a routine: an agent does something on a schedule, asked on behalf of ${p.personName}. schedule is a phrase in any language ("every weekday at 9am"). It posts in the channel given, else in the private conversation between ${p.personName} and the agent. A routine with the same name for the same agent comes back as existing: true, unchanged.`,
-      input: z
-        .object({
-          agent: AGENT_REF,
-          instructions: z.string().min(1).max(ROUTINE_PROMPT_MAX).describe("What the agent does each time"),
-          schedule: z.string().min(1).max(200).describe("When it runs, as a phrase"),
-          name: z.string().max(120).optional().describe("A short name; the first line of instructions when left out"),
-          channel_id: z.uuid().optional().describe("The channel it posts in (from list_channels)"),
-          timezone: z.string().max(64).optional().describe("IANA time zone of the schedule; default the person's"),
-          idempotency_key: KEY,
-        })
-        .strict(),
-      readOnly: false,
-      destructive: false,
-      idempotent: true,
-      openWorld: false,
-    },
-    async (args) => {
-      const agent = await resolveAgent(args.agent);
-      // As `createRoutine` names one, so the same routine sent again is found by it.
-      const name = args.name?.trim() || args.instructions.trim().split("\n")[0]?.slice(0, 60) || "Routine";
-      const routines = await listRoutines(deps.db, p.userId, p.orgId);
-      const keyed = await madeWith(args.idempotency_key, "routine");
-      let routine =
-        routines.find((r) => r.id === keyed) ?? routines.find((r) => r.agentId === agent.id && sameName(r.name, name));
-      const existing = !!routine;
-      if (!routine) {
-        await allow();
-        routine = await createRoutine({ db: deps.db, pubsub: deps.pubsub, context: deps.context }, p.userId, p.orgId, {
-          name,
-          agentId: agent.id,
-          prompt: args.instructions,
-          target: args.channel_id ? { type: "channel", channelId: args.channel_id } : { type: "dm" },
-          trigger: { type: "schedule", phrase: args.schedule, timezone: args.timezone },
-        });
-        await made("routine", routine.id, routine.name, args.idempotency_key);
-      }
-      return {
-        id: routine.id,
-        name: routine.name,
-        existing,
-        agent: { id: agent.id, name: agent.name, handle: agent.handle },
-        schedule: routine.trigger.type === "schedule" ? routine.trigger.description : null,
-        next_run_at: routine.nextRunAt,
-        posts_in: routine.target.type === "channel" ? { channel_id: routine.target.channelId } : "direct_conversation",
-        url: `${base}/routines?open=${routine.id}`,
-      };
-    },
-  );
-
-  tool(
-    "create_channel",
-    {
-      scope: "manage",
-      title: "Create a channel",
-      description: `Creates a channel with ${p.personName} in it. Names are lower-case letters, digits, - or _. A channel with the same name comes back as existing: true.`,
-      input: z
-        .object({
-          name: z.string().trim().min(1).max(80).describe("The channel's name"),
-          topic: z.string().max(250).optional().describe("What it is for"),
-          private: z.boolean().optional().describe("Only people added can see it (default false)"),
-          idempotency_key: KEY,
-        })
-        .strict(),
-      readOnly: false,
-      destructive: false,
-      idempotent: true,
-      openWorld: false,
-    },
-    async (args) => {
-      const name = args.name.toLowerCase().replace(/^#/, "").replace(/\s+/g, "-");
-      const channels = await listChannels(deps.db, p.userId, p.orgId);
-      const keyed = await madeWith(args.idempotency_key, "channel");
-      const same = channels.find((c) => c.id === keyed) ?? channels.find((c) => c.name === name);
-      if (same) return { id: same.id, name: same.name, existing: true, url: `${base}/c/${same.id}` };
-      await allow();
-      const channel = await createChannel(
-        deps.db,
-        p.userId,
-        p.orgId,
-        { name, topic: args.topic, visibility: args.private ? "private" : "public" },
-        { pubsub: deps.pubsub },
-      ).catch((error) => {
-        if (error instanceof ConflictError)
-          throw new ValidationError(
-            `A channel named ${name} exists that ${p.personName} can't see. Pick another name.`,
-          );
-        throw error;
-      });
-      await made("channel", channel.id, channel.name, args.idempotency_key);
-      return { id: channel.id, name: channel.name, existing: false, url: `${base}/c/${channel.id}` };
     },
   );
 }

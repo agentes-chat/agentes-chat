@@ -95,8 +95,8 @@ describe("tools/list", () => {
     const raw = await res.text();
     const names = (JSON.parse(raw) as { result: { tools: { name: string }[] } }).result.tools.map((x) => x.name);
     for (const name of AREA_TOOL_NAMES) expect(names).toContain(name);
-    // The budget of this group of tools (ADR 0119 addendum of 2026-12-08): the ceiling is 60,000.
-    expect(raw.length).toBeLessThan(46_000);
+    // The whole list with the area tools of ADR 0119 addendum of 2026-12-08, within the 60,000 ceiling (mcp.test.ts).
+    expect(raw.length).toBeLessThan(50_000);
     const reader = await connectApp(t, b, orgId, { access: "read", name: "Reader" });
     const read = (
       (await (await mcp(t, reader.access, { jsonrpc: "2.0", id: 2, method: "tools/list" })).json()) as {
@@ -396,7 +396,7 @@ describe("connectors", () => {
     expect(first.token).toStartWith("agi_");
     expect(first.shown_once).toBe(true);
     const again = data(await call("connect", args));
-    expect(again).toMatchObject({ token: null, repeated: true, regenerate: "integration_token" });
+    expect(again).toMatchObject({ token: null, webhook_secret: null, repeated: true });
     // A new token stops the one in use: the app asks first, and so does this.
     const app = (first as unknown as { app: { id: string } }).app.id;
     const unasked = await call("connect", { action: "integration_token", app_id: app, idempotency_key: "rot-1" });
@@ -464,7 +464,7 @@ describe("approvals", () => {
     const [audit] = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "approval.approved"));
     expect(audit?.details).toMatchObject({ app: "Claude Code" });
     // The app's own audit row keeps ids and outcomes: never the agent's words on the card.
-    const changed = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "apps.changed"));
+    const changed = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "apps.updated"));
     expect(changed.length).toBeGreaterThan(0);
     expect(JSON.stringify(changed)).not.toContain(WHY);
   });

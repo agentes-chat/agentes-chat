@@ -31,8 +31,7 @@ import { AGENT_REF, appWrites, ID, IDS, int, KEY, need, num, text } from "./writ
  * their own permission, as on the card. Each decision keeps the app's name (`decidedVia`), which the card shows.
  */
 
-export const APPROVAL_READ_TOOL_NAMES = ["read_approvals"] as const;
-export const APPROVAL_TOOL_NAMES = ["read_approvals", "approvals"] as const;
+export const APP_APPROVAL_TOOLS = { read_approvals: "read", approvals: "manage" } as const;
 
 const ACTIONS = [
   "approve",
@@ -170,7 +169,8 @@ export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool:
         memory: deps.context ? memoryJudging(deps.context) : undefined,
       };
       const agentId = async () => (await w.agentByRef(need(a, "agent", args.agent))).id;
-      return w.once("approval", a, args.idempotency_key, async () => {
+      return w.once(`approval.${a}`, args.idempotency_key, async () => {
+        await w.allow();
         const out = async (): Promise<Record<string, unknown>> => {
           switch (a) {
             case "approve":
@@ -323,7 +323,8 @@ export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool:
             }
           }
         };
-        return { id: args.approval_id ?? args.approval_ids?.[0] ?? null, out: await out() };
+        const id = args.approval_id ?? args.approval_ids?.[0] ?? null;
+        return { target: { type: "approval", id }, result: { ...(id ? { id } : {}), ...(await out()) } };
       });
     },
   );

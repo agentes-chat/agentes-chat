@@ -68,25 +68,23 @@ import { cancelUsageQueue } from "../usage-queue";
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, AppToolError, cleanUntrusted, page, type RegisterTool } from "./tools";
 import { appsUrls } from "./urls";
-import { AGENT_REF, appWrites, ID, IDS, int, KEY, list, named, need, num, text } from "./writes";
+import { AGENT_REF, appWrites, type Done, ID, IDS, int, KEY, list, named, need, num, sameName, text } from "./writes";
 
 /**
  * Agents on `/mcp` (ADR 0119 addendum of 2026-12-08): what the agent's page shows and changes, each through the engine
  * call its route makes, so the person's own permission decides.
  */
 
-export const AGENT_READ_TOOL_NAMES = ["read_agent"] as const;
-export const AGENT_TOOL_NAMES = [
-  "read_agent",
-  "create_agent",
-  "update_agent_instructions",
-  "update_agent",
-  "add_memory",
-  "agent_lifecycle",
-  "agent_access",
-] as const;
+export const APP_AGENT_TOOLS = {
+  read_agent: "read",
+  create_agent: "manage",
+  update_agent_instructions: "manage",
+  update_agent: "manage",
+  add_memory: "manage",
+  agent_lifecycle: "manage",
+  agent_access: "manage",
+} as const;
 
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const TEXT = text(200);
 const LEVEL = z.enum(["always", "risky", "never", "workspace"]);
 const LOOK = {
@@ -666,8 +664,12 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       const keyed = ["create_from_proposal", "use_team_template", "create_team", "department_create"];
       if (keyed.includes(a) && !args.idempotency_key) throw new ValidationError(`${a} needs idempotency_key.`);
       const teamDeps = { ...ev, gateway: deps.context?.gateway };
-      const done = (id: string | null, out: Record<string, unknown>) => ({ id, out });
-      return w.once("agent", a, args.idempotency_key, async () => {
+      const done = (id: string | null, out: Record<string, unknown>): Done => ({
+        target: { type: "agent", id },
+        result: id ? { id, ...out } : out,
+      });
+      return w.once(`agent.${a}`, args.idempotency_key, async () => {
+        await w.allow();
         switch (a) {
           case "archive": {
             const agent = await agentOf();
@@ -889,7 +891,8 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       const agent = await w.agentByRef(args.agent);
       if (a === "plugin_install" && !args.idempotency_key) throw new ValidationError(`${a} needs idempotency_key.`);
       const hub = deps.areas?.cards.hub ?? undefined;
-      return w.once("agent", a, args.idempotency_key, async () => {
+      return w.once(`agent.${a}`, args.idempotency_key, async () => {
+        await w.allow();
         const out = await (async (): Promise<unknown> => {
           switch (a) {
             case "level": {
@@ -1021,7 +1024,10 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
             }
           }
         })();
-        return { id: agent.id, out: { agent: agent.id, action: a, result: out } };
+        return {
+          target: { type: "agent", id: agent.id },
+          result: { id: agent.id, agent: agent.id, action: a, result: out },
+        };
       });
     },
   );
