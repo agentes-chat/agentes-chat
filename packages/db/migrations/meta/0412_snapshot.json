@@ -1,5 +1,5 @@
 {
-  "id": "2159f074-6196-4539-9c95-ad0484aec97c",
+  "id": "c2492b72-165c-4aaf-b4d7-37110384b548",
   "prevId": "07f9f35e-90f4-44bd-9298-918c24b63d44",
   "version": "7",
   "dialect": "postgresql",
@@ -19818,12 +19818,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "context_redacted_at": {
-          "name": "context_redacted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "state": {
           "name": "state",
           "type": "jsonb",
@@ -21291,6 +21285,12 @@
         },
         "decided_for_user_id": {
           "name": "decided_for_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_via_app": {
+          "name": "decided_via_app",
           "type": "text",
           "primaryKey": false,
           "notNull": false
