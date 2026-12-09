@@ -457,9 +457,12 @@ export class CodexBrain implements Brain {
     const effort = turn.effort;
     let codexLevel: BrainTurnRequest["codexEffort"];
     if (this.kind === "codex" && effort) {
-      if ((status.protocol ?? 0) >= CODEX_EFFORT_PROTOCOL) {
+      const models = status.executors.codex?.models;
+      const unlisted = turn.model && models && !models.some((m) => m.id === turn.model);
+      // A fixed model missing from the catalog still gets the old effort field, which Codex caps at high.
+      if ((status.protocol ?? 0) >= CODEX_EFFORT_PROTOCOL && !unlisted) {
         delete accountAndEffort.effort;
-        codexLevel = codexEfforts(status.executors.codex?.models, turn.model, chat)
+        codexLevel = codexEfforts(models, turn.model, chat)
           .filter((level) => CODEX_EFFORTS.indexOf(level) <= CODEX_EFFORTS.indexOf(effort))
           .at(-1);
       } else if (effort === "ultra" && (status.protocol ?? ACCOUNTS_PROTOCOL) >= ACCOUNTS_PROTOCOL) {

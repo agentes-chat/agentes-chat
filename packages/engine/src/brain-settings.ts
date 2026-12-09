@@ -1565,7 +1565,11 @@ export async function setAgentBrain(
   if (input.effort === "ultra" && (brain !== "codex" || rightHand)) {
     throw new ValidationError("Ultra is available for Codex agents", "brain.invalid_effort");
   }
-  const storedEffort = agent.brainEffort === "ultra" && brain !== "codex" ? null : agent.brainEffort;
+  let storedEffort = agent.brainEffort;
+  if (from !== "codex" && brain === "codex" && (storedEffort === "xhigh" || storedEffort === "max")) {
+    storedEffort = "high";
+  }
+  if (brain !== "codex" && storedEffort === "ultra") storedEffort = null;
   const effort = input.effort === undefined ? storedEffort : (input.effort as BrainEffortSetting | null);
   if (input.speed !== undefined && !isBrainSpeed(input.speed)) {
     throw new ValidationError("Choose standard or fast", "brain.invalid_speed");

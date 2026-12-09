@@ -262,6 +262,20 @@ test.skipIf(!posix)("resetting Ultra restores the effective default on the same 
   expect(t.rpcs("thread/start")).toHaveLength(1);
 });
 
+test.skipIf(!posix)("a reset to an unlisted model resumes once on exec with its default effort", async () => {
+  const t = await setup();
+  const ctx = { ...t.ctx, codexVersion: () => "codex-cli 0.172.0" };
+  await start(ctx, request(1, "Say pong", { codexEffort: "ultra", model: "gpt-6.2-sol" })).done;
+  const reset = start(ctx, request(2, "Say pong", { effort: null, model: "gpt-custom-example" }));
+  await reset.done;
+  expect(reset.events.at(-1)).toMatchObject({ type: "done", text: expect.stringContaining("exec:") });
+  expect(t.rpcs("turn/start")).toHaveLength(1);
+  const execs = t.starts().filter((p) => p.start === "exec");
+  expect(execs).toHaveLength(1);
+  expect(execs[0]?.args).toEqual(expect.arrayContaining(["-m", "gpt-custom-example", "resume", THREAD]));
+  expect(execs[0]?.args).not.toEqual(expect.arrayContaining([expect.stringContaining("model_reasoning_effort=")]));
+});
+
 test.skipIf(!posix)("a turn says whether an app-server already open ran it, for its timings", async () => {
   const t = await setup();
   const warm: boolean[] = [];

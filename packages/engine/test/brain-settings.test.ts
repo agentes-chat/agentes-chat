@@ -753,6 +753,30 @@ describe("a plan answers its owner until it answers other people (Atende outras 
     );
   });
 
+  test("a switch from Claude to Codex caps inherited effort and accepts an explicit higher selection", async () => {
+    const { fx, deps, machineId, row } = await world();
+    await fx.db
+      .update(schema.machines)
+      .set({
+        executors: {
+          claude: { version: "2.1.304", loggedIn: true },
+          codex: { version: "0.174.0" },
+          detectedAt: new Date().toISOString(),
+        },
+      })
+      .where(eq(schema.machines.id, machineId));
+    const choose = (input: Parameters<typeof setAgentBrain>[4]) =>
+      setAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id, input);
+    for (const effort of ["xhigh", "max"] as const) {
+      await choose({ brain: "claude_code", effort });
+      await choose({ brain: "codex", model: "gpt-6.2-sol" });
+      expect((await row()).brainEffort).toBe("high");
+    }
+    await choose({ brain: "claude_code", effort: "max" });
+    await choose({ brain: "codex", model: "gpt-6.2-sol", effort: "xhigh" });
+    expect((await row()).brainEffort).toBe("xhigh");
+  });
+
   test("back on the API it still answers only its owner; letting it out brings back whoever it answered", async () => {
     const { fx, deps, bia, caio, row } = await world();
     await setAgentAudience(fx.db, fx.owner.id, fx.org.id, fx.agent.id, { mode: "people", userIds: [bia.id] });

@@ -806,6 +806,8 @@ interface AppLive {
 
 interface AppOutcome {
   died?: boolean;
+  /** A reset needs exec to apply the CLI defaults on the stored thread. */
+  needsExec?: boolean;
   canceled?: boolean;
   /** Steered messages the turn never said it read. */
   unread?: string[];
@@ -1005,8 +1007,9 @@ export class CodexAppServers implements CodexAppRunner {
       live = started;
     }
     const out = await this.onLive(live, input, opts);
-    if (out.died) {
-      this.log(`codex app-server for ${input.sessionId.slice(0, 8)} died mid-turn; running it with exec`);
+    if (out.died || out.needsExec) {
+      const reason = out.died ? "died mid-turn" : "could not read the CLI defaults";
+      this.log(`codex app-server for ${input.sessionId.slice(0, 8)} ${reason}; running it with exec`);
       this.drop(live);
       return false;
     }
@@ -1280,15 +1283,7 @@ export class CodexAppServers implements CodexAppRunner {
       } catch {
         // Do not start another turn on this thread while the previous override may still be active.
       }
-      if ((resetModel && !appliedModel) || (resetEffort && !appliedEffort)) {
-        opts.emit({
-          type: "error",
-          code: "codex_failed",
-          message: "Couldn't restore Codex's default model or effort.",
-          retryable: true,
-        });
-        return {};
-      }
+      if ((resetModel && !appliedModel) || (resetEffort && !appliedEffort)) return { needsExec: true };
     }
     const overrides = {
       ...(appliedModel ? { model: appliedModel } : {}),
