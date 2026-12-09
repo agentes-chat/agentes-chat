@@ -256,7 +256,10 @@ export const aiChoiceEfforts = (
   row: AiChoiceRow,
   model: string | null | undefined,
   options: readonly BrainOption[],
-): readonly EffortLevel[] => (row.type === "workspace" ? [] : effortLevelsFor(row.brain, model, options));
+): readonly EffortLevel[] => {
+  const storedModel = model && row.brain === "codex" ? modelChoiceValue(model) : model;
+  return row.type === "workspace" ? [] : effortLevelsFor(row.brain, storedModel, options);
+};
 
 /** The choice a row makes, keeping the model and effort when the brain stays. */
 export function aiChoiceOf(row: AiChoiceRow, current: AiChoice | null): AiChoice {
@@ -276,7 +279,8 @@ export function aiChoiceOf(row: AiChoiceRow, current: AiChoice | null): AiChoice
 /** The picker keeps an explicit model id and stores the Codex CLI's default as null. */
 export function withModel(choice: AiChoice, model: string): AiChoice {
   const effort = effortWithModel(model, choice.effort);
-  return { ...choice, model: modelChoiceValue(model), ...(effort !== undefined ? { effort } : {}) };
+  const value = choice.brain === "codex" ? modelChoiceValue(model) : model;
+  return { ...choice, model: value, ...(effort !== undefined ? { effort } : {}) };
 }
 
 /** What an agent's or Lodi's "Quem pensa" saves for a choice (`PUT …/agents/{id}/brain`). */
