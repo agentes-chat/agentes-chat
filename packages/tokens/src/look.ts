@@ -41,11 +41,23 @@ export interface AgentAppearance {
 /** The drawn look with all three parts, as the editors hold it: the image has its own calls. */
 export type DrawnLook = Required<Omit<AgentAppearance, "image">>;
 
+/** A canonical id (lower-case UUID), as Postgres writes one: the only spelling an image's address carries. */
+const ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 /** An agent image's address as the server writes it (`/api/app/agent-images/{orgId}/{agentId}/{hash}.webp`). */
-const IMAGE_ADDRESS = /^\/api\/app\/agent-images\/[^/?#]+\/[^/?#]+\/[0-9a-f]{16}\.webp$/;
+const IMAGE_ADDRESS = new RegExp(`^/api/app/agent-images/(${ID})/(${ID})/([0-9a-f]{16}\\.webp)$`);
 /** A picture carried in an import bundle: PNG, JPEG or WebP as base64, up to the server's 2 MB once decoded. */
 const IMAGE_DATA = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const IMAGE_DATA_CHARS = 3_000_000;
+
+/**
+ * An agent image's address read back (ADR 0282): its workspace, its agent and its file, or null for anything that
+ * isn't exactly one the server writes (canonical ids, a content hash). Every reader of a stored address goes through
+ * it, so no part of a blob's key ever comes from anything else.
+ */
+export function parseAgentImageAddress(v: unknown): { orgId: string; agentId: string; file: string } | null {
+  const m = typeof v === "string" ? IMAGE_ADDRESS.exec(v) : null;
+  return m?.[1] && m[2] && m[3] ? { orgId: m[1], agentId: m[2], file: m[3] } : null;
+}
 
 /** Whether `v` is an image a look may carry: the server's address, or a bundle's picture. Nothing else is ever drawn. */
 export const isAgentImage = (v: unknown): v is string =>

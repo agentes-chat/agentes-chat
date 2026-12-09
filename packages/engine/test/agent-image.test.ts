@@ -1,24 +1,36 @@
 import { afterEach, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { crc32 } from "node:zlib";
-import { createMemoryBlobStore } from "@agenteschat/adapters";
+import { createDiskBlobStore, createMemoryBlobStore, createMemoryRateLimiter } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  AGENT_IMAGE,
+  AGENT_IMAGES_CLEAN_JOB,
+  agentImageAccess,
   agentImageBytes,
   agentImageFile,
   applyImport,
+  cleanAgentImages,
+  createInviteLink,
   createOrganization,
+  deleteAgent,
   exportBundle,
   ForbiddenError,
   getAgent,
+  IMPORT_LIMITS,
   NotFoundError,
+  previewInvitation,
   removeAgentImage,
   rightHandId,
   setAgentAppearance,
   setAgentImage,
+  TooManyError,
   ValidationError,
 } from "../src";
 import { rgbaPng } from "../src/site-icon-picture";
-import { addMember, addUser, type Fixture, setup } from "./fixtures";
+import { addMember, addUser, type Fixture, SECRET, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(async () => {
@@ -207,4 +219,247 @@ test("an export carries an agent's image as its bytes, and an import sets it on 
     { model: "claude-sonnet-5-5" },
   );
   expect(planned.items.find((i) => i.key === "odd")?.trimmed).toContain("appearance.image");
+});
+
+test("a download names the agent by canonical ids of the asking workspace: never another workspace's file", async () => {
+  f = await setup();
+  const dir = await mkdtemp(join(tmpdir(), "agentes-agent-images-"));
+  try {
+    // On a disk, where `..` in a key would walk to a folder beside it.
+    const blobs = createDiskBlobStore(dir);
+    const deps = { db: f.db, blobs };
+    const other = await addUser(f.db, "bia");
+    const { organization: theirs } = await createOrganization(f.db, other.id, { name: "Theirs" });
+    const lodi = (await rightHandId(f.db, theirs.id)) as string;
+    const set = await setAgentImage(deps, other.id, theirs.id, lodi, upload());
+    const file = (set.appearance?.image ?? "").split("/").pop() as string;
+    expect((await agentImageFile(deps, other.id, theirs.id, lodi, file)).contentType).toBe("image/webp");
+
+    // The owner here, a member of this workspace only, asks for theirs through every spelling.
+    for (const [orgId, agentId] of [
+      [f.org.id, `../../${theirs.id}/${lodi}`],
+      [f.org.id, `..%2F..%2F${theirs.id}%2F${lodi}`],
+      [f.org.id, lodi],
+      [f.org.id.toUpperCase(), f.agent.id],
+      [f.org.id, f.agent.id.toUpperCase()],
+    ] as const)
+      await expect(agentImageFile(deps, f.owner.id, orgId, agentId, file)).rejects.toBeInstanceOf(NotFoundError);
+
+    // A file of this agent that isn't its current image is no image of it either.
+    await blobs.put(`agent-images/${f.org.id}/${f.agent.id}/${file}`, new Uint8Array([1]), {
+      contentType: "image/webp",
+    });
+    await expect(agentImageFile(deps, f.owner.id, f.org.id, f.agent.id, file)).rejects.toBeInstanceOf(NotFoundError);
+    // The address it shows under is ETag'd by its hash.
+    expect(await agentImageAccess(f.db, other.id, theirs.id, lodi, file)).toEqual({
+      key: `agent-images/${theirs.id}/${lodi}/${file}`,
+      etag: `"${file.slice(0, 16)}"`,
+    });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("the hourly budget is the agent's, spent only by who may change it, in every spelling of its id", async () => {
+  f = await setup();
+  const deps = { db: f.db, blobs: createMemoryBlobStore(), limiter: createMemoryRateLimiter() };
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  for (let i = 0; i < AGENT_IMAGE.changesPerHour + 5; i++)
+    await expect(setAgentImage(deps, bia.id, f.org.id, f.agent.id, upload())).rejects.toBeInstanceOf(ForbiddenError);
+  // Someone who may: their changes count, the stored address is canonical whatever the request spelled.
+  const upper = f.agent.id.toUpperCase();
+  const set = await setAgentImage(deps, f.owner.id, f.org.id, upper, upload(logoPng(64, 64)));
+  expect(set.appearance?.image).toContain(`/${f.org.id}/${f.agent.id}/`);
+  for (let i = 1; i < AGENT_IMAGE.changesPerHour; i++)
+    await (i % 2
+      ? removeAgentImage(deps, f.owner.id, f.org.id, i % 4 === 1 ? upper : f.agent.id)
+      : setAgentImage(deps, f.owner.id, f.org.id, f.agent.id, upload(logoPng(64, 64))));
+  await expect(removeAgentImage(deps, f.owner.id, f.org.id, f.agent.id)).rejects.toBeInstanceOf(TooManyError);
+  await expect(setAgentImage(deps, f.owner.id, f.org.id, upper, upload())).rejects.toBeInstanceOf(TooManyError);
+});
+
+test("a change of the drawn look waits for an image's change under way, and keeps it", async () => {
+  f = await setup();
+  const store = createMemoryBlobStore();
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const blobs = {
+    ...store,
+    put: async (...args: Parameters<typeof store.put>) => {
+      await gate;
+      await store.put(...args);
+    },
+  };
+  const setting = setAgentImage({ db: f.db, blobs }, f.owner.id, f.org.id, f.agent.id, upload());
+  await Bun.sleep(20);
+  const look = { color: "teal", eyes: "happy", accessory: "headphones" };
+  const recolor = setAgentAppearance(f.db, f.owner.id, f.org.id, f.agent.id, look);
+  await Bun.sleep(20);
+  release();
+  const image = (await setting).appearance?.image;
+  await recolor;
+  expect((await getAgent(f.db, f.org.id, f.agent.id))?.appearance).toEqual({ ...look, image });
+});
+
+test("a change that fails leaves the look as it was, and its stored file is cleaned later", async () => {
+  f = await setup();
+  const store = createMemoryBlobStore();
+  const deps = { db: f.db, blobs: store };
+  const first = await setAgentImage(deps, f.owner.id, f.org.id, f.agent.id, upload());
+  const folder = `agent-images/${f.org.id}/${f.agent.id}/`;
+  const kept = `${folder}${(first.appearance?.image ?? "").split("/").pop()}`;
+  // The new file is stored, then the change fails before it commits (the audit, say).
+  const failing = {
+    ...store,
+    put: async (...args: Parameters<typeof store.put>) => {
+      await store.put(...args);
+      throw new Error("the transaction failed after the file");
+    },
+  };
+  await expect(
+    setAgentImage({ db: f.db, blobs: failing }, f.owner.id, f.org.id, f.agent.id, upload(logoPng(80, 80))),
+  ).rejects.toThrow();
+  expect((await getAgent(f.db, f.org.id, f.agent.id))?.appearance).toEqual(first.appearance);
+  expect(await store.list(folder)).toHaveLength(2);
+  const cleans = await f.db
+    .select()
+    .from(schema.outbox)
+    .where(and(eq(schema.outbox.orgId, f.org.id), eq(schema.outbox.kind, AGENT_IMAGES_CLEAN_JOB)));
+  expect(cleans.at(-1)?.payload).toEqual({ agentId: f.agent.id });
+  // The job: what the look names stays, the rest goes; again, nothing more.
+  await cleanAgentImages(deps, f.org.id, f.agent.id);
+  expect(await store.list(folder)).toEqual([kept]);
+  await cleanAgentImages(deps, f.org.id, f.agent.id);
+  expect(await store.list(folder)).toEqual([kept]);
+});
+
+test("a deleted agent keeps its drawn look on its tombstone, and its image's files go", async () => {
+  f = await setup();
+  const blobs = createMemoryBlobStore();
+  const look = { color: "rose", eyes: "dots", accessory: "crown" };
+  await setAgentAppearance(f.db, f.owner.id, f.org.id, f.agent.id, look);
+  await setAgentImage({ db: f.db, blobs }, f.owner.id, f.org.id, f.agent.id, upload());
+  await deleteAgent({ db: f.db, pubsub: f.pubsub, hub: f.machineHub }, f.owner.id, f.org.id, f.agent.id);
+  const [tomb] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, f.agent.id));
+  expect(tomb?.appearance).toEqual(look);
+  const queued = await f.db
+    .select()
+    .from(schema.outbox)
+    .where(and(eq(schema.outbox.orgId, f.org.id), eq(schema.outbox.kind, AGENT_IMAGES_CLEAN_JOB)));
+  expect(queued.length).toBeGreaterThan(0);
+  await cleanAgentImages({ db: f.db, blobs }, f.org.id, f.agent.id);
+  expect(await blobs.list(`agent-images/${f.org.id}/`)).toEqual([]);
+});
+
+test("an invitation's page shows the drawn look only: the image is its members'", async () => {
+  f = await setup();
+  await setAgentImage({ db: f.db, blobs: createMemoryBlobStore() }, f.owner.id, f.org.id, f.agent.id, upload());
+  const { token } = await createInviteLink(f.db, SECRET, f.owner.id, f.org.id, {});
+  const preview = (await previewInvitation(f.db, token)) as { agents: { id: string; appearance: unknown }[] };
+  const shown = preview.agents.find((a) => a.id === f.agent.id);
+  expect(shown?.appearance).toEqual({ color: "sky", eyes: "round", accessory: "none" });
+});
+
+test("an image that didn't get in is said so, and the same import brings it again when it may", async () => {
+  f = await setup();
+  const images = createMemoryBlobStore();
+  await setAgentImage({ db: f.db, blobs: images }, f.owner.id, f.org.id, f.agent.id, upload());
+  const bundle = await exportBundle(f.db, f.owner.id, f.org.id, images);
+  const other = await addUser(f.db, "bia");
+  const { organization: theirs } = await createOrganization(f.db, other.id, { name: "Theirs" });
+  const input = (dryRun: boolean) => ({
+    dryRun,
+    bundle: { ...bundle, agents: bundle.agents.filter((a) => a.key === f.agent.id) },
+  });
+  const down = { ...images, put: () => Promise.reject(new Error("the store is down")) };
+  const run = (store: typeof images, dryRun = false) =>
+    applyImport(
+      { db: f.db, blobs: f.artifactDeps.blobs, images: store, pubsub: f.pubsub },
+      other.id,
+      theirs.id,
+      input(dryRun),
+      {
+        model: "claude-sonnet-5-5",
+      },
+    );
+
+  const failed = (await run(down)).items.find((i) => i.kind === "agent");
+  expect(failed).toMatchObject({ action: "create", trimmed: ["appearance.image"] });
+  const agentId = failed?.targetId as string;
+  expect((await getAgent(f.db, theirs.id, agentId))?.appearance?.image).toBeUndefined();
+  // Not finished: the same import updates it, and this time the image comes.
+  expect((await run(images, true)).items.find((i) => i.kind === "agent")?.action).toBe("update");
+  const again = (await run(images)).items.find((i) => i.kind === "agent");
+  expect(again).toMatchObject({ action: "update", targetId: agentId });
+  expect(again?.trimmed ?? []).not.toContain("appearance.image");
+  expect((await getAgent(f.db, theirs.id, agentId))?.appearance?.image).toContain(`/${theirs.id}/${agentId}/`);
+  expect((await run(images, true)).items.find((i) => i.kind === "agent")?.action).toBe("unchanged");
+
+  // A picture that never reads: said so, and nothing to bring again.
+  const broken = {
+    ...bundle,
+    source: { ...bundle.source, ref: "broken" },
+    agents: [
+      {
+        ...(bundle.agents.find((a) => a.key === f.agent.id) as (typeof bundle.agents)[number]),
+        key: "broken",
+        handle: "broken",
+        appearance: { color: "rose", image: `data:image/png;base64,${Buffer.from("not a png").toString("base64")}` },
+      },
+    ],
+  };
+  const deps = { db: f.db, blobs: f.artifactDeps.blobs, images, pubsub: f.pubsub };
+  const made = await applyImport(
+    deps,
+    other.id,
+    theirs.id,
+    { dryRun: false, bundle: broken },
+    { model: "claude-sonnet-5-5" },
+  );
+  expect(made.items[0]).toMatchObject({ action: "create", trimmed: ["appearance.image"] });
+  const plan = await applyImport(
+    deps,
+    other.id,
+    theirs.id,
+    { dryRun: true, bundle: broken },
+    { model: "claude-sonnet-5-5" },
+  );
+  expect(plan.items[0]?.action).toBe("unchanged");
+});
+
+test("the right hand's image lands on this workspace's right hand, through the image's checks", async () => {
+  f = await setup({ rightHand: true });
+  const images = createMemoryBlobStore();
+  const lodi = (await rightHandId(f.db, f.org.id)) as string;
+  await setAgentImage({ db: f.db, blobs: images }, f.owner.id, f.org.id, lodi, upload());
+  const bundle = await exportBundle(f.db, f.owner.id, f.org.id, images);
+  const theirsOwner = await addUser(f.db, "bia");
+  const { organization: theirs } = await createOrganization(f.db, theirsOwner.id, { name: "Theirs" });
+  const theirLodi = (await rightHandId(f.db, theirs.id)) as string;
+  const only = { ...bundle, agents: bundle.agents.filter((a) => a.key === lodi) };
+  const deps = { db: f.db, blobs: f.artifactDeps.blobs, images, pubsub: f.pubsub };
+  const apply = (dryRun: boolean) =>
+    applyImport(deps, theirsOwner.id, theirs.id, { dryRun, bundle: only }, { model: "claude-sonnet-5-5" });
+
+  expect((await apply(true)).items[0]).toMatchObject({ action: "update", targetId: theirLodi });
+  expect((await apply(false)).items[0]).toMatchObject({ action: "update", targetId: theirLodi });
+  const look = (await getAgent(f.db, theirs.id, theirLodi))?.appearance;
+  expect(look?.image).toContain(`/${theirs.id}/${theirLodi}/`);
+  // Its drawn look stays this workspace's own; the same import again changes nothing.
+  expect(look).toMatchObject({ accessory: "headset" });
+  expect((await apply(true)).items[0]).toMatchObject({ action: "unchanged", targetId: theirLodi });
+});
+
+test("an export stays an import this server takes: a picture past its size is left out and listed", async () => {
+  f = await setup();
+  const images = createMemoryBlobStore();
+  await setAgentImage({ db: f.db, blobs: images }, f.owner.id, f.org.id, f.agent.id, upload());
+  const whole = await exportBundle(f.db, f.owner.id, f.org.id, images);
+  const size = Buffer.byteLength(JSON.stringify(whole));
+  expect(size).toBeLessThanOrEqual(IMPORT_LIMITS.bodyBytes);
+  const tight = await exportBundle(f.db, f.owner.id, f.org.id, images, size - 100);
+  expect(tight.agents.find((a) => a.key === f.agent.id)?.appearance.image).toBeUndefined();
+  expect(tight.leftOut).toContainEqual({ kind: "picture", label: f.agent.name, reason: "too_large" });
 });

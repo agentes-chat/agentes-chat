@@ -25,10 +25,13 @@ export function skillMarkdown(s: {
 type RoutineRow = typeof routines.$inferSelect;
 
 /** An agent's look as a bundle carries it: the drawn parts, and its image's bytes in place of this server's address. */
-function lookOut(look: (typeof agents.$inferSelect)["appearance"], picture: Uint8Array | undefined) {
+function lookOut(look: (typeof agents.$inferSelect)["appearance"], picture: string | undefined) {
   const { image: _, ...drawn } = look ?? {};
-  return picture ? { ...drawn, image: `data:image/webp;base64,${Buffer.from(picture).toString("base64")}` } : drawn;
+  return picture ? { ...drawn, image: picture } : drawn;
 }
+
+/** How large an export may grow with its pictures: what an import takes, less room for the request around it. */
+const pictureBudget = IMPORT_LIMITS.bodyBytes - 1024 * 1024;
 
 /** Why a routine stays behind, in the bundle's `leftOut`. */
 type RoutineLeftOut =
@@ -102,13 +105,16 @@ function bundleRoutine(r: RoutineRow, publicChannels: Set<string>, dms: Set<stri
  * memory everyone here can see, up to the import limit, most relevant
  * first. Never credentials, connections or their tokens, computers, runs,
  * usage, audit or messages. An agent's own image (ADR 0282) rides in its look as a `data:` URL when `images` (the
- * platform's store) is given.
+ * platform's store) is given, while the whole bundle stays within what an import takes; one past that is left out
+ * (`leftOut`, a `picture`).
  */
 export async function exportBundle(
   db: Database,
   actorId: string,
   orgId: string,
   images?: BlobStore,
+  /** The most the bundle may weigh with its pictures, in bytes of JSON (tests make it small). */
+  maxBytes = pictureBudget,
 ): Promise<MigrationBundle> {
   const membership = await requirePermission(db, actorId, orgId, "manage_agents");
   const [org] = await db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, orgId));
@@ -248,13 +254,10 @@ export async function exportBundle(
         reason: "skill_file",
       });
   }
-  const pictures = new Map<string, Uint8Array>();
-  if (images)
-    for (const a of agentRows) {
-      const bytes = await agentImageData(images, orgId, a.id, a.appearance?.image).catch(() => null);
-      if (bytes) pictures.set(a.id, bytes);
-    }
-  return {
+  // Pictures last, while the bundle stays an import this server takes (`IMPORT_LIMITS.bodyBytes`, less room for the
+  // request around it): one that doesn't fit stays out, listed as a left-out picture.
+  const pictures = new Map<string, string>();
+  const bundle = (): MigrationBundle => ({
     format: "agenteschat.bundle",
     version: 1,
     source: { app: "agenteschat", ref: orgId, name: org?.name ?? "", files: [] },
@@ -288,5 +291,19 @@ export async function exportBundle(
     })),
     todo: [],
     leftOut,
-  };
+  });
+  if (images) {
+    let room = maxBytes - Buffer.byteLength(JSON.stringify(bundle()));
+    for (const a of agentRows) {
+      if (!a.appearance?.image) continue;
+      const bytes = await agentImageData(images, a).catch(() => null);
+      const url = bytes ? `data:image/webp;base64,${Buffer.from(bytes).toString("base64")}` : null;
+      // The field's own quotes and name beside the address.
+      if (url && url.length + 16 <= room) {
+        pictures.set(a.id, url);
+        room -= url.length + 16;
+      } else if (url) leftOut.push({ kind: "picture", label: a.name.slice(0, 500), reason: "too_large" });
+    }
+  }
+  return bundle();
 }

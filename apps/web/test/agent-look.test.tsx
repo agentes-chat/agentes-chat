@@ -90,7 +90,9 @@ describe("the agent's look", () => {
 });
 
 describe("the agent's own image (ADR 0282)", () => {
-  const IMAGE = "/api/app/agent-images/org-1/agent-1/0123456789abcdef.webp";
+  const ORG = "0b6f1c2e-6f3a-4a8e-9d3b-2f1e5c7a9b10";
+  const AGENT = "5d2e8f41-3c7b-4e2a-8f6d-9a1b3c5e7d20";
+  const IMAGE = `/api/app/agent-images/${ORG}/${AGENT}/0123456789abcdef.webp`;
 
   test("a look keeps only an image the server wrote, or a bundle's picture", () => {
     expect(normalizeAppearance({ color: "rose", image: IMAGE }).image).toBe(IMAGE);
@@ -103,6 +105,10 @@ describe("the agent's own image (ADR 0282)", () => {
       "javascript:alert(1)",
       "data:image/svg+xml;base64,PHN2Zz4=",
       `${IMAGE}?x=1`,
+      // Only canonical ids: never another spelling, nor a path that walks out of the agent's folder.
+      "/api/app/agent-images/org-1/agent-1/0123456789abcdef.webp",
+      `/api/app/agent-images/${ORG.toUpperCase()}/${AGENT}/0123456789abcdef.webp`,
+      `/api/app/agent-images/${ORG}/..%2F..%2F${AGENT}/0123456789abcdef.webp`,
     ])
       expect(normalizeAppearance({ image }).image).toBeUndefined();
   });

@@ -1,4 +1,5 @@
 import {
+  AGENT_IMAGE,
   type AgentBrainSummary,
   type Agent as AgentRow,
   adjustTeamAgent,
@@ -90,7 +91,7 @@ import {
 import { contextWindowOf, nanoUsdToUsd, pricesAt, usdToNanoUsd } from "@agenteschat/providers";
 import { learnedPlanModels } from "@agenteschat/providers/plans";
 import { createRoute, z } from "@hono/zod-openapi";
-import { apiError, errorResponse } from "../../http/errors";
+import { errorResponse } from "../../http/errors";
 import {
   type AppDeps,
   aiStatusDeps,
@@ -1765,7 +1766,7 @@ export function agentRoutes(deps: AppDeps) {
     imageBase64: z
       .string()
       .min(1)
-      .max(3_000_000)
+      .max(AGENT_IMAGE.base64Chars)
       .openapi({ description: "The image bytes in base64 (a data: URL prefix is accepted)." }),
     contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
   });
@@ -1778,7 +1779,7 @@ export function agentRoutes(deps: AppDeps) {
       security,
       summary: "Set an agent's own image (JPEG, PNG or WebP up to 2 MB)",
       description:
-        "ADR 0282: the apps show it wherever the agent's face shows, instead of its drawn look, which it keeps for its stickers and the emails. Checked by its bytes, drawn again as WebP no larger than 512 px (nothing but its pixels kept) and stored in the platform's blob store; its address is `appearance.image` (`/api/app/agent-images/…`). The agent's owner or who manages it, the workspace's right hand included. Audited as `agent.appearance_changed`. 429 after 20 changes of one agent in an hour.",
+        "ADR 0282: the apps show it wherever the agent's face shows, instead of its drawn look, which it keeps for its stickers and the emails. Checked by its bytes, drawn again as WebP no larger than 512 px (nothing but its pixels kept) and stored in the platform's blob store; its address is `appearance.image` (`/api/app/agent-images/…`). The agent's owner or who manages it, the workspace's right hand included. Audited as `agent.appearance_changed`. 429 after 20 changes of one agent's image in an hour (set, removed or imported), counted once the caller may make them.",
       request: { params: AgentParams, body: body(ImageBody) },
       responses: {
         200: json(z.object({ appearance: AgentAppearance.nullable() })),
@@ -1788,9 +1789,8 @@ export function agentRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, agentId } = c.req.valid("param");
-      const limit = await adapters.rateLimiter.consume(`agent-image:${agentId}`, { limit: 20, windowMs: 3600_000 });
-      if (!limit.allowed) return apiError(c, 429, "rate_limited", "Too many image changes. Try again later.");
-      const imageDeps = { db, blobs: adapters.platformBlobs, pubsub: adapters.pubsub };
+      // The hourly budget is the agent's, spent in `setAgentImage` once the caller may change it.
+      const imageDeps = { db, blobs: adapters.platformBlobs, pubsub: adapters.pubsub, limiter: adapters.rateLimiter };
       const agent = await setAgentImage(imageDeps, c.get("user").id, orgId, agentId, c.req.valid("json"));
       if (agent.machineId) await publishMachineAgentsChanged(adapters.pubsub, orgId);
       return c.json({ appearance: agent.appearance as z.infer<typeof AgentAppearance> | null }, 200);
@@ -1804,12 +1804,17 @@ export function agentRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "Remove an agent's own image: back to its drawn look",
+      description: "ADR 0282. Counted in the same hourly budget as a new image: 429 past it.",
       request: { params: AgentParams },
-      responses: { 200: json(z.object({ appearance: AgentAppearance.nullable() })), ...errors },
+      responses: {
+        200: json(z.object({ appearance: AgentAppearance.nullable() })),
+        429: errorResponse("Too many image changes"),
+        ...errors,
+      },
     }),
     async (c) => {
       const { orgId, agentId } = c.req.valid("param");
-      const imageDeps = { db, blobs: adapters.platformBlobs, pubsub: adapters.pubsub };
+      const imageDeps = { db, blobs: adapters.platformBlobs, pubsub: adapters.pubsub, limiter: adapters.rateLimiter };
       const agent = await removeAgentImage(imageDeps, c.get("user").id, orgId, agentId);
       if (agent.machineId) await publishMachineAgentsChanged(adapters.pubsub, orgId);
       return c.json({ appearance: agent.appearance as z.infer<typeof AgentAppearance> | null }, 200);

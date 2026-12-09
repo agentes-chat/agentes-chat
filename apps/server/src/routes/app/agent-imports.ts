@@ -350,6 +350,7 @@ export function agentImportRoutes(deps: AppDeps) {
           db: deps.db,
           blobs,
           images: deps.adapters.platformBlobs,
+          limiter: deps.adapters.rateLimiter,
           pubsub: deps.adapters.pubsub,
           connectors: routineConnectorDeps(deps),
           hooks: hookConfig(deps.config),

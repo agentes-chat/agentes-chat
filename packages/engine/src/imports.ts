@@ -1,4 +1,4 @@
-import type { BlobStore, BlobStoreResolver, PubSub } from "@agenteschat/adapters";
+import type { BlobStore, BlobStoreResolver, PubSub, RateLimiter } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, isNull, like, or, schema, sql } from "@agenteschat/db";
 import { isCustomModel, isKnownModel, isOpenRouterModel } from "@agenteschat/providers";
 import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
@@ -14,7 +14,7 @@ import type { ConnectorTriggerDeps } from "./connector-triggers";
 import { addContextItemByPerson, editContextItem, holdsSecret, looksLikeSecret } from "./context/items";
 import { nextCronTime, zonedParts } from "./cron";
 import { sha256 } from "./crypto";
-import { ConflictError, NotFoundError, ValidationError } from "./errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { can, requirePermission } from "./organizations";
 import type { RoutineHookConfig } from "./routine-hooks";
 import { createRoutine, type RoutineDeps, type RoutineTriggerInput, routineTimezone, updateRoutine } from "./routines";
@@ -229,6 +229,8 @@ type Work =
       skills: string[];
       approvals?: "always" | "never";
     }
+  /** The bundle's right hand brings its own image (ADR 0282) to this workspace's: all of it that lands there. */
+  | { kind: "agentImage"; image: { imageBase64: string; contentType: string } }
   | { kind: "skill"; skill: ParsedSkill }
   | { kind: "channel"; name: string; topic: string; adopt: boolean; agents: { key: string; autoReply: boolean }[] }
   | {
@@ -445,9 +447,17 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
     // Every workspace has its own right hand: an import never makes one, it brings its routines and notes to this one.
     if (a.builtin === "right_hand") {
       if (!take("agent", a.key)) continue;
-      const item = { kind: "agent" as const, key: a.key, label: a.name || a.handle || a.key, hash: "" };
-      if (state.rightHand) add({ ...item, action: "unchanged", targetId: state.rightHand });
-      else skip(item, "invalid");
+      // Its image lands on this one's, through the image's own checks (ADR 0282); the rest of it is this workspace's.
+      const trimmed: string[] = [];
+      const image = imageOf(a.appearance, trimmed);
+      const hash = image ? digest({ image: a.appearance.image }) : "";
+      const item = { kind: "agent" as const, key: a.key, label: a.name || a.handle || a.key, hash };
+      const prev = made("agent", a.key);
+      const same = !image || (prev?.live && prev.targetId === state.rightHand && prev.hash === hash);
+      if (!state.rightHand) skip(item, "invalid");
+      else if (same)
+        add({ ...item, action: "unchanged", targetId: state.rightHand, ...(trimmed.length ? { trimmed } : {}) });
+      else add({ ...item, action: "update", targetId: state.rightHand, trimmed, work: { kind: "agentImage", image } });
       continue;
     }
     const r = read.get(a.key);
@@ -737,6 +747,8 @@ export interface ImportDeps {
   blobs: BlobStoreResolver;
   /** Where agents' own images go (the platform's store, `setAgentImage`); without it a bundle's pictures stay out. */
   images?: BlobStore;
+  /** The images' hourly budget per agent (`AGENT_IMAGE.changesPerHour`), shared with the image's own calls. */
+  limiter?: RateLimiter;
   pubsub: PubSub;
   /** An update that moves a connector routine (ADR 0130) to a schedule takes its webhook back at the provider. */
   connectors?: ConnectorTriggerDeps;
@@ -795,8 +807,9 @@ export async function applyImport(
     note: new Map(),
   };
   for (const m of state.made.values()) if (m.live) ids[m.kind].set(m.key, m.targetId);
-  for (const i of plan.items) if (i.action === "unchanged" && i.targetId) ids[i.kind].set(i.key, i.targetId);
-  const remember = async (item: PlannedItem, targetId: string, adopted = false) => {
+  for (const i of plan.items)
+    if ((i.action === "unchanged" || i.work?.kind === "agentImage") && i.targetId) ids[i.kind].set(i.key, i.targetId);
+  const remember = async (item: PlannedItem, targetId: string, adopted = false, hash = item.hash) => {
     ids[item.kind].set(item.key, targetId);
     item.targetId = targetId;
     await db
@@ -808,7 +821,7 @@ export async function applyImport(
         kind: item.kind,
         key: item.key,
         targetId,
-        hash: item.hash,
+        hash,
         adopted,
         createdByUserId: actorId,
       })
@@ -821,7 +834,7 @@ export async function applyImport(
           importItems.kind,
           importItems.key,
         ],
-        set: { targetId, hash: item.hash, adopted, updatedAt: new Date() },
+        set: { targetId, hash, adopted, updatedAt: new Date() },
       });
   };
   /** A routine posts only where its agent is: it joins quietly (mentions only) when it isn't there yet. */
@@ -841,6 +854,34 @@ export async function applyImport(
     if ("webhook" in trigger) return { type: "webhook" };
     if ("event" in trigger) return { type: "event", event: trigger.event };
     return { type: "schedule", rule: onceRule(new Date(trigger.at), await routineTimezone(db, actorId, orgId)) };
+  };
+
+  /**
+   * A bundle's picture set as the agent's image, through the upload's path (ADR 0282). `refused`: this picture, or
+   * this importer, never gets in (unreadable, not theirs to change); `failed`: it may on another try (the store, the
+   * hourly budget). Either way the item says so (`appearance.image` in `trimmed`).
+   */
+  const importImage = async (
+    item: PlannedItem,
+    agentId: string,
+    image: { imageBase64: string; contentType: string },
+  ) => {
+    let outcome: "set" | "refused" | "failed" = "set";
+    if (!deps.images) outcome = "failed";
+    else
+      await setAgentImage(
+        { db, blobs: deps.images, pubsub, limiter: deps.limiter },
+        actorId,
+        orgId,
+        agentId,
+        image,
+      ).catch((error) => {
+        const final =
+          error instanceof ValidationError || error instanceof ForbiddenError || error instanceof NotFoundError;
+        outcome = final ? "refused" : "failed";
+      });
+    if (outcome !== "set") item.trimmed = [...(item.trimmed ?? []), "appearance.image"];
+    return outcome;
   };
 
   const apply = async (item: PlannedItem, work: Work) => {
@@ -869,13 +910,20 @@ export async function applyImport(
           const asksAlways = work.approvals === "always";
           agentId = (await createAgent(db, actorId, orgId, input, defaults, { pubsub, asksAlways })).id;
         } else await updateAgent(db, actorId, orgId, agentId, fields, { pubsub });
-        await remember(item, agentId);
+        // With a picture, the item is unfinished until it is in: the same import brings it again.
+        const unfinished = `${item.hash}:image`;
+        await remember(item, agentId, false, work.image ? unfinished : item.hash);
         if (work.look) await setAgentAppearance(db, actorId, orgId, agentId, work.look, { pubsub });
-        // A picture we can't read leaves the agent with its drawn look: the rest of it is in.
-        if (work.image && deps.images)
-          await setAgentImage({ db, blobs: deps.images, pubsub }, actorId, orgId, agentId, work.image).catch(
-            () => undefined,
-          );
+        // A picture that doesn't get in leaves the agent with its drawn look: the rest of it is in. One that may on
+        // another try keeps the item unfinished.
+        if (work.image && (await importImage(item, agentId, work.image)) !== "failed") await remember(item, agentId);
+        return;
+      }
+      case "agentImage": {
+        const agentId = item.targetId as string;
+        const outcome = await importImage(item, agentId, work.image);
+        if (outcome === "failed") throw new Error("The right hand's image didn't get in");
+        await remember(item, agentId);
         return;
       }
       case "channel": {

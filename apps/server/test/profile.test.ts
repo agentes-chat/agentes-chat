@@ -159,6 +159,17 @@ test("agent image: set, on the list, served to members only, kept across look ch
   const served = await owner(appearance.image);
   expect(served.status).toBe(200);
   expect(served.headers.get("content-type")).toBe("image/webp");
+  // Asked again each time it shows, so a cache never outlives who may see it; the same file is a 304.
+  expect(served.headers.get("cache-control")).toBe("private, no-cache");
+  const etag = served.headers.get("etag") as string;
+  expect(etag).toMatch(/^"[0-9a-f]{16}"$/);
+  expect((await owner(appearance.image, { headers: { "if-none-match": etag } })).status).toBe(304);
+  // Another workspace's path walked to from this one's, or an id in another spelling: nothing.
+  for (const path of [
+    appearance.image.replace(agentId, `..%2F..%2F${orgId}%2F${agentId}`),
+    appearance.image.replace(agentId, agentId.toUpperCase()),
+  ])
+    expect((await owner(path)).status).toBe(404);
   const stranger = await outsider("stranger@example.com");
   expect((await stranger(appearance.image)).status).toBe(404);
   expect((await t.app.request(appearance.image)).status).toBe(401);
@@ -170,7 +181,7 @@ test("agent image: set, on the list, served to members only, kept across look ch
   const look = { color: "violet", eyes: "sleepy", accessory: "crown" };
   const patched = await api(`/agents/${agentId}`, {
     method: "PATCH",
-    json: { appearance: { ...look, image: "/api/app/agent-images/x/y/0000000000000000.webp" } },
+    json: { appearance: { ...look, image: `/api/app/agent-images/${orgId}/${agentId}/0000000000000000.webp` } },
   });
   expect(await patched.json()).toMatchObject({ appearance: { ...look, image: appearance.image } });
 

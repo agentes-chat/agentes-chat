@@ -96,23 +96,34 @@ export async function setAgentAppearance(
   if (!options.checked && !ownsOrManagesAgent(agent, actorId, membership)) {
     throw new ForbiddenError("Only the agent's owner or an admin can change its look");
   }
-  const image = agent.appearance?.image;
   const drawn = appearance === null ? null : validateAppearance(appearance);
-  const look = image ? { ...(drawn ?? DEFAULT_LOOK), image } : drawn;
-  const [updated] = await db
-    .update(agents)
-    .set({ appearance: look, updatedAt: new Date() })
-    .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId)))
-    .returning();
-  if (!updated) throw new NotFoundError("Agent not found");
-  caches.agents.delete(`${orgId}:${agentId}`);
-  await recordAudit(db, {
-    orgId,
-    actor: { type: "person", id: actorId },
-    action: "agent.appearance_changed",
-    target: { type: "agent", id: agentId },
-    details: { from: agent.appearance, to: look },
+  // Under the look's lock, with its audit, as the image's own calls write it (ADR 0282): a change of the drawn look
+  // never writes back an image removed or replaced meanwhile.
+  const updated = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ appearance: agents.appearance })
+      .from(agents)
+      .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId), isNull(agents.deletedAt), isNull(agents.archivedAt)))
+      .for("update");
+    if (!row) throw new NotFoundError("Agent not found");
+    const image = row.appearance?.image;
+    const look = image ? { ...(drawn ?? DEFAULT_LOOK), image } : drawn;
+    const [saved] = await tx
+      .update(agents)
+      .set({ appearance: look, updatedAt: new Date() })
+      .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId)))
+      .returning();
+    if (!saved) throw new NotFoundError("Agent not found");
+    await recordAudit(tx, {
+      orgId,
+      actor: { type: "person", id: actorId },
+      action: "agent.appearance_changed",
+      target: { type: "agent", id: agentId },
+      details: { from: row.appearance, to: look },
+    });
+    return saved;
   });
+  caches.agents.delete(`${orgId}:${agentId}`);
   await publishAgentsChanged(options.pubsub, orgId);
   return updated;
 }
