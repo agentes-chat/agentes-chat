@@ -39,7 +39,7 @@ test("a DM routine finds and comments on its earlier private task and finds the 
     content: expect.stringContaining("Created #1"),
   });
   const stored = await getIssue(db, person(owner.id), org.id, { number: 1 });
-  expect(stored.audience).toEqual(only(owner.id));
+  expect(stored.audience).toEqual({ ...only(owner.id), channelId: null });
   await db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, first.id));
 
   const other = await addMember(db, org.id, "member", "Robin");
