@@ -1117,7 +1117,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
 
       let result: ModelResult;
       try {
-        await checkModelSource(call);
+        if (agent.scope === "personal") await checkModelSource(call);
         result = await streamWithinCap(
           provider,
           request,

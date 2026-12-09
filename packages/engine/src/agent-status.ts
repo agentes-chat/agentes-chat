@@ -1,6 +1,7 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { type AgentWork, agentWorkFor, bareWork } from "./agent-work";
+import { getAgentCached } from "./agents";
 import { caches, forgetOrgReads } from "./cache";
 import { publishOrgEvent, publishUserEvent } from "./events";
 import { type PendingReturn, pendingReturns } from "./follow-through";
@@ -544,14 +545,11 @@ export function lineInEnglish(line: AgentStatusLine): string | null {
 export async function announceAgentStatus(db: Executor, pubsub: PubSub | undefined, orgId: string, agentId: string) {
   await forgetOrgReads(pubsub, orgId);
   if (!pubsub) return;
-  const [agent] = await db
-    .select({ scope: agents.scope, owner: agents.ownerUserId })
-    .from(agents)
-    .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
+  const agent = await getAgentCached(db, orgId, agentId);
   if (!agent) return;
   const event = { type: "agent.status", orgId, agentId };
   if (agent.scope === "personal") {
-    if (agent.owner) await publishUserEvent(pubsub, orgId, agent.owner, event);
+    if (agent.ownerUserId) await publishUserEvent(pubsub, orgId, agent.ownerUserId, event);
   } else {
     await publishOrgEvent(pubsub, { type: "org.broadcast", orgId, event });
   }

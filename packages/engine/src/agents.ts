@@ -1,6 +1,7 @@
 import { holdEvents, type PubSub } from "@agenteschat/adapters";
 import {
   and,
+  arrayContains,
   asc,
   type Database,
   type Executor,
@@ -429,9 +430,23 @@ export async function createAgent(
       await lockHandles(tx, orgId);
       if (own) {
         await assertMayCreatePersonalAgent(tx, actorId, orgId);
+        const taken = await personalTakenHandles(tx, orgId, actorId);
+        if (taken.has(values.handle)) throw handleTaken(values.handle, taken);
+      } else {
+        // Preserve the workspace creation contract: current agent handles are checked by the index.
+        // A former workspace handle is reserved here, under the same lock as ceding a personal handle.
+        const [held] = await tx
+          .select({ id: agents.id })
+          .from(agents)
+          .where(
+            and(
+              eq(agents.orgId, orgId),
+              eq(agents.scope, "workspace"),
+              arrayContains(agents.previousHandles, [values.handle]),
+            ),
+          );
+        if (held) throw handleTaken(values.handle, await takenHandles(tx, orgId));
       }
-      const taken = own ? await personalTakenHandles(tx, orgId, actorId) : await takenHandles(tx, orgId);
-      if (taken.has(values.handle)) throw handleTaken(values.handle, taken);
       const [row] = await tx
         .insert(agents)
         .values({
