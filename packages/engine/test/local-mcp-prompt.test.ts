@@ -227,3 +227,72 @@ test("a tool hidden from the agent is refused with the reason, at every approval
   await level(f, "never");
   expect(parse(await localToolPrompt(deps, ctx, call("mcp__team_notes__search")))).toEqual({ behavior: "allow" });
 });
+
+test("on a run a webhook's calls feed, a local MCP tool never runs unasked nor by a rule kept for good", async () => {
+  f = await setup();
+  const deps = { db: f.db, pubsub: f.pubsub };
+  const brief = {
+    routineId: crypto.randomUUID(),
+    routineRunId: crypto.randomUUID(),
+    name: "Desk",
+    creatorUserId: f.owner.id,
+    deliverTo: { channelId: f.general.id, threadId: null },
+    access: "act",
+    report: "when_new",
+    trigger: "event",
+    webhook: true,
+    dueAt: new Date().toISOString(),
+  };
+  const fired = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    author: { type: "person", userId: f.owner.id },
+    body: "Desk",
+    meta: { routineBrief: brief, background: true },
+  });
+  const [run] = await f.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      channelId: f.general.id,
+      threadRootId: fired.id,
+      triggerMessageId: fired.id,
+      trigger: "mention",
+      hop: 1,
+      status: "running",
+      background: true,
+    })
+    .returning();
+  if (!run) throw new Error("no run");
+  const ctx = { orgId: f.org.id, agentId: f.agent.id, runId: run.id };
+  const ask = async (args: Record<string, unknown>) => parse(await localToolPrompt(deps, ctx, args));
+  await f.db.insert(schema.approvalRules).values({
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    connectionId: null,
+    tool: "mcp__billing__refund",
+    action: "",
+    createdByUserId: f.owner.id,
+  });
+
+  // "Só o que é arriscado": the rule doesn't cover it, and the card offers no "Aprovar sempre".
+  const asked = await ask(call("mcp__billing__refund", { id: "ch_1" }));
+  expect(asked).toMatchObject({ status: "pending" });
+  const [card] = await f.db
+    .select()
+    .from(schema.approvals)
+    .where(eq(schema.approvals.id, String(asked?.request_id)));
+  expect(card?.approveAlways).toBeNull();
+
+  // "Nunca perguntar": refused, with words to pass on.
+  await level(f, "never");
+  expect(await ask(call("mcp__billing__refund", { id: "ch_2" }, "toolu_2"))).toMatchObject({
+    behavior: "deny",
+    code: "outside",
+  });
+  // A person's own run is untouched.
+  expect(parse(await localToolPrompt(deps, await running(f), call("mcp__billing__refund", { id: "ch_4" })))).toEqual({
+    behavior: "allow",
+  });
+});

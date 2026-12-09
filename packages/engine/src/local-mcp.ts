@@ -22,7 +22,7 @@ import { addRunStep } from "./runs";
 import { agentOwnMcp } from "./sandbox";
 import { APPROVAL_DETAIL_CHARS, actionHash } from "./tools/gateway";
 import { canonicalJson } from "./tools/json-schema";
-import { approvalsLevelOf } from "./tools/run-policy";
+import { approvalsLevelOf, outsideFed, REFUSALS } from "./tools/run-policy";
 import { grantedScopeKeys, isAllowed, toolAccess, VAULT_LIST_TOOL, VAULT_READ_SCOPE } from "./tools/scopes";
 import { recordVaultUse, releaseVaultKeys, type VaultDeps, vaultPersonOfRun } from "./vault";
 
@@ -318,9 +318,12 @@ export async function localToolPrompt(
     );
   }
   const level = await approvalsLevelOf(db, ctx.orgId, ctx.agentId);
-  if (level === "never") return allow();
+  // These tools say nothing of what they change, so on a run outside text feeds (`outsideFed`) each is a write: never
+  // run unasked, never covered by "Aprovar sempre", as a connected app's (`outsideWrite`).
+  const outside = outsideFed(await runAuthorityById(db, ctx.orgId, ctx.runId));
+  if (level === "never") return outside ? deny(REFUSALS.outsideWrite, "outside") : allow();
   const rule = { orgId: ctx.orgId, agentId: ctx.agentId, connectionId: null };
-  if (level === "risky" && (await coveringRules(db, rule, { tool: name, actions: [] }))) return allow();
+  if (level === "risky" && !outside && (await coveringRules(db, rule, { tool: name, actions: [] }))) return allow();
   const input =
     typeof args.input === "object" && args.input !== null && !Array.isArray(args.input)
       ? (args.input as Record<string, unknown>)
@@ -384,7 +387,7 @@ export async function localToolPrompt(
         ownerRoleId: owner.ownerRoleId,
         expiresAt: new Date(now.getTime() + PERMISSION_WAIT_MS),
         // "Aprovar sempre" keeps the whole tool; an agent that always asks keeps nothing for good (ADR 0173).
-        approveAlways: level === "risky" ? { tool: name, actions: [] } : null,
+        approveAlways: level === "risky" && !outside ? { tool: name, actions: [] } : null,
         highRisk: false,
       })
       .onConflictDoNothing()

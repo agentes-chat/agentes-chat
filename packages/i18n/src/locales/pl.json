@@ -12729,6 +12729,11 @@
       "fallback": "Kontynuuj z kluczem API, gdy wszystkie plany osiągną limit",
       "fallbackHint": "Wyłączone: agenci czekają, aż pierwszy plan się odnowi. Włączone: kontynuują z kluczem API przestrzeni roboczej, płatnym za użycie. Misja nigdy."
     },
+    "credits": {
+      "label": "Używaj kredytów ChatGPT po limicie",
+      "hint": "Gdy limit Codex w planie się wyczerpie, agenci pracują dalej na kredytach ChatGPT. Jeśli Automatic Reload jest włączone w ChatGPT, zapisana karta może zostać obciążona. Wyłączone: czekają na odnowienie limitu.",
+      "ownerOnly": "Zmienić to może tylko osoba, która to połączyła."
+    },
     "detail": {
       "limits": "Limity",
       "noLimits": "Limity nie zostały jeszcze odczytane.",
@@ -13011,6 +13016,15 @@
       "almost": "Prawie u limitu",
       "limited": "Limit osiągnięty",
       "limitedUntil": "Limit osiągnięty do {{when}}",
+      "paid": {
+        "credits": "Używa kredytów",
+        "extra": "Używa dodatkowego użycia"
+      },
+      "credits": {
+        "name": "Kredyty",
+        "unlimited": "Bez limitu",
+        "some": "Dostępne"
+      },
       "updated": "Zaktualizowano {{ago}}",
       "ago": "zaktualizowano {{ago}}",
       "stale": "stare dane, zaktualizowano {{ago}}",
@@ -18489,7 +18503,8 @@
       "undoGone": "Ten link do cofnięcia został już użyty albo wygasł. Odłącz zamiast tego w ustawieniach powiadomień.",
       "codeGone": "Ten kod jest błędny, już użyty albo wygasł po 10 minutach. Utwórz nowy kod i wyślij go ponownie.",
       "digitsWrong": "To nie były właściwe cyfry, więc prośba została anulowana. Poproś ponownie z aplikacji czatu albo utwórz kod tutaj.",
-      "digitsNeeded": "Wpisz dwie cyfry, które pokazuje aplikacja czatu, a potem potwierdź."
+      "digitsNeeded": "Wpisz dwie cyfry, które pokazuje aplikacja czatu, a potem potwierdź.",
+      "digitsShared": "Inna prośba czekała z tymi samymi cyframi, więc prośby zostały anulowane. Poproś ponownie z aplikacji czatu albo utwórz kod tutaj."
     },
     "wallpaper": {
       "notYours": "To zdjęcie nie jest twoje.",
@@ -21121,7 +21136,8 @@
       "router": "Router",
       "embedding": "Wyszukiwanie",
       "summary": "Podsumowania",
-      "image": "Obrazy"
+      "image": "Obrazy",
+      "video": "Wideo"
     },
     "usageCalls_one": "{{count}} wywołanie",
     "usageCalls_few": "{{count}} wywołania",
@@ -21957,6 +21973,7 @@
         "browsing": "Użyto przeglądarki",
         "pcFiles": "Pracowano na plikach komputera",
         "creatingImage": "Utworzono obraz",
+        "creatingVideo": "Rozpoczęto wideo",
         "exportingFile": "Zapisano plik na Drive",
         "importingFile": "Pobrano plik z Drive",
         "runningSkillScript": "Uruchomiono skrypt umiejętności {{app}}",
@@ -22083,6 +22100,7 @@
       "browsing": "korzystanie z przeglądarki",
       "pcFiles": "praca na plikach komputera",
       "creatingImage": "tworzenie obrazu",
+      "creatingVideo": "rozpoczynanie wideo",
       "exportingFile": "zapisywanie pliku na Drive",
       "importingFile": "pobieranie pliku z Drive",
       "runningSkillScript": "uruchamianie skryptu umiejętności {{app}}",
@@ -22295,6 +22313,7 @@
       "plan_model_off_wait": "OpenCode odrzucił {{model}} z tym kluczem: model albo konto jest tam wyłączone. Włącz je w OpenCode albo zmień model agenta {{agent}}.",
       "plan_inactive_wait": "OpenCode Go nie jest aktywny na koncie OpenCode tego klucza, więc żaden z jego modeli nie odpowiada. Sprawdź subskrypcję Go w OpenCode albo podłącz klucz z konta, które ma Go.",
       "budget_wait": "Skończył mi się budżet na ten miesiąc. Będę kontynuować {{when}} albo wcześniej, jeśli administrator go zwiększy.",
+      "usage_credits_ended": "Kredyty {{plan}} też się skończyły.",
       "usage_wait_canceled": "Anulowano. Nie uruchomi się, gdy limit się odnowi.",
       "usage_wait_archived": "Nie uruchomi się: agent został zarchiwizowany.",
       "usage_wait_closed_solved": "Nie odpowiedziałem: {{name}} już się tym zajął.",
@@ -22544,6 +22563,10 @@
     "generate_image": {
       "label": "Generuj obrazy",
       "description": "Tworzy obrazy za pomocą AI do obrazów z przestrzeni roboczej, w rozmowie lub na tablicy. Koszt idzie z budżetu agenta."
+    },
+    "generate_video": {
+      "label": "Tworzenie wideo",
+      "description": "Tworzy krótkie klipy wideo za pomocą AI do wideo z przestrzeni roboczej, publikowane w rozmowie. Opłacane z jego budżetu."
     },
     "list_issues": {
       "label": "Zobacz zadania",

@@ -701,7 +701,8 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.kind.plugin",
-      "plugins.settings.title"
+      "plugins.settings.title",
+      "settings.kinds.video"
     ],
     "fr": [
       "aiHub.detail.agents",
@@ -1830,7 +1831,8 @@
       "plugins.settings.versionLabel",
       "codeSessions.summary.offline",
       "codeSessions.tabs.screenshot",
-      "live.conversation.what.element"
+      "live.conversation.what.element",
+      "settings.kinds.video"
     ],
     "it": [
       "artifacts.versionShort",
@@ -4949,6 +4951,7 @@
       "onb.logo",
       "plus.audio",
       "plus.photos",
+      "plus.photo",
       "remind.minute",
       "tabs.agents",
       "threads.section.missions",

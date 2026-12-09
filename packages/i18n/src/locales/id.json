@@ -11429,6 +11429,11 @@
       "fallback": "Lanjut dengan kunci API saat semua paket mencapai batas",
       "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian. Misi tidak pernah."
     },
+    "credits": {
+      "label": "Pakai kredit ChatGPT setelah batas",
+      "hint": "Saat batas Codex paket habis, agen tetap bekerja dengan kredit ChatGPT. Jika Automatic Reload aktif di ChatGPT, kartu yang terdaftar bisa ditagih. Mati: agen menunggu batas diperbarui.",
+      "ownerOnly": "Hanya orang yang menghubungkannya yang bisa mengubah ini."
+    },
     "detail": {
       "limits": "Batas",
       "noLimits": "Batas belum terbaca.",
@@ -11663,6 +11668,15 @@
       "almost": "Hampir mencapai batas",
       "limited": "Mencapai batas",
       "limitedUntil": "Mencapai batas sampai {{when}}",
+      "paid": {
+        "credits": "Memakai kredit",
+        "extra": "Memakai penggunaan ekstra"
+      },
+      "credits": {
+        "name": "Kredit",
+        "unlimited": "Tanpa batas",
+        "some": "Tersedia"
+      },
       "updated": "Diperbarui {{ago}}",
       "ago": "diperbarui {{ago}}",
       "stale": "angka lama, diperbarui {{ago}}",
@@ -16693,7 +16707,8 @@
       "undoGone": "Tautan pembatalan ini sudah dipakai atau kedaluwarsa. Lepaskan tautan lewat pengaturan notifikasimu saja.",
       "codeGone": "Kode ini salah, sudah dipakai, atau kedaluwarsa setelah 10 menit. Buat kode baru dan kirim lagi.",
       "digitsWrong": "Angkanya tidak tepat, jadi permintaan dibatalkan. Minta lagi dari aplikasi chat, atau buat kode di sini.",
-      "digitsNeeded": "Ketik dua angka yang ditampilkan aplikasi chat, lalu konfirmasi."
+      "digitsNeeded": "Ketik dua angka yang ditampilkan aplikasi chat, lalu konfirmasi.",
+      "digitsShared": "Ada permintaan lain yang menunggu dengan angka yang sama, jadi permintaan-permintaan itu dibatalkan. Minta lagi dari aplikasi chat, atau buat kode di sini."
     },
     "wallpaper": {
       "notYours": "Foto itu bukan milikmu.",
@@ -19222,7 +19237,8 @@
       "router": "Router",
       "embedding": "Pencarian",
       "summary": "Ringkasan",
-      "image": "Gambar"
+      "image": "Gambar",
+      "video": "Video"
     },
     "usageCalls_other": "{{count}} panggilan",
     "usageHidden": "Hanya admin yang melihat pemakaian ruang kerja.",
@@ -19994,6 +20010,7 @@
         "browsing": "Memakai browser",
         "pcFiles": "Mengerjakan file di komputer",
         "creatingImage": "Membuat gambar",
+        "creatingVideo": "Memulai video",
         "exportingFile": "Menyimpan file ke Drive",
         "importingFile": "Mengambil file dari Drive",
         "runningSkillScript": "Menjalankan skrip dari skill {{app}}",
@@ -20120,6 +20137,7 @@
       "browsing": "memakai browser",
       "pcFiles": "mengerjakan file di komputer",
       "creatingImage": "membuat gambar",
+      "creatingVideo": "memulai video",
       "exportingFile": "menyimpan file ke Drive",
       "importingFile": "mengambil file dari Drive",
       "runningSkillScript": "menjalankan skrip dari skill {{app}}",
@@ -20328,6 +20346,7 @@
       "plan_model_off_wait": "OpenCode menolak {{model}} dengan kunci ini: model atau akunnya dimatikan di sana. Aktifkan di OpenCode atau ganti model {{agent}}.",
       "plan_inactive_wait": "OpenCode Go tidak aktif di akun OpenCode kunci ini, jadi tidak ada modelnya yang menjawab. Periksa langganan Go di OpenCode, atau hubungkan kunci dari akun yang punya Go.",
       "budget_wait": "Anggaranku untuk bulan ini sudah habis. Aku akan lanjut {{when}}, atau lebih cepat jika admin menaikkannya.",
+      "usage_credits_ended": "Kredit {{plan}} juga sudah habis.",
       "usage_wait_canceled": "Dibatalkan. Tidak akan berjalan saat batasnya diatur ulang.",
       "usage_wait_archived": "Tidak akan berjalan: agennya diarsipkan.",
       "usage_wait_closed_solved": "Aku tidak menjawab: {{name}} sudah menanganinya.",
@@ -20568,6 +20587,10 @@
     "generate_image": {
       "label": "Buat gambar",
       "description": "Membuat gambar dengan AI gambar ruang kerja, di percakapan atau di kanvas. Dibayar dari anggaran agen."
+    },
+    "generate_video": {
+      "label": "Membuat video",
+      "description": "Membuat klip video pendek dengan AI video ruang kerja, diposting di percakapan. Dibayar dari anggarannya."
     },
     "list_issues": {
       "label": "Lihat tugas",
