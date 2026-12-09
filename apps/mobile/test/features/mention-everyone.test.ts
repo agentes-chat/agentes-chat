@@ -19,6 +19,7 @@ describe("@todos on the phone", () => {
   test("in the reader's language, as they type it", () => {
     expect(everyoneSuggestion("", "pt-BR")).toBe("todos");
     expect(everyoneSuggestion("To", "pt-BR")).toBe("todos");
+    expect(everyoneSuggestion("ALL", "pt-BR")).toBe("todos");
     expect(everyoneSuggestion("ev", "en")).toBe("everyone");
     expect(everyoneSuggestion("ev", "pt-BR")).toBeNull();
     expect(everyoneSuggestion("全", "ja")).toBe("全員");
@@ -32,6 +33,7 @@ describe("@todos on the phone", () => {
     expect(block?.kind === "paragraph" && block.inline[0]).toEqual({ kind: "mention", text: "@全員" });
     expect(isEveryoneMention({ mentionsEveryone: true }, "全員")).toBe(true);
     expect(isEveryoneMention({ mentionsEveryone: true }, "Todos")).toBe(true);
+    expect(isEveryoneMention({ mentionsEveryone: true }, "all")).toBe(true);
     expect(isEveryoneMention({}, "todos")).toBe(false);
     expect(isEveryoneMention({ mentionsEveryone: true }, "ana")).toBe(false);
   });

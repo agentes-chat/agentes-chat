@@ -142,7 +142,7 @@ describe("@mention autocomplete", () => {
       channelId: ENG_ID,
       threadId: null,
       author: { type: "person", id: "u-joao" },
-      body: "@everyone deploy às 15h",
+      body: "@all deploy às 15h",
       mentionedAgentIds: [],
       agentRunId: null,
       meta: { mentionsEveryone: true },
@@ -151,7 +151,7 @@ describe("@mention autocomplete", () => {
     await go(`c/${ENG_ID}`, state);
     const pill = screen().getByText("@todos");
     expect(pill.className).toContain("ac-mention--me");
-    expect(screen().queryByText("@everyone")).toBeNull();
+    expect(screen().queryByText("@all")).toBeNull();
     await typeIn(composer(), "@to");
     const list = screen().getByRole("listbox", { name: "Pessoas e agentes" });
     const first = within(list).getAllByRole("option")[0];

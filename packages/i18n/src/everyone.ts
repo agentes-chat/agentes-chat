@@ -22,18 +22,23 @@ export const EVERYONE_WORD: Record<AppLocale, string> = {
   ru: "все",
 };
 
-export const EVERYONE_WORDS: readonly string[] = [...new Set(Object.values(EVERYONE_WORD))];
+export const EVERYONE_WORDS: readonly string[] = [...new Set([...Object.values(EVERYONE_WORD), "all"])];
 
 /** The word a reader of `locale` types and sees (English for a language without one). */
 export const everyoneWord = (locale: string): string => EVERYONE_WORD[locale as AppLocale] ?? EVERYONE_WORD.en;
 
 export const isEveryoneWord = (word: string): boolean => EVERYONE_WORDS.includes(word.toLowerCase());
 
-/**
- * `@todos`, `@everyone`, `@全員`… as a mention: the handles' bounds (not inside a word or an email, nothing of a word
- * glued after), in any script.
- */
-const EVERYONE_MENTION = new RegExp(`(^|[^\\p{L}\\p{N}_@.])@(${EVERYONE_WORDS.join("|")})(?![\\p{L}\\p{N}_@-])`, "iu");
+/** The broadcast words the author typed in chat, excluding quotes, links, code and package scopes. */
+const EVERYONE_MENTION = new RegExp(
+  `^[ \\t]*>[^\\n]*|\x60\x60\x60[\\s\\S]*?(?:\x60\x60\x60|$)|\x60[^\x60\\n]+\x60|\\[[^\\]]*\\]\\([^)\\s]*\\)|https?://\\S+|(^|[^\\p{L}\\p{N}_@./])@(${EVERYONE_WORDS.join("|")})(?![\\p{L}\\p{N}_@/\\p{M}-]|\\.[\\p{L}\\p{N}])`,
+  "gimu",
+);
 
-/** Whether a text mentions everyone in some language. */
-export const mentionsEveryone = (text: string): boolean => EVERYONE_MENTION.test(text);
+export function everyoneMentionWords(text: string): string[] {
+  return [
+    ...new Set([...text.matchAll(EVERYONE_MENTION)].flatMap((match) => (match[2] ? [match[2].toLowerCase()] : []))),
+  ];
+}
+
+export const mentionsEveryone = (text: string): boolean => everyoneMentionWords(text).length > 0;

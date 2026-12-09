@@ -11,10 +11,11 @@ export { everyoneWord, isEveryoneWord };
 export const offersEveryone = (org: { permissions?: readonly string[] } | null | undefined, dm: boolean) =>
   !dm && can(org, "mention_everyone");
 
-/** The reader's word when what follows "@" starts it ("" too), else null: the list's first entry. */
+/** The reader's word when typing its prefix or the exact alias, for the list's first entry. */
 export function everyoneSuggestion(query: string, locale: string): string | null {
   const word = everyoneWord(locale);
-  return word.startsWith(query.toLowerCase()) ? word : null;
+  const typed = query.toLowerCase();
+  return typed === "all" || word.startsWith(typed) ? word : null;
 }
 
 /** Whether `@handle` in a message is its mention of everyone (a word of any language, with `meta.mentionsEveryone`). */

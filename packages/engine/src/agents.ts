@@ -14,6 +14,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import { EVERYONE_WORDS, everyoneMentionWords, isEveryoneWord } from "@agenteschat/i18n/everyone";
 import {
   AUTO_MODEL,
   customModelId,
@@ -92,9 +93,23 @@ export async function takenHandles(db: Executor, orgId: string, exceptAgentId?: 
       .where(eq(organizationMembers.orgId, orgId)),
   ]);
   return new Set([
+    ...EVERYONE_WORDS,
     ...bots.flatMap((b) => (b.id === exceptAgentId ? [] : [b.handle, ...b.previous])),
     ...people.flatMap((p) => (p.handle ? [p.handle] : [])),
   ]);
+}
+
+/** A legacy handle keeps its meaning when the same word becomes a broadcast alias. */
+export async function unclaimedBroadcastWord(db: Executor, orgId: string, body: string): Promise<boolean> {
+  const words = everyoneMentionWords(body);
+  const held = rowsOf<{ word: string }>(
+    await db.execute(sql`select word from unnest(${`{${words.join(",")}}`}::text[]) as alias(word)
+      where exists (select 1 from ${agents} a
+        where a.org_id = ${orgId}::uuid and (a.handle = word or word = any(a.previous_handles)))
+        or exists (select 1 from ${organizationMembers} m
+          where m.org_id = ${orgId}::uuid and m.handle = word)`),
+  );
+  return held.length < words.length;
 }
 
 /** `base` with the first free number after a dash (`scout` → `scout-2`) in 32 characters, as the apps suggest. */
@@ -389,7 +404,7 @@ export async function createAgent(
     .select({ id: agents.id })
     .from(agents)
     .where(and(eq(agents.orgId, orgId), arrayContains(agents.previousHandles, [values.handle])));
-  if (held) throw handleTaken(values.handle, await takenHandles(db, orgId));
+  if (held || isEveryoneWord(values.handle)) throw handleTaken(values.handle, await takenHandles(db, orgId));
   // An agent born on "Automático" is automatic on every brain: switched to Claude Code or Codex later, it
   // starts with the model and effort picked per run (written here, so agents made before Automático keep theirs).
   const brainAuto = isAutoModel(values.model) ? { brainModel: AUTO_MODEL, brainEffort: AUTO_MODEL } : {};
@@ -710,7 +725,7 @@ export async function updateAgent(
   await validateAgentFields(db, orgId, input);
   const handle = input.handle;
   const taken = handle === undefined ? null : await takenHandles(db, orgId, agentId);
-  if (handle !== undefined && taken?.has(handle)) throw handleTaken(handle, taken);
+  if (handle !== undefined && handle !== current.handle && taken?.has(handle)) throw handleTaken(handle, taken);
   const next = ownerAfter(input);
   const owner = next?.ownerUserId;
   const before = next ? current : null;
