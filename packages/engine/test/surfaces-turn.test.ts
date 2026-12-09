@@ -23,6 +23,7 @@ import {
 import { runReadOutsideById } from "../src/outside";
 import { addRunStep } from "../src/runs";
 import { addMember, addUser, everyoneWithout, type Fixture, setup } from "./fixtures";
+import { pairMachine } from "./machine-fixtures";
 
 const { agentRuns, approvals, auditLog } = schema;
 
@@ -340,7 +341,7 @@ describe("setting things up by words: made at once as the person, and undone by 
     const run = await runOn(await said("cria uma agente de vendas, a Vera", "surface", OWN));
     const out = await use(run, "propose_agent", VERA);
     expect(out.isError).toBeFalsy();
-    expect(out.content).toContain("Made at once, as they asked: @vera (Vera).");
+    expect(out.content).toContain("Made at once, as they asked: Vera.");
     expect(out.content).toContain(UNDO_LINE);
     const vera = await agentNamed("vera");
     expect(vera?.archivedAt).toBeNull();
@@ -368,6 +369,52 @@ describe("setting things up by words: made at once as the person, and undone by 
     // Undo works once.
     const again = await use(await runOn(await said("desfaz de novo", "surface", OWN)), "undo_last_change", {});
     expect(again.content).toStartWith("Nothing is left to undo: Undo lasts 5 minutes after a change, once.");
+  });
+
+  test("a new agent thinks with the person's plan their other agents already use, and is named once", async () => {
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+      name: "MacBook",
+      exec: true,
+    });
+    await f.db
+      .update(schema.machines)
+      .set({
+        protocol: 29,
+        executors: { claude: { version: "2.1.300", loggedIn: true }, detectedAt: new Date().toISOString() },
+      })
+      .where(eq(schema.machines.id, machineId));
+    const PLAN = "0193aaaa-0000-4000-8000-000000000011";
+    // A sign-in made for all of the owner's agents, already thinking for the right hand.
+    await f.db.insert(schema.machineAccounts).values({
+      id: PLAN,
+      orgId: f.org.id,
+      machineId,
+      kind: "claude_code",
+      label: "Claude Max",
+      status: "active",
+      createdBy: f.owner.id,
+      shared: true,
+    });
+    await f.db
+      .update(schema.agents)
+      .set({ brain: "claude_code", machineId, brainAccountId: PLAN })
+      .where(eq(schema.agents.id, (await lodi()).id));
+    const run = await runOn(await said("cria um agente chamado Teste Desfazer, só para teste.", "surface", OWN));
+    const out = await use(run, "propose_agent", {
+      name: "Teste Desfazer",
+      handle: "teste-desfazer",
+      instructions: "Só para teste.",
+      why: "Pedido para teste.",
+    });
+    expect(out.content).toStartWith("Made at once, as they asked: Teste Desfazer. Tell them");
+    expect(out.content).not.toContain("no AI");
+    expect(await agentNamed("teste-desfazer")).toMatchObject({ brain: "claude_code", brainAccountId: PLAN });
+    // A handle that isn't its name's letters goes with it.
+    const other = await use(await runOn(await said("cria a Vera, @vendas", "surface", OWN)), "propose_agent", {
+      ...VERA,
+      handle: "vendas",
+    });
+    expect(other.content).toStartWith("Made at once, as they asked: Vera (@vendas). Tell them");
   });
 
   test("not in the person's own words (a forwarded message): nothing is made, the person is asked", async () => {

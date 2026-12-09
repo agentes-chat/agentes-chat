@@ -9,6 +9,7 @@ import {
   isNull,
   like,
   notInArray,
+  or,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -69,7 +70,7 @@ const {
 export const AGENT_PROPOSAL_CARD = "agent_proposal";
 
 /**
- * The AI a proposed agent starts with (ADR 0081): an account of the person it is for that thinks for no agent,
+ * The AI a proposed agent starts with (ADR 0081): an account of the person it is for with room for one more agent,
  * else the workspace's model when it has a key, else none (connected after it is created).
  */
 export type SuggestedAi =
@@ -569,9 +570,9 @@ export async function checkAgentDraft(
 }
 
 /**
- * The AI the draft suggests (ADR 0081): the first account of `userId`'s that thinks for no agent (an active
- * sign-in on a computer still there), else the workspace's model when a new agent on it would have a key, else
- * none. A plan thinks only for its owner's agents (ADR 0059 §3), so an account is suggested only to someone who
+ * The AI the draft suggests (ADR 0081): the first account of `userId`'s with room for one more agent (an active
+ * sign-in on a computer still there, made for all their agents or thinking for none), else the workspace's model
+ * when a new agent on it would have a key, else none. A plan thinks only for its owner's agents (ADR 0059 §3), so an account is suggested only to someone who
  * may create the agent and own it.
  */
 export async function suggestAgentAi(
@@ -598,7 +599,8 @@ export async function suggestAgentAi(
           eq(machineAccounts.createdBy, userId),
           eq(machineAccounts.status, "active"),
           inArray(machineAccounts.kind, ["claude_code", "codex", "cursor", "opencode", "grok", "antigravity", "devin"]),
-          notInArray(machineAccounts.id, used),
+          // Room for one more agent, as "Criar agente" counts it: a sign-in made for all its owner's agents, or idle.
+          or(eq(machineAccounts.shared, true), notInArray(machineAccounts.id, used)),
         ),
       )
       .orderBy(asc(machineAccounts.createdAt))

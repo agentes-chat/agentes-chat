@@ -250,7 +250,7 @@ function fit(text: string, max: number, field: string, trimmed: string[]) {
 }
 
 /** Letters and digits without accents, as the apps make a handle from a name (`handleFrom` in packages/client). */
-const handleLetters = (text: string) =>
+export const handleLetters = (text: string) =>
   text
     .toLowerCase()
     .normalize("NFD")

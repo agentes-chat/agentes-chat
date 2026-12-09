@@ -341,7 +341,7 @@ describe("propose_agent", () => {
 });
 
 describe("the AI it suggests", () => {
-  test("an account of the person's that thinks for no agent, else the workspace's model, else none", async () => {
+  test("an account of the person's with room for one more agent, else the workspace's model, else none", async () => {
     f = await setup();
     const bia = await addMember(f.db, f.org.id, "member", "bia");
     await everyoneWithout(f.db, f.org.id, "create_agents");
@@ -404,6 +404,9 @@ describe("the AI it suggests", () => {
       .set({ revokedAt: new Date() })
       .where(eq(schema.providerCredentials.orgId, f.org.id));
     expect(await suggestAgentAi(ai, f.org.id, f.owner.id)).toEqual({ kind: "none" });
+    // A sign-in made for all of the owner's agents has room while it thinks for one.
+    await f.db.update(schema.machineAccounts).set({ shared: true }).where(eq(schema.machineAccounts.id, USED));
+    expect(await suggestAgentAi(ai, f.org.id, f.owner.id)).toMatchObject({ kind: "account", accountId: USED });
   });
 });
 
