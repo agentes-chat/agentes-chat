@@ -515,7 +515,14 @@ test("a link asked for from the surface: the bridge answers the same whatever th
     expect(String(answer.body.digits)).toMatch(/^[1-9]\d$/);
     const left = Date.parse(String(answer.body.expiresAt)) - Date.now();
     expect(left > 9 * 60_000 && left <= 10 * 60_000).toBe(true);
-    expect(JSON.stringify(answer.body)).not.toMatch(/example\.com|iris|fabio|ana/i);
+    const { requestId, ...rest } = answer.body;
+    expect(JSON.stringify(rest)).not.toMatch(/example\.com|iris|fabio|ana/i);
+    // A sealed id is random base64url, which spells "ana" now and then: what it carries is read from its bytes.
+    const sealed = String(requestId)
+      .split(".")
+      .map((part) => Buffer.from(part, "base64url").toString("latin1"))
+      .join(".");
+    expect(sealed).not.toMatch(/example\.com|iris|fabio|ana@/i);
   }
 
   // Recorded for the one account that may link, and for nobody else.
