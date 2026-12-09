@@ -18227,6 +18227,8 @@ export const en = {
       digitsWrong:
         "Those weren't the right digits, so the request was canceled. Ask again from the chat app, or make a code here.",
       digitsNeeded: "Type the two digits the chat app shows you, then confirm.",
+      digitsShared:
+        "Another request was waiting with the same digits, so the requests were canceled. Ask again from the chat app, or make a code here.",
     },
     wallpaper: {
       notYours: "That photo isn't yours.",

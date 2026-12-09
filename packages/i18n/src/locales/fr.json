@@ -17871,7 +17871,8 @@
       "undoGone": "Ce lien d'annulation a déjà servi ou a expiré. Supprimez plutôt la liaison dans vos paramètres de notifications.",
       "codeGone": "Ce code est erroné, déjà utilisé ou expiré après 10 minutes. Créez un nouveau code et renvoyez-le.",
       "digitsWrong": "Ce n'étaient pas les bons chiffres, la demande a donc été annulée. Refaites la demande depuis l'app de chat ou créez un code ici.",
-      "digitsNeeded": "Saisissez les deux chiffres que l'app de chat vous affiche, puis confirmez."
+      "digitsNeeded": "Saisissez les deux chiffres que l'app de chat vous affiche, puis confirmez.",
+      "digitsShared": "Une autre demande attendait avec les mêmes chiffres, les demandes ont donc été annulées. Refaites la demande depuis l'app de chat ou créez un code ici."
     },
     "wallpaper": {
       "notYours": "Cette photo n'est pas à vous.",

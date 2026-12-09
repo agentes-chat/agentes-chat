@@ -16686,7 +16686,8 @@
       "undoGone": "Tautan pembatalan ini sudah dipakai atau kedaluwarsa. Lepaskan tautan lewat pengaturan notifikasimu saja.",
       "codeGone": "Kode ini salah, sudah dipakai, atau kedaluwarsa setelah 10 menit. Buat kode baru dan kirim lagi.",
       "digitsWrong": "Angkanya tidak tepat, jadi permintaan dibatalkan. Minta lagi dari aplikasi chat, atau buat kode di sini.",
-      "digitsNeeded": "Ketik dua angka yang ditampilkan aplikasi chat, lalu konfirmasi."
+      "digitsNeeded": "Ketik dua angka yang ditampilkan aplikasi chat, lalu konfirmasi.",
+      "digitsShared": "Ada permintaan lain yang menunggu dengan angka yang sama, jadi permintaan-permintaan itu dibatalkan. Minta lagi dari aplikasi chat, atau buat kode di sini."
     },
     "wallpaper": {
       "notYours": "Foto itu bukan milikmu.",

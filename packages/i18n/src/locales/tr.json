@@ -17199,7 +17199,8 @@
       "undoGone": "Bu geri alma bağlantısı zaten kullanılmış ya da süresi dolmuş. Bunun yerine bildirim ayarlarınızdan bağlantıyı kaldırın.",
       "codeGone": "Bu kod yanlış, kullanılmış ya da 10 dakika sonra süresi dolmuş. Yeni bir kod oluşturup tekrar gönderin.",
       "digitsWrong": "Rakamlar doğru değildi, bu yüzden istek iptal edildi. Sohbet uygulamasından yeniden isteyin ya da burada bir kod oluşturun.",
-      "digitsNeeded": "Sohbet uygulamasının gösterdiği iki rakamı yazın, sonra onaylayın."
+      "digitsNeeded": "Sohbet uygulamasının gösterdiği iki rakamı yazın, sonra onaylayın.",
+      "digitsShared": "Aynı rakamlarla bekleyen başka bir istek vardı, bu yüzden istekler iptal edildi. Sohbet uygulamasından yeniden isteyin ya da burada bir kod oluşturun."
     },
     "wallpaper": {
       "notYours": "Bu fotoğraf sizin değil.",

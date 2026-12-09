@@ -18482,7 +18482,8 @@
       "undoGone": "Ten link do cofnięcia został już użyty albo wygasł. Odłącz zamiast tego w ustawieniach powiadomień.",
       "codeGone": "Ten kod jest błędny, już użyty albo wygasł po 10 minutach. Utwórz nowy kod i wyślij go ponownie.",
       "digitsWrong": "To nie były właściwe cyfry, więc prośba została anulowana. Poproś ponownie z aplikacji czatu albo utwórz kod tutaj.",
-      "digitsNeeded": "Wpisz dwie cyfry, które pokazuje aplikacja czatu, a potem potwierdź."
+      "digitsNeeded": "Wpisz dwie cyfry, które pokazuje aplikacja czatu, a potem potwierdź.",
+      "digitsShared": "Inna prośba czekała z tymi samymi cyframi, więc prośby zostały anulowane. Poproś ponownie z aplikacji czatu albo utwórz kod tutaj."
     },
     "wallpaper": {
       "notYours": "To zdjęcie nie jest twoje.",

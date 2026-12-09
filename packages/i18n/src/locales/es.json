@@ -17792,7 +17792,8 @@
       "undoGone": "Este enlace para deshacer ya se usó o venció. Desvincula desde tu configuración de notificaciones.",
       "codeGone": "Este código es incorrecto, ya se usó o venció después de 10 minutos. Crea un código nuevo y envíalo otra vez.",
       "digitsWrong": "Esos no eran los dígitos correctos, así que la solicitud se canceló. Pídelo otra vez desde la app de chat o crea un código aquí.",
-      "digitsNeeded": "Escribe los dos dígitos que te muestra la app de chat y confirma."
+      "digitsNeeded": "Escribe los dos dígitos que te muestra la app de chat y confirma.",
+      "digitsShared": "Otra solicitud esperaba con los mismos dígitos, así que las solicitudes se cancelaron. Pídelo otra vez desde la app de chat o crea un código aquí."
     },
     "wallpaper": {
       "notYours": "Esa foto no es tuya.",

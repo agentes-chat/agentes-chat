@@ -17279,7 +17279,8 @@
       "undoGone": "Dieser Rückgängig-Link wurde schon benutzt oder ist abgelaufen. Heb die Verknüpfung stattdessen in deinen Benachrichtigungseinstellungen auf.",
       "codeGone": "Dieser Code ist falsch, schon benutzt oder nach 10 Minuten abgelaufen. Erstelle einen neuen Code und sende ihn noch einmal.",
       "digitsWrong": "Das waren nicht die richtigen Ziffern, deshalb wurde die Anfrage abgebrochen. Frag in der Chat-App noch einmal an oder erstelle hier einen Code.",
-      "digitsNeeded": "Gib die zwei Ziffern ein, die die Chat-App dir zeigt, und bestätige dann."
+      "digitsNeeded": "Gib die zwei Ziffern ein, die die Chat-App dir zeigt, und bestätige dann.",
+      "digitsShared": "Eine andere Anfrage wartete mit denselben Ziffern, deshalb wurden die Anfragen abgebrochen. Frag in der Chat-App noch einmal an oder erstelle hier einen Code."
     },
     "wallpaper": {
       "notYours": "Dieses Foto gehört nicht dir.",

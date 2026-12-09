@@ -8,6 +8,7 @@ import {
   type Executor,
   eq,
   gt,
+  inArray,
   lte,
   ne,
   or,
@@ -480,9 +481,13 @@ const keptOf = (old: SurfaceLinkRow) => ({
  * The person confirms a pending link in the app: it becomes the account's one active link on the surface, replacing
  * the old one (or moving this sender's link to another workspace), and the service is told to say so (`linked`). The
  * rest is `activate`'s.
- * A link asked for from the surface takes the `digits` its chat showed, in one try: wrong ones end the request
- * (`surface.digits_wrong`), none spends nothing (`surface.digits_needed`). Digits for a link that was not asked for
- * are refused (`surface.link_gone`).
+ * A link asked for from the surface takes the `digits` its chat showed, in one try. Anyone may ask for the person's
+ * address, so the app's prompt may name another sender's request than the one the person made: the digits are checked
+ * against every request of theirs still waiting, and each request checked is spent. The one request whose digits they
+ * are is confirmed, whichever `linkId` named. None: every request ends (`surface.digits_wrong`). Several, which a
+ * guess must never pick between: every request ends too (`surface.digits_shared`), and the person asks again. No
+ * digits spends nothing (`surface.digits_needed`). Digits for a link that was not asked for are refused
+ * (`surface.link_gone`).
  */
 export async function confirmLink(
   deps: LinkDeps,
@@ -491,39 +496,72 @@ export async function confirmLink(
   digits?: string | null,
 ): Promise<SurfaceLinkView> {
   const surface = requireSurface();
-  const pendingWhere = and(
-    eq(surfaceLinks.id, linkId),
+  const waitingOf = and(
     eq(surfaceLinks.userId, userId),
     eq(surfaceLinks.surface, surface.id),
     eq(surfaceLinks.status, "pending"),
     gt(surfaceLinks.createdAt, pendingSince()),
   );
-  // The right hand is asked before the transaction: its reads take a `Database`, not the transaction's handle.
-  const [first] = await deps.db.select({ orgId: surfaceLinks.orgId }).from(surfaceLinks).where(pendingWhere);
-  const assistant = first?.orgId ? await lodiFor(deps.db, first.orgId, userId) : null;
+  // The right hand is asked before the transaction: its reads take a `Database`, not the transaction's handle. Typed
+  // digits may confirm another waiting link than `linkId`, so each of their workspaces is asked.
+  const orgIds = await deps.db.selectDistinct({ orgId: surfaceLinks.orgId }).from(surfaceLinks).where(waitingOf);
+  const answersIn = new Map<string, string | null>();
+  for (const { orgId } of orgIds) {
+    if (orgId) answersIn.set(orgId, (await lodiFor(deps.db, orgId, userId))?.orgId ?? null);
+  }
   const done = await deps.db.transaction(async (tx) => {
-    const [pending] = await tx.select().from(surfaceLinks).where(pendingWhere).for("update");
-    if (!pending) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
-    // The delete is the one try. A refusal thrown below rolls it back, so only wrong digits spend it.
-    const [asked] = await tx
-      .delete(verifications)
-      .where(eq(verifications.identifier, requestId(pending.id)))
-      .returning();
-    if (asked && !digits) {
+    // Every waiting link of the person, locked in one order so two confirms never deadlock.
+    const waiting = await tx
+      .select({ link: surfaceLinks, request: verifications.value })
+      .from(surfaceLinks)
+      .leftJoin(verifications, requestOfLink)
+      .where(waitingOf)
+      .orderBy(asc(surfaceLinks.id))
+      .for("update", { of: surfaceLinks });
+    const named = waiting.find((w) => w.link.id === linkId);
+    if (!named) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
+    if (named.request && !digits) {
       throw new ConflictError("This link takes the two digits shown on the surface", "surface.digits_needed");
     }
     // Digits typed for a link with no request on record: its row is gone, so nothing can vouch for them.
-    if (!asked && digits) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
-    if (asked && asked.value !== digitsHash(pending.id, digits ?? "")) {
-      await tx.delete(surfaceLinks).where(eq(surfaceLinks.id, pending.id));
-      return { wrong: pending };
+    if (!named.request && digits) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
+    let chosen = named.link;
+    let spent: SurfaceLinkRow[] = [];
+    if (digits) {
+      const asked = waiting.filter((w) => w.request !== null);
+      // Deleting the requests is their one try. A refusal thrown below rolls it back, so only typed digits spend it.
+      await tx.delete(verifications).where(
+        inArray(
+          verifications.identifier,
+          asked.map((w) => requestId(w.link.id)),
+        ),
+      );
+      const right = asked.filter((w) => w.request === digitsHash(w.link.id, digits));
+      const [only] = right.length === 1 ? right : [];
+      spent = asked.map((w) => w.link).filter((l) => l.id !== only?.link.id);
+      if (spent.length) {
+        await tx.delete(surfaceLinks).where(
+          inArray(
+            surfaceLinks.id,
+            spent.map((l) => l.id),
+          ),
+        );
+      }
+      if (!only) return { refused: right.length ? ("shared" as const) : ("wrong" as const), spent };
+      chosen = only.link;
     }
-    const made = await activate(deps, tx, pending, assistant?.orgId ?? null);
+    const made = await activate(deps, tx, chosen, chosen.orgId ? (answersIn.get(chosen.orgId) ?? null) : null);
     await tx.insert(surfaceDeliveries).values({ orgId: made.link.orgId, linkId: made.link.id, kind: "linked" });
-    return made;
+    return { ...made, spent };
   });
-  if ("wrong" in done) {
-    await changed(deps, done.wrong, "gone");
+  for (const link of done.spent) await changed(deps, link, "gone");
+  if ("refused" in done) {
+    if (done.refused === "shared") {
+      throw new ConflictError(
+        "Two waiting requests share these digits: the requests are canceled",
+        "surface.digits_shared",
+      );
+    }
     throw new ForbiddenError("Wrong digits: the request is canceled", "surface.digits_wrong");
   }
   await tellActivated(deps, done);

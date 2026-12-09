@@ -17892,7 +17892,8 @@
       "undoGone": "Questo link per annullare è già stato usato o è scaduto. Scollega invece dalle impostazioni delle notifiche.",
       "codeGone": "Questo codice è sbagliato, già usato o scaduto dopo 10 minuti. Crea un nuovo codice e invialo di nuovo.",
       "digitsWrong": "Non erano le cifre giuste, quindi la richiesta è stata annullata. Chiedilo di nuovo dall'app di chat oppure crea un codice qui.",
-      "digitsNeeded": "Scrivi le due cifre che l'app di chat ti mostra, poi conferma."
+      "digitsNeeded": "Scrivi le due cifre che l'app di chat ti mostra, poi conferma.",
+      "digitsShared": "Un'altra richiesta era in attesa con le stesse cifre, quindi le richieste sono state annullate. Chiedilo di nuovo dall'app di chat oppure crea un codice qui."
     },
     "wallpaper": {
       "notYours": "Quella foto non è tua.",

@@ -658,6 +658,42 @@ test("only the signed-in owner of the account confirms an asked link, with the r
   expect([late.status, await errorCode(late)]).toEqual([404, "surface.link_gone"]);
 });
 
+test("a stranger's request after the person's own: the person's digits typed on the prompt link their sender, and shared digits link none", async () => {
+  const jo = browser(t);
+  await signUp(jo, "jo@example.com");
+  await workspace(jo, "Jo Co");
+  const digitsOf = (linkId: string, digits: string) =>
+    t.db
+      .update(schema.verifications)
+      .set({ value: sha256(`${linkId}:${digits}`) })
+      .where(eq(schema.verifications.identifier, `surface-request:${linkId}`));
+  const mine = await call("/link-requests", {
+    externalId: "sender-jo",
+    display: "+1 555 0177",
+    profileName: "Jo",
+    email: "jo@example.com",
+  });
+  const digits = String(mine.body.digits);
+  await request("jo@example.com", "sender-jo-stranger");
+  // The prompt shows the newest request: the stranger's.
+  const [shown, own] = (await list(jo)).links;
+  expect([shown?.display, own?.display]).toEqual(["+1 555 0142", "+1 555 0177"]);
+  await digitsOf(shown?.id ?? "", digits === "10" ? "11" : "10");
+  const done = await jo(`/api/app/me/surface-links/${shown?.id}/confirm`, { json: { digits } });
+  expect(done.status).toBe(200);
+  expect(await done.json()).toMatchObject({ id: own?.id, status: "active", display: "+1 555 0177" });
+  expect((await list(jo)).links.map((l) => [l.display, l.status])).toEqual([["+1 555 0177", "active"]]);
+
+  await request("jo@example.com", "sender-jo-2");
+  await request("jo@example.com", "sender-jo-3");
+  const waiting = (await list(jo)).links.filter((l) => l.status === "pending");
+  expect(waiting).toHaveLength(2);
+  for (const l of waiting) await digitsOf(l.id, "42");
+  const shared = await jo(`/api/app/me/surface-links/${waiting[0]?.id}/confirm`, { json: { digits: "42" } });
+  expect([shared.status, await errorCode(shared)]).toEqual([409, "surface.digits_shared"]);
+  expect((await list(jo)).links.map((l) => l.status)).toEqual(["active"]);
+});
+
 test("a link request refuses a wrong token, the operator token, unknown fields and a missing address", async () => {
   for (const token of [null, "w".repeat(48), OPERATOR]) {
     const res = await request("ana@example.com", "sender-refused-ask", token);

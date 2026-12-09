@@ -242,9 +242,13 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
   account is emailed (`surface_request`): who asks, and a button that opens the app's settings on the confirm step
   (`/org/{orgId}/settings/notifications?link=1`). The email carries no digits and its link confirms nothing.
 - The existing confirm step shows the sender in full, says the link was `asked` for, and takes the two digits
-  (`POST /api/app/me/surface-links/{id}/confirm { digits }`). Only that account's signed-in session confirms. One
-  try: wrong digits delete the request (`surface.digits_wrong`); a confirm with none spends nothing
-  (`surface.digits_needed`). The 10 minutes are the pending link's own. Once active it is a link like any other: the
+  (`POST /api/app/me/surface-links/{id}/confirm { digits }`). Only that account's signed-in session confirms. The
+  step shows the newest request, which may be a stranger's made after the person's own, so the digits are checked
+  against every request of the account still waiting, and each one checked is spent (its one try). The request
+  whose digits they are is the one confirmed, whichever `{id}` named. Digits of none delete them all
+  (`surface.digits_wrong`); digits two of them share delete them all too (`surface.digits_shared`), rather than
+  guess which, and the person asks again. A confirm with none spends nothing (`surface.digits_needed`). The 10
+  minutes are the pending link's own. Once active it is a link like any other: the
   `linked` delivery and the "linked" email with its undo.
 - The request's row is what makes the digits required, so it outlives its link by a day: the sweep of expired
   `verifications` rows cannot take it while the link still counts. Digits sent for a link with no such row are
