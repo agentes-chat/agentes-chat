@@ -14,10 +14,10 @@
   events, `principal.ts` who a request is), `jobs.ts` (`agent_run.execute` hands off, `message.posted` wakes in
   threads), `router.ts` (never picks one), `apps/oauth.ts` (consent as an agent), `apps/tools.ts` (the handler);
   `apps/urls.ts` (the agent's credential prefixes and hash), `apps/revoke.ts` (a grant's subscriptions end with it),
-  `net-guard.ts` (`callbackFetch`); server `routes/oauth.ts` (`/mcp` with `agx_` and agent grants),
-  `routes/app/external-agents.ts` (Settings),
-  `routes/app/apps.ts` (the consent's `agentId`), `engine.ts` (the two delivery jobs), `workers.ts` (pruning); help
-  page `external-agents`
+  `net-guard.ts` (`callbackFetch`, `assertPublicCallbackUrl`: public only), `standing.ts` (`standingRefusal`'s
+  `fresh`); server `routes/oauth.ts` (`/mcp` with `agx_` and agent grants), `routes/app/external-agents.ts` (Settings),
+  `routes/app/apps.ts` (`POST /authorize/{req}/agent`, the consent as an agent), `engine.ts` (the two delivery jobs),
+  `workers.ts` (pruning); help page `external-agents`
 
 ## Context
 
@@ -50,7 +50,10 @@ Two ways to wake an outside agent exist and were checked:
   shown once, only its sha256 kept), and an optional outgoing webhook whose bearer key is sealed with the workspace's
   key (envelope encryption, like every secret) and never shown again (its last four characters are). The key is
   sealed for its address's origin (the origin is in the associated data): it opens only for that origin, and moving
-  the webhook to another origin needs the key pasted again, so a saved key is never sent anywhere else.
+  the webhook to another origin needs the key pasted again, so a saved key is never sent anywhere else. An edit is
+  decided on the row locked (`select … for update`), so two edits at once go one after the other and the kept key is
+  always sealed for the origin stored with it. The address must be https and public: the operator's
+  `OUTBOUND_ALLOW_HOSTS` and `OUTBOUND_ALLOW_CIDRS` don't count for it (§3).
 - Every change is an audit row: `external_agent.created`, `.webhook_set`, `.webhook_removed`, `.token_created`,
   `.token_revoked`, `.disconnected`.
 - Rejected: a new brain kind. Every brain is a computer or a model behind the Model Gateway, and many screens and the
@@ -71,10 +74,15 @@ Two ways to wake an outside agent exist and were checked:
   commits, so positions follow commit order and a reader paging past one never misses a wake below it (an id
   assigned before a slow commit could sort before a cursor already handed out).
 - A wake is shown or sent only while the agent may read its conversation (a member, not archived): its inbox, its
-  MCP events and its webhook all go through one check (`wakeViews`), the one `read_thread` makes. A wake in a
-  conversation it has left since stays out of all three.
+  MCP events and its webhook all go through one query (`readableWakes`, behind `wakeViews` and `wakeById`) that joins
+  the wake to its message (still in that conversation), the conversation (not archived) and the agent's membership
+  there, so access and content are read at the same moment, as `read_thread` checks. A wake in a conversation it has
+  left since stays out of all three.
 - A person's or an integration app's reply in a thread an external agent wrote in wakes it (`wakeExternalInThread`,
-  from `message.posted`), unless it names other agents or people. An agent's reply never does: two external agents
+  from `message.posted`), unless it names other agents or people, and only if its author may talk to it there by the
+  router's own rule (`audienceSql` in that channel: the agent's audience and the person's `talk_to_agents` in the
+  channel with its exceptions; an app's reply, which speaks for nobody, reaches one that answers everyone). An agent's
+  reply never does: two external agents
   in one thread can't wake each other forever; an agent wakes one only by naming it, through a run. In a live
   mission's thread only its owner and deciders wake it, as they alone make any agent work there (a read-only
   participant's reply, an integration app's, or a mission suggestion wakes nobody).
@@ -84,11 +92,16 @@ Two ways to wake an outside agent exist and were checked:
 ### 3. Two ways a wake leaves
 
 Both are outbox jobs queued in the wake's own transaction, 5 tries with the outbox's backoff (about 13 minutes),
-through `callbackFetch`: the address checked and pinned at every request, no redirects, 10 s, always, even where the
-operator lets workspaces reach private model endpoints (`allowPrivateOutbound`), since a callback address comes from
-whoever holds the agent's credentials. Before each try the job checks again that the workspace is active and the agent
-not held (otherwise nothing is sent and the wake waits in the inbox), and for a subscription made through an OAuth
-connection, that the connection is live and its person still manages the agent (as `/mcp` checks).
+through `callbackFetch`: the address checked and pinned at every request, no redirects, 10 s, and public addresses
+only, always: whatever `allowPrivateOutbound`, `OUTBOUND_ALLOW_HOSTS` or `OUTBOUND_ALLOW_CIDRS` say (those let a
+workspace's people reach the operator's network for their models and servers; a callback address comes from whoever
+holds the agent's credentials). The same public-only check (`assertPublicCallbackUrl`) refuses a private address
+when it is named, on `events/subscribe` and on the settings page. Before each try the job checks again, read fresh
+(never the 5-second standing cache nor the membership cache, so a hold, a pause or a lost right set on another server
+stops the next try), that the workspace is active and the agent not held (otherwise nothing is sent and the wake waits
+in the inbox); for a subscription made through an OAuth connection, that the connection is live and its person still
+manages the agent (as `/mcp` checks); and for one made with the agent's own token, that it is still that token (§4),
+else the subscription is deleted.
 
 - **MCP events** (`mcp_event.deliver`): to every live, verified `agent.wake` subscription of the agent. The body is
   an `EventOccurrence` (`eventId`, `name`, `timestamp`, `data`: the wake, `cursor: null`), signed with Standard
@@ -116,17 +129,28 @@ first 280 characters as `untrusted_snippet`; the tools give the rest. A confiden
   5,000 a day) and posts at most 30 messages a minute and 2,000 a day.
 - **Its own credentials, never a person's.** A connection as an agent shares the AI apps' grant and token tables, so
   its authorization code, access token and refresh token have their own prefixes (`agxc_`, `agxa_`, `agxf_`) and are
-  stored under a domain-separated hash (sha256 of `external-agent\0` and the value), not the plain sha256 of a
-  person's. A server that predates external agents (a rollback to the previous image, which `deploy/deploy.sh` and a
-  fork's deploy script do when the new one isn't healthy) checks a bearer for `aga_` or `agp_` and a refresh token
-  for `agf_`, and looks codes and tokens up by their plain sha256: it never finds the agent's, so it can't build a
-  person's principal from the grant's `user_id`. The agent's connections answer 401 there until the newer server is
-  back; this server, in turn, takes an agent's prefix only for an agent's grant and a person's only for a person's.
+  stored outside the plain digests' space: `agx:` and the sha256 in hex, never the 64 hex characters alone. A server
+  that predates external agents (a rollback to the previous image, which `deploy/deploy.sh` and a fork's deploy script
+  do when the new one isn't healthy) checks a bearer for `aga_` or `agp_` and a refresh token for `agf_`, and looks
+  codes and tokens up by the plain sha256 of whatever string it is sent (its token endpoint takes any form value, a
+  NUL included). That is always 64 hex characters, so no input to it finds an agent's code or token, and it can't
+  build a person's principal from the grant's `user_id`, even for a client holding an unexpired agent code and its
+  PKCE verifier. (A domain-separated digest, the sha256 of a public prefix and the value, was rejected: the old
+  endpoint would hash that prefixed string, sent as the code, to the stored value.) The agent's connections answer 401
+  there until the newer server is back; this server, in turn, takes an agent's prefix only for an agent's grant and a
+  person's only for a person's.
+- **Consent as the agent has its own route**: `POST /api/app/authorize/{req}/agent` (`orgId`, `agentId`, `access`).
+  The person's `POST /api/app/authorize/{req}` is strict and answers 400 to a body naming `agentId`. A consent page
+  loaded from the newer server and submitted after a rollback reaches a server without that route (404), never the
+  person's route, whose schema there would drop `agentId` and connect the person.
 - **Tools.** `get_identity`, `read_inbox` (its wakes after a cursor, an inbox position), `read_thread` (a message with
   its thread and, in a main timeline, what came before), `read_conversation`, `list_channels`, and with `write`
   `reply_to_message` (in the message's thread, under it in a channel, in the conversation itself in a DM) and
   `post_message`, both idempotent per `idempotency_key` for a day: the key is claimed in `external_agent_posts` in the
-  message's own transaction, so two calls with one key at once post once and both answer with that message. It reads and
+  message's own transaction, so two calls with one key at once post once and both answer with that message. The claim
+  keeps where it posts (`target`: the conversation and the thread); the key asked again for anywhere else is a 409
+  (`external_agent.idempotency_target`), and its post is handed back only while the agent may read it as
+  `read_thread` does (not deleted, a member of its conversation), else 404. It reads and
   posts only in conversations it is a member of; others' words come back fenced (`untrusted_text`), as every `/mcp`
   result does. A paused workspace or a held agent refuses every call.
 - **Events (SEP-3415).** The server declares `capabilities.events` and
@@ -134,7 +158,15 @@ first 280 characters as `untrusted_snippet`; the tools give the rest. A confiden
   event, `agent.wake`, webhook delivery, no arguments), `events/subscribe` and `events/unsubscribe`. No `Mcp-Name`
   header is required on them.
   - A subscription's key is (principal, url, name, arguments); its id is `sub_` and 32 hex characters of the sha256 of
-    that key in canonical JSON. Subscribing again with the same key refreshes it: a new lifetime, a new secret (the
+    that key in canonical JSON. The principal is `grant:<id>` for a connection, and for the agent's own token
+    `token:<agent>:<token id>` (16 hex characters derived from the token's stored hash, `tokenPrincipal`), so what one
+    token subscribed is never another's.
+  - The verification happens outside any transaction; the row is then written in one that locks the credentials'
+    owner row (`select … for update` on the grant, or on `external_agents` for the token) and reads it again: a token
+    rotated or revoked, or a connection ended, while the endpoint was being verified refuses the write (`-32024`).
+    Rotating, revoking and disconnecting update that same row first, so they and a write are ordered: either the end
+    commits first and nothing is written, or it waits and deletes the new row with the rest. Delivery checks the
+    token id again (§3). Subscribing again with the same key refreshes it: a new lifetime, a new secret (the
     old one also signs for 5 minutes), delivery turned back on, and `deliveryStatus` in the answer.
   - Its lifetime: the client's `ttlMs` between 1 minute and 24 hours, an hour when it names none (ChatGPT), 24 hours
     for a request of no expiry (never `null`). Kept in Postgres, so any server delivers; expired rows are swept daily.
@@ -161,9 +193,35 @@ first 280 characters as `untrusted_snippet`; the tools give the rest. A confiden
   - No `terminated` or `gap` envelopes; a subscription ends silently with its connection.
   - Its settings page shows connection and delivery status; it has no "send a test wake" yet.
 - Rolled back to a server that predates external agents: the agent's own token and its connections are refused (see
-  §4), wakes aren't delivered (an outbox job kind that server has no handler for fails at once; the inbox keeps the
-  wakes), and that server, which doesn't know `agents.external`, treats an external agent as an ordinary one: it may
-  route to it and answer as it with the workspace's model until the newer server is back.
+  §4), and wakes aren't delivered (an outbox job kind that server has no handler for fails at once; the inbox keeps
+  the wakes). That server doesn't know `agents.external`: left alone, it treats an external agent as an ordinary one
+  and may route to it and run it with the workspace's model, sending the conversation to the provider and posting as
+  that agent. A deploy's rollback must therefore put every external agent on the operator hold the previous version
+  already honors (`agents.operator_hold_at`: its router leaves a held agent out, and its executor ends a held agent's
+  run before any model call, `standingRefusal`), before the previous image takes traffic, with a reason of its own so
+  that only those holds are lifted again:
+
+  ```sql
+  DO $$
+  BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_schema = 'public' AND table_name = 'agents' AND column_name = 'external') THEN
+      UPDATE agents
+         SET operator_hold_at = now(), operator_hold_reason = 'rollback.external_agent'
+       WHERE external AND operator_hold_at IS NULL;
+    END IF;
+  END $$;
+  ```
+
+  Idempotent, a no-op where this migration never ran, and an agent an operator already held keeps its hold and
+  reason. A held agent's run on the previous server ends with its hold notice and no model call; on this server its
+  `/mcp` calls are refused and its wakes wait in its inbox. Nothing lifts these holds on its own: once a server with
+  external agents is back and healthy, the deploy lifts the ones the rollback set:
+
+  ```sql
+  UPDATE agents SET operator_hold_at = NULL, operator_hold_reason = NULL
+   WHERE external AND operator_hold_reason = 'rollback.external_agent';
+  ```
 
 ## Open questions
 
