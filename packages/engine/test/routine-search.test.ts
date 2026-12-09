@@ -124,7 +124,7 @@ test("routine search cleanup resumes a failed batch and keeps reports, reminders
   await f.db.execute(sql`
     create function interrupt_cleanup() returns trigger language plpgsql as $$
     begin
-      if old.source_id = tg_argv[0]::uuid then raise exception 'cleanup interrupted'; end if;
+      if old.source_id = tg_argv[0]::uuid then raise exception 'search row is locked' using errcode = '55P03'; end if;
       return old;
     end;
     $$
@@ -144,6 +144,29 @@ test("routine search cleanup resumes a failed batch and keeps reports, reminders
   await removeRoutineSearchInstructions(f.db, 2);
   const remaining = await f.db.select({ id: schema.searchDocuments.sourceId }).from(schema.searchDocuments);
   expect(remaining.map((m) => m.id).sort()).toEqual(expected);
+  // An older build writes after the full scan's cursor has been cleared. Its INSERT omits the marker.
+  await index.delete([{ kind: "message", sourceId: first.id }]);
+  await f.db.insert(schema.searchDocuments).values(
+    [older, first].map((m) => ({
+      orgId: m.orgId,
+      kind: "message",
+      sourceId: m.id,
+      channelIds: [m.channelId],
+      body: m.body,
+      sourceCreatedAt: m.createdAt,
+    })),
+  );
+  expect(
+    (await f.db.select().from(schema.searchDocuments))
+      .filter((doc) => doc.legacyIndexer)
+      .map((doc) => doc.sourceId)
+      .sort(),
+  ).toEqual([older.id, first.id].sort());
+  await removeRoutineSearchInstructions(f.db, 1);
+  const afterRollback = await f.db.select().from(schema.searchDocuments);
+  expect(afterRollback.map((doc) => doc.sourceId).sort()).toEqual(expected);
+  expect(afterRollback.every((doc) => doc.legacyIndexer === null)).toBe(true);
+
   // Jobs queued by older releases and later full reindexes must never bring either kind back.
   for (const trigger of [current, older]) {
     await indexSource(f, { orgId: f.org.id, kind: "message", sourceId: trigger.id });

@@ -2864,6 +2864,20 @@
       "when": 1796794665492,
       "tag": "0413_server_tasks_cursor",
       "breakpoints": true
+    },
+    {
+      "idx": 414,
+      "version": "7",
+      "when": 1796797697850,
+      "tag": "0414_search_document_indexer_marker",
+      "breakpoints": true
+    },
+    {
+      "idx": 415,
+      "version": "7",
+      "when": 1796797729472,
+      "tag": "0415_search_document_legacy_index",
+      "breakpoints": true
     }
   ]
 }
