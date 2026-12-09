@@ -295,10 +295,11 @@ export async function postAsExternalAgent(
   if (!channelId) throw new ValidationError("Name the conversation or the message you answer", "external_agent.where");
   await memberChannel(deps.db, p, channelId);
   const key = input.idempotencyKey?.trim().slice(0, 64) || null;
-  // Asked again with a key already used: its message, without spending a post.
+  const target = `${channelId}/${threadId ?? ""}`;
+  // Asked again with a key already used: its message, without spending a post (`duplicateOf` checks it).
   if (key) {
-    const already = await postedWith(deps.db, p, key);
-    if (already) return { message: (await toRead(deps.db, p, [already]))[0] as AgentReadMessage, duplicate: true };
+    const already = await claimOf(deps.db, p, key);
+    if (already) return duplicateOf(deps.db, p, already, target);
   }
   await consumePost(deps.rateLimiter, p.agentId);
   const conversationId = channelId;
@@ -308,10 +309,10 @@ export async function postAsExternalAgent(
       // this commits, finds it taken and answers with this message. A claim past a day is taken again.
       const [claimed] = await tx
         .insert(externalAgentPosts)
-        .values({ orgId: p.orgId, agentId: p.agentId, key })
+        .values({ orgId: p.orgId, agentId: p.agentId, key, target })
         .onConflictDoUpdate({
           target: [externalAgentPosts.agentId, externalAgentPosts.key],
-          set: { messageId: null, createdAt: sql`now()` },
+          set: { messageId: null, target, createdAt: sql`now()` },
           where: lt(externalAgentPosts.createdAt, new Date(Date.now() - IDEMPOTENCY_MS)),
         })
         .returning({ key: externalAgentPosts.key });
@@ -343,9 +344,9 @@ export async function postAsExternalAgent(
     return out;
   });
   if (!posted) {
-    const winner = key ? await postedWith(deps.db, p, key) : null;
+    const winner = key ? await claimOf(deps.db, p, key) : null;
     if (!winner) throw new ConflictError("This idempotency_key is being used", "external_agent.idempotency");
-    return { message: (await toRead(deps.db, p, [winner]))[0] as AgentReadMessage, duplicate: true };
+    return duplicateOf(deps.db, p, winner, target);
   }
   const { message, runs } = posted;
   void wakeForRuns(
@@ -358,10 +359,10 @@ export async function postAsExternalAgent(
   return { message: (await toRead(deps.db, p, [message]))[0] as AgentReadMessage, duplicate: false };
 }
 
-/** The message this key posted within the last day, or null. */
-async function postedWith(db: Database, p: ExternalAgentPrincipal, key: string) {
+/** This key's claim within the last day, once its message is written; null otherwise. */
+async function claimOf(db: Database, p: ExternalAgentPrincipal, key: string) {
   const [claim] = await db
-    .select({ messageId: externalAgentPosts.messageId })
+    .select({ messageId: externalAgentPosts.messageId, target: externalAgentPosts.target })
     .from(externalAgentPosts)
     .where(
       and(
@@ -371,12 +372,32 @@ async function postedWith(db: Database, p: ExternalAgentPrincipal, key: string) 
         gt(externalAgentPosts.createdAt, new Date(Date.now() - IDEMPOTENCY_MS)),
       ),
     );
-  if (!claim?.messageId) return null;
+  return claim?.messageId ? { messageId: claim.messageId, target: claim.target } : null;
+}
+
+/**
+ * The answer to a key used again: its post, only for the same conversation and thread (409 otherwise), and only while
+ * the agent may still read it, as `read_thread` reads (a member of its conversation, the message not deleted): a key
+ * never hands back a post from a conversation it has left, nor one asked for elsewhere.
+ */
+async function duplicateOf(
+  db: Database,
+  p: ExternalAgentPrincipal,
+  claim: { messageId: string; target: string },
+  target: string,
+) {
+  if (claim.target !== target)
+    throw new ConflictError(
+      "This idempotency_key was used for another conversation or thread",
+      "external_agent.idempotency_target",
+    );
   const [message] = await db
     .select()
     .from(messages)
-    .where(and(eq(messages.orgId, p.orgId), eq(messages.id, claim.messageId)));
-  return message ?? null;
+    .where(and(eq(messages.orgId, p.orgId), eq(messages.id, claim.messageId), readable));
+  if (!message) throw new NotFoundError("Message not found", "external_agent.message");
+  await memberChannel(db, p, message.channelId);
+  return { message: (await toRead(db, p, [message]))[0] as AgentReadMessage, duplicate: true };
 }
 
 /** Messages it wrote lately (for `get_identity`'s "last posted"). */

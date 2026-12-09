@@ -121,6 +121,11 @@ export const externalAgentPosts = pgTable(
       .notNull()
       .references(() => agents.id, { onDelete: "cascade" }),
     key: text().notNull(),
+    /**
+     * Where the key posts: the conversation and the thread (`<channel id>/<thread root id or nothing>`). The same key
+     * asked for anywhere else is refused, never answered with this post.
+     */
+    target: text().notNull(),
     /** The message the key posted (no foreign key: `messages` is partitioned, ADR 0009); null until it is written. */
     messageId: uuid(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

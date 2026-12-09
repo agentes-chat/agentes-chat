@@ -10,9 +10,11 @@ import {
   inArray,
   isNull,
   lt,
+  type SQL,
   schema,
   sql,
 } from "@agenteschat/db";
+import { audienceSql } from "../audience";
 import { ValidationError } from "../errors";
 import { publishChannelEvent } from "../events";
 import { enqueue } from "../outbox";
@@ -212,7 +214,9 @@ export async function handOffExternalRun(deps: { db: Database; pubsub?: PubSub }
  * A reply in a thread an external agent takes part in (it wrote the thread's first message or a reply there) wakes it,
  * as a reply wakes the agent that spoke last for an agent of ours (ADR 0281). Only a person's or an integration app's
  * message: an agent's reply wakes it only by naming it (through a run, within the hop limits), so two external agents
- * never wake each other forever. Not when the message is for someone else (it names other agents or people).
+ * never wake each other forever. Not when the message is for someone else (it names other agents or people), and only
+ * an agent its author may talk to here, by the router's own rule (`audienceSql` in the channel: the agent's audience,
+ * the person's `talk_to_agents` in that channel with its exceptions; an app reaches one that answers everyone).
  */
 export async function wakeExternalInThread(
   db: Database,
@@ -222,6 +226,7 @@ export async function wakeExternalInThread(
     channelId: string;
     threadId: string | null;
     authorType: string;
+    authorUserId?: string | null;
     mentionedAgentIds: string[];
     mentionedUserIds: string[];
   },
@@ -229,6 +234,9 @@ export async function wakeExternalInThread(
   if (!message.threadId) return 0;
   if (message.authorType !== "person" && message.authorType !== "app") return 0;
   if (message.mentionedAgentIds.length > 0 || message.mentionedUserIds.length > 0) return 0;
+  // A person's reply speaks for them; an app's for nobody (as the router reads it).
+  const personId = message.authorType === "person" ? (message.authorUserId ?? null) : null;
+  if (message.authorType === "person" && !personId) return 0;
   const inThread = await db
     .selectDistinct({ agentId: messages.authorAgentId })
     .from(messages)
@@ -245,6 +253,7 @@ export async function wakeExternalInThread(
         eq(messages.authorType, "agent"),
         eq(agents.external, true),
         sql`${agents.archivedAt} is null and ${agents.operatorHoldAt} is null`,
+        audienceSql("agents", sql`${personId}::text`, { channelId: sql`${message.channelId}::uuid` }),
       ),
     );
   let woken = 0;
@@ -267,43 +276,24 @@ export async function wakeExternalInThread(
 }
 
 /**
- * The conversations among these the agent may read now: a member of, not archived, in this workspace. The one access
- * check every reader of a wake goes through (its inbox, an MCP event, its webhook), as `read_thread` checks: a wake in
- * a conversation it has left since is never shown or sent.
+ * Wakes as the agent reads them, with who they belong to: one query that joins each wake to its message, its
+ * conversation (not archived, the message in it) and the agent's membership there, so a wake shows only while the agent
+ * may read its conversation, as `read_thread` checks, and access and content are read at the same moment. The one
+ * access check every reader of a wake goes through (its inbox, an MCP event, its webhook): a wake in a conversation it
+ * has left since is never shown or sent.
  */
-async function readableChannels(db: Executor, orgId: string, agentIds: string[], channelIds: string[]) {
-  if (agentIds.length === 0 || channelIds.length === 0) return new Set<string>();
-  const rows = await db
-    .select({ agentId: schema.channelMembers.agentId, channelId: schema.channelMembers.channelId })
-    .from(schema.channelMembers)
-    .innerJoin(channels, eq(channels.id, schema.channelMembers.channelId))
-    .where(
-      and(
-        eq(schema.channelMembers.orgId, orgId),
-        eq(channels.orgId, orgId),
-        inArray(schema.channelMembers.agentId, agentIds),
-        inArray(schema.channelMembers.channelId, channelIds),
-        isNull(channels.archivedAt),
-      ),
-    );
-  return new Set(rows.map((r) => `${r.agentId}:${r.channelId}`));
-}
-
-/** Wakes as the agent reads them, oldest first: only those in conversations it may still read. */
-export async function wakeViews(db: Executor, orgId: string, rows: (typeof externalAgentWakes.$inferSelect)[]) {
-  if (rows.length === 0) return [] as WakeView[];
-  const allowed = await readableChannels(
-    db,
-    orgId,
-    [...new Set(rows.map((r) => r.agentId))],
-    [...new Set(rows.map((r) => r.channelId))],
-  );
-  rows = rows.filter((r) => r.orgId === orgId && allowed.has(`${r.agentId}:${r.channelId}`));
-  if (rows.length === 0) return [] as WakeView[];
-  const ids = rows.map((r) => r.messageId);
+async function readableWakes(db: Executor, where: SQL) {
+  const { channelMembers } = schema;
   const found = await db
     .select({
-      id: messages.id,
+      id: externalAgentWakes.id,
+      orgId: externalAgentWakes.orgId,
+      agentId: externalAgentWakes.agentId,
+      reason: externalAgentWakes.reason,
+      messageId: externalAgentWakes.messageId,
+      channelId: externalAgentWakes.channelId,
+      threadRootId: externalAgentWakes.threadRootId,
+      createdAt: externalAgentWakes.createdAt,
       body: messages.body,
       authorType: messages.authorType,
       authorUserId: messages.authorUserId,
@@ -315,48 +305,83 @@ export async function wakeViews(db: Executor, orgId: string, rows: (typeof exter
       kind: channels.kind,
       channelName: channels.name,
     })
-    .from(messages)
-    .innerJoin(channels, eq(channels.id, messages.channelId))
+    .from(externalAgentWakes)
+    .innerJoin(
+      messages,
+      and(
+        eq(messages.orgId, externalAgentWakes.orgId),
+        eq(messages.id, externalAgentWakes.messageId),
+        eq(messages.channelId, externalAgentWakes.channelId),
+      ),
+    )
+    .innerJoin(
+      channels,
+      and(
+        eq(channels.orgId, externalAgentWakes.orgId),
+        eq(channels.id, externalAgentWakes.channelId),
+        isNull(channels.archivedAt),
+      ),
+    )
+    .innerJoin(
+      channelMembers,
+      and(
+        eq(channelMembers.orgId, externalAgentWakes.orgId),
+        eq(channelMembers.channelId, externalAgentWakes.channelId),
+        eq(channelMembers.agentId, externalAgentWakes.agentId),
+      ),
+    )
     .leftJoin(users, eq(users.id, messages.authorUserId))
     .leftJoin(agents, eq(agents.id, messages.authorAgentId))
-    .where(and(eq(messages.orgId, orgId), inArray(messages.id, ids)));
-  const byId = new Map(found.map((m) => [m.id, m]));
-  return rows.flatMap((w): WakeView[] => {
-    const m = byId.get(w.messageId);
-    if (!m) return [];
+    .where(where);
+  return found.map((m) => {
     const app = (m.meta as { app?: { id?: string; name?: string } }).app;
     const confidential = (m.meta as { confidential?: unknown }).confidential === true;
-    return [
-      {
-        wake_id: w.id,
-        reason: w.reason,
-        message_id: w.messageId,
-        conversation_id: w.channelId,
-        conversation_kind: m.kind,
-        conversation_name: m.kind === "dm" ? null : m.channelName,
-        thread_root_id: w.threadRootId,
-        author:
-          m.authorType === "app"
-            ? { type: "app", id: app?.id ?? null, name: app?.name ?? "" }
-            : m.authorType === "person"
-              ? { type: "person", id: m.authorUserId, name: m.userName ?? "" }
-              : { type: "agent", id: m.authorAgentId, name: m.agentName ?? "" },
-        untrusted_snippet: m.deletedAt || confidential ? "" : wakeSnippetOf(m.body),
-        created_at: w.createdAt.toISOString(),
-      },
-    ];
+    const view: WakeView = {
+      wake_id: m.id,
+      reason: m.reason,
+      message_id: m.messageId,
+      conversation_id: m.channelId,
+      conversation_kind: m.kind,
+      conversation_name: m.kind === "dm" ? null : m.channelName,
+      thread_root_id: m.threadRootId,
+      author:
+        m.authorType === "app"
+          ? { type: "app", id: app?.id ?? null, name: app?.name ?? "" }
+          : m.authorType === "person"
+            ? { type: "person", id: m.authorUserId, name: m.userName ?? "" }
+            : { type: "agent", id: m.authorAgentId, name: m.agentName ?? "" },
+      untrusted_snippet: m.deletedAt || confidential ? "" : wakeSnippetOf(m.body),
+      created_at: m.createdAt.toISOString(),
+    };
+    return { orgId: m.orgId, agentId: m.agentId, view };
   });
 }
 
-/** One wake as the agent reads it, or null when it is gone. */
+/** Wakes as the agent reads them, in the order given: only those in conversations it may still read. */
+export async function wakeViews(db: Executor, orgId: string, rows: (typeof externalAgentWakes.$inferSelect)[]) {
+  if (rows.length === 0) return [] as WakeView[];
+  const found = await readableWakes(
+    db,
+    and(
+      eq(externalAgentWakes.orgId, orgId),
+      inArray(
+        externalAgentWakes.id,
+        rows.map((r) => r.id),
+      ),
+    ) as SQL,
+  );
+  const byId = new Map(found.map((w) => [w.view.wake_id, w.view]));
+  return rows.flatMap((r) => byId.get(r.id) ?? []);
+}
+
+/** One wake as the agent reads it, or null when it is gone or the agent may no longer read its conversation. */
 export async function wakeById(
   db: Executor,
   wakeId: string,
 ): Promise<{ orgId: string; agentId: string; view: WakeView } | null> {
-  const [row] = await db.select().from(externalAgentWakes).where(eq(externalAgentWakes.id, wakeId));
-  if (!row) return null;
-  const [view] = await wakeViews(db, row.orgId, [row]);
-  return view ? { orgId: row.orgId, agentId: row.agentId, view } : null;
+  if (!UUID.test(wakeId)) return null;
+  const [found] = await readableWakes(db, eq(externalAgentWakes.id, wakeId));
+  return found ?? null;
 }
 
 /**

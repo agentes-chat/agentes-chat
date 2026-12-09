@@ -173,7 +173,8 @@ export function allowOutbound(list: { hosts?: readonly string[]; cidrs?: readonl
  * Whether the guard refuses to connect to `address` for `host`: a blocked address (`isBlockedAddress`) unless the
  * operator let it through (`allowOutbound`'s host or range), and never one of `alwaysBlocked`'s.
  */
-function refusedAddress(address: string, host: string, localMcp = false): boolean {
+function refusedAddress(address: string, host: string, localMcp = false, publicOnly = false): boolean {
+  if (publicOnly) return isBlockedAddress(address);
   if (localMcp && isLoopback(address)) return !loopbackListed(address, host);
   if (!isBlockedAddress(address)) return false;
   if (alwaysBlocked(address)) return true;
@@ -187,7 +188,8 @@ const loopbackName = (host: string) => host === "localhost" || host.endsWith(".l
  * Names that never leave the local network, refused without being resolved, unless the operator allowed the host.
  * Loopback names are refused always, but `localhost` itself for a custom MCP server where the operator listed it.
  */
-function internalNameRefused(host: string, localMcp = false): boolean {
+function internalNameRefused(host: string, localMcp = false, publicOnly = false): boolean {
+  if (publicOnly) return loopbackName(host) || host.endsWith(".local") || host.endsWith(".internal");
   if (loopbackName(host)) return !(localMcp && host === "localhost" && allowedHosts.includes("localhost"));
   if (!(host.endsWith(".local") || host.endsWith(".internal"))) return false;
   return !hostOnAllowList(host);
@@ -215,6 +217,12 @@ const httpNotListed = (host: string) =>
  */
 export interface OutboundReach {
   localMcp?: boolean;
+  /**
+   * A callback an outside client names (ADR 0281): public addresses only, whatever the operator listed in
+   * `OUTBOUND_ALLOW_HOSTS` and `OUTBOUND_ALLOW_CIDRS`. Those let a workspace's people reach the operator's network;
+   * a callback address comes from whoever holds an agent's credentials. Never with `localMcp`.
+   */
+  publicOnly?: boolean;
 }
 
 /**
@@ -240,13 +248,14 @@ export async function assertPublicHttpsUrl(
   } catch {
     throw new ValidationError("Invalid address", "url.invalid");
   }
-  const local = reach.localMcp === true;
+  const publicOnly = reach.publicOnly === true;
+  const local = reach.localMcp === true && !publicOnly;
   const http = local && url.protocol === "http:";
   if (url.protocol !== "https:" && !http) throw new ValidationError("Use an https:// address", "url.https_required");
   if (url.username || url.password)
     throw new ValidationError("The address can't have a user or password", "url.credentials");
   const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (internalNameRefused(host, local)) throw internalAddress(host);
+  if (internalNameRefused(host, local, publicOnly)) throw internalAddress(host);
   let addresses: string[] = [host];
   if (!isIP(host)) {
     try {
@@ -255,7 +264,7 @@ export async function assertPublicHttpsUrl(
       throw new ValidationError(`Couldn't find ${host}`, "url.not_found", { host });
     }
   }
-  if (addresses.length === 0 || addresses.some((address) => refusedAddress(address, host, local))) {
+  if (addresses.length === 0 || addresses.some((address) => refusedAddress(address, host, local, publicOnly))) {
     throw internalAddress(host);
   }
   if (http && addresses.some((address) => !isBlockedAddress(address))) throw httpNotListed(host);
@@ -449,7 +458,8 @@ export function publicHttpsFetch(
   options: { resolve?: ResolveAddresses; request?: typeof httpsRequest } & OutboundReach = {},
 ): typeof fetch {
   const resolve = options.resolve ?? resolveAddresses;
-  const local = options.localMcp === true;
+  const publicOnly = options.publicOnly === true;
+  const local = options.localMcp === true && !publicOnly;
   const guarded = async (input: string | URL | Request, init: RequestInit = {}): Promise<Response> => {
     const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
     const http = local && url.protocol === "http:";
@@ -457,8 +467,9 @@ export function publicHttpsFetch(
       throw new OutboundAddressError("Only https:// addresses without a user or password");
     }
     const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-    if (internalNameRefused(host, local)) throw new OutboundAddressError();
-    const refused = (address: string) => refusedAddress(address, host, local) || (http && !isBlockedAddress(address));
+    if (internalNameRefused(host, local, publicOnly)) throw new OutboundAddressError();
+    const refused = (address: string) =>
+      refusedAddress(address, host, local, publicOnly) || (http && !isBlockedAddress(address));
     let pinned: { address: string; family: number };
     const family = isIP(host);
     if (family) {
@@ -554,19 +565,25 @@ export function publicHttpsFetch(
 }
 
 /**
- * The `fetch` for a callback an outside client names (an MCP event subscription's webhook, an external agent's outgoing
- * webhook, ADR 0281): `publicHttpsFetch` always, the address checked and pinned at every request and never a redirect
- * followed, whatever `allowPrivateOutbound` says. That setting lets a workspace's people reach the operator's own
+ * The `fetch` for a callback an outside client names (an MCP event subscription's verification and deliveries, an
+ * external agent's outgoing webhook, ADR 0281): `publicHttpsFetch` always, the address checked and pinned at every
+ * request and never a redirect followed, and public addresses only (`publicOnly`), whatever `allowPrivateOutbound`,
+ * `OUTBOUND_ALLOW_HOSTS` or `OUTBOUND_ALLOW_CIDRS` say. Those let a workspace's people reach the operator's own
  * network for their models and servers; a callback address comes from whoever holds an agent's credentials.
  */
 export function callbackFetch(options: { resolveHost?: ResolveHost } = {}): typeof fetch {
   const { resolveHost } = options;
-  return publicHttpsFetch(
-    resolveHost
+  return publicHttpsFetch({
+    publicOnly: true,
+    ...(resolveHost
       ? { resolve: async (host) => (await resolveHost(host)).map((address) => ({ address, family: isIP(address) })) }
-      : {},
-  );
+      : {}),
+  });
 }
+
+/** `assertPublicHttpsUrl` for a callback address (ADR 0281): https, public only, the operator's allow-lists ignored. */
+export const assertPublicCallbackUrl = (raw: string, resolve?: ResolveHost) =>
+  assertPublicHttpsUrl(raw, resolve, { publicOnly: true });
 
 let privateOutbound = false;
 

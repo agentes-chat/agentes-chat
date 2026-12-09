@@ -7,7 +7,7 @@ import { managesAgent } from "../audience";
 import { recordAudit } from "../audit";
 import { openSecret, type SealedSecret, sealSecret, sha256 } from "../crypto";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
-import { assertPublicHttpsUrl, type ResolveHost } from "../net-guard";
+import { assertPublicCallbackUrl, type ResolveHost } from "../net-guard";
 import { requireActiveMembership, requireChangePermission } from "../organizations";
 
 const { agents, appGrants, externalAgents, mcpEventSubscriptions } = schema;
@@ -195,7 +195,8 @@ async function checkWebhook(deps: ExternalDeps, input: { webhookUrl?: string | n
   if (input.webhookUrl) {
     if (input.webhookUrl.length > EXTERNAL_LIMITS.webhookUrl)
       throw new ValidationError("Address too long", "url.invalid");
-    url = (await assertPublicHttpsUrl(input.webhookUrl.trim(), deps.resolveHost)).toString();
+    // Public only: the operator's allow-lists are for what a workspace's people reach, never a wake's destination.
+    url = (await assertPublicCallbackUrl(input.webhookUrl.trim(), deps.resolveHost)).toString();
   }
   let key: string | null | undefined = input.webhookKey === undefined ? undefined : null;
   if (input.webhookKey) {
@@ -289,7 +290,8 @@ export async function createExternalAgent(
 /**
  * Sets or clears its outgoing webhook. A new address on the same origin keeps the key it has unless a new one comes; a
  * new origin needs a new key (the kept one is never sent anywhere else). Clearing the address drops the key. A key
- * alone replaces the one kept.
+ * alone replaces the one kept. Decided on the row as it is, locked: two edits at once go one after the other, so the
+ * kept key is always sealed for the origin it is stored with.
  */
 export async function updateExternalWebhook(
   deps: ExternalDeps,
@@ -299,15 +301,21 @@ export async function updateExternalWebhook(
   input: { webhookUrl?: string | null; webhookKey?: string | null },
 ) {
   await requireChangePermission(deps.db, actorId, orgId, "manage_agents");
-  const { row } = await managed(deps.db, actorId, orgId, agentId);
+  await managed(deps.db, actorId, orgId, agentId);
   const webhook = await checkWebhook(deps, input);
-  const url = webhook.url === undefined ? row.webhookUrl : webhook.url;
-  if (url && !webhook.key && !row.webhookKeyCiphertext)
-    throw new ValidationError("A webhook needs its key", "external_agent.webhook_key_required");
-  if (url && !webhook.key && row.webhookUrl && originOf(url) !== originOf(row.webhookUrl))
-    throw new ValidationError("A new address needs its key again", "external_agent.webhook_key_required");
-  const clearing = url === null;
   await deps.db.transaction(async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(externalAgents)
+      .where(and(eq(externalAgents.orgId, orgId), eq(externalAgents.agentId, agentId)))
+      .for("update");
+    if (!row) throw new NotFoundError("External agent not found", "external_agent.not_found");
+    const url = webhook.url === undefined ? row.webhookUrl : webhook.url;
+    if (url && !webhook.key && !row.webhookKeyCiphertext)
+      throw new ValidationError("A webhook needs its key", "external_agent.webhook_key_required");
+    if (url && !webhook.key && row.webhookUrl && originOf(url) !== originOf(row.webhookUrl))
+      throw new ValidationError("A new address needs its key again", "external_agent.webhook_key_required");
+    const clearing = url === null;
     await tx
       .update(externalAgents)
       .set({
@@ -352,10 +360,12 @@ export async function rotateExternalToken(deps: ExternalDeps, actorId: string, o
       .update(externalAgents)
       .set({ tokenHash: sha256(token), tokenHint: token.slice(-4), tokenCreatedAt: new Date(), updatedAt: new Date() })
       .where(eq(externalAgents.agentId, agentId));
-    // What the old token subscribed goes with it.
+    // What the old token subscribed goes with it. The row update above holds the agent's row until this commits, so a
+    // subscription written by the old token waits for it and then finds the token gone (`subscribeEvent`); and a
+    // token's subscriptions carry its id (`tokenPrincipal`), so any left behind are refused at dispatch.
     await tx
       .delete(mcpEventSubscriptions)
-      .where(and(eq(mcpEventSubscriptions.agentId, agentId), eq(mcpEventSubscriptions.principal, `token:${agentId}`)));
+      .where(and(eq(mcpEventSubscriptions.agentId, agentId), isNull(mcpEventSubscriptions.grantId)));
     await audit(tx, orgId, actorId, "external_agent.token_created", agentId, { hint: token.slice(-4) });
   });
   return { externalAgent: await getExternalAgent(deps.db, actorId, orgId, agentId), token };
@@ -372,7 +382,7 @@ export async function revokeExternalToken(deps: ExternalDeps, actorId: string, o
       .where(eq(externalAgents.agentId, agentId));
     await tx
       .delete(mcpEventSubscriptions)
-      .where(and(eq(mcpEventSubscriptions.agentId, agentId), eq(mcpEventSubscriptions.principal, `token:${agentId}`)));
+      .where(and(eq(mcpEventSubscriptions.agentId, agentId), isNull(mcpEventSubscriptions.grantId)));
     await audit(tx, orgId, actorId, "external_agent.token_revoked", agentId, { hint: row.tokenHint });
   });
   return getExternalAgent(deps.db, actorId, orgId, agentId);

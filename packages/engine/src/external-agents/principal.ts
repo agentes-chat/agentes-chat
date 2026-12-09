@@ -18,7 +18,11 @@ export interface ExternalAgentPrincipal {
   agentId: string;
   name: string;
   handle: string;
-  /** The subscription key's principal: `grant:<id>` or `token:<agentId>`. */
+  /**
+   * The subscription key's principal: `grant:<id>`, or `token:<agentId>:<token id>` (`tokenPrincipal`), so what one
+   * token subscribed is never another's: a rotated or revoked token's subscriptions stop at dispatch even if one was
+   * written as the token changed.
+   */
   principal: string;
   /** The OAuth connection behind it; null with its own token. */
   grantId: string | null;
@@ -28,6 +32,10 @@ export interface ExternalAgentPrincipal {
 
 export const isExternalAgentPrincipal = (p: object): p is ExternalAgentPrincipal =>
   (p as { kind?: unknown }).kind === "external_agent";
+
+/** A token's subscription principal: the agent and an id derived from the token's stored hash. */
+export const tokenPrincipal = (agentId: string, tokenHash: string) =>
+  `token:${agentId}:${sha256(`mcp-event-principal\0${tokenHash}`).slice(0, 16)}`;
 
 /** The bearer is an external agent's own token (`agx_`). */
 export const isExternalAgentBearer = (header: string | undefined | null) =>
@@ -74,13 +82,13 @@ export async function authenticateExternalAgent(
   const raw = /^Bearer\s+(\S+)$/i.exec(header?.trim() ?? "")?.[1] ?? "";
   if (!raw.startsWith(EXTERNAL_TOKEN_PREFIX) || raw.length > 128) return null;
   const [found] = await db
-    .select({ agent: agents })
+    .select({ agent: agents, tokenHash: externalAgents.tokenHash })
     .from(externalAgents)
     .innerJoin(agents, eq(agents.id, externalAgents.agentId))
     .where(eq(externalAgents.tokenHash, sha256(raw)));
-  if (!found || !usable(found.agent)) return null;
+  if (!found?.tokenHash || !usable(found.agent)) return null;
   return principalOf(db, found.agent, {
-    principal: `token:${found.agent.id}`,
+    principal: tokenPrincipal(found.agent.id, found.tokenHash),
     grantId: null,
     scopes: ["read", "write"],
   });
@@ -112,6 +120,7 @@ export async function grantAgentPrincipal(
 export async function grantAgent(
   db: Database,
   grant: { orgId: string; userId: string; agentId: string | null },
+  options: { fresh?: boolean } = {},
 ): Promise<typeof agents.$inferSelect | null> {
   if (!grant.agentId) return null;
   const [agent] = await db
@@ -119,7 +128,8 @@ export async function grantAgent(
     .from(agents)
     .where(and(eq(agents.orgId, grant.orgId), eq(agents.id, grant.agentId)));
   if (!usable(agent)) return null;
-  const membership = await getMembership(db, grant.userId, grant.orgId);
+  // `fresh` (a delivery): their rights as they are now, never a cached membership another process already changed.
+  const membership = await getMembership(db, grant.userId, grant.orgId, { fresh: options.fresh === true });
   if (!membership || !managesAgent(agent, grant.userId, membership)) return null;
   return agent;
 }

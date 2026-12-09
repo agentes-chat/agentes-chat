@@ -1,16 +1,16 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { type KeyWrapper, OutboundAddressError, type RateLimiter } from "@agenteschat/adapters";
-import { and, type Database, desc, eq, gt, lt, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, gt, lt, schema, sql } from "@agenteschat/db";
 import { openSecret, sealSecret } from "../crypto";
 import { signWebhook } from "../integrations/webhook";
-import { assertPublicHttpsUrl, type ResolveHost } from "../net-guard";
+import { assertPublicCallbackUrl, type ResolveHost } from "../net-guard";
 import { PermanentJobError } from "../outbox";
 import { standingRefusal } from "../standing";
 import { canonicalJson } from "../tools/json-schema";
-import { type ExternalAgentPrincipal, grantAgent } from "./principal";
+import { type ExternalAgentPrincipal, grantAgent, tokenPrincipal } from "./principal";
 import { AGENT_WAKE_EVENT, wakeById } from "./wakes";
 
-const { agents, appGrants, mcpEventSubscriptions } = schema;
+const { agents, appGrants, externalAgents, mcpEventSubscriptions } = schema;
 
 /**
  * MCP Events (SEP-3415) on `/mcp` as an external agent (ADR 0281): `events/list`, and webhook delivery through
@@ -331,9 +331,10 @@ export async function subscribeEvent(deps: EventDeps, p: ExternalAgentPrincipal,
   requireWrite(p);
   const target = checkTarget(params);
   const secret = checkSecret(params.delivery?.secret);
-  // A host that resolves to an internal address is refused before anything is sent to it.
+  // A host that resolves to an internal address is refused before anything is sent to it, even one the operator lets
+  // workspaces reach (a callback is the agent's credentials holder's, never a workspace's person's).
   try {
-    await assertPublicHttpsUrl(target.url, deps.resolveHost);
+    await assertPublicCallbackUrl(target.url, deps.resolveHost);
   } catch {
     throw new EventError(EVENT_ERROR.invalidParams, "delivery.url is not a public https address");
   }
@@ -388,28 +389,35 @@ export async function subscribeEvent(deps: EventDeps, p: ExternalAgentPrincipal,
           previousUntil: new Date(now.getTime() + EVENT_LIMITS.rotationGraceMs),
         }
       : {};
-  await deps.db
-    .insert(mcpEventSubscriptions)
-    .values({
-      id,
-      orgId: p.orgId,
-      agentId: p.agentId,
-      principal: p.principal,
-      grantId: p.grantId,
-      name: target.name,
-      arguments: target.args,
-      url: target.url,
-      ...fields,
-    })
-    .onConflictDoUpdate({
-      target: mcpEventSubscriptions.id,
-      set: {
+  await deps.db.transaction(async (tx) => {
+    // The credentials it was asked with may have ended while the endpoint was verified (a token rotated or revoked, a
+    // connection disconnected): their owner's row is locked and read again here, so either that ending commits first
+    // and nothing is written, or it waits for this write and deletes it with the rest.
+    if (!(await principalStillLive(tx, p)))
+      throw new EventError(EVENT_ERROR.forbidden, "These credentials were revoked", { reason: "revoked" });
+    await tx
+      .insert(mcpEventSubscriptions)
+      .values({
+        id,
+        orgId: p.orgId,
+        agentId: p.agentId,
+        principal: p.principal,
+        grantId: p.grantId,
+        name: target.name,
+        arguments: target.args,
+        url: target.url,
         ...fields,
-        ...rotated,
-        // An expired row is a fresh subscription: its old delivery record goes.
-        ...(live ? {} : { lastDeliveryAt: null, lastError: null, createdAt: now }),
-      },
-    });
+      })
+      .onConflictDoUpdate({
+        target: mcpEventSubscriptions.id,
+        set: {
+          ...fields,
+          ...rotated,
+          // An expired row is a fresh subscription: its old delivery record goes.
+          ...(live ? {} : { lastDeliveryAt: null, lastError: null, createdAt: now }),
+        },
+      });
+  });
   return {
     resultType: "complete" as const,
     id,
@@ -428,6 +436,28 @@ export async function subscribeEvent(deps: EventDeps, p: ExternalAgentPrincipal,
         }
       : {}),
   };
+}
+
+/**
+ * Whether the credentials behind a principal still stand, their owner's row locked until the caller's transaction
+ * ends: a connection's grant not revoked and still the agent's, or the agent's own token still the one it was
+ * (`tokenPrincipal`). Rotating, revoking or disconnecting updates that same row first, so it is ordered with this.
+ */
+async function principalStillLive(tx: Executor, p: ExternalAgentPrincipal) {
+  if (p.grantId) {
+    const [grant] = await tx
+      .select({ revokedAt: appGrants.revokedAt, agentId: appGrants.agentId })
+      .from(appGrants)
+      .where(eq(appGrants.id, p.grantId))
+      .for("update");
+    return !!grant && !grant.revokedAt && grant.agentId === p.agentId;
+  }
+  const [row] = await tx
+    .select({ tokenHash: externalAgents.tokenHash })
+    .from(externalAgents)
+    .where(eq(externalAgents.agentId, p.agentId))
+    .for("update");
+  return !!row?.tokenHash && tokenPrincipal(p.agentId, row.tokenHash) === p.principal;
 }
 
 /** `events/unsubscribe`: by the same key; `NotFound` when nothing matches. */
@@ -465,8 +495,19 @@ export async function deliverWakeEvent(deps: EventDeps, subscriptionId: string, 
   const sub = s.sub;
   if (sub.expiresAt <= now || !sub.active || !sub.verifiedAt) return;
   // Nothing leaves while the workspace is paused or being deleted, or the agent is held: the wake waits in its inbox.
-  if (await standingRefusal(deps.db, sub.orgId, sub.agentId)) return;
-  if (sub.grantId) {
+  // Read now, never from a cache: a hold set a moment ago by another process stops this delivery.
+  if (await standingRefusal(deps.db, sub.orgId, sub.agentId, { fresh: true })) return;
+  if (!sub.grantId) {
+    // The agent's own token: only while it is still the token that subscribed (rotated or revoked, it ends here).
+    const [row] = await deps.db
+      .select({ tokenHash: externalAgents.tokenHash })
+      .from(externalAgents)
+      .where(eq(externalAgents.agentId, sub.agentId));
+    if (!row?.tokenHash || tokenPrincipal(sub.agentId, row.tokenHash) !== sub.principal) {
+      await deps.db.delete(mcpEventSubscriptions).where(eq(mcpEventSubscriptions.id, sub.id));
+      return;
+    }
+  } else {
     const [grant] = await deps.db
       .select({
         revokedAt: appGrants.revokedAt,
@@ -481,7 +522,7 @@ export async function deliverWakeEvent(deps: EventDeps, subscriptionId: string, 
       return;
     }
     // The connection acts as the agent only while the person who made it still manages it (as `/mcp` checks).
-    if (grant.agentId !== sub.agentId || !(await grantAgent(deps.db, grant))) return;
+    if (grant.agentId !== sub.agentId || !(await grantAgent(deps.db, grant, { fresh: true }))) return;
   }
   const wake = await wakeById(deps.db, wakeId);
   if (!wake || wake.agentId !== sub.agentId) return;

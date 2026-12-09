@@ -2,6 +2,7 @@ CREATE TABLE "external_agent_posts" (
 	"org_id" uuid NOT NULL,
 	"agent_id" uuid NOT NULL,
 	"key" text NOT NULL,
+	"target" text NOT NULL,
 	"message_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "external_agent_posts_agent_id_key_pk" PRIMARY KEY("agent_id","key")

@@ -1,5 +1,5 @@
 {
-  "id": "07fcb8ab-944c-4035-9153-7314f67187e3",
+  "id": "fbe17a5d-d75b-4708-b3c7-bbc494c400dc",
   "prevId": "07f9f35e-90f4-44bd-9298-918c24b63d44",
   "version": "7",
   "dialect": "postgresql",
@@ -10570,6 +10570,12 @@
         },
         "key": {
           "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target": {
+          "name": "target",
           "type": "text",
           "primaryKey": false,
           "notNull": true
