@@ -59,7 +59,6 @@ const SIDEWAYS: Record<string, "strip" | "content"> = {
   ".ac-tabs": "strip",
   ".settings__groups": "strip",
   ".store-cats": "strip",
-  ".channel-settings__nav": "strip",
   // A dialog's pages on a phone (`DialogSections`), a row over the page.
   ".ac-dialog__nav": "strip",
   ".onb__steps": "strip",
@@ -349,8 +348,7 @@ describe("columns that scroll on their own", () => {
     ".shell__main",
     ".shell__main .page-split>*",
     ".issues-col>.issues-col__cards",
-    ".members-side",
-    ".dm-side__scroll",
+    ".side-col__scroll",
     ".thread-panel__page",
     ".wiki-nav",
     ".wiki__center",

@@ -310,7 +310,7 @@ export function ProfileSky({ color, person, busy = false }: { color: AgentColor;
  * Behind an agent's computer while its screen opens: its sky, calm, filling the stage. `clear`: the words on it.
  * In light, its day sky. In dark, the window's surface rising into its color, as the app's other skies do there.
  */
-export function ComputerSky({ color, clear }: { color: AgentColor; clear?: Clear }) {
+export function ComputerSky({ color, clear, still = false }: { color: AgentColor; clear?: Clear; still?: boolean }) {
   return (
     <span className="cmp-sky" aria-hidden="true">
       <PixelSky
@@ -319,7 +319,8 @@ export function ComputerSky({ color, clear }: { color: AgentColor; clear?: Clear
           surface: "--raised",
           palette: (bg) => (isDarkSurface(bg) ? softTones(color, bg) : agentTones(color)),
           body: spriteTone(color),
-          sprites: { area: 1400, max: 12 },
+          // `still`: no agents passing, where the sky is too small to hold one whole (a DM column's cover).
+          sprites: still ? 0 : { area: 1400, max: 12 },
           clear,
           light: 0,
           base: (u, v, tt) => 0.78 - 0.18 * u - 0.4 * v + 0.06 * S(u * 5 + tt * 0.5),
@@ -575,12 +576,13 @@ export function WorkspaceSky({ part, rail = false }: { part: "bar" | "side"; rai
       const total = bar + side || 1;
       return headerField(u, (part === "bar" ? v * bar : bar + v * side) / total, tt);
     },
-    after: ({ buf, w, h }) => {
+    after: ({ buf, w, h, still }) => {
       const { bar, side } = workspaceSkyLayout;
       const offset = part === "bar" ? 0 : Math.round(bar / WORKSPACE_SKY_PX);
       const rows = Math.round((bar + side) / WORKSPACE_SKY_PX) || h;
-      // The clock, not this sky's own time: the other part draws the same clouds and stars.
-      const now = performance.now() / 1000;
+      // The clock, not this sky's own time: the other part draws the same clouds and stars. Still, one fixed moment, so
+      // a redraw (a resize, a theme) shows the same sky.
+      const now = still ? 0 : performance.now() / 1000;
       const draw = hour === "day" ? cloudAt : starAt;
       for (let y = 0; y < h; y++)
         for (let x = 0; x < w; x++) {

@@ -50,6 +50,15 @@ export const plainWords = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
+/**
+ * A name as its spellings compare, for a first name said or typed another way: `plainWords`, a word's final "h"
+ * dropped and doubled letters as one ("Deborah" and "Débora", "Anna" and "Ana" read the same).
+ */
+export const looseName = (s: string) =>
+  plainWords(s)
+    .replace(/h(?= |$)/g, "")
+    .replace(/(\p{L})\1+/gu, "$1");
+
 /** "Ana's", for the English the agents read. */
 export const possessive = (name: string) => `${name}'s`;
 
@@ -185,6 +194,9 @@ export function clockOf(seconds: number): string {
   const ss = String(s % 60).padStart(2, "0");
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
+
+/** A coordinate as an SVG the server writes holds it: two decimals at most, no trailing zeros. */
+export const svgNumber = (v: number) => String(Math.round(v * 100) / 100);
 
 /** `2.3 MB`, `12 KB`, `512 bytes`, `50.0 GB`: sizes in the English agents read. */
 export function formatBytes(n: number) {

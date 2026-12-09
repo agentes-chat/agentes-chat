@@ -1,5 +1,5 @@
 import type { Agent, Approval, Member } from "@agenteschat/client";
-import { useCancelApproval, useDecideApproval, useDecideApprovals } from "@agenteschat/client";
+import { useCancelApproval, useDecideApproval, useDecideApprovals, useRoutineZone } from "@agenteschat/client";
 import {
   type ApprovalAction,
   aheadPhase,
@@ -52,8 +52,8 @@ export function decisionLabel(
   const when = at ? whenAt(t, locale, at, now) : t("common.now");
   if (approval.status === "expired") return t("approval.expiredChip", { when });
   if (approval.status === "canceled") return t("approval.canceledChip", { when });
-  // Decided by someone covering (ADR 0139): "Aprovado por Bruno, cobrindo Ana · agora".
-  if (approval.decidedForUserId)
+  // Decided by someone covering (ADR 0139) or through an AI app: "Aprovado por Bruno, cobrindo Ana · agora".
+  if (approval.decidedForUserId || approval.decidedViaApp)
     return `${decisionOutcome(t, approval, meId, (id) => members.get(id)?.name)} · ${when}`;
   const mine = approval.decidedByUserId === meId;
   const name = members.get(approval.decidedByUserId ?? "")?.name ?? "";
@@ -165,11 +165,13 @@ export function ApprovalMore({
 /** A request for an action prepared ahead: that approving covers a later run, and when (its card, its details). */
 export function AheadLine({ approval, className }: { approval: Approval; className: string }) {
   const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const zone = useRoutineZone(org.id, approval.routineId);
   if (aheadPhase(approval) !== "asking" || !approval.runAt) return null;
   return (
     <p className={cx(className, "ac-iconline")}>
       <Icon name="calendar" size={16} />
-      <span>{t("approval.ahead.line", { when: nextLabel(i18n.language, approval.runAt) })}</span>
+      <span>{t("approval.ahead.line", { when: nextLabel(i18n.language, approval.runAt, zone) })}</span>
     </p>
   );
 }

@@ -160,7 +160,13 @@ A saved login is typed without a person's yes each time. The guards are elsewher
    the fill waits until Chrome acknowledged that on every page and frame, those opened since an earlier fill too
    (unconfirmed, or refused by one still open: nothing is typed); for 2 minutes then, a request whose URL carries
    the value (raw or encoded) is stopped, and the agent is told. A fill that was refused takes the guard back.
-   A dedicated worker has no `Fetch` of its own and its requests pause on its page's session, so it isn't asked.
+   A dedicated worker has no `Fetch` of its own and its requests pause on its page's session, so it isn't asked;
+   an audio or paint worklet neither. A session Chrome dropped without a detach ("Session with given id not found")
+   is forgotten (a tab or a browser-level worker is attached again). A DevTools connection that closed while Chrome
+   runs is made again before the guard is armed, with the guards, page size and passkey refusal it held; when it
+   can't be made within the guard's 3 s, Chrome restarts on its page and the agent is told to read the page and type
+   again (`browser_restarted`), with no person needed. The runner logs once why a connection closed (its code) and
+   why a guard wasn't ready (which kind of target and Chrome's error, never an address).
 5. **Replies are redacted.** For 10 minutes the value is removed from every browser reply and error, browser
    profiles' included.
 6. **Chrome keeps nothing.** Its own password manager, sign-in and form autofill are off in every agent profile.
@@ -205,6 +211,12 @@ shows.
 - A **label** in the agent's words ("Senha da Conta Google"). The `name` is the agent's own: people read the label, or
   one the apps derive from the kind and site, on the card, in notifications, the Vault, the audit and Atividade.
 - A **code** mode (`digits`), with one box per digit, typed by the runner into one field or one field per digit.
+
+*Amended 2026-12-08:* a value now gets in a third way, besides Settings, Vault and the request card: a page opened
+from a link in an outside chat (ADR 0187 §12, the `secret` view). For the Vault, the right hand names what is saved
+(a login or a key, its site or variable name, personal or the team's, the agents) and the person types only the value
+there; for an agent's request, the page delivers and saves as this card does. Either way it is the same single TLS
+send, sealed on arrival, and never in the chat.
 
 A site's password from a request is no longer written to `store.json`: the runner keeps it in memory for 15
 minutes (`SITE_SECRET_TTL_MS`, the protocol's), and drops any site entry left in the file when it loads. The server

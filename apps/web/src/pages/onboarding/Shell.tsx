@@ -78,11 +78,16 @@ export function World({
   children: ReactNode;
 }) {
   // As the agent page's cover: light tones only, a pool of light behind the lead's face, the faint passing agents clear
-  // of it and of the column.
+  // of it, of the column and of the header's logo and controls.
   const col = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const cover = useMemo(() => {
-    const clear = () => [col.current?.querySelector(".onbw__agent[data-lead]") ?? null, col.current];
+    const clear = () => [
+      col.current?.querySelector(".onbw__agent[data-lead]") ?? null,
+      col.current,
+      ...(top.current?.children ?? []),
+    ];
     return agentCoverOptions("sky", { clear, pool: facePool(host, clear, 0.5) });
   }, []);
   const speaker = sayBy ?? cast[0]?.id;
@@ -91,7 +96,7 @@ export function World({
       <div className="onbw__cover" ref={host} aria-hidden="true">
         <PixelSky options={cover} />
       </div>
-      <header className="onbw__top">
+      <header className="onbw__top" ref={top}>
         <span className="onbw__top-start">{start}</span>
         {end}
       </header>
@@ -523,7 +528,9 @@ export function AppWall({ faces }: { faces: readonly ShellFace[] }) {
     };
     const marks = [...all].sort((a, b) => rank(a.id) - rank(b.id)).slice(0, WALL_ROWS * WALL_ROW);
     let face = 0;
-    return Array.from({ length: WALL_ROWS }, (_, r) => {
+    // A catalog with few marks fills fewer rows: a row with none would be its faces alone, under a full one.
+    const filled = Math.max(1, Math.ceil(marks.length / WALL_ROW));
+    return Array.from({ length: Math.min(WALL_ROWS, filled) }, (_, r) => {
       const tiles: WallTile[] = marks
         .slice(r * WALL_ROW, (r + 1) * WALL_ROW)
         .map((def) => ({ kind: "mark", id: def.id, def }));

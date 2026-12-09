@@ -109,6 +109,8 @@ export interface ApprovalView {
   decidedByUserId: string | null;
   /** Decided by someone covering this person (ADR 0139): "Aprovado por Bruno, cobrindo Ana". */
   decidedForUserId: string | null;
+  /** Decided through an AI app (`/mcp`): its name, which the card shows ("through Claude Code"). */
+  decidedViaApp: string | null;
   decidedAt: string | null;
   /** Canceled because the agent asked for the same action again in a later turn: that newer request. */
   supersededById: string | null;
@@ -546,6 +548,7 @@ export const approvalView = (a: Approval, canDecide = false, routine = false): A
   createdAt: a.createdAt.toISOString(),
   decidedByUserId: a.decidedByUserId,
   decidedForUserId: a.decidedForUserId ?? null,
+  decidedViaApp: a.decidedViaApp ?? null,
   decidedAt: a.decidedAt ? a.decidedAt.toISOString() : null,
   supersededById: a.supersededById ?? null,
   reason: a.reason,
@@ -1073,8 +1076,19 @@ export async function decideApproval(
   actorId: string,
   orgId: string,
   approvalId: string,
-  /** `via`: the card message it was decided from (the audit's "via", `approvalCardVia`). */
-  input: { decision: "approve" | "refuse"; reason?: string; always?: boolean; via?: string },
+  /**
+   * `via`: the card message it was decided from (the audit's "via", `approvalCardVia`). `surface`: the outside chat
+   * surface it was decided on (ADR 0226), kept in the audit beside the decision. `app`: the AI app it was decided
+   * through (`/mcp`), kept on the row for its card.
+   */
+  input: {
+    decision: "approve" | "refuse";
+    reason?: string;
+    always?: boolean;
+    via?: string;
+    surface?: string;
+    app?: string;
+  },
 ): Promise<ApprovalView> {
   const { db } = deps;
   const at = deps.now?.() ?? new Date();
@@ -1123,6 +1137,7 @@ export async function decideApproval(
               status: input.decision === "approve" ? "approved" : "refused",
               decidedByUserId: actorId,
               decidedForUserId: forUserId,
+              decidedViaApp: input.app ?? null,
               decidedAt: at,
               reason: input.reason?.trim().slice(0, APPROVAL_REASON_MAX) || null,
             },
@@ -1162,7 +1177,7 @@ export async function decideApproval(
       }
     }
     if (updated?.status === "refused") await settleAheadRoutine(tx, updated);
-    if (updated) await auditDecision(tx, updated, expired ? null : actorId, always, via);
+    if (updated) await auditDecision(tx, updated, expired ? null : actorId, always, via, input.surface);
     // Not approved: what the agent asked after it on its card no longer waits for it. An approved one wakes them once
     // its run has done it (`approval-order.ts`).
     if (updated && updated.status !== "approved") await wakeLine(tx, [updated]);
@@ -1188,7 +1203,14 @@ export async function decideApprovals(
   deps: { db: Database; pubsub: PubSub; now?: () => Date; memory?: MemoryJudging },
   actorId: string,
   orgId: string,
-  input: { ids: string[]; decision: "approve" | "refuse"; reason?: string; via?: string; only?: "routine" },
+  input: {
+    ids: string[];
+    decision: "approve" | "refuse";
+    reason?: string;
+    via?: string;
+    only?: "routine";
+    app?: string;
+  },
 ): Promise<{ approvals: ApprovalView[]; skipped: string[] }> {
   const { db } = deps;
   const at = deps.now?.() ?? new Date();
@@ -1230,6 +1252,7 @@ export async function decideApprovals(
                 status: input.decision === "approve" ? "approved" : "refused",
                 decidedByUserId: actorId,
                 decidedForUserId: forUserOf(row),
+                decidedViaApp: input.app ?? null,
                 decidedAt: at,
                 reason: input.reason?.trim().slice(0, APPROVAL_REASON_MAX) || null,
               },
@@ -1424,6 +1447,7 @@ async function auditDecision(
   personId: string | null,
   always: (RememberedKind & { connectionId: string | null }) | null = null,
   via: string | null = null,
+  surface: string | null = null,
 ) {
   const [c] = row.connectionId
     ? await tx
@@ -1450,6 +1474,8 @@ async function auditDecision(
       ...(row.reason ? { reason: row.reason } : {}),
       ...(always ? { always } : {}),
       ...(via ? { via } : {}),
+      ...(surface ? { surface } : {}),
+      ...(row.decidedViaApp ? { app: row.decidedViaApp } : {}),
       ...(c?.ownerUserId ? { label: auditLabel(c), personalOf: c.ownerUserId } : {}),
     },
     runId: row.runId,

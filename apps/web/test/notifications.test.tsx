@@ -212,13 +212,17 @@ describe("Notificações", () => {
     expect(meta?.textContent).toBe("1 coisa esperando você");
   });
 
-  test("a long count line wraps beside the filter: nothing in it hides behind a hover", async () => {
+  test("the count line keeps one line, the filter going under it when both don't fit; nothing hides behind a hover", async () => {
     const css = (
       await Bun.file(new URL("../../../packages/ui/src/styles/components.css", import.meta.url).pathname).text()
     ).replace(/\/\*[\s\S]*?\*\//g, "");
     const rule = /\n\.ac-pagehead__metaline > \.ac-pagehead__meta \{([^}]*)\}/.exec(css)?.[1];
     expect(rule).toBeDefined();
     expect(rule).not.toMatch(/nowrap|ellipsis|overflow: hidden/);
+    // Sized by its words (a basis of 0 or a contained width would wrap them beside the filter, word by word).
+    expect(rule).toMatch(/flex: 1 1 auto;/);
+    expect(rule).toMatch(/contain: none;/);
+    expect(/\n\.ac-pagehead__metaline \{([^}]*)\}/.exec(css)?.[1]).toMatch(/flex-wrap: wrap;/);
   });
 
   test("a compact header: the title and Marcar tudo como lido on one row, the count and the filter on the next", async () => {
@@ -1791,6 +1795,20 @@ describe("one inbox (ADR 0218)", () => {
     expect([...document.querySelectorAll<HTMLElement>(".ib-list .is-on")].map((r) => r.dataset.n)).toEqual(["n-ap"]);
     expect(openRead().querySelector("[data-approve]")?.getAttribute("data-approve")).toBe("ap-deploy");
     expect(within(openRead()).getByRole("button", { name: /segure para confirmar/ })).toBeTruthy();
+    cleanup();
+
+    // A request still waiting with no notice in the list: open on its own beside everything, never among the decided.
+    location = await at(`/org/${ORG_ID}/approvals?open=ap-merge`);
+    expect(location.pathname).toBe(inboxPath);
+    expect(filterName()).toBe("Tudo");
+    expect(document.querySelector(".ib-list .is-on")).toBeNull();
+    expect(openRead().querySelector("[data-approve]")?.getAttribute("data-approve")).toBe("ap-merge");
+    // No place named and the app's own tool acting: no line, since its mark alone would say nothing.
+    expect(openRead().querySelector(".rqp__target")).toBeNull();
+    // Another filter puts it away: that filter's first item opens beside its list.
+    await pickFilter(/Esperando você/);
+    expect(document.querySelector('[data-approve="ap-merge"]')).toBeNull();
+    expect(document.querySelector(".ib-list .is-on")).not.toBeNull();
     cleanup();
 
     // One already decided: among the decided requests, open.

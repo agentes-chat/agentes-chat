@@ -24,9 +24,9 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReferRouteImport } from './routes/refer'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
-import { Route as SurfacePageRouteImport } from './routes/surface-page'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as VRouteImport } from './routes/v'
 import { Route as DesktopBackRouteImport } from './routes/desktop.back'
 import { Route as DesktopConnectorRouteImport } from './routes/desktop.connector'
 import { Route as DesktopHandoverRouteImport } from './routes/desktop.handover'
@@ -155,11 +155,6 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SurfacePageRoute = SurfacePageRouteImport.update({
-  id: '/surface-page',
-  path: '/surface-page',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TermosRoute = TermosRouteImport.update({
   id: '/termos',
   path: '/termos',
@@ -168,6 +163,11 @@ const TermosRoute = TermosRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VRoute = VRouteImport.update({
+  id: '/v',
+  path: '/v',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DesktopBackRoute = DesktopBackRouteImport.update({
@@ -456,9 +456,9 @@ export interface FileRoutesByFullPath {
   '/refer': typeof ReferRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
-  '/surface-page': typeof SurfacePageRoute
   '/termos': typeof TermosRoute
   '/terms': typeof TermsRoute
+  '/v': typeof VRoute
   '/desktop/back': typeof DesktopBackRoute
   '/desktop/connector': typeof DesktopConnectorRoute
   '/desktop/handover': typeof DesktopHandoverRoute
@@ -528,9 +528,9 @@ export interface FileRoutesByTo {
   '/refer': typeof ReferRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
-  '/surface-page': typeof SurfacePageRoute
   '/termos': typeof TermosRoute
   '/terms': typeof TermsRoute
+  '/v': typeof VRoute
   '/desktop/back': typeof DesktopBackRoute
   '/desktop/connector': typeof DesktopConnectorRoute
   '/desktop/handover': typeof DesktopHandoverRoute
@@ -600,9 +600,9 @@ export interface FileRoutesById {
   '/refer': typeof ReferRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
-  '/surface-page': typeof SurfacePageRoute
   '/termos': typeof TermosRoute
   '/terms': typeof TermsRoute
+  '/v': typeof VRoute
   '/desktop/back': typeof DesktopBackRoute
   '/desktop/connector': typeof DesktopConnectorRoute
   '/desktop/handover': typeof DesktopHandoverRoute
@@ -674,9 +674,9 @@ export interface FileRouteTypes {
     | '/refer'
     | '/reset-password'
     | '/signup'
-    | '/surface-page'
     | '/termos'
     | '/terms'
+    | '/v'
     | '/desktop/back'
     | '/desktop/connector'
     | '/desktop/handover'
@@ -746,9 +746,9 @@ export interface FileRouteTypes {
     | '/refer'
     | '/reset-password'
     | '/signup'
-    | '/surface-page'
     | '/termos'
     | '/terms'
+    | '/v'
     | '/desktop/back'
     | '/desktop/connector'
     | '/desktop/handover'
@@ -817,9 +817,9 @@ export interface FileRouteTypes {
     | '/refer'
     | '/reset-password'
     | '/signup'
-    | '/surface-page'
     | '/termos'
     | '/terms'
+    | '/v'
     | '/desktop/back'
     | '/desktop/connector'
     | '/desktop/handover'
@@ -890,9 +890,9 @@ export interface RootRouteChildren {
   ReferRoute: typeof ReferRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
-  SurfacePageRoute: typeof SurfacePageRoute
   TermosRoute: typeof TermosRoute
   TermsRoute: typeof TermsRoute
+  VRoute: typeof VRoute
   DesktopBackRoute: typeof DesktopBackRoute
   DesktopConnectorRoute: typeof DesktopConnectorRoute
   DesktopHandoverRoute: typeof DesktopHandoverRoute
@@ -1011,13 +1011,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/surface-page': {
-      id: '/surface-page'
-      path: '/surface-page'
-      fullPath: '/surface-page'
-      preLoaderRoute: typeof SurfacePageRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/termos': {
       id: '/termos'
       path: '/termos'
@@ -1030,6 +1023,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v': {
+      id: '/v'
+      path: '/v'
+      fullPath: '/v'
+      preLoaderRoute: typeof VRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/desktop/back': {
@@ -1515,9 +1515,9 @@ const rootRouteChildren: RootRouteChildren = {
   ReferRoute: ReferRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
-  SurfacePageRoute: SurfacePageRoute,
   TermosRoute: TermosRoute,
   TermsRoute: TermsRoute,
+  VRoute: VRoute,
   DesktopBackRoute: DesktopBackRoute,
   DesktopConnectorRoute: DesktopConnectorRoute,
   DesktopHandoverRoute: DesktopHandoverRoute,

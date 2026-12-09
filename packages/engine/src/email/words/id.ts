@@ -665,26 +665,43 @@ export const words: EmailWords = {
       why: (surface) => `Kamu menerima email ini karena ${surface} pernah ditautkan ke akun agentes.chat kamu.`,
       picture: "Asistenmu, tidak lagi di ponselmu",
     },
-    pinReset: {
-      subject: (surface) => `Pilih PIN ${surface} kamu`,
-      preheader: "Pilih PIN yang menyetujui tindakan dari aplikasi chat kamu.",
-      headline: (surface) => `Pilih PIN ${surface} kamu`,
-      body: (surface) =>
-        `Ada yang meminta tautan untuk memilih PIN yang kamu pakai untuk menyetujui tindakan dari ${surface}. Kalau itu kamu, pilih PIN di halaman yang dibuka tombol ini.`,
-      button: "Pilih PIN saya",
-      small: "Tautan ini berlaku sekali, selama satu jam. Kalau bukan kamu, abaikan email ini. Tidak ada yang berubah.",
+    request: {
+      subject: (surface) => `Seseorang meminta menautkan ${surface} ke akun agentes.chat kamu`,
+      preheader: "Konfirmasi di aplikasi hanya kalau kamu sendiri yang baru saja memintanya.",
+      headline: (surface) => `Tautkan ${surface} ke akunmu?`,
+      body: (surface, display) => [{ b: display }, ` di ${surface} meminta bicara dengan asistenmu atas namamu.`],
+      onlyYou: (surface) =>
+        `Konfirmasi hanya kalau ini kamu dan kamu sedang membuka ${surface} sekarang. Chat di sana menampilkan dua angka. Ketik angka itu di aplikasi untuk menautkannya.`,
+      button: "Buka aplikasi untuk konfirmasi",
+      small:
+        "Permintaan ini berlaku 10 menit, dengan satu kali percobaan. Kalau bukan kamu, abaikan email ini. Tidak ada yang ditautkan.",
+      why: (surface) =>
+        `Kamu menerima email ini karena seseorang di ${surface} meminta menautkan akun agentes.chat kamu.`,
+    },
+    shared: {
+      subject: (surface) => `Akun lain ditautkan ke ${surface} kamu`,
+      preheader: "Tautanmu tetap berfungsi seperti biasa. Kalau bukan kamu, putuskan tautanmu.",
+      headline: (surface) => `Akun lain di ${surface} kamu`,
+      body: (surface, display) => [
+        { b: display },
+        ` di ${surface} bicara dengan asistenmu, dan baru saja ditautkan ke akun agentes.chat lain juga. Siapa pun yang menulis dari sana memilih akun mana yang diajak bicara.`,
+      ],
+      notYou: "Bukan kamu? Putuskan tautanmu. Pesan dari sana langsung berhenti masuk ke akunmu.",
+      button: "Putuskan tautanku",
+      small: "Kalau itu kamu, tidak perlu melakukan apa-apa. Tautanmu tetap berfungsi seperti biasa.",
       why: (surface) => `Kamu menerima email ini karena ${surface} ditautkan ke akun agentes.chat kamu.`,
     },
-    pinLocked: {
-      subject: (surface) => `PIN ${surface} kamu terkunci`,
-      preheader: "Tiga kali PIN salah berturut-turut. Menyetujui dari aplikasi chat kamu dijeda untuk sementara.",
-      headline: (surface) => `PIN ${surface} kamu terkunci`,
-      body: (surface, time) =>
-        `Seseorang memasukkan PIN yang salah tiga kali berturut-turut untuk menyetujui tindakan dari ${surface}. Menyetujui dari ${surface} dijeda selama ${time}.`,
-      lockedFor: ["15 menit", "1 jam", "24 jam"],
-      small: (surface) =>
-        `Kalau itu kamu, coba lagi nanti. Kalau bukan, putuskan tautan ${surface} di pengaturan notifikasi kamu, supaya tidak ada yang bisa menyetujui dari sana.`,
-      button: "Buka pengaturan notifikasi",
+    code: {
+      preheader: "Ketik di chat untuk membuat akunmu. Berlaku 10 menit.",
+      body: (surface, display) => [
+        { b: display },
+        ` di ${surface} meminta membuat akun agentes.chat dengan alamat ini. Kalau itu kamu, ketik kode ini di chat sana.`,
+      ],
+      onlyYou:
+        "Bukan kamu? Jangan berikan kode ini kepada siapa pun. Siapa pun yang mengetiknya mendapat akun dengan alamatmu.",
+      small: "Berlaku 10 menit. Kalau bukan kamu, abaikan email ini. Tidak ada akun yang dibuat.",
+      why: (surface) =>
+        `Kamu menerima email ini karena seseorang di ${surface} mengetik alamat ini untuk membuat akun agentes.chat.`,
     },
   },
   supportReply: {

@@ -388,18 +388,27 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     display: "+1 202 555 0123",
     url: APP,
   },
-  surface_pin_reset: {
-    kind: "surface_pin_reset",
+  surface_request: {
+    kind: "surface_request",
     locale: "en",
     surface: "Example Chat",
-    url: `${APP}/email-undo?kind=surface-pin&token=${TOKEN}`,
+    display: "+1 202 555 0123",
+    url: `${ORG_URL}/settings/notifications?link=1`,
   },
-  surface_pin_locked: {
-    kind: "surface_pin_locked",
+  surface_code: {
+    kind: "surface_code",
     locale: "en",
     surface: "Example Chat",
-    step: 1,
-    url: `${ORG_URL}/settings/notifications`,
+    display: "+1 202 555 0123",
+    code: "482913",
+    url: APP,
+  },
+  surface_shared: {
+    kind: "surface_shared",
+    locale: "en",
+    surface: "Example Chat",
+    display: "+1 202 555 0123",
+    url: `${APP}/email-undo?kind=surface&token=${TOKEN}`,
   },
 
   // To the people who run the server

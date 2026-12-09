@@ -717,27 +717,43 @@ export const words: EmailWords = {
       why: (surface) => `Tu reçois cet e-mail parce que ${surface} était lié à ton compte agentes.chat.`,
       picture: "Ton assistant, plus sur ton téléphone",
     },
-    pinReset: {
-      subject: (surface) => `Choisis ton code PIN ${surface}`,
-      preheader: "Choisis le code PIN qui approuve les actions depuis ton app de chat.",
-      headline: (surface) => `Choisis ton code PIN ${surface}`,
-      body: (surface) =>
-        `Quelqu'un a demandé un lien pour choisir le code PIN que tu utilises pour approuver des actions depuis ${surface}. Si c'était toi, choisis-le sur la page que ce bouton ouvre.`,
-      button: "Choisir mon code PIN",
+    request: {
+      subject: (surface) => `Quelqu'un a demandé à lier ${surface} à ton compte agentes.chat`,
+      preheader: "Confirme dans l'app seulement si tu viens de le demander.",
+      headline: (surface) => `Lier ${surface} à ton compte ?`,
+      body: (surface, display) => [{ b: display }, ` sur ${surface} a demandé à parler à ton assistant en ton nom.`],
+      onlyYou: (surface) =>
+        `Confirme seulement si c'est toi et que tu es sur ${surface} en ce moment. La conversation là-bas affiche deux chiffres. Saisis-les dans l'app pour le lier.`,
+      button: "Ouvrir l'app pour confirmer",
       small:
-        "Le lien fonctionne une fois, pendant une heure. Si ce n'était pas toi, ignore cet e-mail. Rien ne change.",
+        "La demande est valable 10 minutes, avec un seul essai. Si ce n'était pas toi, ignore cet e-mail. Rien n'est lié.",
+      why: (surface) =>
+        `Tu reçois cet e-mail parce que quelqu'un sur ${surface} a demandé à lier ton compte agentes.chat.`,
+    },
+    shared: {
+      subject: (surface) => `Un autre compte a été lié à ton ${surface}`,
+      preheader: "Ton lien fonctionne comme avant. Si ce n'était pas toi, délie le tien.",
+      headline: (surface) => `Un autre compte sur ton ${surface}`,
+      body: (surface, display) => [
+        { b: display },
+        ` sur ${surface} parle à ton assistant et vient aussi d'être lié à un autre compte agentes.chat. La personne qui écrit de là choisit le compte auquel elle parle.`,
+      ],
+      notYou:
+        "Ce n'était pas toi ? Délie le tien. Les messages venus de là n'atteignent plus ton compte, tout de suite.",
+      button: "Délier le mien",
+      small: "Si c'était toi, il n'y a rien à faire. Ton lien fonctionne comme avant.",
       why: (surface) => `Tu reçois cet e-mail parce que ${surface} est lié à ton compte agentes.chat.`,
     },
-    pinLocked: {
-      subject: (surface) => `Ton code PIN ${surface} est bloqué`,
-      preheader: "Trois codes PIN incorrects d'affilée. Approuver depuis ton app de chat est en pause pour l'instant.",
-      headline: (surface) => `Ton code PIN ${surface} est bloqué`,
-      body: (surface, time) =>
-        `Quelqu'un a saisi un code PIN incorrect trois fois d'affilée pour approuver une action depuis ${surface}. Approuver depuis ${surface} est en pause pendant ${time}.`,
-      lockedFor: ["15 minutes", "1 heure", "24 heures"],
-      small: (surface) =>
-        `Si c'était toi, réessaie plus tard. Sinon, dissocie ${surface} dans tes réglages de notifications, pour que personne ne puisse approuver depuis là.`,
-      button: "Ouvrir les réglages de notifications",
+    code: {
+      preheader: "Saisis-le dans la conversation pour créer ton compte. Il est valable 10 minutes.",
+      body: (surface, display) => [
+        { b: display },
+        ` sur ${surface} a demandé à créer un compte agentes.chat avec cette adresse. Si c'est toi, saisis ce code dans la conversation là-bas.`,
+      ],
+      onlyYou: "Ce n'est pas toi ? Ne donne ce code à personne. Qui le saisit obtient un compte avec ton adresse.",
+      small: "Il est valable 10 minutes. Si ce n'était pas toi, ignore cet e-mail. Aucun compte n'est créé.",
+      why: (surface) =>
+        `Tu reçois cet e-mail parce que quelqu'un sur ${surface} a saisi cette adresse pour créer un compte agentes.chat.`,
     },
   },
   supportReply: {
