@@ -6,6 +6,7 @@ import {
   grantScopes,
   openLinkToken,
   SEND_VIEW_LINK_TOOL,
+  SURFACE_PLAN_JOB,
   SURFACE_PREFIX,
   setBillingHold,
   setSurface,
@@ -400,6 +401,11 @@ test("on a billing hold the chat's card carries the plan view with plans=true, a
   } finally {
     Object.assign(config, { BILLING_URL: undefined, BILLING_LINK_SECRET: undefined });
     await setBillingHold(standing, org.orgId, null);
+    // The lift's "plan started" line is queued seconds ahead: run it now, or a later test's turn lists it first.
+    await t.db
+      .update(schema.outbox)
+      .set({ nextAttemptAt: new Date(0) })
+      .where(eq(schema.outbox.kind, SURFACE_PLAN_JOB));
     await t.drain();
     await t.db.delete(schema.surfaceDeliveries);
   }
