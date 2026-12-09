@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { type LocaleCode, setLocale } from "@/i18n";
-import { takeFragmentParam } from "@/lib/fragment";
+import { forgetViewLinkToken, viewLinkToken } from "@/lib/view-link";
 // In this page's chunk, not one of its own: a chunk that reaches only part of a shared chunk splits it and grows the
 // app's first load. noVNC still loads apart, when a screen first shows (`ScreenView`).
 import { ApprovalView } from "./ApprovalView";
@@ -75,16 +75,27 @@ export function ViewRoutePage() {
 /**
  * A page of ours opened from a link in the outside chat (ADR 0187 §12), in the chat app's own browser: one view, a
  * slim bar that says whose it is and until when it works, and nothing that leads anywhere else. No sign-in: the
- * link's token, read from after the `#` and taken out of the address at once, is traded for the session this tab keeps.
+ * link's token, from after the `#` (`viewLinkToken`), is traded for the session this tab keeps.
  */
 export function ViewPage({ task, paid = false }: { task?: string; paid?: boolean }) {
   const { t, i18n } = useTranslation();
-  const [token] = useState(() => takeFragmentParam("t"));
+  const [token] = useState(viewLinkToken);
   const qc = useQueryClient();
   const { views } = useApi();
   const opened = useQuery({
     queryKey: ["surface-view", "open", token],
-    queryFn: () => openPage(views, token),
+    // Only the server's answer spends the token: with no network, a reload still has it.
+    queryFn: () =>
+      openPage(views, token).then(
+        (opened) => {
+          forgetViewLinkToken();
+          return opened;
+        },
+        (error: unknown) => {
+          if (viewEnd(error, false)) forgetViewLinkToken();
+          throw error;
+        },
+      ),
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
@@ -171,9 +182,6 @@ function ViewBar({ view }: { view: SurfaceView }) {
 
 function Ended({ end, surface }: { end: ViewEnd; surface: string }) {
   const { t } = useTranslation();
-  if (end === "closed" && surface) {
-    return <Said title={t("surface.view.closed.title")} lead={t("surface.view.closed.lead", { surface })} />;
-  }
-  const key = end === "opened" ? "opened" : "gone";
-  return <Said title={t(`surface.view.${key}.title`)} lead={t(`surface.view.${key}.lead`)} />;
+  const key = end === "closed" && surface ? "closed" : end === "opened" ? "opened" : "gone";
+  return <Said title={t(`surface.view.${key}.title`)} />;
 }

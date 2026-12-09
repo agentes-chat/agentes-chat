@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 107;
+export const MACHINE_PROTOCOL_VERSION = 108;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1009,6 +1009,14 @@ export const WORKTREE_SAVE_PROTOCOL = 107;
  * counts terminals by agent alone.
  */
 export const TERMINAL_GROUP_PROTOCOL = 107;
+/**
+ * From this protocol on (ADR 0040 §22): `browser.picture` answers a small JPEG of the page the agent's browser is on,
+ * for its computer's card, or null: nothing open, a person's turn, a private window, or a page that shows a secret's
+ * field or a frame it can't check. It never starts a browser. The server asks no computer below it.
+ */
+export const BROWSER_PICTURE_PROTOCOL = 108;
+/** `browser.picture`: its width, its JPEG quality, and the most bytes it takes (a larger one isn't sent). */
+export const BROWSER_PICTURE = { width: 640, quality: 50, maxBytes: 64 * 1024 } as const;
 /** Most servers a computer reports, most Vault keys one server takes, and most tools reported or hidden per server. */
 export const LOCAL_MCP_LIMITS = { servers: 40, keys: 10, needs: 20, tools: 200 } as const;
 /** A server's name as `claude mcp add` takes it, and a variable's name. */
@@ -2473,8 +2481,24 @@ export type BrowserInputEvent =
   /** Whole text into the focused field (CDP `Input.insertText`): accents, paste, the app's own text field. */
   | { kind: "text"; text: string };
 
-/** What the agent's pointer does where it arrives: `type` stays there while the keys go in. */
-export const AGENT_POINTER_ACTS = ["move", "click", "double", "type"] as const;
+/**
+ * What the agent's pointer does where it arrives: `type` stays there while the keys go in, a scroll says its way,
+ * `drag` moves with the button held, `wait` and `open` stay on its last point while a page loads. An app that doesn't
+ * know an act drops that gesture.
+ */
+export const AGENT_POINTER_ACTS = [
+  "move",
+  "click",
+  "double",
+  "type",
+  "scroll-up",
+  "scroll-down",
+  "scroll-left",
+  "scroll-right",
+  "drag",
+  "wait",
+  "open",
+] as const;
 export type AgentPointerAct = (typeof AGENT_POINTER_ACTS)[number];
 
 /** A point the agent's pointer goes to, in the pixels of a surface `width`×`height` (the page's viewport). */
@@ -3990,6 +4014,8 @@ export type MachineRequest = (
   | { op: "browser.layout"; request: PageLayoutRequest; desktop?: boolean }
   /** Protocol 106 (ADR 0276): the agent's tab as markup, when its page is on the allowed sites (as `browser.capture`). */
   | { op: "browser.snapshot"; allowedDomains?: string[] }
+  /** Protocol 107 (ADR 0040 §22): a small picture of the agent's page, or null; never starts its browser. */
+  | { op: "browser.picture"; allowedDomains?: string[] }
   /** Protocol 34: stops a browser profile's Chrome and removes its folder (the profile was deleted). */
   | { op: "browser.profile.delete" }
   /** Protocol 18: starts the agent's desktop; when it runs already, only marks it used (idempotent). */
@@ -4155,6 +4181,7 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "browser.warm",
   "browser.layout",
   "browser.snapshot",
+  "browser.picture",
   "browser.profile.delete",
   "desktop.session.start",
   "desktop.session.stop",
@@ -4330,6 +4357,8 @@ export interface MachineReplies {
   "browser.layout": { layout: PageLayout };
   /** Protocol 106: the agent's tab as markup (ADR 0276 §3). */
   "browser.snapshot": { snapshot: PageSnapshot };
+  /** Protocol 107: base64. Null when there is nothing to show, or nothing that may be kept (ADR 0040 §22). */
+  "browser.picture": { picture: { data: string; width: number; height: number } | null };
   /** `started`: it wasn't running (a fresh desktop: whatever the agent saw on it before is gone). */
   "desktop.session.start": { display: number; width: number; height: number; startedAt: string; started: boolean };
   /** `false`: it wasn't running. */

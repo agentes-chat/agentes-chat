@@ -753,7 +753,6 @@
       "done": "Yeni şifre kaydedildi.",
       "doneLead": "Diğer oturumlarınız kapatıldı.",
       "expired": "Bu bağlantının süresi doldu.",
-      "expiredLead": "Bağlantılar 1 saat geçerlidir.",
       "askAgain": "Başka bir bağlantı iste"
     },
     "owner": {
@@ -779,7 +778,6 @@
     "signedInAs": "{{email}} olarak giriş yaptınız.",
     "wrongAccount": "Bu davet {{email}} adresine gönderildi. Kabul etmek için çıkış yapıp o e-postayla giriş yapın.",
     "expiredTitle": "Bu davetin süresi doldu",
-    "expiredText": "Davetler 7 gün geçerlidir.",
     "askNew": "Yeni bir davet iste",
     "askedNew": "İstek gönderildi",
     "askNewFailed": "Buradan isteyemedik. Biri bu bağlantıyı iptal etmiş ya da daha yeni bir davet göndermiş olabilir. En son davet e-postasına bakın ya da sizi davet eden kişiye sorun.",
@@ -2712,16 +2710,13 @@
       "closes": "{{when}} saatine kadar çalışır",
       "opening": "Sayfa açılıyor",
       "gone": {
-        "title": "Bu bağlantının süresi doldu",
-        "lead": "Görev bağlantıları 2 gün, ekran bağlantıları 10 dakika çalışır. Sohbette yenisini isteyin."
+        "title": "Bu bağlantının süresi doldu"
       },
       "opened": {
-        "title": "Bu bağlantı zaten açıldı",
-        "lead": "Bir bağlantı yalnızca bir kez açılır. Sohbette yenisini isteyin."
+        "title": "Bu bağlantı zaten açıldı"
       },
       "closed": {
-        "title": "Bu sayfa kapandı",
-        "lead": "{{surface}} üzerinden yeni bir bağlantı isteyin."
+        "title": "Bu sayfa kapandı"
       },
       "failed": {
         "title": "Bu sayfa yüklenmedi"
@@ -21854,10 +21849,6 @@
       "noRole": "Rolünüz ajanların tarayıcılarına erişim vermiyor.",
       "tooMany": "Aynı anda çok fazla tarayıcı açık. Bu, başka biri kapanınca görünür.",
       "unavailable": "Tarayıcı şu anda gösterilemiyor. Yeniden deneniyor…",
-      "closed": "{{name}} ajanının tarayıcısı kapalı.",
-      "closedHelp": "Oturumlar bir dahaki sefere kayıtlı kalır.",
-      "closedControl": "Bir site açmak için yukarıya bir adres yazın.",
-      "subClosed": "Kapalı",
       "subStuck": "Açılmadı · tekrar deneyin",
       "openBrowser": "Tarayıcıyı aç",
       "hiddenHelp": "Gizlilik için ekran, kontrol {{name}} ajanına dönene kadar gizli kalır.",
@@ -21896,6 +21887,15 @@
     "now": {
       "ready": "{{computer}} üzerinde hazır",
       "handedBack": "{{name}} ajanına geri verildi."
+    },
+    "cursor": {
+      "click": "Tıklıyor",
+      "double": "Çift tıklıyor",
+      "type": "Yazıyor",
+      "scroll": "Kaydırıyor",
+      "drag": "Sürüklüyor",
+      "wait": "Bekliyor",
+      "open": "Site açıyor"
     },
     "watch": {
       "title": "Tarayıcıda",

@@ -119,6 +119,7 @@ import {
   isComputerBrain,
   type ToolResult,
 } from "./brains/types";
+import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
 import { browsersPrompt } from "./browser/tools";
 import { BROWSER_SCOPE } from "./browser/types";
@@ -674,6 +675,8 @@ export interface EngineDeps {
    * §11): its first command then skips Chrome's start. Never waited on.
    */
   warmBrowser?(at: { orgId: string; agentId: string; threadRootId: string }): void;
+  /** A turn that used the agent's browser ended: the page's picture for the agent's card (ADR 0040 §22). */
+  keepPicture?(at: { orgId: string; agentId: string; machineId: string }): void;
   /** Lets go of the phones a run held once it ends (`releaseRunPhones`, bring your own devices). */
   releaseRunPhones?(run: { id: string; orgId: string; agentId: string }): Promise<unknown>;
 }
@@ -1383,6 +1386,8 @@ export async function executeRun(deps: EngineDeps, runId: string, options: RunJo
     steerGate.close();
     clearInterval(heartbeat);
     unregisterRunAbort(runId, abort);
+    const browsed = takeBrowserRun(runId);
+    if (browsed) deps.keepPicture?.(browsed);
     if (holdsRunReads(runId)) {
       const [row] = await deps.db
         .select({ status: agentRuns.status })

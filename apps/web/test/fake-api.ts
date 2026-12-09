@@ -268,6 +268,8 @@ export interface FakeState {
     ended?: boolean;
     /** Thrown by `views.me` in place of the page (no answer from the server…). */
     meFails?: unknown;
+    /** Thrown by `views.open` before it looks at the token (a busy or restarting server). */
+    openFails?: unknown;
   };
   /**
    * The outside chat surface (`surfaces.*`, ADR 0187); unset: the server bridges none. Set, `authConfig.surface` is
@@ -1911,6 +1913,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       return {
         open: async (token) => {
           log("views.open");
+          if (state.view?.openFails) throw state.view.openFails;
           const v = state.view;
           if (!v || v.ended || v.token !== token) throw gone();
           if (v.opened) throw new ApiError(409, "view.opened", "This link was already opened.");

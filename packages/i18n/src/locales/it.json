@@ -770,7 +770,6 @@
       "done": "Nuova password salvata.",
       "doneLead": "Le tue altre sessioni sono state chiuse.",
       "expired": "Questo link è scaduto.",
-      "expiredLead": "I link valgono 1 ora.",
       "askAgain": "Chiedi un altro link"
     },
     "owner": {
@@ -796,7 +795,6 @@
     "signedInAs": "Hai effettuato l'accesso come {{email}}.",
     "wrongAccount": "Questo invito è stato inviato a {{email}}. Esci e accedi con quell'email per accettarlo.",
     "expiredTitle": "Questo invito è scaduto",
-    "expiredText": "Gli inviti durano 7 giorni.",
     "askNew": "Chiedi un nuovo invito",
     "askedNew": "Richiesta inviata",
     "askNewFailed": "Non siamo riusciti a chiederlo da qui. Qualcuno potrebbe aver annullato questo link o inviato un invito più recente. Cerca l'email d'invito più recente, oppure chiedi a chi ti ha invitato.",
@@ -2805,16 +2803,13 @@
       "closes": "Funziona fino a {{when}}",
       "opening": "Apertura della pagina",
       "gone": {
-        "title": "Questo link è scaduto",
-        "lead": "I link alle attività funzionano per 2 giorni, quelli a uno schermo per 10 minuti. Chiedine uno nuovo nella chat."
+        "title": "Questo link è scaduto"
       },
       "opened": {
-        "title": "Questo link è già stato aperto",
-        "lead": "Un link si apre una volta sola. Chiedine uno nuovo nella chat."
+        "title": "Questo link è già stato aperto"
       },
       "closed": {
-        "title": "Questa pagina si è chiusa",
-        "lead": "Chiedi un nuovo link in {{surface}}."
+        "title": "Questa pagina si è chiusa"
       },
       "failed": {
         "title": "Questa pagina non si è caricata"
@@ -22655,11 +22650,6 @@
       "noRole": "Il tuo ruolo non ti dà accesso ai browser degli agenti.",
       "tooMany": "Troppi browser aperti insieme. Questo compare quando un altro si chiude.",
       "unavailable": "Il browser non si può mostrare in questo momento. Nuovo tentativo…",
-      "closed": "Il browser di {{name}} è chiuso.",
-      "closed_female": "Il browser di {{name}} è chiuso.",
-      "closedHelp": "Gli accessi restano salvati per la prossima volta.",
-      "closedControl": "Scrivi un indirizzo qui sopra per aprire un sito.",
-      "subClosed": "Chiuso",
       "subStuck": "Non si è aperto · riprova",
       "openBrowser": "Apri il browser",
       "hiddenHelp": "Per privacy, lo schermo resta nascosto finché non torna a {{name}}.",
@@ -22704,6 +22694,15 @@
       "ready": "Pronto su {{computer}}",
       "handedBack": "Restituito a {{name}}.",
       "handedBack_female": "Restituito a {{name}}."
+    },
+    "cursor": {
+      "click": "Clic",
+      "double": "Doppio clic",
+      "type": "Scrive",
+      "scroll": "Scorre",
+      "drag": "Trascina",
+      "wait": "Attende",
+      "open": "Apre un sito"
     },
     "watch": {
       "title": "Nel browser",

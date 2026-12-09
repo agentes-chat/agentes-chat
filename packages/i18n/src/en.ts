@@ -812,7 +812,6 @@ export const en = {
       done: "New password saved.",
       doneLead: "Your other sessions were signed out.",
       expired: "This link expired.",
-      expiredLead: "Links are valid for 1 hour.",
       askAgain: "Ask for another link",
     },
     owner: {
@@ -838,7 +837,6 @@ export const en = {
     signedInAs: "You're signed in as {{email}}.",
     wrongAccount: "This invitation was sent to {{email}}. Sign out and sign in with that email to accept it.",
     expiredTitle: "This invitation expired",
-    expiredText: "Invitations last 7 days.",
     askNew: "Ask for a new invitation",
     askedNew: "Request sent",
     askNewFailed:
@@ -3003,17 +3001,14 @@ export const en = {
       /** The link is past its time, its person lost what it shows, or it never was one. */
       gone: {
         title: "This link ran out",
-        lead: "Links to tasks work for 2 days, and links to a screen for 10 minutes. Ask for a new one in the chat.",
       },
       /** A link of a kind that opens once, opened before. */
       opened: {
         title: "This link was already opened",
-        lead: "A link opens once. Ask for a new one in the chat.",
       },
-      /** The page was open and its time ended, or its person lost what it shows. {{surface}} is the chat app's name. */
+      /** The page was open and its time ended, or its person lost what it shows. */
       closed: {
         title: "This page closed",
-        lead: "Ask for a new one in {{surface}}.",
       },
       failed: {
         title: "This page didn't load",
@@ -23463,10 +23458,6 @@ export const en = {
       noRole: "Your role doesn't give you the agents' browsers.",
       tooMany: "Too many browsers open at once. This one shows when another one closes.",
       unavailable: "The browser can't be shown right now. Trying again…",
-      closed: "{{name}}'s browser is closed.",
-      closedHelp: "Logins stay saved for next time.",
-      closedControl: "Type an address above to open a site.",
-      subClosed: "Closed",
       subStuck: "Didn't open · try again",
       openBrowser: "Open the browser",
       hiddenHelp: "For privacy, the screen stays hidden until it's back with {{name}}.",
@@ -23513,6 +23504,20 @@ export const en = {
     now: {
       ready: "Ready on {{computer}}",
       handedBack: "Handed back to {{name}}.",
+    },
+    /**
+     * The bubble under the agent's cursor over its page or its desktop, while a gesture goes on: one to three words,
+     * as short as the language allows.
+     */
+    cursor: {
+      click: "Clicking",
+      double: "Double-clicking",
+      type: "Typing",
+      scroll: "Scrolling",
+      drag: "Dragging",
+      wait: "Waiting",
+      /** Going to a web address, back or forward, or reloading. */
+      open: "Opening a site",
     },
     watch: {
       title: "In the browser",

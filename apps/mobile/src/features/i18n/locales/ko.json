@@ -1813,8 +1813,6 @@
       "page": "브라우저 페이지예요. 탭하면 클릭돼요.",
       "graceF": "나가면 {{name}}이(가) 2분 동안 기다려요.",
       "graceM": "나가면 {{name}}이(가) 2분 동안 기다려요.",
-      "closedHelpF": "로그인 정보는 다음을 위해 저장돼요.",
-      "closedHelpM": "로그인 정보는 다음을 위해 저장돼요.",
       "stuckHelpF": "다시 시도하면 브라우저가 다시 시작돼요. 로그인 정보는 저장돼요.",
       "stuckHelpM": "다시 시도하면 브라우저가 다시 시작돼요. 로그인 정보는 저장돼요.",
       "key": {
@@ -1836,12 +1834,8 @@
         "no_computerM": "{{name}}에게 컴퓨터가 없어요.",
         "unavailableF": "지금은 {{name}}의 브라우저를 쓸 수 없어요.",
         "unavailableM": "지금은 {{name}}의 브라우저를 쓸 수 없어요.",
-        "endedF": "{{name}}의 브라우저가 닫혔어요.",
-        "endedM": "{{name}}의 브라우저가 닫혔어요.",
         "forbiddenF": "이 브라우저는 볼 수 없어요.",
         "forbiddenM": "이 브라우저는 볼 수 없어요.",
-        "closedF": "{{name}}의 브라우저가 닫혀 있어요.",
-        "closedM": "{{name}}의 브라우저가 닫혀 있어요.",
         "offlineCloudF": "지금은 {{name}}의 컴퓨터가 응답하지 않아요.",
         "offlineCloudM": "지금은 {{name}}의 컴퓨터가 응답하지 않아요.",
         "stuckF": "{{name}}의 브라우저를 열지 못했어요.",
@@ -2291,7 +2285,6 @@
     "save": "저장하고 로그인",
     "done": "비밀번호를 바꿨어요.",
     "expired": "만료된 링크예요",
-    "expiredLead": "비밀번호 링크는 1시간 동안만 유효해요.",
     "toSignIn": "로그인하러 가기"
   },
   "entering": {

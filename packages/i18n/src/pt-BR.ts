@@ -794,7 +794,6 @@ export const ptBR = {
       done: "Senha nova salva.",
       doneLead: "Saímos das suas outras sessões.",
       expired: "Esse link expirou.",
-      expiredLead: "Os links valem por 1 hora.",
       askAgain: "Pedir outro link",
     },
     owner: {
@@ -820,7 +819,6 @@ export const ptBR = {
     signedInAs: "Você entrou como {{email}}.",
     wrongAccount: "Este convite foi enviado para {{email}}. Saia e entre com esse e-mail para aceitar.",
     expiredTitle: "Este convite expirou",
-    expiredText: "Convites valem por 7 dias.",
     askNew: "Pedir um novo convite",
     askedNew: "Pedido enviado",
     askNewFailed:
@@ -2861,15 +2859,12 @@ export const ptBR = {
       opening: "Abrindo a página",
       gone: {
         title: "Este link expirou",
-        lead: "Links de tarefas funcionam por 2 dias, e os de uma tela por 10 minutos. Peça um novo na conversa.",
       },
       opened: {
         title: "Este link já foi aberto",
-        lead: "Um link abre uma vez. Peça um novo na conversa.",
       },
       closed: {
         title: "Esta página fechou",
-        lead: "Peça um novo no {{surface}}.",
       },
       failed: {
         title: "Esta página não carregou",
@@ -23064,11 +23059,6 @@ export const ptBR = {
       noRole: "Seu cargo não dá acesso aos navegadores dos agentes.",
       tooMany: "Muitos navegadores abertos ao mesmo tempo. Este aparece quando outro fechar.",
       unavailable: "O navegador não pode ser mostrado agora. Tentando de novo…",
-      closed: "O navegador do {{name}} está fechado.",
-      closed_female: "O navegador da {{name}} está fechado.",
-      closedHelp: "Os logins continuam salvos para a próxima vez.",
-      closedControl: "Digite um endereço acima para abrir um site.",
-      subClosed: "Fechado",
       subStuck: "Não abriu · tente de novo",
       openBrowser: "Abrir o navegador",
       hiddenHelp: "Por privacidade, a tela fica oculta até voltar para o {{name}}.",
@@ -23121,6 +23111,15 @@ export const ptBR = {
       ready: "Pronto no {{computer}}",
       handedBack: "Devolvido ao {{name}}.",
       handedBack_female: "Devolvido à {{name}}.",
+    },
+    cursor: {
+      click: "Clicando",
+      double: "Clicando duas vezes",
+      type: "Digitando",
+      scroll: "Rolando",
+      drag: "Arrastando",
+      wait: "Esperando",
+      open: "Abrindo site",
     },
     watch: {
       title: "No navegador",

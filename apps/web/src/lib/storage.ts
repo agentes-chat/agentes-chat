@@ -147,6 +147,8 @@ export const STORAGE_KEYS = {
   flowReturn: "agentes.flow.return",
   /** In `sessionStore`: my messages waiting for the connection (the shared `outbox`), kept through a reload. */
   outbox: "agentes.outbox",
+  /** In `sessionStore`: an outside chat's link token until the page traded it (lib/view-link.ts). */
+  viewLink: "agentes.view.link",
   /** In `sessionStore`: this tab is loading again as another of the browser's accounts (lib/accounts.ts, ADR 0183). */
   accountMoved: "agentes.accountMoved",
   /** When this browser's session last became another account's: the other tabs follow (lib/accounts.ts). */

@@ -787,7 +787,6 @@
       "done": "Zapisano nowe hasło.",
       "doneLead": "Twoje pozostałe sesje zostały wylogowane.",
       "expired": "Ten link wygasł.",
-      "expiredLead": "Linki są ważne przez 1 godzinę.",
       "askAgain": "Poproś o nowy link"
     },
     "owner": {
@@ -813,7 +812,6 @@
     "signedInAs": "Logujesz się jako {{email}}.",
     "wrongAccount": "To zaproszenie zostało wysłane na {{email}}. Wyloguj się i zaloguj tym adresem, żeby je przyjąć.",
     "expiredTitle": "To zaproszenie wygasło",
-    "expiredText": "Zaproszenia są ważne 7 dni.",
     "askNew": "Poproś o nowe zaproszenie",
     "askedNew": "Prośba wysłana",
     "askNewFailed": "Nie udało się wysłać prośby stąd. Ktoś mógł anulować ten link albo wysłać nowsze zaproszenie. Poszukaj najnowszego e-maila z zaproszeniem albo zapytaj osobę, która cię zaprosiła.",
@@ -2898,16 +2896,13 @@
       "closes": "Działa do: {{when}}",
       "opening": "Otwieranie strony",
       "gone": {
-        "title": "Ten link wygasł",
-        "lead": "Linki do zadań działają 2 dni, a linki do ekranu 10 minut. Poproś o nowy na czacie."
+        "title": "Ten link wygasł"
       },
       "opened": {
-        "title": "Ten link został już otwarty",
-        "lead": "Link otwiera się tylko raz. Poproś o nowy na czacie."
+        "title": "Ten link został już otwarty"
       },
       "closed": {
-        "title": "Ta strona została zamknięta",
-        "lead": "Poproś o nowy link w {{surface}}."
+        "title": "Ta strona została zamknięta"
       },
       "failed": {
         "title": "Ta strona się nie wczytała"
@@ -23306,11 +23301,6 @@
       "noRole": "Twoja rola nie daje dostępu do przeglądarek agentów.",
       "tooMany": "Za dużo otwartych przeglądarek naraz. Ta pojawi się, gdy inna się zamknie.",
       "unavailable": "Nie można teraz pokazać przeglądarki. Ponawiamy próbę…",
-      "closed": "Przeglądarka agenta {{name}} jest zamknięta.",
-      "closed_female": "Przeglądarka agentki {{name}} jest zamknięta.",
-      "closedHelp": "Logowania zostają zapisane na następny raz.",
-      "closedControl": "Wpisz adres powyżej, żeby otworzyć stronę.",
-      "subClosed": "Zamknięta",
       "subStuck": "Nie otworzyła się · spróbuj ponownie",
       "openBrowser": "Otwórz przeglądarkę",
       "hiddenHelp": "Dla prywatności ekran pozostaje ukryty, dopóki kontrola nie wróci do agenta {{name}}.",
@@ -23355,6 +23345,15 @@
       "ready": "Gotowa na komputerze {{computer}}",
       "handedBack": "Oddano agentowi {{name}}.",
       "handedBack_female": "Oddano agentce {{name}}."
+    },
+    "cursor": {
+      "click": "Klika",
+      "double": "Klika dwukrotnie",
+      "type": "Pisze",
+      "scroll": "Przewija",
+      "drag": "Przeciąga",
+      "wait": "Czeka",
+      "open": "Otwiera stronę"
     },
     "watch": {
       "title": "W przeglądarce",

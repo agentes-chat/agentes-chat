@@ -736,7 +736,6 @@
       "done": "新密码已保存。",
       "doneLead": "你在其他设备上的登录已退出。",
       "expired": "这个链接已过期。",
-      "expiredLead": "链接有效期为 1 小时。",
       "askAgain": "重新索取链接"
     },
     "owner": {
@@ -762,7 +761,6 @@
     "signedInAs": "你已登录为 {{email}}。",
     "wrongAccount": "此邀请发送给了 {{email}}。请退出登录，再用那个邮箱登录以接受邀请。",
     "expiredTitle": "此邀请已过期",
-    "expiredText": "邀请的有效期为 7 天。",
     "askNew": "请求新的邀请",
     "askedNew": "请求已发送",
     "askNewFailed": "无法从这里发出请求。可能有人取消了这个链接，或发送了更新的邀请。请查找最新的邀请邮件，或联系邀请你的人。",
@@ -2621,16 +2619,13 @@
       "closes": "可用至{{when}}",
       "opening": "正在打开页面",
       "gone": {
-        "title": "此链接已过期",
-        "lead": "任务链接可用 2 天，屏幕链接可用 10 分钟。请在聊天中再要一个。"
+        "title": "此链接已过期"
       },
       "opened": {
-        "title": "此链接已被打开过",
-        "lead": "链接只能打开一次。请在聊天中再要一个。"
+        "title": "此链接已被打开过"
       },
       "closed": {
-        "title": "此页面已关闭",
-        "lead": "请在 {{surface}} 中再要一个新链接。"
+        "title": "此页面已关闭"
       },
       "failed": {
         "title": "此页面未能加载"
@@ -21344,11 +21339,6 @@
       "noRole": "你的角色无权访问智能体的浏览器。",
       "tooMany": "同时打开的浏览器太多。其他浏览器关闭后，这个就会显示。",
       "unavailable": "暂时无法显示浏览器，正在重试…",
-      "closed": "{{name}} 的浏览器已关闭。",
-      "closed_female": "{{name}} 的浏览器已关闭。",
-      "closedHelp": "登录状态会保留到下次。",
-      "closedControl": "在上方输入地址即可打开网站。",
-      "subClosed": "已关闭",
       "subStuck": "未能打开 · 请重试",
       "openBrowser": "打开浏览器",
       "hiddenHelp": "为保护隐私，在交还给 {{name}} 之前屏幕会保持隐藏。",
@@ -21393,6 +21383,15 @@
       "ready": "已在 {{computer}} 上就绪",
       "handedBack": "已交还给 {{name}}。",
       "handedBack_female": "已交还给 {{name}}。"
+    },
+    "cursor": {
+      "click": "正在点击",
+      "double": "正在双击",
+      "type": "正在输入",
+      "scroll": "正在滚动",
+      "drag": "正在拖动",
+      "wait": "正在等待",
+      "open": "正在打开网站"
     },
     "watch": {
       "title": "在浏览器中",

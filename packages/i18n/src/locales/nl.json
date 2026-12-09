@@ -753,7 +753,6 @@
       "done": "Nieuw wachtwoord opgeslagen.",
       "doneLead": "Je andere sessies zijn uitgelogd.",
       "expired": "Deze link is verlopen.",
-      "expiredLead": "Links zijn 1 uur geldig.",
       "askAgain": "Nieuwe link aanvragen"
     },
     "owner": {
@@ -779,7 +778,6 @@
     "signedInAs": "Je bent ingelogd als {{email}}.",
     "wrongAccount": "Deze uitnodiging is naar {{email}} gestuurd. Log uit en log in met dat e-mailadres om hem te accepteren.",
     "expiredTitle": "Deze uitnodiging is verlopen",
-    "expiredText": "Uitnodigingen zijn 7 dagen geldig.",
     "askNew": "Om een nieuwe uitnodiging vragen",
     "askedNew": "Verzoek verstuurd",
     "askNewFailed": "We konden het niet vanaf hier vragen. Iemand heeft deze link misschien geannuleerd of een nieuwere uitnodiging gestuurd. Zoek de nieuwste uitnodigingsmail, of vraag het aan wie je heeft uitgenodigd.",
@@ -2717,16 +2715,13 @@
       "closes": "Werkt tot {{when}}",
       "opening": "Pagina wordt geopend",
       "gone": {
-        "title": "Deze link is verlopen",
-        "lead": "Links naar taken werken 2 dagen, links naar een scherm 10 minuten. Vraag in de chat om een nieuwe."
+        "title": "Deze link is verlopen"
       },
       "opened": {
-        "title": "Deze link is al geopend",
-        "lead": "Een link opent maar één keer. Vraag in de chat om een nieuwe."
+        "title": "Deze link is al geopend"
       },
       "closed": {
-        "title": "Deze pagina is gesloten",
-        "lead": "Vraag in {{surface}} om een nieuwe link."
+        "title": "Deze pagina is gesloten"
       },
       "failed": {
         "title": "Deze pagina is niet geladen"
@@ -22051,11 +22046,6 @@
       "noRole": "Je rol geeft je geen toegang tot de browsers van agents.",
       "tooMany": "Te veel browsers tegelijk open. Deze verschijnt als er een andere sluit.",
       "unavailable": "De browser kan nu niet getoond worden. Opnieuw proberen…",
-      "closed": "De browser van {{name}} is gesloten.",
-      "closed_female": "De browser van {{name}} is gesloten.",
-      "closedHelp": "Logins blijven bewaard voor de volgende keer.",
-      "closedControl": "Typ hierboven een adres om een site te openen.",
-      "subClosed": "Gesloten",
       "subStuck": "Niet geopend · probeer opnieuw",
       "openBrowser": "Browser openen",
       "hiddenHelp": "Voor de privacy blijft het scherm verborgen tot het weer bij {{name}} is.",
@@ -22100,6 +22090,15 @@
       "ready": "Klaar op {{computer}}",
       "handedBack": "Teruggegeven aan {{name}}.",
       "handedBack_female": "Teruggegeven aan {{name}}."
+    },
+    "cursor": {
+      "click": "Klikt",
+      "double": "Dubbelklikt",
+      "type": "Typt",
+      "scroll": "Scrolt",
+      "drag": "Sleept",
+      "wait": "Wacht",
+      "open": "Opent site"
     },
     "watch": {
       "title": "In de browser",

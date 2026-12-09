@@ -770,7 +770,6 @@
       "done": "Nueva contraseña guardada.",
       "doneLead": "Se cerraron tus otras sesiones.",
       "expired": "Este enlace venció.",
-      "expiredLead": "Los enlaces valen por 1 hora.",
       "askAgain": "Pedir otro enlace"
     },
     "owner": {
@@ -796,7 +795,6 @@
     "signedInAs": "Iniciaste sesión como {{email}}.",
     "wrongAccount": "Esta invitación se envió a {{email}}. Cierra sesión e inicia sesión con ese correo para aceptarla.",
     "expiredTitle": "Esta invitación venció",
-    "expiredText": "Las invitaciones duran 7 días.",
     "askNew": "Pedir una nueva invitación",
     "askedNew": "Pedido enviado",
     "askNewFailed": "No pudimos pedirla desde aquí. Puede que alguien haya cancelado este enlace o enviado una invitación más nueva. Busca el correo de invitación más reciente, o pregúntale a quien te invitó.",
@@ -2805,16 +2803,13 @@
       "closes": "Funciona hasta {{when}}",
       "opening": "Abriendo la página",
       "gone": {
-        "title": "Este enlace caducó",
-        "lead": "Los enlaces a tareas funcionan 2 días, y los de una pantalla 10 minutos. Pide uno nuevo en el chat."
+        "title": "Este enlace caducó"
       },
       "opened": {
-        "title": "Este enlace ya se abrió",
-        "lead": "Un enlace se abre una sola vez. Pide uno nuevo en el chat."
+        "title": "Este enlace ya se abrió"
       },
       "closed": {
-        "title": "Esta página se cerró",
-        "lead": "Pide un enlace nuevo en {{surface}}."
+        "title": "Esta página se cerró"
       },
       "failed": {
         "title": "Esta página no cargó"
@@ -22509,10 +22504,6 @@
       "noRole": "Tu rol no te da acceso a los navegadores de los agentes.",
       "tooMany": "Hay demasiados navegadores abiertos a la vez. Este aparece cuando se cierre otro.",
       "unavailable": "El navegador no se puede mostrar ahora. Reintentando…",
-      "closed": "El navegador de {{name}} está cerrado.",
-      "closedHelp": "Las sesiones quedan guardadas para la próxima vez.",
-      "closedControl": "Escribe una dirección arriba para abrir un sitio.",
-      "subClosed": "Cerrado",
       "subStuck": "No se abrió · inténtalo de nuevo",
       "openBrowser": "Abrir el navegador",
       "hiddenHelp": "Por privacidad, la pantalla queda oculta hasta que vuelva a {{name}}.",
@@ -22551,6 +22542,15 @@
     "now": {
       "ready": "Listo en {{computer}}",
       "handedBack": "Se lo devolviste a {{name}}."
+    },
+    "cursor": {
+      "click": "Haciendo clic",
+      "double": "Doble clic",
+      "type": "Escribiendo",
+      "scroll": "Desplazando",
+      "drag": "Arrastrando",
+      "wait": "Esperando",
+      "open": "Abriendo sitio"
     },
     "watch": {
       "title": "En el navegador",

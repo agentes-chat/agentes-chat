@@ -1823,9 +1823,6 @@
   "auth.reset.expired": {
     "value": "This link expired."
   },
-  "auth.reset.expiredLead": {
-    "value": "Links are valid for 1 hour."
-  },
   "auth.reset.askAgain": {
     "value": "Ask for another link"
   },
@@ -1885,9 +1882,6 @@
   },
   "invite.expiredTitle": {
     "value": "This invitation expired"
-  },
-  "invite.expiredText": {
-    "value": "Invitations last 7 days."
   },
   "invite.askNew": {
     "value": "Ask for a new invitation"
@@ -6733,20 +6727,11 @@
   "surface.view.gone.title": {
     "value": "This link ran out"
   },
-  "surface.view.gone.lead": {
-    "value": "Links to tasks work for 2 days, and links to a screen for 10 minutes. Ask for a new one in the chat."
-  },
   "surface.view.opened.title": {
     "value": "This link was already opened"
   },
-  "surface.view.opened.lead": {
-    "value": "A link opens once. Ask for a new one in the chat."
-  },
   "surface.view.closed.title": {
     "value": "This page closed"
-  },
-  "surface.view.closed.lead": {
-    "value": "Ask for a new one in {{surface}}."
   },
   "surface.view.failed.title": {
     "value": "This page didn't load"
@@ -53797,18 +53782,6 @@
   "browser.inCard.unavailable": {
     "value": "The browser can't be shown right now. Trying again…"
   },
-  "browser.inCard.closed": {
-    "value": "{{name}}'s browser is closed."
-  },
-  "browser.inCard.closedHelp": {
-    "value": "Logins stay saved for next time."
-  },
-  "browser.inCard.closedControl": {
-    "value": "Type an address above to open a site."
-  },
-  "browser.inCard.subClosed": {
-    "value": "Closed"
-  },
   "browser.inCard.subStuck": {
     "value": "Didn't open · try again"
   },
@@ -53916,6 +53889,27 @@
   },
   "browser.now.handedBack": {
     "value": "Handed back to {{name}}."
+  },
+  "browser.cursor.click": {
+    "value": "Clicking"
+  },
+  "browser.cursor.double": {
+    "value": "Double-clicking"
+  },
+  "browser.cursor.type": {
+    "value": "Typing"
+  },
+  "browser.cursor.scroll": {
+    "value": "Scrolling"
+  },
+  "browser.cursor.drag": {
+    "value": "Dragging"
+  },
+  "browser.cursor.wait": {
+    "value": "Waiting"
+  },
+  "browser.cursor.open": {
+    "value": "Opening a site"
   },
   "browser.watch.title": {
     "value": "In the browser"

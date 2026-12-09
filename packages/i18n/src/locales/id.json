@@ -736,7 +736,6 @@
       "done": "Kata sandi baru tersimpan.",
       "doneLead": "Sesi lainnya sudah dikeluarkan.",
       "expired": "Tautan ini sudah kedaluwarsa.",
-      "expiredLead": "Tautan berlaku selama 1 jam.",
       "askAgain": "Minta tautan lain"
     },
     "owner": {
@@ -762,7 +761,6 @@
     "signedInAs": "Kamu masuk sebagai {{email}}.",
     "wrongAccount": "Undangan ini dikirim ke {{email}}. Keluar lalu masuk dengan email itu untuk menerimanya.",
     "expiredTitle": "Undangan ini sudah kedaluwarsa",
-    "expiredText": "Undangan berlaku 7 hari.",
     "askNew": "Minta undangan baru",
     "askedNew": "Permintaan terkirim",
     "askNewFailed": "Kami tidak bisa memintanya dari sini. Seseorang mungkin sudah membatalkan tautan ini atau mengirim undangan yang lebih baru. Cari email undangan terbaru, atau tanyakan ke orang yang mengundangmu.",
@@ -2621,16 +2619,13 @@
       "closes": "Berlaku sampai {{when}}",
       "opening": "Membuka halaman",
       "gone": {
-        "title": "Tautan ini sudah kedaluwarsa",
-        "lead": "Tautan ke tugas berlaku 2 hari, dan tautan ke layar 10 menit. Minta yang baru di chat."
+        "title": "Tautan ini sudah kedaluwarsa"
       },
       "opened": {
-        "title": "Tautan ini sudah pernah dibuka",
-        "lead": "Tautan hanya bisa dibuka sekali. Minta yang baru di chat."
+        "title": "Tautan ini sudah pernah dibuka"
       },
       "closed": {
-        "title": "Halaman ini sudah ditutup",
-        "lead": "Minta tautan baru di {{surface}}."
+        "title": "Halaman ini sudah ditutup"
       },
       "failed": {
         "title": "Halaman ini gagal dimuat"
@@ -21289,10 +21284,6 @@
       "noRole": "Peranmu tidak memberi akses ke browser agen.",
       "tooMany": "Terlalu banyak browser terbuka sekaligus. Yang ini muncul saat yang lain ditutup.",
       "unavailable": "Browser tidak bisa ditampilkan sekarang. Mencoba lagi…",
-      "closed": "Browser {{name}} ditutup.",
-      "closedHelp": "Login tetap tersimpan untuk lain kali.",
-      "closedControl": "Ketik alamat di atas untuk membuka situs.",
-      "subClosed": "Ditutup",
       "subStuck": "Tidak terbuka · coba lagi",
       "openBrowser": "Buka browser",
       "hiddenHelp": "Demi privasi, layar tetap tersembunyi sampai kembali ke {{name}}.",
@@ -21331,6 +21322,15 @@
     "now": {
       "ready": "Siap di {{computer}}",
       "handedBack": "Dikembalikan ke {{name}}."
+    },
+    "cursor": {
+      "click": "Mengeklik",
+      "double": "Klik dua kali",
+      "type": "Mengetik",
+      "scroll": "Menggulir",
+      "drag": "Menyeret",
+      "wait": "Menunggu",
+      "open": "Membuka situs"
     },
     "watch": {
       "title": "Di browser",

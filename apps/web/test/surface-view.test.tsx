@@ -5,11 +5,16 @@ setupDom();
 
 import { ApiError, type SocketFactory } from "@agenteschat/client";
 import { LOCALE_CODES } from "@agenteschat/i18n/locale";
-import { act, cleanup, fireEvent } from "@testing-library/react";
+import { createBrowserHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { createRoot } from "react-dom/client";
+import { AppProviders } from "@/app/providers";
 import { setNavigateAway } from "@/lib/navigate";
+import { forgetViewLinkToken } from "@/lib/view-link";
+import { routeTree } from "@/routeTree.gen";
 import { createFakeApi, FAKE_VIEW_SESSION, type FakeState, seedState } from "./fake-api";
 import { fakeSockets } from "./fake-socket";
-import { renderApp, screen, settle, showIn } from "./render";
+import { makeServices, renderApp, screen, settle, showIn } from "./render";
 import { SECRET_FOR_REQUEST, SECRET_FOR_VAULT, screenOf, TASK, VIEW_TOKEN, viewOf, viewState } from "./view-fixtures";
 
 /** A person's socket to the screen, as the page opens it: its address and the subprotocols it named. */
@@ -64,6 +69,7 @@ mock.module("@novnc/novnc", () => ({ default: FakeRfb }));
 afterEach(() => {
   cleanup();
   FakeRfb.all = [];
+  forgetViewLinkToken();
   window.sessionStorage.clear();
   window.location.hash = "";
 });
@@ -109,6 +115,62 @@ test("the token after the # is traded once, taken out of the address, and the se
   expect([...document.querySelectorAll("a")].every((a) => a.getAttribute("href")?.startsWith("/v"))).toBe(true);
 });
 
+test("a link opened as a browser opens it trades its token, whatever render React throws away", async () => {
+  // As a browser runs the app: React's own scheduler instead of act's, and the router on the window's history, which
+  // hears the address change when the token leaves it and starts an update that can throw the page's first render away.
+  const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  env.IS_REACT_ACT_ENVIRONMENT = false;
+  const state = seedState({ me: null, view: viewState("board") });
+  const api = createFakeApi(state);
+  const services = makeServices(api);
+  window.history.replaceState(null, "", `/v#t=${VIEW_TOKEN}`);
+  const router = createRouter({
+    routeTree,
+    history: createBrowserHistory(),
+    context: { queryClient: services.queryClient, api },
+  });
+  const el = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(el);
+  try {
+    root.render(
+      <AppProviders services={services}>
+        <RouterProvider router={router} />
+      </AppProviders>,
+    );
+    await waitFor(() => expect(screen().getByRole("heading", { level: 1, name: "Tasks" })).toBeTruthy());
+  } finally {
+    root.unmount();
+    el.remove();
+    router.history.destroy();
+    env.IS_REACT_ACT_ENVIRONMENT = true;
+  }
+  expect(calls(state, "views.open")).toHaveLength(1);
+  expect(window.location.hash).toBe("");
+});
+
+test("a reload before the page traded the token still trades it, and only once", async () => {
+  // A page that took the token and was reloaded before trading it: the address is clean, the tab's storage has it.
+  window.sessionStorage.setItem("agentes.view.link", VIEW_TOKEN);
+  const { state } = await open(viewState("board"), { token: null });
+  expect(calls(state, "views.open")).toHaveLength(1);
+  expect(screen().getByRole("heading", { level: 1, name: "Tasks" })).toBeTruthy();
+  expect(window.sessionStorage.getItem("agentes.view.link")).toBeNull();
+});
+
+test("a busy server keeps the token, so a reload still opens the link", async () => {
+  const busy = await open(viewState("board", { openFails: new ApiError(503, "unavailable", "") }));
+  expect(calls(busy.state, "views.open")).toHaveLength(1);
+  expect(screen().queryByRole("heading", { name: "This link ran out" })).toBeNull();
+  expect(window.sessionStorage.getItem("agentes.view.link")).toBe(VIEW_TOKEN);
+  cleanup();
+  // The reload starts with nothing in memory: only the tab's storage holds the token.
+  forgetViewLinkToken();
+  window.sessionStorage.setItem("agentes.view.link", VIEW_TOKEN);
+  const { state } = await open(viewState("board"), { token: null });
+  expect(calls(state, "views.open")).toHaveLength(1);
+  expect(screen().getByRole("heading", { level: 1, name: "Tasks" })).toBeTruthy();
+});
+
 test("the board shows each column with its tasks, and a card opens its task", async () => {
   const { state } = await open(viewState("board", { view: viewOf("board", { locale: "pt-BR", title: "Tarefas" }) }));
   const columns = [...document.querySelectorAll(".sv-col")].map((c) => c.getAttribute("aria-label"));
@@ -143,13 +205,13 @@ test("a task's own page shows that task, with no way to a board", async () => {
   expect(screen().queryByRole("link", { name: "Todas as tarefas" })).toBeNull();
 });
 
-test("no link, a link that ran out and one opened before each end on a plain page", async () => {
+test("no link, a link that ran out and one opened before each end on a page with its title alone", async () => {
   await open(undefined, { token: null });
   expect(screen().getByRole("heading", { name: "Este link expirou" })).toBeTruthy();
   cleanup();
   await open(undefined);
   expect(screen().getByRole("heading", { name: "Este link expirou" })).toBeTruthy();
-  expect(text()).toContain("Peça um novo na conversa.");
+  expect(document.querySelector(".auth__lead")).toBeNull();
   cleanup();
   await open(viewState("board", { opened: true }));
   expect(screen().getByRole("heading", { name: "Este link já foi aberto" })).toBeTruthy();
@@ -212,12 +274,11 @@ test("an old session of this browser ending never leads the page to the sign-in"
   expect(app.services.queryClient.getQueryCache().find({ queryKey: ["me-of-before"] })).toBeUndefined();
   cleanup();
   window.sessionStorage.clear();
-  // A link that ran out: its own plain page, which says how long links last.
+  // A link that ran out: its own plain page.
   const gone = await open(undefined);
   await oldSessionEnds(gone.app);
   expect(gone.app.router.state.location.pathname).toBe("/v");
   expect(screen().getByRole("heading", { name: "Este link expirou" })).toBeTruthy();
-  expect(text()).toContain("Links de tarefas funcionam por 2 dias, e os de uma tela por 10 minutos.");
   expect(text()).not.toContain("Sua sessão terminou");
 });
 
@@ -229,7 +290,7 @@ test("another link, opened somewhere else, says so instead of showing the page t
   expect(screen().getByRole("heading", { name: "Este link já foi aberto" })).toBeTruthy();
 });
 
-test("a page whose person lost what it shows says it closed, and where to ask for a new link", async () => {
+test("a page whose person lost what it shows says it closed", async () => {
   const { state, app } = await open(
     viewState("board", { view: viewOf("board", { locale: "pt-BR", title: "Tarefas" }) }),
   );
@@ -239,7 +300,6 @@ test("a page whose person lost what it shows says it closed, and where to ask fo
   });
   await settle(6);
   expect(screen().getByRole("heading", { name: "Esta página fechou" })).toBeTruthy();
-  expect(text()).toContain("Peça um novo no Example Chat.");
   expect(document.querySelector(".sv-col")).toBeNull();
 });
 

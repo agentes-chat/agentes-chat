@@ -770,7 +770,6 @@
       "done": "Nouveau mot de passe enregistré.",
       "doneLead": "Vos autres sessions ont été déconnectées.",
       "expired": "Ce lien a expiré.",
-      "expiredLead": "Les liens sont valables 1 heure.",
       "askAgain": "Demander un autre lien"
     },
     "owner": {
@@ -796,7 +795,6 @@
     "signedInAs": "Vous êtes connecté en tant que {{email}}.",
     "wrongAccount": "Cette invitation a été envoyée à {{email}}. Déconnectez-vous et reconnectez-vous avec cet e-mail pour l'accepter.",
     "expiredTitle": "Cette invitation a expiré",
-    "expiredText": "Les invitations sont valables 7 jours.",
     "askNew": "Demander une nouvelle invitation",
     "askedNew": "Demande envoyée",
     "askNewFailed": "Impossible de faire la demande d'ici. Quelqu'un a peut-être annulé ce lien ou envoyé une invitation plus récente. Cherchez l'e-mail d'invitation le plus récent, ou demandez à la personne qui vous a invité.",
@@ -2810,16 +2808,13 @@
       "closes": "Fonctionne jusqu'à {{when}}",
       "opening": "Ouverture de la page",
       "gone": {
-        "title": "Ce lien a expiré",
-        "lead": "Les liens vers des tâches fonctionnent 2 jours, et ceux vers un écran 10 minutes. Demandez-en un nouveau dans la conversation."
+        "title": "Ce lien a expiré"
       },
       "opened": {
-        "title": "Ce lien a déjà été ouvert",
-        "lead": "Un lien s'ouvre une seule fois. Demandez-en un nouveau dans la conversation."
+        "title": "Ce lien a déjà été ouvert"
       },
       "closed": {
-        "title": "Cette page s'est fermée",
-        "lead": "Demandez un nouveau lien dans {{surface}}."
+        "title": "Cette page s'est fermée"
       },
       "failed": {
         "title": "Cette page ne s'est pas chargée"
@@ -22640,11 +22635,6 @@
       "noRole": "Votre rôle ne vous donne pas accès aux navigateurs des agents.",
       "tooMany": "Trop de navigateurs ouverts en même temps. Celui-ci s'affichera quand un autre se fermera.",
       "unavailable": "Le navigateur ne peut pas être affiché pour le moment. Nouvelle tentative…",
-      "closed": "Le navigateur de {{name}} est fermé.",
-      "closed_female": "Le navigateur de {{name}} est fermé.",
-      "closedHelp": "Les connexions restent enregistrées pour la prochaine fois.",
-      "closedControl": "Saisissez une adresse ci-dessus pour ouvrir un site.",
-      "subClosed": "Fermé",
       "subStuck": "Ne s'est pas ouvert · réessayez",
       "openBrowser": "Ouvrir le navigateur",
       "hiddenHelp": "Par confidentialité, l'écran reste masqué jusqu'à ce que {{name}} reprenne la main.",
@@ -22689,6 +22679,15 @@
       "ready": "Prêt sur {{computer}}",
       "handedBack": "Main rendue à {{name}}.",
       "handedBack_female": "Main rendue à {{name}}."
+    },
+    "cursor": {
+      "click": "Clique",
+      "double": "Double-clique",
+      "type": "Saisit",
+      "scroll": "Fait défiler",
+      "drag": "Glisse",
+      "wait": "Attend",
+      "open": "Ouvre un site"
     },
     "watch": {
       "title": "Dans le navigateur",

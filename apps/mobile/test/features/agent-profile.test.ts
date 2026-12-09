@@ -531,7 +531,7 @@ describe("Perfil: agora, cada coisa uma vez", () => {
     expect(screen.indexOf("<KeptRunningList agentId={id} />")).toBeLessThan(
       screen.indexOf("<AudienceGroup agent={agent} />"),
     );
-    expect(computer).toContain("asksPicture(focused, view.desktopQ.data ?? null)");
+    expect(computer).toContain("enabled: focused && view.ready && !view.forbidden,");
     expect(screen).toContain(
       "      {knows.data ? memoryKnows : knows.isError ? memoryFailed : null}\n      {/* What people told it to always do, under what it learned, as the web's Memória. */}\n      <GivenRules agentId={id} name={name} rightHand={rightHand} />",
     );
@@ -669,6 +669,9 @@ describe("Perfil: the page's order and rhythm", () => {
     );
     expect(card).toContain("kind={entryKind(f.edition, view.machine)}");
     expect(card).toContain("state={entryPortrait(state, f.setup)}");
+    // Offline with no picture kept: the agent on its sky, dimmed as the kept picture is.
+    expect(card).toContain('const face = shows || state.kind === "offline";');
+    expect(card).toContain('state.kind === "offline" && styles.away');
     expect(card).toMatch(/\{picture \? \(\s+<Image/);
     // The frame keeps the screen's proportions, picture or not, and opens the computer as the row does.
     expect(card).toContain(
