@@ -27,6 +27,7 @@ import { holdsMessages } from "./run-hold";
 import { ACTIVE_RUN_STATUSES, queueOnRun } from "./run-inbox";
 import {
   type Arrival,
+  handOffThreadOf,
   joinsRun,
   placeAfter,
   repliesInThreadSql,
@@ -68,7 +69,16 @@ export interface DispatchResult {
 /** What starting a run on a message reads of it. */
 type Trigger = Pick<
   Message,
-  "id" | "orgId" | "channelId" | "threadId" | "hop" | "stretchId" | "authorAgentId" | "authorUserId" | "agentRunId"
+  | "id"
+  | "orgId"
+  | "channelId"
+  | "threadId"
+  | "hop"
+  | "stretchId"
+  | "authorAgentId"
+  | "authorUserId"
+  | "agentRunId"
+  | "meta"
 >;
 
 /**
@@ -148,7 +158,14 @@ export async function startOrJoinRun(
   trigger: RunTrigger,
   options: StartRunOptions = {},
 ): Promise<{ created: AgentRun } | { joined: string } | null> {
-  const place = options.after ? placeAfter(options.after, message) : null;
+  // A hand-off thread's root (ADR 0095 addendum of 2026-12-09) is a conversation of its own, however it arrives (sent,
+  // parked, held by the brakes or a stretch): its run answers in the thread under it, never in the DM's main timeline.
+  const place =
+    !message.threadId && handOffThreadOf(message.meta)
+      ? { threadRootId: message.id, replyInThread: true }
+      : options.after
+        ? placeAfter(options.after, message)
+        : null;
   const threadRootId = place?.threadRootId ?? message.threadId ?? message.id;
   // Where the message reaches the agent's runs from (`joinsRun`): the main timeline, new there or handed on from a run
   // that answered there; otherwise only its own conversation, a thread or the one handed on into the thread under it.

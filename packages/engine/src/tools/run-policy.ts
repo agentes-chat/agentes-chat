@@ -130,6 +130,8 @@ const ELSEWHERE = new Set([
   "send_dm",
   "ask_agent",
   "tell_agent",
+  // Stops another agent's work in a hand-off thread this agent opened (ADR 0095 addendum of 2026-12-09).
+  "close_thread",
   "schedule_reminder",
   "cancel_reminder",
   "schedule_action",
@@ -157,7 +159,7 @@ const SELF_WORK = new Set(["work_in_background", "post_update", "steer_work", "s
 const ROUTINE_RESUME = new Set(["follow_up", "cancel_follow_up"]);
 
 /** What a routine may use of `ELSEWHERE`, by name. */
-const ROUTINE_REACH = new Set(["post_message", "send_dm", "ask_agent", "tell_agent"]);
+const ROUTINE_REACH = new Set(["post_message", "send_dm", "ask_agent", "tell_agent", "close_thread"]);
 
 /**
  * What a run an integration app's message started reads without asking (ADR 0252): the web holds nothing of ours. A

@@ -33,6 +33,13 @@ import { INBOX_JOB, startOrJoinRun } from "./dispatch";
 import { isAgentOnlyDm, openAgentDm, personAgentDmKey } from "./dms";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import { cutText } from "./format";
+import {
+  addHandOffThreadRow,
+  HAND_OFF_TITLE_MAX,
+  openHandOffRoot,
+  type ThreadChoice,
+  threadChoiceOf,
+} from "./hand-off-threads";
 import { JevOffError } from "./jev-key";
 import type { Judge } from "./judge";
 import { PLATFORM_CAP } from "./limits";
@@ -47,9 +54,9 @@ import { isRoutineRoomKey } from "./routine-brief";
 import { personQuestionOf } from "./run-hold";
 import { stoppedToSend } from "./run-inbox";
 import { deliverNoticeToRun, resumeRunWithResult } from "./run-resume";
-import { inChannelRun } from "./run-scope";
+import { handOffThreadOf, inChannelRun } from "./run-scope";
 import { runState } from "./run-state";
-import { tellAgentStopped } from "./run-stopped";
+import { STOP_REASON_MAX, tellAgentStopped } from "./run-stopped";
 import {
   type AgentRun,
   continuableEnd,
@@ -58,6 +65,7 @@ import {
   type RunStatus,
   replyThreadOf,
   runErrorDetail,
+  type SystemStopReason,
 } from "./runs";
 import { AgentHeldError, OrgDeletingError, OrgPausedError } from "./standing";
 import { MAX_HANDOFF_LINKS, refusedAtLimit, runStretchOf, stretchStop } from "./stretch";
@@ -85,6 +93,7 @@ const {
 
 export const ASK_AGENT_TOOL = "ask_agent";
 export const TELL_AGENT_TOOL = "tell_agent";
+export const CLOSE_THREAD_TOOL = "close_thread";
 /**
  * How long a question or a hand-off nobody works on stays out before the sender hears it never got an answer. A
  * colleague still at it (working, waiting on a person or its computer, or on what it handed on) gets this long
@@ -141,6 +150,61 @@ export type ConsultationCloseReason =
   | "waited_work";
 
 const refuse = (content: string): ToolOutput => ({ content, isError: true });
+
+/**
+ * `thread` and `title` on `ask_agent` and `tell_agent` (ADR 0095 addendum of 2026-12-09): left out, the DM's main
+ * timeline as before; `"new"`, a thread of its own for this task; an id, that open thread.
+ */
+const THREAD_INPUT = {
+  thread: {
+    type: "string",
+    maxLength: 36,
+    description:
+      'Optional. "new": a thread of its own with that agent for this task, where it sees only that thread (parallel tasks stay apart). A thread id you opened: add to that task. Left out: your usual conversation with it.',
+  },
+  title: {
+    type: "string",
+    maxLength: HAND_OFF_TITLE_MAX,
+    description: 'Optional, with `thread: "new"`: what the task is, e.g. "#10 login by SSO".',
+  },
+} as const;
+
+/** What the descriptions of `ask_agent` and `tell_agent` add about threads. */
+const THREAD_WORDS =
+  ' For several tasks with one agent at once, open a thread per task (`thread: "new"`, with a `title`): each is its own conversation, worked on apart, with what came before in it only; add to one with its id, and close it with close_thread when its work is done.';
+
+/** Where `input` sends this hand-off, checked against the agent reached: the choice, or why not. */
+async function threadFor(
+  ctx: ToolContext,
+  input: Record<string, unknown>,
+  targetAgentId: string,
+  handle: string,
+): Promise<{ choice: ThreadChoice } | { refused: ToolOutput }> {
+  const parsed = threadChoiceOf(input);
+  if ("refused" in parsed) return { refused: refuse(parsed.refused) };
+  const choice = parsed.choice;
+  if (!choice || !("rootId" in choice)) return { choice };
+  const open = await openHandOffRoot(ctx.db, {
+    orgId: ctx.orgId,
+    senderAgentId: ctx.agentId,
+    targetAgentId,
+    rootId: choice.rootId,
+    handle,
+  });
+  return "refused" in open ? { refused: refuse(open.refused) } : { choice };
+}
+
+/** What the result adds about the thread the hand-off went to. */
+function threadLine(choice: ThreadChoice, messageId: string, handle: string) {
+  if (!choice) return "";
+  if ("new" in choice)
+    return ` It opened the thread ${messageId} with @${handle}: pass that id as \`thread\` to add to this task, and close it with close_thread when it's done.`;
+  return ` (In your thread ${choice.rootId} with @${handle}.)`;
+}
+
+/** The thread in the result's data: its id, and whether this call opened it. */
+const threadData = (choice: ThreadChoice, messageId: string) =>
+  !choice ? {} : { thread: "new" in choice ? { id: messageId, opened: true } : { id: choice.rootId, opened: false } };
 
 /** No one pauses on this consultation: its answer comes as a notice. */
 export const isAsyncConsultation = (c: Pick<AgentConsultationRow, "waitId">) => c.waitId.startsWith(ASYNC_WAIT);
@@ -244,13 +308,15 @@ export function createAskAgentToolSource(
   const tool: ToolDefinition = {
     name: ASK_AGENT_TOOL,
     description:
-      "Ask another agent of the organization something, e.g. a dev agent asking @infra how staging is deployed. It answers privately, with its own tools and knowledge, acting for the same person you are helping. You never wait for it: the call returns at once and its answer reaches you later as a message in this conversation (you are woken with it even after your turn ended); don't ask again meanwhile. Meanwhile do what you can yourself (read the code, the logs) and tell the person what you asked and what you found so far. Use it when another agent knows or can do something you need for this task (its role says so); don't use it for what you can do yourself, and never to ask a person (use ask_user). Never relay to an agent what the person already asked that agent directly (it got the message too and is answering it): if it is already working on it here, you are told so; wait for its answer in the conversation. Write the question so it stands alone: the other agent doesn't see this conversation. To hand an agent work, use tell_agent.",
+      "Ask another agent of the organization something, e.g. a dev agent asking @infra how staging is deployed. It answers privately, with its own tools and knowledge, acting for the same person you are helping. You never wait for it: the call returns at once and its answer reaches you later as a message in this conversation (you are woken with it even after your turn ended); don't ask again meanwhile. Meanwhile do what you can yourself (read the code, the logs) and tell the person what you asked and what you found so far. Use it when another agent knows or can do something you need for this task (its role says so); don't use it for what you can do yourself, and never to ask a person (use ask_user). Never relay to an agent what the person already asked that agent directly (it got the message too and is answering it): if it is already working on it here, you are told so; wait for its answer in the conversation. Write the question so it stands alone: the other agent doesn't see this conversation. To hand an agent work, use tell_agent." +
+      THREAD_WORDS,
     scope: "",
     inputSchema: {
       type: "object",
       properties: {
         agent: { type: "string", minLength: 2, maxLength: 33, description: "The agent's handle, e.g. @infra." },
         question: { type: "string", minLength: 1, maxLength: 4000 },
+        ...THREAD_INPUT,
       },
       required: ["agent", "question"],
       additionalProperties: false,
@@ -263,6 +329,9 @@ export function createAskAgentToolSource(
       const reached = await reachableAgent(ctx, input.agent, deps.ai, deps.pubsub);
       if (reached.refused) return reached.refused;
       const { target, handle } = reached;
+      const placed = await threadFor(ctx, input, target.id, handle);
+      if ("refused" in placed) return placed.refused;
+      const choice = placed.choice;
       const between = await inAgentsDm(db, ctx);
       // The person already asked that agent here (the same message, or it is working in this thread):
       // no second request on their behalf (ADR 0034 addendum).
@@ -291,10 +360,16 @@ export function createAskAgentToolSource(
         const message = await insertMessage(tx, {
           orgId: ctx.orgId,
           channelId: channel.id,
+          ...(choice && "rootId" in choice ? { threadId: choice.rootId } : {}),
           author: { type: "agent", agentId: ctx.agentId, runId: ctx.runId, hop: reached.hop },
           body: question,
-          meta: { consultation: { id: consultationId }, ...(relays ? { readOutside: true } : {}) },
+          meta: {
+            consultation: { id: consultationId },
+            ...(relays ? { readOutside: true } : {}),
+            ...(choice && "new" in choice ? { handOffThread: { by: ctx.agentId, ...choice.new } } : {}),
+          },
         });
+        if (choice && "new" in choice) await addHandOffThreadRow(tx, message, choice.new.title);
         // A run of the consulted agent still active in this DM for the same person reads the question at
         // its next step: the consultation waits on that run then. Another person's run never takes it.
         const started = await startOrJoinRun(tx, message, target.id, "dm", { park: 1 });
@@ -318,7 +393,7 @@ export function createAskAgentToolSource(
             askerReadOutside: relays,
           })
           .returning();
-        return row ? { row, trace: await traceHandOff(tx, row) } : null;
+        return row ? { row, messageId: message.id, trace: await traceHandOff(tx, row) } : null;
       });
       if (!created) return refuse(`Could not reach @${handle}. Go on without it.`);
       if (created.trace && deps.pubsub)
@@ -337,8 +412,11 @@ export function createAskAgentToolSource(
           between
             ? `Asked @${handle}. Your answer goes back once @${handle} has answered, together with it: do your own part now, then end your turn saying what you asked.`
             : `Asked @${handle}. Its answer will reach you as a message in this conversation, even after this turn ends. Meanwhile do what you can yourself and tell the person what you asked and what you found so far; if there's nothing else to do now, say so and end your turn.`
-        }${queued}`,
-        data: { consultation: { id: created.row.id, agentId: target.id } },
+        }${queued}${threadLine(choice, created.messageId, handle)}`,
+        data: {
+          consultation: { id: created.row.id, agentId: target.id },
+          ...threadData(choice, created.messageId),
+        },
       };
     },
   };
@@ -347,7 +425,7 @@ export function createAskAgentToolSource(
     tools: async (ctx) => {
       const tell = createTellAgentTool(deps);
       // A personal workspace (ADR 0159): the same tools, about the person's own agents.
-      return inWorkspaceWords(ctx.db, ctx.orgId, [tool, tell], {
+      return inWorkspaceWords(ctx.db, ctx.orgId, [tool, tell, createCloseThreadTool(deps)], {
         [ASK_AGENT_TOOL]: tool.description.replace(ASK_TEAM_EXAMPLE, ASK_PERSONAL_EXAMPLE),
         [TELL_AGENT_TOOL]: tell.description.replace(TELL_TEAM_EXAMPLE, TELL_PERSONAL_EXAMPLE),
       });
@@ -364,6 +442,141 @@ const TELL_TEAM_EXAMPLE =
   "Hand another agent of the organization work to do, or news it should act on, e.g. @sales to hand its client notes to @support, or @infra that a deploy finished so it watches the metrics.";
 const TELL_PERSONAL_EXAMPLE =
   "Hand another of this person's agents work to do, or news it should act on, e.g. @inbox to hand a bill it found to @finance, or @trips that the flights are booked so it watches for changes.";
+
+/** Why the other agent's runs in a closed hand-off thread stopped (`SYSTEM_STOP_REASONS`). */
+const THREAD_CLOSED_STOP = "hand_off_thread_closed" satisfies SystemStopReason;
+
+/**
+ * `close_thread` (ADR 0095 addendum of 2026-12-09): the agent that opened a hand-off thread closes it. The thread's row
+ * says `closed` (never deleted: people still read it), what it still owed there closes with nothing more to report,
+ * and the other agent's runs there stop (`hand_off_thread_closed`: what they were sent and didn't read goes with
+ * them), each told who stopped it, at the word of the person behind this run. Nothing more can be sent to it.
+ */
+function createCloseThreadTool(deps: { pubsub?: PubSub; judge?: Judge | null }): ToolDefinition {
+  return {
+    name: CLOSE_THREAD_TOOL,
+    description:
+      'Close a thread you opened with another agent (tell_agent or ask_agent with `thread: "new"`) once its task is done or no longer wanted. That agent\'s work there stops, the thread stays for people to read, and nothing more can be sent to it. Its id is in "# Your threads with other agents" or in the result that opened it.',
+    scope: "",
+    inputSchema: {
+      type: "object",
+      properties: {
+        thread: { type: "string", minLength: 36, maxLength: 36, description: "The thread's id." },
+        reason: { type: "string", maxLength: STOP_REASON_MAX, description: "Optional: why, for the other agent." },
+      },
+      required: ["thread"],
+      additionalProperties: false,
+    },
+    describe: (input) => ({ title: "Close a thread with an agent", detail: String(input.reason ?? "") }),
+    async execute(input, ctx) {
+      const { db } = ctx;
+      const rootId = String(input.thread).trim().toLowerCase();
+      const reason = typeof input.reason === "string" ? input.reason.replace(/\s+/g, " ").trim() : "";
+      const [root] = await db
+        .select({ id: messages.id, channelId: messages.channelId, meta: messages.meta, dmKey: channels.dmKey })
+        .from(messages)
+        .innerJoin(channels, and(eq(channels.orgId, messages.orgId), eq(channels.id, messages.channelId)))
+        .where(
+          and(
+            eq(messages.orgId, ctx.orgId),
+            sql`${messages.id} = ${rootId}::uuid`,
+            isNull(messages.threadId),
+            isNull(messages.deletedAt),
+          ),
+        )
+        .catch(() => []);
+      if (!root || handOffThreadOf(root.meta)?.by !== ctx.agentId || !root.dmKey?.includes(`a:${ctx.agentId}`))
+        return refuse(
+          `You have no thread ${rootId} with another agent: only the agent that opened a thread closes it.`,
+        );
+      const otherId = root.dmKey
+        .split("|")
+        .flatMap((k) => (k.startsWith("a:") && k !== `a:${ctx.agentId}` ? [k.slice(2)] : []))[0];
+      const handle = otherId ? await handleOf(db, ctx.orgId, otherId) : "the other agent";
+      // Closed at the word of the person behind this run: by someone, so the agents' own messages there (the stop's
+      // notice included) never reopen it, as one closed by nobody would be (`insertMessageWithRuns`).
+      const person = (await personBehindCall(ctx)) ?? (await actingRoutineOfCall(ctx))?.creatorUserId ?? null;
+      const now = new Date();
+      const closed = await db.transaction(async (tx) => {
+        await addHandOffThreadRow(tx, { orgId: ctx.orgId, channelId: root.channelId, id: root.id }, undefined);
+        const [row] = await tx
+          .update(schema.threads)
+          .set({ state: "closed", closedBy: person, closedAt: now, resolvedSuggestedAt: null, updatedAt: now })
+          .where(
+            and(
+              eq(schema.threads.orgId, ctx.orgId),
+              eq(schema.threads.rootMessageId, root.id),
+              eq(schema.threads.state, "open"),
+            ),
+          )
+          .returning({ id: schema.threads.id });
+        return Boolean(row);
+      });
+      if (!closed) return { content: `Your thread ${root.id} with @${handle} was already closed.` };
+      // What it still owed there: closed as asked, with nothing more for this agent to hear.
+      const owed = await db
+        .select()
+        .from(agentConsultations)
+        .where(
+          and(
+            eq(agentConsultations.orgId, ctx.orgId),
+            eq(agentConsultations.channelId, root.channelId),
+            eq(agentConsultations.status, "open"),
+            sql`${agentConsultations.messageId} in (select m.id from ${messages} m where m.org_id = ${ctx.orgId}::uuid
+              and m.channel_id = ${root.channelId}::uuid and (m.id = ${root.id}::uuid or m.thread_id = ${root.id}::uuid))`,
+          ),
+        );
+      for (const row of owed)
+        await closeConsultation({ db, ...deps }, row, "failed", "Its thread was closed by the agent that opened it.", {
+          told: true,
+          reason: "stopped",
+        }).catch(() => null);
+      const live = await db
+        .select()
+        .from(agentRuns)
+        .where(
+          and(
+            eq(agentRuns.orgId, ctx.orgId),
+            eq(agentRuns.channelId, root.channelId),
+            eq(agentRuns.threadRootId, root.id),
+            inArray(agentRuns.status, [...ACTIVE_RUN]),
+          ),
+        );
+      let stoppedRuns = 0;
+      for (const run of live) {
+        const stopped = await stopRun({ db, pubsub: deps.pubsub }, ctx.orgId, run, "dm", {
+          type: "system",
+          reason: THREAD_CLOSED_STOP,
+        }).catch(() => null);
+        if (!stopped) continue;
+        stoppedRuns++;
+        if (person)
+          await tellAgentStopped(
+            { db, pubsub: deps.pubsub },
+            run,
+            stopped.previousStatus,
+            person,
+            reason || undefined,
+            [],
+            ctx.agentId,
+          ).catch(() => null);
+      }
+      await publishChannelEvent(deps.pubsub, {
+        type: "thread.updated",
+        channelId: root.channelId,
+        threadId: root.id,
+        change: "closed",
+        state: "closed",
+      });
+      return {
+        content: `Closed your thread ${root.id} with @${handle}${
+          stoppedRuns > 0 ? `; its work there stopped` : ""
+        }. Nothing more goes there: for more work with @${handle}, open a new thread.`,
+        data: { thread: { id: root.id, closed: true, stoppedRuns } },
+      };
+    },
+  };
+}
 
 /** The agents already in the chain of consultations this run answers (empty when it answers none). */
 async function chainOf(db: Executor, ctx: Pick<ToolContext, "orgId" | "runId">) {
@@ -390,7 +603,8 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
   return {
     name: TELL_AGENT_TOOL,
     description:
-      "Hand another agent of the organization work to do, e.g. @sales to hand its client notes to @support, or @infra that a deploy finished so it watches the metrics. It works on it privately, with its own tools and permissions, for the same person you are helping, and the people here see it's on it. It returns at once; carry on. What comes of it reaches you here by itself, even after your turn ends, with everything else you handed off this turn: don't check on it, send it again or set a follow_up for it. Give the whole job to the one agent that owns it, with everything it needs; it brings in the others. News with nothing to do goes with `heads_up: true`: no work starts and no reply comes. Tell an agent only what changes its work. Write the note so it stands alone: the agent doesn't see this conversation. For an answer you need for the task, use ask_agent. Asked only a question? Answer it and offer the hand-off in one line instead.",
+      "Hand another agent of the organization work to do, e.g. @sales to hand its client notes to @support, or @infra that a deploy finished so it watches the metrics. It works on it privately, with its own tools and permissions, for the same person you are helping, and the people here see it's on it. It returns at once; carry on. What comes of it reaches you here by itself, even after your turn ends, with everything else you handed off this turn: don't check on it, send it again or set a follow_up for it. Give the whole job to the one agent that owns it, with everything it needs; it brings in the others. News with nothing to do goes with `heads_up: true`: no work starts and no reply comes. Tell an agent only what changes its work. Write the note so it stands alone: the agent doesn't see this conversation. For an answer you need for the task, use ask_agent. Asked only a question? Answer it and offer the hand-off in one line instead." +
+      THREAD_WORDS,
     scope: "",
     inputSchema: {
       type: "object",
@@ -398,6 +612,7 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
         agent: { type: "string", minLength: 2, maxLength: 33, description: "The agent's handle, e.g. @infra." },
         message: { type: "string", minLength: 1, maxLength: 4000 },
         heads_up: { type: "boolean" },
+        ...THREAD_INPUT,
       },
       required: ["agent", "message"],
       additionalProperties: false,
@@ -410,6 +625,9 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
       const reached = await reachableAgent(ctx, input.agent, deps.ai, deps.pubsub);
       if (reached.refused) return reached.refused;
       const { target, handle } = reached;
+      const placed = await threadFor(ctx, input, target.id, handle);
+      if ("refused" in placed) return placed.refused;
+      const thread = placed.choice;
       // This run's mention already handed it a note (`settleReach`): that one is the delivery.
       const mentioned = await mentionNoteOpen(db, ctx, target.id);
       if (mentioned) {
@@ -449,6 +667,7 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
         chain,
         deferStart: braked,
         headsUp,
+        thread,
       });
       if (!sent) {
         return {
@@ -484,8 +703,11 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
         return {
           content: copy
             ? `Told @${handle} as news only: this turn already handed the same words to another agent, and one agent does a job. If @${handle} has a part of its own, hand it that part in its own words. Carry on.`
-            : `Told @${handle}: news only, so it starts no work and sends no reply; it reads it the next time it works for this person. Carry on.`,
-          data: { agentNote: { messageId: sent.message.id, agentId: target.id, headsUp: true } },
+            : `Told @${handle}: news only, so it starts no work and sends no reply; it reads it the next time it works for this person. Carry on.${threadLine(thread, sent.message.id, handle)}`,
+          data: {
+            agentNote: { messageId: sent.message.id, agentId: target.id, headsUp: true },
+            ...threadData(thread, sent.message.id),
+          },
         };
       }
       // The person sees it worked on where they asked: its updates, questions and report (F1, ADR 0121 addendum).
@@ -518,12 +740,15 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
             .from(agentConsultations)
             .where(eq(agentConsultations.id, sent.consultationId));
       return {
-        content: waitsForRoom
-          ? `${handed} @${handle} hasn't started yet: its computer is full, so your note waits and starts once there's room. It isn't lost: don't send it again.`
-          : `${handed}${await queuedBehindPerson(db, ctx.orgId, row?.targetRunId ?? null, handle)}`,
+        content: `${
+          waitsForRoom
+            ? `${handed} @${handle} hasn't started yet: its computer is full, so your note waits and starts once there's room. It isn't lost: don't send it again.`
+            : `${handed}${await queuedBehindPerson(db, ctx.orgId, row?.targetRunId ?? null, handle)}`
+        }${threadLine(thread, sent.message.id, handle)}`,
         data: {
           agentNote: { messageId: sent.message.id, agentId: target.id },
           consultation: { id: sent.consultationId, agentId: target.id },
+          ...threadData(thread, sent.message.id),
         },
       };
     },
@@ -605,16 +830,21 @@ export async function sendNote(
     deferStart?: boolean;
     /** News only: no run starts and nothing comes back; the agent reads it at its next turn for that person. */
     headsUp?: boolean;
+    /** A hand-off thread (ADR 0095 addendum of 2026-12-09): a new one, or an open one (checked by the caller). */
+    thread?: ThreadChoice;
   },
 ) {
   const consultationId = Bun.randomUUIDv7();
+  const thread = input.thread ?? null;
   return db.transaction(async (tx) => {
     const channel = await openAgentDm(tx, input.orgId, input.agentId, input.targetAgentId);
-    if (await sameNoteSent(tx, input, channel.id, input.body)) return null;
+    const threadId = thread && "rootId" in thread ? thread.rootId : undefined;
+    if (await sameNoteSent(tx, input, channel.id, input.body, threadId)) return null;
     const relays = await runReadOutsideById(tx, input.orgId, input.runId);
     const message = await insertMessage(tx, {
       orgId: input.orgId,
       channelId: channel.id,
+      ...(threadId ? { threadId } : {}),
       author: { type: "agent", agentId: input.agentId, runId: input.runId, hop: input.hop },
       body: input.body,
       // `agentNote`: the run it came from (the same-note check, `peopleRun`); `consultation`: its row.
@@ -626,8 +856,10 @@ export async function sendNote(
         },
         consultation: { id: consultationId },
         ...(relays ? { readOutside: true } : {}),
+        ...(thread && "new" in thread ? { handOffThread: { by: input.agentId, ...thread.new } } : {}),
       },
     });
+    if (thread && "new" in thread) await addHandOffThreadRow(tx, message, thread.new.title);
     // A run of the other agent at work in this DM for the same person takes it: the row waits on that run.
     const started =
       input.deferStart || input.headsUp
@@ -747,7 +979,7 @@ export const normalizeNote = (text: string) =>
 
 /**
  * Whether this agent already sent this note (normalized) in this agents' DM within `NOTE_DEDUPE_MS` (from a routine's
- * run: within that run). One that couldn't be finished or was never worked on doesn't count: its result says to hand
+ * run: within that run; into a hand-off thread: within that thread). One that couldn't be finished or was never worked on doesn't count: its result says to hand
  * it again.
  */
 async function sameNoteSent(
@@ -755,6 +987,8 @@ async function sameNoteSent(
   ctx: Pick<ToolContext, "orgId" | "agentId" | "runId">,
   channelId: string,
   body: string,
+  /** Into an open hand-off thread: only that thread's notes count. */
+  threadId?: string,
 ): Promise<boolean> {
   const since = new Date(Date.now() - NOTE_DEDUPE_MS);
   const [sender] = await tx
@@ -771,6 +1005,7 @@ async function sameNoteSent(
         eq(messages.authorAgentId, ctx.agentId),
         gte(messages.createdAt, since),
         sql`${messages.meta} ? 'agentNote'`,
+        threadId ? or(eq(messages.threadId, threadId), eq(messages.id, threadId)) : undefined,
         sender?.background ? sql`${messages.meta} -> 'agentNote' ->> 'runId' = ${ctx.runId}` : undefined,
       ),
     )

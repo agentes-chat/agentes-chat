@@ -527,6 +527,7 @@ export const SYSTEM_STOP_REASONS = [
   "mission_closed",
   "mission_executor_changed",
   "code_session_closed",
+  "hand_off_thread_closed",
   "routine_superseded",
   "routine_waiting_plan",
   "routine_waiting_budget",
