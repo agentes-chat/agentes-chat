@@ -1,5 +1,5 @@
 import { type ComposioClient, composioFile, FileTooLargeError } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, schema, sql } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -7,7 +7,7 @@ import type { FetchLike, Transport } from "@modelcontextprotocol/sdk/shared/tran
 import type { jsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/types.js";
 import { ARTIFACT_LIMITS, type ArtifactDeps, createFileArtifact, fileBytesOf, fileReach } from "../artifacts";
 import { recordAudit } from "../audit";
-import { runAuthorityById } from "../authority";
+import { fedByWebhook, fromApp, runAuthorityById, UUID } from "../authority";
 import { MODEL_IMAGE_BYTES, sniffModelImage } from "../avatars";
 import { CONFIDENTIAL_META_KEY } from "../confidential";
 import { connectorKeyOf } from "../connector-usage";
@@ -570,15 +570,29 @@ export function createConnectorToolSource(
   /**
    * What a tool call to a listed host carries in `params._meta` (ADR 0181): a JWT signed with that host's secret that
    * says which workspace, agent, run and connection is calling, the person the run acts for, what thinks for the run
-   * and the conversation it answers in. Nothing for any other host, nor over http, where anyone on the way could read
-   * it and send it again within its life.
+   * and the conversation it answers in, and `fed` (`webhook` or `app`) when text from outside the team feeds the run,
+   * with `group`, the routine's "Group calls by" value its webhook calls share, when they have one. Nothing for any other
+   * host, nor over http, where anyone on the way could read it and send it again within its life.
    */
   async function callerStatement(connection: ConnectorConnection, ctx: ToolContext) {
     const secret = listedSecret(connection);
     if (!secret) return undefined;
     const url = new URL(connection.serverUrl);
     // Who the audit log's `tool.call` row says is behind the run; a call with no run has nobody.
-    const user = ctx.runId ? (await runAuthorityById(ctx.db, ctx.orgId, ctx.runId)).personId : null;
+    const authority = ctx.runId ? await runAuthorityById(ctx.db, ctx.orgId, ctx.runId) : null;
+    const user = authority?.personId ?? null;
+    // Outside text feeds the run (`outsideFed`): the server may hold such a call to less than its key allows.
+    const fed = fromApp(authority) ? "app" : fedByWebhook(authority) ? "webhook" : null;
+    // The group its calls share (a chat desk's conversation): a server can keep such a run to that one thing, so what
+    // one customer writes never reaches another's.
+    const brief = fed === "webhook" && authority?.kind !== "person" ? authority?.brief : null;
+    const [grouped] =
+      brief && UUID.test(brief.routineRunId)
+        ? await ctx.db
+            .select({ line: sql<string | null>`${schema.routineRuns.event}->>'line'` })
+            .from(schema.routineRuns)
+            .where(and(eq(schema.routineRuns.orgId, ctx.orgId), eq(schema.routineRuns.id, brief.routineRunId)))
+        : [];
     const iat = Math.floor((deps.now?.() ?? new Date()).getTime() / 1000);
     // `model:<provider>`, or the kind of a program on a computer (`ToolContext.thinksWith`).
     const [brain, provider] = (ctx.thinksWith ?? "").split(":");
@@ -590,6 +604,8 @@ export function createConnectorToolSource(
       ...(ctx.runId ? { run: ctx.runId } : {}),
       conn: connection.id,
       ...(user ? { user } : {}),
+      ...(fed ? { fed } : {}),
+      ...(grouped?.line ? { group: grouped.line } : {}),
       ...(brain ? { brain } : {}),
       ...(provider ? { provider } : {}),
       channel: ctx.channelId,

@@ -624,7 +624,20 @@
     "summary": "Riassumi la chat",
     "summaryHint": "Cosa è successo mentre eri via",
     "remind": "Ricordamelo più tardi",
-    "remindHint": "Un agente te lo ricorda qui"
+    "remindHint": "Un agente te lo ricorda qui",
+    "allPhotos": "Tutte le foto",
+    "addPhotos_one": "Aggiungi {{count}} foto",
+    "addPhotos_many": "Aggiungi {{count}} foto",
+    "addPhotos_other": "Aggiungi {{count}} foto",
+    "photo": "Foto",
+    "noPhotos": "Nessun accesso alle tue foto. Consentilo nelle Impostazioni del telefono.",
+    "photosEmpty": "Ancora nessuna foto su questo telefono.",
+    "shutter": "Scatta foto",
+    "cameraOptions": "Opzioni della fotocamera",
+    "hideOptions": "Nascondi opzioni della fotocamera",
+    "flip": "Cambia fotocamera",
+    "flashOn": "Attiva il flash",
+    "flashOff": "Disattiva il flash"
   },
   "remind": {
     "title": "Ricordamelo",

@@ -11366,6 +11366,11 @@
       "fallback": "すべてのプランが上限に達したらAPIキーで続ける",
       "fallbackHint": "オフ: エージェントは最初のプランの更新を待ちます。オン: 従量課金のワークスペースのAPIキーで続けます。ミッションでは続けません。"
     },
+    "credits": {
+      "label": "上限後にChatGPTクレジットを使う",
+      "hint": "プランのCodexの上限に達すると、エージェントはChatGPTクレジットで作業を続けます。ChatGPTでAutomatic Reloadがオンの場合、登録済みのカードに請求されることがあります。オフ: 上限のリセットを待ちます。",
+      "ownerOnly": "接続した人だけが変更できます。"
+    },
     "detail": {
       "limits": "上限",
       "noLimits": "上限はまだ読み取られていません。",
@@ -11600,6 +11605,15 @@
       "almost": "まもなく上限",
       "limited": "上限に達しました",
       "limitedUntil": "{{when}}まで上限に達しています",
+      "paid": {
+        "credits": "クレジットを使用中",
+        "extra": "追加使用量を使用中"
+      },
+      "credits": {
+        "name": "クレジット",
+        "unlimited": "無制限",
+        "some": "残りあり"
+      },
       "updated": "{{ago}}に更新",
       "ago": "{{ago}}に更新",
       "stale": "古い数値・{{ago}}に更新",
@@ -16626,7 +16640,8 @@
       "undoGone": "この取り消しリンクは使用済みか、期限切れです。通知の設定から連携を解除してください。",
       "codeGone": "このコードは間違っているか、使用済みか、10分で期限切れになりました。新しいコードを作って、もう一度送ってください。",
       "digitsWrong": "数字が正しくなかったため、依頼は取り消されました。チャットアプリからもう一度依頼するか、ここでコードを作成してください。",
-      "digitsNeeded": "チャットアプリに表示された2桁の数字を入力してから、確認してください。"
+      "digitsNeeded": "チャットアプリに表示された2桁の数字を入力してから、確認してください。",
+      "digitsShared": "同じ数字の依頼がほかにも待っていたため、依頼は取り消されました。チャットアプリからもう一度依頼するか、ここでコードを作成してください。"
     },
     "wallpaper": {
       "notYours": "その写真はあなたのものではありません。",
@@ -19155,7 +19170,8 @@
       "router": "ルーター",
       "embedding": "検索",
       "summary": "要約",
-      "image": "画像"
+      "image": "画像",
+      "video": "動画"
     },
     "usageCalls_other": "{{count}}回の呼び出し",
     "usageHidden": "ワークスペースの使用量は管理者だけが閲覧できます。",
@@ -19927,6 +19943,7 @@
         "browsing": "ブラウザを使いました",
         "pcFiles": "PCのファイルで作業しました",
         "creatingImage": "画像を作成しました",
+        "creatingVideo": "動画の作成を開始しました",
         "exportingFile": "Driveにファイルを保存しました",
         "importingFile": "Driveからファイルを取り込みました",
         "runningSkillScript": "スキル{{app}}のスクリプトを実行しました",
@@ -20053,6 +20070,7 @@
       "browsing": "ブラウザを使用中",
       "pcFiles": "PCのファイルで作業中",
       "creatingImage": "画像を作成中",
+      "creatingVideo": "動画を開始中",
       "exportingFile": "Driveにファイルを保存中",
       "importingFile": "Driveからファイルを取り込み中",
       "runningSkillScript": "スキル{{app}}のスクリプトを実行中",
@@ -20261,6 +20279,7 @@
       "plan_model_off_wait": "OpenCodeがこのキーでの{{model}}を拒否しました。モデルかアカウントがOpenCodeでオフになっています。OpenCodeでオンにするか、{{agent}}のモデルを変えてください。",
       "plan_inactive_wait": "このキーのOpenCodeアカウントでOpenCode Goが有効になっていないため、どのモデルも応答しません。OpenCodeでGoのサブスクリプションを確認するか、Goがあるアカウントのキーを接続してください。",
       "budget_wait": "今月の予算を使い切りました。{{when}}に再開します。管理者が予算を引き上げればもっと早く再開します。",
+      "usage_credits_ended": "{{plan}}のクレジットもなくなりました。",
       "usage_wait_canceled": "キャンセルしました。上限がリセットされても実行されません。",
       "usage_wait_archived": "実行されません。エージェントがアーカイブされました。",
       "usage_wait_closed_solved": "返信しませんでした。{{name}}がすでに対応済みです。",
@@ -20501,6 +20520,10 @@
     "generate_image": {
       "label": "画像を生成",
       "description": "ワークスペースの画像AIで、会話やキャンバスに画像を作成します。費用はその予算から支払われます。"
+    },
+    "generate_video": {
+      "label": "動画を生成",
+      "description": "ワークスペースの動画AIで短い動画クリップを作成し、会話に投稿します。費用はその予算から支払われます。"
     },
     "list_issues": {
       "label": "タスクを見る",
