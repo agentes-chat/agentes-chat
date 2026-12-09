@@ -399,16 +399,16 @@ describe("setting things up by words: made at once as the person, and undone by 
       .update(schema.agents)
       .set({ brain: "claude_code", machineId, brainAccountId: PLAN })
       .where(eq(schema.agents.id, (await lodi()).id));
-    const run = await runOn(await said("cria um agente chamado Teste Desfazer, só para teste.", "surface", OWN));
+    const run = await runOn(await said("cria um agente chamado Bia Souza, de vendas.", "surface", OWN));
     const out = await use(run, "propose_agent", {
-      name: "Teste Desfazer",
-      handle: "teste-desfazer",
+      name: "Bia Souza",
+      handle: "bia-souza",
       instructions: "Só para teste.",
       why: "Pedido para teste.",
     });
-    expect(out.content).toStartWith("Made at once, as they asked: Teste Desfazer. Tell them");
+    expect(out.content).toStartWith("Made at once, as they asked: Bia Souza. Tell them");
     expect(out.content).not.toContain("no AI");
-    expect(await agentNamed("teste-desfazer")).toMatchObject({ brain: "claude_code", brainAccountId: PLAN });
+    expect(await agentNamed("bia-souza")).toMatchObject({ brain: "claude_code", brainAccountId: PLAN });
     // A handle that isn't its name's letters goes with it.
     const other = await use(await runOn(await said("cria a Vera, @vendas", "surface", OWN)), "propose_agent", {
       ...VERA,
