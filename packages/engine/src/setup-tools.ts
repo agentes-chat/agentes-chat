@@ -36,8 +36,7 @@ import type { ContextDeps } from "./context/summaries";
 import { showRows } from "./context/tools";
 import { publishMessageCreated } from "./events";
 import { explainTools } from "./explain-tools";
-import { editDistance, firstOf } from "./format";
-import { handleLetters } from "./imports";
+import { agentNamed, editDistance, firstOf } from "./format";
 import { insertMessage, messageView, parseMentionHandles } from "./messages";
 import { adminsOf } from "./notification-producers";
 import { can, getMembership } from "./organizations";
@@ -490,17 +489,10 @@ export async function cardsLeft(ctx: ToolContext, asks = false): Promise<ToolOut
   return (made?.n ?? 0) >= cap ? { content: `You already offered ${cap} cards in this turn.`, isError: true } : null;
 }
 
-/**
- * A new agent named once in the tool result: its handle only where it isn't its name's letters, so the reply never
- * reads "Vera (Vera)".
- */
-const agentNamed = (a: { name: string; handle: string }) =>
-  handleLetters(a.name) === handleLetters(a.handle) ? a.name : `${a.name} (@${a.handle})`;
-
 /** How the tool result names the suggested AI to the agent. */
 const aiWords = (ai: SuggestedAi) =>
   ai.kind === "account"
-    ? `${ai.label}, an account of theirs that thinks for no agent`
+    ? `${ai.label}, an account of theirs with room for one more agent`
     : ai.kind === "model"
       ? "the workspace's model"
       : "none yet: the person connects one after creating it";
