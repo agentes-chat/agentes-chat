@@ -2507,6 +2507,7 @@ test.if(posix)("the pinned env trusts the system's certificates, never an empty 
   const corp = { SSL_CERT_FILE: "/opt/corp/ca.pem", SSL_CERT_DIR: "/opt/corp/certs" };
   expect(accountSettingsEnv(undefined, "opus", corp)).toMatchObject(corp);
   expect(accountSettingsEnv(undefined, "opus", corp, true)).toMatchObject(corp);
+  expect(accountSettingsEnv(undefined, "opus", {}, true)).toMatchObject(system);
   // The other certificate switches stay pinned off.
   expect(env).toMatchObject({ NODE_EXTRA_CA_CERTS: "", NODE_TLS_REJECT_UNAUTHORIZED: "" });
 });
