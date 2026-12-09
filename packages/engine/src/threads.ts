@@ -189,6 +189,7 @@ export interface ThreadMissionSummary {
 /** `meta.threadStart` of a root written by `createThreadFromRange` (the web's context marker and stub). */
 export interface ThreadStartMeta {
   title: string;
+  autoTitleSourceId?: string;
   contextChannelId: string;
   firstMessageId: string;
   lastMessageId: string;
@@ -477,6 +478,7 @@ export async function createThreadFromRange(
   const title = given ?? autoThreadTitle(readableBody(range.first.body, range.first.meta));
   const start: ThreadStartMeta = {
     title,
+    ...(given === null ? { autoTitleSourceId: range.first.id } : {}),
     contextChannelId: source.id,
     firstMessageId: range.first.id,
     lastMessageId: range.last.id,
@@ -485,6 +487,12 @@ export async function createThreadFromRange(
     movedCount: 0,
   };
   const root = await db.transaction(async (tx) => {
+    const [firstSource] = await tx
+      .select({ id: messages.id })
+      .from(messages)
+      .where(and(eq(messages.orgId, orgId), eq(messages.id, range.first.id), isNull(messages.deletedAt)))
+      .for("update");
+    if (!firstSource) throw new ValidationError("The range has no messages left", "thread.range_empty");
     const [message] = await tx
       .insert(messages)
       .values({

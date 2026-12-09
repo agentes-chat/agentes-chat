@@ -129,9 +129,48 @@ test("deletion hides downloads and removes source documents before the worker fr
   }
   await t.drain();
   expect(await t.platformBlobs.get(file.blobKey)).toBeNull();
-  expect(await t.db.select().from(schema.artifactVersions).where(eq(schema.artifactVersions.id, exclusive.id))).toEqual(
-    [],
-  );
+  expect(
+    await t.db.select().from(schema.artifactVersions).where(eq(schema.artifactVersions.artifactId, exclusive.id)),
+  ).toEqual([]);
+});
+
+test("deleting a range source or reply scrubs the thread marker's derived text", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, channelId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}${path}`, init);
+  const post = async (body: string, threadId?: string) =>
+    (await (await api(`/channels/${channelId}/messages`, { json: { body, threadId } })).json()) as { id: string };
+  const first = await post("original source excerpt");
+  const last = await post("another line");
+  const range = { channelId, firstMessageId: first.id, lastMessageId: last.id };
+  const makeThread = async (title?: string) => {
+    const response = await api("/threads", { json: { ...range, title } });
+    expect(response.status).toBe(201);
+    return (await response.json()) as { id: string };
+  };
+  const thread = await makeThread();
+  const manual = await makeThread("independent title");
+  const reply = await post("words used in the inferred title", thread.id);
+  const [marker] = await t.db.select().from(schema.messages).where(eq(schema.messages.id, thread.id));
+  if (!marker?.meta?.threadStart) throw new Error("expected the range marker");
+  await t.db
+    .update(schema.messages)
+    .set({ meta: { ...marker.meta, threadStart: { ...(marker.meta.threadStart as object), title: "inferred reply" } } })
+    .where(eq(schema.messages.id, thread.id));
+  await t.db
+    .update(schema.threads)
+    .set({ title: "inferred reply", titleAuto: true })
+    .where(eq(schema.threads.rootMessageId, thread.id));
+  const readMarker = async (id: string) =>
+    (await t.db.select().from(schema.messages).where(eq(schema.messages.id, id)))[0];
+  expect((await api(`/messages/${reply.id}`, { method: "DELETE" })).status).toBe(200);
+  expect((await readMarker(thread.id))?.meta?.threadStart).not.toHaveProperty("title");
+  expect((await readMarker(thread.id))?.body).toBe("original source excerpt");
+  expect((await api(`/messages/${first.id}`, { method: "DELETE" })).status).toBe(200);
+  expect(await (await api(`/threads/${thread.id}`)).json()).toMatchObject({ title: null, rootText: "" });
+  expect((await readMarker(manual.id))?.body).toBe("independent title");
 });
 
 test("a DM reader can remove their agent's delivery but an administrator outside the DM cannot", async () => {

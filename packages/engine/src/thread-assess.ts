@@ -225,13 +225,18 @@ export async function assessThread(
   const saved = await db.transaction(async (tx) => {
     const ids = [root.id, ...replies.map((reply) => reply.id)];
     const sources = await tx
-      .select({ deletedAt: messages.deletedAt })
+      .select({ id: messages.id, body: messages.body, deletedAt: messages.deletedAt })
       .from(messages)
       .where(and(eq(messages.orgId, orgId), inArray(messages.id, ids)))
       .orderBy(messages.id)
       .for("update");
     // An assessment already sent to the model must not replace a title after one of its sources was removed.
-    if (sources.length !== ids.length || sources.some((m) => m.deletedAt)) return null;
+    if (
+      sources.length !== ids.length ||
+      sources.some((m) => m.deletedAt) ||
+      sources.find((m) => m.id === root.id)?.body !== root.body
+    )
+      return null;
     await tx
       .insert(threads)
       .values({ orgId, channelId: root.channelId, rootMessageId: root.id })

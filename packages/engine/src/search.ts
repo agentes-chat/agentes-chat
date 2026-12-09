@@ -54,6 +54,10 @@ export interface SearchDeps {
 export type DocumentBuilder = (db: Database, orgId: string, sourceId: string) => Promise<SearchDocument | null>;
 
 const builders = new Map<SearchKind, DocumentBuilder>();
+const searchableMessage = and(
+  isNull(messages.deletedAt),
+  sql`(${messages.body} <> '' or not (${messages.meta} ? 'threadStart'))`,
+);
 
 /** Registers how a kind of source becomes a search document (messages, context items, issues, files). */
 export function registerDocumentBuilder(kind: SearchKind, builder: DocumentBuilder) {
@@ -64,10 +68,10 @@ registerDocumentBuilder("message", async (db, orgId, id) => {
   const [m] = await db
     .select()
     .from(messages)
-    .where(and(eq(messages.id, id), eq(messages.orgId, orgId)));
+    .where(and(eq(messages.id, id), eq(messages.orgId, orgId), searchableMessage));
   // A notice only its agent reads, or one written for the agent that is never news, is nobody's to find. Nor is a
   // message of a confidential thread (ADR 0190): the job that asks for it deletes what was indexed before the mark.
-  if (!m || m.deletedAt || isQuietNotice(m.meta) || isConfidential(m.meta)) return null;
+  if (!m || isQuietNotice(m.meta) || isConfidential(m.meta)) return null;
   return { orgId, kind: "message", sourceId: m.id, channelIds: [m.channelId], body: m.body, createdAt: m.createdAt };
 });
 
@@ -504,7 +508,7 @@ const indexedRef = (ref: SearchRef) => `${ref.kind}:${ref.sourceId}`;
 
 async function deletedSources(db: Database, orgId: string, refs: SearchRef[]) {
   const sources = [
-    { kind: "message", table: messages, live: isNull(messages.deletedAt) },
+    { kind: "message", table: messages, live: searchableMessage },
     { kind: "file", table: schema.artifacts, live: isNull(schema.artifacts.deletedAt) },
     { kind: "context_item", table: contextItems, live: eq(contextItems.status, "active") },
   ] as const;

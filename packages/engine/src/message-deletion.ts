@@ -7,11 +7,12 @@ import { stopRun } from "./cancel";
 import { managesChannel, requireChannelAccess } from "./channels";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { publishChannelEvent, publishListChanged, publishUserEvent } from "./events";
-import { voiceOf } from "./message-preview";
+import { readableBody, voiceOf } from "./message-preview";
 import { fileIdsOf, getMessage, type Message, messageView } from "./messages";
 import { can } from "./organizations";
 import { enqueue, enqueueBatch } from "./outbox";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
+import { autoThreadTitle } from "./threads";
 import { dropMessageVoice } from "./voice";
 
 const { messages, artifacts, artifactVersions, contextItems, contextProposals, searchDocuments, threads } = schema;
@@ -91,6 +92,16 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
         .orderBy(artifacts.id)
         .for("update");
     }
+    const rootId = found.threadId ?? id;
+    if (found.threadId) {
+      // Thread assessment locks its sources in this order before writing an inferred title.
+      await tx
+        .select({ id: messages.id })
+        .from(messages)
+        .where(and(eq(messages.orgId, orgId), inArray(messages.id, [id, rootId])))
+        .orderBy(messages.id)
+        .for("update");
+    }
     const [deleted] = await tx
       .update(messages)
       .set({ deletedAt: now, body: "", meta: { messageDeleted: true }, mentionedUserIds: [], mentionedAgentIds: [] })
@@ -99,7 +110,7 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
     if (!deleted) {
       const current = await getMessage(tx, orgId, id);
       if (!current) throw new NotFoundError("Message not found");
-      return { message: messageView(current), files: [], users: [] };
+      return { message: messageView(current), files: [], users: [], rangeRoots: [] };
     }
 
     const files = await removeAttachments(tx, found, now);
@@ -157,13 +168,64 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
         );
     }
     // An inferred title can repeat any line of its thread. A name explicitly chosen by a person is a separate edit.
-    await tx
+    const [thread] = await tx
       .update(threads)
       .set({
         title: sql`case when ${threads.titleAuto} then null else ${threads.title} end`,
         resolvedSuggestedAt: null,
       })
-      .where(and(eq(threads.orgId, orgId), eq(threads.rootMessageId, found.threadId ?? id)));
+      .where(and(eq(threads.orgId, orgId), eq(threads.rootMessageId, rootId)))
+      .returning({ titleAuto: threads.titleAuto });
+    if (found.threadId && thread?.titleAuto) {
+      await tx
+        .update(messages)
+        .set({ meta: sql`${messages.meta} #- '{threadStart,title}'` })
+        .where(and(eq(messages.orgId, orgId), eq(messages.id, rootId), sql`${messages.meta} ? 'threadStart'`));
+    }
+
+    // A range thread's marker can also have copied its first source into its own message body.
+    // Older markers have no provenance field, so recognize the exact generated excerpt at the range boundary.
+    const rangeRoots = await tx
+      .update(messages)
+      .set({
+        body: "",
+        meta: sql`case when ${threads.titleAuto}
+          then ${messages.meta} #- '{threadStart,title}' else ${messages.meta} end`,
+      })
+      .from(threads)
+      .where(
+        and(
+          eq(threads.orgId, orgId),
+          eq(messages.orgId, orgId),
+          eq(messages.id, threads.rootMessageId),
+          isNull(messages.deletedAt),
+          or(
+            sql`${messages.meta}->'threadStart'->>'autoTitleSourceId' = ${id}`,
+            and(
+              eq(threads.titleAuto, true),
+              eq(threads.contextFirstMessageId, id),
+              sql`${messages.meta} ? 'threadStart' and not (${messages.meta}->'threadStart' ? 'autoTitleSourceId')`,
+              eq(messages.body, autoThreadTitle(readableBody(found.body, found.meta))),
+            ),
+          ),
+        ),
+      )
+      .returning({ id: messages.id, channelId: messages.channelId });
+    if (rangeRoots.length) {
+      await tx
+        .update(threads)
+        .set({ title: null, resolvedSuggestedAt: null })
+        .where(
+          and(
+            eq(threads.orgId, orgId),
+            eq(threads.titleAuto, true),
+            inArray(
+              threads.rootMessageId,
+              rangeRoots.map((root) => root.id),
+            ),
+          ),
+        );
+    }
 
     await tx
       .delete(schema.messagePins)
@@ -186,6 +248,7 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
 
     const refs = [
       { kind: "message", sourceId: id },
+      ...rangeRoots.map((root) => ({ kind: "message", sourceId: root.id })),
       ...files.map((sourceId) => ({ kind: "file", sourceId })),
       ...itemIds.map((sourceId) => ({ kind: "context_item", sourceId })),
     ];
@@ -216,10 +279,18 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
       channelId: found.channelId,
       details: { files: files.length },
     });
-    return { message: messageView(deleted), files, users };
+    return { message: messageView(deleted), files, users, rangeRoots };
   });
 
   await publishChannelEvent(pubsub, { type: "message.deleted", channelId: found.channelId, message: result.message });
+  for (const root of result.rangeRoots) {
+    await publishChannelEvent(pubsub, {
+      type: "thread.updated",
+      channelId: root.channelId,
+      threadId: root.id,
+      change: "context",
+    });
+  }
   // The app may still hold this conversation's last line even without an open channel subscription.
   await pubsub
     .publish(chatActivityTopic, {
