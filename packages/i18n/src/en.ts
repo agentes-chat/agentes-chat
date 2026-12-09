@@ -1365,7 +1365,7 @@ export const en = {
       fileLabel: "Files to import",
       folderLabel: "Folder to import",
       paste: "Or paste a GitHub link or the other app's reply",
-      pastePlaceholder: "https://github.com/… or the reply's JSON",
+      pastePlaceholder: "https://github.com/… or JSON",
       readPasted: "Read",
       privacy: "Read in your browser. Key and login files are never opened.",
       privacyLabel: "Privacy",
@@ -2991,22 +2991,23 @@ export const en = {
         /** A page to type a password or key that never goes through the chat. {{title}} is its name in the Vault. */
         secret: "Type {{title}} privately",
       },
-      /** In the page's bar: when it stops working. {{time}} is a time of day. */
-      closes: "Closes at {{time}}",
+      /** In the page's bar: when it stops working. {{when}} is "today 14:05", "tomorrow 09:00" or "Fri 10:00". */
+      closes: "Works until {{when}}",
       opening: "Opening the page",
-      /** The link is past its 10 minutes, or never was one. */
+      /** The link is past its time, its person lost what it shows, or it never was one. */
       gone: {
         title: "This link ran out",
-        lead: "A link opens once, within 10 minutes. Ask for a new one in the chat.",
+        lead: "Links to tasks work for 2 days, and links to a screen for 10 minutes. Ask for a new one in the chat.",
       },
+      /** A link of a kind that opens once, opened before. */
       opened: {
         title: "This link was already opened",
         lead: "A link opens once. Ask for a new one in the chat.",
       },
-      /** The page was open and its time ended. {{surface}} is the chat app's name. */
+      /** The page was open and its time ended, or its person lost what it shows. {{surface}} is the chat app's name. */
       closed: {
         title: "This page closed",
-        lead: "Ask for a new link in {{surface}}.",
+        lead: "Ask for a new one in {{surface}}.",
       },
       failed: {
         title: "This page didn't load",
@@ -3703,7 +3704,21 @@ export const en = {
       passed: "Didn't reply",
       reacted: "Reacted",
     },
-    failedShort: "Couldn't answer",
+    /** A failed run on the line under the message (`runFailureParts`): who, in the failure's color, then why. */
+    failedWho: "{{agent}} couldn't answer",
+    failedWhy: "{{agent}} couldn't answer:",
+    refusedWhy: "{{agent}} didn't answer:",
+    /** The reason in a few words where the line's action is the fix ("Change model", "Use an API key"). */
+    why: {
+      provider_model_unavailable: "model unavailable at {{provider}}",
+      model_unlisted: "OpenRouter no longer offers {{model}}",
+      empty_reply: "the AI ended without writing a reply",
+      empty_reply_limit: "the AI hit its output limit before replying",
+      account_missing: "the chosen account isn't on the computer anymore",
+      provider_no_credit: "no credit left at {{provider}}",
+      provider_invalid_key: "key refused by {{provider}}",
+      credential_unreadable: "the saved key can't be opened",
+    },
     popoverTitle: "Agents",
     /** The receipt popover's last line: when the message went out (touch screens have no hover time). */
     sentToday: "Sent today at {{time}}",
@@ -4058,7 +4073,23 @@ export const en = {
       each: "One by one",
     },
     /** Its "Abrir" card (`offer_open_page`): one of the app's screens. */
-    open: { open: "Open", web: "Open on the website", notAllowed: "You don't have access to this screen" },
+    open: {
+      open: "Open",
+      notAllowed: "You don't have access to this screen",
+      /**
+       * The card's button, which names where it goes. `screen`: the screen's name as the app shows it ("Vault",
+       * "Delete workspace"), in quotes so the sentence holds whatever the name's gender or case.
+       */
+      screen: "Open “{{screen}}”",
+      /** The same on the phone, for a screen only the website has. */
+      screenWeb: "Open “{{screen}}” on the website",
+      /** The button to an agent's page. `name`: the agent's. */
+      agent: "Open {{name}}'s page",
+      /** The button to a channel. `channel`: its name, without the `#`. */
+      channel: "Open #{{channel}}",
+      /** The card's line when the agent gave no reason, above the button. `agent`: the agent that posted it. */
+      suggests: "{{agent}} suggests you open this screen.",
+    },
     /** Its card of a change in the workspace (`workspace_action`): applied as whoever clicks, Undo on it after. */
     action: {
       title: "Change in the workspace",
@@ -5490,7 +5521,10 @@ export const en = {
     hidden: "Invisible",
     offline: "Offline",
     out: "Out of office",
-    /** An agent's face (ADR 0084 addendum of 2026-11-13): free, at work, or waiting on you. Never a person's. */
+    /**
+     * An agent's face (ADR 0084 addendum of 2026-11-13): free, at work, or waiting on you. Never a person's face, but
+     * `available` is also the line under the name of a person online who wrote none (§30).
+     */
     available: "Available",
     working: "Working",
     waiting: "Waiting for you",
@@ -6495,6 +6529,8 @@ export const en = {
     outcomeRefusedByYouCovering: "Refused by you, covering {{for}}",
     outcomeApprovedCoveringYou: "Approved by {{name}}, covering for you",
     outcomeRefusedCoveringYou: "Refused by {{name}}, covering for you",
+    /** Decided through an AI app (`/mcp`): the outcome, then the app's name. */
+    outcomeViaApp: "{{outcome}} through {{app}}",
     refusedByYou: "Refused by you · {{when}}",
     expiresIn: "Expires in {{time}}",
     expired: "Expired",
@@ -6551,6 +6587,8 @@ export const en = {
         send: "Send a message outside",
         draft: "Save a draft",
       },
+      /** A deletion whose call names what goes (a key, a file, a page). */
+      deleteNamed: "Delete {{target}}",
       vault_make_password: "Make a password",
       pg_query: "Query {{target}}",
       request_approval: {
@@ -8253,6 +8291,30 @@ export const en = {
     /** The one question about a change an agent didn't make on its own, over what changes, and its one button. */
     askChange: "Should I make this change?",
     makeChange: "Make the change",
+    /** A change in a conversation, in the agent's words (ADR 0092 §5): proposed, asked of the viewer, how it stands. */
+    line: {
+      proposedInstructions: "Proposed changing the instructions of <b>{{agentName}}</b>",
+      proposedRole: "Proposed changing the role of <b>{{agentName}}</b>",
+      proposedApps: "Proposed changing the apps of <b>{{agentName}}</b>",
+      proposedSettings: "Proposed changing the settings of <b>{{agentName}}</b>",
+      proposedContext: "Proposed changing what <b>every agent</b> knows",
+      proposedSkill: "Proposed fixing the skill <b>{{name}}</b>",
+      /** Changes of different kinds, for one or more agents. */
+      proposedChanges: "Proposed changes for <b>{{agentName}}</b>",
+      askInstructions: "Should I change the instructions of <b>{{agentName}}</b>?",
+      askRole: "Should I change the role of <b>{{agentName}}</b>?",
+      askApps: "Should I change the apps of <b>{{agentName}}</b>?",
+      askSettings: "Should I change the settings of <b>{{agentName}}</b>?",
+      askContext: "Should I change what <b>every agent</b> knows?",
+      askSkill: "Should I fix the skill <b>{{name}}</b>?",
+      askChanges: "Should I make the changes for <b>{{agentName}}</b>?",
+      askDelete: "Should I delete <b>{{agentName}}</b> for good?",
+      madeChanges: "Made changes for <b>{{agentName}}</b>",
+      /** Left out by the agent's review, and the review's why. */
+      leftOut: "Left out: {{why}}",
+      stale: "Stale: the text changed first",
+      staleAgent: "Stale: the agent changed first",
+    },
     /** A card whose rows ended apart. */
     appliedSome: "{{done}} of {{total}} applied",
     waitingAdmin: "Waiting for an admin",
@@ -12541,7 +12603,7 @@ export const en = {
       },
     },
     remove: {
-      title: "Remove the Jev key?",
+      title: "Delete the Jev key?",
       text: "Agents keep working without it.",
     },
   },
@@ -12593,17 +12655,30 @@ export const en = {
     detail: {
       limits: "Limits",
       noLimits: "No limits read yet.",
-      permissions: "Permissions",
       saved: "Permissions saved.",
       more: "More for {{name}}",
-      manage: "Manage",
-      manageLine: "Rename, sign in again, remove",
+      /** The detail's rows, each opening its page: the agents that think with it, then its use. */
+      agents: "Agents",
+      agentsNone: "None",
+      usage: "Usage",
+      /** An agent's line on the Agents page: its part of the window the limits split. */
+      shareWeek: "{{share}} of the week",
+      shareOf: "{{share}} of {{window}}",
+      /** An agent unchecked there: where it goes on Save, as when the account is removed. */
+      movesTo: "Moves to {{name}}",
+      movesOwn: "Moves to the computer's account",
+      movesApi: "Moves to the API key",
+      leaves: "Leaves this account",
+      cantMove: "You can't take this agent off",
+      saveChanges_one: "Save 1 change",
+      saveChanges_other: "Save {{count}} changes",
+      agentsSaved_one: "1 agent changed.",
+      agentsSaved_other: "{{count}} agents changed.",
+      manage: "Who manages it",
       manageHint: "Who may rename this account, sign in to it again, remove it and change these permissions.",
-      use: "Use in agents",
-      useLine: "Pick it in Who thinks",
+      use: "Who can put agents on it",
       useHint: "Whose agents may think with this account.",
-      reply: "Answer everyone",
-      replyLine: "Who agents on it talk to",
+      reply: "Whom its agents answer",
       replyHint: "Who an agent on this account answers besides its own owner.",
       claudeTerms: "Under Claude's terms a personal plan is one person's. Sharing it is a gray area.",
       pickRoles: "The people who hold these roles.",
@@ -12611,6 +12686,8 @@ export const en = {
       searchRoles: "Search roles",
       searchPeople: "Search people",
       nobody: "Nobody to pick.",
+      /** On a permission's page, beside the roles or people picked: pick them again. */
+      pickAgain: "Change",
     },
     modes: {
       owner: "Only you",
@@ -15062,7 +15139,6 @@ export const en = {
     rendering: "Drawing…",
     showDiagram: "Show diagram",
     htmlFrame: "Page: {{title}}",
-    htmlNote: "The page runs isolated, with no access to your account.",
     htmlFailed: "The page didn't open in this browser. Download it to open elsewhere.",
     htmlError: "The page hit an error: {{message}}",
     markdownSource: "Markdown text",
@@ -17991,10 +18067,13 @@ export const en = {
       mark: "Mark",
       markOff: "Stop marking: a click moves the file again",
       markOn: "Mark: a click comments on a point or an area",
+      markOffPage: "Stop marking: a click uses the page again",
+      markOnPage: "Mark: a click comments on an element of the page",
       hint: {
         image: "Click to mark a point or drag to mark an area",
         video: "Click the video to comment at this moment, or drag to mark an area",
         pdf: "Click a page to mark a point or drag to mark an area",
+        page: "Click an element of the page to comment on it",
       },
       line: {
         image_one: "{{count}} comment on the image",
@@ -18003,6 +18082,8 @@ export const en = {
         video_other: "{{count}} comments on the video",
         pdf_one: "{{count}} comment on the PDF",
         pdf_other: "{{count}} comments on the PDF",
+        page_one: "{{count}} comment on the page",
+        page_other: "{{count}} comments on the page",
       },
       /** The comments' column before the file has any: who can be called (`names`, "Ada, Atlas, or another agent"). */
       empty: {
@@ -18012,6 +18093,7 @@ export const en = {
           image: "Comment on the image or call {{names}} with @ to review it.",
           video: "Comment on the video or call {{names}} with @ to review it.",
           pdf: "Comment on the PDF or call {{names}} with @ to review it.",
+          page: "Comment on the page or call {{names}} with @ to review it.",
         },
         another: "another agent",
       },
@@ -18020,6 +18102,7 @@ export const en = {
         image: "Write about the image…",
         video: "Write about the video…",
         pdf: "Write about the PDF…",
+        page: "Write about the page…",
       },
     },
     zoom: {
@@ -20246,9 +20329,9 @@ export const en = {
       access: "Access",
       write: "Read and send tasks to agents",
       writeHelp: "Sends messages as you and reads the replies.",
-      manage: "Create and edit agents, routines and skills",
+      manage: "Everything you can do",
       manageHelp:
-        "Also creates agents, routines, skills and memories and writes wiki pages for you, with your permissions.",
+        "Also changes agents, routines, channels and settings for you, only where your own permissions allow.",
       read: "Read only",
       readHelp: "Sees agents, channels, wiki pages and replies, without sending anything.",
       can: "Can",
@@ -20256,10 +20339,10 @@ export const en = {
       canSend: "Send messages as you, marked via {{app}}.",
       canRead: "Read the replies and what agents are doing.",
       canManage:
-        "Create and edit agents, routines and skills as you, with a notice of what it creates. Write wiki pages and move them to the trash as you.",
+        "Make the changes you can make in agentes.chat, as you: agents, routines, channels, connectors and settings, each recorded with this app's name.",
       never: "Never",
-      neverApprove: "Approve agents' actions. Approvals stay with people in agentes.chat.",
-      neverSettings: "Change settings, members or permissions.",
+      neverApprove: "Decide an approval you couldn't decide yourself.",
+      neverSettings: "Change anything your own permissions don't allow.",
       neverHidden: "See what you can't see.",
       loopbackWarning:
         "Any program on this computer can receive this access. Continue only if you just started this in Claude Code or another app on this computer.",
@@ -20922,12 +21005,12 @@ export const en = {
     },
     saveKey: "Save key",
     rotate: "Replace the key",
-    rotateTitle: "Replace the key {{label}}",
+    rotateTitle: "Replace {{label}}",
     rotateHelp: "Agents using this key switch to the new one right away.",
     rotated: "Key replaced.",
     revoke: "Revoke",
     remove: "Delete",
-    removeTitle: "Delete the key {{label}}",
+    removeTitle: "Delete {{label}}?",
     removeText:
       "The key is gone for good. If an agent still uses it, the server refuses: change those agents' key first.",
     removeUnused: "The key is gone for good. No agent thinks with it.",
@@ -20995,7 +21078,7 @@ export const en = {
         },
         invalid: "GIPHY didn't accept this key. Copy it again from GIPHY Developers.",
         remove: {
-          title: "Remove the GIPHY key?",
+          title: "Delete the GIPHY key?",
           text: "GIFs leave the picker in every workspace on this server. Stickers stay.",
         },
         jev: "Agents send stickers on their own only with Jev.",
@@ -21655,6 +21738,8 @@ export const en = {
       /** On a card the consulted agent posted where the person asked. */
       helping: "helping {{name}}",
       see: "See conversation",
+      /** Over one exchange: everything the two agents said to each other from this conversation. */
+      whole: "See the whole conversation",
       /** The quote of another agent's answer at the top of the message that passes it on; opens the conversation. */
       relay: "{{name}}'s answer: {{excerpt}}. See the conversation",
     },
@@ -22246,10 +22331,7 @@ export const en = {
       usage_wait_anyway: "{{name}} asked me to answer anyway.",
       usage_paused: "{{agent}} paused this work · {{plan}} plan at {{percent}}% {{window}}",
       usage_paused_budget: "{{agent}} paused this work · monthly budget at {{percent}}%",
-      work_auto_moved:
-        "This will take a while, so I'll keep going in the background. I'll post updates here, the next one in about {{minutes}} min.",
-      /** The same once the work is over: its line says how it ended, so no promise is left (ADR 0121). */
-      work_auto_movedOver: "This will take a while, so I'll keep going in the background. I'll post updates here.",
+      work_auto_moved: "This will take a while, so I'll keep going in the background. I'll post updates here.",
       moved_on: "Continues in {{link}}",
       work_end_done: "Done ({{minutes}} min).",
       work_end_failed: "This background work didn't finish ({{minutes}} min).",
@@ -25375,6 +25457,13 @@ export const en = {
       later: "Not now",
     },
   },
+  /** Chat with us: the support chat a server may offer (`AuthConfig.supportChat`). */
+  supportChat: {
+    /** The row under the sidebar's list and its entry in the person's menu; also the chat panel's title. */
+    open: "Chat with us",
+    /** The chat's page or who the person is to it didn't load. Followed by "Try again". */
+    failed: "The chat didn't open",
+  },
   /** The feedback form behind the Beta mark (ADR 0160): what the person writes goes by email. */
   feedback: {
     /** The small label at the end of the Send feedback row. */
@@ -26116,6 +26205,7 @@ export const en = {
         image: "Image conversation",
         video: "Video conversation",
         pdf: "PDF conversation",
+        page: "Page conversation",
       },
       placeholder: {
         canvas: "Write about this canvas · use @ to call an agent",
@@ -26126,6 +26216,7 @@ export const en = {
         image: "Write about this image · use @ to call an agent",
         video: "Write about this video · use @ to call an agent",
         pdf: "Write about this PDF · use @ to call an agent",
+        page: "Write about this page · use @ to call an agent",
       },
       /** In the origin line: what was made. */
       this: {
@@ -26136,6 +26227,7 @@ export const en = {
         image: "this image",
         video: "this video",
         pdf: "this PDF",
+        page: "this page",
       },
       /** At the conversation's top: where the file was made. */
       origin: {
@@ -26160,9 +26252,11 @@ export const en = {
         imagePoint: "About point {{n}} of the image",
         videoAt: "About {{time}} of the video",
         pdfPage: "About page {{page}} of the PDF",
+        pageElement: "About element {{n}} of the page",
         image: "About the image",
         video: "About the video",
         pdf: "About the PDF",
+        page: "About the page",
       },
       /** A comment's line over its message: what it points at, short. */
       what: {
@@ -26170,6 +26264,8 @@ export const en = {
         point: "Point {{n}}",
         anArea: "An area",
         aPoint: "A point",
+        element: "Element {{n}}",
+        anElement: "An element",
         page: "Page {{page}}",
       },
       /** …and where. */
@@ -26177,6 +26273,7 @@ export const en = {
         image: "on the image",
         video: "on the video",
         pdf: "on the PDF",
+        page: "on the page",
       },
       drop: "Don't send the selection",
       /** The line over a message about part of a file. */

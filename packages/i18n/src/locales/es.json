@@ -1295,7 +1295,7 @@
       "fileLabel": "Archivos para importar",
       "folderLabel": "Carpeta para importar",
       "paste": "O pega un enlace de GitHub o la respuesta de la otra app",
-      "pastePlaceholder": "https://github.com/… o el JSON de la respuesta",
+      "pastePlaceholder": "https://github.com/… o JSON",
       "readPasted": "Leer",
       "privacy": "Se lee en tu navegador. Los archivos de claves y de inicio de sesión nunca se abren.",
       "privacyLabel": "Privacidad",
@@ -2799,11 +2799,11 @@
         "plan": "Plan de {{org}}",
         "secret": "Escribe {{title}} en privado"
       },
-      "closes": "Se cierra a las {{time}}",
+      "closes": "Funciona hasta {{when}}",
       "opening": "Abriendo la página",
       "gone": {
         "title": "Este enlace caducó",
-        "lead": "Un enlace se abre una vez, en un máximo de 10 minutos. Pide uno nuevo en el chat."
+        "lead": "Los enlaces a tareas funcionan 2 días, y los de una pantalla 10 minutos. Pide uno nuevo en el chat."
       },
       "opened": {
         "title": "Este enlace ya se abrió",
@@ -3459,7 +3459,19 @@
       "passed": "No respondió",
       "reacted": "Reaccionó"
     },
-    "failedShort": "No pudo responder",
+    "failedWho": "{{agent}} no pudo responder",
+    "failedWhy": "{{agent}} no pudo responder:",
+    "refusedWhy": "{{agent}} no respondió:",
+    "why": {
+      "provider_model_unavailable": "modelo no disponible en {{provider}}",
+      "model_unlisted": "OpenRouter ya no ofrece {{model}}",
+      "empty_reply": "la IA terminó sin escribir una respuesta",
+      "empty_reply_limit": "la IA llegó a su límite de salida antes de responder",
+      "account_missing": "la cuenta elegida ya no está en la computadora",
+      "provider_no_credit": "sin crédito en {{provider}}",
+      "provider_invalid_key": "clave rechazada por {{provider}}",
+      "credential_unreadable": "la clave guardada no se puede abrir"
+    },
     "popoverTitle": "Agentes",
     "sentToday": "Enviado hoy a las {{time}}",
     "sentYesterday": "Enviado ayer a las {{time}}",
@@ -3753,8 +3765,12 @@
     },
     "open": {
       "open": "Abrir",
-      "web": "Abrir en el sitio",
-      "notAllowed": "No tienes acceso a esta pantalla"
+      "notAllowed": "No tienes acceso a esta pantalla",
+      "screen": "Abrir “{{screen}}”",
+      "screenWeb": "Abrir “{{screen}}” en el sitio",
+      "agent": "Abrir la página de {{name}}",
+      "channel": "Abrir #{{channel}}",
+      "suggests": "{{agent}} te sugiere abrir esta pantalla."
     },
     "action": {
       "title": "Cambio en el espacio de trabajo",
@@ -5967,6 +5983,7 @@
     "outcomeRefusedByYouCovering": "Rechazado por ti, en lugar de {{for}}",
     "outcomeApprovedCoveringYou": "Aprobado por {{name}}, en tu lugar",
     "outcomeRefusedCoveringYou": "Rechazado por {{name}}, en tu lugar",
+    "outcomeViaApp": "{{outcome}} a través de {{app}}",
     "refusedByYou": "Rechazado por ti · {{when}}",
     "expiresIn": "Vence en {{time}}",
     "expired": "Vencida",
@@ -6022,6 +6039,7 @@
         "send": "Enviar un mensaje hacia afuera",
         "draft": "Guardar un borrador"
       },
+      "deleteNamed": "Borrar {{target}}",
       "vault_make_password": "Crear una contraseña",
       "pg_query": "Consultar {{target}}",
       "request_approval": {
@@ -7644,6 +7662,27 @@
     "undo": "Deshacer",
     "askChange": "¿Hago este cambio?",
     "makeChange": "Hacer el cambio",
+    "line": {
+      "proposedInstructions": "Propuse cambiar las instrucciones de <b>{{agentName}}</b>",
+      "proposedRole": "Propuse cambiar el rol de <b>{{agentName}}</b>",
+      "proposedApps": "Propuse cambiar las apps de <b>{{agentName}}</b>",
+      "proposedSettings": "Propuse cambiar la configuración de <b>{{agentName}}</b>",
+      "proposedContext": "Propuse cambiar lo que saben <b>todos los agentes</b>",
+      "proposedSkill": "Propuse corregir la habilidad <b>{{name}}</b>",
+      "proposedChanges": "Propuse cambios para <b>{{agentName}}</b>",
+      "askInstructions": "¿Cambio las instrucciones de <b>{{agentName}}</b>?",
+      "askRole": "¿Cambio el rol de <b>{{agentName}}</b>?",
+      "askApps": "¿Cambio las apps de <b>{{agentName}}</b>?",
+      "askSettings": "¿Cambio la configuración de <b>{{agentName}}</b>?",
+      "askContext": "¿Cambio lo que saben <b>todos los agentes</b>?",
+      "askSkill": "¿Corrijo la habilidad <b>{{name}}</b>?",
+      "askChanges": "¿Hago los cambios para <b>{{agentName}}</b>?",
+      "askDelete": "¿Elimino a <b>{{agentName}}</b> para siempre?",
+      "madeChanges": "Hice cambios para <b>{{agentName}}</b>",
+      "leftOut": "Descartado: {{why}}",
+      "stale": "Desactualizada: el texto cambió antes",
+      "staleAgent": "Desactualizada: el agente cambió antes"
+    },
     "appliedSome": "{{done}} de {{total}} aplicadas",
     "waitingAdmin": "Esperando a un admin",
     "stale": "Desactualizada",
@@ -12119,7 +12158,7 @@
       }
     },
     "remove": {
-      "title": "¿Quitar la clave de Jev?",
+      "title": "¿Borrar la clave de Jev?",
       "text": "Los agentes siguen trabajando sin ella."
     }
   },
@@ -12168,24 +12207,37 @@
     "detail": {
       "limits": "Límites",
       "noLimits": "Aún no se leyeron los límites.",
-      "permissions": "Permisos",
       "saved": "Permisos guardados.",
       "more": "Más sobre {{name}}",
-      "manage": "Gestionar",
-      "manageLine": "Renombrar, volver a entrar, eliminar",
+      "agents": "Agentes",
+      "agentsNone": "Ninguno",
+      "usage": "Uso",
+      "shareWeek": "{{share}} de la semana",
+      "shareOf": "{{share}} en {{window}}",
+      "movesTo": "Pasa a {{name}}",
+      "movesOwn": "Pasa a la cuenta de la computadora",
+      "movesApi": "Pasa a la clave de API",
+      "leaves": "Sale de esta cuenta",
+      "cantMove": "No puedes quitar este agente",
+      "saveChanges_one": "Guardar {{count}} cambio",
+      "saveChanges_many": "Guardar {{count}} cambios",
+      "saveChanges_other": "Guardar {{count}} cambios",
+      "agentsSaved_one": "{{count}} agente cambió.",
+      "agentsSaved_many": "{{count}} agentes cambiaron.",
+      "agentsSaved_other": "{{count}} agentes cambiaron.",
+      "manage": "Quién la gestiona",
       "manageHint": "Quién puede renombrar esta cuenta, volver a entrar, eliminarla y cambiar estos permisos.",
-      "use": "Usar en agentes",
-      "useLine": "Elegirla en Quién piensa",
+      "use": "Quién puede poner agentes",
       "useHint": "De quién son los agentes que pueden pensar con esta cuenta.",
-      "reply": "Atender a todos",
-      "replyLine": "Con quién hablan los agentes",
+      "reply": "A quién atienden sus agentes",
       "replyHint": "A quién atiende un agente en esta cuenta además de su propio dueño.",
       "claudeTerms": "Según los términos de Claude, un plan personal es de una persona. Compartirlo es una zona gris.",
       "pickRoles": "Las personas con estos roles.",
       "pickPeople": "Además del dueño de la cuenta.",
       "searchRoles": "Buscar roles",
       "searchPeople": "Buscar personas",
-      "nobody": "No hay nadie para elegir."
+      "nobody": "No hay nadie para elegir.",
+      "pickAgain": "Cambiar"
     },
     "modes": {
       "owner": "Solo tú",
@@ -14498,7 +14550,6 @@
     "rendering": "Dibujando…",
     "showDiagram": "Mostrar diagrama",
     "htmlFrame": "Página: {{title}}",
-    "htmlNote": "La página se ejecuta aislada, sin acceso a tu cuenta.",
     "htmlFailed": "La página no se abrió en este navegador. Descárgala para abrirla en otro lugar.",
     "htmlError": "La página tuvo un error: {{message}}",
     "markdownSource": "Texto Markdown"
@@ -17605,10 +17656,13 @@
       "mark": "Marcar",
       "markOff": "Dejar de marcar: el clic vuelve a mover el archivo",
       "markOn": "Marcar: el clic comenta un punto o un área",
+      "markOffPage": "Dejar de marcar: el clic vuelve a usar la página",
+      "markOnPage": "Marcar: el clic comenta un elemento de la página",
       "hint": {
         "image": "Haz clic para marcar un punto o arrastra para marcar un área",
         "video": "Haz clic en el video para comentar este momento, o arrastra para marcar un área",
-        "pdf": "Haz clic en una página para marcar un punto o arrastra para marcar un área"
+        "pdf": "Haz clic en una página para marcar un punto o arrastra para marcar un área",
+        "page": "Haz clic en un elemento de la página para comentarlo"
       },
       "line": {
         "image_one": "{{count}} comentario en la imagen",
@@ -17619,7 +17673,10 @@
         "video_other": "{{count}} comentarios en el video",
         "pdf_one": "{{count}} comentario en el PDF",
         "pdf_many": "{{count}} comentarios en el PDF",
-        "pdf_other": "{{count}} comentarios en el PDF"
+        "pdf_other": "{{count}} comentarios en el PDF",
+        "page_one": "{{count}} comentario en la página",
+        "page_many": "{{count}} comentarios en la página",
+        "page_other": "{{count}} comentarios en la página"
       },
       "empty": {
         "title": "Aún no hay comentarios",
@@ -17627,14 +17684,16 @@
         "ask": {
           "image": "Comenta la imagen o llama a {{names}} con @ para revisarla.",
           "video": "Comenta el video o llama a {{names}} con @ para revisarlo.",
-          "pdf": "Comenta el PDF o llama a {{names}} con @ para revisarlo."
+          "pdf": "Comenta el PDF o llama a {{names}} con @ para revisarlo.",
+          "page": "Comenta la página o llama a {{names}} con @ para revisarla."
         },
         "another": "otro agente"
       },
       "write": {
         "image": "Escribe sobre la imagen…",
         "video": "Escribe sobre el video…",
-        "pdf": "Escribe sobre el PDF…"
+        "pdf": "Escribe sobre el PDF…",
+        "page": "Escribe sobre la página…"
       }
     },
     "zoom": {
@@ -19615,18 +19674,18 @@
       "access": "Acceso",
       "write": "Leer y enviar tareas a los agentes",
       "writeHelp": "Envía mensajes en tu nombre y lee las respuestas.",
-      "manage": "Crear y editar agentes, rutinas y habilidades",
-      "manageHelp": "También crea agentes, rutinas, habilidades y recuerdos y escribe páginas de la wiki por ti, con tus permisos.",
+      "manage": "Todo lo que puedes hacer",
+      "manageHelp": "También cambia agentes, rutinas, canales y configuración por ti, solo donde tus permisos lo permiten.",
       "read": "Solo lectura",
       "readHelp": "Ve agentes, canales, páginas de la wiki y respuestas, sin enviar nada.",
       "can": "Puede",
       "canSee": "Ver los agentes, canales y páginas de la wiki que tú ves.",
       "canSend": "Enviar mensajes en tu nombre, marcados con via {{app}}.",
       "canRead": "Leer las respuestas y lo que están haciendo los agentes.",
-      "canManage": "Crear y editar agentes, rutinas y habilidades en tu nombre, con un aviso de lo que crea. Escribir páginas de la wiki y enviarlas a la papelera en tu nombre.",
+      "canManage": "Hacer en tu nombre los cambios que puedes hacer en agentes.chat: agentes, rutinas, canales, conectores y configuración, cada uno registrado con el nombre de esta app.",
       "never": "Nunca",
-      "neverApprove": "Aprobar acciones de los agentes. Las aprobaciones quedan en manos de las personas en agentes.chat.",
-      "neverSettings": "Cambiar la configuración, los miembros o los permisos.",
+      "neverApprove": "Decidir una aprobación que tú no podrías decidir.",
+      "neverSettings": "Cambiar algo que tus permisos no permiten.",
       "neverHidden": "Ver lo que tú no puedes ver.",
       "loopbackWarning": "Cualquier programa de esta computadora puede recibir este acceso. Continúa solo si acabas de iniciar esto en Claude Code o en otra app de esta computadora.",
       "startedNow": "Continúa solo si acabas de iniciar esta conexión.",
@@ -20237,12 +20296,12 @@
     },
     "saveKey": "Guardar clave",
     "rotate": "Reemplazar la clave",
-    "rotateTitle": "Reemplazar la clave {{label}}",
+    "rotateTitle": "Reemplazar {{label}}",
     "rotateHelp": "Los agentes que usan esta clave pasan a la nueva enseguida.",
     "rotated": "Clave reemplazada.",
     "revoke": "Revocar",
     "remove": "Borrar",
-    "removeTitle": "Borrar la clave {{label}}",
+    "removeTitle": "¿Borrar {{label}}?",
     "removeText": "La clave se borra para siempre. Si un agente todavía la usa, el servidor lo rechaza: primero cambia la clave de esos agentes.",
     "removeUnused": "La clave desaparece para siempre. Ningún agente piensa con ella.",
     "removeUsedOther_one": "{{agents}} piensa con esta clave. Sin ella, pasa a otra clave o pide una IA si ninguna sirve para su modelo.",
@@ -20323,7 +20382,7 @@
         },
         "invalid": "GIPHY no aceptó esta clave. Cópiala de nuevo desde GIPHY Developers.",
         "remove": {
-          "title": "¿Quitar la clave de GIPHY?",
+          "title": "¿Borrar la clave de GIPHY?",
           "text": "Los GIFs salen del selector en todos los espacios de trabajo de este servidor. Los stickers se quedan."
         },
         "jev": "Los agentes envían stickers por su cuenta solo con Jev.",
@@ -20918,6 +20977,7 @@
       "missing": "Esta conversación ya no está aquí.",
       "helping": "ayudando a {{name}}",
       "see": "Ver conversación",
+      "whole": "Ver la conversación completa",
       "relay": "Respuesta de {{name}}: {{excerpt}}. Ver la conversación"
     },
     "unshown": "Este mensaje no se pudo mostrar",
@@ -21419,8 +21479,7 @@
       "usage_wait_anyway": "{{name}} me pidió que respondiera de todos modos.",
       "usage_paused": "{{agent}} pausó este trabajo · plan {{plan}} al {{percent}}% {{window}}",
       "usage_paused_budget": "{{agent}} pausó este trabajo · presupuesto mensual al {{percent}}%",
-      "work_auto_moved": "Esto va a tardar, así que sigo en segundo plano. Publicaré novedades aquí, la próxima en unos {{minutes}} min.",
-      "work_auto_movedOver": "Esto va a tardar, así que sigo en segundo plano. Publicaré novedades aquí.",
+      "work_auto_moved": "Esto va a tardar, así que sigo en segundo plano. Publicaré novedades aquí.",
       "moved_on": "Continúa en {{link}}",
       "work_end_done": "Listo ({{minutes}} min).",
       "work_end_failed": "Este trabajo en segundo plano no terminó ({{minutes}} min).",
@@ -24373,6 +24432,10 @@
       "later": "Ahora no"
     }
   },
+  "supportChat": {
+    "open": "Chatea con nosotros",
+    "failed": "El chat no se abrió"
+  },
   "feedback": {
     "mark": "Beta",
     "open": "Enviar feedback",
@@ -25055,7 +25118,8 @@
         "file": "Conversación del archivo",
         "image": "Conversación de la imagen",
         "video": "Conversación del video",
-        "pdf": "Conversación del PDF"
+        "pdf": "Conversación del PDF",
+        "page": "Conversación de la página"
       },
       "placeholder": {
         "canvas": "Escribe sobre esta pizarra · usa @ para llamar a un agente",
@@ -25065,7 +25129,8 @@
         "file": "Escribe sobre este archivo · usa @ para llamar a un agente",
         "image": "Escribe sobre esta imagen · usa @ para llamar a un agente",
         "video": "Escribe sobre este video · usa @ para llamar a un agente",
-        "pdf": "Escribe sobre este PDF · usa @ para llamar a un agente"
+        "pdf": "Escribe sobre este PDF · usa @ para llamar a un agente",
+        "page": "Escribe sobre esta página · usa @ para llamar a un agente"
       },
       "this": {
         "canvas": "esta pizarra",
@@ -25074,7 +25139,8 @@
         "document": "este documento",
         "image": "esta imagen",
         "video": "este video",
-        "pdf": "este PDF"
+        "pdf": "este PDF",
+        "page": "esta página"
       },
       "origin": {
         "from": "<0>{{name}}</0> creó {{what}} desde la <1>{{place}}</1>",
@@ -25094,21 +25160,26 @@
         "imagePoint": "Sobre el punto {{n}} de la imagen",
         "videoAt": "Sobre el minuto {{time}} del video",
         "pdfPage": "Sobre la página {{page}} del PDF",
+        "pageElement": "Sobre el elemento {{n}} de la página",
         "image": "Sobre la imagen",
         "video": "Sobre el video",
-        "pdf": "Sobre el PDF"
+        "pdf": "Sobre el PDF",
+        "page": "Sobre la página"
       },
       "what": {
         "area": "Área {{n}}",
         "point": "Punto {{n}}",
         "anArea": "Un área",
         "aPoint": "Un punto",
+        "element": "Elemento {{n}}",
+        "anElement": "Un elemento",
         "page": "Página {{page}}"
       },
       "where": {
         "image": "en la imagen",
         "video": "en el video",
-        "pdf": "en el PDF"
+        "pdf": "en el PDF",
+        "page": "en la página"
       },
       "drop": "No enviar la selección",
       "aboutLine": "Mostrar {{what}} ({{where}}) en el archivo",

@@ -1225,7 +1225,7 @@
       "fileLabel": "File untuk diimpor",
       "folderLabel": "Folder untuk diimpor",
       "paste": "Atau tempel tautan GitHub atau balasan dari aplikasi lain",
-      "pastePlaceholder": "https://github.com/… atau JSON balasannya",
+      "pastePlaceholder": "https://github.com/… atau JSON",
       "readPasted": "Baca",
       "privacy": "Dibaca di browsermu. File kunci dan login tidak pernah dibuka.",
       "privacyLabel": "Privasi",
@@ -2615,11 +2615,11 @@
         "plan": "Paket untuk {{org}}",
         "secret": "Ketik {{title}} secara pribadi"
       },
-      "closes": "Ditutup pukul {{time}}",
+      "closes": "Berlaku sampai {{when}}",
       "opening": "Membuka halaman",
       "gone": {
         "title": "Tautan ini sudah kedaluwarsa",
-        "lead": "Tautan hanya bisa dibuka sekali, dalam 10 menit. Minta yang baru di chat."
+        "lead": "Tautan ke tugas berlaku 2 hari, dan tautan ke layar 10 menit. Minta yang baru di chat."
       },
       "opened": {
         "title": "Tautan ini sudah pernah dibuka",
@@ -3186,7 +3186,19 @@
       "passed": "Tidak menjawab",
       "reacted": "Bereaksi"
     },
-    "failedShort": "Tidak bisa menjawab",
+    "failedWho": "{{agent}} tidak bisa menjawab",
+    "failedWhy": "{{agent}} tidak bisa menjawab:",
+    "refusedWhy": "{{agent}} tidak menjawab:",
+    "why": {
+      "provider_model_unavailable": "model tidak tersedia di {{provider}}",
+      "model_unlisted": "OpenRouter tidak lagi menyediakan {{model}}",
+      "empty_reply": "AI selesai tanpa menulis jawaban",
+      "empty_reply_limit": "AI mencapai batas output sebelum menjawab",
+      "account_missing": "akun yang dipilih sudah tidak ada di komputer",
+      "provider_no_credit": "kredit di {{provider}} habis",
+      "provider_invalid_key": "kunci ditolak oleh {{provider}}",
+      "credential_unreadable": "kunci yang tersimpan tidak bisa dibuka"
+    },
     "popoverTitle": "Agen",
     "sentToday": "Dikirim hari ini pukul {{time}}",
     "sentYesterday": "Dikirim kemarin pukul {{time}}",
@@ -3466,8 +3478,12 @@
     },
     "open": {
       "open": "Buka",
-      "web": "Buka di situs",
-      "notAllowed": "Kamu tidak punya akses ke layar ini"
+      "notAllowed": "Kamu tidak punya akses ke layar ini",
+      "screen": "Buka “{{screen}}”",
+      "screenWeb": "Buka “{{screen}}” di situs",
+      "agent": "Buka halaman {{name}}",
+      "channel": "Buka #{{channel}}",
+      "suggests": "{{agent}} menyarankan kamu membuka layar ini."
     },
     "action": {
       "title": "Perubahan di ruang kerja",
@@ -5572,6 +5588,7 @@
     "outcomeRefusedByYouCovering": "Ditolak olehmu, menggantikan {{for}}",
     "outcomeApprovedCoveringYou": "Disetujui oleh {{name}}, menggantikanmu",
     "outcomeRefusedCoveringYou": "Ditolak oleh {{name}}, menggantikanmu",
+    "outcomeViaApp": "{{outcome}} melalui {{app}}",
     "refusedByYou": "Ditolak olehmu · {{when}}",
     "expiresIn": "Kedaluwarsa dalam {{time}}",
     "expired": "Kedaluwarsa",
@@ -5625,6 +5642,7 @@
         "send": "Mengirim pesan ke luar",
         "draft": "Menyimpan draf"
       },
+      "deleteNamed": "Hapus {{target}}",
       "vault_make_password": "Buat kata sandi",
       "pg_query": "Kueri {{target}}",
       "request_approval": {
@@ -7130,6 +7148,27 @@
     "undo": "Urungkan",
     "askChange": "Saya lakukan perubahan ini?",
     "makeChange": "Lakukan perubahan",
+    "line": {
+      "proposedInstructions": "Mengusulkan perubahan instruksi <b>{{agentName}}</b>",
+      "proposedRole": "Mengusulkan perubahan peran <b>{{agentName}}</b>",
+      "proposedApps": "Mengusulkan perubahan aplikasi <b>{{agentName}}</b>",
+      "proposedSettings": "Mengusulkan perubahan pengaturan <b>{{agentName}}</b>",
+      "proposedContext": "Mengusulkan perubahan pada apa yang diketahui <b>semua agen</b>",
+      "proposedSkill": "Mengusulkan perbaikan skill <b>{{name}}</b>",
+      "proposedChanges": "Mengusulkan perubahan untuk <b>{{agentName}}</b>",
+      "askInstructions": "Saya ubah instruksi <b>{{agentName}}</b>?",
+      "askRole": "Saya ubah peran <b>{{agentName}}</b>?",
+      "askApps": "Saya ubah aplikasi <b>{{agentName}}</b>?",
+      "askSettings": "Saya ubah pengaturan <b>{{agentName}}</b>?",
+      "askContext": "Saya ubah apa yang diketahui <b>semua agen</b>?",
+      "askSkill": "Saya perbaiki skill <b>{{name}}</b>?",
+      "askChanges": "Saya lakukan perubahan untuk <b>{{agentName}}</b>?",
+      "askDelete": "Saya hapus <b>{{agentName}}</b> untuk selamanya?",
+      "madeChanges": "Membuat perubahan untuk <b>{{agentName}}</b>",
+      "leftOut": "Tidak diterapkan: {{why}}",
+      "stale": "Kedaluwarsa: teksnya berubah lebih dulu",
+      "staleAgent": "Kedaluwarsa: agennya berubah lebih dulu"
+    },
     "appliedSome": "{{done}} dari {{total}} diterapkan",
     "waitingAdmin": "Menunggu admin",
     "stale": "Kedaluwarsa",
@@ -11351,24 +11390,33 @@
     "detail": {
       "limits": "Batas",
       "noLimits": "Batas belum terbaca.",
-      "permissions": "Izin",
       "saved": "Izin disimpan.",
       "more": "Lainnya untuk {{name}}",
-      "manage": "Kelola",
-      "manageLine": "Ganti nama, masuk lagi, hapus",
+      "agents": "Agen",
+      "agentsNone": "Tidak ada",
+      "usage": "Penggunaan",
+      "shareWeek": "{{share}} dari minggu ini",
+      "shareOf": "{{share}} dari {{window}}",
+      "movesTo": "Pindah ke {{name}}",
+      "movesOwn": "Pindah ke akun komputer",
+      "movesApi": "Pindah ke kunci API",
+      "leaves": "Keluar dari akun ini",
+      "cantMove": "Kamu tidak bisa mengeluarkan agen ini",
+      "saveChanges_other": "Simpan {{count}} perubahan",
+      "agentsSaved_other": "{{count}} agen berubah.",
+      "manage": "Siapa yang mengelola",
       "manageHint": "Siapa yang boleh mengganti nama akun ini, masuk lagi, menghapusnya, dan mengubah izin ini.",
-      "use": "Pakai di agen",
-      "useLine": "Pilih di Siapa yang berpikir",
+      "use": "Siapa yang bisa memasang agen",
       "useHint": "Agen milik siapa yang boleh berpikir dengan akun ini.",
-      "reply": "Layani semua",
-      "replyLine": "Dengan siapa agen berbicara",
+      "reply": "Siapa yang dilayani agennya",
       "replyHint": "Siapa yang dilayani agen di akun ini selain pemiliknya sendiri.",
       "claudeTerms": "Menurut ketentuan Claude, paket pribadi milik satu orang. Membaginya adalah wilayah abu-abu.",
       "pickRoles": "Orang yang memegang peran ini.",
       "pickPeople": "Selain pemilik akun.",
       "searchRoles": "Cari peran",
       "searchPeople": "Cari orang",
-      "nobody": "Tidak ada yang bisa dipilih."
+      "nobody": "Tidak ada yang bisa dipilih.",
+      "pickAgain": "Ubah"
     },
     "modes": {
       "owner": "Hanya kamu",
@@ -13532,7 +13580,6 @@
     "rendering": "Menggambar…",
     "showDiagram": "Tampilkan diagram",
     "htmlFrame": "Halaman: {{title}}",
-    "htmlNote": "Halaman ini berjalan terisolasi, tanpa akses ke akunmu.",
     "htmlFailed": "Halaman tidak terbuka di browser ini. Unduh untuk membukanya di tempat lain.",
     "htmlError": "Halaman mengalami error: {{message}}",
     "markdownSource": "Teks Markdown"
@@ -16517,15 +16564,19 @@
       "mark": "Tandai",
       "markOff": "Berhenti menandai: klik kembali menggerakkan file",
       "markOn": "Tandai: klik mengomentari satu titik atau satu area",
+      "markOffPage": "Berhenti menandai: klik kembali memakai halaman",
+      "markOnPage": "Tandai: klik mengomentari satu elemen halaman",
       "hint": {
         "image": "Klik untuk menandai titik atau seret untuk menandai bagian",
         "video": "Klik video untuk berkomentar di momen ini, atau seret untuk menandai bagian",
-        "pdf": "Klik halaman untuk menandai titik atau seret untuk menandai bagian"
+        "pdf": "Klik halaman untuk menandai titik atau seret untuk menandai bagian",
+        "page": "Klik elemen halaman untuk mengomentarinya"
       },
       "line": {
         "image_other": "{{count}} komentar di gambar",
         "video_other": "{{count}} komentar di video",
-        "pdf_other": "{{count}} komentar di PDF"
+        "pdf_other": "{{count}} komentar di PDF",
+        "page_other": "{{count}} komentar di halaman"
       },
       "empty": {
         "title": "Belum ada komentar",
@@ -16533,14 +16584,16 @@
         "ask": {
           "image": "Komentari gambar ini atau panggil {{names}} dengan @ untuk meninjaunya.",
           "video": "Komentari video ini atau panggil {{names}} dengan @ untuk meninjaunya.",
-          "pdf": "Komentari PDF ini atau panggil {{names}} dengan @ untuk meninjaunya."
+          "pdf": "Komentari PDF ini atau panggil {{names}} dengan @ untuk meninjaunya.",
+          "page": "Komentari halaman ini atau panggil {{names}} dengan @ untuk meninjaunya."
         },
         "another": "agen lain"
       },
       "write": {
         "image": "Tulis tentang gambar…",
         "video": "Tulis tentang video…",
-        "pdf": "Tulis tentang PDF…"
+        "pdf": "Tulis tentang PDF…",
+        "page": "Tulis tentang halaman…"
       }
     },
     "zoom": {
@@ -18473,18 +18526,18 @@
       "access": "Akses",
       "write": "Membaca dan mengirim tugas ke agen",
       "writeHelp": "Mengirim pesan atas namamu dan membaca balasannya.",
-      "manage": "Membuat dan mengedit agen, rutinitas, dan skill",
-      "manageHelp": "Juga membuat agen, rutinitas, skill, dan memori serta menulis halaman wiki untukmu, dengan izinmu.",
+      "manage": "Semua yang bisa kamu lakukan",
+      "manageHelp": "Juga mengubah agen, rutinitas, kanal, dan pengaturan untukmu, hanya di mana izinmu mengizinkan.",
       "read": "Hanya baca",
       "readHelp": "Melihat agen, kanal, halaman wiki, dan balasan, tanpa mengirim apa pun.",
       "can": "Bisa",
       "canSee": "Melihat agen, kanal, dan halaman wiki yang kamu lihat.",
       "canSend": "Mengirim pesan atas namamu, ditandai via {{app}}.",
       "canRead": "Membaca balasan dan apa yang sedang dikerjakan agen.",
-      "canManage": "Membuat dan mengedit agen, rutinitas, dan skill atas namamu, dengan pemberitahuan tentang apa yang dibuatnya. Menulis halaman wiki dan memindahkannya ke tempat sampah atas namamu.",
+      "canManage": "Membuat perubahan yang bisa kamu buat di agentes.chat atas namamu: agen, rutinitas, kanal, konektor, dan pengaturan, masing-masing dicatat dengan nama aplikasi ini.",
       "never": "Tidak pernah",
-      "neverApprove": "Menyetujui tindakan agen. Persetujuan tetap di tangan orang di agentes.chat.",
-      "neverSettings": "Mengubah pengaturan, anggota, atau izin.",
+      "neverApprove": "Memutuskan persetujuan yang tidak bisa kamu putuskan sendiri.",
+      "neverSettings": "Mengubah apa pun yang tidak diizinkan oleh izinmu.",
       "neverHidden": "Melihat yang tidak bisa kamu lihat.",
       "loopbackWarning": "Program apa pun di komputer ini bisa menerima akses ini. Lanjutkan hanya jika kamu baru saja memulainya di Claude Code atau aplikasi lain di komputer ini.",
       "startedNow": "Lanjutkan hanya jika kamu baru saja memulai koneksi ini.",
@@ -19079,12 +19132,12 @@
     },
     "saveKey": "Simpan kunci",
     "rotate": "Ganti kunci",
-    "rotateTitle": "Ganti kunci {{label}}",
+    "rotateTitle": "Ganti {{label}}",
     "rotateHelp": "Agen yang memakai kunci ini langsung beralih ke kunci baru.",
     "rotated": "Kunci diganti.",
     "revoke": "Cabut",
     "remove": "Hapus",
-    "removeTitle": "Hapus kunci {{label}}",
+    "removeTitle": "Hapus {{label}}?",
     "removeText": "Kunci ini hilang selamanya. Kalau masih ada agen yang memakainya, server akan menolak: ganti dulu kunci agen-agen itu.",
     "removeUnused": "Kunci hilang untuk selamanya. Tidak ada agen yang berpikir dengannya.",
     "removeUsedOther_other": "{{agents}} berpikir dengan kunci ini. Setelah kunci hilang, mereka pindah ke kunci lain, atau meminta AI jika tidak ada yang cocok dengan modelnya.",
@@ -19728,6 +19781,7 @@
       "missing": "Percakapan ini sudah tidak ada di sini.",
       "helping": "membantu {{name}}",
       "see": "Lihat percakapan",
+      "whole": "Lihat seluruh percakapan",
       "relay": "Jawaban {{name}}: {{excerpt}}. Lihat percakapan"
     },
     "unshown": "Pesan ini tidak bisa ditampilkan",
@@ -20219,8 +20273,7 @@
       "usage_wait_anyway": "{{name}} memintaku tetap menjawab.",
       "usage_paused": "{{agent}} menjeda pekerjaan ini · paket {{plan}} di {{percent}}% {{window}}",
       "usage_paused_budget": "{{agent}} menjeda pekerjaan ini · anggaran bulanan di {{percent}}%",
-      "work_auto_moved": "Ini akan makan waktu, jadi aku lanjutkan di latar belakang. Aku akan memposting kabar di sini, berikutnya sekitar {{minutes}} menit lagi.",
-      "work_auto_movedOver": "Ini akan makan waktu, jadi aku lanjutkan di latar belakang. Aku akan memposting kabar di sini.",
+      "work_auto_moved": "Ini akan makan waktu, jadi aku lanjutkan di latar belakang. Aku akan memposting kabar di sini.",
       "moved_on": "Berlanjut di {{link}}",
       "work_end_done": "Selesai ({{minutes}} menit).",
       "work_end_failed": "Pekerjaan latar belakang ini tidak selesai ({{minutes}} menit).",
@@ -23078,6 +23131,10 @@
       "later": "Nanti saja"
     }
   },
+  "supportChat": {
+    "open": "Chat dengan kami",
+    "failed": "Chat tidak terbuka"
+  },
   "feedback": {
     "mark": "Beta",
     "open": "Kirim masukan",
@@ -23748,7 +23805,8 @@
         "file": "Percakapan file",
         "image": "Percakapan gambar",
         "video": "Percakapan video",
-        "pdf": "Percakapan PDF"
+        "pdf": "Percakapan PDF",
+        "page": "Percakapan halaman"
       },
       "placeholder": {
         "canvas": "Tulis tentang kanvas ini · pakai @ untuk memanggil agen",
@@ -23758,7 +23816,8 @@
         "file": "Tulis tentang file ini · pakai @ untuk memanggil agen",
         "image": "Tulis tentang gambar ini · pakai @ untuk memanggil agen",
         "video": "Tulis tentang video ini · pakai @ untuk memanggil agen",
-        "pdf": "Tulis tentang PDF ini · pakai @ untuk memanggil agen"
+        "pdf": "Tulis tentang PDF ini · pakai @ untuk memanggil agen",
+        "page": "Tulis tentang halaman ini · pakai @ untuk memanggil agen"
       },
       "this": {
         "canvas": "kanvas ini",
@@ -23767,7 +23826,8 @@
         "document": "dokumen ini",
         "image": "gambar ini",
         "video": "video ini",
-        "pdf": "PDF ini"
+        "pdf": "PDF ini",
+        "page": "halaman ini"
       },
       "origin": {
         "from": "<0>{{name}}</0> membuat {{what}} dari <1>{{place}}</1>",
@@ -23787,21 +23847,26 @@
         "imagePoint": "Tentang titik {{n}} di gambar",
         "videoAt": "Tentang {{time}} di video",
         "pdfPage": "Tentang halaman {{page}} di PDF",
+        "pageElement": "Tentang elemen {{n}} di halaman",
         "image": "Tentang gambar",
         "video": "Tentang video",
-        "pdf": "Tentang PDF"
+        "pdf": "Tentang PDF",
+        "page": "Tentang halaman"
       },
       "what": {
         "area": "Bagian {{n}}",
         "point": "Titik {{n}}",
         "anArea": "Satu bagian",
         "aPoint": "Satu titik",
+        "element": "Elemen {{n}}",
+        "anElement": "Satu elemen",
         "page": "Halaman {{page}}"
       },
       "where": {
         "image": "di gambar",
         "video": "di video",
-        "pdf": "di PDF"
+        "pdf": "di PDF",
+        "page": "di halaman"
       },
       "drop": "Jangan kirim pilihan",
       "aboutLine": "Tampilkan {{what}} ({{where}}) di file",

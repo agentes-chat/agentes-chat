@@ -814,6 +814,11 @@ describe("removing", () => {
     expect(await signPluginToken({ db: f.db, vault: p.vault }, credential)).toMatchObject({ ok: false, status: 401 });
     const audit = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "agent.plugin_removed"));
     expect(audit.map((a) => a.details)).toEqual([{ plugin: "app-store-connect" }]);
+    // Its keys leave the Vault on record, by the person who removed it, as the Vault's own Delete writes it.
+    const keys = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "vault.items_deleted"));
+    expect(keys.map((a) => [a.actorId, a.details])).toEqual([
+      [f.owner.id, { count: 3, ids: expect.arrayContaining(ready.vaultItemIds) }],
+    ]);
   });
 
   test("a computer that doesn't answer keeps its files; the keys and the row go anyway", async () => {

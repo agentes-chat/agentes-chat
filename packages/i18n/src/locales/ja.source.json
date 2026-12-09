@@ -3070,7 +3070,7 @@
     "value": "Or paste a GitHub link or the other app's reply"
   },
   "onboarding.import.pastePlaceholder": {
-    "value": "https://github.com/… or the reply's JSON"
+    "value": "https://github.com/… or JSON"
   },
   "onboarding.import.readPasted": {
     "value": "Read"
@@ -6716,7 +6716,7 @@
     "value": "Type {{title}} privately"
   },
   "surface.view.closes": {
-    "value": "Closes at {{time}}"
+    "value": "Works until {{when}}"
   },
   "surface.view.opening": {
     "value": "Opening the page"
@@ -6725,7 +6725,7 @@
     "value": "This link ran out"
   },
   "surface.view.gone.lead": {
-    "value": "A link opens once, within 10 minutes. Ask for a new one in the chat."
+    "value": "Links to tasks work for 2 days, and links to a screen for 10 minutes. Ask for a new one in the chat."
   },
   "surface.view.opened.title": {
     "value": "This link was already opened"
@@ -6737,7 +6737,7 @@
     "value": "This page closed"
   },
   "surface.view.closed.lead": {
-    "value": "Ask for a new link in {{surface}}."
+    "value": "Ask for a new one in {{surface}}."
   },
   "surface.view.failed.title": {
     "value": "This page didn't load"
@@ -8242,8 +8242,38 @@
   "receipts.status.reacted": {
     "value": "Reacted"
   },
-  "receipts.failedShort": {
-    "value": "Couldn't answer"
+  "receipts.failedWho": {
+    "value": "{{agent}} couldn't answer"
+  },
+  "receipts.failedWhy": {
+    "value": "{{agent}} couldn't answer:"
+  },
+  "receipts.refusedWhy": {
+    "value": "{{agent}} didn't answer:"
+  },
+  "receipts.why.provider_model_unavailable": {
+    "value": "model unavailable at {{provider}}"
+  },
+  "receipts.why.model_unlisted": {
+    "value": "OpenRouter no longer offers {{model}}"
+  },
+  "receipts.why.empty_reply": {
+    "value": "the AI ended without writing a reply"
+  },
+  "receipts.why.empty_reply_limit": {
+    "value": "the AI hit its output limit before replying"
+  },
+  "receipts.why.account_missing": {
+    "value": "the chosen account isn't on the computer anymore"
+  },
+  "receipts.why.provider_no_credit": {
+    "value": "no credit left at {{provider}}"
+  },
+  "receipts.why.provider_invalid_key": {
+    "value": "key refused by {{provider}}"
+  },
+  "receipts.why.credential_unreadable": {
+    "value": "the saved key can't be opened"
   },
   "receipts.popoverTitle": {
     "value": "Agents"
@@ -8944,11 +8974,23 @@
   "rightHand.open.open": {
     "value": "Open"
   },
-  "rightHand.open.web": {
-    "value": "Open on the website"
-  },
   "rightHand.open.notAllowed": {
     "value": "You don't have access to this screen"
+  },
+  "rightHand.open.screen": {
+    "value": "Open “{{screen}}”"
+  },
+  "rightHand.open.screenWeb": {
+    "value": "Open “{{screen}}” on the website"
+  },
+  "rightHand.open.agent": {
+    "value": "Open {{name}}'s page"
+  },
+  "rightHand.open.channel": {
+    "value": "Open #{{channel}}"
+  },
+  "rightHand.open.suggests": {
+    "value": "{{agent}} suggests you open this screen."
   },
   "rightHand.action.title": {
     "value": "Change in the workspace"
@@ -14148,6 +14190,9 @@
   "approval.outcomeRefusedCoveringYou": {
     "value": "Refused by {{name}}, covering for you"
   },
+  "approval.outcomeViaApp": {
+    "value": "{{outcome}} through {{app}}"
+  },
   "approval.refusedByYou": {
     "value": "Refused by you · {{when}}"
   },
@@ -14282,6 +14327,9 @@
   },
   "approval.titles.action.draft": {
     "value": "Save a draft"
+  },
+  "approval.titles.deleteNamed": {
+    "value": "Delete {{target}}"
   },
   "approval.titles.vault_make_password": {
     "value": "Make a password"
@@ -18216,6 +18264,63 @@
   },
   "proposals.makeChange": {
     "value": "Make the change"
+  },
+  "proposals.line.proposedInstructions": {
+    "value": "Proposed changing the instructions of <b>{{agentName}}</b>"
+  },
+  "proposals.line.proposedRole": {
+    "value": "Proposed changing the role of <b>{{agentName}}</b>"
+  },
+  "proposals.line.proposedApps": {
+    "value": "Proposed changing the apps of <b>{{agentName}}</b>"
+  },
+  "proposals.line.proposedSettings": {
+    "value": "Proposed changing the settings of <b>{{agentName}}</b>"
+  },
+  "proposals.line.proposedContext": {
+    "value": "Proposed changing what <b>every agent</b> knows"
+  },
+  "proposals.line.proposedSkill": {
+    "value": "Proposed fixing the skill <b>{{name}}</b>"
+  },
+  "proposals.line.proposedChanges": {
+    "value": "Proposed changes for <b>{{agentName}}</b>"
+  },
+  "proposals.line.askInstructions": {
+    "value": "Should I change the instructions of <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askRole": {
+    "value": "Should I change the role of <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askApps": {
+    "value": "Should I change the apps of <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askSettings": {
+    "value": "Should I change the settings of <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askContext": {
+    "value": "Should I change what <b>every agent</b> knows?"
+  },
+  "proposals.line.askSkill": {
+    "value": "Should I fix the skill <b>{{name}}</b>?"
+  },
+  "proposals.line.askChanges": {
+    "value": "Should I make the changes for <b>{{agentName}}</b>?"
+  },
+  "proposals.line.askDelete": {
+    "value": "Should I delete <b>{{agentName}}</b> for good?"
+  },
+  "proposals.line.madeChanges": {
+    "value": "Made changes for <b>{{agentName}}</b>"
+  },
+  "proposals.line.leftOut": {
+    "value": "Left out: {{why}}"
+  },
+  "proposals.line.stale": {
+    "value": "Stale: the text changed first"
+  },
+  "proposals.line.staleAgent": {
+    "value": "Stale: the agent changed first"
   },
   "proposals.appliedSome": {
     "value": "{{done}} of {{total}} applied"
@@ -28488,7 +28593,7 @@
     "value": "OpenRouter didn't accept this key. Change it in this server's settings (`TYPESAFE_API_KEY`)."
   },
   "jev.remove.title": {
-    "value": "Remove the Jev key?"
+    "value": "Delete the Jev key?"
   },
   "jev.remove.text": {
     "value": "Agents keep working without it."
@@ -28595,38 +28700,68 @@
   "aiHub.detail.noLimits": {
     "value": "No limits read yet."
   },
-  "aiHub.detail.permissions": {
-    "value": "Permissions"
-  },
   "aiHub.detail.saved": {
     "value": "Permissions saved."
   },
   "aiHub.detail.more": {
     "value": "More for {{name}}"
   },
-  "aiHub.detail.manage": {
-    "value": "Manage"
+  "aiHub.detail.agents": {
+    "value": "Agents"
   },
-  "aiHub.detail.manageLine": {
-    "value": "Rename, sign in again, remove"
+  "aiHub.detail.agentsNone": {
+    "value": "None"
+  },
+  "aiHub.detail.usage": {
+    "value": "Usage"
+  },
+  "aiHub.detail.shareWeek": {
+    "value": "{{share}} of the week"
+  },
+  "aiHub.detail.shareOf": {
+    "value": "{{share}} of {{window}}"
+  },
+  "aiHub.detail.movesTo": {
+    "value": "Moves to {{name}}"
+  },
+  "aiHub.detail.movesOwn": {
+    "value": "Moves to the computer's account"
+  },
+  "aiHub.detail.movesApi": {
+    "value": "Moves to the API key"
+  },
+  "aiHub.detail.leaves": {
+    "value": "Leaves this account"
+  },
+  "aiHub.detail.cantMove": {
+    "value": "You can't take this agent off"
+  },
+  "aiHub.detail.saveChanges": {
+    "value": {
+      "one": "Save 1 change",
+      "other": "Save {{count}} changes"
+    }
+  },
+  "aiHub.detail.agentsSaved": {
+    "value": {
+      "one": "1 agent changed.",
+      "other": "{{count}} agents changed."
+    }
+  },
+  "aiHub.detail.manage": {
+    "value": "Who manages it"
   },
   "aiHub.detail.manageHint": {
     "value": "Who may rename this account, sign in to it again, remove it and change these permissions."
   },
   "aiHub.detail.use": {
-    "value": "Use in agents"
-  },
-  "aiHub.detail.useLine": {
-    "value": "Pick it in Who thinks"
+    "value": "Who can put agents on it"
   },
   "aiHub.detail.useHint": {
     "value": "Whose agents may think with this account."
   },
   "aiHub.detail.reply": {
-    "value": "Answer everyone"
-  },
-  "aiHub.detail.replyLine": {
-    "value": "Who agents on it talk to"
+    "value": "Whom its agents answer"
   },
   "aiHub.detail.replyHint": {
     "value": "Who an agent on this account answers besides its own owner."
@@ -28648,6 +28783,9 @@
   },
   "aiHub.detail.nobody": {
     "value": "Nobody to pick."
+  },
+  "aiHub.detail.pickAgain": {
+    "value": "Change"
   },
   "aiHub.modes.owner": {
     "value": "Only you"
@@ -34209,9 +34347,6 @@
   },
   "artifacts.htmlFrame": {
     "value": "Page: {{title}}"
-  },
-  "artifacts.htmlNote": {
-    "value": "The page runs isolated, with no access to your account."
   },
   "artifacts.htmlFailed": {
     "value": "The page didn't open in this browser. Download it to open elsewhere."
@@ -41882,6 +42017,12 @@
   "files.comments.markOn": {
     "value": "Mark: a click comments on a point or an area"
   },
+  "files.comments.markOffPage": {
+    "value": "Stop marking: a click uses the page again"
+  },
+  "files.comments.markOnPage": {
+    "value": "Mark: a click comments on an element of the page"
+  },
   "files.comments.hint.image": {
     "value": "Click to mark a point or drag to mark an area"
   },
@@ -41890,6 +42031,9 @@
   },
   "files.comments.hint.pdf": {
     "value": "Click a page to mark a point or drag to mark an area"
+  },
+  "files.comments.hint.page": {
+    "value": "Click an element of the page to comment on it"
   },
   "files.comments.line.image": {
     "value": {
@@ -41909,6 +42053,12 @@
       "other": "{{count}} comments on the PDF"
     }
   },
+  "files.comments.line.page": {
+    "value": {
+      "one": "{{count}} comment on the page",
+      "other": "{{count}} comments on the page"
+    }
+  },
   "files.comments.empty.title": {
     "value": "No comments yet"
   },
@@ -41924,6 +42074,9 @@
   "files.comments.empty.ask.pdf": {
     "value": "Comment on the PDF or call {{names}} with @ to review it."
   },
+  "files.comments.empty.ask.page": {
+    "value": "Comment on the page or call {{names}} with @ to review it."
+  },
   "files.comments.empty.another": {
     "value": "another agent"
   },
@@ -41935,6 +42088,9 @@
   },
   "files.comments.write.pdf": {
     "value": "Write about the PDF…"
+  },
+  "files.comments.write.page": {
+    "value": "Write about the page…"
   },
   "files.zoom.toolbar": {
     "value": "Zoom"
@@ -46838,10 +46994,10 @@
     "value": "Sends messages as you and reads the replies."
   },
   "apps.consent.manage": {
-    "value": "Create and edit agents, routines and skills"
+    "value": "Everything you can do"
   },
   "apps.consent.manageHelp": {
-    "value": "Also creates agents, routines, skills and memories and writes wiki pages for you, with your permissions."
+    "value": "Also changes agents, routines, channels and settings for you, only where your own permissions allow."
   },
   "apps.consent.read": {
     "value": "Read only"
@@ -46862,16 +47018,16 @@
     "value": "Read the replies and what agents are doing."
   },
   "apps.consent.canManage": {
-    "value": "Create and edit agents, routines and skills as you, with a notice of what it creates. Write wiki pages and move them to the trash as you."
+    "value": "Make the changes you can make in agentes.chat, as you: agents, routines, channels, connectors and settings, each recorded with this app's name."
   },
   "apps.consent.never": {
     "value": "Never"
   },
   "apps.consent.neverApprove": {
-    "value": "Approve agents' actions. Approvals stay with people in agentes.chat."
+    "value": "Decide an approval you couldn't decide yourself."
   },
   "apps.consent.neverSettings": {
-    "value": "Change settings, members or permissions."
+    "value": "Change anything your own permissions don't allow."
   },
   "apps.consent.neverHidden": {
     "value": "See what you can't see."
@@ -48407,7 +48563,7 @@
     "value": "Replace the key"
   },
   "settings.rotateTitle": {
-    "value": "Replace the key {{label}}"
+    "value": "Replace {{label}}"
   },
   "settings.rotateHelp": {
     "value": "Agents using this key switch to the new one right away."
@@ -48422,7 +48578,7 @@
     "value": "Delete"
   },
   "settings.removeTitle": {
-    "value": "Delete the key {{label}}"
+    "value": "Delete {{label}}?"
   },
   "settings.removeText": {
     "value": "The key is gone for good. If an agent still uses it, the server refuses: change those agents' key first."
@@ -48611,7 +48767,7 @@
     "value": "GIPHY didn't accept this key. Copy it again from GIPHY Developers."
   },
   "settings.media.giphy.remove.title": {
-    "value": "Remove the GIPHY key?"
+    "value": "Delete the GIPHY key?"
   },
   "settings.media.giphy.remove.text": {
     "value": "GIFs leave the picker in every workspace on this server. Stickers stay."
@@ -49986,6 +50142,9 @@
   },
   "chat.consultPanel.see": {
     "value": "See conversation"
+  },
+  "chat.consultPanel.whole": {
+    "value": "See the whole conversation"
   },
   "chat.consultPanel.relay": {
     "value": "{{name}}'s answer: {{excerpt}}. See the conversation"
@@ -51382,9 +51541,6 @@
     "value": "{{agent}} paused this work · monthly budget at {{percent}}%"
   },
   "chat.body.work_auto_moved": {
-    "value": "This will take a while, so I'll keep going in the background. I'll post updates here, the next one in about {{minutes}} min."
-  },
-  "chat.body.work_auto_movedOver": {
     "value": "This will take a while, so I'll keep going in the background. I'll post updates here."
   },
   "chat.body.moved_on": {
@@ -57780,6 +57936,12 @@
   "arrival.connect.later": {
     "value": "Not now"
   },
+  "supportChat.open": {
+    "value": "Chat with us"
+  },
+  "supportChat.failed": {
+    "value": "The chat didn't open"
+  },
   "feedback.mark": {
     "value": "Beta"
   },
@@ -59442,6 +59604,9 @@
   "live.conversation.title.pdf": {
     "value": "PDF conversation"
   },
+  "live.conversation.title.page": {
+    "value": "Page conversation"
+  },
   "live.conversation.placeholder.canvas": {
     "value": "Write about this canvas · use @ to call an agent"
   },
@@ -59466,6 +59631,9 @@
   "live.conversation.placeholder.pdf": {
     "value": "Write about this PDF · use @ to call an agent"
   },
+  "live.conversation.placeholder.page": {
+    "value": "Write about this page · use @ to call an agent"
+  },
   "live.conversation.this.canvas": {
     "value": "this canvas"
   },
@@ -59486,6 +59654,9 @@
   },
   "live.conversation.this.pdf": {
     "value": "this PDF"
+  },
+  "live.conversation.this.page": {
+    "value": "this page"
   },
   "live.conversation.origin.from": {
     "value": "<0>{{name}}</0> made {{what}} from the <1>{{place}}</1>"
@@ -59532,6 +59703,9 @@
   "live.conversation.about.pdfPage": {
     "value": "About page {{page}} of the PDF"
   },
+  "live.conversation.about.pageElement": {
+    "value": "About element {{n}} of the page"
+  },
   "live.conversation.about.image": {
     "value": "About the image"
   },
@@ -59540,6 +59714,9 @@
   },
   "live.conversation.about.pdf": {
     "value": "About the PDF"
+  },
+  "live.conversation.about.page": {
+    "value": "About the page"
   },
   "live.conversation.what.area": {
     "value": "Area {{n}}"
@@ -59553,6 +59730,12 @@
   "live.conversation.what.aPoint": {
     "value": "A point"
   },
+  "live.conversation.what.element": {
+    "value": "Element {{n}}"
+  },
+  "live.conversation.what.anElement": {
+    "value": "An element"
+  },
   "live.conversation.what.page": {
     "value": "Page {{page}}"
   },
@@ -59564,6 +59747,9 @@
   },
   "live.conversation.where.pdf": {
     "value": "on the PDF"
+  },
+  "live.conversation.where.page": {
+    "value": "on the page"
   },
   "live.conversation.drop": {
     "value": "Don't send the selection"
