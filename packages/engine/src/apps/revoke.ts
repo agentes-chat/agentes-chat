@@ -1,4 +1,4 @@
-import { and, type Executor, eq, inArray, isNull, type SQL, schema } from "@agenteschat/db";
+import { and, type Executor, eq, inArray, isNull, type SQL, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { unlinkAllFor } from "../surfaces/links";
 
@@ -14,7 +14,13 @@ export type RevokedBy = { type: "person"; id: string } | { type: "system"; reaso
 export async function revokeAppGrants(tx: Executor, where: SQL | undefined, by: RevokedBy) {
   const revoked = await tx
     .update(appGrants)
-    .set({ revokedAt: new Date(), revokedBy: by.type === "person" ? by.id : null })
+    // A new generation: what a request made through it in flight writes or sends is refused, also once it is
+    // connected again (which keeps its id), ADR 0281.
+    .set({
+      revokedAt: new Date(),
+      revokedBy: by.type === "person" ? by.id : null,
+      generation: sql`${appGrants.generation} + 1`,
+    })
     .where(and(where, isNull(appGrants.revokedAt)))
     .returning();
   if (revoked.length === 0) return 0;

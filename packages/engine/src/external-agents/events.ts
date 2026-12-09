@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { type KeyWrapper, OutboundAddressError, type RateLimiter } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, gt, lt, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, gt, isNull, lt, ne, or, schema, sql } from "@agenteschat/db";
 import { openSecret, sealSecret } from "../crypto";
 import { signWebhook } from "../integrations/webhook";
 import { assertPublicCallbackUrl, type ResolveHost } from "../net-guard";
@@ -10,7 +10,7 @@ import { canonicalJson } from "../tools/json-schema";
 import { type ExternalAgentPrincipal, grantAgent, tokenPrincipal } from "./principal";
 import { AGENT_WAKE_EVENT, wakeById } from "./wakes";
 
-const { agents, appGrants, externalAgents, mcpEventSubscriptions } = schema;
+const { agents, appGrants, appTokens, externalAgents, mcpEventSubscriptions } = schema;
 
 /**
  * MCP Events (SEP-3415) on `/mcp` as an external agent (ADR 0281): `events/list`, and webhook delivery through
@@ -343,17 +343,8 @@ export async function subscribeEvent(deps: EventDeps, p: ExternalAgentPrincipal,
   const expiresAt = new Date(now.getTime() + grantOf(params.ttlMs));
   const [existing] = await deps.db.select().from(mcpEventSubscriptions).where(eq(mcpEventSubscriptions.id, id));
   const live = existing && existing.expiresAt > now ? existing : undefined;
-  if (!live) {
-    const [{ count } = { count: 0 }] = await deps.db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(mcpEventSubscriptions)
-      .where(and(eq(mcpEventSubscriptions.principal, p.principal), gt(mcpEventSubscriptions.expiresAt, now)));
-    if (count >= EVENT_LIMITS.perPrincipal)
-      throw new EventError(EVENT_ERROR.resourceExhausted, "Too many subscriptions", {
-        limit: "subscriptions",
-        max: EVENT_LIMITS.perPrincipal,
-      });
-  }
+  // Before the endpoint is challenged (nothing is sent past the cap), and again under the lock right before the write.
+  if (!live) await assertUnderCap(deps.db, p, id, now);
   const [verifiedLately] = await deps.db
     .select({ verifiedAt: mcpEventSubscriptions.verifiedAt })
     .from(mcpEventSubscriptions)
@@ -395,6 +386,13 @@ export async function subscribeEvent(deps: EventDeps, p: ExternalAgentPrincipal,
     // and nothing is written, or it waits for this write and deletes it with the rest.
     if (!(await principalStillLive(tx, p)))
       throw new EventError(EVENT_ERROR.forbidden, "These credentials were revoked", { reason: "revoked" });
+    // The cap again, under that lock: every write of this principal's subscriptions takes it, so two new ones at once
+    // are counted one after the other, never both against the count taken before either was verified.
+    const [current] = await tx
+      .select({ expiresAt: mcpEventSubscriptions.expiresAt })
+      .from(mcpEventSubscriptions)
+      .where(eq(mcpEventSubscriptions.id, id));
+    if (!current || current.expiresAt <= now) await assertUnderCap(tx, p, id, now);
     await tx
       .insert(mcpEventSubscriptions)
       .values({
@@ -403,6 +401,7 @@ export async function subscribeEvent(deps: EventDeps, p: ExternalAgentPrincipal,
         agentId: p.agentId,
         principal: p.principal,
         grantId: p.grantId,
+        grantGeneration: p.grantGeneration,
         name: target.name,
         arguments: target.args,
         url: target.url,
@@ -413,6 +412,7 @@ export async function subscribeEvent(deps: EventDeps, p: ExternalAgentPrincipal,
         set: {
           ...fields,
           ...rotated,
+          grantGeneration: p.grantGeneration,
           // An expired row is a fresh subscription: its old delivery record goes.
           ...(live ? {} : { lastDeliveryAt: null, lastError: null, createdAt: now }),
         },
@@ -438,19 +438,55 @@ export async function subscribeEvent(deps: EventDeps, p: ExternalAgentPrincipal,
   };
 }
 
+/** Refuses a new subscription past `EVENT_LIMITS.perPrincipal` live ones of this principal (this one left out). */
+async function assertUnderCap(db: Executor, p: ExternalAgentPrincipal, id: string, now: Date) {
+  const [{ count } = { count: 0 }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(mcpEventSubscriptions)
+    .where(
+      and(
+        eq(mcpEventSubscriptions.principal, p.principal),
+        gt(mcpEventSubscriptions.expiresAt, now),
+        ne(mcpEventSubscriptions.id, id),
+      ),
+    );
+  if (count >= EVENT_LIMITS.perPrincipal)
+    throw new EventError(EVENT_ERROR.resourceExhausted, "Too many subscriptions", {
+      limit: "subscriptions",
+      max: EVENT_LIMITS.perPrincipal,
+    });
+}
+
 /**
  * Whether the credentials behind a principal still stand, their owner's row locked until the caller's transaction
- * ends: a connection's grant not revoked and still the agent's, or the agent's own token still the one it was
- * (`tokenPrincipal`). Rotating, revoking or disconnecting updates that same row first, so it is ordered with this.
+ * ends: a connection's grant not revoked, still the agent's and of the generation the request was authenticated in
+ * (a disconnect and a reconnect, which keeps its id, make a new one), with the access token the request came with
+ * still live; or the agent's own token still the one it was (`tokenPrincipal`). Rotating, revoking or disconnecting
+ * updates that same row first, so it is ordered with this.
  */
 async function principalStillLive(tx: Executor, p: ExternalAgentPrincipal) {
   if (p.grantId) {
     const [grant] = await tx
-      .select({ revokedAt: appGrants.revokedAt, agentId: appGrants.agentId })
+      .select({ revokedAt: appGrants.revokedAt, agentId: appGrants.agentId, generation: appGrants.generation })
       .from(appGrants)
       .where(eq(appGrants.id, p.grantId))
       .for("update");
-    return !!grant && !grant.revokedAt && grant.agentId === p.agentId;
+    if (!grant || grant.revokedAt || grant.agentId !== p.agentId || grant.generation !== p.grantGeneration)
+      return false;
+    if (!p.tokenId) return false;
+    const [token] = await tx
+      .select({ id: appTokens.id })
+      .from(appTokens)
+      .where(
+        and(
+          eq(appTokens.id, p.tokenId),
+          eq(appTokens.grantId, p.grantId),
+          eq(appTokens.kind, "access"),
+          isNull(appTokens.revokedAt),
+          or(isNull(appTokens.expiresAt), gt(appTokens.expiresAt, new Date())),
+        ),
+      );
+    return !!token;
   }
   const [row] = await tx
     .select({ tokenHash: externalAgents.tokenHash })
@@ -478,25 +514,23 @@ export async function unsubscribeEvent(
 }
 
 /**
- * Delivers one wake to one subscription (job `mcp_event.deliver`): still live, active and verified, its connection not
- * revoked and its person still managing the agent, the workspace active and the agent not held. A 2xx is delivered;
- * `410` (the receiver doesn't want this event) ends this delivery without counting against the subscription; `413` is
- * final; anything else, a timeout or a refused connection is tried again by the outbox. The outcome is kept on the
- * subscription as a category; failing for an hour suspends it until the client refreshes.
+ * The admission of one delivery, read fresh right before it is sent: the subscription still live, active and verified,
+ * the agent still an external agent, not archived nor held and
+ * its workspace active; for a connection, the grant live, of the generation the subscription was made in and its
+ * person still managing the agent; for the agent's own token, still that token (else the subscription is deleted).
  */
-export async function deliverWakeEvent(deps: EventDeps, subscriptionId: string, wakeId: string) {
+async function admittedSubscription(deps: EventDeps, id: string): Promise<Subscription | null> {
   const [s] = await deps.db
     .select({ sub: mcpEventSubscriptions, external: agents.external, archivedAt: agents.archivedAt })
     .from(mcpEventSubscriptions)
     .innerJoin(agents, eq(agents.id, mcpEventSubscriptions.agentId))
-    .where(eq(mcpEventSubscriptions.id, subscriptionId));
-  const now = new Date();
-  if (!s?.external || s.archivedAt) return;
+    .where(eq(mcpEventSubscriptions.id, id));
+  if (!s?.external || s.archivedAt) return null;
   const sub = s.sub;
-  if (sub.expiresAt <= now || !sub.active || !sub.verifiedAt) return;
+  if (sub.expiresAt <= new Date() || !sub.active || !sub.verifiedAt) return null;
   // Nothing leaves while the workspace is paused or being deleted, or the agent is held: the wake waits in its inbox.
   // Read now, never from a cache: a hold set a moment ago by another process stops this delivery.
-  if (await standingRefusal(deps.db, sub.orgId, sub.agentId, { fresh: true })) return;
+  if (await standingRefusal(deps.db, sub.orgId, sub.agentId, { fresh: true })) return null;
   if (!sub.grantId) {
     // The agent's own token: only while it is still the token that subscribed (rotated or revoked, it ends here).
     const [row] = await deps.db
@@ -505,36 +539,61 @@ export async function deliverWakeEvent(deps: EventDeps, subscriptionId: string, 
       .where(eq(externalAgents.agentId, sub.agentId));
     if (!row?.tokenHash || tokenPrincipal(sub.agentId, row.tokenHash) !== sub.principal) {
       await deps.db.delete(mcpEventSubscriptions).where(eq(mcpEventSubscriptions.id, sub.id));
-      return;
+      return null;
     }
-  } else {
-    const [grant] = await deps.db
-      .select({
-        revokedAt: appGrants.revokedAt,
-        orgId: appGrants.orgId,
-        userId: appGrants.userId,
-        agentId: appGrants.agentId,
-      })
-      .from(appGrants)
-      .where(eq(appGrants.id, sub.grantId));
-    if (!grant || grant.revokedAt) {
-      await deps.db.delete(mcpEventSubscriptions).where(eq(mcpEventSubscriptions.id, sub.id));
-      return;
-    }
-    // The connection acts as the agent only while the person who made it still manages it (as `/mcp` checks).
-    if (grant.agentId !== sub.agentId || !(await grantAgent(deps.db, grant, { fresh: true }))) return;
+    return sub;
   }
+  const [grant] = await deps.db
+    .select({
+      revokedAt: appGrants.revokedAt,
+      generation: appGrants.generation,
+      orgId: appGrants.orgId,
+      userId: appGrants.userId,
+      agentId: appGrants.agentId,
+    })
+    .from(appGrants)
+    .where(eq(appGrants.id, sub.grantId));
+  // Ended, or ended and connected again since it was made (a new generation): this one is the old connection's.
+  if (!grant || grant.revokedAt || grant.generation !== sub.grantGeneration) {
+    await deps.db.delete(mcpEventSubscriptions).where(eq(mcpEventSubscriptions.id, sub.id));
+    return null;
+  }
+  // The connection acts as the agent only while the person who made it still manages it (as `/mcp` checks).
+  if (grant.agentId !== sub.agentId || !(await grantAgent(deps.db, grant, { fresh: true }))) return null;
+  return sub;
+}
+
+/**
+ * Delivers one wake to one subscription (job `mcp_event.deliver`): still live, active and verified, its connection not
+ * revoked and its person still managing the agent, the workspace active and the agent not held. A 2xx is delivered;
+ * `410` (the receiver doesn't want this event) ends this delivery without counting against the subscription; `413` is
+ * final; anything else, a timeout or a refused connection is tried again by the outbox. The outcome is kept on the
+ * subscription as a category; failing for an hour suspends it until the client refreshes.
+ */
+export async function deliverWakeEvent(deps: EventDeps, subscriptionId: string, wakeId: string) {
+  const [found] = await deps.db
+    .select()
+    .from(mcpEventSubscriptions)
+    .where(eq(mcpEventSubscriptions.id, subscriptionId));
+  if (!found || found.expiresAt <= new Date() || !found.active || !found.verifiedAt) return;
+  // What is sent is read and signed first; who may receive it is checked last, right before the send, so a hold, a
+  // disconnect or a lost right that lands meanwhile stops it (only the request's own time is left between them).
   const wake = await wakeById(deps.db, wakeId);
-  if (!wake || wake.agentId !== sub.agentId) return;
-  const eventId = deliveryIdOf(sub.id, wakeId);
+  if (!wake || wake.agentId !== found.agentId) return;
+  const eventId = deliveryIdOf(found.id, wakeId);
   const body = JSON.stringify({
     eventId,
-    name: sub.name,
+    name: found.name,
     timestamp: wake.view.created_at,
     data: wake.view,
     cursor: null,
   });
-  const secrets = await secretsOf(deps, sub);
+  const secrets = await secretsOf(deps, found);
+  const sub = await admittedSubscription(deps, subscriptionId);
+  if (!sub) return;
+  // Refreshed with a new secret meanwhile: signed again on the next try, with both secrets of the rotation.
+  if (sub.secretCiphertext !== found.secretCiphertext) throw new Error("subscription refreshed while delivering");
+  const now = new Date();
   const record = (error: FailureCategory | null) =>
     deps.db
       .update(mcpEventSubscriptions)

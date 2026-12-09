@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, type Database, type Executor, eq, gt, inArray, isNull, ne, schema } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, gt, inArray, isNull, ne, schema, sql } from "@agenteschat/db";
 import { managesAgent } from "../audience";
 import { recordAudit } from "../audit";
 import { emailLocale, modeStamp, queueEmail } from "../email";
@@ -310,7 +310,12 @@ export async function decideConsent(
       revokedBy: null,
     };
     const [grant] = before
-      ? await tx.update(appGrants).set(display).where(eq(appGrants.id, before.id)).returning()
+      ? await tx
+          .update(appGrants)
+          // Connected again after it ended: a new generation too (ADR 0281), whatever ended it.
+          .set(before.revokedAt ? { ...display, generation: sql`${appGrants.generation} + 1` } : display)
+          .where(eq(appGrants.id, before.id))
+          .returning()
       : await tx
           .insert(appGrants)
           .values({

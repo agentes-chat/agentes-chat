@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createMemoryRateLimiter, OutboundAddressError, verifyStandardWebhook } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, schema, sql } from "@agenteschat/db";
 import {
   allowOutbound,
   allowPrivateOutbound,
@@ -14,6 +15,7 @@ import {
   deliverWakeEvent,
   deliveryIdOf,
   drainOutbox,
+  EVENT_LIMITS,
   EventError,
   type ExternalAgentPrincipal,
   enableCaches,
@@ -23,6 +25,8 @@ import {
   PermanentJobError,
   postAsExternalAgent,
   postPersonMessage,
+  readExternalConversation,
+  readExternalThread,
   readInbox,
   recordWakes,
   rotateExternalToken,
@@ -328,6 +332,46 @@ async function wakeOn(agentId: string, body = "@grok ping") {
   return { wakeId: id as string, messageId: posted.id };
 }
 
+/** A connection as the agent (`app_grants.agent_id`) made by this person, with an access token, as `/mcp` reads it. */
+async function connectedAs(userId: string, agentId: string) {
+  const [grant] = await f.db
+    .insert(schema.appGrants)
+    .values({
+      orgId: f.org.id,
+      userId,
+      kind: "oauth",
+      displayKind: "https",
+      displayName: "ChatGPT",
+      scopes: ["read", "write"],
+      agentId,
+    })
+    .returning();
+  const token = await mintAccess(grant?.id as string);
+  const asGrant = (await grantAgentPrincipal(
+    f.db,
+    grant as schema.AppGrant,
+    ["read", "write"],
+    token,
+  )) as ExternalAgentPrincipal;
+  return { grant: grant as schema.AppGrant, asGrant };
+}
+
+/** An access token of this grant, stored as the code exchange stores one. */
+async function mintAccess(grantId: string) {
+  const [token] = await f.db
+    .insert(schema.appTokens)
+    .values({
+      orgId: f.org.id,
+      grantId,
+      kind: "access",
+      tokenHash: sha256(`agxa_${randomBytes(16).toString("hex")}`),
+      familyId: crypto.randomUUID(),
+      expiresAt: new Date(Date.now() + 3600_000),
+    })
+    .returning({ id: schema.appTokens.id });
+  return token?.id as string;
+}
+
 const eventDeps = (fetch: typeof globalThis.fetch) => ({
   db: f.db,
   keyWrappers: [f.keyWrapper],
@@ -387,22 +431,7 @@ describe("before each delivery", () => {
   test("a connection whose person no longer manages agents gets no events", async () => {
     const { agentId } = await made();
     const admin = await addMember(f.db, f.org.id, "admin", "ana");
-    const [grant] = await f.db
-      .insert(schema.appGrants)
-      .values({
-        orgId: f.org.id,
-        userId: admin.id,
-        kind: "oauth",
-        displayKind: "https",
-        displayName: "ChatGPT",
-        scopes: ["read", "write"],
-        agentId,
-      })
-      .returning();
-    const asGrant = (await grantAgentPrincipal(f.db, grant as schema.AppGrant, [
-      "read",
-      "write",
-    ])) as ExternalAgentPrincipal;
+    const { asGrant } = await connectedAs(admin.id, agentId);
     expect(asGrant).not.toBeNull();
     const out = endpoint(() => new Response("ok"));
     const sub = await subscribe(asGrant, out.fetch);
@@ -424,22 +453,7 @@ describe("before each delivery", () => {
 
   test("revoking a connection as the agent ends its subscriptions in the same transaction", async () => {
     const { agentId } = await made();
-    const [grant] = await f.db
-      .insert(schema.appGrants)
-      .values({
-        orgId: f.org.id,
-        userId: f.owner.id,
-        kind: "oauth",
-        displayKind: "https",
-        displayName: "ChatGPT",
-        scopes: ["read", "write"],
-        agentId,
-      })
-      .returning();
-    const asGrant = (await grantAgentPrincipal(f.db, grant as schema.AppGrant, [
-      "read",
-      "write",
-    ])) as ExternalAgentPrincipal;
+    const { grant, asGrant } = await connectedAs(f.owner.id, agentId);
     await subscribe(asGrant, endpoint(() => new Response("ok")).fetch);
     await f.db.transaction((tx) =>
       revokeAppGrants(tx, eq(schema.appGrants.id, grant?.id as string), { type: "person", id: f.owner.id }),
@@ -658,22 +672,7 @@ describe("a subscription and the credentials that made it", () => {
 
   test("a connection revoked while its subscription is being verified leaves no subscription behind", async () => {
     const { agentId } = await made();
-    const [grant] = await f.db
-      .insert(schema.appGrants)
-      .values({
-        orgId: f.org.id,
-        userId: f.owner.id,
-        kind: "oauth",
-        displayKind: "https",
-        displayName: "ChatGPT",
-        scopes: ["read", "write"],
-        agentId,
-      })
-      .returning();
-    const asGrant = (await grantAgentPrincipal(f.db, grant as schema.AppGrant, [
-      "read",
-      "write",
-    ])) as ExternalAgentPrincipal;
+    const { grant, asGrant } = await connectedAs(f.owner.id, agentId);
     const out = endpoint(() => new Response("ok"));
     const revoking = Object.assign(
       async (input: string | URL | Request, init?: RequestInit) => {
@@ -716,22 +715,7 @@ describe("a subscription and the credentials that made it", () => {
     try {
       const { agentId, principal } = await made({ webhookUrl: "https://bot.example.com/r/1", webhookKey: "k-123456" });
       const admin = await addMember(f.db, f.org.id, "admin", "ana");
-      const [grant] = await f.db
-        .insert(schema.appGrants)
-        .values({
-          orgId: f.org.id,
-          userId: admin.id,
-          kind: "oauth",
-          displayKind: "https",
-          displayName: "ChatGPT",
-          scopes: ["read", "write"],
-          agentId,
-        })
-        .returning();
-      const asGrant = (await grantAgentPrincipal(f.db, grant as schema.AppGrant, [
-        "read",
-        "write",
-      ])) as ExternalAgentPrincipal;
+      const { asGrant } = await connectedAs(admin.id, agentId);
       const out = endpoint(() => new Response("ok"));
       const byToken = await subscribe(principal, out.fetch);
       const byGrant = await subscribe(asGrant, out.fetch);
@@ -844,5 +828,299 @@ describe("a wake's access and words, read together", () => {
     const other = await createChannel(f.db, f.owner.id, f.org.id, { name: "secret", visibility: "private" });
     await f.db.update(schema.messages).set({ channelId: other.id }).where(eq(schema.messages.id, messageId));
     expect((await readInbox(f.db, f.org.id, agentId, {})).items.map((w) => w.wake_id)).not.toContain(wakeId);
+  });
+});
+
+/** Third review of PR 3 (ADR 0281): each case fails without its fix. */
+describe("a confidential thread by its row, before its messages are sealed", () => {
+  test("its words are never read, answered nor sent in a wake while only confidential_threads says so", async () => {
+    const { agentId, principal } = await made();
+    const root = await say("@grok the root");
+    const reply = await say("@grok the reply holds a secret", root.id);
+    // The mark committed, the seal not yet run on these (as a message written meanwhile or moved in waits for the
+    // daily pass): only the thread's row says it is confidential.
+    await f.db
+      .insert(schema.confidentialThreads)
+      .values({ orgId: f.org.id, channelId: f.general.id, rootMessageId: root.id });
+    const [stored] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, reply.id));
+    expect((stored?.meta as { confidential?: boolean } | undefined)?.confidential).toBeUndefined();
+    await expect(readExternalThread(f.db, principal, { messageId: reply.id })).rejects.toThrow("not found");
+    await expect(readExternalThread(f.db, principal, { messageId: root.id })).rejects.toThrow("not found");
+    const timeline = await readExternalConversation(f.db, principal, { channelId: f.general.id });
+    expect(timeline.messages.map((m) => m.id)).not.toContain(root.id);
+    await expect(postAsExternalAgent(traffic(), principal, { replyTo: reply.id, text: "Sure." })).rejects.toThrow(
+      "not found",
+    );
+    const [wakeId] = await f.db.transaction((tx) =>
+      recordWakes(tx, {
+        orgId: f.org.id,
+        agentId,
+        wakes: [{ messageId: reply.id, channelId: f.general.id, threadRootId: root.id, reason: "mention" }],
+        hop: 1,
+        stretchId: null,
+      }),
+    );
+    const inbox = await readInbox(f.db, f.org.id, agentId, {});
+    expect(inbox.items.find((w) => w.wake_id === wakeId)?.untrusted_snippet).toBe("");
+    const out = endpoint(() => new Response("ok"));
+    const sub = await subscribe(principal, out.fetch);
+    await deliverWakeEvent(eventDeps(out.fetch), sub.id, wakeId as string);
+    const sent = out.hits.at(-1) as Hit;
+    expect(JSON.parse(sent.body).data.untrusted_snippet).toBe("");
+    expect(sent.body).not.toContain("secret");
+  });
+});
+
+describe("a connection ended and made again while a request is in flight", () => {
+  const params = () => ({ name: "agent.wake", arguments: {}, delivery: { url: HOOK, secret: newSecret() } });
+
+  test("a subscription verified across a disconnect and a reconnect (same grant id) is never written", async () => {
+    const { agentId } = await made();
+    const { grant, asGrant } = await connectedAs(f.owner.id, agentId);
+    const out = endpoint(() => new Response("ok"));
+    const cycling = Object.assign(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        // While the endpoint is challenged: disconnected, then connected again by its person, which keeps the grant's
+        // id and leaves it live with a new token, as the consent does.
+        await f.db.transaction((tx) =>
+          revokeAppGrants(tx, eq(schema.appGrants.id, grant.id), { type: "person", id: f.owner.id }),
+        );
+        await f.db
+          .update(schema.appGrants)
+          .set({ revokedAt: null, revokedBy: null, consentedAt: new Date() })
+          .where(eq(schema.appGrants.id, grant.id));
+        await mintAccess(grant.id);
+        return out.fetch(input, init);
+      },
+      { preconnect: () => {} },
+    ) as typeof globalThis.fetch;
+    const refused = await subscribeEvent(eventDeps(cycling), asGrant, params()).catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(EventError);
+    const left = await f.db
+      .select()
+      .from(schema.mcpEventSubscriptions)
+      .where(eq(schema.mcpEventSubscriptions.agentId, agentId));
+    expect(left).toHaveLength(0);
+  });
+
+  test("a subscription of an earlier generation of its connection is never delivered", async () => {
+    const { agentId } = await made();
+    const { grant, asGrant } = await connectedAs(f.owner.id, agentId);
+    const out = endpoint(() => new Response("ok"));
+    const sub = await subscribe(asGrant, out.fetch);
+    // Ended and made again elsewhere without this row going (another server's write that raced the end).
+    await f.db
+      .update(schema.appGrants)
+      .set({ generation: sql`${schema.appGrants.generation} + 1` })
+      .where(eq(schema.appGrants.id, grant.id));
+    const before = out.hits.length;
+    await deliverWakeEvent(eventDeps(out.fetch), sub.id, (await wakeOn(agentId)).wakeId);
+    expect(out.hits.length).toBe(before);
+    const left = await f.db
+      .select()
+      .from(schema.mcpEventSubscriptions)
+      .where(eq(schema.mcpEventSubscriptions.id, sub.id));
+    expect(left).toHaveLength(0);
+  });
+
+  test("a disconnect while a delivery is being prepared stops its send", async () => {
+    const { agentId } = await made();
+    const { grant, asGrant } = await connectedAs(f.owner.id, agentId);
+    const out = endpoint(() => new Response("ok"));
+    const sub = await subscribe(asGrant, out.fetch);
+    const { wakeId } = await wakeOn(agentId);
+    let revoked = false;
+    // The signing key opens after the old authorization check: the connection ends right then.
+    const revokingWrapper = {
+      id: f.keyWrapper.id,
+      wrap: (key: Uint8Array, aad: string) => f.keyWrapper.wrap(key, aad),
+      unwrap: async (wrapped: string, aad: string) => {
+        if (!revoked) {
+          revoked = true;
+          await f.db.transaction((tx) =>
+            revokeAppGrants(tx, eq(schema.appGrants.id, grant.id), { type: "person", id: f.owner.id }),
+          );
+        }
+        return f.keyWrapper.unwrap(wrapped, aad);
+      },
+    };
+    const before = out.hits.length;
+    await deliverWakeEvent({ ...eventDeps(out.fetch), keyWrappers: [revokingWrapper] }, sub.id, wakeId);
+    expect(revoked).toBe(true);
+    expect(out.hits.length).toBe(before);
+  });
+});
+
+describe("subscriptions at the cap at once", () => {
+  test("two new subscriptions verified together never take the principal past its cap", async () => {
+    const { agentId, principal } = await made();
+    const now = new Date();
+    const sealed = { secretCiphertext: "x", secretWrappedDataKey: "x", secretKekId: "x" };
+    await f.db.insert(schema.mcpEventSubscriptions).values(
+      Array.from({ length: EVENT_LIMITS.perPrincipal - 1 }, (_, i) => ({
+        id: `sub_existing_${i}`,
+        orgId: f.org.id,
+        agentId,
+        principal: principal.principal,
+        name: "agent.wake",
+        url: `https://hooks.example.com/existing/${i}`,
+        ...sealed,
+        verifiedAt: now,
+        expiresAt: new Date(now.getTime() + 3600_000),
+      })),
+    );
+    // Both requests counted before either was verified, then both verified before either wrote.
+    let waiting = 0;
+    let release: () => void = () => {};
+    const together = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const out = endpoint(() => new Response("ok"));
+    const barrier = Object.assign(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        waiting += 1;
+        if (waiting === 2) release();
+        await together;
+        return out.fetch(input, init);
+      },
+      { preconnect: () => {} },
+    ) as typeof globalThis.fetch;
+    const results = await Promise.allSettled(
+      ["https://hooks.example.com/new/a", "https://hooks.example.com/new/b"].map((url) =>
+        subscribeEvent(eventDeps(barrier), principal, {
+          name: "agent.wake",
+          arguments: {},
+          delivery: { url, secret: newSecret() },
+        }),
+      ),
+    );
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const live = await f.db
+      .select()
+      .from(schema.mcpEventSubscriptions)
+      .where(eq(schema.mcpEventSubscriptions.principal, principal.principal));
+    expect(live).toHaveLength(EVENT_LIMITS.perPrincipal);
+  });
+});
+
+describe("a key used again after its post moved", () => {
+  test("a post a moderator moved into a thread is not handed back for the timeline it was asked for", async () => {
+    const { principal } = await made();
+    const deps = traffic();
+    const root = await say("Topic");
+    const first = await postAsExternalAgent(deps, principal, {
+      channelId: f.general.id,
+      text: "In the timeline.",
+      idempotencyKey: "k3",
+    });
+    // "Tirar do canal": the range, its post included, now lives in the thread.
+    await f.db.update(schema.messages).set({ threadId: root.id }).where(eq(schema.messages.id, first.message.id));
+    await expect(
+      postAsExternalAgent(deps, principal, { channelId: f.general.id, text: "In the timeline.", idempotencyKey: "k3" }),
+    ).rejects.toThrow("not found");
+  });
+});
+
+/** The rollback blocks of ADR 0281, read from it and run as written. */
+function adrRollbackSql() {
+  const adr = readFileSync(new URL("../../../docs/adr/0281-external-agents.md", import.meta.url), "utf8");
+  const blocks = [...adr.matchAll(/```sql\n([\s\S]*?)```/g)]
+    .map((m) => (m[1] ?? "").replace(/^ {2}/gm, ""))
+    .filter((b) => b.includes("rollback.external_agent"));
+  const rollback = blocks.find((b) => b.includes("operator_hold_at = now()"));
+  const restore = blocks.find((b) => b.includes("operator_hold_at = NULL"));
+  if (!rollback || !restore) throw new Error("ADR 0281's rollback blocks not found");
+  // Statements end with `;` at a line's end; a DO block's body ($$ … $$) is one with it.
+  const statements = (block: string) =>
+    block
+      .split(/;\n/)
+      .reduce<string[]>((out, part) => {
+        const last = out.at(-1);
+        if (last !== undefined && (last.match(/\$\$/g) ?? []).length % 2 === 1)
+          out[out.length - 1] = `${last};\n${part}`;
+        else out.push(part);
+        return out;
+      }, [])
+      .map((x) => x.trim().replace(/;$/, ""))
+      .filter(Boolean);
+  return { rollback: statements(rollback), restore: statements(restore) };
+}
+
+describe("a rollback to a server without external agents, and back", () => {
+  test("the agents' connections leave what the previous server's consent and code exchange pick, and come back", async () => {
+    const { agentId } = await made();
+    const run = (list: string[]) =>
+      f.db.transaction(async (tx) => {
+        for (const statement of list) await tx.execute(sql.raw(statement));
+      });
+    await f.db.insert(schema.oauthAppClients).values([
+      { id: "c1", kind: "dcr", redirectUris: ["https://chatgpt.com/cb"] },
+      { id: "c2", kind: "dcr", redirectUris: ["https://claude.ai/cb"] },
+    ]);
+    const grantRow = (clientId: string, agent: string | null) => ({
+      orgId: f.org.id,
+      userId: f.owner.id,
+      kind: "oauth" as const,
+      clientId,
+      displayKind: "https" as const,
+      displayName: clientId,
+      scopes: ["read", "write"],
+      agentId: agent,
+    });
+    const [person, viaC1, viaC2] = await f.db
+      .insert(schema.appGrants)
+      .values([grantRow("c1", null), grantRow("c1", agentId), grantRow("c2", agentId)])
+      .returning();
+    const ids = { person: person?.id as string, viaC1: viaC1?.id as string, viaC2: viaC2?.id as string };
+    const token = await mintAccess(ids.viaC1);
+    await f.db.insert(schema.mcpEventSubscriptions).values({
+      id: "sub_rollback",
+      orgId: f.org.id,
+      agentId,
+      principal: `grant:${ids.viaC1}`,
+      grantId: ids.viaC1,
+      grantGeneration: 0,
+      name: "agent.wake",
+      url: HOOK,
+      secretCiphertext: "x",
+      secretWrappedDataKey: "x",
+      secretKekId: "x",
+      verifiedAt: new Date(),
+      expiresAt: new Date(Date.now() + 3600_000),
+    });
+    const { rollback, restore } = adrRollbackSql();
+    await run(rollback);
+    await run(rollback);
+    // The previous server's consent and code exchange: (person, workspace, app, kind 'oauth'), agent_id unknown.
+    const picked = await f.db
+      .select({ id: schema.appGrants.id })
+      .from(schema.appGrants)
+      .where(
+        and(
+          eq(schema.appGrants.userId, f.owner.id),
+          eq(schema.appGrants.orgId, f.org.id),
+          eq(schema.appGrants.clientId, "c1"),
+          eq(schema.appGrants.kind, "oauth"),
+        ),
+      );
+    expect(picked.map((g) => g.id)).toEqual([ids.person]);
+    const [held] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, agentId));
+    expect(held?.operatorHoldReason).toBe("rollback.external_agent");
+    // Meanwhile a newer server connected ChatGPT as the agent again (its consent found no 'oauth' row for it).
+    const [again] = await f.db.insert(schema.appGrants).values(grantRow("c1", agentId)).returning();
+    await run(restore);
+    const rows = new Map(
+      (await f.db.select().from(schema.appGrants).where(eq(schema.appGrants.orgId, f.org.id))).map((g) => [g.id, g]),
+    );
+    expect(rows.get(ids.viaC2)).toMatchObject({ kind: "oauth", revokedAt: null, generation: 0 });
+    expect(rows.get(again?.id as string)).toMatchObject({ kind: "oauth", revokedAt: null });
+    expect(rows.get(ids.viaC1)).toMatchObject({ kind: "token", generation: 1 });
+    expect(rows.get(ids.viaC1)?.revokedAt).not.toBeNull();
+    expect(rows.get(ids.person)).toMatchObject({ kind: "oauth", revokedAt: null });
+    const [old] = await f.db.select().from(schema.appTokens).where(eq(schema.appTokens.id, token));
+    expect(old?.revokedAt).not.toBeNull();
+    expect(await f.db.select().from(schema.mcpEventSubscriptions)).toHaveLength(0);
+    const [lifted] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, agentId));
+    expect(lifted?.operatorHoldAt).toBeNull();
   });
 });

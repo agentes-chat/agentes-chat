@@ -249,7 +249,7 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
         if (limited !== null) return tooMany(limited);
         // A connection made as an external agent (ADR 0281) acts as that agent, never as the person who made it.
         if (row.grant.agentId) {
-          const agent = await grantAgentPrincipal(deps.db, row.grant, row.tokenScopes ?? row.grant.scopes);
+          const agent = await grantAgentPrincipal(deps.db, row.grant, row.tokenScopes ?? row.grant.scopes, row.tokenId);
           if (!agent) return unauthorized();
           const res = await serve(mcpRequest(c, parsed, text), agent);
           await touchGrant(deps.db, row.grant.id);

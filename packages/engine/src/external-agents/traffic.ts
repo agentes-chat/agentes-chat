@@ -1,6 +1,7 @@
 import type { PubSub, RateLimiter } from "@agenteschat/adapters";
 import { retryInSeconds } from "@agenteschat/adapters";
 import { and, asc, type Database, desc, eq, gt, inArray, isNull, lt, ne, schema, sql } from "@agenteschat/db";
+import { confidentialThreadSql } from "../confidential";
 import { ConflictError, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "../errors";
 import { publishMessageCreated } from "../events";
 import { appAuthorOf } from "../integrations/author";
@@ -46,9 +47,15 @@ export interface AgentReadMessage {
   reply_count?: number;
 }
 
-/** What it may not read: a deleted message, a notice for an agent, a confidential thread's words. */
+/**
+ * What it may not read: a deleted message, a notice for an agent, a confidential thread's words. A thread is
+ * confidential by its row (`confidential_threads`, on the root the message is under now), the one record that says so
+ * at once: a message's own `meta.confidential` comes with its seal, which a message written while the mark committed
+ * or moved into the thread since gets only at the daily pass (`sealStragglers`). The flag is checked too.
+ */
 const readable = sql`${messages.deletedAt} is null and ${messages.meta} -> 'notice' is null
-  and coalesce(${messages.meta} ->> 'confidential', '') <> 'true'`;
+  and coalesce(${messages.meta} ->> 'confidential', '') <> 'true'
+  and not ${confidentialThreadSql(sql`${messages.orgId}`, sql`coalesce(${messages.threadId}, ${messages.id})`)}`;
 
 /** A conversation it is a member of (channel, DM, task…), not archived; 404 otherwise. */
 async function memberChannel(db: Database, p: ExternalAgentPrincipal, channelId: string) {
@@ -295,11 +302,11 @@ export async function postAsExternalAgent(
   if (!channelId) throw new ValidationError("Name the conversation or the message you answer", "external_agent.where");
   await memberChannel(deps.db, p, channelId);
   const key = input.idempotencyKey?.trim().slice(0, 64) || null;
-  const target = `${channelId}/${threadId ?? ""}`;
+  const target = targetOf({ channelId, threadId });
   // Asked again with a key already used: its message, without spending a post (`duplicateOf` checks it).
   if (key) {
     const already = await claimOf(deps.db, p, key);
-    if (already) return duplicateOf(deps.db, p, already, target);
+    if (already) return duplicateOf(deps.db, p, already, { channelId, threadId });
   }
   await consumePost(deps.rateLimiter, p.agentId);
   const conversationId = channelId;
@@ -346,7 +353,7 @@ export async function postAsExternalAgent(
   if (!posted) {
     const winner = key ? await claimOf(deps.db, p, key) : null;
     if (!winner) throw new ConflictError("This idempotency_key is being used", "external_agent.idempotency");
-    return duplicateOf(deps.db, p, winner, target);
+    return duplicateOf(deps.db, p, winner, { channelId, threadId });
   }
   const { message, runs } = posted;
   void wakeForRuns(
@@ -375,18 +382,24 @@ async function claimOf(db: Database, p: ExternalAgentPrincipal, key: string) {
   return claim?.messageId ? { messageId: claim.messageId, target: claim.target } : null;
 }
 
+/** Where a post goes, as its key's claim keeps it (`external_agent_posts.target`). */
+const targetOf = (where: { channelId: string; threadId: string | null }) =>
+  `${where.channelId}/${where.threadId ?? ""}`;
+
 /**
  * The answer to a key used again: its post, only for the same conversation and thread (409 otherwise), and only while
- * the agent may still read it, as `read_thread` reads (a member of its conversation, the message not deleted): a key
- * never hands back a post from a conversation it has left, nor one asked for elsewhere.
+ * the post is still there and the agent may still read it, as `read_thread` reads (a member of its conversation, not
+ * archived, the message not deleted nor in a confidential thread): one query reads where the post is now and who may
+ * read it, so a post a moderator moved into a thread since is never handed back for the timeline it was asked for, and
+ * a key never hands back a post from a conversation it has left, nor one asked for elsewhere.
  */
 async function duplicateOf(
   db: Database,
   p: ExternalAgentPrincipal,
   claim: { messageId: string; target: string },
-  target: string,
+  where: { channelId: string; threadId: string | null },
 ) {
-  if (claim.target !== target)
+  if (claim.target !== targetOf(where))
     throw new ConflictError(
       "This idempotency_key was used for another conversation or thread",
       "external_agent.idempotency_target",
@@ -394,9 +407,19 @@ async function duplicateOf(
   const [message] = await db
     .select()
     .from(messages)
-    .where(and(eq(messages.orgId, p.orgId), eq(messages.id, claim.messageId), readable));
+    .where(
+      and(
+        eq(messages.orgId, p.orgId),
+        eq(messages.id, claim.messageId),
+        eq(messages.channelId, where.channelId),
+        where.threadId ? eq(messages.threadId, where.threadId) : isNull(messages.threadId),
+        readable,
+        sql`exists (select 1 from ${channelMembers} cm join ${channels} c on c.id = cm.channel_id
+          where cm.channel_id = ${messages.channelId} and cm.agent_id = ${p.agentId}::uuid
+            and c.org_id = ${p.orgId}::uuid and c.archived_at is null)`,
+      ),
+    );
   if (!message) throw new NotFoundError("Message not found", "external_agent.message");
-  await memberChannel(db, p, message.channelId);
   return { message: (await toRead(db, p, [message]))[0] as AgentReadMessage, duplicate: true };
 }
 

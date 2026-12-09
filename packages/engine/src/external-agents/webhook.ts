@@ -37,13 +37,13 @@ export async function deliverExternalWebhook(deps: ExternalWebhookDeps, agentId:
     .innerJoin(agents, eq(agents.id, externalAgents.agentId))
     .where(eq(externalAgents.agentId, agentId));
   if (!row?.isExternal || row.archivedAt || !row.external.webhookUrl) return;
-  // Nothing leaves while the workspace is paused or being deleted, or the agent is held: the wake waits in its inbox.
-  // Read now, never from a cache: a hold set a moment ago by another process stops this delivery.
-  if (await standingRefusal(deps.db, row.external.orgId, agentId, { fresh: true })) return;
   const key = await webhookKeyOf(deps.keyWrappers, row.external);
   if (!key) return;
   const wake = await wakeById(deps.db, wakeId);
   if (!wake || wake.agentId !== agentId) return;
+  // Nothing leaves while the workspace is paused or being deleted, or the agent is held: the wake waits in its inbox.
+  // Read now, never from a cache, and last before the send: a hold set a moment ago by another process stops it.
+  if (await standingRefusal(deps.db, row.external.orgId, agentId, { fresh: true })) return;
   const urls = appsUrls(deps.publicUrl);
   const body = JSON.stringify({
     type: AGENT_WAKE_EVENT,

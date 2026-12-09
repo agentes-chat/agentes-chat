@@ -60,6 +60,7 @@ export async function authenticateAppBearer(db: Database, header: string | undef
   const [row] = await db
     .select({
       grant: appGrants,
+      tokenId: appTokens.id,
       tokenKind: appTokens.kind,
       tokenScopes: appTokens.scopes,
       personName: users.name,

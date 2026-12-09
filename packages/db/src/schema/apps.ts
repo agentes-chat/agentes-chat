@@ -98,6 +98,12 @@ export const appGrants = pgTable(
      * tools and events. The person who consented holds it (it goes when they leave or stop managing the agent).
      */
     agentId: uuid().references(() => agents.id, { onDelete: "cascade" }),
+    /**
+     * Its generation: one more each time it ends (`revokeAppGrants`) and when a person connects it again, which keeps
+     * its id. What a request authenticated through it writes or sends carries the generation it was made in (ADR 0281):
+     * a request in flight across a disconnect and a reconnect never brings anything of the old connection back.
+     */
+    generation: integer().notNull().default(0),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     consentedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     lastUsedAt: timestamp({ withTimezone: true }),

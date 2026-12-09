@@ -153,6 +153,8 @@ export const mcpEventSubscriptions = pgTable(
     principal: text().notNull(),
     /** The connection it came from: revoking it ends the subscription. */
     grantId: uuid().references(() => appGrants.id, { onDelete: "cascade" }),
+    /** The connection's generation it was made in (`app_grants.generation`): delivered only while it is the same. */
+    grantGeneration: integer(),
     name: text().notNull(),
     arguments: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     url: text().notNull(),

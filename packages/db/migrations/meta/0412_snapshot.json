@@ -1526,6 +1526,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "generation": {
+          "name": "generation",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -11033,6 +11040,12 @@
         "grant_id": {
           "name": "grant_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "grant_generation": {
+          "name": "grant_generation",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },

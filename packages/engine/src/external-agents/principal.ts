@@ -26,6 +26,12 @@ export interface ExternalAgentPrincipal {
   principal: string;
   /** The OAuth connection behind it; null with its own token. */
   grantId: string | null;
+  /**
+   * The connection's generation when this request was authenticated (`app_grants.generation`) and the access token it
+   * came with; null with its own token. What it writes is checked against both, under the grant's row lock.
+   */
+  grantGeneration: number | null;
+  tokenId: string | null;
   /** `read` and `write` (its own token has both). */
   scopes: AppScope[];
 }
@@ -44,7 +50,13 @@ export const isExternalAgentBearer = (header: string | undefined | null) =>
 async function principalOf(
   db: Database,
   agent: typeof agents.$inferSelect,
-  via: { principal: string; grantId: string | null; scopes: AppScope[] },
+  via: {
+    principal: string;
+    grantId: string | null;
+    grantGeneration: number | null;
+    tokenId: string | null;
+    scopes: AppScope[];
+  },
 ): Promise<ExternalAgentPrincipal> {
   const [org] = await db
     .select({ name: organizations.name })
@@ -90,6 +102,8 @@ export async function authenticateExternalAgent(
   return principalOf(db, found.agent, {
     principal: tokenPrincipal(found.agent.id, found.tokenHash),
     grantId: null,
+    grantGeneration: null,
+    tokenId: null,
     scopes: ["read", "write"],
   });
 }
@@ -100,14 +114,18 @@ export async function authenticateExternalAgent(
  */
 export async function grantAgentPrincipal(
   db: Database,
-  grant: { id: string; orgId: string; userId: string; agentId: string | null },
+  grant: { id: string; orgId: string; userId: string; agentId: string | null; generation: number },
   scopes: readonly string[],
+  /** The access token the request came with. */
+  tokenId: string,
 ): Promise<ExternalAgentPrincipal | null> {
   const agent = await grantAgent(db, grant);
   if (!agent) return null;
   return principalOf(db, agent, {
     principal: `grant:${grant.id}`,
     grantId: grant.id,
+    grantGeneration: grant.generation,
+    tokenId,
     scopes: (["read", "write"] as const).filter((s) => scopes.includes(s)),
   });
 }

@@ -53,6 +53,7 @@ CREATE TABLE "mcp_event_subscriptions" (
 	"agent_id" uuid NOT NULL,
 	"principal" text NOT NULL,
 	"grant_id" uuid,
+	"grant_generation" integer,
 	"name" text NOT NULL,
 	"arguments" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"url" text NOT NULL,
@@ -77,6 +78,7 @@ CREATE TABLE "mcp_event_subscriptions" (
 DROP INDEX "app_grants_oauth_unique";--> statement-breakpoint
 ALTER TABLE "agents" ADD COLUMN "external" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE "app_grants" ADD COLUMN "agent_id" uuid;--> statement-breakpoint
+ALTER TABLE "app_grants" ADD COLUMN "generation" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE "oauth_app_requests" ADD COLUMN "agent_id" uuid;--> statement-breakpoint
 ALTER TABLE "external_agent_posts" ADD CONSTRAINT "external_agent_posts_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "external_agent_posts" ADD CONSTRAINT "external_agent_posts_agent_id_agents_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

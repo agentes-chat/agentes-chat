@@ -15,6 +15,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { audienceSql } from "../audience";
+import { confidentialThreadSql } from "../confidential";
 import { ValidationError } from "../errors";
 import { publishChannelEvent } from "../events";
 import { enqueue } from "../outbox";
@@ -299,6 +300,8 @@ async function readableWakes(db: Executor, where: SQL) {
       authorUserId: messages.authorUserId,
       authorAgentId: messages.authorAgentId,
       meta: messages.meta,
+      // Its thread confidential by its row, read with the message: a message's own flag lags it (`readable`).
+      inConfidentialThread: sql<boolean>`${confidentialThreadSql(sql`${messages.orgId}`, sql`coalesce(${messages.threadId}, ${messages.id})`)}`,
       deletedAt: messages.deletedAt,
       userName: users.name,
       agentName: agents.name,
@@ -335,7 +338,7 @@ async function readableWakes(db: Executor, where: SQL) {
     .where(where);
   return found.map((m) => {
     const app = (m.meta as { app?: { id?: string; name?: string } }).app;
-    const confidential = (m.meta as { confidential?: unknown }).confidential === true;
+    const confidential = m.inConfidentialThread || (m.meta as { confidential?: unknown }).confidential === true;
     const view: WakeView = {
       wake_id: m.id,
       reason: m.reason,
