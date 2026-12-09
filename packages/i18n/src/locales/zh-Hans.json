@@ -19958,6 +19958,7 @@
         "every": "电脑所有者的 MCP 服务器",
         "why": {
           "app": "这次运行由集成应用的消息发起",
+          "webhook": "这次运行由 Webhook 调用发起",
           "notLent": "例行工作没有借出 {{keys}}",
           "computer": "电脑无法接收它的 Vault 密钥",
           "vaultOff": "此智能体的“查看 Vault”已关闭",

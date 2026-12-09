@@ -20586,6 +20586,7 @@
         "every": "die MCP-Server des Computerbesitzers",
         "why": {
           "app": "eine Nachricht einer Integrations-App hat diesen Lauf gestartet",
+          "webhook": "ein Webhook-Aufruf hat diesen Lauf gestartet",
           "notLent": "die Routine leiht {{keys}} nicht aus",
           "computer": "der Computer konnte seine Vault-Schlüssel nicht annehmen",
           "vaultOff": "Vault sehen ist für diesen Agenten aus",

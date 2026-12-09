@@ -207,6 +207,27 @@ test("a run an app's message started loads none of the owner's servers, at every
   }
 });
 
+test("a run a webhook's calls feed loads none of the owner's servers either, at every approvals level", async () => {
+  f = await setup();
+  const mac = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { name: "Mac", ...RUNNER });
+  await f.db
+    .update(schema.agents)
+    .set({ brain: "claude_code", ownMcpMachineId: mac.machineId, ownMcpServers: [{ name: "notes" }] })
+    .where(eq(schema.agents.id, f.agent.id));
+  const outside = await webhookRun(f);
+  for (const approvals of ["always", "risky", "never"] as const) {
+    await level(f, approvals);
+    expect(
+      await ownMcpFields(
+        { db: f.db },
+        { ...outside, session: { machineId: mac.machineId } },
+        { id: f.agent.id, handle: "dev" },
+        false,
+      ),
+    ).toEqual({ withheld: [{ name: "notes", why: expect.stringContaining("webhook"), reason: "webhook" }] });
+  }
+});
+
 test("a tool hidden from the agent is refused with the reason, at every approvals level, and opens no card", async () => {
   f = await setup();
   const deps = { db: f.db, pubsub: f.pubsub };
@@ -228,34 +249,33 @@ test("a tool hidden from the agent is refused with the reason, at every approval
   expect(parse(await localToolPrompt(deps, ctx, call("mcp__team_notes__search")))).toEqual({ behavior: "allow" });
 });
 
-test("on a run a webhook's calls feed, a local MCP tool never runs unasked nor by a rule kept for good", async () => {
-  f = await setup();
-  const deps = { db: f.db, pubsub: f.pubsub };
+/** A routine's run that a plain webhook's calls feed (`fedByWebhook`). */
+async function webhookRun(fx: Fixture) {
   const brief = {
     routineId: crypto.randomUUID(),
     routineRunId: crypto.randomUUID(),
     name: "Desk",
-    creatorUserId: f.owner.id,
-    deliverTo: { channelId: f.general.id, threadId: null },
+    creatorUserId: fx.owner.id,
+    deliverTo: { channelId: fx.general.id, threadId: null },
     access: "act",
     report: "when_new",
     trigger: "event",
     webhook: true,
     dueAt: new Date().toISOString(),
   };
-  const fired = await insertMessage(f.db, {
-    orgId: f.org.id,
-    channelId: f.general.id,
-    author: { type: "person", userId: f.owner.id },
+  const fired = await insertMessage(fx.db, {
+    orgId: fx.org.id,
+    channelId: fx.general.id,
+    author: { type: "person", userId: fx.owner.id },
     body: "Desk",
     meta: { routineBrief: brief, background: true },
   });
-  const [run] = await f.db
+  const [run] = await fx.db
     .insert(schema.agentRuns)
     .values({
-      orgId: f.org.id,
-      agentId: f.agent.id,
-      channelId: f.general.id,
+      orgId: fx.org.id,
+      agentId: fx.agent.id,
+      channelId: fx.general.id,
       threadRootId: fired.id,
       triggerMessageId: fired.id,
       trigger: "mention",
@@ -265,7 +285,13 @@ test("on a run a webhook's calls feed, a local MCP tool never runs unasked nor b
     })
     .returning();
   if (!run) throw new Error("no run");
-  const ctx = { orgId: f.org.id, agentId: f.agent.id, runId: run.id };
+  return { orgId: fx.org.id, agentId: fx.agent.id, runId: run.id };
+}
+
+test("on a run a webhook's calls feed, a local MCP tool never runs unasked nor by a rule kept for good", async () => {
+  f = await setup();
+  const deps = { db: f.db, pubsub: f.pubsub };
+  const ctx = await webhookRun(f);
   const ask = async (args: Record<string, unknown>) => parse(await localToolPrompt(deps, ctx, args));
   await f.db.insert(schema.approvalRules).values({
     orgId: f.org.id,

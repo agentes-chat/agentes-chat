@@ -59,15 +59,38 @@ const SUSPEND = appTool(OPS, "ops_set_workspace_suspended", `custom:${OPS}:write
 const REFUND = appTool(OPS, "ops_create_refund", `custom:${OPS}:approval`, true);
 const REVEAL = appTool(OPS, "ops_get_person", `custom:${OPS}:read`);
 
+/** Code on the agent's computer, as `run_code` is to the gateway; `sensitive` when the workspace's code asks. */
+const codeTool = (sensitive: boolean): ToolDefinition => ({
+  name: "run_code",
+  description: "Run code.",
+  inputSchema: {
+    type: "object",
+    properties: { id: { type: "string" } },
+    required: ["id"],
+    additionalProperties: false,
+  },
+  scope: "sandbox:run",
+  ...(sensitive ? { sensitive: true } : {}),
+  execute: async () => {
+    ran.push("run_code");
+    return { content: "done" };
+  },
+});
+let RUN_CODE = codeTool(false);
+
 const source: ToolSource = {
   name: "apps",
-  tools: async () => [REPLY, HAND_OVER, READ_CONVERSATION, SUSPEND, REFUND, REVEAL],
+  tools: async () => [REPLY, HAND_OVER, READ_CONVERSATION, SUSPEND, REFUND, REVEAL, RUN_CODE],
 };
 
-async function world(level: ApprovalsLevel) {
+async function world(level: ApprovalsLevel, codeAsks = false) {
   ran.length = 0;
+  RUN_CODE = codeTool(codeAsks);
   f = await setup({ toolSources: [source] });
-  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "*" }]);
+  await grantScopes(f.db, f.org.id, f.agent.id, [
+    { connectionId: null, scope: "*" },
+    { connectionId: null, scope: "sandbox:run" },
+  ]);
   if (level !== "risky") await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: level });
   const [routine] = await f.db
     .insert(schema.routines)
@@ -80,7 +103,8 @@ async function world(level: ApprovalsLevel) {
       triggerType: "event",
       access: "act",
       createdByUserId: f.owner.id,
-      ownActions: [REPLY.name, HAND_OVER.name],
+      // Code is never a routine's own action, even when its creator listed it.
+      ownActions: [REPLY.name, HAND_OVER.name, "run_code"],
     })
     .returning();
   if (!routine) throw new Error("no routine");
@@ -240,6 +264,39 @@ describe("a run a customer's words feed", () => {
     // Refused before it asks for a reason: no why changes it.
     expect(await outcome(await routineRun(routineId, true), SUSPEND, { id: "1" })).toBe(REFUSALS.outsideWrite);
     expect(ran).toEqual([READ_CONVERSATION.name, REVEAL.name, REPLY.name, HAND_OVER.name]);
+    expect(await f.db.select().from(schema.approvals)).toEqual([]);
+  });
+});
+
+describe("code a customer's words could have written", () => {
+  test("risky: it waits for a person, though nothing marks it as asking and the routine lists it", async () => {
+    const routineId = await world("risky");
+    expect(await outcome(await routineRun(routineId, true), RUN_CODE)).toBe("asked");
+    expect(ran).toEqual([]);
+    expect(await outcome(await ownerRun(), RUN_CODE, { id: "1" })).toBe("ran");
+    expect(await outcome(await routineRun(routineId, false), RUN_CODE, { id: "1" })).toBe("ran");
+  });
+
+  test("a rule someone kept for the whole tool doesn't cover it", async () => {
+    const routineId = await world("risky", true);
+    await f.db.insert(schema.approvalRules).values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      connectionId: null,
+      tool: RUN_CODE.name,
+      action: "",
+      createdByUserId: f.owner.id,
+    });
+    expect(await outcome(await routineRun(routineId, true), RUN_CODE)).toBe("asked");
+    expect(await outcome(await routineRun(routineId, false), RUN_CODE)).toBe("ran");
+  });
+
+  test("never: refused with words to pass on, before it asks for a reason; the owner's runs", async () => {
+    const routineId = await world("never");
+    expect(await outcome(await routineRun(routineId, true), RUN_CODE)).toBe(REFUSALS.outsideCode);
+    expect(await outcome(await routineRun(routineId, true), RUN_CODE, { id: "1" })).toBe(REFUSALS.outsideCode);
+    expect(await outcome(await ownerRun(), RUN_CODE, { id: "1" })).toBe("ran");
+    expect(ran).toEqual(["run_code"]);
     expect(await f.db.select().from(schema.approvals)).toEqual([]);
   });
 });

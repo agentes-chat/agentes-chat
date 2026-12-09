@@ -21977,6 +21977,7 @@ export const en = {
         every: "the computer owner's MCP servers",
         why: {
           app: "an integration app's message started this run",
+          webhook: "a webhook's call started this run",
           notLent: "the routine doesn't lend {{keys}}",
           computer: "the computer couldn't take its Vault keys",
           vaultOff: "See the Vault is off for this agent",
