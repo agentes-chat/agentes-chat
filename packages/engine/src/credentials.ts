@@ -166,8 +166,8 @@ export async function modelInfoFor(db: Executor, model: string, orgId?: string):
  */
 export async function pickerModels(db: Executor, orgIds: readonly string[] = []): Promise<[string, ModelInfo][]> {
   await Promise.all([
-    openRouterInUse(db).then((used) => used && ensureOpenRouterModels()),
-    listedProviderInUse(db, "vercel").then((used) => used && ensureVercelModels()),
+    openRouterInUse(db).then((used) => (used ? ensureOpenRouterModels() : undefined)),
+    listedProviderInUse(db, "vercel").then((used) => (used ? ensureVercelModels() : undefined)),
   ]);
   for (const orgId of orgIds) await loadEndpointModels(db, orgId);
   return [...listedModels(), ...orgIds.flatMap((orgId) => customModelsOf(orgId))];
@@ -349,7 +349,7 @@ export async function createCredential(
         await opts.verify?.({
           orgId,
           provider: input.provider,
-          key: { apiKey, ...(workspaceId ? { workspaceId } : {}), ...options },
+          key: { apiKey, ...(workspaceId ? { workspaceId } : {}), ...options, ...(gateway ? { gateway } : {}) },
         }),
       );
   const keyHint = apiKey === ENDPOINT_NO_KEY ? "" : apiKey.slice(-4);
@@ -826,6 +826,7 @@ export async function rotateCredential(
             apiKey,
             ...(scoped ? { workspaceId: scoped } : {}),
             ...cleanOptions(values.options ?? current.options),
+            ...(current.options.gateway ? { gateway: current.options.gateway } : {}),
           },
         }),
       );

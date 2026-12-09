@@ -246,7 +246,13 @@ export const KEY_CHECK_TIMEOUT_MS = 15_000;
 export interface KeyToVerify {
   orgId: string;
   provider: string;
-  key: { apiKey: string; workspaceId?: string; organization?: string; project?: string };
+  key: {
+    apiKey: string;
+    workspaceId?: string;
+    organization?: string;
+    project?: string;
+    gateway?: VercelRoutingPolicy;
+  };
 }
 
 /** What a test call said of a key. `said`: the provider's words, with no secret in them. */
@@ -1042,7 +1048,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       };
       // Conservative prompt estimate (3 chars/token) so the reservation is an upper bound in practice.
       const promptTokens = Math.ceil(promptChars(request) / 3);
-      // Only Claude's own API is asked for (and bills) 1-hour writes at our catalog prices; OpenRouter reports its cost.
+      // Reserve 1-hour writes at catalog prices on direct and Vercel Claude calls. OpenRouter reports its cost.
       const longCache =
         request.cacheTtl === "1h" && (providerId === "anthropic" || agent.model.startsWith("vercel:anthropic/"));
       const fallbacks = vercelFallbacks(agent.model, key.gateway).map((model) => `vercel:${model}`);
@@ -1484,6 +1490,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         ...(workspaceId ? { workspaceId } : {}),
         ...(options?.organization ? { organization: options.organization } : {}),
         ...(options?.project ? { project: options.project } : {}),
+        ...(options?.gateway ? { gateway: options.gateway } : {}),
       };
       return { provider, result: await this.verifyKey({ orgId, provider, key }) };
     },
