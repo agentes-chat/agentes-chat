@@ -59,7 +59,7 @@ async function routeRefusal(res: Response) {
 
 describe("routines", () => {
   test("a signed webhook routine made through the MCP alone: the secret once, then calls must be signed", async () => {
-    const { ok, deskId, helperId } = await setup();
+    const { ok, call, deskId, helperId } = await setup();
     const args = {
       agent: "@helper",
       instructions: "Answer the new ticket.",
@@ -105,17 +105,18 @@ describe("routines", () => {
     expect(((await signed.json()) as { runId: string }).runId).toBeTruthy();
     expect((await post(made.webhook.address, body)).status).toBe(401);
 
-    // A pasted secret is write-only, and neither secret is in any audit row.
+    // A pasted secret replacing one asks first, is write-only, and neither secret nor address is in any audit row.
     const pasted = "whsec-made-up-for-tests-0001";
-    const pastedResult = await ok<Data>("routine_webhook", {
-      routine_id: made.id,
-      action: "paste_secret",
-      secret: pasted,
-    });
+    const paste = { routine_id: made.id, action: "paste_secret", secret: pasted };
+    expect(textOf(await call("routine_webhook", paste))).toContain("confirm true");
+    const pastedResult = await ok<Data>("routine_webhook", { ...paste, confirm: true });
     expect(JSON.stringify(pastedResult)).not.toContain(pasted);
+    const paused = await ok<{ address: string }>("update_routine", { routine_id: made.id, action: "pause" });
+    expect(paused.address).toBe(made.webhook.address);
     const audit = JSON.stringify(await t.db.select().from(schema.auditLog));
     expect(audit).not.toContain(secret);
     expect(audit).not.toContain(pasted);
+    expect(audit).not.toContain(new URL(made.webhook.address).pathname);
   });
 
   test("routine_webhook: a new secret answered once per key, a new address ends the old one, a test call runs", async () => {
@@ -138,13 +139,31 @@ describe("routines", () => {
     });
     expect(repeat).toMatchObject({ secret: null, repeated: true });
     expect(textOf(await call("routine_webhook", { routine_id: made.id, action: "test" }))).toContain("idempotency_key");
-    const moved = await ok<{ address: string }>("routine_webhook", {
+    // The same key on another call is refused, not answered with the first call's result.
+    const reused = await call("routine_webhook", {
       routine_id: made.id,
-      action: "new_address",
-      idempotency_key: "a-1",
+      action: "new_secret",
+      idempotency_key: "s-1",
+      confirm: true,
     });
+    expect(textOf(reused)).toContain("another call");
+    const move = { routine_id: made.id, action: "new_address", idempotency_key: "a-1" };
+    expect(textOf(await call("routine_webhook", move))).toContain("confirm true");
+    const moved = await ok<{ address: string }>("routine_webhook", { ...move, confirm: true });
     expect(moved.address).not.toBe(made.webhook.address);
-    const removed = await ok<{ signed: boolean }>("routine_webhook", { routine_id: made.id, action: "remove_secret" });
+    const again = await ok<{ address: string | null; repeated: boolean }>("routine_webhook", {
+      ...move,
+      confirm: true,
+    });
+    expect(again).toMatchObject({ address: null, repeated: true });
+    expect(textOf(await call("routine_webhook", { routine_id: made.id, action: "remove_secret" }))).toContain(
+      "confirm true",
+    );
+    const removed = await ok<{ signed: boolean }>("routine_webhook", {
+      routine_id: made.id,
+      action: "remove_secret",
+      confirm: true,
+    });
     expect(removed.signed).toBe(false);
     const tested = await ok<{ run_id: string }>("routine_webhook", {
       routine_id: made.id,
@@ -343,6 +362,11 @@ describe("channels", () => {
     });
     expect(edited.name).toBe("billing");
     expect(edited.topic.untrusted_text).toBe("Questions about invoices");
+    const open = { channel_id: made.id, action: "edit", private: false };
+    expect(textOf(await call("update_channel", open))).toContain("confirm true");
+    expect(await ok<{ visibility: string }>("update_channel", { ...open, confirm: true })).toMatchObject({
+      visibility: "public",
+    });
     await ok("update_channel", { channel_id: made.id, action: "archive" });
     const archived = await ok<{ channels: { id: string }[] }>("list_channels", { kind: "archived" });
     expect(archived.channels.map((c) => c.id)).toContain(made.id);

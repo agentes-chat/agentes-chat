@@ -296,7 +296,7 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
       scope: "manage",
       title: "Change a channel",
       description:
-        "edit: name, topic, private, audience_role_ids, reply_in_threads, lead_agent (empty: none). set_exception: role_id or user_id, allow, deny (both empty removes it). place: group_id (none: no sector). duplicate (no messages): idempotency_key. delete: confirm_name.",
+        "edit: name, topic, private (to false: confirm true), audience_role_ids, reply_in_threads, lead_agent (empty: none). set_exception: role_id or user_id, allow, deny (both empty removes it). place: group_id (none: no sector). duplicate (no messages): idempotency_key. delete: confirm_name.",
       input: z
         .object({
           channel_id: ID,
@@ -313,6 +313,7 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
           deny: z.array(z.enum(CHANNEL_KEYS)).max(CHANNEL_KEYS.length).optional(),
           group_id: ID.optional(),
           confirm_name: z.string().max(81).optional(),
+          confirm: z.boolean().optional(),
           idempotency_key: KEY,
         })
         .strict(),
@@ -329,73 +330,93 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
         throw new ValidationError(
           "Deleting a channel takes now its messages, threads, files and pins, what agents kept from it and the routines that post in it. Send confirm_name with the channel's name to delete it; archive keeps the conversation.",
         );
-      return w.once(`channel.${args.action}`, args.idempotency_key, async () => {
-        await w.allow();
-        switch (args.action) {
-          case "edit": {
-            const input = {
-              ...(args.name !== undefined ? { name: args.name } : {}),
-              ...(args.topic !== undefined ? { topic: args.topic } : {}),
-              ...(args.private !== undefined
-                ? { visibility: args.private ? ("private" as const) : ("public" as const) }
-                : {}),
-              ...(args.audience_role_ids ? { audienceRoleIds: args.audience_role_ids } : {}),
-              ...(args.reply_in_threads !== undefined ? { replyInThreads: args.reply_in_threads } : {}),
-              ...(args.lead_agent !== undefined
-                ? { leadAgentId: args.lead_agent ? ((await agentIds([args.lead_agent]))[0] ?? null) : null }
-                : {}),
-            };
-            const changed = Object.keys(input);
-            if (changed.length === 0) throw new ValidationError("edit needs at least one field to change.");
-            const c = await updateChannel(deps.db, p.userId, p.orgId, id, input, opts);
-            return { target, changed, result: { ...channelOut(c), reply_in_threads: c.replyInThreads } };
+      return w.once(
+        `channel.${args.action}`,
+        args.idempotency_key,
+        async () => {
+          await w.allow();
+          switch (args.action) {
+            case "edit": {
+              // As the app asks before it: a private channel made public opens all its past messages to everyone.
+              if (args.private === false && !args.confirm) {
+                const now = (await listChannels(deps.db, p.userId, p.orgId)).find((c) => c.id === id);
+                if (now?.visibility === "private")
+                  throw new ValidationError(
+                    "Everyone in the workspace will be able to join it and read all its messages, past ones included. Send confirm true to make it public.",
+                  );
+              }
+              const input = {
+                ...(args.name !== undefined ? { name: args.name } : {}),
+                ...(args.topic !== undefined ? { topic: args.topic } : {}),
+                ...(args.private !== undefined
+                  ? { visibility: args.private ? ("private" as const) : ("public" as const) }
+                  : {}),
+                ...(args.audience_role_ids ? { audienceRoleIds: args.audience_role_ids } : {}),
+                ...(args.reply_in_threads !== undefined ? { replyInThreads: args.reply_in_threads } : {}),
+                ...(args.lead_agent !== undefined
+                  ? { leadAgentId: args.lead_agent ? ((await agentIds([args.lead_agent]))[0] ?? null) : null }
+                  : {}),
+              };
+              const changed = Object.keys(input);
+              if (changed.length === 0) throw new ValidationError("edit needs at least one field to change.");
+              const c = await updateChannel(deps.db, p.userId, p.orgId, id, input, opts);
+              return { target, changed, result: { ...channelOut(c), reply_in_threads: c.replyInThreads } };
+            }
+            case "set_exception": {
+              if (!args.role_id === !args.user_id) throw new ValidationError("set_exception needs role_id or user_id.");
+              const row = await setChannelOverride(
+                deps.db,
+                p.userId,
+                p.orgId,
+                id,
+                {
+                  target: args.role_id
+                    ? { type: "role", id: args.role_id }
+                    : { type: "person", id: args.user_id as string },
+                  allow: args.allow ?? [],
+                  deny: args.deny ?? [],
+                },
+                opts,
+              );
+              return { target, changed: ["exceptions"], result: { exception: row } };
+            }
+            case "place":
+              await placeChannel(deps.db, p.userId, p.orgId, id, { groupId: args.group_id ?? null }, opts);
+              return { target, changed: ["sector"], result: { id, group_id: args.group_id ?? null } };
+            case "duplicate": {
+              const { channel, left } = await duplicateChannel(
+                deps.db,
+                p.userId,
+                p.orgId,
+                id,
+                { name: args.name },
+                opts,
+              );
+              return {
+                target,
+                created: { kind: "channel", id: channel.id, name: channel.name },
+                result: { ...channelOut(channel), copied_from: id, left_out: left },
+              };
+            }
+            case "archive":
+              await archiveChannel(deps.db, p.userId, p.orgId, id, opts);
+              return { target, changed: ["archived"], result: { id, archived: true } };
+            case "unarchive":
+              await unarchiveChannel(deps.db, p.userId, p.orgId, id, opts);
+              return { target, changed: ["archived"], result: { id, archived: false } };
+            case "delete":
+              await deleteChannel(
+                { db: deps.db, pubsub: deps.pubsub, hub: deps.hub ?? null, mail: deps.routines?.mail },
+                p.userId,
+                p.orgId,
+                id,
+                args.confirm_name as string,
+              );
+              return { target, result: { id, deleted: true } };
           }
-          case "set_exception": {
-            if (!args.role_id === !args.user_id) throw new ValidationError("set_exception needs role_id or user_id.");
-            const row = await setChannelOverride(
-              deps.db,
-              p.userId,
-              p.orgId,
-              id,
-              {
-                target: args.role_id
-                  ? { type: "role", id: args.role_id }
-                  : { type: "person", id: args.user_id as string },
-                allow: args.allow ?? [],
-                deny: args.deny ?? [],
-              },
-              opts,
-            );
-            return { target, changed: ["exceptions"], result: { exception: row } };
-          }
-          case "place":
-            await placeChannel(deps.db, p.userId, p.orgId, id, { groupId: args.group_id ?? null }, opts);
-            return { target, changed: ["sector"], result: { id, group_id: args.group_id ?? null } };
-          case "duplicate": {
-            const { channel, left } = await duplicateChannel(deps.db, p.userId, p.orgId, id, { name: args.name }, opts);
-            return {
-              target,
-              created: { kind: "channel", id: channel.id, name: channel.name },
-              result: { ...channelOut(channel), copied_from: id, left_out: left },
-            };
-          }
-          case "archive":
-            await archiveChannel(deps.db, p.userId, p.orgId, id, opts);
-            return { target, changed: ["archived"], result: { id, archived: true } };
-          case "unarchive":
-            await unarchiveChannel(deps.db, p.userId, p.orgId, id, opts);
-            return { target, changed: ["archived"], result: { id, archived: false } };
-          case "delete":
-            await deleteChannel(
-              { db: deps.db, pubsub: deps.pubsub, hub: deps.hub ?? null, mail: deps.routines?.mail },
-              p.userId,
-              p.orgId,
-              id,
-              args.confirm_name as string,
-            );
-            return { target, result: { id, deleted: true } };
-        }
-      });
+        },
+        args,
+      );
     },
   );
 
@@ -429,33 +450,38 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
         throw new ValidationError(
           "Who is removed stops seeing the channel and getting its messages, and can be added back later. Send confirm true to remove them.",
         );
-      return w.once(`channel_members.${args.action}`, undefined, async () => {
-        await w.allow();
-        for (const userId of args.action === "add" || args.action === "remove" ? people : []) {
-          if (args.action === "add") await addChannelMember(deps.db, p.userId, p.orgId, id, { userId }, opts);
-          else await removeChannelMember(deps.db, p.userId, p.orgId, id, { userId }, opts);
-        }
-        for (const agentId of agents) {
-          if (args.action === "add") await addChannelMember(deps.db, p.userId, p.orgId, id, { agentId }, opts);
-          else if (args.action === "remove")
-            await removeChannelMember(deps.db, p.userId, p.orgId, id, { agentId }, opts);
-          else
-            await setChannelAgentAutoReply(
-              deps.db,
-              p.userId,
-              p.orgId,
-              id,
-              agentId,
-              args.action === "auto_reply_on",
-              opts,
-            );
-        }
-        return {
-          target: { type: "channel", id },
-          changed: ["members"],
-          result: { channel_id: id, action: args.action, people, agents },
-        };
-      });
+      return w.once(
+        `channel_members.${args.action}`,
+        undefined,
+        async () => {
+          await w.allow();
+          for (const userId of args.action === "add" || args.action === "remove" ? people : []) {
+            if (args.action === "add") await addChannelMember(deps.db, p.userId, p.orgId, id, { userId }, opts);
+            else await removeChannelMember(deps.db, p.userId, p.orgId, id, { userId }, opts);
+          }
+          for (const agentId of agents) {
+            if (args.action === "add") await addChannelMember(deps.db, p.userId, p.orgId, id, { agentId }, opts);
+            else if (args.action === "remove")
+              await removeChannelMember(deps.db, p.userId, p.orgId, id, { agentId }, opts);
+            else
+              await setChannelAgentAutoReply(
+                deps.db,
+                p.userId,
+                p.orgId,
+                id,
+                agentId,
+                args.action === "auto_reply_on",
+                opts,
+              );
+          }
+          return {
+            target: { type: "channel", id },
+            changed: ["members"],
+            result: { channel_id: id, action: args.action, people, agents },
+          };
+        },
+        args,
+      );
     },
   );
 
@@ -497,111 +523,121 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
         throw new ValidationError(
           "Leaving a private channel takes someone in it to add this person back. Send confirm true to leave.",
         );
-      return w.once(`chat.${a}`, args.idempotency_key, async () => {
-        await w.allowSend();
-        const on = (type: string, id: string, result: Record<string, unknown> = {}) => ({
-          target: { type, id },
-          result: { action: a, ...result },
-        });
-        if (a in THREAD_STATE) {
-          const t = await THREAD_STATE[a as keyof typeof THREAD_STATE](threads, p.userId, p.orgId, field("thread_id"));
-          return on("thread", t.id, threadOut(t));
-        }
-        switch (a) {
-          case "join":
-            await joinChannel(deps.db, p.userId, p.orgId, field("channel_id"), opts);
-            return on("channel", field("channel_id"));
-          case "leave":
-            await removeChannelMember(deps.db, p.userId, p.orgId, field("channel_id"), { userId: p.userId }, opts);
-            return on("channel", field("channel_id"));
-          case "mark_read":
-            await markChannelRead(deps.db, p.userId, p.orgId, field("channel_id"), new Date(), deps.pubsub);
-            return on("channel", field("channel_id"));
-          case "mute":
-          case "unmute":
-            await setChannelMuted(deps.db, p.userId, p.orgId, field("channel_id"), a === "mute", deps.pubsub);
-            return on("channel", field("channel_id"));
-          case "pin":
-            await pinMessage(threads, p.userId, p.orgId, field("channel_id"), field("message_id"));
-            return on("message", field("message_id"));
-          case "unpin":
-            await unpinMessage(threads, p.userId, p.orgId, field("channel_id"), field("message_id"));
-            return on("message", field("message_id"));
-          case "react":
-          case "unreact": {
-            const run = a === "react" ? addReaction : removeReaction;
-            const reactions = await run(deps.db, p.userId, p.orgId, field("message_id"), field("emoji"), deps.pubsub);
-            if (a === "react") deps.wakeWorkers?.();
-            return on("message", field("message_id"), { reactions });
-          }
-          case "correct": {
-            const out = await correctAgentMessage(
-              { db: deps.db, pubsub: deps.pubsub, memory: deps.context ? memoryJudging(deps.context) : undefined },
+      return w.once(
+        `chat.${a}`,
+        args.idempotency_key,
+        async () => {
+          await w.allowSend();
+          const on = (type: string, id: string, result: Record<string, unknown> = {}) => ({
+            target: { type, id },
+            result: { action: a, ...result },
+          });
+          if (a in THREAD_STATE) {
+            const t = await THREAD_STATE[a as keyof typeof THREAD_STATE](
+              threads,
               p.userId,
               p.orgId,
-              field("message_id"),
-              field("text"),
+              field("thread_id"),
             );
-            return on("message", field("message_id"), { lesson_id: out.item.id });
-          }
-          case "thread_create": {
-            need(a, {
-              channel_id: args.channel_id,
-              from_message_id: args.from_message_id,
-              to_message_id: args.to_message_id,
-            });
-            const t = await createThreadFromRange(threads, p.userId, {
-              orgId: p.orgId,
-              channelId: args.channel_id as string,
-              firstMessageId: args.from_message_id as string,
-              lastMessageId: args.to_message_id as string,
-              title: args.text ?? null,
-            });
             return on("thread", t.id, threadOut(t));
           }
-          case "thread_rename":
-            return on(
-              "thread",
-              field("thread_id"),
-              threadOut(await updateThread(threads, p.userId, p.orgId, field("thread_id"), { title: field("text") })),
-            );
-          case "thread_undo":
-            await deleteThread(threads, p.userId, p.orgId, field("thread_id"));
-            return on("thread", field("thread_id"));
-          case "thread_follow":
-          case "thread_unfollow":
-            await setThreadFollow(threads, p.userId, p.orgId, field("thread_id"), a === "thread_follow");
-            return on("thread", field("thread_id"));
-          case "thread_read":
-            await markThreadRead(threads, p.userId, p.orgId, field("thread_id"));
-            return on("thread", field("thread_id"));
-          case "vote": {
-            const poll = await votePoll(artifacts(), p.userId, p.orgId, field("block_id"), args.option_ids ?? []);
-            return on("artifact", field("block_id"), { poll });
+          switch (a) {
+            case "join":
+              await joinChannel(deps.db, p.userId, p.orgId, field("channel_id"), opts);
+              return on("channel", field("channel_id"));
+            case "leave":
+              await removeChannelMember(deps.db, p.userId, p.orgId, field("channel_id"), { userId: p.userId }, opts);
+              return on("channel", field("channel_id"));
+            case "mark_read":
+              await markChannelRead(deps.db, p.userId, p.orgId, field("channel_id"), new Date(), deps.pubsub);
+              return on("channel", field("channel_id"));
+            case "mute":
+            case "unmute":
+              await setChannelMuted(deps.db, p.userId, p.orgId, field("channel_id"), a === "mute", deps.pubsub);
+              return on("channel", field("channel_id"));
+            case "pin":
+              await pinMessage(threads, p.userId, p.orgId, field("channel_id"), field("message_id"));
+              return on("message", field("message_id"));
+            case "unpin":
+              await unpinMessage(threads, p.userId, p.orgId, field("channel_id"), field("message_id"));
+              return on("message", field("message_id"));
+            case "react":
+            case "unreact": {
+              const run = a === "react" ? addReaction : removeReaction;
+              const reactions = await run(deps.db, p.userId, p.orgId, field("message_id"), field("emoji"), deps.pubsub);
+              if (a === "react") deps.wakeWorkers?.();
+              return on("message", field("message_id"), { reactions });
+            }
+            case "correct": {
+              const out = await correctAgentMessage(
+                { db: deps.db, pubsub: deps.pubsub, memory: deps.context ? memoryJudging(deps.context) : undefined },
+                p.userId,
+                p.orgId,
+                field("message_id"),
+                field("text"),
+              );
+              return on("message", field("message_id"), { lesson_id: out.item.id });
+            }
+            case "thread_create": {
+              need(a, {
+                channel_id: args.channel_id,
+                from_message_id: args.from_message_id,
+                to_message_id: args.to_message_id,
+              });
+              const t = await createThreadFromRange(threads, p.userId, {
+                orgId: p.orgId,
+                channelId: args.channel_id as string,
+                firstMessageId: args.from_message_id as string,
+                lastMessageId: args.to_message_id as string,
+                title: args.text ?? null,
+              });
+              return on("thread", t.id, threadOut(t));
+            }
+            case "thread_rename":
+              return on(
+                "thread",
+                field("thread_id"),
+                threadOut(await updateThread(threads, p.userId, p.orgId, field("thread_id"), { title: field("text") })),
+              );
+            case "thread_undo":
+              await deleteThread(threads, p.userId, p.orgId, field("thread_id"));
+              return on("thread", field("thread_id"));
+            case "thread_follow":
+            case "thread_unfollow":
+              await setThreadFollow(threads, p.userId, p.orgId, field("thread_id"), a === "thread_follow");
+              return on("thread", field("thread_id"));
+            case "thread_read":
+              await markThreadRead(threads, p.userId, p.orgId, field("thread_id"));
+              return on("thread", field("thread_id"));
+            case "vote": {
+              const poll = await votePoll(artifacts(), p.userId, p.orgId, field("block_id"), args.option_ids ?? []);
+              return on("artifact", field("block_id"), { poll });
+            }
+            case "answer": {
+              need(a, { option_ids: args.option_ids });
+              const out = await answerChoices(replies(), p.userId, p.orgId, field("block_id"), {
+                picks: args.option_ids as number[],
+                clientId: clientIdOf(args.idempotency_key),
+              });
+              deps.wakeWorkers?.();
+              return on("artifact", field("block_id"), { message_id: out.message.id });
+            }
+            case "keep_block":
+              await keepBlock(artifacts(), p.userId, p.orgId, field("block_id"));
+              return on("artifact", field("block_id"), { kept: true });
+            case "reply_block": {
+              const message = await replyToBlock(replies(), p.userId, p.orgId, field("block_id"), {
+                text: field("text"),
+                clientId: clientIdOf(args.idempotency_key),
+              });
+              deps.wakeWorkers?.();
+              return on("artifact", field("block_id"), { message_id: message.id });
+            }
           }
-          case "answer": {
-            need(a, { option_ids: args.option_ids });
-            const out = await answerChoices(replies(), p.userId, p.orgId, field("block_id"), {
-              picks: args.option_ids as number[],
-              clientId: clientIdOf(args.idempotency_key),
-            });
-            deps.wakeWorkers?.();
-            return on("artifact", field("block_id"), { message_id: out.message.id });
-          }
-          case "keep_block":
-            await keepBlock(artifacts(), p.userId, p.orgId, field("block_id"));
-            return on("artifact", field("block_id"), { kept: true });
-          case "reply_block": {
-            const message = await replyToBlock(replies(), p.userId, p.orgId, field("block_id"), {
-              text: field("text"),
-              clientId: clientIdOf(args.idempotency_key),
-            });
-            deps.wakeWorkers?.();
-            return on("artifact", field("block_id"), { message_id: message.id });
-          }
-        }
-        throw new ValidationError(`Unknown action ${a}.`);
-      });
+          throw new ValidationError(`Unknown action ${a}.`);
+        },
+        args,
+      );
     },
   );
 
@@ -627,34 +663,43 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
     },
     async (args) => {
       if (!args.channel_id === !args.person) throw new ValidationError("Give one of channel_id or person.");
-      return w.once("message.send", args.idempotency_key, async () => {
-        await w.allowSend();
-        const channelId =
-          args.channel_id ?? (await openDm(deps.db, p.userId, p.orgId, { userId: args.person as string }, opts)).id;
-        const message = await postPersonMessage(
-          { db: deps.db, pubsub: deps.pubsub, judge: deps.judge, talker: deps.talker, gifs: deps.gifs },
-          p.userId,
-          p.orgId,
-          channelId,
-          {
-            body: args.text,
-            threadId: args.thread_id ?? null,
-            clientId: clientIdOf(args.idempotency_key),
-            origin: "mcp",
-            // As `send_to_agent`'s: the person's request, written by their AI (ADR 0117, ADR 0120).
-            meta: {
-              via: { kind: "app", grantId: p.grantId, name: p.app.name, brand: p.app.brand, host: p.app.host },
-              readOutside: true,
+      return w.once(
+        "message.send",
+        args.idempotency_key,
+        async () => {
+          await w.allowSend();
+          const channelId =
+            args.channel_id ?? (await openDm(deps.db, p.userId, p.orgId, { userId: args.person as string }, opts)).id;
+          const message = await postPersonMessage(
+            { db: deps.db, pubsub: deps.pubsub, judge: deps.judge, talker: deps.talker, gifs: deps.gifs },
+            p.userId,
+            p.orgId,
+            channelId,
+            {
+              body: args.text,
+              threadId: args.thread_id ?? null,
+              clientId: clientIdOf(args.idempotency_key),
+              origin: "mcp",
+              // As `send_to_agent`'s: the person's request, written by their AI (ADR 0117, ADR 0120).
+              meta: {
+                via: { kind: "app", grantId: p.grantId, name: p.app.name, brand: p.app.brand, host: p.app.host },
+                readOutside: true,
+              },
             },
-          },
-        );
-        deps.wakeWorkers?.();
-        return {
-          target: { type: "message", id: message.id },
-          action: "apps.message_sent",
-          result: { message_id: message.id, channel_id: channelId, url: linkTo(deps, p.orgId, channelId, message.id) },
-        };
-      });
+          );
+          deps.wakeWorkers?.();
+          return {
+            target: { type: "message", id: message.id },
+            action: "apps.message_sent",
+            result: {
+              message_id: message.id,
+              channel_id: channelId,
+              url: linkTo(deps, p.orgId, channelId, message.id),
+            },
+          };
+        },
+        args,
+      );
     },
   );
 }

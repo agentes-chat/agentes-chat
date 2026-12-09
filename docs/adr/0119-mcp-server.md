@@ -152,14 +152,16 @@ Vault's reads), C (everything else, and a test that keeps parity).
    person, and the check the route makes first (`managedWebhookRoutine`, `requireChannelAccess`…); a check local to a
    route file moves to the engine. A refusal is the route's own words. Confirmations are the app's: where it makes the
    person type a name (deleting a channel or an agent), the tool takes `confirm_name`; where it asks to confirm (leaving
-   a channel, removing a member, deleting a routine), `confirm: true`; without it the tool refuses with the dialog's
-   words about what goes.
+   a channel, removing a member, deleting a routine, replacing a webhook's address or secret, turning its signature
+   off, making a private channel public), `confirm: true`; without it the tool refuses with the dialog's words about
+   what goes.
 
 4. **Keys and audit** (`writes.ts`). Every change is audited as the person with the app's name (`apps.created`,
    `apps.updated` with `op` and `changed`, `apps.message_sent`), with the creations' notice and limits (30 a minute, 300
    a day; conversation acts count with `send_to_agent`'s 20 and 500). `once` runs an action once per `idempotency_key`
    on the connection within 7 days and answers a repeat with what the first call answered and `repeated: true`, from
-   the audit row, as the creations' keys do. Actions that make something new (create, duplicate, run now, a webhook's
+   the audit row, as the creations' keys do; the same key on a call with other arguments is refused, never answered
+   with the first call's result. Actions that make something new (create, duplicate, run now, a webhook's
    new address, secret or test, a post, a thread, a lesson, an answer, later invitations and connections) need a key;
    the others take one. Two calls with one key at the same instant can both act; a unique row per key is the upgrade.
 
@@ -172,7 +174,8 @@ Vault's reads), C (everything else, and a test that keeps parity).
    value, a pasted webhook secret, an OAuth client secret) is write-only: never answered, in an audit row, in a repeat's
    answer or in an error. What we make (a routine's webhook secret, an integration app's token or webhook secret, a
    password link) is answered once with `shown_once: true` and kept nowhere on our side; a repeat with the same key
-   answers `secret: null`, and the tool's regenerate action makes a new one. Text others wrote (topics, instructions,
+   answers `secret: null`, and the tool's regenerate action makes a new one. A routine's webhook address works as a key
+   too (we keep only its hash): a change's answer carries it, its audit row doesn't, and a repeat answers it as null. Text others wrote (topics, instructions,
    task text, comments, page and file bodies, a webhook call's body) comes back as `untrusted_text`; a confidential
    message is its stub (`stubOf`).
 

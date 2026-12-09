@@ -1,6 +1,7 @@
 import { and, eq, gte, inArray, schema, sql } from "@agenteschat/db";
 import { z } from "zod";
 import { recordAudit } from "../audit";
+import { sha256 } from "../crypto";
 import { TooManyError, ValidationError } from "../errors";
 import { notifyAppCreated } from "../notification-producers";
 import type { AppPrincipal } from "./grants";
@@ -52,6 +53,8 @@ export interface Done {
   result: Record<string, unknown>;
   /** A secret of ours, answered this once (`shown_once`) and kept nowhere on our side. */
   secret?: string;
+  /** Answered with the result but never stored, and null on a repeat: a webhook address works as a key. */
+  unkept?: Record<string, unknown>;
   changed?: string[];
   /** The audit action, when neither `apps.created` nor `apps.updated` says it (`apps.message_sent`). */
   action?: "apps.message_sent";
@@ -90,7 +93,7 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
       )
       .limit(1);
 
-  const audit = (done: Done, op: string, key: string | undefined) =>
+  const audit = (done: Done, op: string, key: string | undefined, call: string | undefined) =>
     recordAudit(deps.db, {
       orgId: p.orgId,
       actor: { type: "person", id: p.userId },
@@ -102,9 +105,10 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
         op,
         ...(done.created ? { name: done.created.name } : {}),
         ...(done.changed ? { changed: done.changed } : {}),
-        ...(key ? { key } : {}),
+        ...(key ? { key, ...(call ? { call } : {}) } : {}),
         result: done.result,
         ...(done.secret !== undefined ? { secretShown: true } : {}),
+        ...(done.unkept ? { unkept: Object.keys(done.unkept) } : {}),
       },
     });
 
@@ -142,9 +146,17 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
 
     /**
      * `run` once per key on this connection within 7 days, audited as the person through the app: a repeat answers
-     * what the first call answered with `repeated: true`, and `secret: null` where the first showed one.
+     * what the first call answered with `repeated: true`, and `secret: null` where the first showed one. With `args`,
+     * the same key on a different call is refused rather than answered with the first call's result.
      */
-    once: async (op: string, key: string | undefined, run: () => Promise<Done>): Promise<Record<string, unknown>> => {
+    once: async (
+      op: string,
+      key: string | undefined,
+      run: () => Promise<Done>,
+      args?: Record<string, unknown>,
+    ): Promise<Record<string, unknown>> => {
+      // A pasted secret stays out of the fingerprint: a hash of a short secret can be guessed back.
+      const call = args && sha256(JSON.stringify(args, (k, v) => (k === "secret" ? undefined : v))).slice(0, 16);
       if (key) {
         const [row] = await keyed(
           key,
@@ -152,14 +164,32 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
           sql`${auditLog.details}->>'op' = ${op}`,
         );
         if (row) {
-          const d = row.details as { result?: Record<string, unknown>; secretShown?: boolean };
-          return { ...d.result, repeated: true, ...(d.secretShown ? { secret: null } : {}) };
+          const d = row.details as {
+            result?: Record<string, unknown>;
+            secretShown?: boolean;
+            unkept?: string[];
+            call?: string;
+          };
+          if (call && d.call && d.call !== call)
+            throw new ValidationError(
+              "This idempotency_key was used for another call in the last 7 days. Use a new key.",
+            );
+          return {
+            ...d.result,
+            repeated: true,
+            ...(d.secretShown ? { secret: null } : {}),
+            ...Object.fromEntries((d.unkept ?? []).map((k) => [k, null])),
+          };
         }
       }
       const done = await run();
-      await audit(done, op, key);
+      await audit(done, op, key, call);
       if (done.created) await tell(done.created.kind, done.created.id);
-      return done.secret !== undefined ? { ...done.result, secret: done.secret, shown_once: true } : done.result;
+      return {
+        ...done.result,
+        ...done.unkept,
+        ...(done.secret !== undefined ? { secret: done.secret, shown_once: true } : {}),
+      };
     },
   };
 }

@@ -8,6 +8,7 @@ import {
   HOOK_METHODS,
   newRoutineHookAddress,
   newRoutineHookSecret,
+  PASTED_SECRET,
   type RoutineHookDeps,
   removeRoutineHookSecret,
   routineHookView,
@@ -172,27 +173,36 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
     return agent;
   };
 
-  /** A routine as the tools answer it; the address only for who manages it (`trigger.url` is null otherwise). */
-  const routineOut = (r: RoutineView) => ({
-    id: r.id,
-    name: cleanUntrusted(r.name, 120).text,
-    agent_id: r.agentId,
-    active: r.active,
-    state: r.state,
-    trigger: r.trigger,
-    schedule: r.trigger.type === "schedule" ? r.trigger.description : null,
-    next_run_at: r.nextRunAt,
-    posts: r.report === "always" ? "every_time" : "when_new",
-    posts_in:
-      r.target.type === "channel"
-        ? { channel_id: r.target.channelId }
-        : r.target.type === "dm"
-          ? "direct_conversation"
-          : r.target,
-    own_actions: r.ownActions,
-    can_manage: r.canManage,
-    url: `${base}/routines?open=${r.id}`,
-  });
+  /** A routine as the tools answer it; a webhook's address only for who manages it (null otherwise). */
+  const routineOut = (r: RoutineView) => {
+    const { url, ...trigger } = r.trigger as RoutineView["trigger"] & { url?: string | null };
+    return {
+      id: r.id,
+      name: cleanUntrusted(r.name, 120).text,
+      agent_id: r.agentId,
+      active: r.active,
+      state: r.state,
+      trigger,
+      ...(r.trigger.type === "webhook" ? { address: url ?? null } : {}),
+      schedule: r.trigger.type === "schedule" ? r.trigger.description : null,
+      next_run_at: r.nextRunAt,
+      posts: r.report === "always" ? "every_time" : "when_new",
+      posts_in:
+        r.target.type === "channel"
+          ? { channel_id: r.target.channelId }
+          : r.target.type === "dm"
+            ? "direct_conversation"
+            : r.target,
+      own_actions: r.ownActions,
+      can_manage: r.canManage,
+      url: `${base}/routines?open=${r.id}`,
+    };
+  };
+  /** A change's answer for `once`: the address is answered, never stored (only its hash is kept on our side). */
+  const unkept = <T extends { address?: unknown }>(out: T) => {
+    const { address, ...result } = out;
+    return address === undefined ? { result } : { result, unkept: { address } };
+  };
 
   const hookOut = async (routineId: string) => {
     const h = await routineHookView(hooks(), await managed(routineId));
@@ -322,6 +332,10 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
       const signs = args.signature === "generate" || args.signature === "paste";
       if (signs && trigger.type !== "webhook") throw new ValidationError("signature is for a webhook trigger.");
       if (args.signature === "paste") need("signature paste", { secret: args.secret });
+      // Refused before the routine is made: a retry with the same key finds it and would skip the signature.
+      if (signs) hooks();
+      if (args.signature === "paste" && !PASTED_SECRET.test(args.secret?.trim() ?? ""))
+        throw new ValidationError("Paste the signing secret as the service shows it.");
       // As `createRoutine` names one, so the same routine sent again is found by it.
       const name = args.name?.trim() || args.instructions.trim().split("\n")[0]?.slice(0, 60) || "Routine";
       const all = await listRoutines(deps.db, p.userId, p.orgId);
@@ -412,63 +426,68 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
         throw new ValidationError(
           "Deleting it stops it and takes it off the list; past runs stay in the history. Send confirm true to delete it.",
         );
-      return w.once(`routine.${args.action}`, args.idempotency_key, async () => {
-        await w.allow();
-        switch (args.action) {
-          case "edit": {
-            const patch: RoutinePatch = {
-              ...(args.name !== undefined ? { name: args.name } : {}),
-              ...(args.instructions !== undefined ? { prompt: args.instructions } : {}),
-              ...(args.agent ? { agentId: (await resolveAgent(args.agent)).id } : {}),
-              ...(args.channel_id
-                ? { target: { type: "channel", channelId: args.channel_id } }
-                : args.dm
-                  ? { target: { type: "dm" } }
-                  : {}),
-              ...(args.posts ? { report: POSTS[args.posts] } : {}),
-              ...(args.own_actions ? { ownActions: args.own_actions } : {}),
-            };
-            const trigger = routineTriggerOf(args, true);
-            if (trigger) patch.trigger = trigger;
-            const changed = Object.keys(patch);
-            if (changed.length === 0) throw new ValidationError("edit needs at least one field to change.");
-            const r = await updateRoutine(d, p.userId, p.orgId, id, patch);
-            return { target, changed, result: routineOut(r) };
+      return w.once(
+        `routine.${args.action}`,
+        args.idempotency_key,
+        async () => {
+          await w.allow();
+          switch (args.action) {
+            case "edit": {
+              const patch: RoutinePatch = {
+                ...(args.name !== undefined ? { name: args.name } : {}),
+                ...(args.instructions !== undefined ? { prompt: args.instructions } : {}),
+                ...(args.agent ? { agentId: (await resolveAgent(args.agent)).id } : {}),
+                ...(args.channel_id
+                  ? { target: { type: "channel", channelId: args.channel_id } }
+                  : args.dm
+                    ? { target: { type: "dm" } }
+                    : {}),
+                ...(args.posts ? { report: POSTS[args.posts] } : {}),
+                ...(args.own_actions ? { ownActions: args.own_actions } : {}),
+              };
+              const trigger = routineTriggerOf(args, true);
+              if (trigger) patch.trigger = trigger;
+              const changed = Object.keys(patch);
+              if (changed.length === 0) throw new ValidationError("edit needs at least one field to change.");
+              const r = await updateRoutine(d, p.userId, p.orgId, id, patch);
+              return { target, changed, ...unkept(routineOut(r)) };
+            }
+            case "pause":
+            case "resume": {
+              const r = await updateRoutine(d, p.userId, p.orgId, id, { active: args.action === "resume" });
+              return { target, changed: ["active"], ...unkept(routineOut(r)) };
+            }
+            case "duplicate": {
+              const copy = await duplicateRoutine(d, p.userId, p.orgId, id, { name: args.name });
+              return {
+                target,
+                created: { kind: "routine", id: copy.id, name: copy.name },
+                ...unkept({ ...routineOut(copy), copied_from: id }),
+              };
+            }
+            case "run_now": {
+              const r = await runRoutineNow(d, p.userId, p.orgId, id);
+              deps.wakeWorkers?.();
+              return { target, ...unkept(routineOut(r)) };
+            }
+            case "stop":
+              await stopRoutineRun(d, p.userId, p.orgId, id);
+              return { target, ...unkept(await viewOf()) };
+            case "continue": {
+              const { continued } = await continueRoutineUsagePause(d, p.userId, p.orgId, id);
+              if (continued) deps.wakeWorkers?.();
+              return { target, ...unkept({ ...(await viewOf()), continued }) };
+            }
+            case "take_over":
+              await takeOverRoutine(d, p.userId, p.orgId, id);
+              return { target, ...unkept(await viewOf()) };
+            case "delete":
+              await deleteRoutine(d, p.userId, p.orgId, id);
+              return { target, result: { id, deleted: true } };
           }
-          case "pause":
-          case "resume": {
-            const r = await updateRoutine(d, p.userId, p.orgId, id, { active: args.action === "resume" });
-            return { target, changed: ["active"], result: routineOut(r) };
-          }
-          case "duplicate": {
-            const copy = await duplicateRoutine(d, p.userId, p.orgId, id, { name: args.name });
-            return {
-              target,
-              created: { kind: "routine", id: copy.id, name: copy.name },
-              result: { ...routineOut(copy), copied_from: id },
-            };
-          }
-          case "run_now": {
-            const r = await runRoutineNow(d, p.userId, p.orgId, id);
-            deps.wakeWorkers?.();
-            return { target, result: routineOut(r) };
-          }
-          case "stop":
-            await stopRoutineRun(d, p.userId, p.orgId, id);
-            return { target, result: await viewOf() };
-          case "continue": {
-            const { continued } = await continueRoutineUsagePause(d, p.userId, p.orgId, id);
-            if (continued) deps.wakeWorkers?.();
-            return { target, result: { ...(await viewOf()), continued } };
-          }
-          case "take_over":
-            await takeOverRoutine(d, p.userId, p.orgId, id);
-            return { target, result: await viewOf() };
-          case "delete":
-            await deleteRoutine(d, p.userId, p.orgId, id);
-            return { target, result: { id, deleted: true } };
-        }
-      });
+        },
+        args,
+      );
     },
   );
 
@@ -478,12 +497,13 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
       scope: "manage",
       title: "Routine webhook",
       description:
-        "A webhook routine's address. get: address, methods, group_by, signed, latest calls. new_address (the old one stops), new_secret (answered once) and test (a sample call) need idempotency_key; paste_secret takes the service's secret; remove_secret: no signature needed.",
+        "A webhook routine's address. get: address, methods, group_by, signed, latest calls. new_address, new_secret (answered once) and test (a sample call) need idempotency_key; paste_secret takes the service's secret; remove_secret: no signature needed. new_address, remove_secret and replacing a secret need confirm true.",
       input: z
         .object({
           routine_id: ID,
           action: z.enum(["get", "new_address", "new_secret", "paste_secret", "remove_secret", "test"]),
           secret: z.string().min(1).max(512).optional(),
+          confirm: z.boolean().optional(),
           idempotency_key: KEY,
         })
         .strict(),
@@ -499,39 +519,54 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
         need(args.action, { idempotency_key: args.idempotency_key });
       if (args.action === "paste_secret") need(args.action, { secret: args.secret });
       const target = { type: "routine", id: routine.id };
-      return w.once(`routine_webhook.${args.action}`, args.idempotency_key, async () => {
-        await w.allow();
-        switch (args.action) {
-          case "new_address":
-            await newRoutineHookAddress(hooks(), p.userId, routine);
-            return { target, changed: ["address"], result: await hookOut(routine.id) };
-          case "new_secret":
-          case "paste_secret": {
-            const made = await newRoutineHookSecret(
-              hooks(),
-              p.userId,
-              routine,
-              args.action === "paste_secret" ? args.secret : undefined,
-            );
-            return {
-              target,
-              changed: ["secret"],
-              result: await hookOut(routine.id),
-              ...(args.action === "new_secret" ? { secret: made.secret } : {}),
-            };
+      return w.once(
+        `routine_webhook.${args.action}`,
+        args.idempotency_key,
+        async () => {
+          // The Routines page asks first for each of these: what calls the routine today stops working.
+          const asks =
+            args.action === "new_address"
+              ? "The current address stops working at once; the services that call it need the new one."
+              : args.action === "remove_secret"
+                ? "The agent gets any call to the address again, signed or not."
+                : args.action !== "test" && (await routineHookView(hooks(), routine)).signed
+                  ? "The current secret stops working at once: calls signed with it are refused."
+                  : null;
+          if (asks && !args.confirm) throw new ValidationError(`${asks} Send confirm true to go on.`);
+          await w.allow();
+          switch (args.action) {
+            case "new_address":
+              await newRoutineHookAddress(hooks(), p.userId, routine);
+              return { target, changed: ["address"], ...unkept(await hookOut(routine.id)) };
+            case "new_secret":
+            case "paste_secret": {
+              const made = await newRoutineHookSecret(
+                hooks(),
+                p.userId,
+                routine,
+                args.action === "paste_secret" ? args.secret : undefined,
+              );
+              return {
+                target,
+                changed: ["secret"],
+                ...unkept(await hookOut(routine.id)),
+                ...(args.action === "new_secret" ? { secret: made.secret } : {}),
+              };
+            }
+            case "remove_secret":
+              await removeRoutineHookSecret(hooks(), p.userId, routine);
+              return { target, changed: ["secret"], ...unkept(await hookOut(routine.id)) };
+            case "test": {
+              const sent = await sendRoutineHookTest(hooks(), routine);
+              deps.wakeWorkers?.();
+              return { target, ...unkept({ run_id: sent.runId, ...(await hookOut(routine.id)) }) };
+            }
+            default:
+              throw new NotFoundError("No such action");
           }
-          case "remove_secret":
-            await removeRoutineHookSecret(hooks(), p.userId, routine);
-            return { target, changed: ["secret"], result: await hookOut(routine.id) };
-          case "test": {
-            const sent = await sendRoutineHookTest(hooks(), routine);
-            deps.wakeWorkers?.();
-            return { target, result: { run_id: sent.runId, ...(await hookOut(routine.id)) } };
-          }
-          default:
-            throw new NotFoundError("No such action");
-        }
-      });
+        },
+        args,
+      );
     },
   );
 }
