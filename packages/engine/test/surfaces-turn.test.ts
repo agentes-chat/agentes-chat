@@ -3,16 +3,19 @@ import { and, eq, schema, sql } from "@agenteschat/db";
 import { systemText } from "@agenteschat/providers";
 import {
   buildRunContext,
+  createAgent,
   createOrganization,
   createRole,
   createSetupToolSource,
   createSurfaceUndoToolSource,
   createToolGateway,
+  endWork,
   insertMessage,
   linkRunActions,
   lodiFor,
   MAX_ACTIONS_PER_RUN,
   memberRoleIds,
+  onConsultedRunFinished,
   openPersonAgentDm,
   queueSurfaceDelivery,
   setSurface,
@@ -759,5 +762,84 @@ describe("the turn's context", () => {
     const plain = await runOn(await said("e agora?", "surface"));
     const later = JSON.stringify((await buildRunContext(f.db, plain, agent, { maxMessages: 1 })).messages);
     expect(later).not.toContain("[Hidden]");
+  });
+});
+
+describe("work the right hand hands off on a surface turn comes back to it, to be posted there", () => {
+  /** The right hand's turn on `from` hands Atlas a job; Atlas answers and its run ends. */
+  async function handedAndAnswered(from: "surface" | "app") {
+    await f.close();
+    f = await setup({
+      rightHand: true,
+      askAgent: true,
+      judge: (kind) => (kind === "note_reply" ? 0.9 : kind === "hand_off_next" ? 0.1 : undefined),
+    });
+    const atlas = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Atlas", handle: "atlas", role: "Operations", credentialId: f.credential.id },
+      { model: "claude-sonnet-5-5" },
+    );
+    const run = await runOn(await said("ask atlas for the build number and tell me here", from));
+    if (!f.tools) throw new Error("no tools");
+    const told = await f.tools.invoke(ctxOf(run), {
+      toolUseId: "tu_tell",
+      name: "tell_agent",
+      input: { agent: "@atlas", message: "Find today's build number." },
+    });
+    await f.db.update(agentRuns).set({ status: "done" }).where(eq(agentRuns.id, run.id));
+    const [c] = await f.db.select().from(schema.agentConsultations);
+    const [atlasRun] = await f.db
+      .select()
+      .from(agentRuns)
+      .where(eq(agentRuns.id, c?.targetRunId ?? ""));
+    if (!atlasRun) throw new Error("no run");
+    const reply = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: atlasRun.channelId,
+      author: { type: "agent", agentId: atlas.id, runId: atlasRun.id, hop: atlasRun.hop },
+      body: "Build 412.",
+      meta: atlasRun.workId ? { workEnd: { id: atlasRun.workId, status: "done" } } : {},
+    });
+    await f.db.update(agentRuns).set({ status: "done", replyMessageId: reply.id }).where(eq(agentRuns.id, atlasRun.id));
+    const ended = { ...atlasRun, status: "done" as const, replyMessageId: reply.id };
+    if (ended.workId) await endWork({ db: f.db, pubsub: f.pubsub }, ended, "done");
+    await onConsultedRunFinished({ db: f.db, pubsub: f.pubsub, judge: f.context.judge }, ended, "done");
+    const woken = (await f.db.select().from(agentRuns)).filter((r) => r.agentId === run.agentId && r.id !== run.id);
+    return { run, told, atlasRun, woken };
+  }
+
+  test("no colleague's report home: its answer wakes the right hand, whose post goes out there unprompted", async () => {
+    const { run, told, atlasRun, woken } = await handedAndAnswered("surface");
+    // Not told the person follows it from the colleague: nothing a colleague posts reaches the outside chat.
+    expect(told).toMatchObject({ output: { content: expect.stringContaining("reaches you here by itself") } });
+    expect(told).not.toMatchObject({ output: { content: expect.stringContaining("not woken to relay") } });
+    expect(atlasRun.workId).toBeNull();
+    expect(await f.db.select().from(schema.agentWorks)).toEqual([]);
+    expect(woken).toHaveLength(1);
+    await f.db.insert(schema.surfaceLinks).values({
+      id: LINK,
+      userId: f.owner.id,
+      orgId: f.org.id,
+      surface: "example chat",
+      externalId: "sender-7007",
+      status: "active",
+      confirmedAt: new Date(),
+    });
+    const followUp = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: run.channelId,
+      author: { type: "agent", agentId: run.agentId, runId: woken[0]?.id ?? "", hop: 1 },
+      body: "Atlas says today's build is 412.",
+    });
+    expect(await queueSurfaceDelivery(f.db, f.org.id, followUp.id)).toBe(true);
+  });
+
+  test("in the app the colleague still reports home itself, and the right hand isn't woken to relay it", async () => {
+    const { told, atlasRun, woken } = await handedAndAnswered("app");
+    expect(told).toMatchObject({ output: { content: expect.stringContaining("not woken to relay") } });
+    expect(atlasRun.workId).not.toBeNull();
+    expect(woken).toEqual([]);
   });
 });
