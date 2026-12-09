@@ -21753,6 +21753,7 @@ export const ptBR = {
         every: "os servidores MCP do dono do computador",
         why: {
           app: "uma mensagem de um app integrado iniciou esta execução",
+          webhook: "uma chamada de webhook iniciou esta execução",
           notLent: "a rotina não empresta {{keys}}",
           computer: "o computador não recebeu as chaves do Cofre",
           vaultOff: "Ver o Cofre está desligado para este agente",

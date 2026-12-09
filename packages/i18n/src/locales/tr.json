@@ -20666,6 +20666,7 @@
         "every": "bilgisayar sahibinin MCP sunucuları",
         "why": {
           "app": "bu çalışmayı bir entegrasyon uygulamasının mesajı başlattı",
+          "webhook": "bu çalışmayı bir webhook çağrısı başlattı",
           "notLent": "rutin {{keys}} anahtarını ödünç vermiyor",
           "computer": "bilgisayar Vault anahtarlarını alamadı",
           "vaultOff": "bu ajan için Vault'u görme kapalı",

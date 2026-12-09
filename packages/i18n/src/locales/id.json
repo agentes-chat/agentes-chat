@@ -20109,6 +20109,7 @@
         "every": "server MCP milik pemilik komputer",
         "why": {
           "app": "pesan dari aplikasi integrasi memulai proses ini",
+          "webhook": "panggilan webhook memulai proses ini",
           "notLent": "rutinitas tidak meminjamkan {{keys}}",
           "computer": "komputer tidak bisa menerima kunci Vault-nya",
           "vaultOff": "Melihat Vault mati untuk agen ini",

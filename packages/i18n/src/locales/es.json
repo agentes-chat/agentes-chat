@@ -21313,6 +21313,7 @@
         "every": "los servidores MCP del dueño de la computadora",
         "why": {
           "app": "un mensaje de una app integrada inició esta ejecución",
+          "webhook": "una llamada de webhook inició esta ejecución",
           "notLent": "la rutina no presta {{keys}}",
           "computer": "la computadora no pudo recibir sus claves del Vault",
           "vaultOff": "Ver el Vault está desactivado para este agente",

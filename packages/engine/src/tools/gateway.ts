@@ -97,9 +97,9 @@ import {
   DEFAULT_APPROVALS_LEVEL,
   opensPullRequest,
   opensPullRequestName,
+  outsideRefusal,
   outsideWrite,
   type PolicyDecision,
-  REFUSALS,
   takeWhy,
   toolKind,
   toolPolicy,
@@ -1767,7 +1767,7 @@ export function createToolGateway(deps: {
       // An agent that never asks has no card to open for a write outside text asked for (`outsideWrite`).
       if (approves && !ahead && level === "never" && outsideWrite(authority, tool)) {
         return finish(
-          { content: REFUSALS.outsideWrite, isError: true, data: { code: "tool.not_allowed", refusal: "policy" } },
+          { content: outsideRefusal(tool), isError: true, data: { code: "tool.not_allowed", refusal: "policy" } },
           "refused",
         );
       }
