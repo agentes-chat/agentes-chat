@@ -328,7 +328,7 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
       if (args.action === "duplicate") need(args.action, { idempotency_key: args.idempotency_key });
       if (args.action === "delete" && !args.confirm_name)
         throw new ValidationError(
-          "Deleting a channel takes now its messages, threads, files and pins, what agents kept from it and the routines that post in it. Send confirm_name with the channel's name to delete it; archive keeps the conversation.",
+          "Deleting a channel takes now its messages, threads, files and pins, what agents kept from it and the routines that post in it. Send confirm_name with the channel's name to delete it. Archiving keeps the conversation.",
         );
       return w.once(
         `channel.${args.action}`,
@@ -393,7 +393,7 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
                 opts,
               );
               return {
-                target,
+                target: { type: "channel", id: channel.id },
                 created: { kind: "channel", id: channel.id, name: channel.name },
                 result: { ...channelOut(channel), copied_from: id, left_out: left },
               };
@@ -514,9 +514,9 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
     },
     async (args) => {
       const a = args.action;
-      const field = (name: "channel_id" | "message_id" | "thread_id" | "block_id" | "emoji" | "text") => {
-        need(a, { [name]: args[name] });
-        return args[name] as string;
+      const field = (key: "channel_id" | "message_id" | "thread_id" | "block_id" | "emoji" | "text") => {
+        need(a, { [key]: args[key] });
+        return args[key] as string;
       };
       if (KEYED_ACTS.has(a)) need(a, { idempotency_key: args.idempotency_key });
       if (a === "leave" && !args.confirm)

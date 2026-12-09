@@ -159,8 +159,9 @@ Vault's reads), C (everything else, and a test that keeps parity).
 4. **Keys and audit** (`writes.ts`). Every change is audited as the person with the app's name (`apps.created`,
    `apps.updated` with `op` and `changed`, `apps.message_sent`), with the creations' notice and limits (30 a minute, 300
    a day; conversation acts count with `send_to_agent`'s 20 and 500). `once` runs an action once per `idempotency_key`
-   on the connection within 7 days and answers a repeat with what the first call answered and `repeated: true`, from
-   the audit row, as the creations' keys do; the same key on a call with other arguments is refused, never answered
+   on the connection within 7 days and answers a repeat with the first call's ids and outcomes and `repeated: true`,
+   from the audit row, which keeps no text (names, topics, titles, votes: people who can't see the thing read audit
+   rows); the same key on a call with other arguments is refused, never answered
    with the first call's result. Actions that make something new (create, duplicate, run now, a webhook's
    new address, secret or test, a post, a thread, a lesson, an answer, later invitations and connections) need a key;
    the others take one. Two calls with one key at the same instant can both act; a unique row per key is the upgrade.

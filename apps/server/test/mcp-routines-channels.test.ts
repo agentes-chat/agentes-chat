@@ -292,7 +292,7 @@ describe("routines", () => {
 
     const refused = await call("update_routine", { routine_id: id, action: "delete" });
     expect(refused.isError).toBe(true);
-    expect(textOf(refused)).toContain("past runs stay in the history");
+    expect(textOf(refused)).toContain("Past runs stay in the history");
     const [still] = await t.db.select().from(schema.routines).where(eq(schema.routines.id, id));
     expect(still?.deletedAt).toBeNull();
     expect(await ok<Data>("update_routine", { routine_id: id, action: "delete", confirm: true })).toMatchObject({
@@ -462,6 +462,8 @@ describe("conversations", () => {
     });
     expect(thread.title).toBe("Billing follow-up");
     await ok("chat_actions", { action: "thread_follow", thread_id: thread.id });
+    // An audit row keeps a change's ids and outcomes, never what was written: people who can't see the thread read it.
+    expect(JSON.stringify(await t.db.select().from(schema.auditLog))).not.toContain("Billing follow-up");
     const audit = await t.db
       .select()
       .from(schema.auditLog)
@@ -482,6 +484,20 @@ describe("conversations", () => {
       expect(listed).not.toContain(name);
     for (const name of ["chat_actions", "send_message"]) expect(listed).not.toContain(name);
     for (const name of AREA_READ_TOOL_NAMES) expect(listed).toContain(name);
+  });
+
+  test("a read-scope grant reads a webhook routine without its address: the address works as a key", async () => {
+    const { b, orgId, ok } = await setup();
+    const made = await ok<{ id: string; webhook: { address: string } }>("create_routine", {
+      agent: "helper",
+      instructions: "Look at the call.",
+      trigger: "webhook",
+    });
+    expect(made.webhook.address).toBeTruthy();
+    const reader = tools((await connectApp(t, b, orgId, { access: "read", name: "Reader" })).access);
+    const read = await reader.ok<{ address: string | null }>("read_routines", { routine_id: made.id });
+    expect(read.address).toBeNull();
+    expect(JSON.stringify(await reader.ok("read_routines", {}))).not.toContain(new URL(made.webhook.address).pathname);
   });
 });
 

@@ -173,7 +173,7 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
     return agent;
   };
 
-  /** A routine as the tools answer it; a webhook's address only for who manages it (null otherwise). */
+  /** A routine as the tools answer it; a webhook's address only for who manages it, through `manage` (else null). */
   const routineOut = (r: RoutineView) => {
     const { url, ...trigger } = r.trigger as RoutineView["trigger"] & { url?: string | null };
     return {
@@ -183,7 +183,8 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
       active: r.active,
       state: r.state,
       trigger,
-      ...(r.trigger.type === "webhook" ? { address: url ?? null } : {}),
+      // The address works as a key to the routine: as routine_webhook's get, only for a connection that manages.
+      ...(r.trigger.type === "webhook" ? { address: p.scopes.includes("manage") ? (url ?? null) : null } : {}),
       schedule: r.trigger.type === "schedule" ? r.trigger.description : null,
       next_run_at: r.nextRunAt,
       posts: r.report === "always" ? "every_time" : "when_new",
@@ -424,7 +425,7 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
         need(args.action, { idempotency_key: args.idempotency_key });
       if (args.action === "delete" && !args.confirm)
         throw new ValidationError(
-          "Deleting it stops it and takes it off the list; past runs stay in the history. Send confirm true to delete it.",
+          "Deleting it stops it and takes it off the list. Past runs stay in the history. Send confirm true to delete it.",
         );
       return w.once(
         `routine.${args.action}`,
@@ -460,7 +461,7 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
             case "duplicate": {
               const copy = await duplicateRoutine(d, p.userId, p.orgId, id, { name: args.name });
               return {
-                target,
+                target: { type: "routine", id: copy.id },
                 created: { kind: "routine", id: copy.id, name: copy.name },
                 ...unkept({ ...routineOut(copy), copied_from: id }),
               };
@@ -526,7 +527,7 @@ export function registerRoutineTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
           // The Routines page asks first for each of these: what calls the routine today stops working.
           const asks =
             args.action === "new_address"
-              ? "The current address stops working at once; the services that call it need the new one."
+              ? "The current address stops working at once. The services that call it need the new one."
               : args.action === "remove_secret"
                 ? "The agent gets any call to the address again, signed or not."
                 : args.action !== "test" && (await routineHookView(hooks(), routine)).signed

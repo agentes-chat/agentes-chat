@@ -49,7 +49,7 @@ export type CreatedKind = "agent" | "skill" | "routine" | "memory" | "channel";
 /** What a change did: the audit's target and summary, and what the tool answers. */
 export interface Done {
   target: { type: string; id: string };
-  /** What the tool answers, and what a repeat with the same key answers again: never a secret. */
+  /** What the tool answers. A repeat with the same key answers its `summarize`d ids and outcomes again. */
   result: Record<string, unknown>;
   /** A secret of ours, answered this once (`shown_once`) and kept nowhere on our side. */
   secret?: string;
@@ -69,6 +69,22 @@ export function need(action: string, fields: Record<string, unknown>) {
     .map(([k]) => k);
   if (missing.length > 0) throw new ValidationError(`${action} needs ${missing.join(", ")}.`);
 }
+
+/**
+ * The result an idempotency key keeps, in an audit row that people with `view_audit` read: ids and outcomes only
+ * (numbers, booleans, null and ids), never text. A name, a topic, a thread title or a vote belongs to whoever may see
+ * the thing itself, and audit rows aren't hidden by what their reader may see.
+ */
+const summarize = (out: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(out).filter(
+      ([k, v]) =>
+        v === null ||
+        typeof v === "number" ||
+        typeof v === "boolean" ||
+        (typeof v === "string" && /^id$|_id$|[a-z]Id$/.test(k) && v.length <= 64),
+    ),
+  );
 
 export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
   const limit = async (bucket: "manage" | "send", rules: typeof SEND_LIMITS, message: string) => {
@@ -106,7 +122,7 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
         ...(done.created ? { name: done.created.name } : {}),
         ...(done.changed ? { changed: done.changed } : {}),
         ...(key ? { key, ...(call ? { call } : {}) } : {}),
-        result: done.result,
+        result: summarize(done.result),
         ...(done.secret !== undefined ? { secretShown: true } : {}),
         ...(done.unkept ? { unkept: Object.keys(done.unkept) } : {}),
       },
@@ -146,8 +162,8 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
 
     /**
      * `run` once per key on this connection within 7 days, audited as the person through the app: a repeat answers
-     * what the first call answered with `repeated: true`, and `secret: null` where the first showed one. With `args`,
-     * the same key on a different call is refused rather than answered with the first call's result.
+     * the first call's ids and outcomes with `repeated: true`, and `secret: null` where the first showed one. With
+     * `args`, the same key on a different call is refused rather than answered with the first call's result.
      */
     once: async (
       op: string,
