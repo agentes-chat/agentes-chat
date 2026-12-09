@@ -463,7 +463,9 @@ export const knowsPrivateAgent = (a: AgentAccessFields, person: string | null, s
 export async function requireAgentDetails(db: Database, userId: string, orgId: string, agentId: string) {
   const membership = await requirePermission(db, userId, orgId, "read");
   const agent = await getAgent(db, orgId, agentId);
-  if (!agent) throw new NotFoundError("Agent not found");
+  if (!agent || (isPersonalAgent(agent) && !seesAgentDetails(agent, userId, membership))) {
+    throw new NotFoundError("Agent not found");
+  }
   if (!seesAgentDetails(agent, userId, membership)) {
     throw new ForbiddenError(`Only who talks to ${agent.name} sees how it works`, "agent.details_hidden", {
       agentName: agent.name,

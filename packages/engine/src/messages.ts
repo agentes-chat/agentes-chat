@@ -63,6 +63,7 @@ import { readableBody, voiceOf } from "./message-preview";
 import { agentOnlyNoticeSql, quietNoticeSql } from "./notices";
 import { can } from "./organizations";
 import { maySql } from "./permissions";
+import { personalAgentsOffSql } from "./personal-agents/manage";
 import { afterReplyAnswered } from "./questions";
 import { rightHandReaches } from "./right-hand";
 import {
@@ -944,6 +945,15 @@ export async function insertMessageWithRuns(
   // The run whose thread decides: the one that writes the message, or the one the server writes it for.
   const forRunId = input.author.type === "agent" && input.author.runId === null ? input.author.forRunId : undefined;
   const ofRunId = runId ?? forRunId ?? null;
+  // Personal agents only take their owner's messages, and stop taking work as soon as they are held.
+  const admitsPersonal = (alias: string) => {
+    const a = sql.raw(alias);
+    return sql`(${a}.scope = 'workspace' or (
+      ${person}::boolean and ${a}.owner_user_id = ${userId} and ${a}.archived_at is null
+      and ${a}.operator_hold_at is null and ${a}.admin_hold_at is null and not ${personalAgentsOffSql(org)}
+      and not ${confidentialThreadSql(org, sql`${threadId}::uuid`)}
+    ))`;
+  };
   const runThreadSealed = sql`(sr.id = ${ofRunId}::uuid and sr.org_id = ${org}
     and ${confidentialThreadSql(org, sql`sr.thread_root_id`)})`;
   const sealedWords = ofRunId ? inertLinks(body) : body;
@@ -1040,6 +1050,9 @@ export async function insertMessageWithRuns(
               and oq.status = 'open' and oq.expires_at > now()
               and oq.thread_id is not distinct from ${threadId}::uuid
               and (oq.requested_for_user_id is null or oq.requested_for_user_id = ${userId})
+              and exists (select 1 from ${agents} qa where qa.id = oq.agent_id and ${admitsPersonal("qa")}
+                and (qa.scope = 'workspace' or not exists (select 1 from ${agentRuns} qr where qr.id = oq.run_id
+                  and ${confidentialThreadSql(org, sql`qr.thread_root_id`)})))
               -- In a channel's main timeline many talk at once: who it is for or who asked the agent answers it,
               -- or whoever addresses it.
               and (${threadId}::uuid is not null or oq.requested_for_user_id = ${userId}
@@ -1051,7 +1064,8 @@ export async function insertMessageWithRuns(
             order by oq.created_at desc limit 1)
           and not ${forAnother(sql`q.agent_id`)}
           and q.agent_id not in (select agent_id from muted)
-          and exists (select 1 from ${agents} qa where qa.id = q.agent_id and ${audienceSql("qa", sql`${userId}::text`, inChannel)})
+          and exists (select 1 from ${agents} qa where qa.id = q.agent_id
+            and ${admitsPersonal("qa")} and ${audienceSql("qa", sql`${userId}::text`, inChannel)})
           and (${threadId}::uuid is null or exists (
             select 1 from ${messages} r where r.id = ${threadId}::uuid and r.org_id = ${input.orgId}::uuid
               and r.channel_id = ${input.channelId}::uuid and r.thread_id is null))
@@ -1071,6 +1085,7 @@ export async function insertMessageWithRuns(
             or (not w.own_thread and w.home_thread_id = ${threadId}::uuid))
           and not ${forAnother(sql`w.agent_id`)}
           and exists (select 1 from ${channels} wc where wc.id = ${input.channelId}::uuid and wc.kind = 'channel')
+          and ${admitsPersonal("wa")}
           and ${audienceSql("wa", sql`${userId}::text`, inChannel)}
       ), task_agent as (
         -- A task's conversation is a DM with the task's agent: what names nobody there is for it, an ok or a status
@@ -1091,6 +1106,7 @@ export async function insertMessageWithRuns(
           ${audienceSql("a", sql`${userId}::text`, inChannel)} as allowed
         from ${agents} a
         where ${startRuns}::boolean and a.org_id = ${input.orgId}::uuid and a.archived_at is null
+          and ${admitsPersonal("a")}
           and (exists (select 1 from ${channelMembers} cm where cm.agent_id = a.id
               and cm.channel_id = ${input.channelId}::uuid)
             or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)}
@@ -1140,6 +1156,8 @@ export async function insertMessageWithRuns(
         join ${agents} ra on ra.id = r.agent_id
         where ${deliver}::boolean and r.org_id = ${input.orgId}::uuid and r.channel_id = ${input.channelId}::uuid
           and r.status in ('queued', 'running', 'waiting_input')
+          and ${admitsPersonal("ra")}
+          and (ra.scope = 'workspace' or not ${confidentialThreadSql(org, sql`r.thread_root_id`)})
           and not r.background
           -- Background work (ADR 0121) never holds a person's message while it works: a reply turn answers it.
           and ${workTakesPersonMessage(sql`r`, userId)}
@@ -1177,6 +1195,7 @@ export async function insertMessageWithRuns(
         where ${startRuns}::boolean and ${deliver}::boolean and ${threadId}::uuid is not null
           and r.org_id = ${input.orgId}::uuid and r.channel_id = ${input.channelId}::uuid
           and r.thread_root_id = ${threadId}::uuid and r.status = 'waiting_approval' and not r.background
+          and ${admitsPersonal("ra")}
           and ra.archived_at is null
           and r.agent_id not in (select agent_id from answered)
           and r.agent_id not in (select agent_id from muted)
@@ -1783,7 +1802,14 @@ export async function classifyAddressees(
       channelMembers,
       and(eq(channelMembers.agentId, agents.id), eq(channelMembers.channelId, input.channelId)),
     )
-    .where(and(eq(agents.orgId, input.orgId), inArray(agents.handle, handles), isNull(agents.archivedAt)));
+    .where(
+      and(
+        eq(agents.orgId, input.orgId),
+        eq(agents.scope, "workspace"),
+        inArray(agents.handle, handles),
+        isNull(agents.archivedAt),
+      ),
+    );
   if (targets.length < 2) return null;
   const everyone = targets.map((t) => t.id);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -1878,7 +1904,7 @@ export async function classifyEveryone(
     await db.execute(sql`select a.id, a.handle, a.name, a.role from ${agents} a
       join ${channelMembers} cm on cm.agent_id = a.id and cm.channel_id = ${input.channelId}::uuid
       where a.org_id = ${input.orgId}::uuid and a.archived_at is null and a.operator_hold_at is null
-        and a.builtin is null and a.handle <> all(${handles}::text[])
+        and a.scope = 'workspace' and a.builtin is null and a.handle <> all(${handles}::text[])
         and exists (select 1 from ${channels} ec where ec.id = ${input.channelId}::uuid and ec.kind <> 'dm')
         and ${maySql(sql`${input.orgId}::uuid`, sql`${input.userId}::text`, "mention_everyone")}
         and ${audienceSql("a", sql`${input.userId}::text`, inChannel)}
@@ -1889,7 +1915,8 @@ export async function classifyEveryone(
   const named =
     rowsOf(
       await db.execute(sql`select 1 from ${agents} a
-        where a.org_id = ${input.orgId}::uuid and a.archived_at is null and a.handle = any(${handles}::text[])
+        where a.org_id = ${input.orgId}::uuid and a.scope = 'workspace'
+          and a.archived_at is null and a.handle = any(${handles}::text[])
           and (exists (select 1 from ${channelMembers} cm where cm.agent_id = a.id
               and cm.channel_id = ${input.channelId}::uuid)
             or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)})

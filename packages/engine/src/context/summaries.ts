@@ -15,7 +15,7 @@ import { neutralizeUntrusted } from "../untrusted";
 import { isPersonalWorkspace } from "../workspace-mode";
 import { type ContextItem, insertContextItem, type MemoryJudging, supersede } from "./items";
 
-const { messages, users, agents, contextItems, organizationSettings } = schema;
+const { messages, users, agents, channels, contextItems, organizationSettings } = schema;
 
 export interface ContextDeps {
   db: Database;
@@ -120,6 +120,20 @@ export async function loadThread(
     .where(and(eq(messages.orgId, orgId), eq(messages.id, threadRootId), isNull(messages.deletedAt)));
   // A confidential thread (ADR 0190) is nothing to summarize, reflect on or learn from: no other model reads it.
   if (!root || isConfidential(root.meta)) return null;
+  // Both consumers use the workspace gateway. Personal DMs need an owner-scoped model path first.
+  const [personalDm] = await db
+    .select({ id: channels.id })
+    .from(channels)
+    .where(
+      and(
+        eq(channels.orgId, orgId),
+        eq(channels.id, root.channelId),
+        eq(channels.kind, "dm"),
+        sql`exists (select 1 from ${agents} a where a.org_id = ${orgId}::uuid and a.scope = 'personal'
+      and concat('a:', a.id) = any(string_to_array(${channels.dmKey}, '|')))`,
+      ),
+    );
+  if (personalDm) return null;
   const replies = await db
     .select()
     .from(messages)

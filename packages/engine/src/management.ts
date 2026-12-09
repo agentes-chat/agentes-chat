@@ -497,6 +497,7 @@ export async function setAgentChannels(
   const membership = await requireActiveMembership(db, actorId, orgId);
   const agent = await getAgent(db, orgId, agentId);
   if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
+  if (agent.scope === "personal" && input.length > 0) throw new NotFoundError("Agent not found");
   const admin = managesAgent(agent, actorId, membership);
   if (!admin && !ownsAgent(agent, actorId, membership.roleIds)) {
     throw new ForbiddenError("Only an admin or the agent's owner can change where it works");
@@ -708,6 +709,7 @@ export async function updateChannel(
               eq(channelMembers.orgId, orgId),
               eq(channelMembers.channelId, channelId),
               eq(channelMembers.agentId, input.leadAgentId),
+              eq(agents.scope, "workspace"),
               isNull(agents.archivedAt),
             ),
           )

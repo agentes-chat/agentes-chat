@@ -462,7 +462,9 @@ export function createModelGateway(deps: ModelGatewayDeps) {
   async function refuseWorkspaceKeyForPersonal(agent: Pick<Agent, "orgId" | "scope"> | null) {
     if (agent?.scope !== "personal") return;
     const [row] = await db
-      .select({ lent: sql<boolean>`coalesce((${organizationSettings.personalAgents} ->> 'workspaceKey')::boolean, false)` })
+      .select({
+        lent: sql<boolean>`coalesce((${organizationSettings.personalAgents} ->> 'workspaceKey')::boolean, false)`,
+      })
       .from(organizationSettings)
       .where(eq(organizationSettings.orgId, agent.orgId));
     if (!row?.lent) {

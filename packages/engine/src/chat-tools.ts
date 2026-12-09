@@ -1,5 +1,6 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, count, desc, eq, isNull, or, schema, sql } from "@agenteschat/db";
+import { getAgent } from "./agents";
 import { type ArtifactDeps, shareArtifact } from "./artifacts";
 import { recordAudit } from "./audit";
 import { channelNameIs, typedChannelName } from "./channels";
@@ -331,6 +332,14 @@ export function createChatToolSource(deps: {
             );
           // A routine's room is never a place to post in (nor named to anyone).
           const channel = found && !isRoutineRoomKey(found.dmKey) ? found : undefined;
+          const agent = await getAgent(ctx.db, ctx.orgId, ctx.agentId);
+          // This tool posts to a channel's main timeline. The run's reply is how a personal agent posts here.
+          if (agent?.scope === "personal") {
+            return {
+              content: "A personal agent posts only as a reply where it was called, or in its owner's DM.",
+              isError: true,
+            };
+          }
           const members = channel
             ? await ctx.db
                 .select({ userId: channelMembers.userId, agentId: channelMembers.agentId })
@@ -531,6 +540,10 @@ export function createChatToolSource(deps: {
             return { content: `Several people match: ${names}. Ask which one.`, isError: true };
           }
           const to = matches[0] as (typeof matches)[number];
+          const agent = await getAgent(ctx.db, ctx.orgId, ctx.agentId);
+          if (agent?.scope === "personal" && to.userId !== agent.ownerUserId) {
+            return { content: "A personal agent can send a direct message only to its owner.", isError: true };
+          }
           if (creator && to.userId !== creator) {
             return {
               content:
