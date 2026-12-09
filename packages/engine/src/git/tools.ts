@@ -379,7 +379,7 @@ export function createGitToolSource(deps: GitToolDeps): ToolSource {
       const all: ToolDefinition[] = [
         {
           name: named("git_clone"),
-          description: `Clone a ${host.label} repository into your folder on your computer (${checkoutDirOf({ host: host.id, path: host.id === "gitlab" ? "<group>/<project>" : "<owner>/<name>" })}; already there: it is updated); list_repositories lists the ones you can use. No approval needed. Real git through our proxy: commit and push from there to branches agentes/<your handle>/…${host.openPullRequest ? `, then ${named("open_pull_request")}` : `, then give the person the link the server prints to open a ${host.request}`}. ${host.deleteBranch ? `Delete branches with ${named("delete_branches")}; to` : "To"} push to someone else's branch, ask with ${named("request_branch_push")} first.`,
+          description: `Clone a ${host.label} repository into your folder on your computer (${checkoutDirOf({ host: host.id, path: host.id === "gitlab" ? "<group>/<project>" : "<owner>/<name>" })}; already there: it is updated); list_repositories lists the ones you can use. No approval needed. Real git through our proxy: commit and push from there to branches in your namespace under agentes/${host.openPullRequest ? `, then ${named("open_pull_request")}` : `, then give the person the link the server prints to open a ${host.request}`}. ${host.deleteBranch ? `Delete branches with ${named("delete_branches")}; to` : "To"} push to someone else's branch, ask with ${named("request_branch_push")} first.`,
           scope: scopeOf("git_clone"),
           connectionId: connection.id,
           connector: { key: host.id, via: "native", tool: named("git_clone") },
@@ -469,7 +469,7 @@ export function createGitToolSource(deps: GitToolDeps): ToolSource {
         },
         {
           name: named("open_pull_request"),
-          description: `Open a ${host.request} on ${host.label} from a branch you pushed (agentes/<your handle>/…). Merging is a separate step.`,
+          description: `Open a ${host.request} on ${host.label} from a branch you pushed (in your own namespace under agentes/). Merging is a separate step.`,
           scope: scopeOf("open_pull_request"),
           connectionId: connection.id,
           connector: { key: host.id, via: "native", tool: named("open_pull_request") },
@@ -593,7 +593,7 @@ export function createGitToolSource(deps: GitToolDeps): ToolSource {
         },
         {
           name: named("request_branch_push"),
-          description: `Ask a person to let you push to a ${host.label} branch that isn't yours (agentes/<your handle>/… needs no asking). Once they approve, push again with git: fast-forwards to that existing branch, for 24 h or for good if they choose. Never the default branch or a protected one, never a new branch, never a force push.`,
+          description: `Ask a person to let you push to a ${host.label} branch that isn't yours (your own namespace under agentes/ needs no asking). Once they approve, push again with git: fast-forwards to that existing branch, for 24 h or for good if they choose. Never the default branch or a protected one, never a new branch, never a force push.`,
           scope: scopeOf("request_branch_push"),
           connectionId: connection.id,
           connector: { key: host.id, via: "native", tool: named("request_branch_push") },

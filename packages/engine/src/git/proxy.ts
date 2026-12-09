@@ -231,7 +231,7 @@ export async function readBody(req: Request, max: number) {
  * - The computer authenticates with our short-lived per-computer credential.
  * - Policy is checked here, the same on every git host (ADR 0227; the host is the connection's): the agent's
  *   `git.read` / `git.write` grants on that connection (and repo list, when set); pushes to
- *   `agentes/{handle}/*`, or to another existing branch a person approved
+ *   its own namespace under `agentes/` or to another existing branch a person approved
  *   (`request_branch_push`) that its host says isn't the default or protected;
  *   fast-forward only, no tags or deletes; size limits and at most 100 refs.
  * - The request goes to the host with the org's token added here (on GitHub, a GitHub App
@@ -484,7 +484,7 @@ async function proxyGit(
       ungranted.push(branch);
     }
   }
-  if (ungranted.length > 0) told.add(onHost(otherBranchPointer(ungranted, agent.handle)));
+  if (ungranted.length > 0) told.add(onHost(otherBranchPointer(ungranted, namespace)));
   // A granted branch may have become the default or protected since: its host says so now, and no answer refuses.
   if (reasons.size === 0 && granted.size > 0) {
     const facts = await host.branchFacts(at, bearer, parsed.path, [

@@ -255,7 +255,7 @@ export async function cloneOnMachine(
       `The agentes.chat app on the computer ${status.name} is too old to clone ${input.repo}. ${runnerUpdateWay(status)}`,
     );
   }
-  const { agent, ...rest } = setup;
+  const { agent, proxy, author } = setup;
   const github =
     ref.host === "github"
       ? (await directFetchTokens(deps, target, status.protocol, [ref.path])).get(ref.path)
@@ -265,7 +265,8 @@ export async function cloneOnMachine(
     {
       op: "git.sync",
       agent,
-      ...rest,
+      proxy,
+      author,
       repos: [{ repo: ref.path, dir: input.dir || checkoutDirOf(ref), clone: true, ...(github ? { github } : {}) }],
       timeoutSeconds: status.protocol >= GIT_DIRECT_PROTOCOL ? MACHINE_CLONE_WAIT_SECONDS : MACHINE_CLONE_SECONDS,
       stream: Boolean(input.onOutput),
@@ -522,13 +523,21 @@ type CheckoutList = Awaited<ReturnType<typeof checkoutList>>;
 const syncOn = (
   deps: MachineGitDeps,
   machineId: string,
-  { agent, ...rest }: GitOn["first"]["setup"],
+  { agent, proxy, author }: GitOn["first"]["setup"],
   repos: GitSyncRequest["repos"],
   existing: boolean,
 ) =>
   deps.hub.call(
     machineId,
-    { op: "git.sync", agent, ...rest, repos, ...(existing ? { existing } : {}), timeoutSeconds: CHECKOUT_SYNC_SECONDS },
+    {
+      op: "git.sync",
+      agent,
+      proxy,
+      author,
+      repos,
+      ...(existing ? { existing } : {}),
+      timeoutSeconds: CHECKOUT_SYNC_SECONDS,
+    },
     { timeoutMs: (CHECKOUT_SYNC_SECONDS + 15) * 1000 },
   );
 
