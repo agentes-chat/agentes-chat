@@ -442,9 +442,18 @@ const ROUTINE_HERE_REFUSAL: Readonly<Record<string, string>> = {
 /** Whether text from outside the team feeds the run: a plain webhook's calls (`fedByWebhook`) or an app's message (`fromApp`). */
 export const outsideFed = (authority: RunAuthority | null): boolean => fedByWebhook(authority) || fromApp(authority);
 
-/** Our tools that run whatever their input says on the agent's computer: code, a command, a CLI task, a skill's script. */
-const RUNS_CODE = new Set(["run_code", "start_task", "run_skill_script"]);
-const runsCode = (tool: PolicyTool) => !tool.connectionId && tool.scope === "sandbox:run" && RUNS_CODE.has(tool.name);
+/**
+ * Our tools that run whatever their input says on the agent's computer, by name and scope: code, a command, a CLI task,
+ * a skill's script, and driving its screen or its apps, which can type a command into a terminal window.
+ */
+const RUNS_CODE = new Map([
+  ["run_code", "sandbox:run"],
+  ["start_task", "sandbox:run"],
+  ["run_skill_script", "sandbox:run"],
+  ["desktop_do", "desktop:use"],
+  ["apps_act", "desktop:use"],
+]);
+const runsCode = (tool: PolicyTool) => !tool.connectionId && RUNS_CODE.get(tool.name) === tool.scope;
 
 /**
  * A write to a connected app, or code run on the computer (`runsCode`), on a run outside text feeds (`outsideFed`):

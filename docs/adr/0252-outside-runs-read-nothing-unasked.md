@@ -120,7 +120,8 @@ The rest of what such a run reaches follows `outsideFed` too:
 
 - **The owner's MCP servers** (`ownMcpFields`): a run a webhook's calls feed loads none of them, as an app's run, and
   the run's work says why (`chat.work.leftOut.why.webhook`).
-- **Code on the computer** (`run_code`, `start_task`, `run_skill_script`): like a write to a connected app
+- **Code on the computer** (`run_code`, `start_task`, `run_skill_script`, and `desktop_do` and `apps_act`, which can
+  type a command into a terminal window): like a write to a connected app
   (`outsideWrite`), each call asks a person at "risky" and "always", no "Aprovar sempre" rule covers it, a routine's
   own actions never include it, and at "never" it is refused (`REFUSALS.outsideCode`) instead of run. A webhook
   routine's prompt says so instead of pointing it at `run_code`.

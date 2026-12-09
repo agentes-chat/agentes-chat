@@ -78,9 +78,26 @@ const codeTool = (sensitive: boolean): ToolDefinition => ({
 });
 let RUN_CODE = codeTool(false);
 
+/** Driving the computer's screen, as `desktop_do` is to the gateway: its steps can type a command into a terminal. */
+const DESKTOP: ToolDefinition = {
+  name: "desktop_do",
+  description: "Do steps on the desktop.",
+  inputSchema: {
+    type: "object",
+    properties: { id: { type: "string" } },
+    required: ["id"],
+    additionalProperties: false,
+  },
+  scope: "desktop:use",
+  execute: async () => {
+    ran.push("desktop_do");
+    return { content: "done" };
+  },
+};
+
 const source: ToolSource = {
   name: "apps",
-  tools: async () => [REPLY, HAND_OVER, READ_CONVERSATION, SUSPEND, REFUND, REVEAL, RUN_CODE],
+  tools: async () => [REPLY, HAND_OVER, READ_CONVERSATION, SUSPEND, REFUND, REVEAL, RUN_CODE, DESKTOP],
 };
 
 async function world(level: ApprovalsLevel, codeAsks = false) {
@@ -90,6 +107,7 @@ async function world(level: ApprovalsLevel, codeAsks = false) {
   await grantScopes(f.db, f.org.id, f.agent.id, [
     { connectionId: null, scope: "*" },
     { connectionId: null, scope: "sandbox:run" },
+    { connectionId: null, scope: "desktop:use" },
   ]);
   if (level !== "risky") await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: level });
   const [routine] = await f.db
@@ -298,6 +316,16 @@ describe("code a customer's words could have written", () => {
     expect(await outcome(await ownerRun(), RUN_CODE, { id: "1" })).toBe("ran");
     expect(ran).toEqual(["run_code"]);
     expect(await f.db.select().from(schema.approvals)).toEqual([]);
+  });
+
+  test("driving the computer's screen counts as code: it asks at risky, refused at never", async () => {
+    let routineId = await world("risky");
+    expect(await outcome(await routineRun(routineId, true), DESKTOP)).toBe("asked");
+    expect(await outcome(await routineRun(routineId, false), DESKTOP, { id: "1" })).toBe("ran");
+    routineId = await world("never");
+    expect(await outcome(await routineRun(routineId, true), DESKTOP, { id: "1" })).toBe(REFUSALS.outsideCode);
+    expect(await outcome(await ownerRun(), DESKTOP, { id: "1" })).toBe("ran");
+    expect(ran).toEqual(["desktop_do"]);
   });
 });
 
