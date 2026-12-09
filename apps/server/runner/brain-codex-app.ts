@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import type { CommandProfile, CommandScope } from "@agenteschat/adapters/command-policy";
-import { type BrainSteerReply, type BrainSteerRequest, isBrainEffort } from "@agenteschat/adapters/machine-protocol";
+import { type BrainSteerReply, type BrainSteerRequest, isCodexEffort } from "@agenteschat/adapters/machine-protocol";
 import { accountEnv, withoutContainers, yieldRoute } from "./accounts";
 import { awakeClock } from "./awake";
 import {
@@ -19,7 +19,6 @@ import {
   codexBridgeOverrides,
   codexCommandCall,
   codexContextOverride,
-  codexEffort,
   codexFileChangeCall,
   codexProblem,
   codexSandbox,
@@ -1226,7 +1225,7 @@ export class CodexAppServers implements CodexAppRunner {
     });
     const overrides = {
       ...(input.model ? { model: input.model } : {}),
-      ...(isBrainEffort(input.effort) ? { effort: codexEffort(input.effort) } : {}),
+      ...(isCodexEffort(input.effort) ? { effort: input.effort } : {}),
       serviceTier: input.speed === "fast" ? "fast" : null,
     };
     return new Promise<AppOutcome>((resolve) => {

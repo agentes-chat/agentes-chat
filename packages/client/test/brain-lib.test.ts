@@ -238,6 +238,20 @@ describe("Velocidade (ADR 0149)", () => {
       },
     ];
     expect(effortLevelsFor("claude_code", null, claude)).toEqual(["low", "medium", "high", "xhigh", "max"]);
+    const codex = [
+      {
+        kind: "codex" as const,
+        defaultModel: "gpt-6.2-sol",
+        models: [
+          { value: "gpt-6.2-sol", label: "Sol", efforts: ["high", "xhigh", "max", "ultra"] as const },
+          { value: "gpt-6-luna", label: "Luna", efforts: ["high", "xhigh", "max"] as const },
+        ].map((model) => ({ ...model, efforts: [...model.efforts] })),
+      },
+    ];
+    expect(effortLevelsFor("codex", "gpt-6.2-sol", codex)).toEqual(["high", "xhigh", "max", "ultra"]);
+    expect(effortLevelsFor("codex", "gpt-6-luna", codex)).toEqual(["high", "xhigh", "max"]);
+    expect(effortLevelsFor("codex", null, codex)).toEqual(["low", "medium", "high"]);
+    expect(effortLevelsFor("codex", "gpt-6.2-sol", [])).toEqual(["low", "medium", "high"]);
     // A Devin family takes the levels its account listed for it, past high too.
     const devin = [
       {

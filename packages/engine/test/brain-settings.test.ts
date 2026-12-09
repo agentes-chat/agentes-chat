@@ -93,6 +93,37 @@ describe("brain settings", () => {
       modelId: "gpt-6.2-astra",
       contextWindow: 1_050_000,
     });
+    const connected = {
+      protocol: 108,
+      executors: {
+        codex: {
+          version: "codex-cli 0.174.0",
+          models: [
+            { id: "gpt-6.2-sol", efforts: ["low", "medium", "high", "xhigh", "max", "ultra"] },
+            { id: "gpt-6-luna", efforts: ["low", "medium", "high", "xhigh", "max"] },
+          ],
+        },
+        detectedAt: "x",
+      },
+    };
+    const options = (protocol: number, chat = false) => brainModelOptions("codex", { ...connected, protocol }, chat);
+    expect(options(108).find((o) => o.value === "gpt-6.2-sol")?.efforts).toEqual([
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max",
+      "ultra",
+    ]);
+    expect(options(108).find((o) => o.value === "gpt-6-luna")?.efforts).toEqual([
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max",
+    ]);
+    expect(options(108, true).find((o) => o.value === "gpt-6.2-sol")?.efforts).not.toContain("ultra");
+    expect(options(107).find((o) => o.value === "gpt-6.2-sol")?.efforts).toEqual(["low", "medium", "high"]);
     expect(normalizeBrainModel("codex", "gpt-6-astra")).toBe("gpt-6-astra");
     // A plan runs its maker's models alone: another maker's is refused, not stored for runs that can't use it.
     for (const [kind, model] of [

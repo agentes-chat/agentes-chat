@@ -1,6 +1,8 @@
 {
   "app": {
     "pt-BR": [
+      "agentPage.work.brain.efforts.ultra",
+      "agentPage.work.brain.effortsLower.ultra",
       "artifacts.versionShort",
       "surface.approval.branch",
       "surface.approval.pullRequest",
@@ -381,6 +383,8 @@
       "codeSessions.summary.offline"
     ],
     "es": [
+      "agentPage.work.brain.efforts.ultra",
+      "agentPage.work.brain.effortsLower.ultra",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
       "surface.nudge.hours",
@@ -704,6 +708,8 @@
       "plugins.settings.title"
     ],
     "fr": [
+      "agentPage.work.brain.efforts.ultra",
+      "agentPage.work.brain.effortsLower.ultra",
       "aiHub.detail.agents",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
@@ -1275,6 +1281,8 @@
       "codeSessions.tabs.newConversation"
     ],
     "de": [
+      "agentPage.work.brain.efforts.ultra",
+      "agentPage.work.brain.effortsLower.ultra",
       "artifacts.versionShort",
       "artifacts.sentIn",
       "surface.approval.text",
@@ -1833,6 +1841,8 @@
       "live.conversation.what.element"
     ],
     "it": [
+      "agentPage.work.brain.efforts.ultra",
+      "agentPage.work.brain.effortsLower.ultra",
       "artifacts.versionShort",
       "artifacts.sentIn",
       "surface.approval.branch",
@@ -2278,6 +2288,8 @@
       "codeSessions.tabs.screenshot"
     ],
     "nl": [
+      "agentPage.work.brain.efforts.ultra",
+      "agentPage.work.brain.effortsLower.ultra",
       "aiHub.detail.agents",
       "artifacts.versionShort",
       "artifacts.sentIn",
@@ -3592,6 +3604,8 @@
       "plugins.googlePlay.name"
     ],
     "id": [
+      "agentPage.work.brain.efforts.ultra",
+      "agentPage.work.brain.effortsLower.ultra",
       "artifacts.versionShort",
       "surface.approval.branch",
       "surface.approval.pullRequest",
@@ -3968,6 +3982,8 @@
       "codeSessions.summary.offline"
     ],
     "tr": [
+      "agentPage.work.brain.efforts.ultra",
+      "agentPage.work.brain.effortsLower.ultra",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
       "live.canvas.inspector.model",
@@ -4210,6 +4226,8 @@
       "plugins.googlePlay.name"
     ],
     "pl": [
+      "agentPage.work.brain.efforts.ultra",
+      "agentPage.work.brain.effortsLower.ultra",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
       "rightHand.place.online",

@@ -223,7 +223,7 @@ test.skipIf(!posix)(
     expect(notDeltas(second.events)).toEqual(notDeltas(execAll.map(steps)));
     // Live text: the message that came whole, then the streamed one.
     expect(deltas(second.events)).toBe("I’ll check the folder now.\n\nDone: tests pass.");
-    // One process, one thread; model and effort per turn (xhigh and max are high).
+    // One process, one thread; an old server's effort field retains its original meaning.
     expect(t.starts()).toHaveLength(1);
     expect(t.rpcs("thread/start")).toHaveLength(1);
     expect(t.rpcs("turn/start")[1]).toMatchObject({ model: "gpt-5.5", effort: "high" });
@@ -234,6 +234,19 @@ test.skipIf(!posix)(
   },
   20_000,
 );
+
+test.skipIf(!posix)("app-server forwards the negotiated effort on each turn of a warm thread", async () => {
+  const t = await setup();
+  const ctx = { ...t.ctx, codexVersion: () => "codex-cli 0.174.0" };
+  const efforts = ["xhigh", "max", "ultra"] as const;
+  for (const [i, codexEffort] of efforts.entries()) {
+    const next = start(ctx, request(i + 1, "Say pong", { codexEffort, model: "gpt-6.2-sol" }));
+    await next.done;
+    expect(next.events.at(-1)?.type).toBe("done");
+  }
+  expect(t.rpcs("turn/start").map((params) => params.effort)).toEqual([...efforts]);
+  expect(t.rpcs("thread/start")).toHaveLength(1);
+});
 
 test.skipIf(!posix)("a turn says whether an app-server already open ran it, for its timings", async () => {
   const t = await setup();
