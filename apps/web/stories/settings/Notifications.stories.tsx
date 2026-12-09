@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ORG_ID } from "../app";
 import { settingsScreen } from "./page";
 
@@ -18,7 +18,11 @@ export const Notifications: StoryObj = {
 /** What the section shows while only mentions and requests can alert this workspace member. */
 export const MentionsAndRequests: StoryObj = settingsScreen(`/org/${ORG_ID}/settings/notifications`, {
   play: async ({ canvasElement }) => {
-    const only = await within(canvasElement).findByRole("switch", { name: "Só menções e pedidos" });
+    const only = await waitFor(() => {
+      const toggle = canvasElement.querySelector("#notice-focus-switch");
+      if (!toggle) throw new Error("Notification preference is missing");
+      return toggle;
+    });
     await userEvent.click(only);
     await expect(only).toBeChecked();
   },

@@ -477,9 +477,9 @@ describe("push delivery", () => {
     await drain();
 
     expect(push.sent.map((notice) => notice.data?.kind).sort()).toEqual(["agent_question", "dm", "mention"]);
-    const live = events.flatMap((e) =>
-      e.type === "notification.upserted" ? [[e.notification.kind, e.alert] as const] : [],
-    );
+    const live = events
+      .filter((e) => e.type === "notification.upserted")
+      .map((e) => [(e.notification as { kind: string }).kind, e.alert] as const);
     expect(live).toContainEqual(["routine_failed", false]);
     expect(live.filter(([kind]) => kind === "dm")).toEqual([
       ["dm", false],
