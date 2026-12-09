@@ -436,6 +436,8 @@ const APP_ONLY: Record<string, string> = {
   "POST /api/app/view/open": AT_THE_DEVICE,
   "POST /api/app/view/screen/done": AT_THE_DEVICE,
   "POST /api/app/view/screen/takeover": AT_THE_DEVICE,
+  "POST /api/app/view/secret/decline": AT_THE_DEVICE,
+  "POST /api/app/view/secret/vault": AT_THE_DEVICE,
   "POST /artifacts/:artifactId/assets": AT_THE_DEVICE,
   "POST /artifacts/:artifactId/assets/copy": AT_THE_DEVICE,
   "POST /artifacts/:artifactId/images/:requestId/retry": AT_THE_DEVICE,
@@ -556,6 +558,7 @@ const APP_ONLY: Record<string, string> = {
   "PUT /me/start": SCREENS,
   "PUT /me/wallpaper-photo": SCREENS,
   // SEALED
+  "POST /api/app/view/secret/answer": SEALED,
   "POST /machines/:machineId/account-logins/:loginId/code": SEALED,
   "POST /secret-requests/:requestId/deliver": SEALED,
   // GAP_AGENT_STEPS
