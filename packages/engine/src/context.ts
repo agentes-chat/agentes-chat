@@ -1591,7 +1591,7 @@ export async function buildRunContext(
           },
         ]
       : []),
-    ...(recentActions.length > 0 && !routineRoom && !routine && !options.routine
+    ...(recentActions.length > 0 && !routineRoom && !routine
       ? [
           {
             found: true,
