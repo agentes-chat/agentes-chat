@@ -534,7 +534,7 @@ test("an export stays an import this server takes: a picture past its size is le
   expect(size).toBeLessThanOrEqual(IMPORT_LIMITS.bodyBytes);
   const tight = await exportBundle(f.db, f.owner.id, f.org.id, images, size - 100);
   expect(tight.agents.find((a) => a.key === f.agent.id)?.appearance.image).toBeUndefined();
-  expect(tight.leftOut).toContainEqual({ kind: "picture", label: f.agent.name, reason: "too_large" });
+  expect(tight.leftOut).toContainEqual({ kind: "picture", key: f.agent.id, label: f.agent.name, reason: "too_large" });
 });
 
 test("with no bucket and no folder, Postgres keeps the images, on the look's own transaction", async () => {
@@ -583,12 +583,14 @@ test("an export lists a picture it can't bring, and past an import's size leaves
   const broken = { ...images, get: () => Promise.reject(new Error("the disk can't be read")) };
   expect((await exportBundle(f.db, f.owner.id, f.org.id, broken)).leftOut).toContainEqual({
     kind: "picture",
+    key: f.agent.id,
     label: f.agent.name,
     reason: "unreadable",
   });
   await images.delete(key);
   expect((await exportBundle(f.db, f.owner.id, f.org.id, images)).leftOut).toContainEqual({
     kind: "picture",
+    key: f.agent.id,
     label: f.agent.name,
     reason: "missing",
   });
@@ -608,8 +610,85 @@ test("an export lists a picture it can't bring, and past an import's size leaves
     whole.notes
       .slice(2)
       .reverse()
-      .map((n) => ({ kind: "notes", label: n.content.slice(0, 80), reason: "too_large" })),
+      .map((n) => ({ kind: "notes", key: n.key, label: n.content.slice(0, 80), reason: "too_large" })),
   );
+});
+
+test("past an import's size routines go too, from the newest; what still doesn't fit makes no file", async () => {
+  f = await setup();
+  await f.db.insert(schema.routines).values(
+    Array.from({ length: 6 }, (_, i) => ({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      name: `Report ${i}`,
+      prompt: `${i} ${"x".repeat(5000)}`,
+      target: { type: "dm" },
+      triggerType: "schedule",
+      cron: "0 9 * * *",
+      timezone: "UTC",
+      nextRunAt: new Date(Date.now() + 86_400_000),
+      createdByUserId: f.owner.id,
+      createdAt: new Date(Date.now() - (6 - i) * 1000),
+    })),
+  );
+  const size = (b: object) => Buffer.byteLength(JSON.stringify(b));
+  const whole = await exportBundle(f.db, f.owner.id, f.org.id);
+  expect(whole.routines).toHaveLength(6);
+  // Nothing else to leave out: the routines are what is past it.
+  expect(whole.notes).toEqual([]);
+  const max = size(whole) - 12_000;
+  const cut = await exportBundle(f.db, f.owner.id, f.org.id, undefined, max);
+  expect(size(cut)).toBeLessThanOrEqual(max);
+  expect(cut.routines).toEqual(whole.routines.slice(0, 3));
+  expect(cut.leftOut.filter((l) => l.kind === "routine")).toEqual(
+    whole.routines
+      .slice(3)
+      .reverse()
+      .map((r) => ({ kind: "routine", key: r.key, label: r.name, reason: "too_large" })),
+  );
+  // Its agents and channels alone past it: an error that says what to do, never a file the import refuses.
+  await expect(exportBundle(f.db, f.owner.id, f.org.id, undefined, 1000)).rejects.toMatchObject({
+    code: "export.too_large",
+  });
+});
+
+test("an image file cut short is never exported as the picture, and setting the same picture again mends it", async () => {
+  f = await setup();
+  const images = createMemoryBlobStore();
+  let puts = 0;
+  const counted = {
+    ...images,
+    put: (...args: Parameters<typeof images.put>) => {
+      puts += 1;
+      return images.put(...args);
+    },
+  };
+  const deps = { db: f.db, blobs: counted };
+  const set = await setAgentImage(deps, f.owner.id, f.org.id, f.agent.id, upload());
+  const key = `agent-images/${f.org.id}/${f.agent.id}/${(set.appearance?.image ?? "").split("/").pop()}`;
+  const whole = (await images.get(key))?.body as Uint8Array;
+  expect(puts).toBe(1);
+  // The same picture again: its file is already there whole, and stays as it is.
+  await setAgentImage(deps, f.owner.id, f.org.id, f.agent.id, upload());
+  expect(puts).toBe(1);
+
+  // An older write cut it short: the look still names it, and the bytes are not the ones its name hashes.
+  await images.put(key, whole.slice(0, 14), { contentType: "image/webp" });
+  const bundle = await exportBundle(f.db, f.owner.id, f.org.id, images);
+  expect(bundle.agents.find((a) => a.key === f.agent.id)?.appearance.image).toBeUndefined();
+  expect(bundle.leftOut).toContainEqual({
+    kind: "picture",
+    key: f.agent.id,
+    label: f.agent.name,
+    reason: "unreadable",
+  });
+
+  // Setting the same picture again writes it whole.
+  await setAgentImage(deps, f.owner.id, f.org.id, f.agent.id, upload());
+  expect(puts).toBe(2);
+  expect((await images.get(key))?.body).toEqual(whole);
+  const mended = await exportBundle(f.db, f.owner.id, f.org.id, images);
+  expect(mended.agents.find((a) => a.key === f.agent.id)?.appearance.image).toStartWith("data:image/webp;base64,");
 });
 
 test("the import's module loads on its own: none of its values is read before it is there", () => {

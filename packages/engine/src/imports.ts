@@ -42,8 +42,11 @@ export interface MigrationBundle {
     url?: string;
     agents: string[];
   }[];
-  /** What stays behind, with why when the export knows (`reason`: a code such as `private_or_archived_channel`). */
-  leftOut: { kind: string; label: string; reason?: string }[];
+  /**
+   * What stays behind, with why when the export knows (`reason`: a code such as `private_or_archived_channel`). `key`:
+   * the id of what the line names, where the export has one, so two lines of the same name stay two.
+   */
+  leftOut: { kind: string; key?: string; label: string; reason?: string }[];
 }
 
 export interface BundleAgent {

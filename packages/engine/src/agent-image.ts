@@ -77,8 +77,24 @@ export async function agentImageBytes(input: { imageBase64: string; contentType:
     // A broken picture, or more pixels than we draw.
     throw new ValidationError("The image can't be read", "agent_image.unreadable");
   }
-  const file = `${createHash("sha256").update(out).digest("hex").slice(0, 16)}.webp`;
-  return { body: out, file };
+  return { body: out, file: imageFileOf(out) };
+}
+
+/** An image's file name: a hash of its bytes, which an export checks them against (`agentImageData`). */
+const imageFileOf = (bytes: Uint8Array) => `${createHash("sha256").update(bytes).digest("hex").slice(0, 16)}.webp`;
+
+/** Equal bytes, compared without copying them. */
+const sameBytes = (a: Uint8Array, b: Uint8Array) =>
+  a.byteLength === b.byteLength && Buffer.from(a.buffer, a.byteOffset, a.byteLength).equals(Buffer.from(b));
+
+/**
+ * Stores an image's file under its content's name. The same picture again is already there whole: its file is left as
+ * it is, never written over itself. One there with other bytes (cut short by an older write) is written again.
+ */
+async function storeImageFile(blobs: BlobStore, key: string, body: Uint8Array) {
+  const there = await blobs.get(key).catch(() => null);
+  if (there && sameBytes(there.body, body)) return;
+  await blobs.put(key, body, { contentType: "image/webp" });
 }
 
 /**
@@ -191,7 +207,7 @@ export async function setAgentImage(
   await queueImagesClean(deps.db, agent.orgId, agent.id, new Date(Date.now() + AGENT_IMAGE_CLEAN_AFTER_MS));
   const updated = await changeImage(deps, actorId, agent.orgId, agent.id, async (row, blobs) => {
     // Stored under the look's lock: a clean of this folder never runs between the file and the look naming it.
-    await blobs.put(`${folderOf(agent.orgId, agent.id)}${file}`, body, { contentType: "image/webp" });
+    await storeImageFile(blobs, `${folderOf(agent.orgId, agent.id)}${file}`, body);
     return { ...(withoutImage(row.appearance) ?? DEFAULT_LOOK), image: addressOf(agent.orgId, agent.id, file) };
   });
   return updated as Agent;
@@ -280,7 +296,10 @@ export async function agentImageFile(
   return object;
 }
 
-/** An agent's current image as bytes, for an export (`exportBundle`): null without one, or when its file is gone. */
+/**
+ * An agent's current image as bytes, for an export (`exportBundle`): null without one, or when its file is gone. Bytes
+ * that are not the ones its name hashes (a file cut short or changed on the disk) throw, as a file that can't be read.
+ */
 export async function agentImageData(
   blobs: BlobStore,
   agent: { id: string; orgId: string; appearance: Agent["appearance"] },
@@ -288,7 +307,9 @@ export async function agentImageData(
   const file = storedFile(agent);
   if (!file) return null;
   const object = await blobs.get(`${folderOf(agent.orgId, agent.id)}${file}`);
-  return object?.body ?? null;
+  if (!object) return null;
+  if (imageFileOf(object.body) !== file) throw new Error(`agent image ${file} doesn't hold the bytes its name hashes`);
+  return object.body;
 }
 
 /** The look as SQL with its image taken out, for an update that keeps the rest as it is (a tombstone). */

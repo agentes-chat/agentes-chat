@@ -162,7 +162,14 @@ const Bundle = z
       )
       .max(1000),
     leftOut: z
-      .array(z.object({ kind: z.string().max(40), label: z.string().max(500), reason: z.string().max(40).optional() }))
+      .array(
+        z.object({
+          kind: z.string().max(40),
+          key: z.string().max(500).optional(),
+          label: z.string().max(500),
+          reason: z.string().max(40).optional(),
+        }),
+      )
       .max(100_000),
   })
   .openapi("MigrationBundle");
