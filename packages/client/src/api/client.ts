@@ -1828,11 +1828,11 @@ export interface ApiClient {
         personal?: boolean;
       },
     ): Promise<CustomConnectStart>;
-    /** Lists the server's tools again; new ones come back unclassified. */
+    /** Lists the server's tools again; new ones come in at the classifier's level. */
     refresh(orgId: string, serverId: string): Promise<CustomServer>;
     /**
-     * Saves the classification; only classified tools become available to agents. `useInstructions`, when given:
-     * whether agents get the server's own instructions.
+     * Saves the label and the level of the tools given (one or all). `useInstructions`, when given: whether agents get
+     * the server's own instructions.
      */
     saveTools(
       orgId: string,

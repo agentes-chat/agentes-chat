@@ -2248,10 +2248,6 @@
     "mcps": "MCP",
     "mcpsNone": "Hier erscheinen die MCP-Server, die du über ihre Adresse verbindest.",
     "addMcp": "MCP hinzufügen",
-    "waitLine_one": "{{count}} Tool braucht dich",
-    "waitLine_other": "{{count}} Tools brauchen dich",
-    "toolsWait_one": "{{count}} braucht dich",
-    "toolsWait_other": "{{count}} brauchen dich",
     "connectedState": "Verbunden",
     "connected": "Verbunden",
     "seeAll": "Alle anzeigen",
@@ -2336,11 +2332,13 @@
     },
     "review": {
       "stepAbout": "Was es kann",
-      "saving": "Wird gespeichert…",
       "saveFailed": "Die Tools von {{name}} ließen sich nicht speichern. Versuch es noch einmal.",
       "refreshing": "Wird gesucht…",
       "refreshFailed": "Die Tools ließen sich nicht erneut suchen. Versuch es noch einmal.",
-      "waiting": "Ein Admin muss die Tools dieses Servers prüfen, bevor Agenten sie nutzen."
+      "all": "Alle",
+      "newHelp": "Neue fragen nach Freigabe, bis du entscheidest.",
+      "instructionsOn": "An",
+      "instructionsOff": "Aus"
     }
   },
   "invite": {

@@ -2350,10 +2350,6 @@
     "mcps": "MCP",
     "mcpsNone": "Qui compaiono i server MCP che colleghi tramite il loro indirizzo.",
     "addMcp": "Aggiungi MCP",
-    "waitLine_one": "{{count}} strumento ha bisogno di te",
-    "waitLine_other": "{{count}} strumenti hanno bisogno di te",
-    "toolsWait_one": "{{count}} ha bisogno di te",
-    "toolsWait_other": "{{count}} hanno bisogno di te",
     "connectedState": "Connesso",
     "connected": "Connessi",
     "seeAll": "Vedi tutti",
@@ -2440,11 +2436,13 @@
     },
     "review": {
       "stepAbout": "Cosa può fare",
-      "saving": "Salvataggio…",
       "saveFailed": "Non è stato possibile salvare gli strumenti di {{name}}. Riprova.",
       "refreshing": "Ricerca…",
       "refreshFailed": "Non è stato possibile cercare di nuovo gli strumenti. Riprova.",
-      "waiting": "Un admin deve rivedere gli strumenti di questo server prima che gli agenti li usino."
+      "all": "Tutti",
+      "newHelp": "I nuovi chiedono l'approvazione finché non scegli.",
+      "instructionsOn": "Attive",
+      "instructionsOff": "Disattivate"
     }
   },
   "invite": {

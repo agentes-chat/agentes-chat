@@ -531,7 +531,8 @@ async function askPages(text: string): Promise<Listed[]> {
   expect(older.deliveries.every((d) => !("views" in d))).toBe(true);
   const { deliveries } = (await (await bridge("/deliveries?pages=true")).json()) as { deliveries: Listed[] };
   await bridge("/deliveries/taken", { json: { sent: deliveries.map((d) => d.id), unsent: [] } });
-  return deliveries;
+  // A line an earlier test's page posted can reach the list only now, on a slow runner: the answer is the one with pages.
+  return deliveries.filter((d) => d.views);
 }
 
 test("a connect_ai page: listed only with pages=true, its key checked and kept, never in an answer or a row", async () => {

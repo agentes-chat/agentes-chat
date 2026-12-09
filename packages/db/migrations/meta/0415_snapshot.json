@@ -1,5 +1,5 @@
 {
-  "id": "5dc48c52-f282-46aa-a31e-c204f13b3a39",
+  "id": "8f6ad3e2-3e0e-4f3e-9670-be3e553263d9",
   "prevId": "ee251c61-62c0-4dcb-8992-44f3416c3b5b",
   "version": "7",
   "dialect": "postgresql",
@@ -23713,18 +23713,6 @@
         "username": {
           "name": "username",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "typed_username": {
-          "name": "typed_username",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "vault_item_id": {
-          "name": "vault_item_id",
-          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },

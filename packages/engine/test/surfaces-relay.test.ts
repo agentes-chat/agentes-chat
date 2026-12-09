@@ -4,6 +4,7 @@ import {
   claimLink,
   confirmLink,
   createChatToolSource,
+  createConversationArtifact,
   drainOutbox,
   insertMessage,
   listSurfaceDeliveries,
@@ -298,6 +299,34 @@ test("a relay refused, by a limit or for not being the person's own words, stays
     .from(notifications)
     .where(and(eq(notifications.userId, bia.id), eq(notifications.kind, "dm")));
   expect(told.length).toBeGreaterThan(0);
+});
+
+test("a relay with a choice card that asks keeps its words, the line naming who asked with them", async () => {
+  const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+  await f.db.update(users).set({ locale: "en" }).where(eq(users.id, bia.id));
+  await link(bia.id, "sender-bia");
+  const turn = await turnOf(f.owner.id, (await lodi()).id);
+  const card = await createConversationArtifact(
+    f.artifactDeps,
+    { type: "agent", agentId: turn.agentId, channelId: turn.channelId, threadId: null, runId: turn.runId },
+    f.org.id,
+    {
+      title: "Lunch",
+      content: {
+        kind: "choices",
+        questions: [{ question: "Which day?", options: [{ label: "Monday" }, { label: "Friday" }] }],
+      },
+    },
+  );
+  const out = await (await sendDm(turn)).execute(
+    { person: "bia", text: "Monday or Friday for lunch?", outside_chat: true, artifact_ids: [card.id] },
+    turn,
+  );
+  const [listed] = await listSurfaceDeliveries({ db: f.db, artifacts: f.artifactDeps }, 50, { unprompted: true });
+  expect(listed?.kind).toBe("relay");
+  expect(listed?.question?.title).toBe("Which day?");
+  expect(listed?.text).toBe(`${f.owner.name} asked me to tell you:\n\nMonday or Friday for lunch?`);
+  expect(messageIdOf(out)).toBe(String(listed?.messageId));
 });
 
 test("a member who may not post gets no relay, and is told so", async () => {
