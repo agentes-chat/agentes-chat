@@ -17279,7 +17279,8 @@
       "undoGone": "Dieser Rückgängig-Link wurde schon benutzt oder ist abgelaufen. Heb die Verknüpfung stattdessen in deinen Benachrichtigungseinstellungen auf.",
       "codeGone": "Dieser Code ist falsch, schon benutzt oder nach 10 Minuten abgelaufen. Erstelle einen neuen Code und sende ihn noch einmal.",
       "digitsWrong": "Das waren nicht die richtigen Ziffern, deshalb wurde die Anfrage abgebrochen. Frag in der Chat-App noch einmal an oder erstelle hier einen Code.",
-      "digitsNeeded": "Gib die zwei Ziffern ein, die die Chat-App dir zeigt, und bestätige dann."
+      "digitsNeeded": "Gib die zwei Ziffern ein, die die Chat-App dir zeigt, und bestätige dann.",
+      "digitsShared": "Eine andere Anfrage wartete mit denselben Ziffern, deshalb wurden die Anfragen abgebrochen. Frag in der Chat-App noch einmal an oder erstelle hier einen Code."
     },
     "wallpaper": {
       "notYours": "Dieses Foto gehört nicht dir.",
@@ -19842,7 +19843,8 @@
       "router": "Router",
       "embedding": "Suche",
       "summary": "Zusammenfassungen",
-      "image": "Bilder"
+      "image": "Bilder",
+      "video": "Videos"
     },
     "usageCalls_one": "{{count}} Aufruf",
     "usageCalls_other": "{{count}} Aufrufe",
@@ -20633,6 +20635,7 @@
         "browsing": "Den Browser genutzt",
         "pcFiles": "An den Dateien auf dem PC gearbeitet",
         "creatingImage": "Ein Bild erstellt",
+        "creatingVideo": "Ein Video gestartet",
         "exportingFile": "Eine Datei in Drive gespeichert",
         "importingFile": "Eine Datei aus Drive geholt",
         "runningSkillScript": "Ein Skript des Skills {{app}} ausgeführt",
@@ -20759,6 +20762,7 @@
       "browsing": "Nutzen des Browsers",
       "pcFiles": "Arbeiten mit den Dateien des PCs",
       "creatingImage": "Erstellen eines Bildes",
+      "creatingVideo": "Starten eines Videos",
       "exportingFile": "Speichern einer Datei in Drive",
       "importingFile": "Holen einer Datei aus Drive",
       "runningSkillScript": "Ausführen eines Skripts des Skills {{app}}",
@@ -21211,6 +21215,10 @@
     "generate_image": {
       "label": "Bilder erstellen",
       "description": "Erstellt Bilder mit der Bild-KI des Workspace, in der Unterhaltung oder auf einem Whiteboard. Wird aus seinem Budget bezahlt."
+    },
+    "generate_video": {
+      "label": "Videos erstellen",
+      "description": "Erstellt kurze Videoclips mit der Video-KI des Workspace, gepostet in der Unterhaltung. Wird aus seinem Budget bezahlt."
     },
     "list_issues": {
       "label": "Aufgaben ansehen",

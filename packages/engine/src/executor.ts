@@ -2946,7 +2946,12 @@ async function executeRunInner(
         // Granted is enough: on demand their group is one `use_tool` away (ADR 0196 §6). `image_search` is every
         // agent's (no scope), so it says nothing about the Drive's.
         ...(granted.some((t) => LIVE_FILE_TOOLS.has(t.name) && t.name !== "image_search" && !t.connectionId)
-          ? { liveFiles: { images: granted.some((t) => t.name === "generate_image" && !t.connectionId) } }
+          ? {
+              liveFiles: {
+                images: granted.some((t) => t.name === "generate_image" && !t.connectionId),
+                videos: granted.some((t) => t.name === "generate_video" && !t.connectionId),
+              },
+            }
           : {}),
         ...(deps.blockSpec ? { blockSpec: deps.blockSpec } : {}),
         choices: choicesApply && tools.some((t) => t.name === ASK_CHOICES_TOOL),

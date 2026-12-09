@@ -16686,7 +16686,8 @@
       "undoGone": "Tautan pembatalan ini sudah dipakai atau kedaluwarsa. Lepaskan tautan lewat pengaturan notifikasimu saja.",
       "codeGone": "Kode ini salah, sudah dipakai, atau kedaluwarsa setelah 10 menit. Buat kode baru dan kirim lagi.",
       "digitsWrong": "Angkanya tidak tepat, jadi permintaan dibatalkan. Minta lagi dari aplikasi chat, atau buat kode di sini.",
-      "digitsNeeded": "Ketik dua angka yang ditampilkan aplikasi chat, lalu konfirmasi."
+      "digitsNeeded": "Ketik dua angka yang ditampilkan aplikasi chat, lalu konfirmasi.",
+      "digitsShared": "Ada permintaan lain yang menunggu dengan angka yang sama, jadi permintaan-permintaan itu dibatalkan. Minta lagi dari aplikasi chat, atau buat kode di sini."
     },
     "wallpaper": {
       "notYours": "Foto itu bukan milikmu.",
@@ -19215,7 +19216,8 @@
       "router": "Router",
       "embedding": "Pencarian",
       "summary": "Ringkasan",
-      "image": "Gambar"
+      "image": "Gambar",
+      "video": "Video"
     },
     "usageCalls_other": "{{count}} panggilan",
     "usageHidden": "Hanya admin yang melihat pemakaian ruang kerja.",
@@ -19987,6 +19989,7 @@
         "browsing": "Memakai browser",
         "pcFiles": "Mengerjakan file di komputer",
         "creatingImage": "Membuat gambar",
+        "creatingVideo": "Memulai video",
         "exportingFile": "Menyimpan file ke Drive",
         "importingFile": "Mengambil file dari Drive",
         "runningSkillScript": "Menjalankan skrip dari skill {{app}}",
@@ -20113,6 +20116,7 @@
       "browsing": "memakai browser",
       "pcFiles": "mengerjakan file di komputer",
       "creatingImage": "membuat gambar",
+      "creatingVideo": "memulai video",
       "exportingFile": "menyimpan file ke Drive",
       "importingFile": "mengambil file dari Drive",
       "runningSkillScript": "menjalankan skrip dari skill {{app}}",
@@ -20561,6 +20565,10 @@
     "generate_image": {
       "label": "Buat gambar",
       "description": "Membuat gambar dengan AI gambar ruang kerja, di percakapan atau di kanvas. Dibayar dari anggaran agen."
+    },
+    "generate_video": {
+      "label": "Membuat video",
+      "description": "Membuat klip video pendek dengan AI video ruang kerja, diposting di percakapan. Dibayar dari anggarannya."
     },
     "list_issues": {
       "label": "Lihat tugas",

@@ -16695,7 +16695,8 @@
       "undoGone": "此撤销链接已被使用或已过期。请改在通知设置中取消关联。",
       "codeGone": "此代码错误、已被使用或已在 10 分钟后过期。请生成新代码并重新发送。",
       "digitsWrong": "数字不正确，请求已取消。请在聊天应用中重新发起请求，或在这里生成代码。",
-      "digitsNeeded": "输入聊天应用显示的两位数字，然后确认。"
+      "digitsNeeded": "输入聊天应用显示的两位数字，然后确认。",
+      "digitsShared": "另一个请求的数字与此相同，请求已全部取消。请在聊天应用中重新发起请求，或在这里生成代码。"
     },
     "wallpaper": {
       "notYours": "这张照片不是你的。",
@@ -19224,7 +19225,8 @@
       "router": "路由器",
       "embedding": "搜索",
       "summary": "摘要",
-      "image": "图片"
+      "image": "图片",
+      "video": "视频"
     },
     "usageCalls_other": "{{count}} 次调用",
     "usageHidden": "只有管理员能看到工作区的用量。",
@@ -20002,6 +20004,7 @@
         "browsing": "使用了浏览器",
         "pcFiles": "处理了电脑上的文件",
         "creatingImage": "生成了一张图片",
+        "creatingVideo": "开始制作一段视频",
         "exportingFile": "把文件保存到了 Drive",
         "importingFile": "从 Drive 获取了文件",
         "runningSkillScript": "运行了技能 {{app}} 的脚本",
@@ -20128,6 +20131,7 @@
       "browsing": "使用浏览器",
       "pcFiles": "处理电脑上的文件",
       "creatingImage": "生成图片",
+      "creatingVideo": "开始制作视频",
       "exportingFile": "把文件保存到 Drive",
       "importingFile": "从 Drive 获取文件",
       "runningSkillScript": "运行技能 {{app}} 的脚本",
@@ -20577,6 +20581,10 @@
     "generate_image": {
       "label": "生成图片",
       "description": "用工作区的图片 AI 在对话中或白板上生成图片。费用计入智能体的预算。"
+    },
+    "generate_video": {
+      "label": "生成视频",
+      "description": "用工作区的视频 AI 制作短视频片段，并发布在对话中。费用计入智能体的预算。"
     },
     "list_issues": {
       "label": "查看任务",

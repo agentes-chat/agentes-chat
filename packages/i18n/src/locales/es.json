@@ -17792,7 +17792,8 @@
       "undoGone": "Este enlace para deshacer ya se usó o venció. Desvincula desde tu configuración de notificaciones.",
       "codeGone": "Este código es incorrecto, ya se usó o venció después de 10 minutos. Crea un código nuevo y envíalo otra vez.",
       "digitsWrong": "Esos no eran los dígitos correctos, así que la solicitud se canceló. Pídelo otra vez desde la app de chat o crea un código aquí.",
-      "digitsNeeded": "Escribe los dos dígitos que te muestra la app de chat y confirma."
+      "digitsNeeded": "Escribe los dos dígitos que te muestra la app de chat y confirma.",
+      "digitsShared": "Otra solicitud esperaba con los mismos dígitos, así que las solicitudes se cancelaron. Pídelo otra vez desde la app de chat o crea un código aquí."
     },
     "wallpaper": {
       "notYours": "Esa foto no es tuya.",
@@ -20389,7 +20390,8 @@
       "router": "Enrutador",
       "embedding": "Búsqueda",
       "summary": "Resúmenes",
-      "image": "Imágenes"
+      "image": "Imágenes",
+      "video": "Videos"
     },
     "usageCalls_one": "{{count}} llamada",
     "usageCalls_many": "{{count}} llamadas",
@@ -21197,6 +21199,7 @@
         "browsing": "Usó el navegador",
         "pcFiles": "Trabajó con los archivos de la computadora",
         "creatingImage": "Creó una imagen",
+        "creatingVideo": "Empezó un video",
         "exportingFile": "Guardó un archivo en el Drive",
         "importingFile": "Trajo un archivo del Drive",
         "runningSkillScript": "Ejecutó un script de la habilidad {{app}}",
@@ -21323,6 +21326,7 @@
       "browsing": "usando el navegador",
       "pcFiles": "trabajando con los archivos de la computadora",
       "creatingImage": "creando una imagen",
+      "creatingVideo": "empezando un video",
       "exportingFile": "guardando un archivo en el Drive",
       "importingFile": "trayendo un archivo del Drive",
       "runningSkillScript": "ejecutando un script de la habilidad {{app}}",
@@ -21779,6 +21783,10 @@
     "generate_image": {
       "label": "Crear imágenes",
       "description": "Crea imágenes con la IA de imágenes del espacio de trabajo, en la conversación o en una pizarra. Se paga con el presupuesto del agente."
+    },
+    "generate_video": {
+      "label": "Crear videos",
+      "description": "Crea clips de video cortos con la IA de video del espacio de trabajo, publicados en la conversación. Se paga con el presupuesto del agente."
     },
     "list_issues": {
       "label": "Ver tareas",

@@ -17344,7 +17344,8 @@
       "undoGone": "Deze ongedaan-maken-link is al gebruikt of verlopen. Ontkoppel in plaats daarvan in je meldingsinstellingen.",
       "codeGone": "Deze code is fout, al gebruikt of na 10 minuten verlopen. Maak een nieuwe code en stuur hem opnieuw.",
       "digitsWrong": "Dat waren niet de juiste cijfers, dus het verzoek is geannuleerd. Vraag het opnieuw vanuit de chat-app of maak hier een code.",
-      "digitsNeeded": "Typ de twee cijfers die de chat-app je toont en bevestig daarna."
+      "digitsNeeded": "Typ de twee cijfers die de chat-app je toont en bevestig daarna.",
+      "digitsShared": "Er wachtte nog een verzoek met dezelfde cijfers, dus de verzoeken zijn geannuleerd. Vraag het opnieuw vanuit de chat-app of maak hier een code."
     },
     "wallpaper": {
       "notYours": "Die foto is niet van jou.",
@@ -19907,7 +19908,8 @@
       "router": "Router",
       "embedding": "Zoeken",
       "summary": "Samenvattingen",
-      "image": "Afbeeldingen"
+      "image": "Afbeeldingen",
+      "video": "Video’s"
     },
     "usageCalls_one": "{{count}} aanroep",
     "usageCalls_other": "{{count}} aanroepen",
@@ -20704,6 +20706,7 @@
         "browsing": "De browser gebruikt",
         "pcFiles": "Aan bestanden op de pc gewerkt",
         "creatingImage": "Een afbeelding gemaakt",
+        "creatingVideo": "Een video gestart",
         "exportingFile": "Een bestand in Drive opgeslagen",
         "importingFile": "Een bestand uit Drive gehaald",
         "runningSkillScript": "Een script van de skill {{app}} uitgevoerd",
@@ -20830,6 +20833,7 @@
       "browsing": "de browser aan het gebruiken",
       "pcFiles": "met de bestanden op de pc aan het werk",
       "creatingImage": "een afbeelding aan het maken",
+      "creatingVideo": "een video aan het starten",
       "exportingFile": "een bestand in Drive aan het opslaan",
       "importingFile": "een bestand uit Drive aan het halen",
       "runningSkillScript": "een script van de skill {{app}} aan het uitvoeren",
@@ -21283,6 +21287,10 @@
     "generate_image": {
       "label": "Afbeeldingen maken",
       "description": "Maakt afbeeldingen met de afbeeldings-AI van de werkruimte, in het gesprek of op een whiteboard. Gaat van het budget van de agent af."
+    },
+    "generate_video": {
+      "label": "Video’s maken",
+      "description": "Maakt korte videoclips met de video-AI van de werkruimte, geplaatst in het gesprek. Betaald uit zijn budget."
     },
     "list_issues": {
       "label": "Taken bekijken",
