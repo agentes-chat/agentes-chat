@@ -3635,7 +3635,7 @@ export interface UsageReport {
   defaultAgentBudgetUsd: number;
   totalUsd: number;
   byKind: {
-    kind: "agent" | "router" | "embedding" | "summary" | "image";
+    kind: "agent" | "router" | "embedding" | "summary" | "image" | "video";
     calls: number;
     partialCalls: number;
     inputTokens: number;
@@ -7455,6 +7455,8 @@ export interface AgentBrain {
    * everyone, and the viewer may give it any of them. Absent on older servers.
    */
   canUseOthersPlans?: boolean;
+  /** It may go on past the plan's windows into what the plan's owner pays; false: a lent plan. Absent: an older server. */
+  extraUsage?: boolean;
   /** "Conta deste computador" can think for it: whoever connected the computer owns the agent. */
   ownSignIn: boolean;
   /** "Conta deste computador"'s plan usage, by brain (absent: not known). */
@@ -7527,6 +7529,11 @@ export interface MachineAccount {
   providerOrgId?: string | null;
   /** Who it thinks for (ADR 0059 §3): everyone in the workspace, or only its owner (absent: an older server). */
   serves?: PlanServes;
+  /**
+   * A ChatGPT plan's agents go on into its credits once its windows are full, which OpenAI's Automatic Reload may
+   * charge to its owner's card. Off by default, only its owner turns it on (absent: an older server).
+   */
+  creditsOn?: boolean;
   /**
    * In an agent's "Quem pensa" (`GET …/brain`): it may think for that agent, its owner being in "Usar em agentes"
    * (absent: an older server, which says it with `serves`).
@@ -7713,6 +7720,10 @@ export interface PlanUsage {
   limited?: boolean;
   source: "turn" | "probe";
   at: string;
+  /** A ChatGPT plan's credits, spent once its windows are full; `balance` only for the account's owner. */
+  credits?: { left: boolean; unlimited?: true; balance?: number; ended?: true };
+  /** Its sign-in's owner turned on going on into the credits; absent: they are never spent. */
+  creditsOn?: true;
   /**
    * Models at a limit of their own, by model id: until `until` (absent: unknown), `region` the model needs, or `off`
    * the plan refused it for the key. The usage views list them, one line each, as the quota per model.

@@ -2290,6 +2290,10 @@ from the last 26 hours (the interval plus 2), and `docker compose logs backup` s
 Outside R2, set `S3_PROVIDER` to rclone's name for the store (`AWS`, `Minio`, `Other` and so on) and
 `S3_REGION` if it needs one. The service runs `ghcr.io/agentes-chat/backup`, published with each
 release under the app's tags; `AGENTES_BACKUP_IMAGE` holds a version the way `AGENTES_IMAGE` does.
+A dump of 200 MiB or more goes up in parts of 32 MiB, each one write request, which stores bill or
+count against a free allowance; `BACKUP_PART_SIZE` sets another size (`64M`, at least `5M`). Only a
+dump under 256 MiB keeps parts in memory as it uploads, four at most (128 MiB at 32 MiB); a bigger
+one is read from disk part by part.
 
 ```sh
 docker compose run --rm backup now     # a dump right away, before a big upgrade for example

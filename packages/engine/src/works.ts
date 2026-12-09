@@ -27,6 +27,8 @@ import { deliverNoticeToRun } from "./run-resume";
 import { type RunRow, runColumns, runState } from "./run-state";
 import { type AgentRun, continuableEnd, isTerminal, personStopOf, replyThreadOf, runErrorDetail } from "./runs";
 import { runStretchOf } from "./stretch";
+import { surfaceOn } from "./surfaces/config";
+import { surfaceConversationNow } from "./surfaces/deliveries";
 import { ago, stepLine } from "./talker-snapshot";
 import { nameWork } from "./thread-assess";
 import { maskCredentials } from "./tool-detail";
@@ -433,7 +435,8 @@ export async function workEligible(db: Executor, run: RunLike): Promise<boolean>
 /**
  * Where a run another agent handed work to (in an agents' DM or a task's conversation, `answersHandOffs`) reports
  * for the person behind the chain: the conversation where that person asked (`consultationOrigin`), on their
- * authority. Null when no person is behind it (a routine's chain) or it answers agents only.
+ * authority. Null when no person is behind it (a routine's chain), it answers agents only, or that conversation is
+ * read on the surface now.
  */
 export async function handedHome(db: Executor, run: RunLike) {
   if (run.background) return null;
@@ -454,6 +457,9 @@ export async function handedHome(db: Executor, run: RunLike) {
   if (!started) return null;
   const origin = await consultationOrigin(db, run.orgId, run.id);
   if (!origin) return null;
+  // Only the right hand's own posts reach the surface (`queueSurfaceDelivery`): a colleague's report home would stay in
+  // the app, so the result goes back to the agent that handed it, which posts it there.
+  if (surfaceOn() && (await surfaceConversationNow(db, run.orgId, origin.channelId))) return null;
   const authority = await runAuthority(db, run);
   return authority.kind === "person" ? { ...origin, personId: authority.personId, consultationId: started.id } : null;
 }

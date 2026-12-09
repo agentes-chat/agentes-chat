@@ -50,8 +50,10 @@ case "${1:-}" in
       rm "$dump"
       dump="${dump}.age"
     fi
-    # rclone fails unless the uploaded object's size and checksum match the file.
-    rclone copyto "$dump" "${bucket}/${name}"
+    # rclone fails unless the uploaded object's size and checksum match the file. Over 200 MiB the dump goes
+    # up in parts, each one write request, which stores bill or count against a free allowance: 32 MiB
+    # parts make about six times fewer than rclone's 5 MiB.
+    rclone copyto --s3-chunk-size "${BACKUP_PART_SIZE:-32M}" "$dump" "${bucket}/${name}"
     rm "$dump"
     dumps delete --min-age "${BACKUP_RETENTION_DAYS:-14}d"
     echo "backup: ${name} uploaded"

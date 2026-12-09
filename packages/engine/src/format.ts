@@ -246,6 +246,22 @@ export function getOrMake<K, V>(map: Map<K, V>, key: K, make: () => V): V {
   return made;
 }
 
+/** Letters and digits without accents, as the apps make a handle from a name (`handleFrom` in packages/client). */
+export const handleLetters = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "")
+    .slice(0, 32);
+
+/**
+ * An agent named once for a model to repeat: its handle only where it isn't its name's letters ("Vera (@vendas)"),
+ * so a reply never reads "Vera (Vera)".
+ */
+export const agentNamed = (a: { name: string; handle: string }) =>
+  handleLetters(a.name) === handleLetters(a.handle) ? a.name : `${a.name} (@${a.handle})`;
+
 /** Levenshtein distance: the fewest one-character insertions, deletions or substitutions from `a` to `b`. */
 export function editDistance(a: string, b: string): number {
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
