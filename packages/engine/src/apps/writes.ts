@@ -40,8 +40,6 @@ const SEND_LIMITS = [
 ];
 /** How long an idempotency key keeps answering with what it did. */
 const KEY_MS = 7 * 86_400_000;
-/** The summary kept with a key: what a retry answers with. Past this size, only its id. */
-const SUMMARY_CHARS = 2_000;
 
 /** Fields that never leave as text read from a result: what grants access. */
 const SECRET_KEY = /secret|password|passphrase|token|apikey|api_key|privatekey|connectionstring|cookie|^key$/i;
@@ -135,19 +133,6 @@ export function services(deps: AppsToolDeps): AppsServices {
 
 export type WriteScope = "write" | "manage";
 
-/** A result that carries a secret shown once: its `secret` and `url` fields are dropped from what a retry answers. */
-const ONCE_FIELDS = new Set(["secret", "url"]);
-const withoutOnce = (value: unknown): unknown =>
-  Array.isArray(value)
-    ? value.map(withoutOnce)
-    : value && typeof value === "object"
-      ? Object.fromEntries(
-          Object.entries(value)
-            .filter(([k]) => !ONCE_FIELDS.has(k))
-            .map(([k, v]) => [k, withoutOnce(v)]),
-        )
-      : value;
-
 export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
   const allow = async (scope: WriteScope) => {
     const rules = scope === "manage" ? MANAGE_LIMITS : SEND_LIMITS;
@@ -160,12 +145,21 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
     }
   };
 
-  /** The summary a key keeps: no secret shown once (at any depth), nothing past its size. */
-  const summarize = (out: Record<string, unknown>) => {
-    const kept = out.shown_once ? withoutOnce(out) : out;
-    const text = JSON.stringify(kept);
-    return text.length <= SUMMARY_CHARS ? (kept as Record<string, unknown>) : { id: out.id ?? null };
-  };
+  /**
+   * The summary a key keeps, in an audit row that people with `view_audit` read: ids and outcomes only (numbers,
+   * booleans and ids), never text. A title, a body or a link shown once belongs to whoever may read the thing
+   * itself, and audit rows of these kinds aren't hidden by what the reader may see.
+   */
+  const summarize = (out: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(out).filter(
+        ([k, v]) =>
+          v === null ||
+          typeof v === "number" ||
+          typeof v === "boolean" ||
+          (typeof v === "string" && /^id$|_id$|[a-z]Id$/.test(k) && v.length <= 64),
+      ),
+    );
 
   /**
    * Runs a write once per `key` for this connection: audited as the person through the app (`apps.created` for a

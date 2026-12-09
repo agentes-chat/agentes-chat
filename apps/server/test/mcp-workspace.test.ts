@@ -64,7 +64,7 @@ const auditText = async (orgId: string) =>
   JSON.stringify(await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.orgId, orgId)));
 
 test("tasks and reminders: create once per key, change, comment, ask an agent, delete only when confirmed", async () => {
-  const { app, agentId, channelId } = await start();
+  const { app, agentId, channelId, orgId } = await start();
   const bearer = app.access;
 
   const unkeyed = await act(bearer, "work", "create", { title: "Answer the help desk" });
@@ -84,9 +84,20 @@ test("tasks and reminders: create once per key, change, comment, ask an agent, d
   expect((await act(bearer, "work", "comment", { task_id: id, text: "Started" }, { idempotency_key: "c-1" })).ok).toBe(
     true,
   );
-  expect((await act(bearer, "work", "ask_agent", { task_id: id, agent: agentId })).ok).toBe(true);
+  expect((await act(bearer, "work", "ask_agent", { task_id: id, agent: agentId }, { idempotency_key: "a-1" })).ok).toBe(
+    true,
+  );
   const task = (await read(bearer, "task", { id })).task;
   expect(task).toMatchObject({ title: "Answer #help-desk", status: "in_progress" });
+  // The audit row a key is kept in holds ids and outcomes: what the task says stays with who may read it.
+  const audit = JSON.stringify(
+    (await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.orgId, orgId))).filter((r) =>
+      r.action.startsWith("apps."),
+    ),
+  );
+  expect(audit).toContain('"key":"task-1"');
+  expect(audit).not.toContain("Answer the help desk");
+  expect(audit).not.toContain("Started");
   expect(task.assignees[0]).toMatchObject({ type: "agent", id: agentId });
 
   const refused = await act(bearer, "work", "delete", { task_id: id });
@@ -160,9 +171,12 @@ test("knowledge: wiki rename, restore and audience; skill lock, delete and resto
   expect(file.ok).toBe(true);
   const fileId = file.data.id as string;
   expect((await act(bearer, "knowledge", "file_rename", { file_id: fileId, title: "Canned replies" })).ok).toBe(true);
-  expect((await act(bearer, "knowledge", "file_delete", { file_id: fileId })).data).toMatchObject({ in_trash: true });
+  expect((await act(bearer, "knowledge", "file_delete", { file_id: fileId })).text).toContain("confirm: true");
+  expect((await act(bearer, "knowledge", "file_delete", { file_id: fileId }, { confirm: true })).data).toMatchObject({
+    in_trash: true,
+  });
   expect((await act(bearer, "knowledge", "file_restore", { file_id: fileId })).ok).toBe(true);
-  await act(bearer, "knowledge", "file_delete", { file_id: fileId });
+  await act(bearer, "knowledge", "file_delete", { file_id: fileId }, { confirm: true });
   const purge = await act(bearer, "knowledge", "file_purge", { file_id: fileId });
   expect(purge.text).toContain('"Canned replies"');
   expect((await act(bearer, "knowledge", "file_purge", { file_id: fileId }, { confirm: true })).ok).toBe(true);

@@ -286,7 +286,7 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
         case "devices":
           return one(await listDevices(deps.db, p.orgId, p.userId));
         case "sandbox":
-          await requirePermission(deps.db, p.userId, p.orgId, "configure");
+          await requirePermission(deps.db, p.userId, p.orgId, "read");
           return one(await getSandboxSettings(deps.db, p.orgId));
       }
     },
@@ -343,7 +343,15 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
         idempotency_key: raw.idempotency_key,
       };
       const a = args.action;
-      const creates = ["create", "comment", "from_message", "column_create", "project_create", "remind"].includes(a);
+      const creates = [
+        "create",
+        "comment",
+        "ask_agent",
+        "from_message",
+        "column_create",
+        "project_create",
+        "remind",
+      ].includes(a);
       if (creates) keyed(args, a);
       const task = () => need(args, a, "task_id").task_id;
       const audience = () =>
