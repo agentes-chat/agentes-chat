@@ -60,6 +60,7 @@ import { addressDomain } from "./mail/text";
 import { recordOperatorEvent } from "./operator-events";
 import { enqueue } from "./outbox";
 import { memberKeysSql, memberRankSql, type Permission, resolvePermissions } from "./permissions";
+import { cedePersonalHandles, tellCededHandles } from "./personal-agents/handles";
 import { enqueueAnalyticsDelete, firstIn, productEvent } from "./product-events";
 import { ensureRightHand, followOwner } from "./right-hand";
 import { queueWelcome } from "./right-hand-welcome";
@@ -788,14 +789,15 @@ export async function assignHandle(db: Executor, orgId: string, userId: string) 
   if (!row || row.handle) return row?.handle ?? null;
   const base = handleBase(row.name, row.email);
   const like = `${base}%`;
-  // Agents' handles too, the ones they had before a rename included: those still reach the agent.
+  // The workspace's agents' handles too, the ones they had before a rename included: those still reach the agent. A
+  // personal agent's isn't the shared namespace's (ADR 0283 §3): a person taking it moves that agent.
   const taken = new Set(
     rowsOf<{ handle: string }>(
       await db.execute(sql`select handle from ${organizationMembers}
           where org_id = ${orgId}::uuid and handle like ${like}
-        union select handle from ${agents} where org_id = ${orgId}::uuid and handle like ${like}
+        union select handle from ${agents} where org_id = ${orgId}::uuid and scope = 'workspace' and handle like ${like}
         union select h from ${agents} cross join unnest(previous_handles) as u(h)
-          where org_id = ${orgId}::uuid and h like ${like}`),
+          where org_id = ${orgId}::uuid and scope = 'workspace' and h like ${like}`),
     ).map((r) => r.handle),
   );
   let handle = base;
@@ -804,6 +806,8 @@ export async function assignHandle(db: Executor, orgId: string, userId: string) 
     .update(organizationMembers)
     .set({ handle })
     .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, userId)));
+  // In the caller's transaction (a join): the note to each owner goes in with the move.
+  await tellCededHandles({ db: db as Database }, orgId, await cedePersonalHandles(db, orgId, [handle]));
   return handle;
 }
 
@@ -824,13 +828,15 @@ export async function updateMyProfile(
         max: 32,
       });
     }
-    // An agent's handle, or one it had before a rename: that one still names it.
+    // A workspace agent's handle, or one it had before a rename: that one still names it. A personal agent's moves
+    // instead (ADR 0283 §3), and nobody learns it was there.
     const [agent] = await db
       .select({ id: schema.agents.id })
       .from(schema.agents)
       .where(
         and(
           eq(schema.agents.orgId, orgId),
+          eq(schema.agents.scope, "workspace"),
           or(eq(schema.agents.handle, handle), arrayContains(schema.agents.previousHandles, [handle])),
           isNull(schema.agents.archivedAt),
         ),
@@ -854,11 +860,16 @@ export async function updateMyProfile(
     set.timezone = input.timezone;
   }
   if (Object.keys(set).length > 0) {
-    await db
-      .update(organizationMembers)
-      .set(set)
-      .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, userId)));
+    const ceded = await db.transaction(async (raw) => {
+      const tx = raw as unknown as Database;
+      await tx
+        .update(organizationMembers)
+        .set(set)
+        .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, userId)));
+      return set.handle ? cedePersonalHandles(tx, orgId, [set.handle]) : [];
+    });
     caches.zones.delete(`${orgId}:${userId}`);
+    await tellCededHandles({ db }, orgId, ceded);
   }
   const me = (await listMembers(db, orgId)).find((m) => m.userId === userId);
   if (!me) throw new ForbiddenError("You are not a member of this organization");

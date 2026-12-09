@@ -288,7 +288,11 @@ export async function billingHold(db: Executor, orgId: string): Promise<BillingH
 }
 
 /** This agent's hold (its stored reason), or null while it isn't held: cached 5 s per process like the standing. */
-async function agentHold(db: Executor, orgId: string, agentId: string): Promise<{ reason: string | null } | null> {
+async function agentHold(
+  db: Executor,
+  orgId: string,
+  agentId: string,
+): Promise<{ reason: string | null; admin?: boolean } | null> {
   // A shared browser profile's stream goes by "profile:<id>": no agent, so no hold of its own (and no row to ask for).
   if (profileIdOfKey(agentId)) return null;
   return (await caches.standing.getOrLoad(`${orgId}:${agentId}`, async () => {
@@ -297,11 +301,19 @@ async function agentHold(db: Executor, orgId: string, agentId: string): Promise<
     const seatOfIt = sql`${agents.builtin} = ${RIGHT_HAND} and exists (select 1 from ${rightHandSeats} s
       where s.id = ${agentId}::uuid and s.org_id = ${agents.orgId})`;
     const [row] = await db
-      .select({ heldAt: agents.operatorHoldAt, reason: agents.operatorHoldReason })
+      .select({
+        heldAt: agents.operatorHoldAt,
+        reason: agents.operatorHoldReason,
+        // A personal agent held by an admin, or by the workspace's switch turned off (ADR 0283 §9), computed here.
+        adminHeld: sql<boolean>`(${agents.scope} = 'personal' and (${agents.adminHoldAt} is not null
+          or coalesce((select (os.personal_agents ->> 'enabled')::boolean = false from ${schema.organizationSettings} os
+            where os.org_id = ${agents.orgId}), false)))`,
+      })
       .from(agents)
       .where(and(eq(agents.orgId, orgId), sql`(${agents.id} = ${agentId}::uuid or (${seatOfIt}))`));
-    return row?.heldAt ? { reason: row.reason } : null;
-  })) as { reason: string | null } | null;
+    if (row?.heldAt) return { reason: row.reason };
+    return row?.adminHeld ? { reason: null, admin: true } : null;
+  })) as { reason: string | null; admin?: boolean } | null;
 }
 
 /** Why work in this workspace (by this agent, when given) is refused now, or null while it may go on. */
@@ -314,6 +326,8 @@ export async function standingRefusal(
   if (refusal) return refusal;
   const hold = agentId ? await agentHold(db, orgId, agentId) : null;
   if (!hold) return null;
+  // The workspace's own hold of a personal agent says no kind: its owner reads who held it on the agent's page.
+  if (hold.admin) return new AgentHeldError();
   return new AgentHeldError(cloudNotices ? agentHoldKind(hold.reason) : undefined);
 }
 

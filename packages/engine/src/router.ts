@@ -880,6 +880,8 @@ export async function routeMessage(
         isNull(agents.archivedAt),
         // Held (`standing.ts`): the others answer instead.
         isNull(agents.operatorHoldAt),
+        // Never a personal agent (ADR 0283 §4): it is woken by its owner addressing it, nothing else.
+        eq(agents.scope, "workspace"),
         // The channel's agents that reply by themselves, and for a person's message the right hand, which is in no
         // channel (ADR 0137 amendment of 2026-11-23).
         byAgent

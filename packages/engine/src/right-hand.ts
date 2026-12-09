@@ -166,6 +166,9 @@ export async function ensureRightHand(db: Executor, orgId: string): Promise<stri
     .onConflictDoNothing()
     .returning({ id: agents.id });
   if (!made) return null;
+  // Its handle is the shared namespace's (ADR 0283 §3): a personal agent holding it moves, its owner told.
+  const { cedePersonalHandles, tellCededHandles } = await import("./personal-agents/handles");
+  await tellCededHandles({ db: db as Database }, orgId, await cedePersonalHandles(db, orgId, [handle]));
   await followOwner(db, orgId);
   await db
     .insert(agentBudgetPeriods)

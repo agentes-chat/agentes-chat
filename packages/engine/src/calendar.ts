@@ -1245,7 +1245,14 @@ export async function resolveParticipants(db: Database, orgId: string, refs: str
     db
       .select({ id: agents.id, handle: agents.handle })
       .from(agents)
-      .where(and(eq(agents.orgId, orgId), inArray(agents.handle, handles), isNull(agents.archivedAt))),
+      .where(
+        and(
+          eq(agents.orgId, orgId),
+          eq(agents.scope, "workspace"),
+          inArray(agents.handle, handles),
+          isNull(agents.archivedAt),
+        ),
+      ),
   ]);
   const out: CalendarActor[] = [
     ...people.map((p) => ({ type: "person" as const, id: p.id })),

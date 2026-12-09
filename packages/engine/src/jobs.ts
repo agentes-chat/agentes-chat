@@ -526,6 +526,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       .where(
         and(
           eq(schema.agents.orgId, message.orgId),
+          eq(schema.agents.scope, "workspace"),
           inArray(schema.agents.handle, handles),
           isNull(schema.agents.archivedAt),
         ),

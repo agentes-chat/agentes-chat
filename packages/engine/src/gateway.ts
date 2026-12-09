@@ -449,8 +449,28 @@ export function createModelGateway(deps: ModelGatewayDeps) {
 
   /** A workspace endpoint's model names its own credential (ADR 0146): that key, whatever the agent's. */
   const pinnedKey = (model: string) => parseCustomModel(model)?.credentialId ?? null;
-  const agentKey = (agent: Agent, provider: string) =>
-    resolveKey(agent.orgId, provider, pinnedKey(agent.model) ?? agent.credentialId);
+  const agentKey = async (agent: Agent, provider: string) => {
+    await refuseWorkspaceKeyForPersonal(agent);
+    return resolveKey(agent.orgId, provider, pinnedKey(agent.model) ?? agent.credentialId);
+  };
+
+  /**
+   * A personal agent costs the workspace nothing unless its admins lend it their key (ADR 0283 §8,
+   * `personal_agents.workspaceKey`, off by default). Its owner's own keys come in a later phase: until then every key
+   * is the workspace's, so a personal agent on the API thinks only while that switch is on.
+   */
+  async function refuseWorkspaceKeyForPersonal(agent: Pick<Agent, "orgId" | "scope"> | null) {
+    if (agent?.scope !== "personal") return;
+    const [row] = await db
+      .select({ lent: sql<boolean>`coalesce((${organizationSettings.personalAgents} ->> 'workspaceKey')::boolean, false)` })
+      .from(organizationSettings)
+      .where(eq(organizationSettings.orgId, agent.orgId));
+    if (!row?.lent) {
+      throw new MissingCredentialError(
+        "This personal agent has no API key of its own, and this workspace doesn't lend its key to personal agents",
+      );
+    }
+  }
   const orgKey = (orgId: string, provider: string, model: string) => resolveKey(orgId, provider, pinnedKey(model));
 
   /**
@@ -912,6 +932,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
    * else the workspace's default for it, else the platform's.
    */
   async function imageKey(orgId: string, provider: string, model: string, agent: Agent | null): Promise<Key> {
+    await refuseWorkspaceKeyForPersonal(agent);
     const pinned = pinnedKey(model);
     if (pinned) return resolveKey(orgId, provider, pinned);
     const own = agent?.credentialId ? await usableCredentialRow(db, orgId, agent.credentialId) : null;

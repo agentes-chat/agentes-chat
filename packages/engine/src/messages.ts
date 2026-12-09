@@ -549,6 +549,8 @@ export async function unreachedAgents(
       and(
         eq(agents.orgId, input.orgId),
         isNull(agents.archivedAt),
+        // An agent's text names the shared namespace only (ADR 0283 §4).
+        eq(agents.scope, "workspace"),
         inArray(agents.handle, handles),
         ne(agents.id, input.authorAgentId),
         sql`not exists (select 1 from ${channelMembers} cm
@@ -852,7 +854,14 @@ export async function insertMessageWithRuns(
       length: body.length,
       max: MAX_MESSAGE_LENGTH,
     });
-  const mentions = await currentHandles(tx, input.orgId, parseMentionHandles(body));
+  // A person's mentions resolve in the shared namespace, then in their own (ADR 0283 §4); an agent's or an app's in the
+  // shared one alone.
+  const mentions = await currentHandles(
+    tx,
+    input.orgId,
+    parseMentionHandles(body),
+    input.author.type === "person" ? input.author.userId : null,
+  );
   const person = input.author.type === "person";
   // An integration app's message (ADR 0251) addresses agents as a person's does (mentions, routing, runs), but it is
   // nobody's: it answers no question, mentions no one for everyone, and joins only the runs answering that same app.
@@ -982,13 +991,22 @@ export async function insertMessageWithRuns(
           and ${maySql(sql`${input.orgId}::uuid`, sql`${userId}::text`, "mention_everyone")}
           and exists (select 1 from ${channels} ec where ec.id = ${input.channelId}::uuid and ec.kind <> 'dm')
       ), named as (
+        -- The shared namespace: a workspace agent of the conversation, or the right hand. A person also names their own
+        -- personal agents (ADR 0283 §4), anywhere they write but a confidential thread, never a handle the shared
+        -- namespace holds; nobody else's, and never from an agent's or an app's text.
         select a.id from ${agents} a
         where a.org_id = ${input.orgId}::uuid and a.archived_at is null
           and a.handle = any(${handles}::text[])
           and a.id is distinct from ${agentId}::uuid
-          and (exists (select 1 from ${channelMembers} cm where cm.agent_id = a.id
+          and ((a.scope = 'workspace' and (exists (select 1 from ${channelMembers} cm where cm.agent_id = a.id
               and cm.channel_id = ${input.channelId}::uuid)
-            or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)})
+            or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)}))
+          or (a.scope = 'personal' and ${person}::boolean and a.owner_user_id = ${userId}
+            and not (${threadId}::uuid is not null and ${confidentialThreadSql(org, sql`${threadId}::uuid`)})
+            and not exists (select 1 from ${agents} wa where wa.org_id = a.org_id and wa.scope = 'workspace'
+              and wa.handle = a.handle)
+            and not exists (select 1 from ${schema.organizationMembers} hm where hm.org_id = a.org_id
+              and hm.handle = a.handle)))
       ), everyone_agents as (
         -- The agents that answer this person here (the others aren't "blocked": nobody named them), never Lodi, nor
         -- one held (standing.ts: its run would only fail, as the router leaves it out).
@@ -996,6 +1014,8 @@ export async function insertMessageWithRuns(
         join ${channelMembers} cm on cm.agent_id = a.id and cm.channel_id = ${input.channelId}::uuid
         where exists (select 1 from everyone) and a.org_id = ${input.orgId}::uuid and a.archived_at is null
           and a.operator_hold_at is null and a.builtin is null and a.id not in (select id from named)
+          -- Never a personal agent (ADR 0283 §4): only its owner's own mention wakes it.
+          and a.scope = 'workspace'
           and ${audienceSql("a", sql`${userId}::text`, inChannel)}
       ), mentioned as (
         select id from named union all select id from everyone_agents
@@ -1073,7 +1093,9 @@ export async function insertMessageWithRuns(
         where ${startRuns}::boolean and a.org_id = ${input.orgId}::uuid and a.archived_at is null
           and (exists (select 1 from ${channelMembers} cm where cm.agent_id = a.id
               and cm.channel_id = ${input.channelId}::uuid)
-            or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)})
+            or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)}
+            -- A personal agent its owner named (ADR 0283 §4): reached wherever they write, as the right hand is.
+            or (a.scope = 'personal' and a.id in (select id from named)))
           and a.id not in (select agent_id from answered)
           and a.id <> all(${referenced}::uuid[])
           and (a.id in (select id from mentioned) or a.id in (select agent_id from work_thread)
