@@ -247,24 +247,28 @@ ADR 0283 §16 makes setup generic in the apps too. Both transports use the publi
   header name needs a new key (`bearer`, `header`) or makes a new secret (`hmac`, with no overlap: the old one never
   signs for the new binding); a new path on the same origin, or a new body, keeps it. Each change is audited
   (`external_agent.webhook_set` with `auth`, the header's name and whether the key changed, never a secret).
-  A real wake rechecks the prepared endpoint, body, authentication and sealed secrets alongside standing after DNS.
+  A real wake rechecks the prepared endpoint, body, authentication and sealed secrets alongside standing after TLS connects.
   A replacement or removal committed before dispatch stops the old request. A delivery updates settings only if the
   configuration it prepared still matches.
 - **"Send test wake"** (`POST …/test-wake`, `sendTestWake`): a sample wake (`test: true`, made-up ids, a snippet that
   says it is a test, `x-agentes-test: 1`, no inbox row) sent once through the same request building, signing and
   `callbackFetch` as a real one, to the webhook and to every live, verified, active `agent.wake` subscription. As a
   real delivery, each request is prepared first (its secret opened, signed) and who may receive it is checked last,
-  after DNS and immediately before starting the request. A single fresh read checks workspace and agent standing
+  after DNS and a fresh, pinned TLS handshake, immediately before giving HTTP headers and body to the established
+  socket. A single fresh read checks workspace and agent standing
   (`held`), the prepared webhook (`changed`) or the subscription and its authority (§3). Row locks order dispatch
-  with a hold, unsubscribe, credential revocation or configuration change. The transaction releases the locks once
-  the request starts. A test leaves a subscription untouched and leaves it out of the answer if refused. Refused at
+  with a hold, unsubscribe, credential revocation or configuration change. An OAuth send locks the user before the
+  grant, matching account recovery. The transaction releases the locks after handing the request to the established
+  socket, without waiting for the receiver. A real event uses the same admission and records its outcome only for the
+  sealed subscription version that sent it. A test leaves a subscription untouched and leaves it out of the answer if refused. Refused at
   once while the workspace is paused or the agent held
   (`external_agent.held`), with nowhere to send it (`external_agent.no_delivery`), past 5 clicks a minute per agent
   (`external_agent.test_wake_limit`), and for anyone who can't manage the agent. What a click fans out to is charged
   per outbound request: at most 30 test requests a minute from one workspace and 10 to one destination host from it,
   whichever of its agents they are for (a refused one answers `rate_limited`), and at most 4 at once per click
   (`TEST_WAKE_BUDGET`). Both transports count the same canonical hostname, regardless of port, a DNS root dot or
-  equivalent IPv4 and IPv6 spellings. A host refusal refunds only the workspace window originally charged. The answer
+  equivalent IPv4 and IPv6 spellings. The address guard also ignores the root dot when checking internal names
+  and retains the original hostname for resolution and TLS. A host refusal refunds only the workspace window originally charged. The answer
   is each transport's host and status code or failure category, which the apps translate. The test leaves the webhook's
   and subscriptions' real delivery status untouched.
 - **Older servers.** A server with this ADR but not this section reads only `webhook_key_*` with the bearer associated

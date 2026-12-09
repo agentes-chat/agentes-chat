@@ -37,6 +37,7 @@ import {
   webhookKeyOf,
 } from "../src";
 import { signWebhook } from "../src/integrations/webhook";
+import { callbackRequest } from "./callback-request";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 /** ADR 0281 §5: external agents' templates, body templates, webhook authentication modes and the test wake. */
@@ -622,21 +623,18 @@ describe("send test wake", () => {
 
   test("a hold committed during DNS stops the test webhook before starting the request", async () => {
     const { agentId } = await made({ webhookUrl: "https://bot.example.com/r", webhookKey: "k-123456" });
-    let starts = 0;
+    const receiver = callbackRequest();
     const callback = callbackFetch({
       resolveHost: async () => {
         await setAgentHold(f.db, f.org.id, agentId, { held: true, reason: null });
         return PUBLIC_DNS();
       },
-      request: () => {
-        starts++;
-        throw new Error("unexpected request");
-      },
+      request: receiver.request,
     });
     expect((await sendTestWake(testDeps(callback), f.owner.id, f.org.id, agentId)).results).toEqual([
       { via: "webhook", host: "bot.example.com", status: null, error: "held" },
     ]);
-    expect(starts).toBe(0);
+    expect(receiver.writes).toHaveLength(0);
   });
 
   test("unsubscribe committed during DNS stops a test event before starting the request", async () => {
@@ -647,19 +645,16 @@ describe("send test wake", () => {
       delivery: { url: "https://bot.example.com/events", secret: `whsec_${randomBytes(32).toString("base64")}` },
     };
     await subscribeEvent({ ...deps(), fetch: endpoint().fetch }, principal, params);
-    let starts = 0;
+    const receiver = callbackRequest();
     const callback = callbackFetch({
       resolveHost: async () => {
         await unsubscribeEvent(deps(), principal, params);
         return PUBLIC_DNS();
       },
-      request: () => {
-        starts++;
-        throw new Error("unexpected request");
-      },
+      request: receiver.request,
     });
     expect((await sendTestWake(testDeps(callback), f.owner.id, f.org.id, agentId)).results).toEqual([]);
-    expect(starts).toBe(0);
+    expect(receiver.writes).toHaveLength(0);
   });
 
   test("at most 5 a minute per agent", async () => {

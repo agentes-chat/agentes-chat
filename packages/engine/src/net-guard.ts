@@ -278,7 +278,10 @@ const loopbackName = (host: string) => host === "localhost" || host.endsWith(".l
  * Names that never leave the local network, refused without being resolved, unless the operator allowed the host.
  * Loopback names are refused always, but `localhost` itself for a custom MCP server where the operator listed it.
  */
-function internalNameRefused(host: string, localMcp = false, publicOnly = false): boolean {
+const dnsPolicyName = (host: string) => host.toLowerCase().replace(/\.$/, "");
+
+function internalNameRefused(rawHost: string, localMcp = false, publicOnly = false): boolean {
+  const host = dnsPolicyName(rawHost);
   if (publicOnly) return loopbackName(host) || host.endsWith(".local") || host.endsWith(".internal");
   if (loopbackName(host)) return !(localMcp && host === "localhost" && allowedHosts.includes("localhost"));
   if (!(host.endsWith(".local") || host.endsWith(".internal"))) return false;
@@ -550,7 +553,7 @@ type CallbackFetch = typeof fetch & {
   withAdmission: (url: string, init: RequestInit, admit: CallbackAdmission) => Promise<Response>;
 };
 
-/** Production callbacks admit after DNS. A test fetch starts synchronously under the same admission. */
+/** Production callbacks admit on a connected socket. A test fetch starts synchronously under the same admission. */
 export function dispatchCallback(
   fetchFn: typeof fetch & Partial<Pick<CallbackFetch, "withAdmission">>,
   url: string,
@@ -620,71 +623,91 @@ export function publicHttpsFetch(
     const send =
       options.request ??
       (http ? ((await import("node:http")).request as typeof httpsRequest) : (await import("node:https")).request);
-    const start = () =>
-      new Promise<Response>((resolveResponse, reject) => {
-        signal?.throwIfAborted();
-        const req = send(
-          {
-            protocol: http ? "http:" : "https:",
-            hostname: host,
-            port: url.port || (http ? 80 : 443),
-            path: `${url.pathname}${url.search}`,
-            method: (init.method ?? "GET").toUpperCase(),
-            // The name the certificate is checked against, though the socket goes to the pinned address.
-            ...(family || http ? {} : { servername: host }),
-            headers,
-            lookup: pinnedLookup(pinned.address, pinned.family) as never,
-          },
-          (res) => {
-            const status = res.statusCode ?? 0;
-            if (status >= 300 && status < 400 && init.redirect !== "manual") {
+    return new Promise<Response>((resolveResponse, reject) => {
+      signal?.throwIfAborted();
+      const req = send(
+        {
+          protocol: http ? "http:" : "https:",
+          hostname: host,
+          port: url.port || (http ? 80 : 443),
+          path: `${url.pathname}${url.search}`,
+          method: (init.method ?? "GET").toUpperCase(),
+          // The name the certificate is checked against, though the socket goes to the pinned address.
+          ...(family || http ? {} : { servername: host }),
+          headers,
+          lookup: pinnedLookup(pinned.address, pinned.family) as never,
+          ...(admit ? { agent: false } : {}),
+        },
+        (res) => {
+          const status = res.statusCode ?? 0;
+          if (status >= 300 && status < 400 && init.redirect !== "manual") {
+            res.resume();
+            req.destroy();
+            reject(new TypeError("A redirect isn't followed for this address"));
+            return;
+          }
+          const out = new Headers();
+          for (const [name, value] of Object.entries(res.headers)) {
+            if (value === undefined) continue;
+            for (const v of Array.isArray(value) ? value : [value]) out.append(name, v);
+          }
+          // Pulled as the reader reads: a caller that stops reading (a capped body) stops the socket too.
+          // What was already on its way still arrives after that, when the closed stream takes nothing more.
+          let stopped = false;
+          const stream = new ReadableStream<Uint8Array>({
+            start(controller) {
+              res.on("data", (chunk: Buffer) => {
+                if (stopped) return;
+                controller.enqueue(new Uint8Array(chunk));
+                if ((controller.desiredSize ?? 0) <= 0) res.pause();
+              });
+              res.on("end", () => {
+                if (!stopped) controller.close();
+              });
+              res.on("error", (error) => controller.error(error));
+            },
+            pull() {
               res.resume();
-              req.destroy();
-              reject(new TypeError("A redirect isn't followed for this address"));
-              return;
-            }
-            const out = new Headers();
-            for (const [name, value] of Object.entries(res.headers)) {
-              if (value === undefined) continue;
-              for (const v of Array.isArray(value) ? value : [value]) out.append(name, v);
-            }
-            // Pulled as the reader reads: a caller that stops reading (a capped body) stops the socket too.
-            // What was already on its way still arrives after that, when the closed stream takes nothing more.
-            let stopped = false;
-            const stream = new ReadableStream<Uint8Array>({
-              start(controller) {
-                res.on("data", (chunk: Buffer) => {
-                  if (stopped) return;
-                  controller.enqueue(new Uint8Array(chunk));
-                  if ((controller.desiredSize ?? 0) <= 0) res.pause();
-                });
-                res.on("end", () => {
-                  if (!stopped) controller.close();
-                });
-                res.on("error", (error) => controller.error(error));
-              },
-              pull() {
-                res.resume();
-              },
-              cancel() {
-                stopped = true;
-                res.destroy();
-              },
-            });
-            const empty = status === 204 || status === 205 || status === 304;
-            resolveResponse(new Response(empty ? null : stream, { status, headers: out }));
-          },
-        );
-        const onAbort = () =>
-          req.destroy(signal?.reason ?? new DOMException("The operation was aborted.", "AbortError"));
-        signal?.addEventListener("abort", onAbort, { once: true });
-        req.on("close", () => signal?.removeEventListener("abort", onAbort));
-        req.on("error", (error) =>
-          reject(error instanceof DOMException || error?.name === "AbortError" ? error : new TypeError(error.message)),
-        );
+            },
+            cancel() {
+              stopped = true;
+              res.destroy();
+            },
+          });
+          const empty = status === 204 || status === 205 || status === 304;
+          resolveResponse(new Response(empty ? null : stream, { status, headers: out }));
+        },
+      );
+      const onAbort = () => req.destroy(signal?.reason ?? new DOMException("The operation was aborted.", "AbortError"));
+      signal?.addEventListener("abort", onAbort, { once: true });
+      req.on("close", () => signal?.removeEventListener("abort", onAbort));
+      req.on("error", (error) =>
+        reject(error instanceof DOMException || error?.name === "AbortError" ? error : new TypeError(error.message)),
+      );
+      const write = () => {
+        signal?.throwIfAborted();
+        if (req.destroyed) throw new TypeError("Callback connection closed before writing");
         req.end(body ?? undefined);
+      };
+      if (!admit) {
+        write();
+        return;
+      }
+      // An unended ClientRequest opens its socket without writing headers. Use a fresh socket and wait for TLS
+      // (including certificate verification), so the revocation locks are acquired only when we can write.
+      req.once("socket", (socket) => {
+        const admitAndWrite = () => {
+          void admit(write).catch((error: unknown) => {
+            req.destroy();
+            reject(error);
+          });
+        };
+        if (http) {
+          if (socket.connecting) socket.once("connect", admitAndWrite);
+          else admitAndWrite();
+        } else socket.once("secureConnect", admitAndWrite);
       });
-    return admit ? afterAdmission(start, admit) : start();
+    });
   };
   return Object.assign(guarded as typeof fetch, {
     withAdmission: (url: string, init: RequestInit, admit: CallbackAdmission) => guarded(url, init, admit),
@@ -713,7 +736,7 @@ export function callbackFetch(
 
 /** One rate-limit key per callback hostname, regardless of port or spelling. */
 export function callbackHostKey(url: URL): string {
-  const host = url.hostname.replace(/\.$/, "");
+  const host = dnsPolicyName(url.hostname);
   return host.startsWith("[::ffff:") ? plainAddress(host) : host;
 }
 

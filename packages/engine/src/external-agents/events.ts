@@ -21,10 +21,10 @@ import { signWebhook } from "../integrations/webhook";
 import { assertPublicCallbackUrl, dispatchCallback, type ResolveHost } from "../net-guard";
 import { lockOrgMembers } from "../organizations";
 import { PermanentJobError } from "../outbox";
-import { accountInUse, standingRefusal } from "../standing";
+import { accountInUse } from "../standing";
 import { canonicalJson } from "../tools/json-schema";
 import { lockWakeAgent, WAKE_AGENT_COLUMNS, WakeDispatchRefused, wakeAgentRefusal } from "./admission";
-import { type ExternalAgentPrincipal, grantAgent, tokenPrincipal } from "./principal";
+import { type ExternalAgentPrincipal, tokenPrincipal } from "./principal";
 import { AGENT_WAKE_EVENT, type WakeView, wakeById } from "./wakes";
 
 const {
@@ -545,60 +545,6 @@ export async function unsubscribeEvent(
 }
 
 /**
- * The admission of one delivery, read fresh right before it is sent: the subscription still live, active and verified,
- * the agent still an external agent, not archived nor held and
- * its workspace active; for a connection, the grant live, of the generation the subscription was made in and its
- * person still managing the agent; for the agent's own token, still that token. A real delivery deletes a subscription
- * whose credentials ended.
- */
-async function admittedSubscription(deps: EventDeps, id: string): Promise<Subscription | null> {
-  const drop = async (subId: string) => {
-    await deps.db.delete(mcpEventSubscriptions).where(eq(mcpEventSubscriptions.id, subId));
-  };
-  const [s] = await deps.db
-    .select({ sub: mcpEventSubscriptions, external: agents.external, archivedAt: agents.archivedAt })
-    .from(mcpEventSubscriptions)
-    .innerJoin(agents, eq(agents.id, mcpEventSubscriptions.agentId))
-    .where(eq(mcpEventSubscriptions.id, id));
-  if (!s?.external || s.archivedAt) return null;
-  const sub = s.sub;
-  if (sub.expiresAt <= new Date() || !sub.active || !sub.verifiedAt) return null;
-  // Nothing leaves while the workspace is paused or being deleted, or the agent is held: the wake waits in its inbox.
-  // Read now, never from a cache: a hold set a moment ago by another process stops this delivery.
-  if (await standingRefusal(deps.db, sub.orgId, sub.agentId, { fresh: true })) return null;
-  if (!sub.grantId) {
-    // The agent's own token: only while it is still the token that subscribed (rotated or revoked, it ends here).
-    const [row] = await deps.db
-      .select({ tokenHash: externalAgents.tokenHash })
-      .from(externalAgents)
-      .where(eq(externalAgents.agentId, sub.agentId));
-    if (!row?.tokenHash || tokenPrincipal(sub.agentId, row.tokenHash) !== sub.principal) {
-      await drop(sub.id);
-      return null;
-    }
-    return sub;
-  }
-  const [grant] = await deps.db
-    .select({
-      revokedAt: appGrants.revokedAt,
-      generation: appGrants.generation,
-      orgId: appGrants.orgId,
-      userId: appGrants.userId,
-      agentId: appGrants.agentId,
-    })
-    .from(appGrants)
-    .where(eq(appGrants.id, sub.grantId));
-  // Ended, or ended and connected again since it was made (a new generation): this one is the old connection's.
-  if (!grant || grant.revokedAt || grant.generation !== sub.grantGeneration) {
-    await drop(sub.id);
-    return null;
-  }
-  // The connection acts as the agent only while the person who made it still manages it (as `/mcp` checks).
-  if (grant.agentId !== sub.agentId || !(await grantAgent(deps.db, grant, { fresh: true }))) return null;
-  return sub;
-}
-
-/**
  * Delivers one wake to one subscription (job `mcp_event.deliver`): still live, active and verified, its connection not
  * revoked and its person still managing the agent, the workspace active and the agent not held. A 2xx is delivered;
  * `410` (the receiver doesn't want this event) ends this delivery without counting against the subscription; `413` is
@@ -624,10 +570,6 @@ export async function deliverWakeEvent(deps: EventDeps, subscriptionId: string, 
     cursor: null,
   });
   const secrets = await secretsOf(deps, found);
-  const sub = await admittedSubscription(deps, subscriptionId);
-  if (!sub) return;
-  // Refreshed with a new secret meanwhile: signed again on the next try, with both secrets of the rotation.
-  if (sub.secretCiphertext !== found.secretCiphertext) throw new Error("subscription refreshed while delivering");
   const now = new Date();
   const record = (error: FailureCategory | null) =>
     deps.db
@@ -642,19 +584,28 @@ export async function deliverWakeEvent(deps: EventDeps, subscriptionId: string, 
             }
           : { lastDeliveryAt: now, lastError: null, failedSince: null },
       )
-      .where(eq(mcpEventSubscriptions.id, sub.id));
+      .where(subscriptionVersion(found));
   let status: number;
   try {
-    const res = await deps.fetch(sub.url, {
-      method: "POST",
-      headers: signedHeaders(secrets, eventId, body, sub.id),
-      body,
-      redirect: "error",
-      signal: AbortSignal.timeout(EVENT_LIMITS.timeoutMs),
-    });
+    const res = await dispatchCallback(
+      deps.fetch,
+      found.url,
+      {
+        method: "POST",
+        headers: signedHeaders(secrets, eventId, body, found.id),
+        body,
+        redirect: "error",
+        signal: AbortSignal.timeout(EVENT_LIMITS.timeoutMs),
+      },
+      (start) => startEvent(deps.db, found, start, true),
+    );
     status = res.status;
     await res.body?.cancel().catch(() => {});
   } catch (error) {
+    if (error instanceof WakeDispatchRefused) {
+      if (error.reason === "changed") throw new Error("subscription refreshed while delivering");
+      return;
+    }
     await record(categoryOf(error));
     if (error instanceof OutboundAddressError) throw new PermanentJobError("callback address refused");
     throw error;
@@ -667,32 +618,33 @@ export async function deliverWakeEvent(deps: EventDeps, subscriptionId: string, 
   throw new Error(`callback answered ${status}`);
 }
 
-/** Whether two reads of a subscription sign with the same secrets (no refresh nor rotation landed between them). */
-const sameSecrets = (a: Subscription, b: Subscription) =>
-  a.secretCiphertext === b.secretCiphertext &&
-  a.previousCiphertext === b.previousCiphertext &&
-  (a.previousUntil?.getTime() ?? null) === (b.previousUntil?.getTime() ?? null);
+/** Each successful subscribe seals a fresh ciphertext, even when the secret itself and the ID stay the same. */
+const subscriptionVersion = (s: Subscription) =>
+  and(eq(mcpEventSubscriptions.id, s.id), eq(mcpEventSubscriptions.secretCiphertext, s.secretCiphertext));
 
 /**
  * Lock the rows a revocation changes, then check the standing, prepared subscription and authority in one snapshot.
  * The transaction calls start synchronously and releases its locks without waiting for the endpoint's response.
  */
-async function startTestEvent(db: Database, prepared: Subscription, start: () => void) {
+async function startEvent(db: Database, prepared: Subscription, start: () => void, prune = false) {
   const { orgId, agentId, id, grantId } = prepared;
-  await db.transaction(async (tx) => {
+  const refused = await db.transaction(async (tx) => {
     if (grantId) {
       // Role assignments and membership changes already serialize on this workspace's members lock.
       await lockOrgMembers(tx, orgId, { shared: true });
     }
     await lockWakeAgent(tx, orgId, agentId);
     if (grantId) {
-      const [grant] = await tx
+      const [grant] = await tx.select({ userId: appGrants.userId }).from(appGrants).where(eq(appGrants.id, grantId));
+      if (!grant) return "revoked";
+      // Account recovery already holds the user row when it revokes grants. Lock in the same order.
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, grant.userId)).for("share");
+      const [locked] = await tx
         .select({ userId: appGrants.userId })
         .from(appGrants)
-        .where(eq(appGrants.id, grantId))
+        .where(and(eq(appGrants.id, grantId), eq(appGrants.userId, grant.userId)))
         .for("share");
-      if (!grant) throw new WakeDispatchRefused("revoked");
-      await tx.select({ id: users.id }).from(users).where(eq(users.id, grant.userId)).for("share");
+      if (!locked) return "revoked";
       await tx
         .select({ userId: organizationMembers.userId })
         .from(organizationMembers)
@@ -714,11 +666,18 @@ async function startTestEvent(db: Database, prepared: Subscription, start: () =>
         .where(eq(externalAgents.agentId, agentId))
         .for("share");
     }
+    await tx
+      .select({ id: mcpEventSubscriptions.id })
+      .from(mcpEventSubscriptions)
+      .where(eq(mcpEventSubscriptions.id, id))
+      .for(prune ? "update" : "share");
     const [current] = await tx
       .select({
         ...WAKE_AGENT_COLUMNS,
         sub: mcpEventSubscriptions,
         tokenHash: externalAgents.tokenHash,
+        grantEnded: sql<boolean>`(${appGrants.id} is null or ${appGrants.revokedAt} is not null
+          or ${appGrants.generation} is distinct from ${mcpEventSubscriptions.grantGeneration})`,
         grantOK: sql<boolean>`coalesce(${appGrants.orgId} = ${mcpEventSubscriptions.orgId}
           and ${appGrants.agentId} = ${mcpEventSubscriptions.agentId}
           and ${appGrants.generation} = ${mcpEventSubscriptions.grantGeneration}
@@ -737,25 +696,27 @@ async function startTestEvent(db: Database, prepared: Subscription, start: () =>
           eq(mcpEventSubscriptions.agentId, agentId),
           eq(mcpEventSubscriptions.orgId, orgId),
         ),
-      )
-      .for("share", { of: mcpEventSubscriptions });
-    if (!current || wakeAgentRefusal(current)) throw new WakeDispatchRefused("revoked");
-    const { sub, grantOK, tokenHash } = current;
+      );
+    if (!current || wakeAgentRefusal(current)) return "revoked";
+    const { sub, grantOK, grantEnded, tokenHash } = current;
+    if (sub.expiresAt <= new Date() || !sub.active || !sub.verifiedAt || sub.name !== AGENT_WAKE_EVENT)
+      return "revoked";
     if (
-      sub.expiresAt <= new Date() ||
-      !sub.active ||
-      !sub.verifiedAt ||
-      sub.name !== AGENT_WAKE_EVENT ||
       sub.grantId !== grantId ||
       sub.grantGeneration !== prepared.grantGeneration ||
       sub.url !== prepared.url ||
-      !sameSecrets(sub, prepared)
+      sub.secretCiphertext !== prepared.secretCiphertext
     )
-      throw new WakeDispatchRefused("changed");
-    if (!(grantId ? grantOK : tokenHash && tokenPrincipal(agentId, tokenHash) === sub.principal))
-      throw new WakeDispatchRefused("revoked");
+      return "changed";
+    const tokenOK = tokenHash && tokenPrincipal(agentId, tokenHash) === sub.principal;
+    if (!(grantId ? grantOK : tokenOK)) {
+      if (prune && (grantId ? grantEnded : !tokenOK))
+        await tx.delete(mcpEventSubscriptions).where(subscriptionVersion(prepared));
+      return "revoked";
+    }
     start();
   });
+  if (refused) throw new WakeDispatchRefused(refused);
 }
 
 /** What a test event's send was refused for before it left: its budget (`rate_limited`). */
@@ -799,7 +760,7 @@ export async function sendTestEvent(
         redirect: "error",
         signal: AbortSignal.timeout(EVENT_LIMITS.timeoutMs),
       },
-      (start) => startTestEvent(deps.db, found, start),
+      (start) => startEvent(deps.db, found, start),
     );
     await res.body?.cancel().catch(() => {});
     const ok = res.status >= 200 && res.status < 300;

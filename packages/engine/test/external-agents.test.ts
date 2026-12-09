@@ -2,7 +2,8 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createMemoryRateLimiter, OutboundAddressError, verifyStandardWebhook } from "@agenteschat/adapters";
-import { and, eq, schema, sql } from "@agenteschat/db";
+import { and, eq, rowsOf, schema, sql } from "@agenteschat/db";
+import { issuedBy } from "@agenteschat/db/testing";
 import {
   allowOutbound,
   allowPrivateOutbound,
@@ -41,6 +42,7 @@ import {
 import { revokeAppGrants } from "../src/apps/revoke";
 import { caches } from "../src/cache";
 import { sha256 } from "../src/crypto";
+import { callbackRequest } from "./callback-request";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 /** External agents (ADR 0281): the hand-off, the inbox, and both ways a wake leaves. */
@@ -544,6 +546,57 @@ describe("the inbox cursor", () => {
   });
 });
 
+describe("real MCP dispatch", () => {
+  test("a hold committed during DNS prevents the event from leaving", async () => {
+    const { agentId, principal } = await made();
+    const sub = await subscribe(principal, endpoint(() => new Response("ok")).fetch);
+    const receiver = callbackRequest();
+    const callback = callbackFetch({
+      resolveHost: async () => {
+        await setAgentHold(f.db, f.org.id, agentId, { held: true, reason: null });
+        return PUBLIC_DNS();
+      },
+      request: receiver.request,
+    });
+    await deliverWakeEvent(eventDeps(callback), sub.id, (await wakeOn(agentId)).wakeId);
+    expect(receiver.writes).toHaveLength(0);
+  });
+
+  test("an OAuth disconnect during TLS prevents a real event from leaving", async () => {
+    const { agentId } = await made();
+    const { grant, asGrant } = await connectedAs(f.owner.id, agentId);
+    const sub = await subscribe(asGrant, endpoint(() => new Response("ok")).fetch);
+    const receiver = callbackRequest(() =>
+      f.db.transaction((tx) =>
+        revokeAppGrants(tx, eq(schema.appGrants.id, grant.id), { type: "person", id: f.owner.id }),
+      ),
+    );
+    const callback = callbackFetch({ resolveHost: PUBLIC_DNS, request: receiver.request });
+    await deliverWakeEvent(eventDeps(callback), sub.id, (await wakeOn(agentId)).wakeId);
+    expect(receiver.writes).toHaveLength(0);
+  });
+
+  test("a response from the previous subscription cannot mark a refreshed one", async () => {
+    const { agentId, principal } = await made();
+    const verify = endpoint(() => new Response("ok"));
+    const sub = await subscribe(principal, verify.fetch);
+    const fetch = Object.assign(
+      async () => {
+        await subscribe(principal, verify.fetch);
+        return new Response(null, { status: 503 });
+      },
+      { preconnect() {} },
+    );
+    await expect(deliverWakeEvent(eventDeps(fetch), sub.id, (await wakeOn(agentId)).wakeId)).rejects.toThrow("503");
+    const [current] = await f.db
+      .select()
+      .from(schema.mcpEventSubscriptions)
+      .where(eq(schema.mcpEventSubscriptions.id, sub.id));
+    expect(current?.lastError).toBeNull();
+    expect(current?.failedSince).toBeNull();
+  });
+});
+
 describe("subscription health", () => {
   test("a refresh keeps the last real challenge's time; past 24 hours the endpoint is challenged again", async () => {
     const { principal } = await made();
@@ -976,7 +1029,7 @@ describe("a test wake to a subscription (ADR 0281 §5)", () => {
     expect((await sendTestWake(testDeps(receiver.fetch), f.owner.id, f.org.id, agentId)).results).toEqual([
       { via: "event", host: new URL(HOOK).host, status: 200, error: null },
     ]);
-    let starts = 0;
+    const pinned = callbackRequest();
     const callback = callbackFetch({
       resolveHost: async () => {
         await f.db.transaction((tx) =>
@@ -984,14 +1037,67 @@ describe("a test wake to a subscription (ADR 0281 §5)", () => {
         );
         return PUBLIC_DNS();
       },
-      request: () => {
-        starts++;
-        throw new Error("unexpected request");
-      },
+      request: pinned.request,
     });
     expect((await sendTestWake(testDeps(callback), f.owner.id, f.org.id, agentId)).results).toEqual([]);
-    expect(starts).toBe(0);
+    expect(pinned.writes).toHaveLength(0);
   });
+
+  test("dispatch locks the OAuth user before the grant", async () => {
+    const { agentId } = await made();
+    const { asGrant } = await connectedAs(f.owner.id, agentId);
+    const out = endpoint(() => new Response("ok"));
+    await subscribe(asGrant, out.fetch);
+    const issued = await issuedBy(() => sendTestWake(testDeps(out.fetch), f.owner.id, f.org.id, agentId));
+    const user = issued.findIndex((query) => query.includes('from "users"') && query.endsWith("for share"));
+    const grant = issued.findIndex((query) => query.includes('from "app_grants"') && query.endsWith("for share"));
+    expect(user).toBeGreaterThanOrEqual(0);
+    expect(grant).toBeGreaterThan(user);
+  });
+
+  // PGlite serializes transactions on one connection. In Postgres, wait for the send to block on recovery's user row.
+  test.skipIf(!process.env.TEST_DATABASE_URL)(
+    "account recovery wins while OAuth dispatch is waiting for its user",
+    async () => {
+      const { agentId } = await made();
+      const { grant, asGrant } = await connectedAs(f.owner.id, agentId);
+      const out = endpoint(() => new Response("ok"));
+      await subscribe(asGrant, out.fetch);
+      const before = out.hits.length;
+      const locked = Promise.withResolvers<number>();
+      const revoke = Promise.withResolvers<void>();
+      const recovery = f.db.transaction(async (tx) => {
+        await tx.execute(sql`set local lock_timeout = '2s'`);
+        await tx.update(schema.users).set({ emailVerified: true }).where(eq(schema.users.id, f.owner.id));
+        const [row] = rowsOf<{ pid: number }>(await tx.execute(sql`select pg_backend_pid() as pid`));
+        locked.resolve(row?.pid ?? 0);
+        await revoke.promise;
+        await revokeAppGrants(tx, eq(schema.appGrants.id, grant.id), { type: "person", id: f.owner.id });
+      });
+      const recoveringPid = await locked.promise;
+      const sending = sendTestWake(testDeps(out.fetch), f.owner.id, f.org.id, agentId);
+      const deadline = Date.now() + 3000;
+      let overlap = false;
+      try {
+        do {
+          const [row] = rowsOf<{ waiting: boolean }>(
+            await f.db.execute(sql`
+          select exists (select 1 from pg_stat_activity
+          where ${recoveringPid} = any(pg_blocking_pids(pid)) and query like '%for share%') as waiting
+        `),
+          );
+          overlap = row?.waiting ?? false;
+          if (!overlap) await Bun.sleep(10);
+        } while (!overlap && Date.now() < deadline);
+      } finally {
+        revoke.resolve();
+      }
+      const [, result] = await Promise.all([recovery, sending]);
+      expect(overlap).toBe(true);
+      expect(result.results).toEqual([]);
+      expect(out.hits).toHaveLength(before);
+    },
+  );
 
   test("a disconnect while its signing keys open stops its send, as a real delivery's", async () => {
     const { agentId } = await made();
