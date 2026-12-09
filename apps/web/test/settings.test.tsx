@@ -177,6 +177,9 @@ describe("Configurações do workspace", () => {
     await go(seedState(), "settings/notifications");
     const mode = () => screen().getByRole("switch", { name: "Só menções e pedidos" });
     expect(mode().getAttribute("aria-checked")).toBe("false");
+    expect(document.getElementById("notice-focus-help")?.textContent).toContain(
+      "Perguntas dos agentes e aprovações também avisam",
+    );
     expect(document.getElementById("notice-threads-switch")).toBeTruthy();
     await click(mode());
     await settle(4);

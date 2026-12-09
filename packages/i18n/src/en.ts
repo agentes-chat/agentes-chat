@@ -2544,6 +2544,8 @@ export const en = {
   },
   noticePrefs: {
     mentionsAndRequestsOnly: "Only mentions and requests",
+    mentionsAndRequestsHelp:
+      "Direct messages from people alert you only if they @mention you. Agent questions and approvals still alert you.",
     whereTitle: "Where they arrive",
     whatTitle: "What notifies you",
     browser: "This browser",

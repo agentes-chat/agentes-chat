@@ -289,7 +289,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
     await notify(deps, {
       ...notice,
       userIds: to.filter((id) => mentioned.has(id)),
-      latest: { ...latest, mentioned: true },
+      latest: { ...latest, mentioned: true, ...(!news ? { focusOnly: true } : {}) },
     });
     if (news) await notify(deps, { ...notice, userIds: to.filter((id) => !mentioned.has(id)), latest });
     return;

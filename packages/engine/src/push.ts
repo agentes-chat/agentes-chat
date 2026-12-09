@@ -102,7 +102,7 @@ export function pushWorthy(
   now: Date,
   prefs: NoticePrefs = {},
 ): boolean {
-  if (!noticeOn(prefs, row.kind, row.waiting, row.latest?.mentioned === true)) return false;
+  if (!noticeOn(prefs, row.kind, row.waiting, row.latest)) return false;
   if (row.readAt || row.doneAt) return false;
   return !(row.snoozedUntil && row.snoozedUntil.getTime() > now.getTime());
 }

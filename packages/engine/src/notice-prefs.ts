@@ -65,8 +65,15 @@ export function noticeCategoryOf(kind: string, waiting: boolean): NoticeCategory
 }
 
 /** Whether this notification reaches the person's devices, given their choices. */
-export function noticeOn(prefs: NoticePrefs, kind: string, waiting: boolean, mentioned = false): boolean {
-  if (prefs.mentionsAndRequestsOnly) return waiting || kind === "mention" || mentioned;
+export function noticeOn(
+  prefs: NoticePrefs,
+  kind: string,
+  waiting: boolean,
+  latest?: Record<string, unknown>,
+): boolean {
+  if (prefs.mentionsAndRequestsOnly)
+    return waiting || kind === "mention" || kind === "issue_assigned" || latest?.mentioned === true;
+  if (latest?.focusOnly === true) return false;
   const category = noticeCategoryOf(kind, waiting);
   return category !== null && (prefs[category] ?? NOTICE_DEFAULTS[category]);
 }

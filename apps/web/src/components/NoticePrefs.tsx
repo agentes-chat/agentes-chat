@@ -92,7 +92,11 @@ export function NoticePrefsSection() {
         {prefs.data ? (
           <SettingRows>
             {only !== undefined && (
-              <SettingRow id="notice-focus" title={t("noticePrefs.mentionsAndRequestsOnly")}>
+              <SettingRow
+                id="notice-focus"
+                title={t("noticePrefs.mentionsAndRequestsOnly")}
+                hint={t("noticePrefs.mentionsAndRequestsHelp")}
+              >
                 <Switch
                   checked={only}
                   disabled={setOnly.isPending || set.isPending}

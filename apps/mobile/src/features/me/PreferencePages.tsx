@@ -161,6 +161,10 @@ export function NotificationsPage() {
                 <GroupedRow
                   icon="chat"
                   label={t("noticePrefs.mentionsAndRequestsOnly")}
+                  hint={{
+                    name: t("common.about", { label: t("noticePrefs.mentionsAndRequestsOnly") }),
+                    text: t("noticePrefs.mentionsAndRequestsHelp"),
+                  }}
                   toggle={only}
                   disabled={setOnly.isPending || set.isPending}
                   onPress={() =>

@@ -2309,6 +2309,7 @@
   },
   "noticePrefs": {
     "mentionsAndRequestsOnly": "Alleen vermeldingen en verzoeken",
+    "mentionsAndRequestsHelp": "Privéberichten van mensen melden zich alleen bij een @vermelding. Vragen van agents en goedkeuringen geven ook een melding.",
     "whereTitle": "Waar ze binnenkomen",
     "whatTitle": "Waarover je meldingen krijgt",
     "browser": "Deze browser",

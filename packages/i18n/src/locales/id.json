@@ -2229,6 +2229,7 @@
   },
   "noticePrefs": {
     "mentionsAndRequestsOnly": "Hanya sebutan dan permintaan",
+    "mentionsAndRequestsHelp": "Pesan langsung dari orang hanya memberi notifikasi jika mereka menyebut Anda dengan @. Pertanyaan agen dan permintaan persetujuan tetap memberi notifikasi.",
     "whereTitle": "Ke mana notifikasi dikirim",
     "whatTitle": "Apa yang memberimu notifikasi",
     "browser": "Browser ini",
