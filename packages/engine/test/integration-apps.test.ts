@@ -5,10 +5,12 @@ import {
   archiveThread,
   authenticateIntegrationApp,
   createIntegrationApp,
+  createRoutine,
   deliverToApp,
   drainOutbox,
   fedByRoutine,
   fromApp,
+  handleChatEvent,
   INTEGRATION_DELIVERY_JOB,
   indexSource,
   insertContextItem,
@@ -505,4 +507,71 @@ describe("replies back to the app", () => {
     });
     expect(calls).toBe(1);
   });
+});
+
+test("routine output relayed by its webhook recipient cannot trigger chat watches", async () => {
+  f = await setup();
+  const { principal } = await bot([], "https://relay.example.com/hook");
+  await createRoutine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+    agentId: f.agent.id,
+    prompt: "Summarize the new app message.",
+    target: { type: "dm" },
+    trigger: { type: "event", event: "chat.message", chat: { channelIds: [f.general.id], authors: "app" } },
+  });
+  const brief = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    author: { type: "person", userId: f.owner.id },
+    meta: { background: true },
+    body: "Summarize the latest results.",
+  });
+  const [run] = await f.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      channelId: f.general.id,
+      threadRootId: brief.id,
+      triggerMessageId: brief.id,
+      trigger: "mention",
+      hop: 0,
+      background: true,
+    })
+    .returning();
+  if (!run) throw new Error("no run");
+  const report = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    author: { type: "agent", agentId: f.agent.id, runId: run.id, hop: 0 },
+    body: "Summary of results",
+  });
+  const outside = async (threadId?: string) => {
+    const { message } = await postAsApp(traffic(), principal, {
+      channelId: f.general.id,
+      threadId,
+      text: "New result",
+    });
+    return handleChatEvent(f.db, f.org.id, { kind: "message", messageId: message.id });
+  };
+  let matchedInWebhook: number | undefined;
+  await deliverToApp(
+    {
+      db: f.db,
+      keyWrappers: [f.keyWrapper],
+      fetch: (async () => {
+        matchedInWebhook = await outside();
+        return new Response(null, { status: 204 });
+      }) as unknown as typeof globalThis.fetch,
+    },
+    f.org.id,
+    principal.appId,
+    report.id,
+  );
+  expect(matchedInWebhook).toBe(0);
+  await f.db
+    .update(schema.integrationApps)
+    .set({ routineDeliveryUntil: new Date(0) })
+    .where(eq(schema.integrationApps.id, principal.appId));
+  expect(await outside(report.id)).toBe(0);
+  expect(await outside()).toBe(1);
 });

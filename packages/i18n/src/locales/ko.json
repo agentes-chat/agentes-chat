@@ -9533,7 +9533,7 @@
       "regexProblem": {
         "too_long": "최대 {{max}}자로 써 주세요.",
         "invalid": "올바른 정규 표현식이 아니에요.",
-        "unsafe": "반복 안의 반복이나 역참조는 긴 메시지에서 멈출 수 있어요. 빼고 써 주세요."
+        "unsafe": "반복은 단순하게 쓰고, 중첩, 전후방 탐색, 역참조는 사용하지 마세요."
       },
       "mentions": "멘션",
       "mentionsSearch": "사람과 에이전트 검색",
@@ -9544,6 +9544,7 @@
       "onAgentMessages": "이 루틴 에이전트의 메시지에만",
       "preview_other": "지난주라면 {{count}}번 실행됐을 거예요.",
       "previewNeeds": "채널과, 반응이면 이모지를 고르면 지난주에 몇 번 실행됐을지 보여요.",
+      "previewCapped": "검색 한도에 도달했습니다.",
       "previewLoading": "지난주 메시지를 세는 중이에요."
     },
     "form": {
@@ -9666,6 +9667,7 @@
       "skipped": "실행 안 됨"
     },
     "code": {
+      "chat_sources_unavailable": "채팅 원본을 더 이상 사용할 수 없습니다.",
       "previous_running": "건너뜀: 이전 실행이 아직 진행 중이었어요",
       "previous_waiting": "건너뜀: 이전 실행이 아직 누군가를 기다리고 있었어요",
       "waiting_computer": "건너뜀: 에이전트의 컴퓨터를 기다리는 중",
@@ -16854,6 +16856,7 @@
       "githubRepoInvalid": "각 저장소를 owner/name 형식으로 쓰세요({{repo}}는 아니에요).",
       "githubAuthorInvalid": "{{login}}은 GitHub 사용자 이름이 아니에요. 철자를 확인하세요.",
       "githubRepoNotAllowed": "에이전트는 {{repo}}를 쓸 수 없어요. 에이전트의 저장소에 추가하거나 여기서 빼세요.",
+      "chatTakeOver": "채팅 트리거나 전달 대상을 변경하려면 먼저 루틴을 인수하세요.",
       "chatChannelNotAllowed": "루틴은 에이전트와 만든 사람이 모두 있는 채널만 들어요. DM은 제외예요.",
       "chatChannelFull": "이 채널은 이미 루틴 {{max}}개가 듣고 있어요. 먼저 하나를 일시 정지하거나 삭제해 주세요.",
       "chatWorkspaceFull": "이 워크스페이스는 이미 루틴에서 채널 {{max}}개를 듣고 있어요. 먼저 하나에서 채널을 빼 주세요.",

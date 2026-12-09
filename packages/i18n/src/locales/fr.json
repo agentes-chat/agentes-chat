@@ -10247,7 +10247,7 @@
       "regexProblem": {
         "too_long": "Au plus {{max}} caractères.",
         "invalid": "Cette expression régulière n'est pas valide.",
-        "unsafe": "Une répétition dans une répétition, ou une référence arrière, peut bloquer sur un long message. Écris-la sans."
+        "unsafe": "Utilisez des répétitions simples, sans imbrication, assertion de contexte ni référence arrière."
       },
       "mentions": "Mentionne",
       "mentionsSearch": "Chercher des personnes et des agents",
@@ -10260,6 +10260,7 @@
       "preview_many": "Se serait déclenchée {{count}} fois la semaine dernière.",
       "preview_other": "Se serait déclenchée {{count}} fois la semaine dernière.",
       "previewNeeds": "Choisis les canaux, et pour une réaction les emojis, pour voir combien de fois elle se serait déclenchée la semaine dernière.",
+      "previewCapped": "Limite de recherche atteinte.",
       "previewLoading": "Comptage des messages de la semaine dernière."
     },
     "form": {
@@ -10394,6 +10395,7 @@
       "skipped": "Ne s'est pas exécutée"
     },
     "code": {
+      "chat_sources_unavailable": "Les sources de chat ne sont plus disponibles.",
       "previous_running": "Sautée : la précédente était encore en cours",
       "previous_waiting": "Sautée : la précédente attendait encore quelqu'un",
       "waiting_computer": "Sautée : en attente de l'ordinateur de l'agent",
@@ -18101,6 +18103,7 @@
       "githubRepoInvalid": "Écrivez chaque dépôt sous la forme propriétaire/nom ({{repo}} n'en est pas un).",
       "githubAuthorInvalid": "{{login}} n'est pas un nom d'utilisateur GitHub. Vérifiez l'orthographe.",
       "githubRepoNotAllowed": "L'agent ne peut pas utiliser {{repo}}. Ajoutez-le aux dépôts de l'agent, ou retirez-le d'ici.",
+      "chatTakeOver": "Reprenez la routine avant de modifier son déclencheur de chat ou sa diffusion.",
       "chatChannelNotAllowed": "Une routine n'écoute que les canaux où sont son agent et la personne qui l'a créée, jamais un DM.",
       "chatChannelFull": "{{max}} routines écoutent déjà ce canal. Mets-en une en pause ou supprime-la d'abord.",
       "chatWorkspaceFull": "Cet espace de travail écoute déjà {{max}} canaux dans des routines. Retire d'abord un canal de l'une d'elles.",

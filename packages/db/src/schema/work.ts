@@ -311,12 +311,15 @@ export const routineRuns = pgTable(
     dedupeKey: text(),
     /** Where people saw its result: the agent's message in the routine's conversation. */
     messageId: uuid(),
+    /** When the executor created this chat event’s agent run (or sent its reminder). */
+    chatStartedAt: timestamp({ withTimezone: true }),
     finishedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     unique().on(t.routineId, t.at),
     unique().on(t.routineId, t.dedupeKey),
+    index("routine_runs_chat_starts_idx").on(t.routineId, t.chatStartedAt).where(sql`${t.chatStartedAt} is not null`),
     index().on(t.routineId, t.createdAt),
     // A run's routine, joined per run by the task list.
     index().on(t.agentRunId),
@@ -355,6 +358,20 @@ export const routineHooks = pgTable("routine_hooks", {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Identities of accepted chat events, including events dropped from a gathered run (ADR 0284). */
+export const routineChatReceipts = pgTable(
+  "routine_chat_receipts",
+  {
+    orgId: uuid().notNull(),
+    routineId: uuid()
+      .notNull()
+      .references(() => routines.id, { onDelete: "cascade" }),
+    key: text().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.routineId, t.key] }), index().on(t.expiresAt)],
+);
 
 /**
  * The channels an in-chat trigger listens to (ADR 0284): one row per routine and channel, so a message or a reaction

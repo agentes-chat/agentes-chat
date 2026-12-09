@@ -151,13 +151,13 @@ export async function addReaction(
       .insert(messageReactions)
       .values({ orgId, messageId, userId, reaction })
       .onConflictDoNothing()
-      .returning({ messageId: messageReactions.messageId });
+      .returning({ id: messageReactions.id });
     if (inserted.length > 0 && message.authorType === "agent" && (reaction === "+1" || reaction === "-1")) {
       await enqueue(tx, { orgId, kind: "context.feedback", payload: { messageId, reaction } });
     }
     // A channel's reaction routines (ADR 0284) match it in their job.
-    if (inserted.length > 0) {
-      await queueChatReaction(tx, { orgId, channelId: message.channelId, messageId, reaction, userId });
+    if (inserted[0]) {
+      await queueChatReaction(tx, { orgId, channelId: message.channelId, messageId, reactionId: inserted[0].id });
     }
     return inserted.length > 0;
   });
@@ -228,21 +228,28 @@ export async function addAgentReaction(
   const message = await getMessage(db, input.orgId, input.messageId);
   if (!message || message.deletedAt) throw new NotFoundError("Message not found");
   if (!isValidReaction(input.reaction)) throw new ValidationError("reaction must be one emoji");
-  const inserted = await db
-    .insert(messageReactions)
-    .values({ orgId: input.orgId, messageId: input.messageId, agentId: input.agentId, reaction: input.reaction })
-    .onConflictDoNothing()
-    .returning({ messageId: messageReactions.messageId });
-  if (inserted.length > 0) {
-    await queueChatReaction(db, {
+  const added = await db.transaction(async (tx) => {
+    const [inserted] = await tx
+      .insert(messageReactions)
+      .values({
+        orgId: input.orgId,
+        messageId: input.messageId,
+        agentId: input.agentId,
+        reaction: input.reaction,
+        runId: options.runId,
+        viaRouter: !options.runId,
+      })
+      .onConflictDoNothing()
+      .returning({ id: messageReactions.id });
+    if (!inserted) return false;
+    await queueChatReaction(tx, {
       orgId: input.orgId,
       channelId: message.channelId,
       messageId: input.messageId,
-      reaction: input.reaction,
-      agentId: input.agentId,
-      runId: options.runId ?? null,
+      reactionId: inserted.id,
     });
-  }
+    return true;
+  });
   const reactions = await listReactions(db, input.orgId, input.messageId);
   await publishChannelEvent(pubsub, {
     type: "message.reactions",
@@ -252,9 +259,9 @@ export async function addAgentReaction(
   });
   // The person's own message from the outside chat: they see the reaction there, and hear of it nowhere else.
   // Cosmetic, so it never fails the reaction.
-  const toSurface = inserted.length > 0 && (await queueSurfaceReaction(db, input.orgId, message).catch(() => false));
+  const toSurface = added && (await queueSurfaceReaction(db, input.orgId, message).catch(() => false));
   // A person's message: its author hears the agent reacted.
-  if (inserted.length > 0 && message.authorType === "person" && options.notify !== false && !toSurface) {
+  if (added && message.authorType === "person" && options.notify !== false && !toSurface) {
     await notifyReaction(
       { db, pubsub },
       { orgId: input.orgId, messageId: input.messageId, agentId: input.agentId },

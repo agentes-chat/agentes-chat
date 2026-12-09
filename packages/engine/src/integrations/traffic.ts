@@ -1,6 +1,7 @@
 import type { PubSub, RateLimiter } from "@agenteschat/adapters";
 import { retryInSeconds } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, gt, inArray, isNull, schema, sql } from "@agenteschat/db";
+import { fromRoutineForChat, messageRoot } from "../authority";
 import { ForbiddenError, NotFoundError, TooManyError, ValidationError } from "../errors";
 import { publishChannelEvent, publishMessageCreated } from "../events";
 import { wakeForRuns } from "../machine-wake";
@@ -9,7 +10,7 @@ import { standingRefusal } from "../standing";
 import { cleanName, INTEGRATION_LIMITS, type IntegrationPrincipal } from "./apps";
 import { appAuthorOf } from "./author";
 
-const { agents, channels, messages, users } = schema;
+const { agents, channels, messages, users, integrationApps } = schema;
 
 /**
  * Limits of an integration app's own calls (ADR 0251), on top of its token: everything it calls, and what it posts.
@@ -150,6 +151,13 @@ export async function postAsApp(deps: TrafficDeps, p: IntegrationPrincipal, inpu
     ["pm", INTEGRATION_RATE.postsMinute],
     ["pd", INTEGRATION_RATE.postsDay],
   ]);
+  const [delivery] = await deps.db
+    .select({ until: integrationApps.routineDeliveryUntil })
+    .from(integrationApps)
+    .where(and(eq(integrationApps.orgId, p.orgId), eq(integrationApps.id, p.appId)));
+  const chatRoutineRelay =
+    (delivery?.until && delivery.until.getTime() > Date.now()) ||
+    (input.threadId && fromRoutineForChat(await messageRoot(deps.db, p.orgId, input.threadId)));
   const { message, runs, steered } = await insertMessageWithRuns(
     deps.db,
     {
@@ -163,6 +171,7 @@ export async function postAsApp(deps: TrafficDeps, p: IntegrationPrincipal, inpu
       meta: {
         app: { id: p.appId, name: p.name, color: p.color, ...(sender ? { sender } : {}), ...(key ? { key } : {}) },
         readOutside: true,
+        ...(chatRoutineRelay ? { chatRoutineRelay: true } : {}),
       },
     },
     { startRuns: true },

@@ -27,9 +27,9 @@ export const CHAT_LIMITS = {
 export type RegexRefusal = "too_long" | "invalid" | "unsafe";
 
 /**
- * The static check a chat trigger's regular expression passes (ADR 0284): at most `CHAT_LIMITS.regexChars`
+ * The editor check a chat trigger's regular expression passes (ADR 0284): at most `CHAT_LIMITS.regexChars`
  * characters, valid, and none of the shapes that backtrack without end on a long text: a repeated group that itself
- * repeats something (`(a+)+`, `(\w*)*`, `(x{2,})+`), and back-references (`\1`, `\k<name>`). It errs on the side of
+ * repeats something (`(a+)+`, `(\w*)*`, `(x{2,})+`), lookarounds, and back-references (`\1`, `\k<name>`). It errs on the side of
  * refusing: a pattern it refuses can almost always be written without the nesting.
  */
 export function regexRefusal(source: string): RegexRefusal | null {
@@ -42,7 +42,7 @@ export function regexRefusal(source: string): RegexRefusal | null {
   /** Each open group: whether something inside it repeats. */
   const stack: { repeats: boolean }[] = [{ repeats: false }];
   /** A repeat starting at `i`: its length and whether it repeats (`?` and `{0,1}`/`{1}` don't). */
-  const quantifierAt = (i: number): { len: number; repeats: boolean } | null => {
+  const quantifierAt = (i: number): { len: number; repeats: boolean; tooLarge?: boolean } | null => {
     const c = source[i];
     if (c === "*" || c === "+") return { len: source[i + 1] === "?" || source[i + 1] === "+" ? 2 : 1, repeats: true };
     if (c === "?") return { len: source[i + 1] === "?" ? 2 : 1, repeats: false };
@@ -50,7 +50,7 @@ export function regexRefusal(source: string): RegexRefusal | null {
     const m = /^\{(\d+)(,(\d*))?\}\??/.exec(source.slice(i));
     if (!m) return null;
     const max = m[2] === undefined ? Number(m[1]) : m[3] === "" ? Number.POSITIVE_INFINITY : Number(m[3]);
-    return { len: m[0].length, repeats: max > 1 };
+    return { len: m[0].length, repeats: max > 1, tooLarge: Number(m[1]) > 100 || (Number.isFinite(max) && max > 100) };
   };
   let i = 0;
   while (i < source.length) {
@@ -62,10 +62,10 @@ export function regexRefusal(source: string): RegexRefusal | null {
     } else if (c === "[") {
       i++;
       if (source[i] === "^") i++;
-      if (source[i] === "]") i++;
       while (i < source.length && source[i] !== "]") i += source[i] === "\\" ? 2 : 1;
       i++;
     } else if (c === "(") {
+      if (["(?=", "(?!", "(?<=", "(?<!"].some((prefix) => source.startsWith(prefix, i))) return "unsafe";
       stack.push({ repeats: false });
       i++;
       continue;
@@ -73,7 +73,7 @@ export function regexRefusal(source: string): RegexRefusal | null {
       const group = stack.length > 1 ? (stack.pop() as { repeats: boolean }) : { repeats: false };
       i++;
       const q = quantifierAt(i);
-      if (q?.repeats && group.repeats) return "unsafe";
+      if (q?.tooLarge || (q?.repeats && group.repeats)) return "unsafe";
       const parent = stack[stack.length - 1] as { repeats: boolean };
       parent.repeats ||= group.repeats || Boolean(q?.repeats);
       if (q) i += q.len;
@@ -84,6 +84,7 @@ export function regexRefusal(source: string): RegexRefusal | null {
     // After an atom (a character, an escape, a class): its repeat marks the group it is in.
     const q = quantifierAt(i);
     if (q) {
+      if (q.tooLarge) return "unsafe";
       if (q.repeats) (stack[stack.length - 1] as { repeats: boolean }).repeats = true;
       i += q.len;
     }

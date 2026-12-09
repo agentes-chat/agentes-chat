@@ -10595,8 +10595,7 @@ export const ptBR = {
       regexProblem: {
         too_long: "No máximo {{max}} caracteres.",
         invalid: "Esta expressão regular não é válida.",
-        unsafe:
-          "Uma repetição dentro de outra, ou uma referência para trás, pode travar numa mensagem longa. Escreva sem isso.",
+        unsafe: "Use repetições simples, sem aninhamento, lookaround ou retroreferências.",
       },
       mentions: "Menciona",
       mentionsSearch: "Buscar pessoas e agentes",
@@ -10609,6 +10608,7 @@ export const ptBR = {
       preview_other: "Teria disparado {{count}} vezes na semana passada.",
       previewNeeds:
         "Escolha os canais, e para uma reação os emojis, para ver quantas vezes teria disparado na semana passada.",
+      previewCapped: "Limite da busca atingido.",
       previewLoading: "Contando as mensagens da semana passada.",
     },
     form: {
@@ -10740,6 +10740,7 @@ export const ptBR = {
       skipped: "Não rodou",
     },
     code: {
+      chat_sources_unavailable: "As fontes do chat não estão mais disponíveis.",
       previous_running: "Pulada: a anterior ainda estava rodando",
       previous_waiting: "Pulada: a anterior ainda esperava alguém",
       waiting_computer: "Pulada: esperando o computador do agente",
@@ -18249,6 +18250,7 @@ export const ptBR = {
       githubRepoInvalid: "Escreva cada repositório como dono/nome ({{repo}} não é um).",
       githubAuthorInvalid: "{{login}} não é um usuário do GitHub. Confira como está escrito.",
       githubRepoNotAllowed: "O agente não pode usar {{repo}}. Adicione-o aos repositórios do agente, ou tire daqui.",
+      chatTakeOver: "Assuma a rotina antes de mudar seu gatilho de chat ou sua entrega.",
       chatChannelNotAllowed: "Uma rotina só escuta canais em que o agente e quem a criou estão, nunca uma DM.",
       chatChannelFull: "{{max}} rotinas já escutam esse canal. Pause ou apague uma delas antes.",
       chatWorkspaceFull: "Este workspace já escuta {{max}} canais em rotinas. Tire um canal de uma delas antes.",

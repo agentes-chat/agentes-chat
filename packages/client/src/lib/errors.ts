@@ -279,6 +279,7 @@ const KNOWN = {
   "routine.github_commenter_not_member": "errors.said.notInWorkspace",
   "routine.webhook_paused": "errors.routine.webhookPaused",
   // In-chat triggers (ADR 0284): the form already holds most of these back, the server says them again.
+  "routine.chat_take_over": "errors.routine.chatTakeOver",
   "routine.chat_channel_not_allowed": "errors.routine.chatChannelNotAllowed",
   "routine.chat_channel_full": "errors.routine.chatChannelFull",
   "routine.chat_workspace_full": "errors.routine.chatWorkspaceFull",

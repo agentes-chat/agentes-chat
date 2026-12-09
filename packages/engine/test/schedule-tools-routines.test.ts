@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
 import {
+  addChannelMember,
   createAgent,
+  createChannel,
   createScheduleToolSource,
   createWebhookEndpoint,
   getRoutineView,
@@ -168,7 +170,16 @@ describe("schedule tools: routines", () => {
       trigger: { type: "event", event: "chat.message", channels: ["#nada"] },
     });
     expect(nowhere.isError).toBe(true);
-    expect(nowhere.content).toContain("No channel named #nada");
+    const outsider = await addMember(f.db, f.org.id, "member", "source-member");
+    const hidden = await createChannel(f.db, outsider.id, f.org.id, { name: "private-inbox", visibility: "private" });
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: hidden.id, agentId: f.agent.id });
+    const denied = await call("create_routine", {
+      prompt: "x",
+      trigger: { type: "event", event: "chat.message", channels: [hidden.name] },
+    });
+    expect(denied.isError).toBe(true);
+    expect(nowhere.content).toContain("both its agent and its creator");
+    expect(denied.content).toBe(nowhere.content);
     const unsafe = await call("create_routine", {
       prompt: "x",
       trigger: { type: "event", event: "chat.message", channels: ["general"], regex: "(a+)+" },
@@ -530,4 +541,45 @@ describe("schedule tools: routines", () => {
     expect(out.content).toContain("no person is behind this run");
     expect(await f.db.select().from(schema.routines)).toEqual([]);
   });
+});
+
+test("undo restores chat source filters and the matching watch rows", async () => {
+  f = await setup();
+  const ctx = await runContext(f);
+  const call = await tools(f, ctx);
+  const other = await createChannel(f.db, f.owner.id, f.org.id, { name: "triage" });
+  await addChannelMember(f.db, f.owner.id, f.org.id, other.id, { agentId: f.agent.id });
+  const created = await call("create_routine", {
+    prompt: "Summarize incoming reports.",
+    trigger: { type: "event", event: "chat.message", channels: ["general"] },
+  });
+  const id = (created.data?.routine as { id: string } | undefined)?.id;
+  if (!id) throw new Error(created.content);
+  const debrief = (kind: "routine.updated" | "routine.deleted") =>
+    receipts(ctx.runId).then((rows) => rows.find((r) => r.kind === kind));
+  const undo = async (kind: "routine.updated" | "routine.deleted") => {
+    const receipt = await debrief(kind);
+    if (!receipt) throw new Error("no undo receipt");
+    await undoAgentAction({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, receipt.id);
+  };
+  const sources = async () =>
+    (
+      await f.db
+        .select({ channelId: schema.routineChatWatches.channelId })
+        .from(schema.routineChatWatches)
+        .where(eq(schema.routineChatWatches.routineId, id))
+    ).map((w) => w.channelId);
+  const updated = await call("update_routine", {
+    id,
+    trigger: { type: "event", event: "chat.message", channels: ["triage"] },
+  });
+  expect(updated.isError).toBeFalsy();
+  expect(await sources()).toEqual([other.id]);
+  await undo("routine.updated");
+  expect((await routineOf(id)).eventFilter).toMatchObject({ channelIds: [f.general.id] });
+  expect(await sources()).toEqual([f.general.id]);
+  expect((await call("delete_routine", { id })).isError).toBeFalsy();
+  expect(await sources()).toEqual([]);
+  await undo("routine.deleted");
+  expect(await sources()).toEqual([f.general.id]);
 });

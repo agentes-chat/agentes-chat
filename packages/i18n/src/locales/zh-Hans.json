@@ -9579,7 +9579,7 @@
       "regexProblem": {
         "too_long": "最多 {{max}} 个字符。",
         "invalid": "这个正则表达式无效。",
-        "unsafe": "重复里再套重复，或反向引用，遇到长消息可能卡住。请不用它们来写。"
+        "unsafe": "请使用简单重复，避免嵌套、环视和反向引用。"
       },
       "mentions": "提及",
       "mentionsSearch": "搜索人和智能体",
@@ -9590,6 +9590,7 @@
       "onAgentMessages": "只在这个例程的智能体的消息上",
       "preview_other": "上周会触发 {{count}} 次。",
       "previewNeeds": "选好频道（回应还要选表情），就能看到上周会触发几次。",
+      "previewCapped": "已达到扫描上限。",
       "previewLoading": "正在统计上周的消息。"
     },
     "form": {
@@ -9712,6 +9713,7 @@
       "skipped": "未运行"
     },
     "code": {
+      "chat_sources_unavailable": "聊天来源已不可用。",
       "previous_running": "已跳过：上一次仍在运行",
       "previous_waiting": "已跳过：上一次仍在等人回复",
       "waiting_computer": "已跳过：正在等待智能体的电脑",
@@ -16929,6 +16931,7 @@
       "githubRepoInvalid": "请按 owner/name 的格式填写每个仓库（{{repo}} 不是）。",
       "githubAuthorInvalid": "{{login}} 不是 GitHub 用户名。请检查拼写。",
       "githubRepoNotAllowed": "智能体不能使用 {{repo}}。请把它加入智能体的仓库，或从这里移除。",
+      "chatTakeOver": "请先接管例程，再更改聊天触发器或投递设置。",
       "chatChannelNotAllowed": "例程只监听其智能体和创建者都在的频道，从不包括私信。",
       "chatChannelFull": "已有 {{max}} 个例程在监听这个频道。请先暂停或删除其中一个。",
       "chatWorkspaceFull": "这个工作区已在例程中监听 {{max}} 个频道。请先从其中一个移除频道。",

@@ -9848,7 +9848,7 @@
       "regexProblem": {
         "too_long": "En çok {{max}} karakter.",
         "invalid": "Bu düzenli ifade geçerli değil.",
-        "unsafe": "Tekrarın içinde tekrar ya da geriye başvuru, uzun bir mesajda takılabilir. Onsuz yaz."
+        "unsafe": "İç içe tekrar, ileri veya geri bakış ve geri başvuru olmadan basit tekrarlar kullanın."
       },
       "mentions": "Bahsediyor",
       "mentionsSearch": "Kişi ve ajan ara",
@@ -9860,6 +9860,7 @@
       "preview_one": "Geçen hafta bir kez tetiklenirdi.",
       "preview_other": "Geçen hafta {{count}} kez tetiklenirdi.",
       "previewNeeds": "Geçen hafta kaç kez tetikleneceğini görmek için kanalları, tepki için de emojileri seç.",
+      "previewCapped": "Tarama sınırına ulaşıldı.",
       "previewLoading": "Geçen haftanın mesajları sayılıyor."
     },
     "form": {
@@ -9988,6 +9989,7 @@
       "skipped": "Çalışmadı"
     },
     "code": {
+      "chat_sources_unavailable": "Sohbet kaynakları artık kullanılamıyor.",
       "previous_running": "Atlandı: önceki hâlâ çalışıyordu",
       "previous_waiting": "Atlandı: önceki hâlâ birini bekliyordu",
       "waiting_computer": "Atlandı: ajanın bilgisayarı bekleniyor",
@@ -17431,6 +17433,7 @@
       "githubRepoInvalid": "Her depoyu sahip/ad biçiminde yazın ({{repo}} öyle değil).",
       "githubAuthorInvalid": "{{login}} bir GitHub kullanıcı adı değil. Yazılışını kontrol edin.",
       "githubRepoNotAllowed": "Ajan {{repo}} deposunu kullanamaz. Ajanın depolarına ekleyin veya buradan çıkarın.",
+      "chatTakeOver": "Sohbet tetikleyicisini veya teslimatı değiştirmeden önce rutini devralın.",
       "chatChannelNotAllowed": "Bir rutin yalnızca ajanının ve onu oluşturanın birlikte olduğu kanalları dinler, asla DM değil.",
       "chatChannelFull": "{{max}} rutin bu kanalı zaten dinliyor. Önce birini duraklat ya da sil.",
       "chatWorkspaceFull": "Bu çalışma alanı rutinlerde zaten {{max}} kanal dinliyor. Önce birinden bir kanal çıkar.",

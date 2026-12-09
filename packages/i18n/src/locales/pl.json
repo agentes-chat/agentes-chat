@@ -10568,7 +10568,7 @@
       "regexProblem": {
         "too_long": "Najwyżej {{max}} znaków.",
         "invalid": "To wyrażenie regularne jest nieprawidłowe.",
-        "unsafe": "Powtórzenie w powtórzeniu albo odwołanie wstecz może utknąć na długiej wiadomości. Napisz je bez tego."
+        "unsafe": "Stosuj proste powtórzenia bez zagnieżdżeń, asercji kontekstu i odwołań wstecznych."
       },
       "mentions": "Wspomina",
       "mentionsSearch": "Szukaj osób i agentów",
@@ -10582,6 +10582,7 @@
       "preview_many": "W zeszłym tygodniu uruchomiłaby się {{count}} razy.",
       "preview_other": "W zeszłym tygodniu uruchomiłaby się {{count}} razy.",
       "previewNeeds": "Wybierz kanały, a dla reakcji emoji, żeby zobaczyć, ile razy uruchomiłaby się w zeszłym tygodniu.",
+      "previewCapped": "Osiągnięto limit wyszukiwania.",
       "previewLoading": "Liczę wiadomości z zeszłego tygodnia."
     },
     "form": {
@@ -10722,6 +10723,7 @@
       "skipped": "Nie uruchomiono"
     },
     "code": {
+      "chat_sources_unavailable": "Źródła czatu nie są już dostępne.",
       "previous_running": "Pominięto: poprzednie uruchomienie wciąż trwało",
       "previous_waiting": "Pominięto: poprzednie uruchomienie wciąż czekało na kogoś",
       "waiting_computer": "Pominięto: czeka na komputer agenta",
@@ -18710,6 +18712,7 @@
       "githubRepoInvalid": "Wpisz każde repozytorium jako właściciel/nazwa ({{repo}} nim nie jest).",
       "githubAuthorInvalid": "{{login}} to nie nazwa użytkownika GitHub. Sprawdź pisownię.",
       "githubRepoNotAllowed": "Agent nie może używać {{repo}}. Dodaj je do repozytoriów agenta albo usuń stąd.",
+      "chatTakeOver": "Przejmij procedurę przed zmianą wyzwalacza czatu lub miejsca dostarczenia.",
       "chatChannelNotAllowed": "Rutyna słucha tylko kanałów, w których są jej agent i jej twórca, nigdy DM.",
       "chatChannelFull": "{{max}} rutyn już słucha tego kanału. Najpierw wstrzymaj albo usuń jedną z nich.",
       "chatWorkspaceFull": "Ta przestrzeń robocza słucha już {{max}} kanałów w rutynach. Najpierw usuń kanał z jednej z nich.",

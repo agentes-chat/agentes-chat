@@ -93,12 +93,15 @@ import {
   type ChatEventName,
   type ChatTriggerFilter,
   chatFilterOf,
+  checkChatSources,
   checkChatTrigger,
   isChatEvent,
+  lockChatWatches,
   normalizeChatFilter,
+  readChatRoutineEvent,
   syncChatWatches,
 } from "./routine-chat";
-import { enqueueRoutineJob, queueEventRun, startGatheredRun, wakeHeldRuns } from "./routine-events";
+import { admitChatStart, enqueueRoutineJob, queueEventRun, startGatheredRun, wakeHeldRuns } from "./routine-events";
 import {
   claimRoutineRun,
   haltRoutineRuns,
@@ -135,6 +138,7 @@ import { providerFailure } from "./runs";
 import { describeWhen, parseSchedule, readSchedule, type ScheduleParse } from "./schedule";
 import { assertCanWork, closedRefusal, deletionPending, orgStanding, standingRefusal } from "./standing";
 import { alwaysAsks } from "./tools/gateway";
+import { canonicalJson } from "./tools/json-schema";
 import {
   assertMayContinuePause,
   overrideUsagePause,
@@ -1529,7 +1533,7 @@ async function requireActionApprover(db: Database, actorId: string, orgId: strin
 }
 
 /** An in-chat trigger's event and filter, from a resolved trigger or a stored routine; null for any other trigger. */
-const chatTriggerOf = (t: {
+export const chatTriggerOf = (t: {
   event: string | null;
   eventFilter: Record<string, unknown> | null;
 }): { event: ChatEventName; filter: ChatTriggerFilter } | null =>
@@ -1564,29 +1568,35 @@ export async function createRoutine(
   if (trigger.eventFilter && isGitHubPrEvent(trigger.event))
     await checkGitHubFilter(db, orgId, agent.id, githubFilterOf(trigger.eventFilter));
   const chat = chatTriggerOf(trigger);
-  if (chat) await checkChatTrigger(db, orgId, { agentId: agent.id, creatorId: actorId, filter: chat.filter });
   const hooks = input.trigger.type === "webhook" || input.trigger.type === "connector" ? hooksOf(deps) : null;
   const ownActions = ownActionsOf(input.ownActions ?? []);
   if (ownActions.length > 0) await requireActionApprover(db, actorId, orgId, agent);
   const name = input.name?.trim().slice(0, 120) || prompt.split("\n")[0]?.slice(0, 60) || "Routine";
-  const [row] = await db
-    .insert(routines)
-    .values({
-      orgId,
-      agentId: agent.id,
-      name,
-      prompt,
-      target: input.target as unknown as Record<string, unknown>,
-      ...trigger,
-      ...(input.paused ? { active: false, nextRunAt: null } : {}),
-      access: routineAccessOf(input.access),
-      report: routineReportOf(input.report),
-      ownActions,
-      createdByUserId: actorId,
-    })
-    .returning();
+  const row = await db.transaction(async (tx) => {
+    if (chat) {
+      await lockChatWatches(tx, orgId);
+      await checkChatTrigger(tx, orgId, { agentId: agent.id, creatorId: actorId, filter: chat.filter });
+    }
+    const [created] = await tx
+      .insert(routines)
+      .values({
+        orgId,
+        agentId: agent.id,
+        name,
+        prompt,
+        target: input.target as unknown as Record<string, unknown>,
+        ...trigger,
+        ...(input.paused ? { active: false, nextRunAt: null } : {}),
+        access: routineAccessOf(input.access),
+        report: routineReportOf(input.report),
+        ownActions,
+        createdByUserId: actorId,
+      })
+      .returning();
+    if (created && chat) await syncChatWatches(tx, created, chat);
+    return created;
+  });
   if (!row) throw new Error("routine insert returned nothing");
-  if (chat) await syncChatWatches(db, row, chat);
   if (input.trigger.type === "email") await syncMailWatch(deps, row, emailWatch(input.trigger));
   // A connector's provider posts its events: its address answers POST whatever a webhook trigger had chosen.
   if (hooks)
@@ -1920,13 +1930,17 @@ export async function updateRoutine(
   // An in-chat trigger hears only channels its agent and its creator read, within the limits (ADR 0284).
   const chat = chatTriggerOf({ event: event ?? null, eventFilter: eventFilter ?? null });
   const hadChat = isChatEvent(current.event);
-  if (chat && (patch.trigger !== undefined || set.agentId)) {
-    await checkChatTrigger(db, orgId, {
-      agentId,
-      creatorId: current.createdByUserId,
-      filter: chat.filter,
-      routineId: current.id,
-    });
+  if (
+    (hadChat || chat) &&
+    actorId !== current.createdByUserId &&
+    (canonicalJson(chat) !== canonicalJson(chatTriggerOf(current)) ||
+      canonicalJson(target) !== canonicalJson(targetOf(current)) ||
+      (set.report !== undefined && set.report !== current.report))
+  ) {
+    throw new ForbiddenError(
+      "Take the routine over before changing its chat trigger or delivery",
+      "routine.chat_take_over",
+    );
   }
   // A mail routine's agent must be able to read the mailbox it watches.
   const watched = await watchesOf(db, [current.id]);
@@ -1991,11 +2005,36 @@ export async function updateRoutine(
     const [view] = await views(db, [current], actorId, deps.hooks);
     return view as RoutineView;
   }
-  const [row] = await db
-    .update(routines)
-    .set({ ...set, updatedAt: new Date() })
-    .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
-    .returning();
+  const row = await db.transaction(async (tx) => {
+    await lockChatWatches(tx, orgId);
+    const [latest] = await tx
+      .select()
+      .from(routines)
+      .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
+      .for("update");
+    if (!latest || latest.deletedAt) throw new NotFoundError("Routine not found");
+    if (
+      latest.updatedAt.getTime() !== current.updatedAt.getTime() ||
+      canonicalJson(latest) !== canonicalJson(current)
+    ) {
+      throw new ConflictError("The routine changed. Reload and try again.", "action.changed_since");
+    }
+    if (chat && (patch.trigger !== undefined || set.agentId)) {
+      await checkChatTrigger(tx, orgId, {
+        agentId,
+        creatorId: current.createdByUserId,
+        filter: chat.filter,
+        routineId: current.id,
+      });
+    }
+    const [updated] = await tx
+      .update(routines)
+      .set({ ...set, updatedAt: new Date() })
+      .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
+      .returning();
+    if (updated && patch.trigger !== undefined && (chat || hadChat)) await syncChatWatches(tx, updated, chat);
+    return updated;
+  });
   if (!row) throw new NotFoundError("Routine not found");
   // What was approved ahead covered its next run at that time, for that agent: a run moved or gone (paused: a
   // one-off resumed never fires again) or another agent needs a new approval.
@@ -2017,7 +2056,6 @@ export async function updateRoutine(
         : { methods: DEFAULT_HOOK_METHODS },
     );
   if (connectorTrigger || hadConnector) await syncConnector(deps, row, connectorTrigger);
-  if (patch.trigger !== undefined && (chat || hadChat)) await syncChatWatches(db, row, chat);
   // Pausing also stops its work in progress (§6.7); resuming clears why it paused itself.
   if (patch.active === false && current.active) {
     await haltRoutineRuns(deps, orgId, row.id, { code: "paused", byUserId: actorId });
@@ -2075,10 +2113,14 @@ export async function deleteChannelRoutines(deps: RoutineDeps, actorId: string, 
 
 async function dropRoutine(deps: RoutineDeps, actorId: string, current: RoutineRow) {
   const orgId = current.orgId;
-  await deps.db
-    .update(routines)
-    .set({ active: false, nextRunAt: null, deletedAt: new Date(), updatedAt: new Date() })
-    .where(eq(routines.id, current.id));
+  await deps.db.transaction(async (tx) => {
+    await lockChatWatches(tx, orgId);
+    await tx
+      .update(routines)
+      .set({ active: false, nextRunAt: null, deletedAt: new Date(), updatedAt: new Date() })
+      .where(eq(routines.id, current.id));
+    await syncChatWatches(tx, current, null);
+  });
   await haltRoutineRuns(deps, orgId, current.id, { code: "deleted", byUserId: actorId });
   // Its widget stays, updating only when asked (ADR 0135 §4).
   if (targetOf(current).type === "widget") await widgetRoutineGone(deps, orgId, current.id);
@@ -2086,8 +2128,6 @@ async function dropRoutine(deps: RoutineDeps, actorId: string, current: RoutineR
   // A mail routine's watch (and its Composio trigger) goes with it.
   await syncMailWatch(deps, current, null);
   await syncConnector(deps, current, null);
-  // Its channels' watches free their places (ADR 0284 §Limits).
-  await syncChatWatches(deps.db, current, null);
   await recordAudit(deps.db, {
     orgId,
     actor: { type: "person", id: actorId },
@@ -2121,20 +2161,27 @@ export async function duplicateRoutine(
   await checkTarget(db, orgId, agent.id, targetOf(current), actorId);
   // An in-chat trigger's copy hears only what its new creator reads, and takes places of its own (ADR 0284).
   const chat = chatTriggerOf(current);
-  if (chat) await checkChatTrigger(db, orgId, { agentId: agent.id, creatorId: actorId, filter: chat.filter });
   const { id: _id, createdAt: _c, updatedAt: _u, lastRunAt: _l, deletedAt: _d, ...copy } = current;
-  const [row] = await db
-    .insert(routines)
-    .values({
-      ...copy,
-      name: (options.name?.trim() || `${current.name} (copy)`).slice(0, 120),
-      active: false,
-      nextRunAt: null,
-      pausedReason: null,
-      failuresInRow: 0,
-      createdByUserId: actorId,
-    })
-    .returning();
+  const row = await db.transaction(async (tx) => {
+    if (chat) {
+      await lockChatWatches(tx, orgId);
+      await checkChatTrigger(tx, orgId, { agentId: agent.id, creatorId: actorId, filter: chat.filter });
+    }
+    const [created] = await tx
+      .insert(routines)
+      .values({
+        ...copy,
+        name: (options.name?.trim() || `${current.name} (copy)`).slice(0, 120),
+        active: false,
+        nextRunAt: null,
+        pausedReason: null,
+        failuresInRow: 0,
+        createdByUserId: actorId,
+      })
+      .returning();
+    if (created && chat) await syncChatWatches(tx, created, chat);
+    return created;
+  });
   if (!row) throw new Error("routine insert returned nothing");
   // A mail routine's copy watches the same mailbox (paused: no Composio trigger until it's turned on).
   const watch = (await watchesOf(db, [current.id])).get(current.id);
@@ -2146,7 +2193,6 @@ export async function duplicateRoutine(
   // A connector routine's copy waits on the same event (paused: no webhook at the provider until it's turned on).
   const connector = await connectorOf(db, current.id);
   if (connector) await syncConnector(deps, row, connector);
-  if (chat) await syncChatWatches(db, row, chat);
   await recordAudit(db, {
     orgId,
     actor: { type: "person", id: actorId },
@@ -2523,6 +2569,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     // The emails it carried wait for the next run (§6.8), its webhook calls for their group's next call.
     if (skipped && run.event?.type === "email.received") await releaseRoutineEmails(deps, run.id);
     if (skipped && run.event?.type === WEBHOOK_EVENT) await releaseHookCalls(deps, run.id, skipped);
+    if (skipped && isChatEvent(run.event?.type)) await startGatheredRun(deps, run.routineId);
     return skipped;
   };
   const [routine] = await db.select().from(routines).where(eq(routines.id, run.routineId));
@@ -2563,6 +2610,17 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
   const target = targetOf(routine);
   const ref = { orgId: routine.orgId, routineId: routine.id, routineRunId: run.id };
 
+  const chat = run.event && isChatEvent(run.event.type);
+  if (
+    chat &&
+    run.event &&
+    !(await readChatRoutineEvent(db, run.orgId, routine.id, run.event, {
+      creatorUserId: creator,
+      agentId: agent.id,
+    }))
+  )
+    return skip("chat_sources_unavailable");
+
   if (target.type === "conversation" && target.reminder) {
     // A plain reminder: the agent's own message, mentioning the person; no run.
     const who = target.forUserId ?? creator;
@@ -2572,6 +2630,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
       .where(and(eq(schema.organizationMembers.orgId, routine.orgId), eq(schema.organizationMembers.userId, who)));
     const mention = member?.handle ? `@${member.handle} ` : "";
     const message = await db.transaction(async (tx) => {
+      const chatStartedAt = chat ? await admitChatStart(tx, routine.id) : undefined;
       const written = await insertMessageWithRuns(
         tx,
         {
@@ -2594,7 +2653,13 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
       );
       await tx
         .update(routineRuns)
-        .set({ status: "reported", code: "reminder_sent", messageId: written.message.id, finishedAt: new Date() })
+        .set({
+          status: "reported",
+          code: "reminder_sent",
+          chatStartedAt,
+          messageId: written.message.id,
+          finishedAt: new Date(),
+        })
         .where(eq(routineRuns.id, run.id));
       return written.message;
     });
@@ -2696,6 +2761,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     brief,
     body: routine.prompt,
     brain: brainOf(agent.brain),
+    chat: Boolean(chat),
   });
   // Stopped while it was being started: nothing ran.
   if (!started) return;
@@ -2805,11 +2871,29 @@ export async function takeOverRoutine(
       "routine.take_over_no_access",
     );
   }
-  const [row] = await db
-    .update(routines)
-    .set({ createdByUserId: actorId, pausedReason: null, updatedAt: new Date() })
-    .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
-    .returning();
+  const row = await db.transaction(async (tx) => {
+    await lockChatWatches(tx, orgId);
+    const [latest] = await tx
+      .select()
+      .from(routines)
+      .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
+      .for("update");
+    if (!latest || latest.deletedAt) throw new NotFoundError("Routine not found");
+    if (
+      latest.updatedAt.getTime() !== current.updatedAt.getTime() ||
+      canonicalJson(latest) !== canonicalJson(current)
+    ) {
+      throw new ConflictError("The routine changed. Reload and try again.", "action.changed_since");
+    }
+    const chat = chatTriggerOf(latest);
+    if (chat) await checkChatSources(tx, orgId, { agentId: latest.agentId, creatorId: actorId, filter: chat.filter });
+    const [updated] = await tx
+      .update(routines)
+      .set({ createdByUserId: actorId, pausedReason: null, updatedAt: new Date() })
+      .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
+      .returning();
+    return updated;
+  });
   if (!row) throw new NotFoundError("Routine not found");
   await recordAudit(db, {
     orgId,

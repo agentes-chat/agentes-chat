@@ -23935,7 +23935,7 @@
     "value": "This regular expression isn't valid."
   },
   "routines.chat.regexProblem.unsafe": {
-    "value": "A repeat inside a repeat, or a reference back, can stall on a long message. Write it without one."
+    "value": "Use simple repeats without nesting, lookarounds or backreferences."
   },
   "routines.chat.mentions": {
     "value": "Mentions"
@@ -23966,6 +23966,9 @@
   },
   "routines.chat.previewNeeds": {
     "value": "Pick its channels, and for a reaction its emojis, to see how often it would have fired last week."
+  },
+  "routines.chat.previewCapped": {
+    "value": "Scan limit reached."
   },
   "routines.chat.previewLoading": {
     "value": "Counting last week's messages."
@@ -24276,6 +24279,9 @@
   },
   "routines.outcome.skipped": {
     "value": "Didn't run"
+  },
+  "routines.code.chat_sources_unavailable": {
+    "value": "The chat sources are no longer available."
   },
   "routines.code.previous_running": {
     "value": "Skipped: the previous one was still running"
@@ -42901,6 +42907,9 @@
   },
   "errors.routine.githubRepoNotAllowed": {
     "value": "The agent can't use {{repo}}. Add it to the agent's repositories, or take it out here."
+  },
+  "errors.routine.chatTakeOver": {
+    "value": "Take the routine over before changing its chat trigger or delivery."
   },
   "errors.routine.chatChannelNotAllowed": {
     "value": "A routine listens only to channels that both its agent and its creator are in, never a DM."

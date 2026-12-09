@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { type KeyWrapper, OutboundAddressError } from "@agenteschat/adapters";
-import { and, type Database, eq, schema } from "@agenteschat/db";
+import { and, type Database, eq, schema, sql } from "@agenteschat/db";
+import { fromRoutineForChat, messageRoot } from "../authority";
 import { PermanentJobError } from "../outbox";
 import { webhookSecretOf } from "./apps";
 import { appMessageById } from "./traffic";
@@ -15,6 +16,7 @@ export interface WebhookDeliveryDeps {
 }
 
 const TIMEOUT_MS = 10_000;
+export const ROUTINE_DELIVERY_WINDOW_MS = 10 * 60_000;
 
 /**
  * Standard Webhooks headers (standardwebhooks.com): `webhook-signature` is `v1,` and the base64 HMAC-SHA256 of
@@ -54,6 +56,15 @@ export async function deliverToApp(deps: WebhookDeliveryDeps, orgId: string, app
       .update(integrationApps)
       .set({ webhookLastAt: new Date(), webhookLastError: error })
       .where(eq(integrationApps.id, appId));
+  if (fromRoutineForChat(await messageRoot(deps.db, orgId, messageId))) {
+    const until = new Date(Date.now() + ROUTINE_DELIVERY_WINDOW_MS);
+    await deps.db
+      .update(integrationApps)
+      .set({
+        routineDeliveryUntil: sql`greatest(${integrationApps.routineDeliveryUntil}, ${until.toISOString()}::timestamptz)`,
+      })
+      .where(and(eq(integrationApps.orgId, orgId), eq(integrationApps.id, appId)));
+  }
   let status: number;
   try {
     const res = await deps.fetch(app.webhookUrl, {

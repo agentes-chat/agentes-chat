@@ -19,7 +19,7 @@ import { relayedRefusal, relayedRequest } from "./requester";
 import { isRightHand } from "./right-hand";
 import { readLodiPrefs } from "./right-hand-prefs";
 import { ROUTINE_REPORT, routineReportOf } from "./routine-brief";
-import { type ChatTriggerFilter, isChatEvent } from "./routine-chat";
+import { type ChatTriggerFilter, chatChannelRefusal, isChatEvent } from "./routine-chat";
 import { HOOK_METHODS, routineHookKeys } from "./routine-hooks";
 import { vaultAction, vaultKeyOf } from "./routine-keys";
 import {
@@ -519,10 +519,7 @@ async function chatOf(ctx: ToolContext, raw: Record<string, unknown>): Promise<P
       ),
     );
   const missing = names.filter((n) => !found.some((c) => c.name.toLowerCase() === typedChannelName(n).toLowerCase()));
-  if (missing.length > 0)
-    throw new Error(
-      `No channel named ${missing.map((n) => `#${typedChannelName(n)}`).join(", ")} here (only channels: never a DM).`,
-    );
+  if (missing.length > 0) throw chatChannelRefusal();
   const handles = (v: unknown) => stringsOf(v).map((h) => h.replace(/^@/, "").toLowerCase());
   const people = handles(raw.people);
   const mentions = handles(raw.mentions);

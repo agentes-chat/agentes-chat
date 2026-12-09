@@ -74,6 +74,7 @@ import {
   refreshPlanModels,
   releaseJobs,
   type SiteIcons,
+  sweepChatReceipts,
   sweepEndedInboxes,
   sweepExpiredVoice,
   sweepFeedbackFiles,
@@ -663,6 +664,8 @@ export function startWorkers(deps: WorkerDeps) {
     const { blanked, deleted } = await sweepSupportRequests(db);
     if (blanked + deleted > 0) log.info("old support requests swept", { blanked, deleted });
   });
+
+  daily("routineChatReceipts", () => sweepChatReceipts(db));
 
   // Confidential threads past their time lose their words (ADR 0190).
   daily("confidentialPrune", async () => {

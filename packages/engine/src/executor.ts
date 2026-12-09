@@ -202,8 +202,10 @@ import {
   agentSystemParts,
   agentSystemText,
   buildRunContext,
+  ChatSourcesUnavailable,
   type ContextBlock,
   changedForSession,
+  chatSourceBlock,
   conversationText,
   getChannelCached,
   isComputerTurnBlock,
@@ -2874,12 +2876,28 @@ async function executeRunInner(
       .set({ transcript: storedTranscript(t), updatedAt: new Date(), ...worked() })
       .where(eq(agentRuns.id, run.id));
 
+  const skipChatRun = async () => {
+    const moved = await transitionRun(db, run.id, "running", "canceled");
+    if (!moved) return;
+    await closeRoutine({ status: "skipped", code: "chat_sources_unavailable" });
+    await finished("canceled");
+  };
   // What the bridge kept stays on the row until taken (`takeBridgeResult`); this copy never carries it.
   if (transcript) delete (transcript as unknown as Record<string, unknown>).bridgeEffects;
   // Resumed (its computer back, a decision, an answer): its teammates as they are after the wait.
   if (transcript) {
     const ai = { db, gateway: deps.gateway, machines: deps.machines };
     transcript.system = await teammatesNowAgain(ai, run.orgId, transcript.system);
+    const brief = run.background && triggerMessage && routineBriefOf(triggerMessage.meta);
+    if (brief) {
+      try {
+        const chat = await chatSourceBlock(db, run, brief);
+        if (chat) transcript.system.push(chat);
+      } catch (error) {
+        if (error instanceof ChatSourcesUnavailable) return skipChatRun();
+        throw error;
+      }
+    }
   }
   if (!transcript) {
     const contextDeps = deps.context;
@@ -2975,6 +2993,9 @@ async function executeRunInner(
         workspaceComputer: deps.workspaceComputer,
         voice: voiceNow,
         unseal: brainOf(agent.brain) === "model",
+      }).catch((error) => {
+        if (error instanceof ChatSourcesUnavailable) return null;
+        throw error;
       }),
       contextDeps && !appRun
         ? // A person's own message already names who is behind the run: no read for it. A routine's brief names its
@@ -3023,6 +3044,7 @@ async function executeRunInner(
         : Promise.resolve({ text: "", pageIds: [] as string[], held: false }),
       rulesForRun(db, run, agent).catch(() => ({ text: "", itemIds: [] as string[] })),
     ]);
+    if (!context) return skipChatRun();
     prof.part("build");
     if (judging) {
       await judging;

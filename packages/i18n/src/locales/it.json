@@ -10260,7 +10260,7 @@
       "regexProblem": {
         "too_long": "Al massimo {{max}} caratteri.",
         "invalid": "Questa espressione regolare non è valida.",
-        "unsafe": "Una ripetizione dentro un'altra, o un riferimento all'indietro, può bloccarsi su un messaggio lungo. Scrivila senza."
+        "unsafe": "Usa ripetizioni semplici, senza annidamenti, lookaround o riferimenti all'indietro."
       },
       "mentions": "Menziona",
       "mentionsSearch": "Cerca persone e agenti",
@@ -10273,6 +10273,7 @@
       "preview_many": "Sarebbe scattata {{count}} volte la settimana scorsa.",
       "preview_other": "Sarebbe scattata {{count}} volte la settimana scorsa.",
       "previewNeeds": "Scegli i canali, e per una reazione le emoji, per vedere quante volte sarebbe scattata la settimana scorsa.",
+      "previewCapped": "Limite di ricerca raggiunto.",
       "previewLoading": "Conto i messaggi della settimana scorsa."
     },
     "form": {
@@ -10407,6 +10408,7 @@
       "skipped": "Non eseguita"
     },
     "code": {
+      "chat_sources_unavailable": "Le fonti della chat non sono più disponibili.",
       "previous_running": "Saltata: la precedente era ancora in esecuzione",
       "previous_waiting": "Saltata: la precedente aspettava ancora qualcuno",
       "waiting_computer": "Saltata: in attesa del computer dell'agente",
@@ -18122,6 +18124,7 @@
       "githubRepoInvalid": "Scrivi ogni repository come proprietario/nome ({{repo}} non lo è).",
       "githubAuthorInvalid": "{{login}} non è un nome utente GitHub. Controlla come è scritto.",
       "githubRepoNotAllowed": "L'agente non può usare {{repo}}. Aggiungilo ai repository dell'agente o toglilo da qui.",
+      "chatTakeOver": "Prendi in carico la routine prima di cambiare l'attivazione in chat o la consegna.",
       "chatChannelNotAllowed": "Una routine ascolta solo i canali in cui ci sono il suo agente e chi l'ha creata, mai un DM.",
       "chatChannelFull": "{{max}} routine ascoltano già quel canale. Metti in pausa o elimina prima una di esse.",
       "chatWorkspaceFull": "Questo workspace ascolta già {{max}} canali nelle routine. Togli prima un canale da una di esse.",

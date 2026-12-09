@@ -10754,7 +10754,7 @@ export const en = {
       regexProblem: {
         too_long: "Keep it to {{max}} characters.",
         invalid: "This regular expression isn't valid.",
-        unsafe: "A repeat inside a repeat, or a reference back, can stall on a long message. Write it without one.",
+        unsafe: "Use simple repeats without nesting, lookarounds or backreferences.",
       },
       mentions: "Mentions",
       mentionsSearch: "Search people and agents",
@@ -10766,6 +10766,7 @@ export const en = {
       preview_one: "Would have fired once last week.",
       preview_other: "Would have fired {{count}} times last week.",
       previewNeeds: "Pick its channels, and for a reaction its emojis, to see how often it would have fired last week.",
+      previewCapped: "Scan limit reached.",
       previewLoading: "Counting last week's messages.",
     },
     form: {
@@ -10891,6 +10892,7 @@ export const en = {
       skipped: "Didn't run",
     },
     code: {
+      chat_sources_unavailable: "The chat sources are no longer available.",
       previous_running: "Skipped: the previous one was still running",
       previous_waiting: "Skipped: the previous one was still waiting for someone",
       waiting_computer: "Skipped: waiting for the agent's computer",
@@ -18443,6 +18445,7 @@ export const en = {
       githubRepoInvalid: "Write each repository as owner/name ({{repo}} isn't one).",
       githubAuthorInvalid: "{{login}} isn't a GitHub username. Check how it's written.",
       githubRepoNotAllowed: "The agent can't use {{repo}}. Add it to the agent's repositories, or take it out here.",
+      chatTakeOver: "Take the routine over before changing its chat trigger or delivery.",
       chatChannelNotAllowed:
         "A routine listens only to channels that both its agent and its creator are in, never a DM.",
       chatChannelFull: "{{max}} routines already listen to that channel. Pause or delete one of them first.",

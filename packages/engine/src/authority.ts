@@ -58,8 +58,12 @@ export type MessageRoot =
   /** `backgroundRunId`: the routine's run that handed it off (the notice's `refs.runId`). */
   | { kind: "routine_report"; backgroundRunId: string | null }
   /** An integration app's message (ADR 0251): nobody is behind it, whoever writes into the run later. */
-  | { kind: "app"; appId: string }
+  | { kind: "app"; appId: string; chatRoutineRelay?: true }
   | { kind: "agent" };
+
+/** Whether a root is excluded from in-chat routine triggers (ADR 0284). App authority stays unchanged. */
+export const fromRoutineForChat = (root: MessageRoot) =>
+  root.kind === "routine" || root.kind === "routine_report" || (root.kind === "app" && root.chatRoutineRelay === true);
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -143,7 +147,9 @@ async function walkRoot(db: Executor, orgId: string, messageId: string, walked: 
     if (!m) return null;
     if (m.authorType === "app") {
       const appId = (m.meta.app as { id?: unknown } | undefined)?.id;
-      return typeof appId === "string" ? { kind: "app", appId } : { kind: "agent" };
+      return typeof appId === "string"
+        ? { kind: "app", appId, ...(m.meta.chatRoutineRelay === true ? { chatRoutineRelay: true as const } : {}) }
+        : { kind: "agent" };
     }
     if (m.authorType === "person") {
       // A routine's brief is written by its creator, but nobody is behind the work it starts.

@@ -9580,7 +9580,7 @@
       "regexProblem": {
         "too_long": "Paling banyak {{max}} karakter.",
         "invalid": "Ekspresi reguler ini tidak valid.",
-        "unsafe": "Pengulangan di dalam pengulangan, atau rujukan balik, bisa macet pada pesan panjang. Tulis tanpa itu."
+        "unsafe": "Gunakan pengulangan sederhana tanpa pengulangan bertingkat, lookaround, atau referensi balik."
       },
       "mentions": "Menyebut",
       "mentionsSearch": "Cari orang dan agen",
@@ -9591,6 +9591,7 @@
       "onAgentMessages": "Hanya pada pesan agen rutinitas ini",
       "preview_other": "Akan terpicu {{count}} kali minggu lalu.",
       "previewNeeds": "Pilih kanalnya, dan untuk reaksi emojinya, untuk melihat berapa kali akan terpicu minggu lalu.",
+      "previewCapped": "Batas pemindaian tercapai.",
       "previewLoading": "Menghitung pesan minggu lalu."
     },
     "form": {
@@ -9713,6 +9714,7 @@
       "skipped": "Tidak jalan"
     },
     "code": {
+      "chat_sources_unavailable": "Sumber chat tidak lagi tersedia.",
       "previous_running": "Dilewati: yang sebelumnya masih berjalan",
       "previous_waiting": "Dilewati: yang sebelumnya masih menunggu seseorang",
       "waiting_computer": "Dilewati: menunggu komputer agen",
@@ -16920,6 +16922,7 @@
       "githubRepoInvalid": "Tulis setiap repositori sebagai pemilik/nama ({{repo}} bukan).",
       "githubAuthorInvalid": "{{login}} bukan nama pengguna GitHub. Periksa penulisannya.",
       "githubRepoNotAllowed": "Agen tidak boleh memakai {{repo}}. Tambahkan ke repositori agen, atau hapus dari sini.",
+      "chatTakeOver": "Ambil alih rutinitas sebelum mengubah pemicu chat atau tujuan laporannya.",
       "chatChannelNotAllowed": "Rutinitas hanya mendengarkan kanal tempat agennya dan pembuatnya sama-sama ada, tidak pernah DM.",
       "chatChannelFull": "{{max}} rutinitas sudah mendengarkan kanal itu. Jeda atau hapus salah satunya dulu.",
       "chatWorkspaceFull": "Ruang kerja ini sudah mendengarkan {{max}} kanal dalam rutinitas. Keluarkan satu kanal dari salah satunya dulu.",

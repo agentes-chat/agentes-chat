@@ -9,19 +9,29 @@ import {
   type ChatMatchInput,
   type ChatTriggerFilter,
   chatMatches,
+  chatRoutineEventText,
   createAgent,
   createChannel,
   createRoutine,
   DEFAULT_CHAT_FILTER,
+  deleteChannel,
   deleteRoutine,
+  executeRoutineRun,
+  executeRun,
   handleChatEvent,
   insertMessage,
   mergeChatEvents,
   normalizeChatFilter,
   previewChatTrigger,
+  type RoutinePatch,
+  readChatRoutineEvent,
   regexRefusal,
+  removeReaction,
+  takeOverRoutine,
   updateRoutine,
 } from "../src";
+import { chatSourceBlock } from "../src/context";
+import { routineBriefOf } from "../src/routine-brief";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { routineDeps } from "./routine-fixtures";
 
@@ -81,6 +91,8 @@ describe("regexRefusal", () => {
     expect(codeOf("a".repeat(201))).toBe("routine.chat_regex_too_long");
     expect(codeOf("[")).toBe("routine.chat_regex_invalid");
     expect(codeOf("^ok")).toBeNull();
+    expect(codeOf("deploy(?= now)")).toBe("routine.chat_regex_unsafe");
+    expect(codeOf("x{101}")).toBe("routine.chat_regex_unsafe");
   });
 });
 
@@ -162,14 +174,16 @@ describe("chatMatches", () => {
   });
 });
 
-test("a burst keeps its newest 10 events and the hour's wait", () => {
-  let event: Record<string, unknown> = { type: "chat.message", summary: "m0", retryAt: "later" };
-  for (let i = 1; i < 15; i++) event = mergeChatEvents(event, { type: "chat.message", summary: `m${i}` });
-  expect((event.events as { summary: string }[]).map((e) => e.summary)).toEqual(
-    Array.from({ length: 10 }, (_, i) => `m${i + 5}`),
-  );
+test("a burst keeps the newest ten source references", () => {
+  const ref = (i: number) => ({
+    type: "chat.message",
+    messageId: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+  });
+  let event: Record<string, unknown> = ref(0);
+  for (let i = 1; i < 15; i++) event = mergeChatEvents(event, ref(i));
+  expect(event.events).toHaveLength(10);
   expect(event.extra).toBe(5);
-  expect(event.retryAt).toBe("later");
+  expect((event.events as { messageId: string }[]).at(-1)?.messageId).toBe(ref(14).messageId);
 });
 
 /** A chat routine of `@dev` that reports to its creator's DM. */
@@ -244,7 +258,10 @@ describe("firing", () => {
     expect(await drain()).toBe(1);
     const [run] = await runsOf(routine.id);
     expect(run?.trigger).toBe("event");
-    expect(run?.event).toMatchObject({ type: "chat.message", messageId: posted.id, channel: { name: "general" } });
+    expect(run?.event).toMatchObject({ type: "chat.message", messageId: posted.id });
+    expect(JSON.stringify(run?.event)).not.toContain(posted.body);
+    const current = await readChatRoutineEvent(f.db, f.org.id, routine.id, run?.event ?? {});
+    expect(current?.events).toMatchObject([{ text: posted.body, channel: { name: "general" } }]);
     // The same message never fires it twice.
     await f.db.insert(schema.outbox).values({
       orgId: f.org.id,
@@ -385,27 +402,77 @@ describe("limits", () => {
     expect(await chatRoutine("chat.message", {})).toBeTruthy();
   });
 
-  test("60 runs an hour: past it the next run waits for the hour", async () => {
+  test("counts starts under the lock, even if their rows were queued more than an hour ago", async () => {
     f = await setup();
     const routine = await chatRoutine("chat.message", {});
-    const at = new Date(Date.now() - 30 * 60_000);
+    await say("Um evento que pode começar agora", { person: f.owner.id });
+    expect(await drain()).toBe(1);
+    const [pending] = await runsOf(routine.id);
+    if (!pending) throw new Error("no run");
+    const now = Date.now();
     await f.db.insert(schema.routineRuns).values(
       Array.from({ length: CHAT_LIMITS.runsPerHour }, (_, i) => ({
         orgId: f.org.id,
         routineId: routine.id,
-        at: new Date(at.getTime() + i * 1000),
-        createdAt: new Date(at.getTime() + i * 1000),
+        at: new Date(now - 7_200_000 + i),
+        createdAt: new Date(now - 7_200_000 + i),
+        chatStartedAt: new Date(now - 1_800_000 + i),
         trigger: "event",
         status: "reported",
         finishedAt: new Date(),
       })),
     );
-    await say("mais um", { person: f.owner.id });
-    expect(await drain()).toBe(1);
-    expect(await runsOf(routine.id)).toHaveLength(CHAT_LIMITS.runsPerHour + 1);
-    // Its job waits until an hour after the oldest of the hour's runs.
-    const [job] = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "routine.run"));
-    expect(job?.nextAttemptAt.getTime()).toBeGreaterThan(Date.now() + 20 * 60_000);
+    await expect(executeRoutineRun(routineDeps(f), pending.id)).rejects.toMatchObject({ handback: true });
+    expect((await runsOf(routine.id)).at(-1)).toMatchObject({ id: pending.id, agentRunId: null, status: "queued" });
+    await f.db
+      .update(schema.routineRuns)
+      .set({ chatStartedAt: new Date(now - 3_600_001) })
+      .where(eq(schema.routineRuns.routineId, routine.id));
+    await executeRoutineRun(routineDeps(f), pending.id);
+    expect((await runsOf(routine.id)).at(-1)).toMatchObject({
+      id: pending.id,
+      status: "started",
+      chatStartedAt: expect.any(Date),
+    });
+  });
+
+  test("a burst keeps receipts for discarded events without growing the run JSON", async () => {
+    f = await setup();
+    const routine = await chatRoutine("chat.message", {});
+    const first = await say("first event", { person: f.owner.id });
+    for (let i = 0; i < 12; i++) await say(`event ${i}`, { person: f.owner.id });
+    expect(await drain()).toBe(13);
+    const [run] = await runsOf(routine.id);
+    expect(run?.event?.events).toHaveLength(10);
+    expect(run?.event?.extra).toBe(3);
+    expect(run?.event).not.toHaveProperty("dedupeKeys");
+    expect(await handleChatEvent(f.db, f.org.id, { kind: "message", messageId: first.id })).toBe(0);
+  });
+
+  test("concurrent edits compete for one remaining watch, and deletion releases it", async () => {
+    f = await setup();
+    const extra = await createChannel(f.db, f.owner.id, f.org.id, { name: "other-source" });
+    await addChannelMember(f.db, f.owner.id, f.org.id, extra.id, { agentId: f.agent.id });
+    for (let i = 0; i < CHAT_LIMITS.perChannel - 1; i++) await chatRoutine("chat.message", { channelIds: [extra.id] });
+    const first = await chatRoutine("chat.message", {});
+    const second = await chatRoutine("chat.message", {});
+    const changed = await Promise.allSettled(
+      [first, second].map(({ id }) =>
+        updateRoutine(routineDeps(f), f.owner.id, f.org.id, id, {
+          trigger: { type: "event", event: "chat.message", chat: { channelIds: [extra.id] } },
+        }),
+      ),
+    );
+    expect(changed.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(changed.filter((result) => result.status === "rejected")).toMatchObject([
+      { reason: { code: "routine.chat_channel_full" } },
+    ]);
+    await deleteChannel(routineDeps(f), f.owner.id, f.org.id, extra.id, extra.name);
+    const left = await f.db
+      .select()
+      .from(schema.routineChatWatches)
+      .where(eq(schema.routineChatWatches.channelId, extra.id));
+    expect(left).toEqual([]);
   });
 });
 
@@ -445,4 +512,181 @@ describe("preview", () => {
       }),
     ).rejects.toThrow();
   });
+});
+
+test("re-reads retained sources and skips a queued run after the agent leaves", async () => {
+  f = await setup();
+  const routine = await chatRoutine("chat.message", {});
+  const visible = await say("still visible", { person: f.owner.id });
+  const sealed = await say("sealed after queueing", { person: f.owner.id });
+  const deleted = await say("deleted after queueing", { person: f.owner.id });
+  expect(await drain()).toBe(3);
+  const [run] = await runsOf(routine.id);
+  if (!run?.event) throw new Error("no event");
+  await f.db
+    .insert(schema.confidentialThreads)
+    .values({ orgId: f.org.id, channelId: f.general.id, rootMessageId: sealed.id });
+  await f.db.update(schema.messages).set({ deletedAt: new Date() }).where(eq(schema.messages.id, deleted.id));
+  const data = await readChatRoutineEvent(f.db, f.org.id, routine.id, run.event);
+  expect(data?.events.map((e) => e.messageId)).toEqual([visible.id]);
+  expect(data?.omitted).toBe(2);
+  await f.db
+    .delete(schema.channelMembers)
+    .where(and(eq(schema.channelMembers.channelId, f.general.id), eq(schema.channelMembers.agentId, f.agent.id)));
+  await executeRoutineRun(routineDeps(f), run.id);
+  expect((await runsOf(routine.id))[0]).toMatchObject({
+    status: "skipped",
+    code: "chat_sources_unavailable",
+    agentRunId: null,
+  });
+});
+
+test("rechecks after the routine has queued the agent run and before its model is called", async () => {
+  f = await setup();
+  const routine = await chatRoutine("chat.message", {});
+  const posted = await say("only in this event", { person: f.owner.id });
+  expect(await drain()).toBe(1);
+  const [run] = await runsOf(routine.id);
+  if (!run) throw new Error("no routine run");
+  await executeRoutineRun(routineDeps(f), run.id);
+  const [started] = await runsOf(routine.id);
+  if (!started?.agentRunId) throw new Error("no agent run");
+  const [agentRun] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, started.agentRunId));
+  const [briefMessage] = await f.db
+    .select()
+    .from(schema.messages)
+    .where(eq(schema.messages.id, agentRun?.triggerMessageId ?? ""));
+  const brief = briefMessage && routineBriefOf(briefMessage.meta);
+  if (!agentRun || !brief) throw new Error("no brief");
+  expect((await chatSourceBlock(f.db, agentRun, brief))?.text).toContain(posted.body);
+  await f.db.update(schema.messages).set({ deletedAt: new Date() }).where(eq(schema.messages.id, posted.id));
+  await executeRun(f.jobDeps, agentRun.id, { finalAttempt: true });
+  expect((await runsOf(routine.id))[0]).toMatchObject({ status: "skipped", code: "chat_sources_unavailable" });
+});
+
+test("a manager must take over to redirect a report and cannot take over without seeing the source", async () => {
+  f = await setup();
+  const privateChannel = await createChannel(f.db, f.owner.id, f.org.id, {
+    name: "private-source",
+    visibility: "private",
+  });
+  await addChannelMember(f.db, f.owner.id, f.org.id, privateChannel.id, { agentId: f.agent.id });
+  const routine = await chatRoutine("chat.message", { channelIds: [privateChannel.id] });
+  const manager = await addMember(f.db, f.org.id, "admin", "editor");
+  const patches: RoutinePatch[] = [
+    { target: { type: "channel", channelId: f.general.id } },
+    { report: "always" },
+    { trigger: { type: "event", event: "chat.message", chat: { channelIds: [f.general.id] } } },
+  ];
+  for (const patch of patches) {
+    await expect(updateRoutine(routineDeps(f), manager.id, f.org.id, routine.id, patch)).rejects.toMatchObject({
+      code: "routine.chat_take_over",
+    });
+  }
+  try {
+    await takeOverRoutine(routineDeps(f), manager.id, f.org.id, routine.id);
+    throw new Error("takeover succeeded");
+  } catch (error) {
+    expect(error).toMatchObject({ code: "routine.chat_channel_not_allowed" });
+    expect(JSON.stringify(error)).not.toContain(privateChannel.name);
+  }
+});
+
+test("an old watch row cannot queue a removed channel's event", async () => {
+  f = await setup();
+  const routine = await chatRoutine("chat.message", {});
+  await f.db
+    .update(schema.routines)
+    .set({ eventFilter: { channelIds: [] } })
+    .where(eq(schema.routines.id, routine.id));
+  await say("out of scope", { person: f.owner.id });
+  expect(await drain()).toBe(0);
+});
+
+test("a removed reaction's job does not match its replacement insertion", async () => {
+  f = await setup();
+  const routine = await chatRoutine("chat.reaction", { emojis: ["🚀"] });
+  const posted = await say("launch", { person: f.owner.id });
+  await addReaction(f.db, f.owner.id, f.org.id, posted.id, "🚀");
+  expect(await drain()).toBe(1);
+  await removeReaction(f.db, f.owner.id, f.org.id, posted.id, "🚀");
+  await addReaction(f.db, f.owner.id, f.org.id, posted.id, "🚀");
+  await removeReaction(f.db, f.owner.id, f.org.id, posted.id, "🚀");
+  await addReaction(f.db, f.owner.id, f.org.id, posted.id, "🚀");
+  expect(await drain()).toBe(1);
+  const [run] = await runsOf(routine.id);
+  const fresh = await readChatRoutineEvent(f.db, f.org.id, routine.id, run?.event ?? {});
+  expect(fresh?.events).toHaveLength(1);
+  expect(fresh?.omitted).toBe(1);
+});
+
+test("preview refuses a readable channel without the agent and matches an agent reaction's run", async () => {
+  f = await setup();
+  const atlas = await otherAgent();
+  const posted = await say("launch", { person: f.owner.id });
+  const [background] = await f.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: f.org.id,
+      agentId: atlas.id,
+      channelId: f.general.id,
+      threadRootId: posted.id,
+      triggerMessageId: posted.id,
+      trigger: "mention",
+      hop: 0,
+      background: true,
+    })
+    .returning();
+  if (!background) throw new Error("no background run");
+  await addAgentReaction(
+    f.db,
+    { orgId: f.org.id, agentId: atlas.id, messageId: posted.id, reaction: "🚀" },
+    undefined,
+    { runId: background.id },
+  );
+  const preview = (channelId: string) =>
+    previewChatTrigger(f.db, f.owner.id, f.org.id, {
+      agentId: f.agent.id,
+      event: "chat.reaction",
+      filter: { channelIds: [channelId], authors: "agent", emojis: ["🚀"] },
+    });
+  expect(await preview(f.general.id)).toEqual({ count: 0, scanned: 1, truncated: false });
+  const noAgent = await createChannel(f.db, f.owner.id, f.org.id, { name: "no-agent" });
+  await expect(preview(noAgent.id)).rejects.toMatchObject({ code: "routine.chat_channel_not_allowed" });
+});
+
+test("the prompt keeps its newest event and says how many it omitted", async () => {
+  f = await setup();
+  const routine = await chatRoutine("chat.message", {});
+  for (let i = 0; i < 3; i++) {
+    const m = await say(`source-${i}`, { person: f.owner.id });
+    await f.db
+      .update(schema.messages)
+      .set({ body: `source-${i} ${'"'.repeat(3_000)}` })
+      .where(eq(schema.messages.id, m.id));
+    await drain();
+  }
+  const [run] = await runsOf(routine.id);
+  const data = await readChatRoutineEvent(f.db, f.org.id, routine.id, run?.event ?? {});
+  if (!data) throw new Error("no source");
+  const text = chatRoutineEventText(data);
+  expect(text).toContain("source-2");
+  expect(text).not.toContain("source-0");
+  expect(text).toContain('"omitted": 2');
+  expect(text).not.toContain("more characters cut");
+});
+
+test("preview and live matching use the same Unicode case folding", async () => {
+  f = await setup();
+  const chat = { channelIds: [f.general.id], regex: "^k$" };
+  await chatRoutine("chat.message", chat);
+  await say("K", { person: f.owner.id });
+  expect(
+    await previewChatTrigger(f.db, f.owner.id, f.org.id, {
+      agentId: f.agent.id,
+      event: "chat.message",
+      filter: chat,
+    }),
+  ).toMatchObject({ count: 1 });
+  expect(await drain()).toBe(1);
 });

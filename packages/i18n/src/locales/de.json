@@ -9907,7 +9907,7 @@
       "regexProblem": {
         "too_long": "Höchstens {{max}} Zeichen.",
         "invalid": "Dieser reguläre Ausdruck ist ungültig.",
-        "unsafe": "Eine Wiederholung in einer Wiederholung oder ein Rückverweis kann bei einer langen Nachricht hängen bleiben. Schreib ihn ohne."
+        "unsafe": "Einfache Wiederholungen verwenden, ohne Verschachtelung, Lookarounds oder Rückverweise."
       },
       "mentions": "Erwähnt",
       "mentionsSearch": "Personen und Agenten suchen",
@@ -9919,6 +9919,7 @@
       "preview_one": "Wäre letzte Woche einmal ausgelöst worden.",
       "preview_other": "Wäre letzte Woche {{count}}-mal ausgelöst worden.",
       "previewNeeds": "Wähle die Kanäle und bei einer Reaktion die Emojis, um zu sehen, wie oft sie letzte Woche ausgelöst worden wäre.",
+      "previewCapped": "Suchlimit erreicht.",
       "previewLoading": "Nachrichten der letzten Woche werden gezählt."
     },
     "form": {
@@ -10047,6 +10048,7 @@
       "skipped": "Nicht gelaufen"
     },
     "code": {
+      "chat_sources_unavailable": "Die Chat-Quellen sind nicht mehr verfügbar.",
       "previous_running": "Übersprungen: Die vorherige lief noch",
       "previous_waiting": "Übersprungen: Die vorherige wartete noch auf jemanden",
       "waiting_computer": "Übersprungen: wartet auf den Computer des Agenten",
@@ -17511,6 +17513,7 @@
       "githubRepoInvalid": "Schreib jedes Repository als inhaber/name ({{repo}} ist keins).",
       "githubAuthorInvalid": "{{login}} ist kein GitHub-Benutzername. Prüf die Schreibweise.",
       "githubRepoNotAllowed": "Der Agent darf {{repo}} nicht nutzen. Füg es zu den Repositorys des Agenten hinzu oder nimm es hier heraus.",
+      "chatTakeOver": "Übernimm die Routine, bevor du ihren Chat-Auslöser oder die Zustellung änderst.",
       "chatChannelNotAllowed": "Eine Routine hört nur Kanäle, in denen ihr Agent und wer sie erstellt hat sind, nie eine DM.",
       "chatChannelFull": "{{max}} Routinen hören diesen Kanal schon. Pausiere oder lösche zuerst eine davon.",
       "chatWorkspaceFull": "Dieser Workspace hört schon {{max}} Kanäle in Routinen. Nimm zuerst einen Kanal aus einer heraus.",

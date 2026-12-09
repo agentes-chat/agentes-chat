@@ -33,6 +33,7 @@ export const integrationApps = pgTable(
     webhookWrappedDataKey: text(),
     webhookKekId: text(),
     /** The last delivery's outcome, for the settings page. */
+    routineDeliveryUntil: timestamp({ withTimezone: true }),
     webhookLastAt: timestamp({ withTimezone: true }),
     webhookLastError: text(),
     createdByUserId: text().references(() => users.id, { onDelete: "set null" }),

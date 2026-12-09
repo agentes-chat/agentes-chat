@@ -9948,7 +9948,7 @@
       "regexProblem": {
         "too_long": "Hoogstens {{max}} tekens.",
         "invalid": "Deze reguliere expressie is niet geldig.",
-        "unsafe": "Een herhaling binnen een herhaling, of een terugverwijzing, kan vastlopen op een lang bericht. Schrijf hem zonder."
+        "unsafe": "Gebruik eenvoudige herhalingen zonder nesting, lookarounds of terugverwijzingen."
       },
       "mentions": "Noemt",
       "mentionsSearch": "Mensen en agents zoeken",
@@ -9960,6 +9960,7 @@
       "preview_one": "Zou vorige week één keer zijn afgegaan.",
       "preview_other": "Zou vorige week {{count}} keer zijn afgegaan.",
       "previewNeeds": "Kies de kanalen, en voor een reactie de emoji's, om te zien hoe vaak hij vorige week zou zijn afgegaan.",
+      "previewCapped": "Zoeklimiet bereikt.",
       "previewLoading": "Berichten van vorige week tellen."
     },
     "form": {
@@ -10088,6 +10089,7 @@
       "skipped": "Niet gedraaid"
     },
     "code": {
+      "chat_sources_unavailable": "De chatbronnen zijn niet meer beschikbaar.",
       "previous_running": "Overgeslagen: de vorige draaide nog",
       "previous_waiting": "Overgeslagen: de vorige wachtte nog op iemand",
       "waiting_computer": "Overgeslagen: wacht op de computer van de agent",
@@ -17576,6 +17578,7 @@
       "githubRepoInvalid": "Schrijf elke repository als eigenaar/naam ({{repo}} is er geen).",
       "githubAuthorInvalid": "{{login}} is geen GitHub-gebruikersnaam. Controleer hoe het geschreven is.",
       "githubRepoNotAllowed": "De agent mag {{repo}} niet gebruiken. Voeg het toe aan de repository's van de agent, of haal het hier weg.",
+      "chatTakeOver": "Neem de routine over voordat je de chattrigger of bezorging wijzigt.",
       "chatChannelNotAllowed": "Een routine luistert alleen naar kanalen waarin zijn agent en wie hem maakte zitten, nooit een DM.",
       "chatChannelFull": "{{max}} routines luisteren al naar dat kanaal. Pauzeer of verwijder er eerst een.",
       "chatWorkspaceFull": "Deze workspace luistert al naar {{max}} kanalen in routines. Haal eerst een kanaal uit een ervan.",

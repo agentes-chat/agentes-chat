@@ -1,5 +1,6 @@
 import type { ChatRoutineFilter, RoutineEvent } from "@agenteschat/client";
 import { useChannels, useChatPreview } from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import {
   CHAT_AUTHOR_KINDS,
   CHAT_LIMITS,
@@ -217,8 +218,15 @@ export function ChatFilterFields({
         {!asked
           ? t("routines.chat.previewNeeds")
           : preview.data
-            ? t("routines.chat.preview", { count: preview.data.count })
-            : t("routines.chat.previewLoading")}
+            ? [
+                t("routines.chat.preview", { count: preview.data.count }),
+                preview.data.truncated ? t("routines.chat.previewCapped") : null,
+              ]
+                .filter(Boolean)
+                .join(" ")
+            : preview.error
+              ? errorText(t, preview.error)
+              : t("routines.chat.previewLoading")}
       </GroupedFooter>
     </>
   );

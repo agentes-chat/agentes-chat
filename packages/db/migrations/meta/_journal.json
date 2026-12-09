@@ -2857,6 +2857,13 @@
       "when": 1796788414146,
       "tag": "0412_routine_chat_watches",
       "breakpoints": true
+    },
+    {
+      "idx": 413,
+      "version": "7",
+      "when": 1796791853078,
+      "tag": "0413_routine_chat_event_safety",
+      "breakpoints": true
     }
   ]
 }
