@@ -1,6 +1,8 @@
 import { retryInSeconds } from "@agenteschat/adapters";
+import { referralsLinkSecret } from "@agenteschat/config";
 import {
   APP_SCOPES,
+  type AppsServices,
   appPrincipal,
   appsUrls,
   authenticateAppBearer,
@@ -25,7 +27,10 @@ import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { requestLimitIp } from "../http/client-ip";
-import type { AppDeps } from "./app/context";
+import { endpointNet } from "./app/agents";
+import { type AppDeps, hookConfig, keyTester, routineConnectorDeps } from "./app/context";
+import { skillDepsOf } from "./app/skills";
+import { vaultDepsOf } from "./app/vault";
 
 /**
  * agentes.chat as a remote MCP server for AI apps (ADR 0119): the discovery documents, this server's own OAuth 2.1
@@ -268,9 +273,64 @@ function mcpHandler(deps: AppDeps, version: string) {
       wakeWorkers: deps.wakeWorkers,
       report: (error, context) => deps.log?.error("mcp tool failed", { ...context, error }),
       onRefused: (error) => deps.log?.warn("mcp request refused", { error }),
+      services: appsServices(deps),
     },
     { version, maxBodyBytes: MCP_MAX_BODY },
   );
+}
+
+/** What the area tools reach beyond the database: what each app route passes the engine, built the same way. */
+function appsServices(deps: AppDeps): AppsServices {
+  const { db, config, adapters, extras } = deps;
+  const pubsub = adapters.pubsub;
+  const keyWrappers = [adapters.keyWrapper, ...adapters.legacyKeyWrappers];
+  const hub = extras?.sandbox?.machines?.hub ?? null;
+  const needs = <T>(value: T | undefined | null, what: string): T => {
+    if (!value) throw new Error(`${what} is not configured on this server`);
+    return value;
+  };
+  const referrals = referralsLinkSecret(config);
+  return {
+    secret: config.AGENTES_SECRET,
+    emailDelivers: adapters.email.delivers === true,
+    hostComputer: Boolean(config.HOST_COMPUTER_TOKEN),
+    routines: {
+      db,
+      pubsub,
+      context: extras?.context,
+      mail: adapters.mail,
+      hooks: hookConfig(config),
+      connectors: routineConnectorDeps(deps),
+    },
+    issueDeletion: { db, pubsub, hub, mail: adapters.mail },
+    search: { db, search: adapters.search, gateway: { embed: extras?.embed ?? (async () => null) } },
+    wiki: {
+      db,
+      pubsub,
+      search: { db, search: adapters.search, gateway: { embed: extras?.embed ?? (async () => null) } },
+    },
+    skills: () => skillDepsOf(deps),
+    artifacts: () => needs(extras?.artifacts, "artifacts"),
+    liveDeps: () => needs(extras?.liveDeps, "live files"),
+    live: () => needs(extras?.live, "live files"),
+    storage: () => needs(extras?.storage, "storage"),
+    hub,
+    vault: vaultDepsOf(deps),
+    databases: { db, keyWrappers, databases: adapters.databases, resolveHost: extras?.resolveHost },
+    proxies: { db, keyWrappers, pubsub, hub: hub ?? undefined, resolveHost: extras?.resolveHost },
+    platformBlobs: adapters.platformBlobs,
+    keyWrapper: adapters.keyWrapper,
+    keyWrappers,
+    keyCheck: async (userId) => {
+      const gateway = await keyTester(deps, userId);
+      return { fetch: extras?.http, net: endpointNet(deps), verify: gateway?.verifyKey, gateway };
+    },
+    billing:
+      config.BILLING_URL && config.BILLING_LINK_SECRET
+        ? { secret: config.BILLING_LINK_SECRET, baseUrl: config.BILLING_URL }
+        : null,
+    referrals: config.REFERRALS_URL && referrals ? { secret: referrals, baseUrl: config.REFERRALS_URL } : null,
+  };
 }
 
 /** `/api/oauth/*`: authorize, token, register, revoke. Errors are always OAuth JSON, never an HTML 500. */

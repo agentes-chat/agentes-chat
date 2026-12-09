@@ -1,3 +1,4 @@
+export * from "./areas";
 export * from "./clients";
 export * from "./first-agents-tool";
 export * from "./grants";
@@ -7,3 +8,4 @@ export * from "./revoke";
 export * from "./tools";
 export * from "./urls";
 export * from "./wiki-tools";
+export type { AppsServices } from "./writes";

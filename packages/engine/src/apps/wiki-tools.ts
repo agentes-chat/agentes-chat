@@ -8,8 +8,11 @@ import { can, getMembership } from "../organizations";
 import {
   createWikiPage,
   deleteWikiPage,
+  diffWikiVersions,
   getWikiPage,
+  getWikiVersion,
   listWikiPages,
+  listWikiVersions,
   noteThroughApp,
   updateWikiPage,
   WIKI_LIMITS,
@@ -24,6 +27,7 @@ import {
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, AppToolError, cleanUntrusted, type RegisterTool } from "./tools";
 import { appsUrls } from "./urls";
+import { asData } from "./writes";
 
 const { users, agents } = schema;
 
@@ -174,14 +178,41 @@ export function registerWikiTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
     {
       scope: "read",
       title: "Read a wiki page",
-      description: `Returns a wiki page ${name} can see, by slug, title or id: its Markdown text, version, folder and tags, and whether ${name} can edit it. update_wiki_page takes this version as base_version.`,
-      input: z.object({ page: PAGE }).strict(),
+      description: `Returns a wiki page ${name} can see, by slug, title or id: its Markdown text, version, folder and tags, and whether ${name} can edit it. update_wiki_page takes this version as base_version. history true lists its versions; version returns that version's text; diff_from with version (or the current one) returns what changed between them as a unified patch.`,
+      input: z
+        .object({
+          page: PAGE,
+          history: z.boolean().optional(),
+          version: z.number().int().min(1).optional(),
+          diff_from: z.number().int().min(1).optional(),
+        })
+        .strict(),
       readOnly: true,
       destructive: false,
       idempotent: true,
       openWorld: false,
     },
     async (args) => {
+      if (args.history) return { versions: asData(await listWikiVersions(deps.db, person, p.orgId, args.page)) };
+      if (args.diff_from !== undefined) {
+        const to = args.version ?? (await getWikiPage(deps.db, person, p.orgId, args.page)).version;
+        const {
+          lines: _lines,
+          patch,
+          ...diff
+        } = await diffWikiVersions(deps.db, person, p.orgId, args.page, args.diff_from, to);
+        return {
+          ...(asData(diff) as Record<string, unknown>),
+          patch: { untrusted_text: plain(patch, WIKI_LIMITS.body) },
+        };
+      }
+      if (args.version !== undefined) {
+        const { body, ...version } = await getWikiVersion(deps.db, person, p.orgId, args.page, args.version);
+        return {
+          ...(asData(version) as Record<string, unknown>),
+          body: { untrusted_text: plain(body, WIKI_LIMITS.body) },
+        };
+      }
       const [view, membership] = await Promise.all([
         getWikiPage(deps.db, person, p.orgId, args.page),
         getMembership(deps.db, p.userId, p.orgId),

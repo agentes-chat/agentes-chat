@@ -36,11 +36,13 @@ import { getMembership } from "../organizations";
 import { outageParkedOf } from "../runs";
 import type { Talker } from "../talker";
 import { listWorkingRuns } from "../working";
+import { type AreaToolName, registerAreaTools } from "./areas";
 import { type APP_FIRST_AGENT_TOOL_NAMES, registerFirstAgentTools } from "./first-agents-tool";
 import type { AppPrincipal } from "./grants";
 import { type APP_MANAGE_TOOL_NAMES, registerManageTools } from "./manage-tools";
 import { type AppScope, appsUrls } from "./urls";
 import { type APP_WIKI_TOOL_NAMES, registerWikiTools } from "./wiki-tools";
+import type { AppsServices } from "./writes";
 
 const { agentGroups, agentRuns, appSends, approvals, messages, users, agents, channels } = schema;
 
@@ -69,6 +71,8 @@ export interface AppsToolDeps {
   report?: (error: unknown, context: Record<string, unknown>) => void;
   /** Requests the protocol layer refused (malformed, wrong version): logged only. */
   onRefused?: (error: Error) => void;
+  /** What the area tools reach beyond the database, as the app routes reach it; absent: those actions refuse. */
+  services?: AppsServices;
 }
 
 export const APP_TOOL_NAMES = [
@@ -193,7 +197,7 @@ function decodeCursor(cursor: string | undefined, key: string): number {
   }
 }
 
-function page<T>(items: T[], cursor: string | undefined, limit: number | undefined, key: string) {
+export function page<T>(items: T[], cursor: string | undefined, limit: number | undefined, key: string) {
   const offset = decodeCursor(cursor, key);
   const size = limit ?? 25;
   const slice = items.slice(offset, offset + size);
@@ -520,7 +524,8 @@ type AppToolName =
   | (typeof APP_TOOL_NAMES)[number]
   | (typeof APP_MANAGE_TOOL_NAMES)[number]
   | (typeof APP_WIKI_TOOL_NAMES)[number]
-  | (typeof APP_FIRST_AGENT_TOOL_NAMES)[number];
+  | (typeof APP_FIRST_AGENT_TOOL_NAMES)[number]
+  | AreaToolName;
 
 /** Registers a tool on this request's server when the connection holds its scope. */
 export type RegisterTool = <S extends z.ZodObject>(
@@ -992,6 +997,7 @@ export function buildAppsMcpServer(deps: AppsToolDeps, p: AppPrincipal, version:
   registerManageTools(deps, p, tool);
   registerWikiTools(deps, p, tool);
   registerFirstAgentTools(deps, p, tool);
+  registerAreaTools(deps, p, tool);
   return server;
 }
 

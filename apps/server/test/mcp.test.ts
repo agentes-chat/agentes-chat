@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { and, eq, schema } from "@agenteschat/db";
-import { APP_TOOL_NAMES, openWaits, sha256 } from "@agenteschat/engine";
+import { APP_TOOL_NAMES, AREA_READ_TOOL_NAMES, openWaits, sha256 } from "@agenteschat/engine";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { callTool, connectApp, mcp, token } from "./ai-apps";
@@ -95,9 +95,15 @@ describe("protocol", () => {
     const { tools } = await client.listTools();
     expect(tools.map((x) => x.name)).toEqual([
       ...APP_TOOL_NAMES,
+      "list_skills",
       "list_wiki_pages",
       "read_wiki_page",
       "propose_first_agents",
+      "read_workspace",
+      "search",
+      "work",
+      "inbox",
+      "describe_actions",
     ]);
     await client.close();
   });
@@ -167,9 +173,11 @@ describe("protocol", () => {
     const app = await connectApp(t, b, orgId, { access: "read" });
     expect((await listTools(app.access)).map((x) => x.name)).toEqual([
       ...APP_TOOL_NAMES.filter((n) => n !== "send_to_agent"),
+      "list_skills",
       "list_wiki_pages",
       "read_wiki_page",
       "propose_first_agents",
+      ...AREA_READ_TOOL_NAMES,
     ]);
   });
 
