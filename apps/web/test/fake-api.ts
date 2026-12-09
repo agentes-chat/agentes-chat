@@ -268,6 +268,8 @@ export interface FakeState {
     ended?: boolean;
     /** Thrown by `views.me` in place of the page (no answer from the server…). */
     meFails?: unknown;
+    /** Thrown by `views.open` before it looks at the token (a busy or restarting server). */
+    openFails?: unknown;
   };
   /**
    * The outside chat surface (`surfaces.*`, ADR 0187); unset: the server bridges none. Set, `authConfig.surface` is
@@ -1911,6 +1913,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       return {
         open: async (token) => {
           log("views.open");
+          if (state.view?.openFails) throw state.view.openFails;
           const v = state.view;
           if (!v || v.ended || v.token !== token) throw gone();
           if (v.opened) throw new ApiError(409, "view.opened", "This link was already opened.");
@@ -4770,8 +4773,21 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         return structuredClone(r);
       },
       // Like the server: only the person asked answers, once; the fake keeps the box to check it was sealed.
-      deliver: async (orgId, requestId, box) => {
-        log("secrets.deliver", orgId, requestId, box);
+      share: async (orgId, requestId, itemId) => {
+        log("secrets.share", orgId, requestId, itemId);
+        const msg = state.messages.find((m) => (m.meta?.secretRequest as SecretRequest | undefined)?.id === requestId);
+        const r = msg?.meta?.secretRequest as SecretRequest | undefined;
+        if (r?.status !== "pending") throw new ApiError(404, "not_found", "Secret request not found");
+        Object.assign(r, {
+          status: "delivered",
+          publicKey: null,
+          deliveredAt: new Date().toISOString(),
+          removed: true,
+        });
+        return structuredClone(r);
+      },
+      deliver: async (orgId, requestId, box, username) => {
+        log("secrets.deliver", orgId, requestId, box, ...(username ? [username] : []));
         const msg = state.messages.find((m) => (m.meta?.secretRequest as SecretRequest | undefined)?.id === requestId);
         const r = msg?.meta?.secretRequest as SecretRequest | undefined;
         if (!r || r.requestedForUserId !== state.me?.user.id)

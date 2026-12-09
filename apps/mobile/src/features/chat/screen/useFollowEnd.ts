@@ -50,9 +50,9 @@ export function useFollowEnd({
   keyboardAt: ReturnType<typeof useReanimatedKeyboardAnimation>;
   awayAsk: ReturnType<typeof useAwayAsk>;
   rows: Row[];
-  data: Pick<ChatData, "atWork" | "focused" | "gap" | "list" | "rowLook" | "setGap" | "setOlder" | "setOlderDone">;
+  data: Pick<ChatData, "atWork" | "focused" | "gap" | "list" | "rowLook" | "toLatest">;
 }) {
-  const { atWork, focused, gap, list, rowLook, setGap, setOlder, setOlderDone } = data;
+  const { atWork, focused, gap, list, rowLook, toLatest } = data;
   // ── Following the end ──
   // The list sticks to the end only while the person is near it (Legend List's maintainScrollAtEnd); farther
   // up nothing moves (the scroll is never taken): the round button at the top right counts what arrived below (in
@@ -176,11 +176,7 @@ export function useFollowEnd({
   const toReadRef = useRef<string | null>(null);
   const toEnd = useCallback(() => {
     // Away from the latest page: back to it.
-    if (gap) {
-      setGap(false);
-      setOlder([]);
-      setOlderDone(false);
-    }
+    if (gap) toLatest();
     letGo();
     // Going to the end (a send, the round button) leaves nothing waiting to be read from the top: the room may have
     // shrunk since (the dock grew), and a reply that fit would be taken for a tall one as my message lands.
@@ -189,7 +185,7 @@ export function useFollowEnd({
     setAtEnd(true);
     setGlide((n) => n + 1);
     requestAnimationFrame(() => void listRef.current?.scrollToEnd({ animated: true }));
-  }, [letGo, gap, setGap, setOlder, setOlderDone]);
+  }, [letGo, gap, toLatest]);
 
   // The person is at the end of what they were reading (they scrolled there, or the list landed there): the list
   // follows again, and the round button, with nothing below to go to, goes.

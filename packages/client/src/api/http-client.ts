@@ -26,6 +26,7 @@ import type { PluginCatalog, PluginInstall } from "../plugins/types";
 import { consultSeeds } from "../realtime/consults";
 import { steerStore } from "../realtime/steer";
 import type {
+  SecretRequestSaved,
   VaultConnection,
   VaultImportResult,
   VaultItem,
@@ -598,8 +599,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<void>(`${org(orgId)}/agents/${enc(agentId)}/browser-profile/request`, { json: {} }),
     },
     desktop: {
-      status: (orgId, agentId, seat) =>
-        request<DesktopStatus>(`${org(orgId)}/agents/${enc(agentId)}/desktop`, { query: seat ? { seat } : {} }),
+      status: (orgId, agentId, seat, peek) =>
+        request<DesktopStatus>(`${org(orgId)}/agents/${enc(agentId)}/desktop`, {
+          query: { ...(seat ? { seat } : {}), ...(peek ? { peek: "1" } : {}) },
+        }),
       picture: (orgId, agentId, seat) =>
         request<DesktopPictureView>(`${org(orgId)}/agents/${enc(agentId)}/desktop/picture`, {
           query: seat ? { seat } : {},
@@ -1679,6 +1682,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           method: "PUT",
           json: { serves },
         }),
+      setPlanCredits: (orgId, target, on) =>
+        request<{ on: boolean }>(
+          "accountId" in target
+            ? `${org(orgId)}/ai-accounts/${enc(target.accountId)}/credits`
+            : `${org(orgId)}/machines/${enc(target.machineId)}/own-credits`,
+          { method: "PUT", json: { on } },
+        ),
       accountOrder: (orgId) =>
         request<{ groups: AccountOrderGroup[]; keyFallback?: boolean; canConfigure?: boolean }>(
           `${org(orgId)}/ai-accounts/order`,
@@ -2312,8 +2322,14 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     },
     secrets: {
       get: (orgId, requestId) => request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}`),
-      deliver: (orgId, requestId, box) =>
-        request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}/deliver`, { json: { box } }),
+      deliver: (orgId, requestId, box, username) =>
+        request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}/deliver`, {
+          json: { box, ...(username ? { username } : {}) },
+        }),
+      saved: async (orgId, requestId) =>
+        (await request<{ items: SecretRequestSaved[] }>(`${org(orgId)}/secret-requests/${enc(requestId)}/saved`)).items,
+      share: (orgId, requestId, itemId) =>
+        request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}/share`, { json: { itemId } }),
       decline: (orgId, requestId) =>
         request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}/decline`, { json: {} }),
       list: async (orgId, agentId) =>

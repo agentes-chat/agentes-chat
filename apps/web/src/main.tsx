@@ -56,10 +56,12 @@ import { catchEarlyErrors, reportError, setErrorScope, startErrorReports } from 
 import { pageScrollReset } from "./lib/page-scroll";
 import { rememberPublicUrl } from "./lib/public-origin";
 import { showReturnNotices } from "./lib/return-notices";
+import { holdSelectionsToWords } from "./lib/selection-words";
 import { snapshotStore } from "./lib/snapshot-store";
 import { installSounds } from "./lib/sounds";
 import { STORAGE_KEYS, sessionStore } from "./lib/storage";
 import { createToastStore } from "./lib/toast";
+import { viewLinkToken } from "./lib/view-link";
 import { startVitals } from "./lib/vitals";
 import { withWebPushSignOut } from "./lib/web-push";
 import { routeTree } from "./routeTree.gen";
@@ -73,6 +75,8 @@ if (onUnknownHost()) {
   });
   await showUnknownHost(words);
 }
+// An outside chat's link (`/v#t=…`): its token leaves the address before the router starts, or anything else reads it.
+if (window.location.pathname === "/v") viewLinkToken();
 // Errors from the very start wait for the server to say where reports go (ADR 0104), asked before anything that can
 // fail to load (the locale's chunk): a boot that breaks is reported too.
 catchEarlyErrors();
@@ -244,6 +248,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("online", () => void checkAppVersion());
 document.addEventListener("copy", copyPillAddresses);
+holdSelectionsToWords();
 setInterval(() => void checkAppVersion(), VERSION_CHECK_MS);
 
 // Back from a provider's sign-in that didn't connect (a connector, the GitHub App, a mailbox): why, once.

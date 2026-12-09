@@ -34,6 +34,7 @@ import type { LiveApi } from "../live/api";
 import type { LiveRefInput } from "../live/types";
 import type { PluginCatalog, PluginInstall, PluginInstallInput } from "../plugins/types";
 import type {
+  SecretRequestSaved,
   SecretToVaultInput,
   VaultAccess,
   VaultConnectInput,
@@ -675,9 +676,11 @@ export interface ApiClient {
      */
     mintCode(orgId: string): Promise<SurfaceLinkCode>;
     /**
-     * The pending link's sender is me. An `asked` link takes `digits`, the two the surface's chat shows: wrong ones end
-     * the request (`surface.digits_wrong`, 403). `surface.link_gone` (404), `surface.accounts_full` (the sender is
-     * linked to as many accounts as it can be), `surface.digits_needed` and the workspace's refusals (409).
+     * The pending link's sender is me. An `asked` link takes `digits`, the two the surface's chat shows, checked
+     * against all my waiting requests: the answer is the one they confirm, which may be another than `linkId`. Digits
+     * of none end them all (`surface.digits_wrong`, 403), and so do digits two of them share (`surface.digits_shared`,
+     * 409). `surface.link_gone` (404), `surface.accounts_full` (the sender is linked to as many accounts as it can
+     * be), `surface.digits_needed` and the workspace's refusals (409).
      */
     confirm(linkId: string, digits?: string): Promise<SurfaceLink>;
     /** Cancels a pending link or unlinks an active one, mine only. `surface.link_gone` (404). */
@@ -1607,6 +1610,15 @@ export interface ApiClient {
       serves: PlanServes,
     ): Promise<{ serves: PlanServes; agentIds: string[] }>;
     /**
+     * A ChatGPT plan's agents go on into its credits once its windows are full (its owner only), off by default:
+     * `accountId` an AI account, `machineId` a computer's own sign-in.
+     */
+    setPlanCredits(
+      orgId: string,
+      target: { accountId: string } | { machineId: string },
+      on: boolean,
+    ): Promise<{ on: boolean }>;
+    /**
      * "Ordem de uso" (ADR 0041 §6): every computer's Claude and ChatGPT accounts in their order, by computer and kind,
      * and the API-key switch under it (absent: an older server).
      */
@@ -1816,11 +1828,11 @@ export interface ApiClient {
         personal?: boolean;
       },
     ): Promise<CustomConnectStart>;
-    /** Lists the server's tools again; new ones come back unclassified. */
+    /** Lists the server's tools again; new ones come in at the classifier's level. */
     refresh(orgId: string, serverId: string): Promise<CustomServer>;
     /**
-     * Saves the classification; only classified tools become available to agents. `useInstructions`, when given:
-     * whether agents get the server's own instructions.
+     * Saves the label and the level of the tools given (one or all). `useInstructions`, when given: whether agents get
+     * the server's own instructions.
      */
     saveTools(
       orgId: string,
@@ -1874,7 +1886,12 @@ export interface ApiClient {
   secrets: {
     /** The request as it stands now (only the person asked): what a refused answer reads to end its card. */
     get(orgId: string, requestId: string): Promise<SecretRequest>;
-    deliver(orgId: string, requestId: string, box: SecretBox): Promise<SecretRequest>;
+    /** `username`: the account typed beside a site's password the agent named none for. */
+    deliver(orgId: string, requestId: string, box: SecretBox, username?: string): Promise<SecretRequest>;
+    /** What the person already keeps in the Vault that answers it. Optional so older fakes type-check. */
+    saved?(orgId: string, requestId: string): Promise<SecretRequestSaved[]>;
+    /** Shares one of `saved` with the agent that asked, which goes on with it. */
+    share?(orgId: string, requestId: string, itemId: string): Promise<SecretRequest>;
     decline(orgId: string, requestId: string): Promise<SecretRequest>;
     /** Names on the agent's computers (its owner or an admin). */
     list(orgId: string, agentId: string): Promise<AgentSecret[]>;
@@ -2678,8 +2695,12 @@ export interface ApiClient {
    * starts it when it isn't running; control and "Devolver" are the browser's screen routes with `desktop`.
    */
   desktop: {
-    status(orgId: string, agentId: string, seat?: Seat): Promise<DesktopStatus>;
-    /** A recent picture of the agent's screen; never starts a stopped one. 403 for who may not watch it. */
+    /** `peek`: for a card, a header or a profile, which never wake a computer in standby. */
+    status(orgId: string, agentId: string, seat?: Seat, peek?: boolean): Promise<DesktopStatus>;
+    /**
+     * A recent picture of the agent's screen, else the last kept of its browser; never starts or wakes anything. 403
+     * for who may not watch it.
+     */
     picture(orgId: string, agentId: string, seat?: Seat): Promise<DesktopPictureView>;
     /** What the agent keeps running there (ADR 0176); 403 for who may not watch its computer. */
     holds(orgId: string, agentId: string): Promise<AgentHolds>;

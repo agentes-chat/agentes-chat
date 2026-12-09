@@ -55,8 +55,14 @@ export type WidgetCardProps = {
   step?: string | undefined;
   /** The foot's words while it works and no step is known. */
   working?: { building: string; updating: string };
-  /** In the foot in place of the agent's line: why it failed (with Resolve), or what its update waits on. */
+  /** In the foot in place of the agent's line: what its update waits on (and what ends the wait sooner). */
   footer?: ReactNode;
+  /**
+   * After a failure, the agent's word in its balloon (ADR 0135 §22): a short line (`line`, "I couldn't update this"),
+   * why on hover (`detail`, the whole reason: the panel's history says it too), and the way out beside the balloon
+   * (`action`: Resolve, Connect), never wrapping. `footer` wins over it.
+   */
+  failure?: { line: string; detail?: string; action?: ReactNode } | undefined;
   /** The words a few kinds draw with (a funnel's "went on", the days' key). */
   words?: WidgetWords;
   /** The head's own buttons (Update now, its menu), shown on hover and focus. */
@@ -89,7 +95,7 @@ const FLASH_MS = 1200;
  * light in the agent's tone runs round the card's edge and the balloon says what the agent is doing, its face in its
  * aura; the last data stays readable. New data flashes once in the agent's tone and a number counts up to it. Under the
  * pointer the card stays put and its agent, on its own with no tile, peeks over the top edge. A failure greys the last
- * data out and the card's foot says why.
+ * data out and the agent says why in its balloon, the way out (Resolve, Connect) beside it.
  */
 export function WidgetCard({
   title,
@@ -103,6 +109,7 @@ export function WidgetCard({
   step,
   working,
   footer,
+  failure,
   words,
   actions,
   onOpen,
@@ -126,7 +133,13 @@ export function WidgetCard({
     return () => cancelAnimationFrame(frame);
   }, [peek]);
   const busy = status === "building" || status === "updating";
-  const line = busy ? (step ?? (status === "building" ? working?.building : working?.updating)) : noteOfSpec(spec);
+  // After a failure the agent says why in place of its note (ADR 0135 §22); a wait's foot says it instead.
+  const failed = !footer && failure ? failure : null;
+  const line = failed
+    ? failed.line
+    : busy
+      ? (step ?? (status === "building" ? working?.building : working?.updating))
+      : noteOfSpec(spec);
   const grip = (e: KeyboardEvent<HTMLButtonElement>) => {
     const delta =
       e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : 0;
@@ -223,12 +236,13 @@ export function WidgetCard({
         )}
       </div>
       {!footer && line ? (
-        <div className="wg__say" role={busy ? "status" : undefined} data-busy={busy || undefined}>
-          <p className="wg__saybub" title={busy ? undefined : line}>
+        <div className="wg__say" role={busy || failed ? "status" : undefined} data-busy={busy || undefined}>
+          <p className="wg__saybub" title={failed ? (failed.detail ?? failed.line) : busy ? undefined : line}>
             <span className="wg__sayface">{agent.face}</span>
             <span className="ac-visually-hidden">{`${agent.name}: `}</span>
             <span className="wg__line">{line}</span>
           </p>
+          {failed?.action ? <span className="wg__sayact">{failed.action}</span> : null}
         </div>
       ) : null}
       <WidgetBleed spec={status === "building" ? null : spec} color={color} size={size} locale={locale} label={title} />

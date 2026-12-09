@@ -894,7 +894,7 @@ describe("Senha nova (link do e-mail)", () => {
       auth: createFakeAuth().auth,
     });
     expect(heading()).toBe("Esse link expirou.");
-    expect(lead()).toBe("Os links valem por 1 hora.");
+    expect(lead()).toBeNull();
     expect(screen().getByRole("link", { name: "Pedir outro link" }).getAttribute("href")).toBe("/login");
   });
 });

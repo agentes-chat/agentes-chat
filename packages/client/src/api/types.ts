@@ -3048,6 +3048,8 @@ export interface ProposalAccessLine {
   on: boolean;
   /** A connection turned on at a level ("read" reads only, "write" reads and writes); none on older proposals. */
   level?: "read" | "write";
+  /** A connection's tools turned on or off one by one. */
+  tools?: { name: string; on: boolean }[];
 }
 
 /** A setting the right hand's card changes on an agent (ADR 0137). */
@@ -3066,6 +3068,11 @@ export type ProposalSettingField =
   | "look"
   | "group"
   | "reports_to"
+  | "handle"
+  | "owner_role"
+  | "editors"
+  | "media_replies"
+  | "learns_skills"
   | "archive"
   | "delete";
 
@@ -3635,7 +3642,7 @@ export interface UsageReport {
   defaultAgentBudgetUsd: number;
   totalUsd: number;
   byKind: {
-    kind: "agent" | "router" | "embedding" | "summary" | "image";
+    kind: "agent" | "router" | "embedding" | "summary" | "image" | "video";
     calls: number;
     partialCalls: number;
     inputTokens: number;
@@ -3677,7 +3684,7 @@ export interface BudgetEvent {
 
 // ── Custom MCP servers (apps/server/src/routes/app/connectors-custom.ts) ─────
 
-/** How a tool of a custom server may be used. `null` = not classified yet (hidden from agents). */
+/** How a tool of a custom server may be used. A tool comes in with one (ADR 0016 addendum of 2026-12-09). */
 export type ToolAccess = "read" | "write" | "approval";
 /** An admin's decision on a tool: how it may be used, or `off` (never offered, not asked again). */
 export type ToolDecision = ToolAccess | "off";
@@ -3699,7 +3706,7 @@ export interface CustomTool {
   suggestionReason?: string | null;
   /** Deletes, sends, pays…: only "Pede aprovação" or "Desligada". */
   sensitive?: boolean;
-  /** The name couldn't decide it and no one confirmed the suggestion yet ("Precisam da sua decisão"). */
+  /** Its level was a guess (it came in asking for approval) and no one set it yet: the apps mark it "Nova". */
   pending?: boolean;
   off?: boolean;
   /** The readable name's parts (English words; the web says them in the person's language). */
@@ -3742,7 +3749,7 @@ export interface CustomServer {
   instructions?: { text: string; cut: boolean; maxChars: number } | null;
   /** Agents granted its tools get `instructions` after their own. Older servers leave it out (on). */
   useInstructions?: boolean;
-  /** Last time an admin saved the classification; null = never (nothing exposed). */
+  /** Last time someone saved the tools' levels; null = never (the tools still work as they came in). */
   reviewedAt: string | null;
   createdAt: string;
   /**
@@ -4060,10 +4067,43 @@ export const WORKSPACE_ACTION_IDS = [
   "set_approvals_level",
   "set_agent_approvals_level",
   "approve_always",
+  "approve_always_off",
   "invite_people",
   "remove_ai_key",
   "track_kpi",
   "stop_kpi",
+  "department",
+  "duplicate_channel",
+  "my_channel",
+  "follow_thread",
+  "routine_run",
+  "routine_webhook",
+  "update_connection",
+  "disconnect",
+  "set_connector_tools",
+  "mailbox",
+  "browser_profile",
+  "database",
+  "integration_app",
+  "remove_oauth_client",
+  "ai_key",
+  "plan_settings",
+  "approval",
+  "my_cover",
+  "right_hand_approvals",
+  "invite_link",
+  "suggest_person",
+  "workspace_accent",
+  "usage_limits",
+  "sandbox_settings",
+  "computer",
+  "set_my_profile",
+  "wiki_page",
+  "drive_file",
+  "skill_admin",
+  "dashboard",
+  "delete_issue",
+  "calendar_event",
 ] as const;
 
 /** What the change was made to (link it: issue → Issues, wiki_page → Wiki, routine → Rotinas…). */
@@ -7455,6 +7495,8 @@ export interface AgentBrain {
    * everyone, and the viewer may give it any of them. Absent on older servers.
    */
   canUseOthersPlans?: boolean;
+  /** It may go on past the plan's windows into what the plan's owner pays; false: a lent plan. Absent: an older server. */
+  extraUsage?: boolean;
   /** "Conta deste computador" can think for it: whoever connected the computer owns the agent. */
   ownSignIn: boolean;
   /** "Conta deste computador"'s plan usage, by brain (absent: not known). */
@@ -7527,6 +7569,11 @@ export interface MachineAccount {
   providerOrgId?: string | null;
   /** Who it thinks for (ADR 0059 §3): everyone in the workspace, or only its owner (absent: an older server). */
   serves?: PlanServes;
+  /**
+   * A ChatGPT plan's agents go on into its credits once its windows are full, which OpenAI's Automatic Reload may
+   * charge to its owner's card. Off by default, only its owner turns it on (absent: an older server).
+   */
+  creditsOn?: boolean;
   /**
    * In an agent's "Quem pensa" (`GET …/brain`): it may think for that agent, its owner being in "Usar em agentes"
    * (absent: an older server, which says it with `serves`).
@@ -7713,6 +7760,10 @@ export interface PlanUsage {
   limited?: boolean;
   source: "turn" | "probe";
   at: string;
+  /** A ChatGPT plan's credits, spent once its windows are full; `balance` only for the account's owner. */
+  credits?: { left: boolean; unlimited?: true; balance?: number; ended?: true };
+  /** Its sign-in's owner turned on going on into the credits; absent: they are never spent. */
+  creditsOn?: true;
   /**
    * Models at a limit of their own, by model id: until `until` (absent: unknown), `region` the model needs, or `off`
    * the plan refused it for the key. The usage views list them, one line each, as the quota per model.
@@ -9447,7 +9498,7 @@ export interface AgentHolds {
   canStop: boolean;
 }
 
-/** `GET …/desktop/picture`: a recent picture of the agent's screen, or why there is none. */
+/** `GET …/desktop/picture`: a recent picture of the agent's screen or browser, or why there is none. */
 export interface DesktopPictureView {
   picture: {
     /** A JPEG, base64. */
@@ -9455,6 +9506,8 @@ export interface DesktopPictureView {
     width: number;
     height: number;
     capturedAt: string;
+    /** The last one kept of its browser, not its screen now. */
+    kept?: true;
   } | null;
   /** `stopped`: its screen isn't running. `hidden`: someone else is in control. */
   reason: "stopped" | "hidden" | "unavailable" | null;

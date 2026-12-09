@@ -640,7 +640,21 @@
     "summary": "Podsumuj czat",
     "summaryHint": "Co się działo, gdy cię nie było",
     "remind": "Przypomnij mi później",
-    "remindHint": "Agent przypomni ci tutaj"
+    "remindHint": "Agent przypomni ci tutaj",
+    "allPhotos": "Wszystkie zdjęcia",
+    "addPhotos_one": "Dodaj {{count}} zdjęcie",
+    "addPhotos_few": "Dodaj {{count}} zdjęcia",
+    "addPhotos_many": "Dodaj {{count}} zdjęć",
+    "addPhotos_other": "Dodaj {{count}} zdjęcia",
+    "photo": "Zdjęcie",
+    "noPhotos": "Brak dostępu do zdjęć. Zezwól na niego w Ustawieniach telefonu.",
+    "photosEmpty": "Na tym telefonie nie ma jeszcze zdjęć.",
+    "shutter": "Zrób zdjęcie",
+    "cameraOptions": "Opcje aparatu",
+    "hideOptions": "Ukryj opcje aparatu",
+    "flip": "Przełącz aparat",
+    "flashOn": "Włącz lampę błyskową",
+    "flashOff": "Wyłącz lampę błyskową"
   },
   "remind": {
     "title": "Przypomnij mi",
@@ -1275,7 +1289,7 @@
       "usage": "koszty, wydatki, plan, tokeny, budżet",
       "connectors": "integracje, MCP, usługi",
       "skills": "umiejętności",
-      "vault": "hasła, klucze, loginy, sekrety",
+      "vault": "hasła, hasło, klucze, loginy, sekrety, vault, cofre, password, login, key, senha",
       "access": "uprawnienia, dostęp agentów",
       "apps": "aplikacje AI, MCP",
       "computers": "urządzenia, maszyny, komputer, telefon",
@@ -2114,8 +2128,6 @@
       "page": "Strona w przeglądarce. Stuknij, aby kliknąć.",
       "graceF": "Jeśli wyjdziesz, {{name}} poczeka 2 min.",
       "graceM": "Jeśli wyjdziesz, {{name}} poczeka 2 min.",
-      "closedHelpF": "Dane logowania zostaną zapisane na następny raz.",
-      "closedHelpM": "Dane logowania zostaną zapisane na następny raz.",
       "stuckHelpF": "Spróbuj ponownie uruchamia przeglądarkę od nowa. Dane logowania zostają zapisane.",
       "stuckHelpM": "Spróbuj ponownie uruchamia przeglądarkę od nowa. Dane logowania zostają zapisane.",
       "key": {
@@ -2137,12 +2149,8 @@
         "no_computerM": "{{name}} nie ma komputera.",
         "unavailableF": "Przeglądarka agenta {{name}} jest teraz niedostępna.",
         "unavailableM": "Przeglądarka agenta {{name}} jest teraz niedostępna.",
-        "endedF": "Przeglądarka agenta {{name}} została zamknięta.",
-        "endedM": "Przeglądarka agenta {{name}} została zamknięta.",
         "forbiddenF": "Nie masz dostępu do tej przeglądarki.",
         "forbiddenM": "Nie masz dostępu do tej przeglądarki.",
-        "closedF": "Przeglądarka agenta {{name}} jest zamknięta.",
-        "closedM": "Przeglądarka agenta {{name}} jest zamknięta.",
         "offlineCloudF": "Komputer agenta {{name}} teraz nie odpowiada.",
         "offlineCloudM": "Komputer agenta {{name}} teraz nie odpowiada.",
         "stuckF": "Nie udało się otworzyć przeglądarki agenta {{name}}.",
@@ -2446,14 +2454,6 @@
     "mcps": "MCP",
     "mcpsNone": "Tu pojawiają się serwery MCP połączone przez ich adres.",
     "addMcp": "Dodaj MCP",
-    "waitLine_one": "{{count}} narzędzie czeka na ciebie",
-    "waitLine_few": "{{count}} narzędzia czekają na ciebie",
-    "waitLine_many": "{{count}} narzędzi czeka na ciebie",
-    "waitLine_other": "{{count}} narzędzia czeka na ciebie",
-    "toolsWait_one": "{{count}} czeka na ciebie",
-    "toolsWait_few": "{{count}} czekają na ciebie",
-    "toolsWait_many": "{{count}} czeka na ciebie",
-    "toolsWait_other": "{{count}} czeka na ciebie",
     "connectedState": "Połączone",
     "connected": "Połączone",
     "seeAll": "Zobacz wszystkie",
@@ -2542,11 +2542,13 @@
     },
     "review": {
       "stepAbout": "Co może robić",
-      "saving": "Zapisywanie…",
       "saveFailed": "Nie udało się zapisać narzędzi {{name}}. Spróbuj ponownie.",
       "refreshing": "Szukanie…",
       "refreshFailed": "Nie udało się ponownie wyszukać narzędzi. Spróbuj ponownie.",
-      "waiting": "Administrator musi przejrzeć narzędzia tego serwera, zanim agenci zaczną ich używać."
+      "all": "Wszystkie",
+      "newHelp": "Nowe proszą o zatwierdzenie, dopóki nie wybierzesz.",
+      "instructionsOn": "Włączone",
+      "instructionsOff": "Wyłączone"
     }
   },
   "invite": {
@@ -2610,7 +2612,6 @@
     "save": "Zapisz i zaloguj się",
     "done": "Hasło zmienione.",
     "expired": "Ten link wygasł",
-    "expiredLead": "Linki do zmiany hasła są ważne 1 godzinę.",
     "toSignIn": "Przejdź do logowania"
   },
   "entering": {

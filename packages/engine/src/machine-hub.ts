@@ -71,6 +71,7 @@ import {
   accountsToRemove,
   forgetRemovedAccount,
   type MachineAccountRef,
+  ownUsageSwitched,
   storeOwnUsage,
   syncMachineAccounts,
 } from "./machine-accounts";
@@ -529,6 +530,8 @@ const pauseOf = (p: RunnerPause | undefined): { until: string | null; by: string
 
 /** `machine_rpc` rows older than this are deleted (opportunistically). */
 export const MACHINE_RPC_KEEP_MS = 60 * 60_000;
+/** Replies that are a picture of someone's screen: read once, then blanked, not kept (and backed up) for the hour. */
+const SCREEN_PICTURE_OPS: ReadonlySet<MachineOp> = new Set(["browser.picture", "desktop.capture", "browser.capture"]);
 
 /**
  * An `mcp.call`'s answer is kept this long by its `callId` (`machine_mcp_calls`): the runner sends a call
@@ -844,7 +847,10 @@ export function createMachineHub(deps: MachineHubDeps) {
     }
     const now = new Date();
     // Protocol 19: the own sign-ins' usage it knows, over the last known (a runner that just started knows none).
-    const ownUsage = { ...(machine.executors?.ownUsage ?? {}), ...(frame.ownUsage ?? {}) };
+    const ownUsage = {
+      ...(machine.executors?.ownUsage ?? {}),
+      ...ownUsageSwitched(frame.ownUsage ?? {}, machine.ownCreditsOn),
+    };
     // In single-user mode the agents' own code runs as the runner's user and can send any hello: system mode
     // is believed only from a computer's first hello, and from one that has said so ever since.
     const system = frame.mode === "system" && (machine.lastSeenAt === null || machine.executors?.mode === "system");
@@ -1524,6 +1530,13 @@ export function createMachineHub(deps: MachineHubDeps) {
           .where(eq(machineRpc.id, rpc.id));
         if (row && (row.status === "done" || row.status === "failed")) {
           const reply = row.reply as RpcReply | null;
+          if (SCREEN_PICTURE_OPS.has(request.op)) {
+            await db
+              .update(machineRpc)
+              .set({ reply: null })
+              .where(eq(machineRpc.id, rpc.id))
+              .catch(() => undefined);
+          }
           if (reply?.ok) return reply.data as MachineReplies[Op];
           const error = reply && !reply.ok ? reply.error : { code: "internal", message: "no reply" };
           if (error.code === "offline") throw new MachineOfflineError(machine.name, machine.kind);

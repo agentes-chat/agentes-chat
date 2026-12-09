@@ -70,6 +70,8 @@ concurrency:
 env:
   # A fixed Chrome for Testing: a runner image update must not change every picture.
   CHROME_VERSION: "158.0.8127.107"
+  # Noto Sans CJK's release, for the scripts the runner has no font for.
+  NOTO_CJK: "Sans2.004"
 
 defaults:
   run:
@@ -225,6 +227,26 @@ jobs:
           fi
           "$dir/chrome-linux64/chrome" --version
           echo "CHROME_BIN=$dir/chrome-linux64/chrome" >> "$GITHUB_ENV"
+      # The app draws Chinese, Japanese and Korean in the system's own face (apps/web/src/styles.css), and the runner
+      # has none: their names in the language menu were pictured as empty boxes. scripts/catalog/fonts.test.ts fails
+      # when a language's name has no font again. The fonts are part of every picture's environment (capture.ts hashes
+      # `fc-list`), so a change here makes every open pull request "Not compared" until it takes main in.
+      - name: Cache the Chinese, Japanese and Korean font
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/fonts/noto-cjk
+          key: noto-sans-cjk-${{ env.NOTO_CJK }}
+      - name: Chinese, Japanese and Korean font
+        run: |
+          dir="$HOME/.local/share/fonts/noto-cjk"
+          file="$dir/NotoSansCJK-Regular.ttc"
+          if [ ! -s "$file" ]; then
+            mkdir -p "$dir"
+            curl -fsSL --retry 3 -o "$file" \
+              "https://raw.githubusercontent.com/notofonts/noto-cjk/${NOTO_CJK}/Sans/OTC/NotoSansCJK-Regular.ttc"
+          fi
+          echo "b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a  $file" | sha256sum -c -
+          fc-cache "$dir"
       - name: Test the picture scripts
         if: matrix.shard == 1
         run: bun test scripts/catalog

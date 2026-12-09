@@ -679,6 +679,22 @@ export const featureKeysEn = {
     summaryHint: "What happened while you were away",
     remind: "Remind me later",
     remindHint: "An agent reminds you here",
+    /** The attachment panel's photos (iOS): the pill with nothing picked opens the whole library. */
+    allPhotos: "All photos",
+    /** The pill with photos picked. */
+    addPhotos_one: "Add {{count}} photo",
+    addPhotos_other: "Add {{count}} photos",
+    /** A cell of the photo grid, for a screen reader. */
+    photo: "Photo",
+    noPhotos: "No access to your photos. Allow it in the phone's Settings.",
+    photosEmpty: "No photos on this phone yet.",
+    /** The camera in the panel. */
+    shutter: "Take photo",
+    cameraOptions: "Camera options",
+    hideOptions: "Hide camera options",
+    flip: "Switch camera",
+    flashOn: "Turn flash on",
+    flashOff: "Turn flash off",
   },
   remind: {
     title: "Remind me",
@@ -1223,7 +1239,7 @@ export const featureKeysEn = {
       usage: "costs, spend, plan, tokens, budget",
       connectors: "integrations, MCP, services",
       skills: "abilities",
-      vault: "passwords, keys, logins, secrets",
+      vault: "passwords, keys, logins, secrets, vault, cofre, senha",
       access: "permissions, agents' access",
       apps: "AI apps, MCP",
       computers: "devices, machines, computer, phone",
@@ -2115,8 +2131,6 @@ export const featureKeysEn = {
       page: "The browser's page. Tap to click.",
       graceF: "If you leave, {{name}} waits 2 min.",
       graceM: "If you leave, {{name}} waits 2 min.",
-      closedHelpF: "Logins stay saved for next time.",
-      closedHelpM: "Logins stay saved for next time.",
       stuckHelpF: "Try again restarts the browser. Logins stay saved.",
       stuckHelpM: "Try again restarts the browser. Logins stay saved.",
       key: {
@@ -2138,12 +2152,8 @@ export const featureKeysEn = {
         no_computerM: "{{name}} has no computer.",
         unavailableF: "{{name}}'s browser isn't available right now.",
         unavailableM: "{{name}}'s browser isn't available right now.",
-        endedF: "{{name}}'s browser closed.",
-        endedM: "{{name}}'s browser closed.",
         forbiddenF: "You can't see this browser.",
         forbiddenM: "You can't see this browser.",
-        closedF: "{{name}}'s browser is closed.",
-        closedM: "{{name}}'s browser is closed.",
         offlineCloudF: "{{name}}'s computer isn't answering right now.",
         offlineCloudM: "{{name}}'s computer isn't answering right now.",
         stuckF: "Couldn't open {{name}}'s browser.",
@@ -2473,12 +2483,6 @@ export const featureKeysEn = {
     mcps: "MCPs",
     mcpsNone: "MCP servers you connect by their address show up here.",
     addMcp: "Add MCP",
-    /** The amber line under the connected row: a service's tools wait on the person ("· <service>" follows). */
-    waitLine_one: "{{count}} tool needs you",
-    waitLine_other: "{{count}} tools need you",
-    /** Under "Tools" on a connection's screen, in amber. */
-    toolsWait_one: "{{count}} needs you",
-    toolsWait_other: "{{count}} need you",
     /** Under the account's address on a connection's screen. */
     connectedState: "Connected",
     connected: "Connected",
@@ -2575,11 +2579,16 @@ export const featureKeysEn = {
     },
     review: {
       stepAbout: "What it can do",
-      saving: "Saving…",
       saveFailed: "Couldn't save {{name}}'s tools. Try again.",
       refreshing: "Looking…",
       refreshFailed: "Couldn't look for the tools again. Try again.",
-      waiting: "An admin needs to review this server's tools before agents use them.",
+      /** The filter's first segment over a connection's tools: every tool. */
+      all: "All",
+      /** Under the tools when some are "New": what that means. */
+      newHelp: "New ones ask for approval until you choose.",
+      /** The value of "Server instructions" on Tools: whether agents get them. */
+      instructionsOn: "On",
+      instructionsOff: "Off",
     },
   },
   invite: {
@@ -2642,7 +2651,6 @@ export const featureKeysEn = {
     save: "Save and sign in",
     done: "Password changed.",
     expired: "This link expired",
-    expiredLead: "Password links last 1 hour.",
     toSignIn: "Go to sign in",
   },
   entering: {

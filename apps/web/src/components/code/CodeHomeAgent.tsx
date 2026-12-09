@@ -1,5 +1,5 @@
 import { CURSOR_IDLE_MS, glideMs, glidePoint } from "@agenteschat/client";
-import { actionTone, idlePose } from "@agenteschat/ui";
+import { actionTone, idlePose, useDarkTheme } from "@agenteschat/ui";
 import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { CursorMark } from "@/components/browser/AgentCursor";
@@ -48,10 +48,11 @@ export function CodeHomeAgent({
   const reduced = usePrefersReducedMotion();
   const canvas = useRef<HTMLCanvasElement>(null);
   const look = fullLook(lookOf(agent));
-  const shapeKey = `${look.color}|${look.eyes}|${look.accessory}`;
+  const dark = useDarkTheme();
+  const shapeKey = `${look.color}|${look.eyes}|${look.accessory}|${dark}`;
   const shape = useMemo(
-    () => agentCubes({ color: String(look.color), eyes: String(look.eyes), accessory: String(look.accessory) }),
-    [look.color, look.eyes, look.accessory],
+    () => agentCubes({ color: String(look.color), eyes: String(look.eyes), accessory: String(look.accessory) }, dark),
+    [look.color, look.eyes, look.accessory, dark],
   );
   // What it draws at rest, in the canvas's px: placed so its foot's middle is the anchor (this box's 0,0).
   const [ink, setInk] = useState<Box | null>(null);

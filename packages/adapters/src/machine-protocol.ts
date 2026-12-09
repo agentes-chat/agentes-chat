@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 107;
+export const MACHINE_PROTOCOL_VERSION = 108;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1009,6 +1009,14 @@ export const WORKTREE_SAVE_PROTOCOL = 107;
  * counts terminals by agent alone.
  */
 export const TERMINAL_GROUP_PROTOCOL = 107;
+/**
+ * From this protocol on (ADR 0040 §22): `browser.picture` answers a small JPEG of the page the agent's browser is on,
+ * for its computer's card, or null: nothing open, a person's turn, a private window, or a page that shows a secret's
+ * field or a frame it can't check. It never starts a browser. The server asks no computer below it.
+ */
+export const BROWSER_PICTURE_PROTOCOL = 108;
+/** `browser.picture`: its width, its JPEG quality, and the most bytes it takes (a larger one isn't sent). */
+export const BROWSER_PICTURE = { width: 640, quality: 50, maxBytes: 64 * 1024 } as const;
 /** Most servers a computer reports, most Vault keys one server takes, and most tools reported or hidden per server. */
 export const LOCAL_MCP_LIMITS = { servers: 40, keys: 10, needs: 20, tools: 200 } as const;
 /** A server's name as `claude mcp add` takes it, and a variable's name. */
@@ -1833,6 +1841,10 @@ export interface PlanUsage {
   limited?: boolean;
   source: "turn" | "probe";
   at: string;
+  /** A ChatGPT plan's credits. Absent: its runner doesn't read them, or nothing said yet. */
+  credits?: PlanCredits;
+  /** Server-side: its sign-in's owner turned on going on into the credits (`withCreditsSwitch`); never the runner's. */
+  creditsOn?: true;
   /**
    * The models at a limit of their own (`PlanModelLimit`), by model id: the usage views show it to people, and the
    * engine uses it so "Automático" and its own turns don't pick an exhausted model (never a switch on its own).
@@ -1840,6 +1852,18 @@ export interface PlanUsage {
   models?: Record<string, PlanModelLimit>;
   /** Server side only, on a plan whose models have their own limits: the model that last answered with this key. */
   answered?: string;
+}
+
+/**
+ * A ChatGPT plan's credits (Codex's `rateLimits.credits`), which OpenAI spends by itself once a window is full.
+ * `left`: a turn can use them now (some left, no workspace spend cap reached). `ended`: they ran out with the plan's
+ * window full. `balance` only where OpenAI says it, and only for the account's owner (`usageFor`).
+ */
+export interface PlanCredits {
+  left: boolean;
+  unlimited?: true;
+  balance?: number;
+  ended?: true;
 }
 
 /**
@@ -3990,6 +4014,8 @@ export type MachineRequest = (
   | { op: "browser.layout"; request: PageLayoutRequest; desktop?: boolean }
   /** Protocol 106 (ADR 0276): the agent's tab as markup, when its page is on the allowed sites (as `browser.capture`). */
   | { op: "browser.snapshot"; allowedDomains?: string[] }
+  /** Protocol 107 (ADR 0040 §22): a small picture of the agent's page, or null; never starts its browser. */
+  | { op: "browser.picture"; allowedDomains?: string[] }
   /** Protocol 34: stops a browser profile's Chrome and removes its folder (the profile was deleted). */
   | { op: "browser.profile.delete" }
   /** Protocol 18: starts the agent's desktop; when it runs already, only marks it used (idempotent). */
@@ -4155,6 +4181,7 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "browser.warm",
   "browser.layout",
   "browser.snapshot",
+  "browser.picture",
   "browser.profile.delete",
   "desktop.session.start",
   "desktop.session.stop",
@@ -4330,6 +4357,8 @@ export interface MachineReplies {
   "browser.layout": { layout: PageLayout };
   /** Protocol 106: the agent's tab as markup (ADR 0276 §3). */
   "browser.snapshot": { snapshot: PageSnapshot };
+  /** Protocol 107: base64. Null when there is nothing to show, or nothing that may be kept (ADR 0040 §22). */
+  "browser.picture": { picture: { data: string; width: number; height: number } | null };
   /** `started`: it wasn't running (a fresh desktop: whatever the agent saw on it before is gone). */
   "desktop.session.start": { display: number; width: number; height: number; startedAt: string; started: boolean };
   /** `false`: it wasn't running. */
@@ -5011,6 +5040,17 @@ export function parseAccounts(v: unknown[]): RunnerAccountInfo[] {
 const isoOf = (v: unknown) =>
   isString(v) && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : undefined;
 
+function parsePlanCredits(v: unknown): PlanCredits | undefined {
+  if (!isObject(v) || typeof v.left !== "boolean") return undefined;
+  const balance = finite(v.balance);
+  return {
+    left: v.left,
+    ...(v.unlimited === true ? { unlimited: true as const } : {}),
+    ...(balance !== undefined && balance >= 0 ? { balance } : {}),
+    ...(v.ended === true && !v.left ? { ended: true as const } : {}),
+  };
+}
+
 /** A usage snapshot (protocol 19), checked: known window kinds only, percentages 0–100, short labels. */
 export function parsePlanUsage(v: unknown): PlanUsage | undefined {
   if (!isObject(v) || !Array.isArray(v.windows)) return undefined;
@@ -5038,9 +5078,11 @@ export function parsePlanUsage(v: unknown): PlanUsage | undefined {
       ...(read && read < at ? { at: read } : {}),
     });
   }
+  const credits = parsePlanCredits(v.credits);
   return {
     windows,
     ...(v.limited === true ? { limited: true } : {}),
+    ...(credits ? { credits } : {}),
     source: v.source === "probe" ? "probe" : "turn",
     at,
   };

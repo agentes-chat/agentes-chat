@@ -624,7 +624,20 @@
     "summary": "Resumir el chat",
     "summaryHint": "Lo que pasó mientras no estabas",
     "remind": "Recuérdamelo más tarde",
-    "remindHint": "Un agente te lo recuerda aquí"
+    "remindHint": "Un agente te lo recuerda aquí",
+    "allPhotos": "Todas las fotos",
+    "addPhotos_one": "Añadir {{count}} foto",
+    "addPhotos_many": "Añadir {{count}} fotos",
+    "addPhotos_other": "Añadir {{count}} fotos",
+    "photo": "Foto",
+    "noPhotos": "Sin acceso a tus fotos. Permítelo en la Configuración del teléfono.",
+    "photosEmpty": "Aún no hay fotos en este teléfono.",
+    "shutter": "Tomar foto",
+    "cameraOptions": "Opciones de la cámara",
+    "hideOptions": "Ocultar opciones de la cámara",
+    "flip": "Cambiar de cámara",
+    "flashOn": "Activar el flash",
+    "flashOff": "Desactivar el flash"
   },
   "remind": {
     "title": "Recordarme",
@@ -1197,7 +1210,7 @@
       "usage": "costos, gastos, plan, tokens, presupuesto",
       "connectors": "integraciones, MCP, servicios",
       "skills": "habilidades",
-      "vault": "contraseñas, claves, inicios de sesión, secretos",
+      "vault": "contraseñas, claves, inicios de sesión, secretos, accesos, vault, cofre, password, login, key, senha",
       "access": "permisos, acceso de los agentes",
       "apps": "apps de IA, MCP",
       "computers": "dispositivos, máquinas, computadora, teléfono",
@@ -2006,8 +2019,6 @@
       "page": "La página del navegador. Toca para hacer clic.",
       "graceF": "Si sales, {{name}} espera 2 min.",
       "graceM": "Si sales, {{name}} espera 2 min.",
-      "closedHelpF": "Los inicios de sesión quedan guardados para la próxima vez.",
-      "closedHelpM": "Los inicios de sesión quedan guardados para la próxima vez.",
       "stuckHelpF": "Reintentar reinicia el navegador. Los inicios de sesión quedan guardados.",
       "stuckHelpM": "Reintentar reinicia el navegador. Los inicios de sesión quedan guardados.",
       "key": {
@@ -2029,12 +2040,8 @@
         "no_computerM": "{{name}} no tiene computadora.",
         "unavailableF": "El navegador de {{name}} no está disponible ahora.",
         "unavailableM": "El navegador de {{name}} no está disponible ahora.",
-        "endedF": "El navegador de {{name}} se cerró.",
-        "endedM": "El navegador de {{name}} se cerró.",
         "forbiddenF": "No puedes ver este navegador.",
         "forbiddenM": "No puedes ver este navegador.",
-        "closedF": "El navegador de {{name}} está cerrado.",
-        "closedM": "El navegador de {{name}} está cerrado.",
         "offlineCloudF": "La computadora de {{name}} no responde ahora.",
         "offlineCloudM": "La computadora de {{name}} no responde ahora.",
         "stuckF": "No se pudo abrir el navegador de {{name}}.",
@@ -2337,10 +2344,6 @@
     "mcps": "MCP",
     "mcpsNone": "Aquí aparecen los servidores MCP que conectes por su dirección.",
     "addMcp": "Agregar MCP",
-    "waitLine_one": "{{count}} herramienta te necesita",
-    "waitLine_other": "{{count}} herramientas te necesitan",
-    "toolsWait_one": "{{count}} te necesita",
-    "toolsWait_other": "{{count}} te necesitan",
     "connectedState": "Conectada",
     "connected": "Conectados",
     "seeAll": "Ver todos",
@@ -2427,11 +2430,13 @@
     },
     "review": {
       "stepAbout": "Lo que puede hacer",
-      "saving": "Guardando…",
       "saveFailed": "No se pudieron guardar las herramientas de {{name}}. Inténtalo de nuevo.",
       "refreshing": "Buscando…",
       "refreshFailed": "No se pudieron volver a buscar las herramientas. Inténtalo de nuevo.",
-      "waiting": "Un admin tiene que revisar las herramientas de este servidor antes de que los agentes las usen."
+      "all": "Todas",
+      "newHelp": "Las nuevas piden aprobación hasta que elijas.",
+      "instructionsOn": "Activadas",
+      "instructionsOff": "Desactivadas"
     }
   },
   "invite": {
@@ -2494,7 +2499,6 @@
     "save": "Guardar e iniciar sesión",
     "done": "Contraseña cambiada.",
     "expired": "Este enlace venció",
-    "expiredLead": "Los enlaces de contraseña duran 1 hora.",
     "toSignIn": "Ir a iniciar sesión"
   },
   "entering": {

@@ -372,7 +372,6 @@ export {
 } from "./dashboards";
 export {
   askControlWords,
-  asksPicture,
   type BrowserScreen,
   browserOnlyWhy,
   browserScreenKey,
@@ -564,6 +563,7 @@ export {
   useImportVault,
   useImportVaultKeys,
   useMoveVaultItem,
+  useSavedForSecret,
   useSaveSecretToVault,
   useSyncVaultConnection,
   useUpdateVaultConnection,
@@ -573,6 +573,7 @@ export {
   useVaultItem,
 } from "./vault/hooks";
 export type {
+  SecretRequestSaved,
   SecretToVaultInput,
   VaultAccess,
   VaultConnectField,

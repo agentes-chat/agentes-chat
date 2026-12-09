@@ -1417,6 +1417,42 @@
   "plus.remindHint": {
     "value": "An agent reminds you here"
   },
+  "plus.allPhotos": {
+    "value": "All photos"
+  },
+  "plus.addPhotos": {
+    "value": {
+      "one": "Add {{count}} photo",
+      "other": "Add {{count}} photos"
+    }
+  },
+  "plus.photo": {
+    "value": "Photo"
+  },
+  "plus.noPhotos": {
+    "value": "No access to your photos. Allow it in the phone's Settings."
+  },
+  "plus.photosEmpty": {
+    "value": "No photos on this phone yet."
+  },
+  "plus.shutter": {
+    "value": "Take photo"
+  },
+  "plus.cameraOptions": {
+    "value": "Camera options"
+  },
+  "plus.hideOptions": {
+    "value": "Hide camera options"
+  },
+  "plus.flip": {
+    "value": "Switch camera"
+  },
+  "plus.flashOn": {
+    "value": "Turn flash on"
+  },
+  "plus.flashOff": {
+    "value": "Turn flash off"
+  },
   "remind.title": {
     "value": "Remind me"
   },
@@ -2727,7 +2763,7 @@
     "value": "abilities"
   },
   "settingsSearch.words.vault": {
-    "value": "passwords, keys, logins, secrets"
+    "value": "passwords, keys, logins, secrets, vault, cofre, senha"
   },
   "settingsSearch.words.access": {
     "value": "permissions, agents' access"
@@ -4693,12 +4729,6 @@
   "browser.live.graceM": {
     "value": "If you leave, {{name}} waits 2 min."
   },
-  "browser.live.closedHelpF": {
-    "value": "Logins stay saved for next time."
-  },
-  "browser.live.closedHelpM": {
-    "value": "Logins stay saved for next time."
-  },
   "browser.live.stuckHelpF": {
     "value": "Try again restarts the browser. Logins stay saved."
   },
@@ -4753,23 +4783,11 @@
   "browser.live.unavailable.unavailableM": {
     "value": "{{name}}'s browser isn't available right now."
   },
-  "browser.live.unavailable.endedF": {
-    "value": "{{name}}'s browser closed."
-  },
-  "browser.live.unavailable.endedM": {
-    "value": "{{name}}'s browser closed."
-  },
   "browser.live.unavailable.forbiddenF": {
     "value": "You can't see this browser."
   },
   "browser.live.unavailable.forbiddenM": {
     "value": "You can't see this browser."
-  },
-  "browser.live.unavailable.closedF": {
-    "value": "{{name}}'s browser is closed."
-  },
-  "browser.live.unavailable.closedM": {
-    "value": "{{name}}'s browser is closed."
   },
   "browser.live.unavailable.offlineCloudF": {
     "value": "{{name}}'s computer isn't answering right now."
@@ -5518,18 +5536,6 @@
   "connectors.addMcp": {
     "value": "Add MCP"
   },
-  "connectors.waitLine": {
-    "value": {
-      "one": "{{count}} tool needs you",
-      "other": "{{count}} tools need you"
-    }
-  },
-  "connectors.toolsWait": {
-    "value": {
-      "one": "{{count}} needs you",
-      "other": "{{count}} need you"
-    }
-  },
   "connectors.connectedState": {
     "value": "Connected"
   },
@@ -5756,9 +5762,6 @@
   "connectors.review.stepAbout": {
     "value": "What it can do"
   },
-  "connectors.review.saving": {
-    "value": "Saving…"
-  },
   "connectors.review.saveFailed": {
     "value": "Couldn't save {{name}}'s tools. Try again."
   },
@@ -5768,8 +5771,17 @@
   "connectors.review.refreshFailed": {
     "value": "Couldn't look for the tools again. Try again."
   },
-  "connectors.review.waiting": {
-    "value": "An admin needs to review this server's tools before agents use them."
+  "connectors.review.all": {
+    "value": "All"
+  },
+  "connectors.review.newHelp": {
+    "value": "New ones ask for approval until you choose."
+  },
+  "connectors.review.instructionsOn": {
+    "value": "On"
+  },
+  "connectors.review.instructionsOff": {
+    "value": "Off"
   },
   "invite.invitedBy": {
     "value": "{{name}} invited you to {{org}}"
@@ -5896,9 +5908,6 @@
   },
   "reset.expired": {
     "value": "This link expired"
-  },
-  "reset.expiredLead": {
-    "value": "Password links last 1 hour."
   },
   "reset.toSignIn": {
     "value": "Go to sign in"

@@ -29,6 +29,7 @@ import {
   spriteGrid,
 } from "../src/agent/engine.js";
 import { agentGradient, appearanceStyle, normalizeAppearance } from "../src/components/AgentLook";
+import { avatarSkyTones } from "../src/sky/avatar";
 import { SPRITE } from "../src/sky/engine";
 
 describe("agent engine: one agent everywhere", () => {
@@ -178,6 +179,31 @@ describe("what an accessory reaches above the body", () => {
     expect(accessoryTop("none")).toBe(0);
     expect(accessoryTop("scarf")).toBe(0);
     expect(Math.max(...Object.keys(ACCESSORIES).map(accessoryTop))).toBe(ACCESSORY_REACH.top);
+  });
+});
+
+describe("the headset beside the body", () => {
+  const colors = [...Object.keys(AGENT_GRADIENTS), "#ffff00", "#00ffff", "#ff0000", "#101010", "#808080", "#f0f0f0"];
+  /** The colors of the headset's cells that are off the body: its band and its cup's outer edge. */
+  const band = (dark: boolean) => {
+    const inks: string[] = [];
+    const ctx = {
+      fillStyle: "",
+      fillRect(x: number, y: number) {
+        if (!(x >= 0 && y >= 0 && inBody((x + 0.5) / 16, (y + 0.5) / 16))) inks.push(this.fillStyle);
+      },
+    };
+    drawAccessory(ctx as never, 16, "headset", undefined, 0, false, dark);
+    return [...new Set(inks)];
+  };
+
+  test("reads on its tile in both themes, whatever the body's color (3:1)", () => {
+    expect(band(false)).toEqual(["#3a3a37", "#1d1d1b"]);
+    for (const dark of [false, true])
+      for (const color of colors)
+        for (const tone of avatarSkyTones(color, dark))
+          for (const ink of band(dark))
+            expect({ dark, color, ink, reads: contrastOf(ink, tone) >= 3 }).toEqual({ dark, color, ink, reads: true });
   });
 });
 
