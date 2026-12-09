@@ -92,6 +92,7 @@ import {
   publicHttpsFetch,
   queueEmbeddingBackfill,
   relayCredentials,
+  removeRoutineSearchInstructions,
   resolveHostDns,
   retireHostTokens,
   retireMillionSendMailboxes,
@@ -614,6 +615,7 @@ async function boot(
         if (renamed > 0) log.info("computers named after their model and owner", { renamed });
       },
     },
+    { name: "search-routine-instructions", run: () => removeRoutineSearchInstructions(database.db) },
   ];
   // A worker (`SERVER_ROLE=worker`) runs jobs only: no app, API, sockets or usage report, its health check alone. Its
   // runs reach computers through the process that holds their socket (`machine_rpc`).

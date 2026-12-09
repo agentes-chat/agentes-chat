@@ -17,6 +17,7 @@ import {
   isNotNull,
   isNull,
   ne,
+  not,
   or,
   rowsOf,
   schema,
@@ -37,7 +38,7 @@ import { isQuietNotice } from "./notices";
 import { can, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { rightHandId } from "./right-hand";
-import { isRoutineRoomKey } from "./routine-brief";
+import { isRoutineRoomKey, routineInstructionSql } from "./routine-brief";
 import { openOrg } from "./standing";
 import { adminChannelSql, fileSeenSql, fileSharedSql, taskSeenSql } from "./task-access";
 import { visibleWikiPageIds } from "./wiki-links";
@@ -64,7 +65,13 @@ registerDocumentBuilder("message", async (db, orgId, id) => {
   const [m] = await db
     .select()
     .from(messages)
-    .where(and(eq(messages.id, id), eq(messages.orgId, orgId)));
+    .where(
+      and(
+        eq(messages.id, id),
+        eq(messages.orgId, orgId),
+        not(routineInstructionSql(sql`${messages.authorType}`, sql`${messages.meta}`)),
+      ),
+    );
   // A notice only its agent reads, or one written for the agent that is never news, is nobody's to find. Nor is a
   // message of a confidential thread (ADR 0190): the job that asks for it deletes what was indexed before the mark.
   if (!m || m.deletedAt || isQuietNotice(m.meta) || isConfidential(m.meta)) return null;
@@ -707,4 +714,56 @@ export async function describeHits<H extends SearchHit>(
       ...(mediaKind ? { mediaKind } : {}),
     };
   });
+}
+
+const ROUTINE_SEARCH_CLEANUP = "search-routine-instructions";
+const FIRST_SEARCH_SOURCE = "00000000-0000-0000-0000-000000000000";
+
+/**
+ * Remove old routine instructions from the Postgres index (ADR 0281). Page on the existing unique
+ * (kind, source_id) index, then probe each source by id and its millisecond, pruning message partitions.
+ * Save the cursor with the deletes so a restart only repeats an unfinished batch.
+ */
+export async function removeRoutineSearchInstructions(db: Database, batchSize = 500) {
+  const { serverTasks, searchDocuments } = schema;
+  await db
+    .insert(serverTasks)
+    .values({ name: ROUTINE_SEARCH_CLEANUP, ranAt: new Date(), cursor: FIRST_SEARCH_SOURCE })
+    .onConflictDoNothing();
+  for (;;) {
+    const found = await db.transaction(async (tx) => {
+      const [task] = await tx
+        .select({ cursor: serverTasks.cursor })
+        .from(serverTasks)
+        .where(eq(serverTasks.name, ROUTINE_SEARCH_CLEANUP))
+        .for("update", { skipLocked: true });
+      if (!task?.cursor) return false;
+      await tx.execute(sql`set local lock_timeout = '1s'`);
+      const [last] = rowsOf<{ source_id: string }>(
+        await tx.execute(sql`
+        with page as materialized (
+          select id, org_id, source_id, source_created_at from ${searchDocuments}
+          where kind = 'message' and source_id > ${task.cursor}::uuid
+          order by source_id limit ${batchSize}
+        ), removed as (
+          delete from ${searchDocuments} d using page p
+          where d.id = p.id and exists (
+            select 1 from ${messages} m where m.org_id = p.org_id and m.id = p.source_id
+              and m.created_at >= p.source_created_at
+              and m.created_at < p.source_created_at + interval '1 millisecond'
+              and ${routineInstructionSql(sql`m.author_type`, sql`m.meta`)}
+            offset 0
+          )
+        )
+        select source_id from page order by source_id desc limit 1
+      `),
+      );
+      await tx
+        .update(serverTasks)
+        .set({ cursor: last?.source_id ?? null, ranAt: new Date() })
+        .where(eq(serverTasks.name, ROUTINE_SEARCH_CLEANUP));
+      return Boolean(last);
+    });
+    if (!found) return;
+  }
 }
