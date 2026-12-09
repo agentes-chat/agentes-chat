@@ -705,13 +705,9 @@ export type ConnectionLevel = "none" | "read" | "write";
 type ConnectorBranch = AccessTree["connectors"][number];
 
 /*
- * A connection's level on an agent ("Sem acesso", "Ler", "Ler e escrever"), read from and written to its grants.
- * Mirrors `connectorResource`, `levelOf` and `apply` in `@agenteschat/client` `lib/access-levels.ts`.
+ * A connection's level on an agent ("Sem acesso", "Ler", "Ler e escrever"), read from and written to its grants
+ * (`readScopesOf`). Mirrors `levelOf` and `apply` in `@agenteschat/client` `lib/access-levels.ts`.
  */
-const readScopesOf = (c: ConnectorBranch) =>
-  c.custom
-    ? [customScope(c.connectionId, "read")]
-    : c.scopes.filter((s) => /[.:]read$/.test(s.scope) && !s.tools.some((t) => t.sensitive)).map((s) => s.scope);
 
 /** The levels a connection offers: "read" only when it has a read tool (or no tools listed yet). */
 function connectionLevels(c: ConnectorBranch): ConnectionLevel[] {
