@@ -21030,6 +21030,7 @@
       "helping": "aide {{name}}",
       "helping_female": "aide {{name}}",
       "see": "Voir la conversation",
+      "whole": "Voir toute la conversation",
       "relay": "Réponse de {{name}} : {{excerpt}}. Voir la conversation"
     },
     "unshown": "Ce message n'a pas pu être affiché",
@@ -21532,8 +21533,7 @@
       "usage_wait_anyway": "{{name}} m'a demandé de répondre quand même.",
       "usage_paused": "{{agent}} a mis ce travail en pause · abonnement {{plan}} à {{percent}} % {{window}}",
       "usage_paused_budget": "{{agent}} a mis ce travail en pause · budget mensuel à {{percent}} %",
-      "work_auto_moved": "Cela va prendre un moment, je continue donc en arrière-plan. Je publierai des nouvelles ici, la prochaine dans environ {{minutes}} min.",
-      "work_auto_movedOver": "Cela va prendre un moment, je continue donc en arrière-plan. Je publierai des nouvelles ici.",
+      "work_auto_moved": "Cela va prendre un moment, je continue donc en arrière-plan. Je publierai des nouvelles ici.",
       "moved_on": "La suite dans {{link}}",
       "work_end_done": "Terminé ({{minutes}} min).",
       "work_end_failed": "Ce travail en arrière-plan n'a pas abouti ({{minutes}} min).",

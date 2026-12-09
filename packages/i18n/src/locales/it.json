@@ -21045,6 +21045,7 @@
       "helping": "aiuta {{name}}",
       "helping_female": "aiuta {{name}}",
       "see": "Vedi conversazione",
+      "whole": "Vedi l'intera conversazione",
       "relay": "Risposta di {{name}}: {{excerpt}}. Vedi la conversazione"
     },
     "unshown": "Questo messaggio non si può mostrare",
@@ -21547,8 +21548,7 @@
       "usage_wait_anyway": "{{name}} mi ha chiesto di rispondere comunque.",
       "usage_paused": "{{agent}} ha messo in pausa questo lavoro · piano {{plan}} al {{percent}}% {{window}}",
       "usage_paused_budget": "{{agent}} ha messo in pausa questo lavoro · budget mensile al {{percent}}%",
-      "work_auto_moved": "Ci vorrà un po', quindi continuo in background. Pubblicherò aggiornamenti qui, il prossimo tra circa {{minutes}} min.",
-      "work_auto_movedOver": "Ci vorrà un po', quindi continuo in background. Pubblicherò aggiornamenti qui.",
+      "work_auto_moved": "Ci vorrà un po', quindi continuo in background. Pubblicherò aggiornamenti qui.",
       "moved_on": "Continua in {{link}}",
       "work_end_done": "Fatto ({{minutes}} min).",
       "work_end_failed": "Questo lavoro in background non è terminato ({{minutes}} min).",

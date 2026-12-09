@@ -50065,6 +50065,9 @@
   "chat.consultPanel.see": {
     "value": "See conversation"
   },
+  "chat.consultPanel.whole": {
+    "value": "See the whole conversation"
+  },
   "chat.consultPanel.relay": {
     "value": "{{name}}'s answer: {{excerpt}}. See the conversation"
   },
@@ -51460,9 +51463,6 @@
     "value": "{{agent}} paused this work · monthly budget at {{percent}}%"
   },
   "chat.body.work_auto_moved": {
-    "value": "This will take a while, so I'll keep going in the background. I'll post updates here, the next one in about {{minutes}} min."
-  },
-  "chat.body.work_auto_movedOver": {
     "value": "This will take a while, so I'll keep going in the background. I'll post updates here."
   },
   "chat.body.moved_on": {

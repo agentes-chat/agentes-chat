@@ -10,12 +10,12 @@ import {
   consultReasonText,
   openableConsultation,
 } from "@agenteschat/client/lib/consult-group";
-import { dayLabel, joinNames, namesText } from "@agenteschat/client/lib/format";
+import { clockAt, dayLabel, joinNames, namesText } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { buildTimeline } from "@agenteschat/client/lib/timeline";
 import { Button, cx, DayDivider, Dialog, DialogFooter, Icon, Segmented } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Fragment, type ReactNode, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { anchorsScroll } from "@/chat/anchor";
@@ -36,7 +36,8 @@ import { useToast } from "@/lib/toast";
  * wrote, and the cards it posted here (an approval, a question, a secret request), drawn as the conversation draws
  * them (`renderMessage`). Read only: people don't write in the agents' DM; to change course they talk to the agent
  * that asked (`onTalk` puts its handle in the composer). The DM sends this page no events: it reloads while the
- * question is out. Opened from a row of several asked agents (`group`), it is named as the row is ("Theo ⇄ Atlas e
+ * question is out. It holds what was said for that question alone, with its own count and time; "Ver a conversa
+ * inteira" puts the two agents' other questions from here around it, staying on this one. Opened from a row of several asked agents (`group`), it is named as the row is ("Theo ⇄ Atlas e
  * mais 1") and offers one choice per agent, saying where each stands, to read each exchange in turn.
  */
 export function ConsultationDialog({
@@ -88,10 +89,22 @@ export function ConsultationDialog({
       : opened,
   );
   const consultationId = pick;
-  // The whole exchange its row stands for: the other questions between the same two agents come in it too.
-  const query = useExchangeConversation(org.id, channelId, consultationId);
+  // The question whose two agents' whole conversation was asked for: another choice opens on its own exchange again.
+  const [wholeOf, setWholeOf] = useState<string | null>(null);
+  const query = useExchangeConversation(org.id, channelId, consultationId, wholeOf === consultationId);
   const c = query.data?.consultation;
-  const list = query.data?.messages;
+  const list = query.messages;
+  const { own, all } = query;
+  const whole = wholeOf === consultationId && Boolean(all.data);
+  const openWhole = () => {
+    setWholeOf(consultationId);
+    if (all.isError) void all.refetch();
+  };
+  // What came before lands above: the exchange keeps its place.
+  const exchangeTop = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (whole) exchangeTop.current?.scrollIntoView({ block: "start" });
+  }, [whole]);
   const now = useNow(c?.status === "open" || items.some((i) => i.status === "open"));
   // The agent every question of the row shares: its asker, or, for a line of several asking one agent ("Theo and Iris
   // ⇄ Atlas"), the one they asked, so the dialog offers one choice per asker.
@@ -136,7 +149,8 @@ export function ConsultationDialog({
   );
   // The consulted agent's own words came: its last one is the answer. Left out (its run also answers a question
   // from another conversation), the answer shows on its own.
-  const said = list?.some((m) => m.author.id === c?.consultedAgentId && m.channelId !== channelId) ?? false;
+  const said =
+    query.data?.messages.some((m) => m.author.id === c?.consultedAgentId && m.channelId !== channelId) ?? false;
 
   // Read only: to change course, talk to the agent that asked.
   const readOnly = (
@@ -148,12 +162,52 @@ export function ConsultationDialog({
       </span>
     </span>
   );
+  // Where the question stands, right under its last words (later exchanges come after it).
+  const outcome = c && state && (
+    <Fragment key="outcome">
+      {c.status === "answered" && c.answer && !said && (
+        <div className="ac-consult__body ac-consult__body--inline consult-answer">
+          <small>{t("chat.consultation.answerOf", { name: to.name, context: to.context })}</small>
+          <div className="ac-consult__text">
+            <MessageBody body={c.answer} resolveMention={dir.mentionName} mentionTone={dir.mentionTone} />
+          </div>
+        </div>
+      )}
+      {/* At work, the consulted agent's face over it wears its aura (ADR 0084 §26): the words alone. An answer kept
+          with the agents (its run answers agents only) still says it came. */}
+      {(state !== "answered" || !c.answer) && (
+        <p className={cx("cn-line", state !== "working" && "ac-iconline")} aria-live="polite">
+          {state !== "working" && (
+            <Icon
+              name={
+                state === "delivered" || state === "answered"
+                  ? "check"
+                  : state === "waiting" || state === "offline" || state === "handedOn"
+                    ? "waiting"
+                    : "clock"
+              }
+              size={14}
+            />
+          )}
+          <span className="cn-line__text">{consultLineLabel(t, state, c, to)}</span>
+          {reason && <span className="cn-line__text">{reason}</span>}
+        </p>
+      )}
+    </Fragment>
+  );
   const rows: ReactNode[] = [];
+  const firstOwn = list?.find((m) => own.has(m.id))?.id;
+  const lastOwn = list?.findLast((m) => own.has(m.id))?.id;
   for (const item of timeline) {
     if (item.kind === "day") rows.push(<DayDivider key={item.key}>{dayLabel(t, i18n.language, item.iso)}</DayDivider>);
-    else if (item.kind === "message")
-      rows.push(<Fragment key={item.key}>{renderMessage(item.message, item.grouped)}</Fragment>);
+    else if (item.kind === "message") {
+      const { id } = item.message;
+      if (id === firstOwn) rows.push(<div key="exchange" ref={exchangeTop} />);
+      rows.push(<Fragment key={item.key}>{renderMessage(item.message, item.grouped && id !== firstOwn)}</Fragment>);
+      if (id === lastOwn) rows.push(outcome);
+    }
   }
+  if (!lastOwn) rows.push(outcome);
 
   return (
     <ChannelActionsContext.Provider value={actions}>
@@ -182,7 +236,15 @@ export function ConsultationDialog({
             where={
               channelName ? t("chat.consultPanel.where", { channel: channelName }) : t("chat.consultPanel.whereDm")
             }
-            parts={list && list.length > 0 ? [t("chat.consultPanel.messages", { count: list.length })] : []}
+            parts={
+              // Its own exchange's, also with the whole conversation around it.
+              c && query.data?.messages.length
+                ? [
+                    t("chat.consultPanel.messages", { count: query.data.messages.length }),
+                    clockAt(i18n.language, c.createdAt),
+                  ]
+                : []
+            }
           />
         }
         closeLabel={t("common.close")}
@@ -218,35 +280,14 @@ export function ConsultationDialog({
           {query.isLoading && <LoadingConversation />}
           {query.isError && !query.data && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
           {query.isSuccess && !query.data && <p className="thread-origin">{t("chat.consultPanel.missing")}</p>}
-          {rows}
-          {c?.status === "answered" && c.answer && !said && (
-            <div className="ac-consult__body ac-consult__body--inline consult-answer">
-              <small>{t("chat.consultation.answerOf", { name: to.name, context: to.context })}</small>
-              <div className="ac-consult__text">
-                <MessageBody body={c.answer} resolveMention={dir.mentionName} mentionTone={dir.mentionTone} />
-              </div>
+          {Boolean(query.data?.others) && !whole && (
+            <div className="consult-dialog__whole">
+              <Button variant="quiet" size="sm" loading={all.isFetching} onClick={openWhole}>
+                {t("chat.consultPanel.whole")}
+              </Button>
             </div>
           )}
-          {/* At work, the consulted agent's face over it wears its aura (ADR 0084 §26): the words alone. An answer kept
-              with the agents (its run answers agents only) still says it came. */}
-          {c && state && (state !== "answered" || !c.answer) && (
-            <p className={cx("cn-line", state !== "working" && "ac-iconline")} aria-live="polite">
-              {state !== "working" && (
-                <Icon
-                  name={
-                    state === "delivered" || state === "answered"
-                      ? "check"
-                      : state === "waiting" || state === "offline" || state === "handedOn"
-                        ? "waiting"
-                        : "clock"
-                  }
-                  size={14}
-                />
-              )}
-              <span className="cn-line__text">{consultLineLabel(t, state, c, to)}</span>
-              {reason && <span className="cn-line__text">{reason}</span>}
-            </p>
-          )}
+          {rows}
         </section>
         <DialogFooter bar note={readOnly}>
           {/* The line that opened it says only who asked whom: stopping the asked agent's work happens here. */}
