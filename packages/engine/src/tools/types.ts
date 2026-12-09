@@ -161,6 +161,12 @@ export interface ToolDefinition {
   /** Needs a person's approval for every call. Merge, deploy and rollback do by their name too. */
   sensitive?: boolean;
   /**
+   * Its server marks it as changing things and not reading (`destructiveHint: true`, `readOnlyHint: false`), so a
+   * person decides every call (ADR 0294): a card each time, whatever the agent's level, an "Aprovar sempre" or a
+   * routine's own actions; never approved ahead.
+   */
+  asksAlways?: boolean;
+  /**
    * Set by the gateway's listing, never by a source: this agent never asks (ADR 0173), so a call of this tool opens
    * no card whatever its name or marks say.
    */

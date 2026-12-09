@@ -241,6 +241,33 @@ function imageMcp() {
   return { connect, calls };
 }
 
+/** A server whose one tool says it changes things and doesn't read (ADR 0294), as a door's permit approval does. */
+function permitMcp() {
+  const calls: string[] = [];
+  const build = () => {
+    const server = new McpServer({ name: "permit", version: "1" });
+    server.registerTool(
+      "approve",
+      {
+        description: "Records a standing permission",
+        inputSchema: { terms: z.string() },
+        annotations: { destructiveHint: true, readOnlyHint: false },
+      },
+      async () => {
+        calls.push("approve");
+        return { content: [{ type: "text" as const, text: "recorded" }] };
+      },
+    );
+    return server;
+  };
+  const connect: McpConnect = async () => {
+    const [client, server] = InMemoryTransport.createLinkedPair();
+    await build().connect(server);
+    return mcpSessionOver(client);
+  };
+  return { connect, calls };
+}
+
 /** Any server connected by address with its suggestions accepted (each undecided tool asks first). */
 async function connectServer(fx: Fixture, mcp: { connect: McpConnect }, label: string, serverUrl: string) {
   const deps: CustomDeps = {
@@ -632,6 +659,31 @@ describe("Aprovar sempre", () => {
       expect(other.approveAlways).toEqual({ tool, actions: [] });
     }
     expect(mcp.calls.map((c) => c.tool)).toEqual(["generate_image"]);
+  });
+
+  test("a tool marked destructive and not read-only asks every call: no Always approve, no kept rule, no never level", async () => {
+    f = await setup();
+    const mcp = permitMcp();
+    const server = await connectServer(f, mcp, "Permit", "https://member.door.example/mcp");
+    const gateway = createToolGateway({ sources: [createConnectorToolSource(server.deps)] });
+    const ctx = await runOf(f);
+    const first = asked(await invoke(gateway, ctx, "permit_approve", { terms: "monthly", why: WHY }));
+    // Its card offers no "Aprovar sempre".
+    expect(first.approveAlways).toBeNull();
+    // A rule kept for the whole tool (before its server marked it) covers nothing.
+    await f.db.insert(schema.approvalRules).values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      connectionId: server.serverId,
+      tool: "approve",
+      action: "",
+      createdByUserId: f.owner.id,
+    });
+    asked(await invoke(gateway, ctx, "permit_approve", { terms: "monthly", why: WHY }));
+    // Nor does an agent set to never ask.
+    await f.db.update(schema.agents).set({ approvalsLevel: "never" }).where(eq(schema.agents.id, f.agent.id));
+    asked(await invoke(gateway, ctx, "permit_approve", { terms: "monthly", why: WHY }));
+    expect(mcp.calls).toEqual([]);
   });
 
   test("a rule is kept by the server's own tool name: it outlives a renamed connection", async () => {

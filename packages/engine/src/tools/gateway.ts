@@ -222,10 +222,15 @@ export async function rememberKinds(
   return kinds;
 }
 
-/** Our own tools whose job is asking a person: the agent chose to ask, so one that never asks still does. */
+/**
+ * Our own tools whose job is asking a person: the agent chose to ask, so one that never asks still does. A server's
+ * tool marked as changing things and not reading (`asksAlways`, ADR 0294) asks the same way: no level, rule or routine
+ * lifts it.
+ */
 const ASKING_TOOLS = new Set(["request_approval", REQUEST_PERMISSION_TOOL, "send_feedback"]);
-export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId">) =>
-  tool.connectionId ? gitVerbOf(tool) === "request_branch_push" : ASKING_TOOLS.has(tool.name);
+export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId" | "asksAlways">) =>
+  tool.asksAlways === true ||
+  (tool.connectionId ? gitVerbOf(tool) === "request_branch_push" : ASKING_TOOLS.has(tool.name));
 
 /**
  * "Nunca perguntar" (`agents.approvals_level` = `never`, ADR 0173 as amended 2026-11-12): whether a call of this tool

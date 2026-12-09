@@ -669,6 +669,9 @@ export function createConnectorToolSource(
       // Our rules for a Composio action as they are now (its entry's `ask`, its tags at the pinned version), not only
       // as the row stored them at the last sync: an action they make ask asks on every connection at once.
       const asks = composio !== null && tool.destructiveHint === true;
+      // A server's own tool it marks as changing things and not reading (MCP's `destructiveHint: true` and
+      // `readOnlyHint: false`, both said): a person decides every call (ADR 0294). Composio's actions keep their rules.
+      const always = composio === null && tool.destructiveHint === true && tool.readOnlyHint === false;
       const said = executor
         ? [EXECUTOR_NOTE, tool.description].filter(Boolean).join(" ")
         : (tool.description ?? tool.name);
@@ -687,9 +690,11 @@ export function createConnectorToolSource(
         serviceIcon: connection.icon ?? undefined,
         toolPrefix: prefix,
         // A sensitive tool never runs without approval, whatever is stored.
-        sensitive: access === "approval" || row.sensitive || asks || COMPOSIO_ANY_ACTION.has(tool.name),
-        // Its exact call may be approved ahead, except a tool that runs whatever its input says.
-        ahead: !COMPOSIO_ANY_ACTION.has(tool.name),
+        sensitive: access === "approval" || row.sensitive || asks || always || COMPOSIO_ANY_ACTION.has(tool.name),
+        // Its exact call may be approved ahead, except a tool that runs whatever its input says, or one its server says
+        // a person decides each time (ADR 0294).
+        ahead: !COMPOSIO_ANY_ACTION.has(tool.name) && !always,
+        ...(always ? { asksAlways: true } : {}),
         external: true, // whatever the server returns is third-party text
         ...(vouched ? { server: "vouched" as const } : {}),
         ...(instructions ? { serverInstructions: instructions } : {}),
