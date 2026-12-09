@@ -516,9 +516,9 @@ test("routine output relayed by its webhook recipient cannot trigger chat watche
   const { principal } = await bot([], "https://relay.example.com/hook");
   await createRoutine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
     agentId: f.agent.id,
-    prompt: "Summarize the new app message.",
+    prompt: "Summarize the new message.",
     target: { type: "dm" },
-    trigger: { type: "event", event: "chat.message", chat: { channelIds: [f.general.id], authors: "app" } },
+    trigger: { type: "event", event: "chat.message", chat: { channelIds: [f.general.id], authors: "any" } },
   });
   const brief = await insertMessage(f.db, {
     orgId: f.org.id,
