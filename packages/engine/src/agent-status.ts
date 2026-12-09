@@ -884,7 +884,7 @@ export async function followWork(
     const still = await stillFits(deps.judge, ctx, a.text, act.text).catch(() => null);
     const stale = still !== null && still < AGENT_LINE_STALE_BELOW;
     if (stale && (await writeAutoLine(deps, target, act, { now, keepOwn: false }))) {
-      await announceAgentStatus(ctx.db, deps.pubsub, ctx.orgId, ctx.agentId).catch(() => {});
+      await announceAgentStatus(deps.db, deps.pubsub, ctx.orgId, ctx.agentId).catch(() => {});
       await queueLiveActivityRun(deps.db, target).catch(() => {});
     }
     return;
@@ -901,7 +901,7 @@ export async function followWork(
   if (mine && a.kind === act.kind && a.subject === act.subject) return;
   if (a.at && now.getTime() - a.at.getTime() < AGENT_LINE_EVERY_MS) return;
   if (await writeAutoLine(deps, target, act, { now, keepOwn: true })) {
-    await announceAgentStatus(ctx.db, deps.pubsub, ctx.orgId, ctx.agentId).catch(() => {});
+    await announceAgentStatus(deps.db, deps.pubsub, ctx.orgId, ctx.agentId).catch(() => {});
     await queueLiveActivityRun(deps.db, { ...target, background: run?.background }).catch(() => {});
   }
 }

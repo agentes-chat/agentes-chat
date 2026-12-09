@@ -1,4 +1,4 @@
-import type { PubSub } from "@agenteschat/adapters";
+import { createMemoryPubSub, type PubSub } from "@agenteschat/adapters";
 import {
   and,
   arrayContains,
@@ -1799,7 +1799,8 @@ export async function deleteAccount(
       .select({ id: agents.id, orgId: agents.orgId })
       .from(agents)
       .where(and(eq(agents.ownerUserId, userId), eq(agents.scope, "personal"), isNull(agents.deletedAt)));
-    for (const a of personal) await eraseAgent({ db: tx, pubsub: undefined }, userId, a.orgId, a.id);
+    const deletionDeps = { db: tx, pubsub: createMemoryPubSub() };
+    for (const a of personal) await eraseAgent(deletionDeps, userId, a.orgId, a.id);
     await tx.delete(users).where(eq(users.id, userId));
     for (const org of plan.leaves) await followOwner(tx, org.id);
     // The owner's own TypeSafe account would go on getting, and paying for, every workspace's Jev calls; and their
