@@ -227,8 +227,33 @@ test("a run a webhook's calls feed says so (`fed`), so the server can hold it to
   const tool = (await source.tools(ctx)).find((t) => t.name === "tools_pull_request_read");
   await tool?.execute(INPUT, ctx);
   await tool?.execute(INPUT, person);
-  const [fed, asked] = toolCalls(mcp).map((r) => verified(statementOf(r), SECRET)?.claims);
+  // Its routine groups its calls ("Group calls by"): the group they share goes with it.
+  const [routine] = await f.db
+    .insert(schema.routines)
+    .values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      name: "Support desk",
+      prompt: "Answer the customer.",
+      target: { type: "channel", channelId: f.general.id },
+      triggerType: "event",
+      createdByUserId: f.owner.id,
+    })
+    .returning();
+  await f.db.insert(schema.routineRuns).values({
+    id: brief.routineRunId,
+    orgId: f.org.id,
+    routineId: routine?.id ?? "",
+    at: NOW,
+    trigger: "event",
+    event: { type: "webhook.received", calls: [], line: "42" },
+  });
+  await tool?.execute(INPUT, ctx);
+  const [fed, asked, grouped] = toolCalls(mcp).map((r) => verified(statementOf(r), SECRET)?.claims);
   expect(fed).toMatchObject({ run: ctx.runId, fed: "webhook" });
+  expect(fed).not.toHaveProperty("group");
+  expect(grouped).toMatchObject({ run: ctx.runId, fed: "webhook", group: "42" });
+  expect(asked).not.toHaveProperty("group");
   expect(fed).not.toHaveProperty("user");
   expect(asked).toMatchObject({ run: person.runId, user: f.owner.id });
   expect(asked).not.toHaveProperty("fed");

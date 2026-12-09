@@ -114,6 +114,10 @@ provider is a company the text would be sent to. An instance from before this ad
 
 The statement gains `fed`: `webhook` when a plain webhook's calls feed the run (`fedByWebhook`: a routine's own run,
 or one its report or work woke), `app` when an integration app's message started it (`fromApp`). Absent otherwise.
+A `webhook` run whose routine groups its calls ("Group calls by") also carries `group`, the value its calls share (a
+chat desk's conversation id), so a server can keep that run to the one thing its caller wrote about. An agent's
+computer-side MCP servers get the same line from core: on such a run each of their tools asks a person, no "Aprovar
+sempre" covers it, and an agent that never asks has it refused (`localToolPrompt`).
 Anyone outside the team wrote what such a run reads, so a server whose key allows more than reading (an operator's
 tools, a billing account) can serve a call that carries `fed` at most what it would serve a stranger. Core holds the
 same line on its side: such a run's writes to connected apps need a person's approval or its routine's own actions,
