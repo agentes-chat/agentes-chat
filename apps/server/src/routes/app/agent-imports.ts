@@ -201,6 +201,10 @@ const ImportPlan = z
         approvals: z.enum(["always", "never"]).optional().openapi({
           description: "A new agent's own approvals level from the bundle; none: it follows the workspace's.",
         }),
+        retry: z.array(z.string()).optional().openapi({
+          description:
+            "What didn't get in this time and may on another try (`appearance.image`, ADR 0282): the rest of the item is in, and the same import again brings only this.",
+        }),
       }),
     ),
   })

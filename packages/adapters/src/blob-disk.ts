@@ -1,3 +1,4 @@
+import type { Dirent } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
 import type { BlobStore } from "./blob";
@@ -6,7 +7,9 @@ import type { BlobStore } from "./blob";
  * Platform storage in a folder on this server's disk (`FILES_DIR`), for a
  * self-hosted server without a bucket. Each object is the file at its key,
  * with its content type in a `.type` file beside it (no stored key ends in
- * `.type`). Can't sign URLs: downloads are streamed by the server after its
+ * `.type`). A write cut short leaves one of the two: `get` finds nothing there,
+ * and `list` still names the key, so a clean that deletes what no row names
+ * takes it too. Can't sign URLs: downloads are streamed by the server after its
  * checks.
  */
 export function createDiskBlobStore(root: string): BlobStore {
@@ -56,17 +59,22 @@ export function createDiskBlobStore(root: string): BlobStore {
     async list(prefix, limit = 1000) {
       // Walk the deepest folder the prefix names, then keep the keys that start with the whole prefix.
       const folder = prefix.slice(0, prefix.lastIndexOf("/") + 1);
-      let names: string[];
+      const root = folder ? pathOf(folder) : base;
+      let entries: Dirent[];
       try {
-        names = await readdir(folder ? pathOf(folder) : base, { recursive: true });
+        entries = await readdir(root, { recursive: true, withFileTypes: true });
       } catch (error) {
         if (missing(error)) return [];
         throw error;
       }
-      const files = new Set(names);
-      return names
-        .filter((name) => files.has(`${name}.type`))
-        .map((name) => `${folder}${name.split(sep).join("/")}`)
+      // Every object's file or its `.type`: a write cut short before either is still named, for a clean to take.
+      const keys = new Set<string>();
+      for (const entry of entries) {
+        if (!entry.isFile()) continue;
+        const name = relative(root, resolve(entry.parentPath, entry.name)).split(sep).join("/");
+        keys.add(`${folder}${name.endsWith(".type") ? name.slice(0, -".type".length) : name}`);
+      }
+      return [...keys]
         .filter((key) => key.startsWith(prefix))
         .sort()
         .slice(0, limit);

@@ -137,7 +137,8 @@ export async function eraseAgent(deps: AgentDeletionDeps, actorId: string, orgId
       .where(and(eq(agents.id, agentId), isNull(agents.deletedAt)))
       .returning({ id: agents.id });
     if (!gone) throw new NotFoundError("Agent not found");
-    await queueImagesClean(tx, orgId, agentId);
+    // The row's own id: the request's may be spelled in capitals, which the clean never takes.
+    await queueImagesClean(tx, orgId, gone.id);
     const memory = tx
       .select({ id: contextItems.id })
       .from(contextItems)

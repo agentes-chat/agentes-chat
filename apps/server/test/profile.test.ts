@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { crc32, deflateSync } from "node:zlib";
-import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
+import { browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
 
 let t: TestServer;
 beforeEach(async () => {
@@ -172,6 +172,14 @@ test("agent image: set, on the list, served to members only, kept across look ch
     expect((await owner(path)).status).toBe(404);
   const stranger = await outsider("stranger@example.com");
   expect((await stranger(appearance.image)).status).toBe(404);
+  // A member who had it, removed: the copy their app keeps is asked about again and refused, never a 304.
+  const ana = await joinByInvitation(t, owner, orgId, "ana@example.com");
+  expect((await ana(appearance.image)).status).toBe(200);
+  const anaId = ((await (await ana("/api/app/me")).json()) as { user: { id: string } }).user.id;
+  expect((await api(`/members/${anaId}`, { method: "DELETE" })).status).toBeLessThan(300);
+  const asked = await ana(appearance.image, { headers: { "if-none-match": etag } });
+  expect(asked.status).toBe(404);
+  expect(asked.headers.get("etag")).toBeNull();
   expect((await t.app.request(appearance.image)).status).toBe(401);
   expect(
     (await stranger(`/api/app/organizations/${orgId}/agents/${agentId}/image`, { method: "PUT", json: image })).status,

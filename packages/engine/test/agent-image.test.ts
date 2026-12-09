@@ -3,11 +3,18 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32 } from "node:zlib";
-import { createDiskBlobStore, createMemoryBlobStore, createMemoryRateLimiter } from "@agenteschat/adapters";
+import {
+  createDiskBlobStore,
+  createMemoryBlobStore,
+  createMemoryRateLimiter,
+  createPostgresBlobStore,
+} from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
   AGENT_IMAGE,
+  AGENT_IMAGE_CLEAN_AFTER_MS,
   AGENT_IMAGES_CLEAN_JOB,
+  addContextItemByPerson,
   agentImageAccess,
   agentImageBytes,
   agentImageFile,
@@ -27,6 +34,7 @@ import {
   setAgentAppearance,
   setAgentImage,
   TooManyError,
+  updateAgent,
   ValidationError,
 } from "../src";
 import { rgbaPng } from "../src/site-icon-picture";
@@ -310,6 +318,8 @@ test("a change that fails leaves the look as it was, and its stored file is clea
   const first = await setAgentImage(deps, f.owner.id, f.org.id, f.agent.id, upload());
   const folder = `agent-images/${f.org.id}/${f.agent.id}/`;
   const kept = `${folder}${(first.appearance?.image ?? "").split("/").pop()}`;
+  await f.db.delete(schema.outbox).where(eq(schema.outbox.kind, AGENT_IMAGES_CLEAN_JOB));
+  const before = Date.now();
   // The new file is stored, then the change fails before it commits (the audit, say).
   const failing = {
     ...store,
@@ -327,7 +337,11 @@ test("a change that fails leaves the look as it was, and its stored file is clea
     .select()
     .from(schema.outbox)
     .where(and(eq(schema.outbox.orgId, f.org.id), eq(schema.outbox.kind, AGENT_IMAGES_CLEAN_JOB)));
-  expect(cleans.at(-1)?.payload).toEqual({ agentId: f.agent.id });
+  // Kept, committed, before the file was written, and due once no change can still be running: a server that stopped
+  // between the file and the commit (no code after the failure runs) still has it.
+  expect(cleans).toHaveLength(1);
+  expect(cleans[0]?.payload).toEqual({ agentId: f.agent.id });
+  expect((cleans[0]?.nextAttemptAt.getTime() ?? 0) - before).toBeGreaterThanOrEqual(AGENT_IMAGE_CLEAN_AFTER_MS);
   // The job: what the look names stays, the rest goes; again, nothing more.
   await cleanAgentImages(deps, f.org.id, f.agent.id);
   expect(await store.list(folder)).toEqual([kept]);
@@ -341,15 +355,20 @@ test("a deleted agent keeps its drawn look on its tombstone, and its image's fil
   const look = { color: "rose", eyes: "dots", accessory: "crown" };
   await setAgentAppearance(f.db, f.owner.id, f.org.id, f.agent.id, look);
   await setAgentImage({ db: f.db, blobs }, f.owner.id, f.org.id, f.agent.id, upload());
-  await deleteAgent({ db: f.db, pubsub: f.pubsub, hub: f.machineHub }, f.owner.id, f.org.id, f.agent.id);
+  // Only the deletion's own job counts here: the upload's are gone.
+  await f.db.delete(schema.outbox).where(eq(schema.outbox.kind, AGENT_IMAGES_CLEAN_JOB));
+  // The request spells its id in capitals, as a route takes it: the job carries the row's own.
+  const spelled = f.agent.id.toUpperCase();
+  await deleteAgent({ db: f.db, pubsub: f.pubsub, hub: f.machineHub }, f.owner.id, f.org.id, spelled);
   const [tomb] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, f.agent.id));
   expect(tomb?.appearance).toEqual(look);
   const queued = await f.db
     .select()
     .from(schema.outbox)
     .where(and(eq(schema.outbox.orgId, f.org.id), eq(schema.outbox.kind, AGENT_IMAGES_CLEAN_JOB)));
-  expect(queued.length).toBeGreaterThan(0);
-  await cleanAgentImages({ db: f.db, blobs }, f.org.id, f.agent.id);
+  expect(queued.map((j) => j.payload)).toEqual([{ agentId: f.agent.id }]);
+  const agentId = String(queued[0]?.payload.agentId);
+  await cleanAgentImages({ db: f.db, blobs }, f.org.id, agentId);
   expect(await blobs.list(`agent-images/${f.org.id}/`)).toEqual([]);
 });
 
@@ -386,16 +405,59 @@ test("an image that didn't get in is said so, and the same import brings it agai
     );
 
   const failed = (await run(down)).items.find((i) => i.kind === "agent");
-  expect(failed).toMatchObject({ action: "create", trimmed: ["appearance.image"] });
+  // Said as one to try again, never as something cut.
+  expect(failed).toMatchObject({ action: "create", retry: ["appearance.image"] });
+  expect(failed?.trimmed ?? []).not.toContain("appearance.image");
   const agentId = failed?.targetId as string;
   expect((await getAgent(f.db, theirs.id, agentId))?.appearance?.image).toBeUndefined();
-  // Not finished: the same import updates it, and this time the image comes.
+  // Changed here between the two tries: what was changed stays.
+  await updateAgent(f.db, other.id, theirs.id, agentId, { name: "Renamed", instructions: "Mine now." });
+  const mine = { color: "teal", eyes: "happy", accessory: "none" };
+  await setAgentAppearance(f.db, other.id, theirs.id, agentId, mine);
+  // Not finished: the same import brings the picture alone, and this time it comes.
   expect((await run(images, true)).items.find((i) => i.kind === "agent")?.action).toBe("update");
   const again = (await run(images)).items.find((i) => i.kind === "agent");
   expect(again).toMatchObject({ action: "update", targetId: agentId });
+  expect(again?.retry).toBeUndefined();
   expect(again?.trimmed ?? []).not.toContain("appearance.image");
-  expect((await getAgent(f.db, theirs.id, agentId))?.appearance?.image).toContain(`/${theirs.id}/${agentId}/`);
+  const now = await getAgent(f.db, theirs.id, agentId);
+  expect(now).toMatchObject({ name: "Renamed", instructions: "Mine now." });
+  expect(now?.appearance).toMatchObject(mine);
+  expect(now?.appearance?.image).toContain(`/${theirs.id}/${agentId}/`);
   expect((await run(images, true)).items.find((i) => i.kind === "agent")?.action).toBe("unchanged");
+
+  // A source that can't read the agent's instructions this time still brings the picture an earlier try couldn't.
+  const quiet = (instructions: string) => ({
+    ...bundle,
+    source: { ...bundle.source, ref: "quiet" },
+    agents: bundle.agents.filter((a) => a.key === f.agent.id).map((a) => ({ ...a, handle: "quiet", instructions })),
+  });
+  const quietDeps = (store: typeof images) => ({
+    db: f.db,
+    blobs: f.artifactDeps.blobs,
+    images: store,
+    pubsub: f.pubsub,
+  });
+  const model = { model: "claude-sonnet-5-5" };
+  const pending = await applyImport(
+    quietDeps(down),
+    other.id,
+    theirs.id,
+    { dryRun: false, bundle: quiet("Hi.") },
+    model,
+  );
+  const quietId = pending.items[0]?.targetId as string;
+  const brought = await applyImport(
+    quietDeps(images),
+    other.id,
+    theirs.id,
+    { dryRun: false, bundle: quiet("") },
+    model,
+  );
+  expect(brought.items[0]).toMatchObject({ action: "update", targetId: quietId });
+  const quietNow = await getAgent(f.db, theirs.id, quietId);
+  expect(quietNow?.instructions).toBe("Hi.");
+  expect(quietNow?.appearance?.image).toContain(`/${theirs.id}/${quietId}/`);
 
   // A picture that never reads: said so, and nothing to bring again.
   const broken = {
@@ -444,6 +506,17 @@ test("the right hand's image lands on this workspace's right hand, through the i
     applyImport(deps, theirsOwner.id, theirs.id, { dryRun, bundle: only }, { model: "claude-sonnet-5-5" });
 
   expect((await apply(true)).items[0]).toMatchObject({ action: "update", targetId: theirLodi });
+  // The store said no: in all but its picture, to try again.
+  const down = { ...images, put: () => Promise.reject(new Error("the store is down")) };
+  const failed = await applyImport(
+    { ...deps, images: down },
+    theirsOwner.id,
+    theirs.id,
+    { dryRun: false, bundle: only },
+    { model: "claude-sonnet-5-5" },
+  );
+  expect(failed.items[0]).toMatchObject({ action: "update", targetId: theirLodi, retry: ["appearance.image"] });
+  expect((await getAgent(f.db, theirs.id, theirLodi))?.appearance?.image).toBeUndefined();
   expect((await apply(false)).items[0]).toMatchObject({ action: "update", targetId: theirLodi });
   const look = (await getAgent(f.db, theirs.id, theirLodi))?.appearance;
   expect(look?.image).toContain(`/${theirs.id}/${theirLodi}/`);
@@ -462,4 +535,86 @@ test("an export stays an import this server takes: a picture past its size is le
   const tight = await exportBundle(f.db, f.owner.id, f.org.id, images, size - 100);
   expect(tight.agents.find((a) => a.key === f.agent.id)?.appearance.image).toBeUndefined();
   expect(tight.leftOut).toContainEqual({ kind: "picture", label: f.agent.name, reason: "too_large" });
+});
+
+test("with no bucket and no folder, Postgres keeps the images, on the look's own transaction", async () => {
+  f = await setup();
+  const blobs = createPostgresBlobStore(f.db);
+  const deps = { db: f.db, blobs };
+  const folder = `agent-images/${f.org.id}/${f.agent.id}/`;
+  const fileOf = (a: { appearance: { image?: string } | null }) =>
+    (a.appearance?.image ?? "").split("/").pop() as string;
+  await setAgentImage(deps, f.owner.id, f.org.id, f.agent.id, upload());
+  const second = await setAgentImage(deps, f.owner.id, f.org.id, f.agent.id, upload(logoPng(300, 300)));
+  expect(await blobs.list(folder)).toEqual([`${folder}${fileOf(second)}`]);
+  const served = await agentImageFile(deps, f.owner.id, f.org.id, f.agent.id, fileOf(second));
+  expect(served.contentType).toBe("image/webp");
+
+  // A change that fails after its file takes the file back with it: the row was the transaction's.
+  const failing = {
+    ...blobs,
+    bound: (tx: Parameters<NonNullable<typeof blobs.bound>>[0]) => {
+      const on = blobs.bound?.(tx) ?? blobs;
+      return {
+        ...on,
+        put: async (...args: Parameters<typeof on.put>) => {
+          await on.put(...args);
+          throw new Error("the transaction failed after the file");
+        },
+      };
+    },
+  };
+  await expect(
+    setAgentImage({ db: f.db, blobs: failing }, f.owner.id, f.org.id, f.agent.id, upload(logoPng(80, 80))),
+  ).rejects.toThrow();
+  expect(await blobs.list(folder)).toEqual([`${folder}${fileOf(second)}`]);
+
+  const bundle = await exportBundle(f.db, f.owner.id, f.org.id, blobs);
+  expect(bundle.agents.find((a) => a.key === f.agent.id)?.appearance.image).toStartWith("data:image/webp;base64,");
+  await removeAgentImage(deps, f.owner.id, f.org.id, f.agent.id);
+  expect(await blobs.list(folder)).toEqual([]);
+});
+
+test("an export lists a picture it can't bring, and past an import's size leaves its least relevant memory out", async () => {
+  f = await setup();
+  const images = createMemoryBlobStore();
+  const set = await setAgentImage({ db: f.db, blobs: images }, f.owner.id, f.org.id, f.agent.id, upload());
+  const key = `agent-images/${f.org.id}/${f.agent.id}/${(set.appearance?.image ?? "").split("/").pop()}`;
+  const broken = { ...images, get: () => Promise.reject(new Error("the disk can't be read")) };
+  expect((await exportBundle(f.db, f.owner.id, f.org.id, broken)).leftOut).toContainEqual({
+    kind: "picture",
+    label: f.agent.name,
+    reason: "unreadable",
+  });
+  await images.delete(key);
+  expect((await exportBundle(f.db, f.owner.id, f.org.id, images)).leftOut).toContainEqual({
+    kind: "picture",
+    label: f.agent.name,
+    reason: "missing",
+  });
+
+  for (const n of [1, 2, 3, 4])
+    await addContextItemByPerson(f.db, f.owner.id, f.org.id, {
+      kind: "fact",
+      content: `Fact ${n}: ${"x".repeat(2000)}`,
+    });
+  const whole = await exportBundle(f.db, f.owner.id, f.org.id);
+  expect(whole.notes).toHaveLength(4);
+  const max = Buffer.byteLength(JSON.stringify(whole)) - 3000;
+  const cut = await exportBundle(f.db, f.owner.id, f.org.id, undefined, max);
+  expect(Buffer.byteLength(JSON.stringify(cut))).toBeLessThanOrEqual(max);
+  expect(cut.notes).toEqual(whole.notes.slice(0, 2));
+  expect(cut.leftOut.filter((l) => l.kind === "notes")).toEqual(
+    whole.notes
+      .slice(2)
+      .reverse()
+      .map((n) => ({ kind: "notes", label: n.content.slice(0, 80), reason: "too_large" })),
+  );
+});
+
+test("the import's module loads on its own: none of its values is read before it is there", () => {
+  const imports = join(import.meta.dir, "../src/imports.ts");
+  const run = Bun.spawnSync([process.execPath, "-e", `await import(${JSON.stringify(imports)})`]);
+  expect(run.stderr.toString()).toBe("");
+  expect(run.exitCode).toBe(0);
 });

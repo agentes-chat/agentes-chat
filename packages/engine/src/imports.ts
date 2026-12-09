@@ -15,6 +15,7 @@ import { addContextItemByPerson, editContextItem, holdsSecret, looksLikeSecret }
 import { nextCronTime, zonedParts } from "./cron";
 import { sha256 } from "./crypto";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
+import { IMPORT_LIMITS } from "./import-limits";
 import { can, requirePermission } from "./organizations";
 import type { RoutineHookConfig } from "./routine-hooks";
 import { createRoutine, type RoutineDeps, type RoutineTriggerInput, routineTimezone, updateRoutine } from "./routines";
@@ -146,6 +147,11 @@ export interface ImportItemResult {
   targetId?: string;
   /** A new agent's own approvals level from the bundle; none: it follows the workspace's. */
   approvals?: "always" | "never";
+  /**
+   * What didn't get in this time and may on another try (`appearance.image`: the store or the hourly budget said no):
+   * the rest of the item is in, and the same import brings only this again.
+   */
+  retry?: string[];
 }
 
 export interface ImportInput {
@@ -159,17 +165,7 @@ export interface ImportPlan {
   items: ImportItemResult[];
 }
 
-/** How much one import carries (the route refuses more) and applies per call. */
-export const IMPORT_LIMITS = {
-  agents: 200,
-  skills: 300,
-  channels: 300,
-  routines: 1000,
-  notes: 5000,
-  bodyBytes: 32 * 1024 * 1024,
-  /** Items one apply may create or update: a big import is applied in chunks of `pick`, in the plan's order. */
-  perApply: 200,
-};
+export { IMPORT_LIMITS } from "./import-limits";
 
 /** Our field limits (the create routes'): longer text is cut and reported in `trimmed`. */
 const FIELD = {
@@ -229,7 +225,10 @@ type Work =
       skills: string[];
       approvals?: "always" | "never";
     }
-  /** The bundle's right hand brings its own image (ADR 0282) to this workspace's: all of it that lands there. */
+  /**
+   * Only an agent's own image (ADR 0282): what the bundle's right hand brings to this workspace's, or what an earlier
+   * import of an agent couldn't bring (`IMAGE_PENDING`), without its name, role, instructions or drawn look again.
+   */
   | { kind: "agentImage"; image: { imageBase64: string; contentType: string } }
   | { kind: "skill"; skill: ParsedSkill }
   | { kind: "channel"; name: string; topic: string; adopt: boolean; agents: { key: string; autoReply: boolean }[] }
@@ -289,6 +288,12 @@ function lookOf(input: BundleAgent["appearance"] | undefined, trimmed: string[])
     return null;
   }
 }
+
+/**
+ * What an agent's provenance hash ends with while its picture is still to come (the store or the hourly budget said
+ * no): the rest of it is in, and the next import with the same agent brings the picture alone.
+ */
+const IMAGE_PENDING = ":image";
 
 /** A bundle agent's picture (`data:image/…;base64,…`) as an upload; one of another kind is dropped (and reported). */
 function imageOf(input: BundleAgent["appearance"] | undefined, trimmed: string[]) {
@@ -479,8 +484,16 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
     const model =
       a.model && !isOpenRouterModel(a.model) && !isCustomModel(a.model) && isKnownModel(a.model) ? a.model : null;
     // A source that couldn't read this agent (another bot's reply lists it by name only) has nothing to say about
-    // it: what an earlier import brought stays.
+    // it: what an earlier import brought stays. A picture an earlier import couldn't bring comes alone, while the
+    // agent is as that import left it: what was changed here since stays.
     const prev = made("agent", a.key);
+    const pending = prev?.live === true && prev.hash.endsWith(IMAGE_PENDING);
+    if (prev?.live && pending && r.image && (!r.instructions || prev.hash === `${hash}${IMAGE_PENDING}`)) {
+      const item = { kind: "agent" as const, key: a.key, label: r.name || a.handle || a.key, hash };
+      const work = { kind: "agentImage" as const, image: r.image };
+      add({ ...item, action: "update", targetId: prev.targetId, trimmed: [...r.trimmed], work });
+      continue;
+    }
     const step =
       prev?.live && !r.instructions
         ? { action: "unchanged" as const, targetId: prev.targetId }
@@ -858,29 +871,26 @@ export async function applyImport(
 
   /**
    * A bundle's picture set as the agent's image, through the upload's path (ADR 0282). `refused`: this picture, or
-   * this importer, never gets in (unreadable, not theirs to change); `failed`: it may on another try (the store, the
-   * hourly budget). Either way the item says so (`appearance.image` in `trimmed`).
+   * this importer, never gets in (unreadable, not theirs to change), and the item says so in `trimmed`; `failed`: it
+   * may on another try (the store, the hourly budget), and the item says so in `retry`.
    */
   const importImage = async (
     item: PlannedItem,
     agentId: string,
     image: { imageBase64: string; contentType: string },
   ) => {
-    let outcome: "set" | "refused" | "failed" = "set";
-    if (!deps.images) outcome = "failed";
-    else
-      await setAgentImage(
-        { db, blobs: deps.images, pubsub, limiter: deps.limiter },
-        actorId,
-        orgId,
-        agentId,
-        image,
-      ).catch((error) => {
-        const final =
-          error instanceof ValidationError || error instanceof ForbiddenError || error instanceof NotFoundError;
-        outcome = final ? "refused" : "failed";
-      });
-    if (outcome !== "set") item.trimmed = [...(item.trimmed ?? []), "appearance.image"];
+    const images = deps.images;
+    const outcome: "set" | "refused" | "failed" = !images
+      ? "failed"
+      : await setAgentImage({ db, blobs: images, pubsub, limiter: deps.limiter }, actorId, orgId, agentId, image).then(
+          () => "set" as const,
+          (error) =>
+            error instanceof ValidationError || error instanceof ForbiddenError || error instanceof NotFoundError
+              ? ("refused" as const)
+              : ("failed" as const),
+        );
+    if (outcome === "refused") item.trimmed = [...(item.trimmed ?? []), "appearance.image"];
+    if (outcome === "failed") item.retry = ["appearance.image"];
     return outcome;
   };
 
@@ -910,9 +920,8 @@ export async function applyImport(
           const asksAlways = work.approvals === "always";
           agentId = (await createAgent(db, actorId, orgId, input, defaults, { pubsub, asksAlways })).id;
         } else await updateAgent(db, actorId, orgId, agentId, fields, { pubsub });
-        // With a picture, the item is unfinished until it is in: the same import brings it again.
-        const unfinished = `${item.hash}:image`;
-        await remember(item, agentId, false, work.image ? unfinished : item.hash);
+        // With a picture, the item is unfinished until it is in: the same import brings it again, alone.
+        await remember(item, agentId, false, work.image ? `${item.hash}${IMAGE_PENDING}` : item.hash);
         if (work.look) await setAgentAppearance(db, actorId, orgId, agentId, work.look, { pubsub });
         // A picture that doesn't get in leaves the agent with its drawn look: the rest of it is in. One that may on
         // another try keeps the item unfinished.
@@ -920,10 +929,9 @@ export async function applyImport(
         return;
       }
       case "agentImage": {
+        // Only the picture: the agent stays as it is here. Done once it is in or never may be; else still to come.
         const agentId = item.targetId as string;
-        const outcome = await importImage(item, agentId, work.image);
-        if (outcome === "failed") throw new Error("The right hand's image didn't get in");
-        await remember(item, agentId);
+        if ((await importImage(item, agentId, work.image)) !== "failed") await remember(item, agentId);
         return;
       }
       case "channel": {

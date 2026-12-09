@@ -26,10 +26,15 @@ export const AGENT_IMAGE = { side: 512, maxPixels: 40_000_000, changesPerHour: 2
 
 /**
  * Job `agent.images.clean` (`cleanAgentImages`): the files under an agent's image folder that its look no longer
- * names leave the store. Queued with every change in the same transaction, so a file a change left behind (the one it
- * replaced, or its own when the change failed) goes even when deleting it right away didn't.
+ * names leave the store. Queued with every change in the same transaction, so the file a change replaced goes even
+ * when deleting it right away didn't; and, for a new image, once more before its file is written, committed on its
+ * own and due `AGENT_IMAGE_CLEAN_AFTER_MS` later: a file whose change never committed (it failed, or the server
+ * stopped between the store and the commit) goes too.
  */
 export const AGENT_IMAGES_CLEAN_JOB = "agent.images.clean";
+
+/** How long after a new image's file is written its own clean comes: far past any change of a look still running. */
+export const AGENT_IMAGE_CLEAN_AFTER_MS = 15 * 60_000;
 
 /** A canonical id, as Postgres writes one: an address or a key built from anything else names no agent. */
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -113,9 +118,19 @@ export const lockLook = (tx: Executor, orgId: string, agentId: string) =>
     .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId), isNull(agents.deletedAt), isNull(agents.archivedAt)))
     .for("update");
 
-/** Queues the clean of an agent's image folder (`AGENT_IMAGES_CLEAN_JOB`), in the change's own transaction. */
-export const queueImagesClean = (db: Executor, orgId: string, agentId: string) =>
-  enqueue(db, { orgId, kind: AGENT_IMAGES_CLEAN_JOB, payload: { agentId } });
+/**
+ * Queues the clean of an agent's image folder (`AGENT_IMAGES_CLEAN_JOB`), in the change's own transaction (or, with
+ * `runAt`, before it). `agentId` is the row's own: the clean takes canonical ids only.
+ */
+export const queueImagesClean = (db: Executor, orgId: string, agentId: string, runAt?: Date) =>
+  enqueue(db, { orgId, kind: AGENT_IMAGES_CLEAN_JOB, payload: { agentId }, ...(runAt ? { runAt } : {}) });
+
+/**
+ * The store as a transaction uses it: on the transaction's own connection where the store keeps its bytes in the
+ * database (Postgres, `BlobStore.bound`), so they commit or roll back with the look and never wait for a second
+ * connection while it holds the look's lock; any other store as it is.
+ */
+const storeIn = (blobs: BlobStore, tx: Executor) => blobs.bound?.(tx) ?? blobs;
 
 type ImageDeps = { db: Database; blobs: BlobStore; pubsub?: PubSub; limiter?: RateLimiter };
 
@@ -125,36 +140,29 @@ async function changeImage(
   actorId: string,
   orgId: string,
   agentId: string,
-  next: (row: { appearance: Agent["appearance"] }) => Promise<Agent["appearance"] | undefined>,
+  next: (row: { appearance: Agent["appearance"] }, blobs: BlobStore) => Promise<Agent["appearance"] | undefined>,
 ): Promise<Agent | null> {
-  let updated: Agent | null;
-  try {
-    updated = await deps.db.transaction(async (tx) => {
-      const [row] = await lockLook(tx, orgId, agentId);
-      if (!row) throw new NotFoundError("Agent not found");
-      const to = await next(row);
-      if (to === undefined) return null;
-      const [saved] = await tx
-        .update(agents)
-        .set({ appearance: to, updatedAt: new Date() })
-        .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId)))
-        .returning();
-      if (!saved) throw new NotFoundError("Agent not found");
-      await recordAudit(tx, {
-        orgId,
-        actor: { type: "person", id: actorId },
-        action: "agent.appearance_changed",
-        target: { type: "agent", id: agentId },
-        details: { from: row.appearance, to },
-      });
-      await queueImagesClean(tx, orgId, agentId);
-      return saved;
+  const updated = await deps.db.transaction(async (tx) => {
+    const [row] = await lockLook(tx, orgId, agentId);
+    if (!row) throw new NotFoundError("Agent not found");
+    const to = await next(row, storeIn(deps.blobs, tx));
+    if (to === undefined) return null;
+    const [saved] = await tx
+      .update(agents)
+      .set({ appearance: to, updatedAt: new Date() })
+      .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId)))
+      .returning();
+    if (!saved) throw new NotFoundError("Agent not found");
+    await recordAudit(tx, {
+      orgId,
+      actor: { type: "person", id: actorId },
+      action: "agent.appearance_changed",
+      target: { type: "agent", id: agentId },
+      details: { from: row.appearance, to },
     });
-  } catch (error) {
-    // A file this change already stored, with no look naming it: its clean, outside the transaction that failed.
-    await queueImagesClean(deps.db, orgId, agentId).catch(() => undefined);
-    throw error;
-  }
+    await queueImagesClean(tx, orgId, agentId);
+    return saved;
+  });
   if (!updated) return null;
   caches.agents.delete(`${orgId}:${agentId}`);
   await cleanAgentImages(deps, orgId, agentId).catch(() => undefined);
@@ -179,9 +187,11 @@ export async function setAgentImage(
   const agent = await lookTarget(deps.db, actorId, orgId, agentId);
   await spendChange(deps.limiter, agent.orgId, agent.id);
   const { body, file } = await agentImageBytes(input);
-  const updated = await changeImage(deps, actorId, agent.orgId, agent.id, async (row) => {
+  // The file's clean is kept before the file is: whatever happens to this change, nothing is left that no look names.
+  await queueImagesClean(deps.db, agent.orgId, agent.id, new Date(Date.now() + AGENT_IMAGE_CLEAN_AFTER_MS));
+  const updated = await changeImage(deps, actorId, agent.orgId, agent.id, async (row, blobs) => {
     // Stored under the look's lock: a clean of this folder never runs between the file and the look naming it.
-    await deps.blobs.put(`${folderOf(agent.orgId, agent.id)}${file}`, body, { contentType: "image/webp" });
+    await blobs.put(`${folderOf(agent.orgId, agent.id)}${file}`, body, { contentType: "image/webp" });
     return { ...(withoutImage(row.appearance) ?? DEFAULT_LOOK), image: addressOf(agent.orgId, agent.id, file) };
   });
   return updated as Agent;
@@ -211,7 +221,8 @@ export async function removeAgentImage(
 /**
  * Job `agent.images.clean`: every file in an agent's image folder but the one its look names leaves the store (all of
  * them for a deleted agent, whose tombstone keeps no image). Under the look's lock, which a new image's file is stored
- * under too: it never takes a file a change is about to name. Idempotent.
+ * under too: it never takes a file a change is about to name. A Postgres store works on the lock's own transaction.
+ * Idempotent.
  */
 export async function cleanAgentImages(deps: { db: Database; blobs: BlobStore }, orgId: string, agentId: string) {
   if (!ID.test(orgId) || !ID.test(agentId)) return;
@@ -223,10 +234,11 @@ export async function cleanAgentImages(deps: { db: Database; blobs: BlobStore },
       .for("update");
     const folder = folderOf(orgId, agentId);
     const keep = row ? storedFile(row) : null;
+    const blobs = storeIn(deps.blobs, tx);
     for (;;) {
-      const keys = await deps.blobs.list(folder, 1000);
+      const keys = await blobs.list(folder, 1000);
       const stale = keys.filter((key) => key !== `${folder}${keep}`);
-      for (const key of stale) await deps.blobs.delete(key);
+      for (const key of stale) await blobs.delete(key);
       if (keys.length < 1000 || stale.length === 0) return;
     }
   });
