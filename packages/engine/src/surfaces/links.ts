@@ -55,6 +55,12 @@ export const SURFACE_UNDO_MS = 7 * 24 * 3_600_000;
 
 /** How many accounts one sender may be linked to at once. */
 export const ACCOUNTS_PER_SENDER = 5;
+/**
+ * Requests from the surface that may wait for one account at once. Typed digits are checked against all of them, so
+ * each one waiting is a chance in 90 that the person's digits are a stranger's: past this many, a new sender's request
+ * is not recorded until one ends, and strangers may hold the account's places for their 10 minutes.
+ */
+export const REQUESTS_PER_ACCOUNT = 3;
 
 export type SurfaceLinkRow = typeof surfaceLinks.$inferSelect;
 /** A sender's active link with what names its account. */
@@ -231,10 +237,11 @@ export const LINK_REQUESTS_PER_DAY = { limit: 3, windowMs: 24 * 3_600_000 };
 /**
  * A sender asks, from the surface's own form, to link the account of `email`. The answer is the same whatever the
  * address: two digits for the service to show in the chat, and when they stop working. Whether anything was recorded
- * shows nowhere in it: not for an address with no account, an account that may not link, a request of this sender
- * already waiting for that account, a sender already linked to `ACCOUNTS_PER_SENDER` other accounts, or a limit
+ * shows nowhere in it: not for an address with no account, an account that may not link, an account with
+ * `REQUESTS_PER_ACCOUNT` requests waiting, a sender already linked to `ACCOUNTS_PER_SENDER` other accounts, or a limit
  * reached (5 tries an hour and 3 requests a day per sender). Only the cap shared by every sender refuses
- * (`surface.busy`), before the address is read.
+ * (`surface.busy`), before the address is read. A sender asking again while its own request waits gets new digits
+ * for it, and its earlier ones stop working: the digits its chat shows last always work.
  *
  * Recorded, it is a pending link in the account's oldest workspace the surface can answer in, with the hash of the
  * digits beside it, and an email to the account that opens the app's settings on the confirm step (3 emails a day
@@ -244,7 +251,8 @@ export const LINK_REQUESTS_PER_DAY = { limit: 3, windowMs: 24 * 3_600_000 };
  * Nothing a sender does for an address keeps another sender's request for it from being recorded: each sender's
  * request waits apart, and a spent day of emails stops only the email. Only a request that is recorded takes one of
  * the day's emails, so a sender asking again while its own waits takes none. Who asks is never known to be the
- * account's person, so a stranger asking first, or often, must cost that person as little as a limit allows.
+ * account's person, so a stranger asking first, or often, must cost that person as little as a limit allows: at most
+ * `REQUESTS_PER_ACCOUNT` places, each for its 10 minutes.
  *
  * With `signUp`, on a server that sends email, an address with no account gets a code instead, from the same day's
  * emails, when anyone may sign up (`surfaceSignUpOpen`): `confirmSignUp` takes it. The answer is no different.
@@ -305,32 +313,57 @@ export async function requestLink(
     const [home] = await surfaceWorkspaces(deps.db, user.id);
     if (!home) return null;
     if (await senderFull(deps.db, input.externalId, user.id)) return null;
+    // Every request waiting for the account on the surface, this sender's among them when it asks again.
     const waiting = async (db: Executor) => {
       const rows = await db
-        .select({ id: surfaceLinks.id })
+        .select({ id: surfaceLinks.id, externalId: surfaceLinks.externalId })
         .from(surfaceLinks)
         .innerJoin(verifications, requestOfLink)
         .where(
           and(
             eq(surfaceLinks.userId, user.id),
             eq(surfaceLinks.surface, surface.id),
-            eq(surfaceLinks.externalId, input.externalId),
             eq(surfaceLinks.status, "pending"),
             gt(surfaceLinks.createdAt, pendingSince()),
           ),
-        )
-        .limit(1);
-      return rows.length > 0;
+        );
+      return {
+        own: rows.find((r) => r.externalId === input.externalId)?.id ?? null,
+        full: rows.length >= REQUESTS_PER_ACCOUNT,
+      };
     };
-    if (await waiting(deps.db)) return null;
+    const before = await waiting(deps.db);
+    if (!before.own && before.full) return null;
     // Before the transaction: the limiter takes a connection of its own, never while this holds the lock below. Two
     // requests of one sender at the same moment may each take an email here and record one.
     const mailFrom =
-      deps.publicUrl && (await rateLimiter.consume(emailsKey, LINK_REQUESTS_PER_DAY)).allowed ? deps.publicUrl : null;
+      !before.own && deps.publicUrl && (await rateLimiter.consume(emailsKey, LINK_REQUESTS_PER_DAY)).allowed
+        ? deps.publicUrl
+        : null;
     return deps.db.transaction(async (tx) => {
-      // One request per account and sender at a time: a second one waits here, then finds the first.
+      // One request recorded for an account at a time: a second one waits here, then counts the first.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-request:${user.id}`}))`);
-      if (await waiting(tx)) return null;
+      const { own, full } = await waiting(tx);
+      if (own) {
+        // Asked again: the digits the chat shows last are the ones that work, from now, with no second email.
+        const [link] = await tx
+          .update(surfaceLinks)
+          .set({ display: input.display, profileName: input.profileName, createdAt: now })
+          // A confirm that just made it active, or ended it, leaves nothing to ask again for.
+          .where(and(eq(surfaceLinks.id, own), eq(surfaceLinks.status, "pending")))
+          .returning();
+        if (!link) return null;
+        await tx
+          .update(verifications)
+          .set({
+            value: digitsHash(own, digits),
+            expiresAt: new Date(unrecorded.expiresAt.getTime() + REQUEST_ROW_MARGIN_MS),
+            updatedAt: now,
+          })
+          .where(eq(verifications.identifier, requestId(own)));
+        return link;
+      }
+      if (full) return null;
       await dropStalePending(tx, user.id);
       const [link] = await tx
         .insert(surfaceLinks)

@@ -226,18 +226,21 @@ they type. Nothing in the schema changes: the request is a `pending` link like a
 - `POST /link-requests { externalId, display, profileName, email }` always answers 202 `{ digits, expiresAt }`: two
   digits for the service to show in the chat, and when they stop working. The answer is the same for an address with
   an account, with none, with one that may not link (`SURFACE_ONLY`) or has no workspace the surface can answer in,
-  with a request of that sender already waiting, for a sender linked to as many accounts as it may be (§10), and past
-  a limit. Only the cap shared by every sender refuses (429 `surface.busy`), before the address is read.
-- Limits: one request waiting per account and sender; 3 a day per sender; and the sender's 5 tries an hour, shared
-  with typed codes. Past any of them nothing is recorded and no email goes. An address gets 3 request emails a day,
+  with 3 requests waiting, for a sender linked to as many accounts as it may be (§10), and past a limit. Only the cap
+  shared by every sender refuses (429 `surface.busy`), before the address is read.
+- Limits: one request waiting per account and sender, and 3 per account; 3 a day per sender; and the sender's 5 tries
+  an hour, shared with typed codes. Past any of them nothing is recorded and no email goes. A sender asking again
+  while its own request waits gets new digits for that request and its earlier ones stop working, so the digits its
+  chat shows last always work. An address gets 3 request emails a day,
   whoever asks: past them a request is still recorded, with no email. Only a recorded request takes one, so a sender
   asking again while its own waits takes none. It is taken before the transaction that records the request: the
   limiter uses a connection of its own, never asked for while one is held with a lock. Two requests of one sender at
   the same moment may therefore take two and record one.
-- Who asks is never known to be the account's person, so nothing a sender does for an address keeps another
-  sender's request for it from being recorded: a stranger who asks first, or all day, neither holds the account's
-  one place nor spends what its person may ask. Each request waits apart with its own digits, and the confirm step
-  shows whose it is.
+- Who asks is never known to be the account's person, so a stranger who asks first neither holds the account's one
+  place nor spends what its person may ask. Each request waits apart with its own digits, and the confirm step shows
+  whose it is. The 3 per account are the one place strangers can hold, each for its 10 minutes: typed digits are
+  checked against every request waiting (below), each a chance in 90 of being a stranger's, so the bound keeps that
+  chance at most 3 in 90.
 - Recorded, the link answers in the account's oldest workspace the surface can answer in (§8 moves it after), and the
   account is emailed (`surface_request`): who asks, and a button that opens the app's settings on the confirm step
   (`/org/{orgId}/settings/notifications?link=1`). The email carries no digits and its link confirms nothing.

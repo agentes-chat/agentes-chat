@@ -56,7 +56,8 @@ import { useToast } from "@/lib/toast";
 
 /**
  * Refusals a fresh code gets past: the link ran out, was canceled (typed digits that confirm none of the
- * requests asked for from the surface cancel them), or its sender is linked to as many accounts as it can be and one was unlinked meanwhile.
+ * requests asked for from the surface cancel them), or its sender is linked to as many accounts as it can be and one
+ * was unlinked meanwhile.
  */
 const NEW_CODE_FIXES = new Set([
   "surface.link_gone",

@@ -529,11 +529,12 @@ test("a link asked for from the surface: the bridge answers the same whatever th
     `${t.config.PUBLIC_URL.replace(/\/$/, "")}/org/${org}/settings/notifications?link=1`,
   );
 
-  // The calls' rows hold whom a recorded request touched, the sender as a hash, and never the address.
+  // The calls' rows hold whom a recorded request touched, the sender as a hash, and never the address. Asking again
+  // while its request waits touches that request: it gets the new digits.
   const rows = await t.db.select().from(schema.surfaceCalls).orderBy(schema.surfaceCalls.id);
   expect(rows.every((r) => r.route === `${SURFACE_PREFIX}/link-requests` && r.status === 202)).toBe(true);
   expect(rows[0]?.externalHash).toBe(sha256("sender-iris").slice(0, 16));
-  expect(rows.map((r) => r.linkId !== null)).toEqual([true, false, false, false, false, false, false, false, false]);
+  expect(rows.map((r) => r.linkId !== null)).toEqual([true, false, false, true, false, false, false, false, false]);
   expect(JSON.stringify(rows)).not.toMatch(/example\.com|sender-iris/);
 });
 

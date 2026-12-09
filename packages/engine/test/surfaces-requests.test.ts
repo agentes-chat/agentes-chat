@@ -11,6 +11,7 @@ import {
   listLinks,
   mintLinkCode,
   PENDING_LINK_MS,
+  REQUESTS_PER_ACCOUNT,
   removeLink,
   requestLink,
   SURFACE_CAPS,
@@ -147,13 +148,48 @@ test("a server that sends no email records the request and queues none", async (
   expect(await emails("surface_request")).toEqual([]);
 });
 
-test("one request waits per sender and address: the sender's second gets the same answer, records nothing and leaves the first one's digits working", async () => {
+test("one request waits per sender and address: the sender's second gives it new digits from now, with no second email, and the first ones stop working", async () => {
   const first = await ask();
-  expectAck(await ask(), false);
+  const linkId = first.link?.id ?? "";
+  await setDigits(linkId, "42");
+  await f.db
+    .update(schema.surfaceLinks)
+    .set({ createdAt: new Date(Date.now() - 60_000) })
+    .where(eq(schema.surfaceLinks.id, linkId));
+  const again = await ask();
+  expectAck(again, true);
+  expect(again.link).toMatchObject({ id: linkId, status: "pending" });
+  expect(again.expiresAt.getTime() - (again.link?.createdAt.getTime() ?? 0)).toBe(PENDING_LINK_MS);
   expect(await links()).toHaveLength(1);
+  expect((await requests()).map((r) => r.value)).toEqual([sha256(`${linkId}:${again.digits}`)]);
   expect(await emails("surface_request")).toHaveLength(1);
-  const done = await confirmLink(deps(), f.owner.id, first.link?.id ?? "", first.digits);
-  expect(done).toMatchObject({ status: "active", asked: false });
+  const done = await confirmLink(deps(), f.owner.id, linkId, again.digits);
+  expect(done).toMatchObject({ id: linkId, status: "active", asked: false });
+});
+
+test("3 requests wait for an account at once: a 4th sender's is not recorded and takes no email, so unrecorded digits are checked against 3 at most", async () => {
+  const strangers = Array.from({ length: 10 }, (_, i) => `sender-stranger-${i}`);
+  const answers = [];
+  for (const sender of strangers) answers.push(await ask(f.owner.email, sender));
+  expect(answers.filter((a) => a.link).length).toBe(REQUESTS_PER_ACCOUNT);
+  for (const a of answers) expectAck(a, a.link !== null);
+  expect(await requests()).toHaveLength(REQUESTS_PER_ACCOUNT);
+  expect(await emails("surface_request")).toHaveLength(REQUESTS_PER_ACCOUNT);
+  // The person asks while strangers hold every place: the same answer, nothing recorded.
+  const mine = await ask();
+  expectAck(mine, false);
+  // A stranger holding a place may still ask again for its own.
+  expectAck(await ask(f.owner.email, strangers[0]), true);
+  expect(await requests()).toHaveLength(REQUESTS_PER_ACCOUNT);
+  // The person types the digits their chat showed: none of the 3 is theirs, so nothing is linked.
+  const held = (await links()).map((l) => l.id);
+  for (const id of held) await setDigits(id, other(mine.digits));
+  expect(await errorOf(confirmLink(deps(), f.owner.id, held[0] ?? "", mine.digits))).toBe("surface.digits_wrong");
+  expect(await f.db.select().from(schema.surfaceLinks).where(eq(schema.surfaceLinks.status, "active"))).toEqual([]);
+  // The places free, the person's own request is recorded and confirms.
+  const next = await ask();
+  expectAck(next, true);
+  expect(await confirmLink(deps(), f.owner.id, next.link?.id ?? "", next.digits)).toMatchObject({ status: "active" });
 });
 
 test("a stranger who asked first for an address doesn't hold it: its person's own request is recorded and confirms", async () => {
@@ -275,7 +311,7 @@ test("a refusal of the request the digits match spends no request: the sender li
 
 test("two requests of one sender for one address at once record exactly one, and two senders' both", async () => {
   const answers = await Promise.all([ask(), ask()]);
-  expect(answers.filter((a) => a.link).length).toBe(1);
+  expect(answers[0]?.link?.id).toBe(answers[1]?.link?.id ?? "");
   expect(await links()).toHaveLength(1);
   expect(await requests()).toHaveLength(1);
   const others = await Promise.all([ask(f.owner.email, "sender-a"), ask(f.owner.email, "sender-b")]);
@@ -423,8 +459,8 @@ test("3 emails a day per address, whoever asks: a stranger who spent them doesn'
 
 test("a sender asking again while its request waits takes none of the address's emails: its person's own request is still emailed", async () => {
   expectAck(await ask(f.owner.email, "sender-stranger"), true);
-  expectAck(await ask(f.owner.email, "sender-stranger"), false);
-  expectAck(await ask(f.owner.email, "sender-stranger"), false);
+  expectAck(await ask(f.owner.email, "sender-stranger"), true);
+  expectAck(await ask(f.owner.email, "sender-stranger"), true);
   expect(await emails("surface_request")).toHaveLength(1);
   const mine = await ask();
   expectAck(mine, true);
