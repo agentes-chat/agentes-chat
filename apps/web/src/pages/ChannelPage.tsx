@@ -636,8 +636,13 @@ const OLDER_PAGE = 50;
 export const MESSAGES_KEPT = 300;
 /** Trimmed once this many more came, not at each one: every trim draws the conversation again. */
 const TRIM_SLACK = 50;
-/** Pinned this long, it lets go of what is far above (shorter in tests). */
-export const trimming = { afterMs: 10_000 };
+/** Pinned this long, it lets go of what is far above. Returns how to call the wait off; a test ends it by hand. */
+export const trimming = {
+  wait(run: () => void): () => void {
+    const timer = setTimeout(run, 10_000);
+    return () => clearTimeout(timer);
+  },
+};
 /** Older pages a channel already loaded, and whether there are no more. */
 type OlderPages = { pages: MessageType[]; done: boolean };
 /** Same limit as the server (`MAX_MESSAGE_ATTACHMENTS`). */
@@ -1761,10 +1766,15 @@ function ChannelView({
   // Pinned to the end a while, the conversation keeps only its newest messages: the pages loaded above leave and the
   // latest list keeps `MESSAGES_KEPT`, so a long session on a busy channel stops growing (rows, memory, the work of
   // every new message). Scrolling up loads them again, as pages.
-  const trimTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A trim on its way: how to call it off.
+  const trimPending = useRef<(() => void) | null>(null);
   const trimNow = useRef(() => {});
   trimNow.current = () => {
-    if (thread || gap || olderState === "loading" || !stick.current) return;
+    const el = scroller.current;
+    // Off its end, the browser scrolled the list for the person before the page heard of it. Hidden, nobody scrolls,
+    // and a glide down waits for frames: a pinned list stays short of its end there.
+    if (thread || gap || olderState === "loading" || !stick.current || (el && !document.hidden && !nearBottom(el)))
+      return;
     if (older.length > 0) {
       setOlder([]);
       setOlderState("idle");
@@ -1775,18 +1785,25 @@ function ChannelView({
     );
   };
   const trimSoon = () => {
-    if (trimTimer.current) return;
-    trimTimer.current = setTimeout(() => {
-      trimTimer.current = null;
+    if (trimPending.current) return;
+    let frame = 0;
+    const run = () => {
+      trimPending.current = null;
       trimNow.current();
-    }, trimming.afterMs);
+    };
+    const stopWait = trimming.wait(() => {
+      // A browser scrolls on its own while the page is busy, and tells the page at the start of its next frame: there
+      // the trim sees where the person scrolled before it decides. Hidden, nobody scrolls, and frames don't come.
+      if (document.hidden) run();
+      else frame = requestAnimationFrame(run);
+    });
+    trimPending.current = () => {
+      stopWait();
+      cancelAnimationFrame(frame);
+      trimPending.current = null;
+    };
   };
-  useEffect(
-    () => () => {
-      if (trimTimer.current) clearTimeout(trimTimer.current);
-    },
-    [],
-  );
+  useEffect(() => () => trimPending.current?.(), []);
   // A conversation pinned to its end that holds more than it keeps (pages from before, a busy channel's new messages).
   const holdsMore = older.length > 0 || (channelMessages.data?.length ?? 0) > MESSAGES_KEPT + TRIM_SLACK;
   // biome-ignore lint/correctness/useExhaustiveDependencies: checked again as the lists change
@@ -1797,8 +1814,7 @@ function ChannelView({
   const letGo = () => {
     stick.current = false;
     autoScrollUntil.current = 0;
-    if (trimTimer.current) clearTimeout(trimTimer.current);
-    trimTimer.current = null;
+    trimPending.current?.();
   };
   // Long answers open at their start: rows by someone else (`data-read-id`; an agent's is the run's
   // id, shared by the live row and its final message) that already landed, and whether one is held

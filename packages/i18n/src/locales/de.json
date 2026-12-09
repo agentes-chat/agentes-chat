@@ -1261,7 +1261,7 @@
       "fileLabel": "Dateien zum Importieren",
       "folderLabel": "Ordner zum Importieren",
       "paste": "Oder füge einen GitHub-Link oder die Antwort der anderen App ein",
-      "pastePlaceholder": "https://github.com/… oder das JSON der Antwort",
+      "pastePlaceholder": "https://github.com/… oder JSON",
       "readPasted": "Lesen",
       "privacy": "Wird in deinem Browser gelesen. Schlüssel- und Login-Dateien werden nie geöffnet.",
       "privacyLabel": "Datenschutz",
@@ -5840,6 +5840,7 @@
         "send": "Eine Nachricht nach außen senden",
         "draft": "Einen Entwurf speichern"
       },
+      "deleteNamed": "{{target}} löschen",
       "vault_make_password": "Ein Passwort erstellen",
       "pg_query": "{{target}} abfragen",
       "request_approval": {
@@ -11753,7 +11754,7 @@
       }
     },
     "remove": {
-      "title": "Jev-Schlüssel entfernen?",
+      "title": "Jev-Schlüssel löschen?",
       "text": "Die Agenten arbeiten ohne ihn weiter."
     }
   },
@@ -19730,12 +19731,12 @@
     },
     "saveKey": "Schlüssel speichern",
     "rotate": "Schlüssel ersetzen",
-    "rotateTitle": "Schlüssel {{label}} ersetzen",
+    "rotateTitle": "{{label}} ersetzen",
     "rotateHelp": "Agenten, die diesen Schlüssel nutzen, wechseln sofort zum neuen.",
     "rotated": "Schlüssel ersetzt.",
     "revoke": "Widerrufen",
     "remove": "Löschen",
-    "removeTitle": "Schlüssel {{label}} löschen",
+    "removeTitle": "{{label}} löschen?",
     "removeText": "Der Schlüssel ist endgültig weg. Wenn ein Agent ihn noch nutzt, lehnt der Server ab: Ändere zuerst den Schlüssel dieser Agenten.",
     "removeUnused": "Der Schlüssel ist endgültig weg. Kein Agent denkt damit.",
     "removeUsedOther_one": "{{agents}} denkt mit diesem Schlüssel. Ohne ihn wechselt der Agent zu einem anderen Schlüssel oder bittet um eine KI, wenn keiner zu seinem Modell passt.",
@@ -19813,7 +19814,7 @@
         },
         "invalid": "GIPHY hat diesen Schlüssel nicht akzeptiert. Kopiere ihn noch einmal von GIPHY Developers.",
         "remove": {
-          "title": "GIPHY-Schlüssel entfernen?",
+          "title": "GIPHY-Schlüssel löschen?",
           "text": "GIFs verschwinden aus der Auswahl in jedem Workspace auf diesem Server. Sticker bleiben."
         },
         "jev": "Agenten senden nur mit Jev von selbst Sticker.",

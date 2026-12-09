@@ -1225,7 +1225,7 @@
       "fileLabel": "要导入的文件",
       "folderLabel": "要导入的文件夹",
       "paste": "或者粘贴 GitHub 链接，或另一个应用的回复",
-      "pastePlaceholder": "https://github.com/… 或回复中的 JSON",
+      "pastePlaceholder": "https://github.com/… 或 JSON",
       "readPasted": "读取",
       "privacy": "在你的浏览器中读取。密钥和登录文件绝不会被打开。",
       "privacyLabel": "隐私",
@@ -5601,6 +5601,7 @@
         "send": "向外部发送消息",
         "draft": "保存草稿"
       },
+      "deleteNamed": "删除 {{target}}",
       "vault_make_password": "创建密码",
       "pg_query": "查询 {{target}}",
       "request_approval": {
@@ -11306,7 +11307,7 @@
       }
     },
     "remove": {
-      "title": "移除 Jev 密钥？",
+      "title": "删除 Jev 密钥？",
       "text": "没有它，智能体也会继续工作。"
     }
   },
@@ -19117,12 +19118,12 @@
     },
     "saveKey": "保存密钥",
     "rotate": "替换密钥",
-    "rotateTitle": "替换密钥 {{label}}",
+    "rotateTitle": "替换 {{label}}",
     "rotateHelp": "使用此密钥的智能体会立即切换到新密钥。",
     "rotated": "密钥已替换。",
     "revoke": "撤销",
     "remove": "删除",
-    "removeTitle": "删除密钥 {{label}}",
+    "removeTitle": "删除 {{label}}？",
     "removeText": "密钥将被永久删除。如果仍有智能体在使用它，服务器会拒绝：请先更换这些智能体的密钥。",
     "removeUnused": "密钥将被永久删除。没有智能体在用它思考。",
     "removeUsedOther_other": "{{agents}} 正在用这个密钥思考。删除后会改用其他密钥。如果没有适合其模型的密钥，则会请求连接 AI。",
@@ -19197,7 +19198,7 @@
         },
         "invalid": "GIPHY 不接受这个密钥。请从 GIPHY Developers 重新复制。",
         "remove": {
-          "title": "移除 GIPHY 密钥？",
+          "title": "删除 GIPHY 密钥？",
           "text": "这台服务器上所有工作区的选择器中都将不再有 GIF。贴纸会保留。"
         },
         "jev": "只有使用 Jev 时，智能体才会主动发送贴纸。",

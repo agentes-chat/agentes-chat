@@ -1296,7 +1296,7 @@
       "fileLabel": "Fichiers à importer",
       "folderLabel": "Dossier à importer",
       "paste": "Ou collez un lien GitHub ou la réponse de l'autre app",
-      "pastePlaceholder": "https://github.com/… ou le JSON de la réponse",
+      "pastePlaceholder": "https://github.com/… ou JSON",
       "readPasted": "Lire",
       "privacy": "Lu dans votre navigateur. Les fichiers de clés et de connexion ne sont jamais ouverts.",
       "privacyLabel": "Confidentialité",
@@ -6026,6 +6026,7 @@
         "send": "Envoyer un message à l'extérieur",
         "draft": "Enregistrer un brouillon"
       },
+      "deleteNamed": "Supprimer {{target}}",
       "vault_make_password": "Créer un mot de passe",
       "pg_query": "Interroger {{target}}",
       "request_approval": {
@@ -12187,7 +12188,7 @@
       }
     },
     "remove": {
-      "title": "Supprimer la clé Jev ?",
+      "title": "Supprimer la clé Jev ?",
       "text": "Les agents continuent de travailler sans elle."
     }
   },
@@ -20351,12 +20352,12 @@
     },
     "saveKey": "Enregistrer la clé",
     "rotate": "Remplacer la clé",
-    "rotateTitle": "Remplacer la clé {{label}}",
+    "rotateTitle": "Remplacer {{label}}",
     "rotateHelp": "Les agents qui utilisent cette clé passent immédiatement à la nouvelle.",
     "rotated": "Clé remplacée.",
     "revoke": "Révoquer",
     "remove": "Supprimer",
-    "removeTitle": "Supprimer la clé {{label}}",
+    "removeTitle": "Supprimer {{label}} ?",
     "removeText": "La clé disparaît définitivement. Si un agent l'utilise encore, le serveur refuse : changez d'abord la clé de ces agents.",
     "removeUnused": "La clé disparaît pour de bon. Aucun agent ne réfléchit avec elle.",
     "removeUsedOther_one": "{{agents}} réfléchit avec cette clé. Sans elle, il passe à une autre clé, ou demande une IA si aucune ne convient à son modèle.",
@@ -20437,7 +20438,7 @@
         },
         "invalid": "GIPHY n'a pas accepté cette clé. Copiez-la de nouveau depuis GIPHY Developers.",
         "remove": {
-          "title": "Retirer la clé GIPHY ?",
+          "title": "Supprimer la clé GIPHY ?",
           "text": "Les GIF disparaissent du sélecteur dans tous les espaces de travail de ce serveur. Les stickers restent."
         },
         "jev": "Les agents n'envoient de stickers d'eux-mêmes qu'avec Jev.",

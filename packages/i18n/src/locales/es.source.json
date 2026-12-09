@@ -3070,7 +3070,7 @@
     "value": "Or paste a GitHub link or the other app's reply"
   },
   "onboarding.import.pastePlaceholder": {
-    "value": "https://github.com/… or the reply's JSON"
+    "value": "https://github.com/… or JSON"
   },
   "onboarding.import.readPasted": {
     "value": "Read"
@@ -14282,6 +14282,9 @@
   },
   "approval.titles.action.draft": {
     "value": "Save a draft"
+  },
+  "approval.titles.deleteNamed": {
+    "value": "Delete {{target}}"
   },
   "approval.titles.vault_make_password": {
     "value": "Make a password"
@@ -28545,7 +28548,7 @@
     "value": "OpenRouter didn't accept this key. Change it in this server's settings (`TYPESAFE_API_KEY`)."
   },
   "jev.remove.title": {
-    "value": "Remove the Jev key?"
+    "value": "Delete the Jev key?"
   },
   "jev.remove.text": {
     "value": "Agents keep working without it."
@@ -48515,7 +48518,7 @@
     "value": "Replace the key"
   },
   "settings.rotateTitle": {
-    "value": "Replace the key {{label}}"
+    "value": "Replace {{label}}"
   },
   "settings.rotateHelp": {
     "value": "Agents using this key switch to the new one right away."
@@ -48530,7 +48533,7 @@
     "value": "Delete"
   },
   "settings.removeTitle": {
-    "value": "Delete the key {{label}}"
+    "value": "Delete {{label}}?"
   },
   "settings.removeText": {
     "value": "The key is gone for good. If an agent still uses it, the server refuses: change those agents' key first."
@@ -48719,7 +48722,7 @@
     "value": "GIPHY didn't accept this key. Copy it again from GIPHY Developers."
   },
   "settings.media.giphy.remove.title": {
-    "value": "Remove the GIPHY key?"
+    "value": "Delete the GIPHY key?"
   },
   "settings.media.giphy.remove.text": {
     "value": "GIFs leave the picker in every workspace on this server. Stickers stay."

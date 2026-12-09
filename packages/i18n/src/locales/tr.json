@@ -1260,7 +1260,7 @@
       "fileLabel": "İçe aktarılacak dosyalar",
       "folderLabel": "İçe aktarılacak klasör",
       "paste": "Ya da bir GitHub bağlantısı veya diğer uygulamanın yanıtını yapıştırın",
-      "pastePlaceholder": "https://github.com/… veya yanıtın JSON'u",
+      "pastePlaceholder": "https://github.com/… veya JSON",
       "readPasted": "Oku",
       "privacy": "Tarayıcınızda okunur. Anahtar ve oturum dosyaları asla açılmaz.",
       "privacyLabel": "Gizlilik",
@@ -5808,6 +5808,7 @@
         "send": "Dışarıya mesaj gönderme",
         "draft": "Taslak kaydetme"
       },
+      "deleteNamed": "{{target}} silme",
       "vault_make_password": "Parola oluştur",
       "pg_query": "{{target}} sorgula",
       "request_approval": {
@@ -11682,7 +11683,7 @@
       }
     },
     "remove": {
-      "title": "Jev anahtarı kaldırılsın mı?",
+      "title": "Jev anahtarı silinsin mi?",
       "text": "Ajanlar onsuz da çalışmaya devam eder."
     }
   },
@@ -19650,12 +19651,12 @@
     },
     "saveKey": "Anahtarı kaydet",
     "rotate": "Anahtarı değiştir",
-    "rotateTitle": "{{label}} anahtarını değiştirin",
+    "rotateTitle": "{{label}} değiştirin",
     "rotateHelp": "Bu anahtarı kullanan ajanlar hemen yenisine geçer.",
     "rotated": "Anahtar değiştirildi.",
     "revoke": "İptal et",
     "remove": "Sil",
-    "removeTitle": "{{label}} anahtarını silin",
+    "removeTitle": "{{label}} silinsin mi?",
     "removeText": "Anahtar kalıcı olarak silinir. Hâlâ onu kullanan bir ajan varsa sunucu reddeder: önce o ajanların anahtarını değiştirin.",
     "removeUnused": "Anahtar kalıcı olarak silinir. Bu anahtarla düşünen ajan yok.",
     "removeUsedOther_one": "{{agents}} bu anahtarla düşünüyor. Anahtar gidince başka bir anahtara geçer veya modeline uyan yoksa yapay zekâ ister.",
@@ -19733,7 +19734,7 @@
         },
         "invalid": "GIPHY bu anahtarı kabul etmedi. GIPHY Developers'dan yeniden kopyalayın.",
         "remove": {
-          "title": "GIPHY anahtarı kaldırılsın mı?",
+          "title": "GIPHY anahtarı silinsin mi?",
           "text": "Bu sunucudaki her çalışma alanında GIF'ler seçiciden kalkar. Çıkartmalar kalır."
         },
         "jev": "Ajanlar kendiliğinden çıkartmayı yalnızca Jev ile gönderir.",
