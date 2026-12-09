@@ -7,14 +7,16 @@
   (stretches and hops), ADR 0005 (the Postgres outbox)
 - Code: db `schema/external-agents.ts` (`external_agents`, `external_agent_wakes`, `external_agent_posts`,
   `mcp_event_subscriptions`),
-  `schema/agents.ts` (`agents.external`), `schema/apps.ts` (`app_grants.agent_id`, `oauth_app_requests.agent_id`),
+  `schema/agents.ts` (`agents.external`), `schema/apps.ts` (`app_grants.agent_id`, `app_grants.generation`,
+  `oauth_app_requests.agent_id`),
   migration `0412_external_agents`; engine `external-agents/` (`manage.ts` settings and the `agx_` token,
   `wakes.ts` the hand-off, the inbox and the thread wake, `events.ts` SEP-3415 subscriptions and delivery,
   `webhook.ts` the outgoing bearer webhook, `traffic.ts` reading and posting as the agent, `mcp.ts` its tools and
   events, `principal.ts` who a request is), `jobs.ts` (`agent_run.execute` hands off, `message.posted` wakes in
   threads), `router.ts` (never picks one), `apps/oauth.ts` (consent as an agent), `apps/tools.ts` (the handler);
-  `apps/urls.ts` (the agent's credential prefixes and hash), `apps/revoke.ts` (a grant's subscriptions end with it),
-  `net-guard.ts` (`callbackFetch`, `assertPublicCallbackUrl`: public only), `standing.ts` (`standingRefusal`'s
+  `apps/urls.ts` (the agent's credential prefixes and hash), `apps/revoke.ts` (a grant's subscriptions end with it, and
+  its generation moves on), `net-guard.ts` (`callbackFetch`, `assertPublicCallbackUrl`: globally reachable only,
+  `isGlobalAddress`), `standing.ts` (`standingRefusal`'s
   `fresh`); server `routes/oauth.ts` (`/mcp` with `agx_` and agent grants), `routes/app/external-agents.ts` (Settings),
   `routes/app/apps.ts` (`POST /authorize/{req}/agent`, the consent as an agent), `engine.ts` (the two delivery jobs),
   `workers.ts` (pruning); help page `external-agents`
@@ -92,16 +94,22 @@ Two ways to wake an outside agent exist and were checked:
 ### 3. Two ways a wake leaves
 
 Both are outbox jobs queued in the wake's own transaction, 5 tries with the outbox's backoff (about 13 minutes),
-through `callbackFetch`: the address checked and pinned at every request, no redirects, 10 s, and public addresses
-only, always: whatever `allowPrivateOutbound`, `OUTBOUND_ALLOW_HOSTS` or `OUTBOUND_ALLOW_CIDRS` say (those let a
+through `callbackFetch`: the address checked and pinned at every request, no redirects, 10 s, and globally reachable
+addresses only (`isGlobalAddress`, by the IANA special-purpose address registries for IPv4 and IPv6: IPv6 only inside
+2000::/3 and outside its non-global blocks, so site-local fec0::/10, documentation, Teredo, discard-only and SRv6 are
+refused, and an address that carries an IPv4 one, IPv4-mapped, NAT64 64:ff9b::/96 or 6to4, only when that IPv4 is
+global; never wider than the general block list), always: whatever `allowPrivateOutbound`, `OUTBOUND_ALLOW_HOSTS`
+or `OUTBOUND_ALLOW_CIDRS` say (those let a
 workspace's people reach the operator's network for their models and servers; a callback address comes from whoever
 holds the agent's credentials). The same public-only check (`assertPublicCallbackUrl`) refuses a private address
-when it is named, on `events/subscribe` and on the settings page. Before each try the job checks again, read fresh
-(never the 5-second standing cache nor the membership cache, so a hold, a pause or a lost right set on another server
-stops the next try), that the workspace is active and the agent not held (otherwise nothing is sent and the wake waits
-in the inbox); for a subscription made through an OAuth connection, that the connection is live and its person still
-manages the agent (as `/mcp` checks); and for one made with the agent's own token, that it is still that token (§4),
-else the subscription is deleted.
+when it is named, on `events/subscribe` and on the settings page, and the same policy refuses it again at connect time.
+Each try reads and signs what it sends first (the wake, the secret's key), and only then, last before the send, checks
+again, read fresh (never the 5-second standing cache nor the membership cache, so a hold, a pause, a disconnect or a
+lost right set on another server meanwhile stops it), that the workspace is active and the agent not held (otherwise
+nothing is sent and the wake waits in the inbox); for a subscription made through an OAuth connection, that the
+connection is live, of the generation the subscription was made in (§4), and its person still manages the agent (as
+`/mcp` checks); and for one made with the agent's own token, that it is still that token (§4), else the subscription
+is deleted. A subscription refreshed with a new secret while a try was being prepared is tried again, signed anew.
 
 - **MCP events** (`mcp_event.deliver`): to every live, verified `agent.wake` subscription of the agent. The body is
   an `EventOccurrence` (`eventId`, `name`, `timestamp`, `data`: the wake, `cursor: null`), signed with Standard
@@ -117,7 +125,12 @@ else the subscription is deleted.
   tried again; anything else is final. Its last outcome shows on the settings page.
 
 The wake's `data` carries the message id, the conversation (id, kind, name), the thread root, the author and the
-first 280 characters as `untrusted_snippet`; the tools give the rest. A confidential thread's words never leave.
+first 280 characters as `untrusted_snippet`; the tools give the rest. A confidential thread's words never leave: a
+thread is confidential by its row (`confidential_threads`, on the root the message is under now), read in the same
+query as the message, and a message's own `meta.confidential` is checked too. The flag alone lags: it comes with the
+seal, which a message written while the mark committed, or moved into the thread since, gets only at the daily pass
+(`sealStragglers`). Such a wake still says who wrote where, with an empty snippet; `read_thread`,
+`read_conversation`, a reply to it and a key's duplicate leave its messages out as if they weren't there (404).
 
 ### 4. `/mcp` as the agent
 
@@ -149,8 +162,10 @@ first 280 characters as `untrusted_snippet`; the tools give the rest. A confiden
   `post_message`, both idempotent per `idempotency_key` for a day: the key is claimed in `external_agent_posts` in the
   message's own transaction, so two calls with one key at once post once and both answer with that message. The claim
   keeps where it posts (`target`: the conversation and the thread); the key asked again for anywhere else is a 409
-  (`external_agent.idempotency_target`), and its post is handed back only while the agent may read it as
-  `read_thread` does (not deleted, a member of its conversation), else 404. It reads and
+  (`external_agent.idempotency_target`), and its post is handed back only while it is still where it was asked for and
+  the agent may read it as `read_thread` does (one query: that conversation and thread now, not deleted nor in a
+  confidential thread, a member of the conversation and it not archived), else 404: a post a moderator moved into a
+  thread since ("Tirar do canal") is never handed back for the timeline. It reads and
   posts only in conversations it is a member of; others' words come back fenced (`untrusted_text`), as every `/mcp`
   result does. A paused workspace or a held agent refuses every call.
 - **Events (SEP-3415).** The server declares `capabilities.events` and
@@ -166,7 +181,16 @@ first 280 characters as `untrusted_snippet`; the tools give the rest. A confiden
     rotated or revoked, or a connection ended, while the endpoint was being verified refuses the write (`-32024`).
     Rotating, revoking and disconnecting update that same row first, so they and a write are ordered: either the end
     commits first and nothing is written, or it waits and deletes the new row with the rest. Delivery checks the
-    token id again (§3). Subscribing again with the same key refreshes it: a new lifetime, a new secret (the
+    token id again (§3).
+  - A connection made again keeps its grant's id (one per person, workspace, app and agent), so the grant has a
+    generation (`app_grants.generation`): one more when it ends (`revokeAppGrants`) and when it is connected again.
+    A request through a connection carries the generation it was authenticated in and its access token's id; the
+    write takes the grant's lock and requires both still current (the same generation, that access token live), and
+    the subscription keeps its generation (`grant_generation`), which every delivery checks (§3). A subscribe that
+    was verifying across a disconnect and a reconnect writes nothing, and nothing of the old connection is sent.
+  - At most 25 live subscriptions a principal: counted before the endpoint is challenged, and again under that same
+    lock right before the write, so two new ones at once are counted one after the other.
+  - Subscribing again with the same key refreshes it: a new lifetime, a new secret (the
     old one also signs for 5 minutes), delivery turned back on, and `deliveryStatus` in the answer.
   - Its lifetime: the client's `ttlMs` between 1 minute and 24 hours, an hour when it names none (ChatGPT), 24 hours
     for a request of no expiry (never `null`). Kept in Postgres, so any server delivers; expired rows are swept daily.
@@ -209,19 +233,63 @@ first 280 characters as `untrusted_snippet`; the tools give the rest. A confiden
       UPDATE agents
          SET operator_hold_at = now(), operator_hold_reason = 'rollback.external_agent'
        WHERE external AND operator_hold_at IS NULL;
+      UPDATE app_grants SET kind = 'token' WHERE agent_id IS NOT NULL AND kind = 'oauth';
     END IF;
   END $$;
   ```
 
-  Idempotent, a no-op where this migration never ran, and an agent an operator already held keeps its hold and
-  reason. A held agent's run on the previous server ends with its hold notice and no model call; on this server its
-  `/mcp` calls are refused and its wakes wait in its inbox. Nothing lifts these holds on its own: once a server with
-  external agents is back and healthy, the deploy lifts the ones the rollback set:
+  Idempotent, a no-op where this migration never ran (`agents.external` and `app_grants.agent_id` come in the same
+  one), and an agent an operator already held keeps its hold and reason. A held agent's run on the previous server
+  ends with its hold notice and no model call; on this server its `/mcp` calls are refused and its wakes wait in its
+  inbox. The second statement takes the agents' connections out of the rows the previous server's person consent and
+  code exchange pick: both select a person's connection by (person, workspace, app, `kind = 'oauth'`) and know nothing
+  of `agent_id`, so either could otherwise take an agent's grant for the same person and app: un-revoke it, mint the
+  person's legacy tokens on it (refused again once this server is back, since an agent's grant takes only an agent's
+  prefixes) and leave it bound to the agent. Marked `token` for the window, no query of the previous server's selects
+  them as a connection (its `kind` check allows both values; nothing else of it reads `agent_id`): they show among
+  the person's personal tokens there, with no expiry, count toward that person's 10, can be revoked there, and aren't
+  revoked as unused. Revoking them wouldn't do: those queries don't filter on `revoked_at`, and the consent un-revokes
+  what it picks. Nothing lifts the holds or the marks on its own: once a server with external agents is back and
+  healthy, the deploy restores the connections, then lifts the holds the rollback set, in one transaction
+  (`psql -1`):
 
   ```sql
+  UPDATE app_grants g SET kind = 'oauth'
+   WHERE g.agent_id IS NOT NULL AND g.kind = 'token'
+     AND NOT EXISTS (SELECT 1 FROM app_grants o
+                      WHERE o.kind = 'oauth' AND o.agent_id = g.agent_id AND o.user_id = g.user_id
+                        AND o.org_id = g.org_id AND o.client_id = g.client_id);
+  UPDATE app_grants SET revoked_at = now(), generation = generation + 1
+   WHERE agent_id IS NOT NULL AND kind = 'token' AND revoked_at IS NULL;
+  UPDATE app_tokens t SET revoked_at = now() FROM app_grants g
+   WHERE t.grant_id = g.id AND g.agent_id IS NOT NULL AND g.kind = 'token' AND t.revoked_at IS NULL;
+  DELETE FROM mcp_event_subscriptions s USING app_grants g
+   WHERE s.grant_id = g.id AND g.agent_id IS NOT NULL AND g.kind = 'token';
   UPDATE agents SET operator_hold_at = NULL, operator_hold_reason = NULL
    WHERE external AND operator_hold_reason = 'rollback.external_agent';
   ```
+
+  A connection a person made again as the agent on a newer server during the window (its consent found no `oauth`
+  row and made one) wins: the older row, the only one left marked `token`, ends as a disconnect ends one (a new
+  generation, its tokens revoked, its subscriptions gone). An agent grant is never a personal token on this server, so
+  the marks are exactly the rows the rollback set. `test/external-agents.test.ts` runs both blocks as written here.
+
+  The hold covers what the previous server runs as the agent, not every path of that older code. Accepted for the
+  rollback window, since they are in code that can't change now:
+
+  - Its mention judge can still read an agent-authored message that names a held agent and act on it (the router
+    leaves the held agent out; the judge's own read isn't gated by the hold).
+  - Its thread reflection can send a thread's text, the external agent's posts included, to the summary model.
+  - A billing hold (a paused workspace) can post its static card as the agent, with no model call.
+  - A manager can export a held external agent and import it again: the previous server doesn't know
+    `agents.external`, so the copy is an ordinary agent, not held, and runs with the workspace's model.
+  - Its standing cache keeps a hold unseen for up to 5 seconds on a process that read it before.
+
+  So: run the rollback block before the previous image takes traffic and before its workers start (the deploy
+  scripts swap the image; the block goes first); drain the newer replicas, whose workers would otherwise go on
+  delivering until they stop; and keep a rollback short, then come back to a server with external agents and run the
+  restore block. After a rollback, look for agents created by import during the window from an exported external
+  agent (same handle or name) and archive them if they weren't meant to run.
 
 ## Open questions
 
