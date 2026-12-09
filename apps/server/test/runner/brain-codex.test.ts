@@ -291,10 +291,15 @@ test("MCP bridge overrides: stdio by run with the token through env_vars, or HTT
 });
 
 test("events: commands and edits are executed tool calls, our bridge's calls aren't repeated, the last message wins", () => {
-  const m = new CodexEventMapper({ cwd: "/w/app", model: "gpt-5.5", redact: (s) => s.replaceAll("2 passed", "[ok]") });
+  const m = new CodexEventMapper({
+    cwd: path.resolve("/w/app"),
+    model: "gpt-5.5",
+    redact: (s) => s.replaceAll("2 passed", "[ok]"),
+  });
   const out = TURN2.map((l) => l.replace("CWD", "/w/app")).flatMap((l) => m.line(l));
   expect(m.thread).toBe(THREAD);
   expect(out).toEqual([
+    { type: "note", text: "I’ll check the folder now.", public: true },
     {
       type: "tool_call",
       id: "item_1",
@@ -331,6 +336,67 @@ test("reasoning: its summary is a note (masked), the server keeps it; an empty o
   expect(notes).toEqual([{ type: "note", text: "Reading the config with [key] first." }]);
   expect(notes.map((e) => parseBrainEvent(e))).toEqual(notes);
   expect(m.line('{"type":"item.completed","item":{"id":"r2","type":"reasoning","text":"  "}}')).toEqual([]);
+});
+
+test("exec sends public commentary before the next item; only the final answer gets a text delta", () => {
+  const m = new CodexEventMapper({ cwd: "/w", redact: (text) => text.replaceAll("fixture-secret", "[key]") });
+  const message = (id: string, phase: string, text: string) =>
+    m.event({ type: "item.completed", item: { type: "agent_message", id, phase, text } });
+  const commentary = message("c", "commentary", "Checking fixture-secret.");
+  expect(commentary).toEqual([{ type: "note", text: "Checking [key].", public: true }]);
+  expect(parseBrainEvent(commentary[0])).toEqual(commentary[0]);
+  expect(message("c", "commentary", "Checking fixture-secret.")).toEqual([]);
+  expect(message("unknown", "other", "Unrecognized phase.")).toEqual([]);
+  expect(message("f", "final_answer", "Finished.")).toEqual([]);
+  m.event({ type: "turn.completed" });
+  expect(m.finish({ exitCode: 0, sessionId: SESSION })).toEqual([
+    { type: "text_delta", text: "Finished." },
+    { type: "done", text: "Finished.", session: { id: SESSION } },
+  ]);
+});
+
+test("legacy exec recognizes commentary even when a tool only reports completion", () => {
+  const m = new CodexEventMapper();
+  const note = { type: "item.completed", item: { id: "n", type: "agent_message", text: "Checking." } };
+  expect(m.event(note)).toEqual([]);
+  expect(m.event(note)).toEqual([]);
+  const tool = { type: "item.completed", item: { id: "t", type: "mcp_tool_call", arguments: { key: "private" } } };
+  expect(m.event(tool)).toEqual([{ type: "note", text: "Checking.", public: true }]);
+  expect(m.event(tool)).toEqual([]);
+  m.event({ type: "turn.completed" });
+  expect(m.finish({ exitCode: 0, sessionId: SESSION })).toEqual([{ type: "done", text: "", session: { id: SESSION } }]);
+});
+
+test("a search releases the previous legacy message while keeping the query out of its public note", () => {
+  const m = new CodexEventMapper();
+  m.line('{"type":"item.completed","item":{"id":"n","type":"agent_message","text":"Looking it up."}}');
+  expect(m.line('{"type":"item.started","item":{"id":"s","type":"web_search","query":"sensitive query"}}')).toEqual([
+    { type: "note", text: "Looking it up.", public: true },
+  ]);
+});
+
+test("an interrupted turn cannot return its public commentary as a final answer", () => {
+  const m = new CodexEventMapper();
+  m.line('{"type":"item.completed","item":{"id":"n","type":"agent_message","phase":"commentary","text":"Checking."}}');
+  expect(m.finish({ exitCode: 1, sessionId: SESSION })).toMatchObject([{ type: "error" }]);
+  m.line('{"type":"turn.completed"}');
+  expect(m.finish({ exitCode: 0, sessionId: SESSION })).toEqual([{ type: "done", text: "", session: { id: SESSION } }]);
+});
+
+test("guarded chat withholds commentary, and the silence marker only reaches done", () => {
+  const event = (id: string, phase: string, text: string) => ({
+    type: "item.completed",
+    item: { id, type: "agent_message", phase, text },
+  });
+  const guarded = new CodexEventMapper({ cwd: "/w", chat: true });
+  expect(guarded.event(event("c", "commentary", "Checking."))).toEqual([]);
+  const work = new CodexEventMapper();
+  expect(work.event(event("c", "commentary", "**NO_REPLY**"))).toEqual([]);
+  expect(work.event(event("f", "final_answer", "NO_REPLY"))).toEqual([]);
+  work.event({ type: "turn.completed" });
+  expect(work.finish({ exitCode: 0, sessionId: SESSION })).toEqual([
+    { type: "done", text: "NO_REPLY", session: { id: SESSION } },
+  ]);
 });
 
 test("turn end: failed turns, usage limits, a stream error with a bad exit, last.txt as the fallback answer", () => {
@@ -482,7 +548,7 @@ test.skipIf(!posix)(
       const args2 = readFileSync(path.join(fake, "args-1"), "utf8").trim().split("\n");
       expect(args2.slice(-3)).toEqual(["resume", THREAD, "-"]);
       expect(args2.some((a) => a.startsWith("developer_instructions="))).toBe(false);
-      expect(events.map((e) => e.type)).toEqual(["tool_call", "tool_call", "usage", "text_delta", "done"]);
+      expect(events.map((e) => e.type)).toEqual(["note", "tool_call", "tool_call", "usage", "text_delta", "done"]);
       expect(events.at(-1)).toEqual({ type: "done", text: "Done: tests pass.", session: { id: SESSION } });
     } finally {
       delete process.env.FAKE_DIR;

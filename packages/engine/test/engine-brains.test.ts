@@ -365,6 +365,42 @@ test("a computer-brain turn ends after the tools it ran through the bridge (neve
   expect(tokens[0]?.revokedAt).not.toBeNull();
 });
 
+test("public commentary signals typing once, before the first reply text, without becoming part of the reply", async () => {
+  f = await setup();
+  await computerAgent(f);
+  const events = f.listen(f.general.id);
+  const typingCount = () => events.filter((event) => event.type === "agent.typing").length;
+  const samples: { typing: number; firstTexts: number }[] = [];
+  let firstTexts = 0;
+  const { brain } = scriptedComputerBrain(async function* () {
+    yield { type: "note", text: "Thinking about the result." };
+    yield { type: "note", text: "Nothing to report.\n\nNO_REPLY", public: true };
+    samples.push({ typing: typingCount(), firstTexts });
+    yield { type: "note", text: "Checking the results.", public: true };
+    yield { type: "note", text: "Reading the totals.", public: true };
+    samples.push({ typing: typingCount(), firstTexts });
+    yield { type: "text_delta", text: "Finished." };
+    yield { type: "done", text: "Finished." };
+  });
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+    onTiming: (name) => {
+      if (name === "claim_to_first_delta_ms") firstTexts++;
+    },
+  });
+  await post(f, "@dev confira os resultados");
+  await drainOutbox(f.db, handlers);
+  expect(samples).toEqual([
+    { typing: 0, firstTexts: 0 },
+    { typing: 1, firstTexts: 0 },
+  ]);
+  expect(typingCount()).toBe(1);
+  expect(firstTexts).toBe(1);
+  expect((await timeline(f)).map((m) => m.body)).toEqual(["@dev confira os resultados", "Finished."]);
+});
+
 test("each turn keeps its trace with the claim: the server's marks, its runner's, its system by blocks, broken budgets", async () => {
   f = await setup();
   await computerAgent(f);
