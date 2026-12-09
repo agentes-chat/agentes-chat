@@ -649,6 +649,7 @@ async function agentToUpdate(db: Executor, orgId: string, agentId: string) {
   const [row] = await db
     .select({
       id: agents.id,
+      handle: agents.handle,
       orgId: agents.orgId,
       builtin: agents.builtin,
       model: agents.model,
@@ -725,7 +726,8 @@ export async function updateAgent(
   await validateAgentFields(db, orgId, input);
   const handle = input.handle;
   const taken = handle === undefined ? null : await takenHandles(db, orgId, agentId);
-  if (handle !== undefined && handle !== current.handle && taken?.has(handle)) throw handleTaken(handle, taken);
+  if (handle !== undefined && taken?.has(handle) && !(isEveryoneWord(handle) && handle === current.handle))
+    throw handleTaken(handle, taken);
   const next = ownerAfter(input);
   const owner = next?.ownerUserId;
   const before = next ? current : null;
