@@ -663,6 +663,43 @@ export async function getAgentAccess(
 }
 
 /**
+ * What the connect dialog's last step does for one agent: the whole connection on (`connector:*`), every other grant it
+ * holds kept, through `setAgentAccess` and so its rules (an owner may not widen; someone else's personal connection
+ * is its person's to give).
+ */
+export async function giveConnection(
+  db: Database,
+  actorId: string,
+  orgId: string,
+  agentId: string,
+  connectionId: string,
+): Promise<AccessTree> {
+  const live = await db
+    .select({ id: connectorConnections.id })
+    .from(connectorConnections)
+    .where(and(eq(connectorConnections.orgId, orgId), isNull(connectorConnections.revokedAt)));
+  const active = new Set(live.map((r) => r.id));
+  const input: AccessInput = {
+    all: false,
+    connectors: { [connectionId]: true },
+    scopes: [],
+    tools: { allow: [], deny: [] },
+  };
+  for (const key of await freshGrantedKeys(db, orgId, agentId)) {
+    const at = key.indexOf("|");
+    const id = key.slice(0, at) === "builtin" ? null : key.slice(0, at);
+    const scope = key.slice(at + 1);
+    if (id && !active.has(id)) continue;
+    if (!id && scope === ALL_TOOLS) input.all = true;
+    else if (id && scope === CONNECTOR_ALL) input.connectors[id] = true;
+    else if (scope.startsWith(toolAllowScope(""))) input.tools.allow.push({ connectionId: id, name: scope.slice(5) });
+    else if (scope.startsWith(toolDenyScope(""))) input.tools.deny.push({ connectionId: id, name: scope.slice(5) });
+    else input.scopes.push({ connectionId: id, scope });
+  }
+  return setAgentAccess(db, actorId, orgId, agentId, input);
+}
+
+/**
  * `PUT …/agents/{id}/access`: replaces the agent's grants. Who manages the agent (`managesAgent`, ADR 0085 addendum
  * of 2026-11-17) gives and takes anything; its owner may only narrow it (drop grants it has, add denials), like
  * `PUT …/scopes`: giving an agent a connector, a tool or a built-in is an admin's call, and "Quem pode editar" doesn't

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { and, eq, schema } from "@agenteschat/db";
-import { APP_TOOL_NAMES, openWaits, sha256 } from "@agenteschat/engine";
+import { APP_TOOL_NAMES, AREA_READ_TOOL_NAMES, openWaits, sha256 } from "@agenteschat/engine";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { callTool, connectApp, mcp, token } from "./ai-apps";
@@ -98,6 +98,7 @@ describe("protocol", () => {
       "list_wiki_pages",
       "read_wiki_page",
       "propose_first_agents",
+      ...AREA_READ_TOOL_NAMES,
     ]);
     await client.close();
   });
@@ -170,6 +171,7 @@ describe("protocol", () => {
       "list_wiki_pages",
       "read_wiki_page",
       "propose_first_agents",
+      ...AREA_READ_TOOL_NAMES,
     ]);
   });
 
@@ -449,7 +451,8 @@ describe("tools", () => {
       .structuredContent as { status: string; approval_url: string };
     expect(waiting.status).toBe("waiting_approval");
     expect(waiting.approval_url).toStartWith(`${ORIGIN}/org/${orgId}/c/`);
-    expect((await listTools(app.access)).map((x) => x.name).join(" ")).not.toMatch(/approv/);
+    // Deciding one through an app takes `manage` (ADR 0119 addendum of 2026-12-08); `write` only reads them.
+    expect((await listTools(app.access)).map((x) => x.name)).not.toContain("approvals");
   });
 
   test("a run parked on a provider outage is still running, not a question to answer", async () => {

@@ -36,6 +36,7 @@ import { getMembership } from "../organizations";
 import { outageParkedOf } from "../runs";
 import type { Talker } from "../talker";
 import { listWorkingRuns } from "../working";
+import { type AppsAreaDeps, type AreaToolName, registerAreaTools } from "./areas";
 import { type APP_FIRST_AGENT_TOOL_NAMES, registerFirstAgentTools } from "./first-agents-tool";
 import type { AppPrincipal } from "./grants";
 import { type APP_MANAGE_TOOL_NAMES, registerManageTools } from "./manage-tools";
@@ -69,6 +70,8 @@ export interface AppsToolDeps {
   report?: (error: unknown, context: Record<string, unknown>) => void;
   /** Requests the protocol layer refused (malformed, wrong version): logged only. */
   onRefused?: (error: Error) => void;
+  /** What the app's routes build from the server's configuration, for the area tools (`areas.ts`). */
+  areas?: AppsAreaDeps;
 }
 
 export const APP_TOOL_NAMES = [
@@ -193,7 +196,7 @@ function decodeCursor(cursor: string | undefined, key: string): number {
   }
 }
 
-function page<T>(items: T[], cursor: string | undefined, limit: number | undefined, key: string) {
+export function page<T>(items: T[], cursor: string | undefined, limit: number | undefined, key: string) {
   const offset = decodeCursor(cursor, key);
   const size = limit ?? 25;
   const slice = items.slice(offset, offset + size);
@@ -320,16 +323,21 @@ async function taskState(deps: AppsToolDeps, p: AppPrincipal, message: Message, 
     }
     case "waiting_approval": {
       const [card] = await deps.db
-        .select({ messageId: approvals.messageId })
+        .select({ id: approvals.id, messageId: approvals.messageId })
         .from(approvals)
         .where(and(eq(approvals.orgId, p.orgId), eq(approvals.runId, run.id)))
         .orderBy(desc(approvals.createdAt))
         .limit(1);
+      // With `manage` the person may decide it here too, with their own permission (ADR 0119 addendum of 2026-12-08).
+      const here = p.scopes.includes("manage") && card;
       return {
         status: "waiting_approval" as TaskStatus,
         run,
         approval_url: linkTo(deps, p.orgId, run.channelId, card?.messageId ?? message.id),
-        detail: "A person decides this approval inside agentes.chat.",
+        ...(here ? { approval_id: card.id } : {}),
+        detail: here
+          ? "A person decides this approval in agentes.chat, or through the approvals tool with approval_ids."
+          : "A person decides this approval inside agentes.chat.",
       };
     }
     case "canceled":
@@ -520,7 +528,8 @@ type AppToolName =
   | (typeof APP_TOOL_NAMES)[number]
   | (typeof APP_MANAGE_TOOL_NAMES)[number]
   | (typeof APP_WIKI_TOOL_NAMES)[number]
-  | (typeof APP_FIRST_AGENT_TOOL_NAMES)[number];
+  | (typeof APP_FIRST_AGENT_TOOL_NAMES)[number]
+  | AreaToolName;
 
 /** Registers a tool on this request's server when the connection holds its scope. */
 export type RegisterTool = <S extends z.ZodObject>(
@@ -992,6 +1001,7 @@ export function buildAppsMcpServer(deps: AppsToolDeps, p: AppPrincipal, version:
   registerManageTools(deps, p, tool);
   registerWikiTools(deps, p, tool);
   registerFirstAgentTools(deps, p, tool);
+  registerAreaTools(deps, p, tool);
   return server;
 }
 

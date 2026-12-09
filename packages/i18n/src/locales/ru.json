@@ -6177,6 +6177,7 @@
     "outcomeRefusedByYouCovering": "Отклонено вами (замещаете: {{for}})",
     "outcomeApprovedCoveringYou": "Одобрено: {{name}} (замещает вас)",
     "outcomeRefusedCoveringYou": "Отклонено: {{name}} (замещает вас)",
+    "outcomeViaApp": "{{outcome}} через {{app}}",
     "refusedByYou": "Отклонено вами · {{when}}",
     "expiresIn": "Истекает через {{time}}",
     "expired": "Истёк",

@@ -5,6 +5,8 @@ import {
   APP_MANAGE_TOOL_NAMES,
   APP_TOOL_NAMES,
   APP_WIKI_TOOL_NAMES,
+  AREA_READ_TOOL_NAMES,
+  AREA_TOOL_NAMES,
   appAccessOf,
   appScopesFor,
   isPromotable,
@@ -66,7 +68,7 @@ describe("scopes", () => {
     const { b, orgId } = await setup();
     const write = await connectApp(t, b, orgId, { name: "Writer", scope: "read write manage", access: "write" });
     // The wiki's reads come with read access; its writes are managing. Proposing first agents comes with any access.
-    const reads = ["list_wiki_pages", "read_wiki_page", "propose_first_agents"];
+    const reads = ["list_wiki_pages", "read_wiki_page", "propose_first_agents", ...AREA_READ_TOOL_NAMES];
     expect(await toolNames(write.access)).toEqual([...APP_TOOL_NAMES, ...reads]);
     const refused = (await (
       await mcp(t, write.access, {
@@ -85,6 +87,7 @@ describe("scopes", () => {
       ...APP_MANAGE_TOOL_NAMES,
       ...APP_WIKI_TOOL_NAMES,
       ...APP_FIRST_AGENT_TOOL_NAMES,
+      ...AREA_TOOL_NAMES,
     ]);
     const [grant] = await t.db.select().from(schema.appGrants).where(eq(schema.appGrants.displayName, "Claude"));
     expect(grant?.scopes).toEqual(["read", "write", "manage"]);

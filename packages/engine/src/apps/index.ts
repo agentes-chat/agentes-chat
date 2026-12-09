@@ -1,3 +1,4 @@
+export * from "./areas";
 export * from "./clients";
 export * from "./first-agents-tool";
 export * from "./grants";
