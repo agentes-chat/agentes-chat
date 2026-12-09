@@ -456,6 +456,7 @@ const APP_ONLY: Record<string, string> = {
   "POST /devices/computers/:machineId/xcode-open": AT_THE_DEVICE,
   "POST /devices/phones/:phoneId/repair": AT_THE_DEVICE,
   // BILLING
+  "POST /api/app/view/billing-link": BILLING,
   "POST /plan-move": BILLING,
   // EDITOR_HELP
   "POST /skills/:skillId/proposal": EDITOR_HELP,
