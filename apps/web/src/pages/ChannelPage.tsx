@@ -5346,7 +5346,10 @@ export const TimelineMessage = memo(function TimelineMessage({
     return (
       <Message data-message-id={m.id} author={null} time={null} grouped>
         <MessageText>
-          <em>{t("channel.messageDeleted")}</em>
+          <em>{t("channel.messageDeleted")}</em>{" "}
+          <time dateTime={m.createdAt} className="ac-msg__time">
+            {formatTime(i18n.language, m.createdAt)}
+          </time>
         </MessageText>
         {threadLine &&
           (closedByItself(threadLine.thread) ? (

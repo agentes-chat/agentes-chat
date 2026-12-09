@@ -3356,7 +3356,8 @@ export const en = {
   },
   channel: {
     deleteMessage: "Delete message",
-    deleteMessageConfirm: "Delete this message and its unshared attachments for everyone?",
+    deleteMessageConfirm:
+      "Delete this message and its unshared attachments for everyone? Versioned storage may keep copies of files, transcripts and recordings for 30 days.",
     messageDeleted: "Message deleted",
     /** Above #general's composer, before who is out of budget (`notifications.teamWatch.budget_out`). */
     teamStalled: "Team stalled",

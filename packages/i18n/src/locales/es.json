@@ -3136,7 +3136,7 @@
   },
   "channel": {
     "deleteMessage": "Eliminar mensaje",
-    "deleteMessageConfirm": "¿Eliminar este mensaje y sus adjuntos sin compartir para todos?",
+    "deleteMessageConfirm": "¿Eliminar este mensaje y sus adjuntos sin compartir para todos? El almacenamiento con versiones puede conservar copias de archivos, transcripciones y grabaciones durante 30 días.",
     "messageDeleted": "Mensaje eliminado",
     "teamStalled": "Equipo detenido",
     "settingsNav": {

@@ -82,6 +82,7 @@ import {
   recheckRuns,
   reconcileConsults,
   reconcileRuns,
+  reconcileWorkspaceDeletions,
   refreshMission,
   refreshProposals,
   refreshRepliedThread,
@@ -478,6 +479,7 @@ export function RealtimeProvider({
     });
     // Catch up over HTTP after a reconnect or a server's resync: events sent meanwhile are gone.
     const offCatchUp = conn.onCatchUp((full) => {
+      void reconcileWorkspaceDeletions(api, qc, orgId);
       if (!full) {
         void qc.refetchQueries({ queryKey: keys.org(orgId), type: "active" });
         void qc.refetchQueries({ queryKey: keys.me, type: "active" });

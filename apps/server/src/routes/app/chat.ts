@@ -636,6 +636,13 @@ export function chatRoutes(deps: AppDeps) {
               "The page with this top-level message in its middle (404 when it is deleted or not in this channel).",
           }),
           limit: z.coerce.number().int().min(1).max(200).optional(),
+          deletedIds: z
+            .string()
+            .max(3700)
+            .transform((value) => value.split(","))
+            .pipe(z.array(z.uuid()).min(1).max(100))
+            .optional()
+            .openapi({ description: "Only deletion placeholders for these cached message IDs, across pages." }),
           include: z.string().optional().openapi({
             description:
               "`replies`: add reply count, last activity and the latest replies per thread. `cards`: add `cards`, what the messages' live blocks, votes and question cards show, so they draw whole at once.",
@@ -674,6 +681,7 @@ export function chatRoutes(deps: AppDeps) {
       const include = q.include?.split(",") ?? [];
       const messages = await listMessages(db, userId, orgId, channelId, {
         includeDeleted: true,
+        deletedIds: q.deletedIds,
         threadId: q.threadId,
         before: q.before ? new Date(q.before) : undefined,
         after: q.after ? new Date(q.after) : undefined,

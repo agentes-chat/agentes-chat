@@ -1670,7 +1670,7 @@ async function executeRunInner(
     getChannelCached(db, run.orgId, run.channelId),
     topLevel ? getMessage(db, run.orgId, run.triggerMessageId) : Promise.resolve(null),
   ]);
-  if (topTrigger?.deletedAt) {
+  if (run.contextRedactedAt || topTrigger?.deletedAt) {
     await stopRun(deps, run.orgId, run, firstChannel?.kind ?? null, { type: "system", reason: "message_deleted" });
     return;
   }
@@ -3467,13 +3467,14 @@ async function executeRunInner(
     const [row] = await db
       .select({
         status: agentRuns.status,
+        contextRedactedAt: agentRuns.contextRedactedAt,
         deletedTrigger: sql<boolean>`exists (select 1 from ${schema.messages} m
         where m.org_id = ${agentRuns.orgId} and m.id = ${agentRuns.triggerMessageId} and m.deleted_at is not null)`,
       })
       .from(agentRuns)
       .where(eq(agentRuns.id, run.id));
     if (row?.status === "canceled") return true;
-    if (!row?.deletedTrigger) return false;
+    if (!row?.deletedTrigger && !row?.contextRedactedAt) return false;
     await stopRun(deps, run.orgId, run, channelRow?.kind ?? null, { type: "system", reason: "message_deleted" }).catch(
       (error: unknown) => {
         if (!(error instanceof ConflictError) || error.code !== "run_finished") throw error;

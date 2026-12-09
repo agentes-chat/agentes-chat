@@ -1207,6 +1207,7 @@ export interface ApiClient {
         before?: string;
         after?: string;
         around?: string;
+        deletedIds?: string[];
         limit?: number;
         /** Also what the page's cards show (`include=cards`), handed here before the messages return. */
         onCards?: (cards: MessageCards) => void;

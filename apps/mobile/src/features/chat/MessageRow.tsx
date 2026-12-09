@@ -241,7 +241,11 @@ export const MessageRow = memo(function MessageRow(props: RowProps) {
   const entering = useLandingEntrance(reduced);
   const body = (
     <LayoutAnimationConfig key={opened ? "opened" : "row"} skipEntering>
-      {props.message.deletedAt ? <DeletedRow thread={props.thread} /> : <RowBody {...props} />}
+      {props.message.deletedAt ? (
+        <DeletedRow createdAt={props.message.createdAt} thread={props.thread} />
+      ) : (
+        <RowBody {...props} />
+      )}
     </LayoutAnimationConfig>
   );
   const row = props.thread ? <ThreadRootMark threadId={props.thread.id}>{body}</ThreadRootMark> : body;
@@ -249,11 +253,12 @@ export const MessageRow = memo(function MessageRow(props: RowProps) {
   return entering ? <Animated.View entering={entering}>{row}</Animated.View> : row;
 });
 
-function DeletedRow({ thread }: { thread: ThreadInfo | undefined }) {
-  const { t } = useRowEnv();
+function DeletedRow({ createdAt, thread }: { createdAt: string; thread: ThreadInfo | undefined }) {
+  const { t, when } = useRowEnv();
   return (
     <View style={styles.deleted}>
       <Text tone="muted">{t("channel.messageDeleted")}</Text>
+      <Text tone="muted">{when.time(createdAt)}</Text>
       {thread && <ThreadLink thread={thread} />}
     </View>
   );

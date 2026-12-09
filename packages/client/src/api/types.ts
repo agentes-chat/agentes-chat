@@ -8787,7 +8787,7 @@ export type NotificationEvent =
       /** Whether it reaches my devices as a notification, by my choices (ADR 0071 §8); absent from older servers. */
       alert?: boolean;
     }
-  | { type: "notification.removed"; id: string }
+  | { type: "notification.removed"; id: string; deleted?: boolean }
   | ({ type: "notification.counts" } & NotificationCount);
 
 // ── Phone app: pins, following threads, working now, reminders ─────────────────

@@ -1,21 +1,46 @@
 import { type BlobStoreResolver, chatActivityTopic, type PubSub } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, inArray, isNull, or, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  type Executor,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  schema,
+  sql,
+} from "@agenteschat/db";
+import { stripQuotedPassages } from "@agenteschat/ui/markdown";
 import { ARTIFACT_TRASH_DAYS, purgeMessageArtifacts } from "./artifacts";
 import { recordAudit } from "./audit";
 import { UUID } from "./authority";
 import { stopRun } from "./cancel";
 import { managesChannel, requireChannelAccess } from "./channels";
+import { personAgentDmKey } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { publishChannelEvent, publishListChanged, publishUserEvent } from "./events";
 import { readableBody, voiceOf } from "./message-preview";
-import { fileIdsOf, getMessage, type Message, messageView } from "./messages";
+import { fileIdsOf, getMessage, type Message, messageView, type QuoteRef } from "./messages";
+import { notificationView } from "./notifications";
 import { can } from "./organizations";
 import { enqueue, enqueueBatch } from "./outbox";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { autoThreadTitle } from "./threads";
 import { dropMessageVoice } from "./voice";
 
-const { messages, artifacts, artifactVersions, contextItems, contextProposals, searchDocuments, threads } = schema;
+const {
+  messages,
+  artifacts,
+  artifactVersions,
+  agentRuns,
+  agentRunSteps,
+  contextItems,
+  contextProposals,
+  searchDocuments,
+  threads,
+} = schema;
 
 export const MESSAGE_CLEANUP_JOB = "message.cleanup";
 
@@ -76,7 +101,8 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
     found.authorUserId !== userId &&
     !can(membership, "administrator") &&
     !(channel.kind === "channel" && (await managesChannel(db, membership, userId, channel))) &&
-    !(channel.kind === "dm" && found.authorType === "agent")
+    // Personal-agent owner rights in a human DM are a separate policy from this direct conversation.
+    !(channel.kind === "dm" && found.authorAgentId && channel.dmKey === personAgentDmKey(userId, found.authorAgentId))
   ) {
     throw new ForbiddenError();
   }
@@ -110,7 +136,7 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
     if (!deleted) {
       const current = await getMessage(tx, orgId, id);
       if (!current) throw new NotFoundError("Message not found");
-      return { message: messageView(current), files: [], users: [], rangeRoots: [] };
+      return { message: messageView(current), files: [], users: [], rangeRoots: [], notifications: [] };
     }
 
     const files = await removeAttachments(tx, found, now);
@@ -124,15 +150,71 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
     }
 
     // Remove stored excerpts in quotes. The reply's own words and the rest of its sources still belong to its author.
-    await tx.execute(sql`update ${messages} set meta =
-      (case when meta->'replyTo'->>'messageId' = ${id} then meta - 'replyTo' else meta end)
-      || case when jsonb_typeof(meta->'quotes') = 'array' then jsonb_build_object('quotes', coalesce(
-        (select jsonb_agg(q.value order by q.ordinality) from jsonb_array_elements(meta->'quotes') with ordinality q
-          where q.value->'source'->>'messageId' is distinct from ${id}), '[]'::jsonb)) else '{}'::jsonb end
-      where org_id = ${orgId}::uuid and channel_id = ${found.channelId}::uuid and
-        (meta->'replyTo'->>'messageId' = ${id} or meta->'quotes' @> jsonb_build_array(
-          jsonb_build_object('source', jsonb_build_object('messageId', ${id}::text))))`);
+    const citations = await tx
+      .select()
+      .from(messages)
+      .where(
+        and(
+          eq(messages.orgId, orgId),
+          eq(messages.channelId, found.channelId),
+          isNull(messages.deletedAt),
+          sql`(${messages.meta}->'replyTo'->>'messageId' = ${id} or ${messages.meta}->'quotes' @> jsonb_build_array(
+          jsonb_build_object('source', jsonb_build_object('messageId', ${id}::text))))`,
+        ),
+      )
+      .orderBy(messages.id)
+      .for("update");
+    for (const reply of citations) {
+      const { quotes, replyTo, ...meta } = reply.meta;
+      const fromDeleted = (q: QuoteRef) => q?.source?.kind === "message" && q.source.messageId === id;
+      const list = Array.isArray(quotes) ? (quotes as QuoteRef[]) : [];
+      const passages = list
+        .filter(fromDeleted)
+        .map((q) => q.text)
+        .filter((text) => typeof text === "string");
+      const body = stripQuotedPassages(reply.body, passages);
+      if (body !== reply.body) meta.quotesRedacted = true;
+      if (typeof meta.sealedBody === "string") meta.sealedBody = stripQuotedPassages(meta.sealedBody, passages);
+      if (Array.isArray(quotes)) meta.quotes = list.filter((q) => !fromDeleted(q));
+      if (replyTo && (replyTo as { messageId?: string }).messageId !== id) meta.replyTo = replyTo;
+      await tx
+        .update(messages)
+        .set({ body, meta, editedAt: now })
+        .where(and(eq(messages.orgId, orgId), eq(messages.id, reply.id)));
+    }
 
+    const affectedRuns = await tx
+      .update(agentRuns)
+      .set({
+        contextRedactedAt: now,
+        transcript: null,
+        error: sql`case when ${agentRuns.error} ~ '^[a-z_]+(:|$)' then split_part(${agentRuns.error}, ':', 1) end`,
+      })
+      .where(
+        and(
+          eq(agentRuns.orgId, orgId),
+          eq(agentRuns.channelId, found.channelId),
+          isNull(agentRuns.contextRedactedAt),
+          or(
+            eq(agentRuns.triggerMessageId, id),
+            eq(agentRuns.replyMessageId, id),
+            found.agentRunId ? eq(agentRuns.id, found.agentRunId) : undefined,
+            and(
+              found.threadId ? eq(agentRuns.threadRootId, found.threadId) : undefined,
+              lte(agentRuns.createdAt, now),
+              sql`coalesce(${agentRuns.finishedAt}, ${now}::timestamptz) >= ${found.createdAt}::timestamptz`,
+            ),
+          ),
+        ),
+      )
+      .returning({ id: agentRuns.id });
+    const runIds = affectedRuns.map((run) => run.id);
+    if (runIds.length) {
+      await tx
+        .update(agentRunSteps)
+        .set({ data: sql`redact_deleted_message_step(${agentRunSteps.data})` })
+        .where(and(eq(agentRunSteps.orgId, orgId), inArray(agentRunSteps.runId, runIds)));
+    }
     const items = await tx
       .delete(contextItems)
       .where(
@@ -141,6 +223,13 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
           or(
             sql`${id}::uuid = any(${contextItems.sourceIds})`,
             sql`${contextItems.evidence} @> jsonb_build_array(jsonb_build_object('ref', ${id}::text))`,
+            runIds.length
+              ? sql`cardinality(${contextItems.sourceIds}) = 0
+              and jsonb_array_length(${contextItems.evidence}) > 0 and not exists (
+                select 1 from jsonb_array_elements(${contextItems.evidence}) e
+                where not coalesce(e->>'ref' = any(${`{${runIds.join(",")}}`}::text[]), false)
+              )`
+              : undefined,
             and(
               eq(contextItems.kind, "thread_summary"),
               eq(contextItems.scopeType, "thread"),
@@ -233,21 +322,41 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
     await tx
       .delete(schema.messageReactions)
       .where(and(eq(schema.messageReactions.orgId, orgId), eq(schema.messageReactions.messageId, id)));
+    const scrubbedMessages = [id, ...citations.map((reply) => reply.id), ...rangeRoots.map((root) => root.id)];
+    const scrubbedLabels = [rootId, ...rangeRoots.map((root) => root.id)];
     const users = await tx
       .delete(schema.notifications)
       .where(
         and(
           eq(schema.notifications.orgId, orgId),
           or(
-            sql`${schema.notifications.source}->>'messageId' = ${id}`,
-            sql`${schema.notifications.latest}->>'messageId' = ${id}`,
+            inArray(sql<string>`${schema.notifications.source}->>'messageId'`, scrubbedMessages),
+            inArray(sql<string>`${schema.notifications.latest}->>'messageId'`, scrubbedMessages),
           ),
         ),
       )
       .returning({ id: schema.notifications.id, userId: schema.notifications.userId });
+    const notifications = await tx
+      .update(schema.notifications)
+      .set({ source: sql`${schema.notifications.source} - 'label'`, updatedAt: sql`clock_timestamp()` })
+      .where(
+        and(
+          eq(schema.notifications.orgId, orgId),
+          sql`${schema.notifications.source} ? 'label'`,
+          or(
+            inArray(sql<string>`${schema.notifications.source}->>'labelMessageId'`, scrubbedLabels),
+            and(
+              inArray(schema.notifications.kind, ["mention", "thread_reply"]),
+              inArray(sql<string>`${schema.notifications.source}->>'threadId'`, scrubbedLabels),
+            ),
+          ),
+        ),
+      )
+      .returning();
 
     const refs = [
       { kind: "message", sourceId: id },
+      ...citations.map((reply) => ({ kind: "message", sourceId: reply.id })),
       ...rangeRoots.map((root) => ({ kind: "message", sourceId: root.id })),
       ...files.map((sourceId) => ({ kind: "file", sourceId })),
       ...itemIds.map((sourceId) => ({ kind: "context_item", sourceId })),
@@ -279,7 +388,7 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
       channelId: found.channelId,
       details: { files: files.length },
     });
-    return { message: messageView(deleted), files, users, rangeRoots };
+    return { message: messageView(deleted), files, users, rangeRoots, notifications };
   });
 
   await publishChannelEvent(pubsub, { type: "message.deleted", channelId: found.channelId, message: result.message });
@@ -306,7 +415,13 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
   if (result.files.length) await publishListChanged(pubsub, orgId, "artifacts");
   // Each person's inbox is private, even to the other readers of the conversation.
   for (const user of result.users)
-    await publishUserEvent(pubsub, orgId, user.userId, { type: "notification.removed", id: user.id });
+    await publishUserEvent(pubsub, orgId, user.userId, { type: "notification.removed", id: user.id, deleted: true });
+  for (const notification of result.notifications)
+    await publishUserEvent(pubsub, orgId, notification.userId, {
+      type: "notification.upserted",
+      notification: notificationView(notification),
+      alert: false,
+    });
   await publishListChanged(pubsub, orgId, "memory");
   return result.message;
 }
@@ -319,14 +434,14 @@ export async function cleanDeletedMessage(
 ) {
   const m = await getMessage(deps.db, orgId, input.id);
   if (!m?.deletedAt) return;
-  const { agentRuns } = schema;
   const runs = await deps.db
     .select()
     .from(agentRuns)
     .where(
       and(
         eq(agentRuns.orgId, orgId),
-        eq(agentRuns.triggerMessageId, input.id),
+        eq(agentRuns.channelId, m.channelId),
+        or(eq(agentRuns.triggerMessageId, input.id), isNotNull(agentRuns.contextRedactedAt)),
         inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
       ),
     );
