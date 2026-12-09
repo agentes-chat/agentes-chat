@@ -107,8 +107,17 @@ distro=$(cat /mnt/seed/distro)
 apt="apt-get -qq -o DPkg::Lock::Timeout=300"
 $apt update
 # A mirror can list a package version it no longer serves for a while (a 404 on a security update): read the lists
-# again and try once more before failing the test.
-install() { $apt install -y "$@" > /dev/null || { sleep 30; $apt update; $apt install -y "$@" > /dev/null; }; }
+# again and try once more, then take the security pocket from the main archive, which carries it too.
+install() {
+  $apt install -y "$@" > /dev/null && return
+  sleep 30
+  $apt update
+  $apt install -y "$@" > /dev/null && return
+  sed -i 's|http://security.ubuntu.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' \
+    /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2> /dev/null || true
+  $apt update
+  $apt install -y "$@" > /dev/null
+}
 if [ "$distro" = debian13 ]; then
   systemctl --version | grep -q '+BPF_FRAMEWORK' || { echo "This systemd has no BPF_FRAMEWORK"; exit 1; }
   # bpftool counts the bind programs on a slice.
