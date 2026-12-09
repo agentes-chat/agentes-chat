@@ -645,6 +645,7 @@ export function createOpenRouterProvider(
           ...(compatible ? {} : { defaultHeaders: ATTRIBUTION }),
           maxRetries: options.maxRetries ?? 2,
           fetch: options.fetch,
+          ...(vercel ? { logLevel: "off" as const } : {}),
         });
         // An effort the endpoint refused before goes out already mapped, so only the first turn pays for learning it.
         const body = toBody(request, compatible !== undefined, vercel) as unknown as Record<string, unknown>;

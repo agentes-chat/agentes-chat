@@ -634,6 +634,8 @@ export async function orgKeyProviders(db: Executor, orgId: string): Promise<Set<
  */
 export async function cheapModelForOrg(db: Database, orgId: string, perProvider: Record<string, string>) {
   const provider = await orgModelProvider(db, orgId);
+  // Vercel's key probe uses the catalog, but default workspace tasks wait for ADR 0285 phase 2b.
+  if (provider === "vercel") return perProvider.anthropic ?? "claude-haiku-5-5";
   if (provider === "openrouter") await ensureOpenRouterModels();
   const model = perProvider[provider] ?? cheapModelOf(provider);
   if (model) return model;

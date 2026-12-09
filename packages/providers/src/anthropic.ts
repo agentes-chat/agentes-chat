@@ -103,6 +103,7 @@ export function createAnthropicProvider(
       baseURL: options.baseURL,
       maxRetries: options.maxRetries ?? 2,
       fetch: options.fetch,
+      ...(vercel ? { logLevel: "off" as const } : {}),
       // Keys not scoped to a workspace must name one on every request.
       ...(workspaceId ? { defaultHeaders: { "anthropic-workspace-id": workspaceId } } : {}),
     });

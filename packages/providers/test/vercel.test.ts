@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import {
   costNanoUsd,
   createModelProviders,
@@ -13,13 +13,15 @@ import {
   ProviderError,
   parseVercelModels,
   setVercelModels,
-  VERCEL_API,
+  VERCEL_CATALOG_MAX_BYTES,
+  VERCEL_PRICES_MAX_AGE_MS,
 } from "../src";
+import { checkedVercelFetch, fakeVercelChat, fakeVercelEndpoints } from "./fixtures/vercel-gateway";
 import { sse } from "./scripted";
 
 const gpt = "openai/gpt-6-luna";
 const claude = "anthropic/claude-opus-5.5";
-const noEffort = "google/plain";
+const noEffort = "spacexai/plain";
 const catalogRow = {
   type: "language",
   name: "Language model",
@@ -85,10 +87,6 @@ test("Vercel's catalog supplies limits, modalities, structured output and conser
   });
 });
 
-const stream = (chunks: unknown[]) =>
-  new Response(`${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("")}data: [DONE]\n\n`, {
-    headers: { "content-type": "text/event-stream" },
-  });
 const textChunk = (model: string) => ({ model, choices: [{ delta: { content: "ok" }, finish_reason: "stop" }] });
 const metadata = {
   gateway: {
@@ -100,22 +98,19 @@ const metadata = {
 };
 
 function fakeGateway() {
-  const requests: { path: string; headers: Headers; body: Record<string, unknown> }[] = [];
-  const transport = (async (input) => {
-    const request = input instanceof Request ? input : new Request(input.toString());
-    const { origin, pathname } = new URL(request.url);
-    expect(origin).toBe(VERCEL_API);
-    for (const name of request.headers.keys())
-      expect(name).not.toMatch(/^(?:ai-reporting-|x-vercel-|x-ai-gateway-|http-referer$|x-openrouter-)/i);
-    const body = request.body ? ((await request.json()) as Record<string, unknown>) : {};
-    const options = body.providerOptions as { gateway?: { models?: string[] } } | undefined;
-    for (const target of [body, options ?? {}, options?.gateway ?? {}])
-      for (const field of Object.keys(target))
-        expect(field).not.toMatch(/^(?:user|tags|metadata|.*reporting.*|.*quota.*|sessionId)$/i);
-    requests.push({ path: pathname, headers: request.headers, body });
+  const requests: { path: string; body: Record<string, unknown> }[] = [];
+  const retried = new Set<string>();
+  const transport = checkedVercelFetch("fake-vercel-key", (pathname, body) => {
+    requests.push({ path: pathname, body });
     if (pathname === "/v1/models") return Response.json(catalog);
+    if (pathname.endsWith("/endpoints")) return fakeVercelEndpoints(pathname.slice(11, -10));
+    if (!retried.has(pathname)) {
+      retried.add(pathname);
+      return new Response(null, { status: 503, headers: { "retry-after-ms": "1" } });
+    }
+    const options = body.providerOptions as { gateway: { models?: string[] } };
     if (pathname === "/v1/chat/completions")
-      return stream([
+      return fakeVercelChat([
         textChunk(String(body.model)),
         {
           choices: [],
@@ -152,7 +147,7 @@ function fakeGateway() {
         { headers: { "content-type": "text/event-stream" } },
       );
     throw new Error(`Unexpected Vercel gateway request to ${pathname}`);
-  }) as typeof fetch;
+  });
   return { transport, requests };
 }
 
@@ -161,8 +156,10 @@ test("every outgoing Gateway request omits reporting, with images, routing and u
   enableVercelModels(transport);
   await Promise.all([ensureVercelModels(), ensureVercelModels()]);
   await ensureVercelModels();
-  const adapter = createVercelProvider({ fetch: transport, maxRetries: 0 });
+  const adapter = createVercelProvider({ fetch: transport, maxRetries: 1 });
   expect(adapter).not.toHaveProperty("generateImage");
+  expect(adapter).not.toHaveProperty("embed");
+  expect(adapter).not.toHaveProperty("embeddings");
   const messages: ModelMessage[] = [
     { role: "user", content: "Read the picture." },
     { role: "assistant", content: [{ type: "tool_use", name: "see", id: "toolu_1", input: {} }] },
@@ -195,19 +192,25 @@ test("every outgoing Gateway request omits reporting, with images, routing and u
   const message = await adapter.stream({ ...request, model: `vercel:${claude}` }, key);
   await adapter.stream({ ...request, model: `vercel:${noEffort}` }, key);
   await adapter.stream({ ...request, model: `vercel:${gpt}`, effort: "medium" }, key);
-  expect(requests.map((r) => r.path)).toEqual([
+  const catalogRequests = requests.filter(({ path }) => path.startsWith("/v1/models"));
+  expect(catalogRequests.map(({ path }) => path)).toEqual([
     "/v1/models",
+    `/v1/models/${gpt}/endpoints`,
+    `/v1/models/${claude}/endpoints`,
+    `/v1/models/${noEffort}/endpoints`,
+  ]);
+  const calls = requests.filter(({ path }) => !path.startsWith("/v1/models"));
+  expect(calls.map(({ path }) => path)).toEqual([
     "/v1/chat/completions",
+    "/v1/chat/completions",
+    "/v1/messages",
     "/v1/messages",
     "/v1/chat/completions",
     "/v1/chat/completions",
   ]);
-  expect(requests[0]?.headers.has("authorization")).toBe(false);
-  for (const req of requests.slice(1)) {
-    expect(req.headers.get("authorization")).toBe("Bearer fake-vercel-key");
-    expect(req.headers.has("x-api-key")).toBe(false);
-  }
-  expect(requests[1]?.body).toMatchObject({
+  expect(calls[0]?.body).toEqual(calls[1]?.body);
+  expect(calls[2]?.body).toEqual(calls[3]?.body);
+  expect(calls[1]?.body).toMatchObject({
     model: gpt,
     providerOptions: { gateway: { only: ["openai", "anthropic"], models: [claude], zeroDataRetention: true } },
     stream_options: { include_usage: true },
@@ -215,18 +218,18 @@ test("every outgoing Gateway request omits reporting, with images, routing and u
       { role: "user", content: [{ type: "image_url", image_url: { url: "data:image/png;base64,cGljdHVyZQ==" } }] },
     ]),
   });
-  expect(requests[1]?.body).not.toHaveProperty("reasoning_effort");
-  expect(requests[2]?.body).toMatchObject({
+  expect(calls[1]?.body).not.toHaveProperty("reasoning_effort");
+  expect(calls[3]?.body).toMatchObject({
     model: claude,
     providerOptions: { gateway: { only: ["anthropic"] } },
     output_config: { effort: "high" },
   });
-  expect(requests[2]?.body).not.toHaveProperty("fallbacks");
-  expect(JSON.stringify(requests[2]?.body)).toContain('"media_type":"image/png"');
-  expect(requests[3]?.body).not.toHaveProperty("reasoning_effort");
-  expect(requests[3]?.body).toMatchObject({ providerOptions: { gateway: { only: ["google"] } } });
-  expect(JSON.stringify(requests[3]?.body)).not.toContain("image_url");
-  expect(requests[4]?.body).toMatchObject({
+  expect(calls[3]?.body).not.toHaveProperty("fallbacks");
+  expect(JSON.stringify(calls[3]?.body)).toContain('"media_type":"image/png"');
+  expect(calls[4]?.body).not.toHaveProperty("reasoning_effort");
+  expect(calls[4]?.body.providerOptions).toEqual({ gateway: { only: ["xai"] } });
+  expect(JSON.stringify(calls[4]?.body)).not.toContain("image_url");
+  expect(calls[5]?.body).toMatchObject({
     reasoning_effort: "high",
     providerOptions: { gateway: { only: ["openai"] } },
   });
@@ -245,6 +248,7 @@ test("every outgoing Gateway request omits reporting, with images, routing and u
 
 test("key checks keep a 401 or Vercel's own 402 budget refusal", async () => {
   setVercelModels(parseVercelModels(catalog));
+  enableVercelModels(checkedVercelFetch("fake-vercel-key", (path) => fakeVercelEndpoints(path.slice(11, -10))));
   const request = { model: `vercel:${gpt}`, system: "s", messages: [], maxTokens: 16 };
   const key = { apiKey: "fake-vercel-key", onDelta() {} };
   for (const [status, code, refusal] of [
@@ -259,5 +263,148 @@ test("key checks keep a 401 or Vercel's own 402 budget refusal", async () => {
     if (!(error instanceof ProviderError)) throw new Error("Expected a provider refusal");
     expect(error.said).toBe(code);
     expect(keyRefusalOf(error)).toBe(refusal);
+  }
+});
+
+test("both SDKs use the workspace token and keep key echoes out of debug logs", async () => {
+  const env = {
+    OPENAI_CUSTOM_HEADERS: "Authorization: Bearer sdk-override-example\nai-o11y-user: sdk-user",
+    ANTHROPIC_CUSTOM_HEADERS: "Authorization: Bearer sdk-override-example\nai-reporting-tags: sdk-tag",
+    OPENAI_LOG: "debug",
+    ANTHROPIC_LOG: "debug",
+  };
+  const before = Object.fromEntries(Object.keys(env).map((name) => [name, process.env[name]]));
+  Object.assign(process.env, env);
+  const debug = spyOn(console, "debug").mockImplementation(() => {});
+  const key = { apiKey: "fake-vercel-key", onDelta() {} };
+  let calls = 0;
+  const transport = checkedVercelFetch(key.apiKey, (path) => {
+    if (path.endsWith("/endpoints")) return fakeVercelEndpoints(path.slice(11, -10));
+    calls++;
+    return Response.json({ error: { type: "invalid_request_error", message: `Echo ${key.apiKey}` } }, { status: 400 });
+  });
+  try {
+    setVercelModels(parseVercelModels(catalog));
+    enableVercelModels(transport);
+    const provider = createVercelProvider({ fetch: transport, maxRetries: 0 });
+    for (const model of [gpt, claude]) {
+      await expect(
+        provider.stream({ model: `vercel:${model}`, system: "s", messages: [], maxTokens: 16 }, key),
+      ).rejects.toMatchObject({ status: 400, said: `Echo ${key.apiKey}` });
+    }
+    expect(calls).toBe(2);
+    expect(debug).not.toHaveBeenCalled();
+  } finally {
+    debug.mockRestore();
+    for (const [name, value] of Object.entries(before)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
+test("an oversized streamed catalog is canceled, nested tiers are bounded, and prices expire after failed refresh", async () => {
+  const tooManyTiers = Array.from({ length: 65 }, () => ({ cost: "0.0002", min: 1 }));
+  expect(
+    parseVercelModels({
+      data: [{ ...catalogRow, id: gpt, pricing: { ...catalogRow.pricing, input_tiers: tooManyTiers } }],
+    }),
+  ).toEqual({});
+  setVercelModels(parseVercelModels(catalog), Date.now() - VERCEL_PRICES_MAX_AGE_MS);
+  let canceled = false;
+  let calls = 0;
+  const transport = checkedVercelFetch("fake-vercel-key", () => {
+    calls++;
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array(VERCEL_CATALOG_MAX_BYTES + 1));
+        },
+        cancel() {
+          canceled = true;
+        },
+      }),
+    );
+  });
+  enableVercelModels(transport);
+  await ensureVercelModels();
+  expect(canceled).toBe(true);
+  expect(modelInfo(`vercel:${gpt}`)).toBeUndefined();
+  await ensureVercelModels();
+  expect(calls).toBe(1);
+  await expect(
+    createVercelProvider({ fetch: transport }).stream(
+      {
+        model: `vercel:${gpt}`,
+        system: "s",
+        messages: [],
+        maxTokens: 16,
+      },
+      { apiKey: "fake-vercel-key", onDelta() {} },
+    ),
+  ).rejects.toMatchObject({ retryable: true });
+  expect(calls).toBe(1);
+});
+
+test("Bun curl logging stays off and only protocol headers reach the wire", async () => {
+  const seen: { path: string; headers: Headers }[] = [];
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      seen.push({ path: new URL(request.url).pathname, headers: request.headers });
+      await request.text();
+      return Response.json({});
+    },
+  });
+  const key = "fake-workspace-wire-key";
+  try {
+    const child = Bun.spawn(
+      [
+        process.execPath,
+        "-e",
+        `
+      import { VERCEL_API, vercelFetch } from "../src/vercel-wire";
+      const loopback = (request, init) =>
+        fetch(new Request(new URL(new URL(request.url).pathname, ${JSON.stringify(server.url.href)}), request), init);
+      const extra = { "authorization": "Bearer discarded", "ai-o11y-user": "sdk-user", "x-vercel-ai-app-url": "sdk-app" };
+      for (const path of ["/v1/models", "/v1/models/openai/example/endpoints"])
+        await (await vercelFetch(loopback)(VERCEL_API + path, { headers: extra })).json();
+      for (const path of ["/v1/chat/completions", "/v1/messages"])
+        await (await vercelFetch(loopback, ${JSON.stringify(key)})(VERCEL_API + path, {
+          method: "POST", body: "{}", headers: extra,
+        })).json();
+    `,
+      ],
+      {
+        cwd: import.meta.dir,
+        env: { ...process.env, BUN_CONFIG_VERBOSE_FETCH: "curl", NO_PROXY: "127.0.0.1" },
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+    const [code, stdout, stderr] = await Promise.all([child.exited, child.stdout.text(), child.stderr.text()]);
+    expect(code).toBe(0);
+    expect(stdout + stderr).toBe("");
+    expect(seen.map(({ path }) => path)).toEqual([
+      "/v1/models",
+      "/v1/models/openai/example/endpoints",
+      "/v1/chat/completions",
+      "/v1/messages",
+    ]);
+    for (const { path, headers } of seen) {
+      const transportHeaders = ["accept", "accept-encoding", "connection", "host", "user-agent"];
+      const inference = path === "/v1/chat/completions" || path === "/v1/messages";
+      expect([...headers.keys()].sort()).toEqual(
+        [
+          ...transportHeaders,
+          ...(inference ? ["authorization", "content-length", "content-type"] : []),
+          ...(path === "/v1/messages" ? ["anthropic-version"] : []),
+        ].sort(),
+      );
+      expect(headers.get("authorization")).toBe(inference ? `Bearer ${key}` : null);
+    }
+  } finally {
+    await server.stop(true);
   }
 });

@@ -1,11 +1,12 @@
 import { createAnthropicProvider } from "./anthropic";
 import { type ModelInfo, modelInfo, setListedModels, type TokenPrices } from "./catalog";
 import { createOpenRouterProvider, reasoningFor } from "./openrouter";
-import { type ModelProvider, ProviderError } from "./types";
+import { type ModelProvider, type ModelResult, ProviderError } from "./types";
 import {
   VERCEL_API,
   VERCEL_MODEL_SLUG,
   VERCEL_PROVIDER_SLUG,
+  type VercelRouting,
   type VercelRoutingPolicy,
   type VercelUsage,
   type VercelWireOptions,
@@ -13,16 +14,17 @@ import {
   vercelModelOf,
 } from "./vercel-wire";
 
-export type { VercelRoutingPolicy, VercelUsage } from "./vercel-wire";
+export type { VercelRouting, VercelRoutingPolicy, VercelUsage } from "./vercel-wire";
 export { isVercelModel, VERCEL_API, VERCEL_MODEL_SLUG, VERCEL_PROVIDER_SLUG, vercelModelOf } from "./vercel-wire";
 
 type Raw = Record<string, unknown>;
 const object = (v: unknown): Raw | undefined =>
   v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Raw) : undefined;
-const rows = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const rows = (v: unknown, limit = 64): unknown[] => (Array.isArray(v) ? v.slice(0, limit) : []);
 const strings = (v: unknown): string[] => rows(v).filter((s): s is string => typeof s === "string");
 const slug = (v: unknown): v is string => typeof v === "string" && VERCEL_MODEL_SLUG.test(v);
 const integer = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v);
+const MAX_MODELS = 2_000;
 const EFFORTS = ["max", "xhigh", "high", "medium", "low", "minimal", "none"];
 const PRICE_KEYS = {
   input: "input",
@@ -61,7 +63,9 @@ function pricingOf(data: unknown): Pick<ModelInfo, "prices" | "longContext"> | u
   let threshold = Infinity;
   // Vercel's tiers start at an inclusive prompt size. The catalog has a single exclusive breakpoint.
   for (const key of Object.keys(PRICE_KEYS) as (keyof TokenPrices)[]) {
-    for (const row of rows(p[`${PRICE_KEYS[key]}_tiers`])) {
+    const tiers = p[`${PRICE_KEYS[key]}_tiers`];
+    if (Array.isArray(tiers) && tiers.length > 64) return;
+    for (const row of rows(tiers)) {
       const tier = object(row);
       const rate = rateOf(tier?.cost);
       if (!tier || !integer(tier.min) || tier.min < 0 || rate === undefined) continue;
@@ -80,8 +84,7 @@ function pricingOf(data: unknown): Pick<ModelInfo, "prices" | "longContext"> | u
 
 export function parseVercelModels(body: unknown): Record<string, ModelInfo> {
   const models: Record<string, ModelInfo> = {};
-  let count = 0;
-  for (const raw of rows(object(body)?.data)) {
+  for (const raw of rows(object(body)?.data, MAX_MODELS)) {
     const m = object(raw);
     if (m?.type !== "language" || !slug(m.id) || m.id.startsWith("vmc/")) continue;
     const tags = strings(m.tags);
@@ -109,10 +112,8 @@ export function parseVercelModels(body: unknown): Record<string, ModelInfo> {
       ...(efforts.length
         ? { reasoning: true, efforts, leastThinking: efforts.includes("none") ? "off" : "minimal" }
         : {}),
-      ...(m.id === "openai/gpt-6-luna" ? { cheap: true } : {}),
       pick: false,
     };
-    if (++count === 2_000) break;
   }
   return models;
 }
@@ -122,9 +123,17 @@ let readAt = 0;
 let failedAt = 0;
 let reading: Promise<void> | null = null;
 const RETRY_MS = 60_000;
+const LIST_TTL_MS = 60 * RETRY_MS;
+export const VERCEL_PRICES_MAX_AGE_MS = 24 * LIST_TTL_MS;
+export const VERCEL_CATALOG_MAX_BYTES = 4 * 1024 * 1024;
+const ENDPOINT_MAX_BYTES = 512 * 1024;
+
+type Endpoints = { providers: string[]; at: number };
+const endpoints = new Map<string, Promise<Endpoints>>();
 
 export function enableVercelModels(fetcher: typeof fetch | null) {
   http = fetcher ? vercelFetch(fetcher) : null;
+  endpoints.clear();
 }
 
 export function setVercelModels(models: Record<string, ModelInfo>, at = Date.now()) {
@@ -133,14 +142,34 @@ export function setVercelModels(models: Record<string, ModelInfo>, at = Date.now
   failedAt = 0;
 }
 
-export const vercelListed = () => readAt > 0;
+export const vercelListed = () => readAt > 0 && Date.now() - readAt < VERCEL_PRICES_MAX_AGE_MS;
+
+async function catalogJson(fetcher: typeof fetch, path: string, maxBytes: number) {
+  const response = await fetcher(`${VERCEL_API}${path}`, { signal: AbortSignal.timeout(10_000) });
+  if (!response.ok || !response.body || Number(response.headers.get("content-length")) > maxBytes) {
+    await response.body?.cancel();
+    throw new Error("Invalid Vercel AI Gateway catalog response");
+  }
+  const reader = response.body.getReader();
+  const bytes = new Uint8Array(maxBytes);
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (size + value.length > maxBytes) {
+      await reader.cancel();
+      throw new Error("Vercel AI Gateway catalog response is too large");
+    }
+    bytes.set(value, size);
+    size += value.length;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes.subarray(0, size))) as unknown;
+}
 
 function refresh(fetcher: typeof fetch): Promise<void> {
   reading ??= Promise.resolve().then(async () => {
     try {
-      const res = await fetcher(`${VERCEL_API}/v1/models`, { signal: AbortSignal.timeout(10_000) });
-      if (!res.ok) throw new Error(`Vercel AI Gateway answered ${res.status}`);
-      const models = parseVercelModels(await res.json());
+      const models = parseVercelModels(await catalogJson(fetcher, "/v1/models", VERCEL_CATALOG_MAX_BYTES));
       if (Object.keys(models).length === 0) throw new Error("Vercel AI Gateway listed no model we can use");
       setVercelModels(models);
     } catch {
@@ -154,21 +183,96 @@ function refresh(fetcher: typeof fetch): Promise<void> {
 
 export async function ensureVercelModels(model?: string): Promise<void> {
   const now = Date.now();
+  if (!vercelListed()) setListedModels({}, "vercel");
   if (!http || now - failedAt < RETRY_MS) return;
-  if (!readAt || (model && !modelInfo(model) && now - readAt > RETRY_MS)) return refresh(http);
-  if (now - readAt > 60 * RETRY_MS) void refresh(http);
+  if (!vercelListed() || (model && !modelInfo(model) && now - readAt > RETRY_MS)) return refresh(http);
+  if (now - readAt > LIST_TTL_MS) void refresh(http);
 }
 
-export function vercelFallbacks(model: string, policy?: VercelRoutingPolicy): string[] {
+function routingUnavailable() {
+  const error = new ProviderError("could not reach provider", true);
+  error.provider = "Vercel AI Gateway";
+  return error;
+}
+
+async function servingProviders(id: string): Promise<string[]> {
+  let entry = endpoints.get(id);
+  if (entry && Date.now() - (await entry).at >= LIST_TTL_MS) {
+    if (endpoints.get(id) === entry) endpoints.delete(id);
+    entry = endpoints.get(id);
+  }
+  if (!entry) {
+    const fetcher = http;
+    if (!fetcher) throw routingUnavailable();
+    entry = catalogJson(fetcher, `/v1/models/${id}/endpoints`, ENDPOINT_MAX_BYTES)
+      .then((body) => ({
+        providers: rows(object(object(body)?.data)?.endpoints).flatMap((raw) => {
+          const endpoint = object(raw);
+          const name = endpoint?.provider_name;
+          return typeof name === "string" &&
+            VERCEL_PROVIDER_SLUG.test(name) &&
+            (endpoint?.status === undefined || endpoint.status === 0)
+            ? [name]
+            : [];
+        }),
+        at: Date.now(),
+      }))
+      .catch(() => {
+        if (endpoints.get(id) === entry) endpoints.delete(id);
+        throw routingUnavailable();
+      });
+    if (endpoints.size >= MAX_MODELS) {
+      const oldest = endpoints.keys().next().value;
+      if (oldest !== undefined) endpoints.delete(oldest);
+    }
+    endpoints.set(id, entry);
+  }
+  return (await entry).providers;
+}
+
+// Gateway model namespaces mostly match their maker's serving provider id. The endpoint list must confirm it either way.
+const MAKER_IDS = new Map([["spacexai", "xai"]]);
+
+/** Capture every catalog row before loading the endpoints. An in-flight call keeps these prices through settlement. */
+export async function vercelRoutingFor(model: string, policy?: VercelRoutingPolicy): Promise<VercelRouting> {
+  if (!vercelListed()) throw routingUnavailable();
   const primary = vercelModelOf(model);
   const info = modelInfo(model);
-  if (!primary || !info) return [];
-  return (policy?.models?.[primary]?.fallbacks ?? []).filter((fallback) => {
-    const next = modelInfo(`vercel:${fallback}`);
-    return (
-      next && (!info.images || next.images) && (info.structuredOutput === false || next.structuredOutput !== false)
-    );
+  if (!primary || !info) throw new ProviderError("This model is not listed by Vercel AI Gateway", false);
+  const rule = policy?.models?.[primary];
+  const fallbacks = (rule?.fallbacks ?? []).map((slug) => {
+    const id = `vercel:${slug}`;
+    const listed = modelInfo(id);
+    if (
+      !listed ||
+      !vercelModelOf(id) ||
+      id === model ||
+      (info.images && !listed.images) ||
+      (info.structuredOutput !== false && listed.structuredOutput === false)
+    )
+      throw new ProviderError(`${id} isn't a compatible fallback for ${model}`, false);
+    return { id, info: listed };
   });
+  const maker = primary.slice(0, primary.indexOf("/"));
+  const only = rule?.only?.slice() ?? [MAKER_IDS.get(maker) ?? maker];
+  const providers = await Promise.all([primary, ...fallbacks.map(({ id }) => id.slice(7))].map(servingProviders));
+  if (only.some((id) => !providers.some((allowed) => allowed.includes(id))))
+    throw new ProviderError(
+      "The Vercel AI Gateway allowlist includes a provider that serves none of these models",
+      false,
+    );
+  if (providers.some((allowed) => !only.some((provider) => allowed.includes(provider))))
+    throw new ProviderError("The Vercel AI Gateway allowlist must cover the primary model and every fallback", false);
+  return {
+    models: [{ id: model, info }, ...fallbacks],
+    providerOptions: {
+      gateway: {
+        only,
+        ...(fallbacks.length ? { models: fallbacks.map(({ id }) => id.slice(7)) } : {}),
+        ...(policy?.zeroDataRetention === true ? { zeroDataRetention: true } : {}),
+      },
+    },
+  };
 }
 
 function amount(value: unknown): number | undefined {
@@ -199,46 +303,50 @@ function usageOf(value: unknown): { model?: string; usage?: VercelUsage } {
 }
 
 export function createVercelProvider(options: { fetch?: typeof fetch; maxRetries?: number } = {}): ModelProvider {
-  const http = vercelFetch(options.fetch ?? fetch);
   return {
     id: "vercel",
-    async stream(request, { apiKey, gateway, onDelta, onNote }) {
+    async stream(request, { apiKey, gateway, vercelRouting, onDelta, onNote }) {
+      const routing = vercelRouting ?? (await vercelRoutingFor(request.model, gateway));
+      const [primary] = routing.models;
       const model = vercelModelOf(request.model);
-      const info = modelInfo(request.model);
-      if (!model || !info) throw new ProviderError("This model is not listed by Vercel AI Gateway", false);
-      const fallbacks = vercelFallbacks(request.model, gateway);
-      const only = gateway?.models?.[model]?.only;
-      const reasoning = reasoningFor(request.effort, info);
+      if (primary.id !== request.model || !model)
+        throw new ProviderError("Invalid Vercel AI Gateway routing snapshot", false);
+      const reasoning = reasoningFor(request.effort, primary.info);
       let usedModel: string | undefined;
+      let returnedModel: string | undefined;
       let gatewayUsage: VercelUsage | undefined;
       const vercel: VercelWireOptions = {
-        info,
+        info: primary.info,
         // Cross-model translation cannot assume the fallback accepts this effort.
-        ...(!fallbacks.length && reasoning && "effort" in reasoning ? { reasoningEffort: reasoning.effort } : {}),
-        providerOptions: {
-          gateway: {
-            only: only?.length ? only : [model.split("/")[0] as string],
-            ...(fallbacks.length ? { models: fallbacks } : {}),
-            ...(gateway?.zeroDataRetention === true ? { zeroDataRetention: true } : {}),
-          },
-        },
+        ...(routing.models.length === 1 && reasoning && "effort" in reasoning
+          ? { reasoningEffort: reasoning.effort }
+          : {}),
+        providerOptions: routing.providerOptions,
         onEvent(event) {
           const parsed = usageOf(event);
           if (parsed.model) usedModel = parsed.model;
+          const responseModel = object(event)?.model;
+          if (typeof responseModel === "string") returnedModel = responseModel;
           if (parsed.usage) gatewayUsage = { ...gatewayUsage, ...parsed.usage };
         },
       };
-      const transport = { fetch: http, maxRetries: options.maxRetries, vercel };
+      const servedModel = (actual?: string) =>
+        routing.models.find(({ id }) => id === `vercel:${usedModel}`)?.id ??
+        routing.models.find(({ id }) => id.slice(7) === actual || id.split("/")[1] === actual)?.id ??
+        primary.id;
+      const transport = { fetch: vercelFetch(options.fetch ?? fetch, apiKey), maxRetries: options.maxRetries, vercel };
       const inner = model.startsWith("anthropic/")
         ? createAnthropicProvider({ ...transport, id: "vercel", baseURL: VERCEL_API })
         : createOpenRouterProvider({ ...transport, compatible: { id: "vercel", baseURL: `${VERCEL_API}/v1` } });
-      const result = await inner.stream({ ...request, model }, { apiKey, onDelta, onNote });
-      const chain = [model, ...fallbacks];
-      const returned = chain.find(
-        (candidate) => candidate === result.model || candidate.split("/")[1] === result.model,
-      );
-      const served = usedModel && modelInfo(`vercel:${usedModel}`) ? usedModel : (returned ?? model);
-      return { ...result, model: `vercel:${served}`, ...(gatewayUsage ? { gatewayUsage } : {}) };
+      let result: ModelResult;
+      try {
+        result = await inner.stream({ ...request, model }, { apiKey, onDelta, onNote });
+      } catch (error) {
+        if (error instanceof ProviderError && error.partial)
+          error.partial.vercel = { model: servedModel(returnedModel), usage: gatewayUsage };
+        throw error;
+      }
+      return { ...result, model: servedModel(result.model), ...(gatewayUsage ? { gatewayUsage } : {}) };
     },
   };
 }

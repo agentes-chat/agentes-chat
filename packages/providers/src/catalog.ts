@@ -910,8 +910,8 @@ const atPeak = (hours: readonly (readonly [number, number])[], at: Date) => {
  * Cost in nano-USD of one call made at `at`. Throws for models outside the catalog (we never make a call we
  * can't price).
  */
-export function costNanoUsd(model: string, usage: ModelUsage, at = new Date()): number {
-  const info = infoOf(model);
+export function costNanoUsd(model: string | ModelInfo, usage: ModelUsage, at = new Date()): number {
+  const info = typeof model === "string" ? infoOf(model) : model;
   const prompt = usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens;
   return tokensCost(
     info.longContext && prompt > info.longContext.aboveInputTokens ? info.longContext.prices : pricesAt(info, at),
@@ -933,12 +933,12 @@ export function summedCostNanoUsd(model: string, usage: ModelUsage): number {
  * at the output rate, long-context prices when the prompt may cross the threshold.
  */
 export function maxCostNanoUsd(
-  model: string,
+  model: string | ModelInfo,
   promptTokens: number,
   maxOutputTokens: number,
   longCache = false,
 ): number {
-  const info = infoOf(model);
+  const info = typeof model === "string" ? infoOf(model) : model;
   const p =
     info.longContext && promptTokens > info.longContext.aboveInputTokens ? info.longContext.prices : info.prices;
   const write = longCache ? Math.max(p.cacheWrite, LONG_CACHE_WRITE * p.input) : p.cacheWrite;
@@ -946,8 +946,13 @@ export function maxCostNanoUsd(
 }
 
 /** Output tokens that fit in `nanoUsd` after paying for the prompt (worst case), or 0. */
-export function outputTokensWithin(model: string, promptTokens: number, nanoUsd: number, longCache = false): number {
-  const info = infoOf(model);
+export function outputTokensWithin(
+  model: string | ModelInfo,
+  promptTokens: number,
+  nanoUsd: number,
+  longCache = false,
+): number {
+  const info = typeof model === "string" ? infoOf(model) : model;
   const p =
     info.longContext && promptTokens > info.longContext.aboveInputTokens ? info.longContext.prices : info.prices;
   const write = longCache ? Math.max(p.cacheWrite, LONG_CACHE_WRITE * p.input) : p.cacheWrite;

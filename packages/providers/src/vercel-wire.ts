@@ -20,6 +20,17 @@ export interface VercelUsage {
   isByok?: boolean;
 }
 
+/** One call's allowlist, ordered models and their catalog prices. Catalog refresh replaces rows, never mutates them. */
+export interface VercelRouting {
+  models: readonly [VercelModel, ...VercelModel[]];
+  providerOptions: VercelWireOptions["providerOptions"];
+}
+
+interface VercelModel {
+  id: string;
+  info: ModelInfo;
+}
+
 export interface VercelWireOptions {
   info: ModelInfo;
   reasoningEffort?: string;
@@ -27,18 +38,16 @@ export interface VercelWireOptions {
   onEvent(value: unknown): void;
 }
 
-// Only protocol headers go out, even if either SDK starts adding reporting headers of its own.
-const PROTOCOL_HEADERS = ["authorization", "content-type", "accept", "anthropic-version"];
-
-export function vercelFetch(http: typeof fetch): typeof fetch {
+// Build protocol headers ourselves so SDK and server defaults cannot affect reporting or select another credential.
+export function vercelFetch(http: typeof fetch, apiKey?: string): typeof fetch {
   return (async (input, init) => {
     const request = input instanceof Request ? new Request(input, init) : new Request(input.toString(), init);
-    if (new URL(request.url).origin !== VERCEL_API) throw new Error("Unexpected Vercel AI Gateway origin");
-    const headers = new Headers();
-    for (const name of PROTOCOL_HEADERS) {
-      const value = request.headers.get(name);
-      if (value !== null) headers.set(name, value);
-    }
-    return http(new Request(request, { headers, redirect: "error" }));
+    const url = new URL(request.url);
+    if (url.origin !== VERCEL_API) throw new Error("Unexpected Vercel AI Gateway origin");
+    if (apiKey === undefined)
+      return http(new Request(url.href, { signal: request.signal, redirect: "error" }), { verbose: false });
+    const headers = new Headers({ authorization: `Bearer ${apiKey}`, "content-type": "application/json" });
+    if (url.pathname === "/v1/messages") headers.set("anthropic-version", "2023-06-01");
+    return http(new Request(request, { headers, redirect: "error" }), { verbose: false });
   }) as typeof fetch;
 }

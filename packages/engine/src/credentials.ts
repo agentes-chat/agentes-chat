@@ -18,11 +18,13 @@ import {
   modelInfo,
   modelProvider,
   PROVIDERS,
+  ProviderError,
   type ProviderId,
   parseCustomModel,
   VERCEL_MODEL_SLUG,
   VERCEL_PROVIDER_SLUG,
   type VercelRoutingPolicy,
+  vercelRoutingFor,
 } from "@agenteschat/providers";
 import { recordAudit } from "./audit";
 import { caches } from "./cache";
@@ -231,8 +233,7 @@ async function validateVercelRouting(policy: VercelRoutingPolicy): Promise<Verce
   if (rules.length) await ensureVercelModels();
   const models: NonNullable<VercelRoutingPolicy["models"]> = {};
   for (const [id, rule] of rules) {
-    const model = VERCEL_MODEL_SLUG.test(id) ? modelInfo(`vercel:${id}`) : undefined;
-    if (!model) throw invalidVercelRouting(`Vercel AI Gateway doesn't list ${id}`);
+    if (!VERCEL_MODEL_SLUG.test(id)) throw invalidVercelRouting("Use an unprefixed Vercel AI Gateway model id");
     const only = rule.only;
     if (
       only &&
@@ -245,17 +246,13 @@ async function validateVercelRouting(policy: VercelRoutingPolicy): Promise<Verce
     const fallbacks = rule.fallbacks;
     if (fallbacks && (fallbacks.length > 10 || new Set(fallbacks).size !== fallbacks.length))
       throw invalidVercelRouting("List at most 10 distinct fallback models");
-    for (const fallback of fallbacks ?? []) {
-      const next = VERCEL_MODEL_SLUG.test(fallback) ? modelInfo(`vercel:${fallback}`) : undefined;
-      if (
-        !next ||
-        fallback === id ||
-        (model.images && !next.images) ||
-        (model.structuredOutput !== false && next.structuredOutput === false)
-      )
-        throw invalidVercelRouting(`${fallback} isn't a compatible fallback for ${id}`);
-    }
     models[id] = { ...(only ? { only } : {}), ...(fallbacks?.length ? { fallbacks } : {}) };
+    try {
+      await vercelRoutingFor(`vercel:${id}`, { models });
+    } catch (error) {
+      if (error instanceof ProviderError && !error.retryable) throw invalidVercelRouting(error.message);
+      throw error;
+    }
   }
   return {
     ...(rules.length ? { models } : {}),

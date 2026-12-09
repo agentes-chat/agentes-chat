@@ -51,10 +51,11 @@ import {
   promptChars,
   type SystemPrompt,
   type ToolSpec,
+  type VercelRouting,
   type VercelRoutingPolicy,
   type VercelUsage,
-  vercelFallbacks,
   vercelListed,
+  vercelRoutingFor,
 } from "@agenteschat/providers";
 import { type Agent, getAgent } from "./agents";
 import { agentOwnerIds } from "./audience";
@@ -575,7 +576,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         return await provider.stream(request, options);
       } catch (error) {
         const cut =
-          tries < OUTPUT_CAP_RETRIES && error instanceof ProviderError
+          tries < OUTPUT_CAP_RETRIES && error instanceof ProviderError && !error.partial
             ? outputCapRefusal(error, request.maxTokens)
             : null;
         if (!cut || cut.retry < MIN_OUTPUT_TOKENS) throw error;
@@ -614,6 +615,19 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     };
   }
 
+  function settledCost(
+    input: { model: string; usage: ModelUsage; reportedCost?: number; vercelRouting?: VercelRouting },
+    requestedModel: string,
+  ) {
+    if (input.vercelRouting) {
+      const models = input.vercelRouting.models;
+      const priced = models.find(({ id }) => id === input.model) ?? models[0];
+      return costNanoUsd(priced.info, input.usage, now());
+    }
+    const priced = isKnownModel(input.model) ? input.model : requestedModel;
+    return input.reportedCost ?? costNanoUsd(priced, input.usage, now());
+  }
+
   async function recordUsage(
     tx: Executor,
     input: {
@@ -630,12 +644,11 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       /** What the provider says the call cost; absent: priced from the catalog. */
       reportedCost?: number;
       gatewayUsage?: VercelUsage;
+      vercelRouting?: VercelRouting;
       partial: boolean;
     },
   ) {
-    // Price by the model that answered (a server-side fallback may differ), if we know it.
-    const pricedModel = isKnownModel(input.model) ? input.model : input.requestedModel;
-    const cost = input.reportedCost ?? costNanoUsd(pricedModel, input.usage, now());
+    const cost = settledCost(input, input.requestedModel);
     const [record] = await tx
       .insert(usageRecords)
       .values({
@@ -666,7 +679,13 @@ export function createModelGateway(deps: ModelGatewayDeps) {
    * Reserves the worst-case cost of a model call against the agent's counter for this month (`reserveBudget`),
    * shrinking the output cap to what fits. Throws BudgetExceededError when nothing useful fits.
    */
-  async function reserve(agent: Agent, models: string[], promptTokens: number, maxTokens: number, longCache = false) {
+  async function reserve(
+    agent: Agent,
+    models: readonly ModelInfo[],
+    promptTokens: number,
+    maxTokens: number,
+    longCache = false,
+  ) {
     const worst = (cap: number) =>
       Math.max(...models.map((model) => maxCostNanoUsd(model, promptTokens, cap, longCache)));
     const fit = (left: number) => {
@@ -846,16 +865,16 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     usage: ModelUsage;
     reportedCost?: number;
     gatewayUsage?: VercelUsage;
+    vercelRouting?: VercelRouting;
     /** `image`: pictures (ADR 0197), recorded at the image model asked for; absent: a model call (`agent`). */
     kind?: "agent" | "image";
     requestedModel?: string;
   }) {
     const { agent, usage } = input;
     const kind = input.kind ?? "agent";
-    const pricedModel = isKnownModel(input.model) ? input.model : agent.model;
     // ponytail: OpenRouter may route to an upstream dearer than its listed price, so a call can spend past what it
     // reserved; the counter takes the reported cost. Its `provider.max_price` would cap the route.
-    const cost = input.reportedCost ?? costNanoUsd(pricedModel, usage, now());
+    const cost = settledCost(input, agent.model);
     const id = Bun.randomUUIDv7();
     const period = input.reservation?.periodStart ?? periodOf(now());
     const at = now().toISOString();
@@ -1034,12 +1053,13 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       const provider = providerFor(providerId);
       const key = await agentKey(agent, providerId);
       const info = await infoFor(agent.orgId, agent.model);
+      const vercelRouting = providerId === "vercel" ? await vercelRoutingFor(agent.model, key.gateway) : undefined;
 
       const request: ModelRequest = {
         model: agent.model,
         system: call.system,
         messages: call.messages,
-        maxTokens: await capOf(call.maxTokens, info, provider, agent.model, key),
+        maxTokens: await capOf(call.maxTokens, vercelRouting?.models[0].info ?? info, provider, agent.model, key),
         tools: call.tools,
         ...(call.effort ? { effort: call.effort } : {}),
         ...(call.cacheTtl ? { cacheTtl: call.cacheTtl } : {}),
@@ -1051,14 +1071,13 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       // Reserve 1-hour writes at catalog prices on direct and Vercel Claude calls. OpenRouter reports its cost.
       const longCache =
         request.cacheTtl === "1h" && (providerId === "anthropic" || agent.model.startsWith("vercel:anthropic/"));
-      const fallbacks = vercelFallbacks(agent.model, key.gateway).map((model) => `vercel:${model}`);
       // ponytail: the person's month is checked, not reserved, so calls in flight together can pass the limit by
       // one step each (as a plan's can, ADR 0141); a reservation like the agent's would close it.
       const personId = call.personId ?? null;
       if (personId) await assertPersonUnderLimit(db, agent.orgId, personId, now());
       const { reservation, maxTokens } = await reserve(
         agent,
-        [agent.model, ...fallbacks],
+        vercelRouting?.models.map(({ info }) => info) ?? [info],
         promptTokens,
         request.maxTokens,
         longCache,
@@ -1070,6 +1089,15 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       });
       request.maxTokens = maxTokens;
 
+      // If writing usage fails, release the hold separately. A failed database connection still has the reservation's TTL.
+      const settleSafely = async <T>(write: () => Promise<T>) => {
+        try {
+          return await write();
+        } catch (error) {
+          if (reservation) await db.transaction((tx) => settle(tx, reservation, 0)).catch(() => {});
+          throw error;
+        }
+      };
       let result: ModelResult;
       try {
         result = await streamWithinCap(
@@ -1081,7 +1109,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
             organization: key.organization,
             project: key.project,
             endpoint: key.endpoint,
-            gateway: key.gateway,
+            vercelRouting,
             ...(call.session ? { session: call.session } : {}),
             onDelta: call.onDelta,
             ...(call.onNote ? { onNote: call.onNote } : {}),
@@ -1090,43 +1118,51 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         );
       } catch (error) {
         const usage = error instanceof ProviderError ? await partialUsage(error, provider, request, key) : null;
+        const served = error instanceof ProviderError ? error.partial?.vercel : undefined;
         let actual = 0;
-        await db.transaction(async (tx) => {
-          if (usage) {
-            const record = await recordUsage(tx, {
-              orgId: call.orgId,
-              agentId: agent.id,
-              kind: "agent",
-              runId: call.runId,
-              personId,
-              credentialId: key.credentialId,
-              provider: providerId,
-              model: agent.model,
-              requestedModel: agent.model,
-              usage,
-              partial: true,
-            });
-            actual = record.cost;
-          }
-          await settle(tx, reservation, actual, agent);
-        });
+        await settleSafely(() =>
+          db.transaction(async (tx) => {
+            if (usage) {
+              const record = await recordUsage(tx, {
+                orgId: call.orgId,
+                agentId: agent.id,
+                kind: "agent",
+                runId: call.runId,
+                personId,
+                credentialId: key.credentialId,
+                provider: providerId,
+                model: served?.model ?? agent.model,
+                requestedModel: agent.model,
+                usage,
+                gatewayUsage: served?.usage,
+                vercelRouting,
+                partial: true,
+              });
+              actual = record.cost;
+            }
+            await settle(tx, reservation, actual, agent);
+          }),
+        );
         if (personId && usage)
           await addPersonSpend(db, { orgId: agent.orgId, personId, amountNanoUsd: actual, at: now() });
         throw masked(error, label(providerId), key);
       }
 
-      const { record, spent, personSpent } = await settleCall({
-        agent,
-        reservation,
-        runId: call.runId,
-        personId,
-        credentialId: key.credentialId,
-        provider: providerId,
-        model: result.model,
-        usage: result.usage,
-        reportedCost: result.costNanoUsd,
-        gatewayUsage: result.gatewayUsage,
-      });
+      const { record, spent, personSpent } = await settleSafely(() =>
+        settleCall({
+          agent,
+          reservation,
+          runId: call.runId,
+          personId,
+          credentialId: key.credentialId,
+          provider: providerId,
+          model: result.model,
+          usage: result.usage,
+          reportedCost: result.costNanoUsd,
+          gatewayUsage: result.gatewayUsage,
+          vercelRouting,
+        }),
+      );
       await checkThresholds(agent, spent, record.cost);
       if (personId && personSpent !== null)
         await personSpendAdded(
@@ -1442,7 +1478,9 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       const request = keyCheckRequest(input.provider, AbortSignal.timeout(KEY_CHECK_TIMEOUT_MS));
       if (!request) return { state: "unchecked" };
       try {
-        const result = await provider.stream(request, { ...input.key, onDelta: () => {} });
+        const vercelRouting =
+          input.provider === "vercel" ? await vercelRoutingFor(request.model, input.key.gateway) : undefined;
+        const result = await provider.stream(request, { ...input.key, vercelRouting, onDelta: () => {} });
         return {
           state: "ok",
           record: async (credentialId) => {
@@ -1457,6 +1495,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
               usage: result.usage,
               reportedCost: result.costNanoUsd,
               gatewayUsage: result.gatewayUsage,
+              vercelRouting,
               partial: false,
             });
           },
@@ -1503,11 +1542,12 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       const provider = providerFor(providerId);
       const key = await orgKey(call.orgId, providerId, call.model);
       const info = await infoFor(call.orgId, call.model);
+      const vercelRouting = providerId === "vercel" ? await vercelRoutingFor(call.model, key.gateway) : undefined;
       const request: ModelRequest = {
         model: call.model,
         system: call.system,
         messages: call.messages,
-        maxTokens: await capOf(call.maxTokens, info, provider, call.model, key),
+        maxTokens: await capOf(call.maxTokens, vercelRouting?.models[0].info ?? info, provider, call.model, key),
         ...(call.tools ? { tools: call.tools } : {}),
         outputSchema: call.outputSchema,
         effort: call.effort,
@@ -1521,6 +1561,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         credentialId: key.credentialId,
         provider: providerId,
         requestedModel: call.model,
+        vercelRouting,
       };
       let result: ModelResult;
       try {
@@ -1531,14 +1572,22 @@ export function createModelGateway(deps: ModelGatewayDeps) {
             apiKey: key.apiKey,
             workspaceId: key.workspaceId,
             endpoint: key.endpoint,
-            gateway: key.gateway,
+            vercelRouting,
             onDelta: () => {},
           },
           key,
         );
       } catch (error) {
         const usage = error instanceof ProviderError ? await partialUsage(error, provider, request, key) : null;
-        if (usage) await recordUsage(db, { ...base, model: call.model, usage, partial: true });
+        const served = error instanceof ProviderError ? error.partial?.vercel : undefined;
+        if (usage)
+          await recordUsage(db, {
+            ...base,
+            model: served?.model ?? call.model,
+            usage,
+            gatewayUsage: served?.usage,
+            partial: true,
+          });
         throw masked(error, label(providerId), key);
       }
       const record = await recordUsage(db, {

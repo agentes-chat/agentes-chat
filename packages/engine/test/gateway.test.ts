@@ -1,14 +1,17 @@
 import { afterEach, expect, test } from "bun:test";
 import { envPlatformCredentials, noPlatformCredentials } from "@agenteschat/adapters";
-import { eq, schema } from "@agenteschat/db";
+import { eq, schema, sql } from "@agenteschat/db";
 import {
   costNanoUsd,
+  createVercelProvider,
+  enableVercelModels,
   maxCostNanoUsd,
   ProviderError,
   parseVercelModels,
   promptChars,
   setVercelModels,
 } from "@agenteschat/providers";
+import { checkedVercelFetch, fakeVercelChat, fakeVercelEndpoints } from "../../providers/test/fixtures/vercel-gateway";
 import {
   agentBudgetState,
   agentSpendThisMonth,
@@ -30,6 +33,8 @@ import {
   usageSummary,
 } from "../src";
 import { turnEffort } from "../src/brains/model";
+import { resolveSummaryModel } from "../src/context/summaries";
+import { assessThread } from "../src/thread-assess";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -675,30 +680,60 @@ test("workspace-scoped keys: the credential's workspace id (and the platform's) 
   ).rejects.toThrow("workspaceId");
 });
 
-test("Vercel reserves for the fallback and records its list price separately from BYOK cost", async () => {
-  const primary = "vercel:openai/gpt-6-luna";
-  const fallback = "vercel:anthropic/example";
-  const list = parseVercelModels({
-    data: [
-      { id: "openai/gpt-6-luna", name: "Primary", pricing: { input: "0.0000001", output: "0.0000005" } },
-      { id: "anthropic/example", name: "Fallback", pricing: { input: "0.000004", output: "0.000020" } },
-    ].map((entry) => ({ ...entry, type: "language", context_window: 100_000, tags: ["tool-use"] })),
+const vercelPrimary = "openai/gpt-6-luna";
+const vercelFallback = "anthropic/example";
+const vercelList = parseVercelModels({
+  data: [
+    { id: vercelPrimary, name: "Primary", pricing: { input: "0.0000001", output: "0.0000005" } },
+    { id: vercelFallback, name: "Fallback", pricing: { input: "0.000004", output: "0.000020" } },
+  ].map((entry) => ({ ...entry, type: "language", context_window: 100_000, tags: ["tool-use"] })),
+});
+
+test("Vercel requests from the engine keep routes and prices through retries and record the answering fallback on failure", async () => {
+  const primary = `vercel:${vercelPrimary}`;
+  const fallback = `vercel:${vercelFallback}`;
+  const apiKey = "fake-vercel-key";
+  const policy = { only: ["openai", "anthropic"], fallbacks: [vercelFallback] };
+  const calls: Record<string, unknown>[] = [];
+  let retry = false;
+  let incomplete = false;
+  let refreshBeforeDispatch = false;
+  const transport = checkedVercelFetch(apiKey, (path, body) => {
+    if (path.endsWith("/endpoints")) return fakeVercelEndpoints(path.slice(11, -10));
+    calls.push(body);
+    expect(body.providerOptions).toEqual({ gateway: { only: policy.only, models: policy.fallbacks } });
+    if (retry) {
+      retry = false;
+      return new Response(null, { status: 503, headers: { "retry-after-ms": "1" } });
+    }
+    return fakeVercelChat([
+      {
+        model: vercelFallback,
+        choices: [{ delta: { content: "ok" }, finish_reason: incomplete ? null : "stop" }],
+      },
+      {
+        choices: [],
+        usage: { prompt_tokens: 50, completion_tokens: 3 },
+        provider_metadata: {
+          gateway: { cost: "0", isByok: true, routing: { canonicalSlug: vercelFallback, finalProvider: "anthropic" } },
+        },
+      },
+    ]);
   });
-  setVercelModels(list);
+  setVercelModels(vercelList);
+  enableVercelModels(transport);
   try {
     f = await setup({ budgetNanoUsd: 100_000, reply: () => ({ chunks: [] }) });
-    const gatewayPolicy = {
-      models: { "openai/gpt-6-luna": { only: ["openai", "anthropic"], fallbacks: ["anthropic/example"] } },
-    };
+    const gatewayPolicy = { models: { [vercelPrimary]: policy } };
     const saved = await createCredential(f.db, f.keyWrapper, f.owner.id, f.org.id, {
       provider: "vercel",
       label: "Gateway",
-      apiKey: "fake-vercel-key",
+      apiKey,
       gateway: gatewayPolicy,
     });
     await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { model: primary, credentialId: saved.id });
 
-    let calls = 0;
+    const adapter = createVercelProvider({ fetch: transport, maxRetries: 1 });
     const gateway = createModelGateway({
       db: f.db,
       keyWrappers: [f.keyWrapper],
@@ -706,38 +741,107 @@ test("Vercel reserves for the fallback and records its list price separately fro
       providers: {
         vercel: {
           id: "vercel",
-          async stream(_request, options) {
-            calls++;
-            expect(options.apiKey).toBe("fake-vercel-key");
-            expect(options.gateway).toEqual(gatewayPolicy);
-            return {
-              model: fallback,
-              text: "ok",
-              content: [{ type: "text", text: "ok" }],
-              stopReason: "end_turn",
-              usage: { inputTokens: 50, outputTokens: 3, cacheReadTokens: 0, cacheWriteTokens: 0 },
-              gatewayUsage: { costNanoUsd: 0, finalProvider: "anthropic", isByok: true },
-            };
+          stream(request, options) {
+            if (refreshBeforeDispatch) setVercelModels({});
+            return adapter.stream(request, options);
           },
         },
       },
     });
+    expect(gateway.hasEmbeddings()).toBe(false);
     await expect(call({ ...f, gateway })).rejects.toBeInstanceOf(BudgetExceededError);
-    expect(calls).toBe(0);
+    expect(calls).toHaveLength(0);
+
+    const checked = await gateway.verifyKey({
+      orgId: f.org.id,
+      provider: "vercel",
+      key: { apiKey, gateway: gatewayPolicy },
+    });
+    expect(checked.state).toBe("ok");
+    if (checked.state === "ok") await checked.record(saved.id);
+    expect(calls[0]?.max_tokens).toBe(16);
+
+    refreshBeforeDispatch = true;
+    const summary = await gateway.complete({
+      orgId: f.org.id,
+      model: primary,
+      kind: "summary",
+      system: "s",
+      messages: [{ role: "user", content: "hi" }],
+      maxTokens: 32,
+    });
+    expect(summary.costNanoUsd).toBe(260_000);
+
+    setVercelModels(vercelList);
     await f.db.update(schema.agents).set({ monthlyBudgetNanoUsd: 10_000_000 }).where(eq(schema.agents.id, f.agent.id));
+    retry = true;
     const result = await call({ ...f, gateway });
     expect(result.costNanoUsd).toBe(260_000);
-    const [usage] = await f.db
-      .select()
-      .from(schema.usageRecords)
-      .where(eq(schema.usageRecords.id, result.usageRecordId));
-    expect(usage).toMatchObject({
-      provider: "vercel",
-      requestedModel: primary,
-      model: fallback,
-      costNanoUsd: 260_000,
-      gatewayUsage: { costNanoUsd: 0, finalProvider: "anthropic", isByok: true },
+    expect(calls.slice(2, 4)).toHaveLength(2);
+    expect(calls[2]).toEqual(calls[3]);
+    expect(await f.db.select().from(schema.budgetReservations)).toHaveLength(0);
+
+    setVercelModels(vercelList);
+    incomplete = true;
+    await expect(call({ ...f, gateway })).rejects.toMatchObject({
+      retryable: true,
+      partial: { vercel: { model: fallback, usage: { finalProvider: "anthropic", isByok: true } } },
     });
+    expect(calls).toHaveLength(5);
+    expect(await f.db.select().from(schema.budgetReservations)).toHaveLength(0);
+    const records = await f.db.select().from(schema.usageRecords).where(eq(schema.usageRecords.provider, "vercel"));
+    expect(records).toHaveLength(4);
+    for (const usage of records)
+      expect(usage).toMatchObject({
+        provider: "vercel",
+        requestedModel: primary,
+        model: fallback,
+        costNanoUsd: 260_000,
+        gatewayUsage: { costNanoUsd: 0, finalProvider: "anthropic", isByok: true },
+      });
+    expect(records.filter(({ partial }) => partial)).toHaveLength(1);
+
+    // A database error writing the usage row rolls back settlement, then the hold is released separately.
+    await f.db.execute(sql`alter table usage_records add constraint reject_example_vercel_usage
+      check (provider <> 'vercel') not valid`);
+    setVercelModels(vercelList);
+    incomplete = false;
+    await expect(call({ ...f, gateway })).rejects.toThrow();
+    expect(calls).toHaveLength(6);
+    expect(await f.db.select().from(schema.budgetReservations)).toHaveLength(0);
+    expect(
+      (await f.db.select().from(schema.agentBudgetPeriods).where(eq(schema.agentBudgetPeriods.agentId, f.agent.id)))[0],
+    ).toMatchObject({ reservedNanoUsd: 0, spentNanoUsd: 520_000 });
+  } finally {
+    enableVercelModels(null);
+    setVercelModels({}, 0);
+  }
+});
+
+test("a Vercel workspace key leaves automatic title and summary defaults the same with a cold or warm catalog", async () => {
+  f = await setup({ reply: () => ({ chunks: ['{"title":"Release plan","resolved":false}'] }) });
+  await createCredential(f.db, f.keyWrapper, f.owner.id, f.org.id, {
+    provider: "vercel",
+    label: "Gateway",
+    apiKey: "fake-vercel-key",
+    makeDefault: true,
+  });
+  const deps = { db: f.db, pubsub: f.pubsub };
+  const root = await postPersonMessage(deps, f.owner.id, f.org.id, f.general.id, { body: "What is the release plan?" });
+  await postPersonMessage(deps, f.owner.id, f.org.id, f.general.id, {
+    body: "Ship on Thursday.",
+    threadId: root.id,
+  });
+  try {
+    for (const list of [{}, vercelList]) {
+      setVercelModels(list, Object.keys(list).length ? Date.now() : 0);
+      expect(await resolveSummaryModel(f.context, f.org.id)).toBe("claude-haiku-5-5");
+      expect(await assessThread(f.context, { orgId: f.org.id, threadRootId: root.id })).toEqual({
+        title: "Release plan",
+        resolved: false,
+      });
+    }
+    expect(f.provider.calls.map(({ request }) => request.model)).toEqual(["claude-haiku-5-5", "claude-haiku-5-5"]);
   } finally {
     setVercelModels({}, 0);
   }

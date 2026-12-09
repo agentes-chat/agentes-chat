@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { setVercelModels } from "@agenteschat/providers";
+import { enableVercelModels, setVercelModels } from "@agenteschat/providers";
+import { checkedVercelFetch, fakeVercelEndpoints } from "../../../packages/providers/test/fixtures/vercel-gateway";
 import { type Browser, browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
 
 let t: TestServer;
@@ -256,6 +257,7 @@ test("admins configure Vercel routing separately from rotation of the sealed key
     contextWindow: 32_000,
   };
   setVercelModels({ "vercel:openai/example": row, "vercel:anthropic/example": row });
+  enableVercelModels(checkedVercelFetch(apiKey, (path) => fakeVercelEndpoints(path.slice(11, -10))));
   try {
     const invalid = await owner(policyPath, {
       method: "PUT",
@@ -263,6 +265,15 @@ test("admins configure Vercel routing separately from rotation of the sealed key
     });
     expect(invalid.status).toBe(400);
     expect(await invalid.json()).toMatchObject({ error: { code: "credentials.vercel_routing_invalid" } });
+
+    for (const only of [["openai"], ["anthropic"], ["openai", "anthropic", "unknown-provider"], undefined]) {
+      const refused = await owner(policyPath, {
+        method: "PUT",
+        json: { models: { "openai/example": { only, fallbacks: ["anthropic/example"] } } },
+      });
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({ error: { code: "credentials.vercel_routing_invalid" } });
+    }
 
     const configured = await owner(policyPath, { method: "PUT", json: policy });
     expect(configured.status).toBe(200);
@@ -283,6 +294,7 @@ test("admins configure Vercel routing separately from rotation of the sealed key
     const reset = await owner(policyPath, { method: "PUT", json: {} });
     expect(await reset.json()).toMatchObject({ id, gateway: {} });
   } finally {
+    enableVercelModels(null);
     setVercelModels({}, 0);
   }
 });
