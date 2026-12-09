@@ -9957,6 +9957,7 @@
       "emojisExample": "Eén of meer, zoals 👍 of 🚀.",
       "emojisInvalid": "Typ emoji's, zoals 👍.",
       "onAgentMessages": "Alleen op berichten van de agent van deze routine",
+      "appsExcluded": "Appberichten starten geen chatroutines. Kies personen of agenten.",
       "preview_one": "Zou vorige week één keer zijn afgegaan.",
       "preview_other": "Zou vorige week {{count}} keer zijn afgegaan.",
       "previewNeeds": "Kies de kanalen, en voor een reactie de emoji's, om te zien hoe vaak hij vorige week zou zijn afgegaan.",

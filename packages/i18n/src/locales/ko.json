@@ -9542,6 +9542,7 @@
       "emojisExample": "하나 이상. 예: 👍, 🚀.",
       "emojisInvalid": "이모지를 입력해 주세요. 예: 👍.",
       "onAgentMessages": "이 루틴 에이전트의 메시지에만",
+      "appsExcluded": "앱 메시지는 채팅 루틴을 실행하지 않습니다. 사람 또는 에이전트를 선택하세요.",
       "preview_other": "지난주라면 {{count}}번 실행됐을 거예요.",
       "previewNeeds": "채널과, 반응이면 이모지를 고르면 지난주에 몇 번 실행됐을지 보여요.",
       "previewCapped": "검색 한도에 도달했습니다.",

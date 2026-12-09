@@ -9916,6 +9916,7 @@
       "emojisExample": "Eins oder mehrere, etwa 👍 oder 🚀.",
       "emojisInvalid": "Gib Emojis ein, etwa 👍.",
       "onAgentMessages": "Nur bei Nachrichten des Agenten dieser Routine",
+      "appsExcluded": "Beiträge von Apps lösen keine Chat-Routinen aus. Wähle Personen oder Agenten.",
       "preview_one": "Wäre letzte Woche einmal ausgelöst worden.",
       "preview_other": "Wäre letzte Woche {{count}}-mal ausgelöst worden.",
       "previewNeeds": "Wähle die Kanäle und bei einer Reaktion die Emojis, um zu sehen, wie oft sie letzte Woche ausgelöst worden wäre.",

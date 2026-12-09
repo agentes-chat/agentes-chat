@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
-import { schema } from "@agenteschat/db";
+import { eq, schema } from "@agenteschat/db";
 import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
 let t: TestServer;
@@ -165,4 +165,32 @@ test("in-chat triggers (ADR 0284): last week's count, a routine on a channel's m
   await t.drain();
   const runs = (await (await api(`/routines/${routine.id}/runs`)).json()) as { runs: unknown[] };
   expect(runs.runs).toHaveLength(1);
+});
+
+test("legacy app-only chat filters stay readable but cannot be created, saved, or copied", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, channelId, agentId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}/routines${path}`, init);
+  const chat = { channelIds: [channelId], authors: "app" };
+  const trigger = { type: "event", event: "chat.message", chat };
+  const form = { agentId, prompt: "Review the incident.", target: { type: "dm" }, trigger };
+  const create = await api("", { json: form });
+  expect(create.status).toBe(400);
+  expect(await create.json()).toMatchObject({ error: { code: "routine.chat_apps_excluded" } });
+
+  const saved = await api("", { json: { ...form, trigger: { ...trigger, chat: { ...chat, authors: "person" } } } });
+  expect(saved.status).toBe(201);
+  const { id } = (await saved.json()) as { id: string };
+  await t.db.update(schema.routines).set({ eventFilter: chat }).where(eq(schema.routines.id, id));
+
+  const list = await api("");
+  expect(await list.json()).toMatchObject({ routines: [{ id, trigger: { chat } }] });
+  const patch = await api(`/${id}`, { method: "PATCH", json: { trigger } });
+  expect(patch.status).toBe(400);
+  expect(await patch.json()).toMatchObject({ error: { code: "routine.chat_apps_excluded" } });
+  const copy = await api(`/${id}/duplicate`, { json: {} });
+  expect(copy.status).toBe(400);
+  expect(await copy.json()).toMatchObject({ error: { code: "routine.chat_apps_excluded" } });
 });

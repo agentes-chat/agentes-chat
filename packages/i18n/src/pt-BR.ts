@@ -10604,6 +10604,7 @@ export const ptBR = {
       emojisExample: "Um ou mais, como 👍 ou 🚀.",
       emojisInvalid: "Digite emojis, como 👍.",
       onAgentMessages: "Só nas mensagens do agente desta rotina",
+      appsExcluded: "Publicações de apps não disparam rotinas no chat. Escolha pessoas ou agentes.",
       preview_one: "Teria disparado uma vez na semana passada.",
       preview_other: "Teria disparado {{count}} vezes na semana passada.",
       previewNeeds:

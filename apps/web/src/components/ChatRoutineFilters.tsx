@@ -177,18 +177,20 @@ export function ChatRoutineFilters({
         </>
       )}
       <p className="routine-note small" role="status">
-        {!asked
-          ? t("routines.chat.previewNeeds")
-          : preview.data
-            ? [
-                t("routines.chat.preview", { count: preview.data.count }),
-                preview.data.truncated ? t("routines.chat.previewCapped") : null,
-              ]
-                .filter(Boolean)
-                .join(" ")
-            : preview.error
-              ? errorText(t, preview.error)
-              : t("routines.chat.previewLoading")}
+        {value.authors === "app"
+          ? t("routines.chat.appsExcluded")
+          : !asked
+            ? t("routines.chat.previewNeeds")
+            : preview.data
+              ? [
+                  t("routines.chat.preview", { count: preview.data.count }),
+                  preview.data.truncated ? t("routines.chat.previewCapped") : null,
+                ]
+                  .filter(Boolean)
+                  .join(" ")
+              : preview.error
+                ? errorText(t, preview.error)
+                : t("routines.chat.previewLoading")}
       </p>
     </div>
   );

@@ -68,6 +68,7 @@ export const chatRegexProblem = (filter: ChatRoutineFilter): RegexRefusal | null
 
 /** Whether the trigger can be saved as it is: a channel, an emoji for a reaction, a regular expression that passes. */
 export const chatReady = (event: RoutineEvent, filter: ChatRoutineFilter) =>
+  filter.authors !== "app" &&
   filter.channelIds.length > 0 &&
   filter.channelIds.length <= CHAT_LIMITS.channels &&
   (event !== "chat.reaction" || filter.emojis.length > 0) &&

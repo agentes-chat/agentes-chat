@@ -5,8 +5,9 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import type { ApiClient } from "@agenteschat/client";
+import { chatFilterOf } from "@agenteschat/client/lib/routine-chat";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { createFakeApi, ORG_ID, seedState } from "./fake-api";
+import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
 /** An in-chat trigger (ADR 0284): its channels and filters under the event, and last week's count. */
@@ -70,6 +71,37 @@ describe("Rotinas: a message in a channel", () => {
     });
     const chat = created?.trigger.type === "event" ? created.trigger.chat : undefined;
     expect(chat?.channelIds).toHaveLength(1);
+  });
+
+  test("legacy app-only filters explain why an eligible author is needed", async () => {
+    const api = createFakeApi(seedState());
+    const name = "Rotina de apps antiga";
+    await api.routines.create(ORG_ID, {
+      agentId: ADA_ID,
+      name,
+      prompt: "Resuma o incidente.",
+      target: { type: "dm" },
+      trigger: { type: "event", event: "chat.message", chat: chatFilterOf({ authors: "app", channelIds: [ENG_ID] }) },
+    });
+    await renderApp(`/org/${ORG_ID}/routines`, { api });
+    await settle(8);
+    const card = screen().getByRole("article", { name });
+    const menu = within(card).getByRole("button", { name: `Mais ações: ${name}` });
+    menu.focus();
+    await act(async () => {
+      fireEvent.keyDown(menu, { key: "Enter" });
+      fireEvent.keyUp(menu, { key: "Enter" });
+    });
+    await click(within(screen().getByRole("menu")).getByRole("menuitem", { name: "Editar" }));
+    const details = screen().getByRole("dialog", { name });
+    await click(within(details).getByRole("button", { name: /^Quando: / }));
+    await settle(4);
+    const form = screen().getByRole("dialog", { name: "Quando" });
+    expect(form.textContent).toContain(ptBR.routines.chat.appsExcluded);
+    expect(within(form).getByRole("button", { name: "Salvar" }).hasAttribute("disabled")).toBe(true);
+    await pick(within(form).getByRole("combobox", { name: ptBR.routines.chat.authors }), /Pessoas/);
+    expect(form.textContent).not.toContain(ptBR.routines.chat.appsExcluded);
+    expect(within(form).getByRole("button", { name: "Salvar" }).hasAttribute("disabled")).toBe(false);
   });
 
   test("a reaction asks for its emojis", async () => {

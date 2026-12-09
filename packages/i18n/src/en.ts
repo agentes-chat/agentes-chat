@@ -10763,6 +10763,7 @@ export const en = {
       emojisExample: "One or more, such as 👍 or 🚀.",
       emojisInvalid: "Type emojis, such as 👍.",
       onAgentMessages: "Only on this routine's agent's messages",
+      appsExcluded: "App posts cannot trigger chat routines. Choose people or agents.",
       preview_one: "Would have fired once last week.",
       preview_other: "Would have fired {{count}} times last week.",
       previewNeeds: "Pick its channels, and for a reaction its emojis, to see how often it would have fired last week.",

@@ -99,6 +99,7 @@ import {
   lockChatWatches,
   normalizeChatFilter,
   readChatRoutineEvent,
+  rejectAppOnlyChatFilter,
   syncChatWatches,
 } from "./routine-chat";
 import { admitChatStart, enqueueRoutineJob, queueEventRun, startGatheredRun, wakeHeldRuns } from "./routine-events";
@@ -2161,6 +2162,7 @@ export async function duplicateRoutine(
   await checkTarget(db, orgId, agent.id, targetOf(current), actorId);
   // An in-chat trigger's copy hears only what its new creator reads, and takes places of its own (ADR 0284).
   const chat = chatTriggerOf(current);
+  if (chat) rejectAppOnlyChatFilter(chat.filter);
   const { id: _id, createdAt: _c, updatedAt: _u, lastRunAt: _l, deletedAt: _d, ...copy } = current;
   const row = await db.transaction(async (tx) => {
     if (chat) {

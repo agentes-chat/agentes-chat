@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { and, asc, eq, schema } from "@agenteschat/db";
+import { and, asc, eq, schema, sql } from "@agenteschat/db";
 import {
   addAgentReaction,
   addChannelMember,
@@ -217,7 +217,11 @@ async function drain() {
 }
 
 type Who = { person: string } | { agent: string; runId?: string; hop?: number };
-const say = (body: string, who: Who, extra: { meta?: Record<string, unknown>; threadId?: string } = {}) =>
+const say = (
+  body: string,
+  who: Who,
+  extra: { meta?: Record<string, unknown>; threadId?: string; origin?: schema.MessageOrigin } = {},
+) =>
   insertMessage(f.db, {
     orgId: f.org.id,
     channelId: f.general.id,
@@ -307,6 +311,42 @@ describe("firing", () => {
     expect(await drain()).toBe(0);
     expect(await runsOf(routine.id)).toHaveLength(0);
   });
+
+  test.each([false, true])(
+    "MCP relays and their agent descendants never match (descendant: %s)",
+    async (descendant) => {
+      f = await setup();
+      await chatRoutine("chat.message", { authors: "any" });
+      const root = await say("MCP relayed under the member's identity", { person: f.owner.id }, { origin: "mcp" });
+      const atlas = await otherAgent();
+      const [run] = await f.db
+        .insert(schema.agentRuns)
+        .values({
+          orgId: f.org.id,
+          agentId: atlas.id,
+          channelId: f.general.id,
+          threadRootId: root.id,
+          triggerMessageId: root.id,
+          trigger: "mention",
+          hop: 0,
+        })
+        .returning();
+      if (!run) throw new Error("no agent run");
+      const reply = await say("Agent reply to the relayed message", { agent: atlas.id, runId: run.id });
+      const control = await say("A member's own words", { person: f.owner.id });
+      expect(
+        await handleChatEvent(f.db, f.org.id, { kind: "message", messageId: (descendant ? reply : root).id }),
+      ).toBe(0);
+      expect(await handleChatEvent(f.db, f.org.id, { kind: "message", messageId: control.id })).toBe(1);
+      expect(
+        await previewChatTrigger(f.db, f.owner.id, f.org.id, {
+          agentId: f.agent.id,
+          event: "chat.message",
+          filter: { channelIds: [f.general.id], authors: "any" },
+        }),
+      ).toMatchObject({ count: 1 });
+    },
+  );
 
   test("other agents only when asked and below the hop limit", async () => {
     f = await setup();
@@ -712,3 +752,49 @@ test("delayed jobs cannot push newer sources out of a full burst", async () => {
   const [run] = await runsOf(routine.id);
   expect(run?.event?.events).toMatchObject(messages.slice(1).map(({ id }) => ({ messageId: id })));
 });
+
+test.each(["message", "reaction"] as const)(
+  "burst ordering keeps PostgreSQL microseconds for %s sources",
+  async (kind) => {
+    f = await setup();
+    const event = kind === "message" ? "chat.message" : "chat.reaction";
+    const routine = await chatRoutine(event, kind === "reaction" ? { emojis: ["🚀"] } : {});
+    const messages = await Promise.all([say("one", { person: f.owner.id }), say("two", { person: f.owner.id })]);
+    const sources = [];
+    for (const message of messages) {
+      if (kind === "message") {
+        sources.push({ id: message.id, messageId: message.id });
+      } else {
+        await addReaction(f.db, f.owner.id, f.org.id, message.id, "🚀");
+        const [reaction] = await f.db
+          .select()
+          .from(schema.messageReactions)
+          .where(eq(schema.messageReactions.messageId, message.id));
+        if (!reaction) throw new Error("no reaction");
+        sources.push({ id: reaction.id, reactionId: reaction.id, messageId: message.id });
+      }
+    }
+    const [newer, older] = sources.sort((a, b) => a.id.localeCompare(b.id));
+    if (!newer || !older) throw new Error("missing sources");
+    const second = new Date(Date.now() - 60_000).toISOString().slice(0, 19);
+    for (const [source, fraction] of [
+      [newer, "000900"],
+      [older, "000100"],
+    ] as const) {
+      const table = kind === "message" ? schema.messages : schema.messageReactions;
+      const ts = `${second}.${fraction}Z`;
+      await f.db
+        .update(table)
+        .set({ createdAt: sql`${ts}::timestamptz` })
+        .where(eq(table.id, source.id));
+      expect(await handleChatEvent(f.db, f.org.id, { kind, ...source })).toBe(1);
+    }
+    const [run] = await runsOf(routine.id);
+    expect(run?.event?.events).toMatchObject([{ messageId: older.messageId }, { messageId: newer.messageId }]);
+    const current = await readChatRoutineEvent(f.db, f.org.id, routine.id, run?.event ?? {});
+    expect(current?.events).toMatchObject([
+      { messageId: newer.messageId, at: `${second}.000900Z` },
+      { messageId: older.messageId, at: `${second}.000100Z` },
+    ]);
+  },
+);

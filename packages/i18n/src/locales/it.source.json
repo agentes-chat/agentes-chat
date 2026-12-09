@@ -23958,6 +23958,9 @@
   "routines.chat.onAgentMessages": {
     "value": "Only on this routine's agent's messages"
   },
+  "routines.chat.appsExcluded": {
+    "value": "App posts cannot trigger chat routines. Choose people or agents."
+  },
   "routines.chat.preview": {
     "value": {
       "one": "Would have fired once last week.",

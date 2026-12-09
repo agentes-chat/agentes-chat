@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  chatAuthorOptions,
   chatFilterOf,
   chatPreviewInput,
   chatReady,
@@ -46,4 +47,12 @@ test("a stored filter fills the defaults, and compares as the same", () => {
   expect(stored.mentions).toEqual({ userIds: [], agentIds: [], roleIds: [], ownAgent: true });
   expect(sameChatFilter(stored, chatFilterOf({ ...stored }))).toBe(true);
   expect(sameChatFilter(stored, { ...stored, contains: ["x"] })).toBe(false);
+});
+
+test("a legacy app-only filter stays visible until the editor picks an eligible author", () => {
+  const legacy = chatFilterOf({ channelIds: [CHANNEL], authors: "app" });
+  expect(chatAuthorOptions(legacy.authors)).toContain("app");
+  expect(chatAuthorOptions("person")).not.toContain("app");
+  expect(chatReady("chat.message", legacy)).toBe(false);
+  expect(chatPreviewInput("agent-1", "chat.message", legacy)).toBeNull();
 });

@@ -2879,8 +2879,33 @@ async function executeRunInner(
       .where(eq(agentRuns.id, run.id));
 
   const skipChatRun = async () => {
-    const moved = await transitionRun(db, run.id, "running", "canceled");
-    if (!moved) return;
+    const closed = await db.transaction(async (tx) => {
+      if (!(await transitionRun(tx, run.id, "running", "canceled"))) return null;
+      return tx
+        .update(approvals)
+        .set({
+          result: {
+            content: "This action did not run because the routine's chat sources changed or are no longer available.",
+            isError: true,
+            notRunReason: "chat_sources_unavailable",
+          },
+        })
+        .where(
+          and(
+            eq(approvals.orgId, run.orgId),
+            eq(approvals.runId, run.id),
+            eq(approvals.status, "approved"),
+            isNull(approvals.executedAt),
+            isNull(approvals.result),
+            isNull(approvals.runAt),
+          ),
+        )
+        .returning();
+    });
+    if (!closed) return;
+    for (const approval of closed) {
+      await publishApproval({ db, pubsub: deps.pubsub }, approval, "approval.decided").catch(() => {});
+    }
     await closeRoutine({ status: "skipped", code: "chat_sources_unavailable" });
     await finished("canceled");
   };

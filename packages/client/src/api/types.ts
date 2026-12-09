@@ -2683,7 +2683,7 @@ export interface Approval {
    * What the action returned once it ran (raw tool output, short). `notRunAfter`: it didn't run, because the request
    * asked before it on its card (that id) was refused or expired after it was approved.
    */
-  result?: { ok: boolean; text: string; notRunAfter?: string } | null;
+  result?: { ok: boolean; text: string; notRunAfter?: string; notRunReason?: "chat_sources_unavailable" } | null;
   /** The connector it goes through ("github") and its account. */
   connector?: string | null;
   connectorAccount?: string | null;

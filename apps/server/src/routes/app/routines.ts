@@ -100,9 +100,10 @@ const ChatFilterSchema = z
       .min(1)
       .max(CHAT_LIMITS.channels)
       .openapi({ description: "Channels it listens to: both its agent and its creator must read them; never a DM." }),
-    authors: z
-      .enum(CHAT_AUTHOR_KINDS)
-      .openapi({ description: "Whose messages or reactions fire it (default `person`; agents below the hop limit)." }),
+    authors: z.enum(CHAT_AUTHOR_KINDS).openapi({
+      description:
+        "Default `person`. Agents have a hop limit. Legacy `app` filters match no events and cannot be saved.",
+    }),
     people: z.array(z.string().max(100)).max(CHAT_LIMITS.entries).openapi({ description: "User ids; empty: anyone." }),
     contains: z
       .array(z.string().max(CHAT_LIMITS.wordChars))

@@ -10269,6 +10269,7 @@
       "emojisExample": "Una o più, come 👍 o 🚀.",
       "emojisInvalid": "Scrivi delle emoji, come 👍.",
       "onAgentMessages": "Solo sui messaggi dell'agente di questa routine",
+      "appsExcluded": "I messaggi delle app non attivano le routine della chat. Scegli persone o agenti.",
       "preview_one": "Sarebbe scattata una volta la settimana scorsa.",
       "preview_many": "Sarebbe scattata {{count}} volte la settimana scorsa.",
       "preview_other": "Sarebbe scattata {{count}} volte la settimana scorsa.",

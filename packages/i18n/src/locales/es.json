@@ -10203,6 +10203,7 @@
       "emojisExample": "Uno o más, como 👍 o 🚀.",
       "emojisInvalid": "Escribe emojis, como 👍.",
       "onAgentMessages": "Solo en los mensajes del agente de esta rutina",
+      "appsExcluded": "Las publicaciones de apps no activan rutinas de chat. Elige personas o agentes.",
       "preview_one": "Habría saltado una vez la semana pasada.",
       "preview_many": "Habría saltado {{count}} veces la semana pasada.",
       "preview_other": "Habría saltado {{count}} veces la semana pasada.",

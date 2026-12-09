@@ -1083,14 +1083,32 @@ test.each([false, true])("a chat routine's CLI session only resumes with the sam
       rootMessageId: privateSource.id,
     });
   }
-  await decideApproval({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, approval.id, { decision: "refuse" });
+  const decisions: unknown[] = [];
+  f.pubsub.subscribe(channelTopic(approval.channelId), (event) => {
+    if (event.type === "approval.decided") decisions.push(event.approval);
+  });
+  await decideApproval({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, approval.id, { decision: "approve" });
   await drainOutbox(f.db, handlers);
   if (seal) {
     expect(seen).toHaveLength(1);
+    expect(bench.ran).toEqual([]);
+    const skipped = {
+      id: approval.id,
+      status: "approved",
+      executedAt: null,
+      result: { isError: true, notRunReason: "chat_sources_unavailable" },
+    };
+    const [stored] = await f.db.select().from(schema.approvals).where(eq(schema.approvals.id, approval.id));
+    expect(stored).toMatchObject(skipped);
+    expect(decisions.at(-1)).toMatchObject({
+      ...skipped,
+      result: { ok: false, notRunReason: "chat_sources_unavailable", text: expect.stringContaining("did not run") },
+    });
     const [slot] = await f.db.select().from(schema.routineRuns).where(eq(schema.routineRuns.routineId, routine.id));
     expect(slot).toMatchObject({ status: "skipped", code: "chat_sources_unavailable" });
   } else {
     expect(seen[1]?.session).toMatchObject({ id: seen[0]?.session?.id, resume: true });
+    expect(bench.ran).toEqual([{ run: 42 }]);
   }
 });
 

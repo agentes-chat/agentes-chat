@@ -10577,6 +10577,7 @@
       "emojisExample": "Jedno lub więcej, np. 👍 albo 🚀.",
       "emojisInvalid": "Wpisz emoji, np. 👍.",
       "onAgentMessages": "Tylko na wiadomościach agenta tej rutyny",
+      "appsExcluded": "Wiadomości aplikacji nie uruchamiają procedur czatu. Wybierz osoby lub agentów.",
       "preview_one": "W zeszłym tygodniu uruchomiłaby się raz.",
       "preview_few": "W zeszłym tygodniu uruchomiłaby się {{count}} razy.",
       "preview_many": "W zeszłym tygodniu uruchomiłaby się {{count}} razy.",

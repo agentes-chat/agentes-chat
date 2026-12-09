@@ -10256,6 +10256,7 @@
       "emojisExample": "Un ou plusieurs, comme 👍 ou 🚀.",
       "emojisInvalid": "Tape des emojis, comme 👍.",
       "onAgentMessages": "Seulement sur les messages de l'agent de cette routine",
+      "appsExcluded": "Les publications des apps ne déclenchent pas les routines de chat. Choisissez des personnes ou des agents.",
       "preview_one": "Se serait déclenchée une fois la semaine dernière.",
       "preview_many": "Se serait déclenchée {{count}} fois la semaine dernière.",
       "preview_other": "Se serait déclenchée {{count}} fois la semaine dernière.",

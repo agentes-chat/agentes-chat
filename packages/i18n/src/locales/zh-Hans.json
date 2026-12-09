@@ -9588,6 +9588,7 @@
       "emojisExample": "一个或多个，比如 👍 或 🚀。",
       "emojisInvalid": "请输入表情，比如 👍。",
       "onAgentMessages": "只在这个例程的智能体的消息上",
+      "appsExcluded": "应用发送的消息不会触发聊天例程。请选择人员或智能体。",
       "preview_other": "上周会触发 {{count}} 次。",
       "previewNeeds": "选好频道（回应还要选表情），就能看到上周会触发几次。",
       "previewCapped": "已达到扫描上限。",

@@ -9857,6 +9857,7 @@
       "emojisExample": "Bir veya daha fazla, örneğin 👍 ya da 🚀.",
       "emojisInvalid": "Emoji yaz, örneğin 👍.",
       "onAgentMessages": "Yalnızca bu rutinin ajanının mesajlarında",
+      "appsExcluded": "Uygulama mesajları sohbet rutinlerini tetiklemez. Kişileri veya ajanları seçin.",
       "preview_one": "Geçen hafta bir kez tetiklenirdi.",
       "preview_other": "Geçen hafta {{count}} kez tetiklenirdi.",
       "previewNeeds": "Geçen hafta kaç kez tetikleneceğini görmek için kanalları, tepki için de emojileri seç.",

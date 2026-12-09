@@ -7,7 +7,8 @@ import { isConfidential, threadIsConfidential } from "./confidential";
 import { sha256 } from "./crypto";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { cutText } from "./format";
-import { AGENT_CHIME_IN_MAX_HOP, getMessage, type Message } from "./messages";
+import { ownTyped } from "./message-origin";
+import { AGENT_CHIME_IN_MAX_HOP, type Message } from "./messages";
 import { BusyJobError, enqueue } from "./outbox";
 import { CHAT_RECEIPT_MS, type EventMerge, lockBriefly, queueEventRun } from "./routine-events";
 import { neutralizeUntrusted, UNTRUSTED_MAX_CHARS, untrustedBlock } from "./untrusted";
@@ -129,8 +130,13 @@ const REGEX_ERRORS: Record<RegexRefusal, [string, string]> = {
 };
 
 /** The filter as it is saved for `event`; refused with the first thing that can't be. */
-export function normalizeChatFilter(input: unknown, event: ChatEventName): ChatTriggerFilter {
+export function normalizeChatFilter(
+  input: unknown,
+  event: ChatEventName,
+  options: { readLegacy?: boolean } = {},
+): ChatTriggerFilter {
   const f = chatFilterOf(input);
+  if (!options.readLegacy) rejectAppOnlyChatFilter(f);
   if (f.channelIds.length === 0)
     throw new ValidationError("Pick at least one channel", "routine.chat_channels_required");
   if (f.channelIds.length > CHAT_LIMITS.channels) {
@@ -172,6 +178,16 @@ export function normalizeChatFilter(input: unknown, event: ChatEventName): ChatT
     throw new ValidationError(message, code, { max: CHAT_LIMITS.regexChars });
   }
   return { ...f, emojis: [], onMessagesOf: "anyone" };
+}
+
+/** App-only filters can still be read from older routines. New trigger writes must use eligible authors. */
+export function rejectAppOnlyChatFilter(filter: ChatTriggerFilter) {
+  if (filter.authors === "app") {
+    throw new ValidationError(
+      "App posts cannot trigger chat routines. Choose people or agents.",
+      "routine.chat_apps_excluded",
+    );
+  }
 }
 
 /** An emoji as reactions store it: 👍/👎 as `+1`/`-1` (`normalizeReaction`). */
@@ -469,12 +485,16 @@ const SKIPPED_META = [
 
 /**
  * Whether what happened is part of a chain a routine started (ADR 0284 §No loops): the chain of `messageId` roots in a
- * routine's run, report or reminder, or an integration app. Integration posts can relay routine output at any time,
- * so the entire app-rooted chain stays out.
+ * routine, integration app or relayed person message. Apps can relay a routine's output at any time, so their chains stay out.
  */
 async function chatLoop(db: Executor, orgId: string, messageId: string) {
-  const { kind } = await messageRoot(db, orgId, messageId);
-  return kind === "routine" || kind === "routine_report" || kind === "app";
+  const root = await messageRoot(db, orgId, messageId);
+  return (
+    root.kind === "routine" ||
+    root.kind === "routine_report" ||
+    root.kind === "app" ||
+    (root.kind === "person" && root.relayed === true)
+  );
 }
 
 /** A routine a chat event may fire, as matching reads it. */
@@ -525,6 +545,10 @@ async function rolesOf(db: Executor, orgId: string, userIds: string[]) {
 type ChatReference = { messageId: string; reactionId?: string; insertedAt?: string };
 type Reaction = typeof messageReactions.$inferSelect;
 
+const PRECISE_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
+const sourceTime = (column: typeof messages.createdAt | typeof messageReactions.createdAt) =>
+  sql<string>`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+
 function referencesOf(event: Record<string, unknown>): ChatReference[] {
   const list = Array.isArray(event.events) ? event.events : [event];
   return list.slice(-CHAT_LIMITS.eventsPerRun).flatMap((value: unknown) => {
@@ -532,7 +556,7 @@ function referencesOf(event: Record<string, unknown>): ChatReference[] {
     if (typeof messageId !== "string" || !UUID_RE.test(messageId)) return [];
     const ref = {
       messageId,
-      ...(typeof insertedAt === "string" && Number.isFinite(Date.parse(insertedAt)) ? { insertedAt } : {}),
+      ...(typeof insertedAt === "string" && PRECISE_UTC.test(insertedAt) ? { insertedAt } : {}),
     };
     if (event.type === "chat.message") return [ref];
     if (typeof reactionId !== "string" || !UUID_RE.test(reactionId)) return [];
@@ -544,7 +568,7 @@ const extraOf = (event: Record<string, unknown>) => (typeof event.extra === "num
 
 function compareSources(a: ChatReference, b: ChatReference) {
   return (
-    (Date.parse(a.insertedAt ?? "") || 0) - (Date.parse(b.insertedAt ?? "") || 0) ||
+    (a.insertedAt ?? "").localeCompare(b.insertedAt ?? "") ||
     (a.reactionId ?? a.messageId).localeCompare(b.reactionId ?? b.messageId)
   );
 }
@@ -561,8 +585,8 @@ async function dateChatEvents(db: Executor, orgId: string, event: Record<string,
   const events = await Promise.all(
     referencesOf(event).map(async (ref) => {
       if (ref.insertedAt) return ref;
-      const source = ref.reactionId ? await reactionOf(db, orgId, ref) : await getMessage(db, orgId, ref.messageId);
-      return { ...ref, insertedAt: source?.createdAt.toISOString() };
+      const source = ref.reactionId ? await reactionOf(db, orgId, ref) : await chatMessageOf(db, orgId, ref.messageId);
+      return { ...ref, insertedAt: source?.insertedAt };
     }),
   );
   return { ...event, events };
@@ -601,7 +625,7 @@ async function sourceMatches(
       mentionedAgentIds: message.mentionedAgentIds,
       mentionedRoleIds: filter.mentions.roleIds.length ? await rolesOf(db, orgId, message.mentionedUserIds) : [],
     });
-    return matched && (message.authorType === "person" || !(await chatLoop(db, orgId, message.id)));
+    return matched && (message.authorType === "person" ? ownTyped(message) : !(await chatLoop(db, orgId, message.id)));
   }
   if (!reaction) return false;
   let hop = 0;
@@ -632,10 +656,18 @@ async function sourceMatches(
   return matched && (!reaction.agentId || !(await chatLoop(db, orgId, cause)));
 }
 
+async function chatMessageOf(db: Executor, orgId: string, messageId: string) {
+  const [row] = await db
+    .select({ message: messages, insertedAt: sourceTime(messages.createdAt) })
+    .from(messages)
+    .where(and(eq(messages.orgId, orgId), eq(messages.id, messageId)));
+  return row && { ...row.message, insertedAt: row.insertedAt };
+}
+
 async function reactionOf(db: Executor, orgId: string, ref: ChatReference) {
   if (!ref.reactionId) return undefined;
   const [row] = await db
-    .select()
+    .select({ reaction: messageReactions, insertedAt: sourceTime(messageReactions.createdAt) })
     .from(messageReactions)
     .where(
       and(
@@ -644,7 +676,7 @@ async function reactionOf(db: Executor, orgId: string, ref: ChatReference) {
         eq(messageReactions.id, ref.reactionId),
       ),
     );
-  return row;
+  return row && { ...row.reaction, insertedAt: row.insertedAt };
 }
 
 /** Job `routine.chat_event`: matches the insertion against the routines watching its channel. */
@@ -652,15 +684,15 @@ export async function handleChatEvent(db: Database, orgId: string, payload: Reco
   const event = payload.kind === "reaction" ? "chat.reaction" : "chat.message";
   const [ref] = referencesOf({ ...payload, type: event });
   if (!ref) return 0;
-  const message = await getMessage(db, orgId, ref.messageId);
+  const message = await chatMessageOf(db, orgId, ref.messageId);
   if (!message || !(await publicSource(db, message))) return 0;
   const [channel] = await channelsOf(db, orgId, [message.channelId]);
   if (channel?.kind !== "channel" || channel.archivedAt) return 0;
   const watchers = await watchersOf(db, orgId, channel.id, ref.reactionId ? "reaction" : "message");
   if (!watchers.length) return 0;
   const reaction = await reactionOf(db, orgId, ref);
-  const insertedAt = reaction?.createdAt ?? message.createdAt;
-  if (insertedAt.getTime() <= Date.now() - CHAT_RECEIPT_MS) return 0;
+  if ((reaction?.createdAt ?? message.createdAt).getTime() <= Date.now() - CHAT_RECEIPT_MS) return 0;
+  const insertedAt = reaction?.insertedAt ?? message.insertedAt;
   let fired = 0;
   for (const r of watchers) {
     const filter = chatFilterOf(r.eventFilter);
@@ -668,7 +700,7 @@ export async function handleChatEvent(db: Database, orgId: string, payload: Reco
     if (!(await hears(db, orgId, r.agentId, r.createdByUserId, channel))) continue;
     if (!(await sourceMatches(db, message, reaction, event, filter, r.agentId))) continue;
     const result = await queueEventRun({ db }, r, {
-      event: { type: event, summary: "", ...ref, insertedAt: insertedAt.toISOString() },
+      event: { type: event, summary: "", ...ref, insertedAt },
       dedupeKey: `${event}:${ref.reactionId ?? ref.messageId}`,
       chat: true,
       merge: async (current, incoming, tx) => mergeChatEvents(await dateChatEvents(tx, orgId, current), incoming),
@@ -699,26 +731,26 @@ export async function readChatRoutineEvent(
   const eligible = [];
   const refs = referencesOf(event);
   for (const ref of refs) {
-    const message = await getMessage(db, orgId, ref.messageId);
+    const message = await chatMessageOf(db, orgId, ref.messageId);
     const channel = message && channels.find((candidate) => candidate.id === message.channelId);
     if (!message || !channel || !(await publicSource(db, message))) continue;
     if (!heard.has(channel.id)) heard.set(channel.id, await hears(db, orgId, r.agentId, r.createdByUserId, channel));
     if (!heard.get(channel.id)) continue;
     const reaction = await reactionOf(db, orgId, ref);
     if (!(await sourceMatches(db, message, reaction, r.event, filter, r.agentId))) continue;
-    const insertedAt = (reaction?.createdAt ?? message.createdAt).toISOString();
+    const insertedAt = reaction?.insertedAt ?? message.insertedAt;
     eligible.push({ message, channel, reaction, ref: { ...ref, insertedAt } });
   }
   if (!eligible.length) return null;
   eligible.sort((a, b) => compareSources(b.ref, a.ref));
   const events = [];
-  for (const { message, channel, reaction } of eligible) {
+  for (const { message, channel, reaction, ref } of eligible) {
     const author = await authorName(db, { userId: message.authorUserId, agentId: message.authorAgentId });
     events.push({
       messageId: message.id,
       threadId: message.threadId,
       channel: { id: channel.id, name: channel.name },
-      at: (reaction?.createdAt ?? message.createdAt).toISOString(),
+      at: ref.insertedAt,
       author: { kind: message.authorType, name: author },
       ...(reaction
         ? {
@@ -783,7 +815,7 @@ export async function previewChatTrigger(
   orgId: string,
   input: { agentId: string; event: ChatEventName; filter: unknown },
 ): Promise<ChatPreview> {
-  const filter = normalizeChatFilter(input.filter, input.event);
+  const filter = normalizeChatFilter(input.filter, input.event, { readLegacy: true });
   await checkChatSources(db, orgId, { agentId: input.agentId, creatorId: actorId, channelIds: filter.channelIds });
   const since = new Date(Date.now() - WEEK_MS);
   const live = and(

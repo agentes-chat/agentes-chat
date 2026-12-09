@@ -9589,6 +9589,7 @@
       "emojisExample": "Satu atau lebih, seperti 👍 atau 🚀.",
       "emojisInvalid": "Ketik emoji, seperti 👍.",
       "onAgentMessages": "Hanya pada pesan agen rutinitas ini",
+      "appsExcluded": "Postingan aplikasi tidak memicu rutinitas chat. Pilih orang atau agen.",
       "preview_other": "Akan terpicu {{count}} kali minggu lalu.",
       "previewNeeds": "Pilih kanalnya, dan untuk reaksi emojinya, untuk melihat berapa kali akan terpicu minggu lalu.",
       "previewCapped": "Batas pemindaian tercapai.",
