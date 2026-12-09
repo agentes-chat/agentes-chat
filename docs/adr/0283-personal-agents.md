@@ -1,6 +1,6 @@
 # 0283. Personal agents: an agent of one person, in their own namespace, reading with their access
 
-- Status: Proposed
+- Status: Accepted (2026-12-09; not built yet: the pull requests below)
 - Date: 2026-12-09
 - Builds on: ADR 0281 (external agents: their credentials, wakes and `/mcp` as the agent), ADR 0085 (roles, an agent's audience, its owner, who edits it, private agents), ADR 0059 (a plan serves its owner), ADR 0137 (the right hand: reaching a channel it isn't in, `personReach`), ADR 0053 (who is behind a run), ADR 0017 (search and what an agent recalls), ADR 0111 (files by the person behind the run), ADR 0141 (usage per person), ADR 0007 and 0018 (provider credentials), ADR 0034 and 0095 (consultations and hand-offs), ADR 0106 and 0130 (webhook and connector-event routines)
 - Amends: ADR 0281 §1 and §3 (§16 here: setup templates as data, a manual option, a test wake, and webhook authentication besides Bearer). Written here rather than as an amendment section inside 0281 because this branch starts from `main`, where 0281 doesn't exist yet (it lives on this fork's `next`); once both are upstream, §16 can move into 0281 as its own amendment, as ADR 0137 keeps its amendments
@@ -32,9 +32,9 @@ The right hand (ADR 0137) is the nearest precedent: it is in no channel, an @men
 
 - Any member creates personal agents, with no role key: the workspace switch `organization_settings.personal_agents.enabled` (on by default) decides it for everyone. `create_agents` stays the key for workspace agents (`createAgent` checks it for `scope = 'workspace'` only, and a personal agent never updates the workspace's remembered setup, `rememberAgentSetup`). An external personal agent is created by its owner too (`createExternalAgent` without `manage_agents`, audience `owner` instead of `everyone`). Rejected: a new role key. the requirement is "any member", and a key that `everyone` holds by default and admins narrow is a switch with more screens.
 - Its owner alone edits it: name, handle, look and image (ADR 0282), instructions, brain, key, model, reach (§5), skills, routines, connections. `ownsOrManagesAgent`, `editsAgent` and `managesAgent` read `scope`: for a personal agent `managesAgent` is false for everyone (admins included) and `editsAgent` is its owner alone.
-- Admins (`administrator`, and `manage_agents` where it reaches) see it as they see a private agent today (`seesAgentDetails`: its settings and facts, never its conversations with its owner, ADR 0141 §5) and may only hold it, release the hold or delete it (§9). They never edit it, connect as it or talk to it.
+- Admins (`administrator`, and `manage_agents` where it reaches) see it as they see a private agent today (`seesAgentDetails`: its configuration, meaning its instructions, brain, key source and reach modes, and its facts; never its conversations, ADR 0141 §5) and may only hold it, release the hold or delete it (§9). They never edit it, connect as it or talk to it.
 - The right hand (ADR 0137) stays the workspace's. In a person's DM it may propose a personal agent for them (`propose_agent` with `scope: personal`, applied as the person who clicks, ADR 0081), and it never reads, calls or configures a personal agent. Its team snapshot and `team_status` show the person their own personal agents and nobody else's, as they already leave out private agents the person doesn't see.
-- Limits: 10 live personal agents per person, of which at most 5 external (`PERSONAL_LIMITS`), 20 created per person a day; external personal agents count apart from the workspace's 25 (`EXTERNAL_LIMITS.perOrg`), so members can't use up the admins' slots.
+- Limits: 25 live personal agents per person, of which at most 10 external (`PERSONAL_LIMITS`), 20 created per person a day, and 50 active routines across one person's personal agents (§14); external personal agents count apart from the workspace's 25 (`EXTERNAL_LIMITS.perOrg`), so members can't use up the admins' slots.
 
 ### 3. Handles: the shared namespace and each owner's
 
@@ -59,7 +59,7 @@ The right hand (ADR 0137) is the nearest precedent: it is in no channel, an @men
 - **Edits.** There is no message edit today; when one comes, a re-parse resolves in the original author's namespace.
 - **Search.** The body is indexed as words, as today. `from:@dot` and `mentions:@dot` resolve in the searcher's namespaces (`findActor` gets the personal rows; the searcher's own personal agents first for their handles), then filter by ids as today (`fromAgentIds`, `mentionsAgentIds`). Results name the author "Dot (de Ana)".
 - **Notifications.** A mention of a personal agent notifies nobody (agents get runs, not notices). What it writes notifies like any agent's message: its replies to its owner, and its own @mentions of people within the hop and stretch limits.
-- **Export and import.** The workspace export (`exportBundle`) leaves personal agents out, whoever exports: they are their owners'. An import never creates one, and its handle allocation keeps to the shared namespace (a handle only personal agents hold is free to it, and taking it cedes theirs as above). A person's own export of their personal agents is open question 6.
+- **Export and import.** The workspace export (`exportBundle`) leaves personal agents out, whoever exports: they are their owners'. An import never creates one, and its handle allocation keeps to the shared namespace (a handle only personal agents hold is free to it, and taking it cedes theirs as above). A person's own export of their personal agents comes later, outside this version.
 
 ### 5. What it reads: its owner's reach, narrowed by its own settings
 
@@ -90,7 +90,7 @@ The right hand (ADR 0137) is the nearest precedent: it is in no channel, an @men
 ### 7. Where it posts
 
 - Only where its owner may post now (`personCanPost`: a member, holding `post`, not denied in the channel, ADR 0134) **and** where it was called: the conversation and thread of the run its owner started, or its DM with its owner. Its reply goes to the run's conversation as any agent's does (which re-checks no membership), so the executor checks `personCanPost` for its owner before posting it; `post_message` elsewhere and `send_dm` to anyone but its owner are refused (`personal_agent.posts_where_called`), though `send_dm` opens a DM with anyone for other agents today (`openPersonAgentDm`). An external personal agent's `reply_to_message` and `post_message` (ADR 0281 §4) follow the same rule: a message it was woken by, or its owner's DM.
-- **In a DM between two people**, called by its owner, it answers there, visible to both, labeled. The other person can't wake it. (Open question 1.)
+- **In a DM between two people**, called by its owner, it answers there, visible to both, with its label ("Dot (de Ana)"), using only what every reader there may read (§5). The other person can't wake it. Rejected: answering only in its DM with its owner, which hides it from the other person and loses the point of calling it there.
 - **Attribution.** It posts as itself (`author_agent_id`), with its run's hop and stretch (ADR 0089), its owner behind the run (ADR 0053 `person`), so approvals, questions and failures go to its owner alone. The apps label it everywhere a name shows in a shared place: "Dot (de Ana)" (en "Dot (Ana's)", es "Dot (de Ana)"), from `scope` and `ownerUserId`, by the same helper as today's "de João" (`agentListTag`), extended to message headers, mentions, the profile card, search results and notifications.
 - **Its routines** post where the routine reports (§14), and an answer to a consultation goes back through the agents' DM (§13), as for any agent.
 - **Reactions and threads.** It reacts where it may post. It replies in the thread its owner called it in, or under the calling message when the channel replies in threads (ADR 0214), as any agent. Cards it posts (approvals, questions, files) are for its owner; anyone else reads who they are for.
@@ -103,7 +103,7 @@ The right hand (ADR 0137) is the nearest precedent: it is in no channel, an @men
 - **The workspace's key, if an admin allows it.** `organization_settings.personal_agents jsonb` holds `{ enabled, workspaceKey, monthlyBudgetNanoUsd, perPerson }` (`workspaceKey` off by default). On, a personal agent may point at the workspace's key (the workspace default of its provider, never a named workspace key), and each person's spend on personal agents on workspace keys is counted in `person_usage_months.personal_nano_usd` and checked before each call (`assertPersonalUnderBudget`, beside `assertPersonUnderLimit`), refusing past `monthlyBudgetNanoUsd` with a card like the person limit's (`personal_budget`). That spend also counts toward the person's own limit (ADR 0141), so one rule caps them overall. Turning `workspaceKey` off moves every personal agent on a workspace key to "no AI" at its next run (its owner told once).
 - **Plans.** A personal agent on a plan thinks only for its owner: the audience is the owner (§1) and `plan_for_others` is false, so "Atender todos" (`replyRefusal`, `plan_not_shared`) never lets anyone else in. The plan is the owner's own, or one whose "Usar em agentes" takes the owner (`accountServesSql`, ADR 0059 amended 2026-11-22), checked where any agent's account is chosen (`nextBrainAccount`, `planIsOwners`); only its owner chooses it, since admins don't configure a personal agent (§2). At a plan's limit it moves on only to accounts that serve its owner (`nextAccountPlan`), and the workspace's fallback to its API key (`planKeyFallback`) applies to it only while `workspaceKey` is on, counted in its owner's personal budget. Its plan usage is recorded on its account and counted in the owner's month as today (`recordPlanUsage`).
 - **External** personal agents cost nothing here (ADR 0281).
-- **Abuse limits.** Beyond §2's counts: the person's runs share the agents' run limits and the hop and stretch brakes; a key's check call (`checkCredential`) at most 10 an hour per person; `/mcp` limits as ADR 0281 §4 per personal external agent. A personal agent's routines (open question 5) count in its owner's.
+- **Abuse limits.** Beyond §2's counts: the person's runs share the agents' run limits and the hop and stretch brakes; a key's check call (`checkCredential`) at most 10 an hour per person; `/mcp` limits as ADR 0281 §4 per personal external agent. A personal agent's routines (§14) count in its owner's 50.
 
 ### 9. What admins see and can stop
 
@@ -183,9 +183,9 @@ The right hand (ADR 0137) is the nearest precedent: it is in no channel, an @men
 - **Where it reports.** Its owner's DM with it, or any channel its owner may post in (`personCanPost`), checked when it is saved and again at every delivery (fresh), so a channel its owner left or was denied in stops its posts there (the report goes to its owner's DM, with one line saying why). Never a DM between people and never a confidential thread.
 - **ADR 0053's unattended rules unchanged.** Its runs act for nobody (`routine` authority): read-only by default ("Só olhar e contar"), "Pode agir" only as that ADR allows, its room, `hand_off`, one run at a time, the 15-minute minimum, 20 active per agent, fatigue and the stretch's 10 unattended runs. What it starts wakes others `unattended`, so it reaches no other personal agent (§13 needs the owner behind the run).
 - **What a routine run reads.** Its personal reach (§5), narrowed by where it reports: to its owner's DM, the whole `personalReach`; to a channel, what everyone there may read (`everyReaderSql`), the same rule as a reply.
-- **Cost and limits.** Its runs bill as §8 (the owner's key, or the workspace key within the owner's personal budget). At most 20 active routines across one person's personal agents (`PERSONAL_LIMITS.routines`).
+- **Cost and limits.** Its runs bill as §8 (the owner's key, or the workspace key within the owner's personal budget). At most 50 active routines across one person's personal agents (`PERSONAL_LIMITS.routines`).
 
-### 15. In-chat event triggers for any routine (proposal, a later phase)
+### 15. In-chat event triggers for any routine (a later phase)
 
 Today a routine fires on a schedule, a webhook, mail or a connector's event, never on something said in the workspace itself. Proposed, for any agent's routine (workspace or personal):
 
@@ -199,7 +199,7 @@ Today a routine fires on a schedule, a webhook, mail or a connector's event, nev
   - An agent's reactions never fire `chat.reaction` unless the trigger asks for them, with the same hop rule.
 - **Privacy.**
   - A routine hears only channels both its agent and the person behind it (its creator) may read: for a workspace agent, channels it is a member of; for a personal agent, channels in its reach settings (§5). Checked when saved and, fresh, at each match.
-  - Never a DM (in this version) and never a confidential thread (the thread's row and the message's flag, as §5).
+  - Channels only, never a DM, and never a confidential thread (the thread's row and the message's flag, as §5).
   - The person's own messages in a private channel reach only a routine whose creator is a member there.
 - **Rate limits and cost.** At most 60 firings an hour per routine (beyond that, events wait for the next run), 10 routines watching one channel, 200 watches a workspace; a regular expression of at most 200 characters, refused when a static check finds nested quantifiers, run over the first 4,000 characters. Each run costs as any routine's run, on its agent's budget or key; the editor shows "would have fired N times last week", read from the channel's history with the same filters, before saving.
 - **Who sets them.** As any routine: `manage_routines` where it reaches, or who edits the agent (ADR 0085); for a personal agent, its owner.
@@ -240,17 +240,18 @@ What ships first to be useful: 1 + 2 + 3 (personal agents on a person's plan or 
 - Every handle lookup now takes a namespace: a code path that forgets it reads the shared one, which never names a personal agent (safe by default).
 - The rollback window holds personal agents and parks personal keys, as ADR 0281 does for external agents.
 
-## Open questions (with a recommendation)
+## Decided on review (2026-12-09)
 
-Decided by the reviewer on 2026-12-09: a person's own agents consult each other and hand work on (§13, was question 4), and personal agents' routines post in channels too and use every trigger (§14, was question 5). The rest stay as recommended, pending confirmation.
+What was left open in the first draft, as decided:
 
-1. **Answering in a DM between two people.** Recommended (pending the reviewer's confirmation): yes, visibly and labeled, as decided in §7; the alternative is answering only in its DM with its owner, which hides it from the other person but loses the point of calling it there.
-2. **"Todos os meus canais" for an administrator.** Recommended (pending the reviewer's confirmation): only channels they are a member of, plus public ones (as §5 decides): administrators read private channels by role, and their personal agent shouldn't.
-3. **Admins seeing a personal agent's instructions.** Recommended (pending the reviewer's confirmation): keep today's private-agent rule (they see its settings and facts, its instructions included, never its conversations); the alternative treats instructions as private as a DM.
-4. **Moving between scopes** (a personal agent becoming the workspace's, or the reverse) and a person's own export. Recommended (pending the reviewer's confirmation): later; promotion by an admin with the owner's consent and a free shared handle, its reach becoming membership.
-5. **The label in English.** Recommended (pending the reviewer's confirmation): "Dot (Ana's)"; "(of Ana)" reads awkwardly.
-6. **The limits** (10 per person, 5 external, 20 a day, 20 routines across one person's personal agents). Recommended (pending the reviewer's confirmation) as written; the per-person count is a workspace setting.
-7. **Workspace agents consulting a personal agent** when its owner is behind the run (§13 allows it, beside the owner's own agents, with the reach narrowed by where the chain started). Recommended: allow it, since the owner is the one asking; the narrower alternative is only the owner's own personal agents.
-8. **A late external answer** (§13): delivered as a notice to the asking agent for 24 hours. Recommended as written; the alternative drops it after the 15 minutes.
-9. **In-chat triggers in DMs** (§15): left out of this version. Recommended: keep them out until a routine's privacy in a DM between people is decided.
-10. **Which external templates ship first** (§16): ChatGPT and Grok Bot visible, Hermes Agent, OpenClaw and Devin behind their flag until each is checked against the service. Recommended as written.
+1. **A DM between two people:** its owner calls it there and it answers visibly, labeled, with only what every reader there may read (§7, §5).
+2. **"Todos os meus canais" for an administrator:** only channels they are a member of, plus public ones; private channels they read only by their role stay out (§5).
+3. **What admins see:** its configuration (instructions, brain, key source, reach modes) and facts, and they may pause it; never its conversations (§2, §9).
+4. **Moving between scopes** (a personal agent becoming the workspace's, or the reverse) **and a person's export of their own personal agents:** later, outside this version.
+5. **The label in English:** "Dot (Ana's)"; Portuguese and Spanish "Dot (de Ana)" (§7, §12).
+6. **Limits:** 25 personal agents per person, of which at most 10 external, 20 created per person a day, 50 active routines across one person's personal agents (§2, §14).
+7. **A workspace agent working for the owner** may consult the owner's personal agent, with the reach narrowed to where the chain started (§13).
+8. **A late external answer** reaches the asking agent as a notice for 24 hours (§13).
+9. **In-chat triggers:** channels only, never DMs (§15).
+10. **External templates at the start:** ChatGPT and Grok Bot shown; Hermes Agent, OpenClaw and Devin hidden until each is checked against its service; the manual option always offered (§16).
+11. Earlier in the same review: a person's own agents consult each other and hand work on (§13), and personal agents' routines post in channels too and use every trigger (§14).
