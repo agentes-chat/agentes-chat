@@ -250,8 +250,10 @@ describe("Quem pensa: the one picker", () => {
     const dialog = await brainDialog();
     const combobox = (name: string) => within(dialog).getByRole("combobox", { name });
     expect(combobox("Modelo").textContent).toContain("Padrão do modelo");
-    expect((await options(combobox("Esforço"))).map((o) => o.textContent)).not.toContain("Ultra");
-    fireEvent.keyDown(combobox("Esforço"), { key: "Escape" });
+    const legacy = await options(combobox("Esforço"));
+    expect(legacy.map((o) => o.textContent)).not.toContain("Ultra");
+    await click(screen().getByRole("option", { name: "Alto" }));
+    await settle(6);
     const sol = (await options(combobox("Modelo"))).find((option) => option.textContent === "GPT-6.2 Sol");
     await click(sol as Element);
     expect(state.calls.filter((c) => c.method === "agents.setBrain").at(-1)?.args[2]).toMatchObject({ model });
