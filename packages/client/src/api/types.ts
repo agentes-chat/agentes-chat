@@ -1905,6 +1905,8 @@ export interface Message {
   clientId?: string | null;
   /** Agent receipts on a person's message (expected from the backend). */
   receipts?: MessageReceipts;
+  /** Thread summary on a top-level message, when requested. */
+  replies?: { count: number; lastAt: string | null; latest: Message[] };
   /** Reaction counts (expected from the backend in the message list; else loaded on hover). */
   reactions?: ReactionCount[];
   /** In lists: true when pinned in its channel (absent: not pinned); live via `message.pinned` / `message.unpinned`. */

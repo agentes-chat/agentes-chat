@@ -134,7 +134,7 @@ export function confirmMessageDeletion(
         void api.chat
           .deleteMessage(orgId, message.id)
           .then((deleted) => cacheDeletedMessage(qc, orgId, deleted))
-          .catch((error: unknown) => toast.show(errorText(t, error), "error"));
+          .catch((error: unknown) => toast({ title: errorText(t, error), icon: "x" }));
       },
     },
   ]);

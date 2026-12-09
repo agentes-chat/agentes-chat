@@ -2258,8 +2258,12 @@ export async function listMessages(
   const scope = and(
     eq(messages.orgId, orgId),
     eq(messages.channelId, channelId),
-    options.includeDeleted ? undefined : isNull(messages.deletedAt),
+    options.includeDeleted
+      ? sql`(${messages.deletedAt} is null or ${messages.meta}->'messageDeleted' = 'true'::jsonb)`
+      : isNull(messages.deletedAt),
   );
+  const shows = (message: Message) =>
+    !message.deletedAt || (options.includeDeleted && message.meta.messageDeleted === true);
   if (options.threadId) {
     const root = await getMessage(db, orgId, options.threadId);
     if (!root || root.channelId !== channelId) throw new NotFoundError("Thread not found");
@@ -2276,16 +2280,13 @@ export async function listMessages(
       )
       .orderBy(desc(messages.createdAt), desc(messages.id))
       .limit(limit);
-    return withReceipts(db, orgId, [
-      ...(options.includeDeleted || !root.deletedAt ? [root] : []),
-      ...replies.reverse(),
-    ]);
+    return withReceipts(db, orgId, [...(shows(root) ? [root] : []), ...replies.reverse()]);
   }
   const top = and(scope, isNull(messages.threadId));
   let rows: Message[];
   if (options.around) {
     const target = await getMessage(db, orgId, options.around);
-    if (!target || target.channelId !== channelId || target.threadId || (target.deletedAt && !options.includeDeleted))
+    if (!target || target.channelId !== channelId || target.threadId || !shows(target))
       throw new NotFoundError("Message not found");
     const at = target.createdAt;
     const half = Math.floor(limit / 2);

@@ -2548,7 +2548,7 @@ export function mayDeleteMessage(
   if (message.author.type === "person" && message.author.id === meId) return true;
   if (org.permissions?.includes("administrator")) return true;
   const channel = qc.getQueryData<Channel[]>(keys.channels(org.id))?.find((c) => c.id === message.channelId);
-  if (channel && (channel.can?.manage || org.permissions?.includes("manage_channels"))) return true;
+  if (channel && (channel.can?.manage ?? org.permissions?.includes("manage_channels"))) return true;
   return (
     message.author.type === "agent" &&
     qc.getQueryData<DirectMessage[]>(keys.dms(org.id))?.some((dm) => dm.channelId === message.channelId) === true
@@ -2575,6 +2575,7 @@ export function cacheDeletedMessage(qc: QueryClient, orgId: string, deleted: Mes
     channelKey,
     keys.channels(orgId),
     keys.dms(orgId),
+    keys.threads(orgId),
     keys.messageCard(orgId, id),
     ["org", orgId, "search"],
   ])

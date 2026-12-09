@@ -212,7 +212,9 @@ async function requireThread(db: Database, userId: string, orgId: string, rootId
     .from(messages)
     .leftJoin(threads, and(eq(threads.orgId, orgId), eq(threads.rootMessageId, messages.id)))
     .where(and(eq(messages.id, rootId), eq(messages.orgId, orgId)));
-  if (!found || found.root.deletedAt || found.root.threadId) throw new NotFoundError("Thread not found");
+  // The root keeps the thread address after its content has been deleted.
+  if (!found || found.root.threadId || (found.root.deletedAt && found.root.meta.messageDeleted !== true))
+    throw new NotFoundError("Thread not found");
   const { channel, membership } = await requireChannelAccess(db, userId, orgId, found.root.channelId);
   return { root: found.root, row: found.row, channel, membership };
 }

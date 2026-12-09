@@ -260,6 +260,7 @@ import { kickParkedWakes } from "./dispatch";
 import { isAgentOnlyDm } from "./dms";
 import {
   BudgetExceededError,
+  ConflictError,
   codedErrorMessage,
   dataExceptionMessage,
   MissingCredentialError,
@@ -3463,8 +3464,22 @@ async function executeRunInner(
   const shuttingDown = () => signal.aborted && isShutdown(signal.reason);
   const isCanceled = async () => {
     if (aborted()) return true;
-    const [row] = await db.select({ status: agentRuns.status }).from(agentRuns).where(eq(agentRuns.id, run.id));
-    return row?.status === "canceled";
+    const [row] = await db
+      .select({
+        status: agentRuns.status,
+        deletedTrigger: sql<boolean>`exists (select 1 from ${schema.messages} m
+        where m.org_id = ${agentRuns.orgId} and m.id = ${agentRuns.triggerMessageId} and m.deleted_at is not null)`,
+      })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, run.id));
+    if (row?.status === "canceled") return true;
+    if (!row?.deletedTrigger) return false;
+    await stopRun(deps, run.orgId, run, channelRow?.kind ?? null, { type: "system", reason: "message_deleted" }).catch(
+      (error: unknown) => {
+        if (!(error instanceof ConflictError) || error.code !== "run_finished") throw error;
+      },
+    );
+    return true;
   };
   /**
    * The run was canceled (the row is already `canceled`): post what the agent

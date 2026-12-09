@@ -93,7 +93,7 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
     }
     const [deleted] = await tx
       .update(messages)
-      .set({ deletedAt: now, body: "", meta: {}, mentionedUserIds: [], mentionedAgentIds: [] })
+      .set({ deletedAt: now, body: "", meta: { messageDeleted: true }, mentionedUserIds: [], mentionedAgentIds: [] })
       .where(and(eq(messages.orgId, orgId), eq(messages.id, id), isNull(messages.deletedAt)))
       .returning();
     if (!deleted) {
@@ -155,11 +155,14 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
           ),
         );
     }
-    if (!found.threadId)
-      await tx
-        .update(threads)
-        .set({ title: null })
-        .where(and(eq(threads.orgId, orgId), eq(threads.rootMessageId, id)));
+    // An inferred title can repeat any line of its thread. A name explicitly chosen by a person is a separate edit.
+    await tx
+      .update(threads)
+      .set({
+        title: sql`case when ${threads.titleAuto} then null else ${threads.title} end`,
+        resolvedSuggestedAt: null,
+      })
+      .where(and(eq(threads.orgId, orgId), eq(threads.rootMessageId, found.threadId ?? id)));
 
     await tx
       .delete(schema.messagePins)

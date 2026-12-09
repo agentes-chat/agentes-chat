@@ -47,6 +47,15 @@ test("only readers with deletion rights can delete, leaving one audit record and
   expect(events).toContainEqual(expect.objectContaining({ type: "message.deleted", message: tombstone }));
   const thread = await (await member(`${base}/channels/${channelId}/messages?threadId=${root.id}`)).json();
   expect(thread).toMatchObject({ messages: [tombstone, { id: reply.id, body: "the reply stays", meta: {} }] });
+  const details = await member(`${base}/threads/${root.id}`);
+  expect(details.status).toBe(200);
+  expect(await details.json()).toMatchObject({ id: root.id, rootText: "", replyCount: 1 });
+  const hidden = await post(member, { body: "legacy hidden row" });
+  await t.db.update(schema.messages).set({ deletedAt: new Date() }).where(eq(schema.messages.id, hidden.id));
+  const timeline = (await (await member(`${base}/channels/${channelId}/messages`)).json()) as {
+    messages: { id: string }[];
+  };
+  expect(timeline.messages.map((m) => m.id)).not.toContain(hidden.id);
   expect(
     (await listMessages(t.db, await userId(member), orgId, channelId, { threadId: root.id })).map((m) => m.id),
   ).toEqual([reply.id]);

@@ -404,7 +404,7 @@ export function createRealtime(deps: RealtimeDeps) {
       ? mentionedUserIds.filter((id): id is string => typeof id === "string")
       : [];
     const message = line && typeof line === "object" && typeof (line as { id?: unknown }).id === "string" ? line : null;
-    void activityAudience(deps.db, channelId, thread, mentioned)
+    void activityAudience(deps.db, channelId, deletedMessage ? null : thread, mentioned)
       .then(({ orgId, dm, userIds }) => {
         const event = { type: "channel.activity", channelId, threadId: thread, dm };
         // Two frames at most, each stringified once: with the line, a socket's person is mentioned in it or not.

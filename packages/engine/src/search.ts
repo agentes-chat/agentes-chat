@@ -124,6 +124,7 @@ async function upsertWithEmbeddings(deps: SearchDeps, orgId: string, docs: Searc
   if (docs.length === 0) return;
   const stale = new Set((await deletedSources(deps.db, orgId, docs)).map(indexedRef));
   const live = docs.filter((doc) => !stale.has(indexedRef(doc)));
+  if (live.length === 0) return;
   const withVectors: SearchDocument[] = [];
   let failed = false;
   let failure: unknown;
