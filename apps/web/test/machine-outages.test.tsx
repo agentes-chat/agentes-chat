@@ -306,7 +306,7 @@ describe("in the chat and the sidebar", () => {
     await settle(8);
     // The detailed list (the default): the wait in place of the last message, and no aura.
     const lines = [ADA_ID, ATLAS_ID].map((id) => document.querySelector(`[data-agent-row="${id}"] .sidebar__preview`));
-    expect(lines[0]?.textContent).toBe("Esperando o MacBook Air");
+    expect(lines[0]?.textContent).toMatch(/^Esperando o MacBook Air · visto às .+/);
     expect(lines[1]?.textContent).toStartWith("Esperando o ");
     expect(document.querySelector(`[data-agent-row="${ADA_ID}"] .ac-aura`)).toBeNull();
   });
@@ -319,7 +319,7 @@ describe("in the chat and the sidebar", () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(8);
     const row = document.querySelector(`[data-agent-row="${ADA_ID}"] .sidebar__item`);
-    expect(row?.getAttribute("title")).toEndWith("\nEsperando o MacBook Air");
+    expect(row?.getAttribute("title")).toMatch(/\nEsperando o MacBook Air · visto às .+$/);
     expect(row?.querySelector(".ac-icon")).toBeNull();
   });
 });
