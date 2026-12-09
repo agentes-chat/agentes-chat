@@ -38,8 +38,10 @@ import { FirstUse } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useMyHandle, useOrgId, useWhen } from "../shared/hooks";
 import { FocusLive } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { MAX_PENDING } from "./AttachmentStrip";
 import { AskStore } from "./ask-store";
 import { AskProbes, AskStoreProvider, useAwayAsk } from "./asks";
+import { AttachPanel } from "./attach/AttachPanel";
 import { ChannelHello } from "./ChannelHello";
 import { ChatSkeleton } from "./ChatSkeleton";
 import { ChatWallpaper, WallpaperBand } from "./ChatWallpaper";
@@ -347,6 +349,8 @@ function Chat({
   if (PERF_BENCH) markChatOpening("follow");
   const {
     afterVoice,
+    attachFromPanel,
+    attachLink,
     canAttach,
     captionBack,
     channelAgents,
@@ -368,6 +372,8 @@ function Chat({
     openNewMission,
     openRemind,
     pending,
+    pickFromPanel,
+    plusAnchor,
     plusFromField,
     quote,
     quoteInsert,
@@ -1044,6 +1050,7 @@ function Chat({
                 sendFromField={sendFromField}
                 working={working}
                 plusFromField={plusFromField}
+                plusAnchor={plusAnchor}
                 composerMedia={composerMedia}
                 channelId={channelId}
                 prefill={prefill}
@@ -1081,6 +1088,15 @@ function Chat({
             ) : null}
           </DockGestureArea>
           <TeamFlight barHeight={headerHeight} />
+          {/* The "+"'s panel over the keyboard (iOS): it grows out of the composer's "+". */}
+          {peeking ? null : (
+            <AttachPanel
+              link={attachLink}
+              room={MAX_PENDING - pending.length}
+              onAdd={attachFromPanel}
+              onPick={pickFromPanel}
+            />
+          )}
           {PERF_BENCH ? <OpeningMark at="renderEnd" /> : null}
         </View>
       </AskStoreProvider>
