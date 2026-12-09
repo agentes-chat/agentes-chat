@@ -427,7 +427,17 @@ const APP_ONLY: Record<string, string> = {
   "POST /api/app/t/i": ANALYTICS,
   // APPS_AND_TOKENS
   "POST /api/app/authorize/:req": APPS_AND_TOKENS,
+  "POST /api/app/authorize/:req/agent": APPS_AND_TOKENS,
   "DELETE /apps/:grantId": APPS_AND_TOKENS,
+  "POST /external-agents": APPS_AND_TOKENS,
+  "DELETE /external-agents/:agentId/connections/:grantId": APPS_AND_TOKENS,
+  "POST /external-agents/:agentId/token": APPS_AND_TOKENS,
+  "DELETE /external-agents/:agentId/token": APPS_AND_TOKENS,
+  "PUT /external-agents/:agentId/webhook":
+    "sets where the agent's wake payload and webhook credentials are sent (ADR 0281)",
+  "POST /external-agents/:agentId/webhook/secret": APPS_AND_TOKENS,
+  "POST /external-agents/:agentId/test-wake":
+    "sends a test request to the outside destinations configured for the agent (ADR 0281)",
   "POST /tokens": APPS_AND_TOKENS,
   "DELETE /tokens/:grantId": APPS_AND_TOKENS,
   // AT_THE_DEVICE
