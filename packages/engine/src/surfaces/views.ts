@@ -120,6 +120,8 @@ interface ViewGrant {
   app?: ConnectDraft;
   /** A `connect_ai` page's plan sign-in, once begun: the only one the page reads or answers. */
   signIn?: { machineId: string; loginId: string };
+  /** A `connect_ai` page core offered for a no-AI card: connecting there answers that card (`SURFACE_ANSWER_JOB`). */
+  answers?: string;
   /** A `connect` page's mailbox, once its sign-in began: the only one the page may say is connected. */
   mailAccountId?: string;
 }
@@ -644,6 +646,30 @@ export async function planViewLinks(
 ): Promise<SurfaceViewLink[]> {
   if ((await billingHold(db, orgId)) === null) return [];
   const grant: ViewGrant = { kind: "plan", targetId: orgId, userId: link.userId, linkId: link.id, orgId };
+  const subject = await standing(db, grant);
+  return subject ? [await mint(db, grant, viewTitle(locale, subject))] : [];
+}
+
+/**
+ * The `connect_ai` view a no-AI card offers on the surface, minted now: its plan sign-in thinks for `agentId`, and
+ * connecting there answers the message the card kept (`answers`). None while the person may not open it.
+ */
+export async function connectAiViewLinks(
+  db: Database,
+  orgId: string,
+  link: { id: string; userId: string },
+  card: { id: string; agentId: string },
+  locale: AppLocale,
+): Promise<SurfaceViewLink[]> {
+  const grant: ViewGrant = {
+    kind: "connect_ai",
+    targetId: orgId,
+    userId: link.userId,
+    linkId: link.id,
+    orgId,
+    ai: { what: null, provider: null, agentIds: [card.agentId] },
+    answers: card.id,
+  };
   const subject = await standing(db, grant);
   return subject ? [await mint(db, grant, viewTitle(locale, subject))] : [];
 }

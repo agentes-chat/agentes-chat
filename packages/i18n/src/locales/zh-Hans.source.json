@@ -52339,6 +52339,9 @@
     "value": "{{org}} is ready."
   },
   "chat.body.surfacePlanNoAi": {
+    "value": "Connect an AI to {{org}} and I'll answer here."
+  },
+  "chat.body.surfacePlanNoAiApp": {
     "value": "Connect an AI to {{org}} in the app and I'll answer here: {{url}}"
   },
   "chat.body.surfaceSecretSaved": {

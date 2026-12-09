@@ -15,8 +15,9 @@ import {
 } from "../machine-accounts";
 import { mayBeHome, publishMachineAgentsChanged } from "../machines";
 import { requireChangePermission } from "../organizations";
+import { enqueue } from "../outbox";
 import { surfaceOn } from "./config";
-import { tellSurfaceConnected } from "./deliveries";
+import { SURFACE_ANSWER_JOB, tellSurfaceConnected } from "./deliveries";
 import { endSurfaceView, type SurfaceViewSession, updateViewSession, viewGone } from "./views";
 
 /**
@@ -33,8 +34,8 @@ export const VIEW_SIGN_IN_KINDS = ["claude_code", "codex"] as const;
 export type ViewSignInKind = (typeof VIEW_SIGN_IN_KINDS)[number];
 
 /**
- * Ends the page's session and says in the chat what it connected. `view.gone` when it had ended already: a page
- * connects once.
+ * Ends the page's session and says in the chat what it connected, then answers the message a no-AI card kept when
+ * the page was that card's (`answers`). `view.gone` when it had ended already: a page connects once.
  */
 export async function finishConnectView(
   deps: { db: Database; pubsub?: PubSub },
@@ -44,6 +45,13 @@ export async function finishConnectView(
 ): Promise<void> {
   if (!(await endSurfaceView(deps.db, secret))) throw viewGone();
   await tellSurfaceConnected(deps, session.orgId, { id: session.linkId, userId: session.userId }, name);
+  if (session.kind === "connect_ai" && session.answers)
+    await enqueue(deps.db, {
+      orgId: session.orgId,
+      kind: SURFACE_ANSWER_JOB,
+      payload: { linkId: session.linkId, userId: session.userId, cardId: session.answers },
+      maxAttempts: 1,
+    });
 }
 
 /**

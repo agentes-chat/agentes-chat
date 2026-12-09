@@ -22691,8 +22691,13 @@ export const en = {
         "I kept your message. I'll answer it here once an owner or admin gives {{org}} a plan in the app.",
       /** On an outside chat: the workspace's first plan started (paid, or an operator lifted the hold). */
       surfacePlanStarted: "{{org}} is ready.",
-      /** On an outside chat: the plan started, but the workspace has no AI to answer with. {{url}} opens the app. */
-      surfacePlanNoAi: "Connect an AI to {{org}} in the app and I'll answer here: {{url}}",
+      /**
+       * On an outside chat: the plan started, but the workspace has no AI to answer with. A button to a page that
+       * connects one follows it.
+       */
+      surfacePlanNoAi: "Connect an AI to {{org}} and I'll answer here.",
+      /** The same, for a chat app that can't show that page. {{url}} opens the app. */
+      surfacePlanNoAiApp: "Connect an AI to {{org}} in the app and I'll answer here: {{url}}",
       /**
        * On an outside chat: what the person typed on the secret view's page was saved in the Vault. {{title}} is its
        * name there.
