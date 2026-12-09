@@ -51,9 +51,11 @@ import {
   mySidebarToolOrder,
   mySidebarView,
   NotFoundError,
+  OFFLINE_RUN,
   orgOverview,
   pickerEndpoint,
   pickerModels,
+  publicRunError,
   publishWorkspaceMode,
   queueInvitationEmail,
   requirePermission,
@@ -483,14 +485,23 @@ const Run = z
 // Runs carry tokens, never money: owners who aren't admins read them too (admins see cost in the usage report).
 const toRun = ({ costNanoUsd: _cost, ...r }: Awaited<ReturnType<typeof listRuns>>[number]) => ({
   ...r,
+  error: publicRunError(r.error),
   ...runErrorDetail(r.error),
   createdAt: r.createdAt.toISOString(),
   finishedAt: iso(r.finishedAt),
 });
 
-/** A run step's data without its cost (`model_call` steps record it). */
+/** A run step without its cost or historical computer details. */
 const stepData = (data: Record<string, unknown>) => {
   const { costNanoUsd: _cost, ...rest } = data;
+  const fallback = rest.brainFallback as Record<string, unknown> | undefined;
+  if (fallback?.code === OFFLINE_RUN) {
+    return { ...rest, brainFallback: { code: fallback.code, from: fallback.from } };
+  }
+  if (rest.code === OFFLINE_RUN && rest.reason === "brain_unavailable") {
+    return { reason: rest.reason, code: rest.code };
+  }
+  if (typeof rest.reason === "string" && publicRunError(rest.reason) === OFFLINE_RUN) return { reason: OFFLINE_RUN };
   return rest;
 };
 
