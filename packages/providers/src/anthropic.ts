@@ -253,6 +253,7 @@ export function createAnthropicProvider(
           }
           if (event.type === "message_start") {
             partial.inputTokens = event.message.usage.input_tokens;
+            partial.outputTokens = event.message.usage.output_tokens ?? null;
             partial.cacheReadTokens = event.message.usage.cache_read_input_tokens ?? 0;
             partial.cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
             const long = event.message.usage.cache_creation?.ephemeral_1h_input_tokens ?? 0;

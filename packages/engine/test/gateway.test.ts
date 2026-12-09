@@ -10,8 +10,9 @@ import {
   parseVercelModels,
   promptChars,
   setVercelModels,
+  VERCEL_UNKNOWN_MODEL,
 } from "@agenteschat/providers";
-import { checkedVercelFetch, fakeVercelChat, fakeVercelEndpoints } from "../../providers/test/fixtures/vercel-gateway";
+import { fakeVercelChat, fakeVercelEndpoints, loopbackVercel } from "../../providers/test/fixtures/vercel-gateway";
 import {
   agentBudgetState,
   agentSpendThisMonth,
@@ -24,6 +25,7 @@ import {
   LEARNED_LIMIT_TTL_MS,
   listCredentials,
   MissingCredentialError,
+  makeDefaultCredential,
   postPersonMessage,
   revokeCredential,
   rotateCredential,
@@ -682,10 +684,16 @@ test("workspace-scoped keys: the credential's workspace id (and the platform's) 
 
 const vercelPrimary = "openai/gpt-6-luna";
 const vercelFallback = "anthropic/example";
+const vercelAlias = "example-provider-revision";
 const vercelList = parseVercelModels({
   data: [
     { id: vercelPrimary, name: "Primary", pricing: { input: "0.0000001", output: "0.0000005" } },
-    { id: vercelFallback, name: "Fallback", pricing: { input: "0.000004", output: "0.000020" } },
+    {
+      id: vercelFallback,
+      aliases: [vercelAlias],
+      name: "Fallback",
+      pricing: { input: "0.000004", output: "0.000020" },
+    },
   ].map((entry) => ({ ...entry, type: "language", context_window: 100_000, tags: ["tool-use"] })),
 });
 
@@ -698,7 +706,9 @@ test("Vercel requests from the engine keep routes and prices through retries and
   let retry = false;
   let incomplete = false;
   let refreshBeforeDispatch = false;
-  const transport = checkedVercelFetch(apiKey, (path, body) => {
+  let returnedModel = vercelFallback;
+  let reportsRouting = true;
+  const { transport, close } = loopbackVercel(apiKey, (path, body) => {
     if (path.endsWith("/endpoints")) return fakeVercelEndpoints(path.slice(11, -10));
     calls.push(body);
     expect(body.providerOptions).toEqual({ gateway: { only: policy.only, models: policy.fallbacks } });
@@ -708,15 +718,23 @@ test("Vercel requests from the engine keep routes and prices through retries and
     }
     return fakeVercelChat([
       {
-        model: vercelFallback,
+        model: returnedModel,
         choices: [{ delta: { content: "ok" }, finish_reason: incomplete ? null : "stop" }],
       },
       {
         choices: [],
         usage: { prompt_tokens: 50, completion_tokens: 3 },
-        provider_metadata: {
-          gateway: { cost: "0", isByok: true, routing: { canonicalSlug: vercelFallback, finalProvider: "anthropic" } },
-        },
+        ...(reportsRouting
+          ? {
+              provider_metadata: {
+                gateway: {
+                  cost: "0",
+                  isByok: true,
+                  routing: { canonicalSlug: vercelFallback, finalProvider: "anthropic" },
+                },
+              },
+            }
+          : {}),
       },
     ]);
   });
@@ -801,30 +819,51 @@ test("Vercel requests from the engine keep routes and prices through retries and
       });
     expect(records.filter(({ partial }) => partial)).toHaveLength(1);
 
+    reportsRouting = false;
+    for (const [response, model] of [
+      [vercelAlias, fallback],
+      ["unlisted-provider-revision", VERCEL_UNKNOWN_MODEL],
+    ] as const) {
+      returnedModel = response;
+      setVercelModels(vercelList);
+      await expect(call({ ...f, gateway })).rejects.toMatchObject({
+        partial: { vercel: { model } },
+      });
+      const rows = await f.db.select().from(schema.usageRecords).where(eq(schema.usageRecords.model, model));
+      expect(rows).toContainEqual(expect.objectContaining({ gatewayUsage: null, partial: true, costNanoUsd: 260_000 }));
+      expect(await f.db.select().from(schema.budgetReservations)).toHaveLength(0);
+    }
+
     // A database error writing the usage row rolls back settlement, then the hold is released separately.
     await f.db.execute(sql`alter table usage_records add constraint reject_example_vercel_usage
       check (provider <> 'vercel') not valid`);
     setVercelModels(vercelList);
     incomplete = false;
     await expect(call({ ...f, gateway })).rejects.toThrow();
-    expect(calls).toHaveLength(6);
+    expect(calls).toHaveLength(8);
     expect(await f.db.select().from(schema.budgetReservations)).toHaveLength(0);
     expect(
       (await f.db.select().from(schema.agentBudgetPeriods).where(eq(schema.agentBudgetPeriods.agentId, f.agent.id)))[0],
-    ).toMatchObject({ reservedNanoUsd: 0, spentNanoUsd: 520_000 });
+    ).toMatchObject({ reservedNanoUsd: 0, spentNanoUsd: 1_040_000 });
   } finally {
     enableVercelModels(null);
     setVercelModels({}, 0);
+    await close();
   }
 });
 
-test("a Vercel workspace key leaves automatic title and summary defaults the same with a cold or warm catalog", async () => {
+test("a newer or default Vercel key keeps OpenAI titles and summaries with a cold or warm catalog", async () => {
   f = await setup({ reply: () => ({ chunks: ['{"title":"Release plan","resolved":false}'] }) });
+  await revokeCredential(f.db, f.owner.id, f.org.id, f.credential.id);
   await createCredential(f.db, f.keyWrapper, f.owner.id, f.org.id, {
+    provider: "openai",
+    label: "OpenAI",
+    apiKey: "fake-openai-key",
+  });
+  const vercel = await createCredential(f.db, f.keyWrapper, f.owner.id, f.org.id, {
     provider: "vercel",
     label: "Gateway",
     apiKey: "fake-vercel-key",
-    makeDefault: true,
   });
   const deps = { db: f.db, pubsub: f.pubsub };
   const root = await postPersonMessage(deps, f.owner.id, f.org.id, f.general.id, { body: "What is the release plan?" });
@@ -833,15 +872,19 @@ test("a Vercel workspace key leaves automatic title and summary defaults the sam
     threadId: root.id,
   });
   try {
-    for (const list of [{}, vercelList]) {
-      setVercelModels(list, Object.keys(list).length ? Date.now() : 0);
-      expect(await resolveSummaryModel(f.context, f.org.id)).toBe("claude-haiku-5-5");
-      expect(await assessThread(f.context, { orgId: f.org.id, threadRootId: root.id })).toEqual({
-        title: "Release plan",
-        resolved: false,
-      });
+    for (const explicitDefault of [false, true]) {
+      if (explicitDefault) await makeDefaultCredential(f.db, f.owner.id, f.org.id, vercel.id);
+      for (const list of [{}, vercelList]) {
+        setVercelModels(list, Object.keys(list).length ? Date.now() : 0);
+        expect(await resolveSummaryModel(f.context, f.org.id)).toBe("gpt-6-luna");
+        expect(await assessThread(f.context, { orgId: f.org.id, threadRootId: root.id })).toEqual({
+          title: "Release plan",
+          resolved: false,
+        });
+      }
     }
-    expect(f.provider.calls.map(({ request }) => request.model)).toEqual(["claude-haiku-5-5", "claude-haiku-5-5"]);
+    expect(f.provider.calls).toHaveLength(0);
+    expect(f.openaiProvider.calls.map(({ request }) => request.model)).toEqual(Array(4).fill("gpt-6-luna"));
   } finally {
     setVercelModels({}, 0);
   }

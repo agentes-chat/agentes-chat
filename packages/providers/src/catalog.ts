@@ -96,6 +96,8 @@ export interface ModelInfo {
   serverSideFallback: boolean;
   /** Takes a reasoning `effort` (OpenAI reasoning models). */
   reasoning?: boolean;
+  /** Aliases published in Vercel's model catalog, used to identify the model that answered. */
+  vercelAliases?: readonly string[];
   /** The provider's small, cheap model (summaries, reflection). */
   cheap?: boolean;
   /**

@@ -23,6 +23,8 @@ const object = (v: unknown): Raw | undefined =>
 const rows = (v: unknown, limit = 64): unknown[] => (Array.isArray(v) ? v.slice(0, limit) : []);
 const strings = (v: unknown): string[] => rows(v).filter((s): s is string => typeof s === "string");
 const slug = (v: unknown): v is string => typeof v === "string" && VERCEL_MODEL_SLUG.test(v);
+const ALIAS = /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,192}$/;
+export const VERCEL_UNKNOWN_MODEL = "vercel:unknown";
 const integer = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v);
 const MAX_MODELS = 2_000;
 const EFFORTS = ["max", "xhigh", "high", "medium", "low", "minimal", "none"];
@@ -95,12 +97,14 @@ export function parseVercelModels(body: unknown): Record<string, ModelInfo> {
     const options = rows(m.reasoning_options).map(object);
     const values = options.flatMap((option) => (option?.type === "effort" ? strings(option.values) : []));
     const efforts = EFFORTS.filter((effort) => values.includes(effort));
+    const aliases = strings(m.aliases).filter((alias) => ALIAS.test(alias));
     const images = strings(object(m.modalities)?.input).includes("image") || tags.includes("vision");
     const id = `vercel:${m.id}`;
     if (Object.hasOwn(models, id)) continue;
     models[id] = {
       provider: "vercel",
       label: m.name,
+      ...(aliases.length ? { vercelAliases: aliases } : {}),
       ...pricing,
       serverSideFallback: false,
       contextWindow: m.context_window,
@@ -128,7 +132,11 @@ export const VERCEL_PRICES_MAX_AGE_MS = 24 * LIST_TTL_MS;
 export const VERCEL_CATALOG_MAX_BYTES = 4 * 1024 * 1024;
 const ENDPOINT_MAX_BYTES = 512 * 1024;
 
-type Endpoints = { providers: string[]; at: number };
+interface ServingEndpoint {
+  provider: string;
+  aliases: string[];
+}
+type Endpoints = { endpoints: ServingEndpoint[]; at: number };
 const endpoints = new Map<string, Promise<Endpoints>>();
 
 export function enableVercelModels(fetcher: typeof fetch | null) {
@@ -195,7 +203,7 @@ function routingUnavailable() {
   return error;
 }
 
-async function servingProviders(id: string): Promise<string[]> {
+async function servingEndpoints(id: string): Promise<ServingEndpoint[]> {
   let entry = endpoints.get(id);
   if (entry && Date.now() - (await entry).at >= LIST_TTL_MS) {
     if (endpoints.get(id) === entry) endpoints.delete(id);
@@ -206,14 +214,26 @@ async function servingProviders(id: string): Promise<string[]> {
     if (!fetcher) throw routingUnavailable();
     entry = catalogJson(fetcher, `/v1/models/${id}/endpoints`, ENDPOINT_MAX_BYTES)
       .then((body) => ({
-        providers: rows(object(object(body)?.data)?.endpoints).flatMap((raw) => {
+        endpoints: rows(object(object(body)?.data)?.endpoints).flatMap((raw) => {
           const endpoint = object(raw);
-          const name = endpoint?.provider_name;
-          return typeof name === "string" &&
-            VERCEL_PROVIDER_SLUG.test(name) &&
-            (endpoint?.status === undefined || endpoint.status === 0)
-            ? [name]
-            : [];
+          const provider = endpoint?.provider_name;
+          if (
+            !endpoint ||
+            typeof provider !== "string" ||
+            !VERCEL_PROVIDER_SLUG.test(provider) ||
+            (endpoint.status !== undefined && endpoint.status !== 0)
+          )
+            return [];
+          const named = typeof endpoint.name === "string" ? endpoint.name.split(" | ", 2)[1] : undefined;
+          const aliases = [named, endpoint.model_id, endpoint.provider_model_id].filter(
+            (alias): alias is string => typeof alias === "string" && ALIAS.test(alias),
+          );
+          // Endpoint names can use the maker's namespace even when responses use the serving provider's.
+          for (const alias of [id, ...aliases]) {
+            const at = alias.indexOf("/");
+            if (at >= 0) aliases.push(`${provider}/${alias.slice(at + 1)}`);
+          }
+          return [{ provider, aliases }];
         }),
         at: Date.now(),
       }))
@@ -227,7 +247,7 @@ async function servingProviders(id: string): Promise<string[]> {
     }
     endpoints.set(id, entry);
   }
-  return (await entry).providers;
+  return (await entry).endpoints;
 }
 
 // Gateway model namespaces mostly match their maker's serving provider id. The endpoint list must confirm it either way.
@@ -255,7 +275,16 @@ export async function vercelRoutingFor(model: string, policy?: VercelRoutingPoli
   });
   const maker = primary.slice(0, primary.indexOf("/"));
   const only = rule?.only?.slice() ?? [MAKER_IDS.get(maker) ?? maker];
-  const providers = await Promise.all([primary, ...fallbacks.map(({ id }) => id.slice(7))].map(servingProviders));
+  const endpointsByModel = await Promise.all(
+    [primary, ...fallbacks.map(({ id }) => id.slice(7))].map(servingEndpoints),
+  );
+  const providers = endpointsByModel.map((endpoints) => endpoints.map(({ provider }) => provider));
+  const aliases = (info: ModelInfo, at: number) => [
+    ...(info.vercelAliases ?? []),
+    ...(endpointsByModel[at] ?? [])
+      .filter(({ provider }) => only.includes(provider))
+      .flatMap((endpoint) => endpoint.aliases),
+  ];
   if (only.some((id) => !providers.some((allowed) => allowed.includes(id))))
     throw new ProviderError(
       "The Vercel AI Gateway allowlist includes a provider that serves none of these models",
@@ -264,7 +293,10 @@ export async function vercelRoutingFor(model: string, policy?: VercelRoutingPoli
   if (providers.some((allowed) => !only.some((provider) => allowed.includes(provider))))
     throw new ProviderError("The Vercel AI Gateway allowlist must cover the primary model and every fallback", false);
   return {
-    models: [{ id: model, info }, ...fallbacks],
+    models: [
+      { id: model, info, aliases: aliases(info, 0) },
+      ...fallbacks.map((entry, index) => ({ ...entry, aliases: aliases(entry.info, index + 1) })),
+    ],
     providerOptions: {
       gateway: {
         only,
@@ -330,10 +362,16 @@ export function createVercelProvider(options: { fetch?: typeof fetch; maxRetries
           if (parsed.usage) gatewayUsage = { ...gatewayUsage, ...parsed.usage };
         },
       };
-      const servedModel = (actual?: string) =>
-        routing.models.find(({ id }) => id === `vercel:${usedModel}`)?.id ??
-        routing.models.find(({ id }) => id.slice(7) === actual || id.split("/")[1] === actual)?.id ??
-        primary.id;
+      const servedModel = () => {
+        const canonical = routing.models.find(({ id }) => id === `vercel:${usedModel}`);
+        if (canonical) return canonical.id;
+        const exact = routing.models.find(({ id }) => id.slice(7) === returnedModel);
+        if (exact) return exact.id;
+        const matches = routing.models.filter(
+          ({ id, aliases }) => returnedModel && (id.split("/")[1] === returnedModel || aliases.includes(returnedModel)),
+        );
+        return matches.length === 1 ? (matches[0]?.id ?? VERCEL_UNKNOWN_MODEL) : VERCEL_UNKNOWN_MODEL;
+      };
       const transport = { fetch: vercelFetch(options.fetch ?? fetch, apiKey), maxRetries: options.maxRetries, vercel };
       const inner = model.startsWith("anthropic/")
         ? createAnthropicProvider({ ...transport, id: "vercel", baseURL: VERCEL_API })
@@ -343,10 +381,10 @@ export function createVercelProvider(options: { fetch?: typeof fetch; maxRetries
         result = await inner.stream({ ...request, model }, { apiKey, onDelta, onNote });
       } catch (error) {
         if (error instanceof ProviderError && error.partial)
-          error.partial.vercel = { model: servedModel(returnedModel), usage: gatewayUsage };
+          error.partial.vercel = { model: servedModel(), usage: gatewayUsage };
         throw error;
       }
-      return { ...result, model: servedModel(result.model), ...(gatewayUsage ? { gatewayUsage } : {}) };
+      return { ...result, model: servedModel(), ...(gatewayUsage ? { gatewayUsage } : {}) };
     },
   };
 }

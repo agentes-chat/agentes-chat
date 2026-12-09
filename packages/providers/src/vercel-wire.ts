@@ -2,7 +2,7 @@ import type { ModelInfo } from "./catalog";
 
 export const VERCEL_API = "https://ai-gateway.vercel.sh";
 export const VERCEL_MODEL_SLUG = /^[a-z0-9][a-z0-9.-]{0,63}\/[a-z0-9][a-z0-9._:-]{0,127}$/;
-export const VERCEL_PROVIDER_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+export const VERCEL_PROVIDER_SLUG = /^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/;
 
 export const vercelModelOf = (id: string) =>
   id.startsWith("vercel:") && VERCEL_MODEL_SLUG.test(id.slice(7)) ? id.slice(7) : null;
@@ -29,6 +29,7 @@ export interface VercelRouting {
 interface VercelModel {
   id: string;
   info: ModelInfo;
+  aliases: readonly string[];
 }
 
 export interface VercelWireOptions {

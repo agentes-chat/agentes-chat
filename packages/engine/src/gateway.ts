@@ -621,8 +621,11 @@ export function createModelGateway(deps: ModelGatewayDeps) {
   ) {
     if (input.vercelRouting) {
       const models = input.vercelRouting.models;
-      const priced = models.find(({ id }) => id === input.model) ?? models[0];
-      return costNanoUsd(priced.info, input.usage, now());
+      const at = now();
+      const priced = models.find(({ id }) => id === input.model);
+      return priced
+        ? costNanoUsd(priced.info, input.usage, at)
+        : Math.max(...models.map(({ info }) => costNanoUsd(info, input.usage, at)));
     }
     const priced = isKnownModel(input.model) ? input.model : requestedModel;
     return input.reportedCost ?? costNanoUsd(priced, input.usage, now());
