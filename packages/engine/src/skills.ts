@@ -1919,6 +1919,7 @@ async function skillsWithCounts(db: Database, actorId: string, orgId: string, ot
         eq(agentSkills.enabled, true),
         isNull(schema.agents.archivedAt),
         isNull(schema.agents.deletedAt),
+        or(eq(schema.agents.scope, "workspace"), eq(schema.agents.ownerUserId, actorId)),
       ),
     )
     .orderBy(asc(schema.agents.name));
@@ -2247,7 +2248,8 @@ export async function agentMadeSkills(db: Database, actorId: string, orgId: stri
 export async function agentSkillList(db: Database, actorId: string, orgId: string, agentId: string) {
   const membership = await requirePermission(db, actorId, orgId, "read");
   const agent = await getAgent(db, orgId, agentId);
-  if (!agent) throw new NotFoundError("Agent not found");
+  if (!agent || (agent.scope === "personal" && agent.ownerUserId !== actorId))
+    throw new NotFoundError("Agent not found");
   const [all, mine] = await Promise.all([
     skillsWithCounts(db, actorId, orgId, editsAgent(agent, actorId, membership)),
     db
@@ -2280,7 +2282,8 @@ export async function setAgentSkills(
 ) {
   const membership = await requirePermission(db, actorId, orgId, "read");
   const agent = await getAgent(db, orgId, agentId);
-  if (!agent) throw new NotFoundError("Agent not found");
+  if (!agent || (agent.scope === "personal" && agent.ownerUserId !== actorId))
+    throw new NotFoundError("Agent not found");
   if (!editsAgent(agent, actorId, membership)) {
     throw new ForbiddenError("Only who can edit the agent changes its skills");
   }
