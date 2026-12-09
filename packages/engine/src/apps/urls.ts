@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { docsUrl } from "@agenteschat/i18n/docs";
+import { sha256 } from "../crypto";
 import { isPublicHostName, publicHostAddress, type ResolveHost, resolveHostDns } from "../net-guard";
 import { withoutTrailingSlashes } from "../url-text";
 
@@ -29,6 +30,25 @@ export const ACCESS_TOKEN_PREFIX = "aga_";
 export const REFRESH_TOKEN_PREFIX = "agf_";
 export const PERSONAL_TOKEN_PREFIX = "agp_";
 export const DCR_CLIENT_PREFIX = "agcl_";
+
+/**
+ * A connection made as an external agent (ADR 0281) has its own access token, refresh token and authorization code
+ * prefixes, and they are stored under a hash no other lookup computes (`appSecretHash`): a server that predates
+ * external agents (a rollback) checks a bearer's prefix (`aga_`, `agp_`, `agf_`) and looks codes and tokens up by
+ * their plain sha256, so it never takes the agent's credentials for the consenting person's.
+ */
+export const AGENT_ACCESS_TOKEN_PREFIX = "agxa_";
+export const AGENT_REFRESH_TOKEN_PREFIX = "agxf_";
+export const AGENT_CODE_PREFIX = "agxc_";
+
+/** A code or token of a connection made as an external agent. */
+export const isAgentCredential = (raw: string) =>
+  raw.startsWith(AGENT_ACCESS_TOKEN_PREFIX) ||
+  raw.startsWith(AGENT_REFRESH_TOKEN_PREFIX) ||
+  raw.startsWith(AGENT_CODE_PREFIX);
+
+/** How an authorization code or an app token is stored: its sha256, domain-separated for an agent's (ADR 0281). */
+export const appSecretHash = (raw: string) => (isAgentCredential(raw) ? sha256(`external-agent\0${raw}`) : sha256(raw));
 
 export const APP_LIMITS = {
   requestMs: 30 * 60_000,

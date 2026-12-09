@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { and, type Database, type Executor, eq, gt, inArray, isNull, ne, schema } from "@agenteschat/db";
 import { managesAgent } from "../audience";
 import { recordAudit } from "../audit";
-import { sha256 } from "../crypto";
 import { emailLocale, modeStamp, queueEmail } from "../email";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { getMembership, listMemberships } from "../organizations";
@@ -19,10 +18,14 @@ import {
 import { revokeAppGrants, revokeGrantTokens, revokeMemberApps } from "./revoke";
 import {
   ACCESS_TOKEN_PREFIX,
+  AGENT_ACCESS_TOKEN_PREFIX,
+  AGENT_CODE_PREFIX,
+  AGENT_REFRESH_TOKEN_PREFIX,
   APP_LIMITS,
   type AppAccess,
   type AppScope,
   appScopesFor,
+  appSecretHash,
   appsUrls,
   normalizeResource,
   parseScopes,
@@ -222,7 +225,8 @@ async function connectableAgent(db: Executor, userId: string, orgId: string, age
   return agent;
 }
 
-const codeOrTokenHash = (value: string) => sha256(value);
+/** Codes and tokens are kept as `appSecretHash`: an agent's own prefixes and hash (ADR 0281). */
+const codeOrTokenHash = appSecretHash;
 
 /**
  * The person's answer (`POST /api/app/authorize/{req}`): the address the browser goes to, back in the app. Allow
@@ -265,7 +269,8 @@ export async function decideConsent(
   const allowed = appScopesFor(agent && input.access === "manage" ? "write" : (input.access ?? "write"));
   const scopes = (request.scopes as AppScope[]).filter((s) => allowed.includes(s) && (!agent || s !== "manage"));
   const identity = appIdentity(client, request.redirectUri, new URL(publicUrl).hostname);
-  const code = randomBase62(43);
+  // A code for a connection as an agent has its own prefix and hash: a server without external agents can't redeem it.
+  const code = `${agent ? AGENT_CODE_PREFIX : ""}${randomBase62(43)}`;
   const result = await db.transaction(async (tx) => {
     const [used] = await tx
       .update(oauthAppRequests)
@@ -404,7 +409,7 @@ const tokenError = (error: string, description?: string, status: 400 | 401 = 400
  */
 async function mintPair(
   tx: Executor,
-  grant: { id: string; orgId: string },
+  grant: { id: string; orgId: string; agentId: string | null },
   options: {
     familyId?: string;
     parentId?: string | null;
@@ -413,8 +418,9 @@ async function mintPair(
     scopes: string[];
   },
 ) {
-  const access = `${ACCESS_TOKEN_PREFIX}${randomBase62(43)}`;
-  const refresh = `${REFRESH_TOKEN_PREFIX}${randomBase62(43)}`;
+  // A connection as an external agent gets the agent's prefixes (ADR 0281), never a person's `aga_`/`agf_`.
+  const access = `${grant.agentId ? AGENT_ACCESS_TOKEN_PREFIX : ACCESS_TOKEN_PREFIX}${randomBase62(43)}`;
+  const refresh = `${grant.agentId ? AGENT_REFRESH_TOKEN_PREFIX : REFRESH_TOKEN_PREFIX}${randomBase62(43)}`;
   const familyId = options.familyId ?? Bun.randomUUIDv7();
   const now = Date.now();
   const family = { scopes: options.scopes, accessSeconds: Math.round(options.accessMs / 1000) };
@@ -552,7 +558,8 @@ export async function exchangeCode(deps: OauthDeps, form: Record<string, string 
 export async function refreshTokens(deps: OauthDeps, form: Record<string, string | undefined>): Promise<TokenResult> {
   const { db } = deps;
   const raw = form.refresh_token ?? "";
-  if (!raw.startsWith(REFRESH_TOKEN_PREFIX) || !form.client_id)
+  const agentToken = raw.startsWith(AGENT_REFRESH_TOKEN_PREFIX);
+  if ((!raw.startsWith(REFRESH_TOKEN_PREFIX) && !agentToken) || !form.client_id)
     return tokenError("invalid_request", "refresh_token and client_id are required");
   const [row] = await db
     .select({ token: appTokens, grant: appGrants })
@@ -561,6 +568,8 @@ export async function refreshTokens(deps: OauthDeps, form: Record<string, string
     .where(and(eq(appTokens.tokenHash, codeOrTokenHash(raw)), eq(appTokens.kind, "refresh")));
   if (!row) return tokenError("invalid_grant", "Unknown refresh token");
   const { token, grant } = row;
+  // An agent's refresh token refreshes only a connection as an agent, a person's only a person's.
+  if (agentToken !== (grant.agentId !== null)) return tokenError("invalid_grant", "Unknown refresh token");
   if (grant.clientId !== form.client_id) return tokenError("invalid_grant", "The token was issued to another client");
   // Revoked with its family, or a sibling that lost a concurrent refresh (below): nothing left to end.
   if (token.revokedAt) return tokenError("invalid_grant", "The token was revoked");
