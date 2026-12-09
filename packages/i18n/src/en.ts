@@ -2543,6 +2543,7 @@ export const en = {
     },
   },
   noticePrefs: {
+    mentionsAndRequestsOnly: "Only mentions and requests",
     whereTitle: "Where they arrive",
     whatTitle: "What notifies you",
     browser: "This browser",

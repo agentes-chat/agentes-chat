@@ -2458,6 +2458,7 @@
     }
   },
   "noticePrefs": {
+    "mentionsAndRequestsOnly": "Только упоминания и запросы",
     "whereTitle": "Куда приходят",
     "whatTitle": "О чём уведомлять",
     "browser": "Этот браузер",

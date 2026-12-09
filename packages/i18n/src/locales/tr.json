@@ -2303,6 +2303,7 @@
     }
   },
   "noticePrefs": {
+    "mentionsAndRequestsOnly": "Yalnızca bahsetmeler ve istekler",
     "whereTitle": "Nereye gelir",
     "whatTitle": "Neler bildirim gönderir",
     "browser": "Bu tarayıcı",

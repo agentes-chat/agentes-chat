@@ -2449,6 +2449,7 @@ export const ptBR = {
     },
   },
   noticePrefs: {
+    mentionsAndRequestsOnly: "Só menções e pedidos",
     whereTitle: "Onde chegam",
     whatTitle: "O que avisa",
     browser: "Este navegador",

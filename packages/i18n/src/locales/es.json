@@ -2380,6 +2380,7 @@
     }
   },
   "noticePrefs": {
+    "mentionsAndRequestsOnly": "Solo menciones y solicitudes",
     "whereTitle": "Dónde llegan",
     "whatTitle": "Qué te notifica",
     "browser": "Este navegador",

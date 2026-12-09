@@ -2228,6 +2228,7 @@
     }
   },
   "noticePrefs": {
+    "mentionsAndRequestsOnly": "Hanya sebutan dan permintaan",
     "whereTitle": "Ke mana notifikasi dikirim",
     "whatTitle": "Apa yang memberimu notifikasi",
     "browser": "Browser ini",

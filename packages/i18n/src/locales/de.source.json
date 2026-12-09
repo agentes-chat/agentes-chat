@@ -5707,6 +5707,9 @@
   "rightHandApprovals.card.undoSettings": {
     "value": "Undo puts the settings back. It lasts until {{until}}."
   },
+  "noticePrefs.mentionsAndRequestsOnly": {
+    "value": "Only mentions and requests"
+  },
   "noticePrefs.whereTitle": {
     "value": "Where they arrive"
   },

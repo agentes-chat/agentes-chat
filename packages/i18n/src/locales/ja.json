@@ -2228,6 +2228,7 @@
     }
   },
   "noticePrefs": {
+    "mentionsAndRequestsOnly": "メンションと依頼のみ",
     "whereTitle": "届く場所",
     "whatTitle": "通知する内容",
     "browser": "このブラウザ",

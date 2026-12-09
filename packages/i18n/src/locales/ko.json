@@ -2228,6 +2228,7 @@
     }
   },
   "noticePrefs": {
+    "mentionsAndRequestsOnly": "멘션과 요청만",
     "whereTitle": "받을 곳",
     "whatTitle": "알림 받을 항목",
     "browser": "이 브라우저",
