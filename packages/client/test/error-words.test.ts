@@ -529,6 +529,8 @@ const PLAIN_LINE = new Set([
   "account.invalid_plan",
   // "Quem usa" offers only Todos and Só eu: another value is a client fault.
   "account.invalid_serves",
+  // The credits switch shows only on a ChatGPT plan: another account is a client fault.
+  "account.no_credits",
   // An order's place comes from a drag or Move up and Move down, never typed: a bad one is a client fault.
   "account.invalid_order",
   // A permission comes from its select (Só você … Todos, the roles and people offered): another value is a client fault.
