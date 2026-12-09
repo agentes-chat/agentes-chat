@@ -7,6 +7,7 @@ import {
   drainOutbox,
   listSurfaceDeliveries,
   mintLinkCode,
+  openSurfaceView,
   postFromSurface,
   SURFACE_PLAN_JOB,
   setBillingHold,
@@ -87,6 +88,10 @@ test("on a billing hold each message from the chat gets its card, in the person'
   const [again] = await listed(true);
   expect(again).toMatchObject({ planHold: true, views: [{ kind: "plan" }] });
   expect(again?.views[0]?.url).not.toBe(card?.views[0]?.url);
+  // It moves money, so it opens once: a forwarded link never opens a second page.
+  const token = (card?.views[0]?.url ?? "").split("#t=")[1] ?? "";
+  await openSurfaceView(f.db, token);
+  await expect(openSurfaceView(f.db, token)).rejects.toMatchObject({ code: "view.opened" });
 
   // A member who may not pay is told who can, and gets no plan view.
   const member = await addMember(f.db, f.org.id, "member", "Bruno");

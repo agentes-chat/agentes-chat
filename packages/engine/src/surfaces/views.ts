@@ -29,8 +29,10 @@ import { surfaceReaderOfRun } from "./deliveries";
  * database), asked with `offer_connect_ai` and `offer_connect_app` on a surface turn (`surfaceConnectView`), and
  * `approval`, one waiting request decided on the page (`approvalViewLinks`). A link is minted when the reply's
  * delivery is listed, for the linked person alone, and its token is the proof: no sign-in. The page trades the token
- * once for a session it keeps in its tab, and every request of that session checks again the link, the membership and
- * what the person may see.
+ * for a session it keeps in its tab, and every request of that session checks again the link, the membership and what
+ * the person may see. A link to something that only shows (a board, a task) opens again until it ends; any other kind
+ * (a screen, whose page can take control, a plan, which moves money, a secret, which takes one, and a page that
+ * connects an account or decides an approval) opens once, within minutes (`VIEW_LINK_MS`).
  *
  * ponytail: the link, its opened mark and the session are rows of `verifications`, like link codes. A table of their
  * own when views need listing, or closing from somewhere else.
@@ -58,24 +60,42 @@ const VIEW_TOOLS = [SEND_VIEW_LINK_TOOL, "offer_connect_ai", "offer_connect_app"
 /** The views the right hand may ask for. Never `plan`: only a billing hold makes one. */
 const ASKED_VIEW_KINDS = ["screen", "board", "task", "secret"] as const satisfies readonly SurfaceViewKind[];
 
-/** How long a link waits for its first open. A chat keeps a sent button forever: the short wait makes an old one safe. */
+const HOUR_MS = 60 * 60_000;
+/**
+ * The kinds whose link opens again and again, as long as each lasts from when it is sent, and its pages with it. A
+ * kind not here opens once, within `VIEW_FIRST_OPEN_MS`, and its page then stays `VIEW_OPEN_MS`: so must any kind that
+ * moves money (a plan), reveals or takes a secret, decides an approval, connects an account or takes control of a
+ * computer (a screen), since a chat keeps a sent button forever and a forwarded one opens for whoever has it.
+ */
+export const VIEW_LINK_MS: Partial<Record<SurfaceViewKind, number>> = {
+  board: 48 * HOUR_MS,
+  task: 48 * HOUR_MS,
+};
+/** How long a link of a kind that opens once waits for that open. */
 export const VIEW_FIRST_OPEN_MS = 10 * 60_000;
-/** How long the page stays usable once opened. */
-export const VIEW_OPEN_MS: Record<SurfaceViewKind, number> = {
-  board: 60 * 60_000,
-  task: 60 * 60_000,
-  screen: 30 * 60_000,
-  plan: 30 * 60_000,
-  secret: 10 * 60_000,
-  // A plan's sign-in goes to the provider's page and back.
-  connect_ai: 30 * 60_000,
+/** How long the page of a link that opens once stays usable. */
+export const VIEW_OPEN_MS = 30 * 60_000;
+/** A secret's page, which only takes one value, stays usable this long instead. */
+export const SECRET_VIEW_OPEN_MS = 10 * 60_000;
+/**
+ * Kinds whose page stays usable a different time than `VIEW_OPEN_MS`. A plan's sign-in (`connect_ai`) goes to the
+ * provider's page and back, so it keeps the whole `VIEW_OPEN_MS`.
+ */
+const VIEW_OPEN_MS_OF: Partial<Record<SurfaceViewKind, number>> = {
+  secret: SECRET_VIEW_OPEN_MS,
   connect: 15 * 60_000,
   approval: 15 * 60_000,
 };
+const viewOpenMs = (kind: SurfaceViewKind) => VIEW_OPEN_MS_OF[kind] ?? VIEW_OPEN_MS;
 /** Taking control on a screen's page closes it this long after, at the latest. */
 export const VIEW_CONTROL_MS = 15 * 60_000;
 /** Links one reply carries at most. */
 export const VIEWS_PER_REPLY = 3;
+/**
+ * Pages one link that opens again keeps open at once: an open past it ends that link's oldest page, so whoever taps
+ * now gets in and a link that leaked grows no more than this many sessions. Its last opens are kept as many.
+ */
+export const VIEW_SESSIONS_PER_LINK = 20;
 
 const linkId = (token: string) => `surface-view:${sha256(token)}`;
 const openedId = (token: string) => `surface-view-opened:${sha256(token)}`;
@@ -84,7 +104,7 @@ const sessionId = (secret: string) => `surface-view-session:${sha256(secret)}`;
 /** What a link opens, for whom: kept on the tool's step, on the link and on the session. */
 interface ViewGrant {
   kind: SurfaceViewKind;
-  /** The agent whose screen it is, the task, or the workspace for its board. */
+  /** The agent whose screen it is, the task, or the workspace for its board or its plan. */
   targetId: string;
   userId: string;
   linkId: string;
@@ -134,6 +154,15 @@ export interface SecretDraft {
   scope: VaultScope;
   /** The agents that may use it. */
   agentIds: string[];
+}
+
+/**
+ * A link row of a kind that opens again: its grant, its last opens (`VIEW_SESSIONS_PER_LINK` of them, oldest first,
+ * each with the session row it made) and how many there were in all.
+ */
+interface ViewLinkRecord extends ViewGrant {
+  opened?: { at: string; session: string }[];
+  opens?: number;
 }
 
 export interface SurfaceViewSession extends ViewGrant {
@@ -323,9 +352,12 @@ async function requestView(input: Record<string, unknown>, ctx: ToolContext): Pr
         : "They can't open this from there right now. Say so in one line.",
     );
   }
-  const minutes = VIEW_OPEN_MS[kind] / 60_000;
+  const reuse = VIEW_LINK_MS[kind];
+  const lasts = reuse
+    ? `It opens as often as they like for ${reuse / HOUR_MS} hours.`
+    : `It opens once, within ${VIEW_FIRST_OPEN_MS / 60_000} minutes, and the page then stays open ${VIEW_OPEN_MS / 60_000} minutes.`;
   return {
-    content: `A link to ${viewTitle("en", subject)} goes with your reply on ${surface.name}, as a button that opens the page for them alone. It works once, for ${VIEW_FIRST_OPEN_MS / 60_000} minutes, and the page then stays open ${minutes} minutes. Say in one line what it opens. Never write a link yourself.`,
+    content: `A link to ${viewTitle("en", subject)} goes with your reply on ${surface.name}, as a button that opens the page as them for whoever has it, so they should keep it to themselves. ${lasts} Say in one line what it opens and how long it works. Never write a link yourself.`,
     data: { surfaceView: grant },
   };
 }
@@ -384,7 +416,7 @@ async function requestSecretView(
     ? " They can't manage the team's credentials, so it is saved as theirs alone: say so in a few words."
     : "";
   return {
-    content: `A button to type ${draft.title} goes with your reply on ${surface.name}. It opens a page for them alone, once, for ${VIEW_OPEN_MS.secret / 60_000} minutes. The value goes straight into the Vault and never reaches you or this chat. A line here says when it is saved.${fallback} Say in one line what to tap, and never ask for the value in the chat.`,
+    content: `A button to type ${draft.title} goes with your reply on ${surface.name}. It opens a page for them alone, once, for ${SECRET_VIEW_OPEN_MS / 60_000} minutes. The value goes straight into the Vault and never reaches you or this chat. A line here says when it is saved.${fallback} Say in one line what to tap, and never ask for the value in the chat.`,
     data: { surfaceView: grant },
   };
 }
@@ -426,7 +458,7 @@ export async function surfaceConnectView(
         ? "they type the database's connection string"
         : `they sign in to ${view.app.label}`;
   return {
-    content: `A button goes with your reply on ${surface.name}: it opens a page of ours for them alone, once, for ${VIEW_OPEN_MS[view.kind] / 60_000} minutes, where ${what}. Nothing typed there passes through you or this chat, and a line here says when it is connected. Say in one line what to tap. Never ask for a key, password or code in the chat.`,
+    content: `A button goes with your reply on ${surface.name}: it opens a page of ours for them alone, once, for ${viewOpenMs(view.kind) / 60_000} minutes, where ${what}. Nothing typed there passes through you or this chat, and a line here says when it is connected. Say in one line what to tap. Never ask for a key, password or code in the chat.`,
     data: { surfaceView: grant },
   };
 }
@@ -439,7 +471,7 @@ export function createSurfaceViewToolSource(): ToolSource {
   const tool: ToolDefinition = {
     name: SEND_VIEW_LINK_TOOL,
     description:
-      "Send the person a link that opens one page of ours inside the outside chat they are reading you on, with no sign-in: an agent's live screen (where they may also take control of it), the board of the workspace's tasks, or one task. Use it when they ask to see, watch or open any of these, or to take control of an agent's computer. With view secret it opens a field where they type a password or key that goes straight into the Vault, never through the chat: use it whenever they want to save one, or a task needs one. The link goes with your next reply as a button, works once and only for them, and closes by itself. Only for a conversation they read on the outside chat: in the app it sends nothing.",
+      "Send the person a link that opens one page of ours inside the outside chat they are reading you on, with no sign-in: an agent's live screen (where they may also take control of it), the board of the workspace's tasks, or one task. Use it when they ask to see, watch or open any of these, or to take control of an agent's computer. With view secret it opens a field where they type a password or key that goes straight into the Vault, never through the chat: use it whenever they want to save one, or a task needs one. The link goes with your next reply as a button, opens as them for whoever has it, and stops by itself: a board or a task after 2 days, a screen or a secret after one open within 10 minutes. Only for a conversation they read on the outside chat: in the app it sends nothing.",
     scope: "",
     inputSchema: {
       type: "object",
@@ -554,8 +586,8 @@ export interface SurfaceViewLink {
 
 /**
  * The links a reply's delivery carries, minted now: one per view its run asked for, for the link the delivery goes
- * out on and that person alone, while they may still see it. Each listing mints new ones, so a link starts its
- * `VIEW_FIRST_OPEN_MS` as the service gets it. The token is shown here once and kept only hashed.
+ * out on and that person alone, while they may still see it. Each listing mints new ones, so a link's time starts as
+ * the service gets it. The token is shown here once and kept only hashed.
  */
 export async function viewLinksOf(
   db: Database,
@@ -592,7 +624,7 @@ async function mint(db: Database, grant: ViewGrant, title: string): Promise<Surf
     id: Bun.randomUUIDv7(),
     identifier: linkId(token),
     value: JSON.stringify(grant),
-    expiresAt: new Date(Date.now() + VIEW_FIRST_OPEN_MS),
+    expiresAt: new Date(Date.now() + (VIEW_LINK_MS[grant.kind] ?? VIEW_FIRST_OPEN_MS)),
   });
   // After the `#`: a browser sends no fragment to a server, so the token stays out of every request and log.
   return { kind: grant.kind, title, url: publicPageLink(`/v#t=${token}`) };
@@ -757,9 +789,11 @@ async function infoOf(db: Database, session: SurfaceViewSession): Promise<Surfac
 }
 
 /**
- * The page trades its link's token for a session, once: the secret it then sends with every request, kept only
- * hashed. `view.opened` for a link already traded (while its page could still be open), `view.gone` for one that ran
- * out, never existed, or whose person lost what it shows.
+ * The page trades its link's token for a session: the secret it then sends with every request, kept only hashed. A
+ * link of a `VIEW_LINK_MS` kind trades again until it ends, each session ending with it or when the link's
+ * `VIEW_SESSIONS_PER_LINK` later opens push it out, and each open is kept on the link's row. Any other link trades once:
+ * `view.opened` after (while its page could still be open). `view.gone` for one that ran out, never existed, or whose
+ * person lost what it shows.
  */
 export async function openSurfaceView(
   db: Database,
@@ -767,17 +801,37 @@ export async function openSurfaceView(
 ): Promise<{ session: string; view: SurfaceViewInfo }> {
   const at = new Date();
   const secret = randomToken(32);
+  const live = and(eq(verifications.identifier, linkId(token)), gt(verifications.expiresAt, at));
   const opened = await db.transaction(async (tx) => {
+    // Locked: two opens at once each keep their session in the link's list, and the cap counts both.
     const [row] = await tx
-      .delete(verifications)
-      .where(and(eq(verifications.identifier, linkId(token)), gt(verifications.expiresAt, at)))
-      .returning({ value: verifications.value });
-    const grant = storedGrant(row?.value);
-    if (!grant) return null;
-    const expiresAt = new Date(at.getTime() + VIEW_OPEN_MS[grant.kind]);
+      .select({ id: verifications.id, value: verifications.value, expiresAt: verifications.expiresAt })
+      .from(verifications)
+      .where(live)
+      .for("update");
+    const stored = storedGrant(row?.value) as ViewLinkRecord | null;
+    if (!row || !stored) return null;
+    const { opened: earlier = [], opens = 0, ...grant } = stored;
+    const session = { id: Bun.randomUUIDv7(), identifier: sessionId(secret), value: JSON.stringify(grant) };
+    if (VIEW_LINK_MS[grant.kind]) {
+      const last = [...earlier, { at: at.toISOString(), session: session.id }];
+      const ended = last.splice(0, Math.max(0, last.length - VIEW_SESSIONS_PER_LINK)).map((o) => o.session);
+      if (ended.length > 0) await tx.delete(verifications).where(inArray(verifications.id, ended));
+      await tx.insert(verifications).values({ ...session, expiresAt: row.expiresAt });
+      const record: ViewLinkRecord = { ...grant, opened: last, opens: opens + 1 };
+      await tx
+        .update(verifications)
+        .set({ value: JSON.stringify(record), updatedAt: at })
+        .where(eq(verifications.id, row.id));
+      return { grant, expiresAt: row.expiresAt };
+    }
+    // Spent by whichever open deletes it first.
+    const [spent] = await tx.delete(verifications).where(live).returning({ id: verifications.id });
+    if (!spent) return null;
+    const expiresAt = new Date(at.getTime() + viewOpenMs(grant.kind));
     await tx.insert(verifications).values([
       { id: Bun.randomUUIDv7(), identifier: openedId(token), value: "1", expiresAt },
-      { id: Bun.randomUUIDv7(), identifier: sessionId(secret), value: JSON.stringify(grant), expiresAt },
+      { ...session, expiresAt },
     ]);
     return { grant, expiresAt };
   });

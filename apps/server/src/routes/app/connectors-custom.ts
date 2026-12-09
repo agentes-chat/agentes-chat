@@ -173,8 +173,8 @@ const ReconnectId = z.uuid().optional().openapi({
     "Reconectar: the account whose sign-in or key this replaces (same address; its name, tools and grants stay). Without it a new account comes in.",
 });
 
-/** What connecting a server, or any connector, takes on this server: the same for every route that connects one. */
-export function customConnectorDeps(deps: AppDeps): CustomDeps {
+/** What connecting a server, or any connector, takes on this server: the same for every route and MCP tool that connects one. */
+export function customDepsOf(deps: AppDeps): CustomDeps {
   const { db, config, adapters } = deps;
   const composio = composioConnectorsOf(adapters.mail);
   return {
@@ -218,7 +218,7 @@ export function customConnectorRoutes(deps: AppDeps) {
   app.use("/organizations/*", requireSession(deps.auth));
   app.use("/connector-icons/*", requireSession(deps.auth));
   const composio = composioConnectorsOf(adapters.mail);
-  const custom = customConnectorDeps(deps);
+  const custom = customDepsOf(deps);
 
   // A server's icon, for the org's members.
   app.get("/connector-icons/:orgId/:connectionId/:file", async (c) =>

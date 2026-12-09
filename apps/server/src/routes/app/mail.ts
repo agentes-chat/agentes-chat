@@ -113,15 +113,6 @@ const AccountParams = OrgParams.extend({ accountId: z.uuid() });
 /** Composio's return needs no session. Per address, far above a person connecting mailboxes. */
 const CALLBACK_PER_IP = { limit: 30, windowMs: 10 * 60_000 };
 
-/** What connecting and reading a mailbox takes on this server. */
-export const mailDepsOf = (deps: AppDeps): MailDeps => ({
-  db: deps.db,
-  keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
-  mail: deps.adapters.mail,
-  publicUrl: deps.config.PUBLIC_URL,
-  resolveHost: deps.extras?.resolveHost,
-});
-
 /**
  * People's mailboxes for agents (ADR 0038): the org connects Gmail/Outlook
  * (Composio) or any IMAP mailbox once; each agent gets a level and a policy
@@ -440,4 +431,15 @@ export function mailRoutes(deps: AppDeps, log: Logger) {
   );
 
   return app;
+}
+
+/** What connecting and changing mailboxes needs from the server: its routes' and the MCP tools' (`connect`). */
+export function mailDepsOf(deps: AppDeps): MailDeps {
+  return {
+    db: deps.db,
+    keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
+    mail: deps.adapters.mail,
+    publicUrl: deps.config.PUBLIC_URL,
+    resolveHost: deps.extras?.resolveHost,
+  };
 }

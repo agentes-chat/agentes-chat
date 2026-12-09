@@ -704,6 +704,7 @@
       "plugins.settings.title"
     ],
     "fr": [
+      "aiHub.detail.agents",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
       "devices.threads",
@@ -1828,7 +1829,8 @@
       "plugins.settings.computerLabel",
       "plugins.settings.versionLabel",
       "codeSessions.summary.offline",
-      "codeSessions.tabs.screenshot"
+      "codeSessions.tabs.screenshot",
+      "live.conversation.what.element"
     ],
     "it": [
       "artifacts.versionShort",
@@ -2276,6 +2278,7 @@
       "codeSessions.tabs.screenshot"
     ],
     "nl": [
+      "aiHub.detail.agents",
       "artifacts.versionShort",
       "artifacts.sentIn",
       "surface.approval.branch",
@@ -3004,7 +3007,8 @@
       "plugins.agentLabel",
       "plugins.settings.computerLabel",
       "codeSessions.summary.offline",
-      "codeSessions.tabs.screenshot"
+      "codeSessions.tabs.screenshot",
+      "live.conversation.what.element"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -4575,7 +4579,8 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.agentLabel",
-      "codeSessions.summary.offline"
+      "codeSessions.summary.offline",
+      "live.conversation.what.element"
     ],
     "ru": [
       "artifacts.versionShort",

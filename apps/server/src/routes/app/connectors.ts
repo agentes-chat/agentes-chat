@@ -45,7 +45,7 @@ import { sessionUser } from "../../auth";
 import { isExpectedError } from "../../http/errors";
 import { trustedLoopbackOrigin } from "../../http/native-hosts";
 import { githubAccess } from "../github-app";
-import { afterOAuthConnected, customConnectorDeps, OthersQuery, Outcome, Personal } from "./connectors-custom";
+import { afterOAuthConnected, customDepsOf, OthersQuery, Outcome, Personal } from "./connectors-custom";
 import {
   type AppDeps,
   body,
@@ -161,6 +161,31 @@ const CatalogEntry = z
   .openapi("Connector");
 
 const Grant = z.object({ connectionId: z.uuid().nullable(), scope: z.string() }).openapi("ScopeGrant");
+
+/**
+ * Removes a connection (`DELETE …/connectors/{id}`, and the MCP's `connect` disconnect): who may remove it is checked
+ * before anything is undone at GitHub, then its token is revoked at the provider where it can be.
+ */
+export async function disconnectConnection(
+  deps: AppDeps,
+  connectorDeps: ConnectorDeps,
+  userId: string,
+  orgId: string,
+  connectionId: string,
+) {
+  const { db } = deps;
+  await connectionFor(db, userId, orgId, connectionId, "remove");
+  const rows = await listConnections(db, userId, orgId, { others: true });
+  const github = githubAccess(deps);
+  const githubApp = github.app;
+  if (githubApp && rows.find((r) => r.id === connectionId)?.authType === GITHUB_APP_AUTH) {
+    for (const i of await listGitHubAppInstallations(db, userId, orgId)) {
+      await uninstallInstallation(githubApp, github.http, i.installationId);
+    }
+  }
+  await revokeAtProvider(connectorDeps, orgId, connectionId).catch(() => false);
+  await revokeConnection(db, userId, orgId, connectionId, connectorDeps.composio);
+}
 
 /**
  * Connectors in two layers (ADR 0016): the organization connects an MCP server once
@@ -326,19 +351,7 @@ export function connectorRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, connectionId } = c.req.valid("param");
-      const userId = c.get("user").id;
-      // Who may remove it, before anything is undone at GitHub.
-      await connectionFor(db, userId, orgId, connectionId, "remove");
-      const rows = await listConnections(db, userId, orgId, { others: true });
-      const github = githubAccess(deps);
-      const githubApp = github.app;
-      if (githubApp && rows.find((r) => r.id === connectionId)?.authType === GITHUB_APP_AUTH) {
-        for (const i of await listGitHubAppInstallations(db, userId, orgId)) {
-          await uninstallInstallation(githubApp, github.http, i.installationId);
-        }
-      }
-      await revokeAtProvider(connectorDeps, orgId, connectionId).catch(() => false);
-      await revokeConnection(db, c.get("user").id, orgId, connectionId, composio);
+      await disconnectConnection(deps, connectorDeps, c.get("user").id, orgId, connectionId);
       return c.body(null, 204);
     },
   );
@@ -562,7 +575,7 @@ export function connectorRoutes(deps: AppDeps) {
 
   /** A server connected by address: its tools are read; a one-click one gets our classification right away. */
   async function afterConnected(connection: Awaited<ReturnType<typeof completeOAuth>>["connection"], userId: string) {
-    await afterOAuthConnected(customConnectorDeps(deps), connection, userId);
+    await afterOAuthConnected(customDepsOf(deps), connection, userId);
   }
 
   // ── Agent permissions (layer 2) ───────────────────────────────────────────

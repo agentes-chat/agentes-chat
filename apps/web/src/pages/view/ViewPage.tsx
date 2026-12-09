@@ -1,5 +1,5 @@
 import { type ApiClient, ApiError } from "@agenteschat/client";
-import { formatTime } from "@agenteschat/client/lib/format";
+import { upcomingAt } from "@agenteschat/client/lib/format";
 import { type SurfaceView, type ViewEnd, viewApiOf, viewEnd } from "@agenteschat/client/lib/surface-view";
 import { Button } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,7 +23,7 @@ import "./view.css";
 
 /**
  * The tab's own storage: it lasts as long as the chat app's browser keeps the page, and no other tab reads it. Holds
- * `<session>.<token>`: the token is spent, and says which link the session came from.
+ * `<session>.<token>`: the session, and the link it came from.
  */
 const KEPT = "agentes.view";
 const kept = () => {
@@ -43,27 +43,27 @@ const keep = (session: string, token: string) => {
 };
 
 /**
- * The page's session: a link's token traded for one, once, or the one this tab already holds (a reload, or the same
- * link tapped again in the tab that opened it).
+ * The page's session: the one this tab already holds for the same link while it stands (a reload, or the link tapped
+ * again in the tab that opened it), or else the link's token traded for a new one.
  */
 async function openPage(
   views: ApiClient["views"],
   token: string | null,
 ): Promise<{ session: string; view: SurfaceView }> {
   const held = kept();
-  const resume = async (session: string) => ({ session, view: await views.me(session) });
-  if (!token) {
-    if (!held) throw new ApiError(404, "view.gone", "");
-    return resume(held.session);
+  if (held && (!token || held.token === token)) {
+    // Only a session that ended lets the link trade again: any other failure (no network) is said as it is, since a
+    // link that opens once would answer "already opened".
+    const view = await views.me(held.session).catch((error: unknown) => {
+      if (!token || !(error instanceof ApiError && error.code === "view.gone")) throw error;
+      return null;
+    });
+    if (view) return { session: held.session, view };
   }
-  try {
-    const opened = await views.open(token);
-    keep(opened.session, token);
-    return opened;
-  } catch (error) {
-    if (held?.token === token && viewEnd(error, false) === "opened") return resume(held.session);
-    throw error;
-  }
+  if (!token) throw new ApiError(404, "view.gone", "");
+  const opened = await views.open(token);
+  keep(opened.session, token);
+  return opened;
 }
 
 /** The `/v` route's page, its task from the address, and `paid` when the billing service sent the person back. */
@@ -74,8 +74,8 @@ export function ViewRoutePage() {
 
 /**
  * A page of ours opened from a link in the outside chat (ADR 0187 §12), in the chat app's own browser: one view, a
- * slim bar that says whose it is and when it closes, and nothing that leads anywhere else. No sign-in: the link's
- * token, read from after the `#` and taken out of the address at once, is traded for the session this tab keeps.
+ * slim bar that says whose it is and until when it works, and nothing that leads anywhere else. No sign-in: the
+ * link's token, read from after the `#` and taken out of the address at once, is traded for the session this tab keeps.
  */
 export function ViewPage({ task, paid = false }: { task?: string; paid?: boolean }) {
   const { t, i18n } = useTranslation();
@@ -153,7 +153,7 @@ export function ViewPage({ task, paid = false }: { task?: string; paid?: boolean
   );
 }
 
-/** The slim bar: the view's name, then whose workspace it is and when the page closes. */
+/** The slim bar: the view's name, then whose workspace it is and until when the page works. */
 function ViewBar({ view }: { view: SurfaceView }) {
   const { t, i18n } = useTranslation();
   return (
@@ -162,7 +162,7 @@ function ViewBar({ view }: { view: SurfaceView }) {
       <p className="sv-bar__sub">
         <span>{view.orgName}</span>
         <span className="sv-bar__closes tabular">
-          {t("surface.view.closes", { time: formatTime(i18n.language, view.expiresAt) })}
+          {t("surface.view.closes", { when: upcomingAt(t, i18n.language, view.expiresAt) })}
         </span>
       </p>
     </header>

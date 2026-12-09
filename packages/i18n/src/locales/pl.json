@@ -1330,7 +1330,7 @@
       "fileLabel": "Pliki do importu",
       "folderLabel": "Folder do importu",
       "paste": "Albo wklej link do GitHub lub odpowiedź drugiej aplikacji",
-      "pastePlaceholder": "https://github.com/… lub JSON z odpowiedzi",
+      "pastePlaceholder": "https://github.com/… lub JSON",
       "readPasted": "Wczytaj",
       "privacy": "Odczytywane w twojej przeglądarce. Pliki z kluczami i danymi logowania nigdy nie są otwierane.",
       "privacyLabel": "Prywatność",
@@ -2895,11 +2895,11 @@
         "approval": "Zatwierdź lub odrzuć: {{title}}",
         "approvalSealed": "Zatwierdź lub odrzuć prośbę"
       },
-      "closes": "Zamknie się o {{time}}",
+      "closes": "Działa do: {{when}}",
       "opening": "Otwieranie strony",
       "gone": {
         "title": "Ten link wygasł",
-        "lead": "Link otwiera się raz, w ciągu 10 minut. Poproś o nowy na czacie."
+        "lead": "Linki do zadań działają 2 dni, a linki do ekranu 10 minut. Poproś o nowy na czacie."
       },
       "opened": {
         "title": "Ten link został już otwarty",
@@ -3638,7 +3638,19 @@
       "passed": "Brak odpowiedzi",
       "reacted": "Dodano reakcję"
     },
-    "failedShort": "Nie udało się odpowiedzieć",
+    "failedWho": "{{agent}} nie mógł odpowiedzieć",
+    "failedWhy": "{{agent}} nie mógł odpowiedzieć:",
+    "refusedWhy": "{{agent}} nie odpowiedział:",
+    "why": {
+      "provider_model_unavailable": "model niedostępny w {{provider}}",
+      "model_unlisted": "OpenRouter nie oferuje już {{model}}",
+      "empty_reply": "AI skończyła bez napisania odpowiedzi",
+      "empty_reply_limit": "AI osiągnęła limit wyjścia przed odpowiedzią",
+      "account_missing": "wybranego konta nie ma już na komputerze",
+      "provider_no_credit": "brak środków w {{provider}}",
+      "provider_invalid_key": "klucz odrzucony przez {{provider}}",
+      "credential_unreadable": "zapisanego klucza nie da się otworzyć"
+    },
     "popoverTitle": "Agenci",
     "sentToday": "Wysłano dziś o {{time}}",
     "sentYesterday": "Wysłano wczoraj o {{time}}",
@@ -3935,8 +3947,12 @@
     },
     "open": {
       "open": "Otwórz",
-      "web": "Otwórz w witrynie",
-      "notAllowed": "Nie masz dostępu do tego ekranu"
+      "notAllowed": "Nie masz dostępu do tego ekranu",
+      "screen": "Otwórz „{{screen}}”",
+      "screenWeb": "Otwórz „{{screen}}” w witrynie",
+      "agent": "Otwórz stronę agenta {{name}}",
+      "channel": "Otwórz #{{channel}}",
+      "suggests": "{{agent}} proponuje otwarcie tego ekranu."
     },
     "action": {
       "title": "Zmiana w przestrzeni roboczej",
@@ -6233,6 +6249,7 @@
     "outcomeRefusedByYouCovering": "Odrzucone przez ciebie w zastępstwie: {{for}}",
     "outcomeApprovedCoveringYou": "Zatwierdził(a) {{name}} w twoim zastępstwie",
     "outcomeRefusedCoveringYou": "Odrzucił(a) {{name}} w twoim zastępstwie",
+    "outcomeViaApp": "{{outcome}} przez {{app}}",
     "refusedByYou": "Odrzucone przez ciebie · {{when}}",
     "expiresIn": "Wygasa za {{time}}",
     "expired": "Wygasło",
@@ -6289,6 +6306,7 @@
         "send": "Wysłać wiadomość na zewnątrz",
         "draft": "Zapisać wersję roboczą"
       },
+      "deleteNamed": "Usuń {{target}}",
       "vault_make_password": "Utwórz hasło",
       "pg_query": "Odpytaj {{target}}",
       "request_approval": {
@@ -8010,6 +8028,27 @@
     "undo": "Cofnij",
     "askChange": "Wprowadzić tę zmianę?",
     "makeChange": "Wprowadź zmianę",
+    "line": {
+      "proposedInstructions": "Zaproponowano zmianę instrukcji <b>{{agentName}}</b>",
+      "proposedRole": "Zaproponowano zmianę roli <b>{{agentName}}</b>",
+      "proposedApps": "Zaproponowano zmianę aplikacji <b>{{agentName}}</b>",
+      "proposedSettings": "Zaproponowano zmianę ustawień <b>{{agentName}}</b>",
+      "proposedContext": "Zaproponowano zmianę tego, co wiedzą <b>wszyscy agenci</b>",
+      "proposedSkill": "Zaproponowano poprawkę umiejętności <b>{{name}}</b>",
+      "proposedChanges": "Zaproponowano zmiany dla <b>{{agentName}}</b>",
+      "askInstructions": "Zmienić instrukcje <b>{{agentName}}</b>?",
+      "askRole": "Zmienić rolę <b>{{agentName}}</b>?",
+      "askApps": "Zmienić aplikacje <b>{{agentName}}</b>?",
+      "askSettings": "Zmienić ustawienia <b>{{agentName}}</b>?",
+      "askContext": "Zmienić to, co wiedzą <b>wszyscy agenci</b>?",
+      "askSkill": "Poprawić umiejętność <b>{{name}}</b>?",
+      "askChanges": "Wprowadzić zmiany dla <b>{{agentName}}</b>?",
+      "askDelete": "Usunąć <b>{{agentName}}</b> na zawsze?",
+      "madeChanges": "Wprowadzono zmiany dla <b>{{agentName}}</b>",
+      "leftOut": "Pominięte: {{why}}",
+      "stale": "Nieaktualna: tekst zmienił się wcześniej",
+      "staleAgent": "Nieaktualna: agent zmienił się wcześniej"
+    },
     "appliedSome": "Zastosowano {{done}} z {{total}}",
     "waitingAdmin": "Czeka na administratora",
     "stale": "Nieaktualna",
@@ -12686,24 +12725,39 @@
     "detail": {
       "limits": "Limity",
       "noLimits": "Limity nie zostały jeszcze odczytane.",
-      "permissions": "Uprawnienia",
       "saved": "Uprawnienia zapisane.",
       "more": "Więcej dla: {{name}}",
-      "manage": "Zarządzanie",
-      "manageLine": "Zmiana nazwy, ponowne logowanie, usuwanie",
+      "agents": "Agenci",
+      "agentsNone": "Brak",
+      "usage": "Użycie",
+      "shareWeek": "{{share}} tygodnia",
+      "shareOf": "{{window}}: {{share}}",
+      "movesTo": "Przejdzie na {{name}}",
+      "movesOwn": "Przejdzie na konto komputera",
+      "movesApi": "Przejdzie na klucz API",
+      "leaves": "Opuści to konto",
+      "cantMove": "Nie możesz zdjąć tego agenta",
+      "saveChanges_one": "Zapisz {{count}} zmianę",
+      "saveChanges_few": "Zapisz {{count}} zmiany",
+      "saveChanges_many": "Zapisz {{count}} zmian",
+      "saveChanges_other": "Zapisz {{count}} zmiany",
+      "agentsSaved_one": "Zmieniono {{count}} agenta.",
+      "agentsSaved_few": "Zmieniono {{count}} agentów.",
+      "agentsSaved_many": "Zmieniono {{count}} agentów.",
+      "agentsSaved_other": "Zmieniono {{count}} agenta.",
+      "manage": "Kto nim zarządza",
       "manageHint": "Kto może zmienić nazwę tego konta, zalogować się ponownie, usunąć je i zmienić te uprawnienia.",
-      "use": "Użycie w agentach",
-      "useLine": "Wybór w Kto myśli",
+      "use": "Kto może dodawać do niego agentów",
       "useHint": "Czyi agenci mogą myśleć tym kontem.",
-      "reply": "Odpowiadanie wszystkim",
-      "replyLine": "Z kim rozmawiają agenci",
+      "reply": "Komu odpowiadają jego agenci",
       "replyHint": "Komu agent na tym koncie odpowiada poza swoim właścicielem.",
       "claudeTerms": "Według warunków Claude plan osobisty należy do jednej osoby. Udostępnianie go to szara strefa.",
       "pickRoles": "Osoby z tymi rolami.",
       "pickPeople": "Poza właścicielem konta.",
       "searchRoles": "Szukaj ról",
       "searchPeople": "Szukaj osób",
-      "nobody": "Nie ma kogo wybrać."
+      "nobody": "Nie ma kogo wybrać.",
+      "pickAgain": "Zmień"
     },
     "modes": {
       "owner": "Tylko ty",
@@ -15154,7 +15208,6 @@
     "rendering": "Rysowanie…",
     "showDiagram": "Pokaż diagram",
     "htmlFrame": "Strona: {{title}}",
-    "htmlNote": "Strona działa w izolacji, bez dostępu do twojego konta.",
     "htmlFailed": "Strona nie otworzyła się w tej przeglądarce. Pobierz ją, żeby otworzyć gdzie indziej.",
     "htmlError": "Na stronie wystąpił błąd: {{message}}",
     "markdownSource": "Tekst w Markdown"
@@ -18321,10 +18374,13 @@
       "mark": "Zaznacz",
       "markOff": "Przestań zaznaczać: kliknięcie znów przesuwa plik",
       "markOn": "Zaznacz: kliknięcie komentuje punkt lub obszar",
+      "markOffPage": "Przestań zaznaczać: kliknięcie znów działa na stronie",
+      "markOnPage": "Zaznacz: kliknięcie komentuje element strony",
       "hint": {
         "image": "Kliknij, aby zaznaczyć punkt, albo przeciągnij, aby zaznaczyć obszar",
         "video": "Kliknij film, aby skomentować ten moment, albo przeciągnij, aby zaznaczyć obszar",
-        "pdf": "Kliknij stronę, aby zaznaczyć punkt, albo przeciągnij, aby zaznaczyć obszar"
+        "pdf": "Kliknij stronę, aby zaznaczyć punkt, albo przeciągnij, aby zaznaczyć obszar",
+        "page": "Kliknij element strony, aby go skomentować"
       },
       "line": {
         "image_one": "{{count}} komentarz na obrazie",
@@ -18338,7 +18394,11 @@
         "pdf_one": "{{count}} komentarz w pliku PDF",
         "pdf_few": "{{count}} komentarze w pliku PDF",
         "pdf_many": "{{count}} komentarzy w pliku PDF",
-        "pdf_other": "{{count}} komentarza w pliku PDF"
+        "pdf_other": "{{count}} komentarza w pliku PDF",
+        "page_one": "{{count}} komentarz na stronie",
+        "page_few": "{{count}} komentarze na stronie",
+        "page_many": "{{count}} komentarzy na stronie",
+        "page_other": "{{count}} komentarza na stronie"
       },
       "empty": {
         "title": "Nie ma jeszcze komentarzy",
@@ -18346,14 +18406,16 @@
         "ask": {
           "image": "Skomentuj obraz albo przywołaj przez @, żeby go sprawdzić: {{names}}.",
           "video": "Skomentuj film albo przywołaj przez @, żeby go sprawdzić: {{names}}.",
-          "pdf": "Skomentuj PDF albo przywołaj przez @, żeby go sprawdzić: {{names}}."
+          "pdf": "Skomentuj PDF albo przywołaj przez @, żeby go sprawdzić: {{names}}.",
+          "page": "Skomentuj stronę albo przywołaj przez @, żeby ją sprawdzić: {{names}}."
         },
         "another": "inny agent"
       },
       "write": {
         "image": "Napisz o obrazie…",
         "video": "Napisz o filmie…",
-        "pdf": "Napisz o pliku PDF…"
+        "pdf": "Napisz o pliku PDF…",
+        "page": "Napisz o stronie…"
       }
     },
     "zoom": {
@@ -20359,18 +20421,18 @@
       "access": "Dostęp",
       "write": "Czytanie i zlecanie zadań agentom",
       "writeHelp": "Wysyła wiadomości w twoim imieniu i czyta odpowiedzi.",
-      "manage": "Tworzenie i edycja agentów, rutyn i umiejętności",
-      "manageHelp": "Tworzy też dla ciebie agentów, rutyny, umiejętności i wspomnienia oraz pisze strony wiki, z twoimi uprawnieniami.",
+      "manage": "Wszystko, co możesz zrobić",
+      "manageHelp": "Zmienia też dla ciebie agentów, rutyny, kanały i ustawienia, tylko tam, gdzie pozwalają twoje uprawnienia.",
       "read": "Tylko odczyt",
       "readHelp": "Widzi agentów, kanały, strony wiki i odpowiedzi, nic nie wysyłając.",
       "can": "Może",
       "canSee": "Widzieć agentów, kanały i strony wiki, które ty widzisz.",
       "canSend": "Wysyłać wiadomości w twoim imieniu, oznaczone jako wysłane przez {{app}}.",
       "canRead": "Czytać odpowiedzi i to, co robią agenci.",
-      "canManage": "Tworzyć i edytować agentów, rutyny i umiejętności w twoim imieniu, z powiadomieniem o tym, co utworzy. Pisać strony wiki i przenosić je do kosza w twoim imieniu.",
+      "canManage": "Wprowadzać w twoim imieniu zmiany, które możesz wprowadzić w agentes.chat: agenci, rutyny, kanały, konektory i ustawienia, każda zapisana z nazwą tej aplikacji.",
       "never": "Nigdy",
-      "neverApprove": "Zatwierdzać akcji agentów. Zatwierdzenia zostają w rękach ludzi w agentes.chat.",
-      "neverSettings": "Zmieniać ustawień, członków ani uprawnień.",
+      "neverApprove": "Rozstrzygać zatwierdzeń, których ty sam nie mógłbyś rozstrzygnąć.",
+      "neverSettings": "Zmieniać tego, na co nie pozwalają twoje uprawnienia.",
       "neverHidden": "Widzieć tego, czego ty nie widzisz.",
       "loopbackWarning": "Każdy program na tym komputerze może otrzymać ten dostęp. Kontynuuj tylko, jeśli przed chwilą uruchomiłeś(-aś) to w Claude Code lub innej aplikacji na tym komputerze.",
       "startedNow": "Kontynuuj tylko, jeśli to połączenie zostało uruchomione przez ciebie przed chwilą.",
@@ -20989,12 +21051,12 @@
     },
     "saveKey": "Zapisz klucz",
     "rotate": "Zastąp klucz",
-    "rotateTitle": "Zastąp klucz {{label}}",
+    "rotateTitle": "Zastąp {{label}}",
     "rotateHelp": "Agenci używający tego klucza od razu przejdą na nowy.",
     "rotated": "Klucz zastąpiony.",
     "revoke": "Unieważnij",
     "remove": "Usuń",
-    "removeTitle": "Usuń klucz {{label}}",
+    "removeTitle": "Usunąć {{label}}?",
     "removeText": "Klucz zniknie na zawsze. Jeśli jakiś agent wciąż go używa, serwer odmówi: najpierw zmień klucz tych agentów.",
     "removeUnused": "Klucz zniknie na dobre. Żaden agent z nim nie myśli.",
     "removeUsedOther_one": "{{agents}} myśli z tym kluczem. Bez niego przejdzie na inny klucz albo poprosi o AI, jeśli żaden nie pasuje do modelu.",
@@ -21696,6 +21758,7 @@
       "helping": "pomaga agentowi {{name}}",
       "helping_female": "pomaga agentce {{name}}",
       "see": "Zobacz rozmowę",
+      "whole": "Zobacz całą rozmowę",
       "relay": "Odpowiedź od {{name}}: {{excerpt}}. Zobacz rozmowę"
     },
     "unshown": "Nie udało się wyświetlić tej wiadomości",
@@ -22203,8 +22266,7 @@
       "usage_wait_anyway": "{{name}} poprosił, żebym mimo to odpowiedział.",
       "usage_paused": "{{agent}}: praca wstrzymana · plan {{plan}} na {{percent}}% {{window}}",
       "usage_paused_budget": "{{agent}}: praca wstrzymana · budżet miesięczny na {{percent}}%",
-      "work_auto_moved": "To trochę potrwa, więc będę kontynuować w tle. Będę tu wrzucać aktualizacje, następną za około {{minutes}} min.",
-      "work_auto_movedOver": "To trochę potrwa, więc będę kontynuować w tle. Będę tu wrzucać aktualizacje.",
+      "work_auto_moved": "To trochę potrwa, więc będę kontynuować w tle. Będę tu wrzucać aktualizacje.",
       "moved_on": "Ciąg dalszy w {{link}}",
       "work_end_done": "Gotowe ({{minutes}} min).",
       "work_end_failed": "Ta praca w tle się nie zakończyła ({{minutes}} min).",
@@ -25241,6 +25303,10 @@
       "later": "Nie teraz"
     }
   },
+  "supportChat": {
+    "open": "Czat z nami",
+    "failed": "Czat się nie otworzył"
+  },
   "feedback": {
     "mark": "Beta",
     "open": "Wyślij opinię",
@@ -25929,7 +25995,8 @@
         "file": "Rozmowa o pliku",
         "image": "Rozmowa o obrazie",
         "video": "Rozmowa o filmie",
-        "pdf": "Rozmowa o pliku PDF"
+        "pdf": "Rozmowa o pliku PDF",
+        "page": "Rozmowa o stronie"
       },
       "placeholder": {
         "canvas": "Napisz o tej tablicy · użyj @, aby przywołać agenta",
@@ -25939,7 +26006,8 @@
         "file": "Napisz o tym pliku · użyj @, aby przywołać agenta",
         "image": "Napisz o tym obrazie · użyj @, aby przywołać agenta",
         "video": "Napisz o tym filmie · użyj @, aby przywołać agenta",
-        "pdf": "Napisz o tym pliku PDF · użyj @, aby przywołać agenta"
+        "pdf": "Napisz o tym pliku PDF · użyj @, aby przywołać agenta",
+        "page": "Napisz o tej stronie · użyj @, aby przywołać agenta"
       },
       "this": {
         "canvas": "tę tablicę",
@@ -25948,7 +26016,8 @@
         "document": "ten dokument",
         "image": "ten obraz",
         "video": "ten film",
-        "pdf": "ten plik PDF"
+        "pdf": "ten plik PDF",
+        "page": "tę stronę"
       },
       "origin": {
         "from": "<0>{{name}}</0> utworzył(a) {{what}} z <1>{{place}}</1>",
@@ -25968,21 +26037,26 @@
         "imagePoint": "O punkcie {{n}} obrazu",
         "videoAt": "O momencie {{time}} filmu",
         "pdfPage": "O stronie {{page}} pliku PDF",
+        "pageElement": "O elemencie {{n}} strony",
         "image": "O obrazie",
         "video": "O filmie",
-        "pdf": "O pliku PDF"
+        "pdf": "O pliku PDF",
+        "page": "O stronie"
       },
       "what": {
         "area": "Obszar {{n}}",
         "point": "Punkt {{n}}",
         "anArea": "Obszar",
         "aPoint": "Punkt",
+        "element": "Element {{n}}",
+        "anElement": "Element",
         "page": "Strona {{page}}"
       },
       "where": {
         "image": "na obrazie",
         "video": "w filmie",
-        "pdf": "w pliku PDF"
+        "pdf": "w pliku PDF",
+        "page": "na stronie"
       },
       "drop": "Nie wysyłaj zaznaczenia",
       "aboutLine": "Pokaż w pliku: {{what}} ({{where}})",
