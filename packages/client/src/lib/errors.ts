@@ -23,6 +23,8 @@ export const REAUTH_PASSWORD = "reauth.password";
 const KNOWN = {
   // A saved provider key this server can't open: saved under another AGENTES_SECRET.
   credential_unreadable: "agentPage.activity.errors.credential_unreadable",
+  // An agent's own image the server can't decode (ADR 0282).
+  "agent_image.unreadable": "errors.agentImage.unreadable",
   // Moving a plan to another workspace (ADR 0079).
   "plan_move.not_payer": "errors.planMove.notPayer",
   "plan_move.same": "errors.planMove.same",

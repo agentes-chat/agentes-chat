@@ -17233,6 +17233,9 @@
     }
   },
   "errors": {
+    "agentImage": {
+      "unreadable": "Deze afbeelding kan niet worden gelezen. Probeer een PNG-, JPEG- of WebP-afbeelding."
+    },
     "planMove": {
       "notPayer": "Alleen wie het abonnement betaalt, kan het verplaatsen.",
       "same": "Kies een andere werkruimte om het abonnement naartoe te verplaatsen.",

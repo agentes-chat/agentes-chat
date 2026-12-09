@@ -16586,6 +16586,9 @@
     }
   },
   "errors": {
+    "agentImage": {
+      "unreadable": "无法读取这张图片。请试试 PNG、JPEG 或 WebP 图片。"
+    },
     "planMove": {
       "notPayer": "只有支付套餐的人可以移动它。",
       "same": "请选择另一个工作区来接收套餐。",

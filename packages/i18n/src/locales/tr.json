@@ -17088,6 +17088,9 @@
     }
   },
   "errors": {
+    "agentImage": {
+      "unreadable": "Bu görsel okunamıyor. PNG, JPEG veya WebP bir görsel deneyin."
+    },
     "planMove": {
       "notPayer": "Planı yalnızca planın ödemesini yapan kişi taşıyabilir.",
       "same": "Planı taşımak için başka bir çalışma alanı seç.",

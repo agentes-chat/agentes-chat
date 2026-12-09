@@ -18367,6 +18367,9 @@
     }
   },
   "errors": {
+    "agentImage": {
+      "unreadable": "Nie można odczytać tego obrazu. Spróbuj obrazu PNG, JPEG lub WebP."
+    },
     "planMove": {
       "notPayer": "Tylko osoba, która płaci za plan, może go przenieść.",
       "same": "Wybierz inną przestrzeń roboczą, do której przeniesiesz plan.",

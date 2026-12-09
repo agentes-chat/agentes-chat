@@ -17865,6 +17865,10 @@ export const ptBR = {
   },
   errors: {
     /** Moving a plan to another workspace (ADR 0079). */
+    /** An agent's own image (ADR 0282) that the server can't decode or that has more pixels than it draws. */
+    agentImage: {
+      unreadable: "Não deu para ler essa imagem. Tente uma foto PNG, JPEG ou WebP.",
+    },
     planMove: {
       notPayer: "Só quem paga o plano pode mover.",
       same: "Escolha outro workspace para onde mover o plano.",

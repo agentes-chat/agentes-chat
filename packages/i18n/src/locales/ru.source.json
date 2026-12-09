@@ -42050,6 +42050,9 @@
   "files.nav.place": {
     "value": "{{index}} of {{count}}"
   },
+  "errors.agentImage.unreadable": {
+    "value": "That image can't be read. Try a PNG, JPEG or WebP picture."
+  },
   "errors.planMove.notPayer": {
     "value": "Only the person who pays for the plan can move it."
   },

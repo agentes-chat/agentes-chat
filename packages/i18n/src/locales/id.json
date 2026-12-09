@@ -16577,6 +16577,9 @@
     }
   },
   "errors": {
+    "agentImage": {
+      "unreadable": "Gambar itu tidak bisa dibaca. Coba gambar PNG, JPEG, atau WebP."
+    },
     "planMove": {
       "notPayer": "Hanya orang yang membayar paket yang bisa memindahkannya.",
       "same": "Pilih ruang kerja lain untuk tujuan paket.",

@@ -17168,6 +17168,9 @@
     }
   },
   "errors": {
+    "agentImage": {
+      "unreadable": "Dieses Bild lässt sich nicht lesen. Versuch es mit einem PNG-, JPEG- oder WebP-Bild."
+    },
     "planMove": {
       "notPayer": "Nur die Person, die den Tarif bezahlt, kann ihn verschieben.",
       "same": "Wähle einen anderen Workspace, in den der Tarif soll.",

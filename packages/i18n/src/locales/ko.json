@@ -16511,6 +16511,9 @@
     }
   },
   "errors": {
+    "agentImage": {
+      "unreadable": "이 이미지를 읽을 수 없습니다. PNG, JPEG 또는 WebP 이미지를 사용해 보세요."
+    },
     "planMove": {
       "notPayer": "요금제를 결제하는 사람만 옮길 수 있어요.",
       "same": "요금제를 옮길 다른 워크스페이스를 골라 주세요.",

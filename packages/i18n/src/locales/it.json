@@ -17779,6 +17779,9 @@
     }
   },
   "errors": {
+    "agentImage": {
+      "unreadable": "Non è possibile leggere questa immagine. Prova con un'immagine PNG, JPEG o WebP."
+    },
     "planMove": {
       "notPayer": "Solo chi paga il piano può spostarlo.",
       "same": "Scegli un altro spazio di lavoro in cui spostare il piano.",
