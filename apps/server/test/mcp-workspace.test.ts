@@ -339,7 +339,7 @@ test("databases: a connection string goes in and never comes back, in answers, e
   await pg.exec("create table tickets (id serial primary key, subject text);");
   const state: { fail: DatabaseError | null } = { fail: null };
   const { app, orgId } = await start({
-    resolveHost: async (host: string) => (host.endsWith("example.com") ? ["93.184.216.34"] : ["10.0.0.5"]),
+    resolveHost: async (host: string) => (host.endsWith(".example.com") ? ["93.184.216.34"] : ["10.0.0.5"]),
     databases: createFakeDatabaseDriver({ db: pg, refuse: () => state.fail }),
   });
   const password = "fake-db-pass-0000";
