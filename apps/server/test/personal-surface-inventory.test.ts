@@ -83,6 +83,18 @@ const behaviors: Record<string, Behavior> = {
       [get("usage/plans")]: "orgPlanUsage",
     }),
   },
+  "plan-account-views": {
+    file: server,
+    title: "account and agent views hide personal quota readings across computers",
+    ownerComparison: true,
+    ...coversRoutes({
+      [get("agents")]: "agentBrainLines",
+      [get("agents/{agentId}/brain")]: "getAgentBrain",
+      [get("ai-accounts")]: "aiHubView",
+      [get("ai-accounts/order")]: "listAccountOrder",
+      [get("machines/{machineId}/accounts")]: "getMachineAccounts",
+    }),
+  },
   "operator-audit": {
     ownerComparison: true,
     file: operator,
@@ -359,6 +371,7 @@ function sensitiveAudience({ surface, entry }: InventoryEntry): string | undefin
       return "operator";
     if (entry.startsWith(`GET ${app}`)) {
       const path = entry.slice(`GET ${app}`.length);
+      if (/^(?:ai-accounts(?:\/order)?|machines\/\{machineId\}\/accounts)$/.test(path)) return "plan account viewer";
       if (
         /^(?:audit|export|search|agents|agent-status|ai-status|usage\/(?:report|plans|people(?:\.csv|\/\{userId\})?)|runs(?:\/\{runId\})?|active-runs|task-manager(?:\/\{runId\}\/steps)?|agents\/\{agentId\}(?:\/(?:usage(?:-queue)?|approval-rules|computer|brain))?|approvals(?:\/\{approvalId\})?|channels\/\{channelId\}\/(?:active-runs|messages|pins)|machines\/\{machineId\}\/queue|messages\/\{messageId\}\/reactions)$/.test(
           path,
