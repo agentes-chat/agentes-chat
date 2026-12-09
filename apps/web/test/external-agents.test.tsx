@@ -182,7 +182,8 @@ describe("Manual / genérico, the signed webhook and the test wake (ADR 0281 §5
     await settle(2);
     await click(screen().getByRole("menuitem", { name: "Enviar chamado de teste" }));
     const shown = screen().getByRole("dialog", { name: "Chamado de teste para Grok Bot" });
-    expect(shown.textContent).toContain("Webhook para bot.example.com: Falhou: http_404");
+    expect(shown.textContent).toContain("Webhook para bot.example.com: Falhou: O destino retornou HTTP 404.");
+    expect(shown.textContent).not.toContain("http_404");
     expect(state.calls.filter((c) => c.method === "externalAgents.testWake")).toHaveLength(1);
   });
 });
