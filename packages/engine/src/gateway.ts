@@ -479,7 +479,10 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     }
   }
   // Read durable run and trigger state just before sending any model request with run provenance.
-  async function checkModelSource(call: { orgId: string; agentId?: string | null; runId?: string }, auxiliary = false) {
+  async function checkModelSource(
+    call: { orgId: string; agentId?: string | null; runId?: string | null },
+    auxiliary = false,
+  ) {
     if (!call.agentId && !call.runId) return;
     const { agents, agentRuns, messages } = schema;
     const sources = await db

@@ -31,6 +31,7 @@ import {
   findMember,
   getAgentBrain,
   getAgentComputer,
+  getMessage,
   getRun,
   indexSource,
   insertMessage,
@@ -764,7 +765,9 @@ test("personal follow-ups never reach the fast-reply model or steering judge", a
     resolveModel: async () => "claude-haiku-5-5",
     onDecision: (d) => decisions.push(d.outcome),
   });
-  await talker.consider({ run: { ...run, status: "waiting_input" }, message: followUp, live: false, waited: null });
+  const message = await getMessage(f.db, f.org.id, followUp.id);
+  if (!message) throw new Error("Expected the stored follow-up");
+  await talker.consider({ run: { ...run, status: "waiting_input" }, message, live: false, waited: null });
   expect(decisions).toEqual(["personal"]);
   expect(f.provider.calls).toHaveLength(0);
 });
