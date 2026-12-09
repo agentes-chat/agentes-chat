@@ -1,4 +1,5 @@
 import type { ImageCallOptions, ImageRequest, ImageResult } from "./images";
+import type { VercelRoutingPolicy, VercelUsage } from "./vercel-wire";
 
 /**
  * Provider-neutral model interface. Only the Model Gateway
@@ -217,6 +218,8 @@ export interface ModelResult {
   usage: ModelUsage;
   /** What the provider says the call cost (OpenRouter's `usage.cost`); absent: priced from the catalog. */
   costNanoUsd?: number;
+  /** Optional Vercel routing and billing facts, separate from the catalog price used for budgets. */
+  gatewayUsage?: VercelUsage;
   /**
    * Thinking sent back that the call went without (Anthropic): the blocks the API dropped, by reason, or the
    * refusal that sent the call again without any.
@@ -235,6 +238,7 @@ export interface StreamOptions {
   project?: string;
   /** A workspace's own endpoint the call goes to (`custom` provider, ADR 0146). */
   endpoint?: Endpoint;
+  gateway?: VercelRoutingPolicy;
   /**
    * The conversation the call belongs to, the same on each of its calls and never a secret: an endpoint that routes
    * and caches by it gets it (OpenCode's `x-opencode-session`). Absent: each call is its own.

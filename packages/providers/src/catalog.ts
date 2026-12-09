@@ -20,7 +20,7 @@ export interface TokenPrices {
 export interface ProviderInfo {
   label: string;
   /** The API it speaks, which picks its adapter (`createModelProviders`). */
-  protocol: "anthropic" | "openai" | "gemini" | "openrouter" | "commandcode" | "custom";
+  protocol: "anthropic" | "openai" | "gemini" | "openrouter" | "commandcode" | "vercel" | "custom";
   /** Replaces the SDK's default host. */
   baseURL?: string;
   /**
@@ -70,6 +70,7 @@ export const PROVIDERS = {
   // Claude over Anthropic Messages, the rest over Chat Completions (`commandcode.ts`).
   commandcode: { label: "Command Code", protocol: "commandcode" },
   // A workspace's own endpoint (ADR 0146): its address, API style and models live on its credential (`custom.ts`).
+  vercel: { label: "Vercel AI Gateway", protocol: "vercel" },
   custom: { label: "Other provider", protocol: "custom" },
 } as const satisfies Record<string, ProviderInfo>;
 
@@ -728,11 +729,13 @@ export const MODEL_CATALOG: Record<string, ModelInfo> = {
 };
 
 /** Models a provider lists at run time (OpenRouter's, `openrouter.ts`), beside the fixed catalog. */
-let listed = new Map<string, ModelInfo>();
+const listed = new Map<string, ModelInfo>();
 
 /** Replaces the models listed at run time. A catalog id is never shadowed. */
-export function setListedModels(models: Record<string, ModelInfo>) {
-  listed = new Map(Object.entries(models).filter(([id]) => !Object.hasOwn(MODEL_CATALOG, id)));
+export function setListedModels(models: Record<string, ModelInfo>, provider: "openrouter" | "vercel" = "openrouter") {
+  for (const [id, info] of listed) if (info.provider === provider) listed.delete(id);
+  for (const [id, info] of Object.entries(models))
+    if (info.provider === provider && !Object.hasOwn(MODEL_CATALOG, id)) listed.set(id, info);
 }
 
 /**

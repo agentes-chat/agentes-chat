@@ -26,6 +26,7 @@ import {
   type ToolSpec,
   withoutImages,
 } from "./types";
+import type { VercelWireOptions } from "./vercel-wire";
 
 /** The tool a compatible endpoint gives structured output through: its input is the reply. */
 const STRUCTURED_OUTPUT = "structured_output";
@@ -84,6 +85,7 @@ export function createAnthropicProvider(
     baseURL?: string;
     compat?: { toolChoiceAny: boolean; images?: boolean };
     maxRetries?: number;
+    vercel?: VercelWireOptions;
     /**
      * Ask models that hide their notes between tool calls for them (`thinking.display: "updates"`), sent to `onNote`.
      * Default on. Thinking stays hidden either way, and every block goes back unchanged.
@@ -94,10 +96,10 @@ export function createAnthropicProvider(
   } = {},
 ): ModelProvider {
   const id = options.id ?? "anthropic";
-  const { compat } = options;
+  const { compat, vercel } = options;
   const client = (apiKey: string, workspaceId?: string) =>
     new Anthropic({
-      apiKey,
+      ...(vercel ? { authToken: apiKey, apiKey: null } : { apiKey }),
       baseURL: options.baseURL,
       maxRetries: options.maxRetries ?? 2,
       fetch: options.fetch,
@@ -109,12 +111,12 @@ export function createAnthropicProvider(
     id,
     async stream(input, { apiKey, workspaceId, onDelta, onNote }): Promise<ModelResult> {
       const request = laidOut(input);
-      const info = MODEL_CATALOG[request.model];
-      const fallback = !compat && info?.serverSideFallback === true;
+      const info = vercel?.info ?? MODEL_CATALOG[request.model];
+      const fallback = !compat && !vercel && info?.serverSideFallback === true;
       const format = compat ? undefined : request.outputSchema;
       const answerSchema = compat ? request.outputSchema : undefined;
       const tools = [
-        ...toTools(request.tools ?? [], !compat, compat ? undefined : cacheControl(request)),
+        ...toTools(request.tools ?? [], !compat && !vercel, compat ? undefined : cacheControl(request)),
         ...(answerSchema
           ? [
               {
@@ -130,10 +132,18 @@ export function createAnthropicProvider(
       // `none`: thinking off where the model allows it, `low` elsewhere. With thinking off a compatible
       // endpoint gets no effort: MiniMax takes one only on the model that always thinks. A forced tool is refused
       // while the model thinks, so that answer goes without thinking, or unforced on a model that always thinks.
-      const thinkingOff = (request.effort === "none" || forced) && info?.leastThinking === "off";
+      const thinkingOff =
+        (vercel ? vercel.reasoningEffort === "none" : request.effort === "none" || forced) &&
+        info?.leastThinking === "off";
       const asked =
         thinkingOff && compat ? undefined : request.effort === "none" ? "low" : effortWithin(request.effort, info);
-      const effort = compat && asked === "medium" ? "high" : asked;
+      const effort = vercel
+        ? vercel.reasoningEffort === "none" || vercel.reasoningEffort === "minimal"
+          ? undefined
+          : (vercel.reasoningEffort as typeof asked)
+        : compat && asked === "medium"
+          ? "high"
+          : asked;
       const partial: PartialUsage = {
         inputTokens: null,
         cacheReadTokens: 0,
@@ -142,12 +152,13 @@ export function createAnthropicProvider(
         outputChars: 0,
       };
       const textOnly = Boolean(compat && !compat.images);
-      const pictures = textOnly && info?.images === true;
-      const leftOut = textOnly && hasToolImages(request.messages, lostWithoutImages(pictures));
+      const filterImages = textOnly || vercel !== undefined;
+      const pictures = filterImages && info?.images === true;
+      const leftOut = filterImages && hasToolImages(request.messages, lostWithoutImages(pictures));
       const updates = !compat && !thinkingOff && options.progressNotes !== false && info?.thinkingUpdates === true;
       const params = (withThinking: boolean) => {
         // `block_binding` is taken only with thinking on; the call made without thinking goes plain.
-        const bind = withThinking && !compat && !thinkingOff;
+        const bind = withThinking && !compat && !vercel && !thinkingOff;
         const betas = [
           ...(fallback ? ["server-side-fallback-2026-07-01"] : []),
           ...(bind ? [THINKING_BINDING_BETA] : []),
@@ -160,7 +171,7 @@ export function createAnthropicProvider(
           // Another company's endpoint (DeepSeek, Kimi, Z.ai, MiniMax) isn't trusted to take images, unless it or the
           // model's row (`images`) says it does.
           messages: toMessageParams(
-            textOnly ? withoutImages(request.messages, request.model, pictures) : request.messages,
+            filterImages ? withoutImages(request.messages, request.model, pictures) : request.messages,
             id,
             withThinking,
             // Anthropic behind a compatible endpoint refuses a 1-hour breakpoint after the system's 5-minute ones.
@@ -171,7 +182,7 @@ export function createAnthropicProvider(
           ...(forced && thinkingOff ? { tool_choice: { type: "any" as const } } : {}),
           ...(thinkingOff
             ? { thinking: { type: "disabled" as const } }
-            : bind || updates
+            : bind || updates || (vercel && effort)
               ? {
                   thinking: {
                     type: "adaptive" as const,
@@ -190,6 +201,7 @@ export function createAnthropicProvider(
             : {}),
           ...(betas.length > 0 ? { betas } : {}),
           ...(fallback ? { fallbacks: "default" as const } : {}),
+          ...(vercel ? { providerOptions: vercel.providerOptions } : {}),
         };
       };
       // Pre-warm (`maxTokens` 0): the API writes the prompt to the cache and answers nothing, billing no output.
@@ -199,6 +211,7 @@ export function createAnthropicProvider(
             { ...params(true), max_tokens: 0, stream: false },
             { signal: request.signal },
           );
+          vercel?.onEvent(message);
           return {
             text: "",
             content: [],
@@ -226,6 +239,8 @@ export function createAnthropicProvider(
         // model that summarizes its reasoning by default (Claude Opus 4.6) would tell that instead.
         let note: string | null = null;
         stream.on("streamEvent", (event) => {
+          vercel?.onEvent(event);
+          if (event.type === "message_start") vercel?.onEvent(event.message);
           if (event.type === "content_block_start")
             note = updates && event.content_block.type === "thinking" ? "" : null;
           else if (event.type === "content_block_delta" && event.delta.type === "thinking_delta" && note !== null)

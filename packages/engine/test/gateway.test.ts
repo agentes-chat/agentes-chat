@@ -1,7 +1,14 @@
 import { afterEach, expect, test } from "bun:test";
 import { envPlatformCredentials, noPlatformCredentials } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
-import { costNanoUsd, maxCostNanoUsd, ProviderError, promptChars } from "@agenteschat/providers";
+import {
+  costNanoUsd,
+  maxCostNanoUsd,
+  ProviderError,
+  parseVercelModels,
+  promptChars,
+  setVercelModels,
+} from "@agenteschat/providers";
 import {
   agentBudgetState,
   agentSpendThisMonth,
@@ -666,4 +673,72 @@ test("workspace-scoped keys: the credential's workspace id (and the platform's) 
       workspaceId: "bad id!",
     }),
   ).rejects.toThrow("workspaceId");
+});
+
+test("Vercel reserves for the fallback and records its list price separately from BYOK cost", async () => {
+  const primary = "vercel:openai/gpt-6-luna";
+  const fallback = "vercel:anthropic/example";
+  const list = parseVercelModels({
+    data: [
+      { id: "openai/gpt-6-luna", name: "Primary", pricing: { input: "0.0000001", output: "0.0000005" } },
+      { id: "anthropic/example", name: "Fallback", pricing: { input: "0.000004", output: "0.000020" } },
+    ].map((entry) => ({ ...entry, type: "language", context_window: 100_000, tags: ["tool-use"] })),
+  });
+  setVercelModels(list);
+  try {
+    f = await setup({ budgetNanoUsd: 100_000, reply: () => ({ chunks: [] }) });
+    const gatewayPolicy = {
+      models: { "openai/gpt-6-luna": { only: ["openai", "anthropic"], fallbacks: ["anthropic/example"] } },
+    };
+    const saved = await createCredential(f.db, f.keyWrapper, f.owner.id, f.org.id, {
+      provider: "vercel",
+      label: "Gateway",
+      apiKey: "fake-vercel-key",
+      gateway: gatewayPolicy,
+    });
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { model: primary, credentialId: saved.id });
+
+    let calls = 0;
+    const gateway = createModelGateway({
+      db: f.db,
+      keyWrappers: [f.keyWrapper],
+      platformCredentials: noPlatformCredentials,
+      providers: {
+        vercel: {
+          id: "vercel",
+          async stream(_request, options) {
+            calls++;
+            expect(options.apiKey).toBe("fake-vercel-key");
+            expect(options.gateway).toEqual(gatewayPolicy);
+            return {
+              model: fallback,
+              text: "ok",
+              content: [{ type: "text", text: "ok" }],
+              stopReason: "end_turn",
+              usage: { inputTokens: 50, outputTokens: 3, cacheReadTokens: 0, cacheWriteTokens: 0 },
+              gatewayUsage: { costNanoUsd: 0, finalProvider: "anthropic", isByok: true },
+            };
+          },
+        },
+      },
+    });
+    await expect(call({ ...f, gateway })).rejects.toBeInstanceOf(BudgetExceededError);
+    expect(calls).toBe(0);
+    await f.db.update(schema.agents).set({ monthlyBudgetNanoUsd: 10_000_000 }).where(eq(schema.agents.id, f.agent.id));
+    const result = await call({ ...f, gateway });
+    expect(result.costNanoUsd).toBe(260_000);
+    const [usage] = await f.db
+      .select()
+      .from(schema.usageRecords)
+      .where(eq(schema.usageRecords.id, result.usageRecordId));
+    expect(usage).toMatchObject({
+      provider: "vercel",
+      requestedModel: primary,
+      model: fallback,
+      costNanoUsd: 260_000,
+      gatewayUsage: { costNanoUsd: 0, finalProvider: "anthropic", isByok: true },
+    });
+  } finally {
+    setVercelModels({}, 0);
+  }
 });

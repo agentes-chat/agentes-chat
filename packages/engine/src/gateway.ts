@@ -10,6 +10,7 @@ import {
   embeddingCostNanoUsd,
   endpointKeyCheck,
   ensureOpenRouterModels,
+  ensureVercelModels,
   estimateTokens,
   IMAGE_CATALOG,
   IMAGE_MODEL_IDS,
@@ -23,6 +24,7 @@ import {
   isCustomModel,
   isKnownModel,
   isOpenRouterModel,
+  isVercelModel,
   type KeyRefusal,
   keyCheckRequest,
   keyFailureWords,
@@ -49,6 +51,10 @@ import {
   promptChars,
   type SystemPrompt,
   type ToolSpec,
+  type VercelRoutingPolicy,
+  type VercelUsage,
+  vercelFallbacks,
+  vercelListed,
 } from "@agenteschat/providers";
 import { type Agent, getAgent } from "./agents";
 import { agentOwnerIds } from "./audience";
@@ -362,6 +368,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     project?: string;
     /** A workspace endpoint's address and API style (ADR 0146). */
     endpoint?: Endpoint;
+    gateway?: VercelRoutingPolicy;
     credentialId: string | null;
   };
   const label = (provider: string) => (PROVIDERS as Record<string, { label: string }>)[provider]?.label ?? provider;
@@ -374,6 +381,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
           workspaceId: c.workspaceId,
           organization: c.options?.organization,
           project: c.options?.project,
+          gateway: c.options?.gateway,
           ...(c.options?.endpoint
             ? { endpoint: { style: c.options.endpoint.style, baseURL: c.options.endpoint.baseURL } }
             : {}),
@@ -465,6 +473,18 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       throw new ValidationError(
         "This model was removed from its endpoint. Pick another model in the agent's settings.",
       );
+    }
+    if (isVercelModel(model)) {
+      await ensureVercelModels(model);
+      const info = modelInfo(model);
+      if (info) return info;
+      if (vercelListed())
+        throw new ValidationError(
+          `Vercel AI Gateway doesn't list ${model} anymore. Pick another model in the agent's settings.`,
+        );
+      const outage = new ProviderError("could not reach provider", true);
+      outage.provider = label("vercel");
+      throw outage;
     }
     if (isOpenRouterModel(model)) await ensureOpenRouterModels(model);
     const info = modelInfo(model);
@@ -603,6 +623,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       usage: ModelUsage;
       /** What the provider says the call cost; absent: priced from the catalog. */
       reportedCost?: number;
+      gatewayUsage?: VercelUsage;
       partial: boolean;
     },
   ) {
@@ -626,6 +647,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         cacheReadTokens: input.usage.cacheReadTokens,
         cacheWriteTokens: input.usage.cacheWriteTokens,
         costNanoUsd: cost,
+        gatewayUsage: input.gatewayUsage,
         partial: input.partial,
         createdAt: now(),
       })
@@ -638,14 +660,17 @@ export function createModelGateway(deps: ModelGatewayDeps) {
    * Reserves the worst-case cost of a model call against the agent's counter for this month (`reserveBudget`),
    * shrinking the output cap to what fits. Throws BudgetExceededError when nothing useful fits.
    */
-  async function reserve(agent: Agent, model: string, promptTokens: number, maxTokens: number, longCache = false) {
+  async function reserve(agent: Agent, models: string[], promptTokens: number, maxTokens: number, longCache = false) {
+    const worst = (cap: number) =>
+      Math.max(...models.map((model) => maxCostNanoUsd(model, promptTokens, cap, longCache)));
     const fit = (left: number) => {
-      const cap = Math.min(maxTokens, outputTokensWithin(model, promptTokens, left, longCache));
-      return cap < Math.min(MIN_OUTPUT_TOKENS, maxTokens)
-        ? null
-        : { amount: maxCostNanoUsd(model, promptTokens, cap, longCache), maxTokens: cap };
+      const cap = Math.min(
+        maxTokens,
+        ...models.map((model) => outputTokensWithin(model, promptTokens, left, longCache)),
+      );
+      return cap < Math.min(MIN_OUTPUT_TOKENS, maxTokens) ? null : { amount: worst(cap), maxTokens: cap };
     };
-    return reserveBudget(agent, { amount: maxCostNanoUsd(model, promptTokens, maxTokens, longCache), fit }, maxTokens);
+    return reserveBudget(agent, { amount: worst(maxTokens), fit }, maxTokens);
   }
 
   /**
@@ -814,6 +839,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     model: string;
     usage: ModelUsage;
     reportedCost?: number;
+    gatewayUsage?: VercelUsage;
     /** `image`: pictures (ADR 0197), recorded at the image model asked for; absent: a model call (`agent`). */
     kind?: "agent" | "image";
     requestedModel?: string;
@@ -832,11 +858,11 @@ export function createModelGateway(deps: ModelGatewayDeps) {
           delete from ${budgetReservations} where id = ${input.reservation?.id ?? null}::uuid returning amount_nano_usd
         ), u as (
           insert into ${usageRecords} (id, org_id, agent_id, kind, run_id, credential_id, provider, model, requested_model,
-            input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_nano_usd, partial, person_id, created_at)
+            input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_nano_usd, gateway_usage, partial, person_id, created_at)
           values (${id}::uuid, ${agent.orgId}::uuid, ${agent.id}::uuid, ${kind}::usage_kind,
             ${input.runId ?? null}::uuid, ${input.credentialId}::uuid, ${input.provider}, ${input.model},
             ${input.requestedModel ?? agent.model}, ${usage.inputTokens}, ${usage.outputTokens},
-            ${usage.cacheReadTokens}, ${usage.cacheWriteTokens}, ${cost}, false, ${input.personId ?? null},
+            ${usage.cacheReadTokens}, ${usage.cacheWriteTokens}, ${cost}, ${input.gatewayUsage ? JSON.stringify(input.gatewayUsage) : null}::jsonb, false, ${input.personId ?? null},
             ${at}::timestamptz)
           returning id
         ), p as (
@@ -1017,14 +1043,16 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       // Conservative prompt estimate (3 chars/token) so the reservation is an upper bound in practice.
       const promptTokens = Math.ceil(promptChars(request) / 3);
       // Only Claude's own API is asked for (and bills) 1-hour writes at our catalog prices; OpenRouter reports its cost.
-      const longCache = request.cacheTtl === "1h" && providerId === "anthropic";
+      const longCache =
+        request.cacheTtl === "1h" && (providerId === "anthropic" || agent.model.startsWith("vercel:anthropic/"));
+      const fallbacks = vercelFallbacks(agent.model, key.gateway).map((model) => `vercel:${model}`);
       // ponytail: the person's month is checked, not reserved, so calls in flight together can pass the limit by
       // one step each (as a plan's can, ADR 0141); a reservation like the agent's would close it.
       const personId = call.personId ?? null;
       if (personId) await assertPersonUnderLimit(db, agent.orgId, personId, now());
       const { reservation, maxTokens } = await reserve(
         agent,
-        agent.model,
+        [agent.model, ...fallbacks],
         promptTokens,
         request.maxTokens,
         longCache,
@@ -1047,6 +1075,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
             organization: key.organization,
             project: key.project,
             endpoint: key.endpoint,
+            gateway: key.gateway,
             ...(call.session ? { session: call.session } : {}),
             onDelta: call.onDelta,
             ...(call.onNote ? { onNote: call.onNote } : {}),
@@ -1090,6 +1119,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         model: result.model,
         usage: result.usage,
         reportedCost: result.costNanoUsd,
+        gatewayUsage: result.gatewayUsage,
       });
       await checkThresholds(agent, spent, record.cost);
       if (personId && personSpent !== null)
@@ -1402,6 +1432,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       const provider = deps.providers[input.provider];
       if (!provider || (await standingRefusal(db, input.orgId))) return { state: "unchecked" };
       if (input.provider === "openrouter") await ensureOpenRouterModels().catch(() => {});
+      if (input.provider === "vercel") await ensureVercelModels();
       const request = keyCheckRequest(input.provider, AbortSignal.timeout(KEY_CHECK_TIMEOUT_MS));
       if (!request) return { state: "unchecked" };
       try {
@@ -1419,6 +1450,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
               requestedModel: request.model,
               usage: result.usage,
               reportedCost: result.costNanoUsd,
+              gatewayUsage: result.gatewayUsage,
               partial: false,
             });
           },
@@ -1426,7 +1458,11 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       } catch (error) {
         const refusal = error instanceof ProviderError ? keyRefusalOf(error) : null;
         if (!refusal || !(error instanceof ProviderError)) return { state: "unchecked" };
-        return { state: "refused", refusal, said: withoutKey(keyFailureWords(error.message), input.key.apiKey) };
+        return {
+          state: "refused",
+          refusal,
+          said: withoutKey(error.said ?? keyFailureWords(error.message), input.key.apiKey),
+        };
       }
     },
 
@@ -1484,7 +1520,13 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         result = await streamWithinCap(
           provider,
           request,
-          { apiKey: key.apiKey, workspaceId: key.workspaceId, endpoint: key.endpoint, onDelta: () => {} },
+          {
+            apiKey: key.apiKey,
+            workspaceId: key.workspaceId,
+            endpoint: key.endpoint,
+            gateway: key.gateway,
+            onDelta: () => {},
+          },
           key,
         );
       } catch (error) {
@@ -1497,6 +1539,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         model: result.model,
         usage: result.usage,
         reportedCost: result.costNanoUsd,
+        gatewayUsage: result.gatewayUsage,
         partial: false,
       });
       return { ...result, usageRecordId: record.id, costNanoUsd: record.cost, maxTokens: request.maxTokens };
