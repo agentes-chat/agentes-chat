@@ -2505,7 +2505,6 @@
     "save": "Guardar e iniciar sesión",
     "done": "Contraseña cambiada.",
     "expired": "Este enlace venció",
-    "expiredLead": "Los enlaces de contraseña duran 1 hora.",
     "toSignIn": "Ir a iniciar sesión"
   },
   "entering": {

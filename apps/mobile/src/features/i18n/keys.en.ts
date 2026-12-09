@@ -2657,7 +2657,6 @@ export const featureKeysEn = {
     save: "Save and sign in",
     done: "Password changed.",
     expired: "This link expired",
-    expiredLead: "Password links last 1 hour.",
     toSignIn: "Go to sign in",
   },
   entering: {

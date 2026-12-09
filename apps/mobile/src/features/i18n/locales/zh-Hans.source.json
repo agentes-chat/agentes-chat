@@ -5927,9 +5927,6 @@
   "reset.expired": {
     "value": "This link expired"
   },
-  "reset.expiredLead": {
-    "value": "Password links last 1 hour."
-  },
   "reset.toSignIn": {
     "value": "Go to sign in"
   },

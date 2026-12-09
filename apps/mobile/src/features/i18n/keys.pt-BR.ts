@@ -2503,7 +2503,6 @@ export const featureKeysPtBR = {
     save: "Salvar e entrar",
     done: "Senha trocada.",
     expired: "Este link expirou",
-    expiredLead: "Links de senha valem por 1 hora.",
     toSignIn: "Ir para entrar",
   },
   entering: {

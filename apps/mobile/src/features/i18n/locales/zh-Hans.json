@@ -2291,7 +2291,6 @@
     "save": "保存并登录",
     "done": "密码已更改。",
     "expired": "此链接已过期",
-    "expiredLead": "密码链接的有效期为 1 小时。",
     "toSignIn": "前往登录"
   },
   "entering": {

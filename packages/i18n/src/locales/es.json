@@ -770,7 +770,6 @@
       "done": "Nueva contraseña guardada.",
       "doneLead": "Se cerraron tus otras sesiones.",
       "expired": "Este enlace venció.",
-      "expiredLead": "Los enlaces valen por 1 hora.",
       "askAgain": "Pedir otro enlace"
     },
     "owner": {
@@ -2805,16 +2804,13 @@
       "closes": "Funciona hasta {{when}}",
       "opening": "Abriendo la página",
       "gone": {
-        "title": "Este enlace caducó",
-        "lead": "Los enlaces a tareas funcionan 2 días, y los de una pantalla 10 minutos. Pide uno nuevo en el chat."
+        "title": "Este enlace caducó"
       },
       "opened": {
-        "title": "Este enlace ya se abrió",
-        "lead": "Un enlace se abre una sola vez. Pide uno nuevo en el chat."
+        "title": "Este enlace ya se abrió"
       },
       "closed": {
-        "title": "Esta página se cerró",
-        "lead": "Pide un enlace nuevo en {{surface}}."
+        "title": "Esta página se cerró"
       },
       "failed": {
         "title": "Esta página no cargó"

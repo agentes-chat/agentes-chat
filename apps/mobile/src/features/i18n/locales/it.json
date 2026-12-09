@@ -2505,7 +2505,6 @@
     "save": "Salva e accedi",
     "done": "Password cambiata.",
     "expired": "Questo link è scaduto",
-    "expiredLead": "I link per la password durano 1 ora.",
     "toSignIn": "Vai all'accesso"
   },
   "entering": {

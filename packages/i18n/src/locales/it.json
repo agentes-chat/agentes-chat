@@ -770,7 +770,6 @@
       "done": "Nuova password salvata.",
       "doneLead": "Le tue altre sessioni sono state chiuse.",
       "expired": "Questo link è scaduto.",
-      "expiredLead": "I link valgono 1 ora.",
       "askAgain": "Chiedi un altro link"
     },
     "owner": {
@@ -2805,16 +2804,13 @@
       "closes": "Funziona fino a {{when}}",
       "opening": "Apertura della pagina",
       "gone": {
-        "title": "Questo link è scaduto",
-        "lead": "I link alle attività funzionano per 2 giorni, quelli a uno schermo per 10 minuti. Chiedine uno nuovo nella chat."
+        "title": "Questo link è scaduto"
       },
       "opened": {
-        "title": "Questo link è già stato aperto",
-        "lead": "Un link si apre una volta sola. Chiedine uno nuovo nella chat."
+        "title": "Questo link è già stato aperto"
       },
       "closed": {
-        "title": "Questa pagina si è chiusa",
-        "lead": "Chiedi un nuovo link in {{surface}}."
+        "title": "Questa pagina si è chiusa"
       },
       "failed": {
         "title": "Questa pagina non si è caricata"

@@ -753,7 +753,6 @@
       "done": "Neues Passwort gespeichert.",
       "doneLead": "Deine anderen Sitzungen wurden abgemeldet.",
       "expired": "Dieser Link ist abgelaufen.",
-      "expiredLead": "Links sind 1 Stunde gültig.",
       "askAgain": "Neuen Link anfordern"
     },
     "owner": {
@@ -2720,16 +2719,13 @@
       "closes": "Funktioniert bis {{when}}",
       "opening": "Seite wird geöffnet",
       "gone": {
-        "title": "Dieser Link ist abgelaufen",
-        "lead": "Links zu Aufgaben funktionieren 2 Tage, Links zu einem Bildschirm 10 Minuten. Bitte im Chat um einen neuen."
+        "title": "Dieser Link ist abgelaufen"
       },
       "opened": {
-        "title": "Dieser Link wurde schon geöffnet",
-        "lead": "Ein Link öffnet sich nur einmal. Bitte im Chat um einen neuen."
+        "title": "Dieser Link wurde schon geöffnet"
       },
       "closed": {
-        "title": "Diese Seite wurde geschlossen",
-        "lead": "Bitte in {{surface}} um einen neuen Link."
+        "title": "Diese Seite wurde geschlossen"
       },
       "failed": {
         "title": "Diese Seite wurde nicht geladen"

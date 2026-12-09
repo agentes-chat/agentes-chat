@@ -753,7 +753,6 @@
       "done": "Yeni şifre kaydedildi.",
       "doneLead": "Diğer oturumlarınız kapatıldı.",
       "expired": "Bu bağlantının süresi doldu.",
-      "expiredLead": "Bağlantılar 1 saat geçerlidir.",
       "askAgain": "Başka bir bağlantı iste"
     },
     "owner": {
@@ -2712,16 +2711,13 @@
       "closes": "{{when}} saatine kadar çalışır",
       "opening": "Sayfa açılıyor",
       "gone": {
-        "title": "Bu bağlantının süresi doldu",
-        "lead": "Görev bağlantıları 2 gün, ekran bağlantıları 10 dakika çalışır. Sohbette yenisini isteyin."
+        "title": "Bu bağlantının süresi doldu"
       },
       "opened": {
-        "title": "Bu bağlantı zaten açıldı",
-        "lead": "Bir bağlantı yalnızca bir kez açılır. Sohbette yenisini isteyin."
+        "title": "Bu bağlantı zaten açıldı"
       },
       "closed": {
-        "title": "Bu sayfa kapandı",
-        "lead": "{{surface}} üzerinden yeni bir bağlantı isteyin."
+        "title": "Bu sayfa kapandı"
       },
       "failed": {
         "title": "Bu sayfa yüklenmedi"

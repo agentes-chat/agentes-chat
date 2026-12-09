@@ -753,7 +753,6 @@
       "done": "Nieuw wachtwoord opgeslagen.",
       "doneLead": "Je andere sessies zijn uitgelogd.",
       "expired": "Deze link is verlopen.",
-      "expiredLead": "Links zijn 1 uur geldig.",
       "askAgain": "Nieuwe link aanvragen"
     },
     "owner": {
@@ -2717,16 +2716,13 @@
       "closes": "Werkt tot {{when}}",
       "opening": "Pagina wordt geopend",
       "gone": {
-        "title": "Deze link is verlopen",
-        "lead": "Links naar taken werken 2 dagen, links naar een scherm 10 minuten. Vraag in de chat om een nieuwe."
+        "title": "Deze link is verlopen"
       },
       "opened": {
-        "title": "Deze link is al geopend",
-        "lead": "Een link opent maar één keer. Vraag in de chat om een nieuwe."
+        "title": "Deze link is al geopend"
       },
       "closed": {
-        "title": "Deze pagina is gesloten",
-        "lead": "Vraag in {{surface}} om een nieuwe link."
+        "title": "Deze pagina is gesloten"
       },
       "failed": {
         "title": "Deze pagina is niet geladen"

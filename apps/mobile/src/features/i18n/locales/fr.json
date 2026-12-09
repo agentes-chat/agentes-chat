@@ -2505,7 +2505,6 @@
     "save": "Enregistrer et se connecter",
     "done": "Mot de passe modifié.",
     "expired": "Ce lien a expiré",
-    "expiredLead": "Les liens de mot de passe durent 1 heure.",
     "toSignIn": "Aller à la connexion"
   },
   "entering": {

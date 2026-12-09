@@ -1823,9 +1823,6 @@
   "auth.reset.expired": {
     "value": "This link expired."
   },
-  "auth.reset.expiredLead": {
-    "value": "Links are valid for 1 hour."
-  },
   "auth.reset.askAgain": {
     "value": "Ask for another link"
   },
@@ -6733,20 +6730,11 @@
   "surface.view.gone.title": {
     "value": "This link ran out"
   },
-  "surface.view.gone.lead": {
-    "value": "Links to tasks work for 2 days, and links to a screen for 10 minutes. Ask for a new one in the chat."
-  },
   "surface.view.opened.title": {
     "value": "This link was already opened"
   },
-  "surface.view.opened.lead": {
-    "value": "A link opens once. Ask for a new one in the chat."
-  },
   "surface.view.closed.title": {
     "value": "This page closed"
-  },
-  "surface.view.closed.lead": {
-    "value": "Ask for a new one in {{surface}}."
   },
   "surface.view.failed.title": {
     "value": "This page didn't load"

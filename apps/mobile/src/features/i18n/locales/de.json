@@ -2400,7 +2400,6 @@
     "save": "Speichern und anmelden",
     "done": "Passwort geändert.",
     "expired": "Dieser Link ist abgelaufen",
-    "expiredLead": "Passwort-Links gelten 1 Stunde.",
     "toSignIn": "Zur Anmeldung"
   },
   "entering": {

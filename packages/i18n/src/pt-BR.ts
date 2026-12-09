@@ -794,7 +794,6 @@ export const ptBR = {
       done: "Senha nova salva.",
       doneLead: "Saímos das suas outras sessões.",
       expired: "Esse link expirou.",
-      expiredLead: "Os links valem por 1 hora.",
       askAgain: "Pedir outro link",
     },
     owner: {
@@ -2861,15 +2860,12 @@ export const ptBR = {
       opening: "Abrindo a página",
       gone: {
         title: "Este link expirou",
-        lead: "Links de tarefas funcionam por 2 dias, e os de uma tela por 10 minutos. Peça um novo na conversa.",
       },
       opened: {
         title: "Este link já foi aberto",
-        lead: "Um link abre uma vez. Peça um novo na conversa.",
       },
       closed: {
         title: "Esta página fechou",
-        lead: "Peça um novo no {{surface}}.",
       },
       failed: {
         title: "Esta página não carregou",

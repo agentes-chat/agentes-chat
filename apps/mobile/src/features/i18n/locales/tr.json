@@ -2400,7 +2400,6 @@
     "save": "Kaydet ve giriş yap",
     "done": "Şifre değiştirildi.",
     "expired": "Bu bağlantının süresi doldu",
-    "expiredLead": "Şifre bağlantıları 1 saat geçerlidir.",
     "toSignIn": "Girişe git"
   },
   "entering": {

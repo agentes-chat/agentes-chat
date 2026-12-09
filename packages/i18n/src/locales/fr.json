@@ -770,7 +770,6 @@
       "done": "Nouveau mot de passe enregistré.",
       "doneLead": "Vos autres sessions ont été déconnectées.",
       "expired": "Ce lien a expiré.",
-      "expiredLead": "Les liens sont valables 1 heure.",
       "askAgain": "Demander un autre lien"
     },
     "owner": {
@@ -2810,16 +2809,13 @@
       "closes": "Fonctionne jusqu'à {{when}}",
       "opening": "Ouverture de la page",
       "gone": {
-        "title": "Ce lien a expiré",
-        "lead": "Les liens vers des tâches fonctionnent 2 jours, et ceux vers un écran 10 minutes. Demandez-en un nouveau dans la conversation."
+        "title": "Ce lien a expiré"
       },
       "opened": {
-        "title": "Ce lien a déjà été ouvert",
-        "lead": "Un lien s'ouvre une seule fois. Demandez-en un nouveau dans la conversation."
+        "title": "Ce lien a déjà été ouvert"
       },
       "closed": {
-        "title": "Cette page s'est fermée",
-        "lead": "Demandez un nouveau lien dans {{surface}}."
+        "title": "Cette page s'est fermée"
       },
       "failed": {
         "title": "Cette page ne s'est pas chargée"

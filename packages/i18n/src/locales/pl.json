@@ -787,7 +787,6 @@
       "done": "Zapisano nowe hasło.",
       "doneLead": "Twoje pozostałe sesje zostały wylogowane.",
       "expired": "Ten link wygasł.",
-      "expiredLead": "Linki są ważne przez 1 godzinę.",
       "askAgain": "Poproś o nowy link"
     },
     "owner": {
@@ -2898,16 +2897,13 @@
       "closes": "Działa do: {{when}}",
       "opening": "Otwieranie strony",
       "gone": {
-        "title": "Ten link wygasł",
-        "lead": "Linki do zadań działają 2 dni, a linki do ekranu 10 minut. Poproś o nowy na czacie."
+        "title": "Ten link wygasł"
       },
       "opened": {
-        "title": "Ten link został już otwarty",
-        "lead": "Link otwiera się tylko raz. Poproś o nowy na czacie."
+        "title": "Ten link został już otwarty"
       },
       "closed": {
-        "title": "Ta strona została zamknięta",
-        "lead": "Poproś o nowy link w {{surface}}."
+        "title": "Ta strona została zamknięta"
       },
       "failed": {
         "title": "Ta strona się nie wczytała"
