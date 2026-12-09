@@ -11411,7 +11411,7 @@
     },
     "credits": {
       "label": "达到上限后使用 ChatGPT 额度",
-      "hint": "套餐的 Codex 上限用完后，智能体会继续使用 ChatGPT 额度。如果 OpenAI 账户开启了 Automatic Reload，可能会从已绑定的卡扣费。关闭：它们会等到上限重置。",
+      "hint": "套餐的 Codex 上限用完后，智能体会继续使用 ChatGPT 额度。如果 ChatGPT 中开启了 Automatic Reload，可能会从已绑定的卡扣费。关闭：它们会等到上限重置。",
       "ownerOnly": "只有连接它的人可以更改。"
     },
     "detail": {

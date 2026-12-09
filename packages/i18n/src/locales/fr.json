@@ -12294,7 +12294,7 @@
     },
     "credits": {
       "label": "Utiliser les crédits ChatGPT après la limite",
-      "hint": "Quand la limite Codex du forfait est atteinte, les agents continuent avec les crédits ChatGPT. Si Automatic Reload est activé dans le compte OpenAI, la carte enregistrée peut être débitée. Désactivé : ils attendent que la limite se renouvelle.",
+      "hint": "Quand la limite Codex du forfait est atteinte, les agents continuent avec les crédits ChatGPT. Si Automatic Reload est activé dans ChatGPT, la carte enregistrée peut être débitée. Désactivé : ils attendent que la limite se renouvelle.",
       "ownerOnly": "Seule la personne qui l'a connecté peut modifier ce réglage."
     },
     "detail": {

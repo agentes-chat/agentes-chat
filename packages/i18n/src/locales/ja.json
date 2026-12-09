@@ -11368,7 +11368,7 @@
     },
     "credits": {
       "label": "上限後にChatGPTクレジットを使う",
-      "hint": "プランのCodexの上限に達すると、エージェントはChatGPTクレジットで作業を続けます。OpenAIアカウントでAutomatic Reloadがオンの場合、登録済みのカードに請求されることがあります。オフ: 上限のリセットを待ちます。",
+      "hint": "プランのCodexの上限に達すると、エージェントはChatGPTクレジットで作業を続けます。ChatGPTでAutomatic Reloadがオンの場合、登録済みのカードに請求されることがあります。オフ: 上限のリセットを待ちます。",
       "ownerOnly": "接続した人だけが変更できます。"
     },
     "detail": {

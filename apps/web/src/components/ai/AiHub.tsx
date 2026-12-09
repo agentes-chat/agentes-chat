@@ -734,7 +734,9 @@ function CreditsRow({
   const [saved, setSaved] = useState(on);
   useEffect(() => setSaved(on), [on]);
   const label = t("aiHub.credits.label");
-  const hint = mine ? t("aiHub.credits.hint") : `${t("aiHub.credits.hint")} ${t("aiHub.credits.ownerOnly")}`;
+  const hint = mine
+    ? t("aiHub.credits.hint")
+    : t("common.joinSentences", { a: t("aiHub.credits.hint"), b: t("aiHub.credits.ownerOnly") });
   return (
     <SettingRow title={label} hint={{ name: t("common.about", { label }), text: hint }}>
       <Switch

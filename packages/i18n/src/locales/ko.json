@@ -11362,7 +11362,7 @@
     },
     "credits": {
       "label": "한도 후 ChatGPT 크레딧 사용",
-      "hint": "플랜의 Codex 한도를 다 쓰면 에이전트가 ChatGPT 크레딧으로 계속 작업합니다. OpenAI 계정에서 Automatic Reload가 켜져 있으면 등록된 카드로 결제될 수 있습니다. 끄기: 한도가 초기화될 때까지 기다립니다.",
+      "hint": "플랜의 Codex 한도를 다 쓰면 에이전트가 ChatGPT 크레딧으로 계속 작업합니다. ChatGPT에서 Automatic Reload가 켜져 있으면 등록된 카드로 결제될 수 있습니다. 끄기: 한도가 초기화될 때까지 기다립니다.",
       "ownerOnly": "연결한 사람만 바꿀 수 있습니다."
     },
     "detail": {

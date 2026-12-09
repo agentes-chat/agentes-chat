@@ -12241,7 +12241,7 @@
     },
     "credits": {
       "label": "Usar créditos de ChatGPT tras el límite",
-      "hint": "Cuando se agote el límite de Codex del plan, los agentes siguen trabajando con los créditos de ChatGPT. Si Automatic Reload está activado en la cuenta de OpenAI, puede cobrarse en la tarjeta registrada. Desactivado: esperan a que el límite se renueve.",
+      "hint": "Cuando se agote el límite de Codex del plan, los agentes siguen trabajando con los créditos de ChatGPT. Si Automatic Reload está activado en ChatGPT, puede cobrarse en la tarjeta registrada. Desactivado: esperan a que el límite se renueve.",
       "ownerOnly": "Solo quien lo conectó puede cambiar esto."
     },
     "detail": {

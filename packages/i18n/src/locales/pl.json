@@ -12724,7 +12724,7 @@
     },
     "credits": {
       "label": "Używaj kredytów ChatGPT po limicie",
-      "hint": "Gdy limit Codex w planie się wyczerpie, agenci pracują dalej na kredytach ChatGPT. Jeśli Automatic Reload jest włączone na koncie OpenAI, zapisana karta może zostać obciążona. Wyłączone: czekają na odnowienie limitu.",
+      "hint": "Gdy limit Codex w planie się wyczerpie, agenci pracują dalej na kredytach ChatGPT. Jeśli Automatic Reload jest włączone w ChatGPT, zapisana karta może zostać obciążona. Wyłączone: czekają na odnowienie limitu.",
       "ownerOnly": "Zmienić to może tylko osoba, która to połączyła."
     },
     "detail": {

@@ -11788,7 +11788,7 @@
     },
     "credits": {
       "label": "Limitten sonra ChatGPT kredilerini kullan",
-      "hint": "Planın Codex limiti dolduğunda ajanlar ChatGPT kredileriyle çalışmaya devam eder. OpenAI hesabında Automatic Reload açıksa kayıtlı karttan ödeme alınabilir. Kapalı: limitin yenilenmesini beklerler.",
+      "hint": "Planın Codex limiti dolduğunda ajanlar ChatGPT kredileriyle çalışmaya devam eder. ChatGPT'de Automatic Reload açıksa kayıtlı karttan ödeme alınabilir. Kapalı: limitin yenilenmesini beklerler.",
       "ownerOnly": "Bunu yalnızca bağlayan kişi değiştirebilir."
     },
     "detail": {

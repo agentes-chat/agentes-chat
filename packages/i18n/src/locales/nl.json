@@ -11900,7 +11900,7 @@
     },
     "credits": {
       "label": "ChatGPT-tegoed gebruiken na de limiet",
-      "hint": "Als de Codex-limiet van het abonnement op is, werken agenten verder met het ChatGPT-tegoed. Staat Automatic Reload aan in het OpenAI-account, dan kan de opgeslagen kaart worden belast. Uit: ze wachten tot de limiet vernieuwt.",
+      "hint": "Als de Codex-limiet van het abonnement op is, werken agenten verder met het ChatGPT-tegoed. Staat Automatic Reload aan in ChatGPT, dan kan de opgeslagen kaart worden belast. Uit: ze wachten tot de limiet vernieuwt.",
       "ownerOnly": "Alleen wie het heeft gekoppeld kan dit wijzigen."
     },
     "detail": {

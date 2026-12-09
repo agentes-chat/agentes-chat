@@ -11859,7 +11859,7 @@
     },
     "credits": {
       "label": "ChatGPT-Guthaben nach dem Limit nutzen",
-      "hint": "Wenn das Codex-Limit des Abos aufgebraucht ist, arbeiten die Agenten mit dem ChatGPT-Guthaben weiter. Ist Automatic Reload im OpenAI-Konto aktiviert, kann das die hinterlegte Karte belasten. Aus: Sie warten, bis sich das Limit erneuert.",
+      "hint": "Wenn das Codex-Limit des Abos aufgebraucht ist, arbeiten die Agenten mit dem ChatGPT-Guthaben weiter. Ist Automatic Reload in ChatGPT aktiviert, kann das die hinterlegte Karte belasten. Aus: Sie warten, bis sich das Limit erneuert.",
       "ownerOnly": "Nur die Person, die es verbunden hat, kann das ändern."
     },
     "detail": {

@@ -491,7 +491,9 @@ export function CreditsRow({
   const [saved, setSaved] = useState(on);
   useEffect(() => setSaved(on), [on]);
   const label = t("aiHub.credits.label");
-  const hint = mine ? t("aiHub.credits.hint") : `${t("aiHub.credits.hint")} ${t("aiHub.credits.ownerOnly")}`;
+  const hint = mine
+    ? t("aiHub.credits.hint")
+    : t("common.joinSentences", { a: t("aiHub.credits.hint"), b: t("aiHub.credits.ownerOnly") });
   const shown = save.isPending ? save.variables.on : saved;
   return (
     <GroupedList>

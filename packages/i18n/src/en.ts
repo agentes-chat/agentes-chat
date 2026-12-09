@@ -12699,7 +12699,7 @@ export const en = {
     /** A ChatGPT plan's switch in its detail: go on into its credits once its Codex limit is used up (off by default). */
     credits: {
       label: "Use ChatGPT credits after the limit",
-      hint: "When the plan's Codex limit is used up, agents keep working on its ChatGPT credits. If Automatic Reload is on in the OpenAI account, this may charge the card on file. Off: they wait for the limit to reset.",
+      hint: "When the plan's Codex limit is used up, agents keep working on its ChatGPT credits. If Automatic Reload is on in ChatGPT, this may charge the card on file. Off: they wait for the limit to reset.",
       ownerOnly: "Only the person who connected it can change this.",
     },
     detail: {

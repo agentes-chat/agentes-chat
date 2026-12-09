@@ -11424,7 +11424,7 @@
     },
     "credits": {
       "label": "Pakai kredit ChatGPT setelah batas",
-      "hint": "Saat batas Codex paket habis, agen tetap bekerja dengan kredit ChatGPT. Jika Automatic Reload aktif di akun OpenAI, kartu yang terdaftar bisa ditagih. Mati: agen menunggu batas diperbarui.",
+      "hint": "Saat batas Codex paket habis, agen tetap bekerja dengan kredit ChatGPT. Jika Automatic Reload aktif di ChatGPT, kartu yang terdaftar bisa ditagih. Mati: agen menunggu batas diperbarui.",
       "ownerOnly": "Hanya orang yang menghubungkannya yang bisa mengubah ini."
     },
     "detail": {

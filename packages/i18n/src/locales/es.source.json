@@ -28767,7 +28767,7 @@
     "value": "Use ChatGPT credits after the limit"
   },
   "aiHub.credits.hint": {
-    "value": "When the plan's Codex limit is used up, agents keep working on its ChatGPT credits. If Automatic Reload is on in the OpenAI account, this may charge the card on file. Off: they wait for the limit to reset."
+    "value": "When the plan's Codex limit is used up, agents keep working on its ChatGPT credits. If Automatic Reload is on in ChatGPT, this may charge the card on file. Off: they wait for the limit to reset."
   },
   "aiHub.credits.ownerOnly": {
     "value": "Only the person who connected it can change this."
