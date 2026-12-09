@@ -35,6 +35,7 @@ import {
   getAgentComputer,
   getMessage,
   getRun,
+  getSkill,
   indexSource,
   insertMessage,
   listAudit,
@@ -137,9 +138,29 @@ test("shared skill lists and history exclude personal activity for other members
     after: { body: "Private change" },
     undoableUntil: new Date(),
   });
+  await f.db
+    .update(schema.skills)
+    .set({
+      ownerAgentId: dot.id,
+      version: 2,
+      lastUpdate: {
+        from: { version: 1, body: "Earlier text.", description: "Earlier description.", metadata: {} },
+        version: 2,
+        at: new Date().toISOString(),
+        agentId: dot.id,
+      },
+    })
+    .where(eq(schema.skills.id, skill.id));
   expect((await listSkills(f.db, f.owner.id, f.org.id)).find((s) => s.id === skill.id)).toMatchObject({
     agentIds: [],
     weekUses: 2,
+    ownerAgentId: null,
+    lastUpdate: null,
+  });
+  expect(await getSkill(f.db, f.owner.id, f.org.id, skill.id)).toMatchObject({ ownerAgentId: null, lastUpdate: null });
+  expect(await getSkill(f.db, owner.id, f.org.id, skill.id)).toMatchObject({
+    ownerAgentId: dot.id,
+    lastUpdate: { agentId: dot.id },
   });
   expect((await listSkills(f.db, owner.id, f.org.id)).find((s) => s.id === skill.id)?.agentIds).toEqual([dot.id]);
   expect((await skillRecentUses(f.db, f.owner.id, f.org.id, skill.id)).map((s) => s.agentId)).toEqual([f.agent.id]);
