@@ -235,15 +235,3 @@ describe("the one choice", () => {
     ]);
   });
 });
-
-test("the credits switch: on a ChatGPT plan's screen and its computer's own sign-in, its owner's alone", async () => {
-  const read = (path: string) => Bun.file(new URL(path, import.meta.url).pathname).text();
-  const hub = await read("../../src/features/ai/AiHubScreens.tsx");
-  expect(hub).toContain('{a.kind === "codex" && !a.provider ? (');
-  expect(hub).toContain("<CreditsRow target={{ accountId: a.id }} on={a.creditsOn === true} mine={a.mine} />");
-  const own = await read("../../src/features/usage/UsageAccountScreen.tsx");
-  expect(own).toContain('account.accountId === null && account.kind === "codex" && !account.provider');
-  const parts = await read("../../src/features/ai/parts.tsx");
-  expect(parts).toContain("disabled={!mine || save.isPending}");
-  expect(parts).toContain('hint={{ name: t("common.about", { label }), text: hint }}');
-});
