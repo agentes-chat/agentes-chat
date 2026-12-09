@@ -37,22 +37,25 @@ function usd(v: unknown, max: number): number | undefined {
   return Number.isFinite(n) && n >= 0 && n <= max ? n : undefined;
 }
 
-function nano(v: unknown): number | undefined {
+function nano(v: unknown, multiplier: number): number | undefined {
   const n = usd(v, 0.01);
-  return n === undefined ? undefined : Math.ceil(Math.round(n * 1e12) / 1000);
+  return n === undefined ? undefined : Math.ceil(Math.round(n * multiplier * 1e12) / 1000);
 }
 
 function pricingOf(data: unknown): Pick<ModelInfo, "prices" | "longContext"> | undefined {
   const p = object(data);
   if (!p) return;
-  const input = nano(p.input);
-  const output = nano(p.output);
+  // The public list can put a time-dependent multiplier on the standard tier. Reserve at its highest rate.
+  const multiplier = Math.max(1, usd(object(p.peak_pricing)?.multiplier, 100) ?? 1);
+  const rateOf = (value: unknown) => nano(value, multiplier);
+  const input = rateOf(p.input);
+  const output = rateOf(p.output);
   if (input === undefined || output === undefined) return;
   const prices: TokenPrices = {
     input,
     output,
-    cacheRead: nano(p.input_cache_read) ?? input,
-    cacheWrite: nano(p.input_cache_write) ?? input,
+    cacheRead: rateOf(p.input_cache_read) ?? input,
+    cacheWrite: rateOf(p.input_cache_write) ?? input,
   };
   const long = { ...prices };
   let threshold = Infinity;
@@ -60,7 +63,7 @@ function pricingOf(data: unknown): Pick<ModelInfo, "prices" | "longContext"> | u
   for (const key of Object.keys(PRICE_KEYS) as (keyof TokenPrices)[]) {
     for (const row of rows(p[`${PRICE_KEYS[key]}_tiers`])) {
       const tier = object(row);
-      const rate = nano(tier?.cost);
+      const rate = rateOf(tier?.cost);
       if (!tier || !integer(tier.min) || tier.min < 0 || rate === undefined) continue;
       if (tier.min === 0) prices[key] = Math.max(prices[key], rate);
       else threshold = Math.min(threshold, tier.min);

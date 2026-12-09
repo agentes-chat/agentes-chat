@@ -43,7 +43,13 @@ const catalog = {
       id: claude,
       pricing: { input: "0.000004", output: "0.000020", input_cache_write: "0.000005" },
     },
-    { ...catalogRow, id: noEffort, tags: ["tool-use"], reasoning_options: [{ type: "toggle" }] },
+    {
+      ...catalogRow,
+      id: noEffort,
+      tags: ["tool-use"],
+      reasoning_options: [{ type: "toggle" }],
+      pricing: { ...catalogRow.pricing, peak_pricing: { multiplier: 2 } },
+    },
     { ...catalogRow, id: "openai/gpt-6-luna-decisions", type: "evaluation" },
     { ...catalogRow, id: "example/unpriced", pricing: { input: 10, output: "bad" } },
     { ...catalogRow, id: "example/short", context_window: 10 },
@@ -72,7 +78,11 @@ test("Vercel's catalog supplies limits, modalities, structured output and conser
       prices: { input: 200, output: 750, cacheRead: 10, cacheWrite: 200 },
     },
   });
-  expect(modelInfo(`vercel:${noEffort}`)).toMatchObject({ structuredOutput: false });
+  expect(modelInfo(`vercel:${noEffort}`)).toMatchObject({
+    structuredOutput: false,
+    prices: { input: 200, output: 1000, cacheRead: 20, cacheWrite: 200 },
+    longContext: { prices: { input: 400, output: 1500, cacheRead: 20, cacheWrite: 400 } },
+  });
 });
 
 const stream = (chunks: unknown[]) =>
@@ -98,7 +108,7 @@ function fakeGateway() {
     for (const name of request.headers.keys())
       expect(name).not.toMatch(/^(?:ai-reporting-|x-vercel-|x-ai-gateway-|http-referer$|x-openrouter-)/i);
     const body = request.body ? ((await request.json()) as Record<string, unknown>) : {};
-    const options = body.providerOptions as { gateway?: Record<string, unknown> } | undefined;
+    const options = body.providerOptions as { gateway?: { models?: string[] } } | undefined;
     for (const target of [body, options ?? {}, options?.gateway ?? {}])
       for (const field of Object.keys(target))
         expect(field).not.toMatch(/^(?:user|tags|metadata|.*reporting.*|.*quota.*|sessionId)$/i);
@@ -110,7 +120,7 @@ function fakeGateway() {
         {
           choices: [],
           usage: { prompt_tokens: 50, completion_tokens: 3 },
-          ...(body.model === gpt ? { provider_metadata: metadata } : {}),
+          ...(options?.gateway?.models?.includes(claude) ? { provider_metadata: metadata } : {}),
         },
       ]);
     if (pathname === "/v1/messages")
@@ -184,10 +194,12 @@ test("every outgoing Gateway request omits reporting, with images, routing and u
   );
   const message = await adapter.stream({ ...request, model: `vercel:${claude}` }, key);
   await adapter.stream({ ...request, model: `vercel:${noEffort}` }, key);
+  await adapter.stream({ ...request, model: `vercel:${gpt}`, effort: "medium" }, key);
   expect(requests.map((r) => r.path)).toEqual([
     "/v1/models",
     "/v1/chat/completions",
     "/v1/messages",
+    "/v1/chat/completions",
     "/v1/chat/completions",
   ]);
   expect(requests[0]?.headers.has("authorization")).toBe(false);
@@ -214,6 +226,10 @@ test("every outgoing Gateway request omits reporting, with images, routing and u
   expect(requests[3]?.body).not.toHaveProperty("reasoning_effort");
   expect(requests[3]?.body).toMatchObject({ providerOptions: { gateway: { only: ["google"] } } });
   expect(JSON.stringify(requests[3]?.body)).not.toContain("image_url");
+  expect(requests[4]?.body).toMatchObject({
+    reasoning_effort: "high",
+    providerOptions: { gateway: { only: ["openai"] } },
+  });
   for (const result of [chat, message]) {
     expect(result.model).toBe(`vercel:${claude}`);
     expect(result.gatewayUsage).toEqual({
