@@ -136,6 +136,8 @@ const COVERED: Record<string, string> = {
   "DELETE /devices/phones/:phoneId": "computers.phone_forget",
   "POST /devices/phones/:phoneId/power": "computers.phone_power",
   "POST /devices/phones/:phoneId/stop": "computers.phone_stop",
+  "PUT /ai-accounts/:accountId/credits": "computers.plan_credits",
+  "PUT /machines/:machineId/own-credits": "computers.plan_credits",
   "PUT /ai-accounts/key-fallback": "computers.plan_key_fallback",
   "PUT /ai-accounts/:accountId/order": "computers.plan_order",
   "PUT /ai-accounts/:accountId/permissions": "computers.plan_permissions",

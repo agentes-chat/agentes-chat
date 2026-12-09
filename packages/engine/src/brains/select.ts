@@ -185,9 +185,9 @@ export const paidUsageOpen = (kind: BrainKind, usage: PlanUsage | null | undefin
   usage?.limited !== true &&
   (extraUsageLeft(usage) || (creditsUnknown(kind, usage) && planState(usage as PlanUsage, now).state === "limited"));
 
-/** A ChatGPT plan's reading from a runner that doesn't say its credits. */
+/** A ChatGPT plan's reading from a runner that doesn't say its credits, on a sign-in whose owner turned them on. */
 export const creditsUnknown = (kind: BrainKind, usage: PlanUsage | null | undefined) =>
-  kind === "codex" && Boolean(usage) && usage?.credits === undefined;
+  kind === "codex" && usage?.creditsOn === true && usage.credits === undefined;
 
 /** A turn on this sign-in was refused for its limit, seen by this process, and that still holds. */
 export function planRefusedHere(machineId: string, kind: BrainKind, accountId?: string, now = Date.now()) {

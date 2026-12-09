@@ -12292,6 +12292,11 @@
       "fallback": "Continuer avec la clé d'API quand tous les forfaits sont à leur limite",
       "fallbackHint": "Désactivé : les agents attendent que le premier forfait se renouvelle. Activé : ils continuent avec la clé d'API de l'espace de travail, payée à l'usage. Jamais pour une mission."
     },
+    "credits": {
+      "label": "Utiliser les crédits ChatGPT après la limite",
+      "hint": "Quand la limite Codex du forfait est atteinte, les agents continuent avec les crédits ChatGPT. Si Automatic Reload est activé dans le compte OpenAI, la carte enregistrée peut être débitée. Désactivé : ils attendent que la limite se renouvelle.",
+      "ownerOnly": "Seule la personne qui l'a connecté peut modifier ce réglage."
+    },
     "detail": {
       "limits": "Limites",
       "noLimits": "Limites pas encore lues.",

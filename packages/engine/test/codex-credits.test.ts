@@ -17,7 +17,14 @@ import {
   setAgentBrain,
 } from "../src";
 import { computerBrainUnavailable } from "../src/brains/select";
-import { listMachineAccounts, recheckStuckPlans } from "../src/machine-accounts";
+import {
+  listMachineAccounts,
+  recheckStuckPlans,
+  setAccountCredits,
+  setOwnCredits,
+  storeOwnUsage,
+  syncMachineAccounts,
+} from "../src/machine-accounts";
 import type { MachineCaller } from "../src/machine-hub";
 import { outOfOffice } from "../src/out-of-office";
 import { REPARK_STEADY_MS, wakeOnRoom } from "../src/usage-pause";
@@ -25,8 +32,9 @@ import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 
 /**
- * ADR 0118, addendum 2026-12-07: past a ChatGPT plan's full window its owner's agents go on into its credits, as
- * Claude's go on into extra usage. Never on a lent plan, and a free account of the order comes first.
+ * ADR 0118, addenda 2026-12-07 and 2026-12-09: past a ChatGPT plan's full window its owner's agents go on into its
+ * credits, as Claude's go on into extra usage, once its owner turned them on (off by default). Never on a lent plan,
+ * and a free account of the order comes first. `week` readings are of a plan with them on; `off` strips that.
  */
 
 let f: Fixture;
@@ -45,7 +53,9 @@ const week = (used: number, credits?: PlanCredits): PlanUsage => ({
   source: "turn",
   at: new Date().toISOString(),
   ...(credits ? { credits } : {}),
+  creditsOn: true,
 });
+const off = ({ creditsOn: _, ...usage }: PlanUsage): PlanUsage => usage;
 const SOME: PlanCredits = { left: true, balance: 1250 };
 const NONE: PlanCredits = { left: false, balance: 0 };
 
@@ -83,6 +93,7 @@ async function world(usages: Record<string, PlanUsage | null>, options: Paramete
       createdBy: fx.owner.id,
       shared: true,
       usage,
+      creditsOn: usage?.creditsOn === true,
     });
   await fx.db
     .update(schema.agents)
@@ -306,4 +317,78 @@ test("Lodi answers a person on their own plan's credits", async () => {
   await postPersonMessage({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, dm.id, { body: "oi" });
   await drain();
   expect(seen).toEqual([OWN1]);
+});
+
+test("off by default: a full week with credits left waits for its reset, and nothing is tried", async () => {
+  const { fx, machineId } = await world({ [OWN1]: off(week(100, SOME)) });
+  const { seen, drain } = codex(fx);
+  expect(await isOut(fx)).toBe(true);
+  await ask(fx);
+  await drain();
+  expect(seen).toEqual([]);
+  expect(await waits(fx)).toEqual([["plan_limit", RESET]]);
+  expect((await listMachineAccounts({ db: fx.db }, fx.org.id, machineId, fx.owner.id))[0]?.creditsOn).toBe(false);
+});
+
+test("off: a runner that doesn't read credits isn't tried past the full week either", async () => {
+  const { fx } = await world({ [OWN1]: off(week(100)) });
+  const { seen, drain } = codex(fx);
+  await ask(fx);
+  await drain();
+  expect(seen).toEqual([]);
+  expect(await waits(fx)).toEqual([["plan_limit", RESET]]);
+});
+
+test("only the person who connected the plan turns its credits on, and the work waiting goes on", async () => {
+  const { fx, machineId } = await world({ [OWN1]: off(week(100, SOME)) });
+  const { seen, drain } = codex(fx);
+  await ask(fx);
+  await drain();
+  expect(seen).toEqual([]);
+  const admin = await addMember(fx.db, fx.org.id, "admin", "ada");
+  const deps = { db: fx.db, pubsub: fx.pubsub };
+  expect(await setAccountCredits(deps, admin.id, fx.org.id, OWN1, true).catch((e) => e.code)).toBe("account.not_owner");
+  expect(await setAccountCredits(deps, fx.owner.id, fx.org.id, OWN1, true)).toEqual({ on: true });
+  const [row] = await fx.db.select().from(schema.machineAccounts).where(eq(schema.machineAccounts.id, OWN1));
+  expect(row?.creditsOn).toBe(true);
+  expect(row?.usage?.creditsOn).toBe(true);
+  await fx.db.update(schema.outbox).set({ nextAttemptAt: new Date() }).where(eq(schema.outbox.status, "pending"));
+  await drain();
+  expect(seen).toEqual([OWN1]);
+  expect(await waits(fx)).toEqual(["done"]);
+  // The computer's next reading of it keeps the switch's stamp.
+  await syncMachineAccounts(deps, fx.org.id, machineId, [
+    { id: OWN1, kind: "codex", loggedIn: true, shared: true, usage: off(week(100, NONE)) },
+  ]);
+  const [read] = await fx.db.select().from(schema.machineAccounts).where(eq(schema.machineAccounts.id, OWN1));
+  expect(read?.usage).toMatchObject({ credits: NONE, creditsOn: true });
+  // Off again: the stored reading loses its stamp.
+  await setAccountCredits(deps, fx.owner.id, fx.org.id, OWN1, false);
+  const [after] = await fx.db.select().from(schema.machineAccounts).where(eq(schema.machineAccounts.id, OWN1));
+  expect(after?.creditsOn).toBe(false);
+  expect(after?.usage?.creditsOn).toBeUndefined();
+  expect((await listMachineAccounts(deps, fx.org.id, machineId, fx.owner.id))[0]?.creditsOn).toBe(false);
+});
+
+test("a computer's own ChatGPT sign-in: off until its pairer turns it on, and its readings carry the switch", async () => {
+  const { fx, machineId } = await world({ [OWN1]: null });
+  const deps = { db: fx.db, pubsub: fx.pubsub };
+  const own = async () => {
+    const [m] = await fx.db.select().from(schema.machines).where(eq(schema.machines.id, machineId));
+    return m;
+  };
+  await storeOwnUsage(deps, fx.org.id, machineId, { codex: off(week(100, SOME)) });
+  expect((await own())?.executors.ownUsage?.codex?.creditsOn).toBeUndefined();
+  const other = await addMember(fx.db, fx.org.id, "admin", "ada");
+  expect(await setOwnCredits(deps, other.id, fx.org.id, machineId, true).catch((e) => e.code)).toBe(
+    "account.not_owner",
+  );
+  await setOwnCredits(deps, fx.owner.id, fx.org.id, machineId, true);
+  expect((await own())?.ownCreditsOn).toBe(true);
+  expect((await own())?.executors.ownUsage?.codex?.creditsOn).toBe(true);
+  // A new reading from the computer keeps the switch's stamp.
+  await storeOwnUsage(deps, fx.org.id, machineId, { codex: off(week(100, NONE)) });
+  expect((await own())?.executors.ownUsage?.codex).toMatchObject({ credits: NONE, creditsOn: true });
+  await setOwnCredits(deps, fx.owner.id, fx.org.id, machineId, false);
+  expect((await own())?.executors.ownUsage?.codex?.creditsOn).toBeUndefined();
 });

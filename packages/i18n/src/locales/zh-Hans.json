@@ -11409,6 +11409,11 @@
       "fallback": "所有套餐都达到上限时继续使用 API 密钥",
       "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。"
     },
+    "credits": {
+      "label": "达到上限后使用 ChatGPT 额度",
+      "hint": "套餐的 Codex 上限用完后，智能体会继续使用 ChatGPT 额度。如果 OpenAI 账户开启了 Automatic Reload，可能会从已绑定的卡扣费。关闭：它们会等到上限重置。",
+      "ownerOnly": "只有连接它的人可以更改。"
+    },
     "detail": {
       "limits": "上限",
       "noLimits": "尚未读取上限。",

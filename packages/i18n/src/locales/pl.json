@@ -12722,6 +12722,11 @@
       "fallback": "Kontynuuj z kluczem API, gdy wszystkie plany osiągną limit",
       "fallbackHint": "Wyłączone: agenci czekają, aż pierwszy plan się odnowi. Włączone: kontynuują z kluczem API przestrzeni roboczej, płatnym za użycie. Misja nigdy."
     },
+    "credits": {
+      "label": "Używaj kredytów ChatGPT po limicie",
+      "hint": "Gdy limit Codex w planie się wyczerpie, agenci pracują dalej na kredytach ChatGPT. Jeśli Automatic Reload jest włączone na koncie OpenAI, zapisana karta może zostać obciążona. Wyłączone: czekają na odnowienie limitu.",
+      "ownerOnly": "Zmienić to może tylko osoba, która to połączyła."
+    },
     "detail": {
       "limits": "Limity",
       "noLimits": "Limity nie zostały jeszcze odczytane.",

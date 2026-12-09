@@ -11786,6 +11786,11 @@
       "fallback": "Tüm planlar sınıra gelince API anahtarıyla devam et",
       "fallbackHint": "Kapalı: ajanlar ilk planın yenilenmesini bekler. Açık: kullanım başına ödenen çalışma alanı API anahtarıyla devam ederler. Bir görev asla devam etmez."
     },
+    "credits": {
+      "label": "Limitten sonra ChatGPT kredilerini kullan",
+      "hint": "Planın Codex limiti dolduğunda ajanlar ChatGPT kredileriyle çalışmaya devam eder. OpenAI hesabında Automatic Reload açıksa kayıtlı karttan ödeme alınabilir. Kapalı: limitin yenilenmesini beklerler.",
+      "ownerOnly": "Bunu yalnızca bağlayan kişi değiştirebilir."
+    },
     "detail": {
       "limits": "Sınırlar",
       "noLimits": "Sınırlar henüz okunmadı.",

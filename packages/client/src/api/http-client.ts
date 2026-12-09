@@ -1679,6 +1679,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           method: "PUT",
           json: { serves },
         }),
+      setPlanCredits: (orgId, target, on) =>
+        request<{ on: boolean }>(
+          "accountId" in target
+            ? `${org(orgId)}/ai-accounts/${enc(target.accountId)}/credits`
+            : `${org(orgId)}/machines/${enc(target.machineId)}/own-credits`,
+          { method: "PUT", json: { on } },
+        ),
       accountOrder: (orgId) =>
         request<{ groups: AccountOrderGroup[]; keyFallback?: boolean; canConfigure?: boolean }>(
           `${org(orgId)}/ai-accounts/order`,

@@ -199,6 +199,8 @@ export interface MachineAccountView {
   providerOrgId: string | null;
   /** Who it thinks for (ADR 0059 §3), as older apps read it: `everyone` while "Usar em agentes" is everyone, else `owner`. */
   serves: PlanServes;
+  /** A ChatGPT plan's agents go on into its credits once its windows are full (`setAccountCredits`), off by default. */
+  creditsOn: boolean;
   /** In an agent's "Quem pensa": it may think for that agent (`accountServesSql` for the agent's owner). */
   usable?: boolean;
   /** Its place in the order of use of its computer's accounts of its kind (ADR 0041 §6); null: after the placed ones, oldest first. */
@@ -226,6 +228,17 @@ export function usageFor<U extends PlanUsage | null | undefined>(usage: U, mine:
   if (mine || usage?.credits?.balance === undefined) return usage;
   const { balance: _, ...credits } = usage.credits;
   return { ...usage, credits };
+}
+
+/**
+ * A ChatGPT plan's reading as its sign-in's switch has it (`credits_on`, off by default): only stamped `creditsOn` do
+ * its agents go on into its credits (`paidUsage`), which OpenAI's Automatic Reload may charge to its owner's card.
+ * The stamp is the server's, so every reader of the stored reading agrees without the switch's column.
+ */
+export function withCreditsSwitch<U extends PlanUsage | null | undefined>(usage: U, kind: string, on: boolean): U {
+  if (!usage || kind !== "codex") return usage;
+  const { creditsOn: _, ...rest } = usage;
+  return (on ? { ...rest, creditsOn: true } : rest) as U;
 }
 
 /** How much a plan has left in its tightest window (100: unknown or unused), below 0 while it is at its limit. */
@@ -335,6 +348,7 @@ function accountView(
     shared: row.shared,
     providerOrgId: mine ? row.providerOrgId : null,
     serves: servesOf(row.serves),
+    creditsOn: row.creditsOn,
     useOrder: row.useOrder,
     sameAs,
     movable: runMayMoveTo(row),
@@ -931,7 +945,11 @@ async function settleAccount(
   // Gemini's never is (`USAGE_PROBE_KINDS`): an older runner may still hold one it read.
   const reading = row.kind === "antigravity" ? undefined : info.usage;
   const replaced = Boolean(row.usage) && !reading && (plan !== row.plan || keyHint !== row.keyHint);
-  const usage = reading ? { usage: accountReading(row.provider, row.usage, reading) } : replaced ? { usage: null } : {};
+  const usage = reading
+    ? { usage: withCreditsSwitch(accountReading(row.provider, row.usage, reading), row.kind, row.creditsOn) }
+    : replaced
+      ? { usage: null }
+      : {};
   if (signingIn) {
     // A login of an account its owner already has here (one per agent) takes that account's name and permissions.
     const sibling = await sameAccount(db, row, identity);
@@ -1196,10 +1214,14 @@ export async function syncMachineAccounts(
 export async function storeOwnUsage(deps: MachineAccountDeps, orgId: string, machineId: string, own: OwnPlanUsage) {
   if (!ACCOUNT_KINDS.some((k) => own[k])) return;
   const where = and(eq(machines.orgId, orgId), eq(machines.id, machineId));
-  const [row] = await deps.db.select({ executors: machines.executors }).from(machines).where(where);
+  const [row] = await deps.db
+    .select({ executors: machines.executors, ownCreditsOn: machines.ownCreditsOn })
+    .from(machines)
+    .where(where);
   if (!row) return;
   const prev = row.executors?.ownUsage ?? {};
-  const next = { ...prev, ...own };
+  const stamped = ownUsageSwitched(own, row.ownCreditsOn);
+  const next = { ...prev, ...stamped };
   // Only this key: what `hello` wrote meanwhile (the CLIs, the browser) stays.
   await deps.db
     .update(machines)
@@ -1207,10 +1229,111 @@ export async function storeOwnUsage(deps: MachineAccountDeps, orgId: string, mac
     .where(where);
   const moved = ACCOUNT_KINDS.filter((k) => usageMoved(prev[k], next[k]));
   for (const k of moved) {
-    const usage = own[k];
+    const usage = stamped[k];
     if (usage) await wakeOnRoom(deps.db, orgId, machineId, k, undefined, usage, Date.now(), prev[k]).catch(() => []);
   }
   if (moved.length) await publishAccountsChanged(deps.pubsub, orgId, machineId);
+}
+
+/** A computer's own sign-ins' readings with its ChatGPT sign-in's switch (`machines.own_credits_on`). */
+export const ownUsageSwitched = <O extends OwnPlanUsage>(own: O, on: boolean): O =>
+  own.codex ? { ...own, codex: withCreditsSwitch(own.codex, "codex", on) } : own;
+
+/**
+ * Turns on or off going on into a ChatGPT plan's credits once its windows are full (ADR 0118, 2026-12-09), off by
+ * default: OpenAI's Automatic Reload may charge them to its owner's card, so only the person who connected it does,
+ * for every login of the account. Turned on, the work waiting on its limit goes on now (`wakeOnRoom`). Audited as
+ * `account.credits`.
+ */
+export async function setAccountCredits(
+  deps: MachineAccountDeps,
+  userId: string,
+  orgId: string,
+  accountId: string,
+  on: boolean,
+): Promise<{ on: boolean }> {
+  await requirePermission(deps.db, userId, orgId, "read");
+  const [row] = await deps.db
+    .select()
+    .from(machineAccounts)
+    .where(and(eq(machineAccounts.orgId, orgId), eq(machineAccounts.id, accountId)));
+  if (!row || !LISTED_ACCOUNT_STATUSES.includes(row.status)) throw new NotFoundError("Account not found");
+  if (row.kind !== "codex" || row.provider)
+    throw new ValidationError("Only a ChatGPT plan has credits", "account.no_credits");
+  if (row.createdBy !== userId)
+    throw new ForbiddenError("Only the person who connected this plan turns its credits on", "account.not_owner");
+  const logins = await sameLogins(deps.db, row);
+  const ids = logins.map((l) => l.id);
+  await deps.db
+    .update(machineAccounts)
+    .set({
+      creditsOn: on,
+      usage: on
+        ? sql`${machineAccounts.usage} || '{"creditsOn":true}'::jsonb`
+        : sql`${machineAccounts.usage} - 'creditsOn'`,
+    })
+    .where(and(eq(machineAccounts.orgId, orgId), inArray(machineAccounts.id, ids)));
+  for (const l of logins) {
+    if (l.creditsOn === on) continue;
+    await recordAudit(deps.db, {
+      orgId,
+      actor: { type: "person", id: userId },
+      action: "account.credits",
+      target: { type: "machine_account", id: l.id },
+      details: { on },
+    });
+    const usage = withCreditsSwitch(l.usage, "codex", on);
+    if (on && usage)
+      await wakeOnRoom(deps.db, orgId, l.machineId, "codex", l.id, usage, Date.now(), l.usage).catch(() => []);
+  }
+  for (const machineId of new Set(logins.map((l) => l.machineId)))
+    publishAccountsChanged(deps.pubsub, orgId, machineId);
+  return { on };
+}
+
+/** `setAccountCredits` for a computer's own ChatGPT sign-in ("Conta deste computador"): only its pairer's to turn on. */
+export async function setOwnCredits(
+  deps: MachineAccountDeps,
+  userId: string,
+  orgId: string,
+  machineId: string,
+  on: boolean,
+): Promise<{ on: boolean }> {
+  await requirePermission(deps.db, userId, orgId, "read");
+  const where = and(eq(machines.orgId, orgId), eq(machines.id, machineId), isNull(machines.deletedAt));
+  const [row] = await deps.db
+    .select({ pairedByUserId: machines.pairedByUserId, executors: machines.executors, was: machines.ownCreditsOn })
+    .from(machines)
+    .where(where);
+  if (!row) throw new NotFoundError("Computer not found");
+  if (row.pairedByUserId !== userId)
+    throw new ForbiddenError("Only the person who connected this computer turns its credits on", "account.not_owner");
+  const path = sql`'{ownUsage,codex}'::text[]`;
+  await deps.db
+    .update(machines)
+    .set({
+      ownCreditsOn: on,
+      executors: on
+        ? sql`case when ${machines.executors} #> ${path} is null then ${machines.executors}
+            else jsonb_set(${machines.executors}, ${path}, (${machines.executors} #> ${path}) || '{"creditsOn":true}'::jsonb) end`
+        : sql`${machines.executors} #- '{ownUsage,codex,creditsOn}'::text[]`,
+    })
+    .where(where);
+  if (row.was !== on) {
+    await recordAudit(deps.db, {
+      orgId,
+      actor: { type: "person", id: userId },
+      action: "account.credits",
+      target: { type: "machine", id: machineId },
+      details: { on, own: true },
+    });
+    const prev = row.executors?.ownUsage?.codex;
+    const usage = withCreditsSwitch(prev, "codex", on);
+    if (on && usage)
+      await wakeOnRoom(deps.db, orgId, machineId, "codex", undefined, usage, Date.now(), prev).catch(() => []);
+  }
+  publishAccountsChanged(deps.pubsub, orgId, machineId);
+  return { on };
 }
 
 /**

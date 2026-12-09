@@ -26,6 +26,7 @@ import {
   useRoles,
   useSetAccountPermissions,
   useSetKeyFallback,
+  useSetPlanCredits,
   useSetupPreview,
 } from "@agenteschat/client";
 import { changes, setupResultLine } from "@agenteschat/client/lib/agent-setup";
@@ -456,6 +457,11 @@ function OwnSignInDialog({ used, money, onClose }: { used: PlanAccountUsage; mon
             <p className="plan-empty">{noWindowsText(t, used)}</p>
           )}
         </Section>
+        {used.kind === "codex" && !used.provider && (
+          <SettingRows dialog>
+            <CreditsRow target={{ machineId: used.machineId }} on={used.usage?.creditsOn === true} mine={used.mine} />
+          </SettingRows>
+        )}
       </div>
     </Dialog>
   );
@@ -640,6 +646,9 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
                       {...(may[which] ? { onOpen: () => setPage(which) } : {})}
                     />
                   ))}
+                  {a.kind === "codex" && !a.provider && (
+                    <CreditsRow target={{ accountId: a.id }} on={a.creditsOn === true} mine={a.mine} />
+                  )}
                 </SettingRows>
               </>
             )}
@@ -701,6 +710,44 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
         />
       )}
     </Dialog>
+  );
+}
+
+/**
+ * "Usar créditos do ChatGPT" (ADR 0118, addendum 2026-12-09): past its Codex limit a ChatGPT plan's agents go on into
+ * its credits, which Automatic Reload may charge to a card, so it is off until the person who connected it turns it on.
+ */
+function CreditsRow({
+  target,
+  on,
+  mine,
+}: {
+  target: { accountId: string } | { machineId: string };
+  on: boolean;
+  mine: boolean;
+}) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const save = useSetPlanCredits(org.id);
+  // What it saved shows at once: the own sign-in's comes back only with the usage views' refetch.
+  const [saved, setSaved] = useState(on);
+  useEffect(() => setSaved(on), [on]);
+  const label = t("aiHub.credits.label");
+  const hint = mine ? t("aiHub.credits.hint") : `${t("aiHub.credits.hint")} ${t("aiHub.credits.ownerOnly")}`;
+  return (
+    <SettingRow title={label} hint={{ name: t("common.about", { label }), text: hint }}>
+      <Switch
+        checked={save.isPending ? save.variables.on : saved}
+        disabled={!mine || save.isPending}
+        onCheckedChange={(next) =>
+          save.mutate(
+            { target, on: next },
+            { onSuccess: (r) => setSaved(r.on), onError: (e) => toast.show(errorText(t, e), "error") },
+          )
+        }
+      />
+    </SettingRow>
   );
 }
 

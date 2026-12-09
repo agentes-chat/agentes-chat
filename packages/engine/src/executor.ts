@@ -5089,7 +5089,8 @@ async function executeRunInner(
   const creditsOver = async (machineId: string, refused: boolean) => {
     if (plan.kind !== "codex") return false;
     const usage = await storedPlanUsage(db, run.orgId, machineId, plan.kind, plan.account?.id).catch(() => null);
-    return usage?.credits?.ended === true || (refused && usage?.credits?.left === true && planFull(usage));
+    if (usage?.creditsOn !== true) return false;
+    return usage.credits?.ended === true || (refused && usage.credits?.left === true && planFull(usage));
   };
   const creditsEndedText = (name: string) => `The ${name} credits ran out too.`;
 

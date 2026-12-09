@@ -1607,6 +1607,15 @@ export interface ApiClient {
       serves: PlanServes,
     ): Promise<{ serves: PlanServes; agentIds: string[] }>;
     /**
+     * A ChatGPT plan's agents go on into its credits once its windows are full (its owner only), off by default:
+     * `accountId` an AI account, `machineId` a computer's own sign-in.
+     */
+    setPlanCredits(
+      orgId: string,
+      target: { accountId: string } | { machineId: string },
+      on: boolean,
+    ): Promise<{ on: boolean }>;
+    /**
      * "Ordem de uso" (ADR 0041 §6): every computer's Claude and ChatGPT accounts in their order, by computer and kind,
      * and the API-key switch under it (absent: an older server).
      */

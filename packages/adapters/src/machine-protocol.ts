@@ -1835,6 +1835,8 @@ export interface PlanUsage {
   at: string;
   /** A ChatGPT plan's credits. Absent: its runner doesn't read them, or nothing said yet. */
   credits?: PlanCredits;
+  /** Server-side: its sign-in's owner turned on going on into the credits (`withCreditsSwitch`); never the runner's. */
+  creditsOn?: true;
   /**
    * The models at a limit of their own (`PlanModelLimit`), by model id: the usage views show it to people, and the
    * engine uses it so "Automático" and its own turns don't pick an exhausted model (never a switch on its own).

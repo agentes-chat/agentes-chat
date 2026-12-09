@@ -82,6 +82,14 @@ describe("an account's lines", () => {
       tone: "amber",
     });
     expect(hubState(t, "pt-BR", account({ usage: week(30) as never }), NOW)).toBeNull();
+    // A ChatGPT plan's credits count only once its owner turned them on.
+    const gpt = (on: boolean) =>
+      account({
+        kind: "codex",
+        usage: { ...week(100), credits: { left: true }, ...(on ? { creditsOn: true } : {}) } as never,
+      });
+    expect(hubState(t, "pt-BR", gpt(false), NOW)?.tone).toBe("danger");
+    expect(hubState(t, "pt-BR", gpt(true), NOW)).toEqual({ text: "semana 100%", tone: "amber" });
     const only = account({ permissions: { ...account().permissions, use: nobody } });
     expect(hubState(t, "pt-BR", only, NOW)).toEqual({ text: "Só Walter usa", tone: "muted" });
   });
@@ -226,4 +234,16 @@ describe("the one choice", () => {
       ["Chaves de API", ["k"]],
     ]);
   });
+});
+
+test("the credits switch: on a ChatGPT plan's screen and its computer's own sign-in, its owner's alone", async () => {
+  const read = (path: string) => Bun.file(new URL(path, import.meta.url).pathname).text();
+  const hub = await read("../../src/features/ai/AiHubScreens.tsx");
+  expect(hub).toContain('{a.kind === "codex" && !a.provider ? (');
+  expect(hub).toContain("<CreditsRow target={{ accountId: a.id }} on={a.creditsOn === true} mine={a.mine} />");
+  const own = await read("../../src/features/usage/UsageAccountScreen.tsx");
+  expect(own).toContain('account.accountId === null && account.kind === "codex" && !account.provider');
+  const parts = await read("../../src/features/ai/parts.tsx");
+  expect(parts).toContain("disabled={!mine || save.isPending}");
+  expect(parts).toContain('hint={{ name: t("common.about", { label }), text: hint }}');
 });

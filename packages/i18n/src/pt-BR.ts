@@ -12524,6 +12524,12 @@ export const ptBR = {
       fallbackHint:
         "Desligado: os agentes esperam o primeiro plano renovar. Ligado: eles seguem com a chave de API do workspace, paga por uso. Uma missão nunca segue.",
     },
+    /** A ChatGPT plan's switch in its detail: go on into its credits once its Codex limit is used up (off by default). */
+    credits: {
+      label: "Usar créditos do ChatGPT após o limite",
+      hint: "Quando o limite do Codex do plano acabar, os agentes continuam trabalhando com os créditos do ChatGPT. Se o Automatic Reload estiver ligado na conta da OpenAI, isso pode cobrar no cartão cadastrado. Desligado: eles esperam o limite renovar.",
+      ownerOnly: "Só quem conectou pode mudar isso.",
+    },
     detail: {
       limits: "Limites",
       noLimits: "Os limites ainda não foram lidos.",

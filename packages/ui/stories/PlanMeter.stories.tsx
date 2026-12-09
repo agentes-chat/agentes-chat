@@ -66,7 +66,7 @@ export const Credits: Story = {
         { kind: "seven_day", usedPercent: 100, resetsAt: at(48 * HOUR) },
         { kind: "five_hour", usedPercent: 12, resetsAt: at(HOUR) },
       ],
-      { credits: { left: true, balance: 1250 } },
+      { credits: { left: true, balance: 1250 }, creditsOn: true },
     ),
   },
 };

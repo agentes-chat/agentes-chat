@@ -566,6 +566,9 @@ export const PlanUsage = z
       })
       .optional()
       .openapi({ description: "A ChatGPT plan's credits, where its computer reads them." }),
+    creditsOn: z.literal(true).optional().openapi({
+      description: "Its sign-in's owner turned on going on into the credits; absent: they are never spent.",
+    }),
     models: z
       .record(
         z.string(),
@@ -1342,6 +1345,10 @@ export const MachineAccount = z
     serves: z.enum(["everyone", "owner"]).openapi({
       description:
         'Who it thinks for (ADR 0059 §3), as older apps read it: `everyone` while its "Usar em agentes" is everyone, else `owner`. `permissions.use` in `GET …/ai-accounts`\'s `hub` says it all.',
+    }),
+    creditsOn: z.boolean().openapi({
+      description:
+        "A ChatGPT plan's agents go on into its credits once its windows are full, which OpenAI's Automatic Reload may charge to its owner's card. Off by default; only its owner turns it on (`PUT …/ai-accounts/{id}/credits`).",
     }),
     usable: z.boolean().optional().openapi({
       description:

@@ -12317,6 +12317,11 @@
       "fallback": "Continuare con la chiave API quando tutti i piani sono al limite",
       "fallbackHint": "Spento: gli agenti aspettano il rinnovo del primo piano. Acceso: continuano con la chiave API dello spazio di lavoro, pagata a consumo. Mai per una missione."
     },
+    "credits": {
+      "label": "Usa i crediti ChatGPT dopo il limite",
+      "hint": "Quando il limite Codex del piano è esaurito, gli agenti continuano con i crediti ChatGPT. Se Automatic Reload è attivo nell'account OpenAI, l'importo può essere addebitato sulla carta registrata. Disattivato: aspettano che il limite si rinnovi.",
+      "ownerOnly": "Solo chi l'ha collegato può cambiarlo."
+    },
     "detail": {
       "limits": "Limiti",
       "noLimits": "Limiti non ancora letti.",

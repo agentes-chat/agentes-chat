@@ -507,6 +507,7 @@ test("a full week with credits left isn't at its limit: it says so and how many,
   const usage: PlanMeterUsage = {
     windows: [{ kind: "seven_day", usedPercent: 100, resetsAt: at(48 * HOUR) }],
     credits: { left: true, balance: 1250 },
+    creditsOn: true,
     at: at(-60_000),
   };
   const { container } = render(<PlanMeter usage={usage} text={text} now={NOW} />);
@@ -523,4 +524,17 @@ test("a full week with credits left isn't at its limit: it says so and how many,
   // A refusal is a refusal, and no credits leaves the limit as it was.
   expect(planState({ ...usage, limited: true }, NOW).state).toBe("limited");
   expect(planState({ ...usage, credits: { left: false, ended: true } }, NOW).state).toBe("limited");
+});
+
+test("credits its owner didn't turn on are shown, never gone on into: the full week is the limit", () => {
+  const usage: PlanMeterUsage = {
+    windows: [{ kind: "seven_day", usedPercent: 100, resetsAt: at(48 * HOUR) }],
+    credits: { left: true, balance: 1250 },
+    at: at(-60_000),
+  };
+  expect(planState(usage, NOW)).toMatchObject({ state: "limited", until: at(48 * HOUR) });
+  const { container } = render(<PlanMeter usage={usage} text={text} now={NOW} />);
+  const el = container.querySelector(".ac-planmeter") as HTMLElement;
+  expect(el.dataset.level).toBe("limited");
+  expect(rows(el)).toContainEqual(["Créditos", "1250", null]);
 });

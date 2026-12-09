@@ -11898,6 +11898,11 @@
       "fallback": "Doorgaan met de API-sleutel als alle abonnementen hun limiet bereiken",
       "fallbackHint": "Uit: agents wachten tot het eerste abonnement vernieuwt. Aan: ze gaan door met de API-sleutel van de werkruimte, die per gebruik wordt betaald. Een missie nooit."
     },
+    "credits": {
+      "label": "ChatGPT-tegoed gebruiken na de limiet",
+      "hint": "Als de Codex-limiet van het abonnement op is, werken agenten verder met het ChatGPT-tegoed. Staat Automatic Reload aan in het OpenAI-account, dan kan de opgeslagen kaart worden belast. Uit: ze wachten tot de limiet vernieuwt.",
+      "ownerOnly": "Alleen wie het heeft gekoppeld kan dit wijzigen."
+    },
     "detail": {
       "limits": "Limieten",
       "noLimits": "Nog geen limieten gelezen.",

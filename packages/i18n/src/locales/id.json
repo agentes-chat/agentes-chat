@@ -11422,6 +11422,11 @@
       "fallback": "Lanjut dengan kunci API saat semua paket mencapai batas",
       "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian. Misi tidak pernah."
     },
+    "credits": {
+      "label": "Pakai kredit ChatGPT setelah batas",
+      "hint": "Saat batas Codex paket habis, agen tetap bekerja dengan kredit ChatGPT. Jika Automatic Reload aktif di akun OpenAI, kartu yang terdaftar bisa ditagih. Mati: agen menunggu batas diperbarui.",
+      "ownerOnly": "Hanya orang yang menghubungkannya yang bisa mengubah ini."
+    },
     "detail": {
       "limits": "Batas",
       "noLimits": "Batas belum terbaca.",

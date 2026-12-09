@@ -46,6 +46,8 @@ export interface PlanMeterUsage {
   limited?: boolean;
   /** A ChatGPT plan's credits; `balance` only for the account's owner. */
   credits?: PlanMeterCredits;
+  /** Its sign-in's owner turned on going on into the credits: off, they are only shown, never spent. */
+  creditsOn?: true;
   at: string;
   /** Stuck at its limit: when the server last asked its computer to read it again. */
   checkedAt?: string;
@@ -423,10 +425,13 @@ const WINDOW_MS: Partial<Record<string, number>> = {
 
 /**
  * What the plan goes on into once its windows are full, paid by its owner and turned on at its maker: a ChatGPT plan's
- * credits while some are left, or Claude's extra usage with room under its own cap. Null: neither.
+ * credits while some are left and its owner turned them on here (`creditsOn`), or Claude's extra usage with room under
+ * its own cap. Null: neither.
  */
-export function paidUsage(usage: Pick<PlanMeterUsage, "windows" | "credits"> | null | undefined): PaidUsage | null {
-  if (usage?.credits?.left) return "credits";
+export function paidUsage(
+  usage: Pick<PlanMeterUsage, "windows" | "credits" | "creditsOn"> | null | undefined,
+): PaidUsage | null {
+  if (usage?.credits?.left && usage.creditsOn) return "credits";
   return usage?.windows.some((w) => w.kind === "other" && w.label === EXTRA_USAGE_LABEL && w.usedPercent < PLAN_PAUSE)
     ? "extra"
     : null;
