@@ -44,6 +44,7 @@ import type {
   AgentGroup,
   AgentHolds,
   AgentLineChange,
+  AgentLookInput,
   AgentMailbox,
   AgentOwnMcp,
   AgentPerformance,
@@ -1040,6 +1041,15 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<Agent & { aiBefore?: AgentSetup }>(`${org(orgId)}/agents/${enc(agentId)}`, {
           method: "PATCH",
           json: input,
+        }),
+      setImage: (orgId, agentId, input) =>
+        request<{ appearance: AgentLookInput | null }>(`${org(orgId)}/agents/${enc(agentId)}/image`, {
+          method: "PUT",
+          json: input,
+        }),
+      removeImage: (orgId, agentId) =>
+        request<{ appearance: AgentLookInput | null }>(`${org(orgId)}/agents/${enc(agentId)}/image`, {
+          method: "DELETE",
         }),
       confirmSetup: (orgId, agentId, step) =>
         request<Agent>(`${org(orgId)}/agents/${enc(agentId)}/setup/${enc(step)}`, { json: {} }),

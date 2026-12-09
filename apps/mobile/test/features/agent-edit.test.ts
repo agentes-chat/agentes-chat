@@ -50,6 +50,19 @@ describe("an agent's look", () => {
     expect(agentLook({ appearance: { color: "#12345g" } }).color).toBe("sky");
   });
 
+  test("its own image (ADR 0282): only the server's address is a face; the drawn look stays beside it", () => {
+    const image = "/api/app/agent-images/org-1/agent-1/0123456789abcdef.webp";
+    expect(agentLook({ appearance: { color: "rose", eyes: "dots", image } })).toEqual({
+      color: "rose",
+      eyes: "dots",
+      image,
+    });
+    for (const other of ["https://example.com/a.png", "data:image/png;base64,iVBORw0KGgo=", `${image}#x`])
+      expect(agentLook({ appearance: { image: other } }).image).toBeUndefined();
+    // The editor's draft is the drawn look only: the image has its own calls.
+    expect(fullLook({ color: "rose", image })).toEqual({ color: "rose", eyes: "round", accessory: "none" });
+  });
+
   test("Sortear always lands on a different look", () => {
     const now = fullLook({ color: "sky", eyes: "round", accessory: "none" });
     // A "random" that would give the same look every time still moves.

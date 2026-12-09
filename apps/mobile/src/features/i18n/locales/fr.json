@@ -863,6 +863,15 @@
     "sectorBackup": "{{name}} supplée",
     "mapHint": "Pour changer un agent de canal, utilisez la carte sur le web ou parlez à {{name}}."
   },
+  "agentImage": {
+    "use": "Utiliser une image",
+    "change": "Changer l’image",
+    "sheet": "Image de {{name}}",
+    "useDrawing": "Utiliser le dessin",
+    "sending": "Envoi",
+    "failed": "Impossible d’envoyer l’image",
+    "tooBig": "Cette image est trop lourde. Essayez-en une autre."
+  },
   "agentEdit": {
     "missing": "Cet agent n'existe plus.",
     "saved": "Modifications enregistrées",

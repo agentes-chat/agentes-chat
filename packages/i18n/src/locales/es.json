@@ -13393,6 +13393,13 @@
       }
     }
   },
+  "agentImage": {
+    "use": "Usar una imagen",
+    "change": "Cambiar imagen",
+    "title": "Imagen de {{name}}",
+    "help": "Arrastra para encuadrarla. El cuadrado se ve donde aparece el agente. Para un logo, un PNG con fondo transparente queda mejor.",
+    "remove": "Usar el dibujo"
+  },
   "orgLogo": {
     "label": "Logo",
     "add": "Subir logo",

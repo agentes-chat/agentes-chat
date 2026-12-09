@@ -13053,6 +13053,13 @@
       }
     }
   },
+  "agentImage": {
+    "use": "Een afbeelding gebruiken",
+    "change": "Afbeelding wijzigen",
+    "title": "Afbeelding van {{name}}",
+    "help": "Sleep om bij te snijden. Het vierkant verschijnt overal waar de agent verschijnt. Voor een logo werkt een PNG met transparante achtergrond het best.",
+    "remove": "De tekening gebruiken"
+  },
   "orgLogo": {
     "label": "Logo",
     "add": "Logo uploaden",

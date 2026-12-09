@@ -64,6 +64,7 @@ import type {
   AgentHolds,
   AgentInput,
   AgentLineChange,
+  AgentLookInput,
   AgentMailbox,
   AgentMailboxInput,
   AgentOwnMcp,
@@ -968,6 +969,17 @@ export interface ApiClient {
     decideCostly(orgId: string, signalId: string, decision: CostlyDecision): Promise<{ state: CostlyDecision }>;
     /** `aiBefore`: a new owner moved its AI (a plan thinks only for its owner's agents), the setup that puts it back. */
     update(orgId: string, agentId: string, input: Partial<AgentInput>): Promise<Agent & { aiBefore?: AgentSetup }>;
+    /**
+     * Its own image (ADR 0282), shown instead of its drawn look: who may change its look, JPEG, PNG or WebP up to 2 MB.
+     * The answer is its look with the image's address.
+     */
+    setImage(
+      orgId: string,
+      agentId: string,
+      input: { imageBase64: string; contentType: string },
+    ): Promise<{ appearance: AgentLookInput | null }>;
+    /** Back to its drawn look. */
+    removeImage(orgId: string, agentId: string): Promise<{ appearance: AgentLookInput | null }>;
     /** Confirms a step of a new agent's setup checklist (ADR 0155 §2): its owner or whoever manages agents. */
     confirmSetup(orgId: string, agentId: string, step: SetupStep): Promise<Agent>;
     /** Closes its setup checklist on its page (its ×), whatever is left; its chat keeps its own. */

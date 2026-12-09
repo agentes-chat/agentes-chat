@@ -13959,6 +13959,14 @@ export const en = {
       },
     },
   },
+  /** An agent's own image (ADR 0282), shown instead of its drawn look. */
+  agentImage: {
+    use: "Use an image",
+    change: "Change image",
+    title: "Image for {{name}}",
+    help: "Drag to frame it. The square shows wherever the agent shows. A PNG with a transparent background works best for a logo.",
+    remove: "Use the drawing",
+  },
   orgLogo: {
     label: "Logo",
     add: "Upload logo",

@@ -12525,6 +12525,13 @@
       }
     }
   },
+  "agentImage": {
+    "use": "Gunakan gambar",
+    "change": "Ganti gambar",
+    "title": "Gambar untuk {{name}}",
+    "help": "Seret untuk membingkainya. Kotak ini tampil di mana pun agen tampil. Untuk logo, PNG dengan latar transparan paling bagus.",
+    "remove": "Gunakan gambar ilustrasi"
+  },
   "orgLogo": {
     "label": "Logo",
     "add": "Unggah logo",

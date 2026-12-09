@@ -3038,6 +3038,28 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         Object.assign(proposalCard(messageId).card, { routineId: id("routine") });
         return proposalView(messageId);
       },
+      // As the backend (ADR 0282): the image beside the drawn look; here its picture as a data: URL.
+      setImage: async (orgId, agentId, input) => {
+        log("agents.setImage", orgId, agentId, { contentType: input.contentType });
+        const agent = state.agents.find((a) => a.id === agentId);
+        if (!agent) throw new ApiError(404, "not_found", "Agent not found");
+        agent.appearance = {
+          color: "sky",
+          eyes: "round",
+          accessory: "none",
+          ...agent.appearance,
+          image: `data:${input.contentType};base64,${input.imageBase64}`,
+        };
+        return { appearance: agent.appearance };
+      },
+      removeImage: async (orgId, agentId) => {
+        log("agents.removeImage", orgId, agentId);
+        const agent = state.agents.find((a) => a.id === agentId);
+        if (!agent) throw new ApiError(404, "not_found", "Agent not found");
+        const { image: _, ...drawn } = agent.appearance ?? {};
+        agent.appearance = drawn;
+        return { appearance: agent.appearance };
+      },
       update: async (orgId, agentId, input) => {
         log("agents.update", orgId, agentId, input);
         const agent = state.agents.find((a) => a.id === agentId);

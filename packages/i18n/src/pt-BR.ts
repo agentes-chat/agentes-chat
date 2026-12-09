@@ -13847,6 +13847,14 @@ export const ptBR = {
       },
     },
   },
+  /** An agent's own image (ADR 0282), shown instead of its drawn look. */
+  agentImage: {
+    use: "Usar uma imagem",
+    change: "Trocar imagem",
+    title: "Imagem de {{name}}",
+    help: "Arraste para enquadrar. O quadrado aparece onde o agente aparece. Para um logo, PNG com fundo transparente fica melhor.",
+    remove: "Usar o desenho",
+  },
   orgLogo: {
     label: "Logo",
     add: "Enviar logo",

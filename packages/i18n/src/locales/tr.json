@@ -12911,6 +12911,13 @@
       }
     }
   },
+  "agentImage": {
+    "use": "Görsel kullan",
+    "change": "Görseli değiştir",
+    "title": "{{name}} görseli",
+    "help": "Çerçevelemek için sürükleyin. Kare, ajanın göründüğü her yerde görünür. Logo için şeffaf arka planlı bir PNG en iyisidir.",
+    "remove": "Çizimi kullan"
+  },
   "orgLogo": {
     "label": "Logo",
     "add": "Logo yükle",

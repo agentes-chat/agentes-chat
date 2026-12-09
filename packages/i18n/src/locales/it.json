@@ -13497,6 +13497,13 @@
       }
     }
   },
+  "agentImage": {
+    "use": "Usa un’immagine",
+    "change": "Cambia immagine",
+    "title": "Immagine di {{name}}",
+    "help": "Trascina per inquadrarla. Il quadrato appare ovunque appaia l’agente. Per un logo, un PNG con sfondo trasparente rende meglio.",
+    "remove": "Usa il disegno"
+  },
   "orgLogo": {
     "label": "Logo",
     "add": "Carica logo",

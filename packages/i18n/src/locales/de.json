@@ -12985,6 +12985,13 @@
       }
     }
   },
+  "agentImage": {
+    "use": "Bild verwenden",
+    "change": "Bild ändern",
+    "title": "Bild für {{name}}",
+    "help": "Zum Zuschneiden ziehen. Das Quadrat erscheint überall, wo der Agent erscheint. Für ein Logo eignet sich ein PNG mit transparentem Hintergrund am besten.",
+    "remove": "Zeichnung verwenden"
+  },
   "orgLogo": {
     "label": "Logo",
     "add": "Logo hochladen",

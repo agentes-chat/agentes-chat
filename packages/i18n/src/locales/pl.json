@@ -13924,6 +13924,13 @@
       }
     }
   },
+  "agentImage": {
+    "use": "Użyj obrazu",
+    "change": "Zmień obraz",
+    "title": "Obraz dla {{name}}",
+    "help": "Przeciągnij, aby wykadrować. Kwadrat pojawia się wszędzie tam, gdzie agent. Do logo najlepiej nadaje się PNG z przezroczystym tłem.",
+    "remove": "Użyj rysunku"
+  },
   "orgLogo": {
     "label": "Logo",
     "add": "Prześlij logo",

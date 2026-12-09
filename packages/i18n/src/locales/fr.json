@@ -13470,6 +13470,13 @@
       }
     }
   },
+  "agentImage": {
+    "use": "Utiliser une image",
+    "change": "Changer l’image",
+    "title": "Image de {{name}}",
+    "help": "Faites glisser pour la cadrer. Le carré s’affiche partout où l’agent apparaît. Pour un logo, un PNG à fond transparent rend mieux.",
+    "remove": "Utiliser le dessin"
+  },
   "orgLogo": {
     "label": "Logo",
     "add": "Importer un logo",
