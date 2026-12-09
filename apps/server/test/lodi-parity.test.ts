@@ -84,6 +84,7 @@ const LODI_APP_ONLY: Record<string, string> = {
   "POST /secret-requests/:requestId/deliver": SECRET,
   "POST /secret-requests/:requestId/vault": SECRET,
   "POST /secret-requests/:requestId/decline": CARD_TAP,
+  "POST /secret-requests/:requestId/share": CARD_TAP,
   "POST /vault/keys": SECRET,
   "POST /vault/connections": SECRET,
   "PATCH /vault/connections/:connectionId": SECRET,

@@ -27,6 +27,7 @@ const PLACES = {
     path: "/settings/notifications",
     names: [SETTINGS, "settings.section.account", "settings.section.notifications"],
   },
+  invites: { path: "/settings/invites", names: [SETTINGS, "settings.section.invites"] },
   devices: { path: "/settings/devices", names: [SETTINGS, "settings.section.devices"] },
   /** A tab of the workspace's page (self-hosted only). */
   voice: { path: "/settings/voice", names: [SETTINGS, "settings.group.org", "settings.section.voice"] },

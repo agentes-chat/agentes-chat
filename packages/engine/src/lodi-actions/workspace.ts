@@ -14,6 +14,7 @@ import { setMachinePause } from "../machine-pause";
 import { deleteMachine, renameMachine } from "../machines";
 import { setMyLocale, updateMyProfile } from "../organizations";
 import { getPersonLimits, type PersonLimits, setPersonLimits } from "../person-usage";
+import { placeName } from "../places";
 import { getRightHandApprovals, setRightHandApprovals } from "../right-hand-approvals";
 import { getSandboxSettings, updateSandboxSettings } from "../sandbox";
 import type { ToolContext } from "../tools/types";
@@ -393,7 +394,7 @@ const rightHandApprovalsAction: WorkspaceAction = {
 
 const inviteLinkAction: WorkspaceAction = {
   id: "invite_link",
-  does: "An invitation link (Settings › Pessoas): give it 30 more days, or turn it off (nobody new asks with it, and the requests through it close). Making and changing links stays in Settings.",
+  does: `An invitation link (${placeName("invites")}): give it 30 more days, or turn it off (nobody new asks with it, and the requests through it close). Making and changing links stays in Settings.`,
   input: {
     type: "object",
     properties: { op: { enum: ["renew", "off"] }, link: idRef("Its id; leave out for the workspace's only live one.") },
@@ -524,7 +525,7 @@ const accentAction: WorkspaceAction = {
 
 const usageLimitsAction: WorkspaceAction = {
   id: "usage_limits",
-  does: "People's monthly AI spend limits (Settings › Orçamento e uso › Pessoas): the default, one role's or one person's (null: none), what happens at the limit (block their agents' new work, or notify admins), and the 80% warning.",
+  does: `People's monthly AI spend limits (${placeName("ai")}): the default, one role's or one person's (null: none), what happens at the limit (block their agents' new work, or notify admins), and the 80% warning.`,
   input: {
     type: "object",
     properties: {
@@ -624,7 +625,7 @@ const sandboxAction: WorkspaceAction = {
 
 const computerAction: WorkspaceAction = {
   id: "computer",
-  does: "A connected computer (Settings › Dispositivos; its owner or an admin): rename it, pause it (no new work goes to it) until a time or until resumed, resume it, or remove it from the workspace.",
+  does: `A connected computer (${placeName("devices")}; its owner or an admin): rename it, pause it (no new work goes to it) until a time or until resumed, resume it, or remove it from the workspace.`,
   input: {
     type: "object",
     properties: {
