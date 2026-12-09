@@ -592,7 +592,18 @@
     "summary": "チャットをまとめる",
     "summaryHint": "あなたがいない間の出来事",
     "remind": "あとでリマインド",
-    "remindHint": "エージェントがここでリマインドします"
+    "remindHint": "エージェントがここでリマインドします",
+    "allPhotos": "すべての写真",
+    "addPhotos_other": "{{count}}枚の写真を追加",
+    "photo": "写真",
+    "noPhotos": "写真へのアクセスがありません。スマートフォンの設定で許可してください。",
+    "photosEmpty": "このスマートフォンにはまだ写真がありません。",
+    "shutter": "写真を撮る",
+    "cameraOptions": "カメラのオプション",
+    "hideOptions": "カメラのオプションを隠す",
+    "flip": "カメラを切り替える",
+    "flashOn": "フラッシュをオン",
+    "flashOff": "フラッシュをオフ"
   },
   "remind": {
     "title": "リマインド",

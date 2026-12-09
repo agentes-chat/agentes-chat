@@ -14,6 +14,7 @@
     "./context-limits": "./src/context-limits.ts",
     "./images": "./src/images.ts",
     "./key-shapes": "./src/key-shapes.ts",
+    "./videos": "./src/videos.ts",
     "./testing": "./src/fake.ts"
   },
   "scripts": {

@@ -682,6 +682,12 @@ const PLAIN_LINE = new Set([
   "widget.failed_why",
   "widget.not_this_run",
   "wiki.no_free_slug",
+  // Clips (ADR 0293): only an agent's `generate_video` meets these, and it tells the people in its own words.
+  "videos.frame",
+  "videos.model",
+  "videos.model_unavailable",
+  "videos.no_model",
+  "videos.too_many",
 ]);
 
 /** Every code the server refuses with: `new XError(message, "code")`. */

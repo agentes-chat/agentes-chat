@@ -111,6 +111,7 @@ export function ChatDock({
   sendFromField,
   working,
   plusFromField,
+  plusAnchor,
   composerMedia,
   channelId,
   prefill,
@@ -167,6 +168,7 @@ export function ChatDock({
     ChatSend,
     | "sendFromField"
     | "plusFromField"
+    | "plusAnchor"
     | "composerMedia"
     | "captionBack"
     | "quoteInsert"
@@ -330,6 +332,7 @@ export function ChatDock({
               working={working}
               // GIFs and stickers in the "+", with the photos, and beside the mic in the empty field.
               onPlus={plusFromField}
+              plusAnchor={plusAnchor}
               media={composerMedia}
               draftKey={threadId ? `${channelId}:${threadId}` : channelId}
               inputNativeID={COMPOSER_INPUT_ID}

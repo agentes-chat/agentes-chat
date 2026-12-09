@@ -48802,6 +48802,9 @@
   "settings.kinds.image": {
     "value": "Images"
   },
+  "settings.kinds.video": {
+    "value": "Videos"
+  },
   "settings.usageCalls": {
     "value": {
       "one": "{{count}} call",
@@ -50697,6 +50700,9 @@
   "chat.work.step.creatingImage": {
     "value": "Made an image"
   },
+  "chat.work.step.creatingVideo": {
+    "value": "Started a video"
+  },
   "chat.work.step.exportingFile": {
     "value": "Saved a file to the Drive"
   },
@@ -51065,6 +51071,9 @@
   },
   "chat.activity.creatingImage": {
     "value": "making an image"
+  },
+  "chat.activity.creatingVideo": {
+    "value": "starting a video"
   },
   "chat.activity.exportingFile": {
     "value": "saving a file to Drive"
@@ -52172,6 +52181,12 @@
   },
   "builtinTools.generate_image.description": {
     "value": "Makes images with the workspace's image AI, in the conversation or on a canvas. Paid from its budget."
+  },
+  "builtinTools.generate_video.label": {
+    "value": "Generate videos"
+  },
+  "builtinTools.generate_video.description": {
+    "value": "Makes short video clips with the workspace's video AI, posted in the conversation. Paid from its budget."
   },
   "builtinTools.list_issues.label": {
     "value": "View tasks"

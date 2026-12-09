@@ -1417,6 +1417,42 @@
   "plus.remindHint": {
     "value": "An agent reminds you here"
   },
+  "plus.allPhotos": {
+    "value": "All photos"
+  },
+  "plus.addPhotos": {
+    "value": {
+      "one": "Add {{count}} photo",
+      "other": "Add {{count}} photos"
+    }
+  },
+  "plus.photo": {
+    "value": "Photo"
+  },
+  "plus.noPhotos": {
+    "value": "No access to your photos. Allow it in the phone's Settings."
+  },
+  "plus.photosEmpty": {
+    "value": "No photos on this phone yet."
+  },
+  "plus.shutter": {
+    "value": "Take photo"
+  },
+  "plus.cameraOptions": {
+    "value": "Camera options"
+  },
+  "plus.hideOptions": {
+    "value": "Hide camera options"
+  },
+  "plus.flip": {
+    "value": "Switch camera"
+  },
+  "plus.flashOn": {
+    "value": "Turn flash on"
+  },
+  "plus.flashOff": {
+    "value": "Turn flash off"
+  },
   "remind.title": {
     "value": "Remind me"
   },
