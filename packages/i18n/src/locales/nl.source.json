@@ -3210,6 +3210,21 @@
   "onboarding.import.imageLeftOut": {
     "value": "The image didn't come in: the agent keeps its drawing."
   },
+  "onboarding.import.imageRetry": {
+    "value": "Its image didn't come in this time: trying again brings it."
+  },
+  "onboarding.import.picturesLeft.too_large": {
+    "value": "Images too large to come along, so these agents keep their drawing: {{names}}."
+  },
+  "onboarding.import.picturesLeft.missing": {
+    "value": "Images whose file is gone, so these agents keep their drawing: {{names}}."
+  },
+  "onboarding.import.picturesLeft.unreadable": {
+    "value": "Images that couldn't be read, so these agents keep their drawing: {{names}}."
+  },
+  "onboarding.import.sizeLeft": {
+    "value": "Left out so the file fits an import: {{list}}."
+  },
   "onboarding.import.fields.name": {
     "value": "name"
   },
@@ -3728,6 +3743,12 @@
   },
   "onboarding.import.report.partial": {
     "value": "{{done}} of {{total}} arrived"
+  },
+  "onboarding.import.report.imagesRetry": {
+    "value": {
+      "one": "{{count}} image didn't come in this time: importing the same file again brings it.",
+      "other": "{{count}} images didn't come in this time: importing the same file again brings them."
+    }
   },
   "onboarding.import.report.kinds.agent": {
     "value": {

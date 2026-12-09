@@ -1,5 +1,6 @@
-import { keys, useApi } from "@agenteschat/client";
-import { useQueryClient } from "@tanstack/react-query";
+import { instanceQuery, keys, useApi } from "@agenteschat/client";
+import { takesAgentImages } from "@agenteschat/client/lib/server";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,7 +14,8 @@ import { successHaptic } from "../shared/parts";
 /**
  * An agent's own image (ADR 0282), the web's "Use an image": the system's sheet (the gallery, the camera, "Use the
  * drawing" when it has one), cropped square by the system, then the upload, which saves on its own apart from the
- * page's Salvar. For who may change its look.
+ * page's Salvar. For who may change its look. A server from before agents had images (its `GET /api/instance` says
+ * an `api` under `AGENT_IMAGES_API`) gets no sheet: the row is faint and says so before anything is picked.
  */
 export function useAgentImage(agent: { id: string; name: string; appearance?: unknown } | undefined) {
   const { t } = useTranslation();
@@ -23,6 +25,7 @@ export function useAgentImage(agent: { id: string; name: string; appearance?: un
   const orgId = useOrgId();
   const [uploading, setUploading] = useState(false);
   const image = agentLook(agent).image;
+  const supported = takesAgentImages(useQuery(instanceQuery(api)).data);
   const saved = () => {
     void qc.invalidateQueries({ queryKey: keys.agents(orgId) });
     successHaptic();
@@ -80,24 +83,26 @@ export function useAgentImage(agent: { id: string; name: string; appearance?: un
   };
 
   const choose = () =>
-    // The library and the camera open once the sheet is gone (`showActionSheet`), never under it.
-    chooseAction(
-      t("mobile.agentImage.sheet", { name: agent?.name ?? "" }),
-      [
-        { icon: "photos", label: t("mobile.me.account.fromLibrary"), onPress: () => void upload("library") },
-        { icon: "camera", label: t("mobile.me.account.fromCamera"), onPress: () => void upload("camera") },
-        ...(image
-          ? [
-              {
-                icon: "agent" as const,
-                label: t("mobile.agentImage.useDrawing"),
-                onPress: () => void remove(),
-              },
-            ]
-          : []),
-      ],
-      t("mobile.common.cancel"),
-    );
+    !supported
+      ? toast({ title: t("mobile.agentImage.unsupported"), icon: "x" })
+      : // The library and the camera open once the sheet is gone (`showActionSheet`), never under it.
+        chooseAction(
+          t("mobile.agentImage.sheet", { name: agent?.name ?? "" }),
+          [
+            { icon: "photos", label: t("mobile.me.account.fromLibrary"), onPress: () => void upload("library") },
+            { icon: "camera", label: t("mobile.me.account.fromCamera"), onPress: () => void upload("camera") },
+            ...(image
+              ? [
+                  {
+                    icon: "agent" as const,
+                    label: t("mobile.agentImage.useDrawing"),
+                    onPress: () => void remove(),
+                  },
+                ]
+              : []),
+          ],
+          t("mobile.common.cancel"),
+        );
 
-  return { image, choose, uploading };
+  return { image, choose, uploading, supported };
 }

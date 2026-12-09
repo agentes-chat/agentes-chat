@@ -1281,6 +1281,13 @@
       },
       "trimmed": "已截短以适应长度：{{fields}}。",
       "imageLeftOut": "图片没有导入：智能体保留原来的绘制形象。",
+      "imageRetry": "这次它的图片没有过来：再试一次就会带过来。",
+      "picturesLeft": {
+        "too_large": "图片太大无法带过来，这些智能体保留原来的绘图：{{names}}。",
+        "missing": "图片文件已不在，这些智能体保留原来的绘图：{{names}}。",
+        "unreadable": "图片无法读取，这些智能体保留原来的绘图：{{names}}。"
+      },
+      "sizeLeft": "为了让文件能被导入而省略：{{list}}。",
       "fields": {
         "name": "名称",
         "role": "角色",
@@ -1453,6 +1460,7 @@
       "report": {
         "title": "全部导入完成",
         "partial": "已导入 {{done}}/{{total}}",
+        "imagesRetry_other": "这次有 {{count}} 张图片没有过来：再次导入同一个文件就会带过来。",
         "kinds": {
           "agent_other": "{{count}} 个智能体",
           "skill_other": "{{count}} 个技能",

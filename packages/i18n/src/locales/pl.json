@@ -1389,6 +1389,13 @@
       },
       "trimmed": "Skrócono, żeby się zmieściło: {{fields}}.",
       "imageLeftOut": "Obraz nie został zaimportowany: agent zachowuje swój rysunek.",
+      "imageRetry": "Jego obraz tym razem nie dotarł: ponowna próba go przyniesie.",
+      "picturesLeft": {
+        "too_large": "Obrazy zbyt duże, by je przenieść, więc ci agenci zostają przy rysunku: {{names}}.",
+        "missing": "Obrazy, których plik zniknął, więc ci agenci zostają przy rysunku: {{names}}.",
+        "unreadable": "Obrazy, których nie dało się odczytać, więc ci agenci zostają przy rysunku: {{names}}."
+      },
+      "sizeLeft": "Pominięto, aby plik zmieścił się w imporcie: {{list}}.",
       "fields": {
         "name": "nazwa",
         "role": "rola",
@@ -1639,6 +1646,10 @@
       "report": {
         "title": "Wszystko dotarło",
         "partial": "Dotarło {{done}} z {{total}}",
+        "imagesRetry_one": "{{count}} obraz tym razem nie dotarł: ponowny import tego samego pliku go przyniesie.",
+        "imagesRetry_few": "{{count}} obrazy tym razem nie dotarły: ponowny import tego samego pliku je przyniesie.",
+        "imagesRetry_many": "{{count}} obrazów tym razem nie dotarło: ponowny import tego samego pliku je przyniesie.",
+        "imagesRetry_other": "{{count}} obrazu tym razem nie dotarło: ponowny import tego samego pliku je przyniesie.",
         "kinds": {
           "agent_one": "{{count}} agent",
           "agent_few": "{{count}} agentów",

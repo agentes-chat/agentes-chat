@@ -634,6 +634,45 @@ describe("Configurações → Importar e exportar", () => {
     expect(report.textContent).toMatch(/\d+ rotinas? cheg(ou|aram) pausadas?: /);
   });
 
+  test("our own export: the images and memory it left out are said before Importar, and an image to bring again after", async () => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    const fake = api.imports.apply;
+    api.imports = {
+      ...api.imports,
+      apply: async (orgId, input) => {
+        const plan = await fake(orgId, input);
+        if (input.dryRun) return plan;
+        // The agent came in, all but its own image (ADR 0282): the store said no this time.
+        return { items: plan.items.map((i) => (i.kind === "agent" ? { ...i, retry: ["appearance.image"] } : i)) };
+      },
+    };
+    await go(state, api);
+    await pasteReply({
+      ...exportReply("agenteschat", "Acme"),
+      leftOut: [
+        { kind: "picture", label: "Scout", reason: "too_large" },
+        { kind: "picture", label: "Quill", reason: "missing" },
+        { kind: "notes", label: "Fact 4", reason: "too_large" },
+      ],
+    });
+    const lines = [...document.querySelectorAll(".imp-note")].map((p) => p.textContent);
+    expect(lines).toContain("Imagens grandes demais para vir, então estes agentes ficam com o desenho: Scout.");
+    expect(lines).toContain("Imagens cujo arquivo sumiu, então estes agentes ficam com o desenho: Quill.");
+    expect(lines).toContain("Ficou de fora para o arquivo caber numa importação: 1 memória.");
+
+    const importIt = screen()
+      .getAllByRole("button")
+      .find((b) => /^Importar \d+ ite(m|ns)$/.test(b.textContent ?? ""));
+    if (!importIt) throw new Error("no Importar");
+    await click(importIt, 8);
+    // Not "everything arrived": the image is said, with Tentar de novo to bring it.
+    expect(screen().queryByRole("heading", { name: "Chegou tudo" })).toBeNull();
+    const missed = screen().getByRole("region", { name: "Não vieram" });
+    expect(missed.textContent).toContain("Newsy · A imagem não veio desta vez: tentar de novo a traz.");
+    expect(within(missed).getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+  });
+
   test("dropping a file, or a whole folder (walked through its entries), reads it the same way", async () => {
     await go();
     await drop({ files: [fixture("sales-desk.openmaus.json")], items: [] });

@@ -1281,6 +1281,13 @@
       },
       "trimmed": "Dipotong agar muat: {{fields}}.",
       "imageLeftOut": "Gambar tidak ikut diimpor: agen tetap memakai wajah gambarnya.",
+      "imageRetry": "Gambarnya belum masuk kali ini: coba lagi untuk membawanya.",
+      "picturesLeft": {
+        "too_large": "Gambar terlalu besar untuk ikut, jadi agen-agen ini tetap memakai gambarnya sendiri: {{names}}.",
+        "missing": "Gambar yang filenya hilang, jadi agen-agen ini tetap memakai gambarnya sendiri: {{names}}.",
+        "unreadable": "Gambar yang tidak bisa dibaca, jadi agen-agen ini tetap memakai gambarnya sendiri: {{names}}."
+      },
+      "sizeLeft": "Ditinggalkan agar file muat dalam satu impor: {{list}}.",
       "fields": {
         "name": "nama",
         "role": "peran",
@@ -1453,6 +1460,7 @@
       "report": {
         "title": "Semuanya sudah tiba",
         "partial": "{{done}} dari {{total}} sudah tiba",
+        "imagesRetry_other": "{{count}} gambar belum masuk kali ini: impor file yang sama lagi untuk membawanya.",
         "kinds": {
           "agent_other": "{{count}} agen",
           "skill_other": "{{count}} skill",

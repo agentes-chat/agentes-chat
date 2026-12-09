@@ -1318,6 +1318,13 @@
       },
       "trimmed": "Ingekort om te passen: {{fields}}.",
       "imageLeftOut": "De afbeelding kwam niet mee: de agent houdt zijn tekening.",
+      "imageRetry": "De afbeelding kwam deze keer niet mee: opnieuw proberen brengt hem.",
+      "picturesLeft": {
+        "too_large": "Afbeeldingen te groot om mee te komen, dus deze agents houden hun tekening: {{names}}.",
+        "missing": "Afbeeldingen waarvan het bestand weg is, dus deze agents houden hun tekening: {{names}}.",
+        "unreadable": "Afbeeldingen die niet gelezen konden worden, dus deze agents houden hun tekening: {{names}}."
+      },
+      "sizeLeft": "Weggelaten zodat het bestand in een import past: {{list}}.",
       "fields": {
         "name": "naam",
         "role": "rol",
@@ -1516,6 +1523,8 @@
       "report": {
         "title": "Alles is aangekomen",
         "partial": "{{done}} van {{total}} aangekomen",
+        "imagesRetry_one": "{{count}} afbeelding kwam deze keer niet mee: hetzelfde bestand opnieuw importeren brengt hem.",
+        "imagesRetry_other": "{{count}} afbeeldingen kwamen deze keer niet mee: hetzelfde bestand opnieuw importeren brengt ze.",
         "kinds": {
           "agent_one": "{{count}} agent",
           "agent_other": "{{count}} agents",

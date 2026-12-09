@@ -181,6 +181,8 @@ export interface LeftOut {
   kind: LeftOutKind;
   /** What it is, in the source's words (a name, a key, a file). */
   label: string;
+  /** Why, when the source says (our own export: `too_large`, `missing`, `unreadable`, `skill_file`…). */
+  reason?: string;
 }
 
 export type Trigger = BundleRoutine["trigger"];
@@ -723,8 +725,8 @@ export class Draft {
     return this.files.filter((f) => f.name.startsWith(prefix));
   }
 
-  left(kind: LeftOutKind, label: string) {
-    if (label.trim()) this.leftOut.push({ kind, label: label.trim() });
+  left(kind: LeftOutKind, label: string, reason?: string) {
+    if (label.trim()) this.leftOut.push({ kind, label: label.trim(), ...(reason ? { reason } : {}) });
   }
 
   /** Words for the person, in their language (`ParseOptions.say`); without them, the values alone. */

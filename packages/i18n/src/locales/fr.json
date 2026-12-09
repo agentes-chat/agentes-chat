@@ -1354,6 +1354,13 @@
       },
       "trimmed": "Raccourci pour tenir : {{fields}}.",
       "imageLeftOut": "L’image n’a pas suivi : l’agent garde son dessin.",
+      "imageRetry": "Son image n'est pas arrivée cette fois : réessayer l'apporte.",
+      "picturesLeft": {
+        "too_large": "Images trop lourdes pour venir, ces agents gardent donc leur dessin : {{names}}.",
+        "missing": "Images dont le fichier a disparu, ces agents gardent donc leur dessin : {{names}}.",
+        "unreadable": "Images illisibles, ces agents gardent donc leur dessin : {{names}}."
+      },
+      "sizeLeft": "Laissé de côté pour que le fichier tienne dans un import : {{list}}.",
       "fields": {
         "name": "nom",
         "role": "rôle",
@@ -1577,6 +1584,9 @@
       "report": {
         "title": "Tout est arrivé",
         "partial": "{{done}} sur {{total}} arrivés",
+        "imagesRetry_one": "{{count}} image n'est pas arrivée cette fois : réimporter le même fichier l'apporte.",
+        "imagesRetry_many": "{{count}} images ne sont pas arrivées cette fois : réimporter le même fichier les apporte.",
+        "imagesRetry_other": "{{count}} images ne sont pas arrivées cette fois : réimporter le même fichier les apporte.",
         "kinds": {
           "agent_one": "{{count}} agent",
           "agent_many": "{{count}} agents",

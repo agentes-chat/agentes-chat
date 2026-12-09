@@ -1353,6 +1353,13 @@
       },
       "trimmed": "Recortado para que entre: {{fields}}.",
       "imageLeftOut": "La imagen no llegó: el agente se queda con su dibujo.",
+      "imageRetry": "Su imagen no llegó esta vez: al intentarlo de nuevo llega.",
+      "picturesLeft": {
+        "too_large": "Imágenes demasiado grandes para venir, así que estos agentes se quedan con su dibujo: {{names}}.",
+        "missing": "Imágenes cuyo archivo ya no está, así que estos agentes se quedan con su dibujo: {{names}}.",
+        "unreadable": "Imágenes que no se pudieron leer, así que estos agentes se quedan con su dibujo: {{names}}."
+      },
+      "sizeLeft": "Quedó fuera para que el archivo quepa en una importación: {{list}}.",
       "fields": {
         "name": "nombre",
         "role": "rol",
@@ -1576,6 +1583,9 @@
       "report": {
         "title": "Llegó todo",
         "partial": "Llegaron {{done}} de {{total}}",
+        "imagesRetry_one": "{{count}} imagen no llegó esta vez: importar de nuevo el mismo archivo la trae.",
+        "imagesRetry_many": "{{count}} imágenes no llegaron esta vez: importar de nuevo el mismo archivo las trae.",
+        "imagesRetry_other": "{{count}} imágenes no llegaron esta vez: importar de nuevo el mismo archivo las trae.",
         "kinds": {
           "agent_one": "{{count}} agente",
           "agent_many": "{{count}} agentes",

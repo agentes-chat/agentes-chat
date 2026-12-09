@@ -1425,6 +1425,16 @@ export const en = {
       },
       trimmed: "Cut to fit: {{fields}}.",
       imageLeftOut: "The image didn't come in: the agent keeps its drawing.",
+      /** An item that came in all but its own image (ADR 0282), which may on another try. */
+      imageRetry: "Its image didn't come in this time: trying again brings it.",
+      /** What our own export left out (ADR 0282): agents whose image stayed behind, by why. */
+      picturesLeft: {
+        too_large: "Images too large to come along, so these agents keep their drawing: {{names}}.",
+        missing: "Images whose file is gone, so these agents keep their drawing: {{names}}.",
+        unreadable: "Images that couldn't be read, so these agents keep their drawing: {{names}}.",
+      },
+      /** What our own export left out so the file fits an import. */
+      sizeLeft: "Left out so the file fits an import: {{list}}.",
       fields: {
         name: "name",
         role: "role",
@@ -1640,6 +1650,9 @@ export const en = {
       report: {
         title: "Everything arrived",
         partial: "{{done}} of {{total}} arrived",
+        /** The phone's toast after an apply: images that didn't come in and may on another try. */
+        imagesRetry_one: "{{count}} image didn't come in this time: importing the same file again brings it.",
+        imagesRetry_other: "{{count}} images didn't come in this time: importing the same file again brings them.",
         kinds: {
           agent_one: "{{count}} agent",
           agent_other: "{{count}} agents",

@@ -1318,6 +1318,13 @@
       },
       "trimmed": "Gekürzt, damit es passt: {{fields}}.",
       "imageLeftOut": "Das Bild kam nicht mit: Der Agent behält seine Zeichnung.",
+      "imageRetry": "Sein Bild kam diesmal nicht an: Ein neuer Versuch bringt es.",
+      "picturesLeft": {
+        "too_large": "Bilder, die zu groß zum Mitnehmen sind, deshalb behalten diese Agenten ihre Zeichnung: {{names}}.",
+        "missing": "Bilder, deren Datei fehlt, deshalb behalten diese Agenten ihre Zeichnung: {{names}}.",
+        "unreadable": "Bilder, die nicht gelesen werden konnten, deshalb behalten diese Agenten ihre Zeichnung: {{names}}."
+      },
+      "sizeLeft": "Weggelassen, damit die Datei in einen Import passt: {{list}}.",
       "fields": {
         "name": "Name",
         "role": "Rolle",
@@ -1516,6 +1523,8 @@
       "report": {
         "title": "Alles ist angekommen",
         "partial": "{{done}} von {{total}} angekommen",
+        "imagesRetry_one": "{{count}} Bild kam diesmal nicht an: Dieselbe Datei erneut importieren bringt es.",
+        "imagesRetry_other": "{{count}} Bilder kamen diesmal nicht an: Dieselbe Datei erneut importieren bringt sie.",
         "kinds": {
           "agent_one": "{{count}} Agent",
           "agent_other": "{{count}} Agenten",

@@ -1353,6 +1353,13 @@
       },
       "trimmed": "Accorciato per starci: {{fields}}.",
       "imageLeftOut": "L’immagine non è arrivata: l’agente tiene il suo disegno.",
+      "imageRetry": "La sua immagine non è arrivata questa volta: riprovando arriva.",
+      "picturesLeft": {
+        "too_large": "Immagini troppo grandi per venire, quindi questi agenti tengono il loro disegno: {{names}}.",
+        "missing": "Immagini il cui file non c'è più, quindi questi agenti tengono il loro disegno: {{names}}.",
+        "unreadable": "Immagini che non è stato possibile leggere, quindi questi agenti tengono il loro disegno: {{names}}."
+      },
+      "sizeLeft": "Lasciato fuori perché il file entri in un'importazione: {{list}}.",
       "fields": {
         "name": "nome",
         "role": "ruolo",
@@ -1576,6 +1583,9 @@
       "report": {
         "title": "È arrivato tutto",
         "partial": "Arrivati {{done}} di {{total}}",
+        "imagesRetry_one": "{{count}} immagine non è arrivata questa volta: importare di nuovo lo stesso file la porta.",
+        "imagesRetry_many": "{{count}} immagini non sono arrivate questa volta: importare di nuovo lo stesso file le porta.",
+        "imagesRetry_other": "{{count}} immagini non sono arrivate questa volta: importare di nuovo lo stesso file le porta.",
         "kinds": {
           "agent_one": "{{count}} agente",
           "agent_many": "{{count}} agenti",

@@ -6820,6 +6820,11 @@ export interface ImportItemResult {
   targetId?: string;
   /** A new agent's own approvals level from the bundle; none: it follows the workspace's. */
   approvals?: "always" | "never";
+  /**
+   * What didn't get in this time and may on another try (`appearance.image`, ADR 0282): the rest of the item is in,
+   * and the same import again brings only this.
+   */
+  retry?: string[];
 }
 
 export interface ImportInput {

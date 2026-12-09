@@ -1,3 +1,4 @@
+import { useMe } from "@agenteschat/client";
 import { Image } from "expo-image";
 import { useEffect, useMemo, useState } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
@@ -5,11 +6,27 @@ import { appHeaders, useSessionCookie } from "@/lib/auth";
 import { photoSource } from "@/lib/photo";
 import { serverUrl } from "@/lib/server";
 import { useTheme } from "@/ui/theme";
+import { agentImageCacheKey, leftAWorkspace, mayShowAgentImage } from "./image-cache";
+
+/** The workspaces the memory's images were kept for: one gone from the list empties the memory. */
+let keptFor: readonly string[] | null = null;
+
+/** Empties expo-image's memory when the person leaves a workspace (or is removed from it). */
+function useForgetLeftWorkspaces(orgIds: readonly string[] | undefined) {
+  const ids = orgIds?.join(",");
+  useEffect(() => {
+    if (ids === undefined) return;
+    const now = ids ? ids.split(",") : [];
+    if (leftAWorkspace(keptFor, now)) void Image.clearMemoryCache();
+    keptFor = now;
+  }, [ids]);
+}
 
 /**
  * An agent's own image (ADR 0282) in its tile, the web's `ac-avatar--image`: a rounded square with a hairline at
  * every size, the image covering it, loaded with the session (the server's file is the workspace's). `fallback` (its
- * drawn face) shows while the session is read and if the image fails.
+ * drawn face) shows while the session is read, if the image fails, and for a workspace the person is no longer in.
+ * Kept in memory only, under the session (`agentImageCacheKey`), and forgotten when they leave a workspace.
  */
 export function AgentImage({
   image,
@@ -26,16 +43,20 @@ export function AgentImage({
 }) {
   const { colors: c } = useTheme();
   const cookie = useSessionCookie();
+  const orgIds = useMe().data?.organizations.map((o) => o.id);
+  useForgetLeftWorkspaces(orgIds);
   const source = useMemo(() => {
     const s = photoSource(image, serverUrl(), appHeaders(cookie ?? ""));
     // Asked for without the session's cookie, the server refuses it: wait for it.
-    return s?.headers && cookie === undefined ? null : s;
+    if (!s || (s.headers && cookie === undefined)) return null;
+    return { ...s, cacheKey: agentImageCacheKey(s.uri, cookie ?? "") };
   }, [image, cookie]);
+  const shown = mayShowAgentImage(image, orgIds);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (image) setFailed(false);
   }, [image]);
-  if (!source || failed) return <>{fallback}</>;
+  if (!source || failed || !shown) return <>{fallback}</>;
   const tile: StyleProp<ViewStyle> = {
     width: size,
     height: size,
@@ -48,8 +69,8 @@ export function AgentImage({
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={tile}>
       <Image
         source={source}
-        // Never on the phone's disk: the server asks again who may see it (`no-cache`), and someone who leaves the
-        // workspace stops seeing it once the app starts again.
+        // Never on the phone's disk, and in memory under this session only: someone who leaves the workspace stops
+        // seeing it at once (`mayShowAgentImage`), and the memory empties (`useForgetLeftWorkspaces`).
         cachePolicy="memory"
         recyclingKey={source.uri}
         transition={0}

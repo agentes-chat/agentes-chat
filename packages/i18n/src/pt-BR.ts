@@ -1379,6 +1379,13 @@ export const ptBR = {
       },
       trimmed: "Cortado para caber: {{fields}}.",
       imageLeftOut: "A imagem não veio: o agente fica com o desenho.",
+      imageRetry: "A imagem não veio desta vez: tentar de novo a traz.",
+      picturesLeft: {
+        too_large: "Imagens grandes demais para vir, então estes agentes ficam com o desenho: {{names}}.",
+        missing: "Imagens cujo arquivo sumiu, então estes agentes ficam com o desenho: {{names}}.",
+        unreadable: "Imagens que não deu para ler, então estes agentes ficam com o desenho: {{names}}.",
+      },
+      sizeLeft: "Ficou de fora para o arquivo caber numa importação: {{list}}.",
       fields: {
         name: "nome",
         role: "função",
@@ -1592,6 +1599,8 @@ export const ptBR = {
       report: {
         title: "Chegou tudo",
         partial: "Chegaram {{done}} de {{total}}",
+        imagesRetry_one: "{{count}} imagem não veio desta vez: importar o mesmo arquivo de novo a traz.",
+        imagesRetry_other: "{{count}} imagens não vieram desta vez: importar o mesmo arquivo de novo as traz.",
         kinds: {
           agent_one: "{{count}} agente",
           agent_other: "{{count}} agentes",

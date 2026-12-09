@@ -275,6 +275,7 @@ export function AgentEditScreen({ id }: { id: string }) {
               label={pictureRow.image ? t("mobile.agentImage.change") : t("mobile.agentImage.use")}
               value={pictureRow.uploading ? t("mobile.agentImage.sending") : undefined}
               chevron
+              faint={!pictureRow.supported}
               onPress={pictureRow.choose}
             />
           </GroupedList>

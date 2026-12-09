@@ -49,6 +49,7 @@ import { useOrg } from "@/components/org-context";
 import { holdReload } from "@/lib/app-version";
 import {
   type AgentFile,
+  exportLeftOutLines,
   type ImportFile,
   type ImportWorkflow,
   type PickedFile,
@@ -776,6 +777,13 @@ export function Preview({ flow, orgId, level }: { flow: ImportFlowState; orgId: 
           </HintLine>
         </p>
       )}
+      {/* What our own export couldn't bring (ADR 0282): agents' images, and what it left out to fit an import. */}
+      {exportLeftOutLines(t, planned.bundle.leftOut).map((line) => (
+        <p key={line} className="imp-note ac-iconline">
+          <Icon name="image" size={16} />
+          <span>{line}</span>
+        </p>
+      ))}
       <p className="imp-note ac-iconline">
         <Icon name="lock" size={16} />
         <span>{t("onboarding.import.never")}</span>
@@ -1232,7 +1240,8 @@ export function ImportReport({
   const bundle = flow.planned?.bundle;
   if (!report || !bundle) return null;
   const made = report.filter((i) => i.action === "create" || i.action === "update");
-  const missed = report.filter((i) => i.action === "skip");
+  // One that came in all but its own image (ADR 0282) is said with what didn't come: Tentar de novo brings it.
+  const missed = report.filter((i) => i.action === "skip" || (i.retry?.length ?? 0) > 0);
   const copy = flow.copy;
   // Already here: what the plan said so (never sent) and what came back unchanged.
   const sent = new Set(report.map(itemId));
@@ -1420,7 +1429,8 @@ export function ImportReport({
                 <Icon name={KIND_ICON[i.kind]} size={16} />
                 <span>
                   {i.label}
-                  {i.reason && <span className="muted"> · {whyText(t, i.kind, i.reason)}</span>}
+                  {i.action === "skip" && i.reason && <span className="muted"> · {whyText(t, i.kind, i.reason)}</span>}
+                  {i.retry?.length ? <span className="muted"> · {t("onboarding.import.imageRetry")}</span> : null}
                 </span>
               </li>
             ))}
