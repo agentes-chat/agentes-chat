@@ -109,6 +109,7 @@ function parseWorkerState(f: Record<string, unknown>): WorkerState | null {
   const accounts = Array.isArray(f.accounts) ? { accounts: f.accounts.filter(isAccountId) } : {};
   const host = typeof f.commitHost === "string" && /^[a-z0-9.-]{1,253}$/i.test(f.commitHost) ? f.commitHost : null;
   const commitHost = host ? { commitHost: host } : {};
+  const server = serverAddress(f.server);
   const locale = typeof f.locale === "string" && f.locale.length <= 32 ? { locale: f.locale } : {};
   const proxy = f.egressProxy as { port?: unknown; direct?: unknown; only?: unknown } | null | undefined;
   const egressProxy =
@@ -131,9 +132,17 @@ function parseWorkerState(f: Record<string, unknown>): WorkerState | null {
         ...account,
         ...accounts,
         ...commitHost,
+        ...(server ? { server } : {}),
         ...locale,
       }
     : null;
+}
+
+/** An http(s) address with no credentials in it, as the supervisor's config holds the server's. */
+function serverAddress(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 2048) return null;
+  const url = URL.parse(value);
+  return url && /^https?:$/.test(url.protocol) && !url.username && !url.password ? value : null;
 }
 
 type PullFrame = Extract<WorkerLinkFrame, { type: "pull.head" | "pull.chunk" | "pull.end" }>;
@@ -803,6 +812,9 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
       return state.access.tools.commands;
     },
     token: "",
+    get server() {
+      return state.server;
+    },
     fetch: link.fetch,
     secretsDir,
     gitDir: path.join(home, "git"),
