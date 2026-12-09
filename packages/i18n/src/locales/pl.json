@@ -16113,6 +16113,10 @@
         "1": "Podgląd zadań i projektów",
         "2": "Tworzenie i kończenie zadań"
       },
+      "shortcut": {
+        "1": "Czytanie historii, epików i iteracji",
+        "2": "Tworzenie i aktualizowanie historii oraz komentarzy"
+      },
       "figma": {
         "1": "Podgląd projektów, komponentów i zmiennych"
       },
@@ -16456,6 +16460,7 @@
       "monday": "Tablice, elementy i aktualizacje.",
       "clickup": "Zadania, listy i dokumenty.",
       "todoist": "Zadania i projekty.",
+      "shortcut": "Historie, epiki, iteracje i dokumenty.",
       "figma": "Projekty, komponenty i zmienne.",
       "airtable": "Bazy, tabele i rekordy.",
       "dropbox": "Pliki i foldery.",

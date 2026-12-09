@@ -783,6 +783,16 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     serverUrl: "https://ai.todoist.net/mcp",
   },
   {
+    // Its server takes a Shortcut API token as a bearer (checked 2026-12-03); its authorization server registers only
+    // the redirect URIs it approved, so the sign-in falls back to asking for the token (`needs_key`, `not_approved`).
+    id: "shortcut",
+    category: "product",
+    label: "Shortcut",
+    description: "Shortcut stories, epics, iterations and docs.",
+    icon: "shortcut",
+    serverUrl: "https://mcp.shortcut.com/mcp",
+  },
+  {
     id: "figma",
     category: "product",
     label: "Figma",

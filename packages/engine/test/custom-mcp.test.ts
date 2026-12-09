@@ -1386,6 +1386,18 @@ describe("custom MCP servers", () => {
           ),
         `invalid_client_metadata: ${long.slice(0, 174)}…`,
       ],
+      // Shortcut: registers only the redirect URIs it approved.
+      [
+        () =>
+          Response.json(
+            {
+              error: "invalid_client_metadata",
+              error_description: '{"redirect_uris":[["must be an approved redirect URI"]]}',
+            },
+            { status: 400 },
+          ),
+        'invalid_client_metadata: {"redirect_uris":[["must be an approved redirect URI"]]}',
+      ],
       // Figma: no words of its own.
       [() => new Response("Forbidden", { status: 403 }), undefined],
     ];

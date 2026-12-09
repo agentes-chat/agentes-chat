@@ -36515,6 +36515,12 @@
   "connectors.can.todoist.2": {
     "value": "Create and complete tasks"
   },
+  "connectors.can.shortcut.1": {
+    "value": "Read stories, epics and iterations"
+  },
+  "connectors.can.shortcut.2": {
+    "value": "Create and update stories and comments"
+  },
   "connectors.can.figma.1": {
     "value": "See designs, components and variables"
   },
@@ -37171,6 +37177,9 @@
   },
   "connectors.descriptions.todoist": {
     "value": "Tasks and projects."
+  },
+  "connectors.descriptions.shortcut": {
+    "value": "Stories, epics, iterations and docs."
   },
   "connectors.descriptions.figma": {
     "value": "Designs, components and variables."

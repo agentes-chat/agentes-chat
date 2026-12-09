@@ -15551,6 +15551,10 @@
         "1": "Voir les tâches et les projets",
         "2": "Créer et terminer des tâches"
       },
+      "shortcut": {
+        "1": "Lire les stories, epics et itérations",
+        "2": "Créer et mettre à jour des stories et des commentaires"
+      },
       "figma": {
         "1": "Voir les designs, composants et variables"
       },
@@ -15889,6 +15893,7 @@
       "monday": "Tableaux, éléments et mises à jour.",
       "clickup": "Tâches, listes et documents.",
       "todoist": "Tâches et projets.",
+      "shortcut": "Stories, epics, itérations et docs.",
       "figma": "Designs, composants et variables.",
       "airtable": "Bases, tables et enregistrements.",
       "dropbox": "Fichiers et dossiers.",
