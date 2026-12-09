@@ -1099,9 +1099,22 @@ export async function insertMessageWithRuns(
           and not exists (select 1 from mentioned_people) and not exists (select 1 from task_readers_named)
           and (${quotedAgentId}::uuid is null or t.agent_id = ${quotedAgentId}::uuid)
           and exists (select 1 from ${channels} tc where tc.id = ${input.channelId}::uuid and tc.kind in ('task', 'code'))
+      ), personal_reply as (
+        -- With no other addressee, the owner can reply to their agent after its previous run has ended.
+        select pa.id from ${agents} pa
+        where pa.org_id = ${org} and pa.scope = 'personal' and ${admitsPersonal("pa")}
+          and ${threadId}::uuid is not null and not ${forAnother(sql`pa.id`)}
+          and not exists (select 1 from mentioned_people) and not exists (select 1 from task_readers_named)
+          and pa.id = coalesce(${quotedAgentId}::uuid, (
+            select lm.author_agent_id from ${messages} lm where lm.org_id = ${org}
+              and lm.channel_id = ${input.channelId}::uuid and (lm.thread_id = ${threadId}::uuid or lm.id = ${threadId}::uuid)
+              and lm.author_type = 'agent' and lm.deleted_at is null
+              and not ${agentOnlyNoticeSql(sql`lm.meta`)}
+            order by (lm.thread_id is not null) desc, lm.created_at desc, lm.id desc limit 1
+          ))
       ), addressed as (
         select a.id as agent_id,
-          case when exists (select 1 from mentioned) or a.id in (select agent_id from work_thread) then 'mention'
+          case when exists (select 1 from mentioned) or a.id in (select agent_id from work_thread) or a.id in (select id from personal_reply) then 'mention'
             else 'dm' end as trig,
           ${audienceSql("a", sql`${userId}::text`, inChannel)} as allowed
         from ${agents} a
@@ -1111,10 +1124,10 @@ export async function insertMessageWithRuns(
               and cm.channel_id = ${input.channelId}::uuid)
             or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)}
             -- A personal agent its owner named (ADR 0283 §4): reached wherever they write, as the right hand is.
-            or (a.scope = 'personal' and a.id in (select id from named)))
+            or (a.scope = 'personal' and (a.id in (select id from named) or a.id in (select id from personal_reply))))
           and a.id not in (select agent_id from answered)
           and a.id <> all(${referenced}::uuid[])
-          and (a.id in (select id from mentioned) or a.id in (select agent_id from work_thread)
+          and (a.id in (select id from mentioned) or a.id in (select id from personal_reply) or a.id in (select agent_id from work_thread)
             or a.id in (select agent_id from task_agent)
             or (not exists (select 1 from mentioned) and not exists (select 1 from answered) and exists (
               select 1 from ${channels} c where c.id = ${input.channelId}::uuid and c.kind = 'dm')))

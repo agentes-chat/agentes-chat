@@ -2170,8 +2170,16 @@ async function executeRunInner(
   if (await personalThreadSealed()) return fail("A personal agent cannot read a confidential thread.");
   if (stored?.scope === "personal") {
     const source = topTrigger ?? (await getMessage(db, run.orgId, run.triggerMessageId));
-    if (source?.authorType !== "person" || source.authorUserId !== stored.ownerUserId || isConfidential(source.meta)) {
-      return fail("A personal agent only answers its owner's unsealed messages.");
+    const fromOwner =
+      source?.authorType === "person" &&
+      source.authorUserId === stored.ownerUserId &&
+      !isConfidential(source.meta) &&
+      !(await threadIsConfidential(db, run.orgId, source.threadId ?? source.id));
+    if (!fromOwner) {
+      const { allowsPersonalContinuation } = await import("./continue-run");
+      if (!(await allowsPersonalContinuation(db, run, stored.ownerUserId, source))) {
+        return fail("A personal agent only answers its owner's unsealed messages.");
+      }
     }
   }
   /** Whose AI the right hand's run thinks with (ADR 0137 §11); null for any other agent. */
@@ -2195,7 +2203,7 @@ async function executeRunInner(
   const embedEarly = <T extends { body: string; authorType: string }>(rows: T[]) => {
     const body = rows[0]?.body.trim().slice(0, RUN_QUERY_CHARS);
     const contextDeps = deps.context;
-    if (!body || !contextDeps?.gateway.hasEmbeddings()) return rows;
+    if (!body || stored?.scope === "personal" || !contextDeps?.gateway.hasEmbeddings()) return rows;
     const viaApp = rows[0]?.authorType === "person" ? Promise.resolve(false) : authority().then(fromApp);
     void viaApp
       .then((app) =>
@@ -2910,14 +2918,17 @@ async function executeRunInner(
     // A routine's instructions name what it checks; the wiki stays one `read_wiki_page` away.
     const searchesWiki = tools.some((t) => t.name === "read_wiki_page") && !viaRoutine && !appRun;
     // Only the kinds searched below: with vectors for the wiki alone, a run that doesn't search it pays for none.
-    const queryEmbedding = contextDeps
-      ? sharedQueryEmbedding(
-          contextDeps,
-          run.orgId,
-          (trigger?.body ?? "").trim().slice(0, RUN_QUERY_CHARS),
-          searchesWiki ? ["context_item", "wiki"] : ["context_item"],
-        )
-      : undefined;
+    const queryEmbedding =
+      stored?.scope === "personal"
+        ? async () => null
+        : contextDeps
+          ? sharedQueryEmbedding(
+              contextDeps,
+              run.orgId,
+              (trigger?.body ?? "").trim().slice(0, RUN_QUERY_CHARS),
+              searchesWiki ? ["context_item", "wiki"] : ["context_item"],
+            )
+          : undefined;
     const [pending, skillList, repositories, browsers, workApplies, choicesApply, sayNowHere, codeHere, voiceNow] =
       await Promise.all([
         deps.tools

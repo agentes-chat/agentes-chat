@@ -242,7 +242,7 @@ export async function findMember(
   const agents = await ctx.db
     .select({ name: schema.agents.name, handle: schema.agents.handle })
     .from(schema.agents)
-    .where(eq(schema.agents.orgId, ctx.orgId));
+    .where(and(eq(schema.agents.orgId, ctx.orgId), eq(schema.agents.scope, "workspace")));
   if (agents.some((a) => plainName(a.handle) === q || plainName(firstName(a.name)) === q)) return [];
   const sounds = people.filter((p) => looseName(firstName(p.name)) === loose);
   if (sounds.length > 0 || q.length < 4) return sounds;

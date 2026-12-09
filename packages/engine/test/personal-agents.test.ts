@@ -3,17 +3,24 @@ import { orgTopic, userTopic } from "@agenteschat/adapters";
 import { and, eq, schema, sql } from "@agenteschat/db";
 import {
   addChannelMember,
+  addRunStep,
   admitCodeMembers,
   agentStatuses,
   agentsByHandle,
+  agentsLike,
   announceAgentStatus,
+  announceRemovedMachine,
   answerQuestion,
   archiveAgent,
+  assessThread,
   assignHandle,
+  checkInstructionConflicts,
+  continueRun,
   createAgent,
   createCalendarEvent,
   createChatToolSource,
   createIssue,
+  createTalker,
   currentHandles,
   deleteAccount,
   deleteAgent,
@@ -21,9 +28,17 @@ import {
   editAgent,
   ensureRightHand,
   ensureThreadSummary,
+  findMember,
+  getAgentBrain,
+  getAgentComputer,
+  getRun,
+  indexSource,
   insertMessage,
   listAudit,
   listFormerAgents,
+  listMachines,
+  listRuns,
+  listWorkingRuns,
   loadTeam,
   markThreadConfidential,
   openDm,
@@ -36,9 +51,12 @@ import {
   requireAgentDetails,
   routeMessage,
   setAgentAudience,
+  setAgentComputerTarget,
   setAgentEditors,
   setPersonalAgentHold,
+  standingJudge,
   standingRefusal,
+  stopChecksSettled,
   unarchiveAgent,
   updateAgent,
   updateChannel,
@@ -46,6 +64,7 @@ import {
 } from "../src";
 import { renderSteered } from "../src/live-steer";
 import { addMember, type Fixture, setup } from "./fixtures";
+import { pairMachine } from "./machine-fixtures";
 
 let f: Fixture;
 afterEach(() => f?.close());
@@ -696,4 +715,270 @@ test("a sealed thread neither answers a personal question nor starts a continuat
   expect(await runsOf(dot.id)).toHaveLength(1);
   const [current] = await f.db.select().from(schema.agentQuestions).where(eq(schema.agentQuestions.id, question.id));
   expect(current?.status).toBe("open");
+});
+
+async function lendWorkspaceKey() {
+  await f.db
+    .insert(schema.organizationSettings)
+    .values({ orgId: f.org.id, personalAgents: { workspaceKey: true } })
+    .onConflictDoUpdate({ target: schema.organizationSettings.orgId, set: { personalAgents: { workspaceKey: true } } });
+}
+
+test("personal follow-ups never reach the fast-reply model or steering judge", async () => {
+  f = await setup();
+  const owner = await member("member-owner");
+  const dot = await personal(owner.id, "Dot", "dot");
+  const dm = await openDm(f.db, owner.id, f.org.id, { agentId: dot.id });
+  const asked = await post(owner.id, "@dot start", dm.id);
+  const [run] = await runsOf(dot.id);
+  if (!run) throw new Error("Expected a personal run");
+  await f.db.update(schema.agents).set({ brain: "claude_code" }).where(eq(schema.agents.id, dot.id));
+  await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, run.id));
+  const judgments: string[] = [];
+  const followUp = await postPersonMessage(
+    {
+      db: f.db,
+      pubsub: f.pubsub,
+      judge: {
+        name: "test",
+        async ask(r) {
+          judgments.push(r.kind);
+          return {};
+        },
+      },
+    },
+    owner.id,
+    f.org.id,
+    dm.id,
+    { body: "Private follow-up", threadId: asked.id },
+  );
+  await stopChecksSettled();
+  expect((await runsOf(dot.id))[0]?.pendingMessageIds).toContain(followUp.id);
+  expect(judgments).toEqual([]);
+
+  const decisions: string[] = [];
+  const talker = createTalker({
+    db: f.db,
+    pubsub: f.pubsub,
+    gateway: f.gateway,
+    resolveModel: async () => "claude-haiku-5-5",
+    onDecision: (d) => decisions.push(d.outcome),
+  });
+  await talker.consider({ run: { ...run, status: "waiting_input" }, message: followUp, live: false, waited: null });
+  expect(decisions).toEqual(["personal"]);
+  expect(f.provider.calls).toHaveLength(0);
+});
+
+test("the model gateway enforces the key policy and rereads thread confidentiality with run-only provenance", async () => {
+  f = await setup();
+  const owner = await member("member-owner");
+  const dot = await personal(owner.id, "Dot", "dot");
+  const root = await post(owner.id, "@dot start");
+  const [run] = await runsOf(dot.id);
+  if (!run) throw new Error("Expected a personal run");
+  const complete = (agentId?: string) =>
+    f.gateway.complete({
+      orgId: f.org.id,
+      runId: run.id,
+      agentId,
+      kind: "router",
+      model: MODEL.model,
+      system: "",
+      messages: [{ role: "user", content: "Private prompt" }],
+      maxTokens: 30,
+    });
+  await expect(complete()).rejects.toThrow("doesn't lend");
+  await expect(complete(f.agent.id)).rejects.toThrow("doesn't lend");
+  expect(f.provider.calls).toHaveLength(0);
+  await lendWorkspaceKey();
+  await complete();
+  expect(f.provider.calls).toHaveLength(1);
+  await f.db.transaction((tx) =>
+    markThreadConfidential(tx, { orgId: f.org.id, channelId: f.general.id, rootId: root.id }),
+  );
+  await expect(complete()).rejects.toThrow("confidential");
+  expect(f.provider.calls).toHaveLength(1);
+});
+
+test("run history filters before paging and only the personal owner can open the trace", async () => {
+  f = await setup();
+  const owner = await member("member-owner");
+  const dot = await personal(owner.id, "Dot", "dot");
+  await post(f.owner.id, "@dev workspace request");
+  const [shared] = await runsOf(f.agent.id);
+  await post(owner.id, "@dot private request");
+  const [run] = await runsOf(dot.id);
+  if (!run || !shared) throw new Error("Expected both runs");
+  await addRunStep(f.db, run, "tool_call", { name: "example", input: { text: "private" } });
+  const seen = await listRuns(f.db, f.owner.id, f.org.id, { limit: 1 });
+  expect(seen.map((r) => r.id)).toEqual([shared.id]);
+  expect((await listWorkingRuns(f.db, f.owner.id, f.org.id)).map((r) => r.runId)).not.toContain(run.id);
+  expect((await listWorkingRuns(f.db, owner.id, f.org.id)).map((r) => r.runId)).toContain(run.id);
+  expect(await codeOf(getRun(f.db, f.owner.id, f.org.id, run.id))).toBe("not_found");
+  expect((await getRun(f.db, owner.id, f.org.id, run.id)).steps).toEqual([
+    expect.objectContaining({ data: { name: "example", input: { text: "private" } } }),
+  ]);
+});
+
+test("computer events for personal agents stay on the owner's topic and foreign IDs match missing IDs", async () => {
+  f = await setup();
+  const owner = f.owner;
+  const peer = await member("peer", "admin");
+  const dot = await personal(owner.id, "Dot", "dot");
+  const machine = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id);
+  const shared: unknown[] = [];
+  const own: unknown[] = [];
+  const off = f.pubsub.subscribe(orgTopic(f.org.id), (e) => {
+    if ((e.event as { type?: string } | undefined)?.type === "agent.computer") shared.push(e);
+  });
+  const offOwner = f.pubsub.subscribe(userTopic(f.org.id, owner.id), (e) => {
+    if (e.type === "agent.computer") own.push(e);
+  });
+  try {
+    await setAgentComputerTarget({ db: f.db, pubsub: f.pubsub }, owner.id, f.org.id, dot.id, machine.machineId);
+    const ours = await listMachines(f.db, owner.id, f.org.id);
+    const others = await listMachines(f.db, peer.id, f.org.id);
+    expect(ours.find((m) => m.id === machine.machineId)?.agents.map((a) => a.id)).toContain(dot.id);
+    expect(others.find((m) => m.id === machine.machineId)?.agents.map((a) => a.id)).not.toContain(dot.id);
+    await announceRemovedMachine(
+      { db: f.db, pubsub: f.pubsub },
+      { id: machine.machineId, orgId: f.org.id, name: "Laptop" },
+      { type: "person", id: owner.id },
+      [dot.id],
+    );
+    expect(shared).toEqual([]);
+    expect(own).toEqual([
+      expect.objectContaining({ agentId: dot.id, target: expect.objectContaining({ machineId: machine.machineId }) }),
+      expect.objectContaining({ agentId: dot.id, target: { kind: "none" } }),
+    ]);
+    const missing = crypto.randomUUID();
+    for (const id of [dot.id, missing]) {
+      expect(await codeOf(getAgentComputer(f.db, peer.id, f.org.id, id))).toBe("not_found");
+      expect(await codeOf(getAgentBrain({ db: f.db }, peer.id, f.org.id, id))).toBe("not_found");
+    }
+  } finally {
+    off();
+    offOwner();
+  }
+});
+
+async function makeContinuable() {
+  const owner = await member("member-owner");
+  const dot = await personal(owner.id, "Dot", "dot");
+  const root = await post(owner.id, "@dot start");
+  const [run] = await runsOf(dot.id);
+  if (!run) throw new Error("Expected a personal run");
+  const reply = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    threadId: root.id,
+    author: { type: "agent", agentId: dot.id, runId: run.id, hop: 1 },
+    body: "Part one",
+    meta: { stepLimit: true },
+  });
+  await f.db
+    .update(schema.agentRuns)
+    .set({
+      status: "done",
+      replyMessageId: reply.id,
+      replyInThread: true,
+      transcript: { messages: [{ role: "user", content: "Start" }], system: [{ type: "text", text: "Test" }] },
+    })
+    .where(eq(schema.agentRuns.id, run.id));
+  return { owner, dot, root, run, reply };
+}
+
+test("only the personal owner may continue a run from its prior reply", async () => {
+  f = await setup({ reply: () => ({ chunks: ["Continued."] }) });
+  const { owner, run, dot } = await makeContinuable();
+  expect(await codeOf(continueRun({ db: f.db }, f.owner.id, f.org.id, run.id))).toBe("not_found");
+  await lendWorkspaceKey();
+  const next = await continueRun({ db: f.db }, owner.id, f.org.id, run.id);
+  await drainOutbox(f.db, f.handlers);
+  const continued = (await runsOf(dot.id)).find((r) => r.id === next.runId);
+  expect(continued?.status).toBe("done");
+});
+
+test("continuing a personal run from a sealed thread writes no new run", async () => {
+  f = await setup();
+  const { owner, dot, root, run } = await makeContinuable();
+  await f.db.transaction((tx) =>
+    markThreadConfidential(tx, { orgId: f.org.id, channelId: f.general.id, rootId: root.id }),
+  );
+  expect(await codeOf(continueRun({ db: f.db }, owner.id, f.org.id, run.id))).toBe("run.not_continuable");
+  expect(await runsOf(dot.id)).toHaveLength(1);
+});
+
+test("an owner's unmentioned thread reply wakes their personal agent after its run ends", async () => {
+  f = await setup();
+  const { owner, dot, root } = await makeContinuable();
+  const peer = await member("peer");
+  await post(peer.id, "Follow up", f.general.id, root.id);
+  expect(await runsOf(dot.id)).toHaveLength(1);
+  const followUp = await post(owner.id, "Follow up", f.general.id, root.id);
+  expect((await runsOf(dot.id)).find((r) => r.triggerMessageId === followUp.id)).toBeDefined();
+});
+
+test("workspace duplicate checks and conflict prompts omit personal agents", async () => {
+  f = await setup({ rightHand: true });
+  const owner = await member("member-owner");
+  const dot = await personal(owner.id, "Hidden dot", "dot");
+  await updateAgent(f.db, owner.id, f.org.id, dot.id, { instructions: "Private instructions", role: "Internal role" });
+  await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { instructions: "Workspace instruction" });
+  expect(await agentsLike(f.db, f.org.id, [{ name: "Hidden dot" }, { role: "Internal role" }], f.owner.id)).toEqual([]);
+  expect(await agentsLike(f.db, f.org.id, [{ name: f.agent.name }], f.owner.id)).toHaveLength(1);
+  await checkInstructionConflicts(f.jobDeps, f.org.id);
+  expect(f.provider.calls.filter((c) => JSON.stringify(c.request).includes("Private instructions"))).toEqual([]);
+});
+
+test("a personal first name cannot shadow another member's name prefix", async () => {
+  f = await setup();
+  const owner = await member("member-owner");
+  const recipient = await member("Mariana Person");
+  await personal(owner.id, "Maria", "maria");
+  expect((await findMember({ db: f.db, orgId: f.org.id }, "Maria")).map((m) => m.userId)).toEqual([recipient.id]);
+});
+
+test("personal DMs keep text search but skip automatic assessment, indexing embeddings and shared judges", async () => {
+  f = await setup({ embeddings: true });
+  const owner = await member("member-owner");
+  const dot = await personal(owner.id, "Dot", "dot");
+  const dm = await openDm(f.db, owner.id, f.org.id, { agentId: dot.id });
+  const root = await post(owner.id, "pomegranatenote @dot", dm.id);
+  await post(owner.id, "Same note", dm.id, root.id);
+  await indexSource(
+    { db: f.db, search: f.search, gateway: f.gateway },
+    {
+      orgId: f.org.id,
+      kind: "message",
+      sourceId: root.id,
+    },
+  );
+  const [indexed] = await f.db
+    .select({ body: schema.searchDocuments.body })
+    .from(schema.searchDocuments)
+    .where(eq(schema.searchDocuments.sourceId, root.id));
+  expect(indexed?.body).toContain("pomegranatenote");
+  expect(f.embeddings.calls).toEqual([]);
+  expect(await assessThread(f.context, { orgId: f.org.id, threadRootId: root.id })).toBeNull();
+  expect(f.provider.calls).toHaveLength(0);
+
+  const [run] = await runsOf(dot.id);
+  if (!run) throw new Error("Expected a personal run");
+  let delegated = 0;
+  const judge = standingJudge(f.db, {
+    name: "test",
+    async ask() {
+      delegated++;
+      return {};
+    },
+  });
+  const ask = (runId: string) => judge.ask({ orgId: f.org.id, runId, kind: "test", state: {}, questions: {} });
+  await expect(ask(run.id)).rejects.toThrow("private run");
+  expect(delegated).toBe(0);
+  await post(f.owner.id, "@dev test");
+  const [shared] = await runsOf(f.agent.id);
+  if (!shared) throw new Error("Expected a workspace run");
+  await ask(shared.id);
+  expect(delegated).toBe(1);
 });

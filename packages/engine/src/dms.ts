@@ -274,6 +274,20 @@ export async function openPersonAgentDm(db: Executor, orgId: string, userId: str
   return raced;
 }
 
+/** Matches a DM to any personal agent, including a tombstone reached by its historical key. */
+export const personalDmSql = sql<boolean>`(${channels.kind} = 'dm' and exists (
+  select 1 from ${agents} pa where pa.org_id = ${channels.orgId} and pa.scope = 'personal'
+    and concat('a:', pa.id) = any(string_to_array(${channels.dmKey}, '|'))
+))`;
+
+export async function isPersonalDm(db: Executor, orgId: string, channelId: string) {
+  const [dm] = await db
+    .select({ id: channels.id })
+    .from(channels)
+    .where(and(eq(channels.orgId, orgId), eq(channels.id, channelId), personalDmSql));
+  return !!dm;
+}
+
 /** The DM key of a conversation between a person and an agent. */
 export const personAgentDmKey = (userId: string, agentId: string) => keyOf([`u:${userId}`, `a:${agentId}`]);
 

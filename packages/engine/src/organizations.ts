@@ -1136,6 +1136,15 @@ export const announceMembers = (pubsub: PubSub | undefined, orgId: string, agent
   });
 };
 
+async function sharedAgentIds(db: Executor, orgId: string, ids: string[]) {
+  if (ids.length === 0) return [];
+  const shared = await db
+    .select({ id: agents.id })
+    .from(agents)
+    .where(and(eq(agents.orgId, orgId), eq(agents.scope, "workspace"), inArray(agents.id, ids)));
+  return shared.map((a) => a.id);
+}
+
 /** A person's name or photo changed (theirs in every workspace): each of their workspaces reads its people again. */
 export async function announceProfile(db: Database, pubsub: PubSub | undefined, userId: string) {
   if (!pubsub) return;
@@ -1635,7 +1644,7 @@ async function takeOut(
   await publishOrgEvent(options.pubsub, { type: "membership.revoked", orgId, userId: targetUserId, ...quiet });
   // The workspace's computer hears their seat is gone: its worker and containers stop there.
   await publishMachineAgentsChanged(options.pubsub, orgId);
-  await announceMembers(options.pubsub, orgId, changed);
+  await announceMembers(options.pubsub, orgId, await sharedAgentIds(db, orgId, changed));
   const { releaseQuestionsOf } = await import("./questions");
   await releaseQuestionsOf({ db, pubsub: options.pubsub }, orgId, targetUserId);
   // An agent a role of theirs answers for is asked of who holds it now, or of the admins with nobody left (ADR 0085,
@@ -1849,7 +1858,7 @@ export async function deleteAccount(
     ];
     for (const id of changed) caches.agents.delete(`${org.id}:${id}`);
     await wakeAgentsBrainWaits({ db, pubsub: options.pubsub }, org.id, toApi);
-    await announceMembers(options.pubsub, org.id, [...new Set(changed)]);
+    await announceMembers(options.pubsub, org.id, await sharedAgentIds(db, org.id, changed));
   }
   for (const one of closed) await afterClosing({ ...options, db }, one);
   return true;
