@@ -73,6 +73,7 @@ import {
   visibleMessageSql,
 } from "./personal-agents/activity";
 import { personalAgentsOffSql } from "./personal-agents/manage";
+import { publicUsageMeta } from "./personal-agents/plan-quotas";
 import { afterReplyAnswered } from "./questions";
 import { rightHandReaches } from "./right-hand";
 import {
@@ -252,7 +253,7 @@ export const messageView = (stored: PostedMessage): MessageView => {
     mentionedAgentIds: m.mentionedAgentIds,
     mentionedUserIds: m.mentionedUserIds,
     agentRunId: m.agentRunId,
-    meta: m.meta,
+    meta: publicUsageMeta(m.meta),
     clientId: typeof m.meta.clientId === "string" ? m.meta.clientId : null,
     ...(liveRef ? { liveRef } : {}),
     createdAt: m.createdAt.toISOString(),
