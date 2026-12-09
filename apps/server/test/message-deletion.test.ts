@@ -6,7 +6,7 @@ import { browser, createTestServer, joinByInvitation, seedOrg, signUp, type Test
 
 let t: TestServer;
 beforeEach(async () => {
-  t = await createTestServer();
+  t = await createTestServer({ env: { ALLOW_SIGNUP: "true" } });
 });
 afterEach(() => t.close());
 
