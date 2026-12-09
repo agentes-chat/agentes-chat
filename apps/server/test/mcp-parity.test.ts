@@ -560,6 +560,7 @@ const APP_ONLY: Record<string, string> = {
   "POST /agents/:agentId/audience/mail-loss": PREVIEW,
   "POST /roles/:roleId/members/preview": PREVIEW,
   // PROVIDER_CONSENT
+  "POST /plugins/x-api/return": PROVIDER_CONSENT,
   "POST /connectors/oauth/complete": PROVIDER_CONSENT,
   "POST /github-app/complete": PROVIDER_CONSENT,
   "POST /github-app/install": PROVIDER_CONSENT,
