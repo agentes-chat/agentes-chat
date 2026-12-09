@@ -103,7 +103,8 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
     }
 
     const files = await removeAttachments(tx, found, now);
-    const clipId = voiceOf(found.meta)?.clipId;
+    const voiceId = voiceOf(found.meta)?.clipId;
+    const clipId = voiceId && UUID.test(voiceId) ? voiceId : undefined;
     if (clipId) {
       await tx
         .update(schema.voiceClips)
