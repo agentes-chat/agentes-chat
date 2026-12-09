@@ -403,6 +403,22 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     code: "482913",
     url: APP,
   },
+  surface_code_account: {
+    kind: "surface_code",
+    locale: "en",
+    surface: "Example Chat",
+    display: "+1 202 555 0123",
+    code: "482913",
+    url: APP,
+    account: true,
+  },
+  surface_unavailable: {
+    kind: "surface_unavailable",
+    locale: "en",
+    surface: "Example Chat",
+    display: "+1 202 555 0123",
+    url: APP,
+  },
   surface_shared: {
     kind: "surface_shared",
     locale: "en",
