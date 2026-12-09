@@ -221,6 +221,25 @@ test("an account with no workspace whose address was never proven gets nothing, 
   expect(await f.db.select().from(surfaceLinks)).toEqual([]);
 });
 
+test("a blocked account, or one waiting for its deletion, is no account never set up: no code, and one sent before is gone", async () => {
+  await f.db.insert(users).values({ id: "blocked", name: "Bel", email: "bel@example.com", emailVerified: true });
+  await createOrganization(f.db, "blocked", { name: "Bel's" });
+  await f.db.update(users).set({ blockedAt: new Date() }).where(eq(users.id, "blocked"));
+  expect(await ask("bel@example.com")).toMatchObject({ link: null, mailed: false });
+  expect(await codeEmails()).toEqual([]);
+
+  await f.db.insert(users).values({ id: "leaving", name: "Leo", email: "leo@example.com", emailVerified: true });
+  await ask("leo@example.com", "sender-leo");
+  const code = await lastCode();
+  expect(code).toMatch(/^\d{6}$/);
+  await f.db
+    .update(users)
+    .set({ deletionDueAt: new Date(Date.now() + 86_400_000) })
+    .where(eq(users.id, "leaving"));
+  expect(await errorOf(type(code, "leo@example.com", "sender-leo"))).toBe("surface.code_gone");
+  expect(await f.db.select().from(surfaceLinks)).toEqual([]);
+});
+
 test("limits: a minute between two codes, 3 emails a day for a mailbox however it is spelled, 10 typed codes an hour", async () => {
   await ask();
   expect(await ask()).toMatchObject({ mailed: false });

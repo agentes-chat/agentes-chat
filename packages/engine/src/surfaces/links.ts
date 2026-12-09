@@ -28,7 +28,7 @@ import { recordOperatorEvent } from "../operator-events";
 import { getMembership, listMemberships, requestLocale, type SignupPolicy } from "../organizations";
 import { personLocale } from "../requester";
 import { lodiFor, postFromLodi } from "../right-hand-proactive";
-import { orgStanding, workRefusal } from "../standing";
+import { accountClosed, orgStanding, workRefusal } from "../standing";
 import { surfaceAllowed, surfaceOn } from "./config";
 import { type NudgeSettings, nudgeOf, unreadFor } from "./nudge";
 import { sendSignUpCode, spendSignUpCode, surfaceSignUpOpen } from "./sign-up-codes";
@@ -317,7 +317,12 @@ export async function requestLink(
         // An account never set up (a sign-in that left the onboarding) proves its address with a code, as a new one
         // does: typing it makes its personal workspace (`confirmSignUp`). Only an address it proved: one it never did
         // may be a stranger's account waiting for its owner.
-        if (!user.emailVerified || (await linksOfSender(db, input.externalId)).length >= ACCOUNTS_PER_SENDER) {
+        // A blocked or deletion-pending account also lists no workspace: it is closed, not new.
+        if (
+          !user.emailVerified ||
+          (await accountClosed(db, user.id)) ||
+          (await linksOfSender(db, input.externalId)).length >= ACCOUNTS_PER_SENDER
+        ) {
           return null;
         }
         mailed = await sendSignUpCode(
@@ -535,7 +540,12 @@ export async function confirmSignUp(
     let userId: string | null;
     if (known) {
       // An account the code went to as one never set up (`requestLink`), still with no workspace.
-      if (!known.emailVerified || (await listMemberships(db, known.id)).length > 0) throw gone();
+      if (
+        !known.emailVerified ||
+        (await accountClosed(db, known.id)) ||
+        (await listMemberships(db, known.id)).length > 0
+      )
+        throw gone();
       userId = known.id;
     } else {
       if (!(await surfaceSignUpOpen(db, email, signUp.policy))) throw gone();
