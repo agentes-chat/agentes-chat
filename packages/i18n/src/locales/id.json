@@ -1940,6 +1940,7 @@
     }
   },
   "desktopNotice": {
+    "issue_assigned": "Sebuah tugas diberikan kepada Anda",
     "mention": "Kamu disebut",
     "dm": "Pesan langsung baru",
     "agent_reply": "Agen membalas",
