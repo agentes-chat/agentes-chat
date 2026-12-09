@@ -12528,6 +12528,12 @@ export const ptBR = {
       fallbackHint:
         "Desligado: os agentes esperam o primeiro plano renovar. Ligado: eles seguem com a chave de API do workspace, paga por uso. Uma missão nunca segue.",
     },
+    /** A ChatGPT plan's switch in its detail: go on into its credits once its Codex limit is used up (off by default). */
+    credits: {
+      label: "Usar créditos do ChatGPT após o limite",
+      hint: "Quando o limite do Codex do plano acabar, os agentes continuam trabalhando com os créditos do ChatGPT. Se o Automatic Reload estiver ligado no ChatGPT, isso pode cobrar no cartão cadastrado. Desligado: eles esperam o limite renovar.",
+      ownerOnly: "Só quem conectou pode mudar isso.",
+    },
     detail: {
       limits: "Limites",
       noLimits: "Os limites ainda não foram lidos.",
@@ -12827,6 +12833,17 @@ export const ptBR = {
       almost: "Quase no limite",
       limited: "No limite",
       limitedUntil: "No limite até {{when}}",
+      /** The plan's windows are full and its agents go on into what its owner pays there: ChatGPT's credits, Claude's extra usage. */
+      paid: {
+        credits: "Usando os créditos",
+        extra: "Usando o uso extra",
+      },
+      /** A ChatGPT plan's row of credits in its meter: how many are left, "Unlimited", or "Available" when only that is known. */
+      credits: {
+        name: "Créditos",
+        unlimited: "Ilimitados",
+        some: "Disponíveis",
+      },
       updated: "Atualizado {{ago}}",
       ago: "atualizado {{ago}}",
       stale: "números antigos, atualizados {{ago}}",
@@ -18008,6 +18025,8 @@ export const ptBR = {
       digitsWrong:
         "Esses não eram os dígitos certos, então o pedido foi cancelado. Peça de novo pelo app de chat ou gere um código aqui.",
       digitsNeeded: "Digite os dois dígitos que o app de chat mostra e confirme.",
+      digitsShared:
+        "Outro pedido esperava com os mesmos dígitos, então os pedidos foram cancelados. Peça de novo pelo app de chat ou gere um código aqui.",
     },
     wallpaper: {
       notYours: "Essa foto não é sua.",
@@ -20725,7 +20744,14 @@ export const ptBR = {
     defaultBudgetHelp:
       "Agentes sem orçamento próprio usam este. O de cada agente muda na página dele. Admins veem valores e membros veem porcentagens.",
     usageTotal: "{{amount}} no total desde {{since}}",
-    kinds: { agent: "Agentes", router: "Roteador", embedding: "Busca", summary: "Resumos", image: "Imagens" },
+    kinds: {
+      agent: "Agentes",
+      router: "Roteador",
+      embedding: "Busca",
+      summary: "Resumos",
+      image: "Imagens",
+      video: "Vídeos",
+    },
     usageCalls_one: "{{count}} chamada",
     usageCalls_other: "{{count}} chamadas",
     usageHidden: "Só admins veem o uso do workspace.",
@@ -21620,6 +21646,7 @@ export const ptBR = {
         browsing: "Usou o navegador",
         pcFiles: "Mexeu nos arquivos do PC",
         creatingImage: "Criou uma imagem",
+        creatingVideo: "Começou um vídeo",
         exportingFile: "Salvou um arquivo no Drive",
         importingFile: "Trouxe um arquivo do Drive",
         runningSkillScript: "Rodou um script da skill {{app}}",
@@ -21746,6 +21773,7 @@ export const ptBR = {
       browsing: "usando o navegador",
       pcFiles: "mexendo nos arquivos do PC",
       creatingImage: "criando uma imagem",
+      creatingVideo: "começando um vídeo",
       exportingFile: "salvando um arquivo no Drive",
       importingFile: "trazendo um arquivo do Drive",
       runningSkillScript: "rodando um script da skill {{app}}",
@@ -21997,6 +22025,8 @@ export const ptBR = {
       plan_inactive_wait:
         "O OpenCode Go não está ativo na conta do OpenCode desta chave, então nenhum modelo dele responde. Confira a assinatura do Go no OpenCode, ou conecte uma chave da conta que tem o Go.",
       budget_wait: "Meu orçamento do mês acabou. Continuo {{when}}, ou antes se um admin aumentar o limite.",
+      /** After a note that the plan hit its limit and when it resets. */
+      usage_credits_ended: "Os créditos do {{plan}} também acabaram.",
       usage_wait_canceled: "Cancelado. Não vai rodar quando o limite voltar.",
       usage_wait_archived: "Não vai rodar: o agente foi arquivado.",
       usage_wait_closed_solved: "Não respondi: {{name}} já cuidou disso.",
@@ -22266,6 +22296,11 @@ export const ptBR = {
       label: "Gerar imagens",
       description:
         "Cria imagens com a IA de imagens do workspace, na conversa ou num quadro. Sai do orçamento do agente.",
+    },
+    generate_video: {
+      label: "Gerar vídeos",
+      description:
+        "Cria clipes curtos de vídeo com a IA de vídeo do workspace, postados na conversa. Sai do orçamento do agente.",
     },
     list_issues: {
       label: "Ver tarefas",

@@ -11859,6 +11859,11 @@
       "fallback": "Mit dem API-Schlüssel weitermachen, wenn alle Abos am Limit sind",
       "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie."
     },
+    "credits": {
+      "label": "ChatGPT-Guthaben nach dem Limit nutzen",
+      "hint": "Wenn das Codex-Limit des Abos aufgebraucht ist, arbeiten die Agenten mit dem ChatGPT-Guthaben weiter. Ist Automatic Reload in ChatGPT aktiviert, kann das die hinterlegte Karte belasten. Aus: Sie warten, bis sich das Limit erneuert.",
+      "ownerOnly": "Nur die Person, die es verbunden hat, kann das ändern."
+    },
     "detail": {
       "limits": "Limits",
       "noLimits": "Noch keine Limits gelesen.",
@@ -12107,6 +12112,15 @@
       "almost": "Fast am Limit",
       "limited": "Am Limit",
       "limitedUntil": "Am Limit bis {{when}}",
+      "paid": {
+        "credits": "Guthaben wird genutzt",
+        "extra": "Zusatznutzung läuft"
+      },
+      "credits": {
+        "name": "Guthaben",
+        "unlimited": "Unbegrenzt",
+        "some": "Verfügbar"
+      },
       "updated": "Aktualisiert {{ago}}",
       "ago": "aktualisiert {{ago}}",
       "stale": "alte Zahlen, aktualisiert {{ago}}",
@@ -17282,7 +17296,8 @@
       "undoGone": "Dieser Rückgängig-Link wurde schon benutzt oder ist abgelaufen. Heb die Verknüpfung stattdessen in deinen Benachrichtigungseinstellungen auf.",
       "codeGone": "Dieser Code ist falsch, schon benutzt oder nach 10 Minuten abgelaufen. Erstelle einen neuen Code und sende ihn noch einmal.",
       "digitsWrong": "Das waren nicht die richtigen Ziffern, deshalb wurde die Anfrage abgebrochen. Frag in der Chat-App noch einmal an oder erstelle hier einen Code.",
-      "digitsNeeded": "Gib die zwei Ziffern ein, die die Chat-App dir zeigt, und bestätige dann."
+      "digitsNeeded": "Gib die zwei Ziffern ein, die die Chat-App dir zeigt, und bestätige dann.",
+      "digitsShared": "Eine andere Anfrage wartete mit denselben Ziffern, deshalb wurden die Anfragen abgebrochen. Frag in der Chat-App noch einmal an oder erstelle hier einen Code."
     },
     "wallpaper": {
       "notYours": "Dieses Foto gehört nicht dir.",
@@ -19845,7 +19860,8 @@
       "router": "Router",
       "embedding": "Suche",
       "summary": "Zusammenfassungen",
-      "image": "Bilder"
+      "image": "Bilder",
+      "video": "Videos"
     },
     "usageCalls_one": "{{count}} Aufruf",
     "usageCalls_other": "{{count}} Aufrufe",
@@ -20636,6 +20652,7 @@
         "browsing": "Den Browser genutzt",
         "pcFiles": "An den Dateien auf dem PC gearbeitet",
         "creatingImage": "Ein Bild erstellt",
+        "creatingVideo": "Ein Video gestartet",
         "exportingFile": "Eine Datei in Drive gespeichert",
         "importingFile": "Eine Datei aus Drive geholt",
         "runningSkillScript": "Ein Skript des Skills {{app}} ausgeführt",
@@ -20762,6 +20779,7 @@
       "browsing": "Nutzen des Browsers",
       "pcFiles": "Arbeiten mit den Dateien des PCs",
       "creatingImage": "Erstellen eines Bildes",
+      "creatingVideo": "Starten eines Videos",
       "exportingFile": "Speichern einer Datei in Drive",
       "importingFile": "Holen einer Datei aus Drive",
       "runningSkillScript": "Ausführen eines Skripts des Skills {{app}}",
@@ -20971,6 +20989,7 @@
       "plan_model_off_wait": "OpenCode hat {{model}} mit diesem Schlüssel abgelehnt: Das Modell oder das Konto ist dort ausgeschaltet. Schalte es in OpenCode ein oder wechsle das Modell von {{agent}}.",
       "plan_inactive_wait": "OpenCode Go ist im OpenCode-Konto dieses Schlüssels nicht aktiv, daher antwortet keines seiner Modelle. Prüfe das Go-Abo in OpenCode, oder verbinde einen Schlüssel des Kontos, das Go hat.",
       "budget_wait": "Mein Monatsbudget ist aufgebraucht. Ich mache {{when}} weiter, oder früher, wenn ein Admin es erhöht.",
+      "usage_credits_ended": "Das {{plan}}-Guthaben ist auch aufgebraucht.",
       "usage_wait_canceled": "Abgebrochen. Es läuft nicht, wenn das Limit zurückgesetzt ist.",
       "usage_wait_archived": "Es läuft nicht: Der Agent wurde archiviert.",
       "usage_wait_closed_solved": "Ich habe nicht geantwortet: {{name}} hat sich schon darum gekümmert.",
@@ -21214,6 +21233,10 @@
     "generate_image": {
       "label": "Bilder erstellen",
       "description": "Erstellt Bilder mit der Bild-KI des Workspace, in der Unterhaltung oder auf einem Whiteboard. Wird aus seinem Budget bezahlt."
+    },
+    "generate_video": {
+      "label": "Videos erstellen",
+      "description": "Erstellt kurze Videoclips mit der Video-KI des Workspace, gepostet in der Unterhaltung. Wird aus seinem Budget bezahlt."
     },
     "list_issues": {
       "label": "Aufgaben ansehen",

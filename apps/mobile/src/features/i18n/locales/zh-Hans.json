@@ -592,7 +592,18 @@
     "summary": "总结聊天",
     "summaryHint": "你不在时发生了什么",
     "remind": "稍后提醒我",
-    "remindHint": "由智能体在这里提醒你"
+    "remindHint": "由智能体在这里提醒你",
+    "allPhotos": "所有照片",
+    "addPhotos_other": "添加 {{count}} 张照片",
+    "photo": "照片",
+    "noPhotos": "无法访问你的照片。请在手机的设置中允许。",
+    "photosEmpty": "这台手机上还没有照片。",
+    "shutter": "拍照",
+    "cameraOptions": "相机选项",
+    "hideOptions": "隐藏相机选项",
+    "flip": "切换相机",
+    "flashOn": "打开闪光灯",
+    "flashOff": "关闭闪光灯"
   },
   "remind": {
     "title": "提醒我",

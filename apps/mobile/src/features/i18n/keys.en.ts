@@ -679,6 +679,22 @@ export const featureKeysEn = {
     summaryHint: "What happened while you were away",
     remind: "Remind me later",
     remindHint: "An agent reminds you here",
+    /** The attachment panel's photos (iOS): the pill with nothing picked opens the whole library. */
+    allPhotos: "All photos",
+    /** The pill with photos picked. */
+    addPhotos_one: "Add {{count}} photo",
+    addPhotos_other: "Add {{count}} photos",
+    /** A cell of the photo grid, for a screen reader. */
+    photo: "Photo",
+    noPhotos: "No access to your photos. Allow it in the phone's Settings.",
+    photosEmpty: "No photos on this phone yet.",
+    /** The camera in the panel. */
+    shutter: "Take photo",
+    cameraOptions: "Camera options",
+    hideOptions: "Hide camera options",
+    flip: "Switch camera",
+    flashOn: "Turn flash on",
+    flashOff: "Turn flash off",
   },
   remind: {
     title: "Remind me",

@@ -645,6 +645,22 @@ export const featureKeysPtBR = {
     summaryHint: "O que aconteceu enquanto você estava fora",
     remind: "Lembrar depois",
     remindHint: "Um agente te lembra aqui",
+    /** The attachment panel's photos (iOS): the pill with nothing picked opens the whole library. */
+    allPhotos: "Todas as fotos",
+    /** The pill with photos picked. */
+    addPhotos_one: "Adicionar {{count}} foto",
+    addPhotos_other: "Adicionar {{count}} fotos",
+    /** A cell of the photo grid, for a screen reader. */
+    photo: "Foto",
+    noPhotos: "Sem acesso às suas fotos. Libere nos Ajustes do celular.",
+    photosEmpty: "Ainda não há fotos neste celular.",
+    /** The camera in the panel. */
+    shutter: "Tirar foto",
+    cameraOptions: "Opções da câmera",
+    hideOptions: "Ocultar opções da câmera",
+    flip: "Trocar de câmera",
+    flashOn: "Ligar o flash",
+    flashOff: "Desligar o flash",
   },
   remind: {
     title: "Lembrar",

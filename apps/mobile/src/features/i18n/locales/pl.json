@@ -640,7 +640,21 @@
     "summary": "Podsumuj czat",
     "summaryHint": "Co się działo, gdy cię nie było",
     "remind": "Przypomnij mi później",
-    "remindHint": "Agent przypomni ci tutaj"
+    "remindHint": "Agent przypomni ci tutaj",
+    "allPhotos": "Wszystkie zdjęcia",
+    "addPhotos_one": "Dodaj {{count}} zdjęcie",
+    "addPhotos_few": "Dodaj {{count}} zdjęcia",
+    "addPhotos_many": "Dodaj {{count}} zdjęć",
+    "addPhotos_other": "Dodaj {{count}} zdjęcia",
+    "photo": "Zdjęcie",
+    "noPhotos": "Brak dostępu do zdjęć. Zezwól na niego w Ustawieniach telefonu.",
+    "photosEmpty": "Na tym telefonie nie ma jeszcze zdjęć.",
+    "shutter": "Zrób zdjęcie",
+    "cameraOptions": "Opcje aparatu",
+    "hideOptions": "Ukryj opcje aparatu",
+    "flip": "Przełącz aparat",
+    "flashOn": "Włącz lampę błyskową",
+    "flashOff": "Wyłącz lampę błyskową"
   },
   "remind": {
     "title": "Przypomnij mi",

@@ -253,6 +253,7 @@ export const RESET_ERASES = [
   "thread_reads",
   "thread_reflections",
   "threads",
+  "video_requests",
   "voice_clips",
   "wiki_folder_audiences",
   "wiki_links",

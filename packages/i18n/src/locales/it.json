@@ -12319,6 +12319,11 @@
       "fallback": "Continuare con la chiave API quando tutti i piani sono al limite",
       "fallbackHint": "Spento: gli agenti aspettano il rinnovo del primo piano. Acceso: continuano con la chiave API dello spazio di lavoro, pagata a consumo. Mai per una missione."
     },
+    "credits": {
+      "label": "Usa i crediti ChatGPT dopo il limite",
+      "hint": "Quando il limite Codex del piano è esaurito, gli agenti continuano con i crediti ChatGPT. Se Automatic Reload è attivo in ChatGPT, l'importo può essere addebitato sulla carta registrata. Disattivato: aspettano che il limite si rinnovi.",
+      "ownerOnly": "Solo chi l'ha collegato può cambiarlo."
+    },
     "detail": {
       "limits": "Limiti",
       "noLimits": "Limiti non ancora letti.",
@@ -12588,6 +12593,15 @@
       "almost": "Quasi al limite",
       "limited": "Al limite",
       "limitedUntil": "Al limite fino a {{when}}",
+      "paid": {
+        "credits": "Sta usando i crediti",
+        "extra": "Sta usando l'utilizzo extra"
+      },
+      "credits": {
+        "name": "Crediti",
+        "unlimited": "Illimitati",
+        "some": "Disponibili"
+      },
       "updated": "Aggiornato {{ago}}",
       "ago": "aggiornato {{ago}}",
       "stale": "dati vecchi, aggiornati {{ago}}",
@@ -17895,7 +17909,8 @@
       "undoGone": "Questo link per annullare è già stato usato o è scaduto. Scollega invece dalle impostazioni delle notifiche.",
       "codeGone": "Questo codice è sbagliato, già usato o scaduto dopo 10 minuti. Crea un nuovo codice e invialo di nuovo.",
       "digitsWrong": "Non erano le cifre giuste, quindi la richiesta è stata annullata. Chiedilo di nuovo dall'app di chat oppure crea un codice qui.",
-      "digitsNeeded": "Scrivi le due cifre che l'app di chat ti mostra, poi conferma."
+      "digitsNeeded": "Scrivi le due cifre che l'app di chat ti mostra, poi conferma.",
+      "digitsShared": "Un'altra richiesta era in attesa con le stesse cifre, quindi le richieste sono state annullate. Chiedilo di nuovo dall'app di chat oppure crea un codice qui."
     },
     "wallpaper": {
       "notYours": "Quella foto non è tua.",
@@ -20492,7 +20507,8 @@
       "router": "Smistamento",
       "embedding": "Ricerca",
       "summary": "Riepiloghi",
-      "image": "Immagini"
+      "image": "Immagini",
+      "video": "Video"
     },
     "usageCalls_one": "{{count}} chiamata",
     "usageCalls_many": "{{count}} chiamate",
@@ -21306,6 +21322,7 @@
         "browsing": "Ha usato il browser",
         "pcFiles": "Ha lavorato sui file del PC",
         "creatingImage": "Ha creato un’immagine",
+        "creatingVideo": "Ha avviato un video",
         "exportingFile": "Ha salvato un file su Drive",
         "importingFile": "Ha preso un file da Drive",
         "runningSkillScript": "Ha eseguito uno script della skill {{app}}",
@@ -21432,6 +21449,7 @@
       "browsing": "usando il browser",
       "pcFiles": "lavorando sui file del PC",
       "creatingImage": "creando un’immagine",
+      "creatingVideo": "avviando un video",
       "exportingFile": "salvando un file su Drive",
       "importingFile": "prendendo un file da Drive",
       "runningSkillScript": "eseguendo uno script della skill {{app}}",
@@ -21643,6 +21661,7 @@
       "plan_model_off_wait": "OpenCode ha rifiutato {{model}} con questa chiave: il modello o l'account è disattivato lì. Attivalo in OpenCode o cambia il modello di {{agent}}.",
       "plan_inactive_wait": "OpenCode Go non è attivo sull'account OpenCode di questa chiave, quindi nessuno dei suoi modelli risponde. Controlla l'abbonamento Go in OpenCode, oppure collega una chiave dell'account che ha Go.",
       "budget_wait": "Il mio budget del mese è esaurito. Riprenderò {{when}}, o prima se un admin lo aumenta.",
+      "usage_credits_ended": "Anche i crediti di {{plan}} sono finiti.",
       "usage_wait_canceled": "Annullato. Non partirà quando il limite si rinnova.",
       "usage_wait_archived": "Non partirà: l'agente è stato archiviato.",
       "usage_wait_closed_solved": "Non ho risposto: {{name}} se n'è già occupato.",
@@ -21889,6 +21908,10 @@
     "generate_image": {
       "label": "Genera immagini",
       "description": "Crea immagini con l'IA per immagini dello spazio di lavoro, nella conversazione o su una lavagna. Si paga dal suo budget."
+    },
+    "generate_video": {
+      "label": "Creare video",
+      "description": "Crea brevi clip video con l'IA video dello spazio di lavoro, pubblicate nella conversazione. Pagato dal suo budget."
     },
     "list_issues": {
       "label": "Vedi attività",

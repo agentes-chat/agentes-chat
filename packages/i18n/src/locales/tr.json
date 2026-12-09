@@ -11788,6 +11788,11 @@
       "fallback": "Tüm planlar sınıra gelince API anahtarıyla devam et",
       "fallbackHint": "Kapalı: ajanlar ilk planın yenilenmesini bekler. Açık: kullanım başına ödenen çalışma alanı API anahtarıyla devam ederler. Bir görev asla devam etmez."
     },
+    "credits": {
+      "label": "Limitten sonra ChatGPT kredilerini kullan",
+      "hint": "Planın Codex limiti dolduğunda ajanlar ChatGPT kredileriyle çalışmaya devam eder. ChatGPT'de Automatic Reload açıksa kayıtlı karttan ödeme alınabilir. Kapalı: limitin yenilenmesini beklerler.",
+      "ownerOnly": "Bunu yalnızca bağlayan kişi değiştirebilir."
+    },
     "detail": {
       "limits": "Sınırlar",
       "noLimits": "Sınırlar henüz okunmadı.",
@@ -12035,6 +12040,15 @@
       "almost": "Sınıra yakın",
       "limited": "Sınırda",
       "limitedUntil": "Sınırda · bitiş: {{when}}",
+      "paid": {
+        "credits": "Krediler kullanılıyor",
+        "extra": "Ek kullanım sürüyor"
+      },
+      "credits": {
+        "name": "Krediler",
+        "unlimited": "Sınırsız",
+        "some": "Var"
+      },
       "updated": "Güncellendi: {{ago}}",
       "ago": "güncellendi: {{ago}}",
       "stale": "eski veriler, güncellendi: {{ago}}",
@@ -17202,7 +17216,8 @@
       "undoGone": "Bu geri alma bağlantısı zaten kullanılmış ya da süresi dolmuş. Bunun yerine bildirim ayarlarınızdan bağlantıyı kaldırın.",
       "codeGone": "Bu kod yanlış, kullanılmış ya da 10 dakika sonra süresi dolmuş. Yeni bir kod oluşturup tekrar gönderin.",
       "digitsWrong": "Rakamlar doğru değildi, bu yüzden istek iptal edildi. Sohbet uygulamasından yeniden isteyin ya da burada bir kod oluşturun.",
-      "digitsNeeded": "Sohbet uygulamasının gösterdiği iki rakamı yazın, sonra onaylayın."
+      "digitsNeeded": "Sohbet uygulamasının gösterdiği iki rakamı yazın, sonra onaylayın.",
+      "digitsShared": "Aynı rakamlarla bekleyen başka bir istek vardı, bu yüzden istekler iptal edildi. Sohbet uygulamasından yeniden isteyin ya da burada bir kod oluşturun."
     },
     "wallpaper": {
       "notYours": "Bu fotoğraf sizin değil.",
@@ -19765,7 +19780,8 @@
       "router": "Yönlendirici",
       "embedding": "Arama",
       "summary": "Özetler",
-      "image": "Görseller"
+      "image": "Görseller",
+      "video": "Videolar"
     },
     "usageCalls_one": "{{count}} çağrı",
     "usageCalls_other": "{{count}} çağrı",
@@ -20550,6 +20566,7 @@
         "browsing": "Tarayıcıyı kullandı",
         "pcFiles": "Bilgisayardaki dosyalarla çalıştı",
         "creatingImage": "Bir görsel oluşturdu",
+        "creatingVideo": "Bir video başlattı",
         "exportingFile": "Drive'a bir dosya kaydetti",
         "importingFile": "Drive'dan bir dosya getirdi",
         "runningSkillScript": "{{app}} becerisinin bir betiğini çalıştırdı",
@@ -20676,6 +20693,7 @@
       "browsing": "tarayıcıyı kullanıyor",
       "pcFiles": "bilgisayardaki dosyalarla çalışıyor",
       "creatingImage": "görsel oluşturuyor",
+      "creatingVideo": "video başlatıyor",
       "exportingFile": "Drive'a dosya kaydediyor",
       "importingFile": "Drive'dan dosya getiriyor",
       "runningSkillScript": "{{app}} becerisinden bir betik çalıştırıyor",
@@ -20885,6 +20903,7 @@
       "plan_model_off_wait": "OpenCode bu anahtarla {{model}} modelini reddetti: model ya da hesap orada kapalı. OpenCode'da açın veya {{agent}} adlı ajanın modelini değiştirin.",
       "plan_inactive_wait": "OpenCode Go bu anahtarın OpenCode hesabında etkin değil, bu yüzden modellerinin hiçbiri yanıt vermiyor. Go aboneliğini OpenCode'da kontrol edin veya Go'su olan hesabın anahtarını bağlayın.",
       "budget_wait": "Bu ayki bütçem bitti. {{when}} devam edeceğim, bir yönetici artırırsa daha erken.",
+      "usage_credits_ended": "{{plan}} kredileri de bitti.",
       "usage_wait_canceled": "İptal edildi. Sınır sıfırlanınca çalışmayacak.",
       "usage_wait_archived": "Çalışmayacak: ajan arşivlendi.",
       "usage_wait_closed_solved": "Yanıt vermedim: {{name}} bununla zaten ilgilendi.",
@@ -21128,6 +21147,10 @@
     "generate_image": {
       "label": "Görsel oluştur",
       "description": "Çalışma alanının görsel yapay zekasıyla sohbette veya bir tuvalde görseller oluşturur. Ajanın bütçesinden ödenir."
+    },
+    "generate_video": {
+      "label": "Video oluşturma",
+      "description": "Çalışma alanının video yapay zekasıyla kısa video klipler oluşturur ve sohbette paylaşır. Bütçesinden ödenir."
     },
     "list_issues": {
       "label": "Görevleri gör",

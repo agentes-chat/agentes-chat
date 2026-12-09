@@ -28769,6 +28769,15 @@
   "aiHub.order.fallbackHint": {
     "value": "Off: agents wait for the first plan to renew. On: they go on with the workspace's API key, which is paid per use. A mission never does."
   },
+  "aiHub.credits.label": {
+    "value": "Use ChatGPT credits after the limit"
+  },
+  "aiHub.credits.hint": {
+    "value": "When the plan's Codex limit is used up, agents keep working on its ChatGPT credits. If Automatic Reload is on in ChatGPT, this may charge the card on file. Off: they wait for the limit to reset."
+  },
+  "aiHub.credits.ownerOnly": {
+    "value": "Only the person who connected it can change this."
+  },
   "aiHub.detail.limits": {
     "value": "Limits"
   },
@@ -29385,6 +29394,21 @@
   },
   "aiAccounts.usage.limitedUntil": {
     "value": "At the limit until {{when}}"
+  },
+  "aiAccounts.usage.paid.credits": {
+    "value": "Using credits"
+  },
+  "aiAccounts.usage.paid.extra": {
+    "value": "Using extra usage"
+  },
+  "aiAccounts.usage.credits.name": {
+    "value": "Credits"
+  },
+  "aiAccounts.usage.credits.unlimited": {
+    "value": "Unlimited"
+  },
+  "aiAccounts.usage.credits.some": {
+    "value": "Available"
   },
   "aiAccounts.usage.updated": {
     "value": "Updated {{ago}}"
@@ -42308,6 +42332,9 @@
   "errors.surface.digitsNeeded": {
     "value": "Type the two digits the chat app shows you, then confirm."
   },
+  "errors.surface.digitsShared": {
+    "value": "Another request was waiting with the same digits, so the requests were canceled. Ask again from the chat app, or make a code here."
+  },
   "errors.wallpaper.notYours": {
     "value": "That photo isn't yours."
   },
@@ -48787,6 +48814,9 @@
   "settings.kinds.image": {
     "value": "Images"
   },
+  "settings.kinds.video": {
+    "value": "Videos"
+  },
   "settings.usageCalls": {
     "value": {
       "one": "{{count}} call",
@@ -50682,6 +50712,9 @@
   "chat.work.step.creatingImage": {
     "value": "Made an image"
   },
+  "chat.work.step.creatingVideo": {
+    "value": "Started a video"
+  },
   "chat.work.step.exportingFile": {
     "value": "Saved a file to the Drive"
   },
@@ -51050,6 +51083,9 @@
   },
   "chat.activity.creatingImage": {
     "value": "making an image"
+  },
+  "chat.activity.creatingVideo": {
+    "value": "starting a video"
   },
   "chat.activity.exportingFile": {
     "value": "saving a file to Drive"
@@ -51654,6 +51690,9 @@
   "chat.body.budget_wait": {
     "value": "My budget for the month ran out. I'll go on {{when}}, or sooner if an admin raises it."
   },
+  "chat.body.usage_credits_ended": {
+    "value": "The {{plan}} credits ran out too."
+  },
   "chat.body.usage_wait_canceled": {
     "value": "Canceled. It won't run when the limit is back."
   },
@@ -52154,6 +52193,12 @@
   },
   "builtinTools.generate_image.description": {
     "value": "Makes images with the workspace's image AI, in the conversation or on a canvas. Paid from its budget."
+  },
+  "builtinTools.generate_video.label": {
+    "value": "Generate videos"
+  },
+  "builtinTools.generate_video.description": {
+    "value": "Makes short video clips with the workspace's video AI, posted in the conversation. Paid from its budget."
   },
   "builtinTools.list_issues.label": {
     "value": "View tasks"

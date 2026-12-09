@@ -592,7 +592,18 @@
     "summary": "Rangkum obrolan",
     "summaryHint": "Apa yang terjadi selama kamu pergi",
     "remind": "Ingatkan aku nanti",
-    "remindHint": "Seorang agen mengingatkanmu di sini"
+    "remindHint": "Seorang agen mengingatkanmu di sini",
+    "allPhotos": "Semua foto",
+    "addPhotos_other": "Tambahkan {{count}} foto",
+    "photo": "Foto",
+    "noPhotos": "Tidak ada akses ke foto Anda. Izinkan di Pengaturan ponsel.",
+    "photosEmpty": "Belum ada foto di ponsel ini.",
+    "shutter": "Ambil foto",
+    "cameraOptions": "Opsi kamera",
+    "hideOptions": "Sembunyikan opsi kamera",
+    "flip": "Ganti kamera",
+    "flashOn": "Nyalakan flash",
+    "flashOff": "Matikan flash"
   },
   "remind": {
     "title": "Ingatkan aku",

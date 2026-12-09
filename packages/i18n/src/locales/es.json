@@ -12241,6 +12241,11 @@
       "fallback": "Seguir con la clave de API cuando todos los planes lleguen al límite",
       "fallbackHint": "Apagado: los agentes esperan a que se renueve el primer plan. Encendido: siguen con la clave de API del espacio de trabajo, que se paga por uso. Una misión nunca."
     },
+    "credits": {
+      "label": "Usar créditos de ChatGPT tras el límite",
+      "hint": "Cuando se agote el límite de Codex del plan, los agentes siguen trabajando con los créditos de ChatGPT. Si Automatic Reload está activado en ChatGPT, puede cobrarse en la tarjeta registrada. Desactivado: esperan a que el límite se renueve.",
+      "ownerOnly": "Solo quien lo conectó puede cambiar esto."
+    },
     "detail": {
       "limits": "Límites",
       "noLimits": "Aún no se leyeron los límites.",
@@ -12502,6 +12507,15 @@
       "almost": "Casi en el límite",
       "limited": "En el límite",
       "limitedUntil": "En el límite hasta {{when}}",
+      "paid": {
+        "credits": "Usando los créditos",
+        "extra": "Usando el uso extra"
+      },
+      "credits": {
+        "name": "Créditos",
+        "unlimited": "Ilimitados",
+        "some": "Disponibles"
+      },
       "updated": "Actualizado {{ago}}",
       "ago": "actualizado {{ago}}",
       "stale": "datos antiguos, actualizados {{ago}}",
@@ -17795,7 +17809,8 @@
       "undoGone": "Este enlace para deshacer ya se usó o venció. Desvincula desde tu configuración de notificaciones.",
       "codeGone": "Este código es incorrecto, ya se usó o venció después de 10 minutos. Crea un código nuevo y envíalo otra vez.",
       "digitsWrong": "Esos no eran los dígitos correctos, así que la solicitud se canceló. Pídelo otra vez desde la app de chat o crea un código aquí.",
-      "digitsNeeded": "Escribe los dos dígitos que te muestra la app de chat y confirma."
+      "digitsNeeded": "Escribe los dos dígitos que te muestra la app de chat y confirma.",
+      "digitsShared": "Otra solicitud esperaba con los mismos dígitos, así que las solicitudes se cancelaron. Pídelo otra vez desde la app de chat o crea un código aquí."
     },
     "wallpaper": {
       "notYours": "Esa foto no es tuya.",
@@ -20392,7 +20407,8 @@
       "router": "Enrutador",
       "embedding": "Búsqueda",
       "summary": "Resúmenes",
-      "image": "Imágenes"
+      "image": "Imágenes",
+      "video": "Videos"
     },
     "usageCalls_one": "{{count}} llamada",
     "usageCalls_many": "{{count}} llamadas",
@@ -21200,6 +21216,7 @@
         "browsing": "Usó el navegador",
         "pcFiles": "Trabajó con los archivos de la computadora",
         "creatingImage": "Creó una imagen",
+        "creatingVideo": "Empezó un video",
         "exportingFile": "Guardó un archivo en el Drive",
         "importingFile": "Trajo un archivo del Drive",
         "runningSkillScript": "Ejecutó un script de la habilidad {{app}}",
@@ -21326,6 +21343,7 @@
       "browsing": "usando el navegador",
       "pcFiles": "trabajando con los archivos de la computadora",
       "creatingImage": "creando una imagen",
+      "creatingVideo": "empezando un video",
       "exportingFile": "guardando un archivo en el Drive",
       "importingFile": "trayendo un archivo del Drive",
       "runningSkillScript": "ejecutando un script de la habilidad {{app}}",
@@ -21536,6 +21554,7 @@
       "plan_model_off_wait": "OpenCode rechazó {{model}} con esta clave: el modelo o la cuenta está desactivado allí. Actívalo en OpenCode o cambia el modelo de {{agent}}.",
       "plan_inactive_wait": "OpenCode Go no está activo en la cuenta de OpenCode de esta clave, así que ninguno de sus modelos responde. Revisa la suscripción de Go en OpenCode, o conecta una clave de la cuenta que tiene Go.",
       "budget_wait": "Se agotó mi presupuesto del mes. Seguiré {{when}}, o antes si un admin lo aumenta.",
+      "usage_credits_ended": "Los créditos de {{plan}} también se acabaron.",
       "usage_wait_canceled": "Cancelado. No se ejecutará cuando el límite se renueve.",
       "usage_wait_archived": "No se ejecutará: el agente fue archivado.",
       "usage_wait_closed_solved": "No respondí: {{name}} ya se encargó.",
@@ -21782,6 +21801,10 @@
     "generate_image": {
       "label": "Crear imágenes",
       "description": "Crea imágenes con la IA de imágenes del espacio de trabajo, en la conversación o en una pizarra. Se paga con el presupuesto del agente."
+    },
+    "generate_video": {
+      "label": "Crear videos",
+      "description": "Crea clips de video cortos con la IA de video del espacio de trabajo, publicados en la conversación. Se paga con el presupuesto del agente."
     },
     "list_issues": {
       "label": "Ver tareas",

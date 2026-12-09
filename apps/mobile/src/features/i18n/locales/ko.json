@@ -592,7 +592,18 @@
     "summary": "채팅 요약",
     "summaryHint": "내가 없는 동안 있었던 일",
     "remind": "나중에 알림",
-    "remindHint": "에이전트가 여기서 알려 드려요"
+    "remindHint": "에이전트가 여기서 알려 드려요",
+    "allPhotos": "모든 사진",
+    "addPhotos_other": "사진 {{count}}장 추가",
+    "photo": "사진",
+    "noPhotos": "사진에 접근할 수 없어요. 휴대폰 설정에서 허용해 주세요.",
+    "photosEmpty": "이 휴대폰에 아직 사진이 없어요.",
+    "shutter": "사진 찍기",
+    "cameraOptions": "카메라 옵션",
+    "hideOptions": "카메라 옵션 숨기기",
+    "flip": "카메라 전환",
+    "flashOn": "플래시 켜기",
+    "flashOff": "플래시 끄기"
   },
   "remind": {
     "title": "리마인더",

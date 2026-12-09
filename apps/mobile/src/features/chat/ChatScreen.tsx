@@ -1,4 +1,4 @@
-import { isMediaKind, MESSAGES_PAGE, useAiStatus, useApi, useCodeSession } from "@agenteschat/client";
+import { isMediaKind, useAiStatus, useApi, useCodeSession } from "@agenteschat/client";
 import { workIsOver } from "@agenteschat/client/lib/long-work";
 import { pinsIn } from "@agenteschat/client/lib/pins";
 import { CodeConversation } from "@agenteschat/client/lib/work-context";
@@ -38,8 +38,10 @@ import { FirstUse } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useMyHandle, useOrgId, useWhen } from "../shared/hooks";
 import { FocusLive } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { MAX_PENDING } from "./AttachmentStrip";
 import { AskStore } from "./ask-store";
 import { AskProbes, AskStoreProvider, useAwayAsk } from "./asks";
+import { AttachPanel } from "./attach/AttachPanel";
 import { ChannelHello } from "./ChannelHello";
 import { ChatSkeleton } from "./ChatSkeleton";
 import { ChatWallpaper, WallpaperBand } from "./ChatWallpaper";
@@ -208,6 +210,7 @@ function Chat({
   const data = useChatData({ channelId, threadId, orgId, meId, api, dir });
   const {
     admin,
+    atStart,
     backdrop,
     canStop,
     channel,
@@ -230,7 +233,6 @@ function Chat({
     member,
     mission,
     notices,
-    olderDone,
     olderFailed,
     org,
     peeking,
@@ -347,6 +349,8 @@ function Chat({
   if (PERF_BENCH) markChatOpening("follow");
   const {
     afterVoice,
+    attachFromPanel,
+    attachLink,
     canAttach,
     captionBack,
     channelAgents,
@@ -368,6 +372,8 @@ function Chat({
     openNewMission,
     openRemind,
     pending,
+    pickFromPanel,
+    plusAnchor,
     plusFromField,
     quote,
     quoteInsert,
@@ -690,8 +696,6 @@ function Chat({
   // is one, already holds that room). iOS's automatic inset made keyboard moves land short at the end.
   const hasPin = pinned !== null || codePlan !== null;
   band.current = { top: hasPin ? 0 : headerHeight, lift };
-  // The conversation's first message is loaded (a thread loads whole): what sits above it can show.
-  const atStart = isThread || olderDone || (top.data?.length ?? 0) < MESSAGES_PAGE;
   const listPad = useMemo(
     () => (hasPin ? styles.listPad : [styles.listPad, { paddingTop: headerHeight + 8 }]),
     [hasPin, headerHeight],
@@ -1044,6 +1048,7 @@ function Chat({
                 sendFromField={sendFromField}
                 working={working}
                 plusFromField={plusFromField}
+                plusAnchor={plusAnchor}
                 composerMedia={composerMedia}
                 channelId={channelId}
                 prefill={prefill}
@@ -1081,6 +1086,15 @@ function Chat({
             ) : null}
           </DockGestureArea>
           <TeamFlight barHeight={headerHeight} />
+          {/* The "+"'s panel over the keyboard (iOS): it grows out of the composer's "+". */}
+          {peeking ? null : (
+            <AttachPanel
+              link={attachLink}
+              room={MAX_PENDING - pending.length}
+              onAdd={attachFromPanel}
+              onPick={pickFromPanel}
+            />
+          )}
           {PERF_BENCH ? <OpeningMark at="renderEnd" /> : null}
         </View>
       </AskStoreProvider>

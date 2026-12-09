@@ -624,7 +624,20 @@
     "summary": "Résumer la discussion",
     "summaryHint": "Ce qui s'est passé pendant votre absence",
     "remind": "Me le rappeler plus tard",
-    "remindHint": "Un agent vous le rappelle ici"
+    "remindHint": "Un agent vous le rappelle ici",
+    "allPhotos": "Toutes les photos",
+    "addPhotos_one": "Ajouter {{count}} photo",
+    "addPhotos_many": "Ajouter {{count}} photos",
+    "addPhotos_other": "Ajouter {{count}} photos",
+    "photo": "Photo",
+    "noPhotos": "Pas d'accès à vos photos. Autorisez-le dans les Réglages du téléphone.",
+    "photosEmpty": "Aucune photo sur ce téléphone pour l'instant.",
+    "shutter": "Prendre une photo",
+    "cameraOptions": "Options de l'appareil photo",
+    "hideOptions": "Masquer les options de l'appareil photo",
+    "flip": "Changer d'appareil photo",
+    "flashOn": "Activer le flash",
+    "flashOff": "Désactiver le flash"
   },
   "remind": {
     "title": "Me le rappeler",

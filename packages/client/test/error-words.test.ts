@@ -529,6 +529,8 @@ const PLAIN_LINE = new Set([
   "account.invalid_plan",
   // "Quem usa" offers only Todos and Só eu: another value is a client fault.
   "account.invalid_serves",
+  // The credits switch shows only on a ChatGPT plan: another account is a client fault.
+  "account.no_credits",
   // An order's place comes from a drag or Move up and Move down, never typed: a bad one is a client fault.
   "account.invalid_order",
   // A permission comes from its select (Só você … Todos, the roles and people offered): another value is a client fault.
@@ -680,6 +682,12 @@ const PLAIN_LINE = new Set([
   "widget.failed_why",
   "widget.not_this_run",
   "wiki.no_free_slug",
+  // Clips (ADR 0293): only an agent's `generate_video` meets these, and it tells the people in its own words.
+  "videos.frame",
+  "videos.model",
+  "videos.model_unavailable",
+  "videos.no_model",
+  "videos.too_many",
 ]);
 
 /** Every code the server refuses with: `new XError(message, "code")`. */
