@@ -1956,7 +1956,7 @@ async function executeRunInner(
   let postCutReply: (() => Promise<void>) | null = null;
   /** `ledger`: the routine run's coded reason when the run error's own code isn't the right one. */
   const fail = async (reason: string, ledger?: { code: string; detail?: string }, model?: string) => {
-    const machineId = ledger?.code === OFFLINE_RUN ? (brainPlan?.session?.machineId ?? agent.machineId) : null;
+    const machineId = ledger?.code === OFFLINE_RUN ? (brainPlan?.session?.machineId ?? agent?.machineId) : null;
     const machine = machineId ? await getMachine(db, run.orgId, machineId).catch(() => null) : null;
     if (ledger?.code === OFFLINE_RUN) reason = OFFLINE_RUN;
     // A reply its output limit cut whose next call failed: what it wrote so far goes out, then the failure shows.
