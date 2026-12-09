@@ -1,11 +1,40 @@
 import type { TFunction } from "i18next";
-import type { ExternalAgent } from "../api/types";
+import type { ExternalAgent, ExternalTestWakeResult, ExternalWebhookAuth } from "../api/types";
 import { relativeTime } from "./format";
 import { webSettingsUrl } from "./server";
 
 /** Mirror of `EXTERNAL_LIMITS` (packages/engine/src/external-agents/manage.ts). */
 export const EXTERNAL_WEBHOOK_URL_MAX = 2048;
 export const EXTERNAL_WEBHOOK_KEY_MAX = 512;
+export const EXTERNAL_HEADER_NAME_MAX = 64;
+/** Mirror of `WAKE_BODY_MAX` and `WAKE_BODY_PLACEHOLDERS` (packages/engine/src/external-agents/templates.ts). */
+export const EXTERNAL_WAKE_BODY_MAX = 4096;
+export const EXTERNAL_WAKE_PLACEHOLDERS = ["agent", "wake_id", "message_id", "snippet", "mcp_url", "instructions"];
+export const EXTERNAL_WEBHOOK_AUTHS: readonly ExternalWebhookAuth[] = ["bearer", "hmac", "header"];
+
+/** How its webhook authenticates; an older server's is always `bearer`. */
+export const webhookAuthOf = (x: ExternalAgent): ExternalWebhookAuth => x.webhook?.auth ?? "bearer";
+
+/** What a row of an external agent offers (web and phone): a test wake needs somewhere to send it. */
+export type ExternalAgentAction = "webhook" | "testWake" | "rotateSecret" | "newToken" | "revoke";
+
+export function externalAgentActions(x: ExternalAgent): ExternalAgentAction[] {
+  return [
+    "webhook",
+    ...(x.webhook || x.subscriptions.length > 0 ? (["testWake"] as const) : []),
+    ...(x.webhook && webhookAuthOf(x) === "hmac" ? (["rotateSecret"] as const) : []),
+    "newToken",
+    ...(x.tokenHint ? (["revoke"] as const) : []),
+  ];
+}
+
+/** One line of a test wake's outcome: where it went and how it was taken, never the receiver's answer. */
+export function testWakeLine(t: TFunction, r: ExternalTestWakeResult): string {
+  const where = t(r.via === "webhook" ? "externalAgents.test.webhook" : "externalAgents.test.event", { host: r.host });
+  if (!r.error) return `${where}: ${t("externalAgents.test.ok", { status: r.status ?? "" })}`;
+  const why = r.status !== null && !r.error.includes(String(r.status)) ? `${r.error} ${r.status}` : r.error;
+  return `${where}: ${t("externalAgents.test.failed", { why })}`;
+}
 
 const hostOf = (url: string) => {
   try {

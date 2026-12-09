@@ -34,9 +34,10 @@ export const BUDGET = {
    * agent's week against its usual, its card row and its page's Desempenho, ADR 0177; 370: a code session's overview,
    * its conversations, phones and terminals' caps, and its milestones in the chat, ADR 0215 §15–§19; 375: plugins, their
    * store entries, each one's steps and Settings' group, ADR 0280; 376: external agents' settings and the consent page's
-   * "Connect as" choice, ADR 0281).
+   * "Connect as" choice, ADR 0281; 377: their setup templates' steps, the manual option, webhook authentication and the
+   * test wake, ADR 0281 §5).
    */
-  locale: 376,
+  locale: 377,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

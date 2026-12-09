@@ -8,7 +8,7 @@ import { PermanentJobError } from "../outbox";
 import { standingRefusal } from "../standing";
 import { canonicalJson } from "../tools/json-schema";
 import { type ExternalAgentPrincipal, grantAgent, tokenPrincipal } from "./principal";
-import { AGENT_WAKE_EVENT, wakeById } from "./wakes";
+import { AGENT_WAKE_EVENT, type WakeView, wakeById } from "./wakes";
 
 const { agents, appGrants, appTokens, externalAgents, mcpEventSubscriptions } = schema;
 
@@ -630,6 +630,89 @@ export async function deliverWakeEvent(deps: EventDeps, subscriptionId: string, 
   await record(statusCategory(status));
   if (status === 413) throw new PermanentJobError("callback answered 413");
   throw new Error(`callback answered ${status}`);
+}
+
+/**
+ * A test wake to one subscription (ADR 0281 §5): admitted and signed as a real delivery is, sent once, nothing kept on
+ * the subscription. Returns its status or failure category, never the endpoint's answer; null when it isn't admitted.
+ */
+export async function sendTestEvent(
+  deps: EventDeps,
+  subscriptionId: string,
+  view: WakeView & { test?: true },
+): Promise<{ host: string; status: number | null; error: FailureCategory | null } | null> {
+  const sub = await admittedSubscription(deps, subscriptionId);
+  if (!sub) return null;
+  const eventId = `evt_${randomBytes(16).toString("base64url").slice(0, 22)}`;
+  const body = JSON.stringify({ eventId, name: sub.name, timestamp: view.created_at, data: view, cursor: null });
+  const secrets = await secretsOf(deps, sub);
+  const host = (() => {
+    try {
+      return new URL(sub.url).host;
+    } catch {
+      return "";
+    }
+  })();
+  try {
+    const res = await deps.fetch(sub.url, {
+      method: "POST",
+      headers: { ...signedHeaders(secrets, eventId, body, sub.id), "x-agentes-test": "1" },
+      body,
+      redirect: "error",
+      signal: AbortSignal.timeout(EVENT_LIMITS.timeoutMs),
+    });
+    await res.body?.cancel().catch(() => {});
+    const ok = res.status >= 200 && res.status < 300;
+    return { host, status: res.status, error: ok ? null : statusCategory(res.status) };
+  } catch (error) {
+    return { host, status: null, error: categoryOf(error) };
+  }
+}
+
+/** The live, verified, active subscriptions of an agent to `agent.wake`, for a test wake. */
+export async function liveSubscriptionIds(db: Database, agentId: string): Promise<string[]> {
+  const rows = await db
+    .select({ id: mcpEventSubscriptions.id })
+    .from(mcpEventSubscriptions)
+    .where(
+      and(
+        eq(mcpEventSubscriptions.agentId, agentId),
+        eq(mcpEventSubscriptions.name, AGENT_WAKE_EVENT),
+        eq(mcpEventSubscriptions.active, true),
+        gt(mcpEventSubscriptions.expiresAt, new Date()),
+        sql`${mcpEventSubscriptions.verifiedAt} is not null`,
+      ),
+    );
+  return rows.map((r) => r.id);
+}
+
+/**
+ * The wake's JSON Schema (ADR 0281 §5), served at `/api/external-agents/wake.schema.json` for "Manual / generic":
+ * what an MCP event's `data` and the default webhook body's `wake` carry, with `test` on a test wake.
+ */
+export function wakeJsonSchema(publicUrl: string) {
+  return {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    $id: `${publicUrl.replace(/\/+$/, "")}/api/external-agents/wake.schema.json`,
+    title: "agent.wake",
+    description:
+      "Why an external agent was woken: the data of an agent.wake MCP event, and the wake of its webhook's default body.",
+    ...WAKE_PAYLOAD_SCHEMA,
+    properties: {
+      ...WAKE_PAYLOAD_SCHEMA.properties,
+      test: { type: "boolean", description: "A test wake sent from its settings: no message to answer" },
+    },
+    required: [
+      "wake_id",
+      "reason",
+      "message_id",
+      "conversation_id",
+      "conversation_kind",
+      "author",
+      "untrusted_snippet",
+      "created_at",
+    ],
+  };
 }
 
 /** Drops subscriptions past their lifetime. Returns how many. */

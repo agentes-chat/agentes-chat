@@ -4,8 +4,9 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { createFakeApi, type FakeState, fakeAppsOf, ORG_ID, seedState } from "./fake-api";
+import { createFakeApi, type FakeState, fakeAppsOf, fakeExternalAgentsOf, ORG_ID, seedState } from "./fake-api";
 import type { FakeApps } from "./fakes/apps";
+import type { FakeExternalAgents } from "./fakes/external-agents";
 import { pick } from "./new-agent-flow";
 import { renderApp, screen, settle } from "./render";
 
@@ -28,6 +29,10 @@ const click = async (el: Element) => {
 const section = () => within(document.querySelector(".settings__body") as HTMLElement);
 const dialog = () => within(screen().getByRole("dialog"));
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
+const choice = (title: string) =>
+  dialog()
+    .getAllByRole("radio")
+    .find((r) => r.textContent?.startsWith(title)) as HTMLElement;
 
 describe("Configurações › Conectores › Agentes externos", () => {
   test("a tab of Conectores: the MCP address, then adding one shows its token once", async () => {
@@ -40,6 +45,10 @@ describe("Configurações › Conectores › Agentes externos", () => {
     expect(document.querySelector(".settings__body")?.textContent).toContain("https://chat.example.com/mcp");
     expect(section().getByText("Nenhum agente externo ainda")).toBeTruthy();
     await click(section().getByRole("button", { name: "Adicionar agente externo" }));
+    // ChatGPT's guided steps first; Grok Bot's webhook asks for its address and key.
+    expect(dialog().getByRole("list", { name: "Passos" }).textContent).toContain("Add custom MCP server");
+    await click(choice("Grok Bot"));
+    expect((dialog().getByLabelText("Nome") as HTMLInputElement).value).toBe("Grok");
     await act(async () => fireEvent.change(dialog().getByLabelText("Nome"), { target: { value: "Grok Bot" } }));
     // The handle follows the name until it is typed.
     expect((byId("external-handle") as HTMLInputElement).value).toBe("grok-bot");
@@ -53,7 +62,9 @@ describe("Configurações › Conectores › Agentes externos", () => {
     expect(state.calls.find((c) => c.method === "externalAgents.create")?.args[1]).toEqual({
       name: "Grok Bot",
       handle: "grok-bot",
+      template: "grok",
       webhookUrl: "https://bot.example.com/r/1",
+      webhookAuth: "bearer",
       webhookKey: "secret-key-1234",
     });
     expect(screen().getByRole("dialog", { name: "Token de Grok Bot" })).toBeTruthy();
@@ -65,6 +76,70 @@ describe("Configurações › Conectores › Agentes externos", () => {
     expect(body).toContain("Webhook para bot.example.com");
     expect(body).not.toContain("secret-key-1234");
     expect(body).not.toContain(copied.at(-1) ?? "agx_");
+  });
+});
+
+describe("Manual / genérico, the signed webhook and the test wake (ADR 0281 §5)", () => {
+  test("by hand: the raw pieces, a signed webhook whose secret shows once after the token", async () => {
+    copied.length = 0;
+    const state = seedState();
+    const api = createFakeApi(state);
+    await renderApp(`/org/${ORG_ID}/settings/external`, { api });
+    await settle(6);
+    await click(section().getByRole("button", { name: "Adicionar agente externo" }));
+    await click(choice("Manual / genérico"));
+    const body = dialog();
+    expect(body.getByRole("link", { name: "JSON Schema do chamado" }).getAttribute("href")).toBe(
+      "https://chat.example.com/api/external-agents/wake.schema.json",
+    );
+    await act(async () => fireEvent.change(body.getByLabelText("Nome"), { target: { value: "Hook Bot" } }));
+    await act(async () =>
+      fireEvent.change(byId("external-webhook-url"), { target: { value: "https://hooks.example.com/in" } }),
+    );
+    await pick(body.getByRole("combobox", { name: "Autenticação" }), "Assinado (Standard Webhooks)");
+    // Signed: no key to paste, the server makes the secret.
+    expect(document.getElementById("external-webhook-key")).toBeNull();
+    await act(async () =>
+      fireEvent.change(byId("external-webhook-body"), { target: { value: '{"text": "{{snippet}}"}' } }),
+    );
+    await click(body.getByRole("button", { name: "Adicionar" }));
+    expect(state.calls.find((c) => c.method === "externalAgents.create")?.args[1]).toEqual({
+      name: "Hook Bot",
+      handle: "hook-bot",
+      webhookUrl: "https://hooks.example.com/in",
+      webhookAuth: "hmac",
+      webhookBody: '{"text": "{{snippet}}"}',
+    });
+    expect(screen().getByRole("dialog", { name: "Token de Hook Bot" })).toBeTruthy();
+    await click(dialog().getByRole("button", { name: "Copiar token" }));
+    await click(dialog().getByRole("button", { name: "Já copiei" }));
+    expect(screen().getByRole("dialog", { name: "Segredo de assinatura de Hook Bot" })).toBeTruthy();
+    await click(dialog().getByRole("button", { name: "Copiar token" }));
+    expect(copied.at(-1)).toMatch(/^whsec_/);
+    await click(dialog().getByRole("button", { name: "Já copiei" }));
+    expect(document.querySelector(".settings__body")?.textContent).not.toContain(copied.at(-1) ?? "whsec_");
+  });
+
+  test("Enviar chamado de teste shows how each transport took it, never the answer", async () => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    const fake = fakeExternalAgentsOf.get(api) as FakeExternalAgents;
+    await api.externalAgents.create(ORG_ID, {
+      name: "Grok Bot",
+      handle: "grok-bot",
+      webhookUrl: "https://bot.example.com/r/1",
+      webhookKey: "example-key-1234",
+    });
+    fake.testResults = [{ via: "webhook", host: "bot.example.com", status: 404, error: "http_404" }];
+    await renderApp(`/org/${ORG_ID}/settings/external`, { api });
+    await settle(6);
+    const more = section().getByRole("button", { name: "Ações de Grok Bot" });
+    await act(async () => fireEvent.keyDown(more, { key: "Enter" }));
+    await settle(2);
+    await click(screen().getByRole("menuitem", { name: "Enviar chamado de teste" }));
+    const shown = screen().getByRole("dialog", { name: "Chamado de teste para Grok Bot" });
+    expect(shown.textContent).toContain("Webhook para bot.example.com: Falhou: http_404");
+    expect(state.calls.filter((c) => c.method === "externalAgents.testWake")).toHaveLength(1);
   });
 });
 
