@@ -315,7 +315,7 @@ describe("mentions by writer (ADR 0283 §4)", () => {
     f = await setup();
     const bruno = await member("bruno");
     const dot = await personal(bruno.id, "Dot", "dot");
-    const found = await agentsByHandle(f.db, f.org.id, ["@dot", "@dev"]);
+    const found = await agentsByHandle(f.db, f.org.id, ["@dot", "  @dev  "]);
     expect(found.rows.map((r) => r.id)).toEqual([f.agent.id]);
     expect((await loadTeam(f.db, f.org.id)).map((a) => a.id)).not.toContain(dot.id);
   });

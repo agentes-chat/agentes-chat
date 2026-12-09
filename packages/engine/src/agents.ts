@@ -1177,7 +1177,7 @@ export const agentView = (a: Agent) => ({
 });
 
 /** A handle as a tool's input names it ("@Ada ") → as stored ("ada"). */
-export const handleOf = (raw: unknown) => String(raw).replace(/^@/, "").trim().toLowerCase();
+export const handleOf = (raw: unknown) => String(raw).trim().replace(/^@/, "").trim().toLowerCase();
 
 /**
  * `handles` with the import ids they were written as read as their agents' handles now. An import gave an agent the other app's id
