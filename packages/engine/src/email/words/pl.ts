@@ -802,6 +802,33 @@ export const words: EmailWords = {
       why: (surface) =>
         `Ten e-mail trafił do Ciebie, bo ktoś w ${surface} wpisał ten adres, aby utworzyć konto agentes.chat.`,
     },
+    codeAccount: {
+      preheader: "Wpisz go na czacie, aby połączyć konto. Działa przez 10 minut.",
+      body: (surface, display) => [
+        { b: display },
+        ` w ${surface} prosi o rozmowę z Twoim asystentem w Twoim imieniu. Jeśli to Ty, wpisz ten kod w tamtym czacie. Powstanie Twoja przestrzeń robocza, a czat zostanie z nią połączony.`,
+      ],
+      onlyYou: "To nie Ty? Nie podawaj nikomu tego kodu. Kto go wpisze, rozmawia z Twoim asystentem w Twoim imieniu.",
+      small: "Działa przez 10 minut. Jeśli to nie Ty, zignoruj tego e-maila. Nic nie zostanie połączone.",
+      why: (surface) =>
+        `Ten e-mail trafił do Ciebie, bo ktoś w ${surface} poprosił o połączenie Twojego konta agentes.chat.`,
+    },
+    unavailable: {
+      subject: (surface) => `Twój asystent nie może jeszcze rozmawiać z Tobą w ${surface}`,
+      preheader: "Nic nie zostało połączone. Administrator Twojej przestrzeni roboczej może to zmienić.",
+      headline: (surface) => `${surface} nie został połączony`,
+      body: (surface, display) => [
+        { b: display },
+        ` w ${surface} prosi o rozmowę z Twoim asystentem w Twoim imieniu. W Twoich przestrzeniach roboczych asystent nie jest dla Ciebie otwarty, więc nic nie zostało połączone.`,
+      ],
+      askAdmin:
+        "Aby z niego korzystać, poproś administratora swojej przestrzeni roboczej, żeby pozwolił asystentowi rozmawiać z Tobą. Potem poproś ponownie z czatu.",
+      button: "Otwórz agentes.chat",
+      small: "Jeśli to nie Ty, zignoruj tego e-maila.",
+      why: (surface) =>
+        `Ten e-mail trafił do Ciebie, bo ktoś w ${surface} poprosił o połączenie Twojego konta agentes.chat.`,
+      picture: "Twój asystent, jeszcze nie w Twoim telefonie",
+    },
   },
   supportReply: {
     subject: "Odpowiedź na twoją prośbę o pomoc",

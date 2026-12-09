@@ -185,6 +185,42 @@ test("an address that has an account by the time the code is typed keeps it: not
   expect(await codeEmails()).toHaveLength(1);
 });
 
+test("an account with no workspace gets a code, whoever may sign up, and the right code makes its personal workspace and links it", async () => {
+  // As a sign-in with Google leaves an account that never finished the onboarding.
+  await f.db
+    .insert(users)
+    .values({ id: "no-workspace", name: "Rui Costa", email: "rui@example.com", emailVerified: true });
+  const closed: SignupPolicy = { allowSignup: false, ownerByLink: false };
+  const asked = await ask(" Rui@Example.com ", SENDER, closed);
+  expect(asked).toMatchObject({ link: null, mailed: true });
+  const [sent, ...more] = await codeEmails();
+  expect(more).toEqual([]);
+  expect(sent?.to).toEqual(["rui@example.com"]);
+  expect(sent?.template).toMatchObject({ kind: "surface_code", account: true, display: "+1 555 0100" });
+
+  const made = await type(await lastCode(), "rui@example.com", SENDER, { signUp: closed, hold: true });
+  expect(made).toMatchObject({ orgName: "Rui", ready: false, accounts: 1 });
+  expect(made.link).toMatchObject({ userId: "no-workspace", status: "active", externalId: SENDER });
+  expect((await f.db.select().from(users).where(eq(users.email, "rui@example.com"))).length).toBe(1);
+  const [member] = await f.db
+    .select()
+    .from(schema.organizationMembers)
+    .where(eq(schema.organizationMembers.userId, "no-workspace"));
+  expect(member).toMatchObject({ orgId: made.link.orgId, role: "owner" });
+});
+
+test("an account with no workspace whose address was never proven gets nothing, and one that made a workspace meanwhile keeps the code from linking", async () => {
+  await f.db.insert(users).values({ id: "unproven", name: "Uma", email: "uma@example.com" });
+  expect(await ask("uma@example.com")).toMatchObject({ link: null, mailed: false });
+  expect(await codeEmails()).toEqual([]);
+
+  await f.db.insert(users).values({ id: "later", name: "Lia", email: "lia@example.com", emailVerified: true });
+  await ask("lia@example.com", "sender-lia");
+  await createOrganization(f.db, "later", { name: "Lia's" });
+  expect(await errorOf(type(await lastCode(), "lia@example.com", "sender-lia"))).toBe("surface.code_gone");
+  expect(await f.db.select().from(surfaceLinks)).toEqual([]);
+});
+
 test("limits: a minute between two codes, 3 emails a day for a mailbox however it is spelled, 10 typed codes an hour", async () => {
   await ask();
   expect(await ask()).toMatchObject({ mailed: false });

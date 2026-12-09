@@ -739,6 +739,33 @@ export const words: EmailWords = {
       why: (surface) =>
         `Je krijgt deze e-mail omdat iemand op ${surface} dit adres heeft ingevuld om een agentes.chat-account te maken.`,
     },
+    codeAccount: {
+      preheader: "Typ hem in de chat om je account te koppelen. Hij werkt 10 minuten.",
+      body: (surface, display) => [
+        { b: display },
+        ` op ${surface} vroeg om namens jou met je assistent te praten. Ben jij dat? Typ deze code dan daar in de chat. Je werkruimte wordt gemaakt en de chat wordt eraan gekoppeld.`,
+      ],
+      onlyYou: "Ben jij dit niet? Geef deze code aan niemand. Wie hem typt, praat namens jou met je assistent.",
+      small: "Hij werkt 10 minuten. Was jij het niet? Negeer deze e-mail. Er wordt niets gekoppeld.",
+      why: (surface) =>
+        `Je krijgt deze e-mail omdat iemand op ${surface} vroeg om je agentes.chat-account te koppelen.`,
+    },
+    unavailable: {
+      subject: (surface) => `Je assistent kan nog niet met je praten op ${surface}`,
+      preheader: "Er is niets gekoppeld. Een beheerder van je werkruimte kan dat veranderen.",
+      headline: (surface) => `${surface} is niet gekoppeld`,
+      body: (surface, display) => [
+        { b: display },
+        ` op ${surface} vroeg om namens jou met je assistent te praten. In je werkruimtes staat de assistent niet voor je open, dus er is niets gekoppeld.`,
+      ],
+      askAdmin:
+        "Wil je hem gebruiken? Vraag een beheerder van je werkruimte om de assistent met je te laten praten. Vraag het daarna opnieuw vanuit de chat.",
+      button: "agentes.chat openen",
+      small: "Was jij het niet? Negeer deze e-mail.",
+      why: (surface) =>
+        `Je krijgt deze e-mail omdat iemand op ${surface} vroeg om je agentes.chat-account te koppelen.`,
+      picture: "Je assistent, nog niet op je telefoon",
+    },
   },
   supportReply: {
     subject: "Een antwoord op je hulpvraag",

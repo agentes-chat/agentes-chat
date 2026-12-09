@@ -255,7 +255,10 @@ export const LINK_REQUESTS_PER_DAY = { limit: 3, windowMs: 24 * 3_600_000 };
  * `REQUESTS_PER_ACCOUNT` places, each for its 10 minutes.
  *
  * With `signUp`, on a server that sends email, an address with no account gets a code instead, from the same day's
- * emails, when anyone may sign up (`surfaceSignUpOpen`): `confirmSignUp` takes it. The answer is no different.
+ * emails, when anyone may sign up (`surfaceSignUpOpen`): `confirmSignUp` takes it. So does the proven address of an
+ * account with no workspace at all, whoever may sign up, and typing the code makes its personal workspace. An account
+ * whose workspaces' assistants may not talk to it gets an email that says so, from the same day's emails, and nothing
+ * is recorded. The answer is no different.
  *
  * The address is kept nowhere but in the email on its way: the limits' keys are hashes, and a failure is rethrown
  * without the query that names it. `link` is for the caller's audit row and `mailed` for its wake of the workers:
@@ -287,11 +290,7 @@ export async function requestLink(
   const emailsKey = `surface:request:address:${sha256(mailboxOf(email))}`;
   let mailed = false;
   const record = async () => {
-    const [user] = await deps.db
-      .select({ id: users.id, email: users.email, locale: users.locale })
-      .from(users)
-      .where(eq(users.email, email))
-      .limit(1);
+    const user = await accountOf(deps.db, email);
     if (!user) {
       const { signUp, publicUrl, db } = deps;
       if (!signUp || !publicUrl || !isEmailAddress(email) || !(await surfaceSignUpOpen(db, email, signUp))) return null;
@@ -311,7 +310,47 @@ export async function requestLink(
       return null;
     }
     const [home] = await surfaceWorkspaces(deps.db, user.id);
-    if (!home) return null;
+    if (!home) {
+      const { publicUrl, db } = deps;
+      if (!publicUrl) return null;
+      if ((await listMemberships(db, user.id)).length === 0) {
+        // An account never set up (a sign-in that left the onboarding) proves its address with a code, as a new one
+        // does: typing it makes its personal workspace (`confirmSignUp`). Only an address it proved: one it never did
+        // may be a stranger's account waiting for its owner.
+        if (!user.emailVerified || (await linksOfSender(db, input.externalId)).length >= ACCOUNTS_PER_SENDER) {
+          return null;
+        }
+        mailed = await sendSignUpCode(
+          { db, rateLimiter, publicUrl },
+          {
+            externalId: input.externalId,
+            email,
+            surface: surface.name,
+            display: shownAs(input),
+            locale: user.locale,
+            account: true,
+          },
+          { key: emailsKey, ...LINK_REQUESTS_PER_DAY },
+          now,
+        );
+      } else if ((await rateLimiter.consume(emailsKey, LINK_REQUESTS_PER_DAY)).allowed) {
+        // Its workspaces' assistants may not talk to it: the person hears why, never the sender.
+        mailed = true;
+        await queueEmail(db, {
+          orgId: null,
+          key: `surface-unavailable:${sha256(input.externalId)}:${now.getTime()}`,
+          to: [user.email],
+          template: {
+            kind: "surface_unavailable",
+            locale: emailLocale(user.locale),
+            surface: surface.name,
+            display: shownAs(input),
+            url: publicUrl,
+          },
+        });
+      }
+      return null;
+    }
     if (await senderFull(deps.db, input.externalId, user.id)) return null;
     // Every request waiting for the account on the surface, this sender's among them when it asks again.
     const waiting = async (db: Executor) => {
@@ -414,6 +453,26 @@ export async function requestLink(
   return { ...unrecorded, link, mailed };
 }
 
+/**
+ * The account of a typed address. Stored addresses are lower-case, as the sign-up writes them, but one written before
+ * may not be: compared without case, an exact match first. Never widened to the mailbox's other spellings.
+ */
+async function accountOf(db: Executor, email: string) {
+  const [user] = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      name: users.name,
+      locale: users.locale,
+      emailVerified: users.emailVerified,
+    })
+    .from(users)
+    .where(sql`lower(${users.email}) = ${email}`)
+    .orderBy(desc(sql`${users.email} = ${email}`))
+    .limit(1);
+  return user ?? null;
+}
+
 /** What `confirmSignUp` makes an account and its workspace with: the server's own sign-up and onboarding. */
 export interface SurfaceSignUp {
   policy: SignupPolicy;
@@ -428,11 +487,13 @@ export const SIGN_UP_TRIES_PER_SENDER = { limit: 10, windowMs: 3_600_000 };
 /**
  * The code a new address was emailed (`requestLink`), typed on the surface by the sender who asked: the account is
  * made as the app's own sign-up makes one, with a workspace of its own as the onboarding makes it, and the sender is
- * linked to it. `ready` is false while the workspace waits for its plan: its assistant answers only once its owner set
- * it up in the app.
+ * linked to it. An account the code went to because it has no workspace (`requestLink`) gets only the workspace.
+ * `ready` is false while the workspace waits for its plan: its assistant answers only once its owner set it up in the
+ * app.
  *
  * Until the right code, every refusal is one `surface.code_gone`: wrong, expired, out of tries, never sent, an address
- * that has an account, sign-up closed. `surface.accounts_full`, only for the right code, leaves it unspent.
+ * whose account has a workspace or never proved it, sign-up closed. `surface.accounts_full`, only for the right code,
+ * leaves it unspent.
  */
 export async function confirmSignUp(
   deps: LinkDeps & {
@@ -468,9 +529,18 @@ export async function confirmSignUp(
       if (right && (await linksOfSender(tx, externalId)).length >= ACCOUNTS_PER_SENDER) throw accountsFull();
       return right;
     });
-    if (!proven || !surfaceAllowed(email) || !(await surfaceSignUpOpen(db, email, signUp.policy))) throw gone();
-    const name = profileName?.trim() || (email.split("@")[0] ?? email);
-    const userId = await signUp.createAccount({ email, name, locale: requestLocale(input.locale) });
+    if (!proven || !surfaceAllowed(email)) throw gone();
+    const known = await accountOf(db, email);
+    const name = known?.name.trim() || profileName?.trim() || (email.split("@")[0] ?? email);
+    let userId: string | null;
+    if (known) {
+      // An account the code went to as one never set up (`requestLink`), still with no workspace.
+      if (!known.emailVerified || (await listMemberships(db, known.id)).length > 0) throw gone();
+      userId = known.id;
+    } else {
+      if (!(await surfaceSignUpOpen(db, email, signUp.policy))) throw gone();
+      userId = await signUp.createAccount({ email, name, locale: requestLocale(input.locale) });
+    }
     if (!userId) throw gone();
     const workspace = await signUp.createWorkspace(userId, firstName(name));
     const link = await linkProvenAccount(deps, {

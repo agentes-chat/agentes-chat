@@ -726,6 +726,31 @@ export const words: EmailWords = {
       why: (surface) =>
         `Bu e-postayı, biri ${surface} üzerinden agentes.chat hesabı oluşturmak için bu adresi yazdığı için aldın.`,
     },
+    codeAccount: {
+      preheader: "Hesabını bağlamak için sohbete yaz. 10 dakika geçerli.",
+      body: (surface, display) => [
+        { b: display },
+        ` (${surface}) senin adına asistanınla konuşmak istedi. Bu sensen kodu oradaki sohbete yaz. Çalışma alanın oluşturulur ve sohbet ona bağlanır.`,
+      ],
+      onlyYou: "Sen değil misin? Bu kodu kimseye verme. Kodu yazan kişi senin adına asistanınla konuşur.",
+      small: "10 dakika geçerli. Sen değilsen bu e-postayı yok say. Hiçbir şey bağlanmaz.",
+      why: (surface) => `Bu e-postayı, biri ${surface} üzerinden agentes.chat hesabını bağlamak istediği için aldın.`,
+    },
+    unavailable: {
+      subject: (surface) => `Asistanın henüz ${surface} üzerinden seninle konuşamıyor`,
+      preheader: "Hiçbir şey bağlanmadı. Çalışma alanının bir yöneticisi bunu değiştirebilir.",
+      headline: (surface) => `${surface} bağlanmadı`,
+      body: (surface, display) => [
+        { b: display },
+        ` (${surface}) senin adına asistanınla konuşmak istedi. Çalışma alanlarında asistan sana açık değil, bu yüzden hiçbir şey bağlanmadı.`,
+      ],
+      askAdmin:
+        "Kullanmak için çalışma alanının bir yöneticisinden asistanın seninle konuşmasına izin vermesini iste. Sonra sohbetten yeniden iste.",
+      button: "agentes.chat'i aç",
+      small: "Sen değilsen bu e-postayı yok say.",
+      why: (surface) => `Bu e-postayı, biri ${surface} üzerinden agentes.chat hesabını bağlamak istediği için aldın.`,
+      picture: "Asistanın, henüz telefonunda değil",
+    },
   },
   supportReply: {
     subject: "Yardım talebinize bir yanıt",

@@ -730,6 +730,31 @@ export const words: EmailWords = {
       why: (surface) =>
         `Recibiste este correo porque alguien en ${surface} escribió esta dirección para crear una cuenta de agentes.chat.`,
     },
+    codeAccount: {
+      preheader: "Escríbelo en el chat para vincular tu cuenta. Es válido por 10 minutos.",
+      body: (surface, display) => [
+        { b: display },
+        ` en ${surface} pidió hablar con tu asistente en tu nombre. Si eres tú, escribe este código en el chat de allí. Se crea tu espacio de trabajo y el chat queda vinculado a él.`,
+      ],
+      onlyYou: "¿No fuiste tú? No le des este código a nadie. Quien lo escriba habla con tu asistente en tu nombre.",
+      small: "Es válido por 10 minutos. Si no fuiste tú, ignora este correo. No se vincula nada.",
+      why: (surface) => `Recibiste este correo porque alguien en ${surface} pidió vincular tu cuenta de agentes.chat.`,
+    },
+    unavailable: {
+      subject: (surface) => `Tu asistente aún no puede hablar contigo en ${surface}`,
+      preheader: "No se vinculó nada. Un admin de tu espacio de trabajo puede cambiarlo.",
+      headline: (surface) => `${surface} no se vinculó`,
+      body: (surface, display) => [
+        { b: display },
+        ` en ${surface} pidió hablar con tu asistente en tu nombre. En tus espacios de trabajo, el asistente no está abierto para ti, así que no se vinculó nada.`,
+      ],
+      askAdmin:
+        "Para usarlo, pide a un admin de tu espacio de trabajo que deje que el asistente hable contigo. Luego pídelo otra vez desde el chat.",
+      button: "Abrir agentes.chat",
+      small: "Si no fuiste tú, ignora este correo.",
+      why: (surface) => `Recibiste este correo porque alguien en ${surface} pidió vincular tu cuenta de agentes.chat.`,
+      picture: "Tu asistente, todavía no en tu teléfono",
+    },
   },
   supportReply: {
     subject: "Una respuesta a tu solicitud de ayuda",

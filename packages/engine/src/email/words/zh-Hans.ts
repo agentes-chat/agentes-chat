@@ -634,6 +634,30 @@ export const words: EmailWords = {
       small: "10 分钟内有效。如果不是你本人操作，请忽略这封邮件。不会创建任何账号。",
       why: (surface) => `你收到这封邮件，是因为有人在 ${surface} 上输入了这个地址来创建 agentes.chat 账号。`,
     },
+    codeAccount: {
+      preheader: "在聊天里输入它即可关联你的账号。10 分钟内有效。",
+      body: (surface, display) => [
+        { b: display },
+        `（${surface}）请求以你的身份和你的助手对话。如果是你本人，请在那边的聊天里输入这个验证码。系统会为你创建工作区，并把聊天关联到它。`,
+      ],
+      onlyYou: "不是你？不要把这个验证码告诉任何人。谁输入它，谁就能以你的身份和你的助手对话。",
+      small: "10 分钟内有效。如果不是你本人操作，请忽略这封邮件。不会关联任何内容。",
+      why: (surface) => `你收到这封邮件，是因为有人在 ${surface} 上请求关联你的 agentes.chat 账号。`,
+    },
+    unavailable: {
+      subject: (surface) => `你的助手暂时还不能在 ${surface} 上和你对话`,
+      preheader: "没有关联任何内容。你所在工作区的管理员可以更改。",
+      headline: (surface) => `${surface} 没有关联`,
+      body: (surface, display) => [
+        { b: display },
+        `（${surface}）请求以你的身份和你的助手对话。在你的工作区里，助手没有向你开放，所以没有关联任何内容。`,
+      ],
+      askAdmin: "如需使用，请让你所在工作区的管理员允许助手和你对话。然后在聊天里再请求一次。",
+      button: "打开 agentes.chat",
+      small: "如果不是你本人操作，请忽略这封邮件。",
+      why: (surface) => `你收到这封邮件，是因为有人在 ${surface} 上请求关联你的 agentes.chat 账号。`,
+      picture: "你的助手，还没有来到你的手机上",
+    },
   },
   supportReply: {
     subject: "你的求助有了回复",

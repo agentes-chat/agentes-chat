@@ -431,6 +431,31 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     code: "482913",
     url: APP,
   },
+  /** To an account with no workspace: typing it makes the person's workspace and links it. */
+  "surface_code-account.en": {
+    kind: "surface_code",
+    locale: "en",
+    surface: "Example Chat",
+    display: "12025550123",
+    code: "482913",
+    url: APP,
+    account: true,
+  },
+  /** A sender asked to link an account whose workspaces' assistants may not talk to it: nothing was linked. */
+  "surface_unavailable.en": {
+    kind: "surface_unavailable",
+    locale: "en",
+    surface: "Example Chat",
+    display: "12025550123",
+    url: APP,
+  },
+  "surface_unavailable.pt-BR": {
+    kind: "surface_unavailable",
+    locale: "pt-BR",
+    surface: "Example Chat",
+    display: "5511900000001",
+    url: APP,
+  },
   /** To an owner: a button to restore it. */
   "workspace_deleting-owner.en": {
     kind: "workspace_deleting",

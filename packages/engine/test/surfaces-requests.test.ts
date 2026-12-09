@@ -139,6 +139,26 @@ test("no account, an account that may not link, or one with no workspace to answ
   expect(await emails("surface_request")).toEqual([]);
 });
 
+test("an account whose assistant may talk to it in none of its workspaces: nothing recorded, and an email that says so", async () => {
+  await f.db.update(schema.agents).set({ archivedAt: new Date() }).where(eq(schema.agents.builtin, "right_hand"));
+  expectAck(await ask(), false);
+  expect(await links()).toEqual([]);
+  expect(await emails("surface_request")).toEqual([]);
+  const [sent, ...more] = await emails("surface_unavailable");
+  expect(more).toEqual([]);
+  expect(sent?.to).toEqual([f.owner.email]);
+  expect(sent?.template).toMatchObject({ surface: "Example Chat", display: "+1 555 0100", locale: "pt-BR" });
+  // From the same 3 a day per address.
+  for (let i = 0; i < LINK_REQUESTS_PER_DAY.limit; i++) await ask(f.owner.email, `sender-again-${i}`);
+  expect(await emails("surface_unavailable")).toHaveLength(LINK_REQUESTS_PER_DAY.limit);
+});
+
+test("an address stored with capitals is found as typed in any case", async () => {
+  await f.db.update(schema.users).set({ email: "Ana.Owner@Example.com" }).where(eq(schema.users.id, f.owner.id));
+  expectAck(await ask("ana.owner@example.com"), true);
+  expect((await emails("surface_request"))[0]?.to).toEqual(["Ana.Owner@Example.com"]);
+});
+
 test("a server that sends no email records the request and queues none", async () => {
   const asked = await requestLink(
     { db: f.db, rateLimiter },
