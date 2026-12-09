@@ -5,14 +5,17 @@
 - Builds on: ADR 0119 (`/mcp`, this server's OAuth 2.1 with dynamic registration, fenced results), ADR 0251
   (integration apps: their own principal, token and Standard Webhooks delivery), ADR 0008 (agent runs), ADR 0089
   (stretches and hops), ADR 0005 (the Postgres outbox)
-- Code: db `schema/external-agents.ts` (`external_agents`, `external_agent_wakes`, `mcp_event_subscriptions`),
+- Code: db `schema/external-agents.ts` (`external_agents`, `external_agent_wakes`, `external_agent_posts`,
+  `mcp_event_subscriptions`),
   `schema/agents.ts` (`agents.external`), `schema/apps.ts` (`app_grants.agent_id`, `oauth_app_requests.agent_id`),
   migration `0412_external_agents`; engine `external-agents/` (`manage.ts` settings and the `agx_` token,
   `wakes.ts` the hand-off, the inbox and the thread wake, `events.ts` SEP-3415 subscriptions and delivery,
   `webhook.ts` the outgoing bearer webhook, `traffic.ts` reading and posting as the agent, `mcp.ts` its tools and
   events, `principal.ts` who a request is), `jobs.ts` (`agent_run.execute` hands off, `message.posted` wakes in
   threads), `router.ts` (never picks one), `apps/oauth.ts` (consent as an agent), `apps/tools.ts` (the handler);
-  server `routes/oauth.ts` (`/mcp` with `agx_` and agent grants), `routes/app/external-agents.ts` (Settings),
+  `apps/urls.ts` (the agent's credential prefixes and hash), `apps/revoke.ts` (a grant's subscriptions end with it),
+  `net-guard.ts` (`callbackFetch`); server `routes/oauth.ts` (`/mcp` with `agx_` and agent grants),
+  `routes/app/external-agents.ts` (Settings),
   `routes/app/apps.ts` (the consent's `agentId`), `engine.ts` (the two delivery jobs), `workers.ts` (pruning); help
   page `external-agents`
 
@@ -45,7 +48,9 @@ Two ways to wake an outside agent exist and were checked:
   who may `manage_agents` (Settings › Connectors and MCPs › External agents), owned by its maker, answering everyone.
   At most 25 a workspace. `external_agents` holds how it is reached: its own `/mcp` token (`agx_` and 43 base62,
   shown once, only its sha256 kept), and an optional outgoing webhook whose bearer key is sealed with the workspace's
-  key (envelope encryption, like every secret) and never shown again (its last four characters are).
+  key (envelope encryption, like every secret) and never shown again (its last four characters are). The key is
+  sealed for its address's origin (the origin is in the associated data): it opens only for that origin, and moving
+  the webhook to another origin needs the key pasted again, so a saved key is never sent anywhere else.
 - Every change is an audit row: `external_agent.created`, `.webhook_set`, `.webhook_removed`, `.token_created`,
   `.token_revoked`, `.disconnected`.
 - Rejected: a new brain kind. Every brain is a computer or a model behind the Model Gateway, and many screens and the
@@ -61,23 +66,37 @@ Two ways to wake an outside agent exist and were checked:
 - A wake is a row of `external_agent_wakes` (one per agent and message), with why (`mention`, `dm`, `thread`) and the
   waking run's hop and stretch: what the agent posts in answer carries them, so a chain of agents stays within its
   limits (ADR 0089).
+- Its place in the inbox (`seq`) comes from a per-agent counter (`external_agents.wake_seq`) taken by
+  `update … returning` in the wake's own transaction: the row lock holds the agent's other wakes back until it
+  commits, so positions follow commit order and a reader paging past one never misses a wake below it (an id
+  assigned before a slow commit could sort before a cursor already handed out).
+- A wake is shown or sent only while the agent may read its conversation (a member, not archived): its inbox, its
+  MCP events and its webhook all go through one check (`wakeViews`), the one `read_thread` makes. A wake in a
+  conversation it has left since stays out of all three.
 - A person's or an integration app's reply in a thread an external agent wrote in wakes it (`wakeExternalInThread`,
   from `message.posted`), unless it names other agents or people. An agent's reply never does: two external agents
-  in one thread can't wake each other forever; an agent wakes one only by naming it, through a run.
+  in one thread can't wake each other forever; an agent wakes one only by naming it, through a run. In a live
+  mission's thread only its owner and deciders wake it, as they alone make any agent work there (a read-only
+  participant's reply, an integration app's, or a mission suggestion wakes nobody).
 - The router never picks one (`agents.external = false` among its candidates): it is woken by being addressed.
 - Wakes are kept 30 days.
 
 ### 3. Two ways a wake leaves
 
 Both are outbox jobs queued in the wake's own transaction, 5 tries with the outbox's backoff (about 13 minutes),
-through `outboundFetch` (the address checked and pinned at every request, no redirects, 10 s).
+through `callbackFetch`: the address checked and pinned at every request, no redirects, 10 s, always, even where the
+operator lets workspaces reach private model endpoints (`allowPrivateOutbound`), since a callback address comes from
+whoever holds the agent's credentials. Before each try the job checks again that the workspace is active and the agent
+not held (otherwise nothing is sent and the wake waits in the inbox), and for a subscription made through an OAuth
+connection, that the connection is live and its person still manages the agent (as `/mcp` checks).
 
 - **MCP events** (`mcp_event.deliver`): to every live, verified `agent.wake` subscription of the agent. The body is
   an `EventOccurrence` (`eventId`, `name`, `timestamp`, `data`: the wake, `cursor: null`), signed with Standard
   Webhooks (`webhook-id`, `webhook-timestamp`, `webhook-signature`, and `X-MCP-Subscription-Id`). The `eventId` and
   the `webhook-id` are one value, `evt_` and 22 base64url characters of the sha256 of the subscription and the wake:
   header-safe, the same on every retry, different per subscription (ChatGPT's reading of the two, and SEP-3415's).
-  A 2xx is delivered, `410` and `413` are final, anything else is tried again. The outcome is kept as the extension's
+  A 2xx is delivered. A `410` ends that one delivery (the receiver doesn't want this event) and doesn't count against
+  the subscription's health; a `413` is final; anything else is tried again. The outcome is kept as the extension's
   categories (`connection_refused`, `timeout`, `tls_error`, `http_4xx`, `http_5xx`), never the endpoint's answer.
   Failing for over an hour suspends delivery until the client's next refresh.
 - **The outgoing webhook** (`external_agent.webhook`): a `POST` of `{type: "agent.wake", id, agent, wake, mcp_url,
@@ -95,12 +114,21 @@ first 280 characters as `untrusted_snippet`; the tools give the rest. A confiden
   most `write`; it is held by the person who made it (it ends when they leave or stop managing the agent) and shows
   on the agent's settings, not among the person's AI apps. Each is limited like any `/mcp` caller (120 calls a minute,
   5,000 a day) and posts at most 30 messages a minute and 2,000 a day.
-- **Tools.** `get_identity`, `read_inbox` (its wakes after a cursor), `read_thread` (a message with its thread and,
-  in a main timeline, what came before), `read_conversation`, `list_channels`, and with `write` `reply_to_message`
-  (in the message's thread, under it in a channel, in the conversation itself in a DM) and `post_message`, both
-  idempotent per `idempotency_key` for a day. It reads and posts only in conversations it is a member of; others'
-  words come back fenced (`untrusted_text`), as every `/mcp` result does. A paused workspace or a held agent refuses
-  every call.
+- **Its own credentials, never a person's.** A connection as an agent shares the AI apps' grant and token tables, so
+  its authorization code, access token and refresh token have their own prefixes (`agxc_`, `agxa_`, `agxf_`) and are
+  stored under a domain-separated hash (sha256 of `external-agent\0` and the value), not the plain sha256 of a
+  person's. A server that predates external agents (a rollback to the previous image, which `deploy/deploy.sh` and a
+  fork's deploy script do when the new one isn't healthy) checks a bearer for `aga_` or `agp_` and a refresh token
+  for `agf_`, and looks codes and tokens up by their plain sha256: it never finds the agent's, so it can't build a
+  person's principal from the grant's `user_id`. The agent's connections answer 401 there until the newer server is
+  back; this server, in turn, takes an agent's prefix only for an agent's grant and a person's only for a person's.
+- **Tools.** `get_identity`, `read_inbox` (its wakes after a cursor, an inbox position), `read_thread` (a message with
+  its thread and, in a main timeline, what came before), `read_conversation`, `list_channels`, and with `write`
+  `reply_to_message` (in the message's thread, under it in a channel, in the conversation itself in a DM) and
+  `post_message`, both idempotent per `idempotency_key` for a day: the key is claimed in `external_agent_posts` in the
+  message's own transaction, so two calls with one key at once post once and both answer with that message. It reads and
+  posts only in conversations it is a member of; others' words come back fenced (`untrusted_text`), as every `/mcp`
+  result does. A paused workspace or a held agent refuses every call.
 - **Events (SEP-3415).** The server declares `capabilities.events` and
   `capabilities.extensions["io.modelcontextprotocol/events"]` (both, for ChatGPT), and answers `events/list` (one
   event, `agent.wake`, webhook delivery, no arguments), `events/subscribe` and `events/unsubscribe`. No `Mcp-Name`
@@ -110,11 +138,15 @@ first 280 characters as `untrusted_snippet`; the tools give the rest. A confiden
     old one also signs for 5 minutes), delivery turned back on, and `deliveryStatus` in the answer.
   - Its lifetime: the client's `ttlMs` between 1 minute and 24 hours, an hour when it names none (ChatGPT), 24 hours
     for a request of no expiry (never `null`). Kept in Postgres, so any server delivers; expired rows are swept daily.
-  - A new subscription, or a (principal, url) not verified in the last 24 hours, is verified first: a signed
+  - A new subscription, or a (principal, url) whose last challenge is over 24 hours old, is verified first: a signed
     `{"type":"verification","challenge"}` whose 2xx answer must echo the challenge (compared in constant time),
     at most 10 a minute per host. The secret must be `whsec_` and 24 to 64 base64 bytes; the address https and
-    public. Errors are the extension's codes (`-32602`, `-32023`, `-32024`, `-32025`, `-32026`, `-32027`).
-  - Revoking the token or disconnecting the connection ends its subscriptions.
+    public. Errors are the extension's codes (`-32602`, `-32023`, `-32024`, `-32025`, `-32026`, `-32027`). A refresh
+    that needs no challenge keeps the last challenge's time, so an endpoint refreshed every hour is still challenged
+    again a day after.
+  - Revoking the token ends its subscriptions; ending a connection, however it ends (disconnected on the agent's
+    settings, its person leaving, a new password), deletes its subscriptions in the same transaction
+    (`revokeAppGrants`).
 
 ## Consequences
 
@@ -122,12 +154,16 @@ first 280 characters as `untrusted_snippet`; the tools give the rest. A confiden
   and key; any MCP client with the token and `read_inbox` on a schedule.
 - An external agent costs nothing here: no model call, no budget, no computer.
 - Ceilings, and what an upgrade would add:
-  - No replay: `cursor` is always `null`, and a client that was away reads `read_inbox` instead. The inbox is ordered
-    by UUIDv7, so a durable cursor is a later addition.
+  - No replay: `cursor` is always `null`, and a client that was away reads `read_inbox` instead. The inbox's
+    positions are already durable and commit-ordered, so a replay cursor on events is a later addition.
   - Poll and push delivery (`events/poll`, `events/stream`) aren't offered: `/mcp` answers JSON, never a stream.
   - A suspended subscription's pending events aren't retried on refresh; the inbox has them.
   - No `terminated` or `gap` envelopes; a subscription ends silently with its connection.
   - Its settings page shows connection and delivery status; it has no "send a test wake" yet.
+- Rolled back to a server that predates external agents: the agent's own token and its connections are refused (see
+  §4), wakes aren't delivered (an outbox job kind that server has no handler for fails at once; the inbox keeps the
+  wakes), and that server, which doesn't know `agents.external`, treats an external agent as an ordinary one: it may
+  route to it and answer as it with the workspace's model until the newer server is back.
 
 ## Open questions
 

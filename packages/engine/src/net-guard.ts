@@ -553,6 +553,21 @@ export function publicHttpsFetch(
   return guarded as typeof fetch;
 }
 
+/**
+ * The `fetch` for a callback an outside client names (an MCP event subscription's webhook, an external agent's outgoing
+ * webhook, ADR 0281): `publicHttpsFetch` always, the address checked and pinned at every request and never a redirect
+ * followed, whatever `allowPrivateOutbound` says. That setting lets a workspace's people reach the operator's own
+ * network for their models and servers; a callback address comes from whoever holds an agent's credentials.
+ */
+export function callbackFetch(options: { resolveHost?: ResolveHost } = {}): typeof fetch {
+  const { resolveHost } = options;
+  return publicHttpsFetch(
+    resolveHost
+      ? { resolve: async (host) => (await resolveHost(host)).map((address) => ({ address, family: isIP(address) })) }
+      : {},
+  );
+}
+
 let privateOutbound = false;
 
 /**

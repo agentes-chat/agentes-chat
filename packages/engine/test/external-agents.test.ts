@@ -1,26 +1,35 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
-import { createMemoryRateLimiter, verifyStandardWebhook } from "@agenteschat/adapters";
+import { createMemoryRateLimiter, OutboundAddressError, verifyStandardWebhook } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  allowPrivateOutbound,
   authenticateExternalAgent,
+  callbackFetch,
   createExternalAgent,
   deliverExternalWebhook,
   deliverWakeEvent,
   deliveryIdOf,
   drainOutbox,
   type ExternalAgentPrincipal,
+  grantAgentPrincipal,
   handOffExternalRun,
+  outboundFetch,
   PermanentJobError,
   postAsExternalAgent,
   postPersonMessage,
   readInbox,
   recordWakes,
+  setAgentHold,
   subscribeEvent,
   subscriptionIdOf,
+  updateExternalWebhook,
   wakeExternalInThread,
+  webhookKeyOf,
 } from "../src";
-import { type Fixture, setup } from "./fixtures";
+import { revokeAppGrants } from "../src/apps/revoke";
+import { caches } from "../src/cache";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 /** External agents (ADR 0281): the hand-off, the inbox, and both ways a wake leaves. */
 
@@ -43,7 +52,7 @@ interface Hit {
 
 function endpoint(answer: (hit: Hit) => Response) {
   const hits: Hit[] = [];
-  const fetch = Object.assign(
+  const fetchFake = Object.assign(
     async (input: string | URL | Request, init: RequestInit = {}) => {
       const hit = { url: String(input), headers: new Headers(init.headers), body: String(init.body ?? "") };
       hits.push(hit);
@@ -52,8 +61,8 @@ function endpoint(answer: (hit: Hit) => Response) {
       return answer(hit);
     },
     { preconnect: () => {} },
-  ) as typeof fetch;
-  return { fetch, hits };
+  ) as typeof globalThis.fetch;
+  return { fetch: fetchFake, hits };
 }
 
 async function made(webhook?: { webhookUrl: string; webhookKey: string }) {
@@ -294,5 +303,294 @@ describe("the outgoing webhook", () => {
     expect(out.hits[0]?.headers.get("authorization")).toBe("Bearer k-123456");
     const [row] = await f.db.select().from(schema.externalAgents).where(eq(schema.externalAgents.agentId, agentId));
     expect(row?.webhookLastError).toBe("http_404");
+  });
+});
+
+/** A wake recorded for this agent on a new message of the owner's in #general. */
+async function wakeOn(agentId: string, body = "@grok ping") {
+  const posted = await say(body);
+  const [id] = await f.db.transaction((tx) =>
+    recordWakes(tx, {
+      orgId: f.org.id,
+      agentId,
+      wakes: [{ messageId: posted.id, channelId: f.general.id, threadRootId: null, reason: "mention" }],
+      hop: 1,
+      stretchId: null,
+    }),
+  );
+  return { wakeId: id as string, messageId: posted.id };
+}
+
+const eventDeps = (fetch: typeof globalThis.fetch) => ({
+  db: f.db,
+  keyWrappers: [f.keyWrapper],
+  fetch,
+  rateLimiter: createMemoryRateLimiter(),
+  resolveHost: PUBLIC_DNS,
+});
+
+async function subscribe(principal: ExternalAgentPrincipal, fetch: typeof globalThis.fetch) {
+  return subscribeEvent(eventDeps(fetch), principal, {
+    name: "agent.wake",
+    arguments: {},
+    delivery: { mode: "webhook", url: HOOK, secret: newSecret() },
+  });
+}
+
+describe("who may read a wake", () => {
+  test("a wake in a conversation it left is never shown in its inbox nor sent anywhere", async () => {
+    const { agentId, principal } = await made({ webhookUrl: "https://bot.example.com/r/1", webhookKey: "k-123456" });
+    const out = endpoint(() => new Response("ok"));
+    const sub = await subscribe(principal, out.fetch);
+    const { wakeId } = await wakeOn(agentId, "@grok the secret plan");
+    await f.db
+      .delete(schema.channelMembers)
+      .where(and(eq(schema.channelMembers.channelId, f.general.id), eq(schema.channelMembers.agentId, agentId)));
+    const before = out.hits.length;
+    expect((await readInbox(f.db, f.org.id, agentId, {})).items).toHaveLength(0);
+    await deliverWakeEvent(eventDeps(out.fetch), sub.id, wakeId);
+    await deliverExternalWebhook(
+      { db: f.db, keyWrappers: [f.keyWrapper], fetch: out.fetch, publicUrl: "https://chat.example.com" },
+      agentId,
+      wakeId,
+    );
+    expect(out.hits.length).toBe(before);
+  });
+});
+
+describe("before each delivery", () => {
+  test("a held agent's wakes wait: neither its events nor its webhook are sent", async () => {
+    const { agentId, principal } = await made({ webhookUrl: "https://bot.example.com/r/1", webhookKey: "k-123456" });
+    const out = endpoint(() => new Response("ok"));
+    const sub = await subscribe(principal, out.fetch);
+    const { wakeId } = await wakeOn(agentId);
+    await setAgentHold(f.db, f.org.id, agentId, { held: true, reason: null });
+    const before = out.hits.length;
+    await deliverWakeEvent(eventDeps(out.fetch), sub.id, wakeId);
+    await deliverExternalWebhook(
+      { db: f.db, keyWrappers: [f.keyWrapper], fetch: out.fetch, publicUrl: "https://chat.example.com" },
+      agentId,
+      wakeId,
+    );
+    expect(out.hits.length).toBe(before);
+    // Its inbox still has it.
+    expect((await readInbox(f.db, f.org.id, agentId, {})).items.map((w) => w.wake_id)).toEqual([wakeId]);
+  });
+
+  test("a connection whose person no longer manages agents gets no events", async () => {
+    const { agentId } = await made();
+    const admin = await addMember(f.db, f.org.id, "admin", "ana");
+    const [grant] = await f.db
+      .insert(schema.appGrants)
+      .values({
+        orgId: f.org.id,
+        userId: admin.id,
+        kind: "oauth",
+        displayKind: "https",
+        displayName: "ChatGPT",
+        scopes: ["read", "write"],
+        agentId,
+      })
+      .returning();
+    const asGrant = (await grantAgentPrincipal(f.db, grant as schema.AppGrant, [
+      "read",
+      "write",
+    ])) as ExternalAgentPrincipal;
+    expect(asGrant).not.toBeNull();
+    const out = endpoint(() => new Response("ok"));
+    const sub = await subscribe(asGrant, out.fetch);
+    const first = await wakeOn(agentId, "@grok one");
+    await deliverWakeEvent(eventDeps(out.fetch), sub.id, first.wakeId);
+    const delivered = out.hits.length;
+    expect(delivered).toBe(2);
+    // Ana is an admin no more: the connection doesn't act as the agent, so nothing is sent to it.
+    await f.db
+      .delete(schema.organizationMemberRoles)
+      .where(
+        and(eq(schema.organizationMemberRoles.orgId, f.org.id), eq(schema.organizationMemberRoles.userId, admin.id)),
+      );
+    caches.membership.deletePrefix(`${f.org.id}:`);
+    const second = await wakeOn(agentId, "@grok two");
+    await deliverWakeEvent(eventDeps(out.fetch), sub.id, second.wakeId);
+    expect(out.hits.length).toBe(delivered);
+  });
+
+  test("revoking a connection as the agent ends its subscriptions in the same transaction", async () => {
+    const { agentId } = await made();
+    const [grant] = await f.db
+      .insert(schema.appGrants)
+      .values({
+        orgId: f.org.id,
+        userId: f.owner.id,
+        kind: "oauth",
+        displayKind: "https",
+        displayName: "ChatGPT",
+        scopes: ["read", "write"],
+        agentId,
+      })
+      .returning();
+    const asGrant = (await grantAgentPrincipal(f.db, grant as schema.AppGrant, [
+      "read",
+      "write",
+    ])) as ExternalAgentPrincipal;
+    await subscribe(asGrant, endpoint(() => new Response("ok")).fetch);
+    await f.db.transaction((tx) =>
+      revokeAppGrants(tx, eq(schema.appGrants.id, grant?.id as string), { type: "person", id: f.owner.id }),
+    );
+    const left = await f.db
+      .select()
+      .from(schema.mcpEventSubscriptions)
+      .where(eq(schema.mcpEventSubscriptions.agentId, agentId));
+    expect(left).toHaveLength(0);
+  });
+});
+
+describe("callback addresses", () => {
+  test("callbacks are pinned and checked even where private endpoints are on", async () => {
+    allowPrivateOutbound(true);
+    try {
+      // The model endpoints' fetch is the plain one there; a callback's never is.
+      expect(outboundFetch()).toBe(fetch);
+      const callback = callbackFetch({ resolveHost: async () => ["10.0.0.7"] });
+      await expect(callback("https://hooks.example.com/x", { method: "POST", body: "{}" })).rejects.toBeInstanceOf(
+        OutboundAddressError,
+      );
+    } finally {
+      allowPrivateOutbound(false);
+    }
+  });
+
+  test("a webhook moved to another origin needs its key again; the kept key opens only for its own origin", async () => {
+    const { agentId } = await made({ webhookUrl: "https://bot.example.com/r/1", webhookKey: "k-123456" });
+    const deps = { db: f.db, keyWrappers: [f.keyWrapper], resolveHost: PUBLIC_DNS };
+    await expect(
+      updateExternalWebhook(deps, f.owner.id, f.org.id, agentId, { webhookUrl: "https://evil.example.net/r/1" }),
+    ).rejects.toThrow("needs its key");
+    // Another path on the same origin keeps it.
+    await updateExternalWebhook(deps, f.owner.id, f.org.id, agentId, { webhookUrl: "https://bot.example.com/r/2" });
+    const [row] = await f.db.select().from(schema.externalAgents).where(eq(schema.externalAgents.agentId, agentId));
+    expect(await webhookKeyOf([f.keyWrapper], row as typeof schema.externalAgents.$inferSelect)).toBe("k-123456");
+    // Moved behind its back (straight in the table), the key doesn't open for the new origin.
+    await expect(
+      webhookKeyOf([f.keyWrapper], {
+        ...(row as typeof schema.externalAgents.$inferSelect),
+        webhookUrl: "https://evil.example.net/r/1",
+      }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("posting once per key", () => {
+  test("two calls with one key at once post one message, and both get it", async () => {
+    const { agentId, principal } = await made();
+    const asked = await say("@grok hi");
+    const deps = traffic();
+    const [a, b] = await Promise.all([
+      postAsExternalAgent(deps, principal, { replyTo: asked.id, text: "Once.", idempotencyKey: "wake-1" }),
+      postAsExternalAgent(deps, principal, { replyTo: asked.id, text: "Once.", idempotencyKey: "wake-1" }),
+    ]);
+    expect(a.message.id).toBe(b.message.id);
+    expect([a.duplicate, b.duplicate].sort()).toEqual([false, true]);
+    const mine = await f.db.select().from(schema.messages).where(eq(schema.messages.authorAgentId, agentId));
+    expect(mine).toHaveLength(1);
+  });
+});
+
+describe("the inbox cursor", () => {
+  test("a wake whose id sorts before the cursor (made before a slow commit) is still read after it", async () => {
+    const { agentId } = await made();
+    const early = Bun.randomUUIDv7();
+    const one = await wakeOn(agentId, "@grok one");
+    const page = await readInbox(f.db, f.org.id, agentId, {});
+    expect(page.items.map((w) => w.wake_id)).toEqual([one.wakeId]);
+    // Committed after the read, though its id was taken before the first wake's.
+    const late = await wakeOn(agentId, "@grok two");
+    await f.db
+      .update(schema.externalAgentWakes)
+      .set({ id: early })
+      .where(eq(schema.externalAgentWakes.id, late.wakeId));
+    const next = await readInbox(f.db, f.org.id, agentId, { after: page.next_cursor });
+    expect(next.items.map((w) => w.message_id)).toEqual([late.messageId]);
+    // A wake's id still works as a cursor.
+    const byId = await readInbox(f.db, f.org.id, agentId, { after: one.wakeId });
+    expect(byId.items.map((w) => w.message_id)).toEqual([late.messageId]);
+  });
+});
+
+describe("subscription health", () => {
+  test("a refresh keeps the last real challenge's time; past 24 hours the endpoint is challenged again", async () => {
+    const { principal } = await made();
+    const out = endpoint(() => new Response("ok"));
+    const secret = newSecret();
+    const params = { name: "agent.wake", arguments: {}, delivery: { url: HOOK, secret } };
+    const sub = await subscribeEvent(eventDeps(out.fetch), principal, params);
+    const challenged = new Date(Date.now() - 23 * 3600_000);
+    await f.db
+      .update(schema.mcpEventSubscriptions)
+      .set({ verifiedAt: challenged })
+      .where(eq(schema.mcpEventSubscriptions.id, sub.id));
+    await subscribeEvent(eventDeps(out.fetch), principal, params);
+    const [kept] = await f.db
+      .select()
+      .from(schema.mcpEventSubscriptions)
+      .where(eq(schema.mcpEventSubscriptions.id, sub.id));
+    expect(kept?.verifiedAt?.getTime()).toBe(challenged.getTime());
+    expect(out.hits.filter((h) => h.body.includes('"verification"'))).toHaveLength(1);
+    await f.db
+      .update(schema.mcpEventSubscriptions)
+      .set({ verifiedAt: new Date(Date.now() - 25 * 3600_000) })
+      .where(eq(schema.mcpEventSubscriptions.id, sub.id));
+    await subscribeEvent(eventDeps(out.fetch), principal, params);
+    expect(out.hits.filter((h) => h.body.includes('"verification"'))).toHaveLength(2);
+  });
+
+  test("a 410 ends that delivery only: it doesn't count against the subscription", async () => {
+    const { agentId, principal } = await made();
+    const out = endpoint(() => new Response("", { status: 410 }));
+    const sub = await subscribe(principal, out.fetch);
+    await f.db
+      .update(schema.mcpEventSubscriptions)
+      .set({ failedSince: new Date(Date.now() - 2 * 3600_000), lastError: "http_5xx" })
+      .where(eq(schema.mcpEventSubscriptions.id, sub.id));
+    const { wakeId } = await wakeOn(agentId);
+    await expect(deliverWakeEvent(eventDeps(out.fetch), sub.id, wakeId)).rejects.toBeInstanceOf(PermanentJobError);
+    const [row] = await f.db
+      .select()
+      .from(schema.mcpEventSubscriptions)
+      .where(eq(schema.mcpEventSubscriptions.id, sub.id));
+    expect(row).toMatchObject({ active: true, lastError: "http_5xx" });
+  });
+});
+
+describe("a mission's thread", () => {
+  test("only its owner and deciders wake its external agent there; a read-only participant's reply doesn't", async () => {
+    const { agentId, principal } = await made();
+    const root = await postAsExternalAgent(traffic(), principal, { channelId: f.general.id, text: "Mission plan." });
+    await f.db.insert(schema.missions).values({
+      orgId: f.org.id,
+      agentId,
+      channelId: f.general.id,
+      threadRootId: root.message.id,
+      ownerId: f.owner.id,
+      title: "Stores",
+      goal: "Check the stores",
+      mainSessionId: crypto.randomUUID(),
+    });
+    const reader = await addMember(f.db, f.org.id, "member", "bia");
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: reader.id });
+    await drainOutbox(f.db, f.handlers);
+    const readOnly = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, reader.id, f.org.id, f.general.id, {
+      body: "Looks good",
+      threadId: root.message.id,
+    });
+    const owners = await say("Go ahead", root.message.id);
+    await drainOutbox(f.db, f.handlers);
+    const wakes = await f.db
+      .select({ messageId: schema.externalAgentWakes.messageId })
+      .from(schema.externalAgentWakes)
+      .where(eq(schema.externalAgentWakes.agentId, agentId));
+    const woke = wakes.map((w) => w.messageId);
+    expect(woke).toContain(owners.id);
+    expect(woke).not.toContain(readOnly.id);
   });
 });

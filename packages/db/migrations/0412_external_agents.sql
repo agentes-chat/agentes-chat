@@ -1,3 +1,12 @@
+CREATE TABLE "external_agent_posts" (
+	"org_id" uuid NOT NULL,
+	"agent_id" uuid NOT NULL,
+	"key" text NOT NULL,
+	"message_id" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "external_agent_posts_agent_id_key_pk" PRIMARY KEY("agent_id","key")
+);
+--> statement-breakpoint
 CREATE TABLE "external_agent_wakes" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"org_id" uuid NOT NULL,
@@ -8,8 +17,10 @@ CREATE TABLE "external_agent_wakes" (
 	"reason" text NOT NULL,
 	"hop" integer DEFAULT 1 NOT NULL,
 	"stretch_id" uuid,
+	"seq" bigint NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "external_agent_wakes_agentId_messageId_unique" UNIQUE("agent_id","message_id"),
+	CONSTRAINT "external_agent_wakes_agentId_seq_unique" UNIQUE("agent_id","seq"),
 	CONSTRAINT "external_agent_wakes_reason" CHECK ("external_agent_wakes"."reason" in ('mention', 'dm', 'thread'))
 );
 --> statement-breakpoint
@@ -28,6 +39,7 @@ CREATE TABLE "external_agents" (
 	"webhook_last_error" text,
 	"last_seen_at" timestamp with time zone,
 	"last_wake_at" timestamp with time zone,
+	"wake_seq" bigint DEFAULT 0 NOT NULL,
 	"created_by_user_id" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -65,6 +77,8 @@ DROP INDEX "app_grants_oauth_unique";--> statement-breakpoint
 ALTER TABLE "agents" ADD COLUMN "external" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE "app_grants" ADD COLUMN "agent_id" uuid;--> statement-breakpoint
 ALTER TABLE "oauth_app_requests" ADD COLUMN "agent_id" uuid;--> statement-breakpoint
+ALTER TABLE "external_agent_posts" ADD CONSTRAINT "external_agent_posts_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "external_agent_posts" ADD CONSTRAINT "external_agent_posts_agent_id_agents_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "external_agent_wakes" ADD CONSTRAINT "external_agent_wakes_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "external_agent_wakes" ADD CONSTRAINT "external_agent_wakes_agent_id_agents_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "external_agent_wakes" ADD CONSTRAINT "external_agent_wakes_org_id_channel_id_channels_org_id_id_fk" FOREIGN KEY ("org_id","channel_id") REFERENCES "public"."channels"("org_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -74,7 +88,7 @@ ALTER TABLE "external_agents" ADD CONSTRAINT "external_agents_created_by_user_id
 ALTER TABLE "mcp_event_subscriptions" ADD CONSTRAINT "mcp_event_subscriptions_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "mcp_event_subscriptions" ADD CONSTRAINT "mcp_event_subscriptions_agent_id_agents_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "mcp_event_subscriptions" ADD CONSTRAINT "mcp_event_subscriptions_grant_id_app_grants_id_fk" FOREIGN KEY ("grant_id") REFERENCES "public"."app_grants"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "external_agent_wakes_agent_id_id_index" ON "external_agent_wakes" USING btree ("agent_id","id");--> statement-breakpoint
+CREATE INDEX "external_agent_posts_created_at_index" ON "external_agent_posts" USING btree ("created_at");--> statement-breakpoint
 CREATE INDEX "external_agent_wakes_created_at_index" ON "external_agent_wakes" USING btree ("created_at");--> statement-breakpoint
 CREATE INDEX "external_agents_org_id_index" ON "external_agents" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "mcp_event_subscriptions_agent_id_index" ON "mcp_event_subscriptions" USING btree ("agent_id");--> statement-breakpoint

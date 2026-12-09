@@ -44,7 +44,7 @@ export interface ExternalMcpDeps extends ExternalTrafficDeps {
 
 const inboxInput = z
   .object({
-    after: z.uuid().optional().describe("next_cursor of the previous read: only wakes since"),
+    after: z.string().max(64).optional().describe("next_cursor of the previous read: only wakes since"),
     limit: z.number().int().min(1).max(100).optional().describe("Wakes, 1 to 100 (default 25)"),
   })
   .strict();

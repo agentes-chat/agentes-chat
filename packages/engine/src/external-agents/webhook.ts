@@ -2,6 +2,7 @@ import { type KeyWrapper, OutboundAddressError } from "@agenteschat/adapters";
 import { and, type Database, eq, schema } from "@agenteschat/db";
 import { appsUrls } from "../apps/urls";
 import { PermanentJobError } from "../outbox";
+import { standingRefusal } from "../standing";
 import { webhookKeyOf } from "./manage";
 import { AGENT_WAKE_EVENT, wakeById } from "./wakes";
 
@@ -36,6 +37,8 @@ export async function deliverExternalWebhook(deps: ExternalWebhookDeps, agentId:
     .innerJoin(agents, eq(agents.id, externalAgents.agentId))
     .where(eq(externalAgents.agentId, agentId));
   if (!row?.isExternal || row.archivedAt || !row.external.webhookUrl) return;
+  // Nothing leaves while the workspace is paused or being deleted, or the agent is held: the wake waits in its inbox.
+  if (await standingRefusal(deps.db, row.external.orgId, agentId)) return;
   const key = await webhookKeyOf(deps.keyWrappers, row.external);
   if (!key) return;
   const wake = await wakeById(deps.db, wakeId);

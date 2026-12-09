@@ -95,6 +95,24 @@ export async function grantAgentPrincipal(
   grant: { id: string; orgId: string; userId: string; agentId: string | null },
   scopes: readonly string[],
 ): Promise<ExternalAgentPrincipal | null> {
+  const agent = await grantAgent(db, grant);
+  if (!agent) return null;
+  return principalOf(db, agent, {
+    principal: `grant:${grant.id}`,
+    grantId: grant.id,
+    scopes: (["read", "write"] as const).filter((s) => scopes.includes(s)),
+  });
+}
+
+/**
+ * The external agent a connection made as it still acts as: the agent is still an external agent here, and the person
+ * who connected it is still a member who manages it. Null otherwise: `/mcp` answers 401, and its event deliveries stop
+ * (`deliverWakeEvent` checks this before every one).
+ */
+export async function grantAgent(
+  db: Database,
+  grant: { orgId: string; userId: string; agentId: string | null },
+): Promise<typeof agents.$inferSelect | null> {
   if (!grant.agentId) return null;
   const [agent] = await db
     .select()
@@ -103,9 +121,5 @@ export async function grantAgentPrincipal(
   if (!usable(agent)) return null;
   const membership = await getMembership(db, grant.userId, grant.orgId);
   if (!membership || !managesAgent(agent, grant.userId, membership)) return null;
-  return principalOf(db, agent, {
-    principal: `grant:${grant.id}`,
-    grantId: grant.id,
-    scopes: (["read", "write"] as const).filter((s) => scopes.includes(s)),
-  });
+  return agent;
 }

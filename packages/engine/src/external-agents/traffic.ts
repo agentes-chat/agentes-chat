@@ -1,7 +1,7 @@
 import type { PubSub, RateLimiter } from "@agenteschat/adapters";
 import { retryInSeconds } from "@agenteschat/adapters";
 import { and, asc, type Database, desc, eq, gt, inArray, isNull, lt, ne, schema, sql } from "@agenteschat/db";
-import { ForbiddenError, NotFoundError, TooManyError, ValidationError } from "../errors";
+import { ConflictError, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "../errors";
 import { publishMessageCreated } from "../events";
 import { appAuthorOf } from "../integrations/author";
 import { wakeForRuns } from "../machine-wake";
@@ -9,7 +9,7 @@ import { insertMessageWithRuns, messageView } from "../messages";
 import { standingRefusal } from "../standing";
 import type { ExternalAgentPrincipal } from "./principal";
 
-const { agents, channelMembers, channels, externalAgentWakes, messages, users } = schema;
+const { agents, channelMembers, channels, externalAgentPosts, externalAgentWakes, messages, users } = schema;
 
 /** What an external agent posts and how often (ADR 0281), on top of `/mcp`'s own limits. */
 export const EXTERNAL_RATE = {
@@ -295,41 +295,59 @@ export async function postAsExternalAgent(
   if (!channelId) throw new ValidationError("Name the conversation or the message you answer", "external_agent.where");
   await memberChannel(deps.db, p, channelId);
   const key = input.idempotencyKey?.trim().slice(0, 64) || null;
+  // Asked again with a key already used: its message, without spending a post.
   if (key) {
-    const [already] = await deps.db
-      .select()
-      .from(messages)
-      .where(
-        and(
-          eq(messages.orgId, p.orgId),
-          eq(messages.channelId, channelId),
-          eq(messages.authorAgentId, p.agentId),
-          gt(messages.createdAt, new Date(Date.now() - IDEMPOTENCY_MS)),
-          sql`${messages.meta} -> 'external' ->> 'key' = ${key}::text`,
-        ),
-      )
-      .limit(1);
+    const already = await postedWith(deps.db, p, key);
     if (already) return { message: (await toRead(deps.db, p, [already]))[0] as AgentReadMessage, duplicate: true };
   }
   await consumePost(deps.rateLimiter, p.agentId);
-  const { message, runs } = await insertMessageWithRuns(
-    deps.db,
-    {
-      orgId: p.orgId,
-      channelId,
-      threadId,
-      author: {
-        type: "agent",
-        agentId: p.agentId,
-        runId: null,
-        hop: wake?.hop ?? 1,
-        stretchId: wake?.stretchId ?? null,
+  const conversationId = channelId;
+  const posted = await deps.db.transaction(async (tx) => {
+    if (key) {
+      // The key is claimed with the message, in one transaction: a call racing this one waits on the claim and, once
+      // this commits, finds it taken and answers with this message. A claim past a day is taken again.
+      const [claimed] = await tx
+        .insert(externalAgentPosts)
+        .values({ orgId: p.orgId, agentId: p.agentId, key })
+        .onConflictDoUpdate({
+          target: [externalAgentPosts.agentId, externalAgentPosts.key],
+          set: { messageId: null, createdAt: sql`now()` },
+          where: lt(externalAgentPosts.createdAt, new Date(Date.now() - IDEMPOTENCY_MS)),
+        })
+        .returning({ key: externalAgentPosts.key });
+      if (!claimed) return null;
+    }
+    const out = await insertMessageWithRuns(
+      tx,
+      {
+        orgId: p.orgId,
+        channelId: conversationId,
+        threadId,
+        author: {
+          type: "agent",
+          agentId: p.agentId,
+          runId: null,
+          hop: wake?.hop ?? 1,
+          stretchId: wake?.stretchId ?? null,
+        },
+        body: text,
+        meta: { external: { ...(key ? { key } : {}) } },
       },
-      body: text,
-      meta: { external: { ...(key ? { key } : {}) } },
-    },
-    { startRuns: true },
-  );
+      { startRuns: true },
+    );
+    if (key)
+      await tx
+        .update(externalAgentPosts)
+        .set({ messageId: out.message.id })
+        .where(and(eq(externalAgentPosts.agentId, p.agentId), eq(externalAgentPosts.key, key)));
+    return out;
+  });
+  if (!posted) {
+    const winner = key ? await postedWith(deps.db, p, key) : null;
+    if (!winner) throw new ConflictError("This idempotency_key is being used", "external_agent.idempotency");
+    return { message: (await toRead(deps.db, p, [winner]))[0] as AgentReadMessage, duplicate: true };
+  }
+  const { message, runs } = posted;
   void wakeForRuns(
     deps.db,
     p.orgId,
@@ -338,6 +356,27 @@ export async function postAsExternalAgent(
   await publishMessageCreated(deps.pubsub, messageView(message));
   deps.wakeWorkers?.();
   return { message: (await toRead(deps.db, p, [message]))[0] as AgentReadMessage, duplicate: false };
+}
+
+/** The message this key posted within the last day, or null. */
+async function postedWith(db: Database, p: ExternalAgentPrincipal, key: string) {
+  const [claim] = await db
+    .select({ messageId: externalAgentPosts.messageId })
+    .from(externalAgentPosts)
+    .where(
+      and(
+        eq(externalAgentPosts.orgId, p.orgId),
+        eq(externalAgentPosts.agentId, p.agentId),
+        eq(externalAgentPosts.key, key),
+        gt(externalAgentPosts.createdAt, new Date(Date.now() - IDEMPOTENCY_MS)),
+      ),
+    );
+  if (!claim?.messageId) return null;
+  const [message] = await db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.orgId, p.orgId), eq(messages.id, claim.messageId)));
+  return message ?? null;
 }
 
 /** Messages it wrote lately (for `get_identity`'s "last posted"). */

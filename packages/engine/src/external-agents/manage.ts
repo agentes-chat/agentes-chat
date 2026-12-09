@@ -1,6 +1,7 @@
 import type { KeyWrapper, PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, eq, gt, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { type Agent, agentView, createAgent, NEW_AGENT_DEFAULTS } from "../agents";
+import { revokeAppGrants } from "../apps/revoke";
 import { randomBase62 } from "../apps/urls";
 import { managesAgent } from "../audience";
 import { recordAudit } from "../audit";
@@ -62,25 +63,37 @@ export interface ExternalAgentView {
 type Row = typeof externalAgents.$inferSelect;
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
-const aadFor = (orgId: string, agentId: string) => `external-agent-webhook|${orgId}|${agentId}`;
+/**
+ * The webhook key's associated data names the origin it was given for: a key opens only for the address it was pasted
+ * with, so a new origin can never be sent the old key (`updateExternalWebhook` asks for a new one).
+ */
+const aadFor = (orgId: string, agentId: string, url: string) =>
+  `external-agent-webhook|${orgId}|${agentId}|${originOf(url)}`;
+const originOf = (url: string) => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return "";
+  }
+};
 const newToken = () => `${EXTERNAL_TOKEN_PREFIX}${randomBase62(43)}`;
 const HIDDEN = /[\p{Cc}\p{Cf}\s]/gu;
 
-/** The outgoing webhook's bearer key, opened; null without one. */
+/** The outgoing webhook's bearer key, opened for its address's origin; null without one. */
 export async function webhookKeyOf(keyWrappers: KeyWrapper[], row: Row): Promise<string | null> {
-  if (!row.webhookKeyCiphertext || !row.webhookWrappedDataKey || !row.webhookKekId) return null;
+  if (!row.webhookUrl || !row.webhookKeyCiphertext || !row.webhookWrappedDataKey || !row.webhookKekId) return null;
   const s: SealedSecret = {
     ciphertext: row.webhookKeyCiphertext,
     wrappedDataKey: row.webhookWrappedDataKey,
     kekId: row.webhookKekId,
   };
-  return openSecret(keyWrappers, s, aadFor(row.orgId, row.agentId));
+  return openSecret(keyWrappers, s, aadFor(row.orgId, row.agentId, row.webhookUrl));
 }
 
-async function sealedKey(deps: ExternalDeps, orgId: string, agentId: string, key: string) {
+async function sealedKey(deps: ExternalDeps, orgId: string, agentId: string, url: string, key: string) {
   const wrapper = deps.keyWrappers[0];
   if (!wrapper) throw new Error("no key wrapper");
-  const s = await sealSecret(wrapper, key, aadFor(orgId, agentId));
+  const s = await sealSecret(wrapper, key, aadFor(orgId, agentId, url));
   return {
     webhookKeyCiphertext: s.ciphertext,
     webhookWrappedDataKey: s.wrappedDataKey,
@@ -261,7 +274,7 @@ export async function createExternalAgent(
       tokenHint: token.slice(-4),
       tokenCreatedAt: new Date(),
       webhookUrl: webhook.url ?? null,
-      ...(webhook.url && webhook.key ? await sealedKey(deps, orgId, agent.id, webhook.key) : {}),
+      ...(webhook.url && webhook.key ? await sealedKey(deps, orgId, agent.id, webhook.url, webhook.key) : {}),
       createdByUserId: actorId,
     });
     await audit(tx, orgId, actorId, "external_agent.created", agent.id, {
@@ -274,8 +287,9 @@ export async function createExternalAgent(
 }
 
 /**
- * Sets or clears its outgoing webhook. A new address keeps the key it has unless a new one comes; clearing the address
- * drops the key. A key alone replaces the one kept.
+ * Sets or clears its outgoing webhook. A new address on the same origin keeps the key it has unless a new one comes; a
+ * new origin needs a new key (the kept one is never sent anywhere else). Clearing the address drops the key. A key
+ * alone replaces the one kept.
  */
 export async function updateExternalWebhook(
   deps: ExternalDeps,
@@ -290,6 +304,8 @@ export async function updateExternalWebhook(
   const url = webhook.url === undefined ? row.webhookUrl : webhook.url;
   if (url && !webhook.key && !row.webhookKeyCiphertext)
     throw new ValidationError("A webhook needs its key", "external_agent.webhook_key_required");
+  if (url && !webhook.key && row.webhookUrl && originOf(url) !== originOf(row.webhookUrl))
+    throw new ValidationError("A new address needs its key again", "external_agent.webhook_key_required");
   const clearing = url === null;
   await deps.db.transaction(async (tx) => {
     await tx
@@ -305,8 +321,8 @@ export async function updateExternalWebhook(
               webhookLastAt: null,
               webhookLastError: null,
             }
-          : webhook.key
-            ? await sealedKey(deps, orgId, agentId, webhook.key)
+          : webhook.key && url
+            ? await sealedKey(deps, orgId, agentId, url, webhook.key)
             : {}),
         ...(url !== row.webhookUrl ? { webhookLastAt: null, webhookLastError: null } : {}),
         updatedAt: new Date(),
@@ -372,19 +388,27 @@ export async function disconnectExternalConnection(
 ) {
   await requireChangePermission(deps.db, actorId, orgId, "manage_agents");
   await managed(deps.db, actorId, orgId, agentId);
+  const [grant] = await deps.db
+    .select({ name: appGrants.displayName })
+    .from(appGrants)
+    .where(
+      and(
+        eq(appGrants.orgId, orgId),
+        eq(appGrants.id, grantId),
+        eq(appGrants.agentId, agentId),
+        isNull(appGrants.revokedAt),
+      ),
+    );
+  if (!grant) throw new NotFoundError("Connection not found", "external_agent.connection_not_found");
   await deps.db.transaction(async (tx) => {
-    const [gone] = await tx
-      .update(appGrants)
-      .set({ revokedAt: new Date(), revokedBy: actorId })
-      .where(and(eq(appGrants.id, grantId), eq(appGrants.agentId, agentId), isNull(appGrants.revokedAt)))
-      .returning({ id: appGrants.id, name: appGrants.displayName });
-    if (!gone) throw new NotFoundError("Connection not found", "external_agent.connection_not_found");
-    await tx
-      .update(schema.appTokens)
-      .set({ revokedAt: new Date() })
-      .where(and(eq(schema.appTokens.grantId, grantId), isNull(schema.appTokens.revokedAt)));
-    await tx.delete(mcpEventSubscriptions).where(eq(mcpEventSubscriptions.grantId, grantId));
-    await audit(tx, orgId, actorId, "external_agent.disconnected", agentId, { app: gone.name });
+    // The one way a grant ends: its tokens and its event subscriptions go with it.
+    const gone = await revokeAppGrants(
+      tx,
+      and(eq(appGrants.orgId, orgId), eq(appGrants.id, grantId), eq(appGrants.agentId, agentId)),
+      { type: "person", id: actorId },
+    );
+    if (gone === 0) throw new NotFoundError("Connection not found", "external_agent.connection_not_found");
+    await audit(tx, orgId, actorId, "external_agent.disconnected", agentId, { app: grant.name });
   });
   return getExternalAgent(deps.db, actorId, orgId, agentId);
 }

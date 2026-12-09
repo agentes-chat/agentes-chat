@@ -1,5 +1,5 @@
 {
-  "id": "08468af2-4063-4db1-9f1c-2007946d1b1b",
+  "id": "07fcb8ab-944c-4035-9153-7314f67187e3",
   "prevId": "07f9f35e-90f4-44bd-9298-918c24b63d44",
   "version": "7",
   "dialect": "postgresql",
@@ -10552,6 +10552,101 @@
       },
       "isRLSEnabled": false
     },
+    "public.external_agent_posts": {
+      "name": "external_agent_posts",
+      "schema": "",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "agent_id": {
+          "name": "agent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "external_agent_posts_created_at_index": {
+          "name": "external_agent_posts_created_at_index",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "external_agent_posts_org_id_organizations_id_fk": {
+          "name": "external_agent_posts_org_id_organizations_id_fk",
+          "tableFrom": "external_agent_posts",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "external_agent_posts_agent_id_agents_id_fk": {
+          "name": "external_agent_posts_agent_id_agents_id_fk",
+          "tableFrom": "external_agent_posts",
+          "tableTo": "agents",
+          "columnsFrom": [
+            "agent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "external_agent_posts_agent_id_key_pk": {
+          "name": "external_agent_posts_agent_id_key_pk",
+          "columns": [
+            "agent_id",
+            "key"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.external_agent_wakes": {
       "name": "external_agent_wakes",
       "schema": "",
@@ -10611,6 +10706,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "seq": {
+          "name": "seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -10620,27 +10721,6 @@
         }
       },
       "indexes": {
-        "external_agent_wakes_agent_id_id_index": {
-          "name": "external_agent_wakes_agent_id_id_index",
-          "columns": [
-            {
-              "expression": "agent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "external_agent_wakes_created_at_index": {
           "name": "external_agent_wakes_created_at_index",
           "columns": [
@@ -10708,6 +10788,14 @@
           "columns": [
             "agent_id",
             "message_id"
+          ]
+        },
+        "external_agent_wakes_agentId_seq_unique": {
+          "name": "external_agent_wakes_agentId_seq_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "agent_id",
+            "seq"
           ]
         }
       },
@@ -10807,6 +10895,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "wake_seq": {
+          "name": "wake_seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         },
         "created_by_user_id": {
           "name": "created_by_user_id",

@@ -1,12 +1,13 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { type KeyWrapper, OutboundAddressError, type RateLimiter } from "@agenteschat/adapters";
-import { and, type Database, eq, gt, lt, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, eq, gt, lt, schema, sql } from "@agenteschat/db";
 import { openSecret, sealSecret } from "../crypto";
 import { signWebhook } from "../integrations/webhook";
 import { assertPublicHttpsUrl, type ResolveHost } from "../net-guard";
 import { PermanentJobError } from "../outbox";
+import { standingRefusal } from "../standing";
 import { canonicalJson } from "../tools/json-schema";
-import type { ExternalAgentPrincipal } from "./principal";
+import { type ExternalAgentPrincipal, grantAgent } from "./principal";
 import { AGENT_WAKE_EVENT, wakeById } from "./wakes";
 
 const { agents, appGrants, mcpEventSubscriptions } = schema;
@@ -353,7 +354,7 @@ export async function subscribeEvent(deps: EventDeps, p: ExternalAgentPrincipal,
       });
   }
   const [verifiedLately] = await deps.db
-    .select({ id: mcpEventSubscriptions.id })
+    .select({ verifiedAt: mcpEventSubscriptions.verifiedAt })
     .from(mcpEventSubscriptions)
     .where(
       and(
@@ -362,14 +363,17 @@ export async function subscribeEvent(deps: EventDeps, p: ExternalAgentPrincipal,
         gt(mcpEventSubscriptions.verifiedAt, new Date(now.getTime() - EVENT_LIMITS.verifiedForMs)),
       ),
     )
+    .orderBy(desc(mcpEventSubscriptions.verifiedAt))
     .limit(1);
   if (!verifiedLately) await verifyEndpoint(deps, target.url, id, secret);
+  // The last real challenge's time, never a refresh's: the endpoint is challenged again 24 hours after it.
+  const verifiedAt = verifiedLately?.verifiedAt ?? now;
   const sealed = await seal(deps, p.orgId, id, secret);
   const fields = {
     secretCiphertext: sealed.ciphertext,
     secretWrappedDataKey: sealed.wrappedDataKey,
     secretKekId: sealed.kekId,
-    verifiedAt: now,
+    verifiedAt,
     expiresAt,
     active: true,
     failedSince: null,
@@ -445,8 +449,9 @@ export async function unsubscribeEvent(
 
 /**
  * Delivers one wake to one subscription (job `mcp_event.deliver`): still live, active and verified, its connection not
- * revoked and its agent still external. A 2xx is delivered; `410` (the receiver doesn't want it) and `413` are final;
- * anything else, a timeout or a refused connection is tried again by the outbox. The outcome is kept on the
+ * revoked and its person still managing the agent, the workspace active and the agent not held. A 2xx is delivered;
+ * `410` (the receiver doesn't want this event) ends this delivery without counting against the subscription; `413` is
+ * final; anything else, a timeout or a refused connection is tried again by the outbox. The outcome is kept on the
  * subscription as a category; failing for an hour suspends it until the client refreshes.
  */
 export async function deliverWakeEvent(deps: EventDeps, subscriptionId: string, wakeId: string) {
@@ -459,15 +464,24 @@ export async function deliverWakeEvent(deps: EventDeps, subscriptionId: string, 
   if (!s?.external || s.archivedAt) return;
   const sub = s.sub;
   if (sub.expiresAt <= now || !sub.active || !sub.verifiedAt) return;
+  // Nothing leaves while the workspace is paused or being deleted, or the agent is held: the wake waits in its inbox.
+  if (await standingRefusal(deps.db, sub.orgId, sub.agentId)) return;
   if (sub.grantId) {
     const [grant] = await deps.db
-      .select({ revokedAt: appGrants.revokedAt })
+      .select({
+        revokedAt: appGrants.revokedAt,
+        orgId: appGrants.orgId,
+        userId: appGrants.userId,
+        agentId: appGrants.agentId,
+      })
       .from(appGrants)
       .where(eq(appGrants.id, sub.grantId));
     if (!grant || grant.revokedAt) {
       await deps.db.delete(mcpEventSubscriptions).where(eq(mcpEventSubscriptions.id, sub.id));
       return;
     }
+    // The connection acts as the agent only while the person who made it still manages it (as `/mcp` checks).
+    if (grant.agentId !== sub.agentId || !(await grantAgent(deps.db, grant))) return;
   }
   const wake = await wakeById(deps.db, wakeId);
   if (!wake || wake.agentId !== sub.agentId) return;
@@ -511,8 +525,10 @@ export async function deliverWakeEvent(deps: EventDeps, subscriptionId: string, 
     throw error;
   }
   if (status >= 200 && status < 300) return record(null);
+  // A 410 ends this one delivery (the receiver doesn't want this event) and says nothing about the endpoint's health.
+  if (status === 410) throw new PermanentJobError("callback answered 410");
   await record(statusCategory(status));
-  if (status === 410 || status === 413) throw new PermanentJobError(`callback answered ${status}`);
+  if (status === 413) throw new PermanentJobError("callback answered 413");
   throw new Error(`callback answered ${status}`);
 }
 

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   foreignKey,
@@ -7,6 +8,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -53,6 +55,11 @@ export const externalAgents = pgTable(
     lastSeenAt: timestamp({ withTimezone: true }),
     /** Its last wake. */
     lastWakeAt: timestamp({ withTimezone: true }),
+    /**
+     * The last inbox position handed out (`external_agent_wakes.seq`). Taken by `update … returning` in the wake's own
+     * transaction, so the row lock orders its wakes by commit: a reader past position n never misses one below it.
+     */
+    wakeSeq: bigint({ mode: "number" }).notNull().default(0),
     createdByUserId: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -61,8 +68,8 @@ export const externalAgents = pgTable(
 );
 
 /**
- * Its inbox: one row per message that woke it (a mention, a DM, a reply in a thread it is in), in the order they came
- * (UUIDv7 ids are the cursor). A wake carries the hop and stretch of the run that handed off to it, so what the agent
+ * Its inbox: one row per message that woke it (a mention, a DM, a reply in a thread it is in), in the order they were
+ * committed (`seq`, the cursor). A wake carries the hop and stretch of the run that handed off to it, so what the agent
  * posts in answer stays within the agents' chain limits. Kept 30 days (`pruneExternalWakes`).
  */
 export const externalAgentWakes = pgTable(
@@ -86,15 +93,39 @@ export const externalAgentWakes = pgTable(
     /** Hop of a reply to it (the waking run's), and that run's stretch (ADR 0089). */
     hop: integer().notNull().default(1),
     stretchId: uuid(),
+    /** Its place in the agent's inbox, from `external_agents.wake_seq`: increasing in commit order, maybe with gaps. */
+    seq: bigint({ mode: "number" }).notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     check("external_agent_wakes_reason", sql`${t.reason} in ('mention', 'dm', 'thread')`),
     unique().on(t.agentId, t.messageId),
-    index().on(t.agentId, t.id),
+    unique().on(t.agentId, t.seq),
     index().on(t.createdAt),
     foreignKey({ columns: [t.orgId, t.channelId], foreignColumns: [channels.orgId, channels.id] }).onDelete("cascade"),
   ],
+);
+
+/**
+ * An external agent's `idempotency_key`s (ADR 0281): claimed in the same transaction as the message it posts, so two
+ * calls with one key at once post once (the second waits for the first's commit and gets its message). A key lives a
+ * day; an older claim is taken again, and the daily prune drops them.
+ */
+export const externalAgentPosts = pgTable(
+  "external_agent_posts",
+  {
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    agentId: uuid()
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    key: text().notNull(),
+    /** The message the key posted (no foreign key: `messages` is partitioned, ADR 0009); null until it is written. */
+    messageId: uuid(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.agentId, t.key] }), index().on(t.createdAt)],
 );
 
 /**

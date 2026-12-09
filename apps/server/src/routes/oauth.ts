@@ -6,6 +6,7 @@ import {
   authenticateAppBearer,
   authenticateExternalAgent,
   authenticateIntegrationApp,
+  callbackFetch,
   consumeIntegrationCall,
   createAppsMcpHandler,
   exchangeCode,
@@ -16,7 +17,6 @@ import {
   isIntegrationBearer,
   mcpRequestHeaders,
   type OauthDeps,
-  outboundFetch,
   refreshTokens,
   registerApp,
   revokeToken,
@@ -310,10 +310,10 @@ function mcpHandler(deps: AppDeps, version: string) {
       wakeWorkers: deps.wakeWorkers,
       report: (error, context) => deps.log?.error("mcp tool failed", { ...context, error }),
       onRefused: (error) => deps.log?.warn("mcp request refused", { error }),
-      // MCP events' webhook deliveries and their verification (ADR 0281), through the address-checking fetch.
+      // MCP events' verification (ADR 0281): through the pinned fetch always, even where private endpoints are on.
       externalEvents: {
         keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
-        fetch: deps.extras?.eventsFetch ?? outboundFetch({ resolveHost: deps.extras?.resolveHost }),
+        fetch: deps.extras?.eventsFetch ?? callbackFetch({ resolveHost: deps.extras?.resolveHost }),
         rateLimiter: deps.adapters.rateLimiter,
         resolveHost: deps.extras?.resolveHost,
       },

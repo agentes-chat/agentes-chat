@@ -22,6 +22,7 @@ import {
   CodexBrain,
   type ContextDeps,
   CursorBrain,
+  callbackFetch,
   codeSessionTurnPermissions,
   composioConnectorsOf,
   connectOverHttp,
@@ -1041,11 +1042,12 @@ export function buildEngine(o: EngineOptions) {
     if (!job.orgId) return;
     await deliverToApp(integrationDelivery, job.orgId, String(job.payload.appId), String(job.payload.messageId));
   };
-  // An external agent's wakes (ADR 0281): to its MCP event subscriptions and its outgoing webhook.
+  // An external agent's wakes (ADR 0281): to its MCP event subscriptions and its outgoing webhook, through the pinned
+  // fetch always (`callbackFetch`), even where private endpoints are on.
   const externalDelivery = {
     db,
     keyWrappers,
-    fetch: o.externalFetch ?? outboundFetch({ resolveHost: o.resolveHost }),
+    fetch: o.externalFetch ?? callbackFetch({ resolveHost: o.resolveHost }),
     publicUrl: config.PUBLIC_URL,
   };
   handlers[MCP_EVENT_DELIVERY_JOB] = async (job) => {

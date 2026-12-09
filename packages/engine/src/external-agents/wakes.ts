@@ -1,5 +1,19 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, asc, type Database, type Executor, eq, gt, inArray, lt, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  asc,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  schema,
+  sql,
+} from "@agenteschat/db";
+import { ValidationError } from "../errors";
 import { publishChannelEvent } from "../events";
 import { enqueue } from "../outbox";
 import { replyThreadOf, transitionRun } from "../runs";
@@ -21,6 +35,8 @@ export const WAKE_KEEP_MS = 30 * 86_400_000;
 export const WAKE_SNIPPET_CHARS = 280;
 
 export type WakeReason = "mention" | "dm" | "thread";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A wake as the agent reads it: in its inbox, in an MCP event's `data`, in its webhook's body. */
 export interface WakeView {
@@ -62,10 +78,21 @@ export async function recordWakes(
   },
 ): Promise<string[]> {
   if (input.wakes.length === 0) return [];
+  const now = new Date();
+  // Inbox positions first: the row lock this takes holds the agent's other wakes back until this transaction commits,
+  // so positions are in commit order and a reader past one never misses a wake below it.
+  const [counter] = await tx
+    .update(externalAgents)
+    .set({ wakeSeq: sql`${externalAgents.wakeSeq} + ${input.wakes.length}`, lastWakeAt: now })
+    .where(and(eq(externalAgents.orgId, input.orgId), eq(externalAgents.agentId, input.agentId)))
+    .returning({ last: externalAgents.wakeSeq });
+  if (!counter) return [];
+  const first = counter.last - input.wakes.length + 1;
   const rows = await tx
     .insert(externalAgentWakes)
     .values(
-      input.wakes.map((w) => ({
+      input.wakes.map((w, i) => ({
+        seq: first + i,
         orgId: input.orgId,
         agentId: input.agentId,
         messageId: w.messageId,
@@ -79,7 +106,6 @@ export async function recordWakes(
     .onConflictDoNothing()
     .returning({ id: externalAgentWakes.id });
   if (rows.length === 0) return [];
-  const now = new Date();
   const subscriptions = await tx
     .select({ id: mcpEventSubscriptions.id })
     .from(mcpEventSubscriptions)
@@ -113,7 +139,6 @@ export async function recordWakes(
         maxAttempts: WAKE_DELIVERY_ATTEMPTS,
       });
   }
-  await tx.update(externalAgents).set({ lastWakeAt: now }).where(eq(externalAgents.agentId, input.agentId));
   return rows.map((r) => r.id);
 }
 
@@ -241,8 +266,39 @@ export async function wakeExternalInThread(
   return woken;
 }
 
-/** Wakes as the agent reads them, oldest first. */
+/**
+ * The conversations among these the agent may read now: a member of, not archived, in this workspace. The one access
+ * check every reader of a wake goes through (its inbox, an MCP event, its webhook), as `read_thread` checks: a wake in
+ * a conversation it has left since is never shown or sent.
+ */
+async function readableChannels(db: Executor, orgId: string, agentIds: string[], channelIds: string[]) {
+  if (agentIds.length === 0 || channelIds.length === 0) return new Set<string>();
+  const rows = await db
+    .select({ agentId: schema.channelMembers.agentId, channelId: schema.channelMembers.channelId })
+    .from(schema.channelMembers)
+    .innerJoin(channels, eq(channels.id, schema.channelMembers.channelId))
+    .where(
+      and(
+        eq(schema.channelMembers.orgId, orgId),
+        eq(channels.orgId, orgId),
+        inArray(schema.channelMembers.agentId, agentIds),
+        inArray(schema.channelMembers.channelId, channelIds),
+        isNull(channels.archivedAt),
+      ),
+    );
+  return new Set(rows.map((r) => `${r.agentId}:${r.channelId}`));
+}
+
+/** Wakes as the agent reads them, oldest first: only those in conversations it may still read. */
 export async function wakeViews(db: Executor, orgId: string, rows: (typeof externalAgentWakes.$inferSelect)[]) {
+  if (rows.length === 0) return [] as WakeView[];
+  const allowed = await readableChannels(
+    db,
+    orgId,
+    [...new Set(rows.map((r) => r.agentId))],
+    [...new Set(rows.map((r) => r.channelId))],
+  );
+  rows = rows.filter((r) => r.orgId === orgId && allowed.has(`${r.agentId}:${r.channelId}`));
   if (rows.length === 0) return [] as WakeView[];
   const ids = rows.map((r) => r.messageId);
   const found = await db
@@ -303,7 +359,11 @@ export async function wakeById(
   return view ? { orgId: row.orgId, agentId: row.agentId, view } : null;
 }
 
-/** The agent's inbox after a wake id (a cursor), oldest first; without one, its latest `limit`. */
+/**
+ * The agent's inbox after a cursor (`next_cursor`: an inbox position; a wake's id is taken too), oldest first; without
+ * one, its latest `limit`. Positions follow commit order (`recordWakes`), so paging with `next_cursor` never skips a
+ * wake committed after the read. Wakes in conversations it may no longer read are left out (`wakeViews`).
+ */
 export async function readInbox(
   db: Database,
   orgId: string,
@@ -312,24 +372,47 @@ export async function readInbox(
 ) {
   const limit = Math.min(Math.max(input.limit ?? 25, 1), 100);
   const where = and(eq(externalAgentWakes.orgId, orgId), eq(externalAgentWakes.agentId, agentId));
-  const rows = input.after
-    ? await db
-        .select()
-        .from(externalAgentWakes)
-        .where(and(where, gt(externalAgentWakes.id, input.after)))
-        .orderBy(asc(externalAgentWakes.id))
-        .limit(limit + 1)
-    : (
-        await db.select().from(externalAgentWakes).where(where).orderBy(sql`${externalAgentWakes.id} desc`).limit(limit)
-      ).reverse();
-  const hasMore = input.after ? rows.length > limit : false;
+  const after = input.after ? await positionOf(db, orgId, agentId, input.after) : null;
+  const rows =
+    after !== null
+      ? await db
+          .select()
+          .from(externalAgentWakes)
+          .where(and(where, gt(externalAgentWakes.seq, after)))
+          .orderBy(asc(externalAgentWakes.seq))
+          .limit(limit + 1)
+      : (
+          await db.select().from(externalAgentWakes).where(where).orderBy(desc(externalAgentWakes.seq)).limit(limit)
+        ).reverse();
+  const hasMore = after !== null ? rows.length > limit : false;
   const page = rows.slice(0, limit);
   const items = await wakeViews(db, orgId, page);
-  return { items, next_cursor: page.at(-1)?.id ?? input.after ?? null, has_more: hasMore };
+  const last = page.at(-1)?.seq ?? after;
+  return { items, next_cursor: last === null ? null : String(last), has_more: hasMore };
 }
 
-/** Drops wakes past `WAKE_KEEP_MS`. Returns how many. */
+/** A cursor as an inbox position: a position itself, or a wake's id (its position; 0 for one already gone). */
+async function positionOf(db: Database, orgId: string, agentId: string, cursor: string): Promise<number> {
+  if (/^\d{1,15}$/.test(cursor)) return Number(cursor);
+  if (!UUID.test(cursor)) throw new ValidationError("after must be a next_cursor from read_inbox", "cursor");
+  const [row] = await db
+    .select({ seq: externalAgentWakes.seq })
+    .from(externalAgentWakes)
+    .where(
+      and(
+        eq(externalAgentWakes.orgId, orgId),
+        eq(externalAgentWakes.agentId, agentId),
+        eq(externalAgentWakes.id, cursor),
+      ),
+    );
+  return row?.seq ?? 0;
+}
+
+/** Drops wakes past `WAKE_KEEP_MS`, and idempotency keys past their day. Returns how many wakes. */
 export async function pruneExternalWakes(db: Executor, now = new Date()): Promise<number> {
+  await db
+    .delete(schema.externalAgentPosts)
+    .where(lt(schema.externalAgentPosts.createdAt, new Date(now.getTime() - 86_400_000)));
   const gone = await db
     .delete(externalAgentWakes)
     .where(lt(externalAgentWakes.createdAt, new Date(now.getTime() - WAKE_KEEP_MS)))

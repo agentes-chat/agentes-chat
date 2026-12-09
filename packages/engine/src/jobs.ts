@@ -604,6 +604,18 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     };
   }
 
+  /**
+   * In a live mission's thread only its owner and deciders make an agent work (the router, and an external agent's
+   * thread wake, ADR 0281, included); an integration app is neither (ADR 0251). True: this message is read-only there.
+   */
+  async function readOnlyInMission(message: Message) {
+    if (!message.threadId || !(message.authorUserId || message.authorType === "app")) return false;
+    const mission = await missionOfThread(deps.db, message.orgId, message.threadId);
+    if (!mission || !["proposed", "active", "paused", "awaiting_close"].includes(mission.status)) return false;
+    const role = message.authorUserId ? await missionRole(deps.db, mission, message.authorUserId) : "none";
+    return role !== "owner" && role !== "decide";
+  }
+
   const missions: MissionDeps = {
     db: deps.db,
     pubsub: deps.pubsub,
@@ -648,15 +660,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     // time once its worktree was ready (`codeAgentSql`) or gets it when the worktree becomes ready; never the router's.
     if (where?.kind === "code") return;
     if (!routing) return routed("none", [], []);
-    // In a mission's thread only its owner and deciders make the agent work (the router included); an integration
-    // app is neither (ADR 0251).
-    if (message.threadId && (message.authorUserId || message.authorType === "app")) {
-      const mission = await missionOfThread(deps.db, message.orgId, message.threadId);
-      if (mission && ["proposed", "active", "paused", "awaiting_close"].includes(mission.status)) {
-        const role = message.authorUserId ? await missionRole(deps.db, mission, message.authorUserId) : "none";
-        if (role !== "owner" && role !== "decide") return routed("none", [], [], "mission_read_only");
-      }
-    }
+    if (await readOnlyInMission(message)) return routed("none", [], [], "mission_read_only");
     const res = await routeMessage(routing, input, released ? { ...released, forSomeoneElse: true } : {});
     // Continued: the person's next message carries the decision, and its receipt.
     if (res.skipped === "already_routed" || res.skipped === "continued") return;
@@ -711,8 +715,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       if (isMediaAfterReply(message.meta) || isMediaOnly(message)) return;
       // A routine's trigger: its background run is already started; nobody else is routed (routines.ts).
       if (message.meta.background) return;
-      // A reply in a thread an external agent takes part in wakes it (ADR 0281); the router never picks one.
-      await wakeExternalInThread(deps.db, message);
+      // A reply in a thread an external agent takes part in wakes it (ADR 0281); the router never picks one. In a
+      // mission's thread only who may make its agents work wakes it, as for every agent.
+      if (!message.meta.missionSuggestion && !(await readOnlyInMission(message)))
+        await wakeExternalInThread(deps.db, message);
       const routed = (
         strategy: "mention" | "dm" | "router" | "none",
         seenBy: string[],

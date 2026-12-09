@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { and, eq, schema } from "@agenteschat/db";
 import { authorize, mcp, pkce, registerClient, requestIdOf, token } from "./ai-apps";
 import { browser, createTestServer, joinByInvitation, ORIGIN, seedOrg, signUp, type TestServer } from "./harness";
@@ -16,7 +16,7 @@ interface Hit {
 function fakeOutside() {
   const hits: Hit[] = [];
   const state = { echo: true, status: 200 };
-  const fetch = Object.assign(
+  const fetchFake = Object.assign(
     async (input: string | URL | Request, init: RequestInit = {}) => {
       const url = String(input instanceof Request ? input.url : input);
       const headers = Object.fromEntries(new Headers(init.headers).entries());
@@ -28,8 +28,8 @@ function fakeOutside() {
       return new Response("ok", { status: state.status });
     },
     { preconnect: () => {} },
-  ) as typeof fetch;
-  return { fetch, hits, state };
+  ) as typeof globalThis.fetch;
+  return { fetch: fetchFake, hits, state };
 }
 
 let t: TestServer;
@@ -220,19 +220,25 @@ describe("wakes", () => {
     const dm = (await (await b(`/api/app/organizations/${orgId}/dms`, { json: { agentId } })).json()) as {
       channelId: string;
     };
-    await b(`/api/app/organizations/${orgId}/channels/${dm.channelId}/messages`, { json: { body: "hi there" } });
+    const hi = (await (
+      await b(`/api/app/organizations/${orgId}/channels/${dm.channelId}/messages`, { json: { body: "hi there" } })
+    ).json()) as { id: string };
     const asked = await post("@grok can you check the build?");
     await t.drain();
     const answered = await call(made.token, "reply_to_message", { message_id: asked.id, text: "Looking now." });
     expect(answered.isError).toBe(false);
-    await post("thanks, and the tests?", asked.id);
+    const thanks = await post("thanks, and the tests?", asked.id);
     await t.drain();
     const wakes = await t.db
-      .select({ reason: schema.externalAgentWakes.reason })
+      .select({ messageId: schema.externalAgentWakes.messageId, reason: schema.externalAgentWakes.reason })
       .from(schema.externalAgentWakes)
-      .where(eq(schema.externalAgentWakes.agentId, agentId))
-      .orderBy(schema.externalAgentWakes.id);
-    expect(wakes.map((w) => w.reason)).toEqual(["dm", "mention", "thread"]);
+      .where(eq(schema.externalAgentWakes.agentId, agentId));
+    // Each by its message: the DM and the channel are handed off by separate runs, in no set order.
+    const reasonOf = new Map(wakes.map((w) => [w.messageId, w.reason]));
+    expect(wakes).toHaveLength(3);
+    expect(reasonOf.get(hi.id)).toBe("dm");
+    expect(reasonOf.get(asked.id)).toBe("mention");
+    expect(reasonOf.get(thanks.id)).toBe("thread");
   });
 });
 
@@ -443,6 +449,48 @@ describe("the consent screen, as an external agent", () => {
       connections: { name: string }[];
     };
     expect(ext.connections).toHaveLength(1);
+  });
+
+  test("its codes and tokens are the agent's own: a server without external agents can't take them as the person's", async () => {
+    const { b, orgId, agentId } = await setup();
+    const { decided, clientId, verifier, redirectUri } = await connectAs(b, orgId, agentId);
+    const code = new URL(((await decided.json()) as { redirectTo: string }).redirectTo).searchParams.get("code") ?? "";
+    const { json } = await token(t, {
+      grant_type: "authorization_code",
+      code,
+      code_verifier: verifier,
+      client_id: clientId,
+      redirect_uri: redirectUri,
+    });
+    const access = String(json.access_token);
+    const refresh = String(json.refresh_token);
+    expect(code.startsWith("agxc_")).toBe(true);
+    expect(access.startsWith("agxa_")).toBe(true);
+    expect(refresh.startsWith("agxf_")).toBe(true);
+    // A rolled-back server checks the person's prefixes and looks codes and tokens up by their plain sha256: it never
+    // finds them.
+    const plain = (raw: string) => createHash("sha256").update(raw).digest("hex");
+    for (const raw of [access, refresh]) {
+      expect(raw.startsWith("aga_") || raw.startsWith("agf_") || raw.startsWith("agp_")).toBe(false);
+      const found = await t.db
+        .select()
+        .from(schema.appTokens)
+        .where(eq(schema.appTokens.tokenHash, plain(raw)));
+      expect(found).toHaveLength(0);
+    }
+    const byCode = await t.db
+      .select()
+      .from(schema.oauthAppRequests)
+      .where(eq(schema.oauthAppRequests.codeHash, plain(code)));
+    expect(byCode).toHaveLength(0);
+    // This server still takes them, as the agent; a refresh keeps the agent's prefixes.
+    expect((await call(access, "get_identity")).data.agent).toMatchObject({ id: agentId });
+    const refreshed = await token(t, { grant_type: "refresh_token", refresh_token: refresh, client_id: clientId });
+    expect(String(refreshed.json.access_token).startsWith("agxa_")).toBe(true);
+    expect(String(refreshed.json.refresh_token).startsWith("agxf_")).toBe(true);
+    // A person's prefix on an agent's token is no token at all.
+    const disguised = `aga_${access.slice("agxa_".length)}`;
+    expect((await mcp(t, disguised, { jsonrpc: "2.0", id: 1, method: "tools/list" })).status).toBe(401);
   });
 
   test("a member who doesn't manage it can't connect as it", async () => {

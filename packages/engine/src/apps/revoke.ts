@@ -2,7 +2,7 @@ import { and, type Executor, eq, inArray, isNull, type SQL, schema } from "@agen
 import { recordAudit } from "../audit";
 import { unlinkAllFor } from "../surfaces/links";
 
-const { appGrants, appTokens } = schema;
+const { appGrants, appTokens, mcpEventSubscriptions } = schema;
 
 /** Who ended a connection: a person in Settings, or the server (`reason` says why). */
 export type RevokedBy = { type: "person"; id: string } | { type: "system"; reason: string };
@@ -18,10 +18,10 @@ export async function revokeAppGrants(tx: Executor, where: SQL | undefined, by: 
     .where(and(where, isNull(appGrants.revokedAt)))
     .returning();
   if (revoked.length === 0) return 0;
-  await revokeGrantTokens(
-    tx,
-    revoked.map((g) => g.id),
-  );
+  const ids = revoked.map((g) => g.id);
+  await revokeGrantTokens(tx, ids);
+  // A connection made as an external agent (ADR 0281): its MCP event subscriptions end with it, in this transaction.
+  await tx.delete(mcpEventSubscriptions).where(inArray(mcpEventSubscriptions.grantId, ids));
   for (const grant of revoked) {
     await recordAudit(tx, {
       orgId: grant.orgId,
