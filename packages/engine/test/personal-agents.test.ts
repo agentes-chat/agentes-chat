@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { orgTopic, userTopic } from "@agenteschat/adapters";
 import { and, eq, schema, sql } from "@agenteschat/db";
 import { runMigration } from "@agenteschat/db/testing";
-import { customModelId } from "@agenteschat/providers";
+import { customModelId, ProviderError } from "@agenteschat/providers";
 import {
   activeRunsIn,
   addChannelMember,
@@ -108,6 +108,7 @@ import {
   stopChecksSettled,
   taskManager,
   taskSteps,
+  triageSnapshot,
   triesToChangePermissions,
   unarchiveAgent,
   undoMessageActions,
@@ -115,6 +116,7 @@ import {
   updateChannel,
   updateMyProfile,
   updateOrgSettings,
+  withMessageDetails,
 } from "../src";
 import { checkAsked } from "../src/context/asked";
 import { renderSteered } from "../src/live-steer";
@@ -974,6 +976,76 @@ test("the model gateway enforces the key policy and rereads thread confidentiali
   expect(f.provider.calls).toHaveLength(1);
 });
 
+test("partial usage counts locally when a personal thread is sealed during the provider call", async () => {
+  f = await setup();
+  const owner = await member("owner");
+  const agent = await personal(owner.id, "Dot", "dot");
+  const root = await post(owner.id, "@dot start");
+  const [run] = await runsOf(agent.id);
+  if (!run) throw new Error("Expected a personal run");
+  await lendWorkspaceKey();
+  f.provider.stream = async () => {
+    await f.db.transaction((tx) =>
+      markThreadConfidential(tx, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        rootId: root.id,
+      }),
+    );
+    throw new ProviderError("interrupted", false, 500, {
+      inputTokens: null,
+      outputTokens: null,
+      outputChars: 4,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+    });
+  };
+  let counted = 0;
+  f.provider.countTokens = async () => {
+    counted++;
+    return 12;
+  };
+  await expect(
+    f.gateway.complete({
+      orgId: f.org.id,
+      runId: run.id,
+      kind: "summary",
+      model: MODEL.model,
+      maxTokens: 30,
+      system: "",
+      messages: [{ role: "user", content: "Private words" }],
+    }),
+  ).rejects.toThrow("interrupted");
+  expect(counted).toBe(0);
+});
+
+test("catch-up snapshots include shared replies and exclude private personal cards", async () => {
+  f = await setup();
+  const owner = await member("owner");
+  const agent = await personal(owner.id, "Dot", "dot");
+  const trigger = await post(owner.id, "@dev start");
+  const [run] = await runsOf(f.agent.id);
+  if (!run) throw new Error("Expected a workspace run");
+  const author = { type: "agent", agentId: agent.id, hop: 1, runId: null, stretchId: null } as const;
+  const at = new Date(trigger.createdAt);
+  const common = {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    threadId: trigger.id,
+    author,
+    createdAt: new Date(at.getTime() + 1000),
+  };
+  const reply = await insertMessage(f.db, { ...common, body: "Visible reply" });
+  const card = await insertMessage(f.db, {
+    ...common,
+    body: "Private card",
+    meta: { approvalId: crypto.randomUUID() },
+  });
+  const snapshot = await triageSnapshot(f.db, run, { createdAt: at }, f.agent.name, at.getTime());
+  expect(snapshot.posts.map((p) => p.id)).toContain(reply.id);
+  expect(snapshot.posts.map((p) => p.id)).not.toContain(card.id);
+});
+
 test("run history filters before paging and only the personal owner can open the trace", async () => {
   f = await setup();
   const owner = await member("member-owner");
@@ -1170,6 +1242,40 @@ test("personal actions stay out of the team ledger, duplicate checks and legacy 
   expect(await f.db.select().from(schema.teamActions)).toEqual([]);
   const [legacy] = await f.db.insert(schema.teamActions).values(action).returning();
   if (!legacy) throw new Error("Expected legacy action");
+  const [check] = await f.db
+    .insert(schema.teamActionChecks)
+    .values({
+      orgId: ctx.orgId,
+      agentId: f.agent.id,
+      runId: crypto.randomUUID(),
+      tool: "same-target",
+      targets: action.targets,
+      matches: [
+        {
+          actionId: legacy.id,
+          agentId: null,
+          channelId: null,
+          summary: null,
+          at: new Date().toISOString(),
+          targets: action.targets,
+        },
+      ],
+    })
+    .returning();
+  if (!check) throw new Error("Expected a legacy check");
+  const previous = await insertMessage(f.db, {
+    orgId: ctx.orgId,
+    channelId: ctx.channelId,
+    author: { type: "agent", agentId: f.agent.id, hop: 1, runId: null, stretchId: null },
+    body: "Here is my reply",
+    meta: { teamChecks: [{ id: check.id, targets: action.targets }] },
+  });
+  await f.db
+    .update(schema.teamActionChecks)
+    .set({ messageId: previous.id })
+    .where(eq(schema.teamActionChecks.id, check.id));
+  const [visible] = await withMessageDetails(f.db, ctx.orgId, [previous], f.owner.id);
+  expect(visible?.meta.teamChecks).toBeUndefined();
   const index = await f.context.search.forOrg(ctx.orgId);
   await index.upsert([
     {
