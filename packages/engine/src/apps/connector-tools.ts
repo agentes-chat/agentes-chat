@@ -23,6 +23,7 @@ import {
   listCustomServers,
   refreshCustomServer,
   saveCustomTools,
+  type ToolDecisionInput,
 } from "../connectors/custom";
 import { connectorListing } from "../connectors/listing";
 import { ownOAuthClient, removeOwnOAuthClient, setOwnOAuthClient } from "../connectors/own-client";
@@ -104,7 +105,15 @@ const KEYED = new Set<string>([
   "integration_secret",
 ]);
 /** Actions the app asks to confirm in a dialog. */
-const CONFIRMED = new Set<string>(["disconnect", "mailbox_disconnect", "profile_delete", "integration_delete"]);
+const CONFIRMED = new Set<string>([
+  "disconnect",
+  "mailbox_disconnect",
+  "profile_delete",
+  "integration_token",
+  "integration_secret",
+  "integration_revoke_token",
+  "integration_delete",
+]);
 const MAIL_ACTIONS = z.enum(["search", "read", "folders", "draft", "organize", "send", "reply", "forward", "delete"]);
 
 /** A shown-once secret, for the audit and a repeat: gone, with where a new one comes from. */
@@ -231,7 +240,7 @@ export function registerConnectorTools(deps: AppsToolDeps, p: AppPrincipal, tool
       scope: "manage",
       title: "Connect apps and MCP servers",
       description:
-        "Connections as Settings makes them. api_key: connector, api_key; custom_mcp: url; preset: preset; oauth_start: connector; mailbox_start: provider (these three give open_url for the person); refresh: server_id; rename, move_to_team, disconnect: connection_id; oauth_client_set: url, client_id; oauth_client_remove: issuer; mailbox_imap: preset, address, password; mailbox_*: account_id; profile_create: machine_id, name; profile_*: profile_id; profile_request: agent; integration_create: name; integration_*: app_id. agents gives a new connection to them too. Secrets sent are write-only; a token made here is shown once. disconnect, mailbox_disconnect and *_delete need confirm: true.",
+        "Connections as Settings makes them. api_key: connector, api_key; custom_mcp: url; preset: preset; oauth_start: connector; mailbox_start: provider (these three give open_url for the person); refresh: server_id; rename, move_to_team, disconnect: connection_id; oauth_client_set: url, client_id; oauth_client_remove: issuer; mailbox_imap: preset, address, password; mailbox_*: account_id; profile_create: machine_id, name; profile_*: profile_id; profile_request: agent; integration_create: name; integration_*: app_id. agents gives a new connection to them too. Secrets sent are write-only; a token made here is shown once. disconnect, mailbox_disconnect, integration_token, integration_secret, integration_revoke_token and *_delete need confirm: true.",
       input: z
         .object({
           action: z.enum(CONNECT),
@@ -285,7 +294,7 @@ export function registerConnectorTools(deps: AppsToolDeps, p: AppPrincipal, tool
       const a = args.action;
       if (KEYED.has(a) && !args.idempotency_key) throw new ValidationError(`${a} needs idempotency_key.`);
       if (CONFIRMED.has(a) && args.confirm !== true)
-        throw new ValidationError(`${a} needs confirm: true. Agents lose what it gave them.`);
+        throw new ValidationError(`${a} needs confirm: true. What uses it now stops working.`);
       const x = area();
       const custom = { ...x.custom, atLoopback: false };
       /** A server's words with what was sent in taken out: they may quote a header back. */
@@ -578,10 +587,11 @@ export function registerConnectorTools(deps: AppsToolDeps, p: AppPrincipal, tool
         const saved = await saveCustomTools(x.custom, p.userId, p.orgId, args.server_id, {
           label: args.name ?? server.label,
           useInstructions: args.use_server_instructions,
-          tools: server.tools.flatMap((t) => {
+          tools: server.tools.flatMap((t): ToolDecisionInput[] => {
             const g = given.get(t.name);
-            if (g) return [{ name: t.name, access: g.class, label: g.label ?? t.name, confirmed: true }];
-            return t.access ? [{ name: t.name, access: t.access, label: t.name }] : [];
+            if (g) return [{ name: t.name, access: g.class, label: g.label ?? t.label, confirmed: true }];
+            // The rest stay as they are: their names, and a suggestion nobody confirmed still waits for review.
+            return t.access ? [{ name: t.name, access: t.access, label: t.label, confirmed: false }] : [];
           }),
         });
         return { id: args.server_id, out: { tools: saved.tools.map((t) => ({ name: t.name, class: t.access })) } };

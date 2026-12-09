@@ -282,6 +282,20 @@ describe("connectors", () => {
       name: "search_tickets",
       class: "read",
     });
+    // Classing one tool leaves the others as they were: their names and whether anyone confirmed them.
+    const others = async () =>
+      (await t.db.select().from(schema.customTools))
+        .filter((x) => x.name === "search_tickets")
+        .map((x) => ({ label: x.label, confirmedAt: x.confirmedAt }));
+    const before = await others();
+    expect(before[0]?.label).not.toBe("search_tickets");
+    const one = await call("connector_tools", {
+      server_id: serverId,
+      action: "set",
+      tools: [{ name: "delete_ticket", class: "off" }],
+    });
+    expect(one.isError).toBeFalsy();
+    expect(await others()).toEqual(before);
   });
 
   test("a create without its idempotency key is refused; disconnect needs confirm", async () => {
@@ -325,6 +339,11 @@ describe("connectors", () => {
     expect(first.shown_once).toBe(true);
     const again = data(await call("connect", args));
     expect(again).toMatchObject({ token: null, repeated: true, regenerate: "integration_token" });
+    // A new token stops the one in use: the app asks first, and so does this.
+    const app = (first as unknown as { app: { id: string } }).app.id;
+    const unasked = await call("connect", { action: "integration_token", app_id: app, idempotency_key: "rot-1" });
+    expect(unasked.isError).toBe(true);
+    expect(text(unasked)).toContain("confirm");
     const audit = await t.db.select().from(schema.auditLog);
     expect(JSON.stringify(audit)).not.toContain(first.token);
   });

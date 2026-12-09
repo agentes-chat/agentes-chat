@@ -27,7 +27,7 @@ import {
 } from "../agents";
 import { AGENT_LOOK, setAgentAppearance } from "../appearance";
 import { listApprovalRules } from "../approval-rules";
-import { agentRights, editorsOf, hidesAgentPage, seesAgentDetails } from "../audience";
+import { agentRights, audienceMailLoss, editorsOf, hidesAgentPage, seesAgentDetails } from "../audience";
 import { recordAudit } from "../audit";
 import { autonomySettings } from "../autonomy-settings";
 import { BRAIN_KINDS, getAgentBrain, setAgentBrain } from "../brain-settings";
@@ -427,7 +427,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       scope: "manage",
       title: "Change an agent's settings",
       description:
-        "Changes an agent's settings as its page does; what is left out stays. Each part needs its card's permission, and one refused saves none.",
+        "Changes an agent's settings as its page does; what is left out stays. Each part needs its card's permission, and one refused saves none. An audience that takes away others' mailboxes needs confirm: true.",
       input: z
         .object({
           agent: AGENT_REF,
@@ -455,6 +455,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
           brain: z.enum(BRAIN_KINDS as [string, ...string[]]).optional(),
           brain_account: ID.nullable().optional(),
           brain_scope: z.enum(["mine", "workspace"]).optional(),
+          confirm: z.boolean().optional(),
         })
         .strict(),
       readOnly: false,
@@ -494,6 +495,12 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
         ...(brain ? ["brain"] : []),
       ];
       if (changed.length === 0) throw new ValidationError("Nothing to change: give one of the agent's settings.");
+      // Letting more people talk to it takes away mailboxes others gave it: the app asks first, and so does this.
+      const lost = audience ? await audienceMailLoss(deps.db, p.userId, p.orgId, agent.id, audience) : [];
+      if (lost.length > 0 && args.confirm !== true)
+        throw new ValidationError(
+          `This audience takes away mailboxes others gave ${agent.name}: ${lost.map((m) => m.address).join(", ")}. update_agent needs confirm: true.`,
+        );
       await w.allow();
       // Every part in one transaction, its own card's check each: one refused undoes the ones before it.
       const updated = await deps.db.transaction(async (raw) => {
@@ -503,7 +510,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
         if (Object.keys(fields).length || look || audience || editors)
           out = await editAgent({ db, pubsub: deps.pubsub }, p.userId, p.orgId, agent.id, {
             ...(Object.keys(fields).length > 0 ? { fields } : {}),
-            ...(audience ? { audience } : {}),
+            ...(audience ? { audience, mailLossSeen: lost.map((m) => m.accountId) } : {}),
             ...(editors ? { editors } : {}),
             ...(look
               ? {
