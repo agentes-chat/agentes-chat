@@ -10,7 +10,7 @@ test("the '+' in a circle beside the capsule, the quiet buttons inside it on the
   // The "+" beside the field in its row, a circle on the capsule's own surface.
   const row = composer.slice(composer.indexOf("<View style={styles.row}>"), composer.indexOf("styles.field,"));
   expect(row).toContain(
-    '{onPlus ? <PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} glass={glass} /> : null}',
+    '<PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} glass={glass} anchor={plusAnchor} />',
   );
   const field = composer.slice(
     composer.indexOf("styles.field,"),
