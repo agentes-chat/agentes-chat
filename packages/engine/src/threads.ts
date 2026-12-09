@@ -1293,7 +1293,8 @@ async function queryThreads(
         left join replies r on r.root_id = root.id
         left join ${threads} t on t.org_id = ${orgId}::uuid and t.root_message_id = root.id
         left join ${schema.missions} mi on mi.org_id = ${orgId}::uuid and mi.thread_root_id = root.id
-        where root.thread_id is null and root.deleted_at is null
+        where root.thread_id is null
+          and (root.deleted_at is null or root.meta->'messageDeleted' = 'true'::jsonb)
       )
       select l.*, l.needs_you_since is not null as needs_you, ${threadWorkRunsSql(orgId)} as work_runs,
         to_char(l.last_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at,
@@ -1680,7 +1681,7 @@ export async function countWaitingThreads(db: Database, userId: string, orgId: s
       )
       select count(*)::int as n from (select w.root_id from waiting w
         join ${messages} root on root.id = w.root_id and root.org_id = ${orgId}::uuid and root.thread_id is null
-          and root.deleted_at is null
+          and (root.deleted_at is null or root.meta->'messageDeleted' = 'true'::jsonb)
         join visible v on v.id = root.channel_id
         left join ${threads} t on t.org_id = ${orgId}::uuid and t.root_message_id = root.id
         where coalesce(t.state, 'open') <> 'archived'

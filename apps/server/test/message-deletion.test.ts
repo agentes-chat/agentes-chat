@@ -50,6 +50,10 @@ test("only readers with deletion rights can delete, leaving one audit record and
   const details = await member(`${base}/threads/${root.id}`);
   expect(details.status).toBe(200);
   expect(await details.json()).toMatchObject({ id: root.id, rootText: "", replyCount: 1 });
+  const threads = await (await member(`${base}/channels/${channelId}/threads`)).json();
+  expect(threads).toMatchObject({
+    threads: expect.arrayContaining([expect.objectContaining({ id: root.id, rootText: "", replyCount: 1 })]),
+  });
   const hidden = await post(member, { body: "legacy hidden row" });
   await t.db.update(schema.messages).set({ deletedAt: new Date() }).where(eq(schema.messages.id, hidden.id));
   const timeline = (await (await member(`${base}/channels/${channelId}/messages`)).json()) as {
