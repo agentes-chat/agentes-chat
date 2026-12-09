@@ -29,6 +29,7 @@ import { formatShortDate, formatUsd, relativeTime } from "@agenteschat/client/li
 import { can } from "@agenteschat/client/lib/permissions";
 import { settingsSectionNameKey, settingsSectionTextKey } from "@agenteschat/client/lib/personal-view";
 import {
+  canBeWorkspaceDefault,
   keyCopiesLine,
   keyLooksValid,
   keyName,
@@ -833,7 +834,7 @@ function KeysGroup() {
                     </Button>
                   ) : isDefault ? (
                     <Chip icon="check">{t("settings.default")}</Chip>
-                  ) : (
+                  ) : canBeWorkspaceDefault(c.provider) ? (
                     <Button
                       variant="link"
                       disabled={updateSettings.isPending}
@@ -842,7 +843,7 @@ function KeysGroup() {
                     >
                       {t("settings.makeDefault")}
                     </Button>
-                  )}
+                  ) : null}
                   <MoreMenu label={t("settings.keyMore", { label: c.label })}>
                     {!hold && (
                       <MenuItem icon="key" onSelect={() => setDialog({ type: "rotate", cred: c })}>
