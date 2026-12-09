@@ -49,7 +49,7 @@ import {
 import { onSessionRepo, personAccountOfRun } from "./person-account";
 import { gitAccess } from "./proxy";
 import { orgRepositories } from "./repo-listing";
-import { agentRepositoryList } from "./repos";
+import { agentBranchNamespace, agentRepositoryList } from "./repos";
 import { signatureLine, signedBody } from "./signature";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -354,8 +354,9 @@ export function createGitToolSource(deps: GitToolDeps): ToolSource {
           };
         }
         const self = await getAgentCached(c.db, c.orgId, c.agentId);
-        const handle = self?.handle ?? "";
-        if ([handle, ...(self?.previousHandles ?? [])].some((h) => branch.startsWith(`agentes/${h}/`))) {
+        const handle = self ? agentBranchNamespace(self) : "";
+        const aliases = self?.scope === "workspace" ? self.previousHandles : [];
+        if ([handle, ...aliases].some((h) => branch.startsWith(`agentes/${h}/`))) {
           return { ok: false, message: `${branch} is your own branch: just push to it, nothing to ask.` };
         }
         const facts = await factsOf(c, repo, [branch]);
@@ -446,7 +447,7 @@ export function createGitToolSource(deps: GitToolDeps): ToolSource {
                       ? `${r.repo} is already at ${where}, but it couldn't be updated (${r.message ?? "unknown error"})`
                       : `${r.repo} was already at ${where}; updated it`;
                 return {
-                  content: `${what} (branch ${r.branch ?? "?"}${r.head ? ` at ${r.head}` : ""}${r.message && r.status !== "failed" ? `; ${r.message}` : ""}).\nWork there (cd ${where}); create a branch agentes/${agent.handle}/<topic> to push${host.openPullRequest ? `, then ${named("open_pull_request")}` : ""}.`,
+                  content: `${what} (branch ${r.branch ?? "?"}${r.head ? ` at ${r.head}` : ""}${r.message && r.status !== "failed" ? `; ${r.message}` : ""}).\nWork there (cd ${where}); create a branch agentes/${agentBranchNamespace(agent)}/<topic> to push${host.openPullRequest ? `, then ${named("open_pull_request")}` : ""}.`,
                   data: { repo: r.repo, dir: r.dir, machineId, status: r.status },
                 };
               }

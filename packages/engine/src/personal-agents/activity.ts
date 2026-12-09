@@ -209,7 +209,7 @@ export async function channelActivityForViewers(db: Database, orgId: string, eve
   }
   if (PRIVATE_CARD_EVENTS.has(event.type) && typeof frame.messageId === "string") {
     const message = await getMessage(db, orgId, frame.messageId);
-    if (message?.authorAgentId) direct.push(message.authorAgentId);
+    if (message?.authorAgentId && personalInternalCard(message.meta)) direct.push(message.authorAgentId);
   }
   const owners = await personalAgentOwners(db, orgId, direct);
   return (viewerId: string) => (direct.some((id) => privateAgentFor(owners, id, viewerId)) ? null : event);

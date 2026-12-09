@@ -40,7 +40,7 @@ import {
 import { hostAt } from "./hosts/reach";
 import { parseReceivePackRequest, pkt, type RefCommand, readPack, walkToOld, ZERO_OID } from "./pack";
 import { personAccountOfPush } from "./person-account";
-import { agentRepositoryList } from "./repos";
+import { agentBranchNamespace, agentRepositoryList } from "./repos";
 
 const { machines, agents, connectorConnections } = schema;
 
@@ -297,6 +297,7 @@ async function proxyGit(
       id: agents.id,
       handle: agents.handle,
       previousHandles: agents.previousHandles,
+      scope: agents.scope,
       archivedAt: agents.archivedAt,
       machineId: agents.machineId,
       builtin: agents.builtin,
@@ -451,8 +452,10 @@ async function proxyGit(
   const told = new Set<string>();
   /** Someone else's branches by ref: pushed with a grant, or named once to the agent. */
   const others = new Map<string, string>();
+  const namespace = agentBranchNamespace(agent);
+  const aliases = agent.scope === "workspace" ? agent.previousHandles : [];
   for (const cmd of request.commands) {
-    const verdict = refRule(cmd, agent.handle, agent.previousHandles, host.id);
+    const verdict = refRule(cmd, namespace, aliases, host.id);
     if ("refused" in verdict) {
       reasons.set(cmd.ref, verdict.refused);
       told.add(verdict.kind === "delete" && host.deleteBranch ? onHost(DELETE_BRANCHES_POINTER) : verdict.refused);
@@ -503,7 +506,7 @@ async function proxyGit(
               ]
             : [
                 block === "default" ? "the default branch" : "protected",
-                `${branch} is ${block === "default" ? "the default branch" : "protected"}: push to agentes/${agent.handle}/<topic> and open a ${host.request}; merging is a separate step`,
+                `${branch} is ${block === "default" ? "the default branch" : "protected"}: push to agentes/${namespace}/<topic> and open a ${host.request}; merging is a separate step`,
               ];
       reasons.set(ref, short);
       told.add(long);

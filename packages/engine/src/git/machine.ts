@@ -40,7 +40,7 @@ import {
   teamGitConnection,
 } from "./hosts";
 import { gitAccess, gitScopes } from "./proxy";
-import { agentRepositoryList, type CodeCheckout, codePrompt, repoInList } from "./repos";
+import { agentBranchNamespace, agentRepositoryList, type CodeCheckout, codePrompt, repoInList } from "./repos";
 import { runCoAuthors } from "./signature";
 
 type KnownCheckout = schema.KnownCheckout;
@@ -119,7 +119,7 @@ export async function machineGitSetup(
   scope?: AgentScope,
   /** The git host whose proxy this is for (ADR 0227): each host's connection has its own address there. */
   host: GitHostId = "github",
-): Promise<(Pick<GitSyncRequest, "proxy" | "author"> & { agent: AgentScope }) | null> {
+): Promise<(Pick<GitSyncRequest, "proxy" | "author"> & { agent: AgentScope; branchNamespace: string }) | null> {
   const connection = teamGitConnection(await activeConnections(deps.db, orgId), host);
   if (!connection) return null;
   const keys = await grantedScopeKeys(deps.db, orgId, agentId);
@@ -154,6 +154,7 @@ export async function machineGitSetup(
       ? { name: `${agent.name} (agentes.chat)`, email: bot.email }
       : { name: `${agent.name} (agentes)`, email: agentCommitEmail(deps.git.publicUrl, agent.handle) },
     agent: scope ?? { id: agent.id, handle: agent.handle, name: agent.name },
+    branchNamespace: agentBranchNamespace(agent),
   };
 }
 
@@ -716,7 +717,7 @@ export async function prepareAgentCode(deps: MachineGitDeps, turn: CodeTurn): Pr
       credit,
       fresh,
       updating,
-      handle: git.first.setup.agent.handle,
+      handle: git.first.setup.branchNamespace,
     });
   } catch {
     // Offline, slow, refused: the turn goes on in the agent's folder, as before.
