@@ -5739,8 +5739,13 @@ export const TimelineMessage = memo(function TimelineMessage({
                 />
               )}
               {feedback && <CorrectionAsk message={m} agentName={agent?.name ?? t("channel.unknownAgent")} />}
-              {(personBar || (menu.deletable && !feedback && !live)) && !(mediaAfter && readOnly) && (
+              {personBar && !(mediaAfter && readOnly) && (
                 <PersonMessageActions message={m} authorName={name} more={menu.more} />
+              )}
+              {menu.deletable && !personBar && !feedback && !live && (
+                <div className="ac-msg__actions">
+                  <MessageMoreMenu entries={menu.more} />
+                </div>
               )}
               {menu.dialog}
             </Parts>

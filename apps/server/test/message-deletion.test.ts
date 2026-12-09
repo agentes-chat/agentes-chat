@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { channelTopic } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
-import { cleanDeletedMessage, createFileArtifact, insertMessage, listMessages } from "@agenteschat/engine";
+import { cleanDeletedMessage, createFileArtifact, insertMessage, learnRun, listMessages } from "@agenteschat/engine";
 import { browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
 
 let t: TestServer;
@@ -151,4 +151,24 @@ test("a DM reader can remove their agent's delivery but an administrator outside
   });
   expect((await owner(`${base}/messages/${delivery.id}`, { method: "DELETE" })).status).toBe(403);
   expect((await member(`${base}/messages/${delivery.id}`, { method: "DELETE" })).status).toBe(200);
+});
+
+test("a deleted trigger stops queued execution and cannot be used for learning", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, channelId } = await seedOrg(owner);
+  const base = `/api/app/organizations/${orgId}`;
+  const marker = "removedrequestfixture";
+  const posted = await owner(`${base}/channels/${channelId}/messages`, { json: { body: `@dev ${marker}` } });
+  expect(posted.status).toBe(201);
+  const { id } = (await posted.json()) as { id: string };
+  const [run] = await t.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, id));
+  if (!run) throw new Error("expected a queued run for the mention");
+  expect((await owner(`${base}/messages/${id}`, { method: "DELETE" })).status).toBe(200);
+  const calls = t.provider.calls.length;
+  await t.drain();
+  const [ended] = await t.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+  expect(ended).toMatchObject({ status: "canceled", error: "message_deleted" });
+  expect((await learnRun(t.engine.context, { orgId, runId: run.id })).skipped).toBe("deleted");
+  expect(JSON.stringify(t.provider.calls.slice(calls))).not.toContain(marker);
 });
