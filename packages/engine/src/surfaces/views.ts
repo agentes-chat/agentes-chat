@@ -10,6 +10,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { getIssue } from "../issues";
 import { publicPageLink } from "../message-links";
 import { can, getMembership, requireActiveMembership, requirePermission } from "../organizations";
+import { place } from "../places";
 import { personLocale } from "../requester";
 import { isRightHand } from "../right-hand";
 import type { SecretRequestView } from "../secrets";
@@ -464,7 +465,7 @@ export async function surfaceConnectView(
   if (!surface || !reader) return null;
   if (view.kind === "connect" && view.byKey) {
     return {
-      content: `${view.app.label} connects with a key, typed in the agentes.chat app (Settings, Connectors and MCPs), never in this chat. Say so in one line.`,
+      content: `${view.app.label} connects with a key, typed in the agentes.chat app (${place("connectors")}), never in this chat. Say so in one line.`,
       isError: true,
     };
   }

@@ -127,8 +127,8 @@ describe("Android's grouped lists are Material 3's lists", () => {
       /\{summary \? \(\s*<Text variant=\{SMALL_TEXT\.variant\} numberOfLines=\{1\} style=\{\{ color: valueColor \}\}>/,
     );
     expect(grouped).toContain("{summary ? null : valueLeading || valueNote ? (");
-    expect(grouped).toContain(
-      'const valueColor = valueTone === "ok" ? c.ok : valueTone === "danger" ? c.danger : quiet;',
+    expect(grouped).toMatch(
+      /const valueColor =\s+valueTone === "ok"\s+\? c\.ok\s+: valueTone === "danger"\s+\? c\.danger\s+: valueTone === "amber"\s+\? c\.amberInk\s+: valueTone === "ink"\s+\? c\.ink2\s+: quiet;/,
     );
     // The small line and the line of facts under it: 14/20 in the secondary ink (Material's supporting text), the
     // subhead's on a plain sheet (iOS) too.

@@ -2763,7 +2763,7 @@
     "value": "abilities"
   },
   "settingsSearch.words.vault": {
-    "value": "passwords, keys, logins, secrets"
+    "value": "passwords, keys, logins, secrets, vault, cofre, senha"
   },
   "settingsSearch.words.access": {
     "value": "permissions, agents' access"
@@ -5554,18 +5554,6 @@
   "connectors.addMcp": {
     "value": "Add MCP"
   },
-  "connectors.waitLine": {
-    "value": {
-      "one": "{{count}} tool needs you",
-      "other": "{{count}} tools need you"
-    }
-  },
-  "connectors.toolsWait": {
-    "value": {
-      "one": "{{count}} needs you",
-      "other": "{{count}} need you"
-    }
-  },
   "connectors.connectedState": {
     "value": "Connected"
   },
@@ -5792,9 +5780,6 @@
   "connectors.review.stepAbout": {
     "value": "What it can do"
   },
-  "connectors.review.saving": {
-    "value": "Saving…"
-  },
   "connectors.review.saveFailed": {
     "value": "Couldn't save {{name}}'s tools. Try again."
   },
@@ -5804,8 +5789,17 @@
   "connectors.review.refreshFailed": {
     "value": "Couldn't look for the tools again. Try again."
   },
-  "connectors.review.waiting": {
-    "value": "An admin needs to review this server's tools before agents use them."
+  "connectors.review.all": {
+    "value": "All"
+  },
+  "connectors.review.newHelp": {
+    "value": "New ones ask for approval until you choose."
+  },
+  "connectors.review.instructionsOn": {
+    "value": "On"
+  },
+  "connectors.review.instructionsOff": {
+    "value": "Off"
   },
   "invite.invitedBy": {
     "value": "{{name}} invited you to {{org}}"

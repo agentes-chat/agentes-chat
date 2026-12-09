@@ -631,7 +631,16 @@ export const ACCESSORY_PALETTE = {
   O: "#f2c14e",
   M: "#5b6270",
   L: "#3fae6a",
+  H: "#3a3a37",
+  J: "#1d1d1b",
 };
+/**
+ * The letters that change on a dark ground: the headset's band and its cup's outer edge, the parts that run beside the
+ * body. Near black there, they vanish, and the headset is what tells the built-in assistant from an agent with no look.
+ */
+const ACCESSORY_DARK = { H: "#c9ced6", J: "#c9ced6" };
+/** An accessory letter's color, on a light ground or a dark one. */
+export const accessoryInk = (ch, dark = false) => (dark && ACCESSORY_DARK[ch]) || ACCESSORY_PALETTE[ch] || "#000000";
 export const ACCESSORY_CHECK = { c: ["K", "k"], h: ["Y", "y"], s: ["R", "r"], m: ["N", "n"] };
 const CHECK = ACCESSORY_CHECK;
 
@@ -697,19 +706,19 @@ export const ACCESSORIES = {
     ox: -1,
     oy: -3,
     rows: [
-      "     kkkkkkkk     ",
-      "   kk        kk   ",
-      "  k            k  ",
-      " k              k ",
-      " k              k ",
-      "k                k",
-      "k                k",
-      "k                k",
-      "KKK              k",
-      "KgK               ",
-      "KgK               ",
-      "KgK               ",
-      "KKK               ",
+      "     HHHHHHHH     ",
+      "   HH        HH   ",
+      "  H            H  ",
+      " H              H ",
+      " H              H ",
+      "H                H",
+      "H                H",
+      "H                H",
+      "JKK              H",
+      "JgK               ",
+      "JgK               ",
+      "JgK               ",
+      "JKK               ",
       " k                ",
       " k                ",
       "  k               ",
@@ -773,9 +782,9 @@ export function accessoryTop(name) {
 /**
  * Draws an accessory on a body of side `s` in the body's own space (inside
  * drawAgent's `after`): `frame` adds the head's parallax, `t` and `active`
- * blink the antenna.
+ * blink the antenna; `dark`: the ground behind it is dark.
  */
-export function drawAccessory(ctx, s, name, frame, t = 0, active = false) {
+export function drawAccessory(ctx, s, name, frame, t = 0, active = false, dark = false) {
   const a = ACCESSORIES[name];
   if (!a) return;
   const u = s / 16;
@@ -789,8 +798,7 @@ export function drawAccessory(ctx, s, name, frame, t = 0, active = false) {
       const gx = a.ox + i;
       const gy = a.oy + j;
       if (CHECK[ch]) ch = CHECK[ch][(gx + gy) & 1];
-      ctx.fillStyle =
-        ch === "A" ? (active && Math.floor(t * 3) % 2 ? "#ffd0c9" : "#ff6b5e") : (ACCESSORY_PALETTE[ch] ?? "#000000");
+      ctx.fillStyle = ch === "A" ? (active && Math.floor(t * 3) % 2 ? "#ffd0c9" : "#ff6b5e") : accessoryInk(ch, dark);
       ctx.fillRect(gx * u + hx, gy * u + hy, u + 0.6, u + 0.6);
     }
   }

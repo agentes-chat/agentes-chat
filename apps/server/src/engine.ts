@@ -10,6 +10,7 @@ import {
 import { type Config, connectorOAuthApps, githubAppConfig, mcpCallerIdentity } from "@agenteschat/config";
 import type { Database } from "@agenteschat/db";
 import {
+  type ActionServices,
   AntigravityBrain,
   APP_FAULT_HINT,
   type ArtifactDeps,
@@ -482,6 +483,16 @@ export function buildEngine(o: EngineOptions) {
   });
   // The workspace's cap of live background works (ADR 0121 §7).
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
+  // What the screens' routes pass (`actionServices` in routes/app/context.ts), from what this process holds: the right
+  // hand's catalog actions, and their Undo by words on an outside chat.
+  const actionServices: ActionServices = {
+    hooks: { hooks: hookConfig(config), keyWrappers, rateLimiter: adapters.rateLimiter },
+    routines: { context, mail: adapters.mail, hooks: hookConfig(config), connectors: connectorDeps },
+    connectors: { ...connectorDeps, resolveHost: o.resolveHost },
+    mail: { keyWrappers, mail: adapters.mail, publicUrl: config.PUBLIC_URL, resolveHost: o.resolveHost },
+    artifacts,
+    hub: machineHub,
+  };
   const tools = createToolGateway({
     sources: [
       // A question for what the agent could find, or a secret asked in the chat, is held first (ADR 0109).
@@ -570,11 +581,12 @@ export function buildEngine(o: EngineOptions) {
         catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio },
         server: { publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET },
         probe: (url) => probeMcpServer({ ...connectorDeps, resolveHost: o.resolveHost }, url),
+        services: actionServices,
       }),
       // A link to a page of ours with the right hand's reply on an outside chat (ADR 0187 §12).
       createSurfaceViewToolSource(),
       // Undo by words of what the right hand made at once for the person on an outside chat (ADR 0187).
-      createSurfaceUndoToolSource({ pubsub: adapters.pubsub }),
+      createSurfaceUndoToolSource({ pubsub: adapters.pubsub, services: actionServices }),
       createIssueToolSource(artifacts),
       // Dashboards and widgets (ADR 0135 §10): boards for the person, and a widget run's only voice (`update_widget`).
       createDashboardToolSource({ db, pubsub: adapters.pubsub, context, ai: { gateway, machines: machineHub } }),
@@ -798,8 +810,9 @@ export function buildEngine(o: EngineOptions) {
     // code session: Claude Code's `files` turn edits by itself and its `plan` turn has a shell with the agent's
     // secrets, which "Files only" never gives, while our file tools refuse that turn's writes (ADR 0215 §15).
     if (lock === "files" && agent?.brain === "claude_code" && !reads) return { mode: "files", ...(await asks()) };
-    // The team's right hand on a plan, a run an app's message started, and an agent whose Run code or computer's
-    // Commands switch is off: our tools and nothing else (ADR 0137 §4, ADR 0252 and its addendum).
+    // The team's right hand on a plan, a run outside text feeds (an app's message or a plain webhook's calls), and an
+    // agent whose Run code or computer's Commands switch is off: our tools and nothing else (ADR 0137 §4, ADR 0252 and
+    // its addenda).
     if (lock) return RIGHT_HAND_TURN;
     if (reads) return { mode: "plan", branchPrefix: await ownBranches(), ...(await asks()) };
     // A code session's conversation is never a mission's: its turns don't look for one.

@@ -1052,7 +1052,7 @@
       "usage": "biaya, pengeluaran, paket, token, anggaran",
       "connectors": "integrasi, MCP, layanan",
       "skills": "keterampilan",
-      "vault": "kata sandi, kunci, login, rahasia",
+      "vault": "kata sandi, kunci, login, rahasia, vault, cofre, password, login, key, senha",
       "access": "izin, akses agen",
       "apps": "aplikasi AI, MCP",
       "computers": "perangkat, mesin, komputer, ponsel",
@@ -2142,8 +2142,6 @@
     "mcps": "MCP",
     "mcpsNone": "Server MCP yang kamu hubungkan lewat alamatnya muncul di sini.",
     "addMcp": "Tambah MCP",
-    "waitLine_other": "{{count}} alat membutuhkanmu",
-    "toolsWait_other": "{{count}} membutuhkanmu",
     "connectedState": "Terhubung",
     "connected": "Terhubung",
     "seeAll": "Lihat semua",
@@ -2226,11 +2224,13 @@
     },
     "review": {
       "stepAbout": "Yang bisa dilakukannya",
-      "saving": "Menyimpan…",
       "saveFailed": "Tidak bisa menyimpan alat {{name}}. Coba lagi.",
       "refreshing": "Mencari…",
       "refreshFailed": "Tidak bisa mencari alat lagi. Coba lagi.",
-      "waiting": "Admin perlu meninjau alat server ini sebelum agen memakainya."
+      "all": "Semua",
+      "newHelp": "Yang baru meminta persetujuan sampai kamu memilih.",
+      "instructionsOn": "Aktif",
+      "instructionsOff": "Nonaktif"
     }
   },
   "invite": {

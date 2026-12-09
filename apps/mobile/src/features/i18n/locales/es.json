@@ -1210,7 +1210,7 @@
       "usage": "costos, gastos, plan, tokens, presupuesto",
       "connectors": "integraciones, MCP, servicios",
       "skills": "habilidades",
-      "vault": "contraseñas, claves, inicios de sesión, secretos",
+      "vault": "contraseñas, claves, inicios de sesión, secretos, accesos, vault, cofre, password, login, key, senha",
       "access": "permisos, acceso de los agentes",
       "apps": "apps de IA, MCP",
       "computers": "dispositivos, máquinas, computadora, teléfono",
@@ -2350,10 +2350,6 @@
     "mcps": "MCP",
     "mcpsNone": "Aquí aparecen los servidores MCP que conectes por su dirección.",
     "addMcp": "Agregar MCP",
-    "waitLine_one": "{{count}} herramienta te necesita",
-    "waitLine_other": "{{count}} herramientas te necesitan",
-    "toolsWait_one": "{{count}} te necesita",
-    "toolsWait_other": "{{count}} te necesitan",
     "connectedState": "Conectada",
     "connected": "Conectados",
     "seeAll": "Ver todos",
@@ -2440,11 +2436,13 @@
     },
     "review": {
       "stepAbout": "Lo que puede hacer",
-      "saving": "Guardando…",
       "saveFailed": "No se pudieron guardar las herramientas de {{name}}. Inténtalo de nuevo.",
       "refreshing": "Buscando…",
       "refreshFailed": "No se pudieron volver a buscar las herramientas. Inténtalo de nuevo.",
-      "waiting": "Un admin tiene que revisar las herramientas de este servidor antes de que los agentes las usen."
+      "all": "Todas",
+      "newHelp": "Las nuevas piden aprobación hasta que elijas.",
+      "instructionsOn": "Activadas",
+      "instructionsOff": "Desactivadas"
     }
   },
   "invite": {

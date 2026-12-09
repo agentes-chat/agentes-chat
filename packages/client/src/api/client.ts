@@ -34,6 +34,7 @@ import type { LiveApi } from "../live/api";
 import type { LiveRefInput } from "../live/types";
 import type { PluginCatalog, PluginInstall, PluginInstallInput } from "../plugins/types";
 import type {
+  SecretRequestSaved,
   SecretToVaultInput,
   VaultAccess,
   VaultConnectInput,
@@ -1827,11 +1828,11 @@ export interface ApiClient {
         personal?: boolean;
       },
     ): Promise<CustomConnectStart>;
-    /** Lists the server's tools again; new ones come back unclassified. */
+    /** Lists the server's tools again; new ones come in at the classifier's level. */
     refresh(orgId: string, serverId: string): Promise<CustomServer>;
     /**
-     * Saves the classification; only classified tools become available to agents. `useInstructions`, when given:
-     * whether agents get the server's own instructions.
+     * Saves the label and the level of the tools given (one or all). `useInstructions`, when given: whether agents get
+     * the server's own instructions.
      */
     saveTools(
       orgId: string,
@@ -1885,7 +1886,12 @@ export interface ApiClient {
   secrets: {
     /** The request as it stands now (only the person asked): what a refused answer reads to end its card. */
     get(orgId: string, requestId: string): Promise<SecretRequest>;
-    deliver(orgId: string, requestId: string, box: SecretBox): Promise<SecretRequest>;
+    /** `username`: the account typed beside a site's password the agent named none for. */
+    deliver(orgId: string, requestId: string, box: SecretBox, username?: string): Promise<SecretRequest>;
+    /** What the person already keeps in the Vault that answers it. Optional so older fakes type-check. */
+    saved?(orgId: string, requestId: string): Promise<SecretRequestSaved[]>;
+    /** Shares one of `saved` with the agent that asked, which goes on with it. */
+    share?(orgId: string, requestId: string, itemId: string): Promise<SecretRequest>;
     decline(orgId: string, requestId: string): Promise<SecretRequest>;
     /** Names on the agent's computers (its owner or an admin). */
     list(orgId: string, agentId: string): Promise<AgentSecret[]>;

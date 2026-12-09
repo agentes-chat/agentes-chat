@@ -341,7 +341,7 @@ describe("propose_agent", () => {
 });
 
 describe("the AI it suggests", () => {
-  test("an account of the person's that thinks for no agent, else the workspace's model, else none", async () => {
+  test("an account of the person's with room for one more agent, else the workspace's model, else none", async () => {
     f = await setup();
     const bia = await addMember(f.db, f.org.id, "member", "bia");
     await everyoneWithout(f.db, f.org.id, "create_agents");
@@ -404,6 +404,48 @@ describe("the AI it suggests", () => {
       .set({ revokedAt: new Date() })
       .where(eq(schema.providerCredentials.orgId, f.org.id));
     expect(await suggestAgentAi(ai, f.org.id, f.owner.id)).toEqual({ kind: "none" });
+    // A sign-in made for all of the owner's agents has room while it thinks for one.
+    await f.db.update(schema.machineAccounts).set({ shared: true }).where(eq(schema.machineAccounts.id, USED));
+    expect(await suggestAgentAi(ai, f.org.id, f.owner.id)).toMatchObject({ kind: "account", accountId: USED });
+  });
+});
+
+describe("the AI Criar gives", () => {
+  test("as Criar agente starts: the last setup's key first; an account that can't be set leaves it on the key", async () => {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub, gateway: f.gateway };
+    // Ana's own plan account, on a computer that can't run it (no Claude Code there): setting it fails.
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+      name: "MacBook",
+      exec: true,
+    });
+    const ACCOUNT = "0193aaaa-0000-4000-8000-000000000011";
+    await f.db.insert(schema.machineAccounts).values({
+      id: ACCOUNT,
+      orgId: f.org.id,
+      machineId,
+      kind: "claude_code",
+      label: "Claude da Ana",
+      status: "active",
+      createdBy: f.owner.id,
+    });
+    expect(await suggestAgentAi(deps, f.org.id, f.owner.id)).toMatchObject({ kind: "account", accountId: ACCOUNT });
+    const first = await createProposedAgent(deps, f.owner.id, f.org.id, await proposed(f));
+    expect(first.ai).toBe("model");
+    expect(first.agent).toMatchObject({ brain: "model", brainAccountId: null });
+    // The workspace's last setup thinks on the API with this key: new agents start there, before any plan.
+    const agentSetup = { brain: "model" as const, model: "auto", key: f.credential.id };
+    await f.db
+      .insert(schema.organizationSettings)
+      .values({ orgId: f.org.id, agentSetup })
+      .onConflictDoUpdate({ target: schema.organizationSettings.orgId, set: { agentSetup } });
+    expect(await suggestAgentAi(deps, f.org.id, f.owner.id)).toEqual({ kind: "model", key: f.credential.id });
+    const ctx = await runFor(f, f.owner.id, "cria outro agente de design");
+    const out = await propose(f, ctx, { ...ADA, name: "Bea", handle: "bea", also_new: true });
+    const id = (out.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
+    const second = await createProposedAgent(deps, f.owner.id, f.org.id, id);
+    expect(second.ai).toBe("model");
+    expect(second.agent).toMatchObject({ brain: "model", credentialId: f.credential.id });
   });
 });
 
@@ -464,7 +506,7 @@ describe("deciding", () => {
     ).map((m) => m.meta.notice as { text: string; from: string; refs: Record<string, string> });
     expect(notice).toMatchObject({
       from: "Your proposal of the agent «Ada»",
-      text: "caio created it: @ada-l (Ada Lovelace). It is on the team now.",
+      text: "caio created it: Ada Lovelace (@ada-l). It is on the team now.",
       refs: { messageId: id, agentId: agent.id },
     });
     const woken = await f.db
@@ -747,7 +789,7 @@ describe("one request, one card: channels, mailboxes and a routine", () => {
         .where(sql`${schema.messages.meta}->'notice'->>'kind' = 'proposal_result'`)
     ).map((m) => m.meta.notice as { text: string });
     expect(notice?.text).toBe(
-      `ana created it: @caio (Caio). It is on the team now. It joined #private, reads GitHub, reads the mailbox ana@acme.com, has its routine «E-mails do dia» (${routine?.description}).`,
+      `ana created it: Caio. It is on the team now. It joined #private, reads GitHub, reads the mailbox ana@acme.com, has its routine «E-mails do dia» (${routine?.description}).`,
     );
   });
 
@@ -974,9 +1016,11 @@ describe("the right hand's agent cards (ADR 0137)", () => {
   test("a newer card for the same handle takes the older one's place; another handle's stays", async () => {
     f = await setup({ rightHand: true });
     const ctx = await lodiRun(f, f.owner.id);
-    const first = (await propose(f, ctx, ADA)).data as { agentProposal: { messageId: string } };
-    const other = (await propose(f, ctx, { ...ADA, name: "Lia", handle: "lia" })).data as typeof first;
-    await propose(f, ctx, { ...ADA, role: "Designer de produto" });
+    // A first task keeps each a card ("Criar e testar"): asked plainly, the right hand makes the agent at once.
+    const card = { ...ADA, first_task: "Diga oi." };
+    const first = (await propose(f, ctx, card)).data as { agentProposal: { messageId: string } };
+    const other = (await propose(f, ctx, { ...card, name: "Lia", handle: "lia" })).data as typeof first;
+    await propose(f, ctx, { ...card, role: "Designer de produto" });
     expect((await cardOf(f, first.agentProposal.messageId)).state).toBe("superseded");
     expect((await cardOf(f, other.agentProposal.messageId)).state).toBe("pending");
   });

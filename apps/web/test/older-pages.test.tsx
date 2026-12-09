@@ -6,25 +6,18 @@ setupDom();
 import { keys, type Message } from "@agenteschat/client";
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
+import { layOutRows } from "./fake-layout";
 import { renderApp, settle } from "./render";
 
 // The pages above a conversation's latest page (older ones read on scrolling up, or the page around a message): every
 // message between the first shown and the last shows, once, whatever order the reads land in.
 
-// happy-dom has no layout: each message 40 px under the one before it; a short thread's under its panel's spacer.
-const proto = HTMLElement.prototype as { getBoundingClientRect(): DOMRect };
+let ownLayout = () => {};
 beforeEach(() => {
-  const own = proto.getBoundingClientRect;
-  proto.getBoundingClientRect = function (this: HTMLElement) {
-    const list = this.closest<HTMLElement>(".channel__messages");
-    if (!list || !this.classList.contains("ac-msg")) return own.call(this);
-    const spacer = list.closest(".thread-panel") ? 300 : 0;
-    const top = spacer + [...list.querySelectorAll(".ac-msg")].indexOf(this) * 40 - list.scrollTop;
-    return { top, bottom: top + 40, height: 40, left: 0, right: 800, width: 800 } as DOMRect;
-  };
+  ownLayout = layOutRows();
 });
 afterEach(() => {
-  delete (proto as Partial<typeof proto>).getBoundingClientRect;
+  ownLayout();
   cleanup();
 });
 

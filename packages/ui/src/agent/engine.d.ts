@@ -140,6 +140,8 @@ export type AccessoryName =
   | "flower"
   | "scarf";
 export const ACCESSORY_PALETTE: Record<string, string>;
+/** An accessory letter's color, on a light ground or a dark one. */
+export function accessoryInk(ch: string, dark?: boolean): string;
 /** Lowercase accessory letters that are a 2-tone checker of two palette letters. */
 export const ACCESSORY_CHECK: Record<string, [string, string]>;
 export const ACCESSORIES: Record<AccessoryName, { ox: number; oy: number; rows: string[] }>;
@@ -154,6 +156,7 @@ export function drawAccessory(
   frame?: BodyFrame,
   t?: number,
   active?: boolean,
+  dark?: boolean,
 ): void;
 /** Where each z of `drawSleep` starts (its top-left cell), on the body's 16×16 grid; each is 3 wide and 4 tall. */
 export const SLEEP_SPOTS: [number, number][];

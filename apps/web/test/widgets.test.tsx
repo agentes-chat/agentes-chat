@@ -107,6 +107,16 @@ const cellOf = (id: string) => mural().querySelector(`.wb-cell[data-item="${id}"
 const calls = (state: FakeState, method: string) => state.calls.filter((c) => c.method === method);
 const last = (state: FakeState, method: string) => calls(state, method).at(-1)?.args;
 const live = () => mural().querySelector("p.ac-visually-hidden[aria-live]")?.textContent ?? "";
+/**
+ * What a failed widget's agent says in its balloon (ADR 0135 §22): one short line (`line`), never the reason's
+ * paragraph, which is its hover text (`why`).
+ */
+const said = (card: HTMLElement) => ({
+  line: card.querySelector(".wg__say .wg__line")?.textContent ?? "",
+  why: card.querySelector(".wg__say .wg__saybub")?.getAttribute("title") ?? "",
+});
+const COULDNT = "Não consegui atualizar";
+const NEEDS_AI = "Preciso de uma IA para atualizar";
 /** The click a drop swallows (only on the board) waits a moment for its click; tests send none. */
 const pause = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 const gripIn = (title: string) => within(widget(title)).getByRole("button", { name: "Arraste para mover" });
@@ -154,11 +164,14 @@ describe("My Home as a mural (ADR 0135)", () => {
     expect(card.querySelector(".wg__body")?.nextElementSibling?.classList.contains("wg__say")).toBe(true);
     expect(card.querySelector(".wg__foot")).toBeNull();
     expect(card.getAttribute("data-w")).toBe("1");
-    // The bars, and the failed one with its reason and Resolve.
+    // The bars, and the failed one: its agent says it couldn't update (why on hover), with Resolve beside it.
     expect(widget("Pedidos por status").querySelectorAll(".wk-bar")).toHaveLength(3);
     const failed = widget("Tempo de build");
     expect(failed.getAttribute("data-state")).toBe("failed");
-    expect(failed.textContent).toContain("A última atualização terminou sem dados.");
+    expect(said(failed)).toEqual({ line: COULDNT, why: "A última atualização terminou sem dados." });
+    expect(failed.textContent).not.toContain("terminou sem dados");
+    expect(within(failed).getByRole("button", { name: "Resolver" }).closest(".wg__sayact")).toBeTruthy();
+    expect(failed.querySelector(".wg__foot")).toBeNull();
     // A widget is added from Início's page header (Organize and + Widget, as a board's page has them, then Painéis):
     // the board has no add tile, and the mural no title of its own (the greeting is the page's one).
     const head = document.querySelector(".ac-pagehead__actions") as HTMLElement;
@@ -256,9 +269,10 @@ describe("My Home as a mural (ADR 0135)", () => {
     // No AI: Conectar, never Resolver (an update would only fail again).
     const noAi = await open(`/org/${ORG_ID}/home`, stoppedBy("missing_credential"));
     const card = widget("Tempo de build");
-    expect(card.textContent).toContain(
-      "Parou depois de 5 falhas seguidas. A última: Ada está sem chave ou plano de IA para trabalhar.",
-    );
+    expect(said(card)).toEqual({
+      line: NEEDS_AI,
+      why: "Parou depois de 5 falhas seguidas. A última: Ada está sem chave ou plano de IA para trabalhar.",
+    });
     expect(within(card).queryByRole("button", { name: "Resolver" })).toBeNull();
     expect(calls(noAi.state, "dashboards.refreshWidget")).toEqual([]);
     await click(within(card).getByRole("button", { name: "Conectar" }));
@@ -271,7 +285,8 @@ describe("My Home as a mural (ADR 0135)", () => {
     const back = await open(`/org/${ORG_ID}/home`, stoppedBy("missing_credential", "ready"));
     await settle(3);
     const ready = widget("Tempo de build");
-    expect(ready.textContent).toContain("Parou depois de 5 falhas seguidas. A última: Ada está sem chave");
+    expect(said(ready).line).toBe(COULDNT);
+    expect(said(ready).why).toContain("Parou depois de 5 falhas seguidas. A última: Ada está sem chave");
     expect(calls(back.state, "dashboards.refreshWidget")).toEqual([]);
     expect(within(ready).queryByRole("button", { name: "Conectar" })).toBeNull();
     await click(within(ready).getByRole("button", { name: "Resolver" }));
@@ -282,7 +297,10 @@ describe("My Home as a mural (ADR 0135)", () => {
     // Any other: trying again.
     const slow = await open(`/org/${ORG_ID}/home`, stoppedBy("timeout"));
     const again = widget("Tempo de build");
-    expect(again.textContent).toContain("Parou depois de 5 falhas seguidas. A última: A atualização demorou demais.");
+    expect(said(again)).toEqual({
+      line: COULDNT,
+      why: "Parou depois de 5 falhas seguidas. A última: A atualização demorou demais.",
+    });
     expect(within(again).queryByRole("button", { name: "Conectar" })).toBeNull();
     await click(within(again).getByRole("button", { name: "Resolver" }));
     await settle(3);
@@ -313,8 +331,9 @@ describe("My Home as a mural (ADR 0135)", () => {
     const none = waitingFor("no_ai");
     const { state, router } = await open(`/org/${ORG_ID}/home`, none.s);
     const card = widget("Visitas");
-    expect(card.textContent).toContain("Ada está sem chave ou plano de IA para trabalhar.");
-    expect(card.textContent).toContain("Ada monta o widget assim que uma IA for conectada.");
+    expect(said(card).line).toBe(NEEDS_AI);
+    expect(said(card).why).toContain("Ada está sem chave ou plano de IA para trabalhar.");
+    expect(said(card).why).toContain("Ada monta o widget assim que uma IA for conectada.");
     expect(within(card).queryByRole("button", { name: "Resolver" })).toBeNull();
     // Nothing is asked of the server while there's no AI: a build would only fail.
     expect(calls(state, "dashboards.refreshWidget")).toEqual([]);
@@ -332,8 +351,9 @@ describe("My Home as a mural (ADR 0135)", () => {
     if (mine) mine.role = "member";
     await open(`/org/${ORG_ID}/home`, member.s);
     const locked = widget("Visitas");
-    expect(locked.textContent).toContain("O plano de Ada foi desconectado.");
-    expect(locked.textContent).toContain(
+    expect(said(locked).line).toBe(NEEDS_AI);
+    expect(said(locked).why).toContain("O plano de Ada foi desconectado.");
+    expect(said(locked).why).toContain(
       "Quem conecta a IA de Ada: um admin, com uma chave de API, ou João, com o próprio plano.",
     );
     expect(within(locked).queryByRole("button", { name: "Conectar" })).toBeNull();
@@ -374,7 +394,7 @@ describe("My Home as a mural (ADR 0135)", () => {
     Object.assign(visits, { status: "failed", failure: { code: "missing_credential", detail: "not_signed_in" } });
     await act(() => services.queryClient.invalidateQueries({ queryKey: ["org", ORG_ID, "dashboards"] }));
     await settle(8);
-    expect(widget("Visitas").textContent).toContain("O plano de Ada foi desconectado.");
+    expect(said(widget("Visitas")).why).toContain("O plano de Ada foi desconectado.");
     expect(calls(state, "dashboards.refreshWidget")).toEqual([]);
     // Signed in again: the status read after that builds it, once.
     state.aiStatus = status("ready");
@@ -407,7 +427,8 @@ describe("My Home as a mural (ADR 0135)", () => {
     };
     const { state } = await open(`/org/${ORG_ID}/home`, onPlan());
     const card = widget("Resumo");
-    expect(card.textContent).toContain("O plano de Lodi só atende o próprio dono, então não atualiza widgets.");
+    expect(said(card).line).toBe(NEEDS_AI);
+    expect(said(card).why).toContain("O plano de Lodi só atende o próprio dono, então não atualiza widgets.");
     expect(calls(state, "dashboards.refreshWidget")).toEqual([]);
     await click(within(card).getByRole("button", { name: "Conectar" }));
     expect(
@@ -422,7 +443,7 @@ describe("My Home as a mural (ADR 0135)", () => {
     await open(`/org/${ORG_ID}/home`, member);
     const locked = widget("Resumo");
     expect(within(locked).queryByRole("button", { name: "Conectar" })).toBeNull();
-    expect(locked.textContent).toContain(
+    expect(said(locked).why).toContain(
       "Quem conecta a IA de Lodi: um admin, com uma chave de API, ou João, com o próprio plano.",
     );
   });

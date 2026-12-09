@@ -1289,7 +1289,7 @@
       "usage": "koszty, wydatki, plan, tokeny, budżet",
       "connectors": "integracje, MCP, usługi",
       "skills": "umiejętności",
-      "vault": "hasła, klucze, loginy, sekrety",
+      "vault": "hasła, hasło, klucze, loginy, sekrety, vault, cofre, password, login, key, senha",
       "access": "uprawnienia, dostęp agentów",
       "apps": "aplikacje AI, MCP",
       "computers": "urządzenia, maszyny, komputer, telefon",
@@ -2460,14 +2460,6 @@
     "mcps": "MCP",
     "mcpsNone": "Tu pojawiają się serwery MCP połączone przez ich adres.",
     "addMcp": "Dodaj MCP",
-    "waitLine_one": "{{count}} narzędzie czeka na ciebie",
-    "waitLine_few": "{{count}} narzędzia czekają na ciebie",
-    "waitLine_many": "{{count}} narzędzi czeka na ciebie",
-    "waitLine_other": "{{count}} narzędzia czeka na ciebie",
-    "toolsWait_one": "{{count}} czeka na ciebie",
-    "toolsWait_few": "{{count}} czekają na ciebie",
-    "toolsWait_many": "{{count}} czeka na ciebie",
-    "toolsWait_other": "{{count}} czeka na ciebie",
     "connectedState": "Połączone",
     "connected": "Połączone",
     "seeAll": "Zobacz wszystkie",
@@ -2556,11 +2548,13 @@
     },
     "review": {
       "stepAbout": "Co może robić",
-      "saving": "Zapisywanie…",
       "saveFailed": "Nie udało się zapisać narzędzi {{name}}. Spróbuj ponownie.",
       "refreshing": "Szukanie…",
       "refreshFailed": "Nie udało się ponownie wyszukać narzędzi. Spróbuj ponownie.",
-      "waiting": "Administrator musi przejrzeć narzędzia tego serwera, zanim agenci zaczną ich używać."
+      "all": "Wszystkie",
+      "newHelp": "Nowe proszą o zatwierdzenie, dopóki nie wybierzesz.",
+      "instructionsOn": "Włączone",
+      "instructionsOff": "Wyłączone"
     }
   },
   "invite": {

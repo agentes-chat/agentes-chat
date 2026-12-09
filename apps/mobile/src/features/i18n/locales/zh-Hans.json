@@ -1052,7 +1052,7 @@
       "usage": "费用, 开销, 套餐, token, 预算",
       "connectors": "集成, MCP, 服务",
       "skills": "技能",
-      "vault": "密码, 密钥, 登录, 机密",
+      "vault": "密码, 密钥, 登录, 机密, vault, cofre, password, login, key, senha",
       "access": "权限, 智能体访问",
       "apps": "AI 应用, MCP",
       "computers": "设备, 机器, 电脑, 手机",
@@ -2142,8 +2142,6 @@
     "mcps": "MCP",
     "mcpsNone": "通过地址连接的 MCP 服务器会显示在这里。",
     "addMcp": "添加 MCP",
-    "waitLine_other": "{{count}} 个工具需要你处理",
-    "toolsWait_other": "{{count}} 个需要你处理",
     "connectedState": "已连接",
     "connected": "已连接",
     "seeAll": "查看全部",
@@ -2226,11 +2224,13 @@
     },
     "review": {
       "stepAbout": "它能做什么",
-      "saving": "正在保存…",
       "saveFailed": "无法保存 {{name}} 的工具，请重试。",
       "refreshing": "正在查找…",
       "refreshFailed": "无法重新查找工具，请重试。",
-      "waiting": "在智能体使用之前，需要管理员审核此服务器的工具。"
+      "all": "全部",
+      "newHelp": "新工具在你选择之前会先请求审批。",
+      "instructionsOn": "开启",
+      "instructionsOff": "关闭"
     }
   },
   "invite": {
