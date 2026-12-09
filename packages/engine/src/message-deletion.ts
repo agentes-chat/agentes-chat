@@ -222,6 +222,7 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
   // The app may still hold this conversation's last line even without an open channel subscription.
   await pubsub
     .publish(chatActivityTopic, {
+      type: "channel.message_deleted",
       channelId: found.channelId,
       threadId: found.threadId,
       deletedMessage: result.message,
