@@ -6707,8 +6707,11 @@ export interface MigrationBundle {
   notes: BundleNote[];
   /** What the person does afterwards: connect an app, add a key, sign in. */
   todo: BundleTodo[];
-  /** What doesn't come along: labels, with why when our export knows (`reason`, a code such as `private_or_archived_channel`). */
-  leftOut: { kind: string; label: string; reason?: string }[];
+  /**
+   * What doesn't come along: labels, with why when our export knows (`reason`, a code such as
+   * `private_or_archived_channel`) and the id of what each names (`key`), so two of the same name stay two.
+   */
+  leftOut: { kind: string; key?: string; label: string; reason?: string }[];
 }
 
 export interface BundleAgent {

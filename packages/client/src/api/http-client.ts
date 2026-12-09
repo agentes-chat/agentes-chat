@@ -190,6 +190,7 @@ import type {
   MessageCard,
   MessageCards,
   MessagePin,
+  MigrationBundle,
   Mission,
   MissionBrain,
   MissionCommand,
@@ -1191,6 +1192,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         return files.upload<ImportedFile>(`${org(orgId)}/imports/files`, form);
       },
       exportUrl: (orgId) => `${base}${org(orgId)}/export`,
+      exportBundle: (orgId) => request<MigrationBundle>(`${org(orgId)}/export`),
     },
     firstAgents: {
       latest: async (orgId) => (await request<{ proposal: FirstAgents | null }>(`${org(orgId)}/first-agents`)).proposal,

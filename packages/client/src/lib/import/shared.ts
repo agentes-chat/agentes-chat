@@ -183,6 +183,8 @@ export interface LeftOut {
   label: string;
   /** Why, when the source says (our own export: `too_large`, `missing`, `unreadable`, `skill_file`…). */
   reason?: string;
+  /** The id of what it names, when the source has one (our own export): two of the same name stay two. */
+  key?: string;
 }
 
 export type Trigger = BundleRoutine["trigger"];
@@ -725,8 +727,9 @@ export class Draft {
     return this.files.filter((f) => f.name.startsWith(prefix));
   }
 
-  left(kind: LeftOutKind, label: string, reason?: string) {
-    if (label.trim()) this.leftOut.push({ kind, label: label.trim(), ...(reason ? { reason } : {}) });
+  left(kind: LeftOutKind, label: string, reason?: string, key?: string) {
+    if (label.trim())
+      this.leftOut.push({ kind, label: label.trim(), ...(reason ? { reason } : {}), ...(key ? { key } : {}) });
   }
 
   /** Words for the person, in their language (`ParseOptions.say`); without them, the values alone. */

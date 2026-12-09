@@ -6,27 +6,14 @@ import { appHeaders, useSessionCookie } from "@/lib/auth";
 import { photoSource } from "@/lib/photo";
 import { serverUrl } from "@/lib/server";
 import { useTheme } from "@/ui/theme";
-import { agentImageCacheKey, leftAWorkspace, mayShowAgentImage } from "./image-cache";
-
-/** The workspaces the memory's images were kept for: one gone from the list empties the memory. */
-let keptFor: readonly string[] | null = null;
-
-/** Empties expo-image's memory when the person leaves a workspace (or is removed from it). */
-function useForgetLeftWorkspaces(orgIds: readonly string[] | undefined) {
-  const ids = orgIds?.join(",");
-  useEffect(() => {
-    if (ids === undefined) return;
-    const now = ids ? ids.split(",") : [];
-    if (leftAWorkspace(keptFor, now)) void Image.clearMemoryCache();
-    keptFor = now;
-  }, [ids]);
-}
+import { agentImageCacheKey, mayShowAgentImage } from "./image-cache";
 
 /**
  * An agent's own image (ADR 0282) in its tile, the web's `ac-avatar--image`: a rounded square with a hairline at
  * every size, the image covering it, loaded with the session (the server's file is the workspace's). `fallback` (its
  * drawn face) shows while the session is read, if the image fails, and for a workspace the person is no longer in.
- * Kept in memory only, under the session (`agentImageCacheKey`), and forgotten when they leave a workspace.
+ * Kept in memory only, under the session (`agentImageCacheKey`), and forgotten when they leave a workspace
+ * (`useForgetLeftWorkspaces`, in the org provider: always there, even once no image is drawn).
  */
 export function AgentImage({
   image,
@@ -44,7 +31,6 @@ export function AgentImage({
   const { colors: c } = useTheme();
   const cookie = useSessionCookie();
   const orgIds = useMe().data?.organizations.map((o) => o.id);
-  useForgetLeftWorkspaces(orgIds);
   const source = useMemo(() => {
     const s = photoSource(image, serverUrl(), appHeaders(cookie ?? ""));
     // Asked for without the session's cookie, the server refuses it: wait for it.
@@ -70,7 +56,7 @@ export function AgentImage({
       <Image
         source={source}
         // Never on the phone's disk, and in memory under this session only: someone who leaves the workspace stops
-        // seeing it at once (`mayShowAgentImage`), and the memory empties (`useForgetLeftWorkspaces`).
+        // seeing it at once (`mayShowAgentImage`), and the memory empties (`useForgetLeftWorkspaces`, the org provider).
         cachePolicy="memory"
         recyclingKey={source.uri}
         transition={0}

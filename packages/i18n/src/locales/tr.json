@@ -17106,6 +17106,9 @@
       "digitsWrong": "Rakamlar doğru değildi, bu yüzden istek iptal edildi. Sohbet uygulamasından yeniden isteyin ya da burada bir kod oluşturun.",
       "digitsNeeded": "Sohbet uygulamasının gösterdiği iki rakamı yazın, sonra onaylayın."
     },
+    "export": {
+      "tooLarge": "Bu çalışma alanı, belleği, becerileri ve rutinleri olmadan bile tek bir dışa aktarma dosyasına sığmıyor (en fazla {{maxMb}} MB). Artık kullanmadığınız ajanları arşivleyin veya talimatlarını kısaltın, sonra yeniden dışa aktarın."
+    },
     "wallpaper": {
       "notYours": "Bu fotoğraf sizin değil.",
       "invalid": "Böyle bir arka plan yok.",

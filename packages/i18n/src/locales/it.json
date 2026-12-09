@@ -17797,6 +17797,9 @@
       "digitsWrong": "Non erano le cifre giuste, quindi la richiesta è stata annullata. Chiedilo di nuovo dall'app di chat oppure crea un codice qui.",
       "digitsNeeded": "Scrivi le due cifre che l'app di chat ti mostra, poi conferma."
     },
+    "export": {
+      "tooLarge": "Questo workspace non entra in un solo file di esportazione (fino a {{maxMb}} MB), nemmeno senza la sua memoria, le skill e le routine. Archivia gli agenti che non usi più o accorcia le loro istruzioni, poi esporta di nuovo."
+    },
     "wallpaper": {
       "notYours": "Quella foto non è tua.",
       "invalid": "Quello sfondo non esiste.",

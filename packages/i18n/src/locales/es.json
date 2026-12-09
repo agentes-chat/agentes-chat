@@ -17697,6 +17697,9 @@
       "digitsWrong": "Esos no eran los dígitos correctos, así que la solicitud se canceló. Pídelo otra vez desde la app de chat o crea un código aquí.",
       "digitsNeeded": "Escribe los dos dígitos que te muestra la app de chat y confirma."
     },
+    "export": {
+      "tooLarge": "Este workspace no cabe en un archivo de exportación (hasta {{maxMb}} MB), ni siquiera sin su memoria, sus habilidades y sus rutinas. Archiva los agentes que ya no usas o acorta sus instrucciones y vuelve a exportar."
+    },
     "wallpaper": {
       "notYours": "Esa foto no es tuya.",
       "invalid": "Ese fondo no existe.",

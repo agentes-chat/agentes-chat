@@ -253,6 +253,7 @@ import type {
   MessageCard,
   MessageCards,
   MessagePin,
+  MigrationBundle,
   Mission,
   MissionBrain,
   MissionCommand,
@@ -1125,6 +1126,11 @@ export interface ApiClient {
     copyFile(orgId: string, input: ImportFileInput): Promise<ImportedFile>;
     /** Same-origin URL that downloads this workspace as a bundle (`.json`). */
     exportUrl(orgId: string): string;
+    /**
+     * This workspace as a bundle, read whole (managers of agents), so the app says what it left out (`leftOut`) as it
+     * saves it. 400 `export.too_large` when even without memory, skills and routines it is past what an import takes.
+     */
+    exportBundle(orgId: string): Promise<MigrationBundle>;
   };
   /**
    * The first agents my own AI proposed (ADR 0264): sent through `propose_first_agents` or pasted, one picked into an

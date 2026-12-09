@@ -17888,6 +17888,10 @@ export const ptBR = {
         "Esses não eram os dígitos certos, então o pedido foi cancelado. Peça de novo pelo app de chat ou gere um código aqui.",
       digitsNeeded: "Digite os dois dígitos que o app de chat mostra e confirme.",
     },
+    export: {
+      tooLarge:
+        "Este workspace não cabe num arquivo de exportação (até {{maxMb}} MB), nem sem a memória, as skills e as rotinas. Arquive os agentes que não usa mais ou encurte as instruções deles e exporte de novo.",
+    },
     wallpaper: {
       notYours: "Essa foto não é sua.",
       invalid: "Esse fundo não existe.",

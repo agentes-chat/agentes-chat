@@ -42092,6 +42092,9 @@
   "errors.surface.digitsNeeded": {
     "value": "Type the two digits the chat app shows you, then confirm."
   },
+  "errors.export.tooLarge": {
+    "value": "This workspace doesn't fit in one export file (up to {{maxMb}} MB), even without its memory, skills and routines. Archive the agents you no longer use or shorten their instructions, then export again."
+  },
   "errors.wallpaper.notYours": {
     "value": "That photo isn't yours."
   },

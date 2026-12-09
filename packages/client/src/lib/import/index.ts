@@ -405,9 +405,15 @@ function finish(d: Draft, app: ImportSource, files: ImportFile[]): ParsedPackage
     notes: notes.slice(0, LIMITS.notes),
     todo,
     leftOut: leftOut
-      .map((l) => ({ kind: l.kind, label: shortLabel(l.label), ...(l.reason ? { reason: l.reason } : {}) }))
+      .map((l) => ({
+        kind: l.kind,
+        ...(l.key ? { key: l.key } : {}),
+        label: shortLabel(l.label),
+        ...(l.reason ? { reason: l.reason } : {}),
+      }))
+      // The same thing said twice is one line; two things of the same name (our export keys each by its id) stay two.
       .filter((l) => {
-        const k = `${l.kind}\u0000${l.label}`;
+        const k = l.key ? `${l.kind}\u0000#${l.key}` : `${l.kind}\u0000${l.label}`;
         if (seen.has(k)) return false;
         seen.add(k);
         return true;
@@ -479,8 +485,9 @@ export function groupLeftOut(items: { kind: string; label: string }[]): { kind: 
 export const PICTURE_LEFT_REASONS = ["too_large", "missing", "unreadable"] as const;
 
 /**
- * What our own export left out that the import says before anything is applied: the agents whose image stayed behind,
- * by why, and what it left out so the file fits an import (`too_large` memory and skills).
+ * What our own export left out that the import (and the export's download) says before anything else: the agents
+ * whose image stayed behind, by why, and what it left out so the file fits an import (`too_large` memory, skills and
+ * routines).
  */
 export function exportLeftOut(leftOut: readonly { kind: string; label: string; reason?: string }[]) {
   const pictures = PICTURE_LEFT_REASONS.map((reason) => ({
@@ -492,14 +499,19 @@ export function exportLeftOut(leftOut: readonly { kind: string; label: string; r
     pictures,
     notes: fit.filter((l) => l.kind === "notes").length,
     skills: fit.filter((l) => l.kind === "skill").map((l) => l.label),
+    routines: fit.filter((l) => l.kind === "routine").length,
   };
 }
 
 /** `exportLeftOut` in the person's words, one line each: the same in both apps' import screens. */
 export function exportLeftOutLines(t: TFunction, leftOut: readonly { kind: string; label: string; reason?: string }[]) {
-  const { pictures, notes, skills } = exportLeftOut(leftOut);
+  const { pictures, notes, skills, routines } = exportLeftOut(leftOut);
   const lines = pictures.map((g) => t(`onboarding.import.picturesLeft.${g.reason}`, { names: joinNames(g.names, t) }));
-  const fit = [...(notes > 0 ? [t("onboarding.import.report.kinds.note", { count: notes })] : []), ...skills];
+  const fit = [
+    ...(notes > 0 ? [t("onboarding.import.report.kinds.note", { count: notes })] : []),
+    ...(routines > 0 ? [t("onboarding.import.report.kinds.routine", { count: routines })] : []),
+    ...skills,
+  ];
   if (fit.length > 0) lines.push(t("onboarding.import.sizeLeft", { list: joinNames(fit, t) }));
   return lines;
 }

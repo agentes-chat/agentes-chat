@@ -17186,6 +17186,9 @@
       "digitsWrong": "Das waren nicht die richtigen Ziffern, deshalb wurde die Anfrage abgebrochen. Frag in der Chat-App noch einmal an oder erstelle hier einen Code.",
       "digitsNeeded": "Gib die zwei Ziffern ein, die die Chat-App dir zeigt, und bestätige dann."
     },
+    "export": {
+      "tooLarge": "Dieser Workspace passt nicht in eine Exportdatei (bis zu {{maxMb}} MB), selbst ohne sein Gedächtnis, seine Skills und Routinen. Archiviere die Agenten, die du nicht mehr nutzt, oder kürze ihre Anweisungen und exportiere dann erneut."
+    },
     "wallpaper": {
       "notYours": "Dieses Foto gehört nicht dir.",
       "invalid": "Diesen Hintergrund gibt es nicht.",

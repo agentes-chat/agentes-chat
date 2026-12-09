@@ -72,6 +72,7 @@ import type {
   MemberStatus,
   Memory,
   Message,
+  MigrationBundle,
   Model,
   ModelTier,
   MySuggestion,
@@ -553,6 +554,8 @@ export interface FakeState {
   deletionPlan?: AccountDeletionPlan;
   /** Make `orgs.deleteWorkspace` and `account.delete` fail with this error (`reauth.code_wrong`…). */
   deletionError?: ApiError;
+  /** What `imports.exportBundle` left out (`leftOut`), or the error it fails with (`export.too_large`). */
+  exportLeftOut?: MigrationBundle["leftOut"] | ApiError;
   /** Make `orgs.deletionCode` and `account.deletionCode` fail with this error (`reauth.code_wait`…). */
   codeError?: ApiError;
   /** What `account.changeEmail` answers without a code; unset: a code goes to my address first (`code`). */
@@ -3609,6 +3612,22 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         return sources;
       },
       exportUrl: (orgId) => `/api/app/organizations/${orgId}/export`,
+      exportBundle: async (orgId) => {
+        log("imports.exportBundle", orgId);
+        if (state.exportLeftOut instanceof ApiError) throw state.exportLeftOut;
+        return {
+          format: "agenteschat.bundle",
+          version: 1,
+          source: { app: "agenteschat", ref: orgId, name: "Acme", files: [] },
+          agents: [],
+          skills: [],
+          channels: [],
+          routines: [],
+          notes: [],
+          todo: [],
+          leftOut: state.exportLeftOut ?? [],
+        };
+      },
       // Like the backend: `<agent's name>/<path>` in the Drive, never over a name already there, never a key file.
       copyFile: async (orgId, { file, ...input }) => {
         log("imports.copyFile", orgId, input);

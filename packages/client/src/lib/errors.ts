@@ -43,6 +43,8 @@ const KNOWN = {
   "password_link.email": "errors.passwordLink.email",
   "password_link.server_owner": "errors.passwordLink.serverOwner",
   "password_link.other_workspace": "errors.passwordLink.otherWorkspace",
+  // The workspace's export (ADR 0282): past what an import takes even without its memory, skills and routines.
+  "export.too_large": "errors.export.tooLarge",
   "wallpaper.photo_not_yours": "errors.wallpaper.notYours",
   "wallpaper.invalid": "errors.wallpaper.invalid",
   "wallpaper.too_large": "errors.wallpaper.tooLarge",

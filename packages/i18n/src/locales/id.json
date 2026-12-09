@@ -16595,6 +16595,9 @@
       "digitsWrong": "Angkanya tidak tepat, jadi permintaan dibatalkan. Minta lagi dari aplikasi chat, atau buat kode di sini.",
       "digitsNeeded": "Ketik dua angka yang ditampilkan aplikasi chat, lalu konfirmasi."
     },
+    "export": {
+      "tooLarge": "Workspace ini tidak muat dalam satu file ekspor (hingga {{maxMb}} MB), bahkan tanpa memori, skill, dan rutinnya. Arsipkan agen yang tidak lagi kamu pakai atau persingkat instruksinya, lalu ekspor lagi."
+    },
     "wallpaper": {
       "notYours": "Foto itu bukan milikmu.",
       "invalid": "Latar itu tidak ada.",

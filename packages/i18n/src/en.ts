@@ -18079,6 +18079,11 @@ export const en = {
         "Those weren't the right digits, so the request was canceled. Ask again from the chat app, or make a code here.",
       digitsNeeded: "Type the two digits the chat app shows you, then confirm.",
     },
+    export: {
+      /** No export file was made: even without its memory, skills and routines it is past what an import takes. */
+      tooLarge:
+        "This workspace doesn't fit in one export file (up to {{maxMb}} MB), even without its memory, skills and routines. Archive the agents you no longer use or shorten their instructions, then export again.",
+    },
     wallpaper: {
       notYours: "That photo isn't yours.",
       invalid: "That background doesn't exist.",

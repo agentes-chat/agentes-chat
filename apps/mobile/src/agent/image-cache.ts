@@ -24,3 +24,17 @@ export function mayShowAgentImage(image: string, orgIds: readonly string[] | und
 export function leftAWorkspace(before: readonly string[] | null, now: readonly string[]): boolean {
   return before?.some((id) => !now.includes(id)) ?? false;
 }
+
+/**
+ * The workspaces the memory's images were kept for, followed list after list (`undefined`: not known yet, nothing
+ * changes): true when one is gone from it, and the memory is to empty.
+ */
+export function workspacesLeft() {
+  let kept: readonly string[] | null = null;
+  return (now: readonly string[] | undefined) => {
+    if (now === undefined) return false;
+    const left = leftAWorkspace(kept, now);
+    kept = now;
+    return left;
+  };
+}

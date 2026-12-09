@@ -18385,6 +18385,9 @@
       "digitsWrong": "To nie były właściwe cyfry, więc prośba została anulowana. Poproś ponownie z aplikacji czatu albo utwórz kod tutaj.",
       "digitsNeeded": "Wpisz dwie cyfry, które pokazuje aplikacja czatu, a potem potwierdź."
     },
+    "export": {
+      "tooLarge": "Ten workspace nie mieści się w jednym pliku eksportu (do {{maxMb}} MB), nawet bez pamięci, umiejętności i rutyn. Zarchiwizuj agentów, których już nie używasz, albo skróć ich instrukcje i wyeksportuj ponownie."
+    },
     "wallpaper": {
       "notYours": "To zdjęcie nie jest twoje.",
       "invalid": "Takie tło nie istnieje.",

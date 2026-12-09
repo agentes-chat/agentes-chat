@@ -17251,6 +17251,9 @@
       "digitsWrong": "Dat waren niet de juiste cijfers, dus het verzoek is geannuleerd. Vraag het opnieuw vanuit de chat-app of maak hier een code.",
       "digitsNeeded": "Typ de twee cijfers die de chat-app je toont en bevestig daarna."
     },
+    "export": {
+      "tooLarge": "Deze workspace past niet in één exportbestand (tot {{maxMb}} MB), zelfs niet zonder zijn geheugen, skills en routines. Archiveer de agents die je niet meer gebruikt of maak hun instructies korter en exporteer dan opnieuw."
+    },
     "wallpaper": {
       "notYours": "Die foto is niet van jou.",
       "invalid": "Die achtergrond bestaat niet.",
