@@ -65,7 +65,7 @@ import { publishWorkspaceMode, WORKSPACE_MODES } from "../workspace-mode";
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, AppToolError, type RegisterTool } from "./tools";
 import { appsUrls } from "./urls";
-import { appWrites, areaInput, asData, confirmed, fieldsOf, givenFields, keyed, need, services } from "./writes";
+import { appWrites, areaInput, asData, confirmed, fieldsOf, givenFields, needArgs, needKey, services } from "./writes";
 
 /**
  * The workspace's settings, roles, people, invitations, usage limits, Vault and provider keys on `/mcp` (ADR 0119
@@ -73,7 +73,7 @@ import { appWrites, areaInput, asData, confirmed, fieldsOf, givenFields, keyed, 
  * (keys, Vault values, storage keys) are never answered, audited or put in an error.
  */
 
-export const ADMIN_TOOL_NAMES = ["workspace_admin"] as const;
+export const APP_ADMIN_TOOLS = { workspace_admin: "manage" } as const;
 
 const ACTIONS = [
   "settings",
@@ -306,7 +306,7 @@ export const ADMIN_FIELDS = z
 
 export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: RegisterTool) {
   const issuer = appsUrls(deps.publicUrl).issuer;
-  const { once } = appWrites(deps, p);
+  const { act } = appWrites(deps, p);
   const svc = () => services(deps);
   const limited = async (key: string, rule: { limit: number; windowMs: number }) => {
     if (!(await deps.rateLimiter.consume(key, rule)).allowed) throw new TooManyError("Too many tries.");
@@ -342,13 +342,13 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       };
       const a = args.action;
       const creates = CREATES.has(a);
-      if (creates) keyed(args, a);
+      if (creates) needKey(args, a);
       const kind = a.split("_")[0] ?? a;
-      const user = () => need(args, a, "user_id").user_id;
-      const role = () => need(args, a, "role_id").role_id;
-      const item = () => need(args, a, "item_id").item_id;
-      const connection = () => need(args, a, "connection_id").connection_id;
-      const credential = () => need(args, a, "credential_id").credential_id;
+      const user = () => needArgs(args, a, "user_id").user_id;
+      const role = () => needArgs(args, a, "role_id").role_id;
+      const item = () => needArgs(args, a, "item_id").item_id;
+      const connection = () => needArgs(args, a, "connection_id").connection_id;
+      const credential = () => needArgs(args, a, "credential_id").credential_id;
       const linkChoices = () => ({
         roleIds: args.role_ids,
         channelIds: args.channel_ids,
@@ -356,12 +356,12 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
         ...(args.max_uses !== undefined ? { maxUses: args.max_uses } : {}),
         ...(args.expires_in ? { expiresIn: args.expires_in } : {}),
       });
-      return once(
+      return act(
         { scope: "manage", kind, action: a, creates, fields: givenFields(args), key: args.idempotency_key },
         async () => {
           switch (a) {
             case "settings": {
-              const { defaultAgentBudgetUsd, ...input } = need(args, a, "settings").settings;
+              const { defaultAgentBudgetUsd, ...input } = needArgs(args, a, "settings").settings;
               const saved = await updateOrgSettings(deps.db, p.userId, p.orgId, {
                 ...input,
                 ...(defaultAgentBudgetUsd !== undefined
@@ -375,7 +375,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               await updateOrganization(deps.db, p.userId, p.orgId, { name: args.name, context: args.context });
               return data(orgSettingsFor(await getOrgSettings(deps.db, p.userId, p.orgId), false, true));
             case "logo": {
-              const n = need(args, a, "image_base64", "mime");
+              const n = needArgs(args, a, "image_base64", "mime");
               await requirePermission(deps.db, p.userId, p.orgId, "configure");
               await limited(`org-logo:${p.orgId}`, LIMITS.logo);
               return data(
@@ -402,15 +402,15 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
                 }),
               );
             case "storage_test":
-              return data(await testStorage(svc().storage(), p.userId, p.orgId, need(args, a, "s3").s3));
+              return data(await testStorage(svc().storage(), p.userId, p.orgId, needArgs(args, a, "s3").s3));
             case "storage_save": {
-              const kind = need(args, a, "storage").storage;
+              const kind = needArgs(args, a, "storage").storage;
               return data(
                 await saveStorage(
                   svc().storage(),
                   p.userId,
                   p.orgId,
-                  kind === "s3" ? { kind, s3: need(args, a, "s3").s3 } : { kind },
+                  kind === "s3" ? { kind, s3: needArgs(args, a, "s3").s3 } : { kind },
                 ),
               );
             }
@@ -425,7 +425,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
                 p.userId,
                 p.orgId,
                 {
-                  name: need(args, a, "name").name,
+                  name: needArgs(args, a, "name").name,
                   icon: args.icon,
                   color: args.color,
                   permissions: args.permissions,
@@ -459,17 +459,24 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               await deleteRole(deps.db, p.userId, p.orgId, role(), { pubsub: deps.pubsub });
               return { id: role(), deleted: true };
             case "roles_order":
-              await reorderRoles(deps.db, p.userId, p.orgId, need(args, a, "ids").ids, { pubsub: deps.pubsub });
+              await reorderRoles(deps.db, p.userId, p.orgId, needArgs(args, a, "ids").ids, { pubsub: deps.pubsub });
               return { order: args.ids };
             case "member_roles":
               return {
                 user_id: user(),
-                role_ids: await setMemberRoles(deps.db, p.userId, p.orgId, user(), need(args, a, "role_ids").role_ids, {
-                  pubsub: deps.pubsub,
-                }),
+                role_ids: await setMemberRoles(
+                  deps.db,
+                  p.userId,
+                  p.orgId,
+                  user(),
+                  needArgs(args, a, "role_ids").role_ids,
+                  {
+                    pubsub: deps.pubsub,
+                  },
+                ),
               };
             case "row_holders": {
-              const n = need(args, a, "row", "everyone_level");
+              const n = needArgs(args, a, "row", "everyone_level");
               await setRowHolders(
                 deps.db,
                 p.userId,
@@ -481,7 +488,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               return { row: n.row, updated: true };
             }
             case "member_role":
-              await changeMemberRole(deps.db, p.userId, p.orgId, user(), need(args, a, "role").role, {
+              await changeMemberRole(deps.db, p.userId, p.orgId, user(), needArgs(args, a, "role").role, {
                 pubsub: deps.pubsub,
               });
               return { user_id: user(), role: args.role };
@@ -508,7 +515,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
             }
             case "invite": {
               const { invitation, token } = await createInvitation(deps.db, p.userId, p.orgId, {
-                email: need(args, a, "email").email,
+                email: needArgs(args, a, "email").email,
                 role: args.role,
                 roleIds: args.role_ids,
                 channelIds: args.channel_ids,
@@ -536,7 +543,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
             }
             case "invite_batch": {
               const results = await inviteMany(deps.db, p.userId, p.orgId, {
-                emails: need(args, a, "emails").emails,
+                emails: needArgs(args, a, "emails").emails,
                 roleIds: args.role_ids,
                 channelIds: args.channel_ids,
                 agentIds: args.agent_ids,
@@ -566,7 +573,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               };
             }
             case "invite_resend": {
-              const id = need(args, a, "invitation_id").invitation_id;
+              const id = needArgs(args, a, "invitation_id").invitation_id;
               const { invitation, token, unsuppress } = await resendInvitation(
                 deps.db,
                 p.userId,
@@ -590,14 +597,14 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
             }
             case "invite_update":
               return data(
-                await updateInvitation(deps.db, p.userId, p.orgId, need(args, a, "invitation_id").invitation_id, {
+                await updateInvitation(deps.db, p.userId, p.orgId, needArgs(args, a, "invitation_id").invitation_id, {
                   roleIds: args.role_ids,
                   channelIds: args.channel_ids,
                   agentIds: args.agent_ids,
                 }),
               );
             case "invite_revoke":
-              await revokeInvitation(deps.db, p.userId, p.orgId, need(args, a, "invitation_id").invitation_id);
+              await revokeInvitation(deps.db, p.userId, p.orgId, needArgs(args, a, "invitation_id").invitation_id);
               return { id: args.invitation_id, revoked: true };
             case "link_create": {
               const choices = Object.fromEntries(Object.entries(linkChoices()).filter(([, v]) => v !== undefined));
@@ -617,28 +624,33 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
                 deps.db,
                 p.userId,
                 p.orgId,
-                need(args, a, "link_id").link_id,
+                needArgs(args, a, "link_id").link_id,
                 linkChoices(),
               );
               return { id: link.id, expires_at: link.expiresAt.toISOString(), updated: true };
             }
             case "link_off":
-              await turnOffInviteLink(notices, p.userId, p.orgId, need(args, a, "link_id").link_id);
+              await turnOffInviteLink(notices, p.userId, p.orgId, needArgs(args, a, "link_id").link_id);
               return { id: args.link_id, off: true };
             case "link_renew": {
-              const { expiresAt } = await renewInviteLink(deps.db, p.userId, p.orgId, need(args, a, "link_id").link_id);
+              const { expiresAt } = await renewInviteLink(
+                deps.db,
+                p.userId,
+                p.orgId,
+                needArgs(args, a, "link_id").link_id,
+              );
               return { id: args.link_id, expires_at: expiresAt.toISOString() };
             }
             case "suggest":
               await limited(`suggest:${p.orgId}:${p.userId}`, LIMITS.suggest);
               return data(
                 await suggestPerson(notices, p.userId, p.orgId, {
-                  email: need(args, a, "email").email,
+                  email: needArgs(args, a, "email").email,
                   note: args.note,
                 }),
               );
             case "cancel_suggestion":
-              await cancelSuggestion(notices, p.userId, p.orgId, need(args, a, "request_id").request_id);
+              await cancelSuggestion(notices, p.userId, p.orgId, needArgs(args, a, "request_id").request_id);
               return { id: args.request_id, canceled: true };
             case "join_approve": {
               const result = await approveJoinRequest(
@@ -646,7 +658,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
                 deps.publicUrl,
                 p.userId,
                 p.orgId,
-                need(args, a, "request_id").request_id,
+                needArgs(args, a, "request_id").request_id,
                 args.role_ids ?? [],
                 new Date(),
                 { channelIds: args.channel_ids, agentIds: args.agent_ids },
@@ -657,12 +669,18 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
             }
             case "join_deny":
               confirmed(args, "Refusing tells the person who asked that they won't join.");
-              await denyJoinRequest(notices, p.userId, p.orgId, need(args, a, "request_id").request_id, args.reason);
+              await denyJoinRequest(
+                notices,
+                p.userId,
+                p.orgId,
+                needArgs(args, a, "request_id").request_id,
+                args.reason,
+              );
               deps.wakeWorkers?.();
               return { id: args.request_id, denied: true };
             case "limits": {
               const now = await getPersonLimits(deps.db, p.userId, p.orgId);
-              const given = need(args, a, "limits").limits;
+              const given = needArgs(args, a, "limits").limits;
               const nano = (v: number | null) => (v === null ? null : usdToNanoUsd(v));
               const map = (o: Record<string, number | null>) =>
                 Object.fromEntries(Object.entries(o).map(([k, v]) => [k, nano(v)]));
@@ -682,7 +700,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
                 p.userId,
                 p.orgId,
                 user(),
-                usdToNanoUsd(need(args, a, "amount_usd").amount_usd),
+                usdToNanoUsd(needArgs(args, a, "amount_usd").amount_usd),
               );
               return { user_id: user(), raised: true };
             case "refuse":
@@ -691,7 +709,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
             case "request_more":
               return data(await requestMoreUsage(notices, p.userId, p.orgId));
             case "continue_paused": {
-              const out = await continuePausedRuns(notices, p.userId, p.orgId, need(args, a, "run_ids").run_ids);
+              const out = await continuePausedRuns(notices, p.userId, p.orgId, needArgs(args, a, "run_ids").run_ids);
               if (out.continued > 0) deps.wakeWorkers?.();
               return data(out);
             }
@@ -720,11 +738,11 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               return { url: link.url, expires_at: link.expiresAt.toISOString(), shown_once: true };
             }
             case "vault_create": {
-              const n = need(args, a, "item", "scope");
+              const n = needArgs(args, a, "item", "scope");
               return data(
                 await createVaultItem(svc().vault, p.userId, p.orgId, {
-                  kind: need(n.item, a, "kind").kind,
-                  title: need(n.item, a, "title").title,
+                  kind: needArgs(n.item, a, "kind").kind,
+                  title: needArgs(n.item, a, "title").title,
                   scope: n.scope,
                   description: n.item.description,
                   website: n.item.website,
@@ -756,15 +774,17 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
                 args,
                 "Deleting these Vault items removes their values for good; agents that used them lose them.",
               );
-              return data(await deleteVaultItems(svc().vault, p.userId, p.orgId, need(args, a, "ids").ids));
+              return data(await deleteVaultItems(svc().vault, p.userId, p.orgId, needArgs(args, a, "ids").ids));
             case "vault_bulk_access": {
-              const n = need(args, a, "ids", "access");
+              const n = needArgs(args, a, "ids", "access");
               return data(await setVaultItemsAccess(svc().vault, p.userId, p.orgId, n.ids, n.access));
             }
             case "vault_move":
-              return data(await moveVaultItem(svc().vault, p.userId, p.orgId, item(), need(args, a, "scope").scope));
+              return data(
+                await moveVaultItem(svc().vault, p.userId, p.orgId, item(), needArgs(args, a, "scope").scope),
+              );
             case "vault_import": {
-              const n = need(args, a, "csv", "scope");
+              const n = needArgs(args, a, "csv", "scope");
               await limited(`vault-import:${p.userId}`, LIMITS.vaultImport);
               return data(
                 await importVaultCsv(svc().vault, p.userId, p.orgId, {
@@ -776,7 +796,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               );
             }
             case "vault_keys": {
-              const n = need(args, a, "keys", "scope");
+              const n = needArgs(args, a, "keys", "scope");
               await limited(`vault-import:${p.userId}`, LIMITS.vaultImport);
               return data(
                 await importVaultKeys(svc().vault, p.userId, p.orgId, {
@@ -787,7 +807,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               );
             }
             case "vault_source_connect": {
-              const n = need(args, a, "source", "scope", "source_input");
+              const n = needArgs(args, a, "source", "scope", "source_input");
               await limited(`vault-source:${p.userId}`, LIMITS.vaultSource);
               return data(
                 await connectVaultSource(svc().vault, p.userId, p.orgId, {
@@ -814,7 +834,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               await deleteVaultConnection(svc().vault, p.userId, p.orgId, connection());
               return { id: connection(), deleted: true };
             case "credential_add": {
-              const n = need(args, a, "provider", "label", "key");
+              const n = needArgs(args, a, "provider", "label", "key");
               const check = await svc().keyCheck(p.userId);
               const row = await createCredential(
                 deps.db,
@@ -834,7 +854,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
                 p.userId,
                 p.orgId,
                 credential(),
-                { apiKey: need(args, a, "key").key, label: args.label },
+                { apiKey: needArgs(args, a, "key").key, label: args.label },
                 { fetch: check.fetch, verify: check.verify },
               );
               return { id: row.id, provider: row.provider, label: row.label };

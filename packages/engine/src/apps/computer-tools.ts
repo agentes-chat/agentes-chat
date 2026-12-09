@@ -43,7 +43,7 @@ import { saveProxyFromCard } from "../proxy-card";
 import { updateSandboxSettings } from "../sandbox";
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, AppToolError, type RegisterTool } from "./tools";
-import { appWrites, areaInput, asData, confirmed, fieldsOf, givenFields, keyed, need, services } from "./writes";
+import { appWrites, areaInput, asData, confirmed, fieldsOf, givenFields, needArgs, needKey, services } from "./writes";
 
 /**
  * Connected computers, phones, AI accounts and plans, the agents' sandbox and proxy, and read-only database
@@ -53,7 +53,7 @@ import { appWrites, areaInput, asData, confirmed, fieldsOf, givenFields, keyed, 
  * stays in the app.
  */
 
-export const COMPUTER_TOOL_NAMES = ["computers"] as const;
+export const APP_COMPUTER_TOOLS = { computers: "manage" } as const;
 
 const ACTIONS = [
   "confirm_code",
@@ -220,7 +220,7 @@ export const COMPUTER_FIELDS = z
   .strict();
 
 export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool: RegisterTool) {
-  const { once } = appWrites(deps, p);
+  const { act } = appWrites(deps, p);
   const svc = () => services(deps);
   const hub = () => {
     const h = svc().hub;
@@ -260,12 +260,12 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
       };
       const a = args.action;
       const creates = CREATES.has(a);
-      if (creates) keyed(args, a);
-      const machine = () => need(args, a, "machine_id").machine_id;
-      const phone = () => need(args, a, "phone_id").phone_id;
-      const account = () => need(args, a, "account_id").account_id;
-      const request = () => need(args, a, "request_id").request_id;
-      const connection = () => need(args, a, "connection_id").connection_id;
+      if (creates) needKey(args, a);
+      const machine = () => needArgs(args, a, "machine_id").machine_id;
+      const phone = () => needArgs(args, a, "phone_id").phone_id;
+      const account = () => needArgs(args, a, "account_id").account_id;
+      const request = () => needArgs(args, a, "request_id").request_id;
+      const connection = () => needArgs(args, a, "connection_id").connection_id;
       const withHub = () => ({ ...ev, hub: hub() });
       const kind = a.startsWith("db_")
         ? "database"
@@ -274,22 +274,24 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
           : a.startsWith("phone_")
             ? "phone"
             : "computer";
-      return once(
+      return act(
         { scope: "manage", kind, action: a, creates, fields: givenFields(args), key: args.idempotency_key },
         async () => {
           switch (a) {
             case "confirm_code": {
               await limited(`machine-device-code:user:${p.userId}`, LIMITS.code);
               return data(
-                await confirmDeviceCode(ev, p.userId, p.orgId, need(args, a, "code").code, { name: args.name }),
+                await confirmDeviceCode(ev, p.userId, p.orgId, needArgs(args, a, "code").code, { name: args.name }),
               );
             }
             case "deny_code":
               await limited(`machine-device-code:user:${p.userId}`, LIMITS.code);
-              await denyDeviceCode(ev, p.userId, need(args, a, "code").code);
+              await denyDeviceCode(ev, p.userId, needArgs(args, a, "code").code);
               return { denied: true };
             case "rename":
-              return data(await renameMachine(ev, p.userId, p.orgId, machine(), { name: need(args, a, "name").name }));
+              return data(
+                await renameMachine(ev, p.userId, p.orgId, machine(), { name: needArgs(args, a, "name").name }),
+              );
             case "remove":
               confirmed(
                 args,
@@ -315,10 +317,10 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
               });
             case "allow_tool":
               return data({
-                access: await allowMachineTool(withHub(), p.userId, p.orgId, machine(), need(args, a, "tool").tool),
+                access: await allowMachineTool(withHub(), p.userId, p.orgId, machine(), needArgs(args, a, "tool").tool),
               });
             case "ask_tool":
-              return data(await askMachineTool(ev, p.userId, p.orgId, machine(), need(args, a, "tool").tool));
+              return data(await askMachineTool(ev, p.userId, p.orgId, machine(), needArgs(args, a, "tool").tool));
             case "refuse_folder":
               return data(await refuseFolderRequest(ev, p.userId, p.orgId, machine(), request()));
             case "ask_folder":
@@ -333,18 +335,27 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
               return data(await checkMachineClis(withHub(), p.userId, p.orgId, machine()));
             case "fetch_cli":
               await limited(`machine-cli-fetch:user:${p.userId}`, LIMITS.cli);
-              return data(await retryCliFetch(withHub(), p.userId, p.orgId, machine(), need(args, a, "fetch").fetch));
+              return data(
+                await retryCliFetch(withHub(), p.userId, p.orgId, machine(), needArgs(args, a, "fetch").fetch),
+              );
             case "install_cli":
               await limited(`machine-cli-install:user:${p.userId}`, LIMITS.cli);
               return data(
-                await machineCliInstall(withHub(), p.userId, p.orgId, machine(), "start", need(args, a, "cli").cli),
+                await machineCliInstall(withHub(), p.userId, p.orgId, machine(), "start", needArgs(args, a, "cli").cli),
               );
             case "stop_install":
               return data(
-                await machineCliInstall(withHub(), p.userId, p.orgId, machine(), "cancel", need(args, a, "cli").cli),
+                await machineCliInstall(
+                  withHub(),
+                  p.userId,
+                  p.orgId,
+                  machine(),
+                  "cancel",
+                  needArgs(args, a, "cli").cli,
+                ),
               );
             case "ask_install":
-              return data(await askMachineCliInstall(ev, p.userId, p.orgId, machine(), need(args, a, "cli").cli));
+              return data(await askMachineCliInstall(ev, p.userId, p.orgId, machine(), needArgs(args, a, "cli").cli));
             case "use_host":
               if (!svc().hostComputer)
                 throw new NotFoundError("This server's computer doesn't work for this organization");
@@ -352,14 +363,14 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
             case "move_agents":
               return data(
                 await moveAgentsFromMachine(ev, p.userId, p.orgId, machine(), {
-                  agentIds: need(args, a, "agents").agents,
-                  target: { kind: "machine", machineId: need(args, a, "to_machine_id").to_machine_id },
+                  agentIds: needArgs(args, a, "agents").agents,
+                  target: { kind: "machine", machineId: needArgs(args, a, "to_machine_id").to_machine_id },
                 }),
               );
             case "right_hand_place":
               return data(await setRightHandPlace(ev, p.userId, p.orgId, args.machine_id ?? null));
             case "devices_help":
-              return { on: await setDevicesHelp(ev, p.userId, p.orgId, need(args, a, "on").on) };
+              return { on: await setDevicesHelp(ev, p.userId, p.orgId, needArgs(args, a, "on").on) };
             case "device_edit": {
               const input = { ...args.device, name: args.name, audience: args.audience };
               const device = await updateComputerDevice(
@@ -388,13 +399,16 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
               return { id: phone(), stopped: true };
             case "phone_power":
               await limited(`phone-power:user:${p.userId}`, PHONE_POWER_LIMIT);
-              await powerPhone(withHub(), p.userId, p.orgId, phone(), need(args, a, "on").on);
+              await powerPhone(withHub(), p.userId, p.orgId, phone(), needArgs(args, a, "on").on);
               return { id: phone(), on: args.on };
             case "connect_link":
               await limited(`device-link:user:${p.userId}`, LIMITS.link);
-              return data(await createConnectLink(ev, deps.publicUrl, p.userId, p.orgId, need(args, a, "link").link), {
-                shown_once: true,
-              });
+              return data(
+                await createConnectLink(ev, deps.publicUrl, p.userId, p.orgId, needArgs(args, a, "link").link),
+                {
+                  shown_once: true,
+                },
+              );
             case "approve_join":
               return data(
                 await approveDeviceJoin(ev, p.userId, p.orgId, request(), { name: args.name, audience: args.audience }),
@@ -408,14 +422,20 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
                 p.userId,
                 p.orgId,
                 request(),
-                need(args, a, "decision").decision,
+                needArgs(args, a, "decision").decision,
               );
               const owner = (await firstNames(deps.db, [p.userId])).get(p.userId) ?? "The owner";
               await afterDeviceAccessDecided(ev, p.orgId, decided, owner);
               return { id: request(), decision: args.decision };
             }
             case "device_wait":
-              await deviceWaitAction(ev, p.userId, p.orgId, need(args, a, "run_id").run_id, need(args, a, "wait").wait);
+              await deviceWaitAction(
+                ev,
+                p.userId,
+                p.orgId,
+                needArgs(args, a, "run_id").run_id,
+                needArgs(args, a, "wait").wait,
+              );
               return { run_id: args.run_id, done: args.wait };
             case "account_login":
               await limited(`account-login:${p.userId}:${machine()}`, LIMITS.login);
@@ -425,18 +445,24 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
                   p.userId,
                   p.orgId,
                   machine(),
-                  need(args, a, "kind").kind,
+                  needArgs(args, a, "kind").kind,
                   args.account_id,
                   args.email,
                   args.provider,
                 ),
               );
             case "account_cancel":
-              await cancelAccountLogin(withHub(), p.userId, p.orgId, machine(), need(args, a, "request_id").request_id);
+              await cancelAccountLogin(
+                withHub(),
+                p.userId,
+                p.orgId,
+                machine(),
+                needArgs(args, a, "request_id").request_id,
+              );
               return { id: args.request_id, canceled: true };
             case "account_rename":
               return data(
-                await renameMachineAccount(ev, p.userId, p.orgId, machine(), account(), need(args, a, "name").name),
+                await renameMachineAccount(ev, p.userId, p.orgId, machine(), account(), needArgs(args, a, "name").name),
               );
             case "account_retry":
               return data(await retryHeldAccount(ev, p.userId, p.orgId, machine(), account()));
@@ -452,7 +478,7 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
                   p.orgId,
                   machine(),
                   account(),
-                  need(args, a, "email").email,
+                  needArgs(args, a, "email").email,
                 ),
               );
             case "accounts_refresh":
@@ -464,19 +490,25 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
               return data(result);
             }
             case "plan_serves": {
-              const result = await setAccountServes(ev, p.userId, p.orgId, account(), need(args, a, "serves").serves);
+              const result = await setAccountServes(
+                ev,
+                p.userId,
+                p.orgId,
+                account(),
+                needArgs(args, a, "serves").serves,
+              );
               if (result.agentIds.length) await publishMachineAgentsChanged(deps.pubsub, p.orgId);
               return data(result);
             }
             case "plan_key_fallback":
-              return { on: await setPlanKeyFallback(deps.db, p.userId, p.orgId, need(args, a, "on").on) };
+              return { on: await setPlanKeyFallback(deps.db, p.userId, p.orgId, needArgs(args, a, "on").on) };
             case "plan_permissions": {
               const result = await setAccountPermissions(
                 ev,
                 p.userId,
                 p.orgId,
                 account(),
-                need(args, a, "permissions").permissions,
+                needArgs(args, a, "permissions").permissions,
               );
               if (result.agentIds.length) await publishMachineAgentsChanged(deps.pubsub, p.orgId);
               return data(result);
@@ -485,20 +517,20 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
               return {
                 results: asData(
                   await releaseAccountAgents(ev, p.userId, p.orgId, account(), {
-                    agentIds: need(args, a, "agents").agents,
+                    agentIds: needArgs(args, a, "agents").agents,
                     preview: args.preview,
                   }),
                 ),
               };
             case "plan_order":
-              return data(await moveAccountInOrder(ev, p.userId, p.orgId, account(), need(args, a, "index").index));
+              return data(await moveAccountInOrder(ev, p.userId, p.orgId, account(), needArgs(args, a, "index").index));
             case "sandbox_settings":
-              await updateSandboxSettings(deps.db, p.userId, p.orgId, need(args, a, "sandbox").sandbox);
+              await updateSandboxSettings(deps.db, p.userId, p.orgId, needArgs(args, a, "sandbox").sandbox);
               return { sandbox: "saved" };
             case "proxy_set":
               await setAgentProxy(svc().proxies, p.userId, p.orgId, {
                 machineId: args.machine_id ?? null,
-                url: need(args, a, "proxy_url").proxy_url,
+                url: needArgs(args, a, "proxy_url").proxy_url,
               });
               return { machine_id: args.machine_id ?? null, proxy: "saved" };
             case "proxy_remove":
@@ -515,15 +547,15 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
             case "proxy_from_card":
               await limited(`proxy-test:${p.userId}`, LIMITS.proxyTest);
               return data(
-                await saveProxyFromCard(svc().proxies, p.userId, p.orgId, need(args, a, "message_id").message_id),
+                await saveProxyFromCard(svc().proxies, p.userId, p.orgId, needArgs(args, a, "message_id").message_id),
               );
             case "stop_hold":
               await stopAgentHold(
                 { ...ev, hub: svc().hub ?? undefined },
                 p.userId,
                 p.orgId,
-                need(args, a, "agent").agent,
-                need(args, a, "hold_id").hold_id,
+                needArgs(args, a, "agent").agent,
+                needArgs(args, a, "hold_id").hold_id,
               );
               return { id: args.hold_id, stopped: true };
             case "db_connect": {
@@ -531,7 +563,7 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
                 svc().databases,
                 p.userId,
                 p.orgId,
-                need(args, a, "database").database,
+                needArgs(args, a, "database").database,
               );
               if (!r.ok) throw new AppToolError(`The database refused the connection: ${r.error}.`);
               return data(r.connection);
@@ -552,7 +584,7 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
               await revokeDatabaseConnection(svc().databases, p.userId, p.orgId, connection());
               return { id: connection(), disconnected: true };
             case "db_agent": {
-              const n = need(args, a, "agent", "level", "policy");
+              const n = needArgs(args, a, "agent", "level", "policy");
               return data(
                 await setAgentDatabase(deps.db, p.userId, p.orgId, n.agent, connection(), {
                   level: n.level,

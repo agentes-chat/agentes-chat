@@ -1,18 +1,42 @@
 import { z } from "zod";
-import { ADMIN_FIELDS, ADMIN_TOOL_NAMES, registerAdminTools } from "./admin-tools";
-import { COMPUTER_FIELDS, COMPUTER_TOOL_NAMES, registerComputerTools } from "./computer-tools";
+import { ADMIN_FIELDS, APP_ADMIN_TOOLS, registerAdminTools } from "./admin-tools";
+import { APP_AGENT_TOOLS, registerAgentTools } from "./agent-tools";
+import { APP_APPROVAL_TOOLS, registerApprovalTools } from "./approval-tools";
+import { APP_CHANNEL_TOOLS, registerChannelTools } from "./channel-tools";
+import { APP_COMPUTER_TOOLS, COMPUTER_FIELDS, registerComputerTools } from "./computer-tools";
+import { APP_CONNECTOR_TOOLS, registerConnectorTools } from "./connector-tools";
 import type { AppPrincipal } from "./grants";
-import { INBOX_FIELDS, INBOX_TOOL_NAMES, registerInboxTools } from "./inbox-tools";
-import { KNOWLEDGE_FIELDS, KNOWLEDGE_TOOL_NAMES, registerKnowledgeTools } from "./knowledge-tools";
+import { APP_INBOX_TOOLS, INBOX_FIELDS, registerInboxTools } from "./inbox-tools";
+import { APP_KNOWLEDGE_TOOLS, KNOWLEDGE_FIELDS, registerKnowledgeTools } from "./knowledge-tools";
+import { APP_ROUTINE_TOOLS, registerRoutineTools } from "./routine-tools";
 import type { AppsToolDeps, RegisterTool } from "./tools";
-import { registerWorkTools, WORK_FIELDS, WORK_READ_TOOL_NAMES, WORK_TOOL_NAMES } from "./work-tools";
+import type { AppScope } from "./urls";
+import { APP_WORK_TOOLS, registerWorkTools, WORK_FIELDS } from "./work-tools";
 
 /**
- * The parity tools (ADR 0119 addendum on parity): one tool per area of the web app, each with an `action` enum, so
- * a connected app does what the person does in agentes.chat with the same permission. Each area registers here, in
- * the order `tools/list` shows them.
+ * The tools of each area of the app (ADR 0119 addenda of 2026-12-08): one file per area, each with its tools' scopes
+ * in registration order and one registrar, so a connected app does what the person does in agentes.chat with the same
+ * permission. A new area adds one entry to each list below.
  */
+const AREAS = [
+  APP_ROUTINE_TOOLS,
+  APP_CHANNEL_TOOLS,
+  APP_AGENT_TOOLS,
+  APP_CONNECTOR_TOOLS,
+  APP_APPROVAL_TOOLS,
+  APP_WORK_TOOLS,
+  APP_KNOWLEDGE_TOOLS,
+  APP_ADMIN_TOOLS,
+  APP_COMPUTER_TOOLS,
+  APP_INBOX_TOOLS,
+  { describe_actions: "read" },
+] as const;
 const REGISTRARS = [
+  registerRoutineTools,
+  registerChannelTools,
+  registerAgentTools,
+  registerConnectorTools,
+  registerApprovalTools,
   registerWorkTools,
   registerKnowledgeTools,
   registerAdminTools,
@@ -20,7 +44,7 @@ const REGISTRARS = [
   registerInboxTools,
 ] as const;
 
-/** Each area tool's fields, by tool: what `describe_actions` answers instead of `tools/list` carrying them. */
+/** The fields of the tools that take theirs in one `fields` object: what `describe_actions` answers instead. */
 const AREA_FIELDS = {
   work: WORK_FIELDS,
   knowledge: KNOWLEDGE_FIELDS,
@@ -29,19 +53,8 @@ const AREA_FIELDS = {
   inbox: INBOX_FIELDS,
 } as const;
 
-export const AREA_TOOL_NAMES = [
-  ...WORK_TOOL_NAMES,
-  ...KNOWLEDGE_TOOL_NAMES,
-  ...ADMIN_TOOL_NAMES,
-  ...COMPUTER_TOOL_NAMES,
-  ...INBOX_TOOL_NAMES,
-  "describe_actions",
-] as const;
-
-export type AreaToolName = (typeof AREA_TOOL_NAMES)[number];
-
-/** The area tools a read-only connection lists, in `tools/list` order. */
-export const AREA_READ_TOOL_NAMES = [...WORK_READ_TOOL_NAMES, "describe_actions"] as const;
+type KeysOf<T> = T extends unknown ? keyof T : never;
+export type AreaToolName = KeysOf<(typeof AREAS)[number]>;
 
 export function registerAreaTools(deps: AppsToolDeps, p: AppPrincipal, tool: RegisterTool) {
   for (const register of REGISTRARS) register(deps, p, tool);
@@ -63,3 +76,11 @@ export function registerAreaTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
     async (args) => ({ tool: args.tool, fields: z.toJSONSchema(AREA_FIELDS[args.tool], { unrepresentable: "any" }) }),
   );
 }
+
+/** The area tools a connection holding `scopes` lists, in the order `tools/list` shows them. */
+export const areaToolNames = (scopes: readonly AppScope[]) =>
+  AREAS.flatMap((area) => Object.entries(area).flatMap(([name, scope]) => (scopes.includes(scope) ? [name] : [])));
+
+/** Every area tool, and the ones a read-only connection lists. */
+export const AREA_TOOL_NAMES = areaToolNames(["read", "write", "manage"]);
+export const AREA_READ_TOOL_NAMES = areaToolNames(["read"]);

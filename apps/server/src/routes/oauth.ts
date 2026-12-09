@@ -12,6 +12,7 @@ import {
   exchangeCode,
   type FetchAppDocument,
   INTEGRATION_RATE,
+  isAgentesCloud,
   isIntegrationBearer,
   mcpRequestHeaders,
   type OauthDeps,
@@ -27,8 +28,14 @@ import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { requestLimitIp } from "../http/client-ip";
+import { actionCardDeps } from "./app/actions";
 import { endpointNet } from "./app/agents";
-import { type AppDeps, hookConfig, keyTester, routineConnectorDeps } from "./app/context";
+import { disconnectConnection } from "./app/connectors";
+import { customDepsOf } from "./app/connectors-custom";
+import { type AppDeps, hookConfig, keyTester, routineConnectorDeps, routineHookDeps } from "./app/context";
+import { integrationDepsOf } from "./app/integration-apps";
+import { mailDepsOf } from "./app/mail";
+import { pluginDepsOf } from "./app/plugins";
 import { skillDepsOf } from "./app/skills";
 import { vaultDepsOf } from "./app/vault";
 
@@ -270,6 +277,17 @@ function mcpHandler(deps: AppDeps, version: string) {
       gifs: deps.adapters.gifs,
       context: deps.extras?.context,
       blobs: deps.extras?.artifacts?.blobs,
+      routines: {
+        db: deps.db,
+        pubsub: deps.adapters.pubsub,
+        context: deps.extras?.context,
+        mail: deps.adapters.mail,
+        hooks: hookConfig(deps.config),
+        connectors: routineConnectorDeps(deps),
+      },
+      routineHooks: routineHookDeps(deps),
+      artifacts: deps.extras?.artifacts,
+      hub: deps.extras?.sandbox?.machines?.hub ?? null,
       wakeWorkers: deps.wakeWorkers,
       report: (error, context) => deps.log?.error("mcp tool failed", { ...context, error }),
       onRefused: (error) => deps.log?.warn("mcp request refused", { error }),
@@ -290,6 +308,7 @@ function appsServices(deps: AppDeps): AppsServices {
     return value;
   };
   const referrals = referralsLinkSecret(config);
+  const custom = customDepsOf(deps);
   return {
     secret: config.AGENTES_SECRET,
     emailDelivers: adapters.email.delivers === true,
@@ -330,6 +349,20 @@ function appsServices(deps: AppDeps): AppsServices {
         ? { secret: config.BILLING_LINK_SECRET, baseUrl: config.BILLING_URL }
         : null,
     referrals: config.REFERRALS_URL && referrals ? { secret: referrals, baseUrl: config.REFERRALS_URL } : null,
+    custom,
+    catalog: {
+      oauthApps: custom.oauthApps ?? {},
+      mail: adapters.mail,
+      composio: custom.composio,
+      cloud: isAgentesCloud(config.PUBLIC_URL),
+    },
+    composioCallsPerMonth: config.COMPOSIO_CALLS_PER_MONTH,
+    disconnect: (userId, orgId, connectionId) => disconnectConnection(deps, custom, userId, orgId, connectionId),
+    mail: mailDepsOf(deps),
+    plugins: pluginDepsOf(deps),
+    integrations: integrationDepsOf(deps),
+    cards: actionCardDeps(deps),
+    sandbox: extras?.sandbox ?? null,
   };
 }
 

@@ -27,7 +27,7 @@ import {
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, AppToolError, cleanUntrusted, type RegisterTool } from "./tools";
 import { appsUrls } from "./urls";
-import { asData } from "./writes";
+import { asData, int, list, named, text } from "./writes";
 
 const { users, agents } = schema;
 
@@ -52,11 +52,11 @@ const WRITE_LIMITS = [
   { limit: 1_000, windowMs: 86_400_000 },
 ];
 
-const PAGE = z.string().trim().min(1).max(200).describe("The page's slug, title or id (from list_wiki_pages)");
-const FOLDER = z.string().max(WIKI_LIMITS.folder).describe('A folder path, as "Processos/Vendas"');
-const TAGS = z.array(z.string().max(40)).max(WIKI_LIMITS.tags).describe("The page's tags, all of them");
+const PAGE = named(200).describe("The page's slug, title or id (from list_wiki_pages)");
+const FOLDER = text(WIKI_LIMITS.folder).describe('A folder path, as "Processos/Vendas"');
+const TAGS = list(text(40), WIKI_LIMITS.tags).describe("The page's tags, all of them");
 /** A page of results: its offset, and the filters it was made with (hashed). */
-const Cursor = z.tuple([z.number().int().min(0), z.string()]);
+const Cursor = z.tuple([int(0, Number.MAX_SAFE_INTEGER), z.string()]);
 
 /** The names of the people and agents who wrote, by `person:<id>` and `agent:<id>`. */
 async function authorNames(db: Database, orgId: string, authors: WikiAuthor[]) {
@@ -135,8 +135,8 @@ export function registerWikiTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
             .datetime({ offset: true })
             .optional()
             .describe('A time in ISO 8601, as "2026-11-16T09:00:00Z"'),
-          limit: z.number().int().min(1).max(100).optional().describe("Pages per result, 1 to 100 (default 50)"),
-          cursor: z.string().max(200).optional().describe("next_cursor of the previous result"),
+          limit: int(1, 100).optional().describe("Pages per result, 1 to 100 (default 50)"),
+          cursor: text(200).optional().describe("next_cursor of the previous result"),
         })
         .strict(),
       readOnly: true,
@@ -183,8 +183,8 @@ export function registerWikiTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
         .object({
           page: PAGE,
           history: z.boolean().optional(),
-          version: z.number().int().min(1).optional(),
-          diff_from: z.number().int().min(1).optional(),
+          version: int(1, Number.MAX_SAFE_INTEGER).optional(),
+          diff_from: int(1, Number.MAX_SAFE_INTEGER).optional(),
         })
         .strict(),
       readOnly: true,
@@ -239,7 +239,7 @@ export function registerWikiTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
       description: `Creates a wiki page as ${name}, with its title, Markdown text, folder and tags. A page in a folder limited to some people takes the folder's access. A page with the same title that ${name} can see comes back as existing: true, unchanged, with its version. The page's history shows the version as written through this app.`,
       input: z
         .object({
-          title: z.string().trim().min(1).max(WIKI_LIMITS.title).describe("The page's title"),
+          title: named(WIKI_LIMITS.title).describe("The page's title"),
           body: z
             .string()
             .max(WIKI_LIMITS.body)
@@ -290,7 +290,7 @@ export function registerWikiTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
             .int()
             .min(1)
             .describe("The page's version when it was read (from read_wiki_page or list_wiki_pages)"),
-          body: z.string().max(WIKI_LIMITS.body).optional().describe("The page's whole new text, in Markdown"),
+          body: text(WIKI_LIMITS.body).optional().describe("The page's whole new text, in Markdown"),
           tags: TAGS.optional(),
         })
         .strict(),

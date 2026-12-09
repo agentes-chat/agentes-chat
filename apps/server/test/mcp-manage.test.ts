@@ -5,9 +5,9 @@ import {
   APP_MANAGE_TOOL_NAMES,
   APP_TOOL_NAMES,
   APP_WIKI_TOOL_NAMES,
-  AREA_TOOL_NAMES,
   appAccessOf,
   appScopesFor,
+  areaToolNames,
   isPromotable,
   MACHINE_CONTROL_TOPIC,
   parseScopes,
@@ -67,9 +67,14 @@ describe("scopes", () => {
     const { b, orgId } = await setup();
     const write = await connectApp(t, b, orgId, { name: "Writer", scope: "read write manage", access: "write" });
     // The wiki's reads come with read access; its writes are managing. Proposing first agents comes with any access.
-    const reads = ["list_skills", "list_wiki_pages", "read_wiki_page", "propose_first_agents"];
-    const areas = ["read_workspace", "search", "work", "inbox", "describe_actions"];
-    expect(await toolNames(write.access)).toEqual([...APP_TOOL_NAMES, ...reads, ...areas]);
+    const reads = [
+      "list_skills",
+      "list_wiki_pages",
+      "read_wiki_page",
+      ...areaToolNames(["read", "write"]),
+      "propose_first_agents",
+    ];
+    expect(await toolNames(write.access)).toEqual([...APP_TOOL_NAMES, ...reads]);
     const refused = (await (
       await mcp(t, write.access, {
         jsonrpc: "2.0",
@@ -80,14 +85,14 @@ describe("scopes", () => {
     ).json()) as { error?: { message: string } };
     expect(refused.error?.message).toBe("Tool create_agent not found");
     const asked = await connectApp(t, b, orgId, { name: "Asker", access: "manage" });
-    expect(await toolNames(asked.access)).toEqual([...APP_TOOL_NAMES, ...reads, ...areas]);
+    expect(await toolNames(asked.access)).toEqual([...APP_TOOL_NAMES, ...reads]);
     const manage = await connectApp(t, b, orgId, MANAGE);
     expect(await toolNames(manage.access)).toEqual([
       ...APP_TOOL_NAMES,
       ...APP_MANAGE_TOOL_NAMES,
       ...APP_WIKI_TOOL_NAMES,
+      ...areaToolNames(["read", "write", "manage"]),
       ...APP_FIRST_AGENT_TOOL_NAMES,
-      ...AREA_TOOL_NAMES,
     ]);
     const [grant] = await t.db.select().from(schema.appGrants).where(eq(schema.appGrants.displayName, "Claude"));
     expect(grant?.scopes).toEqual(["read", "write", "manage"]);

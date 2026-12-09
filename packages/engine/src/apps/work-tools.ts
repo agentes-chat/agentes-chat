@@ -36,15 +36,14 @@ import { canViewCost, usageSummary } from "../usage";
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, page, type RegisterTool } from "./tools";
 import { appsUrls } from "./urls";
-import { appWrites, areaInput, asData, confirmed, fieldsOf, givenFields, keyed, need, services } from "./writes";
+import { appWrites, areaInput, asData, confirmed, fieldsOf, givenFields, needArgs, needKey, services } from "./writes";
 
 /**
  * The workspace's reads, its search and its tasks on `/mcp` (ADR 0119 addendum on parity): each read with the same
  * check as its app route, each task change through the engine call the route makes, as the person.
  */
 
-export const WORK_TOOL_NAMES = ["read_workspace", "search", "work"] as const;
-export const WORK_READ_TOOL_NAMES = ["read_workspace", "search"] as const;
+export const APP_WORK_TOOLS = { read_workspace: "read", search: "read", work: "write" } as const;
 
 const READS = [
   "tasks",
@@ -150,7 +149,7 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
   const base = `${appsUrls(deps.publicUrl).issuer}/org/${p.orgId}`;
   const person = { type: "person" as const, userId: p.userId };
   const issues = { db: deps.db, pubsub: deps.pubsub };
-  const { once } = appWrites(deps, p);
+  const { act } = appWrites(deps, p);
   const listed = (items: unknown[], args: { cursor?: string; limit?: number }, key: string) => {
     const { slice, next_cursor } = page(items, args.cursor, args.limit, key);
     return { items: asData(slice), next_cursor };
@@ -185,10 +184,10 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
         case "tasks":
           return listed(await listIssues(deps.db, person, p.orgId, { q: args.query, status: args.status }), args, key);
         case "task":
-          return one(await getIssueDetail(deps.db, person, p.orgId, { id: need(args, "task", "id").id }));
+          return one(await getIssueDetail(deps.db, person, p.orgId, { id: needArgs(args, "task", "id").id }));
         case "task_activity":
           return listed(
-            await listIssueActivity(deps.db, person, p.orgId, need(args, "task_activity", "id").id),
+            await listIssueActivity(deps.db, person, p.orgId, needArgs(args, "task_activity", "id").id),
             args,
             key,
           );
@@ -201,12 +200,12 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
         case "files":
           return listed(await listArtifacts(deps.db, person, p.orgId, { q: args.query, limit: 500 }), args, key);
         case "file": {
-          const file = await getArtifact(svc().artifacts(), person, p.orgId, need(args, "file", "id").id);
+          const file = await getArtifact(svc().artifacts(), person, p.orgId, needArgs(args, "file", "id").id);
           return { file: asData(file), url: `${base}/files/${file.id}` };
         }
         case "file_versions":
           return one(
-            await listArtifactVersions(svc().artifacts(), person, p.orgId, need(args, "file_versions", "id").id),
+            await listArtifactVersions(svc().artifacts(), person, p.orgId, needArgs(args, "file_versions", "id").id),
           );
         case "folders":
           return one(await listFolders(deps.db, person, p.orgId));
@@ -279,7 +278,7 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
           return one(await listDatabaseConnections(deps.db, p.userId, p.orgId));
         case "database_tables":
           return one(
-            await listDatabaseTables(svc().databases, p.userId, p.orgId, need(args, "database_tables", "id").id),
+            await listDatabaseTables(svc().databases, p.userId, p.orgId, needArgs(args, "database_tables", "id").id),
           );
         case "computers":
           return one(await listMachines(deps.db, p.userId, p.orgId));
@@ -352,23 +351,23 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
         "project_create",
         "remind",
       ].includes(a);
-      if (creates) keyed(args, a);
-      const task = () => need(args, a, "task_id").task_id;
+      if (creates) needKey(args, a);
+      const task = () => needArgs(args, a, "task_id").task_id;
       const audience = () =>
         args.everyone
           ? { mode: "everyone" as const }
-          : { mode: "people" as const, userIds: need(args, a, "user_ids").user_ids };
+          : { mode: "people" as const, userIds: needArgs(args, a, "user_ids").user_ids };
       const out = (value: unknown, extra: Record<string, unknown> = {}) => {
         const data = asData(value) as Record<string, unknown> | null;
         return { ...(data && typeof data === "object" && !Array.isArray(data) ? data : { result: data }), ...extra };
       };
-      return once(
+      return act(
         { scope: "write", kind: "task", action: a, creates, fields: givenFields(args), key: args.idempotency_key },
         async () => {
           switch (a) {
             case "create": {
               const made = await createIssue(issues, person, p.orgId, {
-                title: need(args, a, "title").title,
+                title: needArgs(args, a, "title").title,
                 criteria: args.criteria,
                 assignees: args.assignees,
                 priority: args.priority,
@@ -408,16 +407,22 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
               return { id: task(), deleted: true };
             }
             case "comment":
-              return out(await commentIssue(issues, person, p.orgId, task(), need(args, a, "text").text));
+              return out(await commentIssue(issues, person, p.orgId, task(), needArgs(args, a, "text").text));
             case "open_conversation":
               return out(await openTaskConversation(deps.db, person, p.orgId, task()));
             case "ask_agent": {
-              const issue = await askAgentToImplement(issues, p.userId, p.orgId, task(), need(args, a, "agent").agent);
+              const issue = await askAgentToImplement(
+                issues,
+                p.userId,
+                p.orgId,
+                task(),
+                needArgs(args, a, "agent").agent,
+              );
               deps.wakeWorkers?.();
               return out(issue);
             }
             case "check_criterion": {
-              const n = need(args, a, "criterion_id", "done");
+              const n = needArgs(args, a, "criterion_id", "done");
               return out(await setCriterion(issues, person, p.orgId, task(), n.criterion_id, n.done));
             }
             case "share":
@@ -426,12 +431,12 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
               return out(await setIssueAudience(issues, person, p.orgId, task(), audience()));
             case "from_message":
               return out(
-                await issueFromMessage(issues, p.userId, p.orgId, need(args, a, "message_id").message_id, {
+                await issueFromMessage(issues, p.userId, p.orgId, needArgs(args, a, "message_id").message_id, {
                   title: args.title,
                 }),
               );
             case "column_create": {
-              const n = need(args, a, "name", "status");
+              const n = needArgs(args, a, "name", "status");
               return {
                 columns: asData(
                   await createIssueColumn(issues, p.userId, p.orgId, {
@@ -445,40 +450,40 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
             case "column_update":
               return {
                 columns: asData(
-                  await updateIssueColumn(issues, p.userId, p.orgId, need(args, a, "column_id").column_id, {
+                  await updateIssueColumn(issues, p.userId, p.orgId, needArgs(args, a, "column_id").column_id, {
                     name: args.name,
                     index: args.index,
                   }),
                 ),
               };
             case "column_delete": {
-              const n = need(args, a, "column_id", "move_to");
+              const n = needArgs(args, a, "column_id", "move_to");
               confirmed(args, "Deleting a column moves its tasks to move_to.");
               return { columns: asData(await deleteIssueColumn(issues, p.userId, p.orgId, n.column_id, n.move_to)) };
             }
             case "project_create":
               return out(
                 await createIssueProject(issues, p.userId, p.orgId, {
-                  name: need(args, a, "name").name,
+                  name: needArgs(args, a, "name").name,
                   color: args.color,
                 }),
               );
             case "project_update":
               return out(
-                await updateIssueProject(issues, p.userId, p.orgId, need(args, a, "project_id").project_id, {
+                await updateIssueProject(issues, p.userId, p.orgId, needArgs(args, a, "project_id").project_id, {
                   name: args.name,
                   color: args.color,
                   archived: args.archived,
                 }),
               );
             case "project_delete": {
-              const id = need(args, a, "project_id").project_id;
+              const id = needArgs(args, a, "project_id").project_id;
               confirmed(args, "Deleting a project takes its tasks out of it; the tasks stay.");
               await deleteIssueProject(issues, p.userId, p.orgId, id);
               return { id, deleted: true };
             }
             case "remind": {
-              const n = need(args, a, "channel_id", "at");
+              const n = needArgs(args, a, "channel_id", "at");
               return out(
                 await createReminderFromApp(services(deps).routines, p.userId, p.orgId, {
                   channelId: n.channel_id,
@@ -489,7 +494,7 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
               );
             }
             case "cancel_reminder":
-              return out(await cancelReminder(deps, p.userId, p.orgId, need(args, a, "id").id));
+              return out(await cancelReminder(deps, p.userId, p.orgId, needArgs(args, a, "id").id));
           }
         },
       );

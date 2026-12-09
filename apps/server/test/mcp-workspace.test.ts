@@ -236,7 +236,7 @@ test("administration: roles with the app's own refusals, invitations by email, u
     { email: "newcomer@example.com" },
     { idempotency_key: "inv-1" },
   );
-  expect(repeat.data).toMatchObject({ id: invited.data.id, repeated: true, secret: null });
+  expect(repeat.data).toMatchObject({ id: invited.data.id, repeated: true, url: null });
   expect(JSON.stringify(repeat.data)).not.toContain(url);
   await t.drain();
   expect(t.email.sent.map((m) => m.to[0])).toEqual(["newcomer@example.com"]);

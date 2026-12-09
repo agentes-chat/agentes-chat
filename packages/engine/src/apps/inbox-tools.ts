@@ -23,11 +23,11 @@ import { setLodiPrefs } from "../right-hand-prefs";
 import { actOnTeamWeek } from "../team-week";
 import type { AppPrincipal } from "./grants";
 import type { AppsToolDeps, RegisterTool } from "./tools";
-import { appWrites, areaInput, asData, fieldsOf, givenFields, need, services } from "./writes";
+import { appWrites, areaInput, asData, fieldsOf, givenFields, needArgs, services } from "./writes";
 
 /** The person's own inbox and profile on `/mcp` (ADR 0119 addendum on parity), as the app's routes change them. */
 
-export const INBOX_TOOL_NAMES = ["inbox"] as const;
+export const APP_INBOX_TOOLS = { inbox: "write" } as const;
 
 const ACTIONS = [
   "read",
@@ -91,7 +91,7 @@ export const INBOX_FIELDS = z
   .strict();
 
 export function registerInboxTools(deps: AppsToolDeps, p: AppPrincipal, tool: RegisterTool) {
-  const { once } = appWrites(deps, p);
+  const { act } = appWrites(deps, p);
   const nd = { db: deps.db, pubsub: deps.pubsub };
 
   tool(
@@ -114,8 +114,8 @@ export function registerInboxTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
         idempotency_key: raw.idempotency_key,
       };
       const a = args.action;
-      const id = () => need(args, a, "notification_id").notification_id;
-      return once(
+      const id = () => needArgs(args, a, "notification_id").notification_id;
+      return act(
         {
           scope: "write",
           kind: "inbox",
@@ -149,19 +149,19 @@ export function registerInboxTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
                 ),
               };
             case "pref": {
-              const n = need(args, a, "category", "on");
+              const n = needArgs(args, a, "category", "on");
               return asData(await setNoticePref(deps.db, p.orgId, p.userId, n.category, n.on)) as Record<
                 string,
                 unknown
               >;
             }
             case "team_week":
-              return asData(await setLodiPrefs(deps.db, p.orgId, p.userId, need(args, a, "prefs").prefs)) as Record<
+              return asData(await setLodiPrefs(deps.db, p.orgId, p.userId, needArgs(args, a, "prefs").prefs)) as Record<
                 string,
                 unknown
               >;
             case "team_week_act": {
-              const messageId = need(args, a, "message_id").message_id;
+              const messageId = needArgs(args, a, "message_id").message_id;
               await actOnTeamWeek(
                 services(deps).routines,
                 p.userId,
@@ -170,7 +170,7 @@ export function registerInboxTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
                 args.dismiss
                   ? { dismiss: true }
                   : {
-                      rowId: need(args, a, "row_id").row_id,
+                      rowId: needArgs(args, a, "row_id").row_id,
                       text: args.text,
                       ...(args.skip ? { skip: true as const } : {}),
                       ...(args.less ? { less: true as const } : {}),
@@ -199,7 +199,7 @@ export function registerInboxTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               });
               return { status: "saved" };
             case "avatar": {
-              const n = need(args, a, "image_base64", "mime");
+              const n = needArgs(args, a, "image_base64", "mime");
               await requirePermission(deps.db, p.userId, p.orgId, "read");
               if (!(await deps.rateLimiter.consume(`avatar:${p.userId}`, AVATAR_CHANGES)).allowed)
                 throw new TooManyError("Too many photo changes.");
@@ -216,7 +216,7 @@ export function registerInboxTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               await announceProfile(deps.db, deps.pubsub, p.userId);
               return { avatar: null };
             case "locale":
-              await setMyLocale(deps.db, p.userId, need(args, a, "locale").locale, false, deps.pubsub);
+              await setMyLocale(deps.db, p.userId, needArgs(args, a, "locale").locale, false, deps.pubsub);
               return { locale: args.locale };
           }
         },

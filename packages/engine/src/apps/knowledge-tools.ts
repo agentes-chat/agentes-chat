@@ -67,14 +67,14 @@ import {
 import type { AppPrincipal } from "./grants";
 import type { AppsToolDeps, RegisterTool } from "./tools";
 import { appsUrls } from "./urls";
-import { appWrites, areaInput, asData, confirmed, fieldsOf, givenFields, keyed, need, services } from "./writes";
+import { appWrites, areaInput, asData, confirmed, fieldsOf, givenFields, needArgs, needKey, services } from "./writes";
 
 /**
  * The wiki's and the Drive's own actions, skills and live files on `/mcp` (ADR 0119 addendum on parity): each
  * through the engine call its app route makes, as the person.
  */
 
-export const KNOWLEDGE_TOOL_NAMES = ["knowledge"] as const;
+export const APP_KNOWLEDGE_TOOLS = { knowledge: "manage" } as const;
 
 const ACTIONS = [
   "wiki_rename",
@@ -223,7 +223,7 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
   const base = `${appsUrls(deps.publicUrl).issuer}/org/${p.orgId}`;
   const person = { type: "person" as const, userId: p.userId };
   const wikiActor: WikiActor = { type: "person", userId: p.userId };
-  const { once } = appWrites(deps, p);
+  const { act } = appWrites(deps, p);
   const svc = () => services(deps);
   const linkRead = async () => {
     const r = await deps.rateLimiter.consume(`skill-link:${p.userId}`, LINK_READS);
@@ -259,15 +259,15 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
       };
       const a = args.action;
       const creates = CREATES.has(a);
-      if (creates) keyed(args, a);
-      const slug = () => need(args, a, "slug").slug;
-      const skill = () => need(args, a, "skill").skill;
-      const file = () => need(args, a, "file_id").file_id;
+      if (creates) needKey(args, a);
+      const slug = () => needArgs(args, a, "slug").slug;
+      const skill = () => needArgs(args, a, "skill").skill;
+      const file = () => needArgs(args, a, "file_id").file_id;
       const audience = () => (args.everyone ? null : { roleIds: args.role_ids ?? [], userIds: args.user_ids ?? [] });
       const editors = args.editors ? { editors: args.editors, agentEditorIds: null } : undefined;
       const upload = () => ({
         name: args.name ?? args.title ?? "file",
-        bytes: new Uint8Array(Buffer.from(need(args, a, "base64").base64, "base64")),
+        bytes: new Uint8Array(Buffer.from(needArgs(args, a, "base64").base64, "base64")),
         contentType: args.mime ?? null,
       });
       const kind = a.startsWith("wiki_")
@@ -277,16 +277,20 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
           : a.startsWith("folder_")
             ? "folder"
             : "file";
-      return once(
+      return act(
         { scope: "manage", kind, action: a, creates, fields: givenFields(args), key: args.idempotency_key },
         async () => {
           switch (a) {
             case "wiki_rename":
               return data(
-                await renameWikiPage(svc().wiki, wikiActor, p.orgId, slug(), { title: need(args, a, "title").title }),
+                await renameWikiPage(svc().wiki, wikiActor, p.orgId, slug(), {
+                  title: needArgs(args, a, "title").title,
+                }),
               );
             case "wiki_move":
-              return data(await moveWikiPage(svc().wiki, wikiActor, p.orgId, slug(), need(args, a, "folder").folder));
+              return data(
+                await moveWikiPage(svc().wiki, wikiActor, p.orgId, slug(), needArgs(args, a, "folder").folder),
+              );
             case "wiki_restore":
               return data(await restoreWikiPage(svc().wiki, wikiActor, p.orgId, slug()));
             case "wiki_bulk_trash":
@@ -299,11 +303,11 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
                   svc().wiki,
                   p.userId,
                   p.orgId,
-                  args.slugs ? { ids: args.slugs } : { folder: need(args, a, "folder").folder },
+                  args.slugs ? { ids: args.slugs } : { folder: needArgs(args, a, "folder").folder },
                 ),
               );
             case "wiki_bulk_restore":
-              return data(await restoreWikiPages(svc().wiki, p.userId, p.orgId, need(args, a, "slugs").slugs));
+              return data(await restoreWikiPages(svc().wiki, p.userId, p.orgId, needArgs(args, a, "slugs").slugs));
             case "wiki_purge":
               confirmed(args, "Purging deletes these pages from the wiki's trash for good, with their history.");
               return data(await purgeWikiPages(svc().wiki, p.userId, p.orgId, args.slugs));
@@ -313,16 +317,20 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
                   svc().wiki,
                   p.userId,
                   p.orgId,
-                  need(args, a, "slugs").slugs,
+                  needArgs(args, a, "slugs").slugs,
                   args.agent_ids ?? null,
                 ),
               );
             case "wiki_context":
-              return data(await setWikiPageAgentContext(svc().wiki, p.userId, p.orgId, slug(), need(args, a, "on").on));
+              return data(
+                await setWikiPageAgentContext(svc().wiki, p.userId, p.orgId, slug(), needArgs(args, a, "on").on),
+              );
             case "wiki_pin":
-              return data(await setWikiPagePinned(svc().wiki, p.userId, p.orgId, slug(), need(args, a, "on").on));
+              return data(await setWikiPagePinned(svc().wiki, p.userId, p.orgId, slug(), needArgs(args, a, "on").on));
             case "wiki_lock":
-              return data(await setWikiPageLock(svc().wiki, p.userId, p.orgId, slug(), need(args, a, "locked").locked));
+              return data(
+                await setWikiPageLock(svc().wiki, p.userId, p.orgId, slug(), needArgs(args, a, "locked").locked),
+              );
             case "wiki_audience":
               return data(
                 await setWikiPageAudience(svc().wiki, p.userId, p.orgId, slug(), audience(), args.agent_ids, editors),
@@ -333,14 +341,14 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
                   svc().wiki,
                   p.userId,
                   p.orgId,
-                  need(args, a, "folder").folder,
+                  needArgs(args, a, "folder").folder,
                   audience(),
                   args.agent_ids ?? null,
                   editors,
                 ),
               );
             case "wiki_save_message": {
-              const n = need(args, a, "channel_id", "message_id");
+              const n = needArgs(args, a, "channel_id", "message_id");
               return data(
                 await createPageFromSource(svc().wiki, p.userId, p.orgId, {
                   source: { kind: "message", channelId: n.channel_id, messageId: n.message_id },
@@ -350,7 +358,7 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
               );
             }
             case "wiki_append_message": {
-              const n = need(args, a, "channel_id", "message_id");
+              const n = needArgs(args, a, "channel_id", "message_id");
               return data(
                 await appendSourceToWiki(svc().wiki, p.userId, p.orgId, slug(), {
                   source: { kind: "message", channelId: n.channel_id, messageId: n.message_id },
@@ -360,7 +368,7 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
               );
             }
             case "wiki_import": {
-              const n = need(args, a, "pages", "source");
+              const n = needArgs(args, a, "pages", "source");
               return data(
                 await importWikiPages(svc().wiki, p.userId, p.orgId, {
                   source: { type: n.source, name: args.title ?? n.source },
@@ -395,7 +403,7 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
               await revertSkillChange(deps.db, p.userId, p.orgId, skill());
               return data(await getSkill(deps.db, p.userId, p.orgId, skill()));
             case "skill_import": {
-              const url = need(args, a, "url").url;
+              const url = needArgs(args, a, "url").url;
               await linkRead();
               const options = { forAgentId: args.agent, personal: args.personal };
               if (args.paths)
@@ -405,7 +413,7 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
               return data(await importSkillFromUrl(svc().skills(), p.userId, p.orgId, url, options));
             }
             case "skill_source": {
-              const step = need(args, a, "step").step;
+              const step = needArgs(args, a, "step").step;
               const s = svc().skills();
               if (step === "update" || step === "approve") await linkRead();
               if (step === "update") return data(await updateSkillFromSource(s, p.userId, p.orgId, skill()));
@@ -417,14 +425,14 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
             case "skill_settings":
               return data(
                 await setSkillSettings(deps.db, p.userId, p.orgId, {
-                  agentsImprove: need(args, a, "agents_improve").agents_improve,
+                  agentsImprove: needArgs(args, a, "agents_improve").agents_improve,
                 }),
               );
             case "file_create":
               return fileOut(
                 await createArtifact(svc().artifacts(), person, p.orgId, {
-                  title: need(args, a, "title").title,
-                  content: { kind: "document", markdown: need(args, a, "text").text },
+                  title: needArgs(args, a, "title").title,
+                  content: { kind: "document", markdown: needArgs(args, a, "text").text },
                   channelId: args.channel_id ?? null,
                   folderId: args.folder_id ?? null,
                 }),
@@ -448,15 +456,15 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
                 );
               return fileOut(
                 await updateArtifact(svc().artifacts(), person, p.orgId, file(), {
-                  content: { kind: "document", markdown: need(args, a, "text").text },
+                  content: { kind: "document", markdown: needArgs(args, a, "text").text },
                   note: args.note ?? null,
-                  baseVersion: need(args, a, "version").version,
+                  baseVersion: needArgs(args, a, "version").version,
                   title: args.title,
                 }),
               );
             case "file_rename":
               return fileOut(
-                await renameArtifact(svc().artifacts(), person, p.orgId, file(), need(args, a, "title").title),
+                await renameArtifact(svc().artifacts(), person, p.orgId, file(), needArgs(args, a, "title").title),
               );
             case "file_move":
               return data({
@@ -464,7 +472,7 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
                   svc().artifacts(),
                   person,
                   p.orgId,
-                  need(args, a, "file_ids").file_ids,
+                  needArgs(args, a, "file_ids").file_ids,
                   args.folder_id ?? null,
                 ),
               });
@@ -489,26 +497,26 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
             case "file_sharing":
               return fileOut(
                 await setFileSharing(svc().artifacts(), p.userId, p.orgId, file(), {
-                  mode: need(args, a, "sharing").sharing,
+                  mode: needArgs(args, a, "sharing").sharing,
                   userIds: args.user_ids ?? [],
                   roleIds: args.role_ids ?? [],
                 }),
               );
             case "file_access":
               return fileOut(
-                await setFileAccess(svc().artifacts(), p.userId, p.orgId, file(), need(args, a, "access").access),
+                await setFileAccess(svc().artifacts(), p.userId, p.orgId, file(), needArgs(args, a, "access").access),
               );
             case "file_conversation":
               return data(await openFileConversation(svc().artifacts(), p.userId, p.orgId, file()));
             case "block_state":
               return data(
                 await setBlockState(svc().artifacts(), p.userId, p.orgId, file(), {
-                  version: need(args, a, "version").version,
-                  values: need(args, a, "values").values,
+                  version: needArgs(args, a, "version").version,
+                  values: needArgs(args, a, "values").values,
                 }),
               );
             case "block_draw": {
-              const n = need(args, a, "version", "name", "options");
+              const n = needArgs(args, a, "version", "name", "options");
               return data(
                 await drawBlock(svc().artifacts(), p.userId, p.orgId, file(), {
                   version: n.version,
@@ -520,7 +528,7 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
             case "folder_create":
               return data(
                 await createFolder(svc().artifacts(), person, p.orgId, {
-                  name: need(args, a, "name").name,
+                  name: needArgs(args, a, "name").name,
                   parentId: args.folder_id ?? null,
                 }),
               );
@@ -540,14 +548,14 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
             case "live_create":
               return fileOut(
                 await createLiveFile(svc().liveDeps(), person, p.orgId, {
-                  kind: need(args, a, "kind").kind,
-                  title: need(args, a, "title").title,
+                  kind: needArgs(args, a, "kind").kind,
+                  title: needArgs(args, a, "title").title,
                   channelId: args.channel_id ?? null,
                 }),
               );
             case "live_rename":
               return fileOut(
-                await renameLiveFile(svc().artifacts(), person, p.orgId, file(), need(args, a, "title").title),
+                await renameLiveFile(svc().artifacts(), person, p.orgId, file(), needArgs(args, a, "title").title),
               );
             case "live_duplicate":
               return fileOut(
@@ -568,7 +576,7 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
               await requireLiveFile(svc().artifacts(), person, p.orgId, file(), { write: true });
               const version = await svc()
                 .live()
-                .restore(p.orgId, file(), need(args, a, "version").version, { type: "person", id: p.userId });
+                .restore(p.orgId, file(), needArgs(args, a, "version").version, { type: "person", id: p.userId });
               return { id: file(), version };
             }
             case "live_resolve_comment":
@@ -577,7 +585,7 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
                   { db: deps.db, pubsub: deps.pubsub },
                   { type: "person", userId: p.userId },
                   p.orgId,
-                  need(args, a, "message_id").message_id,
+                  needArgs(args, a, "message_id").message_id,
                   args.resolved ?? true,
                 ),
               });
@@ -588,7 +596,7 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
                 p.userId,
                 p.orgId,
                 file(),
-                { agentId: need(args, a, "agent").agent, text: need(args, a, "text").text },
+                { agentId: needArgs(args, a, "agent").agent, text: needArgs(args, a, "text").text },
               );
               deps.wakeWorkers?.();
               return { id: sent.id, channel_id: sent.channelId, thread_id: sent.threadId ?? null };

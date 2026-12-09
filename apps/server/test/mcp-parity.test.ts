@@ -14,31 +14,6 @@ import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./h
 const ORG = "/api/app/organizations/:orgId";
 const WRITES = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-/**
- * Tools the routines-and-channels and the connectors-and-agents parity changes add. While one isn't in `tools/list`,
- * its routes stay covered here and its actions aren't checked; once it is listed, it must leave this list.
- */
-const AWAITING = new Set([
-  "read_routines",
-  "update_routine",
-  "routine_webhook",
-  "read_channel",
-  "list_people",
-  "update_channel",
-  "channel_members",
-  "chat_actions",
-  "send_message",
-  "read_agent",
-  "agent_lifecycle",
-  "agent_access",
-  "read_connectors",
-  "connect",
-  "connector_tools",
-  "read_approvals",
-  "approvals",
-  "read_vault",
-]);
-
 /** Each write route and the tool (and action) that does the same. */
 const COVERED: Record<string, string> = {
   // add_memory
@@ -56,7 +31,7 @@ const COVERED: Record<string, string> = {
   "DELETE /connectors/:connectionId/agents/:agentId": "agent_access.remove_connection",
   "DELETE /agents/:agentId/secrets/:name": "agent_access.remove_secret",
   "PUT /agents/:agentId/repositories": "agent_access.repositories",
-  "PUT /agents/:agentId/scopes": "agent_access.scopes",
+  "PUT /agents/:agentId/scopes": "agent_access.connections",
   // agent_lifecycle
   "DELETE /agents/:agentId": "agent_lifecycle.archive",
   "POST /agents/:agentId/usage-queue/cancel": "agent_lifecycle.cancel_usage_queue",
@@ -767,16 +742,12 @@ describe("MCP parity", () => {
     for (const [route, target] of Object.entries(COVERED)) {
       const [name, action] = target.split(".") as [string, string | undefined];
       if (!listed.has(name)) {
-        if (!AWAITING.has(name)) wrong.push(`${route}: ${name} isn't in tools/list`);
+        wrong.push(`${route}: ${name} isn't in tools/list`);
         continue;
       }
       const actions = listed.get(name);
       if (action && !actions?.includes(action)) wrong.push(`${route}: ${name} has no action ${action}`);
     }
     expect(wrong).toEqual([]);
-    expect(
-      [...AWAITING].filter((name) => listed.has(name)),
-      "listed now: take it off AWAITING",
-    ).toEqual([]);
   });
 });
