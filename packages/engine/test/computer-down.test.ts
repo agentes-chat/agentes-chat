@@ -78,7 +78,7 @@ async function managedComputer() {
 async function wentAway(machineId: string, disconnects = [close(-60 * MIN, 0)]) {
   await f.db
     .update(schema.machines)
-    .set({ online: false, lastSeenAt: new Date(T0), disconnects })
+    .set({ online: false, lastSeenAt: new Date(disconnects[0]?.at ?? at(0)), disconnects })
     .where(eq(schema.machines.id, machineId));
 }
 

@@ -201,11 +201,11 @@ test("the OpenAPI document lists both routes", async () => {
 
 test("the runner snapshot is only returned through the viewer-scoped read and disappears after removal", async () => {
   const { api, pair, orgId, agentId } = await start();
-  const { id: channelId } = (await (
-    await api("/channels", {
-      json: { name: "Private work", visibility: "private" },
-    })
-  ).json()) as { id: string };
+  const channel = await api("/channels", {
+    json: { name: "private-work", visibility: "private" },
+  });
+  expect(channel.status).toBe(201);
+  const { id: channelId } = (await channel.json()) as { id: string };
   const id = await pair("Laptop", false, "203.0.113.27");
   const lastSeenAt = "2026-11-23T22:00:00.000Z";
   const [run] = await t.db
