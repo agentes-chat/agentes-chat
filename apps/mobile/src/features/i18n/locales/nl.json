@@ -608,7 +608,19 @@
     "summary": "Het gesprek samenvatten",
     "summaryHint": "Wat er gebeurde terwijl je weg was",
     "remind": "Herinner me later",
-    "remindHint": "Een agent herinnert je hier"
+    "remindHint": "Een agent herinnert je hier",
+    "allPhotos": "Alle foto's",
+    "addPhotos_one": "{{count}} foto toevoegen",
+    "addPhotos_other": "{{count}} foto's toevoegen",
+    "photo": "Foto",
+    "noPhotos": "Geen toegang tot je foto's. Sta het toe in de Instellingen van de telefoon.",
+    "photosEmpty": "Nog geen foto's op deze telefoon.",
+    "shutter": "Foto maken",
+    "cameraOptions": "Camera-opties",
+    "hideOptions": "Camera-opties verbergen",
+    "flip": "Andere camera",
+    "flashOn": "Flitser aan",
+    "flashOff": "Flitser uit"
   },
   "remind": {
     "title": "Herinner me",

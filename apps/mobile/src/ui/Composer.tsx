@@ -3,8 +3,10 @@ import { applyFormat, FORMAT_KINDS, type FormatKind } from "@agenteschat/ui/form
 import { Canvas, Group, Path, Skia, vec } from "@shopify/react-native-skia";
 import { BlurView } from "expo-blur";
 import {
+  type ComponentRef,
   memo,
   type ReactNode,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -37,8 +39,10 @@ import Animated, {
   cancelAnimation,
   Easing,
   type EntryExitAnimationFunction,
+  Extrapolation,
   FadeIn,
   FadeOut,
+  interpolate,
   type SharedValue,
   useAnimatedProps,
   useAnimatedStyle,
@@ -100,6 +104,15 @@ export interface ComposerWorking {
   };
 }
 
+/**
+ * The "+" as the attachment panel's anchor (iOS, `AttachPanel`): the panel measures its circle to grow out of it, and
+ * its glyph makes way while the panel is open (`out`, 0 → 1).
+ */
+export interface PlusAnchor {
+  ref: RefObject<ComponentRef<typeof View> | null>;
+  out: SharedValue<number>;
+}
+
 export interface ComposerProps {
   placeholder: string;
   onSend: (text: string, how: SendHow) => void;
@@ -107,6 +120,8 @@ export interface ComposerProps {
   working?: ComposerWorking | null;
   /** The "+" for attachments and actions; left out where there are none (the agent's computer). */
   onPlus?: () => void;
+  /** The "+" as the attachment panel's anchor (`PlusAnchor`). */
+  plusAnchor?: PlusAnchor;
   /**
    * Where the "@"/"#" picker and the formatting bar are drawn when the screen puts them outside the box it measures
    * (`createComposerFloat`, drawn by `ComposerFloat`): they come and go with the keys typed and the words selected, and
@@ -215,6 +230,8 @@ export const COMPOSER_FIELD = FIELD;
 const SEND = ANDROID ? 40 : 36;
 /** Material's icon in an icon button, 24dp (IconButtonSmallTokens): every glyph of the field's buttons on Android. */
 const ANDROID_GLYPH = 24;
+/** How far the "+"'s glyph slides as the attachment panel takes its place. */
+const PLUS_SLIDE = 12;
 /**
  * Space around the send button inside the pill: it sits centered on the first line. It is also the slop that takes the
  * button to the field's 48 under the finger, up to the pill's own edges.
@@ -474,6 +491,7 @@ export function Composer({
   onSend,
   working = null,
   onPlus,
+  plusAnchor,
   float,
   inputNativeID,
   mention,
@@ -801,7 +819,9 @@ export function Composer({
       ) : null}
       <View style={styles.row}>
         {/* Beside the capsule, a circle on the same surface, on the words' last line. */}
-        {onPlus ? <PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} glass={glass} /> : null}
+        {onPlus ? (
+          <PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} glass={glass} anchor={plusAnchor} />
+        ) : null}
         <Animated.View
           style={[
             styles.field,
@@ -916,12 +936,24 @@ const PlusButton = memo(function PlusButton({
   label,
   onPress,
   glass,
+  anchor,
 }: {
   label: string;
   onPress: () => void;
   glass: boolean;
+  anchor?: PlusAnchor | undefined;
 }) {
   const { colors } = useTheme();
+  const out = anchor?.out;
+  // The glyph makes way for the panel growing out of this circle: right and out, back once it has gone. The circle and
+  // its target stay, so the tap that closes the panel lands where the one that opened it did.
+  const glyph = useAnimatedStyle(() => {
+    const o = out ? out.get() : 0;
+    return {
+      opacity: interpolate(o, [0, 0.75], [1, 0], Extrapolation.CLAMP),
+      transform: [{ translateX: o * PLUS_SLIDE }],
+    };
+  });
   return (
     <PressScale
       to={0.9}
@@ -932,8 +964,11 @@ const PlusButton = memo(function PlusButton({
       style={[styles.plus, fieldSurface(colors, glass)]}
     >
       <FieldGlass on={glass} radius={FIELD / 2} />
-      <View style={styles.center}>
-        <Icon name="plus" size={ANDROID ? ANDROID_GLYPH : 22} color={colors.ink} />
+      {/* Measured where it doesn't move: the glyph inside slides. */}
+      <View ref={anchor?.ref} collapsable={false} style={styles.center}>
+        <Animated.View style={glyph}>
+          <Icon name="plus" size={ANDROID ? ANDROID_GLYPH : 22} color={colors.ink} />
+        </Animated.View>
       </View>
     </PressScale>
   );
