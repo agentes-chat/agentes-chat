@@ -9,6 +9,8 @@ export interface FakeExternalAgents {
   agents: ExternalAgent[];
   /** What the next test wake answers (default: each transport delivered with a 200). */
   testResults?: ExternalTestWakeResult[];
+  /** While set, creating an agent and saving a webhook wait for it (a slow server). */
+  gate?: Promise<void>;
 }
 
 export const FAKE_MCP_URL = "https://chat.example.com/mcp";
@@ -100,6 +102,7 @@ export function createFakeExternalAgents(
     },
     create: async (orgId, input) => {
       log("externalAgents.create", orgId, input);
+      await fake.gate;
       const value = token();
       const x: ExternalAgent = {
         agent: {
@@ -124,6 +127,7 @@ export function createFakeExternalAgents(
     },
     setWebhook: async (orgId, agentId, input) => {
       log("externalAgents.setWebhook", orgId, agentId, input);
+      await fake.gate;
       const x = find(agentId);
       if (input.webhookUrl === null) {
         x.webhook = null;

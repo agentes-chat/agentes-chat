@@ -120,6 +120,50 @@ describe("Manual / genérico, the signed webhook and the test wake (ADR 0281 §5
     expect(document.querySelector(".settings__body")?.textContent).not.toContain(copied.at(-1) ?? "whsec_");
   });
 
+  test("closing while the agent is being made or a signed webhook saved never loses what shows once", async () => {
+    copied.length = 0;
+    const state = seedState();
+    const api = createFakeApi(state);
+    const fake = fakeExternalAgentsOf.get(api) as FakeExternalAgents;
+    await renderApp(`/org/${ORG_ID}/settings/external`, { api });
+    await settle(6);
+    await click(section().getByRole("button", { name: "Adicionar agente externo" }));
+    await click(choice("Manual / genérico"));
+    await act(async () => fireEvent.change(dialog().getByLabelText("Nome"), { target: { value: "Hook Bot" } }));
+    let open: () => void = () => {};
+    fake.gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    await click(dialog().getByRole("button", { name: "Adicionar" }));
+    // Esc and the close button while it is pending: the dialog stays until the answer comes.
+    await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+    await click(dialog().getByRole("button", { name: "Fechar" }));
+    expect(screen().getByRole("dialog", { name: "Adicionar agente externo" })).toBeTruthy();
+    await act(async () => open());
+    await settle(6);
+    expect(screen().getByRole("dialog", { name: "Token de Hook Bot" })).toBeTruthy();
+    await click(dialog().getByRole("button", { name: "Copiar token" }));
+    await click(dialog().getByRole("button", { name: "Já copiei" }));
+    // A webhook saved signed: its new secret shows even when closing was tried meanwhile.
+    fake.gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    const more = section().getByRole("button", { name: "Ações de Hook Bot" });
+    await act(async () => fireEvent.keyDown(more, { key: "Enter" }));
+    await settle(2);
+    await click(screen().getByRole("menuitem", { name: "Webhook" }));
+    await act(async () =>
+      fireEvent.change(byId("external-webhook-url"), { target: { value: "https://hooks.example.com/in" } }),
+    );
+    await pick(dialog().getByRole("combobox", { name: "Autenticação" }), "Assinado (Standard Webhooks)");
+    await click(dialog().getByRole("button", { name: "Salvar" }));
+    await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+    await act(async () => open());
+    await settle(6);
+    expect(screen().getByRole("dialog", { name: "Segredo de assinatura de Hook Bot" })).toBeTruthy();
+    fake.gate = undefined;
+  });
+
   test("Enviar chamado de teste shows how each transport took it, never the answer", async () => {
     const state = seedState();
     const api = createFakeApi(state);

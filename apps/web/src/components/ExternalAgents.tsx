@@ -333,7 +333,13 @@ function CreateDialog({
     );
   };
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={t("externalAgents.add")} closeLabel={t("common.close")}>
+    // Not dismissed while it is being made: closed then, the token it answers with would never show.
+    <Dialog
+      open
+      onOpenChange={(o) => !o && !pending && onClose()}
+      title={t("externalAgents.add")}
+      closeLabel={t("common.close")}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -566,9 +572,10 @@ function WebhookDialog({
     );
   };
   return (
+    // Not dismissed while saving: a signed webhook's new secret shows once, from what the save answers.
     <Dialog
       open
-      onOpenChange={(o) => !o && onClose()}
+      onOpenChange={(o) => !o && !pending && onClose()}
       title={t("externalAgents.webhookOf", { name: x.agent.name })}
       closeLabel={t("common.close")}
     >
@@ -685,7 +692,7 @@ function ConfirmDialog({
   return (
     <Dialog
       open={confirm !== null}
-      onOpenChange={(o) => !o && onClose()}
+      onOpenChange={(o) => !o && !pending && onClose()}
       title={t(`externalAgents.confirm.${kind}Title`, { name, app })}
       description={t(`externalAgents.confirm.${kind}Text`)}
       closeLabel={t("common.close")}
