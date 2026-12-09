@@ -41,19 +41,12 @@ export function computerLastSeen(t: TFunction, locale: string, at: string | null
     : null;
 }
 
-/** Name and historical heartbeat from a run, using only the viewer's list of computers. */
-export function offlineRunComputerText(
-  t: TFunction,
-  locale: string,
-  where: { machineId?: unknown; lastSeenAt?: unknown } | undefined,
-  machines: readonly { id: string; name: string }[] | undefined,
-): string | null {
-  const machine = where?.machineId ? machines?.find((m) => m.id === where.machineId) : null;
-  if (!machine) return null;
-  return [
-    t("chat.body.machine_offline", { computer: machine.name }),
-    computerLastSeen(t, locale, typeof where?.lastSeenAt === "string" ? where.lastSeenAt : null),
-  ]
+export type OfflineRunComputer = { name: string; lastSeenAt: string | null };
+
+/** The viewing account's authorized runner diagnostics. */
+export function offlineRunComputerText(t: TFunction, locale: string, computer: OfflineRunComputer | null | undefined) {
+  if (!computer) return null;
+  return [t("chat.body.machine_offline", { computer: computer.name }), computerLastSeen(t, locale, computer.lastSeenAt)]
     .filter(Boolean)
     .join(" · ");
 }

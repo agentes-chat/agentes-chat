@@ -672,10 +672,11 @@ export function startWorkers(deps: WorkerDeps) {
     if (pruned.sealed + pruned.messages + pruned.runs > 0) log.info("confidential threads pruned", pruned);
   });
 
+  let computerOutagesAfter: string | null = null;
   if (machines)
     every("computerOutages", WORKER_INTERVALS_MS.computerOutages, async () => {
       if (await claimSweep(db, "computerOutages", WORKER_INTERVALS_MS.computerOutages))
-        await sweepConnectedComputerOutages({ db, pubsub: deps.pubsub });
+        computerOutagesAfter = await sweepConnectedComputerOutages({ db, pubsub: deps.pubsub }, computerOutagesAfter);
     });
 
   every("notifications", WORKER_INTERVALS_MS.notifications, async () => {

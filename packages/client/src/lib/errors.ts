@@ -4,7 +4,7 @@ import type { AuthConfig, OrgStanding } from "../api/types";
 import { widgetWaitOf, widgetWaitText } from "../dashboards/lib";
 import { refusalText } from "./audience";
 import { billingHoldOf } from "./billing";
-import { offlineRunComputerText } from "./computer-outage";
+import { type OfflineRunComputer, offlineRunComputerText } from "./computer-outage";
 import { MAX_UPLOAD_MB } from "./files";
 import { joinNames, lowerFirst } from "./format";
 import { agentGrammar } from "./grammar";
@@ -1384,9 +1384,9 @@ export function runErrorText(
   code: string | null | undefined,
   params?: Record<string, unknown>,
   locale = "en",
-  machines?: readonly { id: string; name: string }[],
+  computer?: OfflineRunComputer | null,
 ) {
-  if (code === "run.machine_offline") return offlineRunComputerText(t, locale, params, machines) ?? t(KNOWN[code]);
+  if (code === "run.machine_offline") return offlineRunComputerText(t, locale, computer) ?? t(KNOWN[code]);
   const key = code?.replace(/^run\./, "");
   if (!key || key === "failed") return null;
   const say = t as unknown as (key: string, options: Record<string, unknown>) => string;
@@ -1409,12 +1409,12 @@ export function runFailureLine(
   agent: string,
   failure: { code?: string | null; params?: Record<string, unknown> },
   locale?: string,
-  machines?: readonly { id: string; name: string }[],
+  computer?: OfflineRunComputer | null,
 ): string | null {
   const refusal = restrictionLine(t, failure.code, failure.params);
   if (refusal) return t("channel.runRefused", { agent, reason: refusal });
   if (failure.code === "run.computer_busy") return t("channel.runBusy", { agent });
-  const why = runErrorText(t, failure.code, failure.params, locale, machines);
+  const why = runErrorText(t, failure.code, failure.params, locale, computer);
   return why ? t("channel.runFailed", { agent, reason: lowerFirst(why.replace(/\.$/, ""), locale) }) : null;
 }
 

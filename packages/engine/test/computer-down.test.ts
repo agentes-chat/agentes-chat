@@ -12,12 +12,12 @@ import {
   noticeComputerBack,
   noticeComputerDown,
   noticeOn,
+  openComputerReconnectWindow,
   outageStart,
   pollDeviceToken,
   setMachineMoving,
   setMachineStandby,
   setNoticePref,
-  setServerStartedAt,
   sweepConnectedComputerOutages,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -28,7 +28,6 @@ import { pairMachine } from "./machine-fixtures";
 let f: Fixture;
 let hub: MachineHub | null = null;
 afterEach(async () => {
-  setServerStartedAt(null);
   await hub?.stop();
   hub = null;
   const current = f;
@@ -202,14 +201,21 @@ describe("computer down", () => {
       locale: "en",
     });
     await setNoticePref(f.db, f.org.id, f.owner.id, "computers", false);
-    setServerStartedAt(T0 + HOUR);
+    await openComputerReconnectWindow(f.db, new Date(T0 + HOUR));
     await noticeComputerDown(deps(HOUR + DOWN_NOTICE_MS - 1), machineId);
     await sweepConnectedComputerOutages(deps(HOUR + DOWN_NOTICE_MS - 1));
     expect(await notices("computer_down")).toHaveLength(0);
 
     const due = deps(HOUR + DOWN_NOTICE_MS);
     await Promise.all([sweepConnectedComputerOutages(due), noticeComputerDown(due, machineId)]);
-    await sweepConnectedComputerOutages(deps(HOUR + DOWN_NOTICE_MS + MIN));
+    const noCheck = new Proxy(f.db, {
+      get(target, key) {
+        if (key === "transaction") throw new Error("the sweep checked an already reported heartbeat");
+        const value = Reflect.get(target, key);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    await sweepConnectedComputerOutages({ ...deps(HOUR + DOWN_NOTICE_MS + MIN), db: noCheck });
     const down = await notices("computer_down");
     expect(new Set(down.map((n) => n.userId))).toEqual(new Set([pairer.id, f.owner.id]));
     expect(down).toHaveLength(2);
@@ -223,6 +229,53 @@ describe("computer down", () => {
     expect(await notices("computer_back")).toHaveLength(2);
     expect((await notices("computer_down")).every((n) => n.doneAt !== null)).toBe(true);
     expect(await sent()).toEqual(["push.send"]);
+  });
+  test("a pairer cannot infer work by an agent whose details they cannot see", async () => {
+    f = await setup();
+    const pairer = await addMember(f.db, f.org.id, "member", "Computer owner");
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, pairer.id, f.org.id, { name: "Laptop" });
+    await wentAway(machineId, []);
+    await f.db
+      .update(schema.agents)
+      .set({ machineId, audienceMode: "owner", ownerUserId: f.owner.id })
+      .where(eq(schema.agents.id, f.agent.id));
+    await f.db.insert(schema.agentRuns).values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      channelId: f.general.id,
+      threadRootId: crypto.randomUUID(),
+      triggerMessageId: crypto.randomUUID(),
+      trigger: "mention",
+      hop: 1,
+      status: "waiting_input",
+      waitingMachineId: machineId,
+    });
+    await noticeComputerDown(deps(HOUR), machineId);
+    expect((await notices("computer_down")).map((n) => [n.userId, n.latest.runs])).toEqual([[f.owner.id, 1]]);
+  });
+
+  test("when a hello has taken the machine, a concurrent down check re-reads it before writing", async () => {
+    f = await setup();
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { name: "Laptop" });
+    await wentAway(machineId, []);
+    await f.db.update(schema.agents).set({ machineId }).where(eq(schema.agents.id, f.agent.id));
+    await ownerPhone();
+    const locked = Promise.withResolvers<void>();
+    const resume = Promise.withResolvers<void>();
+    const reconnect = noticeComputerBack(deps(HOUR), { id: machineId }, async (tx) => {
+      locked.resolve();
+      await resume.promise;
+      await tx
+        .update(schema.machines)
+        .set({ online: true, lastSeenAt: new Date(at(HOUR)) })
+        .where(eq(schema.machines.id, machineId));
+    });
+    await locked.promise;
+    const check = noticeComputerDown(deps(HOUR + 1), machineId);
+    resume.resolve();
+    await Promise.all([reconnect, check]);
+    expect(await notices("computer_down")).toEqual([]);
+    expect(await sent()).toEqual([]);
   });
 });
 

@@ -1,4 +1,4 @@
-import { useMachines } from "@agenteschat/client";
+import { useRunComputerOutage } from "@agenteschat/client";
 
 // Not compiled by React Compiler: views here read the live store and refs while rendering (the rows'
 // memoization is written by hand).
@@ -5003,9 +5003,12 @@ export const TimelineMessage = memo(function TimelineMessage({
   const { org, me } = useOrg();
   const dismissRun = useDismissRun();
   const liveFailed = live?.status === "failed";
-  const machines = useMachines(org.id, liveFailed && live?.errorCode === "run.machine_offline");
+  const where = useRunComputerOutage(
+    org.id,
+    liveFailed && live?.errorCode === "run.machine_offline" ? live.runId : null,
+  );
   const failedWhy = liveFailed
-    ? runErrorText(t, live?.errorCode, live?.errorParams, i18n.language, machines.data)
+    ? runErrorText(t, live?.errorCode, live?.errorParams, i18n.language, where.data?.computer)
     : null;
   // Refused by the workspace's standing: its own words, not the server's English.
   const refusal = liveFailed ? restrictionLine(t, live?.errorCode, live?.errorParams) : null;
@@ -5510,7 +5513,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                       name,
                       { code: live.errorCode, params: live.errorParams },
                       i18n.language,
-                      machines.data,
+                      where.data?.computer,
                     ) ??
                       (runErrorWords(live.error)
                         ? t("channel.runFailed", { agent: name, reason: live.error })

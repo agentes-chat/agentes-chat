@@ -95,7 +95,8 @@ import {
   noteAnswered,
   noteModelLimit,
   notePlanLimit,
-  offlineRunError,
+  OFFLINE_RUN,
+  offlineComputerTranscript,
   offRefusal,
   recordRunBrain,
   refusalScope,
@@ -1955,11 +1956,9 @@ async function executeRunInner(
   let postCutReply: (() => Promise<void>) | null = null;
   /** `ledger`: the routine run's coded reason when the run error's own code isn't the right one. */
   const fail = async (reason: string, ledger?: { code: string; detail?: string }, model?: string) => {
-    if (ledger?.code === "machine_offline") {
-      const machineId = brainPlan?.session?.machineId ?? agent.machineId;
-      const machine = machineId ? await getMachine(db, run.orgId, machineId).catch(() => null) : null;
-      reason = offlineRunError(machine);
-    }
+    const machineId = ledger?.code === OFFLINE_RUN ? (brainPlan?.session?.machineId ?? agent.machineId) : null;
+    const machine = machineId ? await getMachine(db, run.orgId, machineId).catch(() => null) : null;
+    if (ledger?.code === OFFLINE_RUN) reason = OFFLINE_RUN;
     // A reply its output limit cut whose next call failed: what it wrote so far goes out, then the failure shows.
     if (postCutReply && transcript?.cutReply?.trim() && reason !== "agent_archived" && !standingErrorDetail(reason))
       await postCutReply();
@@ -1981,6 +1980,9 @@ async function executeRunInner(
     });
     const failed = await transitionRun(db, run.id, "running", "failed", {
       error: reason,
+      ...(machine
+        ? { transcript: offlineComputerTranscript({ id: machine.id, lastSeenAt: machine.lastSeenAt?.toISOString() }) }
+        : {}),
       ...(brainFailure ? { failure: brainFailure } : {}),
     });
     if (failed) await closeRoutine({ status: "failed", ...(ledger ?? routineFailureEnd(reason)) });

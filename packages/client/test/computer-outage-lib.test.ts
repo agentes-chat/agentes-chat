@@ -55,8 +55,7 @@ test("without Intl.ListFormat (the phone's Hermes), what waits is still a list i
 
 test("a failed run names its computer only when the viewer can see it", () => {
   const t = tFor("en");
-  const where = { machineId: "m1", lastSeenAt: "2026-11-23T22:00:00.000Z" };
-  expect(offlineRunComputerText(t, "en", where, [])).toBeNull();
-  const text = offlineRunComputerText(t, "en", where, [{ id: "m1", name: "Laptop" }]);
+  expect(offlineRunComputerText(t, "en", null)).toBeNull();
+  const text = offlineRunComputerText(t, "en", { name: "Laptop", lastSeenAt: "2026-11-23T22:00:00.000Z" });
   expect(text).toMatch(/^Laptop went offline\. · last seen /);
 });

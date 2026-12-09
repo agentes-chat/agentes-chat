@@ -19,7 +19,7 @@ import { type RightHandStandIn, type StandInWhy, standInWhy } from "./right-hand
 import { type RouterDeps, routeMessage } from "./router";
 import { inChannelRun } from "./run-scope";
 import { bodyCode } from "./run-tools";
-import { type AgentRun, NO_AI, replyThreadOf } from "./runs";
+import { type AgentRun, NO_AI, offlineComputerTranscript, replyThreadOf } from "./runs";
 import { assertCanWork, billingHold } from "./standing";
 import { continueStretch, stretchCardOf } from "./stretch";
 import { continueUsagePause, usagePauseCardOf } from "./usage-pause";
@@ -259,6 +259,11 @@ export async function postStandInLine(
       .limit(1);
     if (!reply) return null;
     if ((await cardsPosted(tx, run, threadId, STAND_IN_LINE)).includes(run.agentId)) return null;
+    if (machine)
+      await tx
+        .update(agentRuns)
+        .set({ transcript: offlineComputerTranscript(machine) })
+        .where(eq(agentRuns.id, run.id));
     const trigger = await getMessage(tx, run.orgId, run.triggerMessageId);
     return insertMessage(tx, {
       orgId: run.orgId,
@@ -273,12 +278,7 @@ export async function postStandInLine(
           forUserId: trigger ? await requesterOf(tx, trigger) : null,
           reason: standIn.code,
           intent: "task",
-          standIn: {
-            via: standIn.via,
-            plan: standIn.plan,
-            why,
-            ...(machine ? { machineId: machine.id, lastSeenAt: machine.lastSeenAt ?? undefined } : {}),
-          },
+          standIn: { via: standIn.via, plan: standIn.plan, why },
           runId: run.id,
         },
       },

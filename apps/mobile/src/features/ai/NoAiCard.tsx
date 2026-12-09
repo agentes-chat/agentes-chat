@@ -1,4 +1,11 @@
-import { type Message, useAiStatus, useApi, useMachines, useMessages, useThreadMessages } from "@agenteschat/client";
+import {
+  type Message,
+  useAiStatus,
+  useApi,
+  useMessages,
+  useRunComputerOutage,
+  useThreadMessages,
+} from "@agenteschat/client";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import type { BillingHold } from "@agenteschat/client/lib/billing";
 import { offlineRunComputerText } from "@agenteschat/client/lib/computer-outage";
@@ -62,10 +69,10 @@ export const openAgentBrain = (agentId: string, step: BrainStep, from?: string) 
  * The right hand answered with another AI than its plan (ADR 0137 §7, amended 2026-11-15), as the web's: a quiet pill
  * saying with what and why, and "Change", which opens its settings (each person's own AI, and the workspace's).
  */
-function StandInLine({ standIn }: { standIn: StandIn }) {
+function StandInLine({ standIn, runId }: { standIn: StandIn; runId: string | null }) {
   const { t, i18n } = useTranslation();
-  const machines = useMachines(useOrgId(), Boolean(standIn.machineId));
-  const computer = offlineRunComputerText(t, i18n.language, standIn, machines.data);
+  const where = useRunComputerOutage(useOrgId(), standIn.why === "away" ? runId : null);
+  const computer = offlineRunComputerText(t, i18n.language, where.data?.computer);
   return (
     <EventPill
       mark="info"
@@ -99,7 +106,7 @@ export function NoAiCard({ message: m }: { message: Message }) {
   const failed = useFailed();
   const card = noAiCardOf(m.meta);
   if (!card || m.author.type !== "agent") return null;
-  if (card.standIn) return <StandInLine standIn={card.standIn} />;
+  if (card.standIn) return <StandInLine standIn={card.standIn} runId={m.agentRunId} />;
   // Any card on a billing hold is the wall: a Connect or a key from before it leads nowhere until the plan.
   if (card.held || hold) return <KeptCard message={m} card={card} hold={hold} />;
   const agent = dir.agentById.get(card.agentId);

@@ -1,5 +1,5 @@
 import type { Message } from "@agenteschat/client";
-import { useAiStatus, useAuthConfig, useMachines, useMessages, useThreadMessages } from "@agenteschat/client";
+import { useAiStatus, useAuthConfig, useMessages, useRunComputerOutage, useThreadMessages } from "@agenteschat/client";
 import { ownsAgentAs, ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
 import { type FoundKey, withoutApiKeys } from "@agenteschat/client/lib/api-key-text";
 import { managesAgent } from "@agenteschat/client/lib/audience";
@@ -144,7 +144,7 @@ export function NoAiCard({ message }: { message: Message }) {
   const card = noAiCardOf(message.meta);
   useAnswerOnceConnected(message.id, card?.agentId);
   if (!card) return null;
-  if (card.standIn) return <StandInLine agentId={card.agentId} standIn={card.standIn} />;
+  if (card.standIn) return <StandInLine agentId={card.agentId} standIn={card.standIn} runId={message.agentRunId} />;
   // Any card on a billing hold is the wall: a Connect or a key from before it leads nowhere until the plan.
   if (card.held || hold) return <KeptCard message={message} card={card} hold={hold} />;
   if (card.planLine)
@@ -366,11 +366,11 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
  * reply saying with what and why, and "Change", which opens its page where each person sets their own AI and admins
  * the workspace's.
  */
-function StandInLine({ agentId, standIn }: { agentId: string; standIn: StandIn }) {
+function StandInLine({ agentId, standIn, runId }: { agentId: string; standIn: StandIn; runId: string | null }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
-  const machines = useMachines(org.id, Boolean(standIn.machineId));
-  const computer = offlineRunComputerText(t, i18n.language, standIn, machines.data);
+  const where = useRunComputerOutage(org.id, standIn.why === "away" ? runId : null);
+  const computer = offlineRunComputerText(t, i18n.language, where.data?.computer);
   const navigate = useNavigate();
   return (
     <EventPill

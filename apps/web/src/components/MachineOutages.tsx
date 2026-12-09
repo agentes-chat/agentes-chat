@@ -6,7 +6,7 @@ import { computerLastSeen } from "@agenteschat/client/lib/computer-outage";
 import { awayText } from "@agenteschat/client/lib/computer-queue";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { joinNames, timeAgo } from "@agenteschat/client/lib/format";
-import { planDroppedText } from "@agenteschat/client/lib/machine-outages";
+import { agentMovedToAnotherComputer, planDroppedText, waitCardState } from "@agenteschat/client/lib/machine-outages";
 import { computerKind } from "@agenteschat/client/lib/machines";
 import {
   type BrainUnavailable,
@@ -416,7 +416,14 @@ function useWaitState(notice: BrainUnavailable, agentId: string | null) {
     [machines.data, notice.machineId, who],
   );
   const mine = outage?.agents.find((a) => a.agentId === who);
-  const state = mine ? "waiting" : outage ? "moved" : machine?.online ? "back" : "waiting";
+  const waitState = waitCardState(
+    notice,
+    outages.data?.outages,
+    agentId,
+    machine ?? null,
+    agentMovedToAnotherComputer(machines.data, who ?? null, notice.machineId),
+  );
+  const state = waitState.kind === "unknown" ? (machine?.online ? "back" : "waiting") : waitState.kind;
   const name = outage?.name ?? machine?.name ?? t("outage.someComputer");
   // Away for what we do to it (a move, a restart…): the outages say it to who manages the agent, the computers list
   // to anyone.

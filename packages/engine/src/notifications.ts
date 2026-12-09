@@ -525,6 +525,8 @@ export interface NotificationDeps {
   db: Database;
   pubsub?: PubSub;
   now?: () => Date;
+  /** Queue live effects until the enclosing transaction commits. */
+  afterCommit?: (effect: (committed: NotificationDeps) => Promise<void>) => void;
 }
 
 type Row = typeof notifications.$inferSelect;
@@ -665,19 +667,34 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
     out.push(view);
     // Whether it reaches their devices as a notification (ADR 0071 §8): the desktop app's banner reads `alert`.
     const prefs = noticePrefsOf(member.prefs);
-    const snoozed = row.snoozedUntil && row.snoozedUntil.getTime() > nowOf(deps).getTime();
-    if (!snoozed)
-      await publishUserEvent(deps.pubsub, input.orgId, userId, {
-        type: "notification.upserted",
-        notification: view,
-        alert: notificationAlertsOn(prefs, row),
-      });
-    await publishCounts(deps, input.orgId, userId);
+    await afterNotificationCommit(deps, async (committed) => {
+      // A recovery may already have resolved this row after its transaction committed.
+      if (deps.afterCommit) {
+        const [open] = await committed.db
+          .select({ id: notifications.id })
+          .from(notifications)
+          .where(and(eq(notifications.id, row.id), isNull(notifications.doneAt)));
+        if (!open) return;
+      }
+      const snoozed = row.snoozedUntil && row.snoozedUntil.getTime() > nowOf(deps).getTime();
+      if (!snoozed)
+        await publishUserEvent(committed.pubsub, input.orgId, userId, {
+          type: "notification.upserted",
+          notification: view,
+          alert: notificationAlertsOn(prefs, row),
+        });
+      await publishCounts(committed, input.orgId, userId);
+    });
     // Their phone and browsers too (ADR 0035, 0071), through the outbox; never undoes the notification. A group pushes
     // once while unread: only the event that opened its row.
     if (row.count === 1) await enqueuePush(deps.db, row, nowOf(deps), prefs).catch(() => false);
   }
   return out;
+}
+
+async function afterNotificationCommit(deps: NotificationDeps, effect: (committed: NotificationDeps) => Promise<void>) {
+  if (deps.afterCommit) deps.afterCommit(effect);
+  else await effect(deps);
 }
 
 async function upsertOne(deps: NotificationDeps, input: NotifyInput, userId: string): Promise<Row | null> {
@@ -717,7 +734,7 @@ async function upsertOne(deps: NotificationDeps, input: NotifyInput, userId: str
       const [row] = await fresh(into);
       return row ?? null;
     };
-    if (input.kind !== "computer_down" && input.kind !== "computer_back") return once(db);
+    if (deps.afterCommit || (input.kind !== "computer_down" && input.kind !== "computer_back")) return once(db);
     // The close job and heartbeat sweep may race, even after the first row was read.
     return db.transaction(async (tx) => {
       const key = `${input.orgId}:${userId}:${input.groupKey}`;
@@ -810,12 +827,14 @@ export async function resolveNotifications(
       ),
     )
     .returning({ id: notifications.id, userId: notifications.userId });
-  const users = new Set<string>();
-  for (const r of rows) {
-    users.add(r.userId);
-    await publishUserEvent(deps.pubsub, orgId, r.userId, { type: "notification.removed", id: r.id });
-  }
-  for (const userId of users) await publishCounts(deps, orgId, userId);
+  await afterNotificationCommit(deps, async (committed) => {
+    const users = new Set<string>();
+    for (const r of rows) {
+      users.add(r.userId);
+      await publishUserEvent(committed.pubsub, orgId, r.userId, { type: "notification.removed", id: r.id });
+    }
+    for (const userId of users) await publishCounts(committed, orgId, userId);
+  });
   return rows.length;
 }
 

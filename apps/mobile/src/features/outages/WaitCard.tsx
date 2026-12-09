@@ -1,7 +1,12 @@
 import { type Message, useMachines } from "@agenteschat/client";
 import { computerLastSeen } from "@agenteschat/client/lib/computer-outage";
 import { awayText } from "@agenteschat/client/lib/computer-queue";
-import { brainUnavailableOf, waitCardState, waitsForComputer } from "@agenteschat/client/lib/machine-outages";
+import {
+  agentMovedToAnotherComputer,
+  brainUnavailableOf,
+  waitCardState,
+  waitsForComputer,
+} from "@agenteschat/client/lib/machine-outages";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -24,11 +29,13 @@ function useBrainWait(m: Pick<Message, "meta" | "author">) {
   const machines = useMachines(orgId);
   if (!info?.machineId || !waitsForComputer(info)) return null;
   const machine = machines.data?.find((x) => x.id === info.machineId);
+  const agentId = m.author.type === "agent" ? m.author.id : null;
   const state = waitCardState(
     info,
     outages.data?.outages,
-    m.author.type === "agent" ? m.author.id : null,
+    agentId,
     machine ?? null,
+    agentMovedToAnotherComputer(machines.data, info.agentId ?? agentId, info.machineId),
   );
   const text = waitCardText(t, state, info.brain, machine?.name ?? null);
   if (!text) return null;
