@@ -605,6 +605,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       restart: async (orgId, id, input = {}) =>
         (await request<{ plugin: PluginInstall }>(`${org(orgId)}/plugins/${enc(id)}/restart`, { json: input })).plugin,
       remove: (orgId, id) => request<void>(`${org(orgId)}/plugins/${enc(id)}`, { method: "DELETE" }),
+      finishXSignIn: async (orgId, search) =>
+        (await request<{ plugin: PluginInstall }>(`${org(orgId)}/plugins/x-api/return`, { json: { search } })).plugin,
     },
     vault: {
       overview: (orgId) => request<VaultOverview>(`${org(orgId)}/vault`),
@@ -1160,10 +1162,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             request<{ consultations: RunConsultation[] }>(`${org(orgId)}/channels/${enc(channelId)}/consultations`),
           )) ?? { consultations: [] }
         ).consultations,
-      consultation: (orgId, channelId, consultationId) =>
+      consultation: (orgId, channelId, consultationId, whole) =>
         nullOn(404, () =>
           request<ConsultationConversation>(
-            `${org(orgId)}/channels/${enc(channelId)}/consultations/${enc(consultationId)}`,
+            `${org(orgId)}/channels/${enc(channelId)}/consultations/${enc(consultationId)}${whole ? "?whole=1" : ""}`,
           ),
         ),
       usage: async (orgId) => {

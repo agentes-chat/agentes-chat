@@ -187,7 +187,7 @@ describe("a reply's `meta.consulted`: the talk line before it", () => {
     expect(body.textContent).not.toContain("mentioned you");
   });
 
-  test("two questions to one agent, one failed: one row, '1 de 2 responderam'", async () => {
+  test("two questions to one agent, one failed: each its own line, with its own state", async () => {
     await open(
       withReply({
         consulted: [
@@ -202,10 +202,9 @@ describe("a reply's `meta.consulted`: the talk line before it", () => {
         ],
       }),
     );
-    expect(document.querySelectorAll(".talk-line")).toHaveLength(1);
-    const pair = pairOf("Já subi o fix") as HTMLElement;
-    expect(talkState(pair)?.words).toBe("1 de 2 responderam");
-    expect(pair.textContent).not.toContain("Em manutenção");
+    const lines = [...document.querySelectorAll(".talk-line")] as HTMLElement[];
+    expect(lines.map((l) => talkState(l)?.words ?? null)).toEqual(["não respondeu", null]);
+    for (const line of lines) expect(line.textContent).not.toContain("Em manutenção");
   });
 });
 
