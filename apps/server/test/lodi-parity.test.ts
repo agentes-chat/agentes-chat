@@ -325,7 +325,7 @@ const WIKI = "a wiki page's audience, lock, pin, agents' context and bulk change
 const DRIVE = "Drive folders, a file's access and sharing, copies and live files' versions";
 const VAULT = "the Vault's bulk access, moves and syncing";
 const MACHINES = "a computer's access requests, its command-line tools and moving its agents";
-const PLANS = "a plan's order, who may use or manage it, and editing its sign-in";
+const PLANS = "a plan's order, who may use or manage it, going on into its credits, and editing its sign-in";
 const SKILLS = "a skill's proposals, rewrite, re-import, settings and earlier versions";
 const MEMORY = "another agent's memory items (Lodi needs a read of them first)";
 const OTHERS =
@@ -452,6 +452,8 @@ const LODI_GAPS: Record<string, string> = {
   "PUT /ai-accounts/:accountId/permissions": PLANS,
   "PATCH /machines/:machineId/accounts/:accountId": PLANS,
   "DELETE /machines/:machineId/accounts/:accountId": PLANS,
+  "PUT /ai-accounts/:accountId/credits": PLANS,
+  "PUT /machines/:machineId/own-credits": PLANS,
   "POST /skills/:skillId/proposal": SKILLS,
   "POST /skills/:skillId/reimport": SKILLS,
   "POST /skills/:skillId/revert": SKILLS,
