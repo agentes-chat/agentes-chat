@@ -778,7 +778,6 @@
     "signedInAs": "Je bent ingelogd als {{email}}.",
     "wrongAccount": "Deze uitnodiging is naar {{email}} gestuurd. Log uit en log in met dat e-mailadres om hem te accepteren.",
     "expiredTitle": "Deze uitnodiging is verlopen",
-    "expiredText": "Uitnodigingen zijn 7 dagen geldig.",
     "askNew": "Om een nieuwe uitnodiging vragen",
     "askedNew": "Verzoek verstuurd",
     "askNewFailed": "We konden het niet vanaf hier vragen. Iemand heeft deze link misschien geannuleerd of een nieuwere uitnodiging gestuurd. Zoek de nieuwste uitnodigingsmail, of vraag het aan wie je heeft uitgenodigd.",

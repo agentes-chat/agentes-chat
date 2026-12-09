@@ -819,7 +819,6 @@ export const ptBR = {
     signedInAs: "Você entrou como {{email}}.",
     wrongAccount: "Este convite foi enviado para {{email}}. Saia e entre com esse e-mail para aceitar.",
     expiredTitle: "Este convite expirou",
-    expiredText: "Convites valem por 7 dias.",
     askNew: "Pedir um novo convite",
     askedNew: "Pedido enviado",
     askNewFailed:

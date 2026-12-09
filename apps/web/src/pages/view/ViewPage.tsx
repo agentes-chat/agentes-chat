@@ -92,7 +92,7 @@ export function ViewPage({ task, paid = false }: { task?: string; paid?: boolean
           return opened;
         },
         (error: unknown) => {
-          if (error instanceof ApiError) forgetViewLinkToken();
+          if (viewEnd(error, false)) forgetViewLinkToken();
           throw error;
         },
       ),

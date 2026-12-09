@@ -761,7 +761,6 @@
     "signedInAs": "你已登录为 {{email}}。",
     "wrongAccount": "此邀请发送给了 {{email}}。请退出登录，再用那个邮箱登录以接受邀请。",
     "expiredTitle": "此邀请已过期",
-    "expiredText": "邀请的有效期为 7 天。",
     "askNew": "请求新的邀请",
     "askedNew": "请求已发送",
     "askNewFailed": "无法从这里发出请求。可能有人取消了这个链接，或发送了更新的邀请。请查找最新的邀请邮件，或联系邀请你的人。",

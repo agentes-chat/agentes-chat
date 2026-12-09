@@ -837,7 +837,6 @@ export const en = {
     signedInAs: "You're signed in as {{email}}.",
     wrongAccount: "This invitation was sent to {{email}}. Sign out and sign in with that email to accept it.",
     expiredTitle: "This invitation expired",
-    expiredText: "Invitations last 7 days.",
     askNew: "Ask for a new invitation",
     askedNew: "Request sent",
     askNewFailed:

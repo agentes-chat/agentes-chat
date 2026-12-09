@@ -778,7 +778,6 @@
     "signedInAs": "{{email}} olarak giriş yaptınız.",
     "wrongAccount": "Bu davet {{email}} adresine gönderildi. Kabul etmek için çıkış yapıp o e-postayla giriş yapın.",
     "expiredTitle": "Bu davetin süresi doldu",
-    "expiredText": "Davetler 7 gün geçerlidir.",
     "askNew": "Yeni bir davet iste",
     "askedNew": "İstek gönderildi",
     "askNewFailed": "Buradan isteyemedik. Biri bu bağlantıyı iptal etmiş ya da daha yeni bir davet göndermiş olabilir. En son davet e-postasına bakın ya da sizi davet eden kişiye sorun.",

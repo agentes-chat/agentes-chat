@@ -761,7 +761,6 @@
     "signedInAs": "Kamu masuk sebagai {{email}}.",
     "wrongAccount": "Undangan ini dikirim ke {{email}}. Keluar lalu masuk dengan email itu untuk menerimanya.",
     "expiredTitle": "Undangan ini sudah kedaluwarsa",
-    "expiredText": "Undangan berlaku 7 hari.",
     "askNew": "Minta undangan baru",
     "askedNew": "Permintaan terkirim",
     "askNewFailed": "Kami tidak bisa memintanya dari sini. Seseorang mungkin sudah membatalkan tautan ini atau mengirim undangan yang lebih baru. Cari email undangan terbaru, atau tanyakan ke orang yang mengundangmu.",

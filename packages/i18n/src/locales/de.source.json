@@ -1883,9 +1883,6 @@
   "invite.expiredTitle": {
     "value": "This invitation expired"
   },
-  "invite.expiredText": {
-    "value": "Invitations last 7 days."
-  },
   "invite.askNew": {
     "value": "Ask for a new invitation"
   },

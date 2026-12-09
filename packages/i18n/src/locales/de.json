@@ -778,7 +778,6 @@
     "signedInAs": "Du bist als {{email}} angemeldet.",
     "wrongAccount": "Diese Einladung ging an {{email}}. Melde dich ab und mit dieser E-Mail-Adresse an, um sie anzunehmen.",
     "expiredTitle": "Diese Einladung ist abgelaufen",
-    "expiredText": "Einladungen gelten 7 Tage.",
     "askNew": "Neue Einladung anfordern",
     "askedNew": "Anfrage gesendet",
     "askNewFailed": "Von hier aus konnten wir nicht anfragen. Vielleicht hat jemand diesen Link storniert oder eine neuere Einladung geschickt. Such nach der neuesten Einladungs-E-Mail oder frag die Person, die dich eingeladen hat.",

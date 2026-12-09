@@ -795,7 +795,6 @@
     "signedInAs": "Iniciaste sesión como {{email}}.",
     "wrongAccount": "Esta invitación se envió a {{email}}. Cierra sesión e inicia sesión con ese correo para aceptarla.",
     "expiredTitle": "Esta invitación venció",
-    "expiredText": "Las invitaciones duran 7 días.",
     "askNew": "Pedir una nueva invitación",
     "askedNew": "Pedido enviado",
     "askNewFailed": "No pudimos pedirla desde aquí. Puede que alguien haya cancelado este enlace o enviado una invitación más nueva. Busca el correo de invitación más reciente, o pregúntale a quien te invitó.",

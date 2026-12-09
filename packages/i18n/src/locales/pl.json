@@ -812,7 +812,6 @@
     "signedInAs": "Logujesz się jako {{email}}.",
     "wrongAccount": "To zaproszenie zostało wysłane na {{email}}. Wyloguj się i zaloguj tym adresem, żeby je przyjąć.",
     "expiredTitle": "To zaproszenie wygasło",
-    "expiredText": "Zaproszenia są ważne 7 dni.",
     "askNew": "Poproś o nowe zaproszenie",
     "askedNew": "Prośba wysłana",
     "askNewFailed": "Nie udało się wysłać prośby stąd. Ktoś mógł anulować ten link albo wysłać nowsze zaproszenie. Poszukaj najnowszego e-maila z zaproszeniem albo zapytaj osobę, która cię zaprosiła.",

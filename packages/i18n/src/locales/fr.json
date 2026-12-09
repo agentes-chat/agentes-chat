@@ -795,7 +795,6 @@
     "signedInAs": "Vous êtes connecté en tant que {{email}}.",
     "wrongAccount": "Cette invitation a été envoyée à {{email}}. Déconnectez-vous et reconnectez-vous avec cet e-mail pour l'accepter.",
     "expiredTitle": "Cette invitation a expiré",
-    "expiredText": "Les invitations sont valables 7 jours.",
     "askNew": "Demander une nouvelle invitation",
     "askedNew": "Demande envoyée",
     "askNewFailed": "Impossible de faire la demande d'ici. Quelqu'un a peut-être annulé ce lien ou envoyé une invitation plus récente. Cherchez l'e-mail d'invitation le plus récent, ou demandez à la personne qui vous a invité.",

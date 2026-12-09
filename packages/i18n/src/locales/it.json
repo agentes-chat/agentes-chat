@@ -795,7 +795,6 @@
     "signedInAs": "Hai effettuato l'accesso come {{email}}.",
     "wrongAccount": "Questo invito è stato inviato a {{email}}. Esci e accedi con quell'email per accettarlo.",
     "expiredTitle": "Questo invito è scaduto",
-    "expiredText": "Gli inviti durano 7 giorni.",
     "askNew": "Chiedi un nuovo invito",
     "askedNew": "Richiesta inviata",
     "askNewFailed": "Non siamo riusciti a chiederlo da qui. Qualcuno potrebbe aver annullato questo link o inviato un invito più recente. Cerca l'email d'invito più recente, oppure chiedi a chi ti ha invitato.",

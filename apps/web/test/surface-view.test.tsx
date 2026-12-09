@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { createRoot } from "react-dom/client";
 import { AppProviders } from "@/app/providers";
 import { setNavigateAway } from "@/lib/navigate";
-import { viewLinkToken } from "@/lib/view-link";
+import { forgetViewLinkToken } from "@/lib/view-link";
 import { routeTree } from "@/routeTree.gen";
 import { createFakeApi, FAKE_VIEW_SESSION, type FakeState, seedState } from "./fake-api";
 import { fakeSockets } from "./fake-socket";
@@ -69,6 +69,7 @@ mock.module("@novnc/novnc", () => ({ default: FakeRfb }));
 afterEach(() => {
   cleanup();
   FakeRfb.all = [];
+  forgetViewLinkToken();
   window.sessionStorage.clear();
   window.location.hash = "";
 });
@@ -148,14 +149,26 @@ test("a link opened as a browser opens it trades its token, whatever render Reac
 });
 
 test("a reload before the page traded the token still trades it, and only once", async () => {
-  // As main.tsx takes it at boot; then the tab reloads with the address already clean.
-  window.location.hash = `#t=${VIEW_TOKEN}`;
-  viewLinkToken();
-  expect(window.location.hash).toBe("");
+  // A page that took the token and was reloaded before trading it: the address is clean, the tab's storage has it.
+  window.sessionStorage.setItem("agentes.view.link", VIEW_TOKEN);
   const { state } = await open(viewState("board"), { token: null });
   expect(calls(state, "views.open")).toHaveLength(1);
   expect(screen().getByRole("heading", { level: 1, name: "Tasks" })).toBeTruthy();
   expect(window.sessionStorage.getItem("agentes.view.link")).toBeNull();
+});
+
+test("a busy server keeps the token, so a reload still opens the link", async () => {
+  const busy = await open(viewState("board", { openFails: new ApiError(503, "unavailable", "") }));
+  expect(calls(busy.state, "views.open")).toHaveLength(1);
+  expect(screen().queryByRole("heading", { name: "This link ran out" })).toBeNull();
+  expect(window.sessionStorage.getItem("agentes.view.link")).toBe(VIEW_TOKEN);
+  cleanup();
+  // The reload starts with nothing in memory: only the tab's storage holds the token.
+  forgetViewLinkToken();
+  window.sessionStorage.setItem("agentes.view.link", VIEW_TOKEN);
+  const { state } = await open(viewState("board"), { token: null });
+  expect(calls(state, "views.open")).toHaveLength(1);
+  expect(screen().getByRole("heading", { level: 1, name: "Tasks" })).toBeTruthy();
 });
 
 test("the board shows each column with its tasks, and a card opens its task", async () => {
