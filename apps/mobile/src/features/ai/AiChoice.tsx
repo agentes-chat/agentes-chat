@@ -9,6 +9,7 @@ import {
   giveBackLogin,
   loginHolders,
 } from "@agenteschat/client/lib/ai-choice";
+import { CODEX_DEFAULT_MODEL, modelChoiceValue } from "@agenteschat/client/lib/brain-picker";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { isAuto } from "@agenteschat/client/lib/providers";
 import { type ReactNode, useState } from "react";
@@ -158,7 +159,8 @@ export function AiChoiceFields({
   const active = selected ?? extraOn?.row ?? null;
   const models = active ? state.models(active, t) : [];
   // A choice the caller keeps names its model; with none (the brain's default) the list says which that is.
-  const model = models.find((m) => (controlled && current?.model ? m.value === current.model : m.checked)) ?? models[0];
+  const selectedModel = current?.model ?? (active?.brain === "codex" ? CODEX_DEFAULT_MODEL : null);
+  const model = models.find((m) => (controlled && selectedModel ? m.value === selectedModel : m.checked)) ?? models[0];
   const pickModel = async () => {
     if (!current) return;
     const picked = await pickOne({
@@ -179,7 +181,8 @@ export function AiChoiceFields({
   };
 
   const autoModel = !model || isAuto(model.value);
-  const efforts = active && target.kind !== "mission" ? state.efforts(active, autoModel ? null : model.value) : [];
+  const efforts =
+    active && target.kind !== "mission" ? state.efforts(active, autoModel ? null : modelChoiceValue(model.value)) : [];
 
   const account = selected ? choiceText(t, selected, i18n.language) : null;
   // Codex on a Windows computer without MXC: what its own sandbox holds there, behind Conta's ⓘ.

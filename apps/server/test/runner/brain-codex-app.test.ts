@@ -110,7 +110,7 @@ async function setup(
     lines()
       .filter((l) => l.rpc === method)
       .map((l) => l.params as Record<string, unknown>);
-  return { root, home, folder, runs, app, ctx, starts, rpcs };
+  return { root, home, folder, runs, app, ctx, starts, rpcs, lines };
 }
 
 const request = (n: number, prompt: string, extra: Record<string, unknown> = {}) => ({
@@ -245,6 +245,20 @@ test.skipIf(!posix)("app-server forwards the negotiated effort on each turn of a
     expect(next.events.at(-1)?.type).toBe("done");
   }
   expect(t.rpcs("turn/start").map((params) => params.effort)).toEqual([...efforts]);
+  expect(t.rpcs("thread/start")).toHaveLength(1);
+});
+
+test.skipIf(!posix)("resetting Ultra restores the effective default on the same Codex thread", async () => {
+  const t = await setup();
+  const ctx = { ...t.ctx, codexVersion: () => "codex-cli 0.172.0" };
+  const model = "gpt-6.2-sol";
+  await start(ctx, request(1, "Say pong", { codexEffort: "ultra", model })).done;
+  const reset = start(ctx, request(2, "Say pong", { model, effort: null }));
+  await reset.done;
+  expect(reset.events.at(-1)?.type).toBe("done");
+  await start(ctx, request(3, "Say pong", { model: null, effort: "high" })).done;
+  expect(t.lines().flatMap((l) => l.effectiveEffort ?? [])).toEqual(["ultra", "medium", "high"]);
+  expect(t.rpcs("turn/start")[2]).toMatchObject({ model: "gpt-5.5", effort: "high" });
   expect(t.rpcs("thread/start")).toHaveLength(1);
 });
 

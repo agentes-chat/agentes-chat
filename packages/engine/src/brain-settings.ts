@@ -350,7 +350,7 @@ export function codexEfforts(models: CodexModels, model: string | undefined, cha
 }
 
 /** Codex's models: the OpenAI rows of the catalog (any other name is accepted as typed). */
-export const codexModels = (models?: CodexModels, chat = false): BrainModelOption[] =>
+export const codexModels = (models?: CodexModels, chat = false, savedModel?: string | null): BrainModelOption[] =>
   Object.entries(MODEL_CATALOG)
     .filter(([, m]) => m.provider === "openai")
     .map(([id, m]) => ({
@@ -359,7 +359,19 @@ export const codexModels = (models?: CodexModels, chat = false): BrainModelOptio
       modelId: id,
       ...(m.recommended ? { recommended: true } : {}),
       efforts: [...codexEfforts(models, id, chat)],
-    }));
+    }))
+    .concat(
+      savedModel && !isAutoModel(savedModel) && MODEL_CATALOG[savedModel]?.provider !== "openai"
+        ? [
+            {
+              value: savedModel,
+              label: savedModel,
+              modelId: savedModel,
+              efforts: [...codexEfforts(models, savedModel, chat)],
+            },
+          ]
+        : [],
+    );
 
 /**
  * The model choices of a brain (none for the model brain: it uses the agent's model). A coding plan's are in its
@@ -369,12 +381,14 @@ export function brainModelOptions(
   kind: BrainKind,
   machine?: { executors?: schema.MachineExecutors | null; protocol?: number } | null,
   chat = false,
+  savedModel?: string | null,
 ): BrainModelOption[] {
   const choices =
     kind === "codex"
       ? codexModels(
           (machine?.protocol ?? 0) >= CODEX_EFFORT_PROTOCOL ? machine?.executors?.codex?.models : undefined,
           chat,
+          savedModel,
         )
       : modelChoices(kind, machine);
   return choices.map((o) =>
@@ -582,7 +596,10 @@ function outdatedCli(machine: MachineLike, cli: FloorCli): NonNullable<BrainOpti
  * (Missions' legacy executor tasks keep their own check, `machineExecutors`.)
  * `chat`: for turns that run no commands (the team's right hand, `RIGHT_HAND_TURN`), which no sandbox has to hold.
  */
-export function brainOptions(machine: MachineLike | null, { chat = false } = {}): BrainOption[] {
+export function brainOptions(
+  machine: MachineLike | null,
+  { chat = false, savedCodexModel }: { chat?: boolean; savedCodexModel?: string | null } = {},
+): BrainOption[] {
   // Only which CLIs are installed: `machineExecutors` lists none with commands off, but commands are judged below.
   const found = machine ? machineExecutors({ ...machine, execAllowed: true }) : null;
   const computer = (kind: "claude_code" | "codex", executor: "claude" | "codex"): BrainOption => {
@@ -610,7 +627,7 @@ export function brainOptions(machine: MachineLike | null, { chat = false } = {})
       ...(reason ? { reason } : {}),
       ...(outdated ? { outdated } : {}),
       ...(!reason && sandbox === "unelevated" ? { sandbox: "partial" as const } : {}),
-      models: brainModelOptions(kind, machine, chat),
+      models: brainModelOptions(kind, machine, chat, savedCodexModel),
       defaultModel: defaultBrainModel(kind),
     };
   };
@@ -939,7 +956,10 @@ function view(
     computer: machine
       ? { machineId: machine.id, name: machine.name, online: shownOnline(machine), os: machine.os }
       : null,
-    options: brainOptions(machine, { chat: isRightHand(agent) }),
+    options: brainOptions(machine, {
+      chat: isRightHand(agent),
+      savedCodexModel: brain === "codex" ? agent.brainModel : null,
+    }),
     machines,
     canEdit: true,
     account: agent.brainAccountId,

@@ -755,7 +755,7 @@ function EffortDock({
         view
           ? effortLevelsFor(
               view.brain,
-              view.brain === "model" ? dir.agentById.get(agentId)?.model : view.effectiveModel,
+              view.brain === "model" ? dir.agentById.get(agentId)?.model : view.model,
               view.options,
             )
           : []

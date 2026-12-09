@@ -27,6 +27,7 @@ import {
   shownEffort,
   viewSpeedFits,
 } from "../src/lib/brain-advanced";
+import { modelInput, modelRows } from "../src/lib/brain-picker";
 import { autoContextLine } from "../src/lib/context-limits";
 
 describe("the engine an agent thinks with", () => {
@@ -313,4 +314,21 @@ describe("Run code on a computer brain (ADR 0252 addendum)", () => {
     expect(runCodeNote(tt, "sandbox", "model", "read")).toBeNull();
     expect(runCodeNote(tt, "drive", "claude_code", "read")).toBeNull();
   });
+});
+
+test("Codex keeps the CLI model default separate from choosing GPT-6.2 Sol explicitly", () => {
+  const brain = "codex" as const;
+  const options = [
+    {
+      kind: brain,
+      available: true,
+      defaultModel: "gpt-6.2-sol",
+      models: [{ value: "gpt-6.2-sol", label: "GPT-6.2 Sol", efforts: ["high", "ultra"] as ("high" | "ultra")[] }],
+    },
+  ];
+  const rows = modelRows(((key: string) => key) as never, { brain, effectiveModel: null, options }, undefined);
+  const cliDefault = rows.find((r) => r.checked);
+  expect(cliDefault?.value).not.toBe("gpt-6.2-sol");
+  expect(modelInput(cliDefault?.value ?? "missing", { brain, options })).toEqual({ model: null });
+  expect(modelInput("gpt-6.2-sol", { brain, options })).toEqual({ model: "gpt-6.2-sol" });
 });

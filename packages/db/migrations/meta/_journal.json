@@ -2850,6 +2850,13 @@
       "when": 1796717460353,
       "tag": "0411_agent_plugins",
       "breakpoints": true
+    },
+    {
+      "idx": 413,
+      "version": "7",
+      "when": 1796794782760,
+      "tag": "0413_codex_legacy_effort",
+      "breakpoints": true
     }
   ]
 }
