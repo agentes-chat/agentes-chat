@@ -548,15 +548,71 @@ describe("a widget's states", () => {
         size={{ w: 2, h: 1 }}
         locale="pt-BR"
         agent={{ face: <span>T</span>, name: "Theo" }}
-        footer={<span className="wg__warn">Não atualizou</span>}
+        failure={{ line: "Não consegui atualizar" }}
       />,
     );
     expect(article.getAttribute("data-state")).toBe("failed");
     expect(article.querySelector(".wk-num")).toBeTruthy();
-    // Its foot says why in place of what the agent says.
-    expect(article.querySelector(".wg__foot--note")?.textContent).toBe("Não atualizou");
-    expect(article.querySelector(".wg__say")).toBeNull();
+    // Its agent says it in its balloon (ADR 0135 §22), in place of its note; no foot.
+    expect(article.querySelector(".wg__say .wg__line")?.textContent).toBe("Não consegui atualizar");
+    expect(article.querySelector(".wg__foot--note")).toBeNull();
     expect(article.querySelector(".wg__rest")).toBeNull();
+  });
+
+  test("a failure: one short line in the agent's balloon, the reason on hover, the way out beside it", () => {
+    const reason =
+      "O Stripe continua sem acesso para mim: precisa ser reconectado e um admin precisa ativar as ferramentas.";
+    let resolved = 0;
+    const view = card(
+      { kind: "kpi", value: 55203, note: "Estável." },
+      {
+        status: "failed",
+        failure: {
+          line: "Não consegui atualizar",
+          detail: reason,
+          action: (
+            <button type="button" onClick={() => resolved++}>
+              Resolver
+            </button>
+          ),
+        },
+      },
+    );
+    const say = view.getByRole("status");
+    expect(say.classList.contains("wg__say")).toBe(true);
+    // The short line, never the reason's paragraph; the whole reason only as the balloon's hover text.
+    expect(say.querySelector(".wg__line")?.textContent).toBe("Não consegui atualizar");
+    expect(say.textContent).not.toContain("reconectado");
+    expect(say.querySelector(".wg__saybub")?.getAttribute("title")).toBe(reason);
+    // The note it had gives way; the way out sits beside the balloon.
+    expect(view.container.textContent).not.toContain("Estável.");
+    fireEvent.click(view.getByRole("button", { name: "Resolver" }));
+    expect(resolved).toBe(1);
+    expect(view.getByRole("button", { name: "Resolver" }).closest(".wg__sayact")).toBeTruthy();
+    expect(view.container.querySelector(".wg__foot")).toBeNull();
+  });
+
+  test("a failure with no detail: its line is the hover text; a wait's foot wins over it", () => {
+    const view = card({ kind: "kpi", value: 1 }, { status: "failed", failure: { line: "Não consegui atualizar" } });
+    expect(view.container.querySelector(".wg__saybub")?.getAttribute("title")).toBe("Não consegui atualizar");
+    expect(view.container.querySelector(".wg__sayact")).toBeNull();
+    view.rerender(
+      <WidgetCard
+        title="Vendas hoje"
+        spec={{ kind: "kpi", value: 1 }}
+        status="failed"
+        color="amber"
+        size={{ w: 2, h: 1 }}
+        locale="pt-BR"
+        agent={{ face: <span>T</span>, name: "Theo" }}
+        failure={{ line: "Não consegui atualizar" }}
+        footer={<span>Esperando o plano do Theo voltar às 13:00</span>}
+      />,
+    );
+    expect(view.container.querySelector(".wg__say")).toBeNull();
+    expect(view.container.querySelector(".wg__foot--note")?.textContent).toBe(
+      "Esperando o plano do Theo voltar às 13:00",
+    );
   });
 
   test("under a mouse the agent peeks over the card's top edge (drawn from the first time, then risen)", async () => {

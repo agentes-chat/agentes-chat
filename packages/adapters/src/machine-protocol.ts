@@ -1841,6 +1841,10 @@ export interface PlanUsage {
   limited?: boolean;
   source: "turn" | "probe";
   at: string;
+  /** A ChatGPT plan's credits. Absent: its runner doesn't read them, or nothing said yet. */
+  credits?: PlanCredits;
+  /** Server-side: its sign-in's owner turned on going on into the credits (`withCreditsSwitch`); never the runner's. */
+  creditsOn?: true;
   /**
    * The models at a limit of their own (`PlanModelLimit`), by model id: the usage views show it to people, and the
    * engine uses it so "Automático" and its own turns don't pick an exhausted model (never a switch on its own).
@@ -1848,6 +1852,18 @@ export interface PlanUsage {
   models?: Record<string, PlanModelLimit>;
   /** Server side only, on a plan whose models have their own limits: the model that last answered with this key. */
   answered?: string;
+}
+
+/**
+ * A ChatGPT plan's credits (Codex's `rateLimits.credits`), which OpenAI spends by itself once a window is full.
+ * `left`: a turn can use them now (some left, no workspace spend cap reached). `ended`: they ran out with the plan's
+ * window full. `balance` only where OpenAI says it, and only for the account's owner (`usageFor`).
+ */
+export interface PlanCredits {
+  left: boolean;
+  unlimited?: true;
+  balance?: number;
+  ended?: true;
 }
 
 /**
@@ -5008,6 +5024,17 @@ export function parseAccounts(v: unknown[]): RunnerAccountInfo[] {
 const isoOf = (v: unknown) =>
   isString(v) && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : undefined;
 
+function parsePlanCredits(v: unknown): PlanCredits | undefined {
+  if (!isObject(v) || typeof v.left !== "boolean") return undefined;
+  const balance = finite(v.balance);
+  return {
+    left: v.left,
+    ...(v.unlimited === true ? { unlimited: true as const } : {}),
+    ...(balance !== undefined && balance >= 0 ? { balance } : {}),
+    ...(v.ended === true && !v.left ? { ended: true as const } : {}),
+  };
+}
+
 /** A usage snapshot (protocol 19), checked: known window kinds only, percentages 0–100, short labels. */
 export function parsePlanUsage(v: unknown): PlanUsage | undefined {
   if (!isObject(v) || !Array.isArray(v.windows)) return undefined;
@@ -5035,9 +5062,11 @@ export function parsePlanUsage(v: unknown): PlanUsage | undefined {
       ...(read && read < at ? { at: read } : {}),
     });
   }
+  const credits = parsePlanCredits(v.credits);
   return {
     windows,
     ...(v.limited === true ? { limited: true } : {}),
+    ...(credits ? { credits } : {}),
     source: v.source === "probe" ? "probe" : "turn",
     at,
   };

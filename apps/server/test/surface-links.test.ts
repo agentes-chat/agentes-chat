@@ -511,7 +511,7 @@ test("a link asked for from the surface: the bridge answers the same whatever th
   const overLimit = await request("ana@example.com", "sender-ask-5");
   for (const answer of [...Object.values(answers), overLimit]) {
     expect(answer.status).toBe(202);
-    expect(Object.keys(answer.body).sort()).toEqual(["digits", "expiresAt"]);
+    expect(Object.keys(answer.body).sort()).toEqual(["digits", "expiresAt", "requestId"]);
     expect(String(answer.body.digits)).toMatch(/^[1-9]\d$/);
     const left = Date.parse(String(answer.body.expiresAt)) - Date.now();
     expect(left > 9 * 60_000 && left <= 10 * 60_000).toBe(true);
@@ -529,11 +529,12 @@ test("a link asked for from the surface: the bridge answers the same whatever th
     `${t.config.PUBLIC_URL.replace(/\/$/, "")}/org/${org}/settings/notifications?link=1`,
   );
 
-  // The calls' rows hold whom a recorded request touched, the sender as a hash, and never the address.
+  // The calls' rows hold whom a recorded request touched, the sender as a hash, and never the address. Asking again
+  // while its request waits touches that request: it gets the new digits.
   const rows = await t.db.select().from(schema.surfaceCalls).orderBy(schema.surfaceCalls.id);
   expect(rows.every((r) => r.route === `${SURFACE_PREFIX}/link-requests` && r.status === 202)).toBe(true);
   expect(rows[0]?.externalHash).toBe(sha256("sender-iris").slice(0, 16));
-  expect(rows.map((r) => r.linkId !== null)).toEqual([true, false, false, false, false, false, false, false, false]);
+  expect(rows.map((r) => r.linkId !== null)).toEqual([true, false, false, true, false, false, false, false, false]);
   expect(JSON.stringify(rows)).not.toMatch(/example\.com|sender-iris/);
 });
 
@@ -550,7 +551,7 @@ test("a new account from the surface: the emailed code makes it as a sign-up doe
   await t.db.delete(schema.surfaceCalls);
 
   const asked = await call("/link-requests", { ...SENDER_NEW, email: NEW, locale: "fr" });
-  expect([asked.status, Object.keys(asked.body).sort()]).toEqual([202, ["digits", "expiresAt"]]);
+  expect([asked.status, Object.keys(asked.body).sort()]).toEqual([202, ["digits", "expiresAt", "requestId"]]);
   const sent = await code();
   expect(sent).toMatch(/^\d{6}$/);
   // A wrong code and an address with an account read the same.
@@ -594,6 +595,35 @@ test("a new account from the surface: the emailed code makes it as a sign-up doe
     ["GET", 200],
   ]);
   expect(JSON.stringify(rows)).not.toMatch(/example\.com|sender-new/);
+});
+
+test("a chat with no form hands back the request id in place of the address, which only its sender can use", async () => {
+  const NEW = "rui.texto@example.com";
+  const SENDER = { externalId: "sender-text", display: "+1 555 0144", profileName: "Rui Texto" };
+  const asked = await call("/link-requests", { ...SENDER, email: NEW, locale: "en" });
+  const requestId = String(asked.body.requestId);
+  expect(requestId).not.toContain("rui");
+  const [job] = (await t.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "email.send")))
+    .map((j) => j.payload.template as { kind: string; code: string })
+    .filter((template) => template.kind === "surface_code")
+    .slice(-1);
+  const code = job?.code ?? "";
+  const type = (body: Record<string, unknown>) =>
+    call("/link-requests/code", { ...SENDER, locale: "en", code, ...body });
+
+  // Another sender's id, a damaged one and both ways at once change nothing.
+  const other = await call("/link-requests/code", { ...SENDER, externalId: "sender-else", requestId, code });
+  expect([other.status, other.code]).toEqual([404, "surface.code_gone"]);
+  expect((await type({ requestId: `${requestId}x` })).code).toBe("surface.code_gone");
+  const both = await type({ requestId, email: NEW });
+  expect([both.status, both.code]).toEqual([400, "invalid_request"]);
+  expect((await type({})).code).toBe("invalid_request");
+
+  const made = await type({ requestId });
+  expect([made.status, made.body]).toMatchObject([201, { orgName: "Rui", ready: true }]);
+  const [user] = await t.db.select().from(schema.users).where(eq(schema.users.email, NEW));
+  expect(user).toMatchObject({ name: "Rui Texto", emailVerified: true });
+  expect((await ask("GET", "/senders/sender-text/workspaces")).body).toMatchObject({ linkId: made.body.linkId });
 });
 
 test("a new account whose workspace waits for its plan gets the plan view to pay from the chat", async () => {
@@ -656,6 +686,42 @@ test("only the signed-in owner of the account confirms an asked link, with the r
   expect((await list(hugo)).links).toEqual([]);
   const late = await hugo(path, { json: { digits: right } });
   expect([late.status, await errorCode(late)]).toEqual([404, "surface.link_gone"]);
+});
+
+test("a stranger's request after the person's own: the person's digits typed on the prompt link their sender, and shared digits link none", async () => {
+  const jo = browser(t);
+  await signUp(jo, "jo@example.com");
+  await workspace(jo, "Jo Co");
+  const digitsOf = (linkId: string, digits: string) =>
+    t.db
+      .update(schema.verifications)
+      .set({ value: sha256(`${linkId}:${digits}`) })
+      .where(eq(schema.verifications.identifier, `surface-request:${linkId}`));
+  const mine = await call("/link-requests", {
+    externalId: "sender-jo",
+    display: "+1 555 0177",
+    profileName: "Jo",
+    email: "jo@example.com",
+  });
+  const digits = String(mine.body.digits);
+  await request("jo@example.com", "sender-jo-stranger");
+  // The prompt shows the newest request: the stranger's.
+  const [shown, own] = (await list(jo)).links;
+  expect([shown?.display, own?.display]).toEqual(["+1 555 0142", "+1 555 0177"]);
+  await digitsOf(shown?.id ?? "", digits === "10" ? "11" : "10");
+  const done = await jo(`/api/app/me/surface-links/${shown?.id}/confirm`, { json: { digits } });
+  expect(done.status).toBe(200);
+  expect(await done.json()).toMatchObject({ id: own?.id, status: "active", display: "+1 555 0177" });
+  expect((await list(jo)).links.map((l) => [l.display, l.status])).toEqual([["+1 555 0177", "active"]]);
+
+  await request("jo@example.com", "sender-jo-2");
+  await request("jo@example.com", "sender-jo-3");
+  const waiting = (await list(jo)).links.filter((l) => l.status === "pending");
+  expect(waiting).toHaveLength(2);
+  for (const l of waiting) await digitsOf(l.id, "42");
+  const shared = await jo(`/api/app/me/surface-links/${waiting[0]?.id}/confirm`, { json: { digits: "42" } });
+  expect([shared.status, await errorCode(shared)]).toEqual([409, "surface.digits_shared"]);
+  expect((await list(jo)).links.map((l) => l.status)).toEqual(["active"]);
 });
 
 test("a link request refuses a wrong token, the operator token, unknown fields and a missing address", async () => {

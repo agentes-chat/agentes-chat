@@ -1,5 +1,4 @@
--- UNLOGGED by hand: pictures are never worth WAL or a physical backup, and a crash may empty the table.
-CREATE UNLOGGED TABLE "agent_pictures" (
+CREATE TABLE "agent_pictures" (
 	"agent_id" uuid PRIMARY KEY NOT NULL,
 	"org_id" uuid NOT NULL,
 	"machine_id" uuid NOT NULL,

@@ -645,6 +645,22 @@ export const featureKeysPtBR = {
     summaryHint: "O que aconteceu enquanto você estava fora",
     remind: "Lembrar depois",
     remindHint: "Um agente te lembra aqui",
+    /** The attachment panel's photos (iOS): the pill with nothing picked opens the whole library. */
+    allPhotos: "Todas as fotos",
+    /** The pill with photos picked. */
+    addPhotos_one: "Adicionar {{count}} foto",
+    addPhotos_other: "Adicionar {{count}} fotos",
+    /** A cell of the photo grid, for a screen reader. */
+    photo: "Foto",
+    noPhotos: "Sem acesso às suas fotos. Libere nos Ajustes do celular.",
+    photosEmpty: "Ainda não há fotos neste celular.",
+    /** The camera in the panel. */
+    shutter: "Tirar foto",
+    cameraOptions: "Opções da câmera",
+    hideOptions: "Ocultar opções da câmera",
+    flip: "Trocar de câmera",
+    flashOn: "Ligar o flash",
+    flashOff: "Desligar o flash",
   },
   remind: {
     title: "Lembrar",
@@ -1177,7 +1193,7 @@ export const featureKeysPtBR = {
       usage: "custos, gastos, plano, tokens, orçamento",
       connectors: "integrações, MCP, serviços",
       skills: "habilidades",
-      vault: "senhas, chaves, logins, segredos",
+      vault: "senhas, chaves, logins, segredos, acessos, vault, password, key",
       access: "permissões, acesso dos agentes",
       apps: "apps de IA, MCP",
       computers: "dispositivos, máquinas, computador, celular",
@@ -2322,10 +2338,6 @@ export const featureKeysPtBR = {
     mcps: "MCPs",
     mcpsNone: "Os servidores MCP que você conectar pelo endereço aparecem aqui.",
     addMcp: "Adicionar MCP",
-    waitLine_one: "{{count}} ferramenta precisa de você",
-    waitLine_other: "{{count}} ferramentas precisam de você",
-    toolsWait_one: "{{count}} precisa de você",
-    toolsWait_other: "{{count}} precisam de você",
     connectedState: "Conectada",
     connected: "Conectados",
     seeAll: "Ver todos",
@@ -2413,11 +2425,16 @@ export const featureKeysPtBR = {
     },
     review: {
       stepAbout: "O que dá para fazer",
-      saving: "Salvando…",
       saveFailed: "Não deu para salvar as ferramentas do {{name}}. Tente de novo.",
       refreshing: "Buscando…",
       refreshFailed: "Não deu para buscar as ferramentas de novo. Tente de novo.",
-      waiting: "Um admin precisa revisar as ferramentas desse servidor antes de os agentes usarem.",
+      /** The filter's first segment over a connection's tools: every tool. */
+      all: "Todas",
+      /** Under the tools when some are "Nova": what that means. */
+      newHelp: "As novas pedem aprovação até você escolher.",
+      /** The value of "Instruções do servidor" on Ferramentas: whether agents get them. */
+      instructionsOn: "Ligadas",
+      instructionsOff: "Desligadas",
     },
   },
   invite: {

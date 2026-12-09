@@ -643,8 +643,8 @@ export const trimming = {
     return () => clearTimeout(timer);
   },
 };
-/** Older pages a channel already loaded, and whether there are no more. */
-type OlderPages = { pages: MessageType[]; done: boolean };
+/** Older pages a channel already loaded, whether there are no more, and the message they lead into (`joins`). */
+type OlderPages = { pages: MessageType[]; done: boolean; joins?: string };
 /** Same limit as the server (`MAX_MESSAGE_ATTACHMENTS`). */
 const MAX_ATTACHMENTS = 10;
 
@@ -1490,6 +1490,12 @@ function ChannelView({
   const [olderState, setOlderState] = useState<"idle" | "loading" | "done">(() =>
     qc.getQueryData<OlderPages>(olderKey)?.done ? "done" : "idle",
   );
+  // The time of the latest page's first message when the older pages were read against it: they hold every message
+  // before it, back to their own first. A latest page read whole since can start past it.
+  const [joins, setJoins] = useState(() => qc.getQueryData<OlderPages>(olderKey)?.joins);
+  // Counts the times the pages above were replaced (the round button, a trim, the page around a message): a page asked
+  // for before then is dropped as it lands, as nothing there joins it.
+  const olderEpoch = useRef(0);
   // Going to a message shows the page around it (`older`, with the newer pages read below it): joined to the latest
   // page where they meet, else on its own (`gap`), newer pages coming as the person scrolls down until they reach it.
   // Decided against the latest page as it is now: a saved copy that showed first gives way to the server's page, which
@@ -1511,31 +1517,54 @@ function ChannelView({
     const row = el?.querySelector<HTMLElement>(".ac-msg");
     if (el && row) anchor.current = { row, top: topInList(el, row) };
   };
+  // An older page's rows on their way (`loadOlder`'s transition): a commit before theirs keeps the anchor for them.
+  const olderComing = useRef(false);
+  // Opening at its end, a conversation draws its last rows first and the rest in a transition (`Timeline`), which a slow
+  // machine finishes seconds later. Whoever scrolls up before then gets them at once (`letGo`), held as older pages are:
+  // landing later, they would come in above what the person reached, unheld at the list's very top (Chromium doesn't
+  // anchor there, Safari nowhere).
+  const [drawAll, setDrawAll] = useState(false);
   const loadOlder = (limit = OLDER_PAGE) => {
     // A thread view loads its whole conversation at once.
     if (thread || olderState !== "idle" || !messages.data) return;
     const oldest = above[0] ?? messages.data[0];
-    if (!oldest || messages.data.length < MESSAGES_PAGE) {
-      setOlderState("done");
-      return;
-    }
+    // A latest page shorter than a page starts the conversation (`startLoaded`), or is a saved copy's newest messages:
+    // nothing to read above it either way, and the server's full page, once in, reads on.
+    if (!oldest || (above.length === 0 && messages.data.length < MESSAGES_PAGE)) return;
+    const epoch = olderEpoch.current;
+    const joined = older.length === 0 ? oldest.createdAt : joins;
     setOlderState("loading");
     api.chat
       .messages(org.id, channel.id, { before: oldest.createdAt, limit, onCards: cardsInto(qc, org.id) })
       .then((page) => {
+        if (epoch !== olderEpoch.current) return;
         keepPlace();
+        olderComing.current = true;
         // Drawn in slices: fifty rows in one task would hold the page still while the person scrolls on.
         startTransition(() => {
           setOlder((prev) => {
             const known = new Set(prev.map((m) => m.id));
             const next = [...page.filter((m) => !known.has(m.id)), ...prev];
-            if (!aroundPage) qc.setQueryData<OlderPages>(olderKey, { pages: next, done: page.length < limit });
+            if (!aroundPage)
+              qc.setQueryData<OlderPages>(olderKey, { pages: next, done: page.length < limit, joins: joined });
             return next;
           });
+          setJoins(joined);
           setOlderState(page.length < limit ? "done" : "idle");
         });
       })
-      .catch(() => setOlderState("idle"));
+      .catch(() => {
+        if (epoch === olderEpoch.current) setOlderState("idle");
+      });
+  };
+  /** The pages above leave (back to the latest page, a trim): a page on its way for them is dropped (`olderEpoch`). */
+  const dropOlder = () => {
+    olderEpoch.current += 1;
+    setOlder([]);
+    setJoins(undefined);
+    setAroundPage(false);
+    setOlderState("idle");
+    qc.removeQueries({ queryKey: olderKey, exact: true });
   };
   /**
    * Shows the page around a message (`aroundPage`). Kept out of the older pages' cache: where it meets the latest page
@@ -1544,37 +1573,44 @@ function ChannelView({
   const showAround = (page: MessageType[]) => {
     // Asked before the latest page landed, it can land after that page brought the message on screen: above it.
     keepPlace();
+    dropOlder();
     setOlder(page);
     setAroundPage(true);
-    setOlderState("idle");
-    qc.setQueryData<OlderPages>(olderKey, { pages: [], done: false });
   };
   const loadNewer = () => {
     const newest = older.at(-1);
     if (!gap || newerLoading || !newest) return;
+    const epoch = olderEpoch.current;
     setNewerLoading(true);
     api.chat
       .messages(org.id, channel.id, { after: newest.createdAt, limit: OLDER_PAGE, onCards: cardsInto(qc, org.id) })
       .then((page) => {
-        const known = new Set(older.map((m) => m.id));
-        setOlder([...older, ...page.filter((m) => !known.has(m.id))]);
+        if (epoch !== olderEpoch.current) return;
+        setOlder((prev) => {
+          const known = new Set(prev.map((m) => m.id));
+          return [...prev, ...page.filter((m) => !known.has(m.id))];
+        });
         // The conversation's end reached: one list with the latest page, whatever that page holds.
         if (page.length < OLDER_PAGE) setAroundPage(false);
       })
       .catch(() => undefined)
       .finally(() => setNewerLoading(false));
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when older rows were prepended
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when older rows were prepended, or the rest drawn at once
   useLayoutEffect(() => {
     const el = scroller.current;
     const a = anchor.current;
+    // `loadOlder`'s transition ends the loading as its rows land.
+    if (olderState !== "loading") olderComing.current = false;
     if (!el || !a) return;
     anchor.current = null;
+    // Other rows drawn first (the rest at once, on the first scroll up): theirs are held from the row's place now.
+    if (olderComing.current && a.row.isConnected) anchor.current = { row: a.row, top: topInList(el, a.row) };
     // Scroll anchoring already moved a list that isn't at its very top (Chromium, measured: also when only read here).
     if (anchorsScroll() && el.scrollTop > 0) return;
     // By what came above, not back to where the list was: the person may have scrolled on since the page was asked for.
     if (a.row.isConnected) listMover(el).by(topInList(el, a.row) - a.top);
-  }, [older]);
+  }, [older, drawAll]);
   // Older pages reached the conversation's first message (or it has no older ones): what stands above that message, a
   // group's cover or a DM's intro, shows only then. Shown sooner, older messages would land under it, and the list,
   // holding it in place, would push what the person reads down by a page.
@@ -1778,12 +1814,7 @@ function ChannelView({
     // and a glide down waits for frames: a pinned list stays short of its end there.
     if (thread || gap || olderState === "loading" || !stick.current || (el && !document.hidden && !nearBottom(el)))
       return;
-    if (older.length > 0) {
-      setOlder([]);
-      setAroundPage(false);
-      setOlderState("idle");
-      qc.removeQueries({ queryKey: olderKey, exact: true });
-    }
+    if (older.length > 0) dropOlder();
     qc.setQueryData<MessageType[]>(keys.messages(org.id, channel.id), (list) =>
       list && list.length > MESSAGES_KEPT ? list.slice(-MESSAGES_KEPT) : list,
     );
@@ -1819,6 +1850,10 @@ function ChannelView({
     stick.current = false;
     autoScrollUntil.current = 0;
     trimPending.current?.();
+    if (opensAtEnd && !drawAll) {
+      keepPlace();
+      setDrawAll(true);
+    }
   };
   // Long answers open at their start: rows by someone else (`data-read-id`; an agent's is the run's
   // id, shared by the live row and its final message) that already landed, and whether one is held
@@ -2040,11 +2075,7 @@ function ChannelView({
   /** The person asked for the end (the round button, "Fim da resposta", a correction sent). */
   const toBottom = (smooth = false) => {
     // Away from the latest page: back to it.
-    if (gap) {
-      setAroundPage(false);
-      setOlder([]);
-      setOlderState("idle");
-    }
+    if (gap) dropOlder();
     markRead();
     setFar(false);
     const el = scroller.current;
@@ -2805,6 +2836,30 @@ function ChannelView({
     catchUp.current = true;
     markUnseen(key);
   }, [serverRead, messages.isFetching]);
+  // The latest page read whole (back in the conversation, a while away, a change to its threads) can start past the
+  // message the older pages lead into: what came between them shows in neither. Read up there, they stay, apart, as
+  // the page around a message does (the round button, newer pages as the person scrolls down); else they leave, as in
+  // a trim, the person kept where they read. After the landings above: a message gone to is where the person reads.
+  // Never in a thread view: it holds the conversation's older pages without showing them.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: when the latest page or what the older pages reach moves
+  useLayoutEffect(() => {
+    const end = older.at(-1)?.createdAt;
+    const reach = joins !== undefined && (end === undefined || joins > end) ? joins : end;
+    if (thread || aroundPage || reach === undefined || latestStart === undefined || latestStart <= reach) return;
+    const el = scroller.current;
+    const kept = new Set(older.map((m) => m.id));
+    const first = [...(el?.querySelectorAll<HTMLElement>(".ac-msg[data-message-id]") ?? [])].find(
+      (row) => !kept.has(row.dataset.messageId ?? ""),
+    );
+    if (el && first && older.length > 0 && !stick.current && topInList(el, first) > el.scrollTop + listMover(el).held) {
+      setAroundPage(true);
+      setJoins(undefined);
+      qc.removeQueries({ queryKey: olderKey, exact: true });
+      return;
+    }
+    if (el && first) anchor.current = { row: first, top: topInList(el, first) };
+    dropOlder();
+  }, [latestStart, joins]);
   const emptySuggestions = useMemo(() => {
     if (chrome?.suggestions) return chrome.suggestions.map((text) => ({ label: text, text }));
     const a = suggestedAgent;
@@ -3324,6 +3379,7 @@ function ChannelView({
                                   consultGroups={consultGroups}
                                   seenId={thread ? null : seenId}
                                   progressive={opensAtEnd}
+                                  drawAll={drawAll}
                                   openThreadId={panel?.id ?? null}
                                 />
                                 {repliesPending && (
@@ -3836,6 +3892,7 @@ const Timeline = memo(function Timeline({
   consultGroups,
   seenId = null,
   progressive = false,
+  drawAll = false,
   openThreadId = null,
 }: {
   items: ReturnType<typeof buildTimeline>;
@@ -3858,6 +3915,8 @@ const Timeline = memo(function Timeline({
   seenId?: string | null;
   /** It opens at its end: the last rows are drawn first, the ones above them right after (`FIRST_ROWS`). */
   progressive?: boolean;
+  /** Every row now, the transition or not: the person scrolled up (`letGo`). */
+  drawAll?: boolean;
   /** The thread open in the panel beside the channel: only its line reads it (`OpenThreadContext`). */
   openThreadId?: string | null;
 }) {
@@ -3868,7 +3927,7 @@ const Timeline = memo(function Timeline({
   useEffect(() => {
     if (!whole && ready) startTransition(() => setWhole(true));
   }, [whole, ready]);
-  const from = whole ? 0 : Math.max(0, items.length - FIRST_ROWS);
+  const from = whole || drawAll ? 0 : Math.max(0, items.length - FIRST_ROWS);
   const models = useModels();
   const modelLabels = useMemo(
     () => new Map((models.data?.models ?? []).map((m) => [m.id, m.label] as const)),

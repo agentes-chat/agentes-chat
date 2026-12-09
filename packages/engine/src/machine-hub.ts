@@ -71,6 +71,7 @@ import {
   accountsToRemove,
   forgetRemovedAccount,
   type MachineAccountRef,
+  ownUsageSwitched,
   storeOwnUsage,
   syncMachineAccounts,
 } from "./machine-accounts";
@@ -846,7 +847,10 @@ export function createMachineHub(deps: MachineHubDeps) {
     }
     const now = new Date();
     // Protocol 19: the own sign-ins' usage it knows, over the last known (a runner that just started knows none).
-    const ownUsage = { ...(machine.executors?.ownUsage ?? {}), ...(frame.ownUsage ?? {}) };
+    const ownUsage = {
+      ...(machine.executors?.ownUsage ?? {}),
+      ...ownUsageSwitched(frame.ownUsage ?? {}, machine.ownCreditsOn),
+    };
     // In single-user mode the agents' own code runs as the runner's user and can send any hello: system mode
     // is believed only from a computer's first hello, and from one that has said so ever since.
     const system = frame.mode === "system" && (machine.lastSeenAt === null || machine.executors?.mode === "system");

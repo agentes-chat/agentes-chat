@@ -9,13 +9,23 @@ import {
   isNull,
   like,
   notInArray,
+  or,
   schema,
   sql,
 } from "@agenteschat/db";
 import { AUTO_MODEL } from "@agenteschat/providers";
 import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
 import { orgToolCatalog, readScopesOf, setAgentAccess } from "./access";
-import { type Agent, createAgent, getAgent, HANDLE_PATTERN, NEW_AGENT_DEFAULTS, takenHandles } from "./agents";
+import { getNewAgentSetup } from "./agent-setup";
+import {
+  type Agent,
+  createAgent,
+  getAgent,
+  HANDLE_PATTERN,
+  NEW_AGENT_DEFAULTS,
+  takenHandles,
+  updateAgent,
+} from "./agents";
 import { accountDisplayName, accountNameColumns } from "./ai-accounts/name";
 import { type AiStatusDeps, agentAiState } from "./ai-status";
 import { type AgentAppearance, setAgentAppearance, validateAppearance } from "./appearance";
@@ -32,6 +42,7 @@ import { publishDelivery } from "./delivery";
 import { openPersonAgentDm } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishAgentsChanged, publishChannelEvent } from "./events";
+import { agentNamed } from "./format";
 import { setAgentComputerTarget } from "./machines";
 import { DEFAULT_MAIL_POLICY, setAgentMail } from "./mail/policies";
 import { setAgentChannels } from "./management";
@@ -69,8 +80,9 @@ const {
 export const AGENT_PROPOSAL_CARD = "agent_proposal";
 
 /**
- * The AI a proposed agent starts with (ADR 0081): an account of the person it is for that thinks for no agent,
- * else the workspace's model when it has a key, else none (connected after it is created).
+ * The AI a proposed agent starts with (ADR 0081): the workspace's model when its last setup is on it (with that
+ * setup's key), else an account of the person it is for with room for one more agent, else the workspace's model when
+ * it has a key, else none (connected after it is created).
  */
 export type SuggestedAi =
   | {
@@ -80,7 +92,7 @@ export type SuggestedAi =
       accountId: string;
       label: string;
     }
-  | { kind: "model" }
+  | { kind: "model"; key?: string }
   | { kind: "none" };
 
 /** What the agent proposes, as the create-agent screen takes it. */
@@ -569,10 +581,11 @@ export async function checkAgentDraft(
 }
 
 /**
- * The AI the draft suggests (ADR 0081): the first account of `userId`'s that thinks for no agent (an active
- * sign-in on a computer still there), else the workspace's model when a new agent on it would have a key, else
- * none. A plan thinks only for its owner's agents (ADR 0059 §3), so an account is suggested only to someone who
- * may create the agent and own it.
+ * The AI the draft suggests (ADR 0081), as "Criar agente" starts: the workspace's model when its last setup is on it
+ * and runs; else the first account of `userId`'s with room for one more agent (an active sign-in on a computer still
+ * there, made for all their agents or thinking for none); else the workspace's model when a new agent on it would have
+ * a key; else none. A plan thinks only for its owner's agents (ADR 0059 §3), so an account is suggested only to
+ * someone who may create the agent and own it.
  */
 export async function suggestAgentAi(
   deps: { db: Database; gateway?: AiStatusDeps["gateway"] },
@@ -580,6 +593,10 @@ export async function suggestAgentAi(
   userId: string | null,
 ): Promise<SuggestedAi> {
   if (userId && (await mayCreateAgents(deps.db, orgId, userId))) {
+    const last = await getNewAgentSetup(deps, userId, orgId);
+    if (last?.brain === "model" && (await modelReady(deps, orgId, last.key))) {
+      return last.key ? { kind: "model", key: last.key } : { kind: "model" };
+    }
     const used = deps.db
       .select({ id: agents.brainAccountId })
       .from(agents)
@@ -598,7 +615,8 @@ export async function suggestAgentAi(
           eq(machineAccounts.createdBy, userId),
           eq(machineAccounts.status, "active"),
           inArray(machineAccounts.kind, ["claude_code", "codex", "cursor", "opencode", "grok", "antigravity", "devin"]),
-          notInArray(machineAccounts.id, used),
+          // Room for one more agent, as "Criar agente" counts it: a sign-in made for all its owner's agents, or idle.
+          or(eq(machineAccounts.shared, true), notInArray(machineAccounts.id, used)),
         ),
       )
       .orderBy(asc(machineAccounts.createdAt))
@@ -613,19 +631,56 @@ export async function suggestAgentAi(
       };
     }
   }
-  if (deps.gateway) {
-    // A new agent as the create-agent screen makes it: "Automático" on the workspace's default key.
-    const fresh: Parameters<typeof agentAiState>[1] = {
-      orgId,
-      model: AUTO_MODEL,
-      credentialId: null,
-      brain: "model",
-      brainAccountId: null,
-      machineId: null,
-    };
-    if ((await agentAiState({ db: deps.db, gateway: deps.gateway }, fresh)).state === "ready") return { kind: "model" };
+  return (await modelReady(deps, orgId)) ? { kind: "model" } : { kind: "none" };
+}
+
+/** Whether a new agent as the create-agent screen makes it, "Automático" on `key` (null: the default), would think. */
+async function modelReady(
+  deps: { db: Database; gateway?: AiStatusDeps["gateway"] },
+  orgId: string,
+  key: string | null = null,
+) {
+  if (!deps.gateway) return false;
+  const fresh: Parameters<typeof agentAiState>[1] = {
+    orgId,
+    model: AUTO_MODEL,
+    credentialId: key,
+    brain: "model",
+    brainAccountId: null,
+    machineId: null,
+  };
+  return (await agentAiState({ db: deps.db, gateway: deps.gateway }, fresh)).state === "ready";
+}
+
+/**
+ * Gives a new agent of `userId`'s the AI suggested for it, as them: its account (on its computer), or the API on the
+ * suggested key. An account that can't be set leaves it on the workspace's model where that would think. What it
+ * thinks with in the end; the caller tells the apps (`publishAgentsChanged`) once an account is set.
+ */
+export async function giveSuggestedAi(
+  deps: { db: Database; pubsub: PubSub; gateway?: AiStatusDeps["gateway"] },
+  userId: string,
+  orgId: string,
+  agentId: string,
+  ai: SuggestedAi,
+): Promise<SuggestedAi["kind"]> {
+  if (ai.kind === "account") {
+    try {
+      await setAgentComputerTarget(deps, userId, orgId, agentId, ai.machineId, { wakeWaits: false });
+      await setAgentBrain(deps, userId, orgId, agentId, { brain: ai.brain, account: ai.accountId });
+      return "account";
+    } catch {
+      return (await modelReady(deps, orgId)) ? "model" : "none";
+    }
   }
-  return { kind: "none" };
+  if (ai.kind === "model" && ai.key) {
+    try {
+      await updateAgent(deps.db, userId, orgId, agentId, { credentialId: ai.key });
+    } catch {
+      return (await modelReady(deps, orgId)) ? "model" : "none";
+    }
+  }
+  return ai.kind;
 }
 
 /** Whether this person may create agents (`create_agents`), and so own the new one and give it their plan. */
@@ -795,7 +850,7 @@ async function settle(
     kind: "proposal_result",
     from: `Your proposal of the agent «${card.params.draft.name}»`,
     text: agent
-      ? `${who} created it: @${agent.handle} (${agent.name}). ${joined}${got ? ` ${got}` : ""}`
+      ? `${who} created it: ${agentNamed(agent)}. ${joined}${got ? ` ${got}` : ""}`
       : `${who} said no. Don't propose it again unless someone asks.`,
     // `runId`: the run that proposed it, so what comes next is that run's work, for whoever is behind it.
     refs: { messageId: message.id, runId: run.id, ...(agent ? { agentId: agent.id } : {}) },
@@ -1052,18 +1107,11 @@ async function giveLines(
       return { ok: false as const, error: error instanceof Error ? error.message : String(error) };
     }
   };
-  // Its AI: an account of this person's that thinks for no agent (a plan thinks only for its owner's agents).
+  // Its AI: as "Criar agente" starts (a plan thinks only for its owner's agents).
   const ai: SuggestedAi = apiOnly ? { kind: "model" } : await suggestAgentAi(deps, orgId, userId);
-  const thinks =
-    ai.kind !== "account" ||
-    (
-      await attempt(async () => {
-        await setAgentComputerTarget(deps, userId, orgId, agent.id, ai.machineId, { wakeWaits: false });
-        await setAgentBrain(deps, userId, orgId, agent.id, { brain: ai.brain, account: ai.accountId });
-        // Who may talk to it moves with its AI, after the apps read it as it was made.
-        await publishAgentsChanged(deps.pubsub, orgId);
-      })
-    ).ok;
+  const thinks = await giveSuggestedAi(deps, userId, orgId, agent.id, ai);
+  // Who may talk to it moves with its AI, after the apps read it as it was made.
+  if (thinks === "account") await publishAgentsChanged(deps.pubsub, orgId).catch(() => {});
   // Its channels, as the review puts them (an admin's): all of them or none.
   const joined =
     draft.channelIds.length > 0
@@ -1172,7 +1220,7 @@ async function giveLines(
     applied: { channelIds, connectionIds, mailAccountIds },
     routineId: routine?.ok ? routine.value.id : null,
     said,
-    ai: thinks ? ai.kind : ("none" as const),
+    ai: thinks,
   };
 }
 

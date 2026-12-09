@@ -272,6 +272,13 @@ people than asked.
     the card's bottom edge with its dither held solid the last two rows and its end columns filled, so no empty band
     is left under it; only over the agent at rest does it end 6 over it, thinned out by then.
 
+    Addendum (2026-12-09): a failure is the agent's word too, in the same balloon, never a warning line in the foot.
+    The balloon says one short line, on a card and on the widget's own screen alike: "I couldn't update this", or "I
+    need an AI to update this" while its agent has none; the way out stands beside it (Resolve, or Connect for the AI,
+    or nothing for whoever can't). The reason, often a paragraph the agent wrote, never goes in the balloon: on the web
+    it is the balloon's hover text and the panel's history line; on the phone, the history on the widget's screen. A
+    wait (a plan's reset, a paused budget) still says why in the foot, as before.
+
 ## Consequences
 
 - One more kind of routine: Routines lists widget routines with their widget, and the routine code paths branch on the

@@ -310,7 +310,8 @@ function decorate(agent: LiveAgent, t: number, still: boolean): DrawAgentOptions
   if (!accessory && !sleeping) return undefined;
   const ink = sleeping ? (isDark(agent.box) ? EYE_COLOR : (bodyTones(look.color)[0] ?? EYE_COLOR)) : "";
   return (g, side, frame) => {
-    if (accessory) drawAccessory(g, side, accessory, frame, still ? 0 : t, look.state === "thinking");
+    if (accessory)
+      drawAccessory(g, side, accessory, frame, still ? 0 : t, look.state === "thinking", isDark(agent.box));
     if (sleeping) drawSleep(g, side, frame, ink, still ? undefined : t);
   };
 }

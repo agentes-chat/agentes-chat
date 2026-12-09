@@ -177,8 +177,8 @@ html:not([data-pointer]) button.wg__title:focus-visible {
  * What the agent says about the data (ADR 0135 §22): a balloon right after the block, in the chat's bubble tone, its
  * face in its tile inside, one line and the rest in "…" (the whole sentence on hover). Under a number it sits right
  * under it and how it moved, its corner by the number tight, and the trend takes the rest of the card; after any other
- * block it closes the card. With nothing to say, its face and name close the card; a failure or a wait says why in the
- * same place. No hairline: the card is one surface.
+ * block it closes the card. After a failure it says why in the same balloon, the way out beside it. With nothing to
+ * say, its face and name close the card; a wait says what for in the same place. No hairline: the card is one surface.
  */
 .wg__say {
   /* The chat's bubble on the card: the ink at 6% (10% on dark), as `--own-bubble` takes it on the page. */
@@ -233,12 +233,23 @@ html:not([data-pointer]) button.wg__title:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* After a failure, the way out beside the balloon (Resolve, Connect) on its words' line, never wrapping: the balloon
+   gives way first. */
+.wg__sayact {
+  flex: none;
+  /* At the balloon's foot, its words' middle as high as the balloon's: 4 + half of 20 = its 5 + half of 18. */
+  align-self: flex-end;
+  margin-left: var(--space-2);
+  padding-bottom: var(--space-1);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+}
 /* At work, the step opens the balloon ("Reading GitHub"): its words are written to follow the agent's name. */
 .wg__say[data-busy] .wg__line::first-letter {
   text-transform: uppercase;
 }
-/* Nothing to say: its face and its name close the card. A failure (with Resolve) or a wait in the same place, as tall
-   as its words need. */
+/* Nothing to say: its face and its name close the card. A wait in the same place, as tall as its words need. */
 .wg__rest,
 .wg__foot--note {
   flex: none;
@@ -314,20 +325,16 @@ html:not([data-pointer]) button.wg__title:focus-visible {
   color: var(--faint);
 }
 /*
- * A failure's reason and Resolve, in the attention tone; what a refresh waits for (and Continue now on a pause), in
- * the calm one: an `.ac-iconline`, its icon on the first line.
+ * What a refresh waits for (and Continue now on a pause), in the calm tone: an `.ac-iconline`, its icon on the first
+ * line.
  */
-.wg__warn,
 .wg__wait {
   display: flex;
   align-items: flex-start;
   gap: 6px;
   min-width: 0;
-  color: var(--warn);
-  line-height: 17px;
-}
-.wg__wait {
   color: var(--muted);
+  line-height: 17px;
 }
 .wg__resolve {
   padding: 0;

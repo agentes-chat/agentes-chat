@@ -10,6 +10,7 @@ import {
 import { type Config, connectorOAuthApps, githubAppConfig, mcpCallerIdentity } from "@agenteschat/config";
 import type { Database } from "@agenteschat/db";
 import {
+  type ActionServices,
   AntigravityBrain,
   APP_FAULT_HINT,
   type ArtifactDeps,
@@ -102,6 +103,7 @@ import {
   createToolGateway,
   createUsageToolSource,
   createVaultToolSource,
+  createVideos,
   createWebhookCallToolSource,
   createWebToolSource,
   createWikiToolSource,
@@ -402,6 +404,8 @@ export function buildEngine(o: EngineOptions) {
     wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
     log: o.log,
   });
+  // Clips agents make (ADR 0293): handed to their provider by `generate_video`, followed by the `video.check` job.
+  const videos = createVideos({ db, artifacts, gateway, pubsub: adapters.pubsub, log: o.log });
   const workspaceComputer =
     config.MACHINE_PROVISIONING === "external" ? { billing: Boolean(config.BILLING_URL) } : undefined;
   const sandbox: SandboxDeps = {
@@ -480,6 +484,16 @@ export function buildEngine(o: EngineOptions) {
   });
   // The workspace's cap of live background works (ADR 0121 §7).
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
+  // What the screens' routes pass (`actionServices` in routes/app/context.ts), from what this process holds: the right
+  // hand's catalog actions, and their Undo by words on an outside chat.
+  const actionServices: ActionServices = {
+    hooks: { hooks: hookConfig(config), keyWrappers, rateLimiter: adapters.rateLimiter },
+    routines: { context, mail: adapters.mail, hooks: hookConfig(config), connectors: connectorDeps },
+    connectors: { ...connectorDeps, resolveHost: o.resolveHost },
+    mail: { keyWrappers, mail: adapters.mail, publicUrl: config.PUBLIC_URL, resolveHost: o.resolveHost },
+    artifacts,
+    hub: machineHub,
+  };
   const tools = createToolGateway({
     sources: [
       // A question for what the agent could find, or a secret asked in the chat, is held first (ADR 0109).
@@ -549,6 +563,7 @@ export function buildEngine(o: EngineOptions) {
         artifacts,
         live,
         images,
+        videos,
         web: { resolveHost: o.resolveHost },
         // A canvas's screens are laid out by the agent's own browser when it has one (ADR 0276).
         screens: browserTools.screens,
@@ -567,11 +582,12 @@ export function buildEngine(o: EngineOptions) {
         catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio },
         server: { publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET },
         probe: (url) => probeMcpServer({ ...connectorDeps, resolveHost: o.resolveHost }, url),
+        services: actionServices,
       }),
       // A link to a page of ours with the right hand's reply on an outside chat (ADR 0187 §12).
       createSurfaceViewToolSource(),
       // Undo by words of what the right hand made at once for the person on an outside chat (ADR 0187).
-      createSurfaceUndoToolSource({ pubsub: adapters.pubsub }),
+      createSurfaceUndoToolSource({ pubsub: adapters.pubsub, services: actionServices }),
       createIssueToolSource(artifacts),
       // Dashboards and widgets (ADR 0135 §10): boards for the person, and a widget run's only voice (`update_widget`).
       createDashboardToolSource({ db, pubsub: adapters.pubsub, context, ai: { gateway, machines: machineHub } }),

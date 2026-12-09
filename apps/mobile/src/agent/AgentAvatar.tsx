@@ -92,7 +92,7 @@ export function agentFrame(
     cells: box.cells,
     pose: expression ? { ...looked, expression, blink: false } : looked,
     after: (ctx, side, body) => {
-      if (box.withAccessory && accessory) drawAccessory(ctx, side, accessory, body, t, mode === "run");
+      if (box.withAccessory && accessory) drawAccessory(ctx, side, accessory, body, t, mode === "run", dark);
       // A sleeping agent's zz: the body's darkest tone on a light page, white on a dark one.
       if (mode === "sleep")
         drawSleep(

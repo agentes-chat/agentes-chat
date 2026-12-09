@@ -14,7 +14,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
-import { isAppLocale, localeInfo } from "@agenteschat/i18n/locale";
+import { type AppLocale, isAppLocale, localeInfo } from "@agenteschat/i18n/locale";
 import type { ModelMessage, SystemBlock } from "@agenteschat/providers";
 import { UNDO_WINDOW_MS } from "./agent-actions";
 import { agentStyleLine, isAgentStyle } from "./agent-style";
@@ -73,6 +73,7 @@ import { handoffGuidance, noticeForOthers, noticeText } from "./notices";
 import { openRequestsBlock, openRequestsOf } from "./open-requests";
 import { parkedOnBlock } from "./parked-asks";
 import { peopleHere, peoplePrompt } from "./people-here";
+import { placeName } from "./places";
 import { pluginsContext } from "./plugins/context";
 import { reachNote, reachOf } from "./reach";
 import {
@@ -781,6 +782,8 @@ export interface RunContext {
   sessionPrompt: string[];
   /** A personal workspace (ADR 0159): the blocks the executor adds speak of one person and their agents too. */
   personal: boolean;
+  /** The app language of the person the run is for (English for nobody): how the executor names the app's places. */
+  appLocale: AppLocale;
   /** The run's own thread is a confidential one (ADR 0190), as read when this was built. */
   confidential: boolean;
 }
@@ -792,13 +795,17 @@ export interface RunContext {
  * posts them in the conversation (or on a canvas) and counts them in the budget, which a computer brain's own image
  * tool doesn't.
  */
-export const liveFilesLine = (images: boolean) =>
+export const liveFilesLine = (images: boolean, videos = false) =>
   [
     "- Data people keep editing (a budget, a tracker, a list) goes in a spreadsheet (create_spreadsheet, formulas in English), not a Markdown table; slides in create_presentation; ideas and images side by side in create_canvas; documents (create_artifact kind document) are live: change them with edit_document. A message carrying a live file: work in that file with its read_ and edit_ tools.",
     ` A picture in a live file (add_image): an SVG you write for an icon, a logo, a diagram or a drawing; image_search, then its \`url\`, for a real photo${images ? "; generate_image for new artwork" : ""}.`,
     " A designed slide or diagram (a brand's fonts and colors, cards, badges, icons): add_html, which makes pieces people edit; never a screenshot of a page in a live file. On a canvas it is a screen that keeps its markup: change it with edit_html, never draw it again; a team's existing page: open it in your browser and capture_page, never redraw it by eye.",
     images
       ? " generate_image posts pictures here (or on a canvas you name) within your budget: prefer it to an image tool of your own. A canvas of pictures from the conversation: create_canvas with their file ids."
+      : "",
+    // Clips (ADR 0293): a job of minutes that posts by itself; a longer piece is made scene by scene.
+    videos
+      ? " A video clip (an ad, a scene, a product shot, a picture brought to life): generate_video, which posts it here by itself within minutes; prefer it to a video tool of your own. A longer piece is several clips, one a scene, kept alike with start_image."
       : "",
   ].join("");
 
@@ -839,9 +846,10 @@ export async function buildRunContext(
     blocks?: boolean;
     /**
      * Live files' tools are granted (ADR 0196 §6): when a spreadsheet, a presentation or a canvas fits; `images`:
-     * `generate_image` too (ADR 0197), which a workspace has only with an image model.
+     * `generate_image` too (ADR 0197), which a workspace has only with an image model; `videos`: `generate_video`
+     * (ADR 0293), only with a video model.
      */
-    liveFiles?: { images: boolean };
+    liveFiles?: { images: boolean; videos?: boolean };
     /** Reads a block's parts, so the agent reads what its blocks show and not only what people set in them. */
     blockSpec?: BlockSpecReader;
     /** `ask_choices` is available (ADR 0124): a short decision goes on a card instead of a numbered list. */
@@ -1100,69 +1108,70 @@ export async function buildRunContext(
     channel.kind === "dm" && !agentsDm && !background && !options.routine && trigger.authorUserId
       ? handedFor(db, run.orgId, agent.id, trigger.authorUserId).catch(() => [])
       : Promise.resolve([]);
-  const [names, members, zone, talks, personLines, origins, handedRows, people] = await Promise.all([
-    authorNames(db, history),
-    caches.channelMembers.getOrLoad(`${run.orgId}:${run.channelId}`, () =>
-      db
-        .select({
-          userId: channelMembers.userId,
-          userName: users.name,
-          userHandle: schema.organizationMembers.handle,
-          userZone: schema.organizationMembers.timezone,
-          agentId: agents.id,
-          agentName: agents.name,
-          agentHandle: agents.handle,
-          agentRole: agents.role,
-        })
-        .from(channelMembers)
-        .leftJoin(users, eq(users.id, channelMembers.userId))
-        .leftJoin(
-          schema.organizationMembers,
-          and(
-            eq(schema.organizationMembers.userId, channelMembers.userId),
-            eq(schema.organizationMembers.orgId, run.orgId),
-          ),
-        )
-        .leftJoin(agents, eq(agents.id, channelMembers.agentId))
-        // An archived agent keeps its memberships, but nothing reaches it: never named as here.
-        .where(
-          and(
-            eq(channelMembers.channelId, run.channelId),
-            or(isNull(channelMembers.agentId), isNull(agents.archivedAt)),
-          ),
-        )
-        .orderBy(asc(channelMembers.createdAt)),
-    ) as Promise<
-      {
-        userId: string | null;
-        userName: string | null;
-        userHandle: string | null;
-        userZone: string | null;
-        agentId: string | null;
-        agentName: string | null;
-        agentHandle: string | null;
-        agentRole: string | null;
-      }[]
-    >,
-    zoneOf(db, run.orgId, trigger.authorUserId),
-    // Who "# Your team" lists (below) depends on it: read with the rest, not one more round trip before the model call.
-    options.team ? speakerFor(db, run.orgId, trigger.authorUserId) : NO_PERSON,
-    // No person reads the agents' DM: the asking agent words the answer for its person.
-    personNotes(db, run, trigger.authorUserId, { language: !background, style: !agentsDm }),
-    originNotes(db, run.orgId, agent.id, run.channelId, history, trigger.authorUserId),
-    handedHere,
-    // Whom the agent DMed for someone is marked only where that person reads the run alone: their own DM with it.
-    options.team
-      ? peopleHere(
-          db,
-          run.orgId,
-          agent.id,
-          trigger.authorUserId && channel.dmKey === personAgentDmKey(trigger.authorUserId, agent.id)
-            ? trigger.authorUserId
-            : null,
-        )
-      : [],
-  ]);
+  const [names, members, zone, talks, { lines: personLines, locale: appLocale }, origins, handedRows, people] =
+    await Promise.all([
+      authorNames(db, history),
+      caches.channelMembers.getOrLoad(`${run.orgId}:${run.channelId}`, () =>
+        db
+          .select({
+            userId: channelMembers.userId,
+            userName: users.name,
+            userHandle: schema.organizationMembers.handle,
+            userZone: schema.organizationMembers.timezone,
+            agentId: agents.id,
+            agentName: agents.name,
+            agentHandle: agents.handle,
+            agentRole: agents.role,
+          })
+          .from(channelMembers)
+          .leftJoin(users, eq(users.id, channelMembers.userId))
+          .leftJoin(
+            schema.organizationMembers,
+            and(
+              eq(schema.organizationMembers.userId, channelMembers.userId),
+              eq(schema.organizationMembers.orgId, run.orgId),
+            ),
+          )
+          .leftJoin(agents, eq(agents.id, channelMembers.agentId))
+          // An archived agent keeps its memberships, but nothing reaches it: never named as here.
+          .where(
+            and(
+              eq(channelMembers.channelId, run.channelId),
+              or(isNull(channelMembers.agentId), isNull(agents.archivedAt)),
+            ),
+          )
+          .orderBy(asc(channelMembers.createdAt)),
+      ) as Promise<
+        {
+          userId: string | null;
+          userName: string | null;
+          userHandle: string | null;
+          userZone: string | null;
+          agentId: string | null;
+          agentName: string | null;
+          agentHandle: string | null;
+          agentRole: string | null;
+        }[]
+      >,
+      zoneOf(db, run.orgId, trigger.authorUserId),
+      // Who "# Your team" lists (below) depends on it: read with the rest, not one more round trip before the model call.
+      options.team ? speakerFor(db, run.orgId, trigger.authorUserId) : NO_PERSON,
+      // No person reads the agents' DM: the asking agent words the answer for its person.
+      personNotes(db, run, trigger.authorUserId, { language: !background, style: !agentsDm }),
+      originNotes(db, run.orgId, agent.id, run.channelId, history, trigger.authorUserId),
+      handedHere,
+      // Whom the agent DMed for someone is marked only where that person reads the run alone: their own DM with it.
+      options.team
+        ? peopleHere(
+            db,
+            run.orgId,
+            agent.id,
+            trigger.authorUserId && channel.dmKey === personAgentDmKey(trigger.authorUserId, agent.id)
+              ? trigger.authorUserId
+              : null,
+          )
+        : [],
+    ]);
   // One statement, three parts: what agents already did in this thread (or DM, or code session, where the CLIs' own
   // calls of work count too, ADR 0215 §7), this agent's own work in other conversations the requester is in, and,
   // apart so it never crowds out the rest, the work its CLI did right in code sessions there.
@@ -1494,7 +1503,7 @@ export async function buildRunContext(
           PLAIN_WORDS_LINE,
           `- Write like ${personal ? "a trusted assistant texting the person" : "a colleague texting the team"}, not a report: short paragraphs in a natural spoken tone. No headings, no bold, no labeled bullets ('Size:', 'Cause:', 'Logs:') and no numbered recommendations: say each thing in a sentence. A list only for steps or a plain enumeration.`,
           '- Numbers you compare (categories, periods, a trend, a ranking, parts of a whole) get a chart without being asked: a ```chart block holding only JSON data, like {"type":"bar","title":"Conversion by trigger","subtitle":"Purchases ÷ views, week of Oct 18","unit":"%","labels":["a","b"],"series":[{"name":"Rate","values":[15,6.7]}]}. "unit" is a short suffix ("%", "ms"); what is counted goes in the subtitle. Types: bar (rankings), line (over time), pie (parts of a whole), number (one big figure: "value" and an optional "delta" like "+0.8 pp vs last week", with labels/series for a small trend line or empty). A bar goes right as rows; "vertical": true makes it columns (periods read well that way), and with up to 3 series they sit side by side, or one on top of another with "stacked": true (parts of each label\'s total). When the person asks for a style, draw that one. Every series has one value per label, at most 24 labels; people can flip the chart to a table, so don\'t repeat every number in your text: say the takeaway around it. A few rows of several columns go in a Markdown table. More data than that belongs in a table saved to the Drive.',
-          options.liveFiles ? liveFilesLine(options.liveFiles.images) : "",
+          options.liveFiles ? liveFilesLine(options.liveFiles.images, options.liveFiles.videos) : "",
           options.blocks && !options.routine && !run.background
             ? "- Something to use rather than read (a what-if, options to see side by side, a view to filter, a short form): show it yourself with show_block, inside your reply; what the person picks comes back to you. A group deciding together: start_poll. Plain numbers stay a table or a chart, and reports and anything to keep stay files."
             : "",
@@ -1803,6 +1812,7 @@ export async function buildRunContext(
       JSON.stringify(options.skills ?? []),
     ],
     personal,
+    appLocale,
     confidential: sealedHere,
   };
 }
@@ -2264,10 +2274,10 @@ async function personNotes(
   run: AgentRun,
   authorUserId: string | null,
   want: { language: boolean; style: boolean },
-): Promise<string[]> {
-  if (!want.language && !want.style) return [];
+): Promise<{ lines: string[]; locale: AppLocale }> {
+  if (!want.language && !want.style) return { lines: [], locale: "en" };
   const person = authorUserId ?? wikiPersonOf(await runAuthority(db, run));
-  if (!person) return [];
+  if (!person) return { lines: [], locale: "en" };
   const { organizationMembers } = schema;
   const [[row], said] = await Promise.all([
     db
@@ -2291,7 +2301,10 @@ async function personNotes(
           } Write all that people read (your reply, the text of an approval or a question) in their language, whatever language other agents use.`
         : null;
   const style = want.style ? agentStyleLine(isAgentStyle(row?.style) ? row.style : null) : null;
-  return [language, style].filter((l): l is string => !!l);
+  return {
+    lines: [language, style].filter((l): l is string => !!l),
+    locale: isAppLocale(row?.locale) ? row.locale : "en",
+  };
 }
 
 /**
@@ -2743,9 +2756,9 @@ export function workspaceComputerText({ billing }: WorkspaceComputer) {
     "# The computer",
     `The workspace computer is the agents' computer, always on and self-updating. When full, work queues: stop what can wait (Task manager), one heavy job at a time. ${
       billing
-        ? "Past that: a bigger plan may bring a bigger one (Settings › Plan and billing); another workspace, on its own plan, has its own."
+        ? `Past that: a bigger plan may bring a bigger one (${placeName("billing")}); another workspace, on its own plan, has its own.`
         : "Past that: only whoever runs this server can give it a bigger one."
-    } People may connect their own devices (computers, phones, a server or a VPS) under Settings › Devices; suggest it when a task needs a phone, a Mac or more power.`,
+    } People may connect their own devices (computers, phones, a server or a VPS) under ${placeName("devices")}; suggest it when a task needs a phone, a Mac or more power.`,
   ].join("\n");
 }
 
@@ -3045,7 +3058,7 @@ async function surfacePlacesLine(
  */
 const surfaceRulesLine = (surface: SurfaceConfig) => {
   const name = promptName(surface.name);
-  return `\nKeep it short. Plain text with bold, italics, lists and links; pictures and files go through. A table written as Markdown is fine there: it arrives lined up when it is narrow, otherwise as label and value lines. Keep tables narrow, and never align one by hand inside a code fence. A chart written the usual way (\`\`\`chart) arrives there as a picture, the first ${SURFACE_PICTURE_LIMIT} of a reply: write it that way instead of drawing one with your own tools or saying you can't show one. Never draw a chart with your own tools there. A sticker can't be shown there: send none, and never say you sent one. A reaction you add with the react tool to a message they sent from ${name} shows on it there too. No cards or blocks. A question with 2 to ${SURFACE_QUESTION_OPTIONS} options (ask_choices with one question, or ask_user with choices), a vote of one pick each (start_poll) and an event to confirm (propose_event) arrive with options they tap. A choice card of several questions can't be tapped: ask one at a time. To connect an AI, an app, a mailbox, a calendar or a database, call offer_connect_ai or offer_connect_app as you would in the app: there it sends a button to a page of ours where they sign in or type it, instead of a card. What you post here later by yourself (the result of work you handed an agent, a follow-up) is sent there too while their latest message here came from ${name} within a day: so you may say a result will follow there. You can send them a link that opens one page of ours inside ${name}, with no sign-in: an agent's live screen (where they may also take control of it), the board of tasks, or one task. Call ${SEND_VIEW_LINK_TOOL} when they ask to see, watch or open any of these, or to take control of an agent's computer: the link goes with your reply as a button, opens as them for whoever has it, and stops by itself: a board or a task after 2 days, a screen after one open within 10 minutes. Say in one line what it opens, never write such a link yourself, and never send them to the agentes.chat app for these. Everything else you may do in the app you may do from there, the same way: what you would do at once you do at once, with no extra confirmation because the message came from ${name}. When an act asks for an approval, call the tool as usual: a request you make in this turn that they may decide reaches them there. A few simple ones, asked one at a time, come with buttons to approve or refuse, and the rest with a button to a page of ours where they decide it. Never promise buttons. Any other waits in the app: one that someone else decides, one an agent you handed work makes, one you make later by yourself, until it reaches them in a reminder. Say which in one line. Never ask them to type a password, key or code in this chat. To save one in the Vault, whether they ask or a task needs it, call ${SEND_VIEW_LINK_TOOL} with view secret: they type it on our page and it never passes through here. A ${REQUEST_SECRET_TOOL} card of yours reaches them the same way, as a button. If they write a password in plain words anyway, never repeat it or use it from here: offer the page and suggest deleting their message. Setting things up has no card there either: when they ask in their own words for a new agent or a team, to invite people, to install a skill or to change someone's roles, the tool makes it at once as them, under their own rights. Then say in one line what was done and that replying "undo" within ${UNDO_WINDOW_MS / 60_000} minutes takes it back. When they say undo, in any language, call ${SURFACE_UNDO_TOOL}. When they ask in so many words to reach a teammate on ${name}, send_dm with outside_chat sends it to their linked ${name} chat too, and you tell them where it went as its result says.`;
+  return `\nKeep it short: one message of under 4,096 characters unless they asked for something long, as each part sent there is a paid message. Plain text with bold, italics, lists and links; pictures and files go through. A table written as Markdown is fine there: it arrives lined up when it is narrow, otherwise as label and value lines. Keep tables narrow, and never align one by hand inside a code fence. A chart written the usual way (\`\`\`chart) arrives there as a picture, the first ${SURFACE_PICTURE_LIMIT} of a reply: write it that way instead of drawing one with your own tools or saying you can't show one. Never draw a chart with your own tools there. A sticker can't be shown there: send none, and never say you sent one. A reaction you add with the react tool to a message they sent from ${name} shows on it there too. No cards or blocks. A question with 2 to ${SURFACE_QUESTION_OPTIONS} options (ask_choices with one question, or ask_user with choices), a vote of one pick each (start_poll) and an event to confirm (propose_event) arrive with options they tap. A choice card of several questions can't be tapped: ask one at a time. To connect an AI, an app, a mailbox, a calendar or a database, call offer_connect_ai or offer_connect_app as you would in the app: there it sends a button to a page of ours where they sign in or type it, instead of a card. What you post here later by yourself (the result of work you handed an agent, a follow-up) is sent there too while their latest message here came from ${name} within a day: so you may say a result will follow there. You can send them a link that opens one page of ours inside ${name}, with no sign-in: an agent's live screen (where they may also take control of it), the board of tasks, or one task. Call ${SEND_VIEW_LINK_TOOL} when they ask to see, watch or open any of these, or to take control of an agent's computer: the link goes with your reply as a button, opens as them for whoever has it, and stops by itself: a board or a task after 2 days, a screen after one open within 10 minutes. Say in one line what it opens, never write such a link yourself, and never send them to the agentes.chat app for these. Everything else you may do in the app you may do from there, the same way: what you would do at once you do at once, with no extra confirmation because the message came from ${name}. When an act asks for an approval, call the tool as usual: a request you make in this turn that they may decide reaches them there. A few simple ones, asked one at a time, come with buttons to approve or refuse, and the rest with a button to a page of ours where they decide it. Never promise buttons. Any other waits in the app: one that someone else decides, one an agent you handed work makes, one you make later by yourself, until it reaches them in a reminder. Say which in one line. Never ask them to type a password, key or code in this chat. To save one in the Vault, whether they ask or a task needs it, call ${SEND_VIEW_LINK_TOOL} with view secret: they type it on our page and it never passes through here. A ${REQUEST_SECRET_TOOL} card of yours reaches them the same way, as a button. If they write a password in plain words anyway, never repeat it or use it from here: offer the page and suggest deleting their message. Setting things up has no card there either: when they ask in their own words for a new agent or a team, to invite people, to install a skill or to change someone's roles, the tool makes it at once as them, under their own rights. Then say in one line what was done and that replying "undo" within ${UNDO_WINDOW_MS / 60_000} minutes takes it back. When they say undo, in any language, call ${SURFACE_UNDO_TOOL}. When they ask in so many words to reach a teammate on ${name}, send_dm with outside_chat sends it to their linked ${name} chat too, and you tell them where it went as its result says.`;
 };
 
 /**

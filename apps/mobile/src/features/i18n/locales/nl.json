@@ -608,7 +608,19 @@
     "summary": "Het gesprek samenvatten",
     "summaryHint": "Wat er gebeurde terwijl je weg was",
     "remind": "Herinner me later",
-    "remindHint": "Een agent herinnert je hier"
+    "remindHint": "Een agent herinnert je hier",
+    "allPhotos": "Alle foto's",
+    "addPhotos_one": "{{count}} foto toevoegen",
+    "addPhotos_other": "{{count}} foto's toevoegen",
+    "photo": "Foto",
+    "noPhotos": "Geen toegang tot je foto's. Sta het toe in de Instellingen van de telefoon.",
+    "photosEmpty": "Nog geen foto's op deze telefoon.",
+    "shutter": "Foto maken",
+    "cameraOptions": "Camera-opties",
+    "hideOptions": "Camera-opties verbergen",
+    "flip": "Andere camera",
+    "flashOn": "Flitser aan",
+    "flashOff": "Flitser uit"
   },
   "remind": {
     "title": "Herinner me",
@@ -1119,7 +1131,7 @@
       "usage": "kosten, uitgaven, abonnement, tokens, budget",
       "connectors": "integraties, MCP, diensten",
       "skills": "vaardigheden",
-      "vault": "wachtwoorden, sleutels, logins, geheimen",
+      "vault": "wachtwoorden, sleutels, logins, geheimen, vault, cofre, password, login, key, senha",
       "access": "rechten, toegang van agents",
       "apps": "AI-apps, MCP",
       "computers": "apparaten, machines, computer, telefoon",
@@ -2230,10 +2242,6 @@
     "mcps": "MCP's",
     "mcpsNone": "MCP-servers die je via hun adres koppelt, verschijnen hier.",
     "addMcp": "MCP toevoegen",
-    "waitLine_one": "{{count}} tool heeft je nodig",
-    "waitLine_other": "{{count}} tools hebben je nodig",
-    "toolsWait_one": "{{count}} heeft je nodig",
-    "toolsWait_other": "{{count}} hebben je nodig",
     "connectedState": "Gekoppeld",
     "connected": "Verbonden",
     "seeAll": "Alles bekijken",
@@ -2318,11 +2326,13 @@
     },
     "review": {
       "stepAbout": "Wat het kan doen",
-      "saving": "Opslaan…",
       "saveFailed": "De tools van {{name}} konden niet worden opgeslagen. Probeer het opnieuw.",
       "refreshing": "Zoeken…",
       "refreshFailed": "Opnieuw zoeken naar de tools lukte niet. Probeer het opnieuw.",
-      "waiting": "Een beheerder moet de tools van deze server nakijken voordat agents ze gebruiken."
+      "all": "Alle",
+      "newHelp": "Nieuwe vragen om goedkeuring tot je kiest.",
+      "instructionsOn": "Aan",
+      "instructionsOff": "Uit"
     }
   },
   "invite": {

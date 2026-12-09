@@ -624,7 +624,20 @@
     "summary": "Riassumi la chat",
     "summaryHint": "Cosa è successo mentre eri via",
     "remind": "Ricordamelo più tardi",
-    "remindHint": "Un agente te lo ricorda qui"
+    "remindHint": "Un agente te lo ricorda qui",
+    "allPhotos": "Tutte le foto",
+    "addPhotos_one": "Aggiungi {{count}} foto",
+    "addPhotos_many": "Aggiungi {{count}} foto",
+    "addPhotos_other": "Aggiungi {{count}} foto",
+    "photo": "Foto",
+    "noPhotos": "Nessun accesso alle tue foto. Consentilo nelle Impostazioni del telefono.",
+    "photosEmpty": "Ancora nessuna foto su questo telefono.",
+    "shutter": "Scatta foto",
+    "cameraOptions": "Opzioni della fotocamera",
+    "hideOptions": "Nascondi opzioni della fotocamera",
+    "flip": "Cambia fotocamera",
+    "flashOn": "Attiva il flash",
+    "flashOff": "Disattiva il flash"
   },
   "remind": {
     "title": "Ricordamelo",
@@ -1197,7 +1210,7 @@
       "usage": "costi, spesa, piano, token, budget",
       "connectors": "integrazioni, MCP, servizi",
       "skills": "abilità",
-      "vault": "password, chiavi, accessi, segreti",
+      "vault": "password, chiavi, accessi, segreti, vault, cofre, password, login, key, senha",
       "access": "permessi, accesso degli agenti",
       "apps": "app di IA, MCP",
       "computers": "dispositivi, macchine, computer, telefono",
@@ -2331,10 +2344,6 @@
     "mcps": "MCP",
     "mcpsNone": "Qui compaiono i server MCP che colleghi tramite il loro indirizzo.",
     "addMcp": "Aggiungi MCP",
-    "waitLine_one": "{{count}} strumento ha bisogno di te",
-    "waitLine_other": "{{count}} strumenti hanno bisogno di te",
-    "toolsWait_one": "{{count}} ha bisogno di te",
-    "toolsWait_other": "{{count}} hanno bisogno di te",
     "connectedState": "Connesso",
     "connected": "Connessi",
     "seeAll": "Vedi tutti",
@@ -2421,11 +2430,13 @@
     },
     "review": {
       "stepAbout": "Cosa può fare",
-      "saving": "Salvataggio…",
       "saveFailed": "Non è stato possibile salvare gli strumenti di {{name}}. Riprova.",
       "refreshing": "Ricerca…",
       "refreshFailed": "Non è stato possibile cercare di nuovo gli strumenti. Riprova.",
-      "waiting": "Un admin deve rivedere gli strumenti di questo server prima che gli agenti li usino."
+      "all": "Tutti",
+      "newHelp": "I nuovi chiedono l'approvazione finché non scegli.",
+      "instructionsOn": "Attive",
+      "instructionsOff": "Disattivate"
     }
   },
   "invite": {

@@ -56,7 +56,8 @@ import { gitVerbOf } from "../git/hosts/refs";
 import { mergeReposOfCall, recordMergeDone, reposOfGithubCall } from "../git/repos";
 import { recordRead } from "../outbound";
 import { ownerOnlyPerson, personalLostNote } from "../personal-use";
-import { relayedRefusal, routineCreatorOf } from "../requester";
+import { localizePlaces, namesPlace, place } from "../places";
+import { lineLocale, relayedRefusal, routineCreatorOf } from "../requester";
 import { isRightHand, RIGHT_HAND_NOT_OFFERED } from "../right-hand";
 import { type RoutineBrief, routineBriefOf } from "../routine-brief";
 import { keysOfCall, RUN_CODE_TOOL, routineKeysAllowed, routineKeysKind } from "../routine-keys";
@@ -76,6 +77,7 @@ import {
 } from "../team-actions";
 import { carriesCredential, promptAnswer, promptRefused, toolCommand, toolDetail } from "../tool-detail";
 import { untrustedBlock } from "../untrusted";
+import { isPersonalWorkspace } from "../workspace-mode";
 import { checkToolCall } from "./checks";
 import {
   asksOutside,
@@ -95,7 +97,9 @@ import {
   DEFAULT_APPROVALS_LEVEL,
   opensPullRequest,
   opensPullRequestName,
+  outsideWrite,
   type PolicyDecision,
+  REFUSALS,
   takeWhy,
   toolKind,
   toolPolicy,
@@ -196,7 +200,7 @@ export async function rememberKinds(
   authority: RunAuthority | null,
   level: ApprovalsLevel,
 ): Promise<RememberedKind[]> {
-  if (!authority || level !== "risky" || tool.scope.startsWith("mail:")) return [];
+  if (!authority || level !== "risky" || tool.scope.startsWith("mail:") || outsideWrite(authority, tool)) return [];
   if (tool.rememberTarget && tool.connectionId) {
     const target = tool.rememberTarget(input);
     return target ? [{ tool: tool.name, actions: [target] }] : [];
@@ -235,7 +239,7 @@ export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "conn
  * and the tools' own checks all come before or apart from it. A call outside a run (a mission task's) has no level.
  */
 export function unaskedAtNever(level: ApprovalsLevel, tool: ToolDefinition, authority: RunAuthority | null): boolean {
-  return level === "never" && authority !== null && !asksByChoice(tool);
+  return level === "never" && authority !== null && !asksByChoice(tool) && !outsideWrite(authority, tool);
 }
 
 /**
@@ -494,17 +498,17 @@ async function refusalOf(
 ) {
   const of = access.of;
   if (access.state === "denied") {
-    return `${of === tool ? "this tool" : of.name} is turned off for this agent, not for good: an admin can turn it back on, on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso). Say so in plain words (the person asking may be that admin), never that it can't be done`;
+    return `${of === tool ? "this tool" : of.name} is turned off for this agent, not for good: an admin can turn it back on, on the agent's page in ${place("agent_access")}. Say so in plain words (the person asking may be that admin), never that it can't be done`;
   }
   if (of === tool && holdsConnection(granted, tool.connectionId)) {
     const level = /^custom:[^:]+:(read|write)$/.exec(tool.scope)?.[1];
-    return `${tool.name} exists, but this agent's access to ${tool.connectorLabel ?? "its connector"} doesn't cover it (it needs ${level ? `${level} access` : `the scope ${tool.scope}`}). Only an admin can change that, on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso): say so (the person asking may be that admin), never that the tool doesn't exist`;
+    return `${tool.name} exists, but this agent's access to ${tool.connectorLabel ?? "its connector"} doesn't cover it (it needs ${level ? `${level} access` : `the scope ${tool.scope}`}). Only an admin can change that, on the agent's page in ${place("agent_access")}: say so (the person asking may be that admin), never that the tool doesn't exist`;
   }
   const permission = of === tool && tool.connectionId ? `connector:${tool.connectionId}` : of.scope;
   if ((await missingPermissions(ctx)).some((m) => m.id === permission)) {
     return `this agent lacks the scope ${of.scope}. If the request needs it, call ${REQUEST_PERMISSION_TOOL} now with permission "${permission}": a card asks a person and your work goes on once they decide. Never ask the person to try again`;
   }
-  return `this agent lacks the scope ${of.scope}, which ${REQUEST_PERMISSION_TOOL} can't offer. Only an admin can give it, on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso): say so, never ask the person to try again`;
+  return `this agent lacks the scope ${of.scope}, which ${REQUEST_PERMISSION_TOOL} can't offer. Only an admin can give it, on the agent's page in ${place("agent_access")}: say so, never ask the person to try again`;
 }
 
 /** `permission_prompt`'s question (Claude Code and Codex commands): a new command, or the state of one asked. */
@@ -651,6 +655,16 @@ const stubbed = (output: ToolOutput): ToolOutput => ({
 /** A source of tools slower than this to list is told (`ToolContext.slowSource`): a run waits on its tools. */
 export const SLOW_TOOL_SOURCE_MS = 500;
 
+/** A tool's answer with the app's places in it as the person behind the run knows them (`places.ts`). */
+async function withPlaces(ctx: ToolContext, output: ToolOutput): Promise<ToolOutput> {
+  if (!namesPlace(output.content)) return output;
+  const [locale, personal] = await Promise.all([
+    lineLocale(ctx.db, ctx.orgId, null, ctx.runId || null).catch(() => "en" as const),
+    isPersonalWorkspace(ctx.db, ctx.orgId).catch(() => false),
+  ]);
+  return { ...output, content: localizePlaces(output.content, locale, { ...ctx, personal }) };
+}
+
 export function createToolGateway(deps: {
   sources: ToolSource[];
   now?: () => Date;
@@ -723,7 +737,7 @@ export function createToolGateway(deps: {
     ]);
     // Rules are kept, and read by a call, only at "Só o que é arriscado" (`rememberKinds`).
     const ruled = (t: ToolDefinition) => {
-      const key = level === "risky" ? wholeToolKey(t) : null;
+      const key = level === "risky" && !outsideWrite(authority, t) ? wholeToolKey(t) : null;
       return key !== null && rules.has(key);
     };
     return [...all.values()]
@@ -1245,7 +1259,7 @@ export function createToolGateway(deps: {
         return `The tool ${approval.tool} is no longer available (its connector was removed or changed since the approval): say so, and that once it's connected again, asking again runs it`;
       const access = accessWithNeeds(await freshGrantedKeys(ctx.db, ctx.orgId, ctx.agentId), tool);
       if (!isAllowed(access.state))
-        return `Not allowed: this agent lost the scope ${access.of.scope} since the approval. An admin can give it back on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso); then asking again runs it`;
+        return `Not allowed: this agent lost the scope ${access.of.scope} since the approval. An admin can give it back on the agent's page in ${place("agent_access")}; then asking again runs it`;
       // Approved before its thread turned confidential (ADR 0190): the lock decides now, as for a call made now.
       const sealed = ctx.runId ? await runConfidentiality(ctx.db, ctx.orgId, ctx.runId) : null;
       if (sealed?.connectionIds) {
@@ -1513,7 +1527,11 @@ export function createToolGateway(deps: {
             outcome,
             outcome === "done" ? { about: callSubject(output) } : { reason: shown(output.content), refusal },
           );
-        return { type: "result" as const, output, ...(autoApproved ? { autoApproved } : {}) };
+        return {
+          type: "result" as const,
+          output: await withPlaces(ctx, output),
+          ...(autoApproved ? { autoApproved } : {}),
+        };
       };
 
       const unknown = { code: "tool.unknown" };
@@ -1719,11 +1737,13 @@ export function createToolGateway(deps: {
       if (keysAsk !== null) approves = true;
       // "Pode fazer merge sem perguntar": a merge in a repository its owner or an admin chose, with no card. An agent
       // that never asks merges anywhere it may, and leaves the same receipt.
-      const mergeAlone: MergeDone | null = approves
-        ? await connectorMerge(ctx, tool, call.input)
-        : unasked
-          ? mergeOfCall(tool, call.input)
-          : null;
+      const mergeAlone: MergeDone | null = outsideWrite(authority, tool)
+        ? null
+        : approves
+          ? await connectorMerge(ctx, tool, call.input)
+          : unasked
+            ? mergeOfCall(tool, call.input)
+            : null;
       if (mergeAlone) approves = false;
       // Approved ahead: the exact call a person approved for this routine run's slot runs like an allowed one, why
       // or not; the one they refused never runs, whatever the agent's level, a write its creator's run does unasked too.
@@ -1743,6 +1763,13 @@ export function createToolGateway(deps: {
           : null;
       if (ahead?.status === "refused") {
         return finish({ content: AHEAD_REFUSED, isError: true, data: { code: "approval.ahead_refused" } }, "refused");
+      }
+      // An agent that never asks has no card to open for a write outside text asked for (`outsideWrite`).
+      if (approves && !ahead && level === "never" && outsideWrite(authority, tool)) {
+        return finish(
+          { content: REFUSALS.outsideWrite, isError: true, data: { code: "tool.not_allowed", refusal: "policy" } },
+          "refused",
+        );
       }
       if (whyMissing && !approvedBy && !ahead && !ownJob && !mergeAlone)
         return finish({ content: WHY_REFUSAL, isError: true, data: { code: "tool.why_missing" } });
@@ -1817,7 +1844,7 @@ export function createToolGateway(deps: {
 
       // Its tool_result step, audit and team action are the approved action's own (`runApproved`).
       if (ahead) {
-        const output = withRepo(await runApproved(ctx, ahead, call.toolUseId));
+        const output = await withPlaces(ctx, withRepo(await runApproved(ctx, ahead, call.toolUseId)));
         const [ran] = await ctx.db.select().from(approvals).where(eq(approvals.id, ahead.id));
         return { type: "result", output, ...(ran ? { ran } : {}) };
       }
@@ -1978,7 +2005,7 @@ export function createToolGateway(deps: {
     async executeApproved(ctx: ToolContext, approval: Approval): Promise<ToolOutput> {
       const runAt = approval.runAt;
       if (approval.status === "approved" && runAt) return { content: await aheadNote(ctx, { ...approval, runAt }) };
-      return runApproved(ctx, approval, approval.toolUseId);
+      return withPlaces(ctx, await runApproved(ctx, approval, approval.toolUseId));
     },
   };
 

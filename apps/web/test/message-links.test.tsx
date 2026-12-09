@@ -8,6 +8,7 @@ import { messagePath } from "@agenteschat/client/lib/message-links";
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { messageLink } from "@/components/MessageMore";
 import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
+import { layOutRows } from "./fake-layout";
 import { renderApp, screen, settle } from "./render";
 
 let restoreFrames = () => {};
@@ -320,16 +321,8 @@ describe("a link to a message far back", () => {
 
   test("the latest page brings it first: the page around it lands above it, and it stays where it stood", async () => {
     const { around, latest, open } = await fromSavedCopy();
-    // happy-dom has no layout: each message 40 px under the one before it, the list scrolled by its scrollTop. It
-    // stays at its very top, where Chromium doesn't anchor (and Safari never does).
-    const proto = HTMLElement.prototype as { getBoundingClientRect(): DOMRect };
-    const layout = proto.getBoundingClientRect;
-    proto.getBoundingClientRect = function (this: HTMLElement) {
-      const list = this.closest<HTMLElement>(".channel__messages");
-      if (!list || !this.classList.contains("ac-msg")) return layout.call(this);
-      const top = [...list.querySelectorAll(".ac-msg")].indexOf(this) * 40 - list.scrollTop;
-      return { top, bottom: top + 40, height: 40, left: 0, right: 800, width: 800 } as DOMRect;
-    };
+    // The list stays at its very top, where Chromium doesn't anchor (and Safari never does).
+    const ownLayout = layOutRows();
     try {
       await open("far-230");
       // The server's latest page lands first, and brings it: lit, 30 messages above it.
@@ -345,7 +338,7 @@ describe("a link to a message far back", () => {
       expect(row("far-199")).not.toBeNull();
       expect(row("far-230")?.getBoundingClientRect().top).toBe(stood as number);
     } finally {
-      delete (proto as Partial<typeof proto>).getBoundingClientRect;
+      ownLayout();
     }
   });
 
