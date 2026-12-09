@@ -2901,6 +2901,9 @@
     "working_other": "{{count}} agen bekerja"
   },
   "channel": {
+    "deleteMessage": "Hapus pesan",
+    "deleteMessageConfirm": "Hapus pesan ini dan lampiran yang tidak dibagikan untuk semua orang?",
+    "messageDeleted": "Pesan dihapus",
     "teamStalled": "Tim terhenti",
     "settingsNav": {
       "permissions": "Izin",

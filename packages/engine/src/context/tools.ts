@@ -483,6 +483,8 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                   and(eq(agentRuns.agentId, ctx.agentId), eq(agentRuns.brainSessionId, sql`(${session})`)),
                 ),
                 sql`${agentRuns.transcript} -> 'messages' @> ${JSON.stringify([{ content: [{ type: "tool_use", id }] }])}::jsonb`,
+                sql`not exists (select 1 from ${messages} deleted where deleted.org_id = ${agentRuns.orgId}
+                  and deleted.id in (${agentRuns.triggerMessageId}, ${agentRuns.replyMessageId}) and deleted.deleted_at is not null)`,
               ),
             )
             .orderBy(desc(agentRuns.createdAt))
@@ -2075,6 +2077,8 @@ async function ownPastSteps(
         and r.created_at > now() - make_interval(days => ${STEP_DAYS})
         -- What a run of a confidential thread called may repeat what it read there (ADR 0190).
         and not ${confidentialThreadSql(sql`r.org_id`, sql`r.thread_root_id`)}
+        and not exists (select 1 from ${messages} deleted where deleted.org_id = r.org_id
+          and deleted.id in (r.trigger_message_id, r.reply_message_id) and deleted.deleted_at is not null)
         and ((s.kind = 'tool_call'
           -- A call in a person's own connection, input and all, is theirs alone: never another run's to read.
           and coalesce(s.data->>'personal', '') <> 'true'

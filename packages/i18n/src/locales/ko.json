@@ -2901,6 +2901,9 @@
     "working_other": "에이전트 {{count}}명 작업 중"
   },
   "channel": {
+    "deleteMessage": "메시지 삭제",
+    "deleteMessageConfirm": "이 메시지와 공유되지 않은 첨부 파일을 모두에게서 삭제할까요?",
+    "messageDeleted": "삭제된 메시지",
     "teamStalled": "팀 작업 중단",
     "settingsNav": {
       "permissions": "권한",

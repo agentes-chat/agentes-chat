@@ -7,6 +7,7 @@ import {
   consultationConversation,
   consultationsIn,
   createChannel,
+  deleteMessage,
   handedConversation,
   idRef,
   joinChannel,
@@ -672,6 +673,7 @@ export function chatRoutes(deps: AppDeps) {
       const userId = c.get("user").id;
       const include = q.include?.split(",") ?? [];
       const messages = await listMessages(db, userId, orgId, channelId, {
+        includeDeleted: true,
         threadId: q.threadId,
         before: q.before ? new Date(q.before) : undefined,
         after: q.after ? new Date(q.after) : undefined,
@@ -805,6 +807,24 @@ export function chatRoutes(deps: AppDeps) {
       // post → `message.created` published (the commit and the event happen inside postPersonMessage).
       c.header("server-timing", `created;dur=${(performance.now() - started).toFixed(1)}`);
       return c.json(message, 201);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "delete",
+      path: "/organizations/{orgId}/messages/{messageId}",
+      tags,
+      security,
+      summary: "Delete a message and its unshared attachments",
+      request: { params: OrgParams.extend({ messageId: z.uuid() }) },
+      responses: { 200: json(Message), ...errors },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      const message = await deleteMessage({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, messageId);
+      deps.wakeWorkers?.();
+      return c.json(message, 200);
     },
   );
 

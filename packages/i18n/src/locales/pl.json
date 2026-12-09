@@ -3255,6 +3255,9 @@
     "working_other": "{{count}} agentów pracuje"
   },
   "channel": {
+    "deleteMessage": "Usuń wiadomość",
+    "deleteMessageConfirm": "Usunąć tę wiadomość i jej nieudostępnione załączniki u wszystkich?",
+    "messageDeleted": "Wiadomość usunięta",
     "teamStalled": "Zespół stoi",
     "settingsNav": {
       "permissions": "Uprawnienia",

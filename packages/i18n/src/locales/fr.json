@@ -3141,6 +3141,9 @@
     "working_other": "{{count}} agents au travail"
   },
   "channel": {
+    "deleteMessage": "Supprimer le message",
+    "deleteMessageConfirm": "Supprimer ce message et ses pièces jointes non partagées pour tout le monde ?",
+    "messageDeleted": "Message supprimé",
     "teamStalled": "Équipe bloquée",
     "settingsNav": {
       "permissions": "Autorisations",

@@ -3025,6 +3025,9 @@
     "working_other": "{{count}} Agenten arbeiten"
   },
   "channel": {
+    "deleteMessage": "Nachricht löschen",
+    "deleteMessageConfirm": "Diese Nachricht und ihre nicht geteilten Anhänge für alle löschen?",
+    "messageDeleted": "Nachricht gelöscht",
     "teamStalled": "Team steht still",
     "settingsNav": {
       "permissions": "Berechtigungen",

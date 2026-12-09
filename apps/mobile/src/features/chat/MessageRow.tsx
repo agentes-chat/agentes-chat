@@ -241,13 +241,23 @@ export const MessageRow = memo(function MessageRow(props: RowProps) {
   const entering = useLandingEntrance(reduced);
   const body = (
     <LayoutAnimationConfig key={opened ? "opened" : "row"} skipEntering>
-      <RowBody {...props} />
+      {props.message.deletedAt ? <DeletedRow thread={props.thread} /> : <RowBody {...props} />}
     </LayoutAnimationConfig>
   );
   const row = props.thread ? <ThreadRootMark threadId={props.thread.id}>{body}</ThreadRootMark> : body;
   // A row of a thread's first load, as its screen opens: it fades in after the one above it.
   return entering ? <Animated.View entering={entering}>{row}</Animated.View> : row;
 });
+
+function DeletedRow({ thread }: { thread: ThreadInfo | undefined }) {
+  const { t } = useRowEnv();
+  return (
+    <View style={styles.deleted}>
+      <Text tone="muted">{t("channel.messageDeleted")}</Text>
+      {thread && <ThreadLink thread={thread} />}
+    </View>
+  );
+}
 
 interface RowProps {
   message: Message;
@@ -1755,6 +1765,7 @@ function RowParts({
 const ON_SOLID = "#ffffff";
 
 const styles = StyleSheet.create({
+  deleted: { paddingHorizontal: MSG_INSET },
   // Readable turns: more room between turns, a quieter name and time.
   msg: {
     flexDirection: "row",

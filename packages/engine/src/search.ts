@@ -122,11 +122,13 @@ export async function indexSource(deps: SearchDeps, input: { orgId: string; kind
  */
 async function upsertWithEmbeddings(deps: SearchDeps, orgId: string, docs: SearchDocument[]) {
   if (docs.length === 0) return;
+  const stale = new Set((await deletedSources(deps.db, orgId, docs)).map(indexedRef));
+  const live = docs.filter((doc) => !stale.has(indexedRef(doc)));
   const withVectors: SearchDocument[] = [];
   let failed = false;
   let failure: unknown;
-  for (const kind of new Set(docs.map((d) => d.kind))) {
-    const group = docs.filter((d) => d.kind === kind);
+  for (const kind of new Set(live.map((doc) => doc.kind))) {
+    const group = live.filter((doc) => doc.kind === kind);
     let embedded: EmbeddingResult | null = null;
     try {
       embedded = await deps.gateway.embed({
@@ -145,7 +147,11 @@ async function upsertWithEmbeddings(deps: SearchDeps, orgId: string, docs: Searc
       withVectors.push({ ...d, embedding: embedded?.vectors[i] ?? null, embeddingModel: embedded?.model ?? null });
     }
   }
-  await (await deps.search.forOrg(orgId)).upsert(withVectors);
+  const index = await deps.search.forOrg(orgId);
+  await index.upsert(withVectors);
+  // An embedding call may finish after the deletion has already removed its old index row.
+  const obsolete = await deletedSources(deps.db, orgId, withVectors);
+  if (obsolete.length) await index.delete(obsolete);
   if (failed) throw failure;
 }
 
@@ -471,7 +477,7 @@ export async function searchVisible(
             .catch(() => null))
       : null;
   const index = await deps.search.forOrg(input.orgId);
-  return index.query({
+  const hits = await index.query({
     text: input.text,
     embedding: embedded?.vectors[0] ?? null,
     embeddingModel: embedded?.model,
@@ -487,6 +493,33 @@ export async function searchVisible(
     messages: input.messages,
     sort: input.sort,
   });
+  // The source decides what leaves search, even when the index still holds a deleted document.
+  const hidden = new Set((await deletedSources(deps.db, input.orgId, hits)).map(indexedRef));
+  return hits.filter((hit) => !hidden.has(indexedRef(hit)));
+}
+
+type SearchRef = Pick<SearchDocument, "kind" | "sourceId">;
+const indexedRef = (ref: SearchRef) => `${ref.kind}:${ref.sourceId}`;
+
+async function deletedSources(db: Database, orgId: string, refs: SearchRef[]) {
+  const sources = [
+    { kind: "message", table: messages, live: isNull(messages.deletedAt) },
+    { kind: "file", table: schema.artifacts, live: isNull(schema.artifacts.deletedAt) },
+    { kind: "context_item", table: contextItems, live: eq(contextItems.status, "active") },
+  ] as const;
+  const hidden = await Promise.all(
+    sources.map(async ({ kind, table, live }) => {
+      const ids = refs.filter((ref) => ref.kind === kind).map((ref) => ref.sourceId);
+      if (!ids.length) return [];
+      const rows = await db
+        .select({ id: table.id })
+        .from(table)
+        .where(and(eq(table.orgId, orgId), inArray(table.id, ids), live));
+      const visible = new Set(rows.map((row) => row.id));
+      return ids.filter((id) => !visible.has(id)).map((sourceId) => ({ kind, sourceId }));
+    }),
+  );
+  return hidden.flat();
 }
 
 /** A person's search filters (ADR 0123): what `searchForUser` takes besides the words. */

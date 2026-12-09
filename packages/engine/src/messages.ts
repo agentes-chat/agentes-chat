@@ -123,6 +123,7 @@ export interface MessageView {
   /** An app's id is its `meta.app.id` (ADR 0251): its name, color and sender are in `meta.app`. */
   author: { type: "person" | "agent" | "app"; id: string | null };
   body: string;
+  deletedAt?: string;
   mentionedAgentIds: string[];
   /** People mentioned by handle (`@ana`) who are in the channel. */
   mentionedUserIds: string[];
@@ -230,6 +231,22 @@ export interface MessageUsage {
 
 /** A message as the people who read its conversation see it: a sealed one with its words (`unsealed`, ADR 0190). */
 export const messageView = (stored: PostedMessage): MessageView => {
+  if (stored.deletedAt) {
+    return {
+      id: stored.id,
+      channelId: stored.channelId,
+      threadId: stored.threadId,
+      author: { type: stored.authorType, id: null },
+      body: "",
+      meta: {},
+      mentionedAgentIds: [],
+      mentionedUserIds: [],
+      agentRunId: null,
+      clientId: null,
+      createdAt: stored.createdAt.toISOString(),
+      deletedAt: stored.deletedAt.toISOString(),
+    };
+  }
   const m = unsealed(stored);
   const liveRef = liveRefOf(m.meta);
   return {
@@ -1546,28 +1563,65 @@ export async function postPersonMessage(
       : input.meta;
   // One statement: the message, its jobs, and the runs of agents that will surely answer.
   // A resend with the same `clientId` (the first response was lost) gets the message already written.
-  const { message, runs, blocked, steered, answered, reopened, duplicate } = await insertMessageWithRuns(
-    deps.db,
-    {
-      orgId,
-      channelId,
-      threadId: input.threadId,
-      author: { type: "person", userId },
-      body: input.body,
-      origin: input.origin ?? "app",
-      clientId,
-      meta:
-        clientId || meta || input.steer === "now"
-          ? {
-              ...(meta ?? {}),
-              ...(clientId ? { clientId } : {}),
-              // A computer brain can't drop a turn halfway: its task stops and starts again from this message.
-              ...(input.steer === "now" ? { steerNow: true } : {}),
+  const save = (db: Executor) =>
+    insertMessageWithRuns(
+      db,
+      {
+        orgId,
+        channelId,
+        threadId: input.threadId,
+        author: { type: "person", userId },
+        body: input.body,
+        origin: input.origin ?? "app",
+        clientId,
+        meta:
+          clientId || meta || input.steer === "now"
+            ? {
+                ...(meta ?? {}),
+                ...(clientId ? { clientId } : {}),
+                // A computer brain can't drop a turn halfway: its task stops and starts again from this message.
+                ...(input.steer === "now" ? { steerNow: true } : {}),
+              }
+            : undefined,
+      },
+      { startRuns: true },
+    );
+  const sources = [
+    replyTo?.messageId,
+    ...(quotes ?? []).flatMap((q) => (q.source.kind === "message" ? [q.source.messageId] : [])),
+  ].filter((id): id is string => Boolean(id));
+  const fileIds = files?.map((file) => file.id) ?? [];
+  const { message, runs, blocked, steered, answered, reopened, duplicate } =
+    fileIds.length || sources.length
+      ? await deps.db.transaction(async (tx) => {
+          // Lock attachments and quote sources through the write. A deletion that wins the race invalidates the
+          // reference checked before routing. If this sends first, deletion will see the new reference.
+          if (fileIds.length) {
+            const a = schema.artifacts;
+            const kept = await tx
+              .select({ id: a.id })
+              .from(a)
+              .where(and(eq(a.orgId, orgId), inArray(a.id, fileIds), isNull(a.deletedAt)))
+              .orderBy(a.id)
+              .for("share");
+            if (kept.length !== fileIds.length) {
+              throw new ValidationError("Attachment no longer exists", "message.attachment_not_found");
             }
-          : undefined,
-    },
-    { startRuns: true },
-  );
+          }
+          if (sources.length) {
+            const rows = await tx
+              .select({ deletedAt: messages.deletedAt })
+              .from(messages)
+              .where(and(eq(messages.orgId, orgId), inArray(messages.id, sources)))
+              .orderBy(messages.id)
+              .for("share");
+            if (rows.some((row) => row.deletedAt)) {
+              throw new ValidationError("Message no longer exists", "message.reply_not_found");
+            }
+          }
+          return save(tx);
+        })
+      : await save(deps.db);
   if (duplicate) return resendView(deps, orgId, message);
   void wakeForRuns(
     deps.db,
@@ -2196,11 +2250,16 @@ export async function listMessages(
     around?: string;
     limit?: number;
     includeReplies?: boolean;
+    includeDeleted?: boolean;
   } = {},
 ): Promise<MessageView[]> {
   await requireChannelAccess(db, userId, orgId, channelId);
   const limit = Math.min(options.limit ?? 50, 200);
-  const scope = and(eq(messages.orgId, orgId), eq(messages.channelId, channelId), isNull(messages.deletedAt));
+  const scope = and(
+    eq(messages.orgId, orgId),
+    eq(messages.channelId, channelId),
+    options.includeDeleted ? undefined : isNull(messages.deletedAt),
+  );
   if (options.threadId) {
     const root = await getMessage(db, orgId, options.threadId);
     if (!root || root.channelId !== channelId) throw new NotFoundError("Thread not found");
@@ -2217,13 +2276,16 @@ export async function listMessages(
       )
       .orderBy(desc(messages.createdAt), desc(messages.id))
       .limit(limit);
-    return withReceipts(db, orgId, [root, ...replies.reverse()]);
+    return withReceipts(db, orgId, [
+      ...(options.includeDeleted || !root.deletedAt ? [root] : []),
+      ...replies.reverse(),
+    ]);
   }
   const top = and(scope, isNull(messages.threadId));
   let rows: Message[];
   if (options.around) {
     const target = await getMessage(db, orgId, options.around);
-    if (!target || target.channelId !== channelId || target.threadId || target.deletedAt)
+    if (!target || target.channelId !== channelId || target.threadId || (target.deletedAt && !options.includeDeleted))
       throw new NotFoundError("Message not found");
     const at = target.createdAt;
     const half = Math.floor(limit / 2);
@@ -2447,6 +2509,7 @@ async function withReceipts(db: Database, orgId: string, list: Message[]): Promi
     handedWorksOf(db, orgId, list),
   ]);
   const views = list.map((m) => {
+    if (m.deletedAt) return messageView(m);
     const runUsage = m.agentRunId ? usage.get(m.agentRunId) : undefined;
     const reacted = reactions.get(m.id);
     return {

@@ -3022,6 +3022,9 @@
     "working_other": "{{count}} agents aan het werk"
   },
   "channel": {
+    "deleteMessage": "Bericht verwijderen",
+    "deleteMessageConfirm": "Dit bericht en de niet-gedeelde bijlagen voor iedereen verwijderen?",
+    "messageDeleted": "Bericht verwijderd",
     "teamStalled": "Team staat stil",
     "settingsNav": {
       "permissions": "Rechten",

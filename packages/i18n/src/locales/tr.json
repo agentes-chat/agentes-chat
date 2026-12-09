@@ -3017,6 +3017,9 @@
     "working_other": "{{count}} ajan çalışıyor"
   },
   "channel": {
+    "deleteMessage": "Mesajı sil",
+    "deleteMessageConfirm": "Bu mesaj ve paylaşılmamış ekleri herkes için silinsin mi?",
+    "messageDeleted": "Mesaj silindi",
     "teamStalled": "Ekip durdu",
     "settingsNav": {
       "permissions": "İzinler",

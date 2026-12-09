@@ -46,6 +46,7 @@ import {
   cacheApproval,
   cacheCardDelegate,
   cacheCodeSuggestion,
+  cacheDeletedMessage,
   cacheDmRead,
   cacheMessage,
   cacheMessageActions,
@@ -934,6 +935,7 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
         if (event.actions.some((a) => a.kind === "channel.created"))
           void qc.invalidateQueries({ queryKey: keys.channels(orgId) });
       }
+      if (event.type === "message.deleted") cacheDeletedMessage(qc, orgId, event.message);
       if (event.type === "message.created") {
         if (event.message) cacheMessage(qc, orgId, event.message);
         // A return set, canceled or come: the bar's list reads again.

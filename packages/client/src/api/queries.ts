@@ -2537,6 +2537,94 @@ export function cacheMessage(qc: ReturnType<typeof useQueryClient>, orgId: strin
   });
 }
 
+/** The server makes the authorization decision using the permissions of the conversation. */
+export function mayDeleteMessage(
+  qc: QueryClient,
+  org: { id: string; permissions?: readonly string[] } | null | undefined,
+  meId: string | null,
+  message: Message,
+) {
+  if (!org || !meId || message.local || message.deletedAt) return false;
+  if (message.author.type === "person" && message.author.id === meId) return true;
+  if (org.permissions?.includes("administrator")) return true;
+  const channel = qc.getQueryData<Channel[]>(keys.channels(org.id))?.find((c) => c.id === message.channelId);
+  if (channel && (channel.can?.manage || org.permissions?.includes("manage_channels"))) return true;
+  return (
+    message.author.type === "agent" &&
+    qc.getQueryData<DirectMessage[]>(keys.dms(org.id))?.some((dm) => dm.channelId === message.channelId) === true
+  );
+}
+
+/** Replaces every loaded copy, including a root shown in its own thread and replies previewed under a root. */
+export function cacheDeletedMessage(qc: QueryClient, orgId: string, deleted: Message) {
+  const { channelId, id } = deleted;
+  const tombstones = qc.setQueryData<Record<string, Message>>(deletionsKey(orgId, channelId), (previous) =>
+    previous?.[id] ? previous : { ...previous, [id]: deleted },
+  );
+  const scrub = (list: Message[]) => scrubDeletedMessages(list, tombstones);
+  const channelKey = ["org", orgId, "channel", channelId];
+  void qc.cancelQueries({ queryKey: channelKey, predicate: (q) => isMessageList(q.queryKey) });
+  qc.setQueriesData<Message[]>({ queryKey: channelKey, predicate: (q) => isMessageList(q.queryKey) }, (list) =>
+    Array.isArray(list) ? scrub(list) : list,
+  );
+  qc.setQueryData<{ pages: Message[]; done: boolean }>(keys.olderPages(orgId, channelId), (older) =>
+    older ? { ...older, pages: scrub(older.pages) } : older,
+  );
+  qc.setQueryData<MessagePin[]>(keys.pins(orgId, channelId), (pins) => pins?.filter((pin) => pin.messageId !== id));
+  for (const queryKey of [
+    channelKey,
+    keys.channels(orgId),
+    keys.dms(orgId),
+    keys.messageCard(orgId, id),
+    ["org", orgId, "search"],
+  ])
+    void qc.invalidateQueries({ queryKey });
+}
+
+const deletionsKey = (orgId: string, channelId: string) => ["org", orgId, "message-deletions", channelId] as const;
+
+/** Older pages can arrive after the event or be held separately from the main query. */
+export function useRedactedPages(orgId: string, channelId: string, list: Message[]) {
+  const { data } = useQuery({
+    queryKey: deletionsKey(orgId, channelId),
+    queryFn: () => ({}) as Record<string, Message>,
+    enabled: false,
+  });
+  return useMemo(() => scrubDeletedMessages(list, data), [list, data]);
+}
+
+function scrubDeletedMessages(list: Message[], deleted: Record<string, Message> | undefined): Message[] {
+  if (!deleted) return list;
+  const scrub = (m: Message): Message => {
+    const latest = m.replies?.latest.map(scrub);
+    const replies = m.replies && latest ? { ...m.replies, latest } : undefined;
+    const tombstone = deleted[m.id];
+    if (tombstone) return replies ? { ...tombstone, replies } : tombstone;
+    if (!m.meta) return replies ? { ...m, replies } : m;
+    const { replyTo, quotes, ...rest } = m.meta;
+    const quotedId = (replyTo as { messageId?: string } | undefined)?.messageId;
+    return {
+      ...m,
+      ...(replies ? { replies } : {}),
+      meta: {
+        ...rest,
+        ...((quotedId && deleted[quotedId]) || replyTo === undefined ? {} : { replyTo }),
+        ...(Array.isArray(quotes) ? { quotes: quotes.filter((q) => !deleted[q?.source?.messageId]) } : {}),
+      },
+    };
+  };
+  return list.map(scrub);
+}
+
+export function useDeleteMessage(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.chat.deleteMessage(orgId, id),
+    onSuccess: (deleted) => cacheDeletedMessage(qc, orgId, deleted),
+  });
+}
+
 /**
  * The thread whose count a `message.created` moves. One too big for its event still says it; an agent's sticker or
  * GIF after its reply (ADR 0091) moves none.
@@ -9577,7 +9665,9 @@ const fileNoticeOf = (event: { type: string }) => {
  */
 export function applyUnreadEvent(qc: QueryClient, orgId: string, event: { type: string }) {
   const e = event as UnreadEvent;
-  if (e.type === "channel.activity") {
+  if (e.type === "channel.message_deleted") {
+    cacheDeletedMessage(qc, orgId, e.message);
+  } else if (e.type === "channel.activity") {
     // Said where no screen of this app listens (a list loaded ahead, on hover or at start, counts as fresh): that
     // conversation reads again when it is shown.
     if (!openScreens.get(qc)?.has(`${orgId}:${e.channelId}`))

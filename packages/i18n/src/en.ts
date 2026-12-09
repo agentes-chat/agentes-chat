@@ -3355,6 +3355,9 @@ export const en = {
     working_other: "{{count}} agents working",
   },
   channel: {
+    deleteMessage: "Delete message",
+    deleteMessageConfirm: "Delete this message and its unshared attachments for everyone?",
+    messageDeleted: "Message deleted",
     /** Above #general's composer, before who is out of budget (`notifications.teamWatch.budget_out`). */
     teamStalled: "Team stalled",
     /** The channel settings' pages a row opens, for who manages it (ADR 0134): their titles and the rows' names. */

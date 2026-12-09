@@ -7465,6 +7465,15 @@
       "other": "{{count}} agents working"
     }
   },
+  "channel.deleteMessage": {
+    "value": "Delete message"
+  },
+  "channel.deleteMessageConfirm": {
+    "value": "Delete this message and its unshared attachments for everyone?"
+  },
+  "channel.messageDeleted": {
+    "value": "Message deleted"
+  },
   "channel.teamStalled": {
     "value": "Team stalled"
   },

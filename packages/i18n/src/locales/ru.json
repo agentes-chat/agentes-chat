@@ -3255,6 +3255,9 @@
     "working_other": "{{count}} агента работают"
   },
   "channel": {
+    "deleteMessage": "Удалить сообщение",
+    "deleteMessageConfirm": "Удалить сообщение и необщие вложения у всех?",
+    "messageDeleted": "Сообщение удалено",
     "teamStalled": "Команда стоит",
     "settingsNav": {
       "permissions": "Права",
