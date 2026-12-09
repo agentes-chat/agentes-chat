@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createMemoryRateLimiter, OutboundAddressError, verifyStandardWebhook } from "@agenteschat/adapters";
@@ -30,6 +30,7 @@ import {
   readInbox,
   recordWakes,
   rotateExternalToken,
+  sendTestWake,
   setAgentHold,
   subscribeEvent,
   subscriptionIdOf,
@@ -948,6 +949,91 @@ describe("a connection ended and made again while a request is in flight", () =>
     await deliverWakeEvent({ ...eventDeps(out.fetch), keyWrappers: [revokingWrapper] }, sub.id, wakeId);
     expect(revoked).toBe(true);
     expect(out.hits.length).toBe(before);
+  });
+});
+
+describe("a test wake to a subscription (ADR 0281 §5)", () => {
+  const testDeps = (fetch: typeof globalThis.fetch) => ({
+    ...eventDeps(fetch),
+    publicUrl: "https://chat.example.com",
+  });
+
+  test("a disconnect while its signing keys open stops its send, as a real delivery's", async () => {
+    const { agentId } = await made();
+    const { grant, asGrant } = await connectedAs(f.owner.id, agentId);
+    const out = endpoint(() => new Response("ok"));
+    await subscribe(asGrant, out.fetch);
+    let revoked = false;
+    const revokingWrapper = {
+      id: f.keyWrapper.id,
+      wrap: (key: Uint8Array, aad: string) => f.keyWrapper.wrap(key, aad),
+      unwrap: async (wrapped: string, aad: string) => {
+        if (!revoked) {
+          revoked = true;
+          await f.db.transaction((tx) =>
+            revokeAppGrants(tx, eq(schema.appGrants.id, grant.id), { type: "person", id: f.owner.id }),
+          );
+        }
+        return f.keyWrapper.unwrap(wrapped, aad);
+      },
+    };
+    const before = out.hits.length;
+    const { results } = await sendTestWake(
+      { ...testDeps(out.fetch), keyWrappers: [revokingWrapper] },
+      f.owner.id,
+      f.org.id,
+      agentId,
+    );
+    expect(revoked).toBe(true);
+    expect(results).toEqual([]);
+    expect(out.hits.length).toBe(before);
+  });
+
+  test("a subscription whose token ended is sent nothing, and a test deletes nothing it finds", async () => {
+    const { agentId, principal } = await made();
+    const out = endpoint(() => new Response("ok"));
+    const sub = await subscribe(principal, out.fetch);
+    // Ended without its rows going (another server's write that raced the end): a real delivery deletes it.
+    await f.db
+      .update(schema.externalAgents)
+      .set({ tokenHash: sha256("agx_another") })
+      .where(eq(schema.externalAgents.agentId, agentId));
+    const before = out.hits.length;
+    const { results } = await sendTestWake(testDeps(out.fetch), f.owner.id, f.org.id, agentId);
+    expect(results).toEqual([]);
+    expect(out.hits.length).toBe(before);
+    const kept = await f.db
+      .select()
+      .from(schema.mcpEventSubscriptions)
+      .where(eq(schema.mcpEventSubscriptions.id, sub.id));
+    expect(kept).toHaveLength(1);
+  });
+
+  test("during a rotation both secrets sign at the one timestamp the request sends", async () => {
+    const { agentId, principal } = await made();
+    const out = endpoint(() => new Response("ok"));
+    const first = newSecret();
+    const second = newSecret();
+    for (const secret of [first, second])
+      await subscribeEvent(eventDeps(out.fetch), principal, {
+        name: "agent.wake",
+        arguments: {},
+        delivery: { mode: "webhook", url: HOOK, secret },
+      });
+    const [sub] = await f.db.select().from(schema.mcpEventSubscriptions);
+    const { wakeId } = await wakeOn(agentId);
+    let tick = Date.now();
+    const clock = spyOn(Date, "now").mockImplementation(() => (tick += 1000));
+    try {
+      await deliverWakeEvent(eventDeps(out.fetch), sub?.id as string, wakeId);
+    } finally {
+      clock.mockRestore();
+    }
+    const hit = out.hits.at(-1) as Hit;
+    expect((hit.headers.get("webhook-signature") as string).split(" ")).toHaveLength(2);
+    const sentAt = Number(hit.headers.get("webhook-timestamp")) * 1000;
+    expect(verifyStandardWebhook(first, hit.headers, hit.body, sentAt)).toBe(true);
+    expect(verifyStandardWebhook(second, hit.headers, hit.body, sentAt)).toBe(true);
   });
 });
 

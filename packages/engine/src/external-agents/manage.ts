@@ -34,8 +34,8 @@ export const EXTERNAL_LIMITS = {
 } as const;
 
 /**
- * Header names `header` mode never sets (ADR 0281 §5): those the request itself is framed by, a cookie, the
- * signature headers of `hmac` mode (`webhook-*`) and the wake's own id.
+ * Header names `header` mode never sets (ADR 0281 §5): those the request itself is framed by, a cookie, and every name
+ * of the two prefixes the server sets itself: `hmac` mode's signature headers (`webhook-*`) and its own (`x-agentes-*`).
  */
 const RESERVED_HEADERS = new Set([
   "host",
@@ -51,9 +51,8 @@ const RESERVED_HEADERS = new Set([
   "trailer",
   "upgrade",
   "expect",
-  "x-agentes-wake-id",
-  "x-agentes-test",
 ]);
+const RESERVED_PREFIXES = ["webhook-", "x-agentes-"];
 /** An HTTP header name: a token (RFC 9110 §5.6.2). */
 const HEADER_TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 
@@ -90,7 +89,7 @@ export interface ExternalAgentView {
     auth: WebhookAuth;
     /** `header` mode's header name. */
     headerName: string | null;
-    /** The key's (or header value's, or secret's) last four characters. */
+    /** The key's (or header value's, or secret's) last four characters; null for a value under 12 characters. */
     keyHint: string | null;
     /** `hmac`: until when the previous secret still signs beside the new one; null: no rotation under way. */
     previousUntil: string | null;
@@ -127,6 +126,8 @@ const originOf = (url: string) => {
     return "";
   }
 };
+/** A secret's last four characters, only when they are at most a third of it (as the vault's `keyHintOf`). */
+const keyHintOf = (value: string) => (value.length >= 12 ? value.slice(-4) : null);
 const newToken = () => `${EXTERNAL_TOKEN_PREFIX}${randomBase62(43)}`;
 const HIDDEN = /[\p{Cc}\p{Cf}\s]/gu;
 
@@ -190,7 +191,8 @@ async function sealedKey(
     webhookKeyCiphertext: s.ciphertext,
     webhookWrappedDataKey: s.wrappedDataKey,
     webhookKekId: s.kekId,
-    webhookKeyHint: key.slice(-4),
+    // Its last four only when that is a small part of it: a short value keeps them to itself.
+    webhookKeyHint: keyHintOf(key),
   };
 }
 
@@ -333,7 +335,7 @@ function checkHeaderName(name: string): string {
     clean.length > EXTERNAL_LIMITS.webhookHeaderName ||
     !HEADER_TOKEN.test(clean) ||
     RESERVED_HEADERS.has(lower) ||
-    lower.startsWith("webhook-")
+    RESERVED_PREFIXES.some((prefix) => lower.startsWith(prefix))
   )
     throw new ValidationError("That header can't be used", "external_agent.webhook_header");
   return clean;
@@ -430,7 +432,8 @@ export async function createExternalAgent(
     auth === "header"
       ? (webhook.header ?? (template?.webhookHeader ? checkHeaderName(template.webhookHeader) : null))
       : null;
-  const body = webhook.body === undefined ? (template?.body ?? null) : webhook.body;
+  // A catalog's own body is checked as one typed is.
+  const body = webhook.body === undefined ? checkWakeBody(template?.body) : webhook.body;
   webhook.key = keyFor(auth, webhook.key);
   if (webhook.url && auth !== "hmac" && !webhook.key)
     throw new ValidationError("A webhook needs its key", "external_agent.webhook_key_required");

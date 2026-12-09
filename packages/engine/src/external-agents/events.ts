@@ -183,9 +183,12 @@ async function secretsOf(deps: Pick<EventDeps, "keyWrappers">, s: Subscription, 
   return out;
 }
 
-/** Standard Webhooks headers signed with each secret (space-separated `v1,` signatures). */
-function signedHeaders(secrets: string[], id: string, body: string, subscriptionId: string) {
-  const signed = secrets.map((secret) => signWebhook(secret, id, body));
+/**
+ * Standard Webhooks headers signed with each secret (space-separated `v1,` signatures), every one at the one timestamp
+ * the request publishes.
+ */
+function signedHeaders(secrets: string[], id: string, body: string, subscriptionId: string, nowMs = Date.now()) {
+  const signed = secrets.map((secret) => signWebhook(secret, id, body, nowMs));
   const first = signed[0] as ReturnType<typeof signWebhook>;
   return {
     "content-type": "application/json",
@@ -517,9 +520,17 @@ export async function unsubscribeEvent(
  * The admission of one delivery, read fresh right before it is sent: the subscription still live, active and verified,
  * the agent still an external agent, not archived nor held and
  * its workspace active; for a connection, the grant live, of the generation the subscription was made in and its
- * person still managing the agent; for the agent's own token, still that token (else the subscription is deleted).
+ * person still managing the agent; for the agent's own token, still that token. A real delivery deletes a subscription
+ * whose credentials ended (`prune`); a test wake only reads (`prune: false`): it changes nothing it finds.
  */
-async function admittedSubscription(deps: EventDeps, id: string): Promise<Subscription | null> {
+async function admittedSubscription(
+  deps: EventDeps,
+  id: string,
+  { prune = true }: { prune?: boolean } = {},
+): Promise<Subscription | null> {
+  const drop = async (subId: string) => {
+    if (prune) await deps.db.delete(mcpEventSubscriptions).where(eq(mcpEventSubscriptions.id, subId));
+  };
   const [s] = await deps.db
     .select({ sub: mcpEventSubscriptions, external: agents.external, archivedAt: agents.archivedAt })
     .from(mcpEventSubscriptions)
@@ -538,7 +549,7 @@ async function admittedSubscription(deps: EventDeps, id: string): Promise<Subscr
       .from(externalAgents)
       .where(eq(externalAgents.agentId, sub.agentId));
     if (!row?.tokenHash || tokenPrincipal(sub.agentId, row.tokenHash) !== sub.principal) {
-      await deps.db.delete(mcpEventSubscriptions).where(eq(mcpEventSubscriptions.id, sub.id));
+      await drop(sub.id);
       return null;
     }
     return sub;
@@ -555,7 +566,7 @@ async function admittedSubscription(deps: EventDeps, id: string): Promise<Subscr
     .where(eq(appGrants.id, sub.grantId));
   // Ended, or ended and connected again since it was made (a new generation): this one is the old connection's.
   if (!grant || grant.revokedAt || grant.generation !== sub.grantGeneration) {
-    await deps.db.delete(mcpEventSubscriptions).where(eq(mcpEventSubscriptions.id, sub.id));
+    await drop(sub.id);
     return null;
   }
   // The connection acts as the agent only while the person who made it still manages it (as `/mcp` checks).
@@ -632,31 +643,56 @@ export async function deliverWakeEvent(deps: EventDeps, subscriptionId: string, 
   throw new Error(`callback answered ${status}`);
 }
 
+/** Whether two reads of a subscription sign with the same secrets (no refresh nor rotation landed between them). */
+const sameSecrets = (a: Subscription, b: Subscription) =>
+  a.secretCiphertext === b.secretCiphertext &&
+  a.previousCiphertext === b.previousCiphertext &&
+  (a.previousUntil?.getTime() ?? null) === (b.previousUntil?.getTime() ?? null);
+
+const hostOfUrl = (url: string) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "";
+  }
+};
+
+/** What a test event's send was refused for before it left: its budget (`rate_limited`). */
+export type TestEventCharge = (host: string) => Promise<"rate_limited" | null>;
+
 /**
- * A test wake to one subscription (ADR 0281 §5): admitted and signed as a real delivery is, sent once, nothing kept on
- * the subscription. Returns its status or failure category, never the endpoint's answer; null when it isn't admitted.
+ * A test wake to one subscription (ADR 0281 §5), sent once, nothing kept on the subscription. As a real delivery: what
+ * is sent is read and signed first (its signing keys opened), then its budget is charged (`charge`), and who may
+ * receive it is checked last, right before the send, read-only, so a hold, a disconnect or a revoked token that lands
+ * while the keys open stops it, and a test never deletes what it finds. Returns its status or failure category, never
+ * the endpoint's answer; null when it isn't admitted.
  */
 export async function sendTestEvent(
   deps: EventDeps,
   subscriptionId: string,
   view: WakeView & { test?: true },
-): Promise<{ host: string; status: number | null; error: FailureCategory | null } | null> {
-  const sub = await admittedSubscription(deps, subscriptionId);
-  if (!sub) return null;
+  charge?: TestEventCharge,
+): Promise<{ host: string; status: number | null; error: string | null } | null> {
+  const [found] = await deps.db
+    .select()
+    .from(mcpEventSubscriptions)
+    .where(eq(mcpEventSubscriptions.id, subscriptionId));
+  if (!found || found.expiresAt <= new Date() || !found.active || !found.verifiedAt) return null;
   const eventId = `evt_${randomBytes(16).toString("base64url").slice(0, 22)}`;
-  const body = JSON.stringify({ eventId, name: sub.name, timestamp: view.created_at, data: view, cursor: null });
-  const secrets = await secretsOf(deps, sub);
-  const host = (() => {
-    try {
-      return new URL(sub.url).host;
-    } catch {
-      return "";
-    }
-  })();
+  const body = JSON.stringify({ eventId, name: found.name, timestamp: view.created_at, data: view, cursor: null });
+  const secrets = await secretsOf(deps, found).catch(() => null);
+  const host = hostOfUrl(found.url);
+  if (!secrets) return { host, status: null, error: "no_secret" };
+  const headers = { ...signedHeaders(secrets, eventId, body, found.id), "x-agentes-test": "1" };
+  const refused = charge ? await charge(host) : null;
+  if (refused) return { host, status: null, error: refused };
+  const sub = await admittedSubscription(deps, subscriptionId, { prune: false });
+  // Not admitted now, or refreshed with a new secret or address meanwhile: nothing is sent.
+  if (!sub || !sameSecrets(sub, found) || sub.url !== found.url) return null;
   try {
     const res = await deps.fetch(sub.url, {
       method: "POST",
-      headers: { ...signedHeaders(secrets, eventId, body, sub.id), "x-agentes-test": "1" },
+      headers,
       body,
       redirect: "error",
       signal: AbortSignal.timeout(EVENT_LIMITS.timeoutMs),

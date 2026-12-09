@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { createHmac, randomBytes } from "node:crypto";
 import { createMemoryRateLimiter, OutboundAddressError, verifyStandardWebhook } from "@agenteschat/adapters";
 import { eq, schema, sql } from "@agenteschat/db";
@@ -12,6 +12,7 @@ import {
   EXTERNAL_TEMPLATES,
   type ExternalAgentPrincipal,
   listedTemplates,
+  PermanentJobError,
   postPersonMessage,
   recordWakes,
   renderWakeBody,
@@ -19,10 +20,13 @@ import {
   sendTestWake,
   setAgentHold,
   subscribeEvent,
+  TEST_WAKE_BUDGET,
   TEST_WAKE_LIMIT,
   templateById,
   updateExternalWebhook,
   WAKE_BODY_MAX,
+  WAKE_BODY_SENT_MAX_BYTES,
+  WakeBodyError,
   wakeJsonSchema,
   webhookKeyOf,
 } from "../src";
@@ -172,6 +176,56 @@ describe("a body template", () => {
     expect(checkWakeBody("  ")).toBeNull();
   });
 
+  test("parsed as JSON first: a placeholder against a half-written escape or in a property name is refused", () => {
+    // Valid with the old sample ids, invalid with another value: the template itself isn't JSON.
+    expect(() => checkWakeBody('{"a": "\\u{{wake_id}}"}')).toThrow("isn't JSON");
+    expect(() => checkWakeBody('{"a": "\\{{snippet}}"}')).toThrow("isn't JSON");
+    // A filled property name could land on a fixed one.
+    expect(() => checkWakeBody('{"{{snippet}}": "x", "role": "user"}')).toThrow("string values");
+    // An escape that reads as a placeholder must name a known one.
+    expect(() => checkWakeBody('{"a": "\\u007b\\u007bpassword}}"}')).toThrow("Unknown placeholder");
+    // Filled inside the parsed strings, written out again: the template's own escapes stay what they were.
+    const values = {
+      agent: "grok",
+      wake_id: "w-1",
+      message_id: "m-1",
+      snippet: 'ends in a backslash \\ and "{{agent}}"',
+      mcp_url: "https://chat.example.com/mcp",
+      instructions: "Read it",
+    };
+    const template = '{"a": "line\\n{{snippet}}\\u0041", "b": ["{{agent}}", 1, null, {"c": "{{wake_id}}"}]}';
+    expect(checkWakeBody(template)).toBe(template);
+    expect(JSON.parse(renderWakeBody(template, values))).toEqual({
+      a: `line\n${values.snippet}A`,
+      b: ["grok", 1, null, { c: "w-1" }],
+    });
+    // A template saved before these rules sends nothing rather than a body that isn't JSON.
+    expect(() => renderWakeBody('{"a": "\\u{{wake_id}}"}', { ...values, wake_id: "zz" })).toThrow(WakeBodyError);
+  });
+
+  test("bounded once filled: a template that could fill too large a body is refused, and such a body is never sent", async () => {
+    const huge = `{"a": "${"{{snippet}}".repeat(330)}"}`;
+    expect(huge.length).toBeLessThan(WAKE_BODY_MAX);
+    expect(() => checkWakeBody(huge)).toThrow("too large");
+    const { agentId } = await made({ webhookUrl: "https://bot.example.com/r/1", webhookKey: "k-123456" });
+    // Saved before the check (straight in the table): filled with a long message it would be ~92 KB.
+    await f.db
+      .update(schema.externalAgents)
+      .set({ webhookBody: huge })
+      .where(eq(schema.externalAgents.agentId, agentId));
+    const out = endpoint();
+    const wakeId = await wakeOn(agentId, `@grok ${"x".repeat(400)}`);
+    await expect(deliverExternalWebhook(sendDeps(out.fetch), agentId, wakeId)).rejects.toBeInstanceOf(
+      PermanentJobError,
+    );
+    expect(out.hits).toHaveLength(0);
+    expect((await rowOf(agentId)).webhookLastError).toBe("body_too_large");
+    const { results } = await sendTestWake(testDeps(out.fetch), f.owner.id, f.org.id, agentId);
+    expect(results).toEqual([{ via: "webhook", host: "bot.example.com", status: null, error: "body_too_large" }]);
+    expect(out.hits).toHaveLength(0);
+    expect(WAKE_BODY_SENT_MAX_BYTES).toBe(16_384);
+  });
+
   test("a webhook with its own body sends that shape, filled from the wake", async () => {
     const { agentId } = await made({
       webhookUrl: "https://bot.example.com/r/1",
@@ -233,9 +287,19 @@ describe("Standard Webhooks signing (hmac)", () => {
     expect(rotated.externalAgent.webhook?.previousUntil).toBeString();
     const out = endpoint();
     const wakeId = await wakeOn(agentId);
-    await deliverExternalWebhook(sendDeps(out.fetch), agentId, wakeId);
+    // A clock that moves a second at every read: both signatures are still over the one timestamp sent.
+    let tick = Date.now();
+    const clock = spyOn(Date, "now").mockImplementation(() => (tick += 1000));
+    try {
+      await deliverExternalWebhook(sendDeps(out.fetch), agentId, wakeId);
+    } finally {
+      clock.mockRestore();
+    }
     const hit = out.hits[0] as Hit;
     expect((hit.headers.get("webhook-signature") as string).split(" ")).toHaveLength(2);
+    const sentAt = Number(hit.headers.get("webhook-timestamp")) * 1000;
+    expect(verifyStandardWebhook(old, hit.headers, hit.body, sentAt)).toBe(true);
+    expect(verifyStandardWebhook(rotated.webhookSecret, hit.headers, hit.body, sentAt)).toBe(true);
     expect(verifyStandardWebhook(old, hit.headers, hit.body)).toBe(true);
     expect(verifyStandardWebhook(rotated.webhookSecret, hit.headers, hit.body)).toBe(true);
     // The overlap over.
@@ -311,6 +375,22 @@ describe("a custom header", () => {
     ).rejects.toMatchObject({ code: "external_agent.webhook_key" });
   });
 
+  test("a short value shows no hint: its last four characters would be most or all of it", async () => {
+    const { agentId } = await made({
+      webhookUrl: "https://bot.example.com/r/1",
+      webhookAuth: "header",
+      webhookHeaderName: "X-Api-Key",
+      webhookKey: "abcd",
+    });
+    expect((await rowOf(agentId)).webhookKeyHint).toBeNull();
+    const view = await updateExternalWebhook(deps(), f.owner.id, f.org.id, agentId, { webhookKey: "short-val11" });
+    expect(view.webhook?.keyHint).toBeNull();
+    const longer = await updateExternalWebhook(deps(), f.owner.id, f.org.id, agentId, {
+      webhookKey: "long-value-1234",
+    });
+    expect(longer.webhook?.keyHint).toBe("1234");
+  });
+
   test("a header that frames or signs the request, or isn't a token, is refused", async () => {
     const { agentId } = await made();
     for (const name of [
@@ -323,6 +403,9 @@ describe("a custom header", () => {
       "webhook-signature",
       "Webhook-Id",
       "X-Agentes-Wake-Id",
+      "X-Agentes-Test",
+      "x-agentes-org",
+      "X-Agentes-Anything-New",
       "Bad Name",
       "x:y",
       "a".repeat(65),
@@ -477,6 +560,114 @@ describe("send test wake", () => {
     await expect(sendTestWake(testDeps(out.fetch), f.owner.id, f.org.id, agentId)).rejects.toMatchObject({
       code: "external_agent.no_delivery",
     });
+  });
+
+  test("checked last, right before its send: a hold or a changed webhook while its secret opens sends nothing", async () => {
+    const { agentId } = await made({ webhookUrl: "https://bot.example.com/r/1", webhookKey: "k-123456" });
+    const out = endpoint();
+    let during: () => Promise<void> = async () => {};
+    const wrapper = {
+      id: f.keyWrapper.id,
+      wrap: (key: Uint8Array, aad: string) => f.keyWrapper.wrap(key, aad),
+      unwrap: async (wrapped: string, aad: string) => {
+        await during();
+        return f.keyWrapper.unwrap(wrapped, aad);
+      },
+    };
+    const withWrapper = () => ({ ...testDeps(out.fetch), keyWrappers: [wrapper] });
+    during = () => setAgentHold(f.db, f.org.id, agentId, { held: true, reason: null }).then(() => {});
+    expect((await sendTestWake(withWrapper(), f.owner.id, f.org.id, agentId)).results).toEqual([
+      { via: "webhook", host: "bot.example.com", status: null, error: "held" },
+    ]);
+    await setAgentHold(f.db, f.org.id, agentId, { held: false, reason: null });
+    during = async () => {
+      await f.db
+        .update(schema.externalAgents)
+        .set({ webhookUrl: "https://other.example.net/hook" })
+        .where(eq(schema.externalAgents.agentId, agentId));
+    };
+    expect((await sendTestWake(withWrapper(), f.owner.id, f.org.id, agentId)).results).toEqual([
+      { via: "webhook", host: "bot.example.com", status: null, error: "changed" },
+    ]);
+    expect(out.hits).toHaveLength(0);
+  });
+
+  test("each request is charged: one destination takes at most 10 a minute from a workspace, whichever agent", async () => {
+    f = await setup();
+    const ids: string[] = [];
+    for (const i of [1, 2, 3]) {
+      const made3 = await createExternalAgent(deps(), f.owner.id, f.org.id, {
+        name: `Bot ${i}`,
+        handle: `bot-${i}`,
+        webhookUrl: `https://bot.example.com/r/${i}`,
+        webhookKey: "k-123456",
+      });
+      ids.push(made3.externalAgent.agent.id);
+    }
+    const out = endpoint();
+    const limiter = createMemoryRateLimiter();
+    const errors: (string | null)[] = [];
+    for (const [i, id] of ids.entries()) {
+      for (let n = 0; n < (i === 2 ? 1 : TEST_WAKE_LIMIT.limit); n++) {
+        const { results } = await sendTestWake(testDeps(out.fetch, limiter), f.owner.id, f.org.id, id);
+        errors.push(...results.map((r) => r.error));
+      }
+    }
+    expect(out.hits).toHaveLength(TEST_WAKE_BUDGET.perHost.limit);
+    expect(errors.at(-1)).toBe("rate_limited");
+  });
+
+  test("a workspace sends at most 30 test requests a minute to every destination", async () => {
+    f = await setup();
+    const ids: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      const made7 = await createExternalAgent(deps(), f.owner.id, f.org.id, {
+        name: `Bot ${i}`,
+        handle: `bot-${i}`,
+        webhookUrl: `https://h${i % 4}.example.com/r/${i}`,
+        webhookKey: "k-123456",
+      });
+      ids.push(made7.externalAgent.agent.id);
+    }
+    const out = endpoint();
+    const limiter = createMemoryRateLimiter();
+    let refused = 0;
+    for (const id of ids)
+      for (let n = 0; n < TEST_WAKE_LIMIT.limit; n++) {
+        const { results } = await sendTestWake(testDeps(out.fetch, limiter), f.owner.id, f.org.id, id);
+        refused += results.filter((r) => r.error === "rate_limited").length;
+      }
+    expect(out.hits).toHaveLength(TEST_WAKE_BUDGET.perWorkspace.limit);
+    expect(refused).toBe(7 * TEST_WAKE_LIMIT.limit - TEST_WAKE_BUDGET.perWorkspace.limit);
+  });
+
+  test("one click sends at most 4 requests at once", async () => {
+    const { agentId, out: created } = await made({ webhookUrl: "https://bot.example.com/r/1", webhookKey: "k-123456" });
+    const principal = (await authenticateExternalAgent(f.db, `Bearer ${created.token}`)) as ExternalAgentPrincipal;
+    const verify = endpoint();
+    for (let i = 0; i < 6; i++)
+      await subscribeEvent({ ...deps(), fetch: verify.fetch, rateLimiter: createMemoryRateLimiter() }, principal, {
+        name: "agent.wake",
+        arguments: {},
+        delivery: { url: `https://s${i}.example.com/events`, secret: `whsec_${randomBytes(32).toString("base64")}` },
+      });
+    let inFlight = 0;
+    let most = 0;
+    let sent = 0;
+    const slow = Object.assign(
+      async () => {
+        inFlight += 1;
+        sent += 1;
+        most = Math.max(most, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        inFlight -= 1;
+        return new Response("ok");
+      },
+      { preconnect: () => {} },
+    ) as unknown as typeof fetch;
+    await sendTestWake(testDeps(slow), f.owner.id, f.org.id, agentId);
+    expect(sent).toBe(7);
+    expect(most).toBe(TEST_WAKE_BUDGET.concurrency);
   });
 
   test("only who manages agents sends one", async () => {

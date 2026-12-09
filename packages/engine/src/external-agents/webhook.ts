@@ -5,7 +5,7 @@ import { signWebhook } from "../integrations/webhook";
 import { PermanentJobError } from "../outbox";
 import { standingRefusal } from "../standing";
 import { webhookKeyOf, webhookSecretsOf } from "./manage";
-import { renderWakeBody, WAKE_INSTRUCTIONS } from "./templates";
+import { renderWakeBody, WAKE_INSTRUCTIONS, WakeBodyError } from "./templates";
 import { AGENT_WAKE_EVENT, type WakeView, wakeById } from "./wakes";
 
 const { agents, externalAgents } = schema;
@@ -27,8 +27,10 @@ type SentWake = WakeView & { test?: true };
 /**
  * The request a wake is sent as, signed and authenticated as its webhook's mode says (ADR 0281 §5): ADR 0281's body,
  * or the webhook's own body template filled JSON-escaped; `bearer` and `header` send the key, `hmac` signs with
- * Standard Webhooks (`webhook-id` the wake's id, one `v1,` signature per secret during a rotation's overlap). Null
- * when it has no address or its secret doesn't open (sealed for another origin, mode or header).
+ * Standard Webhooks (`webhook-id` the wake's id, one `v1,` signature per secret during a rotation's overlap, every
+ * one made at the one timestamp the request carries). Null when it has no address or no secret; throws when its secret
+ * doesn't open (sealed for another origin, mode or header), and `WakeBodyError` when its body template can't be filled
+ * (not a JSON object, or past `WAKE_BODY_SENT_MAX_BYTES` filled).
  */
 export async function webhookRequest(
   deps: Pick<ExternalWebhookDeps, "keyWrappers" | "publicUrl">,
@@ -39,12 +41,7 @@ export async function webhookRequest(
   if (!row.webhookUrl) return null;
   // A header mode without its name never falls back to another way of sending the secret.
   if (row.webhookAuth === "header" && !row.webhookHeaderName) return null;
-  const secrets =
-    row.webhookAuth === "hmac"
-      ? await webhookSecretsOf(deps.keyWrappers, row)
-      : [await webhookKeyOf(deps.keyWrappers, row)].filter((k): k is string => !!k);
-  const key = secrets[0];
-  if (!key) return null;
+  // The body first: one that can't be filled sends nothing, and no secret is opened for it.
   const mcpUrl = appsUrls(deps.publicUrl).resource;
   const body = row.webhookBody
     ? renderWakeBody(row.webhookBody, {
@@ -65,13 +62,21 @@ export async function webhookRequest(
         instructions: WAKE_INSTRUCTIONS,
         ...(wake.test ? { test: true } : {}),
       });
+  const secrets =
+    row.webhookAuth === "hmac"
+      ? await webhookSecretsOf(deps.keyWrappers, row)
+      : [await webhookKeyOf(deps.keyWrappers, row)].filter((k): k is string => !!k);
+  const key = secrets[0];
+  if (!key) return null;
   const headers: Record<string, string> = {
     "content-type": "application/json",
     "x-agentes-wake-id": wake.wake_id,
     ...(wake.test ? { "x-agentes-test": "1" } : {}),
   };
   if (row.webhookAuth === "hmac") {
-    const signed = secrets.map((secret) => signWebhook(secret, wake.wake_id, body));
+    // One timestamp for the request: each secret's signature is over the same `webhook-timestamp` it publishes.
+    const nowMs = Date.now();
+    const signed = secrets.map((secret) => signWebhook(secret, wake.wake_id, body, nowMs));
     const first = signed[0] as ReturnType<typeof signWebhook>;
     headers["webhook-id"] = wake.wake_id;
     headers["webhook-timestamp"] = first["webhook-timestamp"];
@@ -126,21 +131,24 @@ export async function deliverExternalWebhook(deps: ExternalWebhookDeps, agentId:
   if (!row?.isExternal || row.archivedAt || !row.external.webhookUrl) return;
   const wake = await wakeById(deps.db, wakeId);
   if (!wake || wake.agentId !== agentId) return;
-  const request = await webhookRequest(
-    deps,
-    row.external,
-    { id: agentId, handle: row.handle, name: row.name },
-    wake.view,
-  );
-  if (!request) return;
-  // Nothing leaves while the workspace is paused or being deleted, or the agent is held: the wake waits in its inbox.
-  // Read now, never from a cache, and last before the send: a hold set a moment ago by another process stops it.
-  if (await standingRefusal(deps.db, row.external.orgId, agentId, { fresh: true })) return;
   const record = (error: string | null) =>
     deps.db
       .update(externalAgents)
       .set({ webhookLastAt: new Date(), webhookLastError: error })
       .where(and(eq(externalAgents.agentId, agentId)));
+  let request: Awaited<ReturnType<typeof webhookRequest>>;
+  try {
+    request = await webhookRequest(deps, row.external, { id: agentId, handle: row.handle, name: row.name }, wake.view);
+  } catch (error) {
+    // A body that can't be filled never will be: shown on its settings, not tried again.
+    if (!(error instanceof WakeBodyError)) throw error;
+    await record(error.reason);
+    throw new PermanentJobError(`webhook ${error.reason}`);
+  }
+  if (!request) return;
+  // Nothing leaves while the workspace is paused or being deleted, or the agent is held: the wake waits in its inbox.
+  // Read now, never from a cache, and last before the send: a hold set a moment ago by another process stops it.
+  if (await standingRefusal(deps.db, row.external.orgId, agentId, { fresh: true })) return;
   const out = await sendWebhookRequest(deps.fetch, request);
   await record(out.error);
   if (out.status === null) {

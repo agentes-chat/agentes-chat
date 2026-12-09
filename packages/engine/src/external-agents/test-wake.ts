@@ -1,15 +1,29 @@
 import type { RateLimiter } from "@agenteschat/adapters";
+import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
 import { ConflictError, NotFoundError, TooManyError } from "../errors";
 import type { ResolveHost } from "../net-guard";
 import { requireChangePermission } from "../organizations";
 import { standingRefusal } from "../standing";
-import { liveSubscriptionIds, sendTestEvent } from "./events";
+import { liveSubscriptionIds, sendTestEvent, type TestEventCharge } from "./events";
 import { type ExternalDeps, managedExternalAgent } from "./manage";
+import { WakeBodyError } from "./templates";
 import type { WakeView } from "./wakes";
 import { sendWebhookRequest, webhookRequest } from "./webhook";
 
-/** Test wakes one agent may be sent a minute (ADR 0281 §5). */
+const { agents, externalAgents } = schema;
+
+/** Test wakes one agent may be sent a minute (ADR 0281 §5): clicks of "Send test wake". */
 export const TEST_WAKE_LIMIT = { limit: 5, windowMs: 60_000 } as const;
+/**
+ * What one click fans out to is charged per outbound request (ADR 0281 §5): a workspace sends at most this many test
+ * requests a minute, to every destination, and at most `perHost` to one destination host, whichever of its agents
+ * they are for; each click sends at most `concurrency` at once.
+ */
+export const TEST_WAKE_BUDGET = {
+  perWorkspace: { limit: 30, windowMs: 60_000 },
+  perHost: { limit: 10, windowMs: 60_000 },
+  concurrency: 4,
+} as const;
 
 export interface TestWakeDeps extends ExternalDeps {
   /** `callbackFetch()` in the server, as real wakes go: public addresses only, pinned, no redirects. */
@@ -42,11 +56,68 @@ const hostOf = (url: string) => {
 };
 
 /**
+ * A request budget for one workspace's test wakes: the workspace's, then the destination host's, each charged once per
+ * outbound request; a refused host gives the workspace's take back.
+ */
+function testBudget(limiter: RateLimiter, orgId: string): TestEventCharge {
+  return async (host) => {
+    const org = `external-agent:test-wake:org:${orgId}`;
+    if (!(await limiter.consume(org, TEST_WAKE_BUDGET.perWorkspace)).allowed) return "rate_limited";
+    const dest = `external-agent:test-wake:org:${orgId}:host:${host.toLowerCase()}`;
+    if (!(await limiter.consume(dest, TEST_WAKE_BUDGET.perHost)).allowed) {
+      await limiter.release(org);
+      return "rate_limited";
+    }
+    return null;
+  };
+}
+
+/** Runs the tasks at most `limit` at a time. */
+async function bounded(tasks: (() => Promise<void>)[], limit: number) {
+  let next = 0;
+  const lane = async () => {
+    while (next < tasks.length) {
+      const task = tasks[next++] as () => Promise<void>;
+      await task();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, lane));
+}
+
+type Row = typeof externalAgents.$inferSelect;
+
+/**
+ * Whether the webhook a request was prepared from is still the agent's, as it was: the agent still external, not
+ * archived nor deleted, and its address, mode, header, body and secrets unchanged (a removed webhook, a new address or
+ * a rotated key since sends nothing).
+ */
+async function sameWebhook(db: Database, row: Row): Promise<boolean> {
+  const [now] = await db
+    .select({ row: externalAgents, external: agents.external, archivedAt: agents.archivedAt })
+    .from(externalAgents)
+    .innerJoin(agents, eq(agents.id, externalAgents.agentId))
+    .where(and(eq(externalAgents.agentId, row.agentId), isNull(agents.deletedAt)));
+  if (!now?.external || now.archivedAt) return false;
+  const r = now.row;
+  return (
+    r.webhookUrl === row.webhookUrl &&
+    r.webhookAuth === row.webhookAuth &&
+    r.webhookHeaderName === row.webhookHeaderName &&
+    r.webhookBody === row.webhookBody &&
+    r.webhookKeyCiphertext === row.webhookKeyCiphertext &&
+    r.webhookPreviousCiphertext === row.webhookPreviousCiphertext
+  );
+}
+
+/**
  * "Send test wake" (ADR 0281 §5): a sample wake (`test: true`, a made-up message, no inbox row) sent once through the
  * same delivery as a real one, to its outgoing webhook and to every live verified `agent.wake` subscription: the same
- * public-address fetch, the same signing and authentication, the same fresh standing check (a held agent or a paused
- * workspace sends nothing). At most 5 a minute per agent, for who manages it. Nothing is recorded on the webhook or
- * the subscriptions: their status stays the real wakes'.
+ * public-address fetch, the same signing and authentication, and, as a real delivery, each request prepared first (its
+ * secret opened, signed) and who may receive it checked last, right before its send: the agent's standing read fresh
+ * (a held agent or a paused workspace sends nothing), the webhook still the one it was prepared from, a subscription
+ * still admitted (read-only: a test deletes nothing). At most 5 a minute per agent, for who manages it, and every
+ * outbound request charged to the workspace's and its destination's budgets (`TEST_WAKE_BUDGET`). Nothing is recorded
+ * on the webhook or the subscriptions: their status stays the real wakes'.
  */
 export async function sendTestWake(
   deps: TestWakeDeps,
@@ -62,8 +133,10 @@ export async function sendTestWake(
     throw new ConflictError("No webhook or event subscription to send it to", "external_agent.no_delivery");
   const take = await deps.rateLimiter.consume(`external-agent:test-wake:${agentId}`, TEST_WAKE_LIMIT);
   if (!take.allowed) throw new TooManyError("Too many test wakes, wait a minute", "external_agent.test_wake_limit");
+  // Said at once to who clicked; read again before each send below, where it counts.
   if (await standingRefusal(deps.db, orgId, agentId, { fresh: true }))
     throw new ConflictError("This agent is held or its workspace is paused", "external_agent.held");
+  const charge = testBudget(deps.rateLimiter, orgId);
   const now = new Date().toISOString();
   const wake: WakeView & { test: true } = {
     wake_id: Bun.randomUUIDv7(),
@@ -79,36 +152,37 @@ export async function sendTestWake(
     test: true,
   };
   const results: TestWakeResult[] = [];
-  const sends: Promise<void>[] = [];
+  const tasks: (() => Promise<void>)[] = [];
   if (row.webhookUrl) {
-    const url = row.webhookUrl;
-    sends.push(
-      (async () => {
-        // A secret that doesn't open (sealed for another origin, mode or header) sends nothing.
-        const request = await webhookRequest(
-          deps,
-          row,
-          { id: agent.id, handle: agent.handle, name: agent.name },
-          wake,
-        ).catch(() => null);
-        if (!request) {
-          results.push({ via: "webhook", host: hostOf(url), status: null, error: "no_secret" });
-          return;
-        }
-        const out = await sendWebhookRequest(deps.fetch, request);
-        results.push({ via: "webhook", host: hostOf(url), status: out.status, error: out.error });
-      })(),
-    );
+    const host = hostOf(row.webhookUrl);
+    tasks.push(async () => {
+      const said = (status: number | null, error: string | null) =>
+        results.push({ via: "webhook", host, status, error });
+      let request: Awaited<ReturnType<typeof webhookRequest>>;
+      try {
+        request = await webhookRequest(deps, row, { id: agent.id, handle: agent.handle, name: agent.name }, wake);
+      } catch (error) {
+        // A body that can't be filled says why; a secret that doesn't open (sealed for another origin, mode or
+        // header) sends nothing.
+        return void said(null, error instanceof WakeBodyError ? error.reason : "no_secret");
+      }
+      if (!request) return void said(null, "no_secret");
+      const refused = await charge(host);
+      if (refused) return void said(null, refused);
+      // Last before the send: a hold, a paused workspace or a changed webhook that landed while the secret opened.
+      if (await standingRefusal(deps.db, orgId, agentId, { fresh: true })) return void said(null, "held");
+      if (!(await sameWebhook(deps.db, row))) return void said(null, "changed");
+      const out = await sendWebhookRequest(deps.fetch, request);
+      said(out.status, out.error);
+    });
   }
   for (const id of subscriptions) {
-    sends.push(
-      (async () => {
-        const out = await sendTestEvent(deps, id, wake);
-        if (out) results.push({ via: "event", ...out });
-      })(),
-    );
+    tasks.push(async () => {
+      const out = await sendTestEvent(deps, id, wake, charge);
+      if (out) results.push({ via: "event", ...out });
+    });
   }
-  await Promise.all(sends);
+  await bounded(tasks, TEST_WAKE_BUDGET.concurrency);
   results.sort((a, b) => (a.via === b.via ? a.host.localeCompare(b.host) : a.via === "webhook" ? -1 : 1));
   return { results };
 }
