@@ -20952,6 +20952,7 @@
       "missing": "Esta conversación ya no está aquí.",
       "helping": "ayudando a {{name}}",
       "see": "Ver conversación",
+      "whole": "Ver la conversación completa",
       "relay": "Respuesta de {{name}}: {{excerpt}}. Ver la conversación"
     },
     "unshown": "Este mensaje no se pudo mostrar",
@@ -21453,8 +21454,7 @@
       "usage_wait_anyway": "{{name}} me pidió que respondiera de todos modos.",
       "usage_paused": "{{agent}} pausó este trabajo · plan {{plan}} al {{percent}}% {{window}}",
       "usage_paused_budget": "{{agent}} pausó este trabajo · presupuesto mensual al {{percent}}%",
-      "work_auto_moved": "Esto va a tardar, así que sigo en segundo plano. Publicaré novedades aquí, la próxima en unos {{minutes}} min.",
-      "work_auto_movedOver": "Esto va a tardar, así que sigo en segundo plano. Publicaré novedades aquí.",
+      "work_auto_moved": "Esto va a tardar, así que sigo en segundo plano. Publicaré novedades aquí.",
       "moved_on": "Continúa en {{link}}",
       "work_end_done": "Listo ({{minutes}} min).",
       "work_end_failed": "Este trabajo en segundo plano no terminó ({{minutes}} min).",

@@ -2177,6 +2177,8 @@ export interface RunConsultation {
 export interface ConsultationConversation {
   consultation: RunConsultation;
   messages: Message[];
+  /** How many other questions the two agents have from this conversation. Older servers send none. */
+  others?: number;
 }
 
 export interface ActiveRun {

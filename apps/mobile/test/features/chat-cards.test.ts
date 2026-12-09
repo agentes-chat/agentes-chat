@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { chatScreenSource } from "./chat-screen-source";
 
 /** A file of the app, as text: where a reply's parts go lives in components the tests can't render. */
 const source = (path: string) => readFileSync(join(import.meta.dir, "../../src/features/chat", path), "utf8");
@@ -151,10 +150,10 @@ describe("agents it asked first: the one talk line, before the reply", () => {
   });
 });
 
-describe("an exchange between the same two agents", () => {
-  test("is one row on its first asking run's reply, and one conversation when opened", () => {
+describe("a question between two agents", () => {
+  test("is one card on its asking run's reply, and opens its own exchange", () => {
     // Grouped once for the conversation (`RowConsults`), each reply's row reading its run's.
-    expect(source("row-data.tsx")).toContain("byRun: groupsByRun(asExchanges(list ?? []))");
+    expect(source("row-data.tsx")).toContain("byRun: groupsByRun(list ?? [])");
     expect(source("ConsultGroup.tsx")).toContain(
       "const group = useRowConsultsPart(where.channelId, (list) => (runId ? list.byRun.get(runId) : undefined), sameItems);",
     );
@@ -166,8 +165,10 @@ describe("an exchange between the same two agents", () => {
     expect(source("MessageRow.tsx")).toContain("const helping = useRowConsultsPart(m.channelId, (list) =>");
     expect(source("ConsultGroup.tsx")).not.toContain("useRowConsults(");
     expect(source("ConsultGroup.tsx")).toContain("consultPair(items, now, several ? undefined : askerId,");
-    expect(chatScreenSource()).toContain("asExchanges(consultData)");
+    // A second question to the same agent is a card of its own.
+    expect(source("ConsultGroup.tsx")).toContain("consultRows(items).map(");
     expect(source("ConsultationScreen.tsx")).toContain("useExchangeConversation(");
+    expect(source("ConsultationScreen.tsx")).toContain('label={t("chat.consultPanel.whole")}');
   });
 });
 

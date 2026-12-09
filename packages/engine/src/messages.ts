@@ -60,7 +60,7 @@ import { wakeForRuns } from "./machine-wake";
 import { isMediaAfterReply, isStickerMood, type MessageMedia, mediaOf, mediaSettings, type StickerMood } from "./media";
 import { type MessageMemory, memoriesFor } from "./message-memories";
 import { readableBody, voiceOf } from "./message-preview";
-import { agentOnlyNoticeSql, quietNoticeSql } from "./notices";
+import { agentOnlyNoticeSql, quietNoticeSql, repliesCountSql } from "./notices";
 import { can } from "./organizations";
 import { maySql } from "./permissions";
 import { afterReplyAnswered } from "./questions";
@@ -2307,7 +2307,7 @@ async function withReplies(db: Database, orgId: string, roots: MessageView[]): P
   const counts = await db
     .select({
       threadId: messages.threadId,
-      n: sql<number>`count(*)::int`,
+      n: repliesCountSql(sql`${messages.meta}`),
       last: sql<string>`max(${messages.createdAt})`,
     })
     .from(messages)

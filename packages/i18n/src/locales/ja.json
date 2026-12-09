@@ -19696,6 +19696,7 @@
       "missing": "この会話はもうありません。",
       "helping": "{{name}}を手伝っています",
       "see": "会話を見る",
+      "whole": "会話全体を見る",
       "relay": "{{name}}の回答：{{excerpt}}。会話を見る"
     },
     "unshown": "このメッセージを表示できませんでした",
@@ -20187,8 +20188,7 @@
       "usage_wait_anyway": "{{name}}から、それでも返信するよう頼まれました。",
       "usage_paused": "{{agent}}がこの作業を一時停止しました · {{plan}}プラン {{window}} {{percent}}%",
       "usage_paused_budget": "{{agent}}がこの作業を一時停止しました · 月間予算 {{percent}}%",
-      "work_auto_moved": "時間がかかりそうなので、バックグラウンドで続けます。ここに進捗を投稿します。次回は約{{minutes}}分後です。",
-      "work_auto_movedOver": "時間がかかりそうなので、バックグラウンドで続けます。ここに進捗を投稿します。",
+      "work_auto_moved": "時間がかかりそうなので、バックグラウンドで続けます。ここに進捗を投稿します。",
       "moved_on": "続きは {{link}}",
       "work_end_done": "完了しました（{{minutes}}分）。",
       "work_end_failed": "このバックグラウンド作業は完了しませんでした（{{minutes}}分）。",
