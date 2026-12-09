@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { orgTopic, userTopic } from "@agenteschat/adapters";
 import { and, eq, schema, sql } from "@agenteschat/db";
+import { runMigration } from "@agenteschat/db/testing";
 import { customModelId } from "@agenteschat/providers";
 import {
   activeRunsIn,
@@ -389,6 +390,28 @@ describe("handles in two namespaces (ADR 0283 §3)", () => {
     expect(moved?.previousHandles).toEqual([]);
     expect(moved?.cededHandles).toEqual(["dot"]);
     expect((await post(owner.id, "@dot after release")).mentionedAgentIds).toEqual([]);
+  });
+
+  test("the ceded-handle migration recovers history and removes legacy aliases", async () => {
+    f = await setup();
+    const owner = await member("owner");
+    const agent = await personal(owner.id, "Dot", "dot-now");
+    await f.db
+      .update(schema.agents)
+      .set({ previousHandles: ["dot", "dot-other"] })
+      .where(eq(schema.agents.id, agent.id));
+    await recordAudit(f.db, {
+      orgId: f.org.id,
+      actor: { type: "system", id: null },
+      action: "agent.handle_ceded",
+      target: { type: "agent", id: agent.id },
+      details: { from: "dot", to: "dot-now" },
+    });
+    await f.db.execute(sql`alter table agents drop column ceded_handles`);
+    await runMigration(f.db, "personal_agent_ceded_handles");
+    const updated = await agentRow(agent.id);
+    expect(updated?.previousHandles).toEqual(["dot-other"]);
+    expect(updated?.cededHandles).toEqual(["dot"]);
   });
 
   test("a workspace agent renamed onto it, a person's new handle and a newcomer's handle move it too", async () => {
