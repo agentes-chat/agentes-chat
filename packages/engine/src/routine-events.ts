@@ -329,7 +329,11 @@ export async function queueEventRun(
   input: {
     event: RoutineEventPayload;
     dedupeKey?: string | null;
-    merge?: EventMerge;
+    merge?: (
+      current: Record<string, unknown>,
+      incoming: Record<string, unknown>,
+      tx: Executor,
+    ) => Record<string, unknown> | Promise<Record<string, unknown>>;
     /** Chat stores accepted identities separately from the bounded payload. */
     chat?: boolean;
     at?: Date;
@@ -402,7 +406,7 @@ export async function queueEventRun(
       const keys = input.chat ? [] : [...keysOf(current), ...(key ? [key] : [])];
       await tx
         .update(routineRuns)
-        .set({ event: withState(merge(current, input.event), keys, { gathered: pending, line }) })
+        .set({ event: withState(await merge(current, input.event, tx), keys, { gathered: pending, line }) })
         .where(eq(routineRuns.id, newest.id));
       if (!pending) return { outcome: "merged" as const, runId: newest.id };
       runId = newest.id;

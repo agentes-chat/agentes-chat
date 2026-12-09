@@ -1,9 +1,10 @@
 import { and, type Database, desc, type Executor, eq, gte, inArray, isNull, ne, schema, sql } from "@agenteschat/db";
 import { CHAT_LIMITS, type RegexRefusal, regexRefusal } from "@agenteschat/tokens/routines";
 import { RE2JS } from "re2js";
-import { fromRoutineForChat, messageRoot } from "./authority";
+import { messageRoot } from "./authority";
 import { requireChannelAccess } from "./channels";
 import { isConfidential, threadIsConfidential } from "./confidential";
+import { sha256 } from "./crypto";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { cutText } from "./format";
 import { AGENT_CHIME_IN_MAX_HOP, getMessage, type Message } from "./messages";
@@ -227,7 +228,7 @@ function chatRegex(source: string) {
 /** Whether the author's kind may fire a trigger asking for `authors` (agents only below the hop limit). */
 function authorAllowed(authors: ChatAuthorKind, input: ChatMatchInput) {
   if (input.authorType === "person") return authors === "person" || authors === "any";
-  if (input.authorType === "app") return authors === "app" || authors === "any";
+  if (input.authorType === "app") return false;
   return (authors === "agent" || authors === "any") && input.hop < AGENT_CHIME_IN_MAX_HOP;
 }
 
@@ -318,18 +319,14 @@ async function hears(db: Executor, orgId: string, agentId: string, creatorId: st
   }
 }
 
-/**
- * Refuses a chat trigger that watches a channel its routine may not hear (`hears`), names someone who isn't a member,
- * or would pass the limits: `CHAT_LIMITS.perChannel` routines on a channel, `CHAT_LIMITS.perWorkspace` watches in the
- * workspace (`routineId`: the routine being changed, whose own watches don't count).
- */
+/** Refuses a source the routine's creator or agent cannot read. */
 export async function checkChatSources(
   db: Executor,
   orgId: string,
-  input: { agentId: string; creatorId: string | null; filter: ChatTriggerFilter },
+  input: { agentId: string; creatorId: string | null; channelIds: string[] },
 ) {
-  const found = await channelsOf(db, orgId, input.filter.channelIds);
-  for (const id of input.filter.channelIds) {
+  const found = await channelsOf(db, orgId, input.channelIds);
+  for (const id of input.channelIds) {
     const channel = found.find((c) => c.id === id);
     if (!channel || !(await hears(db, orgId, input.agentId, input.creatorId, channel))) {
       throw chatChannelRefusal();
@@ -361,7 +358,7 @@ export async function checkChatTrigger(
   input: { agentId: string; creatorId: string | null; filter: ChatTriggerFilter; routineId?: string | null },
 ) {
   const { filter } = input;
-  const found = await checkChatSources(db, orgId, input);
+  const found = await checkChatSources(db, orgId, { ...input, channelIds: filter.channelIds });
   if (filter.people.length > 0) {
     const members = await db
       .select({ userId: organizationMembers.userId })
@@ -468,16 +465,16 @@ const SKIPPED_META = [
   "taskConversation",
   "fileConversation",
   "agentNote",
-  "chatRoutineRelay",
 ];
 
 /**
  * Whether what happened is part of a chain a routine started (ADR 0284 §No loops): the chain of `messageId` roots in a
- * routine's run or its report. Every chat-triggered run is a routine's run, so anything it wrote, or that a run it
- * woke wrote, stays out, and so does everything any other routine started.
+ * routine's run, report or reminder, or an integration app. Integration posts can relay routine output at any time,
+ * so the entire app-rooted chain stays out.
  */
 async function chatLoop(db: Executor, orgId: string, messageId: string) {
-  return fromRoutineForChat(await messageRoot(db, orgId, messageId));
+  const { kind } = await messageRoot(db, orgId, messageId);
+  return kind === "routine" || kind === "routine_report" || kind === "app";
 }
 
 /** A routine a chat event may fire, as matching reads it. */
@@ -525,28 +522,51 @@ async function rolesOf(db: Executor, orgId: string, userIds: string[]) {
   return [...new Set(rows.map((r) => String(r.roleId)))];
 }
 
-type ChatReference = { messageId: string; reactionId?: string };
+type ChatReference = { messageId: string; reactionId?: string; insertedAt?: string };
 type Reaction = typeof messageReactions.$inferSelect;
 
 function referencesOf(event: Record<string, unknown>): ChatReference[] {
   const list = Array.isArray(event.events) ? event.events : [event];
   return list.slice(-CHAT_LIMITS.eventsPerRun).flatMap((value: unknown) => {
-    const { messageId, reactionId } = obj(value);
+    const { messageId, reactionId, insertedAt } = obj(value);
     if (typeof messageId !== "string" || !UUID_RE.test(messageId)) return [];
-    if (event.type === "chat.message") return [{ messageId }];
+    const ref = {
+      messageId,
+      ...(typeof insertedAt === "string" && Number.isFinite(Date.parse(insertedAt)) ? { insertedAt } : {}),
+    };
+    if (event.type === "chat.message") return [ref];
     if (typeof reactionId !== "string" || !UUID_RE.test(reactionId)) return [];
-    return [{ messageId, reactionId }];
+    return [{ ...ref, reactionId }];
   });
 }
 
 const extraOf = (event: Record<string, unknown>) => (typeof event.extra === "number" ? event.extra : 0);
 
+function compareSources(a: ChatReference, b: ChatReference) {
+  return (
+    (Date.parse(a.insertedAt ?? "") || 0) - (Date.parse(b.insertedAt ?? "") || 0) ||
+    (a.reactionId ?? a.messageId).localeCompare(b.reactionId ?? b.messageId)
+  );
+}
+
 /** Keeps only source references to the newest events, and a count of older events. */
 export const mergeChatEvents: EventMerge = (current, incoming) => {
-  const all = [...referencesOf(current), ...referencesOf(incoming)];
+  const all = [...referencesOf(current), ...referencesOf(incoming)].sort(compareSources);
   const events = all.slice(-CHAT_LIMITS.eventsPerRun);
   return { type: incoming.type, events, extra: extraOf(current) + extraOf(incoming) + all.length - events.length };
 };
+
+/** Older queued references carry no timestamp. Resolve them before keeping the ten newest. */
+async function dateChatEvents(db: Executor, orgId: string, event: Record<string, unknown>) {
+  const events = await Promise.all(
+    referencesOf(event).map(async (ref) => {
+      if (ref.insertedAt) return ref;
+      const source = ref.reactionId ? await reactionOf(db, orgId, ref) : await getMessage(db, orgId, ref.messageId);
+      return { ...ref, insertedAt: source?.createdAt.toISOString() };
+    }),
+  );
+  return { ...event, events };
+}
 
 /** Whether a message is in a confidential thread (ADR 0190), by its flag or its thread's row. */
 async function publicSource(db: Executor, message: Message) {
@@ -639,7 +659,8 @@ export async function handleChatEvent(db: Database, orgId: string, payload: Reco
   const watchers = await watchersOf(db, orgId, channel.id, ref.reactionId ? "reaction" : "message");
   if (!watchers.length) return 0;
   const reaction = await reactionOf(db, orgId, ref);
-  if ((reaction?.createdAt ?? message.createdAt).getTime() <= Date.now() - CHAT_RECEIPT_MS) return 0;
+  const insertedAt = reaction?.createdAt ?? message.createdAt;
+  if (insertedAt.getTime() <= Date.now() - CHAT_RECEIPT_MS) return 0;
   let fired = 0;
   for (const r of watchers) {
     const filter = chatFilterOf(r.eventFilter);
@@ -647,10 +668,10 @@ export async function handleChatEvent(db: Database, orgId: string, payload: Reco
     if (!(await hears(db, orgId, r.agentId, r.createdByUserId, channel))) continue;
     if (!(await sourceMatches(db, message, reaction, event, filter, r.agentId))) continue;
     const result = await queueEventRun({ db }, r, {
-      event: { type: event, summary: "", ...ref },
+      event: { type: event, summary: "", ...ref, insertedAt: insertedAt.toISOString() },
       dedupeKey: `${event}:${ref.reactionId ?? ref.messageId}`,
       chat: true,
-      merge: mergeChatEvents,
+      merge: async (current, incoming, tx) => mergeChatEvents(await dateChatEvents(tx, orgId, current), incoming),
     });
     if (result.outcome !== "duplicate") fired++;
   }
@@ -677,7 +698,7 @@ export async function readChatRoutineEvent(
   const heard = new Map<string, boolean>();
   const eligible = [];
   const refs = referencesOf(event);
-  for (const ref of refs.reverse()) {
+  for (const ref of refs) {
     const message = await getMessage(db, orgId, ref.messageId);
     const channel = message && channels.find((candidate) => candidate.id === message.channelId);
     if (!message || !channel || !(await publicSource(db, message))) continue;
@@ -685,9 +706,11 @@ export async function readChatRoutineEvent(
     if (!heard.get(channel.id)) continue;
     const reaction = await reactionOf(db, orgId, ref);
     if (!(await sourceMatches(db, message, reaction, r.event, filter, r.agentId))) continue;
-    eligible.push({ message, channel, reaction });
+    const insertedAt = (reaction?.createdAt ?? message.createdAt).toISOString();
+    eligible.push({ message, channel, reaction, ref: { ...ref, insertedAt } });
   }
   if (!eligible.length) return null;
+  eligible.sort((a, b) => compareSources(b.ref, a.ref));
   const events = [];
   for (const { message, channel, reaction } of eligible) {
     const author = await authorName(db, { userId: message.authorUserId, agentId: message.authorAgentId });
@@ -706,7 +729,13 @@ export async function readChatRoutineEvent(
       text: cutText(message.body, CHAT_LIMITS.regexInput),
     });
   }
-  return { type: r.event, events, omitted: extraOf(event) + refs.length - eligible.length };
+  const sourceVersions = eligible.map(({ message, reaction }) => ({
+    messageId: message.id,
+    editedAt: message.editedAt?.toISOString(),
+    bodyDigest: sha256(message.body),
+    reactionId: reaction?.id,
+  }));
+  return { type: r.event, events, sourceVersions, omitted: extraOf(event) + refs.length - eligible.length };
 }
 
 /** A valid envelope even when older events (or part of the newest one's text) don't fit. */
@@ -755,7 +784,7 @@ export async function previewChatTrigger(
   input: { agentId: string; event: ChatEventName; filter: unknown },
 ): Promise<ChatPreview> {
   const filter = normalizeChatFilter(input.filter, input.event);
-  await checkChatSources(db, orgId, { agentId: input.agentId, creatorId: actorId, filter });
+  await checkChatSources(db, orgId, { agentId: input.agentId, creatorId: actorId, channelIds: filter.channelIds });
   const since = new Date(Date.now() - WEEK_MS);
   const live = and(
     eq(messages.orgId, orgId),

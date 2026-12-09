@@ -2,8 +2,8 @@ import type { ChatRoutineFilter, RoutineEvent } from "@agenteschat/client";
 import { useChannels, useChatPreview } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
-  CHAT_AUTHOR_KINDS,
   CHAT_LIMITS,
+  chatAuthorOptions,
   chatPreviewInput,
   chatRegexProblem,
   splitEmojis,
@@ -121,7 +121,7 @@ export function ChatFilterFields({
       <GroupedFooter>{t("routines.chat.channelsHint", { max: CHAT_LIMITS.channels })}</GroupedFooter>
       <GroupedHeader>{t(reaction ? "routines.chat.reactedBy" : "routines.chat.authors")}</GroupedHeader>
       <GroupedList>
-        {CHAT_AUTHOR_KINDS.map((k) => (
+        {chatAuthorOptions(value.authors).map((k) => (
           <GroupedRow
             key={k}
             label={t(`routines.chat.author.${k}`)}

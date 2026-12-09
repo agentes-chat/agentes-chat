@@ -187,6 +187,30 @@ describe("schedule tools: routines", () => {
     expect(unsafe.isError).toBe(true);
   });
 
+  test("unreadable and absent chat names are indistinguishable before people and mentions validation", async () => {
+    f = await setup();
+    const member = await addMember(f.db, f.org.id, "member", "private-member");
+    const channel = await createChannel(f.db, member.id, f.org.id, {
+      name: "restricted-triage",
+      visibility: "private",
+    });
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: channel.id, agentId: f.agent.id });
+    const ctx = await runContext(f);
+    const call = await tools(f, ctx);
+    for (const fields of [{ people: ["missing-person"] }, { mentions: ["missing-mention"] }]) {
+      const create = (name: string) =>
+        call("create_routine", {
+          prompt: "Collect incidents.",
+          trigger: { type: "event", event: "chat.message", channels: [name], ...fields },
+        });
+      const missing = await create("unknown-channel");
+      const hidden = await create(channel.name);
+      expect(hidden).toEqual(missing);
+      expect(missing).toMatchObject({ isError: true });
+      expect((await create("general")).content).not.toEqual(hidden.content);
+    }
+  });
+
   test("create_routine with a webhook trigger: the routine gets an address the agent never sees or writes", async () => {
     f = await setup();
     const ctx = await runContext(f);

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { ptBR } from "@agenteschat/i18n";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -53,7 +54,7 @@ describe("Rotinas: a message in a channel", () => {
     await type(words, "incidente");
     await act(async () => fireEvent.keyDown(words, { key: "Enter" }));
     await type(within(form).getByLabelText("Expressão regular"), "(a+)+");
-    expect(form.textContent).toContain("Uma repetição dentro de outra");
+    expect(form.textContent).toContain(ptBR.routines.chat.regexProblem.unsafe);
     expect(save.hasAttribute("disabled")).toBe(true);
     await type(within(form).getByLabelText("Expressão regular"), "^#\\d+");
     expect(save.hasAttribute("disabled")).toBe(false);

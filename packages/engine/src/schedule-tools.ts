@@ -19,7 +19,7 @@ import { relayedRefusal, relayedRequest } from "./requester";
 import { isRightHand } from "./right-hand";
 import { readLodiPrefs } from "./right-hand-prefs";
 import { ROUTINE_REPORT, routineReportOf } from "./routine-brief";
-import { type ChatTriggerFilter, chatChannelRefusal, isChatEvent } from "./routine-chat";
+import { type ChatTriggerFilter, chatChannelRefusal, checkChatSources, isChatEvent } from "./routine-chat";
 import { HOOK_METHODS, routineHookKeys } from "./routine-hooks";
 import { vaultAction, vaultKeyOf } from "./routine-keys";
 import {
@@ -457,7 +457,12 @@ async function mailboxOf(ctx: ToolContext, raw: string) {
 }
 
 /** A tool's `trigger` (an email filter, a webhook or an event) as the routine's trigger. */
-async function triggerOf(ctx: ToolContext, raw: Record<string, unknown>): Promise<RoutineTriggerInput> {
+async function triggerOf(
+  ctx: ToolContext,
+  raw: Record<string, unknown>,
+  requester: string,
+  agentId: string,
+): Promise<RoutineTriggerInput> {
   if (raw.type === "webhook") {
     const methods = Array.isArray(raw.methods) ? raw.methods.filter((m): m is string => typeof m === "string") : [];
     return {
@@ -481,7 +486,7 @@ async function triggerOf(ctx: ToolContext, raw: Record<string, unknown>): Promis
   }
   const event = str(raw.event) as RoutineEvent;
   if (!TOOL_EVENTS.includes(event)) throw new Error(`Say which event (event): one of ${TOOL_EVENTS.join(", ")}.`);
-  if (isChatEvent(event)) return { type: "event", event, chat: await chatOf(ctx, raw) };
+  if (isChatEvent(event)) return { type: "event", event, chat: await chatOf(ctx, raw, requester, agentId) };
   return { type: "event", event };
 }
 
@@ -504,22 +509,38 @@ function chatWhenText(event: RoutineEvent, f: ChatTriggerFilter) {
  * A tool's in-chat filters (ADR 0284) as the trigger's: channels by name, people and mentions by @handle (a person's,
  * an agent's or a role's), the rest as written. The routine checks the channels and the limits when it is saved.
  */
-async function chatOf(ctx: ToolContext, raw: Record<string, unknown>): Promise<Partial<ChatTriggerFilter>> {
+async function chatOf(
+  ctx: ToolContext,
+  raw: Record<string, unknown>,
+  requester: string,
+  agentId: string,
+): Promise<Partial<ChatTriggerFilter>> {
   const names = stringsOf(raw.channels);
   if (names.length === 0) throw new Error("Say which channels to listen to (channels): their names, as #name.");
+  const { channels, channelMembers } = schema;
   const found = await ctx.db
-    .select({ id: schema.channels.id, name: schema.channels.name })
-    .from(schema.channels)
+    .select({ id: channels.id, name: channels.name })
+    .from(channels)
     .where(
       and(
-        eq(schema.channels.orgId, ctx.orgId),
-        eq(schema.channels.kind, "channel"),
-        isNull(schema.channels.archivedAt),
+        eq(channels.orgId, ctx.orgId),
+        eq(channels.kind, "channel"),
+        isNull(channels.archivedAt),
+        isNull(channels.deletedAt),
         or(...names.map((n) => channelNameIs(n))),
+        sql`exists (select 1 from ${channelMembers} a where a.org_id = ${channels.orgId}
+          and a.channel_id = ${channels.id} and a.agent_id = ${agentId}::uuid)`,
+        sql`(${channels.visibility} <> 'private' or exists (
+          select 1 from ${channelMembers} u where u.org_id = ${channels.orgId}
+            and u.channel_id = ${channels.id} and u.user_id = ${requester}
+        ))`,
       ),
     );
-  const missing = names.filter((n) => !found.some((c) => c.name.toLowerCase() === typedChannelName(n).toLowerCase()));
-  if (missing.length > 0) throw chatChannelRefusal();
+  if (names.some((n) => !found.some((c) => c.name.toLowerCase() === typedChannelName(n).toLowerCase())))
+    throw chatChannelRefusal();
+  const channelIds = found.map((c) => c.id);
+  await checkChatSources(ctx.db, ctx.orgId, { agentId, creatorId: requester, channelIds });
+
   const handles = (v: unknown) => stringsOf(v).map((h) => h.replace(/^@/, "").toLowerCase());
   const people = handles(raw.people);
   const mentions = handles(raw.mentions);
@@ -565,7 +586,7 @@ async function chatOf(ctx: ToolContext, raw: Record<string, unknown>): Promise<P
     else throw new Error(`Nobody, no agent and no role is @${h} here.`);
   }
   return {
-    channelIds: found.map((c) => c.id),
+    channelIds,
     ...(typeof raw.authors === "string" ? { authors: raw.authors as ChatTriggerFilter["authors"] } : {}),
     people: people.map((h) => personOf(h) as string),
     contains: stringsOf(raw.contains),
@@ -666,7 +687,7 @@ const TRIGGER_SCHEMA = {
     },
     group_by: { type: "string", maxLength: 200 },
     channels: { type: "array", items: { type: "string", maxLength: 100 }, minItems: 1, maxItems: 20 },
-    authors: { type: "string", enum: ["person", "agent", "app", "any"] },
+    authors: { type: "string", enum: ["person", "agent", "any"] },
     people: { type: "array", items: { type: "string", maxLength: 100 }, maxItems: 20 },
     contains: { type: "array", items: { type: "string", maxLength: 100 }, maxItems: 20 },
     starts_with: { type: "string", maxLength: 100 },
@@ -870,13 +891,13 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
               isError: true,
             };
           }
+          const performer = await performerOf(ctx, input.agent);
+          if ("content" in performer) return performer;
           const trigger: RoutineTriggerInput = rawTrigger
-            ? await triggerOf(ctx, rawTrigger)
+            ? await triggerOf(ctx, rawTrigger, requester, performer.id)
             : { type: "schedule", phrase: str(input.schedule) };
           const never = await neverFires(ctx, trigger, "Not created");
           if (never) return never;
-          const performer = await performerOf(ctx, input.agent);
-          if ("content" in performer) return performer;
           const channel = str(input.channel).trim() ? await channelTarget(ctx, requester, str(input.channel)) : null;
           const conv =
             channel && channel.target.channelId !== ctx.channelId
@@ -1079,7 +1100,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
             return { content: "Give either `schedule` or `trigger`, not both.", isError: true };
           }
           const trigger: RoutineTriggerInput | undefined = rawTrigger
-            ? await triggerOf(ctx, rawTrigger)
+            ? await triggerOf(ctx, rawTrigger, requester, str(input.agent).trim() ? performer.id : own.row.agentId)
             : str(input.schedule)
               ? { type: "schedule", phrase: str(input.schedule) }
               : undefined;

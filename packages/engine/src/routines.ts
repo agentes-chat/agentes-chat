@@ -2886,7 +2886,12 @@ export async function takeOverRoutine(
       throw new ConflictError("The routine changed. Reload and try again.", "action.changed_since");
     }
     const chat = chatTriggerOf(latest);
-    if (chat) await checkChatSources(tx, orgId, { agentId: latest.agentId, creatorId: actorId, filter: chat.filter });
+    if (chat)
+      await checkChatSources(tx, orgId, {
+        agentId: latest.agentId,
+        creatorId: actorId,
+        channelIds: chat.filter.channelIds,
+      });
     const [updated] = await tx
       .update(routines)
       .set({ createdByUserId: actorId, pausedReason: null, updatedAt: new Date() })

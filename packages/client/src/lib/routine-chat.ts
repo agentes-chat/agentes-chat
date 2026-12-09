@@ -11,7 +11,11 @@ export { CHAT_LIMITS, type RegexRefusal, regexRefusal };
 export const CHAT_EVENTS: readonly RoutineEvent[] = ["chat.message", "chat.reaction"];
 export const isChatEvent = (event: RoutineEvent) => CHAT_EVENTS.includes(event);
 
-export const CHAT_AUTHOR_KINDS: readonly ChatAuthorKind[] = ["person", "agent", "app", "any"];
+export const CHAT_AUTHOR_KINDS: readonly ChatAuthorKind[] = ["person", "agent", "any"];
+
+/** Keep a legacy app-only setting visible until its editor chooses an eligible author. */
+export const chatAuthorOptions = (current: ChatAuthorKind) =>
+  current === "app" ? [...CHAT_AUTHOR_KINDS, current] : CHAT_AUTHOR_KINDS;
 
 export const DEFAULT_CHAT_FILTER: ChatRoutineFilter = {
   channelIds: [],

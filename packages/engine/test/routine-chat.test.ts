@@ -127,8 +127,8 @@ describe("chatMatches", () => {
     expect(chatMatches("chat.message", filter({ authors: "agent" }), OWN, person())).toBe(false);
     const app = person({ authorType: "app", userId: null });
     expect(chatMatches("chat.message", filter(), OWN, app)).toBe(false);
-    expect(chatMatches("chat.message", filter({ authors: "app" }), OWN, app)).toBe(true);
-    expect(chatMatches("chat.message", filter({ authors: "any" }), OWN, app)).toBe(true);
+    expect(chatMatches("chat.message", filter({ authors: "app" }), OWN, app)).toBe(false);
+    expect(chatMatches("chat.message", filter({ authors: "any" }), OWN, app)).toBe(false);
   });
   test("particular people", () => {
     expect(chatMatches("chat.message", filter({ people: ["u2"] }), OWN, person())).toBe(false);
@@ -689,4 +689,26 @@ test("preview and live matching use the same Unicode case folding", async () => 
     }),
   ).toMatchObject({ count: 1 });
   expect(await drain()).toBe(1);
+});
+
+test("delayed jobs cannot push newer sources out of a full burst", async () => {
+  f = await setup();
+  const routine = await chatRoutine("chat.message", {});
+  const since = Date.now() - 60_000;
+  const messages = [];
+  for (let i = 0; i <= CHAT_LIMITS.eventsPerRun; i++) {
+    const posted = await say(`source ${i}`, { person: f.owner.id });
+    await f.db
+      .update(schema.messages)
+      .set({ createdAt: new Date(since + i) })
+      .where(eq(schema.messages.id, posted.id));
+    messages.push(posted);
+  }
+  const [oldest, ...newer] = messages;
+  if (!oldest) throw new Error("no oldest event");
+  for (const message of [...newer, oldest]) {
+    expect(await handleChatEvent(f.db, f.org.id, { kind: "message", messageId: message.id })).toBe(1);
+  }
+  const [run] = await runsOf(routine.id);
+  expect(run?.event?.events).toMatchObject(messages.slice(1).map(({ id }) => ({ messageId: id })));
 });

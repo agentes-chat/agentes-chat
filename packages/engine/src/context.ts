@@ -490,6 +490,7 @@ export interface ContextBlock extends SystemBlock {
   refresh?: boolean;
   /** Chat source content is rebuilt from references and never saved with the transcript. */
   chatEvent?: true;
+  chatSourceFingerprint?: string;
 }
 
 export const isConversationBlock = (block: SystemBlock) => (block as ContextBlock).conversation === true;
@@ -1944,7 +1945,14 @@ export async function chatSourceBlock(
     agentId: run.agentId,
   });
   if (!data) throw new ChatSourcesUnavailable("The chat sources are no longer available");
-  return { conversation: true, refresh: true, chatEvent: true, text: chatRoutineEventText(data) };
+  const text = chatRoutineEventText(data);
+  return {
+    conversation: true,
+    refresh: true,
+    chatEvent: true,
+    text,
+    chatSourceFingerprint: sha256(JSON.stringify([data.sourceVersions, text])),
+  };
 }
 
 async function routineContext(

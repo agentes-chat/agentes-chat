@@ -2,8 +2,8 @@ import type { ChatAuthorKind, ChatRoutineFilter, RoutineEvent } from "@agentesch
 import { useChannels, useChatPreview } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
-  CHAT_AUTHOR_KINDS,
   CHAT_LIMITS,
+  chatAuthorOptions,
   chatPreviewInput,
   chatRegexProblem,
   splitEmojis,
@@ -86,7 +86,7 @@ export function ChatRoutineFilters({
         <Select
           value={value.authors}
           onValueChange={(v) => set({ authors: v as ChatAuthorKind })}
-          options={CHAT_AUTHOR_KINDS.map((k) => ({ value: k, label: t(`routines.chat.author.${k}`) }))}
+          options={chatAuthorOptions(value.authors).map((k) => ({ value: k, label: t(`routines.chat.author.${k}`) }))}
         />
       </Field>
       <PeoplePicker

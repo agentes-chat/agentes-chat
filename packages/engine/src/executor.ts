@@ -707,6 +707,8 @@ export interface Transcript {
   notPickedUp?: string[];
   /** What its conversation said of the tools and lines here (`sessionPartsKey`): the next run in its session compares. */
   sessionParts?: string;
+  /** Digest of the chat sources given to the run before its first turn. */
+  chatSourceFingerprint?: string;
   /** "Automático": the model tier and effort chosen for this run; a resume thinks with the same. */
   autoModel?: AutoModelRecord;
   /** Assistant text before this index was already posted to the chat (or was history, or a reply held unposted). */
@@ -2892,6 +2894,12 @@ async function executeRunInner(
     if (brief) {
       try {
         const chat = await chatSourceBlock(db, run, brief);
+        // A CLI session and the model's previous turns can still hold an older version of these sources.
+        if (
+          chat?.chatSourceFingerprint !== transcript.chatSourceFingerprint ||
+          (chat && !transcript.chatSourceFingerprint)
+        )
+          return skipChatRun();
         if (chat) transcript.system.push(chat);
       } catch (error) {
         if (error instanceof ChatSourcesUnavailable) return skipChatRun();
@@ -3186,9 +3194,11 @@ async function executeRunInner(
       // (ADR 0099 addendum). Absent otherwise, so no other session's key changes.
       ["personal", personal, true],
     ];
+    const chatSourceFingerprint = system.find((block) => block.chatEvent)?.chatSourceFingerprint;
     transcript = {
       // What doesn't change during the run first (prompt cache), the per-turn blocks last.
       system: stableFirst(system),
+      ...(chatSourceFingerprint ? { chatSourceFingerprint } : {}),
       messages: context.messages,
       notesAt: context.messages.length - 1,
       ...(toolChoice ? { toolGroups: toolChoice.groups } : every ? { toolGroups: [EVERY_TOOL] } : {}),
@@ -3203,9 +3213,9 @@ async function executeRunInner(
       postedCount: 0,
     };
     const t0 = transcript;
-    if (serverNotes) {
-      // On the row before any model call, written here so a failed write stops the run: a tool's check by run id
-      // (`runReadOutsideById`) reads it there. What was queued before lands first, so it can't overwrite it.
+    if (serverNotes || chatSourceFingerprint) {
+      // Persist before the first turn: both the tool check and a resumed chat run rely on these values.
+      // What was queued before lands first, so it can't overwrite them.
       await deferred;
       await saveTranscript(db, t0);
     } else later(() => saveTranscript(db, t0));
