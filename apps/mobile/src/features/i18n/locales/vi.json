@@ -99,6 +99,10 @@
     "search": "Tìm kiếm",
     "withCount": "{{label}}, {{count}}"
   },
+  "dock": {
+    "goTo": "Đi tới",
+    "goToWaiting": "{{label}}, {{waiting}}"
+  },
   "home": {
     "greeting": {
       "morning": "Chào buổi sáng, {{name}}",
@@ -137,7 +141,23 @@
       "request": "Yêu cầu",
       "why": "Lý do",
       "service": "Dịch vụ",
-      "nextTime": "Lần sau"
+      "nextTime": "Lần sau",
+      "asks": "{{name}} yêu cầu phê duyệt của bạn",
+      "asksOther": "{{name}} yêu cầu phê duyệt",
+      "asked": "{{name}} đã yêu cầu phê duyệt của bạn",
+      "askedOther": "{{name}} đã yêu cầu phê duyệt",
+      "wholeEmail": "Xem toàn bộ email",
+      "emailTitle": "Email",
+      "whenAsks": "Khi {{name}} hỏi",
+      "nextOnes": "Áp dụng cho các yêu cầu tiếp theo.",
+      "nextOnesLikeWorkspace": "Giống như không gian làm việc. Áp dụng cho các yêu cầu tiếp theo."
+    },
+    "fromMailbox": "từ {{from}}",
+    "details": {
+      "does": "{{name}} sẽ làm gì",
+      "exact": "Chỉ lần này thôi và với các giá trị này. Lệnh gọi chính xác: `{{call}}`",
+      "from": "Nguồn",
+      "asked": "Thời gian yêu cầu"
     },
     "whyPlaceholderF": "Lý do? Không bắt buộc, nhưng {{name}} học từ đó",
     "whyPlaceholderM": "Lý do? Không bắt buộc, nhưng {{name}} học từ đó",
@@ -176,14 +196,7 @@
       "expired": "Đã hết hạn mà không có câu trả lời.",
       "canceled": "Agent đã hủy yêu cầu.",
       "scheduled": "Đã phê duyệt. Hành động tự chạy {{when}}."
-    },
-    "details": {
-      "exact": "Chỉ lần này thôi và với các giá trị này. Lệnh gọi chính xác: `{{call}}`",
-      "asked": "Thời gian yêu cầu",
-      "from": "Nguồn",
-      "does": "{{name}} sẽ làm gì"
-    },
-    "fromMailbox": "từ {{from}}"
+    }
   },
   "chats": {
     "title": "Trò chuyện",
@@ -278,7 +291,7 @@
   },
   "new": {
     "title": "Mới",
-    "chat": "Trò chuyện với…",
+    "chat": "Trò chuyện với",
     "name": "Tên",
     "channelFine": "Cho một nhóm hoặc một chủ đề.",
     "channelPersonal": "Cuộc trò chuyện nhóm",
@@ -421,6 +434,11 @@
       "answeredByYou": "Bạn đã trả lời: {{answer}}",
       "taken": "Câu hỏi này đã được trả lời hoặc đã đóng.",
       "closed": "Đã đóng mà không có câu trả lời."
+    },
+    "location": {
+      "denied": "Vị trí không được cho phép. Chạm Chia sẻ để cho phép.",
+      "blocked": "Quyền truy cập vị trí đang tắt. Hãy bật nó trong Cài đặt.",
+      "off": "Vị trí đang tắt trên thiết bị này. Hãy bật để chia sẻ."
     },
     "approvalPreview": "Yêu cầu phê duyệt",
     "reactionLabel": "{{emoji}} {{count}}",
@@ -586,7 +604,7 @@
       "tonight": "Tối nay",
       "tomorrowMorning": "Sáng mai"
     },
-    "custom": "Chọn thời gian…",
+    "custom": "Chọn thời gian",
     "tomorrow": "Ngày mai",
     "todayAt": "Hôm nay, {{time}}",
     "tomorrowAt": "Ngày mai, {{time}}",
@@ -806,11 +824,6 @@
     "keepEditing": "Tiếp tục chỉnh sửa"
   },
   "newAgent": {
-    "identityQuestion": "Agent là ai?",
-    "identityLead": "Tên của nó, cách gọi nó trong cuộc trò chuyện và gương mặt của nó.",
-    "handleMention": "Nhắc đến @{{handle}} để gọi nó.",
-    "handleFromName": "Trong cuộc trò chuyện: @{{handle}}. Tên gọi này lấy từ tên của nó. Bạn có thể thay đổi.",
-    "handleFromNameEmpty": "Tên @ của nó trong cuộc trò chuyện lấy từ tên của nó.",
     "planHint": "Hoặc kết nối gói AI của bạn để {{name}} suy nghĩ bằng gói đó, không tốn khóa API.",
     "partly": "Agent đã được tạo, nhưng một phần của vai trò chưa được áp dụng. Hãy chỉnh lại trong hồ sơ của nó.",
     "import": {
@@ -952,8 +965,9 @@
     "title": "Tìm kiếm",
     "short": "Tìm kiếm",
     "recent": "Gần đây",
-    "placeholder": "Tìm kiếm cuộc trò chuyện, agent, tin nhắn",
+    "placeholder": "Tìm kiếm mọi người, agent, tin nhắn",
     "actions": "Hành động",
+    "people": "Mọi người",
     "agents": "Các agent",
     "conversations": "Các cuộc trò chuyện",
     "messages": "Tin nhắn",
@@ -1005,6 +1019,7 @@
       "notifications": "cảnh báo, thông báo đẩy, huy hiệu",
       "approvals": "phê duyệt, ủy quyền",
       "start": "mở, trang chủ, màn hình đầu tiên",
+      "homeLayout": "trang chủ, các mục, ẩn, thứ tự, widget, mục yêu thích",
       "activity": "công cụ, agent đã làm gì",
       "chatLook": "bong bóng, tin nhắn, cuộc trò chuyện",
       "wallpaper": "hình nền, ảnh",
@@ -1031,6 +1046,21 @@
       "import": "xuất, nhập, di chuyển",
       "audit": "nhật ký, lịch sử"
     }
+  },
+  "homeLayout": {
+    "title": "Tùy chỉnh mục Trò chuyện",
+    "top": "Ở trên cùng",
+    "field": "Trường của {{name}}",
+    "fieldHint": "Để trò chuyện với {{name}} dưới tiêu đề",
+    "parts": "Những gì hiển thị",
+    "widgetsHint": "Các widget của agent của bạn",
+    "always": "Luôn luôn",
+    "hint": "Giữ tay cầm và kéo để thay đổi thứ tự. Danh sách cuộc trò chuyện luôn hiển thị. Áp dụng cho điện thoại này.",
+    "reset": "Trở về mặc định",
+    "move": "Di chuyển {{name}}",
+    "hide": "Ẩn khỏi mục Trò chuyện",
+    "hidden": "{{name}} không còn trong mục Trò chuyện",
+    "options": "Tùy chọn của {{name}}"
   },
   "me": {
     "title": "Bạn",
@@ -1124,6 +1154,13 @@
     "accountNoWorkspace": "Chưa có không gian làm việc",
     "teamServerLeadShort": "Cái bạn mở trong trình duyệt.",
     "teamServerQuestion": "Địa chỉ của máy chủ là gì?",
+    "computerSignIn": {
+      "title": "Đăng nhập trên máy tính",
+      "stepOpen": "Trên máy tính, mở {{server}}.",
+      "stepCode": "Chọn {{ask}} trên trang đăng nhập của nó và nhập mã này.",
+      "stepLink": "Hãy tự gửi liên kết này cho mình và mở nó trên máy tính.",
+      "share": "Chia sẻ liên kết"
+    },
     "account": {
       "title": "Tài khoản",
       "save": "OK",
@@ -1157,13 +1194,6 @@
       "suggested": "Được gợi ý",
       "all": "Tất cả",
       "none": "Không có múi giờ nào tên đó"
-    },
-    "computerSignIn": {
-      "stepLink": "Hãy tự gửi liên kết này cho mình và mở nó trên máy tính.",
-      "share": "Chia sẻ liên kết",
-      "stepOpen": "Trên máy tính, mở {{server}}.",
-      "stepCode": "Chọn {{ask}} trên trang đăng nhập của nó và nhập mã này.",
-      "title": "Đăng nhập trên máy tính"
     }
   },
   "delete": {
@@ -1226,7 +1256,11 @@
       "unmute": "Bật tiếng",
       "fullscreen": "Toàn màn hình",
       "open": "Mở",
-      "cantPlay": "Video này không phát được trên điện thoại này."
+      "cantPlay": "Video này không phát được trên điện thoại này.",
+      "at": "{{time}} trên {{length}}",
+      "playing": "Đang phát",
+      "paused": "Đã tạm dừng",
+      "ended": "Đã kết thúc"
     },
     "talk": {
       "hint": {
@@ -1259,7 +1293,7 @@
       "canceled": "Đã hủy"
     },
     "columnEmpty": "Hiện chưa có gì ở đây.",
-    "commentHere": "Bình luận…",
+    "commentHere": "Bình luận",
     "state": {
       "running": "Đang làm việc",
       "waiting": "Đang chờ bạn",
@@ -1426,7 +1460,7 @@
     "create": "Tạo",
     "when": {
       "custom": "Theo cách của bạn",
-      "write": "Viết theo cách của bạn…",
+      "write": "Viết theo cách của bạn",
       "day": "Ngày",
       "monthDay": "Ngày {{day}}",
       "lastDay": "Ngày cuối cùng"
@@ -2146,8 +2180,8 @@
       "open": "Mở kết nối",
       "category": "Danh mục",
       "tools": "Công cụ",
-      "toolsAsk_other": "{{count}} yêu cầu phê duyệt",
-      "toolsAskNone": "không có công cụ nào yêu cầu phê duyệt",
+      "toolsAsk_other": "{{count}} cần phê duyệt",
+      "toolsAskNone": "không có cái nào cần phê duyệt",
       "toolsLater": "sau khi kết nối",
       "who": "Ai kết nối",
       "whoAdmins": "Quản trị viên của {{org}}",
@@ -2299,8 +2333,8 @@
     "stepOf": "{{step}} trên {{total}}"
   },
   "crash": {
-    "retry": "Thử lại",
-    "text": "Thử lại để tiếp tục."
+    "text": "Thử lại để tiếp tục.",
+    "retry": "Thử lại"
   },
   "notFound": {
     "title": "Chúng tôi không tìm thấy nội dung đó",
@@ -2336,7 +2370,35 @@
     },
     "machine": {
       "toolsHow": "Chạm vào một công cụ đang bật để tắt. Để bật lại: trên chính máy tính, hoặc tại đây bởi người đã kết nối máy.",
-      "toolsHowOwner": "Chạm vào một công cụ để bật hoặc tắt."
+      "toolsHowOwner": "Chạm vào một công cụ để bật hoặc tắt.",
+      "agents": "Các agent",
+      "seeScreen": "Xem màn hình",
+      "specs": "{{cpus}} CPU · {{memoryGb}} GB · {{diskGb}} GB đĩa",
+      "folders": "Thư mục",
+      "toolsOn_other": "{{count}} đang bật",
+      "toolsNone": "Không có cái nào bật",
+      "proxyOn": "Bật",
+      "proxyWorkspace": "Của không gian làm việc",
+      "proxyNone": "Không có",
+      "proxyNow": "Hiện tại",
+      "proxyNoneLabel": "Không có proxy",
+      "proxyWorks": "Hoạt động",
+      "proxyFailed": "Không hoạt động",
+      "proxyTesting": "Đang kiểm tra…",
+      "proxyRemove": "Gỡ proxy",
+      "tasksRoom": "{{running}} đang chạy · còn chỗ cho {{more}} nữa",
+      "tasksFull": "{{running}} đang chạy · hiện đã đầy",
+      "helpTeam": "Hỗ trợ nhóm",
+      "helpOffWorkspace": "Tắt cho không gian làm việc",
+      "lendInternet": "Cho mượn internet của nó",
+      "lendOnly": "Chỉ dùng internet này",
+      "wifiNear": "Trên cùng Wi-Fi",
+      "pauseOutdated": "Cập nhật ứng dụng của nó để tạm dừng nó",
+      "browserAny": "Mọi trang web",
+      "browserOnly": "Chỉ {{sites}}",
+      "browserHelping": "Một người đang điều khiển",
+      "version": "Phiên bản",
+      "disk": "Đĩa"
     },
     "import": {
       "preparing": "Đang chuẩn bị tệp…",
@@ -2755,6 +2817,28 @@
       "titlePlaceholder": "Một tên ngắn cho widget",
       "titleSaved": "Đã lưu tiêu đề"
     },
+    "example": {
+      "stats1": "Khách truy cập",
+      "stats2": "Lượt xem",
+      "stats3": "Phiên",
+      "rank1": "Trực tiếp",
+      "rank2": "Tìm kiếm",
+      "rank3": "Mạng xã hội",
+      "rank4": "Email",
+      "rank5": "Quảng cáo",
+      "status1": "Trang web",
+      "status2": "Đăng nhập",
+      "status3": "Thanh toán",
+      "statusSlow": "đã chậm 10 phút",
+      "funnel1": "Đã truy cập",
+      "funnel2": "Đã đăng ký",
+      "funnel3": "Đã dùng thử",
+      "funnel4": "Đã thanh toán",
+      "share1": "Nhóm",
+      "share2": "Cá nhân",
+      "share3": "Công ty",
+      "share4": "Miễn phí"
+    },
     "formatAuto": "{{name}} chọn cái tốt nhất",
     "newWidget": {
       "realData": "Dữ liệu thật",
@@ -2780,28 +2864,6 @@
         "failed": "Chưa cập nhật",
         "proposal": "Bảng điều khiển"
       }
-    },
-    "example": {
-      "stats1": "Khách truy cập",
-      "stats2": "Lượt xem",
-      "stats3": "Phiên",
-      "rank1": "Trực tiếp",
-      "rank2": "Tìm kiếm",
-      "rank3": "Mạng xã hội",
-      "rank4": "Email",
-      "rank5": "Quảng cáo",
-      "status1": "Trang web",
-      "status2": "Đăng nhập",
-      "status3": "Thanh toán",
-      "statusSlow": "đã chậm 10 phút",
-      "funnel1": "Đã truy cập",
-      "funnel2": "Đã đăng ký",
-      "funnel3": "Đã dùng thử",
-      "funnel4": "Đã thanh toán",
-      "share1": "Nhóm",
-      "share2": "Cá nhân",
-      "share3": "Công ty",
-      "share4": "Miễn phí"
     }
   },
   "empty": {
@@ -3174,6 +3236,7 @@
     "keyFallbackHint": "Sau tài khoản cuối cùng, các agent tiếp tục với khóa API của không gian làm việc, loại trả tiền theo lượt dùng. Các nhiệm vụ không bao giờ chuyển sang khóa.",
     "keyFallbackLocked": "Chỉ quản trị viên mới thay đổi được mục này.",
     "limits": "Giới hạn",
+    "usage": "Mức sử dụng theo agent",
     "permissions": "Quyền",
     "manage": "Quản lý",
     "manageSub": "Đổi tên, đăng nhập lại, gỡ bỏ",
@@ -3189,8 +3252,8 @@
       "ownerOf": "Chỉ {{name}}",
       "admins": "Bạn và các quản trị viên",
       "adminsOf": "{{name}} và các quản trị viên",
-      "roles": "Vai trò…",
-      "people": "Mọi người…",
+      "roles": "Vai trò",
+      "people": "Mọi người",
       "everyone": "Mọi người",
       "agentOwner": "Chỉ chủ sở hữu của agent",
       "rolesCount_other": "{{count}} vai trò",
@@ -3221,9 +3284,5 @@
     "codeText": "Gửi tin nhắn mở ở đó, rồi quay lại đây.",
     "openFailed": "Không mở được {{surface}} trên điện thoại này. Hãy gửi mã bên dưới cho nó thay vào đó.",
     "orType": "Hoặc gửi mã này đến đó"
-  },
-  "dock": {
-    "goTo": "Đi tới",
-    "goToWaiting": "{{label}}, {{waiting}}"
   }
 }

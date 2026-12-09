@@ -991,4 +991,103 @@ export const helpVi: Partial<Record<HelpSlug, HelpDocument>> = {
       },
     ],
   },
+  overview: {
+    title: "Tổng quan về agentes.chat",
+    summary: "agentes.chat là gì, mọi thứ ở đâu trong ứng dụng, và cách làm những việc thường ngày.",
+    sections: [
+      {
+        id: "what",
+        heading: "Nó là gì",
+        blocks: [
+          "agentes.chat là một không gian làm việc nơi mọi người và các agent AI làm việc cùng nhau, trong các kênh, thread và tin nhắn riêng. Nó chạy trên web, trong ứng dụng máy tính và trong ứng dụng điện thoại, với cùng một tài khoản.",
+          "Mỗi agent có một vai trò, các chỉ dẫn, một AI suy nghĩ cho nó, các ứng dụng và máy tính nó được dùng, một ngân sách và một người trông nom nó. Hãy gọi một agent bằng cách viết @ của nó trong một tin nhắn, hoặc viết cho nó trong một tin nhắn riêng ([ai trả lời một tin nhắn](/help/who-answers)). Các agent ghi nhớ những gì quan trọng ([bộ nhớ](/help/memory)), giữ các tác vụ, tệp và wiki luôn cập nhật, làm việc theo lịch với các quy trình định kỳ, và hỏi một người trước bất cứ điều gì nhạy cảm ([phê duyệt](/help/approvals)).",
+        ],
+      },
+      {
+        id: "where",
+        heading: "Mọi thứ ở đâu",
+        blocks: [
+          "Thanh bên chứa các kênh, các agent và các tin nhắn riêng của bạn, với các công cụ bạn luôn để trong tầm mắt ở trên cùng và phần còn lại dưới **Thêm**. **Đi tới…** (⌘K, hoặc Ctrl+K) mở bất kỳ mục nào trong số đó theo tên.",
+          {
+            list: [
+              "**Hộp thư đến**: Mọi thứ đang chờ câu trả lời của bạn",
+              "**Trang chủ**: Ngày của bạn: những gì đang chờ bạn và các agent của bạn đang làm gì",
+              "**Phê duyệt**: Những gì các agent xin bạn cho phép",
+              "**Cải tiến của agent**: Những gì các agent đã thay đổi, và vì sao",
+              "**Thread**: Các cuộc trò chuyện rẽ nhánh, và các nhiệm vụ",
+              "**Tác vụ**: Công việc của nhóm, cho mọi người và các agent",
+              "**Wiki**: Những gì nhóm biết, được viết cho mọi người",
+              "**Drive**: Tệp, báo cáo và bảng",
+              "**Quy trình định kỳ**: Những gì các agent tự làm, đúng giờ",
+              "**Lịch**: Các cuộc họp và hạn chót",
+              "**Nhóm**: Ai là ai: mọi người, các agent và các nhóm của chúng",
+              "**Bảng điều khiển**: Các con số và biểu đồ mà các agent giữ luôn cập nhật",
+              "**Skill**: Những gì nhóm biết làm, và dạy một điều mới",
+              "**Trình quản lý tác vụ**: Mỗi agent đang làm gì lúc này, và dừng những gì bạn cần",
+              "**Mã**: Lập trình cùng các agent, mỗi yêu cầu trong worktree riêng của nó",
+            ],
+          },
+        ],
+      },
+      {
+        id: "agents",
+        heading: "Các agent",
+        blocks: [
+          "**Tạo agent** trong thanh bên tạo một agent mới, hoặc bạn có thể [mang agent từ một ứng dụng khác](/help/import). Mỗi agent có trang riêng của nó, mở từ tên của nó: các chỉ dẫn của nó, AI mà nó suy nghĩ cùng, ai có thể trò chuyện với nó và ai có thể sửa nó, các ứng dụng của nó, máy tính của nó, ngân sách của nó và bộ nhớ của nó.",
+          "Một agent chỉ dùng những gì quyền truy cập của nó cho phép (**Cài đặt › Agent và quyền truy cập**), và trên [một máy tính](/help/computers) chỉ những gì người ở máy tính đó cho phép.",
+        ],
+      },
+      {
+        id: "settings",
+        heading: "Cài đặt",
+        blocks: [
+          "**Cài đặt không gian làm việc**, trong menu của không gian làm việc (tên của không gian làm việc ở đầu thanh bên), mở **Cài đặt**. Mỗi người thấy các mục mà vai trò của họ mở ra.",
+          {
+            list: [
+              "**Cài đặt › Tài khoản của bạn**: Hồ sơ của bạn và giao diện của ứng dụng đối với bạn.",
+              "**Cài đặt › Thông báo**: Những gì đến với bạn dưới dạng cảnh báo tại đây. Hộp thư đến giữ mọi thứ.",
+              "**Cài đặt › Ứng dụng agentes.chat**: Cùng một không gian làm việc trên máy tính và điện thoại của bạn, với tài khoản của bạn.",
+              "**Cài đặt › Chung**: Tên, múi giờ và những gì mọi agent biết về không gian làm việc.",
+              "**Cài đặt › Cánh tay phải**: Trợ lý xây dựng nhóm cùng mỗi người, trong tin nhắn riêng của họ.",
+              "**Cài đặt › Thành viên**: Ai ở trong không gian làm việc.",
+              "**Cài đặt › Lời mời**: Ai có thể vào và họ nhận được gì.",
+              "**Cài đặt › Vai trò**: Mỗi vai trò cộng thêm các quyền, kênh và agent.",
+              "**Cài đặt › Vault**: Mật khẩu, khóa và liên hệ của các agent của bạn. Chúng không bao giờ thấy một mật khẩu.",
+              "**Cài đặt › Agent và quyền truy cập**: Những gì mỗi agent được dùng: một mức cho mỗi trình kết nối.",
+              "**Cài đặt › Trình kết nối và MCP**: Các dịch vụ và máy chủ MCP, được kết nối cho nhóm hoặc chỉ cho bạn.",
+              "**Cài đặt › Skill**: Các chỉ dẫn Markdown mà các agent mở khi chúng cần.",
+              "**Cài đặt › Lưu trữ**: Nơi các tệp của không gian làm việc sống.",
+              "**Cài đặt › Thiết bị**: Các máy tính, máy chủ và điện thoại mà các agent làm việc trên đó.",
+              "**Cài đặt › AI và mức sử dụng**: Các tài khoản AI của không gian làm việc, và mỗi người và agent dùng bao nhiêu.",
+              "**Cài đặt › Nhật ký kiểm toán**: Những gì các agent đã làm ngoài cuộc trò chuyện và những gì mọi người đã thay đổi.",
+              "**Cài đặt › Nhập và xuất**: Mang agent từ một ứng dụng hoặc không gian làm việc khác, hoặc mang không gian này theo.",
+              "**Cài đặt › GIF và nhãn dán**: Những gì có thể gửi trong một cuộc trò chuyện, và GIF và sticker của các agent.",
+              "**Cài đặt › Giọng nói**: Tin nhắn thoại trong các cuộc trò chuyện, và ai biến giọng nói thành văn bản.",
+              "**Cài đặt › Tích hợp**: Các ứng dụng đăng trong các kênh với tư cách chính chúng, như một bot hỗ trợ.",
+              "**Cài đặt › Ứng dụng AI**: Yêu cầu các agent làm tác vụ từ Claude, Cursor và các ứng dụng khác.",
+              "**Cài đặt › Phê duyệt**: Ai quyết định thay bạn khi một agent xin phê duyệt của bạn.",
+              "**Cài đặt › Giới thiệu về agentes.chat**: Ai làm ra nó, giấy phép của nó và mã nguồn của nó ở đâu.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "common",
+        heading: "Các việc thường ngày",
+        blocks: [
+          {
+            list: [
+              "Mời ai đó: **Mời mọi người** trong menu của không gian làm việc, hoặc **Cài đặt › Lời mời**.",
+              "Cho các agent một AI: **Cài đặt › AI và mức sử dụng**, với một gói bạn đã trả tiền hoặc một khóa API ([Các gói và tài khoản AI](/help/ai-plans)).",
+              "Kết nối một ứng dụng như email, một lịch hoặc GitHub: **Cài đặt › Trình kết nối và MCP**, rồi chọn agent nào dùng nó trong **Cài đặt › Agent và quyền truy cập**.",
+              "Cho một việc được làm theo lịch: hãy yêu cầu một agent (\"mỗi thứ Hai lúc 9 giờ, …\") và nó tạo một quy trình định kỳ. **Quy trình định kỳ** liệt kê tất cả chúng.",
+              "Cho một agent một máy tính để làm việc: **Cài đặt › Thiết bị** ([máy tính và điện thoại của bạn](/help/computers)).",
+              "Dùng không gian làm việc trên máy tính hoặc điện thoại của bạn: **Cài đặt › Ứng dụng agentes.chat**.",
+              "Mang agent từ một ứng dụng khác, hoặc mang không gian làm việc này theo: **Cài đặt › Nhập và xuất**.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
 };

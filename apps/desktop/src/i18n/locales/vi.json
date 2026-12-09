@@ -68,6 +68,7 @@
     "soon": "Sắp có",
     "less": "Ít hơn",
     "more": "Thêm",
+    "moreFor": "Tùy chọn khác cho {{name}}",
     "copy": "Sao chép",
     "copied": "Đã sao chép",
     "error": "Đã xảy ra lỗi. Hãy thử lại.",
@@ -139,6 +140,7 @@
     "pauseHintServer": "Những gì đang chạy sẽ hoàn thành bình thường. Máy chủ vẫn hoạt động.",
     "resume": "Tiếp tục các agent",
     "open": "Mở agentes.chat",
+    "thisMac": "Cài đặt của {{device}} này",
     "quit": "Thoát agentes.chat",
     "pausedFor1h": "Đã tạm dừng trong 1 giờ",
     "pausedTomorrow": "Đã tạm dừng đến 9 giờ sáng mai",
@@ -192,61 +194,60 @@
     "quitBody": "Agent không thể dùng {{device}} này khi ứng dụng đã đóng. Những gì đang chạy sẽ hoàn thành và gửi kết quả khi bạn mở lại.",
     "quitHereBody": "agentes.chat dừng trên {{device}} này: không ai có thể dùng nó, tại đây, trên điện thoại của bạn hay của đồng đội, cho đến khi bạn mở lại ứng dụng.",
     "quitConfirm": "Thoát",
+    "needsYou_other": "{{count}} việc cần bạn",
+    "allSet": "Mọi thứ đã sẵn sàng",
+    "thisDevice": "{{device}} này",
+    "settings": "Cài đặt của {{device}} này",
     "essential": {
-      "autoUpdate": {
-        "title": "Các bản cập nhật không tự cài đặt",
-        "body": "Hãy bật nó để {{device}} này luôn ở phiên bản còn hoạt động được."
-      },
-      "backup": {
-        "copy": {
-          "title": "Bản sao lưu đêm qua không đến được vị trí bản sao",
-          "body": "Thư mục đích sao chép có thể đã bị ngắt kết nối hoặc đã đầy."
-        },
-        "backup": {
-          "body": "Sao lưu ngay để công việc hôm nay có một bản sao."
-        },
-        "off": {
-          "body": "Bật nó lên để agentes.chat giữ một bản sao mỗi đêm.",
-          "title": "Bản sao lưu hằng đêm đang tắt"
-        }
-      },
-      "disk": {
-        "body": "Các agent có thể dừng lại để hỏi cho từng thư mục."
-      },
+      "turnOn": "Bật lên",
+      "turnOnAgain": "Bật lại",
+      "fix": "Khắc phục",
       "launchAtLogin": {
         "title": "agentes.chat không mở khi đăng nhập",
         "body": "Sau khi khởi động lại, các agent không thể dùng {{device}} này cho đến khi bạn mở ứng dụng."
       },
+      "notifications": {
+        "title": "Thông báo đang tắt trong macOS",
+        "body": "Bạn sẽ không biết khi nào một agent cần bạn ở đây."
+      },
+      "screen": {
+        "body": "Không có nó, các agent không thể nhìn thấy màn hình."
+      },
+      "disk": {
+        "body": "Các agent có thể dừng lại để hỏi cho từng thư mục."
+      },
       "reach": {
-        "address": {
-          "body": "Điện thoại và nhóm của bạn không thể truy cập agentes.chat cho đến khi nó dẫn tới đây. Hãy kiểm tra xem đường hầm của bạn đã bật chưa.",
-          "title": "Địa chỉ của bạn hiện không dẫn tới đây"
-        },
         "approve": {
           "title": "Tailscale đang chờ một cú nhấp chuột",
           "body": "Điện thoại và nhóm của bạn sẽ truy cập được agentes.chat khi bạn cho phép trong trang quản trị của Tailscale."
         },
         "down": {
-          "body": "Điện thoại và nhóm của bạn không tới được agentes.chat.",
-          "title": "Tailscale chưa được kết nối trên {{device}} này"
+          "title": "Tailscale chưa được kết nối trên {{device}} này",
+          "body": "Điện thoại và nhóm của bạn không tới được agentes.chat."
+        },
+        "address": {
+          "title": "Địa chỉ của bạn hiện không dẫn tới đây",
+          "body": "Điện thoại và nhóm của bạn không thể truy cập agentes.chat cho đến khi nó dẫn tới đây. Hãy kiểm tra xem đường hầm của bạn đã bật chưa."
         }
       },
-      "screen": {
-        "body": "Không có nó, các agent không thể nhìn thấy màn hình."
+      "backup": {
+        "off": {
+          "title": "Bản sao lưu hằng đêm đang tắt",
+          "body": "Bật nó lên để agentes.chat giữ một bản sao mỗi đêm."
+        },
+        "backup": {
+          "body": "Sao lưu ngay để công việc hôm nay có một bản sao."
+        },
+        "copy": {
+          "title": "Bản sao lưu đêm qua không đến được vị trí bản sao",
+          "body": "Thư mục đích sao chép có thể đã bị ngắt kết nối hoặc đã đầy."
+        }
       },
-      "fix": "Khắc phục",
-      "notifications": {
-        "body": "Bạn sẽ không biết khi nào một agent cần bạn ở đây.",
-        "title": "Thông báo đang tắt trong macOS"
-      },
-      "turnOn": "Bật lên",
-      "turnOnAgain": "Bật lại"
-    },
-    "needsYou_other": "{{count}} việc cần bạn",
-    "thisMac": "Cài đặt của {{device}} này…",
-    "allSet": "Mọi thứ đã sẵn sàng",
-    "settings": "Cài đặt của {{device}} này",
-    "thisDevice": "{{device}} này"
+      "autoUpdate": {
+        "title": "Các bản cập nhật không tự cài đặt",
+        "body": "Hãy bật nó để {{device}} này luôn ở phiên bản còn hoạt động được."
+      }
+    }
   },
   "first": {
     "addTitle": "Thêm không gian làm việc",
@@ -255,53 +256,91 @@
     "addNew": "Muốn một không gian làm việc mới?",
     "addNewLink": "Tạo một cái",
     "companyFlow": "Trên một máy chủ",
-    "run": {
-      "askOpen": "Mở trang",
-      "doneTitle": "Xong. Hãy mang sang điện thoại của bạn",
-      "flow": "Chạy trên {{device}} này",
-      "later": "Để sau",
-      "open": "Mở agentes.chat",
-      "phone1": "Cài đặt ứng dụng agentes.chat",
-      "phone2Text": "Đó là thứ đưa điện thoại của bạn tới {{device}} này, từ bất cứ đâu.",
-      "qrFailed": "Mã không tải được.",
-      "usage": "Gửi số liệu thống kê sử dụng ẩn danh",
-      "whereTitle": "Bạn sẽ dùng nó ở đâu?",
-      "address": "Địa chỉ của bạn: <b>{{address}}</b>",
-      "askSkip": "Hoàn tất mà không cần nó",
-      "everywhere": "Trên {{device}} này, điện thoại của bạn và nhóm của bạn",
-      "hereOnly": "Chỉ trên {{device}} này",
-      "netLead": "Bạn có thể thay đổi sau trong Cài đặt.",
-      "ownerLead": "Bạn đăng nhập bằng email này và mời bất kỳ ai bạn muốn sau. Mọi thứ được lưu trên {{device}} này.",
-      "phone1Text": "Từ App Store hoặc Google Play.",
-      "phone3": "Chĩa camera vào mã",
-      "qrLabel": "Mã QR để đăng nhập trên điện thoại",
-      "usageText": "Chỉ số lượng, không bao giờ gồm tin nhắn, tệp hay tên.",
-      "ask": "<b>Chỉ còn một cú nhấp nữa.</b> Trên trang Tailscale vừa mở, hãy nhấp <b>Enable</b>. Nó giúp địa chỉ của bạn an toàn, có khóa bảo vệ. Chúng tôi sẽ tự tiếp tục, không cần vội.",
-      "changeAddress": "Đổi địa chỉ",
-      "everywhereText": "Qua Tailscale hoặc một địa chỉ của riêng bạn.",
-      "hereOnlyText": "Điện thoại có thể để sau.",
-      "netTitle": "Điện thoại và nhóm đến đây bằng cách nào?",
-      "ownerTitle": "Ai sẽ là chủ sở hữu?",
-      "phone2": "Cài Tailscale và đăng nhập bằng cùng một tài khoản",
-      "phone3Text": "Bạn được đăng nhập ngay. Mã tự làm mới.",
-      "step": "Chạy trên {{device}} này · {{n}} trên {{total}}",
-      "whereLead": "Bạn có thể thay đổi bất cứ lúc nào."
-    },
     "welcome": {
-      "companyText": "Một máy chủ do bạn hoặc nhóm của bạn chạy, theo địa chỉ của nó.",
-      "foundTailnet": "agentes.chat đang có trên mạng của bạn",
-      "hereText": "Dữ liệu của bạn ở lại đây. Không cần tài khoản đám mây.",
+      "title": "Chào mừng đến với agentes.chat",
       "lead": "Nhóm agent AI của bạn, làm việc cùng bạn trong cuộc trò chuyện.",
+      "google": "Tiếp tục với Google",
       "apple": "Tiếp tục với Apple",
       "email": "Tiếp tục với email",
-      "google": "Tiếp tục với Google",
-      "install": "Đang cài nó lên một máy chủ?",
       "others": "Các cách khác để dùng",
-      "company": "Đăng nhập vào một máy chủ",
-      "foundHere": "agentes.chat đang chạy trên {{device}} này",
       "here": "Chạy miễn phí trên {{device}} này",
+      "hereText": "Dữ liệu của bạn ở lại đây. Không cần tài khoản đám mây.",
+      "company": "Đăng nhập vào một máy chủ",
+      "companyText": "Một máy chủ do bạn hoặc nhóm của bạn chạy, theo địa chỉ của nó.",
+      "install": "Đang cài nó lên một máy chủ?",
       "installLink": "Xem cách làm",
-      "title": "Chào mừng đến với agentes.chat"
+      "foundTailnet": "agentes.chat đang có trên mạng của bạn",
+      "foundHere": "agentes.chat đang chạy trên {{device}} này"
+    },
+    "run": {
+      "step": "Chạy trên {{device}} này · {{n}} trên {{total}}",
+      "flow": "Chạy trên {{device}} này",
+      "ownerTitle": "Ai sẽ là chủ sở hữu?",
+      "ownerLead": "Bạn đăng nhập bằng email này và mời bất kỳ ai bạn muốn sau. Mọi thứ được lưu trên {{device}} này.",
+      "usage": "Gửi số liệu thống kê sử dụng ẩn danh",
+      "usageText": "Chỉ số lượng, không bao giờ gồm tin nhắn, tệp hay tên.",
+      "whereTitle": "Bạn sẽ dùng nó ở đâu?",
+      "whereLead": "Bạn có thể thay đổi bất cứ lúc nào.",
+      "everywhere": "Trên {{device}} này, điện thoại của bạn và nhóm của bạn",
+      "everywhereText": "Qua Tailscale hoặc một địa chỉ của riêng bạn.",
+      "hereOnly": "Chỉ trên {{device}} này",
+      "hereOnlyText": "Điện thoại có thể để sau.",
+      "netTitle": "Điện thoại và nhóm đến đây bằng cách nào?",
+      "netLead": "Bạn có thể thay đổi sau trong Cài đặt.",
+      "later": "Để sau",
+      "changeAddress": "Đổi địa chỉ",
+      "ask": "<b>Chỉ còn một cú nhấp nữa.</b> Trên trang Tailscale vừa mở, hãy nhấp <b>Enable</b>. Nó giúp địa chỉ của bạn an toàn, có khóa bảo vệ. Chúng tôi sẽ tự tiếp tục, không cần vội.",
+      "askOpen": "Mở trang",
+      "askSkip": "Hoàn tất mà không cần nó",
+      "doneTitle": "Xong. Hãy mang sang điện thoại của bạn",
+      "phone1": "Cài đặt ứng dụng agentes.chat",
+      "phone1Text": "Từ App Store hoặc Google Play.",
+      "phone2": "Cài Tailscale và đăng nhập bằng cùng một tài khoản",
+      "phone2Text": "Đó là thứ đưa điện thoại của bạn tới {{device}} này, từ bất cứ đâu.",
+      "phone3": "Chĩa camera vào mã",
+      "phone3Text": "Bạn được đăng nhập ngay. Mã tự làm mới.",
+      "qrLabel": "Mã QR để đăng nhập trên điện thoại",
+      "qrFailed": "Mã không tải được.",
+      "address": "Địa chỉ của bạn: <b>{{address}}</b>",
+      "open": "Mở agentes.chat"
+    }
+  },
+  "reach": {
+    "label": "Cách điện thoại và nhóm tới được đây",
+    "tailscale": "Qua Tailscale",
+    "tailscaleText": "Miễn phí. Một mạng riêng giữa các thiết bị của bạn và của nhóm bạn.",
+    "address": "Qua một địa chỉ của tôi",
+    "addressText": "Một đường hầm trên {{device}} này đã dẫn tới đây.",
+    "checking": "Đang kiểm tra Tailscale trên {{device}} này…",
+    "tailscaleOn": "Tailscale đã kết nối trên {{device}} này.",
+    "download": "Tải xuống Tailscale",
+    "downloadNote": "Miễn phí, từ trang chính thức của Tailscale.",
+    "openApp": "Mở Tailscale và đăng nhập",
+    "tray": "Mở Tailscale từ biểu tượng cạnh đồng hồ và đăng nhập.",
+    "terminal": "Kết nối Tailscale trong terminal:",
+    "waitNow": "Đang chờ Tailscale…",
+    "waitInstall": "Hãy cài nó, mở nó và đăng nhập. Việc này sẽ tự tiếp tục, không cần vội.",
+    "waitSignIn": "Đăng nhập ở đó. Việc này sẽ tự tiếp tục, không cần vội.",
+    "addressLabel": "Địa chỉ của bạn",
+    "pointAt": "Trỏ nó tới",
+    "problem": {
+      "notHttps": "Địa chỉ phải bắt đầu bằng https://",
+      "unreachable": "Chúng tôi không mở được. Kiểm tra xem đường hầm của bạn đã bật và trỏ tới {{target}} chưa.",
+      "unreachablePlain": "Chúng tôi không mở được nó. Hãy kiểm tra xem đường hầm của bạn đã bật và trỏ tới {{device}} này chưa.",
+      "otherServer": "Nó mở một máy chủ khác, không phải của {{device}} này.",
+      "error": "Nó trả lời kèm một lỗi ({{status}}).",
+      "errorPlain": "Nó đã phản hồi kèm một lỗi."
+    },
+    "reason": {
+      "address": "địa chỉ của bạn không dẫn tới đây"
+    },
+    "stage": {
+      "checking": "Đang kiểm tra địa chỉ của bạn…",
+      "done": "Sẵn sàng: điện thoại và nhóm của bạn có thể mở nó."
+    },
+    "line": {
+      "address": "Đang chạy · tại địa chỉ của bạn",
+      "addressDown": "Đang chạy · địa chỉ của bạn hiện không dẫn tới đây"
     }
   },
   "place": {
@@ -346,6 +385,7 @@
     "use": "Dùng",
     "setUp": "Thiết lập",
     "noneFound": "Không tìm thấy máy chủ nào trên {{device}} này hay trên mạng Tailscale của bạn.",
+    "noneFoundHere": "Không tìm thấy máy chủ nào trên {{device}} này.",
     "lookAgain": "Tìm lại",
     "tailnetOff": "Tailscale đang tắt trên {{device}} này, nên các máy chủ trên mạng Tailscale của bạn không xuất hiện ở đây.",
     "addressHint": "Một địa chỉ có https, hoặc địa chỉ Tailscale của nó, kết thúc bằng .ts.net.",
@@ -360,8 +400,7 @@
     "certificate": "Chứng chỉ của {{host}} không hợp lệ. Hãy trao đổi với người vận hành máy chủ.",
     "notAgentes": "{{host}} không phải máy chủ agentes.chat. Kiểm tra địa chỉ.",
     "serverTooOld": "{{host}} cần cập nhật để hoạt động với ứng dụng này.",
-    "appTooOld": "Cập nhật ứng dụng để dùng {{host}}.",
-    "noneFoundHere": "Không tìm thấy máy chủ nào trên {{device}} này."
+    "appTooOld": "Cập nhật ứng dụng để dùng {{host}}."
   },
   "here": {
     "title": "Hãy chuẩn bị {{device}} này",
@@ -384,6 +423,8 @@
     "usage": "Gửi thống kê sử dụng ẩn danh tới agentes.chat",
     "usageText": "Các số liệu như số người, số agent, kích thước máy, số token AI đã dùng, lượng dữ liệu trình duyệt của agent gửi và nhận, và tốc độ mở và chạy của ứng dụng. Không bao giờ gồm tin nhắn, tệp, tên hay trang web.",
     "setting": "Đang chuẩn bị mọi thứ",
+    "settingAlmost": "Sắp sẵn sàng",
+    "settingFailed": "Thiết lập chưa hoàn tất",
     "step": {
       "database": "Đang tạo chỗ cho dữ liệu của bạn",
       "databaseNote": "chỉ lần đầu",
@@ -429,9 +470,7 @@
     "notRunningText": "Nó được cài từ terminal, trong {{path}}. Để khởi động nó, chạy lệnh này trong terminal, rồi thử lại:",
     "running": "agentes.chat đã chạy trên {{device}} này",
     "runningText": "Ứng dụng này chạy nó. Mở nó để đăng nhập.",
-    "openIt": "Mở nó",
-    "settingAlmost": "Sắp sẵn sàng",
-    "settingFailed": "Thiết lập chưa hoàn tất"
+    "openIt": "Mở nó"
   },
   "link": {
     "question": "Mở không gian làm việc này trong ứng dụng?",
@@ -461,8 +500,8 @@
     "hereTailnet": "Chạy ở đây · trên mạng Tailscale của bạn",
     "open": "Mở",
     "openNow": "Mở ngay",
-    "add": "Thêm máy chủ…",
-    "manage": "Quản lý máy chủ…",
+    "add": "Thêm máy chủ",
+    "manage": "Quản lý máy chủ",
     "more": "Thêm cho {{host}}",
     "remove": "Xóa",
     "removeTitle": "Xóa {{host}} khỏi ứng dụng này?",
@@ -506,14 +545,14 @@
     "start": "Khởi động nó",
     "stop": "Dừng",
     "restart": "Khởi động lại",
-    "stopHere": "Ngừng chạy nó ở đây…",
+    "stopHere": "Ngừng chạy nó ở đây",
     "stopHereTitle": "Dừng agentes.chat trên {{device}} này?",
     "stopHereBody": "Nó dừng ngay và không còn khởi động cùng ứng dụng. Dữ liệu của nó vẫn ở trong {{path}}.",
     "stopHereConfirm": "Dừng nó",
     "stopFor1h": "Dừng trong 1 giờ",
     "startNow": "Khởi động ngay",
     "stopUntilStart": "Dừng đến khi tôi khởi động nó",
-    "stopForget": "Không khởi động nó cùng ứng dụng…",
+    "stopForget": "Không khởi động nó cùng ứng dụng",
     "stopNote": "Dừng sẽ cắt kết nối của mọi người, kể cả điện thoại.",
     "stopTitle": "Dừng agentes.chat trên {{device}} này?",
     "stopBody": "Điện thoại và nhóm mất truy cập cho đến khi nó trở lại.",
@@ -551,10 +590,10 @@
     "copyToText": "Mỗi bản sao lưu mới cũng được sao chép tới thư mục này, như ổ USB hoặc iCloud Drive. Hai bản mới nhất ở lại đó.",
     "copyToNone": "Chỉ trên {{device}} này",
     "copyToStop": "Ngừng sao chép",
-    "choose": "Chọn…",
-    "change": "Thay đổi…",
+    "choose": "Chọn",
+    "change": "Thay đổi",
     "copyFailed": "Bản sao lưu gần nhất đã không tới được thư mục này. Kiểm tra xem nó còn ở đó không, hoặc chọn thư mục khác.",
-    "restore": "Khôi phục…",
+    "restore": "Khôi phục",
     "restoreTitle": "Khôi phục một bản sao lưu?",
     "restoreBody": "agentes.chat trên {{device}} này quay lại bản sao lưu đó: tin nhắn, tệp và cài đặt. Nó dừng trong một phút. Những gì hiện có được giữ trong thư mục sao lưu.",
     "restoreWhich": "Bản sao lưu để khôi phục",
@@ -563,7 +602,7 @@
     "restored": "Đã khôi phục bản sao lưu từ {{time}}",
     "restoreFailed": "Bản sao lưu đó đã không khởi động, nên agentes.chat đã trở lại như trước. Hãy thử bản sao lưu khác.",
     "restoreUnreadable": "Không thể mở bản sao lưu đó. Hãy thử bản còn lại.",
-    "erase": "Xóa và bắt đầu lại…",
+    "erase": "Xóa và bắt đầu lại",
     "eraseTitle": "Xóa agentes.chat trên {{device}} này?",
     "eraseBody": "Các không gian làm việc của nó biến mất đối với mọi người dùng chúng, trên mọi thiết bị. Dữ liệu của nó chuyển tới {{path}} và ở lại đó. Những gì agent của nó giữ trên {{device}} này, như trình duyệt và đăng nhập của chúng, sẽ bị xóa. Các tệp của agent trong ~/agentes là của bạn và ở nguyên chỗ. Sau đó bạn thiết lập lại với một chủ sở hữu mới.",
     "eraseConfirm": "Xóa nó",
@@ -597,11 +636,13 @@
     "canDo": "Agent có thể làm gì ở đây",
     "foldersLater": "Chưa có thư mục nào của bạn. Thêm chúng sau trong Cài đặt › Thư mục và công cụ.",
     "linkTitle": "Kết nối {{device}} này tới {{org}}?",
+    "connectTitle": "Kết nối {{device}} này?",
     "askedBy": "Được yêu cầu bởi",
     "from": "Từ",
     "linkBody": "Nếu bạn không yêu cầu điều này, chọn Để sau.",
     "waiting": "Đang chờ {{by}} cho phép nó vào…",
     "done": "Đã kết nối tới {{org}}",
+    "doneLead": "Các agent của nó giờ có thể làm việc trên {{device}} này.",
     "share": "Cho phép toàn bộ không gian làm việc dùng nó",
     "internet": "Agent dùng internet của máy tính này",
     "internetOn": "Các trang web và máy chủ mà agent truy cập thấy vị trí của bạn",
@@ -614,18 +655,49 @@
     "shareHint": "Agent của mọi người trong {{org}} có thể chạy tác vụ trên nó, với tư cách người dùng của bạn.",
     "addFolders": "Thêm thư mục",
     "openDevices": "Mở Thiết bị",
+    "expiredTitle": "Liên kết này đã hết hạn",
+    "expiredLead": "Hãy tạo một cái mới trong Thiết bị trên {{server}}.",
+    "deniedTitle": "{{by}} đã không cho nó vào",
+    "deniedLead": "Không có gì thay đổi trên {{device}} này.",
+    "unreachableTitle": "Không kết nối được tới {{server}}",
+    "unreachableLead": "Kiểm tra kết nối và thử lại.",
+    "failedTitle": "Không kết nối được {{device}} này",
     "letOrg": "Cho phép agent của {{org}} dùng {{device}} này",
     "canUse": "Agent có thể dùng nó",
-    "notUsing": "Agent của nó không dùng {{device}} này",
-    "deniedLead": "Không có gì thay đổi trên {{device}} này.",
-    "expiredLead": "Hãy tạo một cái mới trong Thiết bị trên {{server}}.",
-    "unreachableLead": "Kiểm tra kết nối và thử lại.",
-    "deniedTitle": "{{by}} đã không cho nó vào",
-    "expiredTitle": "Liên kết này đã hết hạn",
-    "unreachableTitle": "Không kết nối được tới {{server}}",
-    "connectTitle": "Kết nối {{device}} này?",
-    "doneLead": "Các agent của nó giờ có thể làm việc trên {{device}} này.",
-    "failedTitle": "Không kết nối được {{device}} này"
+    "notUsing": "Agent của nó không dùng {{device}} này"
+  },
+  "sheets": {
+    "step": "{{device}} này · {{at}} trên {{total}}",
+    "stepOnly": "{{device}} này",
+    "ready": {
+      "title": "Chuẩn bị {{device}} này sẵn sàng cho các agent của {{org}}?",
+      "lead": "Có nó, chúng làm được nhiều hơn từ đây, trong khi {{device}} đang bật.",
+      "browser": "Trình duyệt riêng của các agent",
+      "browserDesc": "Không kèm thông tin đăng nhập và mật khẩu của bạn.",
+      "code": "Lệnh và công cụ lập trình",
+      "codeOne": "{{tool}}, đã có sẵn ở đây. Chúng chạy với tư cách người dùng của bạn.",
+      "codeTwo": "{{a}} và {{b}}, đã có sẵn ở đây. Chúng chạy dưới tài khoản người dùng của bạn.",
+      "codeNone": "Chúng chạy với tư cách người dùng của bạn.",
+      "folders": "Thư mục của bạn chỉ khi bạn đồng ý",
+      "foldersDesc": "Mỗi yêu cầu hiển thị trong cuộc trò chuyện và trên biểu tượng của ứng dụng.",
+      "foldersDescMac": "Mỗi yêu cầu hiển thị trong cuộc trò chuyện và trên thanh menu.",
+      "login": "Tự mở khi {{device}} khởi động",
+      "loginDesc": "Để các agent quay lại mà bạn không phải nhớ.",
+      "help": "Thay đổi bất cứ lúc nào trong Cài đặt › {{device}} này.",
+      "allow": "Chuẩn bị sẵn"
+    },
+    "prepare": {
+      "title": "macOS hỏi ba điều, chỉ một lần",
+      "lead": "Thiếu chúng, các agent sẽ dừng giữa chừng để hỏi.",
+      "notifications": "Thông báo",
+      "notificationsDesc": "Khi một agent cần bạn.",
+      "screenDesc": "Để agent thấy được những gì chúng làm trên màn hình.",
+      "diskDesc": "Để mở các thư mục bạn cho phép mà macOS không hỏi lại.",
+      "waitList": "Trong Cài đặt hệ thống vừa mở, hãy bật agentes.chat trong danh sách. Chúng tôi sẽ tự nhận ra.",
+      "waitNotifications": "Trong Cài đặt hệ thống vừa mở, hãy cho phép thông báo cho agentes.chat. Chúng tôi sẽ tự nhận biết.",
+      "help": "Nếu một bản cập nhật tắt mất một mục, chúng tôi sẽ cho bạn biết ngay.",
+      "later": "Để sau"
+    }
   },
   "prepare": {
     "title": "Chuẩn bị {{device}} này",
@@ -635,6 +707,8 @@
     "screenAgain": "macOS hỏi lại khoảng một lần mỗi tháng. Chọn Cho phép.",
     "disk": "Truy cập toàn bộ ổ đĩa",
     "diskDesc": "Cho phép agent mở tệp của bạn mà macOS không hỏi cho từng thư mục.",
+    "notifications": "Thông báo",
+    "notificationsDesc": "Thông báo cho bạn khi các agent cần bạn, và khi có thứ gì đó trên {{device}} này ngừng hoạt động.",
     "diskHow": "Trong Cài đặt, bật agentes.chat trong danh sách, hoặc thêm nó bằng +.",
     "network": "Mạng cục bộ (điện thoại qua Wi-Fi)",
     "networkDesc": "Cho phép agent tìm và dùng điện thoại Android trên Wi-Fi của bạn.",
@@ -647,9 +721,36 @@
     "tookEffect": "agentes.chat đã mở lại với các thay đổi của bạn.",
     "skip": "Bỏ qua lúc này",
     "prefsTitle": "Quyền",
-    "prefsHint": "macOS có thể tắt những quyền này khi ứng dụng cập nhật. Bật lại chúng tại đây.",
-    "notificationsDesc": "Thông báo cho bạn khi các agent cần bạn, và khi có thứ gì đó trên {{device}} này ngừng hoạt động.",
-    "notifications": "Thông báo"
+    "prefsHint": "macOS có thể tắt những quyền này khi ứng dụng cập nhật. Bật lại chúng tại đây."
+  },
+  "essentials": {
+    "tray": "Có việc trên {{device}} này cần bạn",
+    "notify": {
+      "screen": {
+        "title": "Ghi màn hình đang tắt",
+        "body": "macOS đã tắt nó. Các agent không thể chụp ảnh màn hình cho đến khi bạn cho phép lại."
+      },
+      "disk": {
+        "title": "Quyền truy cập toàn bộ đĩa đang tắt",
+        "body": "Các agent có thể dừng lại để hỏi về thư mục cho đến khi bạn bật lại."
+      },
+      "reach": {
+        "title": "Điện thoại và nhóm của bạn không truy cập được agentes.chat",
+        "body": "Việc truy cập từ các thiết bị của bạn cần bạn có mặt trên {{device}} này. Mở ứng dụng để khắc phục."
+      },
+      "backup": {
+        "title": "Bản sao lưu đêm qua chưa hoàn tất",
+        "body": "Mở ứng dụng để sao lưu lại."
+      },
+      "autoUpdate": {
+        "title": "agentes.chat cần cập nhật",
+        "body": "Phiên bản này không thể tiếp tục hoạt động. Hãy mở ứng dụng để cài phiên bản mới."
+      },
+      "awake": {
+        "title": "{{device}} này có thể ngủ trong khi đang phục vụ",
+        "body": "Khởi động lại agentes.chat tại đây để nó luôn thức cho điện thoại và nhóm của bạn."
+      }
+    }
   },
   "tools": {
     "claudeName": "Claude Code",
@@ -681,6 +782,7 @@
     "commandsAsk": "Bật Lệnh cho {{org}}?",
     "commandsTurnOn": "Bật",
     "checkAgain": "Kiểm tra lại",
+    "copyInstall": "Sao chép lệnh cài đặt",
     "lookPath": "agentes.chat tìm trong PATH của shell đăng nhập của bạn.",
     "lookPathWindows": "agentes.chat tìm trong PATH.",
     "stillMissing": "Vẫn không tìm thấy {{tool}}. Chạy lệnh ở trên, rồi kiểm tra lại.",
@@ -791,7 +893,7 @@
       "more": "Thêm cho {{org}}",
       "otherWorkspace": "Một không gian làm việc khác",
       "otherWorkspaceDesc": "Cho phép một không gian làm việc trên agentes.chat Cloud hoặc trên một máy chủ khác cũng dùng {{device}} này. Mỗi không gian giữ phần đăng nhập riêng của mình.",
-      "addWorkspace": "Thêm không gian làm việc…"
+      "addWorkspace": "Thêm không gian làm việc"
     },
     "folders": {
       "title": "Thư mục",
@@ -883,7 +985,8 @@
       "installerNote": "Mở tệp đã tải xuống, nó sẽ cài phiên bản mới đè lên phiên bản cũ.",
       "keepNote": "Máy chủ và cài đặt của bạn vẫn được giữ nguyên.",
       "whatsNew": "Có gì mới trong {{version}}",
-      "systemDetails": "Chi tiết hệ thống"
+      "systemDetails": "Chi tiết hệ thống",
+      "copyDetails": "Sao chép chi tiết hệ thống"
     },
     "activity": {
       "title": "Hoạt động",
@@ -961,6 +1064,99 @@
       "folderDesc": "Một thư mục cho mỗi không gian làm việc, với một thư mục cho mỗi agent."
     }
   },
+  "settings": {
+    "nav": {
+      "label": "Cài đặt",
+      "thisDevice": "{{device}} này",
+      "overview": "Tổng quan",
+      "folders": "Thư mục và công cụ",
+      "server": "Máy chủ trên {{device}} này",
+      "activity": "Hoạt động",
+      "app": "Cài đặt ứng dụng",
+      "needs_other": "{{count}} việc cần bạn"
+    },
+    "away": {
+      "title": "Không có kết nối với {{name}}.",
+      "body": "Những gì thuộc về {{device}} này vẫn hoạt động như cũ. Ai có thể dùng nó và tên của các agent sẽ quay lại cùng với kết nối."
+    },
+    "overview": {
+      "rename": "Đổi tên",
+      "allSet": "Mọi thứ đã sẵn sàng",
+      "used": "Các agent của {{orgs}} đang dùng {{device}} này",
+      "version": "phiên bản {{version}}, đã là mới nhất",
+      "versionNewer": "phiên bản {{version}}, đã có {{latest}}",
+      "always": "Luôn sẵn sàng",
+      "who": "Ai đang dùng {{device}} này"
+    },
+    "essentials": {
+      "on": "Đang bật",
+      "allOn": "Bật tất cả",
+      "turnOn": "Bật",
+      "turnOnAgain": "Bật lại",
+      "permissions": "Quyền của macOS",
+      "permissionsOff": "Vẫn đang tắt: {{names}}.",
+      "launchAtLogin": "Mở khi {{device}} khởi động",
+      "reach": "Truy cập từ mọi nơi",
+      "reachOff": "Chỉ trên {{device}} này. Điện thoại và nhóm của bạn không mở được.",
+      "reachDown": "Tailscale chưa được kết nối trên {{device}} này.",
+      "reachApprove": "Tailscale đang chờ HTTPS được bật trong mạng của bạn.",
+      "reachAddress": "Địa chỉ của bạn hiện không dẫn tới đây.",
+      "checkAgain": "Kiểm tra lại",
+      "backup": "Sao lưu mỗi tối",
+      "backupOff": "Đã tắt",
+      "autoUpdate": "Tự cập nhật vào ban đêm",
+      "autoUpdateDesc": "Tự quay lại nếu phiên bản mới không mở được",
+      "updateRequired": "Phiên bản này không thể tiếp tục hoạt động.",
+      "awake": "Không ngủ trong khi agent làm việc",
+      "awakeOff": "Hãy khởi động lại agentes.chat ở đây để nó luôn thức.",
+      "powerRestart": "Tự khởi động sau khi mất điện",
+      "systemOnly": "Chỉ cài đặt của macOS mới bật được mục này."
+    },
+    "server": {
+      "anywhere": "điện thoại và nhóm của bạn có thể mở nó",
+      "onlyHere": "chỉ trên {{device}} này",
+      "onlyHereDesc": "Điện thoại và nhóm của bạn không mở được.",
+      "wayTailscale": "Qua Tailscale, có khóa",
+      "wayAddress": "Qua địa chỉ của bạn",
+      "changeWay": "Thay đổi",
+      "reachOff": "Tắt",
+      "useWay": "Dùng cái này",
+      "phoneDesc": "Cài ứng dụng agentes.chat và Tailscale bằng cùng một tài khoản, rồi chĩa camera vào. Nó sẽ tự đăng nhập.",
+      "phoneDescAddress": "Hãy cài ứng dụng agentes.chat và hướng camera vào. Nó sẽ tự đăng nhập.",
+      "phoneSignedOut": "Đăng nhập vào agentes.chat trên {{device}} này trong ứng dụng để hiển thị mã.",
+      "qrLabel": "Mã QR để đăng nhập trên điện thoại",
+      "invite": "Mời ai đó trong nhóm",
+      "inviteDesc": "Mời họ vào không gian làm việc, rồi chia sẻ {{device}} này với họ trong Tailscale.",
+      "inviteDescAddress": "Mời họ vào không gian làm việc. Họ mở nó tại địa chỉ của bạn.",
+      "inviteButton": "Mời",
+      "share": "Chia sẻ trong Tailscale",
+      "everyNight": "Mỗi tối, lúc {{at}}",
+      "copyAlso": "Một bản sao cũng nằm trong",
+      "backupsOff": "Sao lưu hằng đêm đang tắt"
+    },
+    "access": {
+      "title": "Thư mục và công cụ",
+      "lead": "Những gì các agent dùng trên {{device}} này, trong mọi không gian làm việc.",
+      "tools": "Công cụ",
+      "browserDesc": "Chỉ của các agent, không gồm thông tin đăng nhập của bạn",
+      "commandsDesc": "Chạy với tư cách là bạn và truy cập được phần còn lại của {{device}} này",
+      "notHere": "Chưa có trên {{device}} này",
+      "folders": "Các thư mục đã cho phép",
+      "addTitle": "Cho phép thêm một thư mục khác",
+      "addDesc": "Khi một agent cần thư mục, nó sẽ hỏi trong cuộc trò chuyện và ở đây.",
+      "addFor": "Cho {{org}}"
+    },
+    "app": {
+      "title": "Cài đặt ứng dụng",
+      "notifications": "Thông báo",
+      "thisApp": "Ứng dụng này",
+      "servers": "Máy chủ và tài khoản",
+      "advanced": "Nâng cao",
+      "onlyHere": "Chỉ trên {{device}} này",
+      "version": "Phiên bản {{version}}",
+      "otherServer": "Máy chủ khác"
+    }
+  },
   "iphone": {
     "lead": "{{device}} này thực hiện việc thiết lập. Bạn chỉ chạm trên iPhone khi một bước yêu cầu.",
     "account": "Tài khoản Apple trong Xcode",
@@ -1000,20 +1196,22 @@
     "openTailscale": "Mở Tailscale",
     "otherServer": "Dùng máy chủ khác",
     "stuck": "agentes.chat đã không mở. Hãy thử lại, hoặc xem trang nguyên trạng.",
+    "notAppTitle": "{{host}} không trả lời với tư cách agentes.chat",
+    "notAppLine": "Một thứ khác đang trả lời tại địa chỉ này. Hãy kiểm tra agentes.chat có chạy ở đó không, hoặc dùng máy chủ khác.",
     "showAnyway": "Vẫn hiển thị",
     "copyFailed": "Không thể sao chép",
     "held": "agentes.chat đang dừng trên {{device}} này cho đến khi bạn khởi động nó.",
     "heldUntil": "agentes.chat đang dừng trên {{device}} này. Nó sẽ tự quay lại lúc {{time}}.",
     "startNow": "Khởi động ngay",
     "openOther": "Mở {{server}}",
-    "getTailscale": "Tải xuống Tailscale",
+    "privateTitle": "{{org}} nằm trên mạng riêng",
+    "privateTitleAny": "Không gian làm việc này nằm trên mạng riêng",
+    "privateLine": "Và mạng đang tắt trên {{device}} này. Hãy bật nó lên và không gian làm việc sẽ tự mở.",
     "privateMissing": "Và Tailscale, mạng riêng, vẫn chưa có trên {{device}} này. Hãy cài nó, đăng nhập, và không gian làm việc sẽ tự mở.",
     "privateTray": "Và mạng đang tắt trên {{device}} này. Hãy bật nó từ biểu tượng Tailscale cạnh đồng hồ, và không gian làm việc sẽ tự mở.",
     "privateElsewhere": "Và mạng đang tắt trên {{device}} này. Bật Tailscale lên, không gian làm việc sẽ tự mở.",
-    "privateTitle": "{{org}} nằm trên mạng riêng",
     "useOther": "Dùng không gian làm việc khác",
-    "privateLine": "Và mạng đang tắt trên {{device}} này. Hãy bật nó lên và không gian làm việc sẽ tự mở.",
-    "privateTitleAny": "Không gian làm việc này nằm trên mạng riêng"
+    "getTailscale": "Tải xuống Tailscale"
   },
   "report": {
     "button": "Gửi báo cáo",
@@ -1044,8 +1242,8 @@
   },
   "menu": {
     "about": "Giới thiệu về agentes.chat",
-    "updates": "Kiểm tra bản cập nhật…",
-    "prefs": "Tùy chọn ứng dụng…",
+    "updates": "Kiểm tra bản cập nhật",
+    "prefs": "Tùy chọn ứng dụng",
     "orgSettings": "Cài đặt không gian làm việc",
     "services": "Dịch vụ",
     "hide": "Ẩn agentes.chat",
@@ -1056,8 +1254,8 @@
     "file": "Tệp",
     "newChannel": "Kênh mới",
     "newAgent": "Agent mới",
-    "search": "Tìm kiếm hoặc hỏi…",
-    "print": "In…",
+    "search": "Tìm kiếm hoặc hỏi",
+    "print": "In",
     "closeWindow": "Đóng cửa sổ",
     "edit": "Chỉnh sửa",
     "undo": "Hoàn tác",
@@ -1089,198 +1287,5 @@
     "bringAllToFront": "Đưa tất cả lên trước",
     "help": "Trợ giúp",
     "downloaded": "Tải xuống hoàn tất"
-  },
-  "essentials": {
-    "notify": {
-      "autoUpdate": {
-        "title": "agentes.chat cần cập nhật",
-        "body": "Phiên bản này không thể tiếp tục hoạt động. Hãy mở ứng dụng để cài phiên bản mới."
-      },
-      "backup": {
-        "body": "Mở ứng dụng để sao lưu lại.",
-        "title": "Bản sao lưu đêm qua chưa hoàn tất"
-      },
-      "disk": {
-        "title": "Quyền truy cập toàn bộ đĩa đang tắt",
-        "body": "Các agent có thể dừng lại để hỏi về thư mục cho đến khi bạn bật lại."
-      },
-      "screen": {
-        "body": "macOS đã tắt nó. Các agent không thể chụp ảnh màn hình cho đến khi bạn cho phép lại.",
-        "title": "Ghi màn hình đang tắt"
-      },
-      "awake": {
-        "body": "Khởi động lại agentes.chat tại đây để nó luôn thức cho điện thoại và nhóm của bạn.",
-        "title": "{{device}} này có thể ngủ trong khi đang phục vụ"
-      },
-      "reach": {
-        "body": "Việc truy cập từ các thiết bị của bạn cần bạn có mặt trên {{device}} này. Mở ứng dụng để khắc phục.",
-        "title": "Điện thoại và nhóm của bạn không truy cập được agentes.chat"
-      }
-    },
-    "tray": "Có việc trên {{device}} này cần bạn"
-  },
-  "reach": {
-    "addressText": "Một đường hầm trên {{device}} này đã dẫn tới đây.",
-    "downloadNote": "Miễn phí, từ trang chính thức của Tailscale.",
-    "line": {
-      "addressDown": "Đang chạy · địa chỉ của bạn hiện không dẫn tới đây",
-      "address": "Đang chạy · tại địa chỉ của bạn"
-    },
-    "problem": {
-      "error": "Nó trả lời kèm một lỗi ({{status}}).",
-      "otherServer": "Nó mở một máy chủ khác, không phải của {{device}} này.",
-      "errorPlain": "Nó đã phản hồi kèm một lỗi.",
-      "unreachable": "Chúng tôi không mở được. Kiểm tra xem đường hầm của bạn đã bật và trỏ tới {{target}} chưa.",
-      "notHttps": "Địa chỉ phải bắt đầu bằng https://",
-      "unreachablePlain": "Chúng tôi không mở được nó. Hãy kiểm tra xem đường hầm của bạn đã bật và trỏ tới {{device}} này chưa."
-    },
-    "reason": {
-      "address": "địa chỉ của bạn không dẫn tới đây"
-    },
-    "tailscale": "Qua Tailscale",
-    "terminal": "Kết nối Tailscale trong terminal:",
-    "waitNow": "Đang chờ Tailscale…",
-    "address": "Qua một địa chỉ của tôi",
-    "checking": "Đang kiểm tra Tailscale trên {{device}} này…",
-    "label": "Cách điện thoại và nhóm tới được đây",
-    "openApp": "Mở Tailscale và đăng nhập",
-    "stage": {
-      "checking": "Đang kiểm tra địa chỉ của bạn…",
-      "done": "Sẵn sàng: điện thoại và nhóm của bạn có thể mở nó."
-    },
-    "tailscaleOn": "Tailscale đã kết nối trên {{device}} này.",
-    "tray": "Mở Tailscale từ biểu tượng cạnh đồng hồ và đăng nhập.",
-    "waitSignIn": "Đăng nhập ở đó. Việc này sẽ tự tiếp tục, không cần vội.",
-    "addressLabel": "Địa chỉ của bạn",
-    "download": "Tải xuống Tailscale",
-    "pointAt": "Trỏ nó tới",
-    "tailscaleText": "Miễn phí. Một mạng riêng giữa các thiết bị của bạn và của nhóm bạn.",
-    "waitInstall": "Hãy cài nó, mở nó và đăng nhập. Việc này sẽ tự tiếp tục, không cần vội."
-  },
-  "settings": {
-    "access": {
-      "addFor": "Cho {{org}}",
-      "commandsDesc": "Chạy với tư cách là bạn và truy cập được phần còn lại của {{device}} này",
-      "notHere": "Chưa có trên {{device}} này",
-      "addTitle": "Cho phép thêm một thư mục khác",
-      "folders": "Các thư mục đã cho phép",
-      "title": "Thư mục và công cụ",
-      "addDesc": "Khi một agent cần thư mục, nó sẽ hỏi trong cuộc trò chuyện và ở đây.",
-      "browserDesc": "Chỉ của các agent, không gồm thông tin đăng nhập của bạn",
-      "lead": "Những gì các agent dùng trên {{device}} này, trong mọi không gian làm việc.",
-      "tools": "Công cụ"
-    },
-    "app": {
-      "advanced": "Nâng cao",
-      "otherServer": "Máy chủ khác",
-      "title": "Cài đặt ứng dụng",
-      "notifications": "Thông báo",
-      "servers": "Máy chủ và tài khoản",
-      "version": "Phiên bản {{version}}",
-      "onlyHere": "Chỉ trên {{device}} này",
-      "thisApp": "Ứng dụng này"
-    },
-    "away": {
-      "title": "Không có kết nối với {{name}}.",
-      "body": "Những gì thuộc về {{device}} này vẫn hoạt động như cũ. Ai có thể dùng nó và tên của các agent sẽ quay lại cùng với kết nối."
-    },
-    "essentials": {
-      "autoUpdateDesc": "Tự quay lại nếu phiên bản mới không mở được",
-      "backup": "Sao lưu mỗi tối",
-      "launchAtLogin": "Mở khi {{device}} khởi động",
-      "permissionsOff": "Vẫn đang tắt: {{names}}.",
-      "reachAddress": "Địa chỉ của bạn hiện không dẫn tới đây.",
-      "reachOff": "Chỉ trên {{device}} này. Điện thoại và nhóm của bạn không mở được.",
-      "turnOnAgain": "Bật lại",
-      "allOn": "Bật tất cả",
-      "awake": "Không ngủ trong khi agent làm việc",
-      "backupOff": "Đã tắt",
-      "on": "Đang bật",
-      "powerRestart": "Tự khởi động sau khi mất điện",
-      "reachApprove": "Tailscale đang chờ HTTPS được bật trong mạng của bạn.",
-      "systemOnly": "Chỉ cài đặt của macOS mới bật được mục này.",
-      "updateRequired": "Phiên bản này không thể tiếp tục hoạt động.",
-      "autoUpdate": "Tự cập nhật vào ban đêm",
-      "awakeOff": "Hãy khởi động lại agentes.chat ở đây để nó luôn thức.",
-      "checkAgain": "Kiểm tra lại",
-      "permissions": "Quyền của macOS",
-      "reach": "Truy cập từ mọi nơi",
-      "reachDown": "Tailscale chưa được kết nối trên {{device}} này.",
-      "turnOn": "Bật"
-    },
-    "nav": {
-      "app": "Cài đặt ứng dụng",
-      "needs_other": "{{count}} việc cần bạn",
-      "thisDevice": "{{device}} này",
-      "folders": "Thư mục và công cụ",
-      "overview": "Tổng quan",
-      "activity": "Hoạt động",
-      "label": "Cài đặt",
-      "server": "Máy chủ trên {{device}} này"
-    },
-    "overview": {
-      "rename": "Đổi tên",
-      "versionNewer": "phiên bản {{version}}, đã có {{latest}}",
-      "allSet": "Mọi thứ đã sẵn sàng",
-      "used": "Các agent của {{orgs}} đang dùng {{device}} này",
-      "who": "Ai đang dùng {{device}} này",
-      "always": "Luôn sẵn sàng",
-      "version": "phiên bản {{version}}, đã là mới nhất"
-    },
-    "server": {
-      "backupsOff": "Sao lưu hằng đêm đang tắt",
-      "everyNight": "Mỗi tối, lúc {{at}}",
-      "inviteDesc": "Mời họ vào không gian làm việc, rồi chia sẻ {{device}} này với họ trong Tailscale.",
-      "onlyHereDesc": "Điện thoại và nhóm của bạn không mở được.",
-      "phoneSignedOut": "Đăng nhập vào agentes.chat trên {{device}} này trong ứng dụng để hiển thị mã.",
-      "share": "Chia sẻ trong Tailscale",
-      "wayTailscale": "Qua Tailscale, có khóa",
-      "changeWay": "Thay đổi",
-      "invite": "Mời ai đó trong nhóm",
-      "inviteDescAddress": "Mời họ vào không gian làm việc. Họ mở nó tại địa chỉ của bạn.",
-      "phoneDesc": "Cài ứng dụng agentes.chat và Tailscale bằng cùng một tài khoản, rồi chĩa camera vào. Nó sẽ tự đăng nhập.",
-      "qrLabel": "Mã QR để đăng nhập trên điện thoại",
-      "useWay": "Dùng cái này",
-      "anywhere": "điện thoại và nhóm của bạn có thể mở nó",
-      "copyAlso": "Một bản sao cũng nằm trong",
-      "inviteButton": "Mời",
-      "onlyHere": "chỉ trên {{device}} này",
-      "phoneDescAddress": "Hãy cài ứng dụng agentes.chat và hướng camera vào. Nó sẽ tự đăng nhập.",
-      "reachOff": "Tắt",
-      "wayAddress": "Qua địa chỉ của bạn"
-    }
-  },
-  "sheets": {
-    "prepare": {
-      "later": "Để sau",
-      "notificationsDesc": "Khi một agent cần bạn.",
-      "waitList": "Trong Cài đặt hệ thống vừa mở, hãy bật agentes.chat trong danh sách. Chúng tôi sẽ tự nhận ra.",
-      "diskDesc": "Để mở các thư mục bạn cho phép mà macOS không hỏi lại.",
-      "lead": "Thiếu chúng, các agent sẽ dừng giữa chừng để hỏi.",
-      "screenDesc": "Để agent thấy được những gì chúng làm trên màn hình.",
-      "waitNotifications": "Trong Cài đặt hệ thống vừa mở, hãy cho phép thông báo cho agentes.chat. Chúng tôi sẽ tự nhận biết.",
-      "help": "Nếu một bản cập nhật tắt mất một mục, chúng tôi sẽ cho bạn biết ngay.",
-      "notifications": "Thông báo",
-      "title": "macOS hỏi ba điều, chỉ một lần"
-    },
-    "ready": {
-      "browser": "Trình duyệt riêng của các agent",
-      "codeNone": "Chúng chạy với tư cách người dùng của bạn.",
-      "folders": "Thư mục của bạn chỉ khi bạn đồng ý",
-      "help": "Thay đổi bất cứ lúc nào trong Cài đặt › {{device}} này.",
-      "loginDesc": "Để các agent quay lại mà bạn không phải nhớ.",
-      "browserDesc": "Không kèm thông tin đăng nhập và mật khẩu của bạn.",
-      "codeOne": "{{tool}}, đã có sẵn ở đây. Chúng chạy với tư cách người dùng của bạn.",
-      "foldersDesc": "Mỗi yêu cầu hiển thị trong cuộc trò chuyện và trên biểu tượng của ứng dụng.",
-      "lead": "Có nó, chúng làm được nhiều hơn từ đây, trong khi {{device}} đang bật.",
-      "title": "Chuẩn bị {{device}} này sẵn sàng cho các agent của {{org}}?",
-      "allow": "Chuẩn bị sẵn",
-      "code": "Lệnh và công cụ lập trình",
-      "codeTwo": "{{a}} và {{b}}, đã có sẵn ở đây. Chúng chạy dưới tài khoản người dùng của bạn.",
-      "foldersDescMac": "Mỗi yêu cầu hiển thị trong cuộc trò chuyện và trên thanh menu.",
-      "login": "Tự mở khi {{device}} khởi động"
-    },
-    "stepOnly": "{{device}} này",
-    "step": "{{device}} này · {{at}} trên {{total}}"
   }
 }

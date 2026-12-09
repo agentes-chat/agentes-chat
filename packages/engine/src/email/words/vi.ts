@@ -656,6 +656,21 @@ export const words: EmailWords = {
       },
     },
   },
+  githubLinked: {
+    subject: "Một tài khoản GitHub đã được liên kết với tài khoản agentes.chat của bạn",
+    preheader: "Nếu không phải bạn, bạn có thể hủy liên kết trong vòng 7 ngày.",
+    headline: "Một tài khoản GitHub đã được liên kết",
+    body: (login, day, time) => [
+      "Tài khoản GitHub ",
+      { b: login },
+      ` đã được liên kết với tài khoản của bạn vào ${day} lúc ${time}. Các bình luận của nó trên GitHub giờ sẽ đánh thức các agent với tư cách là bạn.`,
+    ],
+    notYou:
+      "Không phải bạn? Hãy nhấn nút trong vòng 7 ngày. Tài khoản GitHub sẽ bị hủy liên kết và mọi phiên của tài khoản của bạn đều bị đăng xuất.",
+    button: "Đây không phải tôi",
+    small: "Nếu đó là bạn, bạn không cần làm gì cả.",
+    why: "Bạn nhận được email này vì một tài khoản GitHub đã được liên kết với tài khoản agentes.chat của bạn.",
+  },
   surface: {
     linked: {
       subject: (surface) => `${surface} đã được liên kết với tài khoản agentes.chat của bạn`,
@@ -685,27 +700,42 @@ export const words: EmailWords = {
       why: (surface) => `Bạn nhận được email này vì ${surface} từng được liên kết với tài khoản agentes.chat của bạn.`,
       picture: "Trợ lý của bạn, không còn trên điện thoại của bạn nữa",
     },
-    pinReset: {
-      subject: (surface) => `Chọn mã PIN ${surface} của bạn`,
-      preheader: "Hãy chọn mã PIN dùng để phê duyệt các hành động từ ứng dụng trò chuyện của bạn.",
-      headline: (surface) => `Chọn mã PIN ${surface} của bạn`,
-      body: (surface) =>
-        `Ai đó đã yêu cầu một liên kết để chọn mã PIN bạn dùng để phê duyệt các hành động từ ${surface}. Nếu đó là bạn, hãy chọn nó trên trang mà nút này mở ra.`,
-      button: "Chọn mã PIN của tôi",
-      small:
-        "Liên kết dùng được một lần, trong một giờ. Nếu không phải bạn, hãy bỏ qua email này. Sẽ không có gì thay đổi.",
+    request: {
+      subject: (surface) => `Ai đó đã yêu cầu liên kết ${surface} với tài khoản agentes.chat của bạn`,
+      preheader: "Chỉ xác nhận trong ứng dụng nếu bạn vừa yêu cầu điều này.",
+      headline: (surface) => `Liên kết ${surface} với tài khoản của bạn?`,
+      body: (surface, display) => [
+        { b: display },
+        ` trên ${surface} đã yêu cầu trò chuyện với trợ lý của bạn với tư cách là bạn.`,
+      ],
+      onlyYou: (surface) =>
+        `Chỉ xác nhận nếu đó là bạn và bạn đang ở trên ${surface} ngay lúc này. Cuộc trò chuyện ở đó hiển thị hai chữ số. Hãy nhập chúng vào ứng dụng để liên kết.`,
+      button: "Mở ứng dụng để xác nhận",
+      small: "Yêu cầu dùng được trong 10 phút, với một lần thử. Nếu không phải bạn, hãy bỏ qua email này. Sẽ không có gì được liên kết.",
+      why: (surface) => `Bạn nhận được email này vì ai đó trên ${surface} đã yêu cầu liên kết tài khoản agentes.chat của bạn.`,
+    },
+    shared: {
+      subject: (surface) => `Một tài khoản khác đã được liên kết với ${surface} của bạn`,
+      preheader: "Liên kết của riêng bạn vẫn hoạt động như trước. Nếu không phải bạn, hãy hủy liên kết của bạn.",
+      headline: (surface) => `Một tài khoản khác trên ${surface} của bạn`,
+      body: (surface, display) => [
+        { b: display },
+        ` trên ${surface} trò chuyện với trợ lý của bạn, và vừa được liên kết với một tài khoản agentes.chat khác nữa. Người viết từ đó sẽ chọn tài khoản mà họ trò chuyện.`,
+      ],
+      notYou: "Không phải bạn? Hãy hủy liên kết của bạn. Tin nhắn từ đó sẽ ngừng đến tài khoản của bạn ngay lập tức.",
+      button: "Hủy liên kết của tôi",
+      small: "Nếu đó là bạn, bạn không cần làm gì cả. Liên kết của bạn vẫn hoạt động như trước.",
       why: (surface) => `Bạn nhận được email này vì ${surface} được liên kết với tài khoản agentes.chat của bạn.`,
     },
-    pinLocked: {
-      subject: (surface) => `Mã PIN ${surface} của bạn đã bị khóa`,
-      preheader: "Ba lần nhập sai mã PIN liên tiếp. Việc phê duyệt từ ứng dụng trò chuyện của bạn tạm dừng lúc này.",
-      headline: (surface) => `Mã PIN ${surface} của bạn đã bị khóa`,
-      body: (surface, time) =>
-        `Ai đó đã nhập sai mã PIN ba lần liên tiếp để phê duyệt một hành động từ ${surface}. Việc phê duyệt từ ${surface} bị tạm dừng trong ${time}.`,
-      lockedFor: ["15 phút", "1 giờ", "24 giờ"],
-      small: (surface) =>
-        `Nếu đó là bạn, hãy thử lại sau. Nếu không, hãy hủy liên kết ${surface} trong cài đặt thông báo của bạn, để không ai có thể phê duyệt từ đó.`,
-      button: "Mở cài đặt thông báo",
+    code: {
+      preheader: "Hãy nhập nó vào cuộc trò chuyện để tạo tài khoản của bạn. Nó dùng được trong 10 phút.",
+      body: (surface, display) => [
+        { b: display },
+        ` trên ${surface} đã yêu cầu tạo một tài khoản agentes.chat bằng địa chỉ này. Nếu đó là bạn, hãy nhập mã này vào cuộc trò chuyện ở đó.`,
+      ],
+      onlyYou: "Không phải bạn? Đừng đưa mã này cho bất kỳ ai. Ai nhập nó sẽ nhận được một tài khoản bằng địa chỉ của bạn.",
+      small: "Nó dùng được trong 10 phút. Nếu không phải bạn, hãy bỏ qua email này. Sẽ không có tài khoản nào được tạo.",
+      why: (surface) => `Bạn nhận được email này vì ai đó trên ${surface} đã nhập địa chỉ này để tạo một tài khoản agentes.chat.`,
     },
   },
   supportReply: {
