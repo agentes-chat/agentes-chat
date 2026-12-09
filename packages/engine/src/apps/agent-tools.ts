@@ -1,8 +1,8 @@
-import type { Database } from "@agenteschat/db";
+import { and, type Database, eq, schema } from "@agenteschat/db";
 import { usdToNanoUsd } from "@agenteschat/providers";
 import { matchesName } from "@agenteschat/tokens/names";
 import { z } from "zod";
-import { getAgentAccess, setAgentAccess } from "../access";
+import { connectionLevel, getAgentAccess, setAgentAccess, setConnectionLevel } from "../access";
 import { deleteAgent } from "../agent-deletion";
 import {
   createAgentGroup,
@@ -37,6 +37,7 @@ import { cancelRun } from "../cancel";
 import { agentScopesFor, takeConnectionOffAgent } from "../connectors/personal";
 import { addContextItemByPerson, deleteContextItem, editContextItem, listContextItems } from "../context/items";
 import { continueRun } from "../continue-run";
+import { sha256 } from "../crypto";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishAgentsChanged } from "../events";
 import {
@@ -138,6 +139,7 @@ const LIFECYCLE = [
   "notebook",
 ] as const;
 const ACCESS = [
+  "level",
   "connections",
   "remove_connection",
   "repositories",
@@ -151,6 +153,8 @@ const ACCESS = [
   "plugin_remove",
   "remove_secret",
 ] as const;
+/** What a read hands back for `update_agent_instructions` to check: changes only when the instructions do. */
+const instructionsVersion = (instructions: string) => sha256(instructions).slice(0, 16);
 const GRANT = z.object({ connection_id: ID.nullable(), scope: text(200) });
 const TOOL = z.object({ connection_id: ID.nullable(), name: text(64) });
 
@@ -194,7 +198,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       scope: "read",
       title: "Read an agent's settings",
       description:
-        "An agent's settings as its page shows them to this person; instructions to who sees its details. memory: true adds its memory.",
+        "An agent's settings as its page shows them to this person; instructions, with the instructions_version update_agent_instructions checks, to who sees its details. memory: true adds its memory.",
       input: z
         .object({
           agent: AGENT_REF,
@@ -272,6 +276,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
             connection_id: c.connectionId,
             label: c.label,
             state: c.state,
+            level: connectionLevel(c),
             scopes: c.scopes.map((s) => ({ scope: s.scope, state: s.state })),
           })),
         },
@@ -284,6 +289,8 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
         plugins,
         secrets: secrets?.map((s) => ({ name: s.name })) ?? null,
         instructions: details ? fenced(a.instructions, 50_000) : null,
+        instructions_version: details ? instructionsVersion(a.instructions) : null,
+        updated_at: a.updatedAt.toISOString(),
         ...(memory
           ? {
               memory: memory.slice.map((i) => ({
@@ -389,8 +396,8 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       scope: "manage",
       title: "Replace an agent's instructions",
       description:
-        "Replaces the instructions (system prompt) of an existing agentes.chat agent. Needs the permission to manage agents in this workspace.",
-      input: z.object({ agent: AGENT_REF, instructions: text(50_000) }).strict(),
+        "Replaces the instructions (system prompt) of an existing agentes.chat agent. Needs the permission to manage agents in this workspace. expected_version (read_agent's instructions_version) refuses when they changed since that read.",
+      input: z.object({ agent: AGENT_REF, instructions: text(50_000), expected_version: text(64).optional() }).strict(),
       readOnly: false,
       destructive: true,
       idempotent: true,
@@ -399,16 +406,29 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
     async (args) => {
       const agent = await w.agentByRef(args.agent);
       await w.allow();
-      const updated = await updateAgent(
-        deps.db,
-        p.userId,
-        p.orgId,
-        agent.id,
-        { instructions: args.instructions },
-        { remember: false, pubsub: deps.pubsub },
-      );
+      // Locked from the check to the write: an edit made in the app between them can't be overwritten.
+      const updated = await deps.db.transaction(async (raw) => {
+        const db = raw as unknown as Database;
+        const [row] = await db
+          .select({ instructions: schema.agents.instructions })
+          .from(schema.agents)
+          .where(and(eq(schema.agents.orgId, p.orgId), eq(schema.agents.id, agent.id)))
+          .for("update");
+        if (args.expected_version && row && instructionsVersion(row.instructions) !== args.expected_version)
+          throw new AppToolError(
+            "The instructions changed since they were read. Read them again with read_agent, merge the change into them and send the new instructions_version.",
+          );
+        return updateAgent(
+          db,
+          p.userId,
+          p.orgId,
+          agent.id,
+          { instructions: args.instructions },
+          { remember: false, pubsub: deps.pubsub },
+        );
+      });
       await updatedAudit(agent.id, ["instructions"]);
-      return agentOut(updated, true);
+      return { ...agentOut(updated, true), instructions_version: instructionsVersion(updated.instructions) };
     },
   );
 
@@ -811,7 +831,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       scope: "manage",
       title: "Set what an agent may use",
       description:
-        "What an agent may use; every action takes agent. connections replaces its grants (all, connection_ids, scopes, allow_tools, deny_tools) and its owner may only narrow them. remove_connection: connection_id; *repositories: repos; mailbox: account_id, level; browser_sites: domains; browser_profile: profile_id; own_mcp: on or servers; computer_target: machine_id; plugin_install: plugin; plugin_remove: plugin_id; remove_secret: secret_name.",
+        "What an agent may use; every action takes agent. level: connection_id, level (none, read, read_write), as its page's picker. connections replaces its grants (all, connection_ids, scopes, allow_tools, deny_tools) and its owner may only narrow them. remove_connection: connection_id; *repositories: repos; mailbox: account_id, level; browser_sites: domains; browser_profile: profile_id; own_mcp: on or servers; computer_target: machine_id; plugin_install: plugin; plugin_remove: plugin_id; remove_secret: secret_name.",
       input: z
         .object({
           action: z.enum(ACCESS),
@@ -872,6 +892,21 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       return w.once("agent", a, args.idempotency_key, async () => {
         const out = await (async (): Promise<unknown> => {
           switch (a) {
+            case "level": {
+              const connectionId = need(a, "connection_id", args.connection_id);
+              const level = need(a, "level", args.level);
+              const tree = await setConnectionLevel(
+                deps.db,
+                p.userId,
+                p.orgId,
+                agent.id,
+                connectionId,
+                level === "read_write" ? "write" : level,
+              );
+              await publishMachineAgentsChanged(deps.pubsub, p.orgId);
+              const c = tree.connectors.find((x) => x.connectionId === connectionId);
+              return { connection_id: connectionId, level: c ? connectionLevel(c) : "none" };
+            }
             case "connections": {
               const tree = await setAgentAccess(deps.db, p.userId, p.orgId, agent.id, {
                 all: args.all ?? false,

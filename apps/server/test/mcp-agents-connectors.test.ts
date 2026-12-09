@@ -146,6 +146,38 @@ describe("agents", () => {
     expect(data(await call("read_agent", { agent: "@helper" }))).toMatchObject({ department: "Support" });
   });
 
+  test("update_agent_instructions refuses with the version read before an edit made in the app", async () => {
+    const { b, agentId, call, api } = await setup();
+    const read = data(await call("read_agent", { agent: "@dev" })) as {
+      instructions_version: string;
+      updated_at: string;
+    };
+    expect(read.instructions_version).toMatch(/^[0-9a-f]{16}$/);
+    expect(Date.parse(read.updated_at)).not.toBeNaN();
+    const first = await call("update_agent_instructions", {
+      agent: "@dev",
+      instructions: "Answer support tickets in plain words.",
+      expected_version: read.instructions_version,
+    });
+    expect(first.isError).toBeFalsy();
+    const version = (data(first) as { instructions_version: string }).instructions_version;
+    expect(version).not.toBe(read.instructions_version);
+    expect(data(await call("read_agent", { agent: "@dev" }))).toMatchObject({ instructions_version: version });
+    // Someone changes them in the app: the version read before no longer matches, and nothing is overwritten.
+    await api(b, `/agents/${agentId}`, { method: "PATCH", json: { instructions: "Edited in the app." } });
+    const stale = await call("update_agent_instructions", {
+      agent: "@dev",
+      instructions: "A blind overwrite.",
+      expected_version: version,
+    });
+    expect(stale.isError).toBe(true);
+    expect(text(stale)).toContain("changed since they were read");
+    const [row] = await t.db.select().from(schema.agents).where(eq(schema.agents.id, agentId));
+    expect(row?.instructions).toBe("Edited in the app.");
+    // Without a version it replaces them, as before.
+    expect((await call("update_agent_instructions", { agent: "@dev", instructions: "New." })).isError).toBeFalsy();
+  });
+
   test("a member without manage_agents gets the refusal PATCH gives, and nothing is saved", async () => {
     const { b, orgId, agentId, api } = await setup();
     const member = await joinByInvitation(t, b, orgId, "member@example.com");
@@ -249,7 +281,7 @@ describe("connectors", () => {
         idempotency_key: "desk-1",
       }),
     );
-    expect(again).toMatchObject({ repeated: true, status: "connected" });
+    expect(again).toEqual({ id: serverId, repeated: true });
 
     const listed = await call("read_connectors", { what: "custom_servers" });
     expect(JSON.stringify(listed)).not.toContain(BEARER);
@@ -296,6 +328,32 @@ describe("connectors", () => {
     });
     expect(one.isError).toBeFalsy();
     expect(await others()).toEqual(before);
+
+    // Its level on an agent, as the agent page's picker sets it: read is its read scope alone, read_write all of it.
+    const level = (value: string) =>
+      call("agent_access", { action: "level", agent: "@dev", connection_id: serverId, level: value });
+    const dev = async () =>
+      (
+        data(await call("read_agent", { agent: "@dev" })) as {
+          access: { connectors: { connection_id: string; level: string }[] };
+        }
+      ).access.connectors.find((c) => c.connection_id === serverId)?.level;
+    // A personal connection is on for its person's own agents.
+    expect(await dev()).toBe("write");
+    expect((await level("read")).isError).toBeFalsy();
+    expect(await dev()).toBe("read");
+    const devId = (await t.db.select().from(schema.agents).where(eq(schema.agents.handle, "dev")))[0]?.id ?? "";
+    const scopes = async () =>
+      (await t.db.select().from(schema.agentScopes).where(eq(schema.agentScopes.agentId, devId)))
+        .filter((g) => g.connectionId === serverId)
+        .map((g) => g.scope);
+    expect(await scopes()).toEqual([`custom:${serverId}:read`]);
+    await level("read_write");
+    expect(await dev()).toBe("write");
+    expect(await scopes()).toEqual(["connector:*"]);
+    await level("none");
+    expect(await scopes()).toEqual([]);
+    expect(await dev()).toBe("none");
   });
 
   test("a create without its idempotency key is refused; disconnect needs confirm", async () => {
@@ -405,6 +463,10 @@ describe("approvals", () => {
     expect(row).toMatchObject({ status: "approved", decidedViaApp: "Claude Code" });
     const [audit] = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "approval.approved"));
     expect(audit?.details).toMatchObject({ app: "Claude Code" });
+    // The app's own audit row keeps ids and outcomes: never the agent's words on the card.
+    const changed = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "apps.changed"));
+    expect(changed.length).toBeGreaterThan(0);
+    expect(JSON.stringify(changed)).not.toContain(WHY);
   });
 
   test("approve_for_good makes a rule the next call runs by; remove_rule takes it away", async () => {

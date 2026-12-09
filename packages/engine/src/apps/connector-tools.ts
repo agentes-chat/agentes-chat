@@ -313,7 +313,8 @@ export function registerConnectorTools(deps: AppsToolDeps, p: AppPrincipal, tool
       /** A custom server's start: connected (then the agents get it), or a sign-in to open. */
       const started = async (s: Awaited<ReturnType<typeof connectCustomServer>>, ids: string[]) => {
         if (s.status === "oauth") return { id: null, out: { status: "oauth", open_url: s.authorizeUrl } };
-        if (s.status !== "connected") return { id: null, out: { status: s.status, reason: s.reason ?? null } };
+        if (s.status !== "connected")
+          return { id: null, out: { status: s.status, reason: s.reason ? hidden(s.reason) : null } };
         return {
           id: s.server.id,
           out: {
@@ -330,7 +331,12 @@ export function registerConnectorTools(deps: AppsToolDeps, p: AppPrincipal, tool
           },
         };
       };
-      return w.once("connection", a, args.idempotency_key, async () => {
+      // An error goes back to the app and may be logged: what was sent in comes out of its words first.
+      return w.once("connection", a, args.idempotency_key, run).catch((error: unknown) => {
+        if (error instanceof Error) error.message = hidden(error.message);
+        throw error;
+      });
+      async function run() {
         switch (a) {
           case "api_key": {
             const ids = await agentIds();
@@ -529,7 +535,7 @@ export function registerConnectorTools(deps: AppsToolDeps, p: AppPrincipal, tool
             return { id, out: { deleted: id } };
           }
         }
-      });
+      }
     },
   );
 

@@ -99,9 +99,9 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
   };
 
   /**
-   * Runs one change once per key: rate-limited, then audited (`apps.changed`) with the app, the action and `summary`.
-   * The same key again answers with that summary and `repeated: true`, running nothing. `summary` defaults to the
-   * result; a result that shows a secret once passes a summary without it.
+   * Runs one change once per key: rate-limited, then audited (`apps.changed`) with the app, the action and a summary
+   * of ids and outcomes (`summarize`). The same key again answers with that summary and `repeated: true`, running
+   * nothing. A result that shows a secret once passes `summary` with the secret taken out.
    */
   const once = async (
     kind: string,
@@ -121,7 +121,13 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
       actor: { type: "person", id: p.userId },
       action: "apps.changed",
       target: { type: kind, id: id ?? null },
-      details: { grantId: p.grantId, client: p.app.name, action, result: summary ?? out, ...(key ? { key } : {}) },
+      details: {
+        grantId: p.grantId,
+        client: p.app.name,
+        action,
+        result: { ...(id ? { id } : {}), ...summarize(summary ?? out) },
+        ...(key ? { key } : {}),
+      },
     });
     return out;
   };
@@ -138,6 +144,22 @@ export function appWrites(deps: AppsToolDeps, p: AppPrincipal) {
 
   return { allow, madeWith, made, once, agentByRef };
 }
+
+/**
+ * What a write's audit row keeps, which people with `view_audit` read: ids and outcomes only (numbers, booleans and
+ * ids), never text. A name, a body, a mailbox's address, an approval's words or a location belong to whoever may read
+ * the thing itself. `regenerate` names the action that makes a new secret.
+ */
+export const summarize = (out: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(out).filter(
+      ([k, v]) =>
+        v === null ||
+        typeof v === "number" ||
+        typeof v === "boolean" ||
+        (typeof v === "string" && (/^id$|_id$|[a-z]Id$/.test(k) || k === "regenerate") && v.length <= 64),
+    ),
+  );
 
 /** The fields an action needs that the call left out, as one refusal naming them. */
 export function needs(action: string, args: Record<string, unknown>, fields: string[]) {
