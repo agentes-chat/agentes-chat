@@ -209,8 +209,7 @@ seal, which a message written while the mark committed, or moved into the thread
 
 ### 5. Templates, the manual option, the test wake and webhook authentication (amended 2026-12-09)
 
-ADR 0283 §16 makes setup generic in the apps too; the delivery, the checks before each send and the public-only
-fetch of §3 are unchanged.
+ADR 0283 §16 makes setup generic in the apps too. Both transports use the public-only fetch of §3.
 
 - **Templates are data.** `EXTERNAL_TEMPLATES` (`external-agents/templates.ts`), one entry per service with no code
   path of its own: `id`, name, maker, icon, how it is woken (`mcp_events`, `webhook` or `poll`), how it signs in
@@ -221,11 +220,13 @@ fetch of §3 are unchanged.
   template only presets the form (`template` is kept on the row): its body is copied, its mode chosen.
 - **A body template** is a JSON object whose placeholders (`{{agent}}`, the handle, `{{wake_id}}`, `{{message_id}}`,
   `{{snippet}}`, the wake's `untrusted_snippet`, `{{mcp_url}}`, `{{instructions}}`) sit inside its string values. It is
-  parsed first, filled only inside those values and written out again (`JSON.stringify`), never filled as text: a
+  parsed first. The renderer edits only string value tokens and encodes each changed value with `JSON.stringify`. A
   message's words never close a string, add a field or meet an escape half-written around them, and a property name is
-  never filled (it could land on a fixed one). Saved only when it is at most 4,096 characters, parses as a JSON object,
-  names only those placeholders (also once its own escapes are read), none in a property name, and, filled with the
-  longest values each placeholder can take, is at most 16,384 bytes (`external_agent.webhook_body`). The catalog's
+  never filled (it could land on a fixed one). Literal numbers are written with their original JSON tokens, including
+  integers and exponents outside JavaScript's numeric range. Saved only when it is at most 4,096 characters, parses as
+  a JSON object, names only those placeholders (also once its own escapes are read), none in a property name, and, filled
+  with the configured MCP address and the longest values the other placeholders can take, is at most 16,384 bytes
+  (`external_agent.webhook_body`). The catalog's
   bodies go through the same check. A body past 16,384 bytes once filled, or a template that no longer parses, sends
   nothing: the delivery is final and its settings show `body_too_large` or `body_invalid`. Without one the body is
   §3's.
@@ -246,19 +247,26 @@ fetch of §3 are unchanged.
   header name needs a new key (`bearer`, `header`) or makes a new secret (`hmac`, with no overlap: the old one never
   signs for the new binding); a new path on the same origin, or a new body, keeps it. Each change is audited
   (`external_agent.webhook_set` with `auth`, the header's name and whether the key changed, never a secret).
+  A real wake rechecks the prepared endpoint, body, authentication and sealed secrets alongside standing after DNS.
+  A replacement or removal committed before dispatch stops the old request. A delivery updates settings only if the
+  configuration it prepared still matches.
 - **"Send test wake"** (`POST …/test-wake`, `sendTestWake`): a sample wake (`test: true`, made-up ids, a snippet that
   says it is a test, `x-agentes-test: 1`, no inbox row) sent once through the same request building, signing and
   `callbackFetch` as a real one, to the webhook and to every live, verified, active `agent.wake` subscription. As a
   real delivery, each request is prepared first (its secret opened, signed) and who may receive it is checked last,
-  right before its send: the agent's standing read fresh (`held`), the webhook still the one it was prepared from
-  (`changed`), a subscription still admitted by §3's admission, read-only (a test deletes nothing it finds; a
-  subscription not admitted is left out of the answer). Refused at once while the workspace is paused or the agent held
+  after DNS and immediately before starting the request. A single fresh read checks workspace and agent standing
+  (`held`), the prepared webhook (`changed`) or the subscription and its authority (§3). Row locks order dispatch
+  with a hold, unsubscribe, credential revocation or configuration change. The transaction releases the locks once
+  the request starts. A test leaves a subscription untouched and leaves it out of the answer if refused. Refused at
+  once while the workspace is paused or the agent held
   (`external_agent.held`), with nowhere to send it (`external_agent.no_delivery`), past 5 clicks a minute per agent
   (`external_agent.test_wake_limit`), and for anyone who can't manage the agent. What a click fans out to is charged
   per outbound request: at most 30 test requests a minute from one workspace and 10 to one destination host from it,
   whichever of its agents they are for (a refused one answers `rate_limited`), and at most 4 at once per click
-  (`TEST_WAKE_BUDGET`). The answer is each transport's host and status code or §3's category, never the receiver's
-  body; nothing is recorded on the webhook or the subscriptions, whose status stays the real wakes'.
+  (`TEST_WAKE_BUDGET`). Both transports count the same canonical hostname, regardless of port, a DNS root dot or
+  equivalent IPv4 and IPv6 spellings. A host refusal refunds only the workspace window originally charged. The answer
+  is each transport's host and status code or failure category, which the apps translate. The test leaves the webhook's
+  and subscriptions' real delivery status untouched.
 - **Older servers.** A server with this ADR but not this section reads only `webhook_key_*` with the bearer associated
   data: a `hmac` or `header` secret doesn't open there (its associated data names the mode), so its wakes fail without
   a send and wait in the inbox, and nothing is ever sent to another origin. (ADR 0283 §16 expected the older server to

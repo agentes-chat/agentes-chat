@@ -1,16 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { en } from "@agenteschat/i18n";
+import { en, ptBR } from "@agenteschat/i18n";
 import i18next from "i18next";
 import type { ExternalAgent } from "../src/api/types";
 import { createHttpApi } from "../src/index";
-import { externalAgentActions, testWakeLine, webhookAuthOf } from "../src/lib/external-agents";
+import { externalAgentActions, externalAgentFacts, testWakeLine, webhookAuthOf } from "../src/lib/external-agents";
 
 /** External agents' rows and test wakes on web and phone (ADR 0281 §5). */
 
 const i18n = i18next.createInstance();
 void i18n.init({
   lng: "en",
-  resources: { en: { translation: en } },
+  resources: { en: { translation: en }, "pt-BR": { translation: ptBR } },
   initAsync: false,
   interpolation: { escapeValue: false },
 });
@@ -50,14 +50,27 @@ describe("a test wake's lines", () => {
       "Webhook to bot.example.com: Delivered (204)",
     );
     expect(testWakeLine(t, { via: "webhook", host: "bot.example.com", status: 404, error: "http_404" })).toBe(
-      "Webhook to bot.example.com: Failed: http_404",
+      "Webhook to bot.example.com: Failed: The endpoint returned HTTP 404.",
     );
     expect(testWakeLine(t, { via: "event", host: "hooks.example.com", status: 503, error: "http_5xx" })).toBe(
-      "MCP events to hooks.example.com: Failed: http_5xx 503",
+      "MCP events to hooks.example.com: Failed: The endpoint returned HTTP 503.",
     );
     expect(testWakeLine(t, { via: "event", host: "hooks.example.com", status: null, error: "timeout" })).toBe(
-      "MCP events to hooks.example.com: Failed: timeout",
+      "MCP events to hooks.example.com: Failed: The endpoint did not respond in time.",
     );
+  });
+
+  test("translates test results and the last real failure in the user's language", () => {
+    const t = i18n.getFixedT("pt-BR");
+    expect(testWakeLine(t, { via: "webhook", host: "bot.example.com", status: null, error: "rate_limited" })).toContain(
+      "O limite de despertares de teste foi atingido.",
+    );
+    expect(externalAgentFacts(t, "pt-BR", agent({ webhook: { ...hook, lastError: "body_too_large" } }))).toContain(
+      "O corpo da requisição é grande demais.",
+    );
+    expect(
+      testWakeLine(t, { via: "event", host: "bot.example.com", status: null, error: "new_internal_code" }),
+    ).toContain("O envio falhou.");
   });
 });
 

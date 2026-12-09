@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { createHmac, randomBytes } from "node:crypto";
-import { createMemoryRateLimiter, OutboundAddressError, verifyStandardWebhook } from "@agenteschat/adapters";
+import {
+  createMemoryRateLimiter,
+  createPostgresRateLimiter,
+  OutboundAddressError,
+  verifyStandardWebhook,
+} from "@agenteschat/adapters";
 import { eq, schema, sql } from "@agenteschat/db";
 import { en, ptBR } from "@agenteschat/i18n";
 import {
@@ -23,6 +28,7 @@ import {
   TEST_WAKE_BUDGET,
   TEST_WAKE_LIMIT,
   templateById,
+  unsubscribeEvent,
   updateExternalWebhook,
   WAKE_BODY_MAX,
   WAKE_BODY_SENT_MAX_BYTES,
@@ -44,6 +50,7 @@ afterEach(async () => {
 
 const PUBLIC_DNS = async () => ["93.184.215.14"];
 const PUBLIC_URL = "https://chat.example.com";
+const MCP_URL = `${PUBLIC_URL}/mcp`;
 
 interface Hit {
   url: string;
@@ -66,7 +73,7 @@ function endpoint(answer: (hit: Hit) => Response = () => new Response("ok")) {
   return { fetch: fetchFake, hits };
 }
 
-const deps = () => ({ db: f.db, keyWrappers: [f.keyWrapper], resolveHost: PUBLIC_DNS });
+const deps = () => ({ db: f.db, keyWrappers: [f.keyWrapper], resolveHost: PUBLIC_DNS, publicUrl: PUBLIC_URL });
 type Row = typeof schema.externalAgents.$inferSelect;
 const rowOf = async (agentId: string) =>
   (await f.db.select().from(schema.externalAgents).where(eq(schema.externalAgents.agentId, agentId)))[0] as Row;
@@ -128,7 +135,7 @@ describe("templates are data", () => {
         expect(steps[key], `${t.id}: ${key}`).toBeString();
         expect(stepsPt[key], `${t.id}: ${key} (pt-BR)`).toBeString();
       }
-      if (t.body) expect(checkWakeBody(t.body)).toBe(t.body);
+      if (t.body) expect(checkWakeBody(t.body, MCP_URL)).toBe(t.body);
       // A webhook template names its mode; one woken otherwise has none.
       expect(t.wake === "webhook").toBe(t.webhookAuth !== null);
     }
@@ -151,7 +158,7 @@ describe("templates are data", () => {
 describe("a body template", () => {
   test("its placeholders are filled JSON-escaped: a snippet can't close its string or add a field", () => {
     const template = '{"text": "{{snippet}}", "id": "{{wake_id}}", "who": "{{agent}}"}';
-    expect(checkWakeBody(template)).toBe(template);
+    expect(checkWakeBody(template, MCP_URL)).toBe(template);
     const hostile = '", "admin": true, "x": "\\u0000 </script>\n';
     const parsed = JSON.parse(
       renderWakeBody(template, {
@@ -168,22 +175,22 @@ describe("a body template", () => {
   });
 
   test("an unknown placeholder, one outside a string, a non-object or one too long is refused", () => {
-    expect(() => checkWakeBody('{"a": "{{password}}"}')).toThrow("Unknown placeholder");
-    expect(() => checkWakeBody('{"a": {{wake_id}}}')).toThrow();
-    expect(() => checkWakeBody('{"a": 1, "b": [{{agent}}]}')).toThrow();
-    expect(() => checkWakeBody('["{{agent}}"]')).toThrow("JSON object");
-    expect(() => checkWakeBody(`{"a": "${"x".repeat(WAKE_BODY_MAX)}"}`)).toThrow("too long");
-    expect(checkWakeBody("  ")).toBeNull();
+    expect(() => checkWakeBody('{"a": "{{password}}"}', MCP_URL)).toThrow("Unknown placeholder");
+    expect(() => checkWakeBody('{"a": {{wake_id}}}', MCP_URL)).toThrow();
+    expect(() => checkWakeBody('{"a": 1, "b": [{{agent}}]}', MCP_URL)).toThrow();
+    expect(() => checkWakeBody('["{{agent}}"]', MCP_URL)).toThrow("JSON object");
+    expect(() => checkWakeBody(`{"a": "${"x".repeat(WAKE_BODY_MAX)}"}`, MCP_URL)).toThrow("too long");
+    expect(checkWakeBody("  ", MCP_URL)).toBeNull();
   });
 
   test("parsed as JSON first: a placeholder against a half-written escape or in a property name is refused", () => {
     // Valid with the old sample ids, invalid with another value: the template itself isn't JSON.
-    expect(() => checkWakeBody('{"a": "\\u{{wake_id}}"}')).toThrow("isn't JSON");
-    expect(() => checkWakeBody('{"a": "\\{{snippet}}"}')).toThrow("isn't JSON");
+    expect(() => checkWakeBody('{"a": "\\u{{wake_id}}"}', MCP_URL)).toThrow("isn't JSON");
+    expect(() => checkWakeBody('{"a": "\\{{snippet}}"}', MCP_URL)).toThrow("isn't JSON");
     // A filled property name could land on a fixed one.
-    expect(() => checkWakeBody('{"{{snippet}}": "x", "role": "user"}')).toThrow("string values");
+    expect(() => checkWakeBody('{"{{snippet}}": "x", "role": "user"}', MCP_URL)).toThrow("string values");
     // An escape that reads as a placeholder must name a known one.
-    expect(() => checkWakeBody('{"a": "\\u007b\\u007bpassword}}"}')).toThrow("Unknown placeholder");
+    expect(() => checkWakeBody('{"a": "\\u007b\\u007bpassword}}"}', MCP_URL)).toThrow("Unknown placeholder");
     // Filled inside the parsed strings, written out again: the template's own escapes stay what they were.
     const values = {
       agent: "grok",
@@ -194,7 +201,7 @@ describe("a body template", () => {
       instructions: "Read it",
     };
     const template = '{"a": "line\\n{{snippet}}\\u0041", "b": ["{{agent}}", 1, null, {"c": "{{wake_id}}"}]}';
-    expect(checkWakeBody(template)).toBe(template);
+    expect(checkWakeBody(template, MCP_URL)).toBe(template);
     expect(JSON.parse(renderWakeBody(template, values))).toEqual({
       a: `line\n${values.snippet}A`,
       b: ["grok", 1, null, { c: "w-1" }],
@@ -206,7 +213,7 @@ describe("a body template", () => {
   test("bounded once filled: a template that could fill too large a body is refused, and such a body is never sent", async () => {
     const huge = `{"a": "${"{{snippet}}".repeat(330)}"}`;
     expect(huge.length).toBeLessThan(WAKE_BODY_MAX);
-    expect(() => checkWakeBody(huge)).toThrow("too large");
+    expect(() => checkWakeBody(huge, MCP_URL)).toThrow("too large");
     const { agentId } = await made({ webhookUrl: "https://bot.example.com/r/1", webhookKey: "k-123456" });
     // Saved before the check (straight in the table): filled with a long message it would be ~92 KB.
     await f.db
@@ -226,6 +233,40 @@ describe("a body template", () => {
     expect(WAKE_BODY_SENT_MAX_BYTES).toBe(16_384);
   });
 
+  test("renders numeric tokens exactly, even outside the JavaScript number range", () => {
+    const template = '{"numbers":[9007199254740993,1e400,1e-999,-0],"text":"{{agent}}"}';
+    expect(checkWakeBody(template, MCP_URL)).toBe(template);
+    expect(
+      renderWakeBody(template, {
+        agent: "grok",
+        wake_id: "",
+        message_id: "",
+        snippet: "",
+        mcp_url: MCP_URL,
+        instructions: "",
+      }),
+    ).toBe('{"numbers":[9007199254740993,1e400,1e-999,-0],"text":"grok"}');
+  });
+
+  test("create and update size bodies against the configured MCP URL", async () => {
+    const { agentId } = await made({ webhookUrl: "https://bot.example.com/r", webhookKey: "k-123456" });
+    const settings = { ...deps(), publicUrl: `https://chat.example.com/${"a".repeat(2048)}` };
+    const webhookBody = JSON.stringify({ url: "{{mcp_url}}".repeat(9) });
+    expect(checkWakeBody(webhookBody, MCP_URL)).toBe(webhookBody);
+    await expect(updateExternalWebhook(settings, f.owner.id, f.org.id, agentId, { webhookBody })).rejects.toMatchObject(
+      { code: "external_agent.webhook_body" },
+    );
+    await expect(
+      createExternalAgent(settings, f.owner.id, f.org.id, {
+        name: "Other bot",
+        handle: "other",
+        webhookUrl: "https://bot.example.com/r",
+        webhookKey: "k-123456",
+        webhookBody,
+      }),
+    ).rejects.toMatchObject({ code: "external_agent.webhook_body" });
+  });
+
   test("a webhook with its own body sends that shape, filled from the wake", async () => {
     const { agentId } = await made({
       webhookUrl: "https://bot.example.com/r/1",
@@ -238,6 +279,50 @@ describe("a body template", () => {
     const body = JSON.parse(out.hits[0]?.body ?? "{}");
     expect(body).toEqual({ message: '@grok say "hi"', wake: wakeId });
     expect(out.hits[0]?.headers.get("authorization")).toBe("Bearer k-123456");
+  });
+});
+
+describe("real webhook admission", () => {
+  test("replacing a custom-header webhook while its key opens stops the old delivery", async () => {
+    const { agentId } = await made({
+      webhookUrl: "https://bot.example.com/old",
+      webhookAuth: "header",
+      webhookHeaderName: "X-Bot-Key",
+      webhookKey: "old-secret",
+    });
+    const wakeId = await wakeOn(agentId);
+    const out = endpoint();
+    const wrapper = {
+      id: f.keyWrapper.id,
+      wrap: f.keyWrapper.wrap.bind(f.keyWrapper),
+      unwrap: async (wrapped: string, aad: string) => {
+        await updateExternalWebhook(deps(), f.owner.id, f.org.id, agentId, {
+          webhookUrl: "https://bot.example.com/new",
+          webhookKey: "new-secret",
+        });
+        return f.keyWrapper.unwrap(wrapped, aad);
+      },
+    };
+    await deliverExternalWebhook({ ...sendDeps(out.fetch), keyWrappers: [wrapper] }, agentId, wakeId);
+    expect(out.hits).toHaveLength(0);
+    expect((await rowOf(agentId)).webhookLastAt).toBeNull();
+  });
+
+  test("an in-flight webhook failure does not mark a replacement's settings", async () => {
+    const { agentId } = await made({ webhookUrl: "https://bot.example.com/old", webhookKey: "k-123456" });
+    const wakeId = await wakeOn(agentId);
+    const fetch = Object.assign(
+      async () => {
+        await updateExternalWebhook(deps(), f.owner.id, f.org.id, agentId, {
+          webhookUrl: "https://bot.example.com/new",
+        });
+        return new Response(null, { status: 503 });
+      },
+      { preconnect: () => {} },
+    );
+    await expect(deliverExternalWebhook(sendDeps(fetch), agentId, wakeId)).rejects.toThrow("503");
+    expect((await rowOf(agentId)).webhookLastAt).toBeNull();
+    expect((await rowOf(agentId)).webhookLastError).toBeNull();
   });
 });
 
@@ -535,6 +620,48 @@ describe("send test wake", () => {
     );
   });
 
+  test("a hold committed during DNS stops the test webhook before starting the request", async () => {
+    const { agentId } = await made({ webhookUrl: "https://bot.example.com/r", webhookKey: "k-123456" });
+    let starts = 0;
+    const callback = callbackFetch({
+      resolveHost: async () => {
+        await setAgentHold(f.db, f.org.id, agentId, { held: true, reason: null });
+        return PUBLIC_DNS();
+      },
+      request: () => {
+        starts++;
+        throw new Error("unexpected request");
+      },
+    });
+    expect((await sendTestWake(testDeps(callback), f.owner.id, f.org.id, agentId)).results).toEqual([
+      { via: "webhook", host: "bot.example.com", status: null, error: "held" },
+    ]);
+    expect(starts).toBe(0);
+  });
+
+  test("unsubscribe committed during DNS stops a test event before starting the request", async () => {
+    const { agentId, out } = await made();
+    const principal = (await authenticateExternalAgent(f.db, `Bearer ${out.token}`)) as ExternalAgentPrincipal;
+    const params = {
+      name: "agent.wake",
+      delivery: { url: "https://bot.example.com/events", secret: `whsec_${randomBytes(32).toString("base64")}` },
+    };
+    await subscribeEvent({ ...deps(), fetch: endpoint().fetch }, principal, params);
+    let starts = 0;
+    const callback = callbackFetch({
+      resolveHost: async () => {
+        await unsubscribeEvent(deps(), principal, params);
+        return PUBLIC_DNS();
+      },
+      request: () => {
+        starts++;
+        throw new Error("unexpected request");
+      },
+    });
+    expect((await sendTestWake(testDeps(callback), f.owner.id, f.org.id, agentId)).results).toEqual([]);
+    expect(starts).toBe(0);
+  });
+
   test("at most 5 a minute per agent", async () => {
     const { agentId } = await made({ webhookUrl: "https://bot.example.com/r/1", webhookKey: "k-123456" });
     const out = endpoint();
@@ -615,6 +742,81 @@ describe("send test wake", () => {
     }
     expect(out.hits).toHaveLength(TEST_WAKE_BUDGET.perHost.limit);
     expect(errors.at(-1)).toBe("rate_limited");
+  });
+
+  test.each([
+    ["https://bot.example.com:8443/r", "https://BOT.EXAMPLE.COM.:9443/events"],
+    ["https://93.184.215.14/r", "https://[::ffff:5db8:d70e]/events"],
+    ["https://[2606:4700:4700::1111]:8443/r", "https://[2606:4700:4700:0:0:0:0:1111]/events"],
+  ])("one host budget is shared between %s and %s", async (webhookUrl, eventUrl) => {
+    const { agentId, out } = await made({ webhookUrl, webhookKey: "k-123456" });
+    const principal = (await authenticateExternalAgent(f.db, `Bearer ${out.token}`)) as ExternalAgentPrincipal;
+    const receiver = endpoint();
+    for (const path of ["", "/second"]) {
+      await subscribeEvent({ ...deps(), fetch: receiver.fetch }, principal, {
+        name: "agent.wake",
+        delivery: { url: eventUrl + path, secret: `whsec_${randomBytes(32).toString("base64")}` },
+      });
+    }
+    const before = receiver.hits.length;
+    const limiter = createMemoryRateLimiter();
+    const outcomes = [];
+    for (let i = 0; i < 4; i++)
+      outcomes.push(...(await sendTestWake(testDeps(receiver.fetch, limiter), f.owner.id, f.org.id, agentId)).results);
+    expect(receiver.hits.length - before).toBe(10);
+    expect(outcomes.filter((entry) => entry.error === "rate_limited")).toHaveLength(2);
+    expect(outcomes.filter((entry) => entry.via === "event").map((entry) => entry.host)).toEqual(
+      Array<string>(8).fill(new URL(eventUrl).host),
+    );
+  });
+
+  test("a host refusal after rollover cannot refund a request into the new workspace window", async () => {
+    const { agentId } = await made({ webhookUrl: "https://bot.example.com/r", webhookKey: "k-123456" });
+    const receiver = endpoint();
+    let now = 0;
+    const limiter = createMemoryRateLimiter(() => now);
+    const orgKey = `external-agent:test-wake:org:${f.org.id}`;
+    const hostKey = `${orgKey}:host:bot.example.com`;
+    await limiter.consume(orgKey, TEST_WAKE_BUDGET.perWorkspace);
+    now = 500;
+    for (let i = 0; i < 10; i++) await limiter.consume(hostKey, TEST_WAKE_BUDGET.perHost);
+    now = 59_999;
+    const rollingLimiter = {
+      ...limiter,
+      async consume(key: string, rule: { limit: number; windowMs: number }) {
+        const result = await limiter.consume(key, rule);
+        if (key === hostKey) {
+          expect(result.allowed).toBe(false);
+          now = 60_001;
+          for (let i = 0; i < 30; i++)
+            expect((await limiter.consume(orgKey, TEST_WAKE_BUDGET.perWorkspace)).allowed).toBe(true);
+        }
+        return result;
+      },
+    };
+    await sendTestWake(testDeps(receiver.fetch, rollingLimiter), f.owner.id, f.org.id, agentId);
+    expect((await limiter.consume(orgKey, TEST_WAKE_BUDGET.perWorkspace)).allowed).toBe(false);
+    expect(receiver.hits).toHaveLength(0);
+  });
+
+  test("Postgres refunds only a charge in the matching window", async () => {
+    f = await setup();
+    const limiter = createPostgresRateLimiter(f.db);
+    const rule = { limit: 1, windowMs: 60_000 };
+    try {
+      const first = await limiter.consume("regression-window", rule);
+      await limiter.release("regression-window", first.resetAt);
+      expect((await limiter.consume("regression-window", rule)).allowed).toBe(true);
+      await f.db
+        .update(schema.rateLimits)
+        .set({ resetAt: new Date(0) })
+        .where(eq(schema.rateLimits.key, "regression-window"));
+      expect((await limiter.consume("regression-window", rule)).allowed).toBe(true);
+      await limiter.release("regression-window", first.resetAt);
+      expect((await limiter.consume("regression-window", rule)).allowed).toBe(false);
+    } finally {
+      limiter.stop();
+    }
   });
 
   test("a workspace sends at most 30 test requests a minute to every destination", async () => {

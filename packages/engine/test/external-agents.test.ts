@@ -80,7 +80,7 @@ function endpoint(answer: (hit: Hit) => Response) {
 async function made(webhook?: { webhookUrl: string; webhookKey: string }) {
   f = await setup();
   const out = await createExternalAgent(
-    { db: f.db, keyWrappers: [f.keyWrapper], resolveHost: PUBLIC_DNS },
+    { db: f.db, keyWrappers: [f.keyWrapper], resolveHost: PUBLIC_DNS, publicUrl: "https://chat.example.com" },
     f.owner.id,
     f.org.id,
     { name: "Grok", handle: "grok", ...webhook },
@@ -484,7 +484,12 @@ describe("callback addresses", () => {
 
   test("a webhook moved to another origin needs its key again; the kept key opens only for its own origin", async () => {
     const { agentId } = await made({ webhookUrl: "https://bot.example.com/r/1", webhookKey: "k-123456" });
-    const deps = { db: f.db, keyWrappers: [f.keyWrapper], resolveHost: PUBLIC_DNS };
+    const deps = {
+      db: f.db,
+      keyWrappers: [f.keyWrapper],
+      resolveHost: PUBLIC_DNS,
+      publicUrl: "https://chat.example.com",
+    };
     await expect(
       updateExternalWebhook(deps, f.owner.id, f.org.id, agentId, { webhookUrl: "https://evil.example.net/r/1" }),
     ).rejects.toThrow("needs its key");
@@ -637,7 +642,7 @@ describe("callbacks reach only the public internet", () => {
       expect(out.hits).toHaveLength(0);
       await expect(
         updateExternalWebhook(
-          { db: f.db, keyWrappers: [f.keyWrapper], resolveHost: privateDns },
+          { db: f.db, keyWrappers: [f.keyWrapper], resolveHost: privateDns, publicUrl: "https://chat.example.com" },
           f.owner.id,
           f.org.id,
           agentId,
@@ -809,7 +814,12 @@ describe("a thread reply wakes only for who may talk to it", () => {
 describe("its webhook edited twice at once", () => {
   test("the kept key always opens for the address it is stored with", async () => {
     const { agentId } = await made({ webhookUrl: "https://bot.example.com/r/1", webhookKey: "k-123456" });
-    const deps = { db: f.db, keyWrappers: [f.keyWrapper], resolveHost: PUBLIC_DNS };
+    const deps = {
+      db: f.db,
+      keyWrappers: [f.keyWrapper],
+      resolveHost: PUBLIC_DNS,
+      publicUrl: "https://chat.example.com",
+    };
     await Promise.allSettled([
       updateExternalWebhook(deps, f.owner.id, f.org.id, agentId, {
         webhookUrl: "https://other.example.net/r/1",
@@ -956,6 +966,31 @@ describe("a test wake to a subscription (ADR 0281 §5)", () => {
   const testDeps = (fetch: typeof globalThis.fetch) => ({
     ...eventDeps(fetch),
     publicUrl: "https://chat.example.com",
+  });
+
+  test("a live OAuth connection is admitted and a disconnect during DNS stops its next test", async () => {
+    const { agentId } = await made();
+    const { grant, asGrant } = await connectedAs(f.owner.id, agentId);
+    const receiver = endpoint(() => new Response("ok"));
+    await subscribe(asGrant, receiver.fetch);
+    expect((await sendTestWake(testDeps(receiver.fetch), f.owner.id, f.org.id, agentId)).results).toEqual([
+      { via: "event", host: new URL(HOOK).host, status: 200, error: null },
+    ]);
+    let starts = 0;
+    const callback = callbackFetch({
+      resolveHost: async () => {
+        await f.db.transaction((tx) =>
+          revokeAppGrants(tx, eq(schema.appGrants.id, grant.id), { type: "person", id: f.owner.id }),
+        );
+        return PUBLIC_DNS();
+      },
+      request: () => {
+        starts++;
+        throw new Error("unexpected request");
+      },
+    });
+    expect((await sendTestWake(testDeps(callback), f.owner.id, f.org.id, agentId)).results).toEqual([]);
+    expect(starts).toBe(0);
   });
 
   test("a disconnect while its signing keys open stops its send, as a real delivery's", async () => {

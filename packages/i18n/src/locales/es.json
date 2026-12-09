@@ -19454,6 +19454,24 @@
       "ok": "Entregado ({{status}})",
       "failed": "Falló: {{why}}"
     },
+    "deliveryError": {
+      "address": "La dirección no es pública.",
+      "invalidBody": "El cuerpo de la solicitud no es válido.",
+      "largeBody": "El cuerpo de la solicitud es demasiado grande.",
+      "changed": "La configuración del webhook cambió.",
+      "challenge": "El destino no pasó la verificación.",
+      "connection": "No se pudo conectar con el destino.",
+      "held": "El agente o el espacio de trabajo está en pausa.",
+      "httpClient": "El destino rechazó la solicitud (HTTP 4xx).",
+      "httpServer": "El destino devolvió un error de servidor (HTTP 5xx).",
+      "httpStatus": "El destino devolvió HTTP {{status}}.",
+      "network": "La solicitud falló por un error de red.",
+      "secret": "El secreto de envío no está disponible.",
+      "rateLimit": "Se alcanzó el límite de avisos de prueba.",
+      "timeout": "El destino no respondió a tiempo.",
+      "tls": "No se pudo establecer una conexión segura.",
+      "unknown": "El envío falló."
+    },
     "facts": {
       "connected": "Conectado mediante {{names}}",
       "token": "Token que termina en {{hint}}",

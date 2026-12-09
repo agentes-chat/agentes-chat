@@ -20159,6 +20159,24 @@
       "ok": "Dostarczono ({{status}})",
       "failed": "Nie udało się: {{why}}"
     },
+    "deliveryError": {
+      "address": "Adres nie jest publiczny.",
+      "invalidBody": "Treść żądania jest nieprawidłowa.",
+      "largeBody": "Treść żądania jest za duża.",
+      "changed": "Ustawienia webhooka zostały zmienione.",
+      "challenge": "Odbiorca nie przeszedł weryfikacji.",
+      "connection": "Nie udało się połączyć z odbiorcą.",
+      "held": "Agent lub obszar roboczy jest wstrzymany.",
+      "httpClient": "Odbiorca odrzucił żądanie (HTTP 4xx).",
+      "httpServer": "Odbiorca zwrócił błąd serwera (HTTP 5xx).",
+      "httpStatus": "Odbiorca zwrócił HTTP {{status}}.",
+      "network": "Żądanie sieciowe nie powiodło się.",
+      "secret": "Sekret wysyłki jest niedostępny.",
+      "rateLimit": "Osiągnięto limit wybudzeń testowych.",
+      "timeout": "Odbiorca nie odpowiedział na czas.",
+      "tls": "Nie udało się nawiązać bezpiecznego połączenia.",
+      "unknown": "Wysyłka nie powiodła się."
+    },
     "facts": {
       "connected": "Połączony przez {{names}}",
       "token": "Token kończący się na {{hint}}",

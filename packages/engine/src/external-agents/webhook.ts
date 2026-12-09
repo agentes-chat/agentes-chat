@@ -1,14 +1,15 @@
 import { type KeyWrapper, OutboundAddressError } from "@agenteschat/adapters";
-import { and, type Database, eq, schema } from "@agenteschat/db";
+import { and, type Database, eq, schema, sql } from "@agenteschat/db";
 import { appsUrls } from "../apps/urls";
 import { signWebhook } from "../integrations/webhook";
+import { dispatchCallback } from "../net-guard";
 import { PermanentJobError } from "../outbox";
-import { standingRefusal } from "../standing";
+import { lockWakeAgent, WAKE_AGENT_COLUMNS, WakeDispatchRefused, wakeAgentRefusal } from "./admission";
 import { webhookKeyOf, webhookSecretsOf } from "./manage";
 import { renderWakeBody, WAKE_INSTRUCTIONS, WakeBodyError } from "./templates";
 import { AGENT_WAKE_EVENT, type WakeView, wakeById } from "./wakes";
 
-const { agents, externalAgents } = schema;
+const { agents, externalAgents, organizations } = schema;
 
 export interface ExternalWebhookDeps {
   db: Database;
@@ -95,17 +96,58 @@ export async function webhookRequest(
 /** How one webhook request went: its status, or why it never got one (`network`, `address_refused`). */
 export type WebhookOutcome = { status: number; error: string | null } | { status: null; error: string; cause: unknown };
 
+/** The configuration used for authentication and the body, independent of delivery status and MCP token changes. */
+function webhookMatches(row: Row) {
+  const e = externalAgents;
+  return and(
+    eq(e.orgId, row.orgId),
+    eq(e.agentId, row.agentId),
+    sql`${e.webhookUrl} is not distinct from ${row.webhookUrl}`,
+    sql`${e.webhookAuth} is not distinct from ${row.webhookAuth}`,
+    sql`${e.webhookHeaderName} is not distinct from ${row.webhookHeaderName}`,
+    sql`${e.webhookBody} is not distinct from ${row.webhookBody}`,
+    sql`${e.webhookKeyCiphertext} is not distinct from ${row.webhookKeyCiphertext}`,
+    sql`${e.webhookWrappedDataKey} is not distinct from ${row.webhookWrappedDataKey}`,
+    sql`${e.webhookKekId} is not distinct from ${row.webhookKekId}`,
+    sql`${e.webhookPreviousCiphertext} is not distinct from ${row.webhookPreviousCiphertext}`,
+    sql`${e.webhookPreviousWrappedDataKey} is not distinct from ${row.webhookPreviousWrappedDataKey}`,
+    sql`${e.webhookPreviousKekId} is not distinct from ${row.webhookPreviousKekId}`,
+    sql`${e.webhookPreviousUntil} is not distinct from ${row.webhookPreviousUntil?.toISOString() ?? null}::timestamptz`,
+  );
+}
+
 /** Sends a prepared request, reading nothing of the answer. */
 export async function sendWebhookRequest(
-  fetchFn: typeof fetch,
+  deps: Pick<ExternalWebhookDeps, "db" | "fetch">,
+  row: Row,
   request: { url: string; init: RequestInit },
 ): Promise<WebhookOutcome> {
   try {
-    const res = await fetchFn(request.url, request.init);
+    const res = await dispatchCallback(deps.fetch, request.url, request.init, (start) =>
+      deps.db.transaction(async (tx) => {
+        await lockWakeAgent(tx, row.orgId, row.agentId);
+        const [current] = await tx
+          .select({ ...WAKE_AGENT_COLUMNS, matches: sql<boolean>`(${webhookMatches(row)})` })
+          .from(externalAgents)
+          .innerJoin(agents, eq(agents.id, externalAgents.agentId))
+          .innerJoin(organizations, eq(organizations.id, externalAgents.orgId))
+          .where(and(eq(externalAgents.orgId, row.orgId), eq(externalAgents.agentId, row.agentId)))
+          .for("share", { of: externalAgents });
+        const refusal = current ? wakeAgentRefusal(current) : "changed";
+        if (refusal || !current?.matches) throw new WakeDispatchRefused(refusal ?? "changed");
+        start();
+      }),
+    );
     await res.body?.cancel().catch(() => {});
     return { status: res.status, error: res.status >= 200 && res.status < 300 ? null : `http_${res.status}` };
   } catch (error) {
-    return { status: null, error: error instanceof OutboundAddressError ? "address_refused" : "network", cause: error };
+    const reason =
+      error instanceof WakeDispatchRefused
+        ? error.reason
+        : error instanceof OutboundAddressError
+          ? "address_refused"
+          : "network";
+    return { status: null, error: reason, cause: error };
   }
 }
 
@@ -135,7 +177,7 @@ export async function deliverExternalWebhook(deps: ExternalWebhookDeps, agentId:
     deps.db
       .update(externalAgents)
       .set({ webhookLastAt: new Date(), webhookLastError: error })
-      .where(and(eq(externalAgents.agentId, agentId)));
+      .where(webhookMatches(row.external));
   let request: Awaited<ReturnType<typeof webhookRequest>>;
   try {
     request = await webhookRequest(deps, row.external, { id: agentId, handle: row.handle, name: row.name }, wake.view);
@@ -146,10 +188,8 @@ export async function deliverExternalWebhook(deps: ExternalWebhookDeps, agentId:
     throw new PermanentJobError(`webhook ${error.reason}`);
   }
   if (!request) return;
-  // Nothing leaves while the workspace is paused or being deleted, or the agent is held: the wake waits in its inbox.
-  // Read now, never from a cache, and last before the send: a hold set a moment ago by another process stops it.
-  if (await standingRefusal(deps.db, row.external.orgId, agentId, { fresh: true })) return;
-  const out = await sendWebhookRequest(deps.fetch, request);
+  const out = await sendWebhookRequest(deps, row.external, request);
+  if (out.status === null && out.cause instanceof WakeDispatchRefused) return;
   await record(out.error);
   if (out.status === null) {
     if (out.error === "address_refused") throw new PermanentJobError("webhook address refused");

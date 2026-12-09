@@ -3,7 +3,7 @@ import type { KeyWrapper, PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, eq, gt, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { type Agent, agentView, createAgent, NEW_AGENT_DEFAULTS } from "../agents";
 import { revokeAppGrants } from "../apps/revoke";
-import { randomBase62 } from "../apps/urls";
+import { appsUrls, randomBase62 } from "../apps/urls";
 import { managesAgent } from "../audience";
 import { recordAudit } from "../audit";
 import { openSecret, type SealedSecret, sealSecret, sha256 } from "../crypto";
@@ -341,7 +341,9 @@ function checkHeaderName(name: string): string {
   return clean;
 }
 
-async function checkWebhook(deps: ExternalDeps, input: ExternalWebhookInput) {
+type WebhookSettingsDeps = ExternalDeps & { publicUrl: string };
+
+async function checkWebhook(deps: WebhookSettingsDeps, input: ExternalWebhookInput) {
   let url: string | null | undefined = input.webhookUrl === undefined ? undefined : null;
   if (input.webhookUrl) {
     if (input.webhookUrl.length > EXTERNAL_LIMITS.webhookUrl)
@@ -359,7 +361,8 @@ async function checkWebhook(deps: ExternalDeps, input: ExternalWebhookInput) {
       : input.webhookHeaderName
         ? checkHeaderName(input.webhookHeaderName)
         : null;
-  const body = input.webhookBody === undefined ? undefined : checkWakeBody(input.webhookBody);
+  const body =
+    input.webhookBody === undefined ? undefined : checkWakeBody(input.webhookBody, appsUrls(deps.publicUrl).resource);
   return { url, key, auth: input.webhookAuth, header, body };
 }
 
@@ -416,7 +419,7 @@ async function secretColumns(
  * its secret (sealed; for `hmac`, made here and returned once). Who may `manage_agents` makes one.
  */
 export async function createExternalAgent(
-  deps: ExternalDeps,
+  deps: WebhookSettingsDeps,
   actorId: string,
   orgId: string,
   input: ExternalAgentInput,
@@ -433,7 +436,8 @@ export async function createExternalAgent(
       ? (webhook.header ?? (template?.webhookHeader ? checkHeaderName(template.webhookHeader) : null))
       : null;
   // A catalog's own body is checked as one typed is.
-  const body = webhook.body === undefined ? checkWakeBody(template?.body) : webhook.body;
+  const body =
+    webhook.body === undefined ? checkWakeBody(template?.body, appsUrls(deps.publicUrl).resource) : webhook.body;
   webhook.key = keyFor(auth, webhook.key);
   if (webhook.url && auth !== "hmac" && !webhook.key)
     throw new ValidationError("A webhook needs its key", "external_agent.webhook_key_required");
@@ -497,7 +501,7 @@ export async function createExternalAgent(
  * once go one after the other, so the kept secret is always sealed for what is stored with it.
  */
 export async function updateExternalWebhook(
-  deps: ExternalDeps,
+  deps: WebhookSettingsDeps,
   actorId: string,
   orgId: string,
   agentId: string,

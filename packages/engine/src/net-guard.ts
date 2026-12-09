@@ -534,6 +534,34 @@ function bodyBytes(body: RequestInit["body"]): Uint8Array | null {
   throw new TypeError("This request body isn't supported here");
 }
 
+type CallbackAdmission = (start: () => void) => Promise<void>;
+
+async function afterAdmission(start: () => Promise<Response>, admit: CallbackAdmission): Promise<Response> {
+  let response!: Promise<Response>;
+  await admit(() => {
+    response = start();
+    // The request can fail before the admission transaction finishes.
+    void response.catch(() => {});
+  });
+  return response;
+}
+
+type CallbackFetch = typeof fetch & {
+  withAdmission: (url: string, init: RequestInit, admit: CallbackAdmission) => Promise<Response>;
+};
+
+/** Production callbacks admit after DNS. A test fetch starts synchronously under the same admission. */
+export function dispatchCallback(
+  fetchFn: typeof fetch & Partial<Pick<CallbackFetch, "withAdmission">>,
+  url: string,
+  init: RequestInit,
+  admit: CallbackAdmission,
+): Promise<Response> {
+  return fetchFn.withAdmission
+    ? fetchFn.withAdmission(url, init, admit)
+    : afterAdmission(() => fetchFn(url, init), admit);
+}
+
 /**
  * A `fetch` for hosts people type (a self-hosted password manager's server, ADR 0144), with `assertPublicHttpsUrl`'s
  * checks made on every request, at connect time: https only, no user or password in the address, no internal name,
@@ -546,11 +574,15 @@ function bodyBytes(body: RequestInit["body"]): Uint8Array | null {
  */
 export function publicHttpsFetch(
   options: { resolve?: ResolveAddresses; request?: typeof httpsRequest } & OutboundReach = {},
-): typeof fetch {
+): CallbackFetch {
   const resolve = options.resolve ?? resolveAddresses;
   const publicOnly = options.publicOnly === true;
   const local = options.localMcp === true && !publicOnly;
-  const guarded = async (input: string | URL | Request, init: RequestInit = {}): Promise<Response> => {
+  const guarded = async (
+    input: string | URL | Request,
+    init: RequestInit = {},
+    admit?: CallbackAdmission,
+  ): Promise<Response> => {
     const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
     const http = local && url.protocol === "http:";
     if ((url.protocol !== "https:" && !http) || url.username || url.password) {
@@ -585,73 +617,78 @@ export function publicHttpsFetch(
     });
     if (body) headers["content-length"] = String(body.byteLength);
     const signal = init.signal ?? undefined;
-    if (signal?.aborted) throw signal.reason ?? new DOMException("The operation was aborted.", "AbortError");
     const send =
       options.request ??
       (http ? ((await import("node:http")).request as typeof httpsRequest) : (await import("node:https")).request);
-    return new Promise<Response>((resolveResponse, reject) => {
-      const req = send(
-        {
-          protocol: http ? "http:" : "https:",
-          hostname: host,
-          port: url.port || (http ? 80 : 443),
-          path: `${url.pathname}${url.search}`,
-          method: (init.method ?? "GET").toUpperCase(),
-          // The name the certificate is checked against, though the socket goes to the pinned address.
-          ...(family || http ? {} : { servername: host }),
-          headers,
-          lookup: pinnedLookup(pinned.address, pinned.family) as never,
-        },
-        (res) => {
-          const status = res.statusCode ?? 0;
-          if (status >= 300 && status < 400 && init.redirect !== "manual") {
-            res.resume();
-            req.destroy();
-            reject(new TypeError("A redirect isn't followed for this address"));
-            return;
-          }
-          const out = new Headers();
-          for (const [name, value] of Object.entries(res.headers)) {
-            if (value === undefined) continue;
-            for (const v of Array.isArray(value) ? value : [value]) out.append(name, v);
-          }
-          // Pulled as the reader reads: a caller that stops reading (a capped body) stops the socket too.
-          // What was already on its way still arrives after that, when the closed stream takes nothing more.
-          let stopped = false;
-          const stream = new ReadableStream<Uint8Array>({
-            start(controller) {
-              res.on("data", (chunk: Buffer) => {
-                if (stopped) return;
-                controller.enqueue(new Uint8Array(chunk));
-                if ((controller.desiredSize ?? 0) <= 0) res.pause();
-              });
-              res.on("end", () => {
-                if (!stopped) controller.close();
-              });
-              res.on("error", (error) => controller.error(error));
-            },
-            pull() {
+    const start = () =>
+      new Promise<Response>((resolveResponse, reject) => {
+        signal?.throwIfAborted();
+        const req = send(
+          {
+            protocol: http ? "http:" : "https:",
+            hostname: host,
+            port: url.port || (http ? 80 : 443),
+            path: `${url.pathname}${url.search}`,
+            method: (init.method ?? "GET").toUpperCase(),
+            // The name the certificate is checked against, though the socket goes to the pinned address.
+            ...(family || http ? {} : { servername: host }),
+            headers,
+            lookup: pinnedLookup(pinned.address, pinned.family) as never,
+          },
+          (res) => {
+            const status = res.statusCode ?? 0;
+            if (status >= 300 && status < 400 && init.redirect !== "manual") {
               res.resume();
-            },
-            cancel() {
-              stopped = true;
-              res.destroy();
-            },
-          });
-          const empty = status === 204 || status === 205 || status === 304;
-          resolveResponse(new Response(empty ? null : stream, { status, headers: out }));
-        },
-      );
-      const onAbort = () => req.destroy(signal?.reason ?? new DOMException("The operation was aborted.", "AbortError"));
-      signal?.addEventListener("abort", onAbort, { once: true });
-      req.on("close", () => signal?.removeEventListener("abort", onAbort));
-      req.on("error", (error) =>
-        reject(error instanceof DOMException || error?.name === "AbortError" ? error : new TypeError(error.message)),
-      );
-      req.end(body ?? undefined);
-    });
+              req.destroy();
+              reject(new TypeError("A redirect isn't followed for this address"));
+              return;
+            }
+            const out = new Headers();
+            for (const [name, value] of Object.entries(res.headers)) {
+              if (value === undefined) continue;
+              for (const v of Array.isArray(value) ? value : [value]) out.append(name, v);
+            }
+            // Pulled as the reader reads: a caller that stops reading (a capped body) stops the socket too.
+            // What was already on its way still arrives after that, when the closed stream takes nothing more.
+            let stopped = false;
+            const stream = new ReadableStream<Uint8Array>({
+              start(controller) {
+                res.on("data", (chunk: Buffer) => {
+                  if (stopped) return;
+                  controller.enqueue(new Uint8Array(chunk));
+                  if ((controller.desiredSize ?? 0) <= 0) res.pause();
+                });
+                res.on("end", () => {
+                  if (!stopped) controller.close();
+                });
+                res.on("error", (error) => controller.error(error));
+              },
+              pull() {
+                res.resume();
+              },
+              cancel() {
+                stopped = true;
+                res.destroy();
+              },
+            });
+            const empty = status === 204 || status === 205 || status === 304;
+            resolveResponse(new Response(empty ? null : stream, { status, headers: out }));
+          },
+        );
+        const onAbort = () =>
+          req.destroy(signal?.reason ?? new DOMException("The operation was aborted.", "AbortError"));
+        signal?.addEventListener("abort", onAbort, { once: true });
+        req.on("close", () => signal?.removeEventListener("abort", onAbort));
+        req.on("error", (error) =>
+          reject(error instanceof DOMException || error?.name === "AbortError" ? error : new TypeError(error.message)),
+        );
+        req.end(body ?? undefined);
+      });
+    return admit ? afterAdmission(start, admit) : start();
   };
-  return guarded as typeof fetch;
+  return Object.assign(guarded as typeof fetch, {
+    withAdmission: (url: string, init: RequestInit, admit: CallbackAdmission) => guarded(url, init, admit),
+  });
 }
 
 /**
@@ -661,14 +698,23 @@ export function publicHttpsFetch(
  * `OUTBOUND_ALLOW_HOSTS` or `OUTBOUND_ALLOW_CIDRS` say. Those let a workspace's people reach the operator's own
  * network for their models and servers; a callback address comes from whoever holds an agent's credentials.
  */
-export function callbackFetch(options: { resolveHost?: ResolveHost } = {}): typeof fetch {
-  const { resolveHost } = options;
+export function callbackFetch(
+  options: { resolveHost?: ResolveHost; request?: typeof httpsRequest } = {},
+): CallbackFetch {
+  const { resolveHost, request } = options;
   return publicHttpsFetch({
     publicOnly: true,
+    request,
     ...(resolveHost
       ? { resolve: async (host) => (await resolveHost(host)).map((address) => ({ address, family: isIP(address) })) }
       : {}),
   });
+}
+
+/** One rate-limit key per callback hostname, regardless of port or spelling. */
+export function callbackHostKey(url: URL): string {
+  const host = url.hostname.replace(/\.$/, "");
+  return host.startsWith("[::ffff:") ? plainAddress(host) : host;
 }
 
 /** `assertPublicHttpsUrl` for a callback address (ADR 0281): https, public only, the operator's allow-lists ignored. */

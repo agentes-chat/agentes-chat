@@ -18846,6 +18846,24 @@
       "ok": "Teslim edildi ({{status}})",
       "failed": "Başarısız: {{why}}"
     },
+    "deliveryError": {
+      "address": "Adres herkese açık değil.",
+      "invalidBody": "İstek gövdesi geçersiz.",
+      "largeBody": "İstek gövdesi çok büyük.",
+      "changed": "Webhook ayarları değişti.",
+      "challenge": "Uç nokta doğrulamayı geçemedi.",
+      "connection": "Uç noktaya bağlanılamadı.",
+      "held": "Ajan veya çalışma alanı duraklatıldı.",
+      "httpClient": "Uç nokta isteği reddetti (HTTP 4xx).",
+      "httpServer": "Uç nokta bir sunucu hatası döndürdü (HTTP 5xx).",
+      "httpStatus": "Uç nokta HTTP {{status}} durumunu döndürdü.",
+      "network": "Ağ isteği başarısız oldu.",
+      "secret": "Gönderim sırrı kullanılamıyor.",
+      "rateLimit": "Test uyandırma sınırına ulaşıldı.",
+      "timeout": "Uç nokta zamanında yanıt vermedi.",
+      "tls": "Güvenli bağlantı kurulamadı.",
+      "unknown": "Gönderim başarısız oldu."
+    },
     "facts": {
       "connected": "{{names}} ile bağlı",
       "token": "Sonu {{hint}} olan token",

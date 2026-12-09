@@ -18327,6 +18327,24 @@
       "ok": "已送达 ({{status}})",
       "failed": "失败：{{why}}"
     },
+    "deliveryError": {
+      "address": "该地址无法公开访问。",
+      "invalidBody": "请求正文无效。",
+      "largeBody": "请求正文过大。",
+      "changed": "Webhook 设置已更改。",
+      "challenge": "接收端未通过验证。",
+      "connection": "无法连接到接收端。",
+      "held": "代理或工作区已暂停。",
+      "httpClient": "接收端拒绝了请求（HTTP 4xx）。",
+      "httpServer": "接收端返回服务器错误（HTTP 5xx）。",
+      "httpStatus": "接收端返回 HTTP {{status}}。",
+      "network": "网络请求失败。",
+      "secret": "发送所需的密钥不可用。",
+      "rateLimit": "已达到测试唤醒次数上限。",
+      "timeout": "接收端未及时响应。",
+      "tls": "无法建立安全连接。",
+      "unknown": "发送失败。"
+    },
     "facts": {
       "connected": "通过 {{names}} 连接",
       "token": "以 {{hint}} 结尾的令牌",

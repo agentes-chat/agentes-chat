@@ -46492,6 +46492,54 @@
   "externalAgents.test.failed": {
     "value": "Failed: {{why}}"
   },
+  "externalAgents.deliveryError.address": {
+    "value": "The address is not public."
+  },
+  "externalAgents.deliveryError.invalidBody": {
+    "value": "The request body is invalid."
+  },
+  "externalAgents.deliveryError.largeBody": {
+    "value": "The request body is too large."
+  },
+  "externalAgents.deliveryError.changed": {
+    "value": "The webhook settings changed."
+  },
+  "externalAgents.deliveryError.challenge": {
+    "value": "The endpoint did not pass verification."
+  },
+  "externalAgents.deliveryError.connection": {
+    "value": "Could not connect to the endpoint."
+  },
+  "externalAgents.deliveryError.held": {
+    "value": "The agent or workspace is paused."
+  },
+  "externalAgents.deliveryError.httpClient": {
+    "value": "The endpoint rejected the request (HTTP 4xx)."
+  },
+  "externalAgents.deliveryError.httpServer": {
+    "value": "The endpoint returned a server error (HTTP 5xx)."
+  },
+  "externalAgents.deliveryError.httpStatus": {
+    "value": "The endpoint returned HTTP {{status}}."
+  },
+  "externalAgents.deliveryError.network": {
+    "value": "The network request failed."
+  },
+  "externalAgents.deliveryError.secret": {
+    "value": "The delivery secret is unavailable."
+  },
+  "externalAgents.deliveryError.rateLimit": {
+    "value": "The test wake limit was reached."
+  },
+  "externalAgents.deliveryError.timeout": {
+    "value": "The endpoint did not respond in time."
+  },
+  "externalAgents.deliveryError.tls": {
+    "value": "Could not establish a secure connection."
+  },
+  "externalAgents.deliveryError.unknown": {
+    "value": "The delivery failed."
+  },
   "externalAgents.facts.connected": {
     "value": "Connected through {{names}}"
   },

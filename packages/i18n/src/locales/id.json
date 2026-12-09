@@ -18318,6 +18318,24 @@
       "ok": "Terkirim ({{status}})",
       "failed": "Gagal: {{why}}"
     },
+    "deliveryError": {
+      "address": "Alamat ini tidak dapat diakses publik.",
+      "invalidBody": "Isi permintaan tidak valid.",
+      "largeBody": "Isi permintaan terlalu besar.",
+      "changed": "Pengaturan webhook telah berubah.",
+      "challenge": "Endpoint tidak lolos verifikasi.",
+      "connection": "Tidak dapat terhubung ke endpoint.",
+      "held": "Agen atau ruang kerja sedang dijeda.",
+      "httpClient": "Endpoint menolak permintaan (HTTP 4xx).",
+      "httpServer": "Endpoint mengembalikan kesalahan server (HTTP 5xx).",
+      "httpStatus": "Endpoint mengembalikan HTTP {{status}}.",
+      "network": "Permintaan jaringan gagal.",
+      "secret": "Rahasia pengiriman tidak tersedia.",
+      "rateLimit": "Batas pengujian pemicu agen telah tercapai.",
+      "timeout": "Endpoint tidak merespons tepat waktu.",
+      "tls": "Tidak dapat membuat koneksi yang aman.",
+      "unknown": "Pengiriman gagal."
+    },
     "facts": {
       "connected": "Terhubung lewat {{names}}",
       "token": "Token berakhiran {{hint}}",

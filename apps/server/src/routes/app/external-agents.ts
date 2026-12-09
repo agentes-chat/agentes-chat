@@ -155,12 +155,12 @@ export function externalAgentRoutes(deps: AppDeps) {
     keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
     pubsub: deps.adapters.pubsub,
     resolveHost: deps.extras?.resolveHost,
+    publicUrl: deps.config.PUBLIC_URL,
   };
   // A test wake goes as real ones do: the public-only, pinned fetch (ADR 0281 §3).
   const testDeps = {
     ...d,
     fetch: deps.extras?.eventsFetch ?? callbackFetch({ resolveHost: deps.extras?.resolveHost }),
-    publicUrl: deps.config.PUBLIC_URL,
     rateLimiter: deps.adapters.rateLimiter,
   };
   const templates = listedTemplates().map(({ verified: _, ...t }) => t);

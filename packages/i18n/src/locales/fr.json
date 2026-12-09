@@ -19533,6 +19533,24 @@
       "ok": "Livré ({{status}})",
       "failed": "Échec : {{why}}"
     },
+    "deliveryError": {
+      "address": "L’adresse n’est pas publique.",
+      "invalidBody": "Le corps de la requête est invalide.",
+      "largeBody": "Le corps de la requête est trop volumineux.",
+      "changed": "Les paramètres du webhook ont changé.",
+      "challenge": "Le destinataire n’a pas passé la vérification.",
+      "connection": "Impossible de se connecter au destinataire.",
+      "held": "L’agent ou l’espace de travail est en pause.",
+      "httpClient": "Le destinataire a refusé la requête (HTTP 4xx).",
+      "httpServer": "Le destinataire a renvoyé une erreur serveur (HTTP 5xx).",
+      "httpStatus": "Le destinataire a renvoyé le statut HTTP {{status}}.",
+      "network": "La requête réseau a échoué.",
+      "secret": "Le secret d’envoi est indisponible.",
+      "rateLimit": "La limite de réveils de test a été atteinte.",
+      "timeout": "Le destinataire n’a pas répondu à temps.",
+      "tls": "Impossible d’établir une connexion sécurisée.",
+      "unknown": "L’envoi a échoué."
+    },
     "facts": {
       "connected": "Connecté via {{names}}",
       "token": "Jeton finissant par {{hint}}",

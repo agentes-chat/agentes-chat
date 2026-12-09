@@ -18926,6 +18926,24 @@
       "ok": "Zugestellt ({{status}})",
       "failed": "Fehlgeschlagen: {{why}}"
     },
+    "deliveryError": {
+      "address": "Die Adresse ist nicht öffentlich.",
+      "invalidBody": "Der Anfrageinhalt ist ungültig.",
+      "largeBody": "Der Anfrageinhalt ist zu groß.",
+      "changed": "Die Webhook-Einstellungen wurden geändert.",
+      "challenge": "Der Endpunkt hat die Überprüfung nicht bestanden.",
+      "connection": "Die Verbindung zum Endpunkt konnte nicht hergestellt werden.",
+      "held": "Der Agent oder der Arbeitsbereich ist pausiert.",
+      "httpClient": "Der Endpunkt hat die Anfrage abgelehnt (HTTP 4xx).",
+      "httpServer": "Der Endpunkt hat einen Serverfehler zurückgegeben (HTTP 5xx).",
+      "httpStatus": "Der Endpunkt hat HTTP {{status}} zurückgegeben.",
+      "network": "Die Netzwerkanfrage ist fehlgeschlagen.",
+      "secret": "Das Zustellungsgeheimnis ist nicht verfügbar.",
+      "rateLimit": "Das Limit für Test-Wecksignale wurde erreicht.",
+      "timeout": "Der Endpunkt hat nicht rechtzeitig geantwortet.",
+      "tls": "Eine sichere Verbindung konnte nicht hergestellt werden.",
+      "unknown": "Die Zustellung ist fehlgeschlagen."
+    },
     "facts": {
       "connected": "Verbunden über {{names}}",
       "token": "Token endet auf {{hint}}",

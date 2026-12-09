@@ -43,7 +43,7 @@ export interface ExternalTemplate {
 
 /**
  * What a body template may name. A template is parsed as JSON first and its placeholders filled only inside its string
- * values, then written out again (`JSON.stringify`): a value can never close its string, add a field, or meet an
+ * values, which are escaped with `JSON.stringify`: a value can never close its string, add a field, or meet an
  * escape sequence half-written around it, and a property name is never filled.
  */
 export const WAKE_BODY_PLACEHOLDERS = ["agent", "wake_id", "message_id", "snippet", "mcp_url", "instructions"] as const;
@@ -56,7 +56,7 @@ export const WAKE_BODY_SENT_MAX_BYTES = 16_384;
 const PLACEHOLDER = /\{\{\s*([a-z_]+)\s*\}\}/g;
 const HAS_PLACEHOLDER = /\{\{\s*[a-z_]+\s*\}\}/;
 
-type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+const isObject = (value: unknown) => !!value && typeof value === "object" && !Array.isArray(value);
 
 const known = (name: string): name is keyof WakeBodyValues =>
   (WAKE_BODY_PLACEHOLDERS as readonly string[]).includes(name);
@@ -65,24 +65,13 @@ const known = (name: string): name is keyof WakeBodyValues =>
 const fillString = (text: string, values: WakeBodyValues) =>
   text.replace(PLACEHOLDER, (_, name: string) => (known(name) ? values[name] : ""));
 
-function fill(node: Json, values: WakeBodyValues): Json {
-  if (typeof node === "string") return fillString(node, values);
-  if (Array.isArray(node)) return node.map((x) => fill(x, values));
-  if (node && typeof node === "object")
-    // Own properties only (`fromEntries`), so a `__proto__` key stays a key.
-    return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, fill(v, values)]));
-  return node;
-}
-
-/** Every property name and string value of a parsed template, to check where its placeholders sit. */
-function walk(node: Json, visit: (text: string, isKey: boolean) => void) {
-  if (typeof node === "string") visit(node, false);
-  else if (Array.isArray(node)) for (const x of node) walk(x, visit);
-  else if (node && typeof node === "object")
-    for (const [k, v] of Object.entries(node)) {
-      visit(k, true);
-      walk(v, visit);
-    }
+/** After JSON validation, edit string tokens only. The colon distinguishes a property name from a value. */
+function mapStrings(text: string, map: (value: string, isKey: boolean) => string): string {
+  return text.replace(/("(?:[^"\\]|\\.)*")(\s*:)?/gs, (match, token: string, colon?: string) => {
+    const value = JSON.parse(token) as string;
+    const next = map(value, colon !== undefined);
+    return next === value ? match : `${JSON.stringify(next)}${colon ?? ""}`;
+  });
 }
 
 export class WakeBodyError extends Error {
@@ -98,30 +87,28 @@ export class WakeBodyError extends Error {
  * `WAKE_BODY_SENT_MAX_BYTES`: nothing is sent then.
  */
 export function renderWakeBody(template: string, values: WakeBodyValues): string {
-  let parsed: Json;
+  let parsed: unknown;
   try {
-    parsed = JSON.parse(template) as Json;
+    parsed = JSON.parse(template);
   } catch {
     throw new WakeBodyError("body_invalid");
   }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new WakeBodyError("body_invalid");
-  const body = JSON.stringify(fill(parsed, values));
+  if (!isObject(parsed)) throw new WakeBodyError("body_invalid");
+  const body = mapStrings(template, (value, isKey) => (isKey ? value : fillString(value, values)));
   if (Buffer.byteLength(body, "utf8") > WAKE_BODY_SENT_MAX_BYTES) throw new WakeBodyError("body_too_large");
   return body;
 }
 
 /**
  * The longest each value can be once escaped: a snippet of `WAKE_SNIPPET_CHARS` characters that each escape to six
- * bytes (\u0000), the longest handle, an id, a long server address and the instructions. A template that fits with these
+ * bytes (\u0000), the longest handle, an id, the configured MCP address and the instructions. A template that fits with these
  * fits with any wake.
  */
-const WORST: WakeBodyValues = {
+const WORST: Omit<WakeBodyValues, "mcp_url" | "instructions"> = {
   agent: "a".repeat(64),
   wake_id: "00000000-0000-0000-0000-000000000000",
   message_id: "00000000-0000-0000-0000-000000000000",
   snippet: "\u0001".repeat(WAKE_SNIPPET_CHARS),
-  mcp_url: `https://${"a".repeat(240)}/mcp`,
-  instructions: "",
 };
 
 /**
@@ -129,7 +116,7 @@ const WORST: WakeBodyValues = {
  * string values (never in a property name, never bare), and filled with the longest values no more than
  * `WAKE_BODY_SENT_MAX_BYTES`. Empty: null (the default body). The catalog's own bodies go through it too.
  */
-export function checkWakeBody(template: string | null | undefined): string | null {
+export function checkWakeBody(template: string | null | undefined, mcpUrl: string): string | null {
   const text = template?.trim() ?? "";
   if (!text) return null;
   if (text.length > WAKE_BODY_MAX)
@@ -137,25 +124,26 @@ export function checkWakeBody(template: string | null | undefined): string | nul
   for (const m of text.matchAll(PLACEHOLDER)) {
     if (!known(m[1] ?? "")) throw new ValidationError(`Unknown placeholder {{${m[1]}}}`, "external_agent.webhook_body");
   }
-  let parsed: Json;
+  let parsed: unknown;
   try {
     // A placeholder outside a string isn't JSON, so it is refused here, before anything is filled.
-    parsed = JSON.parse(text) as Json;
+    parsed = JSON.parse(text);
   } catch {
     throw new ValidationError("That body template isn't JSON", "external_agent.webhook_body");
   }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+  if (!isObject(parsed))
     throw new ValidationError("That body template isn't a JSON object", "external_agent.webhook_body");
-  walk(parsed, (value, isKey) => {
+  mapStrings(text, (value, isKey) => {
     if (isKey && HAS_PLACEHOLDER.test(value))
       throw new ValidationError("Placeholders go inside JSON string values", "external_agent.webhook_body");
     // An escape written in the template (\u007b) can make a placeholder once read: it must be a known one too.
     for (const m of value.matchAll(PLACEHOLDER))
       if (!known(m[1] ?? ""))
         throw new ValidationError(`Unknown placeholder {{${m[1]}}}`, "external_agent.webhook_body");
+    return value;
   });
   try {
-    renderWakeBody(text, { ...WORST, instructions: WAKE_INSTRUCTIONS });
+    renderWakeBody(text, { ...WORST, mcp_url: mcpUrl, instructions: WAKE_INSTRUCTIONS });
   } catch {
     throw new ValidationError("That body template fills too large a body", "external_agent.webhook_body");
   }

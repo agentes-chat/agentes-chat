@@ -28,11 +28,37 @@ export function externalAgentActions(x: ExternalAgent): ExternalAgentAction[] {
   ];
 }
 
+const deliveryErrors = {
+  address_refused: "address",
+  body_invalid: "invalidBody",
+  body_too_large: "largeBody",
+  changed: "changed",
+  challenge_failed: "challenge",
+  connection_refused: "connection",
+  held: "held",
+  http_4xx: "httpClient",
+  http_5xx: "httpServer",
+  network: "network",
+  no_secret: "secret",
+  rate_limited: "rateLimit",
+  timeout: "timeout",
+  tls_error: "tls",
+} as const;
+
+function deliveryErrorText(t: TFunction, error: string, status: number | null = null): string {
+  const httpStatus = /^http_([1-5][0-9]{2})$/.exec(error)?.[1];
+  if (httpStatus || (status !== null && (error === "http_4xx" || error === "http_5xx"))) {
+    return t("externalAgents.deliveryError.httpStatus", { status: status ?? httpStatus });
+  }
+  const key = Object.hasOwn(deliveryErrors, error) ? deliveryErrors[error as keyof typeof deliveryErrors] : "unknown";
+  return t(`externalAgents.deliveryError.${key}`);
+}
+
 /** One line of a test wake's outcome: where it went and how it was taken, never the receiver's answer. */
 export function testWakeLine(t: TFunction, r: ExternalTestWakeResult): string {
   const where = t(r.via === "webhook" ? "externalAgents.test.webhook" : "externalAgents.test.event", { host: r.host });
   if (!r.error) return `${where}: ${t("externalAgents.test.ok", { status: r.status ?? "" })}`;
-  const why = r.status !== null && !r.error.includes(String(r.status)) ? `${r.error} ${r.status}` : r.error;
+  const why = deliveryErrorText(t, r.error, r.status);
   return `${where}: ${t("externalAgents.test.failed", { why })}`;
 }
 
@@ -70,7 +96,7 @@ export function externalAgentFacts(t: TFunction, locale: string, x: ExternalAgen
       ? t("externalAgents.facts.events", { hosts: [...new Set(x.subscriptions.map((s) => s.host))].join(", ") })
       : null,
     x.webhook ? t("externalAgents.facts.webhook", { host: hostOf(x.webhook.url) }) : null,
-    failing ? t("externalAgents.facts.failing", { why: failing }) : null,
+    failing ? t("externalAgents.facts.failing", { why: deliveryErrorText(t, failing) }) : null,
     x.lastSeenAt ? t("externalAgents.facts.seen", { when: when(x.lastSeenAt) }) : null,
     x.lastWakeAt ? t("externalAgents.facts.woken", { when: when(x.lastWakeAt) }) : null,
   ]

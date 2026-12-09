@@ -18991,6 +18991,24 @@
       "ok": "Afgeleverd ({{status}})",
       "failed": "Mislukt: {{why}}"
     },
+    "deliveryError": {
+      "address": "Het adres is niet openbaar.",
+      "invalidBody": "De inhoud van het verzoek is ongeldig.",
+      "largeBody": "De inhoud van het verzoek is te groot.",
+      "changed": "De webhookinstellingen zijn gewijzigd.",
+      "challenge": "De bestemming kon niet worden geverifieerd.",
+      "connection": "Er kon geen verbinding met de bestemming worden gemaakt.",
+      "held": "De agent of werkruimte is gepauzeerd.",
+      "httpClient": "De bestemming heeft het verzoek geweigerd (HTTP 4xx).",
+      "httpServer": "De bestemming gaf een serverfout terug (HTTP 5xx).",
+      "httpStatus": "De bestemming gaf HTTP {{status}} terug.",
+      "network": "Het netwerkverzoek is mislukt.",
+      "secret": "Het verzendgeheim is niet beschikbaar.",
+      "rateLimit": "De limiet voor testmeldingen is bereikt.",
+      "timeout": "De bestemming heeft niet op tijd gereageerd.",
+      "tls": "Er kon geen beveiligde verbinding worden gemaakt.",
+      "unknown": "De verzending is mislukt."
+    },
     "facts": {
       "connected": "Verbonden via {{names}}",
       "token": "Token eindigt op {{hint}}",

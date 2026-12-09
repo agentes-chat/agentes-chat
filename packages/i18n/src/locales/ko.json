@@ -18250,6 +18250,24 @@
       "ok": "전달됨 ({{status}})",
       "failed": "실패: {{why}}"
     },
+    "deliveryError": {
+      "address": "공개 주소가 아닙니다.",
+      "invalidBody": "요청 본문이 유효하지 않습니다.",
+      "largeBody": "요청 본문이 너무 큽니다.",
+      "changed": "웹훅 설정이 변경되었습니다.",
+      "challenge": "대상이 검증을 통과하지 못했습니다.",
+      "connection": "대상에 연결할 수 없습니다.",
+      "held": "에이전트 또는 워크스페이스가 일시 중지되었습니다.",
+      "httpClient": "대상이 요청을 거부했습니다(HTTP 4xx).",
+      "httpServer": "대상이 서버 오류를 반환했습니다(HTTP 5xx).",
+      "httpStatus": "대상이 HTTP {{status}} 응답을 반환했습니다.",
+      "network": "네트워크 요청에 실패했습니다.",
+      "secret": "전송용 시크릿을 사용할 수 없습니다.",
+      "rateLimit": "테스트 깨우기 한도에 도달했습니다.",
+      "timeout": "대상이 제시간에 응답하지 않았습니다.",
+      "tls": "보안 연결을 설정할 수 없습니다.",
+      "unknown": "전송에 실패했습니다."
+    },
     "facts": {
       "connected": "{{names}}(으)로 연결됨",
       "token": "{{hint}}로 끝나는 토큰",

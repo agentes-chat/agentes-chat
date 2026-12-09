@@ -19554,6 +19554,24 @@
       "ok": "Consegnato ({{status}})",
       "failed": "Non riuscito: {{why}}"
     },
+    "deliveryError": {
+      "address": "L’indirizzo non è pubblico.",
+      "invalidBody": "Il corpo della richiesta non è valido.",
+      "largeBody": "Il corpo della richiesta è troppo grande.",
+      "changed": "Le impostazioni del webhook sono cambiate.",
+      "challenge": "L’endpoint non ha superato la verifica.",
+      "connection": "Impossibile connettersi all’endpoint.",
+      "held": "L’agente o lo spazio di lavoro è in pausa.",
+      "httpClient": "L’endpoint ha rifiutato la richiesta (HTTP 4xx).",
+      "httpServer": "L’endpoint ha restituito un errore del server (HTTP 5xx).",
+      "httpStatus": "L’endpoint ha restituito HTTP {{status}}.",
+      "network": "La richiesta di rete non è riuscita.",
+      "secret": "Il segreto di invio non è disponibile.",
+      "rateLimit": "È stato raggiunto il limite di risvegli di prova.",
+      "timeout": "L’endpoint non ha risposto in tempo.",
+      "tls": "Impossibile stabilire una connessione sicura.",
+      "unknown": "L’invio non è riuscito."
+    },
     "facts": {
       "connected": "Collegato tramite {{names}}",
       "token": "Token che termina con {{hint}}",

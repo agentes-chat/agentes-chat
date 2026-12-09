@@ -18258,6 +18258,24 @@
       "ok": "配信済み ({{status}})",
       "failed": "失敗: {{why}}"
     },
+    "deliveryError": {
+      "address": "公開アドレスではありません。",
+      "invalidBody": "リクエスト本文が無効です。",
+      "largeBody": "リクエスト本文が大きすぎます。",
+      "changed": "Webhook の設定が変更されました。",
+      "challenge": "送信先の検証に失敗しました。",
+      "connection": "送信先に接続できませんでした。",
+      "held": "エージェントまたはワークスペースは一時停止中です。",
+      "httpClient": "送信先がリクエストを拒否しました（HTTP 4xx）。",
+      "httpServer": "送信先がサーバーエラーを返しました（HTTP 5xx）。",
+      "httpStatus": "送信先が HTTP {{status}} を返しました。",
+      "network": "ネットワークリクエストに失敗しました。",
+      "secret": "送信に必要なシークレットを利用できません。",
+      "rateLimit": "テスト通知の送信上限に達しました。",
+      "timeout": "送信先が時間内に応答しませんでした。",
+      "tls": "安全な接続を確立できませんでした。",
+      "unknown": "送信に失敗しました。"
+    },
     "facts": {
       "connected": "{{names}}で接続",
       "token": "末尾が{{hint}}のトークン",
