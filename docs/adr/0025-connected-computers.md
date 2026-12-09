@@ -192,3 +192,11 @@ and only the terminal said it had moved, in English, after the fact.
    earlier follow it on each move, so every workspace it left can still bring it back. A come-back's
    confirm that is never collected keeps the row, as any reconnect.
 4. **Still one connection.** Several workspaces on one computer remain the app's (one home each) or a second runner home.
+
+## Addendum (2026-12-08): connected runner outages
+
+Agent status, waiting messages and computer settings show the computer's name and last recorded heartbeat. Settings also lists the agents affected that the viewer can manage. The apps resolve the names in run errors and fallback replies using the viewer's own computer list. A failed run keeps its computer id and heartbeat at the time of the failure, so it can describe the interruption after the runner reconnects.
+
+A connected computer that hosts an active agent or has a run waiting for it is eligible for the outage notice in ADR 0241. The socket close schedules the existing ten-minute check. A periodic check also finds stale heartbeats after a missed close and work that started waiting after the first check. It gives runners ten minutes after server boot to reconnect and skips moved, removed, planned-away and standby computers. The notice is keyed by outage and recipient, so the periodic check and the close job can overlap. The pairer and members who can configure the workspace receive the inbox notice. This particular notice also reaches devices if the recipient's Computers preference is on. Recovery and workspace-managed computer notices stay in the inbox.
+
+This uses the existing heartbeat, disconnect history and notifications. No database migration or runner protocol change is required.

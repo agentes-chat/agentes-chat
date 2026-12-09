@@ -374,6 +374,10 @@ export const noAiWhySql = sql<{ code?: string; model?: string } | null>`(case wh
   and ${agentRunSteps.kind} = 'error' and ${agentRunSteps.data}->>'reason' = 'no_ai'
   order by ${agentRunSteps.seq} desc limit 1) end)`;
 
+/** A machine id and its last heartbeat, kept without its name for the viewer to resolve. */
+export const offlineRunError = (machine: { id: string; lastSeenAt: Date | null } | null) =>
+  machine ? `machine_offline:${machine.id}:${machine.lastSeenAt?.toISOString() ?? ""}` : "machine_offline";
+
 /**
  * The stable code (and params) of a run's stored `error`, for the app to
  * word it in the person's language; the stored text stays as the fallback.
@@ -383,6 +387,14 @@ export function runErrorDetail(error: string | null | undefined): {
   errorParams?: Record<string, string>;
 } | null {
   if (!error) return null;
+  const offline = /^machine_offline(?::([0-9a-f-]{36}):(.*))?$/.exec(error);
+  if (offline) {
+    const [, machineId, lastSeenAt] = offline;
+    return {
+      errorCode: "run.machine_offline",
+      ...(machineId ? { errorParams: { machineId, ...(lastSeenAt ? { lastSeenAt } : {}) } } : {}),
+    };
+  }
   const simple = [
     "budget_exceeded",
     "too_many_tool_calls",

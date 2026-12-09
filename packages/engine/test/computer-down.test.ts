@@ -16,6 +16,9 @@ import {
   pollDeviceToken,
   setMachineMoving,
   setMachineStandby,
+  setNoticePref,
+  setServerStartedAt,
+  sweepConnectedComputerOutages,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
@@ -25,6 +28,7 @@ import { pairMachine } from "./machine-fixtures";
 let f: Fixture;
 let hub: MachineHub | null = null;
 afterEach(async () => {
+  setServerStartedAt(null);
   await hub?.stop();
   hub = null;
   const current = f;
@@ -181,6 +185,44 @@ describe("computer down", () => {
     expect(run).toBeDefined();
     await noticeComputerDown(deps(DOWN_NOTICE_MS), paired.machineId);
     expect((await notices("computer_down")).map((n) => n.latest)).toEqual([expect.objectContaining({ runs: 1 })]);
+  });
+  test("a stale heartbeat with no close tells the owner and admins after boot, honoring device preferences", async () => {
+    f = await setup();
+    const pairer = await addMember(f.db, f.org.id, "member", "Alex");
+    const outsider = await addMember(f.db, f.org.id, "member", "Sam");
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, pairer.id, f.org.id, { name: "Laptop" });
+    await f.db.update(schema.agents).set({ machineId }).where(eq(schema.agents.id, f.agent.id));
+    await wentAway(machineId, []);
+    await f.db.update(schema.machines).set({ online: true }).where(eq(schema.machines.id, machineId));
+    await ownerPhone();
+    await f.db.insert(schema.pushDevices).values({
+      userId: pairer.id,
+      token: "ExponentPushToken[fake-pairer]",
+      platform: "ios",
+      locale: "en",
+    });
+    await setNoticePref(f.db, f.org.id, f.owner.id, "computers", false);
+    setServerStartedAt(T0 + HOUR);
+    await noticeComputerDown(deps(HOUR + DOWN_NOTICE_MS - 1), machineId);
+    await sweepConnectedComputerOutages(deps(HOUR + DOWN_NOTICE_MS - 1));
+    expect(await notices("computer_down")).toHaveLength(0);
+
+    const due = deps(HOUR + DOWN_NOTICE_MS);
+    await Promise.all([sweepConnectedComputerOutages(due), noticeComputerDown(due, machineId)]);
+    await sweepConnectedComputerOutages(deps(HOUR + DOWN_NOTICE_MS + MIN));
+    const down = await notices("computer_down");
+    expect(new Set(down.map((n) => n.userId))).toEqual(new Set([pairer.id, f.owner.id]));
+    expect(down).toHaveLength(2);
+    expect(down.map((n) => n.userId)).not.toContain(outsider.id);
+    expect(down[0]?.latest).toMatchObject({ title: "Laptop", since: at(0), reason: "machine_offline" });
+    expect(await sent()).toEqual(["push.send"]);
+
+    const [row] = await f.db.select().from(schema.machines).where(eq(schema.machines.id, machineId));
+    if (!row) throw new Error("no machine");
+    await noticeComputerBack(deps(HOUR + DOWN_NOTICE_MS + 2 * MIN), row);
+    expect(await notices("computer_back")).toHaveLength(2);
+    expect((await notices("computer_down")).every((n) => n.doneAt !== null)).toBe(true);
+    expect(await sent()).toEqual(["push.send"]);
   });
 });
 

@@ -1,9 +1,10 @@
 import type { Message } from "@agenteschat/client";
-import { useAiStatus, useAuthConfig, useMessages, useThreadMessages } from "@agenteschat/client";
+import { useAiStatus, useAuthConfig, useMachines, useMessages, useThreadMessages } from "@agenteschat/client";
 import { ownsAgentAs, ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
 import { type FoundKey, withoutApiKeys } from "@agenteschat/client/lib/api-key-text";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import type { BillingHold } from "@agenteschat/client/lib/billing";
+import { offlineRunComputerText } from "@agenteschat/client/lib/computer-outage";
 import { FIX_BRAIN_SCREEN, failedRunFix } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
@@ -366,8 +367,10 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
  * the workspace's.
  */
 function StandInLine({ agentId, standIn }: { agentId: string; standIn: StandIn }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
+  const machines = useMachines(org.id, Boolean(standIn.machineId));
+  const computer = offlineRunComputerText(t, i18n.language, standIn, machines.data);
   const navigate = useNavigate();
   return (
     <EventPill
@@ -387,7 +390,7 @@ function StandInLine({ agentId, standIn }: { agentId: string; standIn: StandIn }
         </EventPillAction>
       }
     >
-      {t(standInKey(standIn.why), { via: standIn.via, plan: standIn.plan })}
+      {[t(standInKey(standIn.why), { via: standIn.via, plan: standIn.plan }), computer].filter(Boolean).join(" · ")}
     </EventPill>
   );
 }

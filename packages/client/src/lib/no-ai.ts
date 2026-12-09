@@ -89,6 +89,8 @@ export interface StandIn {
   via: string;
   plan: string;
   why: StandInWhy;
+  machineId?: string;
+  lastSeenAt?: string;
 }
 
 function standInOf(raw: unknown): StandIn | null {
@@ -98,6 +100,8 @@ function standInOf(raw: unknown): StandIn | null {
   return {
     via: o.via,
     plan: o.plan,
+    ...(typeof o.machineId === "string" ? { machineId: o.machineId } : {}),
+    ...(typeof o.lastSeenAt === "string" ? { lastSeenAt: o.lastSeenAt } : {}),
     why: typeof o.why === "string" && STAND_IN_WHYS.has(o.why) ? (o.why as StandInWhy) : "cant",
   };
 }

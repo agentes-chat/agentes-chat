@@ -1,6 +1,7 @@
-import { type Message, useAiStatus, useApi, useMessages, useThreadMessages } from "@agenteschat/client";
+import { type Message, useAiStatus, useApi, useMachines, useMessages, useThreadMessages } from "@agenteschat/client";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import type { BillingHold } from "@agenteschat/client/lib/billing";
+import { offlineRunComputerText } from "@agenteschat/client/lib/computer-outage";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   aiStateOf,
@@ -30,7 +31,7 @@ import { router } from "@/ui/navigation";
 import { AskButtons, AskDone, AskFoot, AskNote, AskWaiting } from "../chat/asks";
 import { openTeamTemplates } from "../right-hand/TeamTemplates";
 import { useFailed } from "../routines/hooks";
-import { useDirectory, useMeId, useOwnerRoles } from "../shared/hooks";
+import { useDirectory, useMeId, useOrgId, useOwnerRoles } from "../shared/hooks";
 import { ownerNameIn, ownsIn } from "../shared/owner";
 import { BRAIN_LIST, type BrainStep, brainFlowHrefs, brainStepOf, opensAgentBrain } from "./brain-flow";
 import { type ConnectAiAsk, connectAiStartHref } from "./connect-flow";
@@ -62,7 +63,9 @@ export const openAgentBrain = (agentId: string, step: BrainStep, from?: string) 
  * saying with what and why, and "Change", which opens its settings (each person's own AI, and the workspace's).
  */
 function StandInLine({ standIn }: { standIn: StandIn }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const machines = useMachines(useOrgId(), Boolean(standIn.machineId));
+  const computer = offlineRunComputerText(t, i18n.language, standIn, machines.data);
   return (
     <EventPill
       mark="info"
@@ -73,7 +76,7 @@ function StandInLine({ standIn }: { standIn: StandIn }) {
         />
       }
     >
-      {t(standInKey(standIn.why), { via: standIn.via, plan: standIn.plan })}
+      {[t(standInKey(standIn.why), { via: standIn.via, plan: standIn.plan }), computer].filter(Boolean).join(" · ")}
     </EventPill>
   );
 }

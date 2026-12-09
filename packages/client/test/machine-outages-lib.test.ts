@@ -80,7 +80,7 @@ describe("offline computers", () => {
     expect(visibleOutages([old, empty, air]).map((o) => o.machineId)).toEqual(["air", "old"]);
     expect(visibleOutages(undefined)).toEqual([]);
     const map = waitingComputerByAgent([air]);
-    expect(map.get("ada")).toEqual({ machineId: "air", name: "MacBook Air" });
+    expect(map.get("ada")).toEqual({ machineId: "air", name: "MacBook Air", offlineSince: air.offlineSince });
     expect(map.has("atlas")).toBe(false);
   });
 

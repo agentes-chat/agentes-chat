@@ -1,20 +1,28 @@
-import { and, count, type Database, eq, gte, schema, sql } from "@agenteschat/db";
-import { getMachineById, type MachineRow, shownMoving, shownOnline } from "./machines";
+import { and, count, type Database, eq, gte, isNull, lte, schema, sql } from "@agenteschat/db";
+import {
+  getMachineById,
+  type MachineRow,
+  serverStartedWithin,
+  shownMoving,
+  shownOnline,
+  shownReconnecting,
+} from "./machines";
+import { CONNECTED_COMPUTER_OUTAGE } from "./notice-prefs";
 import { adminsOf } from "./notification-producers";
 import { type NotificationDeps, notify, resolveNotifications } from "./notifications";
 import { enqueue } from "./outbox";
 import { orgStanding, workRefusal } from "./standing";
 
-const { agentRuns, agents, notifications, routineHookCalls, routines } = schema;
+const { agentRuns, agents, machines, notifications, routineHookCalls, routines } = schema;
 
 /*
  * "Computer down" and "back" (ADR 0241): who configures the workspace hears that a computer its agents work on has
  * been away for a while, and again when it is back, with how long and what waited for it. Never for a computer asleep
- * by design (standby, ADR 0161) or one the operator is moving to another host: those are away by plan. Inbox only:
- * never an email or a push, since nobody has to act on it and it must not read as the computer sleeping.
+ * by design (standby, ADR 0161) or one the operator is moving to another host: those are away by plan. A connected
+ * runner that agents depend on can also alert devices through the Computers preference (ADR 0025).
  */
 
-/** Away this long: the inbox. */
+/** Away this long before sending a notice, including after this server starts. */
 export const DOWN_NOTICE_MS = 10 * 60_000;
 /** Back for less than this before it went again: the same outage, told once. */
 export const DOWN_JOIN_MS = 30 * 60_000;
@@ -45,6 +53,10 @@ export function outageStart(disconnects: schema.MachineDisconnect[], after = 0):
 
 /** `outageStart`, past every outage a "back" was already told for. */
 async function currentOutage(db: Database, m: MachineRow): Promise<Date | null> {
+  // A crashed server may leave a stale heartbeat without a close. Ignore closes from before that connection.
+  const lastClose = m.disconnects[0];
+  if (!lastClose || (m.lastSeenAt && Date.parse(lastClose.at) < m.lastSeenAt.getTime()))
+    return m.kind === "connected" ? m.lastSeenAt : null;
   let after = 0;
   for (let i = 0; i <= m.disconnects.length; i++) {
     const start = outageStart(m.disconnects, after);
@@ -95,7 +107,8 @@ async function recipientsOf(deps: NotificationDeps, m: MachineRow) {
  * removed, or its workspace not at work.
  */
 async function awayByPlan(db: Database, m: MachineRow, now: Date) {
-  if (m.deletedAt || shownOnline(m, now) || shownMoving(m, now)) return true;
+  if (m.deletedAt || m.movedToMachineId || shownOnline(m, now) || shownMoving(m, now) || shownReconnecting(m, now))
+    return true;
   return workRefusal(await orgStanding(db, m.orgId)) !== null;
 }
 
@@ -112,18 +125,27 @@ export async function queueDownChecks(db: Database, orgId: string, machineId: st
 
 /**
  * `machine.down_notice`: the computer is still away and its outage began `DOWN_NOTICE_MS` ago: who configures the
- * workspace hears it (`computer_down`, once per outage). A computer someone brought counts only while work waits for
- * it: one put away for the night is no outage.
+ * workspace hears it (`computer_down`, once per outage). A connected computer counts while an agent is assigned to
+ * it or work waits for it.
  */
 export async function noticeComputerDown(deps: NotificationDeps, machineId: string) {
   const { db } = deps;
   const now = deps.now?.() ?? new Date();
   const m = await getMachineById(db, machineId);
-  if (!m || (await awayByPlan(db, m, now))) return;
+  if (!m || (m.kind === "connected" && serverStartedWithin(now, DOWN_NOTICE_MS)) || (await awayByPlan(db, m, now)))
+    return;
   const start = await currentOutage(db, m);
-  if (!start || now.getTime() - start.getTime() < DOWN_NOTICE_MS) return;
+  const latestLoss = Math.max(
+    start?.getTime() ?? 0,
+    m.lastSeenAt?.getTime() ?? 0,
+    Date.parse(m.disconnects[0]?.at ?? "") || 0,
+  );
+  if (!start || now.getTime() - latestLoss < DOWN_NOTICE_MS) return;
   const waiting = await waitingOn(db, m, start);
-  if (m.kind === "connected" && waiting.runs === 0) return;
+  if (m.kind === "connected" && waiting.runs === 0) {
+    const [assigned] = await db.select({ id: agents.id }).from(agents).where(assignedTo(m.orgId, m.id)).limit(1);
+    if (!assigned) return;
+  }
   const userIds = await recipientsOf(deps, m);
   await notify(deps, {
     orgId: m.orgId,
@@ -131,8 +153,40 @@ export async function noticeComputerDown(deps: NotificationDeps, machineId: stri
     kind: "computer_down",
     groupKey: downGroup(m.id, start),
     source: { machineId: m.id, label: m.name },
-    latest: { title: m.name, since: start.toISOString(), runs: waiting.runs, calls: waiting.calls },
+    latest: {
+      title: m.name,
+      since: start.toISOString(),
+      runs: waiting.runs,
+      calls: waiting.calls,
+      ...(m.kind === "connected" ? { reason: CONNECTED_COMPUTER_OUTAGE } : {}),
+    },
   });
+}
+
+const assignedTo = (orgId: string | typeof machines.orgId, machineId: string | typeof machines.id) =>
+  and(eq(agents.orgId, orgId), eq(agents.machineId, machineId), isNull(agents.archivedAt));
+
+/** Catch missed socket closes and work that started waiting after the original close's check. */
+export async function sweepConnectedComputerOutages(deps: NotificationDeps) {
+  const now = deps.now?.() ?? new Date();
+  if (serverStartedWithin(now, DOWN_NOTICE_MS)) return;
+  const { db } = deps;
+  const rows = await db
+    .select({ id: machines.id })
+    .from(machines)
+    .where(
+      and(
+        eq(machines.kind, "connected"),
+        isNull(machines.deletedAt),
+        isNull(machines.movedToMachineId),
+        lte(machines.lastSeenAt, new Date(now.getTime() - DOWN_NOTICE_MS)),
+        sql`(exists (select 1 from ${agents} where ${assignedTo(machines.orgId, machines.id)})
+          or exists (select 1 from ${agentRuns}
+            where ${agentRuns.orgId} = ${machines.orgId} and ${agentRuns.waitingMachineId} = ${machines.id}
+              and ${agentRuns.status} = 'waiting_input'))`,
+      ),
+    );
+  for (const { id } of rows) await noticeComputerDown({ ...deps, now: () => now }, id);
 }
 
 /**
@@ -144,7 +198,7 @@ export async function noticeComputerBack(deps: NotificationDeps, m: MachineRow) 
   const { db } = deps;
   const now = deps.now?.() ?? new Date();
   // Most hellos follow a blip: nothing to read for one away under the notice's wait.
-  const earliest = outageStart(m.disconnects);
+  const earliest = outageStart(m.disconnects) ?? (m.kind === "connected" ? m.lastSeenAt : null);
   if (!earliest || now.getTime() - earliest.getTime() < DOWN_NOTICE_MS) return;
   const start = await currentOutage(db, m);
   if (!start) return;

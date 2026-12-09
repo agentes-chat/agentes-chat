@@ -1,5 +1,5 @@
 import type { Run } from "@agenteschat/client";
-import { useAgentDetail, useChannels, useRoutines, useRuns, useUsage } from "@agenteschat/client";
+import { useAgentDetail, useChannels, useMachines, useRoutines, useRuns, useUsage } from "@agenteschat/client";
 import type { BrainScreen } from "@agenteschat/client/lib/agent-edit";
 import { FIX_BRAIN_SCREEN, failedRunFix, runErrorText, runErrorWords } from "@agenteschat/client/lib/errors";
 import {
@@ -51,8 +51,8 @@ import { RunChip, runWhere } from "./pieces";
 export const RUNS_PAGE = 20;
 
 /** Why a run failed, in the person's language (the server's code), else its own words. */
-const failure = (t: TFunction, run: Run) =>
-  runErrorText(t, run.errorCode, run.errorParams) ??
+const failure = (t: TFunction, run: Run, locale: string, machines: ReturnType<typeof useMachines>["data"]) =>
+  runErrorText(t, run.errorCode, run.errorParams, locale, machines) ??
   runErrorWords(run.errorParams?.detail) ??
   runErrorWords(run.error) ??
   t("agentPage.activity.errors.unknown");
@@ -171,6 +171,7 @@ export function ActivityTab() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const { org } = useOrg();
+  const machines = useMachines(org.id);
   const { agent, g, viewer, ownerLabel, saved, can, pickRepos } = useAgentEdit();
   const allowed = ownsOrManages(viewer);
   const runs = useRuns(org.id, agent.id, allowed);
@@ -354,7 +355,7 @@ export function ActivityTab() {
                             <span className="agp-run__fail ac-iconline">
                               <Icon name="alert" size={14} />
                               {/* A computer's own code, worded generically, only on hover (as in the chat). */}
-                              <span title={r.errorParams?.code}>{failure(t, r)}</span>
+                              <span title={r.errorParams?.code}>{failure(t, r, i18n.language, machines.data)}</span>
                             </span>
                           )}
                           {fix && r.id === fixRun?.id && (

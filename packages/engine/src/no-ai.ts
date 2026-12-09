@@ -235,11 +235,12 @@ const STAND_IN_TEXT: Record<StandInWhy, (via: string, plan: string) => string> =
 export async function postStandInLine(
   deps: { db: Database; pubsub: PubSub },
   run: AgentRun,
-  standIn: Pick<RightHandStandIn, "via" | "plan" | "code">,
+  standIn: Pick<RightHandStandIn, "via" | "plan" | "code" | "offlineMachine">,
 ): Promise<Message | null> {
   const { db } = deps;
   const threadId = replyThreadOf(run);
   const why = standInWhy(standIn.code);
+  const machine = standIn.offlineMachine;
   const line = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`stand-in:${run.channelId}:${threadId ?? ""}`}))`);
     // A run that ended without a reply (it only acted, or chose to stay quiet) has nothing for the line to sit under.
@@ -272,7 +273,12 @@ export async function postStandInLine(
           forUserId: trigger ? await requesterOf(tx, trigger) : null,
           reason: standIn.code,
           intent: "task",
-          standIn: { via: standIn.via, plan: standIn.plan, why },
+          standIn: {
+            via: standIn.via,
+            plan: standIn.plan,
+            why,
+            ...(machine ? { machineId: machine.id, lastSeenAt: machine.lastSeenAt ?? undefined } : {}),
+          },
           runId: run.id,
         },
       },

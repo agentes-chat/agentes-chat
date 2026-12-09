@@ -245,12 +245,13 @@ describe("in the chat and the sidebar", () => {
     const card = document.querySelector(".rq-open") as HTMLElement;
     expect(card).not.toBeNull();
     expect(card.textContent).toContain("Esperando o MacBook Air voltar");
-    expect(card.textContent).toContain(
-      "O Claude Code roda nele. Sigo daqui assim que ele voltar · 2 rotinas esperando",
-    );
+    expect(card.textContent).toContain("O Claude Code roda nele. Sigo daqui assim que ele voltar");
+    expect(card.textContent).toContain("2 rotinas esperando");
+    expect(card.textContent).toMatch(/\d{1,2}:\d{2}/);
     expect(within(card).getByRole("button", { name: "Trocar computador" })).toBeTruthy();
     expect(document.body.textContent).not.toContain("não está disponível agora");
     // It comes back: no outage anymore.
+    fakeMachinesOf.get(api)?.pair({ id: MAC, name: "MacBook Air", online: true });
     fakeMachinesOf.get(api)?.setOutages({ outages: [], targets: [] });
     await act(async () => sockets.last().push(orgEvent({ type: "machine.status", machineId: MAC, online: true })));
     await settle(8);

@@ -235,6 +235,10 @@ export const setServerStartedAt = (at: number | null = Date.now()) => {
   serverStartedAt = at;
 };
 
+/** Give runners time to redial before telling anyone they are offline. */
+export const serverStartedWithin = (now: Date, ms: number) =>
+  serverStartedAt !== null && now.getTime() - serverStartedAt < ms;
+
 /** What the apps say of a computer: what we do to it (`MAINTENANCE_KINDS`), or `reconnecting` (`shownReconnecting`). */
 export const SHOWN_MAINTENANCE_KINDS = [...schema.MAINTENANCE_KINDS, "reconnecting"] as const;
 
