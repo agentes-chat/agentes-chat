@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import type { EventEmitter } from "node:events";
-import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { CommandProfile } from "@agenteschat/adapters/command-policy";
@@ -28,6 +28,7 @@ import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
 import { cliSpawn, envValue, OPENCODE_BIN } from "./executors";
+import { parseJsonc } from "./jsonc";
 import { CODEX_MCP_ENV, CODEX_MCP_SERVER, redactDeep } from "./mcp";
 import { resolveForAgent } from "./paths";
 import type { Spawn } from "./scope-gate";
@@ -50,7 +51,10 @@ import { turnZoneEnv } from "./turn-zone";
  *   and home in its env, or the bridge's URL with the token as a bearer.
  * - Everything else rides on `OPENCODE_CONFIG_CONTENT`: the permissions (ADR 0053 §3), no sharing, no self-update, the
  *   account's key, the free tier's one provider. OpenCode merges it over the other configs it reads and joins their
- *   plugin lists, so it removes nothing they add: those configs are kept empty instead. `OPENCODE_DISABLE_PROJECT_CONFIG`:
+ *   plugin lists, so it removes nothing they add: those configs are kept empty instead. The one thing carried over is
+ *   the computer's own `provider` map, on a turn with no account (it names models, not permissions): the turn writes
+ *   the merged config to `<configDir>/opencode/opencode.jsonc` and passes no `OPENCODE_CONFIG_CONTENT`, which a provider
+ *   map can outgrow the environment and which would replace the file. `OPENCODE_DISABLE_PROJECT_CONFIG`:
  *   no project `opencode.json` or `.opencode/`. Its global config folder (`XDG_CONFIG_HOME`, `OPENCODE_CONFIG_DIR`) is
  *   `<runner home>/brain/opencode-config`, emptied of everything but OpenCode's own packages before each turn. A
  *   `~/.opencode` with settings, plugins, agents, modes or tools refuses the turn (OpenCode always reads it, and only a
@@ -146,6 +150,45 @@ export function resetOpencodeConfig(dir: string) {
   }
 }
 
+/** Where a turn's merged config lives when it carries the computer's own providers. */
+export const opencodeConfigFile = (configDir: string) => path.join(configDir, "opencode", "opencode.jsonc");
+
+/**
+ * The computer's own provider definitions: the `provider` map of the global config OpenCode would read before the turn
+ * points `XDG_CONFIG_HOME` elsewhere. Only `provider` is taken — plugins, agents, modes and tools stay unread — so
+ * lending providers changes which models a run may call, never what it may do. A config OpenCode would refuse lends
+ * nothing.
+ */
+export function opencodeOwnProviders(inherited: NodeJS.ProcessEnv, platform: NodeJS.Platform): Record<string, unknown> {
+  const home = envValue(inherited, "HOME", platform) || envValue(inherited, "USERPROFILE", platform) || os.homedir();
+  const configHome = envValue(inherited, "XDG_CONFIG_HOME", platform) || path.join(home, ".config");
+  for (const name of ["opencode.json", "opencode.jsonc"]) {
+    const file = path.join(configHome, "opencode", name);
+    if (!existsSync(file)) continue;
+    try {
+      const parsed: unknown = parseJsonc(readFileSync(file, "utf8"));
+      const provider =
+        parsed && typeof parsed === "object" && !Array.isArray(parsed)
+          ? (parsed as { provider?: unknown }).provider
+          : undefined;
+      return provider && typeof provider === "object" && !Array.isArray(provider)
+        ? (provider as Record<string, unknown>)
+        : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
+/** Writes the turn's config where OpenCode finds it, for a config too large to pass in an environment variable. */
+export function writeOpencodeConfig(configDir: string, config: string): string {
+  mkdirSync(path.join(configDir, "opencode"), { recursive: true, mode: 0o700 });
+  const file = opencodeConfigFile(configDir);
+  writeFileSync(file, config, { encoding: "utf8", mode: 0o600 });
+  return file;
+}
+
 /** What of `OPENCODE_HOME_LOADED` is in `<home>/.opencode`. */
 export const opencodeHomePlanted = (home: string) =>
   OPENCODE_HOME_LOADED.filter((name) => existsSync(path.join(home, ".opencode", name)));
@@ -190,13 +233,19 @@ export function opencodeConfig(input: {
   key?: boolean;
   /** OpenCode's own provider alone. */
   freeTier?: boolean;
+  /** The computer's own provider definitions, carried into the turn (see `opencodeOwnProviders`). */
+  providers?: Record<string, unknown>;
 }): string {
+  const provider = {
+    ...(input.providers ?? {}),
+    ...(input.key ? { opencode: { options: { apiKey: `{env:${OPENCODE_KEY_ENV}}` } } } : {}),
+  };
   return JSON.stringify({
     permission: input.chat ? OPENCODE_CHAT_PERMISSION : opencodePermissions(input.profile),
     ...(input.model ? { model: input.model, small_model: input.model } : {}),
     share: "disabled",
     autoupdate: false,
-    ...(input.key ? { provider: { opencode: { options: { apiKey: `{env:${OPENCODE_KEY_ENV}}` } } } } : {}),
+    ...(Object.keys(provider).length ? { provider } : {}),
     ...(input.freeTier ? { enabled_providers: ["opencode"] } : {}),
   });
 }
@@ -492,6 +541,8 @@ export function opencodeTurnEnv(input: {
   cwd: string;
   configDir: string;
   config: string;
+  /** The config was written to a file in `configDir`: it takes no `OPENCODE_CONFIG_CONTENT`. */
+  configFile?: boolean;
   account?: { home: string; key?: string };
   freeTier?: boolean;
   chat?: boolean;
@@ -513,7 +564,8 @@ export function opencodeTurnEnv(input: {
   env.GH_CONFIG_DIR = githubConfigDir(inherited, home, platform);
   env.XDG_CONFIG_HOME = input.configDir;
   env.OPENCODE_CONFIG_DIR = input.configDir;
-  env.OPENCODE_CONFIG_CONTENT = input.config;
+  // A config too large for an environment variable goes in `configDir` instead: set, CONTENT would replace it.
+  if (!input.configFile) env.OPENCODE_CONFIG_CONTENT = input.config;
   if (input.account?.key) env[OPENCODE_KEY_ENV] = input.account.key;
   env.OPENCODE_DISABLE_PROJECT_CONFIG = "1";
   env.OPENCODE_DISABLE_AUTOUPDATE = "1";
@@ -578,17 +630,31 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
   }
   const key = input.account?.key;
   const freeTier = Boolean(input.freeTier && !input.account);
+  // The computer's own OpenCode: its own providers, written to a file a provider map can outgrow the environment.
+  const own = !input.account && !freeTier ? opencodeOwnProviders(inherited, platform) : {};
+  const config = opencodeConfig({
+    profile: input.profile ?? "work",
+    ...(input.chat ? { chat: true } : {}),
+    ...(input.model ? { model: input.model } : {}),
+    key: Boolean(key),
+    freeTier,
+    ...(Object.keys(own).length ? { providers: own } : {}),
+  });
+  let configFile = false;
+  if (Object.keys(own).length) {
+    try {
+      writeOpencodeConfig(configDir, config);
+      configFile = true;
+    } catch (err) {
+      return fail("opencode_failed", err instanceof Error ? err.message : String(err), true);
+    }
+  }
   const env = opencodeTurnEnv({
     inherited,
     cwd: input.cwd,
     configDir,
-    config: opencodeConfig({
-      profile: input.profile ?? "work",
-      ...(input.chat ? { chat: true } : {}),
-      ...(input.model ? { model: input.model } : {}),
-      key: Boolean(key),
-      freeTier,
-    }),
+    config,
+    ...(configFile ? { configFile: true } : {}),
     ...(input.account ? { account: input.account } : {}),
     freeTier,
     ...(input.chat ? { chat: true } : {}),
