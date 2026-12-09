@@ -477,8 +477,14 @@ export async function sayTeamHello(
     member !== null ||
     !deps.gateway ||
     (await orgHasAi({ db: deps.db, gateway: deps.gateway, machines: deps.machines }, orgId));
+  // A business agent greets by name (`teamTemplates.agents.*.hello`); a personal template's agent has no such line, so
+  // it says the one it is made with (`newAgent.hello.*`).
   const body = member
-    ? serverText(locale, `teamTemplates.agents.${member}.hello`, { first: firstName(person?.name ?? "") })
+    ? serverText(
+        locale,
+        CHANNEL_MEMBERS.includes(member) ? `teamTemplates.agents.${member}.hello` : `newAgent.hello.${member}`,
+        { first: firstName(person?.name ?? "") },
+      )
     : serverText(locale, `teamTemplates.hello.${thinks ? "lodi" : "lodiNoAi"}.${lodiWord}`);
   const message = await insertMessage(deps.db, {
     orgId,
