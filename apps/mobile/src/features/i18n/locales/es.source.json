@@ -2735,6 +2735,9 @@
   "settingsSearch.words.apps": {
     "value": "AI apps, MCP"
   },
+  "settingsSearch.words.external": {
+    "value": "external agents, ChatGPT, Grok, webhook"
+  },
   "settingsSearch.words.computers": {
     "value": "devices, machines, computer, phone"
   },
