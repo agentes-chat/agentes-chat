@@ -414,10 +414,9 @@ describe("the consent screen, as an external agent", () => {
     const view = (await (await b(`/api/app/authorize/${req}`)).json()) as {
       workspaces: { id: string; externalAgents?: { id: string }[] }[];
     };
-    const decided = await b(`/api/app/authorize/${req}`, {
-      json: { decision: "allow", orgId, access: "manage", agentId },
-    });
-    return { view, decided, clientId, verifier, redirectUri };
+    // Its own route: a server that predates external agents has none, so it can never connect the person instead.
+    const decided = await b(`/api/app/authorize/${req}/agent`, { json: { orgId, access: "manage", agentId } });
+    return { view, decided, clientId, verifier, redirectUri, req };
   }
 
   test("a person who manages it connects an app as the agent: the agent's tools, not the person's", async () => {
@@ -467,22 +466,33 @@ describe("the consent screen, as an external agent", () => {
     expect(code.startsWith("agxc_")).toBe(true);
     expect(access.startsWith("agxa_")).toBe(true);
     expect(refresh.startsWith("agxf_")).toBe(true);
-    // A rolled-back server checks the person's prefixes and looks codes and tokens up by their plain sha256: it never
-    // finds them.
+    // A rolled-back server checks the person's prefixes and looks codes and tokens up by the plain sha256 of whatever
+    // string it is sent: 64 hex characters, which an agent's stored hash never is, so no input finds them (not the
+    // code itself, nor any transformation of it a client could send).
     const plain = (raw: string) => createHash("sha256").update(raw).digest("hex");
     for (const raw of [access, refresh]) {
       expect(raw.startsWith("aga_") || raw.startsWith("agf_") || raw.startsWith("agp_")).toBe(false);
-      const found = await t.db
-        .select()
-        .from(schema.appTokens)
-        .where(eq(schema.appTokens.tokenHash, plain(raw)));
-      expect(found).toHaveLength(0);
+      for (const sent of [raw, `external-agent\0${raw}`]) {
+        const found = await t.db
+          .select()
+          .from(schema.appTokens)
+          .where(eq(schema.appTokens.tokenHash, plain(sent)));
+        expect(found).toHaveLength(0);
+      }
     }
-    const byCode = await t.db
-      .select()
-      .from(schema.oauthAppRequests)
-      .where(eq(schema.oauthAppRequests.codeHash, plain(code)));
-    expect(byCode).toHaveLength(0);
+    for (const sent of [code, `external-agent\0${code}`]) {
+      const byCode = await t.db
+        .select()
+        .from(schema.oauthAppRequests)
+        .where(eq(schema.oauthAppRequests.codeHash, plain(sent)));
+      expect(byCode).toHaveLength(0);
+    }
+    const stored = [
+      ...(await t.db.select({ h: schema.oauthAppRequests.codeHash }).from(schema.oauthAppRequests)).map((r) => r.h),
+      ...(await t.db.select({ h: schema.appTokens.tokenHash }).from(schema.appTokens)).map((r) => r.h),
+    ].filter((h): h is string => !!h);
+    expect(stored.length).toBeGreaterThanOrEqual(3);
+    for (const h of stored) expect(h).not.toMatch(/^[0-9a-f]{64}$/);
     // This server still takes them, as the agent; a refresh keeps the agent's prefixes.
     expect((await call(access, "get_identity")).data.agent).toMatchObject({ id: agentId });
     const refreshed = await token(t, { grant_type: "refresh_token", refresh_token: refresh, client_id: clientId });
@@ -491,6 +501,28 @@ describe("the consent screen, as an external agent", () => {
     // A person's prefix on an agent's token is no token at all.
     const disguised = `aga_${access.slice("agxa_".length)}`;
     expect((await mcp(t, disguised, { jsonrpc: "2.0", id: 1, method: "tools/list" })).status).toBe(401);
+  });
+
+  test("the person's route never takes an agent: a stale page that names one is refused, not connected as the person", async () => {
+    const { b, orgId, agentId } = await setup();
+    const redirectUri = "https://chatgpt.com/connector_platform_oauth_redirect";
+    const reg = await registerClient(t, { client_name: "ChatGPT", redirect_uris: [redirectUri] });
+    const clientId = ((await reg.json()) as { client_id: string }).client_id;
+    const { challenge } = pkce();
+    const { location } = await authorize(t, {
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      response_type: "code",
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+      state: "s",
+      resource: `${ORIGIN}/mcp`,
+    });
+    const req = requestIdOf(location);
+    const stale = await b(`/api/app/authorize/${req}`, { json: { decision: "allow", orgId, agentId } });
+    expect(stale.status).toBe(400);
+    const grants = await t.db.select().from(schema.appGrants).where(eq(schema.appGrants.orgId, orgId));
+    expect(grants).toHaveLength(0);
   });
 
   test("a member who doesn't manage it can't connect as it", async () => {

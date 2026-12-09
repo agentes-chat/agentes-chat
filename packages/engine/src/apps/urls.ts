@@ -33,9 +33,10 @@ export const DCR_CLIENT_PREFIX = "agcl_";
 
 /**
  * A connection made as an external agent (ADR 0281) has its own access token, refresh token and authorization code
- * prefixes, and they are stored under a hash no other lookup computes (`appSecretHash`): a server that predates
- * external agents (a rollback) checks a bearer's prefix (`aga_`, `agp_`, `agf_`) and looks codes and tokens up by
- * their plain sha256, so it never takes the agent's credentials for the consenting person's.
+ * prefixes, and they are stored outside the plain digests' space (`appSecretHash`): a server that predates external
+ * agents (a rollback) checks a bearer's prefix (`aga_`, `agp_`, `agf_`) and looks codes and tokens up by the plain
+ * sha256 of whatever string it is sent, always 64 hex characters, so no input to it can find the agent's credentials
+ * and take them for the consenting person's.
  */
 export const AGENT_ACCESS_TOKEN_PREFIX = "agxa_";
 export const AGENT_REFRESH_TOKEN_PREFIX = "agxf_";
@@ -47,8 +48,16 @@ export const isAgentCredential = (raw: string) =>
   raw.startsWith(AGENT_REFRESH_TOKEN_PREFIX) ||
   raw.startsWith(AGENT_CODE_PREFIX);
 
-/** How an authorization code or an app token is stored: its sha256, domain-separated for an agent's (ADR 0281). */
-export const appSecretHash = (raw: string) => (isAgentCredential(raw) ? sha256(`external-agent\0${raw}`) : sha256(raw));
+/** What an agent's stored code and token hashes start with: never in a plain sha256's 64 hex characters. */
+export const AGENT_SECRET_HASH_PREFIX = "agx:";
+
+/**
+ * How an authorization code or an app token is stored: its sha256 in hex, and for an agent's (ADR 0281) that digest
+ * behind `AGENT_SECRET_HASH_PREFIX`. A lookup by a plain sha256 (a server that predates external agents, sent any
+ * string at all) is 64 hex characters and can never equal an agent's stored value.
+ */
+export const appSecretHash = (raw: string) =>
+  isAgentCredential(raw) ? `${AGENT_SECRET_HASH_PREFIX}${sha256(raw)}` : sha256(raw);
 
 export const APP_LIMITS = {
   requestMs: 30 * 60_000,

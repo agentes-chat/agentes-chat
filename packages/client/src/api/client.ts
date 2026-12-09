@@ -2652,7 +2652,10 @@ export interface ApiClient {
    */
   apps: {
     consent(requestId: string): Promise<AppConsent>;
-    /** Where the browser goes next, back in the app (with `error=access_denied` on deny): go there once. */
+    /**
+     * Where the browser goes next, back in the app (with `error=access_denied` on deny): go there once. With `agentId`
+     * it goes to the agent's own route (`…/agent`, ADR 0281), which a server without external agents doesn't have.
+     */
     decide(requestId: string, input: AppConsentDecision): Promise<{ redirectTo: string }>;
     /** Yours here; `all`: everyone's, with `person` (needs `manage_members`). */
     list(orgId: string, all?: boolean): Promise<AppsList>;
