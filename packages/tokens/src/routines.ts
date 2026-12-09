@@ -27,10 +27,9 @@ export const CHAT_LIMITS = {
 export type RegexRefusal = "too_long" | "invalid" | "unsafe";
 
 /**
- * The editor check a chat trigger's regular expression passes (ADR 0284): at most `CHAT_LIMITS.regexChars`
- * characters, valid, and none of the shapes that backtrack without end on a long text: a repeated group that itself
- * repeats something (`(a+)+`, `(\w*)*`, `(x{2,})+`), lookarounds, and back-references (`\1`, `\k<name>`). It errs on the side of
- * refusing: a pattern it refuses can almost always be written without the nesting.
+ * The editor checks syntax and the chat trigger's supported regex subset (ADR 0284). Nested repeats and repeat counts
+ * above 100 can make a large matching program. Lookarounds and backreferences are outside the supported grammar.
+ * The server also validates the RE2 program before saving or matching.
  */
 export function regexRefusal(source: string): RegexRefusal | null {
   if (source.length > CHAT_LIMITS.regexChars) return "too_long";
