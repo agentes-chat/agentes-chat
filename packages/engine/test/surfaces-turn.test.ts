@@ -818,6 +818,7 @@ describe("work the right hand hands off on a surface turn comes back to it, to b
     expect(atlasRun.workId).toBeNull();
     expect(await f.db.select().from(schema.agentWorks)).toEqual([]);
     expect(woken).toHaveLength(1);
+    expect(woken[0]?.channelId).toBe(run.channelId);
     await f.db.insert(schema.surfaceLinks).values({
       id: LINK,
       userId: f.owner.id,

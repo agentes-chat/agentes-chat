@@ -155,14 +155,16 @@ export async function surfaceQuestionOf(
 }
 
 /**
- * The question read once on the surface. A reply whose own last line asks already (`ask_choices` puts one short line
- * around its card) is the question, in those words: the card's wording of it would ask the same again. A title that
- * holds the reply's words (an `ask_user` question, an event's line) is left as it is, for the service to tell apart.
+ * The question read once on the surface. A reply that is one line asking already (`ask_choices` puts one short line
+ * around its card) is the question, in those words: the card's wording of it would ask the same again. A longer reply
+ * keeps its words above the card's question, which a side question at its end must not replace. A title that holds
+ * the reply's words (an `ask_user` question, an event's line) is left as it is, for the service to tell apart.
  */
 export function askedOnce(text: string, question: SurfaceQuestion | null) {
   const said = text.trim();
-  const asks = said !== "" && hasQuestionMark(said.split("\n").at(-1) ?? "");
-  // ponytail: a line asking something else than the card loses the card's wording; a judge call if that shows up.
+  const asks = said !== "" && !said.includes("\n") && hasQuestionMark(said);
+  // ponytail: a one-line question about something else than the card replaces the card's wording; a judge call if
+  // that shows up.
   if (!question || !asks || question.title.includes(said)) return { text, question };
   return { text: "", question: { ...question, title: said } };
 }

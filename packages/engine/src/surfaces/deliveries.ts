@@ -124,8 +124,8 @@ export interface SurfaceDeliveryView {
   approval: { id: string; title: string } | null;
   choices: string[] | null;
   /**
-   * The question the person may answer with a tap (`surfaceQuestionOf`); null for any other reply. A reply whose own
-   * words already ask it goes with them as its title and an empty `text` (`askedOnce`).
+   * The question the person may answer with a tap (`surfaceQuestionOf`); null for any other reply. A one-line reply
+   * that already asks it goes with its words as the title and an empty `text`, a relay never (`askedOnce`).
    */
   question: SurfaceQuestion | null;
   /**
@@ -720,6 +720,7 @@ export async function listSurfaceDeliveries(
               plans: options.plans === true,
               secrets: options.secrets === true,
               pages: options.pages === true,
+              relay: relay !== null,
             })),
             ...(relay ? { kind: "relay" as const, relay } : {}),
           }
@@ -918,9 +919,9 @@ async function contentOf(
   locale: AppLocale,
   /**
    * `plans`, `secrets`, `pages`: the service shows the plan view, the secret view, the `PAGE_VIEW_KINDS` (an older one
-   * can't read their kind).
+   * can't read their kind). `relay`: the service sends only a relay's `text`, so its words stay there (`askedOnce`).
    */
-  hold: { membership: Membership; plans: boolean; secrets: boolean; pages: boolean },
+  hold: { membership: Membership; plans: boolean; secrets: boolean; pages: boolean; relay?: boolean },
 ) {
   const { artifacts, artifactVersions, agentQuestions } = schema;
   const ids = fileIdsOf(m.meta);
@@ -998,12 +999,11 @@ async function contentOf(
       ? await views.approvalViewLinks(db, orgId, link, meta.approvalId, locale)
       : []),
   ];
-  const once = askedOnce(
-    planHold
-      ? serverText(locale, mayPay ? "chat.body.surfacePlanHold" : "chat.body.surfacePlanHoldAsk", org)
-      : await withMentionNames(db, orgId, approval?.text ?? proposed ?? charts.text),
-    await surfaceQuestionOf({ db, artifacts: artifactDeps }, orgId, m, link.userId, locale),
-  );
+  const said = planHold
+    ? serverText(locale, mayPay ? "chat.body.surfacePlanHold" : "chat.body.surfacePlanHoldAsk", org)
+    : await withMentionNames(db, orgId, approval?.text ?? proposed ?? charts.text);
+  const question = await surfaceQuestionOf({ db, artifacts: artifactDeps }, orgId, m, link.userId, locale);
+  const once = hold.relay ? { text: said, question } : askedOnce(said, question);
   return {
     messageId: m.id,
     text: once.text,
