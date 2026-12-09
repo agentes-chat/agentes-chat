@@ -58,7 +58,10 @@ export async function finishConnectView(
  * The computer a plan signs in on: the first offered agent's, else the first of the workspace's computers the person
  * may use (a connected one only if they paired it). Null when there is none.
  */
-async function signInMachine(db: Database, session: SurfaceViewSession): Promise<string | null> {
+export async function signInMachine(
+  db: Database,
+  session: Pick<SurfaceViewSession, "orgId" | "userId" | "ai">,
+): Promise<string | null> {
   const agentIds = session.ai?.agentIds ?? [];
   if (agentIds.length > 0) {
     const rows = await db

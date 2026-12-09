@@ -20501,6 +20501,7 @@
       "surfacePlanStarted": "{{org}}の準備ができました。",
       "surfacePlanNoAi": "{{org}}にAIを接続すると、ここで返信します。",
       "surfacePlanNoAiApp": "アプリで{{org}}にAIを接続すると、ここで返信します: {{url}}",
+      "surfaceAnswerAgain": "前のメッセージに返信できませんでした。もう一度送ってくれれば、ここで返信します。",
       "surfaceSecretSaved": "{{title}}をVaultに保存しました。値はこのチャットを通っていません。",
       "surfaceConnected": "{{name}}を接続しました。そこで入力した内容はこのチャットを通っていません。",
       "done": "完了しました。",

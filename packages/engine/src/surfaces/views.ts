@@ -651,27 +651,35 @@ export async function planViewLinks(
 }
 
 /**
- * The `connect_ai` view a no-AI card offers on the surface, minted now: its plan sign-in thinks for `agentId`, and
- * connecting there answers the message the card kept (`answers`). None while the person may not open it.
+ * The `connect_ai` view a no-AI card offers on the surface, minted now: it opens on the way the card's message asked
+ * for (`intent`, `provider`), its plan sign-in thinks for `agentId`, and connecting there answers the message the
+ * card kept (`answers`). None while the person may not open it, or could do nothing there: no key to add
+ * (`manage_credentials`) and no computer to sign a plan in on.
  */
 export async function connectAiViewLinks(
   db: Database,
   orgId: string,
   link: { id: string; userId: string },
-  card: { id: string; agentId: string },
+  card: { id: string; agentId: string; intent?: unknown; provider?: unknown },
   locale: AppLocale,
 ): Promise<SurfaceViewLink[]> {
+  const what = card.intent === "claude" || card.intent === "chatgpt" || card.intent === "api_key" ? card.intent : null;
+  const provider = what === "api_key" && typeof card.provider === "string" ? card.provider : null;
   const grant: ViewGrant = {
     kind: "connect_ai",
     targetId: orgId,
     userId: link.userId,
     linkId: link.id,
     orgId,
-    ai: { what: null, provider: null, agentIds: [card.agentId] },
+    ai: { what, provider, agentIds: [card.agentId] },
     answers: card.id,
   };
   const subject = await standing(db, grant);
-  return subject ? [await mint(db, grant, viewTitle(locale, subject))] : [];
+  if (!subject) return [];
+  const membership = await getMembership(db, link.userId, orgId);
+  const { signInMachine } = await import("./connect-views");
+  if (!membership || (!can(membership, "manage_credentials") && !(await signInMachine(db, grant)))) return [];
+  return [await mint(db, grant, viewTitle(locale, subject))];
 }
 
 /**

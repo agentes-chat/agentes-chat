@@ -21277,6 +21277,7 @@
       "surfacePlanStarted": "{{org}} is klaar.",
       "surfacePlanNoAi": "Koppel een AI aan {{org}} en ik antwoord hier.",
       "surfacePlanNoAiApp": "Koppel in de app een AI aan {{org}} en ik antwoord hier: {{url}}",
+      "surfaceAnswerAgain": "Ik kon je eerdere bericht niet beantwoorden. Stuur het opnieuw, dan antwoord ik hier.",
       "surfaceSecretSaved": "{{title}} staat in de Vault. De waarde ging nooit via deze chat.",
       "surfaceConnected": "{{name}} is gekoppeld. Niets wat je daar typte, ging via deze chat.",
       "done": "Klaar.",

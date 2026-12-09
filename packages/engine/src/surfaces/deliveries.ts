@@ -31,6 +31,7 @@ import { type ArtifactDeps, artifactFile, cleanFileName } from "../artifacts";
 import { runAuthorityById } from "../authority";
 import { markChannelRead } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
+import { firstName } from "../format";
 import { isMediaAfterReply, mediaOf } from "../media";
 import { messageLink, publicPageLink } from "../message-links";
 import { inMillisecondOf, postedBySql, readMarkFor } from "../message-place";
@@ -529,6 +530,8 @@ async function answerKept(
       linkId: link.id,
       error: error instanceof Error ? error.message : String(error),
     });
+    // Whatever stopped it (the agent no longer answers them, the card is gone), the person hears a way on.
+    await tellOnSurface(deps, orgId, link, { bodyCode: "surfaceAnswerAgain", push: false });
   }
 }
 
@@ -807,25 +810,52 @@ type StoredMessage = NonNullable<Awaited<ReturnType<typeof messageOf>>>;
 
 const isPlanHoldCard = (m: StoredMessage) => (m.meta.noAi as { reason?: unknown } | undefined)?.reason === "plan_hold";
 
+/** The no-AI cards the person ends by connecting an AI, and each one's line in the apps' words (`chat.body.*`). */
+const SURFACE_NO_AI_KEYS = {
+  no_key: "no_ai",
+  not_signed_in: "no_ai_signed_out",
+  plan_not_shared: "no_ai_plan_not_shared",
+  plans_not_yours: "no_ai_plans_not_yours",
+} as const;
+type SurfaceNoAiReason = keyof typeof SURFACE_NO_AI_KEYS;
+
 /**
- * A no-AI card (`meta.noAi`) whose way out is connecting an AI: no AI at all, or its account signed out (never the
- * computer's own sign-in of a CLI, which no page of ours makes). Its reason, else null.
+ * A no-AI card (`meta.noAi`) whose way out is connecting an AI: no AI at all, its account signed out (never the
+ * computer's own sign-in of a CLI, which no page of ours makes), or a plan that serves only someone else (the page
+ * signs in the person's own). Its reason, else null.
  */
-export function surfaceNoAiReason(noAi: unknown): "no_key" | "not_signed_in" | null {
+export function surfaceNoAiReason(noAi: unknown): SurfaceNoAiReason | null {
   const card = noAi as { reason?: unknown; own?: unknown } | undefined;
-  if (card?.reason === "no_key") return "no_key";
-  return card?.reason === "not_signed_in" && !card.own ? "not_signed_in" : null;
+  const reason = card?.reason;
+  if (typeof reason !== "string" || !Object.hasOwn(SURFACE_NO_AI_KEYS, reason)) return null;
+  return reason === "not_signed_in" && card?.own ? null : (reason as SurfaceNoAiReason);
 }
 
 /**
- * The card a `connect_ai` page answers once it connects, and the agent its plan thinks for: a no-AI card itself, or
- * the one the right hand's "connect an AI" line after a plan kept (`answerKept`). Null for anything else.
+ * The card a `connect_ai` page answers once it connects, the agent its plan thinks for, and the way the card's
+ * message asked for (`ConnectIntent`): a no-AI card itself, or the one the right hand's "connect an AI" line after a
+ * plan kept (`answerKept`). Null for anything else.
  */
-function keptForAi(m: StoredMessage): { id: string; agentId: string } | null {
+function keptForAi(m: StoredMessage): { id: string; agentId: string; intent?: unknown; provider?: unknown } | null {
   if (!m.authorAgentId) return null;
   if (m.meta.bodyCode === "surfacePlanNoAi")
     return typeof m.meta.keptCardId === "string" ? { id: m.meta.keptCardId, agentId: m.authorAgentId } : null;
-  return surfaceNoAiReason(m.meta.noAi) ? { id: m.id, agentId: m.authorAgentId } : null;
+  const card = m.meta.noAi as { intent?: unknown; provider?: unknown } | undefined;
+  return surfaceNoAiReason(card) ? { id: m.id, agentId: m.authorAgentId, ...card } : null;
+}
+
+/** A no-AI card's line in the reader's language, as the apps say it; null when its words need what it lacks. */
+function surfaceNoAiText(locale: AppLocale, noAi: unknown): string | null {
+  const reason = surfaceNoAiReason(noAi);
+  if (!reason) return null;
+  const { owner, plan } = noAi as { owner?: unknown; plan?: unknown };
+  if (reason !== "plans_not_yours") return serverText(locale, `chat.body.${SURFACE_NO_AI_KEYS[reason]}`);
+  return typeof owner === "string"
+    ? serverText(locale, "chat.body.no_ai_plans_not_yours", {
+        owner: firstName(owner),
+        plan: typeof plan === "string" ? plan : "Claude",
+      })
+    : null;
 }
 
 /** The tones the apps draw an agent's charts in: its own color, or the workspace's for one with none. */
@@ -1070,12 +1100,7 @@ async function contentOf(
           connectViews.length > 0 ? "chat.body.surfacePlanNoAi" : "chat.body.surfacePlanNoAiApp",
           (meta.bodyParams ?? {}) as Record<string, string>,
         )
-      : kept
-        ? serverText(
-            locale,
-            surfaceNoAiReason(meta.noAi) === "no_key" ? "chat.body.no_ai" : "chat.body.no_ai_signed_out",
-          )
-        : null;
+      : surfaceNoAiText(locale, meta.noAi);
   const said = planHold
     ? serverText(locale, mayPay ? "chat.body.surfacePlanHold" : "chat.body.surfacePlanHoldAsk", org)
     : (noAiLine ?? (await withMentionNames(db, orgId, approval?.text ?? proposed ?? charts.text)));

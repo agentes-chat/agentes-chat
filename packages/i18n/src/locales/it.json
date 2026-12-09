@@ -21874,6 +21874,7 @@
       "surfacePlanStarted": "{{org}} è pronto.",
       "surfacePlanNoAi": "Collega un'IA a {{org}} e ti rispondo qui.",
       "surfacePlanNoAiApp": "Collega un'IA a {{org}} nell'app e ti rispondo qui: {{url}}",
+      "surfaceAnswerAgain": "Non sono riuscito a rispondere al tuo messaggio precedente. Mandalo di nuovo e ti rispondo qui.",
       "surfaceSecretSaved": "Ho salvato {{title}} nel Vault. Il valore non è mai passato da questa chat.",
       "surfaceConnected": "{{name}} è collegato. Niente di quello che hai scritto lì è passato da questa chat.",
       "done": "Fatto.",

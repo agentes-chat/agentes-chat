@@ -22519,6 +22519,7 @@
       "surfacePlanStarted": "{{org}} jest gotowe.",
       "surfacePlanNoAi": "Połącz AI z {{org}}, a odpowiem tutaj.",
       "surfacePlanNoAiApp": "Połącz AI z {{org}} w aplikacji, a odpowiem tutaj: {{url}}",
+      "surfaceAnswerAgain": "Nie udało mi się odpowiedzieć na twoją wcześniejszą wiadomość. Wyślij ją jeszcze raz, a odpowiem tutaj.",
       "surfaceSecretSaved": "Zapisano {{title}} w Vault. Wartość nie przeszła przez ten czat.",
       "surfaceConnected": "Połączono {{name}}. Nic z tego, co tam wpisano, nie przeszło przez ten czat.",
       "done": "Gotowe.",

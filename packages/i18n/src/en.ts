@@ -22698,6 +22698,8 @@ export const en = {
       surfacePlanNoAi: "Connect an AI to {{org}} and I'll answer here.",
       /** The same, for a chat app that can't show that page. {{url}} opens the app. */
       surfacePlanNoAiApp: "Connect an AI to {{org}} in the app and I'll answer here: {{url}}",
+      /** On an outside chat: an AI is connected now, but the message kept for it couldn't be answered by itself. */
+      surfaceAnswerAgain: "I couldn't answer your earlier message. Send it again and I'll answer here.",
       /**
        * On an outside chat: what the person typed on the secret view's page was saved in the Vault. {{title}} is its
        * name there.

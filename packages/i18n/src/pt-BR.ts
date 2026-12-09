@@ -22263,6 +22263,7 @@ export const ptBR = {
       surfacePlanStarted: "Tudo pronto em {{org}}.",
       surfacePlanNoAi: "Conecte uma IA a {{org}} e eu respondo aqui.",
       surfacePlanNoAiApp: "Conecte uma IA a {{org}} no app e eu respondo aqui: {{url}}",
+      surfaceAnswerAgain: "Não consegui responder sua mensagem anterior. Mande de novo e eu respondo aqui.",
       surfaceSecretSaved: "Salvei {{title}} no Cofre. O valor não passou por esta conversa.",
       surfaceConnected: "{{name}} está conectado. Nada do que você digitou lá passou por esta conversa.",
       done: "Pronto.",

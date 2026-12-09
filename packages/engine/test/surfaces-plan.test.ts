@@ -181,6 +181,52 @@ test("no AI on a turn from the chat: each message gets the line in their words, 
   ]);
 });
 
+const noAiCard = async () => (await f.db.select().from(schema.messages)).find((m) => m.meta.noAi);
+
+test("a plan that serves only someone else: the card says whose in their words, with a page on the way they asked for", async () => {
+  await link();
+  await f.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+  await say("Quero usar minha chave da OpenAI");
+  // The card as a plan of another member's would leave it, read when the service lists it.
+  const card = await noAiCard();
+  const noAi = { ...(card?.meta.noAi as object), reason: "plans_not_yours", owner: "Carla Dias", plan: "Claude" };
+  await f.db
+    .update(schema.messages)
+    .set({ meta: { ...card?.meta, noAi: { ...noAi, intent: "api_key", provider: "openai" } } })
+    .where(eq(schema.messages.id, card?.id ?? ""));
+  const [line] = await listed(true, true);
+  expect(line?.text).toBe("O Claude daqui é só de Carla. Conecte o seu e eu respondo.");
+  const { session } = await openSurfaceView(f.db, (line?.views[0]?.url ?? "").split("#t=")[1] ?? "");
+  expect((await surfaceViewSession(f.db, session)).ai).toMatchObject({ what: "api_key", provider: "openai" });
+});
+
+test("connected, but the kept message can't be answered by itself: the chat is asked to send it again", async () => {
+  await link();
+  await f.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+  await say("Tem alguém aí?");
+  const [line] = await listed(true, true);
+  const { session } = await openSurfaceView(f.db, (line?.views[0]?.url ?? "").split("#t=")[1] ?? "");
+  await f.db.update(schema.providerCredentials).set({ revokedAt: null });
+  await f.db
+    .update(schema.messages)
+    .set({ deletedAt: new Date() })
+    .where(eq(schema.messages.id, (await noAiCard())?.id ?? ""));
+  await finishConnectView(deps(), session, await surfaceViewSession(f.db, session), "OpenAI");
+  await drainOutbox(f.db, f.handlers);
+  expect((await listed(true, true)).map((d) => d.text)).toEqual([
+    expect.stringContaining("OpenAI está conectado"),
+    "Não consegui responder sua mensagem anterior. Mande de novo e eu respondo aqui.",
+  ]);
+});
+
+test("a member who could do nothing on the page (no key to add, no computer) gets the card with no page", async () => {
+  const member = await addMember(f.db, f.org.id, "member", "Bruno");
+  await link(member.id, "sender-5005");
+  await f.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+  await say("Oi", "sender-5005");
+  expect((await listed(true, true)).map((d) => d.views)).toEqual([[]]);
+});
+
 test("a card still waiting when the hold lifts is dropped: it would ask for a plan the workspace already has", async () => {
   await link();
   await hold("payment");
