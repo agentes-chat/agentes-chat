@@ -1,5 +1,5 @@
 {
-  "id": "4a44926b-bfeb-4119-aed2-6b3e481b09e4",
+  "id": "c2492b72-165c-4aaf-b4d7-37110384b548",
   "prevId": "07f9f35e-90f4-44bd-9298-918c24b63d44",
   "version": "7",
   "dialect": "postgresql",
@@ -21289,6 +21289,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "decided_via_app": {
+          "name": "decided_via_app",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "superseded_by_id": {
           "name": "superseded_by_id",
           "type": "uuid",
@@ -23931,12 +23937,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "gateway_usage": {
-          "name": "gateway_usage",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
         },
         "input_tokens": {
           "name": "input_tokens",

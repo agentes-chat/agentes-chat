@@ -52,6 +52,7 @@ import {
   mySidebarView,
   NotFoundError,
   orgOverview,
+  orgSettingsFor,
   pickerEndpoint,
   pickerModels,
   pickerVercel,
@@ -301,16 +302,6 @@ const personView = (
     status: memberStatus({ statusText, statusEmoji, statusUntil }),
     ...(m.userId === viewerId ? { availability: availabilityNow({ availability, statusUntil }) } : {}),
   };
-};
-
-/**
- * Settings as this person may see them: the default budget is money, so admins only; what the agents know of the
- * workspace (`context`) only for who configures it (empty for everyone else).
- */
-const settingsFor = (s: Awaited<ReturnType<typeof getOrgSettings>>, seesCost: boolean, configures: boolean) => {
-  const { defaultAgentBudgetNanoUsd, ...rest } = s;
-  const shown = configures ? rest : { ...rest, context: "" };
-  return seesCost ? { ...shown, defaultAgentBudgetUsd: nanoUsdToUsd(defaultAgentBudgetNanoUsd) } : shown;
 };
 
 const MemberStatus = z
@@ -703,7 +694,7 @@ export function managementRoutes(deps: AppDeps) {
       const settings = await getOrgSettings(db, actor, orgId);
       const [seesCost, viewer] = await Promise.all([canViewCost(db, actor, orgId), getMembership(db, actor, orgId)]);
       return c.json(
-        { ...settingsFor(settings, seesCost, can(viewer, "configure")), ...(await mediaAvailable(orgId)) },
+        { ...orgSettingsFor(settings, seesCost, can(viewer, "configure")), ...(await mediaAvailable(orgId)) },
         200,
       );
     },
@@ -770,7 +761,7 @@ export function managementRoutes(deps: AppDeps) {
       if (input.mode !== undefined) await publishWorkspaceMode(adapters.pubsub, orgId, settings.mode);
       const seesCost = await canViewCost(db, actor, orgId);
       // Only who configures the workspace gets here (`updateOrgSettings`).
-      return c.json({ ...settingsFor(settings, seesCost, true), ...(await mediaAvailable(orgId)) }, 200);
+      return c.json({ ...orgSettingsFor(settings, seesCost, true), ...(await mediaAvailable(orgId)) }, 200);
     },
   );
 
