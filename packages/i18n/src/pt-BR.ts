@@ -1378,6 +1378,7 @@ export const ptBR = {
           "Lá tinha acesso total. Aqui pergunta como o workspace: só quem gerencia agentes pode fazer um agente nunca perguntar.",
       },
       trimmed: "Cortado para caber: {{fields}}.",
+      imageLeftOut: "A imagem não veio: o agente fica com o desenho.",
       fields: {
         name: "nome",
         role: "função",

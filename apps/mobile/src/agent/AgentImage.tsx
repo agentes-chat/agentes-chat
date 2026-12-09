@@ -48,7 +48,9 @@ export function AgentImage({
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={tile}>
       <Image
         source={source}
-        cachePolicy="memory-disk"
+        // Never on the phone's disk: the server asks again who may see it (`no-cache`), and someone who leaves the
+        // workspace stops seeing it once the app starts again.
+        cachePolicy="memory"
         recyclingKey={source.uri}
         transition={0}
         contentFit="cover"

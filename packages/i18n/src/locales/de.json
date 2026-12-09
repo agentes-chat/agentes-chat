@@ -1317,6 +1317,7 @@
         "dropped": "Hatte dort vollen Zugriff. Hier fragt er wie der Workspace: Nur wer Agenten verwaltet, kann einen Agenten nie fragen lassen."
       },
       "trimmed": "Gekürzt, damit es passt: {{fields}}.",
+      "imageLeftOut": "Das Bild kam nicht mit: Der Agent behält seine Zeichnung.",
       "fields": {
         "name": "Name",
         "role": "Rolle",

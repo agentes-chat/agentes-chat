@@ -2011,6 +2011,9 @@
   "agentImage.tooBig": {
     "value": "That image is too big. Try another."
   },
+  "agentImage.unsupported": {
+    "value": "This server doesn't take agent images yet. Ask whoever runs it to update it."
+  },
   "agentEdit.missing": {
     "value": "This agent no longer exists."
   },

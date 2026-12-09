@@ -1316,6 +1316,7 @@
         "dropped": "Orada tam erişimi vardı. Burada çalışma alanının ayarına göre sorar: bir ajanın hiç sormamasını yalnızca ajanları yöneten biri sağlayabilir."
       },
       "trimmed": "Sığması için kısaltıldı: {{fields}}.",
+      "imageLeftOut": "Görsel aktarılamadı: ajan çizimini korur.",
       "fields": {
         "name": "ad",
         "role": "rol",

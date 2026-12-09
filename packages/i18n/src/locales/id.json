@@ -1280,6 +1280,7 @@
         "dropped": "Di sana ia punya akses penuh. Di sini ia bertanya seperti ruang kerja: hanya orang yang mengelola agen yang bisa membuat agen tidak pernah bertanya."
       },
       "trimmed": "Dipotong agar muat: {{fields}}.",
+      "imageLeftOut": "Gambar tidak ikut diimpor: agen tetap memakai wajah gambarnya.",
       "fields": {
         "name": "nama",
         "role": "peran",

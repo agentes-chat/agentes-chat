@@ -890,6 +890,7 @@ export const featureKeysPtBR = {
     sending: "Enviando",
     failed: "Não deu para enviar a imagem",
     tooBig: "Essa imagem é grande demais. Tente outra.",
+    unsupported: "Este servidor ainda não aceita imagens de agentes. Peça a quem cuida dele para atualizá-lo.",
   },
   agentEdit: {
     missing: "Este agente não existe mais.",

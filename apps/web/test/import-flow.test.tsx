@@ -659,7 +659,14 @@ describe("Configurações → Importar e exportar", () => {
       { kind: "skill", key: "objection-handling", label: "objection-handling", action: "create" },
       { kind: "agent", key: "lead", label: "Morgan", action: "create", renamedTo: "lead2" },
       { kind: "agent", key: "scout", label: "Scout", action: "update" },
-      { kind: "agent", key: "writer", label: "Quill", action: "create", reason: "model_not_in_catalog" },
+      {
+        kind: "agent",
+        key: "writer",
+        label: "Quill",
+        action: "create",
+        reason: "model_not_in_catalog",
+        trimmed: ["appearance.image"],
+      },
       { kind: "channel", key: "desk", label: "deal-desk", action: "update", reason: "exists" },
       { kind: "channel", key: "room", label: "vendas", action: "update" },
       { kind: "routine", key: "daily-digest", label: "Daily digest", action: "skip", reason: "schedule_unsupported" },
@@ -684,6 +691,9 @@ describe("Configurações → Importar e exportar", () => {
     expect(chipOf("Scout · Prospect researcher")).toBe("vai atualizar");
     expect(row("Scout · Prospect researcher").textContent).toContain("Mudou no outro app desde a última importação");
     expect(row("Quill · Outreach writer").textContent).toContain("usa o padrão do workspace");
+    // Its own image (ADR 0282) didn't come in: said as that, never as something cut to fit.
+    expect(row("Quill · Outreach writer").textContent).toContain("A imagem não veio: o agente fica com o desenho.");
+    expect(row("Quill · Outreach writer").textContent).not.toContain("Cortado para caber");
     expect(chipOf("#deal-desk")).toBe("já existe");
     expect(row("#deal-desk").textContent).toContain("Os agentes entram no #deal-desk que já existe.");
     // One an earlier import made: the agents come in, nothing of it "gives way".

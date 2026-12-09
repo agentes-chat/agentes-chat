@@ -1424,6 +1424,7 @@ export const en = {
           "Ran with full access there. Here it asks as the workspace does: only someone who manages agents can make it never ask.",
       },
       trimmed: "Cut to fit: {{fields}}.",
+      imageLeftOut: "The image didn't come in: the agent keeps its drawing.",
       fields: {
         name: "name",
         role: "role",

@@ -870,7 +870,8 @@
     "useDrawing": "Usa il disegno",
     "sending": "Invio in corso",
     "failed": "Impossibile caricare l’immagine",
-    "tooBig": "L’immagine è troppo grande. Provane un’altra."
+    "tooBig": "L’immagine è troppo grande. Provane un’altra.",
+    "unsupported": "Questo server non accetta ancora immagini per gli agenti. Chiedi a chi lo gestisce di aggiornarlo."
   },
   "agentEdit": {
     "missing": "Questo agente non esiste più.",

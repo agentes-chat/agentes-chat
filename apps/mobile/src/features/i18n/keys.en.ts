@@ -929,6 +929,7 @@ export const featureKeysEn = {
     sending: "Sending",
     failed: "Couldn't upload the image",
     tooBig: "That image is too big. Try another.",
+    unsupported: "This server doesn't take agent images yet. Ask whoever runs it to update it.",
   },
   agentEdit: {
     missing: "This agent no longer exists.",

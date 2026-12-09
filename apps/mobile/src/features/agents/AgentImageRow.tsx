@@ -7,7 +7,7 @@ import { useToast } from "@/ui";
 import { PHOTO_MAX_BASE64, photoContentType } from "../me/logic";
 import { chooseAction } from "../settings/parts";
 import { useOrgId } from "../shared/hooks";
-import { agentLook } from "../shared/logic";
+import { agentImageRefusal, agentLook } from "../shared/logic";
 import { successHaptic } from "../shared/parts";
 
 /**
@@ -61,8 +61,8 @@ export function useAgentImage(agent: { id: string; name: string; appearance?: un
         contentType: photoContentType(a.mimeType, a.fileName, a.base64),
       });
       saved();
-    } catch {
-      toast({ title: t("mobile.agentImage.failed"), icon: "x" });
+    } catch (error) {
+      toast({ title: t(`mobile.agentImage.${agentImageRefusal(error)}`), icon: "x" });
     } finally {
       setUploading(false);
     }
@@ -73,8 +73,9 @@ export function useAgentImage(agent: { id: string; name: string; appearance?: un
     try {
       await api.agents.removeImage(orgId, agent.id);
       saved();
-    } catch {
-      toast({ title: t("mobile.app.failed"), icon: "x" });
+    } catch (error) {
+      const why = agentImageRefusal(error);
+      toast({ title: t(why === "unsupported" ? "mobile.agentImage.unsupported" : "mobile.app.failed"), icon: "x" });
     }
   };
 

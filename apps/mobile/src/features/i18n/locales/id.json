@@ -822,7 +822,8 @@
     "useDrawing": "Gunakan gambar ilustrasi",
     "sending": "Mengirim",
     "failed": "Gambar tidak dapat diunggah",
-    "tooBig": "Gambar itu terlalu besar. Coba yang lain."
+    "tooBig": "Gambar itu terlalu besar. Coba yang lain.",
+    "unsupported": "Server ini belum menerima gambar agen. Minta pengelolanya untuk memperbaruinya."
   },
   "agentEdit": {
     "missing": "Agen ini sudah tidak ada.",

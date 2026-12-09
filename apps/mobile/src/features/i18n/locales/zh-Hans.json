@@ -822,7 +822,8 @@
     "useDrawing": "使用绘制形象",
     "sending": "正在发送",
     "failed": "无法上传图片",
-    "tooBig": "图片太大了，请换一张。"
+    "tooBig": "图片太大了，请换一张。",
+    "unsupported": "此服务器暂不支持智能体图片。请让管理员更新它。"
   },
   "agentEdit": {
     "missing": "此智能体已不存在。",

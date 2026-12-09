@@ -1388,6 +1388,7 @@
         "dropped": "Tam miał pełny dostęp. Tutaj pyta tak jak przestrzeń robocza: tylko ktoś, kto zarządza agentami, może sprawić, że agent nigdy nie pyta."
       },
       "trimmed": "Skrócono, żeby się zmieściło: {{fields}}.",
+      "imageLeftOut": "Obraz nie został zaimportowany: agent zachowuje swój rysunek.",
       "fields": {
         "name": "nazwa",
         "role": "rola",

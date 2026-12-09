@@ -1352,6 +1352,7 @@
         "dropped": "Allá tenía acceso total. Aquí pregunta como el espacio de trabajo: solo quien gestiona agentes puede hacer que un agente nunca pregunte."
       },
       "trimmed": "Recortado para que entre: {{fields}}.",
+      "imageLeftOut": "La imagen no llegó: el agente se queda con su dibujo.",
       "fields": {
         "name": "nombre",
         "role": "rol",

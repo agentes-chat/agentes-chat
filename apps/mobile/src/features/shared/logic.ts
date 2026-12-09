@@ -9,6 +9,17 @@ import { plainLine } from "@agenteschat/client/lib/markdown";
 import { isAgentImage } from "@agenteschat/tokens/look";
 import { type AgentColorName, isHexColor } from "@agenteschat/ui/agent/engine";
 
+/**
+ * Why a change of an agent's image (ADR 0282) didn't go through, for its toast: `unsupported` when the server is from
+ * before agents had images (its answer to the call is "Route not found", there being no such route), else `failed`.
+ */
+export function agentImageRefusal(error: unknown): "unsupported" | "failed" {
+  const e = error as { status?: unknown; message?: unknown } | null;
+  return e?.status === 404 && typeof e.message === "string" && /^route not found$/i.test(e.message)
+    ? "unsupported"
+    : "failed";
+}
+
 /** The preset colors; a custom "#rrggbb" ("Personalizar") is a color too. */
 export const AGENT_COLORS = ["sky", "indigo", "violet", "rose", "amber", "green", "teal", "graphite"] as const;
 export type AgentColor = AgentColorName;

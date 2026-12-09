@@ -3207,6 +3207,9 @@
   "onboarding.import.trimmed": {
     "value": "Cut to fit: {{fields}}."
   },
+  "onboarding.import.imageLeftOut": {
+    "value": "The image didn't come in: the agent keeps its drawing."
+  },
   "onboarding.import.fields.name": {
     "value": "name"
   },

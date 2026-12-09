@@ -1317,6 +1317,7 @@
         "dropped": "Had daar volledige toegang. Hier vraagt hij zoals de werkruimte: alleen wie agents beheert, kan een agent nooit laten vragen."
       },
       "trimmed": "Ingekort om te passen: {{fields}}.",
+      "imageLeftOut": "De afbeelding kwam niet mee: de agent houdt zijn tekening.",
       "fields": {
         "name": "naam",
         "role": "rol",

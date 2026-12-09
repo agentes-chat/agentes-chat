@@ -1352,6 +1352,7 @@
         "dropped": "Là aveva accesso completo. Qui chiede come lo spazio di lavoro: solo chi gestisce gli agenti può fare in modo che un agente non chieda mai."
       },
       "trimmed": "Accorciato per starci: {{fields}}.",
+      "imageLeftOut": "L’immagine non è arrivata: l’agente tiene il suo disegno.",
       "fields": {
         "name": "nome",
         "role": "ruolo",

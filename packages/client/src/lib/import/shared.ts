@@ -146,9 +146,13 @@ export const IMPORT_MAX_BYTES = 4 * 1024 * 1024;
 export const IMPORT_TEXT_MAX_BYTES = 32 * 1024 * 1024;
 /** The name the import gives pasted text. */
 export const PASTED = "pasted";
-/** One JSON with a whole team in it (OpenBot.run's, OpenMausBot's, ours): its memories can run past `IMPORT_MAX_BYTES`. */
+/**
+ * One JSON with a whole team in it (OpenBot.run's, OpenMausBot's, ours): its memories, and our agents' own images, can
+ * run past `IMPORT_MAX_BYTES`. Ours downloads as `agentes-chat-{day}.json` (the export's `content-disposition`), and a
+ * browser that already has one adds " (1)".
+ */
 const MANIFEST_PATH =
-  /(^|\/)(openbot-import\.json|openbot-transfer\.json|agentes-chat-export\.json|[^/]*\.openmaus\.json)$/i;
+  /(^|\/)(openbot-import\.json|openbot-transfer\.json|agentes-chat-export\.json|agentes-chat-\d{4}-\d{2}-\d{2}( ?\(\d+\))?\.json|[^/]*\.openmaus\.json)$/i;
 /** The most of one file the import reads. */
 export const importFileCap = (path: string) =>
   path === PASTED || MANIFEST_PATH.test(path) ? IMPORT_TEXT_MAX_BYTES : IMPORT_MAX_BYTES;

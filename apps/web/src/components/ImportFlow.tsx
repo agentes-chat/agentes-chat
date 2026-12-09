@@ -1069,12 +1069,15 @@ function Row({
     const wanted = index.agents.get(item.key)?.handle ?? item.key;
     if (!isIdHandle(wanted)) notes.push(t("onboarding.import.renamed", { handle: item.renamedTo, wanted }));
   }
-  if (item.trimmed?.length && !reason) {
-    const fields = item.trimmed.map((f) =>
+  // An agent's own image (ADR 0282) is never cut: it came in whole or not at all.
+  const cut = item.trimmed?.filter((f) => f !== "appearance.image") ?? [];
+  if (cut.length && !reason) {
+    const fields = cut.map((f) =>
       FIELDS.some((k) => k === f) ? t(`onboarding.import.fields.${f as (typeof FIELDS)[number]}`) : f,
     );
     notes.push(t("onboarding.import.trimmed", { fields: fields.join(", ") }));
   }
+  if (item.trimmed?.includes("appearance.image")) notes.push(t("onboarding.import.imageLeftOut"));
 
   const text = (
     <>

@@ -1353,6 +1353,7 @@
         "dropped": "Il avait un accès total là-bas. Ici, il demande comme l'espace de travail : seule une personne qui gère les agents peut faire qu'un agent ne demande jamais."
       },
       "trimmed": "Raccourci pour tenir : {{fields}}.",
+      "imageLeftOut": "L’image n’a pas suivi : l’agent garde son dessin.",
       "fields": {
         "name": "nom",
         "role": "rôle",
