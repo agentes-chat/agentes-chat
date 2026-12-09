@@ -161,6 +161,33 @@ describe("@mention autocomplete", () => {
     expect(composer().value).toBe("@todos ");
   });
 
+  test("the exact legacy handle is selected, and mixed broadcasts keep its person pill", async () => {
+    const state = seedState();
+    const legacy = state.members.find((member) => member.userId === "u-joao");
+    if (!legacy) throw new Error("no member");
+    legacy.handle = "all";
+    state.messages.push({
+      id: "mixed-mention",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "person", id: legacy.userId },
+      body: "@all @todos reunião",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      meta: { mentionsEveryone: true, everyoneWords: ["todos"] },
+      createdAt: new Date().toISOString(),
+    });
+    await go(`c/${ENG_ID}`, state);
+    const broadcast = screen().getByText("@todos");
+    expect(broadcast.className).toContain("ac-mention--me");
+    expect(screen().getByText(`@${legacy.name}`).closest(".profile-trigger--mention")).toBeTruthy();
+    await typeIn(composer(), "@all");
+    const list = screen().getByRole("listbox", { name: "Pessoas e agentes" });
+    expect(within(list).getAllByRole("option")[0]?.textContent).toContain(legacy.name);
+    await keyDown(composer(), "Enter");
+    expect(composer().value).toBe("@all ");
+  });
+
   test("without `mention_everyone` the list doesn't offer it", async () => {
     const state = seedState();
     meWithRole(state, ["post"]);

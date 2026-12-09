@@ -21,7 +21,7 @@ import { mentionsEveryone } from "@agenteschat/i18n/everyone";
 import { CHANNEL_REF } from "@agenteschat/ui/channel-refs";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type AgentActionView, actionsFor } from "./agent-actions";
-import { currentHandles, unclaimedBroadcastWord } from "./agents";
+import { currentHandles, unclaimedBroadcastWords } from "./agents";
 import { fileFacts, withDeletedArtifacts } from "./artifacts";
 import { audienceSql, notifyBlocked } from "./audience";
 import { postRefusal, requireChannelAccess } from "./channels";
@@ -880,7 +880,7 @@ export async function insertMessageWithRuns(
   // `@todos` (any language's word, `mentionsEveryone`) from a person who may `mention_everyone`: every member of the
   // conversation is mentioned, but in a DM (plain text there). Never an agent's: one mentioning everyone would wake
   // every agent here, and they would answer each other.
-  const everyone = person && mentionsEveryone(body) && (await unclaimedBroadcastWord(tx, input.orgId, body));
+  const everyoneWords = person ? await unclaimedBroadcastWords(tx, input.orgId, body) : [];
   const startRuns = options.startRuns && speaker && !mediaOnly;
   const deliver = speaker && options.deliver !== false && !mediaOnly;
   // Only a person's reply answers an agent's question.
@@ -978,7 +978,7 @@ export async function insertMessageWithRuns(
           and not exists (select 1 from ${schema.missionParticipants} mp
             where mp.mission_id = mi.id and mp.user_id = ${userId} and mp.role = 'decide')
       ), everyone as (
-        select 1 where ${everyone}::boolean
+        select 1 where ${everyoneWords.length > 0}::boolean
           and ${maySql(sql`${input.orgId}::uuid`, sql`${userId}::text`, "mention_everyone")}
           and exists (select 1 from ${channels} ec where ec.id = ${input.channelId}::uuid and ec.kind <> 'dm')
       ), named as (
@@ -1020,6 +1020,9 @@ export async function insertMessageWithRuns(
               and oq.status = 'open' and oq.expires_at > now()
               and oq.thread_id is not distinct from ${threadId}::uuid
               and (oq.requested_for_user_id is null or oq.requested_for_user_id = ${userId})
+              -- A broadcast, even in this thread, answers a question only when it addresses the agent directly.
+              and (not exists (select 1 from everyone) or oq.agent_id in (select id from named)
+                or oq.agent_id = ${quotedAgentId}::uuid)
               -- In a channel's main timeline many talk at once: who it is for or who asked the agent answers it,
               -- or whoever addresses it.
               and (${threadId}::uuid is not null or oq.requested_for_user_id = ${userId}
@@ -1195,8 +1198,8 @@ export async function insertMessageWithRuns(
           coalesce((select array_agg(user_id) from (select user_id from mentioned_people
             union select user_id from task_readers_named) mp), '{}'::text[]),
           -- Only this statement says a message mentions everyone.
-          (${JSON.stringify(input.meta ?? {})}::jsonb - 'mentionsEveryone' - 'everyoneAgentIds' - 'everyoneShape')
-            || coalesce((select jsonb_build_object('mentionsEveryone', true)
+          (${JSON.stringify(input.meta ?? {})}::jsonb - 'mentionsEveryone' - 'everyoneWords' - 'everyoneAgentIds' - 'everyoneShape')
+            || coalesce((select jsonb_build_object('mentionsEveryone', true, 'everyoneWords', ${JSON.stringify(everyoneWords)}::jsonb)
                 || jsonb_strip_nulls(jsonb_build_object('everyoneShape',
                   ${JSON.stringify(input.meta ?? {})}::jsonb -> 'everyoneShape')) from everyone), '{}'::jsonb)
             -- The agents only the mention of everyone woke: they may stay quiet (reply-policy.ts).
@@ -1850,7 +1853,8 @@ export async function classifyEveryone(
   input: { orgId: string; channelId: string; userId: string; body: string; threadId?: string | null },
   options: { timeoutMs?: number } = {},
 ): Promise<(AddresseeDecision & { shape: EveryoneShapeMeta }) | null> {
-  if (!mentionsEveryone(input.body) || !(await unclaimedBroadcastWord(db, input.orgId, input.body))) return null;
+  if (!mentionsEveryone(input.body) || !(await unclaimedBroadcastWords(db, input.orgId, input.body)).length)
+    return null;
   const handles = `{${(await currentHandles(db, input.orgId, parseMentionHandles(input.body))).join(",")}}`;
   const inChannel = { channelId: sql`${input.channelId}::uuid` };
   const targets = rowsOf<{ id: string; handle: string; name: string; role: string | null }>(

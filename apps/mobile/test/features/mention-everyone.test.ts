@@ -20,6 +20,7 @@ describe("@todos on the phone", () => {
     expect(everyoneSuggestion("", "pt-BR")).toBe("todos");
     expect(everyoneSuggestion("To", "pt-BR")).toBe("todos");
     expect(everyoneSuggestion("ALL", "pt-BR")).toBe("todos");
+    expect(everyoneSuggestion("ALL", "pt-BR", (handle) => handle === "all")).toBeNull();
     expect(everyoneSuggestion("ev", "en")).toBe("everyone");
     expect(everyoneSuggestion("ev", "pt-BR")).toBeNull();
     expect(everyoneSuggestion("全", "ja")).toBe("全員");
@@ -34,6 +35,8 @@ describe("@todos on the phone", () => {
     expect(isEveryoneMention({ mentionsEveryone: true }, "全員")).toBe(true);
     expect(isEveryoneMention({ mentionsEveryone: true }, "Todos")).toBe(true);
     expect(isEveryoneMention({ mentionsEveryone: true }, "all")).toBe(true);
+    expect(isEveryoneMention({ mentionsEveryone: true, everyoneWords: ["todos"] }, "all")).toBe(false);
+    expect(isEveryoneMention({ mentionsEveryone: true, everyoneWords: ["todos"] }, "Todos")).toBe(true);
     expect(isEveryoneMention({}, "todos")).toBe(false);
     expect(isEveryoneMention({ mentionsEveryone: true }, "ana")).toBe(false);
   });

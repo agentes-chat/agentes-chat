@@ -100,8 +100,9 @@ export async function takenHandles(db: Executor, orgId: string, exceptAgentId?: 
 }
 
 /** A legacy handle keeps its meaning when the same word becomes a broadcast alias. */
-export async function unclaimedBroadcastWord(db: Executor, orgId: string, body: string): Promise<boolean> {
+export async function unclaimedBroadcastWords(db: Executor, orgId: string, body: string): Promise<string[]> {
   const words = everyoneMentionWords(body);
+  if (!words.length) return words;
   const held = rowsOf<{ word: string }>(
     await db.execute(sql`select word from unnest(${`{${words.join(",")}}`}::text[]) as alias(word)
       where exists (select 1 from ${agents} a
@@ -109,7 +110,7 @@ export async function unclaimedBroadcastWord(db: Executor, orgId: string, body: 
         or exists (select 1 from ${organizationMembers} m
           where m.org_id = ${orgId}::uuid and m.handle = word)`),
   );
-  return held.length < words.length;
+  return words.filter((word) => !held.some((entry) => entry.word === word));
 }
 
 /** `base` with the first free number after a dash (`scout` → `scout-2`) in 32 characters, as the apps suggest. */

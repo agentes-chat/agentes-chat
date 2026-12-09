@@ -120,6 +120,61 @@ describe("@todos (a mention of everyone)", () => {
     }
   });
 
+  test("backticks inside a fenced example cannot end the fence and broadcast", async () => {
+    await world();
+    const body = ["```ts title=sample.ts", 'const fence = "```";', "@all example", "```"].join("\n");
+    expect(mentionsEveryone(body)).toBe(false);
+    expect(mentionsEveryone(`${body}\n@all announcement`)).toBe(true);
+    const m = await postPersonMessage(deps(), f.owner.id, f.org.id, f.general.id, { body });
+    expect(m.meta.mentionsEveryone).toBeUndefined();
+    expect(m.mentionedUserIds).toEqual([]);
+  });
+
+  test("a broadcast in a thread keeps a pending question open until its agent is addressed", async () => {
+    await world();
+    const sender = f.owner.id;
+    const withoutJudge = { ...deps(), judge: undefined };
+    const root = await postPersonMessage(withoutJudge, sender, f.org.id, f.general.id, {
+      body: "@dev open this thread",
+    });
+    const [run] = await runsOf(root.id);
+    if (!run) throw new Error("no run");
+    const [question] = await f.db
+      .insert(schema.agentQuestions)
+      .values({
+        orgId: f.org.id,
+        runId: run.id,
+        agentId: f.agent.id,
+        channelId: f.general.id,
+        threadId: root.id,
+        requestedForUserId: sender,
+        toolUseId: "ask-1",
+        text: "Which branch?",
+        expiresAt: new Date(Date.now() + 3_600_000),
+      })
+      .returning();
+    if (!question) throw new Error("no question");
+    const announcement = await postPersonMessage(withoutJudge, sender, f.org.id, f.general.id, {
+      threadId: root.id,
+      body: "@all meeting at 15:00",
+    });
+    const status = async () =>
+      (
+        await f.db
+          .select({ status: schema.agentQuestions.status })
+          .from(schema.agentQuestions)
+          .where(eq(schema.agentQuestions.id, question.id))
+      )[0]?.status;
+    expect(announcement.meta.answersQuestionId).toBeUndefined();
+    expect(await status()).toBe("open");
+    const reply = await postPersonMessage(withoutJudge, sender, f.org.id, f.general.id, {
+      threadId: root.id,
+      body: "@all @dev use main",
+    });
+    expect(reply.meta.answersQuestionId).toBe(question.id);
+    expect(await status()).toBe("answered");
+  });
+
   test("@all still notifies the channel when no judge is available, and starts no agent runs", async () => {
     const { bia, caio } = await world();
     const m = await postPersonMessage({ ...deps(), judge: undefined }, f.owner.id, f.org.id, f.general.id, {
@@ -152,6 +207,9 @@ describe("@todos (a mention of everyone)", () => {
     expect(m.meta.mentionsEveryone).toBeUndefined();
     expect(m.mentionedUserIds).toEqual([caio.id]);
     expect(await runsOf(m.id)).toEqual([]);
+    const both = await postPersonMessage(deps(), f.owner.id, f.org.id, f.general.id, { body: "@all @todos oi" });
+    expect(both.meta).toMatchObject({ mentionsEveryone: true, everyoneWords: ["todos"] });
+    expect(new Set(both.mentionedUserIds)).toEqual(new Set([bia.id, caio.id]));
   });
 
   test("named too, an agent must answer; its run follows Caio's reach when he writes it", async () => {
