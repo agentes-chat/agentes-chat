@@ -1030,7 +1030,8 @@ function workbench(options: { content?: string; external?: boolean } = {}) {
 
 const WORKBENCH_WHY = "The CI run is slow and its per-job times answer the question: this call reads them.";
 
-test.each([false, true])("a chat routine's CLI session only resumes with the same sources (seal: %s)", async (seal) => {
+test.each(["false", "true"])("CLI only resumes with the same sources (seal: %s)", async (isSealed) => {
+  const seal = isSealed === "true";
   const bench = workbench({ external: true });
   f = await setup({ toolSources: [bench.source] });
   await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "ci:run" }]);

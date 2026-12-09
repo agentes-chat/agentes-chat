@@ -312,9 +312,10 @@ describe("firing", () => {
     expect(await runsOf(routine.id)).toHaveLength(0);
   });
 
-  test.each([false, true])(
+  test.each(["false", "true"])(
     "MCP relays and their agent descendants never match (descendant: %s)",
-    async (descendant) => {
+    async (isDescendant) => {
+      const descendant = isDescendant === "true";
       f = await setup();
       await chatRoutine("chat.message", { authors: "any" });
       const root = await say("MCP relayed under the member's identity", { person: f.owner.id }, { origin: "mcp" });
