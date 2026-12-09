@@ -249,7 +249,7 @@ export function fieldsOf<S extends z.ZodObject>(shape: S, given: Record<string, 
   const parsed = shape.safeParse(given ?? {});
   if (!parsed.success)
     throw new ValidationError(
-      `Fields not accepted: ${parsed.error.issues.map((i) => `${i.path.join(".") || "fields"}: ${i.message}`).join("; ")}. describe_actions lists each action's fields.`,
+      `Fields not accepted. ${parsed.error.issues.map((i) => `${i.path.join(".") || "fields"}: ${i.message}.`).join(" ")} describe_actions lists each action's fields.`,
     );
   return parsed.data;
 }
