@@ -2587,6 +2587,11 @@ export interface ApiClient {
     install(orgId: string, input: PluginInstallInput): Promise<PluginInstall>;
     restart(orgId: string, id: string, input?: { phone?: string }): Promise<PluginInstall>;
     remove(orgId: string, id: string): Promise<void>;
+    /**
+     * The phone app finishes an X sign-in it opened: `search` is the query X's return brought to the app's link, as it
+     * came (`?state=…&code=…`). 409 `plugin.not_waiting` when none waits on it.
+     */
+    finishXSignIn(orgId: string, search: string): Promise<PluginInstall>;
   };
   /**
    * The Vault (ADR 0144): logins, keys and contacts agents use without seeing a password or a key. No answer carries
