@@ -14605,6 +14605,10 @@
         "1": "Melihat kunjungan, funnel, dan pendapatan",
         "2": "Membuat dan mengedit funnel"
       },
+      "brapi": {
+        "1": "Melihat harga saham, riwayat harga, dan dividen",
+        "2": "Membaca laporan keuangan, indikator, dan data makro"
+      },
       "meta_ads": {
         "1": "Melihat kampanye dan hasilnya",
         "2": "Membuat dan menyesuaikan kampanye",
@@ -14893,6 +14897,7 @@
       "mixpanel": "Event, laporan, dan funnel.",
       "amplitude": "Grafik, dashboard, dan eksperimen.",
       "himetrica": "Pengunjung, funnel, pendapatan, dan trafik pencarian.",
+      "brapi": "Data pasar Brasil: harga saham B3, dividen, laporan keuangan, reksa dana, dan makro.",
       "meta_ads": "Kampanye iklan Facebook dan Instagram beserta hasilnya.",
       "tiktok_ads": "Kampanye, grup iklan, dan iklan TikTok beserta hasilnya.",
       "klaviyo": "Kampanye, flow, daftar, dan profil.",

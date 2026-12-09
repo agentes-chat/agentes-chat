@@ -15154,6 +15154,10 @@
         "1": "Besuche, Funnels und Umsatz ansehen",
         "2": "Funnels erstellen und bearbeiten"
       },
+      "brapi": {
+        "1": "Kurse, Kursverlauf und Dividenden ansehen",
+        "2": "Finanzberichte, Kennzahlen und Makrodaten lesen"
+      },
       "meta_ads": {
         "1": "Kampagnen und Ergebnisse ansehen",
         "2": "Kampagnen erstellen und anpassen",
@@ -15447,6 +15451,7 @@
       "mixpanel": "Events, Berichte und Funnels.",
       "amplitude": "Diagramme, Dashboards und Experimente.",
       "himetrica": "Besucher, Funnels, Umsatz und Suchtraffic.",
+      "brapi": "Daten zum brasilianischen Markt: B3-Kurse, Dividenden, Finanzberichte, Fonds und Makrodaten.",
       "meta_ads": "Werbekampagnen auf Facebook und Instagram und ihre Ergebnisse.",
       "tiktok_ads": "TikTok-Werbekampagnen, Anzeigengruppen, Anzeigen und ihre Ergebnisse.",
       "klaviyo": "Kampagnen, Flows, Listen und Profile.",

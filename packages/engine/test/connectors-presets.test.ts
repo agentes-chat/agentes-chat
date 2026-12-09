@@ -118,6 +118,41 @@ describe("one-click MCP connectors", () => {
     });
   });
 
+  test("brapi: its own server answers initialize without a sign-in and names its OAuth, so connecting signs in", async () => {
+    const url = "https://brapi.dev/api/mcp/mcp";
+    const metadata = "https://brapi.dev/.well-known/oauth-protected-resource/api/mcp/mcp";
+    expect(presetForServer(`${url}/`)).toMatchObject({ id: "brapi", category: "data" });
+    expect(connectorListing({ oauthApps: {}, cloud: true }).find((e) => e.id === "brapi")).toMatchObject({
+      kind: "remote_mcp",
+      serverUrl: url,
+      available: true,
+      soon: false,
+      auth: ["oauth", "api_key"],
+      iconUrl: "/connectors/brapi.svg",
+    });
+    // As brapi answered on 2026-12-09: initialize is 200 without credentials, and only tools/call asks for a token.
+    const http = (async (input: string) => {
+      if (input === url) return Response.json({ jsonrpc: "2.0", id: 1, result: {} });
+      if (input === metadata) {
+        return Response.json({
+          resource: url,
+          authorization_servers: ["https://brapi.dev"],
+          scopes_supported: ["mcp:read"],
+          bearer_methods_supported: ["header"],
+        });
+      }
+      return new Response("not found", { status: 404 });
+    }) as unknown as typeof fetch;
+    const deps = { http, resolveHost: async () => ["93.184.216.34"] } as never;
+    expect(await probeMcpServer(deps, url)).toEqual({
+      kind: "oauth",
+      resource: url,
+      issuer: "https://brapi.dev",
+      scopes: ["mcp:read"],
+      optional: true,
+    });
+  });
+
   test("every connector in the catalog has a logo the web app serves", () => {
     const web = resolve(import.meta.dir, "../../../apps/web/public");
     for (const b of Object.values(CONNECTOR_BRANDS)) {

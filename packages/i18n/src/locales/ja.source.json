@@ -36791,6 +36791,12 @@
   "connectors.can.himetrica.2": {
     "value": "Create and edit funnels"
   },
+  "connectors.can.brapi.1": {
+    "value": "See quotes, price history and dividends"
+  },
+  "connectors.can.brapi.2": {
+    "value": "Read statements, indicators and macro data"
+  },
   "connectors.can.meta_ads.1": {
     "value": "See campaigns and results"
   },
@@ -37417,6 +37423,9 @@
   },
   "connectors.descriptions.himetrica": {
     "value": "Visitors, funnels, revenue and search traffic."
+  },
+  "connectors.descriptions.brapi": {
+    "value": "Brazilian market data: B3 quotes, dividends, statements, funds and macro."
   },
   "connectors.descriptions.meta_ads": {
     "value": "Facebook and Instagram ad campaigns and results."

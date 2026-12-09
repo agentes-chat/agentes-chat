@@ -16269,6 +16269,10 @@
         "1": "Podgląd wizyt, lejków i przychodów",
         "2": "Tworzenie i edycja lejków"
       },
+      "brapi": {
+        "1": "Podgląd notowań, historii cen i dywidend",
+        "2": "Odczyt sprawozdań finansowych, wskaźników i danych makro"
+      },
       "meta_ads": {
         "1": "Podgląd kampanii i wyników",
         "2": "Tworzenie i dostosowywanie kampanii",
@@ -16572,6 +16576,7 @@
       "mixpanel": "Zdarzenia, raporty i lejki.",
       "amplitude": "Wykresy, dashboardy i eksperymenty.",
       "himetrica": "Odwiedzający, lejki, przychody i ruch z wyszukiwarek.",
+      "brapi": "Dane z rynku brazylijskiego: notowania B3, dywidendy, sprawozdania finansowe, fundusze i makro.",
       "meta_ads": "Kampanie reklamowe na Facebooku i Instagramie oraz ich wyniki.",
       "tiktok_ads": "Kampanie, grupy reklam i reklamy w TikToku oraz ich wyniki.",
       "klaviyo": "Kampanie, przepływy, listy i profile.",

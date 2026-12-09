@@ -70,6 +70,7 @@ export const CONNECTOR_SITES: Record<string, readonly string[]> = {
   calendly: ["calendly.com"],
   mixpanel: ["mixpanel.com"],
   amplitude: ["app.amplitude.com"],
+  brapi: ["brapi.dev"],
   klaviyo: ["klaviyo.com"],
   semrush: ["semrush.com"],
   ahrefs: ["app.ahrefs.com"],
