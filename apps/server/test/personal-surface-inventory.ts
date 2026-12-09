@@ -251,6 +251,14 @@ function callAliases(exportAliases: ReadonlyMap<string, Set<string>>, source: ts
     if (ts.isImportSpecifier(node) && node.propertyName) mergeCalls(aliases, node.name.text, [node.propertyName.text]);
     if (ts.isBindingElement(node) && node.propertyName)
       mergeCalls(aliases, node.name.getText(), [literal(node.propertyName) ?? node.propertyName.getText()]);
+    if (ts.isForOfStatement(node) && ts.isVariableDeclarationList(node.initializer)) {
+      const binding = node.initializer.declarations[0]?.name;
+      const candidates = localConstant(node.expression);
+      if (binding && ts.isIdentifier(binding) && ts.isArrayLiteralExpression(candidates)) {
+        for (const candidate of candidates.elements)
+          if (ts.isIdentifier(candidate)) mergeCalls(aliases, binding.text, [candidate.text]);
+      }
+    }
     if (ts.isVariableDeclaration(node) && node.initializer && ts.isIdentifier(node.name)) {
       const value = withoutAssertion(node.initializer);
       const member = ts.isPropertyAccessExpression(value)
