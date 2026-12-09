@@ -42,7 +42,7 @@ const tickets: ToolSource = {
 };
 /** The MCP server connected by address: refuses a request without the key, and one address that is down. */
 const mcpConnect: McpConnect = async (connection, headers) => {
-  if (connection.serverUrl.includes("down.example.com"))
+  if (new URL(connection.serverUrl).hostname === "down.example.com")
     throw new Error(`connect failed with ${headers.authorization}`);
   if (headers.authorization !== `Bearer ${BEARER}`) throw new Error("401");
   return {
