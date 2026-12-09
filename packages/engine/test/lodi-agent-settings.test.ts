@@ -363,7 +363,7 @@ describe("Lodi changes the rest of an agent's page", () => {
       instructions: "Answer the help desk.",
       why: "Pediu",
     });
-    expect(out.content).toContain("Made at once, as they asked: @helper");
+    expect(out.content).toContain("Made at once, as they asked: Helper.");
     const [made] = await f.db.select().from(schema.agents).where(eq(schema.agents.handle, "helper"));
     expect(made?.archivedAt).toBeNull();
     const [receipt] = await f.db

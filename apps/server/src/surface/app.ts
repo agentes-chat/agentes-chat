@@ -390,7 +390,7 @@ const Delivery = z
         id: z.uuid().openapi({ description: "What `POST /questions/{questionId}/answer` takes." }),
         title: z.string().openapi({
           description:
-            "The whole question, as the agent asked it or, for an event, in the person's language with its day and time. Show all of it over the options.",
+            "The whole question, as the agent asked it or, for an event, in the person's language with its day and time. When the reply's own words already ask it, they are the title and `text` is empty, so the question reads once. Show all of it over the options.",
         }),
         options: z
           .array(

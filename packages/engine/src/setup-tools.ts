@@ -36,7 +36,7 @@ import type { ContextDeps } from "./context/summaries";
 import { showRows } from "./context/tools";
 import { publishMessageCreated } from "./events";
 import { explainTools } from "./explain-tools";
-import { editDistance, firstOf } from "./format";
+import { agentNamed, editDistance, firstOf } from "./format";
 import { insertMessage, messageView, parseMentionHandles } from "./messages";
 import { adminsOf } from "./notification-producers";
 import { can, getMembership } from "./organizations";
@@ -492,7 +492,7 @@ export async function cardsLeft(ctx: ToolContext, asks = false): Promise<ToolOut
 /** How the tool result names the suggested AI to the agent. */
 const aiWords = (ai: SuggestedAi) =>
   ai.kind === "account"
-    ? `${ai.label}, an account of theirs that thinks for no agent`
+    ? `${ai.label}, an account of theirs with room for one more agent`
     : ai.kind === "model"
       ? "the workspace's model"
       : "none yet: the person connects one after creating it";
@@ -555,7 +555,7 @@ export function createSetupToolSource(deps: {
       },
     ]);
     return {
-      content: `Made at once, as they asked: @${agent.handle} (${agent.name}).${made.ai === "none" ? " It has no AI to think with yet." : ""} ${inApp ? "Undo is under your reply. Say it is made, in one line." : undoOnSurface()}`,
+      content: `Made at once, as they asked: ${agentNamed(agent)}.${made.ai === "none" ? " It has no AI to think with yet." : ""} ${inApp ? "Undo is under your reply. Say it is made, in one line." : undoOnSurface()}`,
       data: { agentProposal: { messageId }, agentId: agent.id },
     };
   };
