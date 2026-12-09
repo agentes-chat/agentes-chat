@@ -8,6 +8,7 @@ import {
   type Executor,
   eq,
   gt,
+  inArray,
   lte,
   ne,
   or,
@@ -54,6 +55,12 @@ export const SURFACE_UNDO_MS = 7 * 24 * 3_600_000;
 
 /** How many accounts one sender may be linked to at once. */
 export const ACCOUNTS_PER_SENDER = 5;
+/**
+ * Requests from the surface that may wait for one account at once. Typed digits are checked against all of them, so
+ * each one waiting is a chance in 90 that the person's digits are a stranger's: past this many, a new sender's request
+ * is not recorded until one ends, and strangers may hold the account's places for their 10 minutes.
+ */
+export const REQUESTS_PER_ACCOUNT = 3;
 
 export type SurfaceLinkRow = typeof surfaceLinks.$inferSelect;
 /** A sender's active link with what names its account. */
@@ -230,10 +237,11 @@ export const LINK_REQUESTS_PER_DAY = { limit: 3, windowMs: 24 * 3_600_000 };
 /**
  * A sender asks, from the surface's own form, to link the account of `email`. The answer is the same whatever the
  * address: two digits for the service to show in the chat, and when they stop working. Whether anything was recorded
- * shows nowhere in it: not for an address with no account, an account that may not link, a request of this sender
- * already waiting for that account, a sender already linked to `ACCOUNTS_PER_SENDER` other accounts, or a limit
+ * shows nowhere in it: not for an address with no account, an account that may not link, an account with
+ * `REQUESTS_PER_ACCOUNT` requests waiting, a sender already linked to `ACCOUNTS_PER_SENDER` other accounts, or a limit
  * reached (5 tries an hour and 3 requests a day per sender). Only the cap shared by every sender refuses
- * (`surface.busy`), before the address is read.
+ * (`surface.busy`), before the address is read. A sender asking again while its own request waits gets new digits
+ * for it, and its earlier ones stop working: the digits its chat shows last always work.
  *
  * Recorded, it is a pending link in the account's oldest workspace the surface can answer in, with the hash of the
  * digits beside it, and an email to the account that opens the app's settings on the confirm step (3 emails a day
@@ -243,7 +251,8 @@ export const LINK_REQUESTS_PER_DAY = { limit: 3, windowMs: 24 * 3_600_000 };
  * Nothing a sender does for an address keeps another sender's request for it from being recorded: each sender's
  * request waits apart, and a spent day of emails stops only the email. Only a request that is recorded takes one of
  * the day's emails, so a sender asking again while its own waits takes none. Who asks is never known to be the
- * account's person, so a stranger asking first, or often, must cost that person as little as a limit allows.
+ * account's person, so a stranger asking first, or often, must cost that person as little as a limit allows: at most
+ * `REQUESTS_PER_ACCOUNT` places, each for its 10 minutes.
  *
  * With `signUp`, on a server that sends email, an address with no account gets a code instead, from the same day's
  * emails, when anyone may sign up (`surfaceSignUpOpen`): `confirmSignUp` takes it. The answer is no different.
@@ -304,32 +313,57 @@ export async function requestLink(
     const [home] = await surfaceWorkspaces(deps.db, user.id);
     if (!home) return null;
     if (await senderFull(deps.db, input.externalId, user.id)) return null;
+    // Every request waiting for the account on the surface, this sender's among them when it asks again.
     const waiting = async (db: Executor) => {
       const rows = await db
-        .select({ id: surfaceLinks.id })
+        .select({ id: surfaceLinks.id, externalId: surfaceLinks.externalId })
         .from(surfaceLinks)
         .innerJoin(verifications, requestOfLink)
         .where(
           and(
             eq(surfaceLinks.userId, user.id),
             eq(surfaceLinks.surface, surface.id),
-            eq(surfaceLinks.externalId, input.externalId),
             eq(surfaceLinks.status, "pending"),
             gt(surfaceLinks.createdAt, pendingSince()),
           ),
-        )
-        .limit(1);
-      return rows.length > 0;
+        );
+      return {
+        own: rows.find((r) => r.externalId === input.externalId)?.id ?? null,
+        full: rows.length >= REQUESTS_PER_ACCOUNT,
+      };
     };
-    if (await waiting(deps.db)) return null;
+    const before = await waiting(deps.db);
+    if (!before.own && before.full) return null;
     // Before the transaction: the limiter takes a connection of its own, never while this holds the lock below. Two
     // requests of one sender at the same moment may each take an email here and record one.
     const mailFrom =
-      deps.publicUrl && (await rateLimiter.consume(emailsKey, LINK_REQUESTS_PER_DAY)).allowed ? deps.publicUrl : null;
+      !before.own && deps.publicUrl && (await rateLimiter.consume(emailsKey, LINK_REQUESTS_PER_DAY)).allowed
+        ? deps.publicUrl
+        : null;
     return deps.db.transaction(async (tx) => {
-      // One request per account and sender at a time: a second one waits here, then finds the first.
+      // One request recorded for an account at a time: a second one waits here, then counts the first.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`surface-request:${user.id}`}))`);
-      if (await waiting(tx)) return null;
+      const { own, full } = await waiting(tx);
+      if (own) {
+        // Asked again: the digits the chat shows last are the ones that work, from now, with no second email.
+        const [link] = await tx
+          .update(surfaceLinks)
+          .set({ display: input.display, profileName: input.profileName, createdAt: now })
+          // A confirm that just made it active, or ended it, leaves nothing to ask again for.
+          .where(and(eq(surfaceLinks.id, own), eq(surfaceLinks.status, "pending")))
+          .returning();
+        if (!link) return null;
+        await tx
+          .update(verifications)
+          .set({
+            value: digitsHash(own, digits),
+            expiresAt: new Date(unrecorded.expiresAt.getTime() + REQUEST_ROW_MARGIN_MS),
+            updatedAt: now,
+          })
+          .where(eq(verifications.identifier, requestId(own)));
+        return link;
+      }
+      if (full) return null;
       await dropStalePending(tx, user.id);
       const [link] = await tx
         .insert(surfaceLinks)
@@ -480,9 +514,13 @@ const keptOf = (old: SurfaceLinkRow) => ({
  * The person confirms a pending link in the app: it becomes the account's one active link on the surface, replacing
  * the old one (or moving this sender's link to another workspace), and the service is told to say so (`linked`). The
  * rest is `activate`'s.
- * A link asked for from the surface takes the `digits` its chat showed, in one try: wrong ones end the request
- * (`surface.digits_wrong`), none spends nothing (`surface.digits_needed`). Digits for a link that was not asked for
- * are refused (`surface.link_gone`).
+ * A link asked for from the surface takes the `digits` its chat showed, in one try. Anyone may ask for the person's
+ * address, so the app's prompt may name another sender's request than the one the person made: the digits are checked
+ * against every request of theirs still waiting, and each request checked is spent. The one request whose digits they
+ * are is confirmed, whichever `linkId` named. None: every request ends (`surface.digits_wrong`). Several, which a
+ * guess must never pick between: every request ends too (`surface.digits_shared`), and the person asks again. No
+ * digits spends nothing (`surface.digits_needed`). Digits for a link that was not asked for are refused
+ * (`surface.link_gone`).
  */
 export async function confirmLink(
   deps: LinkDeps,
@@ -491,39 +529,72 @@ export async function confirmLink(
   digits?: string | null,
 ): Promise<SurfaceLinkView> {
   const surface = requireSurface();
-  const pendingWhere = and(
-    eq(surfaceLinks.id, linkId),
+  const waitingOf = and(
     eq(surfaceLinks.userId, userId),
     eq(surfaceLinks.surface, surface.id),
     eq(surfaceLinks.status, "pending"),
     gt(surfaceLinks.createdAt, pendingSince()),
   );
-  // The right hand is asked before the transaction: its reads take a `Database`, not the transaction's handle.
-  const [first] = await deps.db.select({ orgId: surfaceLinks.orgId }).from(surfaceLinks).where(pendingWhere);
-  const assistant = first?.orgId ? await lodiFor(deps.db, first.orgId, userId) : null;
+  // The right hand is asked before the transaction: its reads take a `Database`, not the transaction's handle. Typed
+  // digits may confirm another waiting link than `linkId`, so each of their workspaces is asked.
+  const orgIds = await deps.db.selectDistinct({ orgId: surfaceLinks.orgId }).from(surfaceLinks).where(waitingOf);
+  const answersIn = new Map<string, string | null>();
+  for (const { orgId } of orgIds) {
+    if (orgId) answersIn.set(orgId, (await lodiFor(deps.db, orgId, userId))?.orgId ?? null);
+  }
   const done = await deps.db.transaction(async (tx) => {
-    const [pending] = await tx.select().from(surfaceLinks).where(pendingWhere).for("update");
-    if (!pending) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
-    // The delete is the one try. A refusal thrown below rolls it back, so only wrong digits spend it.
-    const [asked] = await tx
-      .delete(verifications)
-      .where(eq(verifications.identifier, requestId(pending.id)))
-      .returning();
-    if (asked && !digits) {
+    // Every waiting link of the person, locked in one order so two confirms never deadlock.
+    const waiting = await tx
+      .select({ link: surfaceLinks, request: verifications.value })
+      .from(surfaceLinks)
+      .leftJoin(verifications, requestOfLink)
+      .where(waitingOf)
+      .orderBy(asc(surfaceLinks.id))
+      .for("update", { of: surfaceLinks });
+    const named = waiting.find((w) => w.link.id === linkId);
+    if (!named) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
+    if (named.request && !digits) {
       throw new ConflictError("This link takes the two digits shown on the surface", "surface.digits_needed");
     }
     // Digits typed for a link with no request on record: its row is gone, so nothing can vouch for them.
-    if (!asked && digits) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
-    if (asked && asked.value !== digitsHash(pending.id, digits ?? "")) {
-      await tx.delete(surfaceLinks).where(eq(surfaceLinks.id, pending.id));
-      return { wrong: pending };
+    if (!named.request && digits) throw new NotFoundError("This link is no longer waiting", "surface.link_gone");
+    let chosen = named.link;
+    let spent: SurfaceLinkRow[] = [];
+    if (digits) {
+      const asked = waiting.filter((w) => w.request !== null);
+      // Deleting the requests is their one try. A refusal thrown below rolls it back, so only typed digits spend it.
+      await tx.delete(verifications).where(
+        inArray(
+          verifications.identifier,
+          asked.map((w) => requestId(w.link.id)),
+        ),
+      );
+      const right = asked.filter((w) => w.request === digitsHash(w.link.id, digits));
+      const [only] = right.length === 1 ? right : [];
+      spent = asked.map((w) => w.link).filter((l) => l.id !== only?.link.id);
+      if (spent.length) {
+        await tx.delete(surfaceLinks).where(
+          inArray(
+            surfaceLinks.id,
+            spent.map((l) => l.id),
+          ),
+        );
+      }
+      if (!only) return { refused: right.length ? ("shared" as const) : ("wrong" as const), spent };
+      chosen = only.link;
     }
-    const made = await activate(deps, tx, pending, assistant?.orgId ?? null);
+    const made = await activate(deps, tx, chosen, chosen.orgId ? (answersIn.get(chosen.orgId) ?? null) : null);
     await tx.insert(surfaceDeliveries).values({ orgId: made.link.orgId, linkId: made.link.id, kind: "linked" });
-    return made;
+    return { ...made, spent };
   });
-  if ("wrong" in done) {
-    await changed(deps, done.wrong, "gone");
+  for (const link of done.spent) await changed(deps, link, "gone");
+  if ("refused" in done) {
+    if (done.refused === "shared") {
+      throw new ConflictError(
+        "Two waiting requests share these digits: the requests are canceled",
+        "surface.digits_shared",
+      );
+    }
     throw new ForbiddenError("Wrong digits: the request is canceled", "surface.digits_wrong");
   }
   await tellActivated(deps, done);

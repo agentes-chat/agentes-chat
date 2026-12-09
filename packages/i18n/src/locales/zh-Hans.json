@@ -11409,6 +11409,11 @@
       "fallback": "所有套餐都达到上限时继续使用 API 密钥",
       "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。"
     },
+    "credits": {
+      "label": "达到上限后使用 ChatGPT 额度",
+      "hint": "套餐的 Codex 上限用完后，智能体会继续使用 ChatGPT 额度。如果 ChatGPT 中开启了 Automatic Reload，可能会从已绑定的卡扣费。关闭：它们会等到上限重置。",
+      "ownerOnly": "只有连接它的人可以更改。"
+    },
     "detail": {
       "limits": "上限",
       "noLimits": "尚未读取上限。",
@@ -11652,6 +11657,15 @@
       "almost": "即将达到限额",
       "limited": "已达限额",
       "limitedUntil": "已达限额，直到 {{when}}",
+      "paid": {
+        "credits": "正在使用积分",
+        "extra": "正在使用额外用量"
+      },
+      "credits": {
+        "name": "积分",
+        "unlimited": "无限",
+        "some": "可用"
+      },
       "updated": "{{ago}}更新",
       "ago": "{{ago}}更新",
       "stale": "数据较旧，{{ago}}更新",
@@ -16695,7 +16709,8 @@
       "undoGone": "此撤销链接已被使用或已过期。请改在通知设置中取消关联。",
       "codeGone": "此代码错误、已被使用或已在 10 分钟后过期。请生成新代码并重新发送。",
       "digitsWrong": "数字不正确，请求已取消。请在聊天应用中重新发起请求，或在这里生成代码。",
-      "digitsNeeded": "输入聊天应用显示的两位数字，然后确认。"
+      "digitsNeeded": "输入聊天应用显示的两位数字，然后确认。",
+      "digitsShared": "另一个请求的数字与此相同，请求已全部取消。请在聊天应用中重新发起请求，或在这里生成代码。"
     },
     "wallpaper": {
       "notYours": "这张照片不是你的。",
@@ -19224,7 +19239,8 @@
       "router": "路由器",
       "embedding": "搜索",
       "summary": "摘要",
-      "image": "图片"
+      "image": "图片",
+      "video": "视频"
     },
     "usageCalls_other": "{{count}} 次调用",
     "usageHidden": "只有管理员能看到工作区的用量。",
@@ -20002,6 +20018,7 @@
         "browsing": "使用了浏览器",
         "pcFiles": "处理了电脑上的文件",
         "creatingImage": "生成了一张图片",
+        "creatingVideo": "开始制作一段视频",
         "exportingFile": "把文件保存到了 Drive",
         "importingFile": "从 Drive 获取了文件",
         "runningSkillScript": "运行了技能 {{app}} 的脚本",
@@ -20128,6 +20145,7 @@
       "browsing": "使用浏览器",
       "pcFiles": "处理电脑上的文件",
       "creatingImage": "生成图片",
+      "creatingVideo": "开始制作视频",
       "exportingFile": "把文件保存到 Drive",
       "importingFile": "从 Drive 获取文件",
       "runningSkillScript": "运行技能 {{app}} 的脚本",
@@ -20337,6 +20355,7 @@
       "plan_model_off_wait": "OpenCode 拒绝了用这个密钥调用 {{model}}：该模型或账号在那里已关闭。请在 OpenCode 中开启，或更换 {{agent}} 的模型。",
       "plan_inactive_wait": "这个密钥所属的 OpenCode 账号没有启用 OpenCode Go，所以它的模型都不会回复。请在 OpenCode 中检查 Go 订阅，或连接拥有 Go 的账号的密钥。",
       "budget_wait": "我本月的预算用完了。我会在{{when}}继续，如果管理员提高预算会更早。",
+      "usage_credits_ended": "{{plan}} 的积分也用完了。",
       "usage_wait_canceled": "已取消。限额重置后不会运行。",
       "usage_wait_archived": "不会运行：该智能体已归档。",
       "usage_wait_closed_solved": "我没有回复：{{name}} 已经处理好了。",
@@ -20577,6 +20596,10 @@
     "generate_image": {
       "label": "生成图片",
       "description": "用工作区的图片 AI 在对话中或白板上生成图片。费用计入智能体的预算。"
+    },
+    "generate_video": {
+      "label": "生成视频",
+      "description": "用工作区的视频 AI 制作短视频片段，并发布在对话中。费用计入智能体的预算。"
     },
     "list_issues": {
       "label": "查看任务",

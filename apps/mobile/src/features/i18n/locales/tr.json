@@ -608,7 +608,19 @@
     "summary": "Sohbeti özetle",
     "summaryHint": "Siz yokken olanlar",
     "remind": "Daha sonra hatırlat",
-    "remindHint": "Bir ajan size burada hatırlatır"
+    "remindHint": "Bir ajan size burada hatırlatır",
+    "allPhotos": "Tüm fotoğraflar",
+    "addPhotos_one": "{{count}} fotoğraf ekle",
+    "addPhotos_other": "{{count}} fotoğraf ekle",
+    "photo": "Fotoğraf",
+    "noPhotos": "Fotoğraflarınıza erişim yok. Telefonun Ayarlar bölümünden izin verin.",
+    "photosEmpty": "Bu telefonda henüz fotoğraf yok.",
+    "shutter": "Fotoğraf çek",
+    "cameraOptions": "Kamera seçenekleri",
+    "hideOptions": "Kamera seçeneklerini gizle",
+    "flip": "Kamerayı değiştir",
+    "flashOn": "Flaşı aç",
+    "flashOff": "Flaşı kapat"
   },
   "remind": {
     "title": "Hatırlat",
