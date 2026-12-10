@@ -58,6 +58,12 @@ export const searchDocuments = pgTable(
     // Searches listed by date (ADR 0123): a filter with no words, or newest/oldest first.
     index().on(t.orgId, t.kind, t.sourceCreatedAt),
     index("search_documents_tsv_idx").using("gin", t.tsv),
+    // What search matches on: accent-folded (`search_fold`, migration 0421). An expression index rather than a new
+    // stored column, which would rewrite the table and rebuild its vector index. `foldedTsv` in the adapters'
+    // search.ts must stay this exact expression, or the index goes unused.
+    index("search_documents_fold_idx")
+      .using("gin", sql`to_tsvector('simple', search_fold(coalesce(title, '') || ' ' || coalesce(body, '')))`)
+      .concurrently(),
     index("search_documents_embedding_idx").using("hnsw", t.embedding.op("vector_cosine_ops")),
   ],
 );
