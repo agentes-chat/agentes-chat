@@ -382,8 +382,9 @@ function AgentsList() {
       actions={actions}
       pull={pull}
       // Android: the FAB over the list's foot creates (a new agent, else the tabs' "Novo"), in the screen's fixed layer
-      // over its foot, and stands aside while agents are being chosen; the list keeps its room at its end.
-      {...(FAB_HERE && !picked
+      // over its foot, and stands aside while agents are being chosen, and while the first agent's own button says
+      // the same; the list keeps its room at its end.
+      {...(FAB_HERE && !picked && !(creates && !dir.loading && dir.agents.length === 0)
         ? {
             bottomInset: FAB_ROOM,
             pastEnd: () =>
@@ -519,6 +520,7 @@ function AgentsList() {
 function ManagerRow({ working, waiting, onPress }: { working: number; waiting: number; onPress: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
+  // Its tasks as a whole, what waits on you among them: "Nothing in progress" beside work that waits on you misread.
   const line =
     [
       working > 0 ? t("taskManager.working", { count: working }) : null,
@@ -788,9 +790,12 @@ const AgentRow = memo(function AgentRow({
             : a.name;
   const sub = (
     <Animated.View key={state} entering={reduced ? undefined : STATE_IN} style={styles.state}>
-      {/* Its status in words, as the web's lists say it, then what follows (its time, what it asks). */}
+      {/* Its status in words, as the web's lists say it, then what follows (its time, what it asks). What it asks
+          alone under "Waiting on you", whose heading already says it waits (every such row is under it). */}
       {state === "asks" ? (
-        <StatusWord text={t("mobile.agents.state.waitsYou")} tone="you" rest={asks} restTone="ink2" />
+        <Text variant="small" tone="ink2" numberOfLines={1} style={[LIST_PREVIEW, styles.shrink]}>
+          {asks}
+        </Text>
       ) : state === "works" ? (
         <StatusWord
           text={t("agentWork.working")}

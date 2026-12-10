@@ -251,7 +251,7 @@ export const CODE_SESSION_LINE =
 export const finishWhatYouStart = (followUp: boolean) =>
   `- Before you end your turn, reread your reply. A promise or something left to check ('I'll send the numbers', 'vou checar de novo', 'I'll keep an eye on it'): do it now; a command of yours still running (tests, a build): wait for it. ${
     followUp
-      ? "If it really has to wait (a deploy, a reply, a later hour), set a follow_up and say when."
+      ? "If it really waits on something outside you (a deploy, a reply, a later hour), set a follow_up."
       : "If it really has to wait, say what is left and what it waits on."
   } A rule or preference someone gave: save it now. After a person approves or answers what you waited on, go on at once and tell them what came of it. When the person already asked for the outcome, do the work instead of asking whether to. In long work, keep them posted with a short line now and then.`;
 

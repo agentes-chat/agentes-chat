@@ -8559,7 +8559,7 @@ export const ptBR = {
       role: {
         name: "Função",
         title: "Qual vai ser a função?",
-        lead: "Escolha um ponto de partida: o resto a gente preenche.",
+        lead: "Escolha um ponto de partida. O resto a gente preenche.",
       },
       identity: {
         name: "Identidade",
@@ -13640,7 +13640,7 @@ export const ptBR = {
       failed: "Não deu para preparar a worktree.",
       retry: "Tentar de novo",
       githubAccess:
-        "Este workspace não tem acesso a esse repositório. Conecte onde ele fica (GitHub, GitLab ou Bitbucket) em Configurações\u00a0›\u00a0Conectores, ou comece uma sessão num projeto no computador (só um nome).",
+        "Este workspace não tem acesso a esse repositório. Conecte-o em Configurações\u00a0›\u00a0Conectores.",
     },
     leave: {
       /** Asked before leaving the session's page while open files have changes not saved. */

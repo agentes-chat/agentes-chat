@@ -426,8 +426,6 @@ export const featureKeysEn = {
     threadWith: "Thread with {{name}}",
     closedThreadWith: "Closed thread with {{name}}",
     missionWith: "Mission with {{name}}",
-    startedIn: "Started in #{{channel}}",
-    startedWith: "Started in the conversation with {{name}}",
     replies_one: "{{count}} reply",
     replies_other: "{{count}} replies",
     repliesWord_one: "reply",
@@ -916,7 +914,6 @@ export const featureKeysEn = {
     managerQuiet: "Nothing in progress",
     /** A row's state, as text in the state's color (amber only for what waits on the person). */
     state: {
-      waitsYou: "waiting for you",
       noAi: "No AI connected",
       connect: "Connect",
       archived: "Archived",
@@ -1269,12 +1266,13 @@ export const featureKeysEn = {
   },
   me: {
     title: "You",
+    /** Under the workspace's name, where its line starts. */
     role: {
-      owner: "owner",
-      member: "member",
+      owner: "Owner",
+      member: "Member",
       /** Under a personal workspace's name (ADR 0159): whose it is, never a role. */
-      ownerPersonal: "your personal workspace",
-      memberPersonal: "a personal workspace shared with you",
+      ownerPersonal: "Your personal workspace",
+      memberPersonal: "A personal workspace shared with you",
     },
     appearance: "Appearance",
     notifications: "Notifications",
@@ -1302,7 +1300,7 @@ export const featureKeysEn = {
     soundPixel: "Pixel",
     signOut: "Sign out",
     signOutConfirm: "Sign out of this account?",
-    signOutConfirmText: "To come back, sign in again with your e-mail.",
+    signOutConfirmText: "To come back, sign in again with your email.",
     deleteAccount: "Delete account",
     deleteAccountHint: "For good, with everything that is only yours",
     accountSub: "@{{handle}} · photo, name and account",
@@ -2610,9 +2608,9 @@ export const featureKeysEn = {
       calledNoName: "This is {{org}}'s invitation.",
       approves: "Someone at {{org}} approves your joining.",
       youTitle: "Only you are missing.",
-      emailConfirmed: "E-mail confirmed",
+      emailConfirmed: "Email confirmed",
       stepOf: "{{n}} of {{total}} · {{name}}",
-      step: { email: "Your e-mail", code: "Code", you: "You" },
+      step: { email: "Your email", code: "Code", you: "You" },
       haveAccount: "I have an account",
       notePlaceholder: "Anything for whoever approves? Optional",
     },
@@ -2621,7 +2619,7 @@ export const featureKeysEn = {
       sharedBy: "{{name}} shared this link",
       waitLead: "You're in as soon as an admin approves. You can close the app: we'll let you know by email.",
       /** Waiting, said as it happens: open, the app lets you in by itself; closed, the e-mail does. */
-      waitLeadOpen: "With the app open, you're in by yourself once they approve. Closed, we'll tell you by e-mail.",
+      waitLeadOpen: "With the app open, you're in by yourself once they approve. Closed, we'll tell you by email.",
       passwordLead: "Your password, and you're in.",
     },
   },
@@ -2678,7 +2676,7 @@ export const featureKeysEn = {
     anotherPurpose: "What's the new workspace for?",
     anotherLead: "On agentes.chat. You stay in {{org}} and can switch any time.",
     /** The first run's name, suggested from a work address's domain. */
-    suggested: "From your {{domain}} e-mail, I suggested {{org}}.",
+    suggested: "From your {{domain}} email, I suggested {{org}}.",
     create: "Create",
     /** The onboarding's plan step on the phone, which can't take the plan: into the workspace, the team asleep. */
     enter: "Go to the workspace",
@@ -2715,7 +2713,6 @@ export const featureKeysEn = {
     question: "How will {{name}} think?",
     question_female: "How will {{name}} think?",
     questionAny: "How will the agents think?",
-    questionLead: "You can change it later, on the profile.",
     planRow: "My AI plan",
     planRowSub: "Signs in on the agent's computer, no key",
     keyRow: "A key",

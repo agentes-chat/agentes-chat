@@ -19454,7 +19454,7 @@
     "value": "What role will it have?"
   },
   "newAgent.steps.role.lead": {
-    "value": "Pick a starting point: we fill in the rest."
+    "value": "Pick a starting point. We fill in the rest."
   },
   "newAgent.steps.identity.name": {
     "value": "Identity"
@@ -31215,7 +31215,7 @@
     "value": "Try again"
   },
   "codeSessions.view.githubAccess": {
-    "value": "This workspace has no access to this repository. Connect where it lives (GitHub, GitLab or Bitbucket) in Settings › Connectors, or start a session on a project on the computer (just a name)."
+    "value": "This workspace has no access to this repository. Connect it in Settings › Connectors."
   },
   "codeSessions.leave.title": {
     "value": "Leave without saving?"

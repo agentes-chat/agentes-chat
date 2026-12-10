@@ -8467,7 +8467,7 @@
       "role": {
         "name": "Rola",
         "title": "Jaką będzie mieć rolę?",
-        "lead": "Wybierz punkt wyjścia: resztę uzupełnimy."
+        "lead": "Wybierz punkt wyjścia. Resztę uzupełnimy."
       },
       "identity": {
         "name": "Tożsamość",
@@ -13748,7 +13748,7 @@
       "closeDirty_other": "{{count}} otwartego pliku ma niezapisane zmiany. Po zamknięciu przepadną.",
       "failed": "Nie udało się przygotować worktree.",
       "retry": "Spróbuj ponownie",
-      "githubAccess": "Ten workspace nie ma dostępu do tego repozytorium. Połącz miejsce, w którym się znajduje (GitHub, GitLab lub Bitbucket), w Ustawieniach › Konektory albo zacznij sesję w projekcie na komputerze (sama nazwa)."
+      "githubAccess": "Ten workspace nie ma dostępu do tego repozytorium. Połącz je w Ustawieniach › Konektory."
     },
     "leave": {
       "title": "Wyjść bez zapisywania?",

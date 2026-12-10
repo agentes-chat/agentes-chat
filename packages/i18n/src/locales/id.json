@@ -7607,7 +7607,7 @@
       "role": {
         "name": "Peran",
         "title": "Apa perannya?",
-        "lead": "Pilih titik awal: sisanya kami isi."
+        "lead": "Pilih titik awal. Sisanya kami isi."
       },
       "identity": {
         "name": "Identitas",
@@ -12373,7 +12373,7 @@
       "closeDirty_other": "{{count}} file yang terbuka punya perubahan yang belum kamu simpan. Perubahan itu hilang saat sesi ditutup.",
       "failed": "Worktree tidak bisa disiapkan.",
       "retry": "Coba lagi",
-      "githubAccess": "Workspace ini tidak punya akses ke repositori ini. Hubungkan tempat repositori itu berada (GitHub, GitLab, atau Bitbucket) di Pengaturan › Konektor, atau mulai sesi pada proyek di komputer (cukup sebuah nama)."
+      "githubAccess": "Workspace ini tidak punya akses ke repositori ini. Hubungkan di Pengaturan › Konektor."
     },
     "leave": {
       "title": "Keluar tanpa menyimpan?",

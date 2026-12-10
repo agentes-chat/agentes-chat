@@ -7894,7 +7894,7 @@
       "role": {
         "name": "Rolle",
         "title": "Welche Rolle bekommt er?",
-        "lead": "Wähle einen Ausgangspunkt: Den Rest füllen wir aus."
+        "lead": "Wähle einen Ausgangspunkt. Den Rest füllen wir aus."
       },
       "identity": {
         "name": "Identität",
@@ -12825,7 +12825,7 @@
       "closeDirty_other": "{{count}} geöffnete Dateien haben Änderungen, die du nicht gespeichert hast. Sie gehen beim Schließen verloren.",
       "failed": "Der Worktree konnte nicht vorbereitet werden.",
       "retry": "Erneut versuchen",
-      "githubAccess": "Dieser Workspace hat keinen Zugriff auf dieses Repository. Verbinde den Ort, an dem es liegt (GitHub, GitLab oder Bitbucket), unter Einstellungen › Konnektoren oder starte eine Sitzung in einem Projekt auf dem Computer (nur ein Name)."
+      "githubAccess": "Dieser Workspace hat keinen Zugriff auf dieses Repository. Verbinde es unter Einstellungen › Konnektoren."
     },
     "leave": {
       "title": "Ohne Speichern verlassen?",

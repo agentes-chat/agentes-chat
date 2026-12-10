@@ -28,7 +28,7 @@ export const mobileEn = {
     },
     flow: {
       /** The first question, alone: the keyboard is open under it from the start. */
-      email: "What's your e-mail?",
+      email: "What's your email?",
       emailLead: "To sign in or create your account.",
       /** New here: the name and the password on one screen. */
       signUp: "Nice to meet you. What does the team call you?",
