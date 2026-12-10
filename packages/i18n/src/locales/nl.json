@@ -12466,6 +12466,12 @@
   },
   "composer": {
     "commands": "Opdrachten",
+    "contextCompact": "Vat dit gesprek samen voor volgende antwoorden",
+    "contextClear": "Reset de context. Berichten blijven zichtbaar.",
+    "contextCompacting": "Gesprek wordt samengevat…",
+    "contextCompacted": "Gesprekscontext samengevat.",
+    "contextCleared": "Gesprekscontext gereset.",
+    "contextNoAttachments": "Verstuur contextopdrachten zonder bijlagen.",
     "report": "/rapport",
     "reportText": "{{name}} maakt een document",
     "reportText_female": "{{name}} maakt een document",

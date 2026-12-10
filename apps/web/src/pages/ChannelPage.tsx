@@ -2251,6 +2251,39 @@ function ChannelView({
         },
       ]
     : [];
+  const contextCommands = Boolean(dmAgent && !thread);
+  const changingDmContext = useRef(false);
+  async function updateDmContext(action: "compact" | "clear") {
+    if (changingDmContext.current) return;
+    if (files.length > 0) {
+      toast.show(t("composer.contextNoAttachments"), "error");
+      return;
+    }
+    changingDmContext.current = true;
+    setDraft("");
+    if (action === "compact") toast.show(t("composer.contextCompacting"));
+    try {
+      await api.dms.updateContext(org.id, channel.id, action);
+      setQuote(null);
+      toast.show(t(action === "compact" ? "composer.contextCompacted" : "composer.contextCleared"));
+    } catch (error) {
+      toast.show(errorText(t, error), "error");
+    } finally {
+      changingDmContext.current = false;
+    }
+  }
+  if (contextCommands) {
+    for (const action of ["compact", "clear"] as const) {
+      commands.push({
+        key: `context:${action}`,
+        label: `/${action}`,
+        description: t(action === "compact" ? "composer.contextCompact" : "composer.contextClear"),
+        leading: <Icon name={action === "compact" ? "layers" : "refresh"} size={16} />,
+        insert: "",
+        onPick: () => void updateDmContext(action),
+      });
+    }
+  }
   // Mission commands (English, like the server's): `/mission` anywhere with an agent; the rest in a mission's thread.
   const threadMission = useThreadMission(org.id, thread?.id);
   const homeMission = threadMission.data && isOpenMission(threadMission.data) ? threadMission.data : null;
@@ -2588,6 +2621,11 @@ function ChannelView({
     const found = opts?.keyChecked ? null : looksLikeApiKey(text);
     if (found) {
       setKeyAsk({ text, found, interrupt: opts?.interrupt });
+      return;
+    }
+    const command = text.trim();
+    if (contextCommands && (command === "/compact" || command === "/clear")) {
+      void updateDmContext(command === "/compact" ? "compact" : "clear");
       return;
     }
     if (attached.length === 0 && parseMissionCommand(text)) {

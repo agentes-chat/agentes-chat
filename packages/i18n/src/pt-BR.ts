@@ -13181,6 +13181,12 @@ export const ptBR = {
   },
   composer: {
     commands: "Comandos",
+    contextCompact: "Resumir esta conversa para as próximas respostas do agente",
+    contextClear: "Reiniciar o contexto do agente nesta conversa. As mensagens continuam visíveis.",
+    contextCompacting: "Resumindo a conversa…",
+    contextCompacted: "Contexto da conversa resumido.",
+    contextCleared: "Contexto da conversa reiniciado.",
+    contextNoAttachments: "Envie comandos de contexto sem anexos.",
     report: "/relatório",
     reportText: "O {{name}} monta um documento",
     reportText_female: "A {{name}} monta um documento",

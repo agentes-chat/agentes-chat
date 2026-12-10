@@ -3199,6 +3199,8 @@ async function executeRunInner(
     /** What `promptKey` hashes, by name; `true`: the value's items go in on their own. */
     const keyParts: [string, unknown, boolean?][] = [
       ...context.sessionPrompt.map((text, i) => [promptNames[i] ?? `part${i}`, text] as [string, unknown]),
+      // A computer session started before the manual checkpoint still holds the original conversation.
+      ...(context.dmContextId ? [["dmContext", context.dmContextId] as [string, string]] : []),
       ["repositories", repositories],
       ["browsers", browsers],
       // A resumed session keeps the text it began with. Absent when there is none, so no other session's key changes.

@@ -1876,6 +1876,7 @@ export interface ApiClient {
     removeOwnClient(orgId: string, issuer: string): Promise<void>;
   };
   dms: {
+    updateContext(orgId: string, channelId: string, action: "compact" | "clear"): Promise<void>;
     /** My direct conversations, with unread counts. */
     list(orgId: string): Promise<DirectMessage[]>;
     /**

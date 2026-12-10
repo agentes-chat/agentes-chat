@@ -22,6 +22,17 @@ Most models an agent thinks with read up to a million tokens. Every turn resends
 
    *Amended 2026-10-31 (ADR 0094):* under "Configuração avançada", on the web and the phone, a row "Usar em outros agentes" gives the same setup to the other agents picked.
 
+### Manual context checkpoints in agent direct messages
+
+`/compact` summarizes the conversation so far and keeps that summary for subsequent replies. `/clear` starts the next
+turn with a fresh conversation context. Both leave the message timeline available. The checkpoint belongs to the
+person's direct conversation with the agent. An active run must finish or stop first. A failed summary leaves the
+previous checkpoint in place.
+
+The checkpoint records the last message it covers. Later turns read messages after that boundary and, for `/compact`,
+the summary. The checkpoint identity also changes the computer brain's session key, so the brain starts a new session
+with the selected context. Agent instructions and long-term memory still apply.
+
 ## Consequences
 
 - A long conversation on a smaller limit compacts sooner: cheaper and faster turns, less of the early conversation kept word for word.

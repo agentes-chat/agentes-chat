@@ -12327,6 +12327,12 @@
   },
   "composer": {
     "commands": "Komutlar",
+    "contextCompact": "Bu görüşmeyi sonraki yanıtlar için özetle",
+    "contextClear": "Bağlamı sıfırla. Mesajlar görünür kalır.",
+    "contextCompacting": "Görüşme özetleniyor…",
+    "contextCompacted": "Görüşme bağlamı özetlendi.",
+    "contextCleared": "Görüşme bağlamı sıfırlandı.",
+    "contextNoAttachments": "Bağlam komutlarını ek olmadan gönderin.",
     "report": "/rapor",
     "reportText": "{{name}} bir belge hazırlar",
     "reportInsert": "şu konuda bir rapor yaz: ",

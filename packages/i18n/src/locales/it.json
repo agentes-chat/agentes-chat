@@ -12900,6 +12900,12 @@
   },
   "composer": {
     "commands": "Comandi",
+    "contextCompact": "Riassumi questa conversazione per le prossime risposte",
+    "contextClear": "Reimposta il contesto. I messaggi restano visibili.",
+    "contextCompacting": "Riepilogo della conversazione in corso…",
+    "contextCompacted": "Contesto della conversazione riassunto.",
+    "contextCleared": "Contesto della conversazione reimpostato.",
+    "contextNoAttachments": "Invia i comandi di contesto senza allegati.",
     "report": "/report",
     "reportText": "{{name}} crea un documento",
     "reportText_female": "{{name}} crea un documento",

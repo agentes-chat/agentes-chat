@@ -11892,6 +11892,12 @@
   },
   "composer": {
     "commands": "コマンド",
+    "contextCompact": "今後の返信に使うため、この会話を要約します",
+    "contextClear": "コンテキストをリセットします。メッセージは引き続き表示されます。",
+    "contextCompacting": "会話を要約しています…",
+    "contextCompacted": "会話のコンテキストを要約しました。",
+    "contextCleared": "会話のコンテキストをリセットしました。",
+    "contextNoAttachments": "コンテキストコマンドは添付ファイルなしで送信してください。",
     "report": "/レポート",
     "reportText": "{{name}}がドキュメントを作成",
     "reportInsert": "次のテーマでレポートを書いて:",

@@ -11948,6 +11948,12 @@
   },
   "composer": {
     "commands": "Perintah",
+    "contextCompact": "Ringkas percakapan ini untuk balasan berikutnya",
+    "contextClear": "Setel ulang konteks. Pesan tetap terlihat.",
+    "contextCompacting": "Meringkas percakapan…",
+    "contextCompacted": "Konteks percakapan diringkas.",
+    "contextCleared": "Konteks percakapan disetel ulang.",
+    "contextNoAttachments": "Kirim perintah konteks tanpa lampiran.",
     "report": "/laporan",
     "reportText": "{{name}} menyusun dokumen",
     "reportText_female": "{{name}} menyusun dokumen",

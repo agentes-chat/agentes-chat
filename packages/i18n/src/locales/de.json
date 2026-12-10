@@ -12400,6 +12400,12 @@
   },
   "composer": {
     "commands": "Befehle",
+    "contextCompact": "Diesen Chat für spätere Antworten zusammenfassen",
+    "contextClear": "Den Kontext zurücksetzen. Die Nachrichten bleiben sichtbar.",
+    "contextCompacting": "Chat wird zusammengefasst…",
+    "contextCompacted": "Chatkontext zusammengefasst.",
+    "contextCleared": "Chatkontext zurückgesetzt.",
+    "contextNoAttachments": "Sende Kontextbefehle ohne Anhänge.",
     "report": "/bericht",
     "reportText": "{{name}} erstellt ein Dokument",
     "reportInsert": "schreib einen Bericht über ",

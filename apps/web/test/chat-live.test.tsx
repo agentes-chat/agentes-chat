@@ -1192,6 +1192,24 @@ describe("direct messages with an agent", () => {
   });
 });
 
+test("agent DM system commands update context without sending a chat message", async () => {
+  const state = seedState();
+  await open(state, `dm/agent/${ADA_ID}`);
+  await settle(4);
+  await act(async () => fireEvent.change(composer(), { target: { value: "/" } }));
+  const pick = screen().getByRole("option", { name: /\/compact/ });
+  expect(screen().getByRole("option", { name: /\/clear/ })).toBeTruthy();
+  await act(async () => fireEvent.click(pick));
+  await waitFor(() =>
+    expect(state.calls.filter((c) => c.method === "dms.updateContext").at(-1)?.args[2]).toBe("compact"),
+  );
+  await sendText("/clear");
+  await waitFor(() =>
+    expect(state.calls.filter((c) => c.method === "dms.updateContext").at(-1)?.args[2]).toBe("clear"),
+  );
+  expect(state.calls.filter((c) => c.method === "chat.post")).toHaveLength(0);
+});
+
 describe("memory changes and proposals in the chat", () => {
   test("'memória atualizada' card (memory.updated) with a link to that memory, and nothing to undo", async () => {
     const { socket } = await open();

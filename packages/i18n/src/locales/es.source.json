@@ -30155,6 +30155,24 @@
   "composer.commands": {
     "value": "Commands"
   },
+  "composer.contextCompact": {
+    "value": "Summarize this conversation for the agent to use in future replies"
+  },
+  "composer.contextClear": {
+    "value": "Reset the agent’s context in this chat. Messages stay visible."
+  },
+  "composer.contextCompacting": {
+    "value": "Compacting conversation…"
+  },
+  "composer.contextCompacted": {
+    "value": "Conversation context compacted."
+  },
+  "composer.contextCleared": {
+    "value": "Conversation context cleared."
+  },
+  "composer.contextNoAttachments": {
+    "value": "Send context commands without attachments."
+  },
   "composer.report": {
     "value": "/report"
   },

@@ -13320,6 +13320,12 @@
   },
   "composer": {
     "commands": "Polecenia",
+    "contextCompact": "Podsumuj tę rozmowę na potrzeby kolejnych odpowiedzi",
+    "contextClear": "Zresetuj kontekst. Wiadomości pozostaną widoczne.",
+    "contextCompacting": "Podsumowywanie rozmowy…",
+    "contextCompacted": "Kontekst rozmowy został podsumowany.",
+    "contextCleared": "Kontekst rozmowy został zresetowany.",
+    "contextNoAttachments": "Wysyłaj polecenia dotyczące kontekstu bez załączników.",
     "report": "/raport",
     "reportText": "{{name}} tworzy dokument",
     "reportInsert": "napisz raport o ",

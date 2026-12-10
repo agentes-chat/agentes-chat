@@ -1515,6 +1515,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
     },
     dms: {
+      updateContext: (orgId, channelId, action) =>
+        request<void>(`${org(orgId)}/channels/${enc(channelId)}/context`, { json: { action } }),
       list: async (orgId) => (await request<{ dms: DirectMessage[] }>(`${org(orgId)}/dms`)).dms,
       open: (orgId, target) =>
         request<{ channelId: string; dm?: DirectMessage }>(`${org(orgId)}/dms`, { json: target }),

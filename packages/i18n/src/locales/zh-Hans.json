@@ -11962,6 +11962,12 @@
   },
   "composer": {
     "commands": "命令",
+    "contextCompact": "压缩当前对话，供智能体后续回复使用",
+    "contextClear": "重置当前对话的上下文。聊天记录仍可查看。",
+    "contextCompacting": "正在压缩对话上下文…",
+    "contextCompacted": "已压缩对话上下文。",
+    "contextCleared": "已重置当前对话上下文。",
+    "contextNoAttachments": "请勿在发送上下文命令时附带文件。",
     "report": "/报告",
     "reportText": "{{name}} 生成一份文档",
     "reportText_female": "{{name}} 生成一份文档",

@@ -52,6 +52,13 @@ export const channelCategories = pgTable(
 );
 
 /** A conversation space. `public`: any member of the organization may join; `private`: invite only. */
+/** A person's manual context boundary in their direct conversation with an agent. */
+export interface DmContextCheckpoint {
+  id: string;
+  through: string;
+  summary: string | null;
+}
+
 export const channels = pgTable(
   "channels",
   {
@@ -71,6 +78,7 @@ export const channels = pgTable(
     kind: channelKindEnum().notNull().default("channel"),
     /** DMs: the sorted participants (`a:<agentId>|u:<userId>`), unique per org, so a DM is opened, not duplicated. */
     dmKey: text(),
+    dmContext: jsonb().$type<DmContextCheckpoint>(),
     createdByUserId: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     archivedAt: timestamp({ withTimezone: true }),

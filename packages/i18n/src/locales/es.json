@@ -12797,6 +12797,12 @@
   },
   "composer": {
     "commands": "Comandos",
+    "contextCompact": "Resume esta conversación para próximas respuestas",
+    "contextClear": "Reinicia el contexto. Los mensajes siguen visibles.",
+    "contextCompacting": "Resumiendo la conversación…",
+    "contextCompacted": "Contexto de la conversación resumido.",
+    "contextCleared": "Contexto de la conversación reiniciado.",
+    "contextNoAttachments": "Envía los comandos de contexto sin archivos adjuntos.",
     "report": "/informe",
     "reportText": "{{name}} crea un documento",
     "reportText_female": "{{name}} crea un documento",

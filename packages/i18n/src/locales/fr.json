@@ -12874,6 +12874,12 @@
   },
   "composer": {
     "commands": "Commandes",
+    "contextCompact": "Résumer cette conversation pour les prochaines réponses",
+    "contextClear": "Réinitialiser le contexte. Les messages restent visibles.",
+    "contextCompacting": "Résumé de la conversation en cours…",
+    "contextCompacted": "Contexte de la conversation résumé.",
+    "contextCleared": "Contexte de la conversation réinitialisé.",
+    "contextNoAttachments": "Envoyez les commandes de contexte sans pièces jointes.",
     "report": "/rapport",
     "reportText": "{{name}} rédige un document",
     "reportText_female": "{{name}} rédige un document",

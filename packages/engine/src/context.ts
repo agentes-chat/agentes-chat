@@ -5,6 +5,7 @@ import {
   type Database,
   desc,
   eq,
+  gt,
   inArray,
   isNull,
   ne,
@@ -53,6 +54,7 @@ import { teamMemoryForPrompt } from "./context/tools";
 import { sha256 } from "./crypto";
 import { widgetRunContext } from "./dashboards/refresh-context";
 import { deviceRoster, osName, switchesOff } from "./device-resolve";
+import { readDmContext } from "./dm-context";
 import { isAgentOnlyDm, personAgentDmKey } from "./dms";
 import { cutText, stringsOf } from "./format";
 import { githubRoutineEventText, isGitHubPrEvent } from "./git/github-routines";
@@ -796,6 +798,7 @@ export interface RunContext {
    * picked up again.
    */
   sessionPrompt: string[];
+  dmContextId?: string;
   /** A personal workspace (ADR 0159): the blocks the executor adds speak of one person and their agents too. */
   personal: boolean;
   /** The app language of the person the run is for (English for nobody): how the executor names the app's places. */
@@ -905,7 +908,6 @@ export async function buildRunContext(
 ): Promise<RunContext> {
   // Independent lookups go out together (the database may be remote); org,
   // channel and members come from the per-process cache when enabled.
-  const scope = and(eq(messages.orgId, run.orgId), eq(messages.channelId, run.channelId), isNull(messages.deletedAt));
   const [org, channel, triggerRows, threadInfo, mode, teamMemory, notebook] = await Promise.all([
     getOrgCached(db, run.orgId),
     getChannelCached(db, run.orgId, run.channelId),
@@ -990,6 +992,17 @@ export async function buildRunContext(
   const rootIsTrigger = run.threadRootId === trigger.id;
   // Asked in the main timeline: the run answers there, not in a thread, unless its channel replies in threads (ADR 0214).
   const flat = rootIsTrigger && !run.replyInThread;
+  const checkpoint =
+    channel.kind === "dm" && flat && !run.background && !options.routine
+      ? await readDmContext(db, run.orgId, run.channelId)
+      : null;
+  const dmContext = checkpoint && checkpoint.through < trigger.id ? checkpoint : null;
+  const scope = and(
+    eq(messages.orgId, run.orgId),
+    eq(messages.channelId, run.channelId),
+    isNull(messages.deletedAt),
+    dmContext ? gt(messages.id, dmContext.through) : undefined,
+  );
   const heldElsewhere = run.background ? null : heldHere(db, run).catch(() => null);
   const surface = surfaceOn();
   // Also a run that posts later by itself while the conversation is on the surface: its reply is read there too.
@@ -1208,6 +1221,7 @@ export async function buildRunContext(
         (select r.id from agent_runs r
           where r.org_id = ${run.orgId}::uuid and r.channel_id = ${run.channelId}::uuid and r.id <> ${run.id}::uuid
             ${channel.kind !== "channel" ? sql`` : sql`and ${sameConversation}`}
+            ${dmContext ? sql`and r.trigger_message_id > ${dmContext.through}::uuid` : sql``}
           order by r.created_at desc limit ${RECENT_RUNS_READ})
         ${
           channel.kind === "channel" && quotedId
@@ -1637,6 +1651,14 @@ export async function buildRunContext(
           },
         ]
       : []),
+    ...(dmContext?.summary
+      ? [
+          {
+            conversation: true,
+            text: `# Earlier conversation, summarized\nUse this summary as background for the current message.\n${untrustedBlock("conversation summary", dmContext.summary)}`,
+          },
+        ]
+      : []),
     ...(range
       ? [
           {
@@ -1832,6 +1854,7 @@ export async function buildRunContext(
     personal,
     appLocale,
     confidential: sealedHere,
+    ...(dmContext ? { dmContextId: dmContext.id } : {}),
   };
 }
 
