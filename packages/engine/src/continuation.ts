@@ -177,10 +177,16 @@ export const RULE_TAG = "[refused by a rule]";
 
 /**
  * Refusal codes of our own rules, not errors: a skill made in a turn that read outside content, the agents' limit
- * since a person last wrote, a tool the run's policy refuses (what a routine's or an outside-fed run may do). Final
- * like a safety refusal: no other way is left to try.
+ * since a person last wrote. Final like a safety refusal: no other way is left to try.
  */
-const RULE_CODES = new Set(["skill.outside_content", "stretch.limit", "tool.not_allowed"]);
+const RULE_CODES = new Set(["skill.outside_content", "stretch.limit"]);
+
+/**
+ * What a tried line starts with when the run's policy refused its tool (`tool.not_allowed`: what a routine's or an
+ * outside-fed run may do). That way is closed, but not final for the turn: the refused call is often a stray one (a
+ * question the prompt's hand-over rule led to) and not why the run gave up, so other ways stay to try.
+ */
+export const POLICY_TAG = "[refused by this run's policy]";
 
 /**
  * A computer brain's own call the command policy refused because it reads secrets or sends data out
@@ -574,10 +580,10 @@ const oneLineCut = (text: string, max: number) => cutText(text.replace(/\s+/g, "
  */
 export async function triedCalls(db: Database, run: { id: string; orgId: string }, harness: string[] = []) {
   const calls = await runCalls(db, run);
-  const tag = (line: string, safety: boolean | undefined, rule?: boolean) =>
-    safety ? `${SAFETY_TAG} ${line}` : rule ? `${RULE_TAG} ${line}` : line;
+  const tag = (line: string, safety: boolean | undefined, rule?: boolean, policy?: boolean) =>
+    safety ? `${SAFETY_TAG} ${line}` : rule ? `${RULE_TAG} ${line}` : policy ? `${POLICY_TAG} ${line}` : line;
   return [
-    ...calls.map((c) => tag(callLine(c.name, c.input, c.result), c.safety, c.rule)),
+    ...calls.map((c) => tag(callLine(c.name, c.input, c.result), c.safety, c.rule, c.policy)),
     ...harness.map((l) => tag(l, !l.startsWith(SAFETY_TAG) && HARNESS_SAFETY.test(l))),
   ];
 }
@@ -626,6 +632,7 @@ export async function runCalls(db: Database, run: { id: string; orgId: string })
       };
       call.safety = data.isError === true && isSafetyCode(read?.code);
       call.rule = data.isError === true && typeof read?.code === "string" && RULE_CODES.has(read.code);
+      call.policy = data.isError === true && read?.code === "tool.not_allowed";
       calls.set(id, call);
     }
   }
@@ -660,6 +667,8 @@ export interface RunCall {
   safety?: boolean;
   /** Refused by one of our rules (`RULE_CODES`): final too. */
   rule?: boolean;
+  /** Refused by the run's policy (`POLICY_TAG`): that way is closed, others stay open. */
+  policy?: boolean;
 }
 
 export type TurnKind = "conversation" | "agents_dm" | "routine";

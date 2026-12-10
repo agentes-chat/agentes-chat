@@ -7,6 +7,7 @@ import {
   continuationVerdict,
   decideTurnEnd,
   onlySafetyRefusals,
+  POLICY_TAG,
   RULE_TAG,
   shownTried,
   triedCalls,
@@ -193,34 +194,36 @@ test("a permission prompt that let a command run is no call of its own; one that
   expect(ruled[0]?.startsWith(RULE_TAG)).toBe(true);
   expect(onlySafetyRefusals(ruled)).toBe(true);
 
-  // So is the run's policy refusing a tool (a webhook's routine running code): "I can't, because…" is the answer.
+  // The run's policy refusing a tool closes that way, but other ways stay: a refused stray call (a question the prompt
+  // led to) is not why the run gave up.
   const policyId = crypto.randomUUID();
-  await addRunStep(f.db, run, "tool_call", { toolUseId: policyId, name: "run_code", input: { command: "ls" } });
-  const policy = { content: "Text from outside the team started this run.", isError: true };
+  await addRunStep(f.db, run, "tool_call", {
+    toolUseId: policyId,
+    name: "use_tool",
+    input: { tool: "ask_user", arguments: { question: "Which repo?" } },
+  });
+  const policy = { content: "Not allowed: a routine's run can't ask a person.", isError: true };
   await addRunStep(f.db, run, "tool_result", {
     toolUseId: policyId,
     ...policy,
     data: { code: "tool.not_allowed", refusal: "policy" },
   });
   const refused = (await triedCalls(f.db, run)).filter((l) => l.includes("→ failed: "));
-  expect(refused.map((l) => l.startsWith(RULE_TAG))).toEqual([true, true]);
-  expect(onlySafetyRefusals(refused)).toBe(true);
+  expect(refused[1]?.startsWith(`${POLICY_TAG} ask_user(Which repo?)`)).toBe(true);
+  expect(onlySafetyRefusals(refused)).toBe(false);
   const untried: Judge = {
     name: "fake",
     ask: async () => ({ verdict: { choice: "untried", probabilities: { untried: 0.9 } } }),
   };
-  const verdictOn = (tried: string[]) =>
-    continuationVerdict(untried, {
-      orgId: "o",
-      agentId: "a",
-      runId: "r",
-      request: "Check the logs.",
-      reply: "I can't run commands in this run.",
-      means: [],
-      tried,
-      runKind: "routine",
-    });
-  expect(await verdictOn(refused.slice(-1))).toBe("done");
-  // A failure of its own beside it still leaves ways to try.
-  expect(await verdictOn([...refused, "web_fetch(https://example.com) → failed: 404"])).toBe("untried");
+  const verdict = await continuationVerdict(untried, {
+    orgId: "o",
+    agentId: "a",
+    runId: "r",
+    request: "File the report for the billing repo.",
+    reply: "I can't continue without knowing the repo.",
+    means: [],
+    tried: refused.slice(-1),
+    runKind: "routine",
+  });
+  expect(verdict).toBe("untried");
 });
