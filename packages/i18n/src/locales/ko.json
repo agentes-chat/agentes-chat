@@ -19931,6 +19931,13 @@
       "whole": "전체 대화 보기",
       "relay": "{{name}}의 답변: {{excerpt}}. 대화 보기"
     },
+    "handOffThread": {
+      "open": "열림",
+      "closed": "닫힘",
+      "closedBy": "{{name}} 님이 이 스레드를 닫았습니다",
+      "closedByWhy": "{{name}} 님이 이 스레드를 닫았습니다: {{reason}}",
+      "main": "스레드 밖"
+    },
     "unshown": "이 메시지를 표시할 수 없어요",
     "unshownPart": "이 메시지의 일부를 표시할 수 없어요",
     "notice": {

@@ -293,6 +293,90 @@ describe("the talk line before the reply that asked (ConsultPairRow)", () => {
     expect(within(panel() as HTMLElement).queryByRole("button", { name: "Ver a conversa inteira" })).toBeNull();
   });
 
+  test("hand-off threads: the line says the label, title and state; the dialog who closed it and why; the whole conversation by thread", async () => {
+    const thread = (over: Partial<NonNullable<RunConsultation["thread"]>>) => ({
+      id: "t-sso",
+      label: 1,
+      title: "login por SSO",
+      state: "open" as const,
+      closedByAgentId: null,
+      closeReason: null,
+      closedAt: null,
+      ...over,
+    });
+    const sso = consultation({ id: "q1", kind: "note", question: "Issue 10: SSO.", thread: thread({}) });
+    const csv = consultation({
+      id: "q2",
+      kind: "note",
+      question: "Issue 11: CSV.",
+      status: "failed",
+      closeReason: "stopped",
+      answeredAt: ago(5),
+      thread: thread({
+        id: "t-csv",
+        label: 2,
+        title: "export CSV",
+        state: "closed",
+        closedByAgentId: ADA_ID,
+        closeReason: "Saiu da sprint.",
+        closedAt: ago(5),
+      }),
+    });
+    const said = (id: string, threadId: string | null, body: string, at: string): Message => ({
+      id,
+      channelId: "dm-ada-atlas",
+      threadId,
+      author: { type: "agent", id: ADA_ID },
+      body,
+      mentionedAgentIds: [],
+      agentRunId: RUN,
+      meta: {},
+      createdAt: at,
+    });
+    const state = withAsk([sso, csv]);
+    state.consultationConversations = {
+      q1: { consultation: sso, messages: [said("t-sso", null, sso.question, ago(90))], others: 1 },
+      q2: { consultation: csv, messages: [said("t-csv", null, csv.question, ago(60))], others: 1 },
+    };
+    state.wholeConversations = {
+      q2: {
+        consultation: csv,
+        messages: [
+          said("t-sso", null, sso.question, ago(90)),
+          said("t-csv", null, csv.question, ago(60)),
+          said("sso-2", "t-sso", "E o logout.", ago(30)),
+        ],
+        others: 1,
+        groups: [
+          { thread: sso.thread ?? null, messageIds: ["t-sso", "sso-2"] },
+          { thread: csv.thread ?? null, messageIds: ["t-csv"] },
+        ],
+      },
+    };
+    await open(state);
+    const lines = [...document.querySelectorAll(".talk-line")];
+    expect(lines.map((l) => l.querySelector(".talk-line__thread")?.textContent)).toEqual([
+      "#1 login por SSO · aberta",
+      "#2 export CSV · fechada",
+    ]);
+    expect(lines[1]?.querySelector("button")?.getAttribute("aria-label")).toContain("#2 export CSV · fechada");
+
+    await act(async () => fireEvent.click(lines[1]?.querySelector("button") as HTMLElement));
+    await settle(3);
+    const side = panel() as HTMLElement;
+    expect(side.querySelector(".thread-head__meta")?.textContent).toContain("#2 export CSV");
+    expect(side.textContent).toContain("Ada fechou esta thread: Saiu da sprint.");
+
+    await act(async () => fireEvent.click(within(side).getByRole("button", { name: "Ver a conversa inteira" })));
+    await settle(3);
+    const heads = [...side.querySelectorAll(".consult-dialog__group")];
+    expect(heads.map((g) => g.textContent)).toEqual(["#1 login por SSOaberta", "#2 export CSVfechada"]);
+    // Each thread's words under its own name: the logout comes with SSO, before CSV's heading.
+    const logout = within(side).getByText("E o logout.");
+    expect(heads[0]?.compareDocumentPosition(logout)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(heads[1]?.compareDocumentPosition(logout)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+  });
+
   test("a question its helper moved to the background is one line, with the work's state", async () => {
     const c = consultation({});
     const state = withTalk(withAsk([c]), c);

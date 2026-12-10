@@ -20709,6 +20709,13 @@
       "whole": "Hele gesprek bekijken",
       "relay": "Antwoord van {{name}}: {{excerpt}}. Gesprek bekijken"
     },
+    "handOffThread": {
+      "open": "lopend",
+      "closed": "gesloten",
+      "closedBy": "{{name}} heeft deze thread gesloten",
+      "closedByWhy": "{{name}} heeft deze thread gesloten: {{reason}}",
+      "main": "Buiten threads"
+    },
     "unshown": "Dit bericht kon niet getoond worden",
     "unshownPart": "Een deel van dit bericht kon niet getoond worden",
     "notice": {

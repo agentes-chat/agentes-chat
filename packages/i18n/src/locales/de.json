@@ -20638,6 +20638,13 @@
       "whole": "Ganze Unterhaltung ansehen",
       "relay": "Antwort von {{name}}: {{excerpt}}. Unterhaltung ansehen"
     },
+    "handOffThread": {
+      "open": "offen",
+      "closed": "geschlossen",
+      "closedBy": "{{name}} hat diesen Thread geschlossen",
+      "closedByWhy": "{{name}} hat diesen Thread geschlossen: {{reason}}",
+      "main": "Außerhalb von Threads"
+    },
     "unshown": "Diese Nachricht konnte nicht angezeigt werden",
     "unshownPart": "Ein Teil dieser Nachricht konnte nicht angezeigt werden",
     "notice": {

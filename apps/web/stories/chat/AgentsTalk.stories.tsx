@@ -1,6 +1,6 @@
 import type { Message, RunConsultation, WorkView } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { type FakeState, LODI_ID, seedDm, withRightHand } from "../../test/fake-api";
 import { ADA_ID, ATLAS_ID, NOW, ORG_ID, screen } from "../app";
 import { dialogOpen, onPage } from "../plays";
@@ -187,5 +187,100 @@ export const TalkOpened: StoryObj = screen(DM, {
   play: async () => {
     await userEvent.click(await onPage(".talk-line button"));
     await dialogOpen();
+  },
+});
+
+/** A hand-off thread (ADR 0095 addenda of 2026-12-09): its chain's label and title, open, or closed by its sender. */
+const thread = (
+  over: Partial<NonNullable<RunConsultation["thread"]>> = {},
+): NonNullable<RunConsultation["thread"]> => ({
+  id: "t-sso",
+  label: 1,
+  title: "login por SSO",
+  state: "open",
+  closedByAgentId: null,
+  closeReason: null,
+  closedAt: null,
+  ...over,
+});
+const sso = question({
+  id: "n-sso",
+  kind: "note",
+  question: "Issue 10: login by SSO. Write the spec.",
+  thread: thread(),
+});
+const csv = question({
+  id: "n-csv",
+  kind: "note",
+  consultedRunId: "r-ada-2",
+  question: "Issue 11: export CSV. Write the spec.",
+  status: "failed",
+  closeReason: "stopped",
+  answeredAt: at(-1),
+  thread: thread({
+    id: "t-csv",
+    label: 2,
+    title: "export CSV",
+    state: "closed",
+    closedByAgentId: LODI_ID,
+    closeReason: "Dropped from the sprint.",
+    closedAt: at(-1),
+  }),
+});
+const twoThreads = (s: FakeState) => {
+  lodiDm(s, { body: "I handed issues 10 and 11 to Ada, one thread each." });
+  s.consultations = { [DM_ID]: [sso, csv] };
+  const note = (id: string, threadId: string | null, body: string, minutes: number) =>
+    ({
+      id,
+      channelId: "dm-lodi-ada",
+      threadId,
+      author: { type: "agent", id: LODI_ID },
+      body,
+      mentionedAgentIds: [],
+      agentRunId: RUN,
+      createdAt: at(minutes),
+    }) as Message;
+  const own = [note("t-csv", null, csv.question, -5)];
+  s.consultationConversations = {
+    "n-sso": { consultation: sso, messages: [note("t-sso", null, sso.question, -5)], others: 1 },
+    "n-csv": { consultation: csv, messages: own, others: 1 },
+  };
+  s.wholeConversations = {
+    "n-csv": {
+      consultation: csv,
+      messages: [note("t-sso", null, sso.question, -5), ...own, note("sso-2", "t-sso", "Also cover the logout.", -3)],
+      others: 1,
+      groups: [
+        { thread: sso.thread ?? null, messageIds: ["t-sso", "sso-2"] },
+        { thread: csv.thread ?? null, messageIds: ["t-csv"] },
+      ],
+    },
+  };
+  return s;
+};
+
+/** Two tasks handed to one agent, a thread each: "#1 login por SSO · open" and "#2 export CSV · closed". */
+export const HandOffThreads: StoryObj = screen(DM, { state: twoThreads });
+
+/** The closed one opened: its name under the title, and who closed it and why under the exchange. */
+export const HandOffThreadClosed: StoryObj = screen(DM, {
+  state: twoThreads,
+  play: async () => {
+    const lines = await within(document.body).findAllByRole("button", { name: /export CSV/ });
+    await userEvent.click(lines[0] as HTMLElement);
+    await dialogOpen();
+  },
+});
+
+/** "See the whole conversation" from it: the two threads apart, each under its name and state. */
+export const HandOffThreadsWhole: StoryObj = screen(DM, {
+  state: twoThreads,
+  play: async () => {
+    const lines = await within(document.body).findAllByRole("button", { name: /export CSV/ });
+    await userEvent.click(lines[0] as HTMLElement);
+    const dialog = await dialogOpen();
+    await userEvent.click(await within(dialog).findByRole("button", { name: /whole conversation/i }));
+    await within(dialog).findByText("#1 login por SSO");
   },
 });

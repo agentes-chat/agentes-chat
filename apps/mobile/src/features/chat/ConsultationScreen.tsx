@@ -10,6 +10,12 @@ import {
 } from "@agenteschat/client/lib/consult-group";
 import { clockAt, namesText } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import {
+  exchangeSections,
+  handOffClosedText,
+  handOffName,
+  handOffStateText,
+} from "@agenteschat/client/lib/hand-off-threads";
 import { groupsWith } from "@agenteschat/client/lib/timeline";
 import { Fragment, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -140,6 +146,16 @@ function Consultation({
   const to = agentGrammar(consulted?.name ?? t("mobile.chat.someone"));
   const state = q ? consultLineState(q, Date.now()) : null;
   const reason = q ? consultReasonText(t, q, from.name) : null;
+  // The hand-off thread it went to (ADR 0095 addenda of 2026-12-09): its name under the title, who closed it and why
+  // under the exchange; the whole conversation comes by thread, each part under its name.
+  const thread = q?.thread ?? null;
+  const threadName = thread && handOffName(thread);
+  const closedText = thread && handOffClosedText(t, thread, nameOf);
+  const sections = useMemo(
+    () => exchangeSections(list, whole ? all.data?.groups : undefined),
+    [list, whole, all.data?.groups],
+  );
+  const headed = sections.some((section) => section.thread);
   // The consulted agent's own words came: its last one is the answer. Left out (its run also answers a question
   // from another conversation), the answer shows on its own.
   const said = query.data?.messages.some((m) => m.author.id === q?.consultedAgentId && m.channelId !== channelId);
@@ -163,7 +179,9 @@ function Consultation({
   const ownCount = query.data?.messages.length ?? 0;
   const meta =
     q && ownCount > 0
-      ? `${t("chat.consultPanel.messages", { count: ownCount })} · ${clockAt(i18n.language, q.createdAt)}`
+      ? [threadName, t("chat.consultPanel.messages", { count: ownCount }), clockAt(i18n.language, q.createdAt)]
+          .filter(Boolean)
+          .join(" · ")
       : "";
   const head = useMemo(
     () => (
@@ -227,6 +245,14 @@ function Consultation({
           </Text>
         </View>
       ) : null}
+      {closedText ? (
+        <View style={[styles.line, styles.pad]}>
+          <LineIcon name="lock" size={12} color={c.faint} variant="caption" />
+          <Text variant="caption" tone="faint" style={styles.grow}>
+            {closedText}
+          </Text>
+        </View>
+      ) : null}
     </>
   );
   // The screen's `SheetSurface` holds this (one surface: a second one stepped the sheet's colors twice in dark mode).
@@ -283,24 +309,36 @@ function Consultation({
           </View>
         ) : null}
         <RowLookContext.Provider value={look}>
-          {list.map((m, i) => (
-            <Fragment key={m.id}>
-              {m.id === firstOwn ? (
-                // What came before lands above: the exchange keeps its place. Made again then, so its place is told.
-                <View
-                  key={whole ? "whole" : "own"}
-                  onLayout={(e) => {
-                    if (whole) scroll.current?.scrollTo({ y: e.nativeEvent.layout.y, animated: false });
-                  }}
-                />
+          {sections.map((section) => (
+            <Fragment key={section.key}>
+              {headed ? (
+                <Text variant="footnote" tone="muted" accessibilityRole="header" style={[styles.group, styles.pad]}>
+                  <Text variant="footnote" tone="ink2" style={styles.bold}>
+                    {(section.thread && handOffName(section.thread)) ?? t("chat.handOffThread.main")}
+                  </Text>
+                  {section.thread ? ` · ${handOffStateText(t, section.thread)}` : ""}
+                </Text>
               ) : null}
-              <MessageRow
-                message={m}
-                grouped={m.id !== firstOwn && groupsWith(list[i - 1], m.author, m.createdAt)}
-                meId={meId}
-                readOnly
-              />
-              {m.id === lastOwn ? outcome : null}
+              {section.messages.map((m, i) => (
+                <Fragment key={m.id}>
+                  {m.id === firstOwn ? (
+                    // What came before lands above: the exchange keeps its place. Made again then, so its place is told.
+                    <View
+                      key={whole ? "whole" : "own"}
+                      onLayout={(e) => {
+                        if (whole) scroll.current?.scrollTo({ y: e.nativeEvent.layout.y, animated: false });
+                      }}
+                    />
+                  ) : null}
+                  <MessageRow
+                    message={m}
+                    grouped={m.id !== firstOwn && groupsWith(section.messages[i - 1], m.author, m.createdAt)}
+                    meId={meId}
+                    readOnly
+                  />
+                  {m.id === lastOwn ? outcome : null}
+                </Fragment>
+              ))}
             </Fragment>
           ))}
         </RowLookContext.Provider>
@@ -359,6 +397,8 @@ const styles = StyleSheet.create({
   // Room for a few turns of the skeleton, which sits at the bottom of what it is given (cut at its top).
   loading: { height: 320 },
   whole: { alignItems: "center" },
+  // A part of the whole conversation: a group's space above its name, the list's sides.
+  group: { paddingTop: 24, paddingBottom: 8 },
   // Sentences that wrap: the icon stays on their first line (`LineIcon`), not between the lines.
   line: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 6 },
   grow: { flex: 1, minWidth: 0 },

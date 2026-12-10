@@ -25,6 +25,7 @@ import {
 } from "@agenteschat/client/lib/consult-group";
 import { withoutRelayLine } from "@agenteschat/client/lib/consultations";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { handOffClosedText, handOffName, handOffStateText, pairThread } from "@agenteschat/client/lib/hand-off-threads";
 import { talkStateOfPair } from "@agenteschat/client/lib/talk-line";
 import { Icon, useMorph } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -213,6 +214,12 @@ function PairRow({ askerId, askers, items, handed = false, messageId }: PairRowP
   const seeCard = mine && !handed && actions?.seeRequest ? () => actions.seeRequest?.(mine.ask.id) : undefined;
   const opened = items.find((c) => c.id === pair.opens) ?? items[0];
   const from = dir.agentById.get(opened?.agentId ?? askerId)?.name ?? t("channel.unknownAgent");
+  // The hand-off thread its questions went to: its name and state after the names, who closed it in the tip.
+  const thread = pairThread(items);
+  const threadName = thread && handOffName(thread);
+  const closed =
+    thread && handOffClosedText(t, thread, (id) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent"));
+  const reason = opened ? consultReasonText(t, opened, from) : null;
   const onOpen =
     seeCard ??
     (openConsultation
@@ -231,7 +238,8 @@ function PairRow({ askerId, askers, items, handed = false, messageId }: PairRowP
       onOpen={onOpen}
       pressed={items.some((c) => c.id === openId)}
       expanded={seeCard || openConsultation ? undefined : open}
-      tip={opened ? consultReasonText(t, opened, from) : null}
+      tip={[reason, closed].filter(Boolean).join(" ") || null}
+      thread={threadName && thread ? { name: threadName, state: handOffStateText(t, thread) } : null}
       messageId={messageId}
       below={
         open && !openConsultation ? (

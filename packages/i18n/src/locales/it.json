@@ -21301,6 +21301,13 @@
       "whole": "Vedi l'intera conversazione",
       "relay": "Risposta di {{name}}: {{excerpt}}. Vedi la conversazione"
     },
+    "handOffThread": {
+      "open": "aperto",
+      "closed": "chiuso",
+      "closedBy": "{{name}} ha chiuso questo thread",
+      "closedByWhy": "{{name}} ha chiuso questo thread: {{reason}}",
+      "main": "Fuori dai thread"
+    },
     "unshown": "Questo messaggio non si può mostrare",
     "unshownPart": "Una parte di questo messaggio non si può mostrare",
     "notice": {

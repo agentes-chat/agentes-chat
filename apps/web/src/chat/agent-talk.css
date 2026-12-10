@@ -54,6 +54,11 @@ html:not([data-pointer]) .talk-line__open:focus-visible::after {
 .talk-line__arrows--failed {
   color: var(--danger);
 }
+/* The hand-off thread it went to, after the names: quiet, the kit's gap from them (ADR 0095 addenda of 2026-12-09). */
+.talk-line__thread {
+  margin-inline-start: var(--space-2);
+  color: var(--faint);
+}
 /* At work they breathe: opacity and scale only, so nothing around them moves. Still under reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   .talk-line__arrows--working {

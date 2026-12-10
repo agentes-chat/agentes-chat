@@ -14,7 +14,9 @@ import "./agent-talk.css";
  * before its own name, centred, with no verb, subject, place, time, preview or hairlines (`talk-line.ts`). The arrows
  * carry the state while it isn't done: the working agent's colour with a pulse, amber waiting on you, red failed; the
  * state's words are the line's tip and its label. The whole line is one button: it opens the two agents' conversation
- * (`onOpen`). `tip`: what the line leaves out (the question, why it failed), on hover.
+ * (`onOpen`). `tip`: what the line leaves out (the question, why it failed), on hover. `thread`: a hand-off thread it went
+ * to (ADR 0095 addenda of 2026-12-09), its name and state after the names in quiet type ("#1 login por SSO · aberta"),
+ * so one task reads the same down the chain of agents.
  */
 export function AgentTalkLine({
   askers,
@@ -26,6 +28,7 @@ export function AgentTalkLine({
   tip,
   messageId,
   handoff,
+  thread,
   below,
 }: {
   askers: readonly string[];
@@ -40,6 +43,8 @@ export function AgentTalkLine({
   messageId?: string;
   /** The hand-off it stands for: the bar over the composer leaves out what is on screen. */
   handoff?: string;
+  /** The hand-off thread it went to: its name ("#1 login por SSO") and its state in a word. */
+  thread?: { name: string; state: string } | null;
   below?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
@@ -50,7 +55,8 @@ export function AgentTalkLine({
   const to = namesText(t, asked.map(nameOf), 2);
   const talking = t("agentTalk.talking", { from, to });
   const words = state ? t(state.key as "chat.consultPair.asking", state.values) : null;
-  const label = [talking, words].filter(Boolean).join(", ");
+  const threadText = thread ? `${thread.name} · ${thread.state}` : null;
+  const label = [talking, threadText, words].filter(Boolean).join(", ");
   const side = (ids: readonly string[]) =>
     talkSideParts(i18n.language, ids, (count) => t("notifications.namesMore", { count })).map((p, k) =>
       typeof p === "string" ? (
@@ -72,6 +78,11 @@ export function AgentTalkLine({
         className={cx("talk-line__arrows", state && `talk-line__arrows--${state.tone}`)}
       />
       <span aria-hidden>{side(asked)}</span>
+      {threadText && (
+        <span aria-hidden className="talk-line__thread">
+          {threadText}
+        </span>
+      )}
     </>
   );
   // The arrows at work in the colour of the agent at work.

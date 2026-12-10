@@ -22002,6 +22002,18 @@ export const en = {
       /** The quote of another agent's answer at the top of the message that passes it on; opens the conversation. */
       relay: "{{name}}'s answer: {{excerpt}}. See the conversation",
     },
+    /**
+     * A thread one agent opened with another for one task (ADR 0095 addenda of 2026-12-09), named "#1 login by SSO" on
+     * its line and in the exchange: its state, and who closed it and why.
+     */
+    handOffThread: {
+      open: "open",
+      closed: "closed",
+      closedBy: "{{name}} closed this thread",
+      closedByWhy: "{{name}} closed this thread: {{reason}}",
+      /** Over the part of the whole conversation that was in none of their threads. */
+      main: "Outside threads",
+    },
     unshown: "This message couldn't be shown",
     unshownPart: "Part of this message couldn't be shown",
     /** Automatic lines: what reached an agent's conversation (`meta.notice`), a routine's background start. */

@@ -19939,6 +19939,13 @@
       "whole": "会話全体を見る",
       "relay": "{{name}}の回答：{{excerpt}}。会話を見る"
     },
+    "handOffThread": {
+      "open": "オープン",
+      "closed": "クローズ済み",
+      "closedBy": "{{name}}がこのスレッドを閉じました",
+      "closedByWhy": "{{name}}がこのスレッドを閉じました: {{reason}}",
+      "main": "スレッド外"
+    },
     "unshown": "このメッセージを表示できませんでした",
     "unshownPart": "このメッセージの一部を表示できませんでした",
     "notice": {

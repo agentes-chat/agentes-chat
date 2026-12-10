@@ -21286,6 +21286,13 @@
       "whole": "Voir toute la conversation",
       "relay": "Réponse de {{name}} : {{excerpt}}. Voir la conversation"
     },
+    "handOffThread": {
+      "open": "ouvert",
+      "closed": "fermé",
+      "closedBy": "{{name}} a fermé ce fil",
+      "closedByWhy": "{{name}} a fermé ce fil : {{reason}}",
+      "main": "Hors des fils"
+    },
     "unshown": "Ce message n'a pas pu être affiché",
     "unshownPart": "Une partie de ce message n'a pas pu être affichée",
     "notice": {

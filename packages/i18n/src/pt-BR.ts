@@ -21610,6 +21610,13 @@ export const ptBR = {
       /** The quote of another agent's answer at the top of the message that passes it on; opens the conversation. */
       relay: "Resposta de {{name}}: {{excerpt}}. Ver a conversa",
     },
+    handOffThread: {
+      open: "aberta",
+      closed: "fechada",
+      closedBy: "{{name}} fechou esta thread",
+      closedByWhy: "{{name}} fechou esta thread: {{reason}}",
+      main: "Fora das threads",
+    },
     /** In place of a row of the conversation that failed to draw (the rest keeps working). */
     unshown: "Esta mensagem não pôde ser exibida",
     /** In place of a part of a message (a card, its receipts) that failed to draw (the text and the rest stay). */

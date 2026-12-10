@@ -20014,6 +20014,13 @@
       "whole": "查看完整对话",
       "relay": "{{name}} 的回答：{{excerpt}}。查看对话"
     },
+    "handOffThread": {
+      "open": "进行中",
+      "closed": "已关闭",
+      "closedBy": "{{name}} 关闭了此话题",
+      "closedByWhy": "{{name}} 关闭了此话题：{{reason}}",
+      "main": "话题之外"
+    },
     "unshown": "无法显示这条消息",
     "unshownPart": "这条消息的部分内容无法显示",
     "notice": {

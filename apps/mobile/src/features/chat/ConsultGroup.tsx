@@ -18,6 +18,7 @@ import {
   pairItemOf,
 } from "@agenteschat/client/lib/consult-group";
 import type { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { handOffClosedText, handOffName, handOffStateText, pairThread } from "@agenteschat/client/lib/hand-off-threads";
 import { talkCardFoot, talkCardQuestion, talkCardWorking } from "@agenteschat/client/lib/talk-line";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
@@ -136,6 +137,12 @@ function PairRow({ askerId, askers, channelId, items, handed = false }: PairRowP
   const from = dir.agentById.get(opened?.agentId ?? askerId)?.name ?? t("mobile.chat.someone");
   // Another agent's request in this DM says nothing of its state until it ends: what it does shows here meanwhile.
   const quiet = handed && live;
+  // The hand-off thread its questions went to: its name and state under the names, who closed it read out.
+  const thread = pairThread(items);
+  const threadName = thread && handOffName(thread);
+  const closed =
+    thread && handOffClosedText(t, thread, (id) => dir.agentById.get(id)?.name ?? t("mobile.chat.someone"));
+  const reason = opened ? consultReasonText(t, opened, from) : null;
   return (
     <AgentTalkCard
       askers={askers ?? [askerId]}
@@ -144,7 +151,8 @@ function PairRow({ askerId, askers, channelId, items, handed = false }: PairRowP
       question={talkCardQuestion(items, pair)}
       foot={quiet ? null : talkCardFoot(t, pair)}
       onOpen={opens ? () => router.push(consultationHref(opens, channelId, ids)) : undefined}
-      hint={opened ? consultReasonText(t, opened, from) : null}
+      hint={[reason, closed].filter(Boolean).join(" ") || null}
+      thread={threadName && thread ? { name: threadName, state: handOffStateText(t, thread) } : null}
     />
   );
 }

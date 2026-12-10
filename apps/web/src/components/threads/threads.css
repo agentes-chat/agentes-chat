@@ -1323,3 +1323,10 @@ html:not([data-pointer]) .thread-line:focus-visible {
     padding: 6px 12px;
   }
 }
+/* The whole conversation by hand-off thread: each part under its name, a group's space above it, the list's sides. */
+.consult-dialog__group {
+  margin: var(--space-6) var(--dialog-pad) var(--space-2);
+}
+.consult-dialog__group:first-child {
+  margin-top: var(--space-2);
+}

@@ -50734,6 +50734,21 @@
   "chat.consultPanel.relay": {
     "value": "{{name}}'s answer: {{excerpt}}. See the conversation"
   },
+  "chat.handOffThread.open": {
+    "value": "open"
+  },
+  "chat.handOffThread.closed": {
+    "value": "closed"
+  },
+  "chat.handOffThread.closedBy": {
+    "value": "{{name}} closed this thread"
+  },
+  "chat.handOffThread.closedByWhy": {
+    "value": "{{name}} closed this thread: {{reason}}"
+  },
+  "chat.handOffThread.main": {
+    "value": "Outside threads"
+  },
   "chat.unshown": {
     "value": "This message couldn't be shown"
   },

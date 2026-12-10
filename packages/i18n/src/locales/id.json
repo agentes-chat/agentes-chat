@@ -19999,6 +19999,13 @@
       "whole": "Lihat seluruh percakapan",
       "relay": "Jawaban {{name}}: {{excerpt}}. Lihat percakapan"
     },
+    "handOffThread": {
+      "open": "terbuka",
+      "closed": "ditutup",
+      "closedBy": "{{name}} menutup utas ini",
+      "closedByWhy": "{{name}} menutup utas ini: {{reason}}",
+      "main": "Di luar utas"
+    },
     "unshown": "Pesan ini tidak bisa ditampilkan",
     "unshownPart": "Sebagian pesan ini tidak bisa ditampilkan",
     "notice": {

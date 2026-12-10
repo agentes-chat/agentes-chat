@@ -21195,6 +21195,13 @@
       "whole": "Ver la conversación completa",
       "relay": "Respuesta de {{name}}: {{excerpt}}. Ver la conversación"
     },
+    "handOffThread": {
+      "open": "abierto",
+      "closed": "cerrado",
+      "closedBy": "{{name}} cerró este hilo",
+      "closedByWhy": "{{name}} cerró este hilo: {{reason}}",
+      "main": "Fuera de los hilos"
+    },
     "unshown": "Este mensaje no se pudo mostrar",
     "unshownPart": "Parte de este mensaje no se pudo mostrar",
     "notice": {

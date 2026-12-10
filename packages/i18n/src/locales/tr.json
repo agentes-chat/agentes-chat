@@ -20552,6 +20552,13 @@
       "whole": "Konuşmanın tamamını gör",
       "relay": "Yanıt ({{name}}): {{excerpt}}. Konuşmayı gör"
     },
+    "handOffThread": {
+      "open": "açık",
+      "closed": "kapalı",
+      "closedBy": "{{name}} bu konuyu kapattı",
+      "closedByWhy": "{{name}} bu konuyu kapattı: {{reason}}",
+      "main": "Konuların dışında"
+    },
     "unshown": "Bu mesaj gösterilemedi",
     "unshownPart": "Bu mesajın bir kısmı gösterilemedi",
     "notice": {

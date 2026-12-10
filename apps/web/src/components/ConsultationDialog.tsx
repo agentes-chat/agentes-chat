@@ -12,8 +12,14 @@ import {
 } from "@agenteschat/client/lib/consult-group";
 import { clockAt, dayLabel, joinNames, namesText } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import {
+  exchangeSections,
+  handOffClosedText,
+  handOffName,
+  handOffStateText,
+} from "@agenteschat/client/lib/hand-off-threads";
 import { buildTimeline } from "@agenteschat/client/lib/timeline";
-import { Button, cx, DayDivider, Dialog, DialogFooter, Icon, Segmented } from "@agenteschat/ui";
+import { Button, cx, DayDivider, Dialog, DialogFooter, GroupHeading, Icon, Segmented } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Fragment, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -112,7 +118,17 @@ export function ConsultationDialog({
   const choices = consultChoices(items, now, askerOf).filter((ch) => openableConsultation(ch.opens));
   const several = choices.length > 1;
   const picked = consultChoiceOf(choices, items, pick) ?? choices[0];
-  const timeline = useMemo(() => buildTimeline(list ?? [], [], []), [list]);
+  // The whole conversation comes by hand-off thread, each part under its name (ADR 0095 addenda of 2026-12-09); one
+  // exchange, or a whole one in no thread, is one part with no heading.
+  const sections = useMemo(
+    () =>
+      exchangeSections(list ?? [], whole ? all.data?.groups : undefined).map((section) => ({
+        ...section,
+        timeline: buildTimeline(section.messages, [], []),
+      })),
+    [list, whole, all.data?.groups],
+  );
+  const headed = sections.some((section) => section.thread);
   // While a chosen exchange loads, the row's asker still names the dialog; several askers name it by the one they asked.
   const asker = dir.agentById.get(c?.agentId ?? askerOf ?? "");
   const head = several ? dir.agentById.get(askerOf ?? "") : asker;
@@ -128,6 +144,10 @@ export function ConsultationDialog({
   const nameOf = (id: string) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent");
   const state = c ? consultLineState(c, now) : null;
   const reason = c ? consultReasonText(t, c, from.name) : null;
+  // The hand-off thread it went to: its name in the subtitle, and who closed it and why under the exchange.
+  const thread = c?.thread ?? null;
+  const threadName = thread && handOffName(thread);
+  const closedText = thread && handOffClosedText(t, thread, nameOf);
   // Each face right before its own name, as on the line that opened it ("[face] Theo ⇄ [face] Iris"); the one asked
   // wears its aura while at work (ADR 0084 §26).
   const who = (agent: { id: string } | undefined, name: string, at: ConsultLineState | null = null) =>
@@ -193,18 +213,39 @@ export function ConsultationDialog({
           {reason && <span className="cn-line__text">{reason}</span>}
         </p>
       )}
+      {closedText && (
+        <p className="cn-line ac-iconline">
+          <Icon name="lock" size={14} />
+          <span className="cn-line__text">{closedText}</span>
+        </p>
+      )}
     </Fragment>
   );
   const rows: ReactNode[] = [];
   const firstOwn = list?.find((m) => own.has(m.id))?.id;
   const lastOwn = list?.findLast((m) => own.has(m.id))?.id;
-  for (const item of timeline) {
-    if (item.kind === "day") rows.push(<DayDivider key={item.key}>{dayLabel(t, i18n.language, item.iso)}</DayDivider>);
-    else if (item.kind === "message") {
-      const { id } = item.message;
-      if (id === firstOwn) rows.push(<div key="exchange" ref={exchangeTop} />);
-      rows.push(<Fragment key={item.key}>{renderMessage(item.message, item.grouped && id !== firstOwn)}</Fragment>);
-      if (id === lastOwn) rows.push(outcome);
+  for (const section of sections) {
+    if (headed) {
+      const name = section.thread ? handOffName(section.thread) : null;
+      rows.push(
+        <GroupHeading
+          key={`group:${section.key}`}
+          level={3}
+          className="consult-dialog__group"
+          title={name ?? t("chat.handOffThread.main")}
+          note={section.thread ? handOffStateText(t, section.thread) : undefined}
+        />,
+      );
+    }
+    for (const item of section.timeline) {
+      if (item.kind === "day")
+        rows.push(<DayDivider key={`${section.key}:${item.key}`}>{dayLabel(t, i18n.language, item.iso)}</DayDivider>);
+      else if (item.kind === "message") {
+        const { id } = item.message;
+        if (id === firstOwn) rows.push(<div key="exchange" ref={exchangeTop} />);
+        rows.push(<Fragment key={item.key}>{renderMessage(item.message, item.grouped && id !== firstOwn)}</Fragment>);
+        if (id === lastOwn) rows.push(outcome);
+      }
     }
   }
   if (!lastOwn) rows.push(outcome);
@@ -240,6 +281,8 @@ export function ConsultationDialog({
               // Its own exchange's, also with the whole conversation around it.
               c && query.data?.messages.length
                 ? [
+                    // Its thread's name; a closed one says so under the exchange, with who closed it and why.
+                    ...(threadName ? [threadName] : []),
                     t("chat.consultPanel.messages", { count: query.data.messages.length }),
                     clockAt(i18n.language, c.createdAt),
                   ]

@@ -195,6 +195,7 @@ export type ConsultPairItem = Pick<
   | "waitingSince"
   | "closeReason"
   | "failure"
+  | "thread"
 > & {
   agentId?: string;
   /** The consulted agent's run, from the list: whose card here waits on the reader. */

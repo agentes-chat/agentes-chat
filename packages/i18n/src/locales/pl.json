@@ -21941,6 +21941,13 @@
       "whole": "Zobacz całą rozmowę",
       "relay": "Odpowiedź od {{name}}: {{excerpt}}. Zobacz rozmowę"
     },
+    "handOffThread": {
+      "open": "otwarty",
+      "closed": "zamknięty",
+      "closedBy": "{{name}} zamknął ten wątek",
+      "closedByWhy": "{{name}} zamknął ten wątek: {{reason}}",
+      "main": "Poza wątkami"
+    },
     "unshown": "Nie udało się wyświetlić tej wiadomości",
     "unshownPart": "Nie udało się wyświetlić części tej wiadomości",
     "notice": {
