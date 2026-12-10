@@ -21390,6 +21390,7 @@
         "rules": "Hors de ce que les agents peuvent faire seuls",
         "noAccess": "L'agent n'a pas accès à ceci",
         "policy": "Non autorisé dans ce type de travail",
+        "outsideFed": "Lancé par un webhook ou le message d'une app, donc impossible ici",
         "credential": "Envoie ce qui ressemble à une clé",
         "repo": "Ce dépôt n'est pas dans la liste de l'agent"
       },

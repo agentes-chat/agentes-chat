@@ -1048,24 +1048,6 @@ export function createSandboxToolSource(
         return { title: `Run ${str(input.language)} code${named}`, detail: str(input.code).slice(0, 500) };
       },
       rememberCommand: (input) => (str(input.language) === "bash" ? str(input.code).trim() : null),
-      // Before any card: a key this run could never be given fails only after a person approved it, hours later.
-      // Only whether each would be released (no value read); a routine's own lending asks on its card instead.
-      async checkCall(input, ctx) {
-        const names = runKeysOf(input.keys);
-        if (!deps.vault || !ctx.runId || typeof names === "string" || names.length === 0) return { ok: true };
-        try {
-          await releaseVaultKeys(
-            deps.vault,
-            { orgId: ctx.orgId, agentId: ctx.agentId, runId: ctx.runId },
-            names,
-            false,
-          );
-          return { ok: true };
-        } catch (error) {
-          const refused = vaultRefusalOutput(error);
-          return refused ? { ok: false, message: refused.content, data: refused.data } : { ok: true };
-        }
-      },
       async execute(input, ctx) {
         try {
           const lang = str(input.language) as Language;

@@ -97,6 +97,7 @@ import {
   approvalOrigin,
   approvalsLevelOf,
   DEFAULT_APPROVALS_LEVEL,
+  OUTSIDE_REFUSAL,
   opensPullRequest,
   opensPullRequestName,
   outsideRefusal,
@@ -1832,7 +1833,8 @@ export function createToolGateway(deps: {
           {
             content: outsideRefusal(tool, authority),
             isError: true,
-            data: { code: "tool.not_allowed", refusal: "policy" },
+            // Its own word: the routines list reads it from the audit (`runDetails`) as a run that didn't all run.
+            data: { code: "tool.not_allowed", refusal: OUTSIDE_REFUSAL },
           },
           "refused",
         );

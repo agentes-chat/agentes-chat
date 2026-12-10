@@ -410,14 +410,12 @@ async function keysNamed(db: Executor, orgId: string, names: string[]): Promise<
 
 /**
  * The values of the keys a command asked for by variable name, each from a key this run may use. The use of each
- * is recorded by the caller once the command started (`recordVaultUse`, action `key`). `read: false` checks the same
- * and reads no value (each `value` is empty): a card for the command is posted only when its keys would be released.
+ * is recorded by the caller once the command started (`recordVaultUse`, action `key`).
  */
 export async function releaseVaultKeys(
   deps: VaultDeps,
   run: VaultRun,
   names: string[],
-  read = true,
 ): Promise<{ name: string; value: string; itemId: string }[]> {
   const wanted = [...new Set(names.map((n) => (typeof n === "string" ? n.trim() : "")))];
   if (wanted.length === 0) return [];
@@ -457,7 +455,7 @@ export async function releaseVaultKeys(
     }
     const connection = connectionOf(state, item);
     const source = connection ? sourceNameOf(deps.sources, connection.kind) : "the Vault";
-    out.push({ name, value: read ? await valueForRun(deps, item, connection, source) : "", itemId: item.id });
+    out.push({ name, value: await valueForRun(deps, item, connection, source), itemId: item.id });
   }
   return out;
 }

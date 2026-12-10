@@ -20652,6 +20652,7 @@
         "rules": "Ajanların kendi başına yapabileceklerinin dışında",
         "noAccess": "Ajanın buna erişimi yok",
         "policy": "Bu tür işlerde izin verilmiyor",
+        "outsideFed": "Bir webhook veya bir uygulamanın mesajıyla başladı, bu yüzden bunu yapamaz",
         "credential": "Anahtara benzeyen bir şey gönderiyor",
         "repo": "Bu depo ajanın listesinde değil"
       },

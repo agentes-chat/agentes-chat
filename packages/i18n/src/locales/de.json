@@ -20738,6 +20738,7 @@
         "rules": "Außerhalb dessen, was Agenten selbstständig tun dürfen",
         "noAccess": "Der Agent hat keinen Zugriff darauf",
         "policy": "Bei dieser Art Arbeit nicht erlaubt",
+        "outsideFed": "Von einem Webhook oder der Nachricht einer App gestartet, daher nicht erlaubt",
         "credential": "Es sendet etwas, das wie ein Schlüssel aussieht",
         "repo": "Dieses Repository steht nicht auf der Liste des Agenten"
       },

@@ -22,7 +22,7 @@ import {
   updateAgent,
   updateRoutine,
 } from "../src";
-import { REFUSALS } from "../src/tools/run-policy";
+import { OUTSIDE_REFUSAL, REFUSALS } from "../src/tools/run-policy";
 import { addMember, type Fixture, SECRET, setup } from "./fixtures";
 import { agentRunRow, routineDeps } from "./routine-fixtures";
 
@@ -710,6 +710,25 @@ describe("a webhook the workspace's own systems call", () => {
       expect(ran).toEqual(["run_code", "desktop_do"]);
     });
   }
+
+  test("never: what the agent tells a person of a routine's own actions names what a plain webhook still refuses", async () => {
+    await world("never");
+    const plain = await hookedRun();
+    const trusted = await hookedRun(true);
+    const owner = await ownerRun();
+    const tools = await createScheduleToolSource({ pubsub: f.pubsub, context: f.context, hooks: HOOKS }).tools(owner);
+    const update = tools.find((t) => t.name === "update_routine");
+    if (!update) throw new Error("no update_routine");
+    const told = async (id: string) => (await update.execute({ id, own_actions: [] }, owner)).content;
+    const plainText = await told(plain.routine.id);
+    expect(plainText).toContain("refused, not run");
+    expect(plainText).toContain("Vem de um sistema nosso");
+    expect(await told(trusted.routine.id)).toContain("every run does what its instructions say");
+    // Its refusal carries its own word, which the routines list reads as a run that didn't all run.
+    if (!f.tools) throw new Error("no tools");
+    const refused = await f.tools.invoke(plain.ctx, { toolUseId: "tu_word", name: RUN_CODE.name, input: { id: "1" } });
+    expect(refused).toMatchObject({ type: "result", output: { data: { refusal: OUTSIDE_REFUSAL } } });
+  });
 
   test("its own webhook-fed run can't mark it trusted", async () => {
     await world("risky");

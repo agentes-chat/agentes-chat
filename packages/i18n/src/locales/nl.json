@@ -20809,6 +20809,7 @@
         "rules": "Buiten wat agents zelf mogen doen",
         "noAccess": "De agent heeft hier geen toegang toe",
         "policy": "Niet toegestaan bij dit soort werk",
+        "outsideFed": "Gestart door een webhook of het bericht van een app, dus dit mag niet",
         "credential": "Het verstuurt iets wat op een sleutel lijkt",
         "repo": "Die repository staat niet op de lijst van de agent"
       },

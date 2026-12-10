@@ -468,6 +468,9 @@ const runsCode = (tool: PolicyTool) => !tool.connectionId && RUNS_CODE.get(tool.
 export const outsideWrite = (authority: RunAuthority | null, tool: PolicyTool): boolean =>
   outsideFed(authority) && (toolKind(tool).kind === "external" || runsCode(tool));
 
+/** `data.refusal` of an `outsideWrite` call refused at "never" (`chat.work.refusal.outsideFed`). */
+export const OUTSIDE_REFUSAL = "outsideFed";
+
 /** Why an `outsideWrite` call is refused at "never", in words the agent can pass on. */
 export const outsideRefusal = (tool: PolicyTool, authority: RunAuthority | null): string =>
   !runsCode(tool) ? REFUSALS.outsideWrite : fedByWebhook(authority) ? REFUSALS.webhookCode : REFUSALS.outsideCode;

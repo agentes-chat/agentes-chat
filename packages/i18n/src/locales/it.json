@@ -21405,6 +21405,7 @@
         "rules": "Fuori da ciò che gli agenti possono fare da soli",
         "noAccess": "L'agente non ha accesso a questo",
         "policy": "Non consentito in questo tipo di lavoro",
+        "outsideFed": "Avviato da un webhook o dal messaggio di un'app, quindi non può farlo",
         "credential": "Invia qualcosa che sembra una chiave",
         "repo": "Questo repository non è nell'elenco dell'agente"
       },

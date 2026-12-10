@@ -16,6 +16,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
+import { TOOL_CALL } from "./agent-audit";
 import { getAgent } from "./agents";
 import { type AiStatusDeps, rightHandWorkAi } from "./ai-status";
 import { decidesAgentApprovals, MAX_OWN_ACTIONS, OWN_ACTION_NAME } from "./approval-rules";
@@ -126,6 +127,7 @@ import { providerFailure } from "./runs";
 import { describeWhen, parseSchedule, readSchedule, type ScheduleParse } from "./schedule";
 import { assertCanWork, closedRefusal, deletionPending, orgStanding, standingRefusal } from "./standing";
 import { alwaysAsks } from "./tools/gateway";
+import { OUTSIDE_REFUSAL } from "./tools/run-policy";
 import {
   assertMayContinuePause,
   overrideUsagePause,
@@ -140,7 +142,7 @@ const {
   routines,
   routineRuns,
   agentRuns,
-  agentRunSteps,
+  auditLog,
   agents,
   approvals,
   usageRecords,
@@ -320,8 +322,8 @@ export interface RoutineRunView {
   /** While it waits for a person: the approval it waits on, if any (readers only). */
   approvalId?: string | null;
   /**
-   * Ended as reported, but a call of its run was refused by policy (`tool.not_allowed`): what it was asked to do
-   * didn't all happen, so its agent never reads it as having run to the end.
+   * Ended as reported, but a call of its run was refused because text from outside started it (`OUTSIDE_REFUSAL`):
+   * what it was asked to do didn't all happen, so its agent never reads it as having run to the end.
    */
   refused?: true;
   /** A webhook routine's run: how many calls it carried (readers only; who manages it reads them, `routineRunCalls`). */
@@ -650,7 +652,7 @@ interface RunDetails {
   /** The pending approval each waiting agent run waits on. */
   approvals: Map<string, string>;
   names: Map<string, string>;
-  /** Agent runs with a call refused by policy. */
+  /** Agent runs with a call refused because text from outside started them (`OUTSIDE_REFUSAL`). */
   refused: Set<string>;
 }
 
@@ -718,15 +720,18 @@ async function runDetails(db: Database, orgId: string, runs: RunRow[]): Promise<
         .from(messages)
         .where(and(eq(messages.orgId, orgId), inArray(messages.id, messageIds))),
     ),
+    // The audit's row of each refused call (`audit_log_run_action_idx`), not the run's steps: those hold whole results.
     lookup(ids, () =>
       db
-        .selectDistinct({ runId: agentRunSteps.runId })
-        .from(agentRunSteps)
+        .selectDistinct({ runId: auditLog.runId })
+        .from(auditLog)
         .where(
           and(
-            inArray(agentRunSteps.runId, ids),
-            eq(agentRunSteps.kind, "tool_result"),
-            sql`${agentRunSteps.data}->'data'->>'refusal' = 'policy'`,
+            eq(auditLog.orgId, orgId),
+            inArray(auditLog.runId, ids),
+            eq(auditLog.action, TOOL_CALL),
+            eq(auditLog.outcome, "refused"),
+            sql`${auditLog.details}->>'refusal' = ${OUTSIDE_REFUSAL}`,
           ),
         ),
     ),
@@ -759,7 +764,7 @@ async function runDetails(db: Database, orgId: string, runs: RunRow[]): Promise<
     links: new Map(linkRows.map((m) => [m.id, { channelId: m.channelId, threadId: m.threadId }])),
     approvals: pending,
     names: new Map(nameRows.map((u) => [u.id, u.name])),
-    refused: new Set(refusedRows.map((r) => r.runId)),
+    refused: new Set(refusedRows.flatMap((r) => r.runId ?? [])),
   };
 }
 
