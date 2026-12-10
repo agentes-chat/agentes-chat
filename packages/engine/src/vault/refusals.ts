@@ -82,6 +82,12 @@ export function vaultPlaceName(place: VaultPlace): string {
   return label ? `${place.name} · ${JSON.stringify(label)}` : place.name;
 }
 
+/**
+ * The longest code an approval may lend its approver's personal key to: the card shows it whole, with room for the
+ * line that says what approving lends (`APPROVAL_DETAIL_CHARS`).
+ */
+export const VAULT_APPROVED_CODE_MAX = 1500;
+
 /** The way on when a login or a key is missing: the card itself, in the same turn (`request_secret`), never steps. */
 export const ASK_CARD =
   "Need a login or a key that isn't here: call request_secret now, in this turn. Its card asks for it, or offers the one the person keeps in the Vault to share with you in one press.";
@@ -104,13 +110,19 @@ export const refuse = {
         : `${named(item)} is in the Vault but not shared with you. Someone who manages it adds you in ${appPlace("vault")}: tell the person. request_secret isn't yours to use in this run, so don't call it.`,
     ),
   /**
-   * A key shared with this agent, personal to someone who isn't behind this run. Said only of a key its owner shared
-   * with this agent: they chose to let it work with it.
+   * A key personal to someone who isn't behind this run, who picked this agent for it. `byCard`: the call came
+   * through a card, so another call brings one its owner may approve (`VAULT_APPROVED_CODE_MAX`).
    */
-  personalOf: (item: VaultItemNaming, owner: string) =>
+  personalOf: (item: VaultItemNaming, owner: string, byCard: boolean) =>
     new VaultRefusal(
       "not_shared",
-      `${named(item)} is ${owner}'s personal key: it works only in runs ${owner} starts, or in a command ${owner} approves on its card. Ask ${owner} to make it a team key shared with you, or to write to you here. It is already shared with you, so don't ask anyone to share it.`,
+      `${named(item)} is ${owner}'s personal key: it works only in runs ${owner} starts${byCard ? `, or in a command of at most ${VAULT_APPROVED_CODE_MAX} characters that ${owner} approves on its card` : ""}. Ask ${owner} to make it a team key shared with you, or to write to you here. It is already shared with you, so don't ask anyone to share it.`,
+    ),
+  /** The asker's own key, in a right hand's run away from their DM (ADR 0137). */
+  ownAway: (item: VaultItemNaming, owner: string) =>
+    new VaultRefusal(
+      "not_shared",
+      `${named(item)} is ${owner}'s personal key. Here you answer where others read along, so a person's own keys stay out: tell ${owner} to ask you in your direct messages, where it works. Don't suggest making it a team key.`,
     ),
   keyNotFound: (name: string, mayAsk: boolean) =>
     new VaultRefusal(

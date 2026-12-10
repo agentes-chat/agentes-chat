@@ -710,7 +710,7 @@ test("run_code refuses keys it can't give: unknown, reserved, someone else's, an
 test("a personal key goes with a command its owner approved on the card, for that call alone", async () => {
   const v = await vaultSetup();
   await f.db.update(schema.agents).set({ approvalsLevel: "always" }).where(eq(schema.agents.id, f.agent.id));
-  // Ana's personal key, in a run Bruno asked for: refused with the real reason, and no card it can't open.
+  // Ana's personal key (shared with all agents, the default), in a run Bruno asked for: as if it didn't exist.
   const bruno = await v.runFor(v.bruno.id);
   const input = {
     language: "bash",
@@ -720,11 +720,14 @@ test("a personal key goes with a command its owner approved on the card, for tha
   };
   const asked = await f.tools?.invoke(bruno, { toolUseId: `tu_${crypto.randomUUID()}`, name: "run_code", input });
   if (asked?.type !== "approval") throw new Error(`expected an approval, got ${asked?.type}`);
+  // The card says approving may lend the approver's own key, and shows the code whole.
+  expect(asked.approval.detail).toContain("Approving puts your own personal Vault key");
+  expect(asked.approval.detail).toContain(input.code);
   const approve = (decidedByUserId: string) =>
     f.tools?.executeApproved(bruno, { ...asked.approval, status: "approved", decidedByUserId, executedAt: null });
   const byBruno = await approve(v.bruno.id);
   expect(byBruno?.isError).toBe(true);
-  expect(byBruno?.content).toContain("personal key");
+  expect(byBruno?.content).toContain("No key named ACME_API_KEY");
   expect(v.computer.opened).toEqual([]);
   // Ana approves that same call: her key goes with it, and its use is on record as hers.
   await f.db.update(schema.approvals).set({ executedAt: null }).where(eq(schema.approvals.id, asked.approval.id));
@@ -1648,7 +1651,7 @@ test("a local MCP server's Vault key goes sealed to that server and variable, fo
     withheld: [
       {
         name: "acme",
-        why: expect.stringContaining("is ana's personal key"),
+        why: expect.stringContaining("No key named ACME_API_KEY"),
         reason: "vault",
         keys: ["ACME_API_KEY"],
       },

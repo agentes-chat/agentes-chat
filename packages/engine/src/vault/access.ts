@@ -107,6 +107,8 @@ export interface VaultRunPerson {
   routineId: string | null;
   /** `request_secret` is this run's to use: a refusal never points the agent at a card its run can't open. */
   mayAsk: boolean;
+  /** Who asked, when only a right hand answering them away from their DM made the run nobody's (ADR 0137). */
+  awayFrom?: string;
 }
 
 /**
@@ -124,7 +126,7 @@ export async function vaultPersonOfRun(db: Executor, run: VaultRun): Promise<Vau
   if (!candidate) return nobody;
   // One right hand answers everyone, and others read its reply in a channel: a person's own things and the team
   // items of their audience only in their own DM with it (ADR 0137).
-  if (await rightHandAwayRun(db, run)) return nobody;
+  if (await rightHandAwayRun(db, run)) return authority.personId ? { ...nobody, awayFrom: authority.personId } : nobody;
   const membership = await getMembership(db, candidate, run.orgId);
   if (!membership) return nobody;
   return {

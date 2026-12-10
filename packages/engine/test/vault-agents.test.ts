@@ -484,12 +484,13 @@ describe("someone else's personal key", () => {
       access: access(agentIds === "all" ? { allAgents: true } : { agentIds }),
     });
 
-  test("the real reason when its owner shared it with this agent; hidden otherwise; no card a run can't open", async () => {
+  test("the real reason when its owner picked this agent for it; hidden otherwise; no card a run can't open", async () => {
     v = await vaultSetup();
-    await personalKey(v.bruno.id, "ANALYTICS_TOKEN", "all");
+    await personalKey(v.bruno.id, "ANALYTICS_TOKEN", [v.dev.id]);
+    await personalKey(v.bruno.id, "DEFAULT_TOKEN", "all");
     await personalKey(v.bruno.id, "PRIVATE_TOKEN", [v.infra.id]);
-    const refused = (run: Awaited<ReturnType<typeof runAskedBy>>, name: string) =>
-      releaseVaultKeys(v.deps, run, [name]).then(
+    const refused = (run: Awaited<ReturnType<typeof runAskedBy>>, name: string, byCard = false) =>
+      releaseVaultKeys(v.deps, run, [name], { byCard }).then(
         () => {
           throw new Error(`${name} was released`);
         },
@@ -500,7 +501,11 @@ describe("someone else's personal key", () => {
     expect(personal).toMatchObject({ code: "not_shared" });
     expect(personal.message).toContain("bruno's personal key");
     expect(personal.message).not.toContain("request_secret");
-    // Not shared with this agent: it stays as if it didn't exist.
+    // A card only where the call came through one: a rule's call or an MCP server's never brings one.
+    expect(personal.message).not.toContain("on its card");
+    expect((await refused(dora, "ANALYTICS_TOKEN", true)).message).toContain("bruno approves on its card");
+    // Shared through the all-agents default, or not with this agent: it stays as if it didn't exist.
+    expect(await refused(dora, "DEFAULT_TOKEN")).toMatchObject({ code: "not_found" });
     expect(await refused(dora, "PRIVATE_TOKEN")).toMatchObject({ code: "not_found" });
     // A run nobody is behind gets the same reason.
     expect((await refused(await unattendedRun(v, v.dev.id), "ANALYTICS_TOKEN")).message).toContain("personal key");
@@ -525,17 +530,17 @@ describe("someone else's personal key", () => {
       { name: "ANALYTICS_TOKEN", value: "analytics_token_value_123456", itemId: key.id, approvedBy: v.bruno.id },
     ]);
     // Without an approval, or approved by someone else (an admin included), it stays his.
-    expect(await release(["ANALYTICS_TOKEN"], null)).toMatchObject({ code: "not_shared" });
-    expect(await release(["ANALYTICS_TOKEN"], v.dora.id)).toMatchObject({ code: "not_shared" });
-    expect(await release(["ANALYTICS_TOKEN"], v.carla.id)).toMatchObject({ code: "not_shared" });
+    expect(await release(["ANALYTICS_TOKEN"], null)).toMatchObject({ code: "not_found" });
+    expect(await release(["ANALYTICS_TOKEN"], v.dora.id)).toMatchObject({ code: "not_found" });
+    expect(await release(["ANALYTICS_TOKEN"], v.carla.id)).toMatchObject({ code: "not_found" });
     // Only his own keys, and only those he shared with this agent.
-    expect(await release(["ANALYTICS_TOKEN", "CARLA_TOKEN"], v.bruno.id)).toMatchObject({ code: "not_shared" });
+    expect(await release(["ANALYTICS_TOKEN", "CARLA_TOKEN"], v.bruno.id)).toMatchObject({ code: "not_found" });
     expect(await release(["PRIVATE_TOKEN"], v.bruno.id)).toMatchObject({ code: "not_found" });
     // Someone who left the workspace releases nothing.
     await v.f.db
       .delete(schema.organizationMembers)
       .where(and(eq(schema.organizationMembers.orgId, v.f.org.id), eq(schema.organizationMembers.userId, v.bruno.id)));
-    expect(await release(["ANALYTICS_TOKEN"], v.bruno.id)).toMatchObject({ code: "not_shared" });
+    expect(await release(["ANALYTICS_TOKEN"], v.bruno.id)).toMatchObject({ code: "not_found" });
   });
 
   test("a key the run may use goes as before, with no approver recorded; the owner's release is on record", async () => {

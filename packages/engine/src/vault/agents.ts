@@ -1,8 +1,8 @@
 /**
  * The Vault for agents (ADR 0144): what a run may list, type, give to a command and change. Every call reads who is
  * behind the run (`vaultPersonOfRun`) and checks each item (`runAccess`); a refusal is a `VaultRefusal` with English
- * words for the model, never a hint that an item hidden from the run exists (but one: a key its owner shared with this
- * agent, `refuse.personalOf`), and never an item's title or anything else written on it (`named`: its kind, id, a
+ * words for the model, never a hint that an item hidden from the run exists (but one: a key its owner picked this agent
+ * for, `refuse.personalOf`), and never an item's title or anything else written on it (`named`: its kind, id, a
  * login's site, a key's variable name; ADR 0117).
  *
  * Values leave here only through `releaseVaultLogin` and `releaseVaultKeys`, to the tool that seals them for the
@@ -430,14 +430,16 @@ export interface VaultReleasedKey {
  * is recorded by the caller once the command started (`recordVaultUse`, action `key`).
  *
  * `approvedBy`: the person whose approval of this very call runs it. When the run can't use a key by that name, that
- * person's own personal key shared with this agent goes with this one call: they saw the command and its keys on the
- * card. Nobody else's approval releases anyone's personal key.
+ * person's own personal key shared with this agent goes with this one call: the card showed them the command whole,
+ * its keys, and that approving lends their own. Nobody else's approval releases anyone's personal key. `byCard`: this
+ * call came through a card, so calling again brings another (unset for a rule's call, a never-asking agent's, an MCP
+ * server's): only then does a refusal point at one.
  */
 export async function releaseVaultKeys(
   deps: VaultDeps,
   run: VaultRun,
   names: string[],
-  { approvedBy = null }: { approvedBy?: string | null } = {},
+  { approvedBy = null, byCard = false }: { approvedBy?: string | null; byCard?: boolean } = {},
 ): Promise<VaultReleasedKey[]> {
   const wanted = [...new Set(names.map((n) => (typeof n === "string" ? n.trim() : "")))];
   if (wanted.length === 0) return [];
@@ -478,14 +480,19 @@ export async function releaseVaultKeys(
         throw refuse.missing(gone, kind ? sourceNameOf(deps.sources, kind) : "its password manager");
       }
       if (known[0]) throw refuse.noValue(known[0], person.mayAsk);
-      // Someone else's personal key that its owner shared with this agent: the real reason, not "none here".
+      const columns = (key: ItemRow) => effectiveColumns(key, connectionOf(state, key));
+      // The asker's own key, held back only because a right hand answers them away from their DM (ADR 0137).
+      const own = person.awayFrom
+        ? keys.find((key) => key.ownerUserId === person.awayFrom && sharedWithAgent(columns(key), run.agentId))
+        : undefined;
+      if (own?.ownerUserId) throw refuse.ownAway(own, await userNameOf(deps.db, own.ownerUserId));
+      // Someone else's personal key whose owner picked this agent for it (not the all-agents default): the real
+      // reason, not "none here". One shared through the default stays as if it didn't exist.
       const personal = keys.find(
-        (key) =>
-          key.ownerUserId &&
-          key.ownerUserId !== person.personId &&
-          sharedWithAgent(effectiveColumns(key, connectionOf(state, key)), run.agentId),
+        (key) => key.ownerUserId && key.ownerUserId !== person.personId && columns(key).agentIds.includes(run.agentId),
       );
-      if (personal?.ownerUserId) throw refuse.personalOf(personal, await userNameOf(deps.db, personal.ownerUserId));
+      if (personal?.ownerUserId)
+        throw refuse.personalOf(personal, await userNameOf(deps.db, personal.ownerUserId), byCard);
       throw refuse.keyNotFound(name, person.mayAsk);
     }
     const connection = connectionOf(state, item);
