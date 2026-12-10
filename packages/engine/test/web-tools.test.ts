@@ -176,10 +176,41 @@ describe("web_fetch", () => {
     expect((await w.run("web_fetch", { url, find: "mensal preço" })).content).toContain("Preço do plano Pro");
     expect((await w.run("web_fetch", { url, find: "Preço", offset: at + 1 })).content).toContain("Nothing in the text");
 
-    // A word on every line: a few passages, then where the next matches start.
+    // A word on every line: a few passages that don't overlap, then where the next matches start.
     const many = (await w.run("web_fetch", { url, find: "ipsum" })).content;
-    expect(many.match(/\[offset \d+\]/g)?.length).toBe(6);
-    expect(many).toMatch(/\[more matches from offset \d+: call again with the same find and offset \d+\]$/);
+    const offsets = [...many.matchAll(/\[offset (\d+)\]/g)].map((m) => Number(m[1]));
+    expect(offsets).toHaveLength(6);
+    // A passage spans a match and its 300 characters after: the next one starts past that.
+    for (let i = 1; i < offsets.length; i++) expect(offsets[i] ?? 0).toBeGreaterThan((offsets[i - 1] ?? 0) + 300);
+    const moreAt = Number(
+      many.match(/\[more matches from offset (\d+): call again with the same find and offset \1\]$/)?.[1],
+    );
+    expect(moreAt).toBeGreaterThan((offsets.at(-1) ?? 0) + 300);
+
+    // Every call after the first reads the same download.
+    expect(w.asked).toEqual([url]);
+  });
+
+  test("find: whole words, any accents, and the rare words win over the common ones", async () => {
+    const common = "The site of the company for the people. ".repeat(600);
+    const page = `Our process and our provider approach. ${common}Pro plan costs 49 per month. ${common}`;
+    const w = web({ "https://site.example.com/p": () => new Response(page) });
+    const url = "https://site.example.com/p";
+
+    const price = (await w.run("web_fetch", { url, find: "price of the pro plan" })).content;
+    expect(price).toContain("where most of them meet, best first");
+    expect(price.match(/\[offset \d+\]/g)).toHaveLength(1);
+    expect(price).toContain("Pro plan costs 49 per month.");
+
+    // "pro" alone is the one word, never inside "process" or "provider".
+    const pro = (await w.run("web_fetch", { url, find: "pro" })).content;
+    expect(pro.match(/\[offset \d+\]/g)).toHaveLength(1);
+    expect(pro).toContain("Pro plan costs 49");
+    expect(pro).not.toContain("Our process");
+
+    const accents = web({ "https://site.example.com/a": () => new Response(`${"x ".repeat(500)}Preço: 49 por mês.`) });
+    const plain = (await accents.run("web_fetch", { url: "https://site.example.com/a", find: "preco mes" })).content;
+    expect(plain).toContain("Preço: 49 por mês.");
   });
 
   test("a block says so and names the other ways", async () => {
