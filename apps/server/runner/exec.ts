@@ -301,7 +301,8 @@ export function runCommand(opts: ExecOptions): Promise<ExecReply> {
 
     const stop = () => {
       killTree(child, "SIGTERM");
-      timers.push(setTimeout(() => killTree(child, "SIGKILL"), KILL_GRACE_MS));
+      // Not in `timers`: the shell may exit before a child that ignores SIGTERM, and finish() must not spare it.
+      setTimeout(() => killTree(child, "SIGKILL"), KILL_GRACE_MS).unref?.();
     };
 
     const finish = (code: number | null, signal: NodeJS.Signals | null, spawnError?: Error) => {

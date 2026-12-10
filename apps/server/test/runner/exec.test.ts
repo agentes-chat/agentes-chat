@@ -140,6 +140,24 @@ test.skipIf(!posix)(
 );
 
 test.skipIf(!posix)(
+  "exec timeout: a child that ignores SIGTERM is still killed after the grace",
+  async () => {
+    const ws = tempDir();
+    dirs.push(ws);
+    const marker = path.join(ws, "survived");
+    const result = await runCommand({
+      command: `(trap '' TERM; sleep 5; touch survived) & sleep 8`,
+      cwd: ws,
+      timeoutSeconds: 1,
+    });
+    expect(result.exitCode).toBe(124);
+    await new Promise((r) => setTimeout(r, 5500));
+    expect(existsSync(marker)).toBe(false);
+  },
+  15_000,
+);
+
+test.skipIf(!posix)(
   "exec cancel: exit 130 with canceled.killed",
   async () => {
     const ws = tempDir();
