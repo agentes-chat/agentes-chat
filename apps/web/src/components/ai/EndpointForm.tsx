@@ -169,7 +169,7 @@ export function EndpointForm({
             })}
           </ul>
         </Body>
-        <Foot>
+        <Foot className="ai-endpoint__foot">
           <Button
             variant="primary"
             loading={closing}
@@ -361,7 +361,7 @@ export function EndpointForm({
         </Body>
       </Locked>
       {(onCancel || ready || saving) && (
-        <Foot note={saving ? t("endpoint.testing") : undefined}>
+        <Foot className="ai-endpoint__foot" note={saving ? t("endpoint.testing") : undefined}>
           {onCancel && (
             <Button onClick={onCancel} disabled={saving}>
               {t("common.cancel")}

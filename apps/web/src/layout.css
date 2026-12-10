@@ -13622,7 +13622,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
     max-width: calc(100% - 32px);
   }
   /* The panel's one main button under its form (the endpoint's "Concluir") as wide as the panel, as a card's is. */
-  .ai-panel .ac-form__actions > .ac-btn--primary:only-child {
+  .ai-panel .ai-endpoint__foot > :only-child {
     flex: 1;
   }
   /* Its icon stays on the first line, as an `.ac-iconline` lead does, and one line still makes a 32px button. */
