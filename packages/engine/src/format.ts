@@ -118,6 +118,9 @@ export function trimEdges(text: string, strip: (c: string) => boolean, edges: "b
 export const cutTextEnd = (text: string, max: number) =>
   text.slice(Math.max(0, text.length - max)).replace(/^[\uDC00-\uDFFF]/, "");
 
+/** `text` matched literally inside a `RegExp`. */
+export const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 /** The strings of an untrusted value: its string items when it is an array, else none. */
 export const stringsOf = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];

@@ -150,6 +150,38 @@ describe("web_fetch", () => {
     expect((await w.run("web_fetch", { url: "https://127.0.0.1/" })).isError).toBe(true);
   });
 
+  test("a long page says where it was cut; offset reads on and find returns the passages that match", async () => {
+    const filler = "lorem ipsum ".repeat(2_500);
+    const page = `${filler}Preço do plano Pro: 49 por mês.${filler}fim`;
+    const w = web({ "https://site.example.com/long": () => new Response(page) });
+    const url = "https://site.example.com/long";
+    const first = (await w.run("web_fetch", { url })).content;
+    expect(first).toContain(`[page continues: ${page.length - 20_000} characters more; call again with offset 20000`);
+    expect(first).not.toContain("Preço");
+
+    const next = (await w.run("web_fetch", { url, offset: 20_000 })).content;
+    expect(next).toContain(`(characters 20000 to 40000 of ${page.length})`);
+    expect(next).toContain("call again with offset 40000");
+    const last = (await w.run("web_fetch", { url, offset: page.length - 100 })).content;
+    expect(last).toContain(`(characters ${page.length - 100} to ${page.length} of ${page.length})`);
+    expect(last.endsWith("fim")).toBe(true);
+    expect((await w.run("web_fetch", { url, offset: page.length })).content).toContain("past its end");
+
+    // The phrase first, compact passages with their offsets; any of the words when the phrase isn't there.
+    const at = page.indexOf("Preço");
+    const found = (await w.run("web_fetch", { url, find: "plano  pro" })).content;
+    expect(found).toContain(`[offset ${at + "Preço do ".length - 300}] …`);
+    expect(found).toContain("Preço do plano Pro: 49 por mês.");
+    expect(found.length).toBeLessThan(1_000);
+    expect((await w.run("web_fetch", { url, find: "mensal preço" })).content).toContain("Preço do plano Pro");
+    expect((await w.run("web_fetch", { url, find: "Preço", offset: at + 1 })).content).toContain("Nothing in the text");
+
+    // A word on every line: a few passages, then where the next matches start.
+    const many = (await w.run("web_fetch", { url, find: "ipsum" })).content;
+    expect(many.match(/\[offset \d+\]/g)?.length).toBe(6);
+    expect(many).toMatch(/\[more matches from offset \d+: call again with the same find and offset \d+\]$/);
+  });
+
   test("a block says so and names the other ways", async () => {
     const w = web({ "https://shop.example.com/": () => new Response("Forbidden", { status: 403 }) });
     const out = await w.run("web_fetch", { url: "https://shop.example.com/" });

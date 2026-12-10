@@ -2,7 +2,7 @@ import { decodeEntities, htmlToText } from "@agenteschat/adapters";
 import { bytesToBase64, type ToolImage } from "@agenteschat/providers";
 import { type ArtifactActor, type ArtifactDeps, createFileArtifact } from "./artifacts";
 import { MODEL_IMAGE_BYTES } from "./avatars";
-import { cutText } from "./format";
+import { cutText, escapeRegExp } from "./format";
 import { pictureSize } from "./image-size";
 import { rasterPicture, SVG_TYPE, sanitizeSvg } from "./live/svg";
 import { fetchWebPicture } from "./live/web-pictures";
@@ -105,6 +105,9 @@ export interface WebToolDeps {
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_PAGE_CHARS = 20_000;
+/** `find`: characters kept on each side of a match, and passages one call returns. */
+const FIND_CONTEXT = 300;
+const FIND_PASSAGES = 6;
 const MAX_REDIRECTS = 5;
 const USER_AGENT = "Mozilla/5.0 (compatible; agentes.chat; +https://agentes.chat)";
 
@@ -195,6 +198,66 @@ function resultSnippet(block: string): string | null {
   const gt = block.indexOf(">", at + SNIPPET_CLASS.length);
   const close = gt < 0 ? -1 : block.indexOf("</a>", gt + 1);
   return close < 0 ? null : block.slice(gt + 1, close);
+}
+
+/**
+ * What `web_fetch` shows of a page's text: `MAX_PAGE_CHARS` from `offset`, or with `find` the passages around its
+ * words. Offsets count characters of the same text, so a cut's or a passage's offset reads on from there. A cut always
+ * says what is left: a model that isn't told the page goes on takes the part for the whole.
+ */
+function pageExcerpt(text: string, offset: number, find: string): string {
+  const total = text.length;
+  if (offset >= total) return `(the text has ${total} characters: offset ${offset} is past its end)`;
+  if (find) return findPassages(text, offset, find);
+  const start = /[\uDC00-\uDFFF]/.test(text.charAt(offset)) ? offset + 1 : offset;
+  const shown = cutText(text.slice(start), MAX_PAGE_CHARS);
+  const end = start + shown.length;
+  const from = start > 0 ? `(characters ${start} to ${end} of ${total})\n` : "";
+  const rest =
+    end < total
+      ? `\n\n[page continues: ${total - end} characters more; call again with offset ${end} to read on, or with find: <words> for the passages that mention them]`
+      : "";
+  return `${from}${shown}${rest}`;
+}
+
+/** The exact phrase's matches from `offset`, else any word's, as up to `FIND_PASSAGES` passages with their offsets. */
+function findPassages(text: string, offset: number, find: string): string {
+  const words = find.split(/\s+/).map(escapeRegExp);
+  const matches = (pattern: RegExp) => {
+    pattern.lastIndex = offset;
+    const passages: { start: number; end: number }[] = [];
+    for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
+      // A match the last passage already shows adds nothing; passages never grow past one match's width, so a word
+      // on every line still returns a few short passages.
+      const shownTo = passages.at(-1)?.end ?? offset;
+      if (m.index + m[0].length <= shownTo) continue;
+      if (passages.length === FIND_PASSAGES) return { passages, moreAt: m.index };
+      passages.push({
+        start: Math.max(shownTo, m.index - FIND_CONTEXT),
+        end: Math.min(text.length, m.index + m[0].length + FIND_CONTEXT),
+      });
+    }
+    return { passages, moreAt: null };
+  };
+  let found = matches(new RegExp(words.join("\\s+"), "gi"));
+  if (found.passages.length === 0 && words.length > 1) found = matches(new RegExp(words.join("|"), "gi"));
+  const where = `${text.length} characters${offset > 0 ? `, from offset ${offset}` : ""}`;
+  if (found.passages.length === 0) {
+    return `Nothing in the text (${where}) matches those words. Try other words, or read it with offset.`;
+  }
+  const passages = found.passages.map(({ start, end }) => {
+    const body = text
+      .slice(start, end)
+      .replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    return `[offset ${start}] ${start > 0 ? "…" : ""}${body}${end < text.length ? "…" : ""}`;
+  });
+  const more =
+    found.moreAt === null
+      ? ""
+      : `\n\n[more matches from offset ${found.moreAt}: call again with the same find and offset ${found.moreAt}]`;
+  return `Passages that match (${where}):\n\n${passages.join("\n\n")}${more}`;
 }
 
 type Found = { results: SearchResult[] } | { page: string; url: string | null };
@@ -348,10 +411,25 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
     scope: "",
     external: true,
     description:
-      "Read a public web page or file by its address (GET only): its text. When a site blocks you or shows a captcha, try another source, a search, or your browser.",
+      "Read a public web page or file by its address (GET only): its text, up to 20,000 characters a call. A longer page ends saying how much is left: read on with `offset`, or pass `find` to get only the passages that mention some words, with their offsets (cheaper than reading it all). When a site blocks you or shows a captcha, try another source, a search, or your browser.",
     inputSchema: {
       type: "object",
-      properties: { url: { type: "string", minLength: 1, maxLength: 2048, description: "Full address (https://…)." } },
+      properties: {
+        url: { type: "string", minLength: 1, maxLength: 2048, description: "Full address (https://…)." },
+        offset: {
+          type: "integer",
+          minimum: 0,
+          description:
+            "Character of the page's text to start from (default 0), as a previous call's cut or passage named.",
+        },
+        find: {
+          type: "string",
+          minLength: 1,
+          maxLength: 200,
+          description:
+            "Words to look for: returns the passages that mention them (the exact phrase first, else any word), from `offset` on, instead of the page from the top.",
+        },
+      },
       required: ["url"],
       additionalProperties: false,
     },
@@ -364,13 +442,18 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
       const page = await getPage(asked, ctx);
       await record(ctx, "fetch");
       if (!page.ok) return { content: page.text, isError: true, data: { url: asked } };
-      return { content: page.text, data: { url: page.url, status: page.status, urls: [asked, page.url] } };
+      const offset = typeof input.offset === "number" && input.offset > 0 ? Math.floor(input.offset) : 0;
+      const find = typeof input.find === "string" ? input.find.trim() : "";
+      return {
+        content: `Page: ${page.url}\n${pageExcerpt(page.text, offset, find)}`,
+        data: { url: page.url, status: page.status, urls: [asked, page.url] },
+      };
     },
   };
 
   /**
-   * One GET through the public-URL guard on every hop, at most `MAX_BYTES`, as text. A redirect's target needs no
-   * outbound check: the site chose it, and its `Page:` line makes it seen for the rest of the run.
+   * One GET through the public-URL guard on every hop, at most `MAX_BYTES`, as its whole text. A redirect's target
+   * needs no outbound check: the site chose it, and its `Page:` line makes it seen for the rest of the run.
    */
   async function getPage(
     raw: string,
@@ -420,7 +503,7 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
         ok: true,
         status: res.status,
         url: at.toString(),
-        text: `Page: ${at.toString()}\n${cutText(text.trim() || "(the page is empty)", MAX_PAGE_CHARS)}`,
+        text: text.trim() || "(the page is empty)",
       };
     }
   }
