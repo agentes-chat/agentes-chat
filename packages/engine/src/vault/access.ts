@@ -21,6 +21,7 @@ import { ValidationError } from "../errors";
 import { can, getMembership } from "../organizations";
 import { routineCreatorOf } from "../requester";
 import { rightHandAwayRun } from "../right-hand";
+import { toolPolicy } from "../tools/run-policy";
 import { VAULT_LIMITS, type VaultAccess, type VaultRun, type VaultScope } from "./service";
 
 const { agents, orgRoles, organizationMembers } = schema;
@@ -104,6 +105,8 @@ export interface VaultRunPerson {
   manages: boolean;
   /** The routine behind the run, if a routine is (its own run, or one its report or work woke). */
   routineId: string | null;
+  /** `request_secret` is this run's to use: a refusal never points the agent at a card its run can't open. */
+  mayAsk: boolean;
 }
 
 /**
@@ -116,7 +119,8 @@ export async function vaultPersonOfRun(db: Executor, run: VaultRun): Promise<Vau
   const routineId = authority.kind === "person" ? null : (authority.brief?.routineId ?? null);
   const webhook = fedByWebhook(authority);
   const candidate = authority.personId ?? (webhook ? null : routineCreatorOf(authority));
-  const nobody = { personId: null, roleIds: [], manages: false, routineId };
+  const mayAsk = toolPolicy(authority, { name: "request_secret", scope: "" }).action !== "refuse";
+  const nobody = { personId: null, roleIds: [], manages: false, routineId, mayAsk };
   if (!candidate) return nobody;
   // One right hand answers everyone, and others read its reply in a channel: a person's own things and the team
   // items of their audience only in their own DM with it (ADR 0137).
@@ -128,6 +132,7 @@ export async function vaultPersonOfRun(db: Executor, run: VaultRun): Promise<Vau
     roleIds: membership.roleIds,
     manages: can(membership, "manage_credentials"),
     routineId,
+    mayAsk,
   };
 }
 

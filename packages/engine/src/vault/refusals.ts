@@ -86,14 +86,38 @@ export function vaultPlaceName(place: VaultPlace): string {
 export const ASK_CARD =
   "Need a login or a key that isn't here: call request_secret now, in this turn. Its card asks for it, or offers the one the person keeps in the Vault to share with you in one press.";
 
+/** The way on for a run that can't open that card (`request_secret` is held back in it): a person adds it. */
+export const ASK_PERSON = `request_secret isn't yours to use in this run, so don't call it: tell the person which login or key is needed and that someone adds it in ${appPlace("vault")}.`;
+
+/** `ASK_CARD` when the run may open the card, else `ASK_PERSON`. */
+export const askLine = (mayAsk: boolean) => (mayAsk ? ASK_CARD : ASK_PERSON);
+
 const NOT_FOUND = `No Vault item like that is shared with you. Look with vault_list. ${ASK_CARD}`;
 
 export const refuse = {
   notFound: (message = NOT_FOUND) => new VaultRefusal("not_found", message),
-  notShared: (item: VaultItemNaming) =>
+  notShared: (item: VaultItemNaming, mayAsk: boolean) =>
     new VaultRefusal(
       "not_shared",
-      `${named(item)} is in the Vault but not shared with you. Call request_secret for it now: when the person manages it, its card shares it with you in one press. Otherwise someone who manages it adds you in ${appPlace("vault")}.`,
+      mayAsk
+        ? `${named(item)} is in the Vault but not shared with you. Call request_secret for it now: when the person manages it, its card shares it with you in one press. Otherwise someone who manages it adds you in ${appPlace("vault")}.`
+        : `${named(item)} is in the Vault but not shared with you. Someone who manages it adds you in ${appPlace("vault")}: tell the person. request_secret isn't yours to use in this run, so don't call it.`,
+    ),
+  /**
+   * A key shared with this agent, personal to someone who isn't behind this run. Said only of a key its owner shared
+   * with this agent: they chose to let it work with it.
+   */
+  personalOf: (item: VaultItemNaming, owner: string) =>
+    new VaultRefusal(
+      "not_shared",
+      `${named(item)} is ${owner}'s personal key: it works only in runs ${owner} starts, or in a command ${owner} approves on its card. Ask ${owner} to make it a team key shared with you, or to write to you here. It is already shared with you, so don't ask anyone to share it.`,
+    ),
+  keyNotFound: (name: string, mayAsk: boolean) =>
+    new VaultRefusal(
+      "not_found",
+      mayAsk
+        ? `No key named ${name} is shared with you in the Vault. Call request_secret now: its card asks for it, or offers the one they keep there to share in one press.`
+        : `No key named ${name} is shared with you in the Vault for this run. ${ASK_PERSON}`,
     ),
   wrongSite: (label: string, host: string) =>
     new VaultRefusal("wrong_site", `This login is for ${label}. The page is on ${host}, so it isn't typed there.`),
@@ -104,8 +128,13 @@ export const refuse = {
       "missing",
       `${named(item)} is gone from ${source} since the last sync. Ask the person to put it back, or use another one.`,
     ),
-  noValue: (item: VaultItemNaming) =>
-    new VaultRefusal("no_value", `${named(item)} has nothing saved to use. Call request_secret for it now.`),
+  noValue: (item: VaultItemNaming, mayAsk: boolean) =>
+    new VaultRefusal(
+      "no_value",
+      mayAsk
+        ? `${named(item)} has nothing saved to use. Call request_secret for it now.`
+        : `${named(item)} has nothing saved to use. ${ASK_PERSON}`,
+    ),
   sourceError: (source: string, reason: string) =>
     new VaultRefusal("source_error", `Couldn't read it from ${source}: ${reason}`),
   sourceWrite: (place: VaultPlace, reason: string) =>

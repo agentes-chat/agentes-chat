@@ -5,6 +5,7 @@
 - Amended 2026-11-16: §2, a run a routine's work or report woke uses the keys listed for that routine
 - Addendum, 2026-11-10: §9, logins agents save in a connected password manager (sources may write)
 - Addendum, 2026-11-11: §11, keys from a .env file, and moving an item between Personal and Team
+- Addendum, 2026-12-10: a key's owner approves one command with it; refusals say the real reason
 - Amended 2026-12-08: §6, the card asks at once, takes a username, and shares what the person already keeps; §7, the
   Vault is a line of Settings of its own
 - Date: 2026-11-03
@@ -483,3 +484,12 @@ The addendum above also emptied the agent's own MCP servers in a webhook's run: 
 - **The exception.** Keys for the agent's own MCP servers (`ownMcpFields`, the addendum of 2026-12-02 on local servers) were released for the routine's creator in any run a routine feeds, a webhook's included, while that creator was a member who may manage routines. They go sealed to the server, never to the model or a command, and only as the routine lends them, as before. Everything else in the Vault stays nobody's in such a run. Since 2026-12-09 a run a webhook's calls feed loads none of the owner's servers (ADR 0252, addendum of 2026-12-09), so this exception no longer reaches it: a routine's other runs keep it.
 - **The outside-app rule stays.** A run an integration app's message starts on its own (ADR 0252) loads none of them. A routine's run is never such a run, whatever fired it.
 - **Said in the run.** A turn that loads fewer of these servers than the agent has gets a line in its prompt naming each and why (`ownMcpMissingNote`), and the run's trail keeps them as a `context` step (`ownMcpMissing`).
+
+## Addendum (2026-12-10): a key's owner approves one command with it; refusals say the real reason
+
+A personal key works only in runs its owner is behind. A run nobody is behind (a webhook's, an agent's own message) or that someone else started refused it with "No key named X is shared with you… call request_secret now", even when its owner had shared it with that agent, and even in a run where `request_secret` is held back. The agent then sent the owner to share a key that was already shared.
+
+- **The owner's approval releases it for that call.** When a person approves a call on its card (`runApproved`, `ToolContext.approvedBy`), and the run may not use a key that call names, that person's own personal key by that name, shared with the agent, goes with that one command (`releaseVaultKeys`). Only the approver's keys, only while they are an active member, only that call: the next command asks again. The card's title names the keys, so the owner sees what they approve. Its use is recorded for them (`vault_uses.on_behalf_of_user_id`, the audit line's `releasedBy: "owner_approval"`). A call a saved rule or an agent that never asks let through releases nothing of anyone's.
+- **The real reason.** A personal key of someone other than the person behind the run, that its owner shared with this agent, is named with its owner: it works in their runs or in a command they approve, and they may make it a team key. Its owner chose to let this agent use it, so saying it exists tells the agent nothing it should not know. A key not shared with the agent stays as if it did not exist.
+- **No card a run can't open.** A run whose policy holds `request_secret` back (a routine's run, one a routine feeds) is never told to call it: a refusal says which key is needed and that someone adds it in the Vault (`VaultRunPerson.mayAsk`, read from `toolPolicy`).
+- **Keys stay with their command.** A Vault key is opened by the runner into that one command's environment, never into the runner's own, a file or a background task, as before. A secret a person typed into a `request_secret` card for an environment variable is a different thing (ADR 0027): it is kept on the agent's computer and set in every command of that agent, whether or not the card also saved a copy to the Vault.

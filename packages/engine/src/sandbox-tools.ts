@@ -883,7 +883,7 @@ export function createSandboxToolSource(
       throw new Error(vaultUpdateText(status ?? { name: "computer" }, "use Vault keys"));
     }
     const run = { orgId: ctx.orgId, agentId: ctx.agentId, runId: ctx.runId };
-    const released = await releaseVaultKeys(vault, run, names);
+    const released = await releaseVaultKeys(vault, run, names, { approvedBy: ctx.approvedBy ?? null });
     // The computer opens a value as who it takes the agent for: the right hand's seat there (ADR 0175).
     const scope = await machineScope(hub, ctx, computer.machineId);
     const key = await requestVaultKey(hub, computer.machineId, scope, "use Vault keys", ctx.signal);
@@ -905,8 +905,10 @@ export function createSandboxToolSource(
       /** Each key's use, recorded once the computer took the command with them. */
       used: () =>
         Promise.all(
-          [...new Set(released.map((k) => k.itemId))].map((itemId) =>
-            recordVaultUse(vault, run, itemId, { action: "key" }).catch(() => undefined),
+          [...new Map(released.map((k) => [k.itemId, k.approvedBy])).entries()].map(([itemId, approvedBy]) =>
+            recordVaultUse(vault, run, itemId, { action: "key", ...(approvedBy ? { approvedBy } : {}) }).catch(
+              () => undefined,
+            ),
           ),
         ),
     };
