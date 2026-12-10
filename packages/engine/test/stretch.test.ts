@@ -365,7 +365,7 @@ test("follow-up wakes in a row all run, and the last one still acts for Ana 30 l
         ? { chunks: ["Ainda rodando, volto já."] }
         : {
             chunks: [],
-            toolUses: [{ name: FOLLOW_UP_TOOL, input: { minutes: 1, note: "Check CI run 42.", about: "ver o CI" } }],
+            toolUses: [{ name: FOLLOW_UP_TOOL, input: { minutes: 5, note: "Check CI run 42.", about: "ver o CI" } }],
           },
   });
   await ask(f, "@dev acompanha o CI até terminar");

@@ -599,6 +599,7 @@ async function doExec(
     onOutput: req.stream === true ? scope.output : undefined,
     ...(env ? { env } : {}),
     ...(redact ? { redact: redact.redact, redactHold: redact.hold } : {}),
+    ...(sealed ? { endGroup: true } : {}),
   });
   const output = `${result.stderr}\n${result.stdout}`;
   // A script may go on after a refused screenshot and end well: that refusal still asks.

@@ -376,8 +376,6 @@
     "threadWith": "{{name}} ile ileti dizisi",
     "closedThreadWith": "{{name}} ile kapalı ileti dizisi",
     "missionWith": "{{name}} ile misyon",
-    "startedIn": "#{{channel}} kanalında başladı",
-    "startedWith": "{{name}} ile sohbette başladı",
     "replies_one": "{{count}} yanıt",
     "replies_other": "{{count}} yanıt",
     "repliesWord_one": "yanıt",
@@ -836,7 +834,6 @@
     "teamSectionPersonal": "Ajanlarınız",
     "managerQuiet": "Devam eden bir şey yok",
     "state": {
-      "waitsYou": "sizi bekliyor",
       "noAi": "Bağlı yapay zeka yok",
       "connect": "Bağla",
       "archived": "Arşivlendi",
@@ -1158,10 +1155,10 @@
   "me": {
     "title": "Siz",
     "role": {
-      "owner": "sahip",
-      "member": "üye",
-      "ownerPersonal": "kişisel çalışma alanınız",
-      "memberPersonal": "sizinle paylaşılan kişisel bir çalışma alanı"
+      "owner": "Sahip",
+      "member": "Üye",
+      "ownerPersonal": "Kişisel çalışma alanınız",
+      "memberPersonal": "Sizinle paylaşılan kişisel bir çalışma alanı"
     },
     "appearance": "Görünüm",
     "notifications": "Bildirimler",
@@ -2449,7 +2446,6 @@
     "another": "Başka bir yapay zeka",
     "question": "{{name}} nasıl düşünecek?",
     "questionAny": "Ajanlar nasıl düşünecek?",
-    "questionLead": "Bunu daha sonra profilden değiştirebilirsiniz.",
     "planRow": "Yapay zeka planım",
     "planRowSub": "Ajanın bilgisayarında oturum açar, anahtar gerekmez",
     "keyRow": "Bir anahtar",
