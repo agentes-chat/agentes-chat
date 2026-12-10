@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import type { RateLimiter } from "@agenteschat/adapters";
 import { type Database, type Executor, eq, rowsOf, schema, sql } from "@agenteschat/db";
-import { sha256 } from "./crypto";
+import { safeEqual, sha256 } from "./crypto";
 import { type EmailLocale, type EmailTemplate, emailLocale, queueEmail } from "./email";
 import { ConflictError, ForbiddenError, TooManyError, ValidationError } from "./errors";
 import type { OutboxJob } from "./outbox";
@@ -99,8 +99,21 @@ export type ProofPurpose = `workspace:${string}` | `reset:${string}` | "account"
 /** Every purpose's rows start with `deletion-code:`, the first purpose's (`pruneDeletionCodes` clears them all). */
 const proofCodeId = (userId: string, purpose: ProofPurpose) => `deletion-code:${userId}:${purpose}`;
 /** `bound`: what else the code is for (the new address), so the same digits typed for anything else are wrong. */
+const proofCodeInput = (id: string, code: string, bound: string) =>
+  bound ? `${id}:${bound}:${code}` : `${id}:${code}`;
+/**
+ * A sign-in code stands in for a password, and its six digits would fall to a fast hash in seconds: it is kept with a
+ * slow, salted one, so a copy of `verifications` can't be searched for it before it expires.
+ */
 const proofCodeHash = (id: string, code: string, bound: string) =>
-  sha256(bound ? `${id}:${bound}:${code}` : `${id}:${code}`);
+  Bun.password.hash(proofCodeInput(id, code, bound), { algorithm: "argon2id" });
+// ponytail: codes sent before the slow hash were kept as a 64-hex SHA-256; they expire within CODE_TTL_MS, so this
+// branch can go once that version has been out for 10 minutes.
+const LEGACY_HASH = /^[0-9a-f]{64}$/;
+const proofCodeMatches = (hash: string, id: string, code: string, bound: string) =>
+  LEGACY_HASH.test(hash)
+    ? safeEqual(hash, sha256(proofCodeInput(id, code, bound)))
+    : Bun.password.verify(proofCodeInput(id, code, bound), hash);
 /**
  * A sign-in code is asked for by whoever types the address, so its caps are its own and its wrong tries aren't counted
  * by the day: a stranger can't lock the account out of its only way in, nor use up the codes a signed-in person asks
@@ -203,7 +216,7 @@ export async function sendProofCode(
     await tx.insert(verifications).values({
       id: randomUUID(),
       identifier: id,
-      value: JSON.stringify({ hash: proofCodeHash(id, code, mail.bound ?? ""), tries: 0 } satisfies WaitingCode),
+      value: JSON.stringify({ hash: await proofCodeHash(id, code, mail.bound ?? ""), tries: 0 } satisfies WaitingCode),
       expiresAt: new Date(now.getTime() + CODE_TTL_MS),
       createdAt: now,
       updatedAt: now,
@@ -246,11 +259,11 @@ export async function spendProofCode(
     if (!signedOut(purpose) && (await triesSpent(tx, userId, now))) return "limit";
     const [row] = await tx.select().from(verifications).where(eq(verifications.identifier, id));
     const waiting = row ? waitingCode(row.value) : null;
-    const verdict = codeVerdict(
-      waiting && row ? { ...waiting, expiresAt: row.expiresAt } : null,
-      proofCodeHash(id, code, bound),
-      now,
-    );
+    // An empty typed hash never matches, so this refuses what is gone, spent or expired, else says "miss" before
+    // the slow comparison runs: a refused code costs no hashing.
+    const checked = codeVerdict(waiting && row ? { ...waiting, expiresAt: row.expiresAt } : null, "", now);
+    const verdict =
+      checked === "miss" && waiting && (await proofCodeMatches(waiting.hash, id, code, bound)) ? "right" : checked;
     if (verdict === "right") {
       await tx.delete(verifications).where(eq(verifications.identifier, id));
       return null;
