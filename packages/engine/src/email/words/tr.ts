@@ -690,26 +690,66 @@ export const words: EmailWords = {
       why: (surface) => `Bu e-postayı ${surface} agentes.chat hesabına bağlı olduğu için aldın.`,
       picture: "Asistanın, artık telefonunda değil",
     },
-    pinReset: {
-      subject: (surface) => `${surface} PIN'ini seç`,
-      preheader: "Sohbet uygulamandan işlemleri onaylayan PIN'i seç.",
-      headline: (surface) => `${surface} PIN'ini seç`,
-      body: (surface) =>
-        `${surface} üzerinden işlemleri onaylamak için kullandığın PIN'i seçmek üzere bir bağlantı istendi. Sen istediysen, bu düğmenin açtığı sayfada seç.`,
-      button: "PIN'imi seç",
-      small: "Bağlantı bir saat boyunca bir kez çalışır. Sen değilsen bu e-postayı yok say. Hiçbir şey değişmez.",
+    request: {
+      subject: (surface) => `Biri ${surface} ile agentes.chat hesabını bağlamak istedi`,
+      preheader: "Uygulamada yalnızca az önce sen istediysen onayla.",
+      headline: (surface) => `${surface} hesabına bağlansın mı?`,
+      body: (surface, display) => [{ b: display }, ` (${surface}) senin adına asistanınla konuşmak istedi.`],
+      onlyYou: (surface) =>
+        `Yalnızca bu sensen ve şu anda ${surface} açıksa onayla. Oradaki sohbette iki rakam görünür. Bağlamak için bu rakamları uygulamaya yaz.`,
+      button: "Onaylamak için uygulamayı aç",
+      small:
+        "İstek 10 dakika geçerlidir ve tek deneme hakkı vardır. Sen değilsen bu e-postayı yok say. Hiçbir şey bağlanmaz.",
+      why: (surface) => `Bu e-postayı, biri ${surface} üzerinden agentes.chat hesabını bağlamak istediği için aldın.`,
+    },
+    shared: {
+      subject: (surface) => `${surface} başka bir hesaba daha bağlandı`,
+      preheader: "Senin bağlantın eskisi gibi çalışıyor. Sen değilsen kendi bağlantını kaldır.",
+      headline: (surface) => `${surface} başka bir hesaba daha bağlandı`,
+      body: (surface, display) => [
+        { b: display },
+        ` (${surface}) asistanınla konuşuyor ve az önce başka bir agentes.chat hesabına da bağlandı. Oradan yazan kişi hangi hesapla konuşacağını seçer.`,
+      ],
+      notYou: "Sen değil misin? Kendi bağlantını kaldır. Oradan gelen mesajlar hesabına hemen ulaşmaz olur.",
+      button: "Bağlantımı kaldır",
+      small: "Sensen yapman gereken bir şey yok. Bağlantın eskisi gibi çalışıyor.",
       why: (surface) => `Bu e-postayı ${surface} agentes.chat hesabına bağlı olduğu için aldın.`,
     },
-    pinLocked: {
-      subject: (surface) => `${surface} PIN'in kilitlendi`,
-      preheader: "Üst üste üç yanlış PIN. Sohbet uygulamandan onaylama şimdilik duraklatıldı.",
-      headline: (surface) => `${surface} PIN'in kilitlendi`,
-      body: (surface, time) =>
-        `Biri ${surface} üzerinden bir işlemi onaylamak için üst üste üç kez yanlış PIN girdi. ${surface} üzerinden onaylama ${time} boyunca duraklatıldı.`,
-      lockedFor: ["15 dakika", "1 saat", "24 saat"],
-      small: (surface) =>
-        `Sen girdiysen daha sonra tekrar dene. Sen değilsen, kimse oradan onaylayamasın diye bildirim ayarlarından ${surface} bağlantısını kaldır.`,
-      button: "Bildirim ayarlarını aç",
+    code: {
+      preheader: "Hesabını oluşturmak için sohbete yaz. 10 dakika geçerli.",
+      body: (surface, display) => [
+        { b: display },
+        ` (${surface}) bu adresle bir agentes.chat hesabı oluşturmak istedi. Bu sensen kodu oradaki sohbete yaz.`,
+      ],
+      onlyYou: "Sen değil misin? Bu kodu kimseye verme. Kodu yazan kişi senin adresinle bir hesap alır.",
+      small: "10 dakika geçerli. Sen değilsen bu e-postayı yok say. Hiçbir hesap oluşturulmaz.",
+      why: (surface) =>
+        `Bu e-postayı, biri ${surface} üzerinden agentes.chat hesabı oluşturmak için bu adresi yazdığı için aldın.`,
+    },
+    codeAccount: {
+      preheader: "Hesabını bağlamak için sohbete yaz. 10 dakika geçerli.",
+      body: (surface, display) => [
+        { b: display },
+        ` (${surface}) senin adına asistanınla konuşmak istedi. Bu sensen kodu oradaki sohbete yaz. Çalışma alanın oluşturulur ve sohbet ona bağlanır.`,
+      ],
+      onlyYou: "Sen değil misin? Bu kodu kimseye verme. Kodu yazan kişi senin adına asistanınla konuşur.",
+      small: "10 dakika geçerli. Sen değilsen bu e-postayı yok say. Hiçbir şey bağlanmaz.",
+      why: (surface) => `Bu e-postayı, biri ${surface} üzerinden agentes.chat hesabını bağlamak istediği için aldın.`,
+    },
+    unavailable: {
+      subject: (surface) => `Asistanın henüz ${surface} üzerinden seninle konuşamıyor`,
+      preheader: "Hiçbir şey bağlanmadı. Çalışma alanının bir yöneticisi bunu değiştirebilir.",
+      headline: (surface) => `${surface} bağlanmadı`,
+      body: (surface, display) => [
+        { b: display },
+        ` (${surface}) senin adına asistanınla konuşmak istedi. Çalışma alanlarında asistan sana açık değil, bu yüzden hiçbir şey bağlanmadı.`,
+      ],
+      askAdmin:
+        "Kullanmak için çalışma alanının bir yöneticisinden asistanın seninle konuşmasına izin vermesini iste. Sonra sohbetten yeniden iste.",
+      button: "agentes.chat'i aç",
+      small: "Sen değilsen bu e-postayı yok say.",
+      why: (surface) => `Bu e-postayı, biri ${surface} üzerinden agentes.chat hesabını bağlamak istediği için aldın.`,
+      picture: "Asistanın, henüz telefonunda değil",
     },
   },
   supportReply: {

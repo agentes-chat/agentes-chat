@@ -414,7 +414,7 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
       if (spriteNear(clear, ox, oy, p.k, pad)) continue;
       drawSprite({ buf, w, h }, ox, oy, p.k, p.ghost ? ghostBody : body, WHITE, p.blink < 0, skip);
     }
-    o.after?.({ buf, w, h, t, tones });
+    o.after?.({ buf, w, h, t, tones, still: reduced });
     ctx?.putImageData(img, 0, 0);
   }
 
@@ -449,6 +449,9 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
   if (typeof ResizeObserver !== "undefined") {
     const ro = new ResizeObserver(() => {
       resize();
+      // A new size has cleared the canvas, and this frame paints before the loop's next one: drawn here, never shown
+      // blank in between (a window resized, a screenshot of the full page).
+      if (sky.dirty) sky.step(0);
       wake();
     });
     ro.observe(host);

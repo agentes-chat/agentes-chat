@@ -17,6 +17,7 @@ import {
   useApi,
   useContinuedRun,
   useWaiting,
+  type WorkView,
 } from "@agenteschat/client";
 import {
   actionCardOf,
@@ -55,6 +56,7 @@ import { modelStandInText } from "@agenteschat/client/lib/plan-usage";
 import { messageProposalCards } from "@agenteschat/client/lib/proposals";
 import { reachHandoffs, reachOf } from "@agenteschat/client/lib/reach";
 import { replyOf } from "@agenteschat/client/lib/reply";
+import { routineRunsOf } from "@agenteschat/client/lib/routine-run-line";
 import {
   isReminderMessage,
   leadingMention,
@@ -62,6 +64,7 @@ import {
   reminderWords,
   routineReplyOf,
 } from "@agenteschat/client/lib/routines";
+import { viewRefsOf } from "@agenteschat/client/lib/surface-view";
 import { teamChecksOf } from "@agenteschat/client/lib/team-checks";
 import { replyChipsOf } from "@agenteschat/client/lib/team-plan";
 import { teamWeekCardOf } from "@agenteschat/client/lib/team-week";
@@ -153,8 +156,9 @@ import { ClippedMessage, OpenedMessagesContext } from "./ClippedMessage";
 import { ConsultPairRow, useRunConsults } from "./ConsultGroup";
 import { ApprovalInline, QuestionCard, ThreadLink, ThreadReplyingLink } from "./cards";
 import { FeedbackOfferRow } from "./FeedbackOffer";
-import { HandedTaskChips, IssueWorkCard } from "./issue-work";
+import { HandedTaskChips, IssueWorkCard, ViewChips } from "./issue-work";
 import { keepOpen, keptOpen } from "./kept-sizes";
+import { LinkPreviews } from "./LinkPreviews";
 import { LocationCard } from "./LocationCard";
 import { cacheContinued } from "./live";
 import {
@@ -201,7 +205,9 @@ import { useRowEnv } from "./row-env";
 import { useCachedReactions, useRowReactionToggle } from "./row-reactions";
 import { rowMentionsMe, rowTalkOf, rowWideOf, rowWordsOf } from "./row-text";
 import { SecretCard } from "./SecretCard";
+import { SelectingWords } from "./SelectingWords";
 import { ModelStandInLine, SpeedFallbackLine, SpilledLine, StopPill } from "./StoppedLine";
+import { useSelectingThis } from "./selecting";
 import { useStopMovedOn, useStoppedRun } from "./stopped-runs";
 import { RowLanes, SwipeSlide, SwipeTime } from "./swipe-time";
 import { TalkAskLines } from "./TalkAsks";
@@ -209,7 +215,7 @@ import { TeamChecks } from "./TeamChecks";
 import { SavedTools, TurnTools } from "./ToolCalls";
 import { ThreadBubbleVeil, ThreadRootMark, useLandingEntrance } from "./thread-open";
 import { keptTurn, stepLimitOf, stoppedOf, turnOpener } from "./turn";
-import { HandedWorkLines, MessageWorkLine } from "./WorkLine";
+import { HandedWorkLines, MessageWorkLine, RoutineRunLines } from "./WorkLine";
 
 /** A run's message asks whether a take over still holds its browser only this recently (older: events only). */
 const TRAIL_RECENT_MS = 12 * 60 * 60_000;
@@ -276,6 +282,9 @@ interface RowProps {
   readOnly?: boolean;
   /** On its thread's own screen: a long message between agents is read whole there. */
   inThread?: boolean;
+  /** The works its run handed over whose cards it draws, and its run's questions drawn elsewhere (`placeConsults`). */
+  works?: readonly WorkView[] | undefined;
+  elsewhere?: string | undefined;
 }
 
 function RowBody({
@@ -296,6 +305,8 @@ function RowBody({
   run: runAt = "solo",
   above,
   aboveThread = false,
+  works,
+  elsewhere,
 }: RowProps) {
   // The app's words, language and clock, read once for every row (`RowEnv`).
   const { t, language, when } = useRowEnv();
@@ -371,6 +382,8 @@ function RowBody({
   const names = useRowNamesComputers();
   const look = useRowLook();
   const { body: rowBody } = rowWordsOf(m, t, language, names);
+  // "Select text": its words open to select, in place (`SelectingWords`).
+  const selecting = useSelectingThis(m.id);
   // A reminder opens with its head wherever its words stand in a column (`RoutineHead`), which says whom it is for:
   // its words lose the mentions they open with. Compact's one line keeps its tag and its words whole.
   const reminding = reminder ? reminderOf(meta) : null;
@@ -401,8 +414,9 @@ function RowBody({
     consulted,
     reached,
   );
-  // Work it handed over that reports here: its line under this reply says what the talk line would.
-  const paired = consults.filter((c) => !m.handedWorks?.some((w) => w.handedBy?.consultationId === c.id));
+  // Each question is one card here: not in this one when its work's card or the answer far below has it.
+  const left = elsewhere?.split(" ");
+  const paired = left ? consults.filter((c) => !left.includes(c.id)) : consults;
   // The agents it asked first: the talk line before the reply (its face and name again under it).
   const pairRow = isAgent && m.author.id && paired.length > 0;
   const grouped = groupedIn && !pairRow;
@@ -708,14 +722,18 @@ function RowBody({
         <ThreadBubbleVeil corners={MY_BUBBLE_CORNERS} />
         {quote ? <QuotePlate reply={quote} onJump={onQuote} {...(solidInk ? { ink: solidInk } : {})} /> : null}
         <ClippedMessage id={m.id} behind={[(bubbled && look.fill) || c.bubble]} ink={solidInk}>
-          <MessageText
-            body={body}
-            selectable={false}
-            accent={accent}
-            channelRefs={channelRefsOf(m.meta)}
-            everyone={m.meta?.mentionsEveryone === true}
-            {...(solidInk ? { ink: solidInk } : {})}
-          />
+          {selecting ? (
+            <SelectingWords id={m.id} body={body} ink={solidInk} />
+          ) : (
+            <MessageText
+              body={body}
+              selectable={false}
+              accent={accent}
+              channelRefs={channelRefsOf(m.meta)}
+              everyone={m.meta?.mentionsEveryone === true}
+              {...(solidInk ? { ink: solidInk } : {})}
+            />
+          )}
         </ClippedMessage>
       </View>
     ) : player ? (
@@ -766,6 +784,7 @@ function RowBody({
               ) : null}
               {lead}
               {body ? player : null}
+              {body && !m.local ? <LinkPreviews body={body} messageId={m.id} align="end" /> : null}
               {body && media ? (
                 <View style={styles.meFiles}>
                   <ChatMedia media={media} align="end" liveId={m.id} />
@@ -962,11 +981,11 @@ function RowBody({
     <ClippedMessage
       id={m.id}
       behind={behindWords}
-      lead={talk ? saying(talk.lead) : undefined}
+      lead={talk && !selecting ? saying(talk.lead) : undefined}
       // In a bubble, where its words end keeps the bubble no taller than them (`useBubbleCap`).
       onEnd={bubbled ? bubbleCap.onEnd : undefined}
     >
-      {saying(body)}
+      {selecting ? <SelectingWords id={m.id} body={body} /> : saying(body)}
     </ClippedMessage>
   ) : null;
   // The bubble holds its words, the tags of its name line and, at its end, the time; a row with none keeps its line. A
@@ -1167,6 +1186,7 @@ function RowBody({
                   </View>
                 ) : null}
                 {media ? <ChatMedia media={media} liveId={m.id} /> : null}
+                {body && words && !m.local ? <LinkPreviews body={body} messageId={m.id} /> : null}
                 {voiceOf(meta) && !voiced ? <VoiceMessage message={m} /> : null}
                 {isAgent && meta?.speedFallback === true ? <SpeedFallbackLine message={m} /> : null}
                 {isAgent && standIn ? <ModelStandInLine message={m} text={standIn} /> : null}
@@ -1188,12 +1208,14 @@ function RowBody({
                 ) : null}
                 {isAgent && m.actions?.length ? <Receipts message={m} onTap={onTap} onLongPress={press} /> : null}
                 {isAgent && handedTasksOf(meta).length > 0 ? <HandedTaskChips message={m} /> : null}
+                {isAgent && viewRefsOf(meta).length > 0 ? <ViewChips message={m} /> : null}
                 {isAgent && teamChecksOf(meta).length > 0 ? <TeamChecks message={m} /> : null}
                 {isAgent && reachOf(meta).length > 0 ? <ReachLines message={m} /> : null}
                 {m.author.type === "person" && m.mentionedAgentIds.length > 0 ? <TalkAskLines message={m} /> : null}
                 {isAgent && feedbackOfferOf(meta) ? <FeedbackOfferRow message={m} /> : null}
                 {isAgent && m.longWork ? <MessageWorkLine message={m} threaded={Boolean(thread)} /> : null}
-                {isAgent && !m.local && m.handedWorks?.length ? <HandedWorkLines message={m} /> : null}
+                {isAgent && !m.local && routineRunsOf(meta).length > 0 ? <RoutineRunLines message={m} /> : null}
+                {isAgent && !m.local && works?.length ? <HandedWorkLines message={m} works={works} /> : null}
                 {files.length > 0 ? <MessageFiles files={files} /> : null}
                 {localFiles.length > 0 ? <LocalFiles files={localFiles} sending={m.local === "pending"} /> : null}
                 {trails && m.author.id && trails.browser.length > 0 ? (

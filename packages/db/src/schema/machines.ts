@@ -40,6 +40,10 @@ export interface MachinePlanUsage {
   answered?: string;
   /** Stuck at its limit: when the server last asked its computer to read it again (`recheckStuckPlans`). */
   checkedAt?: string;
+  /** A ChatGPT plan's credits (`PlanCredits` in `@agenteschat/adapters`). */
+  credits?: { left: boolean; unlimited?: true; balance?: number; ended?: true };
+  /** Its sign-in's owner turned on going on into those credits (`credits_on`), stamped by the server, never the runner. */
+  creditsOn?: true;
 }
 
 /** `AccountSignOut` in the machine protocol, as `machine_accounts.signed_out` keeps it. */
@@ -359,6 +363,11 @@ export const machines = pgTable(
     /** A background task interrupted by the machine going away resumes by itself when it comes back (ADR 0029). */
     resumeTasks: boolean().notNull().default(true),
     /**
+     * Its own ChatGPT sign-in's agents go on into the plan's credits once its windows are full, which OpenAI's
+     * Automatic Reload may charge to its owner's card: off unless its pairer turns it on (ADR 0118, 2026-12-09).
+     */
+    ownCreditsOn: boolean().notNull().default(false),
+    /**
      * Agents that used this computer when it was removed (set by the removal,
      * which leaves them with no computer). Reconnecting the same computer
      * gives it back to those that still have none, then clears this.
@@ -583,6 +592,11 @@ export const machineAccounts = pgTable(
      * `owner`'s. Only the person who connected it changes it, for every login of that account.
      */
     serves: text().notNull().default("everyone"),
+    /**
+     * A ChatGPT plan's agents go on into its credits once its windows are full, which OpenAI's Automatic Reload may
+     * charge to its owner's card: off unless its owner turns it on, for every login of the account (ADR 0118, 2026-12-09).
+     */
+    creditsOn: boolean().notNull().default(false),
     /**
      * Its three permissions, each an audience of people besides its owner, who always holds them: `owner` (nobody
      * else), `admins` (administrators), `roles` or `people` (the ids below) or `everyone`. "Gerenciar" renames,
@@ -905,8 +919,9 @@ export const machineConnectLinks = pgTable(
 );
 
 /**
- * An agent asked to use a device its requester isn't allowed on (bring your own devices). The device's owner
- * answers: `once` (that run, until `expires_at`), `always` (the requester joins its rule) or `denied`.
+ * An agent asked to use a device its requester isn't allowed on (bring your own devices). The device's owner answers:
+ * `once` (the requester, until `expires_at`; asked in a code session, that session while it is open: ADR 0215 §18),
+ * `always` (the requester joins its rule) or `denied`.
  */
 export const deviceAccessRequests = pgTable(
   "device_access_requests",
@@ -925,14 +940,28 @@ export const deviceAccessRequests = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     agentId: uuid(),
     runId: uuid(),
+    /**
+     * Asked in a code session (ADR 0215 §18): its yes then holds for that session while it is open, whoever in it
+     * asked, for its agent to use the device there and its people to watch it. The row counts nowhere else (an
+     * `always` still makes the requester join the device's rule). A plain uuid, like `agent_id` and `run_id`, because
+     * schema/code.ts imports this file.
+     */
+    codeSessionId: uuid(),
     /** What the agent wants to do there, in its words. */
     reason: text().notNull().default(""),
-    /** `pending`, `once`, `always`, `denied` or `expired`. */
+    /**
+     * `pending`, `once`, `always`, `denied` or `expired`. A `once` with `code_session_id` holds for that session while
+     * it is open, whatever its `expires_at` (ADR 0215 §18).
+     */
     status: text().notNull().default("pending"),
     decidedByUserId: text().references(() => users.id, { onDelete: "set null" }),
     decidedAt: timestamp({ withTimezone: true }),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index().on(t.orgId, t.requesterUserId, t.status), index().on(t.orgId, t.machineId)],
+  (t) => [
+    index().on(t.orgId, t.requesterUserId, t.status),
+    index().on(t.orgId, t.machineId),
+    index().on(t.orgId, t.codeSessionId),
+  ],
 );

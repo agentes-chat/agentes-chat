@@ -608,7 +608,19 @@
     "summary": "Chat zusammenfassen",
     "summaryHint": "Was passiert ist, während du weg warst",
     "remind": "Später erinnern",
-    "remindHint": "Ein Agent erinnert dich hier"
+    "remindHint": "Ein Agent erinnert dich hier",
+    "allPhotos": "Alle Fotos",
+    "addPhotos_one": "{{count}} Foto hinzufügen",
+    "addPhotos_other": "{{count}} Fotos hinzufügen",
+    "photo": "Foto",
+    "noPhotos": "Kein Zugriff auf deine Fotos. Erlaube ihn in den Einstellungen des Handys.",
+    "photosEmpty": "Noch keine Fotos auf diesem Handy.",
+    "shutter": "Foto aufnehmen",
+    "cameraOptions": "Kameraoptionen",
+    "hideOptions": "Kameraoptionen ausblenden",
+    "flip": "Kamera wechseln",
+    "flashOn": "Blitz einschalten",
+    "flashOff": "Blitz ausschalten"
   },
   "remind": {
     "title": "Erinnere mich",
@@ -1119,7 +1131,7 @@
       "usage": "Kosten, Ausgaben, Plan, Tokens, Budget",
       "connectors": "Integrationen, MCP, Dienste",
       "skills": "Fähigkeiten",
-      "vault": "Passwörter, Schlüssel, Logins, Geheimnisse",
+      "vault": "Passwörter, Passwort, Schlüssel, Logins, Geheimnisse, vault, cofre, password, login, key, senha",
       "access": "Berechtigungen, Zugriff der Agenten",
       "apps": "KI-Apps, MCP",
       "computers": "Geräte, Rechner, Computer, Handy",
@@ -1906,8 +1918,6 @@
       "page": "Die Seite im Browser. Tippe, um zu klicken.",
       "graceF": "Wenn du gehst, wartet {{name}} 2 Min.",
       "graceM": "Wenn du gehst, wartet {{name}} 2 Min.",
-      "closedHelpF": "Anmeldungen bleiben fürs nächste Mal gespeichert.",
-      "closedHelpM": "Anmeldungen bleiben fürs nächste Mal gespeichert.",
       "stuckHelpF": "Erneut versuchen startet den Browser neu. Anmeldungen bleiben gespeichert.",
       "stuckHelpM": "Erneut versuchen startet den Browser neu. Anmeldungen bleiben gespeichert.",
       "key": {
@@ -1929,12 +1939,8 @@
         "no_computerM": "{{name}} hat keinen Computer.",
         "unavailableF": "Der Browser von {{name}} ist gerade nicht verfügbar.",
         "unavailableM": "Der Browser von {{name}} ist gerade nicht verfügbar.",
-        "endedF": "Der Browser von {{name}} wurde geschlossen.",
-        "endedM": "Der Browser von {{name}} wurde geschlossen.",
         "forbiddenF": "Du kannst diesen Browser nicht sehen.",
         "forbiddenM": "Du kannst diesen Browser nicht sehen.",
-        "closedF": "Der Browser von {{name}} ist geschlossen.",
-        "closedM": "Der Browser von {{name}} ist geschlossen.",
         "offlineCloudF": "Der Computer von {{name}} antwortet gerade nicht.",
         "offlineCloudM": "Der Computer von {{name}} antwortet gerade nicht.",
         "stuckF": "Der Browser von {{name}} ließ sich nicht öffnen.",
@@ -2236,10 +2242,6 @@
     "mcps": "MCP",
     "mcpsNone": "Hier erscheinen die MCP-Server, die du über ihre Adresse verbindest.",
     "addMcp": "MCP hinzufügen",
-    "waitLine_one": "{{count}} Tool braucht dich",
-    "waitLine_other": "{{count}} Tools brauchen dich",
-    "toolsWait_one": "{{count}} braucht dich",
-    "toolsWait_other": "{{count}} brauchen dich",
     "connectedState": "Verbunden",
     "connected": "Verbunden",
     "seeAll": "Alle anzeigen",
@@ -2324,11 +2326,13 @@
     },
     "review": {
       "stepAbout": "Was es kann",
-      "saving": "Wird gespeichert…",
       "saveFailed": "Die Tools von {{name}} ließen sich nicht speichern. Versuch es noch einmal.",
       "refreshing": "Wird gesucht…",
       "refreshFailed": "Die Tools ließen sich nicht erneut suchen. Versuch es noch einmal.",
-      "waiting": "Ein Admin muss die Tools dieses Servers prüfen, bevor Agenten sie nutzen."
+      "all": "Alle",
+      "newHelp": "Neue fragen nach Freigabe, bis du entscheidest.",
+      "instructionsOn": "An",
+      "instructionsOff": "Aus"
     }
   },
   "invite": {
@@ -2390,7 +2394,6 @@
     "save": "Speichern und anmelden",
     "done": "Passwort geändert.",
     "expired": "Dieser Link ist abgelaufen",
-    "expiredLead": "Passwort-Links gelten 1 Stunde.",
     "toSignIn": "Zur Anmeldung"
   },
   "entering": {
@@ -2935,11 +2938,6 @@
     },
     "pinned": "Oben angeheftet",
     "unpinned": "Gelöst",
-    "sizeHint": {
-      "s": "Eine halbe Zeile auf dem Handy, ein Viertel des Dashboards im Web.",
-      "m": "Die ganze Zeile auf dem Handy, das halbe Dashboard im Web.",
-      "l": "Die ganze Zeile, groß dargestellt. Das halbe Dashboard und doppelt so hoch im Web."
-    },
     "widget": {
       "caresFor": "{{name}} kümmert sich darum",
       "refreshing": "{{name}} aktualisiert es.",

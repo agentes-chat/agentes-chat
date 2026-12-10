@@ -1,7 +1,8 @@
 import { canTalk, planKeepsOut, writesDm } from "@agenteschat/client/lib/audience";
 import type { Wallpaper } from "@agenteschat/client/lib/wallpaper";
+import { actionTone } from "@agenteschat/ui/agent/engine";
 import { LinearGradient } from "expo-linear-gradient";
-import { type ComponentProps, type ComponentRef, type ReactNode, type RefObject, useCallback } from "react";
+import { type ComponentProps, type ComponentRef, type ReactNode, type RefObject, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { KeyboardStickyView, type useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
@@ -16,7 +17,9 @@ import Animated, {
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { Button, padPastFold, Text, useFoldRoom } from "@/ui";
 import { COMPOSER_FIELD, ComposerFloat, type ComposerFloatSlot, useFieldGlass } from "@/ui/Composer";
+import { EDGE_BLUR, EdgeBlur } from "@/ui/EdgeBlur";
 import { useColors } from "../../shared/hooks";
+import { agentLook } from "../../shared/logic";
 import { type useAwayAsk, WaitingHereBar } from "../asks";
 import { ChatPeek } from "../ChatPeek";
 import { DOCK_FADE, WallpaperUnder } from "../ChatWallpaper";
@@ -28,6 +31,8 @@ import { NoAiBanner } from "../NoAiBanner";
 import type { noAiBanner } from "../no-ai-banner";
 import { AgentPlanOwnerOnly } from "../PlanOwnerOnly";
 import { AgentLocked, AgentNoDm, UnavailableLines } from "../ReachLines";
+import { SelectingBar } from "../SelectingWords";
+import type { SelectingStore } from "../selecting";
 import { TeamStalledLine } from "../TeamStalledLine";
 import { withOpacity } from "../turn";
 import type { ListPlacement } from "./ChatList";
@@ -45,6 +50,12 @@ const COMPOSER_INPUT_ID = "chat-composer";
 const BOX_TOP = 6;
 /** The ground going up for something over the field, or back down under the field's last line. */
 const GROUND_MOVE = { duration: 180, easing: Easing.out(Easing.cubic) };
+/**
+ * iOS (`EDGE_BLUR`): the conversation's soft edge over the box (`EdgeBlur`), from `EDGE_LEAD` above where its ground
+ * starts down to where the ground is solid, so a message blurs on its way under the field instead of going sharp into
+ * its glass. Android keeps Material's plain fade.
+ */
+const EDGE_LEAD = 32;
 
 /** A style handed to an animated view (the capsule's and its neighbours' rest at the dock's sides). */
 type AnimatedViewStyle = ComponentProps<typeof Animated.View>["style"];
@@ -72,6 +83,8 @@ export function ChatDock({
   toEnd,
   floatRest,
   composerFloat,
+  selecting,
+  onQuoteText,
   composerRef,
   onComposerBoxLayout,
   bottomPad,
@@ -107,6 +120,7 @@ export function ChatDock({
   sendFromField,
   working,
   plusFromField,
+  plusAnchor,
   composerMedia,
   channelId,
   prefill,
@@ -163,6 +177,7 @@ export function ChatDock({
     ChatSend,
     | "sendFromField"
     | "plusFromField"
+    | "plusAnchor"
     | "composerMedia"
     | "captionBack"
     | "quoteInsert"
@@ -191,6 +206,10 @@ export function ChatDock({
     floatRest: AnimatedViewStyle;
     capsuleRest: AnimatedViewStyle;
     composerFloat: ComposerFloatSlot;
+    /** A message's words open to select ("Select text"): the bar that copies or quotes them, over the box. */
+    selecting: SelectingStore;
+    /** "Quote" on the selected passage: into the field as a quote (`useChatSend`'s `quoteText`). */
+    onQuoteText: (text: string, messageId: string) => void;
     composerRef: RefObject<ComponentRef<typeof View> | null>;
     onComposerBoxLayout: (e: LayoutChangeEvent) => void;
     bottomPad: number;
@@ -209,6 +228,8 @@ export function ChatDock({
   if (PERF_BENCH) markChatOpening("dock");
   const { t } = useTranslation();
   const room = useFoldRoom();
+  // With an agent, the send button in its color, as its requests' main button (`actionTone`); the ink elsewhere.
+  const sendTone = useMemo(() => (dmAgent ? actionTone(agentLook(dmAgent).color) : undefined), [dmAgent]);
   // The field's row as laid out, for the box's ground (`DockBox`); only while the box holds the field.
   const fieldRow = useSharedValue(0);
   const onFieldHeight = useCallback((height: number) => fieldRow.set(height), [fieldRow]);
@@ -242,6 +263,7 @@ export function ChatDock({
       {/* Its rest padding moves on the UI thread with the keyboard; the fold's room is added around it. */}
       <View pointerEvents="box-none" style={room && padPastFold(room, 0)}>
         <Animated.View style={[styles.float, floatRest]} pointerEvents="box-none">
+          <SelectingBar store={selecting} onQuote={onQuoteText} />
           <ComposerFloat slot={composerFloat} />
         </Animated.View>
       </View>
@@ -321,6 +343,8 @@ export function ChatDock({
               working={working}
               // GIFs and stickers in the "+", with the photos, and beside the mic in the empty field.
               onPlus={plusFromField}
+              plusAnchor={plusAnchor}
+              accent={sendTone}
               media={composerMedia}
               draftKey={threadId ? `${channelId}:${threadId}` : channelId}
               inputNativeID={COMPOSER_INPUT_ID}
@@ -437,8 +461,15 @@ export function DockBox({
   );
   const ground = useAnimatedStyle(() => ({ top: from.get() }));
   const fadeBand = useAnimatedStyle(() => ({ height: fade.get() }));
+  const edgeAt = useAnimatedStyle(() => ({ top: from.get() - EDGE_LEAD, height: EDGE_LEAD + fade.get() }));
   return (
     <View ref={ref} onLayout={onLayout} style={[styles.composer, { paddingBottom: bottomPad }, side]}>
+      {/* Under the ground: the blur that grows toward the foot; the ground's own fade is its wash. */}
+      {EDGE_BLUR ? (
+        <Animated.View pointerEvents="none" style={[styles.edge, edgeAt]}>
+          <EdgeBlur edge="bottom" color={c.bg} hold={0} wash={false} style={StyleSheet.absoluteFill} />
+        </Animated.View>
+      ) : null}
       {wall ? (
         <WallpaperUnder
           wallpaper={wall.wallpaper}
@@ -466,6 +497,7 @@ export function DockBox({
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
+  edge: { position: "absolute", left: 0, right: 0 },
   composer: { paddingHorizontal: DOCK_SIDE, paddingTop: BOX_TOP },
   readOnly: { textAlign: "center", paddingHorizontal: 16, paddingVertical: 12 },
   composerDock: { position: "absolute", left: 0, right: 0, bottom: 0 },

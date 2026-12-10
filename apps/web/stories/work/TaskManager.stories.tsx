@@ -2,7 +2,7 @@ import type { EndedTask, ManagedTask, TaskManagerView, TaskSteps } from "@agente
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
-import { dialogOpen, openMenu, openMenuInView, press } from "../plays";
+import { dialogOpen, openMenu, openMenuOnHover, press } from "../plays";
 
 const meta = {
   title: "Web/Work/Task manager",
@@ -82,7 +82,7 @@ const busy = (): TaskManagerView => ({
       status: "waiting_approval",
       label: "Review PR #231",
       requester: { userId: "u-joao", name: "João" },
-      now: using("github_merge_pull_request", "PR #231", "github", "GitHub"),
+      now: using("github_merge_pull_request", "PR #231", "GitHub", "github"),
       startedAt: ago(18),
       createdAt: ago(18),
     }),
@@ -186,7 +186,7 @@ export const TaskMenu: StoryObj = {
   ...screen(`${path}?agent=${ADA_ID}`, {
     state: { taskManager: busy() },
     play: async () => {
-      await openMenuInView("More actions: Fix the cancel link");
+      await openMenuOnHover("More actions: Fix the cancel link", ".tm-row");
     },
   }),
   parameters: menus,

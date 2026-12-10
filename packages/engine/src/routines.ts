@@ -2262,6 +2262,19 @@ export async function queueRoutineRun(
 
 /** "Rodar agora". */
 export async function runRoutineNow(deps: RoutineDeps, actorId: string, orgId: string, id: string) {
+  return (await startRoutineNow(deps, actorId, orgId, id)).view;
+}
+
+/**
+ * "Run now", with the run it queued (`runId`, null only if that moment's run was already there): an agent that
+ * starts it from a conversation puts that run on its reply, whose card follows it there (`meta.routineRuns`).
+ */
+export async function startRoutineNow(
+  deps: RoutineDeps,
+  actorId: string,
+  orgId: string,
+  id: string,
+): Promise<{ view: RoutineView; runId: string | null }> {
   const routine = await loadRoutine(deps.db, orgId, id);
   await requireRoutineManager(deps.db, actorId, orgId, routine.agentId);
   // A person is waiting on this one: told now, where a scheduled slot just passes.
@@ -2286,10 +2299,10 @@ export async function runRoutineNow(deps: RoutineDeps, actorId: string, orgId: s
       { orgId, routineId: routine.id, routineRunId: r.id },
       { status: "superseded", code: "superseded" },
     );
-  await queueRoutineRun(deps, routine, new Date(), "manual");
+  const run = await queueRoutineRun(deps, routine, new Date(), "manual");
   await publishRoutineRuns(deps.pubsub, orgId, routine.id);
   const [view] = await views(deps.db, [routine], actorId, deps.hooks);
-  return view as RoutineView;
+  return { view: view as RoutineView, runId: run?.id ?? null };
 }
 
 /** A routine's run history (the last 100), as the person may see it: outcomes only where they don't read it. */

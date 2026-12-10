@@ -608,7 +608,19 @@
     "summary": "Sohbeti özetle",
     "summaryHint": "Siz yokken olanlar",
     "remind": "Daha sonra hatırlat",
-    "remindHint": "Bir ajan size burada hatırlatır"
+    "remindHint": "Bir ajan size burada hatırlatır",
+    "allPhotos": "Tüm fotoğraflar",
+    "addPhotos_one": "{{count}} fotoğraf ekle",
+    "addPhotos_other": "{{count}} fotoğraf ekle",
+    "photo": "Fotoğraf",
+    "noPhotos": "Fotoğraflarınıza erişim yok. Telefonun Ayarlar bölümünden izin verin.",
+    "photosEmpty": "Bu telefonda henüz fotoğraf yok.",
+    "shutter": "Fotoğraf çek",
+    "cameraOptions": "Kamera seçenekleri",
+    "hideOptions": "Kamera seçeneklerini gizle",
+    "flip": "Kamerayı değiştir",
+    "flashOn": "Flaşı aç",
+    "flashOff": "Flaşı kapat"
   },
   "remind": {
     "title": "Hatırlat",
@@ -1119,7 +1131,7 @@
       "usage": "maliyet, harcama, plan, token, bütçe",
       "connectors": "entegrasyonlar, MCP, hizmetler",
       "skills": "beceriler",
-      "vault": "şifreler, anahtarlar, girişler, sırlar",
+      "vault": "şifreler, parola, anahtarlar, girişler, sırlar, vault, cofre, password, login, key, senha",
       "access": "izinler, ajan erişimi",
       "apps": "yapay zekâ uygulamaları, MCP",
       "computers": "cihazlar, makineler, bilgisayar, telefon",
@@ -1906,8 +1918,6 @@
       "page": "Tarayıcının sayfası. Tıklamak için dokunun.",
       "graceF": "Ayrılırsanız {{name}} 2 dk bekler.",
       "graceM": "Ayrılırsanız {{name}} 2 dk bekler.",
-      "closedHelpF": "Girişler bir dahaki sefer için kayıtlı kalır.",
-      "closedHelpM": "Girişler bir dahaki sefer için kayıtlı kalır.",
       "stuckHelpF": "Tekrar dene, tarayıcıyı yeniden başlatır. Girişler kayıtlı kalır.",
       "stuckHelpM": "Tekrar dene, tarayıcıyı yeniden başlatır. Girişler kayıtlı kalır.",
       "key": {
@@ -1929,12 +1939,8 @@
         "no_computerM": "{{name}} ajanının bilgisayarı yok.",
         "unavailableF": "{{name}} ajanının tarayıcısı şu an kullanılamıyor.",
         "unavailableM": "{{name}} ajanının tarayıcısı şu an kullanılamıyor.",
-        "endedF": "{{name}} ajanının tarayıcısı kapandı.",
-        "endedM": "{{name}} ajanının tarayıcısı kapandı.",
         "forbiddenF": "Bu tarayıcıyı göremezsiniz.",
         "forbiddenM": "Bu tarayıcıyı göremezsiniz.",
-        "closedF": "{{name}} ajanının tarayıcısı kapalı.",
-        "closedM": "{{name}} ajanının tarayıcısı kapalı.",
         "offlineCloudF": "{{name}} ajanının bilgisayarı şu an yanıt vermiyor.",
         "offlineCloudM": "{{name}} ajanının bilgisayarı şu an yanıt vermiyor.",
         "stuckF": "{{name}} ajanının tarayıcısı açılamadı.",
@@ -2236,10 +2242,6 @@
     "mcps": "MCP'ler",
     "mcpsNone": "Adresiyle bağladığınız MCP sunucuları burada görünür.",
     "addMcp": "MCP ekle",
-    "waitLine_one": "{{count}} araç sizi bekliyor",
-    "waitLine_other": "{{count}} araç sizi bekliyor",
-    "toolsWait_one": "{{count}} tanesi sizi bekliyor",
-    "toolsWait_other": "{{count}} tanesi sizi bekliyor",
     "connectedState": "Bağlı",
     "connected": "Bağlı",
     "seeAll": "Tümünü gör",
@@ -2296,9 +2298,9 @@
       "open": "Bağlantıyı aç",
       "category": "Kategori",
       "tools": "Araçlar",
-      "toolsAsk_one": "{{count}} onay istiyor",
-      "toolsAsk_other": "{{count}} onay istiyor",
-      "toolsAskNone": "hiçbiri onay istemiyor",
+      "toolsAsk_one": "{{count}} onay gerektiriyor",
+      "toolsAsk_other": "{{count}} onay gerektiriyor",
+      "toolsAskNone": "hiçbiri onay gerektirmiyor",
       "toolsLater": "bağlandıktan sonra",
       "who": "Kim bağlar",
       "whoAdmins": "{{org}} yöneticileri",
@@ -2324,11 +2326,13 @@
     },
     "review": {
       "stepAbout": "Neler yapabilir",
-      "saving": "Kaydediliyor…",
       "saveFailed": "{{name}} araçları kaydedilemedi. Tekrar deneyin.",
       "refreshing": "Aranıyor…",
       "refreshFailed": "Araçlar yeniden aranamadı. Tekrar deneyin.",
-      "waiting": "Ajanlar kullanmadan önce bir yöneticinin bu sunucunun araçlarını incelemesi gerekiyor."
+      "all": "Tümü",
+      "newHelp": "Yeniler, siz seçene kadar onay ister.",
+      "instructionsOn": "Açık",
+      "instructionsOff": "Kapalı"
     }
   },
   "invite": {
@@ -2390,7 +2394,6 @@
     "save": "Kaydet ve giriş yap",
     "done": "Şifre değiştirildi.",
     "expired": "Bu bağlantının süresi doldu",
-    "expiredLead": "Şifre bağlantıları 1 saat geçerlidir.",
     "toSignIn": "Girişe git"
   },
   "entering": {
@@ -2935,11 +2938,6 @@
     },
     "pinned": "En üste sabitlendi",
     "unpinned": "Sabitleme kaldırıldı",
-    "sizeHint": {
-      "s": "Telefonda yarım satır, web'de panonun dörtte biri.",
-      "m": "Telefonda tam satır, web'de panonun yarısı.",
-      "l": "Tam satır, büyük çizilir. Web'de panonun yarısı ve iki kat yüksek."
-    },
     "widget": {
       "caresFor": "Onunla {{name}} ilgileniyor",
       "refreshing": "{{name}} onu güncelliyor.",

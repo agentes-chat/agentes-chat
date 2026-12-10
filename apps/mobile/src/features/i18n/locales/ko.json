@@ -592,7 +592,18 @@
     "summary": "채팅 요약",
     "summaryHint": "내가 없는 동안 있었던 일",
     "remind": "나중에 알림",
-    "remindHint": "에이전트가 여기서 알려 드려요"
+    "remindHint": "에이전트가 여기서 알려 드려요",
+    "allPhotos": "모든 사진",
+    "addPhotos_other": "사진 {{count}}장 추가",
+    "photo": "사진",
+    "noPhotos": "사진에 접근할 수 없어요. 휴대폰 설정에서 허용해 주세요.",
+    "photosEmpty": "이 휴대폰에 아직 사진이 없어요.",
+    "shutter": "사진 찍기",
+    "cameraOptions": "카메라 옵션",
+    "hideOptions": "카메라 옵션 숨기기",
+    "flip": "카메라 전환",
+    "flashOn": "플래시 켜기",
+    "flashOff": "플래시 끄기"
   },
   "remind": {
     "title": "리마인더",
@@ -1041,7 +1052,7 @@
       "usage": "비용, 지출, 요금제, 토큰, 예산",
       "connectors": "연동, MCP, 서비스",
       "skills": "스킬",
-      "vault": "비밀번호, 키, 로그인, 비밀",
+      "vault": "비밀번호, 키, 로그인, 비밀, vault, cofre, password, login, key, senha",
       "access": "권한, 에이전트 접근",
       "apps": "AI 앱, MCP",
       "computers": "기기, 머신, 컴퓨터, 휴대폰",
@@ -1802,8 +1813,6 @@
       "page": "브라우저 페이지예요. 탭하면 클릭돼요.",
       "graceF": "나가면 {{name}}이(가) 2분 동안 기다려요.",
       "graceM": "나가면 {{name}}이(가) 2분 동안 기다려요.",
-      "closedHelpF": "로그인 정보는 다음을 위해 저장돼요.",
-      "closedHelpM": "로그인 정보는 다음을 위해 저장돼요.",
       "stuckHelpF": "다시 시도하면 브라우저가 다시 시작돼요. 로그인 정보는 저장돼요.",
       "stuckHelpM": "다시 시도하면 브라우저가 다시 시작돼요. 로그인 정보는 저장돼요.",
       "key": {
@@ -1825,12 +1834,8 @@
         "no_computerM": "{{name}}에게 컴퓨터가 없어요.",
         "unavailableF": "지금은 {{name}}의 브라우저를 쓸 수 없어요.",
         "unavailableM": "지금은 {{name}}의 브라우저를 쓸 수 없어요.",
-        "endedF": "{{name}}의 브라우저가 닫혔어요.",
-        "endedM": "{{name}}의 브라우저가 닫혔어요.",
         "forbiddenF": "이 브라우저는 볼 수 없어요.",
         "forbiddenM": "이 브라우저는 볼 수 없어요.",
-        "closedF": "{{name}}의 브라우저가 닫혀 있어요.",
-        "closedM": "{{name}}의 브라우저가 닫혀 있어요.",
         "offlineCloudF": "지금은 {{name}}의 컴퓨터가 응답하지 않아요.",
         "offlineCloudM": "지금은 {{name}}의 컴퓨터가 응답하지 않아요.",
         "stuckF": "{{name}}의 브라우저를 열지 못했어요.",
@@ -2131,8 +2136,6 @@
     "mcps": "MCP",
     "mcpsNone": "주소로 연결한 MCP 서버가 여기에 표시돼요.",
     "addMcp": "MCP 추가",
-    "waitLine_other": "도구 {{count}}개에 내 확인이 필요해요",
-    "toolsWait_other": "{{count}}개 확인 필요",
     "connectedState": "연결됨",
     "connected": "연결됨",
     "seeAll": "모두 보기",
@@ -2215,11 +2218,13 @@
     },
     "review": {
       "stepAbout": "할 수 있는 일",
-      "saving": "저장하는 중…",
       "saveFailed": "{{name}}의 도구를 저장하지 못했어요. 다시 시도해 주세요.",
       "refreshing": "찾는 중…",
       "refreshFailed": "도구를 다시 찾지 못했어요. 다시 시도해 주세요.",
-      "waiting": "에이전트가 쓰기 전에 관리자가 이 서버의 도구를 검토해야 해요."
+      "all": "전체",
+      "newHelp": "새 도구는 직접 고를 때까지 승인을 요청해요.",
+      "instructionsOn": "켜짐",
+      "instructionsOff": "꺼짐"
     }
   },
   "invite": {
@@ -2280,7 +2285,6 @@
     "save": "저장하고 로그인",
     "done": "비밀번호를 바꿨어요.",
     "expired": "만료된 링크예요",
-    "expiredLead": "비밀번호 링크는 1시간 동안만 유효해요.",
     "toSignIn": "로그인하러 가기"
   },
   "entering": {
@@ -2810,11 +2814,6 @@
     },
     "pinned": "맨 위에 고정했어요",
     "unpinned": "고정을 해제했어요",
-    "sizeHint": {
-      "s": "휴대폰에서는 한 줄의 절반, 웹에서는 대시보드의 4분의 1.",
-      "m": "휴대폰에서는 한 줄 전체, 웹에서는 대시보드의 절반.",
-      "l": "한 줄 전체를 크게 표시. 웹에서는 대시보드의 절반에 높이는 두 배."
-    },
     "widget": {
       "caresFor": "{{name}}이(가) 맡고 있어요",
       "refreshing": "{{name}}이(가) 업데이트하고 있어요.",

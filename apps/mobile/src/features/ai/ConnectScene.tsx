@@ -42,7 +42,14 @@ export function ConnectScene({ y, height }: { y: SharedValue<number>; height: nu
         <View style={styles.row}>
           <View style={styles.cast}>
             {team.map((a) => (
-              <AgentFace key={a.id} agentId={a.id} size={a.id === lead?.id ? 56 : 42} mode="sleep" framed={false} />
+              <AgentFace
+                key={a.id}
+                agentId={a.id}
+                size={a.id === lead?.id ? 56 : 42}
+                mode="sleep"
+                framed={false}
+                ground="dark"
+              />
             ))}
           </View>
           {team.length > 0 ? trail : null}

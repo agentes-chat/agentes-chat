@@ -50,6 +50,15 @@ export const plainWords = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
+/**
+ * A name as its spellings compare, for a first name said or typed another way: `plainWords`, a word's final "h"
+ * dropped and doubled letters as one ("Deborah" and "Débora", "Anna" and "Ana" read the same).
+ */
+export const looseName = (s: string) =>
+  plainWords(s)
+    .replace(/h(?= |$)/g, "")
+    .replace(/(\p{L})\1+/gu, "$1");
+
 /** "Ana's", for the English the agents read. */
 export const possessive = (name: string) => `${name}'s`;
 
@@ -186,6 +195,9 @@ export function clockOf(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
+/** A coordinate as an SVG the server writes holds it: two decimals at most, no trailing zeros. */
+export const svgNumber = (v: number) => String(Math.round(v * 100) / 100);
+
 /** `2.3 MB`, `12 KB`, `512 bytes`, `50.0 GB`: sizes in the English agents read. */
 export function formatBytes(n: number) {
   if (n < 1024) return `${n} bytes`;
@@ -233,6 +245,22 @@ export function getOrMake<K, V>(map: Map<K, V>, key: K, make: () => V): V {
   map.set(key, made);
   return made;
 }
+
+/** Letters and digits without accents, as the apps make a handle from a name (`handleFrom` in packages/client). */
+export const handleLetters = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "")
+    .slice(0, 32);
+
+/**
+ * An agent named once for a model to repeat: its handle only where it isn't its name's letters ("Vera (@vendas)"),
+ * so a reply never reads "Vera (Vera)".
+ */
+export const agentNamed = (a: { name: string; handle: string }) =>
+  handleLetters(a.name) === handleLetters(a.handle) ? a.name : `${a.name} (@${a.handle})`;
 
 /** Levenshtein distance: the fewest one-character insertions, deletions or substitutions from `a` to `b`. */
 export function editDistance(a: string, b: string): number {

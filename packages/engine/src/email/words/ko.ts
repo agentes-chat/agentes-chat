@@ -650,27 +650,70 @@ export const words: EmailWords = {
       why: (surface) => `${surface}이(가) agentes.chat 계정에 연결되어 있었기 때문에 이 이메일을 보내드립니다.`,
       picture: "더 이상 휴대폰에 없는 어시스턴트",
     },
-    pinReset: {
-      subject: (surface) => `${surface} PIN 설정`,
-      preheader: "채팅 앱에서 작업을 승인할 때 쓰는 PIN을 정하세요.",
-      headline: (surface) => `${surface} PIN 설정`,
-      body: (surface) =>
-        `${surface}에서 작업을 승인할 때 쓰는 PIN을 정하는 링크 요청이 있었습니다. 본인이라면 이 버튼으로 열리는 페이지에서 정하세요.`,
-      button: "내 PIN 정하기",
+    request: {
+      subject: (surface) => `${surface}을(를) agentes.chat 계정에 연결해 달라는 요청이 왔습니다`,
+      preheader: "방금 직접 요청한 경우에만 앱에서 확인하세요.",
+      headline: (surface) => `${surface}을(를) 계정에 연결할까요?`,
+      body: (surface, display) => [
+        { b: display },
+        `(${surface})이(가) 본인 이름으로 어시스턴트와 대화할 수 있게 해 달라고 요청했습니다.`,
+      ],
+      onlyYou: (surface) =>
+        `본인이 맞고 지금 ${surface}을(를) 보고 있을 때만 확인하세요. 그곳 채팅에 두 자리 숫자가 표시됩니다. 앱에 그 숫자를 입력하면 연결됩니다.`,
+      button: "앱을 열어 확인하기",
       small:
-        "이 링크는 한 시간 동안 한 번만 작동합니다. 본인이 아니라면 이 이메일을 무시하세요. 아무것도 바뀌지 않습니다.",
-      why: (surface) => `${surface}이(가) agentes.chat 계정에 연결되어 있기 때문에 이 이메일을 보내드립니다.`,
+        "요청은 10분 동안 유효하며 한 번만 시도할 수 있습니다. 본인이 아니라면 이 이메일을 무시하세요. 아무것도 연결되지 않습니다.",
+      why: (surface) => `${surface}에서 누군가 agentes.chat 계정 연결을 요청해서 이 이메일을 보냅니다.`,
     },
-    pinLocked: {
-      subject: (surface) => `${surface} PIN이 잠겼습니다`,
-      preheader: "PIN을 세 번 연속 잘못 입력했습니다. 채팅 앱에서의 승인이 잠시 멈췄습니다.",
-      headline: (surface) => `${surface} PIN이 잠겼습니다`,
-      body: (surface, time) =>
-        `누군가 ${surface}에서 작업을 승인하려고 잘못된 PIN을 세 번 연속 입력했습니다. ${surface}에서의 승인은 ${time} 동안 멈춥니다.`,
-      lockedFor: ["15분", "1시간", "24시간"],
-      small: (surface) =>
-        `본인이었다면 나중에 다시 시도하세요. 본인이 아니라면 알림 설정에서 ${surface} 연결을 해제해 아무도 그곳에서 승인할 수 없게 하세요.`,
-      button: "알림 설정 열기",
+    shared: {
+      subject: (surface) => `사용 중인 ${surface}에 다른 계정이 연결되었습니다`,
+      preheader: "내 연결은 그대로 작동합니다. 본인이 아니라면 내 연결을 해제하세요.",
+      headline: (surface) => `${surface}에 다른 계정이 연결됨`,
+      body: (surface, display) => [
+        { b: display },
+        `(${surface})은(는) 내 어시스턴트와 대화하며, 방금 다른 agentes.chat 계정에도 연결되었습니다. 그곳에서 글을 쓰는 사람이 어느 계정과 대화할지 고릅니다.`,
+      ],
+      notYou: "본인이 아닌가요? 내 연결을 해제하세요. 그곳에서 보낸 메시지가 바로 계정에 닿지 않게 됩니다.",
+      button: "내 연결 해제",
+      small: "본인이라면 아무것도 하지 않아도 됩니다. 내 연결은 그대로 작동합니다.",
+      why: (surface) => `${surface}이(가) agentes.chat 계정에 연결되어 있어 이 이메일을 보내드립니다.`,
+    },
+    code: {
+      preheader: "채팅에 입력하면 계정이 만들어집니다. 10분 동안 유효합니다.",
+      body: (surface, display) => [
+        { b: display },
+        `(${surface})이(가) 이 주소로 agentes.chat 계정을 만들어 달라고 요청했습니다. 본인이라면 그곳 채팅에 이 코드를 입력하세요.`,
+      ],
+      onlyYou:
+        "본인이 아닌가요? 이 코드를 누구에게도 알려 주지 마세요. 코드를 입력한 사람이 내 주소로 된 계정을 갖게 됩니다.",
+      small: "10분 동안 유효합니다. 본인이 아니라면 이 이메일을 무시하세요. 계정은 만들어지지 않습니다.",
+      why: (surface) => `${surface}에서 누군가 agentes.chat 계정을 만들려고 이 주소를 입력해서 이 이메일을 보냅니다.`,
+    },
+    codeAccount: {
+      preheader: "채팅에 입력하면 계정이 연결됩니다. 10분 동안 유효합니다.",
+      body: (surface, display) => [
+        { b: display },
+        `(${surface})이(가) 본인 이름으로 어시스턴트와 대화할 수 있게 해 달라고 요청했습니다. 본인이라면 그곳 채팅에 이 코드를 입력하세요. 내 워크스페이스가 만들어지고 채팅이 거기에 연결됩니다.`,
+      ],
+      onlyYou:
+        "본인이 아닌가요? 이 코드를 누구에게도 알려 주지 마세요. 코드를 입력한 사람이 내 이름으로 어시스턴트와 대화하게 됩니다.",
+      small: "10분 동안 유효합니다. 본인이 아니라면 이 이메일을 무시하세요. 아무것도 연결되지 않습니다.",
+      why: (surface) => `${surface}에서 누군가 agentes.chat 계정 연결을 요청해서 이 이메일을 보냅니다.`,
+    },
+    unavailable: {
+      subject: (surface) => `어시스턴트가 아직 ${surface}에서 대화할 수 없습니다`,
+      preheader: "아무것도 연결되지 않았습니다. 워크스페이스 관리자가 바꿀 수 있습니다.",
+      headline: (surface) => `${surface}이(가) 연결되지 않았습니다`,
+      body: (surface, display) => [
+        { b: display },
+        `(${surface})이(가) 본인 이름으로 어시스턴트와 대화할 수 있게 해 달라고 요청했습니다. 내 워크스페이스에서는 어시스턴트가 나와 대화하도록 열려 있지 않아서 아무것도 연결되지 않았습니다.`,
+      ],
+      askAdmin:
+        "사용하려면 워크스페이스 관리자에게 어시스턴트가 나와 대화할 수 있게 해 달라고 요청하세요. 그런 다음 채팅에서 다시 요청하세요.",
+      button: "agentes.chat 열기",
+      small: "본인이 아니라면 이 이메일을 무시하세요.",
+      why: (surface) => `${surface}에서 누군가 agentes.chat 계정 연결을 요청해서 이 이메일을 보냅니다.`,
+      picture: "아직 휴대폰에 없는 어시스턴트",
     },
   },
   supportReply: {

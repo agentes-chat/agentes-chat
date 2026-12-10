@@ -20,6 +20,7 @@ import {
   parseBrainEvent,
   STEER_PROTOCOL,
 } from "@agenteschat/adapters";
+import { antigravityTakesEffort } from "@agenteschat/providers/plans";
 import { fetchesCli } from "../cli-fetch";
 import type { CodeSetup } from "../git/machine";
 import type { MachineCaller } from "../machine-hub";
@@ -458,7 +459,11 @@ export class CodexBrain implements Brain {
       prompt: computerPrompt(turn, code?.start),
       mcp: { ...mcp, tools: toolNames.join(" ") },
       ...(agent ? { agent } : {}),
-      ...accountFields(status.protocol, turn),
+      // An Antigravity model that takes no effort fails its turn when sent one (`antigravityTakesEffort`).
+      ...accountFields(
+        status.protocol,
+        this.kind === "antigravity" && !antigravityTakesEffort(turn.model) ? { ...turn, effort: undefined } : turn,
+      ),
       ...contextFields(status.protocol, turn, this.kind),
       ...speedFields(status.protocol, turn),
       ...(permissions ? { permissions } : {}),

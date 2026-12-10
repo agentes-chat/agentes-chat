@@ -354,3 +354,15 @@ agents wrote is never a comment event. The run gets the server's facts (who open
 they are one of our agents or a member here (the agents' mark in a body counts only from an account with write access
 to the repository: anyone can type it), a fork or not, who commented) in its own words, and what people wrote
 (title, comment, branch and file names) as outside data.
+
+## Addendum (2026-12-09): a routine started from a conversation shows there while it works (§4)
+
+`run_routine_now` from a conversation used to leave nothing there: the routine works in its own room and reaches the
+conversation only when it reports, so the person who asked saw the agent's "started it" and then no sign of work. Now
+the tool returns the run it queued (`startRoutineNow`, `data.routineRun`), and the agent's reply carries it
+(`meta.routineRuns`, gathered like a reply's other cards in `takeMemoryUpdates`). Under that reply the apps draw the
+same card as the agent's own long work (ADR 0121): its face in its aura while the run works, the routine's name, its
+state and time, Stop for who manages the routine (`POST …/routines/{id}/stop`), then how it ended and the way to the
+report. The card reads the run from the routines this person sees (`useRoutineRun`: a routine's last runs come with
+the list, an older run reads its history), live through `routine.runs`; nothing shows for a routine they don't see.
+Nothing new is stored or sent: the run's state is the routine's own ledger.

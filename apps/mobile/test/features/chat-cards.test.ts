@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { chatScreenSource } from "./chat-screen-source";
 
 /** A file of the app, as text: where a reply's parts go lives in components the tests can't render. */
 const source = (path: string) => readFileSync(join(import.meta.dir, "../../src/features/chat", path), "utf8");
@@ -91,29 +90,29 @@ describe("agents it asked first: the one talk line, before the reply", () => {
   test("live: the working line carries the pair, the one asking and the one asked, while the turn works", () => {
     const live = source("LiveRows.tsx");
     expect(live).not.toContain("useRunConsults");
+    // Its two lines say both, whoever does the work leading with its face; no two small faces with an arrow between.
     expect(
       ascending(
         at(live, [
-          "if (asking && e.consult === asking)",
-          '<AgentFace agentId={e.id} size={18} framed mode="idle" />',
-          "agentId={asking.to}",
-          'mode={asking.yours || asking.wait ? "idle" : "think"}',
+          "const talk = consultLines(t, i18n.language, entries, now);",
+          "const worker = talk ? talk.worker :",
+          "const faces = talk ? [] : barFaces(entries).filter((e) => e !== lead);",
+          "<TalkWords lines={talk} reduced={reduced} />",
         ]),
       ),
     ).toBe(true);
+    expect(live).not.toContain("e.consult === asking");
   });
 
-  test("the line says no answer, subject, place or time: the faces and 'Theo ⇄ Atlas', centred, no hairlines", () => {
+  test("the talk card: 'Theo › Atlas', the question and its state, opening their conversation", () => {
     const pair = source("ConsultGroup.tsx");
-    expect(pair).not.toContain("previewOf");
-    expect(pair).not.toContain("consultSubject");
-    expect(pair).not.toContain("consultTimeText");
-    expect(pair).toContain("<AgentTalkLine");
-    const line = source("AgentTalkLine.tsx");
-    expect(line).not.toContain("hairlineWidth");
-    expect(line).not.toContain("numberOfLines");
-    expect(line).toContain('line: { alignItems: "center", paddingHorizontal: 16, gap: 4 },');
-    expect(line).toContain('t("agentTalk.talking", { from, to })');
+    expect(pair).toContain("<AgentTalkCard");
+    expect(pair).toContain("question={talkCardQuestion(items, pair)}");
+    expect(pair).toContain("foot={quiet ? null : talkCardFoot(t, pair)}");
+    const card = source("AgentTalkCard.tsx");
+    expect(card).toContain('t("agentTalk.talking", {');
+    expect(card).toContain('<Icon name="right" size={14} color={c.faint} />');
+    expect(card).not.toContain("hairlineWidth");
   });
 
   test("a notice whose reply isn't here is the same talk line on its own, not a card with the answer", () => {
@@ -126,7 +125,7 @@ describe("agents it asked first: the one talk line, before the reply", () => {
     const line = source("EventLine.tsx");
     expect(line).toContain("handed={notice.handed}");
     expect(line).toContain("askers={talkSides(talk).askers}");
-    expect(source("ConsultGroup.tsx")).toContain("state={handed && live ? null : talkStateOfPair(pair)}");
+    expect(source("ConsultGroup.tsx")).toContain("const quiet = handed && live;");
     expect(source("screen/useChatRows.ts")).toContain("talkFolds(");
   });
 
@@ -151,10 +150,10 @@ describe("agents it asked first: the one talk line, before the reply", () => {
   });
 });
 
-describe("an exchange between the same two agents", () => {
-  test("is one row on its first asking run's reply, and one conversation when opened", () => {
+describe("a question between two agents", () => {
+  test("is one card on its asking run's reply, and opens its own exchange", () => {
     // Grouped once for the conversation (`RowConsults`), each reply's row reading its run's.
-    expect(source("row-data.tsx")).toContain("byRun: groupsByRun(asExchanges(list ?? []))");
+    expect(source("row-data.tsx")).toContain("byRun: groupsByRun(list ?? [])");
     expect(source("ConsultGroup.tsx")).toContain(
       "const group = useRowConsultsPart(where.channelId, (list) => (runId ? list.byRun.get(runId) : undefined), sameItems);",
     );
@@ -166,8 +165,10 @@ describe("an exchange between the same two agents", () => {
     expect(source("MessageRow.tsx")).toContain("const helping = useRowConsultsPart(m.channelId, (list) =>");
     expect(source("ConsultGroup.tsx")).not.toContain("useRowConsults(");
     expect(source("ConsultGroup.tsx")).toContain("consultPair(items, now, several ? undefined : askerId,");
-    expect(chatScreenSource()).toContain("asExchanges(consultData)");
+    // A second question to the same agent is a card of its own.
+    expect(source("ConsultGroup.tsx")).toContain("consultRows(items).map(");
     expect(source("ConsultationScreen.tsx")).toContain("useExchangeConversation(");
+    expect(source("ConsultationScreen.tsx")).toContain('label={t("chat.consultPanel.whole")}');
   });
 });
 
@@ -468,7 +469,7 @@ describe("the secret card on the phone", () => {
     expect(failed).toContain("secretClosedBy(err, r, fresh)");
     expect(failed).toContain("done(closed)");
     expect(failed).toContain('t(fresh ? "secret.changed" : "secret.failed", { agent: agentName })');
-    expect(card).toContain('if (!pending) setValue("");');
+    expect(card).toContain('if (pending) return;\n    setValue("");\n    setUsername("");');
     expect(card).toContain('t("secret.seeNewer")');
   });
 
@@ -478,21 +479,24 @@ describe("the secret card on the phone", () => {
     // The title and the detail wrap whole ("Ver …" is one word on one line).
     expect(line.slice(0, line.indexOf("{more ?"))).not.toContain("numberOfLines");
     expect(line.slice(line.indexOf("{well.detail"), line.indexOf("{more ?"))).not.toContain("numberOfLines");
-    expect(asks).toContain('lineTop: { flexDirection: "row", alignItems: "flex-start", gap: 10 }');
+    expect(asks).toContain('lineTop: { flexDirection: "row", alignItems: "flex-start", gap: MARK_GAP }');
     // The detail spans the whole width under the title, and "Ver …" comes after it, on its edge: never a column
     // beside the words.
-    expect(asks).toContain("lineDetail: { marginLeft: 30, marginTop: 1 }");
+    expect(asks).toContain("lineDetail: { marginLeft: WORDS, marginTop: 1 }");
     expect(line.indexOf("{more ?")).toBeGreaterThan(line.indexOf("{well.detail"));
     expect(line.slice(line.indexOf("<View style={styles.lineTop}>"), line.indexOf("{well.detail"))).not.toContain(
       "lineMore",
     );
-    expect(asks).toContain(
-      'lineMore: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginLeft: 30',
-    );
+    expect(asks.slice(asks.indexOf("lineMore: {"), asks.indexOf("lineDetail: {"))).toContain("marginLeft: WORDS,");
     // The agent's words and the detail are formatted text: code between backticks is drawn as code.
     expect(line).toContain("<Spans inline={parseInline(well.detail)} />");
     expect(asks).toContain("<Spans inline={parseInline(lead)} />");
-    expect(asks).toContain("lineMark: { flexShrink: 0, width: 20, height: 20,");
+    // One column of words down the card: the first line's, the title's and, once decided, how it ended, its why and
+    // Undo (words with no side room of their own).
+    expect(asks).toContain("lineMark: { flexShrink: 0, width: ASK_FACE, height: 20,");
+    expect(asks).toContain("resultColumn: { marginLeft: WORDS }");
+    for (const file of ["agents/InstructionProposalCard.tsx", "agents/RightHandDelegate.tsx"])
+      expect(source(`../${file}`)).not.toContain('variant="ghost"');
     // Nothing counts down on a request (ADR 0273): no fuse and no time left anywhere on the card.
     for (const gone of ["expiry", "ExpiryLine", "<Fuse"]) expect([gone, asks.includes(gone)]).toEqual([gone, false]);
     expect(asks).toContain('const waits = waitsFor && waitsFor !== "you" && !ended ? waitsFor : null;');

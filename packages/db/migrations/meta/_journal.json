@@ -2801,6 +2801,104 @@
       "when": 1796605339929,
       "tag": "0404_run_and_lane_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 405,
+      "version": "7",
+      "when": 1796678194422,
+      "tag": "0405_lodi_brand_look",
+      "breakpoints": true
+    },
+    {
+      "idx": 406,
+      "version": "7",
+      "when": 1796684027863,
+      "tag": "0406_product_analytics_choice",
+      "breakpoints": true
+    },
+    {
+      "idx": 407,
+      "version": "7",
+      "when": 1796697460353,
+      "tag": "0407_site_icons",
+      "breakpoints": true
+    },
+    {
+      "idx": 408,
+      "version": "7",
+      "when": 1796707460353,
+      "tag": "0408_code_session_work",
+      "breakpoints": true
+    },
+    {
+      "idx": 409,
+      "version": "7",
+      "when": 1796707461353,
+      "tag": "0409_surface_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 410,
+      "version": "7",
+      "when": 1796715897198,
+      "tag": "0410_surface_reactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 411,
+      "version": "7",
+      "when": 1796717460353,
+      "tag": "0411_agent_plugins",
+      "breakpoints": true
+    },
+    {
+      "idx": 412,
+      "version": "7",
+      "when": 1796775366121,
+      "tag": "0412_approval_decided_via_app",
+      "breakpoints": true
+    },
+    {
+      "idx": 413,
+      "version": "7",
+      "when": 1796785366121,
+      "tag": "0413_video_generation",
+      "breakpoints": true
+    },
+    {
+      "idx": 414,
+      "version": "7",
+      "when": 1796833998299,
+      "tag": "0414_codex_credits_switch",
+      "breakpoints": true
+    },
+    {
+      "idx": 415,
+      "version": "7",
+      "when": 1796843998299,
+      "tag": "0415_custom_tools_level_on_arrival",
+      "breakpoints": true
+    },
+    {
+      "idx": 416,
+      "version": "7",
+      "when": 1796853998299,
+      "tag": "0416_secret_request_vault",
+      "breakpoints": true
+    },
+    {
+      "idx": 417,
+      "version": "7",
+      "when": 1796863998299,
+      "tag": "0417_agent_pictures",
+      "breakpoints": true
+    },
+    {
+      "idx": 418,
+      "version": "7",
+      "when": 1796873998299,
+      "tag": "0418_widget_grid_sizes",
+      "breakpoints": true
     }
   ]
 }

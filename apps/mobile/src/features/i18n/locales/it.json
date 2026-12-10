@@ -624,7 +624,20 @@
     "summary": "Riassumi la chat",
     "summaryHint": "Cosa è successo mentre eri via",
     "remind": "Ricordamelo più tardi",
-    "remindHint": "Un agente te lo ricorda qui"
+    "remindHint": "Un agente te lo ricorda qui",
+    "allPhotos": "Tutte le foto",
+    "addPhotos_one": "Aggiungi {{count}} foto",
+    "addPhotos_many": "Aggiungi {{count}} foto",
+    "addPhotos_other": "Aggiungi {{count}} foto",
+    "photo": "Foto",
+    "noPhotos": "Nessun accesso alle tue foto. Consentilo nelle Impostazioni del telefono.",
+    "photosEmpty": "Ancora nessuna foto su questo telefono.",
+    "shutter": "Scatta foto",
+    "cameraOptions": "Opzioni della fotocamera",
+    "hideOptions": "Nascondi opzioni della fotocamera",
+    "flip": "Cambia fotocamera",
+    "flashOn": "Attiva il flash",
+    "flashOff": "Disattiva il flash"
   },
   "remind": {
     "title": "Ricordamelo",
@@ -1197,7 +1210,7 @@
       "usage": "costi, spesa, piano, token, budget",
       "connectors": "integrazioni, MCP, servizi",
       "skills": "abilità",
-      "vault": "password, chiavi, accessi, segreti",
+      "vault": "password, chiavi, accessi, segreti, vault, cofre, password, login, key, senha",
       "access": "permessi, accesso degli agenti",
       "apps": "app di IA, MCP",
       "computers": "dispositivi, macchine, computer, telefono",
@@ -2006,8 +2019,6 @@
       "page": "La pagina del browser. Tocca per fare clic.",
       "graceF": "Se esci, {{name}} aspetta 2 min.",
       "graceM": "Se esci, {{name}} aspetta 2 min.",
-      "closedHelpF": "Gli accessi restano salvati per la prossima volta.",
-      "closedHelpM": "Gli accessi restano salvati per la prossima volta.",
       "stuckHelpF": "Riprova riavvia il browser. Gli accessi restano salvati.",
       "stuckHelpM": "Riprova riavvia il browser. Gli accessi restano salvati.",
       "key": {
@@ -2029,12 +2040,8 @@
         "no_computerM": "{{name}} non ha un computer.",
         "unavailableF": "Il browser di {{name}} non è disponibile in questo momento.",
         "unavailableM": "Il browser di {{name}} non è disponibile in questo momento.",
-        "endedF": "Il browser di {{name}} si è chiuso.",
-        "endedM": "Il browser di {{name}} si è chiuso.",
         "forbiddenF": "Non puoi vedere questo browser.",
         "forbiddenM": "Non puoi vedere questo browser.",
-        "closedF": "Il browser di {{name}} è chiuso.",
-        "closedM": "Il browser di {{name}} è chiuso.",
         "offlineCloudF": "Il computer di {{name}} non risponde in questo momento.",
         "offlineCloudM": "Il computer di {{name}} non risponde in questo momento.",
         "stuckF": "Non è stato possibile aprire il browser di {{name}}.",
@@ -2337,10 +2344,6 @@
     "mcps": "MCP",
     "mcpsNone": "Qui compaiono i server MCP che colleghi tramite il loro indirizzo.",
     "addMcp": "Aggiungi MCP",
-    "waitLine_one": "{{count}} strumento ha bisogno di te",
-    "waitLine_other": "{{count}} strumenti hanno bisogno di te",
-    "toolsWait_one": "{{count}} ha bisogno di te",
-    "toolsWait_other": "{{count}} hanno bisogno di te",
     "connectedState": "Connesso",
     "connected": "Connessi",
     "seeAll": "Vedi tutti",
@@ -2398,10 +2401,10 @@
       "open": "Apri la connessione",
       "category": "Categoria",
       "tools": "Strumenti",
-      "toolsAsk_one": "{{count}} chiede l'approvazione",
-      "toolsAsk_many": "{{count}} chiedono l'approvazione",
-      "toolsAsk_other": "{{count}} chiedono l'approvazione",
-      "toolsAskNone": "nessuno chiede l'approvazione",
+      "toolsAsk_one": "{{count}} ha bisogno di approvazione",
+      "toolsAsk_many": "{{count}} hanno bisogno di approvazione",
+      "toolsAsk_other": "{{count}} hanno bisogno di approvazione",
+      "toolsAskNone": "nessuno ha bisogno di approvazione",
       "toolsLater": "dopo la connessione",
       "who": "Chi connette",
       "whoAdmins": "Admin di {{org}}",
@@ -2427,11 +2430,13 @@
     },
     "review": {
       "stepAbout": "Cosa può fare",
-      "saving": "Salvataggio…",
       "saveFailed": "Non è stato possibile salvare gli strumenti di {{name}}. Riprova.",
       "refreshing": "Ricerca…",
       "refreshFailed": "Non è stato possibile cercare di nuovo gli strumenti. Riprova.",
-      "waiting": "Un admin deve rivedere gli strumenti di questo server prima che gli agenti li usino."
+      "all": "Tutti",
+      "newHelp": "I nuovi chiedono l'approvazione finché non scegli.",
+      "instructionsOn": "Attive",
+      "instructionsOff": "Disattivate"
     }
   },
   "invite": {
@@ -2494,7 +2499,6 @@
     "save": "Salva e accedi",
     "done": "Password cambiata.",
     "expired": "Questo link è scaduto",
-    "expiredLead": "I link per la password durano 1 ora.",
     "toSignIn": "Vai all'accesso"
   },
   "entering": {
@@ -3048,11 +3052,6 @@
     },
     "pinned": "Fissata in alto",
     "unpinned": "Rimossa dai fissati",
-    "sizeHint": {
-      "s": "Mezza riga sul telefono, un quarto della dashboard sul web.",
-      "m": "Tutta la riga sul telefono, metà della dashboard sul web.",
-      "l": "Tutta la riga, in grande. Metà della dashboard e alto il doppio sul web."
-    },
     "widget": {
       "caresFor": "{{name}} se ne occupa",
       "refreshing": "{{name}} lo sta aggiornando.",

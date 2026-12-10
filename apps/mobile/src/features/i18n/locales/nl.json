@@ -608,7 +608,19 @@
     "summary": "Het gesprek samenvatten",
     "summaryHint": "Wat er gebeurde terwijl je weg was",
     "remind": "Herinner me later",
-    "remindHint": "Een agent herinnert je hier"
+    "remindHint": "Een agent herinnert je hier",
+    "allPhotos": "Alle foto's",
+    "addPhotos_one": "{{count}} foto toevoegen",
+    "addPhotos_other": "{{count}} foto's toevoegen",
+    "photo": "Foto",
+    "noPhotos": "Geen toegang tot je foto's. Sta het toe in de Instellingen van de telefoon.",
+    "photosEmpty": "Nog geen foto's op deze telefoon.",
+    "shutter": "Foto maken",
+    "cameraOptions": "Camera-opties",
+    "hideOptions": "Camera-opties verbergen",
+    "flip": "Andere camera",
+    "flashOn": "Flitser aan",
+    "flashOff": "Flitser uit"
   },
   "remind": {
     "title": "Herinner me",
@@ -1119,7 +1131,7 @@
       "usage": "kosten, uitgaven, abonnement, tokens, budget",
       "connectors": "integraties, MCP, diensten",
       "skills": "vaardigheden",
-      "vault": "wachtwoorden, sleutels, logins, geheimen",
+      "vault": "wachtwoorden, sleutels, logins, geheimen, vault, cofre, password, login, key, senha",
       "access": "rechten, toegang van agents",
       "apps": "AI-apps, MCP",
       "computers": "apparaten, machines, computer, telefoon",
@@ -1906,8 +1918,6 @@
       "page": "De pagina van de browser. Tik om te klikken.",
       "graceF": "Als je weggaat, wacht {{name}} 2 min.",
       "graceM": "Als je weggaat, wacht {{name}} 2 min.",
-      "closedHelpF": "Logins blijven bewaard voor de volgende keer.",
-      "closedHelpM": "Logins blijven bewaard voor de volgende keer.",
       "stuckHelpF": "Opnieuw proberen start de browser opnieuw. Logins blijven bewaard.",
       "stuckHelpM": "Opnieuw proberen start de browser opnieuw. Logins blijven bewaard.",
       "key": {
@@ -1929,12 +1939,8 @@
         "no_computerM": "{{name}} heeft geen computer.",
         "unavailableF": "De browser van {{name}} is nu niet beschikbaar.",
         "unavailableM": "De browser van {{name}} is nu niet beschikbaar.",
-        "endedF": "De browser van {{name}} is gesloten.",
-        "endedM": "De browser van {{name}} is gesloten.",
         "forbiddenF": "Je kunt deze browser niet zien.",
         "forbiddenM": "Je kunt deze browser niet zien.",
-        "closedF": "De browser van {{name}} is dicht.",
-        "closedM": "De browser van {{name}} is dicht.",
         "offlineCloudF": "De computer van {{name}} reageert nu niet.",
         "offlineCloudM": "De computer van {{name}} reageert nu niet.",
         "stuckF": "De browser van {{name}} kon niet worden geopend.",
@@ -2236,10 +2242,6 @@
     "mcps": "MCP's",
     "mcpsNone": "MCP-servers die je via hun adres koppelt, verschijnen hier.",
     "addMcp": "MCP toevoegen",
-    "waitLine_one": "{{count}} tool heeft je nodig",
-    "waitLine_other": "{{count}} tools hebben je nodig",
-    "toolsWait_one": "{{count}} heeft je nodig",
-    "toolsWait_other": "{{count}} hebben je nodig",
     "connectedState": "Gekoppeld",
     "connected": "Verbonden",
     "seeAll": "Alles bekijken",
@@ -2296,9 +2298,9 @@
       "open": "Verbinding openen",
       "category": "Categorie",
       "tools": "Hulpmiddelen",
-      "toolsAsk_one": "{{count}} vraagt om goedkeuring",
-      "toolsAsk_other": "{{count}} vragen om goedkeuring",
-      "toolsAskNone": "geen enkele vraagt om goedkeuring",
+      "toolsAsk_one": "{{count}} heeft goedkeuring nodig",
+      "toolsAsk_other": "{{count}} hebben goedkeuring nodig",
+      "toolsAskNone": "geen enkele heeft goedkeuring nodig",
       "toolsLater": "na het verbinden",
       "who": "Wie verbindt",
       "whoAdmins": "Beheerders van {{org}}",
@@ -2324,11 +2326,13 @@
     },
     "review": {
       "stepAbout": "Wat het kan doen",
-      "saving": "Opslaan…",
       "saveFailed": "De tools van {{name}} konden niet worden opgeslagen. Probeer het opnieuw.",
       "refreshing": "Zoeken…",
       "refreshFailed": "Opnieuw zoeken naar de tools lukte niet. Probeer het opnieuw.",
-      "waiting": "Een beheerder moet de tools van deze server nakijken voordat agents ze gebruiken."
+      "all": "Alle",
+      "newHelp": "Nieuwe vragen om goedkeuring tot je kiest.",
+      "instructionsOn": "Aan",
+      "instructionsOff": "Uit"
     }
   },
   "invite": {
@@ -2390,7 +2394,6 @@
     "save": "Opslaan en inloggen",
     "done": "Wachtwoord gewijzigd.",
     "expired": "Deze link is verlopen",
-    "expiredLead": "Wachtwoordlinks zijn 1 uur geldig.",
     "toSignIn": "Naar inloggen"
   },
   "entering": {
@@ -2935,11 +2938,6 @@
     },
     "pinned": "Bovenaan vastgezet",
     "unpinned": "Losgemaakt",
-    "sizeHint": {
-      "s": "Een halve rij op de telefoon, een kwart van het dashboard op het web.",
-      "m": "De hele rij op de telefoon, de helft van het dashboard op het web.",
-      "l": "De hele rij, groot getekend. De helft van het dashboard en twee keer zo hoog op het web."
-    },
     "widget": {
       "caresFor": "{{name}} zorgt ervoor",
       "refreshing": "{{name}} werkt hem bij.",

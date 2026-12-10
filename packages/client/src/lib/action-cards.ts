@@ -25,6 +25,8 @@ import { approveAlwaysHint } from "./approval-words";
 import type { ConnectedItem } from "./connected";
 import { isHttpsUrl, serverCovers } from "./custom-tools";
 import { formatUsd, joinNames } from "./format";
+import { agentGrammar } from "./grammar";
+import { serverBody } from "./message-body";
 import { aiStateOf, PLAN_BRAIN } from "./no-ai";
 import type { Permission } from "./permissions";
 import { COMPUTER_KEYS, COMPUTERS_ROW } from "./roles";
@@ -231,6 +233,34 @@ export interface OpenPageCard {
   why: string;
 }
 
+/**
+ * What an Open card says, in the turn of the agent that posted it (`by`): first the step the person takes there (its
+ * why), else its message's own words (the right hand's note on messages nobody answered), else that the agent suggests
+ * it; then its button, which names where it goes. `screen` is the screen's name as the app shows it, an agent's or a
+ * channel's (no `#`) for those pages, quoted so it reads in every language whatever its gender or case; `web`: the
+ * phone opens it on the website.
+ */
+export function openPageWords(
+  t: TFunction,
+  card: OpenPageCard,
+  message: { body: string; meta?: Record<string, unknown> | null },
+  { by, screen, web = false, locale }: { by: string; screen: string; web?: boolean; locale?: string },
+): { lead: string; button: string } {
+  // The words every offer's message carries for pushes ("Open a screen") say nothing the button doesn't.
+  const words =
+    message.meta?.bodyCode === "action_open_page"
+      ? ""
+      : serverBody(t, message.body, message.meta ?? undefined, locale).trim();
+  const lead = card.why.trim() || words || t("rightHand.open.suggests", { agent: by });
+  const button =
+    card.page === "agent"
+      ? t("rightHand.open.agent", agentGrammar(screen))
+      : card.page === "channel"
+        ? t("rightHand.open.channel", { channel: screen })
+        : t(web ? "rightHand.open.screenWeb" : "rightHand.open.screen", { screen });
+  return { lead, button };
+}
+
 /** "Ligar mensagens de voz" (`offer_voice_setup`): one click for the server's owner, an ask for anyone else. */
 export interface VoiceSetupCard {
   kind: "voice_setup";
@@ -281,7 +311,8 @@ function ruleChoiceCardOf(raw: object): RuleChoiceCard | null {
             accept: strings(c.accept),
             agentIds: strings(c.agentIds),
             label: typeof c.label === "string" ? c.label : "",
-            line: typeof c.line === "string" ? c.line : "",
+            // Read on its own, out of the list it stands in.
+            line: typeof c.line === "string" ? c.line.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "") : "",
           },
         ]
       : [],
@@ -301,6 +332,20 @@ export function ruleChoicePicked(card: RuleChoiceCard, rows: { id: string; statu
   if (card.proposalIds.some((id) => !status.has(id) || status.get(id) === "pending")) return -1;
   return card.choices.findIndex((c) => card.proposalIds.every((id) => c.accept.includes(id) === applied(id)));
 }
+
+/** What a rule card asks, whole and by its agents' names (`agents`): its message's words are only the fallback. */
+export const ruleChoiceQuestion = (
+  t: TFunction,
+  message: { body: string; meta?: Record<string, unknown> | null | undefined },
+  card: RuleChoiceCard,
+  agents: string,
+) =>
+  card.choices.some((c) => c.key === "line")
+    ? t("chat.body.rule_conflict", { agents })
+    : serverBody(t, message.body, {
+        ...message.meta,
+        bodyParams: { ...(message.meta?.bodyParams as Record<string, unknown> | undefined), agent: agents },
+      });
 
 /** What one choice does to the card's rows. */
 export const ruleChoiceDecision = (card: RuleChoiceCard, choice: RuleChoiceCard["choices"][number]) => ({
@@ -535,6 +580,15 @@ function routineLine(
   const waits = !!where && !(applied ? applied.channelIds.includes(where) : admin);
   const needs = (status === "open" || given === false) && waits ? ({ who: "admin" } as const) : null;
   return { key: "routine", kind: "routine", id: routine.name, given, needs };
+}
+
+/**
+ * Whether a card's message words carry what it means, so they show with it: Lodi's week in words. Every other card
+ * says it all itself (an Open card with no line of its own leads with those words, `openPageWords`), its message's
+ * text only the fallback for pushes and the conversation list.
+ */
+export function cardKeepsWords(card: ActionCard | null): boolean {
+  return card?.kind === "team_week";
 }
 
 export function actionCardOf(meta: Record<string, unknown> | null | undefined): ActionCard | null {

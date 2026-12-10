@@ -40,6 +40,7 @@
     "code": "Код",
     "fullScreen": "Во весь экран",
     "wrapLines": "Переносить строки",
+    "resizeHint": "Перетащите, чтобы изменить размер · дважды нажмите, чтобы сбросить",
     "raw": "Исходный",
     "table": "Таблица",
     "tableRows_one": "Таблица · {{count}} строка",
@@ -786,7 +787,6 @@
       "done": "Новый пароль сохранён.",
       "doneLead": "Из остальных сеансов выполнен выход.",
       "expired": "Срок этой ссылки истёк.",
-      "expiredLead": "Ссылки действуют 1 час.",
       "askAgain": "Запросить другую ссылку"
     },
     "owner": {
@@ -812,7 +812,6 @@
     "signedInAs": "Вы вошли как {{email}}.",
     "wrongAccount": "Это приглашение отправлено на {{email}}. Выйдите и войдите с этой почтой, чтобы принять его.",
     "expiredTitle": "Срок приглашения истёк",
-    "expiredText": "Приглашения действуют 7 дней.",
     "askNew": "Попросить новое приглашение",
     "askedNew": "Запрос отправлен",
     "askNewFailed": "Не удалось запросить отсюда. Возможно, кто-то отменил эту ссылку или отправил более новое приглашение. Найдите последнее письмо с приглашением или обратитесь к тому, кто вас пригласил.",
@@ -1026,6 +1025,9 @@
       "account": "Ваш аккаунт",
       "switchNote": "Позже можно переключиться, ничего не потеряв.",
       "usage": {
+        "ask": "Можно ли нам записывать, как вы пользуетесь приложением, вместе с вашей почтой, чтобы улучшать его? Никогда — то, что вы пишете.",
+        "allow": "Разрешить",
+        "deny": "Не разрешать",
         "on": "Чтобы улучшать приложение, мы записываем, как вы им пользуетесь, вместе с вашей почтой. Никогда — то, что вы пишете.",
         "off": "Данные об использовании отключены.",
         "turnOff": "Отключить",
@@ -1080,7 +1082,7 @@
       "title": "Как называется ваше рабочее пространство?",
       "lead": "Здесь общаются команда и агенты.",
       "zone": "Часовой пояс: {{zone}}",
-      "zoneChange": "изменить",
+      "zoneChange": "Изменить",
       "logoHelp": "Лучше всего смотрится PNG с прозрачным фоном. Логотип виден всем на боковой панели.",
       "logoPick": "Выбрать логотип",
       "logoChange": "Сменить логотип",
@@ -1327,7 +1329,7 @@
       "fileLabel": "Файлы для импорта",
       "folderLabel": "Папка для импорта",
       "paste": "Или вставьте ссылку на GitHub или ответ другого приложения",
-      "pastePlaceholder": "https://github.com/… или JSON из ответа",
+      "pastePlaceholder": "https://github.com/… или JSON",
       "readPasted": "Прочитать",
       "privacy": "Читается в вашем браузере. Файлы с ключами и данными для входа никогда не открываются.",
       "privacyLabel": "Конфиденциальность",
@@ -2463,6 +2465,7 @@
     "phoneOpen": "Открыть",
     "mac": "Приложение для Mac",
     "macHelp": "Пока приложение открыто, даже в фоне",
+    "macGet": "Скачать",
     "on": "Вкл.",
     "failed": "Не удалось сохранить. Попробуйте ещё раз.",
     "loadFailed": "Сейчас не удалось загрузить ваши настройки.",
@@ -2750,7 +2753,7 @@
     "moveDown": "Переместить ниже",
     "delete": "Удалить отдел",
     "deleteTitle": "Удалить отдел {{name}}?",
-    "deleteText": "Её агенты вернутся в раздел «Агенты».",
+    "deleteText": "Её агенты перейдут в раздел «Без отдела».",
     "deleteChannels": "Её каналы вернутся в раздел «Каналы».",
     "dropHere": "Перетащите агентов сюда",
     "moved": "{{name}} теперь в отделе {{group}}",
@@ -2881,6 +2884,97 @@
     "passwordNudge": "Чтобы потом входить там по почте, <a>добавьте пароль</a>."
   },
   "surface": {
+    "view": {
+      "title": {
+        "screen": "Экран {{name}}",
+        "board": "Задачи",
+        "plan": "Тариф для {{org}}",
+        "secret": "Введите {{title}} конфиденциально",
+        "connect": "Подключить {{name}}",
+        "approval": "Одобрить или отклонить: {{title}}",
+        "approvalSealed": "Одобрить или отклонить запрос"
+      },
+      "closes": "Работает до: {{when}}",
+      "opening": "Открываем страницу",
+      "gone": {
+        "title": "Срок действия ссылки истёк"
+      },
+      "done": {
+        "title": "Здесь это уже сделано"
+      },
+      "closed": {
+        "title": "Эта страница закрылась"
+      },
+      "failed": {
+        "title": "Страница не загрузилась"
+      },
+      "board": {
+        "empty": "Здесь пока нет задач."
+      },
+      "task": {
+        "all": "Все задачи"
+      },
+      "plan": {
+        "lead": "Выберите тариф для {{org}}. Оплата на нашей странице, потом вернётесь сюда.",
+        "choose": "Выбрать тариф",
+        "paid": {
+          "title": "Оплата получена",
+          "waiting": "Запускаем {{org}}",
+          "ready": "{{org}} готово. Отвечу вам в {{surface}}."
+        },
+        "back": "Вернуться в {{surface}}",
+        "has": "У {{org}} уже есть тариф.",
+        "paidNoSession": "Оплата получена. Вернитесь в чат."
+      },
+      "secret": {
+        "lead": {
+          "vault": "Значение сразу попадёт в Vault, минуя чат. Агенты используют его, не видя.",
+          "request": "Это запросил {{agent}}. Значение сразу попадёт на его компьютер, минуя чат."
+        },
+        "usedBy": "Используют: {{agents}}",
+        "replaces": "Это заменит значение, которое уже есть в Vault. Кто может им пользоваться, не изменится.",
+        "scope": {
+          "personal": "Только я",
+          "team": "Моя команда"
+        },
+        "keep": "Также сохранить в Vault",
+        "save": "Сохранить",
+        "send": "Отправить",
+        "notNow": "Не сейчас",
+        "done": {
+          "saved": "Сохранено в Vault",
+          "sent": "Отправлено: {{agent}}",
+          "notSaved": "В Vault это не сохранилось."
+        },
+        "back": "Вернуться в {{surface}}"
+      },
+      "connected": {
+        "lead": "Теперь можно вернуться в чат."
+      },
+      "connectAi": {
+        "lead": "Войдите со своим тарифом ИИ или добавьте ключ API.",
+        "forAgents": "{{agents}} будет думать с ним. Войдите со своим тарифом ИИ или добавьте ключ API."
+      },
+      "connect": {
+        "lead": {
+          "personal": "Ваше личное подключение. Ваши агенты используют его, когда вы просите.",
+          "team": "Для всей команды. Агенты используют его в пределах своих прав."
+        },
+        "signIn": "Войти в {{name}}",
+        "failed": "Вход в {{name}} не завершился. Попробуйте ещё раз.",
+        "notYet": "{{name}} ещё не подключён. Попробуйте ещё раз.",
+        "database": {
+          "empty": "Сначала вставьте строку подключения."
+        }
+      },
+      "approval": {
+        "lead": "Агент ждёт вашего ответа"
+      },
+      "screen": {
+        "hint": "Ведите, чтобы двигать. Коснитесь, чтобы нажать. Удерживайте, чтобы перетащить. Два пальца, чтобы прокрутить.",
+        "pasteFailed": "Не удалось прочитать скопированное. Вставьте его в поле."
+      }
+    },
     "link": {
       "consent": "{{assistant}} от agentes.chat может писать вам в {{surface}} о ваших рабочих пространствах и звонить, только когда что-то срочное и вы это разрешили. Напишите stop, чтобы отключить.",
       "title": "Общайтесь с {{assistant}} в {{surface}}",
@@ -2896,6 +2990,11 @@
       "confirmTitle": "Это ваш {{surface}}?",
       "sentBy": "Этот отправитель прислал ваш код",
       "onlyYou": "Привязывайте, только если это вы.",
+      "askedBy": "Этот отправитель просит привязать ваш аккаунт",
+      "onlyIfAsked": "Привязывайте, только если это вы и вы только что сами попросили об этом в {{surface}}.",
+      "shared": "Этот отправитель уже привязан к другому аккаунту. Оба остаются привязанными, а в {{surface}} вы выбираете, с каким говорить.",
+      "digits": "Две цифры из чата",
+      "digitsHint": "Введите две цифры, которые показывает {{surface}}. У вас одна попытка.",
       "workspace": "Отвечает в {{workspace}}",
       "confirm": "Да, привязать",
       "notMe": "Это не я",
@@ -2912,7 +3011,13 @@
       "unlink": "Отвязать",
       "unlinkTitle": "Отвязать {{surface}}?",
       "unlinkText": "{{assistant}} перестанет отвечать вам там. Привязать снова можно в любой момент.",
+      "unlinkTextShared": "{{assistant}} перестанет отвечать вам там для этого аккаунта. Другой аккаунт, привязанный к тому же отправителю, останется привязанным.",
       "unlinked": "{{surface}} отвязан"
+    },
+    "workspace": {
+      "title": "Отвечает в",
+      "hint": "В {{surface}} вы общаетесь с одним рабочим пространством за раз.",
+      "choose": "Выберите рабочее пространство"
     },
     "nudge": {
       "title": "Напоминание о непрочитанном",
@@ -2936,50 +3041,24 @@
       "gone": "Эта ссылка для отмены больше не работает",
       "sender": "Этот отправитель"
     },
-    "page": {
-      "opening": "Открываем страницу",
-      "gone": "Эта ссылка больше не работает",
-      "lead": "Введите PIN-код, чтобы одобрить.",
-      "leadFirst": "Выберите 6-значный PIN-код, чтобы одобрить. Он подтверждает такие действия из {{surface}}.",
-      "choosePin": "Выберите PIN-код",
-      "repeatPin": "Введите ещё раз",
-      "pin": "Ваш PIN-код",
-      "mismatch": "PIN-коды не совпадают. Введите второй ещё раз.",
-      "approve": "Одобрить",
-      "refuse": "Отклонить",
-      "forgot": "Забыли PIN-код?",
-      "emailed": "Мы отправили вам ссылку по почте. Выберите там PIN-код и вернитесь на эту страницу.",
-      "notYours": "{{who}} решает это в приложении.",
-      "notYoursSomeone": "Это решает в приложении тот, кто может одобрить.",
-      "approved": "Одобрено",
-      "refused": "Отклонено",
-      "expired": "Срок этого запроса истёк",
-      "back": "Вернитесь в {{surface}}. Ассистент продолжит там.",
-      "setFirst": "Сначала выберите PIN-код",
-      "setFirstLead": "Для одобрения из {{surface}} нужен PIN-код, а ссылка из чата не может его выбрать. Выберите его в приложении, войдя в аккаунт, и вернитесь на эту страницу.",
-      "setFirstLeadEmail": "Для одобрения из {{surface}} нужен PIN-код, а ссылка из чата не может его выбрать. Выберите его в приложении, войдя в аккаунт, или по ссылке, которую мы пришлём на почту. Затем вернитесь на эту страницу.",
-      "openApp": "Выбрать в приложении",
-      "emailMe": "Прислать ссылку на почту"
-    },
-    "pinReset": {
-      "title": "Выберите PIN-код",
-      "lead": "Шесть цифр. Вы будете вводить его, чтобы одобрять действия, о которых просите в чат-приложении.",
-      "button": "Сохранить PIN-код",
-      "done": "PIN-код сохранён",
-      "doneLead": "Вернитесь на страницу из {{surface}} и одобрите с этим PIN-кодом.",
-      "gone": "Эта ссылка больше не работает"
-    },
     "via": "через {{surface}}",
     "viaTip": "Отправлено {{person}} через {{surface}}",
     "forwarded": "переслано через {{surface}}",
     "forwardedTip": "{{person}} переслал(а) это из {{surface}}. Это слова другого человека.",
-    "pin": {
-      "set": "Задать PIN-код",
-      "change": "Сменить PIN-код",
-      "title": "Ваш PIN-код для {{surface}}",
-      "row": "Ваш PIN-код",
-      "text": "Шесть цифр, которые вы вводите, чтобы одобрять действия, о которых просите в {{surface}}. Он никогда не отправляется в чат.",
-      "save": "Сохранить"
+    "approval": {
+      "sendEmail": "Отправить новое письмо",
+      "merge": "Выполнить merge пул-реквеста на GitHub",
+      "deleteBranches": "Удалить ветки на GitHub",
+      "deleteSecret": "Удалить элемент из Vault",
+      "text": "Текст",
+      "name": "Название",
+      "branch": "Ветка",
+      "repository": "Репозиторий",
+      "pullRequest": "Пул-реквест",
+      "method": "Способ merge",
+      "commitTitle": "Заголовок коммита",
+      "commitMessage": "Сообщение коммита",
+      "empty": "(пусто)"
     }
   },
   "team": {
@@ -3234,8 +3313,6 @@
   "channel": {
     "teamStalled": "Команда стоит",
     "settingsNav": {
-      "label": "Настройки канала",
-      "overview": "Обзор",
       "permissions": "Права",
       "members": "Участники"
     },
@@ -3292,14 +3369,10 @@
     },
     "header": {
       "pins": "Закреплённые сообщения",
-      "showMembers": "Показать участников",
-      "hideMembers": "Скрыть участников",
+      "showDetails": "Показать подробности",
+      "hideDetails": "Скрыть подробности",
       "more": "Другие действия"
     },
-    "membersButton_one": "Участники канала ({{count}})",
-    "membersButton_few": "Участники канала ({{count}})",
-    "membersButton_many": "Участники канала ({{count}})",
-    "membersButton_other": "Участники канала ({{count}})",
     "membersAgents": "Агенты",
     "you": "вы",
     "agentState": {
@@ -3317,6 +3390,7 @@
     "replyingTo": "Ответ для {{name}}",
     "quoteFull": "В этом сообщении уже {{max}} цитат. Отправьте его и продолжите в следующем.",
     "selectText": "Выделить текст",
+    "selectDone": "Готово",
     "cancelReply": "Отменить ответ",
     "jumpMissing": "Это сообщение недоступно. Возможно, его удалили или у вас нет к нему доступа.",
     "emoji": "Эмодзи",
@@ -3371,7 +3445,6 @@
     "topicPlaceholder": "О чём этот канал?",
     "noTopic": "Нет описания",
     "nameLabel": "Название",
-    "nameHelp": "Меняется для всех. Старые ссылки продолжат работать.",
     "replyInThreads": "Агенты отвечают в ветках",
     "agentsReply": "Агенты отвечают",
     "replyWhere": {
@@ -3379,10 +3452,9 @@
       "thread": "В ветке"
     },
     "replyInChannel": "Агенты отвечают в канале",
-    "replyInThreadsHelp": "Агент, которого позвали в канале, отвечает в ветке под этим сообщением, а канал показывает для неё одну строку. Уже начатая работа остаётся на месте.",
+    "agentsReplySub": "В ветке ответ идёт под сообщением, а канал показывает только одну строку.",
     "nameTaken": "#{{name}} уже есть.",
     "nameTakenPersonal": "Групповая беседа «{{name}}» уже есть.",
-    "generalName": "#general сохраняет своё название.",
     "duplicate": "Дублировать канал",
     "duplicated": "#{{channel}} создан с теми же настройками.",
     "duplicatedPersonal": "«{{channel}}» создан с теми же настройками.",
@@ -3418,7 +3490,10 @@
     "deleteOrArchive": "Чтобы сохранить переписку, архивируйте канал вместо удаления.",
     "deleteTypeName": "Введите {{channel}} для подтверждения",
     "deleteDone": "Канал #{{channel}} удален.",
-    "detailsSub": "{{category}} · {{visibility}}",
+    "memberCount_one": "{{count}} участник",
+    "memberCount_few": "{{count}} участника",
+    "memberCount_many": "{{count}} участников",
+    "memberCount_other": "{{count}} участника",
     "visibilityPublic": "Открытый",
     "visibilityPrivate": "Закрытый",
     "actions": "Действия с сообщением {{name}}",
@@ -3545,7 +3620,19 @@
       "passed": "Не ответил(а)",
       "reacted": "Отреагировал(а)"
     },
-    "failedShort": "Не смог ответить",
+    "failedWho": "{{agent}} не смог ответить",
+    "failedWhy": "{{agent}} не смог ответить:",
+    "refusedWhy": "{{agent}} не ответил:",
+    "why": {
+      "provider_model_unavailable": "модель недоступна у провайдера {{provider}}",
+      "model_unlisted": "OpenRouter больше не предлагает {{model}}",
+      "empty_reply": "ИИ закончил, не написав ответа",
+      "empty_reply_limit": "ИИ достиг лимита вывода до ответа",
+      "account_missing": "выбранного аккаунта больше нет на компьютере",
+      "provider_no_credit": "на счёте {{provider}} нет средств",
+      "provider_invalid_key": "ключ отклонён провайдером {{provider}}",
+      "credential_unreadable": "сохранённый ключ не открывается"
+    },
     "popoverTitle": "Агенты",
     "sentToday": "Отправлено сегодня в {{time}}",
     "sentYesterday": "Отправлено вчера в {{time}}",
@@ -3764,7 +3851,12 @@
       "look": "Внешний вид",
       "group": "Отдел",
       "reports_to": "Подчиняется",
-      "skill": "Навык {{name}}"
+      "skill": "Навык {{name}}",
+      "handle": "В чате",
+      "owner_role": "Ответственный",
+      "editors": "Кто может редактировать",
+      "media_replies": "GIF и стикеры",
+      "learns_skills": "Учится сам"
     },
     "value": {
       "lookDefault": "Внешний вид по умолчанию",
@@ -3803,7 +3895,8 @@
       "deleteTitle_few": "Удалить {{count}} агентов навсегда?",
       "deleteTitle_many": "Удалить {{count}} агентов навсегда?",
       "deleteTitle_other": "Удалить {{count}} агента навсегда?",
-      "deleteHelp": "Их инструкции, память и рутины исчезнут навсегда. Их сообщения останутся."
+      "deleteHelp": "Их инструкции, память и рутины исчезнут навсегда. Их сообщения останутся.",
+      "deleteNow": "Удалить"
     },
     "people": {
       "title": "Изменить людей",
@@ -3841,8 +3934,12 @@
     },
     "open": {
       "open": "Открыть",
-      "web": "Открыть на сайте",
-      "notAllowed": "У вас нет доступа к этому экрану"
+      "notAllowed": "У вас нет доступа к этому экрану",
+      "screen": "Открыть «{{screen}}»",
+      "screenWeb": "Открыть «{{screen}}» на сайте",
+      "agent": "Открыть страницу агента {{name}}",
+      "channel": "Открыть #{{channel}}",
+      "suggests": "{{agent}} предлагает открыть этот экран."
     },
     "action": {
       "title": "Изменение в рабочем пространстве",
@@ -3886,6 +3983,7 @@
       "set_agent_approvals_level": "Установить одобрения <b>{{agent}}</b>: <b>{{level}}</b>",
       "set_agent_approvals_level_workspace": "Пусть <b>{{agent}}</b> следует одобрениям workspace",
       "approve_always": "Всегда одобрять <b>{{actions}}</b> для <b>{{agent}}</b>",
+      "approve_always_off": "Снова спрашивать перед <b>{{actions}}</b> для <b>{{agent}}</b>",
       "invite_people": "Пригласить <b>{{emails}}</b> в рабочее пространство.",
       "invite_roles_one": "С ролью {{roles}}.",
       "invite_roles_few": "С ролями {{roles}}.",
@@ -3901,7 +3999,85 @@
       "kpiWidget": "{{name}}, из виджета {{source}}",
       "kpiRoutine": "{{name}}, из отчётов {{source}}",
       "kpiDatabase": "{{name}}, из запроса к {{source}}",
-      "kpiLower": "чем меньше, тем лучше"
+      "kpiLower": "чем меньше, тем лучше",
+      "department": "Изменить отдел <b>{{name}}</b>",
+      "department_create": "Создать отдел <b>{{name}}</b>",
+      "department_delete": "Удалить отдел <b>{{name}}</b> навсегда",
+      "duplicate_channel": "Дублировать <b>#{{channel}}</b> без сообщений",
+      "my_channel_join": "Вступить в <b>#{{channel}}</b>",
+      "my_channel_leave": "Выйти из <b>#{{channel}}</b>",
+      "my_channel_mute": "Отключить звук <b>#{{channel}}</b>",
+      "my_channel_unmute": "Включить звук <b>#{{channel}}</b>",
+      "my_channel_pin": "Закрепить сообщение в <b>#{{channel}}</b>",
+      "my_channel_unpin": "Открепить сообщение в <b>#{{channel}}</b>",
+      "follow_thread_on": "Следить за веткой",
+      "follow_thread_off": "Не следить за веткой",
+      "routine_run_duplicate": "Дублировать регулярную задачу <b>{{name}}</b>",
+      "routine_run_stop": "Остановить то, что делает регулярная задача <b>{{name}}</b>",
+      "routine_run_continue": "Дать регулярной задаче <b>{{name}}</b> продолжить",
+      "routine_run_take_over": "Забрать регулярную задачу <b>{{name}}</b> себе",
+      "routine_webhook_new_address": "Дать регулярной задаче <b>{{name}}</b> новый адрес и отключить старый",
+      "routine_webhook_signature_off": "Выключить подпись регулярной задачи <b>{{name}}</b>",
+      "routine_webhook_test": "Отправить тестовый вызов регулярной задаче <b>{{name}}</b>",
+      "update_connection": "Переименовать <b>{{name}}</b> в <b>{{to}}</b>",
+      "update_connection_team": "Передать ваше подключение <b>{{name}}</b> команде навсегда",
+      "disconnect_connection": "Отключить <b>{{name}}</b>",
+      "disconnect_mailbox": "Отключить почтовый ящик <b>{{name}}</b>",
+      "disconnect_database": "Отключить базу данных <b>{{name}}</b>",
+      "set_connector_tools": "Изменить, что агенты могут делать с <b>{{name}}</b>: {{tools}}",
+      "mailbox": "Изменить почтовый ящик <b>{{name}}</b>",
+      "database": "Изменить базу данных <b>{{name}}</b>",
+      "browser_profile_rename": "Переименовать профиль браузера <b>{{name}}</b>",
+      "browser_profile_agents": "Изменить, какие агенты используют профиль браузера <b>{{name}}</b>",
+      "browser_profile_delete": "Удалить профиль браузера <b>{{name}}</b> навсегда",
+      "integration_app_rename": "Переименовать приложение <b>{{name}}</b>",
+      "integration_app_delete": "Удалить приложение <b>{{name}}</b> навсегда, его сообщения останутся",
+      "remove_oauth_client": "Удалить OAuth-клиент рабочего пространства для <b>{{name}}</b>",
+      "ai_key": "Сделать <b>{{name}}</b> ключом рабочего пространства по умолчанию",
+      "plan_settings_serves_everyone": "Дать всему рабочему пространству пользоваться вашим планом <b>{{name}}</b>",
+      "plan_settings_serves_owner": "Оставить ваш план <b>{{name}}</b> только для вас",
+      "plan_settings_take_back": "Забрать ваш план <b>{{name}}</b> у агентов других людей",
+      "plan_settings_release": "Снять агентов с вашего плана <b>{{name}}</b>",
+      "plan_settings_fallback_on": "Разрешить агентам продолжать с ключом рабочего пространства, когда их план исчерпан",
+      "plan_settings_fallback_off": "Останавливать агентов на лимите их плана, без ключа рабочего пространства",
+      "approval_cancel": "Отозвать одобрение <b>{{tool}}</b>",
+      "approval_run_now": "Запустить <b>{{tool}}</b> сейчас, вне очереди",
+      "my_cover": "Разрешить <b>{{name}}</b> одобрять за вас",
+      "my_cover_end": "Никому не одобрять за вас",
+      "right_hand_approvals": "Изменить, что я создаю и настраиваю за вас",
+      "right_hand_approvals_off": "Больше не давать мне создавать и настраивать агентов за вас",
+      "invite_link_renew": "Продлить ссылку-приглашение на 30 дней",
+      "invite_link_off": "Выключить ссылку-приглашение",
+      "suggest_person": "Предложить пригласить <b>{{email}}</b>",
+      "suggest_person_cancel": "Отозвать ваше предложение пригласить <b>{{email}}</b>",
+      "workspace_accent": "Сделать акцентный цвет рабочего пространства <b>{{color}}</b>",
+      "workspace_accent_default": "Вернуть акцентный цвет рабочего пространства по умолчанию",
+      "usage_limits": "Изменить месячные лимиты расходов на ИИ для людей",
+      "sandbox_settings": "Изменить песочницу для кода рабочего пространства",
+      "computer_rename": "Переименовать компьютер <b>{{name}}</b>",
+      "computer_pause": "Поставить компьютер <b>{{name}}</b> на паузу",
+      "computer_resume": "Возобновить компьютер <b>{{name}}</b>",
+      "computer_remove": "Убрать компьютер <b>{{name}}</b> из рабочего пространства",
+      "set_my_profile": "Изменить ваш профиль",
+      "wiki_page_rename": "Переименовать страницу wiki <b>{{title}}</b>",
+      "wiki_page_move": "Переместить страницу wiki <b>{{title}}</b> в другую папку",
+      "wiki_page_delete": "Отправить страницу wiki <b>{{title}}</b> в корзину",
+      "wiki_page_restore": "Восстановить страницу wiki <b>{{title}}</b>",
+      "drive_file_rename": "Переименовать файл <b>{{title}}</b>",
+      "drive_file_delete": "Удалить файл <b>{{title}}</b>",
+      "drive_file_restore": "Восстановить файл <b>{{title}}</b>",
+      "skill_admin_delete": "Удалить навык <b>{{name}}</b>",
+      "skill_admin_restore": "Восстановить навык <b>{{name}}</b>",
+      "skill_admin_lock": "Заблокировать навык <b>{{name}}</b>",
+      "skill_admin_unlock": "Разблокировать навык <b>{{name}}</b>",
+      "skill_admin_auto_update_on": "Разрешить навыку <b>{{name}}</b> обновляться самостоятельно",
+      "skill_admin_auto_update_off": "Запретить навыку <b>{{name}}</b> обновляться самостоятельно",
+      "dashboard_delete": "Удалить дашборд <b>{{name}}</b> навсегда вместе с виджетами",
+      "dashboard_remove_widget": "Убрать <b>{{widget}}</b> с дашборда <b>{{name}}</b> вместе с историей",
+      "delete_issue": "Удалить задачу <b>#{{number}} {{title}}</b> навсегда вместе с беседой",
+      "calendar_event_create": "Создать событие <b>{{title}}</b> в вашем календаре",
+      "calendar_event_update": "Изменить событие <b>{{title}}</b>",
+      "calendar_event_delete": "Удалить событие <b>{{title}}</b> навсегда"
     }
   },
   "teamWeek": {
@@ -4544,7 +4720,7 @@
     "risky": {
       "title": "Только рискованное",
       "text": "Спрашивает перед удалением, отправкой или оплатой.",
-      "when": "Только при риске"
+      "when": "Только рискованное"
     },
     "never": {
       "title": "Никогда не спрашивать",
@@ -4891,7 +5067,8 @@
       "settings_changed": "Настройки <b>{{agentName}}</b> изменены",
       "settings_changed_instructions": "Инструкции <b>{{agentName}}</b> изменены",
       "settings_changed_role": "Роль <b>{{agentName}}</b> изменена",
-      "settings_changed_apps": "Приложения <b>{{agentName}}</b> изменены"
+      "settings_changed_apps": "Приложения <b>{{agentName}}</b> изменены",
+      "settings_changed_context": "Изменено то, что знают <b>все агенты</b>"
     },
     "pr": {
       "merged": "Слит пул-реквест <b>#{{number}}</b> в <b>{{repo}}</b>",
@@ -4935,10 +5112,89 @@
       "changed_set_agent_approvals_level": "Установлены одобрения <b>{{agent}}</b>: <b>{{level}}</b>",
       "changed_set_agent_approvals_level_workspace": "<b>{{agent}}</b> снова следует одобрениям workspace",
       "changed_approve_always": "<b>{{agent}}</b> выполняет <b>{{actions}}</b> без вопросов",
+      "changed_approve_always_off": "<b>{{agent}}</b> снова спрашивает перед <b>{{actions}}</b>",
       "changed_invite_people": "Приглашены в рабочее пространство: <b>{{invited}}</b>",
       "changed_remove_ai_key": "Удалён API-ключ <b>{{name}}</b>",
       "changed_track_kpi": "Ваша еженедельная карточка теперь начинается с <b>{{names}}</b>",
-      "changed_stop_kpi": "Я перестал отслеживать <b>{{name}}</b>"
+      "changed_stop_kpi": "Я перестал отслеживать <b>{{name}}</b>",
+      "changed_department": "Изменён отдел <b>{{name}}</b>",
+      "changed_department_create": "Создан отдел <b>{{name}}</b>",
+      "changed_department_delete": "Удалён отдел <b>{{name}}</b>",
+      "changed_duplicate_channel": "Создана копия <b>#{{channel}}</b>",
+      "changed_my_channel_join": "Вы добавлены в <b>#{{channel}}</b>",
+      "changed_my_channel_leave": "Вы вышли из <b>#{{channel}}</b>",
+      "changed_my_channel_mute": "Звук <b>#{{channel}}</b> для вас отключён",
+      "changed_my_channel_unmute": "Звук <b>#{{channel}}</b> для вас включён",
+      "changed_my_channel_pin": "Закреплено сообщение в <b>#{{channel}}</b>",
+      "changed_my_channel_unpin": "Откреплено сообщение в <b>#{{channel}}</b>",
+      "changed_follow_thread_on": "Теперь вы следите за веткой",
+      "changed_follow_thread_off": "Вы больше не следите за веткой",
+      "changed_routine_run_duplicate": "Создана копия регулярной задачи на паузе: <b>{{name}}</b>",
+      "changed_routine_run_stop": "Остановлено то, что делала регулярная задача <b>{{name}}</b>",
+      "changed_routine_run_continue": "Регулярная задача <b>{{name}}</b> продолжает работу",
+      "changed_routine_run_take_over": "Регулярная задача <b>{{name}}</b> теперь ваша",
+      "changed_routine_webhook_new_address": "У регулярной задачи <b>{{name}}</b> новый адрес",
+      "changed_routine_webhook_signature_off": "Выключена подпись регулярной задачи <b>{{name}}</b>",
+      "changed_routine_webhook_test": "Отправлен тестовый вызов регулярной задаче <b>{{name}}</b>",
+      "changed_update_connection": "<b>{{name}}</b> переименовано в <b>{{to}}</b>",
+      "changed_update_connection_team": "Ваше подключение <b>{{name}}</b> передано команде",
+      "changed_disconnect_connection": "Отключено: <b>{{name}}</b>",
+      "changed_disconnect_mailbox": "Отключён почтовый ящик <b>{{name}}</b>",
+      "changed_disconnect_database": "Отключена база данных <b>{{name}}</b>",
+      "changed_set_connector_tools": "Изменено, что агенты могут делать с <b>{{name}}</b>: {{tools}}",
+      "changed_mailbox": "Изменён почтовый ящик <b>{{name}}</b>",
+      "changed_database": "Изменена база данных <b>{{name}}</b>",
+      "changed_browser_profile_rename": "Переименован профиль браузера <b>{{name}}</b>",
+      "changed_browser_profile_agents": "Изменено, какие агенты используют профиль браузера <b>{{name}}</b>",
+      "changed_browser_profile_delete": "Удалён профиль браузера <b>{{name}}</b>",
+      "changed_integration_app_rename": "Переименовано приложение <b>{{name}}</b>",
+      "changed_integration_app_delete": "Удалено приложение <b>{{name}}</b>",
+      "changed_remove_oauth_client": "Удалён OAuth-клиент рабочего пространства для <b>{{name}}</b>",
+      "changed_ai_key": "<b>{{name}}</b> теперь ключ рабочего пространства по умолчанию",
+      "changed_plan_settings_serves_everyone": "Теперь вашим планом <b>{{name}}</b> пользуется всё рабочее пространство",
+      "changed_plan_settings_serves_owner": "Теперь вашим планом <b>{{name}}</b> пользуетесь только вы",
+      "changed_plan_settings_take_back": "Ваш план <b>{{name}}</b> забран у агентов других людей",
+      "changed_plan_settings_release": "Агенты сняты с вашего плана <b>{{name}}</b>",
+      "changed_plan_settings_fallback_on": "Теперь агенты продолжают с ключом рабочего пространства, когда их план исчерпан",
+      "changed_plan_settings_fallback_off": "Теперь агенты останавливаются на лимите своего плана",
+      "changed_approval_cancel": "Отозвано одобрение <b>{{tool}}</b>",
+      "changed_approval_run_now": "<b>{{tool}}</b> запущено вне очереди",
+      "changed_my_cover": "Теперь <b>{{name}}</b> одобряет за вас",
+      "changed_my_cover_end": "Теперь никто не одобряет за вас",
+      "changed_right_hand_approvals": "Изменено, что я создаю и настраиваю за вас",
+      "changed_right_hand_approvals_off": "Я больше не создаю и не настраиваю агентов за вас",
+      "changed_invite_link_renew": "Ссылка-приглашение продлена на 30 дней",
+      "changed_invite_link_off": "Ссылка-приглашение выключена",
+      "changed_suggest_person": "Предложено пригласить <b>{{email}}</b>",
+      "changed_suggest_person_cancel": "Отозвано ваше предложение пригласить <b>{{email}}</b>",
+      "changed_workspace_accent": "Акцентный цвет рабочего пространства теперь <b>{{color}}</b>",
+      "changed_workspace_accent_default": "Акцентный цвет рабочего пространства снова по умолчанию",
+      "changed_usage_limits": "Изменены месячные лимиты расходов на ИИ для людей",
+      "changed_sandbox_settings": "Изменена песочница для кода рабочего пространства",
+      "changed_computer_rename": "Переименован компьютер <b>{{name}}</b>",
+      "changed_computer_pause": "Компьютер <b>{{name}}</b> на паузе",
+      "changed_computer_resume": "Возобновлён компьютер <b>{{name}}</b>",
+      "changed_computer_remove": "Компьютер <b>{{name}}</b> убран из рабочего пространства",
+      "changed_set_my_profile": "Изменён ваш профиль",
+      "changed_wiki_page_rename": "Переименована страница wiki <b>{{title}}</b>",
+      "changed_wiki_page_move": "Перемещена страница wiki <b>{{title}}</b>",
+      "changed_wiki_page_delete": "Страница wiki <b>{{title}}</b> в корзине",
+      "changed_wiki_page_restore": "Восстановлена страница wiki <b>{{title}}</b>",
+      "changed_drive_file_rename": "Переименован файл <b>{{title}}</b>",
+      "changed_drive_file_delete": "Удалён файл <b>{{title}}</b>",
+      "changed_drive_file_restore": "Восстановлен файл <b>{{title}}</b>",
+      "changed_skill_admin_delete": "Удалён навык <b>{{name}}</b>",
+      "changed_skill_admin_restore": "Восстановлен навык <b>{{name}}</b>",
+      "changed_skill_admin_lock": "Заблокирован навык <b>{{name}}</b>",
+      "changed_skill_admin_unlock": "Разблокирован навык <b>{{name}}</b>",
+      "changed_skill_admin_auto_update_on": "Навык <b>{{name}}</b> теперь обновляется самостоятельно",
+      "changed_skill_admin_auto_update_off": "Навык <b>{{name}}</b> больше не обновляется самостоятельно",
+      "changed_dashboard_delete": "Удалён дашборд <b>{{name}}</b>",
+      "changed_dashboard_remove_widget": "Убран виджет с дашборда <b>{{name}}</b>",
+      "changed_delete_issue": "Удалена задача <b>#{{number}} {{title}}</b>",
+      "changed_calendar_event_create": "Создано событие <b>{{title}}</b> в вашем календаре",
+      "changed_calendar_event_update": "Изменено событие <b>{{title}}</b>",
+      "changed_calendar_event_delete": "Удалено событие <b>{{title}}</b>"
     },
     "other": "Внесено изменение",
     "copyWebhook": "Скопировать адрес вебхука",
@@ -5005,9 +5261,6 @@
         "created_asked": "Созданы навыки {{refs}}",
         "updated": "Исправлены навыки {{refs}}"
       },
-      "agent": {
-        "settings_changed": "Изменены настройки {{refs}}"
-      },
       "pr": {
         "merged": "В <b>{{repo}}</b> слиты пул-реквесты {{refs}}"
       }
@@ -5035,7 +5288,6 @@
     "name": "Название",
     "namePlaceholder": "например, marketing",
     "namePlaceholderPersonal": "например, trip",
-    "nameHelp": "Строчные буквы, цифры и дефисы. Отображается как #{{name}}.",
     "nameInvalid": "Используйте строчные буквы, цифры и дефисы, начиная с буквы или цифры.",
     "nameInvalidPersonal": "Дайте ей название до 80 символов, в одну строку.",
     "nameTaken": "Канал #{{name}} уже есть.",
@@ -5886,6 +6138,8 @@
     },
     "card": {
       "save": "Сохранить в Vault",
+      "already": "Уже есть в Vault. Поделиться с {{agent}}:",
+      "another": "Ввести другое",
       "saveFor": "Сохранить в Vault для {{agent}}",
       "saveText": "В следующий раз ваши агенты используют это, не спрашивая вас.",
       "scope": "Сохранить как",
@@ -5964,7 +6218,11 @@
       "question": "Задан вопрос",
       "location": "Запрошено ваше местоположение",
       "browser": "Нужна была ваша помощь в браузере",
-      "desktop": "Нужна была ваша помощь за компьютером"
+      "desktop": "Нужна была ваша помощь за компьютером",
+      "proposal": "Предложено изменение",
+      "agent": "Предложен новый агент",
+      "team": "Предложена команда",
+      "code": "Предложен сеанс кода"
     },
     "kindDoneOther": {
       "approval": "Запрошено одобрение",
@@ -6078,6 +6336,7 @@
       "doneRoutine": "Одобрено. {{routine}}: больше не спросит об этом.",
       "undoRoutine": "Чтобы отменить, откройте настройки задачи."
     },
+    "valueLine": "{{label}}: {{value}}",
     "email": {
       "from": "От",
       "to": "Кому",
@@ -6139,6 +6398,7 @@
     "outcomeRefusedByYouCovering": "Отклонено вами (замещаете: {{for}})",
     "outcomeApprovedCoveringYou": "Одобрено: {{name}} (замещает вас)",
     "outcomeRefusedCoveringYou": "Отклонено: {{name}} (замещает вас)",
+    "outcomeViaApp": "{{outcome}} через {{app}}",
     "refusedByYou": "Отклонено вами · {{when}}",
     "expiresIn": "Истекает через {{time}}",
     "expired": "Истёк",
@@ -6195,6 +6455,7 @@
         "send": "Отправить сообщение вовне",
         "draft": "Сохранить черновик"
       },
+      "deleteNamed": "Удалить {{target}}",
       "vault_make_password": "Создать пароль",
       "pg_query": "Запросить {{target}}",
       "request_approval": {
@@ -7202,6 +7463,11 @@
           "alsoUses_many": "{{names}} тоже думают с {{account}}.",
           "alsoUses_other": "{{names}} тоже думают с {{account}}.",
           "alsoSwitch": "Сменить и им",
+          "idleToo_one": "У {{names}} тоже нет ИИ.",
+          "idleToo_few": "У {{names}} тоже нет ИИ.",
+          "idleToo_many": "У {{names}} тоже нет ИИ.",
+          "idleToo_other": "У {{names}} тоже нет ИИ.",
+          "idleUse": "Использовать и для них",
           "signedOut": "{{account}} вышел из {{brand}}. {{name}} не ответит, пока вы снова не войдёте или не выберете другой аккаунт.",
           "empty": "У {{name}} пока нет аккаунта ИИ, чтобы думать."
         }
@@ -7305,6 +7571,10 @@
       "handle": "Упоминания"
     },
     "lines": {
+      "changed_one": "{{count}} строка изменена",
+      "changed_few": "{{count}} строки изменены",
+      "changed_many": "{{count}} строк изменено",
+      "changed_other": "{{count}} строки изменено",
       "added_one": "{{count}} новая строка",
       "added_few": "{{count}} новые строки",
       "added_many": "{{count}} новых строк",
@@ -7676,7 +7946,6 @@
       "channels": "Каналы",
       "computer": "Компьютер",
       "danger": "Архив или удаление",
-      "keySafe": "Ключ хранится на сервере в зашифрованном виде. Никто его не видит.",
       "spentOf": "потрачено за {{month}} из {{amount}}",
       "spentOfDefault": "потрачено за {{month}} из {{amount}} (по умолчанию для рабочего пространства)",
       "used": "бюджета агента израсходовано за {{month}}",
@@ -7814,7 +8083,8 @@
       "lesson": "Выучено",
       "recorded": "Записано",
       "someone": "человек",
-      "inChannel": " в #{{channel}}"
+      "inChannel": " в #{{channel}}",
+      "inSession": " в сеансе «{{title}}»"
     }
   },
   "proposals": {
@@ -7853,18 +8123,40 @@
     "leftOutBy_female": "Отклонила {{name}}",
     "leftOut": "Отклонено",
     "reviewLine": {
-      "noReview": "Не применено: ни один аккаунт ИИ здесь не смог это проверить. Добавьте его с ключом API в Настройки › ИИ и расход или внесите изменение сами.",
       "noAnswer": "Проверка не дала ответа по этому поводу.",
       "leftOut": "Проверка не нашла причин применять это сейчас.",
       "ruleRefused": "Правило, которое это добавило бы, отклонили проверки содержимого.",
       "noRule": "Из этого урока не получилось правило, подходящее к текущим инструкциям.",
       "nobodyMay": "В рабочем пространстве никто не может внести это изменение.",
-      "notApplied": "Не удалось применить это в предложенном виде."
+      "notApplied": "Не удалось применить это в предложенном виде.",
+      "waits": "Ждёт подтверждения от того, кто попросил."
     },
     "undoneBy": "Отменено: {{name}}",
     "undoneByYou": "Отменено вами",
     "undo": "Отменить",
-    "applyAnyway": "Всё равно применить",
+    "askChange": "Внести это изменение?",
+    "makeChange": "Внести изменение",
+    "line": {
+      "proposedInstructions": "Предложено изменить инструкции <b>{{agentName}}</b>",
+      "proposedRole": "Предложено изменить роль <b>{{agentName}}</b>",
+      "proposedApps": "Предложено изменить приложения <b>{{agentName}}</b>",
+      "proposedSettings": "Предложено изменить настройки <b>{{agentName}}</b>",
+      "proposedContext": "Предложено изменить то, что знают <b>все агенты</b>",
+      "proposedSkill": "Предложено исправить навык <b>{{name}}</b>",
+      "proposedChanges": "Предложены изменения для <b>{{agentName}}</b>",
+      "askInstructions": "Изменить инструкции <b>{{agentName}}</b>?",
+      "askRole": "Изменить роль <b>{{agentName}}</b>?",
+      "askApps": "Изменить приложения <b>{{agentName}}</b>?",
+      "askSettings": "Изменить настройки <b>{{agentName}}</b>?",
+      "askContext": "Изменить то, что знают <b>все агенты</b>?",
+      "askSkill": "Исправить навык <b>{{name}}</b>?",
+      "askChanges": "Внести изменения для <b>{{agentName}}</b>?",
+      "askDelete": "Удалить <b>{{agentName}}</b> навсегда?",
+      "madeChanges": "Внесены изменения для <b>{{agentName}}</b>",
+      "leftOut": "Отклонено: {{why}}",
+      "stale": "Устарело: текст изменился раньше",
+      "staleAgent": "Устарело: агент изменился раньше"
+    },
     "appliedSome": "Применено {{done}} из {{total}}",
     "waitingAdmin": "Ждёт администратора",
     "stale": "Устарело",
@@ -8735,7 +9027,6 @@
   "members": {
     "column": {
       "label": "Участники #{{channel}}",
-      "group": "{{name}} — {{count}}",
       "ownerTitle": "Владелец рабочего пространства",
       "more": "Показать ещё {{count}}",
       "find": "Найти людей и агентов"
@@ -11998,6 +12289,7 @@
       "editTitle": "Изменить повторяющееся событие",
       "deleteTitle": "Удалить повторяющееся событие",
       "body": "Это событие повторяется. Что изменить?",
+      "deleteBody": "Это событие повторяется. Какие события удалить?",
       "this": "Это событие",
       "following": "Это и следующие",
       "all": "Все события"
@@ -12549,27 +12841,47 @@
       "fallback": "Продолжать с API-ключом, когда все тарифы достигли лимита",
       "fallbackHint": "Выключено: агенты ждут обновления первого тарифа. Включено: они продолжают с API-ключом рабочего пространства, который оплачивается за использование. Миссия никогда."
     },
+    "credits": {
+      "label": "Использовать кредиты ChatGPT после лимита",
+      "hint": "Когда лимит Codex в тарифе исчерпан, агенты продолжают работать на кредитах ChatGPT. Если в ChatGPT включён Automatic Reload, с сохранённой карты может быть списана оплата. Выключено: они ждут обновления лимита.",
+      "ownerOnly": "Изменить это может только тот, кто подключил аккаунт."
+    },
     "detail": {
       "limits": "Лимиты",
       "noLimits": "Лимиты ещё не получены.",
-      "permissions": "Права",
       "saved": "Права сохранены.",
       "more": "Ещё для {{name}}",
-      "manage": "Управление",
-      "manageLine": "Переименовать, войти снова, удалить",
+      "agents": "Агенты",
+      "agentsNone": "Нет",
+      "usage": "Использование",
+      "shareWeek": "{{share}} недели",
+      "shareOf": "{{window}}: {{share}}",
+      "movesTo": "Перейдёт на {{name}}",
+      "movesOwn": "Перейдёт на аккаунт компьютера",
+      "movesApi": "Перейдёт на API-ключ",
+      "leaves": "Уйдёт с этого аккаунта",
+      "cantMove": "Вы не можете снять этого агента",
+      "saveChanges_one": "Сохранить {{count}} изменение",
+      "saveChanges_few": "Сохранить {{count}} изменения",
+      "saveChanges_many": "Сохранить {{count}} изменений",
+      "saveChanges_other": "Сохранить {{count}} изменения",
+      "agentsSaved_one": "Изменён {{count}} агент.",
+      "agentsSaved_few": "Изменены {{count}} агента.",
+      "agentsSaved_many": "Изменено {{count}} агентов.",
+      "agentsSaved_other": "Изменено {{count}} агента.",
+      "manage": "Кто управляет",
       "manageHint": "Кто может переименовать этот аккаунт, войти в него снова, удалить его и менять эти права.",
-      "use": "Использовать в агентах",
-      "useLine": "Выбирать в «Кто думает»",
+      "use": "Кто может ставить агентов",
       "useHint": "Чьи агенты могут думать этим аккаунтом.",
-      "reply": "Отвечать всем",
-      "replyLine": "С кем говорят агенты",
+      "reply": "Кому отвечают его агенты",
       "replyHint": "Кому агент на этом аккаунте отвечает помимо своего владельца.",
       "claudeTerms": "По условиям Claude личный тариф принадлежит одному человеку. Делиться им — серая зона.",
       "pickRoles": "Люди с этими ролями.",
       "pickPeople": "Помимо владельца аккаунта.",
       "searchRoles": "Поиск ролей",
       "searchPeople": "Поиск людей",
-      "nobody": "Некого выбрать."
+      "nobody": "Некого выбрать.",
+      "pickAgain": "Изменить"
     },
     "modes": {
       "owner": "Только вы",
@@ -12808,6 +13120,15 @@
       "almost": "Почти на пределе",
       "limited": "На пределе",
       "limitedUntil": "На пределе до {{when}}",
+      "paid": {
+        "credits": "Расходуются кредиты",
+        "extra": "Идёт дополнительный расход"
+      },
+      "credits": {
+        "name": "Кредиты",
+        "unlimited": "Без ограничений",
+        "some": "Есть"
+      },
       "updated": "Обновлено {{ago}}",
       "ago": "обновлено {{ago}}",
       "stale": "старые данные, обновлено {{ago}}",
@@ -13265,6 +13586,7 @@
     "agentKeywords": "агент параметры настройки agent settings",
     "settingsKeywords": "настройки параметры предпочтения settings",
     "keysKeywords": "модель ии ключ api план провайдер claude codex chatgpt key",
+    "vaultKeywords": "пароль логин вход ключ секрет vault cofre password login key senha",
     "themeOption": "Тема: {{theme}}",
     "themeKeywords": "тема оформление светлая тёмная ночной режим theme dark light",
     "accountKeywords": "тема оформление светлая тёмная ночной режим язык theme language",
@@ -13336,7 +13658,7 @@
       "agent": "Агент",
       "repo": "Где работать",
       "repoPlaceholder": "Репозиторий или проект",
-      "repoSearch": "Найдите или введите owner/name, адрес репозитория либо новое имя",
+      "repoSearch": "Найдите или введите owner/name",
       "newLocal": "Новый проект на компьютере: {{name}}",
       "useRepo": "Использовать {{repo}}",
       "repoNote": "Имя без owner создаёт проект только на компьютере агента, без удалённого репозитория.",
@@ -13351,15 +13673,30 @@
       "openPr": "Открыть PR #{{number}}",
       "close": "Закрыть сеанс",
       "closeHint": "Исчезает из списка: worktree удаляется, ветка остаётся",
+      "closeHintKeeps": "Исчезает из списка: worktree удаляется, ветка остаётся, а то, что не в коммитах, сохраняется на компьютере",
+      "closeDirtyTitle": "Закрыть сеанс без сохранения?",
+      "closeDirty_one": "В {{count}} открытом файле есть несохранённые изменения. При закрытии они пропадут.",
+      "closeDirty_few": "В {{count}} открытых файлах есть несохранённые изменения. При закрытии они пропадут.",
+      "closeDirty_many": "В {{count}} открытых файлах есть несохранённые изменения. При закрытии они пропадут.",
+      "closeDirty_other": "В {{count}} открытых файлах есть несохранённые изменения. При закрытии они пропадут.",
       "failed": "Не удалось подготовить worktree.",
       "retry": "Попробовать снова",
       "githubAccess": "У этого рабочего пространства нет доступа к этому репозиторию. Подключите место, где он находится (GitHub, GitLab или Bitbucket), в разделе Настройки › Коннекторы или начните сессию в проекте на компьютере (только имя)."
     },
+    "leave": {
+      "title": "Уйти без сохранения?",
+      "text_one": "В {{count}} файле есть несохранённые изменения. Если уйти сейчас, они пропадут.",
+      "text_few": "В {{count}} файлах есть несохранённые изменения. Если уйти сейчас, они пропадут.",
+      "text_many": "В {{count}} файлах есть несохранённые изменения. Если уйти сейчас, они пропадут.",
+      "text_other": "В {{count}} файлах есть несохранённые изменения. Если уйти сейчас, они пропадут."
+    },
+    "writer": {
+      "main": "{{agent}} меняет файлы в основном разговоре. Здесь он только читает, пока там не закончит.",
+      "other": "{{agent}} меняет файлы в разговоре «{{name}}». Здесь он только читает, пока там не закончит.",
+      "task": "Задача «{{title}}» меняет файлы. Здесь {{agent}} только читает, пока она не закончится."
+    },
     "panel": {
-      "label": "Панель сеанса",
-      "screen": "Экран",
       "terminal": "Терминал",
-      "terminalHeight": "Высота терминала",
       "notReady": "Worktree ещё готовится.",
       "agent_preparing": "готовит worktree",
       "agent_failed": "не может подготовить worktree",
@@ -13367,10 +13704,85 @@
       "agent_waiting": "ждёт вас",
       "agent_idle": "без задач"
     },
+    "overview": {
+      "title": "Обзор",
+      "label": "Обзор сеанса",
+      "addScreen": "Экран",
+      "addScreenLabel": "Показать экран телефона",
+      "phones": "Телефоны",
+      "inSession": "В сеансе",
+      "noPhones": "Нет подключённых телефонов, которыми вы можете пользоваться.",
+      "connectPhone": "Подключить телефон",
+      "sharesNote": "Все участники сеанса увидят экран телефона.",
+      "more": "Другие параметры обзора",
+      "collapseAll": "Свернуть всё",
+      "expandAll": "Развернуть всё",
+      "reset": "Вернуть расположение по умолчанию"
+    },
+    "section": {
+      "changes": "Изменения",
+      "phone": "Телефон",
+      "more": "Другие параметры: {{name}}",
+      "moveUp": "Переместить выше",
+      "moveDown": "Переместить ниже",
+      "collapse": "Свернуть",
+      "expand": "Развернуть",
+      "removePhone": "Убрать из сеанса",
+      "moved": "{{name}}: позиция {{n}} из {{total}}",
+      "height": "Высота: {{name}}",
+      "drag": "Перетащите, чтобы изменить порядок"
+    },
+    "summary": {
+      "changes_one": "+{{added}} −{{removed}} в {{count}} файле",
+      "changes_few": "+{{added}} −{{removed}} в {{count}} файлах",
+      "changes_many": "+{{added}} −{{removed}} в {{count}} файлах",
+      "changes_other": "+{{added}} −{{removed}} в {{count}} файлах",
+      "noChanges": "Пока ничего не изменилось",
+      "on": "включён",
+      "offline": "не в сети",
+      "paused": "на паузе",
+      "agentUses": "использует {{name}}",
+      "personControls": "управляет {{name}}",
+      "elsewhere": "сеанс на другом компьютере",
+      "watching_one": "{{count}} человек смотрит",
+      "watching_few": "{{count}} человека смотрят",
+      "watching_many": "{{count}} человек смотрят",
+      "watching_other": "{{count}} человека смотрят",
+      "phone": "на {{host}} · {{status}}",
+      "terminalClosed": "Открывает терминал в папке сеанса",
+      "terminalOpen": "{{name}} · открыт",
+      "open": "открыт",
+      "running": "выполняется"
+    },
+    "commands": {
+      "title": "Команды",
+      "label": "Команды {{name}}",
+      "label_female": "Команды {{name}}",
+      "empty": "Команды, которые запускает {{name}}, появляются здесь в реальном времени.",
+      "empty_female": "Команды, которые запускает {{name}}, появляются здесь в реальном времени.",
+      "running": "выполняется уже {{time}}",
+      "runningLabel": "Выполняется",
+      "passed_one": "{{count}} пройден",
+      "passed_few": "{{count}} пройдено",
+      "passed_many": "{{count}} пройдено",
+      "passed_other": "{{count}} пройдено",
+      "failedTests_one": "{{count}} не пройден",
+      "failedTests_few": "{{count}} не пройдено",
+      "failedTests_many": "{{count}} не пройдено",
+      "failedTests_other": "{{count}} не пройдено",
+      "exit": "завершилась с кодом {{code}}",
+      "failed": "ошибка",
+      "count_one": "{{count}} команда",
+      "count_few": "{{count}} команды",
+      "count_many": "{{count}} команд",
+      "count_other": "{{count}} команды"
+    },
     "gitTab": {
       "openFile": "Открыть файл",
       "label": "Git",
       "from": "от {{base}}",
+      "startedCached": "Начато с {{branch}} в том виде, в каком ветка была при последнем обращении компьютера к удалённому репозиторию ({{sha}}).",
+      "startedCheckout": "Начато с ветки {{branch}} этого компьютера ({{sha}}), а не с самой новой версии из удалённого репозитория. Перед PR проверьте, что в ней только коммиты этого сеанса.",
       "ahead_one": "{{count}}{{more}} коммит впереди",
       "ahead_few": "{{count}}{{more}} коммита впереди",
       "ahead_many": "{{count}}{{more}} коммитов впереди",
@@ -13435,18 +13847,43 @@
     "tabs": {
       "label": "Вкладки сессии",
       "talk": "Разговор",
+      "conversationN": "Разговор {{n}}",
+      "rename": "Переименовать",
+      "nameLabel": "Название разговора",
+      "closeWorking": "{{name}} работает в этом разговоре.",
+      "stopAndClose": "Остановить и закрыть",
+      "closedTalks": "Закрытые разговоры",
       "terminalN": "Терминал {{n}}",
+      "inOverview": "{{name}} (в обзоре)",
       "close": "Закрыть {{name}}",
-      "add": "Новая вкладка"
+      "add": "Новая вкладка",
+      "newConversation": "Разговор",
+      "newConversationHint": "Ещё один разговор в том же worktree",
+      "terminalCount": "Терминал ({{open}} из {{max}})",
+      "terminalsFull": "В этом сеансе уже открыто максимум терминалов ({{max}}). Закройте один, чтобы открыть другой:",
+      "computerFull": "На компьютере уже открыто максимум терминалов ({{max}}) во всех его сеансах и у всех агентов. Закройте один в другом сеансе, чтобы открыть здесь.",
+      "working": "Работает",
+      "more": "Ещё",
+      "moreLabel": "Вкладки, которые здесь не помещаются",
+      "recording": "Запись · {{phone}}",
+      "screenshot": "Скриншот · {{phone}}"
+    },
+    "terminals": {
+      "yours": "Открыт вами",
+      "by": "Открыл(а) {{name}}",
+      "someone": "Открыт кем-то",
+      "watched": "Сейчас открыт в окне"
     },
     "screen": {
       "computer": "Компьютер {{name}}",
       "computer_female": "Компьютер {{name}}",
-      "menu": "Экраны, которые использует {{name}}",
-      "menu_female": "Экраны, которые использует {{name}}",
-      "computerHint": "Здесь находится worktree",
-      "onHost": "на {{host}}",
-      "exitFull": "Выйти из полноэкранного режима"
+      "exitFull": "Выйти из полноэкранного режима",
+      "elsewhere": "Сеанс на компьютере {{computer}}",
+      "elsewhereText": "{{name}} сейчас на другом компьютере. Экран вернётся сюда, когда {{name}} снова будет на компьютере {{computer}}.",
+      "elsewhereText_female": "{{name}} сейчас на другом компьютере. Экран вернётся сюда, когда {{name}} снова будет на компьютере {{computer}}.",
+      "alt": "Экран устройства {{name}} в реальном времени: {{state}}.",
+      "altStep": "Последний шаг: {{step}}.",
+      "thisPhone": "без названия"
     },
     "who": {
       "label": "В этом сеансе",
@@ -13462,7 +13899,15 @@
     },
     "screenLine": {
       "show": "Посмотреть на экране",
-      "held": "Экраном управляет человек"
+      "held": "Экраном управляет человек",
+      "phone": "Проверено на {{phone}}",
+      "phoneNow": "Проверка на {{phone}}"
+    },
+    "media": {
+      "recorded": "Записан экран телефона {{phone}}",
+      "captured": "Сделан скриншот телефона {{phone}}",
+      "open": "Открыть",
+      "download": "Скачать"
     },
     "suggestion": {
       "label": "Предложение сеанса кода",
@@ -13480,6 +13925,15 @@
       "dm": "Открыт из вашего разговора с агентом {{name}}",
       "channel": "Открыт из #{{name}}",
       "see": "Посмотреть разговор"
+    },
+    "link": {
+      "label": "Сеанс кода «{{title}}»",
+      "state": {
+        "open": "В работе",
+        "pr": "PR открыт",
+        "merged": "PR слит",
+        "closed": "Сеанс закрыт"
+      }
     }
   },
   "code": {
@@ -14854,6 +15308,9 @@
     "subtitle": "{{kind}} · {{name}} · {{where}} · {{when}}",
     "subtitleSize": "{{kind}} · {{name}} · {{where}} · {{when}} · {{size}}",
     "noChannel": "без канала",
+    "sentIn": "{{name}} в <where>{{where}}</where>",
+    "versionShort": "v{{version}}",
+    "closeVersions": "Закрыть версии",
     "download": "Скачать",
     "downloadCsv": "Скачать CSV",
     "downloadPdf": "Скачать PDF",
@@ -14890,7 +15347,6 @@
     "rendering": "Рисуем…",
     "showDiagram": "Показать диаграмму",
     "htmlFrame": "Страница: {{title}}",
-    "htmlNote": "Страница работает изолированно, без доступа к вашему аккаунту.",
     "htmlFailed": "Страница не открылась в этом браузере. Скачайте её, чтобы открыть в другом месте.",
     "htmlError": "На странице произошла ошибка: {{message}}",
     "markdownSource": "Текст Markdown"
@@ -15496,7 +15952,7 @@
       "help": "В этих репозиториях слияние выполняется без карточки одобрения, попадает в аудит и оставляет отметку в разговоре. Агент, который всегда спрашивает, спрашивает по-прежнему.",
       "short": "В этих репозиториях слияние выполняется без карточки одобрения.",
       "dialogTitle": "Где {{name}} выполняет слияние без вопросов",
-      "dialogDesc": "Только репозитории, которые уже используются. Слияние в другом месте требует одобрения."
+      "dialogDesc": "Только репозитории, которые {{name}} уже использует. Слияние в другом месте требует одобрения."
     },
     "label": "Какие репозитории",
     "all": "Все репозитории",
@@ -15650,7 +16106,9 @@
       "marketing": "Маркетинг",
       "automation": "Автоматизация",
       "social": "Соцсети",
-      "email": "Почта"
+      "email": "Почта",
+      "messaging": "Мессенджеры",
+      "appStores": "Магазины приложений"
     },
     "emptyCategory": "В этой категории пока нет коннекторов",
     "soon": "Скоро",
@@ -16101,18 +16559,11 @@
     "toolsCount_other": "{{count}} инструмента",
     "active": "Активен",
     "noToolsNow": "Сейчас без инструментов",
-    "notReviewed": "Ждёт проверки",
-    "toReview_one": "{{count}} новый инструмент на проверку",
-    "toReview_few": "{{count}} новых инструмента на проверку",
-    "toReview_many": "{{count}} новых инструментов на проверку",
-    "toReview_other": "{{count}} нового инструмента на проверку",
     "usedBy_one": "{{count}} из {{total}} агентов",
     "usedBy_few": "{{count}} из {{total}} агентов",
     "usedBy_many": "{{count}} из {{total}} агентов",
     "usedBy_other": "{{count}} из {{total}} агентов",
     "usedByNone": "Агентов пока нет",
-    "review": "Проверить",
-    "reviewName": "Проверить {{name}}",
     "who": "Кто пользуется",
     "whoName": "Кто пользуется {{name}}",
     "tools": "Инструменты",
@@ -17083,6 +17534,7 @@
       "react": "Добавить реакцию к сообщению",
       "send_gif": "Отправить GIF",
       "send_sticker": "Отправить стикер",
+      "send_view_link": "Отправить ссылку на страницу",
       "start_poll": "Начать опрос",
       "show_block": "Показать карточку",
       "hand_off": "Передать работу",
@@ -17137,10 +17589,10 @@
   },
   "toolReview": {
     "title": "Проверьте, что агент может делать сам",
-    "lead_one": "Мы разобрали инструменты {{name}}: {{count}}. Проверьте только то, что требует вашего внимания.",
-    "lead_few": "Мы разобрали инструменты {{name}}: {{count}}. Проверьте только то, что требует вашего внимания.",
-    "lead_many": "Мы разобрали инструменты {{name}}: {{count}}. Проверьте только то, что требует вашего внимания.",
-    "lead_other": "Мы разобрали инструменты {{name}}: {{count}}. Проверьте только то, что требует вашего внимания.",
+    "lead_one": "Мы разобрали инструменты {{name}}: {{count}}. То, что мы не смогли определить, запрашивает ваше одобрение.",
+    "lead_few": "Мы разобрали инструменты {{name}}: {{count}}. То, что мы не смогли определить, запрашивает ваше одобрение.",
+    "lead_many": "Мы разобрали инструменты {{name}}: {{count}}. То, что мы не смогли определить, запрашивает ваше одобрение.",
+    "lead_other": "Мы разобрали инструменты {{name}}: {{count}}. То, что мы не смогли определить, запрашивает ваше одобрение.",
     "catalogLead": "Инструменты {{name}}, которые могут получить агенты. Всё чувствительное всегда требует одобрения.",
     "all_one": "{{count}} инструмент, по темам",
     "all_few": "Все {{count}} инструмента, по темам",
@@ -17152,17 +17604,11 @@
     "noTools": "Сервер не предложил ни одного инструмента.",
     "unreadable": "Не удалось прочитать инструменты коннектора: {{reason}}",
     "refresh": "Поискать новые инструменты",
-    "decideTitle": "Нужно ваше решение · {{count}}",
-    "decideHelp": "По их названиям не понять, что они делают. Подтвердите предложение или выберите другое.",
-    "acceptAll": "Принять предложения",
-    "accepted_one": "Принято {{count}} предложение",
-    "accepted_few": "Принято {{count}} предложения",
-    "accepted_many": "Принято {{count}} предложений",
-    "accepted_other": "Принято {{count}} предложения",
-    "suggestion": "Предложение: <b>{{level}}</b> ({{reason}})",
-    "ok": "Хорошо",
-    "confirm": "Подтвердить {{name}}",
-    "moved": "«{{name}}» перенесён в {{subject}}",
+    "new": "Новый",
+    "newCount_one": "{{count}} новый",
+    "newCount_few": "{{count}} новых",
+    "newCount_many": "{{count}} новых",
+    "newCount_other": "{{count}} новых",
     "levelOf": "Уровень {{name}}",
     "otherSubject": "Другое",
     "short": {
@@ -17183,12 +17629,6 @@
       "approval": "Просит вашего одобрения: сначала спрашивает в чате",
       "off": "Выключен: агенты его не получают"
     },
-    "one": {
-      "read": "только смотрит",
-      "write": "меняет данные",
-      "approval": "просит одобрения",
-      "off": "выключен"
-    },
     "many": {
       "read_one": "{{count}} только смотрит",
       "read_few": "{{count}} только смотрят",
@@ -17198,10 +17638,10 @@
       "write_few": "{{count}} меняют данные",
       "write_many": "{{count}} меняют данные",
       "write_other": "{{count}} меняют данные",
-      "approval_one": "{{count}} просит одобрения",
-      "approval_few": "{{count}} просят одобрения",
-      "approval_many": "{{count}} просят одобрения",
-      "approval_other": "{{count}} просят одобрения",
+      "approval_one": "{{count}} требует одобрения",
+      "approval_few": "{{count}} требуют одобрения",
+      "approval_many": "{{count}} требуют одобрения",
+      "approval_other": "{{count}} требуют одобрения",
       "off_one": "{{count}} выключен",
       "off_few": "{{count}} выключено",
       "off_many": "{{count}} выключено",
@@ -17230,16 +17670,8 @@
     "subjectCount_many": "{{count}} инструментов",
     "subjectCount_other": "{{count}} инструмента",
     "subjectHits": "Инструментов: {{hits}} из {{count}}",
-    "doneTitle": "Готово. Всё проверено.",
+    "doneTitle": "Готово. Уже работает.",
     "doneSub": "Агент знает, что может делать сам в {{name}}.",
-    "review_one": "Проверить {{count}} предложение",
-    "review_few": "Проверить {{count}} предложения",
-    "review_many": "Проверить {{count}} предложений",
-    "review_other": "Проверить {{count}} предложения",
-    "missing_one": "Осталось {{count}} решение. Если продолжить, применится предложение.",
-    "missing_few": "Осталось {{count}} решения. Если продолжить, применятся предложения.",
-    "missing_many": "Осталось {{count}} решений. Если продолжить, применятся предложения.",
-    "missing_other": "Осталось {{count}} решения. Если продолжить, применятся предложения.",
     "later": "Всё это можно изменить потом.",
     "sensitive": "Чувствительное действие: может только просить одобрения или быть выключенным.",
     "reason": {
@@ -17409,7 +17841,6 @@
     "done": {
       "title": "{{name}} подключён",
       "everyone": "Им может пользоваться любой агент.",
-      "waiting": "Агенты получат инструменты только когда вы продолжите, с уровнями, которые мы предлагаем.",
       "asks_one": "{{count}} действие запрашивает одобрение в чате.",
       "asks_few": "{{count}} действия запрашивают одобрение в чате.",
       "asks_many": "{{count}} действий запрашивают одобрение в чате.",
@@ -18062,10 +18493,13 @@
       "mark": "Отметить",
       "markOff": "Не отмечать: щелчок снова двигает файл",
       "markOn": "Отметить: щелчок комментирует точку или область",
+      "markOffPage": "Не отмечать: щелчок снова работает на странице",
+      "markOnPage": "Отметить: щелчок комментирует элемент страницы",
       "hint": {
         "image": "Нажмите, чтобы отметить точку, или перетащите, чтобы выделить область",
         "video": "Нажмите на видео, чтобы прокомментировать этот момент, или перетащите, чтобы выделить область",
-        "pdf": "Нажмите на страницу, чтобы отметить точку, или перетащите, чтобы выделить область"
+        "pdf": "Нажмите на страницу, чтобы отметить точку, или перетащите, чтобы выделить область",
+        "page": "Нажмите на элемент страницы, чтобы прокомментировать его"
       },
       "line": {
         "image_one": "{{count}} комментарий на изображении",
@@ -18079,12 +18513,28 @@
         "pdf_one": "{{count}} комментарий в PDF",
         "pdf_few": "{{count}} комментария в PDF",
         "pdf_many": "{{count}} комментариев в PDF",
-        "pdf_other": "{{count}} комментария в PDF"
+        "pdf_other": "{{count}} комментария в PDF",
+        "page_one": "{{count}} комментарий на странице",
+        "page_few": "{{count}} комментария на странице",
+        "page_many": "{{count}} комментариев на странице",
+        "page_other": "{{count}} комментария на странице"
+      },
+      "empty": {
+        "title": "Комментариев пока нет",
+        "text": "Прокомментируйте файл или позовите агента через @.",
+        "ask": {
+          "image": "Прокомментируйте изображение или позовите через @ для проверки: {{names}}.",
+          "video": "Прокомментируйте видео или позовите через @ для проверки: {{names}}.",
+          "pdf": "Прокомментируйте PDF или позовите через @ для проверки: {{names}}.",
+          "page": "Прокомментируйте страницу или позовите через @ для проверки: {{names}}."
+        },
+        "another": "другой агент"
       },
       "write": {
         "image": "Напишите об изображении…",
         "video": "Напишите о видео…",
-        "pdf": "Напишите о PDF…"
+        "pdf": "Напишите о PDF…",
+        "page": "Напишите о странице…"
       }
     },
     "zoom": {
@@ -18118,17 +18568,12 @@
       "noAssistant": "Ассистенту этого рабочего пространства не разрешено общаться с вами. Выберите для привязки другое рабочее пространство.",
       "noWorkspace": "Вы больше не состоите в этом рабочем пространстве. Выберите для привязки другое рабочее пространство.",
       "linkGone": "Эта привязка больше не ждёт: она истекла через 10 минут или была отменена. Создайте новый код, чтобы начать заново.",
-      "taken": "Этот отправитель привязан к другому аккаунту agentes.chat. Отвяжите его там, затем отправьте новый код.",
+      "accountsFull": "Этот отправитель уже привязан к максимальному числу аккаунтов. Сначала отвяжите один из них, затем создайте новый код.",
       "undoGone": "Эта ссылка для отмены уже использована или истекла. Отвяжите вместо этого в настройках уведомлений.",
       "codeGone": "Этот код неверный, уже использован или истёк через 10 минут. Создайте новый код и отправьте его снова.",
-      "pageGone": "Срок действия ссылки истёк. Попросите ассистента в чате прислать новую.",
-      "pageElsewhere": "Ссылку уже открыли на другом устройстве. Попросите ассистента в чате прислать новую.",
-      "pinWrong": "Неверный PIN-код. Осталось попыток: {{left}}.",
-      "pinLocked": "Слишком много неверных PIN-кодов. Попробуйте позже или выберите новый PIN-код в приложении.",
-      "pinShape": "PIN-код состоит из 6 цифр.",
-      "pinResetGone": "Ссылка уже использована или устарела. Запросите новую через «Забыли PIN-код?».",
-      "pinUnset": "Сначала выберите PIN-код. Выберите его в приложении, войдя в аккаунт.",
-      "emailUnverified": "Ваш адрес почты ещё не подтверждён. Выберите PIN-код в приложении."
+      "digitsWrong": "Цифры не совпали, поэтому запрос отменён. Попросите ещё раз из чат-приложения или создайте код здесь.",
+      "digitsNeeded": "Введите две цифры, которые показывает чат-приложение, и подтвердите.",
+      "digitsShared": "Ещё один запрос ждал с теми же цифрами, поэтому запросы отменены. Попросите ещё раз из чат-приложения или создайте код здесь."
     },
     "wallpaper": {
       "notYours": "Это фото не ваше.",
@@ -18212,7 +18657,15 @@
       "fileChanged": "Этот файл изменился на компьютере после того, как вы его открыли.",
       "fileLocked": "Этот файл нельзя править здесь.",
       "suggestionGone": "На это предложение уже ответили.",
-      "suggestionNotYours": "Открывать ли сеанс, решает только тот, кто просил."
+      "suggestionNotYours": "Открывать ли сеанс, решает только тот, кто просил.",
+      "devicesFull": "В этом сеансе уже показано максимальное число телефонов ({{max}}). Уберите один, чтобы добавить другой.",
+      "deviceNotAllowed": "Вы пока не можете пользоваться этим телефоном: попросите владельца.",
+      "deviceGone": "Этого телефона больше нет в рабочем пространстве.",
+      "terminalNotYours": "Закрыть этот терминал может только тот, кто его открыл, тот, кто открыл сеанс, или администратор.",
+      "terminalGone": "Этот терминал уже закрыт.",
+      "tooManyConversations": "В этом сеансе уже максимум разговоров.",
+      "mainConversation": "Основной разговор закрывается вместе с сессией.",
+      "conversationWorking": "Агент ещё работает в этом разговоре. Сначала остановите его, чтобы закрыть разговор."
     },
     "webhook": {
       "githubNoAccess": "GitHub этого пространства не может создавать вебхуки в {{repo}}. Создайте его вручную по шагам ниже.",
@@ -19129,7 +19582,6 @@
       "noTake": "Взять управление может только владелец, админ или человек, для которого работает {{agent}}.",
       "personControls": "Управляет {{name}}",
       "home": "Домой",
-      "fullExit": "Выйти из полноэкранного режима",
       "opening": "Открываем экран…",
       "offline": "Устройство {{name}} сейчас недоступно",
       "offlineText": "Экран вернётся сам, как только {{host}} снова увидит телефон.",
@@ -19652,6 +20104,7 @@
       "join": "<b>{{name}}</b> хочет присоединиться к {{org}}",
       "inUse": "<b>{{who}}</b> использует <b>{{deviceName}}</b>",
       "access": "<b>{{who}}</b> просит доступ к <b>{{deviceName}}</b>",
+      "sessionLine": "Это для сеанса кода: все его участники, сейчас или позже, видят экран, пока сеанс открыт.",
       "waiting": "<b>{{who}}</b> ждёт <b>{{deviceName}}</b>",
       "toolRequest": "<b>{{who}}</b> просит вас включить {{tool}} на вашем <b>{{deviceName}}</b>",
       "cliRequest": "<b>{{who}}</b> просит установить {{tool}} на вашем <b>{{deviceName}}</b>",
@@ -19663,10 +20116,12 @@
       "internetOff": "Выключить",
       "internetOffDone": "Агенты больше не пользуются интернетом компьютера {{deviceName}}.",
       "once": "Разрешить один раз",
+      "onceSession": "Разрешить для этого сеанса",
       "always": "Всегда",
       "no": "Нет",
       "decided": {
         "once": "Разрешено один раз.",
+        "onceSession": "Разрешено для этого сеанса.",
         "always": "Теперь у них есть доступ к {{deviceName}}.",
         "no": "Вы отказали."
       }
@@ -20087,18 +20542,18 @@
       "access": "Доступ",
       "write": "Читать и отправлять задачи агентам",
       "writeHelp": "Отправляет сообщения от вашего имени и читает ответы.",
-      "manage": "Создавать и менять агентов, регулярные задачи и навыки",
-      "manageHelp": "Также создаёт за вас агентов, регулярные задачи, навыки и записи в памяти и пишет страницы вики, с вашими правами.",
+      "manage": "Всё, что можете вы",
+      "manageHelp": "Также меняет за вас агентов, регулярные задачи, каналы и настройки, только там, где это позволяют ваши права.",
       "read": "Только чтение",
       "readHelp": "Видит агентов, каналы, страницы вики и ответы, ничего не отправляя.",
       "can": "Может",
       "canSee": "Видеть агентов, каналы и страницы вики, которые видите вы.",
       "canSend": "Отправлять сообщения от вашего имени с пометкой «через {{app}}».",
       "canRead": "Читать ответы и видеть, что делают агенты.",
-      "canManage": "Создавать и менять агентов, регулярные задачи и навыки от вашего имени, с уведомлением о том, что создано. Писать страницы вики и перемещать их в корзину от вашего имени.",
+      "canManage": "Вносить от вашего имени изменения, которые вы можете вносить в agentes.chat: агенты, регулярные задачи, каналы, коннекторы и настройки, каждое с именем этого приложения в журнале.",
       "never": "Никогда",
-      "neverApprove": "Одобрять действия агентов. Одобрения остаются за людьми в agentes.chat.",
-      "neverSettings": "Менять настройки, участников или права.",
+      "neverApprove": "Принимать решение об одобрении, которое вы сами принять не можете.",
+      "neverSettings": "Менять то, что не позволяют ваши права.",
       "neverHidden": "Видеть то, чего не видите вы.",
       "loopbackWarning": "Этот доступ может получить любая программа на этом компьютере. Продолжайте, только если вы сами только что начали подключение в Claude Code или другом приложении на этом компьютере.",
       "startedNow": "Продолжайте, только если вы начали это подключение только что.",
@@ -20717,12 +21172,12 @@
     },
     "saveKey": "Сохранить ключ",
     "rotate": "Заменить ключ",
-    "rotateTitle": "Заменить ключ {{label}}",
+    "rotateTitle": "Заменить {{label}}",
     "rotateHelp": "Агенты с этим ключом сразу перейдут на новый.",
     "rotated": "Ключ заменён.",
     "revoke": "Отозвать",
     "remove": "Удалить",
-    "removeTitle": "Удалить ключ {{label}}",
+    "removeTitle": "Удалить {{label}}?",
     "removeText": "Ключ удаляется навсегда. Если агент ещё им пользуется, сервер откажет: сначала смените ключ у этих агентов.",
     "removeUnused": "Ключ исчезнет навсегда. С ним не думает ни один агент.",
     "removeUsedOther_one": "{{agents}} думает с этим ключом. Без него агент перейдет на другой ключ или попросит ИИ, если ни один не подходит к модели.",
@@ -20749,7 +21204,8 @@
       "router": "Маршрутизатор",
       "embedding": "Поиск",
       "summary": "Сводки",
-      "image": "Изображения"
+      "image": "Изображения",
+      "video": "Видео"
     },
     "usageCalls_one": "{{count}} вызов",
     "usageCalls_few": "{{count}} вызова",
@@ -21300,6 +21756,42 @@
       "notDone": "{{to}} не закончил. {{from}} пишет",
       "handedOff": "{{to}} работает над тем, что передал {{from}}"
     },
+    "consultLine": {
+      "answering": "Отвечает агенту {{name}}",
+      "helping": "Помогает агенту {{name}}",
+      "yourApproval": "Ждёт вашего одобрения",
+      "yourAnswer": "Ждёт вашего ответа",
+      "waitingApproval": "Ждёт одобрения",
+      "waitingInput": "Ждёт ответа",
+      "waitingComputer": "Ждёт компьютер",
+      "waitingProvider": "ИИ не отвечает · повторит попытку сам",
+      "waitingAgents": "Передал часть работы и ждёт ответа",
+      "queued": "В очереди",
+      "answered": "Пишет, {{name}} ответил",
+      "done": "Пишет, {{name}} закончил",
+      "notDone": "Пишет, {{name}} не закончил",
+      "writing": "Пишет"
+    },
+    "talkCard": {
+      "state": {
+        "answering": "Отвечает",
+        "working": "Работает",
+        "waitingApproval": "Ждёт одобрения",
+        "waitingInput": "Ждёт ответа",
+        "waitingComputer": "Ждёт компьютер",
+        "waitingProvider": "ИИ не отвечает",
+        "waitingYourApproval": "Ждёт вашего одобрения",
+        "waitingYourAnswer": "Ждёт вашего ответа",
+        "queued": "В очереди",
+        "handedOn": "Ждёт других агентов",
+        "noAnswer": "Не ответил",
+        "notFinished": "Не закончил",
+        "stopped": "Остановлено",
+        "neverStarted": "Не начато",
+        "noReply": "Закончил без ответа",
+        "someAnswered": "Ответили {{done}} из {{total}}"
+      }
+    },
     "consultation": {
       "answered": "{{name}} ответил",
       "expired": "{{name}} не ответил вовремя",
@@ -21375,6 +21867,7 @@
       "missing": "Этого разговора здесь больше нет.",
       "helping": "помогает {{name}}",
       "see": "Показать разговор",
+      "whole": "Показать весь разговор",
       "relay": "Ответ от {{name}}: {{excerpt}}. Открыть разговор"
     },
     "unshown": "Это сообщение не удалось показать",
@@ -21418,6 +21911,11 @@
         "checkFailedCommit": "Проверка «{{check}}» не прошла для коммита {{commit}} ({{repo}}) в GitHub",
         "ask": "Попросить ответ",
         "asked": "{{asker}} попросил(а) {{name}} ответить {{who}} в GitHub"
+      },
+      "codeSession": {
+        "prOpened": "Сеанс «{{title}}»: открыт PR #{{number}}",
+        "prMerged": "Сеанс «{{title}}»: PR #{{number}} слит",
+        "closed": "Сеанс «{{title}}» закрыт"
       },
       "show": "Показать",
       "hide": "Скрыть",
@@ -21489,6 +21987,7 @@
         "every": "MCP-серверы владельца компьютера",
         "why": {
           "app": "этот запуск начало сообщение интеграционного приложения",
+          "webhook": "этот запуск начал вызов вебхука",
           "notLent": "регулярная задача не одалживает {{keys}}",
           "computer": "компьютер не смог принять ключи из Vault",
           "vaultOff": "«Видеть Vault» выключено для этого агента",
@@ -21530,6 +22029,7 @@
         "browsing": "Пользовался браузером",
         "pcFiles": "Поработал с файлами на компьютере",
         "creatingImage": "Создал изображение",
+        "creatingVideo": "Начал видео",
         "exportingFile": "Сохранил файл в Drive",
         "importingFile": "Взял файл из Drive",
         "runningSkillScript": "Запустил скрипт навыка {{app}}",
@@ -21656,6 +22156,7 @@
       "browsing": "пользуется браузером",
       "pcFiles": "работает с файлами на компьютере",
       "creatingImage": "создаёт изображение",
+      "creatingVideo": "начинает видео",
       "exportingFile": "сохраняет файл в Drive",
       "importingFile": "берёт файл из Drive",
       "runningSkillScript": "запускает скрипт навыка {{app}}",
@@ -21867,6 +22368,7 @@
       "plan_model_off_wait": "OpenCode отклонил {{model}} с этим ключом: модель или аккаунт там выключены. Включите их в OpenCode или смените модель агента {{agent}}.",
       "plan_inactive_wait": "OpenCode Go не активен в аккаунте OpenCode этого ключа, поэтому ни одна его модель не отвечает. Проверьте подписку Go в OpenCode или подключите ключ из аккаунта, где есть Go.",
       "budget_wait": "Мой бюджет на месяц закончился. Я продолжу {{when}} или раньше, если администратор его увеличит.",
+      "usage_credits_ended": "Кредиты {{plan}} тоже закончились.",
       "usage_wait_canceled": "Отменено. Не запустится, когда обновится лимит.",
       "usage_wait_archived": "Не запустится: агент архивирован.",
       "usage_wait_closed_solved": "Я не ответил: {{name}} уже этим занялся.",
@@ -21876,8 +22378,7 @@
       "usage_wait_anyway": "{{name}} попросил меня всё равно ответить.",
       "usage_paused": "{{agent}} приостановил эту работу · тариф {{plan}} израсходован на {{percent}}% {{window}}",
       "usage_paused_budget": "{{agent}} приостановил эту работу · месячный бюджет израсходован на {{percent}}%",
-      "work_auto_moved": "Это займёт время, поэтому я продолжу в фоне. Буду писать сюда новости, следующая примерно через {{minutes}} мин.",
-      "work_auto_movedOver": "Это займёт время, поэтому я продолжу в фоне. Буду писать сюда новости.",
+      "work_auto_moved": "Это займёт время, поэтому я продолжу в фоне. Буду писать сюда новости.",
       "moved_on": "Продолжение в {{link}}",
       "work_end_done": "Готово ({{minutes}} мин).",
       "work_end_failed": "Эта фоновая работа не завершилась ({{minutes}} мин).",
@@ -21938,7 +22439,17 @@
       "issue_work_start": "Возьми, пожалуйста, задачу #{{number}}.",
       "issue_taken": "Взял задачу #{{number}}.",
       "surfaceUnlinked": "{{surface}} отвязан, потому что изменился идентификатор. Привяжите снова в Настройках, если это были вы.",
+      "surfaceShared": "Ваш {{surface}} только что привязан ещё к одному аккаунту agentes.chat. Ваша привязка работает как раньше. Если это были не вы, отвяжите её в Настройках.",
+      "surfaceRelay": "{{name}} просит передать:",
       "surfaceVoiceDropped": "Не удалось разобрать это голосовое сообщение. Отправите ещё раз или напишете?",
+      "surfacePlanHold": "Сообщение сохранено. Выберите тариф для {{org}}, и я отвечу здесь.",
+      "surfacePlanHoldAsk": "Сообщение сохранено. Отвечу, когда владелец или админ выберет тариф для {{org}}.",
+      "surfacePlanStarted": "{{org}} готово к работе.",
+      "surfacePlanNoAi": "Подключите ИИ к {{org}}, и я отвечу здесь.",
+      "surfacePlanNoAiApp": "Подключите ИИ к {{org}} в приложении, и я отвечу: {{url}}",
+      "surfaceAnswerAgain": "Не удалось ответить на ваше прошлое сообщение. Отправьте его ещё раз, и я отвечу здесь.",
+      "surfaceSecretSaved": "{{title}} сохранено в Vault. Значение не проходило через этот чат.",
+      "surfaceConnected": "{{name}} подключён. Ничего из того, что вы там ввели, не прошло через этот чат.",
       "done": "Готово.",
       "no_reply": "ИИ завершил свой ход, не написав ответа. Что он изменил, показано ниже. Попросите ответ ещё раз.",
       "no_reply_limit": "ИИ достиг лимита вывода, не успев написать ответ. Что он изменил, показано ниже. Попросите ответ ещё раз.",
@@ -22109,6 +22620,10 @@
     "generate_image": {
       "label": "Создавать изображения",
       "description": "Создаёт изображения с помощью ИИ для изображений рабочего пространства, в разговоре или на холсте. Оплачивается из бюджета агента."
+    },
+    "generate_video": {
+      "label": "Создание видео",
+      "description": "Создаёт короткие видеоклипы с помощью ИИ для видео рабочего пространства и публикует их в разговоре. Оплачивается из его бюджета."
     },
     "list_issues": {
       "label": "Смотреть задачи",
@@ -22594,7 +23109,11 @@
         "Tab": "Tab",
         "Enter": "Enter",
         "Backspace": "Удалить",
-        "Escape": "Esc"
+        "Escape": "Esc",
+        "ArrowLeft": "Стрелка влево",
+        "ArrowUp": "Стрелка вверх",
+        "ArrowDown": "Стрелка вниз",
+        "ArrowRight": "Стрелка вправо"
       },
       "doneTitle": "Готово.",
       "doneText": "{{name}} проверит, что всё сработало, и продолжит. Этот экран можно закрыть.",
@@ -22674,10 +23193,6 @@
       "noRole": "Ваша роль не даёт доступа к браузерам агентов.",
       "tooMany": "Открыто слишком много браузеров. Этот появится, когда закроется другой.",
       "unavailable": "Сейчас браузер нельзя показать. Пробуем снова…",
-      "closed": "Браузер {{name}} закрыт.",
-      "closedHelp": "Входы в аккаунты сохранятся до следующего раза.",
-      "closedControl": "Введите адрес выше, чтобы открыть сайт.",
-      "subClosed": "Закрыт",
       "subStuck": "Не открылся · попробуйте снова",
       "openBrowser": "Открыть браузер",
       "hiddenHelp": "Ради приватности экран скрыт, пока управление не вернётся к {{name}}.",
@@ -22716,6 +23231,15 @@
     "now": {
       "ready": "Готов на {{computer}}",
       "handedBack": "Управление возвращено {{name}}."
+    },
+    "cursor": {
+      "click": "Нажимает",
+      "double": "Двойной щелчок",
+      "type": "Печатает",
+      "scroll": "Прокручивает",
+      "drag": "Перетаскивает",
+      "wait": "Ждёт",
+      "open": "Открывает сайт"
     },
     "watch": {
       "title": "В браузере",
@@ -23280,11 +23804,18 @@
     "owner": "Ответственный",
     "usage": "В этом месяце",
     "spentOf": "{{spent}} из {{limit}}",
-    "tasks": "Недавние задачи",
     "usingBrowser": "Использует Chrome",
-    "usingScreen": "Использует компьютер",
-    "screenOff": "Экран выключен",
-    "screenOffHelp": "Он включается, когда кто-то смотрит."
+    "usingScreen": "Использует компьютер"
+  },
+  "sideColumn": {
+    "title": "Подробности",
+    "files": "Недавние файлы",
+    "seeAllFiles": "Показать все",
+    "filesEmpty": "Файлы из этого разговора появятся здесь.",
+    "you": "Вы",
+    "resize": "Ширина колонки",
+    "seeAllThreads": "Показать все",
+    "threadBy": "Ветка: {{name}}"
   },
   "cliTools": {
     "read": "Прочитал",
@@ -23454,6 +23985,9 @@
     "unavailable": "Компьютер этого агента не открывает терминалы",
     "off": "Терминал отключён на {{computer}}",
     "busy": "На этом компьютере уже открыто максимум терминалов. Закройте один и откройте снова.",
+    "sessionFull": "В этом сеансе уже открыто максимум терминалов ({{max}}). Закройте один, чтобы открыть другой.",
+    "ownFull": "У этого агента уже открыто максимум терминалов ({{max}}) в его собственной папке. Закройте один, чтобы открыть другой.",
+    "machineFull": "На этом компьютере уже открыто максимум терминалов ({{max}}) у всех агентов и во всех сеансах. Закройте один, чтобы открыть другой.",
     "paused": "Компьютер на паузе",
     "failed": "Не удалось открыть терминал",
     "agentFolder": "Терминал открылся в папке агента. Обновите компьютер, чтобы он открывался в папке сеанса."
@@ -23533,6 +24067,7 @@
     "state": {
       "working": "Работает",
       "ok": "Ждёт вас",
+      "okOther": "Ждёт одобрения",
       "answer": "Ждёт ответа",
       "computerOffline": "Ждёт компьютер",
       "plan": "Ждёт лимитов тарифа",
@@ -23628,8 +24163,7 @@
       "failed": "Не удалось завершить",
       "returnCanceled": "Повторная проверка отменена",
       "returnCanceledYou": "Вы отменили повторную проверку",
-      "returnCanceledBy": "Повторную проверку отменил(а) {{name}}",
-      "none": "Сегодня пока ничего не завершилось."
+      "returnCanceledBy": "Повторную проверку отменил(а) {{name}}"
     },
     "empty": {
       "title": "Сейчас ни один агент не работает",
@@ -23733,7 +24267,7 @@
       "hour": "Каждый час",
       "day": "Ежедневно · 8:00",
       "week": "По понедельникам",
-      "manual": "По запросу"
+      "manual": "По вашему запросу"
     },
     "schedulesInline": {
       "half": "каждые 30 минут",
@@ -23744,19 +24278,16 @@
     },
     "sizes": {
       "label": "Размер",
-      "s": "S",
-      "m": "M",
-      "l": "L"
-    },
-    "sizeNames": {
-      "s": "Маленький",
-      "m": "Средний",
-      "l": "Большой"
-    },
-    "sizeHints": {
-      "s": "Одна колонка",
-      "m": "Две колонки",
-      "l": "Две колонки, крупные графики"
+      "wide": {
+        "quarter": "Четверть ширины",
+        "half": "Половина ширины",
+        "full": "Вся ширина"
+      },
+      "rows_one": "{{count}} строка",
+      "rows_few": "{{count}} строки",
+      "rows_many": "{{count}} строк",
+      "rows_other": "{{count}} строки",
+      "hint": "{{wide}} · {{rows}}"
     },
     "status": {
       "building": "{{name}} создаёт виджет и регулярную задачу, которая будет его обновлять…",
@@ -23775,6 +24306,8 @@
     },
     "failure": {
       "resolve": "Исправить",
+      "said": "Не получилось это обновить",
+      "saidNoAi": "Чтобы это обновить, мне нужен ИИ",
       "agent_reported": "{{detail}}",
       "no_update": "Последнее обновление закончилось без данных.",
       "error": "Последнее обновление не удалось.",
@@ -23872,7 +24405,7 @@
       "alerted": "оповещение: {{text}}",
       "changed": "Изменено: {{text}}",
       "ask": "Попросить изменить",
-      "askPlaceholder": "Например: другой период или другое сравнение",
+      "askPlaceholder": "Например: другой период",
       "askTo": "кому: {{name}}",
       "send": "Отправить",
       "sent": "{{name}} переделывает виджет.",
@@ -24871,6 +25404,10 @@
       "later": "Не сейчас"
     }
   },
+  "supportChat": {
+    "open": "Чат с нами",
+    "failed": "Чат не открылся"
+  },
   "feedback": {
     "mark": "Beta",
     "open": "Отправить отзыв",
@@ -24985,7 +25522,7 @@
       "brought": "{{name}} теперь в файле",
       "notFont": "Этот файл не шрифт. Выберите .ttf, .otf или .woff.",
       "done": "Готово",
-      "text": "Стиль текста",
+      "text": "Форматирование текста",
       "glyph": "Аа",
       "weight": "Насыщенность",
       "weights": {
@@ -25559,7 +26096,8 @@
         "file": "Разговор о файле",
         "image": "Разговор об изображении",
         "video": "Разговор о видео",
-        "pdf": "Разговор о PDF"
+        "pdf": "Разговор о PDF",
+        "page": "Разговор о странице"
       },
       "placeholder": {
         "canvas": "Напишите об этом холсте · @, чтобы позвать агента",
@@ -25569,7 +26107,8 @@
         "file": "Напишите об этом файле · @, чтобы позвать агента",
         "image": "Напишите об этом изображении · @, чтобы позвать агента",
         "video": "Напишите об этом видео · @, чтобы позвать агента",
-        "pdf": "Напишите об этом PDF · @, чтобы позвать агента"
+        "pdf": "Напишите об этом PDF · @, чтобы позвать агента",
+        "page": "Напишите об этой странице · @, чтобы позвать агента"
       },
       "this": {
         "canvas": "этого холста",
@@ -25578,7 +26117,8 @@
         "document": "этого документа",
         "image": "этого изображения",
         "video": "этого видео",
-        "pdf": "этого PDF"
+        "pdf": "этого PDF",
+        "page": "этой страницы"
       },
       "origin": {
         "from": "Автор {{what}}: <0>{{name}}</0>, в <1>{{place}}</1>",
@@ -25598,21 +26138,26 @@
         "imagePoint": "Про точку {{n}} изображения",
         "videoAt": "Про момент {{time}} видео",
         "pdfPage": "Про страницу {{page}} PDF",
+        "pageElement": "Про элемент {{n}} страницы",
         "image": "Про изображение",
         "video": "Про видео",
-        "pdf": "Про PDF"
+        "pdf": "Про PDF",
+        "page": "Про страницу"
       },
       "what": {
         "area": "Область {{n}}",
         "point": "Точка {{n}}",
         "anArea": "Область",
         "aPoint": "Точка",
+        "element": "Элемент {{n}}",
+        "anElement": "Элемент",
         "page": "Страница {{page}}"
       },
       "where": {
         "image": "на изображении",
         "video": "в видео",
-        "pdf": "в PDF"
+        "pdf": "в PDF",
+        "page": "на странице"
       },
       "drop": "Не отправлять выделенное",
       "aboutLine": "Показать в файле: {{what}} ({{where}})",
@@ -26531,6 +27076,239 @@
         "YEAR": "Год даты",
         "YEARFRAC": "Доля года между двумя датами"
       }
+    }
+  },
+  "plugins": {
+    "kind": {
+      "plugin": "Плагин",
+      "mcp": "MCP"
+    },
+    "whoOne": "Только выбранный вами агент",
+    "canTitle": "Что сможет делать {{name}}",
+    "needsTitle": "Вам понадобится",
+    "on": "Для",
+    "agentLabel": "Агент",
+    "install": "Установить агенту {{name}}",
+    "noAgents": "Сначала создайте агента",
+    "whatsapp": {
+      "name": "WhatsApp",
+      "text": "Агент читает, ищет и отвечает в ваших чатах WhatsApp, а отправляет только с вашего согласия.",
+      "how": "Сканированием кода, за минуту",
+      "asks": "Отправка спрашивает вас",
+      "can": {
+        "1": "Читать и искать ваши чаты и группы",
+        "2": "Скачивать пришедшие фото, аудио и файлы",
+        "3": "Находить то, что ещё ждёт ответа",
+        "ask": "Отправка сообщения всегда требует вашего одобрения"
+      },
+      "needs": "Телефон с вашим WhatsApp, чтобы отсканировать код. Агент остаётся подключён как связанное устройство, как WhatsApp Web.",
+      "notice": {
+        "title": "Это не официальное приложение WhatsApp",
+        "text": "WhatsApp может отключить или даже заблокировать номера, которые используют такие программы.",
+        "other": "Посмотреть WhatsApp Business, официальное приложение"
+      },
+      "done": "{{name}} уже читает WhatsApp аккаунта {{account}}. Недавние чаты появятся через несколько минут, а отправка спрашивает вас."
+    },
+    "xApi": {
+      "name": "X API",
+      "text": "Весь X для одного агента: посты, личные сообщения, списки, закладки и статистика.",
+      "how": "С собственным приложением вашей команды в X",
+      "asks": "Публикация спрашивает вас",
+      "can": {
+        "1": "Читать посты, упоминания, списки и закладки",
+        "2": "Искать посты и профили",
+        "3": "Смотреть статистику ваших постов",
+        "ask": "Публикация, ответы, подписки и личные сообщения всегда требуют вашего одобрения"
+      },
+      "needs": "Аккаунт разработчика X с созданным там приложением. Вы вставляете ключи приложения и входите в аккаунт X, которым будет пользоваться агент.",
+      "notice": {
+        "title": "Тратит кредиты вашего аккаунта X",
+        "text": "X списывает каждое чтение и каждый пост с вашего аккаунта разработчика, отдельно от agentes.chat.",
+        "other": "Посмотреть коннектор X с включённым использованием"
+      },
+      "done": "{{name}} пользуется X как {{account}}, за кредиты вашего приложения. Публикация, ответы и личные сообщения спрашивают вас."
+    },
+    "telegram": {
+      "name": "Telegram",
+      "text": "Ваш собственный бот в Telegram: кто ему пишет, говорит с агентом.",
+      "how": "С собственным ботом",
+      "asks": "Ответы спрашивают вас",
+      "can": {
+        "1": "Читать то, что приходит боту, от людей и из групп, где он состоит",
+        "2": "Видеть фото, аудио и файлы, которые присылают люди",
+        "ask": "Ответы и отправка сообщений всегда требуют вашего одобрения"
+      },
+      "needs": "Бот, созданный через @BotFather прямо в Telegram. Это займёт минуту, а следующий экран покажет, как.",
+      "done": "{{account}} уже связан с агентом {{name}}. Кто ему напишет, появится здесь как чат, а ответы спрашивают вас."
+    },
+    "appStoreConnect": {
+      "name": "App Store Connect",
+      "text": "Агент следит за вашими приложениями Apple: сборки, TestFlight, отзывы и отправка на проверку.",
+      "how": "С API-ключом Apple",
+      "asks": "Отправка и публикация спрашивают вас",
+      "can": {
+        "1": "Видеть приложения, сборки, TestFlight и статус проверки",
+        "2": "Читать оценки, отзывы и то, что присылают тестировщики",
+        "ask": "Отправка на проверку, публикация и всё остальное, что меняет магазин, всегда требуют вашего одобрения"
+      },
+      "needs": "API-ключ App Store Connect: файл .p8, его ID ключа и ID издателя. Его создаёт администратор аккаунта в разделе Пользователи и доступ › Интеграции.",
+      "done": "{{name}} видит ваши приложения: {{account}}. Отправка на проверку и публикация спрашивают вас."
+    },
+    "googlePlay": {
+      "name": "Google Play Console",
+      "text": "Агент следит за вашими приложениями Android: релизы, тесты, отзывы и развёртывания.",
+      "how": "С сервисным аккаунтом",
+      "asks": "Каждый релиз спрашивает вас",
+      "can": {
+        "1": "Видеть релизы, тестовые треки, отзывы, сбои и ANR",
+        "2": "Читать отзывы и искать по ним",
+        "ask": "Выпуск в любой трек, изменение поэтапного развёртывания и ответы на отзывы всегда требуют вашего одобрения"
+      },
+      "needs": "Сервисный аккаунт Google Cloud с ключом JSON, приглашённый в Play Console. Следующие экраны покажут адрес, который нужно пригласить.",
+      "done": "{{name}} видит ваши приложения: {{account}}. Каждый релиз спрашивает вас."
+    },
+    "flow": {
+      "title": "{{plugin}} для агента {{name}}",
+      "doneTitle": "Подключено: {{plugin}}",
+      "stepOf": "Шаг {{n}} из {{total}} · {{step}}",
+      "step": {
+        "program": "Установка на компьютер",
+        "configure": "Сохранение ключа",
+        "scan": "Создание кода",
+        "signIn": "Вход в аккаунт",
+        "ask": "Ожидание доступа",
+        "check": "Проверка аккаунта"
+      },
+      "goesOn": "Дальше всё пройдёт само. Это окно можно закрыть.",
+      "codeSoon": "Код появится здесь через несколько секунд.",
+      "whenScanned": "Продолжится само, когда телефон отсканирует код.",
+      "whenAccepted": "Продолжится само, когда телефон подтвердит.",
+      "whenAllowed": "Продолжится само, когда вы разрешите доступ на странице сервиса.",
+      "whenInvited": "Продолжится само, когда придёт приглашение.",
+      "whenApiOn": "Продолжится само, когда API будет включён.",
+      "continue": "Продолжить",
+      "connect": "Подключить",
+      "tryAgain": "Попробовать снова",
+      "done": "Готово",
+      "said": "Что сообщила программа",
+      "lockVault": "Ключ остаётся в Vault, и пользуется им только сервер.",
+      "lockComputer": "Ключ остаётся в Vault и попадает на компьютер агента {{name}} как секрет: читает его только программа.",
+      "chooseFile": "Выбрать файл",
+      "changeFile": "Заменить",
+      "fileLabel": "{{label}} ({{ext}})",
+      "theComputer": "Компьютер"
+    },
+    "whatsappFlow": {
+      "meanwhile": "А пока на телефоне:",
+      "step1": "Откройте WhatsApp на телефоне.",
+      "step2": "Нажмите <b>Связанные устройства</b> в настройках или в меню ⋮.",
+      "step3": "Нажмите <b>Привязка устройства</b> и наведите камеру на код.",
+      "qr": "Код для сканирования в WhatsApp",
+      "byPhone": "Привязать по номеру телефона",
+      "phoneText": "Если WhatsApp стоит на этом же телефоне или нет камеры.",
+      "phoneLabel": "Номер WhatsApp",
+      "phonePlaceholder": "+7 912 345-67-89",
+      "makeCode": "Получить код",
+      "codeLabel": "Код для ввода на телефоне",
+      "codeStep1": "В WhatsApp откройте <b>Связанные устройства</b> › <b>Привязка устройства</b>.",
+      "codeStep2": "Нажмите <b>Привязать по номеру телефона</b> и введите этот код.",
+      "backToQr": "Вернуться к коду",
+      "expired": "Срок действия кода истёк.",
+      "newCode": "Получить новый код",
+      "linked": "Привязано. Загружаем недавние чаты…"
+    },
+    "xFlow": {
+      "text": "В X Developer Console создайте приложение, добавьте в него этот адрес возврата и вставьте его ключи. Они остаются в Vault. X списывает использование с кредитов этого приложения.",
+      "callback": "URI перенаправления",
+      "clientId": "ID клиента",
+      "clientSecret": "Секрет клиента",
+      "continue": "Продолжить в X",
+      "openX": "Открыть X",
+      "signInText": "Войдите в X с аккаунтом, которым будет пользоваться агент, и разрешите доступ приложению.",
+      "expired": "Срок действия страницы входа истёк.",
+      "again": "Войти снова"
+    },
+    "telegramFlow": {
+      "text": "Создайте бота прямо в Telegram и вставьте сюда токен, который пришлёт @BotFather.",
+      "step1": "В Telegram откройте <b>@BotFather</b> и отправьте <b>/newbot</b>.",
+      "step2": "Выберите имя бота и его имя пользователя (оно заканчивается на <b>bot</b>).",
+      "step3": "Скопируйте присланный токен и вставьте его сюда.",
+      "open": "Открыть @BotFather",
+      "token": "Токен бота",
+      "link": "Ссылка на бота"
+    },
+    "ascFlow": {
+      "text": "В App Store Connect откройте <b>Пользователи и доступ › Интеграции</b>, создайте API-ключ с доступом <b>App Manager</b> и скачайте его файл. Apple позволяет скачать его только один раз.",
+      "issuerId": "ID издателя",
+      "keyId": "ID ключа",
+      "file": "Файл ключа"
+    },
+    "playFlow": {
+      "text": "В Google Cloud создайте сервисный аккаунт, включите Google Play Android Developer API и скачайте его ключ в формате JSON.",
+      "file": "Ключ сервисного аккаунта",
+      "invite": "Пригласите этот адрес в Play Console",
+      "inviteHow": "В разделе <b>Пользователи и разрешения › Пригласить пользователей</b>, с доступом к приложениям, которыми займётся {{name}}.",
+      "inviteHow_female": "В разделе <b>Пользователи и разрешения › Пригласить пользователей</b>, с доступом к приложениям, которыми займётся {{name}}.",
+      "waiting": "Ждём приглашения. {{name}} проверяет это самостоятельно.",
+      "waitingApi": "Ждём API. {{name}} проверяет это самостоятельно.",
+      "apiText": "Остался один шаг: включите Google Play Developer Reporting API в проекте сервисного аккаунта.",
+      "openApi": "Открыть в Google Cloud"
+    },
+    "state": {
+      "ready": "Актуально",
+      "installing": "Устанавливается",
+      "waiting": "Ждёт вас",
+      "failed": "Установка остановилась"
+    },
+    "settings": {
+      "title": "Плагины",
+      "computerLabel": "Компьютер",
+      "versionLabel": "Версия",
+      "resume": "Продолжить",
+      "reconnect": "Подключить снова",
+      "remove": "Убрать",
+      "removeName": "Убрать {{plugin}} у агента {{name}}",
+      "removeTitle": "Убрать {{plugin}} у агента {{name}}?",
+      "removeText": "Программа удаляется с компьютера, аккаунт отключается, а его ключи удаляются из Vault.",
+      "removed": "Плагин {{plugin}} убран у агента {{name}}."
+    },
+    "error": {
+      "not_found": "Этого плагина здесь больше нет.",
+      "field_missing": "Заполните все поля.",
+      "field_wrong": "Одно из полей выглядит неверно. Проверьте его и попробуйте снова.",
+      "file_wrong": "Этот файл не тот ключ, который нужен.",
+      "file_too_large": "Этот файл слишком большой, чтобы быть нужным ключом.",
+      "phone_wrong": "Этот номер выглядит неверно. Укажите его с кодом страны.",
+      "right_hand": "Плагины ставятся на агентов команды, а не на чью-то правую руку.",
+      "installed": "У этого агента уже есть этот плагин.",
+      "no_computers": "Здесь нет компьютеров для агентов.",
+      "no_computer": "У этого агента ещё нет компьютера. Подключите его в Настройки › Компьютеры.",
+      "computer_offline": "{{computer}} выключен. Включите его и попробуйте снова.",
+      "computer_paused": "{{computer}} на паузе.",
+      "computer_slow": "{{computer}} слишком долго не отвечал.",
+      "commands_off": "{{computer}} не выполняет команды. Включите это в настройках компьютера.",
+      "unsupported_os": "Плагины работают на компьютерах с Linux и macOS.",
+      "computer_update": "{{computer}} нуждается в обновлении, чтобы принимать плагины.",
+      "computer_taken": "У агента {{agent}} уже стоит этот плагин на том же компьютере: {{computer}}. Агенты там используют одного пользователя, поэтому каждый плагин может быть только у одного из них.",
+      "no_vault": "Vault здесь недоступен.",
+      "no_connectors": "Коннекторы здесь недоступны.",
+      "telegram_taken": "В этом рабочем пространстве уже подключён бот Telegram.",
+      "token_refused": "Telegram отклонил этот токен. Проверьте его и вставьте снова.",
+      "configure_refused": "Программа отклонила ключ. Проверьте введённые данные и попробуйте снова.",
+      "keys_gone": "Ключи исчезли из Vault. Установите заново.",
+      "not_waiting": "Это уже не ожидается.",
+      "program_unsupported": "Этот компьютер не может запустить программу: для его системы нет версии.",
+      "program_no_downloader": "Компьютер не может скачать программу: установите curl и попробуйте ещё раз.",
+      "program_download": "Загрузка программы не завершилась. Проверьте интернет на компьютере и попробуйте снова.",
+      "program_checksum": "Скачанный файл не совпал с проверенной версией, поэтому его не установили.",
+      "program_unpack": "Компьютер не смог открыть файл программы.",
+      "program_runs": "Программа установлена, но не запускается на компьютере.",
+      "program_failed": "Установка программы остановилась на полпути.",
+      "check_failed": "Аккаунт не ответил. Проверьте ключ и его доступ и попробуйте снова.",
+      "signin_failed": "Вход не завершился.",
+      "signin_refused": "Вход отклонён на странице сервиса.",
+      "signed_out": "Аккаунт вышел из системы: войдите снова.",
+      "failed": "При установке что-то пошло не так."
     }
   }
 }

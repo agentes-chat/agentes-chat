@@ -385,33 +385,76 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     display: "5511900000001",
     url: APP,
   },
-  /** "Email me a link" or "Forgot your PIN?" on the confirm page (ADR 0226). */
-  "surface_pin_reset.en": {
-    kind: "surface_pin_reset",
+  /** A sender asked, from the surface, to link the account: the button opens the app's settings on the confirm step. */
+  "surface_request.en": {
+    kind: "surface_request",
     locale: "en",
     surface: "Example Chat",
-    url: `${APP}/email-undo?kind=surface-pin&token=Pq4dQ9xWm4Lp7Rt1Vb8Nc3Zs6Yf0Ja5Ue`,
+    display: "12025550123",
+    url: `${APP}/org/${ORG}/settings/notifications?link=1`,
   },
-  "surface_pin_reset.pt-BR": {
-    kind: "surface_pin_reset",
+  "surface_request.pt-BR": {
+    kind: "surface_request",
     locale: "pt-BR",
     surface: "Example Chat",
-    url: `${APP}/email-undo?kind=surface-pin&token=Pq4dQ9xWm4Lp7Rt1Vb8Nc3Zs6Yf0Ja5Ue`,
+    display: "5511900000001",
+    url: `${APP}/org/${ORG}/settings/notifications?link=1`,
   },
-  /** Three wrong PINs on the confirm page: the second lock, an hour (ADR 0226). */
-  "surface_pin_locked.en": {
-    kind: "surface_pin_locked",
+  /** The account's sender was linked to another account too: "Unlink mine" ends this account's own link. */
+  "surface_shared.en": {
+    kind: "surface_shared",
     locale: "en",
     surface: "Example Chat",
-    step: 1,
-    url: `${APP}/org/${ORG}/settings/notifications`,
+    display: "12025550123",
+    url: `${APP}/email-undo?kind=surface&token=Hk2dQ9xWm4Lp7Rt1Vb8Nc3Zs6Yf0Ja5Ue`,
   },
-  "surface_pin_locked.pt-BR": {
-    kind: "surface_pin_locked",
+  "surface_shared.pt-BR": {
+    kind: "surface_shared",
     locale: "pt-BR",
     surface: "Example Chat",
-    step: 1,
-    url: `${APP}/org/${ORG}/settings/notifications`,
+    display: "5511900000001",
+    url: `${APP}/email-undo?kind=surface&token=Hk2dQ9xWm4Lp7Rt1Vb8Nc3Zs6Yf0Ja5Ue`,
+  },
+  "surface_code.en": {
+    kind: "surface_code",
+    locale: "en",
+    surface: "Example Chat",
+    display: "12025550123",
+    code: "482913",
+    url: APP,
+  },
+  "surface_code.pt-BR": {
+    kind: "surface_code",
+    locale: "pt-BR",
+    surface: "Example Chat",
+    display: "5511900000001",
+    code: "482913",
+    url: APP,
+  },
+  /** To an account with no workspace: typing it makes the person's workspace and links it. */
+  "surface_code-account.en": {
+    kind: "surface_code",
+    locale: "en",
+    surface: "Example Chat",
+    display: "12025550123",
+    code: "482913",
+    url: APP,
+    account: true,
+  },
+  /** A sender asked to link an account whose workspaces' assistants may not talk to it: nothing was linked. */
+  "surface_unavailable.en": {
+    kind: "surface_unavailable",
+    locale: "en",
+    surface: "Example Chat",
+    display: "12025550123",
+    url: APP,
+  },
+  "surface_unavailable.pt-BR": {
+    kind: "surface_unavailable",
+    locale: "pt-BR",
+    surface: "Example Chat",
+    display: "5511900000001",
+    url: APP,
   },
   /** To an owner: a button to restore it. */
   "workspace_deleting-owner.en": {

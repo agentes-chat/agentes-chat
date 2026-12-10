@@ -137,6 +137,7 @@ describe("every email, in both languages", () => {
       join_request: true,
       join_answer: true,
       join_code: true,
+      surface_code: true,
       deletion_code: true,
       email_change_code: true,
       email_change_link: true,
@@ -144,8 +145,9 @@ describe("every email, in both languages", () => {
       github_linked: true,
       surface_linked: true,
       surface_unlinked: true,
-      surface_pin_reset: true,
-      surface_pin_locked: true,
+      surface_request: true,
+      surface_shared: true,
+      surface_unavailable: true,
       workspace_deleting: true,
       workspace_restored: true,
       account_deleted: true,
@@ -225,7 +227,14 @@ describe("the look", () => {
       /\[data-theme="dark"\] \{[^}]*--b1-face: linear-gradient\(180deg, var\(--ink\) 0%, color-mix\(in srgb, var\(--ink\) 90%, var\(--bg\)\) 100%\);/,
     );
     const tokens = readFileSync(`${styles}/tokens.css`, "utf8");
-    for (const lg of ["--control-h-lg: 48px", "--control-r-lg: 14px", "--control-px-lg: 16px", "--control-fs-lg: 15px"])
+    for (const lg of [
+      "--control-h-lg: 48px",
+      "--control-r-lg: var(--radius-lg)",
+      "--radius-lg: 14px",
+      "--control-px-lg: var(--space-4)",
+      "--space-4: 16px",
+      "--control-fs-lg: 15px",
+    ])
       expect(tokens).toContain(lg);
   });
 
@@ -533,7 +542,7 @@ describe("the picture over the headline", () => {
     for (const [id, sample] of Object.entries(EMAIL_SAMPLES)) {
       const expected = id.startsWith("computer_ready")
         ? expect.arrayContaining([expect.stringMatching(/^computer\.png/)])
-        : id.startsWith("surface_")
+        : id.startsWith("surface_") && !id.startsWith("surface_code")
           ? expect.arrayContaining([expect.stringMatching(/^phone/)])
           : (withCrew[id] ?? (id.startsWith("early_access") ? ONBOARDING : []));
       expect({ id, pictures: scene(sample) }).toEqual({ id, pictures: expected });
@@ -550,16 +559,16 @@ describe("the picture over the headline", () => {
   test("the surface emails: the assistant beside a phone in a well, its screen on when linked and off when unlinked", () => {
     const linked = EMAIL_SAMPLES["surface_linked.en"] as Extract<EmailTemplate, { kind: "surface_linked" }>;
     const unlinked = EMAIL_SAMPLES["surface_unlinked.en"] as Extract<EmailTemplate, { kind: "surface_unlinked" }>;
-    const assistant = "agent-teal-happy-headset.png 36×46";
-    const [theoWhole = "", , liaWhole = ""] = ONBOARDING;
+    const assistant = "agent-sky-round-headset.png 36×46";
+    const [, , liaWhole = "", atlasWhole = ""] = ONBOARDING;
     expect(scene(linked)).toEqual([
-      theoWhole,
+      atlasWhole,
       assistant,
       "phone.png 58×84 Your assistant, now on your phone too",
       liaWhole,
     ]);
     expect(scene(unlinked)).toEqual([
-      theoWhole,
+      atlasWhole,
       assistant,
       "phone-off.png 58×84 Your assistant, no longer on your phone",
       liaWhole,
@@ -848,8 +857,10 @@ describe("outbox delivery", () => {
 
   test("a job queued with a template since removed sends nothing", async () => {
     const sender = createFakeEmailSender();
-    const template = { kind: "computer_down", locale: "en", name: "pc", url: "u" } as unknown as EmailTemplate;
-    await sendQueuedEmail(sender, { key: "k", to: ["a@b.c"], template }, art);
+    for (const kind of ["computer_down", "surface_pin_reset", "surface_pin_locked"]) {
+      const template = { kind, locale: "en", name: "pc", url: "u" } as unknown as EmailTemplate;
+      await sendQueuedEmail(sender, { key: "k", to: ["a@b.c"], template }, art);
+    }
     expect(sender.sent).toEqual([]);
   });
 

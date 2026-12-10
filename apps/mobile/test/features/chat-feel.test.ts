@@ -39,8 +39,9 @@ describe("swiping a message to answer it", () => {
     // The mark under the row mounts only once a finger lands on it.
     expect(swipe).toContain("{marked ? <ReplyMark x={x} armed={armed} /> : null}");
     const chat = chatScreenSource();
-    expect(chat).toContain("<SwipeReply enabled={canReply && !m.local} onReply={reply}>");
-    expect(chat).toMatch(/\{NATIVE_MENU \? \(?\s*<MessageMenuFor/);
+    // A row whose words are open to select (`SelectingWords`) has no swipe nor menu while the handles move on them.
+    expect(chat).toContain("<SwipeReply enabled={canReply && !m.local && !selecting} onReply={reply}>");
+    expect(chat).toMatch(/\{NATIVE_MENU && !selecting \? \(?\s*<MessageMenuFor/);
     expect(chat).not.toContain("NATIVE_MENU && !m.local");
     // Its menu then holds what works before the server has it: no reactions, no empty palette.
     const menu = src("features/chat/MessageMenu.tsx");
@@ -50,14 +51,23 @@ describe("swiping a message to answer it", () => {
     // Built once a finger lands on the row (or with a screen reader on), never for every row a scroll mounts: until
     // then the row has the menu's frame and none of its views, nor what they read.
     expect(menu).toContain("onArm={armed ? undefined : arm}");
-    expect(menu).toContain("actions={armed ? <BuiltMenu context={context} /> : null}");
+    expect(menu).toContain("actions={armed ? <BuiltMenu context={menuContext} /> : null}");
     const shell = menu.slice(menu.indexOf("export function MessageMenuFor("), menu.indexOf("function BuiltMenu("));
     for (const read of ["useRowEnv()", "useQueryClient()", "useToast()", "useRowDirectory()"])
       expect({ read, beforeTouch: shell.includes(read) }).toEqual({ read, beforeTouch: false });
     // A plain box around the row, never expo-router's Link: its native view takes `display: contents`, and in there the
     // row's frames went stale as its words changed size (a long message's bubble drew empty space under its words).
-    expect(menu).toContain("<SystemMenu actions=");
-    expect(system).toContain("<NativeLinkPreview previewActivationPath={undefined}>");
+    expect(menu).toMatch(/<SystemMenu\s+actions=/);
+    expect(system).toContain("<NativeLinkPreview previewActivationPath={undefined} onPreviewDidClose={onClosed}>");
+    // A message taller than a third of the screen isn't lifted whole: the menu shows its start, measured as the finger
+    // lands, in the system's own preview.
+    expect(menu).toContain(
+      "preview={armed && tall ? <MessagePreview message={context.message} width={previewWidth} /> : null}",
+    );
+    expect(menu).toContain("setTall(size.height > screen.height * TALL_SHARE)");
+    expect(system).toContain(
+      "<NativeLinkPreviewContent style={{ width, height }} preferredContentSize={{ width, height }}>",
+    );
     for (const file of [menu, system]) expect(file).not.toMatch(/<Link[\s.>]/);
   });
 });
@@ -281,12 +291,16 @@ describe("the working line", () => {
 
   test("whoever works leads in its aura (the web's), the app it is in on its face, only what it does now", () => {
     // The agent at work, or the one a question or hand-off went to; the stack's small faces are the others, never a
-    // face twice.
-    expect(lines).toContain("const worker = asking ? { id: asking.to, name: asking.toName } : lead;");
+    // face twice. Agents talking to one another: the one at work now, by `consultLines` (its two lines).
+    expect(lines).toContain(
+      "const worker = talk ? talk.worker : asking ? { id: asking.to, name: asking.toName } : lead;",
+    );
     // At work its face wears its aura (`AgentFace` in "run" or "think"), sized for it so the face keeps one frame.
     expect(lines).toContain('mode={atWork ? (asking ? "think" : "run") : "idle"}');
-    expect(lines).toContain("auraSize={LEAD_FACE}");
-    expect(lines).toContain("const faces = barFaces(entries).filter((e) => e !== lead);");
+    expect(lines).toContain("auraSize={leadFace}");
+    // Agents talking: a larger face beside its two lines, and no stack (the talk has its two agents).
+    expect(lines).toContain("const leadFace = talk ? TALK_FACE : LEAD_FACE;");
+    expect(lines).toContain("const faces = talk ? [] : barFaces(entries).filter((e) => e !== lead);");
     // The app it is in now on its face's corner; no trail of what it did, no pixel per call: its reply's block says so.
     expect(lines).toContain("const app = away && step !== null ? barApp(away, now) : null;");
     expect(lines).toContain("{app ? <AppBadge key={app.service ?? app.app} app={app} reduced={reduced} /> : null}");
@@ -333,9 +347,12 @@ describe("the working line", () => {
 
   test('"View" reaches 44 points', () => {
     expect(lines).toContain(
-      "hitSlop={{ top: (TOUCH - SEE_LINE) / 2, bottom: (TOUCH - SEE_LINE) / 2, left: 12, right: 12 }}",
+      "hitSlop={{ top: (TOUCH - seeLine) / 2, bottom: (TOUCH - seeLine) / 2, left: 12, right: 12 }}",
     );
+    // Its line: a caption's, or the small text's beside agents talking to one another.
+    expect(lines).toContain("const seeLine = talk ? TALK_LINE : SEE_LINE;");
     expect(lines).toContain("const SEE_LINE = 16;");
+    expect(lines).toContain("const TALK_LINE = 20;");
   });
 
   test("on Android the line and the return resting in its place are one 48-point row: the dock never jumps", () => {

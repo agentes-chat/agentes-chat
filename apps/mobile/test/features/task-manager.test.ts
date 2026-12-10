@@ -233,6 +233,9 @@ describe("by how each stands (direction A)", () => {
     // "Terminadas hoje" folds by default, remembered on this phone.
     expect(rows).toContain("STORED.taskManagerOpened");
     expect(rows).toContain("collapsed={!endedOpen}");
+    // Only when something ended: an empty fold would open on nothing.
+    expect(rows).toContain("{endedRows.length > 0 ? (");
+    expect(rows).not.toContain("taskManager.ended.none");
   });
 
   test("a row, two lines: the face (its aura at work), the title with its time and a chevron, how it stands", () => {
@@ -339,7 +342,7 @@ describe("an agent's tasks, from its DM's header", () => {
       ["routine", false],
     ]);
     expect(view?.working).toBe(2);
-    expect(view?.waiting).toBe(1);
+    expect(view?.you).toBe(1);
     expect(view?.stoppable).toEqual(["review", "here", "routine"]);
   });
 
@@ -368,6 +371,13 @@ describe("an agent's tasks, from its DM's header", () => {
     expect(waits && tasksBadge(waits)).toEqual({ count: 1, mark: "ok", waiting: null, room: 1.3 });
     const queued = agentTasksOf([{ ...here, status: "queued" }], "dev", place, NONE);
     expect(queued && tasksBadge(queued).mark).toBe("queued");
+    // Someone else's ok: no amber count and no waiting mark, the clock.
+    const theirs = { ...review, work: { state: "approval" as const, since: "2026-11-02T13:50:00.000Z", card: null } };
+    const others = agentTasksOf([theirs], "dev", place, NONE);
+    expect(others?.you).toBe(0);
+    expect(others && tasksBadge(others)).toEqual({ count: 1, mark: "queued", waiting: null, room: 1.3 });
+    const busy = agentTasksOf([here, theirs], "dev", place, NONE);
+    expect(busy && tasksBadge(busy)).toEqual({ count: 2, mark: "working", waiting: null, room: 1.3 });
   });
 
   test("'Feitas hoje' counts what the agent finished, not what was stopped or failed", () => {

@@ -18,14 +18,16 @@
   margin: 4px 0 8px;
 }
 /*
- * In a message, an agent asking a person (`.rq--ask`) is one of its bubbles: as wide as its words, from 340 (or the
- * column, when narrower) up to a bubble's width. Not a size container there: a container's width can't come from its
- * words, so its narrow layouts follow the nearest column that is one.
+ * In a message, an agent asking a person (`.rq--ask`) or offering a way on in its own words (a note its `lead` starts)
+ * is one of its bubbles: as wide as its words, from 340 (or the column, when narrower) up to a bubble's width, the row's
+ * on a narrow window in Bolhas (`--bubble-w`, chat/looks.css). Not a size container there: a container's width can't
+ * come from its words, so its narrow layouts follow the nearest column that is one. A note with a title in the app's
+ * words (a plan's hold, an AI to connect) keeps the column's width.
  */
-.ac-msg__body > .rq--ask {
+.ac-msg__body > :is(.rq--ask, .rq--note:has(> .rq__lead)) {
   width: fit-content;
   min-width: min(340px, 100%);
-  max-width: min(76%, var(--msg-card-w));
+  max-width: min(var(--bubble-w, 76%), var(--msg-card-w));
   container-type: normal;
 }
 .rq > :not(.ac-approval__sky),
@@ -42,6 +44,14 @@
 .rq {
   --card-sky-h: 44px;
   --card-sky-opacity: 0.3;
+  /* The words beside a mark or a face: one column down the card, from the first line's face to how it ended. */
+  --rq-mark: 22px;
+  --rq-words: calc(var(--rq-mark) + var(--space-2));
+  /* The column of the mark of how it ended: its own 16, or the face's or mark's over it. */
+  --rq-end: 16px;
+}
+.rq:has(> .rq__head > .rq__face, > .rq__well > .rq__logo, .proposal-row) {
+  --rq-end: var(--rq-mark);
 }
 [data-theme="dark"] .rq {
   --card-sky-opacity: 0.4;
@@ -56,14 +66,18 @@
 /* The face at 22, between the kit's 18 and 24. */
 .rq__head > .rq__face {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: var(--rq-mark);
+  height: var(--rq-mark);
 }
 /* The row already shows the agent's face beside the card (a channel's rows, a DM drawn with faces): only the words.
    The open item in the inbox shows it over the card. */
 .ac-msg:not([data-faces="false"]) .rq__face,
 .ib-read .rq__face {
   display: none;
+}
+:is(.ac-msg:not([data-faces="false"]), .ib-read) .rq:not(:has(> .rq__well > .rq__logo, .proposal-row)),
+.rq .rq__item {
+  --rq-end: 16px;
 }
 /* A close at the line's end (a choice card's ×): its 32 square centred on the 22 line without making it taller, its ×
    on the card's padding line (`.ac-acts`). */
@@ -130,12 +144,12 @@
   line-height: 18px;
   color: var(--muted);
 }
-/* The agent's own words, as a message's: its size, regular, in ink. */
+/* The agent's own words, as a message's: the person's Tamanho do texto on the message's line, regular, in ink. */
 .rq__lead,
 .rq__why {
   margin: var(--space-2) 0 0;
-  font-size: 15px;
-  line-height: 22px;
+  font-size: var(--msg-text);
+  line-height: var(--msg-line);
   color: var(--ink);
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -143,12 +157,14 @@
 .rq__lead {
   white-space: pre-line;
 }
-/* An approval's or a secret's why (ADR 0273): three lines at most. */
+/* An approval's or a secret's why (ADR 0273): three lines at most, cut under the third only. A code plate that ends a
+   line reaches into the card's padding, as in a message, instead of losing its end at the words' edge. */
 .rq__why {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  overflow: hidden;
+  overflow-x: visible;
+  overflow-y: clip;
 }
 /*
  * What it asks for, under the agent's words and quieter (an approval's action with its object, a secret's key, ADR
@@ -288,7 +304,7 @@
 .rq__well {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-2);
   margin: 10px 0 0;
 }
 /* The mark stands on the title's line (20px), never in the middle of a tall detail. */
@@ -299,6 +315,8 @@
 .rq__logo {
   flex: none;
   display: inline-flex;
+  justify-content: center;
+  min-width: var(--rq-mark);
 }
 /* A connector's mark and our own icons, loose at the line's size. */
 .rq__logo .ap-conn-mark :is(.connector-icon, .ap-conn__own),
@@ -322,10 +340,10 @@
   width: 16px;
   height: 16px;
 }
-/* A face (the agent a proposal would create) stands where the mark would, a step larger. */
+/* A face (the agent a proposal would create or change) stands where the mark would, as the first line's. */
 .rq__logo .ac-avatar {
-  width: 26px;
-  height: 26px;
+  width: var(--rq-mark);
+  height: var(--rq-mark);
 }
 .rq__wt {
   flex: 1;
@@ -349,7 +367,7 @@
   .rq__well {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 10px;
+    column-gap: var(--space-2);
     row-gap: 1px;
   }
   .rq__well > .rq__wt {
@@ -364,7 +382,9 @@
 .rq__wt small {
   overflow-wrap: anywhere;
 }
-.rq__wt b {
+/* The thing it is about, and who says each line (a rule card's agents). */
+.rq__wt b,
+.proposal-row__who {
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
@@ -522,8 +542,9 @@ html:not([data-pointer]) .rq__more:focus-visible {
   row-gap: 8px;
   margin: 14px 0 0;
 }
-/* The kit's 32; an agent asking a person keeps the tinted and quiet buttons' own 30 (`ButtonTint`). */
-.rq:not(.rq--ask) .rq__foot > .ac-btn {
+/* The kit's 32; an agent asking a person keeps the tinted and quiet buttons' own 30 (`ButtonTint`). One that wraps a
+   name (`wrap`) grows from the kit's 32 instead. */
+.rq:not(.rq--ask) .rq__foot > .ac-btn:not(.ac-btn--wrap) {
   height: 32px;
 }
 .rq--headed > .rq__more + .ac-locked > .rq__foot,
@@ -762,7 +783,10 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 /* What it says under that line and what can still be done about it, on the words' edge (past the mark). */
 .rq__result-note,
 .rq__result-acts {
-  padding-inline-start: calc(16px + var(--icon-gap));
+  padding-inline-start: calc(var(--rq-end) + var(--icon-gap));
+}
+.rq__result-line > .rq__result-mark {
+  margin-inline: calc((var(--rq-end) - 16px) / 2);
 }
 .rq__result-note {
   font-size: var(--text-sm);
@@ -772,12 +796,16 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 .rq__result-note > p {
   margin: 0;
 }
+/* A row of actions (`.ac-acts`): a ghost's words start where the words over them do. */
 .rq__result-acts {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: 6px;
+  row-gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+/* A ghost at the card's end reads as a line of text: its button's air stands in for the room over and under it. */
+:not(.rq__item) > .rq__result > .rq__result-acts:has(.ac-btn--ghost) {
+  margin-top: 0;
+  margin-bottom: calc(-1 * var(--space-1));
 }
 /* When it runs or ran, under the pill on its words' edge (past the mark), quiet. */
 .rq-done__note {
@@ -810,6 +838,16 @@ html:not([data-pointer]) .rq__choice:focus-visible {
  */
 .rq-open {
   max-width: var(--msg-card-w);
+}
+/* Inside a message (an agent's "can't answer now" under its name), a request starts on the message's words, its actions
+   under it from the same edge: only a conversation's own automatic line is centred. Bubbles place it on their side
+   (looks.css). Decided, it keeps the place (`RequestDone`). */
+.ac-msg__body > :is(.rq-open, .rq-done) {
+  align-items: flex-start;
+}
+.ac-msg__body > :is(.rq-open, .rq-done) > .ac-eventpill__frame,
+.ac-msg__body > :is(.rq-open, .rq-done) .ac-eventpill__actions {
+  justify-content: flex-start;
 }
 .rq-open .rq__details {
   align-self: stretch;
@@ -912,11 +950,11 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 }
 /* Under the words, from their edge: past the mark while the words keep a column beside it. */
 .rq__item > .rq__item-acts {
-  margin-inline-start: calc(22px + 10px);
+  margin-inline-start: var(--rq-words);
 }
 /* The decision for all of them starts there too: the card's buttons in one column, its link under them. */
 .rq__items ~ .rq__foot {
-  padding-inline-start: calc(22px + 10px);
+  padding-inline-start: var(--rq-words);
 }
 @container (max-width: 479px) {
   .rq__item > :is(.rq__item-acts, .rq__item-outcome) {
@@ -928,7 +966,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 }
 /* "Ver os outros N" under a long group's first rows: on the words' edge, as "Ver …" under an item's words. */
 .rq__item > .rq__more {
-  margin-inline-start: calc(22px + 10px - 8px);
+  margin-inline-start: calc(var(--rq-words) - 8px);
 }
 @container (max-width: 479px) {
   .rq__item > .rq__more {
@@ -965,7 +1003,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   height: 32px;
 }
 .rq__item-outcome {
-  margin: 4px 0 0 32px;
+  margin: 4px 0 0 var(--rq-words);
   font-size: 12.5px;
   color: var(--muted);
 }
@@ -1067,11 +1105,6 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 [data-theme="dark"] .rq--ended {
   --card-sky-opacity: 0.24;
 }
-/* Undo and Skip on how it ended (a team made, a proposal applied): side by side, 8 apart. */
-.rq__answer-acts {
-  display: flex;
-  gap: var(--space-2);
-}
 /* How it ended fades in where the buttons were (a decided row on a card of several keeps still). */
 @media (prefers-reduced-motion: no-preference) {
   .rq > .rq__result,
@@ -1097,7 +1130,13 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   /* The setting's name up to 40% (wrapping past it), so in a narrow thread its value keeps the rest. */
   grid-template-columns: fit-content(40%) minmax(0, 1fr);
   gap: 8px 24px;
-  margin: 16px 0 0;
+  margin: 16px 0 0 var(--rq-words);
+}
+/* As everything under the well's title in a narrow card: from the card's edge. */
+@container (max-width: 479px) {
+  .rq__settings {
+    margin-inline-start: 0;
+  }
 }
 .rq__setting {
   display: contents;

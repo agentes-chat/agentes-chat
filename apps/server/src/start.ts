@@ -66,6 +66,7 @@ import {
   composioUsageHook,
   createGifKey,
   createLocalKeyWrapper,
+  createSiteIcons,
   defaultEmailFrom,
   drainLocalRuns,
   EMAIL_PICTURES,
@@ -97,8 +98,10 @@ import {
   STARTUP_RAMP_MS,
   SURFACE_PREFIX,
   serverLending,
+  setApprovalWording,
   setFontsDir,
   setMessageLinkBase,
+  setPlacesUrl,
   setRestrictionNotices,
   setScreenJudgments,
   setServerLending,
@@ -116,6 +119,7 @@ import {
 import { type AgentesModule, type Edition, type ModuleContext, resolveAdapters } from "@agenteschat/modules";
 import { createModelProviders, enableOpenRouterModels } from "@agenteschat/providers";
 import { createApp } from "./app";
+import { approvalWording } from "./approval-words";
 import { createAuth } from "./auth";
 import { clientVitals } from "./client-vitals";
 import { buildEngine } from "./engine";
@@ -175,11 +179,14 @@ export interface StartOptions {
 export function applyBootSwitches(config: Config, log?: Logger) {
   // On agentes.chat Cloud a restriction names its kind and how to contest it, elsewhere it reads as before.
   setRestrictionNotices(config.PUBLIC_URL);
+  setPlacesUrl(config.PUBLIC_URL, isAgentesCloud(config.PUBLIC_URL));
   // The links to messages that agents write and their tools return.
   setMessageLinkBase(config.PUBLIC_URL);
   // The operator API's events feed records only while that API is on (ADR 0056).
   enableOperatorEvents(Boolean(config.OPERATOR_API_TOKEN));
   setSurface(surfaceFromConfig(config));
+  // What the server itself says of an approval (a push, an outside chat surface) reads as the apps' cards do.
+  setApprovalWording(approvalWording);
   // Where each workspace gets its own computer, the computers people bring are targets, never agents' homes.
   setWorkspaceComputers(config.MACHINE_PROVISIONING === "external");
   setWakeAtRunStart(config.WAKE_AT_RUN_START);
@@ -491,7 +498,10 @@ async function boot(
   if (missing.length > 0) {
     log.warn("emails' pictures not found: they won't show", { dir: join(webDir, "email"), missing });
   }
+  // Websites' icons (ADR 0278 §9): one memory for the routes, the messages and the daily look.
+  const siteIcons = createSiteIcons({ db: database.db, log });
   const engine = buildEngine({
+    siteIcons,
     db: database.db,
     config,
     adapters,
@@ -654,6 +664,7 @@ async function boot(
     artifacts: engine.artifacts,
     feedbackFiles: { db: database.db, blobs: adapters.platformBlobs },
     voice: engine.voice,
+    siteIcons,
     approvalDigest: { publicUrl: config.PUBLIC_URL, afterHours: config.APPROVAL_REMINDER_HOURS },
     mail: { deps: engine.mail, pollSeconds: config.MAIL_POLL_SECONDS },
     connectors: engine.connectorDeps,
@@ -666,6 +677,14 @@ async function boot(
     browserLive: engine.browserLive,
     desktops: engine.desktops,
     machines: engine.machineHub,
+    plugins: {
+      db: database.db,
+      pubsub: adapters.pubsub,
+      machines: engine.machineHub,
+      vault: engine.vault,
+      connectors: engine.connectorDeps,
+      publicUrl: config.PUBLIC_URL,
+    },
     ...(config.OPS_REPORT_EMAIL?.length
       ? { opsReport: { to: config.OPS_REPORT_EMAIL, publicUrl: config.PUBLIC_URL } }
       : {}),
@@ -710,6 +729,7 @@ async function boot(
     adapters,
     wakeWorkers: workers.wakeAll,
     extras: {
+      siteIcons,
       embed: engine.gateway.embed,
       storage: engine.storage,
       artifacts: engine.artifacts,

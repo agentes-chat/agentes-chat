@@ -136,14 +136,14 @@ import {
 const tags = ["Agents"];
 
 /** How this server reaches endpoints people type (ADR 0146). */
-const endpointNet = (deps: AppDeps): EndpointNet => ({
+export const endpointNet = (deps: AppDeps): EndpointNet => ({
   allowPrivate: allowsPrivateEndpoints(deps.config),
   fetch: deps.extras?.http,
   resolveHost: deps.extras?.resolveHost,
 });
 
 /** One test call per model of an endpoint, when this server has a model gateway. */
-const endpointChecks = (deps: AppDeps, userId: string, orgId: string, credentialId: string) => {
+export const endpointChecks = (deps: AppDeps, userId: string, orgId: string, credentialId: string) => {
   const gateway = deps.extras?.context?.gateway;
   return gateway ? checkEndpoint(deps.db, gateway, userId, orgId, credentialId) : Promise.resolve([]);
 };

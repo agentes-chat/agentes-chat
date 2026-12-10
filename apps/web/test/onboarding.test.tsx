@@ -318,6 +318,26 @@ const refocus = async () => {
 };
 
 describe("what the workspace is for, first (ADR 0159)", () => {
+  test("where the law asks first, product analytics is a question, and its answer is kept", async () => {
+    const state = newcomer(false);
+    state.authConfig = {
+      ...state.authConfig,
+      analytics: { cookiePrefix: "pa_", cookieDomain: null, asks: true },
+      privacyUrl: "https://example.com/privacy",
+    };
+    if (state.me) Object.assign(state.me.user, { productAnalytics: false, productAnalyticsAsk: true });
+    await open(state, "/onboarding", 10);
+    const note = () => document.querySelector(".onb-usage")?.textContent;
+    expect(note()).toBe(
+      "Para melhorar o app, podemos registrar como você o usa, junto com o seu e-\u2060mail? Nunca o que você escreve. Política de privacidadePermitir · Não permitir",
+    );
+    await click(button("Não permitir"));
+    expect(note()).toBe("Registro de uso desativado. · Ativar");
+    await click(button("Ativar"));
+    expect(note()).toContain("registramos como você o usa");
+    expect(calls(state, "account.setProductAnalytics").map((c) => c.args[0])).toEqual([false, true]);
+  });
+
   test("two answers that say what each view is, a note that it can change, step 1 of 5 on agentes.chat Cloud (of 4 for me)", async () => {
     await open(newcomer(true), "/onboarding", 10);
     expect(heading()).toBe(PURPOSE);
@@ -392,7 +412,7 @@ describe("a team's workspace named before it exists (ADR 0162)", () => {
     expect(nameField().getAttribute("spellcheck")).toBe("false");
     // No logo yet: the name's letter, and the way to pick one.
     expect(button("Escolher o logo").textContent).toBe("A");
-    expect(document.querySelector(".onb__zone")?.textContent).toMatch(/^Fuso horário: .+ · trocar$/);
+    expect(document.querySelector(".onb__zone")?.textContent).toMatch(/^Fuso horário: .+ · Trocar$/);
     expect(calls(state, "orgs.create")).toEqual([]);
     // An empty name makes nothing.
     await type("Nome", "  ");
@@ -417,7 +437,7 @@ describe("a team's workspace named before it exists (ADR 0162)", () => {
     await type("Nome", "Acme Clínicas");
 
     // Another zone: "change" opens the selector in place.
-    await click(button("trocar"), 4);
+    await click(button("Trocar"), 4);
     const zoneBox = screen().getByRole("combobox", { name: "Fuso horário" });
     await click(zoneBox, 2);
     const search = screen().getByRole("combobox", { name: "Buscar fuso" });
@@ -536,6 +556,9 @@ describe("the work its first agent does (ADR 0264)", () => {
     expect(box().querySelector(".onb-other, .onbx__pinned")).toBeNull();
     // The faces on the cover are the works' agents, never the right hand.
     expect(box().querySelector(".onb-wall [data-accessory='headset']")).toBeNull();
+    // A catalog with fewer marks than a row holds fills one row: never a face alone on a row under it.
+    const wallRows = [...box().querySelectorAll(".onb-wall__row")];
+    expect(wallRows.every((row) => row.querySelector(".onb-wall__tile:not(.onb-wall__tile--agent)"))).toBe(true);
     // One tap goes on: no button of the step's own.
     expect(footActs()).toEqual([]);
   });
@@ -621,6 +644,18 @@ describe("the work its first agent does (ADR 0264)", () => {
     expect(screen().queryByRole("dialog")).toBeNull();
     expect(place()).toBe("Acme Clínicas · horário de Brasília · Trocar");
     expect(heading()).toBe(AREAS);
+  });
+
+  test("the footer's zone keeps its own case in every language, and its Change starts with a capital", async () => {
+    const state = settingUp();
+    const { services } = await open(state);
+    const place = () => document.querySelector(".onb-place-line")?.textContent;
+    await showIn(services, "en");
+    expect(place()).toBe("Acme · Brasília time · Change");
+    await showIn(services, "de");
+    expect(place()).toMatch(/^Acme · [A-ZÄÖÜ].* · Ändern$/);
+    await showIn(services, "pt-BR");
+    expect(place()).toMatch(/^Acme · .*[Bb]rasília.* · Trocar$/);
   });
 
   test("Ask your AI opens one dialog: your AI and the agents of another app, each a group of flat rows", async () => {
@@ -1066,8 +1101,9 @@ describe("meeting the first agent and connecting its apps (ADR 0264, ADR 0242)",
     await renderApp(`/onboarding?connected=custom:${made.server.id}&outcome=connected`, { api });
     await settle(20);
     expect(heading()).toBe("Caio, do financeiro");
-    // The connect flow reopens on that server's confirmation.
-    expect(screen().getByRole("dialog", { name: "Stripe conectado" })).toBeTruthy();
+    // The connect flow reopens on that server's confirmation; its tools came in working, so it ends on Pronto.
+    const done = screen().getByRole("dialog", { name: "Stripe conectado" });
+    await click(within(done).getByRole("button", { name: "Pronto" }));
     // Its row says Connected, as for a catalog connection.
     expect(appRows()[0]).toMatchObject({ name: "Stripe", end: "Conectado" });
     expect(continueOff()).toBe(false);
@@ -1878,7 +1914,7 @@ describe("the worst case, measured by CI's geometry in German and Russian too", 
     await click(button(/^Continuar/), 8);
     expect(heading()).toBe(NAME);
     await type("Nome", LONG);
-    await click(button("trocar"), 4);
+    await click(button("Trocar"), 4);
     await languages(first.services);
     cleanup();
 

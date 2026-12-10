@@ -76,7 +76,7 @@ import { useConnectAi } from "@/components/connect-ai-context";
 import { MailIcon } from "@/components/MailConnect";
 import { useMediaQuery } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
-import { agentCoverOptions, facePool } from "@/components/Sky";
+import { agentCoverGround, agentCoverOptions, facePool } from "@/components/Sky";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import {
   BLANK_LOOK,
@@ -1034,6 +1034,7 @@ export function NewAgentDialog({
                       name={name || t("newAgentCard.zero")}
                       size="xl"
                       framed={false}
+                      ground={agentCoverGround(look.color as AgentColor)}
                       reactionKey={REACTION}
                     />
                   </span>
@@ -1794,7 +1795,14 @@ export function AgentFlight({ flight, onDone }: { flight: Flight; onDone: () => 
       style={{ left: r.left, top: r.top, width: r.width, height: r.height }}
       aria-hidden="true"
     >
-      <AgentAvatar appearance={flight.look} name="" size="xl" framed={false} />
+      {/* It leaves the cover as it stood there: its ink changes once it lands, never as it takes off. */}
+      <AgentAvatar
+        appearance={flight.look}
+        name=""
+        size="xl"
+        framed={false}
+        ground={agentCoverGround(flight.look.color as AgentColor)}
+      />
     </div>,
     document.body,
   );

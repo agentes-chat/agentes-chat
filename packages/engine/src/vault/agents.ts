@@ -23,6 +23,7 @@ import { UUID } from "../authority";
 import { SealedValueError } from "../crypto";
 import { ConflictError, ValidationError } from "../errors";
 import { publishVaultChanged } from "../events";
+import { place as appPlace } from "../places";
 import { inSharedSeat } from "../right-hand-seats";
 import { secretLabelOf } from "../secrets";
 import { isPersonalWorkspace } from "../workspace-mode";
@@ -324,7 +325,7 @@ function sharedPlaceRefusal(
     return `${named(item)} is open only to some people in the workspace, and your browser now is the shared profile "${profile.name}": every agent granted that profile would be signed in with it, whoever they work for. Switch to your own browser (browser_profile with "own") to sign in with it.`;
   }
   if (columns.allAgents || profile.agentIds.every((id) => columns.agentIds.includes(id))) return null;
-  return `${named(item)} isn't shared with every agent that uses the browser profile "${profile.name}", so it isn't typed there: they would all be signed in with it. Switch to your own browser (browser_profile with "own"), or ask a person who manages the login to share it with all of them in Settings, Vault.`;
+  return `${named(item)} isn't shared with every agent that uses the browser profile "${profile.name}", so it isn't typed there: they would all be signed in with it. Switch to your own browser (browser_profile with "own"), or ask a person who manages the login to share it with all of them in ${appPlace("vault")}.`;
 }
 
 function assertProfileMay(item: ItemRow, connection: ConnectionRow | undefined, profile: VaultBrowserProfile | null) {
@@ -415,7 +416,6 @@ export async function releaseVaultKeys(
   deps: VaultDeps,
   run: VaultRun,
   names: string[],
-  opts: { ownMcp?: boolean } = {},
 ): Promise<{ name: string; value: string; itemId: string }[]> {
   const wanted = [...new Set(names.map((n) => (typeof n === "string" ? n.trim() : "")))];
   if (wanted.length === 0) return [];
@@ -426,7 +426,7 @@ export async function releaseVaultKeys(
     if (isReservedSecretName(name))
       throw refuse.notAllowed(`${name} is reserved for how agents think. No key uses it.`);
   }
-  const person = await vaultPersonOfRun(deps.db, run, opts);
+  const person = await vaultPersonOfRun(deps.db, run);
   const place = await sharedPlaceOf(deps.db, run, null);
   const state = await keysNamed(deps.db, run.orgId, wanted);
   const out: { name: string; value: string; itemId: string }[] = [];
@@ -450,7 +450,7 @@ export async function releaseVaultKeys(
       }
       if (known[0]) throw refuse.noValue(known[0]);
       throw refuse.notFound(
-        `No key named ${name} is shared with you in the Vault. Ask the person to save it in Settings, Vault, or use request_secret.`,
+        `No key named ${name} is shared with you in the Vault. Call request_secret now: its card asks for it, or offers the one they keep there to share in one press.`,
       );
     }
     const connection = connectionOf(state, item);
@@ -512,7 +512,7 @@ export async function saveVaultItemByAgent(
   }
   if (!item.ownerUserId && !(person.personId && person.manages)) {
     throw refuse.notAllowed(
-      `${named(item)} is ${await sharedWords(db, run)}: only someone who manages credentials changes it, and nobody behind this request does. Ask one of them, or a person can change it in Settings, Vault.`,
+      `${named(item)} is ${await sharedWords(db, run)}: only someone who manages credentials changes it, and nobody behind this request does. Ask one of them, or a person can change it in ${appPlace("vault")}.`,
     );
   }
   if (connection && external && update && item.externalRef) {
@@ -545,7 +545,7 @@ export async function saveVaultItemByAgent(
     // Its fields don't open here: a change would be merged onto nothing and replace them all.
     if (saved.unreadable) {
       throw refuse.notAllowed(
-        `${named(item)} can't be read here (its saved fields don't open on this server), so it isn't changed. Ask a person to save it again in Settings, Vault.`,
+        `${named(item)} can't be read here (its saved fields don't open on this server), so it isn't changed. Ask a person to save it again in ${appPlace("vault")}.`,
       );
     }
     contact = saved.contact;
@@ -663,7 +663,7 @@ async function sourceWrite<T>(
 ): Promise<T> {
   const place = placeOf(deps.sources, connection);
   const opened = await sourceConnection(deps, connection).catch(() => {
-    throw refuse.sourceWrite(place, "Its connection has to be made again in Settings, Vault, Connections.");
+    throw refuse.sourceWrite(place, `Its connection has to be made again in ${appPlace("vault_connections")}.`);
   });
   try {
     return await sourceCall((signal) => work(opened, signal));
@@ -1047,7 +1047,7 @@ export async function deleteVaultItemByAgent(
   if (item.connectionId) throw refuse.notAllowed(`${named(item)} comes from ${source}. It goes from there, not here.`);
   if (item.createdByAgentId !== run.agentId) {
     throw refuse.notAllowed(
-      `You didn't save ${vaultItemName(item)}, so you can't delete it. Someone who manages it can, in Settings, Vault.`,
+      `You didn't save ${vaultItemName(item)}, so you can't delete it. Someone who manages it can, in ${appPlace("vault")}.`,
     );
   }
   const contact = item.kind === "contact" ? await contactOf(deps, item) : null;

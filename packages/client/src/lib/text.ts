@@ -225,21 +225,7 @@ export function excerpt(text: string, max: number, lines = 3) {
   return `${(space > 0 ? cut.slice(0, space) : cut).replace(/[\s,;:]+$/, "")}…`;
 }
 
-/** A name as a person types it to confirm: NFKC, without Unicode format characters (Cf), spaces collapsed, lower case. */
-const typedForm = (value: string) =>
-  value
-    .normalize("NFKC")
-    .replace(/\p{Cf}/gu, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-
-/**
- * Whether what someone typed to confirm a permanent step is `name` (deleting a workspace or an agent): case, extra
- * spaces and width forms aside, pasted text works, and invisible characters put in the name can't make it untypeable,
- * so a name that is only those needs nothing typed.
- */
-export const matchesName = (typed: string, name: string) => typedForm(typed) === typedForm(name);
+export { matchesName } from "@agenteschat/tokens/names";
 
 /** Text made safe inside HTML, as text or as an attribute value (quoted either way). */
 export const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -266,6 +252,15 @@ export const visibleText = (text: string) =>
       return INVISIBLE.some(([from, to]) => code >= from && code <= to) ? `\\u{${code.toString(16)}}` : c;
     })
     .join("");
+
+/** Characters that only set a text's direction: they can make a value read in another order than it is sent in. */
+const DIRECTION = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
+/** A value as it is sent, its direction characters written out (`visibleText`). Its line breaks stay. */
+export const sentText = (text: string) => text.replace(DIRECTION, visibleText);
+
+/** `sentText` on one line, for a title or a label: a line break in a value never starts a line of its own there. */
+export const sentLine = (text: string) => sentText(text).replace(/\s+/g, " ").trim();
 
 const oneSpaced = (text: string) => text.replace(/\s+/g, " ").trim();
 

@@ -21,6 +21,21 @@ export async function plateGone() {
   await waitFor(() => expect(document.querySelector(".ac-msg--focus")).toBeNull(), { timeout: 5000 });
 }
 
+/**
+ * The first element that matches `selector`, once it is on the page. A screen that has settled can still draw a part
+ * a moment later on a slower machine, and a single look for that part then finds nothing.
+ */
+export function onPage(selector: string) {
+  return waitFor(
+    () => {
+      const found = document.querySelector<HTMLElement>(selector);
+      if (!found) throw new Error(`nothing matches ${selector} yet`);
+      return found;
+    },
+    { timeout: 5000 },
+  );
+}
+
 /** Waits for a dialog (named `name` when given) and checks it shows. */
 export async function dialogOpen(name?: string | RegExp) {
   const dialog = await within(document.body).findByRole("dialog", name ? { name } : {}, { timeout: 5000 });
@@ -47,6 +62,21 @@ export async function openMenuInView(name: string | RegExp) {
   const [trigger] = await within(document.body).findAllByRole("button", { name }, { timeout: 5000 });
   (trigger as HTMLElement).scrollIntoView({ block: "center" });
   return openMenu(name);
+}
+
+/**
+ * `openMenuInView` for a ⋯ that a mouse finds only on its row's hover (`row`, the row's selector), as a task's in the
+ * task manager: the row hovered first, as the pointer on its way to the ⋯ does. A script's hover reaches no `:hover`
+ * rule, so the press skips user-event's check that the ⋯ takes pointer events. Tab reaches it too: its row's
+ * `:focus-within` shows it.
+ */
+export async function openMenuOnHover(name: string | RegExp, row: string) {
+  const [trigger] = await within(document.body).findAllByRole("button", { name }, { timeout: 5000 });
+  const button = trigger as HTMLElement;
+  button.scrollIntoView({ block: "center" });
+  await userEvent.hover(button.closest(row) ?? button);
+  await userEvent.click(button, { pointerEventsCheck: 0 });
+  return within(await within(document.body).findByRole("menu", {}, { timeout: 5000 }));
 }
 
 /** Clicks the button named `name` in the row titled `title`: the nearest such button up from the title. */

@@ -33,7 +33,7 @@ import {
 } from "@agenteschat/client/lib/connected";
 import { sameServer } from "@agenteschat/client/lib/custom-tools";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { relativeTime } from "@agenteschat/client/lib/format";
+import { newName, relativeTime } from "@agenteschat/client/lib/format";
 import {
   appAccountsText,
   BOT_LOGO_PATH,
@@ -71,7 +71,14 @@ import { Trans, useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { ConnectedRow } from "@/components/ConnectedRow";
 import { ConnectFlow, type FlowState, HeaderNames } from "@/components/ConnectFlow";
-import { ConnectedSkeleton, StoreBack, StoreBand, StoreFoot, useCatalogEntries } from "@/components/ConnectorCatalog";
+import {
+  ConnectedSkeleton,
+  StoreBack,
+  StoreBand,
+  StoreFoot,
+  StoreItemOpen,
+  useCatalogEntries,
+} from "@/components/ConnectorCatalog";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import {
   DatabaseConnectFlow,
@@ -101,6 +108,7 @@ import {
 import { CommandBlock } from "@/components/machine-bits";
 import { type OwnerTab, OwnerTabs, PersonalOf } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
+import { PluginsSection } from "@/components/plugins/PluginsSection";
 import { useAgentsAccess } from "@/hooks/useAgentsAccess";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useFocusHome } from "@/hooks/useFocusHome";
@@ -140,7 +148,7 @@ interface Linked {
  * Back from OAuth: `?connected=github` (or `custom:{id}`) and `?outcome` say what
  * came in; a new account reopens the flow at "O que faz" for it (a numbered one
  * asks its name there first); `?review=1` (older returns) opens the newest
- * server waiting for review. Back from Gmail/Outlook:
+ * server. Back from Gmail/Outlook:
  * `?mail=connected&account={id}` opens "O que faz" for that mailbox (older
  * returns without `account`: the newest); `?mail=failed` says it didn't work.
  * Each flow ends on who can use it. Mailboxes (ADR 0038) are rows of the same list.
@@ -278,7 +286,7 @@ export function ConnectorsSection({
       ? all.find((i) => i.custom && i.id === connected.slice("custom:".length))
       : connected
         ? latest(all.filter((i) => !i.custom && i.def?.id === connected))
-        : latest(all.filter((i) => i.custom && i.needsReview));
+        : latest(all.filter((i) => i.custom));
     const done = outcome === "reconnected" || outcome === "same_account" ? outcome : "connected";
     // Signing in elsewhere ends here: say what happened, as connecting with a key does (a toast, or the confirmation).
     const confirms = Boolean(item && connectionActs(item, me.user.id, admin).change) && done === "connected";
@@ -365,7 +373,6 @@ export function ConnectorsSection({
     const sent = item.server?.headerNames ?? [];
     const reconnectLabel = t("connectors.detail.reconnect");
     const reconnectName = t("connectors.reconnectName", { name });
-    const reviewName = t("connectors.reviewName", { name });
     return {
       key: `on:${item.id}`,
       icon: <ConnectorIcon def={item.def} image={item.image} label={name} />,
@@ -377,16 +384,7 @@ export function ConnectorsSection({
           ? { text: adds, label: reconnectLabel, name: reconnectName, run: signIn }
           : item.toolsError
             ? { text: t("connectors.noToolsNow") }
-            : item.pending > 0 && item.server?.reviewedAt
-              ? {
-                  text: t("connectors.toReview", { count: item.pending }),
-                  label: t("connectors.review"),
-                  name: reviewName,
-                  run: tools,
-                }
-              : item.needsReview
-                ? { text: t("connectors.notReviewed"), label: t("connectors.review"), name: reviewName, run: tools }
-                : null,
+            : null,
       using: list,
       mayChange: acts.change,
       lines: [
@@ -778,13 +776,13 @@ export function ConnectorsSection({
     );
   const linkedRow = (l: Linked, step = false) => (
     <li key={l.key} className={step ? "store-item store-item--link store-item--step" : "store-item store-item--link"}>
-      <button type="button" className="store-item__open" onClick={() => openService(l.key)}>
+      <StoreItemOpen onClick={() => openService(l.key)}>
         {l.icon}
         <span className="store-item__text">
           <b className={step ? undefined : "ac-captop"}>{l.name}</b>
           {!step && <small>{stateLine(l)}</small>}
         </span>
-      </button>
+      </StoreItemOpen>
       {l.need?.run && l.mayChange ? (
         <Button size="sm" variant="primary" aria-label={l.need.name ?? l.need.label} onClick={l.need.run}>
           {l.need.label}
@@ -928,6 +926,7 @@ export function ConnectorsSection({
               <ul className="store-list">{listed.map((l) => linkedRow(l))}</ul>
             </section>
           )}
+          {!loading && admin && !personal && <PluginsSection />}
           {!loading && !personal && (
             <GitHubAppPanel
               onConnectAccount={() => {
@@ -1017,10 +1016,9 @@ function RenameDialog({ item, onClose }: { item: ConnectedItem | null; onClose: 
     setLabel(item?.label ?? "");
     setError(null);
   }, [item]);
+  const wanted = newName(label, item?.label);
   const submit = () => {
-    if (!item) return;
-    const wanted = label.trim();
-    if (!wanted || wanted === item.label) return onClose();
+    if (!item || !wanted) return;
     rename.mutate(
       { id: item.id, label: wanted },
       {
@@ -1065,7 +1063,7 @@ function RenameDialog({ item, onClose }: { item: ConnectedItem | null; onClose: 
         </Locked>
         <DialogFooter>
           <Button onClick={onClose}>{t("common.cancel")}</Button>
-          <Button type="submit" variant="primary" disabled={rename.isPending} loading={rename.isPending}>
+          <Button type="submit" variant="primary" disabled={!wanted || rename.isPending} loading={rename.isPending}>
             {t("common.save")}
           </Button>
         </DialogFooter>

@@ -552,11 +552,22 @@
         const s = style(el);
         if (!hasSurface(s) || s.display === "inline") continue;
         const b = el.getBoundingClientRect();
+        // A frame with its actions inside (a bubble's tab): a tinted action is a plate within the frame, never on or
+        // past its edge (where it also makes the frame overflow), and the words keep the same room at both ends.
+        const plate = [...el.querySelectorAll(":scope > [class*='__actions'] > *")].find(
+          (a) => seen(a) && painted(style(a).backgroundColor),
+        );
+        if (plate) {
+          const p = plate.getBoundingClientRect();
+          const inside = Math.min(p.left - b.left, b.right - p.right);
+          if (inside < 0.5) {
+            out.push({ rule: "pad", node: el, el: sig(el), side: "plate", px: +inside.toFixed(1), text: words(el) });
+            continue;
+          }
+        }
         if (b.width > 320 || el.scrollWidth > el.clientWidth + 1) continue;
         // A face at the start of a pill sits tighter than the words at the other end (`nest` checks its corner).
         if (el.firstElementChild?.matches(".ac-avatar,.ac-rolemark,canvas,[class*='face']")) continue;
-        // A frame split into segments (an event pill's actions, each after a hairline) pads each one, not the whole.
-        if (el.querySelector(":scope > [class*='__actions']")) continue;
         // Words that wrap end where their widest line does, not where the box does: the right side is their rag.
         if (wraps(el)) continue;
         const c = contentRect(el);
@@ -1364,7 +1375,11 @@
           const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
           for (let n = walker.nextNode(); n; n = walker.nextNode())
             if (n.textContent.trim() && !glyph.contains(n) && seen(n.parentElement)) lines.push(...textRects(n));
-          if (lineCount(lines) === 1 && lines.some((t) => sameLine(t, box))) caps = capsAt(before);
+          if (lineCount(lines) === 1 && lines.some((t) => sameLine(t, box))) {
+            caps = capsAt(before, () => glyph.getBoundingClientRect());
+            // As for a lead: the probe moved the glyph, so this layout can't be measured this way.
+            if (caps && Math.abs(caps.beside.top - box.top) > 0.5) continue;
+          }
         }
         if (!caps) continue;
         const px = (box.top + box.bottom) / 2 - caps.mid;
@@ -1447,11 +1462,11 @@
      * Rounded inside rounded: a plate or a face near a corner of the box it sits on, with room between them, has that
      * box's corner less the room (`outer - gap`). In a fully round pill that makes what sits at its ends fully round. A
      * thing flush with the edge is `corner`'s. Percent corners resolve against the box, every corner clamps to half the
-     * shorter side, as the browser draws them. Only on the surfaces built to it (the notice island, toasts, the banners
-     * over the composer and the computer's stage): elsewhere a card's buttons keep the kit's own corner.
+     * shorter side, as the browser draws them. Only on the surfaces built to it (the notice island, toasts, the kit's
+     * notices and the computer's stage): elsewhere a card's buttons keep the kit's own corner.
      */
     nest(out) {
-      const NESTED = ".ni,.ac-toast,.noai-banner,.cmp-banner";
+      const NESTED = ".ni,.ac-toast,.ac-notice,.cmp-banner";
       const CORNERS = [
         ["TopLeft", "Top", "Left"],
         ["TopRight", "Top", "Right"],
@@ -2214,6 +2229,36 @@
       }
     },
     /**
+     * On a phone a notice's action (the kit's `Notice`) goes under its words, never beside them where it squeezes them
+     * into a column, and its lone plated button takes 90% or more of the notice's width inside its padding, the one a
+     * group of actions holds too. A ghost keeps its own width. Phone widths only (`PHONE_ONLY` in check.ts).
+     */
+    noticeact(out) {
+      if (innerWidth >= 640) return;
+      for (const box of document.querySelectorAll(".ac-notice")) {
+        if (!seen(box)) continue;
+        const [text, ...acts] = flow(box);
+        if (!text || !acts.length) continue;
+        const under = text.getBoundingClientRect().bottom - 1;
+        const beside = acts.find((a) => a.getBoundingClientRect().top < under);
+        const lone = acts.length === 1 && acts[0].matches(".ac-acts") ? flow(acts[0]) : acts;
+        const only = lone.length === 1 && lone[0].matches(".ac-btn:not(.ac-btn--ghost)") ? lone[0] : null;
+        const s = style(box);
+        const inside = box.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+        const share = only ? only.getBoundingClientRect().width / inside : 1;
+        const narrow = share < 0.9;
+        if (beside || narrow)
+          out.push({
+            rule: "noticeact",
+            node: beside ?? only,
+            el: sig(beside ?? only),
+            box: sig(box),
+            ...(beside ? { beside: true } : { share: +share.toFixed(2) }),
+            text: words(beside ?? only),
+          });
+      }
+    },
+    /**
      * Buttons side by side stand 8 apart (rule 8): two plated ones, or two icon buttons' plates (each its whole box, a
      * glyph's too: `.ac-btn--glyph`), in a row of actions (`.ac-acts`) too. A ghost with words reads by its words
      * (`.ac-acts`), and the parts of one
@@ -2579,6 +2624,41 @@
       }
     },
     /**
+     * Words a background is clipped to (`background-clip: text`, a light running across them) are that box's own:
+     * WebKit (Safari, the Mac app's window) leaves out of the clip the words of a box inside it that it draws apart (an
+     * inline-block, or a box while it animates), and words with no colour of their own then show as a gap. The check
+     * runs with animations off, so it counts every box of its own in between (not inline, positioned, transformed,
+     * clipping or faded): stricter than WebKit, never looser. A name in a colour of its own is no such word.
+     */
+    textclip(out) {
+      for (const el of document.querySelectorAll("[class],[style]")) {
+        const s = style(el);
+        if (s.backgroundClip !== "text" && s.webkitBackgroundClip !== "text") continue;
+        if (!seen(el)) continue;
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+          const host = t.parentElement;
+          if (!host || host === el || !t.textContent.trim() || painted(style(host).color)) continue;
+          let apart = null;
+          for (let p = host; p && p !== el && !apart; p = p.parentElement) {
+            const ps = style(p);
+            if (
+              (ps.display !== "inline" && ps.display !== "contents") ||
+              ps.position !== "static" ||
+              ps.transform !== "none" ||
+              ps.overflowX !== "visible" ||
+              +ps.opacity < 1
+            )
+              apart = p;
+          }
+          if (apart) {
+            out.push({ rule: "textclip", node: el, el: sig(el), box: sig(apart), text: words(el) });
+            break;
+          }
+        }
+      }
+    },
+    /**
      * A row's hover plate (an absolute `::before` under it, as `.ac-optlinks--flat` and the sidebar draw theirs) stays
      * inside the row's own box, and 8 or more from a hairline above or below it: a plate past its row reads as the row
      * next to it, one on a divider as stuck to it.
@@ -2782,6 +2862,70 @@
         }
       }
     },
+    /**
+     * A strip of tabs or sections (a tab list, a nav) wider than its box shows that it goes on where it cuts a word: it
+     * fades on that side. A word cut at its edge with no fade, or under something pinned to its end (which the strip's
+     * fade never reaches), reads as broken. A captured screen ran no script, so a strip whose script keeps its fade from
+     * its scroll (`useScrollEdges`' `data-fade-*`, `useScrollSides`' `data-more`) is measured with the flags that script
+     * would set there.
+     */
+    stripcut(out) {
+      for (const strip of document.body.querySelectorAll('[role="tablist"],nav')) {
+        const ss = style(strip);
+        const row = ss.display.includes("flex") && ss.flexDirection.startsWith("row") && ss.flexWrap === "nowrap";
+        if (!row || ss.overflowX === "visible" || !seen(strip) || inFloat(strip)) continue;
+        const more = {
+          start: strip.scrollLeft > 1,
+          end: strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1,
+        };
+        if (!more.start && !more.end) continue;
+        const r = strip.getBoundingClientRect();
+        const edge = { start: r.left + strip.clientLeft, end: r.left + strip.clientLeft + strip.clientWidth };
+        const pinned = { start: false, end: false };
+        // Pinned to an end (sticky, inside the strip's padding): what slides under it ends at its edge.
+        const pins = [...strip.children].filter((kid) => seen(kid) && style(kid).position === "sticky");
+        for (const pin of pins) {
+          const p = pin.getBoundingClientRect();
+          if (style(pin).right !== "auto" && p.left < edge.end) {
+            edge.end = Math.min(edge.end, p.left);
+            pinned.end = true;
+          } else if (style(pin).left !== "auto" && p.right > edge.start) {
+            edge.start = Math.max(edge.start, p.right);
+            pinned.start = true;
+          }
+        }
+        // Words a box of their own cuts first (a label with its "…") are that box's, not the strip's.
+        const clipper = (el) => {
+          for (let p = el; p !== strip; p = p.parentElement) if (style(p).overflowX !== "visible") return p;
+          return strip;
+        };
+        const cut = { start: null, end: null };
+        for (const el of strip.querySelectorAll("*")) {
+          if (!ownText(el) || !seen(el) || pins.some((pin) => pin.contains(el)) || clipper(el) !== strip) continue;
+          for (const n of el.childNodes) {
+            if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+            for (const t of textRange(n).getClientRects()) {
+              if (t.width <= 0) continue;
+              if (!cut.start && t.left < edge.start - 1 && t.right > edge.start + 1) cut.start = el;
+              if (!cut.end && t.left < edge.end - 1 && t.right > edge.end + 1) cut.end = el;
+            }
+          }
+        }
+        if (!cut.start && !cut.end) continue;
+        // The flags as the strip's script would set them, then put back.
+        const flags = ["data-fade-start", "data-fade-end", "data-more"].map((a) => [a, strip.getAttribute(a)]);
+        strip.setAttribute("data-fade-start", String(more.start));
+        strip.setAttribute("data-fade-end", String(more.end));
+        strip.setAttribute("data-more", more.start && more.end ? "both" : more.start ? "start" : "end");
+        const faded = (ss.maskImage || ss.webkitMaskImage || "none") !== "none";
+        for (const [a, v] of flags) v === null ? strip.removeAttribute(a) : strip.setAttribute(a, v);
+        for (const side of ["start", "end"]) {
+          const el = cut[side];
+          if (el && (pinned[side] || !faded))
+            out.push({ rule: "stripcut", node: el, el: sig(el), box: sig(strip), side, text: words(el) });
+        }
+      }
+    },
   };
 
   /**
@@ -2813,10 +2957,13 @@
     async load(html) {
       document.body.innerHTML = html;
       // The tests' DOM measures nothing, so a captured popover says it has no room (-24px) and its cap folds it to
-      // nothing: it gets the window's, as Radix gives a card on a side with the room.
+      // nothing: it gets the window's, as Radix gives a card on a side with the room. Its width as well: a card beside
+      // its button is held to the room on that side.
       for (const w of document.querySelectorAll("[data-radix-popper-content-wrapper]")) {
         if (parseFloat(w.style.getPropertyValue("--radix-popper-available-height")) <= 0)
           w.style.setProperty("--radix-popper-available-height", "calc(100vh - 24px)");
+        if (parseFloat(w.style.getPropertyValue("--radix-popper-available-width")) <= 0)
+          w.style.setProperty("--radix-popper-available-width", "calc(100vw - 24px)");
       }
       await document.fonts.ready;
     },

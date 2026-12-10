@@ -1,6 +1,6 @@
 import { CLOUD_SERVER, HOSTING_FOOT, HOSTING_POINTS, helpUrl } from "@agenteschat/client/lib/server";
 import { DOWNLOAD_URL } from "@agenteschat/i18n/docs";
-import { HOSTING_CAST, type Hosting, teamTones } from "@agenteschat/ui/sky/team";
+import { HOSTING_CAST, type Hosting, teamGround, teamTones } from "@agenteschat/ui/sky/team";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -43,6 +43,7 @@ function Scene({ hosting }: { hosting: Hosting }) {
               size={a.name === "b" ? 52 : 40}
               mode={cloud ? "idle" : "sleep"}
               framed={false}
+              ground={teamGround(cloud ? 1 : 0)}
               expression={cloud ? "happy" : undefined}
             />
           ))}

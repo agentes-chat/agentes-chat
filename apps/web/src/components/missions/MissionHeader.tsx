@@ -11,10 +11,10 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
-  formatSpan,
   isOpenMission,
   missionCells,
   missionCellTitles,
+  missionSince,
   missionTasks,
   planCells,
   planCellTitles,
@@ -221,12 +221,7 @@ export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo
                 {t("missions.menu.share")}
               </MenuItem>
               {open && m.canManage && (
-                <MenuItem
-                  icon="archive"
-                  danger
-                  description={t("missions.menu.closeHint")}
-                  onSelect={() => setDialog("close")}
-                >
+                <MenuItem icon="check" description={t("missions.menu.closeHint")} onSelect={() => setDialog("close")}>
                   {t("missions.menu.close")}
                 </MenuItem>
               )}
@@ -273,7 +268,7 @@ export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo
         {open && (
           <span className="mi-pill">
             <Icon name="clock" size={14} />
-            {t("missions.pinned.since", { span: formatSpan(t, (now - Date.parse(since)) / 1000) })}
+            {missionSince(t, (now - Date.parse(since)) / 1000)}
           </span>
         )}
         {/* The computer is in the executor chip; only a missing one gets its own. */}

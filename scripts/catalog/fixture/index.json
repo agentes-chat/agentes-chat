@@ -129,11 +129,35 @@
       "tags": ["dev", "test"],
       "type": "story"
     },
+    "fixture-flaky--once": {
+      "id": "fixture-flaky--once",
+      "title": "Fixture/Flaky",
+      "name": "Once",
+      "importPath": "./fixture/flaky.stories.tsx",
+      "tags": ["dev", "test"],
+      "type": "story"
+    },
     "fixture-hang--forever": {
       "id": "fixture-hang--forever",
       "title": "Fixture/Hang",
       "name": "Forever",
       "importPath": "./fixture/hang.stories.tsx",
+      "tags": ["dev", "test"],
+      "type": "story"
+    },
+    "fixture-pointer--device": {
+      "id": "fixture-pointer--device",
+      "title": "Fixture/Pointer",
+      "name": "Device",
+      "importPath": "./fixture/pointer.stories.tsx",
+      "tags": ["dev", "test"],
+      "type": "story"
+    },
+    "fixture-pointer--again": {
+      "id": "fixture-pointer--again",
+      "title": "Fixture/Pointer",
+      "name": "Again",
+      "importPath": "./fixture/pointer.stories.tsx",
       "tags": ["dev", "test"],
       "type": "story"
     }

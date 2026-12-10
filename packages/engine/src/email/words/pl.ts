@@ -765,26 +765,69 @@ export const words: EmailWords = {
       why: (surface) => `Otrzymujesz tego e-maila, bo ${surface} było połączone z Twoim kontem agentes.chat.`,
       picture: "Twój asystent, już nie w telefonie",
     },
-    pinReset: {
-      subject: (surface) => `Wybierz PIN do ${surface}`,
-      preheader: "Wybierz PIN, którym zatwierdzasz działania z aplikacji czatu.",
-      headline: (surface) => `Wybierz PIN do ${surface}`,
-      body: (surface) =>
-        `Ktoś poprosił o link do wybrania PIN-u, którym zatwierdzasz działania z ${surface}. Jeśli to Ty, wybierz go na stronie, którą otwiera ten przycisk.`,
-      button: "Wybierz mój PIN",
-      small: "Link działa raz, przez godzinę. Jeśli to nie Ty, zignoruj tego e-maila. Nic się nie zmieni.",
-      why: (surface) => `Otrzymujesz tego e-maila, bo ${surface} jest połączone z Twoim kontem agentes.chat.`,
+    request: {
+      subject: (surface) => `Ktoś poprosił o połączenie ${surface} z Twoim kontem agentes.chat`,
+      preheader: "Potwierdź w aplikacji tylko wtedy, gdy ta prośba przed chwilą wyszła od Ciebie.",
+      headline: (surface) => `Połączyć ${surface} z Twoim kontem?`,
+      body: (surface, display) => [{ b: display }, ` w ${surface} prosi o rozmowę z Twoim asystentem w Twoim imieniu.`],
+      onlyYou: (surface) =>
+        `Potwierdź tylko wtedy, gdy to Ty i masz teraz otwarty ${surface}. Czat pokazuje tam dwie cyfry. Wpisz je w aplikacji, aby połączyć.`,
+      button: "Otwórz aplikację i potwierdź",
+      small:
+        "Prośba jest ważna 10 minut i daje jedną próbę. Jeśli to nie Ty, zignoruj tego e-maila. Nic nie zostanie połączone.",
+      why: (surface) =>
+        `Ten e-mail trafił do Ciebie, bo ktoś w ${surface} poprosił o połączenie Twojego konta agentes.chat.`,
     },
-    pinLocked: {
-      subject: (surface) => `Twój PIN do ${surface} jest zablokowany`,
-      preheader: "Trzy błędne PIN-y z rzędu. Zatwierdzanie z aplikacji czatu jest na razie wstrzymane.",
-      headline: (surface) => `Twój PIN do ${surface} jest zablokowany`,
-      body: (surface, time) =>
-        `Ktoś trzy razy z rzędu wpisał błędny PIN, aby zatwierdzić działanie z ${surface}. Zatwierdzanie z ${surface} jest wstrzymane na ${time}.`,
-      lockedFor: ["15 minut", "1 godzinę", "24 godziny"],
-      small: (surface) =>
-        `Jeśli to Ty, spróbuj ponownie później. Jeśli nie, odłącz ${surface} w ustawieniach powiadomień, aby nikt nie mógł nic przez nie zatwierdzić.`,
-      button: "Otwórz ustawienia powiadomień",
+    shared: {
+      subject: (surface) => `Z Twoim ${surface} połączono kolejne konto`,
+      preheader: "Twoje połączenie działa jak dotąd. Jeśli to nie Ty, odłącz swoje.",
+      headline: (surface) => `Kolejne konto w Twoim ${surface}`,
+      body: (surface, display) => [
+        { b: display },
+        ` w ${surface} rozmawia z Twoim asystentem. Przed chwilą tego nadawcę połączono też z innym kontem agentes.chat. Kto pisze stamtąd, wybiera, z którym kontem rozmawia.`,
+      ],
+      notYou: "To nie Ty? Odłącz swoje. Wiadomości stamtąd od razu przestaną trafiać na Twoje konto.",
+      button: "Odłącz moje",
+      small: "Jeśli to Ty, nic nie musisz robić. Twoje połączenie działa jak dotąd.",
+      why: (surface) => `Otrzymujesz tego e-maila, bo ${surface} połączono z Twoim kontem agentes.chat.`,
+    },
+    code: {
+      preheader: "Wpisz go na czacie, aby utworzyć konto. Działa przez 10 minut.",
+      body: (surface, display) => [
+        { b: display },
+        ` w ${surface} prosi o utworzenie konta agentes.chat z tym adresem. Jeśli to Ty, wpisz ten kod w tamtym czacie.`,
+      ],
+      onlyYou: "To nie Ty? Nie podawaj nikomu tego kodu. Kto go wpisze, dostanie konto z Twoim adresem.",
+      small: "Działa przez 10 minut. Jeśli to nie Ty, zignoruj tego e-maila. Żadne konto nie powstanie.",
+      why: (surface) =>
+        `Ten e-mail trafił do Ciebie, bo ktoś w ${surface} wpisał ten adres, aby utworzyć konto agentes.chat.`,
+    },
+    codeAccount: {
+      preheader: "Wpisz go na czacie, aby połączyć konto. Działa przez 10 minut.",
+      body: (surface, display) => [
+        { b: display },
+        ` w ${surface} prosi o rozmowę z Twoim asystentem w Twoim imieniu. Jeśli to Ty, wpisz ten kod w tamtym czacie. Powstanie Twoja przestrzeń robocza, a czat zostanie z nią połączony.`,
+      ],
+      onlyYou: "To nie Ty? Nie podawaj nikomu tego kodu. Kto go wpisze, rozmawia z Twoim asystentem w Twoim imieniu.",
+      small: "Działa przez 10 minut. Jeśli to nie Ty, zignoruj tego e-maila. Nic nie zostanie połączone.",
+      why: (surface) =>
+        `Ten e-mail trafił do Ciebie, bo ktoś w ${surface} poprosił o połączenie Twojego konta agentes.chat.`,
+    },
+    unavailable: {
+      subject: (surface) => `Twój asystent nie może jeszcze rozmawiać z Tobą w ${surface}`,
+      preheader: "Nic nie zostało połączone. Administrator Twojej przestrzeni roboczej może to zmienić.",
+      headline: (surface) => `${surface} nie został połączony`,
+      body: (surface, display) => [
+        { b: display },
+        ` w ${surface} prosi o rozmowę z Twoim asystentem w Twoim imieniu. W Twoich przestrzeniach roboczych asystent nie jest dla Ciebie otwarty, więc nic nie zostało połączone.`,
+      ],
+      askAdmin:
+        "Aby z niego korzystać, poproś administratora swojej przestrzeni roboczej, żeby pozwolił asystentowi rozmawiać z Tobą. Potem poproś ponownie z czatu.",
+      button: "Otwórz agentes.chat",
+      small: "Jeśli to nie Ty, zignoruj tego e-maila.",
+      why: (surface) =>
+        `Ten e-mail trafił do Ciebie, bo ktoś w ${surface} poprosił o połączenie Twojego konta agentes.chat.`,
+      picture: "Twój asystent, jeszcze nie w Twoim telefonie",
     },
   },
   supportReply: {
