@@ -653,7 +653,7 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
         work.reverse();
       }
       // A call that ended beside others still running: the bar stays on the latest of those.
-      const still = newCall ? undefined : work.findLast((w) => w.kind === "call" && w.running);
+      const still = newCall ? undefined : [...work].reverse().find((w) => w.kind === "call" && w.running);
       const at =
         still?.kind === "call"
           ? {
