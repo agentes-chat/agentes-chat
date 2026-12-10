@@ -54,8 +54,11 @@ html:not([data-pointer]) .talk-line__open:focus-visible::after {
 .talk-line__arrows--failed {
   color: var(--danger);
 }
-/* The hand-off thread it went to, after the names: quiet, the kit's gap from them (ADR 0095 addenda of 2026-12-09). */
+/* The hand-off thread it went to, after the names: quiet, the kit's gap from them, and to the next line whole when it
+   doesn't fit (ADR 0095 addenda of 2026-12-09). */
 .talk-line__thread {
+  display: inline-block;
+  max-width: 100%;
   margin-inline-start: var(--space-2);
   color: var(--faint);
 }

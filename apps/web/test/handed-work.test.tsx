@@ -106,6 +106,23 @@ describe("the talk line under the reply that handed it (F1)", () => {
     expect(talkState(line)).toBeNull();
     expect(talkWords(line)).toBe("Ada ⇄ Atlas");
   });
+
+  test("handed into a hand-off thread: its label, title and state after the names; who closed it in the tip", async () => {
+    const thread = {
+      id: "t-1",
+      label: 1,
+      title: "login by SSO",
+      state: "closed" as const,
+      closedByAgentId: ADA_ID,
+      closeReason: "Out of the sprint.",
+      closedAt: ago(1),
+    };
+    const line = await chat(work({ title: "#1 login by SSO", handOff: thread }));
+    expect(line?.querySelector(".talk-line__thread")?.textContent).toBe("#1 login by SSO · closed");
+    expect(line?.querySelector("button")?.getAttribute("aria-description")).toContain(
+      "Ada closed this thread: Out of the sprint.",
+    );
+  });
 });
 
 test("handed from a thread with no talk of its own: a click on a done one opens that thread at the report's copy", async () => {

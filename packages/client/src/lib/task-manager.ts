@@ -404,6 +404,19 @@ export function programKey(p: TaskProgram): string | null {
 }
 
 /**
+ * A search that is a chain's label ("#1"): the tasks of that chain of hand-off threads alone (ADR 0095 addenda of
+ * 2026-12-09), never those whose words only start the same ("#10", an issue "#12"). Null for any other search.
+ */
+export function chainOfQuery(query: string): number | null {
+  const m = /^#(\d{1,9})$/.exec(query.trim());
+  return m ? Number(m[1]) : null;
+}
+
+/** Whether a task works in a hand-off thread of the chain `label`. */
+export const inChain = (task: { handOff?: { label: number | null } | null }, label: number) =>
+  task.handOff?.label === label;
+
+/**
  * What a task is about, for its row: its label, else its routine's name, else what another agent asked it, else the
  * thread work handed off from (ADR 0084 addendum), else where it is ("Conversa com Ana", "#produto").
  */

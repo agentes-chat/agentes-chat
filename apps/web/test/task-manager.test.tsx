@@ -796,6 +796,42 @@ describe("the task manager page", () => {
     expect(document.body.textContent).toContain("Nenhuma tarefa com essa busca.");
   });
 
+  test("hand-off threads: a task reads its chain's label and title, and '#1' finds that chain alone, never #10", async () => {
+    const chain = (label: number) => ({ threadId: `t-${label}`, label, title: null, state: "open" as const });
+    await open(
+      seedState({
+        taskManager: {
+          tasks: [
+            task({ runId: "r-spec", agentId: ADA_ID, label: "#1 login por SSO", handOff: chain(1) }),
+            task({ runId: "r-ten", agentId: ATLAS_ID, label: "#10 exportar CSV", handOff: chain(10) }),
+          ],
+          ended: [
+            ended({
+              runId: "r-coder",
+              agentId: ATLAS_ID,
+              status: "done",
+              label: "#1 implementar SSO",
+              handOff: chain(1),
+            }),
+            ended({ runId: "r-issue", agentId: ADA_ID, status: "done", label: "#1 do quadro" }),
+          ],
+          activity: {},
+        },
+      }),
+      "task-manager",
+    );
+    const search = screen().getByRole("searchbox", { name: "Buscar tarefa, agente ou programa" });
+    await type(search, "#1");
+    expect(screen().getByRole("button", { name: "#1 login por SSO" })).toBeTruthy();
+    expect(screen().queryByRole("button", { name: "#10 exportar CSV" })).toBeNull();
+    await click(screen().getByRole("button", { name: /Terminadas hoje/ }));
+    expect(screen().getByRole("button", { name: "#1 implementar SSO" })).toBeTruthy();
+    // Words that only start the same are no chain.
+    expect(screen().queryByRole("button", { name: "#1 do quadro" })).toBeNull();
+    await type(search, "exportar");
+    expect(screen().getByRole("button", { name: "#10 exportar CSV" })).toBeTruthy();
+  });
+
   test("nothing at work and nothing ended: the calm state alone, no fold that opens on nothing", async () => {
     await open(seedState({ taskManager: { tasks: [], ended: [], activity: {} } }), "task-manager");
     expect(document.body.textContent).toContain("Nenhum agente trabalhando agora");

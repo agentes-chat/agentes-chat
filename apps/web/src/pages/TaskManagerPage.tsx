@@ -9,6 +9,7 @@ import {
   agentCardLine,
   agentSummary,
   causeWords,
+  chainOfQuery,
   computerRoomText,
   computersBesides,
   delegationText,
@@ -18,6 +19,7 @@ import {
   groupTasks,
   helpersOf,
   hiddenCount,
+  inChain,
   opensInChat,
   returnCanceledText,
   returnPlace,
@@ -154,8 +156,11 @@ export function TaskManagerPage({
   const lined = computersBesides(computers, causes).filter((c) => c.inLine > 0);
   const nameOf = (id: string) => dir.anyAgent(id)?.name ?? t("channel.unknownAgent");
   const query = q.trim().toLocaleLowerCase();
+  // "#1": that chain of hand-off threads, whichever agent works on it.
+  const chain = chainOfQuery(query);
   const matches = (task: ManagedTask) => {
     if (!query) return true;
+    if (chain !== null) return inChain(task, chain);
     const using = programText(task);
     return [taskTitle(t, task), taskWhere(t, task), nameOf(task.agentId), using?.name, using?.detail]
       .filter(Boolean)
@@ -290,7 +295,10 @@ export function TaskManagerPage({
 
   const endedShown = (e: EndedTask) =>
     (!card || e.agentId === card) &&
-    (!query || `${taskTitle(t, e)} ${nameOf(e.agentId)}`.toLocaleLowerCase().includes(query));
+    (!query ||
+      (chain !== null
+        ? inChain(e, chain)
+        : `${taskTitle(t, e)} ${nameOf(e.agentId)}`.toLocaleLowerCase().includes(query)));
   const ended = (view.data?.ended ?? []).filter(endedShown);
   // The returns agents set ("Retornos"), and those canceled today, by the same card and search.
   const returnShown = (r: Pick<PendingReturn, "agentId" | "about" | "channelName">) =>

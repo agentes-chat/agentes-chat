@@ -75,3 +75,17 @@ describe("hand-off threads in the apps", () => {
     expect(noMain.map((s) => s.messages.map((x) => x.id))).toEqual([["a1"], ["x"]]);
   });
 });
+
+describe("a task manager search that is a chain's label", () => {
+  test("'#1' is chain 1 alone, never #10; any other words search as before", async () => {
+    const { chainOfQuery, inChain } = await import("../src/lib/task-manager");
+    expect(chainOfQuery("#1")).toBe(1);
+    expect(chainOfQuery(" #12 ")).toBe(12);
+    expect(chainOfQuery("#1 login")).toBeNull();
+    expect(chainOfQuery("login")).toBeNull();
+    expect(inChain({ handOff: { label: 1 } }, 1)).toBe(true);
+    expect(inChain({ handOff: { label: 10 } }, 1)).toBe(false);
+    expect(inChain({ handOff: null }, 1)).toBe(false);
+    expect(inChain({}, 1)).toBe(false);
+  });
+});

@@ -2,6 +2,7 @@ import { type Issue, type Message, useChannels, type WorkView } from "@agentesch
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { upperFirst } from "@agenteschat/client/lib/format";
+import { handOffClosedText, handOffName, handOffStateText } from "@agenteschat/client/lib/hand-off-threads";
 import { heldBack } from "@agenteschat/client/lib/issues";
 import {
   handedLine,
@@ -107,7 +108,8 @@ function HandedFailedLine({ works, text, askerId }: { works: WorkView[]; text: s
 export function HandedWorkLine({ work, askerId }: { work: WorkView; askerId: string }) {
   const actions = useChannelActions();
   const { me } = useOrg();
-  const { handed } = useWorkLine(work, true);
+  const { handed, t } = useWorkLine(work, true);
+  const dir = useDirectory(useOrg().org.id);
   const h = handed();
   const talk = work.handedBy?.consultationId;
   // The report's copy is posted in the thread the work was handed from (`homeThreadId`), never a row of the timeline:
@@ -123,12 +125,18 @@ export function HandedWorkLine({ work, askerId }: { work: WorkView; askerId: str
       : result
         ? () => seeResult(result)
         : undefined;
+  // Handed into a hand-off thread (ADR 0095 addenda of 2026-12-09): its name and state after the names, who closed
+  // it and why in the tip.
+  const thread = work.handOff;
+  const name = thread && handOffName(thread);
+  const closed = thread && handOffClosedText(t, thread, (id) => dir.anyAgent(id)?.name ?? t("channel.unknownAgent"));
   return (
     <AgentTalkLine
       askers={[work.handedBy?.agentId ?? askerId]}
       asked={[work.agentId]}
       state={talkStateOfWork(work, me.user.id)}
-      tip={h.why || null}
+      tip={[h.why, closed].filter(Boolean).join(" ") || null}
+      thread={name && thread ? { name, state: handOffStateText(t, thread) } : null}
       onOpen={open}
       handoff={talk}
     />

@@ -2,6 +2,7 @@ import { type Channel, channelsQuery, type Issue, type Message, useApi, type Wor
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { handOffName, handOffStateText } from "@agenteschat/client/lib/hand-off-threads";
 import { handedFinished, heldBack } from "@agenteschat/client/lib/issues";
 import {
   blockedText,
@@ -376,13 +377,17 @@ export function HandedWorkLines({ message, works }: { message: Message; works: r
   const one = (w: WorkView) => {
     const talk = w.handedBy?.consultationId;
     const state = talkStateOfWork(w, meId);
+    // Handed into a hand-off thread (ADR 0095 addenda of 2026-12-09): the thread's name and state stand for the
+    // work's title, which is named after it.
+    const name = w.handOff && handOffName(w.handOff);
     return (
       <AgentTalkCard
         key={w.id}
         askers={[w.handedBy?.agentId ?? askerId]}
         asked={[w.agentId]}
         working={state?.tone === "working" && w.status === "live" && w.state === "working" ? [w.agentId] : []}
-        question={plainWords(w.title) || null}
+        question={name ? null : plainWords(w.title) || null}
+        thread={name && w.handOff ? { name, state: handOffStateText(t, w.handOff) } : null}
         foot={talkCardWorkFoot(t, state)}
         onOpen={talk ? () => router.push(consultationHref(talk, message.channelId)) : undefined}
       />
