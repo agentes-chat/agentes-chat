@@ -2899,6 +2899,20 @@
       "when": 1796873998299,
       "tag": "0418_widget_grid_sizes",
       "breakpoints": true
+    },
+    {
+      "idx": 419,
+      "version": "7",
+      "when": 1796875584180,
+      "tag": "0419_jev_channel",
+      "breakpoints": true
+    },
+    {
+      "idx": 420,
+      "version": "7",
+      "when": 1796881591036,
+      "tag": "0420_jev_providers",
+      "breakpoints": true
     }
   ]
 }

@@ -11874,6 +11874,7 @@
       "envInvalid": "TypeSafe bu anahtarı kabul etmedi. Bu sunucunun ayarlarından değiştirin (`TYPESAFE_API_KEY`)."
     },
     "checkAgain": "Tekrar kontrol et",
+    "onProvider": "Jev, {{name}} üzerinde çağrılır. Kendi sunucun.",
     "via": {
       "label": "Jev için nereden ödersiniz",
       "typesafe": "TypeSafe",
@@ -11903,6 +11904,47 @@
     "remove": {
       "title": "Jev anahtarı silinsin mi?",
       "text": "Ajanlar onsuz da çalışmaya devam eder."
+    }
+  },
+  "jevProvider": {
+    "title": "Kendi karar modeliniz",
+    "lead": "Jev, TypeSafe ile aynı protokolü konuşan kendi sunucunuzda çağrılabilir: Laya'nın sunucusu ya da aynı şekilde yanıt veren başka bir sunucu.",
+    "inUse": "Şu an kullanımda",
+    "add": "Sağlayıcı ekle",
+    "edit": "Düzenle",
+    "remove": "Kaldır",
+    "check": "Denetle",
+    "use": "Bunu kullan",
+    "addTitle": "Sağlayıcı ekle",
+    "editTitle": "{{name}} düzenle",
+    "formLead": "Adresi, yanıt verdiği model ve isterse anahtarı.",
+    "name": "Sağlayıcı adı",
+    "nameExample": "Örneğin: Laya (local)",
+    "nameEmpty": "Ad boş olamaz.",
+    "address": "Adres",
+    "addressHint": "Nerede olduğu. Protokolün kendi yolu, /v1/systemone, adrese eklenir.",
+    "addressExample": "Örneğin: http://127.0.0.1:8000",
+    "addressEmpty": "Adres boş olamaz.",
+    "addressShape": "Adres http:// ya da https:// ile başlamalı.",
+    "model": "Model adı",
+    "modelExample": "Örneğin: multilingual",
+    "modelEmpty": "Model adı boş olamaz.",
+    "key": "Anahtar",
+    "keyPlaceholder": "Anahtarı, isterse",
+    "keyNone": "Anahtar istemeyen bir sunucu için boş bırakın.",
+    "keyKeep": "Şimdiki anahtarı korumak için boş bırakın.",
+    "dropKey": "Anahtarı kaldır",
+    "keepKey": "Anahtarı koru",
+    "keyDropped": "Kaydettiğinizde anahtar kaldırılır.",
+    "removeTitle": "{{name}} kaldırılsın mı?",
+    "removeText": "Jev, TypeSafe'in kendi API'sine geri döner.",
+    "state": {
+      "unchecked": "Henüz denetlenmedi",
+      "ok": "Yanıt veriyor",
+      "invalid": "Anahtar kabul edilmedi",
+      "no_credit": "Kredi yok",
+      "rate_limited": "Çok fazla çağrı",
+      "down": "Yanıt vermiyor"
     }
   },
   "aiHub": {

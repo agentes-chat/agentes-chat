@@ -5,6 +5,7 @@ import {
   useCheckJevKey,
   useCredentials,
   useJevKey,
+  useJevProviders,
   useModelLabel,
   useRemoveJevKey,
   useSaveJevKey,
@@ -38,6 +39,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { Fragment, type ReactNode, type Ref, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
+import { JevProviderSection } from "@/components/ai/JevProvider";
 import { HelpLink } from "@/components/HelpLink";
 import { useOrg } from "@/components/org-context";
 import { OpenPage, Step, StepTitle } from "./AddAccountFlow";
@@ -248,6 +250,7 @@ export function WhoPicksSection() {
         <p className="who-line">{t("routing.reflectionOff")}</p>
       )}
       {jev.data && <JevCard routing={status.data?.routing?.by} />}
+      <JevProviderSection />
     </Card>
   );
 }
@@ -272,6 +275,9 @@ function JevCard({ routing }: { routing?: AiRouting["by"] }) {
   const { org } = useOrg();
   // Read here rather than handed down: a save or a removal shows its key at once, so focus lands on what stays.
   const view = useJevKey().data;
+  // The third-party provider Jev is called on (ADR 0295): when one is on, it is the channel, not a key.
+  const providers = useJevProviders();
+  const provider = providers.data?.find((p) => p.active) ?? null;
   const save = useSaveJevKey();
   const check = useCheckJevKey();
   const remove = useRemoveJevKey();
@@ -311,6 +317,8 @@ function JevCard({ routing }: { routing?: AiRouting["by"] }) {
   const env = view.source === "env";
   const chip = CHIP[view.state];
   const openRouter = view.via === "openrouter";
+  // A provider is the channel when one is on (ADR 0295): the installation's own key is then beside it, not used.
+  const onProvider = view.source === "provider";
   // The workspace's key is offered unless it is the one being replaced (one refused, say).
   const offered = steps === "replace" && workspaceKey?.keyHint === view.hint ? undefined : workspaceKey;
   const open = (kind: "set" | "replace") => {
@@ -497,7 +505,7 @@ function JevCard({ routing }: { routing?: AiRouting["by"] }) {
       <List>
         <div className="ac-list__row jev__head ac-mediarow ac-mediarow--row">
           <span className="ac-mediarow__face">
-            <ProviderLogo id="typesafe" size="sm" />
+            <ProviderLogo id={onProvider && provider ? provider.name : "typesafe"} size="sm" />
           </span>
           <span className="ac-mediarow__head">
             <span className="ac-hintline">
@@ -514,10 +522,12 @@ function JevCard({ routing }: { routing?: AiRouting["by"] }) {
           </span>
           <span className="ac-mediarow__body small muted">{t("jev.lead")}</span>
         </div>
-        {view.source === null ? (
+        {view.source === null || onProvider ? (
           <div className="ac-list__row jev__body">
             <JevWhy routing={routing} />
-            {steps ? (
+            {onProvider ? (
+              <p className="who-line">{t("jev.onProvider", { name: provider?.name ?? "" })}</p>
+            ) : steps ? (
               chooser(false)
             ) : (
               <Button ref={opener} size="sm" variant="primary" onClick={() => open("set")}>

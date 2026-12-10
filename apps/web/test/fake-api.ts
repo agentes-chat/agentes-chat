@@ -61,6 +61,9 @@ import type {
   InviteLink,
   IssuesView,
   JevKey,
+  JevProvider,
+  JevProviderCheck,
+  JevProviderInput,
   JoinApproval,
   JoinClaim,
   JoinRequest,
@@ -519,6 +522,11 @@ export interface FakeState {
   problemReportSend?: { id: string } | ApiError;
   /** `system.jev`: the installation's Jev key; unset = I'm not its owner on a self-hosted server (null). */
   jev?: JevKey;
+  /**
+   * `system.jevProviders`: the third-party providers that speak the systemone protocol (ADR 0295); unset = I'm not
+   * the installation's owner (null), an empty list = I'm the owner and added none.
+   */
+  jevProviders?: JevProvider[] | null;
   /**
    * What TypeSafe says of a key `system.saveJev` checks: refused (422, nothing kept) or out of credit; else it works.
    * `rate_limited`: the server's limit answers the first try (429), and the next one goes through.
@@ -1725,6 +1733,47 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (!state.jev) throw new ApiError(404, "not_found", "Not found");
         state.jev = { ...state.jev, source: null, via: null, hint: null, state: "off" };
         return state.jev;
+      },
+      jevProviders: async () => state.jevProviders ?? null,
+      saveJevProvider: async (input: JevProviderInput) => {
+        log("system.saveJevProvider", input);
+        if (!state.jevProviders) throw new ApiError(404, "not_found", "Not found");
+        const provider: JevProvider = {
+          name: input.name,
+          baseUrl: input.baseUrl,
+          model: input.model,
+          hasKey: Boolean(input.apiKey),
+          keyHint: input.apiKey ? input.apiKey.slice(-4) : null,
+          active: true,
+        };
+        // One at a time: the one that was in use stops being it.
+        state.jevProviders = [
+          provider,
+          ...state.jevProviders.filter((p) => p.name !== provider.name).map((p) => ({ ...p, active: false })),
+        ];
+        return provider;
+      },
+      checkJevProvider: async (name: string) => {
+        log("system.checkJevProvider", name);
+        const provider = state.jevProviders?.find((p) => p.name === name);
+        if (!provider) throw new ApiError(404, "not_found", "Not found");
+        return { ...provider, state: "ok" } satisfies JevProviderCheck;
+      },
+      activateJevProvider: async (name: string) => {
+        log("system.activateJevProvider", name);
+        const list = state.jevProviders;
+        if (!list) throw new ApiError(404, "not_found", "Not found");
+        const provider = list.find((p) => p.name === name);
+        if (!provider) throw new ApiError(404, "not_found", "Not found");
+        state.jevProviders = list.map((p) => ({ ...p, active: p.name === name }));
+        return { ...provider, active: true };
+      },
+      removeJevProvider: async (name: string) => {
+        log("system.removeJevProvider", name);
+        const list = state.jevProviders;
+        if (!list) throw new ApiError(404, "not_found", "Not found");
+        state.jevProviders = list.filter((p) => p.name !== name);
+        return state.jevProviders;
       },
       gifKey: async () => state.gifKey ?? null,
       saveGifKey: async (apiKey) => {

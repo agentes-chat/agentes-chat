@@ -504,6 +504,12 @@ export const usageRecords = pgTable(
     machineId: uuid(),
     brainAccountId: uuid(),
     /**
+     * Which channel a Jev row was called on (ADR 0073 addendum): `typesafe`, `openrouter` or `openai-compatible`.
+     * `provider` stays `typesafe` for every one of them, so `jevMonth` and the platform spend keep counting them.
+     * Null on every other row, and on Jev rows from before it was recorded.
+     */
+    channel: text(),
+    /**
      * The person behind the run at call time (ADR 0141): who asked, or a routine's creator. Null for calls nobody is
      * behind (an agent's own work, the router, embeddings) and rows from before it was recorded. No foreign key: the
      * history outlives a member who left.

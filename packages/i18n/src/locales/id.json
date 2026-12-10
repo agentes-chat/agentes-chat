@@ -11511,6 +11511,7 @@
       "envInvalid": "TypeSafe tidak menerima kunci ini. Ubah di pengaturan server ini (`TYPESAFE_API_KEY`)."
     },
     "checkAgain": "Periksa lagi",
+    "onProvider": "Jev dipanggil di {{name}}, server kamu sendiri.",
     "via": {
       "label": "Tempat kamu membayar Jev",
       "typesafe": "TypeSafe",
@@ -11540,6 +11541,47 @@
     "remove": {
       "title": "Hapus kunci Jev?",
       "text": "Agen tetap bekerja tanpanya."
+    }
+  },
+  "jevProvider": {
+    "title": "Model keputusan Anda sendiri",
+    "lead": "Jev bisa dipanggil di server Anda sendiri yang memakai protokol yang sama dengan TypeSafe: server Laya, atau server lain yang menjawab seperti itu.",
+    "inUse": "Sedang dipakai",
+    "add": "Tambah penyedia",
+    "edit": "Ubah",
+    "remove": "Hapus",
+    "check": "Periksa",
+    "use": "Pakai yang ini",
+    "addTitle": "Tambah penyedia",
+    "editTitle": "Ubah {{name}}",
+    "formLead": "Alamatnya, model yang menjawabnya, dan kuncinya kalau ia mau satu.",
+    "name": "Nama penyedia",
+    "nameExample": "Misalnya: Laya (local)",
+    "nameEmpty": "Namanya tidak boleh kosong.",
+    "address": "Alamat",
+    "addressHint": "Di mana ia berada. Jalur protokolnya sendiri, /v1/systemone, ditambahkan ke alamat itu.",
+    "addressExample": "Misalnya: http://127.0.0.1:8000",
+    "addressEmpty": "Alamatnya tidak boleh kosong.",
+    "addressShape": "Alamatnya harus mulai dengan http:// atau https://.",
+    "model": "Nama model",
+    "modelExample": "Misalnya: multilingual",
+    "modelEmpty": "Nama modelnya tidak boleh kosong.",
+    "key": "Kunci",
+    "keyPlaceholder": "Kuncinya, kalau ia mau satu",
+    "keyNone": "Biarkan kosong untuk server yang tidak mau kunci.",
+    "keyKeep": "Biarkan kosong untuk mempertahankan kunci yang sekarang.",
+    "dropKey": "Hapus kunci",
+    "keepKey": "Pertahankan kunci",
+    "keyDropped": "Kuncinya dihapus saat kamu menyimpan.",
+    "removeTitle": "Hapus {{name}}?",
+    "removeText": "Jev kembali ke API milik TypeSafe.",
+    "state": {
+      "unchecked": "Belum diperiksa",
+      "ok": "Menjawab",
+      "invalid": "Kunci tidak diterima",
+      "no_credit": "Kredit habis",
+      "rate_limited": "Terlalu banyak panggilan",
+      "down": "Tidak menjawab"
     }
   },
   "aiHub": {

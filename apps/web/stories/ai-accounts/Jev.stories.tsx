@@ -7,7 +7,10 @@ import { ORG_ID, screen } from "../app";
 const meta = {
   title: "Web/AI accounts/Jev",
   parameters: {
-    covers: { route: "/org/$orgId/settings/$section", files: ["components/ai/Jev.tsx"] },
+    covers: {
+      route: "/org/$orgId/settings/$section",
+      files: ["components/ai/Jev.tsx", "components/ai/JevProvider.tsx"],
+    },
   },
 } satisfies Meta;
 export default meta;
@@ -71,5 +74,52 @@ export const RemoveKey: StoryObj = screen(PATH, {
   play: async () => {
     await userEvent.click(within(await card()).getByRole("button", { name: "Delete" }));
     await body().findByRole("dialog", { name: "Delete the Jev key?" }, { timeout: 5000 });
+  },
+});
+
+/**
+ * A decision model of its own (ADR 0295): a provider in use — a local server that wants no key — and another kept
+ * for a swap, whose key is only ever its last 4.
+ */
+export const ProviderInUse: StoryObj = screen(PATH, {
+  state: (s: FakeState) => {
+    s.jev = { ...KEY, source: "provider", via: "systemone", hint: null };
+    s.jevProviders = [
+      {
+        name: "Laya (local)",
+        baseUrl: "http://127.0.0.1:8000",
+        model: "multilingual",
+        hasKey: false,
+        keyHint: null,
+        active: true,
+      },
+      {
+        name: "LiteLLM",
+        baseUrl: "https://decision.example.com",
+        model: "typed-decisions",
+        hasKey: true,
+        keyHint: "9f2c",
+        active: false,
+      },
+    ];
+    return s;
+  },
+  play: async () => {
+    await card();
+    await body().findByRole("region", { name: "A decision model of your own" }, { timeout: 5000 });
+  },
+});
+
+/** Adding one: its address, the model it answers with and, when it wants one, its key. */
+export const AddProvider: StoryObj = screen(PATH, {
+  state: (s: FakeState) => {
+    s.jev = { ...KEY, source: "provider", via: "systemone", hint: null };
+    s.jevProviders = [];
+    return s;
+  },
+  play: async () => {
+    const section = await body().findByRole("region", { name: "A decision model of your own" }, { timeout: 5000 });
+    await userEvent.click(within(section).getByRole("button", { name: "Add a provider" }));
+    await body().findByRole("dialog", { name: "Add a provider" }, { timeout: 5000 });
   },
 });

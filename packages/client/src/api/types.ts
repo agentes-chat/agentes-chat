@@ -109,10 +109,10 @@ export interface ProblemReportSendInput {
 
 /** The installation's Jev key, for its pinned owner on a self-hosted server (`GET /api/app/jev`, ADR 0073). */
 export interface JevKey {
-  /** `env`: `TYPESAFE_API_KEY`, read-only here. `settings`: added in Settings. Null: none. */
-  source: "env" | "settings" | null;
-  /** Who the key is from: Jev called and paid through TypeSafe, or through OpenRouter. Null: no key. */
-  via: "typesafe" | "openrouter" | null;
+  /** `env`: `TYPESAFE_API_KEY`, read-only here. `settings`: added in Settings. `provider`: Jev is called on a third-party server (ADR 0295). Null: none. */
+  source: "env" | "settings" | "provider" | null;
+  /** Who the key is from: Jev called and paid through TypeSafe, through OpenRouter, or on a third-party server. Null: no key. */
+  via: "typesafe" | "openrouter" | "systemone" | null;
   /** The key's last 4 characters (the key itself is never returned). */
   hint: string | null;
   /** What its owner can fix: TypeSafe or OpenRouter refused the key, or its account is out of credit. Else `ok`. */
@@ -123,6 +123,42 @@ export interface JevKey {
 
 /** Jev's key to save: one pasted (TypeSafe's or OpenRouter's), or the workspace's own OpenRouter key. */
 export type JevKeyInput = string | { orgId: string; credentialId: string };
+
+/**
+ * A third-party provider that speaks TypeSafe's `/v1/systemone` protocol (ADR 0295): Laya's own `laya-serve`,
+ * LiteLLM's route, or any other server that answers the same shapes. The installation's owner adds one in
+ * Settings; every workspace on the server is then decided by it.
+ */
+export interface JevProvider {
+  /** Its name in Settings: "Laya (local)", "LiteLLM". */
+  name: string;
+  /** Where it is: "http://127.0.0.1:8000". "/v1/systemone" is appended to it. */
+  baseUrl: string;
+  /** The model it answers with, sent as the request's `model`. */
+  model: string;
+  /** Whether it wants a key. */
+  hasKey: boolean;
+  /** Its key's last 4 characters. The key itself is never returned. */
+  keyHint: string | null;
+  /** Whether Jev is called on this one. One at a time. */
+  active: boolean;
+}
+
+/**
+ * A provider's own reading: how its last call went (ADR 0295). `unchecked` is a call that said nothing about the
+ * key, `invalid` a key it refuses, `down` an address that doesn't answer.
+ */
+export interface JevProviderCheck extends JevProvider {
+  state: "unchecked" | "ok" | "invalid" | "no_credit" | "rate_limited" | "down";
+}
+
+/** A provider to save: its address and model, and its key when it wants one. */
+export interface JevProviderInput {
+  name: string;
+  baseUrl: string;
+  model: string;
+  apiKey?: string;
+}
 
 /**
  * The installation's GIPHY key, for its pinned owner on a server that isn't agentes.chat's own (`GET

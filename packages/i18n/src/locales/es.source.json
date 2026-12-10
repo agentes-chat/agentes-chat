@@ -29081,6 +29081,9 @@
   "jev.checkAgain": {
     "value": "Check again"
   },
+  "jev.onProvider": {
+    "value": "Jev is called on {{name}}, your own server."
+  },
   "jev.via.label": {
     "value": "Where you pay for Jev"
   },
@@ -29146,6 +29149,117 @@
   },
   "jev.remove.text": {
     "value": "Agents keep working without it."
+  },
+  "jevProvider.title": {
+    "value": "A decision model of your own"
+  },
+  "jevProvider.lead": {
+    "value": "Jev can be called on a server of your own that speaks the same protocol as TypeSafe: Laya's own server, or any other that answers it."
+  },
+  "jevProvider.inUse": {
+    "value": "In use"
+  },
+  "jevProvider.add": {
+    "value": "Add a provider"
+  },
+  "jevProvider.edit": {
+    "value": "Edit"
+  },
+  "jevProvider.remove": {
+    "value": "Remove"
+  },
+  "jevProvider.check": {
+    "value": "Check"
+  },
+  "jevProvider.use": {
+    "value": "Use this one"
+  },
+  "jevProvider.addTitle": {
+    "value": "Add a provider"
+  },
+  "jevProvider.editTitle": {
+    "value": "Edit {{name}}"
+  },
+  "jevProvider.formLead": {
+    "value": "Its address, the model it answers with and, when it wants one, its key."
+  },
+  "jevProvider.name": {
+    "value": "Name"
+  },
+  "jevProvider.nameExample": {
+    "value": "For example: Laya (local)"
+  },
+  "jevProvider.nameEmpty": {
+    "value": "The name can't be empty."
+  },
+  "jevProvider.address": {
+    "value": "Address"
+  },
+  "jevProvider.addressHint": {
+    "value": "Where it is. The protocol's own path, /v1/systemone, is added to it."
+  },
+  "jevProvider.addressExample": {
+    "value": "For example: http://127.0.0.1:8000"
+  },
+  "jevProvider.addressEmpty": {
+    "value": "The address can't be empty."
+  },
+  "jevProvider.addressShape": {
+    "value": "The address must start with http:// or https://."
+  },
+  "jevProvider.model": {
+    "value": "Model"
+  },
+  "jevProvider.modelExample": {
+    "value": "For example: multilingual"
+  },
+  "jevProvider.modelEmpty": {
+    "value": "The model's name can't be empty."
+  },
+  "jevProvider.key": {
+    "value": "Key"
+  },
+  "jevProvider.keyPlaceholder": {
+    "value": "Its key, if it wants one"
+  },
+  "jevProvider.keyNone": {
+    "value": "Leave it empty for a server that wants no key."
+  },
+  "jevProvider.keyKeep": {
+    "value": "Leave it empty to keep the key it has now."
+  },
+  "jevProvider.dropKey": {
+    "value": "Remove the key"
+  },
+  "jevProvider.keepKey": {
+    "value": "Keep the key"
+  },
+  "jevProvider.keyDropped": {
+    "value": "The key is taken away when you save."
+  },
+  "jevProvider.removeTitle": {
+    "value": "Remove {{name}}?"
+  },
+  "jevProvider.removeText": {
+    "value": "Jev goes back to TypeSafe's own API."
+  },
+  "jevProvider.state.unchecked": {
+    "value": "Not checked yet"
+  },
+  "jevProvider.state.ok": {
+    "value": "Answers"
+  },
+  "jevProvider.state.invalid": {
+    "value": "Key not accepted"
+  },
+  "jevProvider.state.no_credit": {
+    "value": "Out of credit"
+  },
+  "jevProvider.state.rate_limited": {
+    "value": "Too many calls"
+  },
+  "jevProvider.state.down": {
+    "value": "Doesn't answer"
   },
   "aiHub.tab": {
     "value": "AI accounts"

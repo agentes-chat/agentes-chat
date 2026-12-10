@@ -12607,6 +12607,8 @@ export const ptBR = {
       envInvalid: "A TypeSafe não aceitou esta chave. Troque nas configurações deste servidor (`TYPESAFE_API_KEY`).",
     },
     checkAgain: "Verificar de novo",
+    /** The Jev card's line when a third-party provider is the channel (ADR 0295). */
+    onProvider: "O Jev é chamado no {{name}}, seu próprio servidor.",
     /** Where Jev is called and paid (ADR 0073 §9): the rows under the reasons once "Set up Jev" is pressed. */
     via: {
       label: "Onde você paga o Jev",
@@ -12640,6 +12642,51 @@ export const ptBR = {
     remove: {
       title: "Apagar a chave do Jev?",
       text: "Os agentes continuam trabalhando sem ele.",
+    },
+  },
+  /**
+   * The third-party providers that speak the systemone protocol (ADR 0295): the installation's owner adds one in
+   * Settings, and Jev is then called on it instead of TypeSafe's own API.
+   */
+  jevProvider: {
+    title: "Um modelo de decisão seu",
+    lead: "O Jev pode ser chamado num servidor seu que fala o mesmo protocolo da TypeSafe: o servidor do Laya, ou qualquer outro que responda assim.",
+    inUse: "Em uso",
+    add: "Adicionar um provedor",
+    edit: "Editar",
+    remove: "Remover",
+    check: "Verificar",
+    use: "Usar este",
+    addTitle: "Adicionar um provedor",
+    editTitle: "Editar {{name}}",
+    formLead: "O endereço dele, o modelo que responde e, quando quer uma, a chave.",
+    name: "Nome",
+    nameExample: "Por exemplo: Laya (local)",
+    nameEmpty: "O nome não pode ficar vazio.",
+    address: "Endereço",
+    addressHint: "Onde ele está. O caminho do próprio protocolo, /v1/systemone, é acrescentado a ele.",
+    addressExample: "Por exemplo: http://127.0.0.1:8000",
+    addressEmpty: "O endereço não pode ficar vazio.",
+    addressShape: "O endereço precisa começar com http:// ou https://.",
+    model: "Modelo",
+    modelExample: "Por exemplo: multilingual",
+    modelEmpty: "O nome do modelo não pode ficar vazio.",
+    key: "Chave",
+    keyPlaceholder: "A chave dele, se ele quiser uma",
+    keyNone: "Deixe vazio para um servidor que não quer chave.",
+    keyKeep: "Deixe vazio para manter a chave que ele tem agora.",
+    dropKey: "Remover a chave",
+    keepKey: "Manter a chave",
+    keyDropped: "A chave é removida quando você salva.",
+    removeTitle: "Remover {{name}}?",
+    removeText: "O Jev passa a usar a API da própria TypeSafe.",
+    state: {
+      unchecked: "Ainda não verificado",
+      ok: "Responde",
+      invalid: "Chave não aceita",
+      no_credit: "Sem crédito",
+      rate_limited: "Chamadas demais",
+      down: "Não responde",
     },
   },
   /** "Contas de IA" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */

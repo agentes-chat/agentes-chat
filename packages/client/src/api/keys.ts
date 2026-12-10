@@ -7,6 +7,8 @@ export const keys = {
   instance: ["instance"] as const,
   telemetry: ["telemetry"] as const,
   jev: ["jev"] as const,
+  /** The installation's third-party Jev providers (ADR 0295), not a workspace's. */
+  jevProviders: ["jev-providers"] as const,
   /** The installation's GIPHY key (ADR 0091), not a workspace's: it stays when switching organizations. */
   gifKey: ["gif-key"] as const,
   speechKey: ["speech-key"] as const,

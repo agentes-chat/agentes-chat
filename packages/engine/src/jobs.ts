@@ -89,7 +89,7 @@ import { GITHUB_EVENT_JOB, type GitHubAppEvent, handleGitHubAppEvent } from "./g
 import { GITHUB_ROUTINE_JOB, type GitHubPrEvent, handleGitHubRoutineEvent } from "./git/github-routines";
 import { FILE_JOIN_REQUEST_JOB, fileJoinRequest } from "./invite-requests";
 import { announceTaskConversation, startWaitingTasks, TASK_AFTER_JOB } from "./issues";
-import type { JevKey, JevKeySource } from "./jev-key";
+import { type JevKey, type JevKeySource, jevChannelOf } from "./jev-key";
 import { DEEP_MENTION_THRESHOLD, DEEP_WAKE_HOP, MENTION_WAKE_THRESHOLD, mentionNeedsNothing } from "./judge";
 import { platformCapReached, platformCapRouter } from "./limits";
 import { messageSites } from "./link-preview-scope";
@@ -332,6 +332,7 @@ export function messageRouter(deps: JobDeps): RouterDeps | null {
                   inputTokens: u.inputTokens,
                   outputTokens: u.outputTokens,
                   costNanoUsd: u.costNanoUsd,
+                  channel: jevChannelOf(),
                 });
               },
             }),

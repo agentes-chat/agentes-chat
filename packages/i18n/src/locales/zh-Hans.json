@@ -11498,6 +11498,7 @@
       "envInvalid": "TypeSafe 不接受这个密钥。请在此服务器的设置中更改（`TYPESAFE_API_KEY`）。"
     },
     "checkAgain": "重新检查",
+    "onProvider": "Jev 在 {{name}} 上被调用。你自己的服务器。",
     "via": {
       "label": "Jev 的付费方式",
       "typesafe": "TypeSafe",
@@ -11527,6 +11528,47 @@
     "remove": {
       "title": "删除 Jev 密钥？",
       "text": "没有它，智能体也会继续工作。"
+    }
+  },
+  "jevProvider": {
+    "title": "你自己的判断模型",
+    "lead": "Jev 可以调用你自己的服务器，只要它说的是 TypeSafe 那套协议：Laya 的服务器，或任何这样回答的服务器。",
+    "inUse": "使用中",
+    "add": "添加提供商",
+    "edit": "编辑",
+    "remove": "移除",
+    "check": "检查",
+    "use": "用这个",
+    "addTitle": "添加提供商",
+    "editTitle": "编辑 {{name}}",
+    "formLead": "它的地址、它回答用的模型，以及它需要时的密钥。",
+    "name": "名称",
+    "nameExample": "例如：Laya (local)",
+    "nameEmpty": "名称不能为空。",
+    "address": "地址",
+    "addressHint": "它在哪里。协议自己的路径 /v1/systemone 会加在后面。",
+    "addressExample": "例如：http://127.0.0.1:8000",
+    "addressEmpty": "地址不能为空。",
+    "addressShape": "地址要以 http:// 或 https:// 开头。",
+    "model": "模型",
+    "modelExample": "例如：multilingual",
+    "modelEmpty": "模型名称不能为空。",
+    "key": "密钥",
+    "keyPlaceholder": "它的密钥（如果需要）",
+    "keyNone": "不需要密钥的服务器请留空。",
+    "keyKeep": "留空则保留现在的密钥。",
+    "dropKey": "移除密钥",
+    "keepKey": "保留密钥",
+    "keyDropped": "保存后密钥会被移除。",
+    "removeTitle": "移除 {{name}}？",
+    "removeText": "Jev 会回到 TypeSafe 自己的 API。",
+    "state": {
+      "unchecked": "还没检查",
+      "ok": "有回应",
+      "invalid": "密钥未被接受",
+      "no_credit": "没有额度",
+      "rate_limited": "调用太多",
+      "down": "没有回应"
     }
   },
   "aiHub": {

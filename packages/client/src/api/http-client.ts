@@ -180,6 +180,8 @@ import type {
   IssueProjects,
   IssuesView,
   JevKey,
+  JevProvider,
+  JevProviderCheck,
   JoinApproval,
   JoinClaim,
   JoinRequest,
@@ -706,6 +708,14 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<JevKey>("/api/app/jev", { method: "PUT", json: typeof input === "string" ? { apiKey: input } : input }),
       checkJev: () => request<JevKey>("/api/app/jev/check", { method: "POST" }),
       removeJev: () => request<JevKey>("/api/app/jev", { method: "DELETE" }),
+      jevProviders: () => nullOn(404, () => request<JevProvider[]>("/api/app/jev/providers")),
+      saveJevProvider: (input) => request<JevProvider>("/api/app/jev/providers", { method: "PUT", json: input }),
+      checkJevProvider: (name) =>
+        request<JevProviderCheck>(`/api/app/jev/providers/${encodeURIComponent(name)}/check`, { method: "POST" }),
+      activateJevProvider: (name) =>
+        request<JevProvider>(`/api/app/jev/providers/${encodeURIComponent(name)}/activate`, { method: "POST" }),
+      removeJevProvider: (name) =>
+        request<JevProvider[]>(`/api/app/jev/providers/${encodeURIComponent(name)}`, { method: "DELETE" }),
       gifKey: () => nullOn(404, () => request<GifKey>("/api/app/gif-key")),
       saveGifKey: (apiKey) => request<GifKey>("/api/app/gif-key", { method: "PUT", json: { apiKey } }),
       removeGifKey: () => request<GifKey>("/api/app/gif-key", { method: "DELETE" }),

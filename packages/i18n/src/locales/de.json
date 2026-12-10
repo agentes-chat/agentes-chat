@@ -11945,6 +11945,7 @@
       "envInvalid": "TypeSafe hat diesen Schlüssel nicht akzeptiert. Ändere ihn in den Einstellungen dieses Servers (`TYPESAFE_API_KEY`)."
     },
     "checkAgain": "Erneut prüfen",
+    "onProvider": "Jev wird auf {{name}} aufgerufen, deinem eigenen Server.",
     "via": {
       "label": "Wo du für Jev bezahlst",
       "typesafe": "TypeSafe",
@@ -11974,6 +11975,47 @@
     "remove": {
       "title": "Jev-Schlüssel löschen?",
       "text": "Die Agenten arbeiten ohne ihn weiter."
+    }
+  },
+  "jevProvider": {
+    "title": "Ein Entscheidungsmodell von dir",
+    "lead": "Jev kann auf einem eigenen Server aufgerufen werden, der dasselbe Protokoll spricht wie TypeSafe: der Laya-Server oder jeder andere, der so antwortet.",
+    "inUse": "In Gebrauch",
+    "add": "Anbieter hinzufügen",
+    "edit": "Bearbeiten",
+    "remove": "Entfernen",
+    "check": "Prüfen",
+    "use": "Diesen nehmen",
+    "addTitle": "Anbieter hinzufügen",
+    "editTitle": "{{name}} bearbeiten",
+    "formLead": "Seine Adresse, das Modell, mit dem er antwortet, und, wenn er einen will, den Schlüssel.",
+    "name": "Name des Anbieters",
+    "nameExample": "Zum Beispiel: Laya (local)",
+    "nameEmpty": "Der Name darf nicht leer sein.",
+    "address": "Adresse",
+    "addressHint": "Wo er ist. Der Pfad des Protokolls selbst, /v1/systemone, wird angehängt.",
+    "addressExample": "Zum Beispiel: http://127.0.0.1:8000",
+    "addressEmpty": "Die Adresse darf nicht leer sein.",
+    "addressShape": "Die Adresse muss mit http:// oder https:// beginnen.",
+    "model": "Modell",
+    "modelExample": "Zum Beispiel: multilingual",
+    "modelEmpty": "Der Name des Modells darf nicht leer sein.",
+    "key": "Schlüssel",
+    "keyPlaceholder": "Sein Schlüssel, wenn er einen will",
+    "keyNone": "Leer lassen für einen Server ohne Schlüssel.",
+    "keyKeep": "Leer lassen, um den Schlüssel zu behalten, den er jetzt hat.",
+    "dropKey": "Schlüssel entfernen",
+    "keepKey": "Schlüssel behalten",
+    "keyDropped": "Der Schlüssel wird beim Speichern entfernt.",
+    "removeTitle": "{{name}} entfernen?",
+    "removeText": "Jev geht zurück zur API von TypeSafe.",
+    "state": {
+      "unchecked": "Noch nicht geprüft",
+      "ok": "Antwortet",
+      "invalid": "Schlüssel nicht angenommen",
+      "no_credit": "Kein Guthaben",
+      "rate_limited": "Zu viele Aufrufe",
+      "down": "Antwortet nicht"
     }
   },
   "aiHub": {

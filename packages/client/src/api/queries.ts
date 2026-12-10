@@ -193,6 +193,9 @@ import type {
   IssuesView,
   JevKey,
   JevKeyInput,
+  JevProvider,
+  JevProviderCheck,
+  JevProviderInput,
   JoinRequest,
   LinkPreview,
   LocalSpeech,
@@ -789,6 +792,39 @@ function useJevChange<T>(change: (api: ApiClient, input: T) => Promise<JevKey>, 
 export const useSaveJevKey = () => useJevChange((api, input: JevKeyInput) => api.system.saveJev(input), true);
 export const useCheckJevKey = () => useJevChange<void>((api) => api.system.checkJev());
 export const useRemoveJevKey = () => useJevChange<void>((api) => api.system.removeJev());
+
+/**
+ * The third-party providers that speak the systemone protocol (ADR 0295): `null` for everyone but the
+ * installation's owner on a self-hosted server.
+ */
+export const useJevProviders = () => {
+  const api = useApi();
+  return useQuery({ queryKey: keys.jevProviders, queryFn: () => api.system.jevProviders() });
+};
+
+function useJevProviderChange<T, R extends JevProvider | JevProviderCheck | JevProvider[]>(
+  change: (api: ApiClient, input: T) => Promise<R>,
+) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: T) => change(api, input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.jevProviders });
+      // The provider is the server's: who picks the agents may change in every workspace.
+      void qc.invalidateQueries({ predicate: (q) => q.queryKey[3] === "ai-status" });
+    },
+  });
+}
+
+export const useSaveJevProvider = () =>
+  useJevProviderChange<JevProviderInput, JevProvider>((api, input) => api.system.saveJevProvider(input));
+export const useCheckJevProvider = () =>
+  useJevProviderChange<string, JevProviderCheck>((api, name) => api.system.checkJevProvider(name));
+export const useActivateJevProvider = () =>
+  useJevProviderChange<string, JevProvider>((api, name) => api.system.activateJevProvider(name));
+export const useRemoveJevProvider = () =>
+  useJevProviderChange<string, JevProvider[]>((api, name) => api.system.removeJevProvider(name));
 
 /** The installation's GIPHY key (ADR 0091): `null` for everyone but its owner on a self-hosted server. */
 export const useGifKey = () => {

@@ -64,6 +64,7 @@ import { integrationAppRoutes } from "./routes/app/integration-apps";
 import { inviteRoutes } from "./routes/app/invites";
 import { issueRoutes } from "./routes/app/issues";
 import { jevRoutes } from "./routes/app/jev";
+import { jevProviderRoutes } from "./routes/app/jev-providers";
 import { knowledgeRoutes } from "./routes/app/knowledge";
 import { linkPreviewRoutes } from "./routes/app/link-previews";
 import { liveRoutes } from "./routes/app/live";
@@ -308,6 +309,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", trackerRoutes(deps));
     api.route("/app", problemReportRoutes(deps));
     api.route("/app", jevRoutes(deps));
+    api.route("/app", jevProviderRoutes(deps));
     api.route("/app", feedbackRoutes(deps));
     api.route("/app", gifKeyRoutes(deps));
     api.route("/app", speechKeyRoutes(deps));

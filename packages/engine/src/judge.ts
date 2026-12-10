@@ -4,7 +4,7 @@ import { isConfidentialRun } from "./confidential";
 import { sha256 } from "./crypto";
 import { cutText } from "./format";
 import type { ModelGateway } from "./gateway";
-import { callJev, type JevKeySource } from "./jev-key";
+import { callJev, type JevKeySource, jevChannelOf, jevCompat } from "./jev-key";
 import { jevCostOf } from "./router-jev";
 
 /**
@@ -174,6 +174,8 @@ export function createJevJudge(options: {
         questions: request.questions,
         ...(Object.keys(assets).length > 0 ? { assets } : {}),
       },
+      // A compatible channel has no real probabilities to act on until its calibration is fitted.
+      ...(request.calibrated ? { calibrated: true } : {}),
       timeoutMs: vision
         ? (options.visionTimeoutMs ?? Math.max(6000, options.timeoutMs ?? 0))
         : (request.timeoutMs ?? options.timeoutMs ?? 2000),
@@ -194,6 +196,8 @@ export function createJevJudge(options: {
         inputTokens,
         outputTokens: body.usage?.output_tokens ?? 0,
         costNanoUsd: jevCostOf(body.usage),
+        // The row stays `typesafe` (so the month's Jev spend counts it); the channel says where it really went.
+        channel: jevChannelOf(),
       })
       .catch(() => {});
     const out: Record<string, JudgeAnswer> = {};
@@ -220,7 +224,17 @@ export function createJevJudge(options: {
   };
   const textCall = (request: JudgeRequest) =>
     caches.jevAnswers.getOrLoad(
-      `${request.orgId}:${sha256(JSON.stringify([options.model ?? "", request.state, request.questions]))}`,
+      // The channel and its calibration are part of the key: switching them changes the answers, and the cache
+      // would otherwise serve the other channel's for 15 minutes.
+      `${request.orgId}:${sha256(
+        JSON.stringify([
+          jevChannelOf(),
+          jevCompat()?.calibration ?? null,
+          options.model ?? "",
+          request.state,
+          request.questions,
+        ]),
+      )}`,
       () => call(request, false),
     ) as Promise<Record<string, JudgeAnswer>>;
   return {

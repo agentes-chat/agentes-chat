@@ -251,6 +251,7 @@ export async function createTestServer(
       router: engine.router,
       streams: engine.streams,
       jevKey: engine.jevKey,
+      jevFetch: options.jevFetch,
       gifKey,
       githubApp: engine.githubApp,
       speech: engine.speech,

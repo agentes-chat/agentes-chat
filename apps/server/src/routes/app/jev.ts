@@ -18,13 +18,13 @@ const tags = ["System"];
 
 const Jev = z
   .object({
-    source: z
-      .enum(["env", "settings"])
-      .nullable()
-      .openapi({ description: "`env`: `TYPESAFE_API_KEY`, read-only here. `settings`: added here. Null: none." }),
-    via: z.enum(["typesafe", "openrouter"]).nullable().openapi({
+    source: z.enum(["env", "settings", "provider"]).nullable().openapi({
       description:
-        "Who the key is from: Jev is called and paid through TypeSafe, or through OpenRouter with an OpenRouter key. Null: no key, or a saved one this server can't open.",
+        "`env`: `TYPESAFE_API_KEY`, read-only here. `settings`: added here. `provider`: Jev is called on a third-party server (ADR 0295), so this installation's own key is beside it, not used. Null: none.",
+    }),
+    via: z.enum(["typesafe", "openrouter", "systemone"]).nullable().openapi({
+      description:
+        "Who the key is from: Jev is called and paid through TypeSafe, through OpenRouter with an OpenRouter key, or through a third-party provider that speaks the same protocol (ADR 0295). Null: no key, or a saved one this server can't open.",
     }),
     hint: z.string().nullable().openapi({ description: "The key's last 4 characters. The key is never returned." }),
     state: z.enum(["off", "ok", "invalid", "no_credit"]).openapi({

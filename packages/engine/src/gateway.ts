@@ -1530,6 +1530,8 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       inputTokens: number;
       outputTokens: number;
       costNanoUsd: number;
+      /** Which channel a Jev row was called on (`typesafe`, `openrouter`, `openai-compatible`). */
+      channel?: string | null;
     }) {
       const [row] = await db
         .insert(usageRecords)
@@ -1546,6 +1548,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
           outputTokens: input.outputTokens,
           costNanoUsd: input.costNanoUsd,
           billedTo: "platform",
+          channel: input.channel ?? null,
           createdAt: now(),
         })
         .returning({ id: usageRecords.id });

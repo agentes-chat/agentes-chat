@@ -11449,6 +11449,7 @@
       "envInvalid": "TypeSafe가 이 키를 받지 않았어요. 이 서버의 설정(`TYPESAFE_API_KEY`)에서 바꾸세요."
     },
     "checkAgain": "다시 확인",
+    "onProvider": "Jev는 {{name}} 에서 호출됩니다. 당신의 서버입니다.",
     "via": {
       "label": "Jev 결제처",
       "typesafe": "TypeSafe",
@@ -11478,6 +11479,47 @@
     "remove": {
       "title": "Jev 키를 삭제할까요?",
       "text": "키가 없어도 에이전트는 계속 일해요."
+    }
+  },
+  "jevProvider": {
+    "title": "나만의 판단 모델",
+    "lead": "Jev는 TypeSafe와 같은 프로토콜을 말하는 내 서버에서도 부를 수 있습니다. Laya 서버나 같은 방식으로 답하는 다른 서버도 됩니다.",
+    "inUse": "사용 중",
+    "add": "제공자 추가",
+    "edit": "수정",
+    "remove": "삭제",
+    "check": "확인",
+    "use": "이것 사용",
+    "addTitle": "제공자 추가",
+    "editTitle": "{{name}} 수정",
+    "formLead": "주소, 답할 모델, 그리고 키가 필요하면 키.",
+    "name": "이름",
+    "nameExample": "예: Laya (local)",
+    "nameEmpty": "이름은 비워 둘 수 없습니다.",
+    "address": "주소",
+    "addressHint": "있는 곳. 프로토콜 경로 /v1/systemone이 자동으로 붙습니다.",
+    "addressExample": "예: http://127.0.0.1:8000",
+    "addressEmpty": "주소는 비워 둘 수 없습니다.",
+    "addressShape": "주소는 http:// 또는 https://로 시작해야 합니다.",
+    "model": "모델",
+    "modelExample": "예: multilingual",
+    "modelEmpty": "모델 이름은 비워 둘 수 없습니다.",
+    "key": "키",
+    "keyPlaceholder": "키가 필요하면 입력",
+    "keyNone": "키가 필요 없는 서버는 비워 두세요.",
+    "keyKeep": "비워 두면 지금 키를 그대로 씁니다.",
+    "dropKey": "키 삭제",
+    "keepKey": "키 유지",
+    "keyDropped": "저장하면 키가 삭제됩니다.",
+    "removeTitle": "{{name}} 삭제?",
+    "removeText": "Jev는 TypeSafe 자체 API로 돌아갑니다.",
+    "state": {
+      "unchecked": "아직 확인하지 않음",
+      "ok": "응답함",
+      "invalid": "키가 승인되지 않음",
+      "no_credit": "크레딧 없음",
+      "rate_limited": "호출이 너무 많음",
+      "down": "응답하지 않음"
     }
   },
   "aiHub": {

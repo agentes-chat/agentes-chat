@@ -12808,6 +12808,7 @@
       "envInvalid": "TypeSafe nie przyjął tego klucza. Zmień go w ustawieniach tego serwera (`TYPESAFE_API_KEY`)."
     },
     "checkAgain": "Sprawdź ponownie",
+    "onProvider": "Jev jest wywoływany na {{name}}, twoim własnym serwerze.",
     "via": {
       "label": "Gdzie płacisz za Jeva",
       "typesafe": "TypeSafe",
@@ -12837,6 +12838,47 @@
     "remove": {
       "title": "Usunąć klucz Jeva?",
       "text": "Agenci będą działać dalej bez niego."
+    }
+  },
+  "jevProvider": {
+    "title": "Twój własny model decyzji",
+    "lead": "Jev można wywołać na własnym serwerze, który mówi tym samym protokołem co TypeSafe: serwer Laya albo dowolny inny, który odpowiada tak samo.",
+    "inUse": "W użyciu",
+    "add": "Dodaj dostawcę",
+    "edit": "Edytuj",
+    "remove": "Usuń",
+    "check": "Sprawdź",
+    "use": "Użyj tego",
+    "addTitle": "Dodaj dostawcę",
+    "editTitle": "Edytuj {{name}}",
+    "formLead": "Jego adres, model, w którym odpowiada, i klucz, jeśli go chce.",
+    "name": "Nazwa dostawcy",
+    "nameExample": "Na przykład: Laya (local)",
+    "nameEmpty": "Nazwa nie może być pusta.",
+    "address": "Adres",
+    "addressHint": "Gdzie jest. Własna ścieżka protokołu, /v1/systemone, zostaje do niego dodana.",
+    "addressExample": "Na przykład: http://127.0.0.1:8000",
+    "addressEmpty": "Adres nie może być pusty.",
+    "addressShape": "Adres musi zaczynać się od http:// lub https://.",
+    "model": "Nazwa modelu",
+    "modelExample": "Na przykład: multilingual",
+    "modelEmpty": "Nazwa modelu nie może być pusta.",
+    "key": "Klucz",
+    "keyPlaceholder": "Jego klucz, jeśli go chce",
+    "keyNone": "Zostaw puste dla serwera, który nie chce klucza.",
+    "keyKeep": "Zostaw puste, aby zachować klucz, który ma teraz.",
+    "dropKey": "Usuń klucz",
+    "keepKey": "Zachowaj klucz",
+    "keyDropped": "Klucz zostanie usunięty przy zapisaniu.",
+    "removeTitle": "Usunąć {{name}}?",
+    "removeText": "Jev wraca do własnego API TypeSafe.",
+    "state": {
+      "unchecked": "Jeszcze nie sprawdzony",
+      "ok": "Odpowiada",
+      "invalid": "Klucz nieprzyjęty",
+      "no_credit": "Brak kredytu",
+      "rate_limited": "Za dużo wywołań",
+      "down": "Nie odpowiada"
     }
   },
   "aiHub": {

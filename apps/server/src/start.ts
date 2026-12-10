@@ -517,6 +517,8 @@ async function boot(
   });
   // The saved Jev key, before anything calls Jev (vision reads it synchronously); the saved GitHub App likewise.
   await engine.jevKey.ready();
+  // The third-party provider Jev is called on (ADR 0295), read from the database before anything calls it.
+  await engine.jevProviderReady;
   await engine.githubApp.ready();
   await engine.speech.ready();
   // Set up here before: the helper again, without waiting for it.

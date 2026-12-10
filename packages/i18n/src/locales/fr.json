@@ -12379,6 +12379,7 @@
       "envInvalid": "TypeSafe n'a pas accepté cette clé. Changez-la dans les paramètres de ce serveur (`TYPESAFE_API_KEY`)."
     },
     "checkAgain": "Vérifier à nouveau",
+    "onProvider": "Jev est appelé sur {{name}}, votre propre serveur.",
     "via": {
       "label": "Où vous payez Jev",
       "typesafe": "TypeSafe",
@@ -12408,6 +12409,47 @@
     "remove": {
       "title": "Supprimer la clé Jev ?",
       "text": "Les agents continuent de travailler sans elle."
+    }
+  },
+  "jevProvider": {
+    "title": "Un modèle de décision à vous",
+    "lead": "Jev peut être appelé sur un serveur à vous qui parle le même protocole que TypeSafe : le serveur de Laya, ou tout autre qui répond ainsi.",
+    "inUse": "En usage",
+    "add": "Ajouter un fournisseur",
+    "edit": "Modifier",
+    "remove": "Retirer",
+    "check": "Vérifier",
+    "use": "Utiliser celui-ci",
+    "addTitle": "Ajouter un fournisseur",
+    "editTitle": "Modifier {{name}}",
+    "formLead": "Son adresse, le modèle avec lequel il répond et, quand il en veut une, la clé.",
+    "name": "Nom",
+    "nameExample": "Par exemple : Laya (local)",
+    "nameEmpty": "Le nom ne peut pas être vide.",
+    "address": "Adresse",
+    "addressHint": "Où il est. Le chemin du protocole lui-même, /v1/systemone, y est ajouté.",
+    "addressExample": "Par exemple : http://127.0.0.1:8000",
+    "addressEmpty": "L'adresse ne peut pas être vide.",
+    "addressShape": "L'adresse doit commencer par http:// ou https://.",
+    "model": "Modèle",
+    "modelExample": "Par exemple : multilingual",
+    "modelEmpty": "Le nom du modèle ne peut pas être vide.",
+    "key": "Clé",
+    "keyPlaceholder": "Sa clé, s'il en veut une",
+    "keyNone": "Laissez vide pour un serveur qui ne veut pas de clé.",
+    "keyKeep": "Laissez vide pour garder la clé qu'il a maintenant.",
+    "dropKey": "Retirer la clé",
+    "keepKey": "Garder la clé",
+    "keyDropped": "La clé est retirée quand vous enregistrez.",
+    "removeTitle": "Retirer {{name}} ?",
+    "removeText": "Jev revient à l'API de TypeSafe.",
+    "state": {
+      "unchecked": "Pas encore vérifié",
+      "ok": "Répond",
+      "invalid": "Clé refusée",
+      "no_credit": "Sans crédit",
+      "rate_limited": "Trop d'appels",
+      "down": "Ne répond pas"
     }
   },
   "aiHub": {

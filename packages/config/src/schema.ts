@@ -478,6 +478,100 @@ export const envVars = {
       "Jev model for judgments over images (an agent finding a target on a screenshot of its browser or desktop). Needs a release that takes images.",
     section: "Agents",
   },
+  JEV_CHANNEL: {
+    schema: z.enum(["auto", "typesafe", "openai-compatible", "systemone"]).default("auto"),
+    description:
+      "Where Jev is called. `auto` (default): the provider the installation's owner added in Settings (ADR 0295), if there is one, else TypeSafe's own API, or OpenRouter with an OpenRouter key. `typesafe`: always TypeSafe's own API (or OpenRouter), whatever the owner added. `openai-compatible`: a provider that only offers `POST /v1/chat/completions`, called through the adapter in `packages/engine/src/jev-compat.ts` with `JEV_COMPAT_*` below. Its probabilities are a chat model's numbers, not calibrated ones: judgments that act on them stay off until `JEV_COMPAT_CALIBRATED` is `on` with a fitted `JEV_COMPAT_CALIBRATION`. `systemone`: the third-party provider named by `JEV_PROVIDER_*` below, or, without them, the one the owner added. Set this to `typesafe` to roll the whole thing back.",
+    section: "Agents",
+  },
+  JEV_PROVIDER_BASE_URL: {
+    schema: z.string().optional(),
+    description:
+      "A third-party provider's address: a server that speaks the same `/v1/systemone` protocol as TypeSafe (Laya's own `laya-serve`, LiteLLM's route). `/v1/systemone` is appended to it. Set with `JEV_PROVIDER_MODEL`; it takes the place of the provider the installation's owner added in Settings.",
+    section: "Agents",
+  },
+  JEV_PROVIDER_MODEL: {
+    schema: z.string().optional(),
+    description:
+      "The model that provider answers with, sent as the request's `model`. Required with `JEV_PROVIDER_BASE_URL`.",
+    section: "Agents",
+  },
+  JEV_PROVIDER_API_KEY: {
+    schema: z.string().optional(),
+    description:
+      "That provider's key, when it wants one (Laya's own server does not). Leave it out to call without a key.",
+    section: "Agents",
+    secret: true,
+  },
+  JEV_PROVIDER_TIMEOUT_MS: {
+    schema: z.coerce.number().int().min(200).max(60_000).default(5000),
+    description:
+      "Timeout for each call to that provider. A local model answers in milliseconds and a remote one in seconds; after this, the next step decides, as without Jev.",
+    section: "Agents",
+  },
+  JEV_COMPAT_BASE_URL: {
+    schema: z.string().url().optional(),
+    description:
+      "The compatible provider's base URL (`https://host/v1`; `/chat/completions` is appended). Required when `JEV_CHANNEL=openai-compatible`.",
+    section: "Agents",
+  },
+  JEV_COMPAT_API_KEY: {
+    schema: z.string().optional(),
+    description:
+      "The compatible provider's key. Leave it out to call with the installation's Jev key (`TYPESAFE_API_KEY`, or the one saved in Settings › AI accounts). Never sent to a browser.",
+    section: "Agents",
+    secret: true,
+  },
+  JEV_COMPAT_MODEL: {
+    schema: z.string().min(1).optional(),
+    description:
+      "Chat model for text-only Jev calls on the compatible channel (picking who answers, memory, stops, hand-offs). Required when `JEV_CHANNEL=openai-compatible`.",
+    section: "Agents",
+  },
+  JEV_COMPAT_VISION_MODEL: {
+    schema: z.string().min(1).optional(),
+    description:
+      "Chat model that takes images, for judgments over screenshots. Without it, anything that needs to see an image is not asked on this channel and the non-visual path takes over.",
+    section: "Agents",
+  },
+  JEV_COMPAT_TIMEOUT_MS: {
+    schema: z.coerce.number().int().min(200).max(60_000).default(4000),
+    description:
+      "Timeout for each call on the compatible channel. Chat models answer slower than Jev's own endpoint, so this is longer than `JEV_TIMEOUT_MS` by default; after it, the next step decides, as without Jev.",
+    section: "Agents",
+  },
+  JEV_COMPAT_MAX_TOKENS: {
+    schema: z.coerce.number().int().min(64).max(8192).default(1024),
+    description: "Most tokens a compatible-channel answer may take. One JSON object of the answers fits in far less.",
+    section: "Agents",
+  },
+  JEV_COMPAT_INPUT_NANO_USD: {
+    schema: z.coerce.number().min(0).default(0),
+    description:
+      "What the compatible provider charges per input token, in nano-USD (USD per million × 1000). Jev's own price is 42; a chat model's is usually more. `0` leaves the usage rows' cost at zero.",
+    section: "Agents",
+  },
+  JEV_COMPAT_OUTPUT_NANO_USD: {
+    schema: z.coerce.number().min(0).default(0),
+    description:
+      "What the compatible provider charges per output token, in nano-USD (USD per million × 1000). Jev's own endpoint charges nothing for output.",
+    section: "Agents",
+  },
+  JEV_COMPAT_CALIBRATION: {
+    schema: z
+      .string()
+      .regex(/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/)
+      .optional(),
+    description:
+      "The fitted `a,b` of `sigmoid(a·logit(p)+b)`, which stretches a chat model's probabilities onto Jev's scale. Fit it by running `bun run eval:router` twice against the compatible provider and comparing with TypeSafe's answers. Without it, judgments that act on a probability are refused (`JEV_COMPAT_CALIBRATED`).",
+    section: "Agents",
+  },
+  JEV_COMPAT_CALIBRATED: {
+    schema: z.enum(["off", "on"]).default("off"),
+    description:
+      "Whether judgments that act on a real probability (memory consolidation) may be answered on the compatible channel. `off` (default): they are not asked there, and their callers do what they did before Jev. `on` only after `JEV_COMPAT_CALIBRATION` is fitted from an `eval:router` run: an unfitted channel answers them uncalibrated and fails.",
+    section: "Agents",
+  },
   SCREEN_JUDGMENTS: {
     schema: z.enum(["full", "small", "shadow"]).default("small"),
     description:

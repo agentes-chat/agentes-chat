@@ -11986,6 +11986,7 @@
       "envInvalid": "TypeSafe heeft deze sleutel niet geaccepteerd. Wijzig hem in de instellingen van deze server (`TYPESAFE_API_KEY`)."
     },
     "checkAgain": "Opnieuw controleren",
+    "onProvider": "Jev wordt op {{name}} aangeroepen, je eigen server.",
     "via": {
       "label": "Waar je voor Jev betaalt",
       "typesafe": "TypeSafe",
@@ -12015,6 +12016,47 @@
     "remove": {
       "title": "De Jev-sleutel verwijderen?",
       "text": "Agents blijven ook zonder werken."
+    }
+  },
+  "jevProvider": {
+    "title": "Een beslismodel van jezelf",
+    "lead": "Jev kan op een eigen server worden aangeroepen die hetzelfde protocol spreekt als TypeSafe: de server van Laya, of een andere die zo antwoordt.",
+    "inUse": "In gebruik",
+    "add": "Een aanbieder toevoegen",
+    "edit": "Bewerken",
+    "remove": "Verwijderen",
+    "check": "Controleren",
+    "use": "Deze gebruiken",
+    "addTitle": "Een aanbieder toevoegen",
+    "editTitle": "{{name}} bewerken",
+    "formLead": "Het adres, het model waarmee hij antwoordt en, als hij er een wil, de sleutel.",
+    "name": "Naam van de provider",
+    "nameExample": "Bijvoorbeeld: Laya (local)",
+    "nameEmpty": "De naam mag niet leeg zijn.",
+    "address": "Adres",
+    "addressHint": "Waar hij staat. Het pad van het protocol zelf, /v1/systemone, wordt eraan toegevoegd.",
+    "addressExample": "Bijvoorbeeld: http://127.0.0.1:8000",
+    "addressEmpty": "Het adres mag niet leeg zijn.",
+    "addressShape": "Het adres moet met http:// of https:// beginnen.",
+    "model": "Modelnaam",
+    "modelExample": "Bijvoorbeeld: multilingual",
+    "modelEmpty": "De naam van het model mag niet leeg zijn.",
+    "key": "Sleutel",
+    "keyPlaceholder": "Zijn sleutel, als hij er een wil",
+    "keyNone": "Laat leeg voor een server die geen sleutel wil.",
+    "keyKeep": "Laat leeg om de sleutel te behouden die hij nu heeft.",
+    "dropKey": "De sleutel verwijderen",
+    "keepKey": "De sleutel behouden",
+    "keyDropped": "De sleutel wordt verwijderd als je opslaat.",
+    "removeTitle": "{{name}} verwijderen?",
+    "removeText": "Jev gaat terug naar de API van TypeSafe.",
+    "state": {
+      "unchecked": "Nog niet gecontroleerd",
+      "ok": "Antwoordt",
+      "invalid": "Sleutel niet geaccepteerd",
+      "no_credit": "Geen credit",
+      "rate_limited": "Te veel aanroepen",
+      "down": "Antwoordt niet"
     }
   },
   "aiHub": {

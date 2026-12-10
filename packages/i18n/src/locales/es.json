@@ -12326,6 +12326,7 @@
       "envInvalid": "TypeSafe no aceptó esta clave. Cámbiala en la configuración de este servidor (`TYPESAFE_API_KEY`)."
     },
     "checkAgain": "Volver a comprobar",
+    "onProvider": "Jev se llama en {{name}}, tu propio servidor.",
     "via": {
       "label": "Dónde pagas Jev",
       "typesafe": "TypeSafe",
@@ -12355,6 +12356,47 @@
     "remove": {
       "title": "¿Borrar la clave de Jev?",
       "text": "Los agentes siguen trabajando sin ella."
+    }
+  },
+  "jevProvider": {
+    "title": "Un modelo de decisión propio",
+    "lead": "Jev puede llamarse en un servidor propio que habla el mismo protocolo que TypeSafe: el servidor de Laya, o cualquier otro que responda así.",
+    "inUse": "En uso",
+    "add": "Añadir un proveedor",
+    "edit": "Editar",
+    "remove": "Quitar",
+    "check": "Comprobar",
+    "use": "Usar este",
+    "addTitle": "Añadir un proveedor",
+    "editTitle": "Editar {{name}}",
+    "formLead": "Su dirección, el modelo con el que responde y, cuando quiere una, la clave.",
+    "name": "Nombre",
+    "nameExample": "Por ejemplo: Laya (local)",
+    "nameEmpty": "El nombre no puede estar vacío.",
+    "address": "Dirección",
+    "addressHint": "Dónde está. La ruta del propio protocolo, /v1/systemone, se añade a ella.",
+    "addressExample": "Por ejemplo: http://127.0.0.1:8000",
+    "addressEmpty": "La dirección no puede estar vacía.",
+    "addressShape": "La dirección debe empezar por http:// o https://.",
+    "model": "Modelo",
+    "modelExample": "Por ejemplo: multilingual",
+    "modelEmpty": "El nombre del modelo no puede estar vacío.",
+    "key": "Clave",
+    "keyPlaceholder": "Su clave, si quiere una",
+    "keyNone": "Déjalo vacío para un servidor que no quiere clave.",
+    "keyKeep": "Déjalo vacío para mantener la clave que tiene ahora.",
+    "dropKey": "Quitar la clave",
+    "keepKey": "Mantener la clave",
+    "keyDropped": "La clave se quita cuando guardas.",
+    "removeTitle": "Quitar {{name}}?",
+    "removeText": "Jev vuelve a la API de TypeSafe.",
+    "state": {
+      "unchecked": "Sin comprobar todavía",
+      "ok": "Responde",
+      "invalid": "Clave no aceptada",
+      "no_credit": "Sin crédito",
+      "rate_limited": "Demasiadas llamadas",
+      "down": "No responde"
     }
   },
   "aiHub": {

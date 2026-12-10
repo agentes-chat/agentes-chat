@@ -66,6 +66,8 @@ export interface AppExtras {
   pushRelaySender?: PushSender | null;
   /** The installation's Jev key, for its owner's routes (ADR 0073); absent = those routes answer 404. */
   jevKey?: JevKey;
+  /** The fetch Jev's calls go out with, which a third-party provider's own check uses too (ADR 0295). */
+  jevFetch?: typeof fetch;
   /**
    * The installation's GIPHY key, for its owner's routes (ADR 0091, amended 2026-10-31); absent (agentes.chat's own
    * servers) = those routes answer 404.

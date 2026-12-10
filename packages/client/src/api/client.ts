@@ -240,6 +240,9 @@ import type {
   IssuesView,
   JevKey,
   JevKeyInput,
+  JevProvider,
+  JevProviderCheck,
+  JevProviderInput,
   JoinApproval,
   JoinClaim,
   JoinRequest,
@@ -492,6 +495,18 @@ export interface ApiClient {
     saveJev(input: JevKeyInput): Promise<JevKey>;
     checkJev(): Promise<JevKey>;
     removeJev(): Promise<JevKey>;
+    /**
+     * The third-party providers that speak the systemone protocol (ADR 0295): `null` unless I am the
+     * installation's owner on a self-hosted server.
+     */
+    jevProviders(): Promise<JevProvider[] | null>;
+    /** Adds or replaces a provider and calls Jev on it. Its key is sealed and never returned. */
+    saveJevProvider(input: JevProviderInput): Promise<JevProvider>;
+    /** Checks that the provider answers and accepts its key. */
+    checkJevProvider(name: string): Promise<JevProviderCheck>;
+    /** Makes a provider the active one. */
+    activateJevProvider(name: string): Promise<JevProvider>;
+    removeJevProvider(name: string): Promise<JevProvider[]>;
     /** The GIPHY key (ADR 0091): `null` unless I am the installation's owner on a self-hosted server. */
     gifKey(): Promise<GifKey | null>;
     /** Checked with GIPHY first: `gif_key_invalid` (422) when it refuses, `gif_key_env` (409) with an env key. */

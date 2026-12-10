@@ -12783,6 +12783,8 @@ export const en = {
       envInvalid: "TypeSafe didn't accept this key. Change it in this server's settings (`TYPESAFE_API_KEY`).",
     },
     checkAgain: "Check again",
+    /** The Jev card's line when a third-party provider is the channel (ADR 0295). */
+    onProvider: "Jev is called on {{name}}, your own server.",
     /** Where Jev is called and paid (ADR 0073 §9): the rows under the reasons once "Set up Jev" is pressed. */
     via: {
       label: "Where you pay for Jev",
@@ -12815,6 +12817,51 @@ export const en = {
     remove: {
       title: "Delete the Jev key?",
       text: "Agents keep working without it.",
+    },
+  },
+  /**
+   * The third-party providers that speak the systemone protocol (ADR 0295): the installation's owner adds one in
+   * Settings, and Jev is then called on it instead of TypeSafe's own API.
+   */
+  jevProvider: {
+    title: "A decision model of your own",
+    lead: "Jev can be called on a server of your own that speaks the same protocol as TypeSafe: Laya's own server, or any other that answers it.",
+    inUse: "In use",
+    add: "Add a provider",
+    edit: "Edit",
+    remove: "Remove",
+    check: "Check",
+    use: "Use this one",
+    addTitle: "Add a provider",
+    editTitle: "Edit {{name}}",
+    formLead: "Its address, the model it answers with and, when it wants one, its key.",
+    name: "Name",
+    nameExample: "For example: Laya (local)",
+    nameEmpty: "The name can't be empty.",
+    address: "Address",
+    addressHint: "Where it is. The protocol's own path, /v1/systemone, is added to it.",
+    addressExample: "For example: http://127.0.0.1:8000",
+    addressEmpty: "The address can't be empty.",
+    addressShape: "The address must start with http:// or https://.",
+    model: "Model",
+    modelExample: "For example: multilingual",
+    modelEmpty: "The model's name can't be empty.",
+    key: "Key",
+    keyPlaceholder: "Its key, if it wants one",
+    keyNone: "Leave it empty for a server that wants no key.",
+    keyKeep: "Leave it empty to keep the key it has now.",
+    dropKey: "Remove the key",
+    keepKey: "Keep the key",
+    keyDropped: "The key is taken away when you save.",
+    removeTitle: "Remove {{name}}?",
+    removeText: "Jev goes back to TypeSafe's own API.",
+    state: {
+      unchecked: "Not checked yet",
+      ok: "Answers",
+      invalid: "Key not accepted",
+      no_credit: "Out of credit",
+      rate_limited: "Too many calls",
+      down: "Doesn't answer",
     },
   },
   /** "Contas de IA" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */

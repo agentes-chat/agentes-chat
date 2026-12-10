@@ -1,0 +1,21 @@
+/* The third-party providers that speak the systemone protocol (ADR 0295): under Jev's key in Settings › AI
+   accounts › Usage. Each row is a provider, its address and model, and what it said when it was checked last. */
+.jev-providers {
+  margin-top: var(--space-1);
+}
+.jev-providers__row {
+  align-items: flex-start;
+}
+/* Its address is a path, not a word: it takes the monospace the code takes. */
+.jev-providers__url {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 18px;
+}
+/* Under the key's field: the button that takes the key away, and what it says. */
+.jev-providers__key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

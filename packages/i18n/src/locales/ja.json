@@ -11455,6 +11455,7 @@
       "envInvalid": "TypeSafeがこのキーを受け付けませんでした。このサーバーの設定（`TYPESAFE_API_KEY`）で変更してください。"
     },
     "checkAgain": "もう一度確認",
+    "onProvider": "Jev は {{name}} で呼ばれます。あなたのサーバーです。",
     "via": {
       "label": "Jevの支払い先",
       "typesafe": "TypeSafe",
@@ -11484,6 +11485,47 @@
     "remove": {
       "title": "Jevのキーを削除しますか？",
       "text": "キーがなくてもエージェントは動き続けます。"
+    }
+  },
+  "jevProvider": {
+    "title": "自分の判断モデル",
+    "lead": "Jev は TypeSafe と同じプロトコルを話す自分のサーバーでも呼べます。Laya のサーバーや、それと同じ答えを返すサーバーでも。",
+    "inUse": "使用中",
+    "add": "プロバイダーを追加",
+    "edit": "編集",
+    "remove": "削除",
+    "check": "確認",
+    "use": "これを使う",
+    "addTitle": "プロバイダーを追加",
+    "editTitle": "{{name}} を編集",
+    "formLead": "アドレス、答えるモデル、そしてキーが必要ならキー。",
+    "name": "名前",
+    "nameExample": "例: Laya (local)",
+    "nameEmpty": "名前は空にできません。",
+    "address": "アドレス",
+    "addressHint": "ある場所。プロトコルのパス /v1/systemone は自動で足されます。",
+    "addressExample": "例: http://127.0.0.1:8000",
+    "addressEmpty": "アドレスは空にできません。",
+    "addressShape": "アドレスは http:// か https:// で始めてください。",
+    "model": "モデル",
+    "modelExample": "例: multilingual",
+    "modelEmpty": "モデル名は空にできません。",
+    "key": "キー",
+    "keyPlaceholder": "キーが必要なら入力",
+    "keyNone": "キーが要らないサーバーでは空のままにしてください。",
+    "keyKeep": "空のままにすると、今のキーをそのまま使います。",
+    "dropKey": "キーを削除",
+    "keepKey": "キーを残す",
+    "keyDropped": "保存するとキーが削除されます。",
+    "removeTitle": "{{name}} を削除しますか？",
+    "removeText": "Jev は TypeSafe 自分の API に戻ります。",
+    "state": {
+      "unchecked": "未確認",
+      "ok": "応答します",
+      "invalid": "キーが受け付けられませんでした",
+      "no_credit": "クレジットがありません",
+      "rate_limited": "呼び出しが多すぎます",
+      "down": "応答しません"
     }
   },
   "aiHub": {

@@ -132,8 +132,8 @@ function fakeJev(
         choice?: Record<string, number>;
         everyone?: number;
         to?: Record<string, number>;
-        /** The `social` Choice's pick and confidence. */
-        social?: { choice: string; confidence: number };
+        /** The `social` Choice's pick and confidence, and a provider's own word for that confidence. */
+        social?: { choice: string; confidence: number; answer_confidence?: number };
       }
     | Error,
 ) {
@@ -166,7 +166,11 @@ function fakeJev(
       answers.addressee = { type: "choice", choice, probabilities: to, confidence: 0.8 };
     }
     if (body.questions.social && r.social)
-      answers.social = { type: "choice", ...r.social, probabilities: { [r.social.choice]: r.social.confidence } };
+      answers.social = {
+        type: "choice",
+        ...r.social,
+        probabilities: { [r.social.choice]: r.social.answer_confidence ?? r.social.confidence },
+      };
     return Response.json({ model: "jev-1.14.0", answers, usage: { input_tokens: 1200, output_tokens: 30 } });
   }) as unknown as typeof fetch;
   return { fetcher, requests };
@@ -176,7 +180,10 @@ const post = (fx: Fixture, body: string, threadId?: string) =>
   postPersonMessage({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, fx.general.id, { body, threadId });
 
 describe("Jev's questions", () => {
-  const socialOf = async (social: { choice: string; confidence: number } | undefined, needs = 0.05) => {
+  const socialOf = async (
+    social: { choice: string; confidence: number; answer_confidence?: number } | undefined,
+    needs = 0.05,
+  ) => {
     const jev = fakeJev(() => ({ nouls: {}, needs, ...(social ? { social } : {}) }));
     const decided = await createJevRouterStrategy({ key: "k", recordUsage: async () => {}, fetch: jev.fetcher }).decide(
       {
@@ -197,6 +204,12 @@ describe("Jev's questions", () => {
     expect((await socialOf({ choice: "none", confidence: 0.9 })).decided.social).toEqual({ react: false, emoji: "" });
     expect((await socialOf({ choice: "🖕", confidence: 0.9 })).decided.social).toEqual({ react: false, emoji: "" });
     expect((await socialOf(undefined)).decided.social).toBeUndefined();
+  });
+
+  test("a provider that names the pick's probability `answer_confidence` still reacts (Laya's gateway)", async () => {
+    // Its `confidence` is 0.27 for an answer whose pick held 0.8879: the number under that name is not ours.
+    const { decided } = await socialOf({ choice: "🌙", confidence: 0.27, answer_confidence: 0.8879 });
+    expect(decided.social).toEqual({ react: true, emoji: "🌙" });
   });
 
   test("insisting that nobody answered is a yes to 'should any agent reply?'", async () => {
