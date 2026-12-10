@@ -1181,6 +1181,15 @@ export function signInCodeErrorText(
 }
 
 /**
+ * A code emailed for signing in refused (apps/server auth.ts `emailCodeSignIn`): a wrong, expired or spent code, or too
+ * many codes, in their own words rather than the general "too many tries". Null for any other refusal.
+ */
+export function emailCodeRefusalText(t: TFunction, refusal: { status: number; code?: string | null }): string | null {
+  if (!refusal.code?.startsWith("reauth.code")) return null;
+  return knownErrorText(t, new ApiError(refusal.status, refusal.code, ""));
+}
+
+/**
  * A sign-in, sign-up or reset Better Auth refused (`{ status, code, message }`, a block's kind on agentes.chat Cloud)
  * in the person's words: too many tries, a blocked account and the bot check by their codes, no answer (status 0, or
  * only the proxy's), else `untranslatedText`.

@@ -333,6 +333,20 @@ export const words: EmailWords = {
       ],
     },
   },
+  signInCode: {
+    subject: (code) => `${code} は agentes.chat にログインするためのコードです`,
+    preheader: "ログインページに入力してください。有効期限は10分です。",
+    headline: "ログインコード",
+    body: (email) => ["ログインページでこのコードを入力すると、アカウント ", { b: email }, " にログインできます。"],
+    support: (address) => [
+      "有効期限は10分です。心当たりがない場合は、コードを誰にも教えず、",
+      { mail: address },
+      " までご連絡ください。",
+    ],
+    noSupport:
+      "有効期限は10分です。心当たりがない場合は、コードを誰にも教えず、このサーバーの管理者に知らせてください。",
+    why: "あなたの agentes.chat アカウントへのログインコードがリクエストされたため、このメールをお送りしています。",
+  },
   emailChange: {
     code: {
       subject: (code) => `メールアドレス変更の確認コード: ${code}`,

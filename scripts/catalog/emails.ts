@@ -45,6 +45,14 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     support: "help@example.com",
     url: APP,
   },
+  sign_in_code: {
+    kind: "sign_in_code",
+    locale: "en",
+    code: "482913",
+    email: "walter@example.com",
+    support: "help@example.com",
+    url: APP,
+  },
   email_change_link: { kind: "email_change_link", locale: "en", url: `${APP}/api/auth/verify-email?token=${TOKEN}` },
   email_changed: {
     kind: "email_changed",

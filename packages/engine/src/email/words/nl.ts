@@ -352,6 +352,20 @@ export const words: EmailWords = {
       ],
     },
   },
+  signInCode: {
+    subject: (code) => `${code} is je code om in te loggen bij agentes.chat`,
+    preheader: "Typ hem op de inlogpagina. Hij werkt 10 minuten.",
+    headline: "Je inlogcode",
+    body: (email) => ["Typ deze code op de inlogpagina om in te loggen op het account ", { b: email }, "."],
+    support: (address) => [
+      "Hij werkt 10 minuten. Was jij dit niet? Geef hem aan niemand en schrijf naar ",
+      { mail: address },
+      ".",
+    ],
+    noSupport:
+      "Hij werkt 10 minuten. Was jij dit niet? Geef hem aan niemand en laat het weten aan wie deze server beheert.",
+    why: "Je krijgt deze e-mail omdat iemand een code vroeg om in te loggen op je agentes.chat-account.",
+  },
   emailChange: {
     code: {
       subject: (code) => `${code} is je code om je e-mailadres te wijzigen`,

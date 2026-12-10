@@ -373,6 +373,21 @@ export const en = {
       ],
     },
   },
+  /** A sign-in for an account with no password (`sign_in_code`): the code to type on the sign-in page. */
+  signInCode: {
+    subject: (code: string) => `${code} is your code to sign in to agentes.chat`,
+    preheader: "Type it on the sign-in page. It works for 10 minutes.",
+    headline: "Your sign-in code",
+    body: (email: string): Text => ["Type this code on the sign-in page to sign in to the account ", { b: email }, "."],
+    support: (address: string): Text => [
+      "It works for 10 minutes. If it wasn't you, don't share it and write to ",
+      { mail: address },
+      ".",
+    ],
+    noSupport:
+      "It works for 10 minutes. If it wasn't you, don't share it and tell the people who run this server." as Text,
+    why: "You got this email because someone asked to sign in to your agentes.chat account with a code.",
+  },
   emailChange: {
     code: {
       subject: (code: string) => `${code} is your code to change your email`,

@@ -216,6 +216,12 @@ export type EmailTemplate =
       support: string | null;
       url: string;
     }
+  /**
+   * A code to type on the sign-in page, for an account with no password (made from an outside chat, or by a provider),
+   * to its address `email`. No button: the page is already open. `support`: whom to write to if it wasn't them, as
+   * `deletion_code`'s. Its outbox row goes like `join_code`'s.
+   */
+  | { kind: "sign_in_code"; locale: EmailLocale; code: string; email: string; support: string | null; url: string }
   /** The link that makes this address the account's own, to the new address (`verify_email`'s words are a sign-up's). */
   | { kind: "email_change_link"; locale: EmailLocale; url: string }
   /**
@@ -1006,6 +1012,20 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.headline,
         [
           { p: c.body(inertText(t.email), inertText(t.newEmail)) },
+          { code: t.code },
+          { small: t.support ? c.support(t.support) : c.noSupport },
+        ],
+        c.why,
+      );
+    }
+    case "sign_in_code": {
+      const c = w.signInCode;
+      return doc(
+        c.subject(t.code),
+        c.preheader,
+        c.headline,
+        [
+          { p: c.body(inertText(t.email)) },
           { code: t.code },
           { small: t.support ? c.support(t.support) : c.noSupport },
         ],

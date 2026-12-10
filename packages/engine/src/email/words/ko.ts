@@ -326,6 +326,20 @@ export const words: EmailWords = {
       ],
     },
   },
+  signInCode: {
+    subject: (code) => `${code}: agentes.chat 로그인 코드입니다`,
+    preheader: "로그인 페이지에 입력하세요. 10분 동안 유효합니다.",
+    headline: "로그인 코드",
+    body: (email) => ["로그인 페이지에 이 코드를 입력하면 ", { b: email }, " 계정으로 로그인됩니다."],
+    support: (address) => [
+      "10분 동안 유효합니다. 본인이 요청하지 않았다면 아무에게도 알려주지 말고 ",
+      { mail: address },
+      "(으)로 연락해 주세요.",
+    ],
+    noSupport:
+      "10분 동안 유효합니다. 본인이 요청하지 않았다면 아무에게도 알려주지 말고 이 서버 관리자에게 알려 주세요.",
+    why: "누군가 agentes.chat 계정에 로그인하기 위한 코드를 요청해서 이 메일을 보냈습니다.",
+  },
   emailChange: {
     code: {
       subject: (code) => `이메일 변경 코드: ${code}`,

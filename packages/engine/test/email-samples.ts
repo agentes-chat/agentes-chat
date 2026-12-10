@@ -318,6 +318,24 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     support: null,
     url: APP,
   },
+  /** A sign-in for an account with no password: the code to type on the sign-in page. */
+  "sign_in_code.en": {
+    kind: "sign_in_code",
+    locale: "en",
+    code: "482913",
+    email: "ana@souzabakery.com",
+    support: "help@agentes.chat",
+    url: APP,
+  },
+  /** The same, on a server with no support address. */
+  "sign_in_code.pt-BR": {
+    kind: "sign_in_code",
+    locale: "pt-BR",
+    code: "482913",
+    email: "ana@padariasouza.com.br",
+    support: null,
+    url: APP,
+  },
   /** To the new address: its link makes it the account's. */
   "email_change_link.en": { kind: "email_change_link", locale: "en", url: VERIFY },
   "email_change_link.pt-BR": { kind: "email_change_link", locale: "pt-BR", url: VERIFY },

@@ -717,6 +717,17 @@ export const ptBR = {
       noPassword: "Esta conta entra pelo app do agentes.chat.",
       noPasswordLead:
         "No computador onde este servidor roda, abra o app e escolha Adicionar uma senha em Configurações\u00a0›\u00a0Sua conta.",
+      /** An account with no password (made from an outside chat or by a provider), on a server that sends email. */
+      noPasswordEmail: "Esta conta ainda não tem senha.",
+      noPasswordEmailLead: "Te mando um código por e-mail para entrar.",
+      sendCode: "Enviar um código",
+      /** Under a provider's buttons, on a server that sends email: the code instead. */
+      codeInstead: "Prefiro receber um código por e-mail",
+      emailCode: "Digite o código que mandei para o seu e-mail.",
+      emailCodeLead: "Tem 6 dígitos e vale por 10 minutos. Não chegou em 1 minuto? Veja o spam.",
+      emailCodeLabel: "Código do e-mail",
+      resendCode: "Mandar outro código",
+      codeResent: "Mandei outro. Confira o e-mail de novo.",
       backToSignIn: "Voltar para entrar",
       /** Under the sign-in opened by "Add account": back to the account still signed in. */
       backToAccount: "Voltar para {{name}}",

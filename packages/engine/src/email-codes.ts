@@ -76,6 +76,7 @@ export const CODE_EMAILS: Readonly<Record<string, string>> = {
   deletion_code: "deletion-code",
   email_change_code: "email-code",
   surface_code: "surface-code",
+  sign_in_code: "sign-in-code",
 };
 
 /** A code's email holds the code and the address: its job's row goes once it can't be sent again. */
@@ -90,10 +91,10 @@ const DAY_MS = 86_400_000;
 
 /**
  * What a code emailed to a person's own address proves (ADR 0088 §2): deleting a workspace (`workspace:<id>`) or the
- * account, resetting a workspace (`reset:<id>`), or a new address for it. One waits per person and purpose, in Better Auth's `verifications`, so a code proves
+ * account, resetting a workspace (`reset:<id>`), a new address for it, or a sign-in with no password. One waits per person and purpose, in Better Auth's `verifications`, so a code proves
  * only its own purpose.
  */
-export type ProofPurpose = `workspace:${string}` | `reset:${string}` | "account" | "email";
+export type ProofPurpose = `workspace:${string}` | `reset:${string}` | "account" | "email" | "sign-in";
 
 /** Every purpose's rows start with `deletion-code:`, the first purpose's (`pruneDeletionCodes` clears them all). */
 const proofCodeId = (userId: string, purpose: ProofPurpose) => `deletion-code:${userId}:${purpose}`;

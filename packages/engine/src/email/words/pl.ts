@@ -378,6 +378,20 @@ export const words: EmailWords = {
       ],
     },
   },
+  signInCode: {
+    subject: (code) => `${code} to Twój kod do logowania w agentes.chat`,
+    preheader: "Wpisz go na stronie logowania. Działa przez 10 minut.",
+    headline: "Twój kod do logowania",
+    body: (email) => ["Wpisz ten kod na stronie logowania, aby zalogować się na konto ", { b: email }, "."],
+    support: (address) => [
+      "Działa przez 10 minut. Jeśli to nie Ty, nikomu go nie podawaj i napisz na ",
+      { mail: address },
+      ".",
+    ],
+    noSupport:
+      "Działa przez 10 minut. Jeśli to nie Ty, nikomu go nie podawaj i daj znać osobom, które prowadzą ten serwer.",
+    why: "Dostajesz tę wiadomość, bo ktoś poprosił o kod do logowania na Twoje konto agentes.chat.",
+  },
   emailChange: {
     code: {
       subject: (code) => `${code} to twój kod do zmiany adresu e-mail`,

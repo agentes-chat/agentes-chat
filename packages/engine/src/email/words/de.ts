@@ -354,6 +354,20 @@ export const words: EmailWords = {
       ],
     },
   },
+  signInCode: {
+    subject: (code) => `${code} ist dein Code zum Anmelden bei agentes.chat`,
+    preheader: "Gib ihn auf der Anmeldeseite ein. Er gilt 10 Minuten lang.",
+    headline: "Dein Anmeldecode",
+    body: (email) => ["Gib diesen Code auf der Anmeldeseite ein, um dich beim Konto ", { b: email }, " anzumelden."],
+    support: (address) => [
+      "Er gilt 10 Minuten lang. Wenn du das nicht warst, gib ihn niemandem und schreib an ",
+      { mail: address },
+      ".",
+    ],
+    noSupport:
+      "Er gilt 10 Minuten lang. Wenn du das nicht warst, gib ihn niemandem und sag den Leuten Bescheid, die diesen Server betreiben.",
+    why: "Du erhältst diese E-Mail, weil jemand einen Code angefordert hat, um sich bei deinem agentes.chat-Konto anzumelden.",
+  },
   emailChange: {
     code: {
       subject: (code) => `${code} ist dein Code zum Ändern deiner E-Mail-Adresse`,

@@ -140,6 +140,7 @@ describe("every email, in both languages", () => {
       surface_code: true,
       deletion_code: true,
       email_change_code: true,
+      sign_in_code: true,
       email_change_link: true,
       email_changed: true,
       github_linked: true,

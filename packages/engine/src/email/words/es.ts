@@ -346,6 +346,23 @@ export const words: EmailWords = {
       ],
     },
   },
+  signInCode: {
+    subject: (code) => `${code} es tu código para entrar en agentes.chat`,
+    preheader: "Escríbelo en la página de inicio de sesión. Vale 10 minutos.",
+    headline: "Tu código para entrar",
+    body: (email) => [
+      "Escribe este código en la página de inicio de sesión para entrar en la cuenta ",
+      { b: email },
+      ".",
+    ],
+    support: (address) => [
+      "Vale 10 minutos. Si no fuiste tú, no se lo des a nadie y escribe a ",
+      { mail: address },
+      ".",
+    ],
+    noSupport: "Vale 10 minutos. Si no fuiste tú, no se lo des a nadie y avisa a quien administra este servidor.",
+    why: "Recibes este correo porque alguien pidió un código para entrar en tu cuenta de agentes.chat.",
+  },
   emailChange: {
     code: {
       subject: (code) => `${code} es tu código para cambiar tu correo`,

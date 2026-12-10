@@ -329,6 +329,19 @@ export const words: EmailWords = {
       ],
     },
   },
+  signInCode: {
+    subject: (code) => `${code} adalah kode untuk masuk ke agentes.chat`,
+    preheader: "Ketik di halaman masuk. Berlaku 10 menit.",
+    headline: "Kode masukmu",
+    body: (email) => ["Ketik kode ini di halaman masuk untuk masuk ke akun ", { b: email }, "."],
+    support: (address) => [
+      "Berlaku 10 menit. Kalau bukan kamu, jangan berikan ke siapa pun dan kirim email ke ",
+      { mail: address },
+      ".",
+    ],
+    noSupport: "Berlaku 10 menit. Kalau bukan kamu, jangan berikan ke siapa pun dan beri tahu pengelola server ini.",
+    why: "Kamu menerima email ini karena seseorang meminta kode untuk masuk ke akun agentes.chat milikmu.",
+  },
   emailChange: {
     code: {
       subject: (code) => `${code} adalah kodemu untuk mengganti emailmu`,

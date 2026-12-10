@@ -350,6 +350,19 @@ export const words: EmailWords = {
       ],
     },
   },
+  signInCode: {
+    subject: (code) => `${code}, agentes.chat'e giriş kodun`,
+    preheader: "Giriş sayfasına yaz. 10 dakika geçerli.",
+    headline: "Giriş kodun",
+    body: (email) => ["Bu kodu giriş sayfasına yazarak ", { b: email }, " hesabına giriş yap."],
+    support: (address) => [
+      "10 dakika geçerli. Sen değilsen kimseyle paylaşma ve şu adrese yaz: ",
+      { mail: address },
+      ".",
+    ],
+    noSupport: "10 dakika geçerli. Sen değilsen kimseyle paylaşma ve bu sunucuyu yönetenlere haber ver.",
+    why: "Bu e-postayı, biri agentes.chat hesabına kodla giriş yapmak istediği için aldın.",
+  },
   emailChange: {
     code: {
       subject: (code) => `E-posta adresinizi değiştirme kodunuz: ${code}`,

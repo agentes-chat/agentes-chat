@@ -366,6 +366,20 @@ export const words: EmailWords = {
       ],
     },
   },
+  signInCode: {
+    subject: (code) => `${code} est ton code pour te connecter à agentes.chat`,
+    preheader: "Saisis-le sur la page de connexion. Il est valable 10 minutes.",
+    headline: "Ton code de connexion",
+    body: (email) => ["Saisis ce code sur la page de connexion pour te connecter au compte ", { b: email }, "."],
+    support: (address) => [
+      "Il est valable 10 minutes. Si ce n'était pas toi, ne le donne à personne et écris à ",
+      { mail: address },
+      ".",
+    ],
+    noSupport:
+      "Il est valable 10 minutes. Si ce n'était pas toi, ne le donne à personne et préviens les personnes qui gèrent ce serveur.",
+    why: "Tu reçois cet e-mail parce que quelqu'un a demandé un code pour se connecter à ton compte agentes.chat.",
+  },
   emailChange: {
     code: {
       subject: (code) => `${code} est votre code pour changer votre e-mail`,

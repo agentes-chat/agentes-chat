@@ -325,6 +325,19 @@ export const ptBR: Words = {
       ],
     },
   },
+  signInCode: {
+    subject: (code) => `${code} é seu código para entrar no agentes.chat`,
+    preheader: "Digite na página de entrada. Vale por 10 minutos.",
+    headline: "Seu código para entrar",
+    body: (email) => ["Digite este código na página de entrada para entrar na conta ", { b: email }, "."],
+    support: (address) => [
+      "Vale por 10 minutos. Se não foi você, não passe para ninguém e escreva para ",
+      { mail: address },
+      ".",
+    ],
+    noSupport: "Vale por 10 minutos. Se não foi você, não passe para ninguém e avise quem cuida deste servidor.",
+    why: "Você recebeu este e-mail porque alguém pediu um código para entrar na sua conta do agentes.chat.",
+  },
   emailChange: {
     code: {
       subject: (code) => `${code} é seu código para mudar seu e-mail`,

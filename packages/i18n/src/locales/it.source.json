@@ -1649,6 +1649,33 @@
   "auth.flow.noPasswordLead": {
     "value": "On the computer that runs this server, open the app and choose Add a password in Settings › Your account."
   },
+  "auth.flow.noPasswordEmail": {
+    "value": "This account has no password yet."
+  },
+  "auth.flow.noPasswordEmailLead": {
+    "value": "I'll email you a code to sign in."
+  },
+  "auth.flow.sendCode": {
+    "value": "Send a code"
+  },
+  "auth.flow.codeInstead": {
+    "value": "Email me a code instead"
+  },
+  "auth.flow.emailCode": {
+    "value": "Type the code I emailed you."
+  },
+  "auth.flow.emailCodeLead": {
+    "value": "It has 6 digits and works for 10 minutes. Not there in a minute? Check spam."
+  },
+  "auth.flow.emailCodeLabel": {
+    "value": "Code from the email"
+  },
+  "auth.flow.resendCode": {
+    "value": "Send another code"
+  },
+  "auth.flow.codeResent": {
+    "value": "Sent another. Check your email again."
+  },
   "auth.flow.backToSignIn": {
     "value": "Back to sign in"
   },

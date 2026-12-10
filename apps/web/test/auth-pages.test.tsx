@@ -299,6 +299,60 @@ describe("Entrar (e-mail primeiro)", () => {
     expect(calls[0]).toEqual({ method: "signInSocial", args: ["github", "/"] });
   });
 
+  test("an account with no password, where the server sends email: a code by email signs it in", async () => {
+    const { api } = authApi({ account: true, password: false, providers: [], canSignUp: false }, { reset: true });
+    const { auth, calls } = createFakeAuth();
+    await renderApp("/login", { api, auth });
+    await type("E-mail", "marina@example.com");
+    await press(/^Continuar(?! com)/);
+    expect(heading()).toBe("Esta conta ainda não tem senha.");
+    expect(lead()).toBe("Te mando um código por e-mail para entrar.");
+    expect(document.body.textContent).not.toContain("No computador onde este servidor roda");
+    await press("Enviar um código");
+    expect(calls).toEqual([{ method: "sendEmailCode", args: ["marina@example.com"] }]);
+    expect(heading()).toBe("Digite o código que mandei para o seu e-mail.");
+    const entrar = () => screen().getByRole("button", { name: /^Entrar/ });
+    expect(entrar().hasAttribute("disabled")).toBe(true);
+    await type("Código do e-mail", "12 34 56");
+    await press(/^Entrar/);
+    expect(calls.at(-1)).toEqual({
+      method: "signInEmailCode",
+      args: [{ email: "marina@example.com", code: "123456" }],
+    });
+  });
+
+  test("a wrong emailed code says so; Mandar outro código asks again", async () => {
+    const { api } = authApi({ account: true, password: false, providers: [], canSignUp: false }, { reset: true });
+    const { auth, calls } = createFakeAuth({
+      emailCode: { ok: false, status: 400, code: "reauth.code_wrong", message: "That code isn't right." },
+    });
+    await renderApp("/login", { api, auth });
+    await type("E-mail", "marina@example.com");
+    await press(/^Continuar(?! com)/);
+    await press("Enviar um código");
+    await type("Código do e-mail", "000000");
+    await press(/^Entrar/);
+    expect(screen().getByRole("alert").textContent).toBe("Código errado. Tente de novo.");
+    await press("Mandar outro código");
+    expect(calls.filter((c) => c.method === "sendEmailCode")).toHaveLength(2);
+    expect(screen().getByRole("status").textContent).toBe("Mandei outro. Confira o e-mail de novo.");
+  });
+
+  test("an account with only a provider, where the server sends email: its button, or a code by email", async () => {
+    const { api } = authApi(
+      { account: true, password: false, providers: ["github"], canSignUp: false },
+      { reset: true },
+    );
+    const { auth, calls } = createFakeAuth();
+    await renderApp("/login", { api, auth });
+    await type("E-mail", "marina@example.com");
+    await press(/^Continuar(?! com)/);
+    expect(screen().getByRole("button", { name: /Continuar com GitHub/ })).toBeTruthy();
+    await press("Prefiro receber um código por e-mail");
+    expect(calls).toEqual([{ method: "sendEmailCode", args: ["marina@example.com"] }]);
+    expect(heading()).toBe("Digite o código que mandei para o seu e-mail.");
+  });
+
   test("the way used last is marked on its button's corner: a provider's, or the e-mail's Continuar", async () => {
     rememberSignIn("github");
     try {
