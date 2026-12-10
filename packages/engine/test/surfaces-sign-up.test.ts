@@ -216,6 +216,15 @@ test("an account with no workspace gets a code, whoever may sign up, and the rig
   expect(member).toMatchObject({ orgId: made.link.orgId, role: "owner" });
 });
 
+test("an account left by a chat sign-up whose workspace failed carries the chat profile's name: its workspace is not named by it", async () => {
+  await f.db
+    .insert(users)
+    .values({ id: "half-made", name: "Nova Lima", email: "nova@example.com", emailVerified: true, locale: "pt-BR" });
+  await ask("nova@example.com");
+  const made = await type(await lastCode(), "nova@example.com");
+  expect(made).toMatchObject({ orgName: "Pessoal", account: { name: "Nova Lima" } });
+});
+
 test("an account with no workspace whose address was never proven gets nothing, and one that made a workspace meanwhile keeps the code from linking", async () => {
   await f.db.insert(users).values({ id: "unproven", name: "Uma", email: "uma@example.com" });
   expect(await ask("uma@example.com")).toMatchObject({ link: null, mailed: false });

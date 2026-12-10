@@ -555,7 +555,8 @@ export async function confirmSignUp(
     if (!userId) throw gone();
     // The app names a personal workspace after the name its person gave. A chat profile's name is none they gave
     // here, and a workspace called by it reads as anyone's of that name: the app's word for one with no name instead.
-    const given = known?.name.trim();
+    // An account an earlier chat sign-up made before its workspace failed carries that profile's name: none given.
+    const given = known && known.name.trim() !== profileName?.trim() ? known.name.trim() : undefined;
     const workspaceName =
       (given && firstName(given)) || serverText(await personLocale(db, userId), "onboarding.personal.name");
     const workspace = await signUp.createWorkspace(userId, workspaceName);
