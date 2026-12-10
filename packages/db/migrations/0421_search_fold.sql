@@ -35,6 +35,14 @@ BEGIN
   END IF;
 END $do$;--> statement-breakpoint
 -- One pass over the table to build it; rows are neither rewritten nor locked against writes.
+-- A cut-short build leaves an INVALID index that IF NOT EXISTS would keep: drop only that one (dropping an invalid index
+-- is quick). A valid one, such as one an operator built ahead of a deploy, is kept, so the server's start doesn't wait.
 -- deploy-safe: only this migration builds the index, so the drop removes what a cut-short run of it left and nothing a running version has
-DROP INDEX CONCURRENTLY IF EXISTS "search_documents_fold_idx";--> statement-breakpoint
+DO $do$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+             WHERE c.relname = 'search_documents_fold_idx' AND NOT i.indisvalid) THEN
+    DROP INDEX "search_documents_fold_idx";
+  END IF;
+END $do$;--> statement-breakpoint
 CREATE INDEX CONCURRENTLY IF NOT EXISTS "search_documents_fold_idx" ON "search_documents" USING gin (to_tsvector('simple', search_fold(coalesce(title, '') || ' ' || coalesce(body, ''))));
