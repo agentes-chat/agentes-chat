@@ -1971,6 +1971,29 @@
     "pick": "Bilgisayar seç",
     "pickHelp": "Açık bilgisayarlardan birini seçin."
   },
+  "charm": {
+    "title": "Bu Charm bağlansın mı?",
+    "lead": "Kodun Charm'ın ekranındakiyle aynı olduğunu kontrol et.",
+    "code": "Kod",
+    "model": "Model {{model}} · yazılım {{firmware}}",
+    "warning": "Yalnızca Charm şu an yanındaysa kabul et.",
+    "name": "Ad",
+    "defaultName": "{{name}} adlı kişinin Charm'ı",
+    "accept": "Kabul et",
+    "deny": "Ben değildim",
+    "confirmed": {
+      "title": "Charm bağlandı",
+      "text": "Tamam. Charm artık ajanlarınla konuşabilir."
+    },
+    "denied": {
+      "title": "Bağlanmadı",
+      "text": "Charm bağlanmadı. Senin değilse kimse erişim kazanmadı."
+    },
+    "gone": {
+      "title": "Kodun süresi doldu",
+      "text": "Bu koda zaten yanıt verildi ya da süresi doldu. Charm'dan yenisini iste."
+    }
+  },
   "devices": {
     "title": "Cihazlar",
     "empty": {

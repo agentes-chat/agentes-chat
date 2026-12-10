@@ -1971,6 +1971,29 @@
     "pick": "Computer kiezen",
     "pickHelp": "Kies een van de computers die aan staan."
   },
+  "charm": {
+    "title": "Deze Charm verbinden?",
+    "lead": "Controleer of de code dezelfde is als op het scherm van de Charm.",
+    "code": "De code",
+    "model": "Type {{model}} · firmware {{firmware}}",
+    "warning": "Accepteer alleen als de Charm nu bij je is.",
+    "name": "Naam",
+    "defaultName": "Charm van {{name}}",
+    "accept": "Accepteren",
+    "deny": "Dat was ik niet",
+    "confirmed": {
+      "title": "Charm verbonden",
+      "text": "Klaar. De Charm kan nu met je agents praten."
+    },
+    "denied": {
+      "title": "Niet verbonden",
+      "text": "De Charm is niet verbonden. Als hij niet van jou was, heeft niemand toegang gekregen."
+    },
+    "gone": {
+      "title": "Code verlopen",
+      "text": "Deze code is al beantwoord of verlopen. Vraag de Charm om een nieuwe."
+    }
+  },
   "devices": {
     "title": "Apparaten",
     "empty": {

@@ -2072,6 +2072,29 @@
     "pick": "Scegli un computer",
     "pickHelp": "Scegli uno dei computer accesi."
   },
+  "charm": {
+    "title": "Collegare questo Charm?",
+    "lead": "Controlla che il codice sia lo stesso che compare sullo schermo del Charm.",
+    "code": "Codice",
+    "model": "Modello {{model}} · firmware {{firmware}}",
+    "warning": "Accetta solo se il Charm è con te in questo momento.",
+    "name": "Nome",
+    "defaultName": "Charm di {{name}}",
+    "accept": "Accetta",
+    "deny": "Non sono stato io",
+    "confirmed": {
+      "title": "Charm collegato",
+      "text": "Fatto. Il Charm ora può parlare con i tuoi agenti."
+    },
+    "denied": {
+      "title": "Non collegato",
+      "text": "Il Charm non è stato collegato. Se non era tuo, nessuno ha ottenuto l'accesso."
+    },
+    "gone": {
+      "title": "Codice scaduto",
+      "text": "Questo codice ha già avuto risposta o è scaduto. Chiedine uno nuovo al Charm."
+    }
+  },
   "devices": {
     "title": "Dispositivi",
     "empty": {

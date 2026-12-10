@@ -2181,6 +2181,29 @@
     "pick": "Wybierz komputer",
     "pickHelp": "Wybierz jeden z włączonych komputerów."
   },
+  "charm": {
+    "title": "Połączyć tego Charma?",
+    "lead": "Sprawdź, czy kod jest taki sam jak na ekranie Charma.",
+    "code": "Kod",
+    "model": "Model {{model}} · oprogramowanie {{firmware}}",
+    "warning": "Akceptuj tylko wtedy, gdy Charm jest teraz przy tobie.",
+    "name": "Nazwa",
+    "defaultName": "Charm: {{name}}",
+    "accept": "Akceptuj",
+    "deny": "To nie ja",
+    "confirmed": {
+      "title": "Charm połączony",
+      "text": "Gotowe. Charm może teraz rozmawiać z twoimi agentami."
+    },
+    "denied": {
+      "title": "Nie połączono",
+      "text": "Charm nie został połączony. Jeśli nie był twój, nikt nie uzyskał dostępu."
+    },
+    "gone": {
+      "title": "Kod wygasł",
+      "text": "Ten kod został już obsłużony albo wygasł. Poproś Charma o nowy."
+    }
+  },
   "devices": {
     "title": "Urządzenia",
     "empty": {
