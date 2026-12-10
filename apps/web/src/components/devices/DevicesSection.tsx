@@ -1,5 +1,5 @@
 import type { ComputerDevice, DeviceJoinRequest, PhoneDevice } from "@agenteschat/client";
-import { useComputerSetup } from "@agenteschat/client";
+import { useComputerSetup, useGadgets } from "@agenteschat/client";
 import { setupView } from "@agenteschat/client/lib/computer";
 import {
   browserRows,
@@ -19,6 +19,7 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import { computerKind } from "@agenteschat/client/lib/machines";
 import { can } from "@agenteschat/client/lib/permissions";
+import { norm as fold } from "@agenteschat/client/lib/tool-review";
 import {
   Button,
   Card,
@@ -51,6 +52,7 @@ import { useToast } from "@/lib/toast";
 import { BrowserRow } from "./BrowserDevice";
 import { ConnectDialog, type ConnectStart } from "./ConnectDialog";
 import { JoinRequestDialog, RemoveDeviceDialog, RenameDeviceDialog } from "./dialogs";
+import { GadgetRows } from "./GadgetRows";
 import { DeviceAccess, DevicePortrait, ownerOf, StatusPill } from "./parts";
 import {
   useDenyRequest,
@@ -89,12 +91,22 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
   const help = useSetDevicesHelp(org.id);
   const toast = useToast();
   const list = devices.data?.devices ?? [];
-  const counts = deviceCounts(list, devices.data?.browsers?.length);
-  const filter = chosen === "browsers" && !counts.browsers ? "all" : chosen;
+  // The person's own voice gadgets sit in the same list, under their own filter.
+  const gadgetList = useGadgets(org.id);
+  const allGadgets = gadgetList.data?.gadgets ?? [];
+  const counts = { ...deviceCounts(list, devices.data?.browsers?.length), gadgets: allGadgets.length };
+  counts.all += allGadgets.length;
+  const filter =
+    (chosen === "browsers" && !counts.browsers) || (chosen === "gadgets" && !counts.gadgets) ? "all" : chosen;
   const browsers = browserRows(devices.data, filter, query);
   const rows = deviceRows(list, filter, query);
   // No device yet: the empty state and Connect alone; the search, the tabs and the settings over devices come with one.
-  const none = devices.isSuccess && list.length === 0 && counts.browsers === 0;
+  const none = devices.isSuccess && list.length === 0 && counts.browsers === 0 && counts.gadgets === 0;
+  const folded = fold(query.trim());
+  const gadgets =
+    filter === "all" || filter === "gadgets"
+      ? allGadgets.filter((g) => !folded || fold(g.name).includes(folded) || fold(g.model).includes(folded))
+      : [];
   const fix = (phone: PhoneDevice, host: ComputerDevice | null) =>
     setConnect({ step: phone.platform === "ios" ? "iphone" : "android", hostId: host?.id ?? null });
 
@@ -129,8 +141,8 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
             label={t("devices.filter.label")}
             value={filter}
             onValueChange={setFilter}
-            options={(["all", "computers", "phones", "browsers"] as const)
-              .filter((v) => v !== "browsers" || counts.browsers > 0)
+            options={(["all", "computers", "phones", "browsers", "gadgets"] as const)
+              .filter((v) => (v !== "browsers" || counts.browsers > 0) && (v !== "gadgets" || counts.gadgets > 0))
               .map((v) => ({
                 value: v,
                 label: t(`devices.filter.${v}`),
@@ -149,7 +161,7 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
       {devices.isLoading && <LoadingList count={4} trailing />}
       {devices.isError && !devices.data && <ErrorState error={devices.error} onRetry={() => void devices.refetch()} />}
       {devices.isSuccess &&
-        (rows.length > 0 || browsers.length > 0 ? (
+        (rows.length > 0 || browsers.length > 0 || gadgets.length > 0 ? (
           <List className="dv-list" role="list" aria-label={t("settings.section.devices")}>
             {rows.map((row) => (
               <DeviceRowView
@@ -163,6 +175,7 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
             {browsers.map((browser) => (
               <BrowserRow key={browser.id} browser={browser} list={devices.data} />
             ))}
+            <GadgetRows gadgets={gadgets} offer={gadgetList.data?.firmware?.version ?? null} />
           </List>
         ) : (
           <EmptyState
