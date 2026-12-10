@@ -168,9 +168,12 @@ const amongAccounts = {
   })
     .openapi("SurfaceSpeaker")
     .optional()
-    .openapi({ description: "Only when the sender is linked to several accounts: the one this is from." }),
+    .openapi({
+      description:
+        "The account this is from, with one account too: name it on the lines that confirm a link or a sign-up, so the person reads which account their chat is linked to. Left out only when the link is gone.",
+    }),
 };
-/** `account` is left out, not null, where there is one account: a service from before it reads the rest as it did. */
+/** `account` is left out, not null, when there is none. */
 const amongOf = <T extends { account: (z.infer<typeof Account> & { current: boolean }) | null }>({
   account,
   ...rest

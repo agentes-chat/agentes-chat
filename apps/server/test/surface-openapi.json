@@ -249,7 +249,7 @@
             "required": ["current"]
           }
         ],
-        "description": "Only when the sender is linked to several accounts: the one this is from."
+        "description": "The account this is from, with one account too: name it on the lines that confirm a link or a sign-up, so the person reads which account their chat is linked to. Left out only when the link is gone."
       },
       "SurfaceAccount": {
         "type": "object",
