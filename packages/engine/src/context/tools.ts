@@ -56,6 +56,7 @@ import {
   type QueryEmbedding,
   searchForUser,
   searchVisible,
+  withoutKindWords,
 } from "../search";
 import { closedRefusal } from "../standing";
 import { noAgentText } from "../team";
@@ -242,9 +243,13 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         const limit = typeof input.limit === "number" ? input.limit : 8;
         const wordsOnly = ctx.confidential === true;
         // Every word first; when nothing has them all (another inflection, a word the text doesn't use), any of them
-        // over the retrieval floor, so one different word doesn't end in "No results".
+        // over the retrieval floor, so one different word doesn't end in "No results". That retry ranks by words
+        // alone: past the floor a vector only reorders, not worth a second embedding.
+        const anyWords = withoutKindWords(str(input.query));
         const search = async (anyWord: boolean) => {
-          const words = { text: str(input.query), kinds, limit, wordsOnly };
+          const words = anyWord
+            ? { text: anyWords, kinds, limit, wordsOnly: true }
+            : { text: str(input.query), kinds, limit, wordsOnly };
           const match = anyWord ? ({ match: "any", minTextRank: MIN_TEXT_RANK } as const) : {};
           const found = await (reader
             ? searchForUser(deps, reader, ctx.orgId, { ...words, ...match, reach: channels })
@@ -266,7 +271,9 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             : [],
         ]);
         const usual =
-          allWords.length === 0 && steps.length === 0 && handedHits.length === 0 ? await search(true) : allWords;
+          allWords.length === 0 && steps.length === 0 && handedHits.length === 0 && anyWords
+            ? await search(true)
+            : allWords;
         const usualIds = new Set(usual.map((h) => h.sourceId));
         const found = [...usual, ...handedHits.filter((h) => !usualIds.has(h.sourceId))];
         if (found.length === 0 && steps.length === 0) return { content: "No results." };

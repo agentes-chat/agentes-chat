@@ -1,6 +1,13 @@
 import { afterEach, expect, test } from "bun:test";
 import { schema } from "@agenteschat/db";
-import { createContextToolSource, drainOutbox, insertMessage, type ToolContext } from "../src";
+import {
+  createContextToolSource,
+  drainOutbox,
+  insertContextItem,
+  insertMessage,
+  type ToolContext,
+  thinTrigger,
+} from "../src";
 import { type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -60,4 +67,34 @@ test("search_context: nothing has every word, so any of them over the floor; one
   expect(await search("listas enviadas conta anúncios")).toContain("pela conta de anúncios");
   // A single word in common is under the floor: still no results.
   expect(await search("conta bancária nova")).toBe("No results.");
+});
+
+test("search_context's retry by any word: a memory kind's name (in every such item's title) doesn't pass alone", async () => {
+  f = await setup();
+  await f.db.transaction((tx) =>
+    insertContextItem(tx, {
+      orgId: f.org.id,
+      kind: "decision",
+      scopeType: "channel",
+      scopeId: f.general.id,
+      subject: "office lunch",
+      title: "Office lunch",
+      content: "Lunch is on Fridays.",
+      channelIds: [f.general.id],
+      trust: "high",
+    }),
+  );
+  await drainOutbox(f.db, f.handlers);
+  expect(await search("decision pricing launch")).toBe("No results.");
+  // Words of its own still find it by any of them.
+  expect(await search("decision lunch fridays tuesday")).toContain("Lunch is on Fridays.");
+});
+
+test("a thin trigger is counted in words in scripts without spaces too", () => {
+  const person = (body: string) => thinTrigger({ body, authorType: "person" });
+  expect(person("@dev and now?")).toBe(true);
+  expect(
+    person("@dev 来週のリリース計画について、マーケティングチームと話した内容をもう一度確認してもらえますか"),
+  ).toBe(false);
+  expect(person("@dev 这个呢")).toBe(true);
 });

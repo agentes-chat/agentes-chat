@@ -20,6 +20,7 @@ import {
   createContextToolSource,
   createFakeJudge,
   createToolGateway,
+  currentPeriodSummary,
   currentThreadSummary,
   decideApproval,
   decideProposal,
@@ -39,6 +40,7 @@ import {
   listProposals,
   looksLikeSecret,
   type MemoryUpdate,
+  markThreadConfidential,
   NotFoundError,
   normalizeSubject,
   OLDER_MESSAGES_NOTE,
@@ -291,6 +293,39 @@ describe("a long conversation's older part", () => {
     expect(system).toContain("The team picked the blue launch list.");
     // Read, never written on the turn: no summary model call.
     expect(f.provider.calls.some((c) => systemText(c.request.system).includes("short summaries"))).toBe(false);
+  });
+});
+
+describe("a channel's period summary", () => {
+  const periodSummary = (fx: Fixture) =>
+    fx.db.transaction((tx) =>
+      insertContextItem(tx, {
+        orgId: fx.org.id,
+        kind: "period_summary",
+        scopeType: "channel",
+        scopeId: fx.general.id,
+        subject: `period ${fx.general.id}`,
+        title: "2026-12-01 → 2026-12-08",
+        content: "The week's plans.",
+        sourceIds: [],
+        channelIds: [fx.general.id],
+        trust: "high",
+      }),
+    );
+
+  test("stands in only while active and recent; a thread sealed in its channel archives it", async () => {
+    f = await setup();
+    const item = await periodSummary(f);
+    expect((await currentPeriodSummary(f.db, f.org.id, f.general.id))?.id).toBe(item.id);
+    // A month and more later it describes plans that may have changed: left out.
+    expect(await currentPeriodSummary(f.db, f.org.id, f.general.id, new Date(Date.now() + 31 * 86_400_000))).toBeNull();
+    const root = await post(f, "the incident");
+    await f.db.transaction((tx) =>
+      markThreadConfidential(tx, { orgId: f.org.id, channelId: f.general.id, rootId: root.id }),
+    );
+    const [row] = await f.db.select().from(schema.contextItems).where(eq(schema.contextItems.id, item.id));
+    expect(row?.status).toBe("archived");
+    expect(await currentPeriodSummary(f.db, f.org.id, f.general.id)).toBeNull();
   });
 });
 

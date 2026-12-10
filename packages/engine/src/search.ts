@@ -30,7 +30,7 @@ import { caches } from "./cache";
 import { CONFIDENTIAL_STUB, isConfidential } from "./confidential";
 import { ACCESS_WORD, HOW_TO_WORD } from "./context/items";
 import { personAgentDmKey } from "./dms";
-import { cutText } from "./format";
+import { cutText, wordCount } from "./format";
 import type { ModelGateway } from "./gateway";
 import { mediaOf } from "./media";
 import { readableBody, voiceOf } from "./message-preview";
@@ -426,6 +426,19 @@ export type QueryEmbedding = Awaited<ReturnType<ModelGateway["embed"]>>;
 // ponytail: one fixed floor calibrated on pt/en pages; make it per-workspace if a wiki needs it looser.
 export const MIN_TEXT_RANK = 0.0025;
 
+/** The words of a memory item's kind, which its document's title starts with (`decision: …`, `thread_summary: …`). */
+const KIND_TITLE_WORDS = new Set(schema.contextKindEnum.enumValues.flatMap((k) => k.split("_")));
+
+/**
+ * A query without the words of memory's kinds: searched by any word (`match: "any"`), one of them would match the
+ * title of every item of that kind.
+ */
+export const withoutKindWords = (text: string) =>
+  text
+    .split(/\s+/)
+    .filter((w) => w && !KIND_TITLE_WORDS.has(w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")))
+    .join(" ");
+
 /** A run's memory and wiki search the first this many characters of its trigger. */
 export const RUN_QUERY_CHARS = 500;
 
@@ -443,7 +456,8 @@ const fileTitles = (meta: Record<string, unknown> | null | undefined): string[] 
 
 /** A person's message whose words alone say too little to search memory by: short, or mostly its files. */
 export function thinTrigger(m: { body: string; authorType: string; meta?: Record<string, unknown> | null }) {
-  const words = m.body.replace(/@\S+/g, " ").split(/\s+/).filter(Boolean).length;
+  // Past `CAPTION_WORDS` the rest can't change the answer: a long message isn't segmented whole on every run.
+  const words = wordCount(m.body.slice(0, 1000).replace(/@\S+/g, " "));
   return (
     m.authorType === "person" && (words < THIN_QUERY_WORDS || (words < CAPTION_WORDS && fileTitles(m.meta).length > 0))
   );

@@ -3087,9 +3087,10 @@ async function executeRunInner(
         });
       else if (asks) system.push({ conversation: true, text: SUMMARY_COMING_NOTE });
       prof.part("summary");
-    } else if (context.stats.earlierCut) {
+    } else if (context.stats.earlierCut && !appRun) {
       // Older channel messages left out: the summary the nightly sweep keeps of its last days stands in. Read, never
-      // written here: a model call on every run of a long DM costs more than it saves.
+      // written here: a model call on every run of a long DM costs more than it saves. Not for an app's run: the
+      // week of every thread in its channel would go out with the reply (ADR 0252).
       const found = await currentPeriodSummary(db, run.orgId, run.channelId).catch(() => null);
       const dm = found
         ? await agentsDmReads(db, run.orgId, run.channelId, () => readerOfRun(db, run.orgId, run.id))

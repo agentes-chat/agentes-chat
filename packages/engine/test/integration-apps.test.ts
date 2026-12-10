@@ -302,6 +302,40 @@ describe("what an app posts is its own, answered, never obeyed", () => {
     expect(search.type).toBe("approval");
   });
 
+  test("its run in a long channel gets no summary of the channel's week (ADR 0252)", async () => {
+    f = await setup({ contextTools: true });
+    const { principal } = await bot();
+    for (let i = 0; i < 31; i++)
+      await insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        author: { type: "person", userId: f.owner.id },
+        body: `detail ${i}`,
+      });
+    await insertContextItem(f.db, {
+      orgId: f.org.id,
+      kind: "period_summary",
+      scopeType: "channel",
+      scopeId: f.general.id,
+      subject: `period ${f.general.id}`,
+      title: "2026-12-01 → 2026-12-08",
+      content: "Another customer asked for a refund of their order.",
+      sourceIds: [],
+      channelIds: [f.general.id],
+      trust: "high",
+    });
+    const lastPrompt = () => JSON.stringify(f.provider.calls.at(-1)?.request ?? null);
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev what came up?",
+    });
+    await drainOutbox(f.db, f.handlers);
+    expect(lastPrompt()).toContain("Another customer asked for a refund");
+    await postAsApp(traffic(), principal, { channelId: f.general.id, text: "@dev what came up?", sender: "Maria" });
+    await drainOutbox(f.db, f.handlers);
+    expect(lastPrompt()).toContain("what came up?");
+    expect(lastPrompt()).not.toContain("Another customer asked for a refund");
+  });
+
   test("it never joins a person's run in progress, only a run answering that same app", async () => {
     f = await setup();
     const { principal } = await bot();

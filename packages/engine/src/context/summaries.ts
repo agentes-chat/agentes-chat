@@ -190,8 +190,14 @@ export async function currentThreadSummary(db: Database, orgId: string, threadRo
   return row ?? null;
 }
 
-/** A channel's current period summary (`ensurePeriodSummary`), if one was written. */
-export async function currentPeriodSummary(db: Database, orgId: string, channelId: string) {
+/** How old a channel's period summary may be and still stand in for its older messages. */
+const PERIOD_SUMMARY_DAYS = 30;
+
+/**
+ * A channel's current period summary (`ensurePeriodSummary`), if one was written in the last `PERIOD_SUMMARY_DAYS`
+ * and is still active: one archived (decayed, or its channel had a thread sealed) or of a channel long quiet stays out.
+ */
+export async function currentPeriodSummary(db: Database, orgId: string, channelId: string, now = new Date()) {
   const [row] = await db
     .select()
     .from(contextItems)
@@ -200,7 +206,9 @@ export async function currentPeriodSummary(db: Database, orgId: string, channelI
         eq(contextItems.orgId, orgId),
         eq(contextItems.kind, "period_summary"),
         eq(contextItems.scopeId, channelId),
+        eq(contextItems.status, "active"),
         isNull(contextItems.supersededBy),
+        gte(contextItems.createdAt, new Date(now.getTime() - PERIOD_SUMMARY_DAYS * 86_400_000)),
       ),
     )
     .orderBy(desc(contextItems.createdAt))
@@ -326,7 +334,8 @@ export async function ensurePeriodSummary(
   rows.reverse();
   const last = rows.at(-1);
   if (!last || rows.length < (options.minMessages ?? 30)) return existing ?? null;
-  if (existing?.coversUntil && existing.coversUntil >= last.createdAt) return existing;
+  // An archived one (its channel had a thread sealed) is written again, without that thread.
+  if (existing?.status === "active" && existing.coversUntil && existing.coversUntil >= last.createdAt) return existing;
   const result = await deps.gateway.complete({
     orgId,
     kind: "summary",
