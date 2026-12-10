@@ -59,8 +59,8 @@ test("on Android the capsule is Material's text field and its buttons Material's
     '<Icon name="plus" size={ANDROID ? ANDROID_GLYPH : 22} color={inside ? colors.muted : colors.ink} />',
   );
   expect(composer).toContain("<Icon name={kind} size={ANDROID ? ANDROID_GLYPH : 20} color={colors.ink2} />");
-  // The "+": a 40dp tonal circle centered in its 48, which its slop fills.
-  expect(composer).toContain("? { width: SEND, height: SEND, borderRadius: SEND / 2, margin: INSET }");
+  // The "+": a 40dp tonal circle centered in its 48's height, which its slop fills, its edge on the row's own.
+  expect(composer).toContain("? { width: SEND, height: SEND, borderRadius: SEND / 2, marginVertical: INSET }");
   // The send button's press: Material's state layer in its glyph's color, kept in the circle.
   expect(composer).toContain("android_ripple={rippleOf(withAlpha(onFill, 0.2), { foreground: true })}");
   // The mic and a take's controls: the same 40 and 24, the take drawn on the field's surface.

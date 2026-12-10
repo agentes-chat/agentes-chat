@@ -7929,7 +7929,7 @@
       "role": {
         "name": "Rol",
         "title": "Welke rol krijgt hij?",
-        "lead": "Kies een startpunt: wij vullen de rest in."
+        "lead": "Kies een startpunt. Wij vullen de rest in."
       },
       "identity": {
         "name": "Identiteit",
@@ -12893,7 +12893,7 @@
       "closeDirty_other": "{{count}} geopende bestanden hebben wijzigingen die je niet hebt opgeslagen. Die gaan verloren bij het sluiten.",
       "failed": "De worktree kon niet worden voorbereid.",
       "retry": "Opnieuw proberen",
-      "githubAccess": "Deze workspace heeft geen toegang tot deze repository. Verbind de plek waar die staat (GitHub, GitLab of Bitbucket) in Instellingen › Connectoren, of start een sessie in een project op de computer (alleen een naam)."
+      "githubAccess": "Deze workspace heeft geen toegang tot deze repository. Verbind hem in Instellingen › Connectoren."
     },
     "leave": {
       "title": "Weggaan zonder op te slaan?",

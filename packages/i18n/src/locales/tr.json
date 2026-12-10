@@ -7849,7 +7849,7 @@
       "role": {
         "name": "Rol",
         "title": "Hangi rolü üstlenecek?",
-        "lead": "Bir başlangıç noktası seçin: gerisini biz doldururuz."
+        "lead": "Bir başlangıç noktası seçin. Gerisini biz doldururuz."
       },
       "identity": {
         "name": "Kimlik",
@@ -12751,7 +12751,7 @@
       "closeDirty_other": "Açık {{count}} dosyada kaydetmediğiniz değişiklikler var. Kapatınca kaybolur.",
       "failed": "Worktree hazırlanamadı.",
       "retry": "Tekrar dene",
-      "githubAccess": "Bu çalışma alanının bu depoya erişimi yok. Deponun bulunduğu yeri (GitHub, GitLab veya Bitbucket) Ayarlar › Bağlayıcılar’dan bağlayın ya da bilgisayardaki bir projede (yalnızca bir ad) oturum başlatın."
+      "githubAccess": "Bu çalışma alanının bu depoya erişimi yok. Ayarlar › Bağlayıcılar’dan bağlayın."
     },
     "leave": {
       "title": "Kaydetmeden çıkılsın mı?",

@@ -387,8 +387,6 @@
     "threadWith": "Hilo con {{name}}",
     "closedThreadWith": "Hilo cerrado con {{name}}",
     "missionWith": "Misión con {{name}}",
-    "startedIn": "Empezó en #{{channel}}",
-    "startedWith": "Empezó en la conversación con {{name}}",
     "replies_one": "{{count}} respuesta",
     "replies_many": "{{count}} respuestas",
     "replies_other": "{{count}} respuestas",
@@ -861,7 +859,6 @@
     "teamSectionPersonal": "Tus agentes",
     "managerQuiet": "Nada en curso",
     "state": {
-      "waitsYou": "esperándote",
       "noAi": "Sin IA conectada",
       "connect": "Conectar",
       "archived": "Archivado",
@@ -1237,10 +1234,10 @@
   "me": {
     "title": "Tú",
     "role": {
-      "owner": "propietario",
-      "member": "miembro",
-      "ownerPersonal": "tu espacio personal",
-      "memberPersonal": "un espacio personal compartido contigo"
+      "owner": "Propietario",
+      "member": "Miembro",
+      "ownerPersonal": "Tu espacio personal",
+      "memberPersonal": "Un espacio personal compartido contigo"
     },
     "appearance": "Apariencia",
     "notifications": "Notificaciones",
@@ -2556,7 +2553,6 @@
     "another": "Otra IA",
     "question": "¿Cómo va a pensar {{name}}?",
     "questionAny": "¿Cómo van a pensar los agentes?",
-    "questionLead": "Puedes cambiarlo después, en el perfil.",
     "planRow": "Mi plan de IA",
     "planRowSub": "Inicia sesión en la computadora del agente, sin clave",
     "keyRow": "Una clave",

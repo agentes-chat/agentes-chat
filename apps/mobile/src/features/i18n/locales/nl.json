@@ -376,8 +376,6 @@
     "threadWith": "Thread met {{name}}",
     "closedThreadWith": "Gesloten thread met {{name}}",
     "missionWith": "Missie met {{name}}",
-    "startedIn": "Begonnen in #{{channel}}",
-    "startedWith": "Begonnen in het gesprek met {{name}}",
     "replies_one": "{{count}} antwoord",
     "replies_other": "{{count}} antwoorden",
     "repliesWord_one": "antwoord",
@@ -836,7 +834,6 @@
     "teamSectionPersonal": "Je agents",
     "managerQuiet": "Er loopt niets",
     "state": {
-      "waitsYou": "wacht op jou",
       "noAi": "Geen AI gekoppeld",
       "connect": "Koppelen",
       "archived": "Gearchiveerd",
@@ -1158,10 +1155,10 @@
   "me": {
     "title": "Jij",
     "role": {
-      "owner": "eigenaar",
-      "member": "lid",
-      "ownerPersonal": "je persoonlijke werkruimte",
-      "memberPersonal": "een persoonlijke werkruimte die met je is gedeeld"
+      "owner": "Eigenaar",
+      "member": "Lid",
+      "ownerPersonal": "Je persoonlijke werkruimte",
+      "memberPersonal": "Een persoonlijke werkruimte die met je is gedeeld"
     },
     "appearance": "Weergave",
     "notifications": "Meldingen",
@@ -2449,7 +2446,6 @@
     "another": "Een andere AI",
     "question": "Hoe gaat {{name}} denken?",
     "questionAny": "Hoe gaan de agents denken?",
-    "questionLead": "Je kunt het later wijzigen, op het profiel.",
     "planRow": "Mijn AI-abonnement",
     "planRowSub": "Logt in op de computer van de agent, zonder sleutel",
     "keyRow": "Een sleutel",

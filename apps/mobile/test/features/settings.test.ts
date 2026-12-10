@@ -22,6 +22,7 @@ import {
   GROUP_LABEL,
   grantCommand,
   isGithubSkillLink,
+  loneGroup,
   MODE_LINE_ICON,
   machineFacts,
   missingIdeas,
@@ -311,6 +312,16 @@ describe("the workspace's page: one short value per row", () => {
         computers: { count: 0, online: 0 },
       }),
     ).toEqual({ members: "1", access: "0" });
+  });
+
+  test("a group whose one row says its name keeps the header's room, never the header saying it twice", () => {
+    expect(loneGroup("AI and usage", ["AI and usage"], false)).toBe(true);
+    // Two rows, another name, rows of the screen's own after it, or no header at all: as it is.
+    expect(loneGroup("People", ["Members", "Roles"], false)).toBe(false);
+    expect(loneGroup("Connectors", ["Connectors", "Skills"], false)).toBe(false);
+    expect(loneGroup("People", ["Members"], false)).toBe(false);
+    expect(loneGroup("People", ["People"], true)).toBe(false);
+    expect(loneGroup(null, ["Vault"], false)).toBe(false);
   });
 });
 
