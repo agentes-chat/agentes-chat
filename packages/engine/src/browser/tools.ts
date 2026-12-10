@@ -1736,7 +1736,7 @@ export function createBrowserToolSource(
     ),
     step(
       "browser_click",
-      `${BROWSER_TOOL_INFO.browser_click.description} A banner or dialog in the way (cookies, a pop-up) is closed first when it clearly can be, without agreeing to anything. ${changes}`,
+      `${BROWSER_TOOL_INFO.browser_click.description} A banner or dialog in the way (cookies, a pop-up) is closed first when it clearly can be (a cookie banner: "Reject all" or "Only necessary" when offered, else accept). ${changes}`,
       targetSchema(),
       (input) => ({ do: "click", target: str(input.target) }),
     ),
