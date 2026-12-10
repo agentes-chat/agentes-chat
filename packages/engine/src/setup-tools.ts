@@ -931,6 +931,19 @@ export function createSetupToolSource(deps: {
           const { approvals, ...wanted } = (input.settings ?? {}) as SettingsChangeInput;
           const settings = Object.keys(wanted).length > 0 ? await wantedLines(ctx, wanted) : [];
           if (typeof settings === "string") return { content: settings, isError: true };
+          const plan = (settings.find((l) => l.field === "ai_account")?.to as { accountId?: string } | undefined)
+            ?.accountId;
+          if (plan) {
+            const [account] = await ctx.db
+              .select({ createdBy: machineAccounts.createdBy })
+              .from(machineAccounts)
+              .where(and(eq(machineAccounts.orgId, ctx.orgId), eq(machineAccounts.id, plan)));
+            if (account?.createdBy !== forUserId)
+              return {
+                content: "Only its owner gives an agent their AI account: propose it without ai_account.",
+                isError: true,
+              };
+          }
           const draft = {
             ...(await checkAgentDraft({ db: ctx.db, context: deps.context }, place, input)),
             ...(settings.length > 0 ? { settings } : {}),

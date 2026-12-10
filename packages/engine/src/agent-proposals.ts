@@ -883,24 +883,28 @@ export async function createAgentFromProposal(
   userId: string,
   orgId: string,
   messageId: string,
-  create: () => Promise<Agent>,
+  create: (audience: AudienceInput | undefined) => Promise<Agent>,
 ): Promise<Agent> {
   const found = await claim(deps, userId, orgId, messageId, "creating");
+  const { draft } = found.card.params;
   let agent: Agent;
   try {
-    agent = await create();
+    // Who talks to it is the card's, whatever the app sent (an older one sends everyone): it is never open to more.
+    agent = await create(draftAudience(draft));
   } catch (error) {
     await setCard(deps.db, found.message, found.before, "creating");
     throw error;
   }
-  // The review has no place for the draft's other settings: they come as in one click. Who talks to it was sent with
-  // the agent (`audience`), so this finds it already set.
-  const settings = await giveSettings(deps, userId, orgId, agent.id, found.card.params.draft);
+  // The review sets its AI and owner itself: the draft's other settings come as in one click.
+  const settings = await giveSettings(deps, userId, orgId, agent.id, {
+    ...draft,
+    settings: draft.settings?.filter((l) => !REVIEW_FIELDS.has(l.field)),
+  });
   const card: AgentProposalCard = { ...found.card, state: "created", agentId: agent.id };
   await setCard(deps.db, found.message, card, "creating");
   const got = [
     settings.got.length ? `It got ${settings.got.join(", ")}.` : "",
-    settings.waits.length ? `Not given yet: ${settings.waits.map((w) => `${w} (an admin)`).join(", ")}.` : "",
+    settings.waits.length ? `Not given yet: ${settings.waits.join(", ")}.` : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -938,7 +942,7 @@ export async function createProposedAgent(
   const found = await claim(deps, userId, orgId, messageId, "creating");
   const { draft } = found.card.params;
   const { delegated } = options;
-  const audience = draft.settings?.find((l) => l.field === "audience")?.to as AudienceInput | undefined;
+  const audience = draftAudience(draft);
   // How much it asks is for who manages agents: anyone else's click leaves it for one (`giveLines` says so).
   const approvals = draft.approvals && can(found.membership, "manage_agents") ? draft.approvals : null;
   let agent: Agent;
@@ -1118,6 +1122,19 @@ export async function giveApps(
   return { given, opened: opened.map((c) => c.label) };
 }
 
+/** The fields the review form sets itself (its AI, its owner, who talks to it). */
+const REVIEW_FIELDS: ReadonlySet<string> = new Set([
+  "model",
+  "effort",
+  "ai_account",
+  "owner",
+  "owner_role",
+  "audience",
+]);
+
+const draftAudience = (draft: AgentDraft) =>
+  draft.settings?.find((l) => l.field === "audience")?.to as AudienceInput | undefined;
+
 /** Who answers for it goes last: once the agent is someone else's, the clicker may no longer change the rest. */
 const OWNER_FIELDS: ReadonlySet<string> = new Set(["owner", "owner_role"]);
 
@@ -1153,8 +1170,15 @@ async function giveSettings(
   const words = (l: WantedLine) =>
     `${l.field === "audience" ? "who may talk to it" : l.field.replace("_", " ")}: ${l.label?.to ?? (typeof l.to === "object" ? JSON.stringify(l.to) : String(l.to))}`;
   const told = (got: boolean) => [
-    ...lines.filter((l) => given.includes(settingKey(l)) === got).map(words),
-    ...(draft.approvals && given.includes("approvals") === got ? [`approvals: ${draft.approvals}`] : []),
+    // A plan is given by its owner alone (`setAgentBrain`); every other line by an admin.
+    ...lines
+      .filter((l) => given.includes(settingKey(l)) === got)
+      .map((l) =>
+        got ? words(l) : `${words(l)} (${l.field === "ai_account" ? "only its owner gives it" : "an admin"})`,
+      ),
+    ...(draft.approvals && given.includes("approvals") === got
+      ? [`approvals: ${draft.approvals}${got ? "" : " (an admin)"}`]
+      : []),
   ];
   return { given, got: told(true), waits: told(false) };
 }
@@ -1285,7 +1309,7 @@ async function giveLines(
           ? `the mailbox ${m.address} (only ${owner} gives it, once it answers ${owner}: it thinks with its owner's plan, so its owner lets ${owner} talk to it first)`
           : `the mailbox ${m.address} (only ${owner} gives it)`;
       }),
-    ...settings.waits.map((w) => `${w} (an admin)`),
+    ...settings.waits,
   ];
   const said = [
     got.length > 0 ? `It ${got.join(", ")}.` : "",

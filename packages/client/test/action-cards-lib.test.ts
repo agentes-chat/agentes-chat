@@ -226,6 +226,20 @@ test("a proposed agent's settings show on its card: who talks to it as the creat
     ["setting:audience:", true, null],
     ["approvals:approvals", false, { who: "admin" }],
   ]);
+  // An AI account is given by the person it was proposed for (their own plan), not by any admin.
+  const plan = { field: "ai_account" as const, to: { brain: "claude_code", accountId: "m-1" } };
+  const mine = card({
+    forUserId: "u-ana",
+    params: { draft: { ...draft, settings: [plan] }, why: "x" },
+    state: "created",
+    agentId: "a-ada",
+    applied: { channelIds: [], connectionIds: [], mailAccountIds: [], settings: [] },
+  });
+  expect(at(proposalLines(mine, { userId: "u-bia", admin: true })).slice(-2)[0]).toEqual([
+    "setting:ai_account:",
+    false,
+    { who: "person", userId: "u-ana" },
+  ]);
 });
 
 test("a stretch's pause card (ADR 0089): read safely, said with the agents' names, Continuar for the right people", () => {

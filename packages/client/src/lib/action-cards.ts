@@ -566,8 +566,19 @@ export function proposalLines(card: AgentProposalCard, viewer: { userId: string;
       ),
     ),
     ...(draft.routine ? [routineLine(card, draft.routine, status, viewer.admin)] : []),
-    // Its creator sets these (who talks to it, its skills…); a line refused when it was made waits for an admin.
-    ...(draft.settings ?? []).map((l) => line("setting", settingKey(l), settings, admin, true)),
+    // Its creator sets these (who talks to it, its skills…); a line refused when it was made waits for an admin, but
+    // an AI account for its owner alone: the person it was proposed for (`propose_agent` takes no one else's).
+    ...(draft.settings ?? []).map((l) =>
+      l.field === "ai_account" && card.forUserId
+        ? line(
+            "setting",
+            settingKey(l),
+            settings,
+            { who: "person", userId: card.forUserId },
+            card.forUserId === viewer.userId,
+          )
+        : line("setting", settingKey(l), settings, admin, true),
+    ),
     ...(draft.approvals ? [line("approvals", "approvals", settings, admin, viewer.admin)] : []),
   ];
 }

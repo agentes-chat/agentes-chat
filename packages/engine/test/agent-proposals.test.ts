@@ -3,6 +3,7 @@ import { channelTopic, createPostgresPubSub, type RealtimeEvent } from "@agentes
 import { and, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import {
   type AgentProposalCard,
+  type AudienceInput,
   addChannelMember,
   agentProposalOf,
   askAgentProposal,
@@ -122,8 +123,16 @@ async function proposed(fx: Fixture) {
   return (out.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
 }
 const deps = (fx: Fixture) => ({ db: fx.db, pubsub: fx.pubsub });
-const createAs = (fx: Fixture, userId: string, input: { name: string; handle: string }) => () =>
-  createAgent(fx.db, userId, fx.org.id, { ...input, role: "Designer", instructions: "Desenha." }, NEW_AGENT_DEFAULTS);
+const createAs =
+  (fx: Fixture, userId: string, input: { name: string; handle: string }, sent?: { model: string }) =>
+  (audience?: AudienceInput) =>
+    createAgent(
+      fx.db,
+      userId,
+      fx.org.id,
+      { ...input, role: "Designer", instructions: "Desenha.", ...sent, ...(audience ? { audience } : {}) },
+      NEW_AGENT_DEFAULTS,
+    );
 
 describe("propose_agent", () => {
   test("a card where the run replies, with the draft as the create-agent screen takes it; it creates nothing", async () => {
@@ -1129,6 +1138,29 @@ describe("every setting at once: an agent is made as asked, never changed right 
     expect((await cardOf(f, id)).applied?.settings).toEqual(["audience:", "approvals"]);
   });
 
+  test("someone else's AI account is refused before any card: only its owner gives it", async () => {
+    f = await setup();
+    const rui = await addMember(f.db, f.org.id, "member", "Rui Matos");
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id);
+    const plan = (by: string, label: string) =>
+      f.db.insert(schema.machineAccounts).values({
+        id: crypto.randomUUID(),
+        orgId: f.org.id,
+        machineId,
+        kind: "claude_code",
+        label,
+        status: "active",
+        createdBy: by,
+      });
+    await plan(rui.id, "Plano do Rui");
+    await plan(f.owner.id, "Meu plano");
+    const ctx = await runFor(f, f.owner.id, "cria um agente que pensa no plano do Rui");
+    const out = await propose(f, ctx, { ...ADA, settings: { ai_account: "Plano do Rui" } });
+    expect(out).toMatchObject({ isError: true, content: expect.stringContaining("Only its owner") });
+    expect(await proposals(f)).toHaveLength(0);
+    expect((await propose(f, ctx, { ...ADA, settings: { ai_account: "Meu plano" } })).isError).toBeUndefined();
+  });
+
   test("a name nobody has is refused before any card, with the reason", async () => {
     f = await setup();
     const ctx = await runFor(f, f.owner.id, "cria um agente só pra mim e pro Zé");
@@ -1159,14 +1191,26 @@ describe("every setting at once: an agent is made as asked, never changed right 
     expect(notice?.text).toContain("Not given yet: approvals: never (an admin)");
   });
 
-  test("created from the review, its settings come with it too", async () => {
+  test("created from the review: born with the card's audience whatever the app sent, its AI as the review picked", async () => {
     f = await setup();
     const rui = await addMember(f.db, f.org.id, "member", "Rui Matos");
     const ctx = await runFor(f, f.owner.id, "cria um agente que só eu e o Rui podemos falar");
-    const out = await propose(f, ctx, { ...ADA, settings: { who_talks: { people: ["ana", "Rui Matos"] } } });
+    const out = await propose(f, ctx, {
+      ...ADA,
+      settings: { who_talks: { people: ["ana", "Rui Matos"] }, model: "claude-opus-5-5", learns_skills: true },
+    });
+    expect(out.isError).toBeUndefined();
     const id = (out.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
-    // An app that sent no audience with it: the draft's is put on all the same.
-    const agent = await createAgentFromProposal(deps(f), f.owner.id, f.org.id, id, createAs(f, f.owner.id, ADA));
-    expect(agent).toMatchObject({ audienceMode: "people", audienceUserIds: [f.owner.id, rui.id] });
+    const committed = await watchCommits(f);
+    const picked = "claude-haiku-5-5";
+    const agent = await createAgentFromProposal(
+      deps(f),
+      f.owner.id,
+      f.org.id,
+      id,
+      createAs(f, f.owner.id, ADA, { model: picked }),
+    );
+    expect(await committed()).toEqual([{ mode: "people", user_ids: [f.owner.id, rui.id] }]);
+    expect(agent).toMatchObject({ audienceMode: "people", model: picked, learnsSkills: true });
   });
 });
