@@ -222,3 +222,30 @@ back.
 
 Left out: the apps show a hand-off thread as any thread of the agents' DM (ADR 0034 addendum of 2026-10-30) with its
 title; nothing of the web or the phone changes.
+
+## Addendum (2026-12-09, labels): one task keeps one number down the chain of agents
+
+An orchestrator hands issue 10 to the agent that writes specs in a thread of its own, and that agent hands the
+implementation to the one that writes code in another. Nothing said the two threads were the same task: each showed its
+title, if any, and the task manager named the work after the first line of its note. Following a task across agents
+meant reading every thread.
+
+- **A label per chain.** A hand-off thread opened from a conversation that is no hand-off thread takes the workspace's
+  next number (#1, #2…, `hand_off_label_counters`, taken in the transaction that opens it). One opened by a run at work
+  in a labelled hand-off thread takes that thread's label, and its title when given none (`handOffLabelFor` in
+  `hand-off-threads.ts`). It comes from the run's own thread, never from what the agent wrote: an agent cannot join or
+  start a chain by naming one. Kept on the thread's row (`threads.hand_off_label`) and on its root
+  (`meta.handOffThread.label`). Threads opened before it have none and show their title alone.
+- **Who closed it and why.** `close_thread` keeps the agent and its reason (`threads.closed_by_agent_id`,
+  `close_reason`); a person's close or reopen, a reply that reopens it and a turn's own close clear them.
+- **Where it shows.** The agent reads `#N` in the result of `tell_agent`/`ask_agent` and in "# Your threads with other
+  agents". A work handed into such a thread is named after it, with the label ("#1 login by SSO", `handOverWork`), and
+  its view carries the thread (`WorkView.handOff`). The task manager names a run at work in one by its label and title
+  and carries it (`handOff`): searching "#1" finds the chain. The questions a conversation asked carry the thread
+  (`RunConsultation.thread`: label, title, state, who closed it and why), so the apps' "Theo ⇄ Spec" lines say its name
+  and state, and the exchange says who closed it and why. "See the whole conversation" comes by thread (`groups`), each
+  part under its name, what was said outside threads apart.
+- Closing a thread tells the conversations its hand-offs came from (`agent.consultation`), so their lines turn closed
+  even for hand-offs that came back long before.
+
+This replaces the "Left out" of the addendum above: the web and the phone now show hand-off threads by name.
