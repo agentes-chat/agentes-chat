@@ -44,6 +44,8 @@ const SECTION_COMPONENTS = new Set([
   "FlowFooter",
   "JoinRequestForm",
   "Joined",
+  "CharmConfirm",
+  "CharmFlow",
 ]);
 
 // biome-ignore lint/suspicious/noExplicitAny: Babel's AST, walked by node type

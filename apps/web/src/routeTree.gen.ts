@@ -14,6 +14,8 @@ import { Route as AutorizarRouteImport } from './routes/autorizar'
 import { Route as BaixarRouteImport } from './routes/baixar'
 import { Route as ConectandoRouteImport } from './routes/conectando'
 import { Route as ConectarRouteImport } from './routes/conectar'
+import { Route as ConectarCharmRouteImport } from './routes/conectar-charm'
+import { Route as ConectarGadgetRouteImport } from './routes/conectar-gadget'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as EmailUndoRouteImport } from './routes/email-undo'
 import { Route as LoginRouteImport } from './routes/login'
@@ -104,6 +106,16 @@ const ConectandoRoute = ConectandoRouteImport.update({
 const ConectarRoute = ConectarRouteImport.update({
   id: '/conectar',
   path: '/conectar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConectarCharmRoute = ConectarCharmRouteImport.update({
+  id: '/conectar-charm',
+  path: '/conectar-charm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConectarGadgetRoute = ConectarGadgetRouteImport.update({
+  id: '/conectar-gadget',
+  path: '/conectar-gadget',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DownloadRoute = DownloadRouteImport.update({
@@ -452,6 +464,8 @@ export interface FileRoutesByFullPath {
   '/baixar': typeof BaixarRoute
   '/conectando': typeof ConectandoRoute
   '/conectar': typeof ConectarRoute
+  '/conectar-charm': typeof ConectarCharmRoute
+  '/conectar-gadget': typeof ConectarGadgetRoute
   '/download': typeof DownloadRoute
   '/email-undo': typeof EmailUndoRoute
   '/login': typeof LoginRoute
@@ -525,6 +539,8 @@ export interface FileRoutesByTo {
   '/baixar': typeof BaixarRoute
   '/conectando': typeof ConectandoRoute
   '/conectar': typeof ConectarRoute
+  '/conectar-charm': typeof ConectarCharmRoute
+  '/conectar-gadget': typeof ConectarGadgetRoute
   '/download': typeof DownloadRoute
   '/email-undo': typeof EmailUndoRoute
   '/login': typeof LoginRoute
@@ -598,6 +614,8 @@ export interface FileRoutesById {
   '/baixar': typeof BaixarRoute
   '/conectando': typeof ConectandoRoute
   '/conectar': typeof ConectarRoute
+  '/conectar-charm': typeof ConectarCharmRoute
+  '/conectar-gadget': typeof ConectarGadgetRoute
   '/download': typeof DownloadRoute
   '/email-undo': typeof EmailUndoRoute
   '/login': typeof LoginRoute
@@ -673,6 +691,8 @@ export interface FileRouteTypes {
     | '/baixar'
     | '/conectando'
     | '/conectar'
+    | '/conectar-charm'
+    | '/conectar-gadget'
     | '/download'
     | '/email-undo'
     | '/login'
@@ -746,6 +766,8 @@ export interface FileRouteTypes {
     | '/baixar'
     | '/conectando'
     | '/conectar'
+    | '/conectar-charm'
+    | '/conectar-gadget'
     | '/download'
     | '/email-undo'
     | '/login'
@@ -818,6 +840,8 @@ export interface FileRouteTypes {
     | '/baixar'
     | '/conectando'
     | '/conectar'
+    | '/conectar-charm'
+    | '/conectar-gadget'
     | '/download'
     | '/email-undo'
     | '/login'
@@ -892,6 +916,8 @@ export interface RootRouteChildren {
   BaixarRoute: typeof BaixarRoute
   ConectandoRoute: typeof ConectandoRoute
   ConectarRoute: typeof ConectarRoute
+  ConectarCharmRoute: typeof ConectarCharmRoute
+  ConectarGadgetRoute: typeof ConectarGadgetRoute
   DownloadRoute: typeof DownloadRoute
   EmailUndoRoute: typeof EmailUndoRoute
   LoginRoute: typeof LoginRoute
@@ -952,6 +978,20 @@ declare module '@tanstack/react-router' {
       path: '/conectar'
       fullPath: '/conectar'
       preLoaderRoute: typeof ConectarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conectar-charm': {
+      id: '/conectar-charm'
+      path: '/conectar-charm'
+      fullPath: '/conectar-charm'
+      preLoaderRoute: typeof ConectarCharmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conectar-gadget': {
+      id: '/conectar-gadget'
+      path: '/conectar-gadget'
+      fullPath: '/conectar-gadget'
+      preLoaderRoute: typeof ConectarGadgetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/download': {
@@ -1525,6 +1565,8 @@ const rootRouteChildren: RootRouteChildren = {
   BaixarRoute: BaixarRoute,
   ConectandoRoute: ConectandoRoute,
   ConectarRoute: ConectarRoute,
+  ConectarCharmRoute: ConectarCharmRoute,
+  ConectarGadgetRoute: ConectarGadgetRoute,
   DownloadRoute: DownloadRoute,
   EmailUndoRoute: EmailUndoRoute,
   LoginRoute: LoginRoute,
