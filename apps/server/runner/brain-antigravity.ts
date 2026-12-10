@@ -6,7 +6,7 @@ import { createInterface } from "node:readline";
 import type { CommandProfile } from "@agenteschat/adapters/command-policy";
 import type { AgentScope, BrainEffort } from "@agenteschat/adapters/machine-protocol";
 import { isAccountId } from "@agenteschat/adapters/machine-protocol";
-import { ANTIGRAVITY_LEVEL } from "@agenteschat/providers/plans";
+import { antigravityTakesEffort } from "@agenteschat/providers/plans";
 import {
   ACCOUNT_MISSING_MESSAGE,
   ACCOUNT_SIGNED_OUT,
@@ -108,11 +108,11 @@ export function isOurAgyToolCall(name: unknown, info?: Record<string, unknown> |
 }
 
 /**
- * `--effort`: low, medium or high (`xhigh` and `max` as high: not every model has the extra level); a slug that names
- * its level (`…-high`, `…-xhigh`) takes none.
+ * `--effort`: low, medium or high (`xhigh` and `max` as high: not every model has the extra level); a model that takes
+ * none (`antigravityTakesEffort`) gets none, whatever an older server sent.
  */
 const agyEffort = (effort?: BrainEffort, model?: string) =>
-  model && ANTIGRAVITY_LEVEL.test(model) ? undefined : effort === "xhigh" || effort === "max" ? "high" : effort;
+  !antigravityTakesEffort(model) ? undefined : effort === "xhigh" || effort === "max" ? "high" : effort;
 
 /** The `agy` arguments for one turn. */
 export function antigravityTurnArgs(input: {

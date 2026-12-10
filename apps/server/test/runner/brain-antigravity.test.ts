@@ -86,6 +86,11 @@ test("command line: headless stream-json in the sandbox; work takes edits, plan 
   expect(extra).not.toContain("--effort");
   expect(work.join(" ")).toContain(`--conversation ${FIRST}`);
   expect(antigravityTurnArgs({ prompt: "oi", effort: "xhigh" }).join(" ")).toContain("--effort high");
+  // A Neon model takes no `--effort` at all: the CLI refuses the turn with one.
+  const neon = antigravityTurnArgs({ prompt: "oi", model: "gemini-pro-orchestrator-neon", effort: "low" });
+  expect(neon.join(" ")).toContain("--model gemini-pro-orchestrator-neon");
+  expect(neon).not.toContain("--effort");
+  expect(antigravityTurnArgs({ prompt: "oi", model: "gemini-pro", effort: "low" }).join(" ")).toContain("--effort low");
   const plan = antigravityTurnArgs({ prompt: "oi", profile: "plan" }).join(" ");
   expect(plan).not.toContain("--mode");
   expect(plan).not.toContain("--dangerously-skip-permissions");
