@@ -524,10 +524,10 @@ skipped and said ("1 more no longer have their list"); one whose list GitHub doe
 ## Phone pictures
 
 The phone app's screens are pictured on an Android emulator by `.github/workflows/phone.yml`, a suite of its own: its
-own manifest (`phone-picture-manifest`), sealed pictures (`phone-pictures-sealed`), status (`Phone pictures`) and
+own manifest (`phone-picture-manifest`), sealed pictures (`phone-pictures-sealed-<part>`), status (`Phone pictures`) and
 comment. The same `Pictures:` line opts a pull request in to both, also when it is added to the description after the
-push (both workflows run again on such an edit); phone stories are titled `Phone/<Area>/<Screen>`. The job's check is
-named `Phone pictures (Android)`, so that it is never taken for the status. Unlike `Pictures`, the status `Phone
+push (both workflows run again on such an edit); phone stories are titled `Phone/<Area>/<Screen>`. The job that joins
+the parts is named `Phone pictures (Android)`, so that it is never taken for the status. Unlike `Pictures`, the status `Phone
 pictures` and its comment are still written by the pull request's own run, from the code it carries; moving them to
 main's code, as `catalog-report.yml` does for the web, is still to do.
 
@@ -536,7 +536,11 @@ api, auth and socket modules for the made-up workspace in `apps/mobile/pictures`
 the app, signed in as Walter of Acme, in English, with a fixed clock). The native app is built only when its fingerprint
 or its images change (about 25 minutes) and is otherwise taken from the cache; the bundle goes into it.
 `scripts/catalog/phone.ts` then opens each shot as a link, waits for the app's `[pictures] settled` line and takes two
-screencaps a second apart, at 390 x 844 points, 2x, in light and then dark, on a pinned emulator build. A picture that
+screencaps a second apart, at 390 x 844 points, 2x, in light and then dark, on a pinned emulator build. The list is
+pictured in parts side by side (`Phone pictures (Android, part <n>)`, `--shard <k>/<n>`, each part about as long: one
+device takes about 15 shots a minute in both looks); each part seals its own pictures, and the job `Phone pictures
+(Android)` joins their manifests (`--join`) before comparing them with main's. Add a part to the matrix in
+`phone.yml` when one passes about 15 minutes of shots (each part's notes say how long it took). A picture that
 differs from main's is taken a second time from a cold start and counts as changed only when the second take repeats it
 (else it is unstable), as the web's second take does; past 16 such pictures a change sweeps and none is taken again.
 After three cold starts in a row that never settle, the app is taken not to start and the rest is recorded as not
@@ -546,9 +550,12 @@ read) and that the flag is refused in a store build and in any EAS build is chec
 "Test (new event dialog, phone, desktop)" job, whose result is required.
 
 - Add a screen or a state: a row in `apps/mobile/pictures/screens.ts` (its area, screen, state, the route file, the path
-  with ids from the made-up workspace, and its world). What the seed lacks goes in a world in
-  `apps/mobile/pictures/worlds.ts` (`state` changes the seed, `prepare` wraps the fake's parts, `live` pushes realtime
-  frames). Never change a screen to reach a state.
+  with ids from the made-up workspace, and its world); phone.test.ts checks that the path opens its route file. What the
+  seed lacks goes in a world in `apps/mobile/pictures/worlds.ts` (`state` changes the seed, `prepare` wraps the fake's
+  parts, `live` pushes realtime frames, `made` adds through the fake's api and fixes readable ids for what the fake
+  names as it seeds, `forms` opens the forms that push a picker, in `forms.ts`). Never change a screen to reach a
+  state. Every route of the app has a shot unless it is one that only sends on to another screen, or `screens.ts` says
+  why not.
 - A broken shot: the summary names it with the reason (`stuck: path /…`, `2 errors: …`, `did not settle`, `the app
   closed`), its picture is sealed with the others, and `log.txt` in the manifest artifact holds the app's `[pictures]`
   lines with the device's last log lines after each broken shot. `api-missing <path>` there is a call the made-up
@@ -567,6 +574,8 @@ manifest to the review site under `suite: "phone"`, with main's token from the `
 refuses or is down leaves a warning and fails nothing. Pull requests' phone runs are not sent to the site yet.
 
 ```
-gh run download <run id> -R agentes-chat/agentes-chat -n phone-pictures-sealed
-bun scripts/catalog/seal.ts open --in pictures.sealed --out pictures --key <private key>
+gh run download <run id> -R agentes-chat/agentes-chat -p 'phone-pictures-sealed-*'
+for part in phone-pictures-sealed-*; do
+  bun scripts/catalog/seal.ts open --in "$part/pictures.sealed" --out pictures --key <private key>
+done
 ```

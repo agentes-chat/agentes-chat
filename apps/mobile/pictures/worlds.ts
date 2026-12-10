@@ -1,11 +1,25 @@
-import type { ApiClient, Approval, CodeSession, DriveFolder } from "@agenteschat/client";
+import {
+  type ApiClient,
+  ApiError,
+  type Approval,
+  type CodeSession,
+  type DriveFolder,
+  type MachineAccount,
+  type VaultItem,
+  type VaultItemDetail,
+  type VaultOverview,
+} from "@agenteschat/client";
+import { type ExampleWords, exampleWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
 import { lodiViews, VIEW_TASK_TITLE, viewTask } from "../../web/stories/chat/view-chips";
+import { codeSession, codeTerminals } from "../../web/test/code-session-fixture";
 import {
   ADA_ID,
   ATLAS_ID,
   ENG_ID,
   type FakeState,
+  fakeDashboardsOf,
+  fakeMachinesOf,
   GENERAL_ID,
   LODI_ID,
   meWithRole,
@@ -31,7 +45,27 @@ export type World = {
   prepare?: (api: ApiClient) => void;
   /** Frames pushed on the first socket once it is open (an agent at work: `agent.run`). */
   live?: (socket: FakeSocket) => void;
+  /**
+   * What the world adds through the fake's own api before any screen reads it, and fixed ids for what the fake names
+   * as it seeds (`mockId`: a name that changes with the order screens first read things): each key stands for the id
+   * it maps to, in what screens send and in what they are answered (`swapped`). Every call waits for it.
+   */
+  made?: (api: ApiClient) => Promise<Record<string, string | undefined>>;
+  /** The forms that open a pushed picker are open (`forms.ts`): each picker's link shows its form's list. */
+  forms?: true;
 };
+
+const plain = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
+
+/** `value` with every string (and object key) `to` names exchanged for its value, in a copy: the fake's own stays. */
+export function swapped<T>(value: T, to: ReadonlyMap<string, string>): T {
+  if (to.size === 0) return value;
+  if (typeof value === "string") return (to.get(value) ?? value) as T;
+  if (Array.isArray(value)) return value.map((item) => swapped(item, to)) as T;
+  if (!plain(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [to.get(k) ?? k, swapped(v, to)])) as T;
+}
 
 export const DESIGN_ID = "00000000-0000-4000-8000-0000000000c3";
 export const DM_ADA_ID = `dm-${ADA_ID}`;
@@ -51,6 +85,7 @@ export const OFFER_THREADS = {
   channel: "t-channel",
 } as const;
 
+const DAY = 24 * 3_600_000;
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
 
 function team(state: FakeState) {
@@ -227,8 +262,553 @@ const views = (title: string): World => ({
   },
 });
 
+/** Ids the work world fixes (`World.made`) for what the fake names as it seeds, by what each one is. */
+export const FIXED = {
+  skill: "skill-review",
+  skillChange: "skill-review-change",
+  routine: "routine-weekly",
+  event: "event-standup",
+  mission: "mission-app",
+  wikiPage: "wiki-onboarding",
+  file: "file-first",
+} as const;
+/** The work world's own: a group of agents, a board and its widget, a computer, an audit line, a join request. */
+export const SECTOR_ID = "sector-eng";
+export const BOARD_ID = "board-team";
+export const EMPTY_BOARD_ID = "board-empty";
+export const WIDGET_ID = "widget-revenue";
+export const MACHINE_ID = "00000000-0000-4000-8000-000000000951";
+export const AUDIT_ID = "audit-merge";
+export const CONSULTATION_ID = "consult-deploy";
+export const TEMPLATE_ID = "template-software";
+export const PHONE_ID = "phone-pixel";
+export const SESSION_ID = "session-refresh";
+export const VAULT_ITEM_ID = "vault-login";
+export const VAULT_CONNECTION_ID = "vault-1password";
+export const ISSUE_NUMBER = 128;
+export const WIKI_SLUG = "onboarding";
+export const WIKI_FOLDER = "Processos";
+/** An invitation of Walter's to Bento, signed out; any other token is one that no longer works. */
+export const INVITE_TOKEN = "invite-acme-bento-0001";
+/** A link to no screen of the app, whose "not found" screen is pictured (host.tsx lets it settle). */
+export const NOT_FOUND_PATH = "/not-a-screen";
+
+/**
+ * The team, and the parts of the workspace that only some screens read: Atlas still being set up, a group of agents
+ * (Engineering, João leads),
+ * an archived channel, a request to join, an invite link, an audit line, Walter's computer with two AI accounts, a
+ * board with a widget and an empty one, and Ada's mission in #eng.
+ */
+function work(state: FakeState) {
+  team(state);
+  // Atlas is new: its setup checklist waits, the apps step done.
+  const atlas = state.agents.find((a) => a.id === ATLAS_ID);
+  if (atlas) atlas.setup = { role: null, done: ["apps"], apps: { github: "read" } };
+  state.agentGroups = [
+    {
+      id: SECTOR_ID,
+      name: "Engineering",
+      agentIds: [ADA_ID, ATLAS_ID],
+      color: "indigo",
+      icon: "code",
+      leadUserId: "u-joao",
+      backupUserId: "u-walter",
+    },
+  ];
+  state.archivedChannels = [
+    {
+      id: "00000000-0000-4000-8000-0000000000c9",
+      name: "launch-2025",
+      topic: "Last year's launch",
+      visibility: "public",
+      archivedAt: ago(60 * 24 * 40),
+    },
+  ];
+  state.joinRequests = [
+    {
+      id: "join-bento",
+      name: "Bento",
+      email: "bento@example.com",
+      note: "I run support at Acme.",
+      verified: true,
+      confirmed: true,
+      createdAt: ago(90),
+    } as NonNullable<FakeState["joinRequests"]>[number],
+  ];
+  state.inviteLinks = [
+    {
+      id: "link-1",
+      url: "https://app.agentes.chat/join/acme-link",
+      expiresAt: new Date(NOW.getTime() + 6 * 24 * 3_600_000).toISOString(),
+      createdAt: ago(60 * 24),
+      createdBy: "Walter",
+      createdByUserId: "u-walter",
+      waiting: 1,
+      plain: true,
+    },
+  ];
+  const consultation = {
+    id: CONSULTATION_ID,
+    kind: "question" as const,
+    runId: "run-1",
+    agentId: ADA_ID,
+    consultedAgentId: ATLAS_ID,
+    consultedRunId: "run-atlas-1",
+    status: "answered" as const,
+    waiting: null,
+    question: "Did the 9 o'clock deploy change how tokens expire?",
+    answer: "Yes: the deploy moved token expiry from milliseconds to seconds.",
+    createdAt: ago(58),
+    answeredAt: ago(55),
+    expiresAt: ago(-60 * 24),
+  };
+  state.consultations = { [ENG_ID]: [consultation] };
+  const draft = (name: string, role: string, line: string) => ({
+    name,
+    handle: name.toLowerCase(),
+    role,
+    line,
+    instructions: line,
+    appearance: null,
+    channel: "support",
+    routines: [],
+    firstTask: null,
+  });
+  state.teamTemplates = [
+    {
+      id: TEMPLATE_ID,
+      name: "Software and apps",
+      sub: "Support, billing and code",
+      description: "For a company that sells software.",
+      team: {
+        lead: "Two agents for Acme, both in #support.",
+        agents: [
+          draft("Bia", "Support", "Answers customers by email and chat."),
+          draft("Caio", "Billing", "Sends invoices and chases late payments."),
+        ],
+        newChannels: ["support"],
+        skills: [],
+        weekly: null,
+        approvals: "Bia's answers wait for your approval.",
+        invite: [],
+      },
+    },
+  ];
+  const dm = `dm-${ADA_ID}-${ATLAS_ID}`;
+  const said = (id: string, agentId: string, body: string, minutes: number) => ({
+    id,
+    channelId: dm,
+    threadId: null,
+    author: { type: "agent" as const, id: agentId },
+    body,
+    mentionedAgentIds: [],
+    agentRunId: agentId === ADA_ID ? "run-1" : "run-atlas-1",
+    createdAt: ago(minutes),
+  });
+  state.consultationConversations = {
+    [CONSULTATION_ID]: {
+      consultation,
+      messages: [
+        said("cm-1", ADA_ID, consultation.question, 58),
+        said("cm-2", ATLAS_ID, "Checking the release notes of 2.14.", 57),
+        said("cm-3", ATLAS_ID, consultation.answer, 55),
+      ],
+    },
+  };
+  state.audit = [
+    {
+      id: AUDIT_ID,
+      at: ago(40),
+      actor: { type: "agent", id: ADA_ID, name: "Ada" },
+      action: "tool.call",
+      target: { type: "connection", id: "conn-gh" },
+      details: { kind: "tool", connector: "github", title: "Merge PR #42 into main", behind: "person" },
+      runId: "run-1",
+      channelId: ENG_ID,
+      channel: { id: ENG_ID, name: "eng", kind: "channel" },
+      onBehalfOf: { id: "u-joao", name: "João" },
+      outcome: "ok",
+      approval: { id: "ap-merge", status: "approved", decidedBy: { id: "u-walter", name: "Walter" } },
+      secret: null,
+    } as NonNullable<FakeState["audit"]>[number],
+  ];
+  return state;
+}
+
+const MAC_ACCOUNT = (id: string, over: Partial<MachineAccount>): MachineAccount => ({
+  id,
+  kind: "claude_code",
+  label: `Claude ${id}`,
+  named: true,
+  email: "walter@example.com",
+  plan: "max",
+  status: "active",
+  ownerId: "u-walter",
+  ownerName: "Walter",
+  mine: true,
+  usedBy: [],
+  usage: null,
+  provider: null,
+  keyHint: null,
+  machineId: MACHINE_ID,
+  computer: "Studio Mac",
+  ...over,
+});
+
+/** The work world's api: the team's, Walter's computer and its AI accounts, and the boards. */
+function workApi(api: ApiClient) {
+  teamApi(api);
+  const machines = fakeMachinesOf.get(api);
+  machines?.pair({ id: MACHINE_ID, name: "Studio Mac", hostname: "studio", os: "darwin", arch: "arm64", agents: [] });
+  machines?.setAiAccounts({
+    accounts: [
+      MAC_ACCOUNT("work", {
+        label: "Work",
+        plan: "team",
+        usedBy: ["Ada"],
+        usage: {
+          windows: [
+            { kind: "five_hour", usedPercent: 84, resetsAt: ago(-120) },
+            { kind: "seven_day", usedPercent: 31, resetsAt: ago(-60 * 24 * 4) },
+          ],
+          source: "probe",
+          at: ago(4),
+        },
+      }),
+      MAC_ACCOUNT("chatgpt", { kind: "codex", label: "ChatGPT", plan: "pro", usedBy: ["Atlas"] }),
+    ],
+    computers: [
+      {
+        machineId: MACHINE_ID,
+        name: "Studio Mac",
+        online: true,
+        mine: true,
+        canAdd: true,
+        keys: true,
+        brains: { claude_code: true, codex: true },
+        shares: { claude_code: true, codex: true, key: true },
+      },
+    ],
+  });
+  // A Pixel on the Studio Mac, Ada at work on it.
+  const devices = api.devices.list.bind(api.devices);
+  api.devices.list = async (orgId) => {
+    const list = await devices(orgId);
+    return {
+      ...list,
+      devices: list.devices.map((d) =>
+        d.id === MACHINE_ID
+          ? {
+              ...d,
+              phones: [
+                {
+                  id: PHONE_ID,
+                  platform: "android" as const,
+                  phoneKind: "device" as const,
+                  name: "Pixel 9",
+                  model: "Pixel 9",
+                  osVersion: "16",
+                  hostMachineId: MACHINE_ID,
+                  ownerUserId: "u-walter",
+                  audience: { mode: "everyone" as const, userIds: [], roleIds: [] },
+                  status: { kind: "in_use" as const, agentId: ADA_ID, agentName: "Ada", userId: null, userName: null },
+                  transport: "usb" as const,
+                  lastSeenAt: ago(1),
+                  mayUse: true,
+                  mayManage: true,
+                },
+              ],
+            }
+          : d,
+      ),
+    };
+  };
+  code(api);
+  api.vault = vault();
+  const boards = fakeDashboardsOf.get(api);
+  boards?.addBoard({
+    id: BOARD_ID,
+    title: "Acme today",
+    audience: "workspace",
+    owner: { kind: "person", id: "u-walter", name: "Walter" },
+  });
+  boards?.addBoard({ id: EMPTY_BOARD_ID, title: "Quarter plan", audience: "private" });
+  boards?.addWidget(BOARD_ID, {
+    id: WIDGET_ID,
+    agentId: ADA_ID,
+    title: "Revenue today",
+    layout: { position: 0, w: 4, h: 2 },
+    spec: exampleWidgetSpec("kpi", WIDGET_WORDS),
+  });
+  boards?.addWidget(BOARD_ID, {
+    agentId: ATLAS_ID,
+    title: "Orders by day",
+    layout: { position: 1, w: 4, h: 3 },
+    spec: exampleWidgetSpec("bars", WIDGET_WORDS),
+  });
+}
+
+const PATCH = `@@ -12,7 +12,9 @@ export async function refresh(token: Token) {
+-  if (token.expiresAt < Date.now()) {
++  // expires_at comes in seconds.
++  const expires = token.expiresAt * 1000;
++  if (expires < Date.now()) {
+     return renew(token);
+   }`;
+
+/** Ada's code session in #eng, on the Studio Mac: two files changed and one commit, a file and the tree to read. */
+function code(api: ApiClient) {
+  const session = codeSession({
+    id: SESSION_ID,
+    channelId: ENG_ID,
+    rootId: "m-1",
+    title: "Fix the token refresh",
+    repo: "acme/shop",
+    branch: "agentes/ada/token-refresh",
+    machineId: MACHINE_ID,
+    stat: { files: 2, added: 14, removed: 3, at: ago(5) },
+    createdAt: ago(50),
+    lastAt: ago(5),
+  });
+  const changes = [
+    { path: "src/auth/refresh.ts", status: "modified" as const, added: 9, removed: 2 },
+    { path: "src/auth/refresh.test.ts", status: "added" as const, added: 5, removed: 1 },
+  ];
+  api.code.list = async () => [session];
+  api.code.get = async () => session;
+  api.code.git = async () => ({ uncommitted: 2, ahead: 1, upstream: true, local: false, pr: null, next: "commit" });
+  api.code.gitLog = async () => ({
+    branch: session.branch,
+    base: { branch: "main", sha: "4f2a9c1e7b3d" },
+    changes,
+    changesMore: false,
+    commits: [
+      {
+        sha: "9b1e44d2c0a7f3e5",
+        short: "9b1e44d",
+        subject: "Compare token expiry in seconds",
+        author: "Ada",
+        at: ago(20),
+        files: 1,
+        added: 4,
+        removed: 1,
+      },
+    ],
+    more: false,
+  });
+  api.code.diff = async (_orgId, _id, scope) => ({
+    scope,
+    base: { branch: "main", sha: "4f2a9c1e7b3d" },
+    files: [
+      { path: "src/auth/refresh.ts", patch: PATCH, added: 9, removed: 2 },
+      { path: "src/auth/refresh.test.ts", patch: '@@ -0,0 +1,5 @@\n+test("seconds", () => {});', added: 5, removed: 1 },
+    ],
+    added: 14,
+    removed: 3,
+    truncated: false,
+  });
+  api.code.files = async () => ({
+    paths: ["README.md", "package.json", "src/auth/refresh.ts", "src/auth/refresh.test.ts", "src/index.ts"],
+    truncated: false,
+    changes: changes.map(({ path, status }) => ({ path, status })),
+  });
+  api.code.file = async (_orgId, _id, path) => ({
+    path,
+    state: "ok",
+    content: "export async function refresh(token: Token) {\n  const expires = token.expiresAt * 1000;\n}\n",
+    size: 96,
+    truncated: false,
+    rev: "e3b0c442",
+  });
+  api.code.terminals = async () => codeTerminals();
+}
+
+/**
+ * The Vault, read only (the web tests' fake has none): Walter's team login for the shop's admin, a key, his own billing
+ * contact, and a 1Password connection.
+ */
+function vault(): NonNullable<ApiClient["vault"]> {
+  const access = (patch: Partial<VaultItem["access"]> = {}): VaultItem["access"] => ({
+    everyone: true,
+    roleIds: [],
+    userIds: [],
+    allAgents: false,
+    agentIds: [],
+    ...patch,
+  });
+  const item = (patch: Partial<VaultItem> & Pick<VaultItem, "id" | "kind" | "title">): VaultItem => ({
+    scope: "team",
+    ownerUserId: null,
+    description: "",
+    website: null,
+    match: "exact",
+    username: null,
+    keyName: null,
+    keyHint: null,
+    hasSecret: patch.kind !== "contact",
+    contact: null,
+    connectionId: null,
+    sourceName: null,
+    accessFromConnection: false,
+    access: access(),
+    missing: false,
+    createdByUserId: "u-walter",
+    createdByAgentId: null,
+    lastUsedAt: ago(60 * 3),
+    createdAt: ago(60 * 24 * 12),
+    updatedAt: ago(60 * 24 * 2),
+    can: { edit: true, delete: true },
+    ...patch,
+  });
+  const overview: VaultOverview = {
+    items: [
+      item({
+        id: VAULT_ITEM_ID,
+        kind: "login",
+        title: "Shop admin",
+        website: "https://shop.example.com/admin",
+        username: "walter@example.com",
+        access: access({ agentIds: [ADA_ID] }),
+      }),
+      item({ id: "vault-key", kind: "key", title: "Payments", keyName: "ACME_API_KEY", keyHint: "a1b2" }),
+      item({
+        id: "vault-contact",
+        kind: "contact",
+        scope: "personal",
+        ownerUserId: "u-walter",
+        title: "Billing details",
+        description: "Invoices for the main office",
+        access: access({ everyone: false, allAgents: true }),
+      }),
+    ],
+    connections: [
+      {
+        id: VAULT_CONNECTION_ID,
+        kind: "onepassword",
+        name: "1Password",
+        scope: "team",
+        ownerUserId: null,
+        label: "Agents",
+        config: { vaultName: "Agents" },
+        access: access(),
+        status: "ready",
+        errorCode: null,
+        itemCount: 3,
+        syncedAt: ago(30),
+        can: { edit: true },
+      } as VaultOverview["connections"][number],
+    ],
+    sources: [
+      {
+        kind: "onepassword",
+        name: "1Password",
+        kinds: ["login", "key"],
+        steps: ["Create a vault", "Create a service account", "Paste the token"],
+        fields: [{ id: "token", kind: "secret", label: "Service account token", required: true }],
+      },
+    ],
+    canManageTeam: true,
+  };
+  const read = {
+    overview: async () => structuredClone(overview),
+    item: async (_orgId: string, itemId: string): Promise<VaultItemDetail> => {
+      const found = overview.items.find((i) => i.id === itemId);
+      if (!found) throw new ApiError(404, "not_found", "Not found");
+      return { ...structuredClone(found), uses: [], unreadable: false };
+    },
+  };
+  return read as unknown as NonNullable<ApiClient["vault"]>;
+}
+
+const WIDGET_WORDS: ExampleWords = {
+  days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  vsYesterday: "vs. yesterday",
+  goalLine: "248 of 400",
+  goalNote: "On track for the month",
+  lineNote: "Last 7 days",
+  rows: ["Order 4371", "Order 4402", "Order 4410"],
+  rowMeta: ["3 days", "2 days", "1 day"],
+  items: ["Sales are up this week.", "Two orders are late."],
+  stats: ["Orders", "Refunds", "Tickets"],
+  rank: ["Ada", "Atlas", "Walter", "João"],
+};
+
+/** The fixed ids of the work world (`FIXED`), found by what each item is, and Ada's mission in #eng, made. */
+async function workMade(api: ApiClient): Promise<Record<string, string | undefined>> {
+  const [skills, routines, pages, files, range] = await Promise.all([
+    api.skills.list(ORG_ID),
+    api.routines.list(ORG_ID),
+    api.wiki.tree(ORG_ID),
+    api.artifacts.list(ORG_ID),
+    // The fake seeds its week around its clock (the app's is fixed to NOW).
+    api.calendar.range(
+      ORG_ID,
+      new Date(Date.now() - 40 * DAY).toISOString(),
+      new Date(Date.now() + 40 * DAY).toISOString(),
+    ),
+  ]);
+  const review = skills.find((s) => s.source === "url");
+  const mission = await api.missions.create(ORG_ID, {
+    agentId: ADA_ID,
+    goal: "An app for iPhone and Android with sign-in, a home screen and photo upload",
+    title: "Mobile app",
+    channelId: ENG_ID,
+    threadId: "m-1",
+  });
+  return {
+    [FIXED.skill]: review?.id,
+    [FIXED.skillChange]: review?.changes?.[0]?.id,
+    [FIXED.routine]: routines.find((r) => r.trigger.type === "schedule" && r.active)?.id,
+    [FIXED.event]: range.events.find((e) => e.recurrence === "none" && e.participants.length > 2)?.id,
+    [FIXED.mission]: mission.id,
+    [FIXED.wikiPage]: pages.find((p) => p.slug === WIKI_SLUG)?.id,
+    [FIXED.file]: files[0]?.id,
+  };
+}
+
+const workWorld: World = { signedIn: true, state: work, prepare: workApi, made: workMade };
+
+/** Walter as a member of the work world: no role that administers, so the admins' screens say what he may do. */
+function member(state: FakeState) {
+  work(state);
+  meWithRole(state, []);
+  return state;
+}
+
+/**
+ * The work world at its longest: names, a channel and a topic that a narrow phone must wrap or cut, an email that
+ * does not break.
+ */
+function worst(state: FakeState) {
+  work(state);
+  const long = {
+    ada: "Ada Lovelace, research and quarterly planning assistant",
+    atlas: "Atlas Operations and Infrastructure on-call",
+    joao: "João Pedro de Albuquerque Cavalcanti Ferreira",
+    eng: "engineering-platform-reliability-and-incidents",
+  };
+  for (const agent of state.agents) agent.name = agent.id === ADA_ID ? long.ada : long.atlas;
+  const joao = state.members.find((m) => m.userId === "u-joao");
+  if (joao) {
+    joao.name = long.joao;
+    joao.email = "joao.pedro.de.albuquerque.cavalcanti.ferreira@example.com";
+  }
+  const eng = state.channels.find((c) => c.id === ENG_ID);
+  if (eng) {
+    eng.name = long.eng;
+    eng.topic = "Code, bugs, deploys, incidents, on-call handovers and everything the platform team keeps running";
+  }
+  const sector = state.agentGroups?.[0];
+  if (sector) sector.name = "Engineering, platform reliability and incident response";
+  return state;
+}
+
 export const WORLDS: Record<string, World> = {
   team: { signedIn: true, state: team, prepare: teamApi },
+  work: workWorld,
+  member: { ...workWorld, state: member },
+  worst: { ...workWorld, state: worst },
+  forms: { ...workWorld, forms: true },
   offers: { signedIn: true, state: offers, prepare: teamApi },
   views: views(VIEW_TASK_TITLE.long),
   "views-worst": views(VIEW_TASK_TITLE.worst),
@@ -331,5 +911,19 @@ export const WORLDS: Record<string, World> = {
       api.code.get = async () => failed;
     },
   },
-  "signed-out": { signedIn: false },
+  "signed-out": {
+    signedIn: false,
+    state: (state) => {
+      state.previews = {
+        [INVITE_TOKEN]: {
+          orgName: "Acme",
+          email: "bento@example.com",
+          role: "member",
+          kind: "email",
+          invitedBy: "Walter",
+        },
+      };
+      return state;
+    },
+  },
 };

@@ -10,7 +10,9 @@ import { Keyboard } from "react-native";
 import { useLaunched } from "@/features/launch/launched";
 import { STORED, writeValueSync } from "@/lib/storage";
 import { NOW } from "../../web/test/fake-api";
+import { openForms } from "./forms";
 import { busy, current, shotOf, showing } from "./world";
+import { NOT_FOUND_PATH } from "./worlds";
 
 const loadedAt = performance.now();
 
@@ -29,6 +31,7 @@ class FixedDate extends RealDate {
 globalThis.Date = FixedDate as DateConstructor;
 
 const world = current();
+if (world.world.forms) openForms();
 
 /** mulberry32, seeded with the world's name: the same faces and skies on every run. */
 let seed = [...world.name].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 2654435761), 1);
@@ -118,7 +121,7 @@ async function settle(url: string, seen: { current: Seen }, first: boolean) {
     const { pathname, segments } = seen.current;
     const now = performance.now();
     if (pathname !== path) why = `path ${pathname}`;
-    else if (segments.at(-1) === "+not-found") why = "not found";
+    else if (segments.at(-1) === "+not-found" && path !== NOT_FOUND_PATH) why = "not found";
     else if (busy.calls > 0 || now - busy.last < QUIET_MS) why = `${busy.calls} calls in flight`;
     else if (first && now - loadedAt < FIRST_SHOT_MS) why = "waking";
     // The first launch after an install can keep the splash up past the wait above.

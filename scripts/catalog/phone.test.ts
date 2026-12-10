@@ -1,10 +1,24 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SHOTS } from "../../apps/mobile/pictures/screens";
-import { pageCards } from "../../apps/mobile/pictures/worlds";
+import { pageCards, swapped, WORLDS } from "../../apps/mobile/pictures/worlds";
+import { englishAnswers, inEnglish } from "../../apps/web/stories/english";
 import { createFakeApi, ENG_ID, ORG_ID, seedState } from "../../apps/web/test/fake-api";
-import { linkOf, modeOf, NOT_STARTED, parseLine, revisionOf, shotId, shotsOf, walkShots } from "./phone";
+import {
+  joinShards,
+  linkOf,
+  modeOf,
+  NOT_STARTED,
+  parseLine,
+  parseShard,
+  revisionOf,
+  shardOf,
+  shotId,
+  shotsOf,
+  walkShots,
+} from "./phone";
 import { suiteOf } from "./suites";
 
 const root = join(import.meta.dir, "../..");
@@ -52,6 +66,29 @@ describe("the list of shots", () => {
     for (const s of shots) expect(existsSync(join(root, "apps/mobile/app", s.route))).toBe(true);
   });
 
+  test("each path opens its route file", () => {
+    // A route file's path: groups and `index` dropped, a `[param]` any one segment.
+    const pattern = (route: string) =>
+      new RegExp(
+        `^/${route
+          .replace(/\.tsx$/, "")
+          .split("/")
+          .filter((part) => !/^\(.*\)$/.test(part) && part !== "index")
+          .map((part) => (/^\[.+\]$/.test(part) ? "[^/]+" : part.replace(/[.+]/g, "\\$&")))
+          .join("/")}$`,
+      );
+    // `+not-found` answers any path that is no other route.
+    const routed = shots.filter((s) => !s.route.startsWith("+"));
+    const wrong = routed.filter((s) => !pattern(s.route).test(s.path.split("?")[0] as string));
+    expect(wrong.map((s) => `${s.id}: ${s.path} is not ${s.route}`)).toEqual([]);
+  });
+
+  test("every world a shot names exists, and each world's shots stay together", () => {
+    expect(shots.filter((s) => !WORLDS[s.world]).map((s) => s.id)).toEqual([]);
+    const runs = shots.map((s) => s.world).filter((w, i, all) => w !== all[i - 1]);
+    expect(runs.length - new Set(runs).size).toBeLessThanOrEqual(new Set(runs).size);
+  });
+
   test("a glob narrows it by id or by title", () => {
     expect(shotsOf(SHOTS, "Phone/Chat/**").length).toBeGreaterThan(0);
     expect(shotsOf(SHOTS, "phone-nothing-*")).toEqual([]);
@@ -69,6 +106,75 @@ test("a page of messages hands over its cards' approvals before it returns, as t
   expect(page.some((m) => m.meta?.approvalId === "ap-merge")).toBe(true);
   expect(order).toEqual(["cards ap-merge", "page"]);
   expect(await api.chat.messages(ORG_ID, ENG_ID)).toEqual(page);
+});
+
+test("each world's fixed ids are found in its fake, as the app builds it", async () => {
+  for (const [name, world] of Object.entries(WORLDS)) {
+    if (!world.made) continue;
+    const seeded = inEnglish(seedState());
+    const api = createFakeApi(inEnglish(world.state?.(seeded) ?? seeded), { seed: world.samples ?? true });
+    englishAnswers(api);
+    pageCards(api);
+    world.prepare?.(api);
+    const made = await world.made(api);
+    expect(
+      Object.entries(made)
+        .filter(([, id]) => !id)
+        .map(([fixed]) => `${name}: ${fixed}`),
+    ).toEqual([]);
+  }
+});
+
+test("fixed ids swapped both ways, in a copy", () => {
+  const to = new Map([["fixed", "real"]]);
+  const answer = { id: "fixed", list: ["fixed", "other"], byId: { fixed: 1 }, when: new Date(0) };
+  const out = swapped(answer, to);
+  expect(out).toEqual({ id: "real", list: ["real", "other"], byId: { real: 1 }, when: new Date(0) });
+  expect(answer.id).toBe("fixed");
+  expect(out.when).toBe(answer.when);
+  expect(swapped(answer, new Map())).toBe(answer);
+});
+
+describe("parts of a run", () => {
+  const list = ["a", "b", "c", "d", "e", "f", "g"].map((id, i) => ({ id, world: i < 4 ? "one" : "two" }));
+
+  test("each shot in one part, in order, the parts about as long", () => {
+    const parts = [1, 2, 3].map((k) => shardOf(list, k, 3).map((s) => s.id));
+    expect(parts.flat()).toEqual(list.map((s) => s.id));
+    // A new world's first shot starts the app cold: it weighs two.
+    expect(parts).toEqual([
+      ["a", "b"],
+      ["c", "d"],
+      ["e", "f", "g"],
+    ]);
+    expect(shardOf(list, 1, 1)).toEqual(list);
+  });
+
+  test("k/n", () => {
+    expect(parseShard("2/4")).toEqual({ k: 2, n: 4 });
+    for (const bad of ["0/4", "5/4", "2", "a/b", undefined]) expect(parseShard(bad)).toBeNull();
+  });
+
+  test("joined: the stories together, the logs one after the other", () => {
+    const root = mkdtempSync(join(tmpdir(), "phone-join-"));
+    const part = (name: string, story: string, log: string) => {
+      const dir = join(root, name);
+      mkdirSync(join(dir, "again"), { recursive: true });
+      const manifest = { version: 1, commit: "c", environment: { os: "x" }, modes: [], stories: [{ id: story }] };
+      writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest));
+      writeFileSync(join(dir, "again", "manifest.json"), JSON.stringify({ ...manifest, stories: [] }));
+      writeFileSync(join(dir, "log.txt"), log);
+      writeFileSync(join(dir, "broken.txt"), "");
+      writeFileSync(join(dir, "notes.md"), `${story} notes\n`);
+      return dir;
+    };
+    const out = join(root, "out");
+    joinShards([part("1", "phone-b", "one\n"), part("2", "phone-a", "two\n")], out);
+    const read = (file: string) => readFileSync(join(out, file), "utf8");
+    expect(JSON.parse(read("manifest.json")).stories.map((s: { id: string }) => s.id)).toEqual(["phone-a", "phone-b"]);
+    expect(read("log.txt")).toBe("one\ntwo\n");
+    expect(read("notes.md")).toBe("**Part 1 of 2.** phone-b notes\n\n**Part 2 of 2.** phone-a notes\n");
+  });
 });
 
 test("the phone suite", () => {

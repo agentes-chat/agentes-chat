@@ -1,9 +1,9 @@
 name: Phone pictures
 
-# Pictures of the phone app's screens on an Android emulator, on a made-up workspace and no server (apps/mobile/pictures,
-# switched in by EXPO_PUBLIC_PICTURES when the JavaScript is bundled), compared with main's by hash. Advisory, like the
-# catalog: a changed picture never fails it. The native app is built only when its fingerprint or its images change; each
-# run puts this commit's JavaScript into it. A pull request's run needs no secret, so a fork's runs the same. Pictures
+# Pictures of the phone app's screens on Android emulators, in parts side by side, on a made-up workspace and no server
+# (apps/mobile/pictures, switched in by EXPO_PUBLIC_PICTURES when the JavaScript is bundled), compared with main's by
+# hash once the parts are joined. Advisory, like the catalog: a changed picture never fails it. The native app is built
+# only when its fingerprint or its images change; each run puts this commit's JavaScript into it. A pull request's run needs no secret, so a fork's runs the same. Pictures
 # leave the runner only sealed (scripts/catalog/pictures-public.pem), or, from main's own runs, to the review site when
 # the variable PICTURES_URL is set. It fails when a shot is broken that main pictures whole, and when GitHub does not
 # say which of main's runs to compare with: a run never says that nothing changed without comparing.
@@ -81,13 +81,19 @@ jobs:
         id: matters
         run: echo "matters=$(bun scripts/catalog/intent.ts)" | tee -a "$GITHUB_OUTPUT"
 
+  # The shots in parts, each on an emulator of its own (scripts/catalog/phone.ts --shard): one device pictures about
+  # 15 shots a minute in both looks, and every screen of the app is pictured. A part never fails for a broken shot.
   pictures:
-    # Not "Phone pictures": that is the commit status's name, which this job's own check must never stand for.
-    name: Phone pictures (Android)
+    name: Phone pictures (Android, part ${{ matrix.part }})
     needs: edit
     # Every event but an edit, and an edit that matters (or that could not be read).
     if: ${{ !cancelled() && (needs.edit.result != 'success' || needs.edit.outputs.matters == 'true') }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      # More parts when one passes about 15 minutes of shots (its notes say how long it took).
+      matrix:
+        part: [1, 2, 3, 4]
     # A pull request may wait for main's run still picturing (20 minutes at most), and any run for GitHub's limit (10).
     timeout-minutes: 75
     permissions:
@@ -99,8 +105,6 @@ jobs:
     environment:
       name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PICTURES_URL != '' && 'catalog-main' || '' }}
       deployment: false
-    outputs:
-      compared: ${{ steps.compare.outputs.compared }}
     steps:
       - name: KVM for the emulator
         run: |
@@ -235,7 +239,7 @@ jobs:
           fi
           { echo "## Main's phone pictures"; echo; sed 's/$/  /' phone-out/base.txt; } >> "$GITHUB_STEP_SUMMARY"
       - name: Keep main's lists for the next runs
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && matrix.part == 1
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: phone-out/main-runs
@@ -255,7 +259,101 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           # 390 x 844 points at 2x, as the web's phone pictures; a hardware keyboard keeps the soft one down.
           pre-emulator-launch-script: printf 'hw.lcd.width=780\nhw.lcd.height=1688\nhw.lcd.density=320\nhw.keyboard=yes\n' >> "$HOME/.android/avd/test.avd/config.ini"
-          script: bun scripts/catalog/phone.ts --apk "$APK" --out phone-out/head --base-dir phone-out/base
+          script: bun scripts/catalog/phone.ts --apk "$APK" --out phone-out/head --base-dir phone-out/base --shard ${{ matrix.part }}/${{ strategy.job-total }}
+
+      # On a pull request the pictures main has not (changed, added or unstable), with every broken shot's picture; on
+      # main all.
+      - name: Seal the pictures
+        id: seal
+        run: |
+          src=phone-out/head/pictures
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            src=phone-out/to-seal
+            mkdir -p "$src"
+            base=phone-out/base/manifest.json
+            if [ ! -f "$base" ]; then base=phone-out/no-base.json; echo '{"stories":[]}' > "$base"; fi
+            { jq -r --slurpfile base "$base" '
+                ([$base[0].stories[].shots[] | .hash? // empty]) as $main
+                | .stories[].shots[] | .hash? // empty | select(. as $h | $main | index($h) | not)
+              ' phone-out/head/manifest.json; cat phone-out/head/broken.txt; } | sort -u \
+              | while read -r hash; do cp "phone-out/head/pictures/$hash.png" "$src/"; done
+          fi
+          if [ -z "$(ls -A "$src")" ]; then echo "No picture to seal."; exit 0; fi
+          bun scripts/catalog/seal.ts seal --in "$src" --out phone-out/pictures.sealed
+          echo "sealed=true" >> "$GITHUB_OUTPUT"
+      - if: steps.seal.outputs.sealed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phone-pictures-sealed-${{ matrix.part }}
+          path: phone-out/pictures.sealed
+          if-no-files-found: error
+          retention-days: 3
+      # Text only: ids, hashes, counts, the app's [pictures] lines, and main's lists this part compared with.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phone-part-${{ matrix.part }}
+          path: |
+            phone-out/head/manifest.json
+            phone-out/head/again/manifest.json
+            phone-out/head/log.txt
+            phone-out/head/notes.md
+            phone-out/head/broken.txt
+            phone-out/base/**/manifest.json
+          if-no-files-found: error
+          retention-days: 3
+
+      # Main's pictures that the review site lacks; the run itself is reported once the parts are joined. A site that
+      # is down or refuses leaves the run as it is, with a note.
+      - name: Send main's pictures to the review site
+        id: send
+        continue-on-error: true
+        if: >-
+          vars.PICTURES_URL != '' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          PICTURES_URL: ${{ vars.PICTURES_URL }}
+          PICTURES_TOKEN: ${{ secrets.PICTURES_MAIN_TOKEN }}
+        run: |
+          bun scripts/catalog/report.ts --suite phone --part blobs --manifest phone-out/head/manifest.json \
+            --pictures phone-out/head/pictures
+      - name: The pictures did not reach the review site
+        if: steps.send.outcome == 'failure'
+        run: |
+          echo "::warning::Main's phone pictures did not reach the review site."
+          { echo; echo "Main's phone pictures did not reach the review site."; } >> "$GITHUB_STEP_SUMMARY"
+
+  # The parts as one run: compared with main, the manifest for the review site and the comment, and the verdict.
+  join:
+    # Not "Phone pictures": that is the commit status's name, which this job's own check must never stand for.
+    name: Phone pictures (Android)
+    needs: pictures
+    if: ${{ !cancelled() && needs.pictures.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    environment:
+      name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PICTURES_URL != '' && 'catalog-main' || '' }}
+      deployment: false
+    outputs:
+      compared: ${{ steps.compare.outputs.compared }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      # phone.ts reads the list of shots, which names the made-up workspace's ids.
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: phone-part-*
+          path: phone-out/parts
+      - name: The parts as one run
+        run: |
+          mapfile -t parts < <(printf "%s\n" phone-out/parts/phone-part-* | sort -V)
+          bun scripts/catalog/phone.ts --join "${parts[@]/%//head}" --out phone-out/head
+          # Main's lists, as the first part compared with them.
+          if [ -d "${parts[0]}/base" ]; then cp -r "${parts[0]}/base" phone-out/base; fi
 
       - name: Compare with main
         id: compare
@@ -275,27 +373,6 @@ jobs:
           cat phone-out/result/summary.md >> "$GITHUB_STEP_SUMMARY"
           cp phone-out/head/log.txt phone-out/head/notes.md phone-out/result/
           echo "compared=true" >> "$GITHUB_OUTPUT"
-      # On a pull request the pictures that changed or were added, with every broken shot's picture; on main all.
-      - name: Seal the pictures
-        id: seal
-        run: |
-          src=phone-out/head/pictures
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            src=phone-out/to-seal
-            mkdir -p "$src"
-            { jq -r '(.changed[], .added[]) | .after' phone-out/result/diff.json; cat phone-out/head/broken.txt; } | sort -u \
-              | while read -r hash; do cp "phone-out/head/pictures/$hash.png" "$src/"; done
-          fi
-          if [ -z "$(ls -A "$src")" ]; then echo "No picture to seal."; exit 0; fi
-          bun scripts/catalog/seal.ts seal --in "$src" --out phone-out/pictures.sealed
-          echo "sealed=true" >> "$GITHUB_OUTPUT"
-      - if: steps.seal.outputs.sealed == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: phone-pictures-sealed
-          path: phone-out/pictures.sealed
-          if-no-files-found: error
-          retention-days: 3
       # Text only: ids, hashes, counts, the app's [pictures] lines.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.compare.outputs.compared == 'true'
@@ -305,10 +382,9 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ github.event_name == 'pull_request' && 14 || 90 }}
 
-      # Main's pictures and manifest, under the suite's name. Pull requests' phone runs are not reported yet. A site
-      # that is down or refuses leaves the run as it is, with a note.
+      # Main's manifest, under the suite's name, once every part has sent its pictures. Pull requests' phone runs are
+      # not reported yet. The site says in the log when it is down or lacks a picture, and nothing is posted then.
       - name: Report main's run to the review site
-        id: send
         continue-on-error: true
         if: >-
           steps.compare.outputs.compared == 'true' && vars.PICTURES_URL != '' &&
@@ -316,17 +392,7 @@ jobs:
         env:
           PICTURES_URL: ${{ vars.PICTURES_URL }}
           PICTURES_TOKEN: ${{ secrets.PICTURES_MAIN_TOKEN }}
-        # In two calls, as catalog.yml does: pictures that could not be sent fail the first, and so leave the warning
-        # below; the second says in the log when the site is down or lacks a picture, and posts nothing then.
-        run: |
-          bun scripts/catalog/report.ts --suite phone --part blobs --manifest phone-out/result/manifest.json \
-            --pictures phone-out/head/pictures
-          bun scripts/catalog/report.ts --suite phone --part run --manifest phone-out/result/manifest.json
-      - name: The pictures did not reach the review site
-        if: steps.send.outcome == 'failure'
-        run: |
-          echo "::warning::Main's phone pictures did not reach the review site."
-          { echo; echo "Main's phone pictures did not reach the review site."; } >> "$GITHUB_STEP_SUMMARY"
+        run: bun scripts/catalog/report.ts --suite phone --part run --manifest phone-out/result/manifest.json
 
       # An app that no longer starts breaks every shot and changes no picture. Other broken shots are listed in the
       # summary and fail nothing.
@@ -347,13 +413,17 @@ jobs:
             echo "::error file=$file::$message"
           done < phone-out/broken-whole.txt
           test ! -s phone-out/broken-whole.txt
+      # Last, so that a new screen with no shot yet still leaves every other picture taken and compared.
+      - name: Every screen of the app has a shot
+        if: success() || failure()
+        run: bun test scripts/catalog/phone-routes.test.ts
 
   # The status and the comment, from the text the pictures job uploaded. The only job that may write.
   comment:
     name: Phone pictures comment
-    needs: pictures
+    needs: join
     if: >-
-      !cancelled() && needs.pictures.outputs.compared == 'true' &&
+      !cancelled() && needs.join.outputs.compared == 'true' &&
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       (vars.PICTURES_COMMENTS == 'on' || contains(github.event.pull_request.body, 'Pictures:'))
