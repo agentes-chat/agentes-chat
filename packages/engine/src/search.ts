@@ -10,12 +10,14 @@ import {
   and,
   asc,
   type Database,
+  desc,
   type Executor,
   eq,
   gt,
   inArray,
   isNotNull,
   isNull,
+  lt,
   ne,
   or,
   rowsOf,
@@ -32,7 +34,7 @@ import { cutText } from "./format";
 import type { ModelGateway } from "./gateway";
 import { mediaOf } from "./media";
 import { readableBody, voiceOf } from "./message-preview";
-import { replyExcerpt } from "./messages";
+import { type Message, replyExcerpt } from "./messages";
 import { isQuietNotice } from "./notices";
 import { can, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
@@ -415,8 +417,73 @@ async function fileSearchScopes(db: Database, orgId: string, userId: string) {
 
 export type QueryEmbedding = Awaited<ReturnType<ModelGateway["embed"]>>;
 
+/**
+ * Retrieval that must say nothing when nothing fits takes a full-text hit only when its matches' density
+ * (`SearchQuery.minTextRank`) reaches this, and it matches two of the words or one in its title: about one match every
+ * 40 words. Measured on a 200-page pt-BR vault (`test/wiki-corpus.ts`): pages about the question pass at 0.003 and up,
+ * long pages that mention it in passing stay under 0.002, and a message that shares one word with a page gets nothing.
+ */
+// ponytail: one fixed floor calibrated on pt/en pages; make it per-workspace if a wiki needs it looser.
+export const MIN_TEXT_RANK = 0.0025;
+
 /** A run's memory and wiki search the first this many characters of its trigger. */
 export const RUN_QUERY_CHARS = 500;
+
+/** Below this many words (mentions aside) a person's message says too little to search by alone ("and now?"). */
+const THIN_QUERY_WORDS = 4;
+/** A message with files and a caption shorter than this (in words) is mostly its files (a screenshot, "see the list"). */
+const CAPTION_WORDS = 30;
+/** How many messages before a thin trigger its search adds. */
+const EARLIER_QUERY_MESSAGES = 3;
+
+const fileTitles = (meta: Record<string, unknown> | null | undefined): string[] =>
+  Array.isArray(meta?.artifacts)
+    ? meta.artifacts.flatMap((f) => (typeof f?.title === "string" && f.title.trim() ? [cutText(f.title, 120)] : []))
+    : [];
+
+/** A person's message whose words alone say too little to search memory by: short, or mostly its files. */
+export function thinTrigger(m: { body: string; authorType: string; meta?: Record<string, unknown> | null }) {
+  const words = m.body.replace(/@\S+/g, " ").split(/\s+/).filter(Boolean).length;
+  return (
+    m.authorType === "person" && (words < THIN_QUERY_WORDS || (words < CAPTION_WORDS && fileTitles(m.meta).length > 0))
+  );
+}
+
+/**
+ * What a run's memory searches by (its wiki shares the vector): its trigger's words (cut to `RUN_QUERY_CHARS` where
+ * searched), or for a thin one (`thinTrigger`) those plus its files' names and the last messages before it in the same
+ * conversation, which say what it continues. Only messages its history shows anyway: the same channel and thread, none
+ * confidential.
+ */
+export async function runQueryText(
+  db: Executor,
+  trigger: Pick<Message, "orgId" | "channelId" | "threadId" | "createdAt" | "body" | "authorType" | "meta">,
+): Promise<string> {
+  const own = trigger.body.trim();
+  if (!thinTrigger(trigger)) return own;
+  const earlier = await db
+    .select({ body: messages.body })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, trigger.orgId),
+        eq(messages.channelId, trigger.channelId),
+        trigger.threadId
+          ? or(eq(messages.threadId, trigger.threadId), eq(messages.id, trigger.threadId))
+          : isNull(messages.threadId),
+        lt(messages.createdAt, trigger.createdAt),
+        isNull(messages.deletedAt),
+        sql`coalesce(${messages.meta}->>'confidential', '') <> 'true'`,
+      ),
+    )
+    .orderBy(desc(messages.createdAt))
+    .limit(EARLIER_QUERY_MESSAGES)
+    .catch(() => []);
+  return [own, ...fileTitles(trigger.meta), ...earlier.map((m) => cutText(m.body.trim(), 160))]
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, RUN_QUERY_CHARS);
+}
 
 /**
  * One query embedding for several searches of the same words (a run's memory and its wiki both search the trigger
@@ -503,7 +570,8 @@ export async function searchForUser(
   deps: SearchDeps,
   userId: string,
   orgId: string,
-  input: { text: string; kinds?: SearchKind[]; limit?: number; wordsOnly?: boolean } & UserSearchFilters,
+  input: { text: string; kinds?: SearchKind[]; limit?: number; wordsOnly?: boolean } & UserSearchFilters &
+    Pick<SearchQuery, "match" | "minTextRank">,
 ) {
   const membership = await requirePermission(deps.db, userId, orgId, "read");
   const { channelIds, reach, ...rest } = input;

@@ -190,6 +190,24 @@ export async function currentThreadSummary(db: Database, orgId: string, threadRo
   return row ?? null;
 }
 
+/** A channel's current period summary (`ensurePeriodSummary`), if one was written. */
+export async function currentPeriodSummary(db: Database, orgId: string, channelId: string) {
+  const [row] = await db
+    .select()
+    .from(contextItems)
+    .where(
+      and(
+        eq(contextItems.orgId, orgId),
+        eq(contextItems.kind, "period_summary"),
+        eq(contextItems.scopeId, channelId),
+        isNull(contextItems.supersededBy),
+      ),
+    )
+    .orderBy(desc(contextItems.createdAt))
+    .limit(1);
+  return row ?? null;
+}
+
 /**
  * Lazily summarizes a thread (ADR 0017): only when it is long
  * (`minMessages`) or asked for (`force`), and only when newer messages exist

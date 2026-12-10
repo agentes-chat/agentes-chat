@@ -30,6 +30,7 @@ import {
   ForbiddenError,
   grantScopes,
   holdsSecret,
+  insertContextItem,
   insertMessage,
   isVerified,
   listAgentMemoryRows,
@@ -40,12 +41,14 @@ import {
   type MemoryUpdate,
   NotFoundError,
   normalizeSubject,
+  OLDER_MESSAGES_NOTE,
   postPersonMessage,
   proposeChange,
   recordOutcome,
   reflectThread,
   retrieveForRun,
   revokeConnection,
+  runQueryText,
   SUMMARY_COMING_NOTE,
   similarity,
   type ToolContext,
@@ -257,6 +260,37 @@ describe("summaries", () => {
       ["summary", null],
       ["summary", null],
     ]);
+  });
+});
+
+describe("a long conversation's older part", () => {
+  test("a flat channel past the window: told older messages exist, and the period's summary kept stands in, none written", async () => {
+    f = await setup({ contextTools: true });
+    await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "context:read" }]);
+    for (let i = 0; i < 31; i++) await post(f, `detail ${i}`);
+    await f.db.transaction((tx) =>
+      insertContextItem(tx, {
+        orgId: f.org.id,
+        kind: "period_summary",
+        scopeType: "channel",
+        scopeId: f.general.id,
+        subject: `period ${f.general.id}`,
+        title: "2026-12-01 → 2026-12-08",
+        content: "The team picked the blue launch list.",
+        sourceIds: [],
+        channelIds: [f.general.id],
+        trust: "high",
+      }),
+    );
+    await post(f, "@dev which list was it?");
+    await drainOutbox(f.db, f.handlers);
+    const turns = f.provider.calls.map((c) => systemText(c.request.system)).filter((s) => s.includes("# How you work"));
+    const system = turns.at(-1) ?? "";
+    expect(system).toContain(OLDER_MESSAGES_NOTE);
+    expect(system).toContain("# Earlier in this conversation (summary, 2026-12-01 → 2026-12-08)");
+    expect(system).toContain("The team picked the blue launch list.");
+    // Read, never written on the turn: no summary model call.
+    expect(f.provider.calls.some((c) => systemText(c.request.system).includes("short summaries"))).toBe(false);
   });
 });
 
@@ -481,6 +515,51 @@ describe("feedback", () => {
 });
 
 describe("use (retrieval into prompts)", () => {
+  test("a thin message (a short caption, a file) searches memory with the messages before it", async () => {
+    f = await setup();
+    await consolidateItem(f.db, {
+      orgId: f.org.id,
+      kind: "fact",
+      scopeType: "channel",
+      scopeId: f.general.id,
+      channelIds: [f.general.id],
+      content: "The audience list goes up through the rocket ads account",
+    });
+    await drainOutbox(f.db, f.handlers);
+    await post(f, "Time to refresh the audience list on the ads account");
+    await post(f, "@dev and now?");
+    await drainOutbox(f.db, f.handlers);
+    const asked = f.provider.calls.at(-1)?.request;
+    expect(JSON.stringify(asked)).toContain("rocket ads account");
+  });
+
+  test("runQueryText: a thin trigger adds its files' names and the messages before it, never a confidential one", async () => {
+    f = await setup();
+    const root = await post(f, "The launch plan");
+    await post(f, "Upload the audience list to the ads account", root.id);
+    const sealed = await post(f, "the vault code is 1234", root.id);
+    await f.db
+      .update(schema.messages)
+      .set({ meta: { confidential: true } })
+      .where(eq(schema.messages.id, sealed.id));
+    const row = async (id: string) => {
+      const [m] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, id));
+      if (!m) throw new Error("no message");
+      return m;
+    };
+    const shot = await row((await post(f, "@dev this one", root.id)).id);
+    const text = await runQueryText(f.db, { ...shot, meta: { artifacts: [{ id: "a1", title: "ads-dialog.png" }] } });
+    expect(text.split("\n")).toEqual([
+      "@dev this one",
+      "ads-dialog.png",
+      "Upload the audience list to the ads account",
+      "The launch plan",
+    ]);
+    // A message that says enough by itself searches by its own words alone.
+    const full = await row((await post(f, "@dev please refresh the audience list on the ads account now", root.id)).id);
+    expect(await runQueryText(f.db, full)).toBe(full.body);
+  });
+
   test("pinned and relevant items are injected with labels; private context never leaks into another channel", async () => {
     f = await setup();
     const secret = await createChannel(f.db, f.owner.id, f.org.id, { name: "secret", visibility: "private" });

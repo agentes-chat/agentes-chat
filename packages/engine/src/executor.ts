@@ -169,6 +169,7 @@ import {
   cliToolSummary,
   verbOfTool,
 } from "./cli-tools";
+import { isCliWork } from "./cli-work";
 import {
   type CodeSessionContext,
   codeSessionContext,
@@ -225,7 +226,7 @@ import { recordContextUse } from "./context/feedback";
 import { afterTurnDone, learnTags, reportLearnFailure } from "./context/learn";
 import { rulesForRun } from "./context/rules";
 import { memoryArmOf } from "./context/scorecard";
-import { type ContextDeps, currentThreadSummary, ensureThreadSummary } from "./context/summaries";
+import { type ContextDeps, currentPeriodSummary, currentThreadSummary, ensureThreadSummary } from "./context/summaries";
 import { EXPAND_TOOL, GET_SUMMARY_TOOL, itemLabel, retrieveForRun } from "./context/tools";
 import {
   compactToolResults,
@@ -438,7 +439,7 @@ import {
 } from "./runs";
 import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE, truncateOutput } from "./sandbox";
 import { isSayNow, linesSaid, SAY_NOW_TOOL, type SaidNow, sayNowApplies, sayNowText, withoutSaidNow } from "./say-now";
-import { RUN_QUERY_CHARS, sharedQueryEmbedding } from "./search";
+import { RUN_QUERY_CHARS, runQueryText, sharedQueryEmbedding, thinTrigger } from "./search";
 import { secretResult } from "./secrets";
 import { enabledSkills } from "./skills";
 import type { VoiceStatus } from "./speech-settings";
@@ -2204,10 +2205,11 @@ async function executeRunInner(
    * run an app's message started: nothing of memory or the wiki comes in by itself there. Memory's kind alone: with
    * vectors for the wiki alone, a run that doesn't search it pays for none.
    */
-  const embedEarly = <T extends { body: string; authorType: string }>(rows: T[]) => {
+  const embedEarly = <T extends { body: string; authorType: string; meta: Record<string, unknown> }>(rows: T[]) => {
     const body = rows[0]?.body.trim().slice(0, RUN_QUERY_CHARS);
     const contextDeps = deps.context;
-    if (!body || !contextDeps?.gateway.hasEmbeddings()) return rows;
+    // A thin trigger searches with the messages before it (`runQueryText`): its words alone would be a wasted vector.
+    if (!body || !contextDeps?.gateway.hasEmbeddings() || (rows[0] && thinTrigger(rows[0]))) return rows;
     const viaApp = rows[0]?.authorType === "person" ? Promise.resolve(false) : authority().then(fromApp);
     void viaApp
       .then((app) =>
@@ -2913,12 +2915,13 @@ async function executeRunInner(
     const appRun = trigger?.authorType !== "person" && fromApp(await authority().catch(() => null));
     // A routine's instructions name what it checks; the wiki stays one `read_wiki_page` away.
     const searchesWiki = tools.some((t) => t.name === "read_wiki_page") && !viaRoutine && !appRun;
+    const queryText = contextDeps && trigger && !appRun ? await runQueryText(db, trigger) : "";
     // Only the kinds searched below: with vectors for the wiki alone, a run that doesn't search it pays for none.
     const queryEmbedding = contextDeps
       ? sharedQueryEmbedding(
           contextDeps,
           run.orgId,
-          (trigger?.body ?? "").trim().slice(0, RUN_QUERY_CHARS),
+          queryText.slice(0, RUN_QUERY_CHARS),
           searchesWiki ? ["context_item", "wiki"] : ["context_item"],
         )
       : undefined;
@@ -3017,7 +3020,7 @@ async function executeRunInner(
                 orgId: run.orgId,
                 agentId: agent.id,
                 channelId: run.channelId,
-                text: trigger?.body ?? "",
+                text: queryText,
                 known: agent.instructions,
                 // A person's own preferences come in for the runs they are behind (ADR 0120).
                 personIds: personId ? [personId] : [],
@@ -3036,6 +3039,7 @@ async function executeRunInner(
             { db, search: contextDeps },
             {
               orgId: run.orgId,
+              // The trigger's own words: its `[[…]]` name pages, never one an earlier message linked.
               text: trigger?.body ?? "",
               channelText: channelRow?.topic ?? "",
               queryEmbedding,
@@ -3083,6 +3087,18 @@ async function executeRunInner(
         });
       else if (asks) system.push({ conversation: true, text: SUMMARY_COMING_NOTE });
       prof.part("summary");
+    } else if (context.stats.earlierCut) {
+      // Older channel messages left out: the summary the nightly sweep keeps of its last days stands in. Read, never
+      // written here: a model call on every run of a long DM costs more than it saves.
+      const found = await currentPeriodSummary(db, run.orgId, run.channelId).catch(() => null);
+      const dm = found
+        ? await agentsDmReads(db, run.orgId, run.channelId, () => readerOfRun(db, run.orgId, run.id))
+        : null;
+      if (found && (!dm || (await dm.item(found))))
+        system.push({
+          conversation: true,
+          text: `# Earlier in this conversation (summary, ${found.title})\n${itemLabel(found)} ${found.content}`,
+        });
     }
     // Per turn like memory: who the run acts for picks the rules, so they never move the cached prompt.
     if (rules.text) {
@@ -6044,13 +6060,21 @@ async function executeRunInner(
       const backgroundCalls = new Map<string, { call: OwnCall; startedAt: number | undefined }>();
       /**
        * A code session reads like its CLI in a terminal (ADR 0215): each call of the brain's own is a line of the run's
-       * work, live and on its trail. Elsewhere they stay off the trail (ADR 0032: a write for every call).
+       * work, live and on its trail. Elsewhere only its calls of work are kept (`cliKept`), never live: a read or a
+       * search would be a write for every call (ADR 0032).
        */
       const cliLines = turnPlan.kind !== "model" && channelRow?.kind === "code";
       /** The folder its CLI works in, relative to the agent's own (the session's worktree): its paths are there. */
       const cliFolder = turnPlan.session?.cwd ?? "";
       /** A call of its own that is a line of its work (ours through the bridge have steps of their own). */
       const cliLine = (name: string) => cliLines && cliToolShown(name) && !turnTools.some((t) => t.name === name);
+      /**
+       * Outside a code session a call of its own that did work (not a read, a search or its plan) is still kept as a
+       * step, without its output: "Recent actions", `search_context` and learning read what it did there too.
+       */
+      const cliKept = (name: string) =>
+        cliLine(name) ||
+        (turnPlan.kind !== "model" && cliToolShown(name) && !turnTools.some((t) => t.name === name) && isCliWork(name));
       /**
        * A call of its own (not ours through the bridge, which says its step as it starts) is the step line now: as it
        * starts, else once it ended. In a code session its end is said too, with what it came to (ADR 0215).
@@ -6087,7 +6111,12 @@ async function executeRunInner(
       /** A call of its own in a code session on the run's trail (`cliTool`), timed from its start. */
       const cliStepNow = (call: OwnCall, startedAt: number | undefined, background = false) => {
         const ms = startedAt === undefined ? undefined : Date.now() - startedAt;
-        const cliTool = cliToolStep(call, { cwd: cliFolder, background, ...(ms !== undefined ? { ms } : {}) });
+        const { output, ...line } = cliToolStep(call, {
+          cwd: cliFolder,
+          background,
+          ...(ms !== undefined ? { ms } : {}),
+        });
+        const cliTool = cliLines && output ? { ...line, output } : line;
         later(() => addRunStep(db, run, "context", { cliTool }));
       };
       /** A call whose work went on in the background ends now: its line live, then its step. */
@@ -6258,7 +6287,7 @@ async function executeRunInner(
                 // code session the end of one told as it started is said too.
                 ownStep(call, true);
                 stepTold.delete(call.id);
-                if (cliLine(call.name)) cliStepNow(call, startedAt);
+                if (cliKept(call.name)) cliStepNow(call, startedAt);
                 // A command whose output didn't stream: what its result printed, under its line now.
                 if (cliLine(call.name) && verbOfTool(call.name) === "run" && !outputSent.has(call.id)) {
                   const printed = cliToolStep(call, { cwd: cliFolder }).output;

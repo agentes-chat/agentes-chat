@@ -52,6 +52,7 @@ import {
   agentSearchChannels,
   agentVisibleChannels,
   indexSource,
+  MIN_TEXT_RANK,
   type QueryEmbedding,
   searchForUser,
   searchVisible,
@@ -240,24 +241,23 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         const kinds = Array.isArray(input.kinds) ? (input.kinds as never[]) : undefined;
         const limit = typeof input.limit === "number" ? input.limit : 8;
         const wordsOnly = ctx.confidential === true;
-        const [usual, steps, handedHits] = await Promise.all([
-          (reader
-            ? searchForUser(deps, reader, ctx.orgId, {
-                text: str(input.query),
-                kinds,
-                limit,
-                reach: channels,
-                wordsOnly,
-              })
+        // Every word first; when nothing has them all (another inflection, a word the text doesn't use), any of them
+        // over the retrieval floor, so one different word doesn't end in "No results".
+        const search = async (anyWord: boolean) => {
+          const words = { text: str(input.query), kinds, limit, wordsOnly };
+          const match = anyWord ? ({ match: "any", minTextRank: MIN_TEXT_RANK } as const) : {};
+          const found = await (reader
+            ? searchForUser(deps, reader, ctx.orgId, { ...words, ...match, reach: channels })
             : searchVisible(deps, {
+                ...words,
+                ...match,
                 orgId: ctx.orgId,
-                text: str(input.query),
                 visibleChannelIds: theirDm && !channels.includes(theirDm) ? [...channels, theirDm] : channels,
-                kinds,
-                limit,
-                wordsOnly,
-              })
-          ).then(async (found) => wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), found)),
+              }));
+          return wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), found);
+        };
+        const [allWords, steps, handedHits] = await Promise.all([
+          search(false),
           kinds
             ? []
             : ownPastSteps(ctx.db, ctx.orgId, ctx.agentId, ctx.runId, ownScope ?? channels, str(input.query), dm),
@@ -265,6 +265,8 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             ? searchHandedFor(deps, ctx, handed, person, { text: str(input.query), limit, wordsOnly })
             : [],
         ]);
+        const usual =
+          allWords.length === 0 && steps.length === 0 && handedHits.length === 0 ? await search(true) : allWords;
         const usualIds = new Set(usual.map((h) => h.sourceId));
         const found = [...usual, ...handedHits.filter((h) => !usualIds.has(h.sourceId))];
         if (found.length === 0 && steps.length === 0) return { content: "No results." };
