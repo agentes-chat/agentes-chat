@@ -91,6 +91,12 @@ export interface ExecOptions {
   redactHold?: number;
   /** Kept per stream in the result, in place of `MAX_OUTPUT_BYTES`. */
   maxOutputBytes?: number;
+  /**
+   * Ends whatever the command left running in its process group once it exits: Vault keys live in its environment
+   * for this one command only (ADR 0144). Out of reach: a process that made a session of its own (`setsid`), and on
+   * Windows anything at all once the command ended (`taskkill /T` follows a tree only while its root lives).
+   */
+  endGroup?: boolean;
 }
 
 /** The platform shell, the way Node's own `shell: true` does it. */
@@ -319,12 +325,13 @@ export function runCommand(opts: ExecOptions): Promise<ExecReply> {
         for (const stream of ["stdout", "stderr"] as const) keep(stream, keepDecoders[stream].end(), true);
       }
       // A background process may hold the pipes open; don't wait for it. Closing them would kill it (SIGPIPE at its
-      // next write, `nohup` or not), so they are drained instead.
+      // next write, `nohup` or not), so they are drained instead. A command given Vault keys gets its group ended.
       for (const pipe of [child.stdout, child.stderr]) {
         pipe?.removeAllListeners("data");
         pipe?.resume();
         (pipe as { unref?: () => void } | null)?.unref?.();
       }
+      if (opts.endGroup) endTree(child, KILL_GRACE_MS);
       if (spawnError) {
         resolve({ exitCode: 127, stdout: clean(stdout.text()), stderr: spawnError.message, timedOut: false });
         return;

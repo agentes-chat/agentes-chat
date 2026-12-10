@@ -813,12 +813,35 @@ export const HAND_OVER_TOOLS = [
   "request_permission",
 ] as const;
 
+/** Each kind of step a person does, with the requests that hand it over, in the order `handOverStep` names them. */
+const HAND_OVER_WAYS: [what: string, tools: string[], after?: string][] = [
+  ["on a page or app: ", ["browser_ask_person", "desktop_ask_person"], " once at that step"],
+  ["a key, or a password or code for a page in your browser: ", ["request_secret"]],
+  ["an approval only someone else can give: ", ["request_approval"]],
+  ["a permission: ", ["request_permission"]],
+  ["else ", ["ask_user"]],
+];
+
 /**
  * What a run reads when a step needs a person: it is handed over with the request made for it, never a reason to stop
- * (ADR 0097 addendum). The controller's nudges and the mission prompts say it the same way.
+ * (ADR 0097 addendum). `names`: the tools the run has; a request it lacks (held back by its run's policy) is never
+ * named, since a call to it is refused and the agent would then guess at another way.
  */
-export const HAND_OVER_STEP =
-  "A step only a person can do (sign in, scan a QR code, type a code sent to them, a captcha, approve, grant a permission, a key, a file or a fact only they have, something done by hand) is never a blocker or a reason to say you can't: do everything up to it, hand it over with its request (on a page or app: `browser_ask_person` or `desktop_ask_person` once at that step; a key, or a password or code for a page in your browser: `request_secret`; an approval only someone else can give: `request_approval`; a permission: `request_permission`; else `ask_user`), then go on.";
+export function handOverStep(names?: ReadonlySet<string>): string {
+  const ways = HAND_OVER_WAYS.flatMap(([what, tools, after = ""]) => {
+    const has = tools.filter((t) => !names || names.has(t));
+    if (has.length === 0) return [];
+    return [`${what}${has.map((t) => `\`${t}\``).join(" or ")}${after}`];
+  });
+  const what =
+    "A step only a person can do (sign in, scan a QR code, type a code sent to them, a captcha, approve, grant a permission, a key, a file or a fact only they have, something done by hand) is never a blocker or a reason to say you can't: do everything up to it,";
+  return ways.length > 0
+    ? `${what} hand it over with its request (${ways.join("; ").replace(/^else /, "")}), then go on.`
+    : `${what} then say in one line the one step they must do.`;
+}
+
+/** `handOverStep` with every request: the prompt's rule, read beside the run's own tool list. */
+export const HAND_OVER_STEP = handOverStep();
 
 /** The run's general means; `personal`: a personal workspace's words (ADR 0159), its other agents not "teammates". */
 export function turnMeans(names: ReadonlySet<string>, teammates: string[] = [], personal = false): string[] {

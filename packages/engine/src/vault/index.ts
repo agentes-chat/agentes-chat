@@ -33,6 +33,7 @@ export {
 } from "./items";
 export { importVaultKeys } from "./keys";
 export {
+  VAULT_APPROVED_CODE_MAX,
   VaultRefusal,
   type VaultRefusalCode,
   vaultItemName,

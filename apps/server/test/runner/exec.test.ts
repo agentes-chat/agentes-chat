@@ -112,6 +112,38 @@ pathlib.Path(${JSON.stringify(marker)}).write_text("ok")`;
   10_000,
 );
 
+test.skipIf(!posix)(
+  "exec: endGroup (a command with Vault keys) ends its background child; without it the child lives on",
+  async () => {
+    const ws = tempDir();
+    dirs.push(ws);
+    const alive = (pid: number) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const start = async (endGroup: boolean) => {
+      const result = await runCommand({ command: "sleep 30 & echo $!", cwd: ws, timeoutSeconds: 10, endGroup });
+      return Number(result.stdout.trim());
+    };
+    const keyed = await start(true);
+    const unkeyed = await start(false);
+    try {
+      expect(keyed).toBeGreaterThan(0);
+      expect(unkeyed).toBeGreaterThan(0);
+      for (let i = 0; i < 50 && alive(keyed); i++) await Bun.sleep(100);
+      expect(alive(keyed)).toBe(false);
+      expect(alive(unkeyed)).toBe(true);
+    } finally {
+      if (alive(unkeyed)) process.kill(unkeyed, "SIGKILL");
+    }
+  },
+  10_000,
+);
+
 test.skipIf(!posix)("exec keeps maxOutputBytes per stream, head and tail", async () => {
   const ws = tempDir();
   dirs.push(ws);

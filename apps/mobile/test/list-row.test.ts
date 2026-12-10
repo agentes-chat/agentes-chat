@@ -140,7 +140,12 @@ describe("a list row's face, dot and chevron stand on its words' first line, nev
       'avatar: { width: LIST_AVATAR, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },',
     );
     expect(row).toContain('end: { alignSelf: "stretch", justifyContent: "center" },');
-    expect(row).toMatch(/\{dot \? \(\s*<View style=\{\[styles\.end, styles\.dotEnd, band\]\}>/);
+    // The unread dot stands where a count badge does, under the time: every row's time ends on one edge. A row with no
+    // second line has it on the title's line before its time, never after it (that moved the time off the edge).
+    expect(row).toContain("trailing ??");
+    expect(row).not.toContain("styles.dotEnd");
+    expect(row).toMatch(/\{ minHeight: titleLine \}\]\}>\s*\{dotOnTitle\}\s*\{pinned \?/);
+    expect(row.match(/\{dotOnTitle\}/g)).toHaveLength(1);
     // Android reads its words' height as laid out (Material tops a three-line item), whatever draws them, a line of
     // the caller's own included; iOS needs no count.
     expect(row).toContain("setPastTwo(pastTwoLines(e.nativeEvent.layout.height, twoLine, previewLine))");

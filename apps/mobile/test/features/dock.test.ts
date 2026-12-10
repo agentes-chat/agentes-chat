@@ -322,8 +322,9 @@ describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot"
     // Under the system's large title, it folds away for the search's content.
     expect(shell).toContain("const collapsed = folded || searching;");
     expect(shell.match(/\{searching \? null : foot\?\.node\}/g)).toHaveLength(2);
-    // The Drive's own field gives way to the toolbar's at its root; in a sheet (no toolbar) it keeps its own.
-    expect(read("src/features/drive/DriveScreen.tsx")).toContain("{toolbarSearch ? null : (");
+    // The Drive's own field gives way to the toolbar's at its root; in a sheet (no toolbar) it keeps its own, but over
+    // nothing at all (`bare`).
+    expect(read("src/features/drive/DriveScreen.tsx")).toContain("{toolbarSearch || bare ? null : (");
     // Every search on the phone shares one copy of the recent searches.
     expect(read("src/features/search/hooks.ts")).toContain("const recentStores = new Map<");
     // What the search rewrites (a chip taken out of the words, a recent search) goes back into the system's field.

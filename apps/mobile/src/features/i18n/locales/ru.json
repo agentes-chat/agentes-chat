@@ -398,8 +398,6 @@
     "threadWith": "Ветка с {{name}}",
     "closedThreadWith": "Закрытая ветка с {{name}}",
     "missionWith": "Миссия с {{name}}",
-    "startedIn": "Начато в #{{channel}}",
-    "startedWith": "Начато в разговоре с {{name}}",
     "replies_one": "{{count}} ответ",
     "replies_few": "{{count}} ответа",
     "replies_many": "{{count}} ответов",
@@ -886,7 +884,6 @@
     "teamSectionPersonal": "Ваши агенты",
     "managerQuiet": "Ничего не выполняется",
     "state": {
-      "waitsYou": "ждёт вас",
       "noAi": "ИИ не подключён",
       "connect": "Подключить",
       "archived": "В архиве",
@@ -1316,10 +1313,10 @@
   "me": {
     "title": "Вы",
     "role": {
-      "owner": "владелец",
-      "member": "участник",
-      "ownerPersonal": "ваше личное пространство",
-      "memberPersonal": "личное пространство, которым с вами поделились"
+      "owner": "Владелец",
+      "member": "Участник",
+      "ownerPersonal": "Ваше личное пространство",
+      "memberPersonal": "Личное пространство, которым с вами поделились"
     },
     "appearance": "Оформление",
     "notifications": "Уведомления",
@@ -2671,7 +2668,6 @@
     "another": "Другой ИИ",
     "question": "Как будет думать {{name}}?",
     "questionAny": "Как будут думать агенты?",
-    "questionLead": "Это можно изменить позже в профиле.",
     "planRow": "Мой тариф ИИ",
     "planRowSub": "Вход на компьютере агента, без ключа",
     "keyRow": "Ключ",

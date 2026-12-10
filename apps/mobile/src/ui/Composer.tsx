@@ -1293,9 +1293,10 @@ const styles = StyleSheet.create({
   format: { flexDirection: "row", height: SEND + 8, padding: 4, gap: FORMAT_GAP, borderRadius: (SEND + 8) / 2 },
   formatButton: { width: SEND, height: SEND, borderRadius: SEND / 2 },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
-  // The capsule's one-line height: a circle beside it. Android: the send button's 40 centered in that 48.
+  // The capsule's one-line height: a circle beside it. Android: the send button's 40 centered in that 48's height,
+  // its edge on the row's own (the field's other end is), 8 from the field.
   plus: ANDROID
-    ? { width: SEND, height: SEND, borderRadius: SEND / 2, margin: INSET }
+    ? { width: SEND, height: SEND, borderRadius: SEND / 2, marginVertical: INSET }
     : { width: FIELD, height: FIELD, borderRadius: FIELD / 2 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   field: {

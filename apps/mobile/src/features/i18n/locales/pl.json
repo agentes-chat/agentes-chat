@@ -398,8 +398,6 @@
     "threadWith": "Wątek z: {{name}}",
     "closedThreadWith": "Zamknięty wątek z: {{name}}",
     "missionWith": "Misja z: {{name}}",
-    "startedIn": "Rozpoczęty na #{{channel}}",
-    "startedWith": "Rozpoczęty w rozmowie z: {{name}}",
     "replies_one": "{{count}} odpowiedź",
     "replies_few": "{{count}} odpowiedzi",
     "replies_many": "{{count}} odpowiedzi",
@@ -886,7 +884,6 @@
     "teamSectionPersonal": "Twoi agenci",
     "managerQuiet": "Nic w toku",
     "state": {
-      "waitsYou": "czeka na ciebie",
       "noAi": "Brak połączonego AI",
       "connect": "Połącz",
       "archived": "W archiwum",
@@ -1316,10 +1313,10 @@
   "me": {
     "title": "Ty",
     "role": {
-      "owner": "właściciel",
-      "member": "członek",
-      "ownerPersonal": "twój osobisty obszar roboczy",
-      "memberPersonal": "osobisty obszar roboczy udostępniony tobie"
+      "owner": "Właściciel",
+      "member": "Członek",
+      "ownerPersonal": "Twój osobisty obszar roboczy",
+      "memberPersonal": "Osobisty obszar roboczy udostępniony tobie"
     },
     "appearance": "Wygląd",
     "notifications": "Powiadomienia",
@@ -2671,7 +2668,6 @@
     "another": "Inne AI",
     "question": "Jak {{name}} będzie myśleć?",
     "questionAny": "Jak agenci będą myśleć?",
-    "questionLead": "Możesz to zmienić później, w profilu.",
     "planRow": "Mój plan AI",
     "planRowSub": "Logowanie na komputerze agenta, bez klucza",
     "keyRow": "Klucz",
