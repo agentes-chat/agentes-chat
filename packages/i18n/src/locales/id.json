@@ -4243,7 +4243,7 @@
     },
     "never": {
       "title": "Jangan pernah tanya",
-      "text": "Tidak pernah bertanya, termasuk untuk merge, deploy, pembayaran, dan rutinitas.",
+      "text": "Tidak pernah bertanya, termasuk untuk merge, deploy, dan pembayaran. Pengecualian: dalam eksekusi yang dimulai webhook rutinitas atau aplikasi terintegrasi, agen tidak menjalankan perintah di komputer dan tidak mengubah aplikasi terhubung di luar tindakan rutinitas, kecuali webhook itu dari sistem kita sendiri.",
       "when": "Tidak pernah"
     },
     "change": "Ubah kapan bertanya",
@@ -20095,6 +20095,7 @@
         "rules": "Di luar yang boleh dilakukan agen sendiri",
         "noAccess": "Agen tidak punya akses ke ini",
         "policy": "Tidak diizinkan dalam jenis pekerjaan ini",
+        "outsideFed": "Dimulai oleh webhook atau pesan aplikasi, jadi tidak bisa melakukan ini",
         "credential": "Mengirim sesuatu yang tampak seperti kunci",
         "repo": "Repositori itu tidak ada di daftar agen"
       },

@@ -76,6 +76,7 @@ import {
   orgAutoModels,
   withAuto,
 } from "./auto-model";
+import { mapInBatches } from "./batches";
 import type { BlockSpecReader } from "./block-state";
 import { ASK_CHOICES_TOOL, SHOW_BLOCK_TOOL, someoneAnswers } from "./blocks";
 import { brainOf } from "./brain-settings";
@@ -488,6 +489,7 @@ import {
   turnMeans,
 } from "./tools/directory";
 import { type Approval, type InvokeResult, isSensitive, type ToolGateway } from "./tools/gateway";
+import { toolKind } from "./tools/run-policy";
 import { grantedScopeKeys, grantKey } from "./tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
 import { closeDoneTurnThread } from "./turn-thread";
@@ -574,6 +576,8 @@ const {
 const ASKED_GRACE_MS = 250;
 /** How much of each decided call's result a run is reminded of when it ended its turn on the decision. */
 const DECIDED_LINE_MAX = 2000;
+/** How many reads of one turn run at once (`readsOnly`): a connected app's rate limit meets a few, not a burst. */
+const PARALLEL_READS = 4;
 /** How many apps a reply's `meta.work.calls` names: its closed block stacks only a few logos. */
 const WORK_CALLS = 12;
 /**
@@ -808,11 +812,6 @@ export interface Transcript {
   executedCalls?: number;
   /** A computer brain's own tool calls (not ours through the bridge), as the judge reads them (`callLine`): the last 20. */
   harnessTried?: string[];
-  /**
-   * Its prompt holds connected servers' own instructions (`serverInstructionsPrompt`), outside text (ADR 0117): the
-   * run read outside whatever it calls (`runReadOutside`).
-   */
-  readServerNotes?: true;
   /** The last judged turn end: `waiting` holds a mission from going on by itself (`keepGoingBlocker`). */
   followThroughVerdict?: "done" | "unkept" | "waiting";
   /**
@@ -3226,7 +3225,6 @@ async function executeRunInner(
       notesAt: context.messages.length - 1,
       ...(toolChoice ? { toolGroups: toolChoice.groups } : every ? { toolGroups: [EVERY_TOOL] } : {}),
       ...(tools.some((t) => t.name === PASS_TOOL) ? { passListed: true } : {}),
-      ...(serverNotes ? { readServerNotes: true as const } : {}),
       sessionParts: sessionPartsKey(system),
       promptKey: sha256(JSON.stringify(keyParts.flatMap(([, value, spread]) => (spread ? value : [value])))),
       promptParts: Object.fromEntries(
@@ -3236,12 +3234,7 @@ async function executeRunInner(
       postedCount: 0,
     };
     const t0 = transcript;
-    if (serverNotes) {
-      // On the row before any model call, written here so a failed write stops the run: a tool's check by run id
-      // (`runReadOutsideById`) reads it there. What was queued before lands first, so it can't overwrite it.
-      await deferred;
-      await saveTranscript(db, t0);
-    } else later(() => saveTranscript(db, t0));
+    later(() => saveTranscript(db, t0));
   }
 
   prof.mark("context");
@@ -6914,47 +6907,75 @@ async function executeRunInner(
         // Its line on the way (`say_now`, ADR 0207) goes out before the work it announces, whatever order it wrote them in.
         const saidBefore = transcript.saidNow?.length ?? 0;
         const callingAt = transcript.messages.length - 1;
-        for (const use of [...toolUses.filter((u) => isSayNow(u.name)), ...toolUses.filter((u) => !isSayNow(u.name))]) {
+        const ordered = [...toolUses.filter((u) => isSayNow(u.name)), ...toolUses.filter((u) => !isSayNow(u.name))];
+        // Calls next to each other that only read and ask nobody run side by side; anything else (a change, a card, a
+        // tool the turn's list doesn't know) runs alone. Their results still go in in the order the model called them.
+        const readsOnly = (use: { name: string }) => {
+          const def = toolScope.turnTools?.find((t) => t.name === use.name);
+          return def !== undefined && !def.sensitive && toolKind(def).kind === "read";
+        };
+        const groups: (typeof toolUses)[] = [];
+        for (const use of ordered) {
+          const last = groups.at(-1);
+          const first = last?.[0];
+          if (last && first && readsOnly(first) && readsOnly(use)) last.push(use);
+          else groups.push([use]);
+        }
+        for (const group of groups) {
           // Canceled during a tool, or the server is shutting down: the rest never run.
           if (signal.aborted) break;
-          const outcome = await invokeWithChip(toolScope, use);
-          followThread();
-          // The shutdown aborted it while it ran: its error may hide work it already did.
-          const cutShort = shuttingDown();
-          await absorbToolOutcome(use, outcome);
-          if (outcome.type === "approval") {
-            calls.push({ toolUseId: use.id, name: use.name, approvalId: outcome.approval.id });
-            waiting.push(outcome.approval);
-          } else if (outcome.type === "secret") {
-            calls.push({ toolUseId: use.id, name: use.name, secretRequestId: outcome.requestId });
-            secretAsks.push(outcome.requestId);
-          } else if (outcome.type === "question") {
-            const questionId = Bun.randomUUIDv7();
-            calls.push({ toolUseId: use.id, name: use.name, questionId });
-            asks.push({
-              id: questionId,
-              toolUseId: use.id,
-              text: outcome.text,
-              choices: outcome.choices,
-              requestedForUserId: outcome.requestedForUserId,
-              why: outcome.why,
-              ...(outcome.kind ? { kind: outcome.kind } : {}),
-            });
-          } else if (!outcome.output.isError && waitOf(outcome.output.data)) {
-            const wait = waitOf(outcome.output.data) as { id: string };
-            calls.push({ toolUseId: use.id, name: use.name, waitId: wait.id });
-            waits.push(wait.id);
-          } else {
-            const { content, isError, images } = outcome.output;
-            calls.push({
-              toolUseId: use.id,
-              name: use.name,
-              result: {
-                content: cutShort && isError ? `${CUT_BY_RESTART}\n${content}` : content,
-                isError: isError === true,
-                ...(images?.length ? { images } : {}),
-              },
-            });
+          const ran = await mapInBatches(group, PARALLEL_READS, async (use) => {
+            if (signal.aborted) return null;
+            try {
+              const outcome = await invokeWithChip(toolScope, use);
+              // The shutdown aborted it while it ran: its error may hide work it already did.
+              return { use, outcome, cutShort: shuttingDown() };
+            } catch (error) {
+              return { use, error };
+            }
+          });
+          // A call that threw fails the run as before, once the reads beside it are done.
+          const thrown = ran.find((r) => r !== null && "error" in r);
+          if (thrown && "error" in thrown) throw thrown.error;
+          for (const r of ran) {
+            if (r === null || "error" in r) continue;
+            const { use, outcome, cutShort } = r;
+            followThread();
+            await absorbToolOutcome(use, outcome);
+            if (outcome.type === "approval") {
+              calls.push({ toolUseId: use.id, name: use.name, approvalId: outcome.approval.id });
+              waiting.push(outcome.approval);
+            } else if (outcome.type === "secret") {
+              calls.push({ toolUseId: use.id, name: use.name, secretRequestId: outcome.requestId });
+              secretAsks.push(outcome.requestId);
+            } else if (outcome.type === "question") {
+              const questionId = Bun.randomUUIDv7();
+              calls.push({ toolUseId: use.id, name: use.name, questionId });
+              asks.push({
+                id: questionId,
+                toolUseId: use.id,
+                text: outcome.text,
+                choices: outcome.choices,
+                requestedForUserId: outcome.requestedForUserId,
+                why: outcome.why,
+                ...(outcome.kind ? { kind: outcome.kind } : {}),
+              });
+            } else if (!outcome.output.isError && waitOf(outcome.output.data)) {
+              const wait = waitOf(outcome.output.data) as { id: string };
+              calls.push({ toolUseId: use.id, name: use.name, waitId: wait.id });
+              waits.push(wait.id);
+            } else {
+              const { content, isError, images } = outcome.output;
+              calls.push({
+                toolUseId: use.id,
+                name: use.name,
+                result: {
+                  content: cutShort && isError ? `${CUT_BY_RESTART}\n${content}` : content,
+                  isError: isError === true,
+                  ...(images?.length ? { images } : {}),
+                },
+              });
+            }
           }
         }
         takeStepWords(run.id);

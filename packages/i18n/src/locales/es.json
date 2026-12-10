@@ -4564,7 +4564,7 @@
     },
     "never": {
       "title": "No preguntar nunca",
-      "text": "No pregunta nada, tampoco en merge, deploy, pagos y rutinas.",
+      "text": "No pregunta nada, tampoco en merge, deploy y pagos. Excepción: en una ejecución iniciada por el webhook de una rutina o por una app integrada, no ejecuta comandos en la computadora ni cambia apps conectadas más allá de las acciones de la rutina, salvo que el webhook venga de un sistema nuestro.",
       "when": "Nunca"
     },
     "change": "Cambiar cuándo pregunta",
@@ -21299,6 +21299,7 @@
         "rules": "Fuera de lo que los agentes pueden hacer por su cuenta",
         "noAccess": "El agente no tiene acceso a esto",
         "policy": "No está permitido en este tipo de trabajo",
+        "outsideFed": "Lo inició un webhook o el mensaje de una app, así que no puede hacerlo",
         "credential": "Envía algo que parece una clave",
         "repo": "Ese repositorio no está en la lista del agente"
       },

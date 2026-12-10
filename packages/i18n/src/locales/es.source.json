@@ -10799,7 +10799,7 @@
     "value": "Never ask"
   },
   "approvalsLevel.never.text": {
-    "value": "Never asks, merge, deploy, payments and routines included."
+    "value": "Never asks, merge, deploy and payments included. One exception: in a run started by a routine's webhook or an integration app, it doesn't run commands on the computer or change connected apps beyond the routine's own actions, unless the webhook comes from one of your own systems."
   },
   "approvalsLevel.never.when": {
     "value": "Never"
@@ -50999,6 +50999,9 @@
   },
   "chat.work.refusal.policy": {
     "value": "Not allowed in this kind of work"
+  },
+  "chat.work.refusal.outsideFed": {
+    "value": "Started by a webhook or an app's message, so it can't do this"
   },
   "chat.work.refusal.credential": {
     "value": "It sends what looks like a key"

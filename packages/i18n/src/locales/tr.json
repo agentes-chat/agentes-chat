@@ -4389,7 +4389,7 @@
     },
     "never": {
       "title": "Hiç sorma",
-      "text": "Hiç sormaz, merge, deploy, ödemeler ve rutinler dahil.",
+      "text": "Hiç sormaz, merge, deploy ve ödemeler dahil. İstisna: bir rutinin webhook'u ya da entegre bir uygulamayla başlayan bir çalıştırmada, webhook kendi sistemimizden gelmiyorsa bilgisayarda komut çalıştırmaz ve rutinin kendi işlemleri dışında bağlı uygulamaları değiştirmez.",
       "when": "Hiçbir zaman"
     },
     "change": "Ne zaman soracağını değiştir",
@@ -20652,6 +20652,7 @@
         "rules": "Ajanların kendi başına yapabileceklerinin dışında",
         "noAccess": "Ajanın buna erişimi yok",
         "policy": "Bu tür işlerde izin verilmiyor",
+        "outsideFed": "Bir webhook veya bir uygulamanın mesajıyla başladı, bu yüzden bunu yapamaz",
         "credential": "Anahtara benzeyen bir şey gönderiyor",
         "repo": "Bu depo ajanın listesinde değil"
       },

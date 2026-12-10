@@ -4415,7 +4415,7 @@
     },
     "never": {
       "title": "Nooit vragen",
-      "text": "Vraagt nooit, ook niet bij merge, deploy, betalingen en routines.",
+      "text": "Vraagt nooit, ook niet bij merge, deploy en betalingen. Uitzondering: in een run die de webhook van een routine of een gekoppelde app startte, voert hij geen opdrachten uit op de computer en verandert hij gekoppelde apps alleen met de eigen acties van de routine, tenzij de webhook van een eigen systeem komt.",
       "when": "Nooit"
     },
     "change": "Wijzigen wanneer hij vraagt",
@@ -20809,6 +20809,7 @@
         "rules": "Buiten wat agents zelf mogen doen",
         "noAccess": "De agent heeft hier geen toegang toe",
         "policy": "Niet toegestaan bij dit soort werk",
+        "outsideFed": "Gestart door een webhook of het bericht van een app, dus dit mag niet",
         "credential": "Het verstuurt iets wat op een sleutel lijkt",
         "repo": "Die repository staat niet op de lijst van de agent"
       },

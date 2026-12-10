@@ -4733,7 +4733,7 @@
     },
     "never": {
       "title": "Nigdy nie pytaj",
-      "text": "Nigdy nie pyta, także przy merge, deploy, płatnościach i rutynach.",
+      "text": "Nigdy nie pyta, także przy merge, deploy i płatnościach. Wyjątek: w uruchomieniu rozpoczętym przez webhook rutyny lub zintegrowaną aplikację nie uruchamia poleceń na komputerze i nie zmienia podłączonych aplikacji poza działaniami rutyny, chyba że webhook pochodzi z naszego systemu.",
       "when": "Nigdy"
     },
     "change": "Zmień, kiedy pyta",
@@ -22049,6 +22049,7 @@
         "rules": "Poza tym, co agenci mogą robić samodzielnie",
         "noAccess": "Agent nie ma do tego dostępu",
         "policy": "Niedozwolone przy takiej pracy",
+        "outsideFed": "Uruchomione przez webhook lub wiadomość z aplikacji, więc nie może tego zrobić",
         "credential": "Wysyła coś, co wygląda na klucz",
         "repo": "Tego repozytorium nie ma na liście agenta"
       },

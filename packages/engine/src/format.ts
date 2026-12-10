@@ -118,6 +118,25 @@ export function trimEdges(text: string, strip: (c: string) => boolean, edges: "b
 export const cutTextEnd = (text: string, max: number) =>
   text.slice(Math.max(0, text.length - max)).replace(/^[\uDC00-\uDFFF]/, "");
 
+/** `text` matched literally inside a `RegExp`. */
+export const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const foldedUnits = new Map<string, string>();
+/**
+ * `text` without accents ("Preço" → "Preco") and of the same length: a unit whose base letter isn't one unit (a Hangul
+ * syllable, a pair's half) stays as it is, so an index into the result is the same index into `text`.
+ */
+export const foldAccentsInPlace = (text: string) =>
+  text.replace(/[\u0080-\uffff]/g, (unit) => {
+    let folded = foldedUnits.get(unit);
+    if (folded === undefined) {
+      const base = unit.normalize("NFD").replace(/\p{M}/gu, "");
+      folded = base.length === 1 ? base : unit;
+      foldedUnits.set(unit, folded);
+    }
+    return folded;
+  });
+
 /** The strings of an untrusted value: its string items when it is an array, else none. */
 export const stringsOf = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
