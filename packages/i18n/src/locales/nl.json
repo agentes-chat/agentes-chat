@@ -17797,6 +17797,7 @@
       "tooMany": "Deze agent heeft al 20 actieve routines. Pauzeer of verwijder er eerst een.",
       "creatorCannotPost": "Wie de routine maakt, moet in het gesprek zitten en daar kunnen posten.",
       "actTakeOver": "Neem de routine over voordat je de instructies of de agent wijzigt.",
+      "trustCreatorOnly": "Alleen wie de routine heeft gemaakt, kan ‘Komt van een van onze systemen’ aanzetten. Vraag het die persoon, of neem de routine eerst over.",
       "takeOverNoAccess": "Ga in het gesprek van de routine zitten voordat je hem overneemt.",
       "agentNotInChannel": "Voeg de agent eerst toe aan het gesprek.",
       "githubRepoInvalid": "Schrijf elke repository als eigenaar/naam ({{repo}} is er geen).",

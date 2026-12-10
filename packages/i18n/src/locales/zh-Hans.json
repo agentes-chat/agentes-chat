@@ -17151,6 +17151,7 @@
       "tooMany": "这个智能体已有 20 项启用中的例行工作，请先暂停或删除一项。",
       "creatorCannotPost": "创建例行工作的人必须在对话中，并且能在那里发消息。",
       "actTakeOver": "修改例行工作的指令或智能体之前，请先接手它。",
+      "trustCreatorOnly": "只有创建这个例行任务的人才能打开“来自我们自己的系统”。请找这个人，或先接管这个例行任务。",
       "takeOverNoAccess": "接手例行工作之前，请先加入它所在的对话。",
       "agentNotInChannel": "请先把智能体添加到对话中。",
       "githubRepoInvalid": "请按 owner/name 的格式填写每个仓库（{{repo}} 不是）。",

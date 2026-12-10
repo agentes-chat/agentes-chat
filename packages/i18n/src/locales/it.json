@@ -18342,6 +18342,7 @@
       "tooMany": "Questo agente ha già 20 routine attive. Prima mettine in pausa o eliminane una.",
       "creatorCannotPost": "Chi crea la routine deve essere nella conversazione e poterci scrivere.",
       "actTakeOver": "Prendi in carico la routine prima di cambiarne istruzioni o agente.",
+      "trustCreatorOnly": "Solo chi ha creato la routine può attivare «Arriva da un nostro sistema». Chiedilo a quella persona, oppure prendi prima in carico la routine.",
       "takeOverNoAccess": "Entra nella conversazione della routine prima di prenderla in carico.",
       "agentNotInChannel": "Prima aggiungi l'agente alla conversazione.",
       "githubRepoInvalid": "Scrivi ogni repository come proprietario/nome ({{repo}} non lo è).",

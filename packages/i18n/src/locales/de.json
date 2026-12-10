@@ -17732,6 +17732,7 @@
       "tooMany": "Dieser Agent hat schon 20 aktive Routinen. Pausier oder lösch zuerst eine.",
       "creatorCannotPost": "Wer die Routine erstellt, muss in der Unterhaltung sein und dort posten dürfen.",
       "actTakeOver": "Übernimm die Routine, bevor du ihre Anweisungen oder ihren Agent änderst.",
+      "trustCreatorOnly": "Nur wer die Routine erstellt hat, kann „Kommt aus einem unserer Systeme“ einschalten. Bitte diese Person darum oder übernimm die Routine zuerst.",
       "takeOverNoAccess": "Tritt der Unterhaltung der Routine bei, bevor du sie übernimmst.",
       "agentNotInChannel": "Füg den Agent zuerst zur Unterhaltung hinzu.",
       "githubRepoInvalid": "Schreib jedes Repository als inhaber/name ({{repo}} ist keins).",

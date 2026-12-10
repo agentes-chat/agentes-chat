@@ -43487,6 +43487,9 @@
   "errors.routine.actTakeOver": {
     "value": "Take the routine over before changing its instructions or agent."
   },
+  "errors.routine.trustCreatorOnly": {
+    "value": "Only the routine's creator can turn on \"Comes from one of our systems\". Ask them, or take the routine over first."
+  },
   "errors.routine.takeOverNoAccess": {
     "value": "Join the routine's conversation before taking it over."
   },

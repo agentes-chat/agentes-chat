@@ -17652,6 +17652,7 @@
       "tooMany": "Bu ajanın zaten 20 etkin rutini var. Önce birini duraklatın veya silin.",
       "creatorCannotPost": "Rutini oluşturan kişi konuşmada olmalı ve oraya yazabilmeli.",
       "actTakeOver": "Talimatlarını veya ajanını değiştirmeden önce rutini devralın.",
+      "trustCreatorOnly": "\"Kendi sistemlerimizden geliyor\" seçeneğini yalnızca rutini oluşturan kişi açabilir. O kişiden isteyin ya da önce rutini devralın.",
       "takeOverNoAccess": "Rutini devralmadan önce onun konuşmasına katılın.",
       "agentNotInChannel": "Önce ajanı konuşmaya ekleyin.",
       "githubRepoInvalid": "Her depoyu sahip/ad biçiminde yazın ({{repo}} öyle değil).",

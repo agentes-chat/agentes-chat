@@ -18750,6 +18750,7 @@ export const en = {
       tooMany: "This agent already has 20 active routines. Pause or delete one first.",
       creatorCannotPost: "Whoever creates the routine must be in the conversation and able to post there.",
       actTakeOver: "Take the routine over before changing its instructions or agent.",
+      trustCreatorOnly: "Only the routine's creator can turn on \"Comes from one of our systems\". Ask them, or take the routine over first.",
       takeOverNoAccess: "Join the routine's conversation before taking it over.",
       agentNotInChannel: "Add the agent to the conversation first.",
       githubRepoInvalid: "Write each repository as owner/name ({{repo}} isn't one).",

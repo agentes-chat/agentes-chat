@@ -18929,6 +18929,7 @@
       "tooMany": "Ten agent ma już 20 aktywnych rutyn. Najpierw wstrzymaj lub usuń jedną.",
       "creatorCannotPost": "Osoba, która tworzy rutynę, musi być w rozmowie i móc w niej pisać.",
       "actTakeOver": "Przejmij rutynę, zanim zmienisz jej instrukcje lub agenta.",
+      "trustCreatorOnly": "Tylko osoba, która utworzyła rutynę, może włączyć „Pochodzi z naszego systemu”. Poproś ją o to albo najpierw przejmij rutynę.",
       "takeOverNoAccess": "Dołącz do rozmowy rutyny, zanim ją przejmiesz.",
       "agentNotInChannel": "Najpierw dodaj agenta do rozmowy.",
       "githubRepoInvalid": "Wpisz każde repozytorium jako właściciel/nazwa ({{repo}} nim nie jest).",
