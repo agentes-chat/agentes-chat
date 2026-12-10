@@ -2916,16 +2916,20 @@ async function executeRunInner(
     const appRun = trigger?.authorType !== "person" && fromApp(await authority().catch(() => null));
     // A routine's instructions name what it checks; the wiki stays one `read_wiki_page` away.
     const searchesWiki = tools.some((t) => t.name === "read_wiki_page") && !viaRoutine && !appRun;
-    const queryText = contextDeps && trigger && !appRun ? await runQueryText(db, trigger) : "";
+    // Read beside the context, not before it: a thin trigger's earlier messages are a round trip of their own.
+    const queryText = contextDeps && trigger && !appRun ? runQueryText(db, trigger) : Promise.resolve("");
     // Only the kinds searched below: with vectors for the wiki alone, a run that doesn't search it pays for none.
-    const queryEmbedding = contextDeps
-      ? sharedQueryEmbedding(
-          contextDeps,
-          run.orgId,
-          queryText.slice(0, RUN_QUERY_CHARS),
-          searchesWiki ? ["context_item", "wiki"] : ["context_item"],
+    const embedQuery = contextDeps
+      ? queryText.then((text) =>
+          sharedQueryEmbedding(
+            contextDeps,
+            run.orgId,
+            text.slice(0, RUN_QUERY_CHARS),
+            searchesWiki ? ["context_item", "wiki"] : ["context_item"],
+          ),
         )
       : undefined;
+    const queryEmbedding = embedQuery ? () => embedQuery.then((embed) => embed()) : undefined;
     const [pending, skillList, repositories, browsers, workApplies, choicesApply, sayNowHere, codeHere, voiceNow] =
       await Promise.all([
         deps.tools
@@ -3016,12 +3020,12 @@ async function executeRunInner(
                 .then((a) => (fedByWebhook(a) ? null : (trigger?.authorUserId ?? a.personId)))
                 .catch(() => null)
           )
-            .then((personId) =>
+            .then(async (personId) =>
               retrieveForRun(contextDeps, {
                 orgId: run.orgId,
                 agentId: agent.id,
                 channelId: run.channelId,
-                text: queryText,
+                text: await queryText,
                 known: agent.instructions,
                 // A person's own preferences come in for the runs they are behind (ADR 0120).
                 personIds: personId ? [personId] : [],
