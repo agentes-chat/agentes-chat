@@ -136,9 +136,10 @@ const size = (r: ModelRequest) =>
  * workspace's people by name and @handle, those the agent DMed for this person marked, and who a "her" or "him" is)
  * adds 237 for the one person of this workspace (53,254 on the Cloud); the app's places a prompt names, in the person's
  * words with their links (`placesNote`), and `request_secret` asking at once add about 400, and Plan and billing named
- * through AI and usage's page, where it is, adds 52 (53,793 on the Cloud); the ceiling leaves a little room above them.
+ * through AI and usage's page, where it is, adds 52 (53,793 on the Cloud), and `web_fetch`'s `offset` and `find` for a
+ * long page adds 357 (54,152 on the Cloud); the ceiling leaves a little room above them.
  */
-const OI_CEILING_CHARS = 53_890;
+const OI_CEILING_CHARS = 54_250;
 
 test("a DM 'oi' stays under the size ceiling", async () => {
   const [request] = await play(TURNS.find((t) => t.id === "greet-dm") as ScriptedTurn);

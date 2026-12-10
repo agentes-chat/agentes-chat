@@ -476,7 +476,7 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
     scope: "",
     external: true,
     description:
-      "Read a public web page or file by its address (GET only): its text, up to 20,000 characters a call. A longer page ends saying how much is left: read on with `offset`, or pass `find` to get only the passages that mention some words, with their offsets (cheaper than reading it all). When a site blocks you or shows a captcha, try another source, a search, or your browser.",
+      "Read a public web page or file by its address (GET only): its text, 20,000 characters a call. For a long page, `find` is cheaper than reading it all. When a site blocks you or shows a captcha, try another source, a search, or your browser.",
     inputSchema: {
       type: "object",
       properties: {
@@ -484,15 +484,13 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
         offset: {
           type: "integer",
           minimum: 0,
-          description:
-            "Character of the page's text to start from (default 0), as a previous call's cut or passage named.",
+          description: "Character of the text to start from, as a cut or passage named.",
         },
         find: {
           type: "string",
           minLength: 1,
           maxLength: 200,
-          description:
-            "Words to look for: returns the passages that mention them (the exact phrase first, else where most of the words meet), from `offset` on, instead of the page from the top.",
+          description: "Words to look for: returns only the passages that mention them, with their offsets.",
         },
       },
       required: ["url"],
