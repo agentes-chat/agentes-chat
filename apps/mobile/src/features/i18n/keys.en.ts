@@ -2188,6 +2188,20 @@ export const featureKeysEn = {
     pickHelp: "Pick one of the computers that are on.",
   },
   // Bring your own devices: computers people connect and the phones those reach, as agents' targets.
+  charm: {
+    title: "Connect this Charm?",
+    lead: "Check that the code is the same one on the Charm's screen.",
+    code: "Code",
+    model: "Model {{model}} · firmware {{firmware}}",
+    warning: "Only accept if the Charm is with you right now.",
+    name: "Name",
+    defaultName: "{{name}}'s Charm",
+    accept: "Accept",
+    deny: "It wasn't me",
+    confirmed: { title: "Charm connected", text: "Done. The Charm can now talk to your agents." },
+    denied: { title: "Not connected", text: "The Charm was not connected. If it wasn't yours, nobody got access." },
+    gone: { title: "Code expired", text: "This code was answered or expired. Ask the Charm for a new one." },
+  },
   devices: {
     title: "Devices",
     empty: { title: "No devices yet", text: "Connect a computer, then plug a phone into it." },

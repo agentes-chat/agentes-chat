@@ -2072,6 +2072,29 @@
     "pick": "Elegir computadora",
     "pickHelp": "Elige una de las computadoras encendidas."
   },
+  "charm": {
+    "title": "¿Conectar este Charm?",
+    "lead": "Comprueba que el código sea el mismo que aparece en la pantalla del Charm.",
+    "code": "Código",
+    "model": "Modelo {{model}} · firmware {{firmware}}",
+    "warning": "Acepta solo si el Charm está contigo ahora mismo.",
+    "name": "Nombre",
+    "defaultName": "Charm de {{name}}",
+    "accept": "Aceptar",
+    "deny": "No fui yo",
+    "confirmed": {
+      "title": "Charm conectado",
+      "text": "Listo. El Charm ya puede hablar con tus agentes."
+    },
+    "denied": {
+      "title": "No conectado",
+      "text": "El Charm no se conectó. Si no era tuyo, nadie obtuvo acceso."
+    },
+    "gone": {
+      "title": "Código vencido",
+      "text": "Este código ya se respondió o caducó. Pide uno nuevo en el Charm."
+    }
+  },
   "devices": {
     "title": "Dispositivos",
     "empty": {
