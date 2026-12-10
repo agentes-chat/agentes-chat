@@ -8921,6 +8921,15 @@ html:not([data-pointer]) .machine-page__agent:focus-visible {
   gap: var(--space-2);
 }
 
+/* Accepting a Charm (ADR 0295): the same form in /conectar-charm, Connect a Charm and the window a request opens. */
+.charm-confirm,
+.charm-confirm__body,
+.charm-confirm__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-gap);
+}
+
 /* Agent page: which computer. */
 .computer-machine__name {
   font-weight: 600;
