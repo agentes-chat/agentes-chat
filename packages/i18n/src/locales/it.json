@@ -4578,7 +4578,7 @@
     },
     "never": {
       "title": "Non chiedere mai",
-      "text": "Non chiede mai, nemmeno per merge, deploy, pagamenti e routine.",
+      "text": "Non chiede mai, nemmeno per merge, deploy e pagamenti. Eccezione: in un'esecuzione avviata dal webhook di una routine o da un'app integrata, non esegue comandi sul computer e non modifica le app collegate oltre alle azioni della routine, a meno che il webhook arrivi da un vostro sistema.",
       "when": "Mai"
     },
     "change": "Cambia quando chiede",

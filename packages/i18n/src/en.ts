@@ -4994,7 +4994,7 @@ export const en = {
     },
     never: {
       title: "Never ask",
-      text: "Never asks, merge, deploy, payments and routines included.",
+      text: "Never asks, merge, deploy and payments included. One exception: in a run started by a routine's webhook or an integration app, it doesn't run commands on the computer or change connected apps beyond the routine's own actions, unless the webhook comes from one of your own systems.",
       when: "Never",
     },
     /** The quiet link on a waiting approval that opens its agent's three choices in place. */

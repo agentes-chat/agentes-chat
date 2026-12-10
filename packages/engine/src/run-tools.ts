@@ -1320,13 +1320,14 @@ export async function suspendRunForTool(
 
   if (gated.type === "approval") {
     return {
-      content: `Waiting for a person to approve: ${gated.approval.title}. Stop now and end your turn; you'll be resumed with the decision.`,
+      content: `Waiting for a person to approve: ${gated.approval.title}.${gated.offers ? ` ${gated.offers}` : ""} Stop now and end your turn; you'll be resumed with the decision.`,
       pause: { kind: "approval", id: gated.approval.id },
     };
   }
   if (gated.type === "secret") {
     return {
-      content: "Waiting for a person to provide the secret. Stop now and end your turn; you'll be resumed.",
+      content:
+        "Waiting for a person to provide the secret: its card shows under your reply. Stop now and end your turn; you'll be resumed.",
       pause: { kind: "input", id: gated.requestId },
     };
   }

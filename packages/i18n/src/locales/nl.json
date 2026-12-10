@@ -4415,7 +4415,7 @@
     },
     "never": {
       "title": "Nooit vragen",
-      "text": "Vraagt nooit, ook niet bij merge, deploy, betalingen en routines.",
+      "text": "Vraagt nooit, ook niet bij merge, deploy en betalingen. Uitzondering: in een run die de webhook van een routine of een gekoppelde app startte, voert hij geen opdrachten uit op de computer en verandert hij gekoppelde apps alleen met de eigen acties van de routine, tenzij de webhook van een eigen systeem komt.",
       "when": "Nooit"
     },
     "change": "Wijzigen wanneer hij vraagt",

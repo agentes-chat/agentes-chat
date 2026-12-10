@@ -4733,7 +4733,7 @@
     },
     "never": {
       "title": "Nigdy nie pytaj",
-      "text": "Nigdy nie pyta, także przy merge, deploy, płatnościach i rutynach.",
+      "text": "Nigdy nie pyta, także przy merge, deploy i płatnościach. Wyjątek: w uruchomieniu rozpoczętym przez webhook rutyny lub zintegrowaną aplikację nie uruchamia poleceń na komputerze i nie zmienia podłączonych aplikacji poza działaniami rutyny, chyba że webhook pochodzi z naszego systemu.",
       "when": "Nigdy"
     },
     "change": "Zmień, kiedy pyta",

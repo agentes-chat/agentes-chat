@@ -345,7 +345,10 @@ function needsText(r: RoutineView) {
 function runText(run: RoutineRunView, zone: string) {
   const at = localDateTimeOf(new Date(run.at), zone).replace("T", " ");
   const by = run.codeParams?.by ? ` by ${run.codeParams.by}` : "";
-  return `${at} ${run.status}${run.code ? ` (${run.code}${by})` : ""}`;
+  const status = run.refused
+    ? "reported, but a call of it was refused (tool.not_allowed): not everything ran"
+    : run.status;
+  return `${at} ${status}${run.code ? ` (${run.code}${by})` : ""}`;
 }
 
 /** How many of a routine's last runs `list_routines` shows. */

@@ -140,6 +140,7 @@ const {
   routines,
   routineRuns,
   agentRuns,
+  agentRunSteps,
   agents,
   approvals,
   usageRecords,
@@ -318,6 +319,11 @@ export interface RoutineRunView {
   link: { channelId: string; threadId: string | null; messageId: string } | null;
   /** While it waits for a person: the approval it waits on, if any (readers only). */
   approvalId?: string | null;
+  /**
+   * Ended as reported, but a call of its run was refused by policy (`tool.not_allowed`): what it was asked to do
+   * didn't all happen, so its agent never reads it as having run to the end.
+   */
+  refused?: true;
   /** A webhook routine's run: how many calls it carried (readers only; who manages it reads them, `routineRunCalls`). */
   calls?: number;
   finishedAt: string | null;
@@ -644,6 +650,8 @@ interface RunDetails {
   /** The pending approval each waiting agent run waits on. */
   approvals: Map<string, string>;
   names: Map<string, string>;
+  /** Agent runs with a call refused by policy. */
+  refused: Set<string>;
 }
 
 type RoutineWeekUsage = { routineId: string; tokens: string; cost: string; plan: boolean; api: boolean };
@@ -660,7 +668,7 @@ function lookup<T>(keys: readonly unknown[], query: () => PromiseLike<T[]>): Pro
 async function runDetails(db: Database, orgId: string, runs: RunRow[]): Promise<RunDetails> {
   const ids = runs.flatMap((r) => (r.agentRunId ? [r.agentRunId] : []));
   const messageIds = runs.flatMap((r) => (r.messageId ? [r.messageId] : []));
-  const [agentRows, usageRows, linkRows] = await Promise.all([
+  const [agentRows, usageRows, linkRows, refusedRows] = await Promise.all([
     lookup(ids, () =>
       db
         .select({
@@ -710,6 +718,18 @@ async function runDetails(db: Database, orgId: string, runs: RunRow[]): Promise<
         .from(messages)
         .where(and(eq(messages.orgId, orgId), inArray(messages.id, messageIds))),
     ),
+    lookup(ids, () =>
+      db
+        .selectDistinct({ runId: agentRunSteps.runId })
+        .from(agentRunSteps)
+        .where(
+          and(
+            inArray(agentRunSteps.runId, ids),
+            eq(agentRunSteps.kind, "tool_result"),
+            sql`${agentRunSteps.data}->'data'->>'refusal' = 'policy'`,
+          ),
+        ),
+    ),
   ]);
   const waiting = agentRows.filter((a) => a.status === "waiting_approval").map((a) => a.id);
   // Who stopped a run: in its agent run's error, or kept on the routine run when it never started one.
@@ -739,6 +759,7 @@ async function runDetails(db: Database, orgId: string, runs: RunRow[]): Promise<
     links: new Map(linkRows.map((m) => [m.id, { channelId: m.channelId, threadId: m.threadId }])),
     approvals: pending,
     names: new Map(nameRows.map((u) => [u.id, u.name])),
+    refused: new Set(refusedRows.map((r) => r.runId)),
   };
 }
 
@@ -792,6 +813,9 @@ function runView(run: RunRow, details: RunDetails, detailed: boolean): RoutineRu
     brain: run.brain,
     link: link && run.messageId ? { ...link, messageId: run.messageId } : null,
     ...(status === "waiting" ? { approvalId } : {}),
+    ...(status === "reported" && run.agentRunId && details.refused.has(run.agentRunId)
+      ? { refused: true as const }
+      : {}),
     ...(detailed && calls !== null ? { calls } : {}),
     finishedAt: run.finishedAt?.toISOString() ?? null,
   };

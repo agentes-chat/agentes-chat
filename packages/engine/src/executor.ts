@@ -806,11 +806,6 @@ export interface Transcript {
   executedCalls?: number;
   /** A computer brain's own tool calls (not ours through the bridge), as the judge reads them (`callLine`): the last 20. */
   harnessTried?: string[];
-  /**
-   * Its prompt holds connected servers' own instructions (`serverInstructionsPrompt`), outside text (ADR 0117): the
-   * run read outside whatever it calls (`runReadOutside`).
-   */
-  readServerNotes?: true;
   /** The last judged turn end: `waiting` holds a mission from going on by itself (`keepGoingBlocker`). */
   followThroughVerdict?: "done" | "unkept" | "waiting";
   /**
@@ -3204,7 +3199,6 @@ async function executeRunInner(
       notesAt: context.messages.length - 1,
       ...(toolChoice ? { toolGroups: toolChoice.groups } : every ? { toolGroups: [EVERY_TOOL] } : {}),
       ...(tools.some((t) => t.name === PASS_TOOL) ? { passListed: true } : {}),
-      ...(serverNotes ? { readServerNotes: true as const } : {}),
       sessionParts: sessionPartsKey(system),
       promptKey: sha256(JSON.stringify(keyParts.flatMap(([, value, spread]) => (spread ? value : [value])))),
       promptParts: Object.fromEntries(
@@ -3214,12 +3208,7 @@ async function executeRunInner(
       postedCount: 0,
     };
     const t0 = transcript;
-    if (serverNotes) {
-      // On the row before any model call, written here so a failed write stops the run: a tool's check by run id
-      // (`runReadOutsideById`) reads it there. What was queued before lands first, so it can't overwrite it.
-      await deferred;
-      await saveTranscript(db, t0);
-    } else later(() => saveTranscript(db, t0));
+    later(() => saveTranscript(db, t0));
   }
 
   prof.mark("context");

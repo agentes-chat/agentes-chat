@@ -53,7 +53,7 @@ const AGAIN =
 
 /** When to ask: at once, with the card itself, never as steps or an offer in words. */
 const ASK_NOW =
-  "Call it in the same turn you find you need it: the card is the request, never an offer in words or steps in settings. It asks for the username when you give none, offers what they keep in the Vault in one press, and you go on once it is answered.";
+  "Call it in the same turn you find you need it: the card is the request, never an offer in words or steps in settings. It shows under your reply, asks for the username when you give none, offers what they keep in the Vault in one press, and you go on once it is answered.";
 
 /** The answer's code when the Vault already has it for the agent: said once per run and name, then the card opens. */
 const IN_VAULT = "secret.in_vault";

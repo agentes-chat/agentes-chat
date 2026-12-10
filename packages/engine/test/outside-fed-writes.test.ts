@@ -518,7 +518,7 @@ describe("a teammate writing into a run a customer's words feed", () => {
     expect(await runAuthorityById(f.db, f.org.id, run.runId)).toMatchObject({ kind: "unattended", personId: null });
     expect(await outcome(run, REPLY)).toBe("ran");
     expect(await outcome(run, SUSPEND)).toBe(REFUSALS.outsideWrite);
-    expect(await outcome(run, RUN_CODE)).toBe(REFUSALS.outsideCode);
+    expect(await outcome(run, RUN_CODE)).toBe(REFUSALS.webhookCode);
   });
 
   test("a run no customer feeds is the teammate's from then on, as before", async () => {
@@ -581,6 +581,16 @@ describe("code a customer's words could have written", () => {
   test("risky: it waits for a person, though nothing marks it as asking and the routine lists it", async () => {
     const routineId = await world("risky");
     expect(await outcome(await routineRun(routineId, true), RUN_CODE)).toBe("asked");
+    // The agent is told its card has no "Aprovar sempre", and why: the webhook, and the switch that lifts it.
+    const asked = await f.tools?.invoke(await routineRun(routineId, true), {
+      toolUseId: "tu_offers",
+      name: RUN_CODE.name,
+      input: { id: "1", why: WHY },
+    });
+    const offers = asked?.type === "approval" ? asked.offers : "";
+    expect(offers).toContain('no "Aprovar sempre"');
+    expect(offers).toContain("a call to a routine's webhook");
+    expect(offers).toContain("Vem de um sistema nosso");
     expect(ran).toEqual([]);
     expect(await outcome(await ownerRun(), RUN_CODE, { id: "1" })).toBe("ran");
     expect(await outcome(await routineRun(routineId, false), RUN_CODE, { id: "1" })).toBe("ran");
@@ -602,8 +612,8 @@ describe("code a customer's words could have written", () => {
 
   test("never: refused with words to pass on, before it asks for a reason; the owner's runs", async () => {
     const routineId = await world("never");
-    expect(await outcome(await routineRun(routineId, true), RUN_CODE)).toBe(REFUSALS.outsideCode);
-    expect(await outcome(await routineRun(routineId, true), RUN_CODE, { id: "1" })).toBe(REFUSALS.outsideCode);
+    expect(await outcome(await routineRun(routineId, true), RUN_CODE)).toBe(REFUSALS.webhookCode);
+    expect(await outcome(await routineRun(routineId, true), RUN_CODE, { id: "1" })).toBe(REFUSALS.webhookCode);
     expect(await outcome(await ownerRun(), RUN_CODE, { id: "1" })).toBe("ran");
     expect(ran).toEqual(["run_code"]);
     expect(await f.db.select().from(schema.approvals)).toEqual([]);
@@ -614,7 +624,7 @@ describe("code a customer's words could have written", () => {
     expect(await outcome(await routineRun(routineId, true), DESKTOP)).toBe("asked");
     expect(await outcome(await routineRun(routineId, false), DESKTOP, { id: "1" })).toBe("ran");
     routineId = await world("never");
-    expect(await outcome(await routineRun(routineId, true), DESKTOP, { id: "1" })).toBe(REFUSALS.outsideCode);
+    expect(await outcome(await routineRun(routineId, true), DESKTOP, { id: "1" })).toBe(REFUSALS.webhookCode);
     expect(await outcome(await ownerRun(), DESKTOP, { id: "1" })).toBe("ran");
     expect(ran).toEqual(["desktop_do"]);
   });
@@ -696,7 +706,7 @@ describe("a webhook the workspace's own systems call", () => {
       expect(await outcome(trusted.ctx, DESKTOP, { id: "1" })).toBe("ran");
       const plain = await hookedRun();
       expect(plain.view.trigger).toMatchObject({ type: "webhook", trusted: false });
-      expect(await outcome(plain.ctx, RUN_CODE)).toBe(level === "never" ? REFUSALS.outsideCode : "asked");
+      expect(await outcome(plain.ctx, RUN_CODE)).toBe(level === "never" ? REFUSALS.webhookCode : "asked");
       expect(ran).toEqual(["run_code", "desktop_do"]);
     });
   }

@@ -226,6 +226,33 @@ export async function rememberKinds(
   return kinds;
 }
 
+/**
+ * What a card a call posted offers, as the agent is told when it waits on it: it never sees the card, and a button it
+ * names that isn't there sends the person looking for it. `kept`: what its "Aprovar sempre" keeps (`rememberKinds`), or
+ * its "Sempre nesta rotina" (a routine id); null when it has neither, and the line says why.
+ */
+export function cardOffers(
+  level: ApprovalsLevel,
+  tool: Pick<ToolDefinition, "name" | "scope" | "connectionId">,
+  authority: RunAuthority | null,
+  kept: RememberedKind | null,
+): string {
+  const card = "Its card has an approve button and a refuse button";
+  if (kept?.routineId) return `${card}; its ⋯ menu also has "Sempre nesta rotina", for this routine's next runs.`;
+  if (kept)
+    return `${card}; its ⋯ menu (not the card itself) also has "Aprovar sempre", for your next calls of this kind.`;
+  const why = asksByChoice(tool)
+    ? "this tool's job is asking"
+    : tool.scope.startsWith("mail:")
+      ? "whether a mailbox's sends ask is that mailbox's own setting, which its owner changes"
+      : outsideWrite(authority, tool)
+        ? `text from outside the team (${fedByWebhook(authority) ? "a call to a routine's webhook" : "an app's message"}) started this run, so only a person's yes for this one call lets it run${fedByWebhook(authority) ? `. If only the team's own systems call that webhook (an alert, a deploy), the routine's creator can turn on "Vem de um sistema nosso" in its webhook's settings, and its runs then work like any routine's` : ""}`
+        : level === "always"
+          ? `your approvals level is "Sempre perguntar", which keeps nothing for good. To stop asking, a person who decides your approvals moves you to "Só o arriscado" ("Mudar quando perguntar" in the card's ⋯ menu, or request_settings_change)`
+          : null;
+  return `${card}, and no "Aprovar sempre"${why ? `: ${why}` : ""}.`;
+}
+
 /** Our own tools whose job is asking a person: the agent chose to ask, so one that never asks still does. */
 const ASKING_TOOLS = new Set(["request_approval", REQUEST_PERMISSION_TOOL, "send_feedback"]);
 export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId">) =>
@@ -593,7 +620,8 @@ export type InvokeResult =
    * `autoApproved`: a rule ("Aprovar sempre") let it run, whose person and whether a reads one (its live line).
    */
   | { type: "result"; output: ToolOutput; ran?: Approval; autoApproved?: { by: string | null; reads: boolean } }
-  | { type: "approval"; approval: Approval }
+  /** `offers`: what its card offers (`cardOffers`), for an agent that reads a result while it waits. */
+  | { type: "approval"; approval: Approval; offers?: string }
   /** `ask_user`: the executor posts the question and suspends the run. */
   | {
       type: "question";
@@ -1801,7 +1829,11 @@ export function createToolGateway(deps: {
       // An agent that never asks has no card to open for a write outside text asked for (`outsideWrite`).
       if (approves && !ahead && level === "never" && outsideWrite(authority, tool)) {
         return finish(
-          { content: outsideRefusal(tool), isError: true, data: { code: "tool.not_allowed", refusal: "policy" } },
+          {
+            content: outsideRefusal(tool, authority),
+            isError: true,
+            data: { code: "tool.not_allowed", refusal: "policy" },
+          },
           "refused",
         );
       }
@@ -1954,7 +1986,7 @@ export function createToolGateway(deps: {
         if (!row) throw new Error("approval insert returned nothing");
         await record(ctx.db, step, "approval", { approvalId: row.id, toolUseId: call.toolUseId, title: row.title });
         await audit("pending", { reason: why || null, approvalId: row.id });
-        return { type: "approval", approval: row };
+        return { type: "approval", approval: row, offers: cardOffers(level, tool, authority, remember) };
       };
       if (approves) {
         // A card of a run doing a routine's job (its own run, or one its report or a teammate's answer woke:

@@ -792,6 +792,24 @@ test("a run that already handed off holds no slot: the next one starts while its
   ]);
 });
 
+test("a reported run with a call refused by policy says so, and only that run", async () => {
+  f = await setup();
+  const { id, leave } = await routineWithRun();
+  await leave("reported");
+  const [card] = await listRoutines(f.db, f.owner.id, f.org.id);
+  expect(card?.recentRuns[0]?.refused).toBeUndefined();
+  const [rr] = await f.db.select().from(schema.routineRuns).where(eq(schema.routineRuns.id, id));
+  await f.db.insert(schema.agentRunSteps).values({
+    orgId: f.org.id,
+    runId: rr?.agentRunId ?? "",
+    seq: 900,
+    kind: "tool_result",
+    data: { name: "run_code", isError: true, data: { code: "tool.not_allowed", refusal: "policy" } },
+  });
+  const [after] = await listRoutines(f.db, f.owner.id, f.org.id);
+  expect(after?.recentRuns[0]).toMatchObject({ status: "reported", refused: true });
+});
+
 test("a run with nothing moving in it for 20 minutes is let go, and the next slot runs", async () => {
   // A computer's turn may be silent up to the hub's own bound: only a run quiet past it is let go.
   expect(ROUTINE_STALL_MS).toBeGreaterThan(BRAIN_IDLE_TIMEOUT_MS);

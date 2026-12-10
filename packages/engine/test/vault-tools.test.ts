@@ -901,7 +901,18 @@ test("a routine's own run uses the Vault keys its creator allowed, and asks a pe
   expect(listed.isError).toBeFalsy();
   expect(v.computer.opened).toEqual([{ use: "env:ACME_API_KEY", value: KEY_VALUE }]);
   // Another key still asks.
+  await createVaultItem(v.vault, f.owner.id, f.org.id, {
+    kind: "key",
+    scope: "personal",
+    title: "Other API",
+    keyName: "OTHER_KEY",
+    secret: "other-key-value",
+  });
   expect((await invoke({ ...withKey, keys: ["ACME_API_KEY", "OTHER_KEY"] }))?.type).toBe("approval");
+  // A key this run could never get is refused before any card, with why: no card a person approves in vain.
+  const missing = await invoke({ ...withKey, keys: ["ACME_API_KEY", "NOT_SAVED_KEY"] });
+  expect(missing).toMatchObject({ type: "result", output: { isError: true, data: { code: "vault.not_found" } } });
+  expect(missing?.type === "result" && missing.output.content).toContain("NOT_SAVED_KEY");
   // An agent that always asks asks for every key, listed or not, with no "Sempre nesta rotina" that would change nothing.
   await f.db.update(schema.agents).set({ approvalsLevel: "always" }).where(eq(schema.agents.id, f.agent.id));
   const always = await invoke({ ...withKey, why: "The weekly sales export needs the Acme key to read the report." });
@@ -973,6 +984,13 @@ test("a run a routine's work woke, a teammate's too, uses only the Vault keys li
   // The routine's own agent, woken the same way, too.
   expect((await v.call(await wokenRun(f.agent.id), "run_code", withKey)).isError).toBeFalsy();
   // Another key in the same command, or a key no longer shared with the teammate: nothing goes.
+  await createVaultItem(v.vault, f.owner.id, f.org.id, {
+    kind: "key",
+    scope: "personal",
+    title: "Other API",
+    keyName: "OTHER_KEY",
+    secret: "other-key-value",
+  });
   const more = await v.call(teammate, "run_code", { ...withKey, keys: ["ACME_API_KEY", "OTHER_KEY"] });
   expect(more).toMatchObject({ isError: true, content: localizePlaces(ROUTINE_KEYS_NOT_LENT, "en", teammate) });
   await updateVaultItem(v.vault, f.owner.id, f.org.id, v.items.key.id, {
