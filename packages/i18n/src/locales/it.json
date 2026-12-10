@@ -8189,7 +8189,7 @@
       "role": {
         "name": "Ruolo",
         "title": "Che ruolo avrà?",
-        "lead": "Scegli un punto di partenza: al resto pensiamo noi."
+        "lead": "Scegli un punto di partenza. Al resto pensiamo noi."
       },
       "identity": {
         "name": "Identità",
@@ -13329,7 +13329,7 @@
       "closeDirty_other": "{{count}} file aperti hanno modifiche che non hai salvato. Andranno perse alla chiusura.",
       "failed": "Non è stato possibile preparare il worktree.",
       "retry": "Riprova",
-      "githubAccess": "Questo workspace non ha accesso a questo repository. Collega il servizio dove si trova (GitHub, GitLab o Bitbucket) in Impostazioni › Connettori, oppure avvia una sessione su un progetto del computer (solo un nome)."
+      "githubAccess": "Questo workspace non ha accesso a questo repository. Collegalo in Impostazioni › Connettori."
     },
     "leave": {
       "title": "Uscire senza salvare?",

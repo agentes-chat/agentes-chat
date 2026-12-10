@@ -449,7 +449,7 @@ function FlowScreen({
         >
           <ConnectScene y={y} height={barBottom + SCENE_HEIGHT} />
           <View style={styles.body}>
-            {/* The question under the cover, with what it leaves open, then the ways. */}
+            {/* The question under the cover, then the ways: no line that only reassures. */}
             <View style={styles.intro}>
               <Text variant="footnote" tone="muted">
                 {stepLine}
@@ -457,11 +457,6 @@ function FlowScreen({
               <Text variant="display2" accessibilityRole="header">
                 {title}
               </Text>
-              {hold || more ? null : (
-                <Text variant="subhead" tone="muted">
-                  {t("mobile.ai.questionLead")}
-                </Text>
-              )}
             </View>
             {page}
           </View>

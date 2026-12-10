@@ -707,6 +707,41 @@ test("run_code refuses keys it can't give: unknown, reserved, someone else's, an
   expect(v.computer.opened).toEqual([]);
 });
 
+test("a personal key goes with a command its owner approved on the card, for that call alone", async () => {
+  const v = await vaultSetup();
+  await f.db.update(schema.agents).set({ approvalsLevel: "always" }).where(eq(schema.agents.id, f.agent.id));
+  // Ana's personal key (shared with all agents, the default), in a run Bruno asked for: as if it didn't exist.
+  const bruno = await v.runFor(v.bruno.id);
+  const input = {
+    language: "bash",
+    code: 'curl -s -H "Authorization: Bearer $ACME_API_KEY" https://api.acme.example/status',
+    keys: ["ACME_API_KEY"],
+    why: "Reading the Acme status page needs the Acme key, as the person asked in this thread.",
+  };
+  const asked = await f.tools?.invoke(bruno, { toolUseId: `tu_${crypto.randomUUID()}`, name: "run_code", input });
+  if (asked?.type !== "approval") throw new Error(`expected an approval, got ${asked?.type}`);
+  // The card says approving may lend the approver's own key, and shows the code whole.
+  expect(asked.approval.detail).toContain("Approving puts your own personal Vault key");
+  expect(asked.approval.detail).toContain(input.code);
+  const approve = (decidedByUserId: string) =>
+    f.tools?.executeApproved(bruno, { ...asked.approval, status: "approved", decidedByUserId, executedAt: null });
+  const byBruno = await approve(v.bruno.id);
+  expect(byBruno?.isError).toBe(true);
+  expect(byBruno?.content).toContain("No key named ACME_API_KEY");
+  expect(v.computer.opened).toEqual([]);
+  // Ana approves that same call: her key goes with it, and its use is on record as hers.
+  await f.db.update(schema.approvals).set({ executedAt: null }).where(eq(schema.approvals.id, asked.approval.id));
+  const byAna = await approve(f.owner.id);
+  expect(byAna?.isError).toBeFalsy();
+  expect(v.computer.opened).toEqual([{ use: "env:ACME_API_KEY", value: KEY_VALUE }]);
+  const [use] = (await usesOf(v.items.key.id)).filter((u) => u.action === "key");
+  expect(use).toMatchObject({ onBehalfOfUserId: f.owner.id, runId: bruno.runId });
+  // The same command again, not approved by her: refused.
+  const again = await f.tools?.invoke(bruno, { toolUseId: `tu_${crypto.randomUUID()}`, name: "run_code", input });
+  expect(again?.type).toBe("approval");
+  expect(v.computer.opened).toHaveLength(1);
+});
+
 test("vault_save keeps contacts for the person behind the run; vault_delete only what the agent may delete", async () => {
   const v = await vaultSetup();
   const ana = await v.runFor(f.owner.id);

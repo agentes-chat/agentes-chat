@@ -68,6 +68,13 @@ export const GROUP_LABEL = {
 
 export const groupLabel = (group: SettingsGroup) => (group === "vault" ? null : GROUP_LABEL[group]);
 
+/**
+ * A group whose one row says its name ("AI and usage" over "AI and usage"): no header to say it twice, only the header's
+ * room. `title` and `labels` as read; `more`: rows of the screen's own end the group too, so the header names them.
+ */
+export const loneGroup = (title: string | null, labels: readonly string[], more: boolean) =>
+  Boolean(title) && !more && labels.length === 1 && labels[0] === title;
+
 export interface SettingsEntry {
   id: SettingsSection;
   group: SettingsGroup;

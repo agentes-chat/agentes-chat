@@ -89,6 +89,12 @@ export interface ExecOptions {
   redact?: (text: string) => string;
   /** Live output holds back this many characters (the longest secret − 1), so a value split between chunks never leaves in pieces. */
   redactHold?: number;
+  /**
+   * Ends whatever the command left running in its process group once it exits: Vault keys live in its environment
+   * for this one command only (ADR 0144). Out of reach: a process that made a session of its own (`setsid`), and on
+   * Windows anything at all once the command ended (`taskkill /T` follows a tree only while its root lives).
+   */
+  endGroup?: boolean;
 }
 
 /** The platform shell, the way Node's own `shell: true` does it. */
@@ -315,6 +321,7 @@ export function runCommand(opts: ExecOptions): Promise<ExecReply> {
       // A background process may hold the pipes open; don't wait for it.
       child.stdout?.destroy();
       child.stderr?.destroy();
+      if (opts.endGroup) endTree(child, KILL_GRACE_MS);
       if (spawnError) {
         resolve({ exitCode: 127, stdout: clean(stdout.text()), stderr: spawnError.message, timedOut: false });
         return;
