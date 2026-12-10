@@ -965,9 +965,9 @@ export function AuthPage({
                     onSocial={desktop ? (p) => void signInInBrowser(p) : undefined}
                   />
                   {canReset && (
-                    <button type="button" className="auth__quiet" onClick={() => void sendEmailCode()}>
+                    <Button type="button" variant="link" className="auth__quiet" onClick={() => void sendEmailCode()}>
                       {t("auth.flow.codeInstead")}
-                    </button>
+                    </Button>
                   )}
                   <button type="button" className="auth__quiet" onClick={() => go(canReset ? "forgot" : "forgotHere")}>
                     {t("auth.flow.createPassword")}
@@ -989,9 +989,15 @@ export function AuthPage({
               )}
 
               {step === "emailCode" && (
-                <button type="button" className="auth__quiet" onClick={() => void sendEmailCode()}>
+                <Button
+                  type="button"
+                  variant="link"
+                  className="auth__quiet"
+                  loading={pending}
+                  onClick={() => void sendEmailCode()}
+                >
                   {t("auth.flow.resendCode")}
-                </button>
+                </Button>
               )}
 
               {step === "browser" && browserExpired && browser && (
