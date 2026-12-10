@@ -338,6 +338,15 @@ export const threads = pgTable(
     contextExcludedMessageIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
     contextMoved: boolean().notNull().default(false),
     contextMovedMessageIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
+    /**
+     * A hand-off thread's label (ADR 0095 addendum of 2026-12-09 on labels): the workspace's next number when opened from a
+     * conversation that is no hand-off thread, the label of the one its opener works in otherwise, so a task keeps one
+     * number down the chain of agents. Null for every other thread.
+     */
+    handOffLabel: integer(),
+    /** A hand-off thread closed with `close_thread`: the agent that closed it and why; null otherwise. */
+    closedByAgentId: uuid().references(() => agents.id, { onDelete: "set null" }),
+    closeReason: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -347,6 +356,14 @@ export const threads = pgTable(
     index().on(t.orgId, t.channelId, t.state),
   ],
 );
+
+/** The last hand-off thread label of each workspace (#1, #2…, ADR 0095 addendum of 2026-12-09 on labels), taken atomically. */
+export const handOffLabelCounters = pgTable("hand_off_label_counters", {
+  orgId: uuid()
+    .primaryKey()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  last: integer().notNull().default(0),
+});
 
 /**
  * Threads that hold a confidential tool result (ADR 0190): a run there reads on and sends nothing elsewhere, the
