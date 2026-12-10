@@ -65,6 +65,7 @@ export { createBitwardenSource } from "./vault/bitwarden";
 export { createOnePasswordSource } from "./vault/onepassword";
 export * from "./vault/site";
 export * from "./vault/source";
+export * from "./voice-out";
 export * from "./voice-service";
 export * from "./web-push";
 
@@ -120,3 +121,4 @@ export interface Adapters {
   /** Provider routing and lifecycle for automatic browser verification; null/absent = manual handoff only. */
   captchaRegistry?: CaptchaSolverRegistry | null;
 }
+export * from "./opus";
