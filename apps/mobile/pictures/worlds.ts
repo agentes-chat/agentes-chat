@@ -9,6 +9,7 @@ import {
   type VaultItemDetail,
   type VaultOverview,
 } from "@agenteschat/client";
+import { renameSheet, SYSTEM, setValues, sheetIds, sheetLocale, writeDocument } from "@agenteschat/live";
 import { type ExampleWords, exampleWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
 import { lodiViews, VIEW_TASK_TITLE, viewTask } from "../../web/stories/chat/view-chips";
@@ -19,6 +20,7 @@ import {
   ENG_ID,
   type FakeState,
   fakeDashboardsOf,
+  fakeLiveOf,
   fakeMachinesOf,
   GENERAL_ID,
   LODI_ID,
@@ -279,6 +281,8 @@ export const EMPTY_BOARD_ID = "board-empty";
 export const WIDGET_ID = "widget-revenue";
 export const MACHINE_ID = "00000000-0000-4000-8000-000000000951";
 export const AUDIT_ID = "audit-merge";
+export const INVITATION_ID = "invitation-caio";
+export const INVITE_LINK_ID = "link-1";
 export const CONSULTATION_ID = "consult-deploy";
 export const TEMPLATE_ID = "template-software";
 export const PHONE_ID = "phone-pixel";
@@ -290,6 +294,20 @@ export const WIKI_SLUG = "onboarding";
 export const WIKI_FOLDER = "Processos";
 /** An invitation of Walter's to Bento, signed out; any other token is one that no longer works. */
 export const INVITE_TOKEN = "invite-acme-bento-0001";
+/** The live world's files (`World.made`), by kind. */
+export const LIVE = {
+  document: "live-brief",
+  spreadsheet: "live-budget",
+  slides: "live-board-update",
+  canvas: "live-sketch",
+} as const;
+/** The sign-in's flows past the email (`forms.ts`), by what the server answered for the address. */
+export const SIGN_IN_FLOWS = {
+  account: "sign-in-account",
+  social: "sign-in-social",
+  new: "sign-in-new",
+  closed: "sign-in-closed",
+} as const;
 /** A link to no screen of the app, whose "not found" screen is pictured (host.tsx lets it settle). */
 export const NOT_FOUND_PATH = "/not-a-screen";
 
@@ -335,9 +353,21 @@ function work(state: FakeState) {
       createdAt: ago(90),
     } as NonNullable<FakeState["joinRequests"]>[number],
   ];
+  state.invitations = [
+    {
+      id: INVITATION_ID,
+      email: "caio@example.com",
+      role: "member",
+      roleIds: [],
+      status: "pending",
+      expiresAt: ago(-60 * 24 * 5),
+      createdAt: ago(60 * 24 * 2),
+      invitedBy: "Walter",
+    },
+  ];
   state.inviteLinks = [
     {
-      id: "link-1",
+      id: INVITE_LINK_ID,
       url: "https://app.agentes.chat/join/acme-link",
       expiresAt: new Date(NOW.getTime() + 6 * 24 * 3_600_000).toISOString(),
       createdAt: ago(60 * 24),
@@ -768,6 +798,50 @@ async function workMade(api: ApiClient): Promise<Record<string, string | undefin
 
 const workWorld: World = { signedIn: true, state: work, prepare: workApi, made: workMade };
 
+/** A live file of each kind in the team's Drive (the fake's live server answers their sockets), as Ada wrote them. */
+async function liveMade(api: ApiClient): Promise<Record<string, string | undefined>> {
+  const live = fakeLiveOf.get(api);
+  if (!live) return {};
+  const doc = await live.addFile(ORG_ID, {
+    kind: "document",
+    title: "Summer campaign brief",
+    init: (y) =>
+      void writeDocument(
+        y,
+        [
+          { type: "heading", id: "h1aaaaaaaa", level: 1, runs: [{ text: "Summer campaign" }] },
+          { type: "paragraph", id: "p1aaaaaaaa", runs: [{ text: "People aged 25 to 40, on their phones." }] },
+          { type: "paragraph", id: "p2aaaaaaaa", list: "bullet", runs: [{ text: "Main banner" }] },
+          { type: "paragraph", id: "p3aaaaaaaa", list: "bullet", runs: [{ text: "Three short videos" }] },
+        ],
+        SYSTEM,
+      ),
+  });
+  const sheet = await live.addFile(ORG_ID, {
+    kind: "spreadsheet",
+    title: "Budget 2027",
+    init: (y) => {
+      const first = sheetIds(y)[0] as string;
+      renameSheet(y, first, "Sheet 1", SYSTEM);
+      setValues(
+        y,
+        { sheet: first, row: 0, col: 0 },
+        [
+          ["Item", "Q1", "Q2", "Q3", "Q4"],
+          ["Ads", "12000", "15000", "9000", "18000"],
+          ["Events", "4000", "0", "6500", "3000"],
+          ["Tools", "2500", "2500", "2600", "2600"],
+        ],
+        sheetLocale("en-US"),
+        SYSTEM,
+      );
+    },
+  });
+  const slides = await live.addFile(ORG_ID, { kind: "slides", title: "Board update" });
+  const canvas = await live.addFile(ORG_ID, { kind: "canvas", title: "Onboarding flow sketch" });
+  return { [LIVE.document]: doc.id, [LIVE.spreadsheet]: sheet.id, [LIVE.slides]: slides.id, [LIVE.canvas]: canvas.id };
+}
+
 /** Walter as a member of the work world: no role that administers, so the admins' screens say what he may do. */
 function member(state: FakeState) {
   work(state);
@@ -809,6 +883,25 @@ export const WORLDS: Record<string, World> = {
   member: { ...workWorld, state: member },
   worst: { ...workWorld, state: worst },
   forms: { ...workWorld, forms: true },
+  "signed-out-steps": { signedIn: false, forms: true },
+  live: { signedIn: true, state: team, prepare: teamApi, made: liveMade },
+  /** The team's, where the server answers these lists with an error: each screen says it couldn't load them. */
+  failing: {
+    signedIn: true,
+    state: team,
+    prepare: (api) => {
+      teamApi(api);
+      const refused = async (): Promise<never> => {
+        throw new ApiError(500, "internal", "Something went wrong on the server.");
+      };
+      api.issues.list = refused;
+      api.routines.list = refused;
+      api.dashboards.list = refused;
+      api.wiki.tree = refused;
+      api.skills.list = refused;
+      api.calendar.range = refused;
+    },
+  },
   offers: { signedIn: true, state: offers, prepare: teamApi },
   views: views(VIEW_TASK_TITLE.long),
   "views-worst": views(VIEW_TASK_TITLE.worst),

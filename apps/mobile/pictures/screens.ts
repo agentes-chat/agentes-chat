@@ -11,8 +11,11 @@ import {
   FAILED_SESSION_ID,
   FIRST_FILE_ID,
   FIXED,
+  INVITATION_ID,
+  INVITE_LINK_ID,
   INVITE_TOKEN,
   ISSUE_NUMBER,
+  LIVE,
   MACHINE_ID,
   NOT_FOUND_PATH,
   OFFER_THREADS,
@@ -21,6 +24,7 @@ import {
   REPORTS_FOLDER_ID,
   SECTOR_ID,
   SESSION_ID,
+  SIGN_IN_FLOWS,
   TEMPLATE_ID,
   VAULT_CONNECTION_ID,
   VAULT_ITEM_ID,
@@ -93,6 +97,7 @@ const WORK: Shot[] = [
   W("Agents", "Memory", "Ada's", main("memory/index.tsx"), `/memory?agent=${ADA_ID}`),
   W("Agents", "Memory item", "Pinned decision", main("memory/[id].tsx"), "/memory/mem-1"),
   W("Agents", "Memory item", "Low trust", main("memory/[id].tsx"), "/memory/mem-6"),
+  W("Agents", "New agent", "Dev card", main("new-agent/index.tsx"), "/new-agent?what=dev"),
   W("Agents", "Proposals", "Two waiting", main("proposals.tsx"), "/proposals"),
   W("Agents", "Team", "Org chart", main("team.tsx"), "/team"),
   W("Agents", "Team templates", "Loaded", main("team-templates.tsx"), "/team-templates"),
@@ -252,6 +257,8 @@ const WORK: Shot[] = [
   W("Settings", "Members", "Admin", main("me/members.tsx"), "/me/members"),
   W("Settings", "Invites", "One link", main("settings/invites.tsx"), "/settings/invites"),
   W("Settings", "Invite people", "Blank", main("invite-people.tsx"), "/invite-people"),
+  W("Settings", "Invitation", "Caio, waiting", main("invite-edit.tsx"), `/invite-edit?id=${INVITATION_ID}`),
+  W("Settings", "Invite link", "The workspace's", main("invite-link.tsx"), `/invite-link?id=${INVITE_LINK_ID}`),
   W("Settings", "Join requests", "One waiting", main("join-requests.tsx"), "/join-requests"),
   W("Settings", "Suggest a person", "Blank", main("suggest-person.tsx"), "/suggest-person"),
   W("Settings", "Roles", "Loaded", main("settings/roles/index.tsx"), "/settings/roles"),
@@ -536,6 +543,31 @@ const EMPTY: Shot[] = [
   E("AI accounts", "AI accounts", "Empty", main("ai-accounts.tsx"), "/ai-accounts"),
 ];
 
+const L = inWorld("live");
+
+/** Live files, one of each kind, opened from the Drive. */
+const LIVE_FILES: Shot[] = [
+  L("Files", "Live document", "Brief", main("document/[id].tsx"), `/document/${LIVE.document}`),
+  L("Files", "Live spreadsheet", "Budget", main("spreadsheet/[id].tsx"), `/spreadsheet/${LIVE.spreadsheet}`),
+  L("Files", "Live slides", "New presentation", main("slides/[id].tsx"), `/slides/${LIVE.slides}`),
+  L("Files", "Slide layout", "First slide", main("slide-layout/[id].tsx"), `/slide-layout/${LIVE.slides}`),
+  L("Files", "Presenting", "First slide", main("slides-show/[id].tsx"), `/slides-show/${LIVE.slides}`),
+  L("Files", "Live canvas", "Blank", main("canvas/[id].tsx"), `/canvas/${LIVE.canvas}`),
+  L("Files", "Who is here", "Only you", main("here/[id].tsx"), `/here/${LIVE.document}`),
+];
+
+const R = inWorld("failing");
+
+/** Lists the server answered with an error. */
+const FAILING: Shot[] = [
+  R("Work", "Issues", "Could not load", main("issues/index.tsx"), "/issues"),
+  R("Work", "Routines", "Could not load", main("routines/index.tsx"), "/routines"),
+  R("Work", "Calendar", "Could not load", main("calendar/index.tsx"), "/calendar"),
+  R("Files", "Boards", "Could not load", main("dashboards.tsx"), "/dashboards"),
+  R("Files", "Wiki", "Could not load", main("wiki/index.tsx"), "/wiki"),
+  R("Settings", "Skills", "Could not load", main("settings/skills/index.tsx"), "/settings/skills"),
+];
+
 const F = inWorld("forms");
 const flow = (page: string, query = "") => `/connect-ai/${page}?s=connect-1&d=2${query}`;
 
@@ -553,6 +585,56 @@ const FORMS: Shot[] = [
   F("AI accounts", "Connect an AI", "Claude plan", main("connect-ai/plan.tsx"), flow("plan", "&choice=claude")),
   F("AI accounts", "Connect an AI", "API key", main("connect-ai/key.tsx"), flow("key")),
   F("AI accounts", "Connect an AI", "Makers", main("connect-ai/makers.tsx"), flow("makers")),
+];
+
+const S = inWorld("signed-out-steps");
+const step = (file: string, flow: string) => `/sign-in/${file}?flow=${flow}&depth=1`;
+
+/** The sign-in's steps past the email, each with what the server answered for the address (`forms.ts`). */
+const STEPS: Shot[] = [
+  S(
+    "Onboarding",
+    "Sign in",
+    "Password",
+    "(auth)/(pages)/sign-in/password.tsx",
+    step("password", SIGN_IN_FLOWS.account),
+  ),
+  S(
+    "Onboarding",
+    "Sign in",
+    "Forgot password",
+    "(auth)/(pages)/sign-in/forgot.tsx",
+    step("forgot", SIGN_IN_FLOWS.account),
+  ),
+  S(
+    "Onboarding",
+    "Sign in",
+    "Google or GitHub",
+    "(auth)/(pages)/sign-in/social.tsx",
+    step("social", SIGN_IN_FLOWS.social),
+  ),
+  S(
+    "Onboarding",
+    "Sign in",
+    "No password yet",
+    "(auth)/(pages)/sign-in/no-password.tsx",
+    step("no-password", SIGN_IN_FLOWS.social),
+  ),
+  S("Onboarding", "Sign in", "Your name", "(auth)/(pages)/sign-in/name.tsx", step("name", SIGN_IN_FLOWS.new)),
+  S(
+    "Onboarding",
+    "Sign in",
+    "Sign-ups closed",
+    "(auth)/(pages)/sign-in/closed.tsx",
+    step("closed", SIGN_IN_FLOWS.closed),
+  ),
+  S(
+    "Onboarding",
+    "Sign in",
+    "Early access expired",
+    "(auth)/(pages)/sign-in/expired.tsx",
+    step("expired", SIGN_IN_FLOWS.closed),
+  ),
 ];
 
 /** Signed out: the ways in that open with no step before them. */
@@ -920,8 +1002,11 @@ export const SHOTS: Shot[] = [
   ...MEMBER,
   ...WORST,
   ...FORMS,
+  ...LIVE_FILES,
+  ...FAILING,
   ...EMPTY,
   ...SIGNED_OUT,
+  ...STEPS,
 ];
 
 /**
@@ -948,22 +1033,7 @@ export const NOT_PICTURED: Record<string, string> = {
   "(app)/(main,sheet)/browser-profile/[profileId].tsx": "the made-up workspace has no shared browser profile",
   "(app)/(main,sheet)/connectors/plugin/[id].tsx": "the made-up workspace has no plugin store",
   "(app)/(main,sheet)/connectors/installed/[id].tsx": "the made-up workspace has no installed plugin",
-  "(app)/(main,sheet)/document/[id].tsx":
-    "a live file opens over the live socket, which the made-up workspace does not serve",
-  "(app)/(main,sheet)/spreadsheet/[id].tsx":
-    "a live file opens over the live socket, which the made-up workspace does not serve",
-  "(app)/(main,sheet)/slides/[id].tsx":
-    "a live file opens over the live socket, which the made-up workspace does not serve",
-  "(app)/(main,sheet)/canvas/[id].tsx":
-    "a live file opens over the live socket, which the made-up workspace does not serve",
-  "(app)/(main,sheet)/here/[id].tsx":
-    "a live file opens over the live socket, which the made-up workspace does not serve",
-  "(app)/(main,sheet)/slide-layout/[id].tsx":
-    "a live file opens over the live socket, which the made-up workspace does not serve",
-  "(app)/(main,sheet)/slide-text/[id].tsx":
-    "a live file opens over the live socket, which the made-up workspace does not serve",
-  "(app)/(main,sheet)/slides-show/[id].tsx":
-    "a live file opens over the live socket, which the made-up workspace does not serve",
+  "(app)/(main,sheet)/slide-text/[id].tsx": "edits a text box tapped on a slide, which the pictures cannot tap",
   "(app)/(main,sheet)/coding/where.tsx": "a picker whose form (New code session) the pictures do not open",
   "(app)/(main,sheet)/issues/pick.tsx": "a picker whose form the pictures do not open",
   "(app)/(main,sheet)/widget-pin.tsx": "pins a chart from a message, which the pictures cannot tap",
@@ -972,17 +1042,8 @@ export const NOT_PICTURED: Record<string, string> = {
   "(app)/(main,sheet)/new-agent/card.tsx": "a step of Create agent, after a choice the pictures cannot tap",
   "(app)/(main,sheet)/new-agent/import.tsx": "a step of Create agent, after a choice the pictures cannot tap",
   "(app)/(main,sheet)/new-agent/import-preview.tsx": "a step of Create agent, after a choice the pictures cannot tap",
-  "(app)/(main,sheet)/invite-edit.tsx": "a step of Invite people, after a choice the pictures cannot tap",
-  "(app)/(main,sheet)/invite-link.tsx": "a step of Invite people, after a choice the pictures cannot tap",
   "(app)/(main,sheet)/invite-pick.tsx": "a step of Invite people, after a choice the pictures cannot tap",
   "(app)/(main,sheet)/settings/computers/folder.tsx": "the made-up computer has no shared folder",
-  "(auth)/(pages)/sign-in/password.tsx": "a step after the email the pictures cannot type",
-  "(auth)/(pages)/sign-in/forgot.tsx": "a step after the email the pictures cannot type",
-  "(auth)/(pages)/sign-in/name.tsx": "a step after the email the pictures cannot type",
-  "(auth)/(pages)/sign-in/no-password.tsx": "a step after the email the pictures cannot type",
-  "(auth)/(pages)/sign-in/social.tsx": "a step after the email the pictures cannot type",
-  "(auth)/(pages)/sign-in/closed.tsx": "a step after the email the pictures cannot type",
-  "(auth)/(pages)/sign-in/expired.tsx": "a step after the email the pictures cannot type",
   "invite/[token]/code.tsx": "a step after the invitation's first screen the pictures cannot tap",
   "invite/[token]/forgot.tsx": "a step after the invitation's first screen the pictures cannot tap",
   "invite/[token]/new-password.tsx": "a step after the invitation's first screen the pictures cannot tap",

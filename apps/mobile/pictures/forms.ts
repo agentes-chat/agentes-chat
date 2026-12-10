@@ -8,13 +8,14 @@ import { openAgentChoose } from "@/features/agents/agent-choose";
 import { fullLook } from "@/features/agents/edit";
 import { openLookPart } from "@/features/agents/look-part";
 import { startConnectAi } from "@/features/ai/connect-flow";
+import { setSignInFlow } from "@/features/auth/sign-in-flow";
 import { openPeoplePick } from "@/features/calendar/people-pick";
 import { openAgentPick } from "@/features/dashboards/agent-pick";
 import { openEditRoles } from "@/features/dashboards/edit-roles";
 import { openOptionPick } from "@/features/dashboards/option-pick";
 import { openPersonChoose } from "@/features/team/person-choose";
 import { ADA_ID, ADMIN_ROLE_ID, ATLAS_ID } from "../../web/test/fake-api";
-import { BOARD_ID, EMPTY_BOARD_ID } from "./worlds";
+import { BOARD_ID, EMPTY_BOARD_ID, SIGN_IN_FLOWS } from "./worlds";
 
 const t = (key: string) => i18n.t(key);
 const nothing = () => {};
@@ -82,4 +83,26 @@ export function openForms() {
   openEditRoles({ audience: "workspace", roleIds: [], editRoleIds: [ADMIN_ROLE_ID], apply: nothing });
   // Connect an AI, past its first page: `connect-1`, the first flow of the app.
   startConnectAi({});
+  // The sign-in past its email: Walter's account, an address new here, and one that can't sign up.
+  const email = "walter@example.com";
+  setSignInFlow(SIGN_IN_FLOWS.account, {
+    start: "in",
+    email,
+    options: { account: true, password: true, providers: ["google", "github"], canSignUp: false },
+  });
+  setSignInFlow(SIGN_IN_FLOWS.social, {
+    start: "in",
+    email,
+    options: { account: true, password: false, providers: ["google"], canSignUp: false },
+  });
+  setSignInFlow(SIGN_IN_FLOWS.new, {
+    start: "up",
+    email: "bento@example.com",
+    options: { account: false, password: false, providers: [], canSignUp: true },
+  });
+  setSignInFlow(SIGN_IN_FLOWS.closed, {
+    start: "in",
+    email: "bento@example.com",
+    options: { account: false, password: false, providers: [], canSignUp: false },
+  });
 }
