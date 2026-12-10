@@ -212,8 +212,8 @@ export const keyThinks = (key: HeldKey) =>
 
 /**
  * The agent's model on this key, as the app's `modelOnKey` (packages/client/src/lib/providers.ts): kept while the key
- * runs it, Automático for a catalog key, an endpoint's pinned model where the new endpoint offers it too, else
- * Automático, which `updateAgent` pins to one of the endpoint's own.
+ * runs it, Automático for a catalog key, an endpoint's chosen model where the new endpoint offers it too, else
+ * Automático, which `updateAgent` sets to one of the endpoint's own.
  */
 async function modelOnKey(db: Database, orgId: string, model: string, key: HeldKey) {
   const custom = parseCustomModel(model);
