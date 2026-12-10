@@ -79,7 +79,8 @@
   gap: 8px;
   margin-top: 16px;
 }
-.dk-report__acts button {
+/* The cover's own buttons: in Settings they are the app's (`.ac-btn`). */
+.dk-report__acts button:not(.ac-btn) {
   font: inherit;
   font-weight: 600;
   height: 40px;
@@ -90,16 +91,16 @@
   color: #151514;
   cursor: pointer;
 }
-.dk-report__acts button.is-primary {
+.dk-report__acts button.is-primary:not(.ac-btn) {
   border-color: #0063d1;
   background: #0063d1;
   color: #fff;
 }
-.dk-report__acts button:disabled {
+.dk-report__acts button:not(.ac-btn):disabled {
   opacity: 0.5;
   cursor: default;
 }
-.dk-report__acts button:focus-visible,
+.dk-report__acts button:not(.ac-btn):focus-visible,
 .dk-report__input:focus-visible {
   outline: 2px solid #0063d1;
   outline-offset: 2px;
@@ -120,21 +121,44 @@
     background: #0a0a09;
   }
   .dk-report__input,
-  .dk-report__acts button {
+  .dk-report__acts button:not(.ac-btn) {
     background: #242423;
     color: inherit;
     border-color: rgba(255, 255, 255, 0.14);
   }
 }
-/* Preferences: the panel over the window, on a scrim. */
+/* Settings: the panel in the middle of the dialog, the whole dialog dimmed (fixed inside it: the dialog is transformed). */
 .dk-report-scrim {
   position: fixed;
   inset: 0;
   z-index: 50;
   display: grid;
   place-items: center;
-  background: rgba(10, 10, 10, 0.32);
+  border-radius: inherit;
+  background: var(--scrim);
 }
 .dk-report-scrim:empty {
   display: none;
+}
+/* There it is the app's: the app's theme (not the system's) and its one primary button. */
+.dk-report-scrim > .dk-report {
+  max-height: calc(100% - 2 * var(--space-4));
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+.dk-report-scrim :is(.dk-report__lead, .dk-report__help, .dk-report__notes, .dk-report__all summary) {
+  color: var(--muted);
+}
+.dk-report-scrim :is(.dk-report__notes, .dk-report__text) {
+  background: var(--surface);
+}
+.dk-report-scrim .dk-report__input {
+  background: var(--field-bg);
+  border-color: var(--field-line);
+}
+.dk-report-scrim .dk-report__input:focus-visible {
+  outline-color: var(--focus-color);
+}
+.dk-report-scrim :is(.dk-report__help.is-bad, .dk-report__error) {
+  color: var(--danger);
 }
