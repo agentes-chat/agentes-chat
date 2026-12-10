@@ -418,8 +418,11 @@ console.log(JSON.stringify([droppedPlanModel("opencode", "glm-9"), droppedPlanMo
   expect(run.stdout.toString().trim()).toBe("[null,null]");
 });
 
-test("an Antigravity model takes an effort unless its slug names a level or it is a Neon model", () => {
+test("an Antigravity model takes an effort unless its slug names a level, or it is a Neon model or an Orchestrator", () => {
   expect(antigravityTakesEffort("gemini-pro-orchestrator-neon")).toBe(false);
+  expect(antigravityTakesEffort("gemini-pro-orchestrator-argon")).toBe(false);
+  expect(antigravityTakesEffort("gemini-pro-orchestrator-g1")).toBe(false);
+  expect(antigravityTakesEffort("gemini-pro-orchestrator")).toBe(false);
   expect(antigravityTakesEffort("gemini-4-neon")).toBe(false);
   for (const m of ANTIGRAVITY_MODELS) expect(antigravityTakesEffort(m.id)).toBe(false);
   expect(antigravityTakesEffort("gemini-4-argon")).toBe(true);

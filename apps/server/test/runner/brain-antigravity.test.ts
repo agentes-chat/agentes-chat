@@ -61,6 +61,7 @@ afterEach(async () => {
   delete process.env.FAKE_AGY_KEYRING;
   delete process.env.FAKE_AGY_REFRESH_MS;
   delete process.env.FAKE_AGY_CHECK;
+  delete process.env.FAKE_AGY_NO_EFFORT;
   removeDirs(dirs);
 });
 
@@ -508,6 +509,28 @@ test.skipIf(!posix)(
     const again = await run(other.ctx, turn({ runId: RUN.replace(/1$/, "3"), prompt: "still there?" }));
     expect(again.at(-1)).toMatchObject({ type: "done" });
     expect(logOf(log).at(-1)?.args[1]).toBe("You are Dev, the team's developer.\n\nstill there?");
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "a fake agy: a model the CLI refuses an effort for runs its turn again without one, as a new conversation",
+  async () => {
+    const root = tempDir("brain-agy-");
+    dirs.push(root);
+    const { ctx, home, accountDir } = turnContext(root);
+    signIn(accountDir);
+    const log = path.join(root, "agy.log");
+    process.env.FAKE_AGY_LOG = log;
+    process.env.FAKE_AGY_NO_EFFORT = "gemini-9-krypton";
+    const events = await run(ctx, turn({ model: "gemini-9-krypton", effort: "medium" }));
+    expect(events.at(-1)).toMatchObject({ type: "done" });
+    const [refused, again] = logOf(log);
+    expect(refused?.args.join(" ")).toContain("--effort medium");
+    expect(again?.args).not.toContain("--effort");
+    expect(again?.args).not.toContain("--conversation");
+    expect(again?.args[1]).toBe("You are Dev, the team's developer.\n\nrun the tests");
+    expect(JSON.parse(readFileSync(antigravityChatsFile(home), "utf8"))).toEqual({ [`${ACCOUNT}:${SESSION}`]: FIRST });
   },
   20_000,
 );
