@@ -1280,7 +1280,8 @@ export async function insertMessageWithRuns(
         -- A person replying in a closed thread reopens it (one indexed update; no row = nothing to do), and so does
         -- an agent's reply in one that closed by itself when its run ended (closed by nobody). A GIF or a sticker
         -- alone doesn't, like a reaction.
-        update ${threads} t set state = 'open', closed_by = null, closed_at = null, updated_at = now()
+        update ${threads} t set state = 'open', closed_by = null, closed_at = null, closed_by_agent_id = null,
+          close_reason = null, updated_at = now()
         where (${person}::boolean or t.closed_by is null) and not ${mediaOnly}::boolean and ${threadId}::uuid is not null
           and t.org_id = ${input.orgId}::uuid
           and t.root_message_id = ${threadId}::uuid and t.state = 'closed' and exists (select 1 from m)

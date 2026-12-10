@@ -18,10 +18,12 @@ import { computerQueue as lineOfComputer, seesRunSql } from "./computer-queue";
 import { isAgentOnlyDm } from "./dms";
 import { NotFoundError } from "./errors";
 import { type CanceledReturn, canceledReturns, type PendingReturn, pendingReturns } from "./follow-through";
+import { handOffName } from "./hand-off-threads";
 import { type ShownMaintenance, shownMaintenance } from "./machines";
 import { replyExcerpt } from "./messages";
 import { requireActiveMembership } from "./organizations";
 import { pendingIds } from "./recovery";
+import { opensHandOffThread } from "./run-scope";
 import { canceledBySql, personStopOf, replyThreadOf, shownStatusSql } from "./runs";
 import { channelReaderSql } from "./task-access";
 import { mayContinuePause } from "./usage-pause";
@@ -117,6 +119,15 @@ export interface TaskDelegation {
   } | null;
 }
 
+/** The hand-off thread a task works in: `label` is the same for every agent down one chain. */
+export interface TaskHandOff {
+  threadId: string;
+  /** Null on a thread opened before labels. */
+  label: number | null;
+  title: string | null;
+  state: "open" | "closed";
+}
+
 export interface ManagedTask {
   runId: string;
   agentId: string;
@@ -131,8 +142,13 @@ export interface ManagedTask {
   status: TaskStatus;
   startedAt: string | null;
   createdAt: string;
-  /** What it works on: the long work's title, else the thread's, never its first message's words (≤ 80, plain text). */
+  /**
+   * What it works on: in a hand-off thread its label and title ("#1 login by SSO"), else the long work's title, else
+   * the thread's, never its first message's words (≤ 80, plain text).
+   */
   label: string | null;
+  /** At work in a hand-off thread (ADR 0095 addendum of 2026-12-09 on labels): its chain's label, title and state. */
+  handOff: TaskHandOff | null;
   /** A routine's background run. */
   background: boolean;
   /** The routine behind it, for a background run. */
@@ -215,6 +231,7 @@ export interface EndedTask {
   threadId: string | null;
   status: "done" | "failed" | "canceled";
   label: string | null;
+  handOff: TaskHandOff | null;
   background: boolean;
   routine: { id: string; name: string } | null;
   startedAt: string | null;
@@ -276,6 +293,11 @@ type Row = {
   name: string;
   dm_key: string | null;
   title: string | null;
+  /** The hand-off thread it works in: its label and state; the root's meta says it is one. */
+  hand_off_label: number | string | null;
+  hand_off_title: string | null;
+  thread_state: string | null;
+  hand_off: boolean | string | null;
   pending: string[] | string | null;
   background: boolean | string;
   brain: string | null;
@@ -397,6 +419,7 @@ async function visibleRuns(
     await db.execute(sql`select r.id, r.agent_id, r.channel_id, ${shownStatusSql} as status, r.thread_root_id, r.trigger_message_id,
         r.reply_in_thread,
         r.started_at, r.created_at, r.finished_at, r.error, c.kind, c.name, c.dm_key, t.title,
+        t.hand_off_label, t.state as thread_state, ho.title as hand_off_title, ho.root is not null as hand_off,
         array_to_json(r.pending_message_ids || r.after_message_ids) as pending, r.background, r.brain,
         a.owner_user_id, a.owner_role_id, a.machine_id, mc.name as machine_name,
         mc.moving_at as machine_said_at, mc.maintenance as machine_maintenance,
@@ -427,6 +450,12 @@ async function visibleRuns(
       left join ${machines} mc on mc.org_id = ${orgId}::uuid and mc.id = a.machine_id
       left join ${schema.agentWorks} w on w.id = r.work_id
       left join ${threads} t on t.org_id = ${orgId}::uuid and t.root_message_id = r.thread_root_id
+      left join lateral (
+        select hr.id as root, hr.meta->'handOffThread'->>'title' as title from ${messages} hr
+        where c.kind = 'dm' and hr.org_id = ${orgId}::uuid and hr.channel_id = r.channel_id and hr.id = r.thread_root_id
+          and ${opensHandOffThread(sql`hr`)}
+        limit 1
+      ) ho on true
       left join lateral (
         select m.author_user_id, m.author_agent_id from ${messages} m
         where m.org_id = ${orgId}::uuid and m.id = r.trigger_message_id
@@ -699,7 +728,25 @@ const betweenAgents = (r: Pick<Row, "kind" | "dm_key">) => isAgentOnlyDm({ kind:
  * What a task is called: its work's title or its thread's, never the words of the message that started it (a raw
  * ask, a link, a GIF). With neither, the apps say where it is ("#produto", "Conversa direta").
  */
-const labelOf = (r: Row) => replyExcerpt(r.work_title?.trim() || r.title?.trim() || "", 80) || null;
+const labelOf = (r: Row) => {
+  const handOff = handOffOf(r);
+  if (handOff)
+    return (
+      replyExcerpt(handOffName({ label: handOff.label, title: handOff.title || r.work_title?.trim() }), 80) || null
+    );
+  return replyExcerpt(r.work_title?.trim() || r.title?.trim() || "", 80) || null;
+};
+
+/** The hand-off thread a task's run works in (ADR 0095 addendum of 2026-12-09 on labels), or null. */
+function handOffOf(r: Row): TaskHandOff | null {
+  if (!truthy(r.hand_off ?? false)) return null;
+  return {
+    threadId: r.thread_root_id,
+    label: r.hand_off_label == null ? null : Number(r.hand_off_label),
+    title: r.title?.trim() || r.hand_off_title?.trim() || null,
+    state: !r.thread_state || r.thread_state === "open" ? "open" : "closed",
+  };
+}
 
 function nowOf(r: Row): TaskNow | null {
   const data = typeof r.last_data === "string" ? (JSON.parse(r.last_data) as Record<string, unknown>) : r.last_data;
@@ -753,6 +800,7 @@ export async function taskManager(
     startedAt: iso(r.started_at),
     createdAt: iso(r.created_at) as string,
     label: labelOf(r),
+    handOff: handOffOf(r),
     background: truthy(r.background),
     routine: routineOf(r),
     plan: planOf(r.work_plan),
@@ -817,6 +865,7 @@ export async function taskManager(
       ...where(r),
       status: r.status as EndedTask["status"],
       label: labelOf(r),
+      handOff: handOffOf(r),
       background: truthy(r.background),
       routine: routineOf(r),
       startedAt: iso(r.started_at),

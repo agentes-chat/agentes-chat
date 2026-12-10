@@ -932,8 +932,9 @@ async function setThreadState(
         state: next,
         // Any decision about the state answers the "resolved?" suggestion.
         resolvedSuggestedAt: null,
-        ...(action === "close" ? { closedBy: actorId, closedAt: now } : {}),
-        ...(action === "reopen" ? { closedBy: null, closedAt: null } : {}),
+        // A person's close or reopen: no agent's `close_thread` reason stands (ADR 0095 addendum of 2026-12-09 on labels).
+        ...(action === "close" ? { closedBy: actorId, closedAt: now, closedByAgentId: null, closeReason: null } : {}),
+        ...(action === "reopen" ? { closedBy: null, closedAt: null, closedByAgentId: null, closeReason: null } : {}),
         ...(action === "archive" ? { archivedBy: actorId, archivedAt: now } : {}),
         ...(action === "unarchive" ? { archivedBy: null, archivedAt: null } : {}),
         updatedAt: now,

@@ -43,6 +43,7 @@ export async function closeDoneTurnThread(
       insert into threads (id, org_id, channel_id, root_message_id, state, closed_at)
       select gen_random_uuid(), org_id, channel_id, thread_root_id, 'closed', now() from quiet
       on conflict (org_id, root_message_id) do update set state = 'closed', closed_by = null, closed_at = now(),
+        closed_by_agent_id = null, close_reason = null,
         resolved_suggested_at = null, updated_at = now()
         where threads.state = 'open'
       returning channel_id, root_message_id`),

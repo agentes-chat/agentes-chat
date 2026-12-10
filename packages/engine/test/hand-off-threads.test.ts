@@ -3,12 +3,17 @@ import { asc, eq, schema } from "@agenteschat/db";
 import {
   type AgentRun,
   buildRunContext,
+  consultationConversation,
+  consultationsIn,
   createAgent,
   handOffThreadsBlock,
+  handOverWork,
   insertMessage,
   onConsultedRunFinished,
   openHandOffThreads,
   type ToolContext,
+  taskManager,
+  workView,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
 
@@ -126,7 +131,11 @@ describe("hand-off threads (ADR 0095 addendum of 2026-12-09)", () => {
     ]);
     // Each root opens its thread, with its title kept on the thread's row.
     const roots = await f.db.select().from(schema.messages).where(eq(schema.messages.authorAgentId, f.agent.id));
-    expect(roots.find((m) => m.id === t1)?.meta.handOffThread).toEqual({ by: f.agent.id, title: "#10 login by SSO" });
+    expect(roots.find((m) => m.id === t1)?.meta.handOffThread).toEqual({
+      by: f.agent.id,
+      title: "#10 login by SSO",
+      label: 1,
+    });
     const [row] = await f.db.select().from(schema.threads).where(eq(schema.threads.rootMessageId, t1));
     expect(row).toMatchObject({ title: "#10 login by SSO", state: "open" });
     // Each note's row waits on its own thread's run.
@@ -309,5 +318,135 @@ describe("hand-off threads (ADR 0095 addendum of 2026-12-09)", () => {
     const t = threadOf(asked);
     const [run] = await runsOf(spec.id);
     expect(run).toMatchObject({ threadRootId: t, triggerMessageId: t, replyInThread: true });
+  });
+});
+
+describe("hand-off thread labels (ADR 0095 addendum of 2026-12-09 on labels)", () => {
+  const labelOf = (out: { data?: unknown }) => (out.data as { thread: { label?: number } }).thread.label;
+  const rowOf = async (rootId: string) => {
+    const [row] = await f.db.select().from(schema.threads).where(eq(schema.threads.rootMessageId, rootId));
+    return row;
+  };
+
+  test("threads opened from conversations that are no hand-off thread take the workspace's next number", async () => {
+    f = await setup({ askAgent: true });
+    await addAgent("Spec");
+    const lead = await runIn(f.agent.id, "@dev faz as issues 10 e 11");
+    const first = await tell(lead, "@spec", "Issue 10: login by SSO.", { thread: "new", title: "login by SSO" });
+    const second = await tell(lead, "@spec", "Issue 11: export CSV.", { thread: "new" });
+    const other = await runIn(f.agent.id, "@dev e a issue 12");
+    const third = await outputOf(other, "ask_agent", { agent: "@spec", question: "Is 12 in scope?", thread: "new" });
+    expect([labelOf(first), labelOf(second), labelOf(third)]).toEqual([1, 2, 3]);
+    expect(first.content).toContain("#1 login by SSO");
+    expect(await rowOf(threadOf(second))).toMatchObject({ handOffLabel: 2, title: null });
+    // Writing in an open thread takes no number.
+    await tell(lead, "@spec", "Also the logout.", { thread: threadOf(first) });
+    const [counter] = await f.db.select().from(schema.handOffLabelCounters);
+    expect(counter?.last).toBe(3);
+  });
+
+  test("a thread opened from inside a hand-off thread keeps its label, and its title when given none", async () => {
+    f = await setup({ askAgent: true });
+    const spec = await addAgent("Spec");
+    const coder = await addAgent("Coder");
+    const lead = await runIn(f.agent.id, "@dev faz as issues 10 e 11");
+    const toSpec = await tell(lead, "@spec", "Issue 10: login by SSO.", { thread: "new", title: "login by SSO" });
+    await tell(lead, "@spec", "Issue 11: export CSV.", { thread: "new", title: "export CSV" });
+    const specRun = (await runsOf(spec.id)).find((r) => r.threadRootId === threadOf(toSpec));
+    if (!specRun) throw new Error("no spec run");
+    const toCoder = await tell(specRun, "@coder", "Implement the SSO spec.", { thread: "new" });
+    expect(toCoder.isError).toBeFalsy();
+    expect(labelOf(toCoder)).toBe(1);
+    expect(await rowOf(threadOf(toCoder))).toMatchObject({ handOffLabel: 1, title: "login by SSO" });
+    // Its own title wins; the label still comes from where it works, never from the agent.
+    const named = await tell(specRun, "@coder", "Write the SSO tests.", { thread: "new", title: "SSO tests" });
+    expect(await rowOf(threadOf(named))).toMatchObject({ handOffLabel: 1, title: "SSO tests" });
+    // The coder's run there reads the same label in its own threads' block, and so does the spec's.
+    const coderRun = (await runsOf(coder.id)).find((r) => r.threadRootId === threadOf(toCoder));
+    expect(coderRun).toBeDefined();
+    const listed = await openHandOffThreads(f.db, specRun, false);
+    expect(listed.map((t) => t.label)).toEqual([1, 1]);
+    expect(handOffThreadsBlock(listed)).toContain(`#1 ${threadOf(toCoder)}`);
+    // Nothing new was counted for the chain.
+    const [counter] = await f.db.select().from(schema.handOffLabelCounters);
+    expect(counter?.last).toBe(2);
+  });
+
+  test("the work, the task manager and the exchange say the label, the title and the state", async () => {
+    f = await setup({ askAgent: true });
+    const spec = await addAgent("Spec");
+    const lead = await runIn(f.agent.id, "@dev faz a issue 10");
+    const t1 = threadOf(await tell(lead, "@spec", "Issue 10: login by SSO.", { thread: "new", title: "login by SSO" }));
+    const [run] = await runsOf(spec.id);
+    const [note] = await consultations();
+    if (!run || !note) throw new Error("no run");
+
+    // tell_agent handed the work over (`handOverWork`): named after its thread, with the label.
+    expect(await handOverWork({ db: f.db }, note.id)).toBeNull();
+    const view = await workView(f.db, f.org.id, (await runById(run.id)).workId ?? "");
+    expect(view?.title).toBe("#1 login by SSO");
+    expect(view?.handOff).toMatchObject({ id: t1, label: 1, title: "login by SSO", state: "open" });
+
+    const tasks = await taskManager(f.db, f.owner.id, f.org.id);
+    const task = tasks.tasks.find((x) => x.runId === run.id);
+    expect(task?.label).toBe("#1 login by SSO");
+    expect(task?.handOff).toEqual({ threadId: t1, label: 1, title: "login by SSO", state: "open" });
+
+    const [listed] = await consultationsIn(f.db, f.org.id, f.general.id);
+    expect(listed?.thread).toMatchObject({ id: t1, label: 1, title: "login by SSO", state: "open" });
+
+    await outputOf(lead, "close_thread", { thread: t1, reason: "Dropped from the sprint." });
+    const closed = await consultationConversation(f.db, f.org.id, f.general.id, note.id);
+    expect(closed?.consultation.thread).toMatchObject({
+      label: 1,
+      state: "closed",
+      closedByAgentId: f.agent.id,
+      closeReason: "Dropped from the sprint.",
+    });
+    expect(Date.parse(closed?.consultation.thread?.closedAt ?? "")).toBeGreaterThan(0);
+    const ended = (await taskManager(f.db, f.owner.id, f.org.id)).ended.find((x) => x.runId === run.id);
+    expect(ended?.handOff?.state).toBe("closed");
+    expect(ended?.label).toBe("#1 login by SSO");
+  });
+
+  test("a person reopening a closed thread clears the agent's reason", async () => {
+    f = await setup({ askAgent: true });
+    await addAgent("Spec");
+    const lead = await runIn(f.agent.id, "@dev faz a issue 10");
+    const t1 = threadOf(await tell(lead, "@spec", "Issue 10: login by SSO.", { thread: "new" }));
+    await outputOf(lead, "close_thread", { thread: t1, reason: "Done." });
+    const [root] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, t1));
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: root?.channelId ?? "",
+      threadId: t1,
+      author: { type: "person", userId: f.owner.id },
+      body: "One more thing.",
+    });
+    expect(await rowOf(t1)).toMatchObject({ state: "open", closedByAgentId: null, closeReason: null });
+  });
+
+  test("the whole conversation comes by thread, each group with its label", async () => {
+    f = await setup({ askAgent: true });
+    await addAgent("Spec");
+    const lead = await runIn(f.agent.id, "@dev faz as issues");
+    await tell(lead, "@spec", "Main timeline: the staging deploy finished.");
+    const t1 = threadOf(await tell(lead, "@spec", "Issue 10: login by SSO.", { thread: "new", title: "SSO" }));
+    const t2 = threadOf(await tell(lead, "@spec", "Issue 11: export CSV.", { thread: "new", title: "CSV" }));
+    await tell(lead, "@spec", "For SSO, also cover the logout.", { thread: t1 });
+    const rows = await consultations();
+    const opened = rows.find((r) => r.messageId === t2);
+    if (!opened) throw new Error("no consultation");
+
+    const alone = await consultationConversation(f.db, f.org.id, f.general.id, opened.id);
+    expect(alone?.groups).toBeUndefined();
+    const whole = await consultationConversation(f.db, f.org.id, f.general.id, opened.id, { whole: true });
+    const groups = whole?.groups ?? [];
+    expect(groups.map((g) => g.thread && [g.thread.label, g.thread.title])).toEqual([null, [1, "SSO"], [2, "CSV"]]);
+    const bodyOf = (id: string) => whole?.messages.find((m) => m.id === id)?.body;
+    expect(groups[1]?.messageIds.map(bodyOf)).toEqual(["Issue 10: login by SSO.", "For SSO, also cover the logout."]);
+    expect(groups[0]?.messageIds.map(bodyOf)).toEqual(["Main timeline: the staging deploy finished."]);
+    // Every message comes in one group.
+    expect(groups.flatMap((g) => g.messageIds).sort()).toEqual((whole?.messages ?? []).map((m) => m.id).sort());
   });
 });

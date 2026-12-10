@@ -13,6 +13,7 @@ import { eligibleChannelAgents } from "./dispatch";
 import { isAgentOnlyDm } from "./dms";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import { cutMarked, cutText } from "./format";
+import { type HandOffThreadView, handOffName, handOffThreadsOf } from "./hand-off-threads";
 import { linkIssueToWork, setWorkIssueState } from "./issues";
 import { deliverLive, renderSteered } from "./live-steer";
 import { messageLink } from "./message-links";
@@ -185,6 +186,11 @@ export interface WorkView {
   errorCode: string | null;
   /** Handed over by another agent (`handOverWork`): that agent and its hand-off. */
   handedBy: { agentId: string; consultationId: string } | null;
+  /**
+   * Handed over into a hand-off thread (ADR 0095 addendum of 2026-12-09 on labels): its chain's label, its title and
+   * state, and who closed it and why. Null otherwise.
+   */
+  handOff: HandOffThreadView | null;
   /** A handed work: the run that handed it, whose last message here carries its line. */
   askerRunId: string | null;
   /** Where its plan is: the first step not done, 1-based, never past the last. */
@@ -300,12 +306,15 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
               id: agentConsultations.id,
               agentId: agentConsultations.askerAgentId,
               runId: agentConsultations.askerRunId,
+              channelId: agentConsultations.channelId,
+              messageId: agentConsultations.messageId,
             })
             .from(agentConsultations)
             .where(and(eq(agentConsultations.orgId, orgId), inArray(agentConsultations.id, handedIds)))
         ).map((c) => [c.id, c]),
       )
-    : new Map<string, { id: string; agentId: string; runId: string }>();
+    : new Map<string, { id: string; agentId: string; runId: string; channelId: string; messageId: string }>();
+  const threadOf = await handOffThreadsOf(db, orgId, [...handOffs.values()]);
   const doneIds = rows.flatMap((r) => (r.status === "done" && r.resultMessageId ? [r.resultMessageId] : []));
   const results = doneIds.length
     ? new Map(
@@ -379,6 +388,7 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
       canceledByAgentId: stop?.agentId ?? null,
       errorCode: detail?.errorCode ?? (w.resultMessageId ? (reportCodes.get(w.resultMessageId) ?? null) : null),
       handedBy: handOff ? { agentId: handOff.agentId, consultationId: handOff.id } : null,
+      handOff: (handOff && threadOf.get(handOff.messageId)) || null,
       askerRunId: handOff?.runId ?? null,
       planStep: planStepOf(w.plan),
       result: resultText && w.resultMessageId ? { text: resultText, messageId: w.resultMessageId } : null,
@@ -664,8 +674,16 @@ export async function handOverWork(
   if (!target || target.workId || isTerminal(target.status) || target.triggerMessageId !== c.messageId) return null;
   const home = await handedHome(db, target);
   if (!home) return null;
-  const title =
-    plainText(input.title, WORK_LIMITS.titleMax) || plainText(c.question.split("\n")[0], WORK_LIMITS.titleMax);
+  // Handed into a hand-off thread: named after it, with its chain's label ("#1 login by SSO", ADR 0095 addendum of
+  // 2026-12-09 on labels), so the work reads as the task it is down the chain.
+  const thread = (await handOffThreadsOf(db, c.orgId, [{ channelId: c.channelId, messageId: c.messageId }])).get(
+    c.messageId,
+  );
+  const named =
+    plainText(input.title, WORK_LIMITS.titleMax) ||
+    plainText(thread?.title ?? "", WORK_LIMITS.titleMax) ||
+    plainText(c.question.split("\n")[0], WORK_LIMITS.titleMax);
+  const title = thread ? plainText(handOffName({ label: thread.label, title: named }), WORK_LIMITS.titleMax) : named;
   const work = await db.transaction(async (tx) => {
     const [run] = await tx.select().from(agentRuns).where(eq(agentRuns.id, target.id)).for("update");
     if (!run || run.workId || isTerminal(run.status)) return null;

@@ -36,6 +36,10 @@ import { cutText } from "./format";
 import {
   addHandOffThreadRow,
   HAND_OFF_TITLE_MAX,
+  type HandOffThreadView,
+  handOffLabelFor,
+  handOffName,
+  handOffThreadsOf,
   openHandOffRoot,
   type ThreadChoice,
   threadChoiceOf,
@@ -165,7 +169,8 @@ const THREAD_INPUT = {
   title: {
     type: "string",
     maxLength: HAND_OFF_TITLE_MAX,
-    description: 'Optional, with `thread: "new"`: what the task is, e.g. "#10 login by SSO".',
+    description:
+      'Optional, with `thread: "new"`: what the task is, e.g. "issue 10: login by SSO". Opened from inside one of your hand-off threads, the new one keeps that thread\'s label (#N) and, without a title, its title.',
   },
 } as const;
 
@@ -194,17 +199,29 @@ async function threadFor(
   return "refused" in open ? { refused: refuse(open.refused) } : { choice };
 }
 
+/** A new thread's label and title, taken in the transaction that opens it (`handOffLabelFor`). */
+type Opened = { label: number; title?: string } | null;
+
 /** What the result adds about the thread the hand-off went to. */
-function threadLine(choice: ThreadChoice, messageId: string, handle: string) {
+function threadLine(choice: ThreadChoice, messageId: string, handle: string, opened: Opened) {
   if (!choice) return "";
-  if ("new" in choice)
-    return ` It opened the thread ${messageId} with @${handle}: pass that id as \`thread\` to add to this task, and close it with close_thread when it's done.`;
+  if ("new" in choice) {
+    const name = opened ? ` ${handOffName({ label: opened.label, title: opened.title ?? null })}` : "";
+    return ` It opened the thread${name} (${messageId}) with @${handle}: pass that id as \`thread\` to add to this task, and close it with close_thread when it's done.`;
+  }
   return ` (In your thread ${choice.rootId} with @${handle}.)`;
 }
 
-/** The thread in the result's data: its id, and whether this call opened it. */
-const threadData = (choice: ThreadChoice, messageId: string) =>
-  !choice ? {} : { thread: "new" in choice ? { id: messageId, opened: true } : { id: choice.rootId, opened: false } };
+/** The thread in the result's data: its id, its label, and whether this call opened it. */
+const threadData = (choice: ThreadChoice, messageId: string, opened: Opened) =>
+  !choice
+    ? {}
+    : {
+        thread:
+          "new" in choice
+            ? { id: messageId, opened: true, ...(opened ? { label: opened.label } : {}) }
+            : { id: choice.rootId, opened: false },
+      };
 
 /** No one pauses on this consultation: its answer comes as a notice. */
 export const isAsyncConsultation = (c: Pick<AgentConsultationRow, "waitId">) => c.waitId.startsWith(ASYNC_WAIT);
@@ -357,6 +374,10 @@ export function createAskAgentToolSource(
       const forUserId = (await runAuthorityById(db, ctx.orgId, ctx.runId)).personId;
       const created = await db.transaction(async (tx) => {
         const channel = await openAgentDm(tx, ctx.orgId, ctx.agentId, target.id);
+        const opened =
+          choice && "new" in choice
+            ? await handOffLabelFor(tx, { orgId: ctx.orgId, runId: ctx.runId, ...choice.new })
+            : null;
         const message = await insertMessage(tx, {
           orgId: ctx.orgId,
           channelId: channel.id,
@@ -366,10 +387,10 @@ export function createAskAgentToolSource(
           meta: {
             consultation: { id: consultationId },
             ...(relays ? { readOutside: true } : {}),
-            ...(choice && "new" in choice ? { handOffThread: { by: ctx.agentId, ...choice.new } } : {}),
+            ...(opened ? { handOffThread: { by: ctx.agentId, ...opened } } : {}),
           },
         });
-        if (choice && "new" in choice) await addHandOffThreadRow(tx, message, choice.new.title);
+        if (opened) await addHandOffThreadRow(tx, message, opened.title, opened.label);
         // A run of the consulted agent still active in this DM for the same person reads the question at
         // its next step: the consultation waits on that run then. Another person's run never takes it.
         const started = await startOrJoinRun(tx, message, target.id, "dm", { park: 1 });
@@ -393,7 +414,7 @@ export function createAskAgentToolSource(
             askerReadOutside: relays,
           })
           .returning();
-        return row ? { row, messageId: message.id, trace: await traceHandOff(tx, row) } : null;
+        return row ? { row, messageId: message.id, opened, trace: await traceHandOff(tx, row) } : null;
       });
       if (!created) return refuse(`Could not reach @${handle}. Go on without it.`);
       if (created.trace && deps.pubsub)
@@ -412,10 +433,10 @@ export function createAskAgentToolSource(
           between
             ? `Asked @${handle}. Your answer goes back once @${handle} has answered, together with it: do your own part now, then end your turn saying what you asked.`
             : `Asked @${handle}. Its answer will reach you as a message in this conversation, even after this turn ends. Meanwhile do what you can yourself and tell the person what you asked and what you found so far; if there's nothing else to do now, say so and end your turn.`
-        }${queued}${threadLine(choice, created.messageId, handle)}`,
+        }${queued}${threadLine(choice, created.messageId, handle, created.opened)}`,
         data: {
           consultation: { id: created.row.id, agentId: target.id },
-          ...threadData(choice, created.messageId),
+          ...threadData(choice, created.messageId, created.opened),
         },
       };
     },
@@ -501,7 +522,16 @@ function createCloseThreadTool(deps: { pubsub?: PubSub; judge?: Judge | null }):
         await addHandOffThreadRow(tx, { orgId: ctx.orgId, channelId: root.channelId, id: root.id }, undefined);
         const [row] = await tx
           .update(schema.threads)
-          .set({ state: "closed", closedBy: person, closedAt: now, resolvedSuggestedAt: null, updatedAt: now })
+          .set({
+            state: "closed",
+            closedBy: person,
+            closedAt: now,
+            // Who closed it and why, for the people reading the exchange (ADR 0095 addendum of 2026-12-09 on labels).
+            closedByAgentId: ctx.agentId,
+            closeReason: reason || null,
+            resolvedSuggestedAt: null,
+            updatedAt: now,
+          })
           .where(
             and(
               eq(schema.threads.orgId, ctx.orgId),
@@ -568,6 +598,8 @@ function createCloseThreadTool(deps: { pubsub?: PubSub; judge?: Judge | null }):
         change: "closed",
         state: "closed",
       });
+      // The conversations its hand-offs came from show the thread closed on their lines.
+      await announceThreadClosed(db, deps.pubsub, ctx.orgId, root);
       return {
         content: `Closed your thread ${root.id} with @${handle}${
           stoppedRuns > 0 ? `; its work there stopped` : ""
@@ -576,6 +608,46 @@ function createCloseThreadTool(deps: { pubsub?: PubSub; judge?: Judge | null }):
       };
     },
   };
+}
+
+/**
+ * A hand-off thread closed: every conversation that handed work into it hears so (`agent.consultation`), so its lines
+ * say the thread is closed even for hand-offs that came back long ago.
+ */
+async function announceThreadClosed(
+  db: Executor,
+  pubsub: PubSub | undefined,
+  orgId: string,
+  root: { id: string; channelId: string },
+) {
+  if (!pubsub) return;
+  const rows = await db
+    .select({
+      id: agentConsultations.id,
+      runId: agentConsultations.askerRunId,
+      channelId: agentRuns.channelId,
+      threadRootId: agentRuns.threadRootId,
+      triggerMessageId: agentRuns.triggerMessageId,
+      replyInThread: agentRuns.replyInThread,
+    })
+    .from(agentConsultations)
+    .innerJoin(agentRuns, eq(agentRuns.id, agentConsultations.askerRunId))
+    .where(
+      and(
+        eq(agentConsultations.orgId, orgId),
+        eq(agentConsultations.channelId, root.channelId),
+        sql`${agentConsultations.messageId} in (select m.id from ${messages} m where m.org_id = ${orgId}::uuid
+          and m.channel_id = ${root.channelId}::uuid and (m.id = ${root.id}::uuid or m.thread_id = ${root.id}::uuid))`,
+      ),
+    );
+  for (const r of rows)
+    await publishChannelEvent(pubsub, {
+      type: "agent.consultation",
+      channelId: r.channelId,
+      threadId: replyThreadOf(r),
+      runId: r.runId,
+      consultationId: r.id,
+    }).catch(() => {});
 }
 
 /** The agents already in the chain of consultations this run answers (empty when it answers none). */
@@ -703,10 +775,10 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
         return {
           content: copy
             ? `Told @${handle} as news only: this turn already handed the same words to another agent, and one agent does a job. If @${handle} has a part of its own, hand it that part in its own words. Carry on.`
-            : `Told @${handle}: news only, so it starts no work and sends no reply; it reads it the next time it works for this person. Carry on.${threadLine(thread, sent.message.id, handle)}`,
+            : `Told @${handle}: news only, so it starts no work and sends no reply; it reads it the next time it works for this person. Carry on.${threadLine(thread, sent.message.id, handle, sent.opened)}`,
           data: {
             agentNote: { messageId: sent.message.id, agentId: target.id, headsUp: true },
-            ...threadData(thread, sent.message.id),
+            ...threadData(thread, sent.message.id, sent.opened),
           },
         };
       }
@@ -744,11 +816,11 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
           waitsForRoom
             ? `${handed} @${handle} hasn't started yet: its computer is full, so your note waits and starts once there's room. It isn't lost: don't send it again.`
             : `${handed}${await queuedBehindPerson(db, ctx.orgId, row?.targetRunId ?? null, handle)}`
-        }${threadLine(thread, sent.message.id, handle)}`,
+        }${threadLine(thread, sent.message.id, handle, sent.opened)}`,
         data: {
           agentNote: { messageId: sent.message.id, agentId: target.id },
           consultation: { id: sent.consultationId, agentId: target.id },
-          ...threadData(thread, sent.message.id),
+          ...threadData(thread, sent.message.id, sent.opened),
         },
       };
     },
@@ -841,6 +913,10 @@ export async function sendNote(
     const threadId = thread && "rootId" in thread ? thread.rootId : undefined;
     if (await sameNoteSent(tx, input, channel.id, input.body, threadId)) return null;
     const relays = await runReadOutsideById(tx, input.orgId, input.runId);
+    const opened =
+      thread && "new" in thread
+        ? await handOffLabelFor(tx, { orgId: input.orgId, runId: input.runId, ...thread.new })
+        : null;
     const message = await insertMessage(tx, {
       orgId: input.orgId,
       channelId: channel.id,
@@ -856,10 +932,10 @@ export async function sendNote(
         },
         consultation: { id: consultationId },
         ...(relays ? { readOutside: true } : {}),
-        ...(thread && "new" in thread ? { handOffThread: { by: input.agentId, ...thread.new } } : {}),
+        ...(opened ? { handOffThread: { by: input.agentId, ...opened } } : {}),
       },
     });
-    if (thread && "new" in thread) await addHandOffThreadRow(tx, message, thread.new.title);
+    if (opened) await addHandOffThreadRow(tx, message, opened.title, opened.label);
     // A run of the other agent at work in this DM for the same person takes it: the row waits on that run.
     const started =
       input.deferStart || input.headsUp
@@ -880,7 +956,7 @@ export async function sendNote(
           ),
         )
         .limit(1);
-      if (open) return { message, consultationId: open.id };
+      if (open) return { message, consultationId: open.id, opened };
     }
     const [row] = await tx
       .insert(agentConsultations)
@@ -912,7 +988,7 @@ export async function sendNote(
       })
       .returning();
     // A heads-up asks nothing: it leaves no trace.
-    return { message, consultationId, trace: row && !input.headsUp ? await traceHandOff(tx, row) : null };
+    return { message, consultationId, opened, trace: row && !input.headsUp ? await traceHandOff(tx, row) : null };
   });
 }
 
@@ -2438,6 +2514,11 @@ export interface RunConsultation {
    * it moving: how many messages, the start of the latest, and when. Null when it posted nothing yet.
    */
   progress: { posts: number; latest: string; at: Date } | null;
+  /**
+   * Sent into a hand-off thread (ADR 0095 addendum of 2026-12-09): its label, title and state, and who closed it and
+   * why once closed. Null in the agents' main timeline.
+   */
+  thread: HandOffThreadView | null;
   createdAt: Date;
   answeredAt: Date | null;
   expiresAt: Date;
@@ -2470,6 +2551,7 @@ export async function consultationsIn(db: Executor, orgId: string, channelId: st
       answeredAt: agentConsultations.answeredAt,
       expiresAt: agentConsultations.expiresAt,
       dmId: agentConsultations.channelId,
+      messageId: agentConsultations.messageId,
     })
     .from(agentConsultations)
     .innerJoin(agentRuns, eq(agentRuns.id, agentConsultations.askerRunId))
@@ -2518,10 +2600,21 @@ export async function consultationsIn(db: Executor, orgId: string, channelId: st
       )
     ).flat(),
   );
+  const threadOf = await handOffThreadsOf(
+    db,
+    orgId,
+    rows.map((r) => ({ channelId: r.dmId, messageId: r.messageId })),
+  );
   return rows.map((r) => {
     const kept = !!r.targetRunId && hidden.has(r.targetRunId);
     return {
-      ...consultationView(r, waitOf, kept, (r.targetRunId && errorOf.get(r.targetRunId)) || null),
+      ...consultationView(
+        r,
+        waitOf,
+        kept,
+        (r.targetRunId && errorOf.get(r.targetRunId)) || null,
+        threadOf.get(r.messageId) ?? null,
+      ),
       progress: r.status === "open" && r.targetRunId && !kept ? (progressOf.get(r.targetRunId) ?? null) : null,
     };
   });
@@ -2588,6 +2681,7 @@ function consultationView(
   waitOf: Map<string, ReturnType<typeof heldOn>>,
   hidden = false,
   error: string | null = null,
+  thread: HandOffThreadView | null = null,
 ): RunConsultation {
   const status = r.status as RunConsultation["status"];
   const open = status === "open";
@@ -2611,6 +2705,7 @@ function consultationView(
     closeReason: open ? null : ((r.closeReason as ConsultationCloseReason | null) ?? null),
     failure: !open && endedByRun(r.closeReason) ? runErrorDetail(error) : null,
     progress: null,
+    thread,
     createdAt: r.createdAt,
     answeredAt: r.answeredAt,
     expiresAt: r.expiresAt,
@@ -2629,6 +2724,17 @@ export interface ConsultationConversation {
   messages: MessageView[];
   /** How many other questions and hand-offs these two agents have from this conversation: what `whole` adds. */
   others: number;
+  /**
+   * `whole`: the messages by the hand-off thread they belong to (ADR 0095 addendum of 2026-12-09 on labels), each
+   * group in the order of its first message; `thread` null for the agents' main timeline. Absent otherwise.
+   */
+  groups?: ExchangeGroup[];
+}
+
+/** Part of the two agents' whole conversation: one hand-off thread's messages, or the main timeline's. */
+export interface ExchangeGroup {
+  thread: HandOffThreadView | null;
+  messageIds: string[];
 }
 
 const conversationRow = {
@@ -2726,11 +2832,56 @@ export async function consultationConversation(
           .limit(WHOLE_LIMIT - 1)
       : [];
   const { list, hidden } = await exchangeMessages(db, orgId, channelId, [row, ...rest]);
+  const all = [row, ...rest];
+  // Each question's thread, and each message's: a DM message by where it is, a card here by the run that posted it.
+  const threadOf = await handOffThreadsOf(db, orgId, [
+    ...all.map((r) => ({ channelId: r.dmId, messageId: r.messageId })),
+    ...(options.whole
+      ? list.filter((m) => m.channelId !== channelId).map((m) => ({ channelId: m.channelId, messageId: m.id }))
+      : []),
+  ]);
   return {
-    consultation: consultationView(row, waitOf, hidden.has(row.id), run?.error ?? null),
+    consultation: consultationView(
+      row,
+      waitOf,
+      hidden.has(row.id),
+      run?.error ?? null,
+      threadOf.get(row.messageId) ?? null,
+    ),
     messages: await withMessageDetails(db, orgId, list),
     others,
+    ...(options.whole ? { groups: exchangeGroups(list, all, threadOf, channelId) } : {}),
   };
+}
+
+/**
+ * The whole conversation by hand-off thread: a message of the agents' DM goes with the thread it is in, a card posted
+ * where the person asked with the thread of the question its run answers; the rest is the main timeline.
+ */
+function exchangeGroups(
+  list: readonly Message[],
+  rows: readonly (ConsultationRow & { messageId: string })[],
+  threadOf: Map<string, HandOffThreadView>,
+  channelId: string,
+): ExchangeGroup[] {
+  const byRun = new Map(
+    rows.flatMap((r) => {
+      const thread = threadOf.get(r.messageId);
+      return r.targetRunId && thread ? [[r.targetRunId, thread] as const] : [];
+    }),
+  );
+  const groups = new Map<string, ExchangeGroup>();
+  for (const m of list) {
+    const thread =
+      m.channelId === channelId
+        ? ((m.agentRunId ? byRun.get(m.agentRunId) : undefined) ?? null)
+        : (threadOf.get(m.id) ?? null);
+    const key = thread?.id ?? "";
+    const group = groups.get(key);
+    if (group) group.messageIds.push(m.id);
+    else groups.set(key, { thread, messageIds: [m.id] });
+  }
+  return [...groups.values()];
 }
 
 /**

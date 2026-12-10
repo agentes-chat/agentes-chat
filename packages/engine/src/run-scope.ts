@@ -42,13 +42,19 @@ export const placeAfter = (
 export interface HandOffThread {
   by: string;
   title?: string;
+  /** Its chain's label, #1, #2… (ADR 0095 addendum of 2026-12-09 on labels); absent on threads opened before it. */
+  label?: number;
 }
 
 /** The hand-off thread a message opens, or null. */
 export function handOffThreadOf(meta: Record<string, unknown> | null | undefined): HandOffThread | null {
-  const t = meta?.handOffThread as { by?: unknown; title?: unknown } | undefined;
+  const t = meta?.handOffThread as { by?: unknown; title?: unknown; label?: unknown } | undefined;
   if (!t || typeof t.by !== "string") return null;
-  return { by: t.by, ...(typeof t.title === "string" ? { title: t.title } : {}) };
+  return {
+    by: t.by,
+    ...(typeof t.title === "string" ? { title: t.title } : {}),
+    ...(Number.isInteger(t.label) ? { label: t.label as number } : {}),
+  };
 }
 
 /** SQL: the message `m` opens a hand-off thread. */
