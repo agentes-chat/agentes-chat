@@ -21,7 +21,7 @@ import { deliverNoticeToRun } from "./run-resume";
 import type { AgentRun } from "./runs";
 import { isSayNow } from "./say-now";
 import { runStretchOf } from "./stretch";
-import { HAND_OVER_STEP } from "./tools/directory";
+import { handOverStep } from "./tools/directory";
 import { neutralizeUntrusted, untrustedBlock } from "./untrusted";
 
 /**
@@ -67,12 +67,22 @@ export interface ContinuationState {
 export type ContinuationVerdict = "done" | "continue" | "ask" | "untried" | "secret" | "unbacked";
 
 /**
+ * The end of a nudge to keep trying, from the tools the run has (`tools`, never one its policy held back): how a step
+ * a person must do is handed over, and that it names only what it saw. An agent pushed past an honest "I can't" with
+ * no real way left otherwise invents one (a connector, a setting) for the person to look for.
+ */
+function lastWays(tools: ReadonlySet<string>) {
+  const seen = tools.has("product_help") ? "in a tool result or `product_help`" : "in a tool result";
+  return `${SAFETY_FINAL} ${handOverStep(tools)} Never name a connector, setting, button or menu you didn't see ${seen}. If no way is left at all, say what you tried and the one step a person must do.`;
+}
+
+/**
  * What a run reads when it ended saying it couldn't while it still had ways to try (ADR 0109): its means and what it
  * already tried, so it varies the attempt instead of handing the problem to a person.
  */
-export function untriedNudge(means: string[], tried: string[]) {
+export function untriedNudge(means: string[], tried: string[], tools: ReadonlySet<string>) {
   const have = means.length > 0 ? means.join("; ") : "your tools and find_tools";
-  return `You ended saying you couldn't, but you still have ways to try. Your means: ${have}. Already tried:\n${triedBlock(tried)}\nUse the ones that fit; when a search or a page gives nothing or is blocked, change the words, the source or the tool. Missing an access or a login? Look in the workspace first (your memory, search_context for who signed in or holds it) and ask the teammate who has it. ${SAFETY_FINAL} ${HAND_OVER_STEP} If no way is left at all, say what you tried and the one step a person must do.`;
+  return `You ended saying you couldn't, but you still have ways to try. Your means: ${have}. Already tried:\n${triedBlock(tried)}\nUse the ones that fit; when a search or a page gives nothing or is blocked, change the words, the source or the tool. Missing an access or a login? Look in the workspace first (your memory, search_context for who signed in or holds it) and ask the teammate who has it. ${lastWays(tools)}`;
 }
 
 /**
@@ -82,9 +92,9 @@ export function untriedNudge(means: string[], tried: string[]) {
  * it is when nothing is added; with no judge to merge them, what it adds goes out below it. A person's conversation got
  * its reply already (`shownNudge`).
  */
-export function uncheckedNudge(means: string[], tried: string[], held: boolean) {
+export function uncheckedNudge(means: string[], tried: string[], tools: ReadonlySet<string>, held: boolean) {
   const have = means.length > 0 ? means.join("; ") : "your tools and find_tools";
-  return `${held ? "Not posted yet: nobody has seen your reply above. " : ""}Your turn's check couldn't run, so check it yourself. If your reply gives what was asked, end your turn now without any text${held ? ": it is posted as it is" : ""}. If you stopped short (blocked, refused, a tool or an access missing), you still have ways to try. Your means: ${have}. Already tried:\n${triedBlock(tried)}\nUse the ones that fit; when something gives nothing or is blocked, change the words, the source or the tool. ${SAFETY_FINAL} ${HAND_OVER_STEP} If no way is left at all, say what you tried and the one step a person must do.${held ? " Write only what you add to your reply above: it is posted below it." : ""}`;
+  return `${held ? "Not posted yet: nobody has seen your reply above. " : ""}Your turn's check couldn't run, so check it yourself. If your reply gives what was asked, end your turn now without any text${held ? ": it is posted as it is" : ""}. If you stopped short (blocked, refused, a tool or an access missing), you still have ways to try. Your means: ${have}. Already tried:\n${triedBlock(tried)}\nUse the ones that fit; when something gives nothing or is blocked, change the words, the source or the tool. ${lastWays(tools)}${held ? " Write only what you add to your reply above: it is posted below it." : ""}`;
 }
 
 /**
@@ -167,9 +177,10 @@ export const RULE_TAG = "[refused by a rule]";
 
 /**
  * Refusal codes of our own rules, not errors: a skill made in a turn that read outside content, the agents' limit
- * since a person last wrote. Final like a safety refusal: no other way is left to try.
+ * since a person last wrote, a tool the run's policy refuses (what a routine's or an outside-fed run may do). Final
+ * like a safety refusal: no other way is left to try.
  */
-const RULE_CODES = new Set(["skill.outside_content", "stretch.limit"]);
+const RULE_CODES = new Set(["skill.outside_content", "stretch.limit", "tool.not_allowed"]);
 
 /**
  * A computer brain's own call the command policy refused because it reads secrets or sends data out
@@ -694,8 +705,11 @@ export interface TurnEnd {
   verdict: (() => Promise<ContinuationVerdict>) | null;
   /** Starts what the judgment reads, called beside `wakesLater` once the judgment may run. */
   prepare?(): void;
-  /** What an `untried` turn is reminded of (`untriedNudge`): its means and what it tried, filled by `verdict`. */
-  evidence?: { means: string[]; tried: string[] };
+  /**
+   * What an `untried` turn is reminded of (`untriedNudge`): its means, what it tried and the names of the tools it
+   * has, filled by `verdict`.
+   */
+  evidence?: { means: string[]; tried: string[]; tools?: string[] };
 }
 
 export type TurnEndDecision = {
@@ -780,7 +794,12 @@ async function answerTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
         outcome: "continue",
         rule: "untried",
         judgeError: true,
-        nudge: uncheckedNudge(t.evidence?.means ?? [], t.evidence?.tried ?? [], t.kind === "agents_dm"),
+        nudge: uncheckedNudge(
+          t.evidence?.means ?? [],
+          t.evidence?.tried ?? [],
+          new Set(t.evidence?.tools),
+          t.kind === "agents_dm",
+        ),
       };
     return { outcome: "done", rule: "judge_error", judgeError: true };
   }
@@ -837,7 +856,7 @@ async function answerTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
         outcome: "continue",
         rule: "untried",
         verdict,
-        nudge: untriedNudge(t.evidence?.means ?? [], t.evidence?.tried ?? []),
+        nudge: untriedNudge(t.evidence?.means ?? [], t.evidence?.tried ?? [], new Set(t.evidence?.tools)),
       };
     return { outcome: "done", rule: "untried_cap", verdict };
   }
