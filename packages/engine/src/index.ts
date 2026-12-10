@@ -205,6 +205,8 @@ export {
 } from "./fonts/library";
 export { FONT_MAX_BYTES, FontError, fontMediaType, readFont, sniffFont } from "./fonts/sfnt";
 export { parseNumber, percentile } from "./format";
+export * from "./gadget-png";
+export * from "./gadgets";
 export * from "./gateway";
 export * from "./gif-key";
 export * from "./git/branches";
@@ -497,6 +499,7 @@ export * from "./vault";
 export * from "./vault/tools";
 export * from "./videos";
 export * from "./voice";
+export * from "./voice-out-settings";
 export * from "./waiting";
 export * from "./waitlist";
 export * from "./wake-intent";
