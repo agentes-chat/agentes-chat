@@ -1503,7 +1503,7 @@ function deviceSignIn(deps: { db: Database; config: Config; log: Logger; rateLim
 /** Sign-in codes one network may ask for, or type, in 15 minutes: each ask emails someone, each try is a guess. */
 const EMAIL_CODE_PER_NETWORK = { limit: 10, windowMs: 15 * 60_000 };
 
-/** An emailed code's refusal (`reauth.code_*`, a blocked account) as Better Auth answers, its code kept for the apps. */
+/** An emailed code's refusal (`reauth.code_*`) as Better Auth answers, its code kept for the apps. */
 function emailCodeRefusal(error: unknown): unknown {
   if (error instanceof TooManyError) {
     const retryIn = typeof error.params?.retryIn === "number" ? error.params.retryIn : undefined;
@@ -1516,8 +1516,6 @@ function emailCodeRefusal(error: unknown): unknown {
   if (error instanceof ValidationError)
     return new APIError("BAD_REQUEST", { code: error.code, message: error.message });
   if (error instanceof ConflictError) return new APIError("CONFLICT", { code: error.code, message: error.message });
-  if (error instanceof ForbiddenError)
-    return new APIError("FORBIDDEN", { code: "ACCOUNT_BLOCKED", message: "This account can't sign in." });
   return error;
 }
 
@@ -1526,8 +1524,8 @@ function emailCodeRefusal(error: unknown): unknown {
  * outside chat, ADR 0187 §11, or by a provider). Only where the server sends email, with the rules of every emailed
  * code (`sendProofCode`): it works for 10 minutes, one a minute, `CODE_LIMITS` an hour and a day, 5 wrong tries.
  * - `POST /api/auth/sign-in/email-code/send { email }`: the code, behind the bot check (`HUMAN_ACTIONS`). An address
- *   with no account, or with a password, gets the same answer and no email: a password's way back is its reset link,
- *   which also takes away the password of whoever made an account with someone else's address (ADR 0006).
+ *   with no account, with a password, or blocked, gets the same answer and no email: a password's way back is its
+ *   reset link, which also takes away the password of whoever made an account with someone else's address (ADR 0006).
  * - `POST /api/auth/sign-in/email-code { email, code }`: the session. The code reached the mailbox, so the address
  *   counts as confirmed, as after a reset.
  */
@@ -1560,7 +1558,9 @@ function emailCodeSignIn(deps: { db: Database; config: Config; rateLimiter: Rate
           await perNetwork(ctx, "send");
           const user = await passwordless(ctx, ctx.body.email);
           if (user) {
+            // Bound to the address it goes to: after a change of address, or This wasn't me, it signs nobody in.
             await sendProofCode({ db, rateLimiter }, user.id, "sign-in", {
+              bound: user.email,
               template: (code, account) => ({
                 kind: "sign_in_code",
                 locale: account.locale,
@@ -1570,7 +1570,8 @@ function emailCodeSignIn(deps: { db: Database; config: Config; rateLimiter: Rate
                 url: config.PUBLIC_URL.replace(/\/$/, ""),
               }),
             }).catch((error: unknown) => {
-              throw emailCodeRefusal(error);
+              // A blocked account gets every other address's answer: signing in says it's blocked, after a right code.
+              if (!(error instanceof ForbiddenError)) throw emailCodeRefusal(error);
             });
           }
           return ctx.json({ resendIn: CODE_RESEND_SECONDS });
@@ -1589,7 +1590,7 @@ function emailCodeSignIn(deps: { db: Database; config: Config; rateLimiter: Rate
           const typed = ctx.body.code.replace(/\D/g, "");
           // No such account: refused as a wrong code, so the answer tells nothing the code doesn't.
           if (!user) throw emailCodeRefusal(codeRefusal("reauth", "wrong"));
-          await spendProofCode({ db }, user.id, "sign-in", typed).catch((error: unknown) => {
+          await spendProofCode({ db }, user.id, "sign-in", typed, user.email).catch((error: unknown) => {
             throw emailCodeRefusal(error);
           });
           if (!user.emailVerified)

@@ -338,6 +338,21 @@ describe("Entrar (e-mail primeiro)", () => {
     expect(screen().getByRole("status").textContent).toBe("Mandei outro. Confira o e-mail de novo.");
   });
 
+  test("Mandar outro código within the minute says to wait, never that another went", async () => {
+    const { api } = authApi({ account: true, password: false, providers: [], canSignUp: false }, { reset: true });
+    const { auth } = createFakeAuth({
+      sendEmailCode: { ok: false, status: 429, code: "reauth.code_wait", message: "A code was just sent." },
+    });
+    await renderApp("/login", { api, auth });
+    await type("E-mail", "marina@example.com");
+    await press(/^Continuar(?! com)/);
+    await press("Enviar um código");
+    expect(heading()).toBe("Digite o código que mandei para o seu e-mail.");
+    await press("Mandar outro código");
+    expect(screen().getByRole("alert").textContent).toBe("Espere um minuto para pedir outro código.");
+    expect(screen().queryByRole("status")).toBeNull();
+  });
+
   test("an account with only a provider, where the server sends email: its button, or a code by email", async () => {
     const { api } = authApi(
       { account: true, password: false, providers: ["github"], canSignUp: false },

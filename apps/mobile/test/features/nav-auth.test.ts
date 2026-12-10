@@ -107,6 +107,12 @@ describe("signing in: the e-mail, then each step the server asks for, on a scree
     // The desktop app's words only where the server sends no email.
     expect(steps).toContain('if (!canReset) return ( <AuthScaffold title={t("auth.flow.noPassword")}');
   });
+
+  test("an invitation for an account with no password and no provider: the web's words, never the desktop app's", () => {
+    const steps = flat(`${AUTH}/EmailSteps.tsx`);
+    expect(steps).not.toContain("auth.flow.noPasswordLead");
+    expect(steps).toContain('[calledYou, t("auth.flow.socialLead")]');
+  });
 });
 
 describe("an invitation's link: its first screen, and each step pushed over it", () => {

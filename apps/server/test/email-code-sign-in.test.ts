@@ -109,3 +109,31 @@ test("a server that sends no email has no such sign-in", async () => {
   await passwordless("ana@example.com");
   expect((await send()).status).toBe(404);
 });
+
+test("a code mailed to another address signs nobody in once the account's address is back (This wasn't me)", async () => {
+  t = await createTestServer();
+  const userId = await passwordless("ana@example.com");
+  await t.db.update(schema.users).set({ email: "taken@example.com" }).where(eq(schema.users.id, userId));
+  await send(browser(t), "taken@example.com");
+  await t.drain();
+  const code = lastCode(t);
+  await t.db.update(schema.users).set({ email: "ana@example.com" }).where(eq(schema.users.id, userId));
+  const b = browser(t);
+  const res = await enter(b, code);
+  expect(res.status).toBe(400);
+  expect(((await res.json()) as { code: string }).code).toBe("reauth.code_wrong");
+  expect(await signedInAs(b)).toBeNull();
+});
+
+test("a blocked account: the same answer and no email", async () => {
+  t = await createTestServer();
+  const userId = await passwordless("ana@example.com");
+  await t.db.update(schema.users).set({ blockedAt: new Date() }).where(eq(schema.users.id, userId));
+  await t.drain();
+  const before = t.email.sent.length;
+  const res = await send();
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ resendIn: 60 });
+  await t.drain();
+  expect(t.email.sent.length).toBe(before);
+});

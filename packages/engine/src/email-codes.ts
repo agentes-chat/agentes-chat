@@ -101,6 +101,12 @@ const proofCodeId = (userId: string, purpose: ProofPurpose) => `deletion-code:${
 /** `bound`: what else the code is for (the new address), so the same digits typed for anything else are wrong. */
 const proofCodeHash = (id: string, code: string, bound: string) =>
   sha256(bound ? `${id}:${bound}:${code}` : `${id}:${code}`);
+/**
+ * A sign-in code is asked for by whoever types the address, so its caps are its own and its wrong tries aren't counted
+ * by the day: a stranger can't lock the account out of its only way in, nor use up the codes a signed-in person asks
+ * for. Its guesses stay bounded by its codes a day times `CODE_TRIES`.
+ */
+const signedOut = (purpose: ProofPurpose) => purpose === "sign-in";
 /** A person's codes are sent and checked one at a time, whatever they prove: their wrong tries are counted together. */
 const lockProofCodes = (tx: Executor, userId: string) => lockCodeOrBusy(tx, `deletion-code:${userId}`);
 /** The account's wrong tries in its day (`CODE_LIMITS.wrongDay`): one `verifications` row, the count till the day ends. */
@@ -143,9 +149,9 @@ const waitingCode = (value: string): WaitingCode | null => {
 /**
  * Emails `userId`'s own address a code for `purpose` (ADR 0088 §2), the email `mail.template` makes in their language,
  * with the rules of every emailed code: it works for 10 minutes, a new one replaces it after 60 s at the soonest, and
- * an account gets `CODE_LIMITS` an hour and a day across every purpose, and none once its wrong tries for the day are
- * spent, since no code would be taken then. `mail.bound`: what else it is for (`spendProofCode` takes the same). Only
- * where the server sends email: the routes check it.
+ * an account gets `CODE_LIMITS` an hour and a day across every purpose (sign-in apart, `signedOut`), and none once its
+ * wrong tries for the day are spent, since no code would be taken then. `mail.bound`: what else it is for
+ * (`spendProofCode` takes the same). Only where the server sends email: the routes check it.
  */
 export async function sendProofCode(
   deps: { db: Database; rateLimiter: RateLimiter },
@@ -175,7 +181,7 @@ export async function sendProofCode(
   const spentKeys: string[] = [];
   const giveBack = () => Promise.all(spentKeys.map((key) => deps.rateLimiter.release(key)));
   for (const [span, limit, windowMs] of caps) {
-    const key = `deletion-code:${span}:${userId}`;
+    const key = `${signedOut(purpose) ? "sign-in-code" : "deletion-code"}:${span}:${userId}`;
     const spent = await deps.rateLimiter.consume(key, { limit, windowMs });
     spentKeys.push(key);
     if (!spent.allowed) {
@@ -185,7 +191,7 @@ export async function sendProofCode(
   }
   const sent = db.transaction(async (tx) => {
     await lockProofCodes(tx, userId);
-    if (await triesSpent(tx, userId, now)) throw codeLimit("reauth");
+    if (!signedOut(purpose) && (await triesSpent(tx, userId, now))) throw codeLimit("reauth");
     const [row] = await tx
       .select({ sentAt: verifications.createdAt })
       .from(verifications)
@@ -237,7 +243,7 @@ export async function spendProofCode(
   const id = proofCodeId(userId, purpose);
   const refused = await deps.db.transaction(async (tx) => {
     await lockProofCodes(tx, userId);
-    if (await triesSpent(tx, userId, now)) return "limit";
+    if (!signedOut(purpose) && (await triesSpent(tx, userId, now))) return "limit";
     const [row] = await tx.select().from(verifications).where(eq(verifications.identifier, id));
     const waiting = row ? waitingCode(row.value) : null;
     const verdict = codeVerdict(
@@ -256,7 +262,7 @@ export async function spendProofCode(
       .update(verifications)
       .set({ value: JSON.stringify({ ...waiting, tries } satisfies WaitingCode), updatedAt: now })
       .where(eq(verifications.identifier, id));
-    await countWrongTry(tx, userId, now);
+    if (!signedOut(purpose)) await countWrongTry(tx, userId, now);
     return tries >= CODE_TRIES ? "tries" : "wrong";
   });
   if (refused === "limit") throw codeLimit("reauth");

@@ -447,14 +447,17 @@ export function AuthPage({
     await enter(redirect ?? "/");
   };
 
-  /** Emails the account its code: a code that went out a moment ago is no refusal, the step to type it opens. */
+  /**
+   * Emails the account its code: a code that went out a moment ago is no refusal, the step to type it opens. On that
+   * step, with no countdown, it is: Mandar outro never says another went.
+   */
   const sendEmailCode = async () => {
     setPending(true);
     setError(null);
     const again = step === "emailCode";
     const result = await withHumanCheck(human.check, (token) => auth.sendEmailCode(email.trim(), token), options?.pass);
     setPending(false);
-    if (!result.ok && result.code !== "reauth.code_wait") {
+    if (!result.ok && (again || result.code !== "reauth.code_wait")) {
       setError(emailCodeRefusalText(t, result) ?? authErrorText(t, result));
       return;
     }
