@@ -183,7 +183,7 @@ const ITERATIVE_SCAN = sql`select set_config('hnsw.iterative_scan', 'relaxed_ord
 
 const t = schema.searchDocuments;
 
-/** A document's words, accents folded: the exact expression `search_documents_fold_idx` indexes (migration 0422). */
+/** A document's words, accents folded: the exact expression `search_documents_fold_idx` indexes (migration 0421). */
 export const foldedTsv = sql`to_tsvector('simple', search_fold(coalesce(${t.title}, '') || ' ' || coalesce(${t.body}, '')))`;
 
 /** Words of 4+ letters also match as prefixes ("anúncio" finds "anúncios"); shorter ones would match too much. */

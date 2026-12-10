@@ -3,6 +3,9 @@
 -- Both extensions are optional: a server without them (no contrib, no rights to create one) still migrates. Without
 -- unaccent, `search_fold` strips the Latin accents with translate(); without pg_trgm, search has no typo fallback.
 -- Its body is fixed once an index uses it: a later change has to rebuild "search_documents_fold_idx".
+-- No transaction holds this migration (`migrateInSteps`): Postgres refuses CONCURRENTLY inside one, and search_documents
+-- (one row per message) is written all the time. A statement that fails leaves the migration unrecorded and the next
+-- start runs it whole again: each statement stands that, and the index is dropped and built again after the function.
 DO $do$
 DECLARE
   unaccent_schema text;
@@ -30,4 +33,8 @@ BEGIN
         'ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝàáâãäåçèéêëìíîïñòóôõöùúûüýÿĀāĂăĄąĆćĈĉĊċČčĎďĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĨĩĪīĬĭĮįİĴĵĶķĹĺĻļĽľŃńŅņŇňŌōŎŏŐőŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžøØłŁđĐı',
         'AAAAAACEEEEIIIINOOOOOUUUUYaaaaaaceeeeiiiinooooouuuuyyAaAaAaCcCcCcCcDdEeEeEeEeEeGgGgGgGgHhIiIiIiIiIJjKkLlLlLlNnNnNnOoOoOoRrRrRrSsSsSsSsTtTtUuUuUuUuUuUuWwYyYZzZzZzoOlLdDi') $b$;
   END IF;
-END $do$;
+END $do$;--> statement-breakpoint
+-- One pass over the table to build it; rows are neither rewritten nor locked against writes.
+-- deploy-safe: only this migration builds the index, so the drop removes what a cut-short run of it left and nothing a running version has
+DROP INDEX CONCURRENTLY IF EXISTS "search_documents_fold_idx";--> statement-breakpoint
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "search_documents_fold_idx" ON "search_documents" USING gin (to_tsvector('simple', search_fold(coalesce(title, '') || ' ' || coalesce(body, ''))));

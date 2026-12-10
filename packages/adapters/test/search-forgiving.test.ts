@@ -85,7 +85,8 @@ test("without unaccent the migration still folds Latin accents", async () => {
   const bare = new PGlite();
   try {
     const migration = readFileSync(new URL("../../db/migrations/0421_search_fold.sql", import.meta.url), "utf8");
-    await bare.exec(migration);
+    // Its first statement: the rest builds the index of a table a bare database doesn't have.
+    await bare.exec(migration.split("--> statement-breakpoint")[0] ?? "");
     const { rows } = await bare.query<{ folded: string; extensions: string[] }>(
       `select search_fold('Anúncio São Paulo, Ærø, Łódź') as folded,
         array(select extname from pg_extension order by extname)::text[] as extensions`,
