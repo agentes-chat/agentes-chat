@@ -14,6 +14,7 @@ export * from "./databases";
 export * from "./early-access";
 export * from "./feedback";
 export * from "./first-agents";
+export * from "./gadgets";
 export * from "./hosts";
 export * from "./imports";
 export * from "./instance-secrets";
