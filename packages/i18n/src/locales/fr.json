@@ -13075,6 +13075,18 @@
     }
   },
   "voiceSetup": {
+    "gadget": {
+      "errors": {
+        "failed": "Le fournisseur de voix n'a pas parlé avec ces informations. Vérifiez la clé, l'adresse et la voix.",
+        "keyInvalid": "Le fournisseur a refusé la clé. Vérifiez qu'elle a été copiée en entier, ou créez-en une autre.",
+        "keyPermissions": "Il manque des autorisations à la clé. Sur ElevenLabs, créez-en une avec Text to Speech et la lecture de Voices et de Models.",
+        "noCredit": "Le compte du fournisseur de voix n'a plus de crédits. Attendez le renouvellement mensuel ou changez d'offre.",
+        "voicePaid": "Cette voix ne fonctionne qu'avec l'offre payante du fournisseur. Choisissez une autre voix ou changez d'offre.",
+        "voiceMissing": "Cette voix n'existe plus chez le fournisseur. Choisissez-en une autre.",
+        "busy": "Le fournisseur de voix est occupé. Réessayez dans quelques secondes.",
+        "blocked": "Le fournisseur a bloqué le compte gratuit pour activité inhabituelle, ce qui arrive souvent avec des appels depuis des serveurs. Une offre payante règle le problème."
+      }
+    },
     "title": "Ce qui transforme la voix en texte",
     "switch": {
       "title": "Messages vocaux",
@@ -19101,6 +19113,18 @@
     },
     "helpUseHint": "Seulement en renfort : vos agents viennent ici quand l'ordinateur de l'équipe est plein ou absent. D'abord pour mes agents : leurs demandes, routines et longs travaux commencent ici dès qu'il est libre, et les réponses aux personnes seulement quand celui de l'équipe est plein ou absent. Les deux utilisent les comptes d'IA connectés sur cet ordinateur.",
     "helpUseTeamHint": "Seulement en renfort : les agents de n'importe qui viennent ici quand leur ordinateur est plein ou absent, avec le compte d'IA que leur propriétaire a connecté sur cet ordinateur. D'abord pour mes agents : les demandes, routines et longs travaux de vos agents commencent ici dès qu'il est libre.",
+    "gadgets": {
+      "errors": {
+        "notFound": "Ce Charm n'existe plus. Rechargez la page.",
+        "offline": "Le Charm est déconnecté. Allumez-le et vérifiez son Wi-Fi.",
+        "screenTimeout": "Le Charm n'a pas envoyé son écran à temps. Vérifiez qu'il est allumé et réessayez.",
+        "codeNotFound": "Ce code est inconnu ou a expiré. Recommencez sur le Charm.",
+        "noRightHand": "L'assistant de cet espace de travail ne peut pas vous parler pour le moment.",
+        "agentUnavailable": "Cet agent ne peut pas vous parler depuis le Charm.",
+        "invitedElsewhere": "Ce Charm a demandé à quelqu'un d'autre, ou pour un autre espace de travail. Seule cette personne peut l'accepter.",
+        "findUnsupported": "Le firmware de ce Charm est trop ancien pour être retrouvé par le son. Mets-le à jour depuis le menu ⋯ et réessaie."
+      }
+    },
     "helpWorkspace": "Les ordinateurs aident quand l'ordinateur de l'équipe est plein ou absent",
     "helpWorkspaceHint": "Chaque ordinateur n'aide que si son propriétaire le permet. Désactivé : aucun n'aide, quel que soit le choix de son propriétaire.",
     "shareInternet": "Les agents utilisent la connexion internet de cet ordinateur",

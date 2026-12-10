@@ -14,6 +14,7 @@ import type {
   AgentSetup,
   AgentSetupResult,
   AgentStatus,
+  AgentVoices,
   AiStatus,
   ApiClient,
   AppNotification,
@@ -45,6 +46,8 @@ import type {
   FirstDeliveryRow,
   ForeignMailbox,
   FormerAgent,
+  Gadget,
+  GadgetFirmwareOffer,
   Gif,
   GifKey,
   GitHubAppInfo,
@@ -120,6 +123,7 @@ import type {
   UnreadTask,
   UsageOverview,
   UsageQueue,
+  VoiceOutView,
   WorkspaceLimits,
 } from "@agenteschat/client";
 import { ApiError, codeSuggestionOf } from "@agenteschat/client";
@@ -627,12 +631,18 @@ export interface FakeState {
   gifKey?: GifKey;
   /** `system.speechLocal` for the installation's owner (with `speechKey`): unset = not offered here. */
   speechLocal?: LocalSpeech;
+  /** `system.voiceOut`: the voice of voice gadgets; unset = I'm not the installation's owner (null). */
+  voiceOut?: VoiceOutView;
+  /** `gadgets.list`: my voice gadgets and the firmware the server offers. */
+  gadgets?: { gadgets: Gadget[]; firmware: GadgetFirmwareOffer };
   /** `system.speechKey`: unset = I'm not the installation's owner on a self-hosted server (null). */
   speechKey?: SpeechKey;
   /** The keys a provider refuses when `system.saveSpeechKey` tries them (422, nothing kept). */
   speechKeyRefused?: string[];
   /** `voice.allowed`'s answer (default: yes). */
   voiceAllowed?: boolean;
+  /** The voices agents can speak in on voice gadgets; absent: gadgets have no voice. */
+  agentVoices?: AgentVoices | null;
   /** The keys GIPHY refuses when `system.saveGifKey` checks them (422, nothing kept); any other works. */
   gifKeyRefused?: string[];
   /** Where the server keeps files itself (`storage.get`'s `platform`); unset = its disk, no folder. */
@@ -1502,6 +1512,7 @@ let signInKind: MachineAccountKind = "claude_code";
 /** Served by the in-memory fakes in `test/fakes` (same shapes as the server). */
 type FakedParts =
   | "apps"
+  | "gadgets"
   | "integrationApps"
   | "wiki"
   | "notifications"
@@ -1875,6 +1886,54 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         state.speechLocal = { ...state.speechLocal, status: { state: "off" } };
         return state.speechLocal;
       },
+      voiceOut: async () => state.voiceOut ?? null,
+      saveVoiceOut: async (input) => {
+        log("system.saveVoiceOut", input.provider, input.voice);
+        if (!state.voiceOut) throw new ApiError(404, "not_found", "Not found");
+        state.voiceOut = {
+          ...state.voiceOut,
+          provider: input.provider,
+          url: input.url ?? null,
+          model: input.model ?? null,
+          voice: input.voice ?? null,
+          hint: input.apiKey ? input.apiKey.slice(-4) : state.voiceOut.hint,
+          state: "ok",
+        };
+        return state.voiceOut;
+      },
+      removeVoiceOut: async () => {
+        log("system.removeVoiceOut");
+        if (!state.voiceOut) throw new ApiError(404, "not_found", "Not found");
+        state.voiceOut = {
+          ...state.voiceOut,
+          provider: null,
+          url: null,
+          model: null,
+          voice: null,
+          hint: null,
+          state: "off",
+        };
+        return state.voiceOut;
+      },
+      voiceOutOptions: async (input) => ({
+        models: input.provider === "gemini" ? [{ id: "gemini-3.8-flash-tts", name: "Gemini 3.8 Flash TTS" }] : [],
+        voices:
+          input.provider === "gemini"
+            ? [
+                { id: "Kore", name: "Kore", style: "firm" },
+                { id: "Puck", name: "Puck", style: "upbeat" },
+                { id: "Achird", name: "Achird", style: "friendly" },
+              ]
+            : [],
+        listedModels: input.provider === "gemini",
+        listedVoices: input.provider === "gemini",
+      }),
+      voiceOutSample: async () => {
+        throw new ApiError(404, "not_found", "Not found");
+      },
+      // Each agent's voice: the gadgets' provider and its voices, where a test sets them up.
+      agentVoices: async () => state.agentVoices ?? null,
+      agentVoiceSample: async () => new Blob([], { type: "audio/wav" }),
     },
     voice: {
       allowed: async () => ({ allowed: state.voiceAllowed ?? true }),
@@ -5312,6 +5371,62 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     apps: apps.client,
     integrationApps: integrationApps.client,
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),
+    // One Charm shows the code K7Q4ZP (the stories type it); any other code is unknown.
+    gadgets: {
+      list: async () => state.gadgets ?? { gadgets: [], firmware: null },
+      pairRequest: async (userCode) => {
+        if (userCode.replace(/[^A-Za-z0-9]/g, "").toUpperCase() !== "K7Q4ZP")
+          throw new ApiError(404, "gadget.code_not_found", "This code is unknown or expired.");
+        return {
+          userCode: "K7Q·4ZP",
+          model: "Waveshare ESP32-S3-LCD-1.54",
+          firmware: "0.20.0",
+          expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+          invitedOrgId: null,
+        };
+      },
+      confirm: async (_orgId, userCode, name) => {
+        if (userCode.replace(/[^A-Za-z0-9]/g, "").toUpperCase() !== "K7Q4ZP")
+          throw new ApiError(404, "gadget.code_not_found", "This code is unknown or expired.");
+        return {
+          id: "00000000-0000-4000-8000-0000000000c1",
+          name: name ?? "Charm",
+          model: "Waveshare ESP32-S3-LCD-1.54",
+          firmware: "0.20.0",
+          board: "waveshare-154",
+          lastSeenAt: null,
+          createdAt: new Date().toISOString(),
+          online: false,
+          update: null,
+          canFind: true,
+          find: null,
+        };
+      },
+      // Connect a Charm open: the install page of the firmware's repository, with this server.
+      invite: async () => ({
+        expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+        server: "https://agentes.example",
+        installUrl: "https://example.github.io/agentes-charm/?servidor=https%3A%2F%2Fagentes.example",
+      }),
+      deny: async () => {},
+      remove: async () => {},
+      update: async () => {},
+      // Find device: refused as the server does (not connected, firmware too old), else sounding until stopped.
+      find: async (_orgId, gadgetId) => {
+        state.calls.push({ method: "gadgets.find", args: [gadgetId] });
+        const gadget = state.gadgets?.gadgets.find((g) => g.id === gadgetId);
+        if (!gadget?.online) throw new ApiError(400, "gadget.offline", "The gadget is not connected");
+        if (!gadget.canFind) throw new ApiError(400, "gadget.find_unsupported", "Update the gadget");
+        gadget.find = { state: "ringing", at: new Date().toISOString() };
+      },
+      stopFind: async (_orgId, gadgetId) => {
+        state.calls.push({ method: "gadgets.stopFind", args: [gadgetId] });
+        const gadget = state.gadgets?.gadgets.find((g) => g.id === gadgetId);
+        if (gadget) gadget.find = null;
+      },
+      // A gray 240 by 240 picture stands for the gadget's screen.
+      screen: async () => new Blob([], { type: "image/png" }),
+    },
     machines: machines.client,
     devices: devices.client,
     notifications: createFakeNotifications(

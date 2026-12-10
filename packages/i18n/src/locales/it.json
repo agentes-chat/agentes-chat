@@ -13103,6 +13103,18 @@
     }
   },
   "voiceSetup": {
+    "gadget": {
+      "errors": {
+        "failed": "Il fornitore di voce non ha parlato con questi dati. Controlla la chiave, l'indirizzo e la voce.",
+        "keyInvalid": "Il fornitore ha rifiutato la chiave. Controlla che sia stata copiata per intero, oppure creane un'altra.",
+        "keyPermissions": "Alla chiave mancano dei permessi. Su ElevenLabs creane una con Text to Speech e con la lettura di Voices e Models.",
+        "noCredit": "L'account del fornitore di voce ha finito i crediti. Aspetta il rinnovo mensile o cambia piano.",
+        "voicePaid": "Questa voce funziona solo con il piano a pagamento del fornitore. Scegli un'altra voce o cambia piano.",
+        "voiceMissing": "Questa voce non esiste più presso il fornitore. Scegline un'altra.",
+        "busy": "Il fornitore di voce è occupato in questo momento. Riprova tra qualche secondo.",
+        "blocked": "Il fornitore ha bloccato l'account gratuito per attività insolita, cosa che capita spesso con chiamate da server. Un piano a pagamento risolve."
+      }
+    },
     "title": "Cosa trasforma la voce in testo",
     "switch": {
       "title": "Messaggi vocali",
@@ -19124,6 +19136,18 @@
     },
     "helpUseHint": "Solo come riserva: i tuoi agenti vengono qui quando il computer del team è pieno o assente. Prima per i miei agenti: le loro richieste, routine e lavori lunghi iniziano qui ogni volta che è libero, e le risposte alle persone solo quando quello del team è pieno o assente. Entrambe usano gli account di IA collegati su questo computer.",
     "helpUseTeamHint": "Solo come riserva: gli agenti di chiunque vengono qui quando il loro computer è pieno o assente, usando l'account di IA che il loro proprietario ha collegato su questo computer. Prima per i miei agenti: le richieste, routine e lavori lunghi dei tuoi agenti iniziano qui ogni volta che è libero.",
+    "gadgets": {
+      "errors": {
+        "notFound": "Questo Charm non esiste più. Ricarica la pagina.",
+        "offline": "Il Charm è disconnesso. Accendilo e controlla il suo Wi-Fi.",
+        "screenTimeout": "Il Charm non ha inviato il suo schermo in tempo. Controlla che sia acceso e riprova.",
+        "codeNotFound": "Questo codice non esiste o è scaduto. Ricomincia dal Charm.",
+        "noRightHand": "L'assistente di questo workspace non può parlare con te adesso.",
+        "agentUnavailable": "Questo agente non può parlare con te dal Charm.",
+        "invitedElsewhere": "Questo Charm l'ha chiesto a un'altra persona, o per un altro workspace. Solo quella persona può accettarlo.",
+        "findUnsupported": "Il firmware di questo Charm è troppo vecchio per essere trovato con il suono. Aggiornalo dal menu ⋯ e riprova."
+      }
+    },
     "helpWorkspace": "I computer aiutano quando il computer del team è pieno o assente",
     "helpWorkspaceHint": "Ogni computer aiuta solo se il suo proprietario lo permette. Disattivato: nessuno aiuta, qualunque cosa abbia scelto il proprietario.",
     "shareInternet": "Gli agenti usano la connessione internet di questo computer",

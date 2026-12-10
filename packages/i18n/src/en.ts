@@ -13567,6 +13567,20 @@ export const en = {
    * in the microphone's first press (`VoiceEngine`). Only the chosen one shows its fields.
    */
   voiceSetup: {
+    gadget: {
+      errors: {
+        failed: "The voice provider didn't speak with these details. Check the key, the address and the voice.",
+        keyInvalid: "The provider refused the key. Check that it was copied whole, or create another.",
+        keyPermissions:
+          "The key is missing permissions. On ElevenLabs, create one with Text to Speech, and read access to Voices and Models.",
+        noCredit: "The voice provider account is out of credits. Wait for the monthly renewal or change plans.",
+        voicePaid: "This voice only works on the provider's paid plan. Pick another voice or change plans.",
+        voiceMissing: "This voice no longer exists at the provider. Pick another.",
+        busy: "The voice provider is busy right now. Try again in a few seconds.",
+        blocked:
+          "The provider blocked the free account for unusual activity, which tends to happen with calls from servers. A paid plan solves it.",
+      },
+    },
     title: "What turns voice into text",
     /** The workspace's switch on Settings › Voice; the line under it follows the switch. */
     switch: {
@@ -19630,6 +19644,19 @@ export const en = {
     helpUseTeamHint:
       "Only as backup: anyone's agents come here when their computer is full or away, using the AI account their owner signed in on this computer. First for my agents: your agents' asks, routines and long work start here whenever it is free.",
     /** Settings › Devices, admins: the workspace's switch over every computer's own (`devicesHelp`). */
+    gadgets: {
+      errors: {
+        notFound: "This Charm no longer exists. Reload the page.",
+        offline: "The Charm is disconnected. Turn it on and check its Wi-Fi.",
+        screenTimeout: "The Charm didn't send its screen in time. Check that it's on and try again.",
+        codeNotFound: "This code is unknown or expired. Start again on the Charm.",
+        noRightHand: "This workspace's assistant can't talk to you right now.",
+        agentUnavailable: "This agent can't talk to you from the Charm.",
+        invitedElsewhere: "This Charm asked someone else, or for another workspace. Only that person can accept it.",
+        findUnsupported:
+          "This Charm's firmware is too old to be found by sound. Update it from the ⋯ menu and try again.",
+      },
+    },
     helpWorkspace: "Computers help when the team's computer is full or away",
     helpWorkspaceHint: "Each computer helps only if its owner allows it. Off: none helps, whatever its owner chose.",
     /** A person's computer lends its internet to the workspace's own computer (ADR 0237). */
