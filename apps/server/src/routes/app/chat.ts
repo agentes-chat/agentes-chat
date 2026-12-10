@@ -46,7 +46,7 @@ import {
   requireSession,
   security,
 } from "./context";
-import { Channel, LiveSelection, Message, PendingReturn } from "./schemas";
+import { Channel, HandOffThread, LiveSelection, Message, PendingReturn } from "./schemas";
 
 const tags = ["Chat"];
 const ChannelParams = OrgParams.extend({ channelId: z.uuid() });
@@ -100,6 +100,10 @@ const Consultation = z.object({
   progress: z.object({ posts: z.number().int(), latest: z.string(), at: z.string() }).nullable().openapi({
     description:
       "Open: what the consulted agent posted in the agents' DM so far (how many messages, the start of the latest, when). Null when nothing yet.",
+  }),
+  thread: HandOffThread.nullable().openapi({
+    description:
+      "Sent into a hand-off thread (`thread` on `tell_agent`/`ask_agent`): its label, title and state; null in the agents' main timeline.",
   }),
   createdAt: z.string(),
   answeredAt: z.string().nullable(),
@@ -589,7 +593,20 @@ export function chatRoutes(deps: AppDeps) {
         query: z.object({ whole: z.literal("1").optional() }),
       },
       responses: {
-        200: json(z.object({ consultation: Consultation, messages: z.array(Message), others: z.number().int() })),
+        200: json(
+          z.object({
+            consultation: Consultation,
+            messages: z.array(Message),
+            others: z.number().int(),
+            groups: z
+              .array(z.object({ thread: HandOffThread.nullable(), messageIds: z.array(z.uuid()) }))
+              .optional()
+              .openapi({
+                description:
+                  "With `whole=1`: the messages by the hand-off thread they belong to, each group in the order of its first message (`thread` null: the agents' main timeline).",
+              }),
+          }),
+        ),
         ...errors,
       },
     }),
@@ -616,6 +633,7 @@ export function chatRoutes(deps: AppDeps) {
           },
           messages: found.messages,
           others: found.others,
+          ...(found.groups ? { groups: found.groups } : {}),
         },
         200,
       );

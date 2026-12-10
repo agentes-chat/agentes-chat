@@ -2164,9 +2164,35 @@ export interface RunConsultation {
   failure?: { errorCode: string; errorParams?: Record<string, string> } | null;
   /** Open: what the consulted agent posted in the agents' DM so far (ADR 0097). Older servers send none. */
   progress?: { posts: number; latest: string; at: string } | null;
+  /** Sent into a hand-off thread: its label, title and state. Null in the main timeline; older servers send none. */
+  thread?: HandOffThread | null;
   createdAt: string;
   answeredAt: string | null;
   expiresAt: string;
+}
+
+/**
+ * A thread one agent opened in its DM with another for one hand-off (ADR 0095 addenda of 2026-12-09): the task's label
+ * down the chain of agents (#1, #2…: a thread opened from inside one keeps it), its title and state, and who closed it
+ * and why.
+ */
+export interface HandOffThread {
+  /** Its root message in the two agents' DM. */
+  id: string;
+  /** Null on threads opened before labels. */
+  label: number | null;
+  title: string | null;
+  state: "open" | "closed";
+  /** Closed with `close_thread`: the agent that closed it. */
+  closedByAgentId: string | null;
+  closeReason: string | null;
+  closedAt: string | null;
+}
+
+/** Part of two agents' whole conversation: one hand-off thread's messages, or (`thread` null) the main timeline's. */
+export interface ExchangeGroup {
+  thread: HandOffThread | null;
+  messageIds: string[];
 }
 
 /**
@@ -2179,6 +2205,8 @@ export interface ConsultationConversation {
   messages: Message[];
   /** How many other questions the two agents have from this conversation. Older servers send none. */
   others?: number;
+  /** With the whole conversation: its messages by hand-off thread. Older servers send none. */
+  groups?: ExchangeGroup[];
 }
 
 export interface ActiveRun {
@@ -3394,6 +3422,8 @@ export interface WorkView {
   handedBy?: { agentId: string; consultationId: string } | null;
   /** A handed work: the run that handed it; its line goes under that run's last message. */
   askerRunId?: string | null;
+  /** Handed over into a hand-off thread: its label, title and state. Older servers send none. */
+  handOff?: HandOffThread | null;
   /** The first step of its plan not done, 1-based, never past the last. */
   planStep?: { current: number; total: number } | null;
   /** Done: the first line of its report. */
@@ -8977,6 +9007,14 @@ export interface TaskDelegation {
 }
 
 /** One task in the task manager (`GET …/task-manager`, ADR 0128): a run still on. No cost. */
+/** The hand-off thread a task works in: `label` is the same for every agent down one chain. */
+export interface TaskHandOff {
+  threadId: string;
+  label: number | null;
+  title: string | null;
+  state: "open" | "closed";
+}
+
 export interface ManagedTask {
   runId: string;
   agentId: string;
@@ -8991,8 +9029,13 @@ export interface ManagedTask {
   status: "queued" | "running" | "waiting_approval" | "waiting_input";
   startedAt: string | null;
   createdAt: string;
-  /** What it works on (≤ 80): its work's title, else its thread's, never its first message's words; null: say where. */
+  /**
+   * What it works on (≤ 80): in a hand-off thread its label and title ("#1 login por SSO"), else its work's title, else
+   * its thread's, never its first message's words; null: say where.
+   */
   label: string | null;
+  /** At work in a hand-off thread: its chain's label, title and state. Older servers send none. */
+  handOff?: TaskHandOff | null;
   /** A routine's background run. */
   background: boolean;
   routine: { id: string; name: string } | null;
@@ -9088,6 +9131,7 @@ export interface EndedTask {
   threadId: string | null;
   status: "done" | "failed" | "canceled";
   label: string | null;
+  handOff?: TaskHandOff | null;
   background: boolean;
   routine: { id: string; name: string } | null;
   startedAt: string | null;

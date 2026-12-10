@@ -495,6 +495,20 @@ const Where = {
 };
 const Routine = z.object({ id: z.uuid(), name: z.string() }).nullable();
 
+/** The hand-off thread a task works in (ADR 0095 addendum of 2026-12-09 on labels). */
+const TaskHandOff = z
+  .object({
+    threadId: z.uuid(),
+    label: z.number().int().nullable(),
+    title: z.string().nullable(),
+    state: z.enum(["open", "closed"]),
+  })
+  .nullable()
+  .openapi({
+    description:
+      "At work in a hand-off thread: its chain's label (the same for every agent down the chain), title and state. `label` already reads `#1 title`.",
+  });
+
 const ManagedTask = z
   .object({
     runId: z.uuid(),
@@ -504,6 +518,7 @@ const ManagedTask = z
     startedAt: z.string().nullable(),
     createdAt: z.string(),
     label: z.string().nullable(),
+    handOff: TaskHandOff,
     background: z.boolean(),
     routine: Routine,
     plan: z.object({ done: z.number().int(), total: z.number().int() }).nullable(),
@@ -618,6 +633,7 @@ const EndedTask = z
     ...Where,
     status: z.enum(["done", "failed", "canceled"]),
     label: z.string().nullable(),
+    handOff: TaskHandOff,
     background: z.boolean(),
     routine: Routine,
     startedAt: z.string().nullable(),

@@ -910,6 +910,28 @@ export const AgentAction = z
   .openapi("AgentAction", { description: "A change an agent made, shown as a receipt with Undo (ADR 0037)." });
 
 /** A long work's view (ADR 0121): its anchor's line, its card's block, the agent's status. */
+/**
+ * A thread one agent opened in its DM with another for one hand-off (ADR 0095 addendum of 2026-12-09, and the one on
+ * labels of the same day): its chain's label, its title and state, and who closed it and why.
+ */
+export const HandOffThread = z
+  .object({
+    id: z.uuid().openapi({ description: "Its root message, in the two agents' DM." }),
+    label: z.number().int().nullable().openapi({
+      description:
+        "The task's label down the chain of agents (#1, #2…): a thread opened from inside one keeps it. Null on threads opened before labels.",
+    }),
+    title: z.string().nullable(),
+    state: z.enum(["open", "closed"]),
+    closedByAgentId: z
+      .uuid()
+      .nullable()
+      .openapi({ description: "Closed with `close_thread`: the agent that closed it. Null otherwise." }),
+    closeReason: z.string().nullable().openapi({ description: "Why, as that agent said it; null without one." }),
+    closedAt: z.string().nullable(),
+  })
+  .openapi("HandOffThread");
+
 export const WorkView = z
   .object({
     id: z.uuid(),
@@ -954,6 +976,9 @@ export const WorkView = z
       .object({ agentId: z.uuid(), consultationId: z.uuid() })
       .nullable()
       .openapi({ description: "Handed over by another agent: that agent and its hand-off." }),
+    handOff: HandOffThread.nullable().openapi({
+      description: "Handed over into a hand-off thread: its label, title and state (`HandOffThread`).",
+    }),
     askerRunId: z
       .uuid()
       .nullable()
