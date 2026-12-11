@@ -62,6 +62,8 @@ import { agentSecrets } from "./secrets";
  * - Events: `agent_message_chunk` streams the text; a tool of the CLI's own, once it ended, is an executed `tool_call`
  *   (our server's are left out: the engine ran them); the prompt's answer carries the tokens (`source: "plan"`).
  * - No live steering: `brain.steer` answers `unsupported`.
+ * - A turn the CLI leaves hanging (five minutes with no word and no tool running) or ends with nothing in it is resumed
+ *   once, in the same session (`runDevinTurn`): its tools already ran, and only its answer was missing.
  */
 
 /** After asking the CLI to stop, how long the turn waits for it before the process is killed. */
@@ -74,6 +76,16 @@ const KILL_WAIT_MS = 2000;
 const SETUP_TIMEOUT_MS = 120_000;
 /** A turn that hears nothing from the CLI this long, with no tool running, stops. */
 export const DEVIN_SILENCE_MS = 5 * 60_000;
+
+/**
+ * What a session resumed after its turn stopped short is asked (`runDevinTurn`): the rest of the same turn. Its tools
+ * already ran and their results are in the session, so none of them is made again.
+ */
+export const DEVIN_RESUME_PROMPT =
+  "Your turn stopped before you gave your answer. Every tool call you made in it already ran, and its result is above: don't make any of them again. Pick up where you stopped and give your final answer.";
+
+/** The CLI's words for a turn its model ended with nothing in it ("The model ended its turn without a response"). */
+export const DEVIN_EMPTY_TURN = /\bended (?:its|the) turn without (?:a |an |any )?(?:response|answer|reply)\b/i;
 
 /** `brain.turn` with `kind: "devin"`. */
 export interface DevinBrainTurnRequest {
@@ -423,7 +435,23 @@ const goneWithin = (exited: Promise<unknown>, ms: number) =>
 /** An error that carries how the process ended (it closed the connection). */
 type ExitError = Error & { exit?: { code: number | null; error?: Error } };
 
-/** Runs one Devin turn and emits its events; ends with exactly one `done` or `error`. Never throws. */
+/** A turn's side of its processes: what goes out (one `done` or `error` in all), the reader they share. */
+interface DevinTurnState {
+  emit: (event: CodexBrainEvent) => void;
+  ended: () => boolean;
+  reader: DevinTurnReader;
+  /** A first process's failure, kept back: it stopped short where the same session can go on (`devinAttempt`). */
+  held: CodexBrainEvent[] | null;
+}
+
+/**
+ * Runs one Devin turn and emits its events; ends with exactly one `done` or `error`. Never throws.
+ *
+ * A turn the CLI left hanging (nothing heard for `DEVIN_SILENCE_MS` with no tool running) or ended with nothing in it
+ * (`DEVIN_EMPTY_TURN`) is resumed once: a new process loads the same session and asks it for the rest
+ * (`DEVIN_RESUME_PROMPT`). What its tools did stays in the session and nothing runs again. It fails only when the second
+ * go stops short too, or when the session can't be loaded (a new one would know nothing of what already ran).
+ */
 export async function runDevinTurn(input: DevinTurnInput, opts: DevinTurnOptions): Promise<void> {
   let ended = false;
   const emit = (event: CodexBrainEvent) => {
@@ -431,13 +459,43 @@ export async function runDevinTurn(input: DevinTurnInput, opts: DevinTurnOptions
     if (event.type === "done" || event.type === "error") ended = true;
     opts.emit(event);
   };
-  const fail = (code: string, message: string, retryable?: boolean) =>
-    emit({ type: "error", code, message, ...(retryable ? { retryable } : {}) });
   try {
     prepareDevinHome(input.account.home);
   } catch (err) {
-    return fail("devin_failed", `Couldn't set up the Devin CLI for the agent: ${(err as Error).message}`, true);
+    const message = `Couldn't set up the Devin CLI for the agent: ${(err as Error).message}`;
+    return emit({ type: "error", code: "devin_failed", message, retryable: true });
   }
+  const turn: DevinTurnState = {
+    emit,
+    ended: () => ended,
+    reader: new DevinTurnReader({
+      ...(input.chat === true ? { chat: true } : {}),
+      ...(opts.redact ? { redact: opts.redact } : {}),
+    }),
+    held: null,
+  };
+  await devinAttempt(input, opts, turn, null);
+  const held = turn.held;
+  if (!held || turn.ended()) return;
+  turn.held = null;
+  if (opts.signal.aborted) return emit({ type: "error", code: "canceled", message: "The turn was canceled." });
+  await devinAttempt(input, opts, turn, held);
+}
+
+/**
+ * One `devin acp` process of a turn. `resumed`: the turn's second go, with its first's failure (what goes out when the
+ * session can't be loaded); its prompt is `DEVIN_RESUME_PROMPT`, in the session the first one ran. A first go that
+ * stops short where the session can go on leaves its failure in `turn.held`, unsent; any other end is emitted.
+ */
+async function devinAttempt(
+  input: DevinTurnInput,
+  opts: DevinTurnOptions,
+  turn: DevinTurnState,
+  resumed: CodexBrainEvent[] | null,
+): Promise<void> {
+  const { emit, reader } = turn;
+  const fail = (code: string, message: string, retryable?: boolean) =>
+    emit({ type: "error", code, message, ...(retryable ? { retryable } : {}) });
   const chat = input.chat === true;
   const profile = input.profile ?? "work";
   const base: NodeJS.ProcessEnv = { ...(chat ? withoutSignIns(process.env) : process.env), ...(opts.env ?? {}) };
@@ -481,7 +539,8 @@ export async function runDevinTurn(input: DevinTurnInput, opts: DevinTurnOptions
   child.stderr?.on("data", (c: Buffer) => {
     stderr = (stderr + c.toString("utf8")).slice(-4000);
   });
-  const reader = new DevinTurnReader({ ...(chat ? { chat: true } : {}), ...(redact ? { redact } : {}) });
+  // A call the first process left open isn't running here.
+  reader.running.clear();
   const sessionKey = devinSessionKey(input.sessionId, input.account.id, input.cwd);
   const roots = [input.cwd, ...(input.roots ?? []), tmpdir()];
   const s = {
@@ -495,6 +554,18 @@ export async function runDevinTurn(input: DevinTurnInput, opts: DevinTurnOptions
     if (s.admitted || !s.sessionId) return;
     s.admitted = true;
     opts.sessions.set(sessionKey, `${s.sessionId}#${variant ?? ""}`);
+  };
+  /** A stop the session can go on from: kept back for a second go when this is the first and the session was kept. */
+  const stopShort = (events: CodexBrainEvent[]) => {
+    if (!resumed && s.admitted && s.sessionId && !opts.signal.aborted) turn.held = events;
+    else for (const event of events) emit(event);
+  };
+  /** A refused prompt in the CLI's words: the model's empty turn is a stop the session can go on from. */
+  const problem = (said: string) => {
+    const events = devinProblem(redact ? redact(said) : said, reader.worked, opts.now?.());
+    const failed = events.length === 1 && events[0]?.type === "error" && events[0].code === "devin_failed";
+    if (failed && DEVIN_EMPTY_TURN.test(said)) stopShort(events);
+    else for (const event of events) emit(event);
   };
 
   const conn = new AcpConnection(
@@ -571,11 +642,16 @@ export async function runDevinTurn(input: DevinTurnInput, opts: DevinTurnOptions
     else if (s.stopping === "breach") {
       fail("tools_not_locked", reader.breach ?? "The Devin CLI used a tool of its own, so the turn stopped.");
     } else if (s.stopping === "silence") {
-      fail(
-        "devin_failed",
-        `The Devin CLI said nothing for ${Math.round(silenceMs / 60_000) || 1} minutes with no tool running, so the turn stopped.`,
-        true,
-      );
+      const minutes = Math.round(silenceMs / 60_000) || 1;
+      const again = resumed ? ", again after the turn was resumed" : "";
+      stopShort([
+        {
+          type: "error",
+          code: "devin_failed",
+          message: `The Devin CLI said nothing for ${minutes} minutes with no tool running${again}, so the turn stopped.`,
+          retryable: true,
+        },
+      ]);
     }
     return s.stopping !== null;
   };
@@ -619,6 +695,11 @@ export async function runDevinTurn(input: DevinTurnInput, opts: DevinTurnOptions
       }
     }
     if (stored && !opened) opts.sessions.delete(sessionKey);
+    // A second go only in the session the first ran in: a new one would know nothing of what already ran.
+    if (resumed && !opened) {
+      if (!stopped()) for (const event of resumed) emit(event);
+      return;
+    }
     const fresh = !opened;
     if (fresh && !s.stopping) {
       opened = await setup(
@@ -640,6 +721,7 @@ export async function runDevinTurn(input: DevinTurnInput, opts: DevinTurnOptions
     }
 
     if (stopped()) return;
+    const asked = resumed ? DEVIN_RESUME_PROMPT : opencodePrompt(input.system, input.prompt, fresh);
     const answer = await conn
       .request<Record<string, unknown> | null>("session/prompt", {
         sessionId: s.sessionId,
@@ -647,9 +729,7 @@ export async function runDevinTurn(input: DevinTurnInput, opts: DevinTurnOptions
           {
             type: "text",
             // A `chat` turn's note leads every prompt: a loaded session may predate it.
-            text: chat
-              ? `${DEVIN_CHAT_NOTE}\n\n${opencodePrompt(input.system, input.prompt, fresh)}`
-              : opencodePrompt(input.system, input.prompt, fresh),
+            text: chat ? `${DEVIN_CHAT_NOTE}\n\n${asked}` : asked,
           },
         ],
       })
@@ -664,9 +744,7 @@ export async function runDevinTurn(input: DevinTurnInput, opts: DevinTurnOptions
     if (stopped()) return;
     if (!answer.ok) {
       if ((answer.error as ExitError).exit) throw answer.error;
-      const said = problemOf(answer.error);
-      for (const event of devinProblem(redact ? redact(said) : said, reader.worked, opts.now?.())) emit(event);
-      return;
+      return problem(problemOf(answer.error));
     }
     const stopReason = str(answer.result?.stopReason);
     const text = reader.answer || reader.streamed;
@@ -689,15 +767,14 @@ export async function runDevinTurn(input: DevinTurnInput, opts: DevinTurnOptions
     if ((exit?.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT") {
       return fail("devin_missing", "The Devin CLI, Cognition's, is not installed on this computer.", true);
     }
-    const said = problemOf(err);
-    for (const event of devinProblem(redact ? redact(said) : said, reader.worked, opts.now?.())) emit(event);
+    problem(problemOf(err));
   } finally {
     clearInterval(silence);
     rmSync(turnConfig, { force: true });
     clearTimeout(s.killTimer);
     opts.signal.removeEventListener("abort", onAbort);
     conn.close();
-    if (!ended) fail("devin_failed", "The Devin CLI ended without an answer.", true);
+    if (!turn.ended() && !turn.held) fail("devin_failed", "The Devin CLI ended without an answer.", true);
     child.stdin?.end();
     if (!(await goneWithin(exited, s.stopping === "breach" ? 0 : (opts.exitGraceMs ?? EXIT_GRACE_MS)))) {
       killTree(child, "SIGTERM");
