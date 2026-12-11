@@ -16323,7 +16323,7 @@ export const ptBR = {
     /** A connection that keeps other people's records: whether runs someone outside started read it unasked (ADR 0294). */
     outside: {
       title: "Conversas de fora podem ler",
-      help: "Agentes que respondem a clientes, e-mails e webhooks leem este app sem perguntar. Deixe desligado se ele guarda dados de outras pessoas.",
+      help: "Desligado: agentes que respondem a clientes, e-mails e webhooks perguntam antes de ler aqui, exceto para consultar a pessoa verificada que escreveu. Ligado: leem tudo aqui sem perguntar.",
       /** Instead of the switch, for a server the operator listed that limits such reads itself. */
       scoped: "Este servidor limita sozinho o que conversas de fora leem.",
     },

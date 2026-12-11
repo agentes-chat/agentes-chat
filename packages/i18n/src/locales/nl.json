@@ -15598,7 +15598,7 @@
     "sendsToo": "Stuurt ook mee: <names/>. Gebruik Opnieuw koppelen om dat te wijzigen.",
     "outside": {
       "title": "Gesprekken van buiten mogen lezen",
-      "help": "Agents die klanten, e-mails en webhooks beantwoorden, lezen deze app zonder te vragen. Laat het uit als de app gegevens van andere mensen bevat.",
+      "help": "Uit: agents die klanten, e-mails en webhooks beantwoorden, vragen het eerst voordat ze hier lezen, behalve om de geverifieerde persoon op te zoeken die schreef. Aan: ze lezen hier alles zonder te vragen.",
       "scoped": "Deze server beperkt zelf wat gesprekken van buiten lezen."
     },
     "adds": {

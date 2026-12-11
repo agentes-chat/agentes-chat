@@ -11,6 +11,7 @@ import {
   type ToolSource,
   updateAgent,
 } from "../src";
+import { readsOnlyAbout } from "../src/tools/about";
 import { OUTSIDE_REFUSAL, outsideReadRefusal, WHY_REFUSAL } from "../src/tools/run-policy";
 import { type Fixture, setup } from "./fixtures";
 
@@ -62,8 +63,21 @@ const PAGE = readTool(DOCS, "docs_read_page");
 const WORKSPACE = readTool(ADMIN, "admin_get_workspace", { people: true, scopesOutside: true, server: "vouched" });
 /** The mailbox whose email started an email's run. */
 const MAIL = readTool(INBOX, "mail_support_read", { people: true });
+/** The CRM's search: by address, or by words. */
+const SEARCH: ToolDefinition = {
+  ...readTool(CRM, "crm_search_contacts", { people: true }),
+  inputSchema: {
+    type: "object",
+    properties: { email: { type: "string" }, query: { type: "string" }, limit: { type: "integer" } },
+    additionalProperties: false,
+  },
+};
 
-const source: ToolSource = { name: "apps", tools: async () => [CONTACT, PAGE, WORKSPACE, MAIL] };
+const source: ToolSource = { name: "apps", tools: async () => [CONTACT, PAGE, WORKSPACE, MAIL, SEARCH] };
+
+/** The email that started an email's run, and its sender as the provider verified them (`RoutineBrief.about`). */
+const STARTED = "msg-00017";
+const SENDER = "ana@example.com";
 
 async function world(level: ApprovalsLevel) {
   ran.length = 0;
@@ -103,7 +117,7 @@ async function routineRun(routineId: string, fed: Fed): Promise<ToolContext> {
     report: "when_new",
     trigger: "event",
     ...(fed === "webhook" ? { webhook: true as const } : {}),
-    ...(fed === "inbound" ? { inbound: true as const, inboundVia: INBOX } : {}),
+    ...(fed === "inbound" ? { inbound: true as const, about: [STARTED, SENDER] } : {}),
     dueAt: new Date().toISOString(),
   };
   const trigger = await insertMessage(f.db, {
@@ -258,11 +272,31 @@ describe("a run a customer's words feed reads other people's records only with a
 });
 
 describe("an email's run, an app's run, and the team's own", () => {
-  test("an email's run: the CRM asks, the mailbox it came through runs", async () => {
+  test("an email's run: the email that started it and its sender's records run; anyone else's asks", async () => {
     const routineId = await world("risky");
     const run = await routineRun(routineId, "inbound");
+    expect(await outcome(run, MAIL, { id: STARTED })).toBe("ran");
+    expect(await outcome(run, MAIL, { id: "msg-00018" })).toBe("asked");
+    // The sender looked up in the CRM, as an automation about whoever wrote does.
+    expect(await outcome(run, SEARCH, { email: "Ana@Example.com" })).toBe("ran");
+    expect(await outcome(run, SEARCH, { query: `from:${SENDER}`, limit: 5 })).toBe("ran");
+    // Another address, a name beside theirs, or a broad search: whose records is what the email chose.
+    expect(await outcome(run, SEARCH, { email: "bob@example.com" })).toBe("asked");
+    expect(await outcome(run, SEARCH, { query: `${SENDER} Bob` })).toBe("asked");
+    expect(await outcome(run, SEARCH, { limit: 50 })).toBe("asked");
     expect(await outcome(run, CONTACT)).toBe("asked");
-    expect(await outcome(run, MAIL)).toBe("ran");
+  });
+
+  test("an email's run at never: its sender's lookup runs, another address is refused", async () => {
+    const routineId = await world("never");
+    const run = await routineRun(routineId, "inbound");
+    expect(await outcome(run, SEARCH, { email: SENDER })).toBe("ran");
+    expect(await outcome(run, SEARCH, { email: "bob@example.com" })).toBe(outsideReadRefusal("crm"));
+  });
+
+  test("a webhook's run names nobody: its sender's address still asks", async () => {
+    const routineId = await world("risky");
+    expect(await outcome(await routineRun(routineId, "webhook"), SEARCH, { email: SENDER })).toBe("asked");
   });
 
   test("an app's run: a server that scopes itself runs, every other read asks as before", async () => {
@@ -278,5 +312,35 @@ describe("an email's run, an app's run, and the team's own", () => {
     expect(ran.filter((name) => name === CONTACT.name)).toHaveLength(2);
     const [kept] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, f.agent.id));
     expect(kept?.approvalsLevel).toBe("never");
+  });
+});
+
+describe("what names only what an outside run is about", () => {
+  const run = (about: string[], within: string[] = []) =>
+    ({ kind: "unattended", personId: null, reason: "routine", brief: { inbound: true, about, within } }) as never;
+
+  test("a phone number in any format, an id under any id key, a whole address", () => {
+    const telegram = run(["5150", "+55 11 98765-4321"]);
+    expect(readsOnlyAbout(telegram, { chat_id: "5150" })).toBe(true);
+    expect(readsOnlyAbout(telegram, { chat_id: "5151" })).toBe(false);
+    expect(readsOnlyAbout(telegram, { phone: "5511987654321" })).toBe(true);
+    expect(readsOnlyAbout(telegram, { phone: "+55 11 91234-0000" })).toBe(false);
+    const sentry = run(["4512345678", "https://acme.sentry.io/issues/4512345678/"]);
+    expect(readsOnlyAbout(sentry, { issueUrl: "https://acme.sentry.io/issues/4512345678/" })).toBe(true);
+    expect(readsOnlyAbout(sentry, { issueId: 4512345678, organizationSlug: "acme" })).toBe(true);
+    expect(readsOnlyAbout(sentry, { issueId: 4599999999 })).toBe(false);
+  });
+
+  test("where an item sits may be named beside it, never alone; a page of results is no one", () => {
+    const desk = run(["th_1"], ["in_1"]);
+    expect(readsOnlyAbout(desk, { inbox_id: "in_1", thread_id: "th_1", cursor: "c2VlbjoxMDA" })).toBe(true);
+    expect(readsOnlyAbout(desk, { inbox_id: "in_1" })).toBe(false);
+    expect(readsOnlyAbout(desk, { thread_id: "th_1", contactId: 99 })).toBe(false);
+  });
+
+  test("a run no outside text fed, or one about nobody, frees nothing", () => {
+    expect(readsOnlyAbout(run([]), { email: SENDER })).toBe(false);
+    expect(readsOnlyAbout({ kind: "person", personId: "p" } as never, { email: SENDER })).toBe(false);
+    expect(readsOnlyAbout(null, { email: SENDER })).toBe(false);
   });
 });

@@ -14979,7 +14979,7 @@
     "sendsToo": "Juga mengirim: <names/>. Untuk mengubahnya, pakai Hubungkan ulang.",
     "outside": {
       "title": "Percakapan dari luar boleh membaca",
-      "help": "Agen yang menjawab pelanggan, email, dan webhook membaca aplikasi ini tanpa bertanya. Biarkan mati jika aplikasi ini menyimpan data orang lain.",
+      "help": "Mati: agen yang menjawab pelanggan, email, dan webhook bertanya dulu sebelum membaca di sini, kecuali untuk mencari orang terverifikasi yang menulis. Nyala: mereka membaca semua di sini tanpa bertanya.",
       "scoped": "Server ini sendiri membatasi apa yang dibaca percakapan dari luar."
     },
     "adds": {

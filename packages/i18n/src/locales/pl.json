@@ -16664,7 +16664,7 @@
     "sendsToo": "Wysyła też: <names/>. Aby to zmienić, użyj Połącz ponownie.",
     "outside": {
       "title": "Rozmowy z zewnątrz mogą czytać",
-      "help": "Agenci, którzy odpowiadają klientom, na e-maile i webhooki, czytają tę aplikację bez pytania. Zostaw wyłączone, jeśli przechowuje dane innych osób.",
+      "help": "Wyłączone: agenci odpowiadający klientom, na e-maile i webhooki pytają przed czytaniem tutaj, chyba że sprawdzają zweryfikowaną osobę, która napisała. Włączone: czytają tu wszystko bez pytania.",
       "scoped": "Ten serwer sam ogranicza, co czytają rozmowy z zewnątrz."
     },
     "adds": {

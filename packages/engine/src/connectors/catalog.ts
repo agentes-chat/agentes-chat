@@ -243,6 +243,8 @@ export const CONNECTOR_CATALOG: Record<string, ConnectorDefinition> = {
   sentry: {
     id: "sentry",
     category: "dev",
+    // End users' data in its errors and events.
+    people: true,
     label: "Sentry",
     description: "Errors, issues and events.",
     serverUrl: "https://mcp.sentry.dev/mcp",

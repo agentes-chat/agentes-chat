@@ -80,6 +80,7 @@ import {
 import { carriesCredential, promptAnswer, promptRefused, toolCommand, toolDetail } from "../tool-detail";
 import { untrustedBlock } from "../untrusted";
 import { isPersonalWorkspace } from "../workspace-mode";
+import { readsOnlyAbout } from "./about";
 import { checkToolCall } from "./checks";
 import {
   asksOutside,
@@ -1655,6 +1656,12 @@ export function createToolGateway(deps: {
         if (actions?.length && actions.every(opensPullRequestName)) tool = { ...tool, opensPullRequest: true };
       }
       if (tool.sensitive && tool.asksNobody?.(call.input)) tool = { ...tool, sensitive: false };
+      // A read of other people's records whose arguments name only the person outside who wrote, as verified, or the
+      // item that started the run (ADR 0294): their own lookup runs as any read of the team's does.
+      if (tool.people && readsOnlyAbout(authority, takeWhy(tool.inputSchema, call.input).input)) {
+        const { people: _, ...theirs } = tool;
+        tool = theirs;
+      }
       const surfaceSays = await surfaceRefusal(ctx, tool);
       if (surfaceSays) {
         return finish(

@@ -37651,7 +37651,7 @@
     "value": "Outside conversations can read"
   },
   "connectors.outside.help": {
-    "value": "Agents that answer customers, emails and webhooks read this app without asking. Leave it off if it keeps other people's records."
+    "value": "Off: agents that answer customers, emails and webhooks ask before reading here, except to look up the verified person who wrote. On: they read anything here without asking."
   },
   "connectors.outside.scoped": {
     "value": "This server limits what outside conversations read on its own."

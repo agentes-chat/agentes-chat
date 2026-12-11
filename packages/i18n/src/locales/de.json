@@ -15533,7 +15533,7 @@
     "sendsToo": "Sendet außerdem: <names/>. Zum Ändern nutze Erneut verbinden.",
     "outside": {
       "title": "Unterhaltungen von außen dürfen lesen",
-      "help": "Agenten, die Kunden, E-Mails und Webhooks antworten, lesen diese App ohne Nachfrage. Lass es aus, wenn sie Daten anderer Personen enthält.",
+      "help": "Aus: Agenten, die Kunden, E-Mails und Webhooks antworten, fragen nach, bevor sie hier lesen, außer um die verifizierte Person nachzuschlagen, die geschrieben hat. Ein: Sie lesen hier alles ohne Nachfrage.",
       "scoped": "Dieser Server begrenzt selbst, was Unterhaltungen von außen lesen."
     },
     "adds": {

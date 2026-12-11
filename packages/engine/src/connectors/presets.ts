@@ -127,6 +127,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "sentry",
     category: "dev",
+    // End users' data in its errors and events.
+    people: true,
     label: "Sentry",
     description: "Sentry errors, issues and releases.",
     icon: "sentry",
@@ -203,6 +205,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "google-sheets",
     category: "docs",
+    // Spreadsheets often hold customer lists.
+    people: true,
     label: "Google Sheets",
     description: "Google Sheets spreadsheets: read, add rows and update cells.",
     icon: "google-sheets",
@@ -262,6 +266,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "atlassian",
     category: "product",
+    // Jira Service Management's customer tickets.
+    people: true,
     label: "Atlassian",
     description: "Jira issues and Confluence pages.",
     icon: "atlassian",
@@ -270,6 +276,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "google-calendar",
     category: "product",
+    // Who meets whom, and the meetings' details.
+    people: true,
     label: "Google Calendar",
     description: "Google Calendar events, schedules and free time.",
     icon: "google-calendar",
@@ -421,6 +429,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "cloudflare-observability",
     category: "dev",
+    // Its logs carry end users' requests.
+    people: true,
     label: "Cloudflare (logs)",
     description: "Workers logs and metrics.",
     icon: "cloudflare",
@@ -690,6 +700,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "datadog",
     category: "dev",
+    // Its logs and traces carry end users' data.
+    people: true,
     label: "Datadog",
     description: "Datadog logs, metrics, monitors and incidents (US1 site).",
     icon: "datadog",
@@ -698,6 +710,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "datadog-us3",
     category: "dev",
+    // Its logs and traces carry end users' data.
+    people: true,
     label: "Datadog (US3)",
     description: "Datadog logs, metrics, monitors and incidents (US3 site, us3.datadoghq.com).",
     icon: "datadog",
@@ -707,6 +721,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "datadog-us5",
     category: "dev",
+    // Its logs and traces carry end users' data.
+    people: true,
     label: "Datadog (US5)",
     description: "Datadog logs, metrics, monitors and incidents (US5 site, us5.datadoghq.com).",
     icon: "datadog",
@@ -715,6 +731,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "datadog-eu",
     category: "dev",
+    // Its logs and traces carry end users' data.
+    people: true,
     label: "Datadog (EU)",
     description: "Datadog logs, metrics, monitors and incidents (EU site, app.datadoghq.eu).",
     icon: "datadog",
@@ -723,6 +741,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "datadog-ap1",
     category: "dev",
+    // Its logs and traces carry end users' data.
+    people: true,
     label: "Datadog (AP1)",
     description: "Datadog logs, metrics, monitors and incidents (AP1 site, ap1.datadoghq.com).",
     icon: "datadog",
@@ -731,6 +751,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "datadog-ap2",
     category: "dev",
+    // Its logs and traces carry end users' data.
+    people: true,
     label: "Datadog (AP2)",
     description: "Datadog logs, metrics, monitors and incidents (AP2 site, ap2.datadoghq.com).",
     icon: "datadog",
@@ -739,6 +761,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "grafana",
     category: "dev",
+    // Its logs and traces carry end users' data.
+    people: true,
     label: "Grafana",
     description: "Grafana Cloud dashboards, metrics, logs and alerts.",
     icon: "grafana",
@@ -755,6 +779,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "jam",
     category: "dev",
+    // Bug reports' recordings and requests carry end users' data.
+    people: true,
     label: "Jam",
     description: "Jam bug reports: recordings, console logs and network requests.",
     icon: "jam",
@@ -832,6 +858,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "airtable",
     category: "docs",
+    // Bases often hold customer lists.
+    people: true,
     label: "Airtable",
     description: "Airtable bases, tables and records.",
     icon: "airtable",
@@ -884,6 +912,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "granola",
     category: "docs",
+    // Transcripts of calls with customers.
+    people: true,
     label: "Granola",
     description: "Granola meeting notes and transcripts.",
     icon: "granola",
@@ -892,6 +922,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "fireflies",
     category: "docs",
+    // Transcripts of calls with customers.
+    people: true,
     label: "Fireflies",
     description: "Fireflies meeting transcripts and summaries.",
     icon: "fireflies",

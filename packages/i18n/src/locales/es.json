@@ -16011,7 +16011,7 @@
     "sendsToo": "También envía: <names/>. Para cambiarlo, usa Volver a conectar.",
     "outside": {
       "title": "Las conversaciones de fuera pueden leer",
-      "help": "Los agentes que responden a clientes, correos y webhooks leen esta app sin preguntar. Déjalo apagado si guarda datos de otras personas.",
+      "help": "Desactivado: los agentes que responden a clientes, correos y webhooks preguntan antes de leer aquí, salvo para consultar a la persona verificada que escribió. Activado: leen todo aquí sin preguntar.",
       "scoped": "Este servidor limita por sí mismo lo que leen las conversaciones de fuera."
     },
     "adds": {

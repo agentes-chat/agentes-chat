@@ -9,11 +9,16 @@ test("the catalog's and the presets' apps that keep other people's records", () 
     Object.values(CONNECTOR_CATALOG)
       .filter(keepsPeople)
       .map((d) => d.id),
-  ).toEqual(["meta-ads", "telegram"]);
+  ).toEqual(["sentry", "meta-ads", "telegram"]);
   expect(MCP_PRESETS.filter(keepsPeople).map((p) => p.id)).toEqual([
+    "sentry",
+    "google-sheets",
+    "atlassian",
+    "google-calendar",
     "slack",
     "microsoft-teams",
     "stripe",
+    "cloudflare-observability",
     "supabase",
     "supabase-readonly",
     "intercom",
@@ -27,7 +32,18 @@ test("the catalog's and the presets' apps that keep other people's records", () 
     "neon",
     "prisma",
     "planetscale",
+    "datadog",
+    "datadog-us3",
+    "datadog-us5",
+    "datadog-eu",
+    "datadog-ap1",
+    "datadog-ap2",
+    "grafana",
+    "jam",
     "resend",
+    "airtable",
+    "granola",
+    "fireflies",
     "mercadopago",
     "revenuecat",
     "superwall",

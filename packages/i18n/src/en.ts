@@ -16523,7 +16523,7 @@ export const en = {
     /** A connection that keeps other people's records: whether runs someone outside started read it unasked (ADR 0294). */
     outside: {
       title: "Outside conversations can read",
-      help: "Agents that answer customers, emails and webhooks read this app without asking. Leave it off if it keeps other people's records.",
+      help: "Off: agents that answer customers, emails and webhooks ask before reading here, except to look up the verified person who wrote. On: they read anything here without asking.",
       /** Instead of the switch, for a server the operator listed that limits such reads itself. */
       scoped: "This server limits what outside conversations read on its own.",
     },

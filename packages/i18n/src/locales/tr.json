@@ -15455,7 +15455,7 @@
     "sendsToo": "Şunları da gönderir: <names/>. Değiştirmek için Yeniden bağla'yı kullanın.",
     "outside": {
       "title": "Dışarıdan gelen konuşmalar okuyabilir",
-      "help": "Müşterilere, e-postalara ve webhook'lara yanıt veren ajanlar bu uygulamayı sormadan okur. Başka kişilerin verilerini tutuyorsa kapalı bırak.",
+      "help": "Kapalı: müşterilere, e-postalara ve webhook'lara yanıt veren ajanlar burada okumadan önce sorar. Yazan doğrulanmış kişiyi aramak bunun dışındadır. Açık: buradaki her şeyi sormadan okurlar.",
       "scoped": "Bu sunucu dışarıdan gelen konuşmaların ne okuduğunu kendisi sınırlar."
     },
     "adds": {

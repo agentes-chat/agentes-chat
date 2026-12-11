@@ -16111,7 +16111,7 @@
     "sendsToo": "Invia anche: <names/>. Per cambiare, usa Ricollega.",
     "outside": {
       "title": "Le conversazioni esterne possono leggere",
-      "help": "Gli agenti che rispondono a clienti, email e webhook leggono questa app senza chiedere. Lascialo spento se contiene dati di altre persone.",
+      "help": "Disattivato: gli agenti che rispondono a clienti, email e webhook chiedono prima di leggere qui, tranne per consultare la persona verificata che ha scritto. Attivato: leggono tutto qui senza chiedere.",
       "scoped": "Questo server limita da solo ciò che leggono le conversazioni esterne."
     },
     "adds": {

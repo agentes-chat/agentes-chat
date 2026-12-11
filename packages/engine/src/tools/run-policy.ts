@@ -484,18 +484,12 @@ export const outsideWrite = (authority: RunAuthority | null, tool: PolicyTool): 
  * A read of an app that keeps other people's records (`people`) on a run outside text started (`outsideText`): whose
  * records it reads is what that text could choose, so only a person's yes for this call lets it run, as for
  * `outsideWrite` (no "Aprovar sempre", no routine's own action, refused at "never"). Free when its server holds such
- * calls to their subject itself (`scopesOutside`), and on the mailbox or connection whose email or event started the
- * run (`RoutineBrief.inboundVia`): that source is what its routine was set up to read (ADR 0294).
+ * calls to their subject itself (`scopesOutside`); a call whose arguments name only what the run is about (its
+ * verified requester, the email that started it) has `people` taken off by the gateway first (`readsOnlyAbout`,
+ * ADR 0294).
  */
 export const outsideRead = (authority: RunAuthority | null, tool: PolicyTool): boolean =>
-  outsideText(authority) &&
-  tool.people === true &&
-  !tool.scopesOutside &&
-  toolKind(tool).kind === "read" &&
-  !(tool.connectionId && tool.connectionId === inboundViaOf(authority));
-
-const inboundViaOf = (authority: RunAuthority | null) =>
-  authority && authority.kind !== "person" ? authority.brief?.inboundVia : undefined;
+  outsideText(authority) && tool.people === true && !tool.scopesOutside && toolKind(tool).kind === "read";
 
 /** A call outside text asked for that only a person's yes lets run, call by call (`outsideWrite`, `outsideRead`). */
 export const outsideOnce = (authority: RunAuthority | null, tool: PolicyTool): boolean =>
@@ -506,7 +500,7 @@ export const OUTSIDE_REFUSAL = "outsideFed";
 
 /** Why an `outsideRead` call is refused at "never", naming the app (`connectorLabel`). */
 export const outsideReadRefusal = (app: string) =>
-  `Text from outside the team (a customer, an email, a webhook's caller, an app's message) started this run, and ${app} keeps other people's records, so whatever that text asks can't choose whose records you read. Your approvals never ask, so it was refused. Answer from what the person shared, or say in your report what you'd look up: a person on the team does it. An admin can let outside conversations read ${app} on its connection page.`;
+  `Text from outside the team (a customer, an email, a webhook's caller, an app's message) started this run, and ${app} keeps other people's records, so whatever that text asks can't choose whose records you read. Your approvals never ask, so it was refused. A read that names only the verified person who wrote (their address or id) or the email that started this run, and nobody else, runs. Otherwise answer from what the person shared, or say in your report what you'd look up: a person on the team does it. An admin can let outside conversations read ${app} on its connection page.`;
 
 /** Why an `outsideOnce` call is refused at "never", in words the agent can pass on. */
 export const outsideRefusal = (
