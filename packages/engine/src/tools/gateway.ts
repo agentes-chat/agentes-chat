@@ -100,6 +100,7 @@ import {
   OUTSIDE_REFUSAL,
   opensPullRequest,
   opensPullRequestName,
+  outsideReadOnlyCode,
   outsideRefusal,
   outsideWrite,
   type PolicyDecision,
@@ -1643,12 +1644,16 @@ export function createToolGateway(deps: {
       const builtIn = isBuiltIn(tool);
       const decides = level === "risky" && (await creatorDecides(ctx, authority));
       // A call that only looks is judged as at the default level: an agent that always asks asks for changes.
-      const decision = policyFor(
+      const judged = policyFor(
         authority,
         tool,
         tool.looksOnly?.(call.input) ? DEFAULT_APPROVALS_LEVEL : level,
         decides,
       );
+      // A command proven to only read, on a run a webhook's calls feed, isn't code outside text could make write: it
+      // runs as on any run, unless the agent always asks (`outsideReadOnlyCode`).
+      const provenRead = level !== "always" && outsideReadOnlyCode(authority, tool, call.input);
+      const decision = provenRead && judged.action === "approve" ? ALLOWED : judged;
       if (decision.action === "refuse") {
         return finish(
           { content: decision.reason, isError: true, data: { code: "tool.not_allowed", refusal: "policy" } },
@@ -1681,7 +1686,7 @@ export function createToolGateway(deps: {
       // A call that asks a person says why (shown on its card); the tool itself never sees it. It is
       // asked for last: a call refused for any other reason (its input, a repository outside the agent's
       // list) gets that reason first.
-      const never = unaskedAtNever(level, tool, authority);
+      const never = unaskedAtNever(level, tool, authority) || (provenRead && level === "never");
       // A `whyAsks` tool's own `why` never makes a call ask: whether a command waits for a person is what the
       // command does, judged by the computer (held below), the same with or without a reason.
       const wouldAsk = needsApproval(tool, decision);

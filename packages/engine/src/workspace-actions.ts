@@ -2329,7 +2329,7 @@ const approveAlwaysAction: WorkspaceAction = {
       .map((a) => ({ ...a, kind: rememberedKindOf(a.approveAlways) }))
       .find((a) => a.kind && !a.kind.routineId);
     if (!latest?.kind)
-      return `No approval card of ${tool} offered "Aprovar sempre" yet: a mailbox's sends, the tools whose job is asking and a call in a run that text from outside the team started (a call to a routine's webhook, an app's message) never do. When it asks next in a run a person or you started, its card's ⋯ menu has "Aprovar sempre": tell the person to use it there.`;
+      return `No approval card of ${tool} offered "Aprovar sempre" yet: a mailbox's sends and the tools whose job is asking never do, nor does a call in a run that text from outside the team started (a call to a routine's webhook, a customer's words, an app's message). No kept rule ever covers those runs either: a call that asks there asks every time, so "Aprovar sempre" won't stop those cards. In a run a person or you started, its card's ⋯ menu has "Aprovar sempre", and it covers only those runs: tell the person so.`;
     // A card that names who decides (a person's own connection) is kept for good by them alone, on its own button
     // (`decideApproval`): an owner's or admin's rule would take their say away on every later call.
     if (latest.approvers)

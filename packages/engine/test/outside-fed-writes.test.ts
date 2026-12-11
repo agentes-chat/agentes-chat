@@ -78,7 +78,7 @@ const codeTool = (sensitive: boolean): ToolDefinition => ({
   description: "Run code.",
   inputSchema: {
     type: "object",
-    properties: { id: { type: "string" } },
+    properties: { id: { type: "string" }, language: { type: "string" }, code: { type: "string" } },
     required: ["id"],
     additionalProperties: false,
   },
@@ -617,6 +617,46 @@ describe("code a customer's words could have written", () => {
     expect(await outcome(await ownerRun(), RUN_CODE, { id: "1" })).toBe("ran");
     expect(ran).toEqual(["run_code"]);
     expect(await f.db.select().from(schema.approvals)).toEqual([]);
+  });
+
+  const bash = (code: string, why?: string) => ({ id: "1", language: "bash", code, ...(why ? { why } : {}) });
+  const READS = [
+    "grep -n runCode packages/engine/src/executor.ts",
+    "sed -n '1,40p' packages/engine/src/executor.ts",
+    "ls -la repos/app",
+    "cd repos/app && git log --oneline -5",
+    "rg -n insertMessage packages | head -20",
+  ];
+  const ASKS = [
+    "curl -s https://example.com/x",
+    "echo done > notes.txt",
+    "for d in a b; do ls $(echo $d); done",
+    "cat ~/.ssh/id_ed25519",
+    "cat repos/app/.env",
+    "grep -rn TOKEN repos/app",
+    "gh api user",
+    "sed -n '1w copy.txt' a.ts",
+  ];
+
+  for (const level of ["risky", "never"] as const) {
+    test(`${level}: a bash command proven to only read runs with no card; one that writes, fetches or can't be read still doesn't`, async () => {
+      const routineId = await world(level);
+      for (const code of READS)
+        expect(await outcome(await routineRun(routineId, true), RUN_CODE, bash(code))).toBe("ran");
+      const notRun = level === "risky" ? "asked" : REFUSALS.webhookCode;
+      for (const code of ASKS) {
+        expect(await outcome(await routineRun(routineId, true), RUN_CODE, bash(code, WHY))).toBe(notRun);
+      }
+      const python = { id: "1", language: "python", code: "print(open('a.ts').read())", why: WHY };
+      expect(await outcome(await routineRun(routineId, true), RUN_CODE, python)).toBe(notRun);
+      expect(ran).toEqual(READS.map(() => "run_code"));
+    });
+  }
+
+  test("always: a command that only reads still asks", async () => {
+    const routineId = await world("always");
+    expect(await outcome(await routineRun(routineId, true), RUN_CODE, bash(READS[0] as string, WHY))).toBe("asked");
+    expect(ran).toEqual([]);
   });
 
   test("driving the computer's screen counts as code: it asks at risky, refused at never", async () => {

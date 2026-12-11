@@ -1,3 +1,4 @@
+import { NO_SCOPE, readOnlyCall, simpleCommands } from "@agenteschat/adapters/command-policy";
 import { and, type Executor, eq, schema } from "@agenteschat/db";
 import { fedByRoutine, fedByWebhook, fromApp, type RunAuthority } from "../authority";
 import { gitVerbOf } from "../git/hosts/refs";
@@ -467,6 +468,50 @@ const runsCode = (tool: PolicyTool) => !tool.connectionId && RUNS_CODE.get(tool.
  */
 export const outsideWrite = (authority: RunAuthority | null, tool: PolicyTool): boolean =>
   outsideFed(authority) && (toolKind(tool).kind === "external" || runsCode(tool));
+
+/** `cd <folder> &&` in front of a command: where it runs, which says nothing about what it does. */
+const LEADING_CD = /^\s*cd\s+([\w.~/@+=:,%-]+)\s*&&/;
+/** A path with a hidden part (`.env`, `a/.git`, `HEAD:.env`), where keys and sign-ins live: read_file never opens one. */
+const HIDDEN = /(^|[/:])\.(?!\.?([/:]|$))/;
+/** A grep that walks folders, hidden files and all. */
+const GREP_RECURSES = /^-[a-zA-Z]*[rR]|^--(dereference-)?recursive$|^--directories=recurse$|^recurse$/;
+/** rg's own skip of hidden and ignored files turned off, or binary files printed. */
+const RG_UNHIDES = /^-[a-zA-Z]*[uaL]|^--(hidden|no-ignore.*|unrestricted|text|follow|binary)$/;
+
+/** What a command proven to read (`readOnlyCall`) may still not do on a run outside text feeds. */
+function outsideReadRefuses(argv: readonly string[]): boolean {
+  const [cmd = "", ...args] = argv;
+  if (cmd === "gh" || argv.some((a) => HIDDEN.test(a))) return true;
+  if (cmd === "grep" || cmd === "egrep" || cmd === "fgrep") return args.some((a) => GREP_RECURSES.test(a));
+  return cmd === "rg" && args.some((a) => RG_UNHIDES.test(a));
+}
+
+/**
+ * A `run_code` bash call that only reads, on a run a webhook's calls feed (ADR 0252, addendum 2026-12-11): it runs with
+ * no card at "risky" and isn't refused at "never", since read_file reads the same files there unasked. Proven by the
+ * computer's own plan-turn rule (`readOnlyCall`: no write, no network, no secret, every part of a pipeline a read,
+ * anything it can't parse asks), and kept to what read_file would open: no hidden path, no grep that walks folders
+ * (rg skips hidden and ignored files), no gh. An app's message isn't covered: its run asks before reads too.
+ */
+export function outsideReadOnlyCode(
+  authority: RunAuthority | null,
+  tool: PolicyTool,
+  input: Record<string, unknown>,
+): boolean {
+  if (!fedByWebhook(authority) || fromApp(authority) || tool.name !== "run_code" || !runsCode(tool)) return false;
+  if (input.language !== "bash" || typeof input.code !== "string") return false;
+  let command = input.code;
+  for (let cd = LEADING_CD.exec(command); cd; cd = LEADING_CD.exec(command)) {
+    if (HIDDEN.test(cd[1] as string) || cd[1]?.startsWith("-")) return false;
+    command = command.slice(cd[0].length);
+  }
+  const cmds = simpleCommands(command);
+  return (
+    !!cmds &&
+    readOnlyCall("Bash", { command }, NO_SCOPE, "plan") &&
+    !cmds.some((s) => outsideReadRefuses(s.argv) || s.reads.some((r) => HIDDEN.test(r)))
+  );
+}
 
 /** `data.refusal` of an `outsideWrite` call refused at "never" (`chat.work.refusal.outsideFed`). */
 export const OUTSIDE_REFUSAL = "outsideFed";

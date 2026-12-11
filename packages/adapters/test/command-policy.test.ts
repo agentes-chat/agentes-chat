@@ -756,6 +756,23 @@ describe("the plan profile reads only", () => {
       expect([command, bash(command)]).toEqual([command, true]);
     }
   });
+
+  test("sed -n that only prints lines is a read; a sed script that writes, reads a file or runs one isn't", () => {
+    for (const command of ["sed -n '1,40p' a.ts", "sed -n '$p' a.ts", "sed -n -E '/^export (a|b)/p;12p' a.ts"]) {
+      expect([command, plan(command)]).toEqual([command, true]);
+    }
+    for (const command of [
+      "sed -n '1w copy.txt' a.ts",
+      "sed -n '1r /etc/hosts' a.ts",
+      "sed -n '1e date' a.ts",
+      "sed -i -n '1p' a.ts",
+      "sed '1,4p' a.ts",
+      "sed -n -f script.sed a.ts",
+      "sed -n 's/a/b/w out' a.ts",
+    ]) {
+      expect([command, plan(command)]).toEqual([command, false]);
+    }
+  });
 });
 
 describe("what the computer decides by itself (`localVerdict`)", () => {

@@ -125,3 +125,22 @@ The rest of what such a run reaches follows `outsideFed` too:
   (`outsideWrite`), each call asks a person at "risky" and "always", no "Aprovar sempre" rule covers it, a routine's
   own actions never include it, and at "never" it is refused (`REFUSALS.outsideCode`) instead of run. A webhook
   routine's prompt says so instead of pointing it at `run_code`.
+
+## Addendum (2026-12-11): a command that only reads runs on a webhook's run
+
+The code rule above also asked before `grep`, `sed -n` or `git log` through `run_code`, while `read_file` on the same
+files runs with no card on a run a webhook's calls feed. Such cards protect nothing and train people to approve
+without reading. Now a `run_code` bash call that `outsideReadOnlyCode` (`run-policy.ts`) proves read-only runs with no
+card at "risky" and isn't refused at "never". At "always" it still asks.
+
+What counts as read-only is the computer's own plan-turn rule (`readOnlyCall` in the "plan" profile, `NO_SCOPE`): no
+write, no network, no secret named, every part of a pipeline a read, and anything it can't parse (`$(…)`, `$VAR`,
+loops) asks. On top of that it is kept to what `read_file` would open: no hidden path (`.env`, `.git`, `HEAD:.env`),
+no `grep` that walks folders (it reads hidden files; `rg` skips them and ignored files, unless told not to), and no
+`gh` (it reaches the network). A leading `cd <folder> &&` is allowed. `sed -n` printing lines (`10,20p`, `/x/p`) is now
+a read everywhere `readOnlyCall` is used.
+
+Everything else keeps `outsideWrite` as it was: writes, fetches, python and js, scripts, `start_task`,
+`run_skill_script`, `desktop_do` and `apps_act`. A run an app's message started (`fromApp`) isn't covered: it asks
+before reads too. A kept "Aprovar sempre" rule still never covers a run outside text feeds, and
+`request_settings_change` now says so plainly.

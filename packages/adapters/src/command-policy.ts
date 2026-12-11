@@ -57,6 +57,9 @@ export { maskKeyShapes } from "./outbound-url";
  */
 export type CommandProfile = "plan" | "work";
 
+/** A command's scope when its computer said nothing: no folder to write in, no home, so a secret counts only as written. */
+export const NO_SCOPE: CommandScope = { cwd: "/nonexistent", folders: [] };
+
 export interface CommandScope {
   /** Where the task runs (relative paths resolve here). */
   cwd: string;
@@ -696,6 +699,11 @@ const WRITE_FLAGS: Record<string, RegExp> = {
 const READ_WITH_FLAGS = new Set(["sort", "tree", "rg", "file", "identify"]);
 
 const FIND_ACTIONS = /^-(delete|exec|execdir|ok|okdir|fprint|fprint0|fprintf|fls)$/;
+/** One address of a `sed` script: a line number, the last line, or a pattern. */
+const SED_ADDRESS = String.raw`(?:\d+|\$|\/(?:[^/\\\n]|\\.)*\/)`;
+/** A `sed -n` script that only prints lines (`10,20p`, `/foo/p`, `$p`): no command that writes, reads or runs a file. */
+const SED_PRINT = new RegExp(`^(?:${SED_ADDRESS}(?:,${SED_ADDRESS})?p;?)+$`);
+const SED_FLAGS = new Set(["-n", "-E", "-r"]);
 const SIPS_READ = new Set(["-g", "--getProperty", "-1", "--oneLine"]);
 /** exiftool options that write (and any `-TAG=value` assignment). */
 const EXIF_WRITE =
@@ -1041,6 +1049,11 @@ function readOnlySimple(s: Simple, scope: CommandScope, plan = false): boolean {
   switch (cmd) {
     case "find":
       return !args.some((a) => FIND_ACTIONS.test(a));
+    case "sed": {
+      const flags = args.filter((a) => a.startsWith("-"));
+      const script = args.find((a) => !a.startsWith("-")) ?? "";
+      return flags.includes("-n") && flags.every((a) => SED_FLAGS.has(a)) && SED_PRINT.test(script);
+    }
     case "sips":
       return (
         args.some((a) => a === "-g" || a === "--getProperty") &&

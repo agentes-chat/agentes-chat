@@ -13,6 +13,7 @@ import {
   deniedMessage,
   forbiddenReason,
   inlineCodeCall,
+  NO_SCOPE,
   NO_TERMINAL_COMMANDS,
   outboundCallProblem,
   PERMISSION_TIMEOUT_MESSAGE,
@@ -111,7 +112,6 @@ function scopeOf(value: unknown): CommandScope | null {
     ...(v.rootlessContainers === true ? { rootlessContainers: true } : {}),
   };
 }
-const NO_SCOPE: CommandScope = { cwd: "/nonexistent", folders: [] };
 
 /**
  * The judge's question for `low_risk_auto`: is this command low risk and
