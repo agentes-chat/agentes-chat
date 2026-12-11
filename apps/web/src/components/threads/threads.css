@@ -218,8 +218,8 @@ html:not([data-pointer]) .pins-pop__item:has(> .thread-pop__row:focus-visible) {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* "Retornos" (the bar's ⋯, ADR 0037 addendum): her words whole, however long (80 characters at most). A return whose
-   run posted nothing goes nowhere: its row doesn't light. */
+/* "Retornos" (the bar's ⋯, ADR 0037 addendum): her words whole, a few words (80 characters at most). A return whose
+   run posted nothing here goes nowhere: its row doesn't light. */
 .returns-pop .returns-pop__about {
   display: block;
   -webkit-line-clamp: none;

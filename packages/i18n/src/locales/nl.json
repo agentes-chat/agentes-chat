@@ -3016,7 +3016,6 @@
       "reportsTo": "Rapporteert aan {{name}}"
     },
     "sectors": {
-      "lead": "Elke afdeling heeft een hoofd, een vervanger, haar agenten en hun kanalen en routines.",
       "ask": "Praat met {{name}}",
       "askText": "Help me het team in afdelingen in te delen.",
       "leadLabel": "Hoofd",
@@ -3550,10 +3549,10 @@
     "powers": {
       "title": "Bevoegdheden in de workspace",
       "help": "Alleen je rechterhand doet dit.",
-      "team": "Zet het hele team op en past het aan met kaarten die een persoon toepast: agents, mensen en workspace-instellingen",
-      "routines": "Start en verwijdert routines van elke agent die jij mag beheren",
-      "asYou": "Leest in je eigen gesprek de Drive, de wiki en de taken die jij kunt zien",
-      "mentions": "Antwoordt op een @vermelding in elk kanaal zonder lid te zijn, en op berichten waar het het best bij past"
+      "team": "Zet het team en de workspace op met kaarten die een persoon toepast",
+      "routines": "Voert de routines uit die je mag beheren, en verwijdert ze",
+      "asYou": "Leest in jouw gesprek de Drive, de wiki en de taken die je ziet",
+      "mentions": "Antwoordt op @vermeldingen in elk kanaal, en op berichten waar het het best bij past"
     },
     "card": {
       "settings": "{{name}} · Instellingen",
@@ -4415,7 +4414,7 @@
     },
     "risky": {
       "title": "Alleen wat riskant is",
-      "text": "Vraagt voor verwijderen, verzenden of betalen.",
+      "text": "Vraagt voor verzenden, betalen of definitief verwijderen.",
       "when": "Alleen wat riskant is"
     },
     "never": {
@@ -4911,6 +4910,7 @@
     "undoneBy": "Ongedaan gemaakt door {{name}}",
     "group": "Wijzigingen door {{name}}",
     "several": {
+      "more": "nog {{count}}",
       "issue": {
         "created": "Taken aangemaakt: {{refs}}",
         "updated": "Bij taken {{fields}} gewijzigd: {{refs}}",
@@ -4942,6 +4942,10 @@
       },
       "pr": {
         "merged": "Gemerged in <b>{{repo}}</b>: PR's {{refs}}"
+      },
+      "workspace": {
+        "changed_drive_file_delete": "Bestanden verwijderd: {{refs}}",
+        "changed_drive_file_restore": "Bestanden teruggezet: {{refs}}"
       }
     },
     "errors": {
@@ -4952,7 +4956,11 @@
       "not_allowed": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit ongedaan maken.",
       "not_found": "Deze wijziging bestaat niet meer.",
       "target_gone": "Wat gewijzigd werd, bestaat niet meer.",
-      "generic": "Ongedaan maken lukte niet. Probeer het opnieuw."
+      "generic": "Ongedaan maken lukte niet. Probeer het opnieuw.",
+      "artifact": {
+        "delete_forbidden": "Alleen wie dit bestand mag verwijderen kan dit ongedaan maken, zoals wie het maakte of een beheerder.",
+        "restore_forbidden": "Alleen wie dit bestand mag verwijderen kan dit ongedaan maken, zoals wie het maakte of een beheerder."
+      }
     }
   },
   "inlineProposal": {
@@ -6063,6 +6071,13 @@
       "request_permission": "Aanzetten: {{permission}}",
       "delete_branches_one": "{{count}} branch verwijderen in {{repo}}",
       "delete_branches_other": "{{count}} branches verwijderen in {{repo}}",
+      "delete_files_one": "{{count}} bestand naar de prullenbak van Drive verplaatsen",
+      "delete_files_other": "{{count}} bestanden naar de prullenbak van Drive verplaatsen",
+      "delete_folder": "De map {{folder}} naar de prullenbak van Drive verplaatsen",
+      "delete_items_one": "{{count}} item naar de prullenbak van Drive verplaatsen",
+      "delete_items_other": "{{count}} items naar de prullenbak van Drive verplaatsen",
+      "restore_files_one": "{{count}} bestand uit de prullenbak van Drive terugzetten",
+      "restore_files_other": "{{count}} bestanden uit de prullenbak van Drive terugzetten",
       "request_branch_push": "Pushen naar {{branch}} in {{repo}} (24 u, geen force push)",
       "action": {
         "merge": "Mergen",
@@ -6712,7 +6727,8 @@
     "budgetDefaultHelp": "Leeg: de standaard van de werkruimte.",
     "budgetDefaultHelpAmount": "Leeg: de standaard van de werkruimte ({{amount}}).",
     "budgetInvalid": "Gebruik een waarde groter dan nul.",
-    "notFound": "Deze agent bestaat niet of is gearchiveerd."
+    "notFound": "Deze agent bestaat niet of is gearchiveerd.",
+    "notFoundTeam": "Bekijk het team"
   },
   "agentPage": {
     "work": {
@@ -7097,7 +7113,6 @@
       "with": "Met wie",
       "computer": "Computer"
     },
-    "changed": "Gewijzigd",
     "undo": "Ongedaan maken",
     "undoLabel": "Ongedaan maken: {{what}}",
     "before": "Eerst:",
@@ -7190,7 +7205,6 @@
     "overview": {
       "approvals_one": "{{count}} goedkeuringsverzoek",
       "approvals_other": "{{count}} goedkeuringsverzoeken",
-      "approvalsYou": "Keur goed of weiger in Goedkeuringen of in de chat",
       "approvalsWait": "Wacht op de eigenaar of een beheerder",
       "seeApprovals": "Verzoeken bekijken",
       "does": "Wat {{name}} doet",
@@ -7222,8 +7236,7 @@
     "instructions": {
       "showDiff": "Bekijk wat er veranderde",
       "hideDiff": "Verberg wat er veranderde",
-      "diff": "Wat er veranderde in de instructies",
-      "add": "Toevoegen"
+      "diff": "Wat er veranderde in de instructies"
     },
     "access": {
       "search": "Zoek een connector of onderdeel",
@@ -7309,7 +7322,6 @@
     "performance": {
       "title": "Prestaties",
       "hint": "De laatste 7 dagen tegenover een normale week, het gemiddelde van de 4 weken ervoor. Wijkt een getal sterk af, dan hoort wie voor de agent verantwoordelijk is het één keer.",
-      "week": "Laatste 7 dagen",
       "runs_one": "{{count}} run gedaan in de laatste 7 dagen",
       "runs_other": "{{count}} runs gedaan in de laatste 7 dagen",
       "redo": "Verzoeken om opnieuw",
@@ -8172,17 +8184,14 @@
     "tips": {
       "do": {
         "title": "Wat te doen",
-        "desc": "Dagelijkse taken",
         "text": "Dagelijks: "
       },
       "avoid": {
         "title": "Wat te vermijden",
-        "desc": "Duidelijke grenzen",
         "text": "Vermijd: "
       },
       "help": {
         "title": "Wie om hulp te vragen",
-        "desc": "Bij vastlopen",
         "text": "Loop je vast, vraag het dan aan {{name}} in het kanaal."
       }
     },
@@ -8305,7 +8314,7 @@
     "goTo": "Naar #{{channel}}",
     "openProfile": "Profiel openen",
     "createAnother": "Nog een agent maken",
-    "adminsOnly": "Alleen beheerders en eigenaren maken agents. Vraag het een beheerder van {{org}}.",
+    "adminsOnly": "Alleen beheerders en eigenaren maken agents.",
     "adminsOnlyKeeper": "Vraag {{keeper}} of je agents mag maken.",
     "adminsOnlyPersonal": "Vraag iemand die deze ruimte beheert of je agents mag maken.",
     "proposalClosed": "Over dit voorstel is al beslist of het is verlopen.",
@@ -8431,7 +8440,7 @@
     "shuffle": "Loten",
     "handle": "In de chat: @{{handle}}",
     "handleRole": "In de chat: @{{handle}} · {{role}}",
-    "handleTaken": "In de chat: @{{handle}} · er is hier al een {{name}}",
+    "handleTaken": "In de chat: @{{handle}}, want er is hier al een {{name}}",
     "handleBlank": "De @ voor de chat komt van de naam",
     "similar": "Lijkt op {{name}}, die al klaarstaat.",
     "similarAction": "Beginnen met {{name}}",
@@ -9003,7 +9012,7 @@
     },
     "drive_write": {
       "label": "Bestanden schrijven",
-      "description": "Rapporten, spreadsheets, presentaties, whiteboards en diffs maken in de Drive, en afbeeldingen genereren."
+      "description": "Bestanden in de Drive maken, bewerken, ordenen en verwijderen, en afbeeldingen genereren."
     },
     "issues_write": {
       "label": "Taken",
@@ -9967,7 +9976,7 @@
       "hint": "Elke run doet dit in je gekoppelde apps zonder te vragen, en ook andere gewone wijzigingen. Andere verzendingen, verwijderingen, betalingen en uitnodigingen vragen eerst een persoon om goedkeuring. Vraagt de agent altijd, dan vraagt alles om goedkeuring. Vraagt hij nooit, dan vraagt niets erom.",
       "none": "In gekoppelde apps doet ze gewone wijzigingen zonder te vragen, zoals in een chat. Verwijderen, versturen, betalen, uitnodigen en wat een beheerder op vragen heeft gezet, hebben eerst goedkeuring van een persoon nodig. Wil je dat ze zelf verstuurt, vertel de agent in de chat welke acties ze mag doen. Vraagt de agent altijd, dan vraagt alles om goedkeuring.",
       "hintShort": "Elke run doet dit zonder te vragen.",
-      "noneShort": "Ze vraagt alleen voor verwijderen, versturen of betalen eerst een persoon om goedkeuring.",
+      "noneShort": "Ze vraagt alleen voor versturen, betalen of definitief verwijderen eerst een persoon om goedkeuring.",
       "remove": "Weer vragen vóór: {{action}}"
     },
     "vaultKeys": {
@@ -11431,7 +11440,12 @@
     },
     "onDay": "Op dag",
     "onThe": "Op de",
-    "nth": "{{n}}e",
+    "nth": {
+      "one": "{{n}}e",
+      "two": "{{n}}e",
+      "few": "{{n}}e",
+      "other": "{{n}}e"
+    },
     "last": "laatste",
     "lastBusinessDay": "Op de laatste werkdag",
     "yearlyOn": "Elk jaar op {{date}}",
@@ -14280,7 +14294,7 @@
       },
       "drive": {
         "read": "Leest bestanden in Drive.",
-        "write": "Leest, maakt en bewerkt bestanden in Drive."
+        "write": "Leest, maakt, bewerkt, ordent en verwijdert bestanden in Drive."
       },
       "issues": {
         "read": "Leest taken.",
@@ -16498,6 +16512,9 @@
       "create_artifact": "Bestand in Drive maken",
       "update_artifact": "Bestand in Drive bijwerken",
       "move_files": "Bestanden in Drive verplaatsen",
+      "organize_folder": "Mappen in Drive ordenen",
+      "delete_files": "Bestanden in Drive verwijderen",
+      "restore_files": "Bestanden in Drive terugzetten",
       "read_artifact": "Bestand in Drive lezen",
       "list_artifacts": "Drive-bestanden weergeven",
       "share_artifact": "Bestand delen",
@@ -20283,11 +20300,6 @@
       "at": "Aan de limiet",
       "idle": "Geen gebruik"
     },
-    "summary": {
-      "near": "{{n}} bijna aan de limiet",
-      "at": "{{n}} aan de limiet",
-      "idle": "{{n}} zonder gebruik in de periode"
-    },
     "export": "CSV exporteren",
     "limitsHint": "Stel een limiet per persoon in bij Limieten",
     "empty": "Zodra iemand met een agent praat, verschijnt het gebruik van deze maand hier.",
@@ -20694,6 +20706,8 @@
       "waitingInput": "Wacht op een antwoord",
       "waitingComputer": "Wacht op de computer",
       "waitingProvider": "De AI antwoordt niet · probeert het zelf opnieuw",
+      "waitingPlan": "Wacht tot het abonnement vernieuwt",
+      "waitingBudget": "Wacht tot het budget vernieuwt",
       "waitingAgents": "Heeft een deel doorgegeven en wacht op antwoord",
       "queued": "Staat in de rij",
       "answered": "Schrijft, {{name}} heeft geantwoord",
@@ -20709,6 +20723,8 @@
         "waitingInput": "Wacht op een antwoord",
         "waitingComputer": "Wacht op de computer",
         "waitingProvider": "AI antwoordt niet",
+        "waitingPlan": "Wacht op het abonnement",
+        "waitingBudget": "Wacht op het budget",
         "waitingYourApproval": "Wacht op je goedkeuring",
         "waitingYourAnswer": "Wacht op je antwoord",
         "queued": "In de rij",
@@ -20745,7 +20761,7 @@
       "chainStopped": "Het stopte samen met het werk dat erom vroeg.",
       "neverStarted": "Er is nooit werk aan begonnen.",
       "waitedComputer": "Zijn computer kon het urenlang niet oppakken.",
-      "waitedPlan": "Zijn AI-abonnement of budget bleef urenlang op de limiet.",
+      "waitedPlan": "Het AI-abonnement of budget zit aan de limiet.",
       "waitedAi": "Zijn AI bleef urenlang niet beschikbaar.",
       "waitedWork": "Het bleef achter een lange taak hangen waar het al mee bezig was.",
       "again": "{{why}} Om het opnieuw te proberen, praat met {{name}}."
@@ -20760,6 +20776,10 @@
       "waitingComputer": "{{name}} wacht op de computer",
       "waitingComputer_female": "{{name}} wacht op de computer",
       "waitingProvider": "{{name}}: de AI antwoordt niet · probeert het vanzelf opnieuw",
+      "waitingPlan": "{{name}} wacht tot het abonnement vernieuwt",
+      "waitingPlan_female": "{{name}} wacht tot het abonnement vernieuwt",
+      "waitingBudget": "{{name}} wacht tot het budget vernieuwt",
+      "waitingBudget_female": "{{name}} wacht tot het budget vernieuwt",
       "waitingAgents": "{{name}} heeft een deel doorgegeven en wacht op antwoord",
       "waitingAgents_female": "{{name}} heeft een deel doorgegeven en wacht op antwoord",
       "queued": "{{name}} staat in de rij"
@@ -20772,6 +20792,8 @@
       "waitingInput": "wacht op een antwoord",
       "waitingComputer": "wacht op de computer",
       "waitingProvider": "AI antwoordt niet",
+      "waitingPlan": "wacht op het abonnement",
+      "waitingBudget": "wacht op het budget",
       "waitingYourApproval": "wacht op je goedkeuring",
       "waitingYourAnswer": "wacht op je antwoord",
       "queued": "in de rij",
@@ -21496,11 +21518,23 @@
     },
     "update_artifact": {
       "label": "Bestand bijwerken",
-      "description": "Slaat een nieuwe versie van een bestand op."
+      "description": "Slaat een nieuwe versie van een bestand op, of geeft het een andere naam."
     },
     "move_files": {
       "label": "Bestanden verplaatsen",
       "description": "Zet Drive-bestanden in een map, zonder ze te plaatsen."
+    },
+    "organize_folder": {
+      "label": "Mappen ordenen",
+      "description": "Maakt, hernoemt en verplaatst Drive-mappen."
+    },
+    "delete_files": {
+      "label": "Bestanden verwijderen",
+      "description": "Zet Drive-bestanden en -mappen in de prullenbak."
+    },
+    "restore_files": {
+      "label": "Bestanden terugzetten",
+      "description": "Haalt Drive-bestanden terug uit de prullenbak."
     },
     "read_spreadsheet": {
       "label": "Spreadsheet lezen",

@@ -264,6 +264,11 @@ export interface ToolDefinition {
   /** Human summary of a call, for approval cards. */
   describe?(input: Record<string, unknown>): { title: string; detail?: string };
   /**
+   * What a call's card names that only the workspace knows (the files it takes, by title), read when it asks: the
+   * card's detail in place of `describe`'s.
+   */
+  cardDetail?(input: Record<string, unknown>, ctx: ToolContext): Promise<string>;
+  /**
    * Our own tools only (`request_approval`, ADR 0126; a person's own mailbox, ADR 0038, or connection): who decides
    * this call's approval instead of the agent's owner and admins; `requestedBy` is the person behind the run. A message
    * refuses the call (a role that isn't there); null approvers: the usual rule.

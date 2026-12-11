@@ -2902,7 +2902,6 @@
       "reportsTo": "向 {{name}} 汇报"
     },
     "sectors": {
-      "lead": "每个部门都有负责人、替补、智能体，以及它们的频道和例行工作。",
       "ask": "和 {{name}} 对话",
       "askText": "帮我把团队按部门整理一下。",
       "leadLabel": "负责人",
@@ -3406,10 +3405,10 @@
     "powers": {
       "title": "工作区权限",
       "help": "只有你的得力助手能做这些事。",
-      "team": "通过由人来应用的卡片搭建和调整整个团队，包括智能体、成员和工作区设置",
-      "routines": "运行和删除你有权管理的任何智能体的例行任务",
-      "asYou": "在你自己的对话里，读取你能看到的 Drive、Wiki 和任务",
-      "mentions": "不是成员也能回应任何频道里的 @提及，以及最适合由它回答的消息"
+      "team": "通过由人来应用的卡片搭建团队和工作区",
+      "routines": "运行和删除你可以管理的例行任务",
+      "asYou": "在你的对话里，阅读你能看到的 Drive、Wiki 和任务",
+      "mentions": "回应任何频道里的 @提及，以及最适合由它回答的消息"
     },
     "card": {
       "settings": "{{name}} · 设置",
@@ -4226,7 +4225,7 @@
     },
     "risky": {
       "title": "仅有风险的操作",
-      "text": "删除、发送或付款前先询问。",
+      "text": "发送、付款或永久删除前先询问。",
       "when": "仅有风险的操作"
     },
     "never": {
@@ -4712,6 +4711,7 @@
     "undoneBy": "已由 {{name}} 撤销",
     "group": "{{name}} 的更改",
     "several": {
+      "more": "其他 {{count}} 个",
       "issue": {
         "created": "创建了任务 {{refs}}",
         "updated": "修改了任务的{{fields}}：{{refs}}",
@@ -4743,6 +4743,10 @@
       },
       "pr": {
         "merged": "已合并 <b>{{repo}}</b> 的 PR {{refs}}"
+      },
+      "workspace": {
+        "changed_drive_file_delete": "删除了文件 {{refs}}",
+        "changed_drive_file_restore": "恢复了文件 {{refs}}"
       }
     },
     "errors": {
@@ -4753,7 +4757,11 @@
       "not_allowed": "只有提出请求的人、智能体的所有者或管理员可以撤销。",
       "not_found": "这项更改已不存在。",
       "target_gone": "被修改的内容已不存在。",
-      "generic": "无法撤销，请重试。"
+      "generic": "无法撤销，请重试。",
+      "artifact": {
+        "delete_forbidden": "只有可以删除这个文件的人才能撤销，比如创建它的人或管理员。",
+        "restore_forbidden": "只有可以删除这个文件的人才能撤销，比如创建它的人或管理员。"
+      }
     }
   },
   "inlineProposal": {
@@ -5825,6 +5833,10 @@
       "post_message": "在 #{{channel}} 中发布",
       "request_permission": "开启：{{permission}}",
       "delete_branches_other": "删除 {{repo}} 中的 {{count}} 个分支",
+      "delete_files_other": "把 {{count}} 个文件移到 Drive 回收站",
+      "delete_folder": "把文件夹 {{folder}} 移到 Drive 回收站",
+      "delete_items_other": "把 {{count}} 项移到 Drive 回收站",
+      "restore_files_other": "从 Drive 回收站恢复 {{count}} 个文件",
       "request_branch_push": "推送到 {{repo}} 的 {{branch}}（24 小时，不允许强制推送）",
       "action": {
         "merge": "合并",
@@ -6437,7 +6449,8 @@
     "budgetDefaultHelp": "留空：使用工作区默认值。",
     "budgetDefaultHelpAmount": "留空：使用工作区默认值（{{amount}}）。",
     "budgetInvalid": "请输入大于零的值。",
-    "notFound": "该智能体不存在或已归档。"
+    "notFound": "该智能体不存在或已归档。",
+    "notFoundTeam": "查看团队"
   },
   "agentPage": {
     "work": {
@@ -6813,7 +6826,6 @@
       "with": "与谁合作",
       "computer": "电脑"
     },
-    "changed": "已更改",
     "undo": "撤销",
     "undoLabel": "撤销：{{what}}",
     "before": "之前：",
@@ -6899,7 +6911,6 @@
     },
     "overview": {
       "approvals_other": "{{count}} 个审批请求",
-      "approvalsYou": "在“审批”或聊天中批准或拒绝",
       "approvalsWait": "等待所有者或管理员处理",
       "seeApprovals": "查看请求",
       "does": "{{name}} 做什么",
@@ -6931,8 +6942,7 @@
     "instructions": {
       "showDiff": "查看改动",
       "hideDiff": "隐藏改动",
-      "diff": "指令的改动",
-      "add": "添加"
+      "diff": "指令的改动"
     },
     "access": {
       "search": "搜索连接器或领域",
@@ -7017,7 +7027,6 @@
     "performance": {
       "title": "表现",
       "hint": "最近 7 天与平时一周（之前 4 周的平均）相比。某个数字明显偏离平时时，负责这个智能体的人会收到一次通知。",
-      "week": "最近 7 天",
       "runs_other": "最近 7 天完成 {{count}} 次运行",
       "redo": "要求重做",
       "failed": "失败的运行",
@@ -7854,17 +7863,14 @@
     "tips": {
       "do": {
         "title": "该做什么",
-        "desc": "日常任务",
         "text": "日常："
       },
       "avoid": {
         "title": "要避免什么",
-        "desc": "明确的界限",
         "text": "避免："
       },
       "help": {
         "title": "找谁帮忙",
-        "desc": "遇到困难时",
         "text": "遇到困难时，在频道里问 {{name}}。"
       }
     },
@@ -7979,7 +7985,7 @@
     "goTo": "前往 #{{channel}}",
     "openProfile": "打开个人资料",
     "createAnother": "再创建一个智能体",
-    "adminsOnly": "只有管理员和所有者可以创建智能体。请联系 {{org}} 的管理员。",
+    "adminsOnly": "只有管理员和所有者可以创建智能体。",
     "adminsOnlyKeeper": "请 {{keeper}} 允许你创建智能体。",
     "adminsOnlyPersonal": "请管理这里的人允许你创建智能体。",
     "proposalClosed": "这个提议已经有了决定或已过期。",
@@ -8105,7 +8111,7 @@
     "shuffle": "随机",
     "handle": "在聊天中：@{{handle}}",
     "handleRole": "在聊天中：@{{handle}} · {{role}}",
-    "handleTaken": "在聊天中：@{{handle}} · 这里已经有 {{name}} 了",
+    "handleTaken": "在聊天中：@{{handle}}，因为这里已经有 {{name}} 了",
     "handleBlank": "聊天里的 @ 由名字生成",
     "similar": "和 {{name}} 很像，{{name}} 已经准备好了。",
     "similarAction": "从 {{name}} 开始",
@@ -8651,7 +8657,7 @@
     },
     "drive_write": {
       "label": "写入文件",
-      "description": "在 Drive 中创建报告、电子表格、演示文稿、白板和 diff，并生成图片。"
+      "description": "创建、编辑、整理和删除 Drive 文件，并生成图片。"
     },
     "issues_write": {
       "label": "任务",
@@ -9596,7 +9602,7 @@
       "hint": "每次运行都会在你已连接的应用中直接执行这些操作和其他普通更改，无需询问。其他发送、删除、付款和邀请会先请人审批。智能体设为“始终询问”时，一切都需审批。设为“从不询问”时，都不需审批。",
       "none": "在已连接的应用中，它会像在聊天中一样直接进行普通更改，无需询问。删除、发送、付款、邀请以及管理员设为需询问的操作，会先请人审批。若要让它自动发送，请在聊天中告诉智能体可以执行哪些操作。智能体设为“始终询问”时，一切都需审批。",
       "hintShort": "每次运行都会直接执行这些操作，无需询问。",
-      "noneShort": "只在删除、发送或付款前请人审批。",
+      "noneShort": "只在发送、付款或永久删除前请人审批。",
       "remove": "之前再次询问：{{action}}"
     },
     "vaultKeys": {
@@ -10965,7 +10971,12 @@
     },
     "onDay": "在第几天",
     "onThe": "在",
-    "nth": "第 {{n}} 个",
+    "nth": {
+      "one": "第 {{n}} 个",
+      "two": "第 {{n}} 个",
+      "few": "第 {{n}} 个",
+      "other": "第 {{n}} 个"
+    },
     "last": "最后一个",
     "lastBusinessDay": "在最后一个工作日",
     "yearlyOn": "每年 {{date}}",
@@ -13702,7 +13713,7 @@
       },
       "drive": {
         "read": "读取 Drive 文件。",
-        "write": "读取、创建和编辑 Drive 文件。"
+        "write": "读取、创建、编辑、整理和删除 Drive 文件。"
       },
       "issues": {
         "read": "查看任务。",
@@ -15886,6 +15897,9 @@
       "create_artifact": "在 Drive 中创建文件",
       "update_artifact": "更新 Drive 中的文件",
       "move_files": "移动 Drive 中的文件",
+      "organize_folder": "整理 Drive 中的文件夹",
+      "delete_files": "删除 Drive 中的文件",
+      "restore_files": "恢复 Drive 中的文件",
       "read_artifact": "读取 Drive 中的文件",
       "list_artifacts": "列出 Drive 文件",
       "share_artifact": "分享文件",
@@ -19593,11 +19607,6 @@
       "at": "已达额度",
       "idle": "未使用"
     },
-    "summary": {
-      "near": "{{n}} 人接近额度",
-      "at": "{{n}} 人已达额度",
-      "idle": "{{n}} 人在此期间未使用"
-    },
     "export": "导出 CSV",
     "limitsHint": "在额度中为每个人设定额度",
     "empty": "有人和智能体对话后，本月用量会显示在这里。",
@@ -19994,6 +20003,8 @@
       "waitingInput": "正在等待回答",
       "waitingComputer": "正在等待电脑",
       "waitingProvider": "AI 没有响应 · 会自动重试",
+      "waitingPlan": "正在等待套餐重置",
+      "waitingBudget": "正在等待预算重置",
       "waitingAgents": "把部分工作交了出去，正在等待回复",
       "queued": "正在排队",
       "answered": "正在撰写，{{name}} 已回答",
@@ -20009,6 +20020,8 @@
         "waitingInput": "等待回答",
         "waitingComputer": "等待电脑",
         "waitingProvider": "AI 没有响应",
+        "waitingPlan": "等待套餐",
+        "waitingBudget": "等待预算",
         "waitingYourApproval": "等你批准",
         "waitingYourAnswer": "等你回答",
         "queued": "排队中",
@@ -20045,7 +20058,7 @@
       "chainStopped": "它随请求它的工作一起停止了。",
       "neverStarted": "这项工作从未开始。",
       "waitedComputer": "它的电脑几个小时都没能接手。",
-      "waitedPlan": "它的 AI 套餐或预算几个小时都处于上限。",
+      "waitedPlan": "AI 套餐或预算已达到上限。",
       "waitedAi": "它的 AI 几个小时都不可用。",
       "waitedWork": "它一直排在自己正在做的一项长任务后面。",
       "again": "{{why}} 要再试一次，请和 {{name}} 对话。"
@@ -20060,6 +20073,10 @@
       "waitingComputer": "{{name}} 正在等待电脑",
       "waitingComputer_female": "{{name}} 正在等待电脑",
       "waitingProvider": "{{name}}：AI 没有响应 · 会自动重试",
+      "waitingPlan": "{{name}} 正在等待套餐重置",
+      "waitingPlan_female": "{{name}} 正在等待套餐重置",
+      "waitingBudget": "{{name}} 正在等待预算重置",
+      "waitingBudget_female": "{{name}} 正在等待预算重置",
       "waitingAgents": "{{name}} 把部分工作交了出去，正在等待回复",
       "waitingAgents_female": "{{name}} 把部分工作交了出去，正在等待回复",
       "queued": "{{name}} 正在排队"
@@ -20072,6 +20089,8 @@
       "waitingInput": "等待回答",
       "waitingComputer": "等待电脑",
       "waitingProvider": "AI 没有响应",
+      "waitingPlan": "等待套餐",
+      "waitingBudget": "等待预算",
       "waitingYourApproval": "等你批准",
       "waitingYourAnswer": "等你回答",
       "queued": "排队中",
@@ -20787,11 +20806,23 @@
     },
     "update_artifact": {
       "label": "更新文件",
-      "description": "保存文件的新版本。"
+      "description": "保存文件的新版本，或给文件重命名。"
     },
     "move_files": {
       "label": "移动文件",
       "description": "把 Drive 文件放进文件夹，不发到对话里。"
+    },
+    "organize_folder": {
+      "label": "整理文件夹",
+      "description": "创建、重命名和移动 Drive 文件夹。"
+    },
+    "delete_files": {
+      "label": "删除文件",
+      "description": "把 Drive 文件和文件夹移到回收站。"
+    },
+    "restore_files": {
+      "label": "恢复文件",
+      "description": "把 Drive 文件从回收站恢复。"
     },
     "read_spreadsheet": {
       "label": "读取电子表格",

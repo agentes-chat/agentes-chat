@@ -3235,7 +3235,6 @@
       "reportsTo": "Podlega: {{name}}"
     },
     "sectors": {
-      "lead": "Każdy dział ma kierownika, zastępcę, swoich agentów oraz ich kanały i rutyny.",
       "ask": "Porozmawiaj z {{name}}",
       "askText": "Pomóż mi podzielić zespół na działy.",
       "leadLabel": "Kierownik",
@@ -3829,10 +3828,10 @@
     "powers": {
       "title": "Uprawnienia w przestrzeni roboczej",
       "help": "To robi tylko Twoja prawa ręka.",
-      "team": "Buduje i zmienia cały zespół kartami, które zatwierdza człowiek: agenci, osoby i ustawienia przestrzeni roboczej",
-      "routines": "Uruchamia i usuwa rutyny dowolnego agenta, którymi możesz zarządzać",
-      "asYou": "W Twojej własnej rozmowie czyta Drive, wiki i zadania, które możesz zobaczyć",
-      "mentions": "Odpowiada na @wzmiankę w dowolnym kanale, nie będąc jego członkiem, i na wiadomości, do których pasuje najlepiej"
+      "team": "Buduje zespół i przestrzeń roboczą kartami, które zatwierdza człowiek",
+      "routines": "Uruchamia i usuwa rutyny, którymi możesz zarządzać",
+      "asYou": "W twojej rozmowie czyta Drive, wiki i zadania, które widzisz",
+      "mentions": "Odpowiada na @wzmianki w dowolnym kanale i na wiadomości, do których pasuje najlepiej"
     },
     "card": {
       "settings": "{{name}} · Ustawienia",
@@ -4737,7 +4736,7 @@
     },
     "risky": {
       "title": "Tylko to, co ryzykowne",
-      "text": "Pyta przed usunięciem, wysłaniem lub płatnością.",
+      "text": "Pyta przed wysłaniem, płatnością lub trwałym usunięciem.",
       "when": "Tylko to, co ryzykowne"
     },
     "never": {
@@ -5250,6 +5249,7 @@
     "undoneBy": "Cofnięte przez: {{name}}",
     "group": "Zmiany: {{name}}",
     "several": {
+      "more": "jeszcze {{count}}",
       "issue": {
         "created": "Utworzono zadania {{refs}}",
         "updated": "Zmieniono {{fields}} w zadaniach {{refs}}",
@@ -5281,6 +5281,10 @@
       },
       "pr": {
         "merged": "Scalono w <b>{{repo}}</b> PR {{refs}}"
+      },
+      "workspace": {
+        "changed_drive_file_delete": "Usunięto pliki {{refs}}",
+        "changed_drive_file_restore": "Przywrócono pliki {{refs}}"
       }
     },
     "errors": {
@@ -5291,7 +5295,11 @@
       "not_allowed": "Cofnąć może tylko osoba, która prosiła, właściciel agenta lub administrator.",
       "not_found": "Ta zmiana już nie istnieje.",
       "target_gone": "To, co zostało zmienione, już nie istnieje.",
-      "generic": "Nie udało się cofnąć. Spróbuj ponownie."
+      "generic": "Nie udało się cofnąć. Spróbuj ponownie.",
+      "artifact": {
+        "delete_forbidden": "Cofnąć to może tylko ktoś, kto może usunąć ten plik, na przykład jego twórca lub administrator.",
+        "restore_forbidden": "Cofnąć to może tylko ktoś, kto może usunąć ten plik, na przykład jego twórca lub administrator."
+      }
     }
   },
   "inlineProposal": {
@@ -6478,6 +6486,19 @@
       "delete_branches_few": "Usuń {{count}} gałęzie w {{repo}}",
       "delete_branches_many": "Usuń {{count}} gałęzi w {{repo}}",
       "delete_branches_other": "Usuń {{count}} gałęzi w {{repo}}",
+      "delete_files_one": "Przenieś {{count}} plik do kosza Drive",
+      "delete_files_few": "Przenieś {{count}} pliki do kosza Drive",
+      "delete_files_many": "Przenieś {{count}} plików do kosza Drive",
+      "delete_files_other": "Przenieś {{count}} pliku do kosza Drive",
+      "delete_folder": "Przenieś folder {{folder}} do kosza Drive",
+      "delete_items_one": "Przenieś {{count}} element do kosza Drive",
+      "delete_items_few": "Przenieś {{count}} elementy do kosza Drive",
+      "delete_items_many": "Przenieś {{count}} elementów do kosza Drive",
+      "delete_items_other": "Przenieś {{count}} elementu do kosza Drive",
+      "restore_files_one": "Przywróć {{count}} plik z kosza Drive",
+      "restore_files_few": "Przywróć {{count}} pliki z kosza Drive",
+      "restore_files_many": "Przywróć {{count}} plików z kosza Drive",
+      "restore_files_other": "Przywróć {{count}} pliku z kosza Drive",
       "request_branch_push": "Push do {{branch}} w {{repo}} (24 h, bez force push)",
       "action": {
         "merge": "Zrobić merge",
@@ -6680,7 +6701,7 @@
     "dayUnread_many": "{{count}} nieprzeczytanych",
     "dayUnread_other": "{{count}} nieprzeczytanego",
     "unreadItem": "{{name}}, nieprzeczytane",
-    "namesMore": "i {{count}} więcej",
+    "namesMore": "jeszcze {{count}}",
     "lead": "{{text}}.",
     "speaker": "{{name}}:",
     "wait": {
@@ -7193,7 +7214,8 @@
     "budgetDefaultHelp": "Puste: domyślny dla przestrzeni roboczej.",
     "budgetDefaultHelpAmount": "Puste: domyślny dla przestrzeni roboczej ({{amount}}).",
     "budgetInvalid": "Podaj wartość większą od zera.",
-    "notFound": "Ten agent nie istnieje albo został zarchiwizowany."
+    "notFound": "Ten agent nie istnieje albo został zarchiwizowany.",
+    "notFoundTeam": "Zobacz zespół"
   },
   "agentPage": {
     "work": {
@@ -7596,7 +7618,6 @@
       "with": "Z kim",
       "computer": "Komputer"
     },
-    "changed": "Zmieniono",
     "undo": "Cofnij",
     "undoLabel": "Cofnij: {{what}}",
     "before": "Przedtem:",
@@ -7705,7 +7726,6 @@
       "approvals_few": "{{count}} prośby o zatwierdzenie",
       "approvals_many": "{{count}} próśb o zatwierdzenie",
       "approvals_other": "{{count}} prośby o zatwierdzenie",
-      "approvalsYou": "Zatwierdź lub odrzuć w Zatwierdzeniach albo na czacie",
       "approvalsWait": "Czeka na właściciela lub administratora",
       "seeApprovals": "Zobacz prośby",
       "does": "Co robi {{name}}",
@@ -7737,8 +7757,7 @@
     "instructions": {
       "showDiff": "Zobacz, co się zmieniło",
       "hideDiff": "Ukryj, co się zmieniło",
-      "diff": "Co się zmieniło w instrukcjach",
-      "add": "Dodaj"
+      "diff": "Co się zmieniło w instrukcjach"
     },
     "access": {
       "search": "Szukaj konektora lub obszaru",
@@ -7827,7 +7846,6 @@
     "performance": {
       "title": "Wyniki",
       "hint": "Ostatnie 7 dni w porównaniu ze zwykłym tygodniem, średnią z 4 tygodni wcześniej. Gdy liczba mocno odbiega od normy, osoba odpowiedzialna za agenta dowiaduje się o tym raz.",
-      "week": "Ostatnie 7 dni",
       "runs_one": "{{count}} uruchomienie w ostatnich 7 dniach",
       "runs_few": "{{count}} uruchomienia w ostatnich 7 dniach",
       "runs_many": "{{count}} uruchomień w ostatnich 7 dniach",
@@ -8711,17 +8729,14 @@
     "tips": {
       "do": {
         "title": "Co robić",
-        "desc": "Codzienne zadania",
         "text": "Na co dzień: "
       },
       "avoid": {
         "title": "Czego unikać",
-        "desc": "Jasne granice",
         "text": "Unikaj: "
       },
       "help": {
         "title": "Kogo prosić o pomoc",
-        "desc": "Gdy utknie",
         "text": "Gdy utkniesz, zapytaj {{name}} na kanale."
       }
     },
@@ -8845,7 +8860,7 @@
     "goTo": "Przejdź do #{{channel}}",
     "openProfile": "Otwórz profil",
     "createAnother": "Utwórz kolejnego agenta",
-    "adminsOnly": "Agentów tworzą tylko administratorzy i właściciele. Poproś administratora {{org}}.",
+    "adminsOnly": "Agentów tworzą tylko administratorzy i właściciele.",
     "adminsOnlyKeeper": "Na tworzenie agentów może ci pozwolić {{keeper}}.",
     "adminsOnlyPersonal": "Poproś osobę, która zarządza tą przestrzenią, żeby pozwoliła ci tworzyć agentów.",
     "proposalClosed": "O tej propozycji już zdecydowano albo wygasła.",
@@ -8971,7 +8986,7 @@
     "shuffle": "Losuj",
     "handle": "W czacie: @{{handle}}",
     "handleRole": "W czacie: @{{handle}} · {{role}}",
-    "handleTaken": "W czacie: @{{handle}} · {{name}} już tu jest",
+    "handleTaken": "W czacie: @{{handle}}, bo {{name}} już tu jest",
     "handleBlank": "@ do czatu powstaje z imienia",
     "similar": "Podobny do: {{name}}, gotowy od razu.",
     "similar_female": "Podobna do: {{name}}, gotowa od razu.",
@@ -9596,7 +9611,7 @@
     },
     "drive_write": {
       "label": "Zapisywanie plików",
-      "description": "Tworzenie raportów, arkuszy, prezentacji, tablic i diffów na Drive oraz generowanie obrazów."
+      "description": "Tworzenie, edytowanie, porządkowanie i usuwanie plików na Drive oraz generowanie obrazów."
     },
     "issues_write": {
       "label": "Zadania",
@@ -10591,7 +10606,7 @@
       "hint": "Każde uruchomienie robi to w twoich połączonych aplikacjach bez pytania, a także inne zwykłe zmiany. Inne wysyłki, usunięcia, płatności i zaproszenia najpierw proszą osobę o zgodę. Jeśli agent zawsze pyta, wszystko prosi o zgodę. Jeśli nigdy nie pyta, nic nie prosi.",
       "none": "W połączonych aplikacjach wprowadza zwykłe zmiany bez pytania, jak na czacie. Usuwanie, wysyłanie, płacenie, zapraszanie i to, co administrator ustawił na pytanie, najpierw wymaga zgody osoby. Żeby wysyłała sama, powiedz agentowi na czacie, jakie akcje może wykonywać. Jeśli agent zawsze pyta, wszystko prosi o zgodę.",
       "hintShort": "Każde uruchomienie robi to bez pytania.",
-      "noneShort": "Prosi osobę o zgodę tylko przed usuwaniem, wysyłaniem lub płaceniem.",
+      "noneShort": "Prosi osobę o zgodę tylko przed wysyłaniem, płaceniem lub trwałym usuwaniem.",
       "remove": "Znowu pytaj przed: {{action}}"
     },
     "vaultKeys": {
@@ -12209,7 +12224,12 @@
     },
     "onDay": "Dnia",
     "onThe": "W",
-    "nth": "{{n}}.",
+    "nth": {
+      "one": "{{n}}.",
+      "two": "{{n}}.",
+      "few": "{{n}}.",
+      "other": "{{n}}."
+    },
     "last": "ostatni",
     "lastBusinessDay": "W ostatni dzień roboczy",
     "yearlyOn": "Co roku {{date}}",
@@ -15276,7 +15296,7 @@
       },
       "drive": {
         "read": "Czyta pliki z Drive.",
-        "write": "Czyta, tworzy i edytuje pliki na Drive."
+        "write": "Czyta, tworzy, edytuje, porządkuje i usuwa pliki na Drive."
       },
       "issues": {
         "read": "Czyta zadania.",
@@ -17562,6 +17582,9 @@
       "create_artifact": "Utwórz plik w Drive",
       "update_artifact": "Zaktualizuj plik w Drive",
       "move_files": "Przenieś pliki w Drive",
+      "organize_folder": "Porządkuj foldery w Drive",
+      "delete_files": "Usuń pliki w Drive",
+      "restore_files": "Przywróć pliki w Drive",
       "read_artifact": "Przeczytaj plik w Drive",
       "list_artifacts": "Wyświetl pliki w Drive",
       "share_artifact": "Udostępnij plik",
@@ -21504,11 +21527,6 @@
       "at": "Na limicie",
       "idle": "Bez użycia"
     },
-    "summary": {
-      "near": "Blisko limitu: {{n}}",
-      "at": "Na limicie: {{n}}",
-      "idle": "Bez użycia w okresie: {{n}}"
-    },
     "export": "Eksportuj CSV",
     "limitsHint": "Ustaw limit dla osoby w Limitach",
     "empty": "Gdy ktoś porozmawia z agentem, tutaj pojawi się użycie z tego miesiąca.",
@@ -21935,6 +21953,8 @@
       "waitingInput": "Czeka na odpowiedź",
       "waitingComputer": "Czeka na komputer",
       "waitingProvider": "AI nie odpowiada · ponowi próbę automatycznie",
+      "waitingPlan": "Czeka na odnowienie planu",
+      "waitingBudget": "Czeka na odnowienie budżetu",
       "waitingAgents": "Przekazał część dalej i czeka na odpowiedź",
       "queued": "W kolejce",
       "answered": "Pisze, jest odpowiedź od: {{name}}",
@@ -21950,6 +21970,8 @@
         "waitingInput": "Czeka na odpowiedź",
         "waitingComputer": "Czeka na komputer",
         "waitingProvider": "AI nie odpowiada",
+        "waitingPlan": "Czeka na plan",
+        "waitingBudget": "Czeka na budżet",
         "waitingYourApproval": "Czeka na twoje zatwierdzenie",
         "waitingYourAnswer": "Czeka na twoją odpowiedź",
         "queued": "W kolejce",
@@ -21987,7 +22009,7 @@
       "chainStopped": "Zatrzymało się razem z pracą, która o to prosiła.",
       "neverStarted": "Żadna praca nad tym się nie zaczęła.",
       "waitedComputer": "Jego komputer przez wiele godzin nie mógł tego przyjąć.",
-      "waitedPlan": "Jego plan lub budżet AI przez wiele godzin był na limicie.",
+      "waitedPlan": "Plan lub budżet AI osiągnął limit.",
       "waitedAi": "Jego AI przez wiele godzin była niedostępna.",
       "waitedWork": "Utknęło za długim zadaniem, które już wykonywał.",
       "again": "{{why}} Aby spróbować ponownie, porozmawiaj z {{name}}."
@@ -22002,6 +22024,10 @@
       "waitingComputer": "{{name}} czeka na komputer",
       "waitingComputer_female": "{{name}} czeka na komputer",
       "waitingProvider": "{{name}}: AI nie odpowiada · ponowi próbę sama",
+      "waitingPlan": "{{name}} czeka na odnowienie planu",
+      "waitingPlan_female": "{{name}} czeka na odnowienie planu",
+      "waitingBudget": "{{name}} czeka na odnowienie budżetu",
+      "waitingBudget_female": "{{name}} czeka na odnowienie budżetu",
       "waitingAgents": "{{name}} przekazał część dalej i czeka na odpowiedź",
       "waitingAgents_female": "{{name}} przekazała część dalej i czeka na odpowiedź",
       "queued": "{{name}} jest w kolejce"
@@ -22014,6 +22040,8 @@
       "waitingInput": "czeka na odpowiedź",
       "waitingComputer": "czeka na komputer",
       "waitingProvider": "AI nie odpowiada",
+      "waitingPlan": "czeka na plan",
+      "waitingBudget": "czeka na budżet",
       "waitingYourApproval": "czeka na twoje zatwierdzenie",
       "waitingYourAnswer": "czeka na twoją odpowiedź",
       "queued": "w kolejce",
@@ -22756,11 +22784,23 @@
     },
     "update_artifact": {
       "label": "Zaktualizuj plik",
-      "description": "Zapisuje nową wersję pliku."
+      "description": "Zapisuje nową wersję pliku albo zmienia jego nazwę."
     },
     "move_files": {
       "label": "Przenieś pliki",
       "description": "Umieszcza pliki z Drive w folderze, bez publikowania ich."
+    },
+    "organize_folder": {
+      "label": "Porządkuj foldery",
+      "description": "Tworzy foldery na Drive, zmienia ich nazwy i je przenosi."
+    },
+    "delete_files": {
+      "label": "Usuń pliki",
+      "description": "Przenosi pliki i foldery z Drive do kosza."
+    },
+    "restore_files": {
+      "label": "Przywróć pliki",
+      "description": "Przywraca pliki Drive z kosza."
     },
     "read_spreadsheet": {
       "label": "Przeczytaj arkusz",

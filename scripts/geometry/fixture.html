@@ -15,7 +15,12 @@
   .bad-platein--line { border-top: 1px solid #ccc; }
   .bad-platein--line::before, .good-platein::before { inset: 0; }
   .bad-cardbleed, .good-cardbleed { margin-inline: calc(-1 * var(--card-pad)); }
+  .fx-press::after { content: ""; position: absolute; inset: 0; }
+  .good-covered > .fx-above { position: relative; z-index: 1; }
 </style>
+<!-- In the window's first screen: `covered` asks the browser what is on top, which it knows only there. -->
+<div class="box bad-covered inline" style="position: relative; gap: 8px"><button class="fx-press">Roteiro do vídeo</button><button class="fx-above">Plano no limite</button></div>
+<div class="box good-covered inline" style="position: relative; gap: 8px"><button class="fx-press">Roteiro do vídeo</button><button class="fx-above">Plano no limite</button></div>
 <div class="box bad-edge inline" style="height: 40px; justify-content: space-between"><span>Row</span><span class="ac-btn" style="height: 36px">Abrir</span></div>
 <div class="box good-edge inline" style="height: 60px; padding: 0 12px; justify-content: space-between"><span>Row</span><span class="ac-btn" style="height: 36px">Abrir</span></div>
 
@@ -135,6 +140,8 @@
 <span class="ac-avatar ac-avatar--lg good-iconmid--large" style="font-family: var(--font-sans)"><span class="ac-avatar__initials">MA</span></span>
 <p style="margin: 0; font: 15px/22px var(--font-sans)">Feito por <span class="ac-who bad-iconmid--who"><span class="ac-avatar ac-avatar--xs" style="vertical-align: 0"><span class="ac-avatar__initials">AL</span></span><b>Ana Lima</b></span></p>
 <p style="margin: 0; font: 15px/22px var(--font-sans)">Feito por <span class="ac-who good-iconmid--who"><span class="ac-avatar ac-avatar--xs"><span class="ac-avatar__initials">AL</span></span><b>Ana Lima</b></span></p>
+<label class="bad-iconmid--pill ac-pill"><button type="button" role="checkbox" aria-checked="false" class="ac-check" style="font: revert"></button><span>#eng</span></label>
+<label class="good-iconmid--pill ac-pill"><button type="button" role="checkbox" aria-checked="false" class="ac-check"></button><span>#eng</span></label>
 
 <div class="bad-fieldwidth" style="display: flex; flex-direction: column; gap: 16px; width: 280px"><div class="ac-field"><span class="ac-field__label">Responsável</span><div class="ac-select"><button type="button" class="ac-select__trigger"><span class="ac-select__value">Ada</span></button></div></div><div class="ac-field"><span class="ac-field__label">Quem vê</span><button type="button" class="ac-btn" style="align-self: flex-start">Todos</button></div></div>
 <div class="good-fieldwidth" style="display: flex; flex-direction: column; gap: 16px; width: 280px"><div class="ac-field"><span class="ac-field__label">Responsável</span><div class="ac-select"><button type="button" class="ac-select__trigger"><span class="ac-select__value">Ada</span></button></div></div><div class="ac-field"><span class="ac-field__label">Quem vê</span><div class="ac-select"><button type="button" class="ac-select__trigger"><span class="ac-select__value">Todos</span></button></div></div></div>
@@ -212,6 +219,8 @@
 
 <ul class="bad-timeedge" style="list-style: none; margin: 0; padding: 0; width: 300px"><li style="display: flex; justify-content: space-between"><span>Ana mencionou você</span><time>14:02</time></li><li style="display: flex; justify-content: space-between; padding-right: 6px"><span>Theo moveu a tarefa</span><time>9:40</time></li></ul>
 <ul class="good-timeedge" style="list-style: none; margin: 0; padding: 0; width: 300px"><li style="display: flex; justify-content: space-between"><span>Ana mencionou você</span><time>14:02</time></li><li style="display: flex; justify-content: space-between"><span>Theo moveu a tarefa</span><time>9:40</time></li></ul>
+<div class="thread-pop__list bad-timeedge--pop" style="width: 300px"><div style="display: flex; justify-content: space-between"><span>Ana</span><small class="pins-pop__time">14:02</small></div><div style="display: flex; justify-content: space-between; padding-right: 32px"><span>Theo</span><small class="pins-pop__time">9:40</small></div></div>
+<div class="thread-pop__list good-timeedge--pop" style="width: 300px"><div style="display: flex; justify-content: space-between; padding-right: 32px"><span>Ana</span><small class="pins-pop__time">14:02</small></div><div style="display: flex; justify-content: space-between; padding-right: 32px"><span>Theo</span><small class="pins-pop__time">9:40</small></div></div>
 
 <aside class="bad-panefill" style="width: 300px"><div style="max-width: 200px"><section>Pedido de aprovação</section><section>Como chegou aqui</section></div></aside>
 <aside class="good-panefill" style="width: 300px"><div><section>Pedido de aprovação</section><section>Como chegou aqui</section></div></aside>

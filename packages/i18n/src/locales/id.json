@@ -2902,7 +2902,6 @@
       "reportsTo": "Melapor ke {{name}}"
     },
     "sectors": {
-      "lead": "Setiap departemen punya penanggung jawab, pengganti, agen, serta kanal dan rutinitas mereka.",
       "ask": "Bicara dengan {{name}}",
       "askText": "Bantu aku menata tim ke dalam departemen.",
       "leadLabel": "Penanggung jawab",
@@ -3407,10 +3406,10 @@
     "powers": {
       "title": "Kemampuan di workspace",
       "help": "Hanya tangan kanan Anda yang melakukan ini.",
-      "team": "Menyiapkan dan mengubah seluruh tim lewat kartu yang diterapkan seseorang: agen, orang, dan pengaturan workspace",
-      "routines": "Menjalankan dan menghapus rutinitas agen mana pun yang boleh Anda kelola",
-      "asYou": "Dalam percakapan Anda sendiri, membaca Drive, wiki, dan tugas yang bisa Anda lihat",
-      "mentions": "Menjawab @mention di kanal mana pun tanpa menjadi anggota, dan pesan yang paling cocok untuknya"
+      "team": "Menyiapkan tim dan workspace lewat kartu yang diterapkan seseorang",
+      "routines": "Menjalankan dan menghapus rutinitas yang bisa kamu kelola",
+      "asYou": "Di percakapanmu, membaca Drive, wiki, dan tugas yang bisa kamu lihat",
+      "mentions": "Menjawab @mention di kanal mana pun, dan pesan yang paling cocok untuknya"
     },
     "card": {
       "settings": "{{name}} · Pengaturan",
@@ -4241,7 +4240,7 @@
     },
     "risky": {
       "title": "Hanya yang berisiko",
-      "text": "Bertanya sebelum menghapus, mengirim, atau membayar.",
+      "text": "Bertanya sebelum mengirim, membayar, atau menghapus permanen.",
       "when": "Hanya yang berisiko"
     },
     "never": {
@@ -4730,6 +4729,7 @@
     "undoneBy": "Diurungkan oleh {{name}}",
     "group": "Perubahan oleh {{name}}",
     "several": {
+      "more": "{{count}} lainnya",
       "issue": {
         "created": "Membuat tugas {{refs}}",
         "updated": "Mengubah {{fields}} di tugas {{refs}}",
@@ -4761,6 +4761,10 @@
       },
       "pr": {
         "merged": "Merge di <b>{{repo}}</b>: PR {{refs}}"
+      },
+      "workspace": {
+        "changed_drive_file_delete": "Menghapus file {{refs}}",
+        "changed_drive_file_restore": "Memulihkan file {{refs}}"
       }
     },
     "errors": {
@@ -4771,7 +4775,11 @@
       "not_allowed": "Hanya orang yang meminta, pemilik agen, atau admin yang bisa mengurungkan.",
       "not_found": "Perubahan ini sudah tidak ada.",
       "target_gone": "Yang diubah sudah tidak ada.",
-      "generic": "Tidak bisa mengurungkan. Coba lagi."
+      "generic": "Tidak bisa mengurungkan. Coba lagi.",
+      "artifact": {
+        "delete_forbidden": "Hanya orang yang boleh menghapus file ini yang bisa membatalkannya, seperti pembuatnya atau admin.",
+        "restore_forbidden": "Hanya orang yang boleh menghapus file ini yang bisa membatalkannya, seperti pembuatnya atau admin."
+      }
     }
   },
   "inlineProposal": {
@@ -5843,6 +5851,10 @@
       "post_message": "Posting di #{{channel}}",
       "request_permission": "Nyalakan: {{permission}}",
       "delete_branches_other": "Hapus {{count}} branch di {{repo}}",
+      "delete_files_other": "Pindahkan {{count}} file ke sampah Drive",
+      "delete_folder": "Pindahkan folder {{folder}} ke sampah Drive",
+      "delete_items_other": "Pindahkan {{count}} item ke sampah Drive",
+      "restore_files_other": "Pulihkan {{count}} file dari sampah Drive",
       "request_branch_push": "Push ke {{branch}} di {{repo}} (24 jam, tanpa force push)",
       "action": {
         "merge": "Lakukan merge",
@@ -6449,7 +6461,8 @@
     "budgetDefaultHelp": "Kosong: default ruang kerja.",
     "budgetDefaultHelpAmount": "Kosong: default ruang kerja ({{amount}}).",
     "budgetInvalid": "Gunakan nilai lebih dari nol.",
-    "notFound": "Agen ini tidak ada atau sudah diarsipkan."
+    "notFound": "Agen ini tidak ada atau sudah diarsipkan.",
+    "notFoundTeam": "Lihat tim"
   },
   "agentPage": {
     "work": {
@@ -6808,7 +6821,6 @@
       "with": "Bekerja dengan siapa",
       "computer": "Komputer"
     },
-    "changed": "Diubah",
     "undo": "Urungkan",
     "undoLabel": "Urungkan: {{what}}",
     "before": "Sebelumnya:",
@@ -6891,7 +6903,6 @@
     },
     "overview": {
       "approvals_other": "{{count}} permintaan persetujuan",
-      "approvalsYou": "Setujui atau tolak di Persetujuan atau di chat",
       "approvalsWait": "Menunggu pemilik atau admin",
       "seeApprovals": "Lihat permintaan",
       "does": "Yang dikerjakan {{name}}",
@@ -6922,8 +6933,7 @@
     "instructions": {
       "showDiff": "Lihat yang berubah",
       "hideDiff": "Sembunyikan yang berubah",
-      "diff": "Yang berubah di instruksi",
-      "add": "Tambah"
+      "diff": "Yang berubah di instruksi"
     },
     "access": {
       "search": "Cari konektor atau area",
@@ -7007,7 +7017,6 @@
     "performance": {
       "title": "Kinerja",
       "hint": "7 hari terakhirnya dibanding minggu biasanya, rata-rata 4 minggu sebelumnya. Jika satu angka jauh dari biasanya, penanggung jawab agen diberi tahu sekali.",
-      "week": "7 hari terakhir",
       "runs_other": "{{count}} proses selesai dalam 7 hari terakhir",
       "redo": "Diminta mengulang",
       "failed": "Proses yang gagal",
@@ -7847,17 +7856,14 @@
     "tips": {
       "do": {
         "title": "Apa yang dikerjakan",
-        "desc": "Tugas sehari-hari",
         "text": "Sehari-hari: "
       },
       "avoid": {
         "title": "Apa yang dihindari",
-        "desc": "Batasan yang jelas",
         "text": "Hindari: "
       },
       "help": {
         "title": "Kepada siapa minta bantuan",
-        "desc": "Saat buntu",
         "text": "Saat buntu, tanyakan {{name}} di kanal."
       }
     },
@@ -7977,7 +7983,7 @@
     "goTo": "Ke #{{channel}}",
     "openProfile": "Buka profil",
     "createAnother": "Buat agen lain",
-    "adminsOnly": "Hanya admin dan pemilik yang bisa membuat agen. Minta pada admin {{org}}.",
+    "adminsOnly": "Hanya admin dan pemilik yang bisa membuat agen.",
     "adminsOnlyKeeper": "Minta {{keeper}} untuk mengizinkanmu membuat agen.",
     "adminsOnlyPersonal": "Minta orang yang mengelola ruang ini untuk mengizinkanmu membuat agen.",
     "proposalClosed": "Usulan ini sudah diputuskan atau kedaluwarsa.",
@@ -8103,7 +8109,7 @@
     "shuffle": "Acak",
     "handle": "Di chat: @{{handle}}",
     "handleRole": "Di chat: @{{handle}} · {{role}}",
-    "handleTaken": "Di chat: @{{handle}} · sudah ada {{name}} di sini",
+    "handleTaken": "Di chat: @{{handle}}, karena sudah ada {{name}} di sini",
     "handleBlank": "@ untuk chat diambil dari nama",
     "similar": "Mirip {{name}}, yang sudah siap pakai.",
     "similarAction": "Mulai dengan {{name}}",
@@ -8649,7 +8655,7 @@
     },
     "drive_write": {
       "label": "Tulis file",
-      "description": "Buat laporan, spreadsheet, presentasi, kanvas, dan diff di Drive, serta buat gambar."
+      "description": "Buat, edit, atur, dan hapus file Drive, serta buat gambar."
     },
     "issues_write": {
       "label": "Tugas",
@@ -9597,7 +9603,7 @@
       "hint": "Setiap jalannya melakukan ini di aplikasi terhubung kamu tanpa bertanya, begitu juga perubahan biasa lainnya. Pengiriman, penghapusan, pembayaran, dan undangan lainnya meminta persetujuan seseorang dulu. Jika agen selalu bertanya, semuanya meminta persetujuan. Jika agen tidak pernah bertanya, tidak ada yang meminta.",
       "none": "Di aplikasi terhubung, rutinitas ini membuat perubahan biasa tanpa bertanya, seperti di chat. Menghapus, mengirim, membayar, mengundang, dan hal yang diatur admin untuk bertanya perlu persetujuan seseorang dulu. Agar bisa mengirim sendiri, beri tahu agen di chat tindakan apa saja yang boleh dilakukan. Jika agen selalu bertanya, semuanya meminta persetujuan.",
       "hintShort": "Setiap jalannya melakukan ini tanpa bertanya.",
-      "noneShort": "Rutinitas ini hanya meminta persetujuan seseorang sebelum menghapus, mengirim, atau membayar.",
+      "noneShort": "Rutinitas ini hanya meminta persetujuan seseorang sebelum mengirim, membayar, atau menghapus permanen.",
       "remove": "Tanya lagi sebelum: {{action}}"
     },
     "vaultKeys": {
@@ -10978,7 +10984,12 @@
     },
     "onDay": "Pada tanggal",
     "onThe": "Pada",
-    "nth": "ke-{{n}}",
+    "nth": {
+      "one": "ke-{{n}}",
+      "two": "ke-{{n}}",
+      "few": "ke-{{n}}",
+      "other": "ke-{{n}}"
+    },
     "last": "terakhir",
     "lastBusinessDay": "Pada hari kerja terakhir",
     "yearlyOn": "Setiap tahun pada {{date}}",
@@ -13689,7 +13700,7 @@
       },
       "drive": {
         "read": "Membaca file Drive.",
-        "write": "Membaca, membuat, dan mengedit file Drive."
+        "write": "Membaca, membuat, mengedit, mengatur, dan menghapus file Drive."
       },
       "issues": {
         "read": "Membaca tugas.",
@@ -15877,6 +15888,9 @@
       "create_artifact": "Buat file di Drive",
       "update_artifact": "Ubah file di Drive",
       "move_files": "Pindahkan file di Drive",
+      "organize_folder": "Atur folder di Drive",
+      "delete_files": "Hapus file di Drive",
+      "restore_files": "Pulihkan file di Drive",
       "read_artifact": "Baca file di Drive",
       "list_artifacts": "Daftar file Drive",
       "share_artifact": "Bagikan file",
@@ -19584,11 +19598,6 @@
       "at": "Di batas",
       "idle": "Tanpa pemakaian"
     },
-    "summary": {
-      "near": "{{n}} hampir batas",
-      "at": "{{n}} di batas",
-      "idle": "{{n}} tanpa pemakaian di periode ini"
-    },
     "export": "Ekspor CSV",
     "limitsHint": "Atur batas per orang di Batas",
     "empty": "Saat ada yang berbicara dengan agen, penggunaan bulan ini muncul di sini.",
@@ -19990,6 +19999,8 @@
       "waitingInput": "Menunggu jawaban",
       "waitingComputer": "Menunggu komputer",
       "waitingProvider": "AI tidak merespons · mencoba lagi sendiri",
+      "waitingPlan": "Menunggu paketnya diperbarui",
+      "waitingBudget": "Menunggu anggarannya diperbarui",
       "waitingAgents": "Menyerahkan sebagian dan sedang menunggu kabar",
       "queued": "Dalam antrean",
       "answered": "Sedang menulis, {{name}} sudah menjawab",
@@ -20005,6 +20016,8 @@
         "waitingInput": "Menunggu jawaban",
         "waitingComputer": "Menunggu komputernya",
         "waitingProvider": "AI tidak menjawab",
+        "waitingPlan": "Menunggu paket",
+        "waitingBudget": "Menunggu anggaran",
         "waitingYourApproval": "Menunggu persetujuanmu",
         "waitingYourAnswer": "Menunggu jawabanmu",
         "queued": "Dalam antrean",
@@ -20037,7 +20050,7 @@
       "chainStopped": "Berhenti bersama pekerjaan yang memintanya.",
       "neverStarted": "Tidak ada pekerjaan untuk ini yang sempat dimulai.",
       "waitedComputer": "Komputernya tidak bisa mengambilnya selama berjam-jam.",
-      "waitedPlan": "Paket atau anggaran AI-nya tetap di batas selama berjam-jam.",
+      "waitedPlan": "Paket atau anggaran AI-nya mencapai batas.",
       "waitedAi": "AI-nya tetap tidak tersedia selama berjam-jam.",
       "waitedWork": "Tertahan di belakang tugas panjang yang sedang dikerjakannya.",
       "again": "{{why}} Untuk mencoba lagi, bicaralah dengan {{name}}."
@@ -20049,6 +20062,8 @@
       "waitingInput": "{{name}} sedang menunggu jawaban",
       "waitingComputer": "{{name}} sedang menunggu komputernya",
       "waitingProvider": "{{name}}: AI tidak menjawab · mencoba lagi sendiri",
+      "waitingPlan": "{{name}} sedang menunggu paketnya diperbarui",
+      "waitingBudget": "{{name}} sedang menunggu anggarannya diperbarui",
       "waitingAgents": "{{name}} menyerahkan sebagian dan sedang menunggu kabar",
       "queued": "{{name}} dalam antrean"
     },
@@ -20060,6 +20075,8 @@
       "waitingInput": "menunggu jawaban",
       "waitingComputer": "menunggu komputernya",
       "waitingProvider": "AI tidak menjawab",
+      "waitingPlan": "menunggu paket",
+      "waitingBudget": "menunggu anggaran",
       "waitingYourApproval": "menunggu persetujuanmu",
       "waitingYourAnswer": "menunggu jawabanmu",
       "queued": "dalam antrean",
@@ -20771,11 +20788,23 @@
     },
     "update_artifact": {
       "label": "Perbarui file",
-      "description": "Menyimpan versi baru sebuah file."
+      "description": "Menyimpan versi baru sebuah file, atau mengganti namanya."
     },
     "move_files": {
       "label": "Pindahkan file",
       "description": "Menaruh file Drive ke dalam folder, tanpa mempostingnya."
+    },
+    "organize_folder": {
+      "label": "Atur folder",
+      "description": "Membuat, mengganti nama, dan memindahkan folder Drive."
+    },
+    "delete_files": {
+      "label": "Hapus file",
+      "description": "Memindahkan file dan folder Drive ke sampah."
+    },
+    "restore_files": {
+      "label": "Pulihkan file",
+      "description": "Mengembalikan file Drive dari sampah."
     },
     "read_spreadsheet": {
       "label": "Baca spreadsheet",

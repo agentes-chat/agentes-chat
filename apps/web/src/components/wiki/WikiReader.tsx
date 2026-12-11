@@ -17,7 +17,6 @@ import {
   diffLines,
   EmptyState,
   Icon,
-  Kbd,
   Locked,
   MoreMenu,
   modKey,
@@ -961,9 +960,14 @@ export function WikiReader({
         >
           {t("common.cancel")}
         </Button>
-        <Button variant="primary" loading={action.isPending} disabled={action.isPending} onClick={() => void save()}>
+        <Button
+          variant="primary"
+          kbd={[modKey(), "S"]}
+          loading={action.isPending}
+          disabled={action.isPending}
+          onClick={() => void save()}
+        >
           {t("common.save")}
-          <Kbd>{`${modKey()} S`}</Kbd>
         </Button>
       </>
     );
@@ -971,9 +975,8 @@ export function WikiReader({
     actions = (
       <>
         {writes && (
-          <Button icon="edit" onClick={startEdit}>
+          <Button icon="edit" kbd={["E"]} onClick={startEdit}>
             {t("wiki.edit")}
-            <Kbd>E</Kbd>
           </Button>
         )}
         <MoreMenu label={t("wiki.more")}>

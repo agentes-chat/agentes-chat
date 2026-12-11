@@ -1399,14 +1399,15 @@ html:not([data-pointer]) .member-row--add:focus-visible {
   margin: 0;
   font-weight: 500;
 }
-/* Ends the chips' line, or starts its own under them (`.ac-tailrow`). */
+/* How often it was used, at the foot's end: beside where it came from when both fit, else under it at the end. */
 .memory-item__used {
+  margin-left: auto;
   font-size: 13px;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
 .memory-item__source {
-  flex: 1 1 260px;
+  flex: 1 1 auto;
   min-width: 0;
 }
 .struck {
@@ -4171,9 +4172,10 @@ html:not([data-pointer]) .link-preview:focus-visible {
   font-size: 13px;
   line-height: 18px;
 }
+/* A rule, not a warning: in the page's quiet ink. */
 .level-row__asks {
   gap: var(--space-1);
-  color: var(--attention);
+  color: var(--muted);
 }
 .level-row__switch {
   display: inline-flex;
@@ -4726,6 +4728,10 @@ html:not([data-pointer]) .settings__link:focus-visible {
   height: 24px;
   border-radius: var(--radius-agent);
   box-shadow: inset 0 0 0 1px var(--line2);
+}
+/* Controls of its own: the kit's room for them, so the chosen swatch's ring stays inside the popover's edge. */
+.settings-accent__pop {
+  --menu-pad: var(--space-2);
 }
 .settings-accent {
   display: flex;
@@ -6736,7 +6742,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
   font-variant-ligatures: none;
   font-size: 13px;
   line-height: 1.7;
-  resize: vertical;
+  resize: none;
   transition:
     box-shadow 0.18s var(--out),
     background-color 0.15s;
@@ -9231,9 +9237,8 @@ html:not([data-pointer]) .onb__step:focus-visible {
   margin: 0 0 16px;
   padding: 10px 10px 10px 16px;
   border-radius: 18px;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  backdrop-filter: blur(18px) saturate(1.5);
+  /* Opaque: the cards scrolling under it showed through as ghost words. */
+  background: var(--raised);
   box-shadow: var(--e2), var(--top);
   box-sizing: border-box;
 }
@@ -9377,8 +9382,7 @@ html:not([data-pointer]) .onb__step:focus-visible {
   gap: var(--space-3);
 }
 /* Pressable cards: the role presets, the look options. */
-.newag__role,
-.newag__tip {
+.newag__role {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -9396,8 +9400,7 @@ html:not([data-pointer]) .onb__step:focus-visible {
     transform 0.2s var(--spring),
     box-shadow 0.2s;
 }
-.newag__role:hover,
-.newag__tip:hover {
+.newag__role:hover {
   box-shadow: var(--e2), var(--top);
 }
 .newag__role[aria-pressed="true"] {
@@ -9406,7 +9409,6 @@ html:not([data-pointer]) .onb__step:focus-visible {
   transform: var(--chosen-lift);
 }
 html:not([data-pointer]) .newag__role:focus-visible,
-html:not([data-pointer]) .newag__tip:focus-visible,
 html:not([data-pointer]) .newag__opt:focus-visible,
 html:not([data-pointer]) .newag__swatch:focus-visible,
 html:not([data-pointer]) .newag__tog:focus-visible,
@@ -9520,19 +9522,6 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   gap: 14px;
 }
 /* The agent's name: the large step of the ruler (48, r14), the screen's main field. */
-.newag__big.ac-input {
-  padding: 0 var(--control-px-lg);
-}
-.newag__big.ac-input,
-.newag__big.ac-input-affix {
-  height: var(--control-h-lg);
-  border-radius: var(--control-r-lg);
-  font-size: 18px;
-  font-weight: 500;
-}
-.newag__big.ac-input-affix input {
-  font-size: 18px;
-}
 .newag__look {
   gap: 16px;
 }
@@ -9647,27 +9636,12 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   font-size: 12.5px;
   color: var(--faint);
 }
+/* What to add to the instructions: quiet buttons under the text (an `.ac-acts`, whose ghosts reach out by their plate
+   so the first icon sits on the text's edge), wrapping onto a second line when narrow. */
 .newag__tips {
-  display: grid;
-  /* Three across when there's room; one per row in a narrow card (titles stay on one line). */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
   margin-top: var(--space-3);
-}
-.newag__tip {
-  gap: 4px;
-  padding: 12px 14px;
-  border-radius: 16px;
-}
-.newag__tip b {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13.5px;
-}
-.newag__tip span {
-  color: var(--muted);
-  font-size: 12.5px;
 }
 /* Tools */
 .newag__list-head {
@@ -9771,12 +9745,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   box-shadow: var(--e2), var(--field-ring);
 }
 .newag__money-field .ac-input-affix__prefix {
-  padding: 0 4px 0 14px;
-  color: var(--muted);
-}
-.newag__money-field .ac-input-affix input {
-  padding-right: 14px;
-  color: var(--ink);
+  padding-inline-end: var(--space-1);
 }
 .newag__money-field .ac-input-affix input::placeholder {
   color: var(--muted);
@@ -9825,20 +9794,22 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
   }
+  /* Its whole height, always: with the rail's `overflow: hidden` (for the horizon, hidden here) the grid could squeeze
+     its row to nothing under a long step, so the steps showed cut in half at the top. Opaque, as every bar that
+     sticks: the step scrolling under it never shows through. */
   .newag .onb__rail {
     position: sticky;
     top: 0;
     z-index: var(--z-sticky);
     height: auto;
+    overflow: visible;
     flex-direction: row;
     align-items: center;
     gap: 8px;
     padding: 10px 14px;
     border-right: 0;
     border-bottom: 1px solid var(--line);
-    background: color-mix(in srgb, var(--sunken) 92%, transparent);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
+    background: var(--sunken);
   }
   .newag .onb__rail nav {
     flex: 1;
@@ -9898,24 +9869,6 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   .newag__grid2 {
     grid-template-columns: minmax(0, 1fr);
   }
-  .newag__tips {
-    display: flex;
-    margin: var(--space-3) -16px 0;
-    padding: 2px 16px 4px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-  }
-  .newag__tips::-webkit-scrollbar {
-    display: none;
-  }
-  .newag__tip {
-    flex: none;
-    padding: 10px 14px;
-  }
-  .newag__tip span {
-    display: none;
-  }
   .newag__foot {
     bottom: 10px;
     margin-bottom: 10px;
@@ -9941,7 +9894,6 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .newag__content > *,
   .newag__role,
-  .newag__tip,
   .newag__opt,
   .newag__swatch,
   .newag__tog,
@@ -10009,10 +9961,11 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   width: 100%;
   height: 100%;
 }
-/* The face over the cover's bottom edge, who it is beside it: the page's text starts a face-height sooner. */
+/* The face over the cover's bottom edge, who it is beside it: the page's text starts a face-height sooner. The words
+   start 12 under the cover, never on its edge, however many lines they take. */
 .agp-idrow {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 14px;
   padding: 0 var(--agp-gutter);
 }
@@ -10045,7 +9998,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   align-items: center;
   gap: 2px var(--space-2);
   min-width: 0;
-  padding-bottom: 2px;
+  padding-top: var(--space-3);
 }
 .agp-name {
   flex-basis: 100%;
@@ -10057,10 +10010,24 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
+/* Two lines at most, then "Ver mais" (HandleLine), which shows it whole. */
 .agp-handle {
+  display: -webkit-box;
+  overflow: hidden;
   color: var(--muted);
   font-size: 14px;
   font-weight: 500;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.agp-handle[data-whole] {
+  -webkit-line-clamp: unset;
+  line-clamp: none;
+}
+.agp-handle__more {
+  font-size: var(--text-sm);
 }
 /* The right hand's name story, its own line under the handle. */
 .agp-story {
@@ -10289,13 +10256,6 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   background: var(--surface-sunken);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink2);
-}
-.agp-brainseg {
-  display: flex;
-  width: 100%;
-}
-.agp-brainseg .ac-seg__item {
-  flex: 1;
 }
 .agp-brainsel .newag__sel-value {
   gap: 10px;
@@ -10534,9 +10494,8 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   z-index: var(--z-sticky);
   margin: 18px 0 0;
   padding: 0 var(--agp-gutter);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  /* Opaque: a see-through bar showed the cards scrolling under it as ghost words. */
+  background: var(--bg);
 }
 .agp-tabs .ac-tab {
   display: inline-flex;
@@ -10620,7 +10579,10 @@ html:not([data-pointer]) .agp-cell:focus-visible {
  * put the label over the value there). The last row takes what the Ficha needs past the left column, so the
  * left cards never spread apart. Narrow (the panel, below 1100px): one column in the markup's order.
  */
+/* The overview's width (not its left column's) decides when a tile's button leaves the tile's line (`__end--wrap`):
+   compact at the line's end on a desktop, the tile's width under its words on a phone. */
 .agp-overview {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
   grid-template-rows: auto auto 1fr;
@@ -10811,11 +10773,6 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 .agp-li__link:hover {
   text-decoration: underline;
 }
-.agp-changed {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
 .agp-tag {
   display: inline-flex;
   align-items: center;
@@ -10966,17 +10923,13 @@ html:not([data-pointer]) .agp-asks__see:focus-visible {
 .agp-ib[data-tone="bad"] {
   color: var(--danger);
 }
-/* What ends a tile's line drops under its words by the column's width. */
 .agp-attns {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  container-type: inline-size;
 }
-/* A MediaRow: the tile, the title and its button on one line, what it is about under them. Its own width decides when
-   the button goes under the title (`__end--wrap`), wherever the row sits (the overview's list, the instructions tab). */
+/* A MediaRow: the tile, the title and its button on one line, what it is about under them. */
 .agp-attn {
-  container-type: inline-size;
   padding: 12px 14px;
   border-radius: 16px;
   background: var(--raised);
@@ -11019,6 +10972,12 @@ html:not([data-pointer]) .agp-asks__see:focus-visible {
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* A measure (Desempenho): its name and usual on the left, its value on the row's right edge, one column of values. */
+.agp-li--stat {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
 }
 /* A value far off its usual (Desempenho). */
 .agp-li__tail[data-tone="warn"] {
@@ -11134,11 +11093,6 @@ html:not([data-pointer]) .agp-asks__see:focus-visible {
 .agp-repos__label {
   color: var(--muted);
   font-weight: 600;
-}
-.agp-repos__start {
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 .agp-chipbtn {
   border: 0;
@@ -11261,19 +11215,6 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   flex-direction: column;
   gap: 6px;
 }
-.agp-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 26px 12px;
-  color: var(--muted);
-  text-align: center;
-}
-.agp-empty b {
-  color: var(--ink);
-  font-weight: 600;
-}
 .level-row[data-changed] {
   margin: 0 -10px;
   padding-right: 10px;
@@ -11318,11 +11259,16 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   color: var(--ink);
 }
 .agp-month__axis {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(var(--days, 31), minmax(0, 1fr));
   font-size: 12px;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
+}
+.agp-month__axis > span {
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
 }
 .agp-month__legend {
   display: grid;
@@ -11340,6 +11286,13 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
 }
 .agp-month__legend dt .ac-icon {
   color: var(--faint);
+}
+/* A run's 8px mark in the icons' 14px slot, so every label starts on one edge. */
+.agp-month__mark {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 14px;
 }
 .agp-month__legend dd {
   margin: 0;
@@ -11518,9 +11471,6 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   color: var(--ink);
   font-weight: 600;
 }
-.agp-subnav__item[data-danger] {
-  color: var(--danger);
-}
 html:not([data-pointer]) .agp-subnav__item:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
@@ -11599,10 +11549,7 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
 .agp-secrets h3 {
   margin: 0;
 }
-/* The danger zone is a section like the others (no box on the agent's page): its icon says it. */
-.agp-danger.ac-card .ac-card__key {
-  color: var(--danger);
-}
+/* The danger zone is a section like the others, in the page's ink: only Delete wears red. */
 .agp-dz {
   display: flex;
   flex-wrap: wrap;
@@ -11648,9 +11595,8 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
   margin: 24px auto 0;
   padding: 10px 10px 10px 16px;
   border-radius: 18px;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  backdrop-filter: blur(18px) saturate(1.5);
+  /* Opaque, as the tab bar: what scrolls under it never shows through as ghost words. */
+  background: var(--raised);
   box-shadow: var(--e3), var(--top);
   box-sizing: border-box;
 }
@@ -11870,6 +11816,15 @@ html:not([data-pointer]) .agp-changes__jump:focus-visible {
 }
 .agp-id__fields > .newag__err {
   margin-top: 0;
+}
+/* Its group and who it reports to, under the face and its two lines, the card's width theirs. */
+.agp-id__more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.agp-id__more:empty {
+  display: none;
 }
 .agp-id__was {
   display: flex;
@@ -12179,11 +12134,6 @@ html:not([data-pointer]) button.agp-roletag:focus-visible .agp-roletag__pen {
   list-style: none;
   font-size: 12.5px;
   color: var(--ink-muted);
-}
-.agp-spent__stats li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 .agp-spent__stats .ac-icon {
   color: var(--faint);
@@ -13105,8 +13055,8 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
 /* "Personalizar a barra lateral": a line per tool, the choices of every line starting in one column. */
 .sidebar-setup {
   display: grid;
-  /* Icon, name, choices, the two arrows (one group, 8 apart). A long name wraps before the row does. */
-  grid-template-columns: auto minmax(0, max-content) 1fr auto;
+  /* Icon, name, choices, the two arrows (one group, 8 apart). A long name wraps before a line's choices are cut. */
+  grid-template-columns: auto minmax(0, max-content) minmax(max-content, 1fr) auto;
   column-gap: 12px;
   margin: 0;
   padding: 0;
@@ -13349,6 +13299,9 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 }
 
 /* Arquivos on the agent's page: the Drive's preview, title, one line, Abrir. */
+.agp-files {
+  container-type: inline-size;
+}
 .agp-file {
   display: flex;
   align-items: center;
@@ -13366,11 +13319,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
   gap: 2px;
   min-width: 0;
 }
-.agp-file__text > .small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* A file's title and its line wrap: cut with "…" they lost what the file is and when it changed. */
 .agp-file__title {
   padding: 0;
   border: 0;
@@ -13380,19 +13329,17 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
   font-weight: 600;
   text-align: left;
   cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+.agp-file__text > .small {
+  overflow-wrap: anywhere;
 }
 .agp-file__title:hover {
   text-decoration: underline;
 }
 /* Narrow (a phone, a side panel), as the kit's MediaRow there: the preview never owns a column while the words beside
    it are squeezed. The title beside it, then what the file is and who sees it at the row's full width, the line breaking
-   between whole facts, then Abrir under them, its words on their edge. */
-.agp-files {
-  container-type: inline-size;
-}
+   between whole facts without leaving its last one alone, then Abrir under them, its words on their edge. */
 @container (max-width: 479px) {
   .agp-file {
     display: grid;
@@ -13404,7 +13351,6 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
   }
   .agp-file__title {
     white-space: normal;
-    overflow-wrap: anywhere;
   }
   .agp-file__text > .small,
   .agp-file__open {
@@ -13412,15 +13358,11 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
   }
   .agp-file__text > .small {
     white-space: normal;
-    overflow-wrap: anywhere;
+    text-wrap: pretty;
   }
   .agp-file__open {
     justify-self: start;
   }
-}
-.agp-files__note {
-  gap: 6px;
-  margin: 12px 0 0;
 }
 /* "Carregar mais": the agent's next page of files, centred under them. */
 .agp-files__more {

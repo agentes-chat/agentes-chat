@@ -103,7 +103,6 @@
   font-variant-ligatures: none;
   font-size: 12px;
   line-height: 1.5;
-  resize: vertical;
 }
 .imp-other__copy {
   display: flex;

@@ -3019,7 +3019,6 @@
       "reportsTo": "Berichtet an {{name}}"
     },
     "sectors": {
-      "lead": "Jede Abteilung hat eine Leitung, eine Vertretung, ihre Agenten und deren Kanäle und Routinen.",
       "ask": "Mit {{name}} sprechen",
       "askText": "Hilf mir, das Team in Abteilungen zu ordnen.",
       "leadLabel": "Leitung",
@@ -3554,10 +3553,10 @@
     "powers": {
       "title": "Workspace-Befugnisse",
       "help": "Das kann nur deine rechte Hand.",
-      "team": "Richtet das ganze Team über Karten ein, die eine Person anwendet, und ändert es: Agenten, Personen und Workspace-Einstellungen",
-      "routines": "Startet und löscht Routinen jedes Agenten, die du verwalten darfst",
-      "asYou": "Liest in deiner eigenen Unterhaltung das Drive, das Wiki und die Aufgaben, die du sehen kannst",
-      "mentions": "Antwortet auf eine @Erwähnung in jedem Kanal, ohne Mitglied zu sein, und auf Nachrichten, für die es am besten passt"
+      "team": "Richtet Team und Workspace über Karten ein, die eine Person anwendet",
+      "routines": "Führt die Routinen aus, die du verwalten darfst, und löscht sie",
+      "asYou": "Liest in deiner Unterhaltung das Drive, das Wiki und die Aufgaben, die du siehst",
+      "mentions": "Antwortet auf @Erwähnungen in jedem Kanal und auf Nachrichten, für die es am besten passt"
     },
     "card": {
       "settings": "{{name}} · Einstellungen",
@@ -4416,7 +4415,7 @@
     },
     "risky": {
       "title": "Nur Riskantes",
-      "text": "Fragt vor dem Löschen, Senden oder Bezahlen.",
+      "text": "Fragt vor dem Senden, Bezahlen oder endgültigen Löschen.",
       "when": "Nur Riskantes"
     },
     "never": {
@@ -4914,6 +4913,7 @@
     "undoneBy": "Rückgängig gemacht von {{name}}",
     "group": "Änderungen von {{name}}",
     "several": {
+      "more": "{{count}} weitere",
       "issue": {
         "created": "Aufgaben erstellt: {{refs}}",
         "updated": "Bei den Aufgaben {{fields}} geändert: {{refs}}",
@@ -4945,6 +4945,10 @@
       },
       "pr": {
         "merged": "In <b>{{repo}}</b> gemergt: PRs {{refs}}"
+      },
+      "workspace": {
+        "changed_drive_file_delete": "Dateien gelöscht: {{refs}}",
+        "changed_drive_file_restore": "Dateien wiederhergestellt: {{refs}}"
       }
     },
     "errors": {
@@ -4955,7 +4959,11 @@
       "not_allowed": "Nur die Person, die gefragt hat, der Inhaber des Agenten oder ein Admin kann es rückgängig machen.",
       "not_found": "Diese Änderung gibt es nicht mehr.",
       "target_gone": "Was geändert wurde, gibt es nicht mehr.",
-      "generic": "Rückgängigmachen hat nicht geklappt. Versuch es noch einmal."
+      "generic": "Rückgängigmachen hat nicht geklappt. Versuch es noch einmal.",
+      "artifact": {
+        "delete_forbidden": "Nur wer diese Datei löschen darf, kann das rückgängig machen, etwa wer sie erstellt hat oder ein Admin.",
+        "restore_forbidden": "Nur wer diese Datei löschen darf, kann das rückgängig machen, etwa wer sie erstellt hat oder ein Admin."
+      }
     }
   },
   "inlineProposal": {
@@ -6066,6 +6074,13 @@
       "request_permission": "Einschalten: {{permission}}",
       "delete_branches_one": "{{count}} Branch in {{repo}} löschen",
       "delete_branches_other": "{{count}} Branches in {{repo}} löschen",
+      "delete_files_one": "{{count}} Datei in den Drive-Papierkorb verschieben",
+      "delete_files_other": "{{count}} Dateien in den Drive-Papierkorb verschieben",
+      "delete_folder": "Ordner {{folder}} in den Drive-Papierkorb verschieben",
+      "delete_items_one": "{{count}} Element in den Drive-Papierkorb verschieben",
+      "delete_items_other": "{{count}} Elemente in den Drive-Papierkorb verschieben",
+      "restore_files_one": "{{count}} Datei aus dem Drive-Papierkorb wiederherstellen",
+      "restore_files_other": "{{count}} Dateien aus dem Drive-Papierkorb wiederherstellen",
       "request_branch_push": "Push auf {{branch}} in {{repo}} (24 Std., kein Force-Push)",
       "action": {
         "merge": "Mergen",
@@ -6705,7 +6720,8 @@
     "budgetDefaultHelp": "Leer: der Standard des Workspace.",
     "budgetDefaultHelpAmount": "Leer: der Standard des Workspace ({{amount}}).",
     "budgetInvalid": "Gib einen Wert über null ein.",
-    "notFound": "Diesen Agenten gibt es nicht oder er wurde archiviert."
+    "notFound": "Diesen Agenten gibt es nicht oder er wurde archiviert.",
+    "notFoundTeam": "Team ansehen"
   },
   "agentPage": {
     "work": {
@@ -7073,7 +7089,6 @@
       "with": "Mit wem",
       "computer": "Computer"
     },
-    "changed": "Geändert",
     "undo": "Rückgängig",
     "undoLabel": "Rückgängig: {{what}}",
     "before": "Vorher:",
@@ -7163,7 +7178,6 @@
     "overview": {
       "approvals_one": "{{count}} Freigabeanfrage",
       "approvals_other": "{{count}} Freigabeanfragen",
-      "approvalsYou": "Gib unter Freigaben oder im Chat frei oder lehne ab",
       "approvalsWait": "Wartet auf den Inhaber oder einen Admin",
       "seeApprovals": "Anfragen ansehen",
       "does": "Was {{name}} macht",
@@ -7194,8 +7208,7 @@
     "instructions": {
       "showDiff": "Änderungen ansehen",
       "hideDiff": "Änderungen ausblenden",
-      "diff": "Was sich an den Anweisungen geändert hat",
-      "add": "Hinzufügen"
+      "diff": "Was sich an den Anweisungen geändert hat"
     },
     "access": {
       "search": "Konnektor oder Bereich suchen",
@@ -7280,7 +7293,6 @@
     "performance": {
       "title": "Leistung",
       "hint": "Die letzten 7 Tage im Vergleich zur normalen Woche, dem Schnitt der 4 Wochen davor. Weicht eine Zahl stark ab, erfährt es die verantwortliche Person einmal.",
-      "week": "Letzte 7 Tage",
       "runs_one": "{{count}} Ausführung in den letzten 7 Tagen erledigt",
       "runs_other": "{{count}} Ausführungen in den letzten 7 Tagen erledigt",
       "redo": "Bitten um Neumachen",
@@ -8137,17 +8149,14 @@
     "tips": {
       "do": {
         "title": "Was zu tun ist",
-        "desc": "Alltägliche Aufgaben",
         "text": "Im Alltag: "
       },
       "avoid": {
         "title": "Was zu vermeiden ist",
-        "desc": "Klare Grenzen",
         "text": "Vermeiden: "
       },
       "help": {
         "title": "Wen man um Hilfe bittet",
-        "desc": "Wenn es hakt",
         "text": "Wenn es hakt, frag {{name}} im Kanal."
       }
     },
@@ -8270,7 +8279,7 @@
     "goTo": "Zu #{{channel}}",
     "openProfile": "Profil öffnen",
     "createAnother": "Weiteren Agenten erstellen",
-    "adminsOnly": "Nur Admins und Inhaber erstellen Agenten. Frag einen Admin von {{org}}.",
+    "adminsOnly": "Nur Admins und Inhaber erstellen Agenten.",
     "adminsOnlyKeeper": "Bitte {{keeper}}, dich Agenten erstellen zu lassen.",
     "adminsOnlyPersonal": "Bitte jemanden, der hier alles verwaltet, dich Agenten erstellen zu lassen.",
     "proposalClosed": "Über diesen Vorschlag wurde schon entschieden, oder er ist abgelaufen.",
@@ -8396,7 +8405,7 @@
     "shuffle": "Würfeln",
     "handle": "Im Chat: @{{handle}}",
     "handleRole": "Im Chat: @{{handle}} · {{role}}",
-    "handleTaken": "Im Chat: @{{handle}} · {{name}} gibt es hier schon",
+    "handleTaken": "Im Chat: @{{handle}}, denn {{name}} gibt es hier schon",
     "handleBlank": "Das @ für den Chat kommt vom Namen",
     "similar": "Ähnlich wie {{name}}, der fertig mitkommt.",
     "similarAction": "Mit {{name}} anfangen",
@@ -8968,7 +8977,7 @@
     },
     "drive_write": {
       "label": "Dateien schreiben",
-      "description": "Berichte, Tabellen, Präsentationen, Whiteboards und Diffs im Drive erstellen und Bilder generieren."
+      "description": "Drive-Dateien erstellen, bearbeiten, organisieren und löschen und Bilder generieren."
     },
     "issues_write": {
       "label": "Aufgaben",
@@ -9926,7 +9935,7 @@
       "hint": "Jeder Lauf erledigt das in deinen verbundenen Apps, ohne zu fragen, und andere normale Änderungen auch. Andere Sendungen, Löschungen, Zahlungen und Einladungen fragen zuerst eine Person. Fragt der Agent immer, fragt alles. Fragt er nie, fragt nichts.",
       "none": "In verbundenen Apps macht sie normale Änderungen, ohne zu fragen, wie in einem Chat. Löschen, Senden, Bezahlen, Einladen und was ein Admin auf Fragen gestellt hat, braucht zuerst die Freigabe einer Person. Damit sie selbst sendet, sag dem Agenten im Chat, welche Aktionen sie ausführen darf. Fragt der Agent immer, fragt alles.",
       "hintShort": "Jeder Lauf erledigt das, ohne zu fragen.",
-      "noneShort": "Sie fragt eine Person nur vor dem Löschen, Senden oder Bezahlen.",
+      "noneShort": "Sie fragt eine Person nur vor dem Senden, Bezahlen oder endgültigen Löschen.",
       "remove": "Wieder vorher fragen: {{action}}"
     },
     "vaultKeys": {
@@ -11390,7 +11399,12 @@
     },
     "onDay": "Am Tag",
     "onThe": "Am",
-    "nth": "{{n}}.",
+    "nth": {
+      "one": "{{n}}.",
+      "two": "{{n}}.",
+      "few": "{{n}}.",
+      "other": "{{n}}."
+    },
     "last": "letzten",
     "lastBusinessDay": "Am letzten Werktag",
     "yearlyOn": "Jedes Jahr am {{date}}",
@@ -14211,7 +14225,7 @@
       },
       "drive": {
         "read": "Liest Dateien in Drive.",
-        "write": "Liest, erstellt und bearbeitet Dateien in Drive."
+        "write": "Liest, erstellt, bearbeitet, organisiert und löscht Dateien in Drive."
       },
       "issues": {
         "read": "Liest Aufgaben.",
@@ -16433,6 +16447,9 @@
       "create_artifact": "Datei in Drive erstellen",
       "update_artifact": "Datei in Drive ändern",
       "move_files": "Dateien in Drive verschieben",
+      "organize_folder": "Ordner in Drive organisieren",
+      "delete_files": "Dateien in Drive löschen",
+      "restore_files": "Dateien in Drive wiederherstellen",
       "read_artifact": "Datei in Drive lesen",
       "list_artifacts": "Dateien in Drive auflisten",
       "share_artifact": "Datei teilen",
@@ -20218,11 +20235,6 @@
       "at": "Am Limit",
       "idle": "Keine Nutzung"
     },
-    "summary": {
-      "near": "{{n}} nah am Limit",
-      "at": "{{n}} am Limit",
-      "idle": "{{n}} ohne Nutzung im Zeitraum"
-    },
     "export": "CSV exportieren",
     "limitsHint": "Lege unter Limits ein Limit pro Person fest",
     "empty": "Sobald jemand mit einem Agenten spricht, erscheint hier die Nutzung dieses Monats.",
@@ -20634,6 +20646,8 @@
       "waitingInput": "Wartet auf eine Antwort",
       "waitingComputer": "Wartet auf den Computer",
       "waitingProvider": "Die KI antwortet nicht · versucht es von selbst erneut",
+      "waitingPlan": "Wartet, bis sich das Abo erneuert",
+      "waitingBudget": "Wartet, bis sich das Budget erneuert",
       "waitingAgents": "Hat einen Teil weitergegeben und wartet auf Rückmeldung",
       "queued": "In der Warteschlange",
       "answered": "Schreibt, {{name}} hat geantwortet",
@@ -20649,6 +20663,8 @@
         "waitingInput": "Wartet auf eine Antwort",
         "waitingComputer": "Wartet auf den Computer",
         "waitingProvider": "KI antwortet nicht",
+        "waitingPlan": "Wartet auf das Abo",
+        "waitingBudget": "Wartet auf das Budget",
         "waitingYourApproval": "Wartet auf deine Freigabe",
         "waitingYourAnswer": "Wartet auf deine Antwort",
         "queued": "In der Warteschlange",
@@ -20681,7 +20697,7 @@
       "chainStopped": "Es wurde zusammen mit der Arbeit gestoppt, die danach gefragt hat.",
       "neverStarted": "Keine Arbeit daran hat je begonnen.",
       "waitedComputer": "Sein Computer konnte es stundenlang nicht übernehmen.",
-      "waitedPlan": "Sein KI-Plan oder Budget blieb stundenlang am Limit.",
+      "waitedPlan": "Das KI-Abo oder Budget hat sein Limit erreicht.",
       "waitedAi": "Seine KI blieb stundenlang nicht verfügbar.",
       "waitedWork": "Es blieb hinter einer langen Aufgabe stecken, an der es schon arbeitete.",
       "again": "{{why}} Um es noch einmal zu versuchen, sprich mit {{name}}."
@@ -20693,6 +20709,8 @@
       "waitingInput": "{{name}} wartet auf eine Antwort",
       "waitingComputer": "{{name}} wartet auf den Computer",
       "waitingProvider": "{{name}}: Die KI antwortet nicht · versucht es von selbst erneut",
+      "waitingPlan": "{{name}} wartet, bis sich das Abo erneuert",
+      "waitingBudget": "{{name}} wartet, bis sich das Budget erneuert",
       "waitingAgents": "{{name}} hat einen Teil weitergegeben und wartet auf Rückmeldung",
       "queued": "{{name}} ist in der Warteschlange"
     },
@@ -20704,6 +20722,8 @@
       "waitingInput": "wartet auf eine Antwort",
       "waitingComputer": "wartet auf den Computer",
       "waitingProvider": "KI antwortet nicht",
+      "waitingPlan": "wartet auf das Abo",
+      "waitingBudget": "wartet auf das Budget",
       "waitingYourApproval": "wartet auf deine Freigabe",
       "waitingYourAnswer": "wartet auf deine Antwort",
       "queued": "in der Warteschlange",
@@ -21424,11 +21444,23 @@
     },
     "update_artifact": {
       "label": "Datei aktualisieren",
-      "description": "Speichert eine neue Version einer Datei."
+      "description": "Speichert eine neue Version einer Datei oder benennt sie um."
     },
     "move_files": {
       "label": "Dateien verschieben",
       "description": "Legt Drive-Dateien in einen Ordner, ohne sie zu posten."
+    },
+    "organize_folder": {
+      "label": "Ordner organisieren",
+      "description": "Legt Drive-Ordner an, benennt sie um und verschiebt sie."
+    },
+    "delete_files": {
+      "label": "Dateien löschen",
+      "description": "Verschiebt Drive-Dateien und -Ordner in den Papierkorb."
+    },
+    "restore_files": {
+      "label": "Dateien wiederherstellen",
+      "description": "Holt Drive-Dateien aus dem Papierkorb zurück."
     },
     "read_spreadsheet": {
       "label": "Tabelle lesen",

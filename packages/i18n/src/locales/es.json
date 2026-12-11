@@ -3122,7 +3122,6 @@
       "reportsTo": "Responde a {{name}}"
     },
     "sectors": {
-      "lead": "Cada departamento tiene un responsable, un suplente, sus agentes y los canales y rutinas de ellos.",
       "ask": "Hablar con {{name}}",
       "askText": "Ayúdame a organizar el equipo en departamentos.",
       "leadLabel": "Responsable",
@@ -3684,10 +3683,10 @@
     "powers": {
       "title": "Poderes del workspace",
       "help": "Solo tu mano derecha hace esto.",
-      "team": "Monta y cambia todo el equipo con tarjetas que una persona aplica: agentes, personas y ajustes del workspace",
-      "routines": "Ejecuta y elimina rutinas de cualquier agente que puedas gestionar",
-      "asYou": "En tu propia conversación, lee el Drive, la wiki y las tareas que puedes ver",
-      "mentions": "Responde a una @mención en cualquier canal sin ser miembro, y a los mensajes para los que es la mejor opción"
+      "team": "Monta el equipo y el workspace con tarjetas que una persona aplica",
+      "routines": "Ejecuta y borra las rutinas que puedes gestionar",
+      "asYou": "En tu conversación, lee el Drive, la wiki y las tareas que ves",
+      "mentions": "Responde a @menciones en cualquier canal, y a los mensajes para los que es la mejor opción"
     },
     "card": {
       "settings": "{{name}} · Configuración",
@@ -4564,7 +4563,7 @@
     },
     "risky": {
       "title": "Solo lo arriesgado",
-      "text": "Pregunta antes de borrar, enviar o pagar.",
+      "text": "Pregunta antes de enviar, pagar o borrar para siempre.",
       "when": "Solo lo arriesgado"
     },
     "never": {
@@ -5070,6 +5069,7 @@
     "undoneBy": "Deshecho por {{name}}",
     "group": "Cambios de {{name}}",
     "several": {
+      "more": "{{count}} más",
       "issue": {
         "created": "Creé las tareas {{refs}}",
         "updated": "Cambié {{fields}} de las tareas {{refs}}",
@@ -5101,6 +5101,10 @@
       },
       "pr": {
         "merged": "Hice merge en <b>{{repo}}</b> de los PR {{refs}}"
+      },
+      "workspace": {
+        "changed_drive_file_delete": "Eliminé los archivos {{refs}}",
+        "changed_drive_file_restore": "Restauré los archivos {{refs}}"
       }
     },
     "errors": {
@@ -5111,7 +5115,11 @@
       "not_allowed": "Solo quien lo pidió, el responsable del agente o un admin pueden deshacerlo.",
       "not_found": "Este cambio ya no existe.",
       "target_gone": "Lo que se cambió ya no existe.",
-      "generic": "No se pudo deshacer. Inténtalo de nuevo."
+      "generic": "No se pudo deshacer. Inténtalo de nuevo.",
+      "artifact": {
+        "delete_forbidden": "Solo quien puede borrar este archivo puede deshacer esto, como quien lo creó o un admin.",
+        "restore_forbidden": "Solo quien puede borrar este archivo puede deshacer esto, como quien lo creó o un admin."
+      }
     }
   },
   "inlineProposal": {
@@ -6242,6 +6250,16 @@
       "delete_branches_one": "Eliminar {{count}} rama en {{repo}}",
       "delete_branches_many": "Eliminar {{count}} ramas en {{repo}}",
       "delete_branches_other": "Eliminar {{count}} ramas en {{repo}}",
+      "delete_files_one": "Mover {{count}} archivo a la papelera de Drive",
+      "delete_files_many": "Mover {{count}} archivos a la papelera de Drive",
+      "delete_files_other": "Mover {{count}} archivos a la papelera de Drive",
+      "delete_folder": "Mover la carpeta {{folder}} a la papelera de Drive",
+      "delete_items_one": "Mover {{count}} elemento a la papelera de Drive",
+      "delete_items_many": "Mover {{count}} elementos a la papelera de Drive",
+      "delete_items_other": "Mover {{count}} elementos a la papelera de Drive",
+      "restore_files_one": "Restaurar {{count}} archivo de la papelera de Drive",
+      "restore_files_many": "Restaurar {{count}} archivos de la papelera de Drive",
+      "restore_files_other": "Restaurar {{count}} archivos de la papelera de Drive",
       "request_branch_push": "Push a {{branch}} en {{repo}} (24 h, sin force push)",
       "action": {
         "merge": "Hacer merge",
@@ -6916,7 +6934,8 @@
     "budgetDefaultHelp": "Vacío: el predeterminado del espacio de trabajo.",
     "budgetDefaultHelpAmount": "Vacío: el predeterminado del espacio de trabajo ({{amount}}).",
     "budgetInvalid": "Usa un valor mayor que cero.",
-    "notFound": "Este agente no existe o fue archivado."
+    "notFound": "Este agente no existe o fue archivado.",
+    "notFoundTeam": "Ver el equipo"
   },
   "agentPage": {
     "work": {
@@ -7293,7 +7312,6 @@
       "with": "Con quién",
       "computer": "Computadora"
     },
-    "changed": "Cambiado",
     "undo": "Deshacer",
     "undoLabel": "Deshacer: {{what}}",
     "before": "Antes:",
@@ -7390,7 +7408,6 @@
       "approvals_one": "{{count}} solicitud de aprobación",
       "approvals_many": "{{count}} solicitudes de aprobación",
       "approvals_other": "{{count}} solicitudes de aprobación",
-      "approvalsYou": "Aprueba o rechaza en Aprobaciones o en el chat",
       "approvalsWait": "Esperando al responsable o a un admin",
       "seeApprovals": "Ver solicitudes",
       "does": "Qué hace {{name}}",
@@ -7421,8 +7438,7 @@
     "instructions": {
       "showDiff": "Ver qué cambió",
       "hideDiff": "Ocultar qué cambió",
-      "diff": "Qué cambió en las instrucciones",
-      "add": "Agregar"
+      "diff": "Qué cambió en las instrucciones"
     },
     "access": {
       "search": "Busca un conector o área",
@@ -7508,7 +7524,6 @@
     "performance": {
       "title": "Desempeño",
       "hint": "Sus últimos 7 días frente a su semana normal, el promedio de las 4 semanas anteriores. Cuando un número se aleja mucho de lo normal, quien responde por el agente se entera una vez.",
-      "week": "Últimos 7 días",
       "runs_one": "{{count}} ejecución hecha en los últimos 7 días",
       "runs_many": "{{count}} ejecuciones hechas en los últimos 7 días",
       "runs_other": "{{count}} ejecuciones hechas en los últimos 7 días",
@@ -8370,17 +8385,14 @@
     "tips": {
       "do": {
         "title": "Qué hacer",
-        "desc": "Tareas del día a día",
         "text": "Día a día:"
       },
       "avoid": {
         "title": "Qué evitar",
-        "desc": "Límites claros",
         "text": "Evitar:"
       },
       "help": {
         "title": "A quién pedir ayuda",
-        "desc": "Cuando se traba",
         "text": "Cuando te trabes, pregúntale a {{name}} en el canal."
       }
     },
@@ -8501,7 +8513,7 @@
     "goTo": "Ir a #{{channel}}",
     "openProfile": "Abrir perfil",
     "createAnother": "Crear otro agente",
-    "adminsOnly": "Solo los admins y propietarios crean agentes. Pídeselo a un admin de {{org}}.",
+    "adminsOnly": "Solo los admins y propietarios crean agentes.",
     "adminsOnlyKeeper": "Pide a {{keeper}} que te deje crear agentes.",
     "adminsOnlyPersonal": "Pide a quien administra este espacio que te deje crear agentes.",
     "proposalClosed": "Esta propuesta ya se decidió o venció.",
@@ -8627,8 +8639,8 @@
     "shuffle": "Sortear",
     "handle": "En el chat: @{{handle}}",
     "handleRole": "En el chat: @{{handle}} · {{role}}",
-    "handleTaken": "En el chat: @{{handle}} · ya hay un {{name}} aquí",
-    "handleTaken_female": "En el chat: @{{handle}} · ya hay una {{name}} aquí",
+    "handleTaken": "En el chat: @{{handle}}, porque ya hay un {{name}} aquí",
+    "handleTaken_female": "En el chat: @{{handle}}, porque ya hay una {{name}} aquí",
     "handleBlank": "La @ para llamarlo en el chat viene del nombre",
     "similar": "Parecido a {{name}}, que ya viene listo.",
     "similar_female": "Parecida a {{name}}, que ya viene lista.",
@@ -9227,7 +9239,7 @@
     },
     "drive_write": {
       "label": "Escribir archivos",
-      "description": "Crear informes, hojas de cálculo, presentaciones, pizarras y diffs en el Drive, y generar imágenes."
+      "description": "Crear, editar, organizar y eliminar archivos del Drive, y generar imágenes."
     },
     "issues_write": {
       "label": "Tareas",
@@ -10213,7 +10225,7 @@
       "hint": "Cada ejecución hace esto en tus apps conectadas sin preguntar, y también otros cambios comunes. Otros envíos, borrados, pagos e invitaciones piden aprobación antes. Si el agente siempre pregunta, todo pide aprobación. Si nunca pregunta, nada la pide.",
       "none": "En las apps conectadas hace los cambios comunes sin preguntar, como en un chat. Borrar, enviar, pagar, invitar y lo que un admin marcó para preguntar piden aprobación antes. Para que envíe por su cuenta, dile al agente en el chat qué acciones puede hacer. Si el agente siempre pregunta, todo pide aprobación.",
       "hintShort": "Cada ejecución hace esto sin preguntar.",
-      "noneShort": "Solo pide aprobación antes de borrar, enviar o pagar.",
+      "noneShort": "Solo pide aprobación antes de enviar, pagar o borrar para siempre.",
       "remove": "Volver a preguntar antes de: {{action}}"
     },
     "vaultKeys": {
@@ -11748,7 +11760,12 @@
     },
     "onDay": "El día",
     "onThe": "El",
-    "nth": "{{n}}.º",
+    "nth": {
+      "one": "{{n}}.º",
+      "two": "{{n}}.º",
+      "few": "{{n}}.º",
+      "other": "{{n}}.º"
+    },
     "last": "último",
     "lastBusinessDay": "El último día hábil",
     "yearlyOn": "Cada año el {{date}}",
@@ -14653,7 +14670,7 @@
       },
       "drive": {
         "read": "Lee archivos del Drive.",
-        "write": "Lee, crea y edita archivos del Drive."
+        "write": "Lee, crea, edita, organiza y elimina archivos del Drive."
       },
       "issues": {
         "read": "Lee tareas.",
@@ -16909,6 +16926,9 @@
       "create_artifact": "Crear archivo en Drive",
       "update_artifact": "Actualizar archivo en Drive",
       "move_files": "Mover archivos en Drive",
+      "organize_folder": "Organizar carpetas en Drive",
+      "delete_files": "Eliminar archivos en Drive",
+      "restore_files": "Restaurar archivos en Drive",
       "read_artifact": "Leer archivo en Drive",
       "list_artifacts": "Listar archivos de Drive",
       "share_artifact": "Compartir archivo",
@@ -20770,11 +20790,6 @@
       "at": "En el límite",
       "idle": "Sin uso"
     },
-    "summary": {
-      "near": "{{n}} cerca del límite",
-      "at": "{{n}} en el límite",
-      "idle": "{{n}} sin uso en el período"
-    },
     "export": "Exportar CSV",
     "limitsHint": "Define un límite por persona en Límites",
     "empty": "Cuando alguien hable con un agente, el uso de este mes aparecerá aquí.",
@@ -21194,6 +21209,8 @@
       "waitingInput": "Espera una respuesta",
       "waitingComputer": "Espera la computadora",
       "waitingProvider": "La IA no responde · lo reintenta sola",
+      "waitingPlan": "Espera a que se renueve el plan",
+      "waitingBudget": "Espera a que se renueve el presupuesto",
       "waitingAgents": "Pasó parte del trabajo y espera noticias",
       "queued": "En la fila",
       "answered": "Escribiendo, {{name}} respondió",
@@ -21209,6 +21226,8 @@
         "waitingInput": "Esperando una respuesta",
         "waitingComputer": "Esperando su computadora",
         "waitingProvider": "La IA no responde",
+        "waitingPlan": "Esperando el plan",
+        "waitingBudget": "Esperando el presupuesto",
         "waitingYourApproval": "Esperando tu aprobación",
         "waitingYourAnswer": "Esperando tu respuesta",
         "queued": "En la fila",
@@ -21241,7 +21260,7 @@
       "chainStopped": "Se detuvo junto con el trabajo que lo pidió.",
       "neverStarted": "Ningún trabajo sobre esto llegó a empezar.",
       "waitedComputer": "Su computadora no pudo tomarlo durante horas.",
-      "waitedPlan": "Su plan o presupuesto de IA siguió en el límite durante horas.",
+      "waitedPlan": "El plan o el presupuesto de IA llegó a su límite.",
       "waitedAi": "Su IA siguió sin estar disponible durante horas.",
       "waitedWork": "Quedó detrás de una tarea larga que ya estaba haciendo.",
       "again": "{{why}} Para intentarlo de nuevo, habla con {{name}}."
@@ -21253,6 +21272,8 @@
       "waitingInput": "{{name}} está esperando una respuesta",
       "waitingComputer": "{{name}} está esperando a la computadora",
       "waitingProvider": "{{name}}: la IA no responde · reintenta solo",
+      "waitingPlan": "{{name}} espera a que se renueve el plan",
+      "waitingBudget": "{{name}} espera a que se renueve el presupuesto",
       "waitingAgents": "{{name}} pasó parte del trabajo y espera noticias",
       "queued": "{{name}} está en la fila"
     },
@@ -21264,6 +21285,8 @@
       "waitingInput": "esperando una respuesta",
       "waitingComputer": "esperando su computadora",
       "waitingProvider": "la IA no responde",
+      "waitingPlan": "esperando el plan",
+      "waitingBudget": "esperando el presupuesto",
       "waitingYourApproval": "esperando tu aprobación",
       "waitingYourAnswer": "esperando tu respuesta",
       "queued": "en la fila",
@@ -21993,11 +22016,23 @@
     },
     "update_artifact": {
       "label": "Actualizar archivo",
-      "description": "Guarda una nueva versión de un archivo."
+      "description": "Guarda una nueva versión de un archivo, o le cambia el nombre."
     },
     "move_files": {
       "label": "Mover archivos",
       "description": "Pone archivos de Drive en una carpeta, sin publicarlos."
+    },
+    "organize_folder": {
+      "label": "Organizar carpetas",
+      "description": "Crea, renombra y mueve carpetas de Drive."
+    },
+    "delete_files": {
+      "label": "Eliminar archivos",
+      "description": "Mueve archivos y carpetas de Drive a la papelera."
+    },
+    "restore_files": {
+      "label": "Restaurar archivos",
+      "description": "Recupera archivos de Drive de la papelera."
     },
     "read_spreadsheet": {
       "label": "Leer hoja de cálculo",

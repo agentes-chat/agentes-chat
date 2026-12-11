@@ -236,6 +236,49 @@ const views = (title: string): World => ({
 
 export const WORLDS: Record<string, World> = {
   team: { signedIn: true, state: team, prepare: teamApi },
+  /** Ada reads and writes the Drive: her What she can use says what that gives, behind each area's ⓘ. */
+  "drive-access": {
+    signedIn: true,
+    state: team,
+    prepare: (api) => {
+      teamApi(api);
+      void api.access.set(ORG_ID, ADA_ID, {
+        all: false,
+        connectors: {},
+        scopes: ["context:read", "memory:write", "skills:read", "drive:write"].map((scope) => ({
+          connectionId: null,
+          scope,
+        })),
+        tools: { allow: [], deny: [] },
+      });
+    },
+  },
+  /** Ada, who always asks, moving two files and a folder to the Drive's trash: the request names them, one tap. */
+  "drive-trash": {
+    signedIn: true,
+    state: (state) => {
+      const merge = team(state).approvals.find((a) => a.id === "ap-merge");
+      if (merge) {
+        state.approvals.push({
+          ...merge,
+          id: "ap-trash",
+          tool: "delete_files",
+          scope: "drive:write",
+          connector: null,
+          connectorAccount: null,
+          title: "Move 2 files and the folder Old drafts to the Drive's trash",
+          detail: "Q3 draft, Kickoff notes",
+          params: {
+            artifact_ids: ["0c7d9f4e-1111-4a5b-9c3d-000000000001", "0c7d9f4e-1111-4a5b-9c3d-000000000002"],
+            folders: ["Old drafts"],
+          },
+          why: "João asked to clear out the old drafts.",
+        });
+      }
+      return state;
+    },
+    prepare: teamApi,
+  },
   offers: { signedIn: true, state: offers, prepare: teamApi },
   views: views(VIEW_TASK_TITLE.long),
   "views-worst": views(VIEW_TASK_TITLE.worst),

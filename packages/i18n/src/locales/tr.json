@@ -3011,7 +3011,6 @@
       "reportsTo": "{{name}} adlı ajana rapor verir"
     },
     "sectors": {
-      "lead": "Her departmanın bir sorumlusu, bir yedeği, ajanları ve onların kanalları ile rutinleri vardır.",
       "ask": "{{name}} ile konuşun",
       "askText": "Ekibi departmanlara ayırmama yardım et.",
       "leadLabel": "Sorumlu",
@@ -3542,10 +3541,10 @@
     "powers": {
       "title": "Çalışma alanı yetkileri",
       "help": "Bunları yalnızca sağ kolun yapar.",
-      "team": "Bir kişinin uyguladığı kartlarla tüm ekibi kurar ve değiştirir: ajanlar, kişiler ve çalışma alanı ayarları",
-      "routines": "Yönetebildiğin her ajanın rutinini çalıştırır ve siler",
-      "asYou": "Kendi sohbetinde, görebildiğin Drive'ı, wikiyi ve görevleri okur",
-      "mentions": "Üyesi olmadan her kanaldaki bir @bahsetmeye ve en iyi uyduğu mesajlara yanıt verir"
+      "team": "Bir kişinin uyguladığı kartlarla ekibi ve çalışma alanını kurar",
+      "routines": "Yönetebildiğin rutinleri çalıştırır ve siler",
+      "asYou": "Senin sohbetinde, görebildiğin Drive'ı, wiki'yi ve görevleri okur",
+      "mentions": "Her kanaldaki @bahsetmelere ve en iyi uyduğu mesajlara yanıt verir"
     },
     "card": {
       "settings": "{{name}} · Ayarlar",
@@ -4389,7 +4388,7 @@
     },
     "risky": {
       "title": "Yalnızca riskli olanlar",
-      "text": "Silmeden, göndermeden veya ödemeden önce sorar.",
+      "text": "Göndermeden, ödemeden veya kalıcı olarak silmeden önce sorar.",
       "when": "Yalnızca riskli olanlar"
     },
     "never": {
@@ -4884,6 +4883,7 @@
     "undoneBy": "{{name}} geri aldı",
     "group": "{{name}} tarafından yapılan değişiklikler",
     "several": {
+      "more": "{{count}} tane daha",
       "issue": {
         "created": "Görevleri oluşturdum: {{refs}}",
         "updated": "Görevlerde {{fields}} değiştirdim: {{refs}}",
@@ -4915,6 +4915,10 @@
       },
       "pr": {
         "merged": "<b>{{repo}}</b> içindeki PR'ları birleştirdim: {{refs}}"
+      },
+      "workspace": {
+        "changed_drive_file_delete": "Dosyaları sildim: {{refs}}",
+        "changed_drive_file_restore": "Dosyaları geri yükledim: {{refs}}"
       }
     },
     "errors": {
@@ -4925,7 +4929,11 @@
       "not_allowed": "Yalnızca isteyen kişi, ajanın sahibi veya bir yönetici geri alabilir.",
       "not_found": "Bu değişiklik artık yok.",
       "target_gone": "Değiştirilen şey artık yok.",
-      "generic": "Geri alınamadı. Tekrar deneyin."
+      "generic": "Geri alınamadı. Tekrar deneyin.",
+      "artifact": {
+        "delete_forbidden": "Bunu yalnızca bu dosyayı silebilen biri geri alabilir, örneğin onu oluşturan kişi ya da bir yönetici.",
+        "restore_forbidden": "Bunu yalnızca bu dosyayı silebilen biri geri alabilir, örneğin onu oluşturan kişi ya da bir yönetici."
+      }
     }
   },
   "inlineProposal": {
@@ -6034,6 +6042,13 @@
       "request_permission": "Aç: {{permission}}",
       "delete_branches_one": "{{repo}} içinde {{count}} dalı sil",
       "delete_branches_other": "{{repo}} içinde {{count}} dalı sil",
+      "delete_files_one": "{{count}} dosyayı Drive çöp kutusuna taşı",
+      "delete_files_other": "{{count}} dosyayı Drive çöp kutusuna taşı",
+      "delete_folder": "{{folder}} klasörünü Drive çöp kutusuna taşı",
+      "delete_items_one": "{{count}} öğeyi Drive çöp kutusuna taşı",
+      "delete_items_other": "{{count}} öğeyi Drive çöp kutusuna taşı",
+      "restore_files_one": "{{count}} dosyayı Drive çöp kutusundan geri yükle",
+      "restore_files_other": "{{count}} dosyayı Drive çöp kutusundan geri yükle",
       "request_branch_push": "{{repo}} içinde {{branch}} dalına gönder (24 sa, zorla gönderme yok)",
       "action": {
         "merge": "Birleştirme",
@@ -6671,7 +6686,8 @@
     "budgetDefaultHelp": "Boş: çalışma alanı varsayılanı.",
     "budgetDefaultHelpAmount": "Boş: çalışma alanı varsayılanı ({{amount}}).",
     "budgetInvalid": "Sıfırdan büyük bir değer girin.",
-    "notFound": "Bu ajan yok ya da arşivlendi."
+    "notFound": "Bu ajan yok ya da arşivlendi.",
+    "notFoundTeam": "Ekibi gör"
   },
   "agentPage": {
     "work": {
@@ -7039,7 +7055,6 @@
       "with": "Kimlerle",
       "computer": "Bilgisayar"
     },
-    "changed": "Değiştirildi",
     "undo": "Geri al",
     "undoLabel": "Geri al: {{what}}",
     "before": "Önce:",
@@ -7129,7 +7144,6 @@
     "overview": {
       "approvals_one": "{{count}} onay isteği",
       "approvals_other": "{{count}} onay isteği",
-      "approvalsYou": "Onaylar bölümünde veya sohbette onaylayın ya da reddedin",
       "approvalsWait": "Sahibi veya bir yöneticiyi bekliyor",
       "seeApprovals": "İstekleri gör",
       "does": "{{name}} ne yapar",
@@ -7160,8 +7174,7 @@
     "instructions": {
       "showDiff": "Neyin değiştiğini gör",
       "hideDiff": "Neyin değiştiğini gizle",
-      "diff": "Talimatlarda neler değişti",
-      "add": "Ekle"
+      "diff": "Talimatlarda neler değişti"
     },
     "access": {
       "search": "Bağlayıcı veya alan ara",
@@ -7246,7 +7259,6 @@
     "performance": {
       "title": "Performans",
       "hint": "Son 7 günü, olağan haftasıyla (önceki 4 haftanın ortalaması) karşılaştırır. Bir sayı olağandan çok saparsa, ajandan sorumlu kişi bunu bir kez öğrenir.",
-      "week": "Son 7 gün",
       "runs_one": "Son 7 günde {{count}} çalıştırma bitti",
       "runs_other": "Son 7 günde {{count}} çalıştırma bitti",
       "redo": "Yeniden yapma istekleri",
@@ -8087,17 +8099,14 @@
     "tips": {
       "do": {
         "title": "Ne yapmalı",
-        "desc": "Günlük işler",
         "text": "Günlük işler: "
       },
       "avoid": {
         "title": "Nelerden kaçınmalı",
-        "desc": "Net sınırlar",
         "text": "Kaçın: "
       },
       "help": {
         "title": "Kimden yardım istemeli",
-        "desc": "Takıldığında",
         "text": "Takıldığında kanalda {{name}} kişisine sor."
       }
     },
@@ -8215,7 +8224,7 @@
     "goTo": "#{{channel}} kanalına git",
     "openProfile": "Profili aç",
     "createAnother": "Başka bir ajan oluştur",
-    "adminsOnly": "Ajanları yalnızca yöneticiler ve sahipler oluşturur. {{org}} yöneticilerinden birine sorun.",
+    "adminsOnly": "Ajanları yalnızca yöneticiler ve sahipler oluşturur.",
     "adminsOnlyKeeper": "Ajan oluşturmanıza {{keeper}} izin verebilir.",
     "adminsOnlyPersonal": "Ajan oluşturmanıza izin vermesini burayı yöneten birinden isteyin.",
     "proposalClosed": "Bu öneri hakkında zaten karar verildi ya da süresi doldu.",
@@ -8341,7 +8350,7 @@
     "shuffle": "Rastgele",
     "handle": "Sohbette: @{{handle}}",
     "handleRole": "Sohbette: @{{handle}} · {{role}}",
-    "handleTaken": "Sohbette: @{{handle}} · burada zaten bir {{name}} var",
+    "handleTaken": "Sohbette: @{{handle}}, çünkü burada zaten bir {{name}} var",
     "handleBlank": "Sohbetteki @ addan gelir",
     "similar": "{{name}} gibi, o hazır geliyor.",
     "similarAction": "{{name}} ile başla",
@@ -8912,7 +8921,7 @@
     },
     "drive_write": {
       "label": "Dosya yazma",
-      "description": "Drive'da rapor, e-tablo, sunum, tuval ve diff oluşturma ve görsel üretme."
+      "description": "Drive dosyalarını oluşturma, düzenleme, organize etme ve silme, ayrıca görsel üretme."
     },
     "issues_write": {
       "label": "Görevler",
@@ -9867,7 +9876,7 @@
       "hint": "Her çalıştırma bunları ve diğer olağan değişiklikleri bağlı uygulamalarında sormadan yapar. Diğer gönderimler, silmeler, ödemeler ve davetler önce bir kişinin onayını ister. Ajan her zaman soruyorsa her şey onay ister. Hiç sormuyorsa hiçbir şey istemez.",
       "none": "Bağlı uygulamalarda olağan değişiklikleri sohbetteki gibi sormadan yapar. Silme, gönderme, ödeme, davet etme ve bir yöneticinin sorulacak olarak ayarladığı işlemler önce bir kişinin onayını gerektirir. Kendi başına göndermesi için sohbette ajana hangi işlemleri yapabileceğini söyle. Ajan her zaman soruyorsa her şey onay ister.",
       "hintShort": "Her çalıştırma bunları sormadan yapar.",
-      "noneShort": "Yalnızca silme, gönderme veya ödemeden önce bir kişinin onayını ister.",
+      "noneShort": "Yalnızca gönderme, ödeme veya kalıcı silmeden önce bir kişinin onayını ister.",
       "remove": "Şundan önce yine sor: {{action}}"
     },
     "vaultKeys": {
@@ -11319,7 +11328,12 @@
     },
     "onDay": "Ayın şu günü",
     "onThe": "Ayın",
-    "nth": "{{n}}.",
+    "nth": {
+      "one": "{{n}}.",
+      "two": "{{n}}.",
+      "few": "{{n}}.",
+      "other": "{{n}}."
+    },
     "last": "son",
     "lastBusinessDay": "Son iş gününde",
     "yearlyOn": "Her yıl {{date}} tarihinde",
@@ -14135,7 +14149,7 @@
       },
       "drive": {
         "read": "Drive dosyalarını okur.",
-        "write": "Drive dosyalarını okur, oluşturur ve düzenler."
+        "write": "Drive dosyalarını okur, oluşturur, düzenler, organize eder ve siler."
       },
       "issues": {
         "read": "Görevleri okur.",
@@ -16353,6 +16367,9 @@
       "create_artifact": "Drive'da dosya oluştur",
       "update_artifact": "Drive'daki dosyayı güncelle",
       "move_files": "Drive'daki dosyaları taşı",
+      "organize_folder": "Drive'daki klasörleri düzenle",
+      "delete_files": "Drive'daki dosyaları sil",
+      "restore_files": "Drive'daki dosyaları geri yükle",
       "read_artifact": "Drive'daki dosyayı oku",
       "list_artifacts": "Drive dosyalarını listele",
       "share_artifact": "Dosyayı paylaş",
@@ -20138,11 +20155,6 @@
       "at": "Limitte",
       "idle": "Kullanım yok"
     },
-    "summary": {
-      "near": "Limite yakın: {{n}}",
-      "at": "Limitte: {{n}}",
-      "idle": "Dönemde kullanım yok: {{n}}"
-    },
     "export": "CSV dışa aktar",
     "limitsHint": "Limitler bölümünde kişi başına limit belirle",
     "empty": "Biri bir ajanla konuştuğunda bu ayın kullanımı burada görünür.",
@@ -20548,6 +20560,8 @@
       "waitingInput": "Bir yanıt bekliyor",
       "waitingComputer": "Bilgisayarı bekliyor",
       "waitingProvider": "Yapay zekâ yanıt vermiyor · kendisi yeniden deneyecek",
+      "waitingPlan": "Planın yenilenmesini bekliyor",
+      "waitingBudget": "Bütçenin yenilenmesini bekliyor",
       "waitingAgents": "İşin bir kısmını devretti ve yanıt bekliyor",
       "queued": "Sırada",
       "answered": "Yazıyor, {{name}} yanıtladı",
@@ -20563,6 +20577,8 @@
         "waitingInput": "Yanıt bekliyor",
         "waitingComputer": "Bilgisayarını bekliyor",
         "waitingProvider": "Yapay zekâ yanıt vermiyor",
+        "waitingPlan": "Planı bekliyor",
+        "waitingBudget": "Bütçeyi bekliyor",
         "waitingYourApproval": "Onayınızı bekliyor",
         "waitingYourAnswer": "Yanıtınızı bekliyor",
         "queued": "Sırada",
@@ -20595,7 +20611,7 @@
       "chainStopped": "Bunu isteyen işle birlikte durdu.",
       "neverStarted": "Bu iş hiç başlamadı.",
       "waitedComputer": "Bilgisayarı saatlerce bunu alamadı.",
-      "waitedPlan": "Yapay zekâ planı veya bütçesi saatlerce sınırda kaldı.",
+      "waitedPlan": "Yapay zekâ planı veya bütçesi sınıra ulaştı.",
       "waitedAi": "Yapay zekâsı saatlerce kullanılamadı.",
       "waitedWork": "Zaten yaptığı uzun bir işin arkasında kaldı.",
       "again": "{{why}} Yeniden denemek için {{name}} ile konuş."
@@ -20607,6 +20623,8 @@
       "waitingInput": "{{name}} bir yanıt bekliyor",
       "waitingComputer": "{{name}} bilgisayarı bekliyor",
       "waitingProvider": "{{name}}: yapay zeka yanıt vermiyor · kendiliğinden yeniden dener",
+      "waitingPlan": "{{name}} planın yenilenmesini bekliyor",
+      "waitingBudget": "{{name}} bütçenin yenilenmesini bekliyor",
       "waitingAgents": "{{name}} işin bir kısmını devretti ve yanıt bekliyor",
       "queued": "{{name}} sırada"
     },
@@ -20618,6 +20636,8 @@
       "waitingInput": "yanıt bekliyor",
       "waitingComputer": "bilgisayarını bekliyor",
       "waitingProvider": "yapay zekâ yanıt vermiyor",
+      "waitingPlan": "planı bekliyor",
+      "waitingBudget": "bütçeyi bekliyor",
       "waitingYourApproval": "onayınızı bekliyor",
       "waitingYourAnswer": "yanıtınızı bekliyor",
       "queued": "sırada",
@@ -21338,11 +21358,23 @@
     },
     "update_artifact": {
       "label": "Dosyayı güncelle",
-      "description": "Bir dosyanın yeni sürümünü kaydeder."
+      "description": "Bir dosyanın yeni sürümünü kaydeder ya da adını değiştirir."
     },
     "move_files": {
       "label": "Dosyaları taşı",
       "description": "Drive dosyalarını bir klasöre koyar, paylaşmadan."
+    },
+    "organize_folder": {
+      "label": "Klasörleri düzenle",
+      "description": "Drive klasörleri oluşturur, yeniden adlandırır ve taşır."
+    },
+    "delete_files": {
+      "label": "Dosyaları sil",
+      "description": "Drive dosyalarını ve klasörlerini çöp kutusuna taşır."
+    },
+    "restore_files": {
+      "label": "Dosyaları geri yükle",
+      "description": "Drive dosyalarını çöp kutusundan geri getirir."
     },
     "read_spreadsheet": {
       "label": "E-tabloyu oku",

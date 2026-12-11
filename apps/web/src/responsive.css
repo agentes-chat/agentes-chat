@@ -371,6 +371,10 @@
     align-items: flex-start;
     gap: var(--space-2);
   }
+  .agp-ident {
+    align-self: stretch;
+    padding-top: 0;
+  }
   .agp-cell + .agp-cell::before {
     top: -1px;
     right: 12px;
@@ -467,6 +471,10 @@
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-2);
+  }
+  .agp-ident {
+    align-self: stretch;
+    padding-top: 0;
   }
   .agp-cell + .agp-cell::before {
     top: -1px;

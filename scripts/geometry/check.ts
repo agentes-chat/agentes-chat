@@ -389,6 +389,7 @@ export const SELF_TESTED = [
   "pieceout",
   "textclip",
   "stripcut",
+  "covered",
   "band",
   "optheight",
 ];

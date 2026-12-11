@@ -70,6 +70,18 @@ describe("Button", () => {
     expect(getByRole("button", { name: /^Membros/ }).className).toBe("ac-link ac-link--action ac-link--wrap");
   });
 
+  test("variant bare: the caller's words and classes, pressable, with none of a button's box or a link's look", () => {
+    const { getByRole } = render(
+      <Button variant="bare" size="sm" className="tm-state" data-wait="">
+        <b>Esperando o plano</b>
+      </Button>,
+    );
+    const state = getByRole("button", { name: "Esperando o plano" });
+    expect(state.className).toBe("ac-bare tm-state");
+    expect(state.getAttribute("type")).toBe("button");
+    expect(state.hasAttribute("data-wait")).toBe(true);
+  });
+
   test("its words are one label a narrow place can cut, its icon and keys beside it; an element child stays as written", () => {
     render(
       <>

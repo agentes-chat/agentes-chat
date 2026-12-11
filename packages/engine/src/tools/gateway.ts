@@ -170,13 +170,20 @@ const MAIL_QUIET = new Set(["mail:draft", "mail:read", "mail:organize"]);
 const RISKY_WORDS =
   /deploy|rollback|workflow|actions\.run|delete|remove|destroy|drop|purge|send|email|mail\b|sms|share|publish/i;
 /**
+ * The Drive's own trash (`artifact-tools.ts`): a file there comes back for 30 days, with Undo. Mirrors the client's
+ * `DRIVE_TRASH` (`approval-kind.ts`).
+ */
+const DRIVE_TRASH = new Set(["delete_files", "restore_files"]);
+/**
  * Merge, deploy, rollback, sends, deletes and whatever else `alwaysAsks` names: a person covering someone decides
  * these only when that person turned it on (`approval_covers.risky`). Not the app's own message to a person of the
- * workspace, which leaves nothing: a connected app's tool carries a prefix and a scope, so it is never taken for it.
+ * workspace, which leaves nothing, nor a move to the Drive's trash or out of it: a connected app's tool carries a
+ * prefix and a scope, so it is never taken for them.
  */
 export const highRisk = (tool: string, scope: string) =>
   !MAIL_QUIET.has(scope) &&
   !(tool === SEND_DM_TOOL && scope === "") &&
+  !(DRIVE_TRASH.has(tool) && scope === "drive:write") &&
   (alwaysAsks(tool) || ALWAYS_SENSITIVE.test(scope) || RISKY_WORDS.test(`${tool} ${scope}`));
 
 /**
@@ -1943,6 +1950,10 @@ export function createToolGateway(deps: {
           : null;
         if (asked && !asked.ok) return finish({ content: asked.message, isError: true }, "refused");
         const described = tool.describe?.(call.input) ?? { title: `${tool.name}`, detail: canonicalJson(call.input) };
+        // A card that can't name what it takes still asks: the detail is only words.
+        const detail = tool.cardDetail
+          ? await tool.cardDetail(call.input, ctx).catch(() => described.detail ?? "")
+          : (described.detail ?? "");
         const connectionId = tool.connectionId ?? null;
         const [approval] = await ctx.db
           .insert(approvals)
@@ -1960,7 +1971,7 @@ export function createToolGateway(deps: {
             params: call.input,
             actionHash: actionHash({ tool: tool.name, scope: tool.scope, connectionId, params: call.input }),
             title: cutMarked(onCard(described.title), 300),
-            detail: cutMarked(onCard(described.detail ?? ""), APPROVAL_DETAIL_CHARS),
+            detail: cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
             why,
             origin: authority ? approvalOrigin(authority) : null,
             ownerUserId: owner.ownerUserId,

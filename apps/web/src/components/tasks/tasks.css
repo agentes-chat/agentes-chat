@@ -88,6 +88,17 @@
 .tm-state__text small {
   font-size: 12px;
 }
+/* A wait that opens what it waits on: its words as they are, underlined under the pointer, above a row's own press
+   (`.tm-hit`, which reaches every edge of the row). */
+.tm-lead {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+}
+.tm-lead:hover :is(b, .tm-lead__words) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 
 /* Over rows waiting on the same limit: why, once, and Continuar agora for who may press it. */
 .tm-waitline {

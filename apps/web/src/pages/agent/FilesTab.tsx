@@ -72,6 +72,7 @@ export function FilesTab() {
         icon="drive"
         title={t("agentPage.files.title", g)}
         subtitle={t("agentPage.files.subtitle", g)}
+        hint={{ name: t("common.about", { label: t("agentPage.files.title", g) }), text: t("agentPage.files.note") }}
         action={
           <Link className="agp-more" to="/org/$orgId/drive" params={{ orgId: org.id }}>
             {t("agentPage.files.drive")}
@@ -176,12 +177,6 @@ export function FilesTab() {
             {t("drive.loadMore")}
           </Button>
         </div>
-      )}
-      {any && (
-        <p className="agp-files__note small muted ac-iconline">
-          <Icon name="info" size={14} />
-          {t("agentPage.files.note")}
-        </p>
       )}
     </Card>
   );

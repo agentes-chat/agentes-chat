@@ -3128,7 +3128,6 @@
       "reportsTo": "Rend compte à {{name}}"
     },
     "sectors": {
-      "lead": "Chaque service a un responsable, un suppléant, ses agents, leurs canaux et leurs routines.",
       "ask": "Parler à {{name}}",
       "askText": "Aide-moi à organiser l'équipe en services.",
       "leadLabel": "Responsable",
@@ -3693,10 +3692,10 @@
     "powers": {
       "title": "Pouvoirs dans le workspace",
       "help": "Seul votre bras droit fait cela.",
-      "team": "Met en place et modifie toute l'équipe avec des cartes qu'une personne applique : agents, personnes et réglages du workspace",
-      "routines": "Lance et supprime les routines de n'importe quel agent que vous pouvez gérer",
-      "asYou": "Dans votre propre conversation, lit le Drive, le wiki et les tâches que vous pouvez voir",
-      "mentions": "Répond à une @mention dans n'importe quel canal sans en être membre, et aux messages pour lesquels il est le plus indiqué"
+      "team": "Met en place l'équipe et le workspace avec des cartes qu'une personne applique",
+      "routines": "Lance et supprime les routines que vous pouvez gérer",
+      "asYou": "Dans votre conversation, lit le Drive, le wiki et les tâches que vous voyez",
+      "mentions": "Répond aux @mentions dans n'importe quel canal, et aux messages pour lesquels il est le plus indiqué"
     },
     "card": {
       "settings": "{{name}} · Réglages",
@@ -4573,7 +4572,7 @@
     },
     "risky": {
       "title": "Seulement ce qui est risqué",
-      "text": "Demande avant de supprimer, envoyer ou payer.",
+      "text": "Demande avant d’envoyer, de payer ou de supprimer définitivement.",
       "when": "Seulement ce qui est risqué"
     },
     "never": {
@@ -5079,6 +5078,7 @@
     "undoneBy": "Annulé par {{name}}",
     "group": "Modifications de {{name}}",
     "several": {
+      "more": "{{count}} autres",
       "issue": {
         "created": "A créé les tâches {{refs}}",
         "updated": "A modifié {{fields}} des tâches {{refs}}",
@@ -5110,6 +5110,10 @@
       },
       "pr": {
         "merged": "J'ai mergé dans <b>{{repo}}</b> les PR {{refs}}"
+      },
+      "workspace": {
+        "changed_drive_file_delete": "J'ai supprimé les fichiers {{refs}}",
+        "changed_drive_file_restore": "J'ai restauré les fichiers {{refs}}"
       }
     },
     "errors": {
@@ -5120,7 +5124,11 @@
       "not_allowed": "Seuls la personne qui a demandé, le propriétaire de l'agent ou un admin peuvent annuler.",
       "not_found": "Cette modification n'existe plus.",
       "target_gone": "Ce qui a été modifié n'existe plus.",
-      "generic": "Impossible d'annuler. Réessayez."
+      "generic": "Impossible d'annuler. Réessayez.",
+      "artifact": {
+        "delete_forbidden": "Seule une personne qui peut supprimer ce fichier peut annuler ceci, comme celle qui l’a créé ou un admin.",
+        "restore_forbidden": "Seule une personne qui peut supprimer ce fichier peut annuler ceci, comme celle qui l’a créé ou un admin."
+      }
     }
   },
   "inlineProposal": {
@@ -6252,6 +6260,16 @@
       "delete_branches_one": "Supprimer {{count}} branche dans {{repo}}",
       "delete_branches_many": "Supprimer {{count}} branches dans {{repo}}",
       "delete_branches_other": "Supprimer {{count}} branches dans {{repo}}",
+      "delete_files_one": "Mettre {{count}} fichier à la corbeille du Drive",
+      "delete_files_many": "Mettre {{count}} fichiers à la corbeille du Drive",
+      "delete_files_other": "Mettre {{count}} fichiers à la corbeille du Drive",
+      "delete_folder": "Mettre le dossier {{folder}} à la corbeille du Drive",
+      "delete_items_one": "Mettre {{count}} élément à la corbeille du Drive",
+      "delete_items_many": "Mettre {{count}} éléments à la corbeille du Drive",
+      "delete_items_other": "Mettre {{count}} éléments à la corbeille du Drive",
+      "restore_files_one": "Restaurer {{count}} fichier depuis la corbeille du Drive",
+      "restore_files_many": "Restaurer {{count}} fichiers depuis la corbeille du Drive",
+      "restore_files_other": "Restaurer {{count}} fichiers depuis la corbeille du Drive",
       "request_branch_push": "Push vers {{branch}} dans {{repo}} (24 h, sans force push)",
       "action": {
         "merge": "Merger",
@@ -6934,7 +6952,8 @@
     "budgetDefaultHelp": "Vide : la valeur par défaut de l'espace de travail.",
     "budgetDefaultHelpAmount": "Vide : la valeur par défaut de l'espace de travail ({{amount}}).",
     "budgetInvalid": "Indiquez une valeur supérieure à zéro.",
-    "notFound": "Cet agent n'existe pas ou a été archivé."
+    "notFound": "Cet agent n'existe pas ou a été archivé.",
+    "notFoundTeam": "Voir l'équipe"
   },
   "agentPage": {
     "work": {
@@ -7328,7 +7347,6 @@
       "with": "Avec qui",
       "computer": "Ordinateur"
     },
-    "changed": "Modifié",
     "undo": "Annuler",
     "undoLabel": "Annuler : {{what}}",
     "before": "Avant :",
@@ -7428,7 +7446,6 @@
       "approvals_one": "{{count}} demande d'approbation",
       "approvals_many": "{{count}} demandes d'approbation",
       "approvals_other": "{{count}} demandes d'approbation",
-      "approvalsYou": "Approuvez ou refusez dans Approbations ou dans le chat",
       "approvalsWait": "En attente du propriétaire ou d'un admin",
       "seeApprovals": "Voir les demandes",
       "does": "Ce que fait {{name}}",
@@ -7460,8 +7477,7 @@
     "instructions": {
       "showDiff": "Voir ce qui a changé",
       "hideDiff": "Masquer ce qui a changé",
-      "diff": "Ce qui a changé dans les instructions",
-      "add": "Ajouter"
+      "diff": "Ce qui a changé dans les instructions"
     },
     "access": {
       "search": "Rechercher un connecteur ou un domaine",
@@ -7548,7 +7564,6 @@
     "performance": {
       "title": "Performances",
       "hint": "Ses 7 derniers jours face à sa semaine habituelle, la moyenne des 4 semaines d'avant. Quand un chiffre s'écarte beaucoup de l'habitude, la personne responsable de l'agent l'apprend une fois.",
-      "week": "7 derniers jours",
       "runs_one": "{{count}} exécution faite ces 7 derniers jours",
       "runs_many": "{{count}} exécutions faites ces 7 derniers jours",
       "runs_other": "{{count}} exécutions faites ces 7 derniers jours",
@@ -8424,17 +8439,14 @@
     "tips": {
       "do": {
         "title": "Quoi faire",
-        "desc": "Tâches du quotidien",
         "text": "Au quotidien : "
       },
       "avoid": {
         "title": "Quoi éviter",
-        "desc": "Des limites claires",
         "text": "À éviter : "
       },
       "help": {
         "title": "À qui demander de l'aide",
-        "desc": "En cas de blocage",
         "text": "En cas de blocage, demandez à {{name}} dans le canal."
       }
     },
@@ -8555,7 +8567,7 @@
     "goTo": "Aller dans #{{channel}}",
     "openProfile": "Ouvrir le profil",
     "createAnother": "Créer un autre agent",
-    "adminsOnly": "Seuls les admins et les propriétaires créent des agents. Demandez à un admin de {{org}}.",
+    "adminsOnly": "Seuls les admins et les propriétaires créent des agents.",
     "adminsOnlyKeeper": "Demandez à {{keeper}} de vous laisser créer des agents.",
     "adminsOnlyPersonal": "Demandez à une personne qui gère cet espace de vous laisser créer des agents.",
     "proposalClosed": "Cette proposition a déjà été tranchée ou a expiré.",
@@ -8681,8 +8693,8 @@
     "shuffle": "Tirer au sort",
     "handle": "Dans le chat : @{{handle}}",
     "handleRole": "Dans le chat : @{{handle}} · {{role}}",
-    "handleTaken": "Dans le chat : @{{handle}} · il y a déjà un {{name}} ici",
-    "handleTaken_female": "Dans le chat : @{{handle}} · il y a déjà une {{name}} ici",
+    "handleTaken": "Dans le chat : @{{handle}}, car il y a déjà un {{name}} ici",
+    "handleTaken_female": "Dans le chat : @{{handle}}, car il y a déjà une {{name}} ici",
     "handleBlank": "Le @ pour l'appeler dans le chat vient du nom",
     "similar": "Proche de {{name}}, qui est déjà prêt.",
     "similar_female": "Proche de {{name}}, qui est déjà prête.",
@@ -9280,7 +9292,7 @@
     },
     "drive_write": {
       "label": "Écrire des fichiers",
-      "description": "Créer des rapports, feuilles de calcul, présentations, tableaux blancs et diffs dans le Drive, et générer des images."
+      "description": "Créer, modifier, organiser et supprimer des fichiers du Drive, et générer des images."
     },
     "issues_write": {
       "label": "Tâches",
@@ -10266,7 +10278,7 @@
       "hint": "Chaque exécution fait cela dans tes apps connectées sans demander, ainsi que les autres modifications courantes. Les autres envois, suppressions, paiements et invitations demandent d’abord l’accord d’une personne. Si l’agent demande toujours, tout demande l’accord. S’il ne demande jamais, rien ne le demande.",
       "none": "Dans les apps connectées, elle fait les modifications courantes sans demander, comme dans un chat. Supprimer, envoyer, payer, inviter et ce qu’un admin a réglé pour demander nécessitent d’abord l’accord d’une personne. Pour qu’elle envoie seule, dis à l’agent dans le chat quelles actions elle peut faire. Si l’agent demande toujours, tout demande l’accord.",
       "hintShort": "Chaque exécution fait cela sans demander.",
-      "noneShort": "Elle demande l’accord d’une personne seulement avant de supprimer, d’envoyer ou de payer.",
+      "noneShort": "Elle demande l’accord d’une personne seulement avant d’envoyer, de payer ou de supprimer définitivement.",
       "remove": "Redemander avant : {{action}}"
     },
     "vaultKeys": {
@@ -11801,7 +11813,12 @@
     },
     "onDay": "Le jour",
     "onThe": "Le",
-    "nth": "{{n}}e",
+    "nth": {
+      "one": "{{n}}er",
+      "two": "{{n}}e",
+      "few": "{{n}}e",
+      "other": "{{n}}e"
+    },
     "last": "dernier",
     "lastBusinessDay": "Le dernier jour ouvré",
     "yearlyOn": "Chaque année le {{date}}",
@@ -14732,7 +14749,7 @@
       },
       "drive": {
         "read": "Lit les fichiers du Drive.",
-        "write": "Lit, crée et modifie les fichiers du Drive."
+        "write": "Lit, crée, modifie, organise et supprime les fichiers du Drive."
       },
       "issues": {
         "read": "Lit les tâches.",
@@ -16988,6 +17005,9 @@
       "create_artifact": "Créer un fichier dans Drive",
       "update_artifact": "Modifier un fichier dans Drive",
       "move_files": "Déplacer des fichiers dans Drive",
+      "organize_folder": "Organiser des dossiers dans Drive",
+      "delete_files": "Supprimer des fichiers dans Drive",
+      "restore_files": "Restaurer des fichiers dans Drive",
       "read_artifact": "Lire un fichier dans Drive",
       "list_artifacts": "Lister les fichiers Drive",
       "share_artifact": "Partager un fichier",
@@ -20849,11 +20869,6 @@
       "at": "À la limite",
       "idle": "Aucune utilisation"
     },
-    "summary": {
-      "near": "{{n}} près de la limite",
-      "at": "{{n}} à la limite",
-      "idle": "{{n}} sans utilisation sur la période"
-    },
     "export": "Exporter en CSV",
     "limitsHint": "Définissez une limite par personne dans Limites",
     "empty": "Dès qu'une personne parle à un agent, l'utilisation du mois apparaît ici.",
@@ -21274,6 +21289,8 @@
       "waitingInput": "Attend une réponse",
       "waitingComputer": "Attend l'ordinateur",
       "waitingProvider": "L'IA ne répond pas · réessaie toute seule",
+      "waitingPlan": "Attend le renouvellement de l'abonnement",
+      "waitingBudget": "Attend le renouvellement du budget",
       "waitingAgents": "A confié une partie à d'autres et attend leur retour",
       "queued": "Dans la file",
       "answered": "Écrit, {{name}} a répondu",
@@ -21289,6 +21306,8 @@
         "waitingInput": "Attend une réponse",
         "waitingComputer": "Attend son ordinateur",
         "waitingProvider": "L’IA ne répond pas",
+        "waitingPlan": "Attend l'abonnement",
+        "waitingBudget": "Attend le budget",
         "waitingYourApproval": "Attend votre approbation",
         "waitingYourAnswer": "Attend votre réponse",
         "queued": "Dans la file",
@@ -21325,7 +21344,7 @@
       "chainStopped": "Arrêté en même temps que le travail qui l’avait demandé.",
       "neverStarted": "Aucun travail là-dessus n’a jamais commencé.",
       "waitedComputer": "Son ordinateur n’a pas pu le prendre pendant des heures.",
-      "waitedPlan": "Son forfait ou budget d’IA est resté à sa limite pendant des heures.",
+      "waitedPlan": "L’abonnement ou le budget d’IA a atteint sa limite.",
       "waitedAi": "Son IA est restée indisponible pendant des heures.",
       "waitedWork": "Il est resté derrière une longue tâche qu’il faisait déjà.",
       "again": "{{why}} Pour réessayer, parlez à {{name}}."
@@ -21340,6 +21359,10 @@
       "waitingComputer": "{{name}} attend l'ordinateur",
       "waitingComputer_female": "{{name}} attend l'ordinateur",
       "waitingProvider": "{{name}} : l'IA ne répond pas · réessaie tout seul",
+      "waitingPlan": "{{name}} attend le renouvellement de l'abonnement",
+      "waitingPlan_female": "{{name}} attend le renouvellement de l'abonnement",
+      "waitingBudget": "{{name}} attend le renouvellement du budget",
+      "waitingBudget_female": "{{name}} attend le renouvellement du budget",
       "waitingAgents": "{{name}} a confié une partie à d'autres et attend leur retour",
       "waitingAgents_female": "{{name}} a confié une partie à d'autres et attend leur retour",
       "queued": "{{name}} est dans la file"
@@ -21352,6 +21375,8 @@
       "waitingInput": "attend une réponse",
       "waitingComputer": "attend son ordinateur",
       "waitingProvider": "l’IA ne répond pas",
+      "waitingPlan": "attend l'abonnement",
+      "waitingBudget": "attend le budget",
       "waitingYourApproval": "attend votre approbation",
       "waitingYourAnswer": "attend votre réponse",
       "queued": "dans la file",
@@ -22085,11 +22110,23 @@
     },
     "update_artifact": {
       "label": "Mettre à jour un fichier",
-      "description": "Enregistre une nouvelle version d'un fichier."
+      "description": "Enregistre une nouvelle version d'un fichier, ou le renomme."
     },
     "move_files": {
       "label": "Déplacer des fichiers",
       "description": "Range des fichiers du Drive dans un dossier, sans les publier."
+    },
+    "organize_folder": {
+      "label": "Organiser les dossiers",
+      "description": "Crée, renomme et déplace des dossiers du Drive."
+    },
+    "delete_files": {
+      "label": "Supprimer des fichiers",
+      "description": "Met des fichiers et dossiers du Drive à la corbeille."
+    },
+    "restore_files": {
+      "label": "Restaurer des fichiers",
+      "description": "Ramène des fichiers du Drive depuis la corbeille."
     },
     "read_spreadsheet": {
       "label": "Lire une feuille de calcul",
