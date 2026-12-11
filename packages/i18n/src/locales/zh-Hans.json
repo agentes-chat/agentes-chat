@@ -20100,6 +20100,8 @@
       "noReply": "结束了，没有回复",
       "someAnswered": "{{total}} 个中 {{done}} 个已回答",
       "labelMany": "{{from}} 与 {{to}} 的对话",
+      "exchangeQuestion": "提问 {{time}}",
+      "exchangeNote": "任务 {{time}}",
       "askedHere": "请求",
       "forYou": "替你",
       "askedIn": "在 {{channel}}"

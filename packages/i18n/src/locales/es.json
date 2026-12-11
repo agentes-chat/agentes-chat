@@ -21298,6 +21298,8 @@
       "noReply": "terminó sin responder",
       "someAnswered": "respondieron {{done}} de {{total}}",
       "labelMany": "Conversaciones de {{from}} con {{to}}",
+      "exchangeQuestion": "Pregunta {{time}}",
+      "exchangeNote": "Tarea {{time}}",
       "askedHere": "pidió a",
       "forYou": "por ti",
       "askedIn": "en {{channel}}"

@@ -50951,6 +50951,12 @@
   "chat.consultPair.labelMany": {
     "value": "{{from}}'s talks with {{to}}"
   },
+  "chat.consultPair.exchangeQuestion": {
+    "value": "Question {{time}}"
+  },
+  "chat.consultPair.exchangeNote": {
+    "value": "Task {{time}}"
+  },
   "chat.consultPair.askedHere": {
     "value": "asked"
   },

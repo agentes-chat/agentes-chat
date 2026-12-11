@@ -20026,6 +20026,8 @@
       "noReply": "返信せずに終了",
       "someAnswered": "{{total}}件中{{done}}件回答",
       "labelMany": "{{from}}と{{to}}の会話",
+      "exchangeQuestion": "質問 {{time}}",
+      "exchangeNote": "タスク {{time}}",
       "askedHere": "→",
       "forYou": "あなたの代わりに",
       "askedIn": "{{channel}} で"

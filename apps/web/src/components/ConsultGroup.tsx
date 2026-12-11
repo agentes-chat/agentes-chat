@@ -19,6 +19,7 @@ import {
   consultReasonText,
   consultRows,
   groupsByRun,
+  newestPerPair,
   openableConsultation,
   pairItemOf,
   placeConsults,
@@ -174,7 +175,8 @@ export function useConsultById(channelId: string, id: string | undefined): RunCo
  * that asked, for an answer whose reply is farther up or not here, for another agent's request in a DM (`handed`), for
  * a hand-off by direct message on a reach line, and for talk rows folded together (`askers`: each row's asker). A click
  * opens what the two agents said for it in a dialog; an old question with no id of its own opens under the line. A
- * second question to the same agent is a line of its own (`consultRows`).
+ * second question to the same agent is a line of its own while the first is still out, and folds into it once that one
+ * closed (`consultRows`).
  */
 export function ConsultPairRow({ items, ...row }: PairRowProps) {
   return consultRows(items).map((own) => <PairRow key={own[0]?.id} {...row} items={own} />);
@@ -203,10 +205,12 @@ function PairRow({ askerId, askers, items, handed = false, messageId }: PairRowP
   // The consulted agent's card here waits on me: the line says so (amber) before the list hears the run park, and a
   // click goes to the card (ADR 0095 addendum).
   const asks = usePendingAsks();
-  const only = items.length === 1 && items[0]?.status === "open" ? items[0] : undefined;
+  // Earlier exchanges between the same two, closed, fold into the newest: the line says its state.
+  const shown = newestPerPair(items);
+  const only = shown.length === 1 && shown[0]?.status === "open" ? shown[0] : undefined;
   const mine = only ? askOf(asks, only.consultedAgentId, only.consultedRunId) : null;
   const several = askers && askers.length > 1;
-  const pair = consultPair(items, now, several ? undefined : askerId, handed ? null : (mine?.on ?? null));
+  const pair = consultPair(shown, now, several ? undefined : askerId, handed ? null : (mine?.on ?? null));
   if (!pair) return null;
   // An old reply's question with no id of its own has no conversation to open: it opens in place.
   const openConsultation = openableConsultation(pair.opens) ? dialog : undefined;

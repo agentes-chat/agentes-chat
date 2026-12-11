@@ -109,7 +109,9 @@ const unique = (ids: readonly string[]) => [...new Set(ids)];
 
 /**
  * Talk rows next to each other with one agent in common on the same side fold into one line: "Theo and Iris ⇄
- * Atlas", "Theo ⇄ Atlas and Iris". Another talk between the same two is another line. `rows`: the rows as drawn, in order (any other row between two breaks the run).
+ * Atlas", "Theo ⇄ Atlas and Iris". Another talk between the same two joins it once the earlier one is closed (the
+ * line says the newest), and is another line while the earlier one is still out. `rows`: the rows as drawn, in order
+ * (any other row between two breaks the run).
  * `groups`: by the first row's id, every talk row it stands for (two or more); `folded`: the ids that draw nothing.
  */
 export function talkFolds(rows: readonly { id: string; meta?: Record<string, unknown> }[]): {
@@ -125,7 +127,7 @@ export function talkFolds(rows: readonly { id: string; meta?: Record<string, unk
       talk !== null &&
       run !== null &&
       run[0]?.handed === talk.handed &&
-      !run.some((x) => x.askerId === talk.askerId && x.askedId === talk.askedId) &&
+      !run.some((x) => x.askerId === talk.askerId && x.askedId === talk.askedId && x.item.status === "open") &&
       (run.every((x) => x.askedId === talk.askedId) || run.every((x) => x.askerId === talk.askerId));
     if (talk && run && joins) {
       run.push(talk);

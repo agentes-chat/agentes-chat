@@ -20086,6 +20086,8 @@
       "noReply": "selesai tanpa membalas",
       "someAnswered": "{{done}} dari {{total}} menjawab",
       "labelMany": "Percakapan {{from}} dengan {{to}}",
+      "exchangeQuestion": "Pertanyaan {{time}}",
+      "exchangeNote": "Tugas {{time}}",
       "askedHere": "meminta",
       "forYou": "untukmu",
       "askedIn": "di {{channel}}"

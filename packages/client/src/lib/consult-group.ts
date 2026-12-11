@@ -124,26 +124,31 @@ export function consultLineKey(state: ConsultLineState, c: Pick<RunConsultation,
 export const consultAskedKey = (c: Pick<RunConsultation, "kind">) =>
   isNote(c) ? ("chat.consultation.wrote" as const) : ("chat.consultation.asked" as const);
 
+type PairKey = Pick<ConsultPairItem, "agentId" | "consultedAgentId" | "status">;
+
 /**
- * A run's questions as their rows: several agents asked at once share one row, and a second question to the same agent
- * is a row of its own, so a row opens one exchange with each agent it names.
+ * A run's questions as their rows: several agents asked at once share one row. A second question to the same agent
+ * joins the row only once the earlier one is closed (the row says the newest, its dialog offers each exchange);
+ * while the earlier one is still out it is a row of its own.
  */
-export function consultRows<T extends Pick<ConsultPairItem, "agentId" | "consultedAgentId">>(
-  items: readonly T[],
-): T[][] {
+export function consultRows<T extends PairKey>(items: readonly T[]): T[][] {
   const rows: T[][] = [];
   for (const c of items) {
-    const row = rows.find((r) => !r.some((x) => samePair(x, c)));
+    const row = rows.find((r) => !r.some((x) => x.status === "open" && samePair(x, c)));
     if (row) row.push(c);
     else rows.push([c]);
   }
   return rows;
 }
 
-const samePair = (
+export const samePair = (
   a: Pick<ConsultPairItem, "agentId" | "consultedAgentId">,
   b: Pick<ConsultPairItem, "agentId" | "consultedAgentId">,
 ) => a.consultedAgentId === b.consultedAgentId && (!a.agentId || !b.agentId || a.agentId === b.agentId);
+
+/** A row's items less the closed ones a later exchange between the same two stands for: what its line says. */
+export const newestPerPair = <T extends PairKey>(items: readonly T[]): T[] =>
+  items.filter((c, i) => c.status === "open" || !items.slice(i + 1).some((x) => samePair(x, c)));
 
 /** The conversation's questions by the run that asked them, each run's oldest first. */
 export function groupsByRun(list: readonly RunConsultation[]): Map<string, RunConsultation[]> {
@@ -221,6 +226,24 @@ export const pairItemOf = (c: MessageConsultation): ConsultPairItem => ({
   createdAt: null,
   answeredAt: null,
 });
+
+/** A handed work as its dialog's choice, until the conversation's list has its question whole. Null: an older server. */
+export function workPairItem(w: WorkView): ConsultPairItem | null {
+  if (!w.handedBy) return null;
+  return {
+    id: w.handedBy.consultationId,
+    kind: "note",
+    agentId: w.handedBy.agentId,
+    consultedAgentId: w.agentId,
+    status: w.status === "done" ? "answered" : w.status === "queued" || w.status === "live" ? "open" : "failed",
+    waiting: null,
+    question: w.title,
+    answer: null,
+    expiresAt: "9999-12-31T00:00:00Z",
+    createdAt: w.startedAt,
+    answeredAt: w.finishedAt,
+  };
+}
 
 const CLOSED_STATUSES: ReadonlySet<string> = new Set(["answered", "expired", "failed"]);
 
@@ -412,6 +435,14 @@ export interface ConsultChoice {
  * exchange. `askerId`: the row's asker; in an exchange the other agent may have asked too.
  */
 export function consultChoices(group: readonly ConsultPairItem[], now: number, askerId?: string): ConsultChoice[] {
+  // The same two talked more than once: one choice per exchange ("Pergunta 17:17", "Tarefa 19:31").
+  if (byExchange(group))
+    return group.map((c) => ({
+      agentId: askerId && c.agentId && c.consultedAgentId === askerId ? c.agentId : c.consultedAgentId,
+      opens: c.id,
+      state: consultLineState(c, now),
+      item: c,
+    }));
   const out = new Map<string, ConsultChoice>();
   // The asker's own questions come first, so the exchange opens on one it asked and its dialog keeps naming it.
   const rank = (c: ConsultPairItem, s: ConsultLineState) =>
@@ -438,11 +469,19 @@ export function consultPivot(
   return items.every((i) => i.consultedAgentId === first.consultedAgentId) ? first.consultedAgentId : first.agentId;
 }
 
-/** The choice a question of the group belongs to: the agent it was asked of, or that asked it back. */
+/** A group that holds two or more exchanges between the same two agents: its dialog offers each exchange. */
+export const byExchange = (group: readonly PairKey[]) => newestPerPair(group).length < group.length;
+
+/** An exchange's choice in a dialog `byExchange`: "Pergunta 17:17", "Tarefa 19:31". */
+export const consultExchangeKey = (c: Pick<ConsultPairItem, "kind">) =>
+  isNote(c) ? ("chat.consultPair.exchangeNote" as const) : ("chat.consultPair.exchangeQuestion" as const);
+
+/** The choice a question of the group belongs to: its own, else the agent it was asked of, or that asked it back. */
 export function consultChoiceOf(choices: readonly ConsultChoice[], group: readonly ConsultPairItem[], id: string) {
   const c = group.find((x) => x.id === id);
-  return choices.find(
-    (ch) => ch.opens === id || (c !== undefined && (c.consultedAgentId === ch.agentId || c.agentId === ch.agentId)),
+  return (
+    choices.find((ch) => ch.opens === id) ??
+    choices.find((ch) => c !== undefined && (c.consultedAgentId === ch.agentId || c.agentId === ch.agentId))
   );
 }
 

@@ -22054,6 +22054,8 @@
       "noReply": "skończył bez odpowiedzi",
       "someAnswered": "odpowiedziało {{done}} z {{total}}",
       "labelMany": "Rozmowy {{from}} z {{to}}",
+      "exchangeQuestion": "Pytanie {{time}}",
+      "exchangeNote": "Zadanie {{time}}",
       "askedHere": "→",
       "forYou": "za ciebie",
       "askedIn": "w {{channel}}"

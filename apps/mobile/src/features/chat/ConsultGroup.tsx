@@ -14,6 +14,7 @@ import {
   consultReasonText,
   consultRows,
   firstOfRun,
+  newestPerPair,
   openableConsultation,
   pairItemOf,
 } from "@agenteschat/client/lib/consult-group";
@@ -105,7 +106,8 @@ export function useConsultById(channelId: string, id: string | undefined): RunCo
  * "Levou 40 s"). Right before the reply of the run that asked, for an answer whose reply is farther up or not here, for
  * another agent's request in a DM (`handed`: no state until it ends), for a hand-off on a reach line, and for talk rows
  * folded together (`askers`: each row's asker). A tap opens what the two agents said for it, read only
- * (`ConsultationScreen`). A second question to the same agent is a card of its own (`consultRows`).
+ * (`ConsultationScreen`). A second question to the same agent is a card of its own while the first is still out, and
+ * folds into it once that one closed (`consultRows`).
  */
 export function ConsultPairRow({ items, ...row }: PairRowProps) {
   return consultRows(items).map((own) => <PairRow key={own[0]?.id} {...row} items={own} />);
@@ -125,10 +127,12 @@ function PairRow({ askerId, askers, channelId, items, handed = false }: PairRowP
   const live = items.some((x) => x.status === "open");
   const now = useNow(live ? OPEN_TICK_MS : STILL_TICK_MS);
   const presence = usePresenceOf();
-  const only = items.length === 1 && items[0]?.status === "open" ? items[0] : undefined;
+  // Earlier exchanges between the same two, closed, fold into the newest: the card says its state.
+  const shown = newestPerPair(items);
+  const only = shown.length === 1 && shown[0]?.status === "open" ? shown[0] : undefined;
   const mine = only ? handoffAsk(presence.agent(only.consultedAgentId)?.work, only.consultedRunId) : null;
   const several = askers && askers.length > 1;
-  const pair = consultPair(items, now, several ? undefined : askerId, handed ? null : mine);
+  const pair = consultPair(shown, now, several ? undefined : askerId, handed ? null : mine);
   if (!pair) return null;
   const opens = openableConsultation(pair.opens);
   const ids = items.map((x) => x.id);

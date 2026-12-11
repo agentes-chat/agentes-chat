@@ -2,11 +2,13 @@ import { describe, expect, test } from "bun:test";
 import type { TFunction } from "i18next";
 import type { RunConsultation, WorkView } from "../src/api/types";
 import {
+  byExchange,
   consultAskedKey,
   consultBlocksNearEnd,
   consultChoiceKey,
   consultChoiceOf,
   consultChoices,
+  consultExchangeKey,
   consultGroupSummary,
   consultLineKey,
   consultLineState,
@@ -21,6 +23,7 @@ import {
   foldsNotice,
   groupsByRun,
   handOffOf,
+  newestPerPair,
   pairItemOf,
   placeConsults,
   relayedAnswers,
@@ -143,6 +146,20 @@ describe("consultRows", () => {
     ];
     expect(consultRows(asks).map((r) => r.map((c) => c.id))).toEqual([["a", "b", "d"], ["c"]]);
     expect(consultRows([])).toEqual([]);
+  });
+
+  test("a second exchange with the same agent joins the row once the first closed; the row says the newest", () => {
+    const answered = q({ id: "a", status: "answered", answer: "Done." });
+    const open = q({ id: "b", kind: "note", createdAt: iso(60) });
+    expect(consultRows([answered, open]).map((r) => r.map((c) => c.id))).toEqual([["a", "b"]]);
+    expect(newestPerPair([answered, open]).map((c) => c.id)).toEqual(["b"]);
+    expect(byExchange([answered, open])).toBe(true);
+    // The first still out: each is a row of its own.
+    expect(consultRows([q({ id: "a" }), open]).map((r) => r.map((c) => c.id))).toEqual([["a"], ["b"]]);
+    // Another pair: one row of two agents, nothing folds.
+    const rio = q({ id: "c", consultedAgentId: "rio" });
+    expect(newestPerPair([answered, rio])).toHaveLength(2);
+    expect(byExchange([answered, rio])).toBe(false);
   });
 });
 
@@ -338,17 +355,32 @@ describe("consultChoices (the dialog of a row of several)", () => {
   const now = T0 + 60_000;
   test("one choice per asked agent, in the order asked, the one still out first: every agent the row shows", () => {
     const group = [
-      q({ status: "answered", answer: "Up 6 bp.", answeredAt: iso(30) }),
+      q({ status: "open", createdAt: iso(45) }),
       q({ id: "q2", consultedAgentId: "iris", consultedRunId: "r-iris" }),
       q({ id: "q3", status: "answered", answer: "Done.", answeredAt: iso(40) }),
-      q({ id: "q4", status: "open", createdAt: iso(45) }),
     ];
     const choices = consultChoices(group, now, "lia");
     expect(choices.map((c) => [c.agentId, c.opens, c.state])).toEqual([
-      ["theo", "q4", "working"],
+      ["theo", "q1", "working"],
       ["iris", "q2", "working"],
     ]);
     expect(consultPair(group, now, "lia")?.faces.map((f) => f.agentId)).toEqual(choices.map((c) => c.agentId));
+  });
+
+  test("the same two talked again after the first closed: one choice per exchange, opening on its own", () => {
+    const group = [
+      q({ status: "answered", answer: "Up 6 bp.", answeredAt: iso(30) }),
+      q({ id: "q2", kind: "note", createdAt: iso(45) }),
+    ];
+    const choices = consultChoices(group, now, "lia");
+    expect(choices.map((c) => [c.agentId, c.opens, c.state])).toEqual([
+      ["theo", "q1", "answered"],
+      ["theo", "q2", "working"],
+    ]);
+    expect(consultChoiceOf(choices, group, "q2")?.opens).toBe("q2");
+    expect(consultExchangeKey(group[1] as RunConsultation)).toBe("chat.consultPair.exchangeNote");
+    // The line says the newest exchange's state.
+    expect(consultPair(newestPerPair(group), now, "lia")?.word?.key).toBe("chat.consultPair.working");
   });
 
   test("in an exchange the other agent asked back: it is still that agent's choice, not the asker's", () => {

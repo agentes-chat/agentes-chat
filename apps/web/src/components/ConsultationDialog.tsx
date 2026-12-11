@@ -1,10 +1,12 @@
 import { keys, type Message, useConsultations, useExchangeConversation } from "@agenteschat/client";
 import {
+  byExchange,
   type ConsultLineState,
   type ConsultPairItem,
   consultChoiceKey,
   consultChoiceOf,
   consultChoices,
+  consultExchangeKey,
   consultLineState,
   consultPivot,
   consultReasonText,
@@ -110,7 +112,10 @@ export function ConsultationDialog({
   // ⇄ Atlas"), the one they asked, so the dialog offers one choice per asker.
   const askerOf = consultPivot(items);
   const choices = consultChoices(items, now, askerOf).filter((ch) => openableConsultation(ch.opens));
-  const several = choices.length > 1;
+  const exchanges = byExchange(items);
+  // Each agent once: several exchanges with one agent name the dialog as the one exchange does.
+  const agents = [...new Set(choices.map((ch) => ch.agentId))];
+  const several = agents.length > 1;
   const picked = consultChoiceOf(choices, items, pick) ?? choices[0];
   const timeline = useMemo(() => buildTimeline(list ?? [], [], []), [list]);
   // While a chosen exchange loads, the row's asker still names the dialog; several askers name it by the one they asked.
@@ -221,11 +226,7 @@ export function ConsultationDialog({
             {several
               ? who(
                   dir.agentById.get(choices[0]?.agentId ?? ""),
-                  namesText(
-                    t,
-                    choices.map((ch) => nameOf(ch.agentId)),
-                    1,
-                  ),
+                  namesText(t, agents.map(nameOf), 1),
                   choices[0]?.state,
                 )
               : who(consulted, to.name, state)}
@@ -250,23 +251,24 @@ export function ConsultationDialog({
         closeLabel={t("common.close")}
         className="consult-dialog"
       >
-        {several && picked && (
+        {choices.length > 1 && picked && (
           <Segmented
             size="sm"
             className="consult-dialog__choice"
             label={t("chat.consultPair.labelMany", {
               from: from.name,
-              to: joinNames(
-                choices.map((ch) => nameOf(ch.agentId)),
-                t,
-              ),
+              to: joinNames(agents.map(nameOf), t),
             })}
-            value={picked.agentId}
-            onValueChange={(agentId) => setPick(choices.find((ch) => ch.agentId === agentId)?.opens ?? pick)}
+            value={picked.opens}
+            onValueChange={setPick}
             options={choices.map((ch) => ({
-              value: ch.agentId,
+              value: ch.opens,
               mark: <AgentAvatar agentId={ch.agentId} size="xs" name={nameOf(ch.agentId)} state="idle" />,
-              label: nameOf(ch.agentId),
+              label: exchanges
+                ? t(consultExchangeKey(ch.item), {
+                    time: ch.item.createdAt ? clockAt(i18n.language, ch.item.createdAt) : "",
+                  }).trim()
+                : nameOf(ch.agentId),
               hint: t(consultChoiceKey(ch.state, ch.item)),
             }))}
           />

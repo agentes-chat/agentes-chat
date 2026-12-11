@@ -88,6 +88,29 @@ describe("one agent asking another is one line", () => {
     expect([groups.size, folded.size]).toEqual([0, 0]);
   });
 
+  test("the same two again after the first closed is one line; another pair or a row between keeps them apart", () => {
+    const answered = handOff("ada", "rio", "c1", "answered");
+    const { groups, folded } = talkFolds([
+      { id: "a", meta: answered },
+      { id: "b", meta: handOff("ada", "rio", "c2") },
+    ]);
+    expect(groups.get("a")?.map((x) => x.item.id)).toEqual(["c1", "c2"]);
+    expect([...folded]).toEqual(["b"]);
+    expect(
+      talkFolds([
+        { id: "a", meta: answered },
+        { id: "x", meta: plain },
+        { id: "b", meta: handOff("ada", "rio", "c2") },
+      ]).groups.size,
+    ).toBe(0);
+    expect(
+      talkFolds([
+        { id: "a", meta: answered },
+        { id: "b", meta: handOff("theo", "iris", "c2") },
+      ]).groups.size,
+    ).toBe(0);
+  });
+
   test("rows with nothing in common on one side stay apart", () => {
     const { groups } = talkFolds([
       { id: "a", meta: handOff("theo", "atlas", "c1") },

@@ -701,6 +701,7 @@
       "settings.kinds.video"
     ],
     "fr": [
+      "chat.consultPair.exchangeQuestion",
       "aiHub.detail.agents",
       "artifacts.versionShort",
       "surface.approval.pullRequest",

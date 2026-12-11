@@ -508,8 +508,10 @@ export function HandedWorkLines({ message, works }: { message: Message; works: r
   const meId = useRowMeId();
   const [open, setOpen] = useState<string | null>(null);
   const askerId = message.author.id ?? "";
-  const one = (w: WorkView) => {
+  const one = (w: WorkView, earlier?: readonly WorkView[]) => {
     const talk = w.handedBy?.consultationId;
+    // Finished hand-offs to the same agent right before it: its screen offers each.
+    const group = earlier?.flatMap((x) => x.handedBy?.consultationId ?? []);
     const state = talkStateOfWork(w, meId);
     return (
       <AgentTalkCard
@@ -519,14 +521,16 @@ export function HandedWorkLines({ message, works }: { message: Message; works: r
         working={state?.tone === "working" && w.status === "live" && w.state === "working" ? [w.agentId] : []}
         question={plainWords(w.title) || null}
         foot={talkCardWorkFoot(t, state)}
-        onOpen={talk ? () => router.push(consultationHref(talk, message.channelId)) : undefined}
+        onOpen={
+          talk ? () => router.push(consultationHref(talk, message.channelId, group && [...group, talk])) : undefined
+        }
       />
     );
   };
   return (
     <>
       {handedRows(t, works).map((row) => {
-        if (row.kind === "one") return one(row.work);
+        if (row.kind === "one") return one(row.work, row.earlier);
         const id = row.works[0]?.id ?? "";
         return (
           <AgentTalkCard
@@ -536,7 +540,7 @@ export function HandedWorkLines({ message, works }: { message: Message; works: r
             foot={talkCardFailedFoot(t)}
             hint={row.text}
             onOpen={() => setOpen((o) => (o === id ? null : id))}
-            below={open === id ? row.works.map(one) : undefined}
+            below={open === id ? row.works.map((w) => one(w)) : undefined}
           />
         );
       })}

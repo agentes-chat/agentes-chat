@@ -92,7 +92,9 @@ describe("buttons in the rows show what they do", () => {
     expect(handed).toContain("<AgentTalkCard");
     expect(handed).toContain("const state = talkStateOfWork(w, meId);");
     expect(handed).toContain("foot={talkCardWorkFoot(t, state)}");
-    expect(handed).toContain("talk ? () => router.push(consultationHref(talk, message.channelId)) : undefined");
+    expect(handed).toContain(
+      "talk ? () => router.push(consultationHref(talk, message.channelId, group && [...group, talk])) : undefined",
+    );
     // Two or more that failed for one reason are one line (`handedRows`), its tap lists them.
     expect(handed).toContain("handedRows(t, works)");
   });

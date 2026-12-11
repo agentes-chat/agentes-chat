@@ -21984,6 +21984,8 @@
       "noReply": "закончил без ответа",
       "someAnswered": "ответили {{done}} из {{total}}",
       "labelMany": "Разговоры {{from}} с {{to}}",
+      "exchangeQuestion": "Вопрос {{time}}",
+      "exchangeNote": "Задача {{time}}",
       "askedHere": "→",
       "forYou": "за вас",
       "askedIn": "в {{channel}}"

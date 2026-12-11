@@ -127,11 +127,20 @@ describe("failed hand-offs, said once (handedRows, handedReportsShown)", () => {
       "c",
     ]);
     expect(rows[1]).toMatchObject({ kind: "failed", text: "3 agents didn't finish: no AI available" });
-    // A second hand-off to one of them keeps its own row.
-    expect(handedRows(en, [failed("a"), { ...failed("e"), agentId: "agent-a" }]).map((r) => r.kind)).toEqual([
-      "one",
-      "one",
+    // A second hand-off to one of them isn't in the group: it folds into the first's line instead.
+    expect(handedRows(en, [failed("a"), { ...failed("e"), agentId: "agent-a" }])).toMatchObject([
+      { kind: "one", work: { id: "e" }, earlier: [{ id: "a" }] },
     ]);
+  });
+
+  test("a hand-off right after finished ones to the same agent is their line, saying the newest", () => {
+    const done = (id: string) => ({ ...failed(id), agentId: "rio", status: "done" as const, errorCode: null });
+    const live = { ...done("n"), status: "live" as const };
+    const rows = handedRows(en, [done("a"), done("b"), live]);
+    expect(rows).toMatchObject([{ kind: "one", work: { id: "n" }, earlier: [{ id: "a" }, { id: "b" }] }]);
+    // One still at work before it, or another agent's, keeps its own line.
+    expect(handedRows(en, [live, { ...live, id: "m" }]).length).toBe(2);
+    expect(handedRows(en, [done("a"), { ...live, agentId: "iris" }]).length).toBe(2);
   });
 
   test("one failed alone: its line says why", () => {

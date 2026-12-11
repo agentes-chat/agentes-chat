@@ -20648,6 +20648,8 @@
       "noReply": "yanıt vermeden bitirdi",
       "someAnswered": "{{total}} ajandan {{done}} tanesi yanıt verdi",
       "labelMany": "{{from}} ile {{to}} arasındaki konuşmalar",
+      "exchangeQuestion": "Soru {{time}}",
+      "exchangeNote": "Görev {{time}}",
       "askedHere": "→",
       "forYou": "sizin yerinize",
       "askedIn": "{{channel}} kanalında"
