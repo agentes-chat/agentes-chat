@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { ApiError } from "../api/http";
 import type { Agent, Channel, InviteLink, InviteLinkTtl, OrgRole } from "../api/types";
 import { sameList } from "./agent-edit";
+import { ownsAgentMe } from "./agent-owner";
 import { answersOthers, audienceOf, managesAgent, modeOf } from "./audience";
 import { engineOfBrain } from "./brain";
 import { agentGrammar } from "./grammar";
@@ -58,9 +59,10 @@ export function inviteAgentCase(
 ): InviteAgentCase {
   if (modeOf(agent) === "everyone") return "everyone";
   if (cargoAgentIds.includes(agent.id)) return "cargo";
-  // Only its owner or who manages this agent opens it (`managesAgent`, ADR 0085 addendum of 2026-11-17): the "Edit
-  // agents" key alone doesn't reach someone's private agent.
-  if (!managesAgent(agent) && agent.ownerUserId !== viewer.userId) return "locked";
+  // Only who answers for it (its owner, or holding its owner role: ADR 0085, addendum of 2026-11-21) or who manages
+  // this agent opens it (`managesAgent`, addendum of 2026-11-17): the "Edit agents" key alone doesn't reach someone's
+  // private agent.
+  if (!managesAgent(agent) && !ownsAgentMe(agent, viewer.userId)) return "locked";
   const onPlan = engineOfBrain(agent.brain?.kind) !== "agent";
   if (onPlan && !answersOthers({ ...audienceOf(agent), consultable: false }, agent.ownerUserId)) return "plan";
   return mailboxOwners.length > 0 ? "mailbox" : "opens";

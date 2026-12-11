@@ -44,12 +44,12 @@ test("a long-work pause's card: read from its message, its words, who may press 
   expect(budget && usagePauseText(t, "en", budget, "Ada").line).toStartWith("usageCard.lineBudget");
   const unknown = usagePauseCardOf(meta({ resetsAt: undefined }));
   expect(unknown && usagePauseText(t, "en", unknown, "Ada").line).toStartWith("usageCard.lineUnknown");
-  // The person behind the work, the agent's owner, an admin; nobody else.
-  expect(mayContinueUsage(card, "bia", "theo", false)).toBe(true);
-  expect(mayContinueUsage(card, "theo", "theo", false)).toBe(true);
-  expect(mayContinueUsage(card, "mila", "theo", true)).toBe(true);
-  expect(mayContinueUsage(card, "mila", "theo", false)).toBe(false);
-  expect(mayContinueUsage(card, null, "theo", false)).toBe(false);
+  // The person behind the work, who answers for the agent (its owner, or holding its owner role), an admin; nobody else.
+  expect(mayContinueUsage(card, "bia", false, false)).toBe(true);
+  expect(mayContinueUsage(card, "theo", true, false)).toBe(true);
+  expect(mayContinueUsage(card, "mila", false, true)).toBe(true);
+  expect(mayContinueUsage(card, "mila", false, false)).toBe(false);
+  expect(mayContinueUsage(card, null, false, false)).toBe(false);
 });
 
 test("the card's note, shown as text elsewhere, names its window in the reader's words", () => {

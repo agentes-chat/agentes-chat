@@ -563,7 +563,8 @@ export function agentPicks(
             ? t("invites.agent.opens")
             : kind === "mailbox"
               ? t("invites.agent.mailbox", { names: joinNames([...(owners ?? [])], t) })
-              : kind === "plan" && a.ownerUserId === viewer.userId
+              : // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
+                kind === "plan" && a.ownerUserId === viewer.userId
                 ? t("invites.agent.planMine")
                 : owner
                   ? t(kind === "plan" ? "invites.agent.plan" : "invites.agent.locked", { name: owner })
@@ -571,6 +572,7 @@ export function agentPicks(
     const isOn = on.includes(a.id);
     const waiting = kind === "opens" && owners === undefined;
     const opens =
+      // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
       kind === "mailbox" ? "agent" : kind === "plan" && a.ownerUserId === viewer.userId ? "plan" : undefined;
     return {
       agent: a,

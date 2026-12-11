@@ -17,7 +17,7 @@ import {
 } from "@agenteschat/client";
 import { CLI_OF_BRAIN } from "@agenteschat/client/lib/activity";
 import { type BrainLink, brainLinkParts } from "@agenteschat/client/lib/agent-edit";
-import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
+import { hasAgentOwner, ownsAgentAs, sameAgentOwner } from "@agenteschat/client/lib/agent-owner";
 import { accountInLine } from "@agenteschat/client/lib/ai-accounts";
 import type { AiChoiceRow, AiChoice as AiChoiceValue } from "@agenteschat/client/lib/ai-choice";
 import { EVERYONE_AUDIENCE, managesAgent } from "@agenteschat/client/lib/audience";
@@ -428,22 +428,22 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
 
   /** "Trocar também": the others left on the old account onto the new one, each by the server's own rules. */
   /**
-   * Its owner's other agents with no AI yet, when this one had none (the first screen said so) and `row` thinks for
-   * them too: a key, the computer's own sign-in or an account shared with all of them. Only the ones this person may
-   * change, never the right hand; for a key, only the ones with no key of their own.
+   * Its owner's other agents (the same person's, or the same role's) with no AI yet, when this one had none (the first
+   * screen said so) and `row` thinks for them too: a key, the computer's own sign-in or an account shared with all of
+   * them. Only the ones this person may change, never the right hand; for a key, only the ones with no key of their own.
    */
   const idleFor = (row: BrainRow) => {
     const serves =
       row.kind === "key"
         ? row.keyId !== undefined && row.keyId !== DEFAULT_KEY
         : row.kind === "own" || (row.kind === "account" && row.account?.shared === true && row.act === "use");
-    if (!empty || !serves || !agent.ownerUserId) return [];
+    if (!empty || !serves || !hasAgentOwner(agent)) return [];
     const roles = directory.rolesOf(me.user.id);
     return directory.agents
       .filter(
         (a) =>
           a.id !== agent.id &&
-          a.ownerUserId === agent.ownerUserId &&
+          sameAgentOwner(a, agent) &&
           !isRightHand(a) &&
           aiStateOf(status, a.id) === "no_ai" &&
           (row.kind !== "key" || !a.hasCredential) &&

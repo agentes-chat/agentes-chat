@@ -377,6 +377,7 @@ export function ownPlanLines(
     .filter((o) =>
       agents.some(
         ({ name, ownerUserId, brain }) =>
+          // agent-owner: a computer's own sign-in is its pairer's, one person (ADR 0085, 2026-11-21 addendum)
           ownerUserId === me &&
           brain?.kind === o.kind &&
           brain.computer === o.computer &&

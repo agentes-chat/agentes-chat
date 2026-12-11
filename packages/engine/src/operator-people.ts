@@ -1,5 +1,5 @@
 import { and, asc, type Database, desc, eq, gte, inArray, lt, schema, sql } from "@agenteschat/db";
-import { canTalkTo, speakerOf } from "./audience";
+import { canTalkTo, ownsAgent, speakerOf } from "./audience";
 import { decodeCursor } from "./cursor";
 import { audienceAllows, machineRule, mayUseDevice } from "./devices";
 import { getOrMake } from "./format";
@@ -216,7 +216,7 @@ const agentAccess: Explain = async (db, orgId, userId, agentId, member) => {
   const speaker = speakerOf(member);
   const rule: Rule = a.archivedAt
     ? "gone"
-    : a.ownerUserId === userId
+    : ownsAgent(a, userId, speaker.roleIds)
       ? "owner"
       : !speaker.talks
         ? "no_permission"

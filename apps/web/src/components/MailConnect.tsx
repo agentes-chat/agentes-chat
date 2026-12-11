@@ -8,6 +8,7 @@ import {
   useMailSuggestedAddresses,
 } from "@agenteschat/client";
 import { LEVELS, type Level } from "@agenteschat/client/lib/access-levels";
+import { ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
 import { canTalk, managesAgent } from "@agenteschat/client/lib/audience";
 import { connectRoutineAgents } from "@agenteschat/client/lib/connect-routines";
 import { errorText, knownErrorText } from "@agenteschat/client/lib/errors";
@@ -749,7 +750,7 @@ function WhoStep({
     const may = mailAccessOf(account, {
       userId: me.user.id,
       talks: canTalk(a),
-      managesAgent: managesAgent(a) || a.ownerUserId === me.user.id,
+      managesAgent: managesAgent(a) || ownsAgentMe(a, me.user.id),
     });
     if (may.gives) return LEVELS;
     return may.removes ? LEVELS.slice(0, LEVELS.indexOf(current(a.id)) + 1) : [current(a.id)];

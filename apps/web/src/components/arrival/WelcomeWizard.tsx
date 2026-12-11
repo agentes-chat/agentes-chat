@@ -57,6 +57,7 @@ export function WelcomeWizard({ onDone }: { onDone: (handOff: boolean) => void }
   const go = useRef<HTMLButtonElement>(null);
   const lead = rightHandOf(dir.agents);
   // The person's own first agent: someone who doesn't own the workspace hears of its AI on the last step.
+  // agent-owner: the agent this person made, which creating makes theirs (ADR 0085 §5); a role's is the team's
   const own = dir.agents.filter((a) => !isRightHand(a) && a.ownerUserId === me.user.id).sort(byAge)[0];
   const board = useBoard(lead, own, (then) => {
     onDone(false);
@@ -75,6 +76,7 @@ export function WelcomeWizard({ onDone }: { onDone: (handOff: boolean) => void }
 
   const personal = isPersonal(org);
   const first = firstName(me.user.name);
+  // agent-owner: the agent this person made, which creating makes theirs (ADR 0085 §5); a role's is the team's
   const mine = dir.agents.filter((a) => !isRightHand(a) && a.ownerUserId === me.user.id).sort(byAge);
   const scene: Scene = {
     lead: whoOf(lead),

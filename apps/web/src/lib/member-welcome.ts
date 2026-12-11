@@ -19,6 +19,7 @@ export async function joinedLanding(qc: QueryClient, api: ApiClient, orgId: stri
       queryFn: () => api.agents.list(orgId),
       staleTime: 30_000,
     });
+    // agent-owner: the agent this person made, which creating makes theirs (ADR 0085 §5); a role's is the team's
     return agents.some((a) => !isRightHand(a) && a.ownerUserId === me.user.id) ? "workspace" : "welcome";
   } catch {
     return "workspace";

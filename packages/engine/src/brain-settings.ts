@@ -933,6 +933,7 @@ function view(
     canUsePlans: planPersonOf(agent, userId) === userId && (admin || ownsAgent(agent, userId, roleIds)),
     // Every plan that serves the workspace is listed for whoever chooses (ADR 0059 §3): no permission lends one.
     canUseOthersPlans: true,
+    // agent-owner: a computer's own sign-in is its pairer's, one person (ADR 0085, addendum of 2026-11-21, item 4)
     ownSignIn: Boolean(machine?.pairedByUserId) && machine?.pairedByUserId === agent.ownerUserId,
     ownUsage: Object.fromEntries(
       Object.entries(machine?.executors?.ownUsage ?? {}).map(([k, u]) => [
@@ -1508,6 +1509,7 @@ export async function setAgentBrain(
   // "Atende outras pessoas" is as for any agent on its owner's plan (ADR 0059 §5): the plan's owner chooses, an admin
   // may override, and the plan's owner hears it by email (`planOpened` below).
   const handsOver =
+    // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
     rightHand && agent.ownerUserId !== userId && account !== null && account !== access.agent.brainAccountId;
   if (handsOver && !(await accountServes(deps.db, orgId, account, null))) {
     throw new ForbiddenError("Only the plan's owner gives it to the team's right hand", "account.not_owner");
@@ -2226,6 +2228,7 @@ export async function agentBrainSummaries(
     const ownPlan = kind === "claude_code" ? machine?.executors?.claude?.plan : undefined;
     // With no account, the computer's own sign-in thinks only for its pairer's agents (ADR 0059 §3).
     const own =
+      // agent-owner: a computer's own sign-in is its pairer's, one person (ADR 0085, addendum of 2026-11-21, item 4)
       kind !== "model" && !a.brainAccountId && machine?.pairer && machine.pairer === a.ownerUserId
         ? {
             account: ownPlan

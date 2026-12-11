@@ -81,6 +81,7 @@ export async function decidesAgentApprovals(
   userId: string,
   owner: Pick<AgentOwnerFields, "ownerUserId"> & Partial<Pick<AgentOwnerFields, "ownerRoleId">>,
 ): Promise<boolean> {
+  // agent-owner: a fast path before reading the membership; `ownsAgent` below takes its owner role.
   if (owner.ownerUserId === userId) return true;
   const membership = await getMembership(db, userId, orgId);
   return (

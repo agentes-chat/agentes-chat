@@ -194,6 +194,7 @@ async function mayChangeMail(
   if (!lowering) throw await mailOwnerOnlyError(db, account);
   // Its owner (or who holds its owner role, ADR 0085, addendum of 2026-11-21), or who manages the agent
   // (`managesAgent`, ADR 0085 addendum of 2026-11-17), never every holder of the key.
+  // agent-owner: a fast path before reading the membership; `ownsAgent` below takes its owner role.
   if (agent.ownerUserId !== actorId) {
     const membership = await requirePermission(db, actorId, orgId, "read");
     if (!ownsAgent(agent, actorId, membership.roleIds) && !managesAgent(agent, actorId, membership)) {

@@ -62,6 +62,10 @@ describe("what an invitation starts someone with (ADR 0184)", () => {
     expect(inviteAgentCase(people(), lia, ["a-fin"])).toBe("cargo");
     expect(inviteAgentCase(people(), lia, [])).toBe("locked");
     expect(inviteAgentCase(people({ ownerUserId: "u-lia" }), lia, [])).toBe("opens");
+    // A role answers for it (ADR 0085, addendum of 2026-11-21): who holds it opens it, as the server's `agentOk` lets.
+    const roleOwned = (owns: boolean) => people({ ownerUserId: null, ownerRoleId: "r-fin", owns });
+    expect(inviteAgentCase(roleOwned(true), lia, [])).toBe("opens");
+    expect(inviteAgentCase(roleOwned(false), lia, [])).toBe("locked");
     expect(inviteAgentCase(managed(), ana, [])).toBe("opens");
     expect(inviteAgentCase(managed(), ana, [], ["Bruno"])).toBe("mailbox");
     // "Edit agents" alone doesn't reach someone's private agent: the server says Ana doesn't manage it.

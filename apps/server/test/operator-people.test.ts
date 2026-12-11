@@ -21,7 +21,8 @@ const SHUT = uid("11111111", 3);
 const role = (n: number) => uid("22222222", n);
 const [EVERYONE, SUPPORT, ADMINS] = [role(1), role(2), role(3)];
 const agent = (n: number) => uid("33333333", n);
-const [DEV, OPS, SOLO, OLD, LIA_DEV, SHUT_DEV] = [1, 2, 3, 4, 5, 6].map(agent) as [
+const [DEV, OPS, SOLO, OLD, LIA_DEV, SHUT_DEV, TEAM] = [1, 2, 3, 4, 5, 6, 7].map(agent) as [
+  string,
   string,
   string,
   string,
@@ -125,6 +126,8 @@ beforeAll(async () => {
     },
     { ...made, id: OPS, orgId: ADA, name: "Ops", handle: "ops" },
     { ...made, id: SOLO, orgId: ADA, name: "Solo", handle: "solo", ownerUserId: "u-ada", audienceMode: "owner" },
+    // The Support role answers for it, and only to who answers for it (ADR 0085, addendum of 2026-11-21).
+    { ...made, id: TEAM, orgId: ADA, name: "Team", handle: "team", ownerRoleId: SUPPORT, audienceMode: "owner" },
     { ...made, id: OLD, orgId: ADA, name: "Old", handle: "old", ownerUserId: "u-ada", archivedAt: ago(1) },
     { ...made, id: LIA_DEV, orgId: LIA, name: "Dev", handle: "dev" },
     { ...made, id: SHUT_DEV, orgId: SHUT, name: "Dev", handle: "dev" },
@@ -589,6 +592,9 @@ test("access: whether a person reaches an agent, a channel, a task, a file or a 
     ["agent", "u-fay", DEV, false, "not_in_audience"],
     ["agent", "u-cy", OPS, true, "audience_everyone"],
     ["agent", "u-cy", SOLO, false, "owner_only"],
+    // Holding the role that owns it is owning it.
+    ["agent", "u-bob", TEAM, true, "owner"],
+    ["agent", "u-cy", TEAM, false, "owner_only"],
     ["agent", "u-ada", OLD, false, "gone"],
     // Whatever the thing's own rule says.
     ["agent", "u-dee", OPS, false, "not_a_member"],

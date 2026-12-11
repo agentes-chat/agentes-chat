@@ -111,14 +111,15 @@ export const accountMovedText = (t: TFunction, move: { from: string; to: string 
 
 /**
  * Continuar agora and "Don't run it" are for the person behind the work, the agent's owner or an admin (the server's
- * `mayStopRun`); everyone else sees them greyed.
+ * `mayStopRun`); everyone else sees them greyed. `owns`: whether I answer for the agent, its owner or holding its owner
+ * role (`ownsAgentMe`, ADR 0085 addendum of 2026-11-21), never its `ownerUserId` alone.
  */
 export const mayContinueUsage = (
   card: Pick<UsagePauseCard, "forUserId">,
   meId: string | null,
-  ownerId: string | null | undefined,
+  owns: boolean,
   admin: boolean,
-) => admin || (meId !== null && (card.forUserId === meId || ownerId === meId));
+) => admin || owns || (meId !== null && card.forUserId === meId);
 
 export interface UsageWait {
   runId: string;
@@ -192,13 +193,12 @@ function closedOf(raw: unknown): CatchUpClosed | null {
 /** "Responder mesmo assim" stays this long after a skip (the server's `ANSWER_ANYWAY_MS`). */
 export const ANSWER_ANYWAY_MS = 7 * 24 * 3600_000;
 
-/** Who may press "Responder mesmo assim": anyone who asked in it, the agent's owner and admins, for 7 days. */
-export const mayAnswerAnyway = (
-  closed: CatchUpClosed,
-  meId: string | null,
-  ownerId: string | null | undefined,
-  admin: boolean,
-) => admin || (meId !== null && (closed.askers.includes(meId) || ownerId === meId));
+/**
+ * Who may press "Responder mesmo assim": anyone who asked in it, the agent's owner and admins, for 7 days. `owns` as
+ * for `mayContinueUsage`.
+ */
+export const mayAnswerAnyway = (closed: CatchUpClosed, meId: string | null, owns: boolean, admin: boolean) =>
+  admin || owns || (meId !== null && closed.askers.includes(meId));
 
 /** Whether the skip is recent enough to answer it anyway. */
 export const answerAnywayOpen = (closed: CatchUpClosed, now = Date.now()) =>

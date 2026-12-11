@@ -46,7 +46,7 @@ import { usePlanHold } from "../../ai/parts";
 import { requestComposerText } from "../../chat/composer-request";
 import { resourceName, useConnectedById, usePersonalView } from "../../settings/hooks";
 import { AgentFace } from "../../shared/Face";
-import { useColors, useDirectory, useMeId, useOwnerRoles, useOwnsAgent } from "../../shared/hooks";
+import { useColors, useDirectory, useMeId, useOwnerRoles } from "../../shared/hooks";
 import { ownerRoleOf } from "../../shared/owner";
 import { successHaptic, tapHaptic } from "../../shared/parts";
 import { openSetupStep } from "./SetupStepScreen";
@@ -77,14 +77,10 @@ const ARRIVED = new Set<string>();
 /** The steps this person sees for this agent (none: the checklist isn't theirs, or the agent has none). */
 export function useSetupSteps(agent: Agent | undefined): AgentSetupStep[] {
   const meId = useMeId();
-  const owns = useOwnsAgent();
   const { solo } = usePersonalView();
   if (!agent || !meId) return [];
-  // Who manages it (the server's `canManage`) sees every step; its owner, theirs, how it works as who edits it. One
-  // who holds the role that answers for it sees them as its owner (ADR 0085, addendum of 2026-11-21): `setupSteps`
-  // reads the owner person alone, so it is told that person is me.
-  const asOwner = owns(agent) ? { ...agent, ownerUserId: meId } : agent;
-  const steps = setupSteps(asOwner, { meId, admin: managesAgent(agent), edits: editsAgent(agent) });
+  // Who manages it (the server's `canManage`) sees every step; its owner, theirs, how it works as who edits it.
+  const steps = setupSteps(agent, { meId, admin: managesAgent(agent), edits: editsAgent(agent) });
   return setupStepsInSight(steps, audienceOf(agent), solo);
 }
 
@@ -219,6 +215,7 @@ export function AgentSetupCard({ agent, channelId }: { agent: Agent; channelId: 
   const firstChannel = placeable.find((ch) => suggestedChannels(role, placeable).includes(ch.id));
   const audience = audienceOf(agent);
   const owner = agent.ownerUserId ? dir.memberById.get(agent.ownerUserId) : undefined;
+  // agent-owner: read only when no role answers for it, as `otherOwner` names the role first.
   const ownerIsMe = Boolean(meId && agent.ownerUserId === meId);
   const rowOf = (step: AgentSetupStep) =>
     setupRow(t, step, done.has(step), {

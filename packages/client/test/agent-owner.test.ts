@@ -9,6 +9,7 @@ import {
   ownerValueOf,
   ownsAgentAs,
   roleOfOwnerValue,
+  sameAgentOwner,
 } from "../src/lib/agent-owner";
 
 const NONE = "__none__";
@@ -39,6 +40,15 @@ describe("an agent's owner: a person, a role or nobody (ADR 0085, addendum of 20
     expect(ownsAgentAs({ ownerRoleId: "r-tech" }, "u-bia", ["r-tech"])).toBe(true);
     expect(ownsAgentAs({ ownerRoleId: "r-tech" }, "u-dani", ["r-sales"])).toBe(false);
     expect(ownsAgentAs({ ownerUserId: "u-ana" }, "u-ana", [])).toBe(true);
+  });
+
+  test("the same owner: the same person or the same role, never two agents with nobody", () => {
+    expect(sameAgentOwner({ ownerUserId: "u-ana" }, { ownerUserId: "u-ana" })).toBe(true);
+    expect(sameAgentOwner({ ownerUserId: null, ownerRoleId: "r-tech" }, { ownerRoleId: "r-tech" })).toBe(true);
+    expect(sameAgentOwner({ ownerRoleId: "r-tech" }, { ownerRoleId: "r-sales" })).toBe(false);
+    expect(sameAgentOwner({ ownerRoleId: "r-tech" }, { ownerUserId: "u-ana" })).toBe(false);
+    expect(sameAgentOwner({ ownerUserId: null }, { ownerUserId: null })).toBe(false);
+    expect(sameAgentOwner({}, {})).toBe(false);
   });
 
   test("the picker's value and what a save sends: a role clears the person, a person or nobody the role", () => {

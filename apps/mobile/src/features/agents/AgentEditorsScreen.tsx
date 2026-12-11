@@ -130,6 +130,7 @@ function EditorsForm({ agent }: { agent: Agent }) {
   // The workspace's own roles, top first: "everyone" would be every member (the server takes only its own roles). The
   // role that answers for it always edits, as its owner person does: neither is a pick.
   const roleList = sortRoles((roles.data?.roles ?? []).filter((r) => !isEveryone(r) && r.id !== agent.ownerRoleId));
+  // agent-owner: its owner person always may, so is no pick, as its owner role above isn't
   const people = [...dir.memberById.values()].filter((m) => m.userId !== agent.ownerUserId);
   const pick = (mode: EditorsMode) => {
     tapHaptic();

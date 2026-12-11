@@ -105,6 +105,7 @@ export async function outOfOffice(
         r.id,
         r.usage as PlanUsage | null,
         ms,
+        // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
         r.createdBy === a.ownerUserId,
       );
       if (!limit) {

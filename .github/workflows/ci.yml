@@ -223,6 +223,12 @@ jobs:
         run: |
           bun test scripts/check-licenses.test.ts
           bun run check:licenses
+      # A role can answer for an agent: its ownerUserId compared to someone leaves the role's holders out.
+      - name: Agent owner read through its rule (ownsAgent, ownsAgentMe)
+        if: success() || failure()
+        run: |
+          bun test scripts/check-agent-owner.test.ts
+          bun run check:agent-owner
       - name: Typecheck
         if: success() || failure()
         # One package at a time, each within 5 minutes: a package whose check hangs is named here, instead of the whole

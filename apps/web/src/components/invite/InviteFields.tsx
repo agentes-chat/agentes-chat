@@ -1,5 +1,6 @@
 import type { Agent, Channel, OrgRole } from "@agenteschat/client";
 import { channelMembersQuery, useAgentGroups, useApi, useChannels, useRoles } from "@agenteschat/client";
+import { ownerNameOf } from "@agenteschat/client/lib/agent-owner";
 import { EVERYONE_AUDIENCE, listsAgent } from "@agenteschat/client/lib/audience";
 import { joinNames } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -390,7 +391,12 @@ export function AgentsField({
   );
   const caseOf = (a: Agent) => inviteAgentCase(a, viewer, cargoAgents, owners.get(a.id) ?? []);
   const reach = inviteReach(choices.roles, choices.roleIds);
-  const ownerName = (a: Agent) => (a.ownerUserId ? dir.memberById.get(a.ownerUserId)?.name : undefined);
+  // A role that answers for it is named as its owner (ADR 0085, addendum of 2026-11-21), as on the phone.
+  const ownerName = (a: Agent) =>
+    ownerNameOf(a, {
+      person: (id) => dir.memberById.get(id)?.name,
+      role: (id) => choices.roles.find((r) => r.id === id)?.name,
+    });
   const fromRole = new Set(cargoAgents);
   const byId = new Map(listed.map((a) => [a.id, a]));
   const shown = choices.start.agentIds.filter((aid) => byId.has(aid) || refused?.id === aid);
@@ -435,6 +441,7 @@ export function AgentsField({
       case "mailbox":
         return t("invites.agent.mailbox", { names: joinNames([...new Set(owners.get(a.id) ?? [])], t) });
       case "plan":
+        // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
         return a.ownerUserId === me.user.id
           ? t("invites.agent.planMine")
           : t("invites.agent.plan", { name: owner ?? "" });
@@ -466,6 +473,7 @@ export function AgentsField({
   ];
   function row(a: Agent, group: string): ChipFieldOption {
     const c = caseOf(a);
+    // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
     const mine = a.ownerUserId === me.user.id;
     const goes = c === "mailbox" || (c === "plan" && mine);
     const description = describe(a, c);

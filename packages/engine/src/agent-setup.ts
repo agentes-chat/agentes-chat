@@ -525,7 +525,7 @@ function takesAccount(
   if (setup.account) {
     const a = c.account;
     if (!a || a.kind !== setup.brain) return skip("failed");
-    // A plan thinks only for its owner's agents (ADR 0059 §3).
+    // agent-owner: a plan thinks only for its owner's agents (ADR 0059 §3), one person's, never a role's
     if (!a.ownerId || a.ownerId !== t.ownerUserId)
       return skip("account_owner", a.ownerName ? { owner: a.ownerName } : undefined);
     const other = a.shared ? -1 : a.usedByIds.findIndex((id) => id !== t.id);
@@ -534,6 +534,7 @@ function takesAccount(
   }
   // The computer's own sign-in thinks only for the agents of whoever connected it; on one nobody did, for none.
   if (!machine.pairedByUserId) return skip("failed");
+  // agent-owner: a computer's own sign-in is its pairer's, one person (ADR 0085, addendum of 2026-11-21, item 4)
   if (machine.pairedByUserId !== t.ownerUserId)
     return skip("account_owner", c.pairerName ? { owner: c.pairerName } : undefined);
   return true;

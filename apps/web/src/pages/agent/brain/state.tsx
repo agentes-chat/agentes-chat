@@ -170,8 +170,10 @@ export function useBrainState(view: AgentBrain, opts: { added: readonly MachineA
   // A plan thinks only for its owner's agents (ADR 0059 §3): the agent's owner's accounts, which its owner or an admin
   // picks; anyone else's shows only while it is this agent's, or to whoever may use other people's plans.
   const ofOwner = (a: MachineAccount) =>
+    // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
     view.canUseOthersPlans === true || (view.canUsePlans ? a.mine : a.ownerId === agent.ownerUserId);
   const usable = (a: MachineAccount) =>
+    // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
     a.mine || view.canUseOthersPlans !== true ? undefined : a.ownerId === agent.ownerUserId || lendable(a, agent.name);
   const listed = allAccounts.filter((a) => ofOwner(a) || a.id === view.account);
   const currentAccount = kind === "model" ? undefined : allAccounts.find((a) => a.id === view.account);
@@ -295,6 +297,7 @@ export function useBrainState(view: AgentBrain, opts: { added: readonly MachineA
       // An account lives on the agent's computer: it thinks there only if its plan runs there.
       off: act === "locked" || (!current && !runsHere(plan)),
       signIn: act === "also" || act === "again",
+      // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
       lends: !a.mine && a.ownerId !== agent.ownerUserId,
       ownerName: firstName(a.ownerName ?? ""),
       moves: null,
@@ -440,6 +443,7 @@ export function useBrainState(view: AgentBrain, opts: { added: readonly MachineA
   const waitsAtLimit =
     limitedNow &&
     !chainHasRoom(chain, (a) =>
+      // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
       a.usage ? planState(a.usage, Date.now(), a.ownerId === agent.ownerUserId).state === "limited" : false,
     );
   // At its limit, its owner's free accounts of the same plan with room, never another agent's (`limitOffers`).
@@ -458,6 +462,7 @@ export function useBrainState(view: AgentBrain, opts: { added: readonly MachineA
     currentAccount?.shared === true
       ? (currentAccount.usedByIds ?? []).flatMap((id) => {
           const a = id === agent.id ? undefined : dir.agentById.get(id);
+          // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
           return a && a.ownerUserId === agent.ownerUserId ? [a] : [];
         })
       : [];

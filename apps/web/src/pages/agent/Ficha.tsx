@@ -85,6 +85,7 @@ export function Ficha() {
   const ownerRole = agent.ownerRoleId ? dir.roleById.get(agent.ownerRoleId) : undefined;
   // Alone in a personal workspace, being its owner and who talks to it say nothing new while they hold what they hold
   // there (the person's, everyone or only them): Settings keeps both, and a list of people always shows (ADR 0159).
+  // agent-owner: alone, only being its owner myself says nothing new; a role that answers for it shows
   const ownerShown = !(solo && agent.ownerUserId === me.user.id);
   const audienceShown = !solo || modeOf(agent) === "people";
   // Who edits how it works (ADR 0085 addendum of 2026-11-17), the same way: alone, only once it names someone. Nobody

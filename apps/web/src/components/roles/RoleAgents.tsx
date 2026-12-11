@@ -219,6 +219,7 @@ function AgentRow({
   const on = roleTalksTo(role, agent);
   const myRoleIds = people.find((p) => p.userId === me.user.id)?.roleIds ?? [];
   const mine = canEditAudience(org, agent, me.user.id, myRoleIds);
+  // agent-owner: the owner person, to name; a role owner is named on its own
   const owner = people.find((p) => p.userId === agent.ownerUserId);
   // Or the role that answers for it (ADR 0085, addendum of 2026-11-21).
   const ownerRole = agent.ownerRoleId ? byId.get(agent.ownerRoleId) : undefined;

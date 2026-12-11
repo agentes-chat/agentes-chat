@@ -1009,13 +1009,15 @@ function WhoDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
   const roleList = rolePicksInSight(org, allRoles, audience.roleIds ?? [])
     ? sortRoles(allRoles.filter((r) => !isEveryone(r) && r.id !== ownerRoleId))
     : [];
+  // agent-owner: its owner person always may, so is no pick, as its owner role isn't
   const people = dir.members.filter((m) => m.userId !== owner);
   const modeText = (mode: AudienceMode) =>
     mode === "owner"
       ? ownerRole
         ? t("audience.modeText.ownerRole", { ...g, role: ownerRole })
         : ownerName
-          ? t("audience.modeText.owner", { ...g, owner: owner === me.user.id ? t("agentSetup.who.you") : ownerName })
+          ? // agent-owner: the owner person, to say "you"; a role that answers for it is named first
+            t("audience.modeText.owner", { ...g, owner: owner === me.user.id ? t("agentSetup.who.you") : ownerName })
           : t("audience.modeText.noOwner")
       : t(audienceModeTextKey(org, mode), g);
   const owned = Boolean(owner || ownerRoleId);
@@ -1023,6 +1025,7 @@ function WhoDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
     audience.mode === "everyone" ||
     (audience.mode === "owner" ? owned : pickedPeople.size > 0 || pickedRoles.size > 0 || owned);
   const shareOn = share ?? (brain ? !brain.onlyOwner : false);
+  // agent-owner: the owner person, to say "you"; a role that answers for it is named first
   const ownerIsMe = owner === me.user.id;
   const picked = pickedPeople.size > 0 || pickedRoles.size > 0;
   const problem = valid
@@ -1041,6 +1044,7 @@ function WhoDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
     setBusy(true);
     try {
       // A person or a role (ADR 0085, addendum of 2026-11-21): the server clears the other one.
+      // agent-owner: the owner picked against the saved one, the person and the role each
       if (owner !== (agent.ownerUserId ?? null) || ownerRoleId !== (agent.ownerRoleId ?? null))
         await update.mutateAsync(ownerRoleId ? { ownerRoleId } : { ownerUserId: owner });
       if (!sameAudience(audience, saved)) {

@@ -1067,6 +1067,7 @@ export function onlyOwnerReplies(agents: readonly Agent[], hasAi: (agentId: stri
   const thinking = agents.filter((a) => hasAi(a.id));
   return (
     thinking.length > 0 &&
+    // agent-owner: a role's agent answers whoever an invitation gives that role, so it isn't only mine
     thinking.every((a) => a.ownerUserId === viewerId && !answersOthers(audienceOf(a), a.ownerUserId))
   );
 }

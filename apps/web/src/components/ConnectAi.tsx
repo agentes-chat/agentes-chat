@@ -1091,6 +1091,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
             : t("connectAi.titleFor", agentGrammar(asked.name));
     const mark = chosen ? choice : account ? planOfAccount(account) : selected?.kind === "key" ? "key" : undefined;
     // Someone else's plan: its owner hears of it and may take it back.
+    // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
     const lends = account !== undefined && !account.mine && account.ownerId !== asked.ownerUserId;
     const back = stepping || listing || (adding && rows.length > 0 && !chosen && !used);
     const screen = !ready

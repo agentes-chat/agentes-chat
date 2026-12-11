@@ -4495,6 +4495,7 @@ async function executeRunInner(
           .where(and(eq(machineAccounts.id, home.id), eq(machineAccounts.orgId, run.orgId)));
         from = {
           id: home.id,
+          // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
           name: row?.name && row.createdBy !== ownerId ? `${home.label} (${row.name})` : home.label,
         };
       }

@@ -334,6 +334,7 @@ export function AudiencePeoplePicker({
   const picked = new Set(value.userIds);
   const pickedRoles = new Set(value.roleIds ?? []);
   const candidates = dir.members.filter(
+    // agent-owner: its owner person always may, so is no pick, as its owner role isn't
     (m) => m.userId !== ownerUserId && (!within || within.userIds.includes(m.userId)),
   );
   // `everyone` ("Todos") is the first choice, not a role to pick. A personal workspace's family picks people, unless a
@@ -384,7 +385,8 @@ export function AudiencePeoplePicker({
             {ownerLine ??
               (picked.size > 0 || pickedRoles.size > 0
                 ? t("audience.ownerAlways", { name: owner.name })
-                : ownerUserId === me.user.id
+                : // agent-owner: the owner person, to say "you"; a role that answers for it is named first
+                  ownerUserId === me.user.id
                   ? t("audience.onlyYouForNow")
                   : t("audience.onlyOwnerForNow", { name: owner.name }))}
           </span>

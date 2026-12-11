@@ -348,6 +348,7 @@ export async function createAgent(
   // `create_agents` makes the creator's own agent (ADR 0085 §5): another owner, or none, is for who edits any agent.
   // So whoever gets this far may also set its Autonomia (ADR 0094): an admin or the new agent's owner.
   if (
+    // agent-owner: creating one for someone else, or for a role, is for who manages agents (ADR 0085 §5)
     ((input.ownerUserId !== undefined && input.ownerUserId !== actorId) || input.ownerRoleId) &&
     !can(membership, "manage_agents")
   ) {
@@ -717,8 +718,10 @@ export async function updateAgent(
   // A plan thinks only for its owner's agents (ADR 0059 §3): a new owner who doesn't own it sends the agent back
   // to the API; one who does decides for themselves whether anyone else talks to it. A role owns no plan.
   const handover =
+    // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
     before && next && before.ownerUserId !== owner && isComputerBrain(before.brain)
-      ? owner && (await planOwner(db, before)) === owner
+      ? // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
+        owner && (await planOwner(db, before)) === owner
         ? answersOthers(audienceOf(before), owner)
           ? { audienceMode: "owner" as const }
           : {}
@@ -758,6 +761,7 @@ export async function updateAgent(
   if (input.instructions !== undefined) agent = await moveOwnLearned(db, actorId, agent, options.pubsub);
   caches.agents.delete(`${orgId}:${agentId}`);
   caches.agents.delete(`${orgId}:team`);
+  // agent-owner: whether it changed hands, its owner role compared beside it.
   if (before && (before.ownerUserId !== agent.ownerUserId || before.ownerRoleId !== agent.ownerRoleId)) {
     // What its old owner approved for good was theirs to decide: the new owner is asked again.
     await dropAgentRules(db, orgId, [agentId], { type: "person", id: actorId });

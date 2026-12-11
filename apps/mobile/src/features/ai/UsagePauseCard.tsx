@@ -1,4 +1,5 @@
 import { type CatchUpClosed, keys, type Message, useApi, useUsageQueue } from "@agenteschat/client";
+import { ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { clockAt } from "@agenteschat/client/lib/format";
 import {
@@ -107,7 +108,8 @@ export function AnswerAnywayButton({
   const [pending, setPending] = useState(false);
   if (!answerAnywayOpen(closed)) return null;
   const agent = dir.agentById.get(agentId ?? "");
-  const may = mayAnswerAnyway(closed, meId, agent?.ownerUserId, managesAgent(agent));
+  // Its owner: the person, or whoever holds the role that answers for it (ADR 0085, addendum of 2026-11-21).
+  const may = mayAnswerAnyway(closed, meId, ownsAgentMe(agent, meId), managesAgent(agent));
   return (
     <Button
       variant="text"
@@ -147,19 +149,20 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
   const checked = live ? usageCheckedText(t, m.meta, queue.data?.checkedAt, now) : null;
   if (!wait || (!skipped && (wait.canceled || wait.ended))) return null;
   const author = dir.agentById.get(m.author.id ?? "");
-  const owner = author?.ownerUserId;
+  // Its owner: the person, or whoever holds the role that answers for it (ADR 0085, addendum of 2026-11-21).
+  const owns = ownsAgentMe(author, meId);
   // Who manages the agent (the server's `canManage`), as on its page.
   const admin = managesAgent(author);
-  const mayStop = mayContinueUsage(wait, meId, owner, admin);
+  const mayStop = mayContinueUsage(wait, meId, owns, admin);
   // Who may press it, under the row, for anyone it is greyed for.
   const forbidden = skipped
-    ? answerAnywayOpen(skipped) && !mayAnswerAnyway(skipped, meId, owner, admin)
+    ? answerAnywayOpen(skipped) && !mayAnswerAnyway(skipped, meId, owns, admin)
       ? "usageCard.answerAnywayForbidden"
       : null
     : wait.runId && !mayStop
       ? "usageCard.dontRunForbidden"
       : null;
-  const fix = !skipped && m.author.id ? usageWaitFix(m.meta, { admin, owner: owner === meId }) : null;
+  const fix = !skipped && m.author.id ? usageWaitFix(m.meta, { admin, owner: owns }) : null;
   return (
     <View style={styles.acts}>
       {checked ? (
@@ -221,7 +224,7 @@ export function UsagePauseCard({ message: m }: { message: Message }) {
   const agent = dir.agentById.get(card.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
   const { title, line } = usagePauseText(t, i18n.language, card, name);
-  const may = mayContinueUsage(card, meId, agent?.ownerUserId, managesAgent(agent));
+  const may = mayContinueUsage(card, meId, ownsAgentMe(agent, meId), managesAgent(agent));
   const by = card.continuedByUserId;
   const time = card.continuedAt ? clockAt(i18n.language, card.continuedAt) : "";
   const go = async () => {

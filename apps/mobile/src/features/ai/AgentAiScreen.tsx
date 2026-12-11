@@ -304,11 +304,13 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
     left?.shared === true && (next == null || next.shared === true)
       ? (left.usedByIds ?? []).flatMap((id) => {
           const other = id === agentId ? undefined : dir.agentById.get(id);
+          // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
           return other && other.ownerUserId === agent?.ownerUserId ? [{ id: other.id, name: other.name }] : [];
         })
       : [];
   const hadNow = (): Had | null => (view ? { brain: view.brain, account: view.account, model: view.model } : null);
   // Someone else's plan: its owner hears it (said with the switch).
+  // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
   const lentTo = (a: MachineAccount) => !a.mine && a.ownerId !== agent?.ownerUserId;
   // At its limit: the agent waits there until the plan renews (the row says until when, in amber).
   const full = (a: MachineAccount) => a.usage != null && planState(a.usage, Date.now(), !lentTo(a)).state === "limited";
@@ -498,6 +500,7 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
   // A coding plan's key that its endpoint refused: a new key, on that plan's sign-in.
   const refused = signInAgain && current && isPlanId(current.provider) ? current.provider : null;
   // Someone else's plans listed for whoever may use them: whose they are, and that their owner hears it.
+  // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
   const lends = view?.canUseOthersPlans === true && accounts.some((a) => !a.mine && a.ownerId !== agent?.ownerUserId);
   const accountNote = signedOut
     ? t(refused ? "aiAccounts.page.keyRefused" : "agentPage.work.brain.accountSignedOut")

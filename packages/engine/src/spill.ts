@@ -160,6 +160,7 @@ function chainWhere(
 ) {
   const owner = agent.ownerUserId ?? null;
   if (isRightHand(agent))
+    // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
     return chainWhereSql(agent.orgId, machineId, kind, forPerson === owner ? owner : null, keep, true);
   return chainWhereSql(agent.orgId, machineId, kind, owner, keep, false, asker);
 }
@@ -256,7 +257,9 @@ export async function nextAccountPlan(
         ...(usage ? { usage } : {}),
         session: { ...(plan.session as BrainSession), id: Bun.randomUUIDv7(), resume: false },
       },
+      // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
       lentBy: r.createdBy === owner ? null : r.createdBy,
+      // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
       ...(r.createdBy !== owner && r.ownerName ? { lenderName: r.ownerName } : {}),
     };
   }

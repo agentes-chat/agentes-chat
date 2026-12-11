@@ -493,6 +493,7 @@ function WhoStep({ agent }: { agent: Agent }) {
   const [share, setShare] = useState<boolean | null>(null);
   const owner = agent.ownerUserId;
   const ownerName = owner ? dir.memberById.get(owner)?.name : undefined;
+  // agent-owner: the owner person, to say "you"; a role that answers for it is named first
   const ownerIsMe = Boolean(meId && owner === meId);
   // A role that answers for it (ADR 0085, addendum of 2026-11-21): whoever holds it always talks to it, so "only its
   // owner" names them and the role is no pick of its own.
@@ -503,6 +504,7 @@ function WhoStep({ agent }: { agent: Agent }) {
   const roleList = rolesInSight
     ? sortRoles((roles.data?.roles ?? []).filter((r) => !isEveryone(r) && r.id !== agent.ownerRoleId))
     : [];
+  // agent-owner: its owner person always may, so is no pick, as its owner role isn't
   const people = [...dir.memberById.values()].filter((m) => m.userId !== owner);
   const modeLabel = (mode: AudienceMode) =>
     mode === "owner"

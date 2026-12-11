@@ -40,6 +40,7 @@ step "UI check's own test" "bun test scripts/ui-check.test.ts scripts/ui-counter
 step "UI counters" "bun scripts/ui-counters.ts --base \"\$(git merge-base HEAD origin/main)\""
 step "dependency licenses" "bun test scripts/check-licenses.test.ts && bun run check:licenses"
 step "typecheck" "bun run typecheck"
+step "agent owner read through its rule" "bun test scripts/check-agent-owner.test.ts && bun run check:agent-owner"
 step "build web and server" "bun run build"
 # A drift check that finds a difference leaves the generated files behind; they are removed so the tree stays as it was.
 step "migrations up to date with the schema" \

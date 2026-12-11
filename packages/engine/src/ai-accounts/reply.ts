@@ -19,6 +19,7 @@ export async function runAsker(
   const authority = await runAuthorityById(db, run.orgId, run.id).catch(() => null);
   if (fromApp(authority)) return `app:${authority.appId ?? ""}`;
   const person = authority?.personId ?? null;
+  // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
   return person && person !== agent.ownerUserId ? person : null;
 }
 

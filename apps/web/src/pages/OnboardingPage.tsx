@@ -555,6 +555,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
     const fresh = (await agents.refetch()).data ?? [];
     const you = me.data?.user.id;
     const brought = fresh
+      // agent-owner: the agent this person made, which creating makes theirs (ADR 0085 §5); a role's is the team's
       .filter((a) => !isRightHand(a) && !before.has(a.id) && a.ownerUserId === you)
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
     if (brought) adopt.mutate({ agentId: brought.id, replace: replaced, rest });

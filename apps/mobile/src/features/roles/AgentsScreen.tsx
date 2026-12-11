@@ -201,6 +201,7 @@ export function AgentWhoScreen({ roleId, agentId }: { roleId: string; agentId: s
   const setPeople = (userIds: string[]) => setEdit((e) => ({ ...e, userIds }));
   // Adicionar pessoa: the people not on the list yet, on their own screen; the one chosen joins the list as it is then.
   const addPerson = () => {
+    // agent-owner: its owner person always may, so is no pick, as its owner role above isn't
     const left = people.filter((p) => !who.userIds.includes(p.userId) && p.userId !== agent.ownerUserId);
     const before = start.userIds;
     openPersonChoose({

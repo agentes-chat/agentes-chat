@@ -786,6 +786,7 @@ export async function rightHandPlanRefusal(
         message: `${agent.name} thinks with a plan that answers only its owner, and no person asked for this.`,
       };
     }
+    // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
     if (person !== agent.ownerUserId) {
       return { code: "plan_not_shared", message: `${agent.name} thinks with a plan that answers only its owner.` };
     }

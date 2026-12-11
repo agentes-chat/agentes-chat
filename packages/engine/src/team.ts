@@ -497,6 +497,7 @@ export function createFindAgentToolSource(deps: { machines?: Pick<MachineCaller,
       const content = scored
         .map(({ a }) => {
           const about = a.instructions.trim().replace(/\s+/g, " ");
+          // agent-owner: the owner person, to name; a role owner is named on its own
           const owner = owners.find((o) => o.id === a.ownerUserId)?.name;
           // A role answers for it (ADR 0085, addendum of 2026-11-21): anyone holding it is its responsible person.
           const ownerRole = ownerRoles.find((r) => r.id === a.ownerRoleId)?.name;

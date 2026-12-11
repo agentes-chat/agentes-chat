@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import type { Agent, AgentSetupChecklist, AgentSetupStep, AudienceMode, ConnectorDef, SetupStep } from "../api/types";
 import type { Level } from "./access-levels";
+import { ownsAgentMe } from "./agent-owner";
 import { PERSONAL_STARTER_APPS, presetChannels, ROLE_DEFAULTS, ROLE_IDS, type RoleId } from "./new-agent";
 import { providerLabel } from "./providers";
 import { leadsWithPlan } from "./right-hand";
@@ -27,18 +28,19 @@ export const setupRole = (setup: AgentSetupChecklist | null | undefined): RoleId
 
 /**
  * The steps this person sees, in order. The checklist is for who sets the agent up, the people the server lets confirm
- * its steps (`confirmSetupStep`): who manages it (`admin`, the agent's `canManage`), all of them; its owner, the ones
- * they may change, how it works ("how": its instructions and role) while they edit it (`edits`, the agent's `canEdit`,
- * ADR 0085 addendum of 2026-11-17); anyone else, none, someone its "Who can edit" names included (they edit it on its
- * page). An agent made before the checklist, one in use (it finished work once), or the right hand: none.
+ * its steps (`confirmSetupStep`): who manages it (`admin`, the agent's `canManage`), all of them; its owner (a person,
+ * or whoever holds its owner role: the agent's `owns`, ADR 0085 addendum of 2026-11-21), the ones they may change, how
+ * it works ("how": its instructions and role) while they edit it (`edits`, the agent's `canEdit`, ADR 0085 addendum of
+ * 2026-11-17); anyone else, none, someone its "Who can edit" names included (they edit it on its page). An agent made
+ * before the checklist, one in use (it finished work once), or the right hand: none.
  */
 export function setupSteps(
-  agent: Pick<Agent, "setup" | "ownerUserId" | "builtin">,
+  agent: Pick<Agent, "setup" | "ownerUserId" | "owns" | "builtin">,
   viewer: { meId: string; admin: boolean; edits?: boolean },
 ): AgentSetupStep[] {
   if (!agent.setup || agent.setup.used || agent.builtin) return [];
   if (viewer.admin) return [...SETUP_STEPS];
-  if (agent.ownerUserId !== viewer.meId) return [];
+  if (!ownsAgentMe(agent, viewer.meId)) return [];
   return SETUP_STEPS.filter((s) => !ADMIN_STEPS.has(s) && (s !== "how" || viewer.edits === true));
 }
 

@@ -1,5 +1,6 @@
 import type { Agent, AgentGroup, SidebarChannelSection, SidebarPins, SidebarView } from "../api/types";
 import { groupOf } from "./agent-groups";
+import { ownsAgentMe } from "./agent-owner";
 
 /** At most this many pinned rows on top of each section (`SIDEBAR_PIN_LIMIT`, packages/engine/src/sidebar-items.ts). */
 export const SIDEBAR_PIN_LIMIT = 5;
@@ -18,20 +19,20 @@ export const SIDEBAR_VIEW_DEFAULT: SidebarView = {
 const NO_PINS: SidebarPins = { agents: [], channels: [], people: [] };
 
 /**
- * Day one ("Fixar no topo" never used nor dismissed): the person's own agents on top of AGENTES, the most recently
- * active first (`lastActive`: agent id → ISO time of its DM's last message), then in the workspace's order (the
- * agents' list: as they were made, a template team in its template's order), at most the limit. Only the ones in no
- * group: these follow the DMs' activity, so a grouped agent pinned here would move inside its group whenever its
- * agents talked.
+ * Day one ("Fixar no topo" never used nor dismissed): the agents the person answers for (their own, and those of a
+ * role they hold, ADR 0085 addendum of 2026-11-21) on top of AGENTES, the most recently active first (`lastActive`:
+ * agent id → ISO time of its DM's last message), then in the workspace's order (the agents' list: as they were made,
+ * a template team in its template's order), at most the limit. Only the ones in no group: these follow the DMs'
+ * activity, so a grouped agent pinned here would move inside its group whenever its agents talked.
  */
 export function dayOnePins(
-  agents: readonly Pick<Agent, "id" | "name" | "ownerUserId">[],
+  agents: readonly Pick<Agent, "id" | "name" | "ownerUserId" | "owns">[],
   myUserId: string,
   lastActive: ReadonlyMap<string, string> = new Map(),
   groups: readonly AgentGroup[] = [],
 ): string[] {
   return agents
-    .filter((a) => a.ownerUserId === myUserId && !groupOf(groups, a.id))
+    .filter((a) => ownsAgentMe(a, myUserId) && !groupOf(groups, a.id))
     .sort((a, b) => (lastActive.get(b.id) ?? "").localeCompare(lastActive.get(a.id) ?? ""))
     .slice(0, SIDEBAR_PIN_LIMIT)
     .map((a) => a.id);
@@ -94,17 +95,17 @@ export function repinAgent(view: SidebarView, id: string, at: number): SidebarVi
 }
 
 /**
- * One group's agents in the person's order (stable): the workspace's, the ones I'm responsible for first (`mine`), or
- * the ones working now first (`working`, `busy` their ids).
+ * One group's agents in the person's order (stable): the workspace's, the ones I'm responsible for first (`mine`: as
+ * Equipe's "Meus" counts them, a role's I hold included), or the ones working now first (`working`, `busy` their ids).
  */
-export function sortAgents<A extends Pick<Agent, "id" | "ownerUserId">>(
+export function sortAgents<A extends Pick<Agent, "id" | "ownerUserId" | "owns">>(
   agents: readonly A[],
   sort: SidebarView["agentSort"],
   myUserId: string,
   busy: ReadonlySet<string> = new Set(),
 ): A[] {
   if (sort === "workspace") return [...agents];
-  const first = (a: A) => (sort === "mine" ? a.ownerUserId === myUserId : busy.has(a.id));
+  const first = (a: A) => (sort === "mine" ? ownsAgentMe(a, myUserId) : busy.has(a.id));
   return [...agents.filter(first), ...agents.filter((a) => !first(a))];
 }
 

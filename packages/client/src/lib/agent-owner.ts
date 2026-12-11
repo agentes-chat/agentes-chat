@@ -23,6 +23,15 @@ export const agentOwnerOf = (a: AgentOwnerLike): AgentOwner =>
 /** It has someone accountable: a person or a role. */
 export const hasAgentOwner = (a: AgentOwnerLike) => !!a.ownerUserId || !!a.ownerRoleId;
 
+/**
+ * Whether two agents answer to the same owner: the same person or the same role. Two agents with nobody don't, as
+ * nobody is not someone (the admins decide for both, but neither is anyone's).
+ */
+export const sameAgentOwner = (a: AgentOwnerLike, b: AgentOwnerLike) =>
+  a.ownerRoleId || b.ownerRoleId
+    ? !!a.ownerRoleId && a.ownerRoleId === b.ownerRoleId
+    : !!a.ownerUserId && a.ownerUserId === b.ownerUserId;
+
 /** Whether this person answers for the agent: its owner, or holding its owner role (`roleIds`: the roles they hold). */
 export const ownsAgentAs = (a: AgentOwnerLike, userId: string, roleIds: readonly string[]) =>
   (!!a.ownerUserId && a.ownerUserId === userId) || (!!a.ownerRoleId && roleIds.includes(a.ownerRoleId));

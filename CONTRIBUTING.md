@@ -39,6 +39,7 @@ CI does not start by itself on a pull request: a maintainer runs it on the branc
 | Lint and format (Biome) | `bun run lint` (`bun run format` fixes what it can) |
 | `apps/` and `packages/` never import Cloud or `ee` code; comments and docs cite ADRs, not the maintainers' private notes | `bun run check:boundaries` |
 | No npm dependency under GPL, AGPL, a source-available or proprietary license, or none | `bun run check:licenses` |
+| Who answers for an agent is asked of its rule (`ownsAgent`, `ownsAgentMe`), never of `ownerUserId` alone | `bun run check:agent-owner` |
 | Typecheck | `bun run typecheck` |
 | Build | `bun run build` |
 | Migrations match the schema | `bun run db:generate <name>` creates nothing |

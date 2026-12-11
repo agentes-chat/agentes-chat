@@ -26,6 +26,20 @@ test("day one pins my own agents, the most recently active first, then in the wo
   expect(dayOnePins(team, "me")).toEqual(["iara", "otto", "lia"]);
 });
 
+// A role can answer for an agent (ADR 0085, addendum of 2026-11-21): no owner person, and the server's `owns` says
+// whether I hold the role. Equipe counts those under "Meus"; the sidebar reads them alike.
+const roleAgent = (id: string, owns: boolean) => ({ id, name: id.toUpperCase(), ownerUserId: null, owns });
+
+test("day one pins the agents a role I hold answers for, as my own, and not those of a role I don't", () => {
+  const agents = [agent("a", "Ada", "me"), roleAgent("s", true), roleAgent("f", false), agent("c", "Caio", "other")];
+  expect(dayOnePins(agents, "me", new Map([["s", "2026-11-03T10:00:00Z"]]))).toEqual(["s", "a"]);
+});
+
+test("mine first puts a role's agent I answer for with my own", () => {
+  const list = [agent("a", "Ada"), roleAgent("s", true), roleAgent("f", false), agent("d", "Dario", "me")];
+  expect(sortAgents(list, "mine", "me").map((x) => x.id)).toEqual(["s", "d", "a", "f"]);
+});
+
 test("day one never pins an agent in a group: its group keeps it whatever its DM's activity", () => {
   const agents = [agent("a", "Ada", "me"), agent("b", "Bia", "me"), agent("c", "Caio", "me")];
   const groups = [

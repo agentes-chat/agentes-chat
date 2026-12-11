@@ -173,6 +173,7 @@ export async function agentAiState(
   // (`servingPlanFor`): the line names whose the plans are.
   // A plan with no account names no computer: it has no owner to serve, and says so below (`no_computer`).
   if (isRightHand(agent) && brainOf(agent.brain) !== "model" && agent.brainAccountId && !agent.planForOthers) {
+    // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
     if (person && person !== agent.ownerUserId)
       return (
         (await standIn("plan_not_shared")) ??

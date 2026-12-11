@@ -1,5 +1,6 @@
 import type { Agent, OrgSummary } from "@agenteschat/client";
 import { useAiStatus, useCatalog, useComputerSetup, useMachines, useMe } from "@agenteschat/client";
+import { ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
 import { billingHoldOf, paidComputerLine } from "@agenteschat/client/lib/billing";
 import { setupView, workspaceComputerOn } from "@agenteschat/client/lib/computer";
 import { type FirstArea, PERSONAL_AREAS, TEAM_AREAS } from "@agenteschat/client/lib/first-areas";
@@ -56,7 +57,7 @@ function useCast(): { lead: Agent | undefined; hand: Agent | undefined } {
   const run = useRun();
   const hand = rightHandOf(dir.agents);
   const named = run?.mark?.agentId ? dir.agentById.get(run.mark.agentId) : undefined;
-  const own = dir.agents.find((a) => !isRightHand(a) && a.ownerUserId === meId);
+  const own = dir.agents.find((a) => !isRightHand(a) && ownsAgentMe(a, meId));
   const lead = named ?? own ?? dir.agents.find((a) => !isRightHand(a)) ?? hand;
   return { lead, hand: hand ?? lead };
 }

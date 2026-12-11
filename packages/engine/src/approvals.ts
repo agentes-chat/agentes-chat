@@ -740,6 +740,7 @@ type Coverable = Pick<Approval, "ownerUserId" | "tool"> &
 const askedPersonally = (approval: Coverable, userId: string) => {
   const named = approval.approvers;
   if (named?.requestedBy === userId && !named.requesterDecides) return false;
+  // agent-owner: a role's requests aren't covered, its other people decide (ADR 0085, addendum of 2026-11-21, item 3)
   return named?.userIds.length ? named.userIds.includes(userId) : approval.ownerUserId === userId;
 };
 
@@ -1156,6 +1157,7 @@ export async function decideApproval(
         .where(eq(agents.id, row.agentId))
         .for("share");
       const changedHands =
+        // agent-owner: whether it changed hands, its owner role compared beside it.
         agent?.ownerUserId !== row.ownerUserId || (agent?.ownerRoleId ?? null) !== (row.ownerRoleId ?? null);
       if (
         !can(membership, "approve_actions") &&

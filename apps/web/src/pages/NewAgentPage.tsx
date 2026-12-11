@@ -476,8 +476,10 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
   // A person (`ownerId`) or a role that answers for it (ADR 0085, addendum of 2026-11-21); a plan is only a person's.
   const { ownerUserId: ownerId, ownerRoleId } = ownerPatchOf(owner, NO_OWNER);
   // Alone, both are the person's and leave the screen while they hold that: mine, answering only me.
+  // agent-owner: alone, only being its owner myself says nothing new; a role that answers for it shows
   const ownerHidden = solo && ownerId === me.user.id;
   const audienceHidden = ownerHidden && audience.mode === "owner";
+  // agent-owner: the owner person, to name; a role owner is named on its own
   const ownerMember = (members.data ?? []).find((m) => m.userId === ownerId);
   const ownerRole = ownerRoleId ? roleList.data?.roles.find((r) => r.id === ownerRoleId) : undefined;
   const ownerFirst = ownerMember?.name.split(/\s+/)[0] ?? null;
@@ -497,10 +499,13 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
   // it is mine (a plan signs in for the agents I create), else the workspace's key (admins). A plan account that
   // wasn't in "Quem pensa" when it opened is what the agent thinks with; closing it with nothing new keeps the pick.
   const [optionsBefore, setOptionsBefore] = useState<ReadonlySet<string> | null>(null);
+  // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
   const connectsHere = connect && !held && (ownerId === me.user.id || can(org, "manage_credentials"));
   const connectHere = () => {
     if (!connect) return;
+    // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
     setOptionsBefore(ownerId === me.user.id ? new Set(brainOptions.map((o) => o.value)) : null);
+    // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
     connect.open(ownerId === me.user.id ? { forNewAgent: true } : { intent: "api_key", overDraft: true });
   };
   const connectedHere = optionsBefore ? newPlanAccountOption(brainOptions, optionsBefore) : undefined;
@@ -677,6 +682,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
         // Saved with no account, it thinks with that computer's own sign-in, which thinks only for agents of whoever
         // connected it, where that CLI is signed in (never on the workspace's computer). Else, for an agent of the
         // person's own, its plan's sign-in opens once it's created: only the owner signs a plan in for it.
+        // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
         signIn = ownerId === me.user.id && needsOwnSignIn(aiAccounts.data?.computers, plan);
       } catch {
         toast.show(t("newAgent.planNotSaved", { ...g, brain: t(`brain.card.${plan.kind}`) }), "error", {
@@ -951,8 +957,10 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
     if (audience.userIds.length === 0 && (audience.roleIds?.length ?? 0) === 0 && ownerRole)
       return t("audience.onlyOwnerRoleForNow", { role: ownerRole.name });
     if (audience.userIds.length === 0 && ownerFirst)
+      // agent-owner: the owner person, to say "you"; a role that answers for it is named first
       return ownerId === me.user.id ? t("audience.onlyYouForNow") : t("audience.onlyOwnerForNow", { name: ownerFirst });
     const names = (members.data ?? [])
+      // agent-owner: the owner person, to name; a role owner is named on its own
       .filter((m) => m.userId === ownerId || audience.userIds.includes(m.userId))
       .map((m) => m.name.split(/\s+/)[0] ?? m.name);
     const roles = (roleList.data?.roles ?? [])
@@ -1552,6 +1560,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
             <span className="small muted">
               {t("newAgent.planOnlyOwner", {
                 ...g,
+                // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
                 owner: ownerId === me.user.id ? t("common.you") : (ownerFirst ?? t("common.you")),
               })}
             </span>

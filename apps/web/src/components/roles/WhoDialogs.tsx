@@ -510,16 +510,15 @@ function TalksDialog({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<unknown>(null);
   const g = agentGrammar(agent.name);
+  // agent-owner: the owner person, to name; a role owner is named on its own
   const owner = people.find((p) => p.userId === agent.ownerUserId);
   // Or the role that answers for it (ADR 0085, addendum of 2026-11-21): "Only whoever holds Engineering".
   const ownerRole = useRoles(org.id).data?.roles.find((r) => r.id === agent.ownerRoleId);
   const before = audienceOf(agent);
   const as = (a: AgentAudience): Agent => ({ ...agent, audience: { ...a, consultable: before.consultable } });
   const losing = people.filter(
-    (p) =>
-      p.userId !== agent.ownerUserId &&
-      audienceAdmits(agent, p.userId, p.roleIds ?? []) &&
-      !audienceAdmits(as(audience), p.userId, p.roleIds ?? []),
+    // Who answers for it, a person or whoever holds its role, is let in before and after (`audienceAdmits`).
+    (p) => audienceAdmits(agent, p.userId, p.roleIds ?? []) && !audienceAdmits(as(audience), p.userId, p.roleIds ?? []),
   );
   const valid = audienceValid(audience, agent.ownerUserId ?? agent.ownerRoleId);
   const same =

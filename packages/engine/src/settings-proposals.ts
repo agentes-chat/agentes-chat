@@ -463,7 +463,7 @@ export async function maySettle(db: Database, actorId: string, p: Proposal) {
   }
   if (group === "editor") return editsAgent(agent, actorId, membership);
   if (group === "admin_or_owner") return admin || ownsAgent(agent, actorId, membership.roleIds);
-  // An AI account's line is its owner's plan: the agent's one person, never a role (ADR 0085, addendum of 2026-11-21).
+  // agent-owner: an AI account's line is its owner's plan, one person (ADR 0085, addendum of 2026-11-21, item 4)
   return agent.ownerUserId === actorId && (await accountOwner(db, p.orgId, p.settings ?? [])) === actorId;
 }
 
@@ -710,6 +710,7 @@ async function refusal(db: Database, orgId: string, requesterId: string, agent: 
             )
         : [];
       if (!account || !isComputerBrain(account.kind)) return "no such AI account is connected.";
+      // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
       return account.createdBy && account.createdBy === agent.ownerUserId
         ? null
         : "an AI account is given only by its owner, to an agent they own: its owner must own the agent first.";

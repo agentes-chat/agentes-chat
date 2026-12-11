@@ -114,7 +114,7 @@ export function UsageWaitCancel({ message, wait }: { message: Message; wait: Usa
   // Its owner: the person, or whoever holds the role that answers for it (ADR 0085, addendum of 2026-11-21).
   const owns = !!agent && ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id));
   const admin = managesAgent(agent);
-  const may = mayContinueUsage(wait, me.user.id, owns ? me.user.id : null, admin);
+  const may = mayContinueUsage(wait, me.user.id, owns, admin);
   const fix = usageWaitFix(message.meta, { admin, owner: owns });
   return (
     <span className="cq__acts">
@@ -173,7 +173,7 @@ export function AnswerAnywayButton({
   const [pending, setPending] = useState(false);
   const agent = dir.agentById.get(agentId ?? "");
   const owns = !!agent && ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id));
-  const may = mayAnswerAnyway(closed, me.user.id, owns ? me.user.id : null, managesAgent(agent));
+  const may = mayAnswerAnyway(closed, me.user.id, owns, managesAgent(agent));
   if (!answerAnywayOpen(closed)) return null;
   return (
     <TextAction
@@ -227,7 +227,7 @@ export function UsagePauseCardView({ message, card }: { message: Message; card: 
   const name = agent?.name ?? t("channel.unknownAgent");
   const { title, line } = usagePauseText(t, i18n.language, card, name);
   const owns = !!agent && ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id));
-  const may = mayContinueUsage(card, me.user.id, owns ? me.user.id : null, managesAgent(agent));
+  const may = mayContinueUsage(card, me.user.id, owns, managesAgent(agent));
   const by = card.continuedByUserId;
   const time = card.continuedAt ? clockAt(i18n.language, card.continuedAt) : "";
   const go = async () => {

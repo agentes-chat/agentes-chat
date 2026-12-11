@@ -53,6 +53,16 @@ describe("setup checklist", () => {
     expect(setupSteps(agent(fresh()), { meId: "u_other", admin: false })).toEqual([]);
     // Someone its "Who can edit" names edits it on its page: the checklist stays its owner's and its managers'.
     expect(setupSteps(agent(fresh()), { meId: "u_editor", admin: false, edits: true })).toEqual([]);
+    // A role answers for it (ADR 0085, addendum of 2026-11-21): its owner person is null, and whoever holds the role,
+    // as the server says (`owns`), sees the owner's steps.
+    const roleOwned = { ...agent(fresh(), null), ownerRoleId: "r_support" };
+    expect(setupSteps({ ...roleOwned, owns: true }, { meId: "u_holder", admin: false, edits: true })).toEqual([
+      "ai",
+      "where",
+      "who",
+      "how",
+    ]);
+    expect(setupSteps({ ...roleOwned, owns: false }, { meId: "u_other", admin: false })).toEqual([]);
   });
 
   test("an agent made before it, one in use, or the right hand, has none", () => {

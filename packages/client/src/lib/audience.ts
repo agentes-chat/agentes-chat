@@ -335,6 +335,7 @@ export const opensOthersPlan = (agent: Agent, next: AgentAudience, myUserId: str
   // A plan of theirs thinks for it (`account`): not OpenCode's free tier on a computer nobody connected (ADR 0132).
   agent.brain?.account !== undefined &&
   agent.ownerUserId != null &&
+  // agent-owner: a plan is one person's, never a role's (ADR 0085, addendum of 2026-11-21, item 4)
   agent.ownerUserId !== myUserId &&
   audienceWidens(audienceOf(agent), next, agent.ownerUserId);
 
@@ -447,6 +448,7 @@ export function audienceLines<P extends { userId: string }>(
   if (a.mode === "everyone") return [{ kind: "everyone", role: roles.find(isEveryone) }];
   const ids = a.mode === "owner" ? (agent.ownerUserId ? [agent.ownerUserId] : []) : a.userIds;
   const people = ids
+    // agent-owner: its owner person always may, so isn't one of the people it names; a role owner has its line
     .filter((id) => a.mode === "owner" || id !== agent.ownerUserId)
     .flatMap((id) => {
       const p = person(id);
@@ -615,6 +617,7 @@ export interface EditorsValue {
  * list, and counting them would pick "Also some people or roles" with nobody shown (ADR 0085 addendum of 2026-11-17).
  */
 export const editorsOf = (agent: Pick<Agent, "editors" | "ownerUserId" | "ownerRoleId">): AgentEditors => ({
+  // agent-owner: its owner person always edits, as the next line's owner role does
   userIds: (agent.editors?.userIds ?? []).filter((id) => id !== agent.ownerUserId),
   // Nor is the role that answers for it (ADR 0085, addendum of 2026-11-21): whoever holds it edits as its owner.
   roleIds: (agent.editors?.roleIds ?? []).filter((id) => id !== agent.ownerRoleId),
