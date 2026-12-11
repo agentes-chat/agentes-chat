@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
+  CONNECTOR_EVENTS,
   type ConnectorTriggerDeps,
   createdId,
   createRoutine,
@@ -9,6 +10,7 @@ import {
   duplicateRoutine,
   emailPasses,
   getRoutineView,
+  inboundSource,
   type McpSession,
   newRoutineHookAddress,
   newRoutineHookSecret,
@@ -293,4 +295,11 @@ test("the filter reads addresses as payloads write them; a created id from JSON 
     "0193ffff-0000-4000-8000-000000000009",
   );
   expect(createdId("done")).toBeNull();
+});
+
+test("every connector event is outside text unless marked internal: a new one is a deliberate choice", () => {
+  const inbound = CONNECTOR_EVENTS.filter((event) => inboundSource({ connectionId: "c", event, filter: {} }));
+  expect(inbound).toEqual(["millionsend.email.received"]);
+  // A source that can't be read is outside text too.
+  expect(inboundSource({ event: "nothing" })).toBe(true);
 });

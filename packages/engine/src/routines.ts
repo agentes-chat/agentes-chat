@@ -45,8 +45,10 @@ import {
   type ConnectorTriggerSource,
   checkConnectorTrigger,
   connectorNotYours,
+  inboundSource,
   isConnectorEvent,
   normalizeConnectorFilter,
+  sourceOf,
   syncConnectorTrigger,
 } from "./connector-triggers";
 import { type ContextDeps, schedulesOf } from "./context/summaries";
@@ -2698,6 +2700,14 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
           .from(schema.routineHooks)
           .where(eq(schema.routineHooks.routineId, routine.id))
       : [];
+  // An email its mailbox received or a connector's event: outside text, and the mailbox or connection it came through,
+  // the one source its job reads.
+  const inboundVia =
+    run.event?.type === "email.received"
+      ? String(run.event.accountId ?? "")
+      : run.event?.type === WEBHOOK_EVENT && hook?.source && !hook.trusted && inboundSource(hook.source)
+        ? (sourceOf(hook.source)?.connectionId ?? "")
+        : null;
   const brief: RoutineBrief = {
     routineId: routine.id,
     routineRunId: run.id,
@@ -2709,6 +2719,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     report: routineReportOf(routine.report),
     trigger: run.trigger,
     ...(run.event?.type === WEBHOOK_EVENT && !hook?.source && !hook?.trusted ? { webhook: true as const } : {}),
+    ...(inboundVia !== null ? { inbound: true as const, ...(inboundVia ? { inboundVia } : {}) } : {}),
     dueAt: run.at.toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),

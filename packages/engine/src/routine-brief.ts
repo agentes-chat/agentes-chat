@@ -49,6 +49,17 @@ export interface RoutineBrief {
    * what it reads, so its run acts for nobody (`fedByWebhook`).
    */
   webhook?: true;
+  /**
+   * Fed by text from outside the team that isn't a plain webhook's: an email its mailbox received, or a connector's
+   * event (`inboundSource`). Its reads of other people's records and the claims a server is sent see it as outside
+   * text (`fedByInbound`); its writes keep a routine's bounds as before.
+   */
+  inbound?: true;
+  /**
+   * With `inbound`: the mailbox (`mail_accounts.id`) or the connection (`connector_connections.id`) the email or the
+   * event came through. Its job reads that source, so its reads there don't wait on a person (`outsideRead`).
+   */
+  inboundVia?: string;
   /** The slot it was due at (ISO); for a manual or event run, when it was asked. */
   dueAt: string;
   /**
@@ -81,6 +92,8 @@ export function routineBriefOf(meta: Record<string, unknown> | null | undefined)
     report: routineReportOf(b.report),
     trigger: typeof b.trigger === "string" ? b.trigger : "schedule",
     ...(b.webhook === true ? { webhook: true } : {}),
+    ...(b.inbound === true ? { inbound: true } : {}),
+    ...(b.inbound === true && typeof b.inboundVia === "string" && b.inboundVia ? { inboundVia: b.inboundVia } : {}),
     dueAt: typeof b.dueAt === "string" ? b.dueAt : "",
     ...widgetOf(b.widget),
     ...(typeof b.aiUserId === "string" || b.aiUserId === null ? { aiUserId: b.aiUserId } : {}),
