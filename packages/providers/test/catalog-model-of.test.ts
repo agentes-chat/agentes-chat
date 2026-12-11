@@ -45,6 +45,16 @@ test("a model newer than the catalog is priced by its family's newest row, then 
   expect(estimatedPriceRow("gemini-4-flash-lite")).toBe("gemini-3.5-flash-lite");
   expect(estimatedPriceRow("gemini-4-flash")).toBe("gemini-3.8-flash");
   expect(estimatedPriceRow("gemini-4-pro")).toBe("gemini-4-argon");
+  // A newer flash-lite row never prices a new flash.
+  const lite = MODEL_CATALOG["gemini-3.5-flash-lite"];
+  if (!lite) throw new Error("no flash-lite row");
+  MODEL_CATALOG["gemini-3.9-flash-lite"] = lite;
+  try {
+    expect(estimatedPriceRow("gemini-5-flash")).toBe("gemini-3.8-flash");
+    expect(estimatedPriceRow("gemini-5-flash-lite")).toBe("gemini-3.9-flash-lite");
+  } finally {
+    delete MODEL_CATALOG["gemini-3.9-flash-lite"];
+  }
   // A provider's own list names the maker even where the name doesn't.
   expect(estimatedPriceRow("nova-haiku", "anthropic")).toBe("claude-haiku-5-5");
   expect(estimatedPriceRow("nova", "unknown-maker")).toBeNull();

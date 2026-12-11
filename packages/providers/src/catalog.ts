@@ -915,8 +915,16 @@ export function estimatedPriceRow(model: string, maker: string | null = makerOfM
   const own = Object.keys(MODEL_CATALOG).filter((id) => MODEL_CATALOG[id]?.provider === maker);
   if (own.length === 0) return null;
   const words = nameWords(model);
-  const family = FAMILIES[maker ?? ""]?.find(([w]) => words.includes(w));
-  const byFamily = family && newest(own.filter((id) => nameWords(id).includes(family[0])));
+  const families = FAMILIES[maker ?? ""] ?? [];
+  const at = families.findIndex(([w]) => words.includes(w));
+  const family = families[at];
+  // A row of an earlier word is that family's (`gemini-3-flash-lite` is no `flash`).
+  const earlier = families.slice(0, at).map(([w]) => w);
+  const ofFamily = (id: string) => {
+    const w = nameWords(id);
+    return w.includes(family?.[0] ?? "") && !earlier.some((e) => w.includes(e));
+  };
+  const byFamily = family && newest(own.filter(ofFamily));
   const byTier = family?.[1] && newest(own.filter((id) => MODEL_CATALOG[id]?.tier === family[1]));
   const prices = (id: string) => MODEL_CATALOG[id]?.prices.output ?? 0;
   return byFamily || byTier || own.reduce((top, id) => (prices(id) > prices(top) ? id : top));

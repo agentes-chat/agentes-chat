@@ -254,6 +254,22 @@ describe("brain settings", () => {
     expect(normalizeBrainModel("claude_code", "claude-sonnet-5-5", null, machine)).toBe("sonnet");
     // Where no computer says so, a full id is kept as the alias our list maps it to, as before.
     expect(normalizeBrainModel("claude_code", "claude-opus-5-5")).toBe("opus");
+    // A context variant Claude Code lists (its real `initialize` shape) shows by its model's name and the variant,
+    // and saves as is: the computer's list vouches for it.
+    const variants = [
+      { id: "fable", label: "Fable", resolved: "claude-fable-5-2" },
+      { id: "claude-fable-5-2[1m]", label: "Fable", resolved: "claude-fable-5-2" },
+    ];
+    const withVariant = { executors: { claude: { version: "2.1.500", models: variants }, detectedAt: "x" } };
+    expect(brainModelOptions("claude_code", withVariant).at(-1)).toMatchObject({
+      value: "claude-fable-5-2[1m]",
+      label: "Fable 5.2 · 1M",
+      modelId: "claude-fable-5-2",
+    });
+    expect(normalizeBrainModel("claude_code", "claude-fable-5-2[1m]", null, withVariant)).toBe("claude-fable-5-2[1m]");
+    expect(brainModelLabel("claude_code", "claude-fable-5-2[1m]", null, withVariant)).toBe("Fable 5.2 · 1M");
+    expect(() => normalizeBrainModel("claude_code", "claude-fable-5-2[1m]", null, machine)).toThrow("Choose Fable");
+    expect(() => normalizeBrainModel("claude_code", "claude-fable-5-2[1m]")).toThrow("Choose Fable");
     // A moved alias the catalog knows takes that row.
     expect(
       withListed(CLAUDE_CODE_MODELS, [{ id: "opus", label: "Fable 5.2", resolved: "claude-fable-5-2" }])[1],

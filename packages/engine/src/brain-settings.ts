@@ -384,7 +384,12 @@ export function withListed(
     if (out.some((o) => o.value === m.id) || runs.includes(m.id)) continue;
     if (!m.resolved && aliased.has(m.id) && m.id !== current) continue;
     const modelId = catalogModelOf(m.resolved ?? m.id);
-    out.push({ value: m.id, label: m.label || m.id, ...(modelId ? { modelId } : {}) });
+    // A variant of a model (`claude-fable-5-2[1m]`, which Claude Code just calls "Fable") by its model's name and
+    // the variant, so it isn't read as a second Fable.
+    const variant = m.id.match(/\[(\w+)\]$/)?.[1];
+    const base = modelId && MODEL_CATALOG[modelId]?.label.replace(/^Claude /, "");
+    const label = variant && base ? `${base} · ${variant.toUpperCase()}` : m.label || m.id;
+    out.push({ value: m.id, label, ...(modelId ? { modelId } : {}) });
   }
   return out;
 }
@@ -442,6 +447,8 @@ export function brainModelId(kind: BrainKind, model: string | null | undefined):
 }
 
 const FREE_MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}$/;
+/** What the runner passes as `--model` (mirrors `MODEL` in apps/server/runner/brain.ts). */
+const CLI_MODEL = /^[A-Za-z0-9._:[\]-]{1,100}$/;
 
 /** The one maker whose models a CLI runs (the catalog's `provider`); Cursor and OpenCode run many makers' models. */
 const ONE_MAKER: Partial<Record<BrainKind, string>> = {
@@ -488,17 +495,20 @@ export function normalizeBrainModel(
       (o) => CLAUDE_CODE_MODELS.some((a) => a.value === o.value) && (o.value === v.toLowerCase() || o.modelId === v),
     );
     if (alias) return alias.value;
-    if (/^claude-[a-z0-9.-]{1,60}$/.test(v) || isPlanModelId(v)) return v;
-    // A name its CLI lists that our aliases don't know yet (`withListed`): one word, as Claude Code names its models,
-    // and on the agent's computer one its CLI does list (another maker's is refused below, saying whose it is).
-    const unlisted = machine && !machine.executors?.claude?.models?.some((m) => m.id === v) && !makerOfModel(v);
-    if (!isClaudeListedName(v) || unlisted) {
-      const brain = { brain: kind };
-      throw new ValidationError(
-        "Choose Fable, Opus, Sonnet, Haiku or one of the plan's models",
-        "brain.invalid_model",
-        brain,
-      );
+    // Anything the computer's CLI lists runs there, a variant like `claude-fable-5-2[1m]` too.
+    const listed = CLI_MODEL.test(v) && machine?.executors?.claude?.models?.some((m) => m.id === v) === true;
+    if (!listed) {
+      if (/^claude-[a-z0-9.-]{1,60}$/.test(v) || isPlanModelId(v)) return v;
+      // A name its CLI may list that our aliases don't know yet (`withListed`): one word, as Claude Code names its
+      // models, and on a computer only one its CLI lists (another maker's is refused below, saying whose it is).
+      if (!isClaudeListedName(v) || (machine && !makerOfModel(v))) {
+        const brain = { brain: kind };
+        throw new ValidationError(
+          "Choose Fable, Opus, Sonnet, Haiku or one of the plan's models",
+          "brain.invalid_model",
+          brain,
+        );
+      }
     }
   } else if (!FREE_MODEL.test(v))
     throw new ValidationError("That isn't a model name", "brain.invalid_model", { brain: kind });
