@@ -18411,7 +18411,9 @@
         "paused": "一時停止中",
         "offline": "オフライン"
       },
-      "saved": "{{name}}は{{computer}}を使うようになりました。"
+      "saved": "{{name}}は{{computer}}を使うようになりました。",
+      "rightHandHint": "各自が自分用を選びます。",
+      "rightHandPick": "自分用を選ぶ"
     },
     "about": "このコンピューターについて",
     "how": "コンピューターのしくみ",

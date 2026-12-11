@@ -19705,7 +19705,9 @@
         "paused": "in pausa",
         "offline": "offline"
       },
-      "saved": "Ora {{name}} usa {{computer}}."
+      "saved": "Ora {{name}} usa {{computer}}.",
+      "rightHandHint": "Ognuno sceglie il proprio.",
+      "rightHandPick": "Scegli il tuo"
     },
     "about": "Informazioni su questo computer",
     "how": "Come funzionano i computer",

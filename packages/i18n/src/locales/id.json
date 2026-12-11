@@ -18471,7 +18471,9 @@
         "paused": "dijeda",
         "offline": "offline"
       },
-      "saved": "{{name}} sekarang memakai {{computer}}."
+      "saved": "{{name}} sekarang memakai {{computer}}.",
+      "rightHandHint": "Setiap orang memilih sendiri.",
+      "rightHandPick": "Pilih punyamu"
     },
     "about": "Tentang komputer ini",
     "how": "Cara kerja komputer",

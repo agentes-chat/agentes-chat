@@ -20318,6 +20318,10 @@ export const en = {
       pick: "{{name}}'s computer",
       state: { online: "online", paused: "paused", offline: "offline" },
       saved: "{{name}} now uses {{computer}}.",
+      /** Under the right hand's row: each person picks its computer for their own chats, on its page. */
+      rightHandHint: "Each person picks their own.",
+      /** The link after it, to the right hand's page at its Computer row. */
+      rightHandPick: "Choose yours",
     },
     about: "About this computer",
     how: "How computers work",

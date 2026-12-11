@@ -19144,7 +19144,9 @@
         "paused": "gepauzeerd",
         "offline": "offline"
       },
-      "saved": "{{name}} gebruikt nu {{computer}}."
+      "saved": "{{name}} gebruikt nu {{computer}}.",
+      "rightHandHint": "Iedereen kiest er zelf een.",
+      "rightHandPick": "Kies de jouwe"
     },
     "about": "Over deze computer",
     "how": "Zo werken computers",

@@ -19954,6 +19954,10 @@ export const ptBR = {
       pick: "Computador de {{name}}",
       state: { online: "online", paused: "pausado", offline: "offline" },
       saved: "{{name}} agora usa {{computer}}.",
+      /** Sob a linha do braço direito: cada pessoa escolhe o computador dele nas próprias conversas, na página dele. */
+      rightHandHint: "Cada pessoa escolhe o seu.",
+      /** O link depois dela, para a página do braço direito na linha Computador. */
+      rightHandPick: "Escolher o seu",
     },
     /** The workspace computer's page ends with its help page's link. */
     about: "Sobre este computador",

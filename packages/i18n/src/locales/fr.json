@@ -19684,7 +19684,9 @@
         "paused": "en pause",
         "offline": "hors ligne"
       },
-      "saved": "{{name}} utilise désormais {{computer}}."
+      "saved": "{{name}} utilise désormais {{computer}}.",
+      "rightHandHint": "Chaque personne choisit le sien.",
+      "rightHandPick": "Choisir le vôtre"
     },
     "about": "À propos de cet ordinateur",
     "how": "Comment fonctionnent les ordinateurs",

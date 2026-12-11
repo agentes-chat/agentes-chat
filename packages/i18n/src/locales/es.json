@@ -19605,7 +19605,9 @@
         "paused": "en pausa",
         "offline": "desconectada"
       },
-      "saved": "{{name}} ahora usa {{computer}}."
+      "saved": "{{name}} ahora usa {{computer}}.",
+      "rightHandHint": "Cada persona elige la suya.",
+      "rightHandPick": "Elegir la tuya"
     },
     "about": "Acerca de esta computadora",
     "how": "Cómo funcionan las computadoras",

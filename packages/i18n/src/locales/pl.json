@@ -20312,7 +20312,9 @@
         "paused": "wstrzymany",
         "offline": "offline"
       },
-      "saved": "{{name}} używa teraz: {{computer}}."
+      "saved": "{{name}} używa teraz: {{computer}}.",
+      "rightHandHint": "Każdy wybiera własny.",
+      "rightHandPick": "Wybierz swój"
     },
     "about": "O tym komputerze",
     "how": "Jak działają komputery",

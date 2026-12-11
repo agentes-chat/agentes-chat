@@ -46897,6 +46897,12 @@
   "computers.agents.saved": {
     "value": "{{name}} now uses {{computer}}."
   },
+  "computers.agents.rightHandHint": {
+    "value": "Each person picks their own."
+  },
+  "computers.agents.rightHandPick": {
+    "value": "Choose yours"
+  },
   "computers.about": {
     "value": "About this computer"
   },

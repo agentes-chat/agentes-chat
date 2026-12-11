@@ -101,7 +101,7 @@ export function RightHandSettingsSection({ agent }: { agent: Agent }) {
   const { org } = useOrg();
   return (
     <div className="ac-groups">
-      <Card>
+      <Card id="agp-sec-computer">
         <SettingRows>
           <RightHandComputerRow agent={agent} />
           <RightHandPowersRow />

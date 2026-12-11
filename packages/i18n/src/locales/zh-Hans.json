@@ -18480,7 +18480,9 @@
         "paused": "已暂停",
         "offline": "离线"
       },
-      "saved": "{{name}} 现在使用 {{computer}}。"
+      "saved": "{{name}} 现在使用 {{computer}}。",
+      "rightHandHint": "每个人各自选择。",
+      "rightHandPick": "选择你的"
     },
     "about": "关于这台电脑",
     "how": "电脑如何运作",

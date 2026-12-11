@@ -19079,7 +19079,9 @@
         "paused": "pausiert",
         "offline": "offline"
       },
-      "saved": "{{name}} nutzt jetzt {{computer}}."
+      "saved": "{{name}} nutzt jetzt {{computer}}.",
+      "rightHandHint": "Jede Person wählt ihren eigenen.",
+      "rightHandPick": "Deinen wählen"
     },
     "about": "Über diesen Computer",
     "how": "So funktionieren Computer",

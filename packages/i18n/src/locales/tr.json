@@ -18999,7 +18999,9 @@
         "paused": "duraklatıldı",
         "offline": "çevrimdışı"
       },
-      "saved": "{{name}} artık {{computer}} kullanıyor."
+      "saved": "{{name}} artık {{computer}} kullanıyor.",
+      "rightHandHint": "Herkes kendi bilgisayarını seçer.",
+      "rightHandPick": "Kendi bilgisayarını seç"
     },
     "about": "Bu bilgisayar hakkında",
     "how": "Bilgisayarlar nasıl çalışır",
