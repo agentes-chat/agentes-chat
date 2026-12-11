@@ -59,13 +59,14 @@ const EXCERPT_CHARS = 600;
 
 /**
  * What a removed tool result says instead: its start and end, as an old result reads cut (`cutOldToolSteps`), or its
- * text alone when only its images made it large. Always under `MIN_REMOVABLE_CHARS`, so never a candidate again.
+ * text alone when only its images made it large. `expand` can't reopen it (the compacted transcript is saved without
+ * it), so it says so rather than leave the model to guess the middle. Always under `MIN_REMOVABLE_CHARS`, so never a candidate again.
  */
 export const removedPlaceholder = (content: string, name: string) => {
   if (content.length <= OLD_RESULT_HEAD + OLD_RESULT_TAIL)
     return `${content}\n[Images of this ${name} result removed to save space.]`;
   const cut = content.length - OLD_RESULT_HEAD - OLD_RESULT_TAIL;
-  return `${cutText(content, OLD_RESULT_HEAD)}\n[…]\n${cutTextEnd(content, OLD_RESULT_TAIL)}\n[Removed to save space: ${cut} of this ${name} result's ${content.length} characters, in the middle.]`;
+  return `${cutText(content, OLD_RESULT_HEAD)}\n[…]\n${cutTextEnd(content, OLD_RESULT_TAIL)}\n[Removed to save space: ${cut} of this ${name} result's ${content.length} characters, in the middle. They can't be reopened: call the tool again only if you need them.]`;
 };
 /** About what a placeholder keeps, for the estimate of what removing a result saves. */
 const PLACEHOLDER_CHARS = 700;

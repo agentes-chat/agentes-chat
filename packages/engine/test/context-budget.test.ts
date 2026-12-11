@@ -178,10 +178,10 @@ describe("fitContextWindow", () => {
     expect(fitted?.report).toMatchObject({ removed: 1, removedChars: 30_002, source: "none", fits: true });
     const placeholder = results(fitted?.messages ?? []).find((b) => b.toolUseId === "a")?.content;
     expect(placeholder).toBe(removedPlaceholder(big("a", 30_000), "read_file"));
-    // Its start and end, and the call's name; no "call it again" (the run already read it).
+    // Its start and end, the call's name, and that only a new call brings the middle back.
     expect(placeholder).toStartWith(`a:${"x".repeat(498)}\n[…]\n`);
     expect(placeholder).toEndWith(
-      "[Removed to save space: 29402 of this read_file result's 30002 characters, in the middle.]",
+      "[Removed to save space: 29402 of this read_file result's 30002 characters, in the middle. They can't be reopened: call the tool again only if you need them.]",
     );
     expect(placeholder?.length).toBeLessThan(1000);
     // The input is untouched; texts and tool calls are the same objects.

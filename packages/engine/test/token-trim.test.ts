@@ -199,7 +199,7 @@ test("B8: a cut history starts at an anchor that stays while the window slides",
   for (const [k, id] of starts.entries()) expect(ids.indexOf(id as string) - k).toBeLessThan(12);
 });
 
-test("B9: long messages before the last eight read cut, with the id expand reopens them by; a person's stay whole", async () => {
+test("B9: long messages before the last eight read cut, with the id expand reopens them by; a person's stay whole up to a bound", async () => {
   const at = Date.now() - 60_000;
   const long = "relatório ".repeat(400);
   const history = Array.from(
@@ -210,7 +210,7 @@ test("B9: long messages before the last eight read cut, with the id expand reope
         ...(i === 1
           ? { authorType: "agent", authorUserId: null, authorAgentId: "a2" }
           : { authorType: "person", authorUserId: "u1", authorAgentId: null }),
-        body: i === 1 || i === 2 || i === 10 ? long : `m${i}`,
+        body: i === 1 || i === 2 || i === 10 ? long : i === 3 ? long.repeat(3) : `m${i}`,
         meta: {},
         createdAt: new Date(at + i * 1000),
       }) as unknown as Message,
@@ -225,6 +225,8 @@ test("B9: long messages before the last eight read cut, with the id expand reope
   expect(text).not.toContain(`expand ${history[2]?.id}`);
   expect(text).not.toContain(`expand ${history[10]?.id}`);
   expect(text.split(long).length - 1).toBe(2);
+  // Except a pasted log or document past LONG_OLD_PERSON_MESSAGE: it would ride whole in every later run.
+  expect(text).toContain(`more characters; expand ${history[3]?.id} reopens it`);
   // The cut moves at anchors, a few messages at a time: the cached history changes on few runs, not on every one.
   const reports = Array.from(
     { length: 40 },
@@ -377,11 +379,10 @@ test("B12: a compaction that removes old results keeps every cut one's text whol
   const placeholder = [...(fitted?.removed ?? [])]
     .map((id) => results.get(id)?.content ?? "")
     .find((c) => c.includes("[Removed to save space"));
-  // Its start and end and the call's name, never a prompt to call the tool again.
+  // Its start and end, the call's name, and that only a new call brings the middle back.
   expect(placeholder).toMatch(
-    /^.{500}\n\[…\]\n.{100}\n\[Removed to save space: \d+ of this \w+ result's \d+ characters, in the middle\.\]$/s,
+    /^.{500}\n\[…\]\n.{100}\n\[Removed to save space: \d+ of this \w+ result's \d+ characters, in the middle\. They can't be reopened: call the tool again only if you need them\.\]$/s,
   );
-  expect(placeholder).not.toContain("Call the tool again");
 });
 
 /** Fixture @dev thinking with an OpenAI model (`f.openaiProvider` answers). */

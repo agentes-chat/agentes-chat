@@ -3145,10 +3145,15 @@ const isAnchor = (id: string) => Number.parseInt(id.replace(/-/g, "").slice(-6),
 /** Messages at the end of the history always read whole. */
 export const KEEP_WHOLE = 8;
 /**
- * An older message (not a person's own) longer than this reads as its start (`OLD_MESSAGE_START`) and the id `expand`
- * reopens it by.
+ * An older message longer than this reads as its start (`OLD_MESSAGE_START`) and the id `expand` reopens it by; a
+ * person's own up to `LONG_OLD_PERSON_MESSAGE`.
  */
 export const LONG_OLD_MESSAGE = 1500;
+/**
+ * Past this a person's old message reads cut too: a pasted log or document riding whole in every later run could push
+ * a small window over, and `fitContextWindow` removes only tool results.
+ */
+export const LONG_OLD_PERSON_MESSAGE = 8000;
 const OLD_MESSAGE_START = 600;
 
 const cutOld = (m: Pick<Message, "id" | "body">) =>
@@ -3187,9 +3192,10 @@ export function toTurns(
       break;
     }
   }
-  // A person's own words stay whole: their briefs and constraints are what the run answers to, and rarely long.
+  // A person's own words stay whole: their briefs and constraints are what the run answers to.
   history.forEach((m, i) => {
-    if (i < cutBefore && m.id !== currentId && (m.authorType !== "person" || relayedPersonMessage(m))) cutIds.add(m.id);
+    const ownWords = m.authorType === "person" && !relayedPersonMessage(m) && m.body.length <= LONG_OLD_PERSON_MESSAGE;
+    if (i < cutBefore && m.id !== currentId && !ownWords) cutIds.add(m.id);
   });
   for (const m of history) {
     // A notice is its agent's own (its author): another agent reads a neutral line or nothing (ADR 0053 §9).
