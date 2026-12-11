@@ -136,7 +136,9 @@
   .shell .sidebar[data-open="true"] {
     transform: none;
     visibility: visible;
-    transition: transform 0.24s var(--out);
+    transition:
+      transform 0.24s var(--out),
+      filter 0.5s var(--out);
   }
   .shell__scrim {
     display: block;
@@ -181,7 +183,8 @@
   .channel__header > .ac-acts {
     flex: none;
   }
-  /* A header's name and its line wrap whole, never cut: the header's glyphs go under them instead (`.channel__line`). */
+  /* A header's name and its line wrap whole, never cut: a DM's glyphs go under them instead (`.channel__line`), a
+     channel's stay on its first row (channel-header.css). */
   .channel__title {
     display: block;
     min-width: 0;
