@@ -2675,6 +2675,7 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     const ops = await addAgent("Ops");
     const qa = await addAgent("QA");
     const max = await addAgent("Max");
+    await addAgent("Rio");
     const events = f.listen(f.general.id);
     const dev = await devRun("@dev confere tudo do deploy");
     await ended(dev.id);
@@ -2685,7 +2686,8 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     await status(await runFor(await rowOf(infra.id)), "running");
     await status(await runFor(await rowOf(ops.id)), "waiting_approval");
     const qaRun = await runFor(await rowOf(qa.id));
-    await tell(qaRun, "@infra", "Quanto tempo o deploy levou?");
+    // To an agent Dev didn't bring in: one Dev did is coordinated by Dev alone (`leadAlreadyOn`).
+    await tell(qaRun, "@rio", "Quanto tempo o deploy levou?");
     await status(qaRun, "done");
     // Max's run was held by the stretch: nobody started it.
     await f.db

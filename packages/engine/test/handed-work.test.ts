@@ -731,6 +731,22 @@ describe("one turn of the agent at a time, whatever handed the work", () => {
     expect(woken[0]?.pendingMessageIds).toContain(late?.id ?? "");
   });
 
+  test("two separate requests are two subjects: each one's report wakes a turn in its own thread", async () => {
+    f = await setup({ askAgent: true, judge: judging });
+    await addAgent("Atlas");
+    await addAgent("Mila");
+    const first = await devRun("@dev get this month's invoices totaled");
+    await tell(first, "@atlas", "Total this month's invoices by client.");
+    const second = await devRun("@dev get the accountant's summary written");
+    await tell(second, "@mila", "Write the summary for the accountant.");
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.agentId, f.agent.id));
+    const [toAtlas, toMila] = await consultations();
+    await reports(await runOf(toAtlas?.targetRunId), "The totals by client are in the shared sheet.");
+    await reports(await runOf(toMila?.targetRunId), "The summary is in the shared folder.");
+    const woken = (await devRuns()).filter((r) => r.id !== first.id && r.id !== second.id);
+    expect(woken.map((r) => r.threadRootId).sort()).toEqual([first.triggerMessageId, second.triggerMessageId].sort());
+  });
+
   test("what its routine handed off for this conversation shows in the work it handed off here", async () => {
     f = await setup({ askAgent: true, judge: judging });
     const atlas = await addAgent("Atlas");

@@ -2494,26 +2494,31 @@ async function handedWorksOf(
   }
   if (last.size === 0 && !root) return out;
   const w = schema.agentWorks;
-  const rows = await db
-    .select({ id: w.id })
-    .from(w)
-    .innerJoin(schema.agentConsultations, eq(schema.agentConsultations.id, w.consultationId))
-    .where(
-      and(
-        eq(w.orgId, orgId),
-        eq(schema.agentConsultations.orgId, orgId),
-        or(
-          last.size > 0 ? inArray(schema.agentConsultations.askerRunId, [...last.keys()]) : undefined,
-          root ? and(eq(w.channelId, root.channelId), eq(w.handedThreadId, root.id)) : undefined,
-        ),
-      ),
-    );
-  if (rows.length === 0) return out;
-  const views = await workViews(
-    db,
-    orgId,
-    rows.map((r) => r.id),
-  );
+  // Two reads, each on its own index: by the runs that handed work here, and by the thread works report to.
+  const [byRun, inThread] = await Promise.all([
+    last.size > 0
+      ? db
+          .select({ id: w.id })
+          .from(w)
+          .innerJoin(schema.agentConsultations, eq(schema.agentConsultations.id, w.consultationId))
+          .where(
+            and(
+              eq(w.orgId, orgId),
+              eq(schema.agentConsultations.orgId, orgId),
+              inArray(schema.agentConsultations.askerRunId, [...last.keys()]),
+            ),
+          )
+      : [],
+    root
+      ? db
+          .select({ id: w.id })
+          .from(w)
+          .where(and(eq(w.handedThreadId, root.id), eq(w.channelId, root.channelId), eq(w.orgId, orgId)))
+      : [],
+  ]);
+  const ids = [...new Set([...byRun, ...inThread].map((r) => r.id))];
+  if (ids.length === 0) return out;
+  const views = await workViews(db, orgId, ids);
   for (const v of [...views.values()].sort((a, b) => a.startedAt.localeCompare(b.startedAt))) {
     const m =
       root && v.channelId === root.channelId && v.homeThreadId === root.id

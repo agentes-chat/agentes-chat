@@ -215,19 +215,30 @@ the deeper ones (lead to helper) nowhere, each opening only its own exchange.
   message that asked, its live row moves there (`agent.idle` where it was, `agent.thinking` in the thread, `run.moved`
   read by `adoptWork`), and `consultationOrigin` returns that message as the chain's thread: every delegate's
   updates, questions, cards and report, at any depth, land in it, and so do the later turns woken by what comes back
-  (`placeAfter`, ADR 0214). A reply that hands nothing on stays where it was asked. Words posted before the hand-off
-  stay where they were.
+  (`placeAfter`, ADR 0214). It moves once the note or question went out: a hand-off refused (the same note again,
+  held by the brakes, unreachable) leaves the turn where it was asked, as does a reply that hands nothing on. Words
+  posted before the hand-off stay where they were. An agent's @mention handed on as a note (`settleReach`) doesn't
+  move it: that message is already posted.
+- **Two requests, two subjects.** Two separate requests at the top of a channel that each hand work on are two
+  threads, and what comes back to each wakes a turn of the agent in its own thread: they no longer join one turn in
+  the main timeline, since a joined turn would answer both subjects in one place. Reports that come back to the same
+  thread still join one turn. On a computer the second turn waits in the computer's line, as two threads' mentions
+  always did.
 - **The thread shows the whole chain.** Listing a thread (`listMessages` with `threadId`) puts every work handed into
   it (`agent_works.handed_thread_id`), at any depth, on its root in start order, each with its real asker ("CTO ⇄
   Developer"); the main timeline draws a work's line only under a message in the thread it reports to or that
   thread's root. A line down the chain opens its exchange from the person's conversation
   (`consultationConversation` accepts a consultation whose work reports there). The web and the phone draw the root's
-  lines as any message's.
-- **One coordinator per job** (`leadAlreadyOn`). `tell_agent` and `ask_agent` start nothing for an agent that one of
-  the caller's own delegates, at any depth, already has an open question or hand-off to, from any run of the caller's
-  agent in the same conversation and thread: the caller is told "@developer is already on this through @cto; its
-  result reaches you." Once that row closes, the agent may be asked again.
-- **The lead finishes first** (`senderGoesOn`). When the results that came back include a delegate whose run still
-  waits on what it handed on, the agent above it is not woken: the lead's own result follows.
+  lines as any message's. The thread's works are read by `agent_works.handed_thread_id` on their own index.
+- **One coordinator per job** (`leadAlreadyOn`). `tell_agent` and `ask_agent` start nothing for an agent that another
+  agent of the job already has an open question or hand-off to: one of the caller's own delegates, at any depth, from
+  any run of the caller's agent in the same conversation and thread, or an agent above the caller in the chain its run
+  answers (a right hand that handed the helper work next to the lead). The caller is told who coordinates it and that
+  nothing was sent, with no promise of a result: what the helper needs goes through that agent, and a question goes
+  to it instead. An agent's @mention handed on as a note (`settleReach`) counts that open row as its delivery. Once
+  the row closes, the agent may be asked again.
+- **The lead finishes first.** A lead that finishes while what it handed on is still out keeps its row open
+  (`settleOwed`), so the agent above hears once, when the lead's result is whole. A lead that failed or was stopped
+  closes its row at once, and the judge decides as for any failure whether the agent above has a step of its own.
 - **The right hand's prompt** says to hand work for an agent that leads others to that agent once and let it bring in
   its team, never to hand work to its helpers itself.

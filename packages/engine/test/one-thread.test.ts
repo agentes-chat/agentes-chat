@@ -4,13 +4,15 @@ import {
   type AgentRun,
   consultationConversation,
   createAgent,
+  endWork,
   insertMessage,
   listMessages,
+  onConsultedRunFinished,
   openDm,
-  reportHandOffs,
   type ToolContext,
 } from "../src";
-import { type Fixture, setup } from "./fixtures";
+import { reachOf, settleReach } from "../src/reach";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(async () => {
@@ -119,6 +121,16 @@ describe("one subject, one thread: a turn that hands work on goes on under the m
     expect((await works())[0]).toMatchObject({ channelId: dm.id, handedThreadId: dev.triggerMessageId });
   });
 
+  test("a hand-off that isn't sent (the same note again) leaves the turn where it answers", async () => {
+    f = await setup({ askAgent: true });
+    await addAgent("Atlas");
+    await tell(await devRun("@dev ship the pricing page"), "@atlas", "Ship the pricing page.");
+    const again = await devRun("@dev ship the pricing page, please");
+    const out = await tell(again, "@atlas", "Ship the pricing page.");
+    expect(out?.content).toContain("wasn't sent again");
+    expect((await runOf(again.id)).replyInThread).toBe(false);
+  });
+
   test("news only (heads_up) leaves the turn where it answers", async () => {
     f = await setup({ askAgent: true });
     await addAgent("Atlas");
@@ -162,10 +174,54 @@ describe("one coordinator per job", () => {
           ? { agent: "@mila", message: "Write the pricing copy." }
           : { agent: "@mila", question: "What copy goes on the pricing page?" },
       );
-      expect(out?.content).toBe("@mila is already on this through @atlas; its result reaches you. Carry on.");
+      expect(out?.content).toBe(
+        tool === "tell_agent"
+          ? "@mila is already on this job through @atlas, which coordinates it: one agent leads a job, so nothing was sent. What @mila needs from you goes through @atlas. Carry on with your own part."
+          : "@mila is already on this job through @atlas, which coordinates it, so nothing was asked. Ask @atlas instead, or go on without it.",
+      );
       expect(out?.data).toMatchObject({ agentNote: { duplicate: true, agentId: mila.id, through: "atlas" } });
       expect(await consultations()).toHaveLength(before);
     });
+
+  test("the lead may not hand work to an agent the one above it already handed work to", async () => {
+    f = await setup({ askAgent: true });
+    const atlas = await addAgent("Atlas");
+    const mila = await addAgent("Mila");
+    const dev = await devRun("@dev ship the pricing page");
+    // The caller hands to the helper first, then to the lead, in the same turn.
+    await tell(dev, "@mila", "Write the pricing page's copy.");
+    await tell(dev, "@atlas", "Ship the pricing page.");
+    const toAtlas = (await consultations()).find((c) => c.targetAgentId === atlas.id);
+    const before = (await consultations()).length;
+    const out = await tell(await runOf(toAtlas?.targetRunId), "@mila", "Write the copy for the pricing page.");
+    expect(out?.data).toMatchObject({ agentNote: { duplicate: true, agentId: mila.id, through: "dev" } });
+    expect(await consultations()).toHaveLength(before);
+  });
+
+  test("an agent's @mention of an agent a delegate already brought in is that delivery, nothing new", async () => {
+    f = await setup({ askAgent: true });
+    const { dev, mila, toMila } = await chain();
+    // Mila answers the person only through other agents: Dev's @mention of it goes as a note (`settleReach`).
+    const bob = await addMember(f.db, f.org.id, "member", "bob");
+    await f.db
+      .update(schema.agents)
+      .set({ ownerUserId: bob.id, audienceMode: "owner" })
+      .where(eq(schema.agents.id, mila.id));
+    const said = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      threadId: dev.triggerMessageId,
+      author: { type: "agent", agentId: f.agent.id, runId: dev.id, hop: 1 },
+      body: "@mila the copy, please.",
+    });
+    const before = (await consultations()).length;
+    await settleReach({ db: f.db, pubsub: f.pubsub }, said, { blocked: [mila.id] });
+    expect(await consultations()).toHaveLength(before);
+    const [entry] = reachOf(
+      (await f.db.select().from(schema.messages).where(eq(schema.messages.id, said.id)))[0]?.meta,
+    );
+    expect(entry).toMatchObject({ agentId: mila.id, consultationId: toMila?.id });
+  });
 
   test("a later turn of the same agent in that thread is held to it too", async () => {
     f = await setup({ askAgent: true });
@@ -207,35 +263,36 @@ describe("one coordinator per job", () => {
   });
 });
 
-describe("a lead still waiting on its helpers doesn't wake the agent above it", () => {
-  for (const helperOpen of [true, false])
-    test(`the lead's result posted home, its helper ${helperOpen ? "still out" : "back"}`, async () => {
-      f = await setup({ askAgent: true, judge: (kind) => (kind === "hand_off_next" ? 0.9 : undefined) });
-      const { dev, toAtlas, toMila, atlasRun } = await chain();
-      await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, dev.id));
-      // Atlas's report reached the person and its row closed.
-      const home = await insertMessage(f.db, {
-        orgId: f.org.id,
-        channelId: f.general.id,
-        threadId: dev.triggerMessageId,
-        author: { type: "agent", agentId: atlasRun.agentId, runId: atlasRun.id, hop: atlasRun.hop },
-        body: "The page is up; the copy is coming.",
-      });
-      await f.db
-        .update(schema.agentWorks)
-        .set({ resultMessageId: home.id, status: "done", finishedAt: new Date() })
-        .where(eq(schema.agentWorks.consultationId, toAtlas?.id ?? ""));
-      await f.db
-        .update(schema.agentConsultations)
-        .set({ status: "answered", answer: "The page is up.", answeredAt: new Date() })
-        .where(eq(schema.agentConsultations.id, toAtlas?.id ?? ""));
-      if (!helperOpen)
-        await f.db
-          .update(schema.agentConsultations)
-          .set({ status: "answered", answer: "Copy written.", answeredAt: new Date() })
-          .where(eq(schema.agentConsultations.id, toMila?.id ?? ""));
-      await reportHandOffs({ db: f.db, pubsub: f.pubsub, judge: f.context.judge }, await runOf(dev.id));
-      const devRuns = (await f.db.select().from(schema.agentRuns)).filter((r) => r.agentId === f.agent.id);
-      expect(devRuns.length).toBe(helperOpen ? 1 : 2);
-    });
+describe("a lead still waiting on its helpers", () => {
+  test("that finished stays open until they're back: the agent above hears once", async () => {
+    f = await setup({ askAgent: true });
+    const { toAtlas, atlasRun } = await chain();
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, atlasRun.id));
+    await onConsultedRunFinished({ db: f.db, pubsub: f.pubsub }, atlasRun, "done");
+    expect((await consultations()).find((c) => c.id === toAtlas?.id)?.status).toBe("open");
+  });
+
+  test("that failed still wakes the agent above when the judge sees a step of its own", async () => {
+    f = await setup({ askAgent: true, judge: (kind) => (kind === "hand_off_next" ? 0.9 : undefined) });
+    const { dev, toAtlas, toMila, atlasRun } = await chain();
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, dev.id));
+    const [failed] = await f.db
+      .update(schema.agentRuns)
+      .set({ status: "failed", error: "provider_error: 529" })
+      .where(eq(schema.agentRuns.id, atlasRun.id))
+      .returning();
+    if (!failed) throw new Error("no run");
+    await endWork({ db: f.db, pubsub: f.pubsub }, failed, "failed");
+    await onConsultedRunFinished(
+      { db: f.db, pubsub: f.pubsub, judge: f.context.judge },
+      failed,
+      "failed",
+      "provider_error: 529",
+    );
+    const rows = await consultations();
+    expect(rows.find((c) => c.id === toAtlas?.id)?.status).toBe("failed");
+    expect(rows.find((c) => c.id === toMila?.id)?.status).toBe("open");
+    const devRuns = (await f.db.select().from(schema.agentRuns)).filter((r) => r.agentId === f.agent.id);
+    expect(devRuns).toHaveLength(2);
+  });
 });
